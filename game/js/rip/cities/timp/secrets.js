@@ -1,24 +1,21 @@
 // What the six secrets of the mountain do. The kit: docs/notes/secrets.md. Where they are: hidden.js.
 import { THREE } from '../../../render.js';
-import { lin, dice } from '../../../map/shape.js';
-import { cable } from '../kit/draw.js';
+import { lin, dice, tone } from '../../../map/shape.js';
 import { KINDS } from './nature.js';
-import { FLAG } from './lake.js';
 import { AT } from './plan.js';
 import { HIDDEN, SIT, YAW } from './hidden.js';
 const { sin, cos, PI, max, min, exp, abs, floor } = Math,
   fire = AT.fire.at;
-/** two poles and a rope with flags between them. It stands on snow that leans, so the poles go deep */
+/** Two sticks somebody has cut on the way up and stuck into the snow, a strip of cloth tied to each. It leans here, so they go deep */
 const gate = (out, i) => {
-  const [w, h] = i === 5 ? [1.9, 3.0] : [1.55, 2.5],
-    P = (c, o) => ({ m: 'prop', c, s: null, ...o });
+  const w = i === 5 ? 1.9 : 1.55, P = (c, o) => ({ m: 'prop', c, s: null, ...o }); // prettier-ignore
   for (const s of [-1, 1]) {
-    out.rod([s * w, -0.9, 0], [s * w, h, 0], 0.04, P(i % 2 ? '#fff1d6' : '#d9402f', { seg: 7 }));
-    for (let k = 0; k < 3; k++) out.rod([s * w, 0.3 + k * 0.75, 0], [s * w, 0.55 + k * 0.75, 0], 0.044, P(i % 2 ? '#d9402f' : '#fff1d6', { seg: 7 })); // prettier-ignore
-    out.ball([s * w, h + 0.03, 0], 0.075, P('#ffd56b', { seg: 9, rings: 6 }));
+    const h = 1.95 + 0.2 * sin(i * 2.7 + s), x = s * w, lean = 0.1 * sin(i * 1.9 + s * 2), c = s < 0 ? '#d9402f' : '#ffb83e'; // prettier-ignore
+    out.rod([x - lean, -0.9, 0], [x + lean, h, 0.04], 0.04, P(i % 2 ? '#7d5a45' : '#8d6a50', { seg: 6, r2: 0.022 }));
+    out.rod([x + lean * 0.5, h * 0.62, 0.02], [x + lean * 0.5 + s * 0.26, h * 0.82, -0.05], 0.018, P('#7d5a45', { seg: 4, r2: 0.008 }));
+    out.rod([x + lean * 0.9, h - 0.2, 0.035], [x + lean * 0.9, h - 0.1, 0.035], 0.045, P(c, { seg: 7 }));
+    for (const [e, l] of [[0.05, 0.62], [-0.04, 0.46]]) out.poly([[x + lean * 0.9, h - 0.1, 0.04], [x + lean * 0.9 + l, h - 0.22 + e, 0.12 + e], [x + lean * 0.9 + l * 0.92, h - 0.36 + e, 0.12 + e], [x + lean * 0.9, h - 0.2, 0.04]], P(e > 0 ? c : tone(c, -0.12), { two: 1 })); // prettier-ignore
   }
-  const at = cable(out, [-w, h - 0.04, 0], [w, h - 0.04, 0], 0.2, { r: 0.014, c: '#f3dfb8' });
-  for (let k = 0; k < 8; k++) { const [p, q] = [at((k + 0.12) / 8), at((k + 0.88) / 8)], m = p.map((v, e) => (v + q[e]) / 2); out.poly([p, q, [m[0], m[1] - 0.36, 0.03]], P(FLAG[(k + i) % 6], { two: 1 })); } // prettier-ignore
 };
 /** a clump one stops for: larger than its neighbours, in a ring of small stones */
 const clump = (out, i) => {

@@ -8,6 +8,7 @@ import { FIRE, G } from './plan.js';
 import { WATER, landAt } from './ground.js';
 import { C } from './look.js';
 import { HUE } from '../kit/draw.js';
+import { lens } from './near.js';
 import { some } from '../kit/sound.js';
 const { sin, cos, PI, max, min, exp, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -72,6 +73,8 @@ export function life(L, W0) {
     const s = L.app?.screen,
       me = s?.me || null;
     H.tick(dt, me, !!me?.ride);
+    const cam = L.app?.cam;
+    if (cam) H.look(cam.position.x, cam.position.z, lens(cam));
     // whoever wades leaves rings too
     if (me && !me.ride && was) {
       wet += hypot(me.x - was.x, me.z - was.z);

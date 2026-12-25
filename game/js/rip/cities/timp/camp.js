@@ -1,11 +1,12 @@
 // The camp in the aspens, where one arrives: the fire with its logs, the ranger's tent, two small ones, the stand, the locker for the food, the
-// board with the map, the log over the creek. Pure, runs in node. Every draw of a thing stands in its own space and looks to +z.
+// board with the map. Pure, runs in node. Every draw of a thing stands in its own space and looks to +z.
 import { tone, dice } from '../../../map/shape.js';
 import { beam, flat, rect, disc, cloth, lit, inside, shelf, goods, counter, pool, steam, washing, HUE } from '../kit/draw.js';
 import { bulbs, crate } from '../kit/things.js';
+import { flags } from './lake.js';
 import { sign } from './signs.js';
 import { log, rock, pebbles, grass, aside } from './nature.js';
-import { AT, BRIDGE } from './plan.js';
+import { AT } from './plan.js';
 const { sin, cos, PI, max, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o }),
@@ -207,22 +208,6 @@ export function shop(out) {
   crate(out, 2.36, -0.1, 0.55, 0.5, 0.45, { yaw: -0.2 });
   out.lathe([2.36, 0.5, -0.1], [[0.2, 0], [0.23, 0.06], [0.2, 0.12], [0.1, 0.12, '#a86f3c'], [0.1, 0.02]], W('#e0a45e', { seg: 12 })); // a coil of rope
 }
-/** two halves of a log over the creek, and a rope to hold */
-export function bridge(out) {
-  post(out, 28.4, -10.9, 0, 1.9, [['to-meadow', -0.5, 1.05]]);
-  const { x, z0, z1, y, w } = BRIDGE;
-  for (const s of [-1, 1]) {
-    out.in(x + s * w * 0.27, 0, (z0 + z1) / 2, 0, (q) => {
-      const L = (z1 - z0) / 2, P = [0, 1, 2, 3, 4, 5].map((i) => [cos(PI + (i / 5) * PI) * w * 0.27, y - 0.01 + sin(PI + (i / 5) * PI) * 0.26]); // prettier-ignore
-      q.prism([...P], -L, L, W('#9a6a4c', { rim: '#8a5a42' }));
-      q.poly([[-w * 0.265, y, L], [w * 0.265, y, L], [w * 0.265, y, -L], [-w * 0.265, y, -L]], W(s < 0 ? '#dba873' : '#d19a64'));
-      for (let i = 0; i < 9; i++) { const z = -L + 0.3 + i * 0.48; q.poly([[-w * 0.22, y + 0.004, z + 0.03], [w * 0.22, y + 0.004, z + 0.05], [w * 0.22, y + 0.004, z], [-w * 0.22, y + 0.004, z - 0.02]], { m: 'mark', c: '#a87048', s: null }); } // prettier-ignore
-    });
-    for (const z of [z0 + 0.3, (z0 + z1) / 2, z1 - 0.3]) out.rod([x + s * 0.62, -0.1, z], [x + s * 0.64, 1.0, z], 0.035, { m: 'wall', c: '#7a4c3a', s: 'log', seg: 6, d: 1 }); // prettier-ignore
-    for (const [a, b] of [[z0 + 0.3, (z0 + z1) / 2], [(z0 + z1) / 2, z1 - 0.3]]) for (let i = 0; i < 5; i++) { const at = (t) => [x + s * 0.64, 0.93 - 0.14 * 4 * t * (1 - t), a + (b - a) * t]; out.rod(at(i / 5), at((i + 1) / 5), 0.016, T('#e8c98a', { seg: 4, open: 1 })); } // prettier-ignore
-  }
-  out.hardBox([x, y - 0.11, (z0 + z1) / 2], [w, 0.22, z1 - z0], { s: 'log' });
-}
 /** a table with benches, breakfast still on it */
 export function table(out) {
   for (let i = 0; i < 4; i++) out.box([0, 0.74, -0.33 + i * 0.22], [1.9, 0.05, 0.2], W(tone('#b97a50', i % 2 ? 0.08 : -0.04)));
@@ -265,6 +250,7 @@ export function around(out) {
   // lights from tree to tree: they were on all night
   bulbs(out, [27.6, 3.3, 14.6], [34.3, 3.0, 15.5], 0.7, 11, ['#fff0bf', '#ffd27a']);
   bulbs(out, [38.2, 3.0, 15.4], [43.6, 3.2, 12.4], 0.6, 9, ['#fff0bf', '#ffd27a']);
+  flags(out, [28.1, 3.3, 1.75], [24.7, 3.2, 5.85], 0.5, 9); // the only flags on the mountain
   // packs against a log
   for (const [x, z, c, k] of [[33.4, 11.6, '#3f7a72', 0.3], [33.95, 11.85, '#f07a3a', -0.2]])
     out.in(x, 0, z, 2.6 + k, (q) => {

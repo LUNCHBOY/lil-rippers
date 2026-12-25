@@ -272,7 +272,7 @@ export const FOLK = {
     ],
     'timp-3': [
       ['meadow-look', 'stretch', 50],
-      ['foot-of-y', 'stretch', 30],
+      ['opens', 'stretch', 30],
       ['meadow-look', 'idle', 40],
     ],
     'timp-4': [

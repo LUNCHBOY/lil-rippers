@@ -110,11 +110,9 @@ export function bowlSide(out) {
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = x + s * (1.62 + i * 0.29); floorOn(out, [[a - 0.13, z - 0.78 + q() * 0.1], [a + 0.13, z - 0.8 + q() * 0.1], [a + 0.13, z + 0.76 + q() * 0.1], [a - 0.13, z + 0.8 - q() * 0.1]], ['#d99a5c', '#c98448', '#e3aa6c', '#c07a42'][i], Y + 0.05); for (const v of [-0.62, 0.62]) floorOn(out, disc(a, z + v, 0.022, 6), '#6b3d34', Y + 0.036); } // prettier-ignore
   for (const [a, L, r] of [[2.1, 2.2, 3.75], [3.75, 1.9, 3.85], [5.2, 1.7, 3.9]]) { const X = x + cos(a) * r, Z = z + sin(a) * r; log(out, [X - sin(a) * L * 0.5, Z + cos(a) * L * 0.5], [X + sin(a) * L * 0.5, Z - cos(a) * L * 0.5], 0.23, { y: Y, seat: 1 }); } // prettier-ignore
   for (const [a, r, s] of [[0.6, 4.2, 0.8], [1.35, 4.0, 0.55], [2.9, 4.4, 0.9], [4.5, 4.0, 0.6], [5.95, 4.3, 0.7]]) rock(out, x + cos(a) * r, z + sin(a) * r, s, s * 0.6, s * 0.8, { y: Y, seed: a * 7, moss: s > 0.75 }); // prettier-ignore
-  // two poles, and the flags of everybody who has won here
-  const P = [[x + 4.9, z - 4.1], [x - 3.4, z + 4.3]], h = AT.hut.at; // prettier-ignore
+  // two poles, and small lights between them
+  const P = [[x + 4.9, z - 4.1], [x - 3.4, z + 4.3]]; // prettier-ignore
   for (const [a, b] of P) out.rod([a, Y, b], [a + 0.05, Y + 3.9, b], 0.05, { m: 'wall', c: '#9a6a4c', s: 'log', seg: 6, r2: 0.035 });
-  flags(out, [P[0][0], Y + 3.8, P[0][1]], [h[0] + 0.3, Y + 2.95, h[2] - 1.0], 0.55, 13);
-  flags(out, [P[1][0], Y + 3.8, P[1][1]], [h[0] + 0.3, Y + 2.95, h[2] + 1.0], 0.35, 6);
   bulbs(out, [P[1][0], Y + 3.7, P[1][1]], [x + 4.3, Y + 2.7, z + 4.6], 0.5, 9, ['#fff0bf', '#ffd27a']);
   out.rod([x + 4.3, Y, z + 4.6], [x + 4.3, Y + 2.8, z + 4.6], 0.045, { m: 'wall', c: '#9a6a4c', s: 'log', seg: 6 });
   drift(out, 'columbine', x + 3.9, z + 3.4, 0.9, 0.7, 12);
@@ -145,7 +143,8 @@ export function shoreSide(out) {
     q.hardBox([0, 0.2, 0], [2.6, 0.4, 0.75], { s: 'wood' });
   });
   // rocks along the edge towards the meadow, lowest where one looks down best
-  for (const [x, z, w, h, d] of [[1.9, -9.6, 1.7, 0.95, 1.2], [2.0, -7.6, 1.3, 0.7, 1.0], [2.1, -2.6, 1.4, 0.8, 1.1], [2.2, 0.4, 1.2, 0.5, 1.0], [2.1, 3.2, 1.6, 0.9, 1.1], [2.1, 6.6, 1.2, 0.55, 1.0], [2.0, 9.4, 1.7, 1.0, 1.2], [-3.2, -13.9, 1.6, 0.9, 1.2], [-14.2, -11.4, 1.5, 1.4, 1.3], [-14.4, 3.4, 1.7, 1.2, 1.4], [-13.7, 5.2, 1.2, 0.8, 1.0], [-13.2, 13.0, 1.8, 1.3, 1.4]]) rock(out, x, z, w, h, d, { y: Y, seed: x + z, moss: h > 0.95 }); // prettier-ignore
+  for (const [x, z, w, h, d] of [[1.9, -9.6, 1.7, 0.95, 1.2], [2.0, -7.6, 1.3, 0.7, 1.0], [2.1, -2.6, 1.4, 0.8, 1.1], [2.2, 0.4, 1.2, 0.5, 1.0], [2.1, 3.2, 1.6, 0.9, 1.1], [2.1, 6.6, 1.2, 0.55, 1.0], [2.0, 9.4, 1.7, 1.0, 1.2], [-3.2, -13.9, 1.6, 0.9, 1.2], [-14.2, -11.4, 1.5, 1.4, 1.3], [-14.4, 3.4, 1.7, 1.2, 1.4], [-13.7, 5.2, 1.2, 0.8, 1.0], [-13.2, 13.0, 1.8, 1.3, 1.4]]) rock(out, x, z, w, h, d, { seed: x + z, moss: h > 0.95 }); // prettier-ignore
+  rock(out, -13.8, 12.9, 1.7, 1.5, 1.3, { seed: 8, moss: 1 });
   cairn(out, -13.2, -13.2, 0.8);
   for (const [x, z, r, n] of [[-2.6, -9.6, 1.6, 12], [-3.4, 0.6, 1.4, 14], [-9.6, 4.0, 2.4, 14]]) pebbles(out, x, z, r, n);
   drift(out, 'bluebell', -2.2, -7.6, 1.1, 0.8, 16);

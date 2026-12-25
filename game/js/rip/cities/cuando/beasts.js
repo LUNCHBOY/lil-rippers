@@ -4,6 +4,7 @@
 import { THREE } from '../../../render.js';
 import { paint } from '../../../paint.js';
 import { lin, tone, mix, dice } from '../../../map/shape.js';
+import { arrives } from './near.js';
 const { sin, cos, PI, hypot, max, min, abs, sqrt } = Math,
   sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
@@ -12,7 +13,9 @@ const { sin, cos, PI, hypot, max, min, abs, sqrt } = Math,
     const l = hypot(...a) || 1;
     return [a[0] / l, a[1] / l, a[2] / l];
   },
-  soft = (v) => ((v = max(0, min(1, v))), v * v * (3 - 2 * v));
+  soft = (v) => ((v = max(0, min(1, v))), v * v * (3 - 2 * v)),
+  /** 0 to n, every second one, and always the last */
+  half = (n) => Array.from({ length: (n >> 1) + 1 }, (_, i) => (i === n >> 1 ? n : i * 2));
 // what a corner may belong to. The numbers are those of BEND
 export const BODY = 0,
   LEG = 1,
@@ -25,7 +28,8 @@ export const BODY = 0,
   WING = 8;
 class Shape {
   constructor() {
-    Object.assign(this, { p: [], n: [], c: [], rig: [], piv: [], st: [], i: [] });
+    // i: its triangles. j: the same skin from afar, over every second corner, and for what is thin every second ring
+    Object.assign(this, { p: [], n: [], c: [], rig: [], piv: [], st: [], i: [], j: [] });
   }
   /**
    * A skin over rings. rings: [[x, y, z], a, b, b2]: half as wide, half as high up and down. col(q) and rig(q) are asked for every corner with
@@ -81,6 +85,21 @@ class Shape {
           for (const q of T) for (let k = 0; k < 3; k++) nor[q - base][k] += n[k] * f;
         }
       }
+    const X = half(seg),
+      // a large body keeps all its rings: its back is a line everybody sees
+      Y = max(...rings.map((q) => q[1])) > 0.22 ? rings.map((_, i) => i) : half(m - 1);
+    for (let i = 0; i < Y.length - 1; i++)
+      for (let k = 0; k < X.length - 1; k++) {
+        const [a, d, b, e] = [Y[i], Y[i + 1]].flatMap((q) => [base + q * (seg + 1) + X[k], base + q * (seg + 1) + X[k + 1]]),
+          c0 = rings[Y[i]][0].map((v, q) => (v + rings[Y[i + 1]][0][q]) / 2);
+        for (const T of [[a, b, e], [a, e, d]]) { // prettier-ignore
+          const [A, B, D] = T.map(V),
+            n = cross(sub(B, A), sub(D, A));
+          if (hypot(...n) < 1e-9) continue;
+          const mid = A.map((v, q) => (v + B[q] + D[q]) / 3);
+          this.j.push(...(dot(n, sub(mid, c0)) < 0 ? [T[0], T[2], T[1]] : T));
+        }
+      }
     // the seam is one line
     for (let i = 0; i < m; i++) {
       const a = i * (seg + 1),
@@ -113,7 +132,8 @@ class Shape {
       for (let i = 0; i < nu; i++) {
         const a = base + j * (nu + 1) + i,
           b = a + nu + 1;
-        this.i.push(...(o.flip ? [a, b + 1, a + 1, a, b, b + 1] : [a, a + 1, b + 1, a, b + 1, b]));
+        for (const l of [this.i, this.j])
+          l.push(...(o.flip ? [a, b + 1, a + 1, a, b, b + 1] : [a, a + 1, b + 1, a, b + 1, b]));
       }
     return this;
   }
@@ -429,7 +449,10 @@ void beast(inout vec3 p, inout vec3 n) {
   p.xz = rot2(p.xz, -A.w); n.xz = rot2(n.xz, -A.w); p += A.xyz;
 }
 `;
-/** list: names of KINDS, one for each animal. Gives { mesh, rows: the numbers, kinds, put() } */
+/** in metres, through a lens of 55 degrees */
+const FAR = 19;
+/** list: names of KINDS, one for each animal. Gives { mesh, rows: the numbers, kinds, look(x, z, k) }. mesh is what the eye sees, with one more below it
+ *  that only throws the shadows. look: whoever is farther than FAR from x, z has the plain skin. k: see near.js */
 export function herd(list) {
   const made = {},
     P = [],
@@ -438,7 +461,7 @@ export function herd(list) {
     R = [],
     V = [],
     Q = [],
-    I = [],
+    own = [],
     kinds = list.map((k) => (made[k] ||= KINDS[k].make()));
   let base = 0;
   list.forEach((name, w) => {
@@ -448,7 +471,7 @@ export function herd(list) {
     for (const [a, b] of [[P, S.p], [N, S.n], [K, S.c], [R, S.rig], [V, S.piv]]) for (let i = 0; i < b.length; i++) a.push(b[i]); // prettier-ignore
     // number of the animal, kind + across (0..1), along
     for (let i = 0; i < n; i++) Q.push(w, kind, S.st[i * 2], S.st[i * 2 + 1]);
-    for (let i = 0; i < S.i.length; i++) I.push(S.i[i] + base);
+    own.push([S.i, S.j].map((l) => Uint32Array.from(l, (i) => i + base)));
     base += n;
   });
   const g = new THREE.BufferGeometry(),
@@ -459,7 +482,23 @@ export function herd(list) {
   g.setAttribute('rig', F(R, 4));
   g.setAttribute('piv', F(V, 3));
   g.setAttribute('who', F(Q, 4));
-  g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+  const size = (w) => own.reduce((n, o) => n + o[w].length, 0),
+    I = new Uint32Array(size(0)),
+    light = new Uint32Array(size(1)),
+    plain = list.map(() => 0),
+    fill = (to, w) => {
+      let n = 0;
+      own.forEach((o, i) => {
+        const q = o[w ?? plain[i]];
+        to.set(q, n);
+        n += q.length;
+      });
+      return n;
+    };
+  let want = fill(I);
+  fill(light, 1);
+  g.setIndex(new THREE.BufferAttribute(I, 1));
+  arrives(g.index, () => g.setDrawRange(0, want));
   const rows = new Float32Array(list.length * 5 * 4),
     tex = new THREE.DataTexture(rows, 5, list.length, THREE.RGBAFormat, THREE.FloatType);
   tex.minFilter = tex.magFilter = THREE.NearestFilter;
@@ -504,7 +543,20 @@ export function herd(list) {
   mesh.customDepthMaterial = d;
   mesh.name = 'the herd';
   mesh.frustumCulled = false;
-  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.receiveShadow = true;
+  // a shadow of an elephant is the same with a quarter of its corners. This one is nothing for the eye, everything for the shadow pictures
+  const G = new THREE.BufferGeometry(),
+    dark = new THREE.Mesh(G, m);
+  for (const k of ['position', 'normal', 'rig', 'piv', 'who']) G.setAttribute(k, g.attributes[k]);
+  G.setIndex(new THREE.BufferAttribute(light, 1));
+  G.setDrawRange(0, -1);
+  dark.onBeforeShadow = () => G.setDrawRange(0, Infinity);
+  dark.onAfterShadow = () => G.setDrawRange(0, -1);
+  dark.customDepthMaterial = d;
+  dark.name = 'shadows of the herd';
+  dark.frustumCulled = false;
+  dark.castShadow = true;
+  mesh.add(dark);
   // the neck of each stands in its row for good
   list.forEach((_, w) => rows.set([0, kinds[w].neck[1], kinds[w].neck[2], 0], w * 20 + 16));
   list.forEach((_, w) => (rows[w * 20 + 4] = 1));
@@ -514,7 +566,20 @@ export function herd(list) {
     tex,
     kinds,
     tris: I.length / 3,
-    drop: () => (g.dispose(), m.dispose(), d.dispose(), tex.dispose()),
+    look(x, z, k) {
+      let news = false;
+      for (let w = 0; w < list.length; w++) {
+        const d = hypot(rows[w * 20] - x, rows[w * 20 + 2] - z) * k,
+          p = d > FAR + (plain[w] ? -1.5 : 1.5) ? 1 : 0;
+        if (p !== plain[w]) (plain[w] = p), (news = true);
+      }
+      if (!news) return;
+      want = fill(I);
+      g.index.clearUpdateRanges();
+      g.index.addUpdateRange(0, want);
+      g.index.needsUpdate = true;
+    },
+    drop: () => (g.dispose(), G.dispose(), m.dispose(), d.dispose(), tex.dispose()),
   };
 }
 export { mix, dice, sqrt };

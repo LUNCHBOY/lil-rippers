@@ -1,6 +1,7 @@
 // The river between Zambia and Angola without a page: nothing broken, nobody in a wall, one can walk and climb everywhere, the battle's camera has room, and
 // every boat finds its way over and back.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { check, solid } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/cuando/map.js';
 import { HIDDEN } from '../game/js/rip/cities/cuando/plan.js';
@@ -41,3 +42,10 @@ for (const [x, z, yaw, end] of [
   for (let i = 0; i < 240; i++) swim(s, { mx: 0, mz: 1 }, 1 / 60, 1, []);
   assert.ok(ashore(s), 'and one gets off there');
 }
+// city.js names every file of this place and of the kit it needs, so that a browser asks for all of them at once
+const CITIES = new URL('../game/js/rip/cities/', import.meta.url),
+  asks = (url) => [...readFileSync(url, 'utf8').matchAll(/^(?:import|export)\b[^;]*?['"](\.[^'"]+)['"];/gm)].map((m) => new URL(m[1], url).href).filter((u) => u.startsWith(CITIES.href)), // prettier-ignore
+  first = asks(new URL('cuando/city.js', CITIES)),
+  all = new Set(first);
+for (const u of all) for (const v of asks(new URL(u))) all.add(v);
+assert.deepEqual([...all].filter((u) => !first.includes(u)), [], 'add these to cuando/city.js'); // prettier-ignore

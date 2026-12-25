@@ -607,6 +607,7 @@ export function wild({ ring, play }) {
       const l = screen?.folk?.solid || screen?.parts?.solid;
       if (l && !done) ((done = true), H2.solid(l));
     },
+    look: H.look,
     drop: H.drop,
     tris: H.tris,
   };

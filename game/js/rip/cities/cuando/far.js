@@ -51,5 +51,8 @@ export function trees(out) {
       s = r.in(1.6, 3.2);
     out.plant({ kind: 'bush', at: [x, -0.3, z], size: [s, s * 0.55, s], color: r.of([C.thorn, '#8a8048', C.leaf3]), color2: '#c0a860', share: 0.3, seed: 260 + i, dab: 0.6, far: 1 }); // prettier-ignore
   }
+  // Nobody gets to them, and no camera: nothing here is solid. Before, two thirds of all that was solid in this place were these leaves, and each of them
+  // was looked at three times on the way in
+  out.col.length = out.more.length = 0;
 }
 export { tone };

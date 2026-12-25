@@ -34,14 +34,9 @@ export function meadow(out) {
   // a place to jump from: it says so
   post(out, 16.2, -8.0, H[2], 1.3, [['jump', PI / 2 + 0.2, 0.86]]);
   // what one can climb: blocks against the foot of each cliff, one higher than the other
-  for (const [x, z, w, h, d, y] of [
-    // camp to the first ledge
-    [21.6, 3.6, 1.9, 1.35, 1.6, 0], [21.5, -11.0, 1.8, 1.3, 1.6, 0],
-    // the ledge to the meadow
-    [17.8, 4.6, 1.6, 1.45, 1.4, H[1]], [17.9, -9.4, 1.5, 1.4, 1.4, H[1]],
-    // the meadow to the lake, in two steps
-    [5.9, 1.8, 2.0, 1.4, 1.8, H[2]], [5.6, -9.4, 1.9, 1.35, 1.7, H[2]],
-  ]) rock(out, x, z, w, h, d, { flatTop: 1, seed: x * 2 + z, y, moss: 1 }); // prettier-ignore
+  for (const [x, z, w, h, d] of [
+    [21.6, 3.6, 1.9, 1.35, 1.6], [21.5, -11.0, 1.8, 1.3, 1.6], [5.9, 1.8, 2.0, 1.4, 1.8], [5.6, -9.4, 1.9, 1.35, 1.7],
+  ]) rock(out, x, z, w, h, d, { flatTop: 1, seed: x * 2 + z, moss: 1 }); // prettier-ignore
   for (const [x, z, w, h, d] of [[15.9, 3.0, 1.2, 0.6, 1.0], [16.2, 12.6, 1.6, 0.9, 1.3], [6.6, 11.8, 1.4, 0.8, 1.2], [9.4, -13.0, 1.4, 0.7, 1.1], [15.6, -13.0, 1.7, 1.0, 1.4], [6.7, -2.4, 1.1, 0.55, 0.9]]) rock(out, x, z, w, h, d, { seed: x - z, moss: h > 0.85 }); // prettier-ignore
   log(out, [8.6, 6.4], [6.8, 5.0], 0.24, { seat: 1 });
   cairn(out, 9.3, -11.4, 0.85);

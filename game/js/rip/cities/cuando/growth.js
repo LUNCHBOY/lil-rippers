@@ -6,6 +6,7 @@ import { lin, dice, tone, mix } from '../../../map/shape.js';
 import { U, NOISE } from './grain.js';
 import { C } from './look.js';
 import { EASY } from '../../../paint/ease.js';
+import { beds, mover } from './near.js';
 import { landAt, reedAt, WATER, shoreE, shoreW, WAY } from './ground.js';
 import * as PLAN from './plan.js';
 const { sin, cos, PI, hypot, max, min, sqrt } = Math;
@@ -45,8 +46,9 @@ class Shape {
     return g;
   }
 }
-/** five stalks, each with a head like a burst of fine rays. One metre high: the instance stretches it */
-function papyrus() {
+/** five stalks, each with a head like a burst of fine rays. One metre high: the instance stretches it. plain: for afar, a third of the corners, the same
+ *  stalks, and heads of the same size and colours out of fewer, broader rays */
+function papyrus(plain) {
   const s = new Shape(),
     r = dice(5);
   for (let i = 0; i < 5; i++) {
@@ -60,13 +62,14 @@ function papyrus() {
       tz = z + sin(a) * l,
       b = r() * 3;
     // the stalk: one strip from each side
-    for (const t of [b, b + 1.57]) {
-      const [u, v] = [cos(t) * 0.011, sin(t) * 0.011];
+    for (const t of plain ? [b] : [b, b + 1.57]) {
+      const w = plain ? 0.015 : 0.011,
+        [u, v] = [cos(t) * w, sin(t) * w];
       s.tri([x - u, 0, z - v], [x + u, 0, z + v], [tx + u * 0.6, h, tz + v * 0.6], C.reed3, C.reed3, C.reed);
       s.tri([x - u, 0, z - v], [tx + u * 0.6, h, tz + v * 0.6], [tx - u * 0.6, h, tz - v * 0.6], C.reed3, C.reed, C.reed);
     }
     const R = 0.15 + r() * 0.04,
-      n = 11;
+      n = plain ? 7 : 11;
     for (let j = 0; j < n; j++) {
       const e = (j / n) * 2 * PI + b,
         up = j % 3 === 0 ? 0.95 : j % 3 === 1 ? 0.35 : -0.12,
@@ -74,19 +77,19 @@ function papyrus() {
         c = j % 3 === 2 ? tone(C.reed2, -0.18) : j % 3 ? C.reed2 : '#cfc268',
         p = [tx, h - 0.004, tz],
         o = [tx + cos(e) * k * cos(up), h + sin(up) * k * 0.75, tz + sin(e) * k * cos(up)],
-        w = 0.034;
+        w = plain ? 0.046 : 0.034;
       s.tri(p, [o[0] - sin(e) * w, o[1], o[2] + cos(e) * w], [o[0] + sin(e) * w, o[1], o[2] - cos(e) * w], tone(C.reed, -0.1), c, c);
     }
   }
   return s.geo();
 }
 /** long blades from one foot, a feathery head on two of them */
-function reeds() {
+function reeds(plain) {
   const s = new Shape(),
     r = dice(9);
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4 + r();
-    s.blade(cos(a) * 0.07, sin(a) * 0.07, 0.7 + r() * 0.35, a, 0.2 + r() * 0.32, 0.017, C.reed3, i % 3 ? C.reed : C.reed2);
+    s.blade(cos(a) * 0.07, sin(a) * 0.07, 0.7 + r() * 0.35, a, 0.2 + r() * 0.32, plain ? 0.021 : 0.017, C.reed3, i % 3 ? C.reed : C.reed2, plain ? 1 : 3);
   }
   for (const [x, z, h] of [[0.03, 0.02, 1.14], [-0.06, 0.05, 1.04]]) { // prettier-ignore
     s.blade(x, z, h, 1, 0.05, 0.008, C.reed3, C.straw2, 1);
@@ -96,13 +99,13 @@ function reeds() {
   return s.geo();
 }
 /** straw: a low bow of dry blades */
-function straw() {
+function straw(plain) {
   const s = new Shape(),
     r = dice(3);
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4 + r() * 0.8,
       k = r() * 0.4;
-    s.blade(cos(a) * 0.05, sin(a) * 0.05, 0.55 + r() * 0.45, a, 0.25 + k, 0.017, i % 3 ? C.straw2 : C.turf3, i % 4 ? C.straw : '#f2d48a', 2);
+    s.blade(cos(a) * 0.05, sin(a) * 0.05, 0.55 + r() * 0.45, a, 0.25 + k, plain ? 0.022 : 0.017, i % 3 ? C.straw2 : C.turf3, i % 4 ? C.straw : '#f2d48a', plain ? 1 : 2);
   }
   return s.geo();
 }
@@ -232,13 +235,16 @@ export function growth() {
         q = sqrt(r());
       if (WATER - landAt(x + cos(t) * a * q, z + sin(t) * b * q) > 0.1) lil.push([x + cos(t) * a * q, WATER, z + sin(t) * b * q, 1.0 + r() * 0.7, 1, r() * 6.3, 0.9 + r() * 0.15]); // prettier-ignore
     }
+  const two = [
+    beds('papyrus', papyrus(), papyrus(1), wind('papyrus', 0.05), pap, 13),
+    beds('reeds', reeds(), reeds(1), wind('reeds', 0.09), ree, 11),
+    beds('straw', straw(), straw(1), wind('straw', 0.09), str, 9),
+  ];
   root.add(
-    field('papyrus', papyrus(), wind('papyrus', 0.05), pap),
-    field('reeds', reeds(), wind('reeds', 0.09), ree),
-    field('straw', straw(), wind('straw', 0.09), str),
+    ...two.flatMap((b) => b.slice(0, 2)),
     field('lilies', lily(), wind('lilies', 0), lil),
   );
   root.name = 'growth';
-  return { root, drop: () => root.traverse((m) => m.isMesh && (m.geometry.dispose(), m.material.dispose())) };
+  return { root, look: mover((x, z, k) => two.forEach((b) => b[2](x, z, k))), drop: () => root.traverse((m) => m.isMesh && (m.geometry.dispose(), m.material.dispose())) };
 }
 export { NOISE, WAY };

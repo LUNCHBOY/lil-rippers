@@ -6,6 +6,22 @@ import { ground, onLine } from './beds.js';
 import { TRAIL, STANDS, HERO_AT } from './plan.js';
 const { sin, cos, PI, max, min, hypot } = Math,
   TAU = PI * 2;
+/** the lowest ground under the rim of something w by d, a step uphill from there, and how far it hangs over a brink (on an even slope: 0) */
+const under = (x, z, w, d) => {
+  let lo = 1e9, hi = -1e9, gx = 0, gz = 0; // prettier-ignore
+  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, y = ground(x + cos(a) * w * 0.46, z + sin(a) * d * 0.46); (lo = min(lo, y)), (hi = max(hi, y)), (gx += cos(a) * y), (gz += sin(a) * y); } // prettier-ignore
+  const l = hypot(gx, gz) || 1, c = ground(x, z); // prettier-ignore
+  return [lo, gx / l, gz / l, 2 * c - lo - max(hi, c)];
+};
+/** A place where a block w by d can lie: back from the brink, until none of it hangs in the air, and off the trail */
+function lie(x, z, w, d) {
+  for (let n = 0; n < 12; n++) {
+    const [, u, v, hang] = under(x, z, w, d);
+    if (hang < 0.26) break;
+    (x += u * 0.16), (z += v * 0.16);
+  }
+  return aside(x, z, max(w, d) * 0.55);
+}
 /**
  * A block that has come down from the wall: a few large planes, its bed lines still in it. w h d: its size. o: seed, y, yaw, c, moss: 1 a green
  * back, snow: 1 a white one, n: how many sides, s: null only drawn, flatTop: 1 something to stand on
@@ -28,9 +44,14 @@ export function aside(x, z, r) {
   return [x, z];
 }
 export function rock(out, x, z, w, h, d, o = {}) {
-  if (o.s !== null && !o.flatTop) [x, z] = aside(x, z, max(w, d) * 0.55);
+  if (o.s !== null && !o.flatTop)
+    for (let n = 0; n < 5; n++) {
+      const [a, b] = lie(x, z, w, d);
+      if (n === 4 || under(a, b, w, d)[3] < 0.3) { (x = a), (z = b); break; } // prettier-ignore
+      (w *= 0.8), (h *= 0.8), (d *= 0.8); // no room between the brink and the trail: a smaller one
+    }
   const r = dice((o.seed || 1) * 3.7 + x * 1.3 + z * 2.1),
-    y = o.y ?? ground(x, z),
+    y = o.y ?? min(ground(x, z), max(under(x, z, w, d)[0] + 0.1 * h, ground(x, z) - 0.5 * h)),
     n = o.n || 7,
     c = o.c || r.of([C.rock.low, C.rock.mid, C.rock.warm, C.rock.top]),
     k = Array.from({ length: n }, (_, i) => [(i / n) * TAU + r.in(-0.25, 0.25), r.in(0.84, 1.1)]),

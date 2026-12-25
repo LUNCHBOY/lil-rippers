@@ -1,11 +1,10 @@
-// Up where the air is thin: the small metal shelter on the summit with its book, the ropes with flags that show the way down over the snow,
+// Up where the air is thin: the small metal shelter on the summit with its book, the poles where the way down over the snow begins,
 // the edges of the ridge, the ledges of the goats, and the small tent out of the wind.
 import { tone, dice } from '../../../map/shape.js';
 import { beam, flat, rect, disc, pool } from '../kit/draw.js';
 import { sign } from './signs.js';
 import { rock, cairn, pebbles, drift, grass } from './nature.js';
 import { post, dome } from './camp.js';
-import { flags } from './lake.js';
 import { AT } from './plan.js';
 import { H, SNOW, TONGUE, onLine } from './beds.js';
 const { sin, cos, PI, hypot } = Math,
@@ -54,15 +53,13 @@ export function shelter(out) {
   sign(out, 'book', 0, 1.97, w + 0.1, 0.95, { board: '#5f3a30', t: 0.03, edge: 0.015 });
   pool(out, 0, 0.15, -0.1, 0.9, 0.9, { a: 0.3 });
 }
-/** the snowfield is shown by ropes with flags on both sides: a wide door above, then always one on the left and one on the right */
+/** the snowfield: two striped poles where it begins, two where it ends. In between nobody needs to be told */
 export function snowSide(out) {
   const at = (k, s, w) => { const [a, b] = [SNOW[k], SNOW[k + 1] || SNOW[k]], p = SNOW[k - 1] || a, d = [b[0] - p[0], b[1] - p[1]], l = hypot(...d) || 1; return [a[0] - (d[1] / l) * s * w, a[2], a[1] + (d[0] / l) * s * w]; }; // prettier-ignore
   const pole = (p, h, c) => (out.rod([p[0], p[1] - 0.4, p[2]], [p[0], p[1] + h, p[2]], 0.035, W(c, { seg: 6 })), out.ball([p[0], p[1] + h, p[2]], 0.06, W('#ffd56b', { seg: 7, rings: 5 }))); // prettier-ignore
   // the door
   const [A, B] = [at(1, 1, 2.5), at(1, -1, 2.5)];
   pole(A, 2.7, '#d9402f'), pole(B, 2.7, '#d9402f');
-  flags(out, [A[0], A[1] + 2.65, A[2]], [B[0], B[1] + 2.65, B[2]], 0.22, 9, { h: 0.34 });
-  for (const s of [-1, 1]) for (const k of [2, 3, 4, 5, 6]) { const p = at(k, s, 3.15); pole([p[0], p[1], p[2]], 1.0, k % 2 ? '#d9402f' : '#fff1d6'); out.poly([[p[0], p[1] + 0.95, p[2]], [p[0] + 0.42, p[1] + 0.84, p[2] + 0.06], [p[0], p[1] + 0.68, p[2]]], T(k % 2 ? '#ffd56b' : '#d9402f', { two: 1 })); } // prettier-ignore
   // long waves that the wind has made, and the traces of those who sat down before
   const q = dice(3);
   for (let i = 0; i < 46; i++) {
@@ -92,13 +89,13 @@ export function ridge(out) {
 /** where the goats live: ledges in the north, a board that says who is looking at whom */
 export function goatSide(out) {
   post(out, -6.4, -24.4, H[6], 1.5, [['goats', 0.6, 0.95]]);
-  for (const [x, z, w, h, d] of [[-3.0, -24.0, 1.4, 0.85, 1.1], [-8.6, -24.9, 1.1, 0.6, 0.9], [1.9, -22.5, 1.1, 0.9, 0.95], [3.6, -21.9, 1.25, 1.15, 1.0], [2.9, -22.7, 1.3, 1.5, 0.9], [-11.4, -25.2, 1.4, 0.7, 1.0], [-15.6, -25.2, 1.3, 0.8, 1.0], [4.2, 23.4, 1.6, 0.9, 1.1], [10.4, 21.9, 1.3, 0.7, 1.0], [6.7, 19.4, 1.4, 0.6, 1.0], [14.0, -18.0, 1.3, 0.7, 1.0], [16.2, -20.8, 1.5, 1.0, 1.1]]) rock(out, x, z, w, h, d, { seed: x + z * 2, moss: h < 0.75 }); // prettier-ignore
+  for (const [x, z, w, h, d] of [[-3.0, -24.0, 1.4, 0.85, 1.1], [-8.6, -24.9, 1.1, 0.6, 0.9], [1.9, -22.5, 1.1, 0.9, 0.95], [3.6, -21.9, 1.25, 1.15, 1.0], [2.9, -22.7, 1.3, 1.5, 0.9], [-11.4, -25.2, 1.4, 0.7, 1.0], [-15.6, -25.2, 1.3, 0.8, 1.0], [4.2, 23.4, 1.6, 0.9, 1.1], [10.4, 21.9, 1.3, 0.7, 1.0], [6.7, 19.4, 1.4, 0.6, 1.0], [14.0, -18.0, 1.3, 0.7, 1.0], [16.9, -21.2, 1.4, 1.0, 1.0]]) rock(out, x, z, w, h, d, { seed: x + z * 2, moss: h < 0.75 }); // prettier-ignore
   drift(out, 'columbine', -4.2, -24.4, 0.9, 0.5, 10);
   drift(out, 'sunflower', -9.6, -25.4, 1.2, 0.4, 10);
   drift(out, 'paintbrush', 5.4, 22.9, 1.2, 0.5, 14);
   drift(out, 'columbine', -1.0, -17.6, 0.9, 0.4, 10);
   grass(out, 4.6, 21.6, 6, 1.6, 14, { y: H[3] });
-  grass(out, 14.8, -19.8, 5, 2.0, 14, { y: H[1] });
+  grass(out, 14.8, -19.8, 5, 2.0, 14, {});
   grass(out, -1.4, -18.8, 5, 1.6, 10, { y: H[5] });
 }
 /** somebody has camped here, and gone for a walk */
@@ -111,12 +108,9 @@ export function lost(out) {
   for (const [x, z, a] of [[-0.62, 1.15, 0.2], [-0.42, 1.2, -0.1]]) out.box([x, 0.07, z], [0.11, 0.13, 0.29], W('#c9603a', { yaw: a })), out.box([x, 0.17, z - 0.07], [0.11, 0.12, 0.14], W('#8a4a2c', { yaw: a })); // prettier-ignore
   out.in(-1.35, 0, 0.9, 0.35, (q) => sign(q, 'behind', 0, 0.3, 0, 0.52, { board: '#5f3a30', t: 0.02, edge: 0.01, roll: 0.06 }));
 }
-/** a rope with flags up on the summit, and the edge one may lean on */
+/** the summit: a pile of stones, and how high it is */
 export function summit(out) {
-  const [x, y, z] = AT.shelter.at;
-  for (const [a, b] of [[-23.6, 5.0], [-28.6, -1.6]]) out.rod([a, y, b], [a, y + 2.2, b], 0.04, W('#9a6a4c', { seg: 6 }));
-  flags(out, [x, y + 3.0, z], [-23.6, y + 2.15, 5.0], 0.35, 8, { h: 0.26 });
-  flags(out, [x, y + 3.0, z], [-28.6, y + 2.15, -1.6], 0.3, 7, { h: 0.26 });
+  const y = AT.shelter.at[1];
   cairn(out, -28.6, 4.0, 1.25);
   post(out, -24.9, -0.9, y, 1.25, [['height', PI / 2 - 0.3, 1.25, 0.95]]);
   pebbles(out, -25, 3.6, 1.8, 14);

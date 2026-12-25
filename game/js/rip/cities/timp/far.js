@@ -2,7 +2,6 @@
 // it by heart. In the west the valley far below with its lake and its towns, in the east woods upon woods. Nobody goes there.
 import { tone, mix, dice } from '../../../map/shape.js';
 import { floorOn } from '../kit/draw.js';
-import { hills } from '../kit/ground.js';
 import { C } from './look.js';
 const { sin, cos, PI, max, min, abs } = Math,
   DEEP = -58;
@@ -73,6 +72,22 @@ export function massif(out) {
   // under the path on the west side
   side(out, -1, 28, -29, [[28, 30.4], [23.5, 14.6, -35.7], [12, 13.8, -35.7], [0, 14.6, -35.7], [-12, 13.8, -35.7], [-25, 14.6, -35.7], [-29, 26.6]]); // prettier-ignore
 }
+/** Half a circle of hills. list: [[distance, height, colour, seed], ..] from far to near. At both ends every row runs out, each at a place of its own, and goes down
+ *  into the valley like a spur: from up here one sees past the last of them, and a row that simply stops is a sheet of card. o: a0 a1 x, soft (radians) */
+function rows(out, list, { a0, a1, x = 0, soft = 0.55 }) {
+  const n = 84, ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)); // prettier-ignore
+  list.forEach(([R, h, c, s], j) => {
+    const A = a0 + 0.07 * j, B = a1 - 0.07 * j, // prettier-ignore
+      q = (a) => {
+        const k = ease((a - A) / soft) * ease((B - a) / soft), X = x + cos(a) * R, foot = X < 0 ? DEEP - 2 : -6; // prettier-ignore
+        return [X, foot, sin(a) * R, foot + (h * (0.55 + 0.25 * sin(a * 3 + s) + 0.14 * sin(a * 7 + s * 2) + 0.08 * sin(a * 13 + s)) - foot) * k];
+      };
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [q(A + ((B - A) * i) / n), q(A + ((B - A) * (i + 1)) / n)];
+      out.poly([[a[0], a[1], a[2]], [b[0], b[1], b[2]], [b[0], b[3], b[2]], [a[0], a[3], a[2]]], { m: 'glow', c, s: null, two: 1 }); // prettier-ignore
+    }
+  });
+}
 /** the valley in the west, 90 m under the ridge: fields, roofs, a wide pale lake, and the hills behind it */
 export function valley(out) {
   const q = dice(5),
@@ -93,20 +108,20 @@ export function valley(out) {
     }
   for (const [z, w] of [[18, 1.1], [-64, 0.8]]) lay([[-100, z - w], [-250, z - w - 12], [-250, z + w - 12], [-100, z + w]], '#efe2c6', 0.45);
   lay([[-168, 230], [-165, 230], [-186, -230], [-189, -230]], '#efe2c6', 0.5);
-  hills(out, [[600, 66, '#bdc6e2', 2], [520, 40, '#a9b6d6', 5], [455, 14, '#a4b5bf', 9]].map(([r, h, c, s]) => [r, h + DEEP * 0.2, c, s]), { a0: PI * 0.5, a1: PI * 1.5 }); // prettier-ignore
+  rows(out, [[600, 66, '#bdc6e2', 2], [520, 40, '#a9b6d6', 5], [455, 14, '#a4b5bf', 9]].map(([r, h, c, s]) => [r, h + DEEP * 0.2, c, s]), { a0: PI * 0.34, a1: PI * 1.66, soft: 0.3 }); // prettier-ignore
   out.face([[-470, DEEP - 2, 800], [-470, DEEP - 2, -800], [-470, -4, -800], [-470, -4, 800]], { m: 'glow', c: '#a9b6cc', s: null, two: 1 });
 }
 /** the woods in the east: rows of ridges, gold where the aspens stand */
 export function woods(out) {
   // the ground they stand on: it begins where the camp ends, goes down a little and on
   const b = dice(12), M = { m: 'glow', s: null }, E = 47.2, low = -3; // prettier-ignore
-  for (let z = -60; z < 60; z += 6) for (const [x0, y0, x1, y1, c] of [[E - 0.3, -0.02, E + 4, -0.8, '#a39a52'], [E + 4, -0.8, E + 12, low, '#8d9450']]) out.face([[x0, y0, z], [x0, y0, z + 6], [x1, y1, z + 6], [x1, y1, z]], { ...M, c: tone(c, 0.08 * sin(z * 1.7 + x0)) }); // prettier-ignore
+  for (let z = -72; z < 60; z += 6) for (const [x0, y0, x1, y1, c] of [[E - 0.3, -0.02, E + 4, -0.8, '#a39a52'], [E + 4, -0.8, E + 12, low, '#8d9450']]) out.face([[x0, y0, z], [x0, y0, z + 6], [x1, y1, z + 6], [x1, y1, z]], { ...M, c: tone(c, 0.08 * sin(z * 1.7 + x0)) }); // prettier-ignore
   out.face([[E, -0.7, -9], [E, -0.7, -3], [E, 0.02, -3], [E, 0.02, -9]], { ...M, c: '#5a4a52', two: 1 }); // where the creek goes in under the trees
   floorOn(out, [[E + 12, 780], [440, 780], [440, -780], [E + 12, -780]], '#7f8f4e', low, { m: 'glow' });
-  for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 780], [E + 12, 780], [E + 12, 32], [-10, 32]] : [[-10, -43], [E + 12, -43], [E + 12, -780], [-10, -780]], '#7f8f4e', low, { m: 'glow' }); // prettier-ignore
+  for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 780], [E + 12, 780], [E + 12, 32], [-10, 32]] : [[-10, -59], [E + 12, -59], [E + 12, -780], [-10, -780]], '#7f8f4e', low, { m: 'glow' }); // prettier-ignore
   for (let i = 0; i < 40; i++) { const x = b.in(62, 130), z = b.in(-120, 120), r = b.in(6, 15); floorOn(out, Array.from({ length: 9 }, (_, k) => [x + cos((k / 9) * 2 * PI) * r * (1 + 0.2 * sin(k * 2 + i)), z + sin((k / 9) * 2 * PI) * r]), ['#a39a4c', '#8f9a4e', '#6f8650', '#b8a24a'][i % 4], low + 0.05 + 0.02 * (i % 9), { m: 'glow' }); } // prettier-ignore
   const L = [[430, 58, '#b3c0dc', 3], [300, 40, '#9db3bd', 8], [205, 26, '#8ba88f', 1], [140, 15, '#7d9a62', 6], [92, 8, '#8f9f52', 4]]; // prettier-ignore
-  hills(out, L, { a0: -PI * 0.5, a1: PI * 0.5, x: 10 });
+  rows(out, L, { a0: -PI * 0.8, a1: PI * 0.8, x: 10 });
   // crowns in front of the nearest ones
   const q = dice(9);
   for (let i = 0; i < 150; i++) {

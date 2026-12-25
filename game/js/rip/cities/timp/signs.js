@@ -84,7 +84,6 @@ export const SIGNS = {
     word(x, 'Golden,', W / 2, H * 0.3, H * 0.34, GOLD, { max: W * 0.84 });
     word(x, 'not black', W / 2, H * 0.69, H * 0.34, CREAM, { max: W * 0.84 });
   } },
-  'to-meadow': way('Meadow', 'up', -1),
   'to-lake': way('Lake', 'more up', -1),
   'to-summit': way('Summit', 'yes, up', -1, RED),
   'to-camp': way('Camp', 'down', 1, PINE),

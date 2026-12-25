@@ -1,105 +1,83 @@
-// The great white letter on the open slope: stones laid close, whitewashed again and again, as wide as a house and three times as tall. It lies on
-// the slope and one can run about on it. As in the valley where it belongs: thick strokes, slabs across its three ends, taller than wide by 2.9.
-import { dice } from '../../../map/shape.js';
-import { SLOPE, onSlope, H } from './beds.js';
-import { rock, pebbles, drift } from './nature.js';
-const { hypot, sin, max } = Math;
+// The great white letter in the gully behind the goats: rubble and rock, whitewashed again and again by people who carried the buckets up there.
+// It is painted on the mountain itself: paint.js asks white() where the ground is white. Here are the stones that lie on it, and what grows
+// over its edges. As in the valley where it belongs: thick strokes, slabs across its three ends, taller than wide.
+import { dice, tone } from '../../../map/shape.js';
+import { SLOPE, onSlope, ground, wave, H, TRACK, trodden } from './beds.js';
+import { rock, pebbles, drift, cairn, grass } from './nature.js';
+import { C } from './look.js';
+const { hypot, max, min, abs } = Math;
 /** its outline as one looks up at it, from the lower left corner round to the right. x: -0.5..0.5 of its width, y: 0..1 of its height */
-const RIGHT = [[0, 0], [0.31, 0], [0.31, 0.1], [0.135, 0.1], [0.135, 0.405], [0.4, 0.895], [0.5, 0.895], [0.5, 1], [0.09, 1], [0.09, 0.895], [0.15, 0.895], [0, 0.585]]; // prettier-ignore
-export const LETTER = [...RIGHT.slice(1), ...RIGHT.slice(1, -1).reverse().map(([x, y]) => [-x, y])]; // prettier-ignore
-/** how it lies on the slope: metres from the foot of the slope to the foot of the letter, its height and width along the slope */
-export const LAY = { from: 0.7, tall: 24.2, wide: 24.2 / 2.9 };
-const inside = (P, x, y) => {
-  let odd = false;
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) odd = !odd; // prettier-ignore
-  return odd;
-};
-/** the part of a polygon on one side of a line of constant x (k 0) or y (k 1) */
-const cut = (P, k, v, side) => {
-  const R = [];
-  for (let i = 0; i < P.length; i++) {
-    const a = P[i], b = P[(i + 1) % P.length], p = (a[k] - v) * side, q = (b[k] - v) * side; // prettier-ignore
-    if (p >= 0) R.push(a);
-    if (p > 0 !== q > 0 && p !== q) { const t = p / (p - q); R.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } // prettier-ignore
+const RIGHT = [[0, 0], [0.24, 0], [0.24, 0.075], [0.105, 0.075], [0.105, 0.43], [0.375, 0.915], [0.5, 0.915], [0.5, 1], [0.12, 1], [0.12, 0.915], [0.185, 0.915], [0, 0.585]]; // prettier-ignore
+const LETTER = [...RIGHT.slice(1), ...RIGHT.slice(1, -1).reverse().map(([x, y]) => [-x, y])]; // prettier-ignore
+/** where it lies: metres up the slope (seen on the map) from its foot to where it begins and ends, and its width */
+export const LAY = { from: 2.4, to: 15.3, wide: 8.2 };
+/** the outline in metres on the slope. It is steep: a metre on the map is so much on the ground */
+const STEEP = 1.38,
+  LINE = LETTER.map(([x, y]) => [x * LAY.wide, (LAY.from + (LAY.to - LAY.from) * y) * STEEP]);
+/** how far inside its outline, in metres, less than 0 outside. u, s: beds.js slopeAt */
+const inside = (u, s) => {
+  const P = LINE,
+    v = u * STEEP;
+  let odd = false,
+    d = 1e9;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [ax, ay] = P[j], [bx, by] = P[i], dx = bx - ax, dy = by - ay; // prettier-ignore
+    if (by > v !== ay > v && s < ((ax - bx) * (v - by)) / (ay - by) + bx) odd = !odd;
+    const t = max(0, min(1, ((s - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy)));
+    d = min(d, hypot(ax + dx * t - s, ay + dy * t - v));
   }
-  return R;
+  return odd ? d : -d;
 };
-/** simple convex pieces of it, so that the stones can be cut out of them: foot, stem, both arms, three slabs */
-const PARTS = [
-  [[-0.31, 0], [0.31, 0], [0.31, 0.1], [-0.31, 0.1]],
-  [[-0.135, 0.1], [0.135, 0.1], [0.135, 0.405], [0, 0.585], [-0.135, 0.405]],
-  [[0.135, 0.405], [0.4, 0.895], [0.15, 0.895], [0, 0.585]],
-  [[-0.135, 0.405], [0, 0.585], [-0.15, 0.895], [-0.4, 0.895]],
-  [[0.09, 0.895], [0.5, 0.895], [0.5, 1], [0.09, 1]],
-  [[-0.5, 0.895], [-0.09, 0.895], [-0.09, 1], [-0.5, 1]],
-]; // prettier-ignore
-const UP = 0.07; // it is that thick
+/** more than 0 where the ground is white: its edge is ragged, and here and there the rain has washed a place bare */
+export function white(u, s) {
+  if (u < LAY.from - 1 || u > LAY.to + 1 || abs(s) > LAY.wide / 2 + 0.8) return -1;
+  // its foot has suffered most: rubble has slid out of it, in tongues
+  const low = max(0, 1 - abs(u - LAY.from) / 0.9),
+    e = inside(u, s) + 0.16 * wave(s, u, 3.6, 2) + 0.12 * wave(s, u, 9, 5) + low * (0.75 * wave(s, 0, 2.3, 7) + 0.3 * wave(s, 0, 6.1, 3) - 0.1);
+  return min(e, 0.62 - 0.95 * max(0, wave(s, u, 3.4, 8)) - 0.35 * max(0, wave(s, u, 9, 1)));
+}
+const at = (u, s) => onSlope(s, u / SLOPE.l);
+/** a flat, crooked stone that lies on the ground. c: its colour. Only drawn */
+const stone = (out, u, s, r, h, c, q) => {
+  const [x, z, y] = at(u, s);
+  out.lathe([x, y - 0.05, z], [[r, 0], [r * q.in(0.8, 1.0), h * 0.75], [r * 0.35, h * q.in(0.9, 1.15)], [0, h]], { m: 'wall', c, s: null, seg: 5 + (q() > 0.6 ? 1 : 0), flat: 1, turn: q() * 6 }); // prettier-ignore
+};
 export function letter(out) {
-  const { long, a, b, l } = SLOPE,
-    { from, tall, wide } = LAY,
-    n = [(-(b[2] - a[2]) / long) * SLOPE.d[0], l / long, (-(b[2] - a[2]) / long) * SLOPE.d[1]], // straight out of the slope
-    at = (x, y, up) => { const [X, Z, Y] = onSlope(x, (from + y) / long); return [X + n[0] * up, Y + n[1] * up, Z + n[2] * up]; }, // prettier-ignore
-    // painted by hand: its edge wanders by a hand's width
-    hand = ([u, v]) => { const x = u * wide, y = v * tall; return [x + 0.09 * sin(y * 1.9 + x) + 0.05 * sin(y * 4.3), y + 0.08 * sin(x * 2.3 + y * 0.4)]; }, // prettier-ignore
-    W = (c, o) => ({ m: 'ground', c, s: null, ...o });
-  // its face, in fields: whitewash of many summers, some of them a little warmer
-  const NX = 6, NY = 17, q = dice(6), C = ['#fbfcff', '#f3f5ff', '#ffffff', '#f6f3f4']; // prettier-ignore
-  for (const P of PARTS)
-    for (let i = 0; i < NX; i++)
-      for (let j = 0; j < NY; j++) {
-        let R = P;
-        for (const [k, v, s] of [[0, i / NX - 0.5, 1], [0, (i + 1) / NX - 0.5, -1], [1, j / NY, 1], [1, (j + 1) / NY, -1]]) R = cut(R, k, v, s); // prettier-ignore
-        // no corner twice and none in the middle of a side: a face that begins with those has no direction and turns black
-        R = R.filter((p, k) => hypot(p[0] - R.at(k - 1)[0], p[1] - R.at(k - 1)[1]) > 1e-5);
-        R = R.filter((p, k) => { const a = R.at(k - 1), b = R[(k + 1) % R.length]; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 1e-7; }); // prettier-ignore
-        if (R.length < 3) continue;
-        const T = R.map(hand).map(([x, y]) => at(x, y, UP));
-        out.poly(T, W(C[(i * 5 + j * 3 + ((i * j) % 3)) % 4]));
-        out.skin(T, T.slice(2).flatMap((_, k) => [0, k + 1, k + 2]), { s: 'rock' }); // prettier-ignore
-      }
-  // the rim one sees from the side, and in front of it the shadow it throws
-  const L = LETTER.flatMap((p, i) => {
-    const r = LETTER[(i + 1) % LETTER.length], m = max(1, Math.round(hypot((r[0] - p[0]) * wide, (r[1] - p[1]) * tall) / 1.2)); // prettier-ignore
-    return Array.from({ length: m }, (_, k) => [p[0] + ((r[0] - p[0]) * k) / m, p[1] + ((r[1] - p[1]) * k) / m]);
-  }).map(hand); // prettier-ignore
-  L.forEach((p, i) => {
-    const r = L[(i + 1) % L.length];
-    out.poly([at(...p, -0.02), at(...r, -0.02), at(...r, UP), at(...p, UP)], W('#cbbfd6', { two: 1 }));
-    // loose stones along it, where the paint has run
-    if (i % 2) return;
-    const e = [r[1] - p[1], p[0] - r[0]], m = hypot(...e) || 1, s = q.in(0.08, 0.2), g = at(p[0] + (e[0] / m) * s * 0.7, p[1] + (e[1] / m) * s * 0.7, -0.03); // prettier-ignore
-    out.lathe(g, [[s, 0], [s * 0.85, s * 0.6], [0, s * 0.8]], { m: 'wall', c: i % 3 ? '#fff6e8' : '#d2b99c', s: null, seg: 6, flat: 1, turn: i }); // prettier-ignore
-  });
-  // courses of stone, just to be seen from near
-  for (let k = 0; k < 90; k++) {
-    const x = q.in(-0.48, 0.48), y = q.in(0.01, 0.99), w = q.in(0.02, 0.055); // prettier-ignore
-    if (!inside(LETTER, x - w, y) || !inside(LETTER, x + w, y) || !inside(LETTER, x, y + 0.012) || !inside(LETTER, x, y - 0.012)) continue;
-    const [X, Y] = [x * wide, y * tall], e = w * wide; // prettier-ignore
-    out.poly([at(X - e, Y, UP + 0.004), at(X, Y - 0.035, UP + 0.004), at(X + e, Y + 0.01, UP + 0.004), at(X, Y + 0.02, UP + 0.004)], { m: 'mark', c: k % 3 ? '#e3d6d8' : '#e9d3b4', s: null, two: 1 }); // prettier-ignore
+  const q = dice(6),
+    W = ['#ffffff', '#f6f1f0', '#fffaf2', '#e8e0e6'];
+  // the rubble it is made of, thick, and thinner over its edge
+  for (let i = 0; i < 760; i++) {
+    const u = q.in(LAY.from - 0.5, LAY.to + 0.4), s = q.in(-0.56, 0.56) * LAY.wide, e = white(u, s); // prettier-ignore
+    if (e < -0.35 || (e < 0 && q() < 0.5)) continue;
+    const r = q.in(0.1, 0.27) * (e > 0.3 ? 1.15 : 0.85);
+    stone(out, u, s, r, r * q.in(0.45, 0.8), e > 0 || q() < 0.35 ? q.of(W) : q.of([C.rock.low, C.rock.mid, C.rock.warm]), q);
   }
 }
-/** brush on the slope beside it, and what stands at its foot and at its top: a bench each, for those who have run up */
+/** scrub oak, juniper and boulders in the gully, some of them over the edge of the letter, and the way one gets there */
 export function besides(out) {
-  const q = dice(31);
-  for (let i = 0; i < 30; i++) {
-    const t = q.in(0.05, 0.96), k = i % 2 ? 1 : -1, s = k * q.in(4.7, 5.3), [x, z, y] = onSlope(s, t), h = q.in(0.45, 0.95); // prettier-ignore
-    out.plants.push({ kind: 'bush', at: out.P(x, y - 0.1, z), size: [h * 1.5, h, h * 1.4], color: ['#8a9348', '#a8923e', '#b8703a', '#6f8448'][i % 4], color2: '#d9b04a', share: 0.35, seed: i + 5, far: 1, dab: 0.16 }); // prettier-ignore
+  const q = dice(31),
+    OAK = [['#8a7a3c', '#b8703a'], ['#6f7a3c', '#a8923e'], ['#a0632f', '#c98a3e'], ['#7b8444', '#b39a48']], JUNIPER = [['#4d6a54', '#6f8a64'], ['#587258', '#7d9468']], // prettier-ignore
+    bush = (x, z, h, kind, i) => { const [a, b] = kind[i % kind.length]; out.plants.push({ kind: 'bush', at: out.P(x, ground(x, z) - 0.12 * h, z), size: [h * q.in(1.1, 1.7), h, h * q.in(1.0, 1.5)], color: a, color2: b, share: 0.4, seed: i * 7 + 5, far: 1, dab: 0.17 }); }; // prettier-ignore
+  let n = 0;
+  // in the gully: thick at its sides, thin in the middle, and never across the strokes for long
+  for (let i = 0; i < 260 && n < 62; i++) {
+    const u = q.in(0.3, SLOPE.l + 0.5), side = i % 2 ? 1 : -1, s = side * (1.2 + 4.4 * q() ** 0.6), e = white(u, s); // prettier-ignore
+    if (e > 0.12 || (e > -0.35 && q() < 0.72) || (abs(s) < 1.6 && u > LAY.from && q() < 0.6)) continue;
+    const [x, z] = at(u, s);
+    if (trodden(x, z) < 0.45) continue;
+    bush(x, z, q.in(0.4, 1.15) * (abs(s) > 3.6 ? 1.2 : 0.8), q() < 0.3 ? JUNIPER : OAK, n++);
   }
-  bench(out, 18.9, H[1], -23.0, 1.02 + Math.PI);
-  bench(out, -1.2, H[6], -35.9, 1.02);
-  rock(out, 19.6, -28.4, 1.5, 0.9, 1.2, { y: H[1], seed: 4, moss: 1 });
-  rock(out, 3.7, -40.2, 1.6, 0.8, 1.2, { y: H[6], seed: 9 });
-  pebbles(out, 16.6, -24.0, 1.5, 10, { y: H[1] });
-  pebbles(out, -0.6, -36.6, 1.4, 9, { y: H[6] });
-  drift(out, 'sunflower', 14.0, -23.0, 0.8, 0.6, 12);
-  drift(out, 'paintbrush', -3.6, -31.0, 0.6, 1.0, 12);
-}
-/** half a log on two stones, its front to +z turned by yaw */
-function bench(out, x, y, z, yaw) {
-  out.in(x, y, z, yaw, (p) => {
-    for (const s of [-1, 1]) p.box([s * 0.62, 0.17, 0], [0.26, 0.34, 0.34], { m: 'wall', c: '#b99a86', s: 'rock' });
-    p.box([0, 0.4, 0], [1.75, 0.12, 0.42], { m: 'wall', c: '#c98f58', s: 'log' });
-    p.box([0, 0.72, -0.24], [1.7, 0.2, 0.06], { m: 'wall', c: '#b9784a', s: 'log', pitch: -0.15 });
-    for (const s of [-1, 1]) p.box([s * 0.6, 0.55, -0.2], [0.09, 0.5, 0.06], { m: 'wall', c: '#7a4c3a', s: null, pitch: -0.15 });
-  });
+  // loose rock between them, and a fan of it at the foot
+  for (let i = 0; i < 90; i++) { const u = i < 40 ? q.in(-0.4, 3) : q.in(2, SLOPE.l), s = q.in(-4.6, 4.6), r = q.in(0.1, 0.34); if (white(u, s) < -0.25) stone(out, u, s, r, r * q.in(0.5, 0.9), tone(q.of([C.rock.low, C.rock.mid, C.rock.warm, C.rock.talus]), q.in(-0.1, 0.08)), q); } // prettier-ignore
+  for (const [u, s, w, h, d] of [[1.2, 3.6, 1.5, 1.1, 1.2], [0.9, -3.4, 1.1, 0.7, 1.0], [4.6, 3.5, 1.3, 1.0, 1.4], [7.4, -3.9, 1.5, 1.2, 1.2], [11.4, 4.9, 1.2, 0.9, 1.1], [13.0, -5.2, 1.4, 1.3, 1.2], [3.2, -2.5, 0.8, 0.5, 0.9]]) { const [x, z, y] = at(u, s); rock(out, x, z, w, h, d, { y: y - 0.25, seed: u * 7 + s, moss: h > 1 }); } // prettier-ignore
+  // the crest behind it. Low on the side one arrives at: the view back is what one has climbed for
+  for (const [x, z, w, h, d] of [[-3.2, -53.2, 1.9, 1.5, 1.5], [-10.8, -51.6, 2.2, 1.9, 1.7], [-7.0, -53.0, 1.6, 1.2, 1.4]]) rock(out, x, z, w, h, d, { seed: x + z, y: H[10] - 0.1 });
+  for (const [x, z, h] of [[-1.4, -52.8, 0.7], [-9.4, -53.0, 1.1], [-5.6, -54.0, 0.7], [-12.2, -50.6, 1.2]]) bush(x, z, h, JUNIPER, n++);
+  // where one leaves the trail: a gap in the scrub, three stones on top of each other, boots in the dust
+  cairn(out, -5.3, -28.0, 0.42);
+  for (const [x, z, h] of [[-2.2, -26.9, 0.7], [-1.9, -30.2, 0.95], [-5.4, -30.2, 0.9], [-5.6, -31.8, 1.2], [-1.8, -32.4, 1.1], [-2.0, -34.0, 0.8], [-6.0, -29.2, 0.6]]) bush(x, z, h, OAK, n++);
+  for (const [x, z] of TRACK.slice(1, 4)) pebbles(out, x + 0.6, z, 0.9, 7);
+  grass(out, -4.9, -32.6, 1.6, 1.4, 6);
+  drift(out, 'paintbrush', -3.6, -34.4, 1.0, 0.6, 9);
+  drift(out, 'sunflower', -8.4, -51.0, 0.9, 0.6, 9);
 }

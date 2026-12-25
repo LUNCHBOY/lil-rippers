@@ -37,6 +37,7 @@ export function thick(out) {
       }
     }
 }
+/** The crowns of all trees have `far`: lumps with fewer corners. The leaves that stand out round their rims hide it, and it is a quarter of the triangles */
 /** a bough through points, thick to thin, that one can walk on when it is `solid` */
 const bough = (out, pts, r0, r1, c, solid, step = 0.05) => {
   const n = pts.length - 1;
@@ -185,7 +186,7 @@ export function oldTree(out) {
     for (const s of [-1, 1]) o.rod([s * 0.58, 0, -0.48], [s * 0.6, 0.95, -0.52], 0.028, W(C.pole));
     o.rod([-0.6, 0.93, -0.52], [0.6, 0.93, -0.52], 0.02, T(C.coral, { seg: 5 }));
   });
-  const b = (x, y, z, s, h, col, col2, seed) => out.plant({ kind: 'bush', at: [x, y, z], size: [s, h, s], color: col, color2: col2, share: 0.35, seed, dab: 0.62 }); // prettier-ignore
+  const b = (x, y, z, s, h, col, col2, seed) => out.plant({ kind: 'bush', at: [x, y, z], size: [s, h, s], color: col, color2: col2, share: 0.35, seed, dab: 0.62, far: 1 }); // prettier-ignore
   b(-6.7, 7.3, 3.9, 3.8, 2.1, C.leaf, C.leaf2, 3);
   b(-2.6, 7.8, 0.4, 5.2, 3.0, C.leaf, C.leaf2, 5);
   b(-3.6, 8.4, -3.4, 4.8, 2.6, C.leaf3, C.leaf, 7);
@@ -229,7 +230,7 @@ export function sausageTree(out) {
       i % 2 ? c : tone(c, -0.12),
     ),
   );
-  E.forEach(([x, y, z], i) => out.plant({ kind: 'bush', at: [x * 1.05, y, z * 1.05], size: [3.7, 2.1, 3.7], color: i % 2 ? C.leaf : C.leaf3, color2: C.leaf2, share: 0.3, seed: 31 + i, dab: 0.5 })); // prettier-ignore
+  E.forEach(([x, y, z], i) => out.plant({ kind: 'bush', at: [x * 1.05, y, z * 1.05], size: [3.7, 2.1, 3.7], color: i % 2 ? C.leaf : C.leaf3, color2: C.leaf2, share: 0.3, seed: 31 + i, dab: 0.5, far: 1 })); // prettier-ignore
   [
     [-2.9, 3.35, -0.9],
     [-2.2, 2.95, -2.1],
@@ -278,7 +279,7 @@ export function mango(out) {
       0.06,
       C.bark2,
     );
-    out.plant({ kind: 'bush', at: [x, y, z], size: [3.3, 2.0, 3.3], color: i % 2 ? '#4f6b3c' : '#5d7a40', color2: '#84904a', share: 0.18, seed: 51 + i, dab: 0.44 }); // prettier-ignore
+    out.plant({ kind: 'bush', at: [x, y, z], size: [3.3, 2.0, 3.3], color: i % 2 ? '#4f6b3c' : '#5d7a40', color2: '#84904a', share: 0.18, seed: 51 + i, dab: 0.44, far: 1 }); // prettier-ignore
   });
   const r = dice(4);
   for (let i = 0; i < 15; i++) {

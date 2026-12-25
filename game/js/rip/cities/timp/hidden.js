@@ -19,7 +19,7 @@ export const HIDDEN = {
   },
   'timp.camp': { at: [SIT[0], 0.5, SIT[2]], r: 1.25 },
   /** bluebell by the creek, columbine on the first ledge, paintbrush in the meadow, lupine over the great letter, a sunflower on the ridge */
-  'timp.meadow': { at: [spot(33.9, -3.3), spot(16.4, -18.3), spot(8.0, 0.6), spot(-2.6, -34.6), spot(-27.2, -7.2)], r: 1.1 },
+  'timp.meadow': { at: [spot(33.9, -3.3), spot(16.4, -18.3), spot(8.0, 0.6), spot(-7.7, -50.9), spot(-27.2, -7.2)], r: 1.1 },
   'timp.tent': { at: [door.x, door.y + 0.4, door.z], r: 1.3 },
   'timp.hut': { at: [hut.x, hut.y + 0.9, hut.z], r: 1.5 },
 };

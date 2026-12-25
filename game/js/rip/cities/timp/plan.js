@@ -1,23 +1,17 @@
 // Where everything is on the mountain. Metres, x to the east, z to the south, y up. How the ground goes: beds.js.
 //
-// One walks from the right to the left, and up: camp - over the log - up the first ledge - meadow - round the south to the lake with the bowl -
+// One walks from the right to the left, and up: camp - two bends up the open slope, over the trunk - meadow - round the south to the lake with the bowl -
 // round the north through the goats - saddle - ridge - summit. And down in one go: snowfield, bowl, gully, meadow, a jump into the pool.
 //
 //   west                                                                                                            east
 //   valley | ridge 31    wall in five    lake 14, hut,   | ledge | meadow 7,        | ledge  | camp 0, creek, tents,
 //   -40 m  | summit 34.4 steps, goats    bowl, snow      | 10.4  | flowers, creek   | 3.4    | fire, the way you came
 import { spot, paths } from '../kit/plan.js';
-import { H, RAMPS, LAKE, ground, shore, cutAt } from './beds.js';
+import { H, TRAIL, LAKE, ground, shore, cutAt } from './beds.js';
+export { TRAIL };
 const { PI, atan2 } = Math;
 const [Y0, Y1, Y2, Y3, Y4, Y5, Y6, Y7, Y8, Y9, Y10] = H;
 export const Y = { camp: Y0, ledge: Y1, meadow: Y2, lake: Y4, saddle: Y8, ridge: Y9, top: Y10 };
-const R = (k) => RAMPS[k].slice(1).map(([x, z]) => [x, z]);
-/** the trail as it is trodden, [x, z] */
-export const TRAIL = [
-  [47, 11.6], [40, 11], [34.6, 7.4], [31, 2.5], [30.2, -4], [30, -10], ...R('a'), [14.5, -19.6], ...R('b'), [9.4, -9], [11.8, -3], [11.6, 5],
-  ...R('c'), [6.4, 21.3], ...R('d'), [-2.6, 15.8], [0.2, 11], [0.3, 4], [-0.6, -6], [-3, -11.6], [-8.5, -12.1], [-12.6, -12.4], ...R('e'), [-2, -18.5], [1.7, -19.3], ...R('f'), ...R('g'), ...R('h'),
-  [-24.2, -23.6], ...R('i'), ...R('j'), [-25.3, 1.4], ...R('k'), [-25.6, 17.4],
-]; // prettier-ignore
 export const BOWL_AT = { x: -3.5, y: Y4, z: 7.5, yaw: PI / 2 };
 export const ROOM = { min: [-7.7, Y4, 3.3], max: [0.7, Y4 + 4.2, 11.7] };
 /** what stands where: [x, y, z] of its middle on the ground, rot in degrees (0 looks south, 90 east) */
@@ -83,20 +77,21 @@ export const STANDS = [
   S('hut-door', 'work', -9.4, 7.7, PI / 2, Y4),
   S('goats', 'look', -4.4, -27.1, -0.8, Y6),
   S('hut-door-2', 'look', -9.0, 10.9, PI / 2 + 0.2, Y4),
-  S('foot-of-y', 'look', 17.0, -22.9, 2.5, Y1),
-  S('over-y', 'look', -2.4, -34.2, PI / 2, Y6),
+  // here the gully opens, and one sees what is in it
+  S('opens', 'look', -3.3, -28.0, PI + 0.1, Y6),
   S('saddle', 'look', -27, -24, -PI / 2, Y8),
   S('summit', 'look', -24.4, 3.0, PI / 2, Y10),
 ];
-/** the creek is crossed on a log, everything else is as the ground is */
-export const BRIDGE = { x: 30.1, z0: -9.0, z1: -4.4, y: 0.2, w: 1.0 };
-/** where the trail goes through the creek on three flat stones: the middle one, and which way the trail runs there */
+/** where the trail goes through the water on flat stones: the middle one, and which way the trail runs there */
 export const STEPS = [
+  { x: 30.12, z: -6.9, y: Y0 - 0.06, d: [0.03, 1] },
   { x: 11.18, z: -4.55, y: Y2, d: [0.37, 0.93] },
   { x: -0.53, z: -5.2, y: Y4, d: [0.09, 1] },
 ];
+/** the trunk across the first climb: how high its back is over the trail, and one steps over it there */
+export const TRUNK = { x: 26.75, z: -12.62, up: 0.3 };
 export const walk = (x, z) => {
-  if (Math.abs(x - BRIDGE.x) < 0.8 && z > BRIDGE.z0 && z < BRIDGE.z1) return BRIDGE.y;
+  if (Math.hypot(TRUNK.x - x, TRUNK.z - z) < 0.3) return ground(TRUNK.x, TRUNK.z) + TRUNK.up;
   const s = STEPS.find((q) => Math.hypot(q.x - x, q.z - z) < 1.3);
   return s ? s.y : ground(x, z);
 };
@@ -105,7 +100,9 @@ const P = [],
   L = [],
   near = (x, z) => P.reduce((b, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(P[b][0] - x, P[b][1] - z) ? i : b), 0);
 {
-  const w = TRAIL.slice(1, -1);
+  const w = TRAIL.slice(1, -1).map(([x, z]) => [x, z]),
+    k = w.findIndex((p) => p[0] < TRUNK.x && p[1] < -12);
+  w.splice(k, 0, [TRUNK.x, TRUNK.z]); // somebody who walks it steps on the trunk, not through it
   P.push([...w[0], ground(...w[0])]);
   for (let i = 1; i < w.length; i++) {
     const [a, b] = [w[i - 1], w[i]],
@@ -127,6 +124,6 @@ export const PATHS = paths(P, L);
 /** cold water: one gets on slowly in it */
 export const wade = (x, z, y) => ((shore(x, z) < -0.3 && y < LAKE.y - 0.15) || (cutAt(x, z)[0] < -0.2 && cutAt(x, z)[2] === 'bed' && y < cutAt(x, z)[1] + 0.12) ? 0.66 : 1);
 export const EDGE = [
-  [-31.9, -27], [-24, -30.5], [-8.4, -30.5], [-5.4, -36], [-0.6, -41.4], [6, -42], [15, -35.6], [22, -29], [24, -22.5], [46.4, -20], [46.4, 20.6], [24, 21], [20, 23], [8, 25], [-8, 26], [-18, 24.5], [-27.5, 23.4], [-31.9, 22.6],
+  [-31.9, -27], [-24, -30.5], [-11.4, -31], [-11, -40], [-13.6, -48], [-13, -53], [-4, -54], [0.6, -46], [2.4, -36], [4, -30], [14, -28.6], [24, -27.4], [30.4, -24.6], [36, -20.4], [46.4, -19.4], [46.4, 20.6], [24, 21], [20, 23], [8, 25], [-8, 26], [-18, 24.5], [-27.5, 23.4], [-31.9, 22.6],
 ]; // prettier-ignore
-export const BOX = { min: [-34, -1.2, -43], max: [48, 44, 30] };
+export const BOX = { min: [-34, -1.2, -58], max: [48, 44, 30] };

@@ -1,5 +1,6 @@
 // Ways over the mountain that never stop. How to read them: kit/line.js. tests/city-timp.test.mjs runs every one of them.
 import { H, onSlope } from './beds.js';
+import { SIT } from './hidden.js';
 const [, , Y2, , , , Y6, , , Y9] = H;
 /** down in one go: sit down on the snow, over the lip of the gully, through the flowers, off the edge into the pool */
 const DOWN = [
@@ -20,24 +21,27 @@ export const LINES = {
   'down in one go': { from: [-25.6, 17.5, Y9], by: ['SLIDE'], go: DOWN },
   // the letter is a slope like any other, and the whitest of them
   'down the letter': {
-    from: [-2.6, -34.6, Y6],
+    from: [-7.4, -51.0, H[10]],
     by: ['SLIDE'],
     go: [
-      [1.2, -36.0, null, 'slide'],
-      [6.5, -32.4, null, 'slide'],
-      [12.0, -28.6, null],
-      [16.5, -25.4, null],
-      [16.2, -22.0, H[1]],
+      [...onSlope(0, 0.97).slice(0, 2), null, 'slide'],
+      [...onSlope(0.2, 0.7).slice(0, 2), null, 'slide'],
+      [...onSlope(0.2, 0.35).slice(0, 2), null],
+      [...onSlope(0.4, 0.05).slice(0, 2), null],
+      [-3.5, -31.4, Y6],
     ],
   },
 };
+const UP = [[-4.6, -26.3, Y6], [[-3.5, -28.8, Y6], [-3.4, -31.4, Y6], onSlope(0, 0.06), onSlope(-0.6, 0.3), onSlope(0.2, 0.6), onSlope(0.4, 0.92), [-7.5, -50.8, H[10]]]]; // prettier-ignore
 /** ways one must be able to walk and climb */
 export const WAYS = {
-  'up the letter': [[14.6, -19.6, H[1]], [[16.6, -23.4, H[1]], onSlope(0, 0.08), onSlope(0, 0.35), onSlope(0, 0.65), onSlope(0, 0.95), [-0.4, -35, Y6], [-3.2, -31, Y6], [-4.4, -27.1, Y6]]], // prettier-ignore
+  'up the letter': UP, // prettier-ignore
 };
 /** how the test gets to the secrets */
 export const SECRETS = {
   'timp.slide': { line: { by: [], go: DOWN } },
   // the mountain is too large for the test that walks everywhere: it gives up before it comes to the creek
-  'timp.meadow': { ways: { 0: [[40.4, 10.6, 0], [[34.6, 7.4, 0], [32.2, 0.5, 0], [33.4, -3.0, 0]]] } }, // prettier-ignore
+  'timp.meadow': { ways: { 0: [[40.4, 10.6, 0], [[34.6, 7.4, 0], [32.2, 0.5, 0], [33.4, -3.0, 0]]], 3: UP } }, // prettier-ignore
+  'timp.camp': { way: [[33.4, 9.9, 0], [[32.6, 9.6, 0], [SIT[0], SIT[2], 0]]] }, // prettier-ignore
+  'timp.hut': { way: [[0.2, 11, H[4]], [[-2.6, 15.0, H[4]], [-6.6, 13.2, H[4]], [-8.6, 11.0, H[4]], [-9.6, 9.3, H[4]]]] }, // prettier-ignore
 };

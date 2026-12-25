@@ -113,15 +113,17 @@ export function life(L) {
       const s = L.animal({ at, yaw, sees: 9, ...o }, m, head, tail, { fast: 15, glad: 7, wide: 0.5, tilt: 0.14 });
       L.each(() => m.scale.set(k, k * m.scale.y, k));
       near(m, 44);
+      // the camera swings round behind whoever walks here: a goat that it would go through steps out of the picture
+      L.each(() => { const eye = L.eye; if (eye && m.visible && (eye.x - at[0]) ** 2 + (eye.y - at[1] - 0.6) ** 2 + (eye.z - at[2]) ** 2 < 1.7) m.visible = false; }); // prettier-ignore
       return s;
     },
-    host = goat(on(-2.6, -28.6), -0.7, 1.12);
+    host = goat(on(-7.3, -28.9), 0.6, 1.12);
   goat(on(-10.6, -24.6), 0.6, 1.0, { look: 0.75 });
   goat(on(-27.4, -22.4), 1.2, 1.06, { look: 0.5 });
   goat(on(-24.2, 9.4), 1.7, 1.02);
-  goat(on(-16.4, -8.6), 1.9, 1.1); // in the middle of the great wall, and quite content
-  goat(on(-17.2, 5.6), 1.4, 1.0, { look: 0.6 });
-  L.touch('goat', 'Say good morning', [-2.6, H[6] + 0.8, -28.2], 1.6, () => ((host.happy = 3), L.play('bell', [-3, H[6] + 1, -28], 9, 0.5))); // prettier-ignore
+  goat(on(-17.5, -6.4), 1.9, 1.1); // in the middle of the great wall, and quite content
+  goat(on(-19.0, 5.4), 1.4, 1.0, { look: 0.6 });
+  L.touch('goat', 'Say good morning', [-6.6, H[6] + 0.8, -28.0], 1.7, () => ((host.happy = 3), L.play('bell', [-7, H[6] + 1, -28.6], 9, 0.5))); // prettier-ignore
   // the kid goes from ledge to ledge and back, and thinks about it in between
   const kid = goat(on(-8.4, -23.4), 0, 0.56),
     P = [[-8.4, -23.4], [-6.0, -21.9], [-9.8, -20.6]].map(([x, z]) => on(x, z)); // prettier-ignore
