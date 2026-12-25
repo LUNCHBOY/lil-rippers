@@ -23,7 +23,7 @@ export const FEEL = {
   calm: 1.15, // and how soon it lies still
 };
 const POINTS = [2.1, 1.4, 0.6, -0.6, -1.4, -2.1]; // along the keel, where it feels for the ground
-/** a boat may not be there: papyrus, the landing stage, high ground. Gives where, or null */
+/** a boat may not be there: papyrus, the landing stage, high ground. Gives where, or null; third: it is the head of the landing stage, how far beside its middle, -1..1 */
 function stuck(x, z, yaw, half) {
   const s = sin(yaw),
     c = cos(yaw);
@@ -32,7 +32,8 @@ function stuck(x, z, yaw, half) {
       const a = x + s * t * half + c * u,
         b = z + c * t * half - s * u;
       if (reedAt(a, b) || landAt(a, b) > WATER + (abs(t) > 1.3 ? 0.13 : 0.03)) return [a, b];
-      if (a > JETTY.x1 - 0.1 && b > JETTY.z - JETTY.w / 2 - 0.1 && b < JETTY.z + JETTY.w / 2 + 0.1) return [a, b];
+      if (a > JETTY.x1 - 0.1 && b > JETTY.z - JETTY.w / 2 - 0.1 && b < JETTY.z + JETTY.w / 2 + 0.1)
+        return [a, b, a < JETTY.x1 + 0.3 ? (b - JETTY.z) / (JETTY.w / 2 + 0.1) : 0];
     }
   return null;
 }
@@ -41,7 +42,20 @@ export function ashore(s, free) {
   const n = sin(s.yaw),
     c = cos(s.yaw),
     at = (u, t) => [s.x + n * t + c * u, s.z + c * t - n * u];
-  for (const [u, t] of [[0, 2.9], [1, 0.8], [-1, 0.8], [1, -0.6], [-1, -0.6], [0.7, 2.2], [-0.7, 2.2], [1.7, 0.4], [-1.7, 0.4], [0, -2.9], [0, 3.6]]) { // prettier-ignore
+  for (const [u, t] of [
+    [0, 2.9],
+    [1, 0.8],
+    [-1, 0.8],
+    [1, -0.6],
+    [-1, -0.6],
+    [0.7, 2.2],
+    [-0.7, 2.2],
+    [1.7, 0.4],
+    [-1.7, 0.4],
+    [0, -2.9],
+    [0, 3.6],
+  ]) {
+    // prettier-ignore
     const [x, z] = at(u, t),
       jetty = x > JETTY.x1 + 0.25 && x < JETTY.x0 && abs(z - JETTY.z) < JETTY.w / 2 - 0.25,
       y = jetty ? JETTY.y : landAt(x, z);
@@ -91,27 +105,35 @@ export function swim(s, h, dt, pull, stops, half = 1) {
       dz = s.z - at[1],
       l = hypot(dx, dz) || 1,
       k = (0.25 + 0.75 * abs(mx)) * dt;
-    if (!stuck(s.x + (dx / l) * k, s.z + (dz / l) * k, s.yaw, half)) (s.x += (dx / l) * k), (s.z += (dz / l) * k), (s.spin *= 0.9);
+    if (!stuck(s.x + (dx / l) * k, s.z + (dz / l) * k, s.yaw, half))
+      ((s.x += (dx / l) * k), (s.z += (dz / l) * k), (s.spin *= 0.9));
     else s.spin *= -0.25;
   }
   const x = s.x + s.vx * dt,
     z = s.z + s.vz * dt,
     bad = stuck(x, z, s.yaw, half);
-  if (!bad) (s.x = x), (s.z = z);
+  if (!bad) ((s.x = x), (s.z = z));
   else {
     // slide along what is in the way, lose most of the speed, drift off it
     hit = min(1, hypot(s.vx, s.vz) / 1.2);
-    if (!stuck(x, s.z, s.yaw, half)) (s.x = x), (s.vz *= -0.15), (s.vx *= 0.9);
-    else if (!stuck(s.x, z, s.yaw, half)) (s.z = z), (s.vx *= -0.15), (s.vz *= 0.9);
-    else (s.vx *= -0.2), (s.vz *= -0.2);
-    const dx = s.x - bad[0],
-      dz = s.z - bad[1],
-      l = hypot(dx, dz) || 1,
+    if (!stuck(x, s.z, s.yaw, half)) ((s.x = x), (s.vz *= -0.15), (s.vx *= 0.9));
+    else if (!stuck(s.x, z, s.yaw, half)) ((s.z = z), (s.vx *= -0.15), (s.vz *= 0.9));
+    else ((s.vx *= -0.2), (s.vz *= -0.2));
+    // the round posts at the head of the landing stage: right in the middle one lies there and gets off, nearer the edge the bow glances off and goes by
+    const by = bad[2] && abs(bad[2]) > 0.25 ? sign(bad[2]) : 0,
+      dx = by ? -0.3 : s.x - bad[0],
+      dz = by ? by * (1 + abs(mz)) : s.z - bad[1],
+      l = by ? 1 : hypot(dx, dz) || 1,
       a = s.x + (dx / l) * 0.35 * dt,
       b = s.z + (dz / l) * 0.35 * dt;
-    if (was || !stuck(a, b, s.yaw, half)) (s.x = a), (s.z = b);
+    if (was || !stuck(a, b, s.yaw, half)) ((s.x = a), (s.z = b));
     // the end that touches gives way: so one always comes free again
-    s.spin += sign((bad[0] - s.x) * c - (bad[1] - s.z) * n) * -sign((bad[0] - s.x) * n + (bad[1] - s.z) * c) * 0.5 * dt * min(1, abs(mz) + 0.3);
+    s.spin +=
+      sign((bad[0] - s.x) * c - (bad[1] - s.z) * n) *
+      -sign((bad[0] - s.x) * n + (bad[1] - s.z) * c) *
+      0.5 *
+      dt *
+      min(1, abs(mz) + 0.3);
   }
   // others in the water: soft, both ends
   for (const q of stops)
@@ -127,7 +149,7 @@ export function swim(s, h, dt, pull, stops, half = 1) {
         s.x += (dx / l) * w * 0.3;
         s.z += (dz / l) * w * 0.3;
         const k = min(0, (s.vx * dx + s.vz * dz) / l);
-        (s.vx -= (dx / l) * k * 1.2), (s.vz -= (dz / l) * k * 1.2);
+        ((s.vx -= (dx / l) * k * 1.2), (s.vz -= (dz / l) * k * 1.2));
         hit = max(hit, min(1, -k));
       }
     }
@@ -153,9 +175,15 @@ export function rock(s, dt, o = {}) {
     { lift = 0, tip = 0, hold = 0, hit = 0, mz = 0, mx = 0, pull = 0 } = o,
     wave = 1 - 0.85 * hold,
     // it leans out of a turn, and to the side where the paddle is
-    wr = wave * (0.016 * sin(s.t * 1.15 + s.x) + 0.009 * sin(s.t * 2.3)) + (s.spin || 0) * min(2.5, abs(s.v || 0)) * -0.05 + pull * (s.with?.side || 1) * 0.045 * (abs(mz) + abs(mx) > 0.1 ? 1 : 0),
+    wr =
+      wave * (0.016 * sin(s.t * 1.15 + s.x) + 0.009 * sin(s.t * 2.3)) +
+      (s.spin || 0) * min(2.5, abs(s.v || 0)) * -0.05 +
+      pull * (s.with?.side || 1) * 0.045 * (abs(mz) + abs(mx) > 0.1 ? 1 : 0),
     wp = tip * 0.55 + wave * 0.008 * sin(s.t * 0.9 + s.z) + mz * pull * 0.02;
-  s.rv = (s.rv || 0) + (-FEEL.rock * ((s.roll || 0) - wr) - FEEL.calm * 2 * (s.rv || 0)) * d + hit * 0.5 * (s.t % 0.2 < 0.1 ? 1 : -1) * d * 6;
+  s.rv =
+    (s.rv || 0) +
+    (-FEEL.rock * ((s.roll || 0) - wr) - FEEL.calm * 2 * (s.rv || 0)) * d +
+    hit * 0.5 * (s.t % 0.2 < 0.1 ? 1 : -1) * d * 6;
   s.roll = max(-0.2, min(0.2, (s.roll || 0) + s.rv * d));
   s.pv = (s.pv || 0) + (-FEEL.rock * 1.6 * ((s.pitch || 0) - wp) - FEEL.calm * 3 * (s.pv || 0)) * d;
   s.pitch = max(-0.12, min(0.16, (s.pitch || 0) + s.pv * d));
@@ -186,7 +214,9 @@ export function afloat(L, W, H) {
     const half = f.dug ? 0.87 : 1,
       wake = W.wake(i),
       own = [1.2, 0, -1.2].map(() => ({ x: 0, y: WATER, z: 0, r: 0.42, own: null })),
-      home = (f.there ? [f.w, f.e] : [f.e, f.w]).map(([x, z, yaw]) => ((x = settle(x, z, yaw)), [x.x, x.y, x.z, x.yaw]));
+      home = (f.there ? [f.w, f.e] : [f.e, f.w]).map(
+        ([x, z, yaw]) => ((x = settle(x, z, yaw)), [x.x, x.y, x.z, x.yaw]),
+      );
     let pull = 0,
       beat = 0,
       last = { x: home[0][0], z: home[0][2] };
@@ -214,7 +244,7 @@ export function afloat(L, W, H) {
         if (d)
           d.on = (what, v) => {
             if (what === 'in') (pull = 1), v && W.ring(v.x, v.z, 0.55, 1.5), L.play('stroke', [s.x, WATER, s.z], 9, 0.8); // prettier-ignore
-            if (what === 'out') (pull = 0), v && W.ring(v.x, v.z, 0.35, 1.2);
+            if (what === 'out') ((pull = 0), v && W.ring(v.x, v.z, 0.35, 1.2));
           };
       },
       step(s, h, dt) {
@@ -224,7 +254,8 @@ export function afloat(L, W, H) {
         s.with.side = abs(h.mx) > 0.25 ? (h.mx > 0 ? 1 : -1) * (h.mz < -0.1 ? -1 : 1) : beat % 9 < 4.5 ? 1 : -1;
         s.with.power = damp(s.with.power || 0, busy ? min(1, 0.45 + abs(h.mz) * 0.55) : 0, 6, dt);
         const hit = swim(s, h, dt, busy ? pull : 0, water(), half);
-        if (hit > 0.35 && !(s.bump > 0)) (s.bump = 0.7), L.play('bump', [s.x, WATER, s.z], 10, hit), W.ring(s.x, s.z, 1.6, 1.8);
+        if (hit > 0.35 && !(s.bump > 0))
+          ((s.bump = 0.7), L.play('bump', [s.x, WATER, s.z], 10, hit), W.ring(s.x, s.z, 1.6, 1.8));
         s.bump = max(0, (s.bump || 0) - dt);
       },
       idle(s, dt) {
@@ -249,7 +280,7 @@ export function afloat(L, W, H) {
       last.z = s.z;
       if (v < 9 && (v > 0.25 || b.v > 0.25)) {
         wake.put(s.x - sin(s.yaw) * 1.9 * half, s.z - cos(s.yaw) * 1.9 * half, s.yaw, (b.v = damp(b.v || 0, v, 4, dt)));
-        if ((b.far = (b.far || 0) + v * dt) > 1.5) (b.far = 0), L.play('lap', [s.x, WATER, s.z], 8, min(1, v / 2.5));
+        if ((b.far = (b.far || 0) + v * dt) > 1.5) ((b.far = 0), L.play('lap', [s.x, WATER, s.z], 8, min(1, v / 2.5)));
       }
     });
   });

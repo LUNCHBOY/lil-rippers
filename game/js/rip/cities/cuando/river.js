@@ -73,14 +73,16 @@ function water() {
         w = mix(w, ${v3('#33513f')}, rC(rB.y + (s1 - .5) * .7 - .36, px * .4 + .02) * .8);
         // the sky lies on it in long shapes, more of it the flatter one looks: lilac blue overhead, gold towards the evening
         float to = clamp(dot(normalize(see.xz), normalize(uRs.xz)), -1., 1.), warm = smoothstep(.1, .95, to);
-        float s2 = rL(p * vec2(.17, .6) + go + vec2(uRt * .02, 0.), far), s3 = rL(p * vec2(.3, 1.35) + go * 1.6 + 40., far), clear = 1. - rB.y * .8;
-        vec3 sky = mix(${v3('#86a9b4')}, ${v3('#e7bd8c')}, warm);
-        w = mix(w, sky, rC(s2 - .74 + flat0 * .36, lw * .8) * (.34 + .4 * flat0) * clear);
-        w = mix(w, mix(${v3('#c3d6cf')}, ${v3('#ffdf9f')}, warm), rC(s3 - .86 + flat0 * .12 + warm * .05, lw) * clear * .85);
+        // small waves cut their edges into strokes
+        float cut = (rN(p * vec2(1.1, 4.6) + go * 3.) - .5) * .30 * (1. - smoothstep(18., 46., far));
+        float s2 = rL(p * vec2(.42, .13) + go * .6 + vec2(uRt * .02, 0.), far) + cut, s3 = rL(p * vec2(1.35, .3) + go * 1.6 + 40., far) + cut * .5, clear = 1. - rB.y * .8;
+        vec3 sky = mix(${v3('#7f9fb4')}, ${v3('#c3a7b0')}, warm);
+        w = mix(w, sky, rC(s2 - .78 + flat0 * .27, lw * .8) * (.32 + .36 * flat0) * clear);
+        w = mix(w, mix(${v3('#c3d6cf')}, ${v3('#f6d3ae')}, warm), rC(s3 - .9 + flat0 * .12 + warm * .05, lw) * clear * .85);
         // the way of the sun on the water
         vec3 back = reflect(see, normalize(vec3((a - .5) * .16, 1., (s3 - .5) * .22))); float hot = dot(back, uRs);
-        w = mix(w, ${v3('#ffd184')}, rC(s3 + smoothstep(.86, .99, hot) * .55 - .94, lw * 1.4) * step(.86, hot));
-        w = mix(w, ${v3('#fff4cf')}, rC(s3 + smoothstep(.95, 1., hot) * .5 - 1.0, lw * 1.4) * step(.95, hot));
+        w = mix(w, ${v3('#e6b9a0')}, rC(s3 + smoothstep(.88, .995, hot) * .34 - .9, lw * 1.4) * step(.88, hot) * .7);
+        w = mix(w, ${v3('#fff0d6')}, rC(s3 + smoothstep(.95, 1., hot) * .36 - .98, lw * 1.4) * step(.95, hot));
         // a thin bright line where it touches the land, coming and going
         float rim = rB.x - .018 - .012 * sin(uRt * .8 + p.y * .7 + p.x) - (a - .5) * .03;
         w = mix(w, ${v3('#f3e2bd')}, rC(.013 - abs(rim), .006 + px * .05) * .8);
@@ -186,7 +188,7 @@ function wakes(boats) {
         /** the stern of the boat */
         put(x, z, yaw, speed) {
           const jump = hypot(x - last.x, z - last.z);
-          if (jump > 3) for (const q of T0) (q.x = x), (q.z = z), (q.t = -99), (q.k = 0);
+          if (jump > 3) for (const q of T0) ((q.x = x), (q.z = z), (q.t = -99), (q.k = 0));
           // the first place is where the boat is, the others stay behind
           if (jump > 0.3 || jump > 3) {
             const q = T0.pop();

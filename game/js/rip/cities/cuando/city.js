@@ -6,6 +6,7 @@ import { life } from './life.js';
 import { river } from './river.js';
 import { land } from './land.js';
 import { growth } from './growth.js';
+import { fewer } from './fewer.js';
 /** the graphics driver needs its time for the programs of land and water. It works on them beside us while everything else is being built */
 const ahead = (R, mesh) => {
   R.r.setRenderTarget(R.rt);
@@ -26,9 +27,10 @@ export default async (R, app) => {
     // what stands far off is painted with its shade, it need not be drawn a second time for the shadows
     if (m.name.endsWith('|far')) m.castShadow = false;
   }
+  const beds = fewer(place.group),
+    drop = place.drop;
   place.group.add(W.root, plants.root);
-  const drop = place.drop;
-  place.drop = () => (drop(), W.drop(), plants.drop(), ground.drop());
+  place.drop = () => (drop(), beds(), W.drop(), plants.drop(), ground.drop());
   await paints;
   return place;
 };

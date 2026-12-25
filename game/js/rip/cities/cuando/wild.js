@@ -3,41 +3,44 @@
 import { HUE, tone, dice, beam, holdOn, lantern } from '../kit/draw.js';
 import { C } from './look.js';
 import { PERCH } from './places.js';
-import { WATER, landAt, reedAt, reedBlocks } from './ground.js';
+import { WATER, landAt, reedAt, reedBlocks, reedCore } from './ground.js';
 const { sin, cos, PI, min, max, hypot, atan2 } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o });
 /** the dark middle of the papyrus: nobody gets through, nobody sees through. growth.js puts the plants before and over it */
 export function thick(out) {
-  const y = WATER - 0.5;
-  reedBlocks((x0, x1, z0, z1) => {
-    const h = 1.75;
-    out.span([x0, y, z0], [x1, WATER + h - 0.55, z1], W(C.deep, { cap: C.deep2, skip: 'y' }));
-    // higher than anybody can pull up: soft stalks carry nobody
-    out.hardBox([(x0 + x1) / 2, y + 2.9, (z0 + z1) / 2], [x1 - x0, 5.8, z1 - z0], { s: 'reed' });
-  });
-  // ragged blades over its edge
-  const r = dice(8);
-  for (let x = -29; x < 2; x += 0.5)
-    for (let z = -26.5; z < 26; z += 0.5) {
+  const y = WATER - 0.5,
+    r = dice(8);
+  reedCore((x0, x1, z0, z1) =>
+    out.span([x0, y, z0], [x1, WATER + r.in(1.05, 1.35), z1], W(C.deep, { cap: C.deep, skip: 'y' })),
+  );
+  // higher than anybody can pull up: soft stalks carry nobody
+  reedBlocks((x0, x1, z0, z1) =>
+    out.hardBox([(x0 + x1) / 2, y + 2.9, (z0 + z1) / 2], [x1 - x0, 5.8, z1 - z0], { s: 'reed' }),
+  );
+  // stalks from the water up, close together at the edge: tapered, crooked, darker the deeper they stand
+  for (let x = -44; x < 5; x += 0.5)
+    for (let z = -27; z < 27; z += 0.5) {
       const h = reedAt(x + 0.25, z + 0.25);
       if (!h) continue;
       const open = [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([a, b]) => !reedAt(x + 0.25 + a, z + 0.25 + b)); // prettier-ignore
-      if (!open && r() > 0.3) continue;
-      for (let i = 0; i < 2; i++) {
+      if (!open && r() > 0.4) continue;
+      for (let i = 0; i < (open ? 6 : 2); i++) {
         const a = r() * 3.14,
-          px = x + r.in(0.1, 0.4),
-          pz = z + r.in(0.1, 0.4),
-          w = r.in(0.1, 0.18),
-          t = WATER + min(h * 0.82, 1.9) * r.in(0.8, 1.02);
-        out.poly([[px - cos(a) * w, WATER + 0.7, pz - sin(a) * w], [px + cos(a) * w, WATER + 0.7, pz + sin(a) * w], [px + r.in(-0.12, 0.12), t, pz + r.in(-0.12, 0.12)]], T(i ? C.deep : C.leaf3, { two: 1 })); // prettier-ignore
+          px = x + r.in(-0.02, 0.52),
+          pz = z + r.in(-0.02, 0.52),
+          w = r.in(0.05, 0.1),
+          g = max(WATER - 0.15, landAt(px, pz) - 0.12),
+          t = g + 0.45 + min(h * 0.86, 2.1) * r.in(0.5, 1.02),
+          q = [px + r.in(-0.16, 0.16), t, pz + r.in(-0.16, 0.16)];
+        out.poly([[px - cos(a) * w, g, pz - sin(a) * w], [px + cos(a) * w, g, pz + sin(a) * w], q], T([C.deep, C.reed3, C.deep, C.leaf3, C.reed3, C.reed][i], { two: 1 })); // prettier-ignore
       }
     }
 }
 /** a bough through points, thick to thin, that one can walk on when it is `solid` */
-const bough = (out, pts, r0, r1, c, solid) => {
+const bough = (out, pts, r0, r1, c, solid, step = 0.05) => {
   const n = pts.length - 1;
-  for (let i = 0; i < n; i++) out.rod(pts[i], pts[i + 1], r0 + ((r1 - r0) * i) / n, { m: 'wall', c: i % 2 ? c : tone(c, 0.05), s: solid ? 'tree' : null, r2: r0 + ((r1 - r0) * (i + 1)) / n, seg: 9 }); // prettier-ignore
+  for (let i = 0; i < n; i++) out.rod(pts[i], pts[i + 1], r0 + ((r1 - r0) * i) / n, { m: 'wall', c: i % 2 ? c : tone(c, step), s: solid ? 'tree' : null, r2: r0 + ((r1 - r0) * (i + 1)) / n, seg: 9 }); // prettier-ignore
 };
 /** a nest of a weaver: a drop of straw with a door below */
 export const nest = (out, x, y, z, k = 1, c = C.straw2) => {
@@ -50,7 +53,8 @@ const boards = (out, x, y, z, w, d, a) =>
   out.in(x, y, z, a, (o) => {
     const n = Math.round(w / 0.24);
     for (let i = 0; i < n; i++) o.box([-w / 2 + ((i + 0.5) * w) / n, -0.03, (i % 3) * 0.02 - 0.02], [w / n - 0.02, 0.06, d], W(i % 2 ? C.plank : C.plank2)); // prettier-ignore
-    for (const q of [-d / 2 + 0.2, d / 2 - 0.22]) beam(o, [-w / 2 + 0.05, -0.14, q - 0.05], [w / 2 - 0.05, -0.062, q + 0.05], C.pole2);
+    for (const q of [-d / 2 + 0.2, d / 2 - 0.22])
+      beam(o, [-w / 2 + 0.05, -0.14, q - 0.05], [w / 2 - 0.05, -0.062, q + 0.05], C.pole2);
     o.hardBox([0, -0.06, 0], [w, 0.12, d], { s: 'deck' });
     holdOn(o, -w / 2 + 0.1, w / 2 - 0.1, 0, d / 2 + 0.01);
   });
@@ -64,21 +68,110 @@ export function oldTree(out) {
       l = r.in(1.2, 2.1);
     bough(out, [[cos(a) * 0.45, 0.75, sin(a) * 0.45], [cos(a) * 0.95, 0.22, sin(a) * 0.95], [cos(a) * l, -0.08, sin(a) * l]], 0.3, 0.1, i % 2 ? C.bark2 : c, 1); // prettier-ignore
   }
-  bough(out, [[0, -0.1, 0], [-0.08, 1.2, 0.05], [-0.25, 2.4, 0.1], [-0.3, 3.4, 0.15]], 0.82, 0.62, c, 1);
+  bough(
+    out,
+    [
+      [0, -0.1, 0],
+      [-0.08, 1.2, 0.05],
+      [-0.25, 2.4, 0.1],
+      [-0.3, 3.4, 0.15],
+    ],
+    0.82,
+    0.62,
+    c,
+    1,
+    0,
+  ); // one colour: its parts are nearly in line
   // folds in the bark, darker, all the way up
   for (let i = 0; i < 9; i++) {
     const a = i * 0.7 + 0.1,
       q = (y, k) => [-0.3 * (y / 3.4) + cos(a + y * 0.12) * k, y, 0.15 * (y / 3.4) + sin(a + y * 0.12) * k];
-    out.rod(q(0.7, 0.76), q(3.1, 0.63), 0.045, W(i % 2 ? C.bark2 : C.bark3, { r2: 0.02, seg: 4 }));
+    out.rod(q(0.7, 0.775), q(3.1, 0.645), 0.045, W(i % 2 ? C.bark2 : C.bark3, { r2: 0.02, seg: 4 }));
   }
   // to the river: the bough one walks on
-  bough(out, [[-0.3, 3.3, 0.15], [-1.3, 4.35, 0.8], [-2.9, 4.95, 1.9], [-4.6, 5.12, 2.9], [-6.4, 5.7, 3.7]], 0.46, 0.17, c, 1);
-  bough(out, [[-0.3, 3.3, 0.15], [0.5, 5.0, 0.9], [2.0, 6.6, 2.4], [4.4, 7.8, 3.6]], 0.44, 0.14, c, 1);
-  bough(out, [[-0.3, 3.3, 0.15], [0.2, 5.4, -0.9], [1.0, 7.4, -2.4], [2.4, 8.6, -4.0]], 0.42, 0.13, C.bark2);
-  bough(out, [[0.2, 5.4, -0.9], [-1.6, 7.0, -1.8], [-3.4, 8.2, -2.6]], 0.26, 0.1, c);
-  bough(out, [[0.5, 5.0, 0.9], [-0.2, 7.2, 1.0], [-0.8, 9.0, 0.6]], 0.26, 0.1, C.bark2);
-  bough(out, [[-2.9, 4.95, 1.9], [-3.2, 6.6, 1.0], [-3.8, 7.8, 0.6]], 0.17, 0.07, c);
-  bough(out, [[2.0, 6.6, 2.4], [1.8, 7.8, 4.0], [1.2, 8.4, 5.4]], 0.16, 0.07, c);
+  bough(
+    out,
+    [
+      [-0.3, 3.3, 0.15],
+      [-1.3, 4.35, 0.8],
+      [-2.9, 4.95, 1.9],
+      [-4.6, 5.12, 2.9],
+      [-6.4, 5.7, 3.7],
+    ],
+    0.46,
+    0.17,
+    c,
+    1,
+  );
+  bough(
+    out,
+    [
+      [-0.3, 3.3, 0.15],
+      [0.5, 5.0, 0.9],
+      [2.0, 6.6, 2.4],
+      [4.4, 7.8, 3.6],
+    ],
+    0.44,
+    0.14,
+    c,
+    1,
+  );
+  bough(
+    out,
+    [
+      [-0.3, 3.3, 0.15],
+      [0.2, 5.4, -0.9],
+      [1.0, 7.4, -2.4],
+      [2.4, 8.6, -4.0],
+    ],
+    0.42,
+    0.13,
+    C.bark2,
+  );
+  bough(
+    out,
+    [
+      [0.2, 5.4, -0.9],
+      [-1.6, 7.0, -1.8],
+      [-3.4, 8.2, -2.6],
+    ],
+    0.26,
+    0.1,
+    c,
+  );
+  bough(
+    out,
+    [
+      [0.5, 5.0, 0.9],
+      [-0.2, 7.2, 1.0],
+      [-0.8, 9.0, 0.6],
+    ],
+    0.26,
+    0.1,
+    C.bark2,
+  );
+  bough(
+    out,
+    [
+      [-2.9, 4.95, 1.9],
+      [-3.2, 6.6, 1.0],
+      [-3.8, 7.8, 0.6],
+    ],
+    0.17,
+    0.07,
+    c,
+  );
+  bough(
+    out,
+    [
+      [2.0, 6.6, 2.4],
+      [1.8, 7.8, 4.0],
+      [1.2, 8.4, 5.4],
+    ],
+    0.16,
+    0.07,
+    c,
+  );
   // rungs, a low deck, a second one, and from there the bough
   for (let i = 0; i < 4; i++) out.in(-0.12 - i * 0.05, 0.75 + i * 0.42, 0.08, 0.62, (o) => o.box([0, 0, 0.8 - i * 0.03], [0.62, 0.07, 0.09], W(C.plank3))); // prettier-ignore
   boards(out, 0.62, 2.35, 1.12, 1.9, 1.35, 0.55);
@@ -103,16 +196,51 @@ export function oldTree(out) {
   b(5.8, 8.6, 0.0, 4.4, 2.5, C.leaf3, C.leaf2, 17);
   // the colony, all on the side of the water
   const N = [[-6.6, 5.0, 3.4], [-6.0, 4.75, 4.3], [-5.2, 4.8, 4.6], [-6.9, 5.35, 2.5], [-5.4, 5.1, 2.0], [-4.1, 4.9, 4.4], [-7.2, 5.1, 4.0], [-3.7, 5.9, 0.9], [-4.4, 6.1, 0.1], [-2.3, 6.3, 2.5], [-3.0, 6.2, 3.4], [-1.6, 6.9, 3.0], [0.8, 7.3, 6.2], [2.0, 7.4, 6.6], [1.6, 7.2, 5.0], [4.4, 6.9, 5.0], [5.4, 6.8, 4.2], [3.6, 7.0, 4.2]]; // prettier-ignore
-  N.forEach(([x, y, z], i) => nest(out, x, y, z, 0.85 + (i % 4) * 0.14, [C.straw2, C.straw, C.thatch, '#b9a04e'][i % 4]));
+  N.forEach(([x, y, z], i) =>
+    nest(out, x, y, z, 0.85 + (i % 4) * 0.14, [C.straw2, C.straw, C.thatch, '#b9a04e'][i % 4]),
+  );
 }
 /** a sausage tree: heavy grey fruit on long strings, lanterns between them */
 export function sausageTree(out) {
   const c = '#8a6f68';
-  bough(out, [[0, -0.1, 0], [0.1, 1.5, 0.05], [-0.05, 2.9, 0]], 0.36, 0.27, c, 1);
+  bough(
+    out,
+    [
+      [0, -0.1, 0],
+      [0.1, 1.5, 0.05],
+      [-0.05, 2.9, 0],
+    ],
+    0.36,
+    0.27,
+    c,
+    1,
+  );
   const E = [[-2.6, 4.6, -1.4], [-1.9, 4.9, 1.9], [2.0, 4.9, 1.7], [2.5, 4.7, -1.2], [0.1, 5.6, -0.2]]; // prettier-ignore
-  E.forEach((e, i) => bough(out, [[-0.05, 2.8, 0], [e[0] * 0.45, 3.9, e[2] * 0.45], [e[0], e[1] + 0.4, e[2]]], 0.17, 0.07, i % 2 ? c : tone(c, -0.12)));
+  E.forEach((e, i) =>
+    bough(
+      out,
+      [
+        [-0.05, 2.8, 0],
+        [e[0] * 0.45, 3.9, e[2] * 0.45],
+        [e[0], e[1] + 0.4, e[2]],
+      ],
+      0.17,
+      0.07,
+      i % 2 ? c : tone(c, -0.12),
+    ),
+  );
   E.forEach(([x, y, z], i) => out.plant({ kind: 'bush', at: [x * 1.05, y, z * 1.05], size: [3.7, 2.1, 3.7], color: i % 2 ? C.leaf : C.leaf3, color2: C.leaf2, share: 0.3, seed: 31 + i, dab: 0.5 })); // prettier-ignore
-  [[-2.9, 3.35, -0.9], [-2.2, 2.95, -2.1], [-1.2, 3.3, 2.4], [1.4, 3.1, 2.3], [2.7, 3.5, 0.9], [3.1, 3.2, -1.3], [1.7, 3.55, -2.2], [-2.6, 3.4, 1.4]].forEach(([x, y, z], i) => { // prettier-ignore
+  [
+    [-2.9, 3.35, -0.9],
+    [-2.2, 2.95, -2.1],
+    [-1.2, 3.3, 2.4],
+    [1.4, 3.1, 2.3],
+    [2.7, 3.5, 0.9],
+    [3.1, 3.2, -1.3],
+    [1.7, 3.55, -2.2],
+    [-2.6, 3.4, 1.4],
+  ].forEach(([x, y, z], i) => {
+    // prettier-ignore
     out.rod([x, y + 1.6, z], [x, y + 0.24, z], 0.009, T('#6f5a4e', { seg: 3 }));
     out.lathe([x, y - 0.3, z], [[0.03, 0], [0.095, 0.07], [0.105, 0.3], [0.08, 0.48], [0.02, 0.56]], W(i % 2 ? '#a08f78' : '#8f806e', { seg: 9 })); // prettier-ignore
   });
@@ -120,9 +248,36 @@ export function sausageTree(out) {
 }
 /** a mango: dark, round and dense, and its fruit hangs where everybody can reach it but the goat */
 export function mango(out) {
-  bough(out, [[0, -0.1, 0], [0.05, 1.2, 0], [0, 2.2, 0.05]], 0.3, 0.24, C.bark2, 1);
-  [[-1.7, 3.4, -0.5], [0.2, 3.5, 1.7], [1.7, 3.4, -0.2], [0.1, 4.6, 0.0], [-0.2, 3.5, -1.8]].forEach(([x, y, z], i) => {
-    bough(out, [[0, 2.1, 0], [x * 0.5, 2.9, z * 0.5], [x, y + 0.4, z]], 0.13, 0.06, C.bark2);
+  bough(
+    out,
+    [
+      [0, -0.1, 0],
+      [0.05, 1.2, 0],
+      [0, 2.2, 0.05],
+    ],
+    0.3,
+    0.24,
+    C.bark2,
+    1,
+  );
+  [
+    [-1.7, 3.4, -0.5],
+    [0.2, 3.5, 1.7],
+    [1.7, 3.4, -0.2],
+    [0.1, 4.6, 0.0],
+    [-0.2, 3.5, -1.8],
+  ].forEach(([x, y, z], i) => {
+    bough(
+      out,
+      [
+        [0, 2.1, 0],
+        [x * 0.5, 2.9, z * 0.5],
+        [x, y + 0.4, z],
+      ],
+      0.13,
+      0.06,
+      C.bark2,
+    );
     out.plant({ kind: 'bush', at: [x, y, z], size: [3.3, 2.0, 3.3], color: i % 2 ? '#4f6b3c' : '#5d7a40', color2: '#84904a', share: 0.18, seed: 51 + i, dab: 0.44 }); // prettier-ignore
   });
   const r = dice(4);
@@ -182,13 +337,21 @@ export function thornTree(out, x, z, h, w, seed, o = {}) {
     n = o.n || 4,
     c = o.bark || '#6f5450',
     p = { ...W(c), seg: o.far ? 5 : 7 };
-  out.rod([x, -0.1, z], [x + r.in(-0.2, 0.2), h * 0.42, z], 0.05 * h * 0.62, { ...p, s: o.far ? null : 'palm', d: 1, r2: 0.036 * h * 0.62 });
+  out.rod([x, -0.1, z], [x + r.in(-0.2, 0.2), h * 0.42, z], 0.05 * h * 0.62, {
+    ...p,
+    s: o.far ? null : 'palm',
+    d: 1,
+    r2: 0.036 * h * 0.62,
+  });
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + r(),
       q = i === n - 1 ? 0.05 : w * r.in(0.24, 0.36),
       e = [x + cos(a) * q, h * r.in(0.84, 0.94), z + sin(a) * q],
       s = w * r.in(0.5, 0.66);
-    out.rod([x, h * 0.4, z], [x + cos(a) * q * 0.7, h * 0.72, z + sin(a) * q * 0.7], 0.026 * h * 0.6, { ...p, r2: 0.012 * h });
+    out.rod([x, h * 0.4, z], [x + cos(a) * q * 0.7, h * 0.72, z + sin(a) * q * 0.7], 0.026 * h * 0.6, {
+      ...p,
+      r2: 0.012 * h,
+    });
     out.rod([x + cos(a) * q * 0.7, h * 0.72, z + sin(a) * q * 0.7], e, 0.013 * h * 0.8, p);
     out.plant({ kind: 'bush', at: [e[0], e[1] - 0.25, e[2]], size: [s, s * 0.24, s], color: i % 2 ? C.thorn : '#7d8248', color2: '#b0a55a', share: 0.3, seed: seed * 5 + i, dab: 0.4, far: o.far }); // prettier-ignore
   }
@@ -196,11 +359,61 @@ export function thornTree(out, x, z, h, w, seed, o = {}) {
 /** a dead tree in the water, white from the sun, the marks of the floods on it. Its top is EAGLE.y high */
 export function snag(out) {
   const c = '#cbb6a6';
-  bough(out, [[0, -1.4, 0], [0.08, 0.6, 0], [-0.05, 2.1, 0.06], [0.05, 3.1, 0]], 0.26, 0.13, c, 1);
-  bough(out, [[0.05, 3.1, 0], [0.02, 3.86, 0.02]], 0.12, 0.05, c);
-  bough(out, [[-0.03, 2.0, 0.05], [0.7, 2.8, 0.35], [1.35, 3.1, 0.3]], 0.11, 0.035, tone(c, -0.08));
-  bough(out, [[-0.02, 2.5, 0.04], [-0.75, 3.15, -0.25], [-1.0, 3.75, -0.2]], 0.1, 0.03, c);
-  bough(out, [[0.05, 1.3, 0], [-0.55, 1.75, 0.4]], 0.08, 0.03, tone(c, -0.08));
+  bough(
+    out,
+    [
+      [0, -1.4, 0],
+      [0.08, 0.6, 0],
+      [-0.05, 2.1, 0.06],
+      [0.05, 3.1, 0],
+    ],
+    0.26,
+    0.13,
+    c,
+    1,
+  );
+  bough(
+    out,
+    [
+      [0.05, 3.1, 0],
+      [0.02, 3.86, 0.02],
+    ],
+    0.12,
+    0.05,
+    c,
+  );
+  bough(
+    out,
+    [
+      [-0.03, 2.0, 0.05],
+      [0.7, 2.8, 0.35],
+      [1.35, 3.1, 0.3],
+    ],
+    0.11,
+    0.035,
+    tone(c, -0.08),
+  );
+  bough(
+    out,
+    [
+      [-0.02, 2.5, 0.04],
+      [-0.75, 3.15, -0.25],
+      [-1.0, 3.75, -0.2],
+    ],
+    0.1,
+    0.03,
+    c,
+  );
+  bough(
+    out,
+    [
+      [0.05, 1.3, 0],
+      [-0.55, 1.75, 0.4],
+    ],
+    0.08,
+    0.03,
+    tone(c, -0.08),
+  );
   out.lathe([0, WATER - 0.2, 0], [[0.31, 0], [0.285, 0.55], [0.27, 0.62]], W('#8f7466', { seg: 9 })); // prettier-ignore
   // reeds the last flood has left in its fork
   for (let i = 0; i < 9; i++) out.poly([[0.0, 2.0 + i * 0.01, 0.12], [0.1, 1.98, 0.13], [0.25 - i * 0.07, 1.62 - (i % 3) * 0.09, 0.22]], T(i % 2 ? C.straw2 : C.reed3, { two: 1 })); // prettier-ignore
@@ -215,7 +428,7 @@ export function crag(out, f, nu, nv, cs, s, seed = 3) {
     for (let i = 0; i < nu; i++) {
       const [a, b, c, d] = [j * nu + i, j * nu + ((i + 1) % nu), (j + 1) * nu + ((i + 1) % nu), (j + 1) * nu + i],
         k = r.of(cs);
-      out.poly([V[a], V[b], V[c]], W(k)), out.poly([V[a], V[c], V[d]], W(tone(k, 0.04)));
+      (out.poly([V[a], V[b], V[c]], W(k)), out.poly([V[a], V[c], V[d]], W(tone(k, 0.04))));
       I.push(a, b, c, a, c, d);
     }
   if (s) out.skin(V, I, { s });
@@ -227,14 +440,26 @@ export function hill(out, R = 1.75, H = 3.3) {
       k = 1 + 0.16 * sin(a * 3 + 1) + 0.09 * sin(a * 7 + v * 5),
       p = v < 0.45 ? 1 - v * 0.95 : 0.57 - (v - 0.45) * 0.62,
       y = v < 0.45 ? v * 2.1 : 0.945 + (v - 0.45) * 4.28;
-    return [cos(a) * R * p * k + 0.3 * v, -0.06 + min(H, y * (1 + 0.05 * sin(a * 5) * v)), sin(a) * R * p * k - 0.2 * v];
+    return [
+      cos(a) * R * p * k + 0.3 * v,
+      -0.06 + min(H, y * (1 + 0.05 * sin(a * 5) * v)),
+      sin(a) * R * p * k - 0.2 * v,
+    ];
   };
   crag(out, f, 13, 7, ['#c08a68', '#b57e60', '#c9966f', '#a8735a'], 'mound', 6);
   // its flat top, where the cobra has sunned itself and now you may
   const top = Array.from({ length: 13 }, (_, i) => f(1 - i / 13, 1));
-  out.poly([...top].reverse().map((p) => p), W('#d3a47c', { s: 'mound' }));
+  out.poly(
+    [...top].reverse().map((p) => p),
+    W('#d3a47c', { s: 'mound' }),
+  );
   // spires beside it
-  for (const [x, z, h, r] of [[-1.5, 1.0, 1.5, 0.36], [1.7, 0.7, 1.05, 0.3], [-0.9, -1.5, 1.2, 0.34]]) { // prettier-ignore
+  for (const [x, z, h, r] of [
+    [-1.5, 1.0, 1.5, 0.36],
+    [1.7, 0.7, 1.05, 0.3],
+    [-0.9, -1.5, 1.2, 0.34],
+  ]) {
+    // prettier-ignore
     crag(out, (u, v) => [x + cos(-u * 6.283) * r * (1 - v * 0.75) * (1 + 0.15 * sin(u * 19)), -0.05 + v * h, z + sin(-u * 6.283) * r * (1 - v * 0.75)], 8, 4, ['#b57e60', '#a8735a', '#c08a68'], 'mound', 9); // prettier-ignore
     out.poly(Array.from({ length: 8 }, (_, i) => [x + cos((-i / 8) * 6.283) * r * 0.25, h - 0.05, z + sin((-i / 8) * 6.283) * r * 0.25]), W('#c9966f')); // prettier-ignore
   }
@@ -251,7 +476,12 @@ export function fence(out, pts, kind = 'thorn', seed = 5) {
       for (let j = i ? 1 : 0; j <= n; j++) {
         const x = (L * j) / n,
           h = r.in(1.25, 1.6);
-        o.rod([x, -0.1, 0], [x + r.in(-0.08, 0.08), h, r.in(-0.05, 0.05)], 0.062, W(j % 2 ? C.pole : C.pole2, { r2: 0.05, seg: 7 }));
+        o.rod(
+          [x, -0.1, 0],
+          [x + r.in(-0.08, 0.08), h, r.in(-0.05, 0.05)],
+          0.062,
+          W(j % 2 ? C.pole : C.pole2, { r2: 0.05, seg: 7 }),
+        );
       }
       if (kind === 'pole') {
         for (const y of [0.5, 1.02]) for (let j = 0; j < n; j++) o.rod([(L * j) / n - 0.15, y + r.in(-0.05, 0.05), 0.07 + (j % 2) * 0.06], [(L * (j + 1)) / n + 0.15, y + r.in(-0.05, 0.05), 0.07 + (j % 2) * 0.06], 0.042, W(j % 2 ? C.pole : C.plank2, { seg: 6 })); // prettier-ignore

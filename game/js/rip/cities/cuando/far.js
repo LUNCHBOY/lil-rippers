@@ -6,7 +6,12 @@ const { sin, cos, PI, max, abs } = Math,
   G = (c) => ({ m: 'glow', c, s: null, two: 1 });
 /** forest as a line: ragged, lower in the west where the plain is open. From far to near */
 export function horizon(out) {
-  for (const [R, h, c, s] of [[420, 11, '#c9ab9e', 1], [270, 8.5, '#a88a86', 4], [170, 6.6, '#84706e', 7]]) { // prettier-ignore
+  for (const [R, h, c, s] of [
+    [420, 11, '#c9ab9e', 1],
+    [270, 8.5, '#a88a86', 4],
+    [170, 6.6, '#84706e', 7],
+  ]) {
+    // prettier-ignore
     const n = 150,
       y = (a) => {
         const west = max(0, cos(a - PI)) ** 1.4,
@@ -31,10 +36,12 @@ export function trees(out) {
   for (const [x, z, h, w] of [[33, -14, 7, 8], [37, -3, 8, 9], [32.5, 7, 6.5, 7.5], [36, 16, 7.6, 9], [30, 27, 7, 8], [17, 29, 7.4, 9], [5, 30, 6.6, 8], [26, -27, 7.6, 9], [14, -28, 8, 9], [44, 6, 9, 11], [43, -18, 9, 11], [40, 27, 9, 11]]) thornTree(out, x, z, h, w, x * 2 + abs(z), { far: 1, n: 4 }); // prettier-ignore
   for (let i = 0; i < 34; i++) {
     const a = -1.25 + (i / 33) * 2.75,
-      R = 31 + r() * 9,
-      x = 2 + cos(a) * R,
-      z = sin(a) * R * 0.92,
       s = r.in(2.6, 4.6);
+    let R = 31 + r() * 9;
+    // none grows through the fence
+    while (2 + cos(a) * R < 28.4 + s / 2 && abs(sin(a) * R * 0.92) < 22.6 + s / 2) R += 0.5;
+    const x = 2 + cos(a) * R,
+      z = sin(a) * R * 0.92;
     out.plant({ kind: 'bush', at: [x, -0.3, z], size: [s, r.in(1.8, 3.4), s], color: r.of([C.leaf3, C.thorn, '#66703f', '#8a8048']), color2: '#b09a52', share: 0.3, seed: 200 + i, dab: 0.6, far: 1 }); // prettier-ignore
   }
   // and on Angola's side low scrub, far enough apart to see the herds

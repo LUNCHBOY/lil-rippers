@@ -49,10 +49,12 @@ export function hull(out, o = {}) {
       out.poly(s > 0 ? [F[1], F[0], F[3], F[2]] : F, W(c3, { two: 1 }));
     }
     // ribs
-    if (i % 2 && i > 1 && i < n - 2) for (const s of [-1, 1]) out.rod(at(a, 0.12, s, 0.06), at(a, 0.96, s, 0.055), 0.018, W(C.pole2, { seg: 4 }));
+    if (i % 2 && i > 1 && i < n - 2)
+      for (const s of [-1, 1]) out.rod(at(a, 0.12, s, 0.06), at(a, 0.96, s, 0.055), 0.018, W(C.pole2, { seg: 4 }));
   }
   // floor boards and three benches; the benches are where one sits
-  for (let j = -2; j <= 2; j++) out.box([j * 0.115, 0.0, 0], [0.105, 0.025, L * 0.62 - abs(j) * 0.3], W(j % 2 ? C.plank2 : C.plank));
+  for (let j = -2; j <= 2; j++)
+    out.box([j * 0.115, 0.0, 0], [0.105, 0.025, L * 0.62 - abs(j) * 0.3], W(j % 2 ? C.plank2 : C.plank));
   for (const z of o.seats || [-1.05, 0.15, 1.2]) {
     const t = z / (L / 2);
     out.box([0, 0.265, z], [wide(t) * 1.92, 0.035, 0.24], W(C.plank3));
@@ -68,7 +70,16 @@ export function hull(out, o = {}) {
 }
 /** a boat of one trunk, 3.9 long: dark, narrow, older than whoever paddles it */
 export function dugout(out, o = {}) {
-  hull(out, { L: 4.0, B: 0.86, c: '#6f4f4a', c2: '#7f5c50', c3: '#5a4048', dot: '#8f6a58', seats: [-0.95, 0.75], ...o });
+  hull(out, {
+    L: 4.0,
+    B: 0.86,
+    c: '#6f4f4a',
+    c2: '#7f5c50',
+    c3: '#5a4048',
+    dot: '#8f6a58',
+    seats: [-0.95, 0.75],
+    ...o,
+  });
 }
 /** the paddle that lies in a boat, its blade at the far end */
 export const paddle = (out, a, b, c = C.plank3, k = 1) => {
@@ -86,7 +97,9 @@ export const paddle = (out, a, b, c = C.plank3, k = 1) => {
 export function yard(out) {
   const y = 0.72;
   for (const x of [-1.35, 1.35]) {
-    for (const s of [-1, 1]) for (const k of [-1, 1]) out.rod([x + k * 0.12, 0, -0.75 + s * 0.52], [x, y - 0.06, -0.75 + s * 0.3], 0.04, W(C.pole2, { seg: 6 }));
+    for (const s of [-1, 1])
+      for (const k of [-1, 1])
+        out.rod([x + k * 0.12, 0, -0.75 + s * 0.52], [x, y - 0.06, -0.75 + s * 0.3], 0.04, W(C.pole2, { seg: 6 }));
     beam(out, [x - 0.06, y - 0.1, -1.35], [x + 0.06, y, -0.15], C.plank2);
   }
   out.in(0, y + 0.16, -0.75, PI / 2, (o) => {
@@ -95,7 +108,8 @@ export function yard(out) {
   });
   out.hardBox([0, 0.62, -0.75], [4.3, 1.24, 0.95], { s: 'wood' });
   // clamps along its rim
-  for (const x of [-1.0, 0.1, 1.2]) for (const s of [-1, 1]) out.box([x, 1.18, -0.75 + s * 0.52], [0.07, 0.2, 0.09], W(C.red));
+  for (const x of [-1.0, 0.1, 1.2])
+    for (const s of [-1, 1]) out.box([x, 1.18, -0.75 + s * 0.52], [0.07, 0.2, 0.09], W(C.red));
   // planks that dry against a rack, shavings below
   out.in(-3.0, 0, -0.9, 0.25, (o) => {
     for (const a of [-0.9, 0.9]) post(o, a, 0, 1.55, { r: 0.05, c: C.pole2 });
@@ -106,11 +120,14 @@ export function yard(out) {
   // the bench with the tools
   out.in(3.15, 0, -0.55, -0.5, (o) => {
     beam(o, [-0.75, 0.78, -0.32], [0.75, 0.85, 0.32], C.plank2, { s: 'wood' });
-    for (const a of [-0.65, 0.65]) for (const b of [-0.24, 0.24]) beam(o, [a - 0.05, 0, b - 0.05], [a + 0.05, 0.78, b + 0.05], C.pole2);
+    for (const a of [-0.65, 0.65])
+      for (const b of [-0.24, 0.24]) beam(o, [a - 0.05, 0, b - 0.05], [a + 0.05, 0.78, b + 0.05], C.pole2);
     o.hardBox([0, 0.42, 0], [1.5, 0.84, 0.64], { s: 'wood' });
     // a plane, a mallet, a saw, a pot of paint for each colour
-    o.box([-0.45, 0.9, 0.05], [0.3, 0.07, 0.08], W(C.plank3)), o.rod([-0.52, 0.93, 0.05], [-0.56, 1.01, 0.05], 0.02, W(C.red, { seg: 6 }));
-    o.rod([-0.1, 0.87, -0.12], [0.18, 0.87, 0.06], 0.017, W(C.pole, { seg: 6 })), o.box([0.2, 0.9, 0.075], [0.09, 0.1, 0.15], W('#a97a58', { yaw: 0.57 }));
+    (o.box([-0.45, 0.9, 0.05], [0.3, 0.07, 0.08], W(C.plank3)),
+      o.rod([-0.52, 0.93, 0.05], [-0.56, 1.01, 0.05], 0.02, W(C.red, { seg: 6 })));
+    (o.rod([-0.1, 0.87, -0.12], [0.18, 0.87, 0.06], 0.017, W(C.pole, { seg: 6 })),
+      o.box([0.2, 0.9, 0.075], [0.09, 0.1, 0.15], W('#a97a58', { yaw: 0.57 })));
     for (const [i, k] of [C.red, C.teal, C.sun].entries()) o.lathe([0.42 + (i % 2) * 0.17, 0.85, -0.18 + i * 0.16], [[0.07, 0], [0.075, 0.13], [0.066, 0.13, k], [0, 0.12]], W('#c9ced8', { seg: 10 })), o.box([0.42 + (i % 2) * 0.17, 0.92, -0.103 + i * 0.16], [0.07, 0.07, 0.01], T(k)); // prettier-ignore
   });
   const r = dice(6);
@@ -121,7 +138,12 @@ export function yard(out) {
     out.poly([[x, 0.02, z], [x + cos(a) * 0.09, 0.045, z + sin(a) * 0.09], [x + cos(a + 0.5) * 0.1, 0.02, z + sin(a + 0.5) * 0.1]], T(i % 3 ? '#efc68c' : '#dcae7a', { two: 1 })); // prettier-ignore
   }
   // logs that wait, a saw in one of them
-  for (const [y0, z, k] of [[0.2, -2.35, 1], [0.2, -2.78, 1], [0.54, -2.56, 0.9]]) { // prettier-ignore
+  for (const [y0, z, k] of [
+    [0.2, -2.35, 1],
+    [0.2, -2.78, 1],
+    [0.54, -2.56, 0.9],
+  ]) {
+    // prettier-ignore
     out.rod([-1.4 * k, y0, z], [1.5 * k, y0, z], 0.2, W(y0 > 0.3 ? C.bark3 : C.bark, { seg: 9 }));
     for (const s of [-1, 1]) out.lathe([(s > 0 ? 1.5 : -1.4) * k + s * 0.004, y0, z], [[0, 0], [0.19, 0.001]], W(C.plank3, { seg: 9, tilt: [0, 0, (-s * PI) / 2], two: 1 })); // prettier-ignore
   }
@@ -131,12 +153,20 @@ export function yard(out) {
 }
 /** two old boats upside down in the grass, ready to be mended. In the space of the place */
 export function old(out) {
-  for (const [x, z, a, c, c2] of [[7.6, -11.6, 0.5, C.coral, C.cream], [5.9, -13.9, 1.1, C.blue, C.sun]]) { // prettier-ignore
+  for (const [x, z, a, c, c2] of [
+    [7.6, -11.6, 0.5, C.coral, C.cream],
+    [5.9, -13.9, 1.1, C.blue, C.sun],
+  ]) {
+    // prettier-ignore
     const n = 10;
     out.in(x, 0, z, a, (o) => {
       const w = (t) => 0.54 * (1 - abs(t) ** 2.6) ** 0.72,
         h = (t) => 0.6 - 0.34 * abs(t) ** 3,
-        p = (t, s, k) => [s * w(t) * [1.02, 0.94, 0.42, 0][k], [0.1 + 0.02 * abs(t), 0.32, 0.55, 0.6][k] * (h(t) / 0.6), t * 2.2];
+        p = (t, s, k) => [
+          s * w(t) * [1.02, 0.94, 0.42, 0][k],
+          [0.1 + 0.02 * abs(t), 0.32, 0.55, 0.6][k] * (h(t) / 0.6),
+          t * 2.2,
+        ];
       for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
         const u = -1 + (2 * i) / n, v = -1 + (2 * (i + 1)) / n, Q = [p(u, s, k), p(v, s, k), p(v, s, k + 1), p(u, s, k + 1)];
         o.poly(s > 0 ? [Q[1], Q[0], Q[3], Q[2]] : Q, W([c2, c, tone(c, -0.2)][k]));
@@ -154,9 +184,14 @@ export function jetty(out) {
   for (let i = 0; i < n; i++) {
     const x = x0 + 0.8 - (i + 0.5) * 0.235,
       a = r.in(-0.05, 0.09);
-    out.box([x, y - 0.025, z + r.in(-0.03, 0.03)], [0.215, 0.05, w + a], W(r.of([C.plank, C.plank3, C.plank2, '#c49a7a'])));
+    out.box(
+      [x, y - 0.025, z + r.in(-0.03, 0.03)],
+      [0.215, 0.05, w + a],
+      W(r.of([C.plank, C.plank3, C.plank2, '#c49a7a'])),
+    );
   }
-  for (const s of [-1, 1]) out.box([(x0 + 0.8 + x1) / 2, y - 0.11, z + s * (w / 2 - 0.2)], [x0 - x1 + 0.8, 0.12, 0.1], W(C.pole2));
+  for (const s of [-1, 1])
+    out.box([(x0 + 0.8 + x1) / 2, y - 0.11, z + s * (w / 2 - 0.2)], [x0 - x1 + 0.8, 0.12, 0.1], W(C.pole2));
   out.hardBox([(x0 + 0.8 + x1) / 2, y - 0.08, z], [x0 - x1 + 0.8, 0.16, w], { s: 'deck' });
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
     const x = x0 - 0.3 - i * 1.68, up = i === 4 ? 1.25 : i === 2 && s < 0 ? 1.0 : i ? 0.42 : 0.95; // prettier-ignore
@@ -171,13 +206,16 @@ export function jetty(out) {
   // what stands on it: a crate, a basket of bream, a bucket, a coil of rope
   crate(out, x1 + 0.45, z + 0.62, 0.5, 0.34, 0.4, { y, c: C.teal });
   basket(out, -4.4, y, z - 0.72, 0.21, 0.24, C.thatch3);
-  for (let i = 0; i < 3; i++) fish(out, -4.4 + i * 0.03, y + 0.25 + i * 0.012, z - 0.72, i * 1.1, 0.34, i % 2 ? '#c0b28e' : '#9fb0a8');
+  for (let i = 0; i < 3; i++)
+    fish(out, -4.4 + i * 0.03, y + 0.25 + i * 0.012, z - 0.72, i * 1.1, 0.34, i % 2 ? '#c0b28e' : '#9fb0a8');
   for (let i = 0; i < 4; i++) out.tube(Array.from({ length: 11 }, (_, j) => { const a = (j / 10) * 2 * PI; return [-2.6 + cos(a) * (0.2 - i * 0.02), y + 0.02 + i * 0.035, z + 0.72 + sin(a) * (0.2 - i * 0.02)]; }), 0.02, W(i % 2 ? C.straw : C.straw2)); // prettier-ignore
 }
 /** the board at the head of the landing, both languages. Piece of its own: front to the land */
 export function board(out, name, c) {
   for (const s of [-1, 1]) post(out, s * 0.72, 0, 1.9, { r: 0.05, c: C.pole2 });
   sign(out, name, 0, 1.42, 0.05, 1.5, { board: c, t: 0.05, edge: 0.05 });
+  // a small roof of straw against the rain
+  beam(out, [-0.95, 1.9, -0.06], [0.95, 1.99, 0.07], C.pole2);
   for (let i = 0; i < 5; i++) out.poly([[-0.9 + i * 0.36, 1.98, 0.02], [-0.54 + i * 0.36, 1.98, 0.02], [-0.72 + i * 0.36, 2.2, 0.0]], W(i % 2 ? C.thatch : C.thatch2, { two: 1 })); // prettier-ignore
   out.hardBox([0, 1.0, 0], [1.6, 2.0, 0.12], { s: 'wood' });
 }
@@ -187,13 +225,23 @@ export function nets(out) {
   for (const x of [-1.6, 0, 1.6]) post(out, x, 0, 1.75, { r: 0.05, c: x ? C.pole : C.pole2 });
   out.rod([-1.75, 1.68, 0], [1.75, 1.68, 0], 0.035, W(C.pole2, { seg: 6 }));
   // the net as a lattice of threads with a hem
-  for (const [s, c] of [[1, '#4f8f8a'], [-1, '#c98a4a']]) { // prettier-ignore
+  for (const [s, c] of [
+    [1, '#4f8f8a'],
+    [-1, '#c98a4a'],
+  ]) {
+    // prettier-ignore
     const a = s > 0 ? -1.5 : 0.15, b = s > 0 ? 0.1 : 1.5, P = (u, v) => [a + (b - a) * u, 1.7 - v * (1.35 + 0.18 * sin(u * 9)), 0.06 + 0.34 * v * v]; // prettier-ignore
     for (let i = 0; i <= 9; i++) for (let j = 0; j < 7; j++) if ((i + j) % 2 === 0) for (const d of [-1, 1]) if (i + d >= 0 && i + d <= 9) out.rod(P(i / 9, j / 7), P((i + d) / 9, (j + 1) / 7), 0.0065, T(c, { seg: 3, open: 1 })); // prettier-ignore
-    for (let i = 0; i < 7; i++) out.ball(P((i + 0.5) / 7, 1), 0.045, W(i % 2 ? C.cream : C.coral, { seg: 7, rings: 5 }));
+    for (let i = 0; i < 7; i++)
+      out.ball(P((i + 0.5) / 7, 1), 0.045, W(i % 2 ? C.cream : C.coral, { seg: 7, rings: 5 }));
   }
   out.lathe([1.1, 0, 0.75], [[0.42, 0], [0.4, 0.12], [0.2, 0.26], [0.04, 0.29]], W('#4f8f8a', { seg: 10 })); // prettier-ignore
-  for (let i = 0; i < 9; i++) out.ball([1.1 + cos(i * 2.4) * 0.3, 0.12 + r() * 0.12, 0.75 + sin(i * 2.4) * 0.3], 0.045, W(i % 2 ? C.cream : C.coral, { seg: 6, rings: 4 }));
+  for (let i = 0; i < 9; i++)
+    out.ball(
+      [1.1 + cos(i * 2.4) * 0.3, 0.12 + r() * 0.12, 0.75 + sin(i * 2.4) * 0.3],
+      0.045,
+      W(i % 2 ? C.cream : C.coral, { seg: 6, rings: 4 }),
+    );
   out.hard({ t: 'cyl', c: out.P(1.1, 0.13, 0.75), r: 0.4, h: 0.13 }, { s: 'cloth' });
 }
 export { HUE, flat, pool, lantern, holdOn, bulbs, can, WATER, min };

@@ -1,14 +1,27 @@
 // Who is at the beach today. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the beach: comes to the bowl when three of them are beaten
+//   RIPLORD  comes to the bowl when everything else here is done (docs/notes/folk.md)
 //   FOLK     how they spend the day, with six more who only like it here (place.folk)
+import { BOSS_PAINT } from '../../model/boss-coats.js';
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   moc = (main, apron) => ({ id: 'moc', colors: { main, saddle: main, apron, sole: '#f6e6c8', sock: '#fff1d6' } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
     const [core, crown, weight, tip] = parts.split(' ');
-    return { id: 'folk-' + id, name, core, crown, weight, tip, paint: { a, b, c, pattern, sticker }, bond, wins: 0, losses: 0 };
+    return {
+      id: 'folk-' + id,
+      name,
+      core,
+      crown,
+      weight,
+      tip,
+      paint: { a, b, c, pattern, sticker },
+      bond,
+      wins: 0,
+      losses: 0,
+    };
   };
 /** a hat of straw against the sun: brim wide, low at the sides, a ribbon round it */
 const straw = (b, main, dark, ribbon, wide = 0.15) => {
@@ -22,7 +35,11 @@ const straw = (b, main, dark, ribbon, wide = 0.15) => {
           const t = (i / N) * Math.PI * 2,
             k = j / M,
             r = 0.1 + wide * k;
-          P.push([Math.sin(t) * r, 0.138 - 0.026 * k * k + Math.cos(2 * t) * 0.02 * k * k - (under ? 0.004 : 0), Math.cos(t) * r * 1.02 - 0.004]);
+          P.push([
+            Math.sin(t) * r,
+            0.138 - 0.026 * k * k + Math.cos(2 * t) * 0.02 * k * k - (under ? 0.004 : 0),
+            Math.cos(t) * r * 1.02 - 0.004,
+          ]);
         }
       for (let j = 0; j < M; j++)
         for (let i = 0; i < N; i++) {
@@ -31,7 +48,7 @@ const straw = (b, main, dark, ribbon, wide = 0.15) => {
         }
       return [P, I];
     };
-  b.sheet(...brim(false), main), b.sheet(...brim(true), dark);
+  (b.sheet(...brim(false), main), b.sheet(...brim(true), dark));
   b.lathe([[0.112, 0.13], [0.113, 0.165], [0.106, 0.205], [0.08, 0.232], [0.04, 0.24], [0.0001, 0.241]], main, [0, 0, -0.004], { smooth: true, n: 26 }); // prettier-ignore
   b.cyl(0.1155, 0.1145, 0.03, ribbon, [0, 0.153, -0.004], { n: 26, open: true });
 };
@@ -64,7 +81,14 @@ export const LOCALS = [
     look: {
       face: { shape: 'round', cheeks: 0.8, chub: 0.3, rest: 'grin', eyes: 'round', eyeSize: 1, gap: 1.05, brows: 'soft', browSize: 0.9, nose: 'child', mouth: 'wide', lashes: 0.6, blush: 0.6, brow: '#7a4a34', freckles: 1 }, // prettier-ignore
       hair: { style: 'chop', color: '#a85c34', color2: '#d98f55' },
-      body: { skin: SKIN.light, height: 1.34, weight: 0, shoulders: -0.1, age: 9, limbs: { leg: 0.96, arm: 0.97, hand: 0.95 } },
+      body: {
+        skin: SKIN.light,
+        height: 1.34,
+        weight: 0,
+        shoulders: -0.1,
+        age: 9,
+        limbs: { leg: 0.96, arm: 0.97, hand: 0.95 },
+      },
       wear: { hat: null, top: { id: 'jumper', colors: { main: '#fff1d6', stripe: '#2f7fb8', rib: '#2f7fb8', trim: '#2f7fb8' } }, bottom: { id: 'crop', colors: { main: '#e8543c', pocket: '#f06a52', seam: '#c9402c' } }, shoes: shoe('#ffd23e'), extra: [] }, // prettier-ignore
     },
     wears: ({ head }) => plaits(head, '#a85c34', '#2f9fa0'),
@@ -147,6 +171,42 @@ export const HERO = {
   },
   wears: ({ chest }) => towel(chest, '#fff6e4', '#e8543c'),
 };
+/** captain of the lifeguards for twenty years. Swims round the headland every morning, and has never once shouted: she lifts an arm and everybody comes out */
+export const RIPLORD = {
+  id: 'malibu-riplord',
+  name: 'Marisol Reyes',
+  hand: 'right',
+  moves: 'steady',
+  spot: 'lord-tower',
+  at: [
+    ['lord-tower', 'peer', 90],
+    ['lord-tower', 'watch', 60],
+    ['lord-tower', 'stretch', 30],
+  ],
+  early: [
+    'See the kelp? Poppy lives there.',
+    'Learn the beach first. It is a good one.',
+    'I swim at six. The water is all mine.',
+  ],
+  ready: 'Flag is green. In you come!',
+  beaten: 'You read her like the tide. Well swum!',
+  card: { line: 'Round the headland before breakfast' },
+  rival: {
+    cord: 'zip',
+    skill: 0.68,
+    style: 'garibaldi',
+    shout: 'p05',
+    ripper: { ...rip('malibu-riplord', 'Poppy', 'garibaldi boss_malibu buoy cone', [], '', '', 90), paint: { ...BOSS_PAINT.garibaldi, finish: 'glaze', sticker: 'crest_malibu' } }, // prettier-ignore
+    says: { hi: ['Poppy keeps her reef. Come and visit.', 'Deep breath. And in!'], won: ['Nobody moves Poppy off her reef!', 'Good swim. Dry off, come again.'], lost: ['You let her dash past. That is the trick!', 'Ha! Even the reef has a new tide.'] }, // prettier-ignore
+  },
+  look: {
+    face: { shape: 'oval', cheeks: 0.45, jaw: 0.25, jowl: 0.1, rest: 'grin', eyes: 'almond', eyeSize: 1, brows: 'arch', browSize: 1, browY: 0.1, nose: 'straight', noseSize: 0.5, mouth: 'wide', lashes: 0.8, blush: 0.5, creases: 0.35, freckles: 0.6, brow: '#2e2026' }, // prettier-ignore
+    hair: { style: 'braid', color: '#33222a', color2: '#a8949c' },
+    body: { skin: SKIN.brown, height: 1.72, weight: 0.15, shoulders: 1.1, age: 52 },
+    wear: { hat: { id: 'cap', colors: { main: '#fff6e4', brim: '#e8452c', logo: '#e8452c', wave: '#e8452c', button: '#e8452c', seam: '#e3d3ba' } }, top: { id: 'wind', colors: { main: '#e8452c', band: '#fff6e4', rib: '#b8321e', zip: '#fff6e4', lapel: '#ffc93f', tee: '#fff6e4', collar: '#b8321e' } }, bottom: { id: 'crop', colors: { main: '#e8452c', pocket: '#f06a52', seam: '#b8321e' } }, shoes: { id: 'runner', colors: { main: '#fff6e4', side: '#e8452c', toe: '#e3d3ba', heel: '#ffc93f' } }, extra: [] }, // prettier-ignore
+  },
+  wears: ({ chest }) => whistle(chest),
+};
 /** who else is here: they talk, and cheer */
 export const OTHERS = [
   {
@@ -158,7 +218,14 @@ export const OTHERS = [
     look: {
       face: { shape: 'round', cheeks: 1, chub: 0.5, long: -0.05, rest: 'smile', eyes: 'round', eyeSize: 1, gap: 1.06, brows: 'soft', browSize: 0.8, nose: 'child', mouth: 'small', lashes: 0.7, blush: 0.6, brow: '#231820' }, // prettier-ignore
       hair: { style: 'mop', color: '#2a1c26', color2: '#5a4048' },
-      body: { skin: SKIN.brown, height: 1.14, weight: 0.3, shoulders: -0.3, age: 6, limbs: { leg: 0.92, arm: 0.95, hand: 0.95 } },
+      body: {
+        skin: SKIN.brown,
+        height: 1.14,
+        weight: 0.3,
+        shoulders: -0.3,
+        age: 6,
+        limbs: { leg: 0.92, arm: 0.95, hand: 0.95 },
+      },
       wear: { hat: null, top: { id: 'short', colors: { main: '#ffc93f', trim: '#e8543c' }, print: 'none' }, bottom: { id: 'crop', colors: { main: '#2f8fa0', pocket: '#3aa0b0', seam: '#23707f' } }, shoes: shoe('#e8447a'), extra: [] }, // prettier-ignore
     },
   },
@@ -233,6 +300,7 @@ export const OTHERS = [
 ];
 const who = (l) => l.map((id) => [...LOCALS, ...OTHERS].find((p) => p.id === 'malibu-' + id));
 export const FOLK = {
+  riplord: RIPLORD,
   spot: 'main',
   bowl: true,
   cast: [],

@@ -65,7 +65,11 @@ class Shape {
       for (let j = 0; j < seg; j++) {
         const a = base + i * (seg + 1) + j,
           b = a + seg + 1;
-        for (let T of [[a, b, b + 1], [a, b + 1, a + 1]]) { // prettier-ignore
+        for (let T of [
+          [a, b, b + 1],
+          [a, b + 1, a + 1],
+        ]) {
+          // prettier-ignore
           const [A, B, D] = T.map(V),
             n = cross(sub(B, A), sub(D, A));
           if (hypot(...n) < 1e-9) continue;
@@ -128,7 +132,11 @@ function legs(S, L, col, o = {}) {
         x = s * (L.xs ? L.xs[k] : L.x),
         // walks: hind left, front left, hind right, front right
         off = (s > 0 ? 0 : PI) + (k ? 0 : -PI * 0.5),
-        R = (L.rh && k ? L.rh : L.r).map(([y, r, dz = 0, rz]) => [[x - s * (L.lean || 0) * (1 - y / hip), y, z + dz], r, rz || r]);
+        R = (L.rh && k ? L.rh : L.r).map(([y, r, dz = 0, rz]) => [
+          [x - s * (L.lean || 0) * (1 - y / hip), y, z + dz],
+          r,
+          rz || r,
+        ]);
       S.loft(R, o.seg || 8, (q) => col(q, k, s), (q) => ({ part: LEG, w: max(0.001, soft((knee + 0.08 * hip - q.y) / (0.16 * hip))) * (k ? 1 : -1), off, lim: knee, piv: [x, hip, z + (k ? L.hock || 0 : 0)], s: q.y * (L.bands || 0), t: over(q.a) * 0.7 })); // prettier-ignore
     }
 }
@@ -136,7 +144,10 @@ const eyes = (S, x, y, z, r, rig, o = {}) => {
   for (const s of [-1, 1]) {
     // a paler ring, the eye, the light in it: everybody here looks friendly
     S.ball([s * x, y, z], [r * 0.7, r * 1.35, r * 1.5], () => o.ring || '#ffffff', rig, { seg: 8, rings: 4 });
-    S.ball([s * (x + r * 0.28), y, z + r * 0.12], [r * 0.66, r * 1.02, r * 1.08], () => '#2b2140', rig, { seg: 8, rings: 4 });
+    S.ball([s * (x + r * 0.28), y, z + r * 0.12], [r * 0.66, r * 1.02, r * 1.08], () => '#2b2140', rig, {
+      seg: 8,
+      rings: 4,
+    });
     S.ball([s * (x + r * 0.72), y + r * 0.42, z + r * 0.45], r * 0.3, () => '#ffffff', rig, { seg: 5, rings: 3 });
   }
 };
@@ -173,13 +184,18 @@ function elephant(o = {}) {
           const w = 0.98 * u ** 0.85 * (0.62 + 0.6 * sin(min(1, 0.16 + v * 0.95) * PI) - 0.34 * v * v),
             y = 0.34 - v * (1.16 - 0.24 * u) + 0.16 * u * (1 - v),
             r = 0.022 * sin(v * 17) * u;
-          return [e[0] + s * (w * 0.62 + r * 0.4) + s * (back ? -0.012 : 0.012) * 1, e[1] + y, e[2] - w * 0.72 + 0.1 * sin(u * PI) - (back ? 0.02 : 0)];
+          return [
+            e[0] + s * (w * 0.62 + r * 0.4) + s * (back ? -0.012 : 0.012) * 1,
+            e[1] + y,
+            e[2] - w * 0.72 + 0.1 * sin(u * PI) - (back ? 0.02 : 0),
+          ];
         },
         6,
         7,
-        ({ u, v }) => (back ? (u > 0.8 ? tone(A, -0.12) : A) : u > 0.82 ? '#c29a9c' : u < 0.25 ? A : v > 0.8 ? '#b58f98' : '#a88893'),
+        ({ u, v }) =>
+          back ? (u > 0.8 ? tone(A, -0.12) : A) : u > 0.82 ? '#c29a9c' : u < 0.25 ? A : v > 0.8 ? '#b58f98' : '#a88893',
         ({ u }) => ({ part: EAR, w: s * soft(u * 1.3), piv: e }),
-        { flip: (s > 0) !== !!back },
+        { flip: s > 0 !== !!back },
       );
   }
   eyes(S, 0.405, 2.06, 1.6, 0.042, HEAD(P), { ring: '#c8b4b4' });
@@ -217,7 +233,17 @@ function hippo() {
   return { S, neck: P, long: 3.4, tall: 1.5, r: 1.0 };
 }
 /** antelope and goat: the same build, other colours and horns */
-function buck({ c = '#cf8546', c2 = '#b56e3a', belly = '#fbe8cc', dark = '#4a3440', horn = 0, k = 1, ear = 1, beard = 0, spot } = {}) {
+function buck({
+  c = '#cf8546',
+  c2 = '#b56e3a',
+  belly = '#fbe8cc',
+  dark = '#4a3440',
+  horn = 0,
+  k = 1,
+  ear = 1,
+  beard = 0,
+  spot,
+} = {}) {
   const S = new Shape(),
     P = [0, 0.86, 0.36],
     H = HEAD(P);
@@ -236,7 +262,16 @@ function buck({ c = '#cf8546', c2 = '#b56e3a', belly = '#fbe8cc', dark = '#4a344
       S.loft(h.slice(0, horn > 0.7 ? 6 : 4).map(([a, b, d], i, l) => [[s * (0.03 + a * horn), 1.37 + b * horn, 0.6 + d * horn], (0.017 * (1 - i / l.length) + 0.004) * (i % 2 ? 0.86 : 1), 0.017 * (1 - i / l.length) + 0.004]), 6, () => dark, H); // prettier-ignore
     }
   }
-  if (beard) S.loft([[[0, 1.18, 0.82], 0.02, 0.02], [[0, 1.08, 0.8], 0.004, 0.004]], 5, () => belly, H);
+  if (beard)
+    S.loft(
+      [
+        [[0, 1.18, 0.82], 0.02, 0.02],
+        [[0, 1.08, 0.8], 0.004, 0.004],
+      ],
+      5,
+      () => belly,
+      H,
+    );
   legs(S, { xs: [0.09, 0.105], z: [0.33, -0.44], hip: [0.74, 0.78], knee: [0.38, 0.4], r: [[0.84, 0.05, 0, 0.09], [0.66, 0.055, 0, 0.08], [0.4, 0.032], [0.22, 0.023], [0.06, 0.026], [0, 0.032]], rh: [[0.94, 0.06, 0.02, 0.12], [0.7, 0.065, 0.02, 0.1], [0.42, 0.034, -0.07], [0.2, 0.024, -0.03], [0.06, 0.026, 0], [0, 0.032, 0.01]] }, (q, kk) => (q.y < 0.04 ? '#3a2a38' : q.y < 0.62 && !spot && (kk ? q.y < 0.34 : 1) && q.up > -0.1 ? dark : q.up < -0.5 ? belly : c), { seg: 6 }); // prettier-ignore
   S.loft([[[0, 0.96, -0.6], 0.02, 0.02], [[0, 0.76, -0.68], 0.024, 0.02], [[0, 0.6, -0.68], 0.022, 0.02], [[0, 0.5, -0.68], 0.004, 0.004]], 5, (q) => (q.k > 0.6 ? dark : q.up < 0 ? belly : c), (q) => ({ part: TAIL, w: soft((0.96 - q.y) / 0.3), piv: [0, 0.96, -0.6] })); // prettier-ignore
   return { S, neck: P, long: 1.5 * k, tall: 1.1 * k, r: 0.4 * k };
@@ -310,7 +345,19 @@ function croc() {
 }
 /** a wading bird or a bird of prey. Its wings lie along the body on the ground and open in the air */
 function bird(o = {}) {
-  const { body = '#fff8ea', wing = '#fff8ea', tip = wing, head = body, bill = '#ffbe3a', leg = '#3a3148', neck = 0.34, l = 0.42, span = 0.62, hook = 0, tail = wing } = o,
+  const {
+      body = '#fff8ea',
+      wing = '#fff8ea',
+      tip = wing,
+      head = body,
+      bill = '#ffbe3a',
+      leg = '#3a3148',
+      neck = 0.34,
+      l = 0.42,
+      span = 0.62,
+      hook = 0,
+      tail = wing,
+    } = o,
     S = new Shape(),
     y = l,
     P = [0, y + 0.06, 0.12],
@@ -335,7 +382,7 @@ function bird(o = {}) {
         2,
         ({ u }) => (u > 0.62 ? tip : wing),
         ({ u }) => ({ part: WING, w: s * u, lim: y + 0.055 }),
-        { flip: (s > 0) === !!back },
+        { flip: s > 0 === !!back },
       );
   }
   return { S, neck: P, long: 0.6, tall: h, r: 0.2 };
@@ -374,7 +421,7 @@ void beast(inout vec3 p, inout vec3 n) {
   else if (part == 6) { p.xy = rot2(p.xy - piv.xy, D.w * rig.y) + piv.xy; }
   else if (part == 7) p.x += sin(G.x - p.z * 1.7) * G.y * rig.y;
   else if (part == 8) { // wings: folded along the back, or open and beating
-    float s = sign(rig.y), u = abs(rig.y), l = abs(p.x) - .05, a = D.x * (.35 + .65 * u) + D.x * .5 * u; vec3 f = vec3(s * (.062 + .012 * u), rig.w - .02 - .03 * u, p.z - l * .52), o = vec3(s * (.05 + l * cos(a)), p.y + l * sin(a), p.z);
+    float s = sign(rig.y), u = abs(rig.y), l = abs(p.x) - .05, a = D.x * (.6 + .32 * u); vec3 f = vec3(s * (.062 + .012 * u), rig.w - .02 - .03 * u, p.z - l * .52), o = vec3(s * (.05 + l * cos(a)), p.y + l * sin(a), p.z);
     p = mix(f, o, D.y); n = mix(vec3(s, .3, 0.), vec3(-s * sin(a) * sign(n.y), cos(a) * sign(n.y), 0.), D.y);
   }
   if (head > 0.) { p.yz = rot2(p.yz - E.yz, G.z * head) + E.yz; n.yz = rot2(n.yz, G.z * head); p.xz = rot2(p.xz - vec2(0., E.z), -G.w * head) + vec2(0., E.z); n.xz = rot2(n.xz, -G.w * head); }
@@ -422,8 +469,18 @@ export function herd(list) {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\n' + BEND_PARS)
         // the shadow's program has its normals only behind an #ifdef: there the bending happens with the corner itself
-        .replace('#include <begin_vertex>', shadow ? '#include <begin_vertex>\n { vec3 bn = vec3(0., 1., 0.); beast(transformed, bn); bK = vec3(0.); }' : '#include <begin_vertex>\n transformed = beastP;') // prettier-ignore
-        .replace('#include <beginnormal_vertex>', shadow ? '#include <beginnormal_vertex>' : '#include <beginnormal_vertex>\n vec3 beastP = position; beast(beastP, objectNormal); bK = who.yzw;');
+        .replace(
+          '#include <begin_vertex>',
+          shadow
+            ? '#include <begin_vertex>\n { vec3 bn = vec3(0., 1., 0.); beast(transformed, bn); bK = vec3(0.); }'
+            : '#include <begin_vertex>\n transformed = beastP;',
+        ) // prettier-ignore
+        .replace(
+          '#include <beginnormal_vertex>',
+          shadow
+            ? '#include <beginnormal_vertex>'
+            : '#include <beginnormal_vertex>\n vec3 beastP = position; beast(beastP, objectNormal); bK = who.yzw;',
+        );
     };
   const m = paint({ vertexColors: true, kind: 'cloth', drift: 0, side: THREE.FrontSide });
   m.onBeforeCompile = (s) => {
@@ -451,6 +508,13 @@ export function herd(list) {
   // the neck of each stands in its row for good
   list.forEach((_, w) => rows.set([0, kinds[w].neck[1], kinds[w].neck[2], 0], w * 20 + 16));
   list.forEach((_, w) => (rows[w * 20 + 4] = 1));
-  return { mesh, rows, tex, kinds, tris: I.length / 3, drop: () => (g.dispose(), m.dispose(), d.dispose(), tex.dispose()) };
+  return {
+    mesh,
+    rows,
+    tex,
+    kinds,
+    tris: I.length / 3,
+    drop: () => (g.dispose(), m.dispose(), d.dispose(), tex.dispose()),
+  };
 }
 export { mix, dice, sqrt };

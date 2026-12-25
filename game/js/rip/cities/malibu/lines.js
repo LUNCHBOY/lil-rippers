@@ -56,3 +56,8 @@ export const LINES = {
     ],
   },
 };
+/** the ways to what is hidden, for hidden.js. The test and tools/scenes/malibu-secrets.mjs go them */
+export const SECRETS = {
+  'malibu.tower': { way: { from: [-18.1, 0, 11.4], go: [[-18.1, 9.6, 0], [-18.1, 3.0, 3.2], [-17.2, -2.0, 3.2], [-16.6, -5.5, 3.2], [-14.9, -8.6, null], [-14.0, -8.6, null, 'jump'], [-8.6, -7.8, 4.2], [-6.9, -8.5, 4.35]] } },
+  'malibu.run': { line: { by: [], go: [[-11.9, -11.5, null], [-6.4, -13.2, null], [0.8, -13.0, null], [5.6, -12.6, null], [8.3, -8.6, null], [2.6, -6.6, null], [-3.6, -5.6, null], [-9.8, -7.2, null], [-11.6, -10.9, null], [-15.6, -11.3, null]] } },
+}; // prettier-ignore

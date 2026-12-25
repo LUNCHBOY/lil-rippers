@@ -154,7 +154,7 @@
 :where(.tpass) .photo{display:block;width:21em;border:.7em solid #fffaf0;box-shadow:.45em .6em 0 rgba(74,39,71,.2);transform:rotate(-2deg);margin:1em 0 1.3em}:where(.tpass) .photo svg{display:block;width:100%;height:auto}
 :where(.tpass) .inked{position:absolute;right:2.6em;top:8.6em;width:13em;height:13em;transform:rotate(9deg)}:where(.tpass) .inked .ink,:where(.tpass) .inked .empty{position:absolute;inset:0;width:100%;height:100%}
 :where(.tpass) .six{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center}
-:where(.tpass) .who{position:relative;width:5.8em;text-align:center}:where(.tpass) .who .face{width:5.4em;height:5.4em;margin:0 auto}:where(.tpass) .who b{display:block;margin-top:.15em;font:400 1.35em/1.1 var(--show);white-space:nowrap}
+:where(.tpass) .who{position:relative;width:5.8em;text-align:center}:where(.tpass) .who .face{width:5.4em;height:5.4em;margin:0 auto}:where(.tpass) .who b{display:block;margin-top:.15em;font:400 calc(8.1em / var(--n, 6))/1.05 var(--show)}
 :where(.tpass) .who>svg{position:absolute;right:-.2em;top:-.4em;width:2.3em;height:2.3em}:where(.tpass) .who>svg path{paint-order:stroke;stroke:#fffaf0;stroke-width:3;stroke-linejoin:round}:where(.tpass) .who.hero .face{background:linear-gradient(174deg,#ffd56b 0 58%,#f7a63f 58.3%);box-shadow:0 0 0 .3em var(--c)}
 :where(.tpass) .dark .face{background:#ead3c3}:where(.tpass) .dark b,:where(.tpass) .dark small{color:#75658f}
 :where(.tpass) .finds{display:grid;grid-template-columns:1.3fr 1.1fr 1fr 1fr;gap:.6em;margin-top:.9em;padding-top:.7em;border-top:.3em dashed #e6cbb4;text-align:center;align-items:start}

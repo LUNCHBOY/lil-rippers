@@ -1,6 +1,6 @@
 // The six things hidden on the river. Where they are stands in plan.js, HIDDEN, so that a test without a page can try them out.
 import { HIDDEN, STONE } from './plan.js';
-import { WATER, landAt } from './ground.js';
+import { landAt } from './ground.js';
 import { C } from './look.js';
 import { toyBoat } from './village.js';
 import { shoot } from './photo.js';
@@ -47,11 +47,11 @@ export function hidden(L, { H, F }) {
     stone = L.find('cuando.hippo', { at: STONE, r: 5.2, words: 'Is that a stone?', act: say }) || {};
   let calm = 0;
   L.each((dt) => {
-    (stone.x = s.x), (stone.z = s.z);
+    ((stone.x = s.x), (stone.z = s.z));
     const ride = F.list.find((b) => b.ride.on)?.ride,
       e = ride && L.app?.screen?.me;
     calm = e && hypot(e.x - s.x, e.z - s.z) < 6.4 && hypot(ride.s.vx, ride.s.vz) < 1.1 ? calm + dt : 0;
-    if (calm > 0.5 && !L.secrets.store.has('cuando.hippo')) say(), L.secrets.won('cuando.hippo', [s.x, 0.9, s.z]);
+    if (calm > 0.5 && !L.secrets.store.has('cuando.hippo')) (say(), L.secrets.won('cuando.hippo', [s.x, 0.9, s.z]));
   });
   // the carver's small boats: one of them goes for a trip through the air, and comes home
   const [bx, by, bz] = Q['cuando.boat'].at,
@@ -77,8 +77,15 @@ export function gate(out, i) {
     for (let k = 0; k < P.length - 1; k++) for (const [d, col] of [[-0.035, C.reed3], [0.035, C.reed]]) out.rod([s * P[k][0], P[k][1], d], [s * P[k + 1][0], P[k + 1][1], d * 0.7], 0.05 - k * 0.006, W(col, { r2: 0.044 - k * 0.006, seg: 6 })); // prettier-ignore
     for (const [q, y, r] of [[0.995, 0.35, 0.095], [0.93, 1.2, 0.085], [0.66, 2.04, 0.08]]) out.lathe([s * w * q, y - 0.04, 0], [[r, 0], [r * 1.08, 0.04], [r, 0.08]], W(c, { seg: 9 })); // prettier-ignore
     // the heads of the papyrus hang out over it
-    for (let k = 0; k < 9; k++) { const a = k * 0.7; out.poly([[s * 0.06, 2.5, 0], [s * (0.3 + 0.2 * cos(a)), 2.72 + 0.16 * sin(a * 1.7), 0.3 * sin(a)], [s * (0.36 + 0.2 * cos(a)), 2.62 + 0.16 * sin(a * 1.7), 0.3 * sin(a) + 0.05]], T(k % 2 ? C.reed2 : C.reed, { two: 1 })); } // prettier-ignore
-    out.poly([[s * w * 0.93, 1.2, 0.07], [s * w * 0.93 - s * 0.09, 0.82, 0.1], [s * w * 0.93 + s * 0.05, 0.8, 0.1]], T(c, { two: 1 }));
+    for (let k = 0; k < 9; k++) { const a = k * 0.7; out.poly([[s * 0.06, 2.5, 0], [s * (0.3 + 0.2 * cos(a)), 2.72 + 0.16 * sin(a * 1.7), 0.3 * sin(a)], [s * (0.36 + 0.2 * cos(a)), 2.62 + 0.16 * sin(a * 1.7), 0.3 * sin(a) + 0.05]], W(k % 2 ? C.reed2 : C.reed, { two: 1 })); } // prettier-ignore
+    out.poly(
+      [
+        [s * w * 0.93, 1.2, 0.07],
+        [s * w * 0.93 - s * 0.09, 0.82, 0.1],
+        [s * w * 0.93 + s * 0.05, 0.8, 0.1],
+      ],
+      W(c, { two: 1 }),
+    );
   }
   lantern(out, 0, 2.02, 0, { c, k: 0.85 });
   out.rod([0, 2.5, 0], [0, 2.26, 0], 0.012, W(C.pole2, { seg: 4 }));
@@ -102,13 +109,17 @@ export function tracks(out, i) {
       }
       out.poly(q.reverse(), { m: 'mark', c: col, s: null, two: 1 });
     },
-    foot = (x, z, a, b, k = 0, n) => (blob(x + 0.012, z - 0.014, a * 1.17, b * 1.15, rim, 0.02, k, n), blob(x, z, a, b, dark, 0.032, k, n));
+    foot = (x, z, a, b, k = 0, n) => (
+      blob(x + 0.012, z - 0.014, a * 1.17, b * 1.15, rim, 0.02, k, n),
+      blob(x, z, a, b, dark, 0.032, k, n)
+    );
   if (i === 0) for (const [x, z] of [[-0.3, -0.75], [0.26, -0.2], [-0.24, 0.42], [0.32, 1.0]]) { foot(x, z, 0.23, 0.26); for (let k = 0; k < 4; k++) blob(x + r.in(-0.12, 0.12), z + r.in(-0.14, 0.14), 0.045, 0.008, rim, 0.042, r() * 3, 5); } // prettier-ignore
   if (i === 1) for (const [x, z] of [[-0.24, -0.62], [0.2, -0.24], [-0.2, 0.3], [0.24, 0.7]]) { foot(x, z - 0.03, 0.12, 0.11); for (const [a, b] of [[-0.12, 0.08], [-0.045, 0.14], [0.045, 0.14], [0.12, 0.08]]) foot(x + a, z + b, 0.035, 0.055, a * 3, 8); } // prettier-ignore
   if (i === 2) for (let k = 0; k < 7; k++) for (const q of [-1, 1]) foot((k % 2 ? 0.15 : -0.14) + q * 0.036, -0.78 + k * 0.27, 0.024, 0.085, q * 0.12, 8); // prettier-ignore
   if (i === 3) {
     // four short feet and between them the long line of the tail
-    for (let k = 0; k < 9; k++) blob(0.05 * sin(k * 1.1), -0.95 + k * 0.23, 0.032, 0.13, dark, 0.032, 0.2 * cos(k * 1.1), 9);
+    for (let k = 0; k < 9; k++)
+      blob(0.05 * sin(k * 1.1), -0.95 + k * 0.23, 0.032, 0.13, dark, 0.032, 0.2 * cos(k * 1.1), 9);
     for (let k = 0; k < 6; k++) { const x = k % 2 ? 0.3 : -0.3, z = -0.75 + k * 0.3; foot(x, z, 0.05, 0.075, 0, 9); for (const a of [-0.5, 0, 0.5]) foot(x + sin(a) * 0.12, z + cos(a) * 0.12, 0.013, 0.05, a, 6); } // prettier-ignore
   }
   if (i === 4) for (let k = 0; k < 6; k++) { const x = k % 2 ? 0.14 : -0.13, z = -0.75 + k * 0.32; foot(x, z, 0.066, 0.085); blob(x, z - 0.045, 0.022, 0.045, rim, 0.044, 0, 7); } // prettier-ignore
@@ -116,6 +127,12 @@ export function tracks(out, i) {
 /** a stick with a bit of cloth: read */
 function flag(out) {
   out.rod([0, -0.1, 0], [0, 0.62, 0], 0.014, W(C.pole, { seg: 5 }));
-  out.poly([[0, 0.61, 0], [0, 0.42, 0], [0.27, 0.49, 0.03]], W(C.coral, { two: 1 }));
+  out.poly(
+    [
+      [0, 0.61, 0],
+      [0, 0.42, 0],
+      [0.27, 0.49, 0.03],
+    ],
+    W(C.coral, { two: 1 }),
+  );
 }
-export { WATER };

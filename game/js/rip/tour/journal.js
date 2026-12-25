@@ -15,6 +15,8 @@ import { charm, stamp, sticker } from './stamps.js';
 const OFF = ['#d9c3c0', '#bfa6ae'];
 /** the crest of a Riplord in the ink of its region */
 export const crest = (id) => look(`crest_${id}`, { c: region(id).colour, rim: false });
+/** how wide the longest word of a name is, in letters: long ones are written smaller, so that neighbours do not touch */
+const wide = (name) => Math.max(6.3, ...name.split(' ').map((w) => w.length + 0.45 * (w.match(/[mw]/gi)?.length || 0)));
 export function regionPage(app, T, S, id) {
   const q = region(id),
     c = T.city(id),
@@ -30,7 +32,7 @@ export function regionPage(app, T, S, id) {
       known = e.met || e.done;
     faces.push({ who: e.who, to: f, known });
     const mark = hero ? STAR(e.done ? '#ffd56b' : OFF[0]) : e.fights ? DOT(e.done ? '#f2552c' : OFF[0], e.done ? '#b3203f' : OFF[1]) : TALK(e.done ? '#2f9d8f' : OFF[0]); // prettier-ignore
-    return el('div.who' + (hero ? '.hero' : '') + (known ? '' : '.dark'), {}, f, from(mark), el('b', {}, known ? e.name : '?')); // prettier-ignore
+    return el('div.who' + (hero ? '.hero' : '') + (known ? '' : '.dark'), {}, f, from(mark), el('b', { style: { '--n': known ? wide(e.name) : 6 } }, known ? e.name : '?')); // prettier-ignore
   };
   const nobody = (_, i) => el('div.who.dark' + (i === 5 ? '.hero' : ''), {}, el('span.face', {}, from(MAN)), el('b', {}, '?')), // prettier-ignore
     people = c.locals.length ? page.entries.filter((e) => e.who && e.kind !== 'riplord').map(one) : [...Array(6)].map(nobody); // prettier-ignore

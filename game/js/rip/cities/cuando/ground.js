@@ -101,7 +101,7 @@ export function reedBlocks(f) {
   for (let j = 0; j <= NZ; j++) {
     const runs = new Map();
     if (j < NZ)
-      for (let i = 0; i < NX; ) {
+      for (let i = 0; i < NX;) {
         if (!grid[j * NX + i]) {
           i++;
           continue;
@@ -113,6 +113,19 @@ export function reedBlocks(f) {
     for (const [k, b] of open) if (!runs.has(k)) f(X0 + b[0] * K, X0 + b[1] * K, Z0 + b[2] * K, Z0 + j * K), open.delete(k); // prettier-ignore
     for (const [k, [a, b]] of runs) if (!open.has(k)) open.set(k, [a, b, j]);
   }
+}
+/** the inside of them, half a metre behind their edge: runs along x. What stands before it is drawn as stalks */
+export function reedCore(f) {
+  grid ||= sow();
+  const at = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ && grid[j * NX + i] > 0,
+    core = (i, j) => [-1, 0, 1].every((a) => [-1, 0, 1].every((b) => at(i + a, j + b)));
+  for (let j = 0; j < NZ; j++)
+    for (let i = 0; i < NX; i++) {
+      if (!core(i, j)) continue;
+      const a = i;
+      while (core(i, j)) i++;
+      f(X0 + a * K, X0 + i * K, Z0 + j * K, Z0 + (j + 1) * K);
+    }
 }
 /** the solid skin of land and river bed: a net where it is not level, plates elsewhere */
 export function bed(out, x0, x1, z0, z1) {

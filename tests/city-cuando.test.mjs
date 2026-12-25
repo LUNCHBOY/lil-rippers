@@ -28,10 +28,15 @@ const { bad: lost, got: found } = checkSecrets(solid(CITY), { ...HIDDEN, 'cuando
 console.log(found);
 assert.deepEqual(lost, []);
 // over the river and back: about nine seconds each way, and firm ground at both ends
-for (const [x, z, yaw, end] of [[-4.5, -0.16, -Math.PI / 2, -21.8], [-20.5, 0.6, Math.PI / 2, -5]]) { // prettier-ignore
+for (const [x, z, yaw, end] of [
+  [-4.5, -0.16, -Math.PI / 2, -21.8],
+  [-20.5, 0.6, Math.PI / 2, -5],
+]) {
+  // prettier-ignore
   const s = settle(x, z, yaw);
   let n = 0;
-  while ((s.x - end) * Math.sign(x - end) > 0 && n < 1800) swim(s, { mx: 0, mz: 1 }, 1 / 60, n++ % 108 < 54 ? 1 : 0, []);
+  while ((s.x - end) * Math.sign(x - end) > 0 && n < 1800)
+    swim(s, { mx: 0, mz: 1 }, 1 / 60, n++ % 108 < 54 ? 1 : 0, []);
   assert.ok(n < 1100, `the boat needs ${(n / 60).toFixed(1)} s`);
   for (let i = 0; i < 240; i++) swim(s, { mx: 0, mz: 1 }, 1 / 60, 1, []);
   assert.ok(ashore(s), 'and one gets off there');

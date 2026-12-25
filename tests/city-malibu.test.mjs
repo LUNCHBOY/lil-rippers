@@ -1,8 +1,11 @@
 // Zuma Beach without a page: nothing broken, nobody in a wall, one can walk and climb everywhere, the battle's camera has room.
 import assert from 'node:assert/strict';
-import { check } from '../game/js/rip/cities/kit/check.js';
+import { check, solid } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/malibu/map.js';
-import { LINES } from '../game/js/rip/cities/malibu/lines.js';
+import { LINES, SECRETS } from '../game/js/rip/cities/malibu/lines.js';
+import { HIDDEN } from '../game/js/rip/cities/malibu/hidden.js';
+import { Surf, SECS } from '../game/js/rip/cities/malibu/surf.js';
+import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 import { SIGNS } from '../game/js/rip/cities/malibu/signs.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
@@ -25,3 +28,23 @@ console.log(
   'signs nobody hung up:',
   Object.keys(SIGNS).filter((k) => !used.has(k)),
 );
+// ---- the six secrets: on foot, by their way, in time
+const h = Object.fromEntries(Object.entries(HIDDEN).map(([k, v]) => [k, { ...v, ...SECRETS[k] }])),
+  c = checkSecrets(solid(CITY), h);
+console.log(c.got);
+assert.deepEqual(c.bad, []);
+// ---- the wave: whoever moves out of the way rides it to the end, whoever does nothing or only holds on to one key does not
+const ride = (hands) => {
+    const s = new Surf();
+    while (s.t < SECS && !s.fell) s.step(1 / 60, hands(s));
+    return !s.fell;
+  },
+  to = (s, y) => (Math.abs(y - s.h) < 0.05 ? 0 : Math.sign(y - s.h)),
+  dodge = (s) => {
+    const q = s.list.find((q) => !q.done && s.where(q) - s.u < 1.8);
+    return to(s, !q ? 0.48 : q.high ? 0.32 : 0.64);
+  };
+for (let i = 0; i < 60; i++) {
+  assert(ride(dodge), 'the wave can be ridden');
+  for (const k of [-1, 0, 1]) assert(!ride(() => k), `nobody rides the wave with ${k} all the time`);
+}

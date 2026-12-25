@@ -29,7 +29,8 @@ GAIT.kid = GAIT.goat;
 /** the way of the elephants: out of the plain, through the tall grass, over the ford and into the bush, and back again some time later */
 const WAY = [[-66, -40], [-46, -27], [-32.5, -20.0], [-26.4, -17.3], [-19.5, -16.6], [-5.0, -16.9], [-0.6, -18.2], [3.2, -21.8], [6.5, -31], [22, -48]]; // prettier-ignore
 const LONG = [0];
-for (let i = 1; i < WAY.length; i++) LONG.push(LONG[i - 1] + hypot(WAY[i][0] - WAY[i - 1][0], WAY[i][1] - WAY[i - 1][1]));
+for (let i = 1; i < WAY.length; i++)
+  LONG.push(LONG[i - 1] + hypot(WAY[i][0] - WAY[i - 1][0], WAY[i][1] - WAY[i - 1][1]));
 const END = LONG[LONG.length - 1];
 /** the point s metres along it, side metres to its left */
 function along(s, side, o) {
@@ -45,8 +46,13 @@ function along(s, side, o) {
   return o;
 }
 /** where they drink, side by side, looking down the river */
-const DRINK = [[-13.6, -13.9], [-17.4, -14.1], [-10.2, -14.3], [-15.7, -14.4], [-20.4, -14.7]]; // prettier-ignore
-const POOLS = [[-11.0, -5.6], [-17.6, 0.6], [-9.6, 7.0], [-18.4, -4.6]]; // where the hippos stay for a while: the deep places. prettier-ignore
+// the oldest knows the camp and drinks where the boats lie, her calf behind her
+const DRINK = [[-8.8, -4.6], [-17.4, -14.1], [-10.2, -14.3], [-14.6, -14.4], [-10.6, -6.4]]; // prettier-ignore
+const POOLS = [
+  [-17.4, -0.4],
+  [-9.6, 7.0],
+  [-18.4, -4.6],
+]; // where the hippos stay for a while: the deep places. prettier-ignore
 export function wild({ ring, play }) {
   const r = dice(23),
     A = [],
@@ -116,7 +122,9 @@ export function wild({ ring, play }) {
     }
   };
   // ---- elephants: one of them leads, the others keep their place behind her
-  const T = { act: 'come', s: 58, dir: 1, t: 0, wait: 0, moan: 12 };
+  // they stand there drinking when one arrives, and stay a good while
+  const T = { act: 'drink', s: 58, dir: 1, t: -60, wait: 0, moan: 12 };
+  for (const a of E) ((a.x = a.spot[0]), (a.z = a.spot[1]), (a.y = landAt(a.x, a.z)), (a.yaw = 0.2));
   const elephants = (dt, me) => {
     const lead = E[0];
     T.t += dt;
@@ -125,7 +133,7 @@ export function wild({ ring, play }) {
     for (const a of E) {
       const d = me ? hypot(me.x - a.x, me.z - a.z) : 99;
       a.d = d;
-      if (d < near) (near = d), (ahead = cos(atan2(me.x - a.x, me.z - a.z) - a.yaw) > 0.25);
+      if (d < near) ((near = d), (ahead = cos(atan2(me.x - a.x, me.z - a.z) - a.yaw) > 0.25));
     }
     const shy = near < 5.2 && (ahead || near < 3.4);
     T.wait = shy ? T.wait + dt : max(0, T.wait - dt * 2);
@@ -133,28 +141,30 @@ export function wild({ ring, play }) {
     const mid = 57.5,
       on = T.act === 'come' || T.act === 'leave';
     if (on && !shy) T.s += 1.05 * dt * T.dir;
-    if (T.act === 'come' && (T.s - mid) * T.dir > 0) (T.act = 'drink'), (T.t = 0);
-    if (T.act === 'drink' && T.t > 62) (T.act = 'leave'), (T.t = 0);
-    if (T.act === 'leave' && (T.s < -8 || T.s > END + 8)) (T.act = 'away'), (T.t = 0);
-    if (T.act === 'away' && T.t > 24) (T.act = 'come'), (T.t = 0), (T.dir = T.s > END / 2 ? -1 : 1), (T.s = T.dir > 0 ? 0 : END);
-    if ((T.moan -= dt) < 0) (T.moan = some(16, 34)), play('rumble', [lead.x, 1.5, lead.z], 34);
+    if (T.act === 'come' && (T.s - mid) * T.dir > 0) ((T.act = 'drink'), (T.t = 0));
+    if (T.act === 'drink' && T.t > 62) ((T.act = 'leave'), (T.t = 0));
+    if (T.act === 'leave' && (T.s < -8 || T.s > END + 8)) ((T.act = 'away'), (T.t = 0));
+    if (T.act === 'away' && T.t > 24)
+      ((T.act = 'come'), (T.t = 0), (T.dir = T.s > END / 2 ? -1 : 1), (T.s = T.dir > 0 ? 0 : END));
+    if ((T.moan -= dt) < 0) ((T.moan = some(16, 34)), play('rumble', [lead.x, 1.5, lead.z], 34));
     for (const a of E) {
       let want = 0;
       if (T.act === 'drink') {
         const [x, z] = a.spot,
           d = hypot(x - a.x, z - a.z);
         if (d > 0.7) go(a, x, z, 1.0 + a.calf * 0.4, dt);
-        else turn(a, a.calf ? 0.5 * sin(a.age * 0.2) : 0.12 * sin(a.i * 2), dt), (want = 1);
+        else (turn(a, a.calf ? 0.5 * sin(a.age * 0.2) : 0.12 * sin(a.i * 2), dt), (want = 1));
       } else {
         along(T.s - a.lag * T.dir, a.side, q);
         const far = hypot(q.x - a.x, q.z - a.z);
         // out there nobody sees them: they are where they should be at once
-        if (far > 14 && (abs(a.x + 12) > 42 || T.act === 'away')) (a.x = q.x), (a.z = q.z), (a.y = landAt(a.x, a.z));
+        if (far > 14 && (abs(a.x + 12) > 42 || T.act === 'away')) ((a.x = q.x), (a.z = q.z), (a.y = landAt(a.x, a.z)));
         if (shy && a.d < 6.5) still(a, dt);
         else go(a, q.x, q.z, min(1.7, 0.95 + far * 0.25) * (a.calf ? 1.2 : 1), dt);
       }
       // too near: a step back, politely
-      if (a.d < 2.9 && me) (a.x -= ((me.x - a.x) / a.d) * 0.5 * dt), (a.z -= ((me.z - a.z) / a.d) * 0.5 * dt), (a.v = max(a.v, 0.3));
+      if (a.d < 2.9 && me)
+        ((a.x -= ((me.x - a.x) / a.d) * 0.5 * dt), (a.z -= ((me.z - a.z) / a.d) * 0.5 * dt), (a.v = max(a.v, 0.3)));
       const curious = me && a.d < 9.5;
       if (curious) look(a, me.x, me.z, dt, 1.8);
       else a.ny = damp(a.ny, 0.35 * sin(a.age * 0.21 + a.i), 1, dt);
@@ -165,15 +175,19 @@ export function wild({ ring, play }) {
         k = 0.35 + 0.18 * sin(a.age * 0.6 + a.i),
         np = 0.03 * sin(a.age * 0.5);
       if (want && !(curious && a.d < 6)) {
-        if (c < 9) (x0 = 0.24 + 0.05 * sin(a.age * 1.1)), (k = 0.25), (np = 0.2); // prettier-ignore
-        else if (c < 13) (x0 = 0.75), (k = -4.1), (np = -0.06); // into the mouth
-        else if (c < 14.5) (x0 = 0.3), (k = 0.1), (np = 0.18);
-        else if (c < 17.6 && !a.calf) (x0 = 1.75), (k = 2.7), (np = -0.32); // over the back
+        if (c < 9)
+          (x0 = 0.24 + 0.05 * sin(a.age * 1.1)), (k = 0.25), (np = 0.2); // prettier-ignore
+        else if (c < 13)
+          ((x0 = 0.75), (k = -4.1), (np = -0.06)); // into the mouth
+        else if (c < 14.5) ((x0 = 0.3), (k = 0.1), (np = 0.18));
+        else if (c < 17.6 && !a.calf) ((x0 = 1.75), (k = 2.7), (np = -0.32)); // over the back
         a.dip = c < 9 || (c > 13 && c < 14.5);
-        if (a.dip && (a.dr = (a.dr || 0) - dt) < 0) (a.dr = 1.3), ring(a.x + sin(a.yaw) * 2.45 * a.k, a.z + cos(a.yaw) * 2.45 * a.k, 0.6, 1.6);
+        if (a.dip && (a.dr = (a.dr || 0) - dt) < 0)
+          ((a.dr = 1.3), ring(a.x + sin(a.yaw) * 2.45 * a.k, a.z + cos(a.yaw) * 2.45 * a.k, 0.6, 1.6));
         a.spray = c > 15.3 && c < 17.2 && !a.calf;
       } else a.spray = false;
-      if (curious && a.d < 7.5) (x0 = 0.95 + 0.1 * sin(a.age * 1.7)), (k = 1.5 + 0.35 * sin(a.age * 2.3)), (np = -0.12);
+      if (curious && a.d < 7.5)
+        ((x0 = 0.95 + 0.1 * sin(a.age * 1.7)), (k = 1.5 + 0.35 * sin(a.age * 2.3)), (np = -0.12));
       a.a = damp(a.a, x0, 2.6, dt);
       a.b = damp(a.b, k, 2.6, dt);
       a.np = damp(a.np, np, 2, dt);
@@ -183,9 +197,9 @@ export function wild({ ring, play }) {
   };
   // ---- hippos: under, up, a snort, a look round, a yawn
   const pool = { i: 0, t: 40, x: POOLS[0][0], z: POOLS[0][1], yawn: 8 };
-  for (const a of P) (a.x = pool.x + a.off[0]), (a.z = pool.z + a.off[1]);
+  for (const a of P) ((a.x = pool.x + a.off[0]), (a.z = pool.z + a.off[1]));
   const kid = P[5];
-  (kid.x = HIDE.x + 0.1), (kid.z = HIDE.z + 0.3), (kid.yaw = 1.1);
+  ((kid.x = HIDE.x + 0.1), (kid.z = HIDE.z + 0.3), (kid.yaw = 1.1));
   /** the small one under the landing stage: two ears. When it has been found, it comes up and shows how wide it can yawn */
   const small = (a, dt, me) => {
     a.glad = max(0, (a.glad || 0) - dt);
@@ -210,32 +224,33 @@ export function wild({ ring, play }) {
         far = -1;
       POOLS.forEach(([x, z], i) => {
         const d = (me ? hypot(x - me.x, z - me.z) : 5) + (i === pool.i ? -9 : random() * 6);
-        if (d > far) (far = d), (best = i);
+        if (d > far) ((far = d), (best = i));
       });
       pool.i = best;
       [pool.x, pool.z] = POOLS[best];
       pool.t = some(45, 80);
-      for (const a of P) (a.down = 1), (a.t = some(2.5, 6));
+      for (const a of P) ((a.down = 1), (a.t = some(2.5, 6)));
     }
     pool.yawn -= dt;
     for (const a of P) {
       if (a === kid) continue;
       const d = me ? hypot(me.x - a.x, me.z - a.z) : 99;
       a.t -= dt;
-      if (!a.down && d < 3.6) (a.down = 1), (a.t = some(4, 7)), ring(a.x, a.z, 1.6, 2.2), play('dive', [a.x, WATER, a.z], 14);
+      if (!a.down && d < 3.6)
+        ((a.down = 1), (a.t = some(4, 7)), ring(a.x, a.z, 1.6, 2.2), play('dive', [a.x, WATER, a.z], 14));
       if (a.t < 0 && d > 4.2) {
         a.down = a.down ? 0 : 1;
         a.t = a.down ? some(3, 8) : some(9, 24);
         ring(a.x + sin(a.yaw) * 1.2, a.z + cos(a.yaw) * 1.2, a.down ? 1.1 : 1.5, 2.2);
-        if (!a.down) (a.puff = 0.7), play('snort', [a.x, WATER, a.z], 22, 0.9);
+        if (!a.down) ((a.puff = 0.7), play('snort', [a.x, WATER, a.z], 22, 0.9));
       }
       // under water it walks, over water it hardly moves
       const tx = pool.x + a.off[0] * 1.35 + 0.4 * sin(a.age * 0.11 + a.i),
         tz = pool.z + a.off[1] * 1.35 + 0.4 * cos(a.age * 0.13 + a.i);
       let ax = tx,
         az = tz;
-      if (d < 4 && me) (ax = a.x + ((a.x - me.x) / d) * 3), (az = a.z + ((a.z - me.z) / d) * 3); // aside. prettier-ignore
-      if (landAt(ax, az) > WATER - 0.45 || reedAt(ax, az)) (ax = tx), (az = tz);
+      if (d < 4 && me) ((ax = a.x + ((a.x - me.x) / d) * 3), (az = a.z + ((a.z - me.z) / d) * 3)); // aside. prettier-ignore
+      if (landAt(ax, az) > WATER - 0.45 || reedAt(ax, az)) ((ax = tx), (az = tz));
       const far = hypot(ax - a.x, az - a.z);
       if (far > 0.8 || (a.down && far > 0.4)) go(a, ax, az, a.down ? 1.5 : 0.35, dt);
       else still(a, dt);
@@ -245,9 +260,11 @@ export function wild({ ring, play }) {
       if (me && d < 11 && !a.down) look(a, me.x, me.z, dt, 2);
       else a.ny = damp(a.ny, 0.4 * sin(a.age * 0.23 + a.i * 2), 1, dt);
       // ears always move, twice quickly after coming up
-      a.ear = 0.5 * max(0, sin(a.age * (a.puff > 0 ? 24 : 7.3) + a.i)) * (a.puff > 0 || sin(a.age * 0.7 + a.i) > 0.6 ? 1 : 0);
+      a.ear =
+        0.5 * max(0, sin(a.age * (a.puff > 0 ? 24 : 7.3) + a.i)) * (a.puff > 0 || sin(a.age * 0.7 + a.i) > 0.6 ? 1 : 0);
       a.puff = max(0, (a.puff || 0) - dt);
-      if (pool.yawn < 0 && !a.down && a.up > 0.95 && d > 5 && a.k > 0.8) (pool.yawn = some(9, 18)), (a.yawn = 3.4), play('yawn', [a.x, WATER, a.z], 24, 0.8);
+      if (pool.yawn < 0 && !a.down && a.up > 0.95 && d > 5 && a.k > 0.8)
+        ((pool.yawn = some(9, 18)), (a.yawn = 3.4), play('yawn', [a.x, WATER, a.z], 24, 0.8));
       a.yawn = max(0, (a.yawn || 0) - dt);
       const o = soft(min(3.4 - a.yawn, a.yawn) / 0.8) * (a.yawn > 0 ? 1 : 0);
       a.jaw = 1.05 * o;
@@ -272,7 +289,8 @@ export function wild({ ring, play }) {
       a.lie = damp(a.lie, 0, 3, dt);
       a.y = damp(a.y, landAt(a.x, a.z), 3, dt);
       const f = go(a, -18.2, 1.4, 1.5, dt);
-      if (deepAt(a.x, a.z) > 0.5 || f < 0.6 || a.t < -6) (a.act = 'swim'), (a.t = 26), ring(a.x, a.z, 2.2, 2.4), play('dive', [a.x, WATER, a.z], 18);
+      if (deepAt(a.x, a.z) > 0.5 || f < 0.6 || a.t < -6)
+        ((a.act = 'swim'), (a.t = 26), ring(a.x, a.z, 2.2, 2.4), play('dive', [a.x, WATER, a.z], 18));
     } else if (a.act === 'swim') {
       still(a, dt);
       a.y = damp(a.y, WATER - 1.12 * a.k, 1.5, dt);
@@ -282,11 +300,12 @@ export function wild({ ring, play }) {
     } else {
       const f = go(a, a.hx, a.hz, 0.9, dt);
       a.y = damp(a.y, max(landAt(a.x, a.z), WATER - 1.12 * a.k), 3, dt);
-      if (d < 4) (a.act = 'go'), (a.t = 5);
+      if (d < 4) ((a.act = 'go'), (a.t = 5));
       if (f < 0.35) a.act = 'asleep';
     }
     step(a, dt, 1);
-    if (a.act !== 'asleep' && a.act !== 'swim' && a.v > 0.3 && (a.wet = (a.wet || 0) + a.v * dt) > 0.7) (a.wet = 0), ring(a.x, a.z, 1.2, 1.8);
+    if (a.act !== 'asleep' && a.act !== 'swim' && a.v > 0.3 && (a.wet = (a.wet || 0) + a.v * dt) > 0.7)
+      ((a.wet = 0), ring(a.x, a.z, 1.2, 1.8));
   };
   // ---- those that graze: in loose company, one of them always looks round
   const ZONE = {
@@ -311,8 +330,9 @@ export function wild({ ring, play }) {
         far = -1;
       for (let i = 0; i < 7; i++) {
         const [x, z] = ZONE[a.zone](a),
-          f = (me ? min(16, hypot(x - me.x, z - me.z)) : 8) + (push ? min(...E.map((e) => hypot(e.x - x, e.z - z))) : 0);
-        if (f > far) (far = f), (best = [x, z]);
+          f =
+            (me ? min(16, hypot(x - me.x, z - me.z)) : 8) + (push ? min(...E.map((e) => hypot(e.x - x, e.z - z))) : 0);
+        if (f > far) ((far = f), (best = [x, z]));
       }
       [a.tx, a.tz] = best;
       a.act = 'run';
@@ -324,22 +344,30 @@ export function wild({ ring, play }) {
       const f = go(a, a.tx, a.tz, a.fast, dt, { quick: 5 });
       a.np = damp(a.np, 0.1, 5, dt);
       a.ny = damp(a.ny, 0, 5, dt);
-      if (f < 1 || a.t < 0) (a.act = 'watch'), (a.t = some(3, 6));
+      if (f < 1 || a.t < 0) ((a.act = 'watch'), (a.t = some(3, 6)));
     } else if (a.act === 'watch') {
       still(a, dt);
       a.np = damp(a.np, -0.12, 4, dt);
       if (me) look(a, me.x, me.z, dt, 4);
-      if (a.t < 0) (a.act = 'calm'), (a.t = some(1, 4));
+      if (a.t < 0) ((a.act = 'calm'), (a.t = some(1, 4)));
     } else if (a.act === 'walk') {
       const f = go(a, a.tx, a.tz, a.k * (big ? 1.1 : 0.75), dt);
       a.np = damp(a.np, big ? 0.05 : 0.7, 2, dt);
       a.ny = damp(a.ny, 0, 2, dt);
-      if (f < 0.4 || a.t < 0) (a.act = 'calm'), (a.t = some(5, 14));
+      if (f < 0.4 || a.t < 0) ((a.act = 'calm'), (a.t = some(5, 14)));
     } else {
       still(a, dt);
       const up = d < (tame ? 3.4 : shy * 1.9) || sin(a.age * 0.31 + a.i * 1.7) > 0.45;
       // a giraffe eats high up, chews, and now and then looks over the fence
-      const down = big ? (a.zone === 'fence' ? (d < 9 ? 0.5 : 0.12 + 0.12 * sin(a.age * 0.3)) : -0.08 + 0.18 * sin(a.age * 0.24 + a.i)) : a.kind === 'zebra' ? 1.95 : 2.05;
+      const down = big
+        ? a.zone === 'fence'
+          ? d < 9
+            ? 0.5
+            : 0.12 + 0.12 * sin(a.age * 0.3)
+          : -0.08 + 0.18 * sin(a.age * 0.24 + a.i)
+        : a.kind === 'zebra'
+          ? 1.95
+          : 2.05;
       a.np = damp(a.np, big ? down : up ? -0.05 : down + 0.07 * sin(a.age * 3), up ? 4 : 2.2, dt);
       if (me && d < (big ? 13 : 12) && up) look(a, me.x, me.z, dt, 3);
       else a.ny = damp(a.ny, up ? 0.7 * sin(a.age * 0.5 + a.i) : 0.12 * sin(a.age * 0.9), 2, dt);
@@ -367,8 +395,8 @@ export function wild({ ring, play }) {
     } else if (a.act === 'slide') {
       go(a, -17.6, -7.6, 2.0, dt, { quick: 5 });
       a.y = damp(a.y, max(landAt(a.x, a.z), WATER - 0.27), 8, dt);
-      if (!a.in && deepAt(a.x, a.z) > 0.12) (a.in = 1), ring(a.x, a.z, 1.8, 2.2), play('dive', [a.x, WATER, a.z], 18);
-      if (a.t < 0) (a.act = 'float'), (a.t = 24);
+      if (!a.in && deepAt(a.x, a.z) > 0.12) ((a.in = 1), ring(a.x, a.z, 1.8, 2.2), play('dive', [a.x, WATER, a.z], 18));
+      if (a.t < 0) ((a.act = 'float'), (a.t = 24));
     } else if (a.act === 'float') {
       const u = a.age * 0.09;
       go(a, -17.8 + 1.8 * cos(u), -8.4 + 1.5 * sin(u), 0.32, dt);
@@ -379,7 +407,7 @@ export function wild({ ring, play }) {
       a.y = damp(a.y, max(landAt(a.x, a.z) + 0.02, WATER - 0.26), 5, dt);
       a.in = 0;
       if (f < 0.4) a.act = 'sun';
-      if (d < 5) (a.act = 'slide'), (a.t = 2);
+      if (d < 5) ((a.act = 'slide'), (a.t = 2));
     }
     a.x += sin(a.yaw) * a.v * dt;
     a.z += cos(a.yaw) * a.v * dt;
@@ -406,7 +434,7 @@ export function wild({ ring, play }) {
         a.beat = 0.75 * sin(a.age * 11) * min(1, 0.45 + 2 * abs(a.u - 0.7)) + 0.12;
         a.lie = 0.9 * a.open;
         a.np = -0.15;
-        if (a.u >= 1) (a.act = 'stand'), (a.t = some(8, 26)), (a.open = a.beat = a.lie = 0);
+        if (a.u >= 1) ((a.act = 'stand'), (a.t = some(8, 26)), (a.open = a.beat = a.lie = 0));
         continue;
       }
       if (a.on) {
@@ -422,16 +450,17 @@ export function wild({ ring, play }) {
         let to = -1,
           best = 1e9;
         PERCH.forEach(([x, z], i) => {
-          if (B.some((b) => b !== a && !b.on && b.at === i) || i === a.at || (me && hypot(me.x - x, me.z - z) < 6)) return;
+          if (B.some((b) => b !== a && !b.on && b.at === i) || i === a.at || (me && hypot(me.x - x, me.z - z) < 6))
+            return;
           const f = hypot(x - a.x, z - a.z) * some(0.6, 1.6);
-          if (f < best) (best = f), (to = i);
+          if (f < best) ((best = f), (to = i));
         });
         const h = random() < 0.3 && S.act === 'asleep' && !B.some((b) => b.on === S) && d > 6 ? S : null;
         if (to < 0 && !h) continue;
         a.on = h;
         a.at = h ? -1 : to;
-        if (!h) ([a.tx, a.tz] = PERCH[to]), (a.ty = max(landAt(a.tx, a.tz), WATER - 0.2));
-        (a.fx = a.x), (a.fy = a.y), (a.fz = a.z), (a.u = 0), (a.act = 'fly');
+        if (!h) (([a.tx, a.tz] = PERCH[to]), (a.ty = max(landAt(a.tx, a.tz), WATER - 0.2)));
+        ((a.fx = a.x), (a.fy = a.y), (a.fz = a.z), (a.u = 0), (a.act = 'fly'));
         a.long = 1 + hypot((h ? h.x : a.tx) - a.x, (h ? h.z : a.tz) - a.z) / 5.2;
         if (d < 5) play('wings', [a.x, a.y, a.z], 12, 0.8);
         continue;
@@ -439,21 +468,26 @@ export function wild({ ring, play }) {
       // looks, stalks, strikes
       const c = (a.age * 0.32 + a.i) % 3;
       a.np = damp(a.np, c < 0.12 ? 1.9 : c < 1 ? 0.5 : 0.02, c < 0.12 ? 14 : 3, dt);
-      a.ny = damp(a.ny, me && d < 7 ? max(-1.2, min(1.2, wrap(atan2(me.x - a.x, me.z - a.z) - a.yaw))) : 0.7 * sin(a.age * 0.4 + a.i), 3, dt);
+      a.ny = damp(
+        a.ny,
+        me && d < 7 ? max(-1.2, min(1.2, wrap(atan2(me.x - a.x, me.z - a.z) - a.yaw))) : 0.7 * sin(a.age * 0.4 + a.i),
+        3,
+        dt,
+      );
       a.sw = 0;
     }
     // the fish eagle: sits, throws back its head and calls, goes once round over the water, takes something out of it, and is back
     const a = G;
     a.t -= dt;
     if (a.act === 'sit') {
-      (a.x = SNAG.x), (a.y = SNAG.y), (a.z = SNAG.z);
+      ((a.x = SNAG.x), (a.y = SNAG.y), (a.z = SNAG.z));
       a.open = a.beat = a.lie = 0;
       a.cry = max(0, (a.cry || 0) - dt);
-      if ((a.say = (a.say ?? 9) - dt) < 0) (a.say = some(17, 34)), (a.cry = 2.2), play('eagle', [a.x, a.y, a.z], 60);
+      if ((a.say = (a.say ?? 9) - dt) < 0) ((a.say = some(17, 34)), (a.cry = 2.2), play('eagle', [a.x, a.y, a.z], 60));
       a.np = damp(a.np, a.cry > 0 ? -1.05 : 0.1 * sin(a.age), 7, dt);
       a.ny = damp(a.ny, a.cry > 0 ? 0 : 0.9 * sin(a.age * 0.45), 3, dt);
       a.yaw = 0.7 + 0.4 * sin(a.age * 0.05);
-      if (a.t < 0) (a.act = 'round'), (a.u = 0), play('wings', [a.x, a.y, a.z], 20);
+      if (a.t < 0) ((a.act = 'round'), (a.u = 0), play('wings', [a.x, a.y, a.z], 20));
     } else {
       a.u = min(1, a.u + dt / 15);
       const g = a.u * 2 * PI,
@@ -467,13 +501,13 @@ export function wild({ ring, play }) {
       a.yaw += wrap(atan2(nx - a.x, nz - a.z) - a.yaw) * min(1, dt * 6);
       a.pitch = damp(a.pitch, max(-0.7, min(0.6, atan2(ny - a.y, 5.5 * dt) * 0.5)), 5, dt);
       a.roll = damp(a.roll, 0.35 * (1 - w), 2, dt);
-      (a.x = nx), (a.y = ny), (a.z = nz);
+      ((a.x = nx), (a.y = ny), (a.z = nz));
       a.open = min(1, a.u * 25, (1 - a.u) * 25);
       a.beat = (a.u < 0.12 || a.u > 0.66 ? 0.62 : 0.06) * sin(a.age * 8.5) + 0.16;
       a.lie = 0.9 * a.open;
       a.np = 0.12;
-      if (a.u > 0.62 && !a.hit) (a.hit = 1), ring(a.x, a.z, 1.5, 2), play('dive', [a.x, WATER, a.z], 24);
-      if (a.u >= 1) (a.act = 'sit'), (a.t = some(32, 60)), (a.hit = 0), (a.pitch = a.roll = 0);
+      if (a.u > 0.62 && !a.hit) ((a.hit = 1), ring(a.x, a.z, 1.5, 2), play('dive', [a.x, WATER, a.z], 24));
+      if (a.u >= 1) ((a.act = 'sit'), (a.t = some(32, 60)), (a.hit = 0), (a.pitch = a.roll = 0));
     }
   };
   const seat = (h) => (h.kind === 'elephant' ? 2.36 : 1.5) * h.k - 0.02;
@@ -481,6 +515,7 @@ export function wild({ ring, play }) {
   const near = [],
     noise = { x: 0, y: 0, z: 0, t: 0 };
   let done = false;
+  H.mesh.userData.all = A;
   const H2 = {
     mesh: H.mesh,
     all: A,
@@ -541,8 +576,10 @@ export function wild({ ring, play }) {
         a.r1 ||= { x: 0, y: 0, z: 0, r: rr };
         a.r2 ||= { x: 0, y: 0, z: 0, r: rr * 0.85 };
         const f = two ? 0.85 * a.k : 0;
-        (a.r1.x = a.x + sin(a.yaw) * f * 1.2), (a.r1.z = a.z + cos(a.yaw) * f * 1.2), (a.r1.y = max(a.y, landAt(a.x, a.z)));
-        (a.r2.x = a.x - sin(a.yaw) * f), (a.r2.z = a.z - cos(a.yaw) * f), (a.r2.y = a.r1.y);
+        ((a.r1.x = a.x + sin(a.yaw) * f * 1.2),
+          (a.r1.z = a.z + cos(a.yaw) * f * 1.2),
+          (a.r1.y = max(a.y, landAt(a.x, a.z))));
+        ((a.r2.x = a.x - sin(a.yaw) * f), (a.r2.z = a.z - cos(a.yaw) * f), (a.r2.y = a.r1.y));
         if (under || a.act === 'swim' || a.act === 'float') continue;
         near.push(a.r1);
         two && near.push(a.r2);
@@ -555,9 +592,11 @@ export function wild({ ring, play }) {
       noise.x = x;
       noise.z = z;
       noise.t = 2.6;
-      for (const l of [LA, LB, Z]) for (const a of l) if (hypot(a.x - x, a.z - z) < 44 && a.act !== 'run') (a.act = 'watch'), (a.t = some(2.4, 4));
+      for (const l of [LA, LB, Z])
+        for (const a of l)
+          if (hypot(a.x - x, a.z - z) < 44 && a.act !== 'run') ((a.act = 'watch'), (a.t = some(2.4, 4)));
       for (const a of B) if (a.act !== 'fly' && random() < 0.7) a.t = -some(0, 0.4);
-      for (const a of P) if (a !== kid && !a.down) (a.down = 1), (a.t = some(2, 5));
+      for (const a of P) if (a !== kid && !a.down) ((a.down = 1), (a.t = some(2, 5)));
     },
     /** the rounds one cannot walk through, for whoever walks */
     solid(list) {
@@ -566,7 +605,7 @@ export function wild({ ring, play }) {
     /** the same, once a picture, put where the feet of the player ask */
     walkers(screen) {
       const l = screen?.folk?.solid || screen?.parts?.solid;
-      if (l && !done) (done = true), H2.solid(l);
+      if (l && !done) ((done = true), H2.solid(l));
     },
     drop: H.drop,
     tris: H.tris,

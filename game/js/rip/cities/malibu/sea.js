@@ -20,6 +20,8 @@ const { sin, exp, max, min, hypot } = Math,
   ROLL = { t: 27, far: -45, near: -13.6 };
 // Where every breaker is and how far the water has run up is the same for a whole column of the picture's sand: it is worked out here, once for every
 // frame, at COLS places along the beach, and the graphics card looks it up in a strip of COLS by 4 points. Fine near you, coarse far off: x = 40 u / (1 - |u|)
+/** k 1: as it is, 0: no breakers. Lower while somebody rides a wave of their own, see wave.js */
+const CALM = { k: 1 };
 const COLS = 384,
   bend = (x) => 1.3 * sin(x * 0.085 + 0.6) + 0.9 * sin(x * 0.031 + 2),
   XS = Array.from({ length: COLS }, (_, i) => { const u = min(0.94, max(-0.94, ((i + 0.5) / COLS) * 2 - 1)); return (40 * u) / (1 - Math.abs(u)); }), // prettier-ignore
@@ -30,9 +32,9 @@ const COLS = 384,
       n = Math.floor(q) + k * 7,
       side = 0.62 + 0.38 * sin(x * 0.055 + n * 2.4);
     to[i] = ROLL.far + (ROLL.near - ROLL.far) * f + bend(x) + 0.7 * sin(x * 0.21 + n * 1.7);
-    to[i + 1] = 1.25 * side * step(0, 0.42, f) * (1 - step(0.74, 1, f));
+    to[i + 1] = CALM.k * 1.25 * side * step(0, 0.42, f) * (1 - step(0.74, 1, f));
     to[i + 2] = f;
-    to[i + 3] = step(0.46, 0.66, f + 0.2 * sin(x * 0.075 + n * 3.1));
+    to[i + 3] = CALM.k * step(0.46, 0.66, f + 0.2 * sin(x * 0.075 + n * 3.1));
     return to;
   },
   /** how far up the beach the water has run at x: [its edge, the edge of the wet sand it left behind] */
@@ -43,12 +45,16 @@ const COLS = 384,
       const q = t / ROLL.t + k / 3 - 0.93,
         f = fract(q),
         n = Math.floor(q) + k * 7,
-        r = (0.75 + 0.25 * sin(n * 2.3 + x * 0.06)) * (1 + 0.16 * sin(x * 0.34 + n) + 0.1 * sin(x * 0.83 + n * 2)) * step(0, 0.075, f) * (0.45 + 0.55 * step(-19, -9, x)); // little of it comes into the cove
+        r =
+          (0.75 + 0.25 * sin(n * 2.3 + x * 0.06)) *
+          (1 + 0.16 * sin(x * 0.34 + n) + 0.1 * sin(x * 0.83 + n * 2)) *
+          step(0, 0.075, f) *
+          (0.45 + 0.55 * step(-19, -9, x)); // little of it comes into the cove
       up = max(up, r * (1 - step(0.09, 0.31, f)));
       wet = max(wet, r * (1 - 0.55 * step(0.12, 0.8, f)));
     }
     const s = -12.7 + 0.45 * bend(x);
-    (to[i] = s + 2.9 * up), (to[i + 1] = s + 0.35 + 2.9 * wet), (to[i + 2] = bend(x)), (to[i + 3] = 0);
+    ((to[i] = s + 2.9 * up), (to[i + 1] = s + 0.35 + 2.9 * wet), (to[i + 2] = bend(x)), (to[i + 3] = 0));
   },
   WAVE = /* glsl */ `
 uniform float uSea; uniform vec3 uMe; uniform sampler2D uRoll;
@@ -79,7 +85,8 @@ function grain() {
   const n = 128,
     d = new Uint16Array(n * n);
   let s = 7;
-  for (let i = 0; i < d.length; i++) (s = (Math.imul(s, 1103515245) + 12345) >>> 0), (d[i] = THREE.DataUtils.toHalfFloat((s >>> 8) / 16777216));
+  for (let i = 0; i < d.length; i++)
+    ((s = (Math.imul(s, 1103515245) + 12345) >>> 0), (d[i] = THREE.DataUtils.toHalfFloat((s >>> 8) / 16777216)));
   const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = t.magFilter = THREE.LinearFilter;
@@ -106,7 +113,7 @@ function cells() {
           const c = P[((v + q + m) % m) * m + ((u + p + m) % m)],
             e = (u + p + c[0] - x) ** 2 + (v + q + c[1] - y) ** 2;
           hole = min(hole, e * c[2]);
-          if (e < a) (b = a), (a = e);
+          if (e < a) ((b = a), (a = e));
           else if (e < b) b = e;
         }
       d[(j * n + i) * 2] = THREE.DataUtils.toHalfFloat(Math.sqrt(hole));
@@ -153,14 +160,22 @@ export function beach() {
     strip = new Float32Array(COLS * 16),
     bits = new Uint16Array(COLS * 16),
     roll = new THREE.DataTexture(bits, COLS, 4, THREE.RGBAFormat, THREE.HalfFloatType),
-    U = { uSea: { value: 0 }, uRoll: { value: roll }, uMe: { value: new THREE.Vector3(0, 99, 0) }, uNoise: { value: noise }, uCells: { value: net } },
+    U = {
+      uSea: { value: 0 },
+      uRoll: { value: roll },
+      uMe: { value: new THREE.Vector3(0, 99, 0) },
+      uNoise: { value: noise },
+      uCells: { value: net },
+    },
     m = paint({ kind: 'ground', drift: 0, color: '#ffffff' });
   roll.minFilter = roll.magFilter = THREE.LinearFilter;
   const tick = (t) => {
     U.uSea.value = t;
     for (let i = 0; i < COLS; i++) {
-      for (let k = 0; k < 3; k++) wave(XS[i], k, t, strip, (k * COLS + i) * 4), (strip[(k * COLS + i) * 4] += 30);
-      run(XS[i], t, strip, (3 * COLS + i) * 4), (strip[(3 * COLS + i) * 4] += 30), (strip[(3 * COLS + i) * 4 + 1] += 30);
+      for (let k = 0; k < 3; k++) (wave(XS[i], k, t, strip, (k * COLS + i) * 4), (strip[(k * COLS + i) * 4] += 30));
+      (run(XS[i], t, strip, (3 * COLS + i) * 4),
+        (strip[(3 * COLS + i) * 4] += 30),
+        (strip[(3 * COLS + i) * 4 + 1] += 30));
     }
     for (let i = 0; i < strip.length; i++) bits[i] = THREE.DataUtils.toHalfFloat(strip[i]);
     roll.needsUpdate = true;
@@ -173,15 +188,21 @@ export function beach() {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 sP; varying float sTilt;\n' + WAVE)
-      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n sTilt = dot(normal.xz, vec2(-.85, -.53)); if (position.z < ${(SHORE.z - 0.5).toFixed(1)}) objectNormal = vec3(0., 1., 0.);`) // prettier-ignore
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      .replace(
+        '#include <beginnormal_vertex>',
+        `#include <beginnormal_vertex>\n sTilt = dot(normal.xz, vec2(-.85, -.53)); if (position.z < ${(SHORE.z - 0.5).toFixed(1)}) objectNormal = vec3(0., 1., 0.);`,
+      ) // prettier-ignore
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
         if (position.z < ${SHORE.z.toFixed(1)}) {
           float y = ${SHORE.sea.toFixed(2)};
           for (int k = 0; k < 3; k++) { vec4 w = sWave(position.xz, float(k)); float r = w.x > 0. ? w.x / .75 : w.x / 2.6; y += w.y * exp(-r * r); }
           y += .05 * sin(position.x * .3 + uSea * .7) * smoothstep(-16., -30., position.z);
           transformed.y = max(position.y + .004, y);
         }
-        sP = vec3(position.x, transformed.y, position.z);`);
+        sP = vec3(position.x, transformed.y, position.z);`,
+      );
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 sP; varying float sTilt;\n' + WAVE + NOISE)
       .replace('#include <color_fragment>', `
@@ -265,6 +286,7 @@ export function beach() {
   return {
     mesh,
     tick,
+    calm: (k) => (CALM.k = k),
     /** k: how much of a ring there is, 0 none */
     me: (x, z, k) => U.uMe.value.set(x, z, k),
     high(x, z, t) {
@@ -277,6 +299,6 @@ export function beach() {
       }
       return y + 0.05 * sin(x * 0.3 + t * 0.7) * (1 - step(-30, -16, z));
     },
-    drop: () => (g.dispose(), m.dispose(), noise.dispose(), net.dispose(), roll.dispose()),
+    drop: () => ((CALM.k = 1), g.dispose(), m.dispose(), noise.dispose(), net.dispose(), roll.dispose()),
   };
 }

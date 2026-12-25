@@ -37,7 +37,8 @@ export const FIRE = { x: 2.7, z: 10.2 };
 export const JETTY = { z: 1.5, x0: -0.4, x1: -7.6, w: 2.0, y: 0.14 };
 export const BOWL_AT = { x: 9, y: 0, z: 1.5, yaw: PI / 2 };
 export const ROOM = { min: [4.8, 0, -3.5], max: [13.2, 4.3, 6.5] };
-export const SPAWN = { x: 19.4, y: 0, z: -7.6, yaw: Math.atan2(3 - 19.4, 2.4 + 7.6) };
+/** one arrives between fire and bowl, and looks over the landing stage: boats, water, the old elephant */
+export const SPAWN = { x: 4.3, y: 0, z: 4.6, yaw: Math.atan2(-9 - 4.3, -0.4 - 4.6) };
 export const HIDE = { x: -6.9, y: 0.1, z: 3.0, r: 2.1, words: 'Look under the jetty' };
 export const DOORS = {
   leave: { ...G.facing('truck', 0, 0.1), r: 1.5, name: 'Map', go: ['tour', {}] },
@@ -87,19 +88,61 @@ export const STANDS = [
   S('house', 'idle', -32.6, 5.2, 1.5),
 ];
 const P = [
-  [19.4, -6.6], [16.4, -4.2], [13.8, -2.6], // 0 to 2 from the truck to the bowl
-  [9, -3.3], [4.9, -1.4], [4.4, 1.6], [5.0, 4.6], [9, 6.2], [13.3, 4.4], [13.7, 0.8], // 3 to 9 once round it
-  [16.4, 7.0], [16.9, 9.2], [13.6, 9.4], [8.8, 9.6], // 10 to 13 stand, kitchen
-  [6.6, 8.0], [6.8, 11.8], [2.4, 13.4], [0.9, 6.9], // 14 to 17 round the fire
-  [1.6, 2.6], [3.0, -1.7], [4.0, -4.2], [8.2, -5.6], // 18 to 21 along the water, the yard
-  [10.6, -7.6], [12.0, -10.9], [14.6, -6.0], [19.8, -9.6], // 22 to 25 tarp
-  [20.4, -13.0], [20.2, -1.6], [21.0, 2.8], [20.4, 8.6], // 26 to 29 behind the maps, the sausage tree
-  [17.2, 15.6], [10.6, 18.2], [13.7, 17.0], [20.4, 14.4], // 30 to 33 behind the kitchen
+  [19.4, -6.6],
+  [16.4, -4.2],
+  [13.8, -2.6], // 0 to 2 from the truck to the bowl
+  [9, -3.3],
+  [4.9, -1.4],
+  [4.4, 1.6],
+  [5.0, 4.6],
+  [9, 6.2],
+  [13.3, 4.4],
+  [13.7, 0.8], // 3 to 9 once round it
+  [16.4, 7.0],
+  [16.9, 9.2],
+  [13.6, 9.4],
+  [8.8, 9.6], // 10 to 13 stand, kitchen
+  [6.6, 8.0],
+  [6.8, 11.8],
+  [2.4, 13.4],
+  [0.9, 6.9], // 14 to 17 round the fire
+  [1.6, 2.6],
+  [3.0, -1.7],
+  [4.0, -4.2],
+  [8.2, -5.6], // 18 to 21 along the water, the yard
+  [10.6, -7.6],
+  [12.0, -10.9],
+  [14.6, -6.0],
+  [19.8, -9.6], // 22 to 25 tarp
+  [20.4, -13.0],
+  [20.2, -1.6],
+  [21.0, 2.8],
+  [20.4, 8.6], // 26 to 29 behind the maps, the sausage tree
+  [17.2, 15.6],
+  [10.6, 18.2],
+  [13.7, 17.0],
+  [20.4, 14.4], // 30 to 33 behind the kitchen
   // the ford, by which elephants and whoever has no boat go over
-  [0.2, -16.6], [-3.6, -16.6], [-8.0, -16.4], [-14, -16.6], [-20, -16.4], [-24.4, -16.2], [-28.4, -14.6], // 34 to 40
-  [-28.3, -11.4], [-27.9, -5.6], [-28.2, -1.0], [-30.6, 4.4], [-31.4, 7.6], [-29.8, -0.6], [-31.6, -9.2], // 41 to 47
-  [9.4, -10.6], [6.4, -16.0], // 48, 49 round the old boats
-  [22.8, 12.0], [8.8, -14.2], [-28.9, -9.6], [-30.3, 1.4], // 50 behind the stand, 51 the old boats, 52 the nets, 53 the mango
+  [0.2, -16.6],
+  [-3.6, -16.6],
+  [-8.0, -16.4],
+  [-14, -16.6],
+  [-20, -16.4],
+  [-24.4, -16.2],
+  [-28.4, -14.6], // 34 to 40
+  [-28.3, -11.4],
+  [-27.9, -5.6],
+  [-28.2, -1.0],
+  [-30.6, 4.4],
+  [-31.4, 7.6],
+  [-29.8, -0.6],
+  [-31.6, -9.2], // 41 to 47
+  [9.4, -10.6],
+  [6.4, -16.0], // 48, 49 round the old boats
+  [22.8, 12.0],
+  [8.8, -14.2],
+  [-28.9, -9.6],
+  [-30.3, 1.4], // 50 behind the stand, 51 the old boats, 52 the nets, 53 the mango
 ];
 export const PATHS = paths(P.map(([x, z]) => [x, z, landAt(x, z)]), [
   [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 2], [8, 10], [10, 11], [11, 12], [12, 13], [13, 7], [13, 14], [14, 6], [14, 15], [15, 16],
@@ -125,7 +168,16 @@ export const HIDDEN = {
   'cuando.reeds': { from: [-4.4, WATER, 9.3, -PI / 2], r: 3.4, gates: bow, secs: 45 },
   'cuando.photo': { at: [0.75, 0.9, 16.9], r: 1.2 },
   // elephant and hippo here, lechwe, crocodile and zebra there
-  'cuando.grass': { at: [foot(0.3, -14.6, -1.9), foot(-0.2, 8.4, -1.2), foot(-28.0, -13.2, 2.4), foot(-26.7, -6.6, 1.5), foot(-31.6, -8.0, 2.9)], r: 1.0 },
+  'cuando.grass': {
+    at: [
+      foot(0.3, -14.6, -1.9),
+      foot(-0.2, 8.4, -1.2),
+      foot(-28.0, -13.2, 2.4),
+      foot(-26.7, -6.6, 1.5),
+      foot(-31.6, -8.0, 2.9),
+    ],
+    r: 1.0,
+  },
   'cuando.boat': { at: [-30.75, 0.3, 2.65], r: 1.3 },
 };
 /** the hippo that lies on the sandbank like a stone */

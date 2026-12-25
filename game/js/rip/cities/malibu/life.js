@@ -5,6 +5,7 @@ import { some } from '../kit/sound.js';
 import { SHORE, sandAt } from './ground.js';
 import { sealion, flipper, dolphin, spray, pelican, pelicanHead, pelicanJaw } from './animals.js';
 import { hammock } from './beach.js';
+import { secrets } from './secrets.js';
 import { SCOPE } from './corners.js';
 import { G, LEDGE } from './plan.js';
 import { C } from './look.js';
@@ -29,7 +30,8 @@ export function life(L, S) {
       deep = e && (e.y ?? 9) < SHORE.sea + 0.12 ? 1 : 0;
     if (e) S.me(e.x, e.z, deep);
   });
-  shore(L, S), seal(L), hands(L);
+  const { birds } = shore(L, S) || {};
+  (seal(L), hands(L), secrets(L, S, birds));
   // ---- what you hear, with the sounds there are: docs/notes/malibu-sound.md says what the beach still wants
   L.hear([
     ...[-9, -3, 3, 9, 15].map((x) => ({ kind: 'water', at: [x, 0, -12.5], r: 10, vol: 0.45 })),
@@ -45,7 +47,7 @@ export function life(L, S) {
 /** gulls, dolphins, the pelican, the telescope that finds them */
 function shore(L, S) {
   const T = (x, z, y) => G.at('tower', x, z, y);
-  L.flock({ at: [9.6, -9.0], r: 1.3, n: 7, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[...T(-0.6, 0.2, 4.45), 1.6, 0.6], [1.4, 3.2, 12.7, 3.5, 0.1], [17.2, 3.45, 1.4, 0.2, 3]] }); // prettier-ignore
+  const gulls = L.flock({ at: [9.6, -9.0], r: 1.3, n: 7, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[...T(-0.6, 0.2, 4.45), 1.6, 0.6], [1.4, 3.2, 12.7, 3.5, 0.1], [17.2, 3.45, 1.4, 0.2, 3]] }); // prettier-ignore
   L.flock({ at: [-17.0, -5.0], y: LEDGE, r: 0.9, n: 3, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[-22.4, 8.9, -5, 0.4, 5]] }); // prettier-ignore
   L.sky({ n: 5, r: 26, y: 15, at: [-4, -14], c: '#fff8ea', size: 1.25, speed: 0.09 });
   // ---- dolphins far out: three behind each other in long bows. Whoever looks through the telescope calls them nearer
@@ -76,23 +78,35 @@ function shore(L, S) {
       const late = f > 0.36,
         b = late ? (f - 0.58) / 0.4 : (f + 0.02) / 0.36;
       R[i].visible = t > 0 && n < 4 && go > 0 && b > 0 && b < 1;
-      R[i].position.set(way.x + way.s * (n * 6.4 + (late ? 5.0 : 0.9)), S.high(way.x + way.s * (n * 6.4 + 3), z, now + 40) - 0.1, z);
+      R[i].position.set(
+        way.x + way.s * (n * 6.4 + (late ? 5.0 : 0.9)),
+        S.high(way.x + way.s * (n * 6.4 + 3), z, now + 40) - 0.1,
+        z,
+      );
       R[i].scale.set(1.2 + 2.2 * b, 0.05 + 1.7 * sin(max(0, min(1, b)) * PI), 1.4);
     }
   });
   // ---- the telescope turns to them
-  const tube = L.put((out) => {
-      out.rod([0, 0.1, -0.36], [0, 0.1, 0.34], 0.075, W(C.butter, { seg: 12, r2: 0.1 }));
-      out.rod([0, 0.1, 0.34], [0, 0.1, 0.42], 0.12, W(C.white, { seg: 12 })), out.ball([0, 0.1, 0.4], 0.09, { m: 'glow', c: '#8fd0e6', s: null, seg: 10, rings: 6 }); // prettier-ignore
-      out.rod([0, 0.1, -0.44], [0, 0.1, -0.36], 0.05, W('#33304f', { seg: 9 })), out.box([0, 0, 0], [0.09, 0.14, 0.12], W(C.teal));
-    }, [SCOPE[0], SCOPE[1] + 1.14, SCOPE[2]], PI - 0.5),
+  const tube = L.put(
+      (out) => {
+        out.rod([0, 0.1, -0.36], [0, 0.1, 0.34], 0.075, W(C.butter, { seg: 12, r2: 0.1 }));
+        out.rod([0, 0.1, 0.34], [0, 0.1, 0.42], 0.12, W(C.white, { seg: 12 })), out.ball([0, 0.1, 0.4], 0.09, { m: 'glow', c: '#8fd0e6', s: null, seg: 10, rings: 6 }); // prettier-ignore
+        (out.rod([0, 0.1, -0.44], [0, 0.1, -0.36], 0.05, W('#33304f', { seg: 9 })),
+          out.box([0, 0, 0], [0.09, 0.14, 0.12], W(C.teal)));
+      },
+      [SCOPE[0], SCOPE[1] + 1.14, SCOPE[2]],
+      PI - 0.5,
+    ),
     see = { a: PI - 0.5, to: PI - 0.5 };
   L.touch('telescope', 'Look out to sea', [SCOPE[0], SCOPE[1] + 1.1, SCOPE[2]], 1.2, () => {
-    (go = 9), (way.s = 1), (way.x = -5), (way.z = -34), (way.k = 2.0), (next = 30);
+    ((go = 9), (way.s = 1), (way.x = -5), (way.z = -34), (way.k = 2.0), (next = 30));
     L.play('splash', [SCOPE[0], SCOPE[1], SCOPE[2] - 3], 14, 0.6);
   });
   L.each((dt, t) => {
-    see.to = go > 0 && way.z > -36 ? Math.atan2(way.x + (9 - go) * 3.4 - SCOPE[0], way.z - SCOPE[2]) : PI - 0.5 + 0.05 * sin(t * 0.4);
+    see.to =
+      go > 0 && way.z > -36
+        ? Math.atan2(way.x + (9 - go) * 3.4 - SCOPE[0], way.z - SCOPE[2])
+        : PI - 0.5 + 0.05 * sin(t * 0.4);
     see.a += (see.to - see.a) * (1 - exp(-3 * dt));
     tube.rotation.y = see.a;
   });
@@ -103,10 +117,16 @@ function shore(L, S) {
     head = L.put(pelicanHead),
     jaw = L.put(pelicanJaw),
     fish = L.put((out) => { out.lathe([0, -0.13, 0], [[0, 0], [0.035, 0.05], [0.045, 0.12], [0.02, 0.2], [0.012, 0.22], [0.05, 0.27]], W('#8fb8d0', { seg: 7 })); }); // prettier-ignore
-  head.position.set(0, 0.68, 0.1), head.add(jaw), bird.add(head);
+  (head.position.set(0, 0.68, 0.1), head.add(jaw), bird.add(head));
   fish.visible = false;
   const q = { ask: 0, glad: 0 };
-  L.touch('pelican', 'Give it a fish', [at[0], at[1] + 1.2, at[2]], 1.35, () => ((q.ask = 1), (q.glad = 4), L.play('wings', at, 9, 0.8)));
+  L.touch(
+    'pelican',
+    'Give it a fish',
+    [at[0], at[1] + 1.2, at[2]],
+    1.35,
+    () => ((q.ask = 1), (q.glad = 4), L.play('wings', at, 9, 0.8)),
+  );
   L.each((dt, t) => {
     const e = L.me();
     let y = 0.5 * sin(t * 0.23);
@@ -115,18 +135,23 @@ function shore(L, S) {
       y = max(-1.3, min(1.3, a - 2 * PI * Math.round(a / (2 * PI))));
     }
     head.rotation.y += (y - head.rotation.y) * (1 - exp(-3 * dt));
-    q.ask = max(0, q.ask - dt * 1.1), (q.glad = max(0, q.glad - dt));
+    ((q.ask = max(0, q.ask - dt * 1.1)), (q.glad = max(0, q.glad - dt)));
     const k = q.ask > 0 ? 1 - q.ask : 1; // the fish flies in a bow into the open bill
     head.rotation.x = q.ask > 0 ? -0.55 : q.glad > 2.6 ? -0.9 + (4 - q.glad) * 0.3 : 0.12 + 0.05 * sin(t * 0.9);
     jaw.rotation.x = q.ask > 0 ? 0.55 : q.glad > 0 ? 0.12 * abs(sin(t * 9)) * min(1, q.glad) : 0.02;
     fish.visible = q.ask > 0;
     if (fish.visible && e) {
       const s = sin(-1.0 + head.rotation.y), c = cos(-1.0 + head.rotation.y), to = [at[0] + s * 0.32, at[1] + 1.72, at[2] + c * 0.32]; // prettier-ignore
-      fish.position.set(e.x + (to[0] - e.x) * k, (e.y || 0) + 1.1 + (to[1] - (e.y || 0) - 1.1) * k + sin(k * PI) * 0.6, e.z + (to[2] - e.z) * k);
+      fish.position.set(
+        e.x + (to[0] - e.x) * k,
+        (e.y || 0) + 1.1 + (to[1] - (e.y || 0) - 1.1) * k + sin(k * PI) * 0.6,
+        e.z + (to[2] - e.z) * k,
+      );
       fish.rotation.z = k * 9;
     }
     bird.scale.y = 1 + 0.015 * sin(t * 2.1);
   });
+  return gulls;
 }
 /** the pool behind the arch */
 function seal(L) {
@@ -147,7 +172,11 @@ function seal(L) {
     y += (to - y) * (1 - exp(-(up > 0 ? 6 : 2.5) * dt));
     root.visible = L.eye ? Math.hypot(L.eye.x - X[0], L.eye.z - X[2]) < 17 : true;
     root.position.y = X[1] + y + 0.012 * sin(t * 2.2);
-    root.rotation.set(up > 0 ? -0.06 + 0.05 * sin(t * 7) : 0, 0.62 + (up > 0 ? 0.12 * sin(t * 1.3) : 0.3 * sin(t * 0.55)), up > 0 ? 0.07 * sin(t * 3.5) : 0);
+    root.rotation.set(
+      up > 0 ? -0.06 + 0.05 * sin(t * 7) : 0,
+      0.62 + (up > 0 ? 0.12 * sin(t * 1.3) : 0.3 * sin(t * 0.55)),
+      up > 0 ? 0.07 * sin(t * 3.5) : 0,
+    );
     // it claps for itself
     const c = up > 0.6 && up < 7.3 ? 0.5 + 0.5 * sin(t * 13) : 0;
     if (c > 0.95 && clap <= 0.95) L.play('cups', [X[0], 0.9, X[2]], 8, 0.35);
@@ -169,7 +198,7 @@ function hands(L) {
   const chime = Array.from({ length: 6 }, (_, i) => ({ s: { a: 0, v: 0 }, m: L.put((out) => (out.rod([0, 0, 0], [0, -0.36, 0], 0.004, { m: 'thin', c: '#e9d3a8', s: null, seg: 3, open: 1 }), out.rod([0, -0.36, 0], [0, -0.55, 0], 0.009, W('#dfe6ea', { seg: 5 })), out.box([0, -0.585, 0], [0.036, 0.07, 0.012], W('#f3f6f8'))), [0.72 + (i % 3) * 0.08, 2.6 - (i % 2) * 0.04, 8.36 + ((i / 3) | 0) * 0.09]) })); // prettier-ignore
   L.touch('spoons', 'Ring the spoons', [0.8, 1.6, 8.4], 1.1, () => {
     chime.forEach((c, i) => (c.s.v = (i % 2 ? 1 : -1) * some(2.5, 4.5)));
-    L.play('shopbell', [0.8, 2, 8.4], 9, 0.5), L.play('cups', [0.8, 2, 8.4], 9, 1);
+    (L.play('shopbell', [0.8, 2, 8.4], 9, 0.5), L.play('cups', [0.8, 2, 8.4], 9, 1));
   });
   L.each((dt, t) => chime.forEach((c, i) => (c.m.rotation.z = L.swing(c.s, dt, 34, 0.9) + 0.03 * sin(t * 1.4 + i))));
   // ---- the hammock under the tower
@@ -185,23 +214,32 @@ function hands(L) {
   L.put((out) => (out.rod([0, -0.1, 0], [0, 0.62, 0], 0.03, W(C.red, { seg: 6 })), out.rod([0, 0.6, 0], [-0.24, 0.6, 0], 0.025, W(C.red, { seg: 6 }))), K, (G.tower.rot * PI) / 180); // prettier-ignore
   const Q = G.at('tower', 1.33, 1.75, G.tower.size[1] + 1.54),
     bell = L.put((out) => { out.lathe([0, -0.21, 0], [[0.115, 0], [0.1, 0.03], [0.07, 0.08], [0.055, 0.16], [0, 0.2]], { m: 'metal', c: '#e2b04a', s: null, seg: 12 }), out.ball([0, -0.22, 0], 0.024, W('#8a5a3c', { seg: 6, rings: 4 })), out.rod([0, -0.23, 0], [0, -0.42, 0], 0.008, W(HUE.red, { seg: 4 })); }, Q); // prettier-ignore
-  L.touch('tower', 'Ring the tower bell', [Q[0], Q[1] - 0.3, Q[2]], 1.15, () => ((s.v = 6), L.play('bell', Q, 24, 0.9)));
+  L.touch(
+    'tower',
+    'Ring the tower bell',
+    [Q[0], Q[1] - 0.3, Q[2]],
+    1.15,
+    () => ((s.v = 6), L.play('bell', Q, 24, 0.9)),
+  );
   L.each((dt) => (bell.rotation.z = L.swing(s, dt, 45, 1.2)));
   // ---- the ball at the net: up, over, and a hop on the other side. Then it lies there and wants to come back
   const N = [6.55, 9.85],
     ball = L.put((out) => {
       const K = ['#fff6e4', C.butter, HUE.cobalt];
-      for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) {
-        const p = (a, b) => [sin(b) * cos(a) * 0.13, cos(b) * 0.13, sin(b) * sin(a) * 0.13], a = (i / 9) * 2 * PI, e = 2 * PI / 9, b = (j / 6) * PI, d = PI / 6; // prettier-ignore
-        const P = [p(a, b), p(a + e, b), p(a + e, b + d), p(a, b + d)].filter((_, k) => !(j === 0 && k === 1) && !(j === 5 && k === 3));
-        out.poly(P, W(tone(K[((i / 3) | 0) % 3], -0.2 * (j > 3)))); // prettier-ignore
-      }
+      for (let i = 0; i < 9; i++)
+        for (let j = 0; j < 6; j++) {
+          const p = (a, b) => [sin(b) * cos(a) * 0.13, cos(b) * 0.13, sin(b) * sin(a) * 0.13], a = (i / 9) * 2 * PI, e = 2 * PI / 9, b = (j / 6) * PI, d = PI / 6; // prettier-ignore
+          const P = [p(a, b), p(a + e, b), p(a + e, b + d), p(a, b + d)].filter(
+            (_, k) => !(j === 0 && k === 1) && !(j === 5 && k === 3),
+          );
+          out.poly(P, W(tone(K[((i / 3) | 0) % 3], -0.2 * (j > 3)))); // prettier-ignore
+        }
     }),
     o = { side: 0, t: 9, x: N[0] };
   const spot = { id: 'ball' };
   L.touch('ball', 'Over the net', [N[0], 0.3, -6.9], 1.15, () => {
     if (o.t < 2.4) return;
-    (o.t = 0), (o.side = 1 - o.side), L.play('tops', [8.2, 1, -6.9], 10, 0.5);
+    ((o.t = 0), (o.side = 1 - o.side), L.play('tops', [8.2, 1, -6.9], 10, 0.5));
     const q = L.touches.find((q) => q.id === spot.id);
     if (q) q.x = N[o.side];
   });
@@ -229,15 +267,39 @@ function hands(L) {
     top.rotation.set(0, 0, 0);
     top.rotateOnAxis(AX.set(cos(p), 0, sin(p)), spin > 0 ? 0.05 + 0.34 * (1 - w) ** 2 : 0.98);
     top.rotateOnAxis(AX.set(0, 1, 0), turn);
-    top.position.set(Tt[0] + (spin > 0 ? 0.04 * sin(t * 1.7) : 0), Tt[1] + (spin > 0 ? 0 : 0.03), Tt[2] + (spin > 0 ? 0.04 * cos(t * 1.3) : 0));
+    top.position.set(
+      Tt[0] + (spin > 0 ? 0.04 * sin(t * 1.7) : 0),
+      Tt[1] + (spin > 0 ? 0 : 0.03),
+      Tt[2] + (spin > 0 ? 0.04 * cos(t * 1.3) : 0),
+    );
   });
   // ---- the dog of the boat shed, the cat that has found out how to get onto the hut
   // nobody sees the cat from below, the sealion from the other end of the beach
   const dog = L.dog({ at: [-6.6, 0, 3.6], yaw: 1.2, c: '#e0a860', c2: '#fff1d6', c3: '#a5684c', collar: '#2f9fa0' });
-  L.touch('dog', 'Stroke the dog', [-6.6, 0.5, 3.6], 1.3, () => ((dog.happy = 3), L.play('pant', [-6.6, 0.4, 3.6], 9, 1)));
+  L.touch(
+    'dog',
+    'Stroke the dog',
+    [-6.6, 0.5, 3.6],
+    1.3,
+    () => ((dog.happy = 3), L.play('pant', [-6.6, 0.4, 3.6], 9, 1)),
+  );
   const [cx, cy, cz] = G.at('hut', -1.25, -0.95, 3.05),
-    cat = L.cat({ at: [cx, cy, cz], yaw: PI - 0.4, c: '#f0a050', c2: '#fff6e4', dark: '#c9743a', loaf: 1, collar: HUE.cobalt });
+    cat = L.cat({
+      at: [cx, cy, cz],
+      yaw: PI - 0.4,
+      c: '#f0a050',
+      c2: '#fff6e4',
+      dark: '#c9743a',
+      loaf: 1,
+      collar: HUE.cobalt,
+    });
   L.each(() => (cat.m.visible = (L.eye?.y ?? 9) > 3 && Math.hypot(L.eye.x - cx, L.eye.z - cz) < 16));
   for (const m of [dog.head, dog.tail, cat.head, cat.tail]) m.traverse((q) => (q.castShadow = false));
-  L.touch('cat', 'Stroke the cat', [cx, cy + 0.15, cz], 1.25, () => ((cat.happy = 3), L.play('purr', [cx, cy, cz], 7, 1)));
+  L.touch(
+    'cat',
+    'Stroke the cat',
+    [cx, cy + 0.15, cz],
+    1.25,
+    () => ((cat.happy = 3), L.play('purr', [cx, cy, cz], 7, 1)),
+  );
 }

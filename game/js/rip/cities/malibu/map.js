@@ -1,4 +1,5 @@
 // Zuma Beach as plain data: all its pieces, and the numbers a place needs. Pure, runs in node: tests/city-malibu.test.mjs walks through it.
+import { hollow, seat } from './rocky.js';
 import { piece } from '../kit/build.js';
 import { C, SKY } from './look.js';
 import * as P from './plan.js';
@@ -21,7 +22,15 @@ const { G } = P,
 /** long grass on the dunes, thickest on their backs */
 const grass = (out) => {
   const r = dice(23);
-  for (const [cx, cz, a, b, n] of [[17.8, -7.6, 3.4, 3.8, 26], [15.4, -11.4, 1.8, 1.6, 7], [-11.6, 12.9, 1.7, 1.2, 9], [-18, 12.2, 2.0, 1.8, 10], [4.3, 14.0, 1.4, 0.6, 6], [18.2, 9.2, 2.0, 1.4, 11]]) // prettier-ignore
+  for (const [cx, cz, a, b, n] of [
+    [17.8, -7.6, 3.4, 3.8, 26],
+    [15.4, -11.4, 1.8, 1.6, 7],
+    [-11.6, 12.9, 1.7, 1.2, 9],
+    [-18, 12.2, 2.0, 1.8, 10],
+    [4.3, 14.0, 1.4, 0.6, 6],
+    [18.2, 9.2, 2.0, 1.4, 11],
+  ])
+    // prettier-ignore
     for (let i = 0; i < n; i++) {
       const t = r() * 6.28,
         q = Math.sqrt(r()),
@@ -76,7 +85,9 @@ export const CITY = {
     piece('rack', [13.5, 0, 6.5], -48, T.rack),
     at('bus', T.bus),
     at('kites', T.kites),
-    piece('truck', [18.4, sandAt(18.4, -11.0), -11.0], 172, (out) => car(out, { c: '#ffce3a', kind: 'pickup', c2: '#ffd95e', lights: 1 })),
+    piece('truck', [18.4, sandAt(18.4, -11.0), -11.0], 172, (out) =>
+      car(out, { c: '#ffce3a', kind: 'pickup', c2: '#ffd95e', lights: 1 }),
+    ),
     all('pole', (out) => B.pole(out, [-2.5, -7.6], [-8.7, -10.6, 4.0])),
     all('cars', T.cars),
     all('palms', X.palms),
@@ -89,6 +100,8 @@ export const CITY = {
     all('lookout', N.lookout),
     all('trailhead', N.trailhead),
     all('pools', N.pools),
+    all('hollow', hollow),
+    all('seat on the roof', seat),
     all('roof top', N.roofTop),
     all('nest', N.nest),
     all('bicycles', N.lot),
