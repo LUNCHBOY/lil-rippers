@@ -6,6 +6,7 @@ import { T, SHOUTS } from './rules.js';
 import { sqrt, max, min, round, cos, sin, clamp } from '../../sim/dmath.js';
 import { strike, wound } from './clash.js';
 import { jump, DT } from './body.js';
+import * as wild from './wild.js';
 const TIMES = new Set(['hard', 'big', 'hot', 'quick', 'bite']),
   RATES = new Set(['push', 'tow', 'feed', 'sap', 'ghost', 'life', 'swarm', 'wind']),
   LONG = new Set(['hold', 'rope', 'safe', 'blub', 'tuck', 'slow']);
@@ -82,6 +83,10 @@ class Pieces {
   /** tells the screen what a move does just now, and where: act { id, x, z, r, nx, nz } */
   act(id, r = 0.3, n = this.way) {
     this.B.emit(this.a, 'act', { id, x: this.a.x, z: this.a.z, r, nx: n.x, nz: n.z });
+  }
+  /** the same at another place */
+  mark(id, x, z, r = 0.3) {
+    this.B.emit(this.a, 'act', { id, x, z, r, nx: 0, nz: 1 });
   }
   daze(ticks) {
     this.o.stun = max(this.o.stun, round(ticks * this.k));
@@ -463,6 +468,17 @@ export const SIGNATURE = {
     }
   } },
 }; // prettier-ignore
+// the later ones: wild.js
+Object.assign(SPECIAL, wild.SPECIAL);
+Object.assign(SIGNATURE, wild.SIGNATURE);
+/** whose special somebody with this creature has: the raccoon does what the other one can, and against another raccoon it pounces */
+export const lender = (core, other) => (core !== 'raccoon' ? core : other === 'raccoon' || !SPECIAL[other] ? 'cat' : other);
+SPECIAL.raccoon = { id: 'borrow', for: 110, at(m, t) {
+  const s = SPECIAL[lender('raccoon', m.B.kits[m.o.seat].core)];
+  if (t >= s.for) return void (m.a.mv = 0);
+  m.k *= T.ripMoves[s.id];
+  s.at(m, t);
+} }; // prettier-ignore
 const TRADE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'ground', 'edge'];
 export const SHOUT = {
   // change places, and what you were doing
@@ -593,7 +609,12 @@ export const isBig = (n) => (n - 1) % 20 >= 10;
 export const whose = (n) =>
   n > 0 ? { core: IDS.core[8 * (((n - 1) / 20) | 0) + (((n - 1) % 20) % 10)], big: isBig(n) } : null;
 const LISTED = []; // looked up often: worked out once
-IDS.core.forEach((id, i) => ((LISTED[numberOf(i, false)] = SPECIAL[id]), (LISTED[numberOf(i, true)] = SIGNATURE[id])));
+IDS.core.forEach((id, i) => ((LISTED[numberOf(i, false)] = SPECIAL[id] || SPECIAL.cat), (LISTED[numberOf(i, true)] = SIGNATURE[id] || SIGNATURE.cat)));
+/** how strong a move is, for this creature against that one */
+export const strengthOf = (m, other) =>
+  T.ripMoves[m.id] * (m.id === 'borrow' ? T.ripMoves[SPECIAL[lender('raccoon', other)].id] : 1);
+/** how the other one is held in it: `held` in state.js */
+export const heldBy = (m, other) => (m.id === 'borrow' ? SPECIAL[lender('raccoon', other)] : m).held || 0;
 /** the move behind a number in the state */
 export const moveOf = (n) => LISTED[n] || null;
 export const shoutOf = (n) => (n > 0 ? SHOUT[SHOUTS[n - 1]] : null);

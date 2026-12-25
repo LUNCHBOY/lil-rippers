@@ -2,10 +2,12 @@
 //
 //   const save = open(store = localStorage)    never throws, also without storage: then it lasts as long as the page (save.kept is false)
 //   save.data        plain data, shape of fresh() below. It stays the same object. Change settings in it freely, then save.touch()
+//   save.find(id), bit(id, i), best(id, value)      what the secrets of a place tell it (secrets/)
 //   save.on(f)       f(data, what) after every change, also when another tab made it ('tab'). Returns off()
 //   Everything below returns something plain. { ok: false, why } when it could not be done, never an error.
 import { learnt } from '../cup/rivals.js';
-import { BOND, IDS, blank, bondLevel } from '../words.js';
+import { BOND, IDS, LOOK_IDS, blank, bondLevel } from '../words.js';
+import { secret } from '../secrets/index.js';
 import {
   GEAR,
   PARTS,
@@ -15,6 +17,8 @@ import {
   checkPerson,
   cleanName,
   isId,
+  isLook,
+  ownable,
   part,
   statsOf,
 } from '../parts/catalogue.js';
@@ -62,7 +66,7 @@ export const fresh = () => ({
   coins: 0,
   rippers: [],
   active: '',
-  owned: { crown: {}, core: {}, weight: {}, tip: {}, cord: {} },
+  owned: Object.fromEntries([...Object.keys(IDS), ...Object.keys(LOOK_IDS)].map((s) => [s, {}])), // looks too, but not the free ones
   cord: 'string',
   achievements: {}, // id: when, ms
   cups: {}, // id: { wins, best: 0 out in round one .. 3 won, played }
@@ -71,8 +75,20 @@ export const fresh = () => ({
   diary: {}, // for each Lil Ripper: see page()
   tour: blankTour(), // the World Tour: tour/state.js says what is in it
   deeds: blankDeeds(), // what the great deeds count: deeds.js
+  finds: {}, // secrets found: { 'alley.roof': when }
+  bits: {}, // what was picked up of the five of a gather: { 'alley.caps': mask, 1 2 4 8 16 }. It stays after the fifth
+  bests: {}, // the best time of a course, the best score of a game: { 'alley.run': 31.4 }
   settings: { ...SETTINGS },
 });
+/** of a course the lowest counts, of everything else the highest */
+const better = (id, a, b) => (secret(id)?.kind === 'course' ? Math.min(a, b) : Math.max(a, b));
+/** paint with only those looks that are yours. The others stay as they were, or are the plain ones */
+const mineOnly = (paint, owned, was = blank().paint) => {
+  const o = { ...paint },
+    has1 = (s, id) => part(s, id)?.free || owned[s][id];
+  for (const s in LOOK_IDS) if (!has1(s, o[s])) o[s] = has1(s, was[s]) ? was[s] : LOOK_IDS[s][0];
+  return o;
+};
 /** what is remembered about one Lil Ripper besides itself */
 const page = () => ({
   polish: 0, // 1: it may be polished once
@@ -89,15 +105,22 @@ export function tidy(raw) {
     seen = new Set();
   d.coins = whole(s.coins);
   d.cord = isId('cord', s.cord) ? s.cord : 'string';
+  for (const slot in LOOK_IDS)
+    for (const id of LOOK_IDS[slot]) {
+      const o = obj(obj(s.owned)[slot]);
+      if (has(o, id) && o[id] && !part(slot, id).free) d.owned[slot][id] = 1;
+    }
   for (const slot in IDS)
     for (const id of IDS[slot]) {
+      if (!ownable(slot, id)) continue;
       const o = obj(obj(s.owned)[slot]),
         n = has(o, id) ? whole(o[id], 999) : 0;
       if (n) d.owned[slot][id] = n;
     }
   for (const q of Array.isArray(s.rippers) ? s.rippers.slice(0, 500) : []) {
     const r = check(q);
-    if (!r) continue;
+    if (!r || !ownable('core', r.core)) continue;
+    r.paint = mineOnly(r.paint, d.owned, part('core', r.core).paint);
     while (seen.has(r.id)) r.id = newId();
     seen.add(r.id);
     d.rippers.push(r);
@@ -133,9 +156,10 @@ export function tidy(raw) {
     for (const r of d.rippers) d.owned.core[r.core] = (d.owned.core[r.core] || 0) + 1;
   } else if (typeof s.who === 'string' && s.who) d.who = checkPerson(s.who);
   // achievements, cups and people of another version stay: they cost nothing and somebody earned them
-  const each = (o, f) => {
-    for (const k of Object.keys(obj(o)).slice(0, 300)) if (/^[\w-]{1,32}$/.test(k) && !BAD.test(k)) f(k, o[k]);
-  };
+  const word = (k) => /^[\w-]{1,32}$/.test(k),
+    each = (o, f, ok = word) => {
+      for (const k of Object.keys(obj(o)).slice(0, 300)) if (ok(k) && !BAD.test(k)) f(k, o[k]);
+    };
   each(s.achievements, (k, v) => v && (d.achievements[k] = num(v, 1e14) || 1));
   each(
     s.cups,
@@ -143,6 +167,13 @@ export function tidy(raw) {
       (d.cups[k] = { wins: whole(obj(v).wins, 1e6), best: whole(obj(v).best, 3), played: whole(obj(v).played, 1e6) }),
   );
   each(s.met, (k, v) => whole(v) && (d.met[k] = whole(v, 1e6)));
+  each(s.finds, (k, v) => v && (d.finds[k] = num(v, 1e14) || 1), secret);
+  each(
+    s.bits,
+    (k, v) => whole(v) & 31 && (d.bits[k] = v & 31),
+    (k) => secret(k)?.kind === 'gather',
+  );
+  each(s.bests, (k, v) => num(v) && (d.bests[k] = num(v)), secret);
   d.tour = tidyTour(s.tour);
   d.deeds = tidyDeeds(s.deeds);
   for (const k of COUNTS) d.stats[k] = whole(obj(s.stats)[k]);
@@ -167,7 +198,13 @@ export function merge(base, mine, theirs, path = '') {
   if (path === '/deeds/cup') return mine;
   if (path.startsWith('/settings') && path !== '/settings') return mine;
   if (typeof mine === 'number' && typeof theirs === 'number') {
-    if (/^\/achievements\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish)$/.test(path))
+    if (path.startsWith('/bits/')) return mine | theirs;
+    if (path.startsWith('/bests/')) return better(path.slice(7), mine, theirs);
+    if (
+      /^\/achievements\/|^\/finds\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish)$/.test(
+        path,
+      )
+    )
       return Math.max(mine, theirs);
     if (path === '/stats/streak') return mine;
     return Math.max(0, theirs + mine - (typeof base === 'number' ? base : 0));
@@ -365,19 +402,23 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     return { ok: true };
   };
   /** how many you own, and how many of those are in no Lil Ripper */
-  save.owned = (slot, id) => (isId(slot, id) && data.owned[slot][id]) || 0;
+  save.owned = (slot, id) => (part(slot, id)?.free ? 1 : (part(slot, id) && data.owned[slot][id]) || 0);
   save.free = (slot, id) => save.owned(slot, id) - (GEAR[slot] ? data.rippers.filter((r) => r[slot] === id).length : 0);
-  /** may it be sold to you: earned, or nothing to earn. Never those that are `given` */
+  const enough = (slot, id) => (slot === 'cord' || isLook(slot)) && save.owned(slot, id) > 0;
+  /** may it be sold to you: found, earned, or nothing to earn. Never those that are `given`, and nothing of a Riplord */
   save.unlocked = (slot, id) => {
     const p = part(slot, id);
-    return !!p && !p.given && (!p.lock || !!data.achievements[p.lock]);
+    if (!p || p.given || p.boss) return false;
+    if (p.secret) return !!data.finds[p.secret];
+    if (p.hidden) return !!data.tour.cities[p.city]?.found;
+    return !p.lock || !!data.achievements[p.lock];
   };
-  /** what stops you from buying it: '' nothing, 'unknown' 'locked' 'owned' (cords, one is enough) 'full' 'coins' */
+  /** what stops you from buying it: '' nothing, 'unknown' 'locked' 'owned' (cords and looks, one is enough) 'full' 'coins' */
   save.why = (slot, id) => {
     const p = part(slot, id);
-    if (!p) return 'unknown';
+    if (!p || p.boss) return 'unknown';
+    if (enough(slot, id)) return 'owned';
     if (!save.unlocked(slot, id)) return 'locked';
-    if (slot === 'cord' && save.owned(slot, id)) return 'owned';
     if (slot === 'core' && data.rippers.length >= MAX_RIPPERS) return 'full';
     return data.coins < p.price ? 'coins' : '';
   };
@@ -405,7 +446,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
         id: newId(),
         core,
         name: cleanName(like.name) || names[Math.floor(random() * names.length)] || p.names[0],
-        paint: checkPaint(like.paint, p.paint),
+        paint: mineOnly(checkPaint(like.paint, p.paint), data.owned, p.paint),
       };
     while (of(r.id)) r.id = newId();
     add('core', core);
@@ -448,11 +489,11 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     save.touch('buy');
     return { ok: true, why: '', part: p, ripper, ...won };
   };
-  /** Gives a part, whatever it costs and whatever locks it: { ok, why: 'unknown' 'owned' (cords) 'full', ripper: the new one when it was a
+  /** Gives a part or a look, whatever it costs and whatever locks it, but nothing of a Riplord: { ok, why: 'unknown' 'owned' (cords, looks) 'full', ripper: the new one when it was a
    *  core }. What it achieves is told after the next battle, so that it is seen */
   save.gift = (slot, id) => {
-    if (!isId(slot, id)) return { ok: false, why: 'unknown' };
-    if (slot === 'cord' && save.owned(slot, id)) return { ok: false, why: 'owned' };
+    if (!ownable(slot, id)) return { ok: false, why: 'unknown' };
+    if (enough(slot, id)) return { ok: false, why: 'owned' };
     if (slot === 'core' && data.rippers.length >= MAX_RIPPERS) return { ok: false, why: 'full' };
     const ripper = slot === 'core' ? make(id) : (add(slot, id), null);
     save.touch('gift');
@@ -489,13 +530,51 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     }
     return r?.name || '';
   };
-  /** any of { a, b, c, pattern, sticker } */
+  /** any of { a, b, c, pattern, sticker, finish, trail, topper }. A look that is not yours stays as it was, the rest goes on */
   save.paint = (id, paint) => {
     const r = of(id);
     if (!r) return { ok: false, why: 'unknown' };
-    r.paint = checkPaint({ ...r.paint, ...obj(paint) }, r.paint);
+    r.paint = mineOnly(checkPaint({ ...r.paint, ...obj(paint) }, r.paint), data.owned, r.paint);
     save.touch('paint');
     return { ok: true, why: '' };
+  };
+
+  // ---- secrets. They give nothing, they open one thing in the shop
+  /** { ok, first, item: [slot, id] }. first: true only the first time */
+  save.find = (id) => {
+    const s = secret(id);
+    if (!s) return { ok: false, first: false, item: null };
+    const first = !data.finds[id];
+    if (first) {
+      data.finds[id] = now();
+      save.touch('find');
+    }
+    return { ok: true, first, item: [...s.opens] };
+  };
+  /** One of the five of a gather, i 0..4: { ok, have, n: 5, mask, first, item }. The fifth calls find by itself, `first` is what that said */
+  save.bit = (id, i) => {
+    const s = secret(id),
+      old = data.bits[id] || 0,
+      ok = s?.kind === 'gather' && Number.isInteger(i) && i >= 0 && i < 5,
+      mask = ok ? old | (1 << i) : old;
+    if (mask !== old) {
+      data.bits[id] = mask;
+      save.touch('bit');
+    }
+    const have = [0, 1, 2, 3, 4].filter((k) => mask & (1 << k)).length,
+      f = ok && have === 5 ? save.find(id) : null;
+    return { ok, have, n: 5, mask, first: !!f?.first, item: f?.item || null };
+  };
+  /** The best time of a course or score of a game: { best, first, better }. Without a value it only reads, best: 0 when there is none */
+  save.best = (id, value) => {
+    const old = data.bests[id] || 0,
+      ok = !!secret(id) && Number.isFinite(value) && value > 0,
+      best = ok ? (old ? better(id, old, value) : value) : old;
+    if (best !== old) {
+      data.bests[id] = best;
+      save.touch('best');
+    }
+    return { best, first: ok && !old, better: best !== old };
   };
 
   // ---- rewards
@@ -538,8 +617,14 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       data.stats.earned += a.reward;
       achievements.push(a);
     }
-    for (const { id } of DEEDS)
-      if (data.achievements[id] && part('core', id) && !save.owned('core', id) && data.rippers.length < MAX_RIPPERS)
+    for (const { id, creature } of DEEDS)
+      if (
+        creature !== false &&
+        data.achievements[id] &&
+        part('core', id) &&
+        !save.owned('core', id) &&
+        data.rippers.length < MAX_RIPPERS
+      )
         gifts.push(make(id));
     return { achievements, unlocked: achievements.flatMap((a) => a.opens).filter((p) => !p.given), gifts };
   }

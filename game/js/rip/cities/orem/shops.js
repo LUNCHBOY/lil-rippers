@@ -1,11 +1,12 @@
 // The shops, one function each. 0, 0, 0 is the middle of the front on the floor, +z the hall. Behind the glass everything is in
 // lamplight: `lit` things in flat colours, which throw no shadow and cost little.
-import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, topPic, pool, arc, cloth } from '../kit/draw.js'; // prettier-ignore
+import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, topPic, pool, arc, cloth, steam } from '../kit/draw.js'; // prettier-ignore
 import { wallWith } from '../kit/build.js';
 import { C } from './look.js';
 import { H } from './plan.js';
 import { sign } from './signs.js';
 import { ware, rack } from './wares.js';
+import './wares2.js';
 import { blade, necks, bag, parcels } from './doorstep.js';
 const { PI, cos, sin, abs, max, min, round } = Math,
   TOP = H.low - 0.12, // where the plain wall begins
@@ -31,8 +32,10 @@ export function front(out, w, o) {
   wallWith(out, a, 0, b, TOP, holes, { c, inner: tone(c, -0.35), depth: 0.14 });
   // pilasters with a foot and a head, the dark band for the name, and the shade that lies under the ledge
   // foot and head stand out a little on every side. Where two shops meet in a corner they are not equally high
-  const lift = abs(sin(out.f.a)) > 0.5 ? 0.012 : 0;
-  for (const [x, s] of [[a, 1], [b, -1]]) for (const [u, y0, y, z] of [[0.2, 0, TOP, 0.07], [0.25, 0, 0.3 + lift, 0.1], [0.25, 2.62, 2.74 + lift, 0.12]]) { const e = z > 0.07 ? x - s * 0.012 : x; beam(out, [min(e, x + s * u), y0, 0], [max(e, x + s * u), y, z], z > 0.07 ? tone(k, 0.14) : k, { skip: z > 0.07 ? 'zy' : 'zyY' }); } // prettier-ignore
+  // side by side in one wall: every second one (o.alt) stands out a finger's breadth more
+  const alt = o.alt ? 0.009 : 0,
+    lift = (abs(sin(out.f.a)) > 0.5 ? 0.012 : 0) + alt;
+  for (const [x, s] of [[a, 1], [b, -1]]) for (const [u, y0, y, z] of [[0.2, 0, TOP, 0.07], [0.25, 0, 0.3 + lift, 0.1], [0.25, 2.62, 2.74 + lift, 0.12]]) { const e = z > 0.07 ? x - s * 0.012 : x; beam(out, [min(e, x + s * u), y0, 0], [max(e, x + s * u), y, z + (z > 0.07 ? alt : 0)], z > 0.07 ? tone(k, 0.14) : k, { skip: z > 0.07 ? 'zy' : 'zyY' }); } // prettier-ignore
   beam(out, [a + 0.2, 2.74, 0], [b - 0.2, 3.2, 0.03], o.band || tone(c, -0.36), { skip: 'zxX' });
   beam(out, [a + 0.2, 3.14, 0], [b - 0.2, TOP, 0.034], tone(c, -0.62), { skip: 'zxX' });
   beam(out, [a + 0.2, y1 + 0.08, 0], [b - 0.2, y1 + 0.19, 0.13], tone(k, 0.14), { skip: 'z' });
@@ -315,6 +318,40 @@ export const SHOPS = {
           tile: ['#f0b080', '#e09a6c'],
         },
       ],
+      [
+        'taco',
+        {
+          c: '#1f7f78',
+          c2: '#ffc24a',
+          top: '#f7a63f',
+          light: '#ffe0a0',
+          sign: ['taco', 2.7],
+          tile: ['#e8765a', '#fff1d6'],
+        },
+      ],
+      [
+        'pie',
+        {
+          c: '#8f3f5a',
+          c2: '#ffd9b0',
+          top: '#fff1d6',
+          light: '#ffd6a4',
+          sign: ['pie', 2.8],
+          tile: ['#ffe6c8', '#f0a8a0'],
+        },
+      ],
+      [
+        'rice',
+        {
+          c: '#3f7a4a',
+          c2: '#fff1d6',
+          top: '#d99a5a',
+          light: '#f0ecc0',
+          sign: ['rice', 3.0],
+          tile: ['#cfe0a8', '#fff6e4'],
+        },
+      ],
+      ['ice', { c: '#5f8fd0', c2: '#fff1f4', top: '#ffd0e0', light: '#ffeef0', sign: ['ice', 2.8], tile: ['#ffd9e6', '#dff0fa'] }], // prettier-ignore
     ].map(([id, o]) => [
       id,
       (out, [w, , d]) => {
@@ -384,6 +421,187 @@ const till = (out, x, z, c) => {
   };
 /** what stands on and behind the counters */
 const FOOD = {
+  taco(out, a, b, d) {
+    rack(out, a + 0.08, 0.0, -d + 0.02, [[1.3, 'taco sauce tomato taco bottle']], { seed: 1, sides: 0 });
+    rack(
+      out,
+      0.12,
+      b - 0.04,
+      -d + 0.02,
+      [
+        [1.3, 'taco bottle tomato'],
+        [1.72, 'sauce taco cupstack tomato'],
+        [2.14, 'bottle sauce plant bottle'],
+      ],
+      { seed: 2, sides: 0 },
+    );
+    // paper cut into flags, a pan as wide as the arms of whoever stirs in it, tacos in a rack
+    for (let i = 0; i < 8; i++) {
+      const x = a + 0.2 + i * 0.42,
+        c = ['#e8443f', '#ffc24a', '#e8447a', '#8fe3cf'][i % 4];
+      L(
+        out,
+        [
+          [x - 0.16, 2.44],
+          [x - 0.16, 2.2],
+          [x - 0.08, 2.14],
+          [x, 2.2],
+          [x + 0.08, 2.14],
+          [x + 0.16, 2.2],
+          [x + 0.16, 2.44],
+        ],
+        -0.5,
+        c,
+      ),
+        L(out, disc(x, 2.31, 0.045, 4), -0.496, '#fff1d6');
+    }
+    out.lathe(
+      [-0.75, 1.02, -0.42],
+      [
+        [0.22, 0],
+        [0.32, 0.07],
+        [0.27, 0.07, '#c2402f'],
+        [0, 0.07, '#e8765a'],
+      ],
+      W('#3a2f55', { seg: 14 }),
+    ),
+      steam(out, -0.75, 1.2, -0.42, 0.18, 0.7);
+    for (let i = 0; i < 5; i++) ware(out, 'taco', 0.12 + i * 0.24, 1.02, -0.42 + (i % 2) * 0.05, { k: 0.85, seed: i });
+  },
+  pie(out, a, b, d) {
+    rack(out, a + 0.08, 0.0, -d + 0.02, [[1.3, 'pie mug pie pie']], { seed: 1, sides: 0 }),
+      rack(
+        out,
+        0.12,
+        b - 0.04,
+        -d + 0.02,
+        [
+          [1.3, 'pie pie mug'],
+          [1.72, 'mug pie teapot'],
+          [2.14, 'jar pie jar'],
+        ],
+        { seed: 4, sides: 0 },
+      );
+    // under glass on tall feet, still warm
+    for (const [x, c] of [
+      [-1.0, '#c2302f'],
+      [-0.35, '#8fb84a'],
+      [0.3, '#f08a3a'],
+      [0.95, '#8a5fc0'],
+    ])
+      out.lathe(
+        [x, 1.02, -0.42],
+        [
+          [0.12, 0],
+          [0.03, 0.03],
+          [0.03, 0.14],
+          [0.22, 0.16],
+          [0.22, 0.17],
+          [0.19, 0.17, '#dc9448'],
+          [0.17, 0.25, '#e8a85a'],
+          [0.13, 0.25, c],
+          [0, 0.27, c],
+        ],
+        W('#fff6e4', { seg: 14 }),
+      );
+    steam(out, 0.3, 1.3, -0.42, 0.14, 0.6);
+    for (const x of [-1.2, -0.4, 0.4, 1.2])
+      L(out, rect(x - 0.006, 2.3, x + 0.006, 2.55), -0.5, HUE.plum),
+        L(
+          out,
+          [
+            [x - 0.14, 2.16],
+            [x + 0.14, 2.16],
+            [x + 0.05, 2.32],
+            [x - 0.05, 2.32],
+          ],
+          -0.496,
+          '#e8443f',
+        ),
+        L(out, disc(x, 2.15, 0.07, 9, 0.04), -0.492, '#fffbe0');
+  },
+  rice(out, a, b, d) {
+    rack(out, a + 0.08, 0.0, -d + 0.02, [[1.3, 'ricebowl bottle ricebowl plant']], { seed: 2, sides: 0 }),
+      rack(
+        out,
+        0.12,
+        b - 0.04,
+        -d + 0.02,
+        [
+          [1.3, 'ricebowl tomato plant'],
+          [1.72, 'bottle ricebowl cupstack'],
+          [2.14, 'plant bottle ricebowl'],
+        ],
+        { seed: 1, sides: 0 },
+      );
+    // what goes into the bowls, in a row of dishes
+    for (let i = 0; i < 6; i++) {
+      const x = -1.05 + i * 0.38,
+        c = ['#6fae5a', '#f7907a', '#ffc24a', '#c2302f', '#fff6e4', '#8fc06a'][i];
+      out.lathe(
+        [x, 1.02, -0.42],
+        [
+          [0.11, 0],
+          [0.16, 0.1],
+          [0.13, 0.1, c],
+          [0, 0.15, tone(c, 0.15)],
+        ],
+        W(i % 2 ? '#fff1d6' : '#c9c3ea', { seg: 12 }),
+      );
+    }
+    for (const x of [-1.25, 0, 1.25])
+      L(out, rect(x - 0.005, 2.35, x + 0.005, 2.55), -0.5, HUE.plum),
+        L(out, disc(x, 2.2, 0.15, 14, 0.16), -0.496, '#fff1c8'),
+        L(out, rect(x - 0.13, 2.15, x + 0.13, 2.17), -0.492, '#e0b070'),
+        L(out, rect(x - 0.14, 2.24, x + 0.14, 2.26), -0.492, '#e0b070');
+  },
+  ice(out, a, b, d) {
+    rack(out, a + 0.08, 0.0, -d + 0.02, [[1.3, 'sundae cone shake sundae']], { seed: 1, sides: 0 }),
+      rack(
+        out,
+        0.12,
+        b - 0.04,
+        -d + 0.02,
+        [
+          [1.3, 'sundae shake cone'],
+          [1.72, 'cone sundae jar'],
+          [2.14, 'jar shake sundae'],
+        ],
+        { seed: 3, sides: 0 },
+      );
+    // tubs in the counter, and one cone too large for anybody
+    for (let i = 0; i < 8; i++) {
+      const x = -1.2 + i * 0.25,
+        c = ['#8a5fc0', '#ffd98a', '#8fe3cf', '#ffb0c4', '#c98a5a', '#fff6e4', '#e8447a', '#8fc06a'][i];
+      out.lathe(
+        [x, 1.02, -0.42],
+        [
+          [0.11, 0],
+          [0.115, 0.05],
+          [0.1, 0.05, c],
+          [0.05, 0.1, tone(c, 0.2)],
+          [0, 0.12, tone(c, 0.2)],
+        ],
+        W('#c9c3ea', { seg: 10 }),
+      );
+    }
+    out.lathe(
+      [a + 0.32, 1.02, -0.36],
+      [
+        [0.03, 0],
+        [0.13, 0.42],
+        [0, 0.42],
+      ],
+      W('#dc9a55', { seg: 10 }),
+    );
+    for (const [y, r, c] of [
+      [0.5, 0.17, '#ffb0c4'],
+      [0.7, 0.145, '#8fe3cf'],
+      [0.87, 0.115, '#fff6e4'],
+      [0.99, 0.035, '#e8443f'],
+    ])
+      out.ball([a + 0.32, 1.02 + y, -0.36], r, W(c, { seg: 10, rings: 7 }));
+  },
   soda(out, a, b, d) {
     const S = ['#ff7a59', '#8fe3cf', '#ffd56b', '#b9a5e8', '#e8447a', '#8fd0ee'];
     rack(out, a + 0.08, 0.0, -d + 0.02, [[1.3, 'shake donut bottle shake donut']], { seed: 2, sides: 0 });

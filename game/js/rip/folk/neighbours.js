@@ -2,6 +2,7 @@
 // understands them. What they do is in habits.js, what they say in words.js.
 //
 //   NEIGHBOURS            [{ id, name, hand, moves, look, wears? }]
+//   RIPLORD               the one to beat last in the alley: Tomoe, who makes the lanterns
 //   neighbour(id)         one of them, or undefined
 //   wears(b)              things the wardrobe does not have. b: { head, chest } two Builds (shop/kit.js) in the bones' own coordinates
 const SKIN = { light: '#f3c9a6', warm: '#ecbd94', sun: '#dfa679', child: '#f7cfae' },
@@ -85,6 +86,12 @@ const bunches = (b, c, hi, tie) => {
     b.ball(0.03, c, [s * 0.17, 0.014, -0.026], { n: 14, s: [0.86, 1.5, 0.86] });
     b.rope([[s * 0.15, 0.122, -0.012], [s * 0.176, 0.082, -0.008], [s * 0.184, 0.035, -0.006]], 0.009, hi, { n: 12, m: 6 }); // prettier-ignore
   }
+};
+/** a paper brush behind the ear, its tip still a little orange */
+const brush = (b) => {
+  b.rope([[0.107, 0.076, -0.075], [0.113, 0.084, 0.06]], 0.005, '#8a4a34', { n: 4, m: 7 }); // prettier-ignore
+  b.ball(0.0085, '#fff1d6', [0.1135, 0.085, 0.068], { n: 10, s: [0.8, 0.8, 1.6] });
+  b.ball(0.005, '#f2552c', [0.114, 0.086, 0.081], { n: 8, s: [0.8, 0.8, 1.5] });
 };
 export const NEIGHBOURS = [
   {
@@ -246,4 +253,57 @@ export const NEIGHBOURS = [
     wears: ({ head }) => bunches(head, '#4a2f36', '#8a5f60', '#ffd56b'),
   },
 ];
-export const neighbour = (id) => NEIGHBOURS.find((p) => p.id === id);
+/** folds the paper lanterns of the whole alley, each for the one door it is meant for. The Riplord here (SECRETS.md) */
+export const RIPLORD = {
+  id: 'alley-riplord',
+  name: 'Tomoe Hayashi',
+  hand: 'right',
+  moves: 'careful',
+  spot: 'lantern-maker',
+  at: [
+    ['lantern-maker', 'lantern', 150],
+    ['lantern-maker', 'keep', 30],
+    ['lantern-maker', 'lantern', 120],
+  ],
+  early: [
+    'Your lantern is not dry yet, dear.',
+    'I know everybody here. Do you?',
+    'Paper takes its time. So do we.',
+  ],
+  ready: 'I lit one for you. Shall we?',
+  beaten: 'It burns brighter now. Thank you.',
+  card: { line: 'A light for every door' },
+  rival: {
+    cord: 'string',
+    skill: 0.62,
+    style: 'fox',
+    shout: 'p09',
+    ripper: {
+      id: 'folk-alley-riplord',
+      name: 'Yoimatsuri',
+      core: 'fox',
+      crown: 'boss_alley',
+      weight: 'halo',
+      tip: 'flat',
+      paint: { a: '#fff1d6', b: '#f2552c', c: '#ffb04a', pattern: 'rays', sticker: 'crest_alley' },
+      bond: 90,
+      wins: 0,
+      losses: 0,
+    },
+    says: { hi: ['Shall we light it?'], won: ['Do not guard too early, dear.', 'She only looks as if she comes.'], lost: ['Oh, how you glow!'] },
+  },
+  look: {
+    face: { shape: 'heart', cheeks: 0.45, chub: 0.1, jowl: 0.45, long: 0.02, rest: 'smile', eyes: 'crescent', eyeSize: 0.98, lashes: 0.6, brows: 'soft', browSize: 0.8, browY: 0.35, nose: 'soft', noseSize: 0.35, mouth: 'wide', blush: 0.7, creases: 0.45, brow: '#a9a2ac' }, // prettier-ignore
+    hair: { style: 'bun', color: '#e4dde2', color2: '#ffffff', tie: '#f2552c' },
+    body: { skin: SKIN.light, height: 1.56, weight: -0.2, shoulders: -0.1, age: 71 },
+    wear: {
+      hat: null,
+      top: { id: 'checkshirt', colors: { main: '#f0a03c', pale: '#f7c77e', cream: '#fff3e2', apron: '#2f3f6e', trim: '#f0a03c' } }, // prettier-ignore
+      bottom: { id: 'slacks', colors: { main: '#2f3f6e' } },
+      shoes: shoe('#c8463a'),
+      extra: [],
+    },
+  },
+  wears: ({ head }) => brush(head),
+};
+export const neighbour = (id) => (id === RIPLORD.id ? RIPLORD : NEIGHBOURS.find((p) => p.id === id));

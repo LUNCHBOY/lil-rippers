@@ -34,7 +34,7 @@ function give(B, x) {
   if (x.hot) a *= some(x.hotK, 0.5);
   if (x.bite) a *= some(x.biteK, 0.5);
   if (x.slow) a *= x.slowK;
-  if (kx.trait === 'chili') a *= 1 + T.ripTrait.chili * (1 - x.whole);
+  if (kx.trait === 'chili') a *= 1 + kx.traitK * (1 - x.whole);
   return a;
 }
 /** what a hit of this strength takes */
@@ -85,7 +85,7 @@ function fly(B, r, nx, nz, v, ticks) {
   v *= (1 + T.ripHit.loose * (1 - r.spin)) / massOf(r, k);
   r.vx = nx * v - nz * slide;
   r.vz = nz * v + nx * slide;
-  r.thrown = max(r.thrown, round(ticks * (k.trait === 'cat' ? T.ripTrait.cat : 1)));
+  r.thrown = max(r.thrown, round(ticks * (k.trait === 'cat' ? k.traitK : 1)));
   r.dashW = r.dashT = 0;
 }
 const own = { cut: 1, push: 1 };
@@ -93,14 +93,14 @@ const own = { cut: 1, push: 1 };
 function shell(B, r, o, size, nx, nz, why) {
   const k = B.kits[r.seat],
     t = k.trait,
-    Q = T.ripTrait;
+    q = k.traitK;
   own.cut = 1;
   own.push = k.crown.soft * k.tip.shove;
   if (r.hard) own.push /= sqrt(r.hardK);
   if (t === 'crab' && !r.dodged && size > 1) {
     r.dodged = 1;
-    own.cut *= Q.crab;
-    own.push *= Q.crab;
+    own.cut *= q;
+    own.push *= q;
   }
   // a deep bill catches whoever comes in fast from the front, once a round
   if (
@@ -111,13 +111,13 @@ function shell(B, r, o, size, nx, nz, why) {
     r.vx * nx + r.vz * nz < 0
   ) {
     r.dodged = 1;
-    own.cut *= Q.pelican;
-    own.push *= Q.pelican;
+    own.cut *= q;
+    own.push *= q;
     B.emit(r, 'trait', { id: 'bill' });
   }
-  if (t === 'tortoise') own.cut *= Q.tortoise;
-  if (t === 'sealion') own.push *= Q.sealion;
-  if (t === 'bulldog' && sqrt(r.x * r.x + r.z * r.z) > 0.71 * B.land.foot) own.push *= Q.bulldog;
+  if (t === 'tortoise') own.cut *= q;
+  if (t === 'sealion') own.push *= q;
+  if (t === 'bulldog' && sqrt(r.x * r.x + r.z * r.z) > 0.71 * B.land.foot) own.push *= q;
   return own;
 }
 /**
@@ -147,7 +147,7 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   let ly = ends ? wy : h * Y.cut;
   const X = shell(B, x, y, less > 0.5 ? size : 1, -nx, -nz, why),
     px_ = X.push;
-  let lx = less ? h * (less * counter * X.cut + ky.crown.thorn + (ky.trait === 'puffer' ? T.ripTrait.puffer : 0)) : 0;
+  let lx = less ? h * (less * counter * X.cut + ky.crown.thorn + (ky.trait === 'puffer' ? ky.traitK : 0)) : 0;
   // what it costs is what moves them. A last hit throws as hard as a heavy one, and nobody flies less because little was left
   const costY = ends ? max(ly, H.heavy) : ly,
     costX = lx,
@@ -178,7 +178,7 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
     wobbleBy(x, kx, -nx, -nz, (H.kick + H.kickPer * costX) * part);
   }
   if (x.bite) B.end(x, 'bite');
-  const steal = kx.crown.steal + (kx.trait === 'octopus' ? T.ripTrait.octopus : 0);
+  const steal = kx.crown.steal + (kx.trait === 'octopus' ? kx.traitK : 0);
   if (steal && size > 1 && x.whole > 0) x.whole = min(1, x.whole + steal / hx);
   // the stop, the chain, the heat
   const force = clamp(size === 1 ? 0.1 + 0.15 * s : size === 2 ? 0.1 + 0.2 * s : 0.75 + 0.25 * max(0, s - 3));
@@ -196,7 +196,7 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   else if (y.whole <= 0) y.gone = 3;
   else if (x.whole <= 0) x.gone = 3;
   if (size === 3 && ky.trait === 'axolotl' && !y.gone) {
-    y.whole = min(1, y.whole + T.ripTrait.axolotl);
+    y.whole = min(1, y.whole + ky.traitK);
     B.emit(y, 'trait', { id: 'regrow' });
   }
   return size;

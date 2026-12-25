@@ -1,6 +1,7 @@
 // Who one meets in the mall. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the city: comes from the dig to the bowl when three of them are beaten
+//   RIPLORD  Dale Whitlock in the workshop
 //   FOLK     how they spend the afternoon, with four more who are only here (place.folk)
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
@@ -211,6 +212,72 @@ export const HERO = {
     },
   },
   wears: ({ head }) => brim(head, '#e0bd8a', '#e8765a'),
+};
+/** a ring of keys on a cord round the neck, one for every door in the building */
+const keys = (b) => {
+  b.rope([[0.07, 0.17, 0.03], [0.055, 0.06, 0.12], [0.03, -0.04, 0.15], [0, -0.075, 0.155], [-0.03, -0.04, 0.15], [-0.055, 0.06, 0.12], [-0.07, 0.17, 0.03]], 0.0055, '#e8443f', { n: 30, m: 6 }); // prettier-ignore
+  b.ring(0.024, 0.004, '#ffd56b', [0, -0.098, 0.16], { rot: [0.1, 0, 0], n: 18 });
+  for (const [x, c, l] of [
+    [-0.02, '#c9c3ea', 0.05],
+    [0, '#ffd56b', 0.062],
+    [0.02, '#e0a050', 0.048],
+  ]) {
+    // prettier-ignore
+    b.ring(0.0095, 0.0045, c, [x, -0.128, 0.163], { n: 12 });
+    b.rope([[x, -0.137, 0.163], [x * 1.25, -0.137 - l, 0.16]], 0.0042, c, { n: 4, m: 5 }); // prettier-ignore
+  }
+};
+/** has looked after the building since nineteen, and has a key for everything in it. The Riplord here (SECRETS.md) */
+export const RIPLORD = {
+  id: 'orem-riplord',
+  name: 'Dale Whitlock',
+  hand: 'right',
+  moves: 'steady',
+  spot: 'workshop-bench',
+  at: [
+    ['workshop-plank', 'plane', 130, { with: { bench: 0.92 } }],
+    ['workshop-bench', 'keep', 70],
+    ['workshop-bench', 'tidy', 30],
+  ],
+  early: ['Look round first. Big old place.', 'That door sticks. So does my knee.', 'Every key here has a story.'],
+  ready: 'I closed up early for this.',
+  beaten: 'You know every door here now.',
+  card: { line: 'A key for every door' },
+  rival: {
+    cord: 'chain',
+    skill: 0.68,
+    style: 'bison',
+    shout: 'p06',
+    ripper: {
+      ...rip(
+        'orem-riplord',
+        'Old Snow',
+        'bison boss_orem brick rubber',
+        ['#8a5238', '#f6eef4', '#5f7fb0'],
+        'halves',
+        'crest_orem',
+        90,
+      ),
+    },
+    says: {
+      hi: ['Winter is long here. Ready?'],
+      won: ['He is slow to turn. Go round him.', 'Hm. The storm passes. Come back.'],
+      lost: ['Well, I never. The thaw is here!'],
+    },
+  },
+  look: {
+    face: { shape: 'square', cheeks: 0.55, chub: 0.35, jowl: 0.4, long: 0.05, rest: 'kind', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1.05, browY: 0.3, nose: 'broad', noseSize: 0.6, mouth: 'wide', lashes: 0.2, blush: 0.65, creases: 0.4, brow: '#cfc6ce', beard: { style: 'full', color: '#e4dde2', amount: 0.8 } }, // prettier-ignore
+    hair: { style: 'crop', color: '#d8d0d8', color2: '#ffffff' },
+    body: { skin: SKIN.light, height: 1.83, weight: 0.8, shoulders: 0.8, age: 66 },
+    wear: {
+      hat: { id: 'woolly', colors: { main: '#2f6f68', cuff: '#f0a03c' } },
+      top: { id: 'checkshirt', colors: { main: '#b8433a', pale: '#d8705a', cream: '#ffe9cf', apron: '#7a4a34', trim: '#b8433a' } }, // prettier-ignore
+      bottom: { id: 'worker', colors: { main: '#3f4f7f', seam: '#2f3c66' } },
+      shoes: { id: 'boot' },
+      extra: [],
+    },
+  },
+  wears: ({ chest }) => keys(chest),
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [
@@ -506,6 +573,47 @@ export const OTHERS = [
     },
   },
   {
+    // roasts almonds with cinnamon at the crossing of the street. The whole west half smells of it
+    id: 'orem-petra',
+    name: 'Petra',
+    hand: 'right',
+    moves: 'flowing',
+    look: {
+      face: { shape: 'round', cheeks: 0.9, chub: 0.5, rest: 'grin', eyes: 'crescent', eyeSize: 1, brows: 'arch', browSize: 0.8, nose: 'button', noseSize: 0.5, mouth: 'wide', lashes: 0.7, blush: 0.9, brow: '#7a4632', freckles: 0.5 }, // prettier-ignore
+      hair: { style: 'lowbun', color: '#a8583a', color2: '#d98a5a', tie: '#fff1d6' },
+      body: { skin: SKIN.light, height: 1.64, weight: 1.1, shoulders: 0.2, age: 47 },
+      wear: {
+        hat: { id: 'kerchief', colors: { main: '#2f8f88', dot: '#fff1d6' } },
+        top: { id: 'checkshirt', colors: { main: '#e8765a', pale: '#f2a088', cream: '#fff1dc', apron: '#fff1d6', trim: '#e8765a' } }, // prettier-ignore
+        bottom: { id: 'slacks', colors: { main: '#5a4a8f' } },
+        shoes: shoe('#8a3f5a'),
+        extra: [],
+      },
+    },
+  },
+  {
+    // sells caps and wears another one every day. Will tell you which one is yours before you ask
+    id: 'orem-dev',
+    name: 'Dev',
+    hand: 'left',
+    moves: 'loose',
+    look: {
+      face: { shape: 'oval', cheeks: 0.4, rest: 'easy', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'wide', lashes: 0.6, blush: 0.4, brow: '#1f171c', beard: { style: 'stubble', color: '#2a1e26', amount: 0.5 } }, // prettier-ignore
+      hair: { style: 'gust', color: '#1f171f', color2: '#4a3a4a' },
+      body: { skin: SKIN.brown, height: 1.77, weight: -0.2, shoulders: 0.3, age: 24 },
+      wear: {
+        hat: {
+          id: 'capback',
+          colors: { main: '#ffc24a', brim: '#e8443f', logo: '#fff1d6', button: '#e8443f', seam: '#e0a03a' },
+        },
+        top: { id: 'hoodie', colors: { main: '#3f6fd8', trim: '#fff1d6' }, print: 'none' },
+        bottom: { id: 'jeans', colors: { main: '#4a5a9a' } },
+        shoes: { id: 'runner' },
+        extra: [],
+      },
+    },
+  },
+  {
     // has an exam on Monday, and a slice of pizza now
     id: 'orem-kai',
     name: 'Kai',
@@ -546,6 +654,7 @@ export const FOLK = {
   bowl: true,
   cast: [],
   people: [...LOCALS, ...OTHERS],
+  riplord: RIPLORD,
   rounds: {
     'orem-1': [
       ['watch-4', 'cheer', 40, { run: 1 }],
@@ -555,19 +664,20 @@ export const FOLK = {
     'orem-2': [
       ['fries-front', 'tidy', 70],
       ['fries-front', 'keep', 80],
-      ['window-row', 'tidy', 30],
+      ['fries-front', 'tidy', 30],
     ],
     'orem-3': [
       ['warm-up', 'stretch', 60],
       ['stream-look', 'idle', 12],
       ['tops-look', 'peer', 12],
       ['warm-up', 'groove', 40],
-      ['window-row', 'idle', 12],
+      ['board-look', 'idle', 12],
     ],
     'orem-4': [
       ['climb-look', 'watch', 80],
       ['climb-look', 'stretch', 50],
-      ['violins-look', 'peer', 26],
+      ['skis-look', 'peer', 26],
+      ['camp-look', 'peer', 26],
     ],
     'orem-5': [
       ['bowl-1', 'read', 170],
@@ -581,6 +691,14 @@ export const FOLK = {
     'orem-milo': [
       ['pretzel-seller', 'keep', 120],
       ['pretzel-seller', 'tidy', 50],
+    ],
+    'orem-petra': [
+      ['nuts-seller', 'keep', 110],
+      ['nuts-seller', 'tidy', 40],
+    ],
+    'orem-dev': [
+      ['caps-seller', 'keep', 90],
+      ['caps-seller', 'groove', 30],
     ],
     'orem-ama': [
       ['cocoa-seller', 'keep', 120],
@@ -597,21 +715,21 @@ export const FOLK = {
     ],
     'orem-gus': [
       ['west-b', 'sweep', 60],
-      ['tops-look', 'sweep', 40],
-      ['doors-idle', 'sweep', 40],
+      ['maps-look', 'sweep', 40],
+      ['board-look', 'sweep', 40],
       ['stream-look', 'lean', 20],
     ],
     'orem-jae': [
       ['west-a', 'idle', 30],
       ['sweets-look', 'peer', 24],
-      ['bridge-look', 'lean', 30],
+      ['trains-look', 'peer', 30],
       ['watch-1', 'cheer', 40],
     ],
     'orem-lena': [
       ['sweets-look', 'peer', 26],
       ['west-a', 'groove', 34],
       ['watch-1', 'cheer', 40],
-      ['bench-4a', 'sit', 30],
+      ['bridge-look', 'lean', 30],
     ],
     'orem-kai': [
       ['food-4a', 'eatsit', 90],
@@ -645,6 +763,8 @@ export const FOLK = {
     'orem-5': [['This one is for my sister.'], ['Nine patches, one mistake.']],
     'orem-theo': [['Rawr!'], ['She has forty-one teeth.'], ['Something hums in the log.']],
     'orem-milo': [['Salt or sugar?'], ['Somebody keeps spilling sugar.'], ['Follow it, I dare you.']],
+    'orem-petra': [['Smell that? Cinnamon.'], ['Take one. They are hot.']],
+    'orem-dev': [['That one is your colour.'], ['A new cap every day.']],
     'orem-ama': [['Three marshmallows. Always.'], ['Warm your hands first.']],
     'orem-marcos': [['Six bags. None are mine.'], ['Best chair in the valley.']],
     'orem-posy': [['His name is Kevin!'], ['Giddy up, Kevin!']],

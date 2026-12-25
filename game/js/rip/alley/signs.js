@@ -4,7 +4,7 @@
 // The words, as such shops write them:
 //   おもちゃ toys  だがし penny sweets  氷 shaved ice  ラムネ lemonade  たいやき fish cakes  うどん noodles  かけ きつね たぬき 月見 four kinds of it
 //   自転車 bicycles  パンク修理 punctures mended  ゆ hot water (a bath house)  公民館 community hall  こま大会 a contest of tops
-//   掲示板 notice board  でんわ telephone  本日休業 closed today
+//   掲示板 notice board  でんわ telephone  ちょうちん paper lanterns  ヨーヨー water balloons on a rubber string
 const INK = '#1e1b45',
   CREAM = '#fff1d6',
   RED = '#e8452c',
@@ -84,6 +84,18 @@ const oval = (x, a, b, r, q, c, t = 0) => ((x.fillStyle = c), x.beginPath(), x.e
     }
   };
 const PIC = {
+  lamp(x, a, b, s, c = RED) {
+    x.fillStyle = INK;
+    x.fillRect(a - s * 0.13, b - s * 0.42, s * 0.26, s * 0.84);
+    oval(x, a, b, s * 0.3, s * 0.36, c);
+    for (const k of [-0.16, 0, 0.16]) (x.fillStyle = CREAM), x.fillRect(a - s * 0.26, b + s * k, s * 0.52, s * 0.025);
+  },
+  drop(x, a, b, s, c = PINK) {
+    oval(x, a, b + s * 0.06, s * 0.32, s * 0.32, c);
+    oval(x, a, b + s * 0.06, s * 0.32, s * 0.08, CREAM);
+    x.fillStyle = CREAM;
+    x.fillRect(a - s * 0.012, b - s * 0.46, s * 0.025, s * 0.22);
+  },
   top(x, a, b, s, c = RED, c2 = BUTTER, c3 = INK) {
     poly(x, [[a - s * 0.07, b + s * 0.14], [a + s * 0.07, b + s * 0.14], [a, b + s * 0.42]], c3); // prettier-ignore
     oval(x, a, b + s * 0.08, s * 0.42, s * 0.16, c3);
@@ -283,7 +295,8 @@ export const SIGNS = {
   },
   keijiban: board(1.2, 0.24, 240, '#4a2747', BUTTER, '掲示板', { step: 1.3, fat: 0.05, fill: 0.72, pic: 'home' }),
   denwa: board(0.56, 0.2, 260, '#3f7f5a', CREAM, 'でんわ', { fat: 0.07, fill: 0.72, pic: 'home' }),
-  kyugyo: board(0.24, 0.6, 260, '#fbf0d4', INK, '本日休業', { down: 1, fat: 0.03, pic: 'home' }),
+  chochin: board(2.0, 0.42, 200, '#f6dcb0', RED2, 'ちょうちん', { step: 1.12, fat: 0.1, line: '#b26a45', pic: 'lamp' }),
+  yoyo: board(0.3, 1.0, 200, '#2f7f9a', CREAM, 'ヨーヨー', { down: 1, fat: 0.1, pic: 'drop' }),
   // the plate by the home's door: no name yet, only a top burnt into the wood
   plate: {
     w: 0.15,

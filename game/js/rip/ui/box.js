@@ -4,7 +4,7 @@ import { el, btn, bond, stats, headline } from './parts.js';
 import { shell, tall, calm } from './shell.js';
 import { Booth } from './people.js';
 import { makeCase, COLS, ROWS } from './things.js';
-import { COLOURS } from './logic.js';
+import { COLOURS, lookList } from './logic.js';
 import { ACHIEVEMENTS, RipperMesh, part, play, save, statsOf } from './deps.js';
 import { BOND, STICKERS, bondLevel } from '../words.js';
 import { damp } from '../../util.js';
@@ -139,14 +139,16 @@ export default (app) => {
       P = shell(app, 'box', { back: () => app.go('hub', { door: 'box' }) });
       booth = new Booth(app);
       const got = Object.keys(S.data.achievements || {}),
-        ids = STICKERS.slice(1);
+        // none of those that are still a secret; the crests of the Riplords that were beaten come after them
+        ids = lookList('sticker').filter((q) => q.id !== 'none' && !q.secret && !q.given).map((q) => q.id), // prettier-ignore
+        crests = STICKERS.filter((q) => q.startsWith('crest') && S.owned('sticker', q));
       // the first sticker is that of your first Lil Ripper, the others are for what you have done
       const own = list[0]?.paint,
         sticker = (a) => {
           const n = Math.max(0, ACHIEVEMENTS.findIndex((q) => q.id === a)); // prettier-ignore
           return { id: ids[n % ids.length], colour: COLOURS[(n * 3) % 10] };
         };
-      kase = makeCase([...(own ? [{ id: own.sticker === 'none' ? 'star' : own.sticker, colour: own.a }] : []), ...got.map(sticker)]); // prettier-ignore
+      kase = makeCase([...(own ? [{ id: own.sticker === 'none' ? 'star' : own.sticker, colour: own.a }] : []), ...got.map(sticker), ...crests.map((q, i) => ({ id: q, colour: COLOURS[(i * 3 + 1) % 10] }))]); // prettier-ignore
       kase.root.position.set(app.square.x, app.square.y, app.square.z);
       app.scene.add(kase.root);
       host = el('div.wells');

@@ -14,12 +14,16 @@
 //     climbs    ways up to a deck or a roof, as CLIMBS in habits.js. Without one nobody goes up there
 //     tight     indoors: narrow ways, no wide corners           front   { tag or id: [side, ahead] } where they get up from a seat
 //     skip      ids of stands of the place nobody uses
+//     riplord   the one of this region, RIPLORD of people.js: like one of `people`, and
+//                 at      [[id of a seat or stand, act, seconds, { with }?], ..]  their place, all day. Nobody else uses it
+//                 early   three lines for who comes too soon      ready  at the bowl      beaten  afterwards      card { line }
+//               Nothing else is written down for them. When they are ready everybody comes to the bowl (gather.js)
 //     mindAt    the seat of whoever looks after the baby        dogs    true: the two dogs live here (dogs.js)
 //   }
 //
 // The home only says `folk: true`: who is there changes every quarter of an hour (house.js).
 import * as H from './habits.js';
-import { NEIGHBOURS } from './neighbours.js';
+import * as N from './neighbours.js';
 import { LINES } from './words.js';
 import { casual, says } from '../cup/rivals.js';
 import { homeTown } from './house.js';
@@ -39,7 +43,8 @@ export const ALLEY = {
   spot: 'yard',
   bowl: true,
   cast: true,
-  people: NEIGHBOURS,
+  people: N.NEIGHBOURS,
+  riplord: N.RIPLORD, // Tomoe
   words: LINES,
   cat: 'p07',
 };
@@ -47,8 +52,14 @@ const EMPTY = { spot: null, bowl: false, cast: [], people: [], rounds: {}, chats
 export function townOf(place, me, now = 0) {
   const f = place.name === 'home' ? homeTown(me, now) : place.folk;
   // a bare place to try things in gets the alley's people, and a bowl of ours
-  if (!f) return { ...ALLEY, bowl: place.name === 'alley' };
-  return { ...EMPTY, ...f, rounds: { any: H.ROUNDS.any, ...f.rounds }, pace: { any: H.PACE.any, ...f.pace } };
+  if (!f) return lorded({ ...ALLEY, bowl: place.name === 'alley' });
+  return lorded({ ...EMPTY, ...f, rounds: { any: H.ROUNDS.any, ...f.rounds }, pace: { any: H.PACE.any, ...f.pace } });
+}
+/** the Riplord is one of the people, and has a round of their own */
+function lorded(town) {
+  const l = town.riplord;
+  if (!l) return town;
+  return { ...town, people: [...town.people.filter((p) => p.id !== l.id), l], rounds: { ...town.rounds, [l.id]: l.at }, duelists: town.duelists.filter((id) => id !== l.id) }; // prettier-ignore
 }
 /** what somebody battles with, or null for who only talks. who: an entry of cast/ or of people */
 export function seatOf(who) {

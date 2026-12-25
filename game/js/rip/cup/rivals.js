@@ -33,7 +33,7 @@ const R = (id, core, name, style, skill, [a, b, c, pattern, sticker], gear, cord
     const [crown, weight, tip] = g.split(' ');
     return {
       person: id,
-      ripper: { id: 'cup-' + id, name, core, crown, weight, tip, paint: { a, b, c, pattern, sticker }, bond: bond(i, skill[i]), wins: 0, losses: 0 }, // prettier-ignore
+      ripper: { id: 'cup-' + id, name, core, crown, weight, tip, paint: { a, b, c, pattern, sticker, finish: 'clay', trail: 'none', topper: 'none' }, bond: bond(i, skill[i]), wins: 0, losses: 0 }, // prettier-ignore
       cord: cord.split(' ')[i],
       skill: skill[i] + (i ? 0 : 0.08), // the First Cup
       style,

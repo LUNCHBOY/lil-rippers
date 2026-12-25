@@ -24,10 +24,9 @@ export function lead(r, o, out) {
 }
 /** traits that make it quicker here and now, ×: for leaning and for running */
 function pace(B, r, k, o, d) {
-  const Q = T.ripTrait;
-  if (k.trait === 'bee') return B.bag.chainT ? 1 + Q.bee * min(6, B.bag.chain) : 1;
-  if (k.trait === 'raptor') return o.whole < 0.4 && o.alive ? 1 + Q.raptor : 1;
-  if (k.trait === 'horse') return d > 0.72 * B.land.foot ? 1 + Q.horse : 1;
+  if (k.trait === 'bee') return B.bag.chainT ? 1 + k.traitK * min(6, B.bag.chain) : 1;
+  if (k.trait === 'raptor') return o.whole < 0.4 && o.alive ? 1 + k.traitK : 1;
+  if (k.trait === 'horse') return d > 0.72 * B.land.foot ? 1 + k.traitK : 1;
   return 1;
 }
 /** one tick. o: the other one. i: its input, or null when nobody steers. f: { tx, tz } where the other one is, measured before anything moved */
@@ -95,7 +94,7 @@ export function stepBody(B, r, k, o, i, f) {
           (max(0.2, 1 + (tip.climb - 1) * (L.lows.length > 1 ? M.steep : 1)) * hold +
             (d > FOOT ? 0 : tip.mid * M.mid * ctl * slick)) *
           (r.thrown && d <= FOOT ? M.skim : 1),
-        glide = k.trait === 'gull' ? T.ripTrait.gull : 1;
+        glide = k.trait === 'gull' ? k.traitK : 1;
       L.slope(r.x, r.z, g2);
       rise = g2.gx * r.vx + g2.gz * r.vz;
       ax -= g2.gx * slope;
@@ -400,7 +399,7 @@ export function wobbleBy(r, k, x, z, much) {
   if (l < 1e-6) return;
   const q =
     (((much * k.weight.kick) / sqrt(k.life)) *
-      (k.trait === 'cat' ? T.ripTrait.cat : k.trait === 'sealion' ? T.ripTrait.sealion : 1)) /
+      (k.trait === 'cat' || k.trait === 'sealion' ? k.traitK : 1)) /
     l;
   r.tiltX += x * q;
   r.tiltZ += z * q;
@@ -436,12 +435,12 @@ function balance(B, r, k, ctl, push) {
   t = n;
   if (B.bag.phase === 2) {
     let cost = (k.tip.drain / S.life) / k.life + S.run * v2 + S.lean * push;
-    if (r.hot && r.mv > 10) cost *= 0.3;
+    if (r.hot && (r.mv - 1) % 20 >= 10) cost *= 0.3; // while its signature burns
     if (k.trait === 'colibri') {
       const o = B.rippers[1 - r.seat],
         x = o.x - r.x,
         z = o.z - r.z;
-      if (x * x + z * z > 0.25) r.whole = min(1, r.whole + T.ripTrait.colibri * DT);
+      if (x * x + z * z > 0.25) r.whole = min(1, r.whole + k.traitK * DT);
     }
     if (r.feed) r.whole = min(1, r.whole + r.feedK * DT);
     if (r.ground && t > S.scrape * 0.7) cost += S.drag * (t / S.scrape);

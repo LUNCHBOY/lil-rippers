@@ -168,7 +168,7 @@ export const DEED_HEADS = {
           .scale(e * 0.78, 0.78, 0.78)
           .turn('x', 0.1),
       );
-      nightcap(s);
+      if (!s.hat) nightcap(s);
       s.pop();
     },
   },
@@ -242,38 +242,52 @@ export const DEED_HEADS = {
       if (!bare) basket(s, 1.0, -0.74, -0.42, 1);
     },
   },
+  // as it is carried through the streets at a festival: a long friendly snout, a mane like flames, whiskers, horns with a branch
   dragon: {
     pupil: [0.6, 0.72, 0.34, 0],
     rest: [0, -0.06],
-    skull: () => melt(0.24, egg(0, 0.12, -0.04, 0.86, 0.72, 0.74), rod([0, -0.18, 0.3], [0, -0.2, 0.74], 0.52, 0.42)),
+    skull: () => melt(0.2, egg(0, 0.14, -0.08, 0.8, 0.68, 0.7), rod([0, -0.22, 0.3], [0, -0.24, 0.84], 0.5, 0.4), twin(egg(0.2, 0, 1.12, 0.17, 0.14, 0.15))), // prettier-ignore
     draw(s, h, bare = false) {
       const f = this.skull(),
         e = bare ? 1 : -1;
-      s.net(f, BOX(1.05, -0.9, 1, -0.95, 1.3), h, S.fur, [S.pale, (x, y, z) => -0.34 - y + 0.08 * z]);
+      s.net(f, BOX(1.05, -0.9, 1, -0.95, 1.4), h, S.fur, [S.pale, (x, y, z) => -0.36 - y + 0.08 * z]);
       s.both(() => {
-        // gold, naturally
-        s.tube(smooth([[0.36, 0.62, -0.12], [0.6, 1.0, -0.22], [0.58, 1.36, -0.3], [0.86, 1.68, -0.28]], 3), (t) => 0.18 * (1 - t) + 0.03, S.x1, 8); // prettier-ignore
-        s.push(T().move(0.72, -0.02, -0.12).turn('z', -1.25).turn('x', -0.25));
-        upright(s, poly([[-0.24, 0, 0.05], [-0.36, 0.52, 0.03], [-0.1, 0.4, 0.05], [0.02, 0.68, 0.03], [0.14, 0.38, 0.05], [0.36, 0.44, 0.03], [0.24, 0, 0.05]], 0.5), S.mark, { lift: (x) => -abs(x) * 0.2 }); // prettier-ignore
+        // horns: thick, round at the end, one branch
+        s.tube(smooth([[0.34, 0.6, -0.16], [0.52, 0.98, -0.3], [0.78, 1.26, -0.46], [0.84, 1.52, -0.44]], 3), (t) => 0.15 - 0.06 * t, S.x1, 8); // prettier-ignore
+        s.tube([[0.56, 1.0, -0.32], [0.46, 1.24, -0.2], [0.5, 1.4, -0.16]], (t) => 0.1 - 0.035 * t, S.x1, 7); // prettier-ignore
+        // the mane: locks that all end in a curl, from the brow round the cheeks to the chin
+        for (const [a, l, r] of [
+          [1.12, 0.46, 0.2],
+          [0.66, 0.62, 0.22],
+          [0.2, 0.66, 0.23],
+          [-0.26, 0.62, 0.22],
+          [-0.72, 0.48, 0.2],
+        ]) {
+          // prettier-ignore
+          const [u, v] = [cos(a), sin(a)],
+            at = (k, turn, z) => [u * k - v * turn, 0.02 + v * k * 0.92 + u * turn, z];
+          s.tube(smooth([at(0.62, 0, -0.1), at(0.62 + l * 0.5, 0.02, -0.3), at(0.62 + l * 0.86, 0.16, -0.42), at(0.62 + l * 0.8, 0.32, -0.42)], 2), (t) => r * (1 - t) ** 0.7 + 0.035, S.mark, 7); // prettier-ignore
+        }
+        // brows that are always a little surprised at how well it goes
+        s.push(T().move(0.42, 0.62, 0.34).turn('z', 0.16).turn('x', -0.4));
+        s.ball(0.2, 0.085, 0.09, S.mark, 10, 6);
         s.pop();
-        mark(s, f, [0.19, 0.02, 1.1], [0.075, 0.05], 0.5, S.mark, { out: leaf, lift: 0.012 });
-        blush(s, f, [0.74, -0.12, 0.62]);
-        if (bare) return;
-        // wings, for the look of it
-        s.push(T().move(0.7, 0.3, -0.62).turn('z', -0.95).turn('x', -0.2).scale(1.15));
-        wing(s);
-        s.pop();
+        mark(s, f, [0.18, 0.06, 1.3], [0.065, 0.045], 0.4, S.mark, { from: [0, 0, 0.3], out: leaf, lift: 0.012 });
+        blush(s, f, [0.74, -0.1, 0.62]);
+        // whiskers, longer than sensible
+        s.tube(smooth([[0.3, -0.12, 1.08], [0.72, -0.2, 1.16], [1.12, 0.02, 1.0], [1.36, 0.36, 0.86], [1.24, 0.56, 0.84]], 3), (t) => 0.05 - 0.022 * t, S.x1, 5); // prettier-ignore
       });
-      // a crest like a small crown
-      for (const [y, z, k] of [[0.78, 0.22, 0.8], [0.82, -0.06, 1], [0.72, -0.4, 0.85]]) s.tube([[0, y - 0.08, z], [0, y + 0.34 * k, z - 0.12]], (t) => 0.14 * k * (1 - t) + 0.015, S.x1, 6); // prettier-ignore
-      stroke(s, f, [[-0.3, -0.34], [-0.22, -0.42], [-0.08, -0.46], [0.06, -0.46], [0.2, -0.42], [0.31, -0.32]], 0.034, S.pupil); // prettier-ignore
-      eyes(s, f, [0.48, 0.24, 0.76], [0.29, 0.33]);
+      // the mane goes on over the head, low enough for a hat
+      for (const [z, k] of [[-0.34, 1], [-0.62, 1.1]]) s.tube([[0, 0.6, z], [0, 0.92 * k ** 0.5, z - 0.14], [0, 0.9, z - 0.42]], (t) => 0.24 * (1 - t) + 0.03, S.mark, 7); // prettier-ignore
+      s.tube(smooth([[0, -0.6, 0.72], [0.03, -0.8, 0.8], [0, -0.92, 0.94]], 2), (t) => 0.12 * (1 - t) + 0.02, S.mark, 6); // prettier-ignore
+      stroke(s, f, [[-0.32, -0.28], [-0.24, -0.38], [-0.09, -0.43], [0.06, -0.43], [0.22, -0.38], [0.33, -0.26]], 0.034, S.pupil); // prettier-ignore
+      eyes(s, f, [0.48, 0.26, 0.76], [0.28, 0.32]);
       // behold: fire
       s.push(
         T()
-          .move(e * 0.56, -0.2, 1.2)
+          .move(e * 0.5, -0.24, 1.26)
           .turn('z', e * -0.4)
-          .scale(0.85),
+          .scale(0.8),
       );
       flame(s);
       s.pop();
@@ -400,20 +414,6 @@ export const basket = (s, r, y0, y1, k = 1) => {
   }
 };
 /** half of what one needs to fly */
-export const wing = (s) => {
-  const f = { lift: (x, y) => -abs(x) * 0.12 };
-  upright(s, poly([[-0.09, -0.05, 0.03], [-0.42, 0.52, 0.04], [-0.2, 0.52, 0.06], [-0.16, 0.86, 0.04], [0.04, 0.66, 0.06], [0.24, 0.96, 0.04], [0.3, 0.4, 0.1], [0.12, -0.05, 0.03]], 0.5), S.x1, f); // prettier-ignore
-  s.tube(
-    [
-      [0.08, -0.06, 0.02],
-      [0.3, 0.42, 0.04],
-      [0.25, 1.02, 0.03],
-    ],
-    (t) => 0.085 - 0.05 * t,
-    S.fur,
-    6,
-  );
-};
 export const flame = (s, k = 1) => {
   s.push(T().scale(k));
   const drop = (q, z) => curve([[-0.02, 0], [-0.17, 0.13], [-0.13, 0.3], [-0.02, 0.36], [0.03, 0.56], [0.15, 0.34], [0.18, 0.14], [0.02, 0]], 4).map(([x, y]) => [x * q, y * q + z]); // prettier-ignore

@@ -1,0 +1,67 @@
+// The hill the Buddha sits in: the niche, the wall the Nine Turns climb, the nose of rock with the tunnel, the side over the stream, and what closes the
+// valley round the village. One wall of crag() after the other, from left to right as one looks at them.
+import { crag, fern, tuft, vines, boulder, hash, noise, grid, tone, mix } from './rock.js';
+import { C } from './look.js';
+import { Y, FEET, TUNNEL, EAST, WEST, TOPEAST, COURT, QUAY, TURN, laneY, laneZ } from './plan.js';
+const { max, min, sin, cos, PI, floor } = Math;
+export const leanW = (y) => max(0, y - Y.f) * (TURN.lane / TURN.rise),
+  leanE = (y) => max(0, y - Y.f) * 0.215;
+/** plants on a face: every so often a fern, a cushion or a curtain of vines on the edge of a layer */
+function green(out, face, o) {
+  const { u0 = 0, u1 = face.L, y0, y1, n, seed = 1, keep } = o;
+  for (let i = 0; i < n; i++) {
+    const u = u0 + (u1 - u0) * hash(i, seed, 1),
+      y = y0 + (y1 - y0) * hash(i, seed, 2),
+      k = hash(i, seed, 3),
+      [x, h, z, nx, nz] = face.at(u, y, 0.3);
+    if (keep && !keep(x, h, z)) continue;
+    if (k < 0.5) fern(out, x, h, z, 0.45 + k, { nx, nz, seed: i, n: 5 });
+    else if (k < 0.78) vines(out, x, h, z, nx, nz, 1 + k * 1.6, 1.6 + 4 * hash(i, seed, 4), 4, i);
+    else tuft(out, x, h, z, 0.35 + 0.4 * hash(i, seed, 5), { n: 2, m: 'thin', dabs: 0, seed: i });
+  }
+}
+/** a flat piece of the hill's top, grown over */
+const turf = (out, P, y, c = C.moss) => out.poly(P.map(([x, z]) => [x, y, z]).reverse(), { m: 'ground', c, s: 'earth' });
+export function west(out) {
+  const a = crag(out, [[-40, 17], [-34, 13.4], [-31, 13.8], [-26, 12.2], [-26, -9]], { y0: -1.4, y1: 43, back: leanW, seed: 3, amp: 1.5, w: 2.1, keep: (x, y, z) => x < -26.4 || y > 32.5 }), // prettier-ignore
+    b = crag(out, [[-26.4, 11.9], [-24.6, 11.3], [-24.6, 6.6]], { y0: -1.4, y1: Y.t, back: leanW, seed: 5, amp: 1.0, ends: 0.4 }),
+    p = crag(out, [[-15, 6.6], [-15, 11.0], [-13.4, 11.7], [-11.9, 11.2]], { y0: 0, y1: Y.t, back: leanW, seed: 8, amp: 0.8, w: 1.2, ends: 0.3 }), // prettier-ignore
+    q = crag(out, [[-11.9, 11.2], [-11.4, 9.4], [-11.4, -15]], { y0: 0, y1: Y.t, back: leanW, seed: 9, amp: 0.7, w: 1.9, ends: 0.3, moss: 0.7 }); // prettier-ignore
+  green(out, a, { u1: a.L - 21, y0: 5, y1: 40, n: 34, seed: 2 });
+  green(out, b, { y0: 4, y1: 33, n: 10, seed: 4 });
+  green(out, p, { u0: 4, y0: 6, y1: 33, n: 12, seed: 6 });
+  green(out, q, { u0: 1, u1: 12, y0: 4, y1: 33, n: 14, seed: 7 });
+}
+export function east(out) {
+  const T = TUNNEL,
+    lo = Y.f + T.h + 0.35,
+    // the niche's right side, with the way out of the tunnel left open
+    n0 = crag(out, [[11.4, -22], [11.4, T.z0 - 0.35]], { y0: 0, y1: Y.t, back: (y) => (y < 7 ? 0 : (y - 7) * 0.26), seed: 11, amp: 0.7, w: 1.9, ends: 0, moss: 0.7 }), // prettier-ignore
+    n1 = crag(out, [[11.4, T.z0 - 0.35], [11.4, T.z1 + 0.35]], { y0: lo, y1: 15, seed: 12, amp: 0.7, ends: 0, w: 1 }),
+    n2 = crag(out, [[11.4, T.z1 + 0.35], [11.7, 11.4], [12.9, 13.4], [14.8, 14.3], [16.7, 13.7], [17.6, 11.8], [17.6, T.z1 + 0.35]], { y0: -1.4, y1: 15, back: (y) => max(0, y - 5) * 0.12, seed: 13, amp: 0.9, w: 1.3, ends: 0 }), // prettier-ignore
+    n3 = crag(out, [[17.6, T.z1 + 0.35], [17.6, T.z0 - 0.35]], { y0: Y.g + T.h + 0.35, y1: 15, seed: 14, amp: 0.7, ends: 0, w: 1 });
+  turf(out, [[11, 4], [18, 4], [18, 8.4], [17.6, 12.2], [16.4, 12.6], [14.8, 13], [13, 12.2], [11.8, 10.4], [11.2, 8.6]], 14.96); // prettier-ignore
+  // above it the great wall, and round the corner the side over the stream
+  const up = crag(out, [[11.4, 8.2], [13.4, 8.6], [17.4, 7.0]], { y0: 14.6, y1: Y.t, back: leanE, seed: 16, amp: 1.1, w: 1.5, ends: 0.2 }), // prettier-ignore
+    m = crag(out, [[17.4, T.z0 - 0.35], [24, 5.8]], { y0: -1.4, y1: Y.t, back: leanE, seed: 17, amp: 0.9, w: 1.4, ends: 0.2, hardY: [Y.f] }),
+    s = crag(out, [[24, 5.8], [24.5, -2], [24, -9], [24.6, -17], [24.1, -26]], { y0: -1.4, y1: Y.t, back: (y) => leanE(y) * 0.98, seed: 19, amp: 0.8, w: 1.7, ends: 0.2 }); // prettier-ignore
+  green(out, n0, { u0: 15, y0: 5, y1: 33, n: 14, seed: 12 });
+  green(out, n2, { y0: 4, y1: 14.5, n: 14, seed: 13 });
+  green(out, up, { y0: 17, y1: 33, n: 8, seed: 14 });
+  green(out, m, { y0: 6, y1: 33, n: 12, seed: 15 });
+  green(out, s, { y0: 4, y1: 33, n: 22, seed: 16 });
+  for (const [x, z, k] of [[12.4, 9.2, 0.9], [14.2, 11.6, 1.1], [16.6, 11.2, 0.8], [16.9, 8.4, 0.7]]) tuft(out, x, 15, z, k, { seed: x }); // prettier-ignore
+  vines(out, 12.6, 15, 12.6, -0.6, 0.8, 2.4, 6.5, 10, 2);
+  vines(out, 16.8, 15, 12.2, 0.8, 0.6, 2.0, 5.5, 8, 3);
+}
+/** what closes the valley: the head of the stream, the hill behind the village and on its right */
+export function round(out) {
+  const f = crag(out, [[23.4, -24], [27, -25.2], [33, -25.4], [38, -23.4]], { y0: -1.4, y1: 27, back: (y) => max(0, y) * 0.2, seed: 21, amp: 1.3, w: 1.9 }), // prettier-ignore
+    g = crag(out, [[38, -24.4], [36.8, -17], [36.2, -9.6]], { y0: -1.4, y1: 13, back: () => 0, seed: 22, amp: 0.9, w: 1.7 }),
+    h = crag(out, [[36.2, -9.6], [42, -10.8], [50, -11.4], [58, -11.0], [66.6, -11.6]], { y0: 0, y1: 8, back: (y) => max(0, y - 1.5) * 0.35, seed: 23, amp: 1.0, w: 1.8 }), // prettier-ignore
+    e = crag(out, [[66.4, -12.6], [66.0, -2], [66.8, 8], [66.2, 15], [70, 24], [72, 36]], { y0: -1.4, y1: 15, back: () => 0, seed: 24, amp: 1.4, w: 2.2 }); // prettier-ignore
+  green(out, f, { y0: 3, y1: 26, n: 20, seed: 21 });
+  green(out, g, { y0: 3, y1: 12, n: 12, seed: 22 });
+  green(out, h, { y0: 3, y1: 7.5, n: 20, seed: 23 });
+  green(out, e, { y0: 3, y1: 14, n: 20, seed: 24 });
+}

@@ -1,10 +1,16 @@
 // The alley as a map document: a list of pieces for game/js/map/build.js. Pure, runs in node (tests/alley.test.mjs).
 import { KIT } from '../../map/kit.js';
-import { HOUSES, BOWL_AT, before } from './plan.js';
+import { HOUSES, BOWL_AT, HIDDEN, before } from './plan.js';
 import { C, SKY } from './look.js';
 import { HOUSE } from './houses.js';
 import { THINGS } from './things.js';
 Object.assign(KIT, HOUSE, THINGS);
+KIT['c.piece'] ||= {
+  label: 'A piece',
+  defaults: { size: [1, 1, 1] },
+  options: {},
+  build: (it, out) => it.draw(out, it),
+}; // as in cities/kit/build.js
 /** what everything is called, and what it sounds and feels like underfoot */
 export const SURF = {
   ground: { label: 'the lane', mat: 'pave', call: false },
@@ -55,7 +61,7 @@ const items = [
   house('hall', { wall: '#c98a63', front: 'hall', lowH: 3.9, roof: { kind: 'front', rise: 1.9, over: 0.8 } }),
   house('lattice', { wall: C.plaster, up: 0.6, front: 'lattice', upper: 'latticeUp', pent: { y: 2.7, out: 0.8, rise: 0.5 }, roof: { rise: 1.1 } }),
   house('store', { wall: '#8f5247', front: 'store', roof: { kind: 'shed', rise: 0.6 } }),
-  house('shutter', { wall: '#e9bf86', up: 0.5, front: 'shutter', upper: 'shutterUp', pent: { y: 2.7, out: 0.8, rise: 0.5 }, roof: { rise: 1.1 } }),
+  house('shutter', { wall: '#e9bf86', recess: 1.45, up: 0.5, front: 'lanterns', upper: 'shutterUp', pent: { y: 2.7, out: 0.8, rise: 0.5 }, roof: { rise: 1.1 } }),
   house('sento', { wall: C.white, front: 'sento', roof: { kind: 'front', rise: 1.8, over: 0.9 } }),
   { id: 'steps', kind: 'jsteps', at: [11.6, 0, 1.72], rot: 90, size: [0.95, 2.9, 2.95] },
   { id: 'deck floor', kind: 'jdeck', at: [9.5, 2.9, 2.2], rot: 180, size: [5.8, 0, 4.2], rail: [[-2.9, -0.1], [1.25, 2.9]] },
@@ -84,6 +90,9 @@ const items = [
   tree('tree', 11.1, -3.6, 4.7, 8.8, '#7d9440', '#d0a040', 5),
   { id: 'tree bench', kind: 'jring', at: [11.1, 0, -3.6], size: [0.95, 0.42, 0.95] },
   { id: 'garden', kind: 'jgarden', at: [0, 0, 0] },
+  { id: 'tub', kind: 'jtub', at: HIDDEN['alley.yoyo'].tub, rot: 90 },
+  { id: 'shrine', kind: 'jshrine', at: HIDDEN['alley.shrine'].at, rot: 90 },
+  { id: 'high lantern', kind: 'jhigh', at: [4.5, 6.1, 9.05] },
   tree('maple', -0.75, -3.75, 3.4, 4.4, '#d9683a', '#f0a24a', 9),
   { id: 'chimney', kind: 'jchimney', at: [7.2, 0, -27.5], size: [1.7, 14.5, 1.7] },
   fence('fence home west', -2.35, 17.85, 4.3), fence('fence home east', 3.4, 17.75, 4.5),
@@ -97,7 +106,7 @@ const items = [
     ['plant', 12.2, -0.15, 1.2, 'fern', 0], ['plant', 12.15, -7.2, 1.4, 'bamboo', 0], ['plant', 11.95, -8.35, 1.1, 'tin', 0],
     ['bike', 5.72, -11.6, 1.5708, C.mint, 0.05], ['plant', 5.78, -9.5, 1.0, 'geranium', 0], ['plant', 5.8, -10.0, 0.9, 'tin', 0], ['plant', 5.78, -13.6, 1.1, 'fern', 0], ['plant', 5.78, -14.2, 1.0, 'tin', 0],
     ['plant', 2.62, 0.95, 1.1, 'fern', 0], ['plant', 2.6, 0.45, 0.9, 'tin', 0], ['plant', 2.62, -7.2, 1.0, 'geranium', 0], ['plant', 2.6, -7.7, 1.2, 'fern', 0],
-    ['plant', -0.3, -19.6, 1.3, 'bamboo', 0], ['plant', 7.6, -19.4, 1.3, 'bamboo', 0],
+    ['plant', 7.6, -19.4, 1.3, 'bamboo', 0],
   ] },
   // what the eye meets over the roofs
   { id: 'far', kind: 'jfar', at: [0, 0, 0], cell: 'far', list: [

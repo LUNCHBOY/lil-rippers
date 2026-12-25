@@ -4,16 +4,16 @@ import { open } from '../progress/save.js';
 import * as sound from '../fx/sound.js';
 import * as cup from '../cup/rivals.js';
 export { PARTS, part, statsOf } from '../parts/catalogue.js';
-export { ACHIEVEMENTS } from '../progress/achievements.js';
+export { ACHIEVEMENTS, wayTo } from '../progress/achievements.js';
 export { RipperMesh, part as partMesh, thumb, partThumb, creature } from '../model/ripper.js';
 export const rivals = cup;
 /** a sound of the interface: tick pick back buy deny coin open equip name polish, as loud as Settings says.
- *  A sound that fails never stops a button */
+ *  A sound that fails never stops a button. Returns what plays, or null when there is no such sound */
 export const play = (name, o = {}) => {
   const loud = window.rip?.save?.data?.settings?.sound ?? 1;
   if (!loud) return;
   try {
-    sound.play(name, o);
+    return sound.play(name, o);
   } catch (e) {
     console.warn(e.message);
   }

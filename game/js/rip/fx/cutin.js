@@ -191,7 +191,8 @@ export class Cuts {
         a.m.visible = true;
         a.m.look();
         a.m.u.uT.value = fx.calm ? 0 : a.t;
-        if (a.what === 'sig') this.tear(a, dt);
+        if (a.step) a.step(a, dt);
+        else if (a.what === 'sig') this.tear(a, dt);
         else this.call(a);
       }
     }

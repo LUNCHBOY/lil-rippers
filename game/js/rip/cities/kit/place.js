@@ -57,6 +57,7 @@ export const city =
       dyn: [],
       holds: map.outs.flatMap((o) => o.holds || []),
       edge: C.edge,
+      low: C.low, // the lowest ground: whoever falls 6 m below it is brought back
       doors: C.doors,
       seats: C.seats || [],
       stands: C.stands || [],
@@ -68,6 +69,11 @@ export const city =
       heroAt: C.heroAt,
       arena: C.arena,
       inside: C.inside,
+      riplordAt: C.riplordAt,
+      flow: C.flow, // water that carries you back: roam/sim.js
+      wade: C.wade, // how well one gets on at x, z, y: 1 on land
+      water: C.water, // nobody gets off a boat there: true at x, z
+      secrets: L.secrets,
       update(dt, eye) {
         last = R.r?.info.render.frame ?? 0;
         clock = performance.now();

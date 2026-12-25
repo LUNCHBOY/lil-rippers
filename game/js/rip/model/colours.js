@@ -1,17 +1,20 @@
 // From the three colours somebody picked to the twelve a Lil Ripper is painted with. Whatever they pick has to look chosen: black turns
 // ink, white turns cream, greys lean violet, and three colours that are too alike are pulled apart. Runs in node.
 import { hex, lab, unlab, toHex } from '../../paint/palette.js';
+import { WORLD_COATS, WORLD_FACTORY } from './world-coats.js';
+import { BOSS_COATS, BOSS_FACTORY } from './boss-coats.js';
 const { hypot, max, min } = Math,
   clamp = (v, a, b) => max(a, min(b, v)),
   INK = lab(hex('#241d52')),
   CREAM = lab(hex('#fff1d6')),
   mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-/** the names of the slots a face can have. The last eight belong to the creature */
+/** the names of the slots a face can have. Twelve from the paint, nine that belong to the creature, four to what it has on its head */
 export const S = {
   a: 0, b: 1, c: 2, aD: 3, bD: 4, cD: 5, ink: 6, cream: 7, aL: 8, bL: 9, cL: 10, gold: 11,
   fur: 12, pale: 13, mark: 14, pink: 15, white: 16, pupil: 17, x1: 18, x2: 19, x3: 20,
+  t1: 21, t2: 22, t3: 23, t4: 24,
 }; // prettier-ignore
-export const SLOT_N = 21;
+export const SLOT_N = 25;
 /** the nearest colour that works as flat paint in this light */
 export function tame(h) {
   let q;
@@ -149,7 +152,7 @@ export const FACTORY = {
     bat: { a: '#ffd56b', b: '#fff1d6', c: '#ffd56b' },
     goat: { a: '#1f9c94', b: '#fff1d6', c: '#1f9c94' },
     dumpling: { a: '#f2552c', b: '#fff1d6', c: '#f2552c' },
-    dragon: { a: '#f2552c', b: '#ffd56b', c: '#f2552c' },
+    dragon: { a: '#ff6a55', b: '#fff1d6', c: '#1f9c9c' },
   },
 };
 /** the creatures keep their own coat whatever the crown is painted: fur pale mark pink white pupil x1 x2 */
@@ -180,5 +183,38 @@ export const COATS = {
   bat: ['#48527e', '#7c88b4', '#2f3560', '#ff9a8a', '#fff6e0', '#2a1838', '#f78d80', '#58b8d8', '#ffd56b'],
   goat: ['#d6daea', '#fff8ee', '#5d4a6a', '#ff9f98', '#fffdf4', '#2a1838', '#e2a53c', '#ea4338', '#2fa89c'],
   dumpling: ['#fff0d4', '#ffffff', '#e2bd90', '#ff9c88', '#ffffff', '#2a1838', '#dda659', '#a8703c', '#7fbf5a'],
-  dragon: ['#7e52d8', '#ffdc84', '#5230a4', '#ff9a8a', '#fff6e0', '#2a1838', '#ffc235', '#ff6f2c', '#ffe98a'],
+  // ours: a festival dragon. Ivory, a coral mane, teal below
+  dragon: ['#fff0d8', '#7fd4cb', '#ff6a55', '#ffab9c', '#fffaf0', '#2a1838', '#1f9c9c', '#ff8f2c', '#ffe98a'],
 };
+Object.assign(COATS, WORLD_COATS, BOSS_COATS);
+/** the gear from the places */
+const PLACE_FACTORY = {
+  crown: {
+    churro: { a: '#d98a3d', b: '#8a4a30', c: '#e8447a', pattern: 'plain', sticker: 'none' },
+    fins: { a: '#4fc3c9', b: '#fff1d6', c: '#ff7a59', pattern: 'plain', sticker: 'none' },
+    lotus: { a: '#f58cb0', b: '#fff1d6', c: '#ffd56b', pattern: 'plain', sticker: 'none' },
+    thorn: { a: '#ffc56b', b: '#9a5c3a', c: '#7fae4a', pattern: 'plain', sticker: 'none' },
+    anchor: { a: '#3a5aa8', b: '#fff1d6', c: '#f2552c', pattern: 'plain', sticker: 'none' },
+    umbrella: { a: '#ffd23f', b: '#3f7fd8', c: '#fff1d6', pattern: 'plain', sticker: 'none' },
+  },
+  // a weight wears its second colour first
+  weight: {
+    pretzel: { a: '#fff1d6', b: '#b5622c', c: '#fff1d6' },
+    buoy: { a: '#fff1d6', b: '#f2552c', c: '#3f4bd1' },
+    balloon: { a: '#ffd56b', b: '#f2552c', c: '#4fc3c9' },
+    boulder: { a: '#7b7f9a', b: '#a9adc4', c: '#6fae58' },
+    teacup: { a: '#fff6e6', b: '#8fc9b0', c: '#d9923f' },
+    mug: { a: '#fff1d6', b: '#f2552c', c: '#8a4a30' },
+  },
+  tip: {
+    whisk: { a: '#c98a50', b: '#8a4f34', c: '#f2b23c' },
+    cart: { a: '#4a4a72', b: '#f2552c', c: '#c4c9dc' },
+    chimney: { a: '#f0d6b0', b: '#a8684c', c: '#fff1d6' },
+    tentpeg: { a: '#d9a866', b: '#f2552c', c: '#fff1d6' },
+    paddle: { a: '#d9965a', b: '#f2552c', c: '#fff1d6' },
+    boule: { a: '#aab4cc', b: '#dfe5f2', c: '#f29a3c' },
+  },
+};
+for (const k in PLACE_FACTORY) Object.assign(FACTORY[k], PLACE_FACTORY[k]);
+Object.assign(FACTORY.core, WORLD_FACTORY, BOSS_FACTORY.core);
+Object.assign(FACTORY.crown, BOSS_FACTORY.crown);

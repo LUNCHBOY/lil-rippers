@@ -1,8 +1,10 @@
 // What there is to achieve. test(data, result) is asked after every battle, polish, purchase and cup: data is the save with this one already
-// counted in, result is the battle or null. reward: coins. opens: the parts in the shop that wait for it (their `lock` names it).
+// counted in, result is the battle or null. reward: coins. opens: the parts and looks in the shop that wait for it (their `lock` names it).
 // at(data) -> [so far, needed], for a small bar. Without it there is nothing to count.
 import { BOND, IDS } from '../words.js';
-import { PARTS } from '../parts/catalogue.js';
+import { LOOKS, PARTS } from '../parts/catalogue.js';
+import { secret } from '../secrets/index.js';
+import { PLACE } from '../tour/cities.js';
 import { DEEDS } from './deeds.js';
 
 /** from this force on a hit is a really big one: as hard as they get. Three battles in four have one */
@@ -12,7 +14,7 @@ export const HAIR = 0.12;
 const best = (d) => d.rippers.reduce((a, r) => Math.max(a, r.bond), 0),
   won = (d, id) => (d.cups[id]?.wins || 0) > 0,
   size = (o) => Object.keys(o || {}).length,
-  /** different parts owned, cords and cores too */
+  /** different parts owned, cords and cores too, looks not */
   kinds = (d) => Object.keys(IDS).reduce((a, s) => a + size(d.owned[s]), 0);
 /** counted: true when at() is full */
 const count = (id, name, line, reward, need, f) => ({
@@ -88,19 +90,28 @@ const LIST = [
   count('hello', 'Hello', 'Finish an online battle', 60, 1, (d) => d.stats.online),
   count('regular', 'Regular', 'Finish 10 online battles', 120, 10, (d) => d.stats.online),
 ];
-// what waits until words.js knows the creatures
-const has = (id) => IDS.core.includes(id);
-if (IDS.core.length >= 24) LIST.push(count('all', 'Everybody', 'Own all 24 kinds of Lil Ripper', 1000, 24, (d) => new Set(d.rippers.map((r) => r.core)).size)); // prettier-ignore
+const ALL = PARTS.core.length; // without those of the Riplords
+LIST.push(count('all', 'Everybody', `Own all ${ALL} kinds of Lil Ripper`, 1000, ALL, (d) => new Set(d.rippers.map((r) => r.core)).size)); // prettier-ignore
 for (const { id, name, line, reward, at } of DEEDS)
-  if (has(id)) LIST.push({ id, name, line, reward, ...(at && { at }), test: (d) => !!d.deeds.done[id] });
+  LIST.push({ id, name, line, reward, ...(at && { at }), test: (d) => !!d.deeds.done[id] });
 
 export const ACHIEVEMENTS = Object.freeze(
-  LIST.map((a) => Object.freeze({ ...a, opens: Object.values(PARTS).flat().filter((p) => p.lock === a.id) })),
+  LIST.map((a) => Object.freeze({ ...a, opens: [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()).filter((p) => p.lock === a.id) })),
 ); // prettier-ignore
 export const achievement = (id) => ACHIEVEMENTS.find((a) => a.id === id);
-/** how you come by something that cannot be bought yet, or never: { line, at: [so far, needed] or null }. For every locked part, on any screen */
+const nameOf = (place) => PLACE[place]?.name || { home: 'At home', alley: 'The alley' }[place] || '';
+/** How you come by something that cannot be bought yet, or never: { line, at: [so far, needed] or null, name, place, placeName }.
+ *  For every locked part and look, on any screen. name, place and placeName are '' when it has nothing to do with a place */
 export function wayTo(p, data) {
+  const s = p?.secret && secret(p.secret);
+  if (s) {
+    const have = s.kind === 'gather' ? [0, 1, 2, 3, 4].filter((i) => (data?.bits?.[s.id] || 0) & (1 << i)).length : 0;
+    return { line: s.hint, at: have ? [have, 5] : null, name: s.name, place: s.place, placeName: nameOf(s.place) };
+  }
+  if (p?.lock === 'riplord' && p.given)
+    return { line: 'Beat the Riplord there', at: null, name: '', place: p.place, placeName: nameOf(p.place) };
   const a = p?.lock && achievement(p.lock),
-    at = a?.at && data ? a.at(data) : null;
-  return { line: p?.where || a?.line || 'Not here yet', at: at && at[1] > 1 ? at : null };
+    at = a?.at && data ? a.at(data) : null,
+    place = p?.city || '';
+  return { line: p?.where || a?.line || 'Not here yet', at: at && at[1] > 1 ? at : null, name: a?.name || '', place, placeName: nameOf(place) }; // prettier-ignore
 }

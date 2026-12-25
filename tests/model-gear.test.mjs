@@ -7,9 +7,14 @@ import { BODIES } from '../game/js/rip/model/bodies.js';
 import { shades, SLOT_N, COATS, FACTORY } from '../game/js/rip/model/colours.js';
 import { TOUR } from '../game/js/rip/model/tour-heads.js';
 import { DEEDS } from '../game/js/rip/model/deed-heads.js';
+import { WORLD } from '../game/js/rip/model/world-heads.js';
+import { BOSSES } from '../game/js/rip/model/boss-heads.js';
+import { TOPS, FIT, crownOf } from '../game/js/rip/model/toppers.js';
+import { DRAWN, FORMULA } from '../game/js/rip/model/drawn.js';
+import { FINISHES as FINISH } from '../game/js/rip/model/finishes.js';
 import { DANCE } from '../game/js/rip/model/dances.js';
 import { N, EYES } from '../game/js/rip/model/poses.js';
-import { IDS } from '../game/js/rip/words.js';
+import { IDS, PATTERNS, FINISHES, TOPPERS } from '../game/js/rip/words.js';
 const BOX = {
     crown: [0.152, 0.06, 0.125],
     weight: [0.142, 0.024, 0.086],
@@ -21,6 +26,7 @@ let bad = 0;
 const heaviest = {};
 for (const slot of ['crown', 'weight', 'tip', 'cord'])
   for (const id of IDS[slot]) {
+    if (id.startsWith('boss_')) continue; // tests/model-boss.test.mjs
     const s = new Soup();
     assert.ok(GEAR[slot][id], `${slot} ${id} is missing`);
     GEAR[slot][id](s);
@@ -70,7 +76,8 @@ const weigh = (draw) => {
   return g.count;
 };
 // also those the rules do not know yet
-for (const id of new Set([...IDS.core, ...TOUR, ...DEEDS])) {
+for (const id of new Set([...IDS.core, ...TOUR, ...DEEDS, ...WORLD])) {
+  if (BOSSES.includes(id)) continue; // tests/model-boss.test.mjs
   assert.ok(HEADS[id] && SEAT[id] && BODIES[id] && COATS[id] && FACTORY.core[id], `${id} is missing`);
   // its dance ends where it begins, and never asks for anything but numbers and faces there are
   for (let b = 0; b < 8; b += 0.05) {
@@ -82,6 +89,13 @@ for (const id of new Set([...IDS.core, ...TOUR, ...DEEDS])) {
       assert.ok(Number.isFinite(o[k]), `${id} trips at ${b}: ${k}`);
     assert.ok(Math.abs(o.aside) < 1.2 && o.up < 2 && o.up > -1, `${id} leaves the picture at ${b}`);
   }
+  // one point that missed the head is a line right across the screen
+  const h = new Soup();
+  HEADS[id].draw(h, 0.16);
+  assert.ok(
+    h.finish(50).position.every((v) => Math.abs(v) < 2.4),
+    `${id} has a point far away`,
+  );
   const head = weigh((s) => HEADS[id].draw(s, 0.16)),
     B = BODIES[id];
   heaviest.core = Math.max(heaviest.core || 0, head + 400); // and the seat it sits in
@@ -91,6 +105,19 @@ for (const id of new Set([...IDS.core, ...TOUR, ...DEEDS])) {
   if (process.argv.includes('-v')) console.log(`     ${id}: head ${head} triangles, on its feet ${figure}`);
   assert.ok(figure < 40000, `${id} is too heavy: ${figure}`);
 }
+// what it can wear, on its head and on its crown
+let most = 0;
+for (const id of TOPPERS.slice(1)) {
+  assert.ok(TOPS[id], `no topper ${id}`);
+  const n = weigh((s) => TOPS[id].draw(s));
+  assert.ok(n <= 400, `${id} is too heavy: ${n}`);
+  most = Math.max(most, n);
+}
+for (const id of IDS.core) if (!BOSSES.includes(id)) assert.ok(FIT[id], `no place for a hat on ${id}`);
+crownOf(new Soup(), 'nobody', 'nothing');
+for (const id of PATTERNS.slice(1)) assert.ok(DRAWN.includes?.(id) || id in DRAWN || id in FORMULA, `no pattern ${id}`);
+for (const id of FINISHES) assert.ok(FINISH[id], `no finish ${id}`);
+heaviest.core += most;
 const all = heaviest.crown + heaviest.core + heaviest.weight + heaviest.tip;
 if (process.argv.includes('-v')) console.log('     the heaviest Lil Ripper there can be:', all);
 assert.ok(all < 12000, `a Lil Ripper of ${all} triangles`);

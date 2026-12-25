@@ -21,8 +21,12 @@ import { GEARS } from './room.js';
 import { thumb as bowl } from '../arena/bowl.js';
 import { NAMES } from '../arena/names.js';
 import { server, openRoom, joinRoom } from './connect.js';
-import { getStroll } from './stroll.js';
+import { putBout, EVERY } from './bout.js';
+import { OUT } from './where.js';
+import { enter as befriend, goTo, wants } from './friends.js';
+import { townOf } from '../folk/town.js';
 import { wipe } from '../roam/wipe.js';
+export { friends, onFriends, goTo, ask, asked, wants, watch } from './friends.js';
 const KEEP = 'rip-room', // in this tab only: which room, and what proves that we are who we were
   ASKED = 'rip-asked', // in this tab only: the room of the link somebody came with, who has to make a Lil Ripper first
   HERE = /^(localhost|127\.0\.0\.1|\[::1\])$/,
@@ -53,6 +57,17 @@ const KEEP = 'rip-room', // in this tab only: which room, and what proves that w
     version: () => 'Somebody has another version',
     slow: () => 'You were away too long',
   },
+  // what happens to a question. Nothing is said about our own: that can be read where we have pressed
+  DARES = {
+    ask: (n) => `${n} wants to battle`,
+    yes: (n) => `${n} says yes`,
+    wait: (n) => `${n} is busy, and sees it afterwards`,
+    late: (n) => `No answer from ${n}`,
+    no: (n) => `Not now, says ${n}`,
+    cup: () => 'Not while the cup is on',
+  },
+  // screens of the game, as the others read them
+  DOES = { shop: 'shop', box: 'box', bench: 'bench', online: 'online', cup: 'cup' },
   NOFIT = { late: 'Too late. You keep what you have on', out: 'You are out', part: 'That does not fit there', owned: 'That part is not yours', busy: 'One at a time' }, // prettier-ignore
   WORD = Object.fromEntries([...SLOTS, CORD].map((s) => [s.id, s.name]));
 // ---------- the room we are in. It outlives the page ----------
@@ -72,9 +87,58 @@ function clock() {
     if (!room) return;
     // the page is behind another one: the battle goes on, with nobody at the cord
     if (document.hidden && room.game?.seat >= 0 && !on.app.hold) room.game.session.advance(dt, []);
+    whereNow(on.app, room);
+    show(on.app, room, dt);
     room.tick();
   };
 }
+// ---------- where we are, for the others ----------
+let hereWas = '';
+/** twenty times a second somebody looks whether it is still true. Only what is new goes out (room.js) */
+function whereNow(app, room) {
+  const { name, screen } = app,
+    me = name === 'roam' || name === 'hub' ? screen?.me : null,
+    now = name === 'battle' ? screen?.now : null;
+  // on the way from one to the next: what was said last is true until we are there
+  if (name === 'roam' || name === 'hub' ? !me : name === 'battle' && !now && !room.game) return;
+  const key = `${name} ${app.place?.name} ${me?.ride || ''} ${me?.seat || 0} ${room.game?.match || ''} ${!!now} ${room.id}`;
+  if (key === hereWas) return;
+  hereWas = key;
+  const w = { at: app.place?.name || '', do: DOES[name] || 'menu' };
+  if (me?.ride) Object.assign(w, { do: 'ride', ride: me.ride, seat: me.seat || 0 });
+  else if (me) w.do = 'walk';
+  else if (name === 'battle') {
+    w.do = (room.game ? room.game.seat : (now?.me ?? 0)) < 0 ? 'watch' : 'battle';
+    const s = !room.game && now && !now.session.online && now.me >= 0 && now.seats[1 - now.me];
+    if (s) w.foe = { id: s.person?.id || s.person, name: s.name, ripper: s.ripper };
+  }
+  room.whereabouts(w);
+  // the bench or the shop may have changed what we play with
+  if (name !== 'battle' && name !== 'online' && room.id) renew(app, room);
+}
+function renew(app, room) {
+  const me = self(app),
+    as = (q) => JSON.stringify([q.name, q.person, q.cord, q.ripper]);
+  if (as(me) !== as(room.me)) room.set(me);
+}
+let shownAt = 0;
+/** the two in our bowl, for friends who stand near it. Of two who battle each other only one sends it */
+function show(app, room, dt) {
+  if ((shownAt += dt) < EVERY) return;
+  shownAt = Math.min(shownAt - EVERY, EVERY / 2);
+  if (room.where(room.id)?.do !== 'battle' || !room.doc.people.some((p) => p.id !== room.id && p.here && room.where(p.id) && room.near(p.id))) return; // prettier-ignore
+  const G = room.game,
+    s = G ? G.session : app.screen?.now?.session;
+  if (!s || (G && room.match(G.match)?.seats.find((q) => !q.bot && room.who(q.who)?.here)?.who !== room.id)) return;
+  room.show(putBout(app.place.name, s.battle, (i) => s.view(i), performance.now()));
+}
+/** nothing we do now may be interrupted by a battle: it began in this very moment, before the others could know */
+const busy = (app) => !(app.name === 'online' || ((app.name === 'roam' || app.name === 'hub') && !wipe.on && app.screen?.me && !app.screen.me.ride)); // prettier-ignore
+/** where we stand, for a friend who comes to us */
+const spot = (app) => {
+  const me = (app.name === 'roam' || app.name === 'hub') && !app.screen?.me?.ride && app.screen?.me;
+  return me && !me.move ? { at: app.place.name, x: me.x, y: me.y, z: me.z, yaw: me.yaw } : null;
+};
 /** the address says which room, for whoever came by a link: loading the page again leads back. null: we left it */
 const address = (code) => {
   const u = new URL(location.href);
@@ -121,6 +185,10 @@ function self(app) {
 }
 function live(app, room) {
   on = { room, app, said: '', saidAt: -1e9, page: null };
+  hereWas = '';
+  room.o.busy = () => busy(app);
+  room.o.spot = () => spot(app);
+  befriend(room, app);
   keep(room);
   clock();
   room.on((what, d) => {
@@ -128,12 +196,14 @@ function live(app, room) {
     if (what === 'note' && d.what === 'nofit') return on.page?.nofit(NOFIT[d.why] || NOFIT.part);
     if (what === 'change') dress(app, room);
     if (what === 'note') return say(d.what === 'bot' && d.id === room.id ? 'slow' : d.what, d.name);
-    if (what === 'dare') return;
+    if (what === 'where') return;
+    if (what === 'dare') return dared(room, d);
     if (what === 'battle') return void battle(app, room, d);
     // our battle is gone, unless the next one starts in the same moment
     if (what === 'quiet') return queueMicrotask(() => on?.room === room && !room.game && app.name === 'battle' && home(app)); // prettier-ignore
     if (what === 'end') {
       on = null;
+      befriend(null);
       keep(null);
       heard?.('The room is closed');
       if (app.name === 'battle' || app.name === 'online') app.go('online', { why: d.why || 'lost' });
@@ -151,9 +221,34 @@ function say(what, name = '') {
   on.over?.(on.said, what);
   heard?.(on.said, what);
 }
+/** a question, or what has become of ours. Never over a battle: the host waits until we are out of it (room.js, askTick) */
+function dared(room, { id, how, mine }) {
+  const p = room.who(id);
+  // that theirs is off is nothing to talk about, the words over them are gone
+  if (DARES[how] && p && (mine || how === 'ask' || how === 'yes')) {
+    const text = DARES[how](p.name || who(p.person).name);
+    if (how === 'ask' || how === 'yes') play('open');
+    if (on.page) (on.said = text), (on.saidAt = performance.now());
+    heard?.(text, 'dare');
+  }
+  on.page?.draw('dare');
+}
 // ---------- the battle ----------
 /** after a battle: back to the room's page, or to where we stood when it began */
 const home = (app) => (on?.walked ? app.go('roam') : app.go('online'));
+/** at which bowl: where the two have agreed on it, or whoever we watch is. Both of them, and everybody who watches, are at the same one */
+async function bowlAt(app, room, m, walks) {
+  const there = m.at || (walks && (m.seats.map((s) => room.where(s.who)).find((w) => w?.do === 'battle')?.at || app.place.name)); // prettier-ignore
+  if (!there) return {};
+  for (const at of [there, 'alley'])
+    try {
+      const p = await app.prepare(at);
+      return { at, spot: townOf(p, room.me.person)?.spot || 'main' };
+    } catch (e) {
+      console.warn(`net, ${at}:`, e.message);
+    }
+  return {};
+}
 async function battle(app, room, d) {
   const walks = app.name === 'roam' || app.name === 'hub';
   if (on) on.walked = walks;
@@ -161,6 +256,8 @@ async function battle(app, room, d) {
     await wipe.shut(app, '#f2552c');
     if (room.game?.session !== d.session) return void wipe.open(app);
   }
+  const at = await bowlAt(app, room, d.match, walks);
+  if (room.game?.session !== d.session) return void (walks && wipe.open(app));
   const m = d.match,
     c = room.doc.cup,
     round = m.cup ? +m.cup[1] : 0,
@@ -178,7 +275,8 @@ async function battle(app, room, d) {
     arena: m.arena,
     title: m.cup ? `${cupOf(c.id).name} · ${ROUNDS[round]}` : '',
     ...(m.cup && d.me >= 0 ? { cup: { id: c.id, round } } : {}),
-    ...(walks ? { at: app.place.name, spot: app.screen?.folk?.town?.spot || 'main' } : { next: 'Room' }),
+    ...at,
+    ...(walks ? {} : { next: 'Room' }),
     onEnd: back,
     onLeave: back,
   });
@@ -344,24 +442,18 @@ export default (app) => {
       door();
     }
   }
-  /** somebody here is walking about: then we are out there with them at once, where they stand */
+  /** somebody here is walking about: then we are out there beside them at once */
   function meet(room) {
     if (room.playing || (room.doc.mode === 'cup' && room.doc.cup)) return;
-    const quit = () => room.onstroll === look && (room.onstroll = null), // roam listens itself by then
-      look = (id, a) => {
-      let s;
-      try {
-        s = getStroll(a);
-      } catch {
-        return;
-      }
-      if (dead || on?.room !== room || app.name !== 'online' || room.game) return quit();
-      if (s.move) return; // not in the middle of a jump
-      quit();
-      walk({ at: s.place, stand: { x: s.x, y: s.y, z: s.z, yaw: s.yaw } });
-    };
-    room.onstroll = look;
-    setTimeout(quit, 1500);
+    const look = () => {
+        if (dead || on?.room !== room || app.name !== 'online' || room.game) return stop();
+        const p = room.doc.people.find((q) => q.id !== room.id && q.here && OUT.has(room.where(q.id)?.do));
+        if (p && goTo(p.id)) stop();
+      },
+      off = room.on((what) => what === 'where' && look()),
+      t = setTimeout(() => stop(), 1500),
+      stop = () => (off(), clearTimeout(t));
+    look();
   }
   const walk = (o) => (play('pick'), on.room.set({ ready: false }), app.go('roam', o));
   const open = () => (play('pick'), enter('open', () => openRoom(self(app)))),
@@ -406,6 +498,7 @@ export default (app) => {
       cup = d.mode === 'cup' && d.cup,
       won = cup && room.cup?.champion != null,
       hint = (s) => l.push(el('p.nhint', {}, s));
+    for (const p of d.people) if (wants(p.id)) l.push(btn('.hot.big', `Yes, battle ${nameOf(p)}`, () => (play('pick'), room.dare(p.id)), { data: { k: 'yes' + p.id } })); // prettier-ignore
     if (room.playing) {
       const see = room.watchable;
       for (const m of see.slice(0, 2))
@@ -439,7 +532,7 @@ export default (app) => {
     if (!room.who(room.id)) return;
     if (d.mode === 'cup' && d.cup && room.cup) return cup(said);
     const k = document.activeElement?.dataset?.k,
-      now = JSON.stringify([d.people, d.line, d.mode, d.duel, d.pick, d.cupId, d.host, room.arena, d.arena, d.matches.map((m) => m.on), room.code, room.wait, said]); // prettier-ignore
+      now = JSON.stringify([d.people, d.line, d.mode, d.duel, d.pick, d.cupId, d.host, room.arena, d.arena, d.matches.map((m) => m.on), room.code, room.wait, said, d.people.map((p) => wants(p.id))]); // prettier-ignore
     if (now === sig) return;
     sig = now;
     tidy();
@@ -740,6 +833,7 @@ export default (app) => {
     const bye = () => {
       const room = on?.room;
       on = null;
+      befriend(null);
       keep(null);
       address('');
       room?.leave();
@@ -761,10 +855,7 @@ export default (app) => {
       if (on) {
         on.page = page;
         on.over = null;
-        const me = self(app),
-          { room } = on,
-          as = (q) => JSON.stringify([q.name, q.person, q.cord, q.ripper]);
-        if (as(me) !== as(room.me)) room.set(me); // a battle, or the box, may have changed it
+        renew(app, on.room); // a battle, or the box, may have changed it
         return draw();
       }
       const was = kept(),

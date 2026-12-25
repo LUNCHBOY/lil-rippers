@@ -23,6 +23,7 @@ import { way } from './way.js';
 import { wipe } from '../roam/wipe.js';
 import { Shade } from './shade.js';
 import { CatDay } from './catday.js';
+import { Gather } from './gather.js';
 import { ALLEY, townOf, seatOf, lineOf } from './town.js';
 import { atHome } from '../cup/rivals.js';
 import { Person } from './person.js';
@@ -33,19 +34,23 @@ import { cat } from './props.js';
 import { AFOOT, BUSY, HOLDS } from './acts.js';
 import { AGAIN, CHAMP, BABY as BA } from './words.js';
 import { BABY } from './habits.js';
-const { hypot, atan2, sin, cos, min, max, exp, abs, PI } = Math,
+const { hypot, atan2, sin, cos, min, max, exp, abs, floor, PI } = Math,
   SEED = 7,
   SPEND = 1.9, // ms a picture for new poses
   AHEAD = 2.3, // so far ahead they see you standing in their way
   BERTH = 0.72, // and so far beside you they walk past
   NEAR = 0.62, // nobody stands or walks closer to you than that
   REACH = 1.9, // so near you can talk to them
+  ASIDE = 14, // out of the picture and so far away: they are looked after only now and then
+  NAP = 0.2, // seconds between two of those times
+  PAGE = 1.6, // so long after their line the Riplord opens the journal
+  CHEER = 7, // seconds of it when the Riplord has been beaten
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
   WATCHING = new Set(['watch', 'cheer', 'babble', 'plop', 'coach', 'floor']),
   // nobody drops these to wave
   STILL = new Set(['idle', 'peer', 'warm', 'read', 'lean', 'nodlean', 'watch', 'cheer', 'keep', 'coach', 'groove', 'hide', 'stretch', 'chat']); // prettier-ignore
 /** what stays between two visits: bodies take a while to make, and a battle must not wipe the alley */
-const kept = { bodies: {}, days: {}, back: null, n: {} };
+const kept = { bodies: {}, days: {}, back: null, n: {}, fought: null };
 export default class Folk {
   constructor(app, place, { me, now } = {}) {
     this.app = app;
@@ -101,6 +106,12 @@ export default class Folk {
     // straight from a battle: the other one is still there
     this.back = kept.back;
     kept.back = null;
+    // and from the Riplord's: everybody still stands round the bowl
+    this.lord = town.riplord?.id || null;
+    this.state = '';
+    this.age = 0;
+    if (this.lord && at && kept.fought === place.name) this.come(true), (this.state = 'ready');
+    kept.fought = null;
   }
   /** a friend walks about as this person: then nobody else here looks like them */
   without(id) {
@@ -111,6 +122,26 @@ export default class Folk {
     this.people = this.people.filter((q) => q !== p);
     delete this.by[id];
     if (this.talking?.p === p) this.talking = null;
+  }
+  /** somebody of here battles a friend at the bowl, and roam draws them meanwhile. Their entry, or null when nobody here has that id */
+  lend(id) {
+    const who = this.by[id]?.me || this.wanted.find((p) => p.id === id) || null;
+    if (who) this.without(id);
+    return who;
+  }
+  /** a game of a place wants somebody beside it: they walk over and stay, until stage(id, null). Who is not about, or far away, stays away.
+   * at: { x, y, z, yaw }, left out: where they already stand. act: from acts.js */
+  stage(id, at, act = 'watch') {
+    const p = this.by[id];
+    if (!p) return null;
+    if (at === null) p.staged = null;
+    else if (at ? hypot(p.s.x - at.x, p.s.z - at.z) < 6 : p.staged) p.staged = { ...p.staged, y: 0, ...at, id: 'staged', act, t0: this.now }; // prettier-ignore
+    return p.staged;
+  }
+  /** and back into their day */
+  give(id) {
+    const who = this.town.people.find((p) => p.id === id) || CAST.find((p) => p.id === id);
+    if (who && !this.by[id] && !this.wanted.includes(who)) this.wanted.push(who);
   }
   of(who) {
     return this.by[who?.id || who] || this.dogs?.of(who);
@@ -185,11 +216,12 @@ export default class Folk {
       if (t.t < 0 || hypot(t.p.s.x - you.x, t.p.s.z - you.z) > 2.7) this.talking = null;
     }
     this.eye = { x: you.x, y: (you.y || 0) + this.eyes, z: you.z };
-    const shake = duel ? this.stirred(dt) : 0;
+    if (this.lord) this.riplord_(dt, you);
+    const shake = max(duel ? this.stirred(dt) : 0, this.lord ? this.cheer(dt) : 0);
     this.solid.length = 0;
     // where the bowl is ours nothing else stops you
     if (duel?.bowl) this.solid.push((this.round ||= { x: duel.at.x, y: duel.at.y || 0, z: duel.at.z, r: 1.2 }));
-    for (const p of this.people) this.one(p, dt, you, shake);
+    for (const p of this.people) this.turn(p, dt, you, shake);
     this.part(dt, you);
     // another one begins every time: nobody is always the last to get a turn
     const l = this.people,
@@ -255,17 +287,118 @@ export default class Folk {
   stirred(dt) {
     const { duel, app } = this,
       e = app.cam.position;
-    if (this.place.hero) return duel.rest(), 0;
+    if (this.place.hero || this.place.friends || this.gather) return duel.rest(), 0;
     duel.update(dt, this.now, this.day, (id) => {
       const p = this.by[id];
       return p && p.what === 'duel' ? p : p && !this.day.where(id, this.now, (p.d_ ||= {})).walk && p.behind < 2 ? p : undefined; // prettier-ignore
     }, hypot(e.x - duel.at.x, e.z - duel.at.z)); // prettier-ignore
     return duel.stirred;
   }
+  /** whoever is far away and out of the picture is asked only a few times a second where they are: a long place must not cost more than a small one */
+  turn(p, dt, you, shake) {
+    p.idle = !p.seen && p.far > ASIDE && !p.new && p.react <= 0 && this.talking?.p !== p && hypot(p.s.x - you.x, p.s.z - you.z) > ASIDE;
+    if (!p.idle) return this.one(p, dt + (p.nap || 0), you, shake), void (p.nap = 0);
+    // not all of them in the same picture
+    if ((p.nap = (p.nap || 0) + dt) < NAP + (p.n % 5) * 0.01) return;
+    dt = p.nap;
+    p.nap = 0;
+    p.new = true;
+    this.one(p, dt, you, 0);
+  }
+  /** where they are now: at the bowl for the Riplord, or in the middle of their day */
+  whereOf(p) {
+    const now = this.now - p.behind,
+      o = p.where || (p.where = {}),
+      g = this.gather,
+      s = p.staged;
+    if (s) return Object.assign(this.day.where(p.id, now, o), { x: s.x, y: s.y, z: s.z, yaw: s.yaw, walk: false, act: s.act, t: this.now - s.t0, place: s, stop: s }); // prettier-ignore
+    if (g?.ends && !p.seen && p.far > 9 && g.on[p.id]) g.skip(p.id), (p.new = true);
+    return g?.where(p.id, now, o) || this.day.where(p.id, now, o);
+  }
+  /** what a round says about how something is done there: ['wheel', 'potter', 90, { with: { bench: 0.6 } }] */
+  with(p, at, act) {
+    return this.town.rounds[p.id]?.find(([w, a]) => a === act && (w === at.id || w === at.tag))?.[3]?.with;
+  }
+  // ---- the Riplord. place.riplord { state, page(), battle(crowd) } is the tour's; until it is there they are early
+  get riplord() {
+    const p = this.lord && this.by[this.lord];
+    return p ? { p, at: p.s, state: this.state || 'early' } : null;
+  }
+  come(here) {
+    const { phys } = this.app,
+      small = (id) => heightOf(this.town.people.find((p) => p.id === id) || personOf(id)) < 1.45;
+    this.gather = new Gather(this.day, {
+      lord: this.lord,
+      now: this.now,
+      here,
+      small,
+      unseen: (id) => !this.by[id]?.seen && !(this.by[id]?.far < 9),
+      free: (x, y, z) => !phys?.near || (phys.near(x, y + 0.7, z, phys.now || 0, 'crew').d > 0.27 && abs((phys.ground(x, y + 0.5, z, 0, 'crew') ?? -9) - y) < 0.12), // prettier-ignore
+    });
+  }
+  riplord_(dt, you) {
+    const { place, gather } = this,
+      r = place.riplord,
+      state = r?.state || this.state || 'early';
+    this.age += dt;
+    if (state !== this.state) {
+      const was = this.state;
+      this.state = state;
+      if (state === 'ready' && !gather && this.day.bowl) {
+        // while the picture is still closed they are there already
+        const here = wipe.on || this.age < 0.6;
+        this.come(here);
+        if (here) for (const p of this.people) p.new = true;
+        this.greeted = false;
+      } else if (state !== 'ready' && gather) {
+        if (was === 'ready' && state === 'beaten') this.joy = CHEER;
+        else gather.end(this.now);
+      }
+    }
+    if (gather) {
+      // you come up to them: they are glad about it, once
+      if (state === 'ready' && !this.greeted && hypot(you.x - this.day.bowl.x, you.z - this.day.bowl.z) < 5.5) (this.greeted = true), (this.joy = 2.4); // prettier-ignore
+      if (state !== 'ready' && !(this.joy > 0)) gather.end(this.now);
+      if (gather.ends && gather.over()) this.gather = null;
+    }
+    // the line is over: the page of the journal, where one sees what is missing
+    if (this.page > 0 && (this.page -= dt) <= 0 && this.talking?.p.id === this.lord) r?.page?.();
+  }
+  /** how much those round the bowl cheer now */
+  cheer(dt) {
+    if (!(this.joy > 0)) return 0;
+    const beat = floor(this.joy / 2.3);
+    this.joy -= dt;
+    return floor(this.joy / 2.3) !== beat || !this.loud ? ((this.loud = true), 1) : ((this.loud = this.joy > 0), 0);
+  }
+  ask(p) {
+    const l = p.me,
+      k = (kept.n[p.id] = (kept.n[p.id] ?? -1) + 1),
+      r = this.place.riplord,
+      again = this.talking?.p === p,
+      state = this.state || 'early';
+    if (again && state !== 'early' && r?.battle) {
+      kept.fought = this.gather ? this.place.name : null;
+      r.battle(this.crowd(p));
+      return { lines: [], battle: null, off: true };
+    }
+    const lines = state === 'early' ? [l.early[k % l.early.length]] : [state === 'ready' ? l.ready : l.beaten];
+    this.talking = { p, t: 7 };
+    p.greet = 0;
+    this.slip.say(p, lines, 3.2);
+    this.page = state === 'early' ? PAGE : 0;
+    return { lines, battle: null };
+  }
+  /** everybody who watches a battle of the Riplord, those you know best first */
+  crowd(but) {
+    const l = this.town.people,
+      at = (p) => (l.indexOf(p.me) + 1 || 99);
+    return this.people.filter((q) => q !== but && q.id !== BABY).sort((a, b) => at(a) - at(b)).map((q) => (q.id[0] === 'p' ? q.id : q.me)); // prettier-ignore
+  }
   /** one of them: where, what, and what they look at */
   one(p, dt, you, shake) {
     const held = this.talking?.p === p || p.react > 0 || (this.talking && p.where?.stop?.mate === this.talking.p.id && p.what === 'chat'); // prettier-ignore
-    let o = (p.where = this.day.where(p.id, this.now - p.behind, p.where || {}));
+    const o = this.whereOf(p);
     // held up, and quick about the rest of it afterwards
     if (held || p.stuck) p.behind += dt;
     else if (p.behind > 0) {
@@ -317,7 +450,7 @@ export default class Folk {
     p.go(nx, o.y, nz, yaw, vx * cut, vz * cut);
     // what they do
     // the hero of a city is at the bowl: whoever was about to play there steps back and watches
-    p.yields = this.place.hero && o.act === 'duel';
+    p.yields = (this.place.hero || this.place.friends) && o.act === 'duel';
     let act = o.walk ? null : p.yields ? 'watch' : o.act,
       time = o.t;
     if (p.react > 0) {
@@ -339,6 +472,7 @@ export default class Folk {
     if (!o.place.seat) act = AFOOT[act] || act;
     const there = back > 0 || p.ox * p.ox + p.oz * p.oz < 0.02,
       low = act === 'plop' ? 0.02 : on && !up && there ? max(0.03, o.place.h) : 0;
+    if (p.as !== act || p.asAt !== o.place.id) (p.as = act), (p.asAt = o.place.id), (p.with = this.with(p, o.place, act)); // prettier-ignore
     p.act(act, { t: time, left: o.left, goes: o.goes && !held, seat: low, back, first: !!o.stop?.first });
     // how far behind them the wall is that they lean on
     if ((act === 'lean' || act === 'nodlean') !== p.leans) {
@@ -360,13 +494,13 @@ export default class Folk {
     // whoever knows you says hello, once, one after the other
     this.wait -= dt / this.people.length;
     if (
-      d < 6.5 &&
+      d < (p.id === this.lord ? 9 : 6.5) &&
       d > 2.2 &&
       p.seen &&
       !this.waved.has(p.id) &&
       this.wait <= 0 &&
       STILL.has(act) &&
-      this.memory[p.id]
+      (this.memory[p.id] || p.id === this.lord)
     ) {
       const a = abs(wrap(atan2(you.x - p.s.x, you.z - p.s.z) - yaw));
       if (a < 1.3) this.waved.add(p.id), (p.greet = 2.3), (this.wait = 2.5);
@@ -389,6 +523,7 @@ export default class Folk {
       const p = l[i],
         walks = p.where.walk,
         w = this.duel?.at;
+      if (p.idle) continue;
       if (p.yields && w) {
         const d = hypot(p.bx - w.x, p.bz - w.z) || 1;
         p.wx += ((p.bx - w.x) / d) * 1.1;
@@ -410,6 +545,7 @@ export default class Folk {
       for (let j = 0; j < l.length; j++) if (j !== i && l[j].id !== BABY) this.shove(p, l[j].s.x, l[j].s.z, l[j].s.y, 0.8, l[j].where.walk ? 0.3 : 0.5); // prettier-ignore
     }
     for (const p of l) {
+      if (p.idle) continue;
       p.px += (p.wx - p.px) * ease;
       p.pz += (p.wz - p.pz) * ease;
       if (!p.where.place.seat || p.where.walk) this.keepOff(p, you, dt);
@@ -554,7 +690,7 @@ export default class Folk {
         d = hypot(x, z) - (this.talking?.p === p ? 1 : 0);
       if (d >= least || abs(p.s.y - (player.y || 0)) > 1 || p.react > 0) continue;
       // not in the middle of a battle, and not with a mouth full of noodles
-      if (p.what === 'slurp' || (p.what === 'duel' && !(p.duel === 'won' || p.duel === 'lost'))) continue;
+      if (p.what === 'slurp' || p.what === 'incense' || (p.what === 'duel' && !(p.duel === 'won' || p.duel === 'lost'))) continue;
       // what is in front of you counts, not what is behind
       if (d < 0.8 || (x * sin(player.yaw) + z * cos(player.yaw)) / hypot(x, z) > 0.2) (least = d), (best = p);
     }
@@ -562,6 +698,12 @@ export default class Folk {
     const o = (this.offer ||= {}),
       open = this.talking?.p === best && !!seatOf(best.me);
     o.who = best.id;
+    if (best.id === this.lord) {
+      // both by way of talk(): the wipe, the entrance and the battle itself are the tour's
+      o.words = this.talking?.p === best && (this.state || 'early') !== 'early' && this.place.riplord?.battle ? 'Battle' : 'Talk';
+      o.act = 'talk';
+      return o;
+    }
     o.words = open ? 'Battle' : 'Talk';
     o.act = open ? 'battle' : 'talk';
     return o;
@@ -570,6 +712,7 @@ export default class Folk {
     if (this.dogs?.of(who)) return this.dogs.stroke(who), { lines: [], battle: null };
     const p = this.of(who);
     if (!p) return { lines: [], battle: null };
+    if (p.id === this.lord) return this.ask(p);
     this.place.met?.(p.id);
     const k = (kept.n[p.id] = (kept.n[p.id] ?? -1) + 1),
       pick = (l) => l[k % l.length],

@@ -17,33 +17,87 @@ export const STATS = [
   { id: 'speed', name: 'Speed', line: 'Turns and starts faster' },
   { id: 'weight', name: 'Weight', line: 'More health. Slower to turn' },
 ];
+// New ids go to the END of their list: shaders, the net and the simulation count places
 export const IDS = {
   core: [
-    'cat',
-    'crab',
-    'gull',
-    'puffer',
-    'bulldog',
-    'moth',
-    'chili',
-    'octopus',
-    'axolotl',
-    'colibri',
-    'bee',
-    'raptor',
-    'sealion',
-    'pelican',
-    'tortoise',
-    'horse',
-  ], // from the World Tour
-  crown: ['trio', 'petal', 'ring', 'saw', 'hook', 'hammer', 'wing', 'bramble'],
-  weight: ['washer', 'cog', 'brick', 'feather', 'halo', 'gyro'],
-  tip: ['marble', 'cone', 'flat', 'rubber', 'needle', 'spring', 'wheel'],
+    ...['cat', 'crab', 'gull', 'puffer', 'bulldog', 'moth', 'chili', 'octopus'],
+    ...['axolotl', 'colibri', 'bee', 'raptor', 'sealion', 'pelican', 'tortoise', 'horse'], // the first four cities
+    ...['frog', 'hedgehog', 'raccoon', 'snail', 'bat', 'goat', 'dumpling', 'dragon'], // great deeds, and the goat of Timpanogos
+    ...['marmot', 'macaque', 'panda', 'hippo', 'elephant', 'cicada', 'sardine', 'otter', 'orca'], // the five new places
+    ...['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron'], // RIPLORDS
+  ],
+  crown: [
+    ...['trio', 'petal', 'ring', 'saw', 'hook', 'hammer', 'wing', 'bramble'],
+    ...['churro', 'fins', 'lotus', 'thorn', 'anchor', 'umbrella'], // sold in one city each
+    ...['boss_alley', 'boss_mexico', 'boss_orem', 'boss_malibu', 'boss_anatolia'], // RIPLORDS
+    ...['boss_timp', 'boss_leshan', 'boss_cuando', 'boss_marseille', 'boss_seattle'],
+  ],
+  weight: [
+    'washer',
+    'cog',
+    'brick',
+    'feather',
+    'halo',
+    'gyro',
+    'pretzel',
+    'buoy',
+    'balloon',
+    'boulder',
+    'teacup',
+    'mug',
+  ],
+  tip: ['marble', 'cone', 'flat', 'rubber', 'needle', 'spring', 'wheel', 'whisk', 'cart', 'chimney', 'tentpeg', 'paddle', 'boule'], // prettier-ignore
   cord: ['string', 'zip', 'chain', 'crank'],
 };
+/** The one to beat in each region: the creature and the crown nobody else can ever own, and the sticker one gets for winning. A Lil Ripper
+ *  with those parts is valid in a battle and over the net, and nowhere else */
+export const RIPLORDS = {
+  alley: { core: 'fox', crown: 'boss_alley', crest: 'crest_alley' },
+  mexico: { core: 'xolo', crown: 'boss_mexico', crest: 'crest_mexico' },
+  orem: { core: 'bison', crown: 'boss_orem', crest: 'crest_orem' },
+  malibu: { core: 'garibaldi', crown: 'boss_malibu', crest: 'crest_malibu' },
+  anatolia: { core: 'kangal', crown: 'boss_anatolia', crest: 'crest_anatolia' },
+  timp: { core: 'elk', crown: 'boss_timp', crest: 'crest_timp' },
+  leshan: { core: 'pheasant', crown: 'boss_leshan', crest: 'crest_leshan' },
+  cuando: { core: 'crocodile', crown: 'boss_cuando', crest: 'crest_cuando' },
+  marseille: { core: 'rascasse', crown: 'boss_marseille', crest: 'crest_marseille' },
+  seattle: { core: 'heron', crown: 'boss_seattle', crest: 'crest_seattle' },
+};
 export const RARITY = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
-export const PATTERNS = ['plain', 'halves', 'swirl', 'dots', 'stripes', 'checks', 'rays', 'splash'];
-export const STICKERS = ['none', 'star', 'bolt', 'heart', 'eye', 'paw', 'flame', 'skull', 'one'];
+// Looks: what is on `paint` besides the three colours. Only for the eye. The first of each list is what everybody has. LOOKS in
+// parts/catalogue.js says what they cost and which secret opens them
+export const PATTERNS = [
+  ...['plain', 'halves', 'swirl', 'dots', 'stripes', 'checks', 'rays', 'splash'],
+  ...['stars', 'zigzag', 'target', 'spots', 'snowflake', 'hearts', 'argyle', 'patches', 'drops'],
+  ...['marble', 'waves', 'tiles', 'plaid', 'scales', 'kilim', 'meadow', 'clouds', 'zebra', 'mariner', 'fern'],
+];
+export const STICKERS = [
+  ...['none', 'star', 'bolt', 'heart', 'eye', 'paw', 'flame', 'skull', 'one'],
+  ...['sun', 'cherry', 'cloud', 'mushroom', 'rocket', 'smile', 'crown', 'note', 'leaf', 'umbrella', 'clover', 'comet'],
+  ...['sock', 'moon', 'fish', 'bread', 'pretzel', 'mitten', 'shell', 'tulip', 'pigeon', 'tent', 'lotus', 'hippo', 'boat', 'sardine', 'ferry'], // prettier-ignore
+  ...Object.values(RIPLORDS).map((r) => r.crest),
+];
+export const FINISHES = ['clay', 'gloss', 'metal', 'lacquer', 'glaze', 'pearl', 'wood', 'jade', 'brass', 'glass', 'gold']; // prettier-ignore
+export const TRAILS = ['none', 'sparks', 'stars', 'petals', 'paint', 'snow', 'bubbles', 'ribbon', 'leaves', 'mist', 'fireflies', 'spray', 'rain']; // prettier-ignore
+export const TOPPERS = [
+  ...['none', 'party', 'acorn', 'flower', 'chefhat', 'mushroom', 'sprout', 'crown'],
+  ...[
+    'nightcap',
+    'lantern',
+    'kettle',
+    'marigold',
+    'icecream',
+    'beanie',
+    'bone',
+    'sunhat',
+    'snorkel',
+    'balloon',
+    'teaglass',
+  ],
+  ...['ranger', 'marshmallow', 'bamboohat', 'teapot', 'nest', 'camera', 'captain', 'sailboat', 'birdhouse', 'umbrella'],
+];
+/** the slots of paint, each with its ids */
+export const LOOK_IDS = { pattern: PATTERNS, sticker: STICKERS, finish: FINISHES, trail: TRAILS, topper: TOPPERS };
 /** bond points needed for each level, and what it opens */
 export const BOND = [
   { at: 0, name: 'Just met', opens: null },
@@ -62,7 +116,7 @@ export const blank = () => ({
   crown: 'trio',
   weight: 'washer',
   tip: 'marble',
-  paint: { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1', pattern: 'halves', sticker: 'star' },
+  paint: { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1', pattern: 'halves', sticker: 'star', finish: 'clay', trail: 'none', topper: 'none' }, // prettier-ignore
   bond: 0,
   wins: 0,
   losses: 0,
@@ -71,9 +125,9 @@ export const blank = () => ({
 export const SAMPLES = [
   blank(),
   { ...blank(), id: 'r1', name: 'Señor Rebote', core: 'crab', crown: 'ring', weight: 'brick', tip: 'cone', bond: 75,
-    paint: { a: '#3f4bd1', b: '#ffd56b', c: '#e8447a', pattern: 'rays', sticker: 'bolt' } }, // prettier-ignore
+    paint: { a: '#3f4bd1', b: '#ffd56b', c: '#e8447a', pattern: 'rays', sticker: 'bolt', finish: 'clay', trail: 'none', topper: 'none' } }, // prettier-ignore
   { ...blank(), id: 'r2', name: 'Contessa', core: 'gull', crown: 'wing', weight: 'feather', tip: 'rubber', bond: 145,
-    paint: { a: '#8fe3cf', b: '#fff1d6', c: '#4a2747', pattern: 'swirl', sticker: 'eye' } }, // prettier-ignore
+    paint: { a: '#8fe3cf', b: '#fff1d6', c: '#4a2747', pattern: 'swirl', sticker: 'eye', finish: 'clay', trail: 'none', topper: 'none' } }, // prettier-ignore
 ];
 
 /** buttons of one tick in a battle (rip/sim). SPECIAL is the small move at half heat and the big one (event `sig`) at full heat.

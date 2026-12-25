@@ -1,6 +1,6 @@
 // The creature of a core on its own feet, 0.3 m tall: for the strips that cut in, the bench and the shop.
 //
-//   const c = creature(R, 'cat', { paint });  scene.add(c.root);  c.update(dt)  each picture
+//   const c = creature(R, 'cat', { paint });  scene.add(c.root);  c.update(dt)  each picture. paint.topper: it wears it here too
 //   c.act('idle' | 'happy' | 'angry' | 'attack')      it goes there with a swing and stays, until told something else
 //   c.act('celebrate')         its own dance, a clean loop of 4 s    c.pop(from)   out of the toy at from (a point in the world), over
 //                              head and heels to c.root.position, and into the dance
@@ -12,28 +12,31 @@ import { Soup, T } from './geo.js';
 import { HEADS } from './heads.js';
 import { BODIES } from './bodies.js';
 import { FACTORY } from './colours.js';
-import { toGeometry } from './build.js';
+import { toGeometry, withTop, CAPPED } from './build.js';
+import { TOPS } from './toppers.js';
 import { Skin } from './skin.js';
 import { KEYS, N, I, POSE, EYES, SHUT, POP, arms } from './poses.js';
 import { OWN, DANCE } from './dances.js';
 const { sin, cos, abs, max, min, exp, PI } = Math,
   kept = new Map(),
   FINE = 0.095;
-function shapes(id) {
-  if (kept.has(id)) return kept.get(id);
+function shapes(id, hat = false) {
+  const key = id + hat;
+  if (kept.has(key)) return kept.get(key);
   const B = BODIES[id],
     o = {},
     make = (k, f, crease = 45) => {
       const s = new Soup();
+      s.hat = hat;
       s.push(T().scale(B.size));
       f(s);
       s.pop();
       o[k] = toGeometry(s.finish(crease));
     };
-  make('head', (s) => HEADS[id].draw(s, FINE, true), 50);
+  make('head', (s) => (HEADS[id] || HEADS.cat).draw(s, FINE, true), 50);
   for (const k of ['body', 'arm', 'fore', 'leg', 'tail', 'wing', 'mouth'])
     if (B[k]) make(k, (s) => B[k](s, FINE * 0.8));
-  kept.set(id, o);
+  kept.set(key, o);
   return o;
 }
 // ---------------------------------------------------------------- poses
@@ -44,7 +47,7 @@ const poseOf = (id, name) =>
 export function creature(R, id = 'cat', o = {}) {
   id = BODIES[id] ? id : 'cat';
   const B = BODIES[id],
-    G = shapes(id),
+    G = shapes(id, !!TOPS[o.paint?.topper] && CAPPED.has(id)),
     U = B.size,
     skin = new Skin(o.paint || FACTORY.core[id], id),
     root = new THREE.Group(),
@@ -84,17 +87,18 @@ export function creature(R, id = 'cat', o = {}) {
     Q = side(-1),
     tail = B.tail && group(all, B.tailAt),
     mouth = group(face, B.mouthAt);
-  mesh(face, 'head');
+  const top = mesh(face, 'head');
+  top.geometry = withTop(top.geometry, id, o.paint?.topper, T().scale(U), 'feet');
   if (tail) mesh(tail, 'tail');
   mesh(mouth, 'mouth');
   const u = skin.u,
-    H = HEADS[id],
+    H = HEADS[id] || HEADS.cat,
     now = Float32Array.from(poseOf(id, 'idle')),
     vel = new Float32Array(N),
     eye = [H.rest[0], H.rest[1], 0, 1, 1],
     gaze = [0, 0, 0, 0],
     want = new Float32Array(N), // the pose a dance asks for just now
-    now2 = { yaw: 0, flip: 0, up: 0, aside: 0, squash: 0, face: '', aside1: 0, squash1: 0 },
+    now2 = { yaw: 0, flip: 0, roll: 0, up: 0, aside: 0, squash: 0, face: '', aside1: 0, squash1: 0 },
     from = new THREE.Vector3();
   u.uPupil.value.set(...H.pupil);
   let name = 'idle',
@@ -160,7 +164,7 @@ export function creature(R, id = 'cat', o = {}) {
         o = now2;
       if (party) {
         want.fill(0);
-        o.yaw = o.flip = o.up = o.aside = o.squash = 0;
+        o.yaw = o.flip = o.roll = o.up = o.aside = o.squash = 0;
         o.face = 'happy';
         if (air > 0) {
           arms(want, 1, -0.2, 2.2, 0, 0.2);
@@ -232,6 +236,9 @@ export function creature(R, id = 'cat', o = {}) {
           all.rotation.x += turn;
           all.position.y += mid * (1 - cos(turn));
           all.position.z -= mid * sin(turn);
+          all.rotation.z += o.roll;
+          all.position.y += mid * (1 - cos(o.roll));
+          all.position.x += mid * sin(o.roll);
         }
       }
       const grow = party && air > 0 ? 0.45 + 0.55 * min(1, (1 - air / POP) * 1.6) : 1;

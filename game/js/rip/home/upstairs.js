@@ -1,13 +1,16 @@
 // The rooms upstairs: hall, den, craft room, bedroom, bath.
-import { NOOKS, SCREEN } from './plan.js';
+import { F, NOOKS, SCREEN } from './plan.js';
 import { TURN, leaf } from './shell.js';
 import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
 import { bent, track, drapes, plush, GOLD } from './ground.js';
 import { dogBed } from './living.js';
+import { HIGH, SOCK, nightcap, ready } from './hidden.js';
 const { PI, sin, cos, atan2, hypot } = Math;
 const RED = '#c8402f',
   BLACK = WOOD.black,
   { z0, z1, x0, x1 } = TURN;
+/** a place in the world as put() wants it: above this floor */
+const up = ([x, y, z]) => [x, y - F, z];
 const rod = (o, a, b, r, c, seg = 7) => o.rod(a, b, r, { ...Q, c, seg });
 /** rings one above the other, [height, half as long, half as deep]: a tub, a basin, a basket */
 export function oval(o, P, c, { seg = 26, m = 'prop' } = {}) {
@@ -449,9 +452,9 @@ export function craft(put, r) {
   put((o) => (B(o, [-0.045, 0, 0], [0.045, 0.62, 0.025], '#a8623e'), B(o, [-0.08, 0, 0], [0.08, 0.03, 0.13], '#a8623e'), candle(o, 0, 0.03, 0.07, { h: 0.16, r: 0.035 })), [3.75, 1.35, Z0], z0); // prettier-ignore
   put((o) => {
     chest(o, { w: 0.62, d: 0.5, h: 1.08, c: '#e0a862', rows: [[1, 1], [1, 1], [1, 1], [1, 1]] }); // prettier-ignore
-    potted(o, -0.12, 1.115, 0.24, { r: 0.08, h: 0.13, c: '#e2b45c', l: 0.2, flower: '#e2574a' });
-    small(o, 0.18, 1.115, 0.24, 'ball', dice(14), 1.8);
   }, [5.42, 0, Z0], z0); // prettier-ignore
+  // nowhere indoors can one stand higher than on this cabinet: a nightcap hangs there, and the paper birds are at one's nose
+  put(nightcap, up(HIGH.cap), x1, { live: 'cap', calm: 1 });
   // here Lil Rippers are built: a long table under a warm lamp
   put(workbench, [3.35, 0, 7.1]);
   put((o) => {
@@ -865,7 +868,10 @@ export function bath(put, r) {
   };
   put(shag(1.1, 0.62), [2.2, 0, front - 0.42]);
   put(shag(0.8, 0.5), [1.02, 0, front - 0.74], -43);
-  put((o) => basket(o, 0.21, 0.26, '#c9985c', ['#8fa9c4', '#fffaf0', '#6f7f9f']), [3.1, 0, front - 0.22]);
+  // the laundry, and three socks that are not in it yet
+  put((o) => basket(o, SOCK.r, SOCK.h, '#c9985c', ['#8fa9c4', '#fffaf0', '#6f7f9f']), up(SOCK.basket), 0, { live: 'laundry' }); // prettier-ignore
+  put((o) => o.hard({ t: 'cyl', c: o.P(0, SOCK.h / 2, 0), r: SOCK.r, h: SOCK.h / 2 }, o.o({ s: 'wood' })), up(SOCK.basket));
+  put(ready, up(SOCK.socks), 0, { live: 'socks' });
   put(petals, [2.5, r.h, Z0 + 1.24], 0, { live: 'petals', calm: 1 });
   for (const x of [1.5, 3.4]) put((o) => spot(o, 0, 0, 0), [x, r.h - 0.003, Z0 + 0.84]);
 }

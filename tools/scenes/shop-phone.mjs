@@ -12,7 +12,7 @@ export default async ({ page, shot, wait, log }) => {
     async (all, coins, text) => {
       const { save } = await import('/js/rip/ui/deps.js'),
         { SAMPLES } = await import('/js/rip/words.js'),
-        { PARTS } = await import('/js/rip/parts/catalogue.js'),
+        { LOOKS, PARTS, part } = await import('/js/rip/parts/catalogue.js'),
         { stateOf } = await import('/js/rip/shop/logic.js'),
         S = save();
       S.first('p02', { ...SAMPLES[0] });
@@ -20,9 +20,10 @@ export default async ({ page, shot, wait, log }) => {
       S.data.settings.text = text;
       if (all) {
         const why = S.why.bind(S);
-        S.why = (slot, id) => (why(slot, id) === 'locked' ? (PARTS[slot].find((p) => p.id === id).price > S.data.coins ? 'coins' : '') : why(slot, id)); // prettier-ignore
+        S.why = (slot, id) =>
+          why(slot, id) === 'locked' ? (part(slot, id).price > S.data.coins ? 'coins' : '') : why(slot, id);
       }
-      S.data.settings.shop = { been: 1, seen: Object.values(PARTS).flat().filter((p) => stateOf(S, p) !== 'locked').map((p) => `${p.slot} ${p.id}`) }; // prettier-ignore
+      S.data.settings.shop = { been: 1, seen: [...Object.values(PARTS), ...Object.values(LOOKS)].flat().filter((p) => stateOf(S, p) !== 'locked').map((p) => `${p.slot} ${p.id}`) }; // prettier-ignore
       return rip.go('shop');
     },
     !!E.ALL,
@@ -109,9 +110,13 @@ export default async ({ page, shot, wait, log }) => {
     log('at the end:', await page.eval('rip.name'));
     return;
   }
-  for (let i = 0; i < 5; i++) {
-    const r = await page.eval((i) => {
-      document.querySelectorAll('.shelves button')[i].click();
+  const RACKS = ['crown', 'core', 'weight', 'tip', 'cord', 'pattern', 'sticker', 'finish', 'trail', 'topper'];
+  for (let i = 0; i < RACKS.length; i++) {
+    const r = await page.eval((slot) => {
+      const tab = () => document.querySelector(`.shelves button[data-slot=${slot}]`);
+      if (!tab()) document.querySelector('.shelves .side').click();
+      tab().click();
+      rip.step(1 / 60);
       const bad = [],
         q = (s) => document.querySelector(s),
         box = (e) => e.getBoundingClientRect(),
@@ -170,8 +175,8 @@ export default async ({ page, shot, wait, log }) => {
       if (q('.corner') && getComputedStyle(q('.corner')).display !== 'none') seen('way out', q('.corner'), 'corner');
       else bad.push('no way out to press');
       return { bad, least: JSON.stringify(least), n: document.querySelectorAll('.it').length };
-    }, i);
-    log(['crowns', 'cores', 'weights', 'tips', 'cords'][i], r.n, 'parts', r.least, r.bad.length ? '\n   ' + r.bad.slice(0, 14).join('\n   ') + (r.bad.length > 14 ? `\n   and ${r.bad.length - 14} more` : '') : 'all right'); // prettier-ignore
+    }, RACKS[i]);
+    log(RACKS[i], r.n, 'things', r.least, r.bad.length ? '\n   ' + r.bad.slice(0, 14).join('\n   ') + (r.bad.length > 14 ? `\n   and ${r.bad.length - 14} more` : '') : 'all right'); // prettier-ignore
     if (E.SHOTS !== '0') {
       await page.eval((k) => [...document.querySelectorAll('.it')].at(k).click(), !E.ALL ? -1 : i === 1 ? 2 : 1);
       await page.run(1.5);

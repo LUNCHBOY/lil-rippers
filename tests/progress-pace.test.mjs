@@ -1,16 +1,14 @@
-// Three made-up players, a casual one, a keen one and one in between, go through the real save, battle after battle, and we look at the clock: 30 hours of play, with
-// cups, the World Tour and the great deeds. Prints a table. --log prints the timeline of one of each, --look only prints
+// Three made-up players, a casual one, a keen one and one in between, go through the real save, battle after battle, and we look at the clock: 60 hours of play, with
+// cups, the World Tour, the great deeds, secrets and looks. Prints a table. --log prints the timeline of one of each, --look only prints
 import assert from 'node:assert/strict';
 import { ARENAS, IDS, bondLevel } from '../game/js/rip/words.js';
-// the creatures of the great deeds have no id yet. Here they have one, so that we see all 24 (creatures need nothing from the simulation here)
-for (const id of ['frog', 'hedgehog', 'raccoon', 'snail', 'bat', 'goat', 'dumpling', 'dragon'])
-  if (!IDS.core.includes(id)) IDS.core.push(id);
-const { open } = await import('../game/js/rip/progress/save.js'),
-  { COMING, GEAR, PARTS, STARTERS, part } = await import('../game/js/rip/parts/catalogue.js'),
-  { arenaOf } = await import('../game/js/rip/cup/bracket.js'),
-  { rules } = await import('../game/js/rip/tour/rules.js'),
-  { CITIES, PLACE } = await import('../game/js/rip/tour/cities.js'),
-  { CAST } = await import('../game/js/cast/index.js');
+import { open } from '../game/js/rip/progress/save.js';
+import { GEAR, LOOKS, PARTS, STARTERS, isLook, part } from '../game/js/rip/parts/catalogue.js';
+import { at as hidden } from '../game/js/rip/secrets/index.js';
+import { arenaOf } from '../game/js/rip/cup/bracket.js';
+import { rules } from '../game/js/rip/tour/rules.js';
+import { CITIES, PLACE } from '../game/js/rip/tour/cities.js';
+import { CAST } from '../game/js/cast/index.js';
 
 /** minutes from one battle to the next: 1.25 for the battle with rips and stops, the rest is walking, bench, shop. wins: against people of the
  *  same kind. on: how much of the time they are out for something new and not just playing about */
@@ -19,9 +17,12 @@ const PLAYERS = {
     between: { min: 2, wins: 0.53, on: 0.6 },
     keen: { min: 1.75, wins: 0.62, on: 0.75 },
   },
-  HOURS = +(process.argv.find((a) => a.startsWith('--hours='))?.slice(8) || 32),
+  HOURS = +(process.argv.find((a) => a.startsWith('--hours='))?.slice(8) || 60),
   /** minutes that a trip to a city takes besides its battles: the map, the flight, looking about */
-  TRIP = 4;
+  TRIP = 4,
+  /** minutes for one try at a secret, and how often it works. Guessed: nobody has played them yet */
+  SEEK = 3,
+  LUCK = 0.4;
 
 /** how often things happen, measured with the bots of the cup: node tests/parts-fair.mjs prints these. Measure again when the simulation changes.
  *  out, broke: share of the rounds. sudden: rounds with sudden death. of one player in a round: guards, rips, saves, specials, sigs.
@@ -69,29 +70,32 @@ const people = (id) => ({
     locals: [1, 2, 3, 4, 5].map((n) => ({ id: `${id}-${n}`, name: 'x' })),
     hero: { id: `${id}-hero`, name: 'x' },
   }),
-  CITY_PARTS = COMING.filter((p) => p.city && p.slot !== 'core');
+  ALL = [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()),
+  KINDS = PARTS.core.length;
 /** They play in turns of about ten battles: at home, a cup, or a city. Now and then they take out somebody else; the newest is taken along at once */
 function player({ min, wins, on }, seed) {
   const rand = rng(seed),
     save = open(null, { random: rand, now: () => 1 }),
     T = rules(save, people, { stands: new Set(CITIES), now: () => 1 }),
     log = [],
-    at = { bond: [0, 0, 0, 0, 0], opened: [], bought: [], kinds: [], deeds: [], coins: [] },
+    at = { bond: [0, 0, 0, 0, 0], opened: [], bought: [], found: [], kinds: [], deeds: [], coins: [] },
     has = new Set(),
     any = (l) => l[Math.floor(rand() * l.length)];
   save.first('p01', { core: STARTERS[seed % 3] });
   const first = save.data.active;
   let n = 0,
     trips = 0,
+    tries = 0,
     wish = null;
-  const time = () => n * min + trips * TRIP,
+  const time = () => n * min + trips * TRIP + tries * SEEK,
     say = (s) => log.push([time(), s]);
   const news = (r) => {
     for (const a of r.achievements || []) say(`${a.name}: ${a.line}${a.opens.length ? '. Opens ' + a.opens.map((p) => p.name) : ''}`); // prettier-ignore
     for (const a of r.achievements || []) if (a.id === a.opens[0]?.id) at.deeds.push([time(), a.id]);
     for (const p of r.unlocked || []) at.opened.push([time(), p.id]);
     for (const r of save.data.rippers)
-      if (!has.has(r.core)) has.add(r.core), at.kinds.push([time(), r.core]), say(`NEW: ${r.core}. ${has.size} of 24`);
+      if (!has.has(r.core))
+        has.add(r.core), at.kinds.push([time(), r.core]), say(`NEW: ${r.core}. ${has.size} of ${KINDS}`);
   };
   news({});
   const once = (chance, more) => {
@@ -108,23 +112,36 @@ function player({ min, wins, on }, seed) {
     shop();
     return b;
   };
+  // looks for something that is hidden there
+  const seek = (place, k) => {
+    for (; k > 0; k--) {
+      const q = hidden(place).find((s) => !save.data.finds[s.id]);
+      if (!q) return;
+      tries++;
+      if (rand() < LUCK) save.find(q.id), at.found.push([time(), q.id]), say('found ' + q.name);
+    }
+    shop();
+  };
   // buys what it can: a third of the time a creature is what it saves for, later more often, else something cheap or something it dreams of
   function shop() {
     for (;;) {
       if (!wish) {
-        const all = Object.values(PARTS).flat().filter((p) => save.unlocked(p.slot, p.id) && !save.owned(p.slot, p.id) && (n > 14 || p.slot !== 'core')).sort((a, b) => a.price - b.price), // prettier-ignore
+        const sold = ALL.filter((p) => save.unlocked(p.slot, p.id) && !save.owned(p.slot, p.id)),
+          near = sold.filter((p) => p.city && p.slot !== 'core' && save.data.tour.cities[p.city]),
+          looks = sold.filter((p) => isLook(p.slot)),
+          all = sold.filter((p) => !isLook(p.slot) && (p.slot === 'core' ? n > 14 : !p.city)).sort((a, b) => a.price - b.price), // prettier-ignore
           cores = all.filter((p) => p.slot === 'core'),
           // a new one of a kind they have, for the deed that needs somebody new
           green = !cores.length && rand() < 0.3 && !save.data.deeds.done.dumpling && save.data.cups.alley?.wins && !save.data.rippers.some((r) => r.wins + r.losses < 8), // prettier-ignore
-          near = CITY_PARTS.filter((p) => save.data.tour.cities[p.city] && !at.bought.some((b) => b[1] === p));
-        wish = green ? part('core', 'crab') : cores.length && rand() < (has.size > 12 ? 0.6 : 0.34) ? cores[0] : near.length && rand() < 0.5 ? any(near) : rand() < 0.6 ? all[0] : any(all); // prettier-ignore
+          any1 = (l) => (l.length ? any(l) : null);
+        // every third thing is a look
+        wish = green ? part('core', 'crab') : looks.length && n > 6 && rand() < 0.34 ? any(looks) : cores.length && rand() < (has.size > 12 ? 0.6 : 0.34) ? cores[0] : near.length && rand() < 0.5 ? any(near) : rand() < 0.6 ? all[0] : any1(all); // prettier-ignore
+        wish ||= any1(near) || any1(looks);
         // everything is there: a second one of something, for another Lil Ripper
-        wish ||= any(PARTS.crown.concat(PARTS.weight, PARTS.tip).filter((p) => save.unlocked(p.slot, p.id)));
+        wish ||= any(PARTS.crown.concat(PARTS.weight, PARTS.tip).filter((p) => !p.city && save.unlocked(p.slot, p.id)));
       }
       if (save.data.coins < wish.price) return;
-      if (wish.city)
-        save.data.coins -= wish.price; // it has no id yet
-      else news(save.buy(wish.slot, wish.id));
+      news(save.buy(wish.slot, wish.id));
       at.bought.push([time(), wish]);
       say(`bought ${wish.name} (${wish.rarity}, ${wish.price})`);
       wish = null;
@@ -145,17 +162,18 @@ function player({ min, wins, on }, seed) {
     if (n > 6) dress();
     const city =
       eager &&
-      CITIES.find((c) => T.status(c) === 'ticket' || (T.status(c) === 'open' && !(T.city(c).stamp && T.city(c).found)));
+      CITIES.find((c) => T.status(c) === 'ticket' || (T.status(c) === 'open' && !(T.city(c).stamp && T.city(c).found && hidden(c).every((s) => save.data.finds[s.id])))); // prettier-ignore
     if (city && rand() < 0.5) {
       T.go(city);
       trips++;
       // it is well hidden, and found on one visit out of three
       if (rand() < 0.35 && T.find(city)) news({});
+      seek(city, 2);
       for (let i = 0; i < 6; i++) {
         const c = T.city(city);
         if (c.stamp) break;
         const who = c.hero.here ? c.hero : any(c.locals.filter((l) => !l.beaten)),
-          k = 1 - 0.12 * CITIES.filter((q) => T.city(q).stamp).length; // the later the city, the better its people
+          k = 1 - 0.05 * CITIES.filter((q) => T.city(q).stamp).length; // the later the city, the better its people
         T.after(once(wins * k * (c.hero.here ? 0.6 : 0.95), { who: who.id, arena: PLACE[city].arena }), city);
         news({});
       }
@@ -176,13 +194,17 @@ function player({ min, wins, on }, seed) {
       }
       news(save.cup(id, round));
       if (round === 3) say('won ' + id);
-    } else for (let i = 0; i < 6; i++) once(wins * 1.1);
+    } else {
+      for (let i = 0; i < 6; i++) once(wins * 1.1);
+      if (eager) seek(rand() < 0.4 ? 'home' : 'alley', 1);
+    }
   }
   return { log, at, save };
 }
 const med = (l) => l.toSorted((a, b) => a - b)[l.length >> 1],
   mean = (l) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length),
   h = (m) => (Number.isFinite(m) ? +(m / 60).toFixed(1) : `>${HOURS}`),
+  looked = (p) => p.at.bought.filter(([, w]) => isLook(w.slot)),
   given = [...Object.values(GEAR), ...STARTERS, 'string'],
   price = (r) => mean(Object.values(PARTS).flat().filter((p) => p.rarity === r && p.slot !== 'core' && !given.includes(p.id)).map((p) => p.price)), // prettier-ignore
   creature = mean(PARTS.core.filter((p) => !p.given).map((p) => p.price)),
@@ -211,16 +233,23 @@ for (const [name, who] of Object.entries(PLAYERS)) {
     '5 h': +mean(all.map((p) => before(p.at.kinds, 300))).toFixed(1),
     '10 h': +mean(all.map((p) => before(p.at.kinds, 600))).toFixed(1),
     '20 h': +mean(all.map((p) => before(p.at.kinds, 1200))).toFixed(1),
-    '30 h': +mean(all.map((p) => p.at.kinds.length)).toFixed(1),
+    '30 h': +mean(all.map((p) => before(p.at.kinds, 1800))).toFixed(1),
+    '60 h': +mean(all.map((p) => p.at.kinds.length)).toFixed(1),
     '12th, h': h(nth(12)),
-    '20th, h': h(nth(20)),
-    'all 24, h': h(nth(24)),
-    'all 24 by 30 h': +mean(all.map((p) => +(p.at.kinds.length === 24))).toFixed(2),
+    '24th, h': h(nth(24)),
+    [`all ${KINDS}, h`]: h(nth(KINDS)),
+    'secrets 10 h': +mean(all.map((p) => before(p.at.found, 600))).toFixed(1),
+    'secrets 30 h': +mean(all.map((p) => before(p.at.found, 1800))).toFixed(1),
+    'looks 2 h': +mean(all.map((p) => before(looked(p), 120))).toFixed(1),
+    'looks 10 h': +mean(all.map((p) => before(looked(p), 600))).toFixed(1),
+    'looks 30 h': +mean(all.map((p) => before(looked(p), 1800))).toFixed(1),
+    'bought in the first 2 h': +mean(all.map((p) => before(p.at.bought, 120))).toFixed(1),
+    'coins of 2 h': Math.round(120 * early),
     'parts bought': +mean(all.map((p) => p.at.bought.length)).toFixed(0),
   };
   lack[name] = {};
-  for (const p of all) for (const c of IDS.core) if (!p.at.kinds.some((k) => k[1] === c)) lack[name][c] = (lack[name][c] || 0) + 1; // prettier-ignore
-  when[name] = Object.fromEntries(IDS.core.map((c) => [c, h(med(all.map((p) => p.at.kinds.find((k) => k[1] === c)?.[0] ?? Infinity)))])); // prettier-ignore
+  for (const p of all) for (const { id: c } of PARTS.core) if (!p.at.kinds.some((k) => k[1] === c)) lack[name][c] = (lack[name][c] || 0) + 1; // prettier-ignore
+  when[name] = Object.fromEntries(PARTS.core.map(({ id: c }) => [c, h(med(all.map((p) => p.at.kinds.find((k) => k[1] === c)?.[0] ?? Infinity)))])); // prettier-ignore
   if (process.argv.includes('--log')) {
     console.log(`\n${name}`);
     for (const [t, s] of all[7].log) console.log(`${String(Math.floor(t / 60)).padStart(3)}:${String(Math.floor(t % 60)).padStart(2, '0')}  ${s}`); // prettier-ignore
@@ -230,12 +259,12 @@ console.table(Object.fromEntries(Object.keys(rows.casual).map((k) => [k, { casua
 for (const name in lack) console.log(name, 'still without, of 10:', JSON.stringify(lack[name]));
 console.log('Hour in which half of them have it:');
 for (const name in when) console.log(name.padEnd(7), Object.entries(when[name]).map(([k, v]) => `${k} ${v}`).join(' · ')); // prettier-ignore
-if (process.argv.includes('--opens'))
-  for (const name in PLAYERS) {
-    const all = Array.from({ length: 10 }, (_, i) => player(PLAYERS[name], 100 + i)),
-      ids = Object.values(PARTS).flat().filter((p) => p.lock && !p.given).map((p) => p.id); // prettier-ignore
-    console.log(name, 'minute in which half of them opened it:', ids.map((id) => `${id} ${Math.round(med(all.map((p) => p.at.opened.find((o) => o[1] === id)?.[0] ?? Infinity)))}`).join(' · ')); // prettier-ignore
-  }
+// what there is to buy, one of each, and how many battles that is with the coins an ordinary battle brings (achievements and cups not counted)
+const kinds = Object.entries({ gear: ALL.filter((p) => !isLook(p.slot) && p.slot !== 'core'), creatures: PARTS.core, looks: ALL.filter((p) => isLook(p.slot)) }),
+  cost = Object.fromEntries(kinds.map(([k, l]) => [k, l.filter((p) => !given.includes(p.id) || isLook(p.slot)).reduce((a, p) => a + p.price, 0)])),
+  sum = Object.values(cost).reduce((a, b) => a + b, 0); // prettier-ignore
+console.log('To buy everything once:', cost, 'together', sum, 'coins');
+for (const [name, r] of Object.entries(rows)) console.log(`${name}: ${Math.round(sum / r['coins a battle'])} battles, ${Math.round((sum / r['coins a battle']) * r['minutes a battle'] / 60)} hours`); // prettier-ignore
 if (!process.argv.includes('--look'))
   for (const [name, r] of Object.entries(rows)) {
     const near = (k, a, b) => assert.ok(+r[k] >= a && +r[k] <= b, `${name}: ${k} is ${r[k]}, wanted ${a} to ${b}`);
@@ -245,7 +274,10 @@ if (!process.argv.includes('--look'))
     near('opened in 2 h', 4.5, 9); // one every 13 to 27 minutes
     near('longest wait, min', 0, 45);
     near('creatures 2 h', 3, 9);
-    near('10 h', 14, 23.5);
-    near('30 h', 21.5, 24);
-    near('all 24 by 30 h', 0.2, 1);
+    near('10 h', 9, 16);
+    near('30 h', 19, 31);
+    near('60 h', 31, 33);
+    near('looks 2 h', 1, 4);
+    near('secrets 10 h', 8, 30);
+    near('bought in the first 2 h', 6, 11);
   }

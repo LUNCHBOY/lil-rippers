@@ -40,6 +40,8 @@ export class View {
     this.house = app.place.inside ?? app.place.name === 'home';
     this.near = 0; // how much of the numbers for a small room
     this.low = 0;
+    this.far = 0; // metres it hangs back further: on a boat one wants to see the boat
+    this.back = 0;
     this.rig = rigFor(app.phys, this.house);
     this.past = past(app.phys);
     this.n = 0;
@@ -48,7 +50,18 @@ export class View {
     this.dt = 0;
     this.self = 0; // how much of you is gone
     this.mine = [];
-    this.step = () => this.rig.update(this.dt, this.s);
+    this.step = () => {
+      const C = T.camera,
+        { dist, high } = C;
+      C.dist += this.back;
+      C.high += this.back * 0.22;
+      try {
+        return this.rig.update(this.dt, this.s);
+      } finally {
+        C.dist = dist;
+        C.high = high;
+      }
+    };
     this.s = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, aim: false, power: 0, speed: 0, run: 0, sprint: 0, air: false, top: null, hand: 1, low: 0, tall: 1.74, arm: 1, wall: null, up: null, ball: null }; // prettier-ignore
   }
   turn(dx, dy) {
@@ -97,6 +110,7 @@ export class View {
     this.wall.nz = p.wz;
     s.wall = p.mode === MOVE.WALLRUN ? this.wall : null;
     this.dt = dt;
+    this.back = damp(this.back, this.far, 2.5, dt);
     const o = lend(this.near, this.step),
       cp = Math.cos(o.pitch);
     c.near = 0.05;

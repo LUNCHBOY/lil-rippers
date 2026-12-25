@@ -1,5 +1,5 @@
 // What the heads are drawn with: a line on a skin, a pair of eyes, a spot of colour. Used by heads.js and tour-heads.js
-import { FLAG, curve, circle, smooth } from './geo.js';
+import { FLAG, curve, circle, smooth, slope } from './geo.js';
 import { S } from './colours.js';
 const { PI, sin, cos } = Math;
 export const BOX = (x, y0, y1, z0, z1) => [-x, y0, z0, x, y1, z1];
@@ -15,11 +15,24 @@ export function stroke(s, f, pts, w, slot, o = {}) {
     pts.map(([x, y]) => [x, y, 0]),
     3,
   ).map(([x, y]) => {
-    let z = o.z ?? 2.2;
+    let z = o.z ?? 2.2,
+      near = 9,
+      at = z;
     for (let i = 0; i < 70; i++) {
       const d = f(x, y, z);
+      if (d < near) (near = d), (at = z);
       if (d < 0.002) break;
       z -= d * 0.6;
+    }
+    if (near > 0.01) {
+      // past the edge of the head: the nearest skin will do
+      let p = [x, y, at];
+      for (let i = 0; i < 12; i++) {
+        const n = slope(f, p, 0.02),
+          d = f(...p);
+        p = p.map((v, q) => v - n[q] * d * 0.7);
+      }
+      return p;
     }
     return [x, y, z + (o.out ?? 0)];
   });

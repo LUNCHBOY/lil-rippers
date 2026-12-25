@@ -31,6 +31,8 @@ import { Clinch } from './clinch.js';
 import { Finish } from './finish.js';
 import { Night } from './night.js';
 import { Numbers } from './numbers.js';
+import { Trails } from './trails.js';
+import { Entrance } from './entrance.js';
 define('ripFx', 'Battle effects', {
   shake: [1, 0, 2, 'Camera shake'],
   impact: [true, 'bool', 'Impact pictures'],
@@ -49,7 +51,10 @@ const A = new THREE.Vector3(),
 const NEAR = 12;
 export const keyOf = (e) => e.key || `${e.seat ?? ''}:${e.type}:${e.tick}`;
 export class BattleFX {
-  constructor(app, { bowl = app.bowl, rippers = [], seats = [], cam = app.cam, me = -1, colours } = {}) {
+  constructor(
+    app,
+    { bowl = app.bowl, rippers = [], seats = [], cam = app.cam, me = -1, colours, riplord, again } = {},
+  ) {
     if (!cam?.isCamera) cam = app.cam; // the stage hands over the one that decides where it stands
     Object.assign(this, { app, me, R: app.R, bowl, rippers, seats, cam, t: 0, hush: false });
     useRenderer(app.R);
@@ -71,6 +76,7 @@ export class BattleFX {
     this.floor = new Marks({ cap: 60, now: 70, floor: true, behind: true, order: BEHIND });
     this.air = new Marks({ cap: 220, now: 120, behind: true, order: BEHIND + 0.2 });
     this.over = new Marks({ cap: 8, now: 2, order: 9 });
+    this.trails = new Trails(); // what they leave behind when they are fast
     this.screen = new Screen(app.R, { rippers, cam, colours: this.col });
     this.sound = new BattleSound();
     this.hits = new Hits(this);
@@ -84,11 +90,14 @@ export class BattleFX {
     this.finish = new Finish(this);
     this.night = new Night(this); // sudden death
     this.ended = ''; // the event of the hit that decided it
+    this.entrance = riplord ? new Entrance(this, riplord, { again, seat: me === 1 ? 0 : 1 }) : null;
     this.eye = EYE;
+    if (this.entrance) this.group.add(this.entrance.ring.mesh);
     this.group.add(
       this.night.sheet,
       this.night.edge,
       this.floor.mesh,
+      this.trails.mesh,
       this.live.ribbons.mesh,
       this.air.mesh,
       this.over.mesh,
@@ -196,6 +205,7 @@ export class BattleFX {
     this.floor.sweep();
     this.air.sweep();
     this.over.sweep();
+    this.trails.hush();
   }
   /** the held picture, at most four frames. to: the seat that pays more, -1: both the same. why: 'last' the hit that ends the round,
    *  larger than all others; in sudden death it is the only one. True if it is on. Softened: the corners go dark for a moment instead */
@@ -270,8 +280,10 @@ export class BattleFX {
   tell(e, key) {
     const s = e.seat ?? 0;
     this.sound.key = key;
-    if (e.type === 'hit') this.hits.hit(e, key);
-    else if (e.type === 'hurt') this.numbers.lost(s, e.k ?? 0, key);
+    if (e.type === 'hit') {
+      this.trails.hush();
+      this.hits.hit(e, key);
+    } else if (e.type === 'hurt') this.numbers.lost(s, e.k ?? 0, key);
     else if (e.type === 'scrape') this.hits.scrape(e, key);
     else if (e.type === 'rim') this.hits.rim(e, key, s);
     else if (e.type === 'dash') this.live.dash(s, key);
@@ -351,7 +363,9 @@ export class BattleFX {
     this.held = stop ? this.held + 1 : 0;
     const bowl = stop ? 0 : dt;
     this.night.update(dt);
+    this.entrance?.lights(dt);
     this.live.update(dt, bowl);
+    this.trails.battle(this, bowl);
     this.clinch.update(dt, bowl);
     this.moves.update(dt, bowl);
     this.finish.update(dt, bowl);
@@ -401,7 +415,9 @@ export class BattleFX {
     this.camera();
     this.raise();
     this.night.sheet.visible = this.night.edge.visible = true;
-    for (const m of [this.floor, this.air, this.over]) (m.mesh.visible = true), (m.mesh.geometry.instanceCount = 0);
+    const all = [this.floor, this.trails.marks, this.air, this.over];
+    if (this.entrance) all.push(this.entrance.ring);
+    for (const m of all) (m.mesh.visible = true), (m.mesh.geometry.instanceCount = 0);
     this.live.ribbons.mesh.visible = true;
     r.setRenderTarget(this.R.rt);
     const a = r.compileAsync(this.group, this.cam, this.R.scene);
@@ -409,13 +425,13 @@ export class BattleFX {
     await a;
     // and drawn once, see screen.warm
     const auto = r.autoClear;
-    for (const m of [this.floor, this.air, this.over]) m.show(true);
+    for (const m of all) m.show(true);
     r.setRenderTarget(this.R.rt);
     r.autoClear = false;
     r.render(this.group, this.cam);
     r.setRenderTarget(was);
     r.autoClear = auto;
-    for (const m of [this.floor, this.air, this.over]) m.show(false);
+    for (const m of all) m.show(false);
     this.live.ribbons.mesh.visible = false;
     this.night.sheet.visible = this.night.edge.visible = false;
     await Promise.all([this.screen.warm(), this.cuts.warm(), this.letters.warm()]);
@@ -430,6 +446,7 @@ export class BattleFX {
     this.floor.clear();
     this.air.clear();
     this.over.clear();
+    this.trails.clear();
     this.numbers.clear();
     this.ended = '';
     this.night.clear();
@@ -441,6 +458,7 @@ export class BattleFX {
   }
   dispose() {
     this.sound.stop();
+    this.entrance?.dispose();
     this.letters.dispose();
     this.cuts.dispose();
     this.faces.dispose();
@@ -449,6 +467,7 @@ export class BattleFX {
     this.floor.dispose();
     this.air.dispose();
     this.over.dispose();
+    this.trails.dispose();
     this.screen.dispose();
     this.group.removeFromParent();
   }

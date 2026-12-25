@@ -1,4 +1,4 @@
-// All 24 creatures, in the order they stand on their page: those of the alley, those you meet on the tour, those for great deeds.
+// All 33 creatures, in the order they stand on their page: those of the alley, those you meet on the tour, those for great deeds.
 // What a creature is and can do is in parts/catalogue.js. Here is only how you come to meet it.
 //
 //   CREATURES                     [{ id, name, from: 'start' | 'shop' | 'find' | 'hero' | 'deed', city?, line }]
@@ -7,7 +7,10 @@ import { IDS } from '../words.js';
 import { DEEDS } from '../progress/deeds.js';
 import { CITIES, PLACE, STANDS } from './cities.js';
 const of = (from, l) => l.map(([id, name, line]) => ({ id, name, from, line })),
-  tour = { axolotl: 'Axolotl', colibri: 'Hummingbird', bee: 'Bee', raptor: 'Raptor', sealion: 'Sea lion', pelican: 'Pelican', tortoise: 'Tortoise', horse: 'Wild horse' }; // prettier-ignore
+  tour = { axolotl: 'Axolotl', colibri: 'Hummingbird', bee: 'Bee', raptor: 'Raptor', sealion: 'Sea lion', pelican: 'Pelican', tortoise: 'Tortoise', horse: 'Wild horse',
+    marmot: 'Marmot', goat: 'Mountain goat', macaque: 'Macaque', panda: 'Panda', hippo: 'Hippo', elephant: 'Elephant', cicada: 'Cicada', sardine: 'Sardine', otter: 'Sea otter', orca: 'Orca' }, // prettier-ignore
+  // whoever lives in a city is met there, also when a great deed brought them once
+  local = new Set(CITIES.flatMap((id) => [PLACE[id].find, PLACE[id].hero]));
 export const CREATURES = [
   ...of('start', [['cat', 'Cat', 'One of the first three'], ['crab', 'Crab', 'One of the first three'], ['gull', 'Gull', 'One of the first three']]), // prettier-ignore
   ...of('shop', ['puffer', 'bulldog', 'moth', 'chili', 'octopus'].map((id) => [id, id[0].toUpperCase() + id.slice(1), 'In the toy shop'])), // prettier-ignore
@@ -21,10 +24,14 @@ export const CREATURES = [
   // the words of a great deed are where the deed is
   ...of(
     'deed',
-    DEEDS.map((d) => [d.id, d.id[0].toUpperCase() + d.id.slice(1), d.line]),
+    DEEDS.filter((d) => d.creature !== false && !local.has(d.id)).map((d) => [
+      d.id,
+      d.id[0].toUpperCase() + d.id.slice(1),
+      d.line,
+    ]),
   ),
 ];
-/** can it be won today? Not what the game cannot give yet, what lives in a city that is not built, or what needs all four */
+/** can it be won today? Not what the game cannot give yet, what lives in a city that is not built, or what needs all of them */
 export const reachable = (c, stands = STANDS) =>
   IDS.core.includes(c.id) && (c.city ? stands.has(c.city) : c.id !== 'dragon' || CITIES.every((id) => stands.has(id)));
 /** how far one is with a great deed, where it counts: '2 of 7', or '' */

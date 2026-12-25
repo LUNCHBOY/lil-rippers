@@ -5,7 +5,10 @@
 //   b.put(x, y, z, yaw)                        be there at once
 //   b.step(dt, { b, mx, mz, yaw, pitch })      b: BTN.JUMP | SLIDE | SPRINT | FACE. mx right, mz ahead, -1..1, seen along yaw
 //   b.solid = [{ x, z, r }]                  people who stand about: you slip past them, softly
-//   b.me      { x, y, z, yaw, vx, vz, move, person, way }: always the same object. What Walker draws
+//   b.me      { x, y, z, yaw, vx, vz, move, person, way, ride, seat, pose }: always the same object. What Walker draws. ride: the id of what you
+//             ride on, or ''. pose: { pose, seat, with } while your body does something of its own (folk/doing.js), or null
+//   b.act('row', { seat, with })             it does that from now on, b.act(null) no more. Gives back the Doing, or null when there is none
+//   b.carry(dt, { x, y, z, yaw, vx, vz })    instead of step: something carries you
 //   b.p       all of the truth (sim/state.js)     b.a  the drawn body     b.on(f)  f(event): jump land roll slide vault mantle ...
 import { LocalSession } from '../../session.js';
 import { pack } from '../../sim/input.js';
@@ -13,7 +16,7 @@ import { holding } from '../../sim/mover.js';
 import { damp } from '../../util.js';
 import { apart } from './near.js';
 import { forget, MAY, simOf } from './sim.js';
-import { bodyFor, liftOf, WAY } from './walker.js';
+import { bodyFor, doingOf, liftOf, WAY } from './walker.js';
 export class Body {
   constructor(app, person) {
     this.phys = app.phys;
@@ -25,7 +28,11 @@ export class Body {
     this.say = [null];
     this.input = { b: 0, mx: 0, mz: 0, yaw: 0, pitch: 0 };
     this.solid = null;
-    this.me = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, move: 0, person: person.id, way: null };
+    this.me = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, move: 0, person: person.id, way: null, ride: '', seat: 0, pose: null }; // prettier-ignore
+    this.scene = app.scene;
+    this.R = app.R;
+    this.doing = null;
+    this.at = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
     this.ways = Object.fromEntries(Object.entries(WAY).map(([k, l]) => [k, new Array(l.length).fill(0)]));
     this.leaps = 0;
     this.show(0.016);
@@ -42,6 +49,34 @@ export class Body {
     this.a.face = yaw;
     this.a.an.reset();
     this.show(1e-4);
+  }
+  act(name, o = {}) {
+    if (!name) {
+      this.doing?.stop();
+      this.doing = this.me.pose = null;
+      return null;
+    }
+    this.doing = this.does ||= doingOf(this.R, this.a, this.scene);
+    this.me.pose = { pose: name, seat: o.seat, with: o.with || {} };
+    if (this.doing) this.doing.start(name, o);
+    return this.doing;
+  }
+  carry(dt, s) {
+    const { p } = this;
+    p.x = s.x;
+    p.y = p.gy = s.y;
+    p.z = s.z;
+    p.vx = s.vx || 0;
+    p.vz = s.vz || 0;
+    p.vy = p.mvx = p.mvz = p.slope = p.low = p.mode = 0;
+    p.yaw = p.look = s.yaw;
+    this.session.cut(0);
+    this.at.pitch = s.pitch || 0;
+    this.at.roll = s.roll || 0;
+    this.carried = true;
+    this.show(dt);
+    this.carried = false;
+    this.at.pitch = this.at.roll = 0;
   }
   step(dt, i) {
     i.b &= MAY;
@@ -61,14 +96,23 @@ export class Body {
       goal = hang ? liftOf(p.tall) : 0;
     this.lift = Math.abs(goal - this.lift) < 0.002 ? goal : damp(this.lift, goal, 16, Math.min(dt, 0.1));
     a.pos.set(v.x, v.y + this.lift, v.z);
-    a.vel.set(p.vx, 0, p.vz);
+    // carried, their feet do not run
+    if (this.carried) a.vel.set(0, 0, 0);
+    else a.vel.set(p.vx, 0, p.vz);
     a.yaw = v.yaw;
     a.gy = p.gy;
     a.view = v;
     a.alpha = this.session.alpha;
     if (this.leaps !== v.leaps) a.an.reset();
     this.leaps = v.leaps;
-    a.update(dt, p.gy);
+    if (this.doing) {
+      const q = this.at;
+      q.x = v.x;
+      q.y = v.y;
+      q.z = v.z;
+      q.yaw = v.yaw;
+      this.doing.update(dt, q);
+    } else a.update(dt, p.gy);
     me.x = v.x;
     me.y = v.y;
     me.z = v.z;
@@ -81,6 +125,8 @@ export class Body {
     if (way) for (let i = 0; i < names.length; i++) way[i] = p[names[i]];
   }
   dispose() {
+    this.act(null);
+    this.does?.dispose?.();
     forget(this.sim);
     this.a.body.dispose();
   }

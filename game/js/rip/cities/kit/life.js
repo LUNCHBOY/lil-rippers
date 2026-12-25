@@ -12,12 +12,14 @@
 //   L.hear([{ kind, at, r, vol }], MAKE)         sounds of the place, see sound.js.      L.play(kind, at, reach, vol)   one now
 //   L.me()                                       where the player is: { x, y, z }, or the camera when nobody walks
 //   L.app, L.map, L.group, L.bowl
+//   L.find L.climb L.gather L.course L.game L.ride      what is hidden here, and what one rides on: docs/notes/secrets.md
 import { THREE } from '../../../render.js';
 import { Bowl } from '../../arena/bowl.js';
 import { Sounds } from './sound.js';
 import { DOG, birdShape } from './pets.js';
 import { shine } from './shine.js';
 import { HUE } from './draw.js';
+import { Secrets, CALLS } from '../../roam/secrets/kit.js';
 const { sin, cos, atan2, hypot, max, min, exp, abs, PI, random } = Math,
   damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
@@ -47,6 +49,8 @@ export class Life {
     this.bowl.root.add(drum);
     this.done.push(() => (drum.geometry.dispose(), drum.material.dispose()));
     this.group.add(this.bowl.root);
+    const S = (this.secrets = new Secrets({ app, name: city.id, group: this.group, touch: this.touches, model: (draw) => map.model({ kind: 'c.piece', draw }), play: (...a) => this.play(...a) })); // prettier-ignore
+    for (const k of CALLS) this[k] = S[k].bind(S);
     city.life?.(this);
   }
   put(draw, at = [0, 0, 0], yaw = 0, o = {}) {

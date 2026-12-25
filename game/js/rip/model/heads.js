@@ -5,6 +5,8 @@ import { S } from './colours.js';
 import { BOX, ROUND, DROP, TAPER, leaf, thin, stroke, arc, eyes, mark } from './face.js';
 import { TOUR_HEADS, TOUR_SEAT } from './tour-heads.js';
 import { DEED_HEADS, DEED_SEAT } from './deed-heads.js';
+import { WORLD_HEADS, WORLD_SEAT } from './world-heads.js';
+import { BOSS_HEADS, BOSS_SEAT } from './boss-heads.js';
 const { PI, sin, cos, abs, max } = Math;
 export const HEADS = {
   cat: {
@@ -343,7 +345,7 @@ export const HEADS = {
     },
   },
 };
-Object.assign(HEADS, TOUR_HEADS, DEED_HEADS);
+Object.assign(HEADS, TOUR_HEADS, DEED_HEADS, WORLD_HEADS, BOSS_HEADS);
 /** how a head sits in the core: size in metres, how high, how far it leans back to look up at you */
 export const SEAT = {
   cat: [0.054, 0.126, 0.42],
@@ -355,4 +357,4 @@ export const SEAT = {
   chili: [0.056, 0.134, 0.34],
   octopus: [0.049, 0.126, 0.36],
 };
-Object.assign(SEAT, TOUR_SEAT, DEED_SEAT);
+Object.assign(SEAT, TOUR_SEAT, DEED_SEAT, WORLD_SEAT, BOSS_SEAT);

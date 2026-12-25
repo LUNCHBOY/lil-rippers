@@ -6,10 +6,11 @@ import { P } from '../../throwfx/ink.js';
 import { BOWL } from '../words.js';
 import { SHOUTS } from '../sim/rules.js';
 import { PATCH } from '../sim/state.js';
-import { whose, isBig } from '../sim/moves.js';
+import { whose, isBig, lender } from '../sim/moves.js';
 import { K, floorAt } from './marks.js';
 import { noise } from './live.js';
 import * as tour from './tour.js';
+import { going } from './wild.js';
 import { slash, shut, pop, dryup } from './motion.js';
 const A = new THREE.Vector3(),
   B = new THREE.Vector3(),
@@ -42,8 +43,13 @@ export class Moves {
   core(s) {
     return this.fx.seats[s]?.ripper?.core || 'cat';
   }
+  /** whose moves it makes: the raccoon's special is the other one's */
+  who(s) {
+    const id = this.core(s);
+    return id === 'raccoon' && !isBig(this.fx.now[s].s.mv || 0) ? lender(id, this.core(1 - s)) : id;
+  }
   special(s, e, key) {
-    const id = this.core(s),
+    const id = e.as || this.core(s),
       fx = this.fx;
     fx.sound.special(id, fx.pan(fx.now[s]));
     fx.wipe();
@@ -206,7 +212,7 @@ export class Moves {
         const mv = q.mv || 0;
         if (mv) {
           const k = whose(mv);
-          this.move(s, n, q, k.core, k.big, q.mvT || 0, w, bowl);
+          this.move(s, n, q, k.big ? k.core : this.who(s), k.big, q.mvT || 0, w, bowl);
         }
         // the dive ends the moment it touches
         else if (w.mv === 13 && w.t > 60 && !this.stop) this.slam(s, n);
@@ -488,7 +494,7 @@ export class Moves {
         fx.hits.ring(n.x, n.z, 1, c.main, '', s, 0.34, 0.2);
         fx.hits.star(B, 0.36, c.main, P.white, P.white, 9, 0.4, 0.2, '', s);
       }
-    }
+    } else going(this, s, n, q, id, big, t, tour.flight);
   }
   /** a point on an arm, k 0..1 of the way */
   armAt(a, b, turn, sway, k, v) {

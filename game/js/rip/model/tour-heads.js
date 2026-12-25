@@ -160,6 +160,7 @@ export const TOUR_HEADS = {
       });
       eyes(s, f, [0.44, 0.24, 0.84], [0.3, 0.32], { bulge: 0.11 });
       // the ball. Nobody has ever seen it fall
+      if (s.hat) return;
       s.push(T().move(0.05, 1.3, -0.02).turn('z', -0.3).turn('x', 0.5).turn('y', 0.9));
       beach(s, 0.47);
       s.pop();

@@ -4,12 +4,19 @@ const IN = {
   orem: (x, y) => Math.min(70 - Math.abs(x), (81 - Math.abs(y) - (Math.abs(x) * 41) / 70) * 0.863),
   malibu: (x, y) => Math.min(84 - Math.abs(x), 57 - Math.abs(y), 36 - Math.hypot(Math.max(0, Math.abs(x) - 48), Math.max(0, Math.abs(y) - 21))), // prettier-ignore
   anatolia: (x, y) => Math.min(61 - Math.abs(x), 81 - y),
+  timp: (x, y) => Math.min(77 - Math.abs(x), 71 - y, (y + 77 - (Math.abs(x) * 82) / 77) * 0.68),
+  leshan: (x, y) => Math.min(74 - Math.abs(x), 74 - Math.abs(y)),
+  cuando: (x, y) => (1 - Math.hypot(x / 85, y / 59)) * 59,
+  marseille: (x, y) => 80 - Math.hypot(x, y),
+  seattle: (x, y) => Math.min(82 - Math.abs(x), 82 - Math.abs(y), (116 - Math.abs(x) - Math.abs(y)) * 0.707),
 };
 export default async ({ page, shot, wait, log }) => {
-  await page.until('window.rip?.ready');
-  await page.eval('rip.hold = true');
+  // PLAIN=1 with --url /js/rip/words.js: without the game
+  if (process.env.PLAIN)
+    await page.eval(`new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/rip/base.css'; l.onload = l.onerror = () => ok(); document.head.append(l); })`); // prettier-ignore
+  else await page.until('window.rip?.ready'), await page.eval('rip.hold = true');
   await page.eval(`(async () => { await document.fonts.load('20px Risky'); const S = await import('/js/rip/tour/stamps.js');
-    document.body.innerHTML = '<div id="all" style="position:fixed;inset:0;z-index:999;background:#fff1d6;display:flex;flex-wrap:wrap;align-content:flex-start">' + [340, 160, 90, 48].flatMap((px) => ['mexico', 'orem', 'malibu', 'anatolia'].map((id) => '<div data-id="' + id + '" data-px="' + px + '" style="width:' + px + 'px;margin:2px ' + (345 - px) / 2 + 'px">' + S.stamp(id).replace('width="200" height="200"', 'width="' + px + '" height="' + px + '"') + '</div>')).join('') + '</div>'; })()`); // prettier-ignore
+    document.body.innerHTML = '<div id="all" style="position:fixed;inset:0;z-index:999;background:#fff1d6;display:flex;flex-wrap:wrap;align-content:flex-start">' + [340, 160, 90, 48].flatMap((px) => ${JSON.stringify(process.env.IDS?.split(',') || Object.keys(IN))}.map((id) => '<div data-id="' + id + '" data-px="' + px + '" style="width:' + px + 'px;margin:2px ' + (345 - px) / 2 + 'px">' + S.stamp(id).replace('width="200" height="200"', 'width="' + px + '" height="' + px + '"') + '</div>')).join('') + '</div>'; })()`); // prettier-ignore
   await wait(300);
   const all = await page.eval(`[...document.querySelectorAll('#all [data-id]')].flatMap((d) => [...d.querySelectorAll('text')].map((t) => {
     const n = t.getNumberOfChars(), p = t.querySelector('textPath'), way = p ? d.querySelector(p.getAttribute('href')).getTotalLength() : 0, boxes = [];

@@ -4,11 +4,14 @@
 //   app.go('roam', { at, stand: { x, y, z, yaw } })     exactly there (after a battle)
 //   app.go('roam', { door })                            the same, and the door knows where it is: what the other screens say when they are left
 //   app.go('roam')                                      where you last were: in front of the door you went through, or where you stood
+//   app.go('roam', { at, beside: { x, y, z, yaw } })     next to somebody, facing them (net: mates.js)
 //   app.screen.me   { x, y, z, yaw, vx, vz, move, person, way }     you, small and plain. Walker (walker.js) draws one of these
 //
 // body.js the simulation of you    view.js the camera    hands.js keys, mouse, controller, thumbs    near.js what is meant (maths)
 // walker.js draws anybody who walks    wipe.js between two places
 // hint.js the hint    note.js coins and who is active, when they changed    buddy.js your Lil Ripper on the belt    ground.js steps and dust
+// secrets/ what is hidden in a place, its small games and what one rides on. One of those may take the hands: screen.take(hold), screen.free(hold),
+//          and something that carries you: screen.mount(ride). A hold has { hands(a) -> true: stand still, press(what) -> true: mine, hint(), end() }
 // Pause is the ui agent's menu over the picture (ui/menu.js): battle, cup, box, shop, online, settings
 import { personOf } from '../../cast/index.js';
 import { el } from '../../ui/el.js';
@@ -31,7 +34,7 @@ import { awake, fit, before, openView, whereTo } from './near.js';
 import { wipe } from './wipe.js';
 import { keep, rooms, warm } from './ahead.js';
 import { Turning } from './mine.js';
-import { Mates } from './mates.js';
+import * as mates from './mates.js';
 import { current, onsay } from '../net/screen.js';
 /** what a door says. A door may bring its own `name` */
 const WORDS = {
@@ -54,6 +57,8 @@ const WORDS = {
     bench: '#8fe3cf',
     box: '#e8447a',
   };
+/** the list of friends is ui's */
+const openFriends = () => import('../ui/friends.js').then((m) => m.openFriends).catch(() => null);
 /** where you were, for as long as the page is open */
 export const last = { at: null, door: null, stand: null };
 /** the places whose paints and people are ready */
@@ -98,6 +103,31 @@ export default (app) => {
     get town() {
       return S?.town;
     },
+    /** a game or a course begins: from now on it is asked first. Whatever was on is over */
+    take(h) {
+      if (!S || S.hold === h) return;
+      const was = S.hold;
+      S.hold = h;
+      was?.end();
+      S.hint.show(null);
+      S.hands.fresh();
+    },
+    free(h) {
+      if (!S || S.hold !== h) return;
+      S.hold = null;
+      idle = 0;
+      S.hands.fresh();
+    },
+    /** something carries you, or (null, it) no longer */
+    mount(r, old) {
+      if (!S || (!r && old && S.ride !== old)) return;
+      const was = S.ride;
+      S.ride = r;
+      if (r && was && was !== r) was.alight(true);
+      S.hint.show(null);
+      S.hands.fresh();
+      idle = 0;
+    },
     /** scenes may put a function here that says what the hands do */
     steer: null,
     get near() {
@@ -135,8 +165,11 @@ export default (app) => {
           await app.visit('home');
         }
       if (dead) return;
-      const place = app.place,
-        fresh = !seen.has(place),
+      const place = app.place;
+      // in a friend's city without a ticket of your own: you may look at everything, and nothing is written down
+      place.guest = CITIES.includes(place.name) && !!mates.closed?.(app, place.name);
+      if (place.secrets) place.secrets.sleep = place.guest;
+      const fresh = !seen.has(place),
         same = last.at === place.name,
         layer = el('div.roam'),
         learned = (data.settings.learned ||= {}),
@@ -166,14 +199,20 @@ export default (app) => {
       S.note = new Note(app, layer, save());
       // in a room with friends: they walk about here too
       if (current()) {
-        S.mates = new Mates(app, place, layer, current(), { me: body.me });
+        S.mates = new mates.Mates(app, place, layer, current(), { me: body.me });
         S.mates.onnew = (person) => S?.folk?.without?.(person);
         onsay((text) => S?.mates?.say(text));
       }
       // where you stand
       const id = came || (!o.stand && same ? last.door : null),
         door = doors.find(([k]) => k === id)?.[1],
-        spot = o.stand || (door && before(door)) || (same && last.stand) || place.spawn || place.spots.main;
+        spot =
+          (o.beside && mates.beside?.(app, o.beside)) ||
+          o.stand ||
+          (door && before(door)) ||
+          (same && last.stand) ||
+          place.spawn ||
+          place.spots.main;
       body.put(spot.x, spot.y ?? app.phys.ground(spot.x, 1.5, spot.z, 0, 'crew'), spot.z, spot.yaw || 0);
       if (door) shy = id;
       last.at = place.name;
@@ -181,7 +220,8 @@ export default (app) => {
       const me = body.me;
       view.yaw = openView(me.yaw, (a) => app.phys.ray(me.x, me.y + 1.2, me.z, Math.sin(a), 0, Math.cos(a), 12, 0, 0.1, 'view')); // prettier-ignore
       app.focus.visible = true;
-      if (CITIES.includes(place.name))
+      place.secrets?.enter(screen);
+      if ((CITIES.includes(place.name) || place.name === 'alley') && !place.guest)
         import('../tour/town.js')
           .then((m) => {
             if (!dead) S.town = m.join(app, screen, o);
@@ -215,6 +255,16 @@ export default (app) => {
       out.mz = h.mz;
       out.yaw = view.yaw;
       out.pitch = view.pitch;
+      const { hold, ride } = S,
+        a = hold || ride ? hands.tell(h) : null;
+      if (hold?.hands(a)) out.b = out.mx = out.mz = 0;
+      // in water one wades: the place says how well one gets on there
+      const wade = !ride && place.wade?.(me.x, me.z, me.y);
+      if (wade < 1) {
+        out.mx *= wade;
+        out.mz *= wade;
+        if (wade < 0.7) out.b &= ~BTN.SPRINT;
+      }
       if (doing === 'going') steer(S.to);
       if (doing === 'out' && (h.mx || h.mz || h.b & BTN.JUMP)) S.buddy.away();
       if (doing === 'out') {
@@ -230,7 +280,8 @@ export default (app) => {
       if (!h.mx && !h.mz && body.p.mode === MOVE.GROUND && Math.hypot(me.vx, me.vz) < 0.1 && ++still % 12 === 0) Turning.of(app, save().active()).more(); // prettier-ignore
       if (doing !== 'menu') {
         body.solid = folk?.solid || S.solid;
-        if (body.step(dt, out)) hands.seen();
+        if (ride) ride.carry(dt, a, screen), hands.seen();
+        else if (body.step(dt, out)) hands.seen();
         walked += Math.hypot(me.vx, me.vz) * dt;
       }
       place.update?.(dt, app.cam.position);
@@ -244,6 +295,8 @@ export default (app) => {
       }
       if (!S.folk) S.solid.length = 0;
       S.mates?.update(dt, S.folk?.solid || S.solid);
+      if (doing !== 'menu') place.secrets?.update(dt);
+      if (!S) return; // a game may lead somewhere else
       if (doing !== 'menu') {
         S.buddy.update(dt);
         S.ground.update(dt);
@@ -254,6 +307,13 @@ export default (app) => {
       app.focus.position.copy(body.a.pos);
       if (doing) return void (doing === 'out' && S.hint.show(null));
       S.town?.update(dt);
+      if (S.hold || S.ride) {
+        const q = S.hold?.hint() || (!S.hold && S.ride?.hint());
+        wanted = null;
+        if (q) S.hint.show(q[0], q[1], hands.device);
+        else S.hint.show(null);
+        return;
+      }
       look();
       say(dt, h);
     },
@@ -263,6 +323,9 @@ export default (app) => {
       if (S?.place === app.place) S.place.group.visible = true;
       if (!opened) wipe.gone(); // still on the way in: nobody would open it. The next screen puts its own there after this
       if (!S) return;
+      S.hold?.end();
+      S.hold = null;
+      S.place.secrets?.leave();
       const me = S.body.me;
       last.stand = { x: me.x, y: me.y, z: me.z, yaw: me.yaw };
       const m = S.menu;
@@ -356,7 +419,7 @@ export default (app) => {
     const pal = S.mates?.near((x, y, z, r, was) => fit(me, x, y, z, r, was), wanted?.kind === 'mate' ? wanted.id : 0);
     if (pal) {
       take('mate', pal.id, pal, pal.words, pal.f);
-      if (kind === 'mate') offer.act = pal.wait ? 'wait' : '';
+      if (kind === 'mate') offer.act = pal.wait ? 'wait' : pal.act || '';
     }
     wanted = kind ? offer : null;
   }
@@ -439,8 +502,11 @@ export default (app) => {
   }
   function press(what) {
     if (!S || doing === 'going' || doing === 'off') return;
+    if (doing !== 'menu' && S.hold?.press(what)) return;
     if (what === 'pause') return menu();
-    if (what === 'ripper' && doing !== 'menu') {
+    if (what === 'friends') return menu(true);
+    if (!doing && S.ride) return void S.ride.press(what);
+    if (what === 'ripper' && doing !== 'menu' && !S.hold) {
       if (S.buddy.take()) (doing = S.buddy.out ? 'out' : ''), S.hint.used('ripper') && save().touch?.(), play('open');
       return;
     }
@@ -450,15 +516,18 @@ export default (app) => {
     const { kind, id, it, act } = wanted;
     if (kind === 'door') go(id, it);
     else if (kind === 'touch') it.act?.();
+    else if (kind === 'mate' && act === 'watch') play('pick'), S.mates.watch?.(id);
     else if (kind === 'mate') act === 'wait' || (play('pick'), S.mates.dare(id));
     else if (act === 'battle') battle(id);
     else {
-      S.folk.talk(id);
-      beside(id);
+      // that may have been the word that starts a battle: no camera then
+      if (!S.folk.talk(id)?.off) beside(id);
     }
   }
-  function menu() {
+  async function menu(friends) {
     if (doing === 'menu') return;
+    const sheet = (friends && (await openFriends())) || openMenu;
+    if (!S || doing === 'menu' || doing === 'going' || doing === 'off') return;
     if (doing === 'out') S.buddy.away();
     doing = 'menu';
     S.ground.hush();
@@ -466,7 +535,7 @@ export default (app) => {
     S.hands.free();
     S.hint.show(null);
     S.layer.classList.add('under');
-    S.menu = openMenu(app, {
+    S.menu = sheet(app, {
       // the door you stand at has the focus
       door: wanted?.kind === 'door' ? wanted.id : undefined,
       onClose() {

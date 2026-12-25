@@ -20,6 +20,9 @@ const MAKE = {
   swish: (k) => k.sample('wind', 0.27, 1.4),
   squeak: (k) => k.sample('squeak', 0.19, 1.6),
   pop: (k) => k.sample('pop', 0.38, 1.4),
+  plop: (k) => k.sample('soft', 0.42, 1.1).sample('pop', 0.3, 0.9, 0.03),
+  flop: (k) => k.sample('soft', 0.3, 0.8),
+  stars: (k) => k.sample('chime', 0.26, 1.2).sample('sparkle', 0.24, 1, 0.15),
 };
 const WAIT = { fire: [0.45, 1.1], tick: [1, 1], bird: [6, 15] };
 export class Sounds {

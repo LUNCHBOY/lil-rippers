@@ -10,6 +10,8 @@ import { furnish, SURF, SPAWN, DOORS, SEATS, STANDS, PATHS } from './rooms.js';
 import { House } from './draw.js';
 import { garden } from './garden.js';
 import { Life } from './life.js';
+import { hide } from './hidden.js';
+import { Secrets } from '../roam/secrets/kit.js';
 const LIGHT = { ...SKIES.gold, sun: SUN, haze: 0, depth: 0.62, hue: 0.52 },
   box = (o) => ({ min: new THREE.Vector3(...o.min), max: new THREE.Vector3(...o.max) }),
   // the sun shines through walls and roof, from behind the camera of a battle. What turns away from it is lit from the other side and
@@ -20,7 +22,9 @@ export default async function loadHome(R, app) {
   const { rooms, col, more } = furnish(),
     house = new House(R, rooms),
     { group } = house,
-    life = new Life(house, app);
+    life = new Life(house, app),
+    secrets = new Secrets({ app, name: 'home', group, touch: life.touch, play: life.say });
+  hide(life, secrets);
   house.make('living');
   house.build(group, 'garden', [garden()], false);
   R.scene.add(group);
@@ -61,6 +65,7 @@ export default async function loadHome(R, app) {
     name: 'home',
     group,
     house,
+    life,
     sky: LIGHT,
     room: box(BOUNDS),
     spots: { main: { ...BOWL_AT, y: 0, room: box(BOWL_ROOM) } },
@@ -77,6 +82,7 @@ export default async function loadHome(R, app) {
     stands: STANDS,
     paths: PATHS,
     touch: life.touch,
+    secrets,
     update,
   };
 }

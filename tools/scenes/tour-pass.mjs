@@ -1,4 +1,4 @@
-// The passport.  SHOW=me,city,done,dark,zoo,stamp,all,stand   SIZES=390x844,..: the pages at that size
+// The passport.  SHOW=me,city,done,dark,zoo,alley,ready,beaten,stamp,crest,all,stand   SIZES=390x844,..: the pages at that size
 import { BAD, far } from './tour-map.mjs';
 export default async ({ page, shot, wait, log }) => {
   const show = (process.env.SHOW || 'me,city,zoo,stamp').split(',');
@@ -17,6 +17,9 @@ export default async ({ page, shot, wait, log }) => {
     if (show.includes('city')) await see(2, { page: 'mexico' }, 'pass-city' + s);
     if (show.includes('done')) await see(4, { page: 'anatolia' }, 'pass-done' + s);
     if (show.includes('dark')) await see(1, { page: 'orem' }, 'pass-dark' + s);
+    if (show.includes('alley')) await see(2, { page: 'alley' }, 'pass-alley' + s);
+    if (show.includes('ready')) await see(5, { page: 'leshan' }, 'pass-ready' + s);
+    if (show.includes('beaten')) await see(6, { page: 'leshan' }, 'pass-beaten' + s);
     if (show.includes('zoo')) await see(3, { page: 'creatures' }, 'pass-zoo' + s);
     // two parts that exist play the ones of the city
     if (show.includes('stand')) {
@@ -35,10 +38,13 @@ export default async ({ page, shot, wait, log }) => {
     }
   };
   if (!process.env.SIZES) await all();
-  for (const w of ['stamp', 'all'])
+  for (const w of ['stamp', 'crest', 'all'])
     if (show.includes(w)) {
-      await page.eval(far(w === 'all' ? 4 : 3));
-      await page.play('tour', { stamp: w === 'all' ? 'anatolia' : 'mexico' });
+      await page.eval(far(w === 'all' ? 4 : w === 'crest' ? 6 : 3));
+      await page.play(
+        'tour',
+        w === 'crest' ? { page: 'seattle', crest: true, back: {} } : { stamp: w === 'all' ? 'seattle' : 'mexico' },
+      );
       await page.run(0.3);
       // the browser's own clock runs on: pictures at roughly these moments
       for (const k of [1, 2, 3, 4]) await shot(`${w}-${k}`), await wait(110);

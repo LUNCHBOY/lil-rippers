@@ -5,10 +5,13 @@ import { HUE, disc, rect, flat } from '../kit/draw.js';
 import { whole, lump, soft, patch } from '../kit/pets.js';
 
 import { polish } from './polish.js';
+import { zones } from './zones.js';
+import { hidden } from './secrets.js';
+import { ready } from '../../secrets/index.js';
 import { twist } from './things.js';
 import { skull, DECK, DROPS } from './wild.js';
 import { C } from './look.js';
-import { G, STREAM as S, MACHINES } from './plan.js';
+import { G, STREAM as S, BROOK, MACHINES, FOODS, HIDE } from './plan.js';
 const { sin, cos, PI, min, max, exp, abs, hypot } = Math,
   R = PI / 180,
   glow = (c, o) => ({ m: 'glow', c, s: null, ...o }),
@@ -17,10 +20,14 @@ const { sin, cos, PI, min, max, exp, abs, hypot } = Math,
   ease = (t) => one(t) ** 2 * (3 - 2 * one(t));
 /** all the water that moves, in one draw: strands that fall, spray where they land, and light that drifts down the stream */
 function water(L) {
-  const m = (S.w0 + S.w1) / 2,
+  const m = (S.w0 + S.w1) / 2 + BROOK[0],
     A = [],
     B = [],
-    put = (x, y, z, foot, kind, w, l, p) => (A.push(x, y, z, foot), B.push(kind, w, l, p));
+    [, bz] = BROOK,
+    // foot of the third kind: where it drifts to
+    put = (x, y, z, foot, kind, w, l, p) => (
+      A.push(x, y, z + bz, kind === 2 ? foot + bz : foot), B.push(kind, w, l, p)
+    );
   let q = 0;
   const r = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647;
   q = 77;
@@ -99,6 +106,7 @@ const fish = (out, c, d) => {
   flat(out, rect(-0.015, -0.053, 0.02, 0.053), 0.003, d, two), flat(out, disc(0.055, 0.014, 0.012, 7), 0.004, '#2b2458', two); // prettier-ignore
 };
 export function life(L) {
+  zones(L);
   polish(L);
   water(L);
   const at = (id, r, o, y = 0) => G.at(id, r, o, y),
@@ -252,9 +260,10 @@ export function life(L) {
     }
   });
   // ---- sparrows that have found their way in, and know the hours of the food court
-  L.flock({ at: [15.1, 0.1], r: 0.8, n: 5, k: 0.62, c: '#b98a64', c2: '#f0dcc0', sound: 'chirp', perch: [[17.1, 3.98, 3.3], [15.7, 3.98, -3.3], [16.4, 3.72, 3.75]] }); // prettier-ignore
+  const mid = (FOODS.z0 + FOODS.z1) / 2;
+  L.flock({ at: [17.0, mid - 1.9], r: 0.8, n: 5, k: 0.62, c: '#b98a64', c2: '#f0dcc0', sound: 'chirp', perch: [[17.6, 3.98, mid - 0.1], [16.2, 3.98, mid + 0.1], [10.4, 3.98, mid]] }); // prettier-ignore
   // ---- the end of the sugar
-  const X = [3.22, 0.6, -16.28],
+  const X = [HIDE.x + 0.47, 0.6, HIDE.z + 0.04],
     B = L.put(bee, X, -PI / 2),
     wing = [-1, 1].map((s) => {
       const w = L.put((out) => { for (const [x, z, a, c] of [[0.1, -0.05, 0.1, '#e8f6ff'], [0.075, -0.13, 0.07, '#cfe6f8']]) out.poly(disc(s * x, z, a, 12, a * 0.62).map(([u, v]) => [u, 0, v]), { m: 'prop', c, s: null, two: 1 }); }); // prettier-ignore
@@ -290,15 +299,35 @@ export function life(L) {
     const f = k > 0.05 || peep > 0.02 ? 0.35 + 0.7 * abs(sin(t * 41)) : 0.2;
     (wing[0].rotation.z = -f), (wing[1].rotation.z = f);
   });
+  // ---- the small trains in the window go through the hills, out of one tunnel and into the other
+  const ty = yaw('trains');
+  for (const s of [-1, 1]) {
+    const half = G.trains.size[0] / 2 - 1.12,
+      mid0 = s < 0 ? -G.trains.size[0] / 2 + 0.32 + half / 2 : 0.8 + half / 2,
+      cars = [0, 1, 2, 3].map((i) => L.put((out) => { const c = i ? ['#ffc24a', '#2f8f88', '#fff1d6'][(i + (s > 0 ? 1 : 0)) % 3] : s < 0 ? '#e8443f' : '#2f5fb0', o = { two: 1, m: 'glow' }; flat(out, rect(-0.075, 0.03, 0.075, i ? 0.115 : 0.09), 0, c, o), i ? flat(out, rect(-0.05, 0.06, 0.05, 0.095), 0.002, '#fff3c8', o) : (flat(out, rect(-0.075, 0.09, -0.015, 0.15), 0, c, o), flat(out, rect(0.03, 0.09, 0.05, 0.14), 0, '#3a2f55', o), flat(out, rect(-0.06, 0.1, -0.03, 0.135), 0.002, '#fff3c8', o)); for (const x of [-0.045, 0.045]) flat(out, disc(x, 0.026, 0.024, 8), 0.004, '#3a2f55', o); }, [0, 0, 0], ty)); // prettier-ignore
+    for (const m of cars) m.traverse((q) => (q.castShadow = false));
+    L.each((dt, t) => {
+      for (const [i, m] of cars.entries()) {
+        const k = ((((t * 0.085 * (s < 0 ? 1 : 1.2) - i * 0.082) % 1.6) + 1.6) % 1.6) - 0.3,
+          u = mid0 + (k - 0.5) * half;
+        m.visible = k > 0.05 && k < 0.95 && L.zones.has('east');
+        if (m.visible) m.position.set(...at('trains', u, -0.435, 0.683));
+      }
+    });
+  }
+  if (ready('orem')) hidden(L); // only once all six can be found: until then the shop does not show what they open
   // ---- what you hear. More of it is wanted: docs/notes/orem-sound.md
   L.hear([
-    { kind: 'water', at: [-17.8, 0.4, -4], r: 13, vol: 1 },
-    { kind: 'water', at: [-17.8, 0.4, -2.5], r: 9, vol: 0.8 },
+    { kind: 'water', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 4], r: 13, vol: 1 },
+    { kind: 'water', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 2.5], r: 9, vol: 0.8 },
     { kind: 'water', at: b, r: 5, vol: 0.5 },
-    { kind: 'cups', at: [14.4, 1, -6.8], r: 10 },
-    { kind: 'cups', at: [14.4, 1, 6.8], r: 10, vol: 0.8 },
+    { kind: 'cups', at: at('fry', 2, -0.6, 1), r: 11 },
+    { kind: 'cups', at: at('pizza', 0, -0.6, 1), r: 11, vol: 0.8 },
     { kind: 'cups', at: at('cocoa', 0, 0, 1.2), r: 7, vol: 0.7 },
-    { kind: 'chirp', at: [16.4, 4, 3.4], r: 10, vol: 0.5 },
+    { kind: 'chirp', at: [16.9, 4, mid], r: 10, vol: 0.5 },
+    { kind: 'cups', at: at('bread', 0, 0, 1.2), r: 7, vol: 0.5 },
+    { kind: 'shopbell', at: at('store2', 0, 0.4, 2.6), r: 11, vol: 0.4, wait: [30, 70] },
+    { kind: 'shopbell', at: at('clocks', 0, 0, 1.8), r: 8, vol: 0.4, wait: [30, 60] },
     { kind: 'tops', at: at('tops', 0, -0.4, 1), r: 9 },
     { kind: 'shopbell', at: at('books', 1.6, 0, 2.2), r: 9, vol: 0.4, wait: [25, 60] },
     { kind: 'shopbell', at: at('store', 0, 0.4, 2.6), r: 11, vol: 0.4, wait: [20, 50] },

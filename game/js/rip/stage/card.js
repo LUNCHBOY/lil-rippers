@@ -7,7 +7,9 @@ import { coin, capsule } from '../../ui/shapes.js';
 import { shout } from '../../ui/shout.js';
 import { move } from '../../ui/nav.js';
 import { SLOTS, CORD } from '../words.js';
-const slotName = (id) => [...SLOTS, CORD].find((s) => s.id === id)?.name || '';
+/** what a thing is called by its kind: a part, the cord, or how a Lil Ripper looks */
+const LOOKS = { pattern: 'Pattern', sticker: 'Sticker', finish: 'Finish', trail: 'Trail', topper: 'Topper' };
+const slotName = (id) => [...SLOTS, CORD].find((s) => s.id === id)?.name || LOOKS[id] || '';
 /** how each round ended: its number in the colour of who got it, and the word */
 const run = (result, colours) =>
   el(
@@ -130,7 +132,7 @@ export class Card {
     }
     if (r.dream) at = this.news(at, 'lilac', r.dream.line || 'Dream', 'Dream come true');
     for (const q of r.achievements || []) at = this.news(at, 'butter', q.name, q.line, q.reward);
-    for (const q of r.unlocked || []) at = this.news(at, 'cobalt', q.name, `${slotName(q.slot)}. In the shop`);
+    for (const q of r.unlocked || []) at = this.news(at, 'cobalt', q.name, [slotName(q.slot), 'In the shop'].filter(Boolean).join('. '));
   }
   /** something opened: a slab that slams in. More than four become a number */
   news(at, role, name, line, money) {

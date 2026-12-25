@@ -16,16 +16,23 @@ import { DOT, STAR } from './mark.js';
 import { tour } from './index.js';
 /** where the middle of each postcard is, in the map's units, and how it lies */
 const AT = {
-    mexico: [1335, 615, 2.5],
-    orem: [1375, 215, -2],
-    malibu: [905, 610, -3],
-    anatolia: [290, 610, 2],
-    home: [545, 178, -2.5],
+    home: [590, 150, -2.5],
+    marseille: [138, 150, -3],
+    anatolia: [380, 150, 2.5],
+    leshan: [395, 560, 2],
+    cuando: [150, 610, -2.5],
+    seattle: [850, 165, -2],
+    malibu: [905, 620, -3],
+    timp: [1130, 150, 2],
+    orem: [1420, 215, -2],
+    mexico: [1350, 640, 2.5],
   },
-  WIDE = { home: 190 },
+  WIDE = { home: 170 },
+  /** neighbours in the real world, half an hour apart: their pins stand a little further from each other than that */
+  APART = { orem: [-7, 9], timp: [9, -11] },
   COLS = 4,
   ROWS = 2;
-const size = (id) => WIDE[id] || 296;
+const size = (id) => WIDE[id] || 230;
 let paper = null; // the drawn map, kept: it is the same every time
 /** the line from a to b: a long throw, always over the top */
 function way(a, b) {
@@ -39,7 +46,7 @@ function way(a, b) {
 export async function map(app, P, { to, go, book }) {
   const T = tour(app),
     here = () => (T.at && PLACE[T.at] ? T.at : 'home'),
-    at = (id) => spot((PLACE[id] || HOME).at),
+    at = (id) => spot((PLACE[id] || HOME).at).map((v, i) => v + (APART[id]?.[i] || 0)),
     ids = [...CITIES, 'home'];
   let sel = '',
     busy = false,

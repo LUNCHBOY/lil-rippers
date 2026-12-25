@@ -63,10 +63,10 @@ export function lampPost(out) {
   out.hard({ t: 'cyl', c: out.P(0, 1.3, 0), r: 0.17, h: 1.3 }, { s: 'metal' });
 }
 /** the plan of the mall in a frame of timber with a little roof of slats */
-export function board(out) {
+export function board(out, id = 'plan') {
   for (const s of [-1, 1]) out.span([s * 0.78 - 0.09, 0, -0.1], [s * 0.78 + 0.09, 2.5, 0.12], W(C.timber2));
   out.span([-0.7, 0.55, -0.05], [0.7, 2.32, 0.05], W(C.plate, { skip: 'xX' }));
-  sign(out, 'plan', 0, 1.5, 0.058, 1.28);
+  sign(out, id, 0, 1.5, 0.058, 1.28);
   out.span([-0.7, 0.2, -0.05], [0.7, 0.55, 0.06], W('#2f7560'));
   // firs and a mountain, cut out of tin
   for (let i = 0; i < 7; i++) { const x = -0.6 + i * 0.2; flat(out, [[x - 0.09, 0.23], [x + 0.09, 0.23], [x, 0.36 + (i % 3) * 0.06]], 0.07, C.butter); } // prettier-ignore
@@ -346,6 +346,19 @@ export const HANG = {
     for (const [x, y] of [[0.02, 0.16], [-0.06, -0.04]]) F([[x - 0.07, y], [x, y - 0.03], [x + 0.07, y + 0.01], [x, y + 0.05]], '#4f9a62', 3); // prettier-ignore
   },
 };
+Object.assign(HANG, {
+  taco(F) {
+    for (let i = 0; i < 9; i++) F(disc(-0.24 + i * 0.06, 0.05 + 0.09 * sin((i + 1) * 0.31), 0.055, 7), ['#6fae5a', '#e8543f', '#ffd56b'][i % 3], 0); // prettier-ignore
+    for (const [x, a, b, c, k] of [[0, 0.36, 0.27, '#f2b84a', 1], [-0.03, 0.27, 0.19, '#ffcf70', 2]]) F(disc(x, -0.16, a, 18, b).filter(([, y]) => y >= -0.161), c, k); // prettier-ignore
+  },
+  pie(F) {
+    F(disc(0, 0, 0.36, 20), '#dc9448', 0), F(disc(0, 0, 0.29, 20), '#c2304a', 1);
+    for (const v of [-0.15, 0, 0.15]) { const l = Math.sqrt(0.29 ** 2 - v * v); F([[-l, v - 0.03], [l, v - 0.03], [l, v + 0.03], [-l, v + 0.03]], '#f2bd76', 2), F([[v - 0.03, -l], [v + 0.03, -l], [v + 0.03, l], [v - 0.03, l]], '#e8a85a', 3); } // prettier-ignore
+  },
+  cone(F) {
+    F([[0, -0.42], [0.17, 0.0], [-0.17, 0.0]], '#dc9a55', 0), F(disc(0, 0.06, 0.19, 14), '#ffb0c4', 1), F(disc(0.02, 0.26, 0.155, 14), '#8fe3cf', 2), F(disc(0.03, 0.42, 0.05, 9), '#e8443f', 3); // prettier-ignore
+  },
+});
 export function hang(out, kind, top) {
   for (const s of [-1, 1]) {
     out.rod([s * 0.2, 0.3, 0], [s * 0.2, top, 0], 0.012, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });

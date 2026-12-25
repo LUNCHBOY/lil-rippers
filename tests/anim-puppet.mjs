@@ -58,7 +58,7 @@ const THREE_ = text(HOLLOW + [...names].map((n) => `export const ${n} = any();`)
         return { look, bones, root, face, size: sizeOf(look), rest: build(look)?.rest, dispose: no };
       };`,
     [js('rip/folk/wears.js')]: 'export const sew = () => {};',
-    [js('rip/folk/props.js')]: 'export class Held { take(n) { this.name = n; } cast() {} update() {} dispose() {} } export const cat = () => {};', // prettier-ignore
+    [js('rip/folk/props.js')]: 'export class Held { take(n) { this.name = n; } swap() {} palm(s, o) { return o; } cast() {} update() {} dispose() {} } export const cat = () => {};', // prettier-ignore
     [js('rip/folk/joined.js')]: 'export const ready = () => false; export class Joined {}',
     [js('rip/stage/shade.js')]: 'export class Shade { on() {} dispose() {} }',
     [js('rip/stage/faces.js')]:
@@ -92,7 +92,10 @@ export const { ACTS, HOLDS } = await load('rip/folk/acts.js'),
   { C, STAND } = await load('anim/pose.js'),
   { INDEX, BONES } = await load('anim/skeleton.js'),
   M = await load('anim/math.js'),
+  { DOINGS, SEATS } = await load('rip/folk/doings.js'),
+  { Doing } = await load('rip/folk/doing.js'),
   { CHEERS, FRIENDS } = await load('rip/stage/cheers.js');
+Object.assign(ACTS, DOINGS);
 export const PEOPLE = [...CAST, ...NEIGHBOURS];
 export const who = (id) => PEOPLE.find((p) => p.id === id);
 const FLAT = { ground: () => 0, near: () => ({ d: 9, nx: 0, ny: 1, nz: 0 }), now: 0 };

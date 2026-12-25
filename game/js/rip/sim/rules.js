@@ -228,7 +228,37 @@ define('ripTrait', 'Lil Ripper: traits', {
   pelican: [0.8, 0, 1, 'Deep bill: what a dash from the front does', '×'],
   tortoise: [0.93, 0.2, 1, 'Old and calm: health lost to hits', '×'],
   horse: [0.3, 0, 1, 'Runs free: faster along the wall', '×'],
+  // the later ones do what one of the first sixteen does (TRAIT), each with a number of its own
+  frog: [0.05, 0, 1, 'Good legs: what the lip takes', '×'],
+  hedgehog: [0.1, 0, 1, 'Prickles: hurts back', '×'],
+  raccoon: [0.025, 0, 0.1, 'Sticky paws: health from a good hit'],
+  snail: [0.75, 0, 1, 'Own home: thrown by hits', '×'],
+  bat: [0.42, 0, 1, 'Night eyes: harder with less health', '×'],
+  goat: [0.2, 0, 1, 'Sure hooves: pushed near the rim', '×'],
+  dumpling: [0.12, 0, 0.2, 'Squishy: health after a heavy hit'],
+  dragon: [0.08, 0, 0.5, 'Embers: quicker for each hit of a chain', '×'],
+  marmot: [60, 0, 120, 'Look-out: cannot be touched for', 'ticks'],
+  macaque: [0.65, 0, 1, 'Swings back: thrown for', '×'],
+  panda: [0.015, 0, 0.2, 'Snack time: health back while it keeps off', '/s'],
+  hippo: [0.96, 0, 1, 'Big mouth: what a dash from the front does', '×'],
+  elephant: [0.95, 0, 1, 'Thick skin: health lost to hits', '×'],
+  cicada: [0.7, 0, 1, 'Old skin: the first hit', '×'],
+  sardine: [0.4, 0, 1, 'Round and round: faster along the wall', '×'],
+  otter: [0.26, 0, 0.5, 'Playful: quicker for each hit of a chain', '×'],
+  orca: [0.15, 0, 1, 'Last lap: faster towards one with little health', '×'],
+  fox: [90, 0, 120, 'Light feet: cannot be touched for', 'ticks'],
+  xolo: [0.22, 0, 1, 'Warm stone: harder with less health', '×'],
+  bison: [0.8, 0, 1, 'Stands in the storm: thrown by hits', '×'],
+  garibaldi: [0.32, 0, 1, 'My reef: pushed near the rim', '×'],
+  kangal: [0.84, 0, 1, 'Good watch: what a dash from the front does', '×'],
+  elk: [0.22, 0, 1, 'Runs the ridge: faster along the wall', '×'],
+  pheasant: [0.2, 0, 1, 'Long tail: what the lip takes', '×'],
+  crocodile: [0.82, 0, 1, 'Ridged back: the first hit', '×'],
+  rascasse: [0.08, 0, 1, 'Spines: hurts back', '×'],
+  heron: [0.01, 0, 0.2, 'All morning: health back while it keeps off', '/s'],
 }, O); // prettier-ignore
+/** which of the first sixteen traits a later creature has. The numbers are its own, in ripTrait */
+export const TRAIT = { frog: 'gull', hedgehog: 'puffer', raccoon: 'octopus', snail: 'sealion', bat: 'chili', goat: 'bulldog', dumpling: 'axolotl', dragon: 'bee', marmot: 'moth', macaque: 'cat', panda: 'colibri', hippo: 'pelican', elephant: 'tortoise', cicada: 'crab', sardine: 'horse', otter: 'bee', orca: 'raptor', fox: 'moth', xolo: 'chili', bison: 'sealion', garibaldi: 'bulldog', kangal: 'pelican', elk: 'horse', pheasant: 'gull', crocodile: 'crab', rascasse: 'puffer', heron: 'colibri' }; // prettier-ignore
 const strength = {},
   // measured: node tests/sim-fair.mjs field, and nudged until every core and shout won about as often as the others
   START = {
@@ -276,9 +306,27 @@ const strength = {},
     swarm: 4.3,
     scoop: 0.3,
     splashdown: 0.5,
+    choir: 0.75,
+    yawn: 0.26,
+    comeup: 0.25,
+    patience: 0.4,
+    fog: 0.35,
+    breach: 0.65,
+    wavewash: 0.7,
+    fireworks: 0.75,
+    hiccup: 0.8,
+    stone: 0.6,
+    burrow: 0.7,
+    sit: 0.6,
+    fetch: 0.45,
+    stay: 0.6,
+    song: 1.2,
+    swing: 0.4,
+    shoal: 1.4,
   };
 for (const id of ['pounce', 'pinch', 'swoop', 'puff', 'charge', 'flutter', 'heat', 'ink', 'claws', 'crush', 'dive', 'bigpuff', 'headlong', 'lamp', 'redhot', 'arms',
-  'blub', 'secondlife', 'dart', 'wings', 'honey', 'swarm', 'leap', 'stampede', 'bark', 'balltrick', 'scoop', 'splashdown', 'tuck', 'hundred', 'kick', 'herd']) strength[id] = [START[id] || 1, 0, 3, id, '×']; // prettier-ignore
+  'blub', 'secondlife', 'dart', 'wings', 'honey', 'swarm', 'leap', 'stampede', 'bark', 'balltrick', 'scoop', 'splashdown', 'tuck', 'hundred', 'kick', 'herd',
+  'hop', 'curl', 'trail', 'echo', 'butt', 'steam', 'hiccup', 'burrow', 'swing', 'sit', 'yawn', 'shower', 'song', 'zigzag', 'slide', 'breach', 'foxfire', 'comealong', 'plough', 'reef', 'stay', 'antlers', 'fan', 'log', 'stone', 'patience', 'choir', 'pincushion', 'loot', 'express', 'lightsout', 'avalanche', 'basket', 'fireworks', 'whistle', 'picnic', 'roly', 'comeup', 'remember', 'newskin', 'shoal', 'hands', 'wavewash', 'lanterns', 'candles', 'whiteout', 'kelp', 'fetch', 'firstfrost', 'goldrain', 'over', 'mistral', 'fog', 'borrow']) strength[id] = [START[id] || 1, 0, 3, id, '×']; // prettier-ignore
 for (const id of Object.keys(SIGS)) strength['shout_' + id] = [START['shout_' + id] || 1, 0, 3, 'shout ' + id, '×'];
 define('ripMoves', 'Lil Ripper: how strong each move is', strength, O);
 /** what each kind of part does by itself, on top of the stats it carries. Order of the columns, then one row for each id */
@@ -294,6 +342,24 @@ export const KIND = {
     hammer: [1.05, 1.08, 0, 0, 0, 0.3],
     wing: [1.085, 1, 0, 0, 1.1, 0.12],
     bramble: [0.92, 0.96, 0, 0.2, 0, 0.05],
+    // of the far places
+    churro: [1, 1.08, 0, 0.09, 0, 0.1],
+    fins: [1.08, 1.08, 0, 0, 0.8, 0.06],
+    lotus: [1.04, 0.86, 0.01, 0, 0, 0.04],
+    thorn: [1, 1.08, 0, 0.14, 0, 0.15],
+    anchor: [1.02, 1.08, 0, 0, 0, 0.24],
+    umbrella: [1.07, 1.07, 0, 0, 0.95, 0.03],
+    // the Riplords' own
+    boss_alley: [1.075, 1.07, 0, 0, 0.5, 0.05],
+    boss_mexico: [1.04, 1.05, 0.012, 0, 0, 0.06],
+    boss_orem: [1, 1.08, 0, 0, 0, 0.18],
+    boss_malibu: [1.05, 1.04, 0.018, 0, 0, 0.03],
+    boss_anatolia: [0.99, 1.07, 0, 0.12, 0, 0.12],
+    boss_timp: [1.05, 1.08, 0, 0, 0.9, 0.22],
+    boss_leshan: [1.075, 1.08, 0, 0, 0.3, 0.14],
+    boss_cuando: [0.97, 1.06, 0, 0.1, 0, 0.18],
+    boss_marseille: [0.99, 1.08, 0, 0.17, 0, 0.1],
+    boss_seattle: [1.05, 0.92, 0, 0, 0.2, 0.02],
   },
   weight: {
     // mass. life: spins longer. right: stands up faster. kick: balance lost to hits. quick: leans faster
@@ -304,6 +370,12 @@ export const KIND = {
     feather: [1.029, 1.127, 1.1, 1.05, 1.06],
     halo: [1.015, 1.707, 1.05, 1.15, 0.97],
     gyro: [0.977, 0.861, 1.5, 0.72, 0.97],
+    pretzel: [1.04, 1, 1, 0.78, 1],
+    buoy: [1.03, 1.05, 1.42, 0.95, 1],
+    balloon: [1.01, 1.4, 1.1, 1.12, 1.04],
+    boulder: [1.075, 0.98, 1, 0.8, 0.98],
+    teacup: [1.02, 1.12, 1, 1.14, 1.06],
+    mug: [1.02, 1.5, 1, 1.05, 0.98],
   },
   tip: {
     // cruise: speed it likes, m/s. push: how much it wants it. curl: how it bends its own way. grip: turning. steer: leaning. mid: pull to the middle. drain: spin it costs.
@@ -316,6 +388,12 @@ export const KIND = {
     needle: [0.2, 0.6, 0.5, 0.5, 0.95, 0.5, 0.753, 0.858, 0, 1.1, 0.95],
     spring: [0.8, 0.9, 1, 1, 1.05, 0, 0.9, 0.953, 1.7, 0.95, 0.64],
     wheel: [2, 1.4, 0.35, 0.35, 0.95, 0, 0.974, 1.211, 0, 0.955, 0.84],
+    whisk: [1, 1.1, 1.48, 1.9, 1.02, 0, 1, 1, 0, 0.95, 1.14],
+    cart: [1.75, 1.5, 1.4, 0.6, 1, 0, 1, 1.18, 0, 0.955, 1.1],
+    chimney: [0.25, 0.65, 0.5, 1, 0.96, 1.1, 0.9, 0.86, 0, 1.05, 1.05],
+    tentpeg: [0.22, 0.6, 0.45, 0.45, 0.95, 0.8, 0.82, 0.88, 0, 1.1, 0.9],
+    paddle: [0.9, 1, 0.9, 2.2, 1.07, 0, 1.02, 1, 0, 0.9, 1.14],
+    boule: [0.5, 0.8, 0.6, 1, 0.97, 1.5, 0.95, 0.95, 0, 1.05, 1.14],
   },
   cord: {
     // rate: pull per tick. wide: ticks either side of the beat that are perfect. top: spin of a perfect rip. fast: speed on landing
@@ -329,7 +407,9 @@ export const KIND = {
 for (const [slot, t] of Object.entries(KIND)) {
   const f = {};
   for (const id of IDS[slot])
-    t[id].forEach((v, i) => (f[id + '_' + t.of[i]] = [v, 0, Math.max(3, v * 3), id + ' ' + t.of[i]]));
+    (t[id] || t[IDS[slot][0]]).forEach(
+      (v, i) => (f[id + '_' + t.of[i]] = [v, 0, Math.max(3, v * 3), id + ' ' + t.of[i]]),
+    );
   define('rip_' + slot, 'Lil Ripper: ' + slot, f, O);
 }
 /** the spec of one Lil Ripper, numbers only (rip/parts/catalogue.js makes it), worked out once into everything the battle needs */
@@ -350,7 +430,8 @@ export function kitOf(spec) {
   k.core = IDS.core[spec.core] || 'cat';
   k.bond = spec.bond || 0;
   k.shout = SHOUTS[spec.shout] || SHOUTS[0];
-  k.trait = k.bond >= 2 ? k.core : '';
+  k.trait = k.bond >= 2 ? TRAIT[k.core] || k.core : ''; // what it does: one of the first sixteen
+  k.traitK = T.ripTrait[k.core]; // and how much
   return k;
 }
 /** a shout's place in this list is its number in a spec */

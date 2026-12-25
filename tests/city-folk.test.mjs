@@ -1,11 +1,15 @@
 // The people of a city: they can battle, they have places, they walk through no wall, nobody stands in somebody else
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { CITIES } from '../game/js/rip/screens.js';
 import { check as whole } from '../game/js/rip/parts/catalogue.js';
 import { solid } from '../game/js/rip/cities/kit/check.js';
 import { Day, LONG } from '../game/js/rip/folk/day.js';
 import { way } from '../game/js/rip/folk/way.js';
 import { townOf } from '../game/js/rip/folk/town.js';
-for (const id of ['mexico', 'orem', 'malibu', 'anatolia']) {
+for (const id of CITIES) {
+  // one that is being built joins as soon as its people are there. ONLY=timp: that one alone, and it has to be
+  if (process.env.ONLY ? process.env.ONLY !== id : !['map', 'people'].every((f) => fs.existsSync(new URL(`../game/js/rip/cities/${id}/${f}.js`, import.meta.url)))) continue; // prettier-ignore
   const { CITY: C } = await import(`../game/js/rip/cities/${id}/map.js`),
     { LOCALS, HERO, FOLK } = await import(`../game/js/rip/cities/${id}/people.js`),
     { phys } = solid(C),

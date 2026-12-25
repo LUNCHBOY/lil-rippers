@@ -53,11 +53,25 @@ async function turn() {
   fs.writeFileSync(path.join(LOCKS, ticket), '');
   const drop = () => fs.rmSync(path.join(LOCKS, ticket), { force: true });
   process.on('exit', drop);
+  const age = (f) => {
+    try {
+      return Date.now() - fs.statSync(path.join(LOCKS, f)).mtimeMs;
+    } catch {
+      return Infinity;
+    }
+  };
+  const touch = () => {
+    try {
+      fs.writeFileSync(path.join(LOCKS, ticket), '');
+    } catch {}
+  };
   const first = () => {
+    touch();
     const all = fs.readdirSync(LOCKS).filter((f) => f.startsWith('wait-'));
     for (const f of all.sort()) {
       if (f === ticket) return true;
-      if (alive(+f.split('-')[2])) return false;
+      // the number of a process is given again to another one: whoever really waits touches their ticket
+      if (alive(+f.split('-')[2]) && age(f) < 45e3) return false;
       fs.rmSync(path.join(LOCKS, f), { force: true });
     }
     return true;
@@ -73,7 +87,8 @@ async function turn() {
     for (let i = 0; i < SLOTS; i++) {
       const f = path.join(LOCKS, `slot${i}`);
       try {
-        if (!alive(+fs.readFileSync(f, 'utf8'))) fs.rmSync(f, { force: true });
+        // no run lasts longer than four minutes
+        if (!alive(+fs.readFileSync(f, 'utf8')) || age(`slot${i}`) > 6 * 60e3) fs.rmSync(f, { force: true });
         else {
           busy++;
           continue;

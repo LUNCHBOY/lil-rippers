@@ -18,6 +18,7 @@
 //              Left out: on the ground
 //     person   cast id. When it changes they are somebody else from then on. Left out: who they were made as
 //     way      only for moves that need a place: see WAY. Without it they are drawn as a jump
+//     pose     { pose: 'row', seat, with } while the body does something of its own (folk/doing.js): on a ride, in a game. null or left out: no
 import { THREE } from '../../render.js';
 import { Actor } from '../../anim/actor.js';
 import { WAYS } from '../../anim/poses.js';
@@ -35,6 +36,11 @@ export const WAY = {
   [MOVE.MANTLE]: ['ax', 'ay', 'az', 'bx', 'by', 'bz', 'cx', 'cy', 'cz', 'dur'],
   [MOVE.HANG]: ['wx', 'wz', 'hold', 'holdU'],
 };
+/** rig's Doing, once it is loaded. Without it they stand */
+let Doing = null;
+if (typeof document !== 'undefined')
+  import('../folk/doing.js').then((m) => (Doing = m.Doing)).catch(() => {}); // prettier-ignore
+export const doingOf = (R, actor, root) => (Doing ? new Doing(R, { actor, root }) : null);
 /** further than this they move every second picture, and further than that every third */
 const FAR = 9,
   AWAY = 18,
@@ -71,6 +77,9 @@ export class Walker {
     this.become(who);
   }
   become(who) {
+    this.act(null);
+    this.does?.dispose?.();
+    this.does = null;
     this.actor?.body.dispose();
     this.who = who;
     const a = (this.actor = bodyFor(who, this.phys));
@@ -87,6 +96,18 @@ export class Walker {
   }
   emote(name, secs = 1.5) {
     this.actor.emote(name, secs);
+  }
+  /** what the body does by itself: { pose, seat, with } or null */
+  act(o) {
+    if (!o) {
+      this.doing?.stop();
+      this.doing = this.what = null;
+      return;
+    }
+    this.doing = this.does ||= doingOf(globalThis.window?.rip?.R, this.actor, this.root);
+    if (!this.doing) return;
+    if (this.what !== o.pose) this.doing.start((this.what = o.pose), { seat: o.seat, with: { ...o.with } });
+    else Object.assign(this.doing.with, o.with);
   }
   cut() {
     this.fresh = true;
@@ -137,7 +158,9 @@ export class Walker {
     v.y = s.y + this.lift;
     v.z = s.z;
     a.pos.set(v.x, v.y, v.z);
-    a.vel.set(p.vx, 0, p.vz);
+    if (s.pose || this.doing) this.act(s.pose);
+    if (s.pose) a.vel.set(0, 0, 0);
+    else a.vel.set(p.vx, 0, p.vz);
     a.yaw = s.yaw;
     a.gy = p.gy;
     a.crouch = this.crouch;
@@ -147,10 +170,13 @@ export class Walker {
       a.an.reset();
       this.fresh = false;
     }
-    a.update(t, p.gy);
+    if (this.doing) this.doing.update(t, s);
+    else a.update(t, p.gy);
     this.off.set(a.root.position.x - s.x, a.root.position.y - s.y, a.root.position.z - s.z);
   }
   dispose() {
+    this.act(null);
+    this.does?.dispose?.();
     this.actor.body.dispose();
     this.root.removeFromParent();
   }

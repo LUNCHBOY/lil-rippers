@@ -34,6 +34,9 @@
 .roam .thumbs button::before,.roam .thumbs button::after{display:none}
 .roam .thumbs .jump{right:30px;bottom:34px;width:92px;height:92px}
 .roam .thumbs .slide{right:136px;bottom:26px}
+/* a small game: one button for everything, and nothing to slide */
+.roam .thumbs.game .slide{display:none}
+.roam .thumbs.game .jump{width:112px;height:112px;font-size:0;background:radial-gradient(circle,var(--cream) 0 24%,#1e1b45c4 25%)}
 .roam .thumbs .menu{right:22px;top:18px;width:48px;height:48px}
 
 /* coins and who is with you, only when they changed */

@@ -2,7 +2,7 @@
 //
 //   import { tour, load } from '../tour/index.js'
 //   tour()            the rules of rules.js on app.save: tour().city('mexico'), tour().after(result), tour().tickets ...
-//   await load(id)    -> { locals, hero } of a city, or null when it has none yet
+//   await load(id)    -> { locals, hero, riplord } of a city or the alley, or null when it has none yet
 import { save } from '../ui/deps.js';
 import { STANDS, isCity } from './cities.js';
 import { rules } from './rules.js';
@@ -21,10 +21,19 @@ export function tour(app = window.rip) {
   return t;
 }
 export async function load(id) {
-  if (known[id] || !isCity(id) || !STANDS.has(id)) return known[id] || null;
+  if (known[id]) return known[id];
   try {
+    if (id === 'alley') {
+      const m = await import('../folk/neighbours.js');
+      return (known[id] = {
+        locals: m.NEIGHBOURS.filter((n) => n.id !== m.RIPLORD?.id),
+        hero: null,
+        riplord: m.RIPLORD || null,
+      });
+    }
+    if (!isCity(id) || !STANDS.has(id)) return null;
     const m = await import(`../cities/${id}/people.js`);
-    return (known[id] = { locals: m.LOCALS, hero: m.HERO });
+    return (known[id] = { locals: m.LOCALS || [], hero: m.HERO || null, riplord: m.RIPLORD || null });
   } catch (e) {
     console.warn(`nobody in ${id}:`, e.message);
     return null;

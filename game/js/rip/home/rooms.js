@@ -6,6 +6,7 @@ import { living } from './living.js';
 import { porch, entry, stairs, music, dining, kitchen } from './ground.js';
 import { hall, corridor, den, craft, bedroom, dress, bath } from './upstairs.js';
 import { loft, mud, wash } from './back.js';
+import { MARBLES, marble } from './hidden.js';
 const { PI } = Math;
 /** what everything is called, and what it sounds like underfoot */
 export const SURF = {
@@ -114,6 +115,7 @@ export function furnish() {
         return out;
       };
     FILL[id]?.(put, r);
+    MARBLES.forEach(({ room, at: [x, y, z] }, i) => room === id && put(marble(i), [x, y - r.y, z], 0, { live: 'marble' + i })); // prettier-ignore
     const s = shell(id);
     rooms[id] = { shell: s, things, live };
     for (const o of things) for (const c of [...o.col, ...o.more]) toTheCeiling(r, c);

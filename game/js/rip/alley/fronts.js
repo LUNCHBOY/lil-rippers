@@ -473,17 +473,40 @@ export const FRONTS = {
     planter(out, 0.7, 0.36, 0.62, 'fern', 0.64);
     planter(out, 1.05, 0.38, 0.58, 'geranium', 0.64);
   },
-  // ---------- closed today ----------
-  shutter(out, w, h) {
-    boards(out, -1.7, 0.05, 0.85, 2.35, 0.015, '#7fb5ac', { w: 0.23 });
-    frame(out, -1.7, 0.05, 0.85, 2.35, 0, 0.1, C.wood, { d: 0.1 });
-    doors(out, 1.05, 1.75, 2.05, 0.02, { n: 1, c: C.wood, low: 0.8, nx: 2, ny: 3, glow: '#d9a26e' });
-    sign(out, 'kyugyo', -0.38, 1.42, 0.045, 0.26, { board: C.cream, t: 0.01, edge: 0.01, roll: 0.03 });
-    planter(out, 1.4, 0.4, 0.8, 'geranium');
-    bicycle(out, -0.75, 0.42, { yaw: PI + 0.05, c: C.butter, lean: 0.05 });
+  // ---------- where the lanterns of the whole alley are made: a bench in the light of what hangs over it ----------
+  lanterns(out, w, h, it) {
+    const d = it.recess,
+      z = -d + 0.03;
+    room(out, w, h, d, '#f7b765', { low: 0.8 });
+    posts(out, w, h, C.wood);
+    // the bench, free on both sides: she stands behind it, whoever has a wish before it
+    out.span([-0.72, 0.8, -0.2], [0.72, 0.88, 0.22], { m: 'wall', c: C.pale, s: 'wood' });
+    for (const x of [-0.62, 0.62]) out.span([x - 0.05, 0, -0.16], [x + 0.05, 0.8, 0.18], { m: 'wall', c: C.wood2, s: 'wood', skip: 'yY', d: 1 }); // prettier-ignore
+    beam(out, [-0.57, 0.3, -0.03], [0.57, 0.38, 0.03], C.wood2);
+    // on it: paste and its brush, strips of paper, ribs in a bundle. The middle is hers
+    out.lathe([0.52, 0.88, 0.08], [[0.05, 0], [0.075, 0.015], [0.08, 0.07], [0.07, 0.075, C.cream], [0, 0.06]], { m: 'wall', c: C.indigo, s: null, seg: 12 }); // prettier-ignore
+    out.rod([0.5, 0.93, 0.08], [0.62, 1.09, 0.02], 0.009, { m: 'wall', c: C.beam, s: null });
+    [C.red, C.cream, C.butter].forEach((c, i) => out.box([-0.5 - i * 0.012, 0.889 + i * 0.012, 0.03 + i * 0.03], [0.3, 0.012, 0.2], { m: 'wall', c, s: null, yaw: 0.12 * i })); // prettier-ignore
+    // what is finished stands along the walls: tall ones, round ones, one that is only ribs yet
+    for (const [x, zz, r, t, c] of [[1.4, -0.62, 0.21, 0.5, '#ffdf9c'], [1.36, -1.1, 0.24, 0.8, '#ff8a55'], [0.95, -1.17, 0.18, 0.4, '#ffe9b8'], [-1.42, -1.1, 0.24, 0.72, '#ffe4a6'], [-1.44, -0.6, 0.19, 0.36, '#ff9a62']]) paper(out, x, 0, zz, r, t, c); // prettier-ignore
+    ribs(out, -0.98, 0, -1.14, 0.2, 0.52);
+    // shelves on the back wall: folded ones, flat as plates, in every colour
+    for (const y of [1.3, 1.72]) shelf(out, -1.45, 1.45, y, z, 0.2);
+    for (let i = 0; i < 15; i++)
+      for (let j = 0; j < 2 + ((i * 7) % 3); j++) lit.box(out, [-1.3 + i * 0.186, 1.3 + j * 0.055, z + 0.09], [0.16, 0.048, 0.1], [C.cream, C.red, C.butter, '#ff9f5a', C.mint, C.cream, C.pink][(i * 3 + j) % 7]); // prettier-ignore
+    for (const [x, r, t, c] of [[-1.15, 0.13, 0.24, '#ffe9b8'], [-0.72, 0.11, 0.3, '#ff8a55'], [-0.3, 0.14, 0.22, '#ffd98a'], [0.18, 0.11, 0.3, '#ffe9b8'], [0.62, 0.13, 0.24, '#f7a3b8'], [1.1, 0.12, 0.28, '#ffd98a']]) paper(out, x, 1.72, z + 0.12, r, t, c); // prettier-ignore
+    // and overhead whatever is drying, higher than anybody's hair
+    for (const [x, y, zz, c, k] of [[-1.25, 2.72, -0.5, '#ffe7b8', 0.9], [-0.62, 2.74, -0.95, C.red, 0.8], [0, 2.75, -0.45, '#ffd98a', 0.72], [0.6, 2.74, -1.0, '#ffe7b8', 0.85], [1.22, 2.72, -0.5, '#ff9f5a', 0.9]]) lantern(out, x, y, zz, { c, k }); // prettier-ignore
+    sign(out, 'chochin', 0, 2.62, 0.1, 2.0, { board: C.wood, t: 0.035, edge: 0.04 });
+    lantern(out, -1.55, 2.66, 0.45, { c: '#ffe7b8', k: 1.15 });
+    lantern(out, 1.55, 2.66, 0.45, { c: C.red, k: 1.15 });
+    // bamboo, split for ribs, leans at the post
+    for (let i = 0; i < 5; i++) out.rod([1.5 + i * 0.05, 0, 0.2 + (i % 2) * 0.05], [1.62 + i * 0.03, 1.75 + (i % 3) * 0.12, 0.11], 0.016, { m: 'wall', c: i % 2 ? '#a9a355' : '#bdb868', s: null, seg: 6 }); // prettier-ignore
+    planter(out, -1.55, 0.36, 0.8, 'geranium');
+    pool(out, 0, 0.012, 0.85, 1.7, 0.9, { a: 0.46 });
   },
   shutterUp(out, w, h, it, low) {
-    upstairs(out, w, low + 0.7, { x: 1.3, h: 0.72, nx: 7, c: C.wood, glow: '#e8b47c', rail: 0 });
+    upstairs(out, w, low + 0.7, { x: 1.3, h: 0.72, nx: 7, c: C.wood, glow: '#ffd08a', rail: 0 });
     blind(out, -1.3, -0.2, low + 1.42, 0.5, 0.09);
   },
   // ---------- the bath house: a big roof, one curtain, one letter ----------
@@ -520,6 +543,28 @@ export const FRONTS = {
   },
 };
 // ---------- small parts that only fronts use ----------
+/** a paper lantern that stands: ribs show as rings. r: how wide, t: how tall */
+const paper = (out, x, y, z, r, t, c) => {
+  const n = 4,
+    P = [[r * 0.5, 0, C.navy], [r * 0.55, 0.03, C.navy]]; // prettier-ignore
+  for (let i = 0; i <= n; i++) {
+    const k = i / n,
+      R = r * (0.62 + 0.38 * sin(PI * (0.08 + 0.84 * k)));
+    P.push([R, 0.03 + (t - 0.06) * k, tone(c, i % 2 ? -0.1 : 0.12 * (1 - Math.abs(k - 0.5) * 2))]);
+  }
+  P.push([r * 0.5, t - 0.03, C.navy], [r * 0.42, t, C.navy], [0, t - 0.02, C.navy]);
+  out.lathe([x, y, z], P, { m: 'glow', c, s: null, seg: 10 });
+};
+/** one that has no paper yet */
+const ribs = (out, x, y, z, r, t) => {
+  const w = (c) => ({ m: 'wall', c, s: null, seg: 3 });
+  for (let i = 0; i <= 4; i++) {
+    const R = r * (0.62 + 0.38 * sin(PI * (0.08 + 0.21 * i))),
+      v = y + 0.03 + ((t - 0.06) * i) / 4;
+    for (let j = 0; j < 7; j++) out.rod([x + cos((j * PI) / 3.5) * R, v, z + sin((j * PI) / 3.5) * R], [x + cos(((j + 1) * PI) / 3.5) * R, v, z + sin(((j + 1) * PI) / 3.5) * R], 0.008, w('#bdb868')); // prettier-ignore
+  }
+  for (let j = 0; j < 4; j++) out.rod([x + cos((j * PI) / 2) * r * 0.7, y, z + sin((j * PI) / 2) * r * 0.7], [x + cos((j * PI) / 2) * r * 0.7, y + t, z + sin((j * PI) / 2) * r * 0.7], 0.009, w(C.wood2)); // prettier-ignore
+};
 const ring = (out, x, y, r, t, z, c, n = 20) => {
   for (let i = 0; i < n; i++) {
     const [a, b] = [i, i + 1].map((k) => (k / n) * 2 * PI),

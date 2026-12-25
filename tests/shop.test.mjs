@@ -1,12 +1,31 @@
 // The shop's arithmetic: what is new, what is locked, what a part would change, what she says.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, SLOTS, compare, cords, keyOf, news, opens, shown, stateOf, talker } from '../game/js/rip/shop/logic.js';
-import { PARTS, statsOf } from '../game/js/rip/parts/catalogue.js';
-import { ACHIEVEMENTS } from '../game/js/rip/progress/achievements.js';
+import {
+  BARE,
+  LINES,
+  LOOK_SLOTS,
+  SLOTS,
+  compare,
+  cords,
+  keyOf,
+  news,
+  shown,
+  sorted,
+  stateOf,
+  stocked,
+  talker,
+  wearing,
+} from '../game/js/rip/shop/logic.js';
+import * as C from '../game/js/rip/parts/catalogue.js';
+import { wayTo } from '../game/js/rip/progress/achievements.js';
 import { open } from '../game/js/rip/progress/save.js';
+import { READY, secret } from '../game/js/rip/secrets/index.js';
+import { STANDS } from '../game/js/rip/tour/cities.js';
 import { RARITY, blank } from '../game/js/rip/words.js';
 
+const { PARTS, statsOf } = C,
+  GOODS = stocked(PARTS, C.LOOKS, STANDS);
 const start = () => {
   const s = open(null);
   s.first('juno', { core: 'crab', name: 'Biscuit' });
@@ -30,18 +49,57 @@ test('she never says the same thing twice running', () => {
 });
 test('news: opened, not owned, not shown before, the rarest first, once', () => {
   const s = start(),
-    d = s.data;
-  assert.deepEqual(news(PARTS, d, RARITY), []);
-  const locked = SLOTS.flatMap((k) => PARTS[k]).filter((p) => p.lock);
+    d = s.data,
+    gear = Object.fromEntries(SLOTS.map((k) => [k, GOODS[k]]));
+  assert.deepEqual(news(GOODS, s, RARITY), []);
+  const locked = Object.values(gear)
+    .flat()
+    .filter((p) => p.lock && !p.given);
   assert.ok(locked.length > 5);
-  for (const p of locked) d.achievements[p.lock] = 1;
-  const n = news(PARTS, d, RARITY);
+  for (const p of locked)
+    if (p.hidden) d.tour.cities[p.city] = { been: 1, beat: {}, found: 1, done: 0 };
+    else d.achievements[p.lock] = 1;
+  const n = news(gear, s, RARITY);
   assert.equal(n.length, locked.length);
   for (let i = 1; i < n.length; i++) assert.ok(RARITY.indexOf(n[i - 1].rarity) >= RARITY.indexOf(n[i].rarity));
   d.owned[n[0].slot][n[0].id] = 1;
-  assert.ok(!news(PARTS, d, RARITY).includes(n[0]));
+  assert.ok(!news(gear, s, RARITY).includes(n[0]));
   shown(d, n);
-  assert.deepEqual(news(PARTS, d, RARITY), []);
+  assert.deepEqual(news(gear, s, RARITY), []);
+});
+test('the shelves: nothing free, nothing given but creatures, no gear of a city', () => {
+  for (const [slot, l] of Object.entries(GOODS))
+    for (const p of l) {
+      assert.equal(p.slot, slot);
+      assert.ok(!p.free && !p.boss, keyOf(p));
+      if (p.city) assert.ok(STANDS.has(p.city), keyOf(p));
+      if (p.secret) assert.ok(READY.has(secret(p.secret).place), keyOf(p));
+      if (slot !== 'core') assert.ok(!p.given && !p.city, keyOf(p));
+    }
+});
+test('what you can buy comes first, new things before the rest, hidden things last', () => {
+  const s = start(),
+    fresh = [of('crown', 'saw')];
+  for (const [slot, l] of Object.entries(GOODS)) {
+    const { open, rest } = sorted(l, s, fresh);
+    assert.equal(open.length + rest.length, l.length);
+    for (const p of open) assert.ok(!['locked', 'owned'].includes(stateOf(s, p)), keyOf(p));
+    const st = rest.map((p) => stateOf(s, p));
+    assert.deepEqual(
+      st,
+      [...st].sort((a, b) => (a === 'locked') - (b === 'locked')),
+    );
+    if (slot === 'crown') assert.equal(open[0], fresh[0]);
+  }
+});
+test('a look goes on the paint and leaves the rest alone', () => {
+  const mine = start().active();
+  for (const slot of LOOK_SLOTS) {
+    const w = wearing(mine, { slot, id: 'x' });
+    assert.deepEqual(w, { ...mine, paint: { ...mine.paint, [slot]: 'x' } });
+    assert.ok(BARE[slot]);
+  }
+  assert.equal(wearing(mine, of('crown', 'saw')).crown, 'saw');
 });
 test('what was shown is still known after saving and loading', () => {
   const m = new Map(),
@@ -58,10 +116,12 @@ test('what was shown is still known after saving and loading', () => {
   s.flush();
   assert.deepEqual(open(store).data.settings.shop.seen, all.map(keyOf));
 });
-test('every locked part says what opens it, in one line', () => {
+test('everything hidden says how to get it', () => {
   const d = start().data;
-  for (const p of SLOTS.flatMap((k) => PARTS[k]).filter((q) => q.lock && !q.city)) {
-    const o = opens(p, ACHIEVEMENTS, d);
+  for (const p of Object.values(GOODS)
+    .flat()
+    .filter((q) => q.lock || q.secret)) {
+    const o = wayTo(p, d);
     assert.ok(o.line && o.line !== 'Not here yet', keyOf(p));
     if (o.at) assert.ok(o.at[0] <= o.at[1] && o.at[1] > 1);
   }

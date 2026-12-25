@@ -4,6 +4,8 @@
 //   GEAR[slot][id](s)   draws the part into a Soup. k: into how many equal turns it falls, for the strokes at speed
 import { T, TAU, FLAG, poly, curve, inset, smooth } from './geo.js';
 import { S } from './colours.js';
+import { hub, neck, PLACE_CROWNS, PLACE_WEIGHTS, PLACE_TIPS, PLACE_TURNS, PLACE_STROKES } from './place-gear.js';
+import { BOSS_CROWNS, BOSS_TURNS, BOSS_STROKES } from './boss-gear.js';
 const { PI, sin, cos, abs, min, max, hypot } = Math,
   P = FLAG.pattern;
 /** a leaf round a line: width(t) to both sides of it. bend: more on the left (>0) or the right */
@@ -30,22 +32,6 @@ const ccw = (p) =>
     ? [...p].reverse()
     : p;
 const pol = (r, a) => [cos(a) * r, sin(a) * r];
-/** the collar every crown has, so that every core fits */
-function hub(s, slot = S.c, edge = S.cL, r = 0.07, y = 0.106) {
-  s.lathe(
-    [
-      [0.052, 0.066, S.cD],
-      [r - 0.004, 0.066, S.cD],
-      [r, 0.071, slot],
-      [r, y - 0.006, edge],
-      [r - 0.006, y, slot],
-      [0.058, y, S.ink],
-      [0.052, y - 0.012, S.ink],
-      [0.052, 0.066, S.ink],
-    ],
-    40,
-  );
-}
 /** round-headed screws, small */
 const stud = (s, x, z, y, r = 0.006, slot = S.cream) => {
   s.push(T().move(x, y, -z));
@@ -387,9 +373,6 @@ const weight = {
     });
   },
 };
-/** where every tip goes into the weight */
-const neck = (s, y = 0.03, r0 = 0.038, r = r0 * 0.88) =>
-  s.lathe([[r * 0.6, y, S.bD], [r - 0.003, y, S.bD], [r, y + 0.004, S.b], [r, 0.041, S.bL], [r - 0.003, 0.044, S.b], [0, 0.044, S.b]], 28); // prettier-ignore
 const tip = {
   marble(s) {
     neck(s, 0.027, 0.036);
@@ -574,7 +557,34 @@ const cord = {
     s.pop();
   },
 };
-export const GEAR = { crown, weight, tip, cord };
+export const GEAR = {
+  crown: Object.assign(crown, PLACE_CROWNS, BOSS_CROWNS),
+  weight: Object.assign(weight, PLACE_WEIGHTS),
+  tip: Object.assign(tip, PLACE_TIPS),
+  cord,
+};
 /** into how many equal turns each part falls, and how many strokes a crown draws at speed */
-export const TURNS = { trio: 3, petal: 5, ring: 4, saw: 10, hook: 4, hammer: 2, wing: 2, bramble: 4 };
-export const STROKES = { trio: 3, petal: 5, ring: 2, saw: 5, hook: 4, hammer: 2, wing: 2, bramble: 4 };
+export const TURNS = {
+  trio: 3,
+  petal: 5,
+  ring: 4,
+  saw: 10,
+  hook: 4,
+  hammer: 2,
+  wing: 2,
+  bramble: 4,
+  ...PLACE_TURNS,
+  ...BOSS_TURNS,
+};
+export const STROKES = {
+  trio: 3,
+  petal: 5,
+  ring: 2,
+  saw: 5,
+  hook: 4,
+  hammer: 2,
+  wing: 2,
+  bramble: 4,
+  ...PLACE_STROKES,
+  ...BOSS_STROKES,
+};

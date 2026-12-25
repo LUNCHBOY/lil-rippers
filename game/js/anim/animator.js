@@ -385,6 +385,54 @@ export class Animator {
     dy /= this.fit.size;
     for (const f of this.feet.both) (f.p[1] += dy), (f.a[1] += dy), (f.y0 += dy), (f.old[1] += dy), (f.path[1] += dy);
   }
+  /**
+   * What they stand or sit on has moved and turned: { x, y, z, yaw } in the world, before and now. The whole body goes along as it is, and no
+   * foot steps after it. ground: how high the boards are under a foot now, for something that tips over
+   */
+  carried(a, b, tips = false) {
+    const { size: S, m } = this.fit,
+      by = wrap(b.yaw - a.yaw) * m,
+      s = Math.sin(by),
+      c = Math.cos(by),
+      ax = (a.x / S) * m,
+      az = a.z / S,
+      bx = (b.x / S) * m,
+      bz = b.z / S,
+      dy = (b.y - a.y) / S,
+      turn = (v) => {
+        const x = v[0],
+          z = v[2];
+        v[0] = x * c + z * s;
+        v[2] = z * c - x * s;
+      },
+      go = (v) => {
+        v[0] -= ax;
+        v[2] -= az;
+        turn(v);
+        v[0] += bx;
+        v[1] += dy;
+        v[2] += bz;
+      };
+    go(this.p0);
+    turn(this.pv);
+    this.x = this.p0[0];
+    this.y += dy;
+    this.z = this.p0[2];
+    this.face = wrap(this.face + by);
+    this.yawA += by;
+    this.yawB += by;
+    const F = this.feet;
+    if (F.lastY !== undefined) F.lastY += dy;
+    for (const f of F.both) {
+      for (const v of [f.p, f.a, f.old, f.path]) go(v);
+      for (const v of [f.v, f.c, f.cv, f.pv]) turn(v);
+      f.y0 += dy;
+      f.yaw += by;
+      f.ay += by;
+      if (tips && f.st === PLANT && this.ctx_) f.p[1] = this.fit.plain ? this.ctx_.ground(f.p[0], this.y, f.p[2]) : this.fit.ground(f.p[0], this.y, f.p[2]);
+      if (tips) F.slope(f, this.m);
+    }
+  }
   feeling(name) {
     return this.own?.EMOTES[name] || L.EMOTES[name];
   }

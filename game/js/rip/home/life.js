@@ -2,8 +2,11 @@
 //   const life = new Life(house, app)     life.touch   life.update(dt, eye)
 // A room is only made when somebody sees it for the first time, so every piece may still be missing.
 import { F } from './plan.js';
+import { THREE } from '../../render.js';
+import { Out } from '../../map/shape.js';
 import { Sounds } from './sound.js';
-const { sin, cos, min, max, abs, PI } = Math;
+import { HIGH, MARBLES, sock } from './hidden.js';
+const { sin, cos, min, max, abs, hypot, PI } = Math;
 /** swings on a thread: [room, piece, stiffness, how fast it comes to rest, how much air moves it] */
 const SWING = [
   ['porch', 'charm', 30, 0.7, 0.05],
@@ -27,6 +30,9 @@ const TUNE = [
 export class Life {
   constructor(house, app) {
     this.house = house;
+    this.app = app;
+    this.night = 0; // seconds the stars of the small moon still shine
+    this.up = 0; // somebody stands on the highest place: 0..1
     this.t = 0;
     this.swings = SWING.map(([room, name, k, c, air], i) => ({ room, name, k, c, air, i, a: 0, v: 0 }));
     this.line = 0;
@@ -36,8 +42,7 @@ export class Life {
     this.duck = 0;
     this.sweet = 0;
     this.wait = []; // [seconds, what then]
-    const eye = () => app?.cam?.position,
-      say = (kind, at, reach = 11, o) => this.sounds.play(kind, at, eye(), reach, 1, o),
+    const say = (this.say = (kind, at, reach = 11, o) => this.sounds.play(kind, at, app?.cam?.position, reach, 1, o)),
       push = (name, v) => (this.swings.find((s) => s.name === name).v += v),
       touch = (id, words, x, y, z, r, act) => ({ id, words, x, y, z, r, act: () => act([x, y, z]) });
     this.touch = [
@@ -71,6 +76,34 @@ export class Life {
       [1.9, () => (say('swish', at), (this.note = this.note || 1e-3))],
       [2.6, () => 0],
     );
+  }
+  /** the small moon in the corner: its stars come out */
+  shine() {
+    this.say('stars', [-4, 1, 14]);
+    this.night = 14;
+  }
+  /** n socks that can fly. Made when somebody plays for the first time, and kept */
+  socks(n) {
+    if (!this.knit) {
+      const root = new THREE.Group();
+      root.name = 'socks';
+      this.house.group.add(root);
+      root.add((this.none = new THREE.Object3D())); // for a hand that has none left
+      this.knit = Array.from({ length: n }, (_, i) => {
+        const g = new THREE.Group(),
+          out = new Out({ id: 'sock', at: [0, 0, 0], surf: 'soft' });
+        sock(out, i, 1.15);
+        this.house.build(g, 'sock', [out], true);
+        g.visible = false;
+        root.add(g);
+        return g;
+      });
+    }
+    return this.knit;
+  }
+  /** puts whoever plays there */
+  place(x, y, z, yaw) {
+    this.app?.screen?.body?.put(x, y, z, yaw);
   }
   get(room, name) {
     return this.house.rooms[room].live?.[name];
@@ -106,7 +139,30 @@ export class Life {
     }
     let g = this.get('bedroom', 'tick');
     if (g) g.rotation.z = hand(t + 0.5);
-    if ((g = this.get('craft', 'birds'))) g.rotation.set(0.02 * sin(t * 0.9), g.rotation.y + (0.16 + 0.12 * sin(t * 0.23)) * dt, 0.02 * sin(t * 0.7)); // prettier-ignore
+    // somebody stands up there beside them: the paper birds fly round, and the nightcap swings
+    const me = this.app?.screen?.me,
+      [hx, hy, hz] = HIGH.at;
+    this.up += ((me && abs(me.x - hx) < 0.5 && abs(me.z - hz) < 0.5 && abs(me.y - hy) < 0.15 ? 1 : 0) - this.up) * (1 - Math.exp(-1.6 * dt)); // prettier-ignore
+    if ((g = this.get('craft', 'birds'))) g.rotation.set((0.02 + 0.1 * this.up) * sin(t * (0.9 + 2 * this.up)), g.rotation.y + (0.16 + 0.12 * sin(t * 0.23) + 2.6 * this.up) * dt, 0.02 * sin(t * 0.7)); // prettier-ignore
+    if ((g = this.get('craft', 'cap'))) g.rotation.z = 0.02 * sin(t * 0.8) + 0.16 * this.up * sin(t * 5);
+    // from further away than this a marble is a few points on the screen, and would cost as much as a sofa: it grows out of nothing before one sees it
+    MARBLES.forEach(({ room, at: [x, y, z] }, i) => {
+      const q = this.get(room, 'marble' + i),
+        m = q?.children[0];
+      if (!m || !eye) return;
+      const d = hypot(eye.x - x, eye.y - y, eye.z - z);
+      q.scale.setScalar(min(1, max(0.01, 8.5 - d)));
+      m.layers.mask = d < 8.5 ? 1 : 0;
+      m.userData.cast = false; // its shadow is ours, not the room's
+      m.castShadow = d < 3.5;
+    });
+    this.night = max(0, this.night - dt);
+    if ((g = this.get('loft', 'stars'))) {
+      const to = this.night > 0 ? 1 : 0;
+      this.far = (this.far || 0) + (to - (this.far || 0)) * (1 - Math.exp(-(to ? 2.6 : 3.4) * dt));
+      g.children[0].visible = this.far > 0.02;
+      g.scale.setScalar(max(0.01, this.far));
+    }
     this.spin += (0.25 - this.spin) * (1 - Math.exp(-0.7 * dt));
     if ((g = this.get('den', 'star'))) g.rotation.y += this.spin * dt;
     if ((g = this.get('corridor', 'butterfly'))) g.scale.x = 0.72 + 0.28 * cos(t * 1.4 + 0.8 * sin(t * 0.6));

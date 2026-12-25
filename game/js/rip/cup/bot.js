@@ -9,13 +9,14 @@
 // HOLD LATE BLOCK DASH ROUND or BAIT, by its style and skill. What it sees on the way, a moment late, may change its mind.
 //
 //   bot.think(battle) -> { b, x, z }       once for every tick, in order. The same object every time
-//   style: rusher waiter dancer gambler mirror, for the heroes circler leaper wall charger     what it wants to do. rip/cup/rivals.js says who plays how
+//   style: rusher waiter dancer gambler mirror, for the heroes circler leaper wall charger, for the Riplords the core of their Lil Ripper: what it wants to do. rip/cup/rivals.js says who plays how
 //
 // The same battle and the same seed give the same buttons, on every computer. What it remembers is kept by tick for the last KEEP ticks. So
 // when an online session goes back and plays some ticks again, asking again from there gives the right answers, and nothing has to be saved.
 import { define, T } from '../../tuning.js';
 import { hash, sqrt, sin, cos, min, max, clamp, lerp } from '../../sim/dmath.js';
 import { BTN, BOWL, PHASE, RIPPER } from '../words.js';
+import { lender } from '../sim/moves.js';
 define(
   'ripBot',
   'Computer player',
@@ -57,6 +58,19 @@ const STYLE = {
   leaper: { weak: [0, 20, 5, 75, 0, 0], good: [0, 24, 6, 66, 4, 0], block: 0.15, dare: 10, save: 0.4, ride: 0.52 },
   wall: { weak: [0, 25, 75, 0, 0, 0], good: [0, 30, 62, 0, 0, 8], block: 0.95, dare: 95, save: 1, ride: 0.1 },
   charger: { weak: [60, 20, 0, 20, 0, 0], good: [50, 26, 4, 20, 0, 0], block: 0.1, dare: 4, save: 0, ride: 0.36 },
+  // the Riplords. They are good, and each has one habit as well. turns: these plans, one after the other, every round from the first. calm: so many
+  // ticks at the start of a round it only lets things come. back: after a hit straight at you again. near far: dashes at a distance under or over that
+  // many metres, not at the last moment. steps: false: it never dashes
+  fox: { weak: [0, 30, 0, 0, 0, 70], good: [0, 20, 0, 6, 4, 70], block: 0.3, dare: 50, save: 0.4, ride: 0.45 },
+  xolo: { weak: [0, 30, 0, 70, 0, 0], good: [0, 25, 0, 75, 0, 0], block: 0.3, dare: 12, save: 0.4, ride: 0.3, back: true },
+  bison: { weak: [70, 30, 0, 0, 0, 0], good: [55, 45, 0, 0, 0, 0], block: 0, dare: 60, save: 0.6, ride: 0.2, steps: false },
+  garibaldi: { weak: [0, 25, 0, 75, 0, 0], good: [0, 30, 0, 70, 0, 0], block: 0.3, dare: 40, save: 0.5, ride: 0.02, near: 0.75 },
+  kangal: { weak: [0, 100, 0, 0, 0, 0], good: [0, 94, 0, 0, 0, 6], block: 1, dare: 95, save: 0.7, ride: 0.25 },
+  elk: { weak: [0, 25, 0, 75, 0, 0], good: [0, 32, 0, 68, 0, 0], block: 0.2, dare: 16, save: 0.4, ride: 0.66, run: 0.9, far: 0.95 },
+  pheasant: { weak: [0, 50, 0, 25, 25, 0], good: [0, 50, 0, 25, 25, 0], turns: [5, 4], block: 0.5, dare: 28, save: 0.3, ride: 0.6, far: 0.9 },
+  crocodile: { weak: [0, 20, 0, 80, 0, 0], good: [0, 24, 0, 70, 0, 6], calm: 300, block: 0.35, dare: 6, save: 0.8, ride: 0.05 },
+  rascasse: { weak: [0, 50, 50, 0, 0, 0], good: [0, 50, 50, 0, 0, 0], turns: [2, 3], block: 0.4, dare: 80, save: 0.6, ride: 0.2 },
+  heron: { weak: [0, 100, 0, 0, 0, 0], good: [0, 82, 6, 0, 0, 12], block: 0.9, dare: 90, save: 0.8, ride: 0.55 },
 }; // prettier-ignore
 /** the rip: how gladly it shoots straight at the other one, round the bowl, or short */
 const AIM = {
@@ -70,10 +84,26 @@ const AIM = {
   leaper: [4, 1, 0],
   wall: [0, 1, 6],
   charger: [1, 0, 0],
+  fox: [2, 3, 1],
+  xolo: [3, 1, 1],
+  bison: [1, 0, 0],
+  garibaldi: [0, 0, 1],
+  kangal: [1, 1, 4],
+  elk: [0, 1, 0],
+  pheasant: [0, 1, 0],
+  crocodile: [0, 0, 1],
+  rascasse: [1, 1, 3],
+  heron: [0, 4, 1],
 };
 /** how close the other one should be for each special: [from, to], in metres of a bowl of 1.35 */
 const REACH = { cat: [0.3, 1.1], crab: [0.3, 0.62], gull: [0.4, 2], puffer: [0.25, 0.5], bulldog: [0.4, 1.5], moth: [0.2, 0.7], chili: [0.3, 1], octopus: [0.3, 0.95],
-  axolotl: [0, 1.2], colibri: [0.4, 1.2], bee: [0.2, 1.2], raptor: [0.3, 1.1], sealion: [0, 0.9], pelican: [0.25, 0.9], tortoise: [0, 0.8], horse: [0, 0.6] }; // prettier-ignore
+  axolotl: [0, 1.2], colibri: [0.4, 1.2], bee: [0.2, 1.2], raptor: [0.3, 1.1], sealion: [0, 0.9], pelican: [0.25, 0.9], tortoise: [0, 0.8], horse: [0, 0.6],
+  frog: [0.3, 1.1], hedgehog: [0.2, 1], snail: [0.3, 1.2], bat: [0.4, 1.8], goat: [0.4, 1.2], dumpling: [0.2, 0.7], dragon: [0.3, 0.75], marmot: [0.3, 2],
+  macaque: [0.35, 1.1], panda: [0.3, 1.1], hippo: [0.3, 0.8], elephant: [0.3, 1], cicada: [0.2, 1], sardine: [0.5, 1.3], otter: [0.3, 1.1], orca: [0.3, 1.3],
+  fox: [0.4, 1.4], xolo: [0.3, 0.9], bison: [0.3, 1], garibaldi: [0.3, 0.8], kangal: [0.3, 0.9], elk: [0.35, 1.1], pheasant: [0.4, 1.1], crocodile: [0.3, 1],
+  rascasse: [0.2, 0.8], heron: [0.3, 0.8] }; // prettier-ignore
+/** specials that help against somebody who is coming */
+const SHELTER = ['moth', 'tortoise', 'hedgehog', 'marmot', 'rascasse', 'crocodile', 'dumpling'];
 export const KEEP = 128;
 // distances: crown to crown, and shares of the bowl. The ground itself is battle.land, see rip/arena/shape.js
 const R = BOWL.r,
@@ -100,7 +130,7 @@ function wayOut(S, x, z, nx, nz) {
   return { far: k, open: S.open(x + nx * k, z + nz * k) };
 }
 // one line of memory. First what could be seen in that tick, then what it is up to
-const [TICK, OX, OZ, OVX, OVZ, RUN, GUARD, SOFT, WHOLE, ROUNDS, CLOCK, BEAT, PLAN, DASHAT, GUARDAT, CALM, SIDE, SIDEWAY, UP, ASK, HOT, PRESS, BLOCKS, SEEN, OFTEN, WIDE] = Array(26).keys(); // prettier-ignore
+const [TICK, OX, OZ, OVX, OVZ, RUN, GUARD, SOFT, WHOLE, ROUNDS, CLOCK, BEAT, PLAN, DASHAT, GUARDAT, CALM, SIDE, SIDEWAY, UP, ASK, HOT, PRESS, BLOCKS, SEEN, OFTEN, TURN, WIDE] = Array(27).keys(); // prettier-ignore
 export class Bot {
   constructor({ seat = 1, seed = 1, skill = 0.5, style = 'rusher', gentle = 0 } = {}) {
     Object.assign(this, {
@@ -223,6 +253,7 @@ export class Bot {
     }
     // ---- one approach, one plan. It begins when they have flown apart, or when for two seconds nothing has come of the last one
     if (battle.bag.quiet < 2 || clock - rows[at + BEAT] > 120) {
+      if (clock - rows[at + BEAT] > 3) rows[at + TURN]++;
       rows[at + BEAT] = clock;
       for (const k of [PLAN, DASHAT, GUARDAT, SIDE, UP]) rows[at + k] = 0;
     }
@@ -241,6 +272,11 @@ export class Bot {
         i = 0;
       while (i < 5 && (q -= w[i]) > 0) i++;
       rows[at + PLAN] = q > 0 ? LATE : i + 1;
+      if (W.turns) rows[at + PLAN] = W.turns[rows[at + TURN] % W.turns.length];
+      if (clock < W.calm && !bold) rows[at + PLAN] = LATE;
+      // straight back, as soon as its feet are on the ground
+      if (W.back && rows[at + PLAN] === DASH && battle.bag.quiet < 2 && battle.bag.fightT > 60)
+        (rows[at + DASHAT] = clock + 26), (rows[at + UP] = 1);
       rows[at + SIDEWAY] = G(22) < 0.8 ? (me.x * me.vz - me.z * me.vx > 0 ? 1 : -1) : G(23) < 0.5 ? 1 : -1;
     }
     const since = clock - rows[at + SEEN],
@@ -313,7 +349,8 @@ export class Bot {
       // a master goes when it is just too late for a block. A beginner as soon as it can
       const when = lerp(0.9, 0.26 + 0.24 * G(34), clamp(skill * 1.5));
       if (eta < when + lerp(1, 0.12, clamp(skill * 1.5))) into();
-      if (!me.dashCd && !rows[at + UP] && eta < when && d > 0.45) (rows[at + DASHAT] = clock), (rows[at + UP] = 1);
+      const now = W.near ? d < W.near : W.far ? d > W.far && its < S.foot * 0.8 : eta < when;
+      if (!me.dashCd && !rows[at + UP] && now && d > 0.45) (rows[at + DASHAT] = clock), (rows[at + UP] = 1);
     } else if (plan === ROUND) {
       if (eta < lead) into();
       else if (d < 1.1) (x = -nz * turn), (z = nx * turn), (much = 0.8);
@@ -403,6 +440,7 @@ export class Bot {
     if (skill < 0.35 && !last && !open && !leaner && its > S.foot * 0.5 && mine < its && G(49) > skill * 6) much = 0;
     if (away && !open && !leaner && plan !== HOLD) much = min(much, 0.2);
 
+    if (W.steps === false || (clock < W.calm && !bold && !open)) rows[at + DASHAT] = 0;
     // ---- the buttons
     if (clock >= rows[at + ASK]) {
       rows[at + ASK] = clock + 6;
@@ -468,7 +506,8 @@ export class Bot {
       t = battle.tick,
       clock = rows[at + CLOCK],
       kit = battle.kits[seat],
-      [a, b] = REACH[kit.core] || [0, 2],
+      core = lender(kit.core, battle.kits[1 - seat].core), // the raccoon has the special of the other one
+      [a, b] = REACH[core] || [0, 2],
       q = this.dice(t, 41),
       late = battle.bag.late > 0;
     if (battle.can(seat, 2) || battle.can(seat, 1)) {
@@ -485,7 +524,7 @@ export class Bot {
       // it saves up: only when it is nearly beaten and full is far off, the small one now is worth more than none
       const keeps =
         kit.bond >= 3 && this.dice(battle.round, 42) < this.want.save * lerp(0.6, 1, skill) && !(bold && me.heat < 0.8);
-      const now = (d > a && d < (b * R) / 1.35) || (danger && (kit.core === 'moth' || kit.core === 'tortoise'));
+      const now = (d > a && d < (b * R) / 1.35) || (danger && SHELTER.includes(core));
       if (!keeps && now && good && q < lerp(0.2, 0.6, skill)) o.b |= BTN.SPECIAL;
       // a beginner sometimes just presses it
       else if (!keeps && this.dice(t, 45) < (1 - skill) * 0.012) o.b |= BTN.SPECIAL;

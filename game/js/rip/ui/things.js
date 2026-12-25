@@ -4,7 +4,7 @@
 //   makeCloth()         -> { root, fold(0..1), dispose }
 import { THREE } from '../../render.js';
 import { paint } from '../../paint.js';
-import { STICK } from './logic.js';
+import { ART } from './stickers.js';
 const { PI, sin, cos } = Math;
 function kit() {
   const root = new THREE.Group(),
@@ -75,7 +75,7 @@ function lidPicture(stickers, w, h) {
       x.restore();
       t.needsUpdate = true;
     };
-    im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-28 -28 56 56"><circle r="26" fill="#fff8e8"/><circle r="22.500" fill="${colour}"/><g fill="#1e1b45" color="#1e1b45">${STICK[id]}</g></svg>`); // prettier-ignore
+    im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-150 -150 300 300"><circle r="139" fill="#fff8e8"/><circle r="121" fill="${colour}"/><path fill="#1e1b45" d="${ART[id].c}"/><path fill="#fff1d6" d="${ART[id].p || ''}"/><path fill="${colour}" d="${ART[id].i || ''}"/></svg>`); // prettier-ignore
   });
   return t;
 }

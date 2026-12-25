@@ -1,34 +1,42 @@
 // The catalogue is whole and fair, and nothing from outside gets past check()
 import assert from 'node:assert/strict';
-import { IDS, PATTERNS, RARITY, SAMPLES, STATS, STICKERS, blank } from '../game/js/rip/words.js';
+import { IDS, LOOK_IDS, RARITY, RIPLORDS, SAMPLES, STATS, blank } from '../game/js/rip/words.js';
 import * as C from '../game/js/rip/parts/catalogue.js';
 import { ACHIEVEMENTS } from '../game/js/rip/progress/achievements.js';
 import { DREAMS } from '../game/js/rip/progress/dreams.js';
 import { DEEDS } from '../game/js/rip/progress/deeds.js';
+import { SECRETS } from '../game/js/rip/secrets/index.js';
 import { CITIES, PLACE } from '../game/js/rip/tour/cities.js';
 import { COLOURS } from '../game/js/rip/ui/logic.js';
 import { KIND } from '../game/js/rip/sim/rules.js';
+import { SIGNATURE, SPECIAL } from '../game/js/rip/sim/moves.js';
 import { GEAR } from '../game/js/rip/model/gear.js';
 import { HEADS } from '../game/js/rip/model/heads.js';
-import { open } from '../game/js/rip/progress/save.js';
+import { open, tidy } from '../game/js/rip/progress/save.js';
 import { CAST } from '../game/js/cast/index.js';
-const { PARTS, SPEC_KEYS, check, checkSeat, cleanName, part, specOf, statsOf } = C,
+const { BOSSES, LOOKS, PARTS, SPEC_KEYS, check, checkSeat, cleanName, part, specOf, statsOf } = C,
   shown = Object.values(PARTS).flat(),
-  all = [...shown, ...C.COMING]; // also those whose id is not in words.js yet
+  bosses = Object.values(BOSSES).flat(),
+  all = [...shown, ...bosses];
 
 // ---- the catalogue
-// 24 creatures, 25 parts, 8 more that only one city sells
-assert.equal(all.length, 57);
-assert.equal(all.filter((p) => p.slot === 'core').length, 24);
-for (const slot in IDS) assert.deepEqual(PARTS[slot].map((p) => p.id), IDS[slot]); // prettier-ignore
+// 33 creatures, 25 parts, 18 more that only one city sells. Ten creatures and ten crowns of the Riplords, always at the end
+assert.deepEqual([PARTS.core.length, shown.length, bosses.length], [33, 76, 20]);
+for (const slot in IDS) {
+  assert.deepEqual(
+    [...PARTS[slot], ...BOSSES[slot]].map((p) => p.id),
+    IDS[slot],
+  );
+  PARTS[slot].forEach((p, i) => assert.equal(p.index, i));
+}
 assert.equal(new Set(all.map((p) => p.name)).size, all.length, 'two parts have the same name');
 for (const p of all) {
   assert.ok(p.name.split(' ').length <= 2 && p.name.length <= 14, p.name);
   assert.ok(p.line.length > 3 && p.line.length <= 50, `${p.id}: ${p.line}`);
   assert.ok(RARITY.includes(p.rarity) && Number.isInteger(p.price));
-  assert.equal(p.price === 0, !!p.given, `${p.id}: only what is given has no price`);
+  assert.equal(p.price === 0, !!(p.given || p.boss), `${p.id}: only what is given has no price`);
   assert.ok(
-    p.lock === null || (p.given && p.city && p.lock === 'tour' && p.where) || [...ACHIEVEMENTS, ...DEEDS].some((a) => a.id === p.lock), // prettier-ignore
+    p.lock === null || (p.boss && p.lock === 'riplord') || ((p.given || p.hidden) && p.city && p.lock === 'tour' && p.where) || [...ACHIEVEMENTS, ...DEEDS].some((a) => a.id === p.lock), // prettier-ignore
     `${p.id}: nobody can open ${p.lock}`,
   );
   assert.equal(
@@ -58,45 +66,89 @@ for (const k of ['power', 'window']) {
 // creatures of the tour live where the tour says, and every city sells two things nobody else has
 for (const id of CITIES) {
   const of = all.filter((p) => p.city === id);
+  assert.deepEqual([part('core', PLACE[id].find).hidden, part('core', PLACE[id].hero).given], [true, true], id);
   assert.deepEqual(of.filter((p) => p.slot === 'core').map((p) => p.id).sort(), [PLACE[id].find, PLACE[id].hero].sort()); // prettier-ignore
   assert.equal(of.filter((p) => p.slot !== 'core').length, 2, id);
 }
-assert.deepEqual(DEEDS.map((q) => q.id), all.filter((p) => p.given && !p.city).map((p) => p.id)); // prettier-ignore
+assert.deepEqual(DEEDS.filter((q) => q.creature !== false).map((q) => q.id), all.filter((p) => p.given && !p.city).map((p) => p.id)); // prettier-ignore
 for (const c of all.filter((p) => p.slot === 'core')) {
   for (const k of ['trait', 'special', 'signature']) assert.ok(c[k].id && c[k].name && c[k].line, `${c.id} ${k}`);
-  assert.ok(DREAMS[c.dream.id] && c.dream.need > 0 && c.dream.line);
-  for (const k of ['happy', 'lost', 'polished', 'hungry', 'bond']) {
+  if (!c.boss) assert.ok(DREAMS[c.dream.id] && c.dream.need > 0 && c.dream.line);
+  for (const k of c.boss ? ['happy', 'lost'] : ['happy', 'lost', 'polished', 'hungry', 'bond']) {
     assert.ok(c.lines[k].length >= 2, `${c.id} ${k}`);
     assert.equal(new Set(c.lines[k]).size, c.lines[k].length);
     for (const l of c.lines[k]) assert.ok(l.split(/\s+/).length <= 5, `too long: ${l}`);
   }
   for (const n of c.names) assert.equal(cleanName(n), n);
   assert.deepEqual(C.checkPaint(c.paint), c.paint);
-  for (const k of ['a', 'b', 'c']) assert.ok(COLOURS.includes(c.paint[k]), `${c.id}: ${c.paint[k]} is no colour of the paint box`); // prettier-ignore
+  if (!c.boss) for (const k of ['a', 'b', 'c']) assert.ok(COLOURS.includes(c.paint[k]), `${c.id}: ${c.paint[k]} is no colour of the paint box`); // prettier-ignore
 }
-// whatever one can have is whole: words, rules and a shape. What is still coming cannot be bought, given or put on
-for (const p of shown) {
-  assert.notEqual(p.lock, 'later', `${p.id} has an id and no words`);
-  assert.ok(p.slot === 'core' ? HEADS[p.id] : KIND[p.slot][p.id] && GEAR[p.slot][p.id], `${p.id} is only half there`);
-}
-{
-  const s = open(null);
-  s.first('p01', { core: 'cat' });
+for (const p of all) assert.notEqual(p.lock, 'later', `${p.id} has an id and no words`);
+// what is a Riplord's is good in a battle and over the net, like any part one does not own. It cannot be bought, given, worn or kept
+assert.deepEqual(Object.keys(RIPLORDS), ['alley', ...CITIES]);
+for (const [place, q] of Object.entries(RIPLORDS)) {
+  const core = part('core', q.core),
+    crown = part('crown', q.crown),
+    s = open(null),
+    mine = s.first('p01', { core: 'cat' });
+  assert.deepEqual([core.place, crown.place, crown.id, q.crest], [place, place, 'boss_' + place, 'crest_' + place]);
   s.data.coins = 1e6;
-  for (const { slot, id } of C.COMING) {
-    assert.ok(!s.buy(slot, id).ok && !s.gift(slot, id).ok && !part(slot, id), id);
-    assert.notEqual(check({ ...blank(), [slot]: id })?.[slot], id);
-    assert.ok(!ACHIEVEMENTS.some((a) => a.id === id || a.opens.some((p) => p.id === id)), id);
+  s.data.achievements.riplord = 1;
+  for (const p of [core, crown]) {
+    assert.ok(p.boss && !p.given && !C.ownable(p.slot, p.id));
+    assert.deepEqual([s.why(p.slot, p.id), s.unlocked(p.slot, p.id), s.owned(p.slot, p.id)], ['unknown', false, 0]);
+    assert.ok(!s.buy(p.slot, p.id).ok && !s.gift(p.slot, p.id).ok && !s.fit(mine.id, p.slot, p.id).ok, p.id);
+    assert.ok(!ACHIEVEMENTS.some((a) => a.opens.includes(p)), p.id);
   }
+  const theirs = checkSeat({ person: 'p01', cord: 'zip', ripper: { ...blank(), name: core.ripper, core: q.core, crown: q.crown, paint: core.paint } }); // prettier-ignore
+  assert.deepEqual([theirs.ripper.core, theirs.ripper.crown, theirs.ripper.name, theirs.ripper.paint], [q.core, q.crown, core.ripper, core.paint]); // prettier-ignore
+  assert.equal(specOf(theirs.ripper).core, core.index);
+  // smuggled into a save
+  const d = JSON.parse(JSON.stringify(s.data));
+  d.rippers.push({ ...theirs.ripper, id: 'r99' });
+  d.rippers[0].crown = q.crown;
+  d.rippers[0].paint.sticker = q.crest;
+  d.owned.crown[q.crown] = d.owned.core[q.core] = 1;
+  const t = tidy(d);
+  assert.deepEqual([t.rippers.length, t.rippers[0].crown, t.rippers[0].paint.sticker], [1, 'trio', 'star']);
+  assert.ok(!t.owned.crown[q.crown] && !t.owned.core[q.core]);
+}
+// ---- looks
+const looks = Object.values(LOOKS).flat();
+assert.deepEqual(
+  Object.values(LOOKS).map((l) => l.length),
+  [28, 46, 11, 13, 29],
+);
+for (const slot in LOOKS) {
+  assert.deepEqual(
+    LOOKS[slot].map((p) => p.id),
+    LOOK_IDS[slot],
+  );
+  assert.equal(new Set(LOOKS[slot].map((p) => p.name)).size, LOOKS[slot].length, slot);
+}
+for (const p of looks) {
+  assert.equal(part(p.slot, p.id), p);
+  assert.ok(p.name.length <= 16 && p.line.length > 3 && p.line.length <= 50 && RARITY.includes(p.rarity), p.id);
+  // free, sold, or a crest
+  assert.equal(p.price === 0, !!(p.free || p.given), p.id);
+  if (p.price) assert.ok(p.price >= 80 && p.price <= 900, p.id);
+  assert.equal(!!p.given, p.id.startsWith('crest_'), p.id);
+  assert.ok(!p.lock || p.given || ACHIEVEMENTS.some((a) => a.id === p.lock && a.opens.includes(p)), p.id);
+}
+// every secret opens something that is there, for sale, and opened by nothing else
+assert.equal(new Set(SECRETS.map((q) => q.opens.join())).size, SECRETS.length);
+for (const q of SECRETS) {
+  const p = part(...q.opens);
+  assert.ok(p && p.price > 0 && !p.free && p.secret === q.id && p.place === q.place && !p.lock, q.id);
 }
 // words we never use: the other series, and places nobody has given us
-const text = JSON.stringify([all, [...ACHIEVEMENTS, ...DEEDS].map((a) => [a.name, a.line])]).replace(
-  /"(id|lock)":"[^"]*"|sea lion/gi,
+const text = JSON.stringify([all, looks, [...ACHIEVEMENTS, ...DEEDS].map((a) => [a.name, a.line])]).replace(
+  /"(id|lock|place|secret|sticker)":"[^"]*"|sea (lion|otter)/gi,
   '',
 );
 const never =
   /\b(bey\w*|bladers?|let it rip|burst\w*|stadiums?|launchers?|bits?|town|streets?|seas?|stairs|square|harbour|alley|summit|kitchen|sofa|table|room)\b/i;
-assert.equal(text.match(never), null);
+assert.equal(text.match(never)?.[0], undefined);
 
 // ---- stats and spec
 const spans = STATS.map(() => [99, 0]);
@@ -135,7 +187,7 @@ const fine = (r) => {
   assert.ok(typeof r.name === 'string' && r.name.length > 0 && r.name.length <= 64);
   assert.match(r.id, /^[\w-]{1,24}$/);
   for (const k of ['a', 'b', 'c']) assert.match(r.paint[k], /^#[0-9a-f]{6}$/);
-  assert.ok(PATTERNS.includes(r.paint.pattern) && STICKERS.includes(r.paint.sticker));
+  for (const k in LOOK_IDS) assert.ok(LOOK_IDS[k].includes(r.paint[k]), k);
   for (const k of ['bond', 'wins', 'losses']) assert.ok(Number.isInteger(r[k]) && r[k] >= 0);
   assert.equal(Object.getPrototypeOf(r), Object.prototype);
   for (const v of Object.values(specOf(r, {}))) assert.ok(Number.isFinite(v));
@@ -154,7 +206,8 @@ for (const v of NASTY) {
     assert.ok(k !== 'core' || v === 'cat' ? r : r === null, `${k}: ${String(typeof v)}`);
     fine(r);
   }
-  for (const k of ['a', 'pattern', 'sticker']) fine(check({ ...blank(), paint: { ...blank().paint, [k]: v } }));
+  for (const k of ['a', 'pattern', 'sticker', 'finish', 'trail', 'topper'])
+    fine(check({ ...blank(), paint: { ...blank().paint, [k]: v } }));
   const s = checkSeat({ person: v, ripper: blank(), cord: v, name: v });
   assert.ok(CAST.some((p) => p.id === s.person) && IDS.cord.includes(s.cord) && s.name);
 }
@@ -181,3 +234,9 @@ assert.ok(cleanName('👨‍👩‍👧‍👦'.repeat(40)).length <= 64);
 const twice = cleanName('  é\u0301\u0301\u0301\u0301 ' + 'क्ष'.repeat(30));
 assert.equal(cleanName(twice), twice);
 console.log('parts: fine');
+// last, so that everything above is looked at first: each has its rules (sim/) and its shape (model/), nothing plays or looks like another one
+const half = (what, f) => all.filter((p) => p.slot !== 'cord' && f(p)).map((p) => what + ' ' + p.id);
+assert.deepEqual([
+  ...half('no rules:', (p) => (p.slot === 'core' ? !SPECIAL[p.id] || !SIGNATURE[p.id] : !KIND[p.slot][p.id])),
+  ...half('no shape:', (p) => (p.slot === 'core' ? !HEADS[p.id] : !GEAR[p.slot][p.id])),
+], []); // prettier-ignore

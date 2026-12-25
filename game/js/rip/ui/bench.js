@@ -2,8 +2,10 @@
 import { THREE } from '../../render.js';
 import { el, btn, bond, stats, pic, headline } from './parts.js';
 import { shell, tall, calm } from './shell.js';
-import { painter } from './painter.js';
+import { wardrobe } from './painter.js';
 import { makeBench, makeCloth } from './things.js';
+import { isLook } from './looks.js';
+import { trail } from '../fx/trails.js';
 import { PARTS, RipperMesh, part, partMesh, partThumb, play, save, statsOf } from './deps.js';
 import { CORD, SLOTS, bondLevel } from '../words.js';
 import { clamp, damp } from '../../util.js';
@@ -29,6 +31,9 @@ export default (app) => {
     t = 0,
     tab = 'parts',
     slot = 'crown',
+    look = 'colour', // which of its looks is open
+    run = null, // the trail on the table, and whose paint it has
+    wake = null,
     trial = null,
     drag = null,
     pop = null, // the part that is on its way in, and the old one on its way out
@@ -47,6 +52,7 @@ export default (app) => {
     ray = new THREE.Raycaster(),
     flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
     V = new THREE.Vector3(),
+    foot = new THREE.Vector3(),
     C = new THREE.Vector3(),
     stars = [];
   const core = () => part('core', r.core);
@@ -183,18 +189,43 @@ export default (app) => {
     open(first);
     return { node: [box, shelf, name, info, act], first: heads[FIT.indexOf(first)], end: undo };
   }
+  /** the trail of that paint runs round the Lil Ripper. null: none */
+  function demo(q) {
+    wake = q && q.trail !== 'none' ? q : null;
+    if (!wake) return void run?.clear();
+    const { x, y, z } = app.square,
+      floor = y + bench.mat + 0.004;
+    run ||= trail(app.scene, { cam: app.cam, scale: 0.5, floor });
+    run.set(q.trail, q.a, q.b);
+    foot.set(x, floor, z);
+  }
+  /** its paint, and the five things that are only for the eye. dress: what it has on now, or only tries */
   function colours() {
-    const p = painter({
+    const dress = (q) => {
+      m.set({ ...r, paint: q || r.paint });
+      m.land?.(0.35);
+    };
+    let p = null;
+    p = wardrobe({
+      app,
+      S,
       paint: r.paint,
+      slot: look,
       onChange(q) {
         S.paint(r.id, q);
         r = S.data.rippers.find((k) => k.id === r.id);
-        m.set(r);
-        m.land?.(0.35);
+        dress();
+        if (p?.slot === 'trail') demo(r.paint);
         feel('happy', 0.7);
       },
+      onTry(q, s) {
+        dress(q);
+        // a trail is only seen when something runs: it goes round on the table while one looks for one
+        demo(s === 'trail' || (p?.slot === 'trail' && !q) ? q || r.paint : null);
+      },
+      onOpen: (s) => demo(s === 'trail' ? r.paint : null),
     });
-    return { node: [p.root, el('div.go', {}, btn('Surprise me', () => p.surprise(), '.hot'))], first: p.first, alt: p.surprise }; // prettier-ignore
+    return { node: p.root, first: p.first, alt: p.surprise, end: () => ((look = p.slot), p.end(), demo(null)) };
   }
   function naming() {
     const box = el('input', { type: 'text', maxLength: 16, value: r.name, 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }), // prettier-ignore
@@ -322,7 +353,7 @@ export default (app) => {
       r = S.data.rippers.find((q) => q.id === (o.id || S.data.active)) || S.data.rippers[0];
       if (!r) return app.go('start');
       from = o.from || 'hub';
-      if (o.slot) slot = o.slot;
+      if (o.slot) isLook(o.slot) ? ((look = o.slot), (o.tab = 'paint')) : (slot = o.slot);
       P = shell(app, 'bench', { back: () => app.go(from, { door: 'box', id: r.id }) });
       const [p, l, f, sh] = tall() ? TALL : VIEW;
       P.eye.to(p, l, f, true, sh);
@@ -415,6 +446,7 @@ export default (app) => {
       m.root.position.set(q.x, base + y, q.z);
       if (idle > 3.5 && !calm() && rub < 0) turn = damp(turn, Math.sin(t * 0.5) * 0.35, 1.5, dt);
       m.pose({ angle: turn, spin: 0 });
+      if (wake) run.demo(dt, foot, 0.24);
       if (moodT > 0 && (moodT -= dt) <= 0) mood = '';
       m.mood?.(mood);
       const h = app.R.project(V.set(q.x, base + 0.17 + y, q.z)),
@@ -440,6 +472,10 @@ export default (app) => {
       }
     },
     leave() {
+      page?.end?.();
+      page = wake = null;
+      run?.dispose();
+      run = null;
       P?.leave();
       m?.dispose();
       bench?.dispose();

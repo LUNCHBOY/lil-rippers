@@ -11,6 +11,7 @@ import { P } from '../../throwfx/ink.js';
 import { PATCH } from '../sim/state.js';
 import { K, floorAt } from './marks.js';
 import { pop } from './motion.js';
+import * as wild from './wild.js';
 const A = new THREE.Vector3(),
   B = new THREE.Vector3(),
   N = new THREE.Vector3(),
@@ -28,9 +29,10 @@ const FIRST = {
   pelican: [0.38, 0.34, 0.24, -0.08],
   tortoise: [0.3, 0.36, 0, -0.1],
   horse: [0.38, 0.32, -0.22, 0],
+  ...wild.FIRST,
 };
 /** these look to the right when they are drawn */
-const SIDEWAYS = { pelican: 1, horse: 1 };
+const SIDEWAYS = { pelican: 1, horse: 1, ...wild.SIDEWAYS };
 export function first(id, { big, go, left, t }) {
   if (!FIRST[id]) return void big('glint', 0.36, 0, 0.3); // somebody whose moves are not drawn yet
   const [up, size, side, rise] = FIRST[id],
@@ -78,7 +80,12 @@ export function lasting(M, s, n, q) {
     c = fx.col[s],
     by = fx.col[1 - s];
   fx.pos(s, A);
-  if (q.blub > 0) bubble(fx, 0.29 * clamp(q.blub / 8), c);
+  if (q.blub > 0) {
+    const old = wild.skin(M.who(s));
+    if (old && !M.intro[s]) face(M, old, 0.08, 0.3 * clamp(q.blub / 8), c);
+    else if (!old) bubble(fx, 0.29 * clamp(q.blub / 8), c);
+  }
+  wild.around(M, s, n, q);
   if (q.life > 0)
     // two hearts go round it: it has one more life
     for (let i = 0; i < 2; i++) {
@@ -87,13 +94,13 @@ export function lasting(M, s, n, q) {
       X.y += 0.12 + Math.sin(a) * 0.05;
       M.sign('heart', X, 0, 0.055 * clamp(q.life / 12), c, 0, 0.1);
     }
-  // its shell, behind it, large
-  if (q.tuck > 0) face(M, 'tortoise', 0.12, 0.33 * clamp(q.tuck / 8), c);
+  // its shell, behind it, large. Not while the big drawing of the same is there
+  if (q.tuck > 0 && !M.intro[s]) face(M, wild.faceOf(M.who(s), 'tortoise'), 0.12, 0.33 * clamp(q.tuck / 8), c);
   const held = q.stuck > 0 && q.held ? q.stuck : q.slow;
   if (held > 0) clock(fx, s, n, held, by);
   else most[s] = 0;
   if (q.slow > 0) {
-    face(M, 'tortoise', 0.38, 0.17, by);
+    face(M, wild.faceOf(M.who(1 - s), 'tortoise'), 0.38, 0.17, by);
     // the hands of a clock that hardly move
     const m = fx.floor.put(K.SWIRL).col(by.main, by.deep);
     m.p.set(n.x, 0.012, n.z);
@@ -131,7 +138,7 @@ export function lasting(M, s, n, q) {
     }
   }
   // in a bill, or up on a nose
-  if (q.stuck > 0 && q.held === 1) face(M, 'pelican', 0.06, 0.32, by);
+  if (q.stuck > 0 && q.held === 1) face(M, wild.faceOf(M.who(1 - s), 'pelican'), 0.06, 0.32, by);
   else if (q.stuck > 0 && q.held === 2) face(M, 'sealion', -0.26, 0.24, by);
 }
 /** while it is in the air its shadow says where it is */
@@ -167,6 +174,7 @@ const ACT = {
   herd: [0, 0, 0.02],
 };
 export function act(M, s, e, key) {
+  if (wild.act(M, s, e, key)) return;
   const q = ACT[e.id];
   if (!q) return;
   const fx = M.fx,
@@ -201,6 +209,7 @@ export function act(M, s, e, key) {
 }
 export function patch(M, p, c, grow) {
   const fx = M.fx;
+  if (wild.patch(M, p, c, grow)) return true;
   if (p.kind === PATCH.HONEY) {
     const m = fx.floor.put(K.SPLAT).col(P.butter, P.orange, P.white);
     m.p.set(p.x, 0.008, p.z);

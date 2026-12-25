@@ -30,7 +30,10 @@ const BUSTLE = new Set(['duel', 'cheer', 'joy', 'bravo', 'groove', 'stretch']);
 export const CLOSE = 3;
 /** from here on one mesh is all of them, and from there on their face does not move any more */
 const JOINED = 3.6,
-  FROZEN = 8;
+  FROZEN = 8,
+  /** and from here on with fewer triangles: nobody can tell any more */
+  SMALL = 17,
+  TINY = 42;
 const HEAD = INDEX.head;
 let made = 0;
 export class Person extends Walker {
@@ -133,7 +136,7 @@ export class Person extends Walker {
     if (this.fresh) return (purse.left >= 1 || this.waits > 8) && (purse.left--, true);
     // whoever walks goes before those who stand or sit: with them nobody sees whether it is 15 poses a second or 30
     const goes = !this.what && hypot(this.s.vx, this.s.vz) > 0.2,
-      every = this.far < 12 ? (goes || BUSTLE.has(this.what) ? 1 : 3) : this.far < 25 ? (goes ? 3 : 5) : 12;
+      every = this.far < 12 ? (goes || BUSTLE.has(this.what) ? 1 : 3) : this.far < 25 ? (goes ? 3 : 5) : this.far < 50 ? 12 : 24;
     if (this.waits < every) return false;
     const must = goes && this.far < 25 && this.waits >= 5;
     if (purse.left < 1 && !must) return false;
@@ -219,9 +222,9 @@ export class Person extends Walker {
       if (purse) purse.sewn = true;
     }
     const was = this.one.now,
-      far = this.far + (was === 'all' || was === 'body' ? 0.4 : 0);
+      far = this.far + (was === 'off' || was === 'shadow' ? 0 : 0.4);
     this.dark = this.sharp;
-    this.one.show(far > FROZEN ? 'all' : far > JOINED ? 'body' : this.sharp ? 'shadow' : 'off', this.sharp);
+    this.one.show(far > TINY ? 'tiny' : far > SMALL ? 'small' : far > FROZEN ? 'all' : far > JOINED ? 'body' : this.sharp ? 'shadow' : 'off', this.sharp);
   }
   /** how far the camera sees through them, 0..1 (view.js). Never quite 1: three.js does not pass a blending of exactly 0 on to the graphics
    *  card after something solid, and then all of them is there again, right in front of the lens */

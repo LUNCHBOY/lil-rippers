@@ -1,4 +1,4 @@
-// The four cities as data. Plain, runs in node. Their places are in rip/cities/<id>/, their people in rip/cities/<id>/people.js.
+// The nine cities as data. Plain, runs in node. Their places are in rip/cities/<id>/, their people in rip/cities/<id>/people.js.
 //
 //   PLACE[id]   name      as it is written on the map          line    the corner of it you walk about in
 //               hello     what they say there                  own     its name as people there write it, for the stamp
@@ -8,10 +8,15 @@
 import { CITIES } from '../screens.js';
 export { CITIES };
 export const PLACE = {
-  mexico: { name: 'Mexico City', line: 'Café quarter', hello: '¡Hola!', own: 'Ciudad de México', at: [-99.1, 19.4], arena: 'hill', find: 'axolotl', hero: 'colibri', colour: '#e8447a' }, // prettier-ignore
-  orem: { name: 'Orem', line: 'The mall', hello: 'Hi there!', own: 'Orem, Utah', at: [-111.7, 40.3], arena: 'track', find: 'bee', hero: 'raptor', colour: '#3f4bd1' }, // prettier-ignore
-  malibu: { name: 'Malibu', line: 'Zuma Beach', hello: 'Hey!', own: 'Malibu, California', at: [-118.8, 34], arena: 'twin', find: 'sealion', hero: 'pelican', colour: '#1f8fa8' }, // prettier-ignore
-  anatolia: { name: 'Cappadocia', line: 'Cave hotels', hello: 'Merhaba!', own: 'Kapadokya', at: [34.8, 38.6], arena: 'deep', find: 'tortoise', hero: 'horse', colour: '#c4513a' }, // prettier-ignore
+  mexico: { name: 'Mexico City', line: 'Café quarter', hello: '¡Hola!', own: 'Ciudad de México', at: [-99.1, 19.4], arena: 'hill', find: 'axolotl', clue: 'Somebody smiles in the water', hero: 'colibri', colour: '#e8447a' }, // prettier-ignore
+  orem: { name: 'Orem', line: 'The mall', hello: 'Hi there!', own: 'Orem, Utah', at: [-111.7, 40.3], arena: 'track', find: 'bee', clue: 'Something hums in a hollow log', hero: 'raptor', colour: '#3f4bd1' }, // prettier-ignore
+  malibu: { name: 'Malibu', line: 'Zuma Beach', hello: 'Hey!', own: 'Malibu, California', at: [-118.8, 34], arena: 'twin', find: 'sealion', clue: 'Somebody rests between the rocks', hero: 'pelican', colour: '#1f8fa8' }, // prettier-ignore
+  anatolia: { name: 'Cappadocia', line: 'Cave hotels', hello: 'Merhaba!', own: 'Kapadokya', at: [34.8, 38.6], arena: 'deep', find: 'tortoise', clue: 'Slow feet under the vine', hero: 'horse', colour: '#c4513a' }, // prettier-ignore
+  timp: { name: 'Timpanogos', line: 'The summit trail', hello: 'Morning!', own: 'Mount Timpanogos', at: [-111.6, 40.4], arena: 'hill', find: 'marmot', clue: 'A whistle among the rocks', hero: 'goat', colour: '#7a4fb8' }, // prettier-ignore
+  leshan: { name: 'Leshan', line: 'Under the great Buddha', hello: '你好！', own: '乐山', at: [103.8, 29.5], arena: 'round', find: 'macaque', clue: 'Somebody likes what others leave on the table', hero: 'panda', colour: '#a8691c' }, // prettier-ignore
+  cuando: { name: 'Cuando River', line: 'A camp between two countries', hello: 'Lumela!', own: 'Kwando', at: [22.1, -16.3], arena: 'twin', find: 'hippo', clue: 'Two ears just above the water', hero: 'elephant', colour: '#d9701f' }, // prettier-ignore
+  marseille: { name: 'Marseille', line: 'The old port', hello: 'Bonjour !', own: 'Marseille', at: [5.4, 43.3], arena: 'gaps', find: 'cicada', clue: 'It sings, and stops when you come near', hero: 'sardine', colour: '#2467c9' }, // prettier-ignore
+  seattle: { name: 'Seattle', line: 'A trail over the sound', hello: 'Hey there!', own: 'Seattle, Washington', at: [-122.4, 47.7], arena: 'track', find: 'otter', clue: 'Somebody naps on their back in the kelp', hero: 'orca', colour: '#2f7d5a' }, // prettier-ignore
 };
 /** where the alley is */
 export const HOME = { name: 'Home', at: [136, 35.5] };
@@ -20,11 +25,25 @@ export const FIRST = 'mexico';
 export const STANDS = new Set(['mexico', 'orem', 'malibu', 'anatolia']);
 /** for whoever tests: app.go('tour', { test: 'mexico' }) opens a city until the page is loaded again, with a ticket for it. No player sees it */
 /** all: the server says that every finished city is open, for a round of testing (serve.mjs --all-cities) */
-export const TEST = { ticket: false, all: !!globalThis.document?.querySelector?.('meta[name="cities"][content="open"]') };
-export function test(id) {
+export const TEST = {
+  ticket: false,
+  /** regions whose Riplord waits at the bowl although nothing has been done */
+  riplord: new Set(),
+  all: !!globalThis.document?.querySelector?.('meta[name="cities"][content="open"]'),
+};
+export function test(id, { riplord = false } = {}) {
+  if (riplord && isRegion(id)) TEST.riplord.add(id);
   if (!isCity(id)) return;
   STANDS.add(id);
   TEST.ticket = true;
 }
 /** nobody who is asked for a city that does not exist gets an error */
 export const isCity = (id) => Object.hasOwn(PLACE, id);
+// ---- the journal and the Riplords
+/** every region with a page of its own: the alley first, then the cities. Not the house, that is where one learns */
+export const REGIONS = ['alley', ...CITIES];
+export const isRegion = (id) => REGIONS.includes(id);
+/** how good the Riplord of a region is with a Lil Ripper, 0 to 1 */
+export const LORD = { alley: 0.62, mexico: 0.64, orem: 0.66, malibu: 0.68, anatolia: 0.7, timp: 0.72, leshan: 0.74, cuando: 0.76, marseille: 0.79, seattle: 0.82 }; // prettier-ignore
+/** name, line and colour of a region, the alley too */
+export const region = (id) => (id === 'alley' ? { name: 'The alley', line: 'Where it all began', own: 'Yokocho', colour: '#d8452f', arena: 'round' } : PLACE[id]); // prettier-ignore

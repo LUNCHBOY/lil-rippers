@@ -5,6 +5,7 @@
 //   me          -1: only watching.   both seats may be bots
 //   onEnd       called once, with the result, when the card is put away. Without it: back to the hub
 //   lesson      true: the lesson first (lesson.js), false: never. Without it: when this is the first battle, on this computer only
+//   riplord     { place, region, name, colour, person }: a Riplord is the other one, and has an entrance (fx/entrance.js). seen: a short one
 //   next        the word on the card's button when there is no "Again" (a cup). again: false takes "Again" away
 //
 // Each frame: hands -> session -> where the two are -> people, cues, effects -> camera -> HUD. Drawing never changes the battle.
@@ -150,7 +151,7 @@ export default (app) => {
       me,
       aspect: innerWidth / innerHeight,
     });
-    s.fx = new BattleFX(app, { bowl: inside, rippers: s.rippers, seats, cam: s.cam, me, colours, people: s.people }); // prettier-ignore
+    s.fx = new BattleFX(app, { bowl: inside, rippers: s.rippers, seats, cam: s.cam, me, colours, people: s.people, riplord: !lesson && !session.online && o.riplord, again: !!o.seen }); // prettier-ignore
     s.fx.numbers.battle = () => s.session.battle;
     s.grind = new Grind(s.fx, me);
     // on a telephone the corners belong to the health and the buttons: there is no room for a whole face. Those of the moves and the lock stay
@@ -169,6 +170,7 @@ export default (app) => {
     s.hands.thumbs = s.hud.thumbs;
     s.offs.push(still(() => S === s && !s.halt && s.hands.live && halt(s)));
     fresh(s);
+    if (s.fx.entrance) s.cam.shot('wide', of(s, own(s)), true), s.hud.show(false);
     return (S = s); // only now: a match that is half built must never be played
   }
   /** who came to watch: on the far side, smaller ones in front of taller ones */
@@ -410,7 +412,7 @@ export default (app) => {
         close(S);
         const q = [...seats];
         if (mine) q[me] = { ...q[me], ripper: mine };
-        open({ ...o, seed: undefined, session: o.tally ? undefined : o.session, tally: undefined, seats: q });
+        open({ ...o, seen: true, seed: undefined, session: o.tally ? undefined : o.session, tally: undefined, seats: q });
       }), // prettier-ignore
     });
   }
@@ -505,7 +507,7 @@ export default (app) => {
     const { o, session, tally, seats } = s;
     close(s);
     session.speed = 1;
-    open({ ...o, practice: true, then: { ...o, seats, session, tally } });
+    open({ ...o, practice: true, then: { ...o, seen: true, seats, session, tally } });
   }
   /** the lesson is over, or was skipped: now it counts */
   function real(s) {
@@ -703,10 +705,17 @@ export default (app) => {
     if (!s) return;
     s.dt = dt;
     const b = s.session.battle,
-      stopped = s.halt && !s.session.online;
+      held = s.halt && !s.session.online,
+      coming = !!s.fx.entrance?.on, // a Riplord comes in, and the battle waits
+      stopped = held || coming;
     if (s.done?.joy > 0.5 && !s.card?.root.isConnected && s.hands.any()) s.done.skip = true;
     if (s.hands.paused()) s.halt ? s.shut() : halt(s);
     if (s.halt) haltPad(s);
+    if (coming) {
+      const any = s.hands.any();
+      if (!held) s.fx.entrance.update(dt, any);
+      if (!s.fx.entrance.on) s.cam.shot('launch', of(s, own(s)), false, 1.6), s.hud.show(true);
+    }
     if (!stopped) {
       if (s.me >= 0) {
         // where yours is on the screen, for the mouse
@@ -735,7 +744,7 @@ export default (app) => {
     if (plain !== s.plain) (s.plain = plain), s.people.forEach((p) => p.shade.on(plain));
     // people first: a Lil Ripper that has not been let go hangs in their hand
     const still = b.freeze > 0 && b.freezeBy > 0 ? 0.12 : 1,
-      pd = stopped ? 0 : dt * still;
+      pd = held ? 0 : dt * still;
     for (let i = 0; i < 2; i++) {
       s.people[i].pull(b.rippers[i].pull);
       if (pd) s.people[i].update(pd, s.last[i], s.last[1 - i]);
@@ -765,7 +774,10 @@ export default (app) => {
           if (i === s.me) ahead(s, m, v, stopped);
           if (b.bag.lock) {
             // bitten together: apart and in again, three blows, and the third is the moment to dash
-            const q = 0.05 * (i ? 1 : -1) * slam(T.ripLock.time - b.bag.lock + (b.freeze ? 0 : s.session.alpha), T.ripLock.beat);
+            const q =
+              0.05 *
+              (i ? 1 : -1) *
+              slam(T.ripLock.time - b.bag.lock + (b.freeze ? 0 : s.session.alpha), T.ripLock.beat);
             m.root.position.x += b.bag.lockNX * q;
             m.root.position.z += b.bag.lockNZ * q;
           }
@@ -815,7 +827,7 @@ export default (app) => {
     }
     if (pd) for (const w of s.crowd) w.update(pd, s.last[0], s.last[1]);
     if (s.me >= 0 && !s.ended && b.phase >= PHASE.RIP) s.tally.frame(b.phase === PHASE.FIGHT && !stopped ? dt : 0, b.rippers[s.me].spin); // prettier-ignore
-    if (!stopped) s.fx.update(dt, s.session);
+    if (!held) s.fx.update(dt, s.session);
     if (s.word) say(s, s.word), (s.word = null);
     stack(s.fx.numbers.all);
     // after a round: how it went, the one who did it, the one it happened to, and on. After the match: everything
@@ -845,7 +857,7 @@ export default (app) => {
     s.cam.aspect = innerWidth / innerHeight;
     s.cam.free = Math.max(0.55, 1 - (2 * (s.hud.thumbs?.side || 0)) / innerWidth); // the buttons for thumbs stand beside the bowl, not on it
     s.cam.quiet = !!(s.fx.cuts?.a || s.fx.faces?.a || s.fx.faces?.duel); // a face or a strip has the stage
-    s.cam.update(stopped ? 0 : dt, s.last[0], s.last[1], s.fx.shake);
+    s.cam.update(held ? 0 : dt, s.last[0], s.last[1], s.fx.shake);
     const c = app.cam,
       p = s.cam;
     c.near = 0.05;

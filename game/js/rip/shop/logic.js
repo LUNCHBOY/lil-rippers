@@ -1,5 +1,9 @@
 // What the shop works out before it shows anything. Plain functions, no page and no pictures: tests/shop.test.mjs
+import { ready, secret } from '../secrets/index.js';
 export const SLOTS = ['crown', 'core', 'weight', 'tip', 'cord'];
+/** what it looks like. Nothing of this changes a battle */
+export const LOOK_SLOTS = ['pattern', 'sticker', 'finish', 'trail', 'topper'];
+export const isLook = (p) => LOOK_SLOTS.includes(p?.slot);
 export const RARE = ['rare', 'epic', 'legendary'];
 export const keyOf = (p) => p.slot + ' ' + p.id;
 
@@ -28,25 +32,45 @@ export function cords(all, p, mine) {
     { id: 'timing', name: 'Timing', now: time(p), was: time(old) },
   ];
 }
-/** parts that were opened and that nobody has shown you yet, the rarest first */
-export function news(PARTS, data, rarity) {
-  const seen = new Set(data.settings?.shop?.seen || []);
-  return SLOTS.flatMap((s) => PARTS[s])
-    .filter((p) => p.lock && data.achievements[p.lock] && !data.owned[p.slot]?.[p.id] && !seen.has(keyOf(p)))
+/** everything Top Shelf has, by shelf. Left out: what everybody has from the start, what is won and never sold, the gear of a city, which is sold
+    there, and whatever belongs to a place that is not finished. cities: a Set of the finished ones */
+export const stocked = (PARTS, LOOKS, cities) => {
+  const ok = (p) => (!p.city || cities.has(p.city)) && (!p.secret || ready(secret(p.secret).place));
+  return {
+    ...Object.fromEntries(
+      SLOTS.map((s) => [s, PARTS[s].filter((p) => ok(p) && (s === 'core' || (!p.city && !p.given)))]),
+    ),
+    ...Object.fromEntries(LOOK_SLOTS.map((s) => [s, (LOOKS[s] || []).filter((p) => ok(p) && !p.free && !p.given)])),
+  };
+};
+/** open: what you can buy, new things first. rest: what is yours already, then what is still hidden */
+export function sorted(list, save, fresh = []) {
+  const at = (p) => {
+    const st = stateOf(save, p);
+    return st === 'locked' ? 3 : st === 'owned' ? 2 : fresh.includes(p) ? 0 : 1;
+  };
+  const by = [[], [], [], []];
+  for (const p of list) by[at(p)].push(p);
+  return { open: [...by[0], ...by[1]], rest: [...by[2], ...by[3]] };
+}
+/** things that something has opened and that nobody has shown you yet, the rarest first */
+export function news(goods, save, rarity) {
+  const seen = new Set(save.data.settings?.shop?.seen || []);
+  return Object.values(goods)
+    .flat()
+    .filter((p) => (p.lock || p.secret || p.hidden) && !p.given && !seen.has(keyOf(p)))
+    .filter((p) => save.unlocked(p.slot, p.id) && !save.owned(p.slot, p.id))
     .sort((a, b) => rarity.indexOf(b.rarity) - rarity.indexOf(a.rarity));
 }
+/** a Lil Ripper with this on it */
+export const wearing = (ripper, p) =>
+  isLook(p) ? { ...ripper, paint: { ...ripper.paint, [p.slot]: p.id } } : { ...ripper, [p.slot]: p.id };
+/** what is there when nothing is on */
+export const BARE = { pattern: 'plain', sticker: 'none', finish: 'clay', trail: 'none', topper: 'none' };
 /** remembers that they were shown */
 export function shown(data, list) {
   const s = (data.settings.shop ||= {});
   s.seen = [...new Set([...(s.seen || []), ...list.map(keyOf)])];
-}
-/** what opens a locked part: one line, and how far along you are */
-export function opens(p, ACHIEVEMENTS, data) {
-  const a = ACHIEVEMENTS.find((q) => q.id === p.lock);
-  // creatures of the World Tour: a riddle says where they live
-  if (!a || p.where) return { line: p.where || 'Not here yet', at: null };
-  const at = a.at ? a.at(data) : null;
-  return { line: a.line, at: at && at[1] > 1 ? at : null };
 }
 /** what Pom says. Never the same twice running, never more than six words */
 export const LINES = {
@@ -58,6 +82,8 @@ export const LINES = {
   sold: ['Yes! All yours!', 'Good choice!', 'Oh, lovely!'],
   short: ['It will wait for you.', 'Next time.', 'I will keep it here.'],
   kept: ['I kept this for you!'],
+  found: ['Look what you found!', 'You found it! Look!'],
+  worn: ['Oh, that is so you!', 'Look at you two!', 'It suits you!'],
   born: ['Say hello!', 'Look at that face!'],
   fit: ['Perfect.', 'Looks great on.'],
   bye: ['Bye! Rip well!', 'See you soon!', 'Come back soon!'],

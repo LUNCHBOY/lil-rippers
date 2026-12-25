@@ -29,8 +29,8 @@ const WAIT = {
   tree: 'sit',
   roof: 'sit',
 };
-/** stands that are not for them: a city's hero, the dogs */
-const APART = /^(hero|dog.*)$/;
+/** stands that are not for them: a city's hero, its Riplord beside the bowl, the dogs */
+const APART = /^(hero|riplord|dog.*)$/;
 /** a number 0..1 for a question. The same on every computer */
 export function dice(seed, a, b = 0) {
   let h = (seed ^ 0x9e3779b9) | 0;
@@ -65,6 +65,8 @@ export class Day {
     this.seed = seed;
     this.bowl = bowl;
     this.free0 = clear || (() => true);
+    /** where the Riplord waits when they are ready (gather.js) */
+    this.post = stands.find((s) => s.tag === 'riplord') || null;
     this.places = {};
     for (const s of seats)
       if (!this.h.skip?.includes(s.id))
@@ -312,7 +314,8 @@ export class Day {
       }
     });
     // whoever has a post chooses first
-    const first = (id) => (id === this.minder ? 0 : id[0] !== 'p' ? 1 : 2);
+    const lord = this.h.riplord?.id,
+      first = (id) => (id === this.minder ? 0 : id === lord ? 0.5 : id[0] !== 'p' ? 1 : 2);
     for (const [id, i] of this.people.map((id, i) => [id, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]))
       this.fill(
         id,
@@ -330,7 +333,8 @@ export class Day {
   }
   fill(id, salt, dates) {
     if (id === BABY && this.minder) return;
-    const round = id === this.minder ? [[this.h.mindAt || 'tree-2', 'mind', 240]] : this.h.rounds[id] || this.h.rounds.any, // prettier-ignore
+    const lord = id === this.h.riplord?.id,
+      round = id === this.minder ? [[this.h.mindAt || 'tree-2', 'mind', 240]] : this.h.rounds[id] || this.h.rounds.any, // prettier-ignore
       stops = (this.tracks[id] = []),
       all = Object.keys(this.places).filter((p) => /^(idle|look|lean|watch|queue)$/.test(this.places[p].tag)),
       spare = Object.keys(this.places).filter((p) => WAIT[this.places[p].tag]).map((p, i) => [dice(this.seed, 500 + salt, i), p]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), // prettier-ignore
@@ -411,6 +415,8 @@ export class Day {
       stops.more = { mate: next.mate, seat: next.seat, first: next.first, n: next.n };
       if (next.end) break;
     }
+    // their places are theirs, also while they are at another one
+    if (lord) for (const [w] of round) for (const p of this.named(w, salt)) this.take(p, 0, LONG);
     // the evening is the morning of the next day
     const first = stops[0];
     first.before = LONG - 20;

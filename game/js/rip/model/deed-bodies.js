@@ -1,7 +1,7 @@
 // What those of the great deeds have below the chin. The same measures and names as in bodies.js
 import { T, poly, smooth, melt, both, egg, rod } from './geo.js';
 import { S } from './colours.js';
-import { DEED_HEADS as HEADS, quills, house, basket, wing } from './deed-heads.js';
+import { DEED_HEADS as HEADS, quills, house, basket } from './deed-heads.js';
 import { limb, toes, shout } from './limbs.js';
 const { PI, cos, sin, abs, hypot } = Math;
 /** a belly of another colour: up to y, as wide as r */
@@ -235,7 +235,6 @@ export const DEED_BODIES = {
     foreAt: [0, -0.26, 0],
     legAt: [0.36, 0.54, 0.02],
     tailAt: [0, 0.6, -0.42],
-    wingAt: [0.2, 1.36, -0.36],
     body(s, h) {
       const f = melt(0.26, egg(0, 0.86, 0, 0.68, 0.6, 0.56), egg(0, 1.3, 0.06, 0.5, 0.42, 0.42));
       s.net(f, [-0.9, 0.15, -0.75, 0.9, 1.9, 0.8], h, S.fur, belly(0.92, 0.48, 0.72));
@@ -254,22 +253,14 @@ export const DEED_BODIES = {
     tail(s) {
       const line = smooth([[0, 0, 0.16], [0, -0.22, -0.3], [0.16, -0.26, -0.74], [0.5, -0.04, -1.0], [0.7, 0.3, -1.0]], 4); // prettier-ignore
       s.tube(line, (t) => 0.3 * (1 - t) ** 0.8 + 0.06, S.fur, 9);
-      s.push(
-        T()
-          .move(0.7, 0.26, -1.0)
-          .turn('z', -0.3)
-          .turn('x', PI / 2),
-      );
-      s.plate(poly([[-0.07, 0, 0.02], [-0.26, 0.22, 0.05], [0, 0.6, 0.02], [0.26, 0.22, 0.05], [0.07, 0, 0.02]], 0.5), { y0: -0.06, y1: 0.06, b: 0.04, bl: 0.04, top: S.x1, side: S.x1, edge: S.x1, low: S.x1 }); // prettier-ignore
-      s.pop();
+      // the mane goes on to the very end
+      for (let i = 1; i < 4; i++) {
+        const [x, y, z] = line[i * 4 - 1];
+        s.tube([[x, y + 0.12, z], [x, y + 0.4 - i * 0.03, z - 0.1], [x + 0.02, y + 0.46 - i * 0.04, z - 0.28]], (t) => 0.13 * (1 - t) + 0.02, S.mark, 6); // prettier-ignore
+      }
+      for (const [x, y, r] of [[0.0, 0.46, 0.15], [0.26, 0.34, 0.13], [-0.22, 0.36, 0.13]]) s.tube([[0.7, 0.26, -1.0], [0.7 + x * 0.7, 0.3 + y * 0.8, -1.02], [0.7 + x * 1.3, 0.3 + y * 1.25, -0.94]], (t) => r * (1 - t) + 0.025, S.mark, 7); // prettier-ignore
     },
-    wing(s) {
-      // it lies backwards, so that it can be folded
-      s.push(T().turn('z', -0.8).scale(1.25));
-      wing(s);
-      s.pop();
-    },
-    mouthAt: [0, -0.44, 0.98],
+    mouthAt: [0, -0.42, 1.08],
     mouth(s) {
       shout(s, HEADS.dragon.skull(), this.mouthAt, 0.33, 0.22, { from: [0, -0.14, 0.5], way: [0, -0.28, 0.6], lift: 0.05, tongue: S.x2, tooth: true }); // prettier-ignore
     },

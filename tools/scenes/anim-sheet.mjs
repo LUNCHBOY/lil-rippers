@@ -3,7 +3,7 @@
 //   DO="stand p06,sit p07 0.42 0.45,wave p04,sit>stand p06 0.42 0.45" NAME=x node tools/look.mjs tools/scenes/anim-sheet.mjs --out previews/anim
 //
 // DO: movements, a comma between them. Each: what who [seat back]. What: an act of rip/folk/acts.js, one of the engine's emotes, or stand; a>b goes
-//     from one to the other after a second. who: p01..p14, n1..n8. seat and back: for `sat`, a plain way to sit that belongs to this sheet
+//     from one to the other after a second. who: p01..p14, n1..n8. seat and back (left out: as in doings.js): for `sat`, a plain way to sit that belongs to this sheet
 // FROM, TO: seconds (0.5 .. 4.5)     COLS: moments (10)     SEES: front,side,quarter
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,6 +26,7 @@ export default async ({ page, log }) => {
       { CAST } = await import('/js/cast/index.js'),
       { Build } = await import('/js/rip/shop/kit.js'),
       { ACTS } = await import('/js/rip/folk/acts.js'),
+      { SEATS } = await import('/js/rip/folk/doings.js'),
       { EMOTES } = await import('/js/anim/poses.js'),
       { C, STAND } = await import('/js/anim/pose.js'),
       all = [...CAST, ...NEIGHBOURS];
@@ -82,15 +83,19 @@ export default async ({ page, log }) => {
     };
     const YAW = { front: 0, quarter: 0.75, side: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 };
     window.sheet = async (g, y, { what, id, seat, back, label }, { from, to, cols, sees, W, H }) => {
+      if (!seat && SEATS[what[0]]) [seat, back] = SEATS[what[0]];
       const p = new Person(rip.R, all.find((q) => q.id === id), rip.phys), // prettier-ignore
         box = seat > 0.1 ? new Build().box([0.5, 0.05, 0.42], '#c98a5c', [0, seat - 0.025, -back]).mesh() : null,
         staff = what.includes('staff') ? new Build().cyl(0.013, 0.013, p.tall * 0.95, '#c98a5c', [-0.2 * p.tall, p.tall * 0.475, 0.2 * p.tall], { n: 10 }).mesh() : null, // prettier-ignore
+        // the rope and the rim that `basket` holds
+        ropes = what.includes('basket') ? new Build().cyl(0.014, 0.014, 2.2, '#c98a5c', [-0.24, 1.1, 0.16], { n: 8 }).box([0.5, 0.05, 0.06], '#a8683c', [0.2, 1.02, 0.26]).mesh() : null, // prettier-ignore
         tall = Math.max(0.9, p.tall),
         c = rip.R.r.domElement,
         cw = (c.height * W) / H;
       rip.scene.add(p.root);
       if (box) rip.scene.add(box);
       if (staff) rip.scene.add(staff);
+      if (ropes) rip.scene.add(ropes);
       p.back = back;
       let k = 0;
       for (let i = 0; i <= Math.ceil(to * 60) && k < cols; i++) {
@@ -128,6 +133,7 @@ export default async ({ page, log }) => {
       p.dispose();
       box?.removeFromParent();
       staff?.removeFromParent();
+      ropes?.removeFromParent();
     };
   });
   const at = process.argv.indexOf('--out'),

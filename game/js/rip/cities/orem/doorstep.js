@@ -296,23 +296,24 @@ export function trolley(out, seed = 1) {
   out.hardBox([0, 0.44, 0], [1.26, 0.88, 0.52], { s: 'wood' });
 }
 /** wet from all the boots, and a penguin who knows what that means */
+const penguin = (q, Z) => {
+  const F = (P, c, k) => q.poly(P.map(([u, v]) => [u, v, Z(v) + k * 0.004]), { m: 'mark', c, s: null }); // prettier-ignore
+  F(rect(-0.2, 0.05, 0.2, 0.09), '#5fb8e0', 0), F(disc(0.0, 0.35, 0.1, 12, 0.15), '#2b2458', 0), F(disc(0.02, 0.32, 0.065, 10, 0.11), '#fff6ea', 1), F(disc(0.02, 0.5, 0.075, 12), '#2b2458', 1); // prettier-ignore
+  F(
+    [
+      [0.06, 0.48],
+      [0.14, 0.49],
+      [0.06, 0.52],
+    ],
+    '#ff8f3a',
+    2,
+  ),
+    F(disc(0.035, 0.52, 0.013, 7), '#ffffff', 2);
+  F(bar([-0.08, 0.4], [-0.18, 0.5], 0.045), '#2b2458', 1), F(bar([0.09, 0.38], [0.17, 0.3], 0.045), '#2b2458', 1);
+  F(bar([-0.04, 0.22], [-0.1, 0.12], 0.035), '#ff8f3a', 1), F(bar([0.04, 0.21], [0.15, 0.2], 0.035), '#ff8f3a', 1);
+};
 export const wet = (out, x, z, yaw) =>
-  easel(out, x, z, yaw, 0.44, 0.72, '#ffc93a', (q, Z) => {
-    const F = (P, c, k) => q.poly(P.map(([u, v]) => [u, v, Z(v) + k * 0.004]), { m: 'mark', c, s: null }); // prettier-ignore
-    F(rect(-0.2, 0.05, 0.2, 0.09), '#5fb8e0', 0), F(disc(0.0, 0.35, 0.1, 12, 0.15), '#2b2458', 0), F(disc(0.02, 0.32, 0.065, 10, 0.11), '#fff6ea', 1), F(disc(0.02, 0.5, 0.075, 12), '#2b2458', 1); // prettier-ignore
-    F(
-      [
-        [0.06, 0.48],
-        [0.14, 0.49],
-        [0.06, 0.52],
-      ],
-      '#ff8f3a',
-      2,
-    ),
-      F(disc(0.035, 0.52, 0.013, 7), '#ffffff', 2);
-    F(bar([-0.08, 0.4], [-0.18, 0.5], 0.045), '#2b2458', 1), F(bar([0.09, 0.38], [0.17, 0.3], 0.045), '#2b2458', 1);
-    F(bar([-0.04, 0.22], [-0.1, 0.12], 0.035), '#ff8f3a', 1), F(bar([0.04, 0.21], [0.15, 0.2], 0.035), '#ff8f3a', 1);
-  });
+  easel(out, x, z, yaw, 0.44, 0.72, '#ffc93a', (o, Z) => (penguin(o, Z), o.in(0, 0, 0, Math.PI, (q) => penguin(q, Z)))); // front and back
 /** three machines on one stand: gum, rubber balls, and one that is always empty */
 export function gumballs(out) {
   const K = ['#e8447a', '#ffd56b', '#3f8fe0', '#8fe3cf', '#f7843f'];

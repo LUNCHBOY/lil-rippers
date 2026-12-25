@@ -1,6 +1,6 @@
 // What everything is worth: parts, stats, creatures, own moves. Simple hands (sim-hands.mjs), half of the matches both lean in late, half both mix,
 // all six arenas in turn. A measurement, checks nothing. Four at a time
-//   node tests/sim-worth.mjs parts [rounds 12000]      real builds against each other: each part, over all and in each arena
+//   node tests/sim-worth.mjs parts [rounds 12000]      real builds against each other: each part, over all and in each arena. creature: only its four stats
 //   node tests/sim-worth.mjs builds [rounds]           whole builds: the ten best and worst of all crowns x weights x tips, played again
 //   node tests/sim-worth.mjs stats [rounds]            25 more of one stat, and 25 moved from one to another, on real builds
 //   node tests/sim-worth.mjs start [rounds]            each part against the starter's, everything else the starter
@@ -100,7 +100,8 @@ if (!isMainThread) {
     };
   if (mode === 'parts' || mode === 'creatures') {
     const all = await run(mode, rounds),
-      slots = mode === 'parts' ? SLOTS : ['core', 'shout'],
+      slots = mode === 'parts' ? [...SLOTS, 'core'] : ['core', 'shout'],
+      kinds = mode === 'parts' ? 13 : IDS.core.length,
       [t, at, by] = [new Map(), new Map(), new Map()];
     for (const g of all)
       for (const [x, w, l] of sides(g))
@@ -117,7 +118,7 @@ if (!isMainThread) {
       );
       for (const id of ids) console.log('  ' + id.padEnd(16), String(rate(t, id)).padStart(5), String(pc(t.get(id)[2], t.get(id)[3])).padStart(7), String(rate(by, id + 'late')).padStart(5), String(rate(by, id + 'mix')).padStart(4), ' |', ARENAS.map((a) => String(rate(at, id + a)).padStart(6)).join('')); // prettier-ignore
     }
-    console.log(`one standard error about ${(50 / Math.sqrt((2 * rounds) / (mode === 'parts' ? 7 : 16))).toFixed(1)}, in one arena ${(50 / Math.sqrt((2 * rounds) / (mode === 'parts' ? 42 : 96))).toFixed(1)}`); // prettier-ignore
+    console.log(`one standard error about ${(50 / Math.sqrt((2 * rounds) / kinds)).toFixed(1)}, in one arena ${(50 / Math.sqrt((2 * rounds) / (6 * kinds))).toFixed(1)}`); // prettier-ignore
     ends(all);
   } else if (mode === 'start' || mode === 'stats') {
     const all = await run(mode, rounds),
@@ -135,7 +136,7 @@ if (!isMainThread) {
       }
     }
     console.log(
-      `one standard error about ${(50 / Math.sqrt(rounds / (mode === 'start' ? 18 : O.plain ? 4 : 16))).toFixed(1)}`,
+      `one standard error about ${(50 / Math.sqrt(rounds / (mode === 'start' ? SLOTS.reduce((n, x) => n + IDS[x].length - 1, 0) : O.plain ? 4 : 16))).toFixed(1)}`,
     );
   } else if (mode === 'builds') {
     // each build alone is seen too seldom, so first what its three parts say together, and then the ten at either end are really played

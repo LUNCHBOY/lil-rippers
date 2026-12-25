@@ -1,0 +1,88 @@
+import { piece } from '../kit/build.js';
+import { SKY } from './look.js';
+import * as P from './plan.js';
+import { bed, sheet, landAt, deepAt, WATER } from './ground.js';
+import { FOLK } from './people.js';
+import { EAGLE } from './places.js';
+import * as W from './wild.js';
+import * as F from './far.js';
+import * as K from './camp.js';
+import * as Y from './yard.js';
+import * as V from './village.js';
+import { C } from './look.js';
+const { G } = P;
+/** a piece where the plan has it */
+const put = (id, key, draw, o) => piece(id, G[key].at, G[key].rot, draw, { size: G[key].size, ...o });
+const all = (id, draw, o) => piece(id, [0, 0, 0], 0, draw, o);
+/** the deeper, the slower: ankles, knees, hips */
+const wade = (x, z, y) => {
+  const d = WATER - Math.max(y ?? -9, landAt(x, z));
+  return d < 0.06 ? 1 : Math.max(0.42, 1 - d * 1.15);
+};
+/** where it is deeper than the hips the river takes you by the arm and brings you back to where you can stand. The ford is shallow all the way over */
+function flow(p) {
+  if (p.y > WATER - 0.3 || p.x > 2 || p.x < -29) return;
+  const d = deepAt(p.x, p.z),
+    k = Math.min(1, Math.max(0, (d - 0.5) / 0.14));
+  if (!k) return;
+  const e = 1.6,
+    gx = landAt(p.x + e, p.z) - landAt(p.x - e, p.z),
+    gz = landAt(p.x, p.z + e) - landAt(p.x, p.z - e),
+    side = p.x > (P.shoreE(p.z) + P.shoreW(p.z)) / 2 ? 0.12 : -0.12,
+    l = Math.hypot(gx + side, gz) || 1;
+  p.vx += (((gx + side) / l) * 2.4 - p.vx) * k * 0.2;
+  p.vz += ((gz / l) * 2.4 - p.vz) * k * 0.2;
+}
+export const CITY = {
+  id: 'cuando', sky: SKY, arena: 'twin', bowl: P.BOWL_AT, room: P.ROOM, box: P.BOX, edge: P.EDGE, spawn: P.SPAWN, doors: P.DOORS, seats: P.SEATS, stands: P.STANDS,
+  paths: P.PATHS, stand: P.STAND, hide: P.HIDE, heroAt: P.HERO_AT, low: -1.3,
+  folk: FOLK, wade, flow, water: (x, z) => deepAt(x, z) > 0.2,
+  surf: { straw: { label: 'a roof of straw', mat: 'cloth', call: false }, sand: { label: 'the sand', mat: 'pave', floor: 'carpet', call: false }, reed: { label: 'papyrus', mat: 'cloth', call: false }, tree: { label: 'the old tree', mat: 'wood', call: false }, mound: { label: 'the termite hill', mat: 'stone', call: false }, thorn: { label: 'thorns', mat: 'cloth', call: false } },
+  items: [
+    all('bank', (out) => (bed(out, -46, 32, -26, 27), sheet(out))),
+    all('papyrus', W.thick),
+    piece('old tree', [P.TREE.x, 0, P.TREE.z], 0, W.oldTree, { surf: 'wire' }),
+    piece('sausage tree', [P.SAUSAGE.x, 0, P.SAUSAGE.z], 0, W.sausageTree, { surf: 'wire' }),
+    piece('mango', [P.MANGO.x, 0, P.MANGO.z], 0, W.mango, { surf: 'wire' }),
+    piece('termite hill', [P.MOUND.x, 0, P.MOUND.z], 0, (out) => W.hill(out, P.MOUND.r, P.MOUND.h)),
+    all('fences', (out) => W.fence(out, [[27.0, -8.2], [27.0, -17.0], [22.4, -20.2], [6.4, -20.7]])),
+    all('fence south', (out) => W.fence(out, [[1.6, 21.4], [27.0, 21.4], [27.0, -2.6]], 'thorn', 9)),
+    all('kraal', (out) => W.fence(out, [[-40.4, -15.6], [-41.2, 0], [-39.4, 14.4], [-28.4, 16.8]], 'pole', 7)),
+    // a dead tree in the shallows: the fish eagle's
+    piece('snag', [EAGLE.x, 0, EAGLE.z], 0, W.snag),
+    all('palms', (out) => (W.palm(out, -38.4, -9.6, 7.4, 4), W.palm(out, -30.6, -15.2, 6.2, 9), W.palm(out, -37.4, 12.4, 6.8, 14))),
+    // ---- the camp
+    put('truck', 'truck', K.truck),
+    put('map tent', 'maps', K.maps),
+    put('map table', 'tarp', K.tarp),
+    put('sleeping tent', 'sleep', K.sleep),
+    put('green tent', 'third', K.third),
+    put('kitchen', 'kitchen', K.kitchen),
+    put('stand', 'stall', K.stall),
+    put('shower', 'tower', K.tower),
+    put('hide', 'hide', K.hide),
+    piece('fire', [P.FIRE.x, 0, P.FIRE.z], 0, K.fire),
+    all('logs', (out) => (K.log(out, P.FIRE.x + 2.1, P.FIRE.z + 0.25, 1.57 + 0.4, [C.red, C.sun, C.red, C.navy], 2.6), K.log(out, P.FIRE.x - 0.3, P.FIRE.z + 2.2, 0.15, [C.teal, C.cream, C.teal], 1.8), K.log(out, P.FIRE.x - 2.1, P.FIRE.z - 0.3, 1.45, null, 1.7))),
+    piece('washing', [9.8, 0, -13.6], -20, K.lines),
+    // ---- the water's edge
+    put('boat yard', 'yard', Y.yard),
+    all('old boats', Y.old),
+    all('jetty', Y.jetty),
+    piece('board', [1.3, 0, -0.6], 62, (out) => Y.board(out, 'zambia', C.pole2)),
+    piece('board there', [-28.6, 0, 3.4], 62, (out) => Y.board(out, 'angola', C.pole2)),
+    // ---- the other bank
+    put('canteen', 'canteen', V.canteen),
+    put('house', 'house', V.house),
+    piece('round house', [-34.4, 0, 11.4], 115, V.round),
+    piece('granary', [-37.6, 0, 0.6], 20, V.granary),
+    piece('fish racks', [-30.6, 0, -12.9], 150, V.racks),
+    piece('nets', [-28.2, 0, -9.6], 40, Y.nets),
+    piece('goal', [-36.6, 0, -11.6], 95, V.goal),
+    piece('carver', [-30.3, 0, 3.2], 50, V.carver),
+    all('game table', V.gametable),
+    all('beached boat', V.beached),
+    all('between the houses', V.yardthings),
+    all('horizon', F.horizon, { cell: 'far' }),
+    all('far trees', F.trees, { cell: 'far' }),
+  ],
+};

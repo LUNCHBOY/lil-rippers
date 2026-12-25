@@ -44,7 +44,22 @@ export const DREAMS = {
   century: (d, { result, polish }) =>
     d.n + (polish ? 0 : result.finishes.filter((f) => f.seat === result.me && f.how === 'spent').length),
   mirror: win((r, { ripper, other }) => other?.crown === ripper.crown && other.tip === ripper.tip),
-  // the great deeds
+  // the five new places
+  awake: (d, { result, polish }) => (!polish && result.stats.seconds >= 50 ? 1 : d.n),
+  costume: win((r, { ripper }) => ripper.paint.topper !== 'none'),
+  row: (d, { result, polish }) => (polish ? d.n : result.won ? d.n + 1 : 0),
+  crunch: (d, { broke }) => (broke >= 2 ? 1 : d.n),
+  again: (d, { result, polish }) => {
+    const p = !polish && result.won && result.seats[1 - result.me]?.person,
+      who = p && String(p.id ?? p).replace(/\W/g, '_').slice(0, 24); // prettier-ignore
+    if (!who || !d.seen.includes(who)) return see(d, who), d.n;
+    return 1;
+  },
+  concert: (d, { result, polish }) => d.n + (!polish && result.stats.shouts > 0 ? 1 : 0),
+  inway: (d, { result, polish }) => d.n + (polish ? 0 : result.stats.perfectGuards),
+  stones: (d, { result, polish, ripper }) => see(d, !polish && result.won && ripper.weight),
+  highjump: win((r) => r.stats.bestHit >= 0.99),
+  // the great deeds, and the goat
   bounce: win((r, { ripper }) => ripper.tip === 'spring'),
   flower: win((r, { ripper }) => ripper.crown === 'petal'),
   pockets: (d, { polish, ripper: r }) => see(d, ...(polish ? [] : [r.crown, r.weight, r.tip])),

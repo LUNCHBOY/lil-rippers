@@ -1,4 +1,4 @@
-// The whole visit in pictures. PART=walk (default) buy core locked news, comma separated. A save made for each
+// The whole visit in pictures. PART=walk (default) buy core rare news look found, comma separated. A save made for each
 export default async ({ page, shot, log }) => {
   const start = async (o = {}, opts = {}) => {
     await page.play('empty');
@@ -9,6 +9,7 @@ export default async ({ page, shot, log }) => {
         S.data.coins = o.coins ?? 700;
         S.data.achievements = {};
         for (const a of o.won || []) S.data.achievements[a] = 1;
+        S.data.finds = Object.fromEntries((o.finds || []).map((f) => [f, 1]));
         S.data.settings.shop = { been: 1, seen: o.seen || [] };
         S.data.owned.crown = { trio: 1 };
         S.data.rippers[0].crown = 'trio';
@@ -29,7 +30,18 @@ export default async ({ page, shot, log }) => {
     await shot('2-hello');
     await page.run(3.2);
     await shot('3-crowns');
-    for (const [i, n] of ['cores', 'weights', 'tips', 'cords'].entries()) {
+    for (const [i, n] of [
+      'cores',
+      'weights',
+      'tips',
+      'cords',
+      'patterns',
+      'stickers',
+      'finishes',
+      'trails',
+      'toppers',
+    ].entries()) {
+      // prettier-ignore
       await page.key('KeyE', true);
       await page.key('KeyE', false);
       await page.run(2);
@@ -102,6 +114,32 @@ export default async ({ page, shot, log }) => {
     await page.key('Escape', false);
     await page.run(0.9);
     await shot('bye');
+  }
+  // a look: seen on your own at once, bought, worn. Then one that is still hidden
+  if (want.includes('look')) {
+    await start({ coins: 2000 }, { slot: 'topper' });
+    await page.run(4.5);
+    await shot('look-1');
+    await page.eval(() => document.querySelector('.buy').click());
+    await page.run(1);
+    await shot('look-2-shut');
+    await page.run(1.6);
+    await shot('look-3-worn');
+    await page.eval(() => document.querySelector('.do button').click());
+    await page.run(1);
+    await page.eval(() => document.querySelector('.rest .dark').click());
+    await page.run(1.2);
+    await shot('look-4-hidden');
+  }
+  // three things were found since the last visit
+  if (want.includes('found')) {
+    await start({ coins: 2000, finds: ['home.high', 'alley.run', 'alley.shrine'] });
+    await page.run(3);
+    await shot('found-1');
+    await page.run(1.4);
+    await shot('found-2');
+    await page.run(1.6);
+    await shot('found-3');
   }
   log(
     await page.eval(() =>

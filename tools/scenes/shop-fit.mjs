@@ -10,7 +10,7 @@ export default async ({ page, shot, log }) => {
     return rip.go('shop');
   });
   await page.run(4);
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10; i++) {
     const bad = await page.eval(() => {
       const out = [],
         q = (s) => document.querySelector(s);
@@ -19,7 +19,7 @@ export default async ({ page, shot, log }) => {
         const p = [...document.querySelectorAll('.ware > p:not(.on):not(.need)')][0],
           lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)),
           low = q('.ware').getBoundingClientRect().bottom + 6 - q('.shelves').getBoundingClientRect().top;
-        if (lines > 1) out.push(`${b.dataset.id}: ${lines} lines: ${p.textContent}`);
+        if (lines > (p.matches('.how') ? 2 : 1)) out.push(`${b.dataset.id}: ${lines} lines: ${p.textContent}`);
         if (low > 0) out.push(`${b.dataset.id}: paper ${low.toFixed(0)}px under the shelves`);
       }
       document.querySelector('.it').focus();

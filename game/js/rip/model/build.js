@@ -6,6 +6,7 @@ import { HEADS, SEAT } from './heads.js';
 import { BODIES } from './bodies.js';
 import { S } from './colours.js';
 import { RIPPER } from '../words.js';
+import { TOPS, crownOf } from './toppers.js';
 const kept = new Map(),
   once = (k, f) => kept.get(k) || (kept.set(k, f()), kept.get(k));
 const SWAP = { [S.a]: S.b, [S.b]: S.a, [S.aD]: S.bD, [S.bD]: S.aD, [S.aL]: S.bL, [S.bL]: S.aL };
@@ -18,6 +19,65 @@ export function toGeometry({ position, normal, look }) {
   g.computeBoundingBox();
   return g;
 }
+/** whoever already has something on its head takes that off first (its draw() looks at s.hat) */
+export const CAPPED = new Set(['bat', 'sealion']);
+/** a head with something on it: one shape, so it costs no draw of its own. turn: how the head stands in `base`. Only the last ones are kept */
+const worn = new Map();
+export function withTop(base, core, topper, turn, key) {
+  if (!TOPS[topper]) return base;
+  key += core + topper;
+  let g = worn.get(key);
+  if (!g) {
+    const s = new Soup();
+    s.push(turn);
+    crownOf(s, core, topper);
+    s.pop();
+    const t = s.finish(50),
+      o = {};
+    for (const k of ['position', 'normal', 'look']) {
+      const a = base.attributes[k].array;
+      o[k] = new Float32Array(a.length + t[k].length);
+      o[k].set(a);
+      o[k].set(t[k], a.length);
+    }
+    g = toGeometry(o);
+  }
+  worn.delete(key);
+  worn.set(key, g);
+  if (worn.size > 24) {
+    // if somebody still wears it, it comes back to the graphics card by itself
+    const [k, old] = worn.entries().next().value;
+    worn.delete(k);
+    old.dispose();
+  }
+  return g;
+}
+const onSeat = (id) => {
+  const [k, y, back] = SEAT[id] || SEAT.cat;
+  return T().move(0, y, 0).turn('x', -back).scale(k); // prettier-ignore
+};
+export const coreGeometry = (id, topper) => withTop(partGeometry('core', id, !!TOPS[topper] && CAPPED.has(id)), id, topper, onSeat(id), 'core'); // prettier-ignore
+/** things for a shelf and a small picture. A topper alone, a disc for a pattern or a sticker, and a fat button that shows a finish */
+export const topperGeometry = (id) =>
+  once('top' + id, () => {
+    const s = new Soup();
+    s.push(T().scale(0.07));
+    (TOPS[id] || TOPS.party).draw(s);
+    s.pop();
+    return toGeometry(s.finish(50));
+  });
+export const discGeometry = (flag) =>
+  once('disc' + flag, () => {
+    const s = new Soup();
+    s.lathe([[0, -0.012, S.bD], [0.142, -0.012, S.bD], [0.15, -0.006, S.b], [0.15, 0.006, S.bL], [0.144, 0.012, S.a, flag], [0, 0.012, S.a]], 64); // prettier-ignore
+    return toGeometry(s.finish());
+  });
+export const buttonGeometry = () =>
+  once('button', () => {
+    const s = new Soup();
+    s.lathe([[0, -0.03, S.aD], [0.118, -0.03, S.aD], [0.14, -0.018, S.a], [0.146, 0.0, S.a], [0.138, 0.018, S.a], [0.112, 0.032, S.aL], [0.106, 0.034, S.b], [0.066, 0.042, S.bL], [0.062, 0.048, S.c], [0.05, 0.058, S.c], [0.026, 0.064, S.c], [0, 0.066, S.c]], 64); // prettier-ignore
+    return toGeometry(s.finish(40));
+  });
 /** the seat a creature looks out of */
 const seat = (s) =>
   s.lathe([[0, 0.066, S.ink], [0.05, 0.066, S.ink], [0.054, 0.072, S.ink], [0.054, 0.1, S.cL], [0.05, 0.1045, S.c], [0.03, 0.1, S.cD], [0, 0.1, S.cD]], 32); // prettier-ignore
@@ -59,9 +119,10 @@ export const armGeometry = (id, e) =>
     return g;
   });
 /** the geometry of a part, standing where it belongs in a Lil Ripper */
-export const partGeometry = (slot, id) =>
-  once(slot + id, () => {
+export const partGeometry = (slot, id, hat = false) =>
+  once(slot + id + (hat ? ' hat' : ''), () => {
     const s = new Soup();
+    s.hat = hat;
     if (slot === 'core') {
       const [k, y, back] = SEAT[id] || SEAT.cat;
       seat(s);

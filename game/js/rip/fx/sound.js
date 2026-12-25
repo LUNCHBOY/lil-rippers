@@ -5,6 +5,8 @@ import { voices } from './voices.js';
 export { open, parts, volume, mute } from './speaker.js';
 
 const vary = () => 0.94 + Math.random() * 0.12;
+/** five notes that go with everything */
+const step = (n) => [1, 1.125, 1.25, 1.5, 1.6667, 2][Math.max(1, Math.min(6, n)) - 1];
 const buttons = {
   tick: (k) => k.sample('tick', 0.21, 1.25 * vary(), 0, 0.09).sample('button', 0.12, 1.6, 0, 0.07),
   pick: (k) => k.sample('snap', 0.2, 1.18, 0, 0.12).sample('bip', 0.31, 1.1).sample('bip2', 0.18, 1.47, 0.048),
@@ -16,23 +18,42 @@ const buttons = {
   equip: (k) => k.sample('equip', 0.42, vary()).sample('thud', 0.24, 1.45, 0.06),
   name: (k) => k.sample('shine', 0.16, 1.5).sample('sparkle', 0.29, 1.13, 0.18),
   polish: (k) => k.sample('polish', 0.21, vary() * 1.7),
+  // ---- out in the world. Soft: one hears them often
+  // a secret: something opens, and shines for a moment
+  found: (k) =>
+    k.sample('open', 0.16, 1.5).sample('chime', 0.2, 1.33, 0.06, 1.3).sample('sparkle', 0.17, 1.2, 0.2, 1.1),
+  // one of five: n is which. Each is a step higher, and with the last one the little tune is whole
+  piece: (k, { n = 1 }) => {
+    k.sample('bip2', 0.24, step(n)).sample('drip', 0.16, 1.1 * step(n), 0.01);
+    if (n >= 5) k.sample('bip2', 0.2, step(6), 0.11).sample('chime', 0.12, 1.5, 0.16, 0.9);
+  },
+  // a course: on your marks, a gate (n: how many you have), all of them, too late
+  ready: (k) => k.sample('knock', 0.2, 1.5, 0, 0.16).sample('bip', 0.2, 1, 0.13),
+  gate: (k, { n = 1 }) => k.sample('swipe', 0.12, 1.3).sample('bip', 0.24, step(1 + ((n - 1) % 6)), 0.02),
+  finish: (k) => k.sample('swipe2', 0.16, 1).sample('bip2', 0.22, step(1), 0.02).sample('bip2', 0.22, step(3), 0.11).sample('bip2', 0.25, step(5), 0.2), // prettier-ignore
+  late: (k) => k.sample('bip', 0.17, 0.84).sample('bip', 0.15, 0.7, 0.12).sample('soft', 0.12, 0.9, 0.12),
+  // a small game won
+  won: (k) => k.sample('coin', 0.18, 1.2).sample('bip2', 0.22, step(3), 0.05).sample('bip2', 0.22, step(5), 0.14).sample('fans', 0.07, 1.2, 0.16, 1), // prettier-ignore
+  // on to a bench, a boat, a swing, and off again
+  step: (k) => k.sample('wood', 0.16, 1.2 * vary(), 0, 0.3).sample('soft', 0.2, vary()),
 };
 export const UI = Object.keys(buttons);
 const ticks = new WeakMap();
-export function play(name, { vol = 1, pan = 0 } = {}, a = parts() || open()) {
+/** o: { vol, pan, n } n: which one in a row, for piece and gate */
+export function play(name, o = {}, a = parts() || open()) {
   if (!a || !UI.includes(name)) return null;
   if (name === 'tick') {
     if (a.A.currentTime - (ticks.get(a) ?? -1) < 0.055) return null;
     ticks.set(a, a.A.currentTime);
   }
-  const k = new Take(a, vol, pan);
-  if (a.samples.tick) buttons[name](k);
+  const k = new Take(a, o.vol ?? 1, o.pan ?? 0);
+  if (a.samples.tick) buttons[name](k, o);
   else
     a.ready
       .then(() => {
         if (a.A.currentTime - k.t > 0.35) return;
         k.t = a.A.currentTime;
-        buttons[name](k);
+        buttons[name](k, o);
       })
       .catch(() => {});
   return k;
@@ -174,6 +195,16 @@ export class BattleSound {
   }
   special(core, pan) {
     voices(this.take(0.36, pan), core, false);
+  }
+  /** a moment of a move that has a voice: one sample, soft */
+  cry(name, vol, rate, pan) {
+    this.cue(name, 0.5 * vol, pan, rate * vary(), 0.08, 0.6);
+  }
+  /** a Riplord. 0: the lights go down and something comes, 1: there they are */
+  lord(step) {
+    if (step) this.cue('fans', 0.4, 0, 1.05)?.sample('bell', 0.55, 0.9).sample('thud', 0.8, 0.7).sample('sparkle', 0.4, 1, 0.24); // prettier-ignore
+    else this.cue('charge', 0.2, 0, 1.5)?.sample('pick', 0.5, 0.8).sample('pick', 0.5, 1, 0.12).sample('pick', 0.5, 1.25, 0.24); // prettier-ignore
+    this.under(step ? 1.1 : 0.5);
   }
   signature(core, rich) {
     voices(this.take(rich ? 0.65 : 0.52), core, true);

@@ -1,26 +1,35 @@
-// The stand of a city: a counter under an awning, and on it the two things nobody else sells. A click buys.
+// The stand of a city: a counter under an awning, and on it the two things nobody else sells, and whatever the secrets of this city have
+// opened so far (Top Shelf has those, too). A click buys.
 //
 //   stand(app, P, { city, done() })       P: the shell
 import { el } from '../../ui/el.js';
 import { btn, purse } from '../ui/parts.js';
-import { PARTS, partThumb, play, save } from '../ui/deps.js';
+import { PARTS, part, partThumb, play, save } from '../ui/deps.js';
+import { isLook, itemPic } from '../ui/looks.js';
+import { at as secretsOf } from '../secrets/index.js';
 import { PLACE } from './cities.js';
 /** what this city sells: whatever in the catalogue has its name on it. Creatures are never sold here */
 export const goods = (city) =>
   Object.entries(PARTS).flatMap(([slot, l]) =>
     slot === 'core' ? [] : l.filter((p) => p.city === city).map((p) => ({ ...p, slot })),
   );
-export function stand(app, P, { city, done, things = goods(city) }) {
-  const S = save(app),
-    q = PLACE[city],
+/** what has been found here and is therefore for sale */
+export const opened = (city, S) =>
+  secretsOf(city)
+    .map(({ opens: [slot, id] }) => ({ ...part(slot, id), slot }))
+    .filter((p) => p.id && S.unlocked(p.slot, p.id));
+export function stand(app, P, { city, done, things }) {
+  const S = save(app);
+  things ||= [...goods(city), ...opened(city, S)];
+  const q = PLACE[city],
     money = el('div.tmoney'),
     say = el('p.tline'),
-    shelf = el('div.tshelf'),
+    shelf = el('div.tshelf' + (things.length > 3 ? '.many' : '')),
     awn = el('div.tawn', { style: { '--c': q.colour } }, ...[...Array(9)].map(() => el('i'))),
     back = btn('Back', () => P.back(), '.txt.tback'),
     node = el('section.pg.tstand', { 'aria-label': `The stand in ${q.name}` }, awn, money, shelf, el('i.tcounter'), say, back); // prettier-ignore
   const cards = things.map((p) => {
-    const b = el('button.bare.tware', { type: 'button', onfocus: () => pick(p), onpointerenter: () => pick(p), onclick: () => buy(p) }, partThumb(app.R, p.slot, p.id, 320), el('b.nm', {}, p.name), el('span.price')); // prettier-ignore
+    const b = el('button.bare.tware', { type: 'button', onfocus: () => pick(p), onpointerenter: () => pick(p), onclick: () => buy(p) }, isLook(p.slot) ? itemPic(app.R, p.slot, p.id, { px: 320 }) : partThumb(app.R, p.slot, p.id, 320), el('b.nm', {}, p.name), el('span.price')); // prettier-ignore
     shelf.append(b);
     return [p, b];
   });

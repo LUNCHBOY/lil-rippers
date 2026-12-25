@@ -5,14 +5,15 @@ import {
   COLOURS,
   COLOUR_NAMES,
   CONTROLS,
-  PAT,
   SHOUTS,
-  STICK,
   TROUBLE,
+  lookList,
+  sortLooks,
   surprise,
   trouble,
 } from '../game/js/rip/ui/logic.js';
-import { PATTERNS, STICKERS } from '../game/js/rip/words.js';
+import { LOOK_IDS, PATTERNS, STICKERS } from '../game/js/rip/words.js';
+import { ART } from '../game/js/rip/ui/stickers.js';
 import { contrast, deep, shout } from '../game/js/ui/shout.js';
 import { CAST, SIGS } from '../game/js/cast/index.js';
 import { checkPaint } from '../game/js/rip/parts/catalogue.js';
@@ -20,8 +21,12 @@ import { SHOW } from '../game/js/rip/stage/input.js';
 import { open } from '../game/js/rip/progress/save.js';
 
 test('every pattern, sticker and shout has its drawing or words', () => {
-  assert.deepEqual(Object.keys(PAT).sort(), [...PATTERNS].sort());
-  assert.deepEqual(Object.keys(STICK).sort(), [...STICKERS].sort());
+  assert.deepEqual(Object.keys(ART).sort(), STICKERS.slice(1).sort());
+  for (const [id, a] of Object.entries(ART))
+    for (const d of Object.values(a)) {
+      assert.doesNotMatch(d, /NaN|undefined|Infinity/, id);
+      for (const v of d.replace(/A[^A-Z]*/g, '').match(/-?\d+\.?\d*/g)) assert.ok(Math.abs(v) <= 130, `${id}: ${v}`);
+    }
   assert.deepEqual(Object.keys(SHOUTS).sort(), Object.keys(SIGS).sort());
   assert.equal(new Set(COLOUR_NAMES).size, COLOURS.length);
   for (const s of Object.values(SHOUTS)) assert.ok(s.split(' ').length <= 6, s);
@@ -31,12 +36,22 @@ test('a surprise is always three different colours the save keeps, never the sam
   let was = '';
   for (let i = 0; i < 300; i++) {
     const p = surprise();
-    assert.deepEqual(checkPaint(p, other), p);
+    assert.deepEqual(checkPaint(p, other), { ...other, finish: 'clay', trail: 'none', topper: 'none', ...p });
+    assert.ok(PATTERNS.indexOf(p.pattern) < 8 && STICKERS.indexOf(p.sticker) < 9, 'only what everybody has');
     assert.equal(new Set([p.a, p.b, p.c]).size, 3);
     assert.ok([p.a, p.b, p.c].every((c) => COLOURS.includes(c)));
     assert.notEqual([p.a, p.b, p.c].join(), was);
     was = [p.a, p.b, p.c].join();
   }
+});
+test('looks: what is yours, then what is for sale, then the dark ones. What is only given shows when one has it', () => {
+  const S = { owned: (s, id) => id === 'c' || id === 'crest_x', unlocked: (s, id) => 'bcd'.includes(id) },
+    p = (id, price, o) => ({ id, slot: 'sticker', price, ...o }),
+    list = [p('a', 0, { free: true }), p('b', 90), p('c', 50), p('d', 40), p('e', 60, { secret: 'here' }), p('f', 60, { secret: 'far' }), p('crest_x', 0, { given: true }), p('crest_y', 0, { given: true })], // prettier-ignore
+    ids = (l) => l.map((q) => q.id).join(),
+    { mine, sale, dark } = sortLooks(list, S, (id) => id === 'here');
+  assert.deepEqual([ids(mine), ids(sale), ids(dark)], ['a,c,crest_x', 'd,b', 'e']);
+  for (const slot of Object.keys(LOOK_IDS)) assert.equal(lookList(slot).length, LOOK_IDS[slot].length, slot);
 });
 test('painted letters stand out from their backing, for every colour there is', () => {
   const seen = (html, what) => {

@@ -8,7 +8,7 @@
 import { THREE } from '../../render.js';
 import { buildMap } from '../../map/build.js';
 import { DOC } from './map.js';
-import { SPAWN, BOWL_AT, ROOM, DOORS, SEATS, STANDS, PATHS, EDGE } from './plan.js';
+import { SPAWN, BOWL_AT, ROOM, DOORS, SEATS, STANDS, PATHS, EDGE, RIPLORD_AT } from './plan.js';
 import { SKY } from './look.js';
 import { dress } from './layer.js';
 import { Life } from './life.js';
@@ -60,8 +60,10 @@ export default async function loadAlley(R, app) {
     doors: DOORS,
     seats: SEATS,
     stands: STANDS,
+    riplordAt: RIPLORD_AT,
     paths: PATHS,
     touch: life.touch,
+    secrets: life.secrets,
     spawn: SPAWN,
     update,
   };

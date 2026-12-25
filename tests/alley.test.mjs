@@ -1,5 +1,5 @@
 // The alley without a page: nothing broken in what is drawn, nobody stands in a wall, every way is free, the battle's camera has its room,
-// and a person with the engine's own movement gets up to the roofs in four ways, and never out of the place.
+// a person with the engine's own movement gets up to the roofs in four ways, and never out of the place, and every secret can be found.
 import assert from 'node:assert/strict';
 import { DOC, SURF } from '../game/js/rip/alley/map.js';
 import { make, placeOf } from '../game/js/map/core.js';
@@ -8,9 +8,11 @@ import { TICK } from '../game/js/sim/sim.js';
 import { pack, BTN } from '../game/js/sim/input.js';
 import { simOf } from '../game/js/rip/roam/sim.js';
 import { inside, before } from '../game/js/rip/roam/near.js';
-import { SPAWN, DOORS, SEATS, STANDS, PATHS, ROOM, BOWL_AT, EDGE } from '../game/js/rip/alley/plan.js';
+import { SPAWN, DOORS, SEATS, STANDS, PATHS, ROOM, BOWL_AT, EDGE, HIDDEN } from '../game/js/rip/alley/plan.js';
 import { LINES } from '../game/js/rip/alley/lines.js';
 import { runLine } from '../game/js/rip/cities/kit/line.js';
+import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
+import SECRETS from '../game/js/rip/secrets/alley.js';
 const outs = DOC.items.map(make),
   place = placeOf(DOC, outs),
   { hypot, atan2, max } = Math;
@@ -110,6 +112,11 @@ for (const [k, l] of Object.entries(LINES))
     console.log(k, who, r.t.toFixed(1) + ' s', r.moves.filter((m) => !/GROUND|AIR/.test(m)).join(' ').toLowerCase()); // prettier-ignore
   }
 console.log(got);
+// ---- what is hidden: all of it is there, on foot or by its way, and the run can be won
+assert.deepEqual(Object.keys(HIDDEN).sort(), SECRETS.map((s) => s.id).sort());
+const secrets = checkSecrets({ place, phys }, HIDDEN);
+console.log(secrets.got);
+assert.deepEqual(secrets.bad, []);
 // ---- somebody who tries to get out: 14 starts, 12 seconds each, jumping at everything
 const { dice } = await import('../game/js/map/shape.js');
 let out = 0,

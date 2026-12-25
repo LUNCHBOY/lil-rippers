@@ -67,7 +67,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .letters .abc{display:grid;grid-template-columns:repeat(10,3.4rem);gap:.35rem}
 .letters .abc button{padding:0;min-height:2.7rem;text-align:center;font-size:1.3rem;--s:none}.letters .row{margin:0}
 
-@media(max-height:34rem){.pg .menu{gap:.25rem}.pg .menu button{min-height:2.6rem;font-size:1.2rem}.pg .menu .big{min-height:4rem;font-size:2rem}}
+@media(max-height:34rem){.pg .menu{gap:.35rem}.pg .menu button{min-height:2.6rem;font-size:1.2rem}.pg .menu .big{min-height:4rem;font-size:2rem}}
 @media(max-aspect-ratio:1/1){.logo{width:94vw}.sheet.wide{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);--pw:122vw;padding-right:1.2rem}}
 
 /* ---- the first start ---- */
@@ -214,6 +214,9 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.who .names{grid-auto-rows:calc((93vh - 6.4rem)/7 - .7vh);gap:.7vh 1.2rem}}
 /* the menu over a screen that goes on: the picture stays, one flat shape behind the words */
 .pg.hub.over::before{content:'';position:absolute;z-index:-1;inset:0;background:#1e1b45b8;clip-path:polygon(0 0,min(27rem,60vw) 0,min(23rem,52vw) 100%,0 100%)}
+.pg.hub.over::before{clip-path:polygon(0 0,min(37rem,66vw) 0,min(33rem,59vw) 100%,0 100%)}
+/* two columns, so that no window is too low for it */
+.pg.hub .menu{grid-template-columns:auto auto;column-gap:1.6rem}.pg.hub .menu .big{grid-column:1/-1}
 /* before a battle: against whom, on what ground, with which tip */
 .sheet.ready{--pw:min(38rem,96vw);box-sizing:border-box;padding-right:calc(100vw - var(--pw) + 6.8rem);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;align-content:space-between;gap:.7rem}
 .sheet.ready .vs{display:flex;align-items:center;gap:.8rem}.sheet.ready .vs .pic{width:4.6rem;height:4.6rem}
@@ -237,3 +240,42 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg~.corner::before{display:none}.pg~.corner::after{content:'';position:absolute;inset:-.5rem;opacity:0;pointer-events:auto}
 .pg~.corner svg{width:1.3rem;height:1.3rem;stroke:var(--cream);stroke-width:3.4;stroke-linecap:round}
 @media(max-height:34rem) and (max-width:46rem) and (min-aspect-ratio:1/1){.touch .pg .btabs{gap:.1rem;margin-right:2.2rem}.touch .pg .btabs button{font-size:1.2rem;padding-inline:.7rem}}
+/* the looks at the bench: what is yours, what is for sale, what nobody has found yet */
+.pg .slots.six{grid-template-columns:repeat(6,minmax(0,1fr));gap:.2rem}
+.pg .slot .trio{position:relative;width:min(3.5rem,80%);margin:.4rem 0}.pg .trio i{position:absolute;width:56%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 .1rem #1e1b4538}
+.pg .trio i:nth-child(1){left:22%;top:0}.pg .trio i:nth-child(2){left:0;bottom:4%}.pg .trio i:nth-child(3){right:0;bottom:4%}
+.pg .rack.looks{display:block;flex:1 1 0;max-height:none;min-height:0;overflow:hidden auto;padding:.4rem .7rem .4rem .4rem}.pg .rack.looks.only{overflow:visible}
+.pg .looks .set{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.2rem,1fr));gap:.5rem}
+.pg .looks .set+.set{margin-top:.9rem;padding-top:.9rem;border-top:.15rem solid #1e1b4530}
+.pg .looks .part{position:relative}.pg .looks .part .pic{width:84%;margin-top:8%}.pg .pic svg{display:block;width:100%;height:100%}
+.pg .looks .part.sale{background:#ffd56b80!important}.pg .looks .part.sale .pic{width:74%;margin-top:3%}
+.pg .looks .part.dark{background:#34306f!important}
+.pg .looks .part em{position:absolute;right:-.15rem;bottom:-.2rem;padding:.12rem .5rem .16rem;border-radius:.6rem;background:var(--ink);color:var(--butter);font:400 .95rem/1.1 var(--show)}
+.pg .t-paint .what2{margin-left:1rem}.pg .what2 .at{color:inherit;opacity:.75}.pg.bench .go .short{margin:0;font-weight:800}.pg.bench .go .purse{font-size:1.25rem}
+.pg .looks .part{width:100%}.pg.bench .go button:has(.money){display:inline-flex;align-items:center;gap:.4rem}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg .looks .set{grid-template-columns:repeat(auto-fill,minmax(3.7rem,1fr));gap:.4rem}.pg .looks .set+.set{margin-top:.5rem;padding-top:.5rem}}
+/* at the edge while you walk about: what can be bought now, and the small clock or count. rip/ui/found.js */
+.stats.edge{grid-template-columns:auto;position:fixed;z-index:4;left:0;top:clamp(1.1rem,4.4vh,3rem);display:grid;justify-items:start;gap:.7rem;margin:0;pointer-events:none;color:var(--ink);transition:opacity .15s}.stats.edge.off{opacity:0}
+.stats.edge .found,.stats.edge .tally{display:flex;align-items:center;background:var(--cream);clip-path:polygon(0 3%,99% 0,100% 94%,0 100%);animation:lr-edge .28s cubic-bezier(.2,.9,.3,1)}
+.stats.edge .found{gap:.8rem;padding:.6rem 1.8rem .7rem 1.1rem;border-bottom:.45rem solid var(--butter)}.stats.edge .found .pic{width:4.6rem;height:4.6rem}.stats.edge .pic svg{display:block;width:100%;height:100%}
+.stats.edge p{margin:0}.stats.edge small{display:block;font:700 1.02rem/1.2 var(--text)}.stats.edge b{font:400 1.75rem/1.1 var(--show)}
+.stats.edge .tally{gap:.45rem;padding:.4rem 1.3rem .5rem 1.1rem;min-height:2.5rem;--cs:1.7rem}.stats.edge .tally i{display:block}.stats.edge .tally b{min-width:1.3em;text-align:center}.stats.edge .tally>svg{width:1.7rem;height:1.9rem}
+.stats.edge .tally small:empty{display:none}.stats.edge .tally .points::before{content:'×';font-size:.7em;margin-right:.15em}
+.stats.edge .late b:not(.points){color:#c22f4e}.stats.edge .won{background:var(--mint)}.stats.edge .hop{animation:lr-hop .3s cubic-bezier(.2,1.3,.4,1)}
+.stats.edge .out{animation:lr-edge .26s ease-in reverse forwards}
+@keyframes lr-edge{from{transform:translateX(-102%)}}@keyframes lr-hop{40%{transform:scale(1.3)}}
+@media(prefers-reduced-motion:reduce){.stats.edge *{animation-duration:.01s!important}}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.stats.edge{font-size:13px;gap:8px}.stats.edge .found .pic{width:46px;height:46px}.stats.edge b{font-size:21px}.stats.edge small{font-size:13px}.stats.edge .tally{padding:4px 14px 5px 12px;min-height:28px;--cs:20px}.stats.edge .tally>svg{width:20px;height:22px}}
+/* friends in our room */
+.sheet.friends{--pw:min(64rem,98vw);--paper:var(--paper-butter);box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.6rem;padding-right:calc(100vw - var(--pw) + 10rem)}
+.sheet .chum-list{list-style:none;margin:0;padding:.2rem .6rem .4rem 0;overflow:hidden auto;align-self:start;max-height:100%;box-sizing:border-box}
+.sheet .chum-list li{display:grid;grid-template-columns:4.6rem minmax(0,1fr) 4.4rem auto;align-items:center;gap:.8rem;padding:.5rem .4rem .5rem .2rem;border-top:.12rem solid #1e1b4526}.sheet .chum-list li:first-child{border-top:0}
+.sheet .chum-list .face{width:4.6rem;height:4.6rem}.sheet .chum-list .face canvas{object-fit:cover}.sheet .chum-list .top{width:4.4rem;height:4.4rem}
+.sheet .who2 b{display:block;font:400 1.6rem/1.15 var(--show);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet .who2 small{font:600 1.08rem/1.25 var(--text)}
+.sheet .chum-list .do{display:grid;gap:.3rem;justify-items:start;min-width:13rem}.sheet .chum-list .do button{font-size:1.2rem;min-height:2.6rem;padding:.35rem 1rem .42rem}
+.sheet .chum-list .do button:not(.hot){--s:var(--slab-cream)}.sheet .chum-list .do button:not(.hot):is(:hover,:focus-visible){--s:var(--slab-mint)}
+.sheet .chum-list li.wants{background:#8fe3cf66}.sheet .chum-list li.gone .pic{opacity:.45}
+.sheet .chum-list li.alone{display:block;font-size:1.35rem;font-weight:700;border:0}
+.sheet.friends .go{display:flex;gap:2.6rem;align-items:center}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.sheet.friends{padding-top:.9rem;padding-bottom:.9rem}.sheet.friends h2{margin:0;font-size:2.1rem}.sheet .chum-list li{padding-block:.25rem}.sheet .chum-list .do{display:flex;min-width:0;gap:1.1rem}}
+@media(max-aspect-ratio:1/1){.sheet.friends{--pw:116vw;padding-right:1.2rem}.sheet .chum-list li{grid-template-columns:4rem minmax(0,1fr) 3.6rem}.sheet .chum-list .do{grid-column:1/-1;display:flex}}

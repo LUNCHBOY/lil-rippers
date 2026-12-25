@@ -121,7 +121,11 @@ export const STANDS = [
   S('plants-2', 'plants', 3.4, 0.75, -PI / 2),
   F('plants-3', 'plants', 'house', 1.0, 1.05, { turn: PI }),
   S('garden', 'hidden', 0.6, -5.2, PI / 2),
+  // Tomoe at her bench in the open workshop, and beside the bowl on the day she plays: nobody else stands there
+  F('lantern-maker', 'keeper', 'shutter', 0, -0.56),
+  S('riplord', 'riplord', 8.8, -4.55, -1.05),
 ];
+export const RIPLORD_AT = STANDS.at(-1);
 /** where people walk. Points are far enough from walls for the broadest; links are ways without anything in between */
 const P = [
   [0, 17.6], // 0 home
@@ -159,6 +163,26 @@ export const PATHS = {
     [10, 11], [11, 12], [12, 13], [10, 14], [14, 15], [15, 16], [16, 17], [15, 18], [16, 18], [18, 19], [18, 20], [19, 20], [19, 21], [20, 22],
     [21, 22], [21, 23], [22, 23], [23, 24], [23, 25],
   ], // prettier-ignore
+};
+// What is hidden: the numbers that secrets.js gives to the kit, and tests/alley.test.mjs tries out (roam/secrets/check.js says what way and line are)
+const CRATE = [2.75, 16.0, 0.8],
+  STEPS = [[11.9, 0.6], [[11.95, 1.7, 0], [8.95, 1.72, 2.7], [8.9, 3.2, 2.9], [11.5, 4.9, 2.9]]]; // prettier-ignore
+export const HIDDEN = {
+  // the ridge of the house on the right. From the crate over the fish cakes: one jump at its gable and you hang on the roof's edge
+  'alley.roof': { at: [4.5, 6.2, 9.9], r: 1.1, way: { from: [1.6, 0, 16.9], go: [[2.2, 16.4, 0, 'jump'], [...CRATE, 'jump'], [2.9, 14.6, 2.95], [3.7, 13.9, 3.4, 'jump'], [3.75, 11, 5.6], [4.5, 9.9, 6.2]] } }, // prettier-ignore
+  // over the fish cakes, the long house and the noodles to the deck, down through the yard, along the wall past the cat, up to the bath house
+  'alley.run': {
+    from: [1.6, 0, 16.9, 2.25],
+    secs: 15,
+    gates: [[2.9, 2.95, 14.3, 1.2, 0.3], [2.1, 3.1, 8.9, 1.2, 0], [5.6, 2.8, 5.0, 1.2, 1.05], [5.3, 0, 0.45, 1.4, -2.2], [2.28, 1.88, -2.9, 1.2, 0], [2.28, 1.88, -7.2, 1.2, 0], [4.0, 0, -14.7, 1.4, 0], [3.9, 0, -18.6, 1.5, 0]],
+    line: { by: ['MANTLE'], go: [[2.2, 16.4, 0, 'jump'], [...CRATE, 'jump'], [2.9, 14.4, 2.95], [2.3, 12.4, 3.0], [2.1, 8.4, 3.1, 'hop'], [3.0, 6.6, 2.8], [5.6, 5.0, 2.8], [7.2, 3.4, 2.9], [6.6, 1.6, null], [5.2, 0.5, 0], [3.5, -0.7, 0, 'jump'], [2.28, -3.1, 1.95], [2.28, -5, 1.95], [2.28, -7.4, 1.95], [3.5, -9.6, 0], [4.0, -13, 0], [3.9, -18.6, 0]] },
+  }, // prettier-ignore
+  // the tub before the lattice house. at: where one squats, yaw: looking at the tub, which is 0.55 m ahead
+  'alley.yoyo': { at: [2.63, 0, -12.35], yaw: PI, r: 1.1, tub: [2.63, 0, -12.9] },
+  // where a ball stops when it rolls: behind a crate, in the bamboo, by the tree, behind a pole. And one that somebody carried up
+  'alley.caps': { at: [[-1.72, 0, 17.9], [-3.2, 0, 10.6], [11.85, 0, -2.45], [11.55, 2.9, 5.05], [7.45, 0, -18.85]], r: 0.95, ways: { 3: STEPS } }, // prettier-ignore
+  'alley.fish': { at: [-0.95, 0, -8.35], r: 1.2 },
+  'alley.shrine': { at: [-0.28, 0, -19.55], r: 1.3 },
 };
 /** the edge of the place, over the roofs: nobody gets past it. Corners from above */
 export const EDGE = [

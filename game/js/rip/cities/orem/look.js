@@ -89,4 +89,4 @@ export const SKY = {
   rich: 0.6,
 }; // prettier-ignore
 /** what lights whatever the sun does not reach: the lamps, and all the warm walls */
-export const INDOOR = { from: [-22, -1, -26.2], to: [21.1, 12, 17.05], at: [26, -40, -70], fill: [1.02, 1.04, 1.08] };
+export const INDOOR = { from: [-61, -1, -43], to: [31, 12, 17.05], at: [26, -40, -70], fill: [1.02, 1.04, 1.08] };

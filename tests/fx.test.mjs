@@ -137,4 +137,30 @@ const make = () => {
   assert(seen.length > 40 && seen.length < 121, 'faces: ' + seen.length);
   assert(new Set(seen.map((q) => q.seat)).size === 2, 'both of them are seen');
 }
+// ---- every creature has all of it: a drawing, a way through the paper, a word, a voice made of sounds there are, and a shape for each moment
+{
+  const { IDS } = await import('../game/js/rip/words.js'),
+    { SHAPES } = await import('../game/js/rip/fx/shapes.js'),
+    { STRIKE, CUT } = await import('../game/js/rip/fx/strike.js'),
+    { ENTER } = await import('../game/js/rip/fx/letters.js'),
+    { voices } = await import('../game/js/rip/fx/voices.js'),
+    { slices } = await import('../game/js/rip/fx/samples.js'),
+    { SIGNATURE } = await import('../game/js/rip/sim/moves.js'),
+    wild = await import('../game/js/rip/fx/wild.js'),
+    known = new Set([...Object.keys(slices), 'contact', 'punch', 'smashHit', 'launcher', 'foot', 'pass', 'button']);
+  for (const id of IDS.core) {
+    if (!SIGNATURE[id]) continue;
+    assert(CUT[id] !== undefined && STRIKE[id], id + ' has no way through the paper');
+    assert(ENTER[SIGNATURE[id].id], id + ': its word just stands there');
+    const heard = [];
+    voices({ sample: (n) => heard.push(n) }, id, true);
+    assert.equal(heard.length, 3, id + ' has no voice');
+    for (const n of heard) assert(known.has(n), `${id}: no sound ${n}`);
+    if (wild.FIRST[id]) assert(SHAPES.includes(id), id + ' has no drawing');
+  }
+  const src = fs.readFileSync(new URL('../game/js/rip/sim/wild.js', import.meta.url), 'utf8');
+  for (const [, n] of src.matchAll(/\.(?:act|mark)\('(\w+)'/g)) assert(wild.ACT[n] || n === 'dark' || n === 'light', 'nothing is drawn for ' + n); // prettier-ignore
+  for (const n in wild.ACT)
+    for (const w of wild.ACT[n].with?.slice(0, 1) || []) assert(SHAPES.includes(w), n + ': ' + w);
+}
 console.log('effects: colours, flashes and events are right');

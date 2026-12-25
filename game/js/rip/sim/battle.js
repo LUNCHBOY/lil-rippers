@@ -16,7 +16,7 @@ import { NONE } from './input.js';
 import { shapeOf } from '../arena/shape.js';
 import { stepBody, jump, lead } from './body.js';
 import { touch, blow, strike, wound, contact } from './clash.js';
-import { M, moveOf, shoutOf, numberOf, isBig } from './moves.js';
+import { M, moveOf, shoutOf, numberOf, isBig, lender, strengthOf, heldBy } from './moves.js';
 import { sqrt, max, min, round, clamp, hash, cos, sin, abs } from '../../sim/dmath.js';
 export { SIZE, PHASE, BTN };
 export const HZ = 60,
@@ -129,15 +129,16 @@ export class Battle {
     const n = min(x.grabK, T.ripVerb.heldMost);
     this.end(x, 'grab');
     this.end(x, 'rush');
-    const m = moveOf(x.mv);
+    const m = moveOf(x.mv),
+      yours = this.kits[y.seat].core;
     // strength: how hard it will be thrown
     this.fx(
       y,
       'stuck',
       n,
-      m ? T.ripMoves[m.id] * (isBig(x.mv) && this.kits[x.seat].bond >= 4 ? T.ripHeat.bond4 : 1) : 1,
+      m ? strengthOf(m, yours) * (isBig(x.mv) && this.kits[x.seat].bond >= 4 ? T.ripHeat.bond4 : 1) : 1,
     );
-    y.held = m?.held || 0;
+    y.held = m ? heldBy(m, yours) : 0;
     y.dashW = y.dashT = y.guardT = 0;
     this.end(y, 'rush');
     this.stop(4, 0, x.seat);
@@ -499,11 +500,12 @@ export class Battle {
         this.stop(by === 2 ? H.sig : H.special, by, i);
         if (by === 2) this.emit(r, 'sig', { id, core: kit.core, level: kit.bond });
         else {
-          this.emit(r, 'special', { id, core: kit.core });
           const ok = this.kits[1 - i];
+          // as: whose special it is. Only the raccoon has somebody else's
+          this.emit(r, 'special', { id, core: kit.core, as: lender(kit.core, ok.core) });
           if (ok.trait === 'moth' && !o.dodged && !o.stuck) {
             o.dodged = 1;
-            this.fx(o, 'ghost', T.ripTrait.moth, 0);
+            this.fx(o, 'ghost', ok.traitK, 0);
           }
         }
       }

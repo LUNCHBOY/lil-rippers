@@ -741,6 +741,80 @@ export const THINGS = {
       out.lathe([0, 0, 0], [[0, -0.06], [0.036, -0.048], [0.056, -0.02], [0.06, 0], [0.06, 0, it.c], [0.056, 0.02], [0.036, 0.048], [0, 0.06]], { m: 'wall', c: C.cream, s: null, seg: 14 }); // prettier-ignore
     },
   },
+  /** water balloons to fish for: a low tub on the ground, its price board behind it. The balloons are secrets.js' */
+  jtub: {
+    label: 'A tub of water',
+    defaults: { size: [0.78, 0.3, 0.78] },
+    options: {},
+    build(it, out) {
+      out.lathe([0, 0, 0], [[0.34, 0], [0.385, 0.06], [0.385, 0.27], [0.36, 0.3], [0.34, 0.27, '#cfeef0'], [0.33, 0.12, '#8fd0dc'], [0, 0.12, '#8fd0dc']], W({ c: '#3f8fc0', s: 'wood', seg: 24, as: 'cyl' })); // prettier-ignore
+      out.lathe(
+        [0, 0, 0],
+        [
+          [0.39, 0.1],
+          [0.394, 0.12],
+          [0.394, 0.16],
+          [0.39, 0.18],
+        ],
+        W({ c: C.cream, seg: 24 }),
+      );
+      out.poly(disc(0, 0, 0.335, 24).map(([x, z]) => [x, 0.255, -z]), { m: 'mark', c: '#9fdde2', s: null }); // prettier-ignore
+      sign(out, 'yoyo', -0.52, 1.62, -0.36, 0.3, { board: C.pale, t: 0.025, edge: 0.03 });
+      lantern(out, 0.42, 2.42, 0.1, { c: '#8fd0ee', k: 0.8 });
+      pool(out, 0, 0.034, 0.15, 0.75, 0.6, { a: 0.3 });
+    },
+  },
+  /** a shrine no higher than your chest, by the way: somebody is painting it anew and has got half round. The pot is secrets.js' */
+  jshrine: {
+    label: 'A small shrine',
+    defaults: { size: [0.62, 1.25, 0.6] },
+    options: {},
+    build(it, out) {
+      const old = '#b98a7a',
+        red = '#e8452c';
+      out.span([-0.34, 0, -0.32], [0.34, 0.16, 0.3], { m: 'ground', c: C.stone, s: 'stone' });
+      out.span([-0.27, 0.16, -0.26], [0.27, 0.36, 0.2], { m: 'ground', c: C.stone2, s: 'stone' });
+      out.hardBox([0, 0.72, -0.05], [0.5, 0.74, 0.42], { s: 'wood', d: 1 });
+      beam(out, [-0.2, 0.36, -0.24], [0.2, 0.92, 0.04], '#8c4c3e');
+      flat(out, rect(-0.15, 0.42, 0.15, 0.86), 0.046, '#ffd98a', { m: 'glow' });
+      for (const x of [-0.05, 0.05]) beam(out, [x - 0.01, 0.42, 0.046], [x + 0.01, 0.86, 0.06], C.beam);
+      // the little gate before it: the left post and the beam shine, the right one waits
+      for (const [x, c] of [[-0.21, red], [0.21, old]]) out.rod([x, 0.36, 0.14], [x * 0.93, 0.95, 0.14], 0.026, W({ c, seg: 10 })); // prettier-ignore
+      out.box([0, 0.83, 0.14], [0.48, 0.035, 0.035], W({ c: red }));
+      out.box([-0.09, 0.965, 0.14], [0.42, 0.05, 0.055], W({ c: red }));
+      out.box([0.21, 0.965, 0.14], [0.18, 0.05, 0.055], W({ c: old }));
+      for (const q of [0, PI]) out.in(0, 0, -0.08, q, (o) => slope(o, -0.33, 0.33, 0.98, 0.32, 0.2, 0.32, { c: C.tile, s: null, rafters: 0, pitch: 0.2 })); // prettier-ignore
+      ridge(out, -0.35, 0.35, 1.2, -0.08, { c: C.tile, k: 0.4 });
+      // a rope with paper, two cups, a branch in a bottle
+      out.rod([-0.2, 0.9, 0.17], [0.2, 0.9, 0.17], 0.013, W({ c: C.pale }));
+      for (const x of [-0.11, 0, 0.11]) out.poly([[x - 0.02, 0.89, 0.18], [x - 0.02, 0.8, 0.18], [x + 0.025, 0.78, 0.18], [x + 0.025, 0.89, 0.18]], W({ c: '#ffffff', two: 1 })); // prettier-ignore
+      for (const x of [-0.09, 0.03]) out.lathe([x, 0.16, 0.25], [[0.022, 0], [0.032, 0.04], [0.028, 0.04], [0, 0.03]], W({ c: C.cream, seg: 10 })); // prettier-ignore
+      planter(out, -0.62, -0.05, 0.75, 'fern');
+      pool(out, 0, 0.034, 0.6, 0.6, 0.45, { a: 0.24 });
+    },
+  },
+  /** a pole on a ridge, and the one lantern that hangs higher than all others */
+  jhigh: {
+    label: 'The high lantern',
+    defaults: { size: [0.1, 2, 0.1] },
+    options: {},
+    build(it, out) {
+      const b = (c) => W({ c, seg: 8 });
+      out.rod([0, 0, 0], [0, 3.05, 0], 0.035, { ...b('#a9a355'), s: 'wood', d: 1 });
+      out.rod([0, 2.95, -0.12], [0, 3.02, 0.62], 0.024, b('#bdb868'));
+      out.rod([0, 2.45, 0], [0, 2.98, 0.4], 0.016, b('#bdb868'));
+      for (const y of [0.12, 0.2])
+        out.lathe(
+          [0, y, 0],
+          [
+            [0.05, 0],
+            [0.05, 0.05],
+          ],
+          b(C.red),
+        );
+      lantern(out, 0, 2.99, 0.55, { c: '#ffb04a', k: 2 });
+    },
+  },
   /** edges for hands where a roof ends in a slope: list of [x, z, y, how wide, which way it looks in degrees] */
   jholds: {
     label: 'Edges to hold',

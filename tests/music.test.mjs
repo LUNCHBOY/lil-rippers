@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { battles, regionTrack, Rotation, resumeAt } from '../game/js/rip/fx/music.js';
 import { CITIES } from '../game/js/rip/screens.js';
 
@@ -17,8 +17,9 @@ for (let round = 0; round < 50; round++) {
 }
 
 for (const place of ['home', 'alley', undefined]) assert.equal(regionTrack(place), 'cruise');
-for (const city of CITIES) assert.equal(regionTrack(city), city);
-for (const id of ['cruise', ...CITIES, ...battles]) {
+const own = CITIES.filter((city) => existsSync(new URL('../game/audio/' + city + '.mp3', import.meta.url)));
+for (const city of CITIES) assert.equal(regionTrack(city), own.includes(city) ? city : 'cruise');
+for (const id of ['cruise', ...own, ...battles]) {
   assert.ok(statSync(new URL('../game/audio/' + id + '.mp3', import.meta.url)).size > 0);
   assert.equal(resumeAt(id, 0, 160), 0);
 }

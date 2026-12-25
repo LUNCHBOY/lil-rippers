@@ -14,6 +14,7 @@
 import { C, STAND, pose, mixPose, mirror, Clip } from '../../anim/pose.js';
 import { clapGap } from '../../anim/ask.js';
 import * as K from './poses.js';
+import { DOINGS, DOING_BUSY, DOING_EYES, DOING_HOLDS, DOING_PACE, DOING_WORK } from './doings.js';
 const { sin, cos, abs, max, min, PI } = Math;
 class Film {
   constructor(clip, holds) {
@@ -653,4 +654,10 @@ export const HOLDS = {
 export const EYES = { doze: 0, hide: 0.5, slurp: 0.35, watch: 0.45, floor: 0.7, play: 0.5, cheer: 0.35, duel: 0, mind: 0.6, practise: 0.4, fry: 0.7, mend: 0.7, sweep: 0.8, plop: 0.7, groove: 0.7 }; // prettier-ignore
 /** how far down the eyes look while they do it, 0..-1. The head does not follow */
 export const WORK = { watch: -0.4, floor: -0.2, play: -0.5, warm: -0.4, cheer: -0.4, coach: -0.3, duel: -0.45, fry: -0.55, cook: -0.6, tidy: -0.5, sweep: -0.6, water: -0.55, mend: -0.6, practise: -0.4, draw: -0.6, trick: -0.2, cat: -0.5, mind: -0.6, slurp: -0.5 }; // prettier-ignore
-export const BUSY = new Set(['duel', 'doze', 'slurp']);
+export const BUSY = new Set(['duel', 'doze', 'slurp', ...DOING_BUSY]);
+// the rig's own: rides, games and the work of the new places (docs/notes/anim.md, Doings)
+Object.assign(ACTS, DOINGS);
+Object.assign(HOLDS, DOING_HOLDS);
+Object.assign(PACE, DOING_PACE);
+Object.assign(EYES, DOING_EYES);
+Object.assign(WORK, DOING_WORK);

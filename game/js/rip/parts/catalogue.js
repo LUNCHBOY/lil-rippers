@@ -1,7 +1,9 @@
 // Every part there is, what it costs, what it does, and how a Lil Ripper becomes numbers for the simulation. Plain data, runs in node.
 //
-//   PARTS.crown ..  part('crown', 'saw')      the catalogue, in the order of IDS
-//   COMING                                    parts that are ready here and wait for their id in words.js
+//   PARTS.crown ..                            everything a player can have, in the order of IDS. What belongs to a Riplord is not in it
+//   LOOKS.topper ..                           patterns, stickers, finishes, trails, toppers (looks.js)
+//   part('crown', 'saw')  part('topper', id)  one of them, a look too, a Riplord's too (`boss: true`). Or undefined
+//   ownable(slot, id)                         could it ever be yours: false for what is a Riplord's
 //   statsOf(ripper)                           the four numbers a player sees, 5 to 95
 //   check(ripper)                             anything from a save or the network goes through this. A clean copy or null, never throws
 //   specOf(ripper, { person, cord })          what the simulation reads: numbers only, always the keys of SPEC_KEYS, in that order
@@ -9,18 +11,15 @@
 // stats are differences from 50 in the order power, stamina, speed, weight, and add up to 0: every part is a trade.
 // How a part feels (teeth, recoil, stealing, how a tip moves, the timing of a cord) is physics and lives in one place, KIND in sim/rules.js,
 // where it can be tuned while playing. The lines here must stay true to it.
-import { IDS, PATTERNS, STATS, STICKERS, blank, bondLevel } from '../words.js';
+// The rest of it: new.js (five new places), riplords.js, looks.js.
+import { FINISHES, IDS, PATTERNS, STATS, STICKERS, TOPPERS, TRAILS, blank, bondLevel } from '../words.js';
 import { CAST, SIGS } from '../../cast/index.js';
 import { KIND } from '../sim/rules.js';
-
-const st = (power, stamina, speed, weight) => ({ power, stamina, speed, weight }),
-  say = (id, name, line) => ({ id, name, line }),
-  // creatures nobody can buy: `given`. The tour gives those of a city, `where` is the one line you get until then. The others are for a
-  // great deed: `lock` is its achievement
-  met = (city, where) => ({ rarity: 'rare', price: 0, lock: 'tour', given: true, city, where }),
-  deed = (id) => ({ rarity: 'epic', price: 0, lock: id, given: true }),
-  // sold at the stand of one city and nowhere else
-  only = (city, price) => ({ rarity: 'rare', price, lock: null, city });
+import { deed, found, met, only, say, st } from './kinds.js';
+import { NEW_CORES, NEW_CROWNS, NEW_TIPS, NEW_WEIGHTS } from './new.js';
+import { BOSS_CORES, BOSS_CROWNS } from './riplords.js';
+import { LOOKS } from './looks.js';
+export { LOOKS };
 
 const CROWNS = {
   trio: {
@@ -421,7 +420,7 @@ const CORES = {
     trait: say('grippy', 'Grippy', 'Steals a little health with each good hit.'),
     special: say('ink', 'Ink', 'A slick patch. The other one slides.'),
     signature: say('arms', 'Eight Arms', 'Grabs from every side.'),
-    dream: { id: 'hats', line: 'Battle in all eight crowns', need: 8 },
+    dream: { id: 'hats', line: 'A hat for each arm: battle in eight crowns', need: 8 },
     lines: {
       happy: ['As planned. All eight.', 'High eight!', 'Arm six did that.'],
       lost: ['Arm three was late.', 'Interesting. Again.', 'I have notes.'],
@@ -437,7 +436,7 @@ const CORES = {
   axolotl: {
     name: 'Axolotl',
     line: 'Never worried. Grows back.',
-    ...met('mexico', 'Smiles under water, in Mexico City'),
+    ...found('mexico', 2000, 'Smiles under water, in Mexico City'),
     creature: 'axolotl',
     stats: st(-6, 14, -2, -6),
     trait: say('regrow', 'Grows back', 'A little health comes back after a big hit.'),
@@ -477,7 +476,7 @@ const CORES = {
   bee: {
     name: 'Bee',
     line: 'Has a list. You are on it.',
-    ...met('orem', 'Follow the sugar, at the mall in Orem'),
+    ...found('orem', 1600, 'Follow the sugar, at the mall in Orem'),
     creature: 'bee',
     stats: st(4, 2, 8, -14),
     trait: say('busy', 'Busy', 'Quicker with every hit in a row.'),
@@ -517,7 +516,7 @@ const CORES = {
   sealion: {
     name: 'Sea Lion',
     line: 'The ball has never fallen.',
-    ...met('malibu', 'Claps for itself, somewhere in Malibu'),
+    ...found('malibu', 2200, 'Claps for itself, somewhere in Malibu'),
     creature: 'sea lion',
     stats: st(-2, 0, -8, 10),
     trait: say('balance', 'Balance', 'Wobbles less, flies less far.'),
@@ -557,7 +556,7 @@ const CORES = {
   tortoise: {
     name: 'Tortoise',
     line: 'A hundred and four. No hurry.',
-    ...met('anatolia', 'Waters its hair on Sundays, in Cappadocia'),
+    ...found('anatolia', 2400, 'Waters its hair on Sundays, in Cappadocia'),
     creature: 'tortoise',
     stats: st(-10, 18, -18, 10),
     trait: say('old', 'Old and calm', 'Takes hits better than most.'),
@@ -602,8 +601,8 @@ const CORES = {
     ...deed('frog'),
     creature: 'frog',
     stats: st(-2, 0, 10, -8),
-    trait: say('spring', 'Good legs', 'Gets back from the edge more easily.'),
-    special: say('hop', 'Big Hop', 'Over the other one, and round.'),
+    trait: say('legs', 'Good legs', 'The rim hardly slows it.'),
+    special: say('hop', 'Big Hop', 'Over the other one, and in from behind.'),
     signature: say('choir', 'Frog Choir', 'So loud that the bowl jumps.'),
     dream: { id: 'bounce', line: 'Win on a Bedspring', need: 1 },
     lines: {
@@ -622,8 +621,8 @@ const CORES = {
     ...deed('hedgehog'),
     creature: 'hedgehog',
     stats: st(-6, 8, -4, 2),
-    trait: say('prickles', 'Prickles', 'A perfect block stings back.'),
-    special: say('curl', 'Curl Up', 'Rolls through as a ball.'),
+    trait: say('prickles', 'Prickles', 'Hurts whoever hits it, a little.'),
+    special: say('curl', 'Curl Up', 'A ball first. Then the ball rolls.'),
     signature: say('pincushion', 'Pincushion', 'Prickles fly out all round.'),
     dream: { id: 'flower', line: 'Be a flower: win wearing the Daisy', need: 1 },
     lines: {
@@ -642,7 +641,7 @@ const CORES = {
     ...deed('raccoon'),
     creature: 'raccoon',
     stats: st(2, -6, 6, -2),
-    trait: say('sticky', 'Sticky paws', 'Its first big hit takes some health along.'),
+    trait: say('sticky', 'Sticky paws', 'Every good hit takes a little health along.'),
     special: say('borrow', 'Borrow', 'Uses the special of the other one.'),
     signature: say('loot', 'Bin Day', 'Everything flies out of the bin.'),
     dream: { id: 'pockets', line: 'Try on ten different parts', need: 10 },
@@ -662,7 +661,7 @@ const CORES = {
     ...deed('snail'),
     creature: 'snail',
     stats: st(-8, 20, -18, 6),
-    trait: say('home', 'Own home', 'Sticks to the ground when it is slow.'),
+    trait: say('home', 'Own home', 'Hits push it less far.'),
     special: say('trail', 'Trail', 'Whoever crosses it slides away.'),
     signature: say('express', 'Express Snail', 'Once in its life: very fast.'),
     dream: { id: 'fast', line: 'Be fast once: win in 20 seconds', need: 1 },
@@ -682,7 +681,7 @@ const CORES = {
     ...deed('bat'),
     creature: 'bat',
     stats: st(4, -2, 12, -14),
-    trait: say('night', 'Night eyes', 'Stronger when little health is left.'),
+    trait: say('night', 'Night eyes', 'Hits harder the less health it has.'),
     special: say('echo', 'Echo', 'Finds the other one, wherever it is.'),
     signature: say('lightsout', 'Lights Out', 'Dark. Flap. Bang. Light.'),
     dream: { id: 'sunny', line: 'See the sun: win in three sunny colours', need: 1 },
@@ -699,10 +698,10 @@ const CORES = {
   goat: {
     name: 'Goat',
     line: 'Stands anywhere. Eats the map.',
-    ...deed('goat'),
+    ...met('timp', 'The best on Timpanogos eats the map'),
     creature: 'goat',
     stats: st(10, -4, 0, -6),
-    trait: say('hooves', 'Sure hooves', 'No slope and no gap bothers it.'),
+    trait: say('hooves', 'Sure hooves', 'Hard to push near the rim.'),
     special: say('butt', 'Headbutt', 'Short run-up, long flight.'),
     signature: say('avalanche', 'Avalanche', 'Down from the top, with rocks.'),
     dream: { id: 'top', line: 'Win three times on the Big Bump', need: 3 },
@@ -722,8 +721,8 @@ const CORES = {
     ...deed('dumpling'),
     creature: 'dumpling',
     stats: st(-8, 8, -10, 10),
-    trait: say('squish', 'Squishy', 'Big hits only make a dent.'),
-    special: say('steam', 'Steam', 'A warm cloud. Nobody sees a thing.'),
+    trait: say('squish', 'Squishy', 'A big dent pops out again: some health back.'),
+    special: say('steam', 'Steam', 'A warm cloud keeps everybody off.'),
     signature: say('basket', 'Whole Basket', 'Six more drop in from above.'),
     dream: { id: 'sauce', line: 'Battle a chili. It goes so well together', need: 1 },
     lines: {
@@ -743,7 +742,7 @@ const CORES = {
     creature: 'very small dragon',
     rarity: 'legendary',
     stats: st(8, -6, -8, 6),
-    trait: say('embers', 'Embers', 'Warmer with every round it plays.'),
+    trait: say('embers', 'Embers', 'Warms up: quicker with every hit in a row.'),
     special: say('hiccup', 'Hiccup', 'A small flame. It did not mean to.'),
     signature: say('fireworks', 'Fireworks', 'All the hiccups at once.'),
     dream: { id: 'friends', line: 'Meet ten kinds of Lil Ripper', need: 10 },
@@ -758,35 +757,55 @@ const CORES = {
     paint: { a: '#f2552c', b: '#ffd56b', c: '#1f8a5f', pattern: 'rays', sticker: 'flame' },
   },
 };
-const FROM = { crown: CROWNS, core: CORES, weight: WEIGHTS, tip: TIPS, cord: CORDS },
-  made = (slot, id, index, p) => Object.freeze({ id, slot, index, ...(slot === 'cord' ? { stats: st(0, 0, 0, 0) } : null), ...p }), // prettier-ignore
+const FROM = {
+    crown: { ...CROWNS, ...NEW_CROWNS, ...BOSS_CROWNS },
+    core: { ...CORES, ...NEW_CORES, ...BOSS_CORES },
+    weight: { ...WEIGHTS, ...NEW_WEIGHTS },
+    tip: { ...TIPS, ...NEW_TIPS },
+    cord: CORDS,
+  },
+  PLAIN = { finish: 'clay', trail: 'none', topper: 'none' },
+  made = (slot, id, index, p) =>
+    Object.freeze({
+      id,
+      slot,
+      index,
+      ...(slot === 'cord' ? { stats: st(0, 0, 0, 0) } : null),
+      ...(p.ripper ? { names: [p.ripper] } : null),
+      ...p,
+      ...(p.paint ? { paint: { ...PLAIN, ...p.paint } } : null),
+    }),
   // an id that nobody has described yet: there, but nothing one can buy
   blankPart = (slot, id) => ({ ...Object.values(FROM[slot])[0], name: id, line: 'Not here yet', lock: 'later', given: true }), // prettier-ignore
-  list = (slot) => Object.freeze(IDS[slot].map((id, i) => made(slot, id, i, FROM[slot][id] || blankPart(slot, id))));
+  list = (slot) => IDS[slot].map((id, i) => made(slot, id, i, FROM[slot][id] || blankPart(slot, id)));
 const ofCord = (id, k) => KIND.cord[id][KIND.cord.of.indexOf(k)];
 for (const id in CORDS) Object.assign(CORDS[id], { power: ofCord(id, 'top'), window: ofCord(id, 'wide') });
-export const PARTS = Object.freeze({
-  crown: list('crown'),
-  core: list('core'),
-  weight: list('weight'),
-  tip: list('tip'),
-  cord: list('cord'),
-});
-/** described here, but not in words.js yet: no Lil Ripper can have them. index: -1 */
-export const COMING = Object.freeze(
-  Object.keys(FROM).flatMap((s) =>
-    Object.keys(FROM[s])
-      .filter((id) => !IDS[s].includes(id))
-      .map((id) => made(s, id, -1, FROM[s][id])),
-  ),
-);
+const EVERY = {
+    crown: list('crown'),
+    core: list('core'),
+    weight: list('weight'),
+    tip: list('tip'),
+    cord: list('cord'),
+  },
+  keep = (f) =>
+    Object.freeze(Object.fromEntries(Object.entries(EVERY).map(([s, l]) => [s, Object.freeze(l.filter(f))])));
+export const PARTS = keep((p) => !p.boss);
+/** what the Riplords have and nobody else: { crown, core } and empty lists */
+export const BOSSES = keep((p) => p.boss);
 /** the three to choose from at the start, and the gear everybody begins with. A core from the shop brings a set of this gear along */
 export const STARTERS = ['cat', 'crab', 'gull'];
 export const GEAR = Object.freeze({ crown: 'trio', weight: 'washer', tip: 'marble' });
 export const isId = (slot, id) =>
   typeof id === 'string' && typeof slot === 'string' && Object.hasOwn(IDS, slot) && IDS[slot].includes(id);
-/** one part, or undefined */
-export const part = (slot, id) => (isId(slot, id) ? PARTS[slot][IDS[slot].indexOf(id)] : undefined);
+const BY = Object.fromEntries(Object.entries({ ...EVERY, ...LOOKS }).map(([s, l]) => [s, new Map(l.map((p) => [p.id, p]))])); // prettier-ignore
+/** one part or one look, or undefined */
+export const part = (slot, id) => (typeof slot === 'string' && Object.hasOwn(BY, slot) ? BY[slot].get(id) : undefined);
+export const isLook = (slot) => typeof slot === 'string' && Object.hasOwn(LOOKS, slot);
+/** could it ever be yours */
+export const ownable = (slot, id) => {
+  const p = part(slot, id);
+  return !!p && !p.boss;
+};
 
 const WORN = ['crown', 'core', 'weight', 'tip'];
 /** what a player sees. Unknown parts count as nothing */
@@ -837,6 +856,9 @@ export function checkPaint(p, d = blank().paint) {
     c: hex(own(p, 'c'), d.c),
     pattern: one(PATTERNS, own(p, 'pattern'), d.pattern),
     sticker: one(STICKERS, own(p, 'sticker'), d.sticker),
+    finish: one(FINISHES, own(p, 'finish'), d.finish || 'clay'),
+    trail: one(TRAILS, own(p, 'trail'), d.trail || 'none'),
+    topper: one(TOPPERS, own(p, 'topper'), d.topper || 'none'),
   };
 }
 /** A clean copy with exactly the fields of blank(), or null when it is no Lil Ripper at all (no known core).

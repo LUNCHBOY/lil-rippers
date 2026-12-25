@@ -1,7 +1,7 @@
-// The eight great deeds, each brings a creature that cannot be bought. A deed that is done is remembered in data.deeds.done, also while its
-// creature has no id in words.js yet: as soon as it has one, the next battle brings the achievement and the creature with it.
+// The eight great deeds. Seven bring a creature that cannot be bought, the eighth (creature: false) opens a look in the shop.
+// A deed that is done is remembered in data.deeds.done.
 //
-//   DEEDS                         [{ id: that of the creature, name, line, reward, test(data, result, cup), at?(data) -> [so far, needed] }]
+//   DEEDS                         [{ id: that of the creature, creature?: false, name, line, reward, test(data, result, cup), at?(data) -> [so far, needed] }]
 //   note(data, result, mine)      after every battle: counts what the deeds need. result as save.js reads it, mine: the Lil Ripper
 //   noteCup(data, cup)            after every cup: cup { id, place 0..3, ripper }
 import { ARENAS } from '../words.js';
@@ -87,7 +87,8 @@ export const DEEDS = [
     at: (d) => [Math.min(7, d.deeds.sudden), 7],
   },
   {
-    id: 'goat',
+    id: 'anywhere',
+    creature: false, // the finish `gold`
     name: 'Anywhere',
     line: 'One Lil Ripper: 3 to 0 on all six grounds',
     reward: 100,

@@ -2,7 +2,7 @@
 // mountain with the afternoon on it. All of it `glow`, in the colours of that hour.
 import { rect, disc, dice, mix } from '../kit/draw.js';
 import { C } from './look.js';
-const { round } = Math,
+const { round, PI } = Math,
   G = (out, pts, c) => out.poly(pts, { m: 'glow', c, s: null, two: 1 });
 /**
  * Timpanogos: a long massive ridge with several tops, close behind the town. It is one folded sheet of land: spurs come down towards you from
@@ -131,17 +131,103 @@ export function mountains(out) {
     G(out, [[i, -0.1, -1.2], [i + 1, -0.1, -1.2], [i + 1, y(i + 1), -1.2], [i, y(i), -1.2]], C.snow); // prettier-ignore
   }
 }
-/** before the doors, seen from inside: 0, 0, 0 in the middle of the doors, +z away from the hall */
+/** a wall of the mall from outside: stone below, plaster in the colour of the evening, snow on its edge. x0..x1 at z, h high */
+const outer = (out, x0, x1, z, h, c) => {
+  const r = dice(x0 * 3 + z + 90),
+    n = Math.max(1, round((x1 - x0) / 0.9)),
+    w = (x1 - x0) / n;
+  G(out, [[x0, 0, z], [x1, 0, z], [x1, h, z], [x0, h, z]], c); // prettier-ignore
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 2; j++) {
+      const a = Math.max(x0, x0 + i * w - j * 0.2) + 0.03,
+        b = x0 + (i + 1) * w - j * 0.2 - 0.03,
+        y = j * 0.45 + 0.03;
+      G(out, [[a, y, z - 0.02], [b, y, z - 0.02], [b, y + 0.39, z - 0.02], [a, y + 0.39, z - 0.02]], ['#b98a86', '#a87f8a', '#c79c8c', '#9a7488'][Math.floor(r() * 4)]); // prettier-ignore
+    }
+  G(out, [[x0, h - 0.3, z - 0.03], [x1, h - 0.3, z - 0.03], [x1, h, z - 0.03], [x0, h, z - 0.03]], '#7a4f58'); // prettier-ignore
+  G(out, [[x0, h, z - 0.06], [x1, h, z - 0.06], [x1, h + 0.26, z - 0.04], [x0, h + 0.22, z - 0.04]], C.snow); // prettier-ignore
+};
+/**
+ * before the south doors, both of them, seen from inside: a lot half full of cars under snow, tall lamps, firs, and behind the town the long ridge
+ * in the light of a winter afternoon. 0, 0, 0 the middle of the doors at the crossing, +z away. The doors at the step lie at x -28.6, z -6.9
+ */
 export function south(out) {
-  G(out, [[-70, 0, 30], [70, 0, 30], [70, 12, 30], [-70, 12, 30]], '#dfe6ea'); // prettier-ignore
-  G(out, [[-70, 0, 29.5], [70, 0, 29.5], [70, 4.0, 29.5], [16, 3.4, 29.5], [-16, 3.1, 29.5], [-70, 2.8, 29.5]], '#b9a9d2'); // prettier-ignore
-  G(out, [[-60, -0.03, 0.2], [60, -0.03, 0.2], [70, -0.03, 30], [-70, -0.03, 30]], '#f6eef4'); // prettier-ignore
-  G(out, [[-1.8, 0, 0.42], [1.8, 0, 0.42], [2.6, 0, 12], [-2.6, 0, 12]], '#e2d6e6'); // prettier-ignore
-  G(out, [[-70, 0.03, 12], [70, 0.03, 12], [70, 0.03, 17], [-70, 0.03, 17]], '#c9bcd8'); // prettier-ignore
-  car(out, -5.2, 14, '#d1566a');
-  car(out, 5.6, 14.4, '#3f9a8f');
-  for (const x of [-3.6, 3.6]) lamp(out, x, 9, 3.6);
-  for (const [x, h] of [[-9, 6], [-6.5, 4.4], [8, 5.6], [10.5, 7]]) fir(out, x, 20, h, '#4f7a78'); // prettier-ignore
-  for (const s of [-1, 1]) G(out, [[s * 1.8, 0, 1], [s * 6, 0, 1], [s * 6, 0.7, 1], [s * 3, 0.55, 1], [s * 2, 0.2, 1]], C.snow); // prettier-ignore
+  out.in(0, 0, 14, PI, (q) => ridge(q));
+  for (const [z, c, h, s] of [
+    [116, '#75689f', 5, 4],
+    [92, '#8d7cb4', 2.6, 1],
+  ])
+    for (let i = -16; i < 16; i++) {
+      const y = (u) => h * (0.6 + 0.26 * Math.sin(u * 0.7 + s) + 0.14 * Math.sin(u * 1.9 + s * 2));
+      G(out, [[i * 9, -4, z], [i * 9 + 9, -4, z], [i * 9 + 9, y(i + 1), z], [i * 9, y(i), z]], c); // prettier-ignore
+    }
+  const r = dice(31);
+  for (let i = 0; i < 60; i++) {
+    const x = (r() - 0.5) * 200,
+      y = 0.8 + r() * 2.2,
+      s = 0.18 + r() * 0.16;
+    G(out, [[x - s, y - s, 91], [x + s, y - s, 91], [x + s, y + s, 91], [x - s, y + s, 91]], i % 4 ? '#ffd56b' : '#fff1d6'); // prettier-ignore
+  }
+  // houses of the town, low, with white roofs and a light on
+  for (let i = -8; i < 9; i++) {
+    const x = i * 9 + (r() - 0.5) * 4,
+      w = 2.4 + r() * 1.6,
+      h = 2 + r() * 1.1,
+      z = 70;
+    G(out, [[x - w, 0, z], [x + w, 0, z], [x + w, h, z], [x - w, h, z]], r.of(['#b98a9a', '#c99a8a', '#9a86b0', '#d0a890'])); // prettier-ignore
+    G(out, [[x - w - 0.4, h, z - 0.1], [x + w + 0.4, h, z - 0.1], [x, h + 1.7, z - 0.1]], '#eee8fa'), G(out, [[x - 0.4, 0.8, z - 0.2], [x + 0.4, 0.8, z - 0.2], [x + 0.4, 1.5, z - 0.2], [x - 0.4, 1.5, z - 0.2]], '#ffd56b'); // prettier-ignore
+  }
+  // snow, the ways swept from the doors to the lot, its rows
+  for (const [a, b, z] of [[-110, -31, -6.7], [-31, -4, -6.7], [-4, 4, 0.05], [4, 110, 0.05]]) G(out, [[a, -0.03, z], [b, -0.03, z], [b * 1.1, -0.03, 92], [a * 1.1, -0.03, 92]], '#f6eef4'); // prettier-ignore
+  G(out, [[-1.8, 0, 0.42], [1.8, 0, 0.42], [2.8, 0, 9], [-2.8, 0, 9]], '#e2d6e6'), G(out, [[-30.4, 0, -6.5], [-26.8, 0, -6.5], [-25.8, 0, 9], [-31.4, 0, 9]], '#e2d6e6'); // prettier-ignore
+  for (const [a, b] of [[9, 15], [24, 30], [39, 45]]) G(out, [[-80, 0.01, a], [80, 0.01, a], [84, 0.01, b], [-84, 0.01, b]], '#c9bcd8'); // prettier-ignore
+  const K = ['#d1566a', '#3f9a8f', '#f0b04a', '#3f6cc8', '#e9e2f6', '#a04a9a', '#5f8f6a', '#c9703f'];
+  for (const z of [18.5, 21.5, 33.5])
+    for (let i = -9; i < 6; i++) {
+      const x = i * 5.4 + (r() - 0.5) * 0.7;
+      if (r() < 0.24) continue;
+      car(out, x, z, K[Math.floor(r() * 8)]);
+      G(out, [[x + 2.64, 0.02, z - 1.4], [x + 2.76, 0.02, z - 1.4], [x + 2.76, 0.02, z + 1.2], [x + 2.64, 0.02, z + 1.2]], '#fffaf4'); // prettier-ignore
+    }
+  for (const x of [-43, -31, -19, -7, 5, 17]) lamp(out, x + 2.7, 20, 6), lamp(out, x - 2.6, 35, 6);
+  for (const x of [-3.6, 3.6, -32.2, -25]) lamp(out, x, x < -9 ? 1 : 6, 3.4);
+  for (const [x, z, h] of [[-9, 11, 5], [-6.8, 10.4, 3.6], [7.6, 10.6, 4.4], [10.4, 11.4, 6], [-38, 7, 6], [-35.6, 6, 4.2], [-21.6, 6.4, 5.2], [-19, 7.4, 3.8], [-16, 26, 6], [21, 27, 6.6], [-48, 28, 7]]) fir(out, x, z, h, C.fir, C.snow); // prettier-ignore
+  // banks of snow beside the ways
+  for (const s of [-1, 1]) for (const [x, z, a] of [[0, 1, 1.8], [-28.6, -5.9, 1.9]]) G(out, [[x + s * a, 0, z], [x + s * (a + 4), 0, z], [x + s * (a + 4), 0.7, z], [x + s * (a + 1.2), 0.55, z], [x + s * (a + 0.2), 0.2, z]], C.snow); // prettier-ignore
+}
+/** the yard behind the two ways out to the north: snow, a wall, firs with the last sun behind them. The doors lie at x -k and k. +z away from them */
+export function yard(out, k) {
+  const e = k + 13;
+  G(
+    out,
+    [
+      [-e, -0.02, 0.2],
+      [e, -0.02, 0.2],
+      [e, -0.02, 12],
+      [-e, -0.02, 12],
+    ],
+    '#f6eef4',
+  );
+  outer(out, -e, e, 9, 3.0, '#e6b69c');
+  G(
+    out,
+    [
+      [-e - 9, 0, 24],
+      [e + 9, 0, 24],
+      [e + 9, 22, 24],
+      [-e - 9, 22, 24],
+    ],
+    '#bcd8ee',
+  );
+  // the hills on the other side of the valley
+  const T = [[-e - 9, 9], [-20, 13.4], [-13, 10.6], [-5, 14.6], [2, 10.8], [9, 13.2], [15, 10.2], [23, 14], [e + 9, 9]]; // prettier-ignore
+  G(out, [[-e - 9, 0, 23.5], [e + 9, 0, 23.5], ...T.slice().reverse().map(([x, y]) => [x, y, 23.5])], '#c9c2e6'); // prettier-ignore
+  for (const [x, y] of [[-20, 13.4], [-5, 14.6], [9, 13.2], [23, 14]]) G(out, [[x, y, 23.4], [x + 3.4, y - 1.8, 23.4], [x + 1.4, y - 2.3, 23.4], [x - 0.4, y - 1.8, 23.4], [x - 2.6, y - 1.2, 23.4]], x > 0 ? '#ffe7cb' : '#fffaf0'); // prettier-ignore
+  for (const x of [-k, k]) {
+    G(out, [[x - 0.9, -0.01, 0.4], [x + 0.9, -0.01, 0.4], [x + 1.3, -0.01, 7], [x - 1.5, -0.01, 7]], '#ddd0e4'); // prettier-ignore
+    for (const [u, z, h] of [[-3.4, 5.5, 4.6], [-2.1, 6.8, 3.2], [2.7, 6.2, 4.0], [4.3, 5, 5.2]]) fir(out, x + u, z, h, C.fir, C.snow); // prettier-ignore
+    lamp(out, x + 1.7, 7.4, 3.2);
+    for (const s of [-1, 1]) G(out, [[x + s * 1.0, 0, 1.2], [x + s * 3.2, 0, 1.2], [x + s * 3.2, 0.6, 1.2], [x + s * 1.8, 0.45, 1.2]], C.snow); // prettier-ignore
+  }
 }
 export { rect, round };

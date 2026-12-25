@@ -22,6 +22,8 @@ export function solid(C) {
   place.holds = outs.flatMap((o) => o.holds || []);
   place.spawn = C.spawn;
   place.edge = C.edge;
+  place.flow = C.flow;
+  place.low = C.low;
   return { doc, outs, place, phys: new Physics(place, []) };
 }
 export function check(C, { ways = {}, lines = {}, wander = 10, who = 'p01', show = false } = {}) {

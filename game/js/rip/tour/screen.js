@@ -1,16 +1,18 @@
 // The tour as a screen. It covers everything, so the place you came from sleeps meanwhile.
 //
 //   app.go('tour')                               the map. { to: 'mexico' }: with that card in your hand
-//   app.go('tour', { page: 'mexico' })           the passport, open at a city, or at 'creatures'. Back goes to the map
+//   app.go('tour', { page: 'mexico', back })     the passport, open at a region, at 'me' or at 'creatures'. On to `back`, or to the map without one
+//   app.go('tour', { page: 'alley', crest: true, back })   the crest of its Riplord comes down on it
 //   app.go('tour', { stamp: 'mexico', back })    the stamp comes down. Then on to `back`, options for roam
 //   app.go('tour', { stand: 'mexico', back })    the stand of a city
-//   /?screen=tour&opts={"test":"mexico","to":"mexico"}    for whoever tests: that city is open, no battles needed. See cities.js
+//   app.go('tour', { test: 'mexico' })           for whoever tests: that city is open, no battles needed. { riplord: true }: and its Riplord
+//                                                waits at the bowl. As an address: /?screen=tour&opts={"test":"mexico","riplord":true}
 import { shell } from '../ui/shell.js';
 import { play } from '../ui/deps.js';
 import { PLACES } from '../screens.js';
 import { wipe } from '../roam/wipe.js';
 import { arrive } from './arrive.js';
-import { isCity, test } from './cities.js';
+import { isCity, isRegion, test } from './cities.js';
 import { load, tour } from './index.js';
 import { styled } from './style.js';
 import { attach } from './town.js';
@@ -27,10 +29,10 @@ export default (app) => {
   };
   const screen = {
     async enter(o = {}) {
-      if (o.test) test(o.test);
+      if (o.test) test(o.test, o);
       await styled();
       // whom you have met is on the cards and in the passport
-      await Promise.all([...new Set([...tour(app).stamps, tour(app).at, o.stamp, o.stand, o.page, ...Object.keys(app.save?.data.tour.cities || {})])].filter(isCity).map(load)); // prettier-ignore
+      await Promise.all([...new Set([...tour(app).stamps, tour(app).at, 'alley', o.stamp, o.stand, o.page, ...Object.keys(app.save?.data.tour.cities || {})])].filter(isRegion).map(load)); // prettier-ignore
       if (dead) return;
       slept = app.place;
       if (slept) slept.group.visible = false;
@@ -53,8 +55,8 @@ export default (app) => {
         if (!dead) B = m.passport(app, P, { page: o.stamp, stamp: true, done: () => home(o.back || { at: o.stamp }) });
         return;
       }
-      if (o.page) await book(o.page);
-      else await table(o.to);
+      if (o.page) await book(o.page, o);
+      else await table(o.to || o.test);
     },
     update() {},
     leave() {
@@ -78,17 +80,19 @@ export default (app) => {
     M = await m.map(app, P, { to, go, book: () => book() });
     P.on.alt = () => M.busy || book();
   }
-  async function book(page) {
+  /** back: where whoever opened it stood. Without one it lies on the map. crest: it comes down now */
+  async function book(page, { back, crest } = {}) {
     const m = await import('./passport.js');
     if (dead || B) return;
     play('open');
     B = m.passport(app, P, {
       page,
-      over: !!M,
+      crest,
       async done() {
         B?.leave?.();
         B = null;
         if (M) return M.focus();
+        if (back) return home(back);
         await table();
       },
     });

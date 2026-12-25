@@ -6,7 +6,7 @@
 //
 // Each fault is a measure against a limit: 1.0 is just allowed, 3.0 three times too much. A clip counts as bad as its worst fault, and a
 // little for the others. It is a measurement and not a test: it never fails.
-import { person, walker, big, watcher, step, anOf, C, INDEX as I, M, HOLDS, EMOTES, PEOPLE } from './anim-puppet.mjs'; // prettier-ignore
+import { person, walker, big, watcher, step, anOf, C, INDEX as I, M, HOLDS, EMOTES, PEOPLE, DOINGS, SEATS, Doing } from './anim-puppet.mjs'; // prettier-ignore
 const { v3, set, sub, add, qrot, qinv, qmul, q4, dist, len, dot } = M,
   { max, min, abs, hypot, acos, sin, cos, PI, atan2 } = Math,
   DEG = 180 / PI,
@@ -75,7 +75,12 @@ class Meter {
       F = an.feet,
       s = sin(an.face),
       k = cos(an.face),
-      world = (v) => [an.x + v[0] * k + v[2] * s, an.y + v[1], an.z - v[0] * s + v[2] * k];
+      // on a ride everything counts from what they ride on
+      ride = !!this.p.rides?.what,
+      up = ride ? 0 : an.y,
+      world = (v) => (ride ? [v[0], v[1], v[2]] : [an.x + v[0] * k + v[2] * s, an.y + v[1], an.z - v[0] * s + v[2] * k]);
+    if (ride !== this.rode) (this.w = {}), (this.at = this.v = null), F.both.forEach((f) => (f.wasOn = false));
+    this.rode = ride;
     this.t += dt;
     const settled = this.t > 0.35,
       stands = an.now === 'stand',
@@ -95,7 +100,7 @@ class Meter {
       f.toe_ = toe;
       if (settled && !an.m.free) {
         const heel = world(add(a, W[g.c], qrot(a, r.wq[g.c], set(a, 0, -r.body.ankle[1], -0.066 * r.body.foot)))),
-          under = an.m.ground(f.p[0], an.y + 0.3, f.p[2]),
+          under = an.m.ground(f.p[0], an.y + 0.3, f.p[2]) - an.y + up,
           low = min(heel[1], toe[1] - 0.026) - under - (seat && f.st !== 0 ? -9 : 0);
         if (low < 5) {
           if (on) this.note('float', low * cm, f.s > 0 ? 'left' : 'right');
@@ -298,6 +303,34 @@ for (const [act, id, secs, seat, leans] of [
     p.act(act, { t: 0, seat: seat || 0, left: 9, first: true });
     return p;
   }, null, { seat: seat > 0.1 ? seat : 0, leans }); // prettier-ignore
+// rides, games, the work of the new places (rip/folk/doings.js): a grown body, a broad one, a child, and one that is left-handed
+const LEFT = PEOPLE.find((p) => p.hand === 'left')?.id || 'p04';
+for (const act of Object.keys(DOINGS))
+  for (const id of new Set(['p01', 'p06', 'p07', LEFT])) {
+    // work at a table is for the grown up
+    if (id === 'p07' && ['lantern', 'potter', 'plane', 'scale'].includes(act)) continue;
+    const [seat, back] = SEATS[act] || [0, 0.42],
+      leans = act === 'surf' || act === 'slide' || act === 'sledge';
+    clip(`${act} ${id}`, 'rip/folk/doings.js', 9, () => {
+      const p = person(id);
+      p.act(act, { t: 0, seat, back, left: 99 });
+      return p;
+    }, null, { seat: seat > 0.1 ? seat : 0, leans }); // prettier-ignore
+  }
+// the player's own body on something that moves, turns and tips: on, along, and off again
+for (const [act, id] of [['row', 'p01'], ['surf', 'p07'], ['paddle', 'p06'], ['sledge', LEFT], ['basket', 'p01']])
+  clip(`riding ${act} ${id}`, 'rip/folk/doing.js', 7, () => walker(id), (p, t) => {
+    const s = p.s,
+      d = (p.rides ||= new Doing({}, { actor: p.actor, root: p.root }));
+    if (t < 0.5 || t > 6) return void (d.stop(), (s.y = 0));
+    if (!d.what) d.start(act, { with: {} });
+    const u = t - 0.5;
+    s.yaw = 0.6 * u;
+    s.x = 4 * (1 - cos(0.6 * u));
+    s.z = 4 * sin(0.6 * u);
+    s.y = 0.1 * sin(u * 2) * max(0, min(1, 5.2 - u)) * (act === 'surf' ? 1 : 0.4);
+    d.update(DT, act === 'surf' ? { ...s, roll: 0.2 * sin(u) * max(0, min(1, 5.2 - u)), pitch: 0.12 * sin(u * 1.7) * max(0, min(1, 5.2 - u)) } : s);
+  }, { leans: 1, rides: 1 }); // prettier-ignore
 // from one thing to the next, and back
 for (const [id, x, y, sx, sy] of [['p06', null, 'sit', 0, 0.42], ['p06', 'sit', null, 0.42, 0], ['p03', 'idle', 'lean'], ['n4', 'keep', 'sweep'], ['n4', 'sweep', 'chat'], ['p07', 'idle', 'cat'], ['p08', 'doze', 'sit', 0.42, 0.42], ['p02', 'watch', 'joy'], ['p04', 'joy', 'idle'], ['p10', 'peer', 'wave'], ['p02', 'practise', 'groove'], ['n5', 'water', 'chat']]) // prettier-ignore
   clip(`${x || 'stand'} > ${y || 'stand'} ${id}`, 'rip/folk/person.js', 4, () => person(id), (p, t) => {
@@ -390,7 +423,7 @@ for (const q of clips) {
       n = Math.round(q.secs / DT);
     for (let i = 0; i < n; i++) {
       q.each?.(p, i * DT, DT);
-      if (!q.o.own) step(p, DT);
+      if (!q.o.own && !p.rides?.what) step(p, DT);
       m.tick();
     }
     out.push({ ...q, ...m.end(), low: m.low });

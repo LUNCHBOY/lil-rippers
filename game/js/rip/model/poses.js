@@ -35,7 +35,7 @@ export const EYES = {
 export const SHUT = { happy: 1 },
   POP = 0.78; // seconds in the air
 // ---------------------------------------------------------------- celebrations
-/** b: beats since it began (8 in a loop of 4 s). p: the pose to go to. o: what does not swing but is simply so: yaw, flip, up, aside, squash,
+/** b: beats since it began (8 in a loop of 4 s). p: the pose to go to. o: what does not swing but is simply so: yaw, flip, roll, up, aside, squash,
  *  face (one of EYES), mouth */
 export const wave = (b, per = 1, at = 0) => sin(((b - at) / per) * PI * 2),
   bump = (b, from, long) => (b > from && b < from + long ? sin(((b - from) / long) * PI) : 0),

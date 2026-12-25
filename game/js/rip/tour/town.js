@@ -1,4 +1,4 @@
-// The tour while you walk about in a city: whom you still have to beat, the hero on the way to the bowl, the creature that hides, and what a
+// The tour while you walk about in a region: whom you still have to beat, the hero on the way to the bowl, the creature that hides, and what a
 // battle has brought. It draws into roam's layer and puts what can be used into place.touch.
 //
 //   const t = join(app, roam, { result, city })     roam: its screen (me view folk layer). city: another place plays this city, for scenes
@@ -6,18 +6,21 @@
 //   attach(app, o)                                  the same for a roam that does not do that by itself
 //
 // place.seat(id), place.met(id) and place.hero are read by folk: how strong somebody is by now, whom you have talked with, is the hero there.
+// place.riplord = { state: 'early' | 'ready' | 'beaten', page(), battle(crowd) } too: folk walks the Riplord about, this says how far you are and
+// runs the battle. `state` changes on the same object while you are there. In the alley that is all there is: no pips, no marks, no list
 import { THREE } from '../../render.js';
 import { el, from } from '../../ui/el.js';
 import { calm } from '../ui/shell.js';
 import { play } from '../ui/deps.js';
-import { PLACE, isCity } from './cities.js';
+import { isCity, isRegion, region } from './cities.js';
 import { entryOf } from './creatures.js';
 import { load, tour } from './index.js';
 import { DOT, STAR } from './mark.js';
 import { Stroll, way } from './path.js';
 import { styled } from './style.js';
 const V = new THREE.Vector3(),
-  { hypot, min, max, sin, cos, atan2 } = Math,
+  R3 = new THREE.Vector3(),
+  { abs, hypot, min, max, sin, cos, atan2 } = Math,
   NEAR = 2.3, // from here on the hint speaks, the mark over their head goes
   FAR = 26,
   RED = ['#f2552c', '#b3203f'],
@@ -40,22 +43,56 @@ export function join(app, roam, { result = null, city } = {}) {
     };
   async function begin() {
     await Promise.all([styled(), load(id)]);
-    if (dead || !isCity(id) || !roam.layer) return;
+    if (dead || !isRegion(id) || !roam.layer) return;
     const T = tour(app),
       // roam comes back with what happened at the bowl
       news = result ? T.after(result, id) : null,
       pips = el('div.townpips', { role: 'status' }),
       over = el('div.townmarks', { 'aria-hidden': 'true' });
     roam.layer.append(over, pips);
-    S = { T, pips, over, marks: [], hero: null, card: null, t: 0 };
-    place.seat = (who) => T.seat(id, who);
+    S = { T, pips, over, marks: [], hero: null, card: null, t: 0, ask: 0 };
     place.met = (who) => T.meet(id, who) && count();
+    if (isCity(id)) {
+      place.seat = (who) => T.seat(id, who);
+      hide();
+    }
+    fought();
     count(news);
-    hide();
-    const c = T.city(id);
-    if (c.hero?.here) bring(c.hero.who, !!news?.hero);
-    if (news?.charm) say('All five!', null, 3.4);
+    const lord = riplord(),
+      c = T.city(id);
+    if (c.hero?.here && lord !== 'ready') bring(c.hero.who, !!news?.hero);
+    if (news?.riplord) waits();
+    else if (news?.charm) say('All five!', null, 3.4);
     else if (news?.first && !news.hero && c.left) say(c.left === 1 ? 'One more' : `${c.left} more`, null, 2.6);
+  }
+  // ---- the Riplord
+  /** how far you are, put where folk reads it. -> the state */
+  function riplord() {
+    const { riplord: state } = S.T.page(id);
+    if (!state) return '';
+    if (!S.lord) S.lord = place.riplord = { state, page: journal, battle: (crowd) => battle(S.T.page(id).entries.at(-1).who, crowd) }; // prettier-ignore
+    if (S.lord.state !== state || !S.told) {
+      S.told = true;
+      S.lord.state = state;
+      count();
+    }
+    return state;
+  }
+  const waits = () => say(`${S.T.page(id).entries.at(-1).name} is waiting`, null, 4.2);
+  /** the alley's own battles are run by folk. Whoever you have won against there counts here */
+  function fought() {
+    if (isCity(id)) return;
+    const memory = app.save.data.settings?.folk || {};
+    for (const l of S.T.city(id).locals) if (memory[l.id] === 'w') S.T.beat(id, l.id);
+  }
+  const back = () => ({ at: place.name, stand: { x: roam.me.x, y: roam.me.y, z: roam.me.z, yaw: roam.me.yaw } });
+  async function journal() {
+    if (S.off) return;
+    S.off = true;
+    const { wipe } = await import('../roam/wipe.js'),
+      to = back();
+    await wipe.shut(app, region(id).colour);
+    if (!dead) await app.go('tour', { page: id, back: to });
   }
   /** small tops for the ones to beat, a star for the best one. The one just won jumps */
   function count(news) {
@@ -64,6 +101,10 @@ export function join(app, roam, { result = null, city } = {}) {
     pips.replaceChildren();
     over.replaceChildren();
     S.marks = [];
+    const lord = S.lord?.state === 'ready' && T.page(id).entries.at(-1);
+    if (lord) mark(lord.id, STAR('#ffd56b'), '.star');
+    if (!isCity(id)) return void (pips.hidden = true);
+    if (S.hero && !c.hero.beaten) mark('tour-hero', STAR('#ffd56b'), '.star');
     const won = c.locals.filter((l) => l.beaten).length;
     // three are enough for the hero. Afterwards all five are shown: there is a charm for them
     const n = won >= c.need ? c.locals.length : c.need;
@@ -105,7 +146,7 @@ export function join(app, roam, { result = null, city } = {}) {
       take(t);
       h.act?.();
       play('open');
-      const m = await import('./passport.js');
+      const m = await import('./heads.js');
       if (dead) return;
       say(entryOf(got.creature).name, m.headOf(app, got.creature, true, 256), 4);
       play('equip');
@@ -126,11 +167,10 @@ export function join(app, roam, { result = null, city } = {}) {
       s = { ...walk.s, y: app.phys.ground(walk.s.x, 1.5, walk.s.z, 0, 'crew') || 0, move: 0, person: who.id };
     if (!come) s.yaw = yaw;
     app.scene.add(w.root);
-    const beaten = S.T.city(id).hero.beaten;
     S.hero = { who, w, walk, s, yaw, ring: { x: s.x, y: s.y, z: s.z, r: 0.26 }, wave: come ? 0.7 : 3 };
     S.hero.touch = offer({ id: 'tour-hero', x: s.x, y: s.y + 0.6, z: s.z, r: 1.9, words: `Battle ${who.name}`, act: () => battle(who) }); // prettier-ignore
     place.hero = true;
-    if (!beaten) mark('tour-hero', STAR('#ffd56b'), '.star');
+    count();
     if (!come) return;
     say(who.name, null, 4.6);
     play('open');
@@ -155,36 +195,47 @@ export function join(app, roam, { result = null, city } = {}) {
     const far = hypot(app.cam.position.x - S.shot.x, app.cam.position.z - S.shot.z) > 5;
     S.shot.q = eye.request({ from: S.shot, look: S.shot.l, fov: 44, blend: far ? { in: 0, out: 0 } : { in: 0.35, out: 0.7 }, maxTime: 3.6, priority: 2 }); // prettier-ignore
   }
-  async function battle(who) {
+  /** crowd: who watches, when folk knows it. A battle with the Riplord has an entrance: `riplord` tells the battle about it */
+  async function battle(who, crowd) {
     if (S.off) return;
     S.off = true;
     play('pick');
     const { wipe } = await import('../roam/wipe.js'),
-      me = roam.me,
-      stand = { x: me.x, y: me.y, z: me.z, yaw: me.yaw },
-      at = place.name,
+      { at, stand } = back(),
       T = S.T,
+      lord = T.page(id).entries.find((e) => e.kind === 'riplord' && e.id === who.id),
       seat = T.seat(id, who.id),
-      watchers = (S.T.city(id).locals || []).filter((l) => l.beaten).map((l) => l.who);
-    await wipe.shut(app, PLACE[id].colour);
+      watchers = crowd || (S.T.city(id).locals || []).filter((l) => l.beaten).map((l) => l.who);
+    await wipe.shut(app, region(id).colour);
     if (dead) return;
     const home = async (r) => {
       const news = r ? T.after(r, id) : null;
       // the best moment of the whole tour does not wait until you are back on your feet
       if (news?.stamp) return app.go('tour', { stamp: id, back: { at, stand } });
+      if (news?.crest) return app.go('tour', { page: id, crest: true, back: { at, stand } });
       await app.go('roam', { at, stand });
       attach(app, { city });
     };
     await app.go('battle', {
       at,
       spot: place.spots.yard ? 'yard' : 'main',
-      arena: place.arena || PLACE[id].arena,
+      arena: place.arena || region(id).arena,
       seats: [{ person: app.save.data.who, cord: app.save.data.cord }, seat],
       watchers,
+      ...(lord && { riplord: { place: id, region: region(id).name, name: who.name, line: who.card?.line || '', colour: region(id).colour, person: who } }), // prettier-ignore
       onEnd: home,
       onLeave: () => home(null),
     });
     wipe.open(app);
+  }
+  function away() {
+    const { w, touch } = S.hero;
+    take(touch);
+    w.dispose();
+    S.hero = null;
+    place.hero = false;
+    count();
+    return null;
   }
   function step(dt) {
     const { me } = roam;
@@ -193,7 +244,20 @@ export function join(app, roam, { result = null, city } = {}) {
       S.card.classList.add('off');
       if (S.t <= 0) S.card.remove(), (S.card = null);
     }
-    const h = S.hero;
+    // a secret found, a last neighbour greeted: it may happen while you walk about
+    if ((S.ask -= dt) <= 0) {
+      S.ask = 0.5;
+      const was = S.lord?.state;
+      if (riplord() === 'ready' && was === 'early') waits();
+    }
+    let h = S.hero;
+    // the bowl is the Riplord's now. The other one goes as soon as nobody is looking
+    if (h && S.lord?.state === 'ready') {
+      const { x, z } = app.cam.position,
+        d = hypot(h.s.x - x, h.s.z - z);
+      R3.set(h.s.x, h.s.y + 1, h.s.z).project(app.cam);
+      if (d > 30 || R3.z > 1 || abs(R3.x) > 1.3 || abs(R3.y) > 1.6) h = away();
+    }
     if (h) {
       const { s, w, walk } = h,
         d = hypot(me.x - s.x, me.z - s.z);
@@ -236,7 +300,7 @@ export function join(app, roam, { result = null, city } = {}) {
       let on = false;
       if (p && Number.isFinite(p.x)) {
         const d = hypot(p.x - me.x, p.z - me.z),
-          star = m.who === 'tour-hero',
+          star = m.n.classList.contains('star'),
           top = (p.y || 0) + (m.tall ||= heightOf(m.who) + 0.36);
         if (d > NEAR && d < (star ? 60 : FAR)) {
           R.project(V.set(p.x, top, p.z), V);
@@ -274,7 +338,7 @@ export function join(app, roam, { result = null, city } = {}) {
     leave() {
       dead = true;
       mine.forEach(take);
-      place.seat = place.met = null;
+      place.seat = place.met = place.riplord = null;
       place.hero = false;
       if (!S) return;
       S.shot?.q.end(0.01);
@@ -288,7 +352,7 @@ export function join(app, roam, { result = null, city } = {}) {
 /** for a roam that does not know the tour yet: it goes when roam goes */
 export function attach(app, o = {}) {
   const roam = app.screen;
-  if (app.name !== 'roam' || !roam?.me || (!o.city && 'town' in roam) || !(o.city || isCity(app.place?.name)))
+  if (app.name !== 'roam' || !roam?.me || (!o.city && 'town' in roam) || !(o.city || isRegion(app.place?.name)))
     return null;
   const seen = { get me() { return roam.me; }, get view() { return roam.view; }, get folk() { return roam.folk; }, layer: roam.layer || app.ui.querySelector('.roam') }, // prettier-ignore
     t = join(app, seen, o),

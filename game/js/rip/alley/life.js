@@ -6,6 +6,8 @@ import { C } from './look.js';
 import { before, SEATS, BOWL_AT } from './plan.js';
 import { Bowl } from '../arena/bowl.js';
 import { Sounds } from './sound.js';
+import { Secrets } from '../roam/secrets/kit.js';
+import { hidden } from './secrets.js';
 const { sin, cos, atan2, hypot, max, min, exp, PI } = Math,
   damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
@@ -66,6 +68,9 @@ export class Life {
       { id: 'chime', words: 'Touch the wind chime', x: HUNG.chimes[1][0], y: seat.y + 1.45, z: HUNG.chimes[1][2], r: 1.4, act: () => this.ring(eye(), 3.2) }, // prettier-ignore
       { id: 'cat', words: 'Stroke the cat', x: cat[0], y: 0.6, z: cat[2], r: 1.2, act: () => ((this.cats[1].happy = 3), this.sounds.play('purr', cat, eye(), 9)) }, // prettier-ignore
     ];
+    // L, the same as in every city: docs/notes/secrets.md
+    this.secrets = new Secrets({ app, name: 'alley', group: g, touch: this.touch, model: (draw) => map.model({ kind: 'c.piece', draw }), play: (kind, p, reach, vol) => this.sounds.play(kind, p, eye(), reach, vol) }); // prettier-ignore
+    hidden(this.secrets, this);
     const at = (id, r, o, y) => Object.values(before(id, r, o, y)).slice(0, 3);
     this.sounds = new Sounds([
       { kind: 'fry', at: at('noodles', 1.2, 0, 1.2), r: 7, vol: 0.35 },

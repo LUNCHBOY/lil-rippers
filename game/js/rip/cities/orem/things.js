@@ -210,9 +210,9 @@ const settle = (out, w = 1.7) => {
   out.hardBox([0, 0.22, 0], [w, 0.44, 0.54], { s: 'wood' });
   out.hardBox([0, 0.68, -0.26], [w, 0.46, 0.08], { s: 'wood', d: 1 });
 };
-export function benches(out) {
-  for (const { x, z, yaw } of CHAIRS) out.in(x, 0, z, yaw, (q) => armchair(q));
-  for (const { x, z, yaw } of BENCHES) out.in(x, 0, z, yaw, (q) => settle(q));
+export function benches(out, here = () => true) {
+  for (const { x, z, yaw } of CHAIRS) if (here(x, z)) out.in(x, 0, z, yaw, (q) => armchair(q));
+  for (const { x, z, yaw } of BENCHES) if (here(x, z)) out.in(x, 0, z, yaw, (q) => settle(q));
 }
 /** a dark tub with ribs, as they stand all over this mall. -> the height of its earth */
 const tub = (out, r = 0.5, h = 0.72) => {

@@ -192,7 +192,7 @@ export const DEED_DANCE = {
       o.face = 'attack';
     } else if (b < 6.8) {
       const down = ease(b, 4.5, 0.45) - ease(b, 6.2, 0.5);
-      o.flip = -down * PI * 0.48;
+      o.roll = -down * PI * 0.47;
       o.up = -down * 0.62 + bump(b, 6.1, 0.6) * 0.4;
       arms(p, 1, -1.55, 0.12, 0, 0);
       arms(p, -1, -1.55, 0.12, 0, 0);

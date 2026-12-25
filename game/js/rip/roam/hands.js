@@ -2,14 +2,16 @@
 //
 //   const h = new Hands(app, { view, press(what), layer })
 //   h.read(dt)       -> { b, mx, mz }  what the body does now. Also turns the view
-//   press('use' | 'ripper' | 'pause' | 'no')     a button for the screen itself
+//   press('use' | 'ripper' | 'pause' | 'no' | 'friends')     a button for the screen itself
+//   h.play(true)     a small game has the hands: the view stands still, h.act = { mx, mz, dx, dy, held, hit, let, device } says what they do.
+//                    One button for everything: E, Enter, Space, mouse, A, X, or a thumb on the right half
 //   h.live           false while a sheet is open: nothing moves, nothing is pressed
 //   h.device         'keys' | 'mouse' | 'pad' | 'touch', whatever was used last
 //   h.locked         the mouse belongs to the view. It is asked for by a click, never by itself. h.free() gives it back
 //
 // Keys   W A S D run · arrows or mouse look · Space jump (hold: higher) · Shift sprint · Q or Z slide, crouch · E use · F your Lil Ripper
-//        · Esc pause
-// Pad    left stick run · right stick look · A jump · B slide · X use · Y your Lil Ripper · ZL or left stick click sprint · Start pause.
+//        · Esc pause · Tab friends
+// Pad    left stick run · right stick look · A jump · B slide · X use · Y your Lil Ripper · ZL or left stick click sprint · Start pause, View friends.
 //        R jumps too: then the thumb can stay on the view
 //
 // What a hand does to the keys is not always what the browser says. Three things from the newest Risky Business (main.js):
@@ -28,9 +30,10 @@ const KEYS = {
     Escape: 'pause',
     KeyQ: 'no',
     KeyZ: 'no',
-    Tab: 'pause',
+    Tab: 'friends',
   },
-  PAD = { 2: 'use', 3: 'ripper', 9: 'pause', 1: 'no' },
+  PAD = { 2: 'use', 3: 'ripper', 9: 'pause', 1: 'no', 8: 'friends' },
+  ONE = new Set(['KeyE', 'Enter', 'Space']),
   MINE = new Set(['Space', 'Tab', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']),
   WAYS = /^Key[WASD]$/,
   AGAINST = { KeyW: 'KeyS', KeyS: 'KeyW', KeyA: 'KeyD', KeyD: 'KeyA' };
@@ -51,6 +54,14 @@ export class Hands {
     this.pulse = 0;
     this.out = { b: 0, mx: 0, mz: 0 };
     this.run = { x: 0, z: 0, on: false, far: false };
+    this.act = { mx: 0, mz: 0, x: 0, y: 0, dx: 0, dy: 0, held: false, hit: false, let: false, use: false, jump: false, slide: false, sprint: false, device: this.device }; // prettier-ignore
+    this.game = this.mouse = this.finger = this.tap = this.button = this.wasHeld = false;
+    this.mine = view; // whose view it is. In a game somebody else catches what turns it
+    this.catcher = {
+      turn: (x, y) => ((this.act.sx += x * T.look.mouse), (this.act.sy += y * T.look.mouse)),
+      spin: (x, y) => ((this.act.sx -= x), (this.act.sy -= y)),
+    };
+    this.act.sx = this.act.sy = 0;
     this.looked = 0; // how far a mouse that is not captured has turned the view, in counts
     this.dash = false; // left stick clicked: sprint until it is let go
     this.at = null; // where a mouse that is not captured was last
@@ -79,6 +90,7 @@ export class Hands {
       this.device = 'keys';
       this.down.delete(AGAINST[e.code]);
       this.down.add(e.code);
+      if (ONE.has(e.code)) this.tap = true;
       if (e.code === 'Space') this.pulse |= BTN.JUMP; // a tap shorter than one step of the game counts too
       if (KEYS[e.code]) this.press(KEYS[e.code]);
     });
@@ -95,6 +107,7 @@ export class Hands {
     });
     const drop = () => this.down.clear();
     for (const t of ['mousedown', 'mouseup']) on(t, () => this.doubt());
+    on('mouseup', () => (this.mouse = false));
     on('blur', drop);
     on('visibilitychange', drop, document);
     on('mousemove', (e) => {
@@ -117,6 +130,7 @@ export class Hands {
       e.preventDefault(); // no dragging or selecting: that keeps the keyboard to itself
       if (document.activeElement !== document.body) document.activeElement?.blur?.();
       if (!this.live) return;
+      if (this.game && e.button === 0) this.mouse = this.tap = true;
       if (this.locked) this.press('use');
       else this.lock();
     }, this.cv); // prettier-ignore
@@ -202,7 +216,8 @@ export class Hands {
         put(base, go.x, go.y);
         put(nub, go.x, go.y);
         pad.classList.add('on');
-      } else if (!look) look = { id: e.pointerId, x: e.clientX, y: e.clientY, new: true };
+      } else if (((this.finger = this.tap = true), !look))
+        look = { id: e.pointerId, x: e.clientX, y: e.clientY, new: true };
     };
     const move = (e) => {
       // a real mouse after all
@@ -247,7 +262,7 @@ export class Hands {
         pad.classList.remove('on');
         base.style.transform = nub.style.transform = '';
       }
-      if (look?.id === id) look = null;
+      if (look?.id === id) (look = null), (this.finger = false);
     };
     for (const [t, f] of [
       ['pointerdown', start],
@@ -272,6 +287,47 @@ export class Hands {
     hold(jump, 'Space');
     hold(slide, 'KeyZ');
     menu.onclick = () => this.press('pause');
+  }
+  /** a game takes the hands, or gives them back */
+  play(on) {
+    if (this.game === !!on) return;
+    this.game = !!on;
+    this.view = on ? this.catcher : this.mine;
+    this.pad?.classList.toggle('game', this.game);
+    this.mouse = this.finger = this.tap = false;
+    // what is held now was meant for whatever came before
+    this.wasHeld = true;
+    this.act.sx = this.act.sy = 0;
+  }
+  /** something new begins: what is held now does not count for it */
+  fresh() {
+    this.wasHeld = true;
+    this.tap = false;
+  }
+  /** the same hands, for a game or for something that is steered */
+  tell(o) {
+    const a = this.act,
+      k = this.down,
+      live = this.live,
+      one =
+        k.has('KeyE') || k.has('Enter') || k.has('Space') || this.button || (this.game && (this.mouse || this.finger)),
+      held = live && !!(one || this.tap || o.held);
+    a.mx = a.x = o.mx;
+    a.mz = a.y = o.mz;
+    a.dx = a.sx;
+    a.dy = a.sy;
+    a.sx = a.sy = 0;
+    a.hit = held && (!this.wasHeld || (this.tap && !one));
+    a.let = !held && this.wasHeld;
+    a.held = held;
+    a.use = held;
+    a.jump = !!(o.b & BTN.JUMP);
+    a.slide = !!(o.b & BTN.SLIDE);
+    a.sprint = !!(o.b & BTN.SPRINT);
+    a.device = this.device;
+    this.wasHeld = held;
+    this.tap = false;
+    return a;
   }
   read(dt) {
     const o = this.out,
@@ -317,6 +373,7 @@ export class Hands {
   gamepad(dt, o) {
     const g = this.app.pads()[0],
       was = this.padWas;
+    this.button = false;
     if (!g) return void (this.held = this.dash = false);
     const on = (i) => !!g.buttons[i]?.pressed,
       [lx = 0, ly = 0, rx = 0, ry = 0] = g.axes,
@@ -337,6 +394,7 @@ export class Hands {
       }
       was[i] = d;
     }
+    this.button = on(0) || on(2);
     if (any) this.device = 'pad';
     if (!this.live) return;
     o.mx += a[0];

@@ -17,7 +17,7 @@ const OUT = 0.13,
   gone = (transform) => ({ opacity: 1, transform }), // it is not there before its turn, and then all of it is
   here = (transform) => ({ opacity: 1, transform });
 /** for letter i of n: [frames, seconds, delay, easing]. All home within half a second, so there is time left to read */
-const ENTER = {
+export const ENTER = {
   // from close to your nose, one after the other
   slam: (i) => [[at(gone('scale(3.4)')), at(here('scale(1.16,.8)'), 0.55), at('scale(.96,1.06)', 0.8), at('')], 0.24, i * 0.035, 'ease-in'], // prettier-ignore
   // all at once, like a rubber stamp
@@ -81,6 +81,14 @@ const ENTER = {
 };
 // the World Tour's eight come in like one of the others
 Object.assign(ENTER, { secondlife: ENTER.bubble, wings: ENTER.steer, swarm: ENTER.arms, stampede: ENTER.wall, balltrick: ENTER.pinball, splashdown: ENTER.dive, hundred: ENTER.anchor, herd: ENTER.headlong }); // prettier-ignore
+// and so do the 27 after them, each like what it does
+Object.assign(ENTER, {
+  choir: ENTER.pinball, pincushion: ENTER.bigpuff, loot: ENTER.roller, express: ENTER.zip, lightsout: ENTER.lamp, avalanche: ENTER.roller,
+  basket: ENTER.dive, fireworks: ENTER.volley, whistle: ENTER.freeze, picnic: ENTER.steer, roly: ENTER.roller, comeup: ENTER.giant,
+  remember: ENTER.rewind, newskin: ENTER.bubble, shoal: ENTER.headlong, hands: ENTER.crush, wavewash: ENTER.volley, lanterns: ENTER.lamp,
+  candles: ENTER.redhot, whiteout: ENTER.ghost, kelp: ENTER.volley, fetch: ENTER.swap, firstfrost: ENTER.freeze, goldrain: ENTER.dive,
+  over: ENTER.arms, mistral: ENTER.zip, fog: ENTER.ghost,
+}); // prettier-ignore
 const CALM = () => [[{ opacity: 0 }, { opacity: 1 }], 0.1, 0, 'linear'];
 class Word {
   constructor(host) {

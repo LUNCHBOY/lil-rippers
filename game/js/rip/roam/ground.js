@@ -18,16 +18,16 @@ export class Ground {
     this.t = 0;
     body.a.onstep = (foot, v) => this.step(foot, v);
     this.off = body.on((e) => {
-      if (e.type === 'jump' || e.type === 'walljump') (this.dust(3, 0.6), this.sound(0.8, 1.15));
+      if (e.type === 'jump' || e.type === 'walljump') this.dust(3, 0.6), this.sound(0.8, 1.15);
       else if (e.type === 'land' && e.v > 3) {
         this.dust(Math.min(6, 2 + e.v * 0.5), Math.min(1.1, e.v / 8));
         this.sound(Math.min(1.3, e.v / 6), 0.8);
         if (e.v > 5) this.shake(clamp((e.v - 4) / 9), 0.3, 70);
       } else if (e.type === 'slide' || e.type === 'roll')
-        (this.dust(4, 0.8), this.sound(1, 0.9), this.shake(0.1, 0.35, 90));
-      else if (e.type === 'vault' || e.type === 'mantle') (this.sound(0.8, 1), this.shake(0, 0.3, 40));
-      else if (e.type === 'hang') (this.sound(0.6, 1.3), this.shake(0.2, 0.35, 60));
-      else if (e.type === 'wallrun') (this.sound(0.7, 1.25), this.shake(0, 0.35, 50));
+        this.dust(4, 0.8), this.sound(1, 0.9), this.shake(0.1, 0.35, 90);
+      else if (e.type === 'vault' || e.type === 'mantle') this.sound(0.8, 1), this.shake(0, 0.3, 40);
+      else if (e.type === 'hang') this.sound(0.6, 1.3), this.shake(0.2, 0.35, 60);
+      else if (e.type === 'wallrun') this.sound(0.7, 1.25), this.shake(0, 0.35, 50);
       if (e.type === 'walljump') this.shake(0.15, 0.35, 50);
     });
     const s = new THREE.Shape();
@@ -191,7 +191,7 @@ export class Ground {
   dispose() {
     this.off?.();
     for (const h of [this.rub, this.wind])
-      if (h) (h.g.gain.setTargetAtTime(0, h.a.A.currentTime, 0.03), h.n.stop(h.a.A.currentTime + 0.2));
+      if (h) h.g.gain.setTargetAtTime(0, h.a.A.currentTime, 0.03), h.n.stop(h.a.A.currentTime + 0.2);
     this.body.a.onstep = null;
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();

@@ -3,6 +3,7 @@ import { TURN } from './shell.js';
 import { B, Q, hard, WOOD, sofa, table, chest, small, framed, wreath, potted, rug, spot, rbox, tone, dice } from './kit.js'; // prettier-ignore
 import { bent, plush } from './ground.js';
 import { basket, dome, oval } from './upstairs.js';
+import { MOON, moon, stars } from './hidden.js';
 const { PI, sin, cos } = Math,
   BLACK = WOOD.black,
   { z0, z1, x0, x1 } = TURN;
@@ -77,6 +78,9 @@ export function loft(put, r) {
       for (const q of [-1, 1]) rod(o, [q * k * 0.9, y, q * s * 0.9], [q * k * 1.15, y, q * s * 1.15], 0.021, BLACK, 8), o.ball([q * k * 1.32, y, q * s * 1.32], 0.052, { m: 'glow', s: null, c: '#ffe9a6', seg: 12, rings: 8 }); // prettier-ignore
     }
   }, [-1.9, r.h, 16.1]); // prettier-ignore
+  // in the corner behind it, where nobody looks: a small moon for the night, and what it does when somebody touches it
+  put(moon, MOON.at, x0);
+  put(stars, MOON.at, x0, { live: 'stars', calm: 1 });
   // a shelf of black wire with games and a painted bowl
   put((o) => {
     const w = 0.62, d = 0.34; // prettier-ignore

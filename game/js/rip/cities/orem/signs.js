@@ -11,7 +11,7 @@ const INK = '#1e1b45',
   PLUM = '#4b3a78',
   { PI, sin, cos } = Math;
 /** letters on their own, with a coloured side */
-const shop = (text, c, side, o = {}) => ({ w: o.w || 3, h: o.h || 0.56, k: 220, draw: (x, W, H) => word(x, text, W / 2, H * 0.5, H * (o.s || 0.86), c, { side, fat: o.fat ?? 0.06, max: W * 0.94, face: o.face, weight: o.weight, style: o.style }) }); // prettier-ignore
+const shop = (text, c, side, o = {}) => ({ w: o.w || 3, h: o.h || 0.56, k: 158, draw: (x, W, H) => word(x, text, W / 2, H * 0.5, H * (o.s || 0.86), c, { side, fat: o.fat ?? 0.06, max: W * 0.94, face: o.face, weight: o.weight, style: o.style }) }); // prettier-ignore
 /** the lily: three petals and a gold heart */
 export const lily = (x, a, b, s, c = CREAM) => {
   for (let i = 0; i < 3; i++) PIC.leaf(x, a + cos((i / 3) * 2 * PI - PI / 2) * s * 0.27, b + sin((i / 3) * 2 * PI - PI / 2) * s * 0.27, s * 0.62, c, (i / 3) * 2 * PI); // prettier-ignore
@@ -30,6 +30,98 @@ const menu =
       word(x, t, W * 0.18, y, H * 0.105, ink, { align: 'left', max: W * 0.76 });
     });
   };
+/** the mall from above, with a dot where you are: x, z */
+const planOf = (px, pz) => ({
+  w: 1.28,
+  h: 1.6,
+  k: 230,
+  draw(x, W, H) {
+    fill(x, W, H, '#2b2458');
+    word(x, 'Sego Court', W / 2, H * 0.075, H * 0.085, BUTTER, { max: W * 0.8, fat: 0.05 });
+    const k = (W * 0.94) / 91,
+      X = (u) => W / 2 + (u + 15.2) * k,
+      Y = (v) => H * 0.66 + (v + 4) * k * 1.18,
+      R = (a, b, c, d, f) => {
+        x.fillStyle = f;
+        x.fillRect(X(a), Y(b), (c - a) * k, (d - b) * k * 1.18);
+      };
+    // halls
+    for (const [a, b, c, d] of [
+      [-9, -9, 9, 9],
+      [-3.6, 9, 3.6, 17],
+      [-3.6, -30, 3.6, -9],
+      [-25, -3.6, -9, 3.6],
+      [-32.2, -9, -25, 3.6],
+      [-30.8, 3.6, -26.4, 10],
+      [-53.5, -9, -32.2, -1.8],
+      [9, -3.6, 19, 3.6],
+      [18.8, -5.8, 25.5, 5.8],
+      [-31.8, -14, -29.2, -9],
+      [-49, -14, -46.4, -9],
+    ])
+      R(a, b, c, d, '#ffe6c2');
+    R(3.6, -26.4, 30, -14.6, '#ff9f7a'),
+      R(-7.8, -42, 7.8, -29.6, '#8fd0a0'),
+      R(-60, -11, -53.5, 0.2, '#ffe6c2'),
+      R(-58.3, -11, -55.3, 0.2, '#6fc4dc');
+    // the three big stores, and the shops along the walls
+    R(-66, -11, -60, 0.2, '#8f3f5a'), R(25.5, -5.8, 32, 5.8, '#3f6fb0'), R(-7.8, -48, 7.8, -42, '#7a5fc0');
+    const C = ['#2f55a0', '#e8447a', '#46a981', '#c9593f', '#8a5fc0', '#e0982f', '#2f8f9a'];
+    [
+      [-53.5, -11.6, -49, -9],
+      [-46.4, -11.6, -41.6, -9],
+      [-41.6, -11.6, -36.9, -9],
+      [-36.9, -11.6, -31.8, -9],
+      [-53.5, -1.8, -48, 0.8],
+      [-48, -1.8, -42.8, 0.8],
+      [-42.8, -1.8, -37.5, 0.8],
+      [-37.5, -1.8, -32.2, 0.8],
+      [-25, -6.2, -19.7, -3.6],
+      [-19.7, -6.2, -14.5, -3.6],
+      [-14.5, -7.6, -9, -3.6],
+      [-25, 3.6, -19.7, 6.2],
+      [-19.7, 3.6, -14.5, 6.2],
+      [-14.5, 3.6, -9, 6.2],
+      [-9, -11.6, -3.6, -9],
+      [3.6, -11.6, 9, -9],
+      [-9, 9, -6.2, 11.6],
+      [6.2, 9, 9, 11.6],
+      [-6.2, 9, -3.6, 15],
+      [3.6, 9, 6.2, 15],
+      [12, -6.2, 18.8, -3.6],
+      [12, 3.6, 18.8, 6.2],
+      [-6.2, -26, -3.6, -17],
+      [4.4, -29, 12.8, -26.4],
+      [12.8, -29, 21.2, -26.4],
+      [22, -29, 29.4, -26.4],
+      [10.2, -14.6, 18.6, -12],
+      [18.6, -14.6, 27, -12],
+    ].forEach(([a, b, c, d], i) => R(a + 0.2, b + 0.2, c - 0.2, d - 0.2, C[(i * 3) % 7]));
+    oval(x, X(0), Y(0), k * 2.6, k * 2.9, '#5f9a6a'),
+      oval(x, X(0), Y(0), k * 1.4, k * 1.6, CREAM),
+      poly(
+        x,
+        [
+          [X(-4), Y(-40)],
+          [X(-7), Y(-32)],
+          [X(-1), Y(-32)],
+        ],
+        '#d9604a',
+      );
+    const S = H * 0.042,
+      T = (t, u, v, c, m) => word(x, t, X(u), Y(v), S, c, { max: k * m });
+    T('Tree house', 0, -51, CREAM, 34),
+      T('Food', 17, -20.5, INK, 22),
+      T('Bowl', 11, 13.5, CREAM, 16),
+      T('Stream', -52, -17, CREAM, 20),
+      T('Doors', 0, 21, CREAM, 18),
+      T('Doors', -28.6, 14, CREAM, 18),
+      T('Doors', 27, -33, CREAM, 18);
+    oval(x, X(px), Y(pz), k * 1.9, k * 2.1, CREAM),
+      oval(x, X(px), Y(pz), k * 1.5, k * 1.7, RED),
+      T('You are here', px, pz + (pz > 0 ? 18 : -15), RED, 32);
+  },
+});
 export const SIGNS = {
   coats: shop('Warm Things', CREAM, '#8f2f4a', { w: 3.2 }),
   sweets: shop('Sugar Drawer', CREAM, '#a02460', { w: 3.4 }),
@@ -48,11 +140,52 @@ export const SIGNS = {
   pretzel: { w: 2.3, h: 0.44, k: 240, draw: (x, W, H) => word(x, 'Twist & Salt', W / 2, H * 0.5, H * 0.84, CREAM, { side: '#8a4f3e', fat: 0.05, max: W * 0.95 }) },
   cocoa: { w: 1.7, h: 0.36, k: 250, draw: (x, W, H) => word(x, 'Hot cocoa', W / 2, H * 0.5, H * 0.84, CREAM, { side: '#5e2f3a', fat: 0.05, max: W * 0.95 }) },
   booth: { w: 1.5, h: 0.3, k: 260, draw: (x, W, H) => word(x, 'Photos', W / 2, H * 0.5, H * 0.86, INK, { fat: 0.03, max: W * 0.9 }) },
-  sodamenu: { w: 1.5, h: 0.7, k: 260, draw: menu('Mix your own', [['Cola, coconut, lime', '#8a4f3e'], ['Root beer, vanilla', '#c9834a'], ['Orange, cream', '#ff9f4a']], '#fff1d6', PLUM, PINK) },
-  frymenu: { w: 1.5, h: 0.7, k: 260, draw: menu('Today', [['Burger and fries', '#c9753a'], ['Sweet potato fries', '#f08a3a'], ['Extra fry sauce', '#f7a08a']], '#8f2f3a', CREAM, BUTTER) },
-  cupsmenu: { w: 1.5, h: 0.7, k: 260, draw: menu('Pick a cup', [['Chicken and corn', BUTTER], ['Mushroom', '#c9a48a'], ['Tofu and greens', '#8fc06a']], '#1f6f68', CREAM, BUTTER) },
-  pizzamenu: { w: 1.5, h: 0.7, k: 260, draw: menu('By the slice', [['Cheese', BUTTER], ['Pepperoni', RED], ['Pineapple', '#f7c63f']], '#fff1d6', '#7a2f3a', RED) },
+  sodamenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Mix your own', [['Cola, coconut, lime', '#8a4f3e'], ['Root beer, vanilla', '#c9834a'], ['Orange, cream', '#ff9f4a']], '#fff1d6', PLUM, PINK) },
+  frymenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Today', [['Burger and fries', '#c9753a'], ['Sweet potato fries', '#f08a3a'], ['Extra fry sauce', '#f7a08a']], '#8f2f3a', CREAM, BUTTER) },
+  cupsmenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Pick a cup', [['Chicken and corn', BUTTER], ['Mushroom', '#c9a48a'], ['Tofu and greens', '#8fc06a']], '#1f6f68', CREAM, BUTTER) },
+  pizzamenu: { w: 1.5, h: 0.7, k: 215, draw: menu('By the slice', [['Cheese', BUTTER], ['Pepperoni', RED], ['Pineapple', '#f7c63f']], '#fff1d6', '#7a2f3a', RED) },
   store: shop('Thimble & Pine', PLUM, '#e8c89a', { w: 4.9, h: 0.74, face: SERIF, weight: 700, fat: 0.02 }),
+  store2: shop('Lark & Linden', CREAM, '#24407f', { w: 4.4, h: 0.72, face: SERIF, weight: 700, fat: 0.02 }),
+  store3: shop('High Meadow', PLUM, '#ffd9b0', { w: 4.3, h: 0.76 }),
+  // along the street
+  bears: shop('Two Buttons', CREAM, '#7a2a3a', { w: 3.0 }),
+  clocks: shop('Half Past', BUTTER, '#23405f', { w: 2.5, face: SERIF, weight: 700, fat: 0.02 }),
+  camp: shop('Kettle & Pine', CREAM, '#7a3a24', { w: 3.2 }),
+  clay: shop('Blue Bowl', CREAM, '#1f3f7a', { w: 2.6 }),
+  letters: shop('Paper Bird', RED, CREAM, { w: 2.6, face: SERIF, weight: 700, fat: 0.02 }),
+  kites: shop('Windy Day', CREAM, '#b03a4f', { w: 2.6 }),
+  photo: shop('Hold Still', BUTTER, '#3a2a68', { w: 2.4 }),
+  small: shop('Little Steps', PLUM, '#ffd0dc', { w: 2.8 }),
+  rain: shop('Puddles', CREAM, '#1f4f8f', { w: 2.3 }),
+  soap: shop('Suds & Sage', CREAM, '#2f6a58', { w: 2.8 }),
+  workshop: { w: 2.0, h: 0.34, k: 240, draw: (x, W, H) => word(x, 'Whitlock', W / 2, H * 0.5, H * 0.84, CREAM, { side: '#5a3a34', fat: 0.04, max: W * 0.9 }) },
+  pans: shop('Copper Ladle', BUTTER, '#7a2f24', { w: 3.0 }),
+  stones: shop('Desert Stones', CREAM, '#7a3a5f', { w: 3.2 }),
+  slippers: shop('Warm Toes', CREAM, '#8f4a24', { w: 2.7 }),
+  maps: shop('Lost & Drawn', BUTTER, '#1f4a4f', { w: 2.9, face: SERIF, weight: 700, fat: 0.02 }),
+  flowers: shop('Bloom', CREAM, '#a03a6a', { w: 1.6 }),
+  hats: shop('Brim', BUTTER, '#4a2a5f', { w: 1.5 }),
+  trains: shop('Little Rails', CREAM, '#1f5f48', { w: 3.0 }),
+  bread: shop('Crumb', CREAM, '#8f4a1f', { w: 2.0 }),
+  puzzles: shop('One Piece Left', CREAM, '#2a2f8f', { w: 3.3 }),
+  skis: shop('Fresh Snow', CREAM, '#1f4f9f', { w: 3.3, h: 0.6 }),
+  taco: shop('Little Taco', BUTTER, '#b03a24', { w: 2.7 }),
+  pie: shop('Pie Window', CREAM, '#8f3a4f', { w: 2.8 }),
+  rice: shop('Rice & Greens', CREAM, '#3f6f2f', { w: 3.0 }),
+  ice: shop('Cold Spoon', PLUM, '#ffd9e6', { w: 2.8 }),
+  tacomenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Two for lunch', [['Beans and corn', BUTTER], ['Chicken, lime', '#8fc06a'], ['Hot salsa', RED]], '#24706a', CREAM, BUTTER) },
+  piemenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Today', [['Cherry', RED], ['Apple', '#8fc06a'], ['Pumpkin', '#f08a3a']], '#fff1d6', '#7a2f3a', '#a03a5a') },
+  ricemenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Fill a bowl', [['Salmon', '#f7907a'], ['Egg and peas', BUTTER], ['All the greens', '#8fc06a']], '#2f5a3a', CREAM, '#cfe88f') },
+  icemenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Scoops', [['Huckleberry', '#8a5fc0'], ['Honey', '#f7b04a'], ['Mint', '#8fe3cf']], '#fff1f4', PLUM, PINK) },
+  nuts: { w: 1.7, h: 0.36, k: 250, draw: (x, W, H) => word(x, 'Hot nuts', W / 2, H * 0.5, H * 0.84, CREAM, { side: '#6a3424', fat: 0.05, max: W * 0.95 }) },
+  caps: { w: 1.7, h: 0.36, k: 250, draw: (x, W, H) => word(x, 'Caps & hats', W / 2, H * 0.5, H * 0.8, CREAM, { side: '#24406f', fat: 0.05, max: W * 0.95 }) },
+  days: { w: 1.7, h: 0.36, k: 250, draw: (x, W, H) => word(x, 'Calendars', W / 2, H * 0.5, H * 0.8, INK, { side: '#ffc24a', fat: 0.05, max: W * 0.95 }) },
+  back: { w: 1.1, h: 0.3, k: 280, draw: (x, W, H) => (fill(x, W, H, CREAM), word(x, 'Back soon', W / 2, H * 0.5, H * 0.66, RED, { max: W * 0.86, fat: 0.03 })) },
+  // on the wall of the workshop: a brass plate, polished every week
+  since: { w: 0.9, h: 0.42, k: 300, draw(x, W, H) {
+    fill(x, W, H, '#e0b050');
+    word(x, 'Upkeep', W / 2, H * 0.34, H * 0.4, '#5a3424', { max: W * 0.8, fat: 0.03 }), word(x, 'since 1973', W / 2, H * 0.74, H * 0.26, '#7a4a2f', { max: W * 0.74 });
+  } },
   library: { w: 2.6, h: 0.5, k: 210, draw(x, W, H) {
     PIC.book(x, W * 0.1, H * 0.5, H * 0.8, BUTTER, CREAM);
     word(x, 'Library', W * 0.58, H * 0.5, H * 0.84, CREAM, { side: '#1f3f63', fat: 0.05, max: W * 0.76 });
@@ -63,21 +196,9 @@ export const SIGNS = {
   yarn: shop('Yarn Bowl', CREAM, '#1f5a48', { w: 2.3, h: 0.46 }),
   glasses: shop('Clear View', CREAM, '#2a2092', { w: 2.4, h: 0.46 }),
   climb: shop('Red Rock Gym', CREAM, '#7a2f3a', { w: 3.1, h: 0.5 }),
-  plan: { w: 1.28, h: 1.6, k: 230, draw(x, W, H) {
-    fill(x, W, H, '#2b2458');
-    word(x, 'Sego Court', W / 2, H * 0.075, H * 0.085, BUTTER, { max: W * 0.8, fat: 0.05 });
-    const k = W / 47, X = (u) => W / 2 + u * k, Y = (v) => H * 0.6 + v * k, R = (a, b, c, d, f) => { x.fillStyle = f; x.fillRect(X(a), Y(b), (c - a) * k, (d - b) * k); };
-    for (const [a, b, c, d] of [[-9, -9, 9, 9], [-3.6, 9, 3.6, 17], [-3.6, -15, 3.6, -9], [-15, -3.6, -9, 3.6], [-21, -5.6, -14.5, 5.6], [9, -3.6, 12, 3.6]]) R(a, b, c, d, '#ffe6c2');
-    R(-6.8, -25.5, 6.8, -14.6, '#8fd0a0'), R(12, -7.6, 21, 7.6, '#ff9f7a'), R(-19.4, -5.6, -16.2, 5.6, '#6fc4dc'), R(-19.6, -1.3, -16, 1.3, '#b9703f');
-    [[-9, -11.6, -3.6, -9, '#2f55a0'], [3.6, -11.6, 9, -9, '#3f4bd1'], [-14.5, -7.6, -9, -3.6, '#e8447a'], [-14.5, 3.6, -9, 6, '#c9593f'], [-6, 9, -3.6, 14.4, '#c2406a'], [3.6, 9, 6, 15, '#46a981'], [-9, 9, -6.2, 11.4, '#2f74b5'], [6.2, 9, 9, 11.4, '#b8504c'], [3.6, -14.6, 9.6, -11.8, '#6a4ac0'], [-6, -14.6, -3.6, -11.8, '#1f8f9a'], [-23, -5.6, -21, 5.6, '#a99fd0']].forEach((q) => R(...q));
-    for (const [a, b] of [[-4.6, -4.6], [4.6, -4.6], [4.6, 4.6], [-4.6, 4.6]]) R(a - 0.8, b - 0.8, a + 0.8, b + 0.8, '#b9703f');
-    oval(x, X(0), Y(0), k * 2.4, k * 2.4, '#5f9a6a'), oval(x, X(0), Y(0), k * 1.3, k * 1.3, CREAM);
-    poly(x, [[X(-3), Y(-24.5)], [X(-6), Y(-18)], [X(0), Y(-18)]], '#d9604a');
-    const S = H * 0.044;
-    word(x, 'Tree house', X(0), Y(-27), S, CREAM, { max: W * 0.5 }), word(x, 'Food', X(16.5), Y(0), S, INK, { max: k * 8 });
-    word(x, 'Stream', X(-17.8), Y(-7.6), S, CREAM, { max: W * 0.3 }), word(x, 'Doors', X(0), Y(18.8), S, CREAM, { max: W * 0.3 });
-    oval(x, X(-2.7), Y(8.2), k * 1.0, k * 1.0, RED), word(x, 'You are here', X(0), Y(11.8), S * 0.92, RED, { max: k * 7 });
-  } },
+  // the plan of the mall, wide as the mall is. The red dot stands where the board does
+  plan: planOf(-2.75, 8.3),
+  plan2: planOf(-28.6, -5.9),
   notes: { w: 1.0, h: 0.8, k: 300, draw(x, W, H) {
     fill(x, W, H, '#e0ae74');
     const N = (a, b, w, h, c, t, L) => { x.save(), x.translate(W * a, H * b), x.rotate(t), (x.fillStyle = c), x.fillRect((-w * W) / 2, (-h * H) / 2, w * W, h * H), oval(x, 0, -h * H * 0.42, W * 0.013, W * 0.013, RED), L.forEach((s, i) => word(x, s, 0, h * H * (-0.14 + i * 0.27), h * H * 0.21, INK, { max: w * W * 0.86 })), x.restore(); };

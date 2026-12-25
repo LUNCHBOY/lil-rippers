@@ -5,8 +5,13 @@
 //   room.link(link, id)            a connection. Host: somebody new. Guest: the way to the host
 //   room.on((what, data) => {})    change · battle { session, seats, me, match } · quiet (our battle is gone) · note { what, name } · end { why }
 //   room.set({ ready, name, person, ripper, cord })   leave()          host only: choose({ mode, cup, duel, pick, arena })   start()   kick(id)
-//   room.stroll(bytes)              where we walk about, to everybody (stroll.js). It may get lost. room.onstroll(id, bytes): somebody else's
-//   room.dare(id)                   we want to battle them. When both have said so within DARE, they do. dare { id, busy }: somebody asks us, or cannot now
+//   room.whereabouts(w)            where we are and what we do (where.js). Only what is new travels. room.where(id): the others. Event: where
+//   room.stroll(bytes, id?)        where we walk, to those who are out in the same place, or to one. It may get lost. room.onstroll(id, bytes): theirs
+//   room.show(bytes)               the two in our bowl, to the same people (bout.js). room.onbout(id, bytes): theirs
+//   room.find(id) -> Promise       where they stand right now, or null. room.o.spot(): the same of us
+//   room.dare(id)                  we want to battle them, or yes, we do. room.undare(id): not any more, or no
+//     room.ours.get(id)            { seen, at }: we have asked them. seen: it has been put to them, and from then on they have DARE to answer
+//     room.theirs.get(id)          { yes, at }: they have asked us, or said yes while we were busy. Event: dare { id, how, mine }
 //   room.tick()                    about twenty times a second, also when nobody looks at the page
 //
 // The host keeps the one true list (`doc`) and sends it to everybody whenever it changes. It is plain data, and everything else follows from
@@ -30,17 +35,19 @@ import { CUPS } from '../cup/cups.js';
 import { TO_WIN, ARENAS } from '../words.js';
 import { BattleSession } from './session.js';
 import { KIND } from './wire.js';
+import { cleanWhere, free, OUT } from './where.js';
 import { print } from './print.js';
 export const MOST = 8,
   MODES = ['duel', 'cup'],
   DUELS = ['stay', 'pick'],
   GEARS = ['crown', 'weight', 'tip', 'cord'],
-  SWAP = 20000; // to change parts between two rounds
+  SWAP = 20000, // to change parts between two rounds
+  DARE = 20000; // so long somebody waits for a yes, once their question has been seen
 const BACK = 15000, // somebody who dropped out in a battle has this long. Then a computer player goes on for them
   SEAT = 90000, // and their place in the room is kept this long
   SILENT = 4000,
   LINGER = 12000, // the time to change parts waits this long for people who are not back from their battle
-  DARE = 15000, // so long somebody waits for a yes
+  PATIENT = 600000, // and so long for somebody who battles, or is in a shop
   LOAD = 45000; // a slow computer may need this long until its battle is on screen
 const names = [
   ...BK,
@@ -63,7 +70,8 @@ const person = (o) => {
   return s && { ...s, ready: o.ready === true, bag: bag(o.bag) };
 };
 const isMatch = /^m\d{1,6}$/,
-  isCup = /^r[0-2]m[0-3]$/;
+  isCup = /^r[0-2]m[0-3]$/,
+  isPlace = /^[a-z]{1,16}$/;
 const seat = (o) => {
   const s = checkSeat(o);
   return (
@@ -77,6 +85,9 @@ const seat = (o) => {
     }
   );
 };
+const near = (v) => typeof v === 'number' && Math.abs(v) < 2000;
+/** where somebody says they stand */
+const spot = (o) => (obj(o) && word(o.at, isPlace) && ['x', 'y', 'z', 'yaw'].every((k) => near(o[k])) ? { at: o.at, x: o.x, y: o.y, z: o.z, yaw: o.yaw } : null); // prettier-ignore
 const points = (l) => [0, 1].map((i) => int(l?.[i], 0, 99));
 const match = (o) => {
   const seats = list(o?.seats, 2).map(seat);
@@ -87,6 +98,7 @@ const match = (o) => {
     seed: int(o.seed, 1, 2 ** 31),
     arena: o.arena,
     cup: word(o.cup, isCup),
+    at: word(o.at, isPlace), // two who asked each other battle there. '': nobody has asked anybody, the room began it
     seats,
     on: o.on === true,
     winner: int(o.winner, -1, 1),
@@ -171,7 +183,11 @@ export class Room {
     this.idles = new Map(); // host: how long somebody's battle has not moved on their screen
     this.reports = new Map(); // host: match -> { id: result }
     this.goneAt = new Map();
-    this.dares = new Map(); // host: 'who>whom' -> when
+    this.asks = new Map(); // host: 'who>whom' -> { from, to, yes, at, seen }. seen: when it was put to them, 0: not yet
+    this.ours = new Map();
+    this.theirs = new Map();
+    this.places = new Map(); // id -> where they are
+    this.finds = new Map();
     this.busy = new Map(); // host: who still has a battle on their screen
     this.token = o.token || '';
     this.id = 0;
@@ -287,30 +303,134 @@ export class Room {
   }
   input(id, a) {
     if (a[0] === KIND.WALK) return void (this.who(id) && this.onstroll?.(id, a));
+    if (a[0] === KIND.BOWL) return void (this.who(id) && this.onbout?.(id, a));
     const G = this.game;
     if (G && a[0] === KIND.INPUT && G.seat >= 0 && this.match(G.match)?.seats[1 - G.seat].who === id)
       G.session.packet(a);
   }
-  stroll(a) {
-    if (!this.over) for (const p of this.doc.people) if (p.here && p.id !== this.id) this.send(p.id, a);
+  // ---------- where everybody is ----------
+  where(id) {
+    return this.places.get(id) || null;
   }
+  whereabouts(w) {
+    const text = JSON.stringify((w = cleanWhere(w)));
+    if (this.over || !this.id || !w || text === this.whereIs) return;
+    this.whereIs = text;
+    this.places.set(this.id, w);
+    if (this.hosting) this.placed(this.id, w);
+    else this.up?.l.tell({ t: 'where', w });
+    this.say('where', this.id);
+  }
+  /** host: somebody is somewhere else now, or does something else. It may be what a question was waiting for */
+  placed(id, w) {
+    this.places.set(id, w);
+    for (const q of this.wires.values()) if (q.id !== id) q.l.tell({ t: 'where', id, w });
+    if (id !== this.id) this.say('where', id);
+    this.askTick();
+  }
+  /** out in the same place as we are. Whoever has not said where they are might be */
+  near(id) {
+    const a = this.places.get(this.id),
+      b = this.places.get(id);
+    return !a || !b || (a.at === b.at && OUT.has(b.do));
+  }
+  stroll(a, id = 0) {
+    if (this.over) return;
+    if (id) return void (this.who(id)?.here && this.near(id) && this.send(id, a));
+    for (const p of this.doc.people) if (p.here && p.id !== this.id && this.near(p.id)) this.send(p.id, a);
+  }
+  show(a) {
+    if (!this.over) for (const p of this.doc.people) if (p.here && p.id !== this.id && this.places.has(p.id) && this.near(p.id)) this.send(p.id, a); // prettier-ignore
+  }
+  find(id) {
+    return new Promise((ok) => {
+      const done = (s) => (clearTimeout(t), this.finds.delete(id), ok(s)),
+        t = setTimeout(done, 1500, null);
+      this.finds.get(id)?.(null);
+      this.finds.set(id, done);
+      this.tell(id, { t: 'find' });
+    });
+  }
+  // ---------- two who want to battle ----------
   dare(id) {
+    if (this.over || id === this.id || !this.who(id)?.here) return;
+    this.theirs.delete(id);
+    if (!this.ours.has(id)) this.ours.set(id, { seen: false, at: this.clock() });
+    this.say('dare', { id, how: 'asked' });
     if (this.hosting) this.dared(this.id, id);
     else this.up?.l.tell({ t: 'dare', to: id });
   }
-  /** host: one asks the other. The second one who asks says yes with it */
+  undare(id) {
+    this.theirs.delete(id);
+    this.ours.delete(id);
+    if (this.hosting) this.undared(this.id, id);
+    else this.up?.l.tell({ t: 'undare', to: id });
+    this.say('dare', { id, how: 'back' });
+  }
+  /** what the host says about a question. how: ask (they want to battle us) · yes (they say yes, and now we are free) · seen (ours is before
+   *  them) · wait (they are busy, they see it later) · late · no (off, for whatever reason) · cup (not while a cup is on) · go (it begins) */
+  heard(id, how) {
+    const mine = this.ours.has(id);
+    if (how === 'ask' || how === 'yes') {
+      this.theirs.set(id, { yes: how === 'yes', at: this.clock() });
+      if (how === 'yes') this.ours.delete(id);
+    } else if (how === 'seen') this.ours.set(id, { seen: true, at: this.clock() });
+    else if (how === 'wait') this.ours.set(id, { seen: false, at: this.clock() }), this.theirs.delete(id);
+    else this.ours.delete(id), this.theirs.delete(id);
+    this.say('dare', { id, how, mine });
+  }
+  hint(to, id, how) {
+    if (to === this.id) this.heard(id, how);
+    else this.wires.get(to)?.l.tell({ t: 'dare', id, how });
+  }
+  /** host: nothing is on their screen that a battle would tear them out of */
+  free(id) {
+    return !!this.who(id)?.here && !this.fighting(id) && free(this.where(id));
+  }
+  fighting(id) {
+    return this.doc.matches.some((m) => m.on && m.seats.some((s) => s.who === id && !s.bot));
+  }
+  get cupOn() {
+    return this.doc.mode === 'cup' && !!this.doc.cup && this.cup?.champion == null;
+  }
+  /** host: one asks the other. The second one who asks says yes with it. When both have their hands free it begins. If not, the yes is kept
+   *  until the first one is free, and then it is they who are asked: nobody is ever taken out of something else */
   dared(from, to) {
-    const say = (id, m) => (id === this.id ? this.say('dare', m) : this.wires.get(id)?.l.tell({ t: 'dare', ...m })),
-      cup = this.doc.mode === 'cup' && this.doc.cup && this.cup?.champion == null,
-      taken = (id) => this.doc.matches.some((m) => m.on && m.seats.some((s) => s.who === id && !s.bot)),
-      now = this.clock();
     if (from === to || !this.who(from)?.here || !this.who(to)?.here) return;
-    if (cup || taken(from) || taken(to)) return void say(from, { id: to, busy: true });
-    if (now - (this.dares.get(to + '>' + from) ?? -1e9) > DARE) {
-      this.dares.set(from + '>' + to, now);
-      return void say(to, { id: from, busy: false });
+    if (this.cupOn) return void this.hint(from, to, 'cup');
+    if (this.asks.has(from + '>' + to)) return;
+    const yes = this.asks.delete(to + '>' + from);
+    if (yes && this.free(from) && this.free(to)) return this.together(to, from);
+    this.asks.set(from + '>' + to, { from, to, yes, at: this.clock(), seen: 0 });
+    if (!this.free(to)) this.hint(from, to, 'wait');
+    this.askTick();
+  }
+  undared(from, to) {
+    if (this.asks.delete(from + '>' + to)) this.hint(to, from, 'no');
+    if (this.asks.delete(to + '>' + from)) this.hint(to, from, 'no');
+  }
+  /** host: whoever is free now sees what they have been asked. Whoever got busy meanwhile sees it again later */
+  askTick() {
+    if (!this.asks.size) return;
+    const now = this.clock();
+    for (const [k, q] of [...this.asks]) {
+      const { from, to } = q,
+        stop = (how) => (this.asks.delete(k), this.hint(from, to, how), this.hint(to, from, 'no'));
+      if (!this.who(from)?.here || !this.who(to)?.here || this.cupOn) stop(this.cupOn ? 'cup' : 'no');
+      else if (!q.seen) {
+        if (now - q.at > PATIENT) stop('late');
+        else if (this.free(to)) (q.seen = now), this.hint(to, from, q.yes ? 'yes' : 'ask'), this.hint(from, to, 'seen');
+      } else if (!this.free(to)) (q.seen = 0), this.hint(from, to, 'wait');
+      else if (now - q.seen > DARE) stop('late');
     }
-    for (const k of [...this.dares.keys()]) if (k.split('>').some((q) => +q === from || +q === to)) this.dares.delete(k);
+  }
+  /** host: both want to. In the place of the one who said yes */
+  together(a, b) {
+    // what others have asked the two stands: they see it again afterwards
+    this.asks.delete(a + '>' + b);
+    this.asks.delete(b + '>' + a);
+    this.hint(a, b, 'go');
+    this.hint(b, a, 'go');
     // others may be in the middle of theirs. What is long over goes, but not the last ones: somebody may still look at the end
     const d = this.doc,
       { arena, seed } = d;
@@ -319,9 +439,19 @@ export class Room {
       if (i < 0) break;
       d.matches.splice(i, 1);
     }
-    this.deal([to, from].map((id) => ({ ...this.who(id), who: id })), { seed, arena: arena || ARENAS[seed % ARENAS.length] }); // prettier-ignore
+    this.deal([a, b].map((id) => ({ ...this.who(id), who: id })), { seed, arena: arena || ARENAS[seed % ARENAS.length], at: this.where(b)?.at || this.where(a)?.at || 'home' }); // prettier-ignore
     d.seed = this.dice();
-    for (const id of [from, to]) this.who(id).ready = false;
+    for (const id of [a, b]) this.who(id).ready = false;
+    this.changed();
+  }
+  /** host: it began on somebody's screen just when they had begun something else. Then it never was, and they are asked again afterwards */
+  called(id, m) {
+    const q = this.match(m),
+      other = q?.on && q.at && q.seats.find((s) => s.who !== id && !s.bot)?.who;
+    if (!other || !q.seats.some((s) => s.who === id && !s.bot)) return;
+    this.doc.matches.splice(this.doc.matches.indexOf(q), 1);
+    this.asks.set(other + '>' + id, { from: other, to: id, yes: true, at: this.clock(), seen: 0 });
+    this.hint(other, id, 'wait');
     this.changed();
   }
   /** more than a person, or this game, could mean to send in a second */
@@ -374,6 +504,7 @@ export class Room {
     this.goneAt.delete(id);
     this.idles.delete(id);
     w.l.tell({ t: 'welcome', id, token: this.tokens[id], host: this.id });
+    for (const [q, at] of this.places) if (q !== id) w.l.tell({ t: 'where', id: q, w: at });
     const c = this.doc.cup;
     if (c && this.leftCup(id) && !this.playing) c.acts.push({ type: 'back', human: id });
     this.note(was ? 'back' : 'joined', id);
@@ -396,8 +527,14 @@ export class Room {
       if (r >= 0 && r < 5000) this.pings[id] = Math.round(this.pings[id] ? this.pings[id] * 0.7 + r * 0.3 : r);
       this.idles.set(id, int(m.idle, 0, 1e6));
       this.busy.set(id, m.busy === true);
+      w.has = m.has;
     } else if (m.t === 'dare' && isId(m.to)) this.many(w, 'dare', 4) || this.dared(id, m.to);
-    else if (m.t === 'fit') this.fitted(id, m, this.many(w, 'fit', 8));
+    else if (m.t === 'undare' && isId(m.to)) this.many(w, 'dare', 4) || this.undared(id, m.to);
+    else if (m.t === 'called') this.many(w, 'dare', 4) || this.called(id, m.m);
+    else if (m.t === 'where') {
+      const q = cleanWhere(m.w);
+      if (q && !this.many(w, 'where', 8)) this.placed(id, q);
+    } else if (m.t === 'fit') this.fitted(id, m, this.many(w, 'fit', 8));
     else if (m.t === 'result') this.report(id, m);
     else if (m.t === 'quit') this.replace(id);
     else if (m.t === 'bye') this.remove(id);
@@ -424,6 +561,7 @@ export class Room {
     this.goneAt.set(id, this.clock());
     this.note('away', id);
     this.changed();
+    this.askTick();
   }
   remove(id, what = 'left') {
     const i = this.doc.people.findIndex((p) => p.id === id);
@@ -438,8 +576,10 @@ export class Room {
     delete this.tokens[id];
     this.goneAt.delete(id);
     this.wires.delete(id);
+    this.places.delete(id);
     w?.l.close(what);
     this.changed();
+    this.askTick();
   }
   inCup(id) {
     return !!this.doc.cup?.humans.some((h) => h.id === id);
@@ -637,11 +777,11 @@ export class Room {
     }
     if (this.doc.cup.acts.at(-1)?.type !== 'settle') this.doc.cup.acts.push({ type: 'settle' });
   }
-  deal(seats, { seed, arena, cup = '' }) {
+  deal(seats, { seed, arena, cup = '', at = '' }) {
     const n = (this.doc.count = (this.doc.count % 60000) + 1);
     // the same shape everybody else will see after checking it
     this.doc.matches.push(
-      match(copy({ id: 'm' + n, n, seed, arena, cup, seats, on: true, winner: -1, points: [0, 0] })),
+      match(copy({ id: 'm' + n, n, seed, arena, cup, at, seats, on: true, winner: -1, points: [0, 0] })),
     );
     this.idles.clear();
     this.dealtAt = this.clock();
@@ -673,7 +813,7 @@ export class Room {
       // two computers that worked out something else, in spite of everything: it does not count. Again, from the start
       this.note('again', 0);
       const i = this.doc.matches.indexOf(m);
-      this.deal(m.seats, { seed: this.dice(), arena: m.arena, cup: m.cup });
+      this.deal(m.seats, { seed: this.dice(), arena: m.arena, cup: m.cup, at: m.at });
       this.doc.matches[i] = this.doc.matches.pop();
       return this.changed();
     }
@@ -738,14 +878,18 @@ export class Room {
       this.lost = null;
       this.fresh = true;
       w.id = isId(m.host) ? m.host : 1;
+      this.again();
       this.say('welcome');
     } else if (m.t === 'room') this.gotDoc(m.doc);
     else if (m.t === 'keys') this.keys = { tokens: obj(m.tokens) || {}, next: int(m.next, 2, 1e6), mail: obj(m.mail) };
     else if (m.t === 'p') {
       if (obj(m.pings)) this.pings = Object.fromEntries(Object.entries(m.pings).slice(0, MOST).map(([k, v]) => [+k, int(v, 0, 9999)])); // prettier-ignore
-      w.l.tell({ t: 'q', a: +m.a || 0, idle: this.idle, busy: !!this.game });
-    } else if (m.t === 'dare' && isId(m.id)) this.say('dare', { id: m.id, busy: m.busy === true });
-    else if (m.t === 'nofit') this.note('nofit', this.id, { why: word(m.why, /^[a-z]{1,12}$/) });
+      w.l.tell({ t: 'q', a: +m.a || 0, idle: this.idle, busy: !!this.game, has: this.stamp });
+    } else if (m.t === 'dare' && isId(m.id)) this.heard(m.id, word(m.how, /^[a-z]{1,8}$/));
+    else if (m.t === 'where' && isId(m.id) && m.id !== this.id) {
+      const q = cleanWhere(m.w);
+      if (q) this.places.set(m.id, q), this.say('where', m.id);
+    } else if (m.t === 'nofit') this.note('nofit', this.id, { why: word(m.why, /^[a-z]{1,12}$/) });
     else if (m.t === 'no') this.finish(word(m.why, /^[a-z]{1,12}$/) || 'no');
     else if (m.t === 'bye') this.hostGone('bye');
     else if (m.t === 'via' && isId(m.from) && obj(m.m)) this.fromPeer(m.from, m.m);
@@ -760,11 +904,23 @@ export class Room {
     if (!d || d.term < this.doc.term || (d.term === this.doc.term && d.rev < this.doc.rev)) return;
     if (this.id && !d.people.some((p) => p.id === this.id)) return;
     this.doc = d;
+    for (const l of [this.places, this.ours, this.theirs]) for (const id of l.keys()) if (!this.who(id)) l.delete(id);
     if (d.swap) this.swapEnd = this.clock() + d.swap.left;
     const me = this.who(this.id);
     if (me) this.me.ready = me.ready;
     this.mesh();
     this.follow();
+  }
+  /** whoever is the host now does not know yet where we are, and whom we have asked */
+  again() {
+    this.whereIs = '';
+    const w = this.places.get(this.id);
+    if (w) this.whereabouts(w);
+    if (!this.hosting) for (const id of this.ours.keys()) this.up?.l.tell({ t: 'dare', to: id });
+  }
+  /** which list we have */
+  get stamp() {
+    return this.doc.term + '.' + this.doc.rev;
   }
   /** straight wires to the other guests. The one with the lower number calls */
   mesh() {
@@ -799,7 +955,11 @@ export class Room {
         w = this.wire(id, false, m.n | 0);
       }
       Promise.resolve(w.l.hear?.(m.m)).catch((e) => console.warn('net:', e.message));
-    } else if (m.t === 's' && obj(m.q)) {
+    } else if (m.t === 'find') {
+      const s = this.o.spot?.() || null;
+      if (!(this.asked_?.get(id) > this.clock() - 300)) (this.asked_ ||= new Map()).set(id, this.clock()), this.tell(id, { t: 'found', s }); // prettier-ignore
+    } else if (m.t === 'found') this.finds.get(id)?.(spot(m.s));
+    else if (m.t === 's' && obj(m.q)) {
       const G = this.game,
         q = this.match(m.m);
       if (!G || !q || G.match !== m.m) return;
@@ -831,6 +991,7 @@ export class Room {
       this.lost = null;
       this.gotDoc(m.doc);
       this.up.l.tell({ t: 'me', me: this.me });
+      this.again();
       this.note('newhost', id);
     }
   }
@@ -862,7 +1023,12 @@ export class Room {
       } else if (m) this.quiet();
       else if (q.on) this.look();
     }
-    if (m && !this.game && this.left !== m.id)
+    if (m && !this.game && this.left !== m.id && m.at && this.o.busy?.()) {
+      // they said yes, and in that very moment we have begun something else. We are not torn out of it
+      this.left = m.id;
+      if (this.hosting) queueMicrotask(() => this.called(this.id, m.id));
+      else this.up?.l.tell({ t: 'called', m: m.id });
+    } else if (m && !this.game && this.left !== m.id)
       this.open(
         m,
         m.seats.findIndex((s) => s.who === this.id && !s.bot),
@@ -995,6 +1161,7 @@ export class Room {
     this.tokens = { ...(this.keys?.tokens || {}), [this.id]: this.token };
     this.next = Math.max(this.keys?.next || 0, ...this.doc.people.map((p) => p.id + 1));
     this.pings = {};
+    this.asks.clear();
     this.dealtAt = this.swapAt = now;
     for (const p of this.doc.people) {
       if (p.id === this.id || (this.wires.has(p.id) && p.id !== old)) continue;
@@ -1005,6 +1172,8 @@ export class Room {
     this.o.open?.(this.keys?.mail);
     this.note('youhost', this.id);
     this.changed();
+    this.again();
+    for (const id of [...this.ours.keys()]) this.dared(this.id, id);
     this.bring();
     this.say('host');
   }
@@ -1069,9 +1238,9 @@ export class Room {
       this.pingAt = now;
       for (const w of this.wires.values()) w.l.tell({ t: 'p', a: Math.round(now), pings: this.pings });
       this.say('pings');
-      // now and then the whole list again, for whoever missed that somebody else is the host now
+      // the whole list again, for whoever has not got it: they may have missed that somebody else is the host now
       if ((this.pingN = (this.pingN || 0) + 1) % 4 === 0 && (this.timed(), true))
-        for (const w of this.wires.values()) w.l.tell({ t: 'room', doc: this.doc });
+        for (const w of this.wires.values()) if (w.has !== this.stamp) w.l.tell({ t: 'room', doc: this.doc });
     }
     for (const [id, w] of [...this.wires])
       if (now - w.at > SILENT) this.wires.delete(id), w.l.close('silent'), this.away(id);
@@ -1091,6 +1260,7 @@ export class Room {
         }
     }
     for (const [id, t] of this.goneAt) if (now - t > SEAT) this.remove(id);
+    this.askTick();
     this.swapTick(now);
   }
 }

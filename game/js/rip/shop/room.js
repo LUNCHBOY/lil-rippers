@@ -2,11 +2,15 @@
 //
 //   const room = new Room(R, goods);  scene.add(room.root)
 //   room.turn(i)         slide the shelves until shelf i stands behind the counter       room.at (0..5, moving)
+//   room.side(looks)     the shelves go up into the ceiling, behind them is the wall with the looks. Built when it is first asked for
+//   room.hang(sheet, way)   takes the sheet off that wall and brings the next one    room.pin(sheet, p, canvas) a picture on it
 //   room.update(dt, t)   the fan, the cat's paw, the little top in its bowl, the lamps
 //   room.stand           a group on the counter: what is being looked at goes in here     room.stock(slot, id) the thing on the shelf
+//   room.spot(slot, id, out)   where one thing is in the room, on a shelf or on the sheet. false: nowhere to be seen
 import { THREE } from '../../render.js';
 import { paint } from '../../paint.js';
 import { Build, V, art, sheet, words, place } from './kit.js';
+import { isLook } from './logic.js';
 const T2 = Math.PI * 2;
 export const SHELVES = [
   { slot: 'crown', name: 'Crowns', back: '#f0a878', tone: '#f2552c' },
@@ -15,6 +19,19 @@ export const SHELVES = [
   { slot: 'tip', name: 'Tips', back: '#efc56c', tone: '#ffd56b' },
   { slot: 'cord', name: 'Cords', back: '#ee96ab', tone: '#e8447a' },
 ];
+/** the other side of the shop: one wall, and a sheet for each kind of look */
+export const RACKS = [
+  { slot: 'pattern', name: 'Patterns', back: '#f3b3a0', tone: '#ff7a59' },
+  { slot: 'sticker', name: 'Stickers', back: '#f6d58c', tone: '#ffd56b' },
+  { slot: 'finish', name: 'Finishes', back: '#a9dccf', tone: '#8fe3cf' },
+  { slot: 'trail', name: 'Trails', back: '#a9cdec', tone: '#8fd0ee' },
+  { slot: 'topper', name: 'Toppers', back: '#c9bbea', tone: '#b9a5e8' },
+];
+/** what a shelf of real things holds. The rest is only in the row below */
+const FULL = 10,
+  /** the sheet: middle, width, height in metres, its picture in px, how far it goes to be out of sight, and how high the shelves go */
+  SHEET = { x: -0.12, y: 1.62, w: 1.66, h: 1.1, px: 1024, py: 680, off: 3.4 },
+  HIGH = 2.4;
 export const SIZE = { x: 2.45, back: -1.72, front: 4.3, h: 2.85, bay: 1.72, top: 0.94 };
 const WOOD = '#a4552f',
   WOOD2 = '#c9723c',
@@ -201,6 +218,8 @@ export class Room {
     this.want = 0;
     this.speed = 0;
     this.t = 0;
+    this.up = this.rise = 0;
+    this.racks = null;
     this.shell();
     this.counter();
     this.bits();
@@ -557,6 +576,8 @@ export class Room {
       D = 0.42,
       ROWS = [0.98, 1.36, 1.74, 2.08];
     this.things = {};
+    this.gear = new THREE.Group();
+    this.root.add(this.gear);
     this.bays = SHELVES.map((S, i) => {
       const g = new THREE.Group(),
         b = new Build(),
@@ -579,7 +600,7 @@ export class Room {
         words(x, S.name.toUpperCase(), w / 2, h / 2 + 3, w * 0.86, 84, '#1e1b45', { lean: 0 });
       }), [0, 2.17, D + 0.03], { rot: [0, 0, -0.02] }); // prettier-ignore
       // goods on the two rows you look at, the rest of the shop round them
-      const list = goods[S.slot] || [],
+      const list = (goods[S.slot] || []).filter((p) => !p.given && !p.hidden).slice(0, FULL),
         half = Math.ceil(list.length / 2);
       list.forEach((p, k) => {
         const row = k < half ? 1 : 0,
@@ -604,10 +625,138 @@ export class Room {
       for (let k = 0; k < 3; k++) capsule(b, 0.062, TOYS[(k * 4 + i) % 9], [W / 2 - 0.13 - k * 0.135, ROWS[3], 0.22], [rnd(), rnd() * 3, 0.3]); // prettier-ignore
       g.add(b.mesh({ gloss: 0.1 }), glass.mesh({ kind: 'glass', opacity: 0.2, shadow: false }), label);
       g.position.z = back + 0.12;
-      this.root.add(g);
+      this.gear.add(g);
       return g;
     });
     this.lay();
+  }
+  /** the wall behind the shelves: a pegboard, the tools somebody paints with, and one big sheet of pictures */
+  wall() {
+    const { x, back } = SIZE,
+      b = new Build(),
+      glass = new Build(),
+      rnd = dice(409),
+      z = back + 0.03,
+      g = (this.racks = new THREE.Group());
+    b.box([x * 2 - 0.3, 1.5, 0.03], '#d98a55', [0, 1.62, z]);
+    b.box([x * 2 - 0.3, 0.94, 0.34], '#8a4430', [0, 0.47, z + 0.17]);
+    b.box([x * 2 - 0.3, 0.035, 0.36], WOOD2, [0, 0.95, z + 0.18]);
+    // the rod the sheet hangs on
+    b.cyl(0.014, 0.014, x * 2 - 0.3, '#ffd56b', [0, 2.225, z + 0.1], { rot: [0, 0, Math.PI / 2], n: 10 });
+    // left and right of the sheet: brushes, rolls of tape and ribbon, paint
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const at = [s * (1.12 + i * 0.27), 1.95 - (i % 2) * 0.06, z + 0.07],
+          c = TOYS[(i * 2 + (s > 0 ? 3 : 0)) % 9];
+        b.cyl(0.095, 0.095, 0.09, c, at, { rot: [Math.PI / 2, 0, 0], n: 26 });
+        b.cyl(0.05, 0.05, 0.1, CREAM, at, { rot: [Math.PI / 2, 0, 0], n: 20 });
+        b.box([0.05, 0.2 + i * 0.05, 0.012], c, [at[0] + 0.07, at[1] - 0.12 - i * 0.025, z + 0.09], { r: 0.003 });
+      }
+      for (let i = 0; i < 4; i++) {
+        const px = s * (1.08 + i * 0.2);
+        b.box([0.022, 0.3, 0.018], TOYS[(i * 3 + 1) % 9], [px, 1.44, z + 0.04], { r: 0.006 });
+        b.box([0.046, 0.05, 0.026], '#ffd56b', [px, 1.275, z + 0.04], { r: 0.004 });
+        b.box([0.06, 0.09, 0.028], i % 2 ? CREAM : TOYS[(i * 3 + 1) % 9], [px, 1.21, z + 0.04], { r: 0.012 });
+      }
+    }
+    for (let i = 0; i < 17; i++) {
+      const px = -x + 0.32 + i * 0.27;
+      if (i % 4 === 2) jar(b, glass, 0.07, 0.17, [px, 0.968, z + 0.2], rnd);
+      else tin(b, 0.075, 0.13 + (i % 3) * 0.02, TOYS[(i * 5) % 9], TOYS[(i * 5 + 4) % 9], [px, 0.968, z + 0.2]);
+    }
+    g.add(b.mesh({ gloss: 0.1 }), glass.mesh({ kind: 'glass', opacity: 0.2, shadow: false }));
+    this.map = art(SHEET.px, SHEET.py, () => {});
+    this.paper = sheet([SHEET.w, SHEET.h], this.map, [0, 0, 0]);
+    this.hung = new THREE.Group();
+    const clip = new Build();
+    for (const s of [-1, 1]) clip.box([0.05, 0.09, 0.03], '#4a2747', [s * SHEET.w * 0.4, SHEET.h / 2 + 0.012, 0.005], { r: 0.006 }); // prettier-ignore
+    this.hung.add(this.paper, clip.mesh());
+    this.hung.position.set(SHEET.x, SHEET.y, z + 0.13);
+    this.gone = 0; // where the sheet is on its rod
+    this.leaving = null;
+    g.add(this.hung);
+    this.root.add(g);
+  }
+  side(looks, now) {
+    if (looks && !this.racks) this.wall();
+    this.up = looks ? 1 : 0;
+    if (now) this.rise = this.up;
+    this.raise();
+  }
+  raise() {
+    this.gear.position.y = this.rise * HIGH;
+    this.gear.visible = this.rise < 0.995;
+    if (this.racks) this.racks.visible = this.rise > 0.005;
+  }
+  /** next: { rack, items: [[p, hidden]], pics: new Map() }. way: 1 it comes from the right, -1 from the left, 0 it is simply there */
+  hang(next, way = 0) {
+    this.next = next;
+    if (!way) return this.draw(next);
+    this.leaving = way;
+  }
+  draw(q) {
+    const { px: W, py: H } = SHEET,
+      x = this.map.image.getContext('2d'),
+      n = Math.max(1, q.items.length),
+      top = 124,
+      cols = n <= 5 ? n : n <= 12 ? Math.ceil(n / 2) : n <= 21 ? Math.ceil(n / 3) : Math.ceil(n / 4),
+      rows = Math.ceil(n / cols),
+      cell = Math.min((W - 56) / cols, (H - top - 24) / rows, 300);
+    this.shown = q;
+    q.at = new Map();
+    x.fillStyle = q.rack.back;
+    x.fillRect(0, 0, W, H);
+    x.fillStyle = q.rack.tone;
+    x.fillRect(0, 0, W, 104);
+    words(x, q.rack.name.toUpperCase(), W / 2, 56, W * 0.8, 88, '#1e1b45', { lean: 0 });
+    q.items.forEach(([p, dark], i) => {
+      const row = Math.floor(i / cols),
+        inRow = row === rows - 1 ? n - row * cols : cols,
+        cx = W / 2 + ((i % cols) - (inRow - 1) / 2) * cell,
+        cy = top + (H - top - 24 - rows * cell) / 2 + (row + 0.5) * cell,
+        a = cell * 0.45;
+      x.fillStyle = dark ? '#8a7cc4' : CREAM;
+      x.fillRect(cx - a, cy - a, a * 2, a * 2);
+      q.at.set(p, [cx, cy, a]);
+    });
+    q.dark = new Map(q.items);
+    for (const [p, c] of q.pics) this.stick(p, c);
+    this.map.needsUpdate = true;
+  }
+  stick(p, c) {
+    const at = this.shown.at.get(p);
+    if (!at) return;
+    const x = this.map.image.getContext('2d');
+    // hidden looks are drawn in a light tone, for dark ground. This card is light
+    if (this.shown.dark.get(p) && isLook(p)) x.filter = 'brightness(.42)';
+    x.drawImage(c, at[0] - at[2], at[1] - at[2], at[2] * 2, at[2] * 2);
+    x.filter = 'none';
+  }
+  pin(on, p, canvas) {
+    on.pics.set(p, canvas);
+    if (this.shown !== on) return;
+    this.stick(p, canvas);
+    this.wet = true;
+  }
+  /** called when no more pictures are coming for now: they go to the graphics card together */
+  dry() {
+    if (this.wet) this.map.needsUpdate = true;
+    this.wet = false;
+  }
+  spot(slot, id, out) {
+    if (!this.up) {
+      const h = this.things[slot + ' ' + id];
+      if (h) h.getWorldPosition(out).y += 0.1;
+      return !!h;
+    }
+    for (const [p, [x, y]] of this.shown?.at || [])
+      if (p.slot === slot && p.id === id) {
+        out.set((x / SHEET.px - 0.5) * SHEET.w, (0.5 - y / SHEET.py) * SHEET.h, 0.02);
+        this.hung.updateWorldMatrix(true, false);
+        out.applyMatrix4(this.hung.matrixWorld);
+        return true;
+      }
+    return false;
   }
   /** puts the bays where the slide has got to. They go round in a ring behind the walls */
   lay() {
@@ -637,6 +786,27 @@ export class Room {
     this.speed += ((this.want - this.at) * 70 - this.speed * 11.5) * dt;
     this.at += this.speed * dt;
     if (Math.abs(this.speed) > 1e-4) this.lay();
+    if (this.rise !== this.up) {
+      this.rise += Math.sign(this.up - this.rise) * Math.min(Math.abs(this.up - this.rise), dt / 0.42);
+      this.gear.position.y = this.rise ** 2 * (3 - 2 * this.rise) * HIGH;
+      this.gear.visible = this.rise < 0.995;
+      this.racks.visible = this.rise > 0.005;
+    }
+    if (this.racks?.visible) {
+      // off its rod to one side, and the next one in from the other
+      if (this.leaving) {
+        this.gone -= this.leaving * dt * 17;
+        if (Math.abs(this.gone) > SHEET.off) {
+          this.gone = this.leaving * SHEET.off;
+          this.leaving = null;
+          this.draw(this.next);
+        }
+      } else if (this.gone) {
+        this.gone *= Math.exp(-13 * dt);
+        if (Math.abs(this.gone) < 0.001) this.gone = 0;
+      }
+      this.hung.position.x = SHEET.x + this.gone;
+    }
     this.fan.rotation.y = -0.35 + Math.sin(t * 0.5) * 0.5;
     this.blades.rotation.z = -t * 9;
     this.paw.rotation.x = 0.25 + Math.max(0, Math.sin(t * 2.2)) * -0.75;

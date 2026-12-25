@@ -90,7 +90,8 @@ void main(){ float d=length((v-uAt)*vec2(uAsp,1.))-uR,w=fwidth(d)+1e-5; o=vec4(u
     const fx = this.fx,
       b = fx.battle,
       s = stageOf(b),
-      on = s === 1 || s === 2,
+      lord = fx.entrance, // a Riplord comes: the same dark, and an edge in the colour of their region that stays
+      on = s === 1 || s === 2 || !!lord?.on,
       soft = !fx.bright;
     this.now = s;
     this.since = s === 3 ? this.since + dt : 0;
@@ -100,7 +101,12 @@ void main(){ float d=length((v-uAt)*vec2(uAsp,1.))-uR,w=fwidth(d)+1e-5; o=vec4(u
     this.lamps(!on || this.k < 1);
     const k = this.k,
       q = this.u;
-    this.sheet.visible = this.edge.visible = k > 0;
+    this.sheet.visible = k > 0;
+    this.edge.visible = k > 0 || !!lord;
+    if (lord && !s) {
+      this.e.uFrom.value = BOWL.r * (1 - WIDE * (0.3 + 0.35 * k));
+      this.e.uC.value = lord.ink;
+    }
     if (!k) return;
     q.uAsp.value = innerWidth / innerHeight;
     if (on) {
@@ -110,6 +116,7 @@ void main(){ float d=length((v-uAt)*vec2(uAsp,1.))-uR,w=fwidth(d)+1e-5; o=vec4(u
     // softened: no eye that shuts, the light is only turned down
     q.uR.value = soft ? -1 : k >= 1 ? -1 : FAR * (on ? (1 - k) ** 1.6 : 1 - k * k);
     q.uA.value = soft ? SOFT * k : DARK;
+    if (lord && !s) return;
     const h = on && !soft && !fx.calm ? this.beat(b.bag.sudden) : 0;
     this.e.uFrom.value = BOWL.r * (1 - WIDE * k * (0.42 + 0.58 * h));
     this.e.uC.value = this.colours[h > 0.45 ? 1 : 0];

@@ -3,7 +3,8 @@
 //   close by it is only their shadow: one draw a shadow picture, not three. It has no colour then
 //
 //   const j = new Joined(actor.body)       once the body is there (ready(body))
-//   j.show('off' | 'shadow' | 'body' | 'all', shade)      all: with a face that no longer moves. shade: it throws a shadow
+//   j.show('off' | 'shadow' | 'body' | 'all' | 'small' | 'tiny', shade)      all: with a face that no longer moves. shade: it throws a shadow
+//          small, tiny: the same with far fewer triangles (30 000, 5 000, 1 500), for whoever is only as large as a thumb
 import { THREE } from '../../render.js';
 import { paint } from '../../paint.js';
 import { BONES, INDEX } from '../../anim/skeleton.js';
@@ -59,11 +60,13 @@ function join(body, parts) {
     F = new Uint32Array(t);
   let v = 0,
     f = 0,
-    noFace = 0;
+    noFace = 0,
+    skin = 0,
+    face = 0;
   for (const { k, g, bone, at, down } of list) {
     const { position: p, normal: o, color: c, ao, skinIndex: j, skinWeight: w, uv } = g.attributes,
       m = p.count;
-    if (k === 'face') noFace = f;
+    if (k === 'face') (noFace = f), (face = v);
     for (let i = 0; i < m; i++) {
       let x = p.getX(i),
         y = p.getY(i),
@@ -107,6 +110,7 @@ function join(body, parts) {
     const l = g.index ? g.index.count : m;
     for (let i = 0; i < l; i++) F[f + i] = v + (g.index ? g.index.getX(i) : i);
     v += m;
+    if (k === 'skin') skin = v;
     f += l;
   }
   const g = new THREE.BufferGeometry(),
@@ -120,7 +124,51 @@ function join(body, parts) {
   if (U) set('uv', U, 2);
   g.setIndex(new THREE.BufferAttribute(F, 1));
   g.boundingSphere = ball;
-  return { g, noFace, all: f };
+  return { g, noFace, all: f, skin, face };
+}
+/** the same skin with fewer corners: all that lie in one little cube become one of them. Nothing new is stored but the list of triangles, and
+ *  the bones move it as before. size: of the cube, in metres */
+function coarse({ g, skin, face }, whole) {
+  let size = whole;
+  const { array: F } = g.index,
+    { array: P } = g.attributes.position,
+    { array: N } = g.attributes.normal,
+    { array: C } = g.attributes.color,
+    worn = new Set(),
+    n = P.length / 3,
+    to = new Uint32Array(n),
+    met = new Map(),
+    out = [],
+    cell = (v) => Math.round(v / size) + 256,
+    at = (x, y, z) => (cell(x) * 512 + cell(y)) * 512 + cell(z);
+  // skin under clothes and hair is left out, or it would come through where they became flatter
+  for (let i = skin, p = skin * 3; i < face; i++, p += 3) worn.add(at(P[p], P[p + 1], P[p + 2]));
+  const under = (i) => {
+    size = whole;
+    if (i >= skin) return false;
+    const p = i * 3;
+    for (let k = 0; k < 3; k++) if (worn.has(at(P[p] + N[p] * size * k * 0.6, P[p + 1] + N[p + 1] * size * k * 0.6, P[p + 2] + N[p + 2] * size * k * 0.6))) return true; // prettier-ignore
+    return false;
+  };
+  for (let i = 0, p = 0; i < n; i++, p += 3) {
+    // eyes, brows and a smile are small
+    size = i < face ? whole : whole * 0.3;
+    // front and back of a sleeve do not become one
+    const side = (N[p] > 0) + 2 * (N[p + 2] > 0),
+      // nor two colours: stripes stay stripes
+      hue = ((C[p] >> 14) * 4 + (C[p + 1] >> 14)) * 4 + (C[p + 2] >> 14),
+      key = (at(P[p], P[p + 1], P[p + 2]) * 4 + side) * 256 + hue * 4 + (i < skin ? 1 : i < face ? 0 : 2),
+      one = met.get(key);
+    if (one === undefined) met.set(key, (to[i] = i));
+    else to[i] = one;
+  }
+  for (let i = 0; i < F.length; i += 3) {
+    const a = to[F[i]],
+      b = to[F[i + 1]],
+      c = to[F[i + 2]];
+    if (a !== b && b !== c && c !== a && !(under(a) && under(b) && under(c))) out.push(a, b, c);
+  }
+  return new THREE.BufferAttribute(new Uint32Array(out), 1);
 }
 export class Joined {
   constructor(body) {
@@ -129,8 +177,11 @@ export class Joined {
     this.has = PARTS.filter((k) => this.parts[k].visible);
     this.worn = [];
     for (const b of body.bones.list) for (const m of b.children) if (m.isMesh) this.worn.push(m);
-    const { g, noFace, all } = join(body, this.parts);
+    const whole = join(body, this.parts),
+      { g, noFace, all } = whole;
     this.n = [noFace, all];
+    this.fine = g.index;
+    this.rough = { small: coarse(whole, 0.026), tiny: coarse(whole, 0.058) };
     this.paint = material(body.look.light ? 1 : 0, this.parts.cloth.material.map);
     ghost ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
     const m = (this.mesh = new THREE.SkinnedMesh(g, this.paint));
@@ -158,12 +209,14 @@ export class Joined {
     m.castShadow = shade;
     if (how === this.now) return;
     this.now = how;
-    const far = how === 'body' || how === 'all';
+    const rough = this.rough[how],
+      far = how === 'body' || how === 'all' || !!rough;
     m.visible = how !== 'off';
     m.userData.veil = !far; // a shadow does not turn see-through with them
     m.material = far ? this.paint : ghost;
-    m.geometry.setDrawRange(0, this.n[how === 'all' ? 1 : 0]);
-    for (const k of this.has) parts[k].visible = k === 'face' ? how !== 'all' : !far;
+    if (m.geometry.index !== (rough || this.fine)) m.geometry.setIndex(rough || this.fine);
+    m.geometry.setDrawRange(0, rough ? Infinity : this.n[how === 'all' ? 1 : 0]);
+    for (const k of this.has) parts[k].visible = k === 'face' ? how !== 'all' && !rough : !far;
     for (const w of this.worn) w.visible = !far;
   }
   dispose() {

@@ -9,6 +9,7 @@ import { Build } from '../shop/kit.js';
 import { RipperMesh, part } from '../model/ripper.js';
 import { TOSS, PUSH } from './acts.js';
 import { paints } from './joined.js';
+import { DOING_THINGS } from './doings-held.js';
 const { sin, cos, max, min, exp, floor, PI } = Math,
   R = new THREE.Vector3(),
   L = new THREE.Vector3(),
@@ -171,6 +172,7 @@ const THINGS = {
     },
   },
 };
+Object.assign(THINGS, DOING_THINGS);
 export class Held {
   constructor(R3, person) {
     this.R3 = R3;

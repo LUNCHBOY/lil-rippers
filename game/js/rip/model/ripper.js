@@ -2,7 +2,7 @@
 //
 //   const m = new RipperMesh(R, ripper);  parent.add(m.root)          root: the tip at 0,0,0, standing up. You move root.position
 //   m.pose({ angle, spin, tilt, tiltX, tiltZ })  then  m.update(dt)   every picture. angle standing still = nothing turns (a hit stop)
-//   m.set(ripper)          other parts, paint or sticker. Only what differs is changed
+//   m.set(ripper)          other parts, or anything in its paint (pattern, sticker, finish, topper too). Only what differs is changed
 //   m.flash(k, colour)     one flash, k 0..1. It also makes the creature squint
 //   m.land(k)              it comes down: squash and spring back
 //   m.explode(dir)         the parts fly up and off, the way dir { x, z } points, each turned to you.   m.whole()  together again
@@ -21,14 +21,19 @@
 //   m.puff(k)              0 as it is, 1 swollen to one and a half times. Follows softly
 //   m.mood(name)           '' by itself, or: calm fierce hurt spent sleepy dizzy happy.   m.look(x, y)   where it looks, -1..1
 //   m.facing               true: at speed the face turns to R.cam. A number: to that angle instead
-//   part(R, slot, id, paint)   thumb(R, ripper, px)   partThumb(R, slot, id, px, { dark })   creature(R, coreId)
+//   part(R, slot, id, paint)   thumb(R, ripper, px)   partThumb(R, slot, id, px, { dark, paint })   creature(R, coreId)
+//                          slot: a part's, or 'topper' 'finish' 'pattern' 'sticker'
 import { THREE } from '../../render.js';
 import { blank } from '../words.js';
-import { partGeometry, sweepGeometry, seatGeometry, mouthGeometry, armGeometry } from './build.js';
+import { partGeometry, coreGeometry, sweepGeometry, seatGeometry, mouthGeometry, armGeometry, topperGeometry, discGeometry, buttonGeometry } from './build.js'; // prettier-ignore
 import { Skin } from './skin.js';
 import { FACTORY } from './colours.js';
 import { HEADS } from './heads.js';
 import { TURNS, STROKES } from './gear.js';
+import { TOPS } from './toppers.js';
+import { drawPattern } from './drawn.js';
+import { FLAG } from './geo.js';
+import { ART } from '../ui/stickers.js';
 import { shoot } from './booth.js';
 export { creature } from './creature.js';
 const { PI, sin, cos, abs, min, max, hypot, exp, atan2 } = Math,
@@ -185,8 +190,16 @@ export class RipperMesh {
   }
   set(ripper) {
     const was = this.is || {},
-      now = { crown: ripper.crown, core: ripper.core, weight: ripper.weight, tip: ripper.tip };
+      now = {
+        crown: ripper.crown,
+        core: ripper.core,
+        weight: ripper.weight,
+        tip: ripper.tip,
+        topper: ripper.paint?.topper,
+      };
     for (const slot of PARTS) if (was[slot] !== now[slot]) this.parts[slot].geometry = partGeometry(slot, now[slot]);
+    if (was.core !== now.core || was.topper !== now.topper)
+      this.parts.core.geometry = coreGeometry(now.core, now.topper);
     if (was.core !== now.core) {
       const o = mouthGeometry(now.core);
       this.mouth.geometry = o.geometry;
@@ -295,7 +308,8 @@ export class RipperMesh {
     this.firm = to(this.firm, on && !this.stun ? soft(0.4, 0.6, k) : 0, 16, 18);
     this.loose = to(this.loose, on ? (this.stun ? 1 : 1 - soft(0.14, 0.34, k)) : 0, 13, 9);
     // which way it bears itself: quick, so that it is there before they meet. Between firm and off balance there is no pose
-    this.bear += ((on ? (this.stun ? -1 : soft(0.52, 0.7, k) - (1 - soft(0.26, 0.42, k))) : 0) - this.bear) * (1 - exp(-dt * 24));
+    this.bear +=
+      ((on ? (this.stun ? -1 : soft(0.52, 0.7, k) - (1 - soft(0.26, 0.42, k))) : 0) - this.bear) * (1 - exp(-dt * 24));
     this.close = to(this.close, on ? this.near : 0, 26, 9);
     const d = this.daze;
     this.phase = round(this.phase + (SWAY.loose[1] * (1 - d) + SWAY.dazed[1] * d) * TAU * dt);
@@ -352,7 +366,7 @@ export class RipperMesh {
   /** the creature has jumped out */
   empty(on = true) {
     this.gone = on;
-    this.parts.core.geometry = on ? seatGeometry() : partGeometry('core', this.is.core);
+    this.parts.core.geometry = on ? seatGeometry() : coreGeometry(this.is.core, this.is.topper);
   }
   look(x = 0, y = 0) {
     this.gaze[2] = x;
@@ -613,15 +627,25 @@ export class RipperMesh {
     this.skin.dispose(); // shapes are shared, they stay
   }
 }
+/** the looks, each on the thing that shows it best */
+const PLAIN = { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1' },
+  LOOKS = {
+    topper: topperGeometry,
+    finish: buttonGeometry,
+    pattern: () => discGeometry(FLAG.pattern),
+    sticker: () => discGeometry(FLAG.stick),
+  };
 /** one part alone, its middle at 0,0,0. Its paint is group.userData.skin */
 export function part(R, slot, id, paint) {
   const g = new THREE.Group(),
     core = slot === 'core' ? id : 'cat',
-    skin = new Skin(paint || FACTORY[slot]?.[id] || blank().paint, core),
-    geo = partGeometry(slot, id),
+    look = LOOKS[slot],
+    skin = new Skin(look ? { ...PLAIN, ...paint, pattern: 'plain', sticker: 'none', finish: 'clay', [slot]: id } : paint || FACTORY[slot]?.[id] || blank().paint, core), // prettier-ignore
+    geo = look ? look(id) : partGeometry(slot, id),
     m = new THREE.Mesh(geo, skin.solid),
     b = geo.boundingBox;
   if (slot === 'crown') skin.set(paint || FACTORY[slot][id] || blank().paint, core, id);
+  if (slot === 'sticker') skin.u.uStick.value.set(0, 0, 1, 0), (skin.u.uStick2.value.x = 1 / 0.72); // as large as the disc
   if (slot === 'core') {
     const h = HEADS[id] || HEADS.cat;
     skin.u.uPupil.value.set(...h.pupil);
@@ -636,7 +660,7 @@ export function part(R, slot, id, paint) {
 }
 // ---------------------------------------------------------------- small pictures
 const kept = new Map(),
-  MOST = 160;
+  MOST = 420;
 /** a canvas of your own with a copy of the kept picture in it, so it can be put into the page more than once */
 function copy(key, make) {
   let c = kept.get(key);
@@ -661,10 +685,11 @@ export const thumb = (R, ripper, px = 160) =>
       model.t = 1;
       model.pose({ angle: 0, spin: 0 });
       for (let i = 0; i < 12; i++) model.update(0.05);
-      return shoot(R, model.root, { px, turn: 0.42, pitch: 0.58, middle: [0, 0.083, 0], radius: 0.166 });
+      const at = { middle: [0, 0.083, 0], radius: 0.166 };
+      return shoot(R, model.root, { px, turn: 0.42, pitch: 0.58, ...(TOPS[ripper.paint?.topper] ? fit(model.root, 0.42, 0.58, 0.166) : at) }); // prettier-ignore
     },
   );
-const VIEW = { crown: [0.3, 0.82], core: [0.4, 0.36], weight: [0.3, 0.72], tip: [0.3, 0.12], cord: [-0.32, 0.12] };
+const VIEW = { crown: [0.3, 0.82], core: [0.4, 0.36], weight: [0.3, 0.72], tip: [0.3, 0.12], cord: [-0.32, 0.12], topper: [0.42, 0.3], finish: [0.3, 0.85] }; // prettier-ignore
 /** where to look and how wide, so that gills, wings and balls are all in the picture */
 const fit = (g, turn, pitch, least) => {
   const a = [cos(turn), 0, -sin(turn)],
@@ -689,12 +714,44 @@ const fit = (g, turn, pitch, least) => {
     v = (box[2] + box[3]) / 2;
   return { middle: a.map((q, i) => q * u + b[i] * v), radius: max(least, (box[1] - box[0]) * 0.54, (box[3] - box[2]) * 0.54) }; // prettier-ignore
 };
+/** what is only a drawing needs no camera */
+function flat(slot, id, px, { dark, paint }) {
+  const cv = document.createElement('canvas'),
+    x = cv.getContext('2d'),
+    { a, b, c } = { ...PLAIN, ...paint },
+    [low, mid, high] = ['#2a2156', '#3a2f70', '#493c84'];
+  cv.width = cv.height = px;
+  if (slot === 'pattern') {
+    // a round piece of it with a pale rim
+    x.arc(px / 2, px / 2, px * 0.49, 0, TAU);
+    x.fillStyle = dark ? low : '#fff1d6';
+    x.fill();
+    x.beginPath();
+    x.arc(px / 2, px / 2, px * 0.45, 0, TAU);
+    x.clip();
+    drawPattern(x, id, px, dark ? { a: low, b: high, c: mid, d: '#33296a' } : { a, b, c });
+    return cv;
+  }
+  const o = ART[id];
+  if (!o) return cv;
+  x.translate(px / 2, px / 2);
+  x.scale(px / 212, px / 212);
+  x.lineJoin = 'round';
+  x.lineWidth = 34;
+  const [C, P, I] = [o.c, o.p, o.i].map((d) => d && new Path2D(d));
+  x.strokeStyle = dark ? low : '#fff1d6';
+  for (const q of [C, P]) if (q) x.stroke(q);
+  for (const [q, f, g] of [[C, c, mid], [P, '#fff1d6', low], [I, '#241d52', low]]) if (q) (x.fillStyle = dark ? g : f), x.fill(q); // prettier-ignore
+  return cv;
+}
 export const partThumb = (R, slot, id, px = 120, o = {}) =>
   copy(`${px} ${slot} ${id} ${o.dark ? 'dark' : Object.values(o.paint || {}).join()}`, () => {
+    if (slot === 'sticker' || slot === 'pattern') return flat(slot, id, px, o);
     const g = part(R, slot, id, o.paint),
-      [turn, pitch] = VIEW[slot],
-      s = { crown: 0.156, weight: 0.133, core: 0.093, tip: 0.045, cord: 0.137 }[slot];
-    const view = slot === 'core' ? fit(g, turn, pitch, s) : { middle: [0, 0, 0], radius: s },
+      [turn, tilt] = VIEW[slot],
+      pitch = tilt + (id === 'marigold' ? 0.5 : 0), // it lies on its back: its face looks up
+      s = { crown: 0.156, weight: 0.133, core: 0.093, tip: 0.045, cord: 0.137, finish: 0.15, topper: 0.03 }[slot];
+    const view = slot === 'core' || slot === 'topper' ? fit(g, turn, pitch, s) : { middle: [0, 0, 0], radius: s },
       c = shoot(R, g, { px, turn, pitch, ...view, dark: o.dark });
     g.userData.dispose();
     return c;

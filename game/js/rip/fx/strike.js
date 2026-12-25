@@ -5,6 +5,7 @@ import { P } from '../../throwfx/ink.js';
 import { lerp } from '../../util.js';
 import { K } from './marks.js';
 import { out, slash, hollow } from './motion.js';
+import { strikes } from './wild.js';
 export const CUT = {
   cat: -0.85,
   crab: 0.05,
@@ -182,6 +183,10 @@ export const STRIKE = {
     });
   },
 };
+// ---- the 27 that came last
+const more = strikes({ shape, cutting, LIFE });
+Object.assign(STRIKE, more.strike);
+Object.assign(CUT, more.cut);
 const rise = (m, a) => {
   const k = a < 0.35 ? out(a / 0.35) : 1 - ((a - 0.35) / 0.65) ** 2 * 1.1,
     h = Math.max(0.01, m.vel.y * 0.62 * k);

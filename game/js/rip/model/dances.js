@@ -2,6 +2,8 @@
 import { I, wave, bump, ease, arms } from './poses.js';
 import { TOUR_OWN, TOUR_DANCE } from './tour-dances.js';
 import { DEED_OWN, DEED_DANCE } from './deed-dances.js';
+import { WORLD_OWN, WORLD_DANCE } from './world-dances.js';
+import { BOSS_OWN, BOSS_DANCE } from './boss-dances.js';
 const { sin, abs, PI } = Math;
 /** where one differs from the pose they all share (POSE in poses.js) */
 export const OWN = {
@@ -246,5 +248,5 @@ export const DANCE = {
     }
   },
 };
-Object.assign(OWN, TOUR_OWN, DEED_OWN);
-Object.assign(DANCE, TOUR_DANCE, DEED_DANCE);
+Object.assign(OWN, TOUR_OWN, DEED_OWN, WORLD_OWN, BOSS_OWN);
+Object.assign(DANCE, TOUR_DANCE, DEED_DANCE, WORLD_DANCE, BOSS_DANCE);

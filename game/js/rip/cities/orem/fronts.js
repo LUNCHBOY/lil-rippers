@@ -51,12 +51,15 @@ export const FRONTS = {
     sign(out, 'library', -0.6, 2.88, 0.03, 2.6);
   },
   /** the whole wall behind the tree house is painted: the valley from spring on the left to winter on the right. Plain: one can run along it */
-  mural(out, [w]) {
-    const a = -w / 2,
+  mural(out, [wide]) {
+    // it was drawn 13.6 m wide, and is painted as wide as the wall is
+    const w = 13.6,
+      K = wide / w,
+      a = -w / 2,
       b = w / 2,
       h = 7.4,
-      F = (pts, c, k = 0) => out.poly(pts.map(([x, y]) => [x, y, k]), { m: k ? 'mark' : 'wall', c, s: null }); // prettier-ignore
-    out.hardBox([0, h / 2, -0.5], [w, h, 1], { s: 'house' });
+      F = (pts, c, k = 0) => out.poly(pts.map(([x, y]) => [x * K, y, k]), { m: k ? 'mark' : 'wall', c, s: null }); // prettier-ignore
+    out.hardBox([0, h / 2, -0.5], [wide, h, 1], { s: 'house' });
     F(rect(a, 0, b, h), '#c4e4f2');
     F(rect(a, 3.6, b, 5.0), '#e2ecee', 0.006);
     F(disc(4.7, 5.9, 0.62, 22), '#fff3cf', 0.012);
@@ -110,7 +113,7 @@ export const FRONTS = {
         );
       else F(disc(x, y + s * 0.8, s, 9, s * 1.15), c, 0.048);
     }
-    beam(out, [a, 0, 0], [b, 0.16, 0.06], C.wood, { skip: 'zxX' });
+    beam(out, [a * K, 0, 0], [b * K, 0.16, 0.06], C.wood, { skip: 'zxX' });
   },
   dance(out, [w, h]) {
     const A = [-w / 2 + 0.5, 0.25, 1.4, 2.6];

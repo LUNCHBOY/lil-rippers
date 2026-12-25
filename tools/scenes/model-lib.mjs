@@ -7,12 +7,14 @@ export const setup = (page) =>
       C = await import('/js/rip/model/colours.js'),
       { TOUR } = await import('/js/rip/model/tour-heads.js'),
       { DEEDS } = await import('/js/rip/model/deed-heads.js'),
+      { WORLD } = await import('/js/rip/model/world-heads.js'),
+      { BOSSES } = await import('/js/rip/model/boss-heads.js'),
       { HEADS } = await import('/js/rip/model/heads.js');
     const S = rip.square;
     rip.ui.replaceChildren();
     window.L = { THREE, M, W, C, all: [], S };
     // everybody there is, also those the rules do not know yet
-    L.CORES = [...new Set([...W.IDS.core, ...TOUR, ...DEEDS])].filter((id) => HEADS[id]);
+    L.CORES = [...new Set([...W.IDS.core, ...TOUR, ...DEEDS, ...WORLD, ...BOSSES])].filter((id) => HEADS[id]);
     L.clear = () => (L.all.forEach((o) => (o.root || o).removeFromParent()), (L.all = []), rip.ui.replaceChildren());
     L.put = (o, x, y, z) => {
       const g = o.root || o;

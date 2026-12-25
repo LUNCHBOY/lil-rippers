@@ -351,7 +351,11 @@ export class Faces {
       f.uFocus.value.set(L * 0.27, 0);
       f.uCell.value.set(...cell(won ? 'dealt' : lost ? 'took' : d.feel, d.won >= 0 || d.t > 0.12 ? 1 : 0));
       const z = H * half * 2 * 1.36 * (1.04 + 0.2 * p + (won ? 0.12 * over : 0)),
-        x = Math.min(L * 0.28, long - 0.2) + 0.05 * p - 0.085 * apart + (lock && d.won < 0 && !still ? 0.006 * beat * dir : 0);
+        x =
+          Math.min(L * 0.28, long - 0.2) +
+          0.05 * p -
+          0.085 * apart +
+          (lock && d.won < 0 && !still ? 0.006 * beat * dir : 0);
       f.uBox.value.set(side + dir * H * (lerp(-0.5, x, in1) - 0.9 * gone * gone), y * H - half * H + z * 0.5 - H * 0.008, z); // prettier-ignore
     }
     if (!lock || d.won >= 0 || still || d.t < 0.1) return;

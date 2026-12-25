@@ -1,9 +1,10 @@
 // The big drawn shapes of the moves: one sheet of flat pictures with three planes each. Red: the lit plane. Green: the whole shape.
 // Blue: the drawn details. Marks (marks.js) puts the colours in: a lit, b shade, e details. Drawn once, on a canvas, 200 units a cell.
 import { THREE } from '../../render.js';
+import { more } from './shapes-more.js';
 const S = 256,
-  COLS = 8,
-  ROWS = 5;
+  COLS = 10,
+  ROWS = 8;
 const LIT = '#ff0',
   BODY = '#0f0',
   INK = '#0ff';
@@ -444,6 +445,47 @@ export const DRAW = {
     line(x, INK, 5, [[50, 36], [66, 38, 80, 32]]); // prettier-ignore
   },
 };
+// ---- the pieces of the trails (trails.js, trail-still.js)
+Object.assign(DRAW, {
+  // one petal of a cherry blossom, its notch at the top
+  petal(x) {
+    const p = [[0, 92], [-74, 40, -76, -52, -26, -92], [-8, -80, 0, -58], [8, -80, 26, -92], [76, -52, 74, 40, 0, 92]]; // prettier-ignore
+    fill(x, BODY, p);
+    lit(x, p, [[-110, -110], [60, -110], [26, -10, -4, 96], [-110, 110]]); // prettier-ignore
+    line(x, INK, 7, [[0, 78], [-3, 40, 0, 8]]); // prettier-ignore
+  },
+  // a leaf with a stalk, a point and three teeth to a side
+  leaf(x) {
+    const p = [[0, 70], [-48, 60], [-40, 38], [-78, 16], [-54, -4], [-68, -42], [-34, -46], [0, -100], [34, -46], [68, -42], [54, -4], [78, 16], [40, 38], [48, 60]]; // prettier-ignore
+    fill(x, BODY, p);
+    lit(x, p, [[-110, -110], [0, -110], [0, 110], [-110, 110]]); // prettier-ignore
+    line(x, BODY, 11, [[0, -60], [0, 60], [4, 84, 14, 100]]); // prettier-ignore
+  },
+  // hollow: only its skin and the window in it
+  bubble(x) {
+    line(x, BODY, 15, [[88, 0], [88, 118, -88, 118, -88, 0], [-88, -118, 88, -118, 88, 0]]); // prettier-ignore
+    line(x, LIT, 15, [[-58, -10], [-54, -46, -18, -58]]); // prettier-ignore
+    round(x, LIT, 34, 44, 10);
+  },
+  // half a turn of a band, lying: it is thin where it turns over
+  twist(x) {
+    const p = [[-106, 0], [-60, -84, -20, -92, 14, -80], [60, -66, 86, -24, 106, 0], [60, 40, 20, 74, -14, 70], [-60, 64, -86, 24, -106, 0]]; // prettier-ignore
+    fill(x, BODY, p);
+  },
+  // a small beetle with its lamp on
+  firefly(x) {
+    for (const s of [-1, 1]) {
+      x.save();
+      x.rotate(s * 0.62);
+      round(x, INK, 40 * s, -18, 46, 19);
+      x.restore();
+    }
+    round(x, BODY, 0, 42, 40, 50);
+    round(x, LIT, -4, 40, 29, 38);
+    round(x, INK, 0, -26, 21, 25);
+  },
+});
+Object.assign(DRAW, more({ LIT, BODY, INK, fill, round, line, lit, eye }));
 const NAMES = Object.keys(DRAW),
   cells = new Map(NAMES.map((n, i) => [n, [(i % COLS) / COLS, Math.floor(i / COLS) / ROWS, 1 / COLS, 1 / ROWS]]));
 export const SHAPES = NAMES;

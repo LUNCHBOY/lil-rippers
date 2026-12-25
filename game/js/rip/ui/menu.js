@@ -6,6 +6,7 @@ import { el, btn, bond, purse } from './parts.js';
 import { shell } from './shell.js';
 import { openSettings } from './settings.js';
 import { openReady } from './ready.js';
+import { openFriends } from './friends.js';
 import { play, save, rivals } from './deps.js';
 import { CAST, personOf, others } from '../../cast/index.js';
 import { SAMPLES } from '../words.js';
@@ -25,6 +26,13 @@ export function toBattle(app, { rival: other, ...o } = {}) {
     me = { person: d.who, ripper: S.active(), cord: d.cord || 'string', name: personOf(d.who).name };
   return app.go('battle', { seats: [me, other || rival(d.who)], me: 0, onEnd: () => app.go('hub'), ...o });
 }
+/** the journal, open at the place you are in, and back to where you stand */
+function journal(app) {
+  const at = app.place?.name,
+    me = app.screen?.body?.me,
+    page = at && at !== 'home' ? at : 'me';
+  return app.go('tour', { page, back: at && { at, ...(me && { stand: { x: me.x, y: me.y, z: me.z, yaw: me.yaw } }) } });
+}
 /** fills the page P. look(id): one of them has the focus. Returns the buttons by id */
 export function choices(app, P, { look, more = [], battle } = {}) {
   const S = save(),
@@ -37,6 +45,8 @@ export function choices(app, P, { look, more = [], battle } = {}) {
     ['tour', 'Tour', () => app.go('tour')],
     ['box', 'Box', () => app.go('box')],
     ['shop', 'Shop', () => app.go('shop')],
+    ['journal', 'Journal', () => journal(app)],
+    ['friends', 'Friends', () => openFriends(app, { P })],
     ['online', 'Online', () => app.go('online')],
     ['settings', 'Settings', () => openSettings(P)],
     ...more,

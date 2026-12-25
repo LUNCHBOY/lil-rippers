@@ -1,4 +1,4 @@
-// Top Shelf, the shop: a room, somebody happy in it, five shelves. Screen 'shop'.
+// Top Shelf, the shop: a room, somebody happy in it, five shelves of parts and, behind them, a wall of looks. Screen 'shop'.
 //
 //   app.go('shop', { slot, id, back: 'hub' })     opens at a shelf or a part. back: the screen the door leads to
 import { clamp } from '../../util.js';
@@ -7,22 +7,37 @@ import { el, btn, from, purse, stats, esc } from '../ui/parts.js';
 import { coin } from '../../ui/shapes.js';
 import { RARITY, blank } from '../words.js';
 import { define, T } from '../../tuning.js';
-import { PARTS, ACHIEVEMENTS, RipperMesh, statsOf, partThumb, play, save as saveOf } from './deps.js';
-import { Room, SHELVES, SIZE } from './room.js';
+import {
+  LOOKS,
+  PARTS,
+  RipperMesh,
+  STANDS,
+  itemPic,
+  partThumb,
+  play,
+  save as saveOf,
+  statsOf,
+  trails,
+  wayTo,
+} from './deps.js';
+import { RACKS, Room, SHELVES, SIZE } from './room.js';
 import { shopLight } from './light.js';
 import { Pom } from './pom.js';
 import { Stock, Show, Capsule } from './goods.js';
-import { SLOTS, RARE, compare, cords, keyOf, news, opens, shown, stateOf, talker } from './logic.js';
+import { BARE, RARE, SLOTS, compare, cords, isLook, keyOf, news, shown, sorted, stateOf, stocked, talker, wearing } from './logic.js'; // prettier-ignore
 import { V } from './kit.js';
 
 define('shop', 'Shop', {
   walk: [1.7, 0.3, 4, 'Walking in', 's'],
   fov: [34, 20, 60, 'Lens at the counter', '°'],
   sway: [0.05, 0, 0.3, 'Camera follows the mouse', 'm'],
+  paint: [5, 1, 16, 'Time for new pictures in one frame', 'ms'],
 });
 /** far from the home, on the same level: shadows are drawn from above */
 const AT = V(300, 0, 0),
   POM = V(0.62, 0, -0.56);
+/** looks that are a thing one can hold. The others are seen on the Lil Ripper only */
+const HAND = ['topper', 'pattern', 'finish'];
 const VIEW = {
   door: [V(0.3, 1.62, 4.05), V(0, 1.3, 0), 50],
   counter: [V(0.06, 1.46, 3.02), V(0.04, 1.2, 0), 0],
@@ -33,8 +48,15 @@ const VIEW = {
 
 /** the set stays built after the first visit: its shaders take two seconds to make, and the graphics card forgets them with the things */
 let made = null;
+const GOODS = stocked(PARTS, LOOKS, STANDS),
+  /** a shelf of its own for what was opened since you were last here, as soon as there are two of them */
+  NEW = { slot: 'new', name: 'New', back: '#ffe39a', tone: '#ffd56b' },
+  PARTS_SIDE = SHELVES.map((s) => s.slot),
+  LOOKS_SIDE = RACKS.filter((s) => GOODS[s.slot].length).map((s) => s.slot),
+  RACK = Object.fromEntries([NEW, ...SHELVES, ...RACKS].map((s) => [s.slot, s])),
+  mod = (i, n) => ((i % n) + n) % n;
 function build(R) {
-  const room = new Room(R, PARTS),
+  const room = new Room(R, GOODS),
     pom = new Pom(R),
     show = new Show(R, room, pom),
     warm = new RipperMesh(R, blank()); // never seen: so that the first Try does not stop to make its shaders
@@ -49,8 +71,7 @@ export default (app) => {
   const { R, scene, cam } = app,
     S = saveOf(app),
     d = S.data,
-    say = talker(),
-    all = (slot, id) => PARTS[slot].find((p) => p.id === id);
+    say = talker();
   let P,
     room,
     pom,
@@ -61,9 +82,15 @@ export default (app) => {
     off,
     ui = {},
     list = [],
-    shelf = 0,
-    cur = null, // the part being looked at
+    shelf = 'crown', // or 'new'
+    looksSide = false,
+    last = { false: '', true: '' }, // where you were on each side
+    cur = null, // the thing being looked at
     trying = false,
+    fitting = false, // Try stays on until you turn it off
+    todo = [], // pictures still to be made, a few in every frame
+    makeTrail = null, // from fx, when somebody first turns to the trails
+    undone = null, // what the look you have just bought replaced
     busy = false,
     mode = 'in', // in, look, after, name, out
     t = 0,
@@ -140,15 +167,10 @@ export default (app) => {
   function page() {
     ui.purse = purse(d.coins);
     ui.card = el('section.ware', { 'aria-live': 'polite' });
-    ui.tabs = el(
-      'div.shelves',
-      { role: 'tablist', 'aria-label': 'Shelves' },
-      SHELVES.map(
-        (s, i) =>
-        el('button', { type: 'button', role: 'tab', tabIndex: -1, 'aria-selected': 'false', onclick: () => turn(i) }, s.name), // prettier-ignore
-      ),
-    );
+    ui.tabs = el('div.shelves', { role: 'tablist', 'aria-label': 'Shelves' });
     ui.row = el('div.things', { role: 'group' });
+    // a wheel only turns up and down, the row lies on its side
+    ui.row.addEventListener('wheel', (e) => (ui.row.scrollLeft += e.deltaY), { passive: true });
     ui.say = el('p.say', { 'aria-live': 'polite' });
     ui.keys = legend([
       ['Q E', 'LB RB', 'Shelf'],
@@ -164,53 +186,111 @@ export default (app) => {
     ui.purse = n;
     n.classList.add('hop');
   }
-  /** the row of small pictures */
-  function thumbs() {
-    const slot = SHELVES[shelf].slot;
-    list = PARTS[slot];
-    ui.row.setAttribute('aria-label', SHELVES[shelf].name);
-    ui.row.replaceChildren(
-      ...list.map((p) => {
-        const st = stateOf(S, p),
-          n = d.owned[slot]?.[p.id] || 0,
-          b = el('button.it', {
-            type: 'button',
-            data: { id: p.id },
-            'aria-label': st === 'locked' ? `Locked. ${opens(p, ACHIEVEMENTS, d).line}` : `${p.name}, ${p.price}`,
-          });
-        const c = partThumb(R, slot, p.id, 144, { dark: st === 'locked' });
-        b.append(
-          c,
-          from(
-            st === 'locked'
-              ? '<i class="no"></i>'
-              : st === 'owned'
-                ? '<i>Yours</i>'
-                : `<i class="${st === 'coins' ? 'poor' : ''}">${p.price}</i>`,
-          ),
-        );
-        if (fresh.includes(p)) b.append(el('em', {}, 'New'));
-        else if (n > 0 && st !== 'owned') b.append(el('em.n', { title: 'You have' }, String(n)));
-        b.onfocus = () => mode === 'look' && pick(p);
-        // a second press goes to the price
-        b.onclick = (e) => {
-          if (mode !== 'look') return;
-          b.focus();
-          pick(p);
-          if (!e.detail) btns()?.querySelector('button')?.focus();
-        };
-        return b;
-      }),
-    );
-    [...ui.tabs.children].forEach((b, i) => {
-      b.setAttribute('aria-selected', i === shelf);
-      b.classList.toggle('new', fresh.some((p) => p.slot === SHELVES[i].slot)); // prettier-ignore
+  const racks = () => [...(fresh.length > 1 || shelf === 'new' ? ['new'] : []), ...PARTS_SIDE, ...LOOKS_SIDE];
+  const itemsOf = (slot) => (slot === 'new' ? { open: fresh, rest: [] } : sorted(GOODS[slot], S, fresh));
+  const hidden = (p) => stateOf(S, p) === 'locked';
+  /** the picture of one thing. The place for it is there at once, the picture when its turn comes */
+  function picture(p, dark, then) {
+    const into = el('span.pic', { 'aria-hidden': 'true' });
+    todo.push(() => {
+      const e = isLook(p)
+        ? itemPic(R, p.slot, p.id, { px: 144, dark, paint: S.active()?.paint })
+        : el('span.pic', { 'aria-hidden': 'true' }, partThumb(R, p.slot, p.id, 144, { dark }));
+      into.replaceWith(e);
+      if (then) drawn(e, then);
     });
+    return into;
   }
+  /** the very first picture of a kind may come a moment later */
+  const drawn = (e, then, n = 0) => (e.firstChild ? then(e) : n < 100 && setTimeout(() => room && drawn(e, then, n + 1), 60)); // prettier-ignore
+  /** the same picture on the sheet on the wall. Drawings made of lines have to be read first */
+  function pin(on, p, e) {
+    const c = e.querySelector('canvas'),
+      v = e.querySelector('svg'),
+      put = (q) => room && (room.pin(on, p, q), todo.length || room.dry());
+    if (c?.width) return put(c);
+    if (!v) return;
+    const q = v.cloneNode(true),
+      i = new Image();
+    q.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    q.setAttribute('width', 144);
+    q.setAttribute('height', 144);
+    i.onload = () => put(i);
+    i.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(q));
+  }
+  function tabs() {
+    const isNew = (slots) => fresh.some((p) => slots.includes(p.slot)),
+      other = looksSide ? PARTS_SIDE : LOOKS_SIDE,
+      tab = (slot) =>
+        el(
+          'button' + (slot !== 'new' && isNew([slot]) ? '.new' : ''),
+          { type: 'button', role: 'tab', tabIndex: -1, data: { slot }, 'aria-selected': String(slot === shelf), onclick: () => turn(slot) }, // prettier-ignore
+          RACK[slot].name,
+        ),
+      way = () =>
+        el(
+          'button.side' + (isNew(other) ? '.new' : ''),
+          { type: 'button', tabIndex: -1, 'aria-label': looksSide ? 'To the parts' : 'To the looks', onclick: () => turn(last[!looksSide] || other[0]) }, // prettier-ignore
+          looksSide ? 'Parts' : 'Looks',
+        );
+    ui.tabs.replaceChildren(
+      ...[racks()[0] === 'new' && tab('new'), ...(looksSide ? LOOKS_SIDE : PARTS_SIDE).map(tab), other.length && way()].filter(Boolean), // prettier-ignore
+    );
+  }
+  /** the row of small pictures: large what you can buy, small what is yours and what is still hidden */
+  function thumbs(way = 0) {
+    const { open, rest } = itemsOf(shelf),
+      sheet = (looksSide || shelf === 'new') && {}; // where the pictures of this visit to the shelf belong
+    list = [...open, ...rest];
+    todo = [];
+    const tile = (p, small) => {
+      const st = stateOf(S, p),
+        dark = st === 'locked',
+        n = S.owned(p.slot, p.id),
+        b = el('button.it' + (dark ? '.dark' : ''), {
+          type: 'button',
+          data: { id: p.id, slot: p.slot },
+          'aria-label': dark ? `Hidden. ${wayTo(p, d).line}` : `${p.name}, ${st === 'owned' ? 'yours' : p.price}`,
+        });
+      b.append(picture(p, dark, sheet && ((e) => pin(sheet, p, e))));
+      if (!small) b.append(from(`<i class="${st === 'coins' ? 'poor' : ''}">${p.price}</i>`));
+      if (fresh.includes(p) && shelf !== 'new') b.append(el('em', {}, 'New'));
+      else if (st === 'owned') b.append(el('u', { 'aria-hidden': 'true' }));
+      else if (n > 0 && !dark) b.append(el('em.n', { title: 'You have' }, String(n)));
+      b.onfocus = () => mode === 'look' && pick(p);
+      // a second press goes to the price
+      b.onclick = (e) => {
+        if (mode !== 'look') return;
+        b.focus();
+        pick(p);
+        if (!e.detail) btns()?.querySelector('button')?.focus();
+      };
+      return b;
+    };
+    const small = rest.map((p) => tile(p, true));
+    ui.row.setAttribute('aria-label', RACK[shelf].name);
+    ui.row.replaceChildren(...open.map((p) => tile(p)), ...(small.length ? [el('div.rest', {}, small)] : []));
+    if (sheet) room.hang(Object.assign(sheet, { rack: RACK[shelf], items: list.map((p) => [p, hidden(p)]), pics: new Map() }), way); // prettier-ignore
+    // what you see first is made first
+    todo = [...todo.slice(rest.length), ...todo.slice(0, rest.length)];
+    tabs();
+  }
+  /** what draws trails is only needed here */
+  async function fetchTrail() {
+    if (makeTrail) return;
+    makeTrail = (await trails()).trail;
+    if (room && makeTrail && cur?.slot === 'trail' && mode === 'look' && !busy) onMine(cur);
+  }
+  const tiles = () => [...ui.row.querySelectorAll('.it')];
   const mark = () => {
-    for (const b of ui.row.children) b.setAttribute('aria-current', b.dataset.id === cur?.id);
+    for (const b of tiles()) b.setAttribute('aria-current', b.dataset.id === cur?.id && b.dataset.slot === cur?.slot);
   };
-  const thumbOf = (p) => [...ui.row.children].find((b) => b.dataset.id === p?.id);
+  const thumbOf = (p) => tiles().find((b) => b.dataset.id === p?.id && b.dataset.slot === p?.slot);
+  function focus(p) {
+    const b = thumbOf(p);
+    b?.focus({ preventScroll: true });
+    b?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }
 
   function card() {
     const p = cur,
@@ -218,13 +298,28 @@ export default (app) => {
       mine = S.active(),
       n = [];
     if (st === 'locked') {
-      const o = opens(p, ACHIEVEMENTS, d);
+      const o = wayTo(p, d),
+        name = o.name || '?';
       n.push(
-        el('h2', {}, '?'),
-        from(`<div>${chip(p.rarity)}</div>`),
+        o.placeName && el('p.on', {}, o.placeName),
+        el('h2' + (name.length > 10 ? '.long' : ''), {}, name),
+        el('div.what', {}, picture(p, true), from(chip(p.rarity))),
         el('p.how', {}, o.line),
         o.at &&
           from(`<div class="far"><span class="bar"><i style="transform:scaleX(${o.at[0] / o.at[1]})"></i></span><b>${o.at[0]} / ${o.at[1]}</b></div>`), // prettier-ignore
+      );
+    } else if (isLook(p)) {
+      const on = mine?.paint?.[p.slot] === p.id,
+        b = btn('', st === 'owned' ? () => wear(on ? BARE[p.slot] : p.id) : buy, '.hot.buy' + (st === 'coins' ? '.poor' : '')); // prettier-ignore
+      if (st === 'owned') b.textContent = on ? 'Take it off' : 'Put it on';
+      else b.append(from(`<span>Buy</span>`), from(price(p.price)));
+      n.push(
+        mine && el('p.on', {}, 'On ', el('b', {}, mine.name)),
+        el('h2' + (p.name.length > 10 ? '.long' : ''), {}, p.name),
+        from(`<div>${chip(p.rarity)}</div>`),
+        el('p', {}, p.line),
+        el('div.do', {}, b),
+        st === 'coins' && el('p.need', {}, `${p.price - d.coins} short`),
       );
     } else {
       n.push(
@@ -261,19 +356,27 @@ export default (app) => {
         st === 'full' && el('p.need', {}, 'Your box is full'),
       );
     }
-    ui.card.className = 'ware' + (st === 'locked' ? ' shut' : '');
+    ui.card.className = 'ware' + (st === 'locked' ? ' shut' : '') + (isLook(p) ? ' look' : '');
     ui.card.replaceChildren(...n.filter(Boolean));
     wide = ui.card.offsetWidth;
   }
 
   // ---------- looking
-  function turn(i, id, quiet) {
+  /** to a shelf, on either side. id: a thing on it */
+  function turn(slot, id, quiet) {
     if (busy || mode !== 'look') return;
-    i = (i + SHELVES.length) % SHELVES.length;
-    if (i !== shelf || id) {
-      const right = (i - shelf + SHELVES.length) % SHELVES.length <= 2;
-      shelf = i;
-      room.turn(i);
+    const l = racks(),
+      ahead = mod(l.indexOf(slot) - l.indexOf(shelf), l.length),
+      right = ahead <= l.length / 2,
+      moved = slot !== shelf || id,
+      onWall = looksSide || shelf === 'new';
+    shelf = slot;
+    if (slot !== 'new') last[(looksSide = LOOKS_SIDE.includes(slot))] = slot;
+    const wall = looksSide || slot === 'new';
+    if (moved) {
+      if (slot === 'trail' || slot === 'new') fetchTrail();
+      room.side(wall);
+      if (!wall) room.turn(PARTS_SIDE.indexOf(slot), onWall);
       if (!quiet) {
         play('tick');
         pom.watch(null);
@@ -281,23 +384,41 @@ export default (app) => {
         looks = 0;
       }
     }
-    thumbs();
-    const p = (id && all(SHELVES[i].slot, id)) || list[0];
+    thumbs(moved && wall && onWall && !quiet ? (right ? 1 : -1) : 0);
+    ui.row.scrollLeft = 0;
+    const p = (id && list.find((q) => q.id === id)) || list[0];
     pick(p, true);
-    thumbOf(p)?.focus({ preventScroll: true });
+    focus(p);
   }
+  /** Q and E, LB and RB: through all of them, and round */
+  const step = (s) => {
+    const l = racks();
+    turn(l[mod(l.indexOf(shelf) + s, l.length)]);
+    return true;
+  };
+  /** looks are seen on your own Lil Ripper at once */
+  function onMine(p) {
+    const mine = S.active(),
+      shut = hidden(p);
+    if (p.slot === 'trail' && makeTrail) show.trail ||= makeTrail(room.stand, { cam, scale: 1.75, floor: -0.05 });
+    show.whole(shut ? mine : wearing(mine, p), shut ? '' : p.slot);
+    show.trail?.set(p.slot === 'trail' && !shut ? p.id : 'none', mine.paint.a, mine.paint.b);
+  }
+  const tried = (p) => (p.slot === 'core' ? { ...blank(), core: p.id, paint: { ...p.paint } } : wearing(S.active(), p));
+  const canTry = (p) => !isLook(p) && p.slot !== 'cord' && !hidden(p) && !!S.active();
   function pick(p, slow) {
-    if (busy || (cur === p && !trying)) return;
+    if (busy || !p || cur === p) return;
     if (cur) stock.hide(cur.slot, cur.id, false);
     cur = p;
-    trying = false;
-    const locked = stateOf(S, p) === 'locked',
-      h = room.stock(p.slot, p.id);
-    h.getWorldPosition(head).sub(AT);
+    trying = fitting && canTry(p);
+    const locked = hidden(p),
+      seen = room.spot(p.slot, p.id, head);
+    head.sub(AT);
     if (slow) head.x = clamp(head.x, -1.2, 1.2);
-    head.y += 0.1;
     show.inHand = false;
-    show.part(p.slot, p.id, { dark: locked, from: head });
+    if (isLook(p)) onMine(p);
+    else if (trying) show.whole(tried(p));
+    else show.part(p.slot, p.id, { dark: locked, from: seen ? head : null });
     stock.hide(p.slot, p.id, true);
     mark();
     card();
@@ -316,18 +437,30 @@ export default (app) => {
     });
   }
   function tryOn() {
-    if (busy || !cur || cur.slot === 'cord' || stateOf(S, cur) === 'locked' || !S.active()) return;
-    trying = !trying;
+    if (busy || mode !== 'look' || !cur || !canTry(cur)) return;
+    fitting = trying = !trying;
     play(trying ? 'equip' : 'back');
     if (trying) {
-      const a = S.active();
-      show.whole(cur.slot === 'core' ? { ...blank(), core: cur.id, paint: { ...cur.paint } } : { ...a, [cur.slot]: cur.id }); // prettier-ignore
+      show.whole(tried(cur));
       pom.act('lean', say('fit'));
       pom.watch(standAt);
     } else show.part(cur.slot, cur.id);
     const b = document.activeElement?.classList.contains('try');
     card();
     if (b) ui.card.querySelector('.try')?.focus();
+  }
+  /** changes one thing about your Lil Ripper. Only what is yours, the save sees to that */
+  function wear(id) {
+    const { slot } = cur,
+      mine = S.active();
+    S.paint(mine.id, { ...mine.paint, [slot]: id });
+    play('equip');
+    show.whole(S.active(), slot);
+    show.trail?.set(slot === 'trail' ? id : 'none', mine.paint.a, mine.paint.b);
+    show.bump(6);
+    if (id !== BARE[slot]) pom.act('clap', say('worn'));
+    card();
+    btns().firstChild.focus();
   }
 
   // ---------- buying
@@ -357,9 +490,16 @@ export default (app) => {
     looks++;
     play('buy');
     coins();
-    if (trying) (trying = false), show.part(p.slot, p.id);
+    if (trying) (trying = fitting = false), show.part(p.slot, p.id);
     P.root.classList.add('quiet');
-    const core = p.slot === 'core';
+    const core = p.slot === 'core',
+      look = isLook(p);
+    if (look) {
+      // it is what you see already: so it stays on
+      const mine = S.active();
+      undone = mine.paint[p.slot];
+      S.paint(mine.id, { ...mine.paint, [p.slot]: p.id });
+    }
     glide(core ? VIEW.whole : VIEW.close, 0.7);
     pom.watch(standAt);
     pom.act('clap', say('sold'));
@@ -376,7 +516,10 @@ export default (app) => {
           play('open');
           show.root.visible = true;
           show.rate = 0.7;
-          if (core) {
+          if (look) {
+            show.bump(7);
+            pom.act('clap', say('worn'));
+          } else if (core) {
             show.creature(p.id);
             pom.act('gasp', say('born'));
           } else {
@@ -386,7 +529,7 @@ export default (app) => {
             later(0.12, () => (show.inHand = true));
             later(1.55, () => ((show.inHand = false), show.bump(3)));
           }
-          later(core ? 0.75 : 0.95, () => (core ? named(r.ripper) : after(p)));
+          later(core ? 0.75 : 0.95, () => (core ? named(r.ripper) : look ? worn(p) : after(p)));
           for (const q of r.unlocked || []) stock.put(q.slot, q.id, false);
         },
         core ? 0.5 : 0,
@@ -400,12 +543,30 @@ export default (app) => {
     P.root.classList.remove('quiet', 'only');
     ui.dim.classList.remove('on');
     glide(VIEW.counter, 0.8);
-    thumbs();
-    mark();
-    const p = cur;
+    let p = cur;
     cur = null;
+    // that was the last new one: on to the shelf it came from
+    if (shelf === 'new' && !fresh.length) return turn(p.slot, p.id, true);
+    thumbs();
+    if (!list.includes(p)) p = list[0];
     pick(p);
-    thumbOf(p)?.focus({ preventScroll: true });
+    focus(p);
+  }
+  /** a look that was just bought: it is on already */
+  function worn(p) {
+    mode = 'after';
+    P.root.classList.remove('quiet');
+    P.root.classList.add('only');
+    const mine = S.active(),
+      on = btn('Keep looking', end, '.hot.big'),
+      off = btn('Take it off', () => {
+        S.paint(mine.id, { ...S.active().paint, [p.slot]: undone });
+        play('back');
+        end();
+      });
+    ui.card.className = 'ware bought';
+    ui.card.replaceChildren(el('p.on', {}, 'On ', el('b', {}, mine.name)), el('h2' + (p.name.length > 10 ? '.long' : ''), {}, p.name), el('div.do', {}, on, off)); // prettier-ignore
+    on.focus();
   }
   function after(p) {
     mode = 'after';
@@ -478,45 +639,63 @@ export default (app) => {
     mode = 'look';
     P.root.classList.remove('quiet');
     const kept = fresh[0];
-    if (kept && !o.id) {
-      shown(d, fresh);
-      S.touch('shop');
-      shelf = SLOTS.indexOf(kept.slot);
-      room.turn(shelf);
-      thumbs();
-      cur = kept;
-      mark();
-      busy = true;
-      stock.hide(kept.slot, kept.id, true);
-      P.root.classList.add('quiet', 'hushed');
-      pom.act('fetch', say('kept'));
-      glide(VIEW.pom, 0.9);
-      pom.watch(null);
-      show.root.visible = false;
-      later(1.35, () => {
+    if (!kept || o.id) {
+      const slot = GOODS[o.slot]?.length ? o.slot : PARTS_SIDE[0],
+        { open: l } = itemsOf(slot);
+      shelf = '';
+      return turn(slot, o.id || (l.find((p) => !S.owned(p.slot, p.id) && !stateOf(S, p)) || l[0])?.id, true);
+    }
+    // something was found: she has it here already
+    shown(d, fresh);
+    S.touch('shop');
+    const look = isLook(kept),
+      wall = fresh.length > 1 || look,
+      hand = !look || HAND.includes(kept.slot);
+    shelf = fresh.length > 1 ? 'new' : kept.slot;
+    looksSide = look;
+    if (fresh.length < 2) last[look] = shelf;
+    room.side(wall);
+    if (!wall) room.turn(PARTS_SIDE.indexOf(shelf));
+    thumbs();
+    if (wall) fetchTrail();
+    cur = kept;
+    mark();
+    busy = true;
+    stock.hide(kept.slot, kept.id, true);
+    P.root.classList.add('quiet', 'hushed');
+    pom.act('fetch', say(kept.secret || kept.hidden ? 'found' : 'kept'));
+    glide(VIEW.pom, 0.9);
+    pom.watch(null);
+    show.root.visible = false;
+    later(1.35, () => {
+      try {
+        if (!hand) throw 0;
         show.part(kept.slot, kept.id);
         show.hand = 1;
         show.inHand = true;
-        show.root.visible = true;
-        show.bump(5);
-        play('open');
-      });
-      later(3.5, () => {
-        show.inHand = false;
-        busy = false;
-        glide(VIEW.counter, 0.8);
-        P.root.classList.remove('quiet', 'hushed');
-        card();
-        pom.watch(standAt);
-        pom.act('lean');
-        marvelled.add(keyOf(kept));
-        thumbOf(kept)?.focus({ preventScroll: true });
-      });
-      return;
-    }
-    const i = Math.max(0, SLOTS.indexOf(o.slot));
-    shelf = i;
-    turn(i, o.id || (PARTS[SLOTS[i]].find((p) => !d.owned[p.slot]?.[p.id] && !stateOf(S, p)) || PARTS[SLOTS[i]][0]).id, true); // prettier-ignore
+      } catch {
+        onMine(kept); // nothing one could hold, or no model for it yet
+      }
+      show.root.visible = true;
+      show.bump(5);
+      play('open');
+    });
+    later(3.5, () => {
+      show.inHand = false;
+      if (look) {
+        onMine(kept);
+        show.bump(7);
+        caps.burst();
+      }
+      busy = false;
+      glide(VIEW.counter, 0.8);
+      P.root.classList.remove('quiet', 'hushed');
+      card();
+      pom.watch(standAt);
+      pom.act(look ? 'clap' : 'lean');
+      marvelled.add(keyOf(kept));
+      focus(kept);
+    });
   }
   function go(where) {
     if (mode === 'out') return;
@@ -540,13 +719,12 @@ export default (app) => {
     let best = null,
       near = 0.045;
     for (const p of list) {
-      room.stock(p.slot, p.id).getWorldPosition(head);
-      head.y += 0.1;
+      if (!room.spot(p.slot, p.id, head)) continue;
       R.project(head, scr);
       const q = Math.hypot(scr.x - e.clientX / innerWidth, (scr.y - e.clientY / innerHeight) / cam.aspect);
       if (q < near) (near = q), (best = p);
     }
-    if (best) thumbOf(best)?.focus({ preventScroll: true }), pick(best);
+    if (best) focus(best), pick(best);
   };
   let keep = null;
 
@@ -563,24 +741,27 @@ export default (app) => {
           if (busy) return;
           if (mode === 'after') return end();
           if (mode === 'name') return;
-          if (ui.card.contains(document.activeElement)) return thumbOf(cur)?.focus();
+          if (ui.card.contains(document.activeElement)) return focus(cur);
           go(o.back || 'hub');
         },
       });
       P.eye.update = () => {}; // this room has a camera of its own
-      P.on = { page: (s) => (turn(shelf + s), true), alt: tryOn };
+      P.on = { page: step, alt: tryOn };
       page();
       P.root.classList.add('quiet', 'shut');
       ({ room, pom, show, stock, caps } = made ||= build(R));
       scene.add(room.root, pom.root);
       room.root.updateMatrixWorld(true);
       undo = shopLight(R, AT.toArray(), [[-SIZE.x, 0, SIZE.back], [SIZE.x, SIZE.h, SIZE.front]], [0, 2.3, 0.4]); // prettier-ignore
-      fresh = news(PARTS, d, RARITY);
+      fresh = news(GOODS, S, RARITY);
       for (const s of SLOTS)
-        for (const p of PARTS[s]) {
-          stock.put(s, p.id, stateOf(S, p) === 'locked');
+        for (const p of GOODS[s]) {
+          stock.put(s, p.id, hidden(p));
           stock.hide(s, p.id, false);
         }
+      // what stands behind her when you come in, so that it is ready before the door opens
+      const kept = !o.id && fresh[0];
+      room.side(kept ? fresh.length > 1 || isLook(kept) : LOOKS_SIDE.includes(o.slot), true);
       room.turn(Math.max(0, SLOTS.indexOf(o.slot)), true);
       room.stand.getWorldPosition(standAt).y += 0.2;
       app.focus.position.copy(AT).add(V(0.2, 1, 0.1));
@@ -626,6 +807,9 @@ export default (app) => {
     get pom() {
       return pom;
     },
+    get room() {
+      return room;
+    },
     update(dt) {
       if (!ready) return;
       t += dt;
@@ -635,6 +819,13 @@ export default (app) => {
           f[1]();
           if (!room) return;
         }
+      // new pictures, a few in every frame: nobody waits for a shelf
+      if (todo.length) {
+        const end = performance.now() + T.shop.paint;
+        do todo.shift()();
+        while (todo.length && performance.now() < end);
+        if (!todo.length) room.dry();
+      }
       if (mode === 'in' && view === VIEW.counter && way >= 0.86) open(this.o);
       room.update(dt);
       pom.update(dt);
@@ -679,6 +870,7 @@ export default (app) => {
       for (const [n, f] of off || []) removeEventListener(n, f);
       ui.keys?.done?.();
       P?.leave();
+      todo = [];
       if (room) {
         show.clear();
         show.inHand = false;

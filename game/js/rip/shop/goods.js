@@ -33,8 +33,9 @@ export class Stock {
       was = this.all.get(key);
     if (was && was.dark === dark) return;
     if (was) bin(was.g);
-    const at = this.room.stock(slot, id),
-      { g } = fitted(this.R, slot, id, SMALL[slot], dark && this.dark);
+    const at = this.room.stock(slot, id);
+    if (!at) return; // it stands in no shelf, only in the row below
+    const { g } = fitted(this.R, slot, id, SMALL[slot], dark && this.dark);
     g.rotation.x = LEAN[slot];
     g.updateMatrixWorld(true);
     // on its lowest point, whichever way it leans
@@ -49,6 +50,8 @@ export class Stock {
   }
 }
 
+/** the top of the counter, seen from the plate */
+const FOOT = V(0, -0.05, 0);
 const A = V(),
   B = V();
 /** the one thing that is being looked at */
@@ -71,8 +74,13 @@ export class Show {
     this.lift = 0;
     this.angle = 0;
     this.rate = 0.7;
+    this.how = '';
+    this.trail = null; // made by the shop when the first one is tried
+    this.turned = 0;
   }
   clear() {
+    this.still();
+    this.how = '';
     this.ripper?.dispose();
     this.pet?.dispose?.();
     if (this.g) bin(this.g);
@@ -89,16 +97,27 @@ export class Show {
     this.lift = Math.max(half, 0.1) + 0.035;
     this.start(from);
   }
-  /** a whole Lil Ripper */
-  whole(ripper) {
-    this.clear();
-    this.ripper = new RipperMesh(this.R, ripper);
-    this.ripper.root.scale.setScalar(1.75);
-    this.spin.add(this.ripper.root);
-    this.spin.rotation.set(0.32, 0, 0);
+  /** no trail in the air. It is painted once more, or the last pieces would stay on the picture */
+  still() {
+    this.trail?.clear();
+    this.trail?.update(0.001, FOOT, 0);
+  }
+  /** a whole Lil Ripper. how: 'finish' it turns quickly, so that the light runs over it. 'trail' it is off at full speed */
+  whole(ripper, how = '') {
+    const same = !!this.ripper;
+    if (same) this.ripper.set(ripper);
+    else {
+      this.clear();
+      this.ripper = new RipperMesh(this.R, ripper);
+      this.ripper.root.scale.setScalar(1.75);
+      this.spin.add(this.ripper.root);
+    }
+    if (how !== 'trail') this.still();
+    this.how = how;
+    this.spin.rotation.set(how === 'trail' ? 0 : how === 'topper' ? 0.12 : 0.32, 0, 0);
     this.lift = 0.03;
-    this.start();
-    this.s = 0.82;
+    if (same) (this.s = 0.92), (this.sv = 2), (this.k = 1);
+    else this.start(), (this.s = 0.82);
   }
   creature(core) {
     this.clear();
@@ -144,8 +163,12 @@ export class Show {
     this.root.position.copy(A);
     this.root.scale.set(this.s * (2 - this.s) ** 0.5, this.s, this.s * (2 - this.s) ** 0.5);
     if (this.ripper) {
-      this.ripper.pose({ angle: this.angle * 2.2, spin: 0.25, tilt: 0 });
+      const { how } = this,
+        run = how === 'trail';
+      this.turned += dt * (run ? 21 : how === 'finish' ? 2.6 : this.rate * (how ? 1.2 : 2.2));
+      this.ripper.pose({ angle: this.turned, spin: run ? 1 : 0.25, tilt: 0 });
       this.ripper.update(dt);
+      if (run) this.trail?.demo(dt, FOOT); // what it leaves behind runs round it
     } else if (this.pet) {
       this.spin.rotation.y = Math.sin(t * 1.3) * 0.25;
       this.pet.update(dt);
