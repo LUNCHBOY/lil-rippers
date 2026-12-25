@@ -129,6 +129,23 @@ const press = (h) =>
     P[i + 2] = h.z + (P[i + 2] - h.z) * s;
     if (y > 0) P[i + 1] = h.y + (P[i + 1] - h.y) * s;
   });
+/** The ends of soft curls are crumpled into each other, and light tore them into flakes: towards the ends they all face outwards, as one shape */
+const ends = ({ P, N }, k) => {
+  k *= 3;
+  const w = clamp((1.44 - P[k + 1]) / 0.07) * clamp((0.05 - P[k + 2]) / 0.05);
+  if (w <= 0) return;
+  const l = Math.hypot(P[k], P[k + 2]) || 1,
+    x = N[k] + (P[k] / l - N[k]) * w,
+    y = N[k + 1] * (1 - w),
+    z = N[k + 2] + (P[k + 2] / l - N[k + 2]) * w,
+    n = Math.hypot(x, y, z) || 1;
+  N[k] = x / n;
+  N[k + 1] = y / n;
+  N[k + 2] = z / n;
+  // and a centimetre further out, clear of the collar
+  P[k] += (P[k] / l) * 0.012 * w;
+  P[k + 2] += (P[k + 2] / l) * 0.012 * w;
+};
 /** S: what store.open() returned */
 export function assemble(S, given) {
   const look = fill(given),
@@ -267,7 +284,7 @@ export function assemble(S, given) {
   // where hair thins out it ends in skin
   const strand = (a, t, p, i, c) => {
     const b =
-        a === 'shine'
+        a === 'shine' && !(p.name === 'tot' && p.P[i * 3 + 2] < -0.1) // one light strand alone on the back of a head looks like a slit
           ? shine
           : a === 'tie'
             ? rgb(look.hair.tie || '#f2552c')
@@ -288,7 +305,8 @@ export function assemble(S, given) {
   if (face.stache) cut(face.stache.up ? 'stache-up' : 'stache', face.stache);
   if (hair.piece)
     tress.add(get(hair.piece), strand, {
-      fix: (P, i) => {
+      fix: (P, i, m, k) => {
+        if (hair.piece === 'tot') ends(m, k);
         squash?.(P, i);
         form(P, i);
       },

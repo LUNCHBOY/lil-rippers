@@ -92,6 +92,7 @@ export function hidden(L, look) {
         flare = 0,
         soon = 3.4,
         burnt = false;
+      api.root.userData.game = { look, B }; // for tools/scenes/timp-secrets.mjs
       const fresh = () => (B.fill(0), a.paint(B), (burnt = false));
       api.score(0);
       api.time(SECS, () => api.done(n >= WIN, n));

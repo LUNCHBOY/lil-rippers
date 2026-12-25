@@ -5,10 +5,10 @@ import { SLOPE, onSlope, H } from './beds.js';
 import { rock, pebbles, drift } from './nature.js';
 const { hypot, sin, max } = Math;
 /** its outline as one looks up at it, from the lower left corner round to the right. x: -0.5..0.5 of its width, y: 0..1 of its height */
-const RIGHT = [[0, 0], [0.31, 0], [0.31, 0.1], [0.135, 0.1], [0.135, 0.405], [0.4, 0.895], [0.5, 0.895], [0.5, 1], [0.055, 1], [0.055, 0.895], [0.15, 0.895], [0, 0.585]]; // prettier-ignore
+const RIGHT = [[0, 0], [0.31, 0], [0.31, 0.1], [0.135, 0.1], [0.135, 0.405], [0.4, 0.895], [0.5, 0.895], [0.5, 1], [0.09, 1], [0.09, 0.895], [0.15, 0.895], [0, 0.585]]; // prettier-ignore
 export const LETTER = [...RIGHT.slice(1), ...RIGHT.slice(1, -1).reverse().map(([x, y]) => [-x, y])]; // prettier-ignore
 /** how it lies on the slope: metres from the foot of the slope to the foot of the letter, its height and width along the slope */
-export const LAY = { from: 1.5, tall: 22.4, wide: 22.4 / 2.9 };
+export const LAY = { from: 0.7, tall: 24.2, wide: 24.2 / 2.9 };
 const inside = (P, x, y) => {
   let odd = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) odd = !odd; // prettier-ignore
@@ -30,8 +30,8 @@ const PARTS = [
   [[-0.135, 0.1], [0.135, 0.1], [0.135, 0.405], [0, 0.585], [-0.135, 0.405]],
   [[0.135, 0.405], [0.4, 0.895], [0.15, 0.895], [0, 0.585]],
   [[-0.135, 0.405], [0, 0.585], [-0.15, 0.895], [-0.4, 0.895]],
-  [[0.055, 0.895], [0.5, 0.895], [0.5, 1], [0.055, 1]],
-  [[-0.5, 0.895], [-0.055, 0.895], [-0.055, 1], [-0.5, 1]],
+  [[0.09, 0.895], [0.5, 0.895], [0.5, 1], [0.09, 1]],
+  [[-0.5, 0.895], [-0.09, 0.895], [-0.09, 1], [-0.5, 1]],
 ]; // prettier-ignore
 const UP = 0.07; // it is that thick
 export function letter(out) {
@@ -43,12 +43,15 @@ export function letter(out) {
     hand = ([u, v]) => { const x = u * wide, y = v * tall; return [x + 0.09 * sin(y * 1.9 + x) + 0.05 * sin(y * 4.3), y + 0.08 * sin(x * 2.3 + y * 0.4)]; }, // prettier-ignore
     W = (c, o) => ({ m: 'ground', c, s: null, ...o });
   // its face, in fields: whitewash of many summers, some of them a little warmer
-  const NX = 6, NY = 17, q = dice(6), C = ['#fffaf0', '#fff6e8', '#fffdf6', '#fbeedd']; // prettier-ignore
+  const NX = 6, NY = 17, q = dice(6), C = ['#fbfcff', '#f3f5ff', '#ffffff', '#f6f3f4']; // prettier-ignore
   for (const P of PARTS)
     for (let i = 0; i < NX; i++)
       for (let j = 0; j < NY; j++) {
         let R = P;
         for (const [k, v, s] of [[0, i / NX - 0.5, 1], [0, (i + 1) / NX - 0.5, -1], [1, j / NY, 1], [1, (j + 1) / NY, -1]]) R = cut(R, k, v, s); // prettier-ignore
+        // no corner twice and none in the middle of a side: a face that begins with those has no direction and turns black
+        R = R.filter((p, k) => hypot(p[0] - R.at(k - 1)[0], p[1] - R.at(k - 1)[1]) > 1e-5);
+        R = R.filter((p, k) => { const a = R.at(k - 1), b = R[(k + 1) % R.length]; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 1e-7; }); // prettier-ignore
         if (R.length < 3) continue;
         const T = R.map(hand).map(([x, y]) => at(x, y, UP));
         out.poly(T, W(C[(i * 5 + j * 3 + ((i * j) % 3)) % 4]));
@@ -64,7 +67,7 @@ export function letter(out) {
     out.poly([at(...p, -0.02), at(...r, -0.02), at(...r, UP), at(...p, UP)], W('#cbbfd6', { two: 1 }));
     // loose stones along it, where the paint has run
     if (i % 2) return;
-    const e = [r[1] - p[1], p[0] - r[0]], m = hypot(...e) || 1, s = q.in(0.12, 0.3), g = at(p[0] + (e[0] / m) * s * 0.7, p[1] + (e[1] / m) * s * 0.7, -0.03); // prettier-ignore
+    const e = [r[1] - p[1], p[0] - r[0]], m = hypot(...e) || 1, s = q.in(0.08, 0.2), g = at(p[0] + (e[0] / m) * s * 0.7, p[1] + (e[1] / m) * s * 0.7, -0.03); // prettier-ignore
     out.lathe(g, [[s, 0], [s * 0.85, s * 0.6], [0, s * 0.8]], { m: 'wall', c: i % 3 ? '#fff6e8' : '#d2b99c', s: null, seg: 6, flat: 1, turn: i }); // prettier-ignore
   });
   // courses of stone, just to be seen from near
@@ -79,7 +82,7 @@ export function letter(out) {
 export function besides(out) {
   const q = dice(31);
   for (let i = 0; i < 30; i++) {
-    const t = q.in(0.05, 0.96), k = i % 2 ? 1 : -1, s = k * q.in(4.35, 5.1), [x, z, y] = onSlope(s, t), h = q.in(0.45, 0.95); // prettier-ignore
+    const t = q.in(0.05, 0.96), k = i % 2 ? 1 : -1, s = k * q.in(4.7, 5.3), [x, z, y] = onSlope(s, t), h = q.in(0.45, 0.95); // prettier-ignore
     out.plants.push({ kind: 'bush', at: out.P(x, y - 0.1, z), size: [h * 1.5, h, h * 1.4], color: ['#8a9348', '#a8923e', '#b8703a', '#6f8448'][i % 4], color2: '#d9b04a', share: 0.35, seed: i + 5, far: 1, dab: 0.16 }); // prettier-ignore
   }
   bench(out, 18.9, H[1], -23.0, 1.02 + Math.PI);

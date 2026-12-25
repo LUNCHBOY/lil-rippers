@@ -13,7 +13,19 @@ import { SUN_AT, C } from './look.js';
 import { W } from './trees.js';
 const { sin, cos, PI, min, max, exp, abs, hypot } = Math,
   D = PI / 180;
+/** a thing that moves is painted in one go: everything on it is `wall`, but for what shines by itself */
+const whole =
+  (draw) =>
+  (out, ...a) => {
+    const f = out.mesh;
+    out.mesh = (o) => f.call(out, o.m === 'glow' ? o : { ...o, m: 'wall' });
+    draw(out, ...a);
+    delete out.mesh;
+  };
 export function life(L, land) {
+  const put = L.put.bind(L);
+  // only what is large enough to be missed throws a shadow
+  L.put = (draw, at, yaw, o = {}) => { const g = put(whole(draw), at, yaw, o); if (!o.shadow) g.traverse((m) => (m.castShadow = false)); return g; }; // prettier-ignore
   L.each((dt, t) => {
     land.t?.tick(t);
     const e = L.me(),
@@ -24,7 +36,11 @@ export function life(L, land) {
   beams(L), rainbow(L);
   const ferry = water(L);
   otter(L, splash), hands(L), beasts(L);
+  first(L, ferry);
+  const n = L.group.children.length;
   hidden(L, { ferry, splash });
+  // twelve gates would be twelve more pictures of shadows
+  for (const g of L.group.children.slice(n)) g.traverse((m) => (m.castShadow = false));
   // ---- what you hear, with the sounds there are: docs/notes/seattle-sound.md says what the trail still wants
   L.hear([
     ...[[13.2, 21], [15.2, 13], [18.4, 4]].map(([x, z]) => ({ kind: 'water', at: [x, H(x, z), z], r: 10, vol: 0.6 })), // prettier-ignore
@@ -65,13 +81,22 @@ function beams(L) {
       const [x, z, w] = BEAMS[k],
         y = H(x, z),
         P = (u, t) => [x + (a[0] / l) * u * w + s[0] * t, y + s[1] * t + 0.02, z + (a[2] / l) * u * w + s[2] * t];
-      return { P: [P(-1, 0), P(1, 0), P(1, 15), P(-1, 15)], U: [[-1, 0, k, w], [1, 0, k, w], [1, 1, k, w], [-1, 1, k, w]] };
+      return {
+        P: [P(-1, 0), P(1, 0), P(1, 15), P(-1, 15)],
+        U: [
+          [-1, 0, k, w],
+          [1, 0, k, w],
+          [1, 1, k, w],
+          [-1, 1, k, w],
+        ],
+      };
     }),
     T = { value: 0 },
     m = flatPaint({
       uniforms: { uT: T },
       blending: THREE.AdditiveBlending,
-      vertexShader: 'attribute vec4 q; varying vec4 vQ; varying float vD; void main() { vQ = q; vec4 p = viewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; }',
+      vertexShader:
+        'attribute vec4 q; varying vec4 vQ; varying float vD; void main() { vQ = q; vec4 p = viewMatrix * vec4(position, 1.); vD = -p.z; gl_Position = projectionMatrix * p; }',
       fragmentShader: `uniform float uT; varying vec4 vQ; varying float vD;
         void main() { float x = vQ.x * .5 + .5, k = vQ.z, w = max(fwidth(x), 1e-4);
           float a = .55 + .45 * step(.34 + .12 * sin(uT * .13 + k), x) * step(x, .8 + .1 * sin(uT * .09 + k * 2.));
@@ -131,7 +156,12 @@ function drops(L) {
         if ((p.w -= dt) > 0 || !e) (p.y = -99), (p.to = 0);
         else {
           const a = some(0, 6.28), r = some(1.5, 11); // prettier-ignore
-          (p.x = e.x + sin(a) * r), (p.z = e.z + cos(a) * r), (p.to = foot(p.x, p.z)), (p.y = p.to + some(4, 7)), (p.v = 2), (p.w = some(0.2, 2.6));
+          (p.x = e.x + sin(a) * r),
+            (p.z = e.z + cos(a) * r),
+            (p.to = foot(p.x, p.z)),
+            (p.y = p.to + some(4, 7)),
+            (p.v = 2),
+            (p.w = some(0.2, 2.6));
           // none out over the water, few over the bowl
           if (p.to < -9 || hypot(p.x, p.z) < 4.6) (p.y = -99), (p.to = 0);
         }
@@ -208,7 +238,55 @@ function water(L) {
     S.rotation.set(-0.07 * s.up + 0.012 * sin(t * 0.9), 0.5 + 0.12 * sin(t * 0.23) + 0.1 * s.up, 0.03 * sin(t * 0.7));
     S.scale.y = 1 + 0.02 * sin(t * 1.6);
   });
-  return ferry;
+  return Object.assign(ferry, { orcas: () => go < 0 && pass() });
+}
+/** the moment the wood opens on the way down and the whole city stands there: the ferry says hello, gulls go up out of the trees across the picture, and
+ * a little later there are backs in the water. Once each time one comes here, and nobody is held */
+function first(L, ferry) {
+  const N = 7,
+    G = Array.from({ length: N }, (_, i) => L.put((out) => gull(out), [0, -99, 0], 0)),
+    wings = G.map((g) => [-1, 1].map((s) => { const w = L.put((out) => wing(out, s), [0, 0, 0], 0); g.add(w); return w; })); // prettier-ignore
+  G.forEach((g) => (g.visible = false));
+  let t = -1,
+    was = null;
+  L.each((dt) => {
+    const e = L.me();
+    if (!e) return void (was = null);
+    if (t < 0) {
+      // from above, through the gate of the two trunks
+      if (e.z < 8.9 && e.z > 3 && hypot(e.x + 13.4, e.z - 6.4) < 3.4 && was > 8.9)
+        (t = 0), ferry(), L.play('wings', [e.x, e.y + 2, e.z - 5], 22, 1);
+      was = e.z;
+      return;
+    }
+    if (t > 12) return;
+    t += dt;
+    if (t > 3.2 && t - dt <= 3.2) ferry.orcas();
+    G.forEach((g, i) => {
+      const u = t - i * 0.16,
+        k = u / (5.2 + 0.3 * (i % 3));
+      if (!(g.visible = u > 0 && k < 1)) return;
+      const y = 1.6 + 0.35 * (i % 3) + 9.5 * k ** 0.8;
+      g.position.set(-19.5 + 0.7 * i + 26 * k + 2 * sin(i * 2.1), y, -3.5 - 1.1 * (i % 4) - 26 * k * k);
+      g.rotation.set(-0.25 * (1 - k), PI / 2 + 0.95 * k, 0.3 * sin(i + u * 1.3), 'YXZ');
+      const f = sin(u * (13 - 5 * k) + i * 1.7) * (0.75 - 0.35 * k) + 0.12;
+      (wings[i][0].rotation.z = f), (wings[i][1].rotation.z = -f);
+    });
+  });
+}
+const FEATHER = { m: 'wall', s: null };
+/** a gull flies towards +z */
+function gull(out) {
+  out.lathe([0, 0, -0.26], [[0, 0], [0.07, 0.1], [0.095, 0.26], [0.07, 0.4], [0.055, 0.48], [0, 0.56]], { ...FEATHER, c: '#fffaf0', seg: 8, tilt: [0, PI / 2, 0] }); // prettier-ignore
+  out.rod([0, 0.0, 0.28], [0, -0.015, 0.36], 0.018, { ...FEATHER, c: '#ffb03e', r2: 0.006, seg: 5 });
+  out.poly([[-0.03, 0.01, -0.2], [0.03, 0.01, -0.2], [0.09, 0.01, -0.42], [-0.09, 0.01, -0.42]], { ...FEATHER, c: '#e9e6f0', two: 1 }); // prettier-ignore
+}
+function wing(out, s) {
+  const q = (x, z) => [s * x, 0.03, z],
+    p = (P, c) => out.poly(P, { ...FEATHER, c, two: 1 });
+  p([q(0.03, 0.12), q(0.36, 0.17), q(0.36, -0.02), q(0.03, -0.1)], '#d7d8e6');
+  p([q(0.36, 0.17), q(0.66, 0.02), q(0.62, -0.06), q(0.36, -0.02)], '#c4c6da');
+  p([q(0.66, 0.02), q(0.84, -0.14), q(0.62, -0.06)], '#4a4660');
 }
 function otter(L, splash) {
   const { x, z } = HIDE,
@@ -239,15 +317,31 @@ function otter(L, splash) {
 }
 /** crows, gulls, two dogs, the heron that stands where the creek ends, and slugs, who are never in a hurry */
 function beasts(L) {
-  L.flock({ at: [6.4, 5.2], y: 0.1, r: 0.9, n: 4, k: 1.45, c: '#2e2c4a', head: '#2a2844', neck: '#38365a', beak: '#1f1d36', tips: '#1f1d36', perch: [[...G.at('stand', 0.2, -0.75, 3.02), 2.2, 0.15], [10.6, 3.6, 12.8, 1.2, 0.5]] }); // prettier-ignore
+  L.flock({ at: [4.6, -3.7], y: 0.1, r: 0.9, n: 4, k: 1.45, c: '#2e2c4a', head: '#2a2844', neck: '#38365a', beak: '#1f1d36', tips: '#1f1d36', perch: [[...G.at('stand', 0.2, -0.75, 3.02), 2.2, 0.15], [10.6, 3.6, 12.8, 1.2, 0.5]] }); // prettier-ignore
   L.flock({ at: [-7.4, -21.2], y: H(-7.4, -21.2), r: 1.2, n: 5, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[-4, SEA + 0.5, -29.4, 9, 0.1]] }); // prettier-ignore
   L.sky({ n: 4, r: 30, y: 9, at: [4, -34], c: '#fff8ea', size: 1.3, speed: 0.08 });
-  const a = L.dog({ at: [-6.4, H(-6.4, -0.6), -0.6], yaw: 1.4, c: '#5a4a5c', c2: '#fff1d6', c3: '#3f3448', collar: '#e8452c' }),
-    b = L.dog({ at: [6.9, H(6.9, 5.9), 5.9], yaw: -2.2, c: '#e8a860', c2: '#fff1d6', c3: '#b06a45', collar: '#2f9fa0', lie: 1, k: 0.86 });
+  const a = L.dog({
+      at: [-6.4, H(-6.4, -0.6), -0.6],
+      yaw: 1.4,
+      c: '#5a4a5c',
+      c2: '#fff1d6',
+      c3: '#3f3448',
+      collar: '#e8452c',
+    }),
+    b = L.dog({
+      at: [6.9, H(6.9, 5.9), 5.9],
+      yaw: -2.2,
+      c: '#e8a860',
+      c2: '#fff1d6',
+      c3: '#b06a45',
+      collar: '#2f9fa0',
+      lie: 1,
+      k: 0.86,
+    });
   for (const [d, id, p] of [[a, 'dog', [-6.4, 0.5, -0.6]], [b, 'pup', [6.9, 0.4, 5.9]]]) L.touch(id, 'Stroke the dog', p, 1.25, () => ((d.happy = 3), L.play('pant', p, 9, 1))); // prettier-ignore
   // ---- the heron: a step now and then. When you come too near it only looks at you
   const at = [23.4, -22.6],
-    m = L.put(A.heron, [at[0], H(...at), at[1]], -2.4),
+    m = L.put(A.heron, [at[0], H(...at), at[1]], -2.4, { shadow: 1 }),
     neck = L.put(A.heronNeck, [0, 0.8, 0]);
   m.add(neck);
   let look = 0,
@@ -264,12 +358,17 @@ function beasts(L) {
     neck.rotation.set(sin(min(1, dip * 1.6) * PI) * 1.5, look, 0, 'YXZ');
   });
   // ---- slugs
-  const K = [[-0.6, 0, 0.34, 1.2], [0.3, 0, -0.1, -0.9]],
+  const K = [
+      [-0.6, 0, 0.34, 1.2],
+      [0.3, 0, -0.1, -0.9],
+    ],
     n = LOGS.nurse,
     P = [[2.4, null, 18.9, 1.9], [-10.2, null, 14.4, 0.6], [n.a[0] + 5.2, n.a[1] + 0.52, n.a[2] + 0.94, 1.6], [12.4, 'b', 20.6, 1.4], [-5.2, 't', 5.5, 2.2]].map(([x, y, z, a]) => [x, y === null ? H(x, z) : y === 'b' ? foot(x, z) : y === 't' ? H(-5.2, 5.85) + 0.605 : y, z, a]), // prettier-ignore
     S = P.map(([x, y, z, a]) => L.put(A.slug, [x, y, z], a)),
     glad = P.map(() => 0);
-  P.forEach(([x, y, z], i) => L.touch('slug-' + i, i ? 'Say hello' : 'Say hello to Kevin', [x, y + 0.2, z], 0.95, () => (glad[i] = 2.4)));
+  P.forEach(([x, y, z], i) =>
+    L.touch('slug-' + i, i ? 'Say hello' : 'Say hello to Kevin', [x, y + 0.2, z], 0.95, () => (glad[i] = 2.4)),
+  );
   L.each((dt, t) => S.forEach((s, i) => {
     glad[i] = max(0, glad[i] - dt);
     const a = P[i][3], u = 0.16 * sin(t * 0.06 + i); // a hand's length in half a minute
@@ -290,9 +389,19 @@ function hands(L) {
       for (const q of [-1, 1]) out.rod([q * 0.27, 0, 0], [q * 0.24, -(SWING.y - 0.6), 0], 0.018, W(C.rope, { seg: 5, open: 1 }));
       out.box([0, -(SWING.y - 0.58), 0], [0.68, 0.05, 0.26], W(C.cut));
     }, [SWING.x, y0 + SWING.y, SWING.z], 0.6); // prettier-ignore
-  L.put((out) => out.rod([-1.5, 0, 0], [1.2, 0.12, 0], 0.11, W(C.fir, { seg: 7, r2: 0.07 })), [SWING.x, y0 + SWING.y + 0.02, SWING.z], 0.6);
+  L.put(
+    (out) => out.rod([-1.5, 0, 0], [1.2, 0.12, 0], 0.11, W(C.fir, { seg: 7, r2: 0.07 })),
+    [SWING.x, y0 + SWING.y + 0.02, SWING.z],
+    0.6,
+  );
   seat.rotation.order = 'YXZ';
-  L.touch('swing', 'Push the swing', [SWING.x, y0 + 0.8, SWING.z], 1.4, () => ((s.v += 1.7), L.play('leaves', [SWING.x, y0 + 5, SWING.z], 10, 0.8)));
+  L.touch(
+    'swing',
+    'Push the swing',
+    [SWING.x, y0 + 0.8, SWING.z],
+    1.4,
+    () => ((s.v += 1.7), L.play('leaves', [SWING.x, y0 + 5, SWING.z], 10, 0.8)),
+  );
   L.each((dt, t) => (seat.rotation.x = L.swing(s, dt, 2.1, 0.16) + 0.02 * sin(t * 0.8)));
   // ---- a bird house on a post: knock, and see who is at home
   const [hx, hz] = [2.6, 20.9],
@@ -322,10 +431,20 @@ function hands(L) {
   const fy = H(-1.6, -19.4) + 0.08,
     F = [0, 1, 2].map((i) => L.put((out) => { const c = ['#ff7a3c', '#ffb03e', '#fff0a8'][i], h = [0.62, 0.44, 0.24][i], w = [0.2, 0.14, 0.08][i]; for (const a of [0, PI / 3, (2 * PI) / 3]) out.poly([[-w, 0.08], [-w * 0.6, 0], [w * 0.6, 0], [w, 0.1], [w * 0.55, h * 0.55], [w * 0.12, h], [-w * 0.35, h * 0.6]].map(([u, v]) => [u * cos(a), v, u * sin(a)]), { m: 'glow', c, s: null, two: 1 }); }, [-1.6, fy, -19.4])); // prettier-ignore
   const f = { k: 1 };
-  L.touch('fire', 'Put on a stick', [-1.6, fy + 0.3, -19.4], 1.4, () => ((f.k = 1.9), L.play('leaves', [-1.6, fy, -19.4], 9, 1)));
+  L.touch(
+    'fire',
+    'Put on a stick',
+    [-1.6, fy + 0.3, -19.4],
+    1.4,
+    () => ((f.k = 1.9), L.play('leaves', [-1.6, fy, -19.4], 9, 1)),
+  );
   L.each((dt, t) => {
     f.k += (1 - f.k) * (1 - exp(-0.6 * dt));
-    F.forEach((m, i) => (m.scale.set(1, f.k * (0.86 + 0.2 * sin(t * (7 + i * 2.3) + i)), 1), (m.rotation.y = 0.5 * sin(t * (2.1 + i)))));
+    F.forEach(
+      (m, i) => (
+        m.scale.set(1, f.k * (0.86 + 0.2 * sin(t * (7 + i * 2.3) + i)), 1), (m.rotation.y = 0.5 * sin(t * (2.1 + i)))
+      ),
+    );
   });
   // ---- up on the platform: June's bell for lunch, a branch and a rope
   const a = -3.2,

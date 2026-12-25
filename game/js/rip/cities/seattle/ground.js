@@ -70,7 +70,9 @@ export function beyond(x, z) {
   return inn ? 0 : d;
 }
 /** the edge people are kept in: a little way up the banks */
-export const EDGE = WALL.map(([x, z]) => [x, max(z, -23.9)]).filter((p, i, l) => !i || p[0] !== l[i - 1][0] || p[1] !== l[i - 1][1]);
+export const EDGE = WALL.map(([x, z]) => [x, max(z, -23.9)]).filter(
+  (p, i, l) => !i || p[0] !== l[i - 1][0] || p[1] !== l[i - 1][1],
+);
 /** the land by itself */
 function wild(x, z) {
   const hill = 0.6 + 1.0 * sin(x * 0.09 + 2.2) * cos(z * 0.08 + 0.4) + 0.4 * sin(x * 0.31 + z * 0.23) + 0.05 * max(0, z - 4) - 0.9 * step(-14, -24, x) * step(6, -6, z), // prettier-ignore
@@ -125,7 +127,12 @@ let net = null;
  * creek lie on stays where it is */
 const STEEP = 1.48;
 function slip(h) {
-  const L = [[1, 0, 1], [0, 1, 1], [1, 1, Math.SQRT2], [-1, 1, Math.SQRT2]],
+  const L = [
+      [1, 0, 1],
+      [0, 1, 1],
+      [1, 1, Math.SQRT2],
+      [-1, 1, Math.SQRT2],
+    ],
     held = new Uint8Array(NX * NZ);
   for (let j = 0; j < NZ; j++)
     for (let i = 0; i < NX; i++) {
@@ -244,6 +251,9 @@ export function water(out) {
   let run = 0;
   const L = STREAM.slice(4),
     e = g.p.length / 3;
+  // its surface: a little over the bed, evened out, and never uphill
+  const flat = L.map((_, i) => { let s = 0, n = 0; for (let k = max(0, i - 2); k <= min(L.length - 1, i + 2); k++) (s += max(L[k][2], groundAt(L[k][0], L[k][1]))), n++; return s / n + 0.17; }); // prettier-ignore
+  for (let i = 1; i < flat.length; i++) flat[i] = min(flat[i], flat[i - 1]);
   L.forEach(([x, z, y, w], i) => {
     const a = L[max(0, i - 1)],
       b = L[min(L.length - 1, i + 1)],
@@ -251,9 +261,9 @@ export function water(out) {
       [nx, nz] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
       r = w * 1.45 + 0.3;
     if (i) run += hypot(x - L[i - 1][0], z - L[i - 1][1], y - L[i - 1][2]);
-    const h = max(high(x, z), groundAt(x, z)) + 0.17;
+    const h = z < -17 ? min(flat[i], groundAt(x, z) + 0.12) : flat[i];
     for (const k of [-1, 0, 1]) out.vert(g, [x + nx * r * k, max(h, SEA + 0.02), z + nz * r * k], up, [RIVER, run, k]);
-    if (i) for (const k of [0, 1]) q(e + (i - 1) * 3 + k, e + i * 3 + k, e + i * 3 + k + 1, e + (i - 1) * 3 + k + 1);
+    if (i) for (const k of [0, 1]) q(e + (i - 1) * 3 + k, e + (i - 1) * 3 + k + 1, e + i * 3 + k + 1, e + i * 3 + k);
   });
 }
 export { step, dice, abs, PI };

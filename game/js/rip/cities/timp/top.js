@@ -28,7 +28,7 @@ export function shelter(out) {
       if (open) beam(q, [0.5, 0.86, w - 0.06], [w, 0.92, w + 0.06], '#aab2c9');
       else q.box([0, 1.3, w], [0.06, 0.84, 0.05], W('#aab2c9', { s: 'metal' }));
       if (!open) q.hardBox([0, 1.3, w], [2 * w, 0.8, 0.06], { s: 'metal' }); // one looks out, one does not climb out
-      if (a === PI / 2) sign(q, 'marks', 0.1, 0.44, w - 0.034, 1.7, { board: null });
+      if (a === PI / 2) q.in(0.1, 0, w - 0.034, PI, (r) => sign(r, 'marks', 0, 0.44, 0, 1.7, { board: null })); // read from inside
     });
   // the lid, with the light on it that one sees from the camp
   const R = w + 0.22, tip = [0, h + 0.86, 0]; // prettier-ignore

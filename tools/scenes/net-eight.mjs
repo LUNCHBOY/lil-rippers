@@ -1,12 +1,14 @@
 // A full room: one whole game and seven more real players of the room, each with a connection of their own but without a picture (net-three.mjs).
 // All walk about, two battle while the others are there, a ninth is turned away, one leaves and another gets their place. URL=https://... plays it on
 // a server that is running already.   AT=alley
+// RELAY=1: no straight connection is allowed, as between strict home networks and phones: everything goes through the server.
 export default async ({ page, shot, log, wait }) => {
   const AT = process.env.AT || 'alley';
   let bad = 0;
   const ok = (x, what) => (log(x ? 'yes ' : 'NO  ', what), x || bad++, x),
     till = (code, ms, what) => page.until(code, ms).then(() => ok(true, what), () => ok(false, what)); // prettier-ignore
   await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  if (process.env.RELAY) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const R = RTCPeerConnection; window.RTCPeerConnection = class extends R { constructor(o) { super({ ...o, iceServers: [], iceTransportPolicy: 'relay' }) } } }` }); // prettier-ignore
   if (process.env.URL) await page.send('Page.navigate', { url: process.env.URL });
   await page.until('window.rip?.ready', 60000);
   await page.eval(async () => {
@@ -73,6 +75,9 @@ export default async ({ page, shot, log, wait }) => {
   for (let i = 0; i < 7; i++) ok(await page.eval((i) => actor(i).then(() => true, (e) => String(e?.message || e)), i) === true, `player ${i + 2} is in`); // prettier-ignore
   await till(`room().doc.people.filter((p) => p.here).length === 8`, 10000, 'the host counts eight');
   await till(`all.every((a) => a.r.doc.people.filter((p) => p.here).length === 8)`, 10000, 'and so does each of the other seven');
+  if (process.env.RELAY) ok(await page.eval(`all.every((a) => a.r.up?.l.far === true)`), 'all seven through the server');
+  await wait(2500);
+  log('there and back, ms:', await page.eval(`JSON.stringify(room().pings)`));
   await till(`[...rip.screen.parts.mates.by.values()].filter((m) => m.w).length === 7`, 15000, 'seven friends are seen walking about');
   await page.eval(() => { const me = rip.screen.me, a = bowl.yaw + 0.6; rip.screen.parts.body.put(bowl.x + Math.sin(a) * 6.4, bowl.y || 0, bowl.z + Math.cos(a) * 6.4, a + Math.PI); rip.screen.view.yaw = a + Math.PI; return me.x; }); // prettier-ignore
   await wait(1500);

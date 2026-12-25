@@ -5,38 +5,44 @@
 import { THREE } from '../../../render.js';
 import { lin, dice } from '../../../map/shape.js';
 import { EASY } from '../../../paint/ease.js';
-import { WAY, STREAM, PADS, SEA, near, step, X0, X1, Z0, Z1 } from './ground.js';
+import { WAY, STREAM, PADS, SEA, step, X0, X1, Z0, Z1 } from './ground.js';
 import { C } from './look.js';
-const { sin, cos, min, max, hypot } = Math,
+const { sin, cos, min, max } = Math,
   v3 = (h) => `vec3(${lin(h).map((v) => v.toFixed(4))})`,
   half = THREE.DataUtils.toHalfFloat;
 /** puddles: [x, z, half length, half width, turn] */
 export const PUDDLES = [[24.6, 24.0, 1.1, 0.6, 0.3], [19.2, 22.3, 0.8, 0.42, -0.4], [6.6, 20.5, 0.9, 0.45, 0.1], [-0.6, 18.5, 0.6, 0.34, -0.5], [-9.4, 15.7, 0.8, 0.5, 0.9], [-13.2, 7.4, 0.5, 0.7, 0.1], [-8.0, 2.6, 0.9, 0.5, 0.4], [-7.2, -4.6, 0.7, 0.36, 0.5], [-15.6, -5.3, 0.8, 0.4, 0], [28.6, 2.6, 0.45, 0.8, 0], [29.6, 12.4, 0.42, 0.8, 0.2], [5.9, 1.9, 0.9, 0.55, 0.8], [-13.6, 14.4, 1.0, 0.6, 0.7], [-2, -20.0, 2.2, 0.6, 0.1], [11, -20.9, 1.8, 0.5, -0.1], [-12, -21.4, 1.6, 0.55, 0.2]]; // prettier-ignore
-const N = [384, 320];
+const N = [384, 320],
+  FAR = 9.5;
 /** r: metres to the edge of the trail, below 0 on it. g: the depth of a puddle, above 0 inside. b: metres to the water of the creek. a: one of the level rounds */
 function chart() {
-  const d = new Uint16Array(N[0] * N[1] * 4);
-  for (let j = 0; j < N[1]; j++)
-    for (let i = 0; i < N[0]; i++) {
-      const x = X0 + ((X1 - X0) * (i + 0.5)) / N[0],
-        z = Z0 + ((Z1 - Z0) * (j + 0.5)) / N[1],
-        k = (j * N[0] + i) * 4;
-      let g = -1,
-        a = 9;
-      for (const [u, v, l, w, t] of PUDDLES) {
-        const dx = x - u,
-          dz = z - v,
-          p = (dx * cos(t) + dz * sin(t)) / l,
-          q = (dz * cos(t) - dx * sin(t)) / w,
-          e = hypot(p, q) + 0.14 * sin(Math.atan2(q, p) * 3 + u) + 0.07 * sin(Math.atan2(q, p) * 5 - v);
-        g = max(g, 1 - e);
-      }
-      for (const [u, v, r] of PADS) a = min(a, hypot(x - u, z - v) - r);
-      d[k] = half(near(WAY, x, z)[0]);
-      d[k + 1] = half(g);
-      d[k + 2] = half(near(STREAM, x, z)[0]);
-      d[k + 3] = half(a);
-    }
+  const n = N[0] * N[1],
+    d = new Uint16Array(n * 4),
+    sx = (X1 - X0) / N[0],
+    sz = (Z1 - Z0) / N[1],
+    /** f(x, z, k) for every dot of the picture that lies within r metres of a place */
+    round = (u, v, r, f) => {
+      const i1 = min(N[0] - 1, Math.floor((u + r - X0) / sx)),
+        j1 = min(N[1] - 1, Math.floor((v + r - Z0) / sz));
+      for (let j = max(0, Math.floor((v - r - Z0) / sz)); j <= j1; j++)
+        for (let i = max(0, Math.floor((u - r - X0) / sx)); i <= i1; i++) f(X0 + sx * (i + 0.5) - u, Z0 + sz * (j + 0.5) - v, j * N[0] + i); // prettier-ignore
+    },
+    /** metres to the edge of the nearest of these, FAR where there is none */
+    way = (L) => {
+      const q = new Float32Array(n).fill(FAR);
+      for (const [u, v, , w = 0] of L) round(u, v, FAR + w, (x, z, k) => { const e = Math.sqrt(x * x + z * z) - w; if (e < q[k]) q[k] = e; }); // prettier-ignore
+      return q;
+    },
+    g = new Float32Array(n).fill(-1);
+  for (const [u, v, l, w, t] of PUDDLES)
+    round(u, v, 2.4 * max(l, w), (x, z, k) => {
+      const p = (x * cos(t) + z * sin(t)) / l,
+        q = (z * cos(t) - x * sin(t)) / w,
+        e = Math.sqrt(p * p + q * q) + 0.14 * sin(Math.atan2(q, p) * 3 + u) + 0.07 * sin(Math.atan2(q, p) * 5 - v);
+      g[k] = max(g[k], 1 - e);
+    });
+  const T = [way(WAY), g, way(STREAM), way(PADS.map(([u, v, r]) => [u, v, 0, r]))];
+  for (let k = 0; k < n; k++) for (let c = 0; c < 4; c++) d[k * 4 + c] = half(T[c][k]);
   const t = new THREE.DataTexture(d, N[0], N[1], THREE.RGBAFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
@@ -109,11 +115,12 @@ const PAINT = /* glsl */ `
     float on = -(m.r + wob * .55); // above 0 on the trail
     // ---- the forest floor: needles, and moss in large soft-cornered sheets on them
     float b = n1 * .62 + n2 * .38;
-    c = mix(${v3(C.duff)}, ${v3(C.duff2)}, sCut(n2 - .56, .03 + px));
+    c = mix(${v3(C.duff)}, ${v3(C.duff2)}, sCut(n2 - .56, max(fwidth(n2), 1e-4) * 1.4));
     float ms = b - .43 + .1 * smoothstep(3., 0., m.b) - .16 * smoothstep(.8, 0., m.r) + .1 * smoothstep(5., 9., m.r);
-    c = mix(c, ${v3(C.moss3)}, sCut(ms + .035, .02 + px * .4));
-    c = mix(c, ${v3(C.moss)}, sCut(ms, .02 + px * .4));
-    c = mix(c, ${v3(C.moss2)}, sCut(ms - .11 + (n3 - .5) * .05, .02 + px * .4));
+    float mw = max(fwidth(ms), 1e-4) * 1.4; // the edge is as sharp up close as further off
+    c = mix(c, ${v3(C.moss3)}, sCut(ms + .035, mw));
+    c = mix(c, ${v3(C.moss)}, sCut(ms, mw));
+    c = mix(c, ${v3(C.moss2)}, sCut(ms - .11 + (n3 - .5) * .05, mw * 1.3));
     // clover leaves and small stars, close by only
     if (px < .03) { vec2 q = p * 4.2, i = floor(q), f = fract(q) - .5; float h = sHash(i), a = atan(f.y, f.x) + h * 6.3, r = length(f);
       float leaf = .3 * (.55 + .45 * cos(a * 3.)) * step(.5, h) - r; vec3 lc = h > .93 ? ${v3('#fff6e4')} : h > .72 ? ${v3('#b9cc5c')} : ${v3('#6a9440')};
@@ -132,12 +139,12 @@ const PAINT = /* glsl */ `
       e = mix(e, y, w); c = mix(c, y, w * step(.84, h)); }
     c = mix(c, e, t);
     // ---- the bluff: pale clay in beds, grass on what holds
-    float cliff = sCut(.7 - up + (n1 - .5) * .22, .03 + px * .3) * step(sP.y, -.6) * step(p.y, 2.);
+    float cliff = sCut(.7 - up + (n1 - .5) * .22, max(fwidth(up - n1 * .22), 1e-4) * 1.4) * step(sP.y, -.6) * step(p.y, 2.);
     float bed = sP.y * .8 + sin(p.x * .22) * .35 + (n2 - .5) * .25; vec3 k0 = mix(${v3(C.clay)}, ${v3(C.clay2)}, sCut(sin(bed * 3.1) - .35, fwidth(bed) * 3.));
     k0 = mix(k0, ${v3('#9a7a78')}, sCut(sin(bed * 1.3 + 2.) - .86, fwidth(bed) * 1.4));
     c = mix(c, k0, cliff);
     // banks of earth and roots further in
-    float bank = sCut(.62 - up, .02 + px * .2) * (1. - step(p.y, 2.)); c = mix(c, mix(${v3('#6b4a48')}, ${v3(C.moss3)}, sCut(n2 - .5, .04 + px)), bank * .9);
+    float bank = sCut(.62 - up + (n2 - .5) * .1, max(fwidth(up - n2 * .1), 1e-4) * 1.4) * (1. - step(p.y, 2.)); c = mix(c, mix(${v3('#6b4a48')}, ${v3(C.moss3)}, sCut(n2 - .5, .04 + px)), bank * .9);
     // ---- the beach: pebbles, a line of weed, the wet strip where the sky lies
     float low = sCut(-12.75 - sP.y + (n2 - .5) * .5, px * .5) * step(p.y, -11.);
     if (low > 0.) {
@@ -147,7 +154,7 @@ const PAINT = /* glsl */ `
       float wet = -14.25 - sP.y + .1 * sin(uT * .22 + p.x * .1) + (n2 - .5) * .12;
       s = mix(s, s * vec3(.62, .62, .72), sCut(wet, px * .1));
       s = mix(s, sMirror(V, px), sCut(wet - .12 + (sNoise(p * vec2(.5, 1.6)) - .62) * .5, px * .15 + .01) * .6);
-      s = mix(s, ${v3('#5c5a48')}, sCut(sNoise(p * vec2(1.3, 4.)) - .66, .03 + px) * sCut(.12 - abs(sP.y + 13.95 - (n1 - .5) * .1), .02));
+      s = mix(s, ${v3('#8f8450')}, sCut(sNoise(p * vec2(1.6, 6.)) - .7, px * 5.) * sCut(.07 - abs(sP.y + 14.22 - (n1 - .5) * .1), .02));
       c = mix(c, s, low);
     }
     // along the creek it is wet and stony
@@ -163,13 +170,20 @@ const PAINT = /* glsl */ `
 /** takes over the paint of everything that is `ground` in this place. Gives { tick(t), me(x, z, wet), drop() } */
 export function dressLand(mesh) {
   const m = mesh.material,
-    U = { uT: { value: 0 }, uMe: { value: new THREE.Vector4(0, 99, 0, 0) }, uMap: { value: chart() }, uNoise: { value: grain() } };
+    U = {
+      uT: { value: 0 },
+      uMe: { value: new THREE.Vector4(0, 99, 0, 0) },
+      uMap: { value: chart() },
+      uNoise: { value: grain() },
+    };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 sP; varying vec3 sN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n sP = position; sN = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS).replace('#include <color_fragment>', PAINT);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + PARS)
+      .replace('#include <color_fragment>', PAINT);
   };
   m.customProgramCacheKey = () => 'seattle land';
   m.needsUpdate = true;

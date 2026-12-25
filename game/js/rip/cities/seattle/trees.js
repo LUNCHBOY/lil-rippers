@@ -38,7 +38,11 @@ export function bough(out, at, a, len, o = {}) {
     p = (t, side) => {
       const l = len * t,
         w = side * wide;
-      return [at[0] + s * l + c * w, at[1] + len * (rise * t - droop * t * t) - abs(side) * hang * len, at[2] + c * l - s * w];
+      return [
+        at[0] + s * l + c * w,
+        at[1] + len * (rise * t - droop * t * t) - abs(side) * hang * len,
+        at[2] + c * l - s * w,
+      ];
     };
   for (const e of [-1, 1]) {
     const k = e < 0 ? k1 : k2,
@@ -71,7 +75,7 @@ export function trunk(out, x, z, r, h, o = {}) {
     Y = o.Y || [0, 0.5, 1.2, 2.6, 5, 9, 15, h],
     ys = Y.filter((v) => v < h - 0.5).concat(h),
     at = (y) => [x + lean[0] * (y / h) ** 1.4, y0 + y, z + lean[1] * (y / h) ** 1.4],
-    rad = (y) => r * (1 - 0.62 * (y / h) ** 1.1) * (1 + flare * Math.exp(-y * 1.5)),
+    rad = (y) => r * (1 - 0.93 * (y / h) ** 1.35) * (1 + flare * Math.exp(-y * 1.5)),
     S = [],
     lobes = o.lobes || 5,
     t0 = R() * 6.28;
@@ -104,8 +108,26 @@ export function trunk(out, x, z, r, h, o = {}) {
       const m = (s[1] + e0) / 2,
         mossy = (o.moss ?? 0.5) * (0.55 + 0.6 * cos(m - 2.4)) - yb * 0.16 + 0.16 * sin(i * 2.7 + j);
       if (mossy > 0) c = mossy > 0.22 ? C.moss : C.moss3;
-      if (j < last || i % 2) out.poly([pt(ya, s[1] + w1, 1), pt(ya, e0 + v1, 1), pt(yb, e0 + v2, 1), pt(yb, s[1] + w2, 1)], W(c));
-      else out.poly([pt(ya, s[1] + w1, 1), pt(ya, e0 + v1, 1), pt(yb, e0 + v2, 1), pt(yb, s[1] + w2, 1)], W(K[0]));
+      if (j < last || i % 2)
+        out.poly(
+          [
+            pt(ya, s[1] + w1, 1 - deep * 0.2),
+            pt(ya, e0 + v1, 1),
+            pt(yb, e0 + v2, 1),
+            pt(yb, s[1] + w2, 1 - deep * 0.2),
+          ],
+          W(c),
+        );
+      else
+        out.poly(
+          [
+            pt(ya, s[1] + w1, 1 - deep * 0.2),
+            pt(ya, e0 + v1, 1),
+            pt(yb, e0 + v2, 1),
+            pt(yb, s[1] + w2, 1 - deep * 0.2),
+          ],
+          W(K[0]),
+        );
       out.poly([pt(ya, s[0] + w1, 1), pt(ya, s[1] + w1, 1 - deep * 0.2), pt(yb, s[1] + w2, 1 - deep * 0.2), pt(yb, s[0] + w2, 1)], W(yb > 1 && mossy > 0.3 ? C.moss3 : crack)); // prettier-ignore
     }
   }
@@ -114,6 +136,39 @@ export function trunk(out, x, z, r, h, o = {}) {
     out.hard({ t: 'cyl', c: out.P(bx, y0 + 4, bz), r: r * 1.1, h: 4 }, { s: 'bark' });
   }
   return { at, rad, R, y0 };
+}
+/** the pointed top of a tree as one sees it from afar: tiers of boughs in two flat sheets that cross. y: from where, to h */
+function crown(out, at, y0, h, w, g, R) {
+  const n = 7,
+    V = [],
+    N = [],
+    K = [],
+    I = [],
+    k = [lin(g[0]), lin(g[1])];
+  for (const a of [0.4, 0.4 + PI / 2])
+    for (let i = 0; i < n; i++) {
+      const u = i / n,
+        y = y0 + (h - y0) * u ** 0.9,
+        up = ((h - y0) / n) * 1.7,
+        [x, cy, z] = at(y);
+      for (const s of [-1, 1]) {
+        const l = w * (1 - u * 0.86) * R.in(0.8, 1.15) * s,
+          p = (q, v) => [x + sin(a) * q, cy + v, z + cos(a) * q],
+          b = V.length,
+          m = unit([sin(a) * s * 0.5, 0.8, cos(a) * s * 0.5]);
+        V.push(
+          p(0, up),
+          p(l * 0.45, up * 0.22),
+          p(l, -up * 0.32),
+          p(l * 0.55, -up * 0.16),
+          p(l * 0.28, -up * 0.36),
+          p(0, -up * 0.05),
+        );
+        for (let q = 0; q < 6; q++) N.push(m), K.push(k[(i + (s > 0)) % 2]);
+        I.push(b, b + 1, b + 5, b + 1, b + 2, b + 3, b + 1, b + 3, b + 4, b + 1, b + 4, b + 5);
+      }
+    }
+  sheet(out, V, N, K, I);
 }
 const GREENS = [[C.bough, C.bough2], [C.bough3, C.bough], [C.bough2, tone(C.bough2, -0.12)], [mix(C.bough3, C.bough4, 0.4), C.bough3], [mix(C.bough, '#5a8f86', 0.4), C.bough2]]; // prettier-ignore
 /** a fir or a hemlock: trunk, and boughs from `from` up. o: seed, kind: 'fir' 'hemlock' 'cedar', boughs, low: it is only seen from further off */
@@ -139,6 +194,15 @@ export function conifer(out, x, z, r, h, o = {}) {
       g = GREENS[floor(R() * GREENS.length)];
     bough(out, [cx + sin(a) * q, cy, cz + cos(a) * q], a, len, { r: R, c: g[0], c2: g[1], rise: kind === 'cedar' ? 0.02 : 0.12, droop: kind === 'cedar' ? 0.62 : 0.42, hang: kind === 'cedar' ? 0.26 : 0.15, wide: 0.42, n: o.low ? 3 : 5 }); // prettier-ignore
   }
+  crown(
+    out,
+    at,
+    from + (h - from) * (o.low ? 0.3 : 0.45),
+    h + 0.8,
+    (o.wide || 2.4 + r * 2.4) * 0.9,
+    GREENS[floor(R() * GREENS.length)],
+    R,
+  );
   // dead stubs under the crown
   if (!o.low)
     for (let i = 0; i < 5; i++) {
@@ -243,18 +307,27 @@ export function madrona(out, x, z, o = {}) {
     limb = (pts, rr, solid) => {
       const n = pts.length,
         cs = pts.map((_, i) => (i < 1 ? C.fir2 : i % 3 === 2 ? C.madrona2 : C.madrona));
-      out.hose(pts, rr.map((v) => v * k), { m: 'wall', c: C.madrona, cs, s: null, seg: 9 });
+      out.hose(
+        pts,
+        rr.map((v) => v * k),
+        { m: 'wall', c: C.madrona, cs, s: null, seg: 9 },
+      );
       if (solid) for (let i = 0; i < min(n - 1, solid); i++) out.hard({ t: 'rod', a: out.P(...pts[i]), b: out.P(...pts[i + 1]), r: rr[i] * k, c: out.P(...pts[i].map((v, j) => (v + pts[i + 1][j]) / 2)), h: pts[i].map((v, j) => abs(v - pts[i + 1][j]) / 2 + rr[i]) }, { s: 'bark' }); // prettier-ignore
       // peeled places: green under a red edge
       for (let i = 1; i < n - 1; i++) {
         const a = pts[i], b = pts[i + 1], r = rr[i] * k * 1.02, t = R() * 6.28, m = a.map((v, j) => v + (b[j] - v) * R.in(0.2, 0.6)), d = unit(b.map((v, j) => v - a[j])), g = unit([cos(t), 0.1, sin(t)]), e = unit([d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]]), nn = unit([e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0]]), l = R.in(0.25, 0.5) * k; // prettier-ignore
-        const q = (u, v, s) => m.map((w, j) => w + d[j] * u * l + e[j] * v * r + nn[j] * (r * Math.sqrt(max(0.05, 1 - v * v)) + s));
+        const q = (u, v, s) =>
+          m.map((w, j) => w + d[j] * u * l + e[j] * v * r + nn[j] * (r * Math.sqrt(max(0.05, 1 - v * v)) + s));
         out.poly([q(-1, -0.1, 0.004), q(-0.5, 0.5, 0.004), q(0.6, 0.45, 0.004), q(1.1, 0, 0.004), q(0.4, -0.5, 0.004), q(-0.5, -0.45, 0.004)], { m: 'mark', c: C.madrona3, s: null, two: 1 }); // prettier-ignore
         out.poly([q(-0.5, 0.5, 0.01), q(0.6, 0.45, 0.01), q(0.5, 0.78, 0.09 * k), q(-0.3, 0.8, 0.07 * k)], W(tone(C.madrona, -0.15), { two: 1 })); // prettier-ignore
       }
     };
   const tops = o.tops || [[2.9, 4.6, 0.3], [3.8, 3.7, 1.7], [2.5, 4.2, -1.6], [4.3, 4.7, -0.3], [1.2, 4.9, 0.9]]; // prettier-ignore
-  limb([P(0, 0), P(0.1, 0.6), P(0.5, 1.4, 0.1), P(1.2, 2.2, -0.1), P(1.8, 3.1, 0.1)], [0.34, 0.27, 0.24, 0.21, 0.17], 4);
+  limb(
+    [P(0, 0), P(0.1, 0.6), P(0.5, 1.4, 0.1), P(1.2, 2.2, -0.1), P(1.8, 3.1, 0.1)],
+    [0.34, 0.27, 0.24, 0.21, 0.17],
+    4,
+  );
   for (const [i, [u, h, s]] of tops.entries()) {
     const [a, b, c] = i % 2 ? [0.5, 1.4, 0.1] : [1.5, 2.7, 0];
     limb([P(a, b, c), P(a + (u - a) * 0.35, b + (h - b) * 0.28, c + (s - c) * 0.55), P(a + (u - a) * 0.7, b + (h - b) * 0.62, c + (s - c) * 0.85), P(u, h, s)], [0.17, 0.13, 0.1, 0.05]); // prettier-ignore

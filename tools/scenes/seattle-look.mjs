@@ -55,5 +55,11 @@ export default async ({ page, shot, log }) => {
       M.sort((a, b) => b[0] - a[0]);
       return L.concat(M.slice(0, 24).map((m) => m.join(' ')), M.length + ' meshes, ' + M.reduce((s, m) => s + m[0], 0) + ' triangles').join('\n');
     }, WALK, H)); // prettier-ignore
+  if (only.includes('meshes'))
+    log(await page.eval(() => {
+      const L = [];
+      rip.place.group.traverse((m) => m.isMesh && m.visible && L.push([(m.castShadow ? 'S ' : '  ') + (m.name || m.parent.name || m.type) + ' < ' + (m.parent.name || m.parent.type), (((m.geometry.index || m.geometry.attributes.position).count / 3) * (m.count || 1)) | 0, m.frustumCulled ? '' : 'always']));
+      return L.sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((l) => l.join(' ')).join('\n');
+    })); // prettier-ignore
   log('errors:', JSON.stringify(page.errors.slice(0, 6)));
 };

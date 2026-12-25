@@ -4,12 +4,12 @@ import { tone, mix, dice } from '../../../map/shape.js';
 import { floorOn } from '../kit/draw.js';
 import { hills } from '../kit/ground.js';
 import { C } from './look.js';
-const { sin, cos, PI, max, min } = Math,
+const { sin, cos, PI, max, min, abs } = Math,
   DEEP = -58;
 /** the crest from the south to the north: [z, height]. Two shoulders, a saddle before each, and the summit (34.4) in the middle over all of them */
 const CREST = [
   [300, -30], [262, -16], [232, -6], [205, 9], [184, 6], [160, 20], [146, 17], [124, 26], [108, 22], [92, 29], [78, 25.5], [64, 31], [54, 28.4], [44, 30.6], [34, 29.4], [28, 30.4],
-  [-29, 32.4], [-40, 29], [-52, 31.4], [-66, 27], [-82, 30.2], [-96, 25], [-112, 28], [-130, 20], [-148, 23.5], [-170, 12], [-192, 15], [-216, 2], [-246, -8], [-290, -30],
+  [-29, 26.6], [-40, 28.2], [-52, 31.4], [-66, 27], [-82, 30.2], [-96, 25], [-112, 28], [-130, 20], [-148, 23.5], [-170, 12], [-192, 15], [-216, 2], [-246, -8], [-290, -30],
 ]; // prettier-ignore
 /** its line of the crest from above: it swings a little */
 const X = (z) => -30 + 7 * sin(z * 0.021 + 0.6) + 3.4 * sin(z * 0.063) - (z * z) / 5200;
@@ -56,15 +56,29 @@ export function massif(out) {
   side(out, 1, -29, -290);
   side(out, -1, 300, 28);
   side(out, -1, -29, -290);
+  // its two ends, where the land begins that one walks on
+  for (const [z, h] of [[28, 30.4], [-29, 26.6]]) {
+    const x = X(z),
+      // how far it reaches to each side, d below its crest: a stair of rock, never a straight line
+      wide = (d, s) => { const P = s > 0 ? [[0, 0.6], [9, 11], [24, 30], [130, 30]] : [[0, 0.6], [9, 9], [48, 40], [130, 40]], k = P.findIndex((p) => p[0] >= d) || 1, [a, b] = [P[k - 1], P[k]]; return a[1] + ((b[1] - a[1]) * (d - a[0])) / (b[0] - a[0]); }, // prettier-ignore
+      cs = ['top', 'mid', 'line', 'warm', 'mid', 'low', 'line', 'top', 'warm', 'line'];
+    for (let d = 0, n = 0; d < 34; n++) {
+      const kind = cs[n % cs.length], t = kind === 'line' ? 0.28 : 0.9 + 0.5 * abs(sin(n * 2.3 + z)), e = d + t, j = kind === 'line' ? 0.5 : 0, l = wide(e, -1) - j, r = wide(e, 1) - j; // prettier-ignore
+      // in four pieces, so that the beds do not look ruled
+      for (let k = 0; k < 4; k++) { const [a, b] = [k / 4, (k + 1) / 4].map((u) => x - l + (l + r) * u); out.face([[a, h - e, z], [b, h - e, z], [b, h - d, z], [a, h - d, z]], { m: 'glow', c: tone(mix(C.rock[kind], '#b7b2dc', 0.24), 0.07 * sin(n * 3.7 + k * 5.1 + z)), s: null, two: 1 }); } // prettier-ignore
+      d = e;
+    }
+    out.face([[x - 40, DEEP, z], [x + 48, DEEP, z], [x + 48, h - 34, z], [x - wide(34, -1), h - 34, z]], { m: 'glow', c: '#a58f8e', s: null, two: 1 });
+  }
   // under the path on the west side
-  side(out, -1, 28, -29, [[28, 30.4], [23.5, 14.6, -35.7], [12, 13.8, -35.7], [0, 14.6, -35.7], [-12, 13.8, -35.7], [-25, 14.6, -35.7], [-29, 32.4]]); // prettier-ignore
+  side(out, -1, 28, -29, [[28, 30.4], [23.5, 14.6, -35.7], [12, 13.8, -35.7], [0, 14.6, -35.7], [-12, 13.8, -35.7], [-25, 14.6, -35.7], [-29, 26.6]]); // prettier-ignore
 }
 /** the valley in the west, 90 m under the ridge: fields, roofs, a wide pale lake, and the hills behind it */
 export function valley(out) {
   const q = dice(5),
     ring = (x, z, a, b, n = 18, k = 0.08) => Array.from({ length: n }, (_, i) => { const t = (i / n) * 2 * PI; return [x + cos(t) * a * (1 + k * sin(3 * t + x)), z + sin(t) * b * (1 + k * sin(2 * t + z))]; }), // prettier-ignore
     lay = (P, c, y) => floorOn(out, P, c, DEEP + y, { m: 'glow' });
-  lay([[-60, 420], [-60, -420], [-640, -420], [-640, 420]], '#b9bd9c', 0);
+  lay([[-60, 780], [-60, -780], [-760, -780], [-760, 780]], '#b9bd9c', 0);
   for (let i = 0; i < 46; i++) lay(ring(-q.in(105, 250), q.in(-230, 230), q.in(8, 22), q.in(8, 24), 5, 0.03), ['#c9c990', '#a5b483', '#d9cd9c', '#93a97e', '#cbb894'][i % 5], 0.1 + (i % 7) * 0.05); // prettier-ignore
   lay(ring(-330, 40, 92, 150, 30, 0.1), '#a9b99f', 0.5);
   lay(ring(-330, 40, 86, 143, 30, 0.1), '#8fc6d8', 0.7);
@@ -80,15 +94,16 @@ export function valley(out) {
   for (const [z, w] of [[18, 1.1], [-64, 0.8]]) lay([[-100, z - w], [-250, z - w - 12], [-250, z + w - 12], [-100, z + w]], '#efe2c6', 0.45);
   lay([[-168, 230], [-165, 230], [-186, -230], [-189, -230]], '#efe2c6', 0.5);
   hills(out, [[600, 66, '#bdc6e2', 2], [520, 40, '#a9b6d6', 5], [455, 14, '#a4b5bf', 9]].map(([r, h, c, s]) => [r, h + DEEP * 0.2, c, s]), { a0: PI * 0.5, a1: PI * 1.5 }); // prettier-ignore
-  out.face([[-470, DEEP - 2, 460], [-470, DEEP - 2, -460], [-470, -8, -460], [-470, -8, 460]], { m: 'glow', c: '#a9b6cc', s: null, two: 1 });
+  out.face([[-470, DEEP - 2, 800], [-470, DEEP - 2, -800], [-470, -4, -800], [-470, -4, 800]], { m: 'glow', c: '#a9b6cc', s: null, two: 1 });
 }
 /** the woods in the east: rows of ridges, gold where the aspens stand */
 export function woods(out) {
   // the ground they stand on: it begins where the camp ends, goes down a little and on
   const b = dice(12), M = { m: 'glow', s: null }, E = 47.2, low = -3; // prettier-ignore
   for (let z = -60; z < 60; z += 6) for (const [x0, y0, x1, y1, c] of [[E - 0.3, -0.02, E + 4, -0.8, '#a39a52'], [E + 4, -0.8, E + 12, low, '#8d9450']]) out.face([[x0, y0, z], [x0, y0, z + 6], [x1, y1, z + 6], [x1, y1, z]], { ...M, c: tone(c, 0.08 * sin(z * 1.7 + x0)) }); // prettier-ignore
-  floorOn(out, [[E + 12, 300], [160, 300], [160, -300], [E + 12, -300]], '#7f8f4e', low, { m: 'glow' });
-  for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 300], [E + 12, 300], [E + 12, 32], [-10, 32]] : [[-10, -43], [E + 12, -43], [E + 12, -300], [-10, -300]], '#7f8f4e', low, { m: 'glow' }); // prettier-ignore
+  out.face([[E, -0.7, -9], [E, -0.7, -3], [E, 0.02, -3], [E, 0.02, -9]], { ...M, c: '#5a4a52', two: 1 }); // where the creek goes in under the trees
+  floorOn(out, [[E + 12, 780], [440, 780], [440, -780], [E + 12, -780]], '#7f8f4e', low, { m: 'glow' });
+  for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 780], [E + 12, 780], [E + 12, 32], [-10, 32]] : [[-10, -43], [E + 12, -43], [E + 12, -780], [-10, -780]], '#7f8f4e', low, { m: 'glow' }); // prettier-ignore
   for (let i = 0; i < 40; i++) { const x = b.in(62, 130), z = b.in(-120, 120), r = b.in(6, 15); floorOn(out, Array.from({ length: 9 }, (_, k) => [x + cos((k / 9) * 2 * PI) * r * (1 + 0.2 * sin(k * 2 + i)), z + sin((k / 9) * 2 * PI) * r]), ['#a39a4c', '#8f9a4e', '#6f8650', '#b8a24a'][i % 4], low + 0.05 + 0.02 * (i % 9), { m: 'glow' }); } // prettier-ignore
   const L = [[430, 58, '#b3c0dc', 3], [300, 40, '#9db3bd', 8], [205, 26, '#8ba88f', 1], [140, 15, '#7d9a62', 6], [92, 8, '#8f9f52', 4]]; // prettier-ignore
   hills(out, L, { a0: -PI * 0.5, a1: PI * 0.5, x: 10 });

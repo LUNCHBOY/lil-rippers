@@ -64,7 +64,7 @@ export function ranger(out) {
   out.hardBox([0, 1.1, -d / 2 - 0.05], [w * 2, 2.2, d], { s: 'cloth' });
   sign(out, 'ranger', 0, 2.14, 0.14, 0.95, { board: DARK, t: 0.03, edge: 0.02 });
   // before the door: her boots, in a row, and a mat
-  for (const x of [0.95, 1.12]) out.box([x, 0.06, 0.34], [0.1, 0.12, 0.27], W('#7a4430')), out.box([x, 0.18, 0.27], [0.1, 0.16, 0.13], W('#8f5236')); // prettier-ignore
+  for (const x of [0.95, 1.12]) out.box([x, 0.06, 0.34], [0.1, 0.12, 0.27], W('#7a4430')), out.box([x, 0.18, 0.276], [0.092, 0.16, 0.13], W('#8f5236')); // prettier-ignore
 }
 /** a small round tent of two colours. r: how wide, c c2: its gores, open: 1 its door is a dark arch with a mat and shoes before it */
 export function dome(out, r, h, c, c2, o = {}) {

@@ -39,7 +39,7 @@ export const G = plan({
 });
 export const BOWL_AT = { x: 0, y: 0, z: 0, yaw: PI / 2 };
 export const ROOM = { min: [-4.4, 0, -4.6], max: [4.4, 4.4, 4.6] };
-export const SPAWN = { x: 28.2, y: 1.2, z: 23.4, yaw: PI + 0.92 };
+export const SPAWN = { x: 28.2, y: 1.2, z: 23.4, yaw: PI + 0.56 };
 const S = (id, tag, x, z, yaw, y = foot(x, z)) => spot(id, tag, x, z, yaw, { y });
 export const HIDE = { x: 17.6, y: -14.5, z: -25.4, r: 2.4, words: 'Look into the kelp' };
 export const DOORS = {
@@ -105,8 +105,8 @@ export const HIDDEN = {
   'seattle.run': {
     from: [-3.4, 0, -1.2, -2.2],
     // the whole loop the way water goes: along the edge, down the stairs, over the beach, up beside the creek, over the fallen giant
-    gates: [[-10.6, -5.6, 1.2], [-21.4, -7.8, 1.2], [-31.0, -12.0, 1.3], [-19.4, -18.0, 1.4], [-4.4, -20.2, 1.5], [9.6, -19.0, 1.5], [24.8, -16.4, 1.4], [28.4, -4.0, 1.3], [28.2, 7.2, 1.3], [27.0, 18.6, 1.4], [15.6, 12.0, 1.3], [5.6, 5.0, 1.5]], // prettier-ignore
-    secs: 48,
+    gates: [[-10.6, -5.6, 1.2], [-21.4, -7.8, 1.2], [-31.0, -12.0, 1.3], [-19.4, -18.0, 1.4], [-4.4, -20.2, 1.5], [13.6, -18.7, 1.5], [24.8, -16.4, 1.4], [28.4, -4.0, 1.3], [28.2, 7.2, 1.3], [27.0, 18.6, 1.4], [15.6, 12.0, 1.3, 0.88], [5.6, 5.0, 1.5]], // prettier-ignore
+    secs: 38,
   },
   'seattle.stones': { at: on(9.2, -21.6, 0.3), r: 1.4 },
   'seattle.ferns': { at: [[22.0, 20.6], [-8.6, 19.0], [-19.8, 9.0], [4.2, 9.2], [30.4, -9.4]].map(([x, z]) => on(x, z)), r: 0.95 }, // prettier-ignore

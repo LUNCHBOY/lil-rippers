@@ -25,10 +25,10 @@ const TREES = [
   [42.0, 18.2, 'f', 8.8], [40.0, 17.0, 'a', 7.8], [38.9, 18.8, 'a', 8.4], [33.2, 18.6, 'a', 8.2], [31.6, 19.0, 'f', 9.2], [27.0, 18.6, 'a', 7.6], [24.6, 17.2, 'f', 8.0], [34.6, 15.6, 'a', 6.6], [27.4, 15.4, 'a', 7.0],
   // the north, along the creek and beyond
   [40.8, -12.6, 'a', 8.4], [38.4, -10.6, 'a', 7.2], [36.6, -13.8, 'f', 9.0], [34.0, -12.2, 'a', 7.8], [32.8, -15.4, 'a', 8.4], [41.0, -8.8, 'a', 6.8], [35.2, -9.4, 'a', 6.4],
-  // in the clearing
-  [34.6, 1.2, 'a', 7.0], [36.0, -1.8, 'a', 7.6], [41.4, 3.6, 'a', 7.2], [28.2, 1.6, 'a', 6.8], [22.7, 4.3, 'a', 6.6], [24.6, 6.0, 'a', 6.2], [22.6, 10.4, 'f', 6.4], [38.4, 8.4, 'a', 6.8],
+  // in the clearing. Nothing between 209 and 226 degrees from where one arrives: that is where the white letter is
+  [42.4, -5.9, 'a', 7.0], [41.0, -2.9, 'a', 7.6], [41.4, 3.6, 'a', 7.2], [28.2, 1.6, 'a', 6.8], [22.7, 4.3, 'a', 6.6], [24.6, 6.0, 'a', 6.2], [22.6, 10.4, 'f', 6.4],
   // on the ledges and round the meadow
-  [18.4, 8.8, 'f', 4.2], [18.3, 1.4, 'a', 4.4], [15.4, 13.2, 'f', 5.4], [13.4, 15.0, 'a', 4.8], [16.0, -11.2, 'f', 5.0], [7.0, 12.2, 'f', 4.8], [6.6, -13.2, 'f', 5.2], [6.9, -11.6, 'a', 4.4], [12.2, -22.0, 'f', 4.6], [16.6, -19.9, 'a', 4.4],
+  [18.4, 8.8, 'f', 4.2], [18.3, 1.4, 'a', 4.4], [15.4, 13.2, 'f', 5.4], [13.4, 15.0, 'a', 4.8], [16.0, -11.2, 'f', 5.0], [7.0, 12.2, 'f', 4.8], [6.6, -13.2, 'f', 5.2], [6.9, -11.6, 'a', 4.4],
   // by the lake they are small and bent
   [-13.4, -10.4, 'f', 3.6], [-14.0, -8.8, 'f', 2.8], [-12.9, 4.6, 'f', 3.0], [-12.8, 11.4, 'f', 3.8], [-11.8, 14.0, 'f', 3.2], [0.8, 14.2, 'f', 3.0], [1.0, -10.2, 'f', 3.4], [7.8, 22.0, 'f', 3.4], [2.6, 22.4, 'f', 2.8],
 ].map(([x, z, k, h], i) => [x, z, k, h, i + 3]); // prettier-ignore
@@ -61,7 +61,7 @@ export const CITY = {
     log: { label: 'a log', mat: 'wood', call: false },
   },
   items: [
-    ...CELLS.map(([i, j]) => whole('mountain ' + i + j, (out) => land(out, i, j), { cell: i + ',' + j })),
+    ...CELLS.map(([i, j]) => whole('mountain ' + i + j, (out) => land(out, i, j), { cell: i + ',' + Math.min(j, 2) })),
     far('massif', massif),
     far('valley', valley),
     far('woods', woods),
@@ -76,7 +76,7 @@ export const CITY = {
     at('shop', camp.shop, { surf: 'wood' }),
     at('table', camp.table, { surf: 'wood' }),
     whole('bridge', camp.bridge, { cell: '2,1', surf: 'log' }),
-    whole('hammock', (out) => camp.hammock(out, [34.6, 1.55, 1.2], [36.0, 1.55, -1.8]), { cell: '2,1' }),
+    whole('hammock', (out) => camp.hammock(out, [41.0, 1.55, -2.9], [42.4, 1.55, -5.9]), { cell: '2,1' }),
     whole('camp things', camp.around, { cell: '2,2', surf: 'wood' }),
     whole('meadow', meadow, { cell: '1,1' }),
     whole('flowers', flowers, { cell: '1,1' }),

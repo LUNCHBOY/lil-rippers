@@ -27,8 +27,26 @@ export function otter(out) {
     // feet
     soft(out, [[s * 0.1, 0.08, 0.5], [s * 0.13, 0.14, 0.62], [s * 0.15, 0.25, 0.68]], [0.06, 0.05], tone(C1, -0.2), 9, 8); // prettier-ignore
   }
-  soft(out, [-1, -0.5, 0, 0.5, 1].map((t) => [t * 0.035, 0.287 - 0.012 * t * t, -0.385 + 0.014 * t * t]), [0.005, 0.005], '#8a3a48', 5, 9);
-  soft(out, [[0, 0.0, 0.55], [0, 0.0, 0.8], [0.06, 0.03, 1.0]], [0.07, 0.03], tone(C1, -0.12), 9, 8);
+  soft(
+    out,
+    [-1, -0.5, 0, 0.5, 1].map((t) => [t * 0.035, 0.287 - 0.012 * t * t, -0.385 + 0.014 * t * t]),
+    [0.005, 0.005],
+    '#8a3a48',
+    5,
+    9,
+  );
+  soft(
+    out,
+    [
+      [0, 0.0, 0.55],
+      [0, 0.0, 0.8],
+      [0.06, 0.03, 1.0],
+    ],
+    [0.07, 0.03],
+    tone(C1, -0.12),
+    9,
+    8,
+  );
 }
 /** what it holds on its belly: a paw each, and a shell */
 export function paw(out, s) {
@@ -54,20 +72,47 @@ export function seal(out) {
   const c = '#b9b0b8',
     P = [[0, 0.34, 0.62], [0, 0.24, 0.42], [0, 0.19, 0.1], [0, 0.17, -0.25], [0, 0.2, -0.55], [0, 0.33, -0.8]]; // prettier-ignore
   const R = [0.14, 0.2, 0.245, 0.22, 0.13, 0.05];
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 12; j++) {
-    const q = (k, a) => [P[k][0] + sin(a) * R[k] * 1.08, P[k][1] + cos(a) * R[k], P[k][2]], [a, b] = [(j / 12) * 2 * PI, ((j + 1) / 12) * 2 * PI], m = (a + b) / 2; // prettier-ignore
-    out.poly([q(i, a), q(i, b), q(i + 1, b), q(i + 1, a)], { m: 'wall', c: cos(m) < -0.3 ? '#e6dfe2' : (i * 5 + j * 3) % 7 === 0 ? '#8d8494' : c, s: null });
-  }
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 12; j++) {
+      const q = (k, a) => [P[k][0] + sin(a) * R[k] * 1.08, P[k][1] + cos(a) * R[k], P[k][2]], [a, b] = [(j / 12) * 2 * PI, ((j + 1) / 12) * 2 * PI], m = (a + b) / 2; // prettier-ignore
+      out.poly([q(i, a), q(i, b), q(i + 1, b), q(i + 1, a)], {
+        m: 'wall',
+        c: cos(m) < -0.3 ? '#e6dfe2' : (i * 5 + j * 3) % 7 === 0 ? '#8d8494' : c,
+        s: null,
+      });
+    }
   const H = lump([0, 0.42, 0.68], [0.145, 0.135, 0.15], 0.95);
   whole(out, H, c, 16, 11), whole(out, lump([0, 0.39, 0.8], [0.08, 0.055, 0.06]), '#f0e8e6', 12, 8);
   out.ball([0, 0.425, 0.86], 0.024, { m: 'prop', c: INK, s: null, seg: 9, rings: 6 });
   for (const s of [-1, 1]) {
     patch(out, H, s * 0.55, 1.36, 0.17, 0.23, INK, 0.005), patch(out, H, s * 0.55 - 0.05, 1.24, 0.055, 0.08, '#ffffff', 0.009), patch(out, H, s * 0.92, 1.8, 0.17, 0.1, '#e8a0a0', 0.003); // prettier-ignore
     WHISK(out, 0.06, 0.39, 0.84, s);
-    out.poly([[s * 0.2, 0.16, 0.36], [s * 0.4, 0.05, 0.3], [s * 0.42, 0.05, 0.16], [s * 0.22, 0.14, 0.18]], { m: 'wall', c: '#8d8494', s: null, two: 1 });
-    out.poly([[0, 0.32, -0.76], [s * 0.16, 0.46, -0.98], [s * 0.05, 0.42, -1.0]], { m: 'wall', c: '#8d8494', s: null, two: 1 });
+    out.poly(
+      [
+        [s * 0.2, 0.16, 0.36],
+        [s * 0.4, 0.05, 0.3],
+        [s * 0.42, 0.05, 0.16],
+        [s * 0.22, 0.14, 0.18],
+      ],
+      { m: 'wall', c: '#8d8494', s: null, two: 1 },
+    );
+    out.poly(
+      [
+        [0, 0.32, -0.76],
+        [s * 0.16, 0.46, -0.98],
+        [s * 0.05, 0.42, -1.0],
+      ],
+      { m: 'wall', c: '#8d8494', s: null, two: 1 },
+    );
   }
-  soft(out, [-1, -0.5, 0, 0.5, 1].map((t) => [t * 0.05, 0.368 + 0.014 * t * t, 0.855 - 0.02 * t * t]), [0.005, 0.005], '#8a3a48', 5, 9);
+  soft(
+    out,
+    [-1, -0.5, 0, 0.5, 1].map((t) => [t * 0.05, 0.368 + 0.014 * t * t, 0.855 - 0.02 * t * t]),
+    [0.005, 0.005],
+    '#8a3a48',
+    5,
+    9,
+  );
 }
 /** a great blue heron, 1.25 m high, standing in the shallows, looking to +z. Its neck and head are a piece of their own */
 export function heron(out) {
@@ -76,7 +121,13 @@ export function heron(out) {
   for (const s of [-1, 1]) {
     whole(out, lump([s * 0.095, 0.75, -0.1], [0.04, 0.1, 0.24]), tone(c, -0.22), 9, 8);
     out.rod([s * 0.05, 0, 0.0], [s * 0.05, 0.36, -0.03], 0.011, { m: 'prop', c: '#c98a5c', s: null, seg: 5 }), out.rod([s * 0.05, 0.36, -0.03], [s * 0.05, 0.66, 0.0], 0.014, { m: 'prop', c: '#c98a5c', s: null, seg: 5 }); // prettier-ignore
-    for (let i = 0; i < 3; i++) out.rod([s * 0.05, 0.01, 0], [s * 0.05 + (i - 1) * 0.05, 0.006, 0.09], 0.007, { m: 'prop', c: '#c98a5c', s: null, seg: 4 });
+    for (let i = 0; i < 3; i++)
+      out.rod([s * 0.05, 0.01, 0], [s * 0.05 + (i - 1) * 0.05, 0.006, 0.09], 0.007, {
+        m: 'prop',
+        c: '#c98a5c',
+        s: null,
+        seg: 4,
+      });
   }
   for (let i = -2; i <= 2; i++) out.poly([[i * 0.022 - 0.018, 0.74, -0.24], [i * 0.022 + 0.018, 0.74, -0.24], [i * 0.03, 0.6, -0.42]], { m: 'wall', c: i % 2 ? '#4f6488' : '#5f769c', s: null, two: 1 }); // prettier-ignore
 }
@@ -104,7 +155,16 @@ export function fin(out, k = 1) {
     y = (t) => 0.75 * sin(PI * t) ** 0.8,
     p = (t, s) => [-2.6 + 5.2 * t, s ? -0.15 : y(t), s * 0.8 * sin(PI * t)];
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const [a, b] = [i / n, (i + 1) / n], P = [p(a, 0), p(a, s), p(b, s), p(b, 0)]; out.poly(P, { m: 'glow', c: s > 0 ? c : tone(c, 0.12), s: null, two: 1 }); } // prettier-ignore
-  out.poly([[-0.75, 0.68, 0], [0.45, 0.7, 0], [-0.2, 1.7 * k, 0], [-0.62, 2.35 * k, 0], [-0.62, 1.4 * k, 0]], { m: 'glow', c, s: null, two: 1 });
+  out.poly(
+    [
+      [-0.75, 0.68, 0],
+      [0.45, 0.7, 0],
+      [-0.2, 1.7 * k, 0],
+      [-0.62, 2.35 * k, 0],
+      [-0.62, 1.4 * k, 0],
+    ],
+    { m: 'glow', c, s: null, two: 1 },
+  );
   for (const s of [-1, 1]) out.poly([[1.5, 0.42, s * 0.34], [1.95, 0.3, s * 0.32], [1.7, 0.14, s * 0.5], [1.3, 0.24, s * 0.52]], { m: 'glow', c: '#ffffff', s: null, two: 1 }), out.poly([[-1.2, 0.5, s * 0.25], [-0.75, 0.62, s * 0.2], [-0.9, 0.35, s * 0.52], [-1.4, 0.3, s * 0.45]], { m: 'glow', c: '#aebdd4', s: null, two: 1 }); // prettier-ignore
 }
 /** a ferry, 100 m long, white over green, the same at both ends. It goes to +x. Flat, for far off */
@@ -113,14 +173,45 @@ export function ferry(out) {
     R = (x0, y0, x1, y1, c, z) => g([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], c, z); // prettier-ignore
   g([[-50, 3.4], [-46, 0], [46, 0], [50, 3.4], [49, 7.6], [-49, 7.6]], '#fffaf0'), g([[-48.4, 1.7], [-46, 0], [46, 0], [48.4, 1.7]], '#2f6b5e', 0.1), R(-47.6, 5.4, 47.6, 6.1, '#2f8a6c', 0.1); // prettier-ignore
   R(-43, 2.5, 43, 4.6, '#33425f', 0.15); // the open deck with the cars
-  for (let i = 0; i < 15; i++) R(-41 + i * 5.7, 2.5, -37.6 + i * 5.7, 3.7, ['#e8452c', '#ffd56b', '#8fc7d6', '#fff1d6', '#5f8a6c'][i % 5], 0.2);
-  R(-39, 7.6, 39, 11, '#f4eee6'), R(-37, 8.6, 37, 10, '#6d86a6', 0.1), R(-30, 11, 30, 13.6, '#fffaf0'), R(-28, 11.8, 28, 13, '#7f97b4', 0.1);
+  for (let i = 0; i < 15; i++)
+    R(-41 + i * 5.7, 2.5, -37.6 + i * 5.7, 3.7, ['#e8452c', '#ffd56b', '#8fc7d6', '#fff1d6', '#5f8a6c'][i % 5], 0.2);
+  R(-39, 7.6, 39, 11, '#f4eee6'),
+    R(-37, 8.6, 37, 10, '#6d86a6', 0.1),
+    R(-30, 11, 30, 13.6, '#fffaf0'),
+    R(-28, 11.8, 28, 13, '#7f97b4', 0.1);
   for (const s of [-1, 1]) R(s * 31 - 4, 11, s * 31 + 4, 16.4, '#fffaf0', 0.2), R(s * 31 - 3.4, 13.8, s * 31 + 3.4, 15.4, '#5f7a9c', 0.3), R(s * 31 - 4.4, 16.4, s * 31 + 4.4, 17, '#2f8a6c', 0.2); // prettier-ignore
-  R(-4, 13.6, 4, 21, '#fffaf0', 0.1), R(-4, 18.6, 4, 21, '#2f8a6c', 0.2), R(-14, 13.6, -13.4, 24, '#cfd6e0'), R(13.4, 13.6, 14, 24, '#cfd6e0');
+  R(-4, 13.6, 4, 21, '#fffaf0', 0.1),
+    R(-4, 18.6, 4, 21, '#2f8a6c', 0.2),
+    R(-14, 13.6, -13.4, 24, '#cfd6e0'),
+    R(13.4, 13.6, 14, 24, '#cfd6e0');
 }
 /** the white that a ferry pushes before it and draws behind it */
 export function wake(out) {
-  const g = (P, c) => out.poly(P.map(([x, z]) => [x, 0.3, z]), { m: 'glow', c, s: null, two: 1 });
-  g([[-50, -3], [-50, 3], [-150, 9], [-150, 6.5], [-88, 1], [-150, -5], [-150, -8]], '#d9e9ea'), g([[52, 0], [40, 7], [-30, 13], [36, 4.4]], '#f4fbf8');
+  const g = (P, c) =>
+    out.poly(
+      P.map(([x, z]) => [x, 0.3, z]),
+      { m: 'glow', c, s: null, two: 1 },
+    );
+  g(
+    [
+      [-50, -3],
+      [-50, 3],
+      [-150, 9],
+      [-150, 6.5],
+      [-88, 1],
+      [-150, -5],
+      [-150, -8],
+    ],
+    '#d9e9ea',
+  ),
+    g(
+      [
+        [52, 0],
+        [40, 7],
+        [-30, 13],
+        [36, 4.4],
+      ],
+      '#f4fbf8',
+    );
 }
 export { HUE, cos };

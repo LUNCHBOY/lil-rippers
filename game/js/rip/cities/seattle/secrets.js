@@ -8,7 +8,7 @@ const { PI, sin, cos, min, max, abs, floor } = Math;
 /** ferry(): sends the boat past, see life.js. drops(at): water flies up */
 export function hidden(L, { ferry, splash }) {
   L.climb('seattle.tree', Q['seattle.tree']);
-  L.course('seattle.run', { ...Q['seattle.run'], gates: Q['seattle.run'].gates.map(([x, z, r], i, a) => gateAt(x, z, r, a[i - 1] || Q['seattle.run'].from.filter((_, k) => k !== 1), a[i + 1])), words: 'Run before the rain', draw: gate }); // prettier-ignore
+  L.course('seattle.run', { ...Q['seattle.run'], gates: Q['seattle.run'].gates.map(([x, z, r, y], i, a) => gateAt(x, z, r, a[i - 1] || Q['seattle.run'].from.filter((_, k) => k !== 1), a[i + 1], y)), words: 'Run before the rain', draw: gate }); // prettier-ignore
   L.game('seattle.stones', { ...Q['seattle.stones'], words: 'Skip a stone', start: (api) => stones(api, L, splash) });
   // they stay where they grow: whoever has looked at one finds a small flag of grass beside it
   const flags = [];
@@ -17,7 +17,11 @@ export function hidden(L, { ferry, splash }) {
   const [x, y, z] = Q['seattle.glass'].at,
     float = L.put(glass, [x, y + 0.13, z]);
   let turn = 0;
-  L.find('seattle.glass', { ...Q['seattle.glass'], words: 'Lift it out', act: () => ((turn = 2.4), splash([x, y + 0.1, z], 0.7), L.play('cups', [x, y, z], 10, 1)) });
+  L.find('seattle.glass', {
+    ...Q['seattle.glass'],
+    words: 'Lift it out',
+    act: () => ((turn = 2.4), splash([x, y + 0.1, z], 0.7), L.play('cups', [x, y, z], 10, 1)),
+  });
   L.each((dt, t) => {
     turn = max(0, turn - dt);
     const up = turn > 0 ? sin((min(1, (2.4 - turn) / 0.5) * PI) / 2) * min(1, turn / 0.4) : 0;
@@ -26,9 +30,9 @@ export function hidden(L, { ferry, splash }) {
   });
 }
 /** a gate with its feet on the ground, across the way one comes */
-function gateAt(x, z, r, from, to) {
+function gateAt(x, z, r, from, to, up) {
   const e = to || [x * 2 - from[0], z * 2 - from[1]],
-    y = x < -29 && z < -9 ? -7.2 : H(x, z);
+    y = up ?? (x < -29 && z < -9 ? -7.2 : H(x, z));
   return [x, y, z, r, Math.atan2(e[0] - from[0], e[1] - from[1])];
 }
 const WET = ['#ffc83e', '#e8452c', '#2f9fa0', '#e8447a', '#4d5ae0', '#8fbf4a'];
@@ -48,7 +52,14 @@ function gate(out, i) {
   for (let k = 0; k < 9; k++) {
     const [x, y] = at((k - 4) / 4.7),
       l = 0.1 + 0.09 * ((k * 5 + i) % 3),
-      D = [[0, 0.075], [0.035, 0.0], [0.032, -0.035], [0, -0.055], [-0.032, -0.035], [-0.035, 0.0]]; // a drop
+      D = [
+        [0, 0.075],
+        [0.035, 0.0],
+        [0.032, -0.035],
+        [0, -0.055],
+        [-0.032, -0.035],
+        [-0.035, 0.0],
+      ]; // a drop
     out.rod([x, y, 0], [x, y - l, 0], 0.004, W(C.rope, { seg: 3, open: 1 }));
     for (const s of [1, -1]) out.poly((s > 0 ? [...D].reverse() : D).map(([u, v]) => [x + u, y - l - 0.07 + v, 0.004 * s]), W(k % 3 ? '#8fd0ee' : '#fff1d6')); // prettier-ignore
   }
@@ -74,8 +85,25 @@ function glass(out) {
 }
 /** a flat stone, wet on one side */
 function pebble(out) {
-  out.lathe([0, -0.012, 0], [[0, 0], [0.04, 0.003], [0.055, 0.012], [0.042, 0.022], [0, 0.025]], W('#8b8397', { seg: 11 }));
-  out.lathe([0, 0.0135, 0], [[0.03, 0], [0, 0.001]], W('#cfc6c4', { seg: 9 }));
+  out.lathe(
+    [0, -0.012, 0],
+    [
+      [0, 0],
+      [0.04, 0.003],
+      [0.055, 0.012],
+      [0.042, 0.022],
+      [0, 0.025],
+    ],
+    W('#8b8397', { seg: 11 }),
+  );
+  out.lathe(
+    [0, 0.0135, 0],
+    [
+      [0.03, 0],
+      [0, 0.001],
+    ],
+    W('#cfc6c4', { seg: 9 }),
+  );
 }
 /**
  * Skipping stones. Hold: the arm goes back, and how far the stone will fly goes up and down. All the while the stone in the hand tips from side to
@@ -93,6 +121,8 @@ function stones(api, L, splash) {
     rings = Array.from({ length: 14 }, () => { const m = L.map.model({ kind: 'c.piece', draw: circle }); m.visible = false; root.add(m); return { m, t: 9 }; }), // prettier-ignore
     say = 'Hold, and let go when it lies flat';
   root.add(flying);
+  // for whoever plays it without eyes (tools/scenes/seattle-secrets.mjs): how far the arm is back, how flat the stone lies
+  root.userData.stone = () => ({ pull, flat: 1 - min(1, abs(sin(api.t * 3.3))), left, best, ready: !air && wait < 0 });
   flying.visible = false;
   flying.scale.setScalar(2.1);
   held.scale.setScalar(1.6);
@@ -127,7 +157,16 @@ function stones(api, L, splash) {
         } else if (wind > 0.12) {
           const flat = 1 - min(1, abs(lies(api.t)) / 0.62),
             good = pull * (0.35 + 0.65 * flat);
-          air = { k: -1, t: 0, count: max(1, Math.round(1 + good * 9.4)), x: x0, z: z0 - 0.4, y: y0 + 0.75, go: 0.16, tilt: lies(api.t) };
+          air = {
+            k: -1,
+            t: 0,
+            count: max(1, Math.round(1 + good * 9.4)),
+            x: x0,
+            z: z0 - 0.4,
+            y: y0 + 0.75,
+            go: 0.16,
+            tilt: lies(api.t),
+          };
           d?.let?.();
           left--;
           wind = 0;
@@ -146,7 +185,11 @@ function stones(api, L, splash) {
       air.t += dt / air.secs;
       const u = min(1, air.t),
         a = -aim * 0.9;
-      flying.position.set(air.x + sin(a) * -air.long * u, air.y0 + (SEA + 0.06 - air.y0) * u + air.up * 4 * u * (1 - u), air.z - cos(a) * air.long * u);
+      flying.position.set(
+        air.x + sin(a) * -air.long * u,
+        air.y0 + (SEA + 0.06 - air.y0) * u + air.up * 4 * u * (1 - u),
+        air.z - cos(a) * air.long * u,
+      );
       flying.rotation.set(0.06, api.t * 24, air.tilt * 0.4);
       if (u < 1) return;
       air.x = flying.position.x;

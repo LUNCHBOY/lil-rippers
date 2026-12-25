@@ -8,7 +8,18 @@ const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd94
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
     const [core, crown, weight, tip] = parts.split(' ');
-    return { id: 'folk-' + id, name, core, crown, weight, tip, paint: { a, b, c, pattern, sticker }, bond, wins: 0, losses: 0 };
+    return {
+      id: 'folk-' + id,
+      name,
+      core,
+      crown,
+      weight,
+      tip,
+      paint: { a, b, c, pattern, sticker },
+      bond,
+      wins: 0,
+      losses: 0,
+    };
   };
 /** the hood of a rain coat, down: a soft roll behind the neck */
 const hood = (b, c, inside) => {
@@ -18,7 +29,9 @@ const hood = (b, c, inside) => {
 /** binoculars on a strap */
 const glasses = (b, c = '#2b2a4a') => {
   b.rope([[0.075, 0.16, 0.05], [0.06, 0.06, 0.12], [0.036, -0.03, 0.142]], 0.006, '#e8a35c', { n: 14, m: 5 }), b.rope([[-0.075, 0.16, 0.05], [-0.06, 0.06, 0.12], [-0.036, -0.03, 0.142]], 0.006, '#e8a35c', { n: 14, m: 5 }); // prettier-ignore
-  for (const s of [-1, 1]) b.cyl(0.026, 0.021, 0.085, c, [s * 0.031, -0.065, 0.152], { n: 14 }), b.cyl(0.027, 0.027, 0.012, '#8fd0ee', [s * 0.031, -0.106, 0.152], { n: 14 });
+  for (const s of [-1, 1])
+    b.cyl(0.026, 0.021, 0.085, c, [s * 0.031, -0.065, 0.152], { n: 14 }),
+      b.cyl(0.027, 0.027, 0.012, '#8fd0ee', [s * 0.031, -0.106, 0.152], { n: 14 });
   b.box([0.034, 0.03, 0.022], c, [0, -0.055, 0.152], { r: 0.005 });
 };
 /** a rope in a coil, worn over one shoulder, its ends tied with a hitch */
@@ -29,7 +42,16 @@ const coil = (b, c, c2) => {
 };
 /** a fern somebody has stuck behind an ear */
 const sprig = (b) => {
-  b.rope([[0.108, 0.05, -0.05], [0.118, 0.1, -0.03], [0.128, 0.155, -0.045]], 0.004, '#5f9444', { n: 8, m: 5 });
+  b.rope(
+    [
+      [0.108, 0.05, -0.05],
+      [0.118, 0.1, -0.03],
+      [0.128, 0.155, -0.045],
+    ],
+    0.004,
+    '#5f9444',
+    { n: 8, m: 5 },
+  );
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.ball(0.012, i % 2 ? '#7fb04c' : '#5f9444', [0.113 + i * 0.0035, 0.075 + i * 0.018, -0.04 + s * (0.02 - i * 0.003)], { n: 7, s: [0.35, 0.6, 1.3] }); // prettier-ignore
 };
 export const LOCALS = [
@@ -175,7 +197,11 @@ export const RIPLORD = {
     ['cedar-foot', 'keep', 60],
     ['cedar-foot', 'wave', 6],
   ],
-  early: ['Four more trees before noon. You?', 'This one is eight hundred. Hello, old one.', 'Tea? It is still hot from this morning.'],
+  early: [
+    'Four more trees before noon. You?',
+    'This one is eight hundred. Hello, old one.',
+    'Tea? It is still hot from this morning.',
+  ],
   ready: 'On the ground, and wide awake.',
   beaten: 'You waited longer than a heron!',
   card: { line: 'She knows every tree by its top' },
@@ -184,7 +210,15 @@ export const RIPLORD = {
     skill: 0.82,
     style: 'heron',
     shout: 'p03',
-    ripper: rip('seattle-riplord', 'Slow Morning', 'heron boss_seattle boulder paddle', ['#7f9cc4', '#fff6e8', '#5f9444'], 'fern', 'crest_seattle', 90),
+    ripper: rip(
+      'seattle-riplord',
+      'Slow Morning',
+      'heron boss_seattle boulder paddle',
+      ['#7f9cc4', '#fff6e8', '#5f9444'],
+      'fern',
+      'crest_seattle',
+      90,
+    ),
     says: { hi: ['We stand very still, he and I.', 'Take your time. We do.'], won: ['One slip is all he needs.'], lost: ['Lovely. You never once hurried.'] }, // prettier-ignore
   },
   look: {
@@ -340,7 +374,13 @@ export const FOLK = {
   every: 2,
   tight: true, // logs, ferns and rails: they go round them
   kids: ['seattle-1'],
-  pace: { 'seattle-1': [1.15, 2.6], 'seattle-3': [1.4, 3.2], 'seattle-5': [0.8, 1.4], 'seattle-abe': [0.6, 0.9], 'seattle-dev': [1.1, 2.4] },
+  pace: {
+    'seattle-1': [1.15, 2.6],
+    'seattle-3': [1.4, 3.2],
+    'seattle-5': [0.8, 1.4],
+    'seattle-abe': [0.6, 0.9],
+    'seattle-dev': [1.1, 2.4],
+  },
   front: { 'stump-a': [0.1, -0.62], 'stump-b': [-0.1, -0.62] }, // the game of stones is before them
   words: {
     'seattle-1': [['That one is deep!'], ['I found a slug. He is Kevin.']],

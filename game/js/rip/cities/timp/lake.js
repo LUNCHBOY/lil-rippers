@@ -76,8 +76,8 @@ export function hut(out) {
   const g = (p, c) => out.poly(p, { m: 'glow', c, s: null }), [x0, x1, y1] = door; // prettier-ignore
   g([[x0, 0.01, 0], [x1, 0.01, 0], [x1, 0.01, -deep], [x0, 0.01, -deep]], '#8a5548');
   g([[x0, 0, -deep], [x1, 0, -deep], [x1, y1, -deep], [x0, y1, -deep]], '#a5664a');
-  g([[x0, 0, 0], [x0, 0, -deep], [x0, y1, -deep], [x0, y1, 0]], '#8a5240');
-  g([[x1, 0, -deep], [x1, 0, 0], [x1, y1, 0], [x1, y1, -deep]], '#7a4640');
+  g([[x0 + 0.006, 0, -0.03], [x0 + 0.006, 0, -deep], [x0 + 0.006, y1, -deep], [x0 + 0.006, y1, -0.03]], '#8a5240');
+  g([[x1 - 0.006, 0, -deep], [x1 - 0.006, 0, -0.03], [x1 - 0.006, y1, -0.03], [x1 - 0.006, y1, -deep]], '#7a4640');
   g([[x0, y1, -deep], [x1, y1, -deep], [x1, y1, 0], [x0, y1, 0]], '#5f3640');
   for (let i = 0; i < 5; i++) lit.box(out, [-0.4 + i * 0.2, 0.42, -deep + 0.28], [0.18, 0.05, 0.5], ['#d99a5c', '#c98448', '#e3aa6c', '#b9743f', '#d28f50'][i]); // prettier-ignore
   for (const x of [-0.42, 0.42]) lit.box(out, [x, 0, -deep + 0.28], [0.09, 0.42, 0.42], '#8f5236');
@@ -107,7 +107,7 @@ export function bowlSide(out) {
   for (const [r0, r1, n, g] of [[1.28, 2.05, 13, 0.07], [2.05, 2.95, 17, 0.08]])
     ring(out, x, z, r0, r1, '#cbb196', Y + 0.03, { n, gap: g, a0: r0 * 2, a1: r0 * 2 + PI * 2, cs: (i) => tone(STONE[(i * 5 + n) % 4], (i % 3) * 0.07) }); // prettier-ignore
   // four planks on each side where the two players stand
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = x + s * (1.62 + i * 0.29); floorOn(out, [[a - 0.13, z - 0.78 + q() * 0.1], [a + 0.13, z - 0.8 + q() * 0.1], [a + 0.13, z + 0.76 + q() * 0.1], [a - 0.13, z + 0.8 - q() * 0.1]], ['#d99a5c', '#c98448', '#e3aa6c', '#c07a42'][i], Y + 0.03); for (const v of [-0.62, 0.62]) floorOn(out, disc(a, z + v, 0.022, 6), '#6b3d34', Y + 0.036); } // prettier-ignore
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = x + s * (1.62 + i * 0.29); floorOn(out, [[a - 0.13, z - 0.78 + q() * 0.1], [a + 0.13, z - 0.8 + q() * 0.1], [a + 0.13, z + 0.76 + q() * 0.1], [a - 0.13, z + 0.8 - q() * 0.1]], ['#d99a5c', '#c98448', '#e3aa6c', '#c07a42'][i], Y + 0.05); for (const v of [-0.62, 0.62]) floorOn(out, disc(a, z + v, 0.022, 6), '#6b3d34', Y + 0.036); } // prettier-ignore
   for (const [a, L, r] of [[2.1, 2.2, 3.75], [3.75, 1.9, 3.85], [5.2, 1.7, 3.9]]) { const X = x + cos(a) * r, Z = z + sin(a) * r; log(out, [X - sin(a) * L * 0.5, Z + cos(a) * L * 0.5], [X + sin(a) * L * 0.5, Z - cos(a) * L * 0.5], 0.23, { y: Y, seat: 1 }); } // prettier-ignore
   for (const [a, r, s] of [[0.6, 4.2, 0.8], [1.35, 4.0, 0.55], [2.9, 4.4, 0.9], [4.5, 4.0, 0.6], [5.95, 4.3, 0.7]]) rock(out, x + cos(a) * r, z + sin(a) * r, s, s * 0.6, s * 0.8, { y: Y, seed: a * 7, moss: s > 0.75 }); // prettier-ignore
   // two poles, and the flags of everybody who has won here

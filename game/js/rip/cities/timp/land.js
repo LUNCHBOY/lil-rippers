@@ -100,18 +100,32 @@ export function land(out, ci, cj) {
       n = (u[2] - a[2]) * (w[0] - a[0]) - (u[0] - a[0]) * (w[2] - a[2]);
     out.face(n < 0 ? [...P].reverse() : P, { ...o, c });
   };
-  /** a face of rock over two corners p, q of a cut. lo, hi: heights at each. n: which way it looks, at each. small: a bank */
-  const wall = (p, q, lo, hi, np, nq, small) => {
+  /** a face of rock over two corners p, q of a cut. lo, hi: heights at each. n: which way it looks, at each. small: a bank. low: the ground
+   *  before it, to know which side that is */
+  const wall = (p, q, lo, hi, np, nq, small, low) => {
     if (hi[0] - lo[0] < 0.012 && hi[1] - lo[1] < 0.012) return;
     // seen from outside, p is on the left
-    if ((q.x - p.x) * (np[1] + nq[1]) - (q.z - p.z) * (np[0] + nq[0]) < 0) ([p, q] = [q, p]), (lo = [lo[1], lo[0]]), (hi = [hi[1], hi[0]]), ([np, nq] = [nq, np]);
-    const at = (e, n, y, o) => [e.x + n[0] * o, y, e.z + n[1] * o],
+    const [sx, sz] = low.reduce((a, v) => [a[0] + v.x / low.length, a[1] + v.z / low.length], [0, 0]);
+    if ((q.x - p.x) * (sz - p.z) - (q.z - p.z) * (sx - p.x) < 0) ([p, q] = [q, p]), (lo = [lo[1], lo[0]]), (hi = [hi[1], hi[0]]), ([np, nq] = [nq, np]);
+    // where the face runs out to nothing it does not stand out either
+    const k = [0, 1].map((e) => (small ? +(hi[e] - lo[e] > 0.03) : clamp((hi[e] - lo[e] - 0.6) / 1.2, 0, 1))),
+      at = (e, n, y, o) => ((o *= e === p ? k[0] : k[1]), [e.x + n[0] * o, y, e.z + n[1] * o]),
+      // in a tight corner what stands out crosses over itself, and one would see it from behind
+      fold = (q.x + nq[0] * 0.3 - p.x - np[0] * 0.3) * (q.x - p.x) + (q.z + nq[1] * 0.3 - p.z - np[1] * 0.3) * (q.z - p.z) < 1e-4,
+      ends = [p, q].map((e, i) => abs(e.E) < 1e-7 && abs([p, q][1 - i].E) > 1e-7),
+      rim = [[], []],
       quad = (a, b, oa, ob, c) => {
         // a, b: [height at p, height at q] of the lower and the upper line
         const [oa0, oa1] = [oa].flat(), [ob0, ob1] = [ob].flat(), // prettier-ignore
           R = [at(p, np, a[0], oa0), at(q, nq, a[1], oa1 ?? oa0), at(q, nq, b[1], ob1 ?? ob0), at(p, np, b[0], ob0)],
           U = R.filter((v, i) => hypot(v[0] - R.at(i - 1)[0], v[1] - R.at(i - 1)[1], v[2] - R.at(i - 1)[2]) > 1e-4);
-        if (U.length > 2) out.face(U, { ...W, c });
+        // (a sliver that lies flat on the ground only flickers)
+        const flat = max(...U.map((v) => v[1])) - min(...U.map((v) => v[1])) < 0.004;
+        if (U.length > 2 && !flat) {
+          out.face(U, { ...W, c });
+          if (fold) out.face([...U].reverse(), { ...W, c });
+        }
+        for (const e of [0, 1]) if (ends[e]) rim[e].push(e ? R[1] : R[0], e ? R[2] : R[3]);
       };
     if (small) {
       const c = small === 'snow' ? C.snowCut : C.bank;
@@ -140,7 +154,7 @@ export function land(out, ci, cj) {
             if (v > 0.86) c = mix(c, C.rock.rust, 0.4);
             if (stain) c = mix(c, C.rock.stain, 0.42);
           }
-          const off = (h) => (y1 - y0 < 1e-6 ? L[i + 1][1] : L[i][1] + ((L[i + 1][1] - L[i][1]) * (h - y0)) / (y1 - y0));
+          const off = (h) => (y1 - y0 < 1e-6 ? L[i + 1][1] : L[i][1] + (L[i + 1][1] - L[i][1]) * clamp((h - y0) / (y1 - y0), 0, 1));
           quad(a, b, a.map(off), b.map(off), c);
           for (const e of [0, 1]) if (hi[e] >= y0 - 1e-6 && hi[e] <= y1 + 1e-6) top[e] = off(hi[e]);
         }
@@ -148,6 +162,21 @@ export function land(out, ci, cj) {
       // where a ramp cuts through the rock in the middle of a bed: from the face back to the ground
       if (max(...top) > 0.01) quad(hi.map((v) => v - 0.045), hi.map((v) => v - 0.001), top, -0.02, C.rock.edge);
     }
+    // behind a joint of two kinds of face, and beside a ramp: rock, so that one never looks through
+    const mid = onLine(TRAIL, (p.x + q.x) / 2, (p.z + q.z) / 2)[0];
+    if (!small && (abs(p.E) < 0.02 || abs(q.E) < 0.02 || (mid > 6 && mid < 8) || max(hi[0] - lo[0], hi[1] - lo[1]) < 1.6)) quad(lo, hi, -0.05, -0.05, C.rock.mid);
+    // where a cliff ends at a ramp one sees it from the side
+    [p, q].forEach((e, i) => {
+      if (rim[i].length < 3) return;
+      const [a, b] = [rim[i][0][1], rim[i].at(-1)[1]];
+      for (let j = 0; j < rim[i].length; j += 2) {
+        const [u, v] = [rim[i][j], rim[i][j + 1]];
+        if (v[1] - u[1] > 1e-3 && b > a) {
+          const S = [[e.x, u[1], e.z], u, v, [e.x, v[1], e.z]];
+          for (const Z of [S, [...S].reverse()]) out.face(Z, { ...W, c: C.rock.mid });
+        }
+      }
+    });
     const e = small ? 0.04 : 0.13,
       y = small ? 'earth' : 'rock',
       Q = [at(p, np, lo[0], e), at(q, nq, lo[1], e), at(q, nq, hi[1], e), at(p, np, hi[0], e)].filter((v, i, R) => abs(v[1] - R.at(i - 1)[1]) + hypot(v[0] - R.at(i - 1)[0], v[2] - R.at(i - 1)[2]) > 1e-4);
@@ -232,7 +261,7 @@ export function land(out, ci, cj) {
               for (const f in s) m[f] = s[f] + (t[f] - s[f]) * u;
               s.E < 0 ? (s = m) : (t = m);
             }
-            if (s) wall(s, t, [H[k], H[k]], [H[k + 1], H[k + 1]], down(s.x, s.z, S), down(t.x, t.z, S));
+            if (s) wall(s, t, [H[k], H[k]], [H[k + 1], H[k + 1]], down(s.x, s.z, S), down(t.x, t.z, S), null, p || rest);
           }
           if (!p) continue;
           const [inn, outer, bank] = split(p, 'E', 0);
@@ -252,7 +281,7 @@ export function land(out, ci, cj) {
                 n = [down(s.x, s.z, EDGE_OF), down(t.x, t.z, EDGE_OF)].map((v) => (up ? [-v[0], -v[1]] : v)),
                 lo = y.map((v) => min(v, H[k])),
                 hi = y.map((v) => max(v, H[k]));
-              wall(s, t, lo, hi, n[0], n[1], max(hi[0] - lo[0], hi[1] - lo[1]) < 0.72 ? kind : null);
+              wall(s, t, lo, hi, n[0], n[1], max(hi[0] - lo[0], hi[1] - lo[1]) < 0.72 ? kind : null, up ? outer || inn : inn);
             }
           }
         }

@@ -8,7 +8,7 @@ export const C = {
   turf: { c: ['#8a984a', '#79894a', '#a3a356', '#b39a6c'], at: 0.1 },
   forest: { c: ['#8f8550', '#7d7a4c', '#a18f5a', '#86684c'], at: 0 },
   /** the slope with the letter: dry grass, oak brush, a little scree */
-  brush: ['#a8a25a', '#8f9350', '#b98f5c', '#c4ae78'],
+  brush: ['#7a8444', '#66753e', '#8a7a48', '#75803f'],
   trail: ['#d9b184', '#b98a64'],
   bank: '#94694e',
   snow: ['#fdf3ea', '#eadff0', '#d3d3ee'],

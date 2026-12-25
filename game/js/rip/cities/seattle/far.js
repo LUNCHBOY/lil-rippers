@@ -1,17 +1,27 @@
 // What lies on the other side of the water, as flat shapes of air: the city with its needle, the port with its cranes, the huge mountain, islands, the
 // forest that goes on behind the banks. Angles are measured from straight out (-z) to the right. Pure, runs in node.
 import { tone, mix, dice } from '../kit/draw.js';
-import { SEA } from './ground.js';
+import { SEA, groundAt } from './ground.js';
 import { C } from './look.js';
-const { sin, cos, PI, max, min, abs } = Math,
+const { sin, cos, PI, max, min, abs, floor } = Math,
   D = PI / 180,
   GL = (c) => ({ m: 'glow', c, s: null });
-/** something flat on a circle r metres away. a: degrees, y: metres over the water */
-const on = (r) => (a, y) => [sin(a * D) * r, SEA + y, -cos(a * D) * r];
+/** something flat on a circle r metres away. a: degrees, y: metres over the water. What lies further than the eye of the game reaches is brought nearer and
+ * made smaller, so that it looks the same: 1500 m stand at 948 */
+const on = (r) => {
+  const R = r > 880 ? 880 + (r - 880) * 0.11 : r,
+    k = R / r;
+  return (a, y) => [sin(a * D) * R, SEA + y * k + 16 * (1 - k), -cos(a * D) * R];
+};
+/** 0 at both ends of the forest behind us, where the open water begins, 1 further in */
+const ends = (a, w = 16) => max(0, min(1, (a - 73) / w, (289 - a) / w));
 /** a flat shape [[a, y], ..], any way round, that looks at the middle */
 const shape = (out, q, pts, c) => {
   const s = pts.reduce((v, [a, b], i) => v + a * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * b, 0);
-  out.poly((s > 0 ? pts : [...pts].reverse()).map(([a, y]) => q(a, y)), GL(c));
+  out.poly(
+    (s > 0 ? pts : [...pts].reverse()).map(([a, y]) => q(a, y)),
+    GL(c),
+  );
 };
 /** the edge of land on the horizon: [[a, y], ..] filled down to the water */
 const ridge = (out, q, pts, c, foot = -1) => {
@@ -31,18 +41,111 @@ export function mountain(out) {
   const s = '#fbf6f0',
     w = '#f3ecee';
   F([[-1.2, 374], [0.4, 378], [1.8, 366], [2.8, 372], [3.8, 352], [5, 306], [4.0, 300], [3.2, 316], [2.2, 300], [1.4, 322], [0.2, 330], [-0.6, 352]], s); // prettier-ignore
-  F([[5, 306], [6, 262], [6.9, 244], [8, 236], [9.4, 188], [8.2, 190], [7.2, 208], [5.9, 214], [5.2, 236], [4.6, 268], [4.0, 300]], s);
-  F([[1.4, 322], [2.2, 300], [2.4, 262], [3.4, 224], [3.0, 186], [1.8, 214], [1.4, 252], [0.6, 288]], s);
-  F([[-2.6, 356], [-1.2, 374], [-0.6, 352], [-1.4, 318], [-1.2, 280], [-2.4, 240], [-2.2, 292]], w);
-  F([[-5.2, 288], [-3.6, 334], [-3.2, 306], [-3.8, 262], [-5.4, 214], [-5.0, 254]], w);
-  F([[-7.4, 232], [-6.4, 246], [-6.6, 214], [-8.2, 172], [-8.0, 204]], w);
-  F([[3.4, 224], [4.4, 230], [5.2, 186], [6.6, 156], [5.4, 150], [4.2, 172]], w);
-  F([[-0.6, 236], [0.4, 226], [0.8, 178], [-0.2, 142], [-1.0, 172]], w);
+  F(
+    [
+      [5, 306],
+      [6, 262],
+      [6.9, 244],
+      [8, 236],
+      [9.4, 188],
+      [8.2, 190],
+      [7.2, 208],
+      [5.9, 214],
+      [5.2, 236],
+      [4.6, 268],
+      [4.0, 300],
+    ],
+    s,
+  );
+  F(
+    [
+      [1.4, 322],
+      [2.2, 300],
+      [2.4, 262],
+      [3.4, 224],
+      [3.0, 186],
+      [1.8, 214],
+      [1.4, 252],
+      [0.6, 288],
+    ],
+    s,
+  );
+  F(
+    [
+      [-2.6, 356],
+      [-1.2, 374],
+      [-0.6, 352],
+      [-1.4, 318],
+      [-1.2, 280],
+      [-2.4, 240],
+      [-2.2, 292],
+    ],
+    w,
+  );
+  F(
+    [
+      [-5.2, 288],
+      [-3.6, 334],
+      [-3.2, 306],
+      [-3.8, 262],
+      [-5.4, 214],
+      [-5.0, 254],
+    ],
+    w,
+  );
+  F(
+    [
+      [-7.4, 232],
+      [-6.4, 246],
+      [-6.6, 214],
+      [-8.2, 172],
+      [-8.0, 204],
+    ],
+    w,
+  );
+  F(
+    [
+      [3.4, 224],
+      [4.4, 230],
+      [5.2, 186],
+      [6.6, 156],
+      [5.4, 150],
+      [4.2, 172],
+    ],
+    w,
+  );
+  F(
+    [
+      [-0.6, 236],
+      [0.4, 226],
+      [0.8, 178],
+      [-0.2, 142],
+      [-1.0, 172],
+    ],
+    w,
+  );
   // bare rock shows, blue with distance
   for (const p of [[[-3.0, 262], [-2.2, 232], [-2.6, 196], [-3.6, 206]], [[2.4, 262], [2.9, 240], [2.6, 214], [2.0, 236]], [[-6.2, 196], [-5.2, 168], [-6.4, 142], [-7.4, 160]], [[7.2, 208], [8.0, 192], [7.4, 160], [6.4, 176]], [[0.2, 300], [0.7, 284], [0.4, 256], [-0.2, 276]]]) F(p, '#9db5d2'); // prettier-ignore
   // the lower ranges before it, each one nearer and darker, then air
-  ridge(out, on(1300), line(-8, 62, 60, (a) => 66 + 14 * sin(a * 0.42) + 8 * sin(a * 1.1 + 1) + 5 * sin(a * 2.7) - 0.02 * (a - 25) ** 2), '#b3cadd');
-  ridge(out, on(1200), line(-30, 74, 70, (a) => 42 + 9 * sin(a * 0.3 + 2) + 6 * sin(a * 0.9) + 3 * sin(a * 2.3)), '#a3bfd2');
+  ridge(
+    out,
+    on(1300),
+    line(-8, 62, 60, (a) => 66 + 14 * sin(a * 0.42) + 8 * sin(a * 1.1 + 1) + 5 * sin(a * 2.7) - 0.02 * (a - 25) ** 2),
+    '#b3cadd',
+  );
+  ridge(
+    out,
+    on(1200),
+    line(
+      -30,
+      74,
+      70,
+      (a) =>
+        (42 + 9 * sin(a * 0.3 + 2) + 6 * sin(a * 0.9) + 3 * sin(a * 2.3)) *
+        min(1, (a + 30) / 14 + 0.02, (74 - a) / 14 + 0.02),
+    ),
+    '#a3bfd2',
+  );
 }
 /** green hills with houses on them: left the one with the masts, right the long one behind the port */
 function hills(out) {
@@ -79,16 +182,66 @@ function tower(out, q, a, w, h, o = {}) {
     f = (p, k) => shape(out, q, p, k);
   let t = h;
   if (o.top === 'step') (t = h * 0.88), f([[a - w * 0.62, t], [a + w * 0.62, t], [a + w * 0.62, h], [a - w * 0.62, h]], c), f([[a - w * 0.62, t], [m, t], [m, h], [a - w * 0.62, h]], dark); // prettier-ignore
-  if (o.top === 'peak') (t = h * 0.84), f([[a - w, t], [m, t], [a, h]], dark), f([[m, t], [a + w, t], [a, h]], tone(c, 0.1));
-  if (o.top === 'slope') (t = h * 0.86), f([[a - w, t], [a + w, t], [a + w, h]], c);
+  if (o.top === 'peak')
+    (t = h * 0.84),
+      f(
+        [
+          [a - w, t],
+          [m, t],
+          [a, h],
+        ],
+        dark,
+      ),
+      f(
+        [
+          [m, t],
+          [a + w, t],
+          [a, h],
+        ],
+        tone(c, 0.1),
+      );
+  if (o.top === 'slope')
+    (t = h * 0.86),
+      f(
+        [
+          [a - w, t],
+          [a + w, t],
+          [a + w, h],
+        ],
+        c,
+      );
   if (o.top === 'round') { t = h * 0.93; const n = 7, p = Array.from({ length: n + 1 }, (_, i) => [a + w * cos((i / n) * PI), t + (h - t) * sin((i / n) * PI)]); f(p, c); } // prettier-ignore
-  f([[a - w, y0], [m, y0], [m, t], [a - w, t]], dark);
-  f([[m, y0], [a + w, y0], [a + w, t], [m, t]], c);
+  f(
+    [
+      [a - w, y0],
+      [m, y0],
+      [m, t],
+      [a - w, t],
+    ],
+    dark,
+  );
+  f(
+    [
+      [m, y0],
+      [a + w, y0],
+      [a + w, t],
+      [m, t],
+    ],
+    c,
+  );
   // rows of windows, only hinted at, and a window here and there that throws the sun back
   const n = o.rows ?? Math.round(h / 13);
   for (let i = 1; i < n; i++) { const y = y0 + ((t - y0) * i) / n; f([[m + w * 0.1, y], [a + w * 0.86, y], [a + w * 0.86, y + 1.5], [m + w * 0.1, y + 1.5]], mix(c, dark, 0.5)); } // prettier-ignore
   if (o.shine) f([[m + w * 0.1, t * o.shine], [a + w * 0.9, t * o.shine], [a + w * 0.9, t * o.shine + h * 0.13], [m + w * 0.1, t * o.shine + h * 0.13]], '#fff4d2'); // prettier-ignore
-  if (o.mast) f([[a - 0.03, h], [a + 0.03, h], [a, h + o.mast]], dark);
+  if (o.mast)
+    f(
+      [
+        [a - 0.03, h],
+        [a + 0.03, h],
+        [a, h + o.mast],
+      ],
+      dark,
+    );
 }
 /** the needle: three slim legs that draw in to a waist and open again, the round top like a saucer, a mast */
 function needle(out, a, k) {
@@ -101,14 +254,64 @@ function needle(out, a, k) {
       const L = [[0, 8.2], [30, 5.2], [62, 2.9], [92, 2.2], [118, 3.0], [134, 5.2]]; // prettier-ignore
       for (let i = 0; i < L.length - 1; i++) shape(out, q, [[a + s * d(L[i][1]), y(L[i][0])], [a + s * d(L[i][1] - 2.0), y(L[i][0])], [a + s * d(L[i + 1][1] - 1.7), y(L[i + 1][0])], [a + s * d(L[i + 1][1]), y(L[i + 1][0])]], c); // prettier-ignore
     };
-  shape(out, q, [[a - d(1.2), 0], [a + d(1.2), 0], [a + d(1.0), y(136)], [a - d(1.0), y(136)]], '#93a3bb');
+  shape(
+    out,
+    q,
+    [
+      [a - d(1.2), 0],
+      [a + d(1.2), 0],
+      [a + d(1.0), y(136)],
+      [a - d(1.0), y(136)],
+    ],
+    '#93a3bb',
+  );
   leg(-1, W2), leg(1, W1);
-  shape(out, q, [[a - d(6), y(26)], [a + d(6), y(26)], [a + d(6), y(30)], [a - d(6), y(30)]], W1);
+  shape(
+    out,
+    q,
+    [
+      [a - d(6), y(26)],
+      [a + d(6), y(26)],
+      [a + d(6), y(30)],
+      [a - d(6), y(30)],
+    ],
+    W1,
+  );
   // the saucer
-  const S = (y0, y1, w0, w1, c) => shape(out, on(688), [[a - d(w0), y(y0)], [a + d(w0), y(y0)], [a + d(w1), y(y1)], [a - d(w1), y(y1)]], c);
+  const S = (y0, y1, w0, w1, c) =>
+    shape(
+      out,
+      on(688),
+      [
+        [a - d(w0), y(y0)],
+        [a + d(w0), y(y0)],
+        [a + d(w1), y(y1)],
+        [a - d(w1), y(y1)],
+      ],
+      c,
+    );
   S(132, 137, 5, 12.5, W2), S(137, 140, 12.5, 21, '#8fa0ba'), S(140, 143.5, 21, 21, W1), S(143.5, 148, 15.5, 14.5, '#6d84a6'), S(148, 151, 18, 16.5, W1), S(151, 157, 13, 5, W2), S(157, 163, 4, 2.4, W1); // prettier-ignore
-  shape(out, on(686), [[a + d(3), y(140)], [a + d(21), y(140)], [a + d(21), y(143.5)], [a + d(3), y(143.5)]], '#ffffff');
-  shape(out, q, [[a - d(0.8), y(163)], [a + d(0.8), y(163)], [a, y(186)]], W2);
+  shape(
+    out,
+    on(686),
+    [
+      [a + d(3), y(140)],
+      [a + d(21), y(140)],
+      [a + d(21), y(143.5)],
+      [a + d(3), y(143.5)],
+    ],
+    '#ffffff',
+  );
+  shape(
+    out,
+    q,
+    [
+      [a - d(0.8), y(163)],
+      [a + d(0.8), y(163)],
+      [a, y(186)],
+    ],
+    W2,
+  );
 }
 export function city(out) {
   hills(out);
@@ -117,7 +320,12 @@ export function city(out) {
     q2 = on(760),
     q3 = on(720);
   // the ground it stands on
-  ridge(out, on(830), line(-22, 45, 40, (a) => 20 + 7 * sin(a * 0.35 + 1) + 2 * sin(a * 1.9)), '#93b0b4');
+  ridge(
+    out,
+    on(830),
+    line(-22, 45, 40, (a) => 20 + 7 * sin(a * 0.35 + 1) + 2 * sin(a * 1.9)),
+    '#93b0b4',
+  );
   // behind: pale, close together
   for (let i = 0; i < 34; i++) { const a = -15.5 + i * 0.92 + r.in(-0.3, 0.3), m = Math.exp(-(((a - 4) / 9) ** 2)); tower(out, q1, a, r.in(0.42, 0.72), 34 + 62 * m * r.in(0.5, 1) + r.in(0, 14), { c: r.of(['#b9cad6', '#c6d2da', '#adc2d2', '#cfd3d6']), rows: 0, top: r.of(['flat', 'flat', 'step']) }); } // prettier-ignore
   // the towers one knows by their shape. All a little otherwise than they are
@@ -135,7 +343,17 @@ export function city(out) {
   const w = [3.6, 17];
   for (let i = 0; i < 18; i++) { const p = (t, l) => [w[0] + (cos(t) * l) / 12.4, w[1] + sin(t) * l], a = (i / 18) * 2 * PI, b = ((i + 1) / 18) * 2 * PI; shape(out, on(712), [p(a, 12.6), p(b, 12.6), p(b, 11.4), p(a, 11.4)], '#ffffff'); if (i % 2) shape(out, on(712), [p(a - 0.03, 11.4), p(a + 0.03, 11.4), p(a, 0)], '#eef4f6'); } // prettier-ignore
   for (let i = 0; i < 15; i++) { const a = -13 + i * 1.75; shape(out, on(708), [[a - 0.62, 1.5], [a + 0.62, 1.5], [a + 0.62, 7], [a, 10], [a - 0.62, 7]], ['#b5574c', '#e8dccb', '#4f8a80', '#c98a5c', '#dfe3e0'][i % 5]); shape(out, on(706), [[a - 0.5, 1.5], [a + 0.5, 1.5], [a + 0.5, 4.2], [a - 0.5, 4.2]], '#6d7f95'); } // prettier-ignore
-  shape(out, on(705), [[-15, -1], [16, -1], [16, 1.6], [-15, 1.6]], '#7c8ea0');
+  shape(
+    out,
+    on(705),
+    [
+      [-15, -1],
+      [16, -1],
+      [16, 1.6],
+      [-15, 1.6],
+    ],
+    '#7c8ea0',
+  );
   needle(out, -13.4, 0.78);
   cranes(out);
 }
@@ -143,7 +361,17 @@ export function city(out) {
 function cranes(out) {
   const q = on(700),
     d = 12.2;
-  shape(out, on(702), [[17, -1], [44, -1], [44, 4], [17, 4]], '#8796a6');
+  shape(
+    out,
+    on(702),
+    [
+      [17, -1],
+      [44, -1],
+      [44, 4],
+      [17, 4],
+    ],
+    '#8796a6',
+  );
   for (let i = 0; i < 9; i++) {
     const a = 19.6 + i * 2.15 + (i % 3) * 0.3,
       c = i % 4 === 3 ? '#dfe6ea' : '#e2704f',
@@ -160,16 +388,51 @@ function cranes(out) {
   const r = dice(3);
   for (let i = 0; i < 58; i++) { const a = 18 + r() * 23, y = 4 + Math.floor(r() * 4) * 2.8; shape(out, on(698), [[a, y], [a + 0.62, y], [a + 0.62, y + 2.6], [a, y + 2.6]], r.of(['#c9604c', '#4f7fa6', '#e3b45c', '#5f9c8c', '#dfe3e0', '#a86a7c'])); } // prettier-ignore
   // the ship: long, dark, piled up
-  shape(out, on(690), [[29.6, 0], [40.6, 0], [41.4, 7], [29.2, 7]], '#3f5678');
-  shape(out, on(690), [[29.6, 0], [40.6, 0], [40.7, 1.6], [29.55, 1.6]], '#a8483f');
+  shape(
+    out,
+    on(690),
+    [
+      [29.6, 0],
+      [40.6, 0],
+      [41.4, 7],
+      [29.2, 7],
+    ],
+    '#3f5678',
+  );
+  shape(
+    out,
+    on(690),
+    [
+      [29.6, 0],
+      [40.6, 0],
+      [40.7, 1.6],
+      [29.55, 1.6],
+    ],
+    '#a8483f',
+  );
   for (let i = 0; i < 26; i++) { const a = 30.1 + (i % 13) * 0.72, y = 7 + Math.floor(i / 13) * 3; shape(out, on(689), [[a, y], [a + 0.66, y], [a + 0.66, y + 2.8], [a, y + 2.8]], r.of(['#e2704f', '#4f8fb0', '#e8c06a', '#6fae98', '#e9e4dc', '#b5708a'])); } // prettier-ignore
-  shape(out, on(688), [[39.6, 7], [40.5, 7], [40.5, 18], [39.6, 18]], '#f6f1e6');
+  shape(
+    out,
+    on(688),
+    [
+      [39.6, 7],
+      [40.5, 7],
+      [40.5, 18],
+      [39.6, 18],
+    ],
+    '#f6f1e6',
+  );
 }
 /** the other side of the sound: long dark green islands, the mountains of the peninsula far behind them */
 export function islands(out) {
-  ridge(out, on(1400), line(-150, -50, 90, (a) => max(0, 46 + 26 * sin(a * 0.23 + 0.6) + 15 * sin(a * 0.61) + 8 * abs(sin(a * 1.3)) + 4 * abs(sin(a * 3.1)))), '#b4cde0'); // prettier-ignore
+  ridge(out, on(1400), line(-150, -50, 90, (a) => max(0, 46 + 26 * sin(a * 0.23 + 0.6) + 15 * sin(a * 0.61) + 8 * abs(sin(a * 1.3)) + 4 * abs(sin(a * 3.1))) * min(1, (-50 - a) / 22 + 0.02)), '#b4cde0'); // prettier-ignore
   ridge(out, on(1000), line(-134, -52, 70, (a) => max(0, 17 + 5 * sin(a * 0.3) + 2.4 * sin(a * 1.1) + 1.4 * abs(sin(a * 4.3))) * min(1, (-52 - a) / 8 + 0.1)), '#86b0a8'); // prettier-ignore
-  ridge(out, on(1400), line(86, 150, 50, (a) => max(0, 40 + 12 * sin(a * 0.3))), '#b4cde0');
+  ridge(
+    out,
+    on(1400),
+    line(86, 150, 50, (a) => max(0, 40 + 12 * sin(a * 0.3)) * min(1, (a - 86) / 14 + 0.02)),
+    '#b4cde0',
+  );
 }
 /** the forest goes on behind the banks: three ranks of trunks in ever paler air, and pale air behind them */
 export function mist(out) {
@@ -177,9 +440,15 @@ export function mist(out) {
     // how far round it goes: the open side is the water. From the right over the back to the left
     A0 = 78,
     A1 = 286;
-  const wall = (R, y0, y1, c) => { for (let a = A0 - 4; a < A1 + 4; a += 8) { const p = (t, y) => [sin(t * D) * R, y, -cos(t * D) * R]; out.poly([p(a, y0), p(a + 8, y0), p(a + 8, y1), p(a, y1)], { ...GL(c), two: 1 }); } }; // prettier-ignore
-  wall(108, -8, 13, '#d3e4d8'), wall(108.5, 13, 26, '#c2dacf'), wall(109, 26, 42, '#abcbc0');
-  for (const [R, n, c, c2, w] of [[96, 62, '#a9c6b8', '#9dbfb0', 0.8], [80, 50, '#86aa98', '#7da592', 0.8], [64, 40, '#64897a', '#5a8473', 0.75]]) // prettier-ignore
+  const wall = (R, y0, y1, c) => { for (let a = A0 - 4; a < A1 + 4; a += 8) { const p = (t, y) => [sin(t * D) * R, y, -cos(t * D) * R], Y = (t, v) => -20 + (v + 20) * ends(t, 24) ** 0.7, m = a + 4; for (const P of [[p(a, -20), p(m, -20), p(m, Y(m, y1) + 3), p(m - 1.8, Y(m, y1) - 4), p(a, Y(a, y1) - 3)], [p(m, -20), p(a + 8, -20), p(a + 8, Y(a + 8, y1) - 3), p(m + 1.6, Y(m, y1) - 5), p(m, Y(m, y1) + 3)]]) out.poly(P, { ...GL(c), two: 1 }); } }; // prettier-ignore
+  wall(108, 0, 14, '#cfe2d6'), wall(108.5, 0, 27, '#bfd8cd'), wall(109, 0, 42, '#abcbc0');
+  for (const [
+    R,
+    n,
+    c,
+    c2,
+    w,
+  ] of [[96, 62, '#a9c6b8', '#9dbfb0', 0.8], [80, 50, '#86aa98', '#7da592', 0.8], [64, 40, '#64897a', '#5a8473', 0.75]]) // prettier-ignore
     for (let i = 0; i < n; i++) {
       const a = A0 + 2 + ((A1 - A0 - 4) * (i + r.in(-0.35, 0.35))) / n,
         q = (u, y, k = 0) => { const t = a * D + u / R; return [sin(t) * (R - k), y, -cos(t) * (R - k)]; }, // prettier-ignore
@@ -187,7 +456,7 @@ export function mist(out) {
         b = w * r.in(0.6, 1.25),
         y0 = 3;
       // the sun comes through on the right: fewer and lower there
-      const low = abs(a - 116) < 9 ? 0.45 : 1;
+      const low = (abs(a - 116) < 9 ? 0.45 : 1) * (0.4 + 0.6 * ends(a, 14));
       out.poly([q(-b, y0), q(b, y0), q(b * 0.3, h * low), q(-b * 0.3, h * low)], { ...GL(c), two: 1 });
       const m = 9;
       for (let k = 0; k < m; k++) {
@@ -200,12 +469,49 @@ export function mist(out) {
 }
 /** the ground goes on under them */
 export function beyondBanks(out) {
+  // the bluff does not end where our ground ends: both arms of the bay run on a little and go down into the sea, and so do their outer sides
+  for (const s of [-1, 1])
+    for (const north of [1, 0]) {
+      const n = 10,
+        P = (j, i) => {
+          const t = i / 6,
+            x = north ? 31 + j * 1.5 : 45.98,
+            z = north ? -35.98 : -36 + j * 3.4,
+            h = groundAt(s * x, z),
+            y =
+              SEA -
+              0.6 +
+              (h - SEA + 0.6) * max(0, 1 - t ** (north ? 1.5 : 1.9)) +
+              (i && i < 6 ? 0.4 * sin(i * 3 + j * 1.7) : 0),
+            w = i % 6 ? 0.6 * sin(i * 2.3 + j) : 0;
+          return north ? [s * (x + 5 * t * t + w), y, z - 19 * t] : [s * (x + 13 * t), y, z + w - 6 * t];
+        };
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < 6; i++)
+          for (const T of [
+            [P(j, i), P(j, i + 1), P(j + 1, i + 1)],
+            [P(j, i), P(j + 1, i + 1), P(j + 1, i)],
+          ]) {
+            // prettier-ignore
+            const y = (T[0][1] + T[1][1] + T[2][1]) / 3;
+            out.poly(T, { m: 'wall', c: y > -7.6 ? '#7c9c5c' : ['#cdb092', '#b9947f', '#c7a68a', '#ad8878'][floor((y + 40) / 1.5) & 3], s: null, two: 1 }); // prettier-ignore
+          }
+    }
   const R = [44, 60, 84, 110],
     y = (r, a) => 7.5 + (r - 44) * 0.03 + 1.2 * sin(a * 0.09 + r);
   for (let a = 72; a < 290; a += 9)
     for (let j = 0; j < 3; j++) {
-      const p = (r, t) => [sin(t * D) * r, j === 0 && r === 44 ? 5.5 : y(r, t), -cos(t * D) * r];
-      out.poly([p(R[j], a), p(R[j], a + 9), p(R[j + 1], a + 9), p(R[j + 1], a)], { m: 'wall', c: ['#7c9c5c', '#93b48c', '#b5cfba'][j], s: null, two: 1 });
+      const p = (r, t) => [
+        sin(t * D) * r,
+        -18 + (18 + (j === 0 && r === 44 ? 5.5 : y(r, t))) * ends(t, 20) ** 0.6,
+        -cos(t * D) * r,
+      ];
+      out.poly([p(R[j], a), p(R[j], a + 9), p(R[j + 1], a + 9), p(R[j + 1], a)], {
+        m: 'wall',
+        c: ['#7c9c5c', '#93b48c', '#b5cfba'][j],
+        s: null,
+        two: 1,
+      });
     }
 }
 export { cos, C };

@@ -69,7 +69,7 @@ function butterflies(L, list) {
     vertexShader: `uniform float uT; attribute vec4 b; attribute vec3 color; varying vec3 vC;
       void main() { float s = b.w, t = uT * .5 + s, f = sin(uT * 17. + s * 5.) * (.55 + .45 * sin(uT * 1.3 + s)); vec3 q = vec3(position.x * cos(f), abs(position.x) * sin(f), position.z);
         float a = t * 1.3 + sin(t * 2.1); q.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * q.xz;
-        q += b.xyz + vec3(sin(t) * 1.3 + sin(t * 2.7) * .4, .35 * sin(t * 1.9) + .12 * sin(t * 6.1), cos(t * .8) * 1.4); vC = color; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`,
+        q += b.xyz + vec3(sin(t) * 1.3 + sin(t * 2.7) * .4, .35 * sin(t * 1.9) + .12 * sin(t * 6.1), cos(t * .8) * 1.4); vC = color; if (distance(q, cameraPosition) < 1.6) q = b.xyz - vec3(0., 9., 0.); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }` /* (none right before the lens) */,
     fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.);\n#include <colorspace_fragment>\n}',
   }).frustumCulled = false; // prettier-ignore
 }
@@ -109,6 +109,7 @@ export function life(L) {
     goat = (at, yaw, k, o = {}) => {
       const [m, head, tail] = [goatBody, goatHead, goatTail].map((f) => L.put(f));
       head.position.set(...GOAT.head), tail.position.set(...GOAT.tail), m.add(head, tail);
+      tail.traverse((o) => (o.castShadow = false));
       const s = L.animal({ at, yaw, sees: 9, ...o }, m, head, tail, { fast: 15, glad: 7, wide: 0.5, tilt: 0.14 });
       L.each(() => m.scale.set(k, k * m.scale.y, k));
       near(m, 44);

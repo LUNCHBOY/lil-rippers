@@ -43,7 +43,7 @@ const R0 = Math.PI / 180,
   };
 export { before };
 /** you come out from under the trees: the fire before you, behind it the wall in the sun, and on its top something that glitters */
-export const SPAWN = { x: 40.4, y: Y0, z: 10.6, yaw: atan2(-40, -9) };
+export const SPAWN = { x: 40.4, y: Y0, z: 10.6, yaw: -2.16 };
 export const DOORS = {
   leave: { ...before('board', 0, 0.1), r: 1.4, name: 'Map', go: ['tour', {}] },
   stand: { ...before('shop', 0, 0.1), r: 1.3, name: 'Stand', go: ['tour', { stand: 'timp' }] },

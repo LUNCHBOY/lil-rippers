@@ -47,7 +47,12 @@ export function deck(out) {
     out.poly([p(b, R, -0.28), p(a, R, -0.28), p(a, R, 0), p(b, R, 0)], W(i % 5 ? C.board4 : C.board2));
     out.poly([p(a, R - 0.4, -0.018), p(b, R - 0.4, -0.018), p(b, R, -0.018), p(a, R, -0.018)].reverse(), { m: 'ground', c: '#4c3a44', s: null }); // prettier-ignore
   }
-  floorOn(out, Array.from({ length: 32 }, (_, i) => [cos((i / 32) * 2 * PI) * (R - 0.3), sin((i / 32) * 2 * PI) * (R - 0.3)]), '#4c3a44', -0.03);
+  floorOn(
+    out,
+    Array.from({ length: 32 }, (_, i) => [cos((i / 32) * 2 * PI) * (R - 0.3), sin((i / 32) * 2 * PI) * (R - 0.3)]),
+    '#4c3a44',
+    -0.03,
+  );
   out.hard({ t: 'cyl', c: out.P(0, -0.25, 0), r: R, h: 0.25 }, { s: 'deck' });
 }
 /** split posts with two rails, a [x, z] to [x, z] list. o: h, c, one: only one rail */
@@ -111,15 +116,31 @@ export function bridge(out) {
     n = 6,
     L = Array.from({ length: n + 1 }, (_, i) => at(i / n));
   planks(out, L, BRIDGE.w, 5);
-  for (const k of [-0.62, 0.62]) for (let i = 0; i < n; i++) {
-    const p = at(i / n, k), q = at((i + 1) / n, k); // prettier-ignore
-    out.rod([p[0], p[1] - 0.36, p[2]], [q[0], q[1] - 0.36, q[2]], 0.21, W(i % 2 ? C.cedar2 : C.cedar, { seg: 8, open: 1 }));
-    out.rod([p[0], p[1] - 0.27, p[2]], [q[0], q[1] - 0.27, q[2]], 0.15, W(i % 3 ? C.moss : C.moss3, { seg: 7, open: 1 }));
-  }
+  for (const k of [-0.62, 0.62])
+    for (let i = 0; i < n; i++) {
+      const p = at(i / n, k), q = at((i + 1) / n, k); // prettier-ignore
+      out.rod(
+        [p[0], p[1] - 0.36, p[2]],
+        [q[0], q[1] - 0.36, q[2]],
+        0.21,
+        W(i % 2 ? C.cedar2 : C.cedar, { seg: 8, open: 1 }),
+      );
+      out.rod(
+        [p[0], p[1] - 0.27, p[2]],
+        [q[0], q[1] - 0.27, q[2]],
+        0.15,
+        W(i % 3 ? C.moss : C.moss3, { seg: 7, open: 1 }),
+      );
+    }
   for (const k of [-0.98, 0.98]) {
     for (let i = 0; i <= n; i++) {
       const p = at(i / n, k);
-      out.rod([p[0], p[1] - 0.45, p[2]], [p[0], p[1] + 0.96, p[2]], 0.055, W(i % 2 ? C.board : C.board3, { seg: 6, r2: 0.05 }));
+      out.rod(
+        [p[0], p[1] - 0.45, p[2]],
+        [p[0], p[1] + 0.96, p[2]],
+        0.055,
+        W(i % 2 ? C.board : C.board3, { seg: 6, r2: 0.05 }),
+      );
       out.ball([p[0], p[1] + 0.97, p[2]], 0.06, W(C.moss2, { seg: 6, rings: 4 }));
       if (i === n) continue;
       const q = at((i + 1) / n, k);
@@ -148,7 +169,13 @@ export function flights(out) {
         [x, z] = at((t0 + t1) / 2),
         c = boardOf(r);
       // earth behind, the log in front
-      out.box([x, y - 0.3, z], [w * 2, 0.6, l / n + 0.01], { ...W(C.path), yaw, cap: i % 3 ? C.path : C.path2, s: 'deck', skip: 'y' });
+      out.box([x, y - 0.3, z], [w * 2, 0.6, l / n + 0.01], {
+        ...W(C.path),
+        yaw,
+        cap: i % 3 ? C.path : C.path2,
+        s: 'deck',
+        skip: 'y',
+      });
       const [p, q] = [at(t1, -w - 0.08), at(t1, w + 0.08)];
       out.rod([p[0], y - 0.075, p[1]], [q[0], y - 0.075, q[1]], 0.085, W(c, { seg: 7 }));
     }
@@ -160,7 +187,11 @@ export function flights(out) {
         out.rod([x, y - 0.5, z], [x, y + 0.95, z], 0.06, W(boardOf(r), { seg: 6, r2: 0.05 }));
         if (was)
           for (let j = 0; j < 4; j++) {
-            const e = (t) => [was[0] + (x - was[0]) * t, was[1] + (y - was[1]) * t + 0.84 - 0.18 * 4 * t * (1 - t), was[2] + (z - was[2]) * t];
+            const e = (t) => [
+              was[0] + (x - was[0]) * t,
+              was[1] + (y - was[1]) * t + 0.84 - 0.18 * 4 * t * (1 - t),
+              was[2] + (z - was[2]) * t,
+            ];
             out.rod(e(j / 4), e((j + 1) / 4), 0.026, W(C.rope, { seg: 5, open: 1 }));
           }
         was = [x, y, z];
@@ -194,31 +225,50 @@ export function log(out, a, b, ra, rb, o = {}) {
       if (green) c = R() < 0.35 ? C.moss2 : top > 0.75 ? C.moss : C.moss3;
       out.poly([P(t0, i), P(t1, i), P(t1, i + 1), P(t0, i + 1)], W(c));
     }
-  for (const [t, f] of [[0, 1], [1, -1]]) {
+  for (const [t, f] of [
+    [0, 1],
+    [1, -1],
+  ]) {
     const q = Array.from({ length: n }, (_, i) => P(t, i)),
       m = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
     out.poly(f > 0 ? q : [...q].reverse(), W(o.ends || C.cut));
     // rings of its years
-    for (const [k, c] of [[0.72, tone(o.ends || C.cut, -0.14)], [0.5, o.ends || C.cut], [0.28, tone(o.ends || C.cut, -0.18)]]) {
+    for (const [k, c] of [
+      [0.72, tone(o.ends || C.cut, -0.14)],
+      [0.5, o.ends || C.cut],
+      [0.28, tone(o.ends || C.cut, -0.18)],
+    ]) {
       const e = q.map((p) => p.map((v, j) => m[j] + (v - m[j]) * k - d[j] * f * 0.004 * (1.4 - k)));
       out.poly(f > 0 ? e : e.reverse(), { m: 'mark', c, s: null });
     }
   }
   if (o.solid !== 0) out.hard({ t: 'rod', a: out.P(...a), b: out.P(...b), r: max(ra, rb) * 0.985, c: out.P(...a.map((v, k) => (v + b[k]) / 2)), h: a.map((v, k) => abs(v - b[k]) / 2 + max(ra, rb)) }, { s: 'log' }); // prettier-ignore
-  return { at: (t, up = 0) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t + (k === 1 ? ra + (rb - ra) * t + up : 0)), P };
+  return {
+    at: (t, up = 0) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t + (k === 1 ? ra + (rb - ra) * t + up : 0)),
+    P,
+  };
 }
 /** the underside of a tree that has fallen: a disc of roots and earth. n: which way it looks */
 export function roots(out, [x, y, z], r, yaw, seed = 1, c = [C.fir2, C.fir, '#7d5a52']) {
   const R = dice(seed + x);
   out.in(x, y, z, yaw, (q) => {
-    q.lathe([0, 0, -0.1], [[0, 0], [r * 0.52, 0.06], [r * 0.5, 0.3], [r * 0.3, 0.55]], W('#6b4a48', { seg: 9, tilt: [0, PI / 2, 0], flat: 1 })); // prettier-ignore
+    q.lathe([0, 0, -0.1], [[0, 0], [r * 0.52, 0.06], [r * 0.5, 0.3], [r * 0.3, 0.55]], W(tone(c[0], -0.3), { seg: 9, tilt: [0, PI / 2, 0], flat: 1 })); // prettier-ignore
     for (let i = 0; i < 15; i++) {
       const a = (i / 15) * 2 * PI + R.in(-0.15, 0.15),
-        l = r * R.in(0.75, 1.25),
-        b = a + R.in(-0.5, 0.5),
-        m = [cos(a) * l * 0.55, sin(a) * l * 0.55, R.in(-0.1, 0.3)];
-      q.rod([cos(a) * r * 0.15, sin(a) * r * 0.15, 0.05], m, r * 0.085, W(R.of(c), { r2: r * 0.055, seg: 6, open: 1 }));
-      q.rod(m, [m[0] + cos(b) * l * 0.5, m[1] + sin(b) * l * 0.5, m[2] + R.in(-0.2, 0.25)], r * 0.055, W(R.of(c), { r2: r * 0.014, seg: 5, open: 1 })); // prettier-ignore
+        l = r * R.in(0.6, 0.95),
+        b = a + R.in(-0.9, 0.9),
+        e = b + R.in(-0.8, 0.8),
+        k = R.of(c),
+        m = [cos(a) * l * 0.55, sin(a) * l * 0.55, R.in(0.12, 0.3)],
+        g = [m[0] + cos(b) * l * 0.34, m[1] + sin(b) * l * 0.34, m[2] + R.in(-0.2, 0.05)];
+      q.rod([cos(a) * r * 0.1, sin(a) * r * 0.1, 0.12], m, r * 0.15, W(k, { r2: r * 0.1, seg: 6, open: 1 }));
+      q.rod(m, g, r * 0.1, W(k, { r2: r * 0.06, seg: 6, open: 1 }));
+      q.rod(
+        g,
+        [g[0] + cos(e) * l * 0.26, g[1] + sin(e) * l * 0.26, g[2] - R.in(0.05, 0.2)],
+        r * 0.06,
+        W(k, { r2: r * 0.022, seg: 5 }),
+      );
     }
     for (let i = 0; i < 6; i++) { const a = R() * 6.28, l = r * R.in(0.2, 0.6); q.poly([[cos(a) * l - 0.13, sin(a) * l, 0.33], [cos(a) * l, sin(a) * l - R.in(0.2, 0.5), 0.34], [cos(a) * l + 0.13, sin(a) * l + 0.03, 0.33]], { m: 'leaf', c: i % 2 ? C.moss : C.moss2, s: null }); } // prettier-ignore
     q.hard({ t: 'cyl', c: q.P(0, 0, 0.1), r: r * 0.5, h: r * 0.62 }, { s: 'log' });
@@ -241,7 +291,8 @@ export function rock(out, x, y, z, [rx, ry, rz], o = {}) {
       const e = (i + 1) % n,
         k = tone([c, C.stone2, tone(c, 0.12)][(i * 2 + j) % 3], R.in(-0.08, 0.08)),
         m = j / 2.4 + R.in(-0.2, 0.2);
-      face([ring[j][i], ring[j][e], ring[j + 1][e]], k, m), face([ring[j][i], ring[j + 1][e], ring[j + 1][i]], k, m - 0.05);
+      face([ring[j][i], ring[j][e], ring[j + 1][e]], k, m),
+        face([ring[j][i], ring[j + 1][e], ring[j + 1][i]], k, m - 0.05);
     }
   out.poly(ring[3], W(o.moss === 9 ? tone(c, 0.2) : C.moss));
   if (o.solid !== 0) {
@@ -280,7 +331,14 @@ export function drift(out) {
   const S = [C.drift, C.drift2, C.drift3, C.drift];
   DRIFT.forEach(([a, b, ra, rb], i) => {
     const y = ([x, z], r) => H(x, z) + r * 0.72;
-    log(out, [a[0], y(a, ra), a[1]], [b[0], y(b, rb), b[1]], ra, rb, { c: S, moss: -1, ends: '#c9a98e', seed: i + 2, n: 9, seg: 3 });
+    log(out, [a[0], y(a, ra), a[1]], [b[0], y(b, rb), b[1]], ra, rb, {
+      c: S,
+      moss: -1,
+      ends: '#c9a98e',
+      seed: i + 2,
+      n: 9,
+      seg: 3,
+    });
     if (i % 2 === 0) roots(out, [a[0], y(a, ra) + 0.15, a[1]], ra * 2.4, atan2(a[0] - b[0], a[1] - b[1]), i + 1, S);
   });
   // small stuff between them
@@ -342,13 +400,20 @@ export function climb(out) {
     const [a, b] = [a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1)) / n],
       p = (t, l, y = D) => [x + sin(t) * l, y, z + cos(t) * l],
       c = boardOf(R);
-    out.poly([p(b, r - 0.3), p(b, q), p(a, q), p(a, r - 0.3)].reverse(), { m: 'wall', c, s: null, two: 1, back: C.board4 });
+    out.poly([p(b, r - 0.3), p(b, q), p(a, q), p(a, r - 0.3)].reverse(), {
+      m: 'wall',
+      c,
+      s: null,
+      two: 1,
+      back: C.board4,
+    });
     out.poly([p(b, q, D - 0.14), p(a, q, D - 0.14), p(a, q), p(b, q)].reverse(), W(tone(c, -0.1), { two: 1 }));
     out.skin([p(a, r - 0.4), p(a, q), p(b, q), p(b, r - 0.4), p(a, r - 0.4, D - 0.14), p(a, q, D - 0.14), p(b, q, D - 0.14), p(b, r - 0.4, D - 0.14)], [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 1, 5, 6, 1, 6, 2, 0, 4, 5, 0, 5, 1, 2, 6, 7, 2, 7, 3], { s: 'deck' }); // prettier-ignore
     if (i % 2 === 0) out.rod(p(a, q - 0.2, D - 0.14), p(a, r * 0.8, D - 1.7), 0.09, W(C.cedar2, { seg: 6, open: 1 }));
     // the rail: poles and rope, open where the steps come up
     out.rod(p(a, q - 0.07), p(a, q - 0.07, D + 1.0), 0.05, W(boardOf(R), { seg: 6 }));
-    for (const h of [0.5, 0.95]) out.rod(p(a, q - 0.07, D + h), p(b, q - 0.07, D + h), 0.026, W(C.rope, { seg: 5, open: 1 }));
+    for (const h of [0.5, 0.95])
+      out.rod(p(a, q - 0.07, D + h), p(b, q - 0.07, D + h), 0.026, W(C.rope, { seg: 5, open: 1 }));
     const m = p((a + b) / 2, q - 0.05, D + 0.5);
     out.hardBox(m, [2 * q * sin((a0 - a1) / n / 2) + 0.04, 1.0, 0.1], { s: 'wood', yaw: (a + b) / 2, d: 1 });
   }

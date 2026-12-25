@@ -67,7 +67,7 @@ export function water(out) {
 /** the two falls: where the lip is, how far the water is thrown, how deep it falls, how wide above and below */
 export const FALLS = [
   { lip: [17.45, H[2] - 0.2, -6.0], out: 4.5, down: H[2] + 0.05, w0: 0.75, w1: 1.15 },
-  { lip: [1.75, H[4] - 0.24, -4.95], out: 3.7, down: H[4] - H[2] + 0.05, w0: 0.62, w1: 0.85 },
+  { lip: [1.75, H[4] - 0.24, -4.95], out: 4.6, down: H[4] - H[2] + 0.05, w0: 0.62, w1: 0.85, bend: 0.45 },
 ];
 /** such a sheet as plain corners: p its places, uv across -1..1 and along 0..1, i its triangles */
 export function sheetOf(F, nu = 8, nv = 18) {
@@ -75,7 +75,7 @@ export function sheetOf(F, nu = 8, nv = 18) {
   for (let v = 0; v <= nv; v++)
     for (let u = 0; u <= nu; u++) {
       const t = v / nv, s = (u / nu) * 2 - 1, w = F.w0 + (F.w1 - F.w0) * t; // prettier-ignore
-      p.push(F.lip[0] + F.out * t ** 0.9 + 0.22 * (1 - s * s), F.lip[1] - F.down * t ** 1.7, F.lip[2] + s * w);
+      p.push(F.lip[0] + F.out * t ** (F.bend || 0.9) + 0.22 * (1 - s * s), F.lip[1] - F.down * t ** 1.7, F.lip[2] + s * w);
       uv.push(s, t);
     }
   for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const a = v * (nu + 1) + u; i.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); } // prettier-ignore

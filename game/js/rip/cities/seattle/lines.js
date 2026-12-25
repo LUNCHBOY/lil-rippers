@@ -1,2 +1,36 @@
-// Ways along the trail that never stop. How to read them: kit/line.js. tests/city-seattle.test.mjs runs every one of them.
-export const LINES = {};
+// Ways along the trail that never stop. How to read them: kit/line.js. tests/city-seattle.test.mjs runs every one of them with three bodies.
+import { CEDAR } from './plan.js';
+import { STEPS } from './wood.js';
+const down = [[-22.9, -8.9, null], [-30.6, -11.6, -7.2], [-30.6, -13.0, -7.2], [-22.2, -16.5, null], [-19.4, -18, -13.4]], // prettier-ignore
+  shore = [[-13, -19.8, -13.9], [-4.4, -20.2, -14.1], [4, -20.2, -14.1], [9.6, -19.2, -14], [18, -18.2, -13.8], [24.8, -16.6, -13.2]],
+  climb = [[27.8, -13.4, -11.9], [29.4, -9, -9.9], [29.2, -4.4, null], [28.3, 0.2, null], [28.7, 5, null], [29.4, 10, null], [28.6, 15, null], [27.2, 18.2, null]]; // prettier-ignore
+export const LINES = {
+  // round the wood and out between the two dark trunks, where the city stands
+  'to the first view': {
+    from: [27.0, 23.3, 1.2],
+    by: [],
+    go: [[20.6, 22.6, null], [17.4, 21.6, null], [9.4, 20.0, null], [5.4, 20.4, null], [1.2, 18.7, null], [-3.4, 18.8, null], [-7.6, 17.2, null], [-11.4, 13.6, null], [-13.8, 9.4, null], [-13.2, 5.6, null], [-9.8, 3.0, null]],
+  },
+  // up on the fallen giant at its root and along it over the creek
+  'along the giant': {
+    from: [27.4, 18.4, 0.8],
+    by: [],
+    go: [[24.0, 15.9, null, 'jump'], [21.6, 14.3, 0.8], [15.6, 12.0, 0.88], [9.6, 9.78, 0.95, 'jump'], [5.6, 5.2, null]],
+  },
+  // from the red trees down the stairs to the drift wood
+  'down to the water': { from: [-9.4, -5.4, -0.45], by: [], go: [[-13.6, -5.4, null], [-21.4, -7.9, null], ...down, [-13, -19.8, null]] }, // prettier-ignore
+}; // prettier-ignore
+/** how one gets to what is hidden: roam/secrets/check.js */
+export const SECRETS = {
+  'seattle.tree': {
+    way: [[-13.6, 16.2, 2.25], [...STEPS.map((s) => [s.x, s.z, s.y]), [CEDAR.x + 2.6, CEDAR.z - 1.9, CEDAR.deck]]],
+  },
+  // from the beach up the creek. Or down into it from the bridge
+  'seattle.glass': { way: [[21.8, -17.6, -13.9], [[22, -14, -13.17], [21.6, -9.4, -11.6], [20.6, -4.4, -9.45], [20, -2.4, -7.6], [19.3, 0.3, -6.7], [18.2, 4.2, -5.75]]] }, // prettier-ignore
+  'seattle.run': {
+    line: {
+      by: [],
+      go: [[-5.6, -3.5, null], [-10.6, -5.5, null], [-17.6, -5.8, null], [-21.4, -7.9, null], ...down, ...shore, ...climb, ...['along the giant'].flatMap((n) => LINES[n].go)], // prettier-ignore
+    },
+  },
+}; // prettier-ignore
