@@ -1,0 +1,228 @@
+/* owned by the tour agent. Loaded by rip/tour/style.js. .ttable the table, .tmap the map (1em is a 160th of its width), .tarrive the journey */
+.pg.ttable{overflow:clip;background:linear-gradient(174deg,#4a3a9a 0 38%,#40318a 38.2%);--gx:clamp(1rem,2.6vw,3rem)}
+.pg.ttable::before{content:'';position:absolute;z-index:-1;inset:-20%;background:linear-gradient(-8deg,transparent 30%,#5847ab 30.1% 47%,transparent 47.1% 62%,#372a7c 62.1% 70%,transparent 70.1%)}
+.tview{position:absolute;inset:0 0 4.6rem;display:grid;grid-template:100%/100%;place-items:center;overflow:visible;touch-action:none}
+.tmap{position:relative;flex:none;width:160em;height:90em;transition:transform .5s cubic-bezier(.3,.9,.3,1)}.tmap.quick{transition:none}
+.tfold,.tover,.tpins{position:absolute;inset:0}
+.tfold{perspective:260em;perspective-origin:50% 40%}
+/* the shadow it throws, sharp, as everything here */
+.tmap::before{content:'';position:absolute;inset:1.6em -.9em -1.5em 1.3em;background:#251b5e}
+.trow{position:absolute;left:0;top:0;width:25%;height:50%;transform-style:preserve-3d}.trow.r1{top:50%}
+.tpan{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d}.tpan .tpan{left:100%;right:-100%}
+.tpan>canvas,.tpan>i{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden}
+.tpan>canvas{background:#fff1d6;outline:1px solid transparent}
+.tpan>.back{background:#ecd2b8;transform:rotateY(180deg)}
+.r0>.tpan>.tone,.r0 .c2>.tone,.r1 .c1>.tone,.r1 .c3>.tone{background:rgba(74,39,110,.045)}
+.r0 .c1>.tone,.r0 .c3>.tone,.r1 .c0>.tone,.r1 .c2>.tone{background:rgba(255,248,224,.07)}.r0 .c2>.tone{background:rgba(74,39,110,.045)}
+.tpan .tpan>.tone{border-left:.14em solid rgba(74,39,110,.13)}.r1 .tone{border-top:.14em solid rgba(74,39,110,.13)}
+.tfold.flat .trow,.tfold.flat .tpan{transform-style:flat;animation:none!important}
+.unfold .tmap::before{animation:tshade .2s .75s backwards}@keyframes tshade{from{opacity:0}}
+.unfold .r0 .c1,.unfold .r1 .c1{animation:tcol .5s .08s cubic-bezier(.3,.6,.3,1) backwards;--a:178deg}
+.unfold .r0 .c2,.unfold .r1 .c2{animation:tcol .5s .16s cubic-bezier(.3,.6,.3,1) backwards;--a:-178deg}
+.unfold .r0 .c3,.unfold .r1 .c3{animation:tcol .5s .24s cubic-bezier(.3,.6,.3,1) backwards;--a:178deg}
+@keyframes tcol{from{transform:rotateY(var(--a))}}
+.unfold .r1{transform-origin:50% 0;animation:trow .46s .5s cubic-bezier(.4,.2,.3,1.1) backwards}@keyframes trow{from{transform:rotateX(-178deg)}}
+.unfold .trow{--x:0}
+.tcloud{position:absolute;width:11.6em;height:4.8em;margin:-2.4em 0 0 -5.8em;animation:tcloud 26s ease-in-out infinite alternate}.tcloud svg{display:block;width:100%;height:100%;filter:drop-shadow(.7em 1.7em 0 rgba(63,75,150,.2))}
+.unfold .tfold:not(.flat) .tcloud{visibility:hidden}
+@keyframes tcloud{from{transform:translateX(-5em)}to{transform:translateX(6em)}}
+
+/* strings, pins, the way */
+.tover{width:100%;height:100%;overflow:visible}
+.tover .str{fill:none;stroke:#4a2747;stroke-width:2.2;opacity:.55}
+.tover .pin ellipse{fill:#4a2747;opacity:.35}.tover .pin circle{fill:#d13048}.tover .pin circle+circle{fill:#ffc9b0}
+.tover .pin.on circle{fill:#ffd56b}.tover .pin.on circle+circle{fill:#fffaf0}
+.tover .route{fill:none;stroke:#1e1b45;stroke-width:6;stroke-linecap:round;stroke-dasharray:.1 17;animation:troute 1.1s linear infinite}
+.tover .route.no{opacity:.3;animation:none}.away .tover .route{animation:none}
+@keyframes troute{from{stroke-dashoffset:17.1}to{stroke-dashoffset:0}}
+.unfold .tover{animation:tshade .2s .95s backwards}
+
+/* a postcard */
+.tcard.bare{position:absolute;display:block;min-height:0;padding:0;font-size:1em;transform:translate(-50%,-50%) rotate(var(--r));text-align:center;transition:transform .26s var(--in);--s:none}
+.tcard::before,.tcard::after{display:none}
+.tcard:is(:hover,:focus,:focus-visible,.on){--s:none;transform:translate(-50%,-50%) rotate(var(--r))}
+.tcard.on.bare{z-index:3;transform:translate(-50%,-56%) rotate(calc(var(--r)*.3)) scale(1.14)}
+.tcard .pic{position:relative;display:block;aspect-ratio:3/2;border:.75em solid #fffaf0;background:#fffaf0;box-shadow:.55em .8em 0 rgba(48,30,96,.36);transition:box-shadow .26s}
+.tcard.on .pic{box-shadow:1.2em 2.1em 0 rgba(48,30,96,.3)}
+.tcard .pic svg,.tstrip svg{display:block;width:100%;height:100%}
+.tcard .pen{position:absolute;inset:0}
+.tcard .nm{position:absolute;left:-.45em;bottom:-.72em;padding:.24em .7em .34em .5em;font-size:2.3em;line-height:1;background:var(--ink);color:var(--cream);transform:rotate(-2.500deg);clip-path:polygon(1.5% 8%,98% 0,100% 90%,0 100%)}
+.tcard.on .nm{background:var(--butter);color:var(--ink)}
+.tcard:is(.shut,.soon) .nm{background:#7d73a8;color:#fffaf0}.tcard:is(.shut,.soon).on .nm{background:#e9dcf4;color:var(--ink)}
+.tcard small{visibility:hidden;position:absolute;right:-.5em;top:-.7em;padding:.24em .7em .32em;font:400 1.6em/1.1 var(--show);background:#fff1d6;color:var(--ink);transform:rotate(3deg);clip-path:polygon(2% 0,100% 7%,98% 100%,0 92%);white-space:nowrap}
+.tcard.on small{visibility:visible}
+.tcard .tk{position:absolute;right:-2em;top:-2.4em;width:10.5em;animation:ttk 1.6s ease-in-out infinite}.tkt{display:block;width:100%;height:auto;overflow:visible}
+@keyframes ttk{0%,60%,100%{transform:rotate(9deg)}70%{transform:rotate(3deg) scale(1.08)}80%{transform:rotate(13deg) scale(1.08)}90%{transform:rotate(6deg)}}
+.tcard .st{position:absolute;right:-1.5em;top:-3em;width:12em;transform:rotate(12deg)}.ink{display:block;width:100%;height:auto;overflow:visible}
+.tcard.done .st{background:radial-gradient(closest-side,#fffaf0 94%,transparent 95%)}
+.tdots{position:absolute;right:-.8em;top:-1.5em;display:flex;gap:.25em;padding:.4em .7em .45em;background:#fffaf0;clip-path:polygon(1% 5%,99% 0,100% 95%,0 100%)}.tdots svg{width:2.2em;height:2.2em}
+.tdots .on{animation:ttk 1.2s infinite}
+.tcard.small .nm{font-size:1.9em}
+.tcard.no{animation:tno .3s}@keyframes tno{25%{margin-left:-.8em}50%{margin-left:.7em}75%{margin-left:-.4em}}
+.unfold .tcard{animation:tpop .34s var(--d,.9s) var(--in) backwards}.unfold .tcard.no{animation:tno .3s}
+.unfold .tcard:nth-child(2){--d:.97s}.unfold .tcard:nth-child(3){--d:1.04s}.unfold .tcard:nth-child(4){--d:1.11s}.unfold .tcard:nth-child(5){--d:1.18s}
+@keyframes tpop{from{transform:translate(-50%,-20%) rotate(14deg) scale(.3);opacity:0}}
+/* the ticket is used: the colours come */
+.tear .pen{animation:tflood .6s .2s ease-in forwards}@keyframes tflood{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}
+.tcard.tear .tk{animation:ttear .5s ease-in forwards}@keyframes ttear{30%{transform:rotate(-8deg) scale(1.3)}100%{transform:translate(3em,16em) rotate(70deg) scale(.7);opacity:0}}
+
+/* your own */
+.ttop{position:absolute;z-index:2;width:0;height:0;pointer-events:none;--up:0}
+.away .ttop{z-index:6}
+.ttop::before{content:'';position:absolute;left:-2.7em;top:-.9em;width:5.8em;height:2em;border-radius:50%;background:rgba(48,30,96,.34);transform:scale(calc(1 - var(--up)*.3))}
+.ttop .tspin{position:absolute;left:-5em;bottom:-1.6em;width:10em;height:10em;transform:translateY(calc(var(--up)*-3.6em))}
+.tspin{position:relative;display:block}.tspin canvas{display:block;width:100%;height:100%;transform-origin:50% 84%;animation:tsway .34s linear infinite alternate}
+@keyframes tsway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.tspin svg{position:absolute;left:0;right:0;top:34%;width:100%;overflow:visible;animation:twind .3s linear infinite}
+@keyframes twind{0%{transform:scaleX(1)}50%{transform:scaleX(-1.08)}100%{transform:scaleX(1)}}
+.unfold .ttop{animation:tshade .2s 1s backwards}
+
+/* under the map */
+.tfoot{position:absolute;left:var(--gx);right:var(--gx);bottom:.7rem;height:4rem;display:flex;align-items:center;gap:1.6rem;color:var(--cream);pointer-events:none}.tfoot>*{pointer-events:auto}
+.tfoot .legend{margin-left:auto;color:var(--cream)}.tfoot .tback{color:var(--cream)}.tfoot .tback:is(:hover,:focus-visible,:focus){color:var(--ink)}
+.touch .tfoot .legend{display:none}.touch .tfoot .tback{margin-left:auto}
+.tbook.bare{display:flex;align-items:flex-end;gap:.7rem;min-height:0;padding:0;font-size:1rem;color:var(--cream);--s:none;transition:transform .2s var(--in);transform-origin:20% 100%}
+.tbook::before,.tbook::after{display:none}.tbook svg{width:5.2rem;height:6.5rem;margin-top:-3rem;transform:rotate(-7deg)}
+.tbook .nm{font-size:1.35rem;padding:.3rem .7rem .4rem .5rem;margin-bottom:.4rem;background:var(--ink);clip-path:polygon(1.5% 8%,98% 0,100% 90%,0 100%)}
+.tbook.bare:is(:hover,:focus,:focus-visible){--s:none;color:var(--cream);transform:translateY(-.6rem) rotate(-2deg)}.tbook:is(:hover,:focus) .nm{background:var(--butter);color:var(--ink)}
+.ttickets{display:flex;align-items:center;gap:.4rem;font-size:1.5rem}.ttickets .tkt{width:3.8rem;transform:rotate(-5deg)}
+.tsay,.tstrip{display:none}
+/* a phone lying down: the map goes under the foot, so nothing there may be bare letters */
+@media (max-height:520px) and (min-aspect-ratio:1/1){.tfoot .legend,.tbook .nm{display:none}.tfoot .tback{margin-left:auto;padding:.45rem 1.1rem;background:var(--ink);text-decoration:none;clip-path:polygon(1.5% 8%,98% 0,100% 90%,0 100%)}.tfoot .tback:is(:hover,:focus-visible,:focus){background:var(--butter)}.tbook svg{width:3.6rem;height:4.5rem;margin:0}}
+.away .tfoot{opacity:0;transition:opacity .2s;pointer-events:none}
+
+/* upright: the map above, what it is about below */
+.up .tview{inset:0 0 17.5rem;overflow:clip}
+.up .tfoot{height:16.5rem;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr auto auto;gap:.5rem 1rem;align-items:center}
+.up .legend{display:none}
+.up .tsay{grid-column:1/4;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 1rem}
+.up .tsay .nm{font-size:2rem;line-height:1}.up .tsay p{grid-row:2;margin:.2rem 0 0;font-size:1.05rem;color:#d9ccf5}.up .tsay button{grid-row:1/3;grid-column:2;margin-right:1.5rem}
+.up .tstrip{grid-column:1/4;display:flex;gap:.5rem;justify-content:space-between}
+.up .tstrip button{flex:1;min-height:0;padding:0;aspect-ratio:3/2;border:.2rem solid #fffaf0;overflow:hidden;opacity:.8;transition:transform .2s var(--in)}
+.tstrip button::before,.tstrip button::after{display:none}.tstrip button.on{opacity:1;border-color:var(--butter);transform:translateY(-.3rem) scale(1.08)}
+.up .tbook svg{width:3.8rem;height:4.75rem;margin-top:-1rem}
+
+/* the journey: the postcard is the whole picture */
+.tarrive{position:fixed;z-index:40;inset:0;overflow:hidden;display:grid;place-items:center;font-size:min(calc(100vw/80),calc(100vh/45));--k:1}
+.tarrive>*{grid-area:1/1}
+.tarrive .pic{position:absolute;inset:0;animation:tgrow .5s cubic-bezier(.5,0,.2,1) backwards;will-change:transform}.tarrive .pic svg{width:100%;height:100%;display:block}
+@keyframes tgrow{from{transform:var(--from)}}
+.tarrive.fade .pic{animation:tshade .25s backwards}
+.tarrive .hello{font-size:11em;transform:translateY(-.35em);animation:tshade .1s .42s backwards}
+@media (max-aspect-ratio:1/1){.tarrive{font-size:calc(100vw/52)}}
+.tarrive .nm{margin:4.4em 0 0;padding:.4em 1.5em .5em .9em;font-size:2.6em;--s:var(--slab-ink);color:var(--cream);animation:thi .34s .7s var(--in) backwards;transform:translateY(1.2em)}
+@keyframes thi{from{transform:translateY(5em);opacity:0}}
+.tarrive .tspin{align-self:end;width:11em;height:11em;margin:0 30em .8em 0;animation:thi .4s .55s var(--in) backwards}
+.tarrive.in{animation:tdive .55s cubic-bezier(.6,0,.9,.6) forwards;pointer-events:none}.tarrive.in>:not(.pic){opacity:0;transition:opacity .14s}
+@keyframes tdive{60%{opacity:1}to{transform:scale(2.6);opacity:0}}
+.calm .tarrive.in{animation:tout .3s forwards}@keyframes tout{to{opacity:0}}
+.calm :is(.tmap,.tcard,.tfold,.tpan,.trow,.tover,.ttop,.route,.tk,.tspin canvas,.tspin svg){animation:none!important;transition:none!important}
+
+/* the passport: 1em is a unit, the open book is 84 x 46 */
+.pg.tpass{overflow:clip;display:grid;place-items:center;font-size:min(calc(100vw/95),calc(100vh/51));color:var(--ink);background:rgba(38,26,96,.72);animation:tshade .16s}
+.tpass .tback{position:absolute;left:var(--gx);bottom:.6rem;color:var(--cream)}.tpass .tback:is(:hover,:focus-visible,:focus){color:var(--ink)}
+.tbk{position:relative;width:84em;height:46em;margin-right:6em;animation:tbook .3s cubic-bezier(.2,.8,.3,1.1)}
+@keyframes tbook{from{transform:translateY(14em) rotate(-5deg) scale(.7)}}
+.tbk>.cover{position:absolute;inset:-1em -1.1em;background:linear-gradient(90deg,#f2552c 0 49%,#b3203f 49% 51%,#d8412f 51%);clip-path:polygon(.4% 1%,99.7% 0,100% 99%,.2% 100%)}
+.tpages{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(90deg,#fff6e2 0 46%,#f3dfc9 50%,#fff1d6 50.05% 100%);perspective:160em}
+.tpage{position:relative;padding:3em 3.4em;min-width:0}
+.tpass h2{margin:0;font:400 4em/1 var(--split);transform:rotate(-2deg);transform-origin:0 100%;white-space:nowrap}
+.tpass p{margin:.5em 0 0;font:600 1.8em/1.2 var(--text);color:#5b4a80}
+.tpass .nm{font-size:2em}
+:where(.tpass) .leaf{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#f3dfc9,#fff6e2);pointer-events:none}
+:where(.tpass) .leaf.on{left:50%;transform-origin:0 50%;animation:tleaf .3s ease-in forwards}:where(.tpass) .leaf.off{left:0;transform-origin:100% 50%;animation:tleafb .3s ease-in forwards}
+@keyframes tleaf{to{transform:rotateY(-92deg)}}@keyframes tleafb{to{transform:rotateY(92deg)}}
+.ttabs{position:absolute;left:100%;top:2em;display:grid;gap:.7em}
+.ttabs button{min-height:0;width:6.4em;height:6.4em;padding:.9em 1em .9em .8em;font-size:1em;background:var(--c);clip-path:polygon(0 0,94% 5%,100% 95%,0 100%);transition:transform .16s var(--in);transform:translateX(-.5em);--s:none}
+.ttabs button::before,.ttabs button::after{display:none}.ttabs svg{display:block;width:100%;height:100%}
+.ttabs button:is(:hover,:focus,:focus-visible){transform:translateX(0);--s:none;background:var(--c)}.ttabs button[aria-selected=true]{transform:translateX(.9em);width:7.4em}
+.ttabs button:focus-visible,:is(.pad,.keys) .ttabs button:focus{box-shadow:inset 0 -.7em 0 var(--butter)}
+:where(.tpass) .empty{display:block;aspect-ratio:1;border:.4em dashed #dcbfa8;border-radius:50%}
+:where(.tpass) .face{position:relative;display:block;border-radius:50%;background:linear-gradient(174deg,#ffd9b0 0 58%,#ffc08f 58.3%)}:where(.tpass) .face canvas{position:absolute;left:-7%;bottom:0;width:114%;height:114%}:where(.tpass) .face svg{display:block;width:100%;height:100%;border-radius:50%}
+/* whose it is */
+:where(.tpass) .owner{position:relative;margin:2.4em 0 1.4em;height:22em}:where(.tpass) .face.big{width:21em;height:21em;background:linear-gradient(174deg,#8fe3cf 0 58%,#59bdbb 58.3%)}
+:where(.tpass) .owner .mine{position:absolute;left:18em;top:7em;width:16em;height:16em}:where(.tpass) .owner .mine canvas{display:block;width:100%;height:100%}
+.tpass .sign{display:block;font-size:2.6em;transform:rotate(-2deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.tpass) .four{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:1.4em 2em}
+:where(.tpass) .place.bare{display:block;min-height:0;padding:0;font-size:1em;text-align:center;--s:none;transition:transform .2s var(--in)}:where(.tpass) .place::before,:where(.tpass) .place::after{display:none}
+:where(.tpass) .place .ink,:where(.tpass) .place .empty{width:15.5em;height:15.5em;margin:0 auto;transform:rotate(var(--r))}:where(.tpass) .place small{display:block;margin-top:.3em;font:400 1.7em/1 var(--show);color:#5b4a80}
+:where(.tpass) .place.bare:is(:hover,:focus,:focus-visible){--s:none;transform:scale(1.07)}:where(.tpass) .place:is(:hover,:focus) small{color:#d13048}
+/* a city */
+:where(.tpass) .photo{display:block;width:29.5em;border:.8em solid #fffaf0;box-shadow:.5em .7em 0 rgba(74,39,71,.2);transform:rotate(-2.5deg);margin:1.8em 0 1.8em}:where(.tpass) .photo svg{display:block;width:100%;height:auto}
+:where(.tpass) .inked{position:absolute;right:1.6em;top:28.6em;width:15em;height:15em;transform:rotate(9deg)}:where(.tpass) .inked .ink,:where(.tpass) .inked .empty{position:absolute;inset:0;width:100%;height:100%}
+:where(.tpass) .six{display:grid;grid-template-columns:repeat(3,1fr);gap:1em 1.4em;justify-items:center}
+:where(.tpass) .who{position:relative;width:10.6em;text-align:center}:where(.tpass) .who .face{width:9.4em;height:9.4em;margin:0 auto}:where(.tpass) .who b{display:block;margin-top:.12em;font:400 1.7em/1.1 var(--show);white-space:nowrap}
+:where(.tpass) .who>svg{position:absolute;right:-.2em;top:-.3em;width:3.4em;height:3.4em}:where(.tpass) .who>svg path{paint-order:stroke;stroke:#fffaf0;stroke-width:2.4;stroke-linejoin:round}:where(.tpass) .who.hero .face{background:linear-gradient(174deg,#ffd56b 0 58%,#f7a63f 58.3%);box-shadow:0 0 0 .4em var(--c)}
+:where(.tpass) .dark .face{background:#ead3c3}:where(.tpass) .dark b,:where(.tpass) .dark small{color:#75658f}
+:where(.tpass) .finds{display:grid;grid-template-columns:repeat(2,1.2fr) repeat(2,1fr);gap:.8em;margin-top:1.6em;padding-top:1.2em;border-top:.3em dashed #e6cbb4;text-align:center;align-items:start}
+:where(.tpass) .finds small{display:block;font:600 1.4em/1.15 var(--text);color:#75658f}:where(.tpass) .finds b{display:block;font:400 1.6em/1.1 var(--show)}
+:where(.tpass) .finds canvas,:where(.tpass) .finds .beast svg{display:block;width:8em;height:8em;margin:0 auto}:where(.tpass) .finds .gift svg{display:block;width:6.6em;height:6.6em;margin:.9em auto .5em}:where(.tpass) .gift.dark svg{filter:grayscale(1) sepia(.35) contrast(.45) brightness(1.28);opacity:.7}
+/* all of them */
+:where(.tpass) .zoo{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,8.7em);gap:.5em;padding:1.8em 3em 0}
+:where(.tpass) .zoo .beast.bare{display:grid;place-items:center;min-height:0;padding:0;font-size:1em;--s:none;transition:transform .16s var(--in)}:where(.tpass) .zoo .beast::before{display:none}
+:where(.tpass) .zoo .beast::after{display:block;opacity:0;inset:0 1em;border:0;border-image:none;border-radius:50%;background:#ffd56b;z-index:-1}
+:where(.tpass) .zoo .beast :is(canvas,svg){width:8.7em;height:8.7em}:where(.tpass) .zoo .beast.on.bare{transform:scale(1.14)}:where(.tpass) .zoo .beast.on::after{opacity:1}
+:where(.tpass) .zoo .beast.later canvas{opacity:.3}
+:where(.tpass) .beastsay{position:absolute;left:3.2em;bottom:1.6em;width:36em;display:flex;align-items:baseline;gap:1em;font:600 1em/1.2 var(--text);min-height:3em}:where(.tpass) .beastsay span{font-size:1.75em;color:#5b4a80}:where(.tpass) .beastsay .nm:empty{display:none}:where(.tpass) .beastsay .nm{font-size:2.6em;color:var(--ink)}
+:where(.tpass) .zoo .sum{position:absolute;right:1.6em;bottom:.9em;font-size:2.4em}
+
+/* the stamp comes down */
+:where(.tpass) .event .tpage.city>p{opacity:0}:where(.tpass) .event .ttabs{pointer-events:none;opacity:.5}
+:where(.tpass) .inked.wait>.ink{visibility:hidden}:where(.tpass) .beast.wait>*,:where(.tpass) .gift.wait>*{visibility:hidden}
+:where(.tpass) .stamper{position:absolute;z-index:5;left:-3.5em;bottom:-.5em;width:22em;transform-origin:50% 100%;animation:tslam .84s .2s both;filter:drop-shadow(1.4em 1.8em 0 rgba(48,30,96,.25))}:where(.tpass) .stamper svg{display:block;width:100%}
+@keyframes tslam{0%{transform:translateY(-54em) rotate(-22deg) scale(1.5);animation-timing-function:cubic-bezier(.6,0,1,.55)}50%{transform:none;animation-timing-function:ease-out}56%{transform:scale(1.13,.8)}66%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.5)}100%{transform:translate(8em,-58em) rotate(18deg) scale(1.3)}}
+:where(.tpass) .inked.hit>.ink{animation:tink .4s cubic-bezier(.2,1.5,.4,1)}@keyframes tink{from{transform:scale(1.5)}}
+.tbk.shake{animation:tshake .34s}@keyframes tshake{0%{transform:translateY(1.3em) rotate(.7deg)}30%{transform:translateY(-.7em) rotate(-.5deg)}60%{transform:translateY(.35em)}}
+:where(.tpass) .rays{position:absolute;z-index:-1;inset:-12em;animation:trays .55s ease-out forwards}:where(.tpass) .rays svg{width:100%;height:100%;display:block}
+@keyframes trays{from{transform:scale(.3)}60%{opacity:1}to{transform:scale(1.35) rotate(14deg);opacity:0}}
+:where(.tpass) .drop{position:absolute;z-index:4;left:50%;top:50%;width:1.8em;height:1.8em;margin:-.9em;border-radius:50%;background:var(--c);animation:tdrop .5s ease-out both}
+@keyframes tdrop{from{transform:rotate(var(--a)) translateX(4em) scale(var(--k))}70%{opacity:1}to{opacity:0;transform:rotate(var(--a)) translateX(calc(var(--d)*1.3)) scale(.2)}}
+.tnews{position:absolute;z-index:6;left:0;right:0;bottom:1.2em;display:flex;align-items:flex-end;gap:3em;padding:0 9em 0 6em}
+.tnews>*{animation:thi .36s var(--in) backwards}.tnews>.t{animation-delay:.3s}.tnews>button{animation-delay:.12s}
+.tnews .b canvas{display:block;width:17em;height:17em;margin:0 auto -1.8em}.tnews .nm.slab{display:block;padding:.4em 1.3em .5em .8em;font-size:2.4em;--s:var(--slab-ink);color:var(--cream);text-align:center}
+.tnews .t{display:flex;align-items:center;margin-left:auto}.tnews .t .tkt{width:10em;margin-right:-1.2em;z-index:1;transform:rotate(-7deg)}.tnews>button:nth-child(2){margin-left:auto}.tnews button.big{font-size:2.2em}
+.tall{position:absolute;z-index:7;left:0;right:0;top:.5em;text-align:center;font-size:7em;pointer-events:none;animation:tshade .1s,ttall .5s 2.8s ease-in forwards}@keyframes ttall{to{opacity:0;transform:translateY(-1em)}}
+.tpass:has(.event) .tback{display:none}
+
+/* the stand */
+.pg.tstand{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;background:linear-gradient(176deg,#5a2f62 0 60%,#4a2747 60.2%);font-size:min(calc(100vw/80),calc(100vh/45));color:var(--cream)}
+.tawn{display:flex;width:104%;height:9em;margin-top:-1em;filter:drop-shadow(0 1em 0 rgba(30,27,69,.35))}.tawn i{flex:1;background:var(--c);clip-path:polygon(0 0,100% 0,100% 82%,82% 95%,50% 100%,18% 95%,0 82%)}.tawn i:nth-child(even){background:#fff6e2}
+.tmoney{position:absolute;right:var(--gx);top:10.5em}
+.tshelf{align-self:end;display:flex;gap:6em;align-items:flex-end;z-index:1}
+.tware.bare{display:grid;justify-items:center;min-height:0;padding:0;font-size:1em;color:var(--cream);--s:none;transition:transform .2s var(--in)}.tware::before,.tware::after{display:none}
+.tware canvas{width:17em;height:17em;margin-bottom:-1em}.tware .nm{font-size:2em;padding:.3em .7em .4em;background:var(--ink);clip-path:polygon(1.5% 8%,98% 0,100% 90%,0 100%)}
+.tware .price{color:var(--ink);margin:.6em 0 1.2em;font:400 1.6em/1 var(--show)}.tware .purse{font-size:1em}
+.tware.on.bare{--s:none;color:var(--cream);transform:translateY(-1.2em) scale(1.05)}.tware.on .nm{background:var(--butter);color:var(--ink)}.tware.dear .price{opacity:.6}.tware.no{animation:tno .3s}.tware.got canvas{animation:tink .4s var(--in)}
+.tcounter{width:104%;height:16.5em;margin-top:-11em;background:linear-gradient(#f0a873 0 3.4em,#cf6f52 3.4em)}
+.tline{position:absolute;bottom:1.4em;margin:0;font:600 1.7em/1.2 var(--text);color:var(--ink)}.tstand .tback{position:absolute;left:var(--gx);bottom:.5rem;color:var(--ink)}
+.tshelf .none{font-size:2.6em;margin-bottom:.9em;color:var(--ink)}
+
+/* upright: one page under the other */
+@media (max-aspect-ratio:1/1){
+.pg.tstand{font-size:calc(100vw/50)}.tshelf{gap:2em}
+.pg.tpass{font-size:calc(100vw/47);place-items:start center}
+.tbk{width:44em;height:calc(100% - 17em);margin:9.5em 0 0}
+.ttabs{left:0;top:auto;bottom:100%;display:flex;gap:.5em}.ttabs button{width:6.7em;height:7em;transform:translateY(1.4em);clip-path:polygon(5% 0,95% 3%,100% 100%,0 100%)}.ttabs button:is(:hover,:focus,:focus-visible){transform:translateY(.6em)}.ttabs button[aria-selected=true]{width:6.7em;transform:translateY(0)}
+.tpages{display:block;overflow:auto;background:#fff1d6;scrollbar-width:none}.tpage{padding:3em 3em 1em}
+:where(.tpass) .leaf{display:none}:where(.tpass) .inked{right:1.6em;top:29em;width:13em;height:13em}.tpage.people{padding-top:4.6em}
+:where(.tpass) .zoo{grid-template-columns:repeat(4,1fr);grid-template-rows:none;grid-auto-rows:9.4em;padding:1.4em 1.4em 0}
+:where(.tpass) .beastsay{position:sticky;bottom:0;left:0;width:100%;padding:1em 2em;background:#fff1d6;flex-wrap:wrap}:where(.tpass) .zoo .sum{position:static;grid-column:1/5;justify-self:end;padding:.3em}
+.tnews{flex-wrap:wrap;gap:1em 2em;padding:0 3em}.tnews .b canvas{width:14em;height:14em}
+}
+.calm :is(.tbk,.tnews>*,.inked>.ink){animation:none!important}
+
+/* while you walk about: how many are left, small, in the corner; a mark over their heads; a word at the top */
+.townpips{position:absolute;left:clamp(1.4rem,4.4vw,5rem);top:clamp(1.1rem,4.4vh,3rem);display:flex;align-items:center;gap:.4rem;padding:.45rem .7rem .55rem .6rem}
+.townpips::before{content:'';position:absolute;z-index:-1;inset:0 -1.4rem 0 -.2rem;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 2rem 0 .9rem stretch}.townpips[hidden]{display:none}.tshot .hint{opacity:0!important}
+.townpips svg{width:1.9rem;height:1.9rem;filter:drop-shadow(.1rem .14rem 0 rgba(30,27,69,.55))}.townpips svg:last-child{width:2.3rem;height:2.3rem;margin-left:.25rem}
+.townpips .new{animation:tpip .7s .5s var(--in) backwards}@keyframes tpip{from{transform:translate(34vw,30vh) scale(5) rotate(-200deg);opacity:0}}
+.townpips .here{animation:tstar 1.2s ease-in-out infinite}@keyframes tstar{50%{transform:scale(1.28) rotate(12deg)}}
+.townmarks{position:absolute;inset:0;overflow:hidden}
+.townmarks>i{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .16s}.townmarks>i.on{opacity:1}
+.townmarks svg{position:absolute;left:-1rem;top:-2rem;width:2rem;height:2rem;overflow:visible;filter:drop-shadow(.1rem .14rem 0 rgba(30,27,69,.5));animation:tbob 1.1s ease-in-out infinite alternate}
+.townmarks path{paint-order:stroke;stroke:#fff8e8;stroke-width:1.6;stroke-linejoin:round}@keyframes tbob{to{transform:translateY(-.35rem)}}
+.townsay{position:absolute;left:50%;top:clamp(1rem,5vh,3.4rem);transform:translateX(-50%);display:grid;justify-items:center;animation:tsay .32s var(--in);transition:opacity .26s}.townsay.off{opacity:0}
+@keyframes tsay{from{transform:translate(-50%,-5rem);opacity:0}}
+.townsay .nm{padding:.45em 1.3em .55em .85em;font-size:2.1rem;line-height:1;color:var(--cream);--s:var(--slab-ink)}
+.townsay :is(canvas,svg){width:9rem;height:9rem;margin-bottom:-1rem}
+.calm :is(.townpips svg,.townmarks svg,.townsay){animation:none!important}

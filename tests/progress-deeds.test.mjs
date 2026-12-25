@@ -1,0 +1,112 @@
+// The great deeds: each can be done, none by accident, and their creatures come. Those who did one before its creature had an id get it later
+import assert from 'node:assert/strict';
+import { ARENAS, IDS } from '../game/js/rip/words.js';
+const NEW = ['frog', 'hedgehog', 'raccoon', 'snail', 'bat', 'goat', 'dumpling', 'dragon'],
+  had = NEW.filter((id) => IDS.core.includes(id)).length;
+for (const id of NEW) if (!IDS.core.includes(id)) IDS.core.push(id);
+const { open, merge, tidy } = await import('../game/js/rip/progress/save.js'),
+  { ACHIEVEMENTS } = await import('../game/js/rip/progress/achievements.js'),
+  { DEEDS, tidyDeeds } = await import('../game/js/rip/progress/deeds.js'),
+  { PARTS } = await import('../game/js/rip/parts/catalogue.js'),
+  { CITIES } = await import('../game/js/rip/tour/cities.js');
+const begin = () => {
+    const s = open(null);
+    s.first('p03', { core: 'cat' });
+    return s;
+  },
+  spent = { how: 'spent', seat: 0, points: 1 },
+  out = { how: 'out', seat: 0, points: 2 },
+  win = (s, o = {}, stats = {}) =>
+    s.battle({ me: 0, won: true, points: [3, 1], finishes: [out, spent], seats: [{ ripper: s.active() }, { person: 'p05', ripper: { core: 'crab' } }], ...o, stats: { dashes: 3, seconds: 25, shouts: 1, ...stats } }), // prettier-ignore
+  lose = (s, o = {}, stats) => win(s, { won: false, points: [1, 3], finishes: [], ...o }, stats),
+  cup = (s, id, cores) => {
+    cores.forEach((core, round) => {
+      s.use((s.data.rippers.find((r) => r.core === core) || s.gift('core', core).ripper).id);
+      win(s, { cup: { id, round } });
+    });
+    return s.cup(id, 3);
+  };
+/** [does it, nearly does it] */
+const does = {
+  frog: [(s) => win(s, { cup: { id: 'alley', round: 2 } }, { saves: 2 }), (s) => (win(s, {}, { saves: 9 }), win(s, { cup: { id: 'alley', round: 1 } }, { saves: 9 }), lose(s, { cup: { id: 'alley', round: 2 } }, { saves: 9 }))],
+  hedgehog: [(s) => win(s, {}, { perfectGuards: 3 }), (s) => (win(s, {}, { perfectGuards: 2 }), lose(s, {}, { perfectGuards: 5 }))],
+  raccoon: [(s) => cup(s, 'alley', ['cat', 'crab', 'gull']), (s) => cup(s, 'alley', ['cat', 'crab', 'cat'])],
+  snail: [(s) => (win(s, { finishes: [{ ...out, sudden: 1 }, out] }), lose(s, { finishes: [{ ...spent, sudden: 1 }] }), win(s, { finishes: [{ ...out, sudden: 1 }, out] })), (s) => { for (let i = 0; i < 9; i++) win(s, { finishes: [{ ...out, seat: 1, sudden: 1 }, spent, out] }); for (let i = 0; i < 2; i++) win(s, { finishes: [{ ...out, sudden: 1 }, out] }); }],
+  bat: [(s) => { for (let i = 0; i < 6; i++) win(s, { finishes: [out, { ...spent, sudden: 1 }] }); return win(s, { finishes: [out, { ...spent, sudden: 1 }] }); }, (s) => { for (let i = 0; i < 9; i++) win(s, { finishes: [{ ...out, sudden: 1 }, spent] }); }],
+  goat: [(s) => ARENAS.map((arena) => win(s, { arena, points: [3, 0] })).at(-1), (s) => { const b = s.gift('core', 'crab').ripper.id; ARENAS.forEach((arena, i) => (i === 3 && s.use(b), win(s, { arena, points: [3, 0] }))); win(s, { arena: 'moon', points: [3, 0] }); }],
+  dumpling: [(s) => cup(s, 'harbour', ['cat', 'cat', 'cat']), (s) => { cup(s, 'alley', ['cat', 'cat', 'cat']); for (let i = 0; i < 14; i++) lose(s); cup(s, 'harbour', ['cat', 'cat', 'cat']); }],
+  dragon: [(s) => { s.data.tour.cities = Object.fromEntries(CITIES.map((c) => [c, { been: 1, beat: {}, found: 0, done: 5 }])); for (let i = 0; i < 16; i++) lose(s); s.cup('alley', 3); s.cup('harbour', 3); return s.cup('summit', 3); }, (s) => { for (const c of ['alley', 'harbour', 'summit']) s.cup(c, 3); }],
+}; // prettier-ignore
+assert.deepEqual(Object.keys(does), NEW);
+assert.deepEqual(DEEDS.map((q) => q.id), NEW); // prettier-ignore
+for (const id of NEW) {
+  const s = begin();
+  does[id][1](s);
+  assert.ok(!s.data.deeds.done[id] && !s.owned('core', id), `${id}: nearly is not done`);
+  const t = begin(),
+    r = does[id][0](t);
+  assert.ok(r.achievements.some((a) => a.id === id) && r.gifts.some((g) => g.core === id), id);
+  assert.ok(!r.unlocked.some((p) => p.given), 'the shop does not sell it');
+  assert.equal(t.owned('core', id), 1);
+  assert.equal(win(t).gifts.length, 0, 'once');
+  assert.equal(t.owned('core', id), 1);
+  assert.deepEqual(tidy(JSON.parse(JSON.stringify(t.data))), t.data);
+  const p = PARTS.core.find((q) => q.id === id);
+  assert.deepEqual([p.lock, t.why('core', id)], [id, 'locked']);
+}
+assert.ok(ACHIEVEMENTS.some((a) => a.id === 'all'));
+// done in an older version, before the creature was there: the next battle brings it
+{
+  const s = begin();
+  s.data.deeds.done.bat = 77;
+  const r = lose(s);
+  assert.deepEqual([r.gifts.map((g) => g.core), r.achievements.some((a) => a.id === 'bat')], [['bat'], true]);
+}
+// no room in the box: it waits, and comes when there is some
+{
+  const s = begin();
+  while (s.gift('core', 'cat').ok);
+  assert.equal(win(s, {}, { perfectGuards: 3 }).gifts.length, 0);
+  s.data.rippers.pop();
+  assert.deepEqual(lose(s).gifts.map((g) => g.core), ['hedgehog']); // prettier-ignore
+}
+// broken data, two tabs
+for (const x of [
+  null,
+  5,
+  'x',
+  [],
+  { done: [1], clean: 'q', cup: {} },
+  { done: { __proto__: 4, bat: 'x' }, sudden: -4 },
+])
+  assert.deepEqual(tidyDeeds(x), tidyDeeds(null));
+{
+  const base = tidy({ deeds: { clean: { r0: ['round'] }, sudden: 1 } }),
+    a = structuredClone(base),
+    b = structuredClone(base);
+  a.deeds = { done: { bat: 9 }, clean: { r0: ['round', 'hill'] }, sudden: 2, rounds: 5, cup: ['cat'] };
+  b.deeds = { done: { bat: 4 }, clean: { r0: ['round', 'deep'] }, sudden: 3, rounds: 3, cup: ['cat', 'crab'] };
+  assert.deepEqual(tidy(merge(base, a, b)).deeds, { done: { bat: 9 }, clean: { r0: ['round', 'deep', 'hill'] }, sudden: 4, rounds: 8, cup: ['cat'] }); // prettier-ignore
+}
+// the eight dreams
+const dreams = {
+  frog: (s) => { s.gift('tip', 'spring'); s.fit(s.data.active, 'tip', 'spring'); win(s); },
+  hedgehog: (s) => { s.gift('crown', 'petal'); s.fit(s.data.active, 'crown', 'petal'); win(s); },
+  raccoon: (s) => { for (const k of ['crown', 'weight', 'tip']) for (const p of PARTS[k].slice(0, 5)) s.gift(k, p.id), s.fit(s.data.active, k, p.id), lose(s); },
+  snail: (s) => win(s, {}, { seconds: 19 }),
+  bat: (s) => { s.paint(s.data.active, { a: '#ffd56b', b: '#ff7a59', c: '#f2552c' }); win(s); },
+  goat: (s) => { for (let i = 0; i < 3; i++) win(s, { arena: 'hill' }); },
+  dumpling: (s) => lose(s, { seats: [{ ripper: s.active() }, { ripper: { core: 'chili' } }] }),
+  dragon: (s) => { for (const core of IDS.core.slice(0, 10)) lose(s, { seats: [{ ripper: s.active() }, { ripper: { core } }] }); },
+}; // prettier-ignore
+for (const id of NEW) {
+  const s = begin(),
+    r = s.gift('core', id).ripper;
+  s.use(r.id);
+  r.bond = 40;
+  lose(s, {}, { seconds: 40 });
+  assert.equal(s.dream(r.id).done, false, id);
+  dreams[id](s);
+  assert.ok(s.dream(r.id).done, `${id} never gets its dream`);
+}
+console.log(`deeds: fine. ${had} of their 8 creatures have an id`);

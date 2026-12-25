@@ -1,0 +1,189 @@
+// Whole duels through the relay, with nothing pretended but the tunnel: the real server with --friends, the real codes, letterboxes and rooms,
+// and browsers' connections that never get through. Once on a clean line (faster than real time), once with 60 ms and 1% lost for the friend.
+// Then what somebody meets who floods the relay.
+import { spawn } from 'node:child_process';
+import net from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { ok, over, ear, same, quant } from './net-kit.mjs';
+import { tunnel } from './net-tunnel.mjs';
+const how = process.argv[2];
+if (!how) {
+  const all = await Promise.all(
+    ['clean', 'bad', 'flood'].map(
+      (k) =>
+        new Promise((r) => {
+          const p = spawn(process.execPath, [fileURLToPath(import.meta.url), k], { stdio: ['ignore', 'pipe', 'pipe'] });
+          let s = '';
+          for (const o of [p.stdout, p.stderr]) o.on('data', (d) => (s += d));
+          p.on('close', (c) => (console.log(`${k}: ${s.trim()}`), r(c)));
+        }),
+    ),
+  );
+  process.exit(all.some(Boolean) ? 1 : 0);
+}
+const port = await new Promise((r) => {
+  const s = net.createServer().listen(0, '127.0.0.1', () => {
+    const p = s.address().port;
+    s.close(() => r(p));
+  });
+});
+const server = spawn(process.execPath, ['serve.mjs', '--friends'], { env: { ...process.env, PORT: port, LAN: '' }, stdio: ['ignore', 'pipe', 'inherit'] }); // prettier-ignore
+process.on('exit', () => server.kill());
+await new Promise((r) => server.stdout.once('data', r));
+const T = await tunnel(port, how === 'bad' ? { ping: 60, loss: 1, slow: 1 } : {}),
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+  till = async (f, ms, what) => {
+    for (const t = Date.now(); !f(); await sleep(20)) if (Date.now() - t > ms) return ok(false, 'waited for: ' + what);
+    return true;
+  };
+// what a browser has, and node has not
+globalThis.location = { origin: 'http://127.0.0.1:' + T.port };
+const real = fetch;
+globalThis.fetch = (u, o) => real(new URL(u, location.origin), o);
+/** two networks that do not let anything straight through */
+globalThis.RTCPeerConnection = class {
+  createDataChannel = () => ({ readyState: 'connecting', close() {} });
+  createOffer = async () => ({ type: 'offer', sdp: '' });
+  setLocalDescription = async (d) => (this.localDescription = { type: d.type, sdp: 'v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n' }); // prettier-ignore
+  setRemoteDescription = async () => {};
+  createAnswer = async () => ({ type: 'answer', sdp: '' });
+  addIceCandidate = async () => {};
+  close() {}
+};
+if (how === 'flood') await flood();
+else await duel();
+async function duel() {
+  const { openRoom, joinRoom } = await import('../game/js/rip/net/connect.js'),
+    { SAMPLES } = await import('../game/js/rip/words.js'),
+    { Bot } = await import('../game/js/rip/cup/bot.js'),
+    me = (i) => ({ name: 'P' + i, person: 'p0' + (i + 1), ripper: { ...SAMPLES[i], bond: 145 }, cord: 'string' }),
+    speed = how === 'clean' ? 3 : 1;
+  const A = await openRoom(me(0)),
+    t0 = performance.now(),
+    B = await joinRoom(A.code, me(1)),
+    took = performance.now() - t0,
+    all = [A, B].map((room, i) => ({ room, i }));
+  ok(A.code.length === 5, 'five letters');
+  ok(B.up?.l.far === true, 'through the relay, not straight');
+  ok(took < 5000, `in the room after ${(took / 1000).toFixed(1)} s`);
+  for (const c of all)
+    c.room.on((what, d) => {
+      if (what !== 'battle') return;
+      c.on = d.session;
+      c.ear = ear(d.session);
+      c.me = d.me;
+      c.brain = new Bot({ seat: d.me, seed: 9 + c.i, skill: 0.6, style: 'rusher' });
+    });
+  let was = performance.now();
+  const clock = setInterval(() => {
+    const now = performance.now(),
+      dt = Math.min(0.1, (now - was) / 1000);
+    was = now;
+    for (const c of all) {
+      const s = c.on;
+      // steps as a screen makes them
+      if (s && !s.closed)
+        for (let left = dt * speed; left > 1e-6; left -= 1 / 60) {
+          const I = [];
+          I[c.me] = s.over ? null : c.brain.think(s.battle);
+          s.advance(Math.min(left, 1 / 60), I);
+        }
+      c.room.tick();
+    }
+  }, 12);
+  B.set({ ready: true });
+  await till(() => A.who(B.id)?.ready, 5000, 'ready');
+  ok(A.start(), 'the battle starts');
+  await till(() => all.every((c) => c.on), 8000, 'the battle on both');
+  // in the middle of it the lines break: they must come back by themselves
+  if (how === 'clean') {
+    await till(() => A.game?.session.cur > 600, 60000, 'ten seconds of battle');
+    const old = B.up.l;
+    T.cut();
+    await till(() => !old.open, 3000, 'the line is cut');
+    await till(() => B.up?.l !== old && B.up?.l.open && B.up.l.far && A.who(B.id)?.here, 14000, 'back again');
+  }
+  const pings = [],
+    look = setInterval(() => B.game?.session.ping && pings.push(B.game.session.ping), 200);
+  await till(() => all.every((c) => c.on?.over), 170e3, 'the end of the battle');
+  clearInterval(look);
+  const [a, b] = all.map((c) => c.on);
+  await till(() => A.doc.matches.every((m) => !m.on) && B.doc.matches.every((m) => !m.on), 8000, 'the result counts');
+  ok(a.stats.desync === 0 && b.stats.desync === 0, 'the same on both');
+  ok(a.points.join() === b.points.join() && a.winner === b.winner && a.winner >= 0, 'the same result: ' + a.points + ' and ' + b.points); // prettier-ignore
+  if (how === 'bad') ok(same([all[0].ear, all[1].ear]), 'both were told the same story');
+  ok(
+    all.every((c) => !c.ear.wrong.length),
+    'nothing told twice',
+  );
+  ok(!all.some((c) => c.ear.all.includes('bot')), 'nobody was replaced by a computer');
+  console.log(`  ${a.points.join(':')}, ${(a.cur / 60).toFixed(0)} s of battle, in the room after ${(took / 1000).toFixed(1)} s, ping p50 ${Math.round(quant(pings, 0.5))} p95 ${Math.round(quant(pings, 0.95))} ms, ${T.count.pieces} pieces, ${T.count.lost} late, rolls ${a.stats.rolls} ${b.stats.rolls}`); // prettier-ignore
+  clearInterval(clock);
+  B.leave();
+  A.leave();
+  await sleep(300);
+}
+async function flood() {
+  const post = (what, b) => fetch('/net/' + what, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()), // prettier-ignore
+    ws = () => {
+      const w = new WebSocket(location.origin.replace('http', 'ws') + '/net/relay');
+      w.binaryType = 'arraybuffer';
+      w.got = w.bytes = 0;
+      w.onmessage = (e) => ((w.got += 1), (w.bytes += e.data.byteLength));
+      w.done = new Promise((r) => (w.onclose = (e) => r(e.code)));
+      w.up = new Promise((r) => (w.onopen = r));
+      return w;
+    },
+    within = (p, ms) => Promise.race([p, sleep(ms).then(() => 'still there')]),
+    out = async (w, ms) => (await within(w.done, ms)) !== 'still there';
+  const h = await post('host', {}),
+    sit = async (seat) => {
+      const w = ws();
+      await w.up;
+      w.send(JSON.stringify({ code: seat.code, id: seat.id, key: seat.key }));
+      await sleep(150);
+      return w;
+    },
+    host = await sit(h),
+    good = await sit(await post('join', { code: h.code })),
+    seatOf = async () => sit(await post('join', { code: h.code })),
+    packet = (n, kind = 0) => {
+      const a = new Uint8Array(n);
+      a[0] = kind;
+      return a;
+    };
+  // a flood of fast ones: most are dropped, and then they are out
+  const loud = await seatOf();
+  let was = host.bytes;
+  for (let i = 0; i < 30000 && loud.readyState === 1; i++) loud.send(packet(100));
+  ok(await out(loud, 4000), 'who floods with small ones is out');
+  ok(host.bytes - was < 200e3, 'and little of it arrives: ' + (host.bytes - was));
+  const big = await seatOf();
+  was = host.bytes;
+  for (let i = 0; i < 200 && big.readyState === 1; i++) big.send(packet(32000, 1));
+  ok(await out(big, 4000), 'who floods with big ones is out');
+  ok(host.bytes - was < 600e3, 'and little of it arrives: ' + (host.bytes - was));
+  const long = await seatOf();
+  long.send(packet(40000, 1));
+  ok(await out(long, 2000), 'nothing long');
+  // a stolen place, and no words at all
+  const thief = ws();
+  await thief.up;
+  thief.send(JSON.stringify({ code: h.code, id: 'host', key: 'x'.repeat(24) }));
+  ok(await out(thief, 2000), 'no place without its key');
+  ok(await out(ws(), 7000), 'who says nothing has to go');
+  // only so many lines from one address
+  const many = Array.from({ length: 40 }, ws);
+  // the laptop may be busy: until each of them knows, but before those who say nothing have to go
+  for (const t = Date.now(); many.some((w) => w.readyState === 0) && Date.now() - t < 4000; ) await sleep(50);
+  const open = many.filter((w) => w.readyState === 1).length;
+  ok(open > 10 && open <= 24, 'so many lines from one address: ' + open);
+  many.forEach((w) => w.close());
+  // and through all of it, the one who only plays
+  was = host.got;
+  for (let i = 0; i < 60; i++) good.send(packet(60)), await sleep(16);
+  await sleep(200);
+  ok(good.readyState === 1 && host.readyState === 1 && host.got - was >= 60, 'the others play on: ' + (host.got - was));
+}
+T.stop();
+over();

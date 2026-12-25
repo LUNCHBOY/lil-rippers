@@ -1,0 +1,920 @@
+// Every part there is, what it costs, what it does, and how a Lil Ripper becomes numbers for the simulation. Plain data, runs in node.
+//
+//   PARTS.crown ..  part('crown', 'saw')      the catalogue, in the order of IDS
+//   COMING                                    parts that are ready here and wait for their id in words.js
+//   statsOf(ripper)                           the four numbers a player sees, 5 to 95
+//   check(ripper)                             anything from a save or the network goes through this. A clean copy or null, never throws
+//   specOf(ripper, { person, cord })          what the simulation reads: numbers only, always the keys of SPEC_KEYS, in that order
+//
+// stats are differences from 50 in the order power, stamina, speed, weight, and add up to 0: every part is a trade.
+// How a part feels (teeth, recoil, stealing, how a tip moves, the timing of a cord) is physics and lives in one place, KIND in sim/rules.js,
+// where it can be tuned while playing. The lines here must stay true to it.
+import { IDS, PATTERNS, STATS, STICKERS, blank, bondLevel } from '../words.js';
+import { CAST, SIGS } from '../../cast/index.js';
+import { KIND } from '../sim/rules.js';
+
+const st = (power, stamina, speed, weight) => ({ power, stamina, speed, weight }),
+  say = (id, name, line) => ({ id, name, line }),
+  // creatures nobody can buy: `given`. The tour gives those of a city, `where` is the one line you get until then. The others are for a
+  // great deed: `lock` is its achievement
+  met = (city, where) => ({ rarity: 'rare', price: 0, lock: 'tour', given: true, city, where }),
+  deed = (id) => ({ rarity: 'epic', price: 0, lock: id, given: true }),
+  // sold at the stand of one city and nowhere else
+  only = (city, price) => ({ rarity: 'rare', price, lock: null, city });
+
+const CROWNS = {
+  trio: {
+    name: 'Three Teeth',
+    line: 'Three honest hits a turn.',
+    rarity: 'common',
+    price: 100,
+    lock: null,
+    stats: st(4, -2, -2, 0),
+  },
+  petal: {
+    name: 'Daisy',
+    line: 'Soft edges. Hits hardly move it.',
+    rarity: 'common',
+    price: 140,
+    lock: null,
+    stats: st(-6, 10, -2, -2),
+  },
+  ring: {
+    name: 'Doughnut',
+    line: 'No teeth, so nothing to catch on.',
+    rarity: 'common',
+    price: 160,
+    lock: null,
+    stats: st(-10, 10, -2, 2),
+  },
+  saw: {
+    name: 'Pizza Cutter',
+    line: 'A rim with an edge all the way round.',
+    rarity: 'uncommon',
+    price: 380,
+    lock: null,
+    stats: st(8, -8, 6, -6),
+  },
+  hook: {
+    name: 'Can Opener',
+    line: 'Good hits steal health.',
+    rarity: 'uncommon',
+    price: 420,
+    lock: null,
+    stats: st(0, -4, 10, -6),
+  },
+  hammer: {
+    name: 'Mallet',
+    line: 'Hits hard, on the right side. Flies far when hit.',
+    rarity: 'rare',
+    price: 740,
+    lock: 'bouncer',
+    stats: st(22, -16, -14, 8),
+  },
+  wing: {
+    name: 'Ceiling Fan',
+    line: 'Good hits lift the other one.',
+    rarity: 'rare',
+    price: 700,
+    lock: 'people',
+    stats: st(6, -2, 10, -14),
+  },
+  bramble: {
+    name: 'Bramble',
+    line: 'Thorns. Hitting it hurts.',
+    rarity: 'epic',
+    price: 1150,
+    lock: 'pieces',
+    stats: st(10, -4, 2, -8),
+  },
+  churro: {
+    name: 'Churro',
+    line: 'Ridges all round. They rub.',
+    ...only('mexico', 500),
+    stats: st(6, -6, -2, 2),
+  },
+  fins: {
+    name: 'Surf Fins',
+    line: 'Slips under and lifts.',
+    ...only('malibu', 500),
+    stats: st(2, 2, 8, -12),
+  },
+};
+const WEIGHTS = {
+  washer: {
+    name: 'Washer',
+    line: 'Plain metal. Does its job.',
+    rarity: 'common',
+    price: 100,
+    lock: null,
+    stats: st(0, 2, -2, 0),
+  },
+  cog: {
+    name: 'Cog',
+    line: 'More punch. Tires sooner.',
+    rarity: 'uncommon',
+    price: 370,
+    lock: null,
+    stats: st(10, -8, -4, 2),
+  },
+  brick: {
+    name: 'Brick',
+    line: 'More health. Hard to push, slow to turn.',
+    rarity: 'common',
+    price: 180,
+    lock: null,
+    stats: st(4, -6, -14, 16),
+  },
+  feather: {
+    name: 'Feather',
+    line: 'Light and nimble. Flies when it is hit.',
+    rarity: 'uncommon',
+    price: 370,
+    lock: null,
+    stats: st(-4, 2, 14, -12),
+  },
+  halo: {
+    name: 'Hula Hoop',
+    line: 'Spins the longest. Slow to turn.',
+    rarity: 'rare',
+    price: 680,
+    lock: 'shiny',
+    stats: st(-8, 16, -12, 4),
+  },
+  gyro: {
+    name: 'Gyro',
+    line: 'Stands itself up after a hit.',
+    rarity: 'legendary',
+    price: 1700,
+    lock: 'cup2',
+    stats: st(-12, 8, -6, 10),
+  },
+  pretzel: {
+    name: 'Pretzel',
+    line: 'Solid. Hits do not rock it much.',
+    ...only('orem', 500),
+    stats: st(4, -6, -8, 10),
+  },
+  buoy: {
+    name: 'Life Ring',
+    line: 'Bobs back up, every time.',
+    ...only('malibu', 500),
+    stats: st(-6, 4, -2, 4),
+  },
+  balloon: {
+    name: 'Balloon',
+    line: 'Hardly there. Floats on and on.',
+    ...only('anatolia', 500),
+    stats: st(-10, 10, 12, -12),
+  },
+};
+const TIPS = {
+  marble: {
+    name: 'Marble',
+    line: 'Rolls wide, lazy circles.',
+    rarity: 'common',
+    price: 100,
+    lock: null,
+    stats: st(0, 0, 2, -2),
+  },
+  cone: {
+    name: 'Cone',
+    line: 'Goes back to the middle.',
+    rarity: 'common',
+    price: 150,
+    lock: null,
+    stats: st(-4, 10, -8, 2),
+  },
+  flat: {
+    name: 'Flat Foot',
+    line: 'Races about. Tires fast.',
+    rarity: 'common',
+    price: 170,
+    lock: null,
+    stats: st(8, -16, 12, -4),
+  },
+  rubber: {
+    name: 'Eraser',
+    line: 'Steers best. Loses spin sooner.',
+    rarity: 'uncommon',
+    price: 400,
+    lock: null,
+    stats: st(2, -10, 4, 4),
+  },
+  needle: {
+    name: 'Needle',
+    line: 'Barely moves, hardly tires.',
+    rarity: 'rare',
+    price: 640,
+    lock: 'hair',
+    stats: st(-10, 22, -8, -4),
+  },
+  spring: {
+    name: 'Bedspring',
+    line: 'Hops. Hits do not throw it as far.',
+    rarity: 'rare',
+    price: 600,
+    lock: 'brave',
+    stats: st(4, -4, 10, -10),
+  },
+  wheel: {
+    name: 'Trolley Wheel',
+    line: 'Fast and straight. Hates corners.',
+    rarity: 'epic',
+    price: 1050,
+    lock: 'tinker',
+    stats: st(12, -10, 10, -12),
+  },
+  whisk: {
+    name: 'Cocoa Whisk',
+    line: 'Whirls in curls. Grips well.',
+    ...only('mexico', 500),
+    stats: st(-2, -6, 8, 0),
+  },
+  cart: {
+    name: 'Cart Wheel',
+    line: 'Fast, and always pulls to one side.',
+    ...only('orem', 500),
+    stats: st(6, -4, 8, -10),
+  },
+  chimney: {
+    name: 'Fairy Chimney',
+    line: 'Stone with a hat. Stays put.',
+    ...only('anatolia', 500),
+    stats: st(-6, 8, -12, 10),
+  },
+};
+// a cord has no stats: it is only the first three seconds. For the shop it shows two numbers of the simulation, never copied by hand:
+// power, the spin of a perfect rip, and window, the ticks either side of the beat that are perfect
+const CORDS = {
+  string: { name: 'Shoelace', line: 'Easy to time.', rarity: 'common', price: 100, lock: null },
+  zip: { name: 'Zip', line: 'Very easy to time. Slightly weak.', rarity: 'uncommon', price: 370, lock: null },
+  chain: { name: 'Bike Chain', line: 'Strong. Bad when mistimed.', rarity: 'rare', price: 640, lock: 'ouch' },
+  crank: { name: 'Fishing Reel', line: 'A long, calm pull. Lands slowly.', rarity: 'rare', price: 600, lock: 'beat' },
+}; // prettier-ignore
+const CORES = {
+  cat: {
+    name: 'Cat',
+    line: 'Fierce. Does as it likes.',
+    rarity: 'common',
+    price: 800,
+    lock: null,
+    creature: 'cat',
+    starter: 'Fierce',
+    stats: st(8, -6, 0, -2),
+    trait: say('feet', 'On its feet', 'Thrown only half as long.'),
+    special: say('pounce', 'Pounce', 'Leaps at the other one.'),
+    signature: say('claws', 'Claw Storm', 'Many quick slashes.'),
+    dream: { id: 'edge', line: 'Push ten things over the edge', need: 10 },
+    lines: {
+      happy: ['Obviously.', 'I meant that.', 'You may clap.'],
+      lost: ['I was asleep.', 'That never happened.', 'I let them.'],
+      polished: ['Lower. Left. There.', 'Purr.', 'You may continue.'],
+      hungry: ['Something moved.', 'I want that one.', 'Open the bowl.'],
+      bond: ['You are my human.', 'Fine. You can stay.'],
+    },
+    names: ['Pickle', 'Biscuit', 'Lady Trouble', 'Gremlin', 'Socks', 'Sir Knocks'],
+    paint: { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1', pattern: 'halves', sticker: 'star' },
+  },
+  crab: {
+    name: 'Crab',
+    line: 'Sturdy. Never in a hurry.',
+    rarity: 'common',
+    price: 800,
+    lock: null,
+    creature: 'crab',
+    starter: 'Sturdy',
+    stats: st(-4, 8, -10, 6),
+    trait: say('shell', 'Hard shell', 'The first hit each round counts a little less.'),
+    special: say('pinch', 'Pinch', 'Grabs, holds, throws.'),
+    signature: say('crush', 'Shell Crush', 'Squeezes until it cracks.'),
+    dream: { id: 'slow', line: 'Win a battle without one dash', need: 1 },
+    lines: {
+      happy: ['Told you. Slowly.', 'Hm. Good.', 'Still here.'],
+      lost: ['Too much noise.', 'I slipped sideways.', 'Hmpf.'],
+      polished: ['Mind the claws.', 'Hm. Shiny.', 'Do the back.'],
+      hungry: ['Pinch time.', 'Who needs a pinch?', 'I could pinch.'],
+      bond: ['I like you. Quietly.', 'Come inside my shell.'],
+    },
+    names: ['Señor Rebote', 'Clamps', 'Grumbles', 'Sideways Sue', 'Pinchy', 'Old Reliable'],
+    paint: { a: '#3f4bd1', b: '#ffd56b', c: '#ff7a59', pattern: 'rays', sticker: 'bolt' },
+  },
+  gull: {
+    name: 'Gull',
+    line: 'Quick. Wants your chips.',
+    rarity: 'common',
+    price: 800,
+    lock: null,
+    creature: 'gull',
+    starter: 'Quick',
+    stats: st(-4, 4, 8, -8),
+    trait: say('glide', 'Glide', 'The rim hardly slows it.'),
+    special: say('swoop', 'Swoop', 'Up the wall and down.'),
+    signature: say('dive', 'Dive Bomb', 'Drops out of the air.'),
+    dream: { id: 'chips', line: 'Win in 15 seconds, while the chips are hot', need: 1 },
+    lines: {
+      happy: ['MINE!', 'Ha! Ha! Ha!', 'Chips for everyone! Me!'],
+      lost: ['My chips!', 'Rude!', 'Wind. It was wind.'],
+      polished: ['Is that food?', 'Ooh. Do wings.', 'Rub faster!'],
+      hungry: ['Fight! Then chips!', 'Now? Now? Now?', 'I am SO ready!'],
+      bond: ['Half my chip. Yours.', 'You! My favourite!'],
+    },
+    names: ['Contessa', 'Chip Thief', 'Captain Loud', 'Mine', 'Flapjack', 'Nugget'],
+    paint: { a: '#8fd0ee', b: '#fff1d6', c: '#ffd56b', pattern: 'swirl', sticker: 'eye' },
+  },
+  puffer: {
+    name: 'Puffer',
+    line: 'Small, round, sure it is huge.',
+    rarity: 'uncommon',
+    price: 1300,
+    lock: null,
+    creature: 'puffer fish',
+    stats: st(-4, 8, -8, 4),
+    trait: say('spikes', 'Spiky', 'Hurts whoever hits it.'),
+    special: say('puff', 'Puff', 'Swells and shoves everything off.'),
+    signature: say('bigpuff', 'Big Puff', 'Fills half the bowl.'),
+    dream: { id: 'giant', line: 'Beat somebody twice its weight', need: 1 },
+    lines: {
+      happy: ['I was ENORMOUS!', 'Did they see me?', 'Biggest one here!'],
+      lost: ['I was still small.', 'I need more air.', 'Pfff.'],
+      polished: ['Careful. I am round.', 'Shine my big side.', 'Hee. Tickles.'],
+      hungry: ['Send a big one!', 'I feel large today.', 'Bigger! Bring bigger!'],
+      bond: ['You make me big.', 'I saved you air.'],
+    },
+    names: ['Tiny', 'Big Deal', 'Balloon', 'Mister Huge', 'Dumpling', 'Pop'],
+    paint: { a: '#ffd56b', b: '#fff1d6', c: '#e8447a', pattern: 'dots', sticker: 'none' },
+  },
+  bulldog: {
+    name: 'Bulldog',
+    line: 'Looks angry. Wants a cuddle.',
+    rarity: 'uncommon',
+    price: 1300,
+    lock: null,
+    creature: 'bulldog',
+    stats: st(8, -8, -10, 10),
+    trait: say('stubborn', 'Stubborn', 'Harder to push near the rim.'),
+    special: say('charge', 'Charge', 'Runs where you point, hard as stone.'),
+    signature: say('headlong', 'Headlong', 'Head first through everything.'),
+    dream: { id: 'cuddle', line: 'Be polished ten times', need: 10 },
+    lines: {
+      happy: ['Good boy? Me?', 'Again! Again!', 'Woof. Excuse me.'],
+      lost: ['Still a good boy?', 'I hit the wall.', 'Cuddle, please.'],
+      polished: ['Leg is kicking!', 'Do not stop.', 'Best. Day. Ever.'],
+      hungry: ['Grr. Please.', 'I will run at it.', 'Ball? No? Fight?'],
+      bond: ['I sleep here now.', 'My person. Mine.'],
+    },
+    names: ['Meatball', 'Princess', 'Tank', 'Gravy', 'Mister Hugs', 'Doorstop'],
+    paint: { a: '#ff7a59', b: '#4a2747', c: '#fff1d6', pattern: 'stripes', sticker: 'paw' },
+  },
+  moth: {
+    name: 'Moth',
+    line: 'Light, polite, drawn to trouble.',
+    rarity: 'rare',
+    price: 2500,
+    lock: 'buddies',
+    creature: 'moth',
+    stats: st(-8, 12, 10, -14),
+    trait: say('light', 'Light', 'Dodges the first special each round.'),
+    special: say('flutter', 'Flutter', 'Floats over a hit.'),
+    signature: say('lamp', 'Lamp Dance', 'Circles in, brighter each time.'),
+    dream: { id: 'flame', line: 'Dance with a flame, on a sticker or a chili', need: 1 },
+    lines: {
+      happy: ['Oh! We won? Oh!', 'So bright!', 'What a lovely fight.'],
+      lost: ['I saw a light.', 'Thank you for having me.', 'Oh dear. Dusty.'],
+      polished: ['Gently, please.', 'Oh, I am glowing.', 'Mind the fluff.'],
+      hungry: ['Is it bright there?', 'May we fight?', 'I hear sparks.'],
+      bond: ['You are my lamp.', 'I would circle you.'],
+    },
+    names: ['Dusty', 'Madame Fluff', 'Flicker', 'Velvet', 'Excuse Me', 'Mothilda'],
+    paint: { a: '#b9a5e8', b: '#fff1d6', c: '#4a2747', pattern: 'rays', sticker: 'eye' },
+  },
+  chili: {
+    name: 'Chili',
+    line: 'Hot head. Hotter when things go badly.',
+    rarity: 'epic',
+    price: 3500,
+    lock: 'notover',
+    creature: 'chili with legs',
+    stats: st(12, -12, 6, -6),
+    trait: say('hot', 'Runs hot', 'Hits harder the less health it has.'),
+    special: say('heat', 'Heat', 'Leaves a burning trail.'),
+    signature: say('redhot', 'Red Hot', 'The whole bowl gets warm.'),
+    dream: { id: 'cool', line: 'Be cool: win painted all in blue', need: 1 },
+    lines: {
+      happy: ['Too hot for them!', 'WHO IS NEXT?', 'Ha! Extra spicy!'],
+      lost: ['I am NOT angry.', 'WATER!', 'Rematch! Now! NOW!'],
+      polished: ['Careful. Hot.', 'Tsss.', 'Okay. That is nice.'],
+      hungry: ['LET ME AT THEM!', 'I am boiling!', 'Now! Before I explode!'],
+      bond: ['You are not mild.', 'I like you. LOUDLY.'],
+    },
+    names: ['Mild', 'Hot Sauce', 'Tiny Rage', 'Salsa', 'Señor Picante', 'Calm Down'],
+    paint: { a: '#f2552c', b: '#ffd56b', c: '#4a2747', pattern: 'splash', sticker: 'flame' },
+  },
+  octopus: {
+    name: 'Octopus',
+    line: 'Thinks of eight things at once.',
+    rarity: 'legendary',
+    price: 6000,
+    lock: 'cup3',
+    creature: 'octopus',
+    stats: st(-10, 8, -2, 4),
+    trait: say('grippy', 'Grippy', 'Steals a little health with each good hit.'),
+    special: say('ink', 'Ink', 'A slick patch. The other one slides.'),
+    signature: say('arms', 'Eight Arms', 'Grabs from every side.'),
+    dream: { id: 'hats', line: 'Battle in all eight crowns', need: 8 },
+    lines: {
+      happy: ['As planned. All eight.', 'High eight!', 'Arm six did that.'],
+      lost: ['Arm three was late.', 'Interesting. Again.', 'I have notes.'],
+      polished: ['Seven more to go.', 'This one next.', 'Bliss, times eight.'],
+      hungry: ['I have a plan.', 'I have eight plans.', 'Arms are itching.'],
+      bond: ['Hold a hand. Any.', 'You are arm nine.'],
+    },
+    names: ['Professor', 'Handful', 'Inkling Jones', 'Octavia', 'Eight Ball', 'Tangles'],
+    paint: { a: '#e8447a', b: '#8fe3cf', c: '#1e1b45', pattern: 'dots', sticker: 'one' },
+  },
+  // from the World Tour: met in a city, never sold. `lock: 'tour'` is opened by nothing in the alley
+  // ---- the eight of the World Tour. Never sold: the tour gives them. `where` is all you are told until then
+  axolotl: {
+    name: 'Axolotl',
+    line: 'Never worried. Grows back.',
+    ...met('mexico', 'Smiles under water, in Mexico City'),
+    creature: 'axolotl',
+    stats: st(-6, 14, -2, -6),
+    trait: say('regrow', 'Grows back', 'A little health comes back after a big hit.'),
+    special: say('blub', 'Bubble', 'The next hit bounces off.'),
+    signature: say('secondlife', 'Second Life', 'Out? No. Here it is again.'),
+    dream: { id: 'stage', line: 'Stand on a stage: battle in a cup final', need: 1 },
+    lines: {
+      happy: ['You were lovely too!', 'Look, a new toe!', 'Wheee! Again!'],
+      lost: ['It grows back.', 'That was fun, though!', 'What lovely people.'],
+      polished: ['Mind the frills. Hihi.', 'Bubbles!', 'You are so nice.'],
+      hungry: ['Why not try?', 'They look lovely!', 'What could go wrong?'],
+      bond: ['You are my favourite everybody.', 'Stay. I like you.'],
+    },
+    names: ['Bubbles', 'Don Pozo', 'Frilly', 'Encore', 'Rosa', 'No Problem'],
+    paint: { a: '#e8447a', b: '#fff1d6', c: '#ff7a59', pattern: 'dots', sticker: 'heart' },
+  },
+  colibri: {
+    name: 'Hummingbird',
+    line: 'Eleven ideas a second.',
+    ...met('mexico', 'The best in Mexico City never lands'),
+    creature: 'hummingbird',
+    stats: st(2, 0, 14, -16),
+    trait: say('hover', 'Hovers', 'Feels better while it keeps away.'),
+    special: say('dart', 'Dart', 'There and back in a blink.'),
+    signature: say('wings', 'Thousand Wings', 'A gale blows the other one away.'),
+    dream: { id: 'peace', line: 'Win in peace: no special, no own move', need: 1 },
+    lines: {
+      happy: ['Yes and also yes!', 'Done! Next! Done!', 'I had a plan! Eleven!'],
+      lost: ['Wait, we started?', 'I thought of something else.', 'Next! Next!'],
+      polished: ['Left wing! Right wing!', 'Are you done? Now?', 'Ooh. Quiet. Weird.'],
+      hungry: ['Go! Did we go?', 'You were saying: battle!', 'Idea! Another idea!'],
+      bond: ['I stood still. For you.', 'You finish my sentences.'],
+    },
+    names: ['Zipzip', 'Chispa', 'Blink', 'Miss Hurry', 'And Also', 'Jewel'],
+    paint: { a: '#1f8a5f', b: '#fff1d6', c: '#e8447a', pattern: 'swirl', sticker: 'bolt' },
+  },
+  bee: {
+    name: 'Bee',
+    line: 'Has a list. You are on it.',
+    ...met('orem', 'Follow the sugar, at the mall in Orem'),
+    creature: 'bee',
+    stats: st(4, 2, 8, -14),
+    trait: say('busy', 'Busy', 'Quicker with every hit in a row.'),
+    special: say('honey', 'Honey', 'A sticky puddle under the other one.'),
+    signature: say('swarm', 'The Swarm', 'All her sisters come along.'),
+    dream: { id: 'list', line: 'All in one: best rip, best block, special, own move', need: 1 },
+    lines: {
+      happy: ['Tick! Next one.', 'All done. Before lunch!', 'Exactly as planned.'],
+      lost: ['That was not listed.', 'I will reschedule.', 'New list. Same plan.'],
+      polished: ['Eleven o’clock: polish. Tick.', 'What flower?', 'Left side. Then right.'],
+      hungry: ['Battle. Item one.', 'We are two minutes late!', 'Who is next? Name?'],
+      bond: ['You are item one.', 'I kept Sunday free. You.'],
+    },
+    names: ['Miss Busy', 'Queenie', 'Item One', 'Honeybun', 'Overtime', 'Zumba'],
+    paint: { a: '#ffd56b', b: '#4a2747', c: '#fff1d6', pattern: 'stripes', sticker: 'none' },
+  },
+  raptor: {
+    name: 'Raptor',
+    line: 'Tiny arms, very large plans.',
+    ...met('orem', 'The star of the mall in Orem. Ask it'),
+    creature: 'feathered raptor',
+    stats: st(12, -10, 8, -10),
+    trait: say('hunter', 'Hunter', 'Faster when the other one has little health.'),
+    special: say('leap', 'Leap', 'Lands on top, then kicks off.'),
+    signature: say('stampede', 'Stampede', 'Five leaps. The bowl shakes.'),
+    dream: { id: 'film', line: 'Win like a film: ring out, big hit, a break', need: 1 },
+    lines: {
+      happy: ['Did you film that?', 'Hold for applause!', 'Seventy million years. Worth it.'],
+      lost: ['Cut! Again!', 'That was the rehearsal.', 'My arms were busy.'],
+      polished: ['Do the quiff. Carefully.', 'My good side. Both.', 'I cannot reach there.'],
+      hungry: ['Today is my day!', 'Watch my entrance!', 'And... action!'],
+      bond: ['You are in my film.', 'I waved. You missed it.'],
+    },
+    names: ['Big Day', 'Madam Star', 'Encore Rex', 'Sir Quiff', 'Take Two', 'Dino Dee'],
+    paint: { a: '#3f4bd1', b: '#ff7a59', c: '#fff1d6', pattern: 'stripes', sticker: 'star' },
+  },
+  sealion: {
+    name: 'Sea Lion',
+    line: 'The ball has never fallen.',
+    ...met('malibu', 'Claps for itself, somewhere in Malibu'),
+    creature: 'sea lion',
+    stats: st(-2, 0, -8, 10),
+    trait: say('balance', 'Balance', 'Wobbles less, flies less far.'),
+    special: say('bark', 'Bark', 'Three barks push everything away.'),
+    signature: say('balltrick', 'Ball Trick', 'Up, up, up, and away.'),
+    dream: { id: 'balls', line: 'Two at once: two ring outs in one battle', need: 1 },
+    lines: {
+      happy: ['Thank you! Thank you!', 'Ha! Wait, the joke comes.', 'And the ball stayed up!'],
+      lost: ['The ball did not fall.', 'We do not discuss it.', 'Tough crowd.'],
+      polished: ['Not the ball!', 'Shine me for the show.', 'Ha! That tickles!'],
+      hungry: ['Show time!', 'Watch the ball. Watch.', 'I know a joke!'],
+      bond: ['You may hold the ball.', 'My best audience.'],
+    },
+    names: ['Ringmaster', 'Captain Arf', 'Never Fell', 'Biscotti', 'Slippers', 'Big Show'],
+    paint: { a: '#1e1b45', b: '#fff1d6', c: '#f2552c', pattern: 'halves', sticker: 'star' },
+  },
+  pelican: {
+    name: 'Pelican',
+    line: 'Has a snack in there for you.',
+    ...met('malibu', 'Best in Malibu, with a fish for a friend'),
+    creature: 'pelican',
+    stats: st(-8, 2, -6, 12),
+    trait: say('bill', 'Deep bill', 'The first fast hit from the front does less.'),
+    special: say('scoop', 'Scoop', 'Picks up, carries, spits out.'),
+    signature: say('splashdown', 'Splashdown', 'One big wave to every wall.'),
+    dream: { id: 'soup', line: 'Win five times in the Soup Bowl', need: 5 },
+    lines: {
+      happy: ['That calls for a snack!', 'Like in the old days!', 'I landed on purpose.'],
+      lost: ['Have a sandwich.', 'Reminds me of a story.', 'My friend was asleep.'],
+      polished: ['Mind the fish. A friend.', 'There is soup in there.', 'Oh, that is nice.'],
+      hungry: ['Sit. No, battle first!', 'I packed for everybody.', 'Did I ever tell you?'],
+      bond: ['Hop in. You fit.', 'I kept you lunch.'],
+    },
+    names: ['Big Gulp', 'Uncle Bill', 'Suitcase', 'Skipper', 'Second Lunch', 'Splash'],
+    paint: { a: '#8fd0ee', b: '#ff7a59', c: '#fff1d6', pattern: 'halves', sticker: 'none' },
+  },
+  tortoise: {
+    name: 'Tortoise',
+    line: 'A hundred and four. No hurry.',
+    ...met('anatolia', 'Waters its hair on Sundays, in Cappadocia'),
+    creature: 'tortoise',
+    stats: st(-10, 18, -18, 10),
+    trait: say('old', 'Old and calm', 'Takes hits better than most.'),
+    special: say('tuck', 'Tuck In', 'Nothing moves it for a moment.'),
+    signature: say('hundred', 'Hundred Years', 'Time drags for the other one.'),
+    dream: { id: 'century', line: 'Outlast three others', need: 3 },
+    lines: {
+      happy: ['There. No hurry.', 'I liked that one.', 'Good. Tea.'],
+      lost: ['I have lost before. Nice.', 'Next century, then.', 'It was a good nap.'],
+      polished: ['Careful with the sprout.', 'Slowly. Lovely.', 'That dust was old.'],
+      hungry: ['When you are ready.', 'I am... coming.', 'Is it Sunday?'],
+      bond: ['Stay a hundred years.', 'I will remember you.'],
+    },
+    names: ['Old Timer', 'Grandpa', 'Pebble', 'Yavaş', 'Sunday', 'Methuselah'],
+    paint: { a: '#8fe3cf', b: '#1f8a5f', c: '#ffd56b', pattern: 'checks', sticker: 'none' },
+  },
+  horse: {
+    name: 'Wild Horse',
+    line: 'Where it stands there is wind.',
+    ...met('anatolia', 'Always windy around it, in Cappadocia'),
+    creature: 'wild horse',
+    stats: st(6, -6, 10, -10),
+    trait: say('free', 'Runs free', 'Faster along the wall.'),
+    special: say('kick', 'Kick', 'Turns its back. Watch out.'),
+    signature: say('herd', 'Wild Herd', 'The whole herd runs through.'),
+    dream: { id: 'mirror', line: 'Beat its mirror: the same crown and tip', need: 1 },
+    lines: {
+      happy: ['Did my hair move?', 'Once more, in slow motion!', 'We looked wonderful.'],
+      lost: ['Hair still perfect.', 'The wind was late.', 'I stumbled beautifully.'],
+      polished: ['Now the mane. Slowly.', 'Is there a mirror?', 'A little to the left.'],
+      hungry: ['Feel that wind?', 'Open the gate!', 'My hooves itch.'],
+      bond: ['You may brush me.', 'I came back. For you.'],
+    },
+    names: ['Windy', 'Yıldız', 'Gallop', 'Slow Motion', 'No Fence', 'Good Hair'],
+    paint: { a: '#ff7a59', b: '#ffd56b', c: '#4a2747', pattern: 'splash', sticker: 'star' },
+  },
+  // ---- the eight of great deeds: progress/achievements.js, DEEDS. Never sold. They are only here until words.js has their ids: then
+  // they are in PARTS, and whoever did the deed before gets them. The moves are a proposal, sim has the last word
+  frog: {
+    name: 'Frog',
+    line: 'Loud, damp, very pleased.',
+    ...deed('frog'),
+    creature: 'frog',
+    stats: st(-2, 0, 10, -8),
+    trait: say('spring', 'Good legs', 'Gets back from the edge more easily.'),
+    special: say('hop', 'Big Hop', 'Over the other one, and round.'),
+    signature: say('choir', 'Frog Choir', 'So loud that the bowl jumps.'),
+    dream: { id: 'bounce', line: 'Win on a Bedspring', need: 1 },
+    lines: {
+      happy: ['RIBBIT! Sorry. Ribbit.', 'I jumped SO far!', 'Again, but higher!'],
+      lost: ['Splat. Classic.', 'I like puddles anyway.', 'Quiet ribbit.'],
+      polished: ['Not too dry!', 'Oh! Cold hands!', 'Do my knees.'],
+      hungry: ['My legs are ready!', 'Hop hop hop!', 'Can I croak first?'],
+      bond: ['My lily pad. Your seat.', 'I sing for you. LOUD.'],
+    },
+    names: ['Ribbert', 'Puddles', 'Big Hop', 'Loud Larry', 'Moss', 'Splat'],
+    paint: { a: '#1f8a5f', b: '#ffd56b', c: '#ff7a59', pattern: 'dots', sticker: 'none' },
+  },
+  hedgehog: {
+    name: 'Hedgehog',
+    line: 'Shy. Prickly by accident.',
+    ...deed('hedgehog'),
+    creature: 'hedgehog',
+    stats: st(-6, 8, -4, 2),
+    trait: say('prickles', 'Prickles', 'A perfect block stings back.'),
+    special: say('curl', 'Curl Up', 'Rolls through as a ball.'),
+    signature: say('pincushion', 'Pincushion', 'Prickles fly out all round.'),
+    dream: { id: 'flower', line: 'Be a flower: win wearing the Daisy', need: 1 },
+    lines: {
+      happy: ['Was that me?', 'Oh! Oh my!', 'I opened one eye!'],
+      lost: ['Sorry about the prickles.', 'I am a ball now.', 'It was dark in there.'],
+      polished: ['Only the front, please.', 'With gloves? Good.', 'Nobody ever dared!'],
+      hungry: ['If you come too.', 'I practised being brave.', 'Are they nice?'],
+      bond: ['You can hug me. Slowly.', 'I uncurl for you.'],
+    },
+    names: ['Pins', 'Sorry', 'Mister Soft', 'Chestnut', 'Ouchie', 'Bramblina'],
+    paint: { a: '#4a2747', b: '#ffd56b', c: '#8fe3cf', pattern: 'rays', sticker: 'heart' },
+  },
+  raccoon: {
+    name: 'Raccoon',
+    line: 'Found it. It was just there.',
+    ...deed('raccoon'),
+    creature: 'raccoon',
+    stats: st(2, -6, 6, -2),
+    trait: say('sticky', 'Sticky paws', 'Its first big hit takes some health along.'),
+    special: say('borrow', 'Borrow', 'Uses the special of the other one.'),
+    signature: say('loot', 'Bin Day', 'Everything flies out of the bin.'),
+    dream: { id: 'pockets', line: 'Try on ten different parts', need: 10 },
+    lines: {
+      happy: ['Look what I found!', 'That was just lying there.', 'Finders, winners!'],
+      lost: ['I still got a button.', 'I was never here.', 'Worth it. Shiny.'],
+      polished: ['Not the pockets.', 'Is that cloth yours?', 'I wash first. Always.'],
+      hungry: ['Ooh. What have they got?', 'It is dark enough.', 'Quick, before breakfast!'],
+      bond: ['I found this. For you.', 'I would never borrow you.'],
+    },
+    names: ['Pockets', 'Bandita', 'Mister Mine', 'Bin Day', 'Lost and Found', 'Buttons'],
+    paint: { a: '#b9a5e8', b: '#1e1b45', c: '#ffd56b', pattern: 'stripes', sticker: 'eye' },
+  },
+  snail: {
+    name: 'Snail',
+    line: 'On its way. Since Tuesday.',
+    ...deed('snail'),
+    creature: 'snail',
+    stats: st(-8, 20, -18, 6),
+    trait: say('home', 'Own home', 'Sticks to the ground when it is slow.'),
+    special: say('trail', 'Trail', 'Whoever crosses it slides away.'),
+    signature: say('express', 'Express Snail', 'Once in its life: very fast.'),
+    dream: { id: 'fast', line: 'Be fast once: win in 20 seconds', need: 1 },
+    lines: {
+      happy: ['Did you see me zoom?', 'First! Ever!', 'Nyoom.'],
+      lost: ['I am nearly there.', 'I was still arriving.', 'Home is right here.'],
+      polished: ['Do the windows too.', 'Shiny house!', 'Wipe your feet.'],
+      hungry: ['I left early.', 'Full speed. Any minute.', 'Hold on tight!'],
+      bond: ['Come in. Small, but mine.', 'I was running to you.'],
+    },
+    names: ['Turbo', 'Nyoom', 'Tuesday', 'Mrs Hurry', 'Spiral', 'Any Minute'],
+    paint: { a: '#ff7a59', b: '#b9a5e8', c: '#fff1d6', pattern: 'swirl', sticker: 'bolt' },
+  },
+  bat: {
+    name: 'Bat',
+    line: 'Afraid of the dark. Sings.',
+    ...deed('bat'),
+    creature: 'bat',
+    stats: st(4, -2, 12, -14),
+    trait: say('night', 'Night eyes', 'Stronger when little health is left.'),
+    special: say('echo', 'Echo', 'Finds the other one, wherever it is.'),
+    signature: say('lightsout', 'Lights Out', 'Dark. Flap. Bang. Light.'),
+    dream: { id: 'sunny', line: 'See the sun: win in three sunny colours', need: 1 },
+    lines: {
+      happy: ['Eek! We won! Eek!', 'I had my eyes shut!', 'La la LAAA!'],
+      lost: ['Who switched it off?', 'Everything is upside down.', 'Leave the light on.'],
+      polished: ['Wings are ticklish! Eek!', 'Warm cloth. Yes.', 'Other way up, please.'],
+      hungry: ['Is it dark yet? No?', 'I will sing us in!', 'Hold my foot!'],
+      bond: ['You are my night light.', 'I hang next to you.'],
+    },
+    names: ['Night Light', 'Eek', 'Umbrella', 'Diva', 'Flapjacks', 'Upside Dan'],
+    paint: { a: '#4a2747', b: '#b9a5e8', c: '#ffd56b', pattern: 'halves', sticker: 'star' },
+  },
+  goat: {
+    name: 'Goat',
+    line: 'Stands anywhere. Eats the map.',
+    ...deed('goat'),
+    creature: 'goat',
+    stats: st(10, -4, 0, -6),
+    trait: say('hooves', 'Sure hooves', 'No slope and no gap bothers it.'),
+    special: say('butt', 'Headbutt', 'Short run-up, long flight.'),
+    signature: say('avalanche', 'Avalanche', 'Down from the top, with rocks.'),
+    dream: { id: 'top', line: 'Win three times on the Big Bump', need: 3 },
+    lines: {
+      happy: ['Meeeh! From up here!', 'Tasty. I mean, great.', 'I can see everything!'],
+      lost: ['I meant to fall.', 'I ate the plan.', 'Meh.'],
+      polished: ['Is that cloth tasty?', 'Behind the horns. Meeeh.', 'It was tasty.'],
+      hungry: ['What is up there?', 'I climb. You rip.', 'I could eat a cord.'],
+      bond: ['I saved you half. Paper.', 'Best view is with you.'],
+    },
+    names: ['Meh', 'Top Floor', 'Receipt', 'Heidi Ho', 'Cliff', 'Old Sock'],
+    paint: { a: '#fff1d6', b: '#8fd0ee', c: '#f2552c', pattern: 'checks', sticker: 'none' },
+  },
+  dumpling: {
+    name: 'Dumpling',
+    line: 'Warm, soft, full of surprise.',
+    ...deed('dumpling'),
+    creature: 'dumpling',
+    stats: st(-8, 8, -10, 10),
+    trait: say('squish', 'Squishy', 'Big hits only make a dent.'),
+    special: say('steam', 'Steam', 'A warm cloud. Nobody sees a thing.'),
+    signature: say('basket', 'Whole Basket', 'Six more drop in from above.'),
+    dream: { id: 'sauce', line: 'Battle a chili. It goes so well together', need: 1 },
+    lines: {
+      happy: ['I am so warm now!', 'Boing!', 'Seconds, anybody?'],
+      lost: ['Only a small dent.', 'I needed more minutes.', 'Pfff. Steam.'],
+      polished: ['Careful. Filling.', 'Mm. Pinch my top.', 'You have warm hands.'],
+      hungry: ['I am never hungry. Funny.', 'Fresh and ready!', 'Nobody expects me!'],
+      bond: ['You are my filling.', 'Stay warm. With me.'],
+    },
+    names: ['Seconds', 'Steamy', 'Little Basket', 'Boing', 'Wonton Wanda', 'Pinch'],
+    paint: { a: '#fff1d6', b: '#ffd56b', c: '#ff7a59', pattern: 'plain', sticker: 'heart' },
+  },
+  dragon: {
+    name: 'Dragon',
+    line: 'The last one. Hiccups fire.',
+    ...deed('dragon'),
+    creature: 'very small dragon',
+    rarity: 'legendary',
+    stats: st(8, -6, -8, 6),
+    trait: say('embers', 'Embers', 'Warmer with every round it plays.'),
+    special: say('hiccup', 'Hiccup', 'A small flame. It did not mean to.'),
+    signature: say('fireworks', 'Fireworks', 'All the hiccups at once.'),
+    dream: { id: 'friends', line: 'Meet ten kinds of Lil Ripper', need: 10 },
+    lines: {
+      happy: ['Hic! Hooray! Hic!', 'Everybody saw us!', 'I only singed one thing!'],
+      lost: ['Hic. Oh well.', 'I have a thousand years.', 'Can we be friends?'],
+      polished: ['Every scale? Really?', 'Purr. Hic. Sorry.', 'Not the nose! Hic!'],
+      hungry: ['I waited so long!', 'Stand back. Hic!', 'Will they like me?'],
+      bond: ['You came all this way.', 'You are my treasure.'],
+    },
+    names: ['Hiccup Harry', 'Ember', 'Sir Toast', 'Marshmallow', 'Last One', 'Oolong'],
+    paint: { a: '#f2552c', b: '#ffd56b', c: '#1f8a5f', pattern: 'rays', sticker: 'flame' },
+  },
+};
+const FROM = { crown: CROWNS, core: CORES, weight: WEIGHTS, tip: TIPS, cord: CORDS },
+  made = (slot, id, index, p) => Object.freeze({ id, slot, index, ...(slot === 'cord' ? { stats: st(0, 0, 0, 0) } : null), ...p }), // prettier-ignore
+  // an id that nobody has described yet: there, but nothing one can buy
+  blankPart = (slot, id) => ({ ...Object.values(FROM[slot])[0], name: id, line: 'Not here yet', lock: 'later', given: true }), // prettier-ignore
+  list = (slot) => Object.freeze(IDS[slot].map((id, i) => made(slot, id, i, FROM[slot][id] || blankPart(slot, id))));
+const ofCord = (id, k) => KIND.cord[id][KIND.cord.of.indexOf(k)];
+for (const id in CORDS) Object.assign(CORDS[id], { power: ofCord(id, 'top'), window: ofCord(id, 'wide') });
+export const PARTS = Object.freeze({
+  crown: list('crown'),
+  core: list('core'),
+  weight: list('weight'),
+  tip: list('tip'),
+  cord: list('cord'),
+});
+/** described here, but not in words.js yet: no Lil Ripper can have them. index: -1 */
+export const COMING = Object.freeze(
+  Object.keys(FROM).flatMap((s) =>
+    Object.keys(FROM[s])
+      .filter((id) => !IDS[s].includes(id))
+      .map((id) => made(s, id, -1, FROM[s][id])),
+  ),
+);
+/** the three to choose from at the start, and the gear everybody begins with. A core from the shop brings a set of this gear along */
+export const STARTERS = ['cat', 'crab', 'gull'];
+export const GEAR = Object.freeze({ crown: 'trio', weight: 'washer', tip: 'marble' });
+export const isId = (slot, id) =>
+  typeof id === 'string' && typeof slot === 'string' && Object.hasOwn(IDS, slot) && IDS[slot].includes(id);
+/** one part, or undefined */
+export const part = (slot, id) => (isId(slot, id) ? PARTS[slot][IDS[slot].indexOf(id)] : undefined);
+
+const WORN = ['crown', 'core', 'weight', 'tip'];
+/** what a player sees. Unknown parts count as nothing */
+export function statsOf(r) {
+  const o = {};
+  for (const { id } of STATS) {
+    let n = 50;
+    for (const s of WORN) n += part(s, r?.[s])?.stats[id] || 0;
+    o[id] = Math.max(5, Math.min(95, n));
+  }
+  return o;
+}
+
+// ---- anything from outside
+// Letters of every script, emoji too. Out: control characters, marks that turn the writing round, half characters, and letters that are
+// there but cannot be seen. The two joiners stay, some scripts and emoji need them
+const OUT = /[\p{Cc}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\u2800]|(?![\u200c\u200d])\p{Cf}/gu,
+  parts =
+    typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+export const NAME_MAX = 16;
+/** a name as it may be kept: trimmed, at most 16 characters as a reader counts them. '' when nothing is left. Not escaped for HTML */
+export function cleanName(v) {
+  if (typeof v !== 'string') return '';
+  const s = v
+      .slice(0, 400)
+      .toWellFormed()
+      .replace(/[\t\n\r]/g, ' ')
+      .normalize('NFC')
+      .replace(OUT, '')
+      .replace(/(\p{M}{3})\p{M}+/gu, '$1') // letters with towers of marks on them
+      .replace(/\s+/gu, ' ')
+      .trim(),
+    all = parts ? Array.from(parts.segment(s), (g) => g.segment) : Array.from(s);
+  let o = '';
+  for (const g of all.slice(0, NAME_MAX)) if (o.length + g.length <= 64) o += g;
+  o = o.trim();
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(o) ? o : '';
+}
+const whole = (v, max) => (typeof v === 'number' && v > 0 ? Math.min(max, Math.floor(v)) : 0),
+  hex = (v, d) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d),
+  one = (all, v, d) => (typeof v === 'string' && all.includes(v) ? v : d),
+  own = (o, k) => (o !== null && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined);
+/** paint, with whatever is wrong taken from `d` */
+export function checkPaint(p, d = blank().paint) {
+  return {
+    a: hex(own(p, 'a'), d.a),
+    b: hex(own(p, 'b'), d.b),
+    c: hex(own(p, 'c'), d.c),
+    pattern: one(PATTERNS, own(p, 'pattern'), d.pattern),
+    sticker: one(STICKERS, own(p, 'sticker'), d.sticker),
+  };
+}
+/** A clean copy with exactly the fields of blank(), or null when it is no Lil Ripper at all (no known core).
+ *  Unknown gear becomes the ordinary one, a bad name the first of its core */
+export function check(r) {
+  try {
+    if (r === null || typeof r !== 'object' || Array.isArray(r)) return null;
+    const core = part('core', own(r, 'core'));
+    if (!core) return null;
+    const id = own(r, 'id'),
+      gear = (s) => one(IDS[s], own(r, s), GEAR[s]);
+    return {
+      id: typeof id === 'string' && /^[a-z0-9_-]{1,24}$/i.test(id) ? id : 'r0',
+      name: cleanName(own(r, 'name')) || core.names[0],
+      core: core.id,
+      crown: gear('crown'),
+      weight: gear('weight'),
+      tip: gear('tip'),
+      paint: checkPaint(own(r, 'paint'), core.paint),
+      bond: whole(own(r, 'bond'), 9999),
+      wins: whole(own(r, 'wins'), 999999),
+      losses: whole(own(r, 'losses'), 999999),
+    };
+  } catch {
+    return null; // a proxy or a getter that throws
+  }
+}
+export const checkPerson = (id) => (typeof id === 'string' && CAST.some((p) => p.id === id) ? id : CAST[0].id);
+/** a whole seat { person, ripper, cord, name } from the network, or null */
+export function checkSeat(s) {
+  try {
+    const ripper = check(own(s, 'ripper'));
+    if (!ripper) return null;
+    const person = checkPerson(own(s, 'person'));
+    return {
+      person,
+      ripper,
+      cord: one(IDS.cord, own(s, 'cord'), 'string'),
+      name: cleanName(own(s, 'name')) || CAST.find((p) => p.id === person).name,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ---- for the simulation
+/** The spec, defined here and nowhere else. The four stats 5..95 · places in IDS: crown, core, disc (the weight part: `weight` is already the
+ *  stat), tip, cord · bond: level 0..4, 1 special, 2 trait, 3 signature, 4 a stronger one · shout: place in SHOUTS */
+export const SPEC_KEYS = Object.freeze([
+  'power',
+  'stamina',
+  'speed',
+  'weight',
+  'crown',
+  'core',
+  'disc',
+  'tip',
+  'cord',
+  'bond',
+  'shout',
+]);
+export const SHOUTS = Object.freeze(Object.keys(SIGS));
+/** person: a cast id, one of the cast, or the id of a shout. Bad input gives an ordinary cat, never a broken number */
+/** soft: hits and lasts that much less, for whoever is only just learning */
+export function specOf(ripper, { person, cord, soft = 0 } = {}) {
+  const r = check(ripper) || check(blank()),
+    st = statsOf(r),
+    at = (slot, id) => Math.max(0, IDS[slot].indexOf(id)),
+    sig = SHOUTS.includes(person) ? person : (CAST.find((p) => p.id === (person?.id ?? person)) || CAST[0]).sig;
+  return {
+    ...st,
+    ...(soft ? { power: Math.max(5, st.power - soft), weight: Math.max(5, st.weight - soft) } : {}),
+    crown: at('crown', r.crown),
+    core: at('core', r.core),
+    disc: at('weight', r.weight),
+    tip: at('tip', r.tip),
+    cord: at('cord', cord),
+    bond: bondLevel(r.bond),
+    shout: Math.max(0, SHOUTS.indexOf(sig)),
+  };
+}

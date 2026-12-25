@@ -1,0 +1,719 @@
+// The saved game: what you own, who you love, and what a battle brings. One record under one key, plain JSON.
+//
+//   const save = open(store = localStorage)    never throws, also without storage: then it lasts as long as the page (save.kept is false)
+//   save.data        plain data, shape of fresh() below. It stays the same object. Change settings in it freely, then save.touch()
+//   save.on(f)       f(data, what) after every change, also when another tab made it ('tab'). Returns off()
+//   Everything below returns something plain. { ok: false, why } when it could not be done, never an error.
+import { learnt } from '../cup/rivals.js';
+import { BOND, IDS, blank, bondLevel } from '../words.js';
+import {
+  GEAR,
+  PARTS,
+  STARTERS,
+  check,
+  checkPaint,
+  checkPerson,
+  cleanName,
+  isId,
+  part,
+  statsOf,
+} from '../parts/catalogue.js';
+import { ACHIEVEMENTS, BIG, comeback } from './achievements.js';
+import { DREAMS } from './dreams.js';
+import { CUPS } from '../cup/cups.js';
+import { blankTour, tidyTour } from '../tour/state.js';
+import { DEEDS, blankDeeds, note, noteCup, tidyDeeds } from './deeds.js';
+
+export const KEY = 'lil-rippers',
+  VERSION = 1,
+  WAIT = 400, // ms from a change until it is written
+  MAX_RIPPERS = 60;
+/** What things bring. Plain numbers, looked at by tests/progress-pace.test.mjs: change them there and here together */
+export const PAY = {
+  start: 80,
+  win: 40,
+  lose: 24,
+  style: { guard: 2, guards: 5, rip: 1, finish: 3, big: 1, move: 2, comeback: 6 },
+};
+export const LOVE = {
+  win: 3,
+  brave: 2, // lost, but took a point, guarded well or held out long
+  lose: 1,
+  polish: 1,
+  friends: 1, // from Best friends on every battle brings this, won or lost: Family is a long love
+  firsts: { battle: 1, win: 1, guard: 1, out: 1, comeback: 1, special: 1, signature: 3, cup: 3 },
+  dream: 5,
+};
+/** what each means: ui/settings.js. More may be kept in there, plain values */
+const SETTINGS = { text: 1, sound: 1, music: 1, shake: true, calm: false };
+
+const COUNTS = ['battles', 'wins', 'losses', 'hits', 'perfectGuards', 'perfectRips', 'dashes', 'ringOuts', 'broken', 'bigHits', 'saves', 'specials', 'sigs', 'shouts', 'seconds', 'polishes', 'online', 'onlineWins', 'earned', 'spent', 'streak', 'hand'], // prettier-ignore
+  BESTS = ['bestHit', 'bestStreak'],
+  num = (v, max = 1e9) => (typeof v === 'number' && v > 0 ? Math.min(max, v) : 0),
+  whole = (v, max) => Math.floor(num(v, max)),
+  obj = (v) => (v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {}),
+  has = (o, k) => Object.hasOwn(o, k),
+  copy = (v) => JSON.parse(JSON.stringify(v)),
+  BAD = /^(__proto__|constructor|prototype)$/;
+
+/** an empty save */
+export const fresh = () => ({
+  who: '',
+  coins: 0,
+  rippers: [],
+  active: '',
+  owned: { crown: {}, core: {}, weight: {}, tip: {}, cord: {} },
+  cord: 'string',
+  achievements: {}, // id: when, ms
+  cups: {}, // id: { wins, best: 0 out in round one .. 3 won, played }
+  stats: Object.fromEntries([...COUNTS, ...BESTS].map((k) => [k, 0])),
+  met: {}, // person beaten: how often
+  diary: {}, // for each Lil Ripper: see page()
+  tour: blankTour(), // the World Tour: tour/state.js says what is in it
+  deeds: blankDeeds(), // what the great deeds count: deeds.js
+  settings: { ...SETTINGS },
+});
+/** what is remembered about one Lil Ripper besides itself */
+const page = () => ({
+  polish: 0, // 1: it may be polished once
+  firsts: {}, // the first time for each kind of thing
+  dream: { n: 0, seen: [], done: 0 },
+  extra: 0, // bond that waits for the dream
+});
+
+/** Makes a whole, sensible save out of anything, and keeps all that can be kept. This is also the migration: a field that a version adds
+ *  gets its ordinary value here; one that changes its meaning is translated in MOVES first */
+export function tidy(raw) {
+  const s = obj(raw),
+    d = fresh(),
+    seen = new Set();
+  d.coins = whole(s.coins);
+  d.cord = isId('cord', s.cord) ? s.cord : 'string';
+  for (const slot in IDS)
+    for (const id of IDS[slot]) {
+      const o = obj(obj(s.owned)[slot]),
+        n = has(o, id) ? whole(o[id], 999) : 0;
+      if (n) d.owned[slot][id] = n;
+    }
+  for (const q of Array.isArray(s.rippers) ? s.rippers.slice(0, 500) : []) {
+    const r = check(q);
+    if (!r) continue;
+    while (seen.has(r.id)) r.id = newId();
+    seen.add(r.id);
+    d.rippers.push(r);
+    const old = has(obj(s.diary), r.id) ? obj(s.diary[r.id]) : {},
+      p = (d.diary[r.id] = page()),
+      m = obj(old.dream);
+    p.polish = old.polish ? 1 : 0;
+    p.extra = whole(old.extra, 9999);
+    for (const k in LOVE.firsts) if (has(obj(old.firsts), k) && old.firsts[k]) p.firsts[k] = 1;
+    p.dream.n = whole(m.n, 9999);
+    p.dream.done = m.done ? 1 : 0;
+    if (!p.dream.done && r.bond >= BOND[4].at) {
+      p.extra += r.bond - BOND[4].at + 1; // Family needs the dream
+      r.bond = BOND[4].at - 1;
+    }
+    p.dream.seen = [...new Set(Array.isArray(m.seen) ? m.seen : [])].filter((v) => typeof v === 'string' && /^\w{1,24}$/.test(v)).slice(0, 60); // prettier-ignore
+  }
+  if (d.rippers.length) {
+    d.who = checkPerson(s.who);
+    d.active = seen.has(s.active) ? s.active : d.rippers[0].id;
+    d.owned.cord.string ||= 1;
+    if (!d.owned.cord[d.cord]) d.cord = 'string';
+    // what is worn must be owned. Two tabs can both have fitted the only one: the later Lil Ripper gets ordinary gear
+    for (const slot in GEAR) {
+      const used = {};
+      for (const r of d.rippers) {
+        if ((used[r[slot]] || 0) >= (d.owned[slot][r[slot]] || 0) && r[slot] !== GEAR[slot]) r[slot] = GEAR[slot];
+        used[r[slot]] = (used[r[slot]] || 0) + 1;
+      }
+      d.owned[slot][GEAR[slot]] = Math.max(d.owned[slot][GEAR[slot]] || 0, used[GEAR[slot]] || 0);
+    }
+    d.owned.core = {};
+    for (const r of d.rippers) d.owned.core[r.core] = (d.owned.core[r.core] || 0) + 1;
+  } else if (typeof s.who === 'string' && s.who) d.who = checkPerson(s.who);
+  // achievements, cups and people of another version stay: they cost nothing and somebody earned them
+  const each = (o, f) => {
+    for (const k of Object.keys(obj(o)).slice(0, 300)) if (/^[\w-]{1,32}$/.test(k) && !BAD.test(k)) f(k, o[k]);
+  };
+  each(s.achievements, (k, v) => v && (d.achievements[k] = num(v, 1e14) || 1));
+  each(
+    s.cups,
+    (k, v) =>
+      (d.cups[k] = { wins: whole(obj(v).wins, 1e6), best: whole(obj(v).best, 3), played: whole(obj(v).played, 1e6) }),
+  );
+  each(s.met, (k, v) => whole(v) && (d.met[k] = whole(v, 1e6)));
+  d.tour = tidyTour(s.tour);
+  d.deeds = tidyDeeds(s.deeds);
+  for (const k of COUNTS) d.stats[k] = whole(obj(s.stats)[k]);
+  d.stats.bestHit = num(obj(s.stats).bestHit, 1);
+  d.stats.bestStreak = whole(obj(s.stats).bestStreak);
+  each(s.settings, (k, v) => {
+    if (typeof v === 'boolean' || Number.isFinite(v) || (typeof v === 'string' && v.length <= 200)) d.settings[k] = v;
+    else if (v && typeof v === 'object' && JSON.stringify(v).length <= 4000) d.settings[k] = copy(v);
+  });
+  return d;
+}
+/** MOVES[n](data) turns the data of version n into version n + 1 */
+const MOVES = {};
+
+const newId = () => 'r' + (Date.now() % 1e9).toString(36) + Math.floor(Math.random() * 1679616).toString(36);
+
+// ---- two tabs
+/** what both did since `base`. Counters add up, records take the best, everything else goes to whoever changed it, `mine` first */
+export function merge(base, mine, theirs, path = '') {
+  if (JSON.stringify(mine) === JSON.stringify(base)) return theirs;
+  if (JSON.stringify(theirs) === JSON.stringify(base)) return mine;
+  if (path === '/deeds/cup') return mine;
+  if (path.startsWith('/settings') && path !== '/settings') return mine;
+  if (typeof mine === 'number' && typeof theirs === 'number') {
+    if (/^\/achievements\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish)$/.test(path))
+      return Math.max(mine, theirs);
+    if (path === '/stats/streak') return mine;
+    return Math.max(0, theirs + mine - (typeof base === 'number' ? base : 0));
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    if (path !== '/rippers') return [...new Set([...theirs, ...mine])];
+    const at = (l, id) => (Array.isArray(l) ? l.find((r) => r.id === id) : undefined),
+      ids = [...new Set([...theirs, ...mine].map((r) => r.id))];
+    return ids
+      .map((id) => {
+        const [b, m, t] = [at(base, id), at(mine, id), at(theirs, id)];
+        return m && t ? merge(b, m, t, '/rippers/x') : b ? undefined : m || t; // in base and gone from one side: thrown away there
+      })
+      .filter(Boolean);
+  }
+  if (mine && theirs && typeof mine === 'object' && typeof theirs === 'object') {
+    const o = {},
+      b = obj(base);
+    for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+      const v = !has(theirs, k) ? (has(b, k) ? undefined : mine[k]) : !has(mine, k) ? (has(b, k) ? undefined : theirs[k]) : merge(b[k], mine[k], theirs[k], path + '/' + k); // prettier-ignore
+      if (v !== undefined) o[k] = v;
+    }
+    return o;
+  }
+  return mine;
+}
+/** makes `to` equal to `from` without replacing the objects others may be holding */
+function pour(to, from) {
+  for (const k of Object.keys(to)) if (!has(from, k)) delete to[k];
+  for (const k of Object.keys(from)) {
+    const a = to[k],
+      b = from[k];
+    if (k === 'rippers' && Array.isArray(a)) {
+      const old = new Map(a.map((r) => [r.id, r]));
+      a.splice(0, a.length, ...b.map((r) => (old.has(r.id) ? pour(old.get(r.id), r) : r)));
+    } else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b))
+      pour(a, b);
+    else to[k] = b;
+  }
+  return to;
+}
+
+function memory() {
+  const m = new Map();
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, String(v)),
+    removeItem: (k) => void m.delete(k),
+  };
+}
+const browser = () => {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage; // asking alone can throw
+  } catch {
+    return null;
+  }
+};
+
+export function open(store = browser(), { now = Date.now, random = Math.random } = {}) {
+  const S = store || memory(),
+    data = fresh(),
+    ears = new Set(),
+    paid = new WeakSet();
+  let base = copy(data), // what the store held when we last looked
+    seen = null, // its text then
+    timer = 0,
+    dirty = false,
+    shut = false; // true: something is there that we must not write over
+  const save = { data, kept: !!store, trouble: '' };
+
+  // ---- reading and writing
+  const get = (k) => S.getItem(k);
+  /** puts a text we cannot use to one side. False when that failed: then nothing may be written over it */
+  const aside = (text) => {
+    try {
+      for (let i = 1; i <= 9; i++) {
+        const k = `${KEY}-aside-${i}`,
+          t = get(k);
+        if (t === text) return true;
+        if (t === null) return S.setItem(k, text), get(k) === text;
+      }
+    } catch {}
+    return false;
+  };
+  /** the record in a text: { v, data } or null */
+  const parse = (text) => {
+    try {
+      const q = JSON.parse(text);
+      if (!q || typeof q !== 'object' || !Number.isInteger(q.v) || q.v < 1 || !q.data || typeof q.data !== 'object')
+        return null;
+      let d = q.data;
+      for (let v = q.v; v < VERSION; v++) d = MOVES[v] ? MOVES[v](d) : d;
+      return { v: q.v, data: tidy(d) };
+    } catch {
+      return null;
+    }
+  };
+  /** takes in what another tab wrote. Returns true when something changed here */
+  const sync = () => {
+    const text = get(KEY);
+    if (text === seen) return false;
+    if (text === null) return (seen = null), (base = fresh()), false; // somebody emptied the browser: what we have is all there is
+    const q = parse(text);
+    if (!q || q.v > VERSION) {
+      // broken, or a newer game is open in the other tab. Never fight with that one
+      if (q || !aside(text)) (shut = true), (save.trouble = q ? 'newer' : 'full');
+      else seen = text;
+      return false;
+    }
+    const all = tidy(merge(base, copy(data), q.data));
+    base = q.data;
+    seen = text;
+    const changed = JSON.stringify(all) !== JSON.stringify(data);
+    if (changed) pour(data, all);
+    return changed;
+  };
+  save.flush = () => {
+    clearTimeout(timer);
+    timer = 0;
+    if (!dirty || shut) return !dirty;
+    try {
+      if (sync()) tell('tab');
+      if (shut) return false;
+      const text = JSON.stringify({ v: VERSION, at: now(), by: tab, data });
+      S.setItem(KEY, text);
+      seen = text;
+      base = copy(data);
+      dirty = false;
+      save.trouble = '';
+      return true;
+    } catch {
+      save.trouble = 'full'; // no room or not allowed. It stays dirty, the next change tries again
+      return false;
+    }
+  };
+  const tab = Math.floor(random() * 1e9).toString(36),
+    tell = (what) => {
+      for (const f of [...ears])
+        try {
+          f(data, what);
+        } catch (e) {
+          console.error(e);
+        }
+    };
+  save.on = (f) => (ears.add(f), () => ears.delete(f));
+  /** something in data changed: write it soon */
+  save.touch = (what = 'touch') => {
+    dirty = true;
+    if (!timer) {
+      timer = setTimeout(save.flush, WAIT);
+      timer.unref?.(); // in node: do not keep a test alive
+    }
+    tell(what);
+  };
+  save.close = () => {
+    save.flush();
+    for (const off of offs) off();
+  };
+  const offs = [];
+  if (store && typeof window !== 'undefined' && window.addEventListener) {
+    const hear = (on, k, f) => (on.addEventListener(k, f), offs.push(() => on.removeEventListener(k, f)));
+    hear(window, 'pagehide', save.flush);
+    hear(document, 'visibilitychange', () => document.visibilityState === 'hidden' && save.flush());
+    hear(window, 'storage', (e) => {
+      if (e.key !== KEY && e.key !== null) return;
+      try {
+        if (sync()) tell('tab');
+      } catch {}
+    });
+  }
+  try {
+    const text = get(KEY);
+    if (text !== null) {
+      const q = parse(text);
+      // broken or from a newer game: keep the text before anything else, then play on with what can be read
+      if ((!q || q.v > VERSION) && !aside(text)) (shut = true), (save.trouble = 'full');
+      else if (!q) save.trouble = 'broken';
+      if (q) pour(data, q.data);
+      seen = text;
+      base = copy(data);
+    }
+  } catch {
+    save.trouble = 'full';
+    save.kept = false;
+  }
+
+  // ---- looking
+  const of = (id) => data.rippers.find((r) => r.id === id);
+  save.of = (id) => of(id) || null;
+  save.active = () => of(data.active) || data.rippers[0] || null;
+  save.use = (id) => {
+    if (!of(id)) return { ok: false, why: 'unknown' };
+    data.active = id;
+    save.touch('use');
+    return { ok: true };
+  };
+  /** how many you own, and how many of those are in no Lil Ripper */
+  save.owned = (slot, id) => (isId(slot, id) && data.owned[slot][id]) || 0;
+  save.free = (slot, id) => save.owned(slot, id) - (GEAR[slot] ? data.rippers.filter((r) => r[slot] === id).length : 0);
+  /** may it be sold to you: earned, or nothing to earn. Never those that are `given` */
+  save.unlocked = (slot, id) => {
+    const p = part(slot, id);
+    return !!p && !p.given && (!p.lock || !!data.achievements[p.lock]);
+  };
+  /** what stops you from buying it: '' nothing, 'unknown' 'locked' 'owned' (cords, one is enough) 'full' 'coins' */
+  save.why = (slot, id) => {
+    const p = part(slot, id);
+    if (!p) return 'unknown';
+    if (!save.unlocked(slot, id)) return 'locked';
+    if (slot === 'cord' && save.owned(slot, id)) return 'owned';
+    if (slot === 'core' && data.rippers.length >= MAX_RIPPERS) return 'full';
+    return data.coins < p.price ? 'coins' : '';
+  };
+  /** the dream of one of yours, or null while it does not trust you with it: { id, line, n, need, done } */
+  save.dream = (id) => {
+    const r = of(id);
+    if (!r || bondLevel(r.bond) < 2) return null;
+    const { id: dream, line, need } = part('core', r.core).dream,
+      d = data.diary[id].dream;
+    return { id: dream, line, need, n: d.done ? need : Math.min(need, d.n), done: !!d.done };
+  };
+  /** may it be polished now */
+  save.canCare = (id) => !!data.diary[id]?.polish && !!of(id);
+
+  // ---- changing
+  const add = (slot, id, n = 1) => (data.owned[slot][id] = (data.owned[slot][id] || 0) + n);
+  /** a new Lil Ripper with ordinary gear of its own */
+  function make(core, like = {}) {
+    const p = part('core', core),
+      used = new Set(data.rippers.map((r) => r.name)),
+      names = p.names.filter((n) => !used.has(n)),
+      r = {
+        ...blank(),
+        ...GEAR,
+        id: newId(),
+        core,
+        name: cleanName(like.name) || names[Math.floor(random() * names.length)] || p.names[0],
+        paint: checkPaint(like.paint, p.paint),
+      };
+    while (of(r.id)) r.id = newId();
+    add('core', core);
+    for (const s in GEAR) add(s, GEAR[s]);
+    data.rippers.push(r);
+    data.diary[r.id] = page();
+    return of(r.id);
+  }
+  /** The very beginning: who you are, and your first Lil Ripper (core, name and paint count, gear is the ordinary set). Later it only changes who you are */
+  save.first = (person, ripper) => {
+    data.who = checkPerson(person?.id ?? person);
+    if (!data.rippers.length) {
+      const like = obj(ripper),
+        r = make(STARTERS.includes(like.core) ? like.core : STARTERS[0], like);
+      data.owned.cord.string ||= 1;
+      data.coins += PAY.start;
+      data.active = r.id;
+    }
+    save.touch('first');
+    return save.active();
+  };
+  /** everything from the beginning, settings stay. The old game is put aside first */
+  save.reset = () => {
+    save.flush();
+    const text = get(KEY);
+    if (text !== null) aside(text); // with no room left for that it still starts over: it was asked to
+    pour(data, { ...fresh(), settings: copy(data.settings) });
+    save.touch('reset');
+    return { ok: true };
+  };
+  /** { ok, why, part, ripper: the new one when it was a core, achievements, unlocked } */
+  save.buy = (slot, id) => {
+    const why = save.why(slot, id);
+    if (why) return { ok: false, why };
+    const p = part(slot, id);
+    data.coins -= p.price;
+    data.stats.spent += p.price;
+    const ripper = slot === 'core' ? make(id) : (add(slot, id), null),
+      won = award(null);
+    save.touch('buy');
+    return { ok: true, why: '', part: p, ripper, ...won };
+  };
+  /** Gives a part, whatever it costs and whatever locks it: { ok, why: 'unknown' 'owned' (cords) 'full', ripper: the new one when it was a
+   *  core }. What it achieves is told after the next battle, so that it is seen */
+  save.gift = (slot, id) => {
+    if (!isId(slot, id)) return { ok: false, why: 'unknown' };
+    if (slot === 'cord' && save.owned(slot, id)) return { ok: false, why: 'owned' };
+    if (slot === 'core' && data.rippers.length >= MAX_RIPPERS) return { ok: false, why: 'full' };
+    const ripper = slot === 'core' ? make(id) : (add(slot, id), null);
+    save.touch('gift');
+    return { ok: true, why: '', part: part(slot, id), ripper };
+  };
+  /** Puts an owned part in. When the only one sits in another Lil Ripper: { ok: false, why: 'used', by: its id }. With { swap: true } the two trade */
+  save.fit = (ripperId, slot, partId, { swap = false } = {}) => {
+    if (slot === 'cord') {
+      if (!save.owned('cord', partId)) return { ok: false, why: 'missing' };
+      data.cord = partId;
+      save.touch('fit');
+      return { ok: true, why: '' };
+    }
+    const r = of(ripperId);
+    if (!r || !GEAR[slot] || !isId(slot, partId)) return { ok: false, why: 'unknown' };
+    if (r[slot] === partId) return { ok: true, why: '' };
+    if (!save.owned(slot, partId)) return { ok: false, why: 'missing' };
+    if (save.free(slot, partId) < 1) {
+      const by = data.rippers.find((q) => q[slot] === partId);
+      if (!swap) return { ok: false, why: 'used', by: by.id };
+      by[slot] = r[slot];
+    }
+    r[slot] = partId;
+    save.touch('fit');
+    return { ok: true, why: '' };
+  };
+  /** returns the name as it was kept */
+  save.rename = (id, name) => {
+    const r = of(id),
+      n = cleanName(name);
+    if (r && n) {
+      r.name = n;
+      save.touch('rename');
+    }
+    return r?.name || '';
+  };
+  /** any of { a, b, c, pattern, sticker } */
+  save.paint = (id, paint) => {
+    const r = of(id);
+    if (!r) return { ok: false, why: 'unknown' };
+    r.paint = checkPaint({ ...r.paint, ...obj(paint) }, r.paint);
+    save.touch('paint');
+    return { ok: true, why: '' };
+  };
+
+  // ---- rewards
+  /** gives `n` bond, holds it at the last step until the dream is true */
+  function love(r, n) {
+    const p = data.diary[r.id],
+      top = BOND[4].at - 1;
+    n += p.extra;
+    p.extra = 0;
+    if (!p.dream.done && r.bond + n > top) {
+      p.extra = r.bond + n - top;
+      n = top - r.bond;
+    }
+    r.bond += n;
+  }
+  /** one step towards the dream. Returns it when it has just come true */
+  function wish(r, what) {
+    const { dream } = part('core', r.core),
+      d = data.diary[r.id].dream;
+    if (d.done || bondLevel(r.bond) < 2) return null;
+    d.n = DREAMS[dream.id](d, { ripper: r, mine: statsOf(r), ...what });
+    if (d.n < dream.need) return null;
+    d.done = 1;
+    return { id: dream.id, line: dream.line, n: dream.need, need: dream.need, done: true };
+  }
+  const bondOf = (r, from) => {
+    const a = bondLevel(from),
+      b = bondLevel(r.bond);
+    return { from, to: r.bond, level: b, opened: b > a ? BOND[b].opens : null };
+  };
+  /** new achievements, their coins, the parts they open, and the creatures that come with a great deed */
+  function award(result, cup = null) {
+    const achievements = [],
+      gifts = [];
+    for (const q of DEEDS) if (!data.deeds.done[q.id] && q.test(data, result, cup)) data.deeds.done[q.id] = now();
+    for (const a of ACHIEVEMENTS) {
+      if (data.achievements[a.id] || !a.test(data, result)) continue;
+      data.achievements[a.id] = now();
+      data.coins += a.reward;
+      data.stats.earned += a.reward;
+      achievements.push(a);
+    }
+    for (const { id } of DEEDS)
+      if (data.achievements[id] && part('core', id) && !save.owned('core', id) && data.rippers.length < MAX_RIPPERS)
+        gifts.push(make(id));
+    return { achievements, unlocked: achievements.flatMap((a) => a.opens).filter((p) => !p.given), gifts };
+  }
+  const nothing = (r) => ({ coins: 0, total: 0, lines: [], bond: { from: r?.bond || 0, to: r?.bond || 0, level: bondLevel(r?.bond), opened: null }, achievements: [], unlocked: [], gifts: [], dream: null }); // prettier-ignore
+  const sum = (won) => won.achievements.reduce((n, a) => n + a.reward, 0);
+
+  /** polishing, once after each battle. Rewards like a battle, with { ok, why: 'clean' } */
+  save.care = (id) => {
+    const r = of(id);
+    if (!r) return { ok: false, why: 'unknown', ...nothing() };
+    if (!data.diary[id].polish) return { ok: false, why: 'clean', ...nothing(r) };
+    const from = r.bond;
+    data.diary[id].polish = 0;
+    data.stats.polishes++;
+    love(r, LOVE.polish);
+    const dream = wish(r, { polish: true });
+    if (dream) love(r, LOVE.dream);
+    const won = award(null);
+    save.touch('care');
+    return { ok: true, why: '', coins: 0, total: sum(won), lines: [], bond: bondOf(r, from), ...won, dream };
+  };
+
+  /** the result as stage gives it, with every field there and sensible */
+  function read(result) {
+    const q = obj(result),
+      s = obj(q.stats),
+      me = q.me === 1 ? 1 : 0,
+      stats = {};
+    for (const k of [
+      'hits',
+      'perfectGuards',
+      'perfectRips',
+      'dashes',
+      'specials',
+      'sigs',
+      'shouts',
+      'seconds',
+      'saves',
+    ])
+      stats[k] = whole(s[k], 9999);
+    if (typeof s.dashes !== 'number') stats.dashes = -1; // not told is not none
+    stats.bestHit = num(s.bestHit, 1);
+    stats.healthLeft = num(s.healthLeft, 1); // of whoever won. 0: not told
+    const pts = Array.isArray(q.points) ? q.points : [],
+      cup = obj(q.cup);
+    return {
+      me,
+      won: q.won === true || (q.won === undefined && q.winner === me),
+      points: [whole(pts[0], 99), whole(pts[1], 99)],
+      stats,
+      finishes: (Array.isArray(q.finishes) ? q.finishes : [])
+        .slice(0, 50)
+        .filter((f) => f && typeof f === 'object')
+        .map((f) => ({
+          how: f.how,
+          seat: f.seat === 1 ? 1 : 0,
+          points: whole(f.points, 9) || (f.how === 'spent' ? 1 : 2),
+          sudden: !!f.sudden,
+        })),
+      seats: Array.isArray(q.seats) ? q.seats : [],
+      online: !!q.online,
+      arena: typeof q.arena === 'string' ? q.arena : '',
+      cup: [0, 1, 2].includes(cup.round) ? { id: String(cup.id), round: cup.round } : null,
+    };
+  }
+  /** After a battle: Rewards. Somebody who only watched (me: -1) or went away (quit: true) gets nothing. The same result twice counts once */
+  save.battle = (result) => {
+    const own = obj(result),
+      mine = of(obj(obj(own.seats?.[own.me]).ripper).id) || save.active();
+    if (own !== result || own.me === -1 || own.quit || !mine || paid.has(result)) return nothing(mine);
+    paid.add(result);
+    const r = read(result),
+      { won, stats: s, me } = r,
+      from = mine.bond,
+      diary = data.diary[mine.id],
+      they = obj(r.seats[1 - me]),
+      other = check(they.ripper),
+      gave = r.finishes.filter((f) => f.seat === me),
+      outs = gave.filter((f) => f.how === 'out').length,
+      broke = gave.filter((f) => f.how === 'broke').length,
+      S = data.stats;
+    // what happened
+    S.battles++;
+    S[won ? 'wins' : 'losses']++;
+    mine[won ? 'wins' : 'losses']++;
+    if (!r.online && !they.soft) S.hand = learnt(S.hand, won); // who is easy on purpose does not count. How hard the next one for fun is: cup/rivals.js
+    S.streak = won ? S.streak + 1 : 0;
+    S.bestStreak = Math.max(S.bestStreak, S.streak);
+    S.bestHit = Math.max(S.bestHit, s.bestHit);
+    for (const k of ['hits', 'perfectGuards', 'perfectRips', 'specials', 'sigs', 'seconds', 'saves']) S[k] += s[k];
+    S.dashes += Math.max(0, s.dashes);
+    S.shouts += s.shouts ? 1 : 0;
+    S.ringOuts += outs;
+    S.broken += broke;
+    S.bigHits += s.bestHit >= BIG ? 1 : 0;
+    if (r.online) {
+      S.online++;
+      if (won) S.onlineWins++;
+    }
+    if (won && typeof they.person === 'string' && they.person === checkPerson(they.person)) data.met[they.person] = (data.met[they.person] || 0) + 1; // prettier-ignore
+    diary.polish = 1;
+    note(data, r, mine);
+    // coins
+    const P = PAY.style,
+      back = comeback(r),
+      lines = [
+        [won ? 'Win' : 'Battle', won ? PAY.win : PAY.lose],
+        ['Perfect block', Math.min(P.guards, s.perfectGuards) * P.guard],
+        ['Perfect rip', Math.min(5, s.perfectRips) * P.rip],
+        ['Ring out', outs * P.finish],
+        ['Broken', broke * P.finish],
+        ['Big hit', s.bestHit >= BIG ? P.big : 0],
+        ['Full special', s.sigs ? P.move : 0],
+        ['Comeback', back ? P.comeback : 0],
+      ]
+        .filter((l) => l[1])
+        .map(([name, coins]) => ({ name, coins })),
+      coins = lines.reduce((n, l) => n + l.coins, 0);
+    data.coins += coins;
+    S.earned += coins;
+    // bond
+    const brave = r.points[me] > 0 || s.perfectGuards >= 2 || s.seconds >= 35,
+      F = LOVE.firsts,
+      is = {
+        battle: true,
+        win: won,
+        guard: s.perfectGuards,
+        out: outs,
+        comeback: back,
+        special: s.specials,
+        signature: s.sigs,
+      };
+    let n = won ? LOVE.win : brave ? LOVE.brave : LOVE.lose;
+    if (from >= BOND[3].at) n = LOVE.friends;
+    for (const k in is)
+      if (is[k] && !diary.firsts[k]) {
+        diary.firsts[k] = 1;
+        n += F[k];
+      }
+    const dream = wish(mine, { result: r, other, theirs: other && statsOf(other), outs, broke });
+    if (dream) n += LOVE.dream;
+    love(mine, n);
+    const got = award(r);
+    save.touch('battle');
+    return { coins, total: coins + sum(got), lines, bond: bondOf(mine, from), ...got, dream };
+  };
+  /** When a cup is over for you. place: 0 out in round one, 1 out in the semi-final, 2 lost the final, 3 won. Rewards, and opens: ids of cups this opened */
+  save.cup = (id, place, ripperId = data.active) => {
+    const c = CUPS.find((q) => q.id === id),
+      r = of(ripperId) || save.active();
+    if (!c || ![0, 1, 2, 3].includes(place) || !r) return { ...nothing(r), opens: [] };
+    const q = (data.cups[id] ||= { wins: 0, best: 0, played: 0 }),
+      from = r.bond,
+      coins = c.coins[place],
+      firstWin = place === 3 && !q.wins;
+    q.played++;
+    q.best = Math.max(q.best, place);
+    data.coins += coins;
+    data.stats.earned += coins;
+    if (place === 3) {
+      q.wins++;
+      if (!data.diary[r.id].firsts.cup) {
+        data.diary[r.id].firsts.cup = 1;
+        love(r, LOVE.firsts.cup);
+      }
+    }
+    const won = award(null, { id, place, ripper: r });
+    noteCup(data);
+    save.touch('cup');
+    return { coins, total: coins + sum(won), lines: [{ name: c.name, coins }], bond: bondOf(r, from), ...won, dream: null, opens: firstWin ? CUPS.filter((k) => k.needs === id).map((k) => k.id) : [] }; // prettier-ignore
+  };
+  save.cupOpen = (id) => {
+    const c = CUPS.find((q) => q.id === id);
+    return !!c && (!c.needs || (data.cups[c.needs]?.wins || 0) > 0);
+  };
+  return save;
+}

@@ -1,0 +1,302 @@
+// The tour while you walk about in a city: whom you still have to beat, the hero on the way to the bowl, the creature that hides, and what a
+// battle has brought. It draws into roam's layer and puts what can be used into place.touch.
+//
+//   const t = join(app, roam, { result, city })     roam: its screen (me view folk layer). city: another place plays this city, for scenes
+//   t.update(dt)   t.leave()
+//   attach(app, o)                                  the same for a roam that does not do that by itself
+//
+// place.seat(id), place.met(id) and place.hero are read by folk: how strong somebody is by now, whom you have talked with, is the hero there.
+import { THREE } from '../../render.js';
+import { el, from } from '../../ui/el.js';
+import { calm } from '../ui/shell.js';
+import { play } from '../ui/deps.js';
+import { PLACE, isCity } from './cities.js';
+import { entryOf } from './creatures.js';
+import { load, tour } from './index.js';
+import { DOT, STAR } from './mark.js';
+import { Stroll, way } from './path.js';
+import { styled } from './style.js';
+const V = new THREE.Vector3(),
+  { hypot, min, max, sin, cos, atan2 } = Math,
+  NEAR = 2.3, // from here on the hint speaks, the mark over their head goes
+  FAR = 26,
+  RED = ['#f2552c', '#b3203f'],
+  PALE = ['#fff1d6', '#d9b8b0'];
+export function join(app, roam, { result = null, city } = {}) {
+  const place = app.place,
+    id = city || place.name;
+  let S = null,
+    dead = false;
+  const mine = []; // what of place.touch is ours
+  const offer = (t) => {
+      mine.push(t);
+      (place.touch ||= []).push(t);
+      return t;
+    },
+    take = (t) => {
+      const l = place.touch || [],
+        i = l.indexOf(t);
+      if (i >= 0) l.splice(i, 1);
+    };
+  async function begin() {
+    await Promise.all([styled(), load(id)]);
+    if (dead || !isCity(id) || !roam.layer) return;
+    const T = tour(app),
+      // roam comes back with what happened at the bowl
+      news = result ? T.after(result, id) : null,
+      pips = el('div.townpips', { role: 'status' }),
+      over = el('div.townmarks', { 'aria-hidden': 'true' });
+    roam.layer.append(over, pips);
+    S = { T, pips, over, marks: [], hero: null, card: null, t: 0 };
+    place.seat = (who) => T.seat(id, who);
+    place.met = (who) => T.meet(id, who) && count();
+    count(news);
+    hide();
+    const c = T.city(id);
+    if (c.hero?.here) bring(c.hero.who, !!news?.hero);
+    if (news?.charm) say('All five!', null, 3.4);
+    else if (news?.first && !news.hero && c.left) say(c.left === 1 ? 'One more' : `${c.left} more`, null, 2.6);
+  }
+  /** small tops for the ones to beat, a star for the best one. The one just won jumps */
+  function count(news) {
+    const { T, pips, over } = S,
+      c = T.city(id);
+    pips.replaceChildren();
+    over.replaceChildren();
+    S.marks = [];
+    const won = c.locals.filter((l) => l.beaten).length;
+    // three are enough for the hero. Afterwards all five are shown: there is a charm for them
+    const n = won >= c.need ? c.locals.length : c.need;
+    for (let i = 0; i < n; i++) {
+      const p = from(DOT(...(i < won ? RED : PALE)));
+      if (news?.first && news.who !== c.hero?.id && i === won - 1) p.classList.add('new');
+      pips.append(p);
+    }
+    if (c.hero) {
+      const p = from(STAR(c.hero.beaten ? '#ffd56b' : PALE[0]));
+      if (c.hero.here && !c.hero.beaten) p.classList.add('here');
+      pips.append(p);
+    }
+    pips.setAttribute('aria-label', c.hero?.here ? `${c.hero.name} is at the bowl` : `${c.left} to beat`);
+    // nobody lives here yet, or everything is won: nothing to count
+    pips.hidden = !c.locals.length || (c.all && !!c.stamp);
+    for (const l of c.locals) if (!l.beaten) mark(l.id, DOT(...RED));
+  }
+  function mark(who, svg, cls = '') {
+    const n = el('i' + cls, {}, from(svg));
+    S.over.append(n);
+    S.marks.push({ who, n, on: false });
+  }
+  /** big words for a moment, at the top, where nobody walks */
+  function say(text, pic, secs = 3) {
+    S.card?.remove();
+    S.card = el('div.townsay', { role: 'status' }, pic || '', el('b.nm.slab', {}, text));
+    S.t = secs;
+    roam.layer.append(S.card);
+  }
+  // ---- the creature that hides
+  function hide() {
+    if (!place.hide || S.T.city(id).found) return;
+    const h = place.hide,
+      t = offer({ id: 'tour-hide', x: h.x, y: h.y, z: h.z, r: h.r || 1.4, words: h.words || 'Look' });
+    t.act = async () => {
+      const got = S.T.find(id);
+      if (!got) return;
+      take(t);
+      h.act?.();
+      play('open');
+      const m = await import('./passport.js');
+      if (dead) return;
+      say(entryOf(got.creature).name, m.headOf(app, got.creature, true, 256), 4);
+      play('equip');
+    };
+  }
+  // ---- the hero
+  async function bring(who, now) {
+    const { Walker } = await import('../roam/walker.js');
+    if (dead) return;
+    const bowl = place.spots.yard || place.spots.main,
+      stand = (place.stands || []).find((s) => s.tag === 'hero'),
+      end = stand || { x: bowl.x + sin(bowl.yaw + 2.4) * 2.1, z: bowl.z + cos(bowl.yaw + 2.4) * 2.1 },
+      // looking over the bowl at whoever comes
+      yaw = stand?.yaw ?? atan2(bowl.x - end.x, bowl.z - end.z),
+      come = now && place.heroAt,
+      w = new Walker(who, app.phys),
+      walk = new Stroll(come ? way(place.paths, place.heroAt, end) : [end]),
+      s = { ...walk.s, y: app.phys.ground(walk.s.x, 1.5, walk.s.z, 0, 'crew') || 0, move: 0, person: who.id };
+    if (!come) s.yaw = yaw;
+    app.scene.add(w.root);
+    const beaten = S.T.city(id).hero.beaten;
+    S.hero = { who, w, walk, s, yaw, ring: { x: s.x, y: s.y, z: s.z, r: 0.26 }, wave: come ? 0.7 : 3 };
+    S.hero.touch = offer({ id: 'tour-hero', x: s.x, y: s.y + 0.6, z: s.z, r: 1.9, words: `Battle ${who.name}`, act: () => battle(who) }); // prettier-ignore
+    place.hero = true;
+    if (!beaten) mark('tour-hero', STAR('#ffd56b'), '.star');
+    if (!come) return;
+    say(who.name, null, 4.6);
+    play('open');
+    if (!calm()) look(s);
+  }
+  /** a moment of the camera: from beside the way, on the one who comes. Moving the view ends it, as always */
+  function look(s) {
+    const { view } = roam,
+      eye = view?.rig;
+    if (!eye) return;
+    const y = s.y + 1.35;
+    let best = 0,
+      at = null;
+    for (const a of [0.35, -0.35, 0.8, -0.8]) {
+      const w = s.yaw + a,
+        d = min(5.5, app.phys.ray(s.x, y, s.z, sin(w), 0, cos(w), 6, app.phys.now, 0.2, 'view'));
+      if (d > best + 0.4) (best = d), (at = w);
+    }
+    if (best < 1.6) return;
+    S.shot = { x: s.x + sin(at) * best * 0.92, y: y + 0.1, z: s.z + cos(at) * best * 0.92, l: { x: s.x, y: y - 0.1, z: s.z } }; // prettier-ignore
+    // from far away it is a cut: a flight would go through houses and people
+    const far = hypot(app.cam.position.x - S.shot.x, app.cam.position.z - S.shot.z) > 5;
+    S.shot.q = eye.request({ from: S.shot, look: S.shot.l, fov: 44, blend: far ? { in: 0, out: 0 } : { in: 0.35, out: 0.7 }, maxTime: 3.6, priority: 2 }); // prettier-ignore
+  }
+  async function battle(who) {
+    if (S.off) return;
+    S.off = true;
+    play('pick');
+    const { wipe } = await import('../roam/wipe.js'),
+      me = roam.me,
+      stand = { x: me.x, y: me.y, z: me.z, yaw: me.yaw },
+      at = place.name,
+      T = S.T,
+      seat = T.seat(id, who.id),
+      watchers = (S.T.city(id).locals || []).filter((l) => l.beaten).map((l) => l.who);
+    await wipe.shut(app, PLACE[id].colour);
+    if (dead) return;
+    const home = async (r) => {
+      const news = r ? T.after(r, id) : null;
+      // the best moment of the whole tour does not wait until you are back on your feet
+      if (news?.stamp) return app.go('tour', { stamp: id, back: { at, stand } });
+      await app.go('roam', { at, stand });
+      attach(app, { city });
+    };
+    await app.go('battle', {
+      at,
+      spot: place.spots.yard ? 'yard' : 'main',
+      arena: place.arena || PLACE[id].arena,
+      seats: [{ person: app.save.data.who, cord: app.save.data.cord }, seat],
+      watchers,
+      onEnd: home,
+      onLeave: () => home(null),
+    });
+    wipe.open(app);
+  }
+  function step(dt) {
+    const { me } = roam;
+    if (!S || !me || !(dt > 0)) return;
+    if (S.card && (S.t -= dt) < 0.3) {
+      S.card.classList.add('off');
+      if (S.t <= 0) S.card.remove(), (S.card = null);
+    }
+    const h = S.hero;
+    if (h) {
+      const { s, w, walk } = h,
+        d = hypot(me.x - s.x, me.z - s.z);
+      if (!walk.s.there) {
+        // whoever stands in the way is waited for
+        const ahead = d < 1.1 && sin(s.yaw) * (me.x - s.x) + cos(s.yaw) * (me.z - s.z) > 0;
+        const q = walk.step(ahead ? 0 : dt, 1.75);
+        s.x = q.x;
+        s.z = q.z;
+        s.vx = ahead ? 0 : q.vx;
+        s.vz = ahead ? 0 : q.vz;
+        s.yaw = q.yaw;
+        s.y = app.phys.ground(s.x, s.y + 0.6, s.z, 0, 'crew') || s.y;
+      } else {
+        const to = d < 5 ? atan2(me.x - s.x, me.z - s.z) : h.yaw;
+        s.vx = s.vz = 0;
+        s.yaw += (((((to - s.yaw + Math.PI) % 6.2832) + 6.2832) % 6.2832) - Math.PI) * (1 - Math.exp(-4 * dt));
+      }
+      if ((h.wave -= dt) <= 0 && d < 14) {
+        h.wave = 9 + d;
+        w.emote('wave', 1.6);
+      }
+      w.watch(d < 9 || S.shot?.q.alive ? (d < 9 ? me.head || { x: me.x, y: me.y + 1.4, z: me.z } : app.cam.position) : null); // prettier-ignore
+      w.update(dt, s, app.cam);
+      // the camera is with the hero: no hint about what you stand beside
+      const shot = !!S.shot?.q.alive;
+      if (shot !== S.away) roam.layer.classList.toggle('tshot', (S.away = shot));
+      if (S.shot?.q.alive) (S.shot.l.x = s.x), (S.shot.l.y = s.y + 1.2), (S.shot.l.z = s.z);
+      Object.assign(h.ring, { x: s.x, y: s.y, z: s.z });
+      roam.folk?.solid?.push(h.ring);
+      Object.assign(h.touch, { x: s.x, y: s.y + 0.6, z: s.z });
+    }
+    draw(me);
+  }
+  /** the marks over their heads: small, never larger than a hand, gone when you stand before them */
+  function draw(me) {
+    const { cam, R } = app;
+    for (const m of S.marks) {
+      const p = m.who === 'tour-hero' ? S.hero?.s : roam.folk?.of?.(m.who)?.s;
+      let on = false;
+      if (p && Number.isFinite(p.x)) {
+        const d = hypot(p.x - me.x, p.z - me.z),
+          star = m.who === 'tour-hero',
+          top = (p.y || 0) + (m.tall ||= heightOf(m.who) + 0.36);
+        if (d > NEAR && d < (star ? 60 : FAR)) {
+          R.project(V.set(p.x, top, p.z), V);
+          on = V.z > 0 && V.x > 0.02 && V.x < 0.98 && V.y > 0.03 && V.y < 0.97;
+          if (on && (m.look = (m.look || 0) - 1) <= 0) {
+            // a house between: seldom asked, it does not change that quickly
+            m.look = 12;
+            const { x, y, z } = cam.position,
+              dx = p.x - x,
+              dy = top - y,
+              dz = p.z - z,
+              l = hypot(dx, dy, dz) || 1;
+            m.seen = app.phys.ray(x, y, z, dx / l, dy / l, dz / l, l, app.phys.now, 0.05, 'view') > l - 0.5;
+          }
+          on &&= m.seen;
+          if (on) {
+            const k = max(0.55, min(1, 7 / d)) * (star ? 1.35 : 1);
+            m.n.style.transform = `translate(${(V.x * innerWidth).toFixed(1)}px,${(V.y * innerHeight).toFixed(1)}px) scale(${k.toFixed(2)})`; // prettier-ignore
+          }
+        }
+      }
+      if (on !== m.on) m.n.classList.toggle('on', (m.on = on));
+    }
+  }
+  const heightOf = (who) => {
+    const w = who === 'tour-hero' ? S.hero?.w : roam.folk?.of?.(who);
+    return w?.actor?.tall || w?.tall || 1.65;
+  };
+  begin().catch((e) => console.warn(`the tour in ${id}:`, e));
+  return {
+    update: step,
+    get state() {
+      return S;
+    },
+    leave() {
+      dead = true;
+      mine.forEach(take);
+      place.seat = place.met = null;
+      place.hero = false;
+      if (!S) return;
+      S.shot?.q.end(0.01);
+      S.hero?.w.dispose();
+      roam.layer.classList.remove('tshot');
+      for (const n of [S.pips, S.over, S.card]) n?.remove();
+      S = null;
+    },
+  };
+}
+/** for a roam that does not know the tour yet: it goes when roam goes */
+export function attach(app, o = {}) {
+  const roam = app.screen;
+  if (app.name !== 'roam' || !roam?.me || (!o.city && 'town' in roam) || !(o.city || isCity(app.place?.name)))
+    return null;
+  const seen = { get me() { return roam.me; }, get view() { return roam.view; }, get folk() { return roam.folk; }, layer: roam.layer || app.ui.querySelector('.roam') }, // prettier-ignore
+    t = join(app, seen, o),
+    leave = roam.leave;
+  app.each((dt) => app.ui.querySelector('.roam.under') || t.update(dt));
+  roam.leave = () => {
+    t.leave();
+    leave.call(roam);
+  };
+  return t;
+}

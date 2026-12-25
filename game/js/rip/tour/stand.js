@@ -1,0 +1,54 @@
+// The stand of a city: a counter under an awning, and on it the two things nobody else sells. A click buys.
+//
+//   stand(app, P, { city, done() })       P: the shell
+import { el } from '../../ui/el.js';
+import { btn, purse } from '../ui/parts.js';
+import { PARTS, partThumb, play, save } from '../ui/deps.js';
+import { PLACE } from './cities.js';
+/** what this city sells: whatever in the catalogue has its name on it. Creatures are never sold here */
+export const goods = (city) =>
+  Object.entries(PARTS).flatMap(([slot, l]) =>
+    slot === 'core' ? [] : l.filter((p) => p.city === city).map((p) => ({ ...p, slot })),
+  );
+export function stand(app, P, { city, done, things = goods(city) }) {
+  const S = save(app),
+    q = PLACE[city],
+    money = el('div.tmoney'),
+    say = el('p.tline'),
+    shelf = el('div.tshelf'),
+    awn = el('div.tawn', { style: { '--c': q.colour } }, ...[...Array(9)].map(() => el('i'))),
+    back = btn('Back', () => P.back(), '.txt.tback'),
+    node = el('section.pg.tstand', { 'aria-label': `The stand in ${q.name}` }, awn, money, shelf, el('i.tcounter'), say, back); // prettier-ignore
+  const cards = things.map((p) => {
+    const b = el('button.bare.tware', { type: 'button', onfocus: () => pick(p), onpointerenter: () => pick(p), onclick: () => buy(p) }, partThumb(app.R, p.slot, p.id, 320), el('b.nm', {}, p.name), el('span.price')); // prettier-ignore
+    shelf.append(b);
+    return [p, b];
+  });
+  if (!cards.length) shelf.append(el('b.nm.none', {}, 'Nothing here yet'));
+  function pick(p) {
+    say.textContent = p.line || '';
+    for (const [o, b] of cards) b.classList.toggle('on', o === p);
+  }
+  function draw() {
+    money.replaceChildren(purse(S.data.coins));
+    for (const [p, b] of cards) {
+      const mine = !!S.owned(p.slot, p.id);
+      b.classList.toggle('dear', !mine && S.data.coins < p.price);
+      b.lastChild.replaceChildren(mine ? 'Yours' : purse(p.price));
+      b.setAttribute('aria-label', `${p.name}, ${mine ? 'yours' : `${p.price} coins`}`);
+    }
+  }
+  function buy(p) {
+    const b = cards.find((c) => c[0] === p)[1],
+      ok = !S.owned(p.slot, p.id) && S.buy(p.slot, p.id).ok;
+    play(ok ? 'buy' : 'deny');
+    b.classList.remove('no', 'got');
+    void b.offsetWidth;
+    b.classList.add(ok ? 'got' : 'no');
+    draw();
+  }
+  draw();
+  P.open(node, { back: () => (P.close(), done()), focus: cards[0]?.[1] || back });
+  if (cards[0]) pick(cards[0][0]);
+  return { goods: things };
+}

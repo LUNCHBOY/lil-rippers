@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+node_modules/
+sources/
+previews/
+.claude/settings.local.json
+Inspo/
+game/local/
+.claude/worktrees/
+game/local/
+private
+
+# private pictures
+photos/
+ref/

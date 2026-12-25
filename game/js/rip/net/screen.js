@@ -1,0 +1,795 @@
+// Playing with others: open a room or type a code, then the room itself. The room goes on while a battle, or the box, has the screen: it ends
+// when somebody leaves it, not when this page closes.
+//   app.go('online')     app.go('online', { code: 'BDKW' })  straight to that room
+import { el, from } from '../../ui/el.js';
+import { shout } from '../../ui/shout.js';
+import { codeEntry, pingBars } from '../../ui/lobby.js';
+import { shell } from '../ui/shell.js';
+import { PARTS, part, partThumb, play, save, statsOf, thumb } from '../ui/deps.js';
+import { pic, stats } from '../ui/parts.js';
+import { faces } from '../ui/people.js';
+import { personOf } from '../../cast/index.js';
+import { SAMPLES, ARENAS, SLOTS, CORD } from '../words.js';
+import { cleanName } from '../parts/catalogue.js';
+import { reel, film, who } from '../cup/people.js';
+import { ground } from '../cup/versus.js';
+import { board, copy } from '../cup/board.js';
+import { CUPS, ROUNDS, cupOf } from '../cup/cups.js';
+import { seatOf, place } from '../cup/bracket.js';
+import { trophy } from '../cup/trophy.js';
+import { GEARS } from './room.js';
+import { thumb as bowl } from '../arena/bowl.js';
+import { NAMES } from '../arena/names.js';
+import { server, openRoom, joinRoom } from './connect.js';
+import { getStroll } from './stroll.js';
+import { wipe } from '../roam/wipe.js';
+const KEEP = 'rip-room', // in this tab only: which room, and what proves that we are who we were
+  ASKED = 'rip-asked', // in this tab only: the room of the link somebody came with, who has to make a Lil Ripper first
+  HERE = /^(localhost|127\.0\.0\.1|\[::1\])$/,
+  btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button', onclick, ...o }, text),
+  WHY = {
+    server: 'No game server here.',
+    code: 'No room with that code.',
+    busy: 'Too many tries. Wait a minute.',
+    far: 'Could not reach them.',
+    version: 'New version. Load the page again.',
+    older: 'Theirs is an old version. They must load the page again.',
+    broken: 'That did not work.',
+    full: 'The room is full.',
+    kicked: 'The host took you out.',
+    lost: 'Connection lost.',
+  },
+  SAY = {
+    joined: (n) => `${n} is here`,
+    back: (n) => `${n} is back`,
+    away: (n) => `${n} lost connection`,
+    left: (n) => `${n} left`,
+    kicked: (n) => `${n} is out`,
+    bot: (n) => `A computer plays for ${n}`,
+    hostgone: () => 'The host is gone. One moment',
+    newhost: (n) => `${n} is the host now`,
+    youhost: () => 'You are the host now',
+    again: () => 'That did not match. Once more',
+    version: () => 'Somebody has another version',
+    slow: () => 'You were away too long',
+  },
+  NOFIT = { late: 'Too late. You keep what you have on', out: 'You are out', part: 'That does not fit there', owned: 'That part is not yours', busy: 'One at a time' }, // prettier-ignore
+  WORD = Object.fromEntries([...SLOTS, CORD].map((s) => [s.id, s.name]));
+// ---------- the room we are in. It outlives the page ----------
+let on = null; // { room, app, said, saidAt, page, over }
+let heard = null; // who else wants to be told what is going on in the room: roam, while we walk
+/** a clock that also runs while nobody looks at this tab */
+let beat = null;
+function clock() {
+  if (beat) return;
+  beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); // prettier-ignore
+  let was = performance.now();
+  beat.onmessage = () => {
+    const t = performance.now(),
+      dt = Math.min(0.25, (t - was) / 1000),
+      room = on?.room;
+    was = t;
+    if (!room) return;
+    // the page is behind another one: the battle goes on, with nobody at the cord
+    if (document.hidden && room.game?.seat >= 0 && !on.app.hold) room.game.session.advance(dt, []);
+    room.tick();
+  };
+}
+/** the address says which room, for whoever came by a link: loading the page again leads back. null: we left it */
+const address = (code) => {
+  const u = new URL(location.href);
+  if (!u.searchParams.has('room') || u.searchParams.get('room') === code) return;
+  code ? u.searchParams.set('room', code) : u.searchParams.delete('room');
+  history.replaceState(null, '', u);
+};
+const asked = (code) => {
+  try {
+    if (code) return sessionStorage.setItem(ASKED, code);
+    code = sessionStorage.getItem(ASKED);
+    sessionStorage.removeItem(ASKED);
+  } catch {}
+  return /^[A-Z]{4,5}$/.test(code || '') ? code : '';
+};
+const keep = (r) => {
+  if (r?.code) address(r.code);
+  try {
+    if (r) sessionStorage.setItem(KEEP, JSON.stringify({ code: r.code, token: r.token }));
+    else sessionStorage.removeItem(KEEP);
+  } catch {}
+};
+const kept = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(KEEP));
+  } catch {
+    return null;
+  }
+};
+/** what the cup says we have on goes into our own box too, as it does from the bench */
+function dress(app, room) {
+  const S = save(app),
+    g = room.doc.swap?.parts[room.id],
+    r = g && S.of?.(room.doc.cup?.humans.find((h) => h.id === room.id)?.ripper.id);
+  if (r) for (const s of GEARS) if ((s === 'cord' ? S.data.cord : r[s]) !== g[s]) S.fit(r.id, s, g[s], { swap: true });
+}
+/** us, as the others get to see us */
+function self(app) {
+  const S = save(app),
+    d = S.data,
+    person = d.who || 'p01',
+    bag = Object.fromEntries(GEARS.map((s) => [s, PARTS[s].filter((p) => S.owned?.(s, p.id)).map((p) => p.id)]));
+  return { bag, name: cleanName(d.settings.netName || '') || personOf(person).name, person, ripper: S.active?.() || SAMPLES[0], cord: d.cord || 'string' }; // prettier-ignore
+}
+function live(app, room) {
+  on = { room, app, said: '', saidAt: -1e9, page: null };
+  keep(room);
+  clock();
+  room.on((what, d) => {
+    if (on?.room !== room) return;
+    if (what === 'note' && d.what === 'nofit') return on.page?.nofit(NOFIT[d.why] || NOFIT.part);
+    if (what === 'change') dress(app, room);
+    if (what === 'note') return say(d.what === 'bot' && d.id === room.id ? 'slow' : d.what, d.name);
+    if (what === 'dare') return;
+    if (what === 'battle') return void battle(app, room, d);
+    // our battle is gone, unless the next one starts in the same moment
+    if (what === 'quiet') return queueMicrotask(() => on?.room === room && !room.game && app.name === 'battle' && home(app)); // prettier-ignore
+    if (what === 'end') {
+      on = null;
+      keep(null);
+      heard?.('The room is closed');
+      if (app.name === 'battle' || app.name === 'online') app.go('online', { why: d.why || 'lost' });
+      return;
+    }
+    if (what !== 'pings') keep(room);
+    on.page?.draw(what);
+  });
+}
+function say(what, name = '') {
+  if (!SAY[what] || !on) return;
+  on.said = SAY[what](name);
+  on.saidAt = performance.now();
+  on.page?.draw('note');
+  on.over?.(on.said, what);
+  heard?.(on.said, what);
+}
+// ---------- the battle ----------
+/** after a battle: back to the room's page, or to where we stood when it began */
+const home = (app) => (on?.walked ? app.go('roam') : app.go('online'));
+async function battle(app, room, d) {
+  const walks = app.name === 'roam' || app.name === 'hub';
+  if (on) on.walked = walks;
+  if (walks) {
+    await wipe.shut(app, '#f2552c');
+    if (room.game?.session !== d.session) return void wipe.open(app);
+  }
+  const m = d.match,
+    c = room.doc.cup,
+    round = m.cup ? +m.cup[1] : 0,
+    back = () => {
+      // it is over, or we leave in the middle: then a computer player goes on for us
+      if (room.game?.session.over) room.stop();
+      else room.quit();
+      home(app);
+    };
+  await app.go('battle', {
+    session: d.session,
+    seats: d.seats.map((s) => ({ ...s, name: s.name || who(s.person).name })),
+    me: d.me,
+    watchers: room.doc.people.filter((p) => p.here && !m.seats.some((s) => s.who === p.id)).map((p) => p.person),
+    arena: m.arena,
+    title: m.cup ? `${cupOf(c.id).name} · ${ROUNDS[round]}` : '',
+    ...(m.cup && d.me >= 0 ? { cup: { id: c.id, round } } : {}),
+    ...(walks ? { at: app.place.name, spot: app.screen?.folk?.town?.spot || 'main' } : { next: 'Room' }),
+    onEnd: back,
+    onLeave: back,
+  });
+  if (walks) wipe.open(app);
+  if (app.name !== 'battle' || room.game?.session !== d.session) return;
+  // on top of it: only what you need to know, and only then
+  const ping = el('span.netping'),
+    wait = el('p.netwait.slab', { role: 'status', hidden: true });
+  app.ui.append(ping, wait);
+  let bars = '',
+    text = '',
+    note = '',
+    until = 0,
+    was = -1,
+    still = 0, // for how long the battle has really stood still, seconds
+    t = 1;
+  if (on)
+    on.over = (say, what) => {
+      if (!['bot', 'hostgone', 'youhost', 'newhost'].includes(what)) return;
+      note = say;
+      until = performance.now() + 2600;
+    };
+  app.each((dt) => {
+    // our own page may have stood still, and a late packet is no reason to say anything
+    if (d.session.cur !== was) (was = d.session.cur), (still = 0);
+    else still += Math.min(dt, 0.05);
+    if ((t += dt) < 0.1) return;
+    t = 0;
+    const s = d.session,
+      far = d.me < 0 ? null : d.seats[1 - d.me],
+      ms = far && !far.bot ? Math.round(s.ping || 0) : 0,
+      b = ms < 70 ? '' : ms <= 120 ? 'mid' : String(Math.round(ms / 20));
+    if (b !== bars) {
+      bars = b;
+      ping.replaceChildren(...(b ? [pingBars(ms)] : []));
+    }
+    const w = s.waiting;
+    let q = performance.now() < until ? note : '';
+    if (still < 0.5);
+    else if (w) q = `Waiting for ${d.seats[w.seat].name || 'them'} ${Math.max(0, 15 - Math.floor(w.for))}`;
+    else if (!s.ready) q = 'One moment';
+    if (q === text) return;
+    text = q;
+    wait.hidden = !q;
+    if (q) wait.textContent = q;
+  });
+}
+// ---------- the page ----------
+export default (app) => {
+  let P,
+    B = null, // the board of a cup
+    stops = [],
+    dead = false,
+    sig = '',
+    stopTime = null,
+    t = 0;
+  const tidy = () => {
+    B?.dispose();
+    B = null;
+    for (const f of stops.splice(0)) f();
+  };
+  const focus = (e) => e && P.node === P.root && P.start(e);
+  /** the focus stays where it was, by name. When that one cannot be pressed now it goes elsewhere, and comes back once it can */
+  let left = null; // { from, to }
+  const fill = (node, ...first) => {
+    const k = document.activeElement?.dataset?.k,
+      by = (n) => n && node.querySelector(`[data-k="${n}"]:not(:disabled)`);
+    P.root.replaceChildren(node);
+    const want = left && left.to === k ? left.from : k,
+      e = by(want) || by(k) || first.map(by).find(Boolean);
+    if (e) left = want && e.dataset.k !== want ? { from: want, to: e.dataset.k } : null;
+    focus(e);
+  };
+  /** two fields that lean, and one stroke between them. At the door only the left one */
+  const back = (a, b) =>
+    from(`<svg class="nback" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M-900 0H${b ? '905L735 900' : '2500V900'}H-900Z" fill="${a}"/><path d="M-900 0H250L-120 900H-900Z" fill="#1e1b45" opacity=".22"/><path d="M470 0H740L460 900H-10Z" fill="#fff1d6" opacity=".1"/>
+      ${b && `<path d="M905 0H2500V900H735Z" fill="${b}"/><path d="M1500 0H2500V900H1290Z" fill="#1e1b45" opacity=".22"/><path d="M1080 0H1290L1010 900H840Z" fill="#fff1d6" opacity=".1"/>
+      <path d="M893 -20L926 -20L752 920L712 920Z" fill="#fff1d6"/><path d="M926 -20L948 -20L786 920L752 920Z" fill="#f2552c"/>`}</svg>`); // prettier-ignore
+  const paper = () => from(`<svg class="npaper" viewBox="0 0 1600 340" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 34L420 22L980 36L1610 8V340H-10Z" fill="#f2552c"/><path d="M-10 52L520 38L1010 52L1610 26V340H-10Z" fill="#fff1d6"/><path d="M900 340L1060 120L1610 84V340Z" fill="#fbe3cc"/></svg>`); // prettier-ignore
+  const portrait = (person, i) => film(reel(app.R, who(person), { n: 1, w: 560, h: 634, mid: 0.72, tall: 0.62, turn: i ? -0.42 : 0.42, start: 0.8 }), 'nman'); // prettier-ignore
+  const top = (ripper, n, cls) => Object.assign(thumb(app.R, ripper, n), { className: cls });
+  // ---- the door
+  let busy = '',
+    why = '',
+    typed = '',
+    letters = 4; // in a code of this server
+  function door() {
+    tidy();
+    sig = '';
+    let ready = false; // putting back what was typed must not send it off again
+    const me = self(app),
+      S = save(app),
+      code = codeEntry({
+        len: letters,
+        onchange: (v) => ready && (typed = v),
+        onfull: (v) => ready && join(v),
+      }),
+      name = el('input', { type: 'text', maxLength: 16, value: me.name, 'aria-label': 'Your name', autocomplete: 'off', spellcheck: false, data: { k: 'name' } }); // prettier-ignore
+    code.input.dataset.k = 'code';
+    code.input.value = typed;
+    code.input.dispatchEvent(new Event('input'));
+    ready = true;
+    code.input.disabled = name.disabled = !!busy;
+    name.onchange = () => {
+      S.data.settings.netName = cleanName(name.value);
+      S.touch?.();
+      name.value = self(app).name;
+    };
+    const box = el(
+      'div.nbox',
+      {},
+      el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')),
+      el('i.nsheet'),
+      el(
+        'div.ndoor',
+        {},
+        el('h2', {}, 'Online'),
+        why ? el('p.nwhy', { role: 'alert' }, WHY[why] || WHY.lost) : null,
+        why === 'version'
+          ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
+          : btn('.hot.big', busy === 'open' ? 'One moment' : 'Open a room', open, { disabled: !!busy, data: { k: 'open' } }), // prettier-ignore
+        el('h3', { role: 'status' }, busy === 'join' ? 'Looking for them' : 'Or type a code'),
+        el('div.ntype' + (busy === 'join' ? '.seek' : ''), {}, code),
+        el('h3', {}, 'Your name'),
+        name,
+        btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } }),
+      ),
+    );
+    fill(
+      el('section.nroom.at-door', {}, back(ground(who(me.person)), ''), box),
+      why === 'version' ? 'again' : why ? 'code' : 'open',
+    );
+  }
+  /** the new page goes on to the room that was typed */
+  const again = () => {
+    const u = new URL(location.href);
+    if (/^[A-Z]{4,5}$/.test(typed)) u.searchParams.set('room', typed);
+    if (u.href === location.href) location.reload();
+    else location.replace(u);
+  };
+  async function enter(kind, f) {
+    if (busy) return;
+    busy = kind;
+    why = '';
+    door();
+    try {
+      const room = await f();
+      busy = typed = '';
+      if (dead) return room.leave(); // they went away meanwhile
+      live(app, room);
+      on.page = page;
+      play('open');
+      draw();
+      if (kind === 'join') meet(room);
+    } catch (e) {
+      busy = '';
+      if (!e.why) console.warn('net:', e);
+      why = e.why || 'lost';
+      keep(null);
+      if (dead) return;
+      play('deny');
+      door();
+    }
+  }
+  /** somebody here is walking about: then we are out there with them at once, where they stand */
+  function meet(room) {
+    if (room.playing || (room.doc.mode === 'cup' && room.doc.cup)) return;
+    const quit = () => room.onstroll === look && (room.onstroll = null), // roam listens itself by then
+      look = (id, a) => {
+      let s;
+      try {
+        s = getStroll(a);
+      } catch {
+        return;
+      }
+      if (dead || on?.room !== room || app.name !== 'online' || room.game) return quit();
+      if (s.move) return; // not in the middle of a jump
+      quit();
+      walk({ at: s.place, stand: { x: s.x, y: s.y, z: s.z, yaw: s.yaw } });
+    };
+    room.onstroll = look;
+    setTimeout(quit, 1500);
+  }
+  const walk = (o) => (play('pick'), on.room.set({ ready: false }), app.go('roam', o));
+  const open = () => (play('pick'), enter('open', () => openRoom(self(app)))),
+    join = (code, token) => (play('pick'), (typed = code), enter('join', () => joinRoom(code, self(app), token)));
+  // ---- the room
+  const page = {
+      draw: (what) => (what === 'pings' ? pings() : draw()),
+      nofit(text) {
+        play('deny');
+        if (bench) bench.say(text);
+        else (on.said = text), (on.saidAt = performance.now()), draw();
+      },
+    },
+    nameOf = (p) => p.name || who(p.person).name;
+  function pings() {
+    const { room } = on;
+    for (const e of P.root.querySelectorAll('[data-ping]')) {
+      const id = +e.dataset.ping;
+      e.replaceChildren(id === room.doc.host ? '' : pingBars(room.pings[id], !room.who(id)?.here));
+    }
+  }
+  const yes = (room, k = 'go') => {
+    const r = !!room.who(room.id)?.ready;
+    return btn('.big' + (r ? '.nis' : '.hot'), r ? 'Ready!' : 'Ready', () => (play(r ? 'back' : 'pick'), room.set({ ready: !r })), { 'aria-pressed': String(r), data: { k } }); // prettier-ignore
+  };
+  /** the seconds that are left, wherever they are shown */
+  function time() {
+    const s = on?.room.swap;
+    for (const e of app.ui.querySelectorAll('[data-left]')) {
+      const n = s ? String(Math.ceil(s.left)) : '';
+      if (e.textContent === n) continue;
+      e.textContent = n;
+      e.classList.toggle('soon', !!s && s.left <= 5);
+      if (s?.go && s.left <= 5 && e.closest('.nfoot')) play('tick');
+    }
+  }
+  /** what there is to do for you now */
+  function buttons() {
+    const { room } = on,
+      d = room.doc,
+      l = [],
+      cup = d.mode === 'cup' && d.cup,
+      won = cup && room.cup?.champion != null,
+      hint = (s) => l.push(el('p.nhint', {}, s));
+    if (room.playing) {
+      const see = room.watchable;
+      for (const m of see.slice(0, 2))
+        l.push(btn('.hot.big', see.length > 1 ? `Watch ${nameOf(m.seats[0])}` : 'Watch', () => (play('pick'), room.watch(m.id)), { data: { k: 'watch' + m.id } })); // prettier-ignore
+      if (!l.length) hint('They are battling');
+    } else if (room.swap) {
+      // between two rounds: everybody is ready, or the time is up
+      l.push(el('b.ntime', { role: 'timer', data: { left: '' } }));
+      if (room.upNext.includes(room.id)) l.push(yes(room), btn('.txt', 'Parts', parts, { data: { k: 'parts' } }));
+      else hint('Next round soon');
+    } else if (room.hosting) {
+      const w = room.wait,
+        late = room.upNext.map((i) => room.who(i)).find((p) => p && p.id !== room.id && p.here && !p.ready);
+      l.push(btn('.hot.big', won ? 'New cup' : cup ? 'Next round' : 'Start', () => (play('pick'), room.start() || play('deny')), { disabled: !!w, data: { k: 'go' } })); // prettier-ignore
+      if (w === 'ready' && late) hint(`Waiting for ${nameOf(late)}`);
+    } else if (room.upNext.includes(room.id)) {
+      l.push(yes(room));
+    } else hint(cup ? 'You are out' : 'You are in line');
+    return l;
+  }
+  const later = () => {
+    clearTimeout(t);
+    t = setTimeout(() => on && !dead && draw(), 4100);
+  };
+  function draw() {
+    if (dead) return;
+    if (!on) return door();
+    const { room } = on,
+      d = room.doc,
+      said = performance.now() - on.saidAt < 4000 ? on.said : '';
+    if (!room.who(room.id)) return;
+    if (d.mode === 'cup' && d.cup && room.cup) return cup(said);
+    const k = document.activeElement?.dataset?.k,
+      now = JSON.stringify([d.people, d.line, d.mode, d.duel, d.pick, d.cupId, d.host, room.arena, d.arena, d.matches.map((m) => m.on), room.code, room.wait, said]); // prettier-ignore
+    if (now === sig) return;
+    sig = now;
+    tidy();
+    const next = room.upNext,
+      duel = d.mode === 'duel',
+      two = duel ? [0, 1].map((i) => room.who(next[i])) : [room.who(d.host), d.people.find((p) => p.id !== d.host)],
+      A = two[0] ? ground(who(two[0].person)) : '#3b3186',
+      Z = two[1] ? ground(who(two[1].person), A) : '#3b3186';
+    const side = (p, i) => {
+      const cls = 'div.nside' + (i ? '.right' : '');
+      if (!p) return el(cls + '.none', {}, el('i.nhole', {}, '?'), el('p.nlab', {}, el('b.slab', {}, duel ? 'Computer' : 'Up to eight'))); // prettier-ignore
+      return el(cls + (p.here ? '' : '.away'), {}, portrait(p.person, i), top(p.ripper, 512, 'ntop'), el('p.nlab', {}, el('b.slab', {}, p.ripper.name), el('span.slab', {}, nameOf(p)))); // prettier-ignore
+    };
+    const line = d.line.map((i) => room.who(i)).filter(Boolean),
+      row = [...line, ...d.people.filter((p) => !line.includes(p))],
+      spots = new Map();
+    const tile = (p) => {
+      const c = who(p.person),
+        set = p.ready || p.id === d.host,
+        face = el('span.nface', { style: { '--c': c.colour } }, el('b', {}, c.name[0])),
+        inside = [
+          face,
+          top(p.ripper, 192, 'nmini'),
+          el('span.ncap' + (set ? '.on' : ''), { role: 'img', 'aria-label': set ? 'Ready' : 'Not ready' }),
+          el('b.nn', {}, p.id === room.id ? 'You' : nameOf(p)),
+          el('span.np', { data: { ping: p.id } }),
+          p.wins ? el('small.nwins', { 'aria-label': `${p.wins} won` }, p.wins) : null,
+        ],
+        cls = '.nt' + (duel && next.includes(p.id) ? '.next' : '') + (p.here ? '' : '.away');
+      spots.set(c.id, [...(spots.get(c.id) || []), face]);
+      // the host can press somebody: to put them in the next battle, or out of the room
+      return el('li', {}, room.hosting && d.people.length > 1 ? btn(cls + '.npress', inside, () => choose(p), { data: { k: 'p' + p.id }, 'aria-label': nameOf(p) }) : el('div' + cls, {}, inside)); // prettier-ignore
+    };
+    const chips = (name, list, is, f) =>
+      el('div.nchips', { role: 'group', 'aria-label': name }, list.map(([id, t, shut]) => btn('.nchip', t, () => (play('tick'), f(id)), { 'aria-pressed': String(id === is), disabled: shut || room.playing, data: { k: 'c' + id } }))); // prettier-ignore
+    const S = save(app);
+    const how = !room.hosting
+      ? el('p.nmode', {}, duel ? (d.duel === 'stay' ? 'Winner stays' : 'Duel') : cupOf(d.cupId).name)
+      : [
+          chips('What to play', [['duel', 'Duel'], ['cup', 'Cup']], d.mode, (mode) => room.choose({ mode })),
+          duel
+            ? chips('Who battles', [['stay', 'Winner stays'], ['pick', 'Pick two']], d.duel, (q) => room.choose({ duel: q, pick: room.upNext })) // prettier-ignore
+            : chips('Which cup', CUPS.map((c) => [c.id, c.name, S.cupOpen ? !S.cupOpen(c.id) : false]), d.cupId, (q) => room.choose({ cup: q })), // prettier-ignore
+        ]; // prettier-ignore
+    const free = Array.from({ length: Math.max(0, 8 - row.length) }, () => el('li', {}, el('div.nt.free', {}, el('span.nface')))); // prettier-ignore
+    // what the next battle is on, for everybody to see before it starts. The host can press it
+    const g = NAMES[room.arena],
+      land = [copy(bowl(app.R, room.arena, 320)), el('b', {}, g.name), el('small', {}, g.line)],
+      pick = room.hosting && duel && !room.playing;
+    const box = el(
+      'div.nbox',
+      {},
+      duel ? el('div.nvs', { html: shout('VS') }) : el('div.ntrophy', {}, from(trophy(d.cupId))),
+      pick ? btn('.nland', land, grounds, { data: { k: 'land' }, 'aria-label': `Battle on ${g.name}. Change it` }) : el('div.nland', {}, land), // prettier-ignore
+      el('div.ncode', {}, el('span.code', { role: 'img', 'aria-label': `Code ${room.code}` }, [...(room.code || '')].map((c) => el('i.on', {}, c))), el('p.naddr'), btn('.nlink', 'Copy link', link, { hidden: true, data: { k: 'link' } })), // prettier-ignore
+      said ? el('p.nsaid.slab', { role: 'status' }, said) : null,
+      el('ul.nline', {}, row.map(tile), free),
+      el('div.nset', {}, how),
+      el('div.ngo', {}, buttons()),
+      el('div.nout', {}, btn('.txt', 'Walk', () => walk(), { data: { k: 'walk' } }), btn('.txt', 'Box', toBox, { data: { k: 'box' } }), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })), // prettier-ignore
+    );
+    fill(
+      el('section.nroom', {}, back(A, Z), el('div.nbox', {}, side(two[0], 0), side(two[1], 1)), paper(), box),
+      'go',
+      'box',
+    );
+    stops.push(faces(app, [...new Set(row.map((p) => who(p.person)))], (p, pic) => (spots.get(p.id) || []).forEach((e) => e.replaceChildren(copy(pic))))); // prettier-ignore
+    pings();
+    server().then((s) => {
+      const e = box.querySelector('.nlink');
+      if (s?.lan?.length) box.querySelector('.naddr').textContent = s.lan[0].replace('http://', '');
+      // a link to this computer alone is of no use to anybody else
+      e.hidden = !s || (!s.relay && !s.at && !s.lan?.length && HERE.test(location.hostname));
+      if (k === 'link' && !e.hidden) focus(e);
+    });
+    if (said) later();
+  }
+  /** the way into this room, for a friend. When the browser does not copy, it stands there to be copied by hand */
+  async function link() {
+    const s = await server(),
+      { room } = on,
+      here = HERE.test(location.hostname),
+      at = s?.at || (here && s?.lan?.[0]) || location.origin,
+      url = `${at}/?room=${room.code}`;
+    if (!room.code) return play('deny');
+    play('pick');
+    try {
+      await navigator.clipboard.writeText(url);
+      on.said = HERE.test(new URL(url).hostname) ? 'Only for this computer' : 'Copied';
+      on.saidAt = performance.now();
+      return draw();
+    } catch {}
+    const i = el('input.nurl', { type: 'text', readOnly: true, value: url, 'aria-label': 'Link to this room' }),
+      n = el('div.nask', { role: 'dialog', 'aria-label': 'Link to this room' }, el('h3', {}, 'Copy this link'), i, btn('.txt', 'Close', () => shut())), // prettier-ignore
+      shut = sheet(n, i);
+    i.onfocus = i.onclick = () => i.select();
+    i.select();
+  }
+  const toBox = () => {
+    play('pick');
+    on.room.set({ ready: false });
+    app.go('box');
+  };
+  // ---- a cup that is on: the painted board
+  let foot = null,
+    shown = '',
+    cupIs = '',
+    paid = null;
+  function cup(said) {
+    const { room } = on,
+      c = room.doc.cup,
+      is = c.id + c.seed + '.' + c.acts.filter((a) => a.type === 'change').length;
+    if (bench) room.swap ? bench.draw() : bench.shut();
+    sig = '';
+    if (!B || cupIs !== is) {
+      tidy();
+      if (cupIs.split('.')[0] !== is.split('.')[0]) paid = null;
+      cupIs = is;
+      shown = '';
+      foot = el('div.cbtns.nfoot');
+      B = board(app, room.cup, { me: room.inCup(room.id) ? room.id : null, foot });
+      fill(el('section.nroom.at-cup', {}, B.root, el('p.nsaid.slab', { role: 'status', hidden: true })));
+    }
+    const s = P.root.querySelector('.nsaid');
+    s.hidden = !said;
+    s.textContent = said;
+    if (said) later();
+    if (room.settled) B.show(room.cup);
+    B.busy(room.doc.matches.filter((m) => m.on).map((m) => m.cup));
+    const won = room.cup.champion != null && room.settled;
+    if (won) pay();
+    const now = JSON.stringify([room.doc.people.map((p) => [p.id, p.ready, p.here]), room.hosting, room.wait, room.playing, room.watchable.length, won, room.upNext, !!room.swap]); // prettier-ignore
+    if (now === shown) return;
+    shown = now;
+    // the time to change has begun: there is something to do now, so the focus goes there
+    const k = !!room.swap === foot.classList.contains('nswap') && document.activeElement?.dataset?.k;
+    foot.classList.toggle('nswap', !!room.swap);
+    foot.replaceChildren(
+      ...(won && paid?.coins ? [el('span.pay.slab', {}, `+${paid.total ?? paid.coins}`)] : []),
+      ...buttons(),
+      ...(won && room.hosting
+        ? [btn('.txt', 'Room', () => room.choose({ newCup: true }), { data: { k: 'room' } })]
+        : []),
+      btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } }),
+    );
+    time();
+    focus((k && foot.querySelector(`[data-k="${k}"]:not(:disabled)`)) || foot.querySelector('button:not(:disabled)'));
+  }
+  /** once for each cup, and only to somebody who played it themselves to the end */
+  function pay() {
+    const { room } = on,
+      c = room.doc.cup,
+      S = save(app),
+      key = c.id + c.seed;
+    if (!room.inCup(room.id) || room.leftCup(room.id) || S.data.settings.netCup === key) return;
+    const at = place(room.cup, seatOf(room.cup, room.id));
+    if (at === null) return;
+    S.data.settings.netCup = key;
+    paid = S.cup?.(c.id, at, c.humans.find((h) => h.id === room.id).ripper.id) || null;
+    S.touch?.();
+    play('coin');
+  }
+  /** a sheet on top. Gives what closes it: the focus goes back to where it was, also when the page was drawn again meanwhile */
+  function sheet(n, e, gone, on) {
+    const k = document.activeElement?.dataset?.k,
+      shut = () => {
+        gone?.();
+        P.close();
+        if (P.node === P.root && !P.root.contains(document.activeElement))
+          focus(k && P.root.querySelector(`[data-k="${k}"]:not(:disabled)`));
+      };
+    P.open(el('div.nveil', {}, n), { focus: e, back: shut, on });
+    return shut;
+  }
+  /** a small sheet with a question */
+  function ask(title, list) {
+    const n = el('div.nask', { role: 'dialog', 'aria-label': title }, el('h3', {}, title), list.map(([text, f, cls = '']) => btn(cls, text, () => (shut(), f?.())))); // prettier-ignore
+    const shut = sheet(n, n.querySelector('button'));
+  }
+  // ---- other parts for the next round: what the bench has for it, on a sheet, with the time that is left
+  let bench = null, // { draw, say, shut }
+    slot = 'tip';
+  function parts() {
+    const { room } = on,
+      S = save(app),
+      me = room.cup.seats[seatOf(room.cup, room.id)].ripper,
+      face = (s, id) => pic(partThumb(app.R, s, id, 120, { paint: s === 'cord' ? undefined : me.paint })),
+      g = NAMES[room.arena],
+      words = el('p.what2', { role: 'status' }),
+      info = el('div.info'),
+      rack = el('div.rack', { role: 'radiogroup' }),
+      go = el('div.go'),
+      n = el('div.nask.nfit', { role: 'dialog', 'aria-label': 'Parts' }),
+      own = (s) => PARTS[s].filter((p) => S.owned?.(s, p.id) || p.id === room.wear(room.id)[s]);
+    let look = '',
+      cards = [],
+      worn = null;
+    play('pick');
+    if (room.who(room.id)?.ready) room.set({ ready: false });
+    const heads = GEARS.map((s) => {
+      const b = el('button.slot.bare', { type: 'button', role: 'radio', onclick: () => (play('tick'), open(s)) }, el('span'), el('span', {}, WORD[s])); // prettier-ignore
+      b.onfocus = () => document.body.matches('.keys,.pad') && slot !== s && open(s);
+      return b;
+    });
+    function open(s) {
+      slot = s;
+      look = room.wear(room.id)[s];
+      rack.setAttribute('aria-label', WORD[s]);
+      cards = own(s).map((p) => {
+        const b = el('button.part.bare', { type: 'button', role: 'radio', 'aria-label': p.name, data: { id: p.id } }, face(s, p.id)); // prettier-ignore
+        b.onfocus = b.onpointerenter = () => ((look = p.id), draw());
+        b.onclick = () => ((look = p.id), room.wear(room.id)[s] === p.id ? draw() : room.fit(s, p.id));
+        return b;
+      });
+      rack.replaceChildren(...cards);
+      draw();
+    }
+    function draw() {
+      if (!room.swap) return;
+      const w = room.wear(room.id),
+        p = part(slot, look);
+      if (worn && GEARS.some((s) => worn[s] !== w[s])) play('equip');
+      heads.forEach((b, i) => {
+        const s = GEARS[i];
+        b.setAttribute('aria-checked', String(s === slot));
+        if (worn?.[s] !== w[s]) b.firstChild.replaceWith(face(s, w[s]));
+      });
+      worn = w;
+      cards.forEach((c) => {
+        c.classList.toggle('worn', c.dataset.id === w[slot]);
+        c.setAttribute('aria-checked', String(c.dataset.id === w[slot]));
+      });
+      words.replaceChildren(el('b', {}, p.name), ' ', p.line || '');
+      const r = { ...me, ...w };
+      info.replaceChildren(slot === 'cord' ? '' : stats(statsOf({ ...r, [slot]: look }), look === w[slot] ? null : statsOf(r))); // prettier-ignore
+    }
+    n.append(
+      el('div.nwhere', {}, copy(bowl(app.R, room.arena, 320)), el('span', {}, el('b', {}, g.name), el('small', {}, g.line)), el('b.ntime', { role: 'timer', data: { left: '' } })), // prettier-ignore
+      el('div.slots', { role: 'radiogroup', 'aria-label': 'Part' }, heads),
+      rack,
+      words,
+      info,
+      go,
+    );
+    // down from a slot: to what is on. Left and right stay among the parts. The shoulder buttons go from slot to slot, as at the bench
+    const to = (e) => (e && e !== document.activeElement && (P.focus(e), play('tick')), true),
+      move = (dx, dy) => {
+        const a = document.activeElement,
+          i = cards.indexOf(a);
+        if (heads.includes(a) && dy > 0) return to(cards.find((c) => c.classList.contains('worn')) || cards[0]);
+        if (i >= 0 && dx) return to(cards[i + dx]);
+        return i >= 0 && dy < 0 && to(heads[GEARS.indexOf(slot)]);
+      },
+      page = (k) => {
+        open(GEARS[(GEARS.indexOf(slot) + k + 4) % 4]);
+        return to(heads[GEARS.indexOf(slot)]);
+      };
+    const shut = sheet(n, heads[GEARS.indexOf(slot)], () => (bench = null), { move, page });
+    go.append(btn('.hot', 'Ready', () => (play('pick'), shut(), focus(foot.querySelector('[data-k=go]')), room.set({ ready: true }))), btn('.txt', 'Close', () => shut())); // prettier-ignore
+    n.parentNode.classList.add('pg');
+    bench = { draw, shut, say: (text) => words.replaceChildren(el('i', {}, text)) };
+    open(slot);
+    time();
+  }
+  /** the host picks what to battle on, or leaves it to chance */
+  function grounds() {
+    const { room } = on,
+      is = room.doc.arena,
+      one = (id, pic, name, text) =>
+        btn('.nground', [pic, el('b', {}, name), el('small', {}, text)], () => (shut(), room.choose({ arena: id }) || play('deny')), { 'aria-pressed': String(id === is), 'aria-label': name }); // prettier-ignore
+    play('pick');
+    const n = el(
+      'div.nask.ngrounds',
+      { role: 'dialog', 'aria-label': 'Battle on' },
+      el('h3', {}, 'Battle on'),
+      one('', el('i.nany', {}, '?'), 'By chance', 'Another one every time'),
+      ARENAS.map((id) => one(id, copy(bowl(app.R, id, 320)), NAMES[id].name, NAMES[id].line)),
+      btn('.txt', 'Close', () => shut()),
+    );
+    const shut = sheet(n, n.querySelector('[aria-pressed=true]'));
+  }
+  function choose(p) {
+    const { room } = on,
+      l = [];
+    play('pick');
+    if (room.doc.mode === 'duel' && !room.playing && p.here) {
+      const now = [...room.upNext];
+      for (const i of [0, 1])
+        if (now[i] !== p.id)
+          l.push([i ? 'To the right' : 'To the left', () => room.choose({ duel: 'pick', pick: now[1 - i] === p.id ? [now[1], now[0]] : now.map((q, k) => (k === i ? p.id : q)) })]); // prettier-ignore
+    }
+    if (p.id !== room.id) l.push(['Remove', () => room.kick(p.id)]);
+    l.push(['Close', null, '.txt']);
+    ask(nameOf(p), l);
+  }
+  function away() {
+    if (!on) return app.go('hub', { door: 'online' });
+    const bye = () => {
+      const room = on?.room;
+      on = null;
+      keep(null);
+      address('');
+      room?.leave();
+      app.go('hub', { door: 'online' });
+    };
+    ask('Leave the room?', [['Stay', null, '.hot'], ['Leave', bye]]); // prettier-ignore
+  }
+  return {
+    enter(o = {}) {
+      // a friend's link, and nothing to battle with yet: first make one, then on into that room
+      if (!on && !save(app).data.rippers.length) {
+        if (/^[a-z]{4,5}$/i.test(o.code || '')) asked(o.code.toUpperCase());
+        return app.go('start', { next: 'online' });
+      }
+      P = shell(app, 'online', { back: away });
+      P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
+      stopTime = app.each(time);
+      why = o.why || '';
+      if (on) {
+        on.page = page;
+        on.over = null;
+        const me = self(app),
+          { room } = on,
+          as = (q) => JSON.stringify([q.name, q.person, q.cord, q.ripper]);
+        if (as(me) !== as(room.me)) room.set(me); // a battle, or the box, may have changed it
+        return draw();
+      }
+      const was = kept(),
+        code = typeof o.code === 'string' && /^[a-z]{4,5}$/i.test(o.code) ? o.code.toUpperCase() : why ? '' : asked();
+      server().then((s) => {
+        if (dead || !(s?.letters > 0) || s.letters === letters) return;
+        letters = Math.min(5, s.letters);
+        if (!on && !busy) door();
+      });
+      if (code) return void join(code, was?.code === code ? was.token : undefined);
+      if (was?.code && was.token && !why) return void join(was.code, was.token);
+      door();
+    },
+    leave() {
+      dead = true;
+      bench = null;
+      stopTime?.();
+      clearTimeout(t);
+      tidy();
+      if (on?.page === page) on.page = null;
+      P?.leave();
+    },
+  };
+};
+/** for the scenes and the tests: the room we are in */
+export const current = () => on?.room || null;
+/** f(text, what): what happens in the room, in words. null: nobody listens any more */
+export const onsay = (f) => (heard = f);

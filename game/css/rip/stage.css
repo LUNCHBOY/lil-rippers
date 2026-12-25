@@ -1,0 +1,315 @@
+/* the battle. Health in the lower corners, the keys in the top left one, one line at the bottom, a card at the end */
+.bt{position:absolute;inset:0;pointer-events:none!important;color:var(--cream);transition:opacity .18s}
+.bt.off{opacity:0}
+.bt .sd{position:absolute;bottom:clamp(.8rem,3vh,1.8rem);width:min(29rem,35vw);display:flex;flex-direction:column}
+.bt .sd.l{left:clamp(.9rem,2.4vw,2.4rem);transform:rotate(1.4deg);transform-origin:0 100%}
+.bt .sd.r{right:clamp(.9rem,2.4vw,2.4rem);transform:rotate(-1.4deg);transform-origin:100% 100%}
+.bt .who{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .3rem;text-shadow:0 .07em 0 var(--ink),.05em 0 0 var(--ink),-.05em 0 0 var(--ink),0 -.05em 0 var(--ink)}
+.bt .nm{font:400 1.5rem/1 var(--show);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.bt .who small{font:700 var(--t0)/1 var(--text);white-space:nowrap}
+.bt .r .who{flex-direction:row-reverse}
+.bt .pips{display:flex;gap:.24rem;margin-left:auto;align-self:center}
+.bt .r .pips{margin:0 auto 0 0;flex-direction:row-reverse}
+.bt .pips i{width:.86rem;height:.86rem;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 .14rem var(--cream);transition:transform .2s var(--in)}
+.bt .pips i.on{background:linear-gradient(172deg,var(--butter) 0 58%,var(--butter2) 58%);box-shadow:0 0 0 .12rem var(--ink);transform:scale(1.16)}
+/* health: large, in the seat's own colour on dark, a pale edge round it. White: what the last hit took. Heat: small, under it */
+.bt .hp{position:relative;overflow:hidden;background:var(--ink)}
+.bt .hp{width:calc(100% * var(--hp,1));height:2.3rem;clip-path:polygon(0 0,100% 6%,99.2% 100%,.6% 95%);padding:.26rem;background:var(--ink);isolation:isolate}
+.bt .hp::after{content:'';position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 0 .26rem var(--ink)}
+/* heat: two chunks. The first alone is the small special, both the full one */
+.heat2{display:flex;gap:3px;height:15px;width:92px;color:var(--cream)}
+.heat2 .c{position:relative;flex:1;display:grid;place-items:center;overflow:hidden;border-radius:4px;background:#1e1b45e0;box-shadow:0 0 0 2.5px #1e1b45,inset 0 0 0 1.5px #fff1d699}
+.heat2 .f{position:absolute;inset:0;border-radius:inherit;transform:scaleX(0);transform-origin:0 50%;background:#e8953a}
+.heat2 .full{overflow:visible;animation:bt-pop .3s var(--in)}
+.heat2 .full .f{background:var(--butter);box-shadow:inset 0 0 0 1.5px #fff8e8}
+.heat2 .shut{background:#1e1b4577;box-shadow:0 0 0 1.5px #1e1b45aa,inset 0 0 0 1.5px #fff1d640}
+.heat2 .shut svg{width:9px;height:10px;opacity:.7}
+@keyframes bt-pop{35%{transform:scale(1.16,1.9)}}
+.bt .sd .heat2{width:58%;height:.72rem;margin-top:.3rem}
+.bt .r .heat2{margin-left:auto;flex-direction:row-reverse}
+.bt .r .heat2 .f{transform-origin:100% 50%}
+/* yours is over the button, or in the list of keys: one place is enough */
+.bt .sd.told .heat2{visibility:hidden}
+.bt .sd.told .mv{display:none}
+.bt .hp>i,.bt .hp>u{position:absolute;inset:0;transform-origin:0 50%}
+.bt .r .hp{align-self:flex-end}
+.bt .r .hp>:is(i,u){transform-origin:100% 50%}
+.bt .hp>i{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 62%,#fff8e8) 0 28%,var(--c) 28% 72%,color-mix(in srgb,var(--c) 76%,var(--ink)) 72%)}
+.bt .hp>u{background:#fffdf6}
+.bt .hp span{position:absolute;z-index:3;left:.75rem;top:0;bottom:0;display:flex;align-items:center;gap:.32rem;font:400 1.5rem/1 var(--show);text-shadow:0 .09em 0 var(--ink),.07em 0 0 var(--ink),-.07em 0 0 var(--ink),0 -.07em 0 var(--ink),.05em .05em 0 var(--ink),-.05em -.05em 0 var(--ink)}
+.bt .r .hp span{left:auto;right:.75rem;flex-direction:row-reverse}
+.bt .hp b{font-weight:400}
+.bt .hp s{text-decoration:none;display:grid}
+.bt .hp svg{width:1.15rem;height:1.1rem;overflow:visible;fill:var(--cream);stroke:var(--ink);stroke-width:4;paint-order:stroke}
+.bt .low .hp>i{animation:bt-low .42s steps(2,jump-none) infinite}
+/* spin: thinner, under the health, the same colour for both. It flashes red when it is about to fall over */
+.bt .sp{position:relative;overflow:hidden;width:80%;height:1.15rem;margin-top:.22rem;background:var(--ink);clip-path:polygon(0 0,100% 5%,99% 100%,.7% 94%);isolation:isolate}
+.bt .sp::after{content:'';position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 0 .2rem var(--ink)}
+.bt .sp>i{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(180deg,#fff8e8 0 30%,var(--butter) 30% 74%,var(--butter2) 74%)}
+.bt .sp s{position:absolute;z-index:3;left:.8rem;top:0;bottom:0;display:grid;place-items:center;text-decoration:none}
+.bt .sp svg{width:.95rem;height:.86rem;overflow:visible;fill:var(--cream);stroke:var(--cream);stroke-width:4;stroke-linecap:round}
+.bt .sp svg .o{fill:var(--ink);stroke:var(--ink);stroke-width:11}
+.bt .r .sp{align-self:flex-end}
+.bt .r .sp>i{transform-origin:100% 50%}
+.bt .r .sp s{left:auto;right:.8rem}
+.bt .tired .sp>i{animation:bt-tired .34s steps(2,jump-none) infinite}
+.bt.touch .sp{height:1rem}
+@keyframes bt-tired{from{background:#f2402c}to{background:#fffdf6}}
+@keyframes bt-low{from{filter:none}to{filter:brightness(.42)}}
+/* what can be done now. Not there: not ready */
+.bt .mv{list-style:none;display:flex;flex-wrap:wrap;gap:.1rem 1rem;margin:0 0 .5rem;order:-1;padding:0;font:400 1rem/1.2 var(--show)}
+.bt .r .mv{justify-content:flex-end}
+.bt .mv li{display:none;align-items:center;text-shadow:0 .07em 0 var(--ink),.05em 0 0 var(--ink),-.05em 0 0 var(--ink),0 -.05em 0 var(--ink)}
+.bt .mv li.on{display:flex;animation:bt-in .16s var(--in)}
+.bt .mv li b{font-weight:400}
+.bt .mv .m-sig{color:var(--butter)}
+.bt .r .mv li:not(.m-sig){font-size:var(--t0)}
+@keyframes bt-in{from{transform:translateY(-.5rem) scale(1.25)}}
+.bt kbd{text-shadow:none;margin-right:.4em}
+.bt .hint{position:absolute;left:50%;bottom:calc(clamp(.8rem,3vh,1.8rem) + 3.4rem);margin:0;display:flex;align-items:center;gap:.2rem;padding:.42rem 1.1rem .5rem .8rem;font:700 1.05rem/1.2 var(--text);transform:translate(-50%,.6rem);opacity:0;transition:opacity .12s,transform .12s var(--in);white-space:nowrap;isolation:isolate}
+.bt .hint.on{opacity:1;transform:translate(-50%,0)}
+.bt .hint::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.8em 0 .9em stretch}
+/* after a round: why. One line, low, where nobody is */
+.bt .why{position:absolute;left:50%;bottom:calc(clamp(.8rem,3vh,1.8rem) + 5.6rem);margin:0;padding:.5rem 1.2rem .6rem 1rem;font:700 1.3rem/1.2 var(--text);white-space:nowrap;transform:translate(-50%,.6rem);opacity:0;transition:opacity .12s,transform .14s var(--in);isolation:isolate}
+.bt .why.on{opacity:1;transform:translate(-50%,0)}
+.bt .why.won{color:var(--butter)}
+.bt :is(.why,.les)::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.8em 0 .9em stretch}
+/* the lesson: what to do now, large, how many of the three, and the way past it */
+.bt .les{position:absolute;left:50%;bottom:clamp(.8rem,3vh,1.8rem);display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:.3rem .7rem;padding:.6rem 1.2rem .5rem 1.1rem;transform:translate(-50%,.6rem);opacity:0;visibility:hidden;transition:opacity .12s,transform .14s var(--in);white-space:nowrap;isolation:isolate}
+/* one thing at a time: no health to watch, only the stick and the two buttons */
+.bt.lesson :is(.sd,.t-shout,.t-special,.up .heat2,.k-special,.k-shout){visibility:hidden}
+.bt .les.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.bt .les b{font:400 1.6rem/1.15 var(--show);transform-origin:50% 50%}
+.bt .les .k{display:flex;font-size:1.35rem}
+.bt .les .k:empty{display:none}
+.bt .les .k:empty+b{grid-column:1/-1;text-align:center}
+.bt .les kbd{margin:0}
+.bt .les.good b,.bt .les.now b{color:var(--butter)}
+.bt .les.hot b{color:#ffb39e}
+.bt .les.now b{animation:bt-low2 .3s var(--in)}
+@keyframes bt-low2{from{transform:scale(1.18)}}
+.bt .les .dots{grid-column:1/-1;grid-row:2;justify-self:center;display:flex;gap:.6rem}
+.bt .les .dots i{width:.7rem;height:.7rem;border-radius:50%;box-shadow:inset 0 0 0 2px var(--cream)}
+.bt .les .dots i.on{background:var(--butter);box-shadow:none}
+.bt .skip{position:absolute;left:50%;top:clamp(2.4rem,6.4vh,3.6rem);pointer-events:auto;min-height:0;padding:.35rem 1rem .4rem;font:700 1.05rem/1.2 var(--text);color:var(--cream);background:none;transform:translateX(-50%);isolation:isolate}
+.bt .skip::before,.bt .skip::after,.bt .skip:is(:hover,:focus,:focus-visible)::after{content:'';inset:0;border:0;border-radius:99px;background:#1e1b45c4;box-shadow:inset 0 0 0 2px var(--cream);animation:none;opacity:1;transform:none;z-index:-1}
+.bt .skip::after{background:none!important}
+.bt .keys .glow{opacity:1;color:var(--butter)}
+.bt .keys .glow .k{animation:bt-glow .5s ease-in-out infinite alternate}
+@keyframes bt-glow{from{transform:none}to{transform:scale(1.22)}}
+/* the keys. Small and quiet on dark. Dim: not now */
+.bt .keys{position:absolute;left:clamp(.7rem,1.6vw,1.6rem);top:clamp(.7rem,2.2vh,1.4rem);padding:.5rem 1.1rem .55rem .7rem;isolation:isolate}
+.bt .keys::before{content:'';position:absolute;z-index:-1;inset:0;background:#1e1b45c9;clip-path:polygon(0 3%,99% 0,100% 96%,1% 100%)}
+.bt .keys ul{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,1.7rem);gap:.12rem 1.1rem;font:700 var(--t0)/1 var(--text)}
+.bt .keys .pre{grid-template-rows:repeat(2,1.7rem)}
+.bt .keys li{display:grid;grid-template-columns:1.9rem auto;align-items:center;gap:.5rem;opacity:.42;transition:opacity .09s}
+.bt .keys li:is(.k-lean,.k-dash,.k-guard,.k-aim,.k-main){grid-template-columns:6.1rem auto}
+.bt .keys.pad li:nth-child(n){grid-template-columns:1.9rem auto}
+.bt .keys.mouse li:is(.k-lean,.k-dash,.k-guard,.k-aim,.k-main){grid-template-columns:3.7rem auto}
+.bt .keys li b{white-space:nowrap}
+.bt .keys li b i{display:inline-block;margin-left:.4em}
+.bt .keys li b svg{width:.72em;height:.8em}
+.bt .keys .k{justify-self:end;position:relative;overflow:hidden;display:flex;font-size:.86rem;transition:transform .07s}
+.bt .keys .k::after{content:'';position:absolute;inset:0;background:#1e1b45b8;transform:scaleY(var(--w,0));transform-origin:0 0}
+.bt .keys :is(.k-dash,.k-guard){opacity:.72}
+.bt .keys kbd{margin:0}
+.bt .keys kbd.pic svg{width:1.6em;height:1.6em}
+.bt .keys .flip{display:grid;transform:scaleX(-1)}
+/* the chunks of heat have the line over Special, so the two columns are of the same height */
+.bt .keys .k-special{grid-row:span 2;grid-template-rows:1fr 1fr;opacity:1}
+.bt .keys .k-special .heat2{grid-column:2;width:4.9rem;height:.8rem;align-self:end;margin-bottom:.02rem}
+.bt .keys .k-special .k{grid-row:2;grid-column:1}
+.bt .keys .k-special>b{grid-row:2;grid-column:2;transform-origin:0 50%;transition:transform .12s var(--in)}
+.bt .keys .k-special:not(.on)>:is(b,.k){opacity:.42}
+.bt .keys .k-special.on>b{color:var(--butter)}
+.bt .keys .k-special.big>b{position:relative;isolation:isolate;justify-self:start;color:var(--ink);transform:scale(1.2)}
+.bt .keys .k-special.big>b::before{content:'';position:absolute;z-index:-1;inset:-.16em -.5em -.2em -.3em;background:var(--butter);clip-path:polygon(0 12%,97% 0,100% 88%,2% 100%)}
+.bt .keys .k-dash.on .k{animation:bt-pop2 .26s var(--in)}
+@keyframes bt-pop2{from{transform:scale(1.4)}}
+.bt .keys .spent{opacity:.3}
+.bt .keys .spent .k{visibility:hidden}
+.bt .keys .spent b{text-decoration:line-through;text-decoration-thickness:.14em}
+.bt .keys li.on{opacity:1}
+.bt .keys li.best{color:#ffdc5e}
+.bt .keys li.hot,.bt .keys li.hot.down{color:#ff7a5c}
+.bt .keys li.hot kbd,.bt .keys li.hot.down kbd{--kb:#d3122b;--ke:#8d0b20;color:var(--cream)}
+.bt .keys li.down{opacity:1;color:var(--butter)}
+.bt .keys li.down .k{transform:translateY(.12rem) scale(1.1)}
+.bt .keys li.down kbd{--kb:var(--butter);--ke:var(--butter2)}
+/* the keys that steer say the same as the arrow. Yellow is for now alone */
+.bt .keys .k-lean.down:not(.best,.hot){color:var(--cream)}
+.bt .keys .k-lean.down:not(.best,.hot) kbd{--kb:var(--cream);--ke:#b9b3cc}
+
+/* the end */
+.bt-card{position:absolute;right:0;top:0;bottom:0;width:min(33rem,96vw);isolation:isolate;display:flex;flex-direction:column;justify-content:center;gap:.85rem;padding:1.4rem clamp(1.4rem,3vw,3rem) 1.6rem 5.6rem;color:var(--ink);font-weight:600;overflow:hidden auto}
+.bt-card::before{content:'';position:fixed;z-index:-1;right:-1rem;top:-1rem;bottom:-1rem;width:min(35rem,99vw);background:var(--paper-butter-r) 0 0/100% 100% no-repeat;animation:bt-card .24s cubic-bezier(.2,.9,.3,1)}
+.bt-card.lost::before{background-image:var(--paper-lilac-r)}
+@keyframes bt-card{from{transform:translateX(30%)}}
+.bt-card .shout{font-size:min(5.4rem,13vh);align-self:flex-start;margin:.2rem 0 .3rem -.1rem}
+.bt-card p{margin:0}
+.bt-card .score{display:flex;align-items:baseline;gap:.9rem}
+.bt-card .score b{font:400 2rem/1 var(--show);white-space:nowrap}
+/* one line for each round: who got it, and how */
+.bt-card .run{list-style:none;display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:.24rem 1.6rem;margin:0;padding:0;font-size:var(--t1)}
+.bt-card .run li{display:flex;align-items:center;gap:.5rem}
+.bt-card .run i{display:grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--c);color:var(--cream);font:400 .9rem/1 var(--show)}
+.bt-card .got{display:grid;gap:.6rem;justify-items:start;margin:.3rem 0 .5rem}
+.bt-card .line{display:flex;align-items:center;gap:.7rem}
+.bt-card .coins{font-size:1.5rem}
+.bt-card .coins .n{font:400 2.1rem/1 var(--show);min-width:2.2ch}
+.bt-card .coins small{display:flex;flex-wrap:wrap;gap:0 .8rem;font-size:var(--t0);line-height:1.35}
+.bt-card .bond{--cs:2.2rem;width:100%}
+.bt-card .bond>div{flex:1;display:grid;gap:.28rem}
+.bt-card .bond div>span:first-child{display:flex;justify-content:space-between}
+.bt-card .bond em{font-style:normal;color:var(--bad)}
+.bt-card .bond .bar{--track:#1e1b4524;height:.62rem}
+.bt-card .bond .bar i{background:linear-gradient(180deg,var(--pink) 0 60%,var(--pink2) 60%)}
+.bt-card .bond.up b{animation:bt-in .3s var(--in)}
+.bt-card .news{position:relative;isolation:isolate;flex-wrap:wrap;gap:0 .7rem;padding:.46rem 1.3rem .56rem .9rem;visibility:hidden}
+.bt-card .news.in{visibility:visible;animation:bt-slam .22s var(--in)}
+@keyframes bt-slam{from{transform:scale(1.5) rotate(-4deg);opacity:0}}
+.bt-card .news::before{content:'';position:absolute;z-index:-1;inset:0 -1.35em 0 -.25em;border:0 solid transparent;border-image:var(--s) 0 64 0 30 fill/0 2.9em 0 1.3em stretch}
+.bt-card .news.pale{color:var(--cream)}
+.bt-card .news b{font:400 1.2rem/1.2 var(--show)}
+.bt-card .news small{font-size:var(--t0)}
+.bt-card .go{display:flex;align-items:center;gap:1.9rem}
+.bt-card button:focus{--s:var(--slab-butter);color:var(--ink);outline:0;transform:translateX(.28rem)}
+.bt-card button:focus::after{opacity:1}
+
+/* what was dealt against what was lost, and what counted most */
+.bt-card .hits{display:grid;gap:.3rem;width:100%;font-size:var(--t1)}
+.bt-card .hits p:not(.why){display:grid;grid-template-columns:6.4rem 2.4rem 1fr;align-items:center;gap:.5rem}
+.bt-card .hits b{font:400 1.25rem/1 var(--show);text-align:right}
+.bt-card .hits u{height:.72rem;background:#1e1b4524}
+.bt-card .hits i{display:block;height:100%;background:var(--c)}
+.bt-card .hits .why{margin-top:.25rem;font-weight:700}
+
+/* a telephone on its side: everything in one picture, nothing to scroll for */
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+.bt-card{gap:.5rem;padding-top:.7rem;padding-bottom:.7rem}
+.bt-card .shout{font-size:3.1rem;margin:0 0 .1rem -.1rem}
+.bt-card .score b{font-size:1.6rem}
+.bt-card .run{grid-template-columns:none;grid-auto-flow:column;gap:0 .8rem;font-size:var(--t0)}
+.bt-card .run li{gap:.3rem}
+.bt-card .run:has(li:nth-child(4)) b{display:none}
+.bt-card .hits{grid-template-columns:1fr 1fr;gap:.25rem 1.2rem;font-size:var(--t0)}
+.bt-card .hits p:not(.why){grid-template-columns:auto auto;gap:.1rem .5rem}
+.bt-card .hits b{text-align:left}
+.bt-card .hits u{grid-column:1/-1;height:.5rem}
+.bt-card .hits .why{grid-column:1/-1;margin:0;font-size:1.05rem}
+.bt-card .got{margin:.1rem 0 .3rem;gap:.35rem}
+.bt-card .coins .n{font-size:1.7rem}
+.bt-card .bond{--cs:1.7rem}
+}
+
+/* stop for a moment */
+.halt{position:absolute;inset:0;display:grid;place-content:center;justify-items:start;gap:.8rem;background:#1e1b4566}
+.halt h2{margin:0 0 .4rem;font-size:var(--t5);color:var(--cream);transform:rotate(var(--lean))}
+.halt button{font-size:1.45rem;min-height:3.3rem}
+.halt button:focus{--s:var(--slab-butter);outline:0;transform:translateX(.28rem)}
+.halt button:focus::after{opacity:1}
+.bt .ttl{position:absolute;left:50%;top:clamp(.8rem,3vh,1.8rem);margin:0;font:400 1.35rem/1 var(--show);transform:translate(-50%,-.5rem);opacity:0;transition:opacity .15s,transform .15s;text-shadow:0 .07em 0 var(--ink),.05em 0 0 var(--ink),-.05em 0 0 var(--ink),0 -.05em 0 var(--ink)}.bt .ttl.on{opacity:1;transform:translate(-50%,0)}
+/* the name of the arena, before the first rip */
+.bt .gnd{position:absolute;left:38%;top:clamp(2.6rem,8vh,4.6rem);margin:0;text-align:center;opacity:0;transform:translate(-50%,-.7rem) rotate(-1.4deg);transition:opacity .16s,transform .2s var(--in);text-shadow:0 .07em 0 var(--ink),.05em 0 0 var(--ink),-.05em 0 0 var(--ink),0 -.05em 0 var(--ink)}
+.bt .gnd.on{opacity:1;transform:translate(-50%,0) rotate(-1.4deg)}
+.bt .gnd b{display:block;font:400 clamp(2.2rem,5vw,3.8rem)/1 var(--show);color:var(--butter);white-space:nowrap;text-shadow:0 .1em 0 var(--ink),.045em 0 0 var(--ink),-.045em 0 0 var(--ink),0 -.045em 0 var(--ink),.04em .04em 0 var(--ink),-.04em .04em 0 var(--ink),.04em -.04em 0 var(--ink),-.04em -.04em 0 var(--ink)}
+.bt .gnd span{font:700 var(--t1,1.05rem)/1.3 var(--text)}
+@media(max-aspect-ratio:1/1){.bt .sd{width:44vw}.bt .who small{display:none}.bt .nm{font-size:1.15rem}.bt-card{top:auto;width:100vw;padding:1.4rem}.bt-card::before{width:104vw;top:auto;height:66vh;background-color:var(--cream)}}
+/* a telephone on its side: the names of the two Lil Rippers have the line to themselves */
+@media(max-width:1000px){.bt .who small{display:none}.bt .nm{font-size:1.2rem}}
+
+/* ---- a telephone: health in the upper corners, thumbs in the lower ones. Sizes in px, a thumb does not grow with the text */
+.bt{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+.bt.touch .sd{width:min(29rem,35vw,(50vw - max(var(--sl),var(--sr)) - .9rem - 24px)/1.3);bottom:auto;top:calc(var(--st) + .6rem)}
+.bt.touch .sd.l{left:calc(var(--sl) + .9rem);transform:rotate(-.8deg);transform-origin:0 0}
+.bt.touch .sd.r{right:calc(var(--sr) + .9rem);transform:rotate(.8deg);transform-origin:100% 0}
+.bt.touch .hp{height:1.9rem}
+.bt.touch .ttl{top:calc(var(--st) + 62px)}
+.bt.touch .gnd{left:50%;top:calc(var(--st) + 88px)}
+.bt.touch .hint{bottom:calc(var(--sb) + .35rem)}
+.bt.touch :is(.why,.les){bottom:calc(var(--sb) + 10px)}
+.bt.touch .why{font-size:19px}
+.bt.touch .les{left:calc(50% - 9px);bottom:calc(var(--sb) + 5px);padding:6px 9px 6px 8px;gap:4px 8px}
+.bt.touch .les b{font-size:min(19px,2.25vw)}
+.bt.touch .les .dots i{width:8px;height:8px}
+/* a thumb has to find it */
+.bt.touch .skip{left:calc(50% - 27px);top:calc(var(--st) + 6px);width:54px;height:48px;padding:0;display:grid;place-items:center;font-size:15px;transform:translateX(-100%)}
+.bt.touch.faced :is(.sd,.stop,.skip,.t-shout,.t-special,.heat2,.hint){visibility:hidden}
+.bt.touch .skip::before,.bt.touch .skip::after{inset:7px 0!important}
+.bt.touch .mv{display:none}
+.bt .stop,.bt .thumbs{display:none}
+.bt.touch .stop{display:grid;place-items:center;position:absolute;left:50%;top:calc(var(--st) + 6px);width:48px;height:48px;min-height:0;margin-left:-24px;padding:0;border-radius:50%;pointer-events:auto;transform:none;background:none;color:var(--cream)}
+.bt .stop::before{inset:7px;border:0;border-radius:50%;background:#1e1b45c4;box-shadow:inset 0 0 0 2px var(--cream)}
+.bt .stop::after,.bt .stop:is(:hover,:focus,:focus-visible)::after{z-index:auto;content:'';width:12px;height:14px;opacity:1;position:static;background:none;border:solid var(--cream);border-width:0 4px;transform:none;animation:none}
+.bt.touch .thumbs{display:block;position:absolute;inset:0;opacity:0;transition:opacity .12s;font:400 15px/1 var(--show);color:var(--cream);text-align:center}
+.bt.touch .thumbs.on{opacity:1}
+.thumbs u,.thumbs s{position:absolute;border-radius:50%;text-decoration:none}
+.thumbs .stick{opacity:.4}
+/* blocking, or left helpless by it */
+.thumbs.none .stick,.thumbs.none [class^=t-]{opacity:.22!important}
+.thumbs.none .t-guard{opacity:.62!important}
+.bt .keys .none li:nth-child(n){opacity:.25}
+.thumbs .stick.on{opacity:.8}
+.thumbs .stick.down{opacity:1}
+.thumbs u{left:calc(var(--sl) + 26px);bottom:calc(var(--sb) + 26px);width:112px;height:112px;background:#1e1b4570;box-shadow:inset 0 0 0 3px var(--cream)}
+.thumbs s{left:calc(var(--sl) + 57px);bottom:calc(var(--sb) + 57px);width:50px;height:50px;background:var(--cream);box-shadow:0 0 0 3px var(--ink)}
+/* the same as the arrow on the floor: now, too late, and too far. Yellow is for now alone: a finger on it changes nothing */
+.thumbs .stick.best s{background:#ffdc5e;box-shadow:0 0 0 3px var(--ink),0 0 0 7px #ffdc5e}
+.thumbs .stick.hot s{background:#d3122b;box-shadow:0 0 0 3px var(--ink)}
+.thumbs .stick.hot u{background:#d3122b66;box-shadow:inset 0 0 0 5px #ff5a3c;animation:bt-shiver .07s steps(2) infinite}
+@keyframes bt-shiver{from{margin:0 0 0 -2px}to{margin:0 0 0 2px}}
+.calm .thumbs .stick.hot u{animation:none}
+/* the lesson: the finger on the stick shows the way, the button that is meant glows */
+.thumbs em{position:absolute;left:calc(var(--sl) + 51px);bottom:calc(var(--sb) + 42px);height:62px;display:none;pointer-events:none}
+.thumbs em kbd{margin:0;display:block;padding:0;line-height:0}
+.thumbs em svg{width:62px;height:62px;overflow:visible}
+.thumbs .stick.glow{opacity:1}
+.thumbs .stick.glow u{animation:bt-halo .55s ease-in-out infinite alternate}
+.thumbs .stick.glow:not(.down) em{display:block}
+.thumbs .stick.glow:not(.down) :is(em,s){animation:bt-push 1.3s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes bt-push{0%,12%{transform:none}48%,82%{transform:translate(var(--dx),var(--dy))}100%{transform:none}}
+.thumbs [class^=t-].glow{opacity:1;overflow:visible;color:var(--ink);background:var(--butter);animation:bt-halo .4s ease-in-out infinite alternate}
+.thumbs [class^=t-].glow i{display:none}
+.thumbs [class^=t-].glow b{opacity:1;text-shadow:none}
+@keyframes bt-halo{from{box-shadow:0 0 0 3px #1e1b45,0 0 0 4px #ffd56b00}to{box-shadow:0 0 0 3px #1e1b45,0 0 0 13px #ffd56bcc}}
+.thumbs .up{position:absolute;right:calc(var(--sr) + 16px);bottom:calc(var(--sb) + 18px);width:92px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.thumbs [class^=t-]{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;width:92px;height:50px;border-radius:25px;background:#1e1b45c4;box-shadow:0 0 0 2.5px #1e1b45;opacity:.62}
+.thumbs [class^=t-]:not(.on)::after{opacity:.45}
+.thumbs [class^=t-]:not(.on) b{opacity:.75}
+.thumbs [class^=t-]::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2.5px var(--cream)}
+.thumbs .t-main{height:92px;border-radius:50%;font-size:20px}
+.thumbs .t-special{height:62px;border-radius:24px;overflow:visible;font-size:19px}
+.thumbs .t-shout{height:54px;border-radius:27px;font-size:18px;margin-bottom:6px}
+.thumbs .t-guard{position:absolute;right:calc(var(--sr) + 118px);bottom:calc(var(--sb) + 14px);width:72px;height:72px;border-radius:50%;font-size:17px}
+.thumbs i{position:absolute;inset:0;transform-origin:50% 100%;background:#fff1d673}
+.thumbs b{position:relative;font-weight:400;text-shadow:0 .08em 0 var(--ink),.07em 0 0 var(--ink),-.07em 0 0 var(--ink),0 -.07em 0 var(--ink)}
+.thumbs .on:not(.stick){opacity:1}
+/* dash: dark while it fills up, then all of it bright, with a jump */
+.thumbs .t-main i{background:#ffd56b8c}
+.thumbs .t-main:not(.wait,.glow).on{color:var(--ink);background:var(--cream);animation:bt-ready .26s var(--in)}
+.thumbs .t-main:not(.wait) i{display:none}
+.thumbs .t-main:not(.wait).on b{text-shadow:none}
+@keyframes bt-ready{from{transform:scale(1.2);box-shadow:0 0 0 2.5px #1e1b45,0 0 0 14px #fff8e8}}
+.thumbs .t-special.on{color:var(--ink);background:var(--butter)}
+.thumbs .t-special.on b{text-shadow:none}
+/* both chunks: it bristles, and the word is larger */
+.thumbs .t-special::before{content:'';position:absolute;z-index:-2;inset:-10px -15px;opacity:0;background:var(--red,#f2552c);clip-path:polygon(0 50%,8% 38%,2% 20%,15% 20%,20% 3%,32% 13%,42% 0,51% 12%,62% 0,70% 13%,83% 4%,86% 20%,99% 22%,92% 38%,100% 52%,92% 63%,98% 80%,85% 80%,79% 97%,68% 87%,58% 100%,49% 88%,37% 100%,30% 87%,17% 96%,14% 80%,1% 78%,8% 62%)}
+.thumbs .t-special.big{background:none;box-shadow:none;font-size:19.5px;isolation:isolate}
+.thumbs .t-special.big::before{opacity:1;animation:bt-bristle .5s ease-in-out infinite alternate}
+.thumbs .t-special.big::after{z-index:-1;inset:-2px -6px;border-radius:26px;background:#fff8e8;box-shadow:inset 0 0 0 3px var(--ink)}
+.thumbs .t-special.big.down::after{background:var(--butter)}
+.thumbs .heat2{position:relative;z-index:1}
+@keyframes bt-bristle{from{transform:scale(.95)}to{transform:scale(1.04)}}
+.calm .thumbs .t-special.big::before{animation:none}
+/* used up: gone for this match, not waiting */
+.thumbs .t-shout.spent{opacity:.55;background:none;box-shadow:none}
+.thumbs .t-shout.spent::after{box-shadow:none;border:2px dashed var(--cream);opacity:.6}
+.thumbs .t-shout.spent i{display:none}
+.thumbs .t-shout.spent b{opacity:.8;text-decoration:line-through;text-decoration-thickness:3px}
+.thumbs .down:not(.stick){opacity:1;color:var(--ink);transform:scale(.93)}
+.thumbs .t-special.down{background:var(--butter)}
+.thumbs .down:not(.stick) i{background:var(--butter);transform:none!important}
+.thumbs .down:not(.stick) b{text-shadow:none}
+.bt.touch .hint.drag svg{animation:bt-drag 1.5s ease-in-out infinite}
+@keyframes bt-drag{0%,15%{transform:none}50%,70%{transform:translate(.8rem,-.25rem) rotate(8deg)}100%{transform:none}}
+.calm .bt .hint.drag svg{animation:none}

@@ -1,0 +1,40 @@
+// The three cups. Plain data, no imports. The ids are only ids: what people read is the name, and it names no place.
+//   arenas: what a cup is played on, one for each round. In a cup with more than three the seed picks three (bracket.js, arenaOf)
+//   coins: for going out in round one, in the semi-final, in the final, and for winning. On top of what each battle pays
+export const CUPS = [
+  {
+    id: 'alley',
+    name: 'First Cup',
+    needs: null,
+    arenas: ['round', 'hill', 'twin'],
+    coins: [10, 25, 45, 90],
+    colour: '#f2552c',
+  },
+  {
+    id: 'harbour',
+    name: 'Big Cup',
+    needs: 'alley',
+    arenas: ['round', 'deep', 'hill', 'gaps', 'track'],
+    coins: [20, 50, 90, 180],
+    colour: '#3f4bd1',
+  },
+  {
+    id: 'summit',
+    name: 'Top Cup',
+    needs: 'harbour',
+    arenas: ['deep', 'hill', 'gaps', 'track', 'twin'],
+    coins: [40, 90, 160, 350],
+    colour: '#8a4fe0',
+  },
+];
+/** the two tips that do best on a ground, measured (docs/notes/cup.md). For the board: a few words before every round */
+export const LIKES = {
+  round: ['cone', 'marble'],
+  deep: ['rubber', 'cone'],
+  hill: ['rubber', 'flat'],
+  gaps: ['rubber', 'cone'],
+  track: ['flat', 'wheel'],
+  twin: ['spring', 'marble'],
+};
+export const cupOf = (id) => CUPS.find((c) => c.id === id) || CUPS[0];
+export const ROUNDS = ['Round 1', 'Semi-final', 'Final'];

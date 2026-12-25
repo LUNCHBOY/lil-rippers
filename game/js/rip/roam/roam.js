@@ -1,0 +1,482 @@
+// Walking about: the player's own body in whatever place app.visit gives, with the engine's movement and camera, the one hint, doors and pause.
+//
+//   app.go('roam', { at: 'alley', door })      in front of that door, looking out of it
+//   app.go('roam', { at, stand: { x, y, z, yaw } })     exactly there (after a battle)
+//   app.go('roam', { door })                            the same, and the door knows where it is: what the other screens say when they are left
+//   app.go('roam')                                      where you last were: in front of the door you went through, or where you stood
+//   app.screen.me   { x, y, z, yaw, vx, vz, move, person, way }     you, small and plain. Walker (walker.js) draws one of these
+//
+// body.js the simulation of you    view.js the camera    hands.js keys, mouse, controller, thumbs    near.js what is meant (maths)
+// walker.js draws anybody who walks    wipe.js between two places
+// hint.js the hint    note.js coins and who is active, when they changed    buddy.js your Lil Ripper on the belt    ground.js steps and dust
+// Pause is the ui agent's menu over the picture (ui/menu.js): battle, cup, box, shop, online, settings
+import { personOf } from '../../cast/index.js';
+import { el } from '../../ui/el.js';
+import { BTN } from '../../sim/input.js';
+import { MOVE } from '../../sim/state.js';
+import { canUp } from '../../sim/mover.js';
+import { angleDiff } from '../../util.js';
+import { save, play } from '../ui/deps.js';
+import { CITIES } from '../screens.js';
+import { dress } from '../ui/shell.js';
+import { openMenu } from '../ui/menu.js';
+import { Body } from './body.js';
+import { View } from './view.js';
+import { Hands } from './hands.js';
+import { Hint } from './hint.js';
+import { Buddy } from './buddy.js';
+import { Note } from './note.js';
+import { Ground } from './ground.js';
+import { awake, fit, before, openView, whereTo } from './near.js';
+import { wipe } from './wipe.js';
+import { keep, rooms, warm } from './ahead.js';
+import { Turning } from './mine.js';
+import { Mates } from './mates.js';
+import { current, onsay } from '../net/screen.js';
+/** what a door says. A door may bring its own `name` */
+const WORDS = {
+    shop: 'Shop',
+    home: 'Home',
+    cup: 'Cup',
+    online: 'Friends',
+    alley: 'Out',
+    bench: 'Bench',
+    box: 'Box',
+    leave: 'Leave',
+  },
+  /** the colour of the stroke that takes you there */
+  COLOUR = {
+    shop: '#f2552c',
+    home: '#ffd56b',
+    cup: '#3f4bd1',
+    online: '#8fe3cf',
+    alley: '#ff7a59',
+    bench: '#8fe3cf',
+    box: '#e8447a',
+  };
+/** where you were, for as long as the page is open */
+export const last = { at: null, door: null, stand: null };
+/** the places whose paints and people are ready */
+const seen = new WeakSet();
+export default (app) => {
+  let S = null,
+    dead = false,
+    opened = false, // the stroke we came under is off the picture, or on its way. Until then it is ours; a later one belongs to whoever put it there
+    doing = '', // '' walking, 'going' through a door, 'menu' lies over it, 'out': you look at your Lil Ripper, 'off' to a battle
+    wanted = null, // what the hint is about: { kind: 'door' | 'touch' | 'folk' | 'mate', id, words, it }
+    shy = null, // the door you have just come out of: it keeps quiet until you leave it or turn round to it
+    walked = 0,
+    idle = 0,
+    still = 0,
+    tip = '';
+  const out = { b: 0, mx: 0, mz: 0, yaw: 0, pitch: 0 },
+    offer = { kind: '', id: '', words: '', it: null, act: '' };
+  const screen = {
+    get me() {
+      return S?.body.me;
+    },
+    get body() {
+      return S?.body;
+    },
+    get view() {
+      return S?.view;
+    },
+    get folk() {
+      return S?.folk;
+    },
+    /** [[id, door], ..] the ones that lead somewhere */
+    get doors() {
+      return S?.doors;
+    },
+    /** the small helpers, for whoever measures */
+    get parts() {
+      return S;
+    },
+    get layer() {
+      return S?.layer;
+    },
+    get town() {
+      return S?.town;
+    },
+    /** scenes may put a function here that says what the hands do */
+    steer: null,
+    get near() {
+      return wanted;
+    },
+    async enter(o = {}) {
+      try {
+        await screen.come(o);
+      } catch (e) {
+        // what went wrong is written on the page: it must not be painted over
+        if (!dead) wipe.gone();
+        throw e;
+      }
+    },
+    async come(o) {
+      const data = save().data;
+      if (!save().active?.()) return app.go('start');
+      wipe.with = () => {
+        const r = save().active?.();
+        return r ? Turning.of(app, r).card() : null;
+      };
+      dress();
+      if (!wipe.on && !app.hold) await wipe.shut(app);
+      else wipe.cover();
+      if (dead) return;
+      // the bench says it comes from the box, whoever opened it
+      const came = o.door === 'box' && last.door === 'bench' ? 'bench' : o.door,
+        at = whereTo({ at: o.at, door: came }, last);
+      if (app.place?.name !== at)
+        try {
+          await app.visit(at, o.spot);
+        } catch (e) {
+          if (at === 'home') throw e;
+          console.warn(`${at}:`, e.message);
+          await app.visit('home');
+        }
+      if (dead) return;
+      const place = app.place,
+        fresh = !seen.has(place),
+        same = last.at === place.name,
+        layer = el('div.roam'),
+        learned = (data.settings.learned ||= {}),
+        person = personOf(data.who);
+      app.ui.replaceChildren(layer);
+      keep(app.R);
+      // unseen until everything is there, or the pictures under the stroke ask for one shader after the other
+      if (fresh) place.group.visible = false;
+      const body = new Body(app, person),
+        view = new View(app),
+        hint = new Hint(layer, learned, press),
+        doors = Object.entries(place.doors || {}).filter(([, d]) => d.go);
+      S = {
+        body,
+        view,
+        hint,
+        doors,
+        place,
+        layer,
+        name: save().active().name,
+        folk: null,
+        solid: [],
+      };
+      S.hands = new Hands(app, { view, press, layer });
+      S.buddy = new Buddy(app, body, view, save().active());
+      S.ground = new Ground(app, body, S.hands);
+      S.note = new Note(app, layer, save());
+      // in a room with friends: they walk about here too
+      if (current()) {
+        S.mates = new Mates(app, place, layer, current(), { me: body.me });
+        S.mates.onnew = (person) => S?.folk?.without?.(person);
+        onsay((text) => S?.mates?.say(text));
+      }
+      // where you stand
+      const id = came || (!o.stand && same ? last.door : null),
+        door = doors.find(([k]) => k === id)?.[1],
+        spot = o.stand || (door && before(door)) || (same && last.stand) || place.spawn || place.spots.main;
+      body.put(spot.x, spot.y ?? app.phys.ground(spot.x, 1.5, spot.z, 0, 'crew'), spot.z, spot.yaw || 0);
+      if (door) shy = id;
+      last.at = place.name;
+      last.door = last.stand = null;
+      const me = body.me;
+      view.yaw = openView(me.yaw, (a) => app.phys.ray(me.x, me.y + 1.2, me.z, Math.sin(a), 0, Math.cos(a), 12, 0, 0.1, 'view')); // prettier-ignore
+      app.focus.visible = true;
+      if (CITIES.includes(place.name))
+        import('../tour/town.js')
+          .then((m) => {
+            if (!dead) S.town = m.join(app, screen, o);
+          })
+          .catch((e) => console.warn('no tour yet:', e.message));
+      const people = import('../folk/folk.js')
+        .then((m) => {
+          if (dead || (view.house && !place.folk)) return;
+          S.folk = new (m.default || m.Folk)(app, place, { me });
+          for (const q of S.mates?.by.values() || []) if (q.w) S.folk.without(q.w.who);
+        })
+        .catch((e) => console.warn('no folk yet:', e.message));
+      screen.update(1e-3);
+      if (fresh) {
+        await first(people);
+        if (dead) return;
+        seen.add(place);
+      }
+      S.buddy.rehearse(true);
+      S.first = 3;
+      opened = true;
+      wipe.open(app);
+    },
+    update(dt) {
+      if (!S || !(dt > 0)) return;
+      const { body, view, hands, place, folk } = S,
+        me = body.me,
+        h = screen.steer?.(dt) || hands.read(dt);
+      out.b = h.b;
+      out.mx = h.mx;
+      out.mz = h.mz;
+      out.yaw = view.yaw;
+      out.pitch = view.pitch;
+      if (doing === 'going') steer(S.to);
+      if (doing === 'out' && (h.mx || h.mz || h.b & BTN.JUMP)) S.buddy.away();
+      if (doing === 'out') {
+        out.b = out.mx = out.mz = 0;
+        if (!S.buddy.out) doing = '';
+      }
+      if (S.aside && (h.mx || h.mz || h.b & BTN.JUMP)) {
+        S.aside.end(0.4);
+        S.aside = null;
+      }
+      if (S.first && !--S.first) S.buddy.rehearse(false);
+      // the pictures for the stroke, when they are missing: one now and then, while you stand still
+      if (!h.mx && !h.mz && body.p.mode === MOVE.GROUND && Math.hypot(me.vx, me.vz) < 0.1 && ++still % 12 === 0) Turning.of(app, save().active()).more(); // prettier-ignore
+      if (doing !== 'menu') {
+        body.solid = folk?.solid || S.solid;
+        if (body.step(dt, out)) hands.seen();
+        walked += Math.hypot(me.vx, me.vz) * dt;
+      }
+      place.update?.(dt, app.cam.position);
+      try {
+        folk?.update(dt, me);
+      } catch (e) {
+        // the walk goes on without them
+        console.error(e);
+        S.folk = null;
+        if (wanted?.kind === 'folk') wanted = null;
+      }
+      if (!S.folk) S.solid.length = 0;
+      S.mates?.update(dt, S.folk?.solid || S.solid);
+      if (doing !== 'menu') {
+        S.buddy.update(dt);
+        S.ground.update(dt);
+        S.note.update(dt);
+        view.follow(dt, body.a, body.p, S.buddy.toy.root);
+        if (S.folk) view.others(S.folk.people, dt, me);
+      }
+      app.focus.position.copy(body.a.pos);
+      if (doing) return void (doing === 'out' && S.hint.show(null));
+      S.town?.update(dt);
+      look();
+      say(dt, h);
+    },
+    leave() {
+      dead = true;
+      // left while it was still being made
+      if (S?.place === app.place) S.place.group.visible = true;
+      if (!opened) wipe.gone(); // still on the way in: nobody would open it. The next screen puts its own there after this
+      if (!S) return;
+      const me = S.body.me;
+      last.stand = { x: me.x, y: me.y, z: me.z, yaw: me.yaw };
+      const m = S.menu;
+      S.menu = null;
+      m?.close();
+      S.town?.leave();
+      S.mates?.dispose();
+      onsay(null);
+      S.buddy.dispose();
+      S.ground.dispose();
+      if (S.folk) S.view.shown(S.folk.people);
+      S.folk?.leave();
+      S.hands.dispose();
+      S.view.dispose();
+      S.body.dispose();
+      S.layer.remove();
+      S = null;
+    },
+  };
+  /** nobody has been here yet: people and paints while the stroke still covers it, so that nothing has to be made while you run */
+  async function first(people) {
+    const { place, body, hands } = S;
+    doing = 'wait';
+    hands.live = false;
+    const show = (on) => [place.group, S.folk?.root, body.a.root].forEach((q) => q && (q.visible = on));
+    show(false);
+    await people;
+    if (dead) return;
+    show(false);
+    const { folk } = S,
+      t = performance.now();
+    while (folk?.wanted?.length && performance.now() - t < 2500) {
+      // nothing moves here but the stroke, and that does without us
+      for (const u = performance.now(); folk.wanted.length && performance.now() - u < 150; ) folk.arrive(body.me);
+      await new Promise((ok) => setTimeout(ok));
+      if (dead) return;
+    }
+    rooms(place);
+    await warm(app, [place.group, folk?.root, body.a.root, S.ground.mesh]);
+    if (dead) return;
+    show(true);
+    doing = '';
+    hands.wake();
+  }
+  /** the way through a door: a step towards it by itself */
+  function steer(d) {
+    const me = S.body.me,
+      a = Math.atan2(d.x - me.x, d.z - me.z);
+    out.b = BTN.FACE;
+    out.mx = 0;
+    out.yaw = Math.hypot(d.x - me.x, d.z - me.z) > 0.3 ? a : d.yaw + Math.PI;
+    out.mz =
+      Math.hypot(d.x - me.x, d.z - me.z) > (d.thing ? 0.9 : 0.35) && Math.abs(angleDiff(me.yaw, a)) < 1 ? 0.38 : 0;
+  }
+  /** the one thing that is meant right now */
+  function look() {
+    const me = S.body.me,
+      { place, folk } = S;
+    let best = Infinity,
+      kind = '';
+    const is = (k, id) => wanted?.kind === k && wanted.id === id,
+      take = (k, id, it, words, f) => {
+        if (f >= best) return;
+        best = f;
+        kind = offer.kind = k;
+        offer.id = id;
+        offer.it = it;
+        offer.words = words;
+        offer.act = '';
+      };
+    for (const [id, d] of S.doors) {
+      const f = fit(me, d.x, d.y || 0, d.z, d.r || 1.3, is('door', id));
+      if (shy === id) {
+        if (awake(me, d)) shy = null;
+        else continue;
+      }
+      take('door', id, d, d.name || WORDS[id] || id, f);
+    }
+    for (const t of place.touch || []) take('touch', t.id, t, t.words || '', fit(me, t.x, t.y - 0.6, t.z, t.r || 1.1, is('touch', t.id)) + 0.1); // prettier-ignore
+    const who = S.folk && folk.near(me);
+    if (who) {
+      // somebody who passes by does not take a door out of your hand. Whoever you are talking with stays the one you mean
+      const p = folk.of?.(who.who)?.s,
+        f =
+          who.act === 'battle' || !p
+            ? -0.3
+            : Math.min(1.2, fit(me, p.x, p.y || 0, p.z, 1.6, is('folk', who.who)) + 0.25);
+      take('folk', who.who, who, who.words, f);
+      if (kind === 'folk') offer.act = who.act;
+    }
+    const pal = S.mates?.near((x, y, z, r, was) => fit(me, x, y, z, r, was), wanted?.kind === 'mate' ? wanted.id : 0);
+    if (pal) {
+      take('mate', pal.id, pal, pal.words, pal.f);
+      if (kind === 'mate') offer.act = pal.wait ? 'wait' : '';
+    }
+    wanted = kind ? offer : null;
+  }
+  /** the hint, or, when nothing is near and you seem to be waiting, one thing you have not done yet */
+  function say(dt, h) {
+    const { hint, hands, body } = S,
+      moving = h.mx || h.mz;
+    if (walked > 5 && !hint.known('run')) hint.used('run');
+    if (h.b & BTN.JUMP && !S.jumped) hint.used('jump');
+    S.jumped = !!(h.b & BTN.JUMP);
+    // both hands are on an edge: only that counts
+    const hang = body.p.mode === MOVE.HANG;
+    if (S.hung && !hang) hint.used(body.p.mode === MOVE.MANTLE ? 'up' : 'let');
+    S.hung = hang;
+    if (hang) {
+      idle = 0;
+      return canUp(body.sim, body.p) ? hint.show('up', 'Up', hands.device) : hint.show('let', 'Let go', hands.device);
+    }
+    if (h.b & BTN.SPRINT && moving && body.p.mode === 0) hint.used('sprint');
+    if (wanted) return void ((idle = 0), hint.show('use', wanted.words, hands.device));
+    idle += dt;
+    const next = !hint.known('run') ? 'run' : hands.device !== 'pad' && hands.device !== 'touch' && !hands.locked && !hint.known('look') ? 'look' : !hint.known('jump') ? 'jump' : !hint.known('sprint') ? 'sprint' : walked > 30 && !hint.known('ripper') ? 'ripper' : ''; // prettier-ignore
+    if (hands.locked || hands.looked > 600) hint.used('look');
+    if (next !== tip) (tip = next), (idle = Math.min(idle, 0));
+    if (tip && idle > (tip === 'run' ? 0.8 : 2.5))
+      hint.show(tip, { run: 'Run', look: 'Look', jump: 'Jump', sprint: 'Sprint', ripper: S.name }[tip], hands.device); // prettier-ignore
+    else hint.show(null);
+  }
+  async function go(id, d) {
+    doing = 'going';
+    S.to = d;
+    S.hint.show(null);
+    play('open');
+    last.door = id;
+    const t0 = d.open && app.each((dt) => d.open(Math.min(1, (S.slid = (S.slid || 0) + dt / 0.32)))),
+      [name, o] = d.go;
+    let n = 0;
+    await new Promise((ok) => {
+      const stop = app.each((dt) => (n += dt) > (d.thing ? 0.06 : 0.1) && (stop(), ok()));
+    });
+    if (dead) return;
+    await wipe.shut(app, COLOUR[id] || '#b9a5e8');
+    if (dead) return;
+    t0?.();
+    await app.go(name, { ...o });
+    d.open?.(0);
+    wipe.open(app);
+  }
+  async function battle(id) {
+    doing = 'off';
+    S.hint.show(null);
+    play('pick');
+    await wipe.shut(app, '#f2552c');
+    if (dead) return;
+    await S.folk.battle(id);
+    wipe.open(app);
+  }
+  /** seen from behind you hide whoever you talk to: the camera steps to the side with more room, until you move on */
+  function beside(id) {
+    const at = S.folk.of?.(id)?.s,
+      { me, a } = S.body,
+      { phys } = app;
+    if (!at || S.aside?.alive) return;
+    const x = (me.x + at.x) / 2,
+      z = (me.z + at.z) / 2,
+      y = me.y + 0.35 + 0.55 * Math.max(a.tall, 1.2),
+      to = Math.atan2(at.x - me.x, at.z - me.z);
+    let best = 0,
+      yaw = 0;
+    // still a little from behind you, so that the picture does not turn round
+    for (const t of [Math.PI - 1.05, Math.PI + 1.05, Math.PI - 1.45, Math.PI + 1.45]) {
+      const w = to + t,
+        off = Math.abs(angleDiff(S.view.yaw + Math.PI, w)),
+        d = Math.min(2.5, phys.ray(x, y, z, Math.sin(w), 0, Math.cos(w), 3, phys.now, 0.2, 'view')) - off * 0.35;
+      if (d > best) (best = d), (yaw = w);
+    }
+    if (best < 0.9) return;
+    const far = Math.min(2.5, phys.ray(x, y, z, Math.sin(yaw), 0, Math.cos(yaw), 3, phys.now, 0.2, 'view'));
+    S.aside = S.view.rig.request({ from: { x: x + Math.sin(yaw) * far, y: y + 0.1, z: z + Math.cos(yaw) * far }, look: { x, y: y - 0.12, z }, fov: 52, blend: { in: 0.45, out: 0.45 }, maxTime: 7, priority: 1 }); // prettier-ignore
+  }
+  function press(what) {
+    if (!S || doing === 'going' || doing === 'off') return;
+    if (what === 'pause') return menu();
+    if (what === 'ripper' && doing !== 'menu') {
+      if (S.buddy.take()) (doing = S.buddy.out ? 'out' : ''), S.hint.used('ripper') && save().touch?.(), play('open');
+      return;
+    }
+    if (doing) return;
+    if (what !== 'use' || !wanted) return;
+    if (S.hint.used('use')) save().touch?.();
+    const { kind, id, it, act } = wanted;
+    if (kind === 'door') go(id, it);
+    else if (kind === 'touch') it.act?.();
+    else if (kind === 'mate') act === 'wait' || (play('pick'), S.mates.dare(id));
+    else if (act === 'battle') battle(id);
+    else {
+      S.folk.talk(id);
+      beside(id);
+    }
+  }
+  function menu() {
+    if (doing === 'menu') return;
+    if (doing === 'out') S.buddy.away();
+    doing = 'menu';
+    S.ground.hush();
+    S.hands.live = false;
+    S.hands.free();
+    S.hint.show(null);
+    S.layer.classList.add('under');
+    S.menu = openMenu(app, {
+      // the door you stand at has the focus
+      door: wanted?.kind === 'door' ? wanted.id : undefined,
+      onClose() {
+        if (!S?.menu) return;
+        S.menu = null;
+        doing = '';
+        S.layer.classList.remove('under');
+        S.hands.wake();
+      },
+    });
+  }
+  return screen;
+};

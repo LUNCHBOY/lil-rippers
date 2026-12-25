@@ -1,0 +1,155 @@
+// Who is playing, and how each of them likes it: settings per person, and games for up to 8 people on one computer.
+// Mixed into Game.prototype by game.js, so `this` is the game.
+import * as Snd from './audio.js';
+import { esc } from './ui.js';
+import { traitOf } from './ball.js';
+import { CAST, LINE, personOf, others } from './cast/index.js';
+import { known } from './net/cast.js';
+export const MOST = 8;
+const AIM = ['Slow', 'Normal', 'Fast'],
+  AIMS = [0.6, 1, 1.6];
+// every helper starts switched off: the player does it themselves
+const SETS = [
+  ['run', 'Auto-run', 'Moves you under the ball', 'Auto-run'],
+  ['cam', 'Follow ball', '', 'Follow ball'],
+  ['watch', 'Watch others', '', 'Watch others'],
+];
+const pockets = (g) => g.save.balls.filter((b) => b.state === 'pocket');
+export const Players = {
+  /** the settings of whoever is playing right now */
+  prefs() {
+    const p = this.match?.pl;
+    return (p?.human && p.set) || (this.save.auto ||= {});
+  },
+  auto(k) {
+    return !!this.prefs()[k];
+  },
+  aimSpeed() {
+    return AIMS[this.prefs().aim ?? 1];
+  },
+  setRows() {
+    const s = this.prefs();
+    return `<ul class="sets">${SETS.map(
+      ([k, t, d]) =>
+        `<li><div><b>${t}</b>${d ? `<p>${d}</p>` : ''}</div><button data-s="${k}" role="switch" aria-checked="${!!s[k]}" aria-label="${t}">${s[k] ? 'On' : 'Off'}</button></li>`,
+    ).join(
+      '',
+    )}<li><div><b>Aim speed</b></div><button data-aim aria-label="Aim speed">${AIM[s.aim ?? 1]}</button></li></ul>`;
+  },
+  bindRows(e) {
+    const s = this.prefs(),
+      done = () => (this.persist(), Snd.sfx.tick());
+    e.querySelectorAll('[data-s]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const on = (s[b.dataset.s] = !s[b.dataset.s]);
+          b.textContent = on ? 'On' : 'Off';
+          b.setAttribute('aria-checked', on);
+          done();
+        }),
+    );
+    const a = e.querySelector('[data-aim]');
+    if (a)
+      a.onclick = () => {
+        s.aim = ((s.aim ?? 1) + 1) % 3;
+        a.textContent = AIM[s.aim];
+        done();
+      };
+  },
+  /** you are this person now. Whoever is playing cannot also be standing in the street */
+  youAre(who = personOf(this.save.who), playing = []) {
+    const street = [this.juno, this.teo],
+      ids = [who.id, personOf(this.save.who).id, ...playing];
+    this.you.be(who);
+    for (const k of street)
+      if (ids.includes(k.who.id)) {
+        const p = CAST.find((q) => !ids.includes(q.id) && !street.some((s) => s.who === q));
+        if (p) k.be(p);
+      }
+  },
+  /** the line-up: names, balls and settings, remembered for next time */
+  lineUp(kids = [], focus) {
+    const S = this.save,
+      P = (S.people ||= []);
+    while (P.length < 2) P.push({ name: '', set: {} });
+    const bag = pockets(this),
+      whoOf = (p, i) => personOf(known(p.who) || (i ? others(this.save.who, i).at(-1).id : this.save.who)),
+      ballOf = (p) => bag.find((b) => b.id === p.ball) || this.you.data || bag[0],
+      room = MOST - P.length,
+      ks = kids.slice(0, Math.max(0, room));
+    const e = this.openSheet(
+      `<div class="lineup"><h2>Players</h2><p>Lost balls stay lost</p><ol>${P.map(
+        (p, i) =>
+          `<li data-i="${i}"><div class="top"><input maxlength="12" value="${esc(p.name)}" placeholder="Player ${i + 1}" aria-label="Name of player ${i + 1}" autocomplete="off">${P.length > 2 ? `<button data-out aria-label="Remove player ${i + 1}">Remove</button>` : ''}</div><div class="chips"><button data-who aria-label="Character">Character: ${esc(whoOf(p, i).name)}</button><button data-ball aria-label="Ball">Ball: ${esc(ballOf(p)?.name || 'none')}</button><button data-speed>Aim: ${AIM[p.set.aim ?? 1]}</button>${SETS.map(([k, , , t]) => `<button data-k="${k}" aria-pressed="${!!p.set[k]}">${t}: ${p.set[k] ? 'On' : 'Off'}</button>`).join('')}</div></li>`,
+      ).join(
+        '',
+      )}</ol><div class="row">${P.length + ks.length < MOST ? '<button data-add>Add player</button>' : ''}${['juno', 'teo'].map((k) => (ks.includes(k) || P.length + ks.length < MOST ? `<button data-kid="${k}" aria-pressed="${ks.includes(k)}">${this[k].name}: ${ks.includes(k) ? 'In' : 'Out'}</button>` : '')).join('')}</div><div class="row"><button class="hot" data-go>Play</button></div><button class="txt" data-a="close">Back</button></div>`,
+    );
+    const redo = (to, kk = ks) => (this.persist(), Snd.sfx.tick(), this.lineUp(kk, to));
+    e.querySelectorAll('li[data-i]').forEach((li) => {
+      const i = +li.dataset.i,
+        p = P[i],
+        on = (q, f) => {
+          const b = li.querySelector(q);
+          if (b) b.onclick = () => (f(b), redo([i, q]));
+        };
+      li.querySelector('input').oninput = (ev) => (p.name = ev.target.value.trim());
+      on('[data-out]', () => P.splice(i, 1));
+      on('[data-speed]', () => (p.set.aim = ((p.set.aim ?? 1) + 1) % 3));
+      on('[data-who]', () => (p.who = LINE[(LINE.indexOf(whoOf(p, i)) + 1) % LINE.length].id));
+      on('[data-ball]', () => bag.length && (p.ball = bag[(bag.indexOf(ballOf(p)) + 1) % bag.length].id));
+      for (const [k] of SETS) on(`[data-k="${k}"]`, () => (p.set[k] = !p.set[k]));
+    });
+    const add = e.querySelector('[data-add]');
+    if (add) add.onclick = () => (P.push({ name: '', set: {} }), redo([P.length - 1, 'input']));
+    e.querySelectorAll('[data-kid]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const k = b.dataset.kid;
+          redo([-1, `[data-kid="${k}"]`], ks.includes(k) ? ks.filter((q) => q !== k) : [...ks, k]);
+        }),
+    );
+    e.querySelector('[data-go]').onclick = () => {
+      this.persist();
+      this.startMatch(
+        ks.map((k) => this[k]),
+        P.map((p, i) => ({ name: p.name || `Player ${i + 1}`, set: p.set, ball: ballOf(p), who: whoOf(p, i).id })),
+      );
+    };
+    if (focus) {
+      const box = focus[0] < 0 ? e : e.querySelector(`li[data-i="${focus[0]}"]`);
+      (box?.querySelector(focus[1]) || e.querySelector('[data-go]')).focus();
+    }
+  },
+  /** give the next player their own body, move and ball, once the last one is safely back in a hand */
+  handOver() {
+    const m = this.match,
+      p = m?.pl,
+      k = this.you;
+    if (!m?.pass || !p?.human || m.cur !== k || this.ui.open || k.pend || k.gift || this.charge >= 0) return;
+    if (k.st !== 'hand' && !(k.st === 'none' && !k.data)) return;
+    const bag = pockets(this),
+      b = bag.includes(p.ball) ? p.ball : k.data || bag[0];
+    if (!b) {
+      this.dropMatch();
+      this.ui.say(this.teo.name, 'No balls left.', 5);
+      return;
+    }
+    m.pass = false;
+    if (p.who && m.on !== p) {
+      if (m.on) m.on.meter = k.p.meter; // everybody fills their own
+      this.youAre(
+        personOf(p.who),
+        m.players.map((q) => q.who),
+      );
+      if (m.on) k.p.meter = p.meter || 0;
+      m.on = p;
+    }
+    if (p.ball && p.ball !== b) p.ball = b;
+    if (k.data === b) return;
+    k.equip(b);
+    k.a.hold = 1;
+    this.zone = null;
+    this.ui.say(p.name, `${b.name}. Let's go.`, 2.2);
+  },
+};

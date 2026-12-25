@@ -1,0 +1,141 @@
+import { clamp } from '../../util.js';
+import { Music } from './music.js';
+import { slices } from './samples.js';
+
+let live,
+  vol = 1,
+  quiet = false;
+const settings = () => globalThis.rip?.save?.data?.settings;
+// Keep only the cut samples, shared across live playback and offline cue checks.
+let bankReady;
+async function loadSamples(A) {
+  const response = await fetch(new URL('../../../audio/effects.mp3', import.meta.url));
+  if (!response.ok) throw Error('effects: ' + response.status);
+  const bank = await A.decodeAudioData(await response.arrayBuffer());
+  const samples = {};
+  for (const [name, [start, duration]] of Object.entries(slices)) {
+    const buf = A.createBuffer(1, Math.round(duration * bank.sampleRate), bank.sampleRate);
+    bank.copyFromChannel(buf.getChannelData(0), 0, Math.round(start * bank.sampleRate));
+    samples[name] = buf;
+  }
+  return samples;
+}
+export function build(A) {
+  const out = A.createGain(),
+    effects = A.createGain(),
+    limiter = A.createDynamicsCompressor();
+  limiter.threshold.value = -9;
+  limiter.knee.value = 8;
+  limiter.ratio.value = 8;
+  limiter.attack.value = 0.003;
+  effects.connect(out).connect(limiter).connect(A.destination);
+  const a = { A, out, effects, limiter, previous: new Map(), samples: {}, music: new Music(A, out) };
+  bankReady ||= loadSamples(A);
+  a.ready = bankReady.then((samples) => {
+    a.samples = samples;
+  });
+  a.ready.catch((error) => {
+    bankReady = null;
+    console.warn(error);
+  });
+  return a;
+}
+export function mix(a = live) {
+  if (!a) return;
+  const s = settings();
+  const loud = s?.sound ?? 1;
+  if (a.loud !== loud) {
+    a.loud = loud;
+    a.effects.gain.setTargetAtTime(+loud, a.A.currentTime, 0.025);
+  }
+  a.music.mix(globalThis.rip?.place?.name, a.battle, s?.music ?? 1);
+}
+const level = () => live?.out.gain.setTargetAtTime(quiet ? 0 : vol, live.A.currentTime, 0.04);
+export function open() {
+  if (!live) {
+    const C = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!C) return null;
+    live = build(new C());
+    mix();
+    level();
+  }
+  if (live.A.state === 'suspended') live.A.resume().catch(console.warn);
+  return live;
+}
+export const parts = () => (live?.A.state === 'running' ? live : null);
+export const volume = (v) => {
+  vol = clamp(v);
+  level();
+};
+export const mute = (on) => {
+  quiet = !!on;
+  level();
+};
+if (globalThis.addEventListener)
+  for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, open, { passive: true });
+globalThis.document?.addEventListener('visibilitychange', () => {
+  if (!live) return;
+  if (document.hidden) live.A.suspend();
+  else live.A.resume();
+});
+
+// Variations are local to the speaker. Keep the same random choices out of the simulation.
+const pools = {
+  contact: ['clack', 'clack2', 'clack3'],
+  punch: ['crack', 'crack2', 'crack3'],
+  smashHit: ['smash', 'smash2', 'smash3'],
+  launcher: ['zip0', 'zip1', 'zip2', 'zip3'],
+  foot: ['sole0', 'sole1', 'sole2', 'sole3', 'sole4', 'sole5'],
+  pass: ['swipe', 'swipe2'],
+  button: ['bip', 'bip2'],
+};
+function choose(a, name) {
+  const pool = pools[name];
+  if (!pool) return name;
+  const last = a.previous.get(name);
+  const index =
+    last === undefined
+      ? Math.floor(Math.random() * pool.length)
+      : (last + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+  a.previous.set(name, index);
+  return pool[index];
+}
+
+// All layers of a predicted event share one cancellable gain for online rollback.
+export class Take {
+  constructor(a, vol = 1, pan = 0) {
+    this.a = a;
+    this.t = a.A.currentTime;
+    this.bus = a.A.createGain();
+    this.bus.gain.value = vol;
+    const p = a.A.createStereoPanner();
+    p.pan.value = clamp(pan, -1, 1);
+    this.bus.connect(p).connect(a.effects);
+    this.src = [];
+  }
+  sample(name, gain = 1, rate = 1, delay = 0, length = Infinity) {
+    const { A, samples } = this.a;
+    name = choose(this.a, name);
+    if (!samples[name] || this.stopped) return this;
+    const n = A.createBufferSource(),
+      g = A.createGain();
+    n.buffer = samples[name];
+    n.playbackRate.value = rate;
+    const at = this.t + delay,
+      end = at + Math.min(length, n.buffer.duration / rate);
+    g.gain.setValueAtTime(gain, at);
+    g.gain.setValueAtTime(gain, Math.max(at, end - Math.min(0.035, (end - at) * 0.28)));
+    g.gain.linearRampToValueAtTime(0, end);
+    n.connect(g).connect(this.bus);
+    n.start(at);
+    n.stop(end);
+    this.src.push(n);
+    return this;
+  }
+  stop() {
+    this.stopped = true;
+    const t = this.a.A.currentTime;
+    this.bus.gain.setTargetAtTime(0, t, 0.008);
+    for (const n of this.src) n.stop(t + 0.05);
+  }
+}

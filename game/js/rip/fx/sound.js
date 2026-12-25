@@ -1,0 +1,269 @@
+import { PHASE } from '../words.js';
+import { clamp } from '../../util.js';
+import { open, parts, Take, mix } from './speaker.js';
+import { voices } from './voices.js';
+export { open, parts, volume, mute } from './speaker.js';
+
+const vary = () => 0.94 + Math.random() * 0.12;
+const buttons = {
+  tick: (k) => k.sample('tick', 0.21, 1.25 * vary(), 0, 0.09).sample('button', 0.12, 1.6, 0, 0.07),
+  pick: (k) => k.sample('snap', 0.2, 1.18, 0, 0.12).sample('bip', 0.31, 1.1).sample('bip2', 0.18, 1.47, 0.048),
+  back: (k) => k.sample('bip2', 0.24, 1.19).sample('bip', 0.2, 0.88, 0.046),
+  coin: (k) => k.sample('coin', 0.26, vary() * 1.3),
+  buy: (k) => k.sample('equip', 0.36).sample('coin', 0.36, 1, 0.08),
+  deny: (k) => k.sample('deny', 0.24, 0.7, 0, 0.21).sample('guard', 0.28, 0.9),
+  open: (k) => k.sample('open', 0.25, 1.6).sample('prize', 0.18, 1.45, 0.11),
+  equip: (k) => k.sample('equip', 0.42, vary()).sample('thud', 0.24, 1.45, 0.06),
+  name: (k) => k.sample('shine', 0.16, 1.5).sample('sparkle', 0.29, 1.13, 0.18),
+  polish: (k) => k.sample('polish', 0.21, vary() * 1.7),
+};
+export const UI = Object.keys(buttons);
+const ticks = new WeakMap();
+export function play(name, { vol = 1, pan = 0 } = {}, a = parts() || open()) {
+  if (!a || !UI.includes(name)) return null;
+  if (name === 'tick') {
+    if (a.A.currentTime - (ticks.get(a) ?? -1) < 0.055) return null;
+    ticks.set(a, a.A.currentTime);
+  }
+  const k = new Take(a, vol, pan);
+  if (a.samples.tick) buttons[name](k);
+  else
+    a.ready
+      .then(() => {
+        if (a.A.currentTime - k.t > 0.35) return;
+        k.t = a.A.currentTime;
+        buttons[name](k);
+      })
+      .catch(() => {});
+  return k;
+}
+const tricks = {
+  swap: 'snap',
+  freeze: 'glass',
+  steer: 'slide',
+  giant: 'heavy',
+  rewind: 'back',
+  volley: 'rattle',
+  ghost: 'rush',
+  roller: 'rub',
+  pinball: 'bell',
+  zip: 'rip',
+  bubble: 'puffer',
+  wall: 'guard',
+  portal: 'charge',
+  anchor: 'shell',
+};
+export function trick(id, k) {
+  k?.sample('pass', 0.55, 1.26).sample(tricks[id] || 'prize', 1, 1, 0.075);
+}
+
+export class BattleSound {
+  constructor(from = parts) {
+    this.from = from;
+    this.takes = [];
+    this.t = {};
+    this.key = '';
+    this.vol = this.intensity = 1;
+    this.low = 0;
+  }
+  take(vol, pan = 0) {
+    const a = this.from();
+    if (!a) return null;
+    const k = new Take(a, vol * this.vol, pan);
+    k.key = this.key;
+    this.takes.push(k);
+    if (this.takes.length > 64) this.takes.shift();
+    return k;
+  }
+  drop(key) {
+    for (const k of this.takes) if (k.key === key) k.stop();
+  }
+  cue(name, vol, pan = 0, rate = 1, gap = 0, length = Infinity) {
+    const a = this.from();
+    if (!a || a.A.currentTime - this.t[name] < gap) return;
+    this.t[name] = a.A.currentTime;
+    return this.take(vol, pan)?.sample(name, 1, rate, 0, length);
+  }
+  scrape(f, pan) {
+    this.cue('scrape', 0.09 + 0.16 * clamp(f), pan, vary(), 0.09, 0.18);
+  }
+  hit(size, { pan = 0, metal = 1, chain = 1, mine = 0, firm = false } = {}) {
+    const speed = vary() * (1 + 0.105 * mine + 0.024 * Math.min(6, chain - 1));
+    const k = this.cue(
+      ['', 'contact', 'punch', 'smashHit'][size],
+      [0, 0.43, 0.59, 0.77][size],
+      pan,
+      speed,
+      size === 1 ? 0.058 : 0.042,
+    );
+    if (!k) return;
+    // The leading edge identifies material. A short lower layer gives incoming hits more weight.
+    if (size > 1 || firm) k.sample(firm ? 'guard' : 'thud', mine < 0 ? 0.68 : 0.42, speed * 0.91, 0.007, 0.28);
+    if (metal > 0) k.sample('ring', 0.14 * metal, speed * 1.19, 0.008, size === 3 ? 0.42 : 0.12);
+    if (chain >= 3 && mine >= 0) k.sample('bip2', 0.22, 1 + 0.08 * Math.min(chain, 7), 0.036, 0.13);
+    if (size === 3) this.under(0.16);
+  }
+  rattle(pan) {
+    this.cue('rattle', 0.26, pan, vary(), 0.26);
+  }
+  lock(pan, secs) {
+    this.cue('lock', 0.48, pan, 0.9, 0, secs);
+  }
+  /** in the lock: one, two, three, each higher and harder */
+  slam(i, pan) {
+    this.cue('contact', 0.2 + 0.1 * i, pan, 0.8 + 0.2 * i)?.sample('ring', 0.1 * i, 0.9 + 0.2 * i, 0, 0.2);
+  }
+  shove(f, pan) {
+    this.cue('guard', 0.24 + 0.4 * f, pan, 1 + f * 0.32);
+  }
+  unlock(f, pan) {
+    this.cue('hit', 0.35 + 0.32 * f, pan)?.sample('dash', 0.55);
+  }
+  sudden() {
+    this.cue('rush', 0.42, 0, 0.72)?.sample('bell', 0.7, 0.8, 0.8);
+  }
+  decided(pan) {
+    this.cue('blast', 0.26, pan, 0.84)?.sample('beads', 0.78, 1.3, 0.105);
+    this.under(0.54);
+  }
+  face(feel, pan) {
+    const accent = {
+      dealt: 'snap',
+      took: 'thud',
+      cool: 'coin',
+      edge: 'slide',
+      saved: 'shine',
+      spent: 'back',
+      lock: 'tick',
+      sudden: 'rush',
+    };
+    this.cue(accent[feel] || 'tick', 0.18, pan, 1.25, 0, 0.3);
+  }
+  rim(f, pan) {
+    this.cue('shell', 0.28 + 0.3 * clamp(f), pan, vary(), 0.085)?.sample('light', 0.8);
+  }
+  dash(pan) {
+    this.cue('pass', 0.265, pan, vary(), 0.09)?.sample('guard', 0.33, 1.58, 0, 0.1);
+  }
+  guard(perfect, pan) {
+    if (perfect) {
+      this.cue('parry', 0.58, pan, 1.12, 0.09)?.sample('steel2', 0.85, 1.05).sample('bell', 0.55, 1.23, 0.09);
+      this.under(0.23);
+    } else this.cue('guard', 0.5, pan, vary(), 0.055)?.sample('contact', 0.59, 0.87, 0.009);
+  }
+  raise(pan) {
+    this.cue('equip', 0.26, pan, 1.45);
+  }
+  whiff(pan) {
+    this.cue('wind', 0.3, pan, 1.42);
+  }
+  wobble(pan) {
+    this.cue('drop', 0.24, pan, 1.4, 0.4, 0.48);
+  }
+  edge(pan) {
+    this.cue('slide', 0.25, pan, 0.91, 0.3);
+  }
+  half(pan) {
+    this.cue('pick', 0.21, pan, 1.19);
+  }
+  full(pan) {
+    this.cue('prize', 0.31, pan)?.sample('coin', 0.93, 1.2, 0.18);
+  }
+  crowd(f, how = 'ooh') {
+    this.cue(how === 'yes' ? 'fans' : 'crowd', 0.27 * clamp(f), 0, how === 'aww' ? 0.8 : vary(), 1.35, 1.65);
+  }
+  special(core, pan) {
+    voices(this.take(0.36, pan), core, false);
+  }
+  signature(core, rich) {
+    voices(this.take(rich ? 0.65 : 0.52), core, true);
+    this.under(0.7);
+  }
+  strike() {
+    this.cue('smashHit', 0.65, 0, 1.09)?.sample('blast', 0.46, 1.39, 0.03);
+  }
+  shout(id) {
+    trick(id, this.take(0.45));
+  }
+  count(n) {
+    this.cue('knock', 0.55, 0, n > 1 ? 1 : 1.32, 0, 0.22)?.sample('tick', 0.7);
+  }
+  rip(power, perfect) {
+    const k = this.cue('launcher', 0.39 + 0.19 * power, 0, 1 + 0.35 * power, 0.052);
+    k?.sample('pass', 0.47, 1.17, 0.095).sample('snap', 0.76, 1.15, 0.214);
+    if (perfect) k?.sample('bell', 0.72, 1.24, 0.18);
+  }
+  land(pan, f = 1) {
+    this.cue('thud', 0.32 + 0.25 * clamp(f), pan, vary())
+      ?.sample('land', 0.67, 1.38 * vary())
+      .sample('contact', 0.5, 0.87, 0.018);
+  }
+  finish(how) {
+    const k = this.take(0.64);
+    if (how === 'spent') k?.sample('drop', 0.79, 1.65);
+    else if (how === 'out') k?.sample('dash', 1, 0.8).sample('capsule', 1, 0.85, 0.42);
+    else k?.sample('burst', 1.12, 0.95).sample('blast', 0.54, 1.26, 0.045).sample('steel', 0.5, 1.34, 0.26);
+    this.under(0.58);
+    this.crowd(0.85, how === 'spent' ? 'aww' : 'ooh');
+  }
+  won(yes) {
+    if (yes) this.cue('sparkle', 0.38)?.sample('coin', 0.78, 1, 0.18).sample('fans', 0.89, 1.05, 0.28);
+    else this.cue('back', 0.33, 0, 0.6)?.sample('shell', 1, 0.62, 0.38);
+  }
+  under(secs) {
+    this.low = Math.max(this.low, secs);
+  }
+  start() {
+    this.want = true;
+  }
+  warm() {
+    const a = this.from();
+    if (!this.want || !a) return;
+    a.battle = this;
+    this.owner = a;
+    if (this.hum || !a.samples.spin) return;
+    this.hum = [0, 1].map((i) => {
+      const src = a.A.createBufferSource(),
+        g = a.A.createGain(),
+        p = a.A.createStereoPanner();
+      src.buffer = a.samples.spin;
+      src.loop = true;
+      g.gain.value = 0;
+      src.connect(g).connect(p).connect(a.effects);
+      src.start(0, i * 0.45);
+      return { src, g, p };
+    });
+  }
+  update(dt, fx) {
+    if (!this.want || !this.from()) return;
+    this.warm();
+    const phase = fx.battle?.phase ?? PHASE.FIGHT;
+    this.vol = fx.T.sound;
+    this.low = Math.max(0, this.low - dt);
+    const hush = fx.hush || (fx.night.now === 3 && fx.night.since < 0.9);
+    this.intensity = fx.T.music * 2 * (hush ? 0 : this.low || fx.stop > 3 ? 0.34 : 1);
+    if (phase === PHASE.END) this.owner.battle = null;
+    mix(this.owner);
+    this.hum?.forEach(({ src, g, p }, i) => {
+      const n = fx.now[i],
+        t = this.owner.A.currentTime;
+      const on = n.alive && phase >= PHASE.RIP && phase < PHASE.END && n.spin > 0.02 && !fx.hush && (n.s.ripped ?? 1);
+      g.gain.setTargetAtTime(on ? this.vol * (0.037 + 0.066 * clamp(n.spin)) : 0, t, 0.055);
+      src.playbackRate.setTargetAtTime((0.55 + 0.61 * clamp(n.spin) + 0.18 * clamp(n.v / 6)) * (i ? 1.05 : 1), t, 0.06);
+      p.pan.setTargetAtTime(fx.pan(n), t, 0.05);
+    });
+  }
+  stop() {
+    this.want = false;
+    const a = this.owner;
+    if (a?.battle === this) {
+      a.battle = null;
+      mix(a);
+    }
+    for (const h of this.hum || []) {
+      h.g.gain.setTargetAtTime(0, a.A.currentTime, 0.03);
+      h.src.stop(a.A.currentTime + 0.18);
+    }
+    this.hum = this.owner = null;
+  }
+}
