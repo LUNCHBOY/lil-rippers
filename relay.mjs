@@ -2,10 +2,13 @@
 // the host of their table and back. Nothing is read or kept. WebSocket (RFC 6455), without any package.
 //
 // Who somebody is, is never taken from what they say: the first message must be the code, id and key that rooms.mjs gave them, and from
-// then on the server itself writes their number on everything they send. Guests reach the host and nobody else, and hear of nobody else.
+// then on the server itself writes their number on everything they send. Whoever sits at a table reaches those at the same table and nobody else.
 //
 // A message is bytes: [kind, number (2), ...]. Kind 0: fast, may be dropped. 1: sure, bytes. 2: sure, text. From the server: 3: that person
-// is there now. 4: they are gone. The number is the guest's (g12 -> 12), also in what the host sends: it says who should get it.
+// is there now. 4: they are gone. The number is the guest's (g12 -> 12), also in what the host sends: it says who should get it. A guest who writes
+// 0 or their own number means the host, any other number another guest, who then reads the number of whoever sent it. What comes from the host
+// carries one's own number. So two guests who battle need no detour through the host's computer. The server tells a guest nothing about other
+// guests, except that one they have written to is gone: who sits where they hear from the host.
 import { createHash } from 'node:crypto';
 const MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 export function relay(table, o = {}) {
@@ -53,6 +56,11 @@ export function relay(table, o = {}) {
   const seat = (code, id) => seats.get(code + ' ' + id);
   const news = (to, kind, n) => put(to, 2, Buffer.from([kind, n >> 8, n & 255]));
   const guestsOf = (code) => [...open].filter((c) => c.code === code && c.id !== 'host' && seat(code, c.id) === c);
+  /** whoever has written with this guest hears that they are gone */
+  const bye = (c) => {
+    for (const n of c.met) news(seat(c.code, 'g' + n), 4, c.n);
+    c.met.clear();
+  };
   function login(c, a, op) {
     let q = null;
     try {
@@ -65,7 +73,7 @@ export function relay(table, o = {}) {
     const k = c.code + ' ' + c.id,
       was = seats.get(k);
     seats.set(k, c); // the same seat again, with its key: they lost their connection. The old one is dead
-    if (was) end(was, 1001);
+    if (was) bye(was), end(was, 1001);
     if (c.id === 'host') for (const g of guestsOf(c.code)) news(c, 3, g.n), news(g, 3, g.n);
     else if (seat(c.code, 'host')) news(seat(c.code, 'host'), 3, c.n), news(c, 3, c.n);
   }
@@ -90,9 +98,12 @@ export function relay(table, o = {}) {
       return end(c, 1008);
     }
     c.room.used = Date.now();
-    const to = seat(c.code, host ? 'g' + a.readUInt16BE(1) : 'host');
-    if (!to || to.over) return;
-    if (!host) a.writeUInt16BE(c.n, 1);
+    const n = a.readUInt16BE(1),
+      guest = host || (n > 0 && n !== c.n),
+      to = seat(c.code, guest ? 'g' + n : 'host');
+    if (!to || to.over) return void (!host && guest && a[0] && news(c, 4, n));
+    if (!host) a.writeUInt16BE(c.n, 1); // whatever they wrote there
+    if (!host && guest) c.met.add(n), to.met.add(c.n);
     const wait = to.s.writableLength;
     if (a[0] === 0 && (wait > L.full || (air.n > L.air && air.t === Math.floor(performance.now() / 1000)))) return;
     if (wait > L.burst) return end(to, 1013);
@@ -163,7 +174,20 @@ export function relay(table, o = {}) {
     s.setNoDelay(true);
     s.setTimeout(0);
     const now = performance.now(),
-      c = { s, who, id: '', buf: Buffer.alloc(0), part: [], partN: 0, op: 0, t: now, seen: now, bytes: 1e5, many: 200 };
+      c = {
+        s,
+        who,
+        id: '',
+        buf: Buffer.alloc(0),
+        part: [],
+        partN: 0,
+        op: 0,
+        met: new Set(),
+        t: now,
+        seen: now,
+        bytes: 1e5,
+        many: 200,
+      };
     open.add(c);
     c.late = setTimeout(() => end(c, 1008), L.login);
     c.late.unref();
@@ -176,7 +200,7 @@ export function relay(table, o = {}) {
       if (!c.id || seats.get(k) !== c) return;
       seats.delete(k);
       if (c.id === 'host') for (const g of guestsOf(c.code)) news(g, 4, g.n);
-      else news(seat(c.code, 'host'), 4, c.n);
+      else news(seat(c.code, 'host'), 4, c.n), bye(c);
     });
   }
   const beat = setInterval(() => {

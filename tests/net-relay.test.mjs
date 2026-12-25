@@ -172,6 +172,58 @@ async function flood() {
   thief.send(JSON.stringify({ code: h.code, id: 'host', key: 'x'.repeat(24) }));
   ok(await out(thief, 2000), 'no place without its key');
   ok(await out(ws(), 7000), 'who says nothing has to go');
+  // guest to guest: only at the same table, and the server says who it was
+  const list = (w) => (
+      (w.list = []), (w.onmessage = (e) => ((w.got += 1), w.list.push([...new Uint8Array(e.data)]))), w
+    ),
+    s1 = await post('join', { code: h.code }),
+    s2 = await post('join', { code: h.code }),
+    g1 = list(await sit(s1)),
+    g2 = list(await sit(s2)),
+    n1 = +s1.id.slice(1),
+    n2 = +s2.id.slice(1),
+    h9 = await post('host', {}),
+    host9 = list(await sit(h9)),
+    s9 = await post('join', { code: h9.code }),
+    g9 = list(await sit(s9)),
+    n9 = +s9.id.slice(1),
+    to = (n, kind, ...more) => new Uint8Array([kind, n >> 8, n & 255, ...more]),
+    said = (w, x) => w.list.filter((a) => a[0] < 3 && a[3] === x);
+  was = host.got;
+  for (const kind of [0, 1, 2]) g1.send(to(n2, kind, 70 + kind));
+  await sleep(150);
+  ok([70, 71, 72].every((x, k) => said(g2, x).join() === [k, n1 >> 8, n1 & 255, x].join()), 'from guest to guest, with the number of the sender'); // prettier-ignore
+  ok(host.got === was, 'and the host has no part in it');
+  // the numbers of both rooms are the same few: what somebody writes to one must stay in their own room
+  const there = [host9, g9].map((w) => w.list.length);
+  for (let n = 0; n < 40; n++) g1.send(to(n, 1, 90));
+  await sleep(200);
+  ok(!said(g9, 90).length && !said(host9, 90).length && [host9, g9].every((w, i) => w.list.length === there[i]), 'nothing gets into another room'); // prettier-ignore
+  ok(said(g2, 90).length === 1, 'once to whom it was for');
+  // pretending: whatever number they write, it is their own that arrives. And nobody can say that somebody came or went
+  g2.list.length = 0;
+  g1.send(to(n2, 1, 91, n9 >> 8, n9 & 255));
+  await sleep(100);
+  ok(
+    said(g2, 91).every((a) => ((a[1] << 8) | a[2]) === n1) && said(g2, 91).length === 1,
+    'nobody speaks for somebody else',
+  );
+  g1.close();
+  await sleep(200);
+  ok(
+    g2.list.some((a) => a[0] === 4 && ((a[1] << 8) | a[2]) === n1),
+    'who was talked to hears that they are gone',
+  );
+  const liar = await seatOf();
+  liar.send(to(n2, 4, 0));
+  ok(await out(liar, 2000), 'who plays the server is out');
+  const noisy = await seatOf();
+  was = g2.bytes;
+  g2.onmessage = (e) => (g2.bytes += e.data.byteLength);
+  for (let i = 0; i < 30000 && noisy.readyState === 1; i++) noisy.send(new Uint8Array([0, n2 >> 8, n2 & 255, ...new Array(97).fill(0)])); // prettier-ignore
+  ok(await out(noisy, 4000), 'who floods a guest is out');
+  ok(g2.readyState === 1 && g2.bytes - was < 200e3, 'and that guest is still there: ' + (g2.bytes - was));
+  for (const w of [g2, g9, host9]) w.close();
   // only so many lines from one address
   const many = Array.from({ length: 40 }, ws);
   // the laptop may be busy: until each of them knows, but before those who say nothing have to go

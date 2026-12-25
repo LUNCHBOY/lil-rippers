@@ -143,7 +143,15 @@ export function cleanDoc(o) {
   if (!obj(o) || !isId(o.host)) return null;
   const people = list(o.people, MOST)
     .map(
-      (p) => isId(p?.id) && person(p) && { id: p.id, ...person(p), here: p.here === true, wins: int(p.wins, 0, 999) },
+      (p) =>
+        isId(p?.id) &&
+        person(p) && {
+          id: p.id,
+          ...person(p),
+          here: p.here === true,
+          wins: int(p.wins, 0, 999),
+          seat: int(p.seat, 0, 65535),
+        },
     )
     .filter(Boolean);
   if (!people.some((p) => p.id === o.host) || strange(o)) return null;
@@ -170,6 +178,7 @@ export class Room {
   /**
    * o: { host, me, code, clock, rand() -> secret text, print, token, id
    *      wire(id, signal(m), first) -> a link to another guest that also has hear(m). Without it everything goes through the host
+   *      tick()   as often as ours: connect.js looks after its ways with it
    *      again() -> Promise<link>   back into the room by its code     open(mail)   we are the host now: answer at the door }
    */
   constructor(o) {
@@ -496,6 +505,7 @@ export class Room {
       const { ready, ...looks } = me; // eslint-disable-line no-unused-vars
       Object.assign(was, looks, { here: true });
     }
+    this.who(id).seat = w.l.seat || 0; // where the others find them at the server (connect.js)
     const old = this.wires.get(id);
     this.door?.delete(w);
     w.id = id;
@@ -1206,6 +1216,7 @@ export class Room {
   // ---------- now and then ----------
   tick() {
     if (this.over) return;
+    this.o.tick?.();
     const now = this.clock(),
       froze = now - (this.ticked ?? now),
       G = this.game;

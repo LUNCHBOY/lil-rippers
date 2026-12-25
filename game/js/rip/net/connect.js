@@ -5,13 +5,17 @@
 //   await joinRoom(code, me, token)   a Room somebody else hosts. Throws an Error with a `why`: code · busy · far · or what the host said
 //
 // Nothing outside is asked. Friends in other houses need the owner of the server to allow it there (serve.mjs --friends, --relay, --stun):
-// see docs/notes/net.md. With a relay the straight way gets a few seconds to itself, then both are tried, and the first that opens is taken.
+// see docs/notes/net.md. With a relay the straight way gets a few seconds to itself, then both are tried, and the first that opens is taken. The
+// straight way is tried again now and then, and once it opens everything goes there, without a break. When it breaks, back again (way.js).
 import { RtcLink, Mail, hasRooms, canConnect, worsen } from '../../net/transport.js';
 import { Relay } from '../../net/relay.js';
+import { PHASE } from '../words.js';
 import { Room } from './room.js';
+import { Way } from './way.js';
 import { written } from './print.js';
 const WAIT = 12000,
   HEAD = 2500, // ms the straight way has for itself
+  LATE = 540, // ticks into a round, nine seconds: from there on it may be decided any moment
   err = (why, more) => Object.assign(new Error(more || why), { why });
 let known = null;
 export const server = () => (known ||= canConnect() ? hasRooms().then((j) => j || ((known = null), false)) : Promise.resolve(false)); // prettier-ignore
@@ -27,26 +31,32 @@ const link = async (signal) => {
   return worsen(new RtcLink({ signal, servers: urls.length ? [{ urls }] : [] }));
 };
 const said = (e) => err(e.status === 404 ? 'code' : e.status === 429 || e.status === 503 ? 'busy' : 'lost', e.message);
-/** host: answer everybody who writes to our letterbox */
+/** nothing is changed while a round is about to be decided */
+const calm = (room) => {
+  const b = room?.game?.session.battle;
+  return !b || b.phase !== PHASE.FIGHT || (b.bag?.allT ?? 0) < LATE;
+};
+/** host: answer everybody who writes to our letterbox, or comes through the server. Their seat (g12 -> 12) says who it is, whichever way they come */
 function door(room, mail) {
-  const calls = new Map();
+  const ways = (room.ways = new Map());
   room.mail?.stop.abort();
   room.mail = mail;
   room.code = mail.code;
-  mail.on = async (from, m) => {
-    let c = calls.get(from);
-    if (!c) {
-      if (calls.size >= 12 || m?.type !== 'offer') return;
-      calls.set(from, (c = { late: [], l: null }));
-      const l = await link((x) => mail.send(from, x));
-      l.onopen = () => (clearTimeout(t), calls.delete(from), room.over ? l.close() : room.link(l));
-      const t = setTimeout(() => (calls.delete(from), l.close()), WAIT + 3000);
-      c.l = l;
-      for (const q of [m, ...c.late]) l.hear(q).catch((e) => console.warn('net:', e.message));
+  const to = (n) => {
+    let w = ways.get(n);
+    if (w && !w.over) return w;
+    w = new Way({ make: link, signal: (q) => mail.send('g' + n, q.m), calm: () => calm(room) });
+    w.seat = n;
+    ways.set(n, w);
+    w.onopen = () => (room.over ? w.close() : room.link(w));
+    return w;
+  };
+  mail.on = (from, m) => {
+    const n = /^g(\d{1,5})$/.test(from) ? +from.slice(1) : 0,
+      is = ways.get(n);
+    if (!n || (!(is && !is.over) && (m?.type !== 'offer' || [...ways.values()].filter((w) => !w.open).length >= 12)))
       return;
-    }
-    if (!c.l) return void (c.late.length < 40 && c.late.push(m));
-    c.l.hear(m).catch((e) => console.warn('net:', e.message));
+    to(n).hear({ a: 1, m }); // only the first try comes by letter
   };
   mail.onend = async () => {
     // the letterbox is gone (the server was started again). Whoever is here stays, new people need a new code
@@ -64,90 +74,102 @@ function door(room, mail) {
     if (!s?.relay || room.over || room.mail !== mail) return;
     room.relay?.end();
     const R = (room.relay = new Relay(mail));
-    R.onlink = (l) => room.link(l);
+    R.onlink = (l) => to(l.n).add(l, true);
     // the line to the server broke: people must be able to come back this way. If the letterbox is gone too, mail.onend finds a new one
     R.onend = () => room.relay === R && !room.over && setTimeout(far, 1000);
   };
   far();
 }
-/** a guest's way to the host of this code. Straight, or through the server if it offers that */
-async function reach(code) {
+/** a guest's way to the host of this code: { way, relay, end() }. Straight, or through the server if it offers that. Whichever opens first is
+ *  taken, the other one stays there or is tried again (way.js). The line to the server also leads to the other guests */
+async function reach(at) {
   let mail;
   try {
-    mail = await Mail.join(code);
+    mail = await Mail.join(at.code);
   } catch (e) {
     throw said(e);
   }
   const s = await server(),
-    l = await link((m) => mail.send('host', m));
-  let R = null,
-    late = 0,
-    done = false;
-  mail.on = (_, m) => l.hear(m).catch((e) => console.warn('net:', e.message));
-  return new Promise((ok, no) => {
-    const end = (f, x, keep) => {
-        if (done) return;
-        done = true;
-        clearTimeout(t);
-        clearTimeout(late);
-        mail.stop.abort();
-        if (keep !== l) l.close();
-        if (keep !== R) R?.end();
-        f(x);
-      },
-      fail = (e) => end(no, e?.why ? e : err('far', e?.message)),
-      t = setTimeout(fail, WAIT),
-      around = () => {
-        clearTimeout(late);
-        if (R || done) return;
-        R = new Relay(mail);
-        R.onlink = (q) => end(ok, q, R);
-        R.onend = () => ((R.dead = true), straight || fail());
+    way = new Way({ first: true, make: link, signal: (q) => mail.send('host', q.m), calm: () => calm(at.room) }),
+    line = { way, relay: null, over: false, miss: 0 },
+    dial = () => {
+      if (line.over || line.relay || !s?.relay) return;
+      const R = (line.relay = new Relay(mail));
+      R.onlink = (l) => ((line.miss = 0), way.over ? l.close() : way.add(l, true));
+      R.onend = () => {
+        if (line.relay === R) line.relay = null;
+        // the seat is ours as long as the table is there
+        if (!line.over && ++line.miss < 8) setTimeout(dial, Math.min(20000, 500 * 2 ** line.miss));
+        if (!way.open) lost();
       };
-    let straight = true;
-    /** no straight way: then only the other one is left */
-    const lost = (e) => ((straight = false), s?.relay && !R?.dead ? around() : fail(e));
-    l.onopen = () => end(ok, l, l);
-    l.onclose = () => lost();
-    mail.onend = () => end(no, err('code'));
-    if (s?.relay) late = setTimeout(around, HEAD);
-    l.call().catch(lost);
-  });
+    };
+  let lost = () => {},
+    tried = false;
+  line.end = () => {
+    line.over = true;
+    mail.stop.abort();
+    line.relay?.end();
+  };
+  mail.on = (_, m) => way.hear({ a: 1, m });
+  const beat = setInterval(() => way.tick(), 50),
+    soon = setTimeout(dial, HEAD);
+  try {
+    await new Promise((ok, no) => {
+      const t = setTimeout(() => no(err('far')), WAIT);
+      // no straight way: then only the other one is left. Neither: nothing
+      lost = () => tried && !line.relay && (clearTimeout(t), no(err('far')));
+      way.onfail = () => ((tried = true), dial(), lost());
+      way.onopen = () => (clearTimeout(t), ok());
+      mail.onend = () => way.open || no(err('code'));
+    });
+  } catch (e) {
+    clearTimeout(soon);
+    line.end();
+    way.close();
+    throw e;
+  } finally {
+    clearInterval(beat);
+  }
+  // what is still on its way by letter belongs to the first try
+  setTimeout(() => mail.stop.abort(), WAIT + 3000);
+  return line;
 }
 function make(o, at) {
-  const room = new Room({
-    ...o,
-    wire(id, signal, first) {
-      // a stand-in until the real one is made: that needs a moment
-      const w = { open: false, late: [], send() {}, tell() {}, onmessage() {}, onpacket() {}, onclose() {} };
-      w.hear = (m) => (w.l ? w.l.hear(m) : void w.late.push(m));
-      w.close = () => (w.shut = true) && w.l?.close();
-      link(signal).then(async (l) => {
-        if (w.shut) return l.close();
-        w.l = l;
-        const t = setTimeout(() => l.close(), WAIT);
-        l.onopen = () => (clearTimeout(t), (w.open = true));
-        l.onmessage = (m) => w.onmessage(m);
-        l.onpacket = (a) => w.onpacket(a);
-        l.onclose = (why) => (clearTimeout(t), (w.open = false), w.onclose(why));
-        w.send = (a) => l.send(a);
-        w.tell = (m) => l.tell(m);
-        if (first) await l.call();
-        for (const m of w.late.splice(0)) await l.hear(m);
-      }).catch((e) => console.warn('net:', e.message)); // prettier-ignore
-      return w;
-    },
-    again: () => reach(at.code),
-    mail: () => (room.mail ? { code: room.mail.code, key: room.mail.key } : null),
-    open(m) {
-      // the one before us gave us the key to the letterbox. If not, or if it does not fit any more, door() asks for a new one
-      if (m && /^[A-Z]{4,5}$/.test(m.code) && typeof m.key === 'string') return door(room, new Mail(m.code, 'host', m.key.slice(0, 64))); // prettier-ignore
-      Mail.host().then((q) => (room.over ? q.close() : (door(room, q), room.say('change'))), () => {}); // prettier-ignore
-    },
-  });
+  const others = new Set(), // our ways to other guests
+    room = new Room({
+      ...o,
+      wire(id, signal, first) {
+        const w = new Way({
+          first,
+          make: link,
+          signal,
+          far: () => at.line?.relay?.guest(room.who(id)?.seat || 0) || null,
+          calm: () => calm(room),
+        });
+        others.add(w);
+        return w;
+      },
+      tick() {
+        for (const w of [at.line?.way, ...others, ...(room.ways?.values() || [])]) w?.tick();
+        for (const w of others) if (w.over) others.delete(w);
+        for (const [n, w] of room.ways || []) if (w.over) room.ways.delete(n);
+      },
+      again: () => reach(at).then((l) => ((room.over ? l : at.line)?.end(), room.over ? null : ((at.line = l), l.way))),
+      mail: () => (room.mail ? { code: room.mail.code, key: room.mail.key } : null),
+      open(m) {
+        // the one before us gave us the key to the letterbox. If not, or if it does not fit any more, door() asks for a new one
+        if (m && /^[A-Z]{4,5}$/.test(m.code) && typeof m.key === 'string') return door(room, new Mail(m.code, 'host', m.key.slice(0, 64))); // prettier-ignore
+        Mail.host().then((q) => (room.over ? q.close() : (door(room, q), room.say('change'))), () => {}); // prettier-ignore
+      },
+    });
+  at.room = room;
   room.on((what) => {
     if (what !== 'end') return;
-    room.relay?.end();
+    // what was said last still has to get there
+    setTimeout(() => {
+      for (const w of others) w.close();
+      setTimeout(() => (room.relay?.end(), at.line?.end()), 300);
+    }, 250);
     // somebody else goes on with this code: only stop listening. Nobody there: close it
     if (room.mail) room.deputy && room.id === room.doc.host ? room.mail.stop.abort() : room.mail.close();
   });
@@ -157,7 +179,7 @@ export async function openRoom(me) {
   if (!(await server())) throw err('server');
   if (await stale()) throw err('version');
   const mail = await Mail.host().catch((e) => Promise.reject(said(e))),
-    room = make({ host: true, me }, mail);
+    room = make({ host: true, me }, { code: mail.code });
   door(room, mail);
   return room;
 }
@@ -165,10 +187,11 @@ export async function joinRoom(code, me, token = '') {
   if (!(await server())) throw err('server');
   if (await stale()) throw err('version');
   code = String(code).toUpperCase();
-  const l = await reach(code),
-    room = make({ me, token }, { code });
+  const at = { code },
+    line = (at.line = await reach(at)),
+    room = make({ me, token }, at);
   room.code = code;
-  room.link(l);
+  room.link(line.way);
   return new Promise((ok, no) => {
     const t = setTimeout(() => room.finish('far'), 8000),
       stop = room.on((what, d) => {

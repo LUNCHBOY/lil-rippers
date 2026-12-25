@@ -65,6 +65,7 @@ export default async ({ page, shot, log, wait }) => {
           const I = [];
           if (a.on.me >= 0) I[a.on.me] = a.brain.think(f.battle);
           f.advance(dt, I);
+          if (!f.over) a.ping = f.ping;
           if (n % 6 === 0 && a.on.me === 0) a.r.show(putBout(AT, f.battle, (k) => f.view(k), now));
           if (f.over && !a.ends) a.ends = setTimeout(() => ((a.ends = 0), (a.done = f.battle.points + ''), a.r.stop()), 1500);
         }
@@ -78,6 +79,8 @@ export default async ({ page, shot, log, wait }) => {
   if (process.env.RELAY) ok(await page.eval(`all.every((a) => a.r.up?.l.far === true)`), 'all seven through the server');
   await wait(2500);
   log('there and back, ms:', await page.eval(`JSON.stringify(room().pings)`));
+  if (process.env.RELAY) await till(`all.every((a) => a.r.wires.size === 6 && [...a.r.wires.values()].every((w) => w.l.open && w.l.far))`, 15000, 'every guest reaches every other one without the host'); // prettier-ignore
+  log('from guest to guest, ms:', await page.eval(`JSON.stringify([...all[0].r.wires.values()].map((w) => Math.round(w.l.trip)))`));
   await till(`[...rip.screen.parts.mates.by.values()].filter((m) => m.w).length === 7`, 15000, 'seven friends are seen walking about');
   await page.eval(() => { const me = rip.screen.me, a = bowl.yaw + 0.6; rip.screen.parts.body.put(bowl.x + Math.sin(a) * 6.4, bowl.y || 0, bowl.z + Math.cos(a) * 6.4, a + Math.PI); rip.screen.view.yaw = a + Math.PI; return me.x; }); // prettier-ignore
   await wait(1500);
@@ -91,6 +94,7 @@ export default async ({ page, shot, log, wait }) => {
   await wait(1200);
   await shot('eight-battle');
   await till(`all[0].done && all[1].done`, 100000, 'and they get to the end');
+  log('in the battle, ms:', await page.eval(`JSON.stringify([all[0], all[1]].map((a) => Math.round(a.ping || 0)))`));
   log('points', await page.eval(`JSON.stringify([all[0].done, all[1].done])`));
   ok(await page.eval(`room().doc.people.filter((p) => p.here).length === 8`), 'everybody is still there');
   await page.eval(`(all[6].gone = true), all[6].r.leave(), void 0`); // finish('gone') would be a crash: their seat is kept for them (SEAT in net/room.js)
