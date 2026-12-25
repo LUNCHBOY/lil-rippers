@@ -32,4 +32,5 @@ export const call = (q, side) => {
   return true;
 };
 /** where one steps ashore, null: on the water */
-export const ashore = (q) => (q.wait > 0 || q.go < 0.02 ? (q.side ? [FERRY.x, 0, 14.0, 0] : [FERRY.x, 0, -10.1, Math.PI]) : null);
+export const ashore = (q) =>
+  q.wait > 0 || q.go < 0.02 ? (q.side ? [FERRY.x, 0, 14.0, 0] : [FERRY.x, 0, -10.1, Math.PI]) : null;

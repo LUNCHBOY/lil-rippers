@@ -71,7 +71,10 @@ export class Field {
         const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1e-6, o = a.r + b.r - d; // prettier-ignore
         if (o <= 0) continue;
         const nx = dx / d, nz = dz / d, M = a.m + b.m, v = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; // prettier-ignore
-        (a.x -= (nx * o * b.m) / M), (a.z -= (nz * o * b.m) / M), (b.x += (nx * o * a.m) / M), (b.z += (nz * o * a.m) / M);
+        (a.x -= (nx * o * b.m) / M),
+          (a.z -= (nz * o * b.m) / M),
+          (b.x += (nx * o * a.m) / M),
+          (b.z += (nz * o * a.m) / M);
         if (v <= 0) continue;
         const q = (1.75 * v) / M;
         (a.vx -= q * b.m * nx), (a.vz -= q * b.m * nz), (b.vx += q * a.m * nx), (b.vz += q * a.m * nz);
@@ -116,7 +119,9 @@ export function boules(L, api, rest) {
     ring = root.add(flat(new THREE.RingGeometry(0.2, 0.27, 30), '#ffffff')).children.at(-1),
     // a chalk circle as wide as his best ball is away: inside of it is better
     line = root.add(flat(new THREE.RingGeometry(0.975, 1, 48), '#ffffff', 0.8)).children.at(-1),
-    shade = [0, 1, 2, 3, 4, 5].map(() => root.add(flat(new THREE.CircleGeometry(R * 1.05, 14), '#5a4468', 0.35)).children.at(-1));
+    shade = [0, 1, 2, 3, 4, 5].map(() =>
+      root.add(flat(new THREE.CircleGeometry(R * 1.05, 14), '#5a4468', 0.35)).children.at(-1),
+    );
   let pose = api.pose('boules', { wind: 0 }),
     p = 0,
     up = 1,
@@ -127,10 +132,13 @@ export function boules(L, api, rest) {
     hits = 0,
     best = 0,
     seen = 0;
+  // for tools/scenes/marseille-secrets.mjs, which plays it with keys
+  root.userData.game = { field: F, get p() { return p; }, get a() { return a; } }; // prettier-ignore
   rest.visible = false;
   screen.body.put(PLAY.x, UP, PLAY.z, PI);
   folk?.stage?.('marseille-5', { x: PITCH.x + PITCH.w / 2 + 0.6, z: F.small.z + 0.4, yaw: -PI / 2 }, 'watch');
-  const behind = (s = 0.6) => api.camera([PLAY.x + 0.75, UP + 2.35, PLAY.z + 2.3], [PITCH.x, UP + 0.1, F.small.z + 0.6], 40, s),
+  const behind = (s = 0.6) =>
+      api.camera([PLAY.x + 0.75, UP + 2.35, PLAY.z + 2.3], [PITCH.x, UP + 0.1, F.small.z + 0.6], 40, s),
     over = (s = 0.5) => api.camera([F.small.x + 0.5, UP + 2.5, F.small.z + 2.3], [F.small.x, UP, F.small.z], 40, s);
   behind();
   api.score(0);

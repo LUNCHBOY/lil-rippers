@@ -27,8 +27,14 @@ export const FLOATS = [
   [-26.2, 0, -28.4, 0.9],
   [-34.6, FORT, -13.2, 2.6],
 ];
-export const SARDINE = { at: [-13.2, UP + 0.7, -32.5], r: 1.4 };
+export const SARDINE = { at: [-13.2, UP + 0.9, -31.8], r: 1.5 };
 export const BELL = { at: G.at('long', -1.05, 0.45, 1.75), r: 1.35 };
 /** the pitch: where one stands, and how far the small one lies */
-export const PLAY = { x: PITCH.x + 0.1, y: UP, z: PITCH.z1 - 1.5, at: [PITCH.x + 0.1, UP + 0.4, PITCH.z1 - 1.5], r: 1.3 };
+export const PLAY = {
+  x: PITCH.x + 0.1,
+  y: UP,
+  z: PITCH.z1 - 1.5,
+  at: [PITCH.x + 0.1, UP + 0.4, PITCH.z1 - 1.5],
+  r: 1.3,
+};
 export const HIDDEN = { 'marseille.mast': MAST, 'marseille.run': RUN, 'marseille.nets': { at: FLOATS }, 'marseille.sardine': SARDINE, 'marseille.bell': BELL, 'marseille.boules': { at: PLAY.at, r: PLAY.r } }; // prettier-ignore

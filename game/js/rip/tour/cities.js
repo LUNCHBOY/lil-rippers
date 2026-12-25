@@ -22,7 +22,7 @@ export const PLACE = {
 export const HOME = { name: 'Home', at: [136, 35.5] };
 /** the first ticket is for this one */
 export const FIRST = 'mexico';
-export const STANDS = new Set(['mexico', 'orem', 'malibu', 'anatolia']);
+export const STANDS = new Set(['mexico', 'orem', 'malibu', 'anatolia', 'marseille']);
 /** for whoever tests: app.go('tour', { test: 'mexico' }) opens a city until the page is loaded again, with a ticket for it. No player sees it */
 /** all: the server says that every finished city is open, for a round of testing (serve.mjs --all-cities) */
 export const TEST = {

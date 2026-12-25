@@ -12,8 +12,15 @@ import { EASY } from '../../../paint/ease.js';
 import { C, SKY } from './look.js';
 import { G, SEA, N, S as SOUTH, E, BOATS, YACHTS, SHIP, JETTY, PONTOON, RAFT, FERRY } from './plan.js';
 const { sin, cos, PI, hypot, round } = Math,
-  v3 = (h) => `vec3(${lin(h).map((v) => v.toFixed(4)).join()})`,
-  SUN = (([a, e]) => [sin((a * PI) / 180) * cos((e * PI) / 180), sin((e * PI) / 180), cos((a * PI) / 180) * cos((e * PI) / 180)])(SKY.sun),
+  v3 = (h) =>
+    `vec3(${lin(h)
+      .map((v) => v.toFixed(4))
+      .join()})`,
+  SUN = (([a, e]) => [
+    sin((a * PI) / 180) * cos((e * PI) / 180),
+    sin((e * PI) / 180),
+    cos((a * PI) / 180) * cos((e * PI) / 180),
+  ])(SKY.sun),
   /** the box of the harbour as its sheet knows it: metres, x0..x1 along the north and the south side, z0..z1 along the east, h high */
   BOX = { x0: -37, x1: 23, z0: -15, z1: 17, h: 12 },
   K = 16; // pixels in a metre
@@ -66,7 +73,8 @@ const sides = () =>
     front(0, 0, X(-27), 5.4, C.fort, { low: 0.4 }), front(0, 0, 5, 12, C.fort, { low: 0.2 });
     front(0, X(-1), X(2), 3.4, '#e9ceb2', { low: 0.1 }), front(0, X(13.2), X(16.2), 3.4, '#e9ceb2', { low: 0.1 });
     for (const [id, c] of [['sud1', C.ochre], ['sud2', C.rose], ['sud3', C.sky], ['sud4', C.butter], ['sud5', C.brick]]) { const q = at(id); front(1, X(q.a), X(q.b), q.h, mix(c, '#6f7fc0', 0.45), { lamp: 1, roof: C.tile2 }); } // prettier-ignore
-    front(1, X(-33), X(-20), 8, mix('#f1d9b8', '#6f7fc0', 0.4), { low: 0.4 }), front(1, X(-12), X(-5), 3, mix(C.cream, '#6f7fc0', 0.4));
+    front(1, X(-33), X(-20), 8, mix('#f1d9b8', '#6f7fc0', 0.4), { low: 0.4 }),
+      front(1, X(-12), X(-5), 3, mix(C.cream, '#6f7fc0', 0.4));
     front(2, Z(-15), Z(-3.4), 10.4, mix(C.rose, '#6f7fc0', 0.35), { lamp: 1, roof: C.tile }), front(2, Z(6.2), Z(17), 9.6, mix(C.peach, '#6f7fc0', 0.35), { lamp: 1, roof: C.tile }), front(2, Z(-3.4), Z(6.2), 3, '#dfe8f2', { low: 1.1, dark: '#2467c9' }); // prettier-ignore
   });
 /** the water from above: what lies on it throws its colour down. 41 by 22 metres */
@@ -83,7 +91,8 @@ const FLOOR = [-36, -9, 41, 22],
         for (const [s, q] of [[1.24, c2], [1.1, c]]) (x.fillStyle = q), x.beginPath(), x.ellipse(0, 0, (w / 2) * s * 1.12, (l / 2) * s, 0, 0, 2 * PI), x.fill(); // prettier-ignore
         x.restore();
       };
-      for (const [, a, b, deg, c] of BOATS) hull(a, b, deg, 4.5, 1.78, mix(C.hull[c], '#103a66', 0.45), mix(C.hull[c], '#1c6f98', 0.35));
+      for (const [, a, b, deg, c] of BOATS)
+        hull(a, b, deg, 4.5, 1.78, mix(C.hull[c], '#103a66', 0.45), mix(C.hull[c], '#1c6f98', 0.35));
       for (const [a, b, deg, l] of YACHTS) hull(a, b, 90 + deg, l, l * 0.32, '#8fb8cc', '#c4dde4');
       hull(SHIP.x, SHIP.z, 90, SHIP.l, SHIP.w, '#141c4c', '#a88a3f');
       x.fillStyle = '#0f3f62';
@@ -130,9 +139,11 @@ export function water() {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 sP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n sP = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 sP;\n' + HELP).replace(
-      '#include <color_fragment>',
-      `
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 sP;\n' + HELP)
+      .replace(
+        '#include <color_fragment>',
+        `
       {
         vec2 p = sP.xz; vec3 d = sP - cameraPosition; float far = length(d); d /= far;
         float px = max(length(fwidth(p)) * .8, 1e-5), lw = clamp(px * exp2(-floor(log2(max(far, 11.) / 11.) + .5)), .004, .3);
@@ -152,7 +163,7 @@ export function water() {
         // ---- the fronts of the houses upside down in it
         if (in0 > .5) {
           vec3 q = vec3(abs(r.x) < 1e-3 ? 1e-3 : r.x, max(r.y, 1e-3), abs(r.z) < 1e-3 ? 1e-3 : r.z);
-          float tx = q.x > 0. ? (${f(BOX.x1)} - p.x) / q.x : 1e3, tz = ((q.z > 0. ? ${f(BOX.z1)} : ${f(BOX.z0)}) - p.y) / q.z, t = min(tx, tz);
+          float tx = q.x > 0. ? (${f(BOX.x1)} - p.x) / q.x : 1e3, tz = ((q.z > 0. ? ${f(BOX.z1)} : ${f(BOX.z0)}) - p.y) / (q.z > 0. ? max(q.z, 1e-3) : min(q.z, -1e-3)), t = min(tx, tz);
           vec3 h = sP + q * t; float row = tz < tx ? (q.z > 0. ? 1. : 0.) : 2.;
           float u = row > 1.5 ? h.z - (${f(BOX.z0)}) : h.x - (${f(BOX.x0)});
           if (h.y > 0. && h.y < ${f(BOX.h)} && u > 0. && u < ${f(BOX.x1 - BOX.x0)}) {
@@ -169,12 +180,12 @@ export function water() {
           w = mix(w, b.rgb / max(b.a, .01), sCut(b.a - .5, .2) * .82);
         } else w = mix(w, ${v3('#8fd0ea')}, sCut(sLens(p * vec2(.1, .5) + uSea * .06, far) - .66, lw) * .5 * smoothstep(20., 120., far));
         // the dark side of small waves, the light one
-        float s1 = sLens(p * vec2(.75, .42) + vec2(uSea * .10, uSea * .07), far), s2 = sLens(p.yx * vec2(1.5, .7) + vec2(uSea * .13, -uSea * .09) + 40., far);
+        float s1 = sLens(p * vec2(.75, .42) + vec2(uSea * .10, uSea * .07), far), s2 = sLens(p * vec2(.8, 1.9) + vec2(uSea * .13, -uSea * .09) + 40., far);
         w = mix(w, w * vec3(.68, .84, .94), sCut(s1 - .69, lw * .6) * .7);
-        w = mix(w, ${v3('#a9e6ea')}, sCut(s2 - .8, lw) * .6);
+        w = mix(w, ${v3('#8fdde2')}, sCut(.014 - abs(s2 - .66), lw * .5) * smoothstep(.35, .7, s1) * .55);
         // ---- glitter: where a small wave could throw the sun at you there are many of them, elsewhere a few
         float sun = max(0., dot(normalize(vec3(d.x, -d.y * .8 + .12, d.z)), vec3(${SUN.map(f).join()}))), gl = .07 + .23 * pow(sun, 5.);
-        float s3 = sLens(p * vec2(1.7, 3.1) + vec2(-uSea * .5, uSea * .42) + 90., far), blink = sNoise(p * .8 + vec2(uSea * 1.3, -uSea));
+        float s3 = sLens(p * vec2(2.2, 5.6) + vec2(-uSea * .5, uSea * .42) + 90., far), blink = sNoise(p * .8 + vec2(uSea * 1.3, -uSea));
         w = mix(w, ${v3('#fffbe6')}, sCut(s3 + blink * .16 - (1.06 - gl), lw * 1.3));
         // ---- the seam at the walls, and round the ferry: a thin moving line of light
         w = mix(w, ${v3('#dff6f2')}, in0 * sCut(.05 + .04 * sin(p.x * 3. + p.y * 3. + uSea * 1.6) - wall, px) * .9);
@@ -187,7 +198,7 @@ export function water() {
         float rr = distance(p, uMe.xy); if (rr < 1.8) w = mix(w, vec3(1.), uMe.z * sCut(.05 * (1.9 - rr) - abs(fract(rr * 1.5 - uSea * .9) - .5) * .5, px) * step(.24, rr));
         diffuseColor.rgb = w;
       }`,
-    );
+      );
   };
   m.customProgramCacheKey = () => 'marseille water';
   const mesh = new THREE.Mesh(g, m);
@@ -197,6 +208,7 @@ export function water() {
   mesh.castShadow = false;
   return {
     mesh,
+    sides: side,
     tick: (t) => (U.uSea.value = t),
     me: (x, z, k) => U.uMe.value.set(x, z, k),
     ferry: (x, z, v) => U.uFerry.value.set(x, z, v),
@@ -204,4 +216,4 @@ export function water() {
     drop: () => (g.dispose(), m.dispose(), noise.dispose(), side.dispose(), low.dispose()),
   };
 }
-export { hypot };
+export { hypot, BOX, K };

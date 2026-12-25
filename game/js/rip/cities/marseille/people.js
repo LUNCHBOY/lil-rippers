@@ -7,7 +7,18 @@ const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd94
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
     const [core, crown, weight, tip] = parts.split(' ');
-    return { id: 'folk-' + id, name, core, crown, weight, tip, paint: { a, b, c, pattern, sticker }, bond, wins: 0, losses: 0 };
+    return {
+      id: 'folk-' + id,
+      name,
+      core,
+      crown,
+      weight,
+      tip,
+      paint: { a, b, c, pattern, sticker },
+      bond,
+      wins: 0,
+      losses: 0,
+    };
   };
 /** two round earrings */
 const hoops = (b, c = '#f2b632', r = 0.02) => {

@@ -13,6 +13,24 @@ const { G } = P,
   at = (id, draw, o) => piece(id, G[id].at, G[id].rot, (out) => draw(out, G[id].size), o),
   all = (id, draw, o) => piece(id, [0, 0, 0], 0, draw, o),
   far = { cell: 'far' };
+/** what is drawn together: the boats, the old quarter, the south quay and the rest. Small parts cost as much as large ones, and from the lane one
+ *  sees nothing of the harbour */
+const SEA = new Set(['boats', 'yachts', 'ship', 'boom', 'raft']),
+  UPTOWN = new Set([
+    'old ground',
+    'stair a',
+    'stair b',
+    'stair things',
+    'mural',
+    'planes',
+    'square',
+    'lane',
+    ...Object.keys(O.OLD),
+  ]),
+  part = (i) =>
+    i.cell || i.kind === 'tree'
+      ? i
+      : { ...i, cell: SEA.has(i.id) ? 'sea' : UPTOWN.has(i.id) ? 'old' : i.at[2] > 10 ? 'south' : 'quay' };
 export const CITY = {
   id: 'marseille',
   sky: SKY,
@@ -82,5 +100,5 @@ export const CITY = {
     all('north', F.north, far),
     all('east', F.east, far),
     all('west', F.west, far),
-  ],
+  ].map(part),
 };

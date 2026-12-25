@@ -111,16 +111,26 @@ export function west(out) {
         for (const s of [0.45, 0.7]) o.box([l * 0.12, h * s, 0], [0.06, 0.06, 1.3 * k], W('#e4ecf4'));
       });
   // three pontoons in the south: boats side by side on both sides of each
-  for (const [x, z0, z1, n] of [[-41, 6, 25, 6], [-52, 4, 28, 7], [-64, 2, 28, 8]]) { // prettier-ignore
+  for (const [x, z0, z1, n] of [
+    [-41, 6, 25, 6],
+    [-52, 4, 28, 7],
+    [-64, 2, 28, 8],
+  ]) {
+    // prettier-ignore
     out.box([x, SEA + 0.35, (z0 + z1) / 2], [1.4, 0.3, z1 - z0], W('#d9c2aa'));
-    for (let i = 0; i < n; i++) for (const s of [-1, 1]) boat(x + s * 5.2, z0 + 1.2 + ((z1 - z0) * i) / n, 1, s > 0 ? 0 : PI);
+    for (let i = 0; i < n; i++)
+      for (const s of [-1, 1]) boat(x + s * 5.2, z0 + 1.2 + ((z1 - z0) * i) / n, 1, s > 0 ? 0 : PI);
   }
   // Fort Saint Nicolas: two rings of slanting walls, pink in the sun, a citadel on top
   out.in(-88, 0, 46, 0.3, (o) => {
     const c = air(C.fort, 0.2), c2 = air(C.fort2, 0.2), c3 = air(C.fort3, 0.2); // prettier-ignore
     const star = (r0, y0, r1, y1, k) => {
       const n = 10,
-        p = (j, q, y) => [sin((j / n) * 2 * PI) * q * (j % 2 ? 1 : 0.8), y, cos((j / n) * 2 * PI) * q * (j % 2 ? 1 : 0.8)];
+        p = (j, q, y) => [
+          sin((j / n) * 2 * PI) * q * (j % 2 ? 1 : 0.8),
+          y,
+          cos((j / n) * 2 * PI) * q * (j % 2 ? 1 : 0.8),
+        ];
       for (let i = 0; i < n; i++) o.poly([p(i, r0, y0), p(i + 1, r0, y0), p(i + 1, r1, y1), p(i, r1, y1)], W(i % 2 ? c : k)), o.poly([p(i, r1, y1), p(i + 1, r1, y1), [0, y1, 0]], W(c3)); // prettier-ignore
     };
     star(25, -2, 23, 7.5, c2), star(16, 7, 14.6, 14, c2), o.span([-5, 13, -4], [5, 20, 4], W(c, { cap: c3 })), o.span([-4, 19.5, -3], [0, 24, 2], W(c, { cap: c3 })); // prettier-ignore
@@ -136,11 +146,22 @@ export function west(out) {
       out.poly([[x, SEA - 0.6, z - w / 2 + u * w], [x, y(u), z - w / 2 + u * w], [x, y(v), z - w / 2 + v * w], [x, SEA - 0.6, z - w / 2 + v * w]], { m: 'glow', c: mix(i % 3 ? '#f3e2cc' : '#d8c8c4', '#a9cfe6', k), s: null, two: 1 }); // prettier-ignore
     }
   };
-  rock(-128, 74, 90, 15, 0.42, 2), rock(-168, -8, 46, 11, 0.6, 5), rock(-172, 40, 60, 14, 0.64, 1), rock(-150, -34, 13, 4, 0.5, 3);
+  rock(-128, 74, 90, 15, 0.42, 2),
+    rock(-168, -8, 46, 11, 0.6, 5),
+    rock(-172, 40, 60, 14, 0.64, 1),
+    rock(-150, -34, 13, 4, 0.5, 3);
   for (const [z, w, h] of [[-34, 5, 8.6], [-36.6, 1.8, 11], [-31.6, 1.8, 10]]) out.span([-150.8, 2, z - w / 2], [-149.2, h, z + w / 2], { m: 'glow', c: '#dfd0c8', s: null }); // prettier-ignore
   // a light at the mouth, sails, the white ship to the islands
   out.lathe([-104, -1, 14], [[2.6, 0], [2.2, 2.4], [1.1, 2.4], [0.8, 9.5], [1.2, 9.6], [1.2, 10.2], [0.7, 10.3], [0.7, 12], [0.9, 12.1], [0, 13.2]], W(air('#ffffff', 0.1), { seg: 12 })), out.lathe([-104, 6.2, 14], [[0.98, 0], [0.9, 2]], W(air(C.red, 0.1), { seg: 12 })); // prettier-ignore
-  for (const [x, z, k, c] of [[-118, 4, 1.2, '#ffffff'], [-134, 22, 1.4, '#ffffff'], [-126, -16, 1.1, '#ffd9b0'], [-142, 6, 1.5, '#ffffff'], [-110, -30, 1, '#ff9a6a'], [-146, -20, 1.4, '#ffffff']]) { // prettier-ignore
+  for (const [x, z, k, c] of [
+    [-118, 4, 1.2, '#ffffff'],
+    [-134, 22, 1.4, '#ffffff'],
+    [-126, -16, 1.1, '#ffd9b0'],
+    [-142, 6, 1.5, '#ffffff'],
+    [-110, -30, 1, '#ff9a6a'],
+    [-146, -20, 1.4, '#ffffff'],
+  ]) {
+    // prettier-ignore
     out.poly([[x, 0.6, z - 2.4 * k], [x, 0.6, z + 0.1], [x, 8 * k, z]], { m: 'glow', c, s: null, two: 1 }), out.poly([[x, 0.6, z + 0.3], [x, 0.6, z + 2 * k], [x, 6.6 * k, z + 0.2]], { m: 'glow', c: tone(c, -0.1), s: null, two: 1 }), out.box([x, 0.1, z], [0.8, 0.8, 4.6 * k], W('#f4f0ea')); // prettier-ignore
   }
   out.in(-138, SEA, -52, PI / 2, (o) => (o.prism([[-14, -0.4], [12, -0.4], [15, 3.4], [-14, 3.2]], -2.4, 2.4, W(air('#2f5fb0', 0.3))), o.span([-13, 3.2, -2], [9, 6.2, 2], W('#ffffff')), o.span([-11, 6.2, -1.7], [6, 8.6, 1.7], W('#f4f8fc')), o.lathe([-4, 8.6, 0], [[1.3, 0], [1.1, 3], [0, 3]], W(air(C.red, 0.2), { seg: 10 })))); // prettier-ignore

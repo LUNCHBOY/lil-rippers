@@ -23,7 +23,15 @@ const fish = (x, a, b, s, c, c2 = CREAM, o = {}) => {
   if (o.flip) x.scale(-1, 1);
   x.rotate(o.roll || 0);
   poly(x, [[s * 0.28, 0], [s * 0.5, -h * 0.62], [s * 0.44, 0], [s * 0.5, h * 0.62]], o.fin || c); // prettier-ignore
-  poly(x, [[-s * 0.14, -h * 0.4], [s * 0.02, -h * 0.82], [s * 0.18, -h * 0.3]], o.fin || c);
+  poly(
+    x,
+    [
+      [-s * 0.14, -h * 0.4],
+      [s * 0.02, -h * 0.82],
+      [s * 0.18, -h * 0.3],
+    ],
+    o.fin || c,
+  );
   x.fillStyle = c;
   x.beginPath();
   x.moveTo(-s * 0.5, 0);
@@ -102,7 +110,6 @@ export const SIGNS = {
     word(x, 'réparations', W * 0.62, H * 0.67, H * 0.27, RED, { max: W * 0.62 });
   } },
   grandlarge: { w: 3.4, h: 0.62, k: 200, draw: (x, W, H) => word(x, 'Le Grand Large', W / 2, H * 0.52, H * 0.84, CREAM, { side: '#7a2f42', fat: 0.05, max: W * 0.95 }) },
-  cafe: { w: 1.5, h: 0.26, k: 200, draw: (x, W, H) => word(x, 'Café · Glaces · Sirops', W / 2, H * 0.52, H * 0.66, CREAM, { max: W * 0.96 }) },
   ardoise: { w: 0.6, h: 0.84, k: 240, draw: slate('Midi', [['Soupe de poisson', ''], ['Aïoli', ''], ['Panisses', ''], ['Tarte au citron', '']]) },
   // ---------- the market
   zohra: { w: 2.6, h: 0.56, k: 230, draw(x, W, H) {
@@ -232,4 +239,19 @@ export const SIGNS = {
   } },
 }; // prettier-ignore
 export const sign = signer(SIGNS);
+/** a sign for a thing that moves: a page and THREE are only asked for when it is made. w: metres */
+export let board = () => ({});
+export const boards = (THREE) =>
+  (board = (id, w) => {
+    const S = SIGNS[id],
+      c = document.createElement('canvas');
+    c.width = S.w * S.k;
+    c.height = S.h * S.k;
+    S.draw(c.getContext('2d'), c.width, c.height);
+    const t = new THREE.CanvasTexture(c),
+      g = new THREE.PlaneGeometry(w, (w * S.h) / S.w),
+      m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
+    t.colorSpace = THREE.SRGBColorSpace;
+    return { mesh: new THREE.Mesh(g, m), drop: () => (t.dispose(), g.dispose(), m.dispose()) };
+  });
 export { fish, bow, sin, cos, PI };

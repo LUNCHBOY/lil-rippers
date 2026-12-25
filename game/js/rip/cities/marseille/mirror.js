@@ -8,14 +8,25 @@ import { THREE } from '../../../render.js';
 import { make } from '../../../map/core.js';
 import { lin } from '../../../map/shape.js';
 import { EASY } from '../../../paint/ease.js';
-import { ROOF, G, BOWL_AT, E, N, S } from './plan.js';
+import { ROOF, G, BOWL_AT, E, N, S, BOATS, YACHTS, SHIP, JETTY, PONTOON, RAFT, TABLES } from './plan.js';
+import { BOX, K } from './water.js';
 import { C, SKY } from './look.js';
 const { sin, cos, PI, hypot } = Math,
   H = ROOF.h - 0.012,
-  X0 = ROOF.x - ROOF.w / 2, X1 = ROOF.x + ROOF.w / 2, Z0 = ROOF.z - ROOF.l / 2, Z1 = ROOF.z + ROOF.l / 2, // prettier-ignore
+  X0 = ROOF.x - ROOF.w / 2,
+  X1 = ROOF.x + ROOF.w / 2,
+  Z0 = ROOF.z - ROOF.l / 2,
+  Z1 = ROOF.z + ROOF.l / 2, // prettier-ignore
   f = (v) => v.toFixed(3),
-  v3 = (h) => `vec3(${lin(h).map((v) => v.toFixed(4)).join()})`,
-  SUN = (([a, e]) => [sin((a * PI) / 180) * cos((e * PI) / 180), sin((e * PI) / 180), cos((a * PI) / 180) * cos((e * PI) / 180)])(SKY.sun),
+  v3 = (h) =>
+    `vec3(${lin(h)
+      .map((v) => v.toFixed(4))
+      .join()})`,
+  SUN = (([a, e]) => [
+    sin((a * PI) / 180) * cos((e * PI) / 180),
+    sin((e * PI) / 180),
+    cos((a * PI) / 180) * cos((e * PI) / 180),
+  ])(SKY.sun),
   MANY = EASY ? 2 : 5; // people at once
 /** the rest of a fragment that is turned over: only through the sheet, a little bluer, just before it */
 const THROUGH = `
@@ -41,12 +52,55 @@ const shade = (skin) =>
         #include <colorspace_fragment>
       }`,
   }); // prettier-ignore
+/** the harbour from above, drawn once: boats with their boards, jetties, what stands about on the quay. Metres: x, z, how wide, how long */
+const MAP = [-28, -15, 51, 32],
+  above = () => {
+    const c = document.createElement('canvas'),
+      x = c.getContext('2d'),
+      k = 1024 / MAP[2];
+    c.width = 1024;
+    c.height = Math.round(MAP[3] * k);
+    x.scale(k, k);
+    x.translate(-MAP[0], -MAP[1]);
+    const oval = (w, l, col, z = 0) => (
+        (x.fillStyle = col), x.beginPath(), x.ellipse(0, z, w / 2, l / 2, 0, 0, 2 * PI), x.fill()
+      ),
+      box = (a, b, w, d, col) => ((x.fillStyle = col), x.fillRect(a - w / 2, b - d / 2, w, d)),
+      put = (a, b, deg, f) => (x.save(), x.translate(a, b), x.rotate((-deg * PI) / 180), f(), x.restore());
+    for (const [a, b, c1, d] of [
+      [JETTY.x0, JETTY.z0, JETTY.x1, JETTY.z1],
+      [PONTOON.x0, PONTOON.z0, PONTOON.x1, PONTOON.z1],
+      [RAFT.x - RAFT.w / 2, RAFT.z - RAFT.d / 2, RAFT.x + RAFT.w / 2, RAFT.z + RAFT.d / 2],
+    ]) {
+      box((a + c1) / 2, (b + d) / 2, c1 - a, d - b, C.plank);
+      if (c1 - a > d - b) for (let i = a + 0.4; i < c1; i += 0.4) box(i, (b + d) / 2, 0.05, d - b, C.wood);
+      else for (let i = b + 0.4; i < d; i += 0.4) box((a + c1) / 2, i, c1 - a, 0.05, C.wood);
+    }
+    for (const [, a, b, deg, c1, c2] of BOATS) put(a, b, deg, () => (oval(1.86, 4.6, C.hull[c1]), oval(1.66, 4.3, C.hull[c2]), oval(1.5, 4.0, '#c98f78'), box(0, -0.1, 1.05, 2.1, C.wood), box(0, -0.1, 0.92, 1.95, C.hull[c2]), box(0, 0.3, 0.6, 0.5, C.hull[c1]))); // prettier-ignore
+    for (const [a, b, deg, l, , c1] of YACHTS) put(a, b, 90 + deg, () => (oval(l * 0.33, l, '#ffffff'), oval(l * 0.28, l * 0.92, '#f3d9c4'), box(0, 0, l * 0.17, l * 0.4, '#ffffff'), box(0, 0, 0.3, l * 0.5, C.hull[c1 % 7]))); // prettier-ignore
+    put(
+      SHIP.x,
+      SHIP.z,
+      90,
+      () => (
+        oval(SHIP.w, SHIP.l, '#ffc53a'), oval(SHIP.w * 0.9, SHIP.l * 0.96, '#d9a56a'), box(0, 2.8, 2.1, 2.4, '#dcb888')
+      ),
+    );
+    for (const id of ['kiosk', 'papers', 'stall3']) put(G[id].at[0], G[id].at[2], G[id].rot, () => box(0, 0, G[id].size[0] + 0.2, G[id].size[2] + 0.4, id === 'papers' ? C.green2 : id === 'kiosk' ? '#f0dcbc' : '#ff9a5a')); // prettier-ignore
+    box(24, 1.4, 2.5, 9.2, '#dfe8f2');
+    for (const [a, b] of TABLES) put(a, b, 0, () => oval(0.75, 0.75, '#f3ede2'));
+    for (const [a, b, r, c1] of [[18.2, 5.5, 1.5, '#4f9fd0'], [18.1, -1.05, 1.3, '#ffc53a'], [6.35, 3.0, 1.2, '#3aa79c'], [6.4, 9.3, 1.1, '#ffc53a'], [5.7, -4.4, 0.45, C.iron], [5.7, 0.2, 0.45, C.iron], [5.7, 5.2, 0.45, C.iron], [5.7, 10.4, 0.45, C.iron], [7.4, 14.7, 1.1, '#ff7a3a']]) put(a, b, 0, () => oval(r, r, c1)); // prettier-ignore
+    const t = new THREE.CanvasTexture(c);
+    t.flipY = false;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
 /** the sheet: where the thrown back line meets the ground there are flags, the edge of the quay, water, and further off the pale houses */
-const sheet = () =>
+const sheet = (sides) =>
   new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 } },
+    uniforms: { uT: { value: 0 }, uAbove: { value: above() }, uSides: { value: sides } },
     vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform float uT; varying vec3 vP;
+    fragmentShader: `uniform float uT; uniform sampler2D uAbove, uSides; varying vec3 vP;
       float cut(float k, float w) { return clamp(k / w + .5, 0., 1.); }
       void main() {
         vec3 d = normalize(vP - cameraPosition); d.y = -max(d.y, .012);
@@ -62,13 +116,27 @@ const sheet = () =>
         c *= mix(vec3(1.02, 1.0, .95), vec3(.52, .56, .78), cut(in0, px));
         float w = min(${f(E)} - p.x, min(p.y - ${f(N)}, ${f(S)} - p.y));
         c = mix(c, vec3(.95, .9, .8), cut(w + .42, px));
-        float wave = sin(p.x * 2.1 + uT * 1.1 + sin(p.y * 1.3 + uT * .7) * 1.6) * sin(p.y * 2.7 - uT * .9 + sin(p.x * .9) * 1.4);
-        vec3 sea = mix(${v3(C.sea[2])}, ${v3(C.sea[1])}, cut(wave - .35, px * 3.)); sea = mix(sea, ${v3('#fffbe6')}, cut(wave - .9, px * 3.) * (1. - smoothstep(.2, .8, px)));
+        // the water: broad calm bands, thin lines of light that wander along them
+        float bend = sin(p.x * .7 + uT * .35) * .5 + sin(p.x * 1.9 - uT * .5 + p.y * .4) * .16, far0 = 1. - smoothstep(.15, .7, px);
+        vec3 sea = mix(${v3(C.sea[2])}, ${v3(C.sea[1])}, cut(sin(p.y * .9 + bend * 2.) - .25, px * 1.4) * .75);
+        float l1 = fract(p.y * .62 + bend * .5), l2 = sin(p.x * 1.3 + floor(p.y * .62 + bend * .5) * 2.4 + uT * .4);
+        sea = mix(sea, ${v3('#dff6f2')}, cut(.035 - abs(l1 - .5), px * .7) * cut(l2 - .45, px * 1.3) * far0);
         c = mix(c, sea, cut(w, px));
+        // boats, jetties and what stands about, from above
+        vec2 v = (p - vec2(${f(MAP[0])}, ${f(MAP[1])})) / vec2(${f(MAP[2])}, ${f(MAP[3])});
+        vec4 m = texture2D(uAbove, v); c = mix(c, m.rgb / max(m.a, .01) * mix(1., .72, cut(in0, px)), cut(m.a - .5, .3));
         // the fronts all round, far away in it
         vec3 far = p.y < -15. ? ${v3('#f4e4cf')} : p.y > 17. ? ${v3('#8f96c8')} : ${v3('#dfe6f0')};
         float o = max(max(-15. - p.y, p.y - 17.), max(p.x - 23., -36. - p.x));
         c = mix(c, far, cut(o, px));
+        // the line may meet a front before it meets the ground: then it is that house one sees, head down
+        float tx = d.x > 0. ? (${f(BOX.x1)} - vP.x) / d.x : 1e3, tz = ((d.z > 0. ? ${f(BOX.z1)} : ${f(BOX.z0)}) - vP.z) / (d.z > 0. ? max(d.z, 1e-3) : min(d.z, -1e-3)), ts = min(tx, tz);
+        vec3 h = vP + d * ts;
+        if (ts < t) {
+          float row = tz < tx ? (d.z > 0. ? 1. : 0.) : 2., a = row > 1.5 ? h.z - (${f(BOX.z0)}) : h.x - (${f(BOX.x0)});
+          vec4 s4 = textureLod(uSides, vec2(a * ${f(K)} / 1024., (row * 208. + h.y * ${f(K)}) / 640.), 1.);
+          c = mix(c, s4.rgb / max(s4.a, .01), step(0., a) * step(a, ${f(BOX.x1 - BOX.x0)}) * cut(s4.a - .5, .3)); t = ts;
+        }
         c = mix(c, ${v3('#cfe6f2')}, .07 + .3 * min(1., t / 40.));
         gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
@@ -77,7 +145,7 @@ const sheet = () =>
 /** a bowl, simple, as it looks from above */
 const bowl = (out) => {
   const w = (c) => ({ m: 'prop', c, s: null, seg: 32 });
-  out.lathe([0, 0, 0], [[1.52, 0, C.navy], [1.6, 0.5, C.navy], [1.58, 0.62, '#ffc53a'], [1.4, 0.62, '#ffc53a'], [1.36, 0.56, '#fff1d6'], [1.0, 0.36, '#fff1d6'], [0.95, 0.35, '#f2552c'], [0.6, 0.3, '#fff1d6'], [0, 0.27, '#fff1d6']], w('#fff1d6')); // prettier-ignore
+  out.lathe([0, 0, 0], [[1.52, 0, '#a5603c'], [1.6, 0.5, '#a5603c'], [1.58, 0.62, '#b9774a'], [1.42, 0.62, '#b9774a'], [1.4, 0.61, '#2f6fd0'], [1.33, 0.57, '#2f6fd0'], [1.3, 0.55, '#5c4350'], [0.95, 0.36, '#5c4350'], [0.92, 0.35, '#4a3548'], [0.55, 0.3, '#3d2b40'], [0, 0.27, '#3d2b40']], w('#4a3548')); // prettier-ignore
 };
 /** one mesh out of the drawings of some pieces. list: [[draw, at, degrees], ..] */
 function merged(list) {
@@ -100,10 +168,10 @@ function merged(list) {
   g.setIndex(I);
   return g;
 }
-export function mirror(draws) {
+export function mirror(draws, sides) {
   const group = new THREE.Group(),
     q = new THREE.BufferGeometry(),
-    top = new THREE.Mesh(q, sheet()),
+    top = new THREE.Mesh(q, sheet(sides)),
     things = new THREE.Mesh(
       merged([
         ...draws.map(([id, draw]) => [(o) => draw(o, G[id].size), G[id].at, G[id].rot]),
@@ -160,7 +228,12 @@ export function mirror(draws) {
     },
     drop() {
       for (const m of crew) m.removeFromParent();
-      q.dispose(), top.material.dispose(), things.geometry.dispose(), things.material.dispose(), skin.dispose();
+      q.dispose(),
+        top.material.uniforms.uAbove.value.dispose(),
+        top.material.dispose(),
+        things.geometry.dispose(),
+        things.material.dispose(),
+        skin.dispose();
     },
   };
 }

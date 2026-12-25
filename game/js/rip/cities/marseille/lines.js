@@ -16,12 +16,51 @@ export const LINES = {
 }; // prettier-ignore
 /** on foot, without a jump: [from [x, z, y], [[x, z, y], ..]] */
 export const WAYS = {
-  'up the west stair to the square': [[0.5, -13.6], [[0.5, -20.9, UP], [-3.2, -23.4, UP], [-3.2, -30.4, UP]]],
-  'down the east stair': [[8.9, -22, UP], [[14.7, -22.4, UP], [14.7, -20.9, UP], [14.7, -14]]],
-  'up the wall of the fort': [[-25.4, -10.2], [[-28, -10.2, 0.8], [-33.5, -10.2, FORT], [-33.2, -13, FORT]]],
-  'out on the jetty': [[7, 7.3], [[4.6, 7.3], [-5, 7.3, -0.06]]],
-  'to the boats that are mended': [[-24.6, -12.4], [[-26.1, -18, 0], [-26.2, -28.2, 0]]],
-  'round the head of the harbour to the ferry': [[8.4, 14.9], [[1, 14.9], [-8.5, 14.6]]],
+  'up the west stair to the square': [
+    [0.5, -13.6],
+    [
+      [0.5, -20.9, UP],
+      [-3.2, -23.4, UP],
+      [-3.2, -30.4, UP],
+    ],
+  ],
+  'down the east stair': [
+    [8.9, -22, UP],
+    [
+      [14.7, -22.4, UP],
+      [14.7, -20.9, UP],
+      [14.7, -14],
+    ],
+  ],
+  'up the wall of the fort': [
+    [-25.4, -10.2],
+    [
+      [-28, -10.2, 0.8],
+      [-33.5, -10.2, FORT],
+      [-33.2, -13, FORT],
+    ],
+  ],
+  'out on the jetty': [
+    [7, 7.3],
+    [
+      [4.6, 7.3],
+      [-5, 7.3, -0.06],
+    ],
+  ],
+  'to the boats that are mended': [
+    [-24.6, -12.4],
+    [
+      [-26.1, -18, 0],
+      [-26.2, -28.2, 0],
+    ],
+  ],
+  'round the head of the harbour to the ferry': [
+    [8.4, 14.9],
+    [
+      [1, 14.9],
+      [-8.5, 14.6],
+    ],
+  ],
 };
 /** how one gets to what is hidden: roam/secrets/check.js */
 export const SECRETS = {

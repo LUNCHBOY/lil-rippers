@@ -87,7 +87,7 @@ export const FERRY = { x: -8.5, z0: -5.55, z1: 9.55, l: 6.6, w: 2.9, y: -0.12 };
 export const BOOM = [[-35.6, -9.2], [-33.2, 13]]; // prettier-ignore
 export const BOWL_AT = { x: ROOF.x, y: 0, z: ROOF.z, yaw: PI / 2 };
 export const ROOM = { min: [7.4, 0, -3.0], max: [15.8, 4.3, 7.0] };
-export const SPAWN = { x: 21.4, y: 0, z: 2.6, yaw: -PI / 2 + 0.2 };
+export const SPAWN = { x: 18.9, y: 0, z: 2.9, yaw: -PI / 2 - 0.12 };
 export const DOORS = {
   leave: { x: 22.75, y: 0, z: 3.4, yaw: -PI / 2, r: 1.4, name: 'Map', go: ['tour', {}] },
   stand: { ...G.facing('kiosk', 0, 1.0), r: 1.2, name: 'Stand', go: ['tour', { stand: 'marseille' }] },
@@ -148,7 +148,7 @@ export const STANDS = [
   st('terrace', 'look', -30.4, -12.3, 0.4, FORT),
 ]; // prettier-ignore
 const P = [
-  [20.4, 2.2], // 0 where you arrive
+  [19.6, 2.2], // 0 where you arrive
   [17.0, 2.0], // 1
   [15.6, -0.8], [11.6, -1.0], [8.0, -0.9], [7.6, 2.0], [7.9, 5.2], [11.6, 5.4], [15.4, 5.2], // 2 to 8 round the bowl
   [17.2, -5.6], [16.0, -8.6], [13.4, -8.6], // 9 to 11 to the kiosk, past the stall
