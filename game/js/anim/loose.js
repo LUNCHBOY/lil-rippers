@@ -9,6 +9,7 @@ import { TAU, v3, q4, set, sub, len, norm, cross, qrot, qinv, qmul, clamp } from
   drag       how far air pushes it back, metres per m/s
   hang       how much it wants to hang straight down when the body leans, 0..1
   max        never further than this from its place, metres
+  into       a hem lies on the hips: towards the body it goes no further than this, metres
   drop       cannot fall further than this down its bone: a wide cuff lands on the shoe and stacks there
   slide      part of the movement done by moving; the rest is done by turning about a point `arm` metres above it
 */
@@ -20,6 +21,7 @@ const KINDS = [
     drag: 0.007,
     hang: 0.5,
     max: 0.1,
+    into: 0.015,
     slide: 1,
     arm: 0.22,
     tip: [0, -0.2, 0],
@@ -107,6 +109,12 @@ export class Loose {
     for (const k of KINDS)
       for (const n of k.bones)
         this.list.push({ ...k, i: BONE[n], n, tip: v3(...k.tip), at: v3(), av: v3(), x: v3(), v: v3(), new: true });
+    // which way is out of the body, for a hem
+    for (const o of this.list)
+      if (o.into) {
+        o.axis = 'FB'.includes(o.n[3]) ? 2 : 0;
+        o.side = 'FL'.includes(o.n[3]) ? 1 : -1;
+      }
     // front and back of a hem do not swing in step
     this.list.forEach((o, j) => (o.hz *= 1 + ((j * 7) % 5) * 0.035));
     this.order = this.list.map((o) => o.i);
@@ -190,6 +198,12 @@ export class Loose {
       set(b, (o.x[0] * cs - o.x[2] * s) * ease, o.x[1] * ease, (o.x[0] * s + o.x[2] * cs) * ease);
       qrot(b, qinv(qi, rig.wq[o.i]), b);
       if (o.drop && b[1] < 0) b[1] = -o.drop * (1 - Math.exp(b[1] / o.drop));
+      if (o.into) {
+        // front and back on z, left and right on x
+        const j = o.axis,
+          v = b[j] * o.side;
+        if (v < 0) b[j] = -o.into * (1 - Math.exp(v / o.into)) * o.side;
+      }
       for (let j = 0; j < 3; j++) L[j] = R[j] + b[j] * o.slide;
       if (o.slide < 1 || o.arm) {
         // turn so that the tip goes where the weight went

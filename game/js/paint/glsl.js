@@ -305,7 +305,11 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
   S = mix(mix(S, D, .42), S, half2);
 #endif
   S = mix(S, S * vec3(.92, .99, 1.12) + uSkyHi * mx * .075, sky);
+#ifdef K_PEOPLE
+  float bo = smoothstep(0., .9, -N.y) * uKind2.w; // no hard border: a swinging hem crosses it face by face, which looks torn
+#else
   float bo = mix(smoothstep(0., .6, -N.y), rbAA(-N.y - .22), calm) * uKind2.w;
+#endif
 #ifdef K_SKIN
   bo *= .3;
 #endif

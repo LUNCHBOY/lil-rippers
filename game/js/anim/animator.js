@@ -72,6 +72,9 @@ define('anim', 'Animation', {
   fidget: [1, 0, 3, 'Fidgeting while waiting'],
 });
 const { hips: H, chest: B, head: K } = C;
+/** degrees behind the plumb line: so far an arm swings back freely, and at most that much more */
+const BACK = 42,
+  MORE = 18;
 /** how fast each part gets over the past, compared with the hips: arms trail, hands trail more, that is overlap */
 const PACE = { hips: 1, chest: 0.92, head: 0.8, L: 0.86, R: 0.9, footL: 1.15, footR: 1.15 };
 const RATE = Float64Array.from(GROUP, (g) => PACE[g]);
@@ -716,6 +719,19 @@ export class Animator {
       const own = L.RUNS[this.who],
         run = own && !m.back ? ease(0.3, 1.3, this.g.k) : 0;
       if (run) for (let i = 0; i < NC; i++) o[i] += own[i] * run;
+      // An upper arm never swings back to level: from behind one would look into the sleeve and see nothing but bare arm, and the hand
+      // would land on the seat of the trousers. The body leans, so that counts too
+      const lean = o[H.tilt] + o[B.bend],
+        run_ = 0.6 + 0.4 * ease(0.3, 1.3, this.g.k);
+      for (const P of [C.L, C.R]) {
+        const far = lean - o[P.fwd] - BACK,
+          // and the further back, the further out beside the body
+          aside = ease(-BACK, 10, far) * run_;
+        if (far > 0) o[P.fwd] += far - MORE * Math.tanh(far / MORE);
+        o[P.out] += 3 * aside;
+        o[P.twist] -= 9 * aside;
+        o[P.wrist] -= 10 * aside;
+      }
       if (s.back && this.g.k < 0.6) layer(o, L.IDLES.guard[0], 0.9, L.ARMS);
       if (ctx.hold) {
         // the hand with the ball swings less, and rides higher
@@ -1501,6 +1517,11 @@ export class Animator {
     o[B.lean] += ll * 0.25;
     o[H.left] += -ll * 0.28;
     o[H.fwd] += lf * 0.12;
+    if (lf > 0 && this.now === 'go') {
+      // setting off, the arms do not go back with the back that leans
+      o[C.L.fwd] += lf * 0.9;
+      o[C.R.fwd] += lf * 0.9;
+    }
     for (let i = 0; i < 6; i++) bo.to(i, 0, dt);
     const w = X.weight;
     void w;

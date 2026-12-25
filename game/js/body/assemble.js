@@ -1,9 +1,10 @@
 // From a look (plain JSON) to four finished meshes: skin, cloth, hair, face. No three.js here: the picture tools share it.
 import { Face, blendHex, rgb } from './face.js';
-import { weigh, shape, mould, calm, figure, boardOf, hangs, build } from './rig.js';
+import { arm, weigh, shape, mould, calm, figure, boardOf, hangs, build } from './rig.js';
 import { settle } from '../anim/skeleton.js';
 import { HAIR, find, skinOf, fill } from './wardrobe.js';
 import { PRINTS, uvOf } from './prints.js';
+import { ease, mend } from './layers.js';
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v),
   DIVE = 0.005;
 /** skinning for a piece, worked out once and kept */
@@ -246,11 +247,19 @@ export function assemble(S, given) {
       c[2] = q[2] * (1 - t * 0.28);
     };
   };
-  cloth.add(get(bottom.piece), dress(bottom, look.bottom), { under: [top.piece] });
+  mend(get(top.piece), (P, i) => arm(P[i * 3], P[i * 3 + 1])[0]);
+  // the shirt hangs outside the trousers, whichever two were put together
+  const apart = ease([top.piece, ...(top.more || [])].map(get).filter(Boolean), get(bottom.piece)),
+    off = apart?.top;
+  cloth.add(get(bottom.piece), dress(bottom, look.bottom), {
+    under: [top.piece],
+    fix: apart?.bottom,
+    drop: apart?.under,
+  });
   cloth.add(get(shoes.piece), dress(shoes, look.shoes), { under: [bottom.piece] });
-  cloth.add(get(top.piece), dress(top, look.top));
+  cloth.add(get(top.piece), dress(top, look.top), { fix: off });
   // a jacket: its collar, its buttons, the shirt in it
-  for (const n of top.more || []) cloth.add(get(n), dress(top, look.top));
+  for (const n of top.more || []) cloth.add(get(n), dress(top, look.top), { fix: off });
   if (hat) cloth.add(get(hat.piece), dress(hat, look.hat), { fix: form });
   if (face.glasses) {
     const own = face.glasses,
@@ -267,7 +276,7 @@ export function assemble(S, given) {
         // a strap lies closer on a thin shirt than on a thick jacket
         cloth.add(p, dress(e, e.use), {
           under: [top.piece, bottom.piece, shoes.piece],
-          fix: p?.bind.kind === 'head' ? form : slack ? (P, i) => tuck(P, i, slack) : null,
+          fix: p?.bind.kind === 'head' ? form : slack ? (P, i) => (off?.(P, i), tuck(P, i, slack)) : off,
         });
       }
   // ---- hair

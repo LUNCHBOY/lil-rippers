@@ -32,8 +32,6 @@ define(
   'ripnet',
   'Online battle',
   {
-    delayMin: [2, 0, 6, 'Least input delay', 'ticks'],
-    delayMax: [3, 0, 8, 'Most input delay', 'ticks'],
     guess: [8, 2, 12, 'Guess this far at full speed', 'ticks'],
     fade: [0.05, 0.01, 0.3, 'A correction fades within', 's'],
     snap: [0.9, 0.05, 3, 'A bigger correction jumps', 'm'],
@@ -110,14 +108,13 @@ export class BattleSession {
     this.ears = new Set();
     this.recs = []; // events people were told about, or will be
     this.held = { b: 0, x: 0, z: 0 };
-    this.delay = this.begun ? 0 : T.ripnet.delayMin;
     this.err = [0, 1].map(() => Object.fromEntries(GLIDE.map((k) => [k, 0])));
     this.shown = [null, null];
     this.out = [{}, {}];
     this.checks = [];
     this.watch = new Map(); // who watches -> the next tick they need
     this.w = new Writer(400);
-    this.net = { seq: 0, got: -1, ack: -1, stamp: 0, stampAt: 0, rtt: 0, jit: 0, lead: 0, heard: this.clock() };
+    this.net = { seq: 0, got: -1, ack: -1, stamp: 0, stampAt: 0, rtt: 0, lead: 0, heard: this.clock() };
     this.gone = [false, false];
     this.idle = this.clock(); // when somebody last called advance()
     this.stats = { rolls: 0, ticks: 0, depth: new Uint32Array(20), worst: 0, stalled: 0, out: 0, in: 0, bytes: 0, bad: 0, desync: 0,
@@ -231,11 +228,9 @@ export class BattleSession {
     this.play(t);
     return true;
   }
-  /** our own input counts a few ticks from now: that is how long the other one has to hear of it */
+  /** our own input counts at once, never a tick later, however long the way is: what the other one hears too late is put right over there */
   record(l, t) {
-    // letting go of the cord on the beat is all about time, and nobody can touch you yet: no delay
-    const to = t + (this.battle.phase < PHASE.FIGHT ? 0 : this.delay);
-    while (l.to < to) {
+    while (l.to < t) {
       tidy(l.at(l.to + 1), this.held);
       l.to++;
       this.held.b = this.last || 0;
@@ -499,9 +494,7 @@ export class BattleSession {
     if (hold < 65535) {
       const rtt = (((Math.round(now) & 65535) - echo - hold) << 16) >> 16;
       if (rtt >= 0 && rtt < 5000) {
-        N.jit += (Math.abs(rtt - N.rtt) - N.jit) * 0.05;
         N.rtt = N.rtt ? N.rtt + (rtt - N.rtt) * 0.08 : Math.max(1, rtt);
-        this.adapt();
       }
     }
     N.ack = Math.max(N.ack, ack);
@@ -515,13 +508,6 @@ export class BattleSession {
         if (t < this.cur && !same(got[k], this.used[this.farSeat].at(t))) this.dirty = Math.min(this.dirty, t);
       }
     this.compare();
-  }
-  /** two ticks for the house next door, three when the way is longer. Changing it is not felt */
-  adapt() {
-    const oneWay = (this.net.rtt / 2 + this.net.jit) * 0.06,
-      { delayMin: a, delayMax: b } = T.ripnet;
-    if (oneWay > this.delay + 0.8 && this.delay < b) this.delay++;
-    else if (oneWay < this.delay - 1.2 && this.delay > a) this.delay--;
   }
   // ---------- do we still agree? ----------
   check() {
@@ -740,7 +726,6 @@ export class BattleSession {
     this.gone[seat] = false;
     this.begun = true;
     this.boss = true;
-    this.delay = 0;
     if (from < this.cur) this.dirty = from;
     this.fix();
     this.bots_(this.kinds.map((k) => k === 'bot'));
