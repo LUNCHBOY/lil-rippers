@@ -25,14 +25,22 @@ const PIC = (() => {
   };
   const leaf = (x, y, a, l, c) => add(c, [[0, 0], [0.45, -0.24], [1, 0], [0.45, 0.24]].map(([u, v]) => [x + (cos(a) * u - sin(a) * v) * l, y + (sin(a) * u + cos(a) * v) * l])); // prettier-ignore
   // a blue border with ochre dots
-  for (const q of [rect(0, 0, w, 0.05), rect(0, h - 0.05, w, h), rect(0, 0, 0.05, h), rect(w - 0.05, 0, w, h)]) add(BLUE, q);
+  for (const q of [rect(0, 0, w, 0.05), rect(0, h - 0.05, w, h), rect(0, 0, 0.05, h), rect(w - 0.05, 0, w, h)])
+    add(BLUE, q);
   for (let i = 0; i < 12; i++) for (const y of [0.025, h - 0.025]) add(OCHRE, disc(0.055 + i * 0.1115, y, 0.013, 7));
   // stems and leaves
   const m = w / 2;
   for (const [x, y] of [[m, 0.6], [0.36, 0.58], [w - 0.36, 0.58]]) { const d = [x - m, y - 0.3], l = Math.hypot(...d), n = [(-d[1] / l) * 0.009, (d[0] / l) * 0.009]; add(LEAF, [[m - n[0], 0.3 - n[1]], [x - n[0], y - n[1]], [x + n[0], y + n[1]], [m + n[0], 0.3 + n[1]]]); } // prettier-ignore
   for (const s of [-1, 1]) for (const [x, y, a, l] of [[0.05, 0.42, 0.7, 0.17], [0.17, 0.36, 0.1, 0.22], [0.3, 0.46, 0.95, 0.16], [0.36, 0.26, -0.25, 0.18]]) leaf(m + s * x, y, s > 0 ? a : PI - a, l, x > 0.1 && x < 0.2 ? SKY : LEAF); // prettier-ignore
   // the vase
-  add(BLUE, [[m - 0.085, 0.07], [m + 0.085, 0.07], [m + 0.16, 0.2], [m + 0.09, 0.31], [m - 0.09, 0.31], [m - 0.16, 0.2]]);
+  add(BLUE, [
+    [m - 0.085, 0.07],
+    [m + 0.085, 0.07],
+    [m + 0.16, 0.2],
+    [m + 0.09, 0.31],
+    [m - 0.09, 0.31],
+    [m - 0.16, 0.2],
+  ]);
   add(WHITE, rect(m - 0.135, 0.175, m + 0.135, 0.2));
   add(OCHRE, disc(m, 0.245, 0.03, 10));
   add(BLUE, rect(m - 0.11, 0.3, m + 0.11, 0.325));

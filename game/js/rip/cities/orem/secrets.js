@@ -77,9 +77,6 @@ export function hidden(L) {
     cloth.a += cloth.v * min(dt, 0.04);
     lid.rotation.x = min(0, cloth.a) + (open > 0.6 ? 0.012 * sin(t * 5) : 0);
   });
-}
-/** not called yet (life.js): the hat, the run and the mitten have not been tried to the end in the page, and a log lies across the dig */
-export function rest(L) {
   // ---- up in the beams
   L.zones.things('court', L.put(beanie, [HAT[0] - 0.42, HAT[1], HAT[2] + 0.1], 0.4));
   L.climb('orem.beam', { at: HAT, r: 1.0 });
@@ -94,11 +91,11 @@ export function rest(L) {
   const m = L.put(mitten, MITTEN, 2.2),
     hop = { a: 0, v: 0 };
   L.zones.things('brook', m);
-  m.rotation.set(-1.25, 0.5, 0, 'YXZ');
+  m.rotation.set(-1.45, 0.5, 0, 'YXZ');
   L.find('orem.mitten', { at: MITTEN, r: 1.3, words: 'Pick up the mitten', act: () => ((hop.v = 2.6), L.play('water', MITTEN, 9, 0.6)) }); // prettier-ignore
   L.each(
     (dt) => (
-      L.swing(hop, dt, 40, 3), (m.position.y = MITTEN[1] + max(0, hop.a)), (m.rotation.x = -1.25 + max(0, hop.a) * 3)
+      L.swing(hop, dt, 40, 3), (m.position.y = MITTEN[1] + max(0, hop.a)), (m.rotation.x = -1.45 + max(0, hop.a) * 3)
     ),
   );
   dig(L);

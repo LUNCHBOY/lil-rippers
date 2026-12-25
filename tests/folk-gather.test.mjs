@@ -41,7 +41,12 @@ for (const start of [100, 431, 700, 2 * LONG - 12]) {
     lord = at.lord,
     front = atan2(lord.x - BOWL_AT.x, lord.z - BOWL_AT.z);
   for (const a of ids)
-    for (const b of ids) if (a < b) assert(far(at[a], at[b]) > 0.45, `${a} in ${b}, ${far(at[a], at[b])} ${JSON.stringify([at[a], at[b], day.minder])}`);
+    for (const b of ids)
+      if (a < b)
+        assert(
+          far(at[a], at[b]) > 0.45,
+          `${a} in ${b}, ${far(at[a], at[b])} ${JSON.stringify([at[a], at[b], day.minder])}`,
+        );
   for (const id of ids) {
     if (at[id].place.tag !== 'gather' || id === 'lord') continue;
     const a = atan2(at[id].x - BOWL_AT.x, at[id].z - BOWL_AT.z) - front,

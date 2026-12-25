@@ -25,5 +25,5 @@ export const secret = (id) => BY.get(id);
 export const at = (place) => SECRETS.filter((s) => s.place === place);
 export const openerOf = (slot, item) => OPENS.get(`${slot}.${item}`);
 /** the places whose secrets are built and can really be found. All others are "Soon": not in the journal, their looks not in the shop, no Riplord */
-export const READY = new Set(['home', 'alley']);
+export const READY = new Set(['home', 'alley', 'orem', 'mexico']);
 export const ready = (place) => READY.has(place);

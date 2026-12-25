@@ -9,9 +9,9 @@ import { vase } from './garden.js';
 import { Hop, LAST } from './hop.js';
 const { PI, sin, cos, min, max, exp, hypot } = Math,
   GOLD = '#ff9f2e';
-/** tiny: things of life.js that are small as well, [group, x, z, how near one has to be to see it] */
-export function secrets(L, tiny) {
-  // ---- small things are only drawn when somebody is near enough to see them: [thing, x, z, how near, wanted()]
+/** from life.js, tiny: [group, x, z, how near one has to be to see it], pets: [group, x, z, seen from, with a shadow from, true] */
+export function secrets(L, tiny, pets) {
+  // ---- small things are only drawn when somebody is near enough to see them: [thing, x, z, how near, wanted()]. Animals throw a shadow only close by
   const small = [...tiny];
   for (const [g] of tiny) still(g);
   let ask = 0;
@@ -19,18 +19,32 @@ export function secrets(L, tiny) {
     if ((ask -= dt) > 0) return;
     ask = 0.2;
     const e = L.eye;
-    if (e) for (const s of small) s[0].visible = (!s[4] || s[4]()) && hypot(e.x - s[1], e.z - s[2]) < s[3]; // prettier-ignore
+    if (!e) return;
+    for (const s of small) s[0].visible = (!s[4] || s[4]()) && hypot(e.x - s[1], e.z - s[2]) < s[3];
+    for (const s of pets) {
+      const d = hypot(e.x - s[1], e.z - s[2]);
+      s[0].visible = d < s[3];
+      if (d < s[4] !== s[5]) shadow(s[0], (s[5] = d < s[4]));
+    }
   });
   // ---- up between the marigolds
-  L.climb('mexico.roof', { at: G.at('verde', 0.35, -2.2, 7), r: 1.3, act: () => L.play('leaves', G.at('verde', 0.35, -2.2, 8), 9, 1) });
+  L.climb('mexico.roof', {
+    at: G.at('verde', 0.35, -2.2, 7),
+    r: 1.3,
+    act: () => L.play('leaves', G.at('verde', 0.35, -2.2, 8), 9, 1),
+  });
 
   // ---- a small wooden box beside the bakery's door, and in it what the baker has put aside
   const box = G.at('pan', 0.44, 0.44, 0.31),
-    lid = L.put((out) => {
-      out.box([0.25, 0, 0], [0.5, 0.4, 0.03], { m: 'wall', c: '#c94f62', s: null });
-      out.box([0.25, 0, 0.018], [0.38, 0.28, 0.012], { m: 'wall', c: '#e58a98', s: null });
-      out.ball([0.44, 0, 0.035], 0.022, { m: 'wall', c: '#e2b04a', s: null, seg: 7, rings: 5 });
-    }, G.at('pan', 0.19, 0.44, 0.31), (G.pan.rot * PI) / 180),
+    lid = L.put(
+      (out) => {
+        out.box([0.25, 0, 0], [0.5, 0.4, 0.03], { m: 'wall', c: '#c94f62', s: null });
+        out.box([0.25, 0, 0.018], [0.38, 0.28, 0.012], { m: 'wall', c: '#e58a98', s: null });
+        out.ball([0.44, 0, 0.035], 0.022, { m: 'wall', c: '#e2b04a', s: null, seg: 7, rings: 5 });
+      },
+      G.at('pan', 0.19, 0.44, 0.31),
+      (G.pan.rot * PI) / 180,
+    ),
     door = { a: 0, v: 0, open: 0 };
   still(lid);
   small.push([lid, box[0], box[2], 16]);
@@ -61,7 +75,11 @@ export function secrets(L, tiny) {
     warm -= dt;
     const k = min(1, (6 - warm) / 0.9, max(0, warm) / 0.6), e = k * k * (3 - 2 * k); // prettier-ignore
     done.visible = warm > 0;
-    done.position.set(mouth[0] + sin(KILN.yaw) * 0.34 * e, 0.62 + 0.02 * sin(t * 3) * e, mouth[1] + cos(KILN.yaw) * 0.34 * e);
+    done.position.set(
+      mouth[0] + sin(KILN.yaw) * 0.34 * e,
+      0.62 + (0.34 + 0.02 * sin(t * 3)) * e,
+      mouth[1] + cos(KILN.yaw) * 0.34 * e,
+    );
     done.rotation.y = KILN.yaw + e * 2.6 + t * 0.4 * e;
     done.scale.setScalar(0.6 + 0.6 * e);
   });
@@ -74,14 +92,20 @@ export function secrets(L, tiny) {
     small.push([m, WALL.x, WALL.z, 9, () => s.on]);
     return s;
   });
-  const five = L.gather('mexico.tiles', { at: SHARDS, r: 0.8, draw: (out, i) => shard(out, i), got: (i) => (back[i].on = true) });
+  const five = L.gather('mexico.tiles', {
+    at: SHARDS,
+    r: 0.8,
+    draw: (out, i) => shard(out, i),
+    got: (i) => (back[i].on = true),
+  });
   for (const q of five) if (q.g) still(q.g), small.push([q.g, q.p[0], q.p[2], 17, () => !q.gone || q.t < 0.45]); // prettier-ignore
 
   course(L);
   hopscotch(L);
 }
 /** too small for a shadow anybody would miss */
-const still = (g) => g.traverse((m) => m.isMesh && (m.castShadow = false));
+const shadow = (g, on) => g.traverse((m) => m.isMesh && (m.castShadow = on)),
+  still = (g) => shadow(g, false);
 
 // ---------- once round the park, over everybody's head
 /** a gate: two canes and a string of paper flags. All of them are one draw */
@@ -122,12 +146,27 @@ function course(L) {
   };
   lay();
   all.computeBoundingSphere();
+  for (const o of P.slice(-2)) o.scale.set(o.scale.x, 1e-4, 1);
+  lay();
   L.group.add(all);
   L.done.push(() => (all.dispose(), one.geometry.dispose()));
-  const c = L.course('mexico.run', { from: RUN.from, r: 1, words: 'Run', gates: at, secs: RUN.secs, high: 1.4, node: (i) => P[i] });
+  // the last two stand on the street: they only come up while somebody runs
+  const low = P.slice(-2);
+  let up = 0;
+  const c = L.course('mexico.run', {
+    from: RUN.from,
+    r: 1,
+    words: 'Run',
+    gates: at,
+    secs: RUN.secs,
+    high: 1.4,
+    node: (i) => P[i],
+  });
   let on = 0;
   L.each((dt) => {
     on = c.state ? 2 : max(0, on - dt);
+    up += ((c.state ? 1 : 0) - up) * (1 - exp(-6 * dt));
+    for (const o of low) o.scale.y = max(1e-4, up);
     if (on) lay();
   });
 }
@@ -178,7 +217,7 @@ function hop(L, api) {
   throwing();
   // he steps aside and watches. Whoever is away stays away
   folk?.stage?.('mexico-1', { x: X + 0.98, z: zOf(1.2), yaw: -PI / 2 - 0.2 }, 'watch');
-  api.camera([X - 2.35, 2.25, zOf(-1.7)], [X + 0.12, 0.25, zOf(2.5)], 44, 0.6);
+  api.camera([X - 2.0, 2.5, zOf(-3.1)], [X + 0.1, 0.5, zOf(2.9)], 47, 0.6);
   api.time(45);
   api.score(0);
   api.say('Hold, then let go');
@@ -216,7 +255,7 @@ function hop(L, api) {
       if (f !== yaw && !h.fly && h.rest < 0.3) (yaw = f), put();
       // what lies on the ground
       const n = h.next, end = n === LAST || n === -1, wide = n === 3 || n === 5; // prettier-ignore
-      glow += (((h.good ? 1 : 0.42) - glow) * (1 - exp(-20 * dt)));
+      glow += ((h.good ? 1 : 0.42) - glow) * (1 - exp(-20 * dt));
       want.visible = !h.over && !h.fly && h.rest <= 0;
       want.position.set(X, 0.022, zOf(n) - (n === LAST ? 0.09 : 0));
       want.scale.set(end ? 0.7 : wide ? 0.88 : 0.42, 1, end ? 0.34 : 0.42);

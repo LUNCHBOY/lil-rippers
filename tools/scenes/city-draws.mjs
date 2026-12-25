@@ -16,9 +16,16 @@ export default async ({ page, log }) => {
       }); // prettier-ignore
   const all = [];
   for (const [x, z, yaw, y = 0] of at) {
-    await page.eval((x, z, yaw, y) => (rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), rip.screen.view.snap()), x, z, yaw, y);
+    await page.eval(
+      (x, z, yaw, y) => (rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), rip.screen.view.snap()),
+      x,
+      z,
+      yaw,
+      y,
+    );
     await page.run(0.5);
-    all.push([[x, z, yaw, y], await page.eval((folk) => {
+    // the shadow pictures are made every second time: the dearer of the two counts
+    for (let k = 0; k < 2; k++) all.push([[x, z, yaw, y], await page.eval((folk) => {
       const r = rip.R.r, raw = r.renderBufferDirect, eye = {}, shade = {}, tri = [0, 0];
       const kids = folk ? [] : rip.scene.children.filter((o) => o !== rip.place.group && o.visible && !o.isLight);
       kids.forEach((o) => (o.visible = false));
@@ -40,14 +47,24 @@ export default async ({ page, log }) => {
       r.info.reset();
       rip.R.render(1 / 60, rip.focus);
       const n = [r.info.render.calls, r.info.render.triangles];
-      delete r.renderBufferDirect;
+      if (r.renderBufferDirect !== raw) r.renderBufferDirect = raw;
+      // how long the card takes: 24 pictures and then one point read back, three times, the fastest
+      const gl = r.getContext(), px = new Uint8Array(4);
+      let ms = 1e9;
+      for (let k = 0; k < 3; k++) {
+        const t0 = performance.now();
+        for (let i = 0; i < 24; i++) rip.R.render(1 / 60, rip.focus);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        ms = Math.min(ms, (performance.now() - t0) / 24);
+      }
       if (r.renderBufferDirect !== raw) r.renderBufferDirect = raw;
       r.info.autoReset = true;
       kids.forEach((o) => (o.visible = true));
-      return { n, tri, eye, shade };
-    }, !!process.env.FOLK)]); // prettier-ignore
+      return { n, tri, eye, shade, ms };
+    }, !!process.env.FOLK)]), k && all.splice(-2, 2, all.at(-1)[1].n[0] > all.at(-2)[1].n[0] ? all.at(-1) : all.at(-2)); // prettier-ignore
   }
-  for (const [p, r] of all) log(p.map((v) => +v.toFixed(1)).join(' '), 'draws', r.n[0], 'triangles', r.n[1], 'eye/shadow', r.tri.join('/'));
+  for (const [p, r] of all)
+    log(p.map((v) => +v.toFixed(1)).join(' '), 'draws', r.n[0], 'triangles', r.n[1], 'ms', r.ms.toFixed(2));
   const top = all.sort((a, b) => b[1].n[0] - a[1].n[0])[0][1];
   for (const k of ['eye', 'shade'])
     log(k + ': ' + Object.entries(top[k]).filter(([n]) => n[0] !== '#').map(([n, c]) => `${n} ${c} (${(top[k]['# ' + n] / 1000).toFixed(1)}k)`).join(' · ')); // prettier-ignore

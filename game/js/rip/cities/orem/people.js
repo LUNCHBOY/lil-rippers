@@ -245,7 +245,7 @@ export const RIPLORD = {
   card: { line: 'A key for every door' },
   rival: {
     cord: 'chain',
-    skill: 0.68,
+    skill: 0.66,
     style: 'bison',
     shout: 'p06',
     ripper: {

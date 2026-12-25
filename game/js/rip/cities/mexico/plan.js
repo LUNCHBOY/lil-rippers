@@ -28,7 +28,7 @@ export const G = plan({
   ne: wall([6.8, -17.6], [6.2, -9.9], 7.4, 4),
   nw2: wall([-6.8, -17.6], [-6.9, -25.3], 5.2, 4),
   ne2: wall([6.9, -25.3], [6.8, -17.6], 6.1, 4),
-  fondo: wall([-7.0, -25.2], [7.0, -25.2], 3.4, 3),
+  fondo: wall([-7.0, -25.2], [7.0, -25.2], 3.4, 0.35),
   deco: { at: [0, 0, -11.4], rot: 0, size: [6, 10, 10] },
   flores: { at: [-7.62, 0, -6.32], rot: 45, size: [2.6, 2.3, 1.2] },
   juguetes: { at: [-3.85, 0, 14.6], rot: 90, size: [2.4, 2.3, 1.1] },
@@ -47,6 +47,30 @@ export const SPAWN = { x: 0.2, y: 0, z: 17.2, yaw: PI };
 /** the courtyard behind the arch: x from the houses to the back wall, z from side to side */
 export const PATIO = { x0: -22.2, x1: -15.2, z0: -4.8, z1: 4.0 };
 export const BASIN = { x: -20.9, z: -2.9 };
+/** the potter's yard behind the coral wall at the end of the lane, and the oven in it */
+export const KILN = { x: -2.35, z: -27.85, yaw: 0.75, yard: { x0: -4.6, x1: 4.4, z0: -29.7, z1: -25.56 } };
+/** Xóchitl Ibarra among her flowers: where she stands and looks, her hand cart, her bicycle */
+export const FLOWERS = { x: -2.1, z: 11.05, yaw: 0.9, cart: { x: -2.95, z: 12.42, yaw: 1.45 }, bike: { x: -3.05, z: 9.95, yaw: 0.55 } }; // prettier-ignore
+/** the picture of tiles under the arch: its lower left corner. And where five of its tiles lie: x, y, z, how they are turned */
+export const WALL = { x: -12.96, y: 0.92, z: -0.947, yaw: 0 };
+export const SHARDS = [[-6.25, 0.705, -24.4, 0.6], [-2.8, 3.425, -12.6, 1.1], [-12.95, 4.005, 4.25, 0.3], [0.7, 2.555, 19.8, -0.5], [-7.2, 2.305, -6.55, 0.9]]; // prettier-ignore
+/** once round the square without the street: where one starts, and the gates: x, y, z, how near, which way one runs, how wide */
+export const RUN = {
+  from: [0.9, 0, 15.7, -1.834],
+  secs: 26,
+  gates: [
+    [-3.85, 2.3, 14.0, 1.3, PI],
+    [-6.3, 4.1, 10.2, 1.3, -2.36],
+    [-12.2, 3.5, 3.0, 1.5, PI],
+    [-12.4, 3.5, -2.6, 1.5, PI],
+    [-8.5, 3.5, -6.75, 1.2, 2.356, 0.5],
+    [0, 3.42, -10.98, 1.1, PI / 2, 0.45],
+    [8.2, 3.62, -7.1, 1.3, 0.77, 0.6],
+    [10.35, 3.0, 1.0, 1.3, 0, 0.6],
+    [2.6, 0, 8.3, 1.4, -1.05],
+    [-0.2, 0, 12.4, 1.5, 0],
+  ],
+};
 export const DOORS = {
   leave: { x: -1.5, y: 0, z: 18.7, yaw: PI, r: 1.4, name: 'Map', go: ['tour', {}] },
   stand: { ...G.facing('juguetes', -0.6, 0.62), r: 1.1, name: 'Stand', go: ['tour', { stand: 'mexico' }] },
@@ -86,6 +110,8 @@ export const STANDS = [
   S('bowl-b', 'bowl', 2, 0, -PI / 2),
   S('watch-1', 'watch', -1.45, -2.2, 0.55),
   S('hero', 'hero', 0, -2.5, 0),
+  S('riplord', 'riplord', 0, -2.4, 0),
+  S('flower-boat', 'riplords', FLOWERS.x, FLOWERS.z, FLOWERS.yaw),
   S('watch-3', 'watch', 1.45, -2.2, -0.55),
   S('watch-4', 'watch', -1.5, 2.2, PI - 0.55),
   S('watch-5', 'watch', 1.5, 2.2, PI + 0.55),
@@ -142,7 +168,7 @@ export const PATHS = paths(P, [
   [36, 39], [39, 40], [40, 43], [43, 41], [41, 42], [42, 38],
 ]); // prettier-ignore
 export const EDGE = [
-  [-4.7, 20.1], [-4.7, 11.55], [-4.65, 11.5], [-8.05, 14.95], [-11.35, 11.65], [-7.95, 8.25], [-11.25, 5.0], [-15.2, 4.95], [-15.2, 4.05], [-22.25, 4.05], [-22.25, -4.85], [-15.2, -4.85], [-15.2, -4.95], [-11.25, -5.0], [-6.3, -9.95],
-  [-6.85, -17.6], [-6.95, -25.25], [6.95, -25.25], [6.85, -17.6], [6.3, -9.95], [11.25, -5.0], [11.25, 4.95], [4.7, 11.55], [4.7, 20.1],
+  [-4.7, 20.1], [-4.7, 12.7], [-5.3, 13.0], [-8.05, 14.95], [-11.35, 11.65], [-7.95, 8.25], [-11.25, 5.0], [-15.2, 4.95], [-15.2, 4.05], [-22.25, 4.05], [-22.25, -4.85], [-15.15, -4.85], [-15.15, -6.9], [-15.7, -7.3], [-9.72, -13.3], [-6.3, -9.95],
+  [-6.85, -17.6], [-6.95, -25.25], [-4.6, -25.25], [-4.6, -29.7], [4.4, -29.7], [4.4, -25.25], [6.95, -25.25], [6.85, -17.6], [6.3, -9.95], [11.25, -5.0], [11.25, 4.95], [4.7, 11.55], [4.7, 20.1],
 ]; // prettier-ignore
-export const BOX = { min: [-23, 0, -26], max: [16.5, 11, 23] };
+export const BOX = { min: [-23, 0, -30], max: [16.5, 11, 23] };

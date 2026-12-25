@@ -1,5 +1,50 @@
+import { RUN } from './plan.js';
 // Ways through the café quarter that never stop. How to read them: kit/line.js. tests/city-mexico.test.mjs runs every one of them.
+/** from the chalk arrow to the last gate, as somebody runs it who knows the way */
+export const ROUND = {
+  from: [RUN.from[0], RUN.from[2], 0],
+  go: [
+    [-1.7, 15.0, 0, 'jump'],
+    [-3.7, 14.4, 2.3],
+    [-4.2, 13.6, 2.3, 'jump'],
+    [-4.75, 11.6, null],
+    [-5.2, 10.0, 2.6],
+    [-6.3, 10.25, 4.1],
+    [-7.25, 8.7, 4.1, 'jump'],
+    [-7.7, 7.9, null],
+    [-10.6, 6.3, null],
+    [-11.3, 4.4, null],
+    [-12.0, 3.6, 3.5],
+    [-12.4, -2.4, 3.5],
+    [-10.6, -4.7, 3.5],
+    [-6.4, -8.8, 3.5, 'jump'],
+    [-3.0, -12.6, 3.42],
+    [-1.6, -11.6, 3.42],
+    [0, -11.1, 3.42],
+    [1.5, -10.95, 3.42, 'jump'],
+    [6.5, -8.9, 3.62],
+    [9.9, -5.4, 3.62, 'hop'],
+    [10.5, -2.0, 3.0],
+    [10.3, 3.8, 2.9, 'jump'],
+    [6.3, 6.2, 0],
+    [2.6, 8.3, 0],
+    [0.0, 11.4, 0],
+    [-0.2, 12.6, 0],
+  ],
+};
 export const LINES = {
+  // what smokes behind the coral wall: up by the awning over its door, and over
+  'to the potter': {
+    from: [2.85, -21.7, 0],
+    by: ['MANTLE'],
+    go: [
+      [2.85, -22.9, 0, 'jump'],
+      [2.85, -24.7, 2.7, 'jump'],
+      [2.85, -25.4, 3.4],
+      [2.4, -26.7, 0],
+      [0.2, -27.2, 0],
+    ],
+  },
   // once round the square over everybody's head, from the toy stand to the bakery
   'the round over the roofs': {
     from: [0.6, 17.4, 0],

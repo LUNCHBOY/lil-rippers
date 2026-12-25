@@ -12,13 +12,13 @@ function bucket(out, x, z, r, h, c, kind, o = {}) {
   out.lathe([x, 0, z], [[r * 0.72, 0], [r * 0.98, h - 0.03], [r * 1.06, h - 0.03, tone(o.tin || '#8fa6b8', 0.25)], [r * 1.06, h], [r * 0.93, h, '#3a4a5e'], [0, h - 0.06]], W(o.tin || '#8fa6b8', { seg: 12 })); // prettier-ignore
   for (const y of [h * 0.35, h * 0.7]) out.lathe([x, y, z], [[r * (0.72 + 0.26 * (y / h)) + 0.012, 0], [r * (0.72 + 0.26 * (y / h)) + 0.014, 0.025]], W(tone(o.tin || '#8fa6b8', 0.2), { seg: 12 })); // prettier-ignore
   bunch(out, x, h - 0.05, z, c, { kind, n: o.n || 11, r: r * 0.95, h: 0.05, up: o.up || 0.26, pot: 0, k: o.k || 1.1, c2: o.c2, eye: o.eye, wide: 0.9 }); // prettier-ignore
-  if (o.s !== null) out.hard({ t: 'cyl', c: out.P(x, h / 2, z), r: r + 0.03, h: h / 2 }, { s: 'metal' });
+  if (o.s !== null) out.hard({ t: 'cyl', c: out.P(x, h / 2, z), r: r + 0.01, h: h / 2 }, { s: 'metal' });
 }
 export function corner(out) {
   const { x, z, yaw } = F;
   // round her in a half ring, open to the back. The one before her has the rim where her hands are
   out.in(x, 0, z, yaw, (o) => {
-    bucket(o, 0.06, 0.46, 0.19, 0.6, GOLD, 'big', { n: 15, k: 0.95, c2: YEL, eye: '#e8641a' });
+    bucket(o, 0.03, 0.36, 0.17, 0.6, GOLD, 'big', { n: 15, k: 0.95, c2: YEL, eye: '#e8641a' });
     const L = [
       [-0.5, 0.62, 0.17, 0.4, '#e8447a', 'big', { n: 9, k: 0.9, tin: '#59bdbb' }],
       [0.6, 0.6, 0.17, 0.42, '#ffffff', 'spike', { n: 11, up: 0.4 }],

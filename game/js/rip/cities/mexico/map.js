@@ -10,6 +10,9 @@ import { FOLK } from './people.js';
 import * as S from './stands.js';
 import { LANE, lane } from './lane.js';
 import { patio, fila, roofs } from './patio.js';
+import { rooftop, step, yard } from './garden.js';
+import { corner } from './corner.js';
+import { panel } from './tiles.js';
 const { round, PI, sin, cos } = Math,
   { G } = P,
   at = (id, draw, o) => piece(id, G[id].at, G[id].rot, (out) => draw(out, G[id].size), o),
@@ -75,6 +78,11 @@ const volcanoes = (out) => {
   M(0.03, 170, 1, [[-62, 4], [-34, 17], [-16, 32], [-7, 42], [6, 42.5], [17, 30], [36, 15], [66, 4]], '#8fa9d6', '#7f97c8', [0, [0, 5], [7, 11], [13, 9], [10, 0]]); // prettier-ignore
   M(-0.52, 176, 1, [[-70, 4], [-46, 20], [-37, 27], [-29, 24], [-16, 33], [-4, 35], [8, 29], [22, 31], [34, 22], [52, 13], [72, 4]], '#9fb6de', '#8ea6d3', [0, [0, 6], [6, 5], [4, 9], [9, 11], [10, 7], [7, 8], [8, 0]]); // prettier-ignore
 };
+/** what is drawn together. Four parts instead of nine: whoever stands in a round square sees most of it anyhow, and small parts cost as much as large ones */
+const part = (i) =>
+  i.cell || i.kind === 'tree'
+    ? i
+    : { ...i, cell: i.at[0] >= 3 ? 'east' : i.at[2] >= 5 ? 'south' : i.at[2] < -20 ? 'lane' : 'middle' };
 export const CITY = {
   id: 'mexico',
   sky: SKY,
@@ -109,12 +117,19 @@ export const CITY = {
     all('pavement', S.pavement),
     piece('avioncito', [1.6, 0, 13.0], 0, S.avioncito),
     all('crates', S.crates),
+    at('pan', S.breadbox, { id: 'breadbox' }),
+    all('corner', corner),
+    piece('panel', [P.WALL.x, P.WALL.y, P.WALL.z], (P.WALL.yaw * 180) / PI, panel),
+    all('start', S.start),
     piece('barrera', [6.0, 0, -10.55], 0, S.barrera),
     all('patio', patio),
     at('fila', fila),
     all('roofs', roofs),
+    at('verde', rooftop, { id: 'garden' }),
+    all('step', step),
+    piece('yard', [0, 0, -27.6], 0, (out) => out.in(0, 0, 27.6, 0, yard)),
     ...TREES,
     all('beyond', beyond, { cell: 'far' }),
     all('far away', (out) => (volcanoes(out), hills(out, [[150, 13, '#a3b9dc', 2], [120, 8, '#93b0c4', 5]])), { cell: 'far' }), // prettier-ignore
-  ],
+  ].map(part),
 };

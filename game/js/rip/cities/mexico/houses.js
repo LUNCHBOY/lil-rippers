@@ -84,7 +84,7 @@ export const HOUSES = {
     const door = [-3.02, 0, -1.72, 2.85, 0.65],
       low = [[0.0, 0.95, 1.0, 2.7], [2.0, 0.95, 3.0, 2.7]], // prettier-ignore
       up = [-2.35, 0, 2.35].map((x) => [x - 0.52, 3.5, x + 0.52, 5.95]);
-    shell(out, w, h, d, { c: C.green, side: C.green2, holes: [door, ...low, ...up], parapet: 0.7, cap: C.stone, r: 0, l: 1.6 }); // prettier-ignore
+    shell(out, w, h, d, { c: C.green, side: C.green2, holes: [door, ...low, ...up], parapet: 0.7, cap: C.stone, r: 0, l: 1.6, open: 'l' }); // prettier-ignore
     base(out, w, 0.62, C.lava, [[-3.16, -1.58]]);
     surround(out, door, 0.16, C.stone, { key: 1 });
     doorIn(out, door, { c: '#7a4336', glazed: 0, panels: 3, rise: 1, glow: '#ffd68c' });
@@ -421,7 +421,7 @@ export const HOUSES = {
   // ---------- juice: a counter under a heap of fruit ----------
   jugos(out, [w, h, d]) {
     const R = [-1.55, 1.55, 2.5, 1.6];
-    shell(out, w, h, d, { c: C.coral, side: '#f6dcc0', rooms: [R], parapet: 0.45, open: 'l', cap: C.stone, top: '#c98a72', skip: 'r' }); // prettier-ignore
+    shell(out, w, h, d, { c: C.coral, side: '#f6dcc0', rooms: [R], parapet: 0.45, open: 'lr', cap: C.stone, top: '#c98a72', skip: 'r' }); // prettier-ignore
     inside(out, R[0], R[1], R[2], R[3], '#ffe0a0', { floor: '#c98a6a' });
     for (const [y, s, k] of [[1.35, 'vjvvjv', 2], [1.85, 'jojvoj', 6]]) shelf(out, R[0] + 0.1, R[1] - 0.1, y, -1.58, 0.2, '#e2705a'), goods(out, R[0] + 0.15, R[1] - 0.15, y, -1.48, s, { seed: k, cols: ['#ff9f2e', '#f0503a', '#8fc04a', '#ffe066', '#b8305a', '#ffb0a0'] }); // prettier-ignore
     counter(out, R[0] + 0.02, R[1] - 0.02, -0.62, -0.12, 0.98, HUE.cream, '#e2705a');

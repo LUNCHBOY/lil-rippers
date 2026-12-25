@@ -33,29 +33,33 @@ export default async ({ page, shot, log }) => {
   if (process.env.PLAY) return plays({ page, shot, log });
   const pick = process.env.ONLY ? VIEWS.filter((v) => v[0].includes(process.env.ONLY)) : VIEWS;
   for (let i = 0; i < pick.length; i += 8) {
-    const jpg = await page.eval(async (V) => {
-      const C = document.createElement('canvas'), W = 960, H = 540, g = C.getContext('2d'), src = rip.R.r.domElement; // prettier-ignore
-      C.width = W * 2;
-      C.height = H * Math.ceil(V.length / 2);
-      for (const [n, [name, x, y, z, a, b, c, f]] of V.entries()) {
-        // the things of a place go by who is near: the player stands under the picture
-        rip.screen.body.put(x, 0, z, 0);
-        rip.screen.view.snap();
-        for (let k = 0; k < 24; k++) rip.step(1 / 60);
-        rip.R.setLens(f, 0);
-        rip.cam.position.set(x, y, z);
-        rip.cam.lookAt(a, b, c);
-        rip.cam.updateMatrixWorld();
-        rip.focus.position.set(a, b, c);
-        rip.R.render(0.0001, rip.focus);
-        g.drawImage(src, 0, 0, src.width, src.height, (n % 2) * W, ((n / 2) | 0) * H, W - 3, H - 3);
-        g.font = '20px sans-serif';
-        g.fillStyle = '#fff';
-        g.fillText(name, (n % 2) * W + 12, ((n / 2) | 0) * H + 26);
-        await new Promise((r) => setTimeout(r));
-      }
-      return C.toDataURL('image/jpeg', 0.88).split(',')[1];
-    }, pick.slice(i, i + 8));
+    const jpg = await page.eval(
+      async (V) => {
+        const C = document.createElement('canvas'), W = 960, H = 540, g = C.getContext('2d'), src = rip.R.r.domElement; // prettier-ignore
+        C.width = W * 2;
+        C.height = H * Math.ceil(V.length / 2);
+        for (const [n, [name, x, y, z, a, b, c, f]] of V.entries()) {
+          // the things of a place go by who is near: the player stands under the picture
+          const D = Math.hypot(x - a, z - c) || 1;
+          rip.screen.body.put(x + ((x - a) / D) * 1.6, 0, z + ((z - c) / D) * 1.6, 0);
+          rip.screen.view.snap();
+          for (let k = 0; k < 24; k++) rip.step(1 / 60);
+          rip.R.setLens(f, 0);
+          rip.cam.position.set(x, y, z);
+          rip.cam.lookAt(a, b, c);
+          rip.cam.updateMatrixWorld();
+          rip.focus.position.set(a, b, c);
+          rip.R.render(0.0001, rip.focus);
+          g.drawImage(src, 0, 0, src.width, src.height, (n % 2) * W, ((n / 2) | 0) * H, W - 3, H - 3);
+          g.font = '20px sans-serif';
+          g.fillStyle = '#fff';
+          g.fillText(name, (n % 2) * W + 12, ((n / 2) | 0) * H + 26);
+          await new Promise((r) => setTimeout(r));
+        }
+        return C.toDataURL('image/jpeg', 0.88).split(',')[1];
+      },
+      pick.slice(i, i + 8),
+    );
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `sheet-${i / 8 + 1}.jpg`), Buffer.from(jpg, 'base64'));
     log('sheet', i / 8 + 1);
@@ -68,38 +72,62 @@ async function plays({ page, shot, log }) {
     tap = async (k) => (await page.key(k), await page.run(0.1), await page.key(k, false), await page.run(0.05));
   const plan = await page.eval(async () => {
     const { G, KILN, SHARDS } = await import('/js/rip/cities/mexico/plan.js');
-    return { roof: G.at('verde', 0.35, -2.2, 7), bread: G.at('pan', 0.44, 1.05, 0), yaw: (G.pan.rot * Math.PI) / 180, KILN, SHARDS };
+    return {
+      roof: G.at('verde', 0.35, -2.2, 7),
+      bread: G.at('pan', 0.44, 1.05, 0),
+      yaw: (G.pan.rot * Math.PI) / 180,
+      KILN,
+      SHARDS,
+    };
   });
-  await at(plan.roof[0], plan.roof[2], 0.6, 7);
-  await page.run(0.6);
-  ok('roof', await has('mexico.roof'), await page.eval(() => rip.screen.me.y));
-  await shot('play-roof');
-  await at(plan.bread[0], plan.bread[2], plan.yaw + Math.PI);
-  await page.run(0.4);
-  await tap('KeyE');
-  await page.run(0.9);
-  ok('bread', await has('mexico.bread'));
-  await shot('play-bread');
-  await at(-0.6, -26.1, -2.5);
-  await page.run(0.4);
-  await tap('KeyE');
-  await page.run(1.4);
-  ok('kiln', await has('mexico.kiln'));
-  await shot('play-kiln');
-  for (const [x, y, z] of plan.SHARDS) await at(x + 0.3, z, 1, y), await page.run(0.7);
-  ok('tiles', await has('mexico.tiles'));
-  await at(-12.3, 0.9, Math.PI);
-  await page.run(0.8);
-  await shot('play-tiles');
-  // the round: only its beginning, the rest is run in tests/city-mexico.test.mjs
-  await at(0.9, 15.7, -1.834);
-  await page.run(0.4);
-  await tap('KeyE');
-  await page.run(1.2);
-  await shot('play-run');
-  await page.run(0.2);
-  await tap('KeyQ');
-  await page.run(0.4);
+  if (process.env.PLAY !== 'hop') {
+    await at(plan.roof[0], plan.roof[2], 0.6, 7);
+    await page.run(0.6);
+    ok('roof', await has('mexico.roof'), await page.eval(() => rip.screen.me.y));
+    await shot('play-roof');
+    await at(plan.bread[0], plan.bread[2], plan.yaw + Math.PI);
+    await page.run(0.4);
+    await tap('KeyE');
+    await page.run(0.9);
+    ok('bread', await has('mexico.bread'));
+    await shot('play-bread');
+    await at(-0.6, -26.1, -2.5);
+    await page.run(0.4);
+    await tap('KeyE');
+    await page.run(1.4);
+    ok('kiln', await has('mexico.kiln'));
+    await shot('play-kiln');
+    for (const [x, y, z] of plan.SHARDS) await at(x + 0.3, z, 1, y), await page.run(0.7);
+    ok('tiles', await has('mexico.tiles'));
+    await at(-12.3, 0.9, Math.PI);
+    await page.run(0.8);
+    await shot('play-tiles');
+    // the round: E begins it, then somebody runs who knows the way
+    await at(0.9, 15.7, -1.834);
+    await page.run(0.4);
+    await tap('KeyE');
+    await page.run(0.4);
+    await page.eval(async () => {
+      const { Runner } = await import('/js/rip/cities/kit/line.js'), { ROUND } = await import('/js/rip/cities/mexico/lines.js'), s = rip.screen, r = (window.RUN = new Runner(ROUND)); // prettier-ignore
+      s.steer = (dt) => {
+        if (r.done) return { b: 0, mx: 0, mz: 0 };
+        const o = r.next(s.body.p, dt), d = Math.atan2(Math.sin(o.yaw - s.view.yaw), Math.cos(o.yaw - s.view.yaw)); // prettier-ignore
+        s.view.yaw += d * (1 - Math.exp(-dt * 7));
+        const e = s.view.yaw - o.yaw;
+        return { b: o.b, mx: Math.sin(e), mz: Math.cos(e) };
+      };
+    });
+    await page.run(5.2);
+    await shot('play-run-1');
+    await page.run(6.6);
+    await shot('play-run-2');
+    await page.run(2.4);
+    await shot('play-run-3');
+    await page.eval(() => (rip.screen.steer = null));
+    ok('round', await has('mexico.run'), await page.eval(() => rip.place.secrets.store.best('mexico.run')));
+    await page.run(8);
+    ok('the round lets go', await page.eval(() => !rip.screen.parts.hold));
+  }
   // hopscotch, by somebody who looks at it
   await at(1.6, 13.55, Math.PI);
   await page.run(0.4);

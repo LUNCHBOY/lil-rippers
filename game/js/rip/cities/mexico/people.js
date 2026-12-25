@@ -1,7 +1,9 @@
 // Who lives in the café quarter. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the city: comes to the fountain when three of them are beaten
+//   RIPLORD  comes when everything else here is done (docs/notes/folk.md)
 //   FOLK     how they spend the morning, with three more who only live here (place.folk)
+import { BOSS_PAINT } from '../../model/boss-coats.js';
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -27,6 +29,16 @@ const bunches = (b, c, tie) => {
     b.rope([[s * 0.092, 0.05, -0.045], [s * 0.118, 0.01, -0.045], [s * 0.126, -0.05, -0.025], [s * 0.116, -0.1, -0.008]], 0.025, c, { n: 18, m: 10 }); // prettier-ignore
     b.ball(0.022, c, [s * 0.115, -0.106, -0.006], { n: 12, s: [0.85, 1.4, 0.85] });
   }
+};
+/** a marigold behind the ear, picked this morning */
+const marigold = (b) => {
+  const [x, y, z] = [0.108, 0.075, 0.012];
+  for (const [n, r, k, c] of [[9, 0.03, 0, '#ff8a14'], [8, 0.021, 0.008, '#ff9f2e'], [6, 0.012, 0.015, '#ffc23e']]) // prettier-ignore
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI + k * 40;
+      b.ball(0.0125, c, [x + k, y + Math.cos(a) * r, z + Math.sin(a) * r], { n: 8, s: [0.55, 1, 1] });
+    }
+  b.ball(0.01, '#e8641a', [x + 0.02, y, z], { n: 8 });
 };
 /** a pencil behind the ear */
 const pencil = (b) => {
@@ -162,6 +174,50 @@ export const HERO = {
     },
   },
 };
+/**
+ * The Riplord of the region. Grows flowers on the water gardens in the south of the city, like her mother: up at three, by boat, then by bicycle, and
+ * at seven the whole square smells of marigolds. Counts in dozens, laughs at her own jokes first, gives the broken ones to the children
+ */
+export const RIPLORD = {
+  id: 'mexico-riplord',
+  name: 'Xóchitl Ibarra',
+  hand: 'left',
+  moves: 'flowing',
+  spot: 'flower-boat',
+  at: [
+    ['flower-boat', 'flowers', 150, { with: { bench: 0.6 } }],
+    ['flower-boat', 'keep', 35],
+    ['flower-boat', 'flowers', 90, { with: { bench: 0.6 } }],
+  ],
+  early: ['Two dozen left to tie, love.', 'Ask around first. They all know me.', 'Up since three. I can wait for you.'],
+  ready: 'Sold out! Now I have time for you.',
+  beaten: 'These are for you. No, take them!',
+  card: { line: 'Brings the morning by boat' },
+  rival: {
+    cord: 'string',
+    skill: 0.64,
+    style: 'xolo',
+    shout: 'p10',
+    ripper: {
+      ...rip('mexico-riplord', 'Tizne', 'xolo boss_mexico pretzel wheel', [], '', '', 90),
+      paint: { ...BOSS_PAINT.xolo, finish: 'glaze', sticker: 'crest_mexico' },
+    },
+    says: { hi: ['Tizne knows the way.'], won: ['He always comes straight back.', 'Hit him, then guard. A tip!'], lost: ['Ay, how you bloomed!'] }, // prettier-ignore
+  },
+  look: {
+    face: { shape: 'round', cheeks: 0.7, chub: 0.1, long: 0.03, rest: 'grin', eyes: 'crescent', eyeSize: 1, brows: 'soft', browSize: 1, browY: 0.2, nose: 'broad', noseSize: 0.3, mouth: 'wide', lashes: 0.8, blush: 0.6, brow: '#241a20', creases: 0.35 }, // prettier-ignore
+    hair: { style: 'bun', color: '#2a1c26', color2: '#6a5a6e', tie: '#ff9f2e' },
+    body: { skin: SKIN.deep, height: 1.57, weight: 0.5, shoulders: 0.7, neck: 0.1, age: 44 },
+    wear: {
+      hat: null,
+      top: { id: 'chore', colors: { main: '#6d4fc0', trim: '#533a9c', button: '#ffd56b' } },
+      bottom: { id: 'barrel', colors: { main: '#2f4f86' } },
+      shoes: { id: 'boot', colors: { main: '#ffc53a', sole: '#fff1d6' } },
+      extra: [],
+    },
+  },
+  wears: ({ head }) => marigold(head),
+};
 /** who else is about: they talk, and cheer */
 export const OTHERS = [
   {
@@ -229,6 +285,7 @@ export const FOLK = {
   bowl: true,
   cast: [],
   people: [...LOCALS, ...OTHERS],
+  riplord: RIPLORD,
   rounds: {
     'mexico-1': [
       ['watch-4', 'cheer', 40, { run: 1 }],
@@ -287,7 +344,7 @@ export const FOLK = {
     'mexico-tere': [['Fresh from the oven!'], ['Shells in three colours.'], ['The pink ones go first.']],
     'mexico-iker': [['Table by the tree?'], ['Six cups. No spills.'], ['Inés pays in drawings.']],
     'mexico-1': [['Did you see that hit?!'], ['My sister is loud.']],
-    'mexico-2': [['Marigolds, tuberose, lilies.'], ['Smell this one!']],
+    'mexico-2': [['Xóchitl brings me the best ones.'], ['Marigolds, tuberose, lilies.'], ['Smell this one!']],
     'mexico-3': [['Careful, hot!'], ['You heard my whistle?']],
     'mexico-4': [['That corner house is 1934.'], ['Hold still, tree.']],
     'mexico-5': [['The shade is free, dear.'], ['I saw that move.']],

@@ -7,6 +7,7 @@ import { some } from '../kit/sound.js';
 import { trompo, PAINT } from './stands.js';
 import { JETS } from './park.js';
 import { G, BASIN, BENCHES } from './plan.js';
+import { secrets } from './secrets.js';
 const { sin, cos, PI, min, max, exp } = Math;
 export const MAKE = {
   // the cry of the cart: steam through a pipe, up at once, then slowly down until the steam is gone. Everybody here knows it
@@ -172,7 +173,7 @@ export function life(L) {
   const [dx, , dz] = at('libros', 0.1, 1.55),
     dog = L.dog({ at: [dx, 0, dz], yaw: (G.libros.rot * PI) / 180 - 0.35, c: '#dba05c', c2: '#fff1d6', c3: '#9a5a3a', collar: '#3f6fc0' }); // prettier-ignore
   L.touch('dog', 'Stroke the dog', [dx, 0.5, dz], 1.3, () => ((dog.happy = 3), L.play('pant', [dx, 0.4, dz], 9, 1)));
-  L.dog({
+  const guard = L.dog({
     at: [-22.75, 4.0, 1.7],
     yaw: PI / 2,
     c: '#f3e3cf',
@@ -221,6 +222,7 @@ export function life(L) {
     ripple.visible = ring > 0;
     if (ring > 0) ripple.scale.setScalar(0.5 + (1.4 - ring) * 1.1);
   });
+  secrets(L, [[top, T[0], T[2], 14], [bell, B[0], B[2], 16], [ax, X[0], X[2], 11]], [[dog.m, dx, dz, 30, 14, true], [guard.m, -22.75, 1.7, 26, 9, true], [cat.m, -13.9, 2.5, 22, 9, true]]); // prettier-ignore
   // ---- what you hear
   const J = JETS.filter((_, i) => i % 3 === 1).map(([x, z]) => ({ kind: 'water', at: [x, 0.4, z], r: 9, vol: 0.8 }));
   L.hear([

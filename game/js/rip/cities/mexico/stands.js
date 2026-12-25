@@ -3,7 +3,7 @@
 import { HUE, beam, flat, floorOn, rect, disc, lit, cloth, holdOn, steam, tone, arc, pool, dice, topPic } from '../kit/draw.js'; // prettier-ignore
 import { table, chair, bush, pot, bunch, crate, easel, planter, bicycle, flower, stool, parasol } from '../kit/things.js'; // prettier-ignore
 import { C } from './look.js';
-import { G, TABLES } from './plan.js';
+import { G, TABLES, RUN } from './plan.js';
 import { sign } from './signs.js';
 const { PI, cos, sin, round } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
@@ -358,6 +358,42 @@ export function pavement(out) {
   // where the bus stops
   out.rod([3.15, 0, 18.1], [3.15, 2.3, 18.1], 0.03, { m: 'wall', c: C.iron, s: 'metal' });
   out.in(3.15, 0, 18.1, PI, (o) => sign(o, 'parada', 0, 2.15, 0.03, 0.46, { board: '#26548f', t: 0.02, edge: 0.01 }));
+}
+/** a box of wood beside the bakery's door. Whoever comes late finds something in it. Its little door is in secrets.js */
+export function breadbox(out) {
+  out.in(0.44, 0, 0.14, 0, (o) => {
+    const w = 0.56, c = '#c94f62'; // prettier-ignore
+    for (const s of [-1, 1]) o.box([(s * (w - 0.03)) / 2, 0.315, 0], [0.03, 0.45, 0.32], W(c)), o.box([s * 0.22, 0.05, 0.08], [0.05, 0.1, 0.05], W('#8a4f3e')); // prettier-ignore
+    o.box([0, 0.545, 0.01], [w + 0.05, 0.03, 0.38], W('#e58a98'));
+    o.box([0, 0.092, 0], [w - 0.05, 0.03, 0.31], W(tone(c, -0.15)));
+    lit.flat(o, rect(-0.25, 0.11, 0.25, 0.53), -0.13, '#ffc878');
+    lit.flat(o, rect(-0.25, 0.11, 0.25, 0.2), -0.124, '#e9a45c');
+    o.lathe(
+      [0, 0.112, 0.0],
+      [
+        [0.1, 0],
+        [0.17, 0.02],
+        [0.15, 0.022],
+        [0, 0.012],
+      ],
+      W('#3f6fc0', { seg: 14 }),
+    );
+    // a shell of sweet bread, pink, still warm
+    lit.ball(o, 0, 0.2, 0.0, 0.115, '#ffb3c6', 0.075);
+    for (const a of [-0.6, -0.2, 0.2, 0.6])
+      lit.flat(o, rect(a * 0.14 - 0.006, 0.17, a * 0.14 + 0.006, 0.245), 0.1, '#e8749a');
+    // a heart in chalk on its lid, so that nobody has to ask
+    o.poly([[0, 0.5615, 0.12], [0.07, 0.5615, 0.03], [0.05, 0.5615, -0.02], [0, 0.5615, 0.01], [-0.05, 0.5615, -0.02], [-0.07, 0.5615, 0.03]].reverse(), { m: 'mark', c: '#ffffff', s: null, two: 1 }); // prettier-ignore
+    o.hardBox([0, 0.28, 0], [w, 0.56, 0.36], { s: 'wood' });
+  });
+}
+/** where the round begins: two shoes and an arrow of chalk */
+export function start(out) {
+  const [x, , z, yaw] = RUN.from;
+  out.in(x, 0, z, yaw, (o) => {
+    for (const s of [-1, 1]) floorOn(o, disc(s * 0.1, 0.05, 0.045, 10, 0.09), '#ffffff', 0.016), floorOn(o, disc(s * 0.1, -0.11, 0.036, 10, 0.045), '#ffffff', 0.016); // prettier-ignore
+    for (const [a, c] of [[0.55, '#ffd9e6'], [0.85, '#fff0b0'], [1.15, '#c8f0e6']]) for (const s of [-1, 1]) floorOn(o, [[0, a + 0.2], [s * 0.22, a], [s * 0.22, a - 0.09], [0, a + 0.11]], c, 0.016); // prettier-ignore
+  });
 }
 /** the hopscotch on the street, in chalk: here it is called avioncito, the little plane */
 export function avioncito(out) {

@@ -1,9 +1,9 @@
 // The dig as numbers: how much sand lies where, what is under it, how sore the bone is. Pure, runs in node: tests/city-orem.test.mjs plays it.
 const { min, max, hypot, sin, cos, PI, floor } = Math,
   /** how wide and deep the square is, in cells and metres */
-  NX = 26,
-  NZ = 18,
-  CELL = 0.05,
+  NX = 32,
+  NZ = 22,
+  CELL = 0.04,
   SECS = 45,
   WIN = 0.86, // so much of the bone has to be free
   SPARE = 3, // scratches it can take
@@ -57,7 +57,7 @@ export class Dust {
         const [u, v] = this.mid(i, j),
           q = hypot(u - x, v - z),
           k = j * NX + i;
-        if (q < 0.115) this.sand[k] = max(0, this.sand[k] - dt * 4.2 * (1 - (q / 0.125) ** 2));
+        if (q < 0.115) this.sand[k] = max(0, this.sand[k] - dt * 1.9 * (1 - (q / 0.125) ** 2));
         // the heart of the brush: only sand under it, and it is safe
         if (q < 0.062) all++, this.bone[k] > 0 && this.sand[k] < 0.06 && bare++;
       }

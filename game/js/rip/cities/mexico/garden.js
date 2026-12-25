@@ -47,9 +47,26 @@ export function rooftop(out, [w, h, d]) {
     // where one sits in the evening
     chair(o, 2.55, -1.75, -PI / 2, { c: '#e2a03e' });
     table(o, 1.85, -1.3, { r: 0.26, h: 0.5, c: '#3f6fc0' });
-    o.lathe([1.85, 0.5, -1.3], [[0.04, 0], [0.055, 0.1], [0, 0.1]], W(HUE.cream, { seg: 9 }));
+    o.lathe(
+      [1.85, 0.5, -1.3],
+      [
+        [0.04, 0],
+        [0.055, 0.1],
+        [0, 0.1],
+      ],
+      W(HUE.cream, { seg: 9 }),
+    );
     // a watering can
-    o.lathe([0.25, 0, -2.75], [[0.13, 0], [0.13, 0.24], [0.09, 0.27], [0, 0.27]], W('#59bdbb', { seg: 12 }));
+    o.lathe(
+      [0.25, 0, -2.75],
+      [
+        [0.13, 0],
+        [0.13, 0.24],
+        [0.09, 0.27],
+        [0, 0.27],
+      ],
+      W('#59bdbb', { seg: 12 }),
+    );
     o.rod([0.36, 0.06, -2.75], [0.62, 0.3, -2.75], 0.02, W('#59bdbb', { seg: 6 }));
     o.ball([0.63, 0.31, -2.75], 0.045, W('#4aa8a6', { seg: 8, rings: 5 }));
     o.tube([[0.13, 0.22, -2.75], [0.02, 0.34, -2.75], [0.16, 0.42, -2.75], [0.3, 0.26, -2.75]], 0.012, W('#4aa8a6', { seg: 6 })); // prettier-ignore
@@ -114,7 +131,15 @@ export function yard(out) {
   wall(x1, (z0 + z1) / 2, -PI / 2, z1 - z0, C.aqua);
   // the inside of the coral wall, and its door from behind
   out.in(X, 0, z1, PI, (o) => {
-    o.poly([[-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, 3.4, 0], [-w / 2, 3.4, 0]], W(tone(C.coral, 0.1)));
+    o.poly(
+      [
+        [-w / 2, 0, 0],
+        [w / 2, 0, 0],
+        [w / 2, 3.4, 0],
+        [-w / 2, 3.4, 0],
+      ],
+      W(tone(C.coral, 0.1)),
+    );
     beam(o, [-w / 2, 0, 0], [w / 2, 0.37, 0.03], tone(C.coral, -0.2), { skip: 'zy' });
     flat(o, rect(-3.4, 0, -2.3, 2.4), 0.012, '#2f5f52');
     for (const x of [-3.13, -2.85, -2.57]) flat(o, rect(x - 0.012, 0.05, x + 0.012, 2.35), 0.016, '#264d43');
@@ -127,12 +152,29 @@ export function yard(out) {
   kiln(out);
   // the wheel, driven with the foot: a heavy disc below, a small one above, wet clay on it
   out.in(1.55, 0, -28.35, 0.5, (o) => {
-    o.lathe([0, 0.1, 0], [[0.1, 0], [0.44, 0], [0.44, 0.09], [0, 0.09]], W('#9a7f8f', { seg: 18 }));
+    o.lathe(
+      [0, 0.1, 0],
+      [
+        [0.1, 0],
+        [0.44, 0],
+        [0.44, 0.09],
+        [0, 0.09],
+      ],
+      W('#9a7f8f', { seg: 18 }),
+    );
     o.rod([0, 0, 0], [0, 0.72, 0], 0.035, W(C.iron, { seg: 7 }));
     for (const [x, z] of [[-0.5, -0.34], [0.5, -0.34], [-0.5, 0.34], [0.5, 0.34]]) o.box([x, 0.32, z], [0.08, 0.64, 0.08], W('#8a4f3e')); // prettier-ignore
     for (const z of [-0.34, 0.34]) o.box([0, 0.62, z], [1.1, 0.08, 0.1], W('#a8663e'));
     for (const x of [-0.5, 0.5]) o.box([x, 0.61, 0], [0.09, 0.08, 0.6], W('#a8663e'));
-    o.lathe([0, 0.72, 0], [[0.2, 0], [0.2, 0.03], [0, 0.03]], W('#c9b0a8', { seg: 16 }));
+    o.lathe(
+      [0, 0.72, 0],
+      [
+        [0.2, 0],
+        [0.2, 0.03],
+        [0, 0.03],
+      ],
+      W('#c9b0a8', { seg: 16 }),
+    );
     vase(o, 0, 0.75, 0, 0.115, '#a85a3e', 0);
     o.hardBox([0, 0.4, 0], [1.1, 0.8, 0.8], { s: 'wood' });
     stool(o, 0, 0.85, '#8a4f3e', 0.42);
@@ -158,7 +200,15 @@ export function yard(out) {
   out.hardBox([-0.65, 0.22, -29.0], [1.1, 0.44, 0.75], { s: 'cloth' });
   const top = pot(out, -3.95, -25.98, { r: 0.36, h: 0.62, c: '#3f6fc0' });
   out.rod([-3.95, top, -25.98], [-3.9, top + 0.75, -26.0], 0.035, W('#7a5a4a', { seg: 6 }));
-  bush(out, -3.9, top + 1.05, -26.0, 0.5, { m: 'thin', c: '#5f8f48', bloom: '#ff9a2e', n: 9, k: 0.07, tufts: 9, dabs: 8 });
+  bush(out, -3.9, top + 1.05, -26.0, 0.5, {
+    m: 'thin',
+    c: '#5f8f48',
+    bloom: '#ff9a2e',
+    n: 9,
+    k: 0.07,
+    tufts: 9,
+    dabs: 8,
+  });
   // two trees behind the walls whose crowns one has seen from the square
   for (const [x, z] of [[-5.05, -26.2], [5.45, -27.0]]) out.rod([x, 0, z], [x + 0.1, 5.2, z], 0.16, W('#7a5a6a', { seg: 7 })); // prettier-ignore
 }
@@ -188,7 +238,15 @@ function kiln(out) {
     o.lathe([0, 0, 0], [[1.24, 0], [1.24, 0.5], [1.12, 0.55, '#e0a07a'], ...ring], W('#d9b8a0', { seg: 22 }));
     // the chimney
     o.lathe([0, 1.6, -0.15], [[0.3, 0], [0.24, 0.35], [0.22, 2.35], [0.31, 2.37], [0.31, 2.5], [0.17, 2.5, '#4a2f3a'], [0, 2.4]], W(B2, { seg: 12 })); // prettier-ignore
-    for (const y of [2.3, 3.0, 3.6]) o.lathe([0, y, -0.15], [[0.245, 0], [0.245, 0.05]], W('#e0a07a', { seg: 12 }));
+    for (const y of [2.3, 3.0, 3.6])
+      o.lathe(
+        [0, y, -0.15],
+        [
+          [0.245, 0],
+          [0.245, 0.05],
+        ],
+        W('#e0a07a', { seg: 12 }),
+      );
     steam(o, 0, 4.2, -0.15, 0.3, 1.8);
     // its mouth: an arch of stone with the fire behind it
     o.in(0, 0, 1.0, 0, (q) => {
@@ -197,7 +255,19 @@ function kiln(out) {
       for (let i = 0; i < 7; i++) { const a = (i / 6) * PI; q.box([cos(a) * 0.46, 1.14 + sin(a) * 0.36, 0.12], [0.19, 0.19, 0.42], W(i % 2 ? '#e0a07a' : '#cf8a66', { roll: a })); } // prettier-ignore
       const g = [[-0.37, 0.56], [0.37, 0.56], [0.37, 1.14], ...[1, 2, 3, 4, 5].map((i) => [cos((i * PI) / 6) * 0.37, 1.14 + sin((i * PI) / 6) * 0.28]), [-0.37, 1.14]]; // prettier-ignore
       flat(q, g, 0.09, '#ff9a4a', { m: 'glow' });
-      flat(q, [[-0.3, 0.57], [0.3, 0.57], [0.22, 0.86], [0, 0.98], [-0.22, 0.86]], 0.1, '#ffd27a', { m: 'glow' });
+      flat(
+        q,
+        [
+          [-0.3, 0.57],
+          [0.3, 0.57],
+          [0.22, 0.86],
+          [0, 0.98],
+          [-0.22, 0.86],
+        ],
+        0.1,
+        '#ffd27a',
+        { m: 'glow' },
+      );
       // what is in there right now
       for (const [px, k, r] of [[-0.17, 0, 0.075], [0.03, 2, 0.06], [0.2, 1, 0.08]]) q.lathe([px, 0.57, 0.17], [[r * 0.6, 0], [r, r * 0.9], [r * 0.7, r * (1.6 + k * 0.4)], [0, r * (1.6 + k * 0.4)]], { m: 'glow', c: k ? '#ff7a3e' : '#ffe9b0', s: null, seg: 9 }); // prettier-ignore
     });
