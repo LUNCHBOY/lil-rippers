@@ -8,7 +8,7 @@
 //      ------------- the feet, 1.4 ----- tunnel ------ 2.0 ---+           QUAY 1.5 -------------------
 //                                the river, 0                                 landing stage
 //
-// One arrives by boat on the right, sees the pagoda, never the Buddha: a nose of rock stands before it. Over the bridge, along the gallery, through
+// One arrives by boat on the right, sees the pagoda, and over a nose of rock one hand of the Buddha on its knee, no more. Over the bridge, along the gallery, through
 // the dark of the tunnel, and out at its feet.
 import { spot, paths } from '../kit/plan.js';
 const { PI } = Math;
@@ -66,16 +66,26 @@ export const EDGE = [
  * Called in every step of the movement
  */
 export const flow = (p) => {
+  if (p.y > 4 && p.y < 46 && p.z > -14.7 && p.z < 4.7 && Math.abs(p.x) < 11.5) return slip(p);
   if (p.y > -0.2 || p.z < 20.5) return;
   const k = Math.min(1, (p.z - 20.5) / 4),
     v = -5.5 * k;
   if (p.vz > v) p.vz += (v - p.vz) * 0.25;
 };
+/** rain has washed the Buddha smooth for 1200 years: whoever lands on it slides off, to its side at the back and forwards at the front. Nobody stands on it */
+const slip = (p) => {
+  const out = p.z < -9 && Math.abs(p.x) < 9.7,
+    vx = out ? (p.x < 0 ? -4 : 4) : 0,
+    vz = out ? 0 : 4;
+  if (Math.abs(p.vx) < 4) p.vx += (vx - p.vx) * 0.3;
+  if (p.vz < 4) p.vz += (vz - p.vz) * 0.3;
+};
 /** through water one gets on at half the pace */
 export const wade = (x, z, y) => (y < -0.15 ? 0.55 : 1);
 /** nobody gets off a boat out here */
 export const water = (x, z) => z > 15.6 && !(z < 20.2 && x > 47.6 && x < 60.4);
-export const SPAWN = { x: 53.9, y: PIER.y, z: 15.6, yaw: -2.72 };
+/** on the landing stage: the gate of the village on the right, and over the rock on the left a hand on a knee */
+export const SPAWN = { x: 54.4, y: PIER.y, z: 16.6, yaw: -2.42 };
 export const DOORS = {
   leave: { x: 57.6, y: PIER.y, z: 19.7, yaw: PI, r: 1.4, name: 'Map', go: ['tour', {}] },
   stand: { x: 38.6, y: Y.q, z: 7.5, yaw: PI / 2, r: 1.3, name: 'Stand', go: ['tour', { stand: 'leshan' }] },
@@ -195,7 +205,7 @@ export const RUN = {
 /** five wind bells, each a little larger than the one before: [x, y, z, yaw], y about where a hand is. They hang UP over that */
 export const BELLS = [
   [31.3, bridgeY(31.3) + 1.3, BRIDGE.z, 0],
-  [21.1, Y.g + 1.2, 7.5, 0.4],
+  [19.2, Y.g + 1.2, 7.5, 0.4],
   [-15.6, Y.t + 1.2, -13.0, 1.1],
   [17.1, Y.t + 1.2, -7.35, 0.3],
   [-10.8, Y.c + 1.2, -20.6, 0.8],

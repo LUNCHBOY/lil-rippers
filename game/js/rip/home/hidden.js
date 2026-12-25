@@ -103,13 +103,31 @@ export function stars(o) {
 const G = 6.5, // a sock falls softly
   NEAR = 0.75, // metres the weakest throw flies, and what the strongest adds
   MORE = 2.0,
+  AIR = 0.75, // seconds until it would lie on the floor
+  BIT = 1 / 240, // seconds, always the same: the basket knows before what the sock will do
+  BACK = 0.5, // how much of its speed the wall gives back
   WIN = 3, // socks in the basket that make it
   ALL = 8; // socks there are
+/** one step of a sock in the air: 'in' when it falls through the opening of the basket, 'out' when it lies on the floor. What one sees is what counts:
+ *  nothing is decided before, and no sock goes through the side of the basket. q: the Toss, for its measures */
+const fall = (f, q, dt) => {
+  const was = f.x,
+    front = q.dist - q.wide;
+  f.vy -= G * dt;
+  f.x += f.vx * dt;
+  f.y += f.vy * dt;
+  if (f.x > q.dist + q.wall && f.vx > 0) (f.x = q.dist + q.wall), (f.vx *= -BACK); // off the wall behind the basket
+  if (f.y < q.rim && f.vy < 0 && abs(f.x - q.dist) < q.wide && (f.y - f.vy * dt >= q.rim || abs(was - q.dist) < q.wide)) return 'in';
+  if (f.y < q.rim && was <= front && f.x > front) (f.x = front), (f.vx = 0); // against its side
+  if (f.y < q.rim && was >= q.dist + q.wide && f.x < q.dist + q.wide) (f.x = q.dist + q.wide), (f.vx = 0);
+  return f.y < 0.05 ? 'out' : '';
+};
 /** one throw after the other: say press(true / false), step(dt), read wind, sock, inside, left */
 export class Toss {
-  constructor({ dist = 1.8, high = 0.8, wall = 0.42, rim = SOCK.h, wide = 0.26 } = {}) {
+  constructor({ dist = 1.8, high = 0.8, wall = 0.42, rim = SOCK.h, wide = 0.3 } = {}) {
     Object.assign(this, { dist, high, wall, rim, wide });
     this.late = 0.02;
+    this.hand = [0.2, high]; // where the last one left the hand
     this.left = ALL;
     this.inside = 0;
     this.wind = 0; // how far the arm is back, 0..1
@@ -126,9 +144,18 @@ export class Toss {
   get aim() {
     return NEAR + MORE * this.wind;
   }
-  /** a sock that goes now ends in the basket */
+  /** a sock that goes now ends in the basket: it is thrown in the mind, by the same rule */
   get good() {
-    return this.held && abs(this.aim - this.dist) < this.wide;
+    return this.held && this.wind >= 0.06 && this.ends(this.aim) === 'in';
+  }
+  ends(to) {
+    const f = this.launch({}, ...this.hand, to);
+    let r = '';
+    for (let i = 0; i < 480 && !r; i++) r = fall(f, this, BIT);
+    return r;
+  }
+  launch(f, x, y, to) {
+    return Object.assign(f, { x, y, vx: (to - x) / AIR, vy: (0.05 - y + 0.5 * G * AIR * AIR) / AIR });
   }
   /** true: a sock is let go */
   press(on) {
@@ -140,7 +167,7 @@ export class Toss {
       this.left--;
       this.to = this.aim;
       this.wind = 0;
-      this.fly = { x: 0.2, y: this.high, vx: 0, vy: 0, t: -0.16, in: abs(this.to - this.dist) < this.wide, end: 0 };
+      this.fly = { x: 0.2, y: this.high, vx: 0, vy: 0, t: -0.16, in: false, end: 0 };
       return true;
     }
     return false;
@@ -151,12 +178,8 @@ export class Toss {
     if (!f || f.gone) return;
     f.gone = true;
     f.t = 0;
-    (f.x = x), (f.y = y);
-    // straight into the middle when it is good, or it comes down where it was thrown
-    const to = f.in ? this.dist + (this.to - this.dist) * 0.25 : this.to,
-      T = 0.62;
-    f.vx = (to - x) / T;
-    f.vy = ((f.in ? this.rim : 0.05) - y + 0.5 * G * T * T) / T;
+    this.hand = [x, y];
+    this.launch(f, x, y, this.to);
   }
   step(dt) {
     if (this.held) {
@@ -175,19 +198,13 @@ export class Toss {
       if (!this.fly && !this.left) this.over = 1;
       return '';
     }
-    f.vy -= G * dt;
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
-    if (f.x > this.dist + this.wall && f.vx > 0) (f.vx *= -0.12), (f.y = max(f.y, 0.2)); // it slides down the wall
-    if (f.in ? f.y < this.rim - 0.06 && f.vy < 0 : f.y < 0.05) {
-      // beside the basket, never through its side
-      if (!f.in && abs(f.x - this.dist) < this.wide) f.x = this.dist + (f.x < this.dist ? -this.wide : this.wide);
-      f.y = f.in ? this.rim - 0.06 : 0.05;
-      f.end = 1e-3;
-      if (f.in) this.inside++;
-      return f.in ? 'in' : 'out';
-    }
-    return '';
+    let r = '';
+    for (f.rest = (f.rest || 0) + dt; f.rest >= BIT && !r; f.rest -= BIT) r = fall(f, this, BIT);
+    if (!r) return '';
+    f.y = r === 'in' ? this.rim - 0.06 : 0.05;
+    f.end = 1e-3;
+    if ((f.in = r === 'in')) this.inside++;
+    return r;
   }
 }
 export { WIN, ALL };

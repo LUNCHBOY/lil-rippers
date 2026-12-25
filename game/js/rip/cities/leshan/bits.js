@@ -95,7 +95,7 @@ export function steps(out, a, b, ya, yb, c0, c1, n, o = {}) {
   }
   if (o.hard !== 0) out.skin([P(a, ya + 0.03, c0), P(a, ya + 0.03, c1), P(b, yb + 0.03, c1), P(b, yb + 0.03, c0)], [0, 1, 2, 0, 2, 3], { s: o.s || 'rock' }); // prettier-ignore
 }
-/** boards across a way that runs along z from z0, y0 to z1, y1, x0..x1 wide. o: gone(i) leaves one out, c, along: 'x', thick, hard: 0 */
+/** boards across a way that runs along z from z0, y0 to z1, y1, x0..x1 wide. o: gone(i) leaves one out, low: drawn that much lower, c, along: 'x', thick, hard: 0 */
 export function boards(out, z0, y0, z1, y1, x0, x1, o = {}) {
   const L = abs(z1 - z0),
     n = max(1, round(L / (o.w || 0.3))),
@@ -105,7 +105,7 @@ export function boards(out, z0, y0, z1, y1, x0, x1, o = {}) {
     if (o.gone?.(i, n)) continue;
     const t = (i + 0.5) / n,
       z = z0 + (z1 - z0) * t,
-      y = y0 + (y1 - y0) * t,
+      y = y0 + (y1 - y0) * t - (o.low || 0),
       q = hash(i, round(z0 * 9), round(y0 * 9)),
       a = x0 - (o.rag ?? 0.06) * q,
       b = x1 + (o.rag ?? 0.06) * hash(i, 3, round(z0 * 7)),

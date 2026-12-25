@@ -124,13 +124,13 @@ export function tea(out) {
     for (const s of [-1, 1])
       q.in(0, 0, -d / 2, (s * PI) / 2, (t) => {
         flat(t, rect(-d / 2, 0, d / 2, 0.9), a + 0.106, C.wood);
-        for (const x of [-d / 2 + 0.08, 0, d / 2 - 0.08]) t.box([x, h / 2 + 0.2, a + 0.1], [0.16, h + 0.4, 0.1], { m: 'wall', c: C.beam, s: null });
-        for (const v of [0.92, h - 0.1]) t.box([0, v, a + 0.11], [d, 0.12, 0.08], { m: 'wall', c: C.beam, s: null });
+        for (const x of [-d / 2 + 0.07, 0, d / 2 - 0.07]) t.box([x, h / 2 + 0.2, a + 0.1], [0.16, h + 0.4, 0.1], { m: 'wall', c: C.beam, s: null });
+        for (const v of [0.93, h - 0.1]) t.box([0, v, a + 0.11], [d + 0.05, 0.12, 0.08], { m: 'wall', c: C.beam, s: null });
         for (const x of [-1.5, 1.5]) lattice(t, x, 1.35, 1.2, 1.2, a + 0.1);
       });
     for (const x of [-a + 0.1, -2.0, 2.0, a - 0.1]) column(q, x, 0, 0, h, 0.13);
-    beam(q, [-a - 0.1, h - 0.32, -0.12], [a + 0.1, h, 0.12], C.post2);
-    beam(q, [-a, h - 0.62, -0.05], [a, h - 0.46, 0.05], C.post);
+    beam(q, [-a - 0.14, h - 0.32, -0.12], [a + 0.14, h, 0.12], C.post2);
+    beam(q, [-a - 0.12, h - 0.62, -0.05], [a + 0.12, h - 0.46, 0.05], C.post);
     for (let i = 0; i < 22; i++) q.box([-a + 0.4 + i * 0.5, h - 0.39, 0], [0.05, 0.14, 0.05], { m: 'thin', c: C.post2, s: null });
     // beams under the ceiling, black from a hundred years of kettles
     q.poly([[-a, h - 0.02, -d], [a, h - 0.02, -d], [a, h - 0.02, 0], [-a, h - 0.02, 0]], { m: 'wall', c: '#5d3540', s: null });
@@ -182,7 +182,7 @@ function inside(q, a, d, h) {
   const cols = [C.red2, '#2f7a6c', C.blue, C.gold, '#7a4a3c', '#b9c7b0', C.red, '#3d5f86'];
   for (let j = 0; j < 5; j++) {
     const v = 0.86 + j * 0.46;
-    q.box([3.3, v - 0.03, -d + 0.2], [4.2, 0.045, 0.32], { m: 'wall', c: C.wood2, s: null });
+    q.box([3.3, v - 0.03, -d + 0.2], [4.16, 0.045, 0.32], { m: 'wall', c: C.wood2, s: null });
     for (let x = 1.4; x < 5.2; x += 0.27) {
       const c = cols[floor(r() * cols.length)],
         k = 0.24 + r() * 0.1;
@@ -313,16 +313,16 @@ export function houses(out) {
   });
   out.in(60.6, y + 0.35, 10.6, PI, (q) => {
     house(q, 5.4, 4.2, 2.8, { stilts: 2.6, door: -1.2, wins: [[1.1, 1.05, 1.3, 1.0]], side: 1, wall: '#ecd3a6', tile: '#6b6f8c' });
-    q.span([-3.4, -0.24, 2.1], [2.9, 0, 3.3], { m: 'wall', c: C.wood2, s: 'wood' });
+    q.span([-3.4, -0.24, 2.1], [2.9, 0.008, 3.3], { m: 'wall', c: C.wood2, s: 'wood' });
   });
   // its porch over the water, with nets and a lamp
-  steps(out, 7.0, 7.35, y, y + 0.35, 61.0, 62.6, 2, { z: 1 });
+  steps(out, 6.95, 7.3, y, y + 0.35, 61.0, 62.6, 2, { z: 1 });
   out.span([57.0, y + 0.1, 12.6], [63.8, y + 0.34, 14.6], { m: 'wall', c: C.wood2, s: 'wood' });
   for (const x of [57.3, 59.4, 61.5, 63.5]) out.rod([x, y + 0.2, 14.3], [x, -1, 14.3], 0.1, { m: 'wall', c: C.beam, s: 'wood', seg: 6, open: 1 });
   rail(out, [[57.1, y + 0.34, 14.5], [63.7, y + 0.34, 14.5]], { h: 0.9, c: C.wood, c2: C.wood2 });
   out.in(63.4, y, -5.8, -PI / 2 + 0.1, (q) => house(q, 4.6, 4.0, 2.6, { door: 0.8, wins: [[-1.2, 1.05, 1.0, 0.9]], wall: '#f1dcb4', tile2: '#5a5674' })); // prettier-ignore
   // between them: washing, nets on poles, fish that dry in the sun, a hen coop
-  washing(out, [54.9, y + 2.7, 2.2], [57.4, y + 2.9, 7.4], 'ts_hkts');
+  washing(out, [54.9, y + 2.7, 2.2], [57.4, y + 2.9, 7.4], 'tshkts');
   net(out, 63.6, y, 3.4, 0.2, 3.2);
   net(out, 58.6, y, 2.6, 0.1, 2.4);
   out.in(65.0, y, 0.2, -PI / 2, (q) => {
@@ -369,7 +369,7 @@ export function pier(out) {
   const { x0, x1, z1, t } = PIER,
     h = PIER.y;
   boards(out, 11.9, y, 13.4, h, x0, x1, { w: 0.25, rag: 0.05 });
-  boards(out, 13.4, h, z1, h, x0, x1, { w: 0.25, rag: 0.05 });
+  boards(out, 13.4, h, z1, h, x0, x1, { w: 0.25, rag: 0.05, low: 0.006 });
   boards(out, t[0], h, t[1], h, t[2], t[3], { along: 'x', w: 0.25, rag: 0.05 });
   for (const [a, b] of [[x0 + 0.2, 14.4], [x1 - 0.2, 14.4], [x0 + 0.2, 17.2], [x1 - 0.2, 17.2], ...[0, 1, 2, 3, 4].flatMap((i) => [[t[0] + 0.3 + i * 3.05, t[2] + 0.3], [t[0] + 0.3 + i * 3.05, t[3] - 0.3]])]) // prettier-ignore
     out.rod([a, h - 0.05, b], [a, -1, b], 0.11, { m: 'wall', c: C.beam, s: 'wood', seg: 6, open: 1 });

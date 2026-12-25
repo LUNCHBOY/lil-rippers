@@ -2,7 +2,7 @@
 // head 14.7 m high and 10 wide, ears 7, nose 5.6, eyes and mouth 3.3, shoulders 24, fingers 8.3, feet 9 wide and 11 long, 18 rows of knots in the hair.
 // The robe is the rock it was cut from, layers and all; the face, the neck and the open chest wear a pale old plaster.
 // It is only to be looked at. Nothing is hidden here and nobody gets up: the pedestal is smooth and too high, and whatever is level above it sheds.
-import { grid, noise, hash, fern, tuft, vines, LAYERS, tone, mix } from './rock.js';
+import { crag, grid, noise, hash, fern, tuft, vines, LAYERS, tone, mix } from './rock.js';
 import { C } from './look.js';
 import { Y, BUDDHA } from './plan.js';
 const { sin, cos, abs, min, max, sqrt, sign, exp, PI, floor, atan2 } = Math,
@@ -91,8 +91,11 @@ function head(out) {
   for (let i = -26; i <= 26; i++) U.push(0.5 + (sign(i) * (abs(i) / 26) ** 1.25) / 2);
   const V = [];
   for (let i = 0; i <= 44; i++) V.push(i / 44);
-  grid(out, (u, v) => headAt((u - 0.5) * 2 * PI, y0 + v * H), U, V, {
-    c: (u, v, p, n) => (p[1] > hairline((u - 0.5) * 2 * PI) ? C.hair : plaster(u, v, p, n)),
+  // one row of the skin follows the hairline, so that hair and forehead meet in a clean bow
+  const VH = V[27],
+    S = (u, v) => { const a = (u - 0.5) * 2 * PI, h = hairline(a), v1 = min(1, max(0, v)); return headAt(a, v1 < VH ? y0 + (v1 / VH) * (h - y0) : h + ((v1 - VH) / (1 - VH)) * (y0 + H - h)); }; // prettier-ignore
+  grid(out, S, U, V, {
+    c: (u, v, p, n) => (v > VH ? C.hair : plaster(u, v, p, n)),
   });
   // ---- the eyes: a long calm line, the lid over it, a little of the eye under it. They look down at whoever stands at the feet
   for (const s of [-1, 1]) {
@@ -197,6 +200,9 @@ function torso(out) {
   const y1 = SH + 0.1,
     nh = HEAD.chin + 0.6 - y1;
   grid(out, (u, v) => { const a = (u - 0.5) * 2 * PI, t = (v * 3) % 1, k = 0.1 * sin(PI * t) ** 0.6, [x, z] = se(a, 1.95 + 0.35 * (1 - v) ** 2 + k, 2.15 + 0.3 * (1 - v) + k, 2.4); return [x, y1 + v * nh, HEAD.z - 0.5 + z]; }, 28, 15, { c: (u, v, p, n) => ((v * 3) % 1 < 0.14 ? C.skinS : plaster(u, v, p, n)) }); // prettier-ignore
+  // the throat goes back into the breast, and under the chin there is skin too: one looks up at both from its feet
+  grid(out, (u, v) => { const a = (u - 0.5) * 2 * PI, [x, z] = se(a, 2.3 + 0.3 * v, 2.45 + 0.4 * v, 2.4); return [x, SH - 2.5 + v * 0 + (1 - v) * 2.62, HEAD.z - 0.5 + (TZ + 0.7 - HEAD.z + 0.5) * v + z]; }, 28, 4, { c: (u, v) => (v < 0.25 ? C.skinS : C.skin2), flip: 1 }); // prettier-ignore
+  grid(out, (u, v) => { const p = headAt((u - 0.5) * 2 * PI, HEAD.chin - 0.25); return [p[0] * (1 - v), p[1] + 0.1 * v, HEAD.z - 0.5 + (p[2] - HEAD.z + 0.5) * (1 - v)]; }, 28, 2, { c: C.skin2, flip: 1 }); // prettier-ignore
 }
 /** an arm: from the shoulder down beside the body, over the thigh to the knee. s: -1 its right one, on our left */
 function arm(out, s) {
@@ -289,7 +295,13 @@ function foot(out, s) {
 function lotus(out, s) {
   const X = 6.05, W = 4.1, D = 5.1, Z = -0.55, n = 26; // prettier-ignore
   const at = (a, y, r) => { const [x, z] = se(a, W + r, D + r, 2.6); return [s * X + x, F + y, Z + z]; }; // prettier-ignore
-  grid(out, (u, v) => at((u - 0.5) * PI * 1.36, v * (B + 0.02), -0.25 + 0.12 * sin(v * PI)), 20, 5, { c: robe(9), hard: [10, 1] });
+  grid(out, (u, v) => at((u - 0.5) * PI * 1.36, v * (B + 0.02), -0.25 + 0.12 * sin(v * PI)), 20, 5, { c: robe(9), hard: 0 });
+  // solid where its petals end, and over them a steep slope: no ledge for feet
+  for (const [a, b, r0, r1] of [[0, B + 0.02, 0.32, 0.32], [B + 0.02, B + 2.2, 0.32, -1.2]]) {
+    const n1 = 12, P = [], I = []; // prettier-ignore
+    for (let i = 0; i <= n1; i++) { const t = (i / n1 - 0.5) * PI * 1.4; P.push(at(t, a, r0), at(t, b, r1)); if (i) { const k = i * 2; I.push(k - 2, k, k + 1, k - 2, k + 1, k - 1); } } // prettier-ignore
+    out.skin(P, I, { s: 'rock' });
+  }
   // its upper side
   grid(out, (u, v) => { const p = at((u - 0.5) * PI * 1.36, B, -0.25); return [s * X + (p[0] - s * X) * v, F + B + 0.02, Z + (p[2] - Z) * v]; }, 20, 2, { c: C.moss, flip: 1 }); // prettier-ignore
   for (const [y0, h, r, c, off] of [[0.0, 1.75, 0.16, 0, 0], [1.35, 1.8, 0.3, 1, 0.5]])
@@ -321,18 +333,33 @@ export function buddha(out) {
   vines(out, 0, LAP + 0.4, -4.9, 0, 1, 2.6, 2.6, 6, 5);
   // ---- solid, much plainer than it looks, and nowhere level: nobody stands on it
   const q = { s: 'rock' };
-  const wedge = (P) => out.skin(P, [0, 1, 2, 0, 2, 3, 4, 5, 1, 4, 1, 0, 1, 5, 6, 1, 6, 2, 4, 0, 3, 4, 3, 7], q);
+  const wedge = (P) => out.skin(P, [0, 1, 2, 0, 2, 3, 4, 5, 1, 4, 1, 0, 1, 5, 6, 1, 6, 2, 4, 0, 3, 4, 3, 7, 5, 4, 7, 5, 7, 6], q);
   for (const s of [-1, 1]) {
     const a = s < 0 ? -9.6 : 2.6,
       b = s < 0 ? -2.6 : 9.6;
     // legs, and over them a slope from the knee to the shoulder
-    out.skin([[a, F + B - 0.1, 3.9], [b, F + B - 0.1, 3.9], [b, F + 8, 0.6], [a, F + 8, 0.6], [b, LAP - 1.5, 1.2], [a, LAP - 1.5, 1.2], [b, SH + 2.5, -7.6], [a, SH + 2.5, -7.6], [a, F + B - 0.1, -9], [b, F + B - 0.1, -9], [a, SH + 2.5, -13], [b, SH + 2.5, -13], [a, LAP - 1.5, -9], [b, LAP - 1.5, -9]], [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5, 5, 4, 6, 5, 6, 7, 1, 9, 13, 1, 13, 4, 1, 4, 2, 4, 13, 11, 4, 11, 6, 8, 0, 5, 8, 5, 12, 0, 3, 5, 12, 5, 7, 12, 7, 10, 7, 6, 11, 7, 11, 10], q); // prettier-ignore
+    out.skin([[a, F + B - 0.1, 3.9], [b, F + B - 0.1, 3.9], [b, F + 8, 0.6], [a, F + 8, 0.6], [b, LAP - 1.5, 1.2], [a, LAP - 1.5, 1.2], [b, SH + 2.5, -7.6], [a, SH + 2.5, -7.6], [a, F + B - 0.1, -9], [b, F + B - 0.1, -9], [a, SH + 2.5, -13], [b, SH + 2.5, -13], [a, LAP - 1.5, -9], [b, LAP - 1.5, -9]], [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5, 5, 4, 6, 5, 6, 7, 1, 9, 13, 1, 13, 4, 1, 4, 2, 4, 13, 11, 4, 11, 6, 8, 0, 5, 8, 5, 12, 0, 3, 5, 12, 5, 7, 12, 7, 10, 7, 6, 11, 7, 11, 10, 9, 8, 12, 9, 12, 13, 13, 12, 10, 13, 10, 11], q); // prettier-ignore
   }
+  // under the legs, behind the petals: rock, nobody gets in there
+  for (const s of [-1, 1]) out.hardBox([s * 6.1, F + B / 2 - 0.1, -2.8], [7.0, B, 12.4], q);
+  // at its back it is still one with the cliff: a ridge of rock from the terrace to the neck, too steep to stay on. Whoever climbs over the rail slides off to the side
+  // drawn in the layers of the cliff, dark and grown over, so that it stays behind the head
+  const ridge = (x, z) => 38 - 1.5 * abs(x) - (0.5 * abs(x) * (z + 15.1)) / 5.6 + 0.9 * (noise(x * 0.5 + 3, z * 0.5, 4) - 0.62);
+  grid(out, (u, v) => { const x = (u - 0.5) * 23.6 + 0.3 * sin(v * 5 + u * 30), z = -15.1 + v * 5.6; return [x, ridge(x, z), z]; }, 30, 7, { c: (u, v, p) => { const y = p[1] + 0.25 * sin(p[2] * 1.7), l = LAYERS.findIndex((q) => y < q[1]); return noise(p[0] * 0.7 + 9, p[2] * 0.6, 3) > 0.5 ? (l % 2 ? C.moss : C.moss2) : mix(C.rock[(l + 7) % 4], C.deep, 0.42); }, hard: 0, flip: 1 }); // prettier-ignore
+  for (const [x, z, r] of [[-1.2, -14.2, 0.8], [1.6, -13.4, 0.9], [-2.9, -13.0, 0.9], [3.4, -14.4, 0.8], [-4.6, -14.0, 0.9], [5.2, -13.2, 0.8]]) tuft(out, x, ridge(x, z), z, r, { n: 2, m: 'thin', dabs: 1, seed: x }); // prettier-ignore
+  for (const [x, z] of [[-0.6, -13.0], [2.4, -14.6], [-3.8, -14.8], [4.3, -12.6]]) fern(out, x, ridge(x, z), z, 0.8, { nx: x < 0 ? -1 : 1, nz: 0, seed: x }); // prettier-ignore
   wedge([[-3, F, -2.4], [3, F, -2.4], [3, SH + 2.5, -7.6], [-3, SH + 2.5, -7.6], [-3, F, -12], [3, F, -12], [3, SH + 2.5, -12], [-3, SH + 2.5, -12]]); // prettier-ignore
   // the dark corners behind the shoulders, where nobody can look in: rock, as steep as the rest
   for (const s of [-1, 1]) {
-    const q0 = [s * 6.6, F, -7.6], q1 = [s * 12, F, -7.6], q2 = [s * 12, SH + 5, -15.2], q3 = [s * 6.6, SH + 5, -15.2]; // prettier-ignore
+    const q0 = [s * 9.6, 8, -4.2], q1 = [s * 12, 8, -4.2], q2 = [s * 12, 15.2, -10.64], q3 = [s * 9.6, 20.83, -11.87], w = [[s * 9.6, F, -15.1], [s * 9.6, F, -4.2], [s * 9.6, 8, -4.2], [s * 9.6, 18.3, -8.8], [s * 9.6, 23.3, -15.1]]; // prettier-ignore
     out.skin(s > 0 ? [q0, q1, q2, q3] : [q1, q0, q3, q2], [0, 1, 2, 0, 2, 3], q);
+    const h = [[0, 38, -15.1], [s * 9.6, 23.6, -15.1], [s * 9.6, 18.8, -9.5], [0, 38, -9.5], [s * 12, 20, -15.1]]; // prettier-ignore
+    out.skin([...h, q2, q3], s > 0 ? [0, 2, 1, 0, 3, 2, 1, 6, 5, 1, 5, 4] : [0, 1, 2, 0, 2, 3, 1, 5, 6, 1, 4, 5], q); // the ridge at its back, and how it runs out to the side
+    out.skin(w, s > 0 ? [0, 2, 1, 0, 3, 2, 0, 4, 3] : [0, 1, 2, 0, 2, 3, 0, 3, 4], q);
+    // between it and the walls of its niche the rock was never cut away: nobody gets behind it
+    const f = crag(out, s < 0 ? [[-12.6, -4.4], [-8.6, -4.2]] : [[8.6, -4.2], [12.6, -4.4]], { y0: F - 0.2, y1: 8.4, seed: 40 + s, amp: 0.6, w: 1.1, ends: 0.6, moss: 1 }); // prettier-ignore
+    out.poly([[s * 10.6 - 2, 8.3, -4], [s * 10.6 + 2, 8.3, -4], [s * 10.6 + 2, 13, -9], [s * 10.6 - 2, 13, -9]], { m: 'ground', c: C.moss, s: null }); // prettier-ignore
+    for (const [u, y, r] of [[1.0, 4.2, 0.7], [2.2, 8.2, 0.9], [2.9, 3.0, 0.6]]) { const [x, h, z, nx, nz] = f.at(u, y, 0.4); fern(out, x, h, z, r, { nx, nz, seed: u + s, n: 6 }); } // prettier-ignore
   }
   // shoulders and head: a steep tent
   out.skin([[-9.6, SH + 2.4, -7.5], [9.6, SH + 2.4, -7.5], [9.6, SH + 2.4, -13.2], [-9.6, SH + 2.4, -13.2], [-1.2, HEAD.top + 4, -9.8], [1.2, HEAD.top + 4, -9.8]], [0, 1, 5, 0, 5, 4, 1, 2, 5, 2, 3, 4, 2, 4, 5, 3, 0, 4], q); // prettier-ignore

@@ -22,6 +22,8 @@ function between(out, x0, x1, lo, hi, z, seed, o = {}) {
       const e = d(floor(i / 2), j);
       out.poly(p.map(([x, h]) => [x, h, e]), { m: 'wall', c: stone(X[i] + seed * 3, (a + b) / 2, k, seed), s: null }); // prettier-ignore
     });
+  // dark rock behind the stones: from above one looks in between them
+  for (let i = 0; i < n; i++) if (hi(X[i]) - lo(X[i]) + hi(X[i + 1]) - lo(X[i + 1]) > 0.04) out.poly([[X[i], lo(X[i]) - 0.2, z - 0.21], [X[i + 1], lo(X[i + 1]) - 0.2, z - 0.21], [X[i + 1], hi(X[i + 1]), z - 0.21], [X[i], hi(X[i]), z - 0.21]], { m: 'wall', c: C.seam, s: null }); // prettier-ignore
   // solid, in pieces between the corners of its lines
   const at = [x0, ...(o.cuts || []), x1];
   for (let i = 0; i < at.length - 1; i++) {
@@ -41,6 +43,7 @@ function parapet(out, x0, x1, y, z, h = 0.86) {
       yb = y(b),
       q = (x, h0, e) => [x, h0, z + e];
     out.poly([q(a + 0.02, ya - 0.05, t / 2), q(b - 0.02, yb - 0.05, t / 2), q(b - 0.02, yb + h, t / 2), q(a + 0.02, ya + h, t / 2)], { m: 'wall', c, s: null }); // prettier-ignore
+    for (const e of [t / 2 - 0.015, 0.015 - t / 2]) { const p = [q(a, ya - 0.05, e), q(b, yb - 0.05, e), q(b, yb + h, e), q(a, ya + h, e)]; out.poly(e > 0 ? p : p.reverse(), { m: 'wall', c: C.joint, s: null }); } // prettier-ignore
     out.poly([q(b - 0.02, yb - 0.05, -t / 2), q(a + 0.02, ya - 0.05, -t / 2), q(a + 0.02, ya + h, -t / 2), q(b - 0.02, yb + h, -t / 2)], { m: 'wall', c: tone(c, -0.08), s: null }); // prettier-ignore
     out.poly([q(a, ya + h, t / 2 + 0.03), q(b, yb + h, t / 2 + 0.03), q(b, yb + h, -t / 2 - 0.03), q(a, ya + h, -t / 2 - 0.03)], { m: 'wall', c: hash(i, z) < 0.2 ? C.moss2 : tone(c, 0.22), s: null }); // prettier-ignore
     out.poly([q(a, ya + h - 0.09, t / 2 + 0.03), q(b, yb + h - 0.09, t / 2 + 0.03), q(b, yb + h, t / 2 + 0.03), q(a, ya + h, t / 2 + 0.03)], { m: 'thin', c: tone(c, 0.1), s: null }); // prettier-ignore
@@ -64,6 +67,10 @@ export function feet(out) {
   const { x0, x1, z0, z1 } = FEET,
     y = Y.f;
   out.span([x0 - 0.6, y - 3, -15], [x1 + 0.6, y, z1], { m: 'ground', c: C.flag[1], s: 'stone', skip: 'xXZy' });
+  // its ends, and behind the blocks of the front the dark of the joints
+  out.poly([[x0 - 0.6, y - 3, z1], [x1 + 0.6, y - 3, z1], [x1 + 0.6, y, z1], [x0 - 0.6, y, z1]], { m: 'wall', c: C.joint, s: null });
+  out.poly([[x0 - 0.6, y - 3, 6], [x0 - 0.6, y - 3, z1], [x0 - 0.6, y, z1], [x0 - 0.6, y, 6]], { m: 'wall', c: C.step2, s: null });
+  out.poly([[x1 + 0.6, y - 3, z1], [x1 + 0.6, y - 3, 6], [x1 + 0.6, y, 6], [x1 + 0.6, y, z1]], { m: 'wall', c: C.step2, s: null });
   // the front towards the river: big blocks, wet at the foot
   for (let i = 0; i < 26; i++)
     for (let j = 0; j < 3; j++) {
@@ -76,7 +83,7 @@ export function feet(out) {
   floorOn(out, rect(-11.4, -14, 11.4, 5.0), C.wet, y + 0.004);
   // where rain has stood, moss has come: along the walls and round the lotus
   for (const [x, z, a, b] of [[-10.6, 6.4, 0.9, 1.6], [10.4, 10.6, 0.8, 1.4], [0, 5.9, 2.0, 0.6], [-14, 12.4, 1.6, 0.5], [-20, 9.9, 2.4, 0.4], [6, 5.8, 3.4, 0.35], [-6, 5.8, 3.4, 0.35]]) // prettier-ignore
-    floorOn(out, Array.from({ length: 11 }, (_, i) => { const t = (i / 11) * 2 * PI, k = 0.8 + 0.3 * hash(i, x * 3); return [x + cos(t) * a * k, z + sin(t) * b * k]; }), C.moss, y + 0.016); // prettier-ignore
+    floorOn(out, Array.from({ length: 11 }, (_, i) => { const t = (i / 11) * 2 * PI, k = 0.8 + 0.3 * hash(i, x * 3); return [x + cos(t) * a * k, z + sin(t) * b * k]; }), C.moss, y + 0.018); // prettier-ignore
   // a soft worn way across it, where everybody walks
   floorOn(out, [[11.4, 6.4], [11.4, 8.6], [6, 11.6], [-4, 12.9], [-13, 14.2], [-16.2, 12.8], [-16.6, 9.6], [-15.2, 9.6], [-15.2, 12.0], [-12.6, 12.8], [-4, 11.4], [5, 10.2]], tone(C.flag[2], 0.18), y + 0.0135); // prettier-ignore
   // the rail over the river, open where steps go down to the water
@@ -145,7 +152,7 @@ export function turns(out) {
       z1 = k ? s1 + w : s1 + 0.4,
       y = laneY(k);
     out.poly([[l0, y, z1], [l1, y, z1], [l1, y, s0], [l0, y, s0]], { m: 'ground', c: C.step2, s: 'rock' });
-    paving(out, l0, s0, l1, z1, { w: 0.76, l: 0.7, cs: C.flag, joint: C.joint, gap: 0.03, y: y + 0.004, seed: k + 2 });
+    if (k) paving(out, l0, s0, l1, z1, { w: 0.76, l: 0.7, cs: C.flag, joint: C.joint, gap: 0.03, y: y + 0.004, seed: k + 2 }); // the first one lies in the paving at the feet
     // the wall behind it, up to the flight above, and its parapet over the drop
     const g = k < n - 1 ? floorAt(k + 1) : () => Y.t;
     between(out, xb - 0.4, xa + 0.3, f, g, s0, k + 3, { cuts: [B, A] });
@@ -171,7 +178,7 @@ export function turns(out) {
   }
   // the last landing, level with the terrace
   const s0 = laneZ(n - 1) - w / 2;
-  out.poly([[xb - 0.4, Y.t, s0 + w], [B, Y.t, s0 + w], [B, Y.t, s0 - 0.1], [xb - 0.4, Y.t, s0 - 0.1]], { m: 'ground', c: C.step2, s: 'rock' });
+  out.poly([[xb - 0.4, Y.t - 0.01, s0 + w], [B, Y.t - 0.01, s0 + w], [B, Y.t - 0.01, s0 - 0.1], [xb - 0.4, Y.t - 0.01, s0 - 0.1]], { m: 'ground', c: C.step2, s: 'rock' });
   paving(out, xb - 0.4, s0, B, s0 + w, { w: 0.76, l: 0.7, cs: C.flag, joint: C.joint, gap: 0.03, y: Y.t + 0.006, seed: 14 });
 }
 // ---------- the tunnel
@@ -186,21 +193,23 @@ export function tunnel(out) {
       const lit = i === 0 ? 0.42 : i === X.length - 2 ? 0.34 : 0,
         c = mix(hash(i, j, 5) < 0.5 ? C.deep : '#5d2f42', C.rock[(i + j) % 5], lit + 0.12 * hash(j, i)),
         q = [R[i][j], R[i][j + 1], R[i + 1][j + 1], R[i + 1][j]];
-      out.poly(q, { m: 'wall', c, s: null });
+      out.poly([...q].reverse(), { m: 'wall', c, s: null });
       out.skin(q, [0, 1, 2, 0, 2, 3], { s: 'rock' });
     }
   // its mouths: rock dressed smooth round them
-  for (const [i, s, top] of [[0, -1, Y.f + T.h + 0.5], [X.length - 1, 1, Y.g + T.h + 0.5]]) {
+  for (const [i, s, top] of [[0, -1, Y.f + T.h + 1.0], [X.length - 1, 1, Y.g + T.h + 1.0]]) {
     const x = X[i] + s * 0.05,
       r = R[i],
-      O = [[T.z0 - 0.5, r[0][1]], [T.z0 - 0.5, r[1][1]], [T.z0 - 0.5, r[2][1] + 0.4], [T.z0 - 0.2, top], [T.z0 + 1.4, top], [T.z1 + 0.3, top], [T.z1 + 0.5, r[6][1]], [T.z1 + 0.5, r[7][1]]]; // prettier-ignore
+      O = [[T.z0 - 0.5, r[0][1]], [T.z0 - 0.5, r[1][1]], [T.z0 - 0.5, r[2][1] + 0.7], [T.z0 - 0.4, top], [T.z0 + 1.4, top], [T.z1 + 0.7, top], [T.z1 + 0.8, r[6][1]], [T.z1 + 0.7, r[7][1]]]; // prettier-ignore
     for (let j = 0; j < P.length - 1; j++) {
       const q = [[x, r[j][1], r[j][2]], [x + s * 0.12, O[j][1], O[j][0]], [x + s * 0.12, O[j + 1][1], O[j + 1][0]], [x, r[j + 1][1], r[j + 1][2]]]; // prettier-ignore
-      out.poly(s > 0 ? q.reverse() : q, { m: 'wall', c: [C.rock[1], C.step2, C.rock[3], C.rock[4]][j % 4], s: null });
+      out.poly(s > 0 ? q : q.reverse(), { m: 'wall', c: [C.rock[1], C.step2, C.rock[3], C.rock[4]][j % 4], s: null });
     }
+    // and solid beside the way: nobody slips in between the rock and the tunnel
+    for (const [a, b] of [[T.z0 - 0.55, T.z0 - 0.13], [T.z1 + 0.13, T.z1 + 0.6]]) out.hardBox([x, r[0][1] + 1.8, (a + b) / 2], [0.4, 3.6, b - a], { s: 'rock' });
   }
   // the floor, three broad steps in it
-  out.poly([[11.3, Y.f, 8.6], [12.95, Y.f, 8.6], [12.95, Y.f, 5.9], [11.3, Y.f, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
+  out.poly([[11.3, Y.f + 0.0175, 8.6], [12.95, Y.f + 0.0175, 8.6], [12.95, Y.f + 0.0175, 5.9], [11.3, Y.f + 0.0175, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
   steps(out, 12.9, 14.4, Y.f, Y.g, 5.9, 8.6, 3);
   out.poly([[14.4, Y.g, 8.6], [17.7, Y.g, 8.6], [17.7, Y.g, 5.9], [14.4, Y.g, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
   // one lamp in a hollow, half way
@@ -217,8 +226,8 @@ export function gallery(out) {
     z0 = 5.7,
     z1 = 8.4,
     x1 = 26.4;
-  boards(out, 17.6, y, 26.4, y, z0, z1, { along: 'x', w: 0.26, rag: 0.04 });
-  boards(out, 5.75, y, 0.5, y, 23.8, x1, { w: 0.26, rag: 0.04 });
+  boards(out, 17.6, y, 26.4, y, z0, z1, { along: 'x', w: 0.26, rag: 0.04, low: 0.003 });
+  boards(out, 5.75, y, 0.5, y, 23.8, x1, { w: 0.26, rag: 0.04, low: 0.006 });
   for (let i = 0; i < 6; i++) {
     const x = 18.3 + i * 1.42;
     beam(out, [x - 0.1, y - 0.32, 5.2], [x + 0.1, y - 0.07, 8.62], C.beam);

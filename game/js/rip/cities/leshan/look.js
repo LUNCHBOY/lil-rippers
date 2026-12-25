@@ -18,7 +18,7 @@ export const C = {
   skin: '#e0ae96',
   skin2: '#d49c86',
   skinS: '#b67a72',
-  hand: '#b98474',
+  hand: '#d8a48c',
   hair: '#5a4a5c',
   hair2: '#6f5d6c',
   // underfoot

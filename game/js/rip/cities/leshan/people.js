@@ -98,7 +98,7 @@ export const LOCALS = [
   {
     // taught sums at the village school. Has been winning the same game of xiangqi since Tuesday
     id: 'leshan-5',
-    name: 'Teacher Wen',
+    name: 'Lao Wen',
     hand: 'right',
     moves: 'careful',
     spot: 'xiangqi-1',
@@ -158,10 +158,10 @@ export const RIPLORD = {
     skill: 0.74,
     style: 'pheasant',
     shout: 'p10',
-    ripper: rip('leshan-riplord', 'Brocade', 'pheasant boss_leshan teacup flat', ['#f2b32c', '#d8402e', '#2f6f8a'], 'scales', 'crest_leshan', 90), // prettier-ignore
+    ripper: rip('leshan-riplord', 'Brocade', 'pheasant boss_leshan halo rubber', ['#f2b32c', '#d8402e', '#2f6f8a'], 'scales', 'crest_leshan', 90), // prettier-ignore
     says: {
       hi: ['The pot is warm. Now, please, you.'],
-      won: ['Once more? I pour, you rest.'],
+      won: ['From the side, then straight on. He always does. Once more?'],
       lost: ['He is proud, so do not wait at the rim. You did not!'],
     },
   },

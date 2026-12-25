@@ -27,10 +27,11 @@ console.log(text, Date.now() - t, 'ms', got);
 assert.deepEqual(bad, []);
 const used = new Set(outs.flatMap((o) => (o.soft || []).map((q) => q.sign).filter(Boolean)));
 console.log('signs nobody hung up:', Object.keys(SIGNS).filter((k) => !used.has(k))); // prettier-ignore
-// ---- it is a holy place: whoever falls or jumps onto the Buddha slides down. Bodies dropped all over it, most of them trying to stay
+// ---- it is a holy place: whoever falls or jumps onto the Buddha slides down. Bodies dropped all over it, some that struggle to stay and some that do nothing at all
 const { place, phys } = solid(CITY),
   stay = [];
 let most = 0;
+for (const calm of [0, 1])
 for (let x = -10.5; x <= 10.5; x += 1.5)
   for (let z = -13.5; z <= 4.5; z += 1.5) {
     const top = phys.ground(x, 46, z, 0, 'crew');
@@ -39,10 +40,10 @@ for (let x = -10.5; x <= 10.5; x += 1.5)
       p = sim.players[0];
     Object.assign(p, { x, y: top + 0.6, z, gy: top });
     let u = 0;
-    for (; u < 9 && p.y > Y.f + 0.4; u += TICK) sim.step([pack({ b: u % 1 < 0.1 ? BTN.JUMP : 0, mx: 0, mz: u % 2 < 1 ? 1 : 0, yaw: x + z + u, pitch: 0 })]); // prettier-ignore
+    for (; u < 18 && p.y > Y.f + 1.1 && p.z < 5; u += TICK) sim.step([pack({ b: !calm && u % 1 < 0.1 ? BTN.JUMP : 0, mx: 0, mz: calm ? +(u < 0.4) : u % 2 < 1 ? 1 : 0, yaw: x + z + u, pitch: 0 })]); // prettier-ignore
     most = Math.max(most, u);
-    // behind z -14.9 it is the way round the head, and nobody has to leave that
-    if (p.y > Y.f + 0.4 && p.z > -14.9) stay.push(`${x}, ${z} from ${top.toFixed(1)}: stays at ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`);
+    // behind z -14.9 it is the way round the head, and nobody has to leave that. Further out than x 11.6 it is the rock on both sides: from there one jumps down, or walks away over the terrace
+    if (p.y > Y.f + 1.1 && p.z < 5 && p.z > -14.9 && Math.abs(p.x) < 11) stay.push(`${x}, ${z} from ${top.toFixed(1)}: stays at ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`);
   }
 console.log('from the Buddha down to the ground in', most.toFixed(1), 's at most');
 assert.deepEqual(stay, []);

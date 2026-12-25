@@ -9,7 +9,20 @@ import * as G from './village.js';
 import * as F from './far.js';
 import { FOLK } from './people.js';
 import { treeAt } from '../kit/things.js';
-const all = (id, draw, o) => piece(id, [0, 0, 0], 0, draw, { surf: 'rock', ...o });
+/** corners that fell together leave a face without a direction, and it would be black: they get that of their triangles */
+const lit = (draw) => (out, ...q) => {
+    draw(out, ...q);
+    for (const { p, n, i } of Object.values(out.geo))
+      for (let t = 0; t < i.length; t += 3) {
+        const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3];
+        if ([a, b, c].every((k) => n[k] || n[k + 1] || n[k + 2])) continue;
+        const [ux, uy, uz, vx, vy, vz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2], p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]],
+          m = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx],
+          l = Math.hypot(...m);
+        if (l > 1e-9) for (const k of [a, b, c]) if (!(n[k] || n[k + 1] || n[k + 2])) for (let e = 0; e < 3; e++) n[k + e] = m[e] / l;
+      }
+  }, // prettier-ignore
+  all = (id, draw, o) => piece(id, [0, 0, 0], 0, lit(draw), { surf: 'rock', ...o });
 export const CITY = {
   id: 'leshan', sky: SKY, arena: 'round', bowl: P.BOWL_AT, room: P.ROOM, box: P.BOX, low: P.Y.bed, edge: P.EDGE, spawn: P.SPAWN, doors: P.DOORS, seats: P.SEATS, stands: P.STANDS, paths: P.PATHS, folk: FOLK, hide: P.HIDE, heroAt: P.HERO_AT, stand: P.STAND, wade: P.wade, water: P.water,
   flow: P.flow,

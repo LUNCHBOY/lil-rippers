@@ -34,6 +34,8 @@ export function woods(out) {
 }
 export function shore(out) {
   hills(out, [[210, 34, '#c3cfc8', 3], [170, 24, '#adc0b6', 7], [138, 15, '#93ae9f', 11]], { x: 0, z: 20 });
+  // flat country between the hills, as far as one sees from the cliff
+  for (const [a, b, c, d] of [[-900, 900, 130, 900], [-900, 900, -900, -120], [-900, -130, -120, 130], [130, 900, -120, 130]]) out.poly([[a, -0.7, d], [b, -0.7, d], [b, -0.7, c], [a, -0.7, c]], { m: 'ground', c: '#b9c8bf', s: null }); // prettier-ignore
   // the other shore: a long bar of sand, reeds, willows, and the town behind them, with its lights still on in the haze
   const r = dice(33);
   out.poly([[-150, 0.35, 96], [-40, 0.6, 88], [40, 0.6, 92], [150, 0.35, 98], [170, 1.2, 130], [-170, 1.2, 130]].reverse().map((p) => p), { m: 'ground', c: '#cdbf98', s: null, two: 1 }); // prettier-ignore
@@ -57,4 +59,6 @@ export function shore(out) {
 export function bed(out) {
   const y = Y.bed;
   out.poly([[-60, y, 60], [80, y, 60], [80, y, -30], [-60, y, -30]], { m: 'ground', c: C.bed, s: 'river' });
+  // further out nobody comes, but from the cliff one looks down there: as far as the water goes (river.js)
+  for (const [a, b, c, d] of [[-230, -60, 14, 150], [80, 280, 14, 150], [-60, 80, 60, 150]]) out.poly([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], { m: 'ground', c: C.bed, s: null }); // prettier-ignore
 }

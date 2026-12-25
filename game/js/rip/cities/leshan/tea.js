@@ -127,11 +127,14 @@ export function tea(L, api) {
     ring = root.add(disc(0.035, '#ffe2a6')).children.at(-1),
     run = root.add(thread()).children.at(-1),
     pose = api.pose('longpour', { with: { tip: 0 } });
+  root.userData.game = { pour: F };
   let wet = 0,
     quiet = 0,
     at = 0;
   pool.visible = ring.visible = run.visible = false;
   screen.body.put(px, py, pz, POUR.yaw);
+  // she comes over and watches the spout
+  screen.folk?.stage?.('leshan-riplord', { x: cx + 1.15, y: py, z: cz - 0.75, yaw: -PI / 2 - 0.35 }, 'watch');
   api.camera([cx - 0.42, cy + 0.72, cz + 2.05], [cx - 0.5, cy + 0.16, cz], 44);
   api.score(0);
   api.say('Hold to pour');
@@ -160,7 +163,7 @@ export function tea(L, api) {
       // the stream, from the end of the spout
       run.visible = F.runs && !F.over;
       const lx = cx + F.lands,
-        ly = F.hit ? cy + (0.03 + 0.05 * F.fill) * K : cy + 0.004;
+        ly = F.hit ? cy + (0.03 + 0.05 * F.fill) * K : Math.abs(F.lands) < 0.37 ? cy + 0.004 : py + 0.006; // beside the table it lands on the floor
       if (run.visible) {
         if (pose?.at) pose.at('tip', TIP);
         else TIP.set(px + 1.03, py + 1.05, pz);
@@ -170,14 +173,16 @@ export function tea(L, api) {
       ring.visible = run.visible;
       ring.position.set(lx, ly + 0.003, cz);
       ring.scale.setScalar(0.7 + 0.5 * ((api.t * 3) % 1));
-      if (run.visible && !F.hit) (wet = min(1, wet + dt * 0.5)), pool.position.set(pool.visible ? pool.position.x + (lx - pool.position.x) * dt * 3 : lx, cy + 0.002, cz); // prettier-ignore
+      if (run.visible && !F.hit) (wet = min(1, wet + dt * 0.5)), pool.position.set(pool.visible ? pool.position.x + (lx - pool.position.x) * dt * 3 : lx, ly - 0.001, cz); // prettier-ignore
       else wet = max(0, wet - dt * 0.12);
       pool.visible = wet > 0.02;
       pool.scale.set(0.4 + 1.6 * wet, 1, 0.3 + 0.9 * wet);
-      if (what === 'full') api.score(F.full), api.play('cups', POUR.cup, 9, 1.2), api.kit.moment?.small?.([cx + at, cy + 0.12, cz]); // prettier-ignore
+      if (what === 'full') screen.folk?.stage?.('leshan-riplord', undefined, 'cheer'), api.score(F.full), api.play('cups', POUR.cup, 9, 1.2), api.kit.moment?.small?.([cx + at, cy + 0.12, cz]); // prettier-ignore
       if (what === 'lost') api.sound('late');
       if (F.over && !api.over) api.done(F.full >= WON, F.full);
     },
-    end() {},
+    end() {
+      screen.folk?.stage?.('leshan-riplord', null);
+    },
   };
 }

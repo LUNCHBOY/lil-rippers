@@ -155,15 +155,25 @@ export function crag(out, pts, o = {}) {
       out.poly(p, { m, c: (o.c || stone)(u, (a + b) / 2, k, seed), s: null });
       if (j === R.length - 1) continue;
       // the shelf between this layer and the next
-      const e0 = far(i, j + 1),
-        e1 = far(i + 1, j + 1),
-        s = (d0 + d1 - e0 - e1) / 2,
-        q = [put(i, b, d0), put(i + 1, b, d1), put(i + 1, b, e1), put(i, b, e0)];
-      if (abs(s) < 0.012 && (d0 - e0) * (d1 - e1) >= 0) continue;
-      if (s > 0) out.poly(q, { m: s > 0.12 ? m : 'thin', c: s > 0.1 && hash(i, j, seed + 4) < top ? (hash(i, j) < 0.5 ? C.moss : C.moss2) : C.pale, s: null }); // prettier-ignore
-      else out.poly([q[3], q[2], q[1], q[0]], { m: 'thin', c: C.seam, s: null });
+      const g0 = far(i, j + 1),
+        g1 = far(i + 1, j + 1),
+        s = (d0 + d1 - g0 - g1) / 2,
+        // never crossed over itself
+        e0 = s > 0 ? min(d0, g0) : max(d0, g0),
+        e1 = s > 0 ? min(d1, g1) : max(d1, g1),
+        // all walls have their layers at the same heights: each shelf lies a finger deeper in the rock than its neighbours, or two would fight for one plane
+        t = b + (s > 0 ? -1 : 1) * (0.012 + 0.004 * (i % 3) + 0.013 * (o.dip ?? (seed * 7) % 5)),
+        q = [put(i, t, d0), put(i + 1, t, d1), put(i + 1, t, e1), put(i, t, e0)];
+      if (s > 0) out.poly(q, { m: s > 0.12 ? m : 'thin', c: s > 0.1 && hash(i, j, seed + 4) < top ? (hash(i, j) < 0.5 ? C.moss : C.moss2) : s > 0.05 ? C.pale : C.seam, s: null, two: 1, back: C.seam }); // prettier-ignore
+      else out.poly([q[3], q[2], q[1], q[0]], { m: 'thin', c: C.seam, s: null, two: 1, back: C.seam });
     }
   }
+  // the dark inside of the rock: where two faces meet nobody looks through to the sky
+  for (let j = 0; j < R.length; j++)
+    for (let i = 0; i < len.length - 1; i++) {
+      const p = [[i, R[j][0]], [i + 1, R[j][0]], [i + 1, R[j][1]], [i, R[j][1]]].map(([k, y]) => { const [x, z, nx, nz] = at(len[k]); return [x - nx * 0.5 * amp, y, z - nz * 0.5 * amp - back(y)]; }); // prettier-ignore
+      if (!o.keep || o.keep(...[0, 1, 2].map((t) => (p[0][t] + p[2][t]) / 2))) out.poly(p, { m, c: C.seam, s: null });
+    }
   if (o.hard !== 0) {
     const ys = [y0, ...(o.hardY || []), y1],
       v = [],

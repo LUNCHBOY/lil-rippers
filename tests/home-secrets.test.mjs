@@ -106,12 +106,32 @@ const many = (...a) => {
   const l = Array.from({ length: 60 }, (_, i) => play(a[0], i + 5, a[1]));
   return { made: l.filter((q) => q[0] >= WIN).length / 60, inside: l.reduce((s, q) => s + q[0], 0) / 60, secs: l.reduce((s, q) => s + q[1], 0) / 60 }; // prettier-ignore
 };
+// what one sees is what counts: let go at any moment of the swing, a sock that flies into the basket is in, and the basket has said so
+let some = 0;
+for (let hold = 0.1; hold < 2.9; hold += 0.02) {
+  const g = new Toss({ dist });
+  g.press(true);
+  for (let t = 0; t < hold; t += 1 / 60) g.step(1 / 60);
+  const said = g.good;
+  if (!g.press(false)) continue;
+  const f = g.fly;
+  let seen = false,
+    end = '';
+  while (!end) {
+    end = g.step(1 / 60);
+    if (!end && f.gone && f.vy < 0 && abs(f.x - dist) < SOCK.r && f.y < SOCK.h + 0.05) seen = true;
+  }
+  assert.ok(end === 'in' || !seen, `let go after ${hold.toFixed(2)} s: it is seen in the basket and does not count`);
+  assert.equal(end === 'in', said, `let go after ${hold.toFixed(2)} s: the basket says something else`);
+  some += end === 'in';
+}
+assert.ok(some > 35, 'a third of the swing is good');
 const quick = many(0.2),
   child = many(0.38),
   blind = many(0, true);
 show('dist', dist.toFixed(2), { quick, child, blind });
 assert.ok(quick.inside > ALL - 1.5, 'whoever watches the basket gets nearly all in');
 assert.ok(child.made > 0.9, 'somebody slow makes it at once');
-assert.ok(blind.made < 0.75, 'letting go anywhere is not enough');
+assert.ok(blind.inside < quick.inside * 0.65, 'watching the basket pays');
 for (const q of [quick, child, blind]) assert.ok(q.secs > 15 && q.secs < 60, 'half a minute');
 console.log('ok');
