@@ -4,8 +4,9 @@ import { C } from './look.js';
 import { SEA, groundAt as H } from './ground.js';
 import { mushroom, fern, sheet, W } from './trees.js';
 import { HUE } from '../kit/draw.js';
+import { hand } from './hand.js';
 import { NEED, STONES, MOST, TAP, TIPS, tilt, pull, skips } from './skip.js';
-const { PI, sin, cos, min, max, abs, exp, floor } = Math;
+const { PI, sin, cos, min, max, abs, floor } = Math;
 /** ferry(): sends the boat past, see life.js. drops(at): water flies up */
 export function hidden(L, { ferry, splash }) {
   L.climb('seattle.tree', Q['seattle.tree']);
@@ -125,20 +126,32 @@ function stones(api, L, splash) {
   flying.visible = false;
   flying.scale.setScalar(2.1);
   held.scale.setScalar(1.6);
-  // from behind, and while one holds close to the hand: how the stone lies is what one has to see
+  // from behind. While one holds, close to the hand and nothing else of the body there: how the stone lies is what one has to see. It is a cut, there
+  // and back: on the way the camera would go through them, and one would see them twice
   // (it looks at a point in the air: with one in the logs the camera believes a wall is before it, and gives up)
   const FAR = [x0 + 1.5, y0 + 2.05, z0 + 3.0, x0 + 0.42, y0 + 1.24, z0 - 2.4],
-    now = [...FAR],
-    from = { x: FAR[0], y: FAR[1], z: FAR[2] },
-    to = { x: FAR[3], y: FAR[4], z: FAR[5] },
-    eye = (dt) => {
-      const { x, y, z } = held.position,
-        close = wind > TAP && held.parent ? [x + 0.1, y + 0.3, z + 1.05, x - 0.02, y + 0.06, z - 0.6] : FAR,
-        k = 1 - exp(-dt * (close === FAR ? 5 : 7));
-      for (let i = 0; i < 6; i++) now[i] += (close[i] - now[i]) * k;
-      [from.x, from.y, from.z, to.x, to.y, to.z] = now;
+    from = {},
+    to = {},
+    put = (a) => ([from.x, from.y, from.z, to.x, to.y, to.z] = a),
+    { view, body } = api.screen,
+    only = hand(body.a, (draw) => L.map.model({ kind: 'c.piece', draw })),
+    gone = [], // what is not drawn meanwhile
+    near = (on) => {
+      if (on !== only.root.visible) {
+        only.root.visible = on;
+        view.self = 0; // they are not to come back out of the fog
+        if (on) for (const r of view.mine || []) r.visible && (gone.push(r), (r.visible = false));
+        else for (const r of gone.splice(0)) r.visible = true;
+      }
+      if (!on) return put(FAR);
+      const { x, y, z } = held.position;
+      only.behind(held.position, 0.3 * tilt(wind));
+      put([x, y + 0.27, z + 0.74, x, y + 0.03, z]);
     };
-  api.camera(() => from, () => to, 50, 0.6);
+  only.root.visible = false;
+  root.add(only.root);
+  put(FAR);
+  api.camera(() => from, () => to, () => (only.root.visible ? 30 : 50), 0.6); // prettier-ignore
   let d = null,
     left = STONES,
     best = 0,
@@ -159,7 +172,7 @@ function stones(api, L, splash) {
     step(dt) {
       const h = api.hands;
       if (!h.held) free = true;
-      eye(dt);
+      near(wind > TAP && !late && !!held.parent);
       for (const r of rings) if (r.t < 1.5) (r.t += dt), r.m.scale.setScalar(r.k * (0.3 + 1.5 * r.t)), (r.m.visible = r.t < 1.5); // prettier-ignore
       if (late && !air && !api.over) api.done(best >= NEED, best);
       if (api.over && !air) return;
@@ -225,6 +238,8 @@ function stones(api, L, splash) {
       }
     },
     end() {
+      near(false);
+      only.free();
       held.removeFromParent();
     },
   };

@@ -5,7 +5,7 @@ import { HUE, tone, dice } from '../kit/draw.js';
 import { board } from './beach.js';
 import { spray } from './animals.js';
 import { SHORE, sandAt } from './ground.js';
-import { Surf, SECS, RUSH } from './surf.js';
+import { Surf, SECS, RUSH, PAIR, FOAM, high, wall, lies, place } from './surf.js';
 import { C } from './look.js';
 const { sin, cos, PI, min, max, exp, abs } = Math,
   G = (c, o) => ({ m: 'glow', c, s: null, ...o }),
@@ -14,13 +14,6 @@ const { sin, cos, PI, min, max, exp, abs } = Math,
   PACE = 2.0,
   OUT = -31,
   BACK = [8.9, -9.7, PI + 0.75], // where one stands afterwards: x, z, yaw
-  /** how high the wall is, u metres ahead of the white water */
-  high = (u) =>
-    u < 0
-      ? 2.35 - 0.9 * smooth(0, -7, u) - 1.2 * smooth(-7, -15, u)
-      : 2.35 - 1.1 * smooth(5, 17, u) - 1.15 * smooth(16, 32, u),
-  /** a point of the wall: a 0 at its foot, PI / 2 straight up, more where the lip falls over */
-  wall = (u, a) => { const r = high(u); return [u, r * (1 - cos(a)), r * 1.15 * (1 - sin(a)) + (a > PI / 2 ? (a - PI / 2) * 0.7 * r : 0)]; }, // prettier-ignore
   lip = (u) => PI / 2 + 1.05 * smooth(3.6, 0.2, u) * smooth(-3, 0, u);
 const WORDS = 'Hold: up. Let go: down';
 export const COLOURS = [HUE.cream, HUE.red, C.teal];
@@ -68,20 +61,23 @@ function foam(out, k) {
     out.ball([u + 0.05, y + 0.07, z + 0.07], q * 0.93, G(i % 3 ? '#ffffff' : '#eefafa', { seg: 9, rings: 6 }));
   }
 }
-/** a float of the fishermen, red and white, with a wreath of kelp */
+/** two floats of the fishermen on one line, red and white, with a wreath of kelp. How large and how far apart: surf.js */
 function buoy(out) {
   out.ball([0, 0.16, 0], 0.32, G(C.red, { seg: 14, rings: 9 }));
   out.lathe([0, 0.1, 0], [[0.326, 0], [0.33, 0.07], [0.318, 0.14]], G('#fff6e4', { seg: 14 })); // prettier-ignore
-  out.rod([0, 0.42, 0], [0, 0.95, 0], 0.025, G('#8a5a3c', { seg: 6 }));
+  const [y2, z2] = [0.16 - 0.1 / 1.1, PAIR / 1.1];
+  out.ball([0, y2, z2], 0.32, G('#ffb84a', { seg: 14, rings: 9 }));
+  out.lathe([0, y2 - 0.06, z2], [[0.326, 0], [0.33, 0.07], [0.318, 0.14]], G('#fff6e4', { seg: 14 })); // prettier-ignore
+  out.rod([0, 0.42, 0], [0, 0.7, 0], 0.025, G('#8a5a3c', { seg: 6 }));
   out.poly(
     [
-      [0, 0.95, 0],
-      [0, 0.66, 0],
-      [-0.42, 0.78, 0.04],
+      [0, 0.7, 0],
+      [0, 0.46, 0],
+      [-0.34, 0.57, 0.04],
     ],
     G(HUE.butter, { two: 1 }),
   );
-  for (let i = 0; i < 9; i++) { const a = i * 0.7, l = 0.55 + 0.2 * sin(i * 2.1); out.poly([[cos(a) * 0.26, 0.05, sin(a) * 0.26], [cos(a + 0.3) * l, 0.06, sin(a + 0.3) * l], [cos(a + 0.12) * (l + 0.2), 0.02, sin(a + 0.12) * (l + 0.2)], [cos(a - 0.12) * l * 0.8, 0.03, sin(a - 0.12) * l * 0.8]], G(i % 2 ? '#8a7a34' : '#a8923c', { two: 1 })); } // prettier-ignore
+  for (let i = 0; i < 9; i++) { const a = i * 0.7, l = 0.34 + 0.06 * sin(i * 2.1); out.poly([[cos(a) * 0.26, 0.05, sin(a) * 0.26], [cos(a + 0.3) * l, 0.06, sin(a + 0.3) * l], [cos(a + 0.12) * (l + 0.08), 0.02, sin(a + 0.12) * (l + 0.08)], [cos(a - 0.12) * l * 0.8, 0.03, sin(a - 0.12) * l * 0.8]], G(i % 2 ? '#8a7a34' : '#a8923c', { two: 1 })); } // prettier-ignore
 }
 /** a pelican on its way home, a hand's breadth over the water. It looks to +z */
 function glider(out) {
@@ -129,17 +125,34 @@ function glider(out) {
 }
 /** the board lies: its nose to +z, its deck up */
 const lying = (out) => board(out, 2.3, (u, v, w) => [v, w, u], COLOURS);
-/** L the place, S its sea, rest the board that leans in the sand while nobody rides. Everything is made when somebody first plays, and kept */
+/** L the place, S its sea, rest the board that leans in the sand while nobody rides. It is made piece by piece while
+ *  one looks round the beach, or what is missing when somebody first plays, and kept */
 export function wave(L, S, rest) {
-  let M = null;
-  const make = () => {
-    const root = new THREE.Group(),
-      put = (draw, k) => {
-        const g = L.put(draw, k);
-        root.add(g);
-        return g;
-      },
-      q = { root, wall: put(water), foam: [put((o) => foam(o, 0)), put((o) => foam(o, 1))], board: put(lying), low: [put(buoy), put(buoy)], high: [put(glider), put(glider)], wake: put(spray) }; // prettier-ignore
+  const root = new THREE.Group(),
+    M = { root, foam: [], low: [], high: [] },
+    r = dice(77),
+    put = (draw, k) => {
+      const g = L.put(draw, k);
+      root.add(g);
+      return g;
+    };
+  root.name = 'the wave';
+  root.visible = false;
+  L.group.add(root);
+  // each of them a few thousandths of a second. All at once they stopped the picture for a tenth, just as one had caught the wave
+  const todo = [
+    () => (M.wall = put(water)),
+    () => ((M.foam[0] = put((o) => foam(o, 0))), (M.foam[0].name = 'foam')),
+    () => ((M.foam[1] = put((o) => foam(o, 1))), (M.foam[1].name = 'foam')),
+    () => ((M.board = put(lying)), (M.board.name = 'board')),
+    () => M.low.push(put(buoy)),
+    () => M.low.push(put(buoy)),
+    () => M.high.push(put(glider)),
+    () => M.high.push(put(glider)),
+    () => (M.wake = put(spray)),
+    () => strokes(),
+  ];
+  const strokes = () => {
     // the strokes that run through the wall
     const one = L.put((o) =>
         o.poly(
@@ -153,27 +166,46 @@ export function wave(L, S, rest) {
         ),
       ),
       m = one.isMesh ? one : one.getObjectByProperty('isMesh', true);
-    q.lines = new THREE.InstancedMesh(m.geometry, m.material, 34);
-    q.lines.frustumCulled = false;
+    M.lines = new THREE.InstancedMesh(m.geometry, m.material, 34);
+    M.lines.frustumCulled = false;
     one.removeFromParent();
-    root.add(q.lines);
+    root.add(M.lines);
     root.traverse((o) => ((o.castShadow = false), (o.receiveShadow = false)));
-    const r = dice(77);
-    q.runs = Array.from({ length: 34 }, () => ({ u: r.in(-1, 30), a: r.in(0.12, 1.3), l: r.in(0.5, 2.3), w: r.in(0.03, 0.075), v: r.in(0.85, 1.15) })); // prettier-ignore
-    root.name = 'the wave';
-    root.visible = false;
-    L.group.add(root);
-    return q;
+    M.runs = Array.from({ length: 34 }, () => ({ u: r.in(-1, 30), a: r.in(0.12, 1.3), l: r.in(0.5, 2.3), w: r.in(0.03, 0.075), v: r.in(0.85, 1.15) })); // prettier-ignore
   };
+  // and each is drawn once at the size of a grain of sand, so that the graphics card has it before the first ride
+  let wait = 4,
+    grain = 0;
+  L.each((dt) => {
+    if (grain && !--grain) {
+      root.visible = false;
+      root.scale.setScalar(1);
+      for (const o of root.children) o.visible = true;
+      root.traverse((o) => o.isMesh && o !== M.lines && (o.frustumCulled = true));
+    }
+    if (!todo.length || (wait -= dt) > 0) return;
+    wait = 0.3;
+    todo.shift()();
+    for (const o of root.children) o.visible = o === root.children.at(-1);
+    root.traverse((o) => o.isMesh && (o.frustumCulled = false));
+    root.position.set(FROM, SHORE.sea - 3, OUT);
+    root.scale.setScalar(1e-4);
+    root.visible = true;
+    grain = 3;
+  });
   const X = new THREE.Vector3(),
     Y = new THREE.Vector3(),
     Z = new THREE.Vector3(),
     B = new THREE.Matrix4();
   return (api) => {
-    M ||= make();
-    const s = new Surf(),
-      { screen } = api,
+    while (todo.length) todo.shift()();
+    grain = 0;
+    root.scale.setScalar(1);
+    for (const o of root.children) o.visible = true;
+    root.traverse((o) => o.isMesh && o !== M.lines && (o.frustumCulled = true));
+    const { screen } = api,
       { body, view } = screen,
+      s = new Surf(Math.random, body.p.tall || 1.7),
       p = { x: 0, y: 0, z: 0, yaw: PI / 2, pitch: 0, roll: 0, vx: 0, vz: 0 };
     let all = 0, // seconds since the first try: the wave goes on along the beach
       down = 0,
@@ -189,23 +221,22 @@ export function wave(L, S, rest) {
         const x = FROM + PACE * all,
           z = OUT + 0.25 * all,
           y = SHORE.sea,
-          a = 0.2 + 1.0 * s.h,
-          [, h, d] = wall(s.u, a),
+          { y: h, z: d, roll } = lies(s.u, s.h),
           sink = down ? min(1, down * 2.2) : 0;
         M.root.position.set(x, y, z);
         p.x = x + s.u - 1.6 * sink;
-        p.y = y + h + 0.06 - 0.9 * sink + 0.03 * sin(all * 9);
-        p.z = z + d + 0.02;
-        p.roll = min(0.62, a * 0.6) + (s.shake ? 0.18 * sin(all * 26) * s.shake : 0);
-        p.pitch = max(-0.35, min(0.35, s.vh * 0.32));
-        M.board.position.set(s.u, h + 0.03 - 0.5 * sink, d + 0.02);
+        p.y = y + h + 0.03 - 0.9 * sink;
+        p.z = z + d;
+        p.roll = roll + (s.shake ? 0.18 * sin(all * 26) * s.shake : 0);
+        p.pitch = s.pitch;
+        M.board.position.set(s.u, h - 0.5 * sink, d);
         M.board.rotation.set(-p.pitch + sink, PI / 2, p.roll + sink * 2, 'YXZ');
         M.wake.position.set(s.u - 1.15, h - 0.08, d - 0.1);
         M.wake.rotation.set(0, 0, 0.9);
         M.wake.scale.set(0.5, (0.45 + 0.25 * abs(s.vh) + 0.12 * sin(all * 21)) * (1 - sink) + 0.01, 0.6);
         M.foam.forEach((f, i) => {
           const k = all * (2.6 + i * 0.5) + i * PI;
-          f.position.set(0.22 * sin(k), 0.1 * sin(k * 1.3), 0.12 * cos(k));
+          f.position.set(FOAM - 1.4 + 0.12 * sin(k), 0.1 * sin(k * 1.3), 0.12 * cos(k));
           f.scale.set(1, 1 + 0.07 * sin(k * 1.7), 1);
         });
         M.runs.forEach((q, i) => {
@@ -231,10 +262,11 @@ export function wave(L, S, rest) {
           const kind = q.high ? 'high' : 'low',
             g = M[kind][n[kind]++];
           if (!g) continue;
-          const [, y1, z1] = wall(u, q.high ? 1.22 : 0.42);
           g.visible = true;
-          g.position.set(u, y1 + (q.high ? 0.35 + 0.05 * sin(all * 5) : 0.02), z1 + (q.high ? 0.35 : 0.1));
-          g.rotation.set(q.high ? 0 : 0.2 * sin(all * 3), q.high ? -PI / 2 : 0, q.high ? 0.1 * sin(all * 2.4) : 0.35 + 0.1 * sin(all * 4), 'YXZ'); // prettier-ignore
+          const at = place(q.high, u, s.tall);
+          g.rotation.set(q.high ? 0 : 0.05 * sin(all * 3), q.high ? -PI / 2 : 0, q.high ? 0.1 * sin(all * 2.4) : 0.2 + 0.1 * sin(all * 4), 'YXZ'); // prettier-ignore
+          // it rocks round the middle of the float, which is what counts
+          g.position.set(0, q.high ? 0 : -0.176, 0).applyEuler(g.rotation), (g.position.x += u), (g.position.y += at.y), (g.position.z += at.z); // prettier-ignore
           g.scale.setScalar((q.high ? 1.35 : 1.1) * smooth(s.t > q.t + 0.4 ? -1 : 0, 0.4, s.t - q.t));
         }
       },
@@ -276,7 +308,7 @@ export function wave(L, S, rest) {
         dt = min(dt, 0.05);
         all += dt;
         in_ += dt;
-        calm += (0.12 - calm) * (1 - exp(-4 * dt));
+        calm += (0.04 - calm) * (1 - exp(-4 * dt));
         S.calm(calm);
         if (!won && !down) {
           const h = api.hands;

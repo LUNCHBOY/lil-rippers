@@ -38,6 +38,18 @@ export function board(out, l, put, cols = [HUE.cream, HUE.red, C.teal], o = {}) 
       out.poly([at(a, i), at(b, i), at(b, i + 1), at(a, i + 1)], { m: 'mark', c, s: null, two: 1 });
     }
 }
+/** two trestles and the board that lies on them, l long, along x (turn: 1 along z). h: how high its deck lies, hard: how wide it is to walk against */
+export function trestles(out, x, z, l, cols, { y = 0, h = 0.8, turn = 0, hard = 0.5, board: more } = {}) {
+  out.in(x, y, z, turn ? PI / 2 : 0, (q) => {
+    for (const s of [-1, 1]) {
+      const u = s * l * 0.27;
+      for (const e of [-1, 1]) for (const d of [-1, 1]) q.rod([u + d * 0.16, 0, e * 0.3], [u + d * 0.03, h - 0.1, e * 0.2], 0.022, W(POST2, { seg: 5 })); // prettier-ignore
+      q.box([u, h - 0.085, 0], [0.1, 0.075, 0.68], W(C.wood));
+    }
+    board(q, l, (u, v, w) => [u, h + w, -v], cols, more);
+    q.hardBox([0, h / 2, 0], [l * 0.86, h, hard], { s: 'board' });
+  });
+}
 /** a board that stands in the sand or leans: x, z its tail, yaw which way its deck looks, lean backwards */
 export const boardUp = (out, x, y, z, yaw, l, cols, o = {}) =>
   out.in(x, y, z, yaw, (q) => {

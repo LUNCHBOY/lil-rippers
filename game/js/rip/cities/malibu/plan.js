@@ -7,15 +7,20 @@
 //   trail     kites          \\  boards       racks
 //          driftwood    snack hut    \\ steps   ramp
 //   --- low wall ------------------------------------------
-//   cars   cars     cars    van   you arrive   bus stop      the car park, 1.75 m over the sand
+//   cars   cars   cars   van  wax |  | wagon                the car park, 1.75 m over the sand: lot.js
+//          the lane              you
+//   cars   cars  way in  cars  cars |  | car  bus stop
 //                 the coast highway, poles, bare hills
-// You arrive in the south east and look north west, along the beach: over the bowl to the tower, behind it the strand and the point.
+// You arrive in the lane between the cars and look north: over the low wall to the sea and whoever is out there, the way down before you.
 import { plan, spot, paths } from '../kit/plan.js';
 import { sandAt } from './ground.js';
 const { PI } = Math;
 /** how high the car park lies over the sand, and where the wall between them stands. High enough that you look over everything on the beach at the sea */
 export const TOP = 1.75,
-  WALL = 14.5;
+  WALL = 14.5,
+  /** the way in from the highway, from x to x, and where the ground of the car park ends */
+  IN = [-2.2, 3.4],
+  REAR = 29.9;
 export const G = plan({
   tower: { at: [-7.2, 0, -8.8], rot: 118, size: [3.7, 1.9, 4.1] },
   court: { at: [8.2, 0, -7.2], rot: 0, size: [9, 2.25, 4.8] },
@@ -23,15 +28,15 @@ export const G = plan({
   shed: { at: [17.2, 0, 5.2], rot: 0, size: [4.2, 3.0, 7.6] },
   kites: { at: [-7.6, 0, 10.2], rot: 142, size: [2.6, 2.4, 1.7] },
   van: { at: [7.6, TOP, 17.5], rot: 90, size: [4.9, 2.0, 1.9] },
-  bus: { at: [17.4, TOP, 18.6], rot: 180, size: [3.4, 2.5, 1.3] },
+  bus: { at: [18.75, TOP, 28.7], rot: 180, size: [3.4, 2.5, 1.3] },
   steps: { at: [12.9, 0, 11.48], rot: 180, size: [3.4, TOP, 2.32] },
 });
 /** the ledge of the headland: how high it is */
 export const LEDGE = 3.2;
 export const BOWL_AT = { x: 0, y: 0, z: 0, yaw: PI / 2 };
 export const ROOM = { min: [-4.2, 0, -5.0], max: [4.2, 4.2, 5.0] };
-// turned past the bowl: it stands to the right of you with the tower and the point behind it, the hills are on the left
-export const SPAWN = { x: 12.9, y: TOP, z: 14.7, yaw: PI + 0.94 };
+// between two cars with boards on their roofs, the steps straight ahead, a little to the left the tower and the point
+export const SPAWN = { x: 13.2, y: TOP, z: 22.4, yaw: PI + 0.16 };
 export const HIDE = { x: -18.6, y: 0.9, z: -14.6, r: 1.6, words: 'Look into the pool' };
 export const DOORS = {
   leave: { ...G.facing('bus', 0, 0.1), r: 1.4, name: 'Map', go: ['tour', {}] },
@@ -40,12 +45,12 @@ export const DOORS = {
 export const STAND = { ...G.facing('kites', 0, 1.35, { turn: PI }) };
 export const HERO_AT = { x: -17.6, y: 0, z: -10.6, yaw: 1.4 };
 const S = (id, tag, x, z, yaw, y = sandAt(x, z)) => spot(id, tag, x, z, yaw, { y });
-/** two crates at the small table under the shade, a game between them */
-export const SEATS = [spot('table-a', 'table', 2.23, 6.15, 0.76, { h: 0.42 }), spot('table-b', 'table', 3.37, 7.15, -2.2, { h: 0.42 })]; // prettier-ignore
+/** two crates at the small table under the shade, a game between them, and the open back of the wagon */
+export const SEATS = [spot('table-a', 'table', 2.23, 6.15, 0.76, { h: 0.42 }), spot('table-b', 'table', 3.37, 7.15, -2.2, { h: 0.42 }), spot('tailgate', 'tailgate', 16.42, 20.16, 0, { h: 0.57, y: TOP })]; // prettier-ignore
 export const STANDS = [
   // who has a post
   G.stand('hut-cook', 'cook', 'hut', -0.55, -0.78),
-  S('boats', 'mend', 14.6, -0.6, -2.4),
+  G.stand('boats', 'mend', 'shed', -0.17, -1.62, { turn: -PI / 2 }), // at the bench where the board is being shaped, see shack.js
   S('tower-foot', 'idle', -4.4, -6.3, 0.5),
   S('pools', 'draw', -11.0, -10.4, -1.9),
   // round the bowl: the two who battle, and who watches
@@ -57,10 +62,10 @@ export const STANDS = [
   S('watch-4', 'watch', -1.5, 2.2, PI - 0.55),
   S('watch-5', 'watch', 1.5, 2.2, PI + 0.55),
   // at the water
-  S('castle', 'dig', 1.75, -8.6, 2.2),
-  S('castle-2', 'dig', 4.6, -7.7, -2.7),
+  S('castle', 'dig', -3.3, -7.3, 2.0),
+  S('castle-2', 'dig', -0.35, -6.25, -2.7),
   S('water-1', 'dig', 0.9, -8.9, -2.5),
-  S('shore', 'shore', -0.8, -8.0, PI),
+  S('shore', 'shore', 2.6, -8.4, PI),
   S('board', 'shore', 6.6, -10.1, 2.7),
   S('court', 'court', 6.1, -6.4, 1.2),
   // the hut and the rest
@@ -68,12 +73,22 @@ export const STANDS = [
   G.stand('counter-2', 'queue', 'hut', 0.5, 0.95, { turn: PI }),
   G.stand('kites-look', 'look', 'kites', -0.7, 1.2, { turn: PI }),
   S('news', 'look', 15.3, 10.5, 0.45),
+  // the lesson on dry land: who teaches, who learns
+  S('lesson-0', 'teach', 9.9, -3.05, -0.35),
+  S('lesson-1', 'learn', 7.7, -1.55, PI),
+  S('lesson-2', 'learn', 9.15, -1.55, PI),
+  // up in the car park: the board on its trestles, the picture of the waves
+  S('wax', 'wax', 10.3, 20.34, 0, TOP),
+  S('waves', 'look', 13.72, 16.6, PI / 2, TOP), // before the board with the waves, which stands along the crossing
+  S('van', 'van', 11.15, 18.4, PI * 0.36, TOP), // at the van's open side, in the shade of its awning
+  S('dog', 'dog', 6.25, 20.75, -PI * 0.7, TOP), // behind the pickup the dog lies on
+  S('rinse', 'rinse', 18.25, 15.95, PI, TOP), // sandy feet under the shower
   // Marisol: on the deck of the tower, her eyes on the water. When everything else is done she waits at the bowl
   G.stand('lord-tower', 'post', 'tower', 0.15, 1.4, { y: G.tower.size[1], turn: PI - (G.tower.rot * PI) / 180 }),
   S('riplord', 'riplord', 0.86, -2.27, -0.36),
 ];
 const P = [
-  [12.9, 15.7, TOP], // 0 where you arrive
+  [12.9, 15.9, TOP], // 0 the way down
   [12.9, 13.55, TOP],
   [12.9, 11.0], // 2 the foot of the steps, then the boards
   [11.2, 8.9],
@@ -98,8 +113,8 @@ const P = [
   [-8.0, 6.2],
   [-13.6, 8.4],
   [-16.6, 10.9], // 22 to 24 the fire, the foot of the trail
-  [-2.2, -6.0],
-  [-0.6, -7.4],
+  [-2.4, -5.4],
+  [0.9, -6.4],
   [2.4, -7.0],
   [5.6, -5.4], // 25 to 28 the open sand
   [6.2, -9.0], // 29
@@ -117,11 +132,18 @@ const P = [
   [-8.6, 8.6], // 40, 41 past the planter, round the fire
   [0.6, -11.7],
   [-4.9, -8.78, 1.9], // 42, 43 up the ramp of the tower
+  [12.9, 19.3, TOP],
+  [15.2, 21.6, TOP], // 44, 45 the car park
+  [17.75, 6.6],
+  [17.6, 4.2], // 46, 47 into the shed
+  [17.42, 21.3, TOP],
+  [17.42, 16.1, TOP], // 48, 49 between two cars to the shower
 ];
 export const PATHS = paths(P.map(([x, z, y]) => [x, z, y ?? sandAt(x, z)]), [
   [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 40], [40, 5], [7, 14], [14, 15],
   [15, 16], [16, 17], [17, 18], [18, 19], [19, 5], [8, 20], [20, 21], [21, 22], [22, 41], [41, 23], [23, 24], [10, 25], [11, 25], [25, 26], [26, 27], [27, 28],
   [28, 12], [28, 29], [25, 30], [30, 31], [31, 32], [32, 33], [33, 34], [5, 35], [35, 36], [36, 37], [2, 38], [38, 39], [26, 42], [42, 43],
+  [0, 44], [44, 45], [39, 46], [46, 47], [45, 48], [48, 49],
 ]); // prettier-ignore
-export const EDGE = [[-20.55, 20.8], [-20.55, -19.4], [16.5, -19.4], [20.5, -8], [20.5, 20.8]]; // prettier-ignore
-export const BOX = { min: [-24, -1, -22], max: [24, 12, 23] };
+export const EDGE = [[-20.55, 29.75], [-20.55, -16.6], [16.5, -16.6], [20.5, -8], [20.5, 29.75]]; // prettier-ignore
+export const BOX = { min: [-24, -1, -22], max: [24, 12, 32] };

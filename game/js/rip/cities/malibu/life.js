@@ -6,8 +6,10 @@ import { SHORE, sandAt } from './ground.js';
 import { sealion, flipper, dolphin, spray, pelican, pelicanHead, pelicanJaw } from './animals.js';
 import { hammock } from './beach.js';
 import { secrets } from './secrets.js';
+import { surfers, carriers, carried } from './surfers.js';
 import { SCOPE } from './corners.js';
-import { G, LEDGE } from './plan.js';
+import { G, LEDGE, TOP } from './plan.js';
+import { BED } from './cars.js';
 import { C } from './look.js';
 const { sin, cos, PI, min, max, exp, abs } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -31,6 +33,9 @@ export function life(L, S) {
     if (e) S.me(e.x, e.z, deep);
   });
   const { birds } = shore(L, S) || {};
+  surfers(L, S);
+  carriers(L, sandAt);
+  carried(L, { 'malibu-wren': 1, 'malibu-dev': 3 });
   (seal(L), hands(L), secrets(L, S, birds));
   // ---- what you hear, with the sounds there are: docs/notes/malibu-sound.md says what the beach still wants
   L.hear([
@@ -275,13 +280,15 @@ function hands(L) {
   });
   // ---- the dog of the boat shed, the cat that has found out how to get onto the hut
   // nobody sees the cat from below, the sealion from the other end of the beach
-  const dog = L.dog({ at: [-6.6, 0, 3.6], yaw: 1.2, c: '#e0a860', c2: '#fff1d6', c3: '#a5684c', collar: '#2f9fa0' });
+  // on the open back of the pickup: from there it sees everybody who comes
+  const lies = [4.55, TOP + BED, 19.75],
+    dog = L.dog({ at: lies, yaw: 0.5, c: '#e0a860', c2: '#fff1d6', c3: '#a5684c', collar: '#2f9fa0' });
   L.touch(
     'dog',
     'Stroke the dog',
-    [-6.6, 0.5, 3.6],
-    1.3,
-    () => ((dog.happy = 3), L.play('pant', [-6.6, 0.4, 3.6], 9, 1)),
+    [lies[0], lies[1] + 0.3, lies[2]],
+    1.9,
+    () => ((dog.happy = 3), L.play('pant', lies, 9, 1)),
   );
   const [cx, cy, cz] = G.at('hut', -1.25, -0.95, 3.05),
     cat = L.cat({

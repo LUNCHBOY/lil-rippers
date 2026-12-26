@@ -6,6 +6,7 @@ const INK = '#1e2b5e',
   RED = '#e8452c',
   TEAL = '#1f8f9f',
   BUTTER = '#ffd56b';
+const tone2 = (c, j) => (j === 1 ? c : '#5f7890');
 export const SIGNS = {
   // the tower's number. The real ones have numbers too, painted with a stencil
   eleven: { w: 0.62, h: 0.62, k: 200, draw: (x, W, H) => word(x, '11', W / 2, H * 0.52, H * 0.86, '#2b2a3a', { max: W * 0.9 }) },
@@ -76,6 +77,28 @@ export const SIGNS = {
     for (let i = 0; i < 4; i++) line(x, [0, 1, 2, 3].map((j) => [a - r * 0.75 + i * r * 0.5 + (j % 2) * r * 0.16, b + j * r * 0.34]), '#f0a0c0', r * 0.12);
     oval(x, a - r * 0.3, b - r * 0.35, r * 0.1, r * 0.1, '#2f4a4c'), oval(x, a + r * 0.3, b - r * 0.35, r * 0.1, r * 0.1, '#2f4a4c');
     word(x, 'Swim where I can see you', W * 0.37, H * 0.87, H * 0.05, BUTTER, { max: W * 0.6 });
+  } },
+  // the waves of today, in chalk and without a word: how high in the morning, at noon, in the evening; where the wind comes from; when the water is low
+  waves: { w: 1.2, h: 1.12, k: 220, draw(x, W, H) {
+    fill(x, W, H, '#2f4058');
+    const curve = (f, c, l, a = 0, b = 1) => line(x, Array.from({ length: 41 }, (_, i) => { const t = a + ((b - a) * i) / 40; return [W * t, H * f(t)]; }), c, H * l);
+    // one large wave that rolls over, somebody on it
+    poly(x, [...Array.from({ length: 25 }, (_, i) => [W * (0.06 + 0.42 * (i / 24)), H * (0.5 - 0.3 * Math.sin((i / 24) * Math.PI * 0.62) ** 2)]), ...Array.from({ length: 13 }, (_, i) => { const a = -1.15 + (i / 12) * 3.6; return [W * (0.56 + 0.085 * Math.cos(a)), H * (0.33 + 0.12 * Math.sin(a))]; }), [W * 0.5, H * 0.5]], '#4fa3b8');
+    line(x, Array.from({ length: 22 }, (_, i) => { const a = -2.3 + (i / 21) * 4.6; return [W * (0.56 + 0.095 * Math.cos(a)), H * (0.33 + 0.135 * Math.sin(a))]; }), CREAM, H * 0.022);
+    line(x, [[W * 0.24, H * 0.27], [W * 0.38, H * 0.21]], BUTTER, H * 0.028);
+    line(x, [[W * 0.295, H * 0.235], [W * 0.3, H * 0.17], [W * 0.325, H * 0.115]], CREAM, H * 0.022), oval(x, W * 0.335, H * 0.085, H * 0.024, H * 0.024, CREAM);
+    line(x, [[W * 0.26, H * 0.15], [W * 0.318, H * 0.13], [W * 0.375, H * 0.12]], CREAM, H * 0.015);
+    // the sun, and the wind with its cheeks full
+    oval(x, W * 0.86, H * 0.14, H * 0.07, H * 0.07, BUTTER);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; line(x, [[W * 0.86 + Math.cos(a) * H * 0.095, H * 0.14 + Math.sin(a) * H * 0.095], [W * 0.86 + Math.cos(a) * H * 0.125, H * 0.14 + Math.sin(a) * H * 0.125]], BUTTER, H * 0.012); }
+    for (let i = 0; i < 3; i++) curve((t) => 0.33 + i * 0.045 + 0.012 * Math.sin(t * 40), '#a9d3e0', 0.011, 0.76 + i * 0.02, 0.95 - i * 0.03);
+    // three times of the day: small, large, small. A hand high, a child high
+    [[0.18, 0.05, '#ffb48a'], [0.5, 0.1, '#7fd0e6'], [0.82, 0.065, '#b9a5e8']].forEach(([a, h, c]) => {
+      for (let j = 0; j < 3; j++) curve((t) => 0.72 - h * Math.abs(Math.sin((t - a) * 24 + j * 0.12)) + j * 0.03, j ? tone2(c, j) : CREAM, 0.012, a - 0.125, a + 0.125);
+    });
+    // high water, low water
+    line(x, [[W * 0.05, H * 0.8], [W * 0.95, H * 0.8]], '#5f7890', H * 0.007);
+    curve((t) => 0.88 + 0.05 * Math.sin(t * 11), TEAL, 0.03, 0.05, 0.95), curve((t) => 0.875 + 0.05 * Math.sin(t * 11), '#bfe6de', 0.01, 0.05, 0.95);
   } },
   ...Object.fromEntries([['Water', CREAM], ['Tower 11', CREAM], ['Lunch', INK], ['Boats', CREAM]].map(([t, c]) => ['arm ' + t, { w: 0.74, h: 0.18, k: 240, draw: (x, W, H) => word(x, t, W / 2, H / 2, H * 0.8, c, { max: W * 0.95 }) }])),
   up: { w: 1.0, h: 0.2, k: 220, draw: (x, W, H) => word(x, 'Up to the view', W / 2, H * 0.52, H * 0.8, CREAM, { max: W * 0.94 }) },

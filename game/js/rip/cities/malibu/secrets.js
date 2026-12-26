@@ -18,7 +18,13 @@ export function secrets(L, S, birds) {
       g.traverse((m) => (m.castShadow = false));
       if (far) small.push([g, x, z, far]);
     };
-  for (const q of L.course('malibu.run', { ...RUN, r: 1.2, words: 'Run', draw: gate }).gates) near(q.g);
+  const run = L.course('malibu.run', { ...RUN, r: 1.2, words: 'Run', draw: gate });
+  for (const q of run.gates) near(q.g);
+  // their flags stand between the beach and the waves: they are there for whoever comes to the start in the cove, and for whoever runs
+  L.each(() => {
+    const e = L.eye, on = !!run.state || !e || hypot(e.x - RUN.from[0], e.z - RUN.from[2]) < 9; // prettier-ignore
+    for (const q of run.gates) if (q.g) q.g.visible = on;
+  });
   // a piece that is taken is out of sight for good: its box is hidden, not the piece
   for (const q of L.gather('malibu.scales', { at: GLASS, r: 0.8, draw: glass }))
     near(q.g?.children[0], q.p[0], q.p[2], 20);

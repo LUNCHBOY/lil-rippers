@@ -305,7 +305,8 @@ export const FOLK = {
   bowl: true,
   cast: [],
   // who comes first in here comes first to watch a battle: whoever keeps the counter, the tables and the water alive is last
-  people: who([1, 2, 3, 4, 'noor', 'wren', 'dev', 'kit', 'hal', 'nell', 5]),
+  // the two who surf come after those from the tables: the places round the bowl are taken by then, and they stay in the car park and on the sand
+  people: who([1, 2, 3, 4, 'noor', 'kit', 'hal', 'nell', 'dev', 'wren', 5]),
   gather: ['watch'],
   rounds: {
     'malibu-1': [
@@ -314,11 +315,12 @@ export const FOLK = {
       ['watch-4', 'cheer', 60, { run: 1 }],
     ],
     'malibu-2': [
-      ['watch-1', 'watch', 100],
-      ['pools', 'draw', 90],
+      ['watch-1', 'watch', 90],
+      ['pools', 'draw', 60],
+      ['waves', 'draw', 60],
     ],
     'malibu-3': [
-      ['boats', 'tidy', 90],
+      ['boats', 'plane', 110],
       ['watch-3', 'watch', 90],
       ['news', 'peer', 20],
     ],
@@ -332,27 +334,34 @@ export const FOLK = {
       ['hut-cook', 'keep', 60],
     ],
     'malibu-kit': [
-      ['water-1', 'play', 70],
-      ['castle-2', 'peer', 30, { run: 1 }],
+      ['lesson-1', 'surf', 60],
+      ['water-1', 'play', 60],
+      ['dog', 'peer', 60, { run: 1 }],
     ],
     'malibu-noor': [
-      ['watch-5', 'cheer', 100],
+      ['van', 'idle', 120],
+      ['watch-5', 'cheer', 50],
+      ['dog', 'peer', 100],
+      ['rinse', 'calm', 30],
       ['kites-look', 'peer', 24],
       ['shore', 'calm', 40],
     ],
     'malibu-dev': [
-      ['counter-1', 'eat', 140],
-      ['court', 'stretch', 40],
-      ['court', 'practise', 40],
+      ['lesson-2', 'surf', 80],
+      ['tailgate', 'eatsit', 150],
+      ['rinse', 'calm', 20],
+      ['court', 'practise', 30],
     ],
     'malibu-wren': [
-      ['board', 'stretch', 60],
-      ['board', 'calm', 50],
-      ['counter-2', 'idle', 60],
+      ['wax', 'tidy', 140],
+      ['lesson-0', 'coach', 100],
+      ['board', 'calm', 40],
     ],
     'malibu-hal': [
-      ['table-a', 'nod', 160],
-      ['table-a', 'eatsit', 40],
+      ['table-a', 'nod', 70],
+      ['waves', 'peer', 120],
+      ['table-a', 'eatsit', 30],
+      ['van', 'nod', 100],
     ],
     'malibu-nell': [
       ['table-b', 'sit', 160],

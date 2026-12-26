@@ -1,12 +1,12 @@
 // What makes one go on into the corners: the shed's inside and back wall, the look-out on the ledge, the foot of the trail, the cove, the roof of
 // the hut, the dunes, the car park, and the dark trees behind the road that hold the picture together when you look back from the water.
-import { HUE, tone, dice, beam, flat, rect, disc, floorOn, lit, inside, shelf, goods, blob } from '../kit/draw.js';
+import { HUE, tone, dice, beam, flat, rect, disc, floorOn, blob } from '../kit/draw.js';
 import { bench, crate, pot, bicycle } from '../kit/things.js';
 import { C } from './look.js';
 import { TOP, LEDGE, WALL, G } from './plan.js';
 import { sandAt } from './ground.js';
 import { sign } from './signs.js';
-import { lamp, float, SEAGLASS, POST2 } from './hut.js';
+import { float, SEAGLASS, POST2 } from './hut.js';
 const { PI, sin, cos, sqrt, max } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, seg: 4, open: 1, ...o });
@@ -31,34 +31,6 @@ export function grove(out) {
       egg(out, x + r.in(-0.9, 0.9), k * 0.85, z - 0.3, s * 0.7, k * 0.16, tone(c, 0.14), { m: 'leaf', rings: 4 });
       egg(out, x + r.in(-0.8, 0.8), k * 0.33, z - 0.2, s * 1.05, k * 0.14, tone(c, -0.14), { m: 'leaf', rings: 4 });
     }
-}
-/** the inside of the boat shed, in lamplight: where Ada keeps what everybody else would throw away. Front +z, the door from x0 to x1 */
-export function workshop(out, x0, x1, h) {
-  out.in(0, 0, -0.19, 0, (q) => {
-    const d = 2.9,
-      z = -d + 0.03;
-    inside(q, x0, x1, h, d, '#d08a5c', { floor: '#9a6a5c' });
-    for (let i = 1; i < 9; i++) flat(q, rect(x0 + (i * (x1 - x0)) / 9 - 0.012, 0, x0 + (i * (x1 - x0)) / 9 + 0.012, h), z, '#b06f4a', { m: 'glow' }); // prettier-ignore
-    shelf(q, x0 + 0.06, x1 - 0.06, 1.98, z, 0.26), goods(q, x0 + 0.1, x1 - 0.1, 1.98, z + 0.12, 'bvvojsbv', { seed: 4 });
-    shelf(q, x0 + 0.06, 0.35, 1.52, z, 0.26), goods(q, x0 + 0.1, 0.32, 1.52, z + 0.12, 'jvbojb', { seed: 9 });
-    // tools, each on its own nail with its outline behind it
-    for (const [x, l, c] of [[0.52, 0.42, HUE.butter], [0.7, 0.34, HUE.red], [0.88, 0.46, C.teal], [1.06, 0.3, HUE.butter], [1.22, 0.4, HUE.red]]) lit.box(q, [x, 1.36, z + 0.03], [0.045, l, 0.02], '#8a5544'), lit.box(q, [x, 1.36 + l * 0.72, z + 0.03], [0.1, 0.09, 0.03], c); // prettier-ignore
-    // the bench along the back wall, tins of paint, a pot of glue, a model boat that is nearly done
-    lit.box(q, [-0.3, 0.86, z + 0.32], [1.95, 0.07, 0.6], '#e9b98a'), lit.box(q, [-1.2, 0.43, z + 0.32], [0.1, 0.86, 0.5], '#a5684c'), lit.box(q, [0.6, 0.43, z + 0.32], [0.1, 0.86, 0.5], '#a5684c'); // prettier-ignore
-    goods(q, -1.15, -0.2, 0.93, z + 0.35, 'jjvj', { seed: 21 });
-    lit.flat(q, [[-0.02, 0.97], [0.44, 0.97], [0.54, 1.08], [-0.1, 1.08]], z + 0.5, HUE.red), lit.flat(q, [[0.2, 1.1], [0.42, 1.12], [0.2, 1.46]], z + 0.5, HUE.cream), lit.flat(q, [[0.17, 1.12], [0.17, 1.4], [0.02, 1.12]], z + 0.5, HUE.butter); // prettier-ignore
-    // life jackets on the left wall, paddles on the right
-    [HUE.red, HUE.butter, '#ff8a3c', HUE.red].forEach((c, i) => { const w = -0.55 - i * 0.5; q.in(x0 + 0.03, 1.42, w, PI / 2, (p) => (lit.flat(p, [[-0.17, 0.2], [-0.2, -0.28], [0.2, -0.28], [0.17, 0.2], [0.07, 0.22], [0, 0.02], [-0.07, 0.22]], 0.02, c), lit.flat(p, rect(-0.19, -0.12, 0.19, -0.05), 0.026, HUE.cream))); }); // prettier-ignore
-    for (let i = 0; i < 3; i++) { const w = -0.7 - i * 0.55, c = [C.teal, HUE.cream, HUE.red][i]; lit.box(q, [x1 - 0.05, 1.0, w], [0.04, 1.5, 0.05], '#e9c08a'), lit.box(q, [x1 - 0.05, 0.42, w], [0.03, 0.5, 0.19], c); } // prettier-ignore
-    // a canoe on two trestles, half painted, and the drips under it
-    for (const w of [-0.55, -1.55]) for (const s of [-1, 1]) q.rod([0.62 + s * 0.3, 0, w], [0.62 + s * 0.1, 0.62, w], 0.03, W(POST2, { seg: 4 }));
-    for (let i = 0; i < 8; i++) {
-      const at = (k) => { const t = (k / 8) * 2 - 1; return [0.27 * sqrt(Math.max(0.02, 1 - t * t * 0.96)), 0.62 + 0.13 * t * t, -1.05 + t * 1.15]; }, [a, b] = [at(i), at(i + 1)], c = i < 3 ? HUE.butter : C.teal; // prettier-ignore
-      for (const s of [-1, 1]) q.poly([[0.62, a[1] - 0.02, a[2]], [0.62 + s * a[0], a[1] + 0.3, a[2]], [0.62 + s * b[0], b[1] + 0.3, b[2]], [0.62, b[1] - 0.02, b[2]]], { m: 'glow', c: tone(c, s < 0 ? 0 : -0.16), s: null, two: 1, back: tone(c, -0.42) }); // prettier-ignore
-    }
-    for (const [x, w, a, c] of [[0.4, -0.5, 0.07, HUE.butter], [0.75, -0.8, 0.05, HUE.butter], [0.55, -1.3, 0.09, C.teal]]) floorOn(q, disc(x, w, a, 8), c, 0.012);
-    lamp(q, -0.35, h, 1.96, -1.15, HUE.butter, 1.1);
-  });
 }
 /** the back of the shed looks at the sea: rings, oars, pots for crabs, a net full of floats */
 export function shedBack(out) {
@@ -188,17 +160,10 @@ export function nest(out) {
 /** along the wall of the car park: two bicycles, bins that somebody has painted, a tap for sandy feet */
 export function lot(out) {
   out.in(0, TOP, 0, 0, (q) => {
-    bicycle(q, 9.4, WALL + 0.62, { yaw: PI / 2, c: C.teal, lean: 0.12 }), bicycle(q, 16.9, WALL + 0.62, { yaw: PI / 2, c: HUE.red, lean: 0.12 });
-    [[4.7, C.teal], [4.05, HUE.pink]].forEach(([x, c], i) => {
+    bicycle(q, -10.1, WALL + 0.62, { yaw: PI / 2, c: C.teal, lean: 0.12 }), bicycle(q, -8.4, WALL + 0.62, { yaw: PI / 2, c: HUE.red, lean: 0.12 });
+    [[5.95, C.teal], [3.35, HUE.pink]].forEach(([x, c], i) => {
       q.lathe([x, 0, WALL + 0.68], [[0.25, 0], [0.27, 0.8], [0.3, 0.82], [0.3, 0.88], [0.24, 0.88], [0.22, 0.6], [0, 0.6, '#4a3f5c']], { m: 'wall', c, s: 'metal', seg: 12 }); // prettier-ignore
       for (let k = 0; k < 7; k++) { const a = PI / 2 - 1.2 + k * 0.4 + PI, p = (e, h) => [x + cos(e) * 0.272, h, WALL + 0.68 - sin(e) * 0.272]; q.poly([p(a + 0.12, 0.3 + (k % 2) * 0.16), p(a - 0.12, 0.3 + (k % 2) * 0.16), p(a, 0.52 + (k % 2) * 0.16)], { m: 'mark', c: i ? HUE.butter : C.white, s: null, two: 1 }); } // prettier-ignore
     });
-  });
-  // the tap stands below, by the ramp: a pipe, a wooden grid, a puddle, whose sandals are these?
-  out.in(15.3, 0, 12.4, PI, (q) => {
-    q.rod([0, 0, 0], [0, 2.1, 0], 0.05, { ...W(C.blue3, { seg: 8 }), s: 'post' }), q.rod([0, 2.08, 0], [0, 2.02, 0.34], 0.035, W(C.blue3, { seg: 7 })), q.lathe([0, 1.9, 0.36], [[0.12, 0], [0.1, 0.05], [0.03, 0.12], [0, 0.12]], W('#e9e2ea', { seg: 10 })); // prettier-ignore
-    q.box([0.0, 1.15, 0.07], [0.16, 0.05, 0.05], W(HUE.red));
-    for (let i = 0; i < 6; i++) q.box([-0.42 + i * 0.168, 0.03, 0.42], [0.13, 0.05, 0.8], W(i % 2 ? C.deck : C.deck3));
-    floorOn(q, disc(0.25, 1.05, 0.5, 11, 0.24), '#b9d6e2', 0.012), floorOn(q, disc(0.15, 1.02, 0.22, 9, 0.09), '#eefafa', 0.016);
   });
 }

@@ -1,13 +1,12 @@
 // The land side: the low wall, the car park right behind it, the highway, the hut, the van, the boat house, the bus stop, the stall with the kites.
 import { HUE, tone, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, floorOn, cloth, holdOn, topPic, pool } from '../kit/draw.js'; // prettier-ignore
-import { shell, awning, railing, boardsOn, stairs, surround } from '../kit/build.js';
+import { shell, awning, boardsOn, stairs, surround } from '../kit/build.js';
 import { table, parasol, stool } from '../kit/things.js';
 import { C } from './look.js';
-import { TOP, WALL } from './plan.js';
+import { TOP, WALL, IN, REAR } from './plan.js';
 import { board } from './beach.js';
-import { car } from './cars.js';
 import { sign } from './signs.js';
-import { workshop } from './corners.js';
+import { workshop, painted } from './shack.js';
 const { PI, sin, cos, abs, max, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
 /** the low wall of pale concrete, the car park right behind it, the highway, its poles and wires */
@@ -29,6 +28,8 @@ export function road(out) {
     }
   };
   part(-60, -20.95, 0), part(20.95, 88, 0);
+  // nobody steps round the end of the rail
+  for (const s of [-1, 1]) out.hardBox([s * 23, TOP + 0.5, WALL + 0.11], [4.1, 1.2, 0.26], { s: 'stone' });
   let x = -20.95;
   for (const [a, b] of gaps) part(x, a), (x = b);
   // broken plates set into the wall where everybody comes past: a sea of them, and fish that swim to the steps
@@ -47,11 +48,8 @@ export function road(out) {
   frieze(14.84, 18.95), frieze(8.1, 10.95);
   // a walk along the wall, the bays, their lines
   floorOn(out, rect(-X, WALL + 0.24, X, WALL + 1.1), '#d8c9b8', y);
-  for (let x = -57; x < 88; x += 2.8) floorOn(out, rect(x + 1.35, WALL + 1.2, x + 1.45, WALL + 6.2), C.white, y);
-  for (let x = -57; x < 88; x += 2.8) floorOn(out, rect(x + 1.35, 25.0, x + 1.45, 29.6), C.white, y);
-  for (const [a, b] of [[-30, 1], [14, -1], [52, 1]]) floorOn(out, [[a - b * 1.2, 22.6], [a + b * 0.3, 22.6], [a + b * 0.3, 22.25], [a + b * 1.3, 22.72], [a + b * 0.3, 23.2], [a + b * 0.3, 22.84], [a - b * 1.2, 22.84]], C.white, y); // prettier-ignore
   // a strip of dry ground, then the highway
-  floorOn(out, rect(-X, 29.9, X, 31.2), C.hill3, y);
+  for (const [a, b] of [[-X, IN[0] - 0.35], [IN[1] + 0.35, X]]) floorOn(out, rect(a, REAR, b, 31.2), C.hill3, y); // prettier-ignore
   floorOn(out, rect(-X, 31.2, X, 37.6), C.road, y);
   floorOn(out, rect(-X, 31.45, X, 31.58), C.white, y + 0.005);
   for (const z of [34.2, 34.42]) floorOn(out, rect(-X, z, X, z + 0.11), '#ffc93f', y + 0.005);
@@ -70,21 +68,6 @@ export function poles(out) {
       for (let k = 0; k < 6; k++) out.rod(p(k / 6), p((k + 1) / 6), 0.018, { m: 'thin', c: '#5f5268', s: null, seg: 4, open: 1 }); // prettier-ignore
     }
   });
-}
-/** the row before the wall, the row behind it, and those farther along */
-export function cars(out) {
-  const K = ['#d8533f', '#e8e4da', '#5f8fb8', '#3f4a66', '#c9ccd0', '#8fb8a4', '#e0b04a', '#a9a4b4', '#6f3f4a'],
-    kinds = ['sedan', 'wagon', 'sedan', 'pickup', 'wagon'],
-    one = (x, z, rot, i, far) => out.in(x, TOP, z, rot, (q) => car(q, { c: K[i % 9], kind: kinds[i % 5], far }));
-  // noses to the sea. These one can climb on
-  [[-14.2, 6], [-11.4, 4], [-5.8, 2], [2.6, 1]].forEach(([x, i]) => one(x, 18.0, PI / 2, i));
-  const r = dice(6);
-  for (let i = 0; i < 40; i++) {
-    const x = -57 + i * 2.8 + 2.8;
-    if (r() < 0.62) one(x, 27.4, (r() < 0.5 ? 1 : -1) * (PI / 2), i * 2 + 1, 1);
-    if (x > 21 && x < 86 && r() < 0.8) one(x, 18.1, PI / 2, i * 4 + 2, 1);
-  }
-  for (const [x, z, a, i] of [[-34, 32.8, PI, 0], [22, 35.9, 0, 3], [46, 32.9, PI, 7]]) one(x, z, a, i, 1);
 }
 /** the roof all buildings of this beach have: two very low slopes of red-brown tiles that reach over the walls. One can run on it */
 export function lowRoof(out, w, h, d, k = 0.42) {
@@ -108,9 +91,11 @@ export function lowRoof(out, w, h, d, k = 0.42) {
 export function shed(out, [w, h, d]) {
   const a = w / 2,
     door = [-1.35, 0, 1.35, 2.35];
-  shell(out, w, h, d, { c: '#efe3cf', side: '#7fc4d6', parapet: 0, top: C.tile, holes: [door], depth: 0.2, inner: C.grey, s: 'shed' }); // prettier-ignore
+  shell(out, w, h, d, { c: '#efe3cf', side: '#7fc4d6', parapet: 0, top: C.tile, rooms: [[door[0], door[2], door[3], 3.05]], depth: 0.2, inner: C.grey, s: 'shed' }); // prettier-ignore
   workshop(out, door[0], door[2], door[3]);
   for (const s of [-1, 1]) out.in(s * 1.36, 0, 0.05, s > 0 ? 0 : PI, (q) => q.in(0, 0, 0, s > 0 ? -0.55 : 0.55, (p) => (boardsOn(p, 0, 0, 1.3, 2.33, 0.06, C.teal, { up: 1, n: 6 }), p.hardBox([0.65, 1.17, 0.03], [1.3, 2.33, 0.08], { s: 'wood' })))); // prettier-ignore
+  // the door that stands open towards the steps has a wave painted on it
+  out.in(1.36, 0, 0.05, 0, (q) => q.in(0, 0, 0, -0.55, (p) => p.in(0, 0.05, 0.075, 0, (o) => painted(o, 1.3, 2.2, 0))));
   surround(out, door, 0.13, C.white);
   for (let i = 1; i < 14; i++) {
     const x = -a + (w * i) / 14;
@@ -217,13 +202,4 @@ export function ramp(out) {
     const x = x0 + ((x1 - x0) * i) / 16;
     out.box([x, 0.03 + ((TOP - 0.02) * i) / 16, (z0 + z1) / 2], [0.05, 0.02, z1 - z0 - 0.05], W(C.deck3, { roll: 0.13 }));
   }
-}
-/** what keeps moving cars and people apart, and the ends of the place */
-export function rails(out) {
-  out.in(0, TOP, 21.15, PI, (q) => {
-    for (let x = -21; x <= 21; x += 2.1) beam(q, [x - 0.08, 0, -0.08], [x + 0.08, 0.7, 0.08], C.wood);
-    for (let x = -21; x < 20.9; x += 2.1) q.tube([[x, 0.62, 0], [x + 1.05, 0.52, 0], [x + 2.1, 0.62, 0]], 0.03, W('#d9c6a8', { seg: 5 }));
-    for (let x = -21; x <= 21; x += 2.1) q.hardBox([x, 0.35, 0], [0.16, 0.7, 0.16], { s: 'wood' });
-  });
-  for (const x of [-20.9, 20.9]) out.in(x, TOP, 18.0, PI / 2, (q) => railing(q, -3.1, 3.1, 0, 0, { c: C.teal, h: 1.0, pitch: 0.3 })); // prettier-ignore
 }

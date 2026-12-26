@@ -7,6 +7,8 @@ import { bed, sandAt } from './ground.js';
 import * as R from './rocks.js';
 import * as B from './beach.js';
 import * as T from './town.js';
+import * as Q from './lot.js';
+import * as Y from './shack.js';
 import * as H from './hut.js';
 import * as X from './left.js';
 import { van } from './van.js';
@@ -72,7 +74,11 @@ export const CITY = {
     all('road', T.road),
     at('steps', T.steps),
     all('ramp', T.ramp),
-    all('rails', T.rails),
+    all('rails', Q.rails),
+    all('living', Q.living),
+    all('lines', Q.lines),
+    all('waiting', Y.waiting),
+    all('stand', Y.stand),
     all('deck', B.deck),
     all('masts', B.masts),
     all('round', B.round),
@@ -89,7 +95,7 @@ export const CITY = {
       car(out, { c: '#ffce3a', kind: 'pickup', c2: '#ffd95e', lights: 1 }),
     ),
     all('pole', (out) => B.pole(out, [-2.5, -7.6], [-8.7, -10.6, 4.0])),
-    all('cars', T.cars),
+    all('cars', Q.parked),
     all('palms', X.palms),
     all('cypresses', (out) => (X.cypresses(out), X.carpets(out))),
     all('left', X.left),
@@ -110,7 +116,7 @@ export const CITY = {
     piece('shelter', [-9.3, 0, 2.3], 98, K.shelter),
     piece('serpent', [-10.6, 0, -2.6], 24, K.serpent),
     piece('drying', [-12.2, 0, 0.4], 62, K.drying),
-    piece('castle', [3.4, sandAt(3.4, -9.2), -9.2], 14, K.castle),
+    piece('castle', [-1.7, sandAt(-1.7, -7.8), -7.8], 14, K.castle),
     piece('dory', [13.0, 0, -1.9], 63, (out) => K.dory(out)),
     all('families', K.families),
     all('kelp', K.kelp),

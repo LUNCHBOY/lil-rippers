@@ -1,6 +1,5 @@
 // Palms, and what people have put down, built and forgotten: every heap here belongs to somebody, and one can guess to whom.
-import { HUE, tone, dice, beam, flat, rect, disc, lit, floorOn, blob, cloth, arc } from '../kit/draw.js';
-import { crate, bicycle } from '../kit/things.js';
+import { HUE, tone, dice, flat, rect, disc, floorOn, blob, cloth, arc } from '../kit/draw.js';
 import { C } from './look.js';
 import { TOP, WALL } from './plan.js';
 import { sandAt } from './ground.js';
@@ -284,7 +283,8 @@ export function tracks(out, L0, o = {}) {
   }
 }
 /** a wet suit hung over a board to dry: it looks like somebody very tired */
-function suit(out, c = '#2f3558', c2 = C.teal) {
+export function suit(out, c = '#2f3558', c2 = C.teal, low = 0) {
+  if (low) return out.in(0, low - 0.62, 0, 0, (q) => suit(q, c, c2));
   const limb = (a, b, r, r2, k = c) => out.rod(a, b, r, W(k, { r2, seg: 7 }));
   (out.box([0, 1.32, 0.12], [0.42, 0.62, 0.12], W(c)), out.box([0, 1.32, 0.183], [0.1, 0.6, 0.01], W(c2)));
   for (const s of [-1, 1]) limb([s * 0.22, 1.56, 0.12], [s * 0.4, 1.08, 0.2], 0.075, 0.05), limb([s * 0.4, 1.08, 0.2], [s * 0.36, 0.8, 0.22], 0.05, 0.045, c2), limb([s * 0.11, 1.04, 0.12], [s * 0.14, 0.42, 0.2], 0.1, 0.06); // prettier-ignore
@@ -336,12 +336,11 @@ export function left(out) {
   [[C.teal, 1.25], [HUE.red, 1.05], [HUE.butter, 0.9], [HUE.pink, 0.72], ['#4fa36a', 0.55]].reduce((x, [c, k]) => (sandals(out, x, 10.9, PI + 0.05, c, k), x + 0.13 + k * 0.17), 14.35); // prettier-ignore
   sandals(out, 11.2, 12.2, 2.2, HUE.cobalt, 1.1, undefined, 1);
   // ---- a board stuck in the sand, a suit drying on it, the bag, a towel
-  out.in(10.1, 0, 5.0, 0.45, (q) => (boardUp(q, 0, 0, 0, 0, 2.35, [HUE.butter, HUE.red, C.white], { lean: -0.09, s: null }), suit(q))); // prettier-ignore
-  boardUp(out, 10.85, 0, 4.75, 0.35, 1.9, [C.mint, C.white, C.navy], { lean: 0.1, s: null });
-  out.hardBox([10.4, 0.9, 4.9], [1.3, 1.8, 0.3], { s: 'board', yaw: 0.45 });
-  (bag(out, 9.5, 4.7, 0.9, '#f4dcb0', HUE.red), towel(out, 13.2, 9.6, 0.5, [HUE.pink, C.white, HUE.butter]));
+  out.in(8.5, 0, 3.0, 0.45, (q) => (boardUp(q, 0, 0, 0, 0, 2.35, [HUE.butter, HUE.red, C.white], { lean: -0.09, s: null }), suit(q))); // prettier-ignore
+  boardUp(out, 9.2, 0, 2.75, 0.35, 1.9, [C.mint, C.white, C.navy], { lean: 0.1, s: null });
+  out.hardBox([8.8, 0.9, 2.9], [1.3, 1.8, 0.3], { s: 'board', yaw: 0.45 });
+  (bag(out, 7.9, 2.7, 0.9, '#f4dcb0', HUE.red), towel(out, 13.2, 9.6, 0.5, [HUE.pink, C.white, HUE.butter]));
   // ---- three friends: towels side by side, cards half played, a radio, drinks in ice
-  shadeOf(out, 11.6, 2.2, [C.teal, '#fbeed6'], 2.4);
   towel(out, 10.4, 3.0, 0.5, [HUE.pink, C.white, HUE.butter]), towel(out, 11.5, 3.6, 0.42, [C.butter, HUE.coral, C.white], { by: [0, 1, 0, 1, 0, 1, 0, 1, 0] }), towel(out, 12.6, 4.1, 0.55, [C.teal, C.white, HUE.red]); // prettier-ignore
   (cooler(out, 12.9, 2.6, -0.4, HUE.red, 1), bag(out, 10.4, 1.7, 0.4, C.navy, HUE.butter));
   on(out, 11.0, 2.4, 0.3, (q) => { for (let i = 0; i < 7; i++) q.in(-0.3 + (i % 4) * 0.13, 0.03 + i * 0.002, ((i / 4) | 0) * 0.2, 0.3 * sin(i * 3), (o) => { floorOn(o, rect(-0.045, -0.065, 0.045, 0.065), C.white, 0), floorOn(o, disc(0, 0, 0.02, 6), i % 2 ? HUE.red : HUE.navy, 0.003); }); }); // prettier-ignore
@@ -377,7 +376,7 @@ export function left(out) {
     bucket(out, 1.0, -10.5, HUE.pink));
   // ---- nine pins: bottles that were empty, a coconut to roll. Seven stand
   for (let i = 0; i < 9; i++) {
-    const x = 9.0 + (i % 3) * 0.3 + ((i / 3) | 0) * 0.02, z = -0.9 - ((i / 3) | 0) * 0.3, c = [HUE.red, '#ffc93f', C.teal, C.white, HUE.pink][(i * 2) % 5], L = [[0, 0], [0.05, 0], [0.052, 0.16], [0.02, 0.24], [0.02, 0.29], [0, 0.29]]; // prettier-ignore
+    const x = -7.0 + (i % 3) * 0.3 + ((i / 3) | 0) * 0.02, z = 3.3 - ((i / 3) | 0) * 0.3, c = [HUE.red, '#ffc93f', C.teal, C.white, HUE.pink][(i * 2) % 5], L = [[0, 0], [0.05, 0], [0.052, 0.16], [0.02, 0.24], [0.02, 0.29], [0, 0.29]]; // prettier-ignore
     if (i === 4 || i === 6)
       (out.rod([x, 0.05, z], [x + 0.18, 0.05, z - 0.14], 0.05, W(c, { seg: 9 })),
         out.rod([x + 0.18, 0.05, z - 0.14], [x + 0.25, 0.045, z - 0.19], 0.02, W(C.white, { seg: 7 })));
@@ -392,12 +391,12 @@ export function left(out) {
           W(C.white, { seg: 9 }),
         ));
   }
-  (out.ball([8.75, 0.11, 0.5], 0.12, W('#7a5048', { seg: 9, rings: 7 })), sandals(out, 8.2, 2.2, 0.3, '#4fa36a', 0.7));
+  (out.ball([-7.2, 0.11, 4.7], 0.12, W('#7a5048', { seg: 9, rings: 7 })), sandals(out, -7.6, 5.0, 0.3, '#4fa36a', 0.7));
   tracks(
     out,
     [
-      [8.5, 2.0],
-      [8.7, 0.7],
+      [-7.2, 6.4],
+      [-7.1, 4.9],
     ],
     { k: 0.6, go: 0.3 },
   );
@@ -452,10 +451,10 @@ export function left(out) {
   );
 }
 /** a parasol pushed into the sand, a little on one side, dark underneath */
-export function shadeOf(out, x, z, k, a = 0.4) {
+export function shadeOf(out, x, z, k, a = 0.4, h = 2.6) {
   const n = 10,
     y = sandAt(x, z),
-    T = [x + 0.32 * sin(a), y + 2.6, z + 0.32 * cos(a)],
+    T = [x + 0.32 * sin(a), y + h, z + 0.32 * cos(a)],
     p = (i, R = 1.42, d = 0.46) => {
       const t = (i / n) * 2 * PI;
       return [T[0] + cos(t) * R, T[1] - d - 0.13 * (cos(t) * sin(a) + sin(t) * cos(a)) * R, T[2] + sin(t) * R];
@@ -490,7 +489,7 @@ export function ground(out) {
   // sand the wind has carried up the steps and along the wall
   for (const [x, z, a, b, s] of [[12.9, 14.9, 1.75, 0.5, 1], [13.8, 15.5, 1.2, 0.4, 2], [10.2, 14.98, 1.3, 0.26, 3], [16.4, 14.98, 1.6, 0.24, 4], [6.0, 14.98, 1.4, 0.2, 5], [1.0, 14.98, 2.2, 0.24, 6], [-8, 14.98, 1.8, 0.24, 7], [20.2, 15.2, 0.8, 0.6, 8]]) blob(out, x, z, a, b, C.sand2, y + 0.008 + s * 0.0005, s), blob(out, x + 0.1, z - 0.02, a * 0.72, b * 0.62, C.sand, y + 0.022, s + 2); // prettier-ignore
   // blocks for the wheels, spots of oil
-  for (let x = -18.2; x < 17; x += 2.8) if (x < 11 || x > 15) out.box([x + 1.4 - 1.35, TOP + 0.06, WALL + 1.22], [1.7, 0.12, 0.16], W('#cbbcb4', { cap: '#ddd0c4' })); // prettier-ignore
+  for (let k = -9; k < 4; k++) if (k !== 2) out.box([7.6 + k * 2.8, TOP + 0.06, WALL + 1.22], [1.7, 0.12, 0.16], W('#cbbcb4', { cap: '#ddd0c4' })); // prettier-ignore
   for (const [x, z] of [
     [9.6, 18.6],
     [-0.2, 17.6],
@@ -500,7 +499,7 @@ export function ground(out) {
     (blob(out, x, z, 0.3, 0.22, '#5c5474', y + 0.003, x),
       blob(out, x + 0.3, z + 0.24, 0.1, 0.08, '#5c5474', y + 0.003, z));
   // a skateboard upside down, a cup, a lost glove for somebody with cold hands
-  out.in(14.9, TOP, 16.4, 0.7, (q) => {
+  out.in(17.9, TOP, 21.3, 0.7, (q) => {
     q.box([0, 0.1, 0], [0.76, 0.02, 0.2], { m: 'wall', c: C.teal, cap: POST3, s: 'wood', d: 1 });
     for (const s of [-1, 1]) q.box([s * 0.42, 0.115, 0], [0.12, 0.02, 0.19], W(POST3, { roll: s * 0.35 })), q.rod([s * 0.25, 0.045, -0.09], [s * 0.25, 0.045, 0.09], 0.03, W(HUE.butter, { seg: 8 })); // prettier-ignore
   });
@@ -589,4 +588,3 @@ export function mural(out) {
     };
   (seg(-20.95, 11.15, 6, 1), seg(14.65, 19.2, 1, 3));
 }
-void [beam, lit, crate, bicycle, POST3, atan2];

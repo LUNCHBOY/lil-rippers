@@ -180,8 +180,9 @@ export function dory(out, o = {}) {
 }
 /** a family's place by the water: they are in it */
 export function families(out) {
-  shadeOf(out, 13.4, -9.4, [HUE.red, '#fbeed6'], 0.6);
-  towel(out, 12.2, -9.0, -0.3, [C.blue2, C.white, HUE.red]), towel(out, 13.9, -8.6, 0.15, [HUE.mint, HUE.red, C.white]);
+  // beside the truck: the middle of the beach stays open towards the waves
+  shadeOf(out, 16.6, -7.7, [HUE.red, '#fbeed6'], 0.6, 2.2);
+  towel(out, 15.4, -7.4, -0.3, [C.blue2, C.white, HUE.red]), towel(out, 17.3, -6.7, 0.15, [HUE.mint, HUE.red, C.white]);
 }
 /** kelp the tide has left, in a loose line. Flat ribbons */
 export function kelp(out) {

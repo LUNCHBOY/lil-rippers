@@ -17,7 +17,12 @@ const { sin, exp, max, min, hypot } = Math,
   step = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v)),
   v3 = (h) => `vec3(${lin(h).map((v) => v.toFixed(4))})`,
   /** seconds from one breaker to the same one again, how far out they rise, where they end */
-  ROLL = { t: 27, far: -45, near: -13.6 };
+  ROLL = { t: 27, far: -40, near: -13.6 },
+  /** about every fourth is a large one */
+  big = (n) => (fract(n * 0.382 + 0.05) < 0.26 ? 1.6 : 1),
+  /** a crest falls steeply towards the beach and lies long behind: how far a wave that is h high reaches to both sides */
+  AHEAD = (h) => 0.45 + 0.32 * h,
+  BEHIND = (h) => 1.5 + 0.95 * h;
 // Where every breaker is and how far the water has run up is the same for a whole column of the picture's sand: it is worked out here, once for every
 // frame, at COLS places along the beach, and the graphics card looks it up in a strip of COLS by 4 points. Fine near you, coarse far off: x = 40 u / (1 - |u|)
 /** k 1: as it is, 0: no breakers. Lower while somebody rides a wave of their own, see wave.js */
@@ -30,11 +35,11 @@ const COLS = 384,
     const q = t / ROLL.t + k / 3,
       f = fract(q),
       n = Math.floor(q) + k * 7,
-      side = 0.62 + 0.38 * sin(x * 0.055 + n * 2.4);
+      side = 0.7 + 0.3 * sin(x * 0.055 + n * 2.4);
     to[i] = ROLL.far + (ROLL.near - ROLL.far) * f + bend(x) + 0.7 * sin(x * 0.21 + n * 1.7);
-    to[i + 1] = CALM.k * 1.25 * side * step(0, 0.42, f) * (1 - step(0.74, 1, f));
+    to[i + 1] = CALM.k * 1.75 * big(n) * side * step(0, 0.34, f) * (1 - step(0.82, 1, f));
     to[i + 2] = f;
-    to[i + 3] = CALM.k * step(0.46, 0.66, f + 0.2 * sin(x * 0.075 + n * 3.1));
+    to[i + 3] = CALM.k * step(0.58, 0.8, f + 0.2 * sin(x * 0.075 + n * 3.1));
     return to;
   },
   /** how far up the beach the water has run at x: [its edge, the edge of the wet sand it left behind] */
@@ -133,8 +138,8 @@ export function beach() {
   for (let x = -26; x <= 26.01; x += 0.8125) X.push(x);
   X.push(...far);
   for (let z = 15; z > -10; z -= 0.8) Z.push(z);
-  for (let z = -10; z > -20; z -= 0.4) Z.push(z);
-  for (let z = -20; z > -52; z -= 0.8) Z.push(z);
+  for (let z = -10; z > -30; z -= 0.4) Z.push(z);
+  for (let z = -30; z > -52; z -= 0.8) Z.push(z);
   Z.push(-52, -58, -68, -85, -120, -200, -360, -760);
   const P = [],
     N = [],
@@ -197,7 +202,7 @@ export function beach() {
         `#include <begin_vertex>
         if (position.z < ${SHORE.z.toFixed(1)}) {
           float y = ${SHORE.sea.toFixed(2)};
-          for (int k = 0; k < 3; k++) { vec4 w = sWave(position.xz, float(k)); float r = w.x > 0. ? w.x / .75 : w.x / 2.6; y += w.y * exp(-r * r); }
+          for (int k = 0; k < 3; k++) { vec4 w = sWave(position.xz, float(k)); float r = w.x > 0. ? w.x / (.45 + .32 * w.y) : w.x / (1.5 + .95 * w.y); y += w.y * exp(-r * r); }
           y += .05 * sin(position.x * .3 + uSea * .7) * smoothstep(-16., -30., position.z);
           transformed.y = max(position.y + .004, y);
         }
@@ -256,8 +261,8 @@ export function beach() {
           {
             float n = sNoise(vec2(p.x * 1.1 + kk * 9., q.x * .8 - uSea * .5)) - .5, n2 = sNoise(vec2(p.x * .42 + kk * 5., uSea * .12)) - .5, up = smoothstep(.12, .5, q.y);
             // the clear wall of water under the crest
-            float face = sCutW(q.x + .15, px) * sCutW(.95 * up + .1 - q.x, px) * step(.1, up);
-            w = mix(w, ${v3('#4fb0ae')}, face * (1. - q.w * .6)); w = mix(w, ${v3('#9adbc8')}, face * sCutW(.42 * up - q.x + n * .25, px) * (1. - q.w * .6));
+            float face = sCutW(q.x + .15, px) * sCutW((.4 + .42 * q.y) * up + .1 - q.x, px) * step(.1, up);
+            w = mix(w, ${v3('#4fb0ae')}, face * (1. - q.w * .6)); w = mix(w, ${v3('#9adbc8')}, face * sCutW((.18 + .18 * q.y) * up - q.x + n * .25, px) * (1. - q.w * .6));
             w = mix(w, w * vec3(.7, .86, .93), sCutW(q.x + 2.6 + n2 * 1.4, px) * sCutW(-.5 - q.x, px) * up * .7);
             // its crest turns white, then all of it, and it leaves a trail behind that opens into lace
             float white = q.w * (.35 + .65 * up) * smoothstep(1., .93, q.z), top = sCutW(q.x + .18 + .3 * white + n * .5, px * 1.2) * sCutW(.12 + 1.25 * white + n * .55 + n2 * .5 - q.x, px * 1.2) * step(.16, up + n2 * .5 + white);
@@ -287,15 +292,19 @@ export function beach() {
     mesh,
     tick,
     calm: (k) => (CALM.k = k),
+    still: () => CALM.k,
+    /** breaker k at x: [its crest, how high, how far on its way 0..1, how much of it has broken]. t: the clock of tick() */
+    crest: (x, k, t, to) => wave(x, k, t, to),
     /** k: how much of a ring there is, 0 none */
     me: (x, z, k) => U.uMe.value.set(x, z, k),
     high(x, z, t) {
       let y = SHORE.sea;
       const lee = step(0, 13, x + 19 + 0.6 * max(0, -28 - z));
       for (let k = 0; k < 3; k++) {
-        const [c, h] = wave(x, k, t),
-          r = z > c ? (z - c) / 0.75 : (z - c) / 2.6;
-        y += h * lee * exp(-r * r);
+        const [c, all] = wave(x, k, t),
+          h = all * lee,
+          r = (z - c) / (z > c ? AHEAD(h) : BEHIND(h));
+        y += h * exp(-r * r);
       }
       return y + 0.05 * sin(x * 0.3 + t * 0.7) * (1 - step(-30, -16, z));
     },
