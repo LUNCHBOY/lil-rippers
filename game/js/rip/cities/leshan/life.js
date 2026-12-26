@@ -1,13 +1,11 @@
-// What moves and answers under the Buddha: the river, the animals, what somebody has left behind the pagoda, and the six secrets.
+// What moves and answers under the Buddha: the river, the animals, what somebody has left behind the pagoda, and the secrets.
 // Nothing here happens with the Buddha itself. One can climb it (buddha.js, WAY); on the top of its head there is wind, and the bell of the temple answers.
 import { whole, lump, soft, patch } from '../kit/pets.js';
 import { some, real, steady, SOUNDS } from '../kit/sound.js';
-import { has } from '../../fx/bank.js';
 import { C } from './look.js';
 import { tone } from './bits.js';
 import { bloom, pad } from './grow.js';
-import { tea } from './tea.js';
-import { Y, TURN, TEA, HALL, TREE, POND, HIDE, BRIDGE, CLIMB, RUN, BELLS, POUR, LOTUS, JADE, GALLERY, bridgeY } from './plan.js';
+import { Y, TURN, TEA, HALL, TREE, POND, HIDE, BRIDGE, CLIMB, RUN, BELLS, LOTUS, JADE, GALLERY, bridgeY } from './plan.js';
 const { sin, cos, PI, min, max, hypot, exp } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   F = Y.q + 0.164,
@@ -40,13 +38,12 @@ export function life(L, water) {
   top(L);
   animals(L, near);
   macaque(L, near);
-  // ---- six secrets
+  // ---- secrets
   L.climb('leshan.path', { at: CLIMB.at, r: CLIMB.r, act: () => L.play('wings', [CLIMB.at[0] + 2, CLIMB.at[1] + 2, CLIMB.at[2]], 20, 1.4) });
   run(L);
   bells(L, near);
   lotus(L, near);
   jade(L, near);
-  L.game('leshan.tea', { at: POUR.at, r: POUR.r, words: 'Pour some tea', start: (api) => tea(L, api) });
 }
 function sounds(L) {
   L.hear(
@@ -80,7 +77,6 @@ const OLD = {
     gust: { wait: [1.6, 3.4], play: (k) => k.sample('wind', 0.2, some(0.6, 0.8)) },
     creak: { wait: [5, 12], play: (k) => k.sample('creak', 0.06, some(0.6, 0.8)) },
     hammer: { wait: [7, 18], play: (k) => { for (let i = 0; i < 3; i++) k.sample('wood', 0.05, 1.1, i * 0.34); } }, // prettier-ignore
-    pour: { play: (k) => k.sample('water', 0.13, some(1.7, 2.1)) },
     ...Object.fromEntries(NOTES.map((n, i) => [`note${i}`, { play: (k) => (k.sample('bell', 0.24, 1.5 * n), k.sample('chime', 0.05, n, 0.01)) }])),
   },
   MAKE = {
@@ -93,9 +89,6 @@ const OLD = {
     temple: real('leshan/temple-bell', -29, OLD.temple, { wait: [70, 140], wide: 0 }),
     creak: real('leshan/boat-creak', -35, OLD.creak),
     hammer: real('leshan/far-hammer', -35, OLD.hammer, { wait: [9, 22] }),
-    // the note rises as the cup fills: it begins where the cup is
-    pour: { play: (k, full = 0) => (has('leshan/tea-pour') ? k.sample('leshan/tea-pour', 0.035, 1, 0, Infinity, full * 0.9) : OLD.pour.play(k)) }, // prettier-ignore
-    miss: real('leshan/tea-miss', -32, SOUNDS.splash),
     ...Object.fromEntries(NOTES.map((n, i) => [`note${i}`, real('leshan/chime-' + (i + 1), -27, OLD[`note${i}`], { wide: 0 })])),
   };
 /** on top of its head: once somebody gets there a gust comes up the valley and the bell of the temple is struck. Not again before they have climbed down */

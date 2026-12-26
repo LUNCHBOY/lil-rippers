@@ -164,7 +164,6 @@ export const HIDDEN = {
     way: { from: [5.3, 0, -9.0], go: [[4.55, -10.1, null, 'jump'], [3.95, -11.05, 2.35], [4.3, -11.2, 2.35], [3.4, -10.95, 2.35, 'jump'], [1.95, -12.2, 4.25], [1.9, -11.6, 4.7], [1.2, -11.3, 4.95], [0.6, -10.8, 5.2], [PERCH.x, PERCH.z, 5.42]] }, // prettier-ignore
   },
   'cuando.reeds': { from: [WAY[0][0], WATER, WAY[0][1], -1.06], r: 3.7, gates: bow, secs: 38 },
-  'cuando.photo': { at: [0.75, 0.9, 16.9], r: 1.2 },
   // elephant and hippo here, lechwe, crocodile and zebra there
   'cuando.grass': {
     at: [

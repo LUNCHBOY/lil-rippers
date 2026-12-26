@@ -205,7 +205,6 @@ export const BELLS = [
   [17.1, Y.t + 1.2, -7.35, 0.3],
   [-10.8, Y.c + 1.2, -20.6, 0.8],
 ];
-/** the tea table at which one pours: where one stands, and where the cup is */
-export const POUR = { at: [tx - 1.86, F, tz - 2.9], yaw: PI / 2, cup: [tx, F + 0.686, tz - 2.9], r: 1.25 };
+
 export const LOTUS = { at: [POND.x - 1.7, Y.c + 0.24, POND.z + 0.9], r: 2.3, still: 4 };
 export const JADE = { at: [39.9, Y.bed, 16.6], r: 1.15 };

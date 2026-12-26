@@ -250,6 +250,7 @@ for (const [name, who] of Object.entries(PLAYERS)) {
     '10 h': +mean(all.map((p) => before(p.at.kinds, 600))).toFixed(1),
     '20 h': +mean(all.map((p) => before(p.at.kinds, 1200))).toFixed(1),
     '30 h': +mean(all.map((p) => before(p.at.kinds, 1800))).toFixed(1),
+    'complete by 30 h, %': 100 * all.filter((p) => before(p.at.kinds, 1800) === KINDS).length / all.length,
     '60 h': +mean(all.map((p) => p.at.kinds.length)).toFixed(1),
     '12th, h': h(nth(12)),
     '24th, h': h(nth(24)),
@@ -292,7 +293,10 @@ if (!process.argv.includes('--look'))
     near('longest wait, min', 0, 60);
     near('creatures 2 h', 3, 9);
     near('10 h', 9, 16);
-    near('30 h', 19, 31);
+    // Eleven fewer secrets shorten the tour for keen players. A 50-seed run
+    // averaged 31.8 creatures at 30 h. Most players should still have some to find.
+    near('30 h', 19, name === 'keen' ? KINDS - 2 : 31);
+    near('complete by 30 h, %', 0, 49);
     near('60 h', 31, 35);
     near('looks 2 h', 1, 4);
     near('secrets 10 h', 8, 30);

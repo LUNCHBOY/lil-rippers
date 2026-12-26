@@ -1,17 +1,14 @@
-// What is hidden on the trail, all six (docs/notes/secrets.md). Where everything is stands in plan.js, HIDDEN.
+// What is hidden on the trail (docs/notes/secrets.md). Where everything is stands in plan.js, HIDDEN.
 import { HIDDEN as Q } from './plan.js';
 import { C } from './look.js';
-import { SEA, groundAt as H } from './ground.js';
+import { groundAt as H } from './ground.js';
 import { mushroom, fern, sheet, W } from './trees.js';
 import { HUE } from '../kit/draw.js';
-import { Run, NEED } from './skip.js';
-import { THREE } from '../../../render.js';
-const { PI, sin, cos, min, max, abs, floor } = Math;
+const { PI, sin, cos, min, max, floor } = Math;
 /** ferry(): sends the boat past, see life.js. drops(at): water flies up */
 export function hidden(L, { ferry, splash }) {
   L.climb('seattle.tree', Q['seattle.tree']);
   L.course('seattle.run', { ...Q['seattle.run'], gates: Q['seattle.run'].gates.map(([x, z, r, y], i, a) => gateAt(x, z, r, a[i - 1] || Q['seattle.run'].from.filter((_, k) => k !== 1), a[i + 1], y)), words: 'Run before the rain', draw: gate }); // prettier-ignore
-  L.game('seattle.stones', { ...Q['seattle.stones'], words: 'Skip a stone', start: (api) => stones(api, L, splash) });
   // they stay where they grow: whoever has looked at one finds a small flag of grass beside it
   const flags = [];
   L.gather('seattle.ferns', { ...Q['seattle.ferns'], words: 'Look closely', keep: true, draw: ring, got: (i, node, now) => ((flags[i] ||= now === false ? 0 : 1), node && (node.userData.hop = 1)) }); // prettier-ignore
@@ -89,123 +86,5 @@ function glass(out) {
   sheet(out, [[-0.07, 0.075, 0.118], [-0.025, 0.09, 0.122], [-0.03, 0.045, 0.144], [-0.08, 0.035, 0.127]].map((v) => v.map((q) => q * 1.06)), Array(4).fill([0, 0.4, 0.9]), Array(4).fill([1, 1, 0.95]), [0, 2, 1, 0, 3, 2]); // prettier-ignore
   const P = (a, b) => [cos(a) * cos(b) * r * 1.03, sin(b) * r * 1.03, sin(a) * cos(b) * r * 1.03];
   for (let k = 0; k < 6; k++) for (let j = 0; j < 6; j++) for (const s of [1, -1]) { const a = (k / 6) * 2 * PI, q = (u) => P(a + s * u * 0.52, -PI / 2 + 0.25 + (u / 6) * (PI - 0.5)); out.rod(q(j), q(j + 1), 0.006, W(C.rope, { seg: 3, open: 1 })); } // prettier-ignore
-}
-/** a flat stone, wet on one side */
-function pebble(out) {
-  out.lathe(
-    [0, -0.012, 0],
-    [
-      [0, 0],
-      [0.04, 0.003],
-      [0.055, 0.012],
-      [0.042, 0.022],
-      [0, 0.025],
-    ],
-    W('#8b8397', { seg: 11 }),
-  );
-  out.lathe(
-    [0, 0.0135, 0],
-    [
-      [0.03, 0],
-      [0, 0.001],
-    ],
-    W('#cfc6c4', { seg: 9 }),
-  );
-}
-// Follow the stone out beyond the log boom. Keep its shadow and the next target in one view.
-function stones(api, L, splash) {
-  const { root, me } = api,
-    run = new Run(),
-    x0 = me.x, z0 = -32.1,
-    from = {}, to = {},
-    flying = L.map.model({ kind: 'c.piece', draw: pebble }),
-    pose = api.pose('skip', { with: { wind: 0.82 } }),
-    paint = new Map(),
-    disc = (inside, outside, color, y, parent = root) => {
-      if (!paint.has(color)) paint.set(color, new THREE.MeshBasicMaterial({ color }));
-      const m = new THREE.Mesh(new THREE.RingGeometry(inside, outside, 48).rotateX(-PI / 2), paint.get(color));
-      parent.add(m);
-      m.position.y = y;
-      return m;
-    },
-    targets = run.rings.map(r => {
-      const g = new THREE.Group(), c = r.value === 1 ? '#fffbe3' : '#ffc028';
-      root.add(g);
-      g.position.set(x0 + r.x, SEA + 0.07, z0 - r.d);
-      disc(r.r - 0.12, r.r + 0.04, '#18476a', 0, g);
-      disc(r.r - 0.085, r.r + 0.008, c, 0.01, g);
-      if (r.value === 2) disc(r.r - 0.22, r.r - 0.16, c, 0.015, g);
-      return g;
-    }),
-    shadow = disc(0, 0.236, '#182e59', SEA + 0.09),
-    cursor = disc(0.24, 0.307, '#ff7550', SEA + 0.102),
-    ripples = Array.from({ length: 6 }, () => {
-      const m = L.map.model({ kind: 'c.piece', draw: circle });
-      root.add(m);
-      m.visible = false;
-      return { m, t: 1 };
-    });
-  root.add(flying);
-  flying.traverse(m => m.castShadow = false);
-  flying.scale.setScalar(4.6);
-  root.userData.stone = () => run;
-  const place = () => {
-    const x = x0 + run.x, z = z0 - run.d;
-    shadow.position.set(x, SEA + 0.09, z);
-    cursor.position.set(x, SEA + 0.102, z);
-    flying.position.set(x, SEA + 0.14 + run.height, z);
-    flying.rotation.set(0.15, 17 * api.t, 0.2 * api.hands.mx);
-    Object.assign(from, { x: x0, y: SEA + 7.85, z: z + 5.25 });
-    Object.assign(to, { x: x0, y: SEA, z: z - 2.6 });
-  };
-  place();
-  api.camera(() => from, () => to, 51, 0.16);
-  api.goal(`Score ${NEED} in the ripples`, 'Land the red dot inside · Gold ×2');
-  api.move('Steer', 'A / D');
-  api.say('Throw the stone');
-  api.score(0);
-  let n = 0;
-  return {
-    step(dt) {
-      for (const r of ripples) if (r.t < 0.67) {
-        r.t += dt;
-        r.m.scale.setScalar(r.size * (0.3 + r.t * 1.6));
-        r.m.visible = r.t < 0.67;
-      }
-      if (api.over) return;
-      const h = api.hands, launch = !run.started && h.hit,
-        value = run.step(dt, h.mx, h.hit, h.dx);
-      place();
-      if (launch) {
-        pose?.let?.();
-        api.say('Tap to skip');
-        api.sound('whoosh', 'wings');
-      }
-      if (value !== undefined) {
-        const r = ripples[n++ % ripples.length], p = [cursor.position.x, SEA, cursor.position.z];
-        r.t = 0;
-        r.size = value ? 1.1 + value * 0.28 : 0.84;
-        r.m.visible = true;
-        r.m.position.copy(cursor.position);
-        r.m.scale.setScalar(0.3);
-        splash(p, value ? 1.18 : 0.6);
-        L.play('hop' + min(5, 1 + run.score), [me.x, SEA, me.z - 2], 12, 0.9);
-        if (value) api.sound('gate', { n: run.score });
-        api.note(`${value ? '+' + value : 'Miss'} · ${run.left} skips left · Gold ×2`);
-        api.score(run.score);
-      }
-      for (let i = 0; i < targets.length; i++) targets[i].visible = !run.rings[i].hit;
-      if (run.over) {
-        flying.visible = cursor.visible = shadow.visible = false;
-        api.done(run.score >= NEED, run.score, `${run.score} points · ${n} skips`);
-      }
-    },
-    end() {
-      for (const m of paint.values()) m.dispose();
-    },
-  };
-}
-function circle(out) {
-  for (const [r0, r1] of [[0.92, 1], [0.6, 0.66]]) for (let i = 0; i < 22; i++) { const [a, b] = [(i / 22) * 2 * PI, ((i + 1) / 22) * 2 * PI], p = (t, r) => [cos(t) * r, 0, sin(t) * r]; out.poly([p(b, r1), p(a, r1), p(a, r0), p(b, r0)], { m: 'glow', c: '#f2fbf6', s: null }); } // prettier-ignore
 }
 export { floor };

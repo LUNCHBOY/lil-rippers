@@ -2,7 +2,7 @@
 // chased, nobody chases. The shapes are in beasts.js; here every animal writes twenty numbers a picture.
 //
 //   const H = wild({ ring, play, boats })    H.mesh   H.tick(dt, me, riding)   H.solid(list)    H.stops: circles a boat bumps into
-//   H.all: every animal, { kind, x, y, z, yaw, k, show }     H.seen(x, y, z, dir, wide) -> the animal in the middle of a picture (photo.js)
+//   H.all: every animal, { kind, x, y, z, yaw, k, show }
 import { herd } from './beasts.js';
 import { WATER, landAt, deepAt, reedAt } from './ground.js';
 import { dice } from '../kit/draw.js';
@@ -512,8 +512,7 @@ export function wild({ ring, play }) {
   };
   const seat = (h) => (h.kind === 'elephant' ? 2.36 : 1.5) * h.k - 0.02;
   // ---- everybody, every picture
-  const near = [],
-    noise = { x: 0, y: 0, z: 0, t: 0 };
+  const near = [];
   let done = false;
   H.mesh.userData.all = A;
   const H2 = {
@@ -532,7 +531,6 @@ export function wild({ ring, play }) {
       done = false;
       dt = min(dt, 0.05);
       for (const a of A) a.age += dt;
-      if ((noise.t -= dt) > 0) for (const l of [LA, LB, Z, E]) for (const a of l) look(a, noise.x, noise.z, dt, 5);
       elephants(dt, me);
       hippos(dt, me, riding);
       for (const l of [LA, LB, Z, GI, GO]) for (const a of l) graze(a, dt, me);
@@ -586,17 +584,6 @@ export function wild({ ring, play }) {
         if (a.kind === 'elephant' || a === S) stops.push(a.r1, a.r2);
       }
       H.tex.needsUpdate = true;
-    },
-    /** a noise at x, z: all heads go up, the small ones run, the birds are in the air */
-    startle(x, z) {
-      noise.x = x;
-      noise.z = z;
-      noise.t = 2.6;
-      for (const l of [LA, LB, Z])
-        for (const a of l)
-          if (hypot(a.x - x, a.z - z) < 44 && a.act !== 'run') ((a.act = 'watch'), (a.t = some(2.4, 4)));
-      for (const a of B) if (a.act !== 'fly' && random() < 0.7) a.t = -some(0, 0.4);
-      for (const a of P) if (a !== kid && !a.down) ((a.down = 1), (a.t = some(2, 5)));
     },
     /** the rounds one cannot walk through, for whoever walks */
     solid(list) {

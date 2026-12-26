@@ -18,9 +18,6 @@ const MAKE = {
   firs: steady('seattle/firs', -36, SOUNDS.leaves),
   pebbles: real('seattle/pebble-wave', -31, SOUNDS.water, { wait: [7, 14] }),
   drip: real('seattle/drip', -34, {}, { wide: 0.1 }),
-  // each hop of a stone has its own, the last one is for all that follow
-  ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['hop' + n, real('seattle/skip-' + n, -28, SOUNDS.cups)])),
-  sink: real('seattle/stone-sink', -29, SOUNDS.water),
   crow: real('seattle/crow', -32, {}, { wait: [28, 70] }),
   gull: real('seattle/gull', -31, {}, { wait: [22, 55] }),
 };

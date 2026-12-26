@@ -167,7 +167,7 @@ export function musicThings(out) {
   out.in(5.6, y, -27.6, PI, (q) => {
     for (const z of [-0.2, 0.2]) q.span([-1.0, 0.62, z - 0.03], [1.0, 0.68, z + 0.03], W(DARKW));
     for (const s of [-1, 1]) for (const z of [-0.2, 0.2]) q.rod([s * 0.92, 0, z * 1.4], [s * 0.88, 0.62, z], 0.025, W(DARKW, { seg: 6 }));
-    // the bars themselves and the mallets move: tune.js. Under each hangs a gourd, the lower the note the bigger
+    // The bars move when tapped. Under each hangs a gourd, the lower the note the bigger
     for (let i = 0; i < 6; i++) q.lathe([-0.825 + i * 0.33, 0.62 - 0.3 + i * 0.01, 0], [[0.02, 0], [0.12 - i * 0.008, 0.1], [0.1 - i * 0.006, 0.22], [0.06, 0.29 - i * 0.01]], W(i % 2 ? '#d9a050' : '#c98a44', { seg: 9 }));
     q.hardBox([0, 0.38, 0], [2.0, 0.76, 0.72], { s: 'wood' });
   });

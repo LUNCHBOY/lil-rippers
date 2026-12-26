@@ -5,7 +5,7 @@ import { tone } from '../kit/draw.js';
 import { U, NILE } from './plan.js';
 import { W } from './clay.js';
 import { gong } from './music.js';
-import { barSounds, game } from './tune.js';
+import { barSounds, bars, PLACE } from './tune.js';
 const { sin, random, floor, PI } = Math,
   FIVE = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25], // five notes that always fit each other
   TUNES = [[0, 2, 3, 5], [3, 2, 4, 5], [5, 4, 3, 0], [0, 3, 1, 4], [2, 3, 5, 6]]; // prettier-ignore
@@ -88,9 +88,17 @@ export function instruments(L) {
   can('gongs', 'Play the small gongs', [-11.1, y + 0.6, -36.0], 1.2, 'smallgongs', [-11.3, y + 0.9, -36]);
   can('drums', 'Beat the drums', [11.2, y + 0.9, -34.8], 1.7, 'drums', [11.4, y + 1.6, -34.8]);
   can('harp', 'Stroke the harp', [7.7, y + 1.0, -31.0], 1.4, 'harp', [7.7, y + 1.5, -31.1]);
-  game(L);
+  const keys = bars(L);
+  keys.forEach((bar, i) => {
+    const at = [bar.g.position.x, PLACE.y + 0.7, PLACE.z];
+    can('xylophone' + i, 'Tap the xylophone', at, 1.25, 'bar' + i, at, () => (bar.v = -1.5));
+  });
   can('keys', 'Play the harpsichord', [-8.85, y + 0.9, -29.1], 1.4, 'keys', [-8.9, y + 1.2, -29.6]);
   L.each((dt) => {
+    for (const bar of keys) {
+      L.swing(bar, dt, 300, 9);
+      bar.g.position.y = PLACE.y + 0.69 + bar.a * 0.4;
+    }
     L.swing(s, dt, 14, 0.7);
     plate.rotation.x = s.a * 0.3;
     for (const q of N) {

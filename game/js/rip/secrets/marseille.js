@@ -15,13 +15,6 @@ export default [
     hint: 'Jump the boats from the south quay. Follow the yellow boards past the net',
   },
   {
-    id: 'marseille.boules',
-    kind: 'game',
-    opens: ['topper', 'sailboat'],
-    name: 'Close to the Little One',
-    hint: 'Knock the blues out of the chalk circle. Aim past them for power and keep the yellow jack inside',
-  },
-  {
     id: 'marseille.nets',
     kind: 'gather',
     opens: ['pattern', 'mariner'],

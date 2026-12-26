@@ -147,7 +147,7 @@ const P = [
   [6.8, -7.3], // 16 before the hall
   [9.6, -6.9],
   [4.0, -9.4], // 18 the upper lane
-  [3.8, -12.4], // pass the balloon tub on the street side
+  [3.8, -12.4],
   [4.6, -12.4], // 20
   [3.4, -15.4],
   [4.6, -15.4],
@@ -199,8 +199,6 @@ export const HIDDEN = {
       ],
     },
   },
-  // the tub before the lattice house. at: where one squats, yaw: looking at the tub, which is 0.55 m ahead
-  'alley.yoyo': { at: [3.06, 0, -12.35], yaw: PI, r: 1.1, tub: [3.06, 0, -12.9] },
   // Three by the street and two carried up high, on opposite sides of the lane.
   'alley.caps': { at: [[-1.72, 0, 17.9], [-13.45, 3.35, 3.35], [11.85, 0, -2.45], [11.55, 2.9, 5.05], [7.45, 0, -18.85]], r: 0.95, ways: { 1: DRYING, 3: STEPS } }, // prettier-ignore
   'alley.fish': { at: [-0.95, 0, -8.35], r: 1.2 },

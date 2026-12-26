@@ -23,7 +23,6 @@ const MAKE = {
   wind: steady('malibu/sea-wind', -40),
   gulls: real('malibu/gulls', -32, {}, { wait: [18, 42] }),
   dolphin: real('malibu/dolphin', -31),
-  ride: steady('malibu/surf-ride', -30),
   fall: real('malibu/surf-splash', -28, SOUNDS.splash),
   arm: real('malibu/surf-paddle', -33),
   wax: real('malibu/wax', -33),
@@ -63,7 +62,7 @@ export function life(L, S) {
   surfers(L, S);
   carriers(L, sandAt);
   carried(L, { 'malibu-wren': 1, 'malibu-dev': 3 });
-  (seal(L), hands(L), secrets(L, S, birds));
+  (seal(L), hands(L), secrets(L, birds));
   surf(L, S);
   park(L);
   // ---- what you hear
@@ -96,7 +95,7 @@ function surf(L, S) {
     C = [0, 0, 0, 0];
   L.each((dt, now) => {
     const e = L.eye;
-    if (!e || S.still() < 0.5) return;
+    if (!e) return;
     const x = max(-12, min(22, e.x));
     for (let k = 0; k < 3; k++) {
       const [z, h, f] = S.crest(x, k, now + 40, C);

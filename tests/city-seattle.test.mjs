@@ -6,7 +6,6 @@ import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 import { HIDDEN, foot } from '../game/js/rip/cities/seattle/plan.js';
 import { TRAIL, FLIGHTS } from '../game/js/rip/cities/seattle/ground.js';
 import { check } from '../game/js/rip/cities/kit/check.js';
-import { Run, SKIPS } from '../game/js/rip/cities/seattle/skip.js';
 const p = (x, z) => [x, z, foot(x, z)],
   way = (l) => l.map(([x, z]) => p(x, z)),
   go = (a) => [a[0], a.slice(1)],
@@ -31,14 +30,3 @@ H['seattle.run'].from = [H['seattle.run'].from[0], H['seattle.run'].from[1], H['
 const c = checkSecrets(r, H);
 console.log(c.got, Date.now() - t, 'ms');
 assert.deepEqual([...r.bad, ...c.bad], []);
-// Skip now, exactly on the current arc. A held key alone cannot earn a point on the first ring.
-const stone = new Run(() => 0.25);
-stone.step(1 / 60, 0, true);
-assert.ok(stone.started);
-for (let i = 1; i < 60; i++) stone.step(1 / 60, 0, false);
-assert.equal(stone.score, 0);
-assert.equal(stone.step(1 / 60, 0, true), 1);
-assert.equal(stone.height, 0);
-assert.equal(stone.left, SKIPS - 1);
-stone.step(1 / 60, -1, false);
-assert.ok(stone.x < 0 && stone.height > 0);

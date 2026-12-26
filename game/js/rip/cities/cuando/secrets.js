@@ -1,9 +1,8 @@
-// The six things hidden on the river. Where they are stands in plan.js, HIDDEN, so that a test without a page can try them out.
+// The five things hidden on the river. Where they are stands in plan.js, HIDDEN, so that a test without a page can try them out.
 import { HIDDEN, STONE } from './plan.js';
 import { landAt, WATER, shoreE, shoreW, FLOATS, GAP } from './ground.js';
 import { C } from './look.js';
 import { toyBoat } from './village.js';
-import { shoot } from './photo.js';
 import { HUE, dice, lantern } from '../kit/draw.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -21,7 +20,6 @@ export function hidden(L, { H, F }) {
     available: () => F.list.find((b) => !b.ride.by && !b.ride.on)?.ride,
   });
   crossing(L, race);
-  L.game('cuando.photo', { ...Q['cuando.photo'], words: 'Take the camera', start: shoot(L, H) });
   // five kinds of feet. A small flag stands where you have read one
   const flags = [];
   L.gather('cuando.grass', {

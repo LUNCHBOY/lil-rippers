@@ -1,5 +1,5 @@
-// The alley's own six secrets, looked at and tried with real keys.   node tools/look.mjs tools/scenes/alley-secrets.mjs --out previews/alley-secrets
-//   ONLY=game,run     only these: finds caps roof run game shop bowl
+// The alley's own five secrets, looked at and tried with real keys.   node tools/look.mjs tools/scenes/alley-secrets.mjs --out previews/alley-secrets
+//   ONLY=game,run     only these: finds caps roof run shop bowl
 export default async ({ page, shot, log }) => {
   const only = (process.env.ONLY || '').split(',').filter(Boolean),
     want = (k) => !only.length || only.includes(k);
@@ -121,46 +121,6 @@ export default async ({ page, shot, log }) => {
     await shot('run-won');
     ok('alley.run', await has('alley.run'));
     await page.run(6);
-  }
-  if (want('game')) {
-    await at(2.75, 0, -11.6, PI);
-    await page.run(0.4);
-    await shot('tub');
-    await tap('KeyE');
-    await page.run(0.9);
-    await shot('game0');
-    let down = false,
-      n = 0,
-      shots = 0;
-    for (let i = 0; i < 520; i++) {
-      const s = await page.eval(() => {
-        const g = rip.place.secrets.list.find((q) => q.id === 'alley.yoyo');
-        if (!g.on) return null;
-        const n = rip.place.secrets.list.find((q) => q.near && q.all).near(),
-          K = rip.screen.parts.hands.down,
-          go = (a, b, v) => (K[v > 0.012 ? 'add' : 'delete'](a), K[v < -0.012 ? 'add' : 'delete'](b)),
-          far = !n.to;
-        // the way a hand goes after the nearest one
-        go('KeyD', 'KeyA', far ? 0 : n.to[0]);
-        go('KeyW', 'KeyS', far ? 0 : n.to[1]);
-        return { ...n, p: g.api.points, over: !!g.api.over, t: g.api.t };
-      });
-      if (!s || s.over) break;
-      const need = !down && s.near < (s.load >= 0 ? 0.08 : 0.055);
-      if (need !== down) await page.key('Space', (down = need));
-      await page.run(0.05);
-      if (s.load >= 0 && shots < 2 && ++n % 7 === 3) await shot('game' + ++shots);
-    }
-    if (down) await page.key('Space', false);
-    await page.run(0.6);
-    await shot('game-won');
-    ok(
-      'alley.yoyo',
-      await has('alley.yoyo'),
-      await page.eval(() => String(rip.place.secrets.store.best('alley.yoyo'))),
-    );
-    await page.run(2);
-    ok('it lets go', await page.eval(() => !rip.screen.parts.hold));
   }
   if (want('shop')) {
     for (const [i, a] of [[3.4, 0, -16.4, PI / 2], [4.4, 0, -13.6, 0.35 + PI / 2 + 0.9], [4.7, 0, -15.6, PI / 2 + 0.75]].entries()) await at(...a), await page.run(0.6), await shot('shop' + i); // prettier-ignore

@@ -4,7 +4,7 @@
 // The words, as such shops write them:
 //   おもちゃ toys  だがし penny sweets  氷 shaved ice  ラムネ lemonade  たいやき fish cakes  うどん noodles  かけ きつね たぬき 月見 four kinds of it
 //   自転車 bicycles  パンク修理 punctures mended  ゆ hot water (a bath house)  公民館 community hall  こま大会 a contest of tops
-//   掲示板 notice board  でんわ telephone  ちょうちん paper lanterns  ヨーヨー water balloons on a rubber string
+//   掲示板 notice board  でんわ telephone  ちょうちん paper lanterns
 const INK = '#1e1b45',
   CREAM = '#fff1d6',
   RED = '#e8452c',
@@ -296,7 +296,6 @@ export const SIGNS = {
   keijiban: board(1.2, 0.24, 240, '#4a2747', BUTTER, '掲示板', { step: 1.3, fat: 0.05, fill: 0.72, pic: 'home' }),
   denwa: board(0.56, 0.2, 260, '#3f7f5a', CREAM, 'でんわ', { fat: 0.07, fill: 0.72, pic: 'home' }),
   chochin: board(2.0, 0.42, 200, '#f6dcb0', RED2, 'ちょうちん', { step: 1.12, fat: 0.1, line: '#b26a45', pic: 'lamp' }),
-  yoyo: board(0.3, 1.0, 200, '#2f7f9a', CREAM, 'ヨーヨー', { down: 1, fat: 0.1, pic: 'drop' }),
   // the plate by the home's door: no name yet, only a top burnt into the wood
   plate: {
     w: 0.15,

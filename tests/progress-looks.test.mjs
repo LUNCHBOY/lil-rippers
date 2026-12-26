@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { LOOK_IDS, RIPLORDS, blank } from '../game/js/rip/words.js';
 import { BOSSES, LOOKS, part } from '../game/js/rip/parts/catalogue.js';
 import { merge, open, tidy } from '../game/js/rip/progress/save.js';
+import { wayOf } from '../game/js/rip/progress/regions.js';
 import { wayTo } from '../game/js/rip/progress/achievements.js';
 import { SECRETS } from '../game/js/rip/secrets/index.js';
 const begin = (store = null) => {
@@ -42,7 +43,7 @@ const begin = (store = null) => {
     assert.equal(s.data.coins, had - p.price);
     assert.deepEqual([s.buy(...q.opens).why, s.data.coins], ['owned', had - p.price]);
   }
-  assert.equal(Object.keys(s.data.finds).length, 70);
+  assert.equal(Object.keys(s.data.finds).length, 59);
   // what no secret opens is for sale at once, except crests and gold
   for (const p of looks.filter((q) => !q.free && !q.secret))
     assert.equal(s.why(p.slot, p.id), p.given || p.id === 'gold' ? 'locked' : '', p.id);
@@ -120,7 +121,7 @@ const begin = (store = null) => {
   assert.deepEqual([s.data.finds, s.data.bits], [{ 'alley.caps': 77 }, { 'alley.caps': 31 }]);
   same(s);
 }
-// bests: a course is quick, a game is high
+// bests: a course is quick
 {
   const s = begin();
   assert.deepEqual(s.best('alley.run'), { best: 0, first: false, better: false });
@@ -129,13 +130,32 @@ const begin = (store = null) => {
     [s.best('alley.run', 40).best, s.best('alley.run', 29).best, s.best('alley.run').best],
     [31.4, 29, 29],
   );
-  assert.deepEqual(
-    [s.best('alley.yoyo', 5).best, s.best('alley.yoyo', 3).best, s.best('alley.yoyo', 8).better],
-    [5, 5, true],
-  );
-  for (const v of [NaN, -1, 0, Infinity, '9']) assert.equal(s.best('alley.yoyo', v).best, 8);
+  for (const v of [NaN, -1, 0, Infinity, '9']) assert.equal(s.best('alley.run', v).best, 29);
+  assert.equal(s.best('alley.yoyo', 8).best, 0);
   assert.equal(s.best('nope', 3).best, 0);
   same(s);
+}
+// Retired activities have no journal or shop gate, even in a new save.
+{
+  const s = begin();
+  assert.ok(!SECRETS.some(q => q.kind === 'game'));
+  for (const [slot, item] of [
+    ['sticker', 'sock'], ...['kettle', 'icecream', 'bone', 'snorkel', 'teaglass',
+      'marshmallow', 'teapot', 'camera', 'sailboat', 'umbrella'].map(id => ['topper', id]),
+  ]) {
+    assert.equal(part(slot, item).secret, undefined);
+    assert.equal(s.unlocked(slot, item), true);
+  }
+  assert.equal(s.find('alley.yoyo').ok, false);
+  const old = structuredClone(s.data);
+  old.finds = { 'alley.roof': 3, 'alley.yoyo': 7, 'unknown.game': 4 };
+  old.bests['leshan.tea@2'] = 5;
+  old.owned.topper.kettle = 1;
+  const d = tidy(old);
+  assert.deepEqual(d.finds, { 'alley.roof': 3, 'alley.yoyo': 7 });
+  assert.equal(d.owned.topper.kettle, 1);
+  assert.equal(d.bests['leshan.tea@2'], 5);
+  assert.ok(wayOf(part('tip', 'rubber'), d).open, 'do not relock a previously earned regional part');
 }
 // Revised layouts get new bests without losing previous records or unlocks.
 {

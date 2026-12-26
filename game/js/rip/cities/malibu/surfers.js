@@ -149,7 +149,6 @@ export function surfers(L, S) {
   foam.visible = false;
   let next = 3, // seconds until somebody may start
     turnOf = 0,
-    off = false,
     wait = 1; // seconds until the next pose is made
   const crest = [],
     /** the breaker that will be good at this place when it gets there: its number, or -1 */
@@ -173,16 +172,9 @@ export function surfers(L, S) {
   L.each((dt, now) => {
     const t = now + 40; // the clock of the sea, see life.js
     dt = min(dt, 0.06);
-    // somebody of ours rides a wave: everybody else waits farther out
-    const still = S.still() < 0.95;
-    if (still !== off) {
-      off = still;
-      for (const p of all) ([p.x, p.z] = [p.at[0], p.at[1] - (off ? 9 : 0)]), (p.yaw = PI), (p.v = 0), to(p, 'wait');
-      next = 5;
-    }
     if (later.length && (wait -= dt) < 0) (wait = 0.15), later.shift()();
     next -= dt;
-    if (next < 0 && !off && !later.length) {
+    if (next < 0 && !later.length) {
       // whoever is next, and if the wave is not good where they sit, the one after them
       for (let j = 0; j < 4; j++) {
         const p = all[(turnOf + j) % 4],
@@ -214,7 +206,7 @@ export function surfers(L, S) {
         show = 'sit';
         // they drift a little and look out to sea, now and then at each other
         p.x += (p.at[0] + 0.5 * sin(now * 0.11 + p.ph) - p.x) * 0.4 * dt;
-        p.z += (p.at[1] - (off ? 9 : 0) + 0.4 * sin(now * 0.13 + p.ph * 2) - p.z) * 0.4 * dt;
+        p.z += (p.at[1] + 0.4 * sin(now * 0.13 + p.ph * 2) - p.z) * 0.4 * dt;
         p.yaw += turn(PI + 0.5 * sin(now * 0.17 + p.ph) - p.yaw) * 0.8 * dt;
       } else if (p.is === 'catch') {
         // round to the beach and off, until the crest is under them

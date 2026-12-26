@@ -1,11 +1,10 @@
-// The six secrets of the café quarter. docs/notes/secrets.md is the kit. What stands there for them is in garden.js (roof, kiln), tiles.js, corner.js;
+// The secrets of the café quarter. docs/notes/secrets.md is the kit. What stands there for them is in garden.js (roof, kiln), tiles.js, corner.js;
 // here is what moves.
 import { THREE } from '../../../render.js';
 import { HUE, tone } from '../kit/draw.js';
 import { G, KILN, RUN, SHARDS, WALL } from './plan.js';
 import { tile, shard, GONE, S as TILE } from './tiles.js';
 import { vase } from './garden.js';
-import { Hop, CELL, COLS, ROWS, PLANS, col, row } from './hop.js';
 const { PI, sin, cos, min, max, exp, hypot } = Math,
   GOLD = '#ff9f2e';
 /** from life.js, tiny: [group, x, z, how near one has to be to see it], pets: [group, x, z, seen from, with a shadow from, true] */
@@ -100,7 +99,6 @@ export function secrets(L, tiny, pets) {
   for (const q of five) if (q.g) still(q.g), small.push([q.g, q.p[0], q.p[2], 17, () => !q.gone || q.t < 0.45]); // prettier-ignore
 
   course(L);
-  hopscotch(L);
 }
 /** too small for a shadow anybody would miss */
 const shadow = (g, on) => g.traverse((m) => m.isMesh && (m.castShadow = on)),
@@ -181,122 +179,4 @@ function course(L) {
     for (const o of low) o.scale.y = max(1e-4, up);
     if (on) lay();
   });
-}
-
-// The chalk trail sits directly on the street. Walking on a flower puts its petals in
-// your pocket and leaves a chalk trail. Undo rolls back just that part of the trail.
-const X = 0.9, Z = 13.55,
-  xOf = (k) => X + (col(k) - 1.5) * CELL, zOf = (k) => Z - row(k) * CELL;
-
-function hopscotch(L) {
-  let board = Math.floor(Math.random() * PLANS.length);
-  L.game('mexico.hop', {
-    at: [1.6, 0.3, Z + 0.1], r: 1.1, words: 'Chalk hopscotch',
-    start: (api) => hop(api, new Hop(board++ % PLANS.length, Math.random() < 0.5)),
-  });
-}
-function hop(api, h) {
-  const body = api.screen.body, folk = api.screen.folk, root = api.root;
-  const ink = new Map();
-  function draw(parent, shape, color, x, y, z) {
-    if (!ink.has(color)) ink.set(color, new THREE.MeshBasicMaterial({ color }));
-    const m = new THREE.Mesh(shape, ink.get(color));
-    parent.add(m);
-    m.position.set(x, y, z);
-    return m;
-  }
-  const box = (g, c, x, y, z, w, d, b = 0.01) => draw(g, new THREE.BoxGeometry(w, b, d), c, x, y, z);
-  const disc = (g, c, x, y, z, r) => draw(g, new THREE.CircleGeometry(r, 12).rotateX(-PI / 2), c, x, y, z);
-  const cells = Array.from({ length: ROWS * COLS }, (_, k) => {
-    const tile = new THREE.Group();
-    tile.name = h.pools.includes(k) ? 'chalk pool' : k === h.end ? 'chalk flag' : 'chalk flower';
-    root.add(tile);
-    tile.position.set(xOf(k), 0.03, zOf(k));
-    box(tile, '#372e53', 0, 0, 0, CELL, CELL);
-    if (h.pools.includes(k)) {
-      box(tile, '#317794', 0, 0.013, 0, 0.69, 0.69);
-      for (const s of [-1, 1]) {
-        box(tile, '#6ad1df', s * 0.07, 0.025, s * 0.15, 0.31, 0.035);
-        box(tile, '#b6f4ff', s * 0.14, 0.025, s * 0.075, 0.16, 0.025);
-      }
-      return {};
-    }
-    box(tile, '#faebc7', 0, 0.013, 0, 0.702, 0.702);
-    box(tile, '#695075', 0, 0.024, 0, 0.65, 0.65);
-    if (k === h.end) {
-      for (let i = 0; i < 16; i++)
-        box(tile, (i + (i >> 2)) % 2 ? '#fff7df' : '#302442', (i % 4 - 1.5) * 0.16, 0.034, ((i >> 2) - 1.5) * 0.16, 0.16, 0.16);
-      box(tile, '#fff3d9', 0.29, 0.35, -0.24, 0.045, 0.045, 0.72);
-      box(tile, '#ec4053', 0.11, 0.61, -0.24, 0.38, 0.045, 0.22);
-      return {};
-    }
-    const flower = new THREE.Group();
-    tile.add(flower);
-    box(flower, '#bb5036', 0, 0.036, 0, 0.65, 0.65);
-    for (let i = 0; i < 8; i++) {
-      const a = i * PI / 4;
-      disc(flower, i % 2 ? '#ffba22' : '#ffdd55', 0.152 * cos(a), 0.058 + 0.002 * i, 0.152 * sin(a), 0.102);
-    }
-    disc(flower, '#843d32', 0, 0.075, 0, 0.096);
-    disc(flower, '#ffed83', 0, 0.076, 0, 0.045);
-    const trail = box(tile, '#93f4de', 0, 0.048, 0, 0.105, CELL + 0.02);
-    disc(tile, '#93f4de', 0, 0.05, 0, 0.09);
-    return { trail, flower };
-  });
-  const refresh = () => {
-    for (const [k, { trail, flower }] of cells.entries()) {
-      if (!flower) continue;
-      const j = h.path.indexOf(k);
-      flower.visible = j < 0;
-      trail.visible = j > 0;
-      if (j > 0) {
-        const prev = h.path[j - 1];
-        trail.rotation.y = col(k) === col(prev) ? 0 : PI / 2;
-        trail.position.x = (col(prev) - col(k)) * CELL / 2;
-        trail.position.z = (row(k) - row(prev)) * CELL / 2;
-      }
-    }
-    api.score(h.collected, `${h.collected} / ${h.flowers}`);
-    api.note(h.stuck ? 'Boxed in · Undo a hop' : h.collected === h.flowers ? 'Hop onto the flag!' : 'One visit per square · Avoid water');
-  };
-  let yaw = PI, last = 0;
-  folk?.stage?.('mexico-1', { x: X - 1.97, z: Z - 1.6, yaw: PI / 2 }, 'watch');
-  body.put(xOf(h.at), 0.07, zOf(h.at), yaw);
-  api.camera([X, 6.7, Z + 0.58], [X, 0, Z - 1.57], 44, 0.32);
-  api.goal('Pick every flower, then reach the flag');
-  api.move('Hop one square');
-  api.say('Undo hop');
-  refresh();
-  return {
-    step(dt) {
-      if (api.over) return;
-      const a = api.hands, event = h.step(dt, a.mx, a.mz, a.held || a.hit);
-      if (event === 'pick' || event === 'undo' || event === 'finish') {
-        refresh();
-        if (event === 'pick') {
-          api.sound('piece', { n: h.collected });
-          api.kit.moment.small([xOf(h.at), 0.2, zOf(h.at)]);
-        } else if (event === 'undo') api.sound('step');
-        else {
-          folk?.stage?.('mexico-1', undefined, 'cheer');
-          api.done(true, h.score, h.undos ? `Full bouquet · ${h.undos} backstep${h.undos === 1 ? '' : 's'}` : 'Perfect trail!');
-        }
-      }
-      if (event === 'locked' || event === 'edge') {
-        if (api.t - last > 0.35) api.sound('late');
-        last = api.t;
-        api.note(event === 'locked' ? 'Save the flag for last' : h.stuck ? 'Boxed in · Undo a hop' : 'Hop to a neighboring flower');
-      }
-      const f = h.fly;
-      if (f) yaw = Math.atan2(xOf(f.to) - xOf(f.from), zOf(f.to) - zOf(f.from));
-      const x = f ? xOf(f.from) + (xOf(f.to) - xOf(f.from)) * f.t : xOf(h.at);
-      const z = f ? zOf(f.from) + (zOf(f.to) - zOf(f.from)) * f.t : zOf(h.at);
-      body.carry(dt, { x, z, yaw, y: 0.07 + (f ? 1.32 * f.t * (1 - f.t) : 0) });
-    },
-    end() {
-      folk?.stage?.('mexico-1', null);
-      for (const m of ink.values()) m.dispose();
-      body.put(xOf(h.at), 0, zOf(h.at), yaw);
-    },
-  };
 }

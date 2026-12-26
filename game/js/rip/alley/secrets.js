@@ -1,9 +1,8 @@
-// What is hidden in the alley, all six, and the example for every other place (docs/notes/secrets.md). Where everything is stands in plan.js,
+// What is hidden in the alley, all five, and the example for every other place (docs/notes/secrets.md). Where everything is stands in plan.js,
 // HIDDEN, so that a test without a page can try it out: tests/alley.test.mjs.
 import { HIDDEN } from './plan.js';
 import { C } from './look.js';
 import { disc } from './wood.js';
-import { tub, balloons } from './balloons.js';
 const { PI, sin, cos } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
 export function hidden(L, life) {
@@ -26,12 +25,6 @@ export function hidden(L, life) {
       const on = run.state === 'set' || run.state === 'run';
       run.gates.forEach((q, i) => { if (q.g) q.g.visible = !on || i >= run.i; });
     },
-  });
-  L.game('alley.yoyo', {
-    ...H['alley.yoyo'],
-    words: 'Sort water balloons',
-    show: H['alley.yoyo'].tub,
-    start: balloons(tub(L)),
   });
   L.gather('alley.caps', { ...H['alley.caps'], draw: capsule });
   // a crate on its side, and what somebody has put away in it for later

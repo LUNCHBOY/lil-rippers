@@ -104,7 +104,6 @@ const items = [
   fence('dyers north', -9.1, -11.35, 14.6, 0, 2.35),
   fence('dyers west', -16.5, 0, 22.85, 90, 2.35),
   fence('dyers south', -11.68, 11.4, 9.74, 0, 2.35),
-  { id: 'tub', kind: 'jtub', at: HIDDEN['alley.yoyo'].tub, rot: 90 },
   { id: 'shrine', kind: 'jshrine', at: HIDDEN['alley.shrine'].at, rot: 90 },
   { id: 'high lantern', kind: 'jhigh', at: [4.5, 6.1, 9.05] },
   tree('maple', -0.75, -3.75, 3.4, 4.4, '#d9683a', '#f0a24a', 9),

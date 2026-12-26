@@ -2,7 +2,7 @@
 //
 //    ferries        the city, the needle, cranes        the mountain
 //    log boom . . . . . . . . . . . . . . . . . . . . . .
-//    driftwood     fire      the beach       skipping stones   creek
+//    driftwood     fire      the beach       pebble beach      creek
 //    \ stairs /   bluff   bluff   bluff                    \    |  trail
 //     head     madronas    LOOKOUT  the bowl  stand        ravine |  up
 //    \ trail                                 fallen giant ======= |
@@ -120,7 +120,6 @@ export const HIDDEN = {
       'Jump off the roots to the lookout',
     ],
   },
-  'seattle.stones': { at: on(9.2, -21.6, 0.3), r: 1.4 },
   'seattle.ferns': { at: [[22.0, 20.6], [-8.6, 19.0], [-19.8, 9.0], [4.2, 9.2], [30.4, -9.4]].map(([x, z]) => on(x, z)), r: 0.95 }, // prettier-ignore
   'seattle.ferry': { at: [G.bench.at[0], 0.45, G.bench.at[2]], r: 1.15 },
   'seattle.glass': { at: on(18.2, 4.4, 0.05), r: 1.3 },

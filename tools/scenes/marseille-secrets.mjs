@@ -1,8 +1,8 @@
-// The six secrets of the old port, the cicada, the ferry and one of the ways, each done once with real keys (W, Shift, Space, Q, E, D, A).
-// Every line says ok or NOT.   ONLY=bell,sardine,mast,nets,run,boules,cicada,ferry,line,lord   Pictures: s-<what>.jpg
+// The secrets of the old port, the cicada, the ferry and one of the ways, each done once with real keys (W, Shift, Space, Q, E, D, A).
+// Every line says ok or NOT.   ONLY=bell,sardine,mast,nets,run,cicada,ferry,line,lord   Pictures: s-<what>.jpg
 import { arrive } from './marseille-look.mjs';
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'bell,sardine,mast,nets,run,boules,cicada,ferry,line,lord').split(','),
+  const only = (process.env.ONLY || 'bell,sardine,mast,nets,run,cicada,ferry,line,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -37,7 +37,6 @@ export default async ({ page, shot, wait, log }) => {
       rest = () => new Promise((r) => setTimeout(r));
     window.M = {
       P, H, Y, key, up,
-      game: () => { let g; rip.scene.traverse((o) => o.name === 'game marseille.boules' && (g = o.userData.game)); return g; },
       put(x, y, z, yaw = 0) { rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), (rip.screen.view.pitch = 0), rip.screen.view.snap(); },
       async run(secs, each) { for (let i = 0; i < secs * 60; i++) { if (each?.(i / 60)) return i / 60; rip.step(1 / 60); if (i % 20 === 19) await rest(); } return secs; },
       async tap(c) { key(c, true), await M.run(0.1), key(c, false), await M.run(0.05); },
@@ -99,48 +98,6 @@ export default async ({ page, shot, wait, log }) => {
       await shot('s-run-2');
       ok('run', await has('marseille.run'), r + ' · ' + q);
       await page.run(6); // for five seconds E means: again
-    },
-    async boules() {
-      await page.eval(async () => { const [x, , z] = M.H.PLAY.at; M.put(x, M.P.UP, z, Math.PI); await M.run(0.5); await M.tap('KeyE'); await M.run(1.2); }); // prettier-ignore
-      await shot('s-boules');
-      await page.eval(async () => {
-        const old = M.game().field;
-        for (let i = 0; i < 4; i++) await M.tap('KeyE');
-        await M.run(3, () => old.over);
-        await M.run(0.45);
-        await M.tap('KeyE');
-        const { field: f, sight, balls } = M.game(), { BASE } = await import('/js/rip/cities/marseille/field.js');
-        if (f === old || f.mine.length) throw Error('Boules retry');
-        M.roll = async i => {
-          const b = f.his[i], k = 1 + 1.33 / Math.hypot(b.x, b.z - BASE),
-            x = b.x * k, z = BASE + (b.z - BASE) * k;
-          await M.run(3, () => {
-            const a = x - f.x, d = z - f.z;
-            M.key('KeyD', a > 0.017);
-            M.key('KeyA', a < -0.017);
-            M.key('KeyW', d < -0.017);
-            M.key('KeyS', d > 0.017);
-            return Math.abs(a) <= 0.017 && Math.abs(d) <= 0.017;
-          });
-          M.up();
-          const n = f.mine.length;
-          M.key('KeyE', true);
-          rip.step(1 / 60);
-          if (f.mine.length !== n + 1 || f.mine[n].z >= BASE ||
-              Math.abs(balls.at(-1).position.z - (M.H.PLAY.z - 4.65 + f.mine[n].z)) > 0.00001) throw Error('Late red');
-          M.up();
-          await M.run(2, () => !f.moving);
-          return [f.points(), f.out, sight.visible];
-        };
-      });
-      for (const n of [2, 0, 1]) {
-        log('Roll after retry', await page.eval(i => M.roll(i), n));
-        if (n === 2) await shot('s-boules-fly');
-      }
-      await shot('s-boules-end');
-      ok('boules', await has('marseille.boules'));
-      await page.run(2);
-      ok('boules lets go', await page.eval(() => !rip.screen.parts.hold));
     },
     async cicada() {
       const r = await page.eval(async () => { const h = M.P.HIDE; M.put(h.x + 0.7, M.P.UP, h.z + 0.55, Math.atan2(-0.7, -0.55)); await M.run(0.6); const n = rip.screen.near; await M.tap('KeyE'); await M.run(0.5); return JSON.stringify(n && [n.id, n.words]); }); // prettier-ignore

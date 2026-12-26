@@ -1,18 +1,17 @@
-// The six secrets of the cave hotels, and the Riplord's clay. The numbers are in hidden.js, so that a test can try them without a page.
+// The five secrets of the cave hotels, and the Riplord's clay. The numbers are in hidden.js, so that a test can try them without a page.
 import { whole, lump, soft, patch } from '../kit/pets.js';
 import { C } from './look.js';
 import { WOOL } from './wool.js';
 import { POT, Y } from './plan.js';
 import { tone } from './rock.js';
-import { fly } from './fly.js';
-import { PEAK, RUN, WOOLS, TULIP, DOVE, BOARD } from './hidden.js';
+import { PEAK, RUN, WOOLS, TULIP, DOVE } from './hidden.js';
 const { sin, cos, PI, min, max, hypot, exp, atan2 } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o }),
   /** the five colours of the carpet that is being made */
   YARN = [C.madder, C.saffron, C.sea, '#5f6fd0', '#e8708a'];
 const still = (g) => (g.traverse((m) => m.isMesh && (m.castShadow = false)), g);
-export function secrets(L, flame) {
+export function secrets(L) {
   /** small things far away are not drawn */
   const near = (o, r) => {
     const { x, z } = o.position;
@@ -28,7 +27,6 @@ export function secrets(L, flame) {
   tulip(L);
   dove(L, near);
   clay(L);
-  L.game('anatolia.fly', { at: BOARD.at, r: BOARD.r, words: 'Climb in', start: (api) => fly(L, api, flame) });
 }
 /** the top of the tall rock: a cushion somebody carried up, and a ribbon that shows the wind */
 function peak(L) {

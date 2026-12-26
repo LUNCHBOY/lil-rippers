@@ -1,7 +1,7 @@
-// The six secrets of the trail, the otter, the first view and the ways, each done once with real keys (W, Shift, Space, E, D, A).
-// Every line says ok or NOT.   ONLY=view,tree,run,stones,ferns,ferry,glass,otter,swing,line,lord   Pictures: s-<what>.jpg
+// The secrets of the trail, the otter, the first view and the ways, each done once with real keys (W, Shift, Space, E, D, A).
+// Every line says ok or NOT.   ONLY=view,tree,run,ferns,ferry,glass,otter,swing,line,lord   Pictures: s-<what>.jpg
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'view,tree,run,stones,ferns,ferry,glass,otter,line,lord').split(','),
+  const only = (process.env.ONLY || 'view,tree,run,ferns,ferry,glass,otter,line,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -48,7 +48,6 @@ export default async ({ page, shot, wait, log }) => {
       rest = () => new Promise((r) => setTimeout(r));
     window.M = {
       P, H: P.HIDDEN, Y, key, up,
-      game: () => { let g; rip.scene.traverse((o) => o.userData.stone && (g = o.userData.stone)); return g?.(); },
       put(x, y, z, yaw = 0) { rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), (rip.screen.view.pitch = 0), rip.screen.view.snap(); },
       async run(secs, each) { for (let i = 0; i < secs * 60; i++) { if (each?.(i / 60)) return i / 60; rip.step(1 / 60); if (i % 20 === 19) await rest(); } return secs; },
       async tap(c) { key(c, true), await M.run(0.1), key(c, false), await M.run(0.05); },
@@ -95,45 +94,6 @@ export default async ({ page, shot, wait, log }) => {
       await shot('s-run-2');
       ok('run', await has('seattle.run'), r + ' · ' + q);
       await page.run(6);
-    },
-    async stones() {
-      log(await E(9.2, -14, -21.6, Math.PI, 1.2));
-      await shot('s-stones');
-      const play = await page.eval(async () => {
-        const first = M.game();
-        await M.tap('KeyE');
-        for (let i = 0; i < 10; i++) await M.tap('KeyE');
-        await M.run(0.45);
-        await M.tap('KeyE');
-        const g = M.game();
-        if (first === g || !g || g.started) throw Error('Stone retry');
-        M.key('KeyE', true);
-        rip.step(1 / 60);
-        if (!g.started) throw Error('Launch did not register this frame');
-        M.up();
-        const path = g.rings.filter(r => r.value === 2 || !g.rings.some(b => b.d === r.d && b.value === 2));
-        let i = 0;
-        M.skip = async (n) => {
-          await M.run(10, () => {
-            if (g.over || i === n) return true;
-            const ring = path[i], off = ring.x - g.x, tap = ring.d - g.d < 0.08;
-            M.key('KeyA', off < -0.06);
-            M.key('KeyD', off > 0.06);
-            M.key('KeyE', tap);
-            if (tap) i++;
-          });
-          M.up();
-          return g.score;
-        };
-        return M.skip(2);
-      });
-      log('First two', play);
-      await shot('s-stones-fly');
-      log('Score after retry', await page.eval(() => M.skip(8)));
-      await shot('s-stones-end');
-      ok('stones', await has('seattle.stones'));
-      await page.run(2.5);
-      ok('stones lets go', await page.eval(() => !rip.screen.parts.hold));
     },
     async ferns() {
       const n = await page.eval(() => M.H['seattle.ferns'].at.length);

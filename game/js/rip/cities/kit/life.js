@@ -13,7 +13,7 @@
 //   L.hold(kind, at, reach, vol)                 a steady one, called every picture for as long as it lasts
 //   L.me()                                       where the player is: { x, y, z }, or the camera when nobody walks
 //   L.app, L.map, L.group, L.bowl
-//   L.find L.climb L.gather L.course L.game L.ride      what is hidden here, and what one rides on: docs/notes/secrets.md
+//   L.find L.climb L.gather L.course L.ride      what is hidden here, and what one rides on: docs/notes/secrets.md
 import { THREE } from '../../../render.js';
 import { Bowl } from '../../arena/bowl.js';
 import { Sounds } from './sound.js';

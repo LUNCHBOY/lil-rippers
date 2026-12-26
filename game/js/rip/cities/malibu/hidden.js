@@ -42,5 +42,4 @@ export const GLASS = [
 export const SHELL = { at: [42, sandAt(42, -10.5) + 0.12, -10.5], r: 1.2 };
 /** the hollow in the foot of the headland. It opens to the east */
 export const CAVE = { x: -20.75, z: -11.85, at: [-20.55, 0.5, -11.85], r: 1.35 };
-export const BOARD = { x: 7.35, z: -9.9, yaw: 0.3, at: [7.7, 0.6, -10.2], r: 1.25 };
-export const HIDDEN = { 'malibu.tower': ROOF, 'malibu.run': RUN, 'malibu.wave': { at: BOARD.at, r: BOARD.r }, 'malibu.scales': { at: GLASS, r: 0.8 }, 'malibu.shell': SHELL, 'malibu.cave': { at: CAVE.at, r: CAVE.r } }; // prettier-ignore
+export const HIDDEN = { 'malibu.tower': ROOF, 'malibu.run': RUN, 'malibu.scales': { at: GLASS, r: 0.8 }, 'malibu.shell': SHELL, 'malibu.cave': { at: CAVE.at, r: CAVE.r } }; // prettier-ignore

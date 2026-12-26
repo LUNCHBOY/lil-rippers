@@ -1,8 +1,8 @@
-// The six secrets of the beach, the sealion and Marisol, each done once with real keys (W, S, Shift, Space, Q, E).
-// Every line says ok or NOT.   ONLY=early,tower,run,wave,button,nothing,east,scales,shell,cave,hide,lord   Pictures: s-<what>.jpg
+// The five secrets of the beach, the sealion and Marisol, each done once with real keys (W, S, Shift, Space, Q, E).
+// Every line says ok or NOT.   ONLY=early,tower,run,east,scales,shell,cave,hide,lord   Pictures: s-<what>.jpg
 // Set here, not played: where one stands before each, and in `lord` the journal and how the battle ends.
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'early,tower,run,wave,button,nothing,scales,shell,cave,hide,lord').split(','),
+  const only = (process.env.ONLY || 'early,tower,run,scales,shell,cave,hide,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -46,7 +46,6 @@ export default async ({ page, shot, wait, log }) => {
       rest = () => new Promise((r) => setTimeout(r));
     window.M = {
       P, H, Y, key, up,
-      game: () => rip.scene.getObjectByName('the wave')?.userData.game,
       put(x, y, z, yaw = 0) { rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), (rip.screen.view.pitch = 0), rip.screen.view.snap(); },
       async run(secs, each) { for (let i = 0; i < secs * 60; i++) { if (each?.(i / 60)) return i / 60; rip.step(1 / 60); if (i % 20 === 19) await rest(); } return secs; },
       async tap(c) { key(c, true), await M.run(0.1), key(c, false), await M.run(0.05); },
@@ -85,49 +84,6 @@ export default async ({ page, shot, wait, log }) => {
       ok('run', await has('malibu.run'), r + ' · ' + q);
       await page.run(6); // for five seconds E means: again
     },
-    /** Timed ollies and held crouches. Re-enter with E after a wipeout. */
-    async wave() {
-      const retry = await page.eval(async () => {
-        const [x, , z] = M.H.BOARD.at;
-        M.put(x + 0.5, 0, z + 0.6, -2.5);
-        await M.run(0.6), await M.tap('KeyE');
-        const game = rip.screen.parts.hold, previous = game.api;
-        await M.run(6, () => previous.over);
-        await M.run(0.45), await M.tap('KeyE');
-        return previous.over && !previous.won && game.api !== previous;
-      });
-      ok('wave retry', retry);
-      const ride = (secs) => page.eval(async (secs) => {
-        const s = M.game();
-        await M.run(secs, () => {
-          if (s.complete || s.fell) return true;
-          const q = s.list.find((q) => !q.done), d = s.where(q) - s.u;
-          M.key('KeyE', !q.high && d < 3.8 && !s.air);
-          M.key('KeyS', q.high && d < 5);
-        });
-        return [s.past, s.hits, s.t.toFixed(2)];
-      }, secs);
-      await ride(1.75);
-      await shot('s-wave-ollie');
-      await ride(1.6);
-      await shot('s-wave-duck');
-      const result = await ride(17);
-      await page.eval(async () => { M.up(); await M.run(1.3); });
-      ok('wave', await has('malibu.wave'), result.join(' / '));
-      ok('wave lets go', await page.eval(() => !rip.screen.parts.hold && !rip.screen.me.pose));
-    },
-    async button() {
-      const loss = await page.eval(async () => {
-        const [x, , z] = M.H.BOARD.at;
-        M.put(x + 0.5, 0, z + 0.6, -2.5);
-        await M.run(0.6), await M.tap('KeyE');
-        const api = rip.screen.parts.hold.api;
-        M.key('KeyE', true), await M.run(6, () => api.over);
-        M.up(), await M.run(3);
-        return api.over && !api.won;
-      });
-      ok('one long hold loses', loss);
-    },
     /** Marisol up on her tower while there is still something to do: a wave of the hand, one line */
     async early() {
       await page.eval(async () => { M.put(-1.0, 0, -13.4, -0.95); await M.run(4); }); // prettier-ignore
@@ -146,19 +102,6 @@ export default async ({ page, shot, wait, log }) => {
       );
       await shot('s-early-page');
       await come();
-    },
-    /** nobody touches a key: one falls in, and it begins again by itself. Then Stop */
-    async nothing() {
-      const r = await page.eval(async () => {
-        const [x, , z] = M.H.BOARD.at;
-        (M.put(x + 0.5, 0, z + 0.6, -2.5), await M.run(0.6), await M.tap('KeyE'));
-        const s = M.game(), fell = await M.run(22, () => s.fell); // prettier-ignore
-        await M.run(0.4);
-        return fell;
-      });
-      await shot('s-wave-fell');
-      await page.run(3);
-      ok('idle loses and returns to shore', r < 6 && await page.eval(() => !rip.screen.parts.hold));
     },
     async east() {
       await page.eval(async () => {

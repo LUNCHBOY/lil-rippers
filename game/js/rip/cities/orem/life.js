@@ -342,7 +342,7 @@ export function life(L) {
       }
     });
   }
-  if (ready('orem')) hidden(L); // only once all six can be found: until then the shop does not show what they open
+  if (ready('orem')) hidden(L);
   // ---- what you hear
   L.hear([
     { kind: 'murmur', at: [0, 2, 0], r: 160, vol: 0.9 },

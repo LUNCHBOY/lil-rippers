@@ -6,7 +6,6 @@ import { runLine } from '../game/js/rip/cities/kit/line.js';
 import { simOf } from '../game/js/rip/roam/sim.js';
 import { LINES, ROUND } from '../game/js/rip/cities/mexico/lines.js';
 import { SIGNS } from '../game/js/rip/cities/mexico/signs.js';
-import { Hop, AIR, COLS, PLANS } from '../game/js/rip/cities/mexico/hop.js';
 import { RUN, SHARDS } from '../game/js/rip/cities/mexico/plan.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
@@ -42,35 +41,4 @@ console.log(
       [a, b, c] = SHARDS[2];
     assert.ok(!market.ok && market.path.some(([x, y, z]) => Math.hypot(x - a, y - b, z - c) < 0.8), 'reach the market tile and return');
   }
-}
-// Try every trail on every board, including the left-handed version. The player must
-// choose between routes. There is exactly one complete path on each board.
-for (const [plan] of PLANS.entries()) for (const mirror of [true, false]) {
-  const h = new Hop(plan, mirror);
-  let ways = 0, deadEnds = 0;
-  function visit() {
-    if (h.won) return ways++;
-    if (h.stuck) return deadEnds++;
-    for (const d of [-COLS, -1, 1, COLS]) if (h.open(h.at + d)) {
-      const at = h.at;
-      h.step(0.01, d % COLS, Math.trunc(d / COLS));
-      assert.ok(h.fly && h.fly.t > 0);
-      h.step(AIR, 0, 0);
-      assert.equal(h.at, at + d);
-      if (h.won) {
-        assert.equal(h.collected, h.flowers);
-        ways++;
-        h.path.pop();
-      } else {
-        visit();
-        h.step(0.01, 0, 0, true);
-        h.step(AIR, 0, 0);
-      }
-      assert.equal(h.at, at);
-    }
-  }
-  visit();
-  assert.equal(ways, 1);
-  assert.ok(deadEnds > 10);
-  assert.equal(h.collected, 0);
 }

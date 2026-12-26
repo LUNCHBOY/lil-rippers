@@ -198,13 +198,13 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   const { save, T } = begin(),
     page = () => T.page('leshan'),
     state = () => [page().left, page().riplord],
-    left = 5 + 1 + 1 + 6;
+    left = 5 + 1 + 1 + secretsOf('leshan').length;
   save.data.stats.wins = 3;
   T.go('mexico');
   for (const k of [1, 2, 3, 'hero']) T.after(fight(`mexico-${k}`));
   assert.deepEqual(state(), [left, 'early'], 'the page is there before one has been there');
   T.go('leshan');
-  assert.deepEqual(page().entries.map((e) => e.kind), [...Array(5).fill('local'), 'hero', 'creature', ...Array(6).fill('secret'), 'riplord']); // prettier-ignore
+  assert.deepEqual(page().entries.map((e) => e.kind), [...Array(5).fill('local'), 'hero', 'creature', ...secretsOf('leshan').map(() => 'secret'), 'riplord']); // prettier-ignore
   assert.equal(new Set(page().entries.map((e) => e.id)).size, left + 1);
   for (const e of page().entries) assert.ok(e.id && e.hint && e.done === false && (e.name || e.kind === 'creature'), e.id); // prettier-ignore
   // the locals, the hero
@@ -243,7 +243,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   assert.ok(T.seat('leshan', 'leshan-riplord').skill > LORD.leshan);
   // the same after closing the game, and nothing of it has gone to another region
   assert.deepEqual([T.page('orem').left, T.page('orem').riplord], [left, 'early']);
-  assert.equal(T.page('mexico').left, 2 + 1 + 6);
+  assert.equal(T.page('mexico').left, 2 + 1 + secretsOf('mexico').length);
   assert.equal(T.page('home'), null);
 }
 // ---- the last battle can be the one that was missing
@@ -263,10 +263,10 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
     save = open(null);
   save.first('p03', { core: 'cat' });
   const T = rules(save, (id) => (id === 'alley' ? alley : crew[id]), { stands: new Set(CITIES), ready: () => true });
-  assert.deepEqual([T.page('alley').left, T.page('alley').entries.length], [2 + 6, 2 + 6 + 1]);
+  assert.deepEqual([T.page('alley').left, T.page('alley').entries.length], [2 + 5, 2 + 5 + 1]);
   assert.equal(T.meet('alley', 'n1'), true);
   assert.equal(T.meet('alley', 'n7'), true);
-  assert.equal(T.page('alley').left, 7);
+  assert.equal(T.page('alley').left, 6);
   assert.equal(T.beat('alley', 'n7'), true);
   assert.equal(T.beat('alley', 'n7'), false);
   save.data.finds = Object.fromEntries(secretsOf('alley').map((s) => [s.id, 1]));
@@ -278,7 +278,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
 {
   const { T } = begin(),
     bare = rules(open(null), () => null, { stands: new Set(CITIES), ready: () => true });
-  assert.deepEqual([bare.page('seattle').riplord, bare.page('seattle').entries.length], ['', 8]);
+  assert.deepEqual([bare.page('seattle').riplord, bare.page('seattle').entries.length], ['', 2 + secretsOf('seattle').length]);
   assert.deepEqual(
     [REGIONS.length, isRegion('home'), Object.keys(LORD).filter(isRegion).length],
     [CITIES.length + 1, false, REGIONS.length],

@@ -7,7 +7,7 @@
 //   wayOf(part, data)       { region, by, have, need, line, open } or null: nothing has to be done for it
 import { part } from '../parts/catalogue.js';
 import { NEED, REGIONS } from '../parts/strength.js';
-import { SECRETS } from '../secrets/index.js';
+import { SECRETS, pastCredit } from '../secrets/index.js';
 
 const city = (data, id) => data.tour?.cities?.[id],
   /** who of a region has been beaten: as the tour counts them, and as the battles themselves do. The cast is only in the second */
@@ -28,7 +28,7 @@ const LINE = {
   },
   HAVE = {
     people: beaten,
-    secrets: (data, id) => SECRETS.filter((s) => s.place === id && data.finds?.[s.id]).length,
+    secrets: (data, id) => SECRETS.filter((s) => s.place === id && data.finds?.[s.id]).length + pastCredit(data.finds, id),
     riplord: (data, id) => (won(data, id).has(`${id}-riplord`) ? 1 : 0),
   };
 export function wayOf(p, data) {

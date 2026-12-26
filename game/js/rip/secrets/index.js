@@ -16,7 +16,7 @@ import marseille from './marseille.js';
 import seattle from './seattle.js';
 import met from './met.js';
 const ALL = { home, alley, mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle, met };
-export const KINDS = ['climb', 'course', 'game', 'gather', 'find'];
+export const KINDS = ['climb', 'course', 'gather', 'find'];
 export const SECRETS = Object.freeze(
   Object.entries(ALL).flatMap(([place, l]) => l.map((s) => Object.freeze({ ...s, place }))),
 );
@@ -28,3 +28,12 @@ export const openerOf = (slot, item) => OPENS.get(`${slot}.${item}`);
 /** the places whose secrets are built and can really be found. All others are "Soon": not in the journal, their looks not in the shop, no Riplord */
 export const READY = new Set(['home', 'alley', 'orem', 'mexico', 'marseille', 'cuando', 'seattle', 'malibu', 'leshan', 'anatolia', 'timp', 'met']);
 export const ready = (place) => READY.has(place);
+
+// Old saves keep credit for completed activities. They can still qualify a
+// regional part, but never appear as objectives in the current journal.
+const retired = new Map([
+  'home.sock', 'alley.yoyo', 'mexico.hop', 'orem.dig', 'malibu.wave', 'anatolia.fly',
+  'timp.camp', 'leshan.tea', 'cuando.photo', 'marseille.boules', 'seattle.stones',
+].map(id => [id.split('.')[0], id]));
+export const pastFind = id => typeof id === 'string' && retired.get(id.split('.')[0]) === id;
+export const pastCredit = (finds, place) => (retired.has(place) && finds?.[retired.get(place)] ? 1 : 0);

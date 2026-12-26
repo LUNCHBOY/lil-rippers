@@ -277,6 +277,11 @@ export function goal(out) {
   }
   for (const z of [0, 3.2]) floorOn(out, rect(-1.73, z, 1.73, z + 0.06), C.cream, 0.015);
   floorOn(out, disc(0, 4.2, 0.24), C.cream, 0.012);
+  out.ball([0, 0.13, 4.2], 0.13, W(C.cream, { seg: 12, rings: 8 }));
+  for (let i = 0; i < 6; i++) {
+    const a = i * PI / 3;
+    out.ball([0.1 * cos(a), i % 2 ? 0.19 : 0.07, 4.2 + 0.1 * sin(a)], 0.045, W(i % 2 ? C.navy : C.red, { seg: 6, rings: 4 }));
+  }
 }
 /** boats of one trunk that lie on the beach there, for looking at */
 export function beached(out) {

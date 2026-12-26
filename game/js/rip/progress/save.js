@@ -9,7 +9,7 @@
 //   Everything below returns something plain. { ok: false, why } when it could not be done, never an error.
 import { learnt } from '../cup/rivals.js';
 import { BOND, IDS, LOOK_IDS, blank, bondLevel } from '../words.js';
-import { secret } from '../secrets/index.js';
+import { secret, pastFind } from '../secrets/index.js';
 import {
   GEAR,
   PARTS,
@@ -98,7 +98,7 @@ const REVISED = new Set([
 const recordKey = (id) => REVISED.has(id) ? id + '@2' : id;
 const recordFor = (key) => {
   const id = key.endsWith('@2') ? key.slice(0, -2) : key;
-  return (id === key || recordKey(id) === key) && secret(id);
+  return (id === key || recordKey(id) === key) && (secret(id) || pastFind(id));
 };
 const better = (key, a, b) => (recordFor(key)?.kind === 'course' ? Math.min(a, b) : Math.max(a, b));
 /** paint with only those looks that are yours. The others stay as they were, or are the plain ones */
@@ -200,7 +200,7 @@ export function tidy(raw) {
   const key = (k) => /^[\w-]{1,32}\.[\w-]{1,32}$/.test(k);
   each(s.told, (k, v) => v && (d.told[k] = 1), key);
   each(s.prized, (k, v) => v && (d.prized[k] = 1), key);
-  each(s.finds, (k, v) => v && (d.finds[k] = num(v, 1e14) || 1), secret);
+  each(s.finds, (k, v) => v && (d.finds[k] = num(v, 1e14) || 1), (id) => secret(id) || pastFind(id));
   each(
     s.bits,
     (k, v) => whole(v) & 31 && (d.bits[k] = v & 31),
@@ -640,7 +640,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       f = ok && have === 5 ? save.find(id) : null;
     return { ok, have, n: 5, mask, first: !!f?.first, item: f?.item || null };
   };
-  /** The best time of a course or score of a game: { best, first, better }. Without a value it only reads, best: 0 when there is none */
+  /** The best time of a course: { best, first, better }. Without a value it only reads, best: 0 when there is none */
   save.best = (id, value) => {
     const key = recordKey(id), old = data.bests[key] || 0,
       ok = !!secret(id) && Number.isFinite(value) && value > 0,

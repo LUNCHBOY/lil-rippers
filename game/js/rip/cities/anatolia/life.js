@@ -6,11 +6,9 @@ import { COATS, SHAPE } from './balloon.js';
 import { glassLamp } from './things.js';
 import { DOVES, G, HANG, HIDE, ROOM_IN, ROPES, T2, Y } from './plan.js';
 import { secrets } from './secrets.js';
-import { some, real, steady, SOUNDS } from '../kit/sound.js';
+import { real, steady, SOUNDS } from '../kit/sound.js';
 const { sin, cos, abs, max, min, exp, PI } = Math;
 const MAKE = {
-  // in the flight it goes on for as long as one pulls, see fly.js
-  roar: real('anatolia/burner-2', -28, { play: (k) => k.sample('fry', 0.2, some(0.5, 0.6)) }),
   burner: real('anatolia/burner', -27),
   far: real('anatolia/burner-far', -34, {}, { wait: [22, 50] }),
   wind: steady('anatolia/valley-wind', -41),
@@ -135,7 +133,7 @@ export function life(L) {
     }
   });
   // ---- what is hidden here, and the clay on the Riplord's wheel
-  secrets(L, flame);
+  secrets(L);
   // ---- the large lamp in the room: push it, and its colours swing
   const A = [(ROOM_IN.x0 + ROOM_IN.x1) / 2, ROOM_IN.h - 0.06, ROOM_IN.z0 + 2.35],
     lamp = L.put((out) => glassLamp(out, 0, 0, 0, 0.27, ['#e8485a', '#4fc0bc', '#ffb347', '#6f7fe0'], 0.3), A),

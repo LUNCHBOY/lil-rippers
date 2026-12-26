@@ -8,7 +8,6 @@ import { CITY } from '../game/js/rip/cities/leshan/map.js';
 import { LINES } from '../game/js/rip/cities/leshan/lines.js';
 import { SIGNS } from '../game/js/rip/cities/leshan/signs.js';
 import { Y, RUN, TURN, laneZ } from '../game/js/rip/cities/leshan/plan.js';
-import { Pour, WIDE, K } from '../game/js/rip/cities/leshan/pour.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
     show: process.env.SHOW,
@@ -28,22 +27,6 @@ console.log(text, Date.now() - t, 'ms', got);
 assert.deepEqual(bad, []);
 const used = new Set(outs.flatMap((o) => (o.soft || []).map((q) => q.sign).filter(Boolean)));
 console.log('signs nobody hung up:', Object.keys(SIGNS).filter((k) => !used.has(k))); // prettier-ignore
-// The cursor and the mouth share a plane. No windup, no delayed flow after lifting.
-assert.equal(WIDE, K * 0.066);
-for (const hz of [20, 60, 144]) {
-  const f = new Pour(() => 0.2);
-  f.step(1 / hz, false, 1, 0);
-  assert.ok(f.x > 0);
-  assert.equal(f.t, 0);
-  const c = f.cups[0];
-  Object.assign(f, { x: c.x, z: c.z });
-  f.step(1 / hz, true);
-  assert.ok(c.fill > 0 && f.runs && f.hit === c);
-  const fill = c.fill;
-  f.step(1 / hz, false);
-  assert.equal(c.fill, fill);
-  assert.ok(!f.runs);
-}
 // ---- the great Buddha can be climbed: three ways (the lines 'up the Buddha' above, each with three bodies), and no fall from it is a bad one
 const { place, phys } = solid(CITY),
   F = Y.f + 1.1, // on the ground before it

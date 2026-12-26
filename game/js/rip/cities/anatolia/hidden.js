@@ -1,5 +1,5 @@
-// The numbers of what is hidden here, without a page: secrets.js gives them to L.find and so on, tests/city-anatolia.test.mjs climbs, runs and flies them.
-import { Y, RIDGE, G, HANG, DOVES, TOP } from './plan.js';
+// The numbers of what is hidden here, without a page: secrets.js gives them to L.find and so on, tests/city-anatolia.test.mjs climbs and runs them.
+import { Y, RIDGE, HANG, DOVES, TOP } from './plan.js';
 const { PI } = Math;
 /** on top of the tall rock, over the rope: the highest place one can stand */
 export const PEAK = { at: TOP, r: 0.95 };
@@ -32,7 +32,4 @@ export const WOOLS = [
 export const TULIP = { at: [HANG.x, HANG.y + 1.25, HANG.z + 0.1], r: 1.5 };
 /** one hole of the first pigeon house, on the side one does not walk past */
 export const DOVE = { at: [DOVES[0][0] - 0.87, Y.g + (DOVES[0][2] - Y.g) * 0.5, DOVES[0][1]], r: 1.4 };
-/** beside the balloon on the arrival, away from the way out */
-const side = G.facing('balloon', 1.45, 0);
-export const BOARD = { at: [side.x, Y.d + 1.1, side.z], r: 1.3 };
-export const HIDDEN = { 'anatolia.peak': PEAK, 'anatolia.run': RUN, 'anatolia.kilim': { at: WOOLS }, 'anatolia.tulip': TULIP, 'anatolia.dove': DOVE, 'anatolia.fly': { at: [side.x, Y.d, side.z], r: 1.3 } }; // prettier-ignore
+export const HIDDEN = { 'anatolia.peak': PEAK, 'anatolia.run': RUN, 'anatolia.kilim': { at: WOOLS }, 'anatolia.tulip': TULIP, 'anatolia.dove': DOVE }; // prettier-ignore

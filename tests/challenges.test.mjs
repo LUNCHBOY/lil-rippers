@@ -2,8 +2,6 @@
 // delayed starts. The browser counterpart is tools/scenes/routes.mjs.
 import assert from 'node:assert/strict';
 import { Course } from '../game/js/rip/roam/secrets/course.js';
-import { Shots, SECS as SHOOTOUT } from '../game/js/rip/cities/cuando/football.js';
-import { dice } from '../game/js/map/shape.js';
 
 const me = { vx: 0, vz: 0 }, noop = () => {};
 let best, count = 0, card;
@@ -119,21 +117,4 @@ for (const z of [4, 8]) {
 }
 assert.ok(card.won && !screen.held && ride.on, 'the winner can dock immediately');
 
-// The same two-axis aim, firing as soon as aligned or timing shots between sweeps.
-const wins = { aim: 0, ignoreKeeper: 0, rush: 0, hold: 0, idle: 0 };
-for (const hz of [24, 60, 120]) for (let seed = 1; seed <= 60; seed++) {
-  for (const mode of Object.keys(wins)) {
-    const g = new Shots(dice(seed * 13591));
-    for (let i = 0; i < hz * SHOOTOUT && !g.over; i++) {
-      const dx = g.tx - g.x, dy = g.ty - g.y, aim = Math.hypot(dx, dy) < 0.18;
-      const hit = mode === 'aim' ? aim && Math.abs(g.keeper - g.x) > 0.86 : mode === 'ignoreKeeper' ? aim : mode === 'rush' ? g.age > 0.3 : false;
-      g.step(1 / hz, { mx: Math.abs(dx) > 0.065 ? Math.sign(dx) : 0, mz: Math.abs(dy) > 0.065 ? Math.sign(dy) : 0, hit, held: mode === 'hold' });
-      if (!i) assert.ok(g.x && g.y !== 1, 'sight moves on first frame');
-    }
-    if (g.goals >= 4) wins[mode]++;
-  }
-}
-console.log('Penalty wins in 180 attempts per strategy', wins);
-assert.equal(wins.aim, 180);
-assert.ok(wins.ignoreKeeper < 18 && wins.rush < 18 && !wins.idle && !wins.hold);
-console.log('Course, boat and penalty checks passed');
+console.log('Course and boat checks passed');

@@ -1,8 +1,8 @@
-// The six secrets of the cave hotels, the tortoise and the Riplord, each done once with real keys (W, Shift, Space, Q, E).
-// Every line says ok or NOT.   ONLY=ridge,wool,dove,peak,tulip,run,fly,tortoise,lord   Pictures: s-<what>.jpg
+// The five secrets of the cave hotels, the tortoise and the Riplord, each done once with real keys (W, Shift, Space, Q, E).
+// Every line says ok or NOT.   ONLY=ridge,wool,dove,peak,tulip,run,tortoise,lord   Pictures: s-<what>.jpg
 import { arrive } from './anatolia-look.mjs';
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'wool,dove,peak,tulip,run,fly,tortoise,lord').split(','),
+  const only = (process.env.ONLY || 'wool,dove,peak,tulip,run,tortoise,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -24,7 +24,7 @@ export default async ({ page, shot, wait, log }) => {
   await arrive(page, log);
   await page.eval(async () => {
     const { Runner } = await import('/js/rip/cities/kit/line.js'),
-      P = { ...(await import('/js/rip/cities/anatolia/plan.js')), ...(await import('/js/rip/cities/anatolia/hidden.js')), ...(await import('/js/rip/cities/anatolia/flight.js')) },
+      P = { ...(await import('/js/rip/cities/anatolia/plan.js')), ...(await import('/js/rip/cities/anatolia/hidden.js')) },
       Y = await import('/js/rip/cities/anatolia/lines.js');
     const down = {},
       key = (c, on) => {
@@ -36,7 +36,6 @@ export default async ({ page, shot, wait, log }) => {
       rest = () => new Promise((r) => setTimeout(r));
     window.M = {
       P, Y, key, up,
-      game: () => { let g; rip.scene.traverse((o) => o.name === 'game anatolia.fly' && (g = o.userData.game)); return g; },
       put(x, y, z, yaw = 0) { rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), (rip.screen.view.pitch = 0), rip.screen.view.snap(); },
       async run(secs, each) { for (let i = 0; i < secs * 60; i++) { if (each?.(i / 60)) return i / 60; rip.step(1 / 60); if (i % 20 === 19) await rest(); } return secs; },
       async tap(c) { key(c, true), await M.run(0.1), key(c, false), await M.run(0.05); },
@@ -126,39 +125,6 @@ export default async ({ page, shot, wait, log }) => {
       ok('run', await has('anatolia.run'), r + ' · ' + q);
       await page.run(6); // for five seconds E means: again
       ok('run lets go', await page.eval(() => !rip.screen.parts.hold));
-    },
-    async fly() {
-      await page.eval(async () => { const [x, , z] = M.P.BOARD.at; M.put(x, M.P.Y.d, z, 0); await M.run(0.8); }); // prettier-ignore
-      await shot('a-fly-0');
-      const retry = await page.eval(async () => {
-        await M.tap('KeyE');
-        const game = rip.screen.parts.hold, previous = game.api;
-        M.key('KeyE', true);
-        await M.run(12, () => previous.over);
-        M.up(), await M.run(0.45), await M.tap('KeyE');
-        return previous.over && !previous.won && game.api !== previous;
-      });
-      ok('flight retry', retry);
-      await shot('a-fly-1');
-      const part = (secs) => page.eval(async (secs) => {
-        const f = M.game().flight;
-        await M.run(secs, () => {
-          if (f.over) return true;
-          const q = f.trays.find((q) => q.active), dx = q.x - f.x;
-          M.key('KeyA', dx < -0.16), M.key('KeyD', dx > 0.16);
-          M.key('KeyE', !f.reel && (f.drop || Math.abs(dx) < 1.25));
-        });
-        return f.score + ' in ' + f.t.toFixed(2) + 's';
-      }, secs);
-      await part(0.42);
-      await shot('a-fly-2');
-      await part(0.9);
-      await shot('a-fly-3');
-      const r = await part(11);
-      await page.eval(async () => { M.up(); await M.run(1.4); });
-      ok('fly', await has('anatolia.fly'), r);
-      await shot('a-fly-end');
-      ok('fly lets go', await page.eval(() => !rip.screen.parts.hold), await page.eval(() => [rip.screen.me.x, rip.screen.me.y, rip.screen.me.z].map((v) => v.toFixed(1)).join())); // prettier-ignore
     },
     async tortoise() {
       await page.eval(async () => { const h = M.P.HIDE; M.put(h.x - 0.9, M.P.Y.g, h.z + 0.9, 2.4); await M.run(0.8); await M.tap('KeyE'); await M.run(1.5); }); // prettier-ignore

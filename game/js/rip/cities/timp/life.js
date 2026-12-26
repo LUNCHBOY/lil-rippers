@@ -21,7 +21,6 @@ const MAKE = {
   drip: real('timp/cave-drop', -31, HEARD.drip),
   drop: real('timp/cave-drop', -37, SOUNDS.cups),
   scree: real('timp/scree', -33),
-  mallow: real('timp/marshmallow', -30),
 };
 const attr = (g, name, a, n) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, n));
 /** a mesh of its own with its own paint. T.value: the time */
@@ -99,27 +98,21 @@ export function life(L) {
   under(L);
   butterflies(L, [[9, H[2] + 0.9, 3.4, '#ffd23e'], [14.2, H[2] + 1.0, 0.4, '#fff1d6'], [13.8, H[2] + 0.9, 7.6, '#7fb0ff'], [8.2, H[2] + 0.8, -6.6, '#ff9a4a'], [14.4, H[2] + 1.1, -8.8, '#ffd23e'], [-2.0, H[4] + 0.9, -7.2, '#fff1d6'], [-7.4, H[4] + 0.9, 13.4, '#7fb0ff'], [-26.8, H[9] + 0.8, -9.0, '#ff9a4a'], [34, 0.9, -2.6, '#ffd23e']]); // prettier-ignore
   L.sky({ n: 3, r: 26, y: 44, at: [-14, 0], c: '#6b4a52', size: 1.7 });
-  // ---- the fire: it breathes, and in the game with the marshmallows it does as it is told
+  // ---- the campfire
   const F = AT.fire.at,
-    look = { up: 0, burnt: null },
     A = L.put(flame, F),
     B = L.put(flame, F, 2.2),
-    spark = L.put((out) => { for (let i = 0; i < 8; i++) out.ball([cos(i * 2.4) * 0.12 * (1 + (i % 3)), 0.5 + i * 0.13, sin(i * 2.4) * 0.12 * (1 + (i % 2))], 0.014, { m: 'glow', c: '#ffd27a', s: null, seg: 4, rings: 3 }); }, F), // prettier-ignore
-    small = L.put((out) => out.lathe([0, 0, 0], [[0.03, 0], [0.06, 0.05], [0.03, 0.15], [0, 0.22]], { m: 'glow', c: '#ff9a3e', s: null, seg: 7 })); // prettier-ignore
-  hidden(L, look);
-  let up = 0;
+    spark = L.put((out) => { for (let i = 0; i < 8; i++) out.ball([cos(i * 2.4) * 0.12 * (1 + (i % 3)), 0.5 + i * 0.13, sin(i * 2.4) * 0.12 * (1 + (i % 2))], 0.014, { m: 'glow', c: '#ffd27a', s: null, seg: 4, rings: 3 }); }, F); // prettier-ignore
+  hidden(L);
   for (const m of [A, B, spark]) near(m, 60);
   L.each((dt, t) => {
-    up += (look.up - up) * (1 - exp(-dt * 11));
-    A.scale.set(0.85 + 0.08 * sin(t * 9) + up * 0.35, 0.72 + 0.16 * sin(t * 11) + 0.08 * sin(t * 23) + up * 1.15, 0.85 + 0.08 * cos(t * 8) + up * 0.35); // prettier-ignore
-    B.scale.set(0.7 + 0.1 * cos(t * 10), 0.6 + 0.2 * sin(t * 13 + 2) + up * 0.9, 0.7 + 0.1 * sin(t * 9));
+    A.scale.set(0.85 + 0.08 * sin(t * 9), 0.72 + 0.16 * sin(t * 11) + 0.08 * sin(t * 23), 0.85 + 0.08 * cos(t * 8)); // prettier-ignore
+    B.scale.set(0.7 + 0.1 * cos(t * 10), 0.6 + 0.2 * sin(t * 13 + 2), 0.7 + 0.1 * sin(t * 9));
     B.rotation.y = 2.2 + 0.3 * sin(t * 3);
     const k = (t * 0.55) % 1;
     spark.position.y = F[1] + k * 0.9;
     spark.scale.setScalar(1 - k * 0.7);
     spark.rotation.y = t * 0.7;
-    small.visible = !!look.burnt;
-    if (look.burnt) small.position.copy(look.burnt), small.scale.setScalar(1 + 0.3 * sin(t * 31));
   });
   // ---- goats. One looks at you as if you were the one on the ledge, two graze, one is up where nobody gets, a small one cannot stand still
   const on = (x, z) => [x, ground(x, z), z],

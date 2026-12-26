@@ -1,4 +1,4 @@
-// The six secrets of the café quarter and Xóchitl's corner.
+// The secrets of the café quarter and Xóchitl's corner.
 //   node tools/look.mjs tools/scenes/mexico-secrets.mjs --out previews/mexico        a sheet of stills: sheet-1.jpg, sheet-2.jpg
 //   PLAY=1                                                                          each secret found with real keys. Every line says ok or NOT
 import fs from 'node:fs';
@@ -80,88 +80,50 @@ async function plays({ page, shot, log }) {
       SHARDS,
     };
   });
-  if (process.env.PLAY !== 'hop') {
-    await at(plan.roof[0], plan.roof[2], 0.6, 7);
-    await page.run(0.6);
-    ok('roof', await has('mexico.roof'), await page.eval(() => rip.screen.me.y));
-    await shot('play-roof');
-    await at(plan.bread[0], plan.bread[2], plan.yaw + Math.PI);
-    await page.run(0.4);
-    await tap('KeyE');
-    await page.run(0.9);
-    ok('bread', await has('mexico.bread'));
-    await shot('play-bread');
-    await at(-0.6, -26.1, -2.5);
-    await page.run(0.4);
-    await tap('KeyE');
-    await page.run(1.4);
-    ok('kiln', await has('mexico.kiln'));
-    await shot('play-kiln');
-    for (const [x, y, z] of plan.SHARDS) await at(x + 0.3, z, 1, y), await page.run(0.7);
-    ok('tiles', await has('mexico.tiles'));
-    await at(-12.3, 0.9, Math.PI);
-    await page.run(0.8);
-    await shot('play-tiles');
-    // the round: E begins it, then somebody runs who knows the way
-    await at(0.9, 15.7, -1.834);
-    await page.run(0.4);
-    await tap('KeyE');
-    await page.run(0.4);
-    await page.eval(async () => {
-      const { Runner } = await import('/js/rip/cities/kit/line.js'), { ROUND } = await import('/js/rip/cities/mexico/lines.js'), s = rip.screen, r = (window.RUN = new Runner(ROUND)); // prettier-ignore
-      s.steer = (dt) => {
-        if (r.done) return { b: 0, mx: 0, mz: 0 };
-        const o = r.next(s.body.p, dt), d = Math.atan2(Math.sin(o.yaw - s.view.yaw), Math.cos(o.yaw - s.view.yaw)); // prettier-ignore
-        s.view.yaw += d * (1 - Math.exp(-dt * 7));
-        const e = s.view.yaw - o.yaw;
-        return { b: o.b, mx: Math.sin(e), mz: Math.cos(e) };
-      };
-    });
-    await page.run(5.2);
-    await shot('play-run-1');
-    await page.run(6.6);
-    await shot('play-run-2');
-    await page.run(2.4);
-    await shot('play-run-3');
-    await page.eval(() => (rip.screen.steer = null));
-    ok('round', await has('mexico.run'), await page.eval(() => rip.place.secrets.store.best('mexico.run')));
-    await page.run(8);
-    ok('the round lets go', await page.eval(() => !rip.screen.parts.hold));
-  }
-  // Work from the visible pools, the flag and where the player starts, as in the puzzle tests.
-  await at(1.6, 13.55, Math.PI);
+  await at(plan.roof[0], plan.roof[2], 0.6, 7);
+  await page.run(0.6);
+  ok('roof', await has('mexico.roof'), await page.eval(() => rip.screen.me.y));
+  await shot('play-roof');
+  await at(plan.bread[0], plan.bread[2], plan.yaw + Math.PI);
   await page.run(0.4);
   await tap('KeyE');
-  await page.run(0.5);
-  await shot('play-hop-1');
-  const path = await page.eval(() => {
-    const tiles = rip.scene.getObjectByName('game mexico.hop').children.map((m) => m.name);
-    const solve = (k, path, seen) => {
-      if (tiles[k] === 'chalk flag') return seen.length === tiles.length - 3 ? path : '';
-      for (const [d, key] of [[-1, 'A'], [1, 'D'], [4, 'W'], [-4, 'S']]) {
-        const i = k + d;
-        if (i < 0 || i >= tiles.length || Math.abs(i % 4 - k % 4) > 1 || seen.includes(i) || tiles[i] === 'chalk pool') continue;
-        const s = solve(i, path + key, [...seen, i]);
-        if (s) return s;
-      }
+  await page.run(0.9);
+  ok('bread', await has('mexico.bread'));
+  await shot('play-bread');
+  await at(-0.6, -26.1, -2.5);
+  await page.run(0.4);
+  await tap('KeyE');
+  await page.run(1.4);
+  ok('kiln', await has('mexico.kiln'));
+  await shot('play-kiln');
+  for (const [x, y, z] of plan.SHARDS) await at(x + 0.3, z, 1, y), await page.run(0.7);
+  ok('tiles', await has('mexico.tiles'));
+  await at(-12.3, 0.9, Math.PI);
+  await page.run(0.8);
+  await shot('play-tiles');
+  // the round: E begins it, then somebody runs who knows the way
+  await at(0.9, 15.7, -1.834);
+  await page.run(0.4);
+  await tap('KeyE');
+  await page.run(0.4);
+  await page.eval(async () => {
+    const { Runner } = await import('/js/rip/cities/kit/line.js'), { ROUND } = await import('/js/rip/cities/mexico/lines.js'), s = rip.screen, r = (window.RUN = new Runner(ROUND)); // prettier-ignore
+    s.steer = (dt) => {
+      if (r.done) return { b: 0, mx: 0, mz: 0 };
+      const o = r.next(s.body.p, dt), d = Math.atan2(Math.sin(o.yaw - s.view.yaw), Math.cos(o.yaw - s.view.yaw)); // prettier-ignore
+      s.view.yaw += d * (1 - Math.exp(-dt * 7));
+      const e = s.view.yaw - o.yaw;
+      return { b: o.b, mx: Math.sin(e), mz: Math.cos(e) };
     };
-    const k = rip.screen.me.x > 0.9 ? 2 : 1;
-    return solve(k, '', [k]);
   });
-  if (!path) return ok('valid chalk trail', false);
-  const hop = async (letter) => {
-    await tap('Key' + letter);
-    await page.run(0.12);
-  };
-  await hop('W');
-  await hop('E');
-  await shot('play-hop-undo');
-  for (const [i, key] of [...path].entries()) {
-    await hop(key);
-    if (i === 7) await shot('play-hop-2');
-  }
-  await shot('play-hop-3');
-  ok('hopscotch after undo', await has('mexico.hop'), path);
-  await page.run(2);
-  ok('lets go', await page.eval(() => !rip.screen.parts.hold));
+  await page.run(5.2);
+  await shot('play-run-1');
+  await page.run(6.6);
+  await shot('play-run-2');
+  await page.run(2.4);
+  await shot('play-run-3');
+  await page.eval(() => (rip.screen.steer = null));
+  ok('round', await has('mexico.run'), await page.eval(() => rip.place.secrets.store.best('mexico.run')));
+  await page.run(8);
+  ok('the round lets go', await page.eval(() => !rip.screen.parts.hold));
 }

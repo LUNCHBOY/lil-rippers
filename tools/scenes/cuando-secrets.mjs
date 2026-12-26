@@ -1,9 +1,9 @@
-// The six secrets of the river camp, the hidden hippo, a boat over and back, and Inonge, each done once with real keys (W, Shift, Space, Q, E, D, A).
+// The five secrets of the river camp, the hidden hippo, a boat over and back, and Inonge, each done once with real keys (W, Shift, Space, Q, E, D, A).
 // Rigged: where the player stands before each, and in `lord` the journal and how the battle ends.
-// Every line says ok or NOT.   ONLY=tree,reeds,photo,grass,hippo,goal,touchgoal,boat,hide,current,over,line,lord   Pictures: s-<what>.jpg
+// Every line says ok or NOT.   ONLY=tree,reeds,grass,hippo,boat,hide,current,over,line,lord   Pictures: s-<what>.jpg
 import { arrive } from './cuando-look.mjs';
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'tree,reeds,photo,grass,hippo,goal,boat,hide,current,over,line,lord').split(','),
+  const only = (process.env.ONLY || 'tree,reeds,grass,hippo,boat,hide,current,over,line,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -97,37 +97,6 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
       await page.eval(async () => { if (RD) await M.steer(RD, -56, 0.2, 0.5, 9, () => M.ride(RD).can); });
       await page.eval(async () => { const on = [...rip.place.secrets.rides.values()].find((q) => q.on); if (on) await M.tap('KeyE'), await M.run(0.6); }); // prettier-ignore
     },
-    async photo() {
-      await page.eval(async () => {
-        const [x, , z] = M.P.HIDDEN['cuando.photo'].at;
-        M.put(x, 0, z, -Math.PI / 2);
-        await M.run(0.5), await M.tap('KeyE'), await M.run(0.4);
-        const before = rip.screen.parts.hold.api;
-        for (let i = 0; i < 3; i++) await M.tap('KeyE');
-        if (!before.over || before.won) throw new Error('three identical exposures');
-        await M.run(0.35), await M.tap('KeyE'), await M.run(0.2);
-      });
-      await shot('s-photo');
-      const r = [];
-      for (const [y, p] of [[-2.32, -0.08], [-2.57, -0.07], [-2.825, 0.055]]) {
-        if (await has('cuando.photo')) break;
-        r.push(await page.eval(async ([y, p]) => {
-          const a = rip.screen.parts.hold.api.root.userData.album;
-          await M.run(2, () => {
-            const dy = y - a.yaw, dp = p - a.pitch;
-            M.key('KeyA', dy > 0.006), M.key('KeyD', dy < -0.006);
-            M.key('KeyW', dp > 0.005), M.key('KeyS', dp < -0.005);
-            return Math.abs(dy) <= 0.006 && Math.abs(dp) <= 0.005;
-          });
-          M.up(), await M.run(0.16);
-          return a.fresh.join('+');
-        }, [y, p]));
-        await shot('s-group-' + r.length);
-        await page.eval(async () => { await M.tap('KeyE'); await M.run(0.25); });
-      }
-      ok('photo after retry', await has('cuando.photo'), r.join(' / '));
-      await page.run(2);
-    },
     async grass() {
       const r = await page.eval(async () => {
         const out = [];
@@ -219,64 +188,6 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
       }, west);
       await shot('s-back');
       ok('back', east.ashore && east.n === 4, JSON.stringify(east));
-    },
-    async touchgoal() {
-      const r = await page.eval(async () => {
-        const [x, , z] = M.P.BALL, [gx, , gz] = M.P.GOAL;
-        M.put(x + 0.42, 0, z, -Math.PI / 2);
-        await M.run(0.55), await M.tap('KeyE'), await M.run(0.45);
-        const g = rip.screen.parts.hold.api.root.userData.shots;
-        let taps = 0;
-        await M.run(13, () => {
-          if (g.over) return true;
-          if (g.flight || g.age < 0.2 || Math.abs(g.tx - g.keeper) < 0.84) return;
-          const p = rip.cam.position.clone().set(gx + 0.06, g.ty, gz - g.tx).project(rip.cam);
-          const px = (p.x + 1) * innerWidth / 2, py = (1 - p.y) * innerHeight / 2;
-          const e = document.elementFromPoint(px, py);
-          for (const type of ['pointerdown', 'pointerup']) e.dispatchEvent(new PointerEvent(type, {
-            bubbles: true, cancelable: true, button: 0, pointerType: 'touch', pointerId: taps + 42, clientX: px, clientY: py,
-          }));
-          taps++;
-        });
-        return [g.goals, taps, g.points];
-      });
-      ok('goal via taps', r[0] === 4 && r[1] === 4 && r[2] === 600, r.join(' / '));
-      await page.run(1.2);
-    },
-    async goal() {
-      const first = await page.eval(async () => {
-        const [x, , z] = M.P.BALL;
-        M.put(x + 0.42, 0, z, -Math.PI / 2);
-        await M.run(0.55), await M.tap('KeyE'), await M.run(0.85);
-        return rip.screen.parts.hold?.id;
-      });
-      ok('practice starts', first === 'cuando.penalties', first);
-      if (first !== 'cuando.penalties') return;
-      await shot('s-goal');
-      const retry = await page.eval(async () => {
-        const game = rip.screen.parts.hold, previous = game.api;
-        M.key('KeyE', true);
-        await M.run(14, () => previous.over);
-        M.up(), await M.run(0.5);
-        await M.tap('KeyE'), await M.run(0.55);
-        return previous.over && !previous.won && game.api !== previous && game.api?.root.userData.shots.n === 0;
-      });
-      ok('held button loses, fresh press retries', retry);
-      const r = await page.eval(async () => {
-        const g = rip.screen.parts.hold.api.root.userData.shots;
-        await M.run(28, () => {
-          if (g.over || !rip.screen.parts.hold) return true;
-          const dx = g.tx - g.x, dy = g.ty - g.y;
-          M.key('KeyD', dx > 0.06 && !g.flight), M.key('KeyA', dx < -0.06 && !g.flight);
-          M.key('KeyW', dy > 0.06 && !g.flight), M.key('KeyS', dy < -0.06 && !g.flight);
-          M.key('KeyE', !g.flight && Math.hypot(dx, dy) < 0.15 && Math.abs(g.keeper - g.x) > 0.85);
-        });
-        M.up();
-        return [g.goals, g.n];
-      });
-      await shot('s-goal-result');
-      await page.run(1.2);
-      ok('practice', r[0] === 4 && await page.eval(() => !rip.screen.parts.hold), r.join(' in '));
     },
     async boat() {
       const r = await page.eval(async () => { const [x, , z] = M.P.HIDDEN['cuando.boat'].at; M.put(x - 0.7, 0, z - 0.5, 0.9); await M.run(0.6); const w = rip.screen.near?.words; await M.tap('KeyE'); await M.run(1.6); return w; }); // prettier-ignore

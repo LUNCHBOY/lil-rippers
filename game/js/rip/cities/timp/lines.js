@@ -1,6 +1,6 @@
 // Ways over the mountain that never stop. How to read them: kit/line.js. tests/city-timp.test.mjs runs every one of them.
 import { H, onSlope } from './beds.js';
-import { HIDDEN, SIT } from './hidden.js';
+import { HIDDEN } from './hidden.js';
 import { under } from './plan.js';
 import { WALK, STONES, POOL, CLEFT } from './cave.js';
 const [, , Y2, , , , Y6, , , Y9] = H;
@@ -59,6 +59,5 @@ export const SECRETS = {
   'timp.slide': { at: HIDDEN['timp.slide'].from },
   // the mountain is too large for the test that walks everywhere: it gives up before it comes to the creek
   'timp.meadow': { ways: { 0: [[40.4, 10.6, 0], [[34.6, 7.4, 0], [32.2, 0.5, 0], [33.4, -3.0, 0]]], 3: UP } }, // prettier-ignore
-  'timp.camp': { way: [[33.4, 9.9, 0], [[32.6, 9.6, 0], [SIT[0], SIT[2], 0]]] }, // prettier-ignore
   'timp.hut': { way: [[0.2, 11, H[4]], [[-2.6, 15.0, H[4]], [-6.6, 13.2, H[4]], [-8.6, 11.0, H[4]], [-9.6, 9.3, H[4]]]] }, // prettier-ignore
 };

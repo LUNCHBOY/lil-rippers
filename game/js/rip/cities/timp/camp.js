@@ -100,7 +100,7 @@ export function fire(out) {
   for (const [a, c] of [[0.3, '#5f3a34'], [1.5, '#6f4538'], [2.6, '#4f2f34']]) out.rod([cos(a) * 0.46, 0.08, sin(a) * 0.46], [-cos(a) * 0.3, 0.3, -sin(a) * 0.3], 0.06, W(c, { seg: 6 })); // prettier-ignore
   for (let i = 0; i < 9; i++) { const a = i * 2.4; out.ball([cos(a) * 0.05 * i * 0.9, 0.06, sin(a) * 0.05 * i * 0.9], 0.055, { m: 'glow', c: ['#ff7a2e', '#ffb03e', '#e8452c'][i % 3], s: null, seg: 5, rings: 3 }); } // prettier-ignore
   pool(out, 0, 0.03, 0, 2.7, 2.4, { a: 0.42, c: '#ff9a4a' });
-  // the pot hangs from one iron post on the far side: whoever roasts a marshmallow (secrets.js) has nothing of it before their eyes
+  // The pot hangs from the post on the far side.
   out.rod([-0.8, 0, 0.45], [-0.76, 1.08, 0.42], 0.022, W('#3a3048', { seg: 5 }));
   out.rod([-0.79, 1.05, 0.44], [-0.3, 1.0, 0.14], 0.018, W('#3a3048', { seg: 5 }));
   out.rod([-0.77, 0.74, 0.43], [-0.55, 1.02, 0.295], 0.012, T('#3a3048', { seg: 4 }));

@@ -1,5 +1,5 @@
-// The four secrets of the house, without a page: the marbles, the moon and the socks can be reached, the highest place is climbed with the real
-// movement and nobody finds a higher one, and the rolling basket rewards leading the throw.   SHOW=1 prints the numbers
+// The three secrets of the house, without a page: the marbles, the moon and the socks can be reached, the highest place is climbed with the real
+// movement and nobody finds a higher one.   SHOW=1 prints the numbers
 import assert from 'node:assert/strict';
 import { Physics } from '../game/js/physics.js';
 import { TICK } from '../game/js/sim/sim.js';
@@ -10,14 +10,14 @@ import { fit } from '../game/js/rip/roam/near.js';
 import { dice } from '../game/js/map/shape.js';
 import { EDGE, F, LAND } from '../game/js/rip/home/plan.js';
 import { furnish, SURF, SPAWN, PATHS } from '../game/js/rip/home/rooms.js';
-import { MARBLES, HIGH, MOON, SOCK, Toss, WIN } from '../game/js/rip/home/hidden.js';
+import { MARBLES, HIGH, MOON, SOCK } from '../game/js/rip/home/hidden.js';
 import { at } from '../game/js/rip/secrets/index.js';
 const { hypot, atan2, abs, min, max } = Math,
   { col, more, rooms } = furnish(),
   place = { name: 'home', surf: SURF, col, more, dyn: [], edge: EDGE, spawn: SPAWN, low: -2 },
   phys = new Physics(place, []),
   show = (...a) => process.env.SHOW && console.log(...a);
-assert.deepEqual(at('home').map((s) => s.id), ['home.sock', 'home.marbles', 'home.high', 'home.nook']); // prettier-ignore
+assert.deepEqual(at('home').map((s) => s.id), ['home.marbles', 'home.high', 'home.nook']); // prettier-ignore
 const names = Object.values(rooms).flatMap((r) => r.live.map((l) => l.name));
 for (const n of ['marble0', 'marble1', 'marble2', 'marble3', 'marble4', 'laundry', 'socks', 'cap', 'stars'])
   assert.equal(names.filter((k) => k === n).length, 1, `${n} is there once`);
@@ -82,36 +82,4 @@ starts.forEach(([x, z, y], n) => {
 });
 show('highest', high.map((v) => v.toFixed(2)).join(' '), 'the cabinet', HIGH.at[1].toFixed(2));
 assert.ok(high[0] < HIGH.at[1] + 0.02, `somebody stands higher: ${high.map((v) => v.toFixed(2))}`);
-// The same visible pass works at different refresh rates. No input has
-// to be timed against a charge or an animation. Introduce aiming error.
-for (const hz of [20, 30, 60, 144]) {
-  const g = new Toss(), dt = 1 / hz;
-  let cooldown = 0;
-  for (let i = 0; i < hz * 14 && !g.over; i++) {
-    const target = g.speed > 0 ? 0.25 : -0.25;
-    g.steer(abs(target - g.side) > 0.06 ? Math.sign(target - g.side) : 0, dt);
-    cooldown -= dt;
-    if (cooldown <= 0 && abs(g.basket + g.speed * 0.34 - g.side) < 0.05) {
-      g.press();
-      cooldown = 0.5;
-    }
-    g.step(dt);
-  }
-  assert.ok(g.inside >= WIN, 'leading a pass wins at ' + hz);
-  show('Laundry Day', hz, g.inside, g.best);
-}
-// Repeated taps from a parked aim, even at a favorable phase, rarely win.
-let blind = 0, tried = 0;
-for (const side of [-0.73, -0.3, 0, 0.3, 0.73]) for (let rate = 3; rate <= 85; rate++) {
-  const g = new Toss();
-  g.side = side;
-  for (let i = 0; i < 14 * 60 && !g.over; i++) {
-    if (!(i % rate)) g.press();
-    g.step(1 / 60);
-  }
-  blind += +(g.inside >= WIN);
-  tried++;
-}
-show('Laundry Day · fixed taps', blind, 'of', tried);
-assert.ok(blind / tried < 0.04);
 console.log('ok');

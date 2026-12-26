@@ -27,7 +27,7 @@ export default async ({ page, shot, wait, log }) => {
     await wait(500);
   };
   await come();
-  if (part.includes('secrets') || part.includes('dig')) {
+  if (part.includes('secrets')) {
     const P = await page.eval(async () => {
       const p = await import('/js/rip/cities/orem/places.js'), { G, BENCHES } = await import('/js/rip/cities/orem/plan.js'); // prettier-ignore
       return {
@@ -35,10 +35,8 @@ export default async ({ page, shot, wait, log }) => {
         RUN: p.RUN,
         benches: p.SCARVES.map((i) => BENCHES[i]),
         cart: G.closed.at,
-        dig: G.at('bones', -1.95, -0.95),
       };
     });
-    if (part.includes('secrets')) {
     // ---- the mitten
     await page.run(2);
     await at(P.MITTEN[0] - 0.05, P.MITTEN[2] + 1.0, Math.PI);
@@ -104,70 +102,8 @@ export default async ({ page, shot, wait, log }) => {
     );
     await shot('run-there');
     await page.run(7);
-    }
-    await at(P.dig[0], P.dig[2] - 0.1, 0, 0.1);
-    await page.run(0.5);
-    await tap('KeyE');
-    await page.run(0.6);
-    if (!await page.eval(() => rip.screen.parts.hold?.id === 'orem.dig')) {
-      await tap('KeyE');
-      await page.run(0.6);
-    }
-    await shot('dig-0');
-    // Scrape one spot and run out the clock. Retry from the round, then sweep the actual outline.
-    await tap('KeyE');
-    await page.run((await page.eval(() => rip.scene.getObjectByName('the dig').userData.now()[0].limit)) + 0.35);
-    await shot('dig-lost');
-    ok('single scrape loses', await page.eval(() => !!document.querySelector('.round') && !!rip.screen.parts.hold?.bye));
-    await tap('KeyE');
-    await page.run(0.6);
-    await shot('dig-1');
-    const r = await page.eval(async () => {
-      const now = rip.scene.getObjectByName('the dig').userData.now, down = {};
-      const key = (code, on) => {
-        if (!!down[code] === on) return;
-        down[code] = on;
-        dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true }));
-      };
-      const strokes = [
-        { rake: [[-0.49,0.06],[0,0],[0.46,-0.11],[0.46,0.12],[0.1,0]],
-          brush: [[0.48,-0.2],[0.16,-0.02],[0.46,0],[0.14,0],[0.44,0.2],[0.12,0],[0.02,-0.04],[-0.5,0.02],[-0.47,0.11],[0.13,0.04]] },
-        { rake: [[-0.38,0.15],[-0.1,0.12],[0.12,0.02],[0.43,-0.26]],
-          brush: [[0.1,-0.02],[-0.18,0.09],[-0.41,0.12],[-0.4,0.21],[-0.14,0.16],[0.11,0.08],[0.32,-0.12]] },
-        { rake: [[-0.45,0.04],[0,-0.09],[0.47,0.04],[0.44,-0.11],[0,-0.19],[-0.36,-0.12]],
-          brush: [[-0.4,0.1],[-0.33,-0.14],[-0.16,-0.2],[-0.19,0.04],[0.02,0],[0.09,-0.24],[0.3,-0.2],[0.23,0.04],[0.44,0.1],[0.51,-0.14],[0.44,0.11],[0,0],[-0.43,0.1]] },
-      ];
-      const [D] = now();
-      // Fit the three silhouettes to the dark pixels in the top layer.
-      const { Dust } = await import('/js/rip/cities/orem/dust.js');
-      let shape, side;
-      for (let k = 0; k < 3; k++) for (const t of [-1, 1]) {
-        const surface = new Dust(k, t).sand;
-        if (D.sand.every((v, i) => (v < 1) === (surface[i] < 1))) shape = k, side = t;
-      }
-      window.traceTool = async (tool) => {
-        let frames = 0;
-        key('KeyE', tool === 'rake');
-        for (const [u, v] of strokes[shape][tool]) {
-          while (!D.won && !D.lost && frames++ < 14 * 60) {
-            const [, x, z] = now(), a = u * side - x, b = v - z;
-            key('KeyD', a > 0.015); key('KeyA', a < -0.015); key('KeyS', b > 0.015); key('KeyW', b < -0.015);
-            if (Math.max(Math.abs(a), Math.abs(b)) <= 0.015) break;
-            rip.step(1 / 60);
-            if (frames % 24 === 0) await new Promise((r) => setTimeout(r));
-          }
-        }
-        for (const k in down) key(k, false);
-        return { shape, side, frames, free: D.free, scratches: D.marks.length };
-      };
-      return traceTool('rake');
-    });
-    await shot('dig-raked');
-    const q = await page.eval(() => traceTool('brush'));
-    await shot('dig-won');
-    ok('dig after retry', await has('orem.dig'), JSON.stringify([r, q]));
     await shot('after');
-    log('all six:', await page.eval(() => Object.keys(rip.save.data.finds).join(' ')));
+    log('secrets:', await page.eval(() => Object.keys(rip.save.data.finds).join(' ')));
   }
   if (part.includes('dale')) {
     await page.eval(async () => {

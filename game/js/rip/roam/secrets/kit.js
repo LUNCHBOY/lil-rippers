@@ -1,4 +1,4 @@
-// The secrets of a place, and what one rides on in it: L.find, L.climb, L.gather, L.course, L.game, L.ride. docs/notes/secrets.md has an example
+// The secrets of a place, and what one rides on in it: L.find, L.climb, L.gather, L.course, L.ride. docs/notes/secrets.md has an example
 // of each, docs/SECRETS.md the why. A found secret gives nothing: it opens one thing in the shop.
 //
 //   const L = new Secrets({ app, name, group, touch, model, play })      cities/kit/life.js and the alley do this for you
@@ -12,10 +12,9 @@ import { secret } from '../../secrets/index.js';
 import { Store } from './store.js';
 import { Moment } from './moment.js';
 import { Course } from './course.js';
-import { Game } from './game.js';
 import { Ride } from './ride.js';
 /** the calls a place gets */
-export const CALLS = ['find', 'climb', 'gather', 'course', 'game', 'ride'];
+export const CALLS = ['find', 'climb', 'gather', 'course', 'ride'];
 const { hypot, abs } = Math;
 const NONE = { count() {}, time() {}, score() {}, end() {}, close() {}, goal() {}, note() {}, controls() {}, mark() {} };
 export class Secrets {
@@ -58,7 +57,7 @@ export class Secrets {
   tally(o) {
     return this.ui?.tally?.(this.app, o) || NONE;
   }
-  /** the body is glad. On a ride and in a game it has its hands full */
+  /** the body is glad. On a ride it has its hands full */
   cheer(name = 'pump', secs = 1.2) {
     const b = this.screen?.body;
     if (b && !b.me.pose) b.a.emote(name, secs);
@@ -167,13 +166,6 @@ export class Secrets {
     const c = new Course(this, id, o);
     this.list.push(c);
     return c;
-  }
-  game(id, o) {
-    // Practice games have a session score but no entry in the travel journal.
-    if (!o.practice) known(id, 'game');
-    const g = new Game(this, id, o);
-    this.list.push(g);
-    return g;
   }
   ride(id, o) {
     const r = new Ride(this, id, o);

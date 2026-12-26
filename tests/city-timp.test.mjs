@@ -6,9 +6,8 @@ import { CITY } from '../game/js/rip/cities/timp/map.js';
 import { SIGNS } from '../game/js/rip/cities/timp/signs.js';
 import { TRAIL, walk } from '../game/js/rip/cities/timp/plan.js';
 import { LINES, WAYS, CAVES, SECRETS } from '../game/js/rip/cities/timp/lines.js';
-import { HIDDEN, ROAST, Roast } from '../game/js/rip/cities/timp/hidden.js';
+import { HIDDEN } from '../game/js/rip/cities/timp/hidden.js';
 import { Slide, lane, fork, LIMIT, FINISH } from '../game/js/rip/cities/timp/slalom.js';
-import { dice } from '../game/js/map/shape.js';
 import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 const t = Date.now(),
   up = TRAIL.slice(1).map(([x, z]) => [x, z, walk(x, z)]),
@@ -73,34 +72,4 @@ for (const first of [-1, 1]) for (let frames = 6; frames <= 120; frames++) {
     g.step(1 / 60, direction * Math.SQRT1_2, Math.SQRT1_2);
   }
   assert.ok(!g.won, 'fixed turns cannot keep up with the fox');
-}
-// Wait for the food, then turn it. Allow a human delay between tending
-// adjacent sticks, including when two of them are ready at once.
-function camp(seed, hz, style) {
-  const g = new Roast(dice(seed)), input = dice(seed + 35);
-  g.step(5);
-  assert.equal(g.slots[0].heat, 0);
-  assert.equal(g.act(0), 'start');
-  let next = 0, j = 0;
-  for (let i = 0; i < hz * 42 && !g.over; i++) {
-    if (i >= next) {
-      let n = -1;
-      if (style === 'watch') n = g.slots.findIndex(s => s && !s.result && s.heat >= 1.1);
-      if (style === 'mash') n = j++ % 3;
-      if (style === 'one') n = g.slots[0]?.heat >= 1.07 ? 0 : -1;
-      if (n >= 0) {
-        const result = g.act(n);
-        if (result === 'flip') assert.equal(g.slots[n].face, 1);
-        next = i + Math.ceil(input.in(0.16, 0.27) * hz);
-      }
-    }
-    g.step(1 / hz);
-  }
-  assert.ok(g.over);
-  return g.n >= ROAST.want;
-}
-for (const hz of [20, 60, 144]) {
-  const wins = style => Array.from({length: 60}, (_, i) => camp(37 * i, hz, style)).filter(Boolean).length;
-  assert.ok(wins('watch') >= 55);
-  for (const play of ['one', 'mash', 'idle']) assert.equal(wins(play), 0);
 }

@@ -1,8 +1,8 @@
-// The six secrets of the mountain, the marmot, the ways down and Ruth, each done once with real keys (W, Shift, Space, Q, E, D, A). The player is
-// only put down beside each of them. Every line says ok or NOT.   ONLY=summit,slide,camp,meadow,tent,hut,marmot,line,lord   Pictures: s-<what>.jpg
+// The secrets of the mountain, the marmot, the ways down and Ruth, each done once with real keys (W, Shift, Space, Q, E, D, A). The player is
+// only put down beside each of them. Every line says ok or NOT.   ONLY=summit,slide,meadow,tent,hut,marmot,line,lord   Pictures: s-<what>.jpg
 import { arrive } from './timp-look.mjs';
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'summit,slide,camp,meadow,tent,hut,marmot,line,lord').split(','),
+  const only = (process.env.ONLY || 'summit,slide,meadow,tent,hut,marmot,line,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -38,7 +38,6 @@ export default async ({ page, shot, wait, log }) => {
       rest = () => new Promise((r) => setTimeout(r));
     window.M = {
       P, H, Y, G, key, up,
-      game: () => { let g; rip.scene.traverse((o) => o.userData.game && (g = o.userData.game)); return g; },
       put(x, y, z, yaw = 0) { rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), (rip.screen.view.pitch = 0), rip.screen.view.snap(); },
       async run(secs, each) { for (let i = 0; i < secs * 60; i++) { if (each?.(i / 60)) return i / 60; rip.step(1 / 60); if (i % 20 === 19) await rest(); } return secs; },
       async tap(c) { key(c, true), await M.run(0.1), key(c, false), await M.run(0.05); },
@@ -146,38 +145,6 @@ export default async ({ page, shot, wait, log }) => {
       });
       ok('slide lets go', released);
       await page.run(0.4);
-    },
-    async camp() {
-      await page.eval(async () => { M.put(...M.H.SIT, M.H.YAW); await M.run(0.5); await M.tap('KeyE'); await M.run(1.2); });
-      await shot('s-camp');
-      const r = await page.eval(async () => {
-        const { g } = M.game();
-        M.up();
-        await M.tap('KeyE');
-        const t = await M.run(35, () => {
-          const hit = g.slots.findIndex(s => s && !s.result && s.heat > 1.09);
-          for (let i = 0; i < 3; i++) M.key('Digit' + (i + 1), i === hit);
-          return g.done >= 2;
-        });
-        M.up();
-        return t;
-      });
-      await shot('s-camp-turn');
-      await page.eval(async () => {
-        const { g } = M.game();
-        await M.run(30, () => {
-          const hit = g.slots.findIndex(s => s && !s.result && s.heat > 1.09);
-          for (let i = 0; i < 3; i++) M.key('Digit' + (i + 1), i === hit);
-          return g.over;
-        });
-        M.up();
-      });
-      await page.run(0.3);
-      await shot('s-camp-2');
-      await page.run(9);
-      ok('camp', await has('timp.camp'), r);
-      await page.eval(() => M.run(30, () => !rip.screen.parts.hold));
-      ok('camp lets go', await page.eval(() => !rip.screen.parts.hold));
     },
     async meadow() {
       const r = await page.eval(async () => {

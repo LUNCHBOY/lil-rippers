@@ -1,8 +1,7 @@
-// What is hidden in the mall: docs/notes/secrets.md. Names and hints: rip/secrets/orem.js. The dig is in dig.js.
+// What is hidden in the mall: docs/notes/secrets.md. Names and hints: rip/secrets/orem.js.
 import { HUE, tone, flat } from '../kit/draw.js';
 import { twist } from './things.js';
 import { face } from './hall.js';
-import { dig } from './dig.js';
 import { G, BENCHES } from './plan.js';
 import { HAT, MITTEN, SCARVES, RUN } from './places.js';
 const { PI, sin, cos, max, min } = Math,
@@ -106,5 +105,4 @@ export function hidden(L) {
       L.swing(hop, dt, 40, 3), (m.position.y = MITTEN[1] + max(0, hop.a)), (m.rotation.x = -1.45 + max(0, hop.a) * 3)
     ),
   );
-  dig(L);
 }

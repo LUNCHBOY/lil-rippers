@@ -348,7 +348,7 @@ export function left(out) {
     q.box([0, 0.15, 0], [0.44, 0.28, 0.13], W(HUE.red)), flat(q, rect(-0.19, 0.05, 0.02, 0.25), 0.07, POST3), flat(q, rect(0.06, 0.17, 0.19, 0.25), 0.07, C.white), flat(q, disc(0.125, 0.1, 0.035, 9), 0.07, HUE.butter), q.rod([0.18, 0.28, 0], [0.34, 0.72, -0.04], 0.007, S('#8a7f92', { seg: 4 })); // prettier-ignore
   });
   // ---- a board that has just been in the water, and the prints of who carried it
-  // the board at the water is one that can be taken: secrets.js
+  boardUp(out, 7.35, sandAt(7.35, -9.9), -9.9, 0.3, 2.3, [HUE.cream, HUE.red, C.teal], { lean: -0.06, s: null });
   tracks(out, [
     [6.4, -10.0],
     [6.0, -7.4],

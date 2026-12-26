@@ -25,8 +25,6 @@ const { sin, exp, max, min, hypot } = Math,
   BEHIND = (h) => 1.5 + 0.95 * h;
 // Where every breaker is and how far the water has run up is the same for a whole column of the picture's sand: it is worked out here, once for every
 // frame, at COLS places along the beach, and the graphics card looks it up in a strip of COLS by 4 points. Fine near you, coarse far off: x = 40 u / (1 - |u|)
-/** k 1: as it is, 0: no breakers. Lower while somebody rides a wave of their own, see wave.js */
-const CALM = { k: 1 };
 const COLS = 384,
   bend = (x) => 1.3 * sin(x * 0.085 + 0.6) + 0.9 * sin(x * 0.031 + 2),
   XS = Array.from({ length: COLS }, (_, i) => { const u = min(0.94, max(-0.94, ((i + 0.5) / COLS) * 2 - 1)); return (40 * u) / (1 - Math.abs(u)); }), // prettier-ignore
@@ -38,9 +36,9 @@ const COLS = 384,
       n = Math.floor(q) + k * 7,
       side = 0.7 + 0.3 * sin(x * 0.055 + n * 2.4);
     to[i] = ROLL.far + (ROLL.near - ROLL.far) * f + bend(x) + 0.7 * sin(x * 0.21 + n * 1.7);
-    to[i + 1] = CALM.k * 1.75 * big(n) * side * step(0, 0.34, f) * (1 - step(0.82, 1, f));
+    to[i + 1] = 1.75 * big(n) * side * step(0, 0.34, f) * (1 - step(0.82, 1, f));
     to[i + 2] = f;
-    to[i + 3] = CALM.k * step(0.58, 0.8, f + 0.2 * sin(x * 0.075 + n * 3.1));
+    to[i + 3] = step(0.58, 0.8, f + 0.2 * sin(x * 0.075 + n * 3.1));
     return to;
   },
   /** the waves of sines along the beach only change when a breaker begins anew, every 27 s: kept for all COLS places, so that a frame has only a few
@@ -63,9 +61,9 @@ const COLS = 384,
         f = fract(q);
       const { off, high, late } = row(k, Math.floor(q) + k * 7),
         go = 30 + (ROLL.near - ROLL.far) * f,
-        up = CALM.k * step(0, 0.34, f) * (1 - step(0.82, 1, f));
+        up = step(0, 0.34, f) * (1 - step(0.82, 1, f));
       for (let i = 0, j = k * COLS * 4; i < COLS; i++, j += 4)
-        (to[j] = off[i] + go), (to[j + 1] = high[i] * up), (to[j + 2] = f), (to[j + 3] = CALM.k * step(0.58, 0.8, f + late[i])); // prettier-ignore
+        (to[j] = off[i] + go), (to[j + 1] = high[i] * up), (to[j + 2] = f), (to[j + 3] = step(0.58, 0.8, f + late[i])); // prettier-ignore
       q -= 0.93;
       f = fract(q);
       const { far } = wash(k, Math.floor(q) + k * 7),
@@ -304,8 +302,6 @@ export function beach() {
   return {
     mesh,
     tick,
-    calm: (k) => (CALM.k = k),
-    still: () => CALM.k,
     /** breaker k at x: [its crest, how high, how far on its way 0..1, how much of it has broken]. t: the clock of tick() */
     crest: (x, k, t, to) => wave(x, k, t, to),
     /** k: how much of a ring there is, 0 none */
@@ -321,6 +317,6 @@ export function beach() {
       }
       return y + 0.05 * sin(x * 0.3 + t * 0.7) * (1 - step(-30, -16, z));
     },
-    drop: () => ((CALM.k = 1), g.dispose(), m.dispose(), noise.dispose(), net.dispose(), roll.dispose()),
+    drop: () => (g.dispose(), m.dispose(), noise.dispose(), net.dispose(), roll.dispose()),
   };
 }

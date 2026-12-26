@@ -1,5 +1,5 @@
 // The old port of Marseille without a page: nothing broken, nobody in a wall, one can walk and climb everywhere, everything hidden can be reached,
-// the ferry comes and goes, and the boules roll as boules do.
+// and the ferry comes and goes.
 import assert from 'node:assert/strict';
 import { check } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/marseille/map.js';
@@ -8,7 +8,6 @@ import { SIGNS } from '../game/js/rip/cities/marseille/signs.js';
 import { HIDDEN } from '../game/js/rip/cities/marseille/hidden.js';
 import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 import { start, sail, ashore, call } from '../game/js/rip/cities/marseille/crossing.js';
-import { Field, BASE } from '../game/js/rip/cities/marseille/field.js';
 const t = Date.now(),
   r = check(CITY, { show: process.env.SHOW, ways: WAYS, lines: LINES, wander: +(process.env.WANDER || 10) }),
   { bad, got, text, outs } = r;
@@ -35,20 +34,3 @@ assert.ok(wet > 60 * 15);
 while (!(q.wait > 0 && q.side === 0)) sail(q, s, 1 / 60, 0);
 assert.equal(call(q, 0), false);
 assert.equal(call(q, 1), true);
-// Aim is the promised resting spot for a clear roll. The ball moves immediately, even on a coarse frame.
-for (const hz of [20, 60, 144]) for (const side of [-1, 1]) {
-  const f = new Field(() => 0.5);
-  f.aim(side, 0, 0.92);
-  const b = f.throw();
-  assert.equal(b.z, BASE);
-  f.step(1 / hz);
-  assert.ok(b.z < BASE);
-  while (f.step(1 / hz));
-  assert.ok(Math.hypot(f.x - b.x, f.z - b.z) < 1e-5);
-  assert.equal(f.points(), 0);
-}
-const headOn = new Field();
-headOn.aim(0, -1, 2);
-headOn.throw();
-while (headOn.step(1 / 30));
-assert.ok(headOn.out && headOn.over, 'the jack cannot leave the circle');

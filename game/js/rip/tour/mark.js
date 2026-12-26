@@ -12,7 +12,6 @@ const pen = (d) => `<svg viewBox="0 0 48 48"><path fill="none" stroke="#6a5f8a" 
 export const KIND = {
   climb: pen('M15 44L18 5M31 44L29 5M17 14H30M16.500 22H30.500M16 30H31M15.500 38H31.500'), // a ladder
   course: pen('M10 45L13 4M13 6C20 2 27 11 38 6L36 24C27 29 20 20 11.500 24M22 5L21 24M30 8L28.500 26'), // a flag
-  game: pen('M24 7A17 17 0 1 0 24.100 7M24 15A9 9 0 1 0 24.100 15M23 24H25M24 24L40 8M40 8L36 8M40 8L40 12'), // something to aim at
   gather: pen('M8 21H40L36 43H12ZM12 21C14 3 34 3 36 21M17 27L18 37M24 27V37M31 27L30 37'), // a basket
   find: pen('M20 6A14 14 0 1 0 20.100 6M30 30L43 43M13 17C14 13 17 11 20 11'), // a glass
 };

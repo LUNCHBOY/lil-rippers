@@ -1,8 +1,8 @@
-// The six secrets of Leshan, the macaque and the Riplord, each done once with real keys (W, Shift, Space, Q, E).
-// Every line says ok or NOT.   ONLY=bells,lotus,stone,path,run,tea,macaque,lord   Pictures: s-<what>.jpg
+// The secrets of Leshan, the macaque and the Riplord, each done once with real keys (W, Shift, Space, Q, E).
+// Every line says ok or NOT.   ONLY=bells,lotus,stone,path,run,macaque,lord   Pictures: s-<what>.jpg
 import { arrive } from './leshan-look.mjs';
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'bells,lotus,stone,path,run,tea,macaque,lord').split(','),
+  const only = (process.env.ONLY || 'bells,lotus,stone,path,run,macaque,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -36,7 +36,6 @@ export default async ({ page, shot, wait, log }) => {
       rest = () => new Promise((r) => setTimeout(r));
     window.M = {
       P, Y, key, up,
-      game: () => { let g; rip.scene.traverse((o) => o.name === 'game leshan.tea' && (g = o.userData.game)); return g; },
       put(x, y, z, yaw = 0) { rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), (rip.screen.view.pitch = 0), rip.screen.view.snap(); },
       async run(secs, each) { for (let i = 0; i < secs * 60; i++) { if (each?.(i / 60)) return i / 60; rip.step(1 / 60); if (i % 20 === 19) await rest(); } return secs; },
       async tap(c) { key(c, true), await M.run(0.1), key(c, false), await M.run(0.05); },
@@ -144,47 +143,6 @@ export default async ({ page, shot, wait, log }) => {
         ok('turns ' + (touch ? 'touch' : 'keys'), !!r, r);
         await page.run(5.2);
       }
-    },
-    async tea() {
-      await page.eval(async () => { const [x, y, z] = M.P.POUR.at; M.put(x, y, z, Math.PI / 2); await M.run(0.8); await M.tap('KeyE'); await M.run(1.4); }); // prettier-ignore
-      await shot('s-tea');
-      await page.eval(async () => {
-        const old = M.game();
-        M.key('KeyE', true);
-        rip.step(1 / 60);
-        if (!old.run.visible || !old.pour.lost) throw Error('Pour did not start this frame');
-        M.up();
-        rip.step(1 / 60);
-        if (old.run.visible || old.pour.runs) throw Error('Pour did not stop this frame');
-        M.key('KeyE', true);
-        await M.run(3, () => old.pour.over);
-        M.up();
-        await M.run(0.45);
-        await M.tap('KeyE');
-        const { pour: f, ring } = M.game();
-        if (f === old.pour || f.t) throw Error('Pour retry');
-        M.fill = async stop => {
-          await M.run(16, () => {
-            if (f.over || f.full >= stop) return true;
-            const c = f.cups.find(c => c.fill < 1), x = c.x - f.x, z = c.z - f.z;
-            M.key('KeyD', x > 0.025);
-            M.key('KeyA', x < -0.025);
-            M.key('KeyW', z < -0.025);
-            M.key('KeyS', z > 0.025);
-            M.key('KeyE', Math.hypot(x, z) < 0.078);
-            if (ring.position.x !== f.x || ring.position.z !== f.z) throw Error('Aim drift');
-          });
-          M.up();
-          return [f.full, f.lost, f.t];
-        };
-        await M.fill(1);
-      });
-      await shot('s-tea-half');
-      const r = await page.eval(() => M.fill(4));
-      await shot('s-tea-end');
-      await page.run(2);
-      ok('tea', await has('leshan.tea'), r);
-      ok('tea lets go', await page.eval(() => !rip.screen.parts.hold));
     },
     async macaque() {
       const r = await page.eval(async () => { const h = M.P.HIDE; M.put(h.x - 0.75, M.P.Y.t, h.z + 0.7, Math.atan2(0.75, -0.7)); await M.run(0.9); const n = rip.screen.near; return JSON.stringify(n && { id: n.id, kind: n.kind, words: n.words }); }); // prettier-ignore

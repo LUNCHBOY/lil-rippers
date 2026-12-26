@@ -2,11 +2,8 @@
 //   const life = new Life(house, app)     life.touch   life.update(dt, eye)
 // A room is only made when somebody sees it for the first time, so every piece may still be missing.
 import { F } from './plan.js';
-import { THREE } from '../../render.js';
-import { Out } from '../../map/shape.js';
-import { hand as throwingHand } from './hand.js';
 import { Sounds } from './sound.js';
-import { HIGH, MARBLES, SOCK, sock } from './hidden.js';
+import { HIGH, MARBLES } from './hidden.js';
 const { sin, cos, min, max, abs, hypot, PI } = Math;
 /** swings on a thread: [room, piece, stiffness, how fast it comes to rest, how much air moves it] */
 const SWING = [
@@ -82,105 +79,6 @@ export class Life {
   shine() {
     this.say('stars', [-4, 1, 14]);
     this.night = 14;
-  }
-  /** n socks that can fly. Made when somebody plays for the first time, and kept */
-  socks(n) {
-    if (!this.knit) {
-      const root = new THREE.Group();
-      root.name = 'socks';
-      this.house.group.add(root);
-      root.add((this.none = new THREE.Object3D())); // for a hand that has none left
-      this.knit = Array.from({ length: n }, (_, i) => {
-        const g = new THREE.Group(),
-          out = new Out({ id: 'sock', at: [0, 0, 0], surf: 'soft' });
-        sock(out, i, 1.15);
-        this.house.build(g, 'sock', [out], true);
-        g.visible = false;
-        root.add(g);
-        return g;
-      });
-    }
-    return this.knit;
-  }
-  // The exact hand and sleeve of the selected character. Put the wrist
-  // below the sock and swing the palm through, even on back-to-back shots.
-  tossHand(root, actor, pose) {
-    const arm = throwingHand(actor, draw => {
-      const g = new THREE.Group(), out = new Out({ id: 'cuff', at: [0, 0, 0], surf: 'soft' });
-      draw(out);
-      this.house.build(g, 'cuff', [out], false);
-      return g;
-    });
-    const palm = new THREE.Vector3(), aim = new THREE.Vector3();
-    root.add(arm.root);
-    const draw = (side, age) => {
-      const kick = Math.max(0, 1 - age / 0.29), spring = sin(PI * kick);
-      pose.at('R', palm);
-      arm.behind(palm, 0.65 - 0.24 * spring);
-      arm.root.quaternion.copy(this.app.cam.quaternion);
-      arm.root.position.set(SOCK.from[0] - 0.24 * side, SOCK.from[1] + 0.84 + 0.09 * spring, SOCK.from[2] + 0.69 + 0.1 * spring)
-        .sub(aim.copy(palm).applyQuaternion(arm.root.quaternion));
-    };
-    draw.free = arm.free;
-    return draw;
-  }
-  /** Aiming ring at rim height, plus the rise and fall of the throw. No hit prediction. */
-  arc(root, x, y, z) {
-    const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.015, 8, 6), new THREE.MeshBasicMaterial({color: '#fff5cc'}), 4),
-      m = new THREE.Matrix4(), point = {},
-      ring = (a, b, color, renderOrder) => {
-        const mesh = new THREE.Mesh(new THREE.RingGeometry(a, b, 36).rotateX(-PI / 2),
-          new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true }));
-        mesh.renderOrder = renderOrder;
-        root.add(mesh);
-        return mesh;
-      },
-      border = ring(0.064, 0.104, '#331f4c', 3),
-      aim = ring(0.074, 0.094, '#ffcf40', 4);
-    // The basket rides a little red dolly between two stops on the mat.
-    const dolly = new THREE.Group(),
-      frame = new THREE.MeshBasicMaterial({ color: '#cd453b' }),
-      rubber = new THREE.MeshBasicMaterial({ color: '#362544' }),
-      wheel = new THREE.CylinderGeometry(0.042, 0.042, 0.035, 12).rotateX(PI / 2);
-    const piece = (group, geo, mat, a, b, c) => {
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(a, b, c);
-      group.add(mesh);
-    };
-    root.add(dolly);
-    piece(dolly, new THREE.BoxGeometry(0.405, 0.037, 0.33), frame, 0, 0.057, 0);
-    for (const sign of [-1, 1]) {
-      piece(root, new THREE.BoxGeometry(0.044, 0.12, 0.36), frame, x + sign * 0.99, y + 0.06, SOCK.basket[2]);
-      for (const end of [-1, 1]) piece(dolly, wheel, rubber, sign * 0.132, 0.052, end * 0.17);
-    }
-    dots.frustumCulled = false;
-    root.add(dots);
-    const draw = (toss) => {
-      dolly.position.set(x - toss.basket, y, z + toss.dist);
-      border.visible = aim.visible = dots.visible = !toss.closed && !!toss.left && !toss.over;
-      if (!aim.visible) return;
-      aim.position.set(x - toss.side, y + toss.rim, z + toss.dist);
-      border.position.copy(aim.position);
-      for (let i = 0; i < dots.count; i++) {
-        toss.point(point, toss.side, toss.air * (i + 1) / 14);
-        dots.setMatrixAt(i, m.makeTranslation(x - point.x, y + point.y, z + point.z));
-      }
-      dots.instanceMatrix.needsUpdate = true;
-    };
-    draw.dispose = () => {
-      frame.dispose();
-      rubber.dispose();
-      for (const mesh of [dots, border, aim]) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
-      dots.dispose();
-    };
-    return draw;
-  }
-  /** puts whoever plays there */
-  place(x, y, z, yaw) {
-    this.app?.screen?.body?.put(x, y, z, yaw);
   }
   get(room, name) {
     return this.house.rooms[room].live?.[name];

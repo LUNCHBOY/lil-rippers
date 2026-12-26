@@ -1,6 +1,6 @@
-// What moves and answers at the old port: the water, the mirror roof, the ferry, gulls and the cats of the harbour, the cicada, and the six secrets.
+// What moves and answers at the old port: the water, the mirror roof, the ferry, gulls and the cats of the harbour, the cicada, and the secrets.
 import { egg } from './egg.js';
-import { flat, floorOn, disc, tone } from '../kit/draw.js';
+import { flat, disc, tone } from '../kit/draw.js';
 import { some, real, steady } from '../kit/sound.js';
 import { UP, FORT, SEA, SHIP, FERRY, PLANES, HIDE, FOUNTAIN, PITCH, ROOF, wet } from './plan.js';
 import { C } from './look.js';
@@ -8,8 +8,7 @@ import { ferry } from './boats.js';
 import { mirror } from './mirror.js';
 import { stall, stall2 } from './quay.js';
 import { board } from './signs.js';
-import { MAST, RUN, FLOATS, SARDINE, BELL, PLAY } from './hidden.js';
-import { boules } from './boules.js';
+import { MAST, RUN, FLOATS, SARDINE, BELL } from './hidden.js';
 import { start, sail, aboard, call, ashore } from './crossing.js';
 const { sin, cos, PI, min, max, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -90,9 +89,6 @@ const OLD = {
     cicada: steady('marseille/cicadas', -37, OLD.cicada),
     trees: steady('marseille/cicadas', -40),
     boule: real('marseille/boule-gravel', -36, OLD.boule, { then: ['marseille/boule-clack', -37, 0.5, 0.6] }),
-    throw: real('marseille/boule-throw', -32),
-    lands: real('marseille/boule-gravel', -28),
-    clack: real('marseille/boule-clack', -26),
   };
 // ---------- the ferry ----------
 function crossing(L, S) {
@@ -218,7 +214,7 @@ function hands(L) {
     }
   });
 }
-// ---------- the six secrets ----------
+// ---------- the secrets ----------
 function secrets(L, small) {
   L.climb('marseille.mast', { at: MAST.at, r: MAST.r, act: () => L.play('gull', [SHIP.x, 8, SHIP.z], 20, 2) });
   // ---- the run: ropes with flags between two boathooks
@@ -347,12 +343,9 @@ function secrets(L, small) {
   still(L.put((o) => (o.rod([0, 0.35, -0.45], [0, 0.35, 0.04], 0.026, W(C.iron, { seg: 7 })), o.tube([[0, 0.0, -0.44], [0, 0.08, -0.2], [0, 0.34, -0.05]], 0.018, W(C.iron, { seg: 6 })), o.box([0, 0.2, -0.46], [0.14, 0.5, 0.05], W(C.navy))), BELL.at)); // prettier-ignore
   L.find('marseille.bell', { at: [bx, by - 0.3, bz], r: BELL.r, words: 'Ring the ship’s bell', act: () => ((s.v = 8), L.play('brass', BELL.at, 24, 1)) }); // prettier-ignore
   L.each((dt) => (bell.rotation.x = L.swing(s, dt, 50, 1.2)));
-  // ---- boules: what the last players left lies there until somebody plays
-  const rest = still(L.put((o) => {
+  // Boules left on the gravel by the local players.
+  still(L.put((o) => {
     for (const [x, z, c] of [[-6.4, -30.2, '#c9d3e2'], [-5.7, -30.5, '#c9d3e2'], [-6.2, -29.4, '#4f79c4'], [-5.2, -29.9, '#4f79c4'], [-7.1, -30.8, '#c9d3e2']]) o.ball([x, 0.08, z], 0.08, W(c, { m: 'prop', seg: 12, rings: 8 })); // prettier-ignore
     o.ball([-5.95, 0.045, -30.05], 0.045, W('#ffb020', { m: 'prop', seg: 9, rings: 6 }));
   }, [0, UP, 0])); // prettier-ignore
-  const ringOn = still(L.put((o) => floorOn(o, Array.from({ length: 28 }, (_, i) => [cos(-(i / 28) * 2 * PI) * 0.3, sin(-(i / 28) * 2 * PI) * 0.3]), '#f7e2bb', 0.006), [PLAY.x, UP, PLAY.z])); // prettier-ignore
-  small.push([ringOn, PLAY.x, PLAY.z, 20]);
-  L.game('marseille.boules', { at: PLAY.at, r: PLAY.r, words: 'Play boules', start: (api) => boules(L, api, rest) });
 }

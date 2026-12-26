@@ -1,6 +1,6 @@
 // Fine up close, plain from afar. What is far away has fewer corners: papyrus, reeds and straw stand in two beds each, one of the full shape and one of a
 // plain one, and every plant is in one of them. The herd does the same with its triangles. Who stands where is looked at again when the camera has gone a
-// step or its lens has changed: a long lens (the photo game) brings near what is far.
+// step or its lens has changed: a long lens brings near what is far.
 import { THREE } from '../../../render.js';
 import { EASY } from '../../../paint/ease.js';
 const { tan, PI } = Math,

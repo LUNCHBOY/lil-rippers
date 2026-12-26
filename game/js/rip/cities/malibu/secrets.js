@@ -1,15 +1,12 @@
-// The six things hidden on the beach. Where they are stands in hidden.js, so that a test without a page can try them out.
+// The five things hidden on the beach. Where they are stands in hidden.js, so that a test without a page can try them out.
 import { tone, dice, disc } from '../kit/draw.js';
-import { ROOF, RUN, GLASS, SHELL, CAVE, BOARD } from './hidden.js';
-import { sandAt } from './ground.js';
-import { boardUp } from './beach.js';
-import { wave, COLOURS } from './wave.js';
+import { ROOF, RUN, GLASS, SHELL, CAVE } from './hidden.js';
 import { C } from './look.js';
 const { sin, cos, PI, min, max, exp, hypot, atan2 } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   G = (c, o) => ({ m: 'glow', c, s: null, ...o });
 /** birds: those of the flock at the water, see life.js */
-export function secrets(L, S, birds) {
+export function secrets(L, birds) {
   L.climb('malibu.tower', { ...ROOF, act: () => L.play('bell', [ROOF.at[0], 3.4, ROOF.at[2]], 24, 0.9) });
   // small things: no shadow of their own, and from far off nobody misses them
   const small = [],
@@ -29,8 +26,6 @@ export function secrets(L, S, birds) {
   for (const q of L.gather('malibu.scales', { at: GLASS, r: 0.8, draw: glass }))
     near(q.g?.children[0], q.p[0], q.p[2], 20);
   (near(shell(L, birds), SHELL.at[0], SHELL.at[2], 24), near(cave(L), CAVE.x, CAVE.z, 16));
-  const rest = L.put((o) => boardUp(o, 0, 0, 0, BOARD.yaw, 2.3, COLOURS, { lean: -0.06, s: null }), [BOARD.x, sandAt(BOARD.x, BOARD.z), BOARD.z]); // prettier-ignore
-  L.game('malibu.wave', { at: BOARD.at, r: BOARD.r, words: 'Take the board', start: wave(L, S, rest) });
   if (L.eye)
     L.each(() => {
       for (const [g, x, z, far] of small) g.visible = hypot(L.eye.x - x, L.eye.z - z) < far;

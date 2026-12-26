@@ -2,7 +2,6 @@
 import { THREE } from '../../../render.js';
 import { afloat } from './boats.js';
 import { wild } from './herd.js';
-import { football } from './football.js';
 import { hidden } from './secrets.js';
 import { flame } from './camp.js';
 import { FIRE, G } from './plan.js';
@@ -37,11 +36,8 @@ const OLD = {
   crackle: { wait: [0.6, 1.7], play: (k) => k.sample('fire', 0.12, some(0.9, 1.15)) },
   reeds: { wait: [3, 8], play: (k) => k.sample('leaves', 0.11, some(0.62, 0.8)) },
   rustle: one('leaves', 0.3, 0.8),
-  shutter: two('tick', 0.22, 1.5, 'snap', 0.1, 1.3),
   pan: one('ring', 0.2, 0.9, 0.02),
   bleat: { wait: null, play: (k) => k.sample('whinny', 0.13, some(1.7, 2.0)) },
-  kick: one('soft', 0.3, 1.2),
-  goal: one('crowd', 0.2, 1.1),
   ...Object.fromEntries([1, 1.125, 1.25, 1.5, 1.68, 2, 2.25, 2.5].map((r, i) => ['bar' + i, { wait: null, play: (k) => (k.sample('wood', 0.17, 1.15 * r), k.sample('glass', 0.05, 0.5 * r)) }])), // prettier-ignore
 };
 const MAKE = {
@@ -62,7 +58,6 @@ const MAKE = {
   insects: steady('cuando/insects', -43, OLD.insects),
   reeds: real('cuando/reeds', -37, OLD.reeds, { wait: [4, 10] }),
   rustle: real('cuando/reeds-part', -29, OLD.rustle),
-  shutter: real('cuando/camera', -28, OLD.shutter),
   bleat: real('cuando/goat', -29, OLD.bleat),
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['bar' + (n - 1), real('cuando/silimba-' + n, -27, OLD['bar' + (n - 1)], { wide: 0 })])), // prettier-ignore
 };
@@ -204,7 +199,7 @@ function hands(L, H) {
     sw = { a: 0, v: 0 };
   L.touch('pan', 'Ring for supper', [px, 1.5, pz], 1.25, () => ((sw.v += 5), L.play('pan', [px, py, pz], 22, 1)));
   L.each((dt) => (pan.rotation.x = L.swing(sw, dt, 34, 1.2)));
-  // ---- the goat in the beached boat, and a ball for whoever wants to shoot
+  // ---- the goat in the beached boat
   const g = H.goats[2];
   L.touch(
     'goat',
@@ -213,7 +208,6 @@ function hands(L, H) {
     1.5,
     () => ((g.act = 'watch'), (g.t = 2.5), L.play('bleat', [g.hx, 0.8, g.hz], 14, 1)),
   );
-  football(L);
 }
 /** guinea fowl between the tents, bee-eaters at the old tree, cranes far up */
 function birds(L) {

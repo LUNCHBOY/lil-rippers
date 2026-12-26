@@ -2,7 +2,6 @@
 export default [
   { id: 'timp.summit', kind: 'climb', opens: ['topper', 'ranger'], name: 'The Summit', hint: 'There is a book up there to sign' },
   { id: 'timp.slide', kind: 'course', opens: ['trail', 'leaves'], name: 'Snowfield Race', hint: 'Race the red sled from the ridge. Follow the fast blue ice' },
-  { id: 'timp.camp', kind: 'game', opens: ['topper', 'marshmallow'], name: 'Golden Brown', hint: 'Toast both sides of five marshmallows until golden' },
   { id: 'timp.meadow', kind: 'gather', opens: ['pattern', 'meadow'], name: 'Wildflowers', hint: 'Five kinds grow along the trail' },
   { id: 'timp.tent', kind: 'find', opens: ['sticker', 'tent'], name: 'Somebody Camped Here', hint: 'Past the lake, out of the wind' },
   { id: 'timp.hut', kind: 'find', opens: ['finish', 'wood'], name: 'The Stone Hut', hint: 'Old boards, good boards' },

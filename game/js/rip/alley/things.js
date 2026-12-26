@@ -808,29 +808,6 @@ export const THINGS = {
       out.lathe([0, 0, 0], [[0, -0.06], [0.036, -0.048], [0.056, -0.02], [0.06, 0], [0.06, 0, it.c], [0.056, 0.02], [0.036, 0.048], [0, 0.06]], { m: 'wall', c: C.cream, s: null, seg: 14 }); // prettier-ignore
     },
   },
-  /** water balloons to fish for: a low tub on the ground, its price board behind it. The balloons are secrets.js' */
-  jtub: {
-    label: 'A tub of water',
-    defaults: { size: [0.78, 0.3, 0.78] },
-    options: {},
-    build(it, out) {
-      out.lathe([0, 0, 0], [[0.34, 0], [0.385, 0.06], [0.385, 0.27], [0.36, 0.3], [0.34, 0.27, '#cfeef0'], [0.33, 0.12, '#8fd0dc'], [0, 0.12, '#8fd0dc']], W({ c: '#3f8fc0', s: 'wood', seg: 24, as: 'cyl' })); // prettier-ignore
-      out.lathe(
-        [0, 0, 0],
-        [
-          [0.39, 0.1],
-          [0.394, 0.12],
-          [0.394, 0.16],
-          [0.39, 0.18],
-        ],
-        W({ c: C.cream, seg: 24 }),
-      );
-      out.poly(disc(0, 0, 0.335, 24).map(([x, z]) => [x, 0.255, -z]), { m: 'mark', c: '#9fdde2', s: null }); // prettier-ignore
-      sign(out, 'yoyo', -0.52, 1.62, -0.36, 0.3, { board: C.pale, t: 0.025, edge: 0.03 });
-      lantern(out, 0.42, 2.42, 0.1, { c: '#8fd0ee', k: 0.8 });
-      pool(out, 0, 0.034, 0.15, 0.75, 0.6, { a: 0.3 });
-    },
-  },
   /** a shrine no higher than your chest, by the way: somebody is painting it anew and has got half round. The pot is secrets.js' */
   jshrine: {
     label: 'A small shrine',

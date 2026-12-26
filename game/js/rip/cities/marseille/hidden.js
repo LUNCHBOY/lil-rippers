@@ -1,5 +1,5 @@
 // The numbers of what is hidden here, without a page: life.js gives them to L.find and so on, tests/city-marseille.test.mjs climbs and runs them.
-import { UP, FORT, SHIP, JETTY, RAFT, PONTOON, PITCH, G } from './plan.js';
+import { UP, FORT, SHIP, JETTY, RAFT, PONTOON, G } from './plan.js';
 const { PI } = Math,
   D = JETTY.y,
   B = 0.09; // where the feet are in a small boat
@@ -36,12 +36,4 @@ export const FLOATS = [
 ];
 export const SARDINE = { at: [-13.2, UP + 0.9, -31.8], r: 1.5 };
 export const BELL = { at: G.at('long', -1.05, 0.45, 1.75), r: 1.35 };
-/** the pitch: where one stands, and how far the small one lies */
-export const PLAY = {
-  x: PITCH.x + 0.1,
-  y: UP,
-  z: PITCH.z1 - 1.5,
-  at: [PITCH.x + 0.1, UP + 0.4, PITCH.z1 - 1.5],
-  r: 1.3,
-};
-export const HIDDEN = { 'marseille.mast': MAST, 'marseille.run': RUN, 'marseille.nets': { at: FLOATS }, 'marseille.sardine': SARDINE, 'marseille.bell': BELL, 'marseille.boules': { at: PLAY.at, r: PLAY.r } }; // prettier-ignore
+export const HIDDEN = { 'marseille.mast': MAST, 'marseille.run': RUN, 'marseille.nets': { at: FLOATS }, 'marseille.sardine': SARDINE, 'marseille.bell': BELL }; // prettier-ignore
