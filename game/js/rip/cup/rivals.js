@@ -13,6 +13,7 @@
 //   says(personId, when, n)      when: 'hi' before a battle for fun (the hard ones say so), 'cup' before one in a cup, 'won' and 'lost' after. n picks one, the same on every computer
 //   STYLES                       what the five ways of playing are called
 import { blank } from '../words.js';
+import * as parts from '../parts/catalogue.js';
 import { FAR, OVER, strengthAt } from '../parts/strength.js';
 export const STYLES = {
   pusher: 'Pusher', // leans in early and stays on it, until it scrapes
@@ -116,9 +117,8 @@ export function casual(id) {
   if (skill < HARD) q.ripper.bond = Math.min(q.ripper.bond, 30);
   return q;
 }
-/** at home, where everybody begins: the same people and the same Lil Rippers to look at, but with the parts of a first one and as strong as one, and
- *  they half play about. Whoever wins there a lot does not make them stronger, nor anybody outside (progress/save.js) */
-export function atHome(id) {
+/** The family practises at your current strength. Each keeps their own core, style and gentle play. */
+export function atHome(id, mine) {
   const q = casual(id),
     { crown, weight, tip } = blank();
   return {
@@ -127,7 +127,7 @@ export function atHome(id) {
     skill: 0.1,
     gentle: 0.6,
     soft: 1,
-    strength: strengthAt('home').at,
+    strength: parts.strengthOf?.(mine) ?? strengthAt('home').at,
     region: 'home',
   };
 }

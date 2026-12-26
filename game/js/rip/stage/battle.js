@@ -84,6 +84,11 @@ export default (app) => {
       seed = o.seed ?? o.session?.battle.seed ?? 1 + Math.floor(Math.random() * 1e9);
     const lesson = o.practice ? new Lesson(me) : null;
     let session = o.session;
+    // "Again" reuses their seat after bond rewards may have raised your strength.
+    if (!session && !o.cup && me >= 0 && seats[1 - me].region === 'home') {
+      const family = seats[1 - me];
+      family.strength = power(seats[me]) || family.strength;
+    }
     if (lesson)
       session = new Local({ seed: 3, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), arena: 'round', me: [me], bots: { [1 - me]: lesson } }); // prettier-ignore
     if (!session) {

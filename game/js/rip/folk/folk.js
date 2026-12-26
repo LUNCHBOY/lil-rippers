@@ -731,7 +731,8 @@ export default class Folk {
   }
   /** who sits down with you. The tour makes people you have beaten a little stronger (place.seat) */
   seat(p) {
-    return this.town.easy ? { ...atHome(p.id), name: p.me.name } : this.place.seat?.(p.id) || seatOf(p.me);
+    if (this.town.easy) return { ...atHome(p.id, this.app.save?.active?.()), name: p.me.name };
+    return this.place.seat?.(p.id) || seatOf(p.me);
   }
   battle(who, o = {}) {
     const p = this.of(who);

@@ -79,7 +79,7 @@ async function career({ skill, how, seed, until, hand }) {
     const row = { id, at: strengthOf(save.active()), coins: 0, battles: 0, won: 0, late: strengthAt(id).at, purse: save.data.coins, improved: 0, bought: 0, on: { improve: 0, parts: 0 }, ends: { spent: 0, out: 0, broke: 0 }, long: [], lord: -1 }, // prettier-ignore
       seats =
         id === 'home'
-          ? CASTS.slice(0, 5).map((p) => () => atHome(p))
+          ? CASTS.slice(0, 5).map((p) => () => atHome(p, save.active()))
           : id === 'alley'
             ? [...CASTS.slice(0, 10).filter((p) => p !== 'p02').map((p) => () => seatOf({ id: p, name: p })), ...NEIGHBOURS.filter((n) => n.rival).map((n) => () => seatOf(n))] // prettier-ignore
             : [...known[id].locals, known[id].hero].filter((p) => p.rival).map((p) => () => T.seat(id, p.id)),
