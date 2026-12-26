@@ -67,7 +67,8 @@ function battle(rand, chance, wins, save, more) {
   }; // prettier-ignore
 }
 const people = (id) => ({
-    locals: [1, 2, 3, 4, 5].map((n) => ({ id: `${id}-${n}`, name: 'x' })),
+    locals: [1, 2, 3, 4, 5].map((n) => ({ id: `${id}-${n}`, name: 'x', rival: id !== 'alley' })),
+    riplord: { id: `${id}-riplord`, name: 'x' },
     hero: { id: `${id}-hero`, name: 'x' },
   }),
   ALL = [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()),
@@ -173,22 +174,24 @@ function player({ min, wins, on }, seed) {
     // the first two hours mostly with the first one, later it stays the favourite
     save.use(rand() < (n < 50 ? 0.8 : 0.3) ? first : fresh.length && rand() < 0.4 ? any(fresh).id : any(box).id);
     if (n > 6) dress();
-    const city =
-      eager &&
-      CITIES.find((c) => T.status(c) === 'ticket' || (T.status(c) === 'open' && !(T.city(c).stamp && T.city(c).found && hidden(c).every((s) => save.data.finds[s.id])))); // prettier-ignore
+    // A ticket now comes from completing a page, including its Riplord.
+    const city = eager && CITIES.find((c) => T.status(c) === 'ticket' ||
+      (T.status(c) === 'open' && T.page(c).riplord !== 'beaten'));
     if (city && rand() < 0.5) {
       T.go(city);
       trips++;
       // it is well hidden, and found on one visit out of three
       if (rand() < 0.35 && T.find(city)) news({});
-      seek(city, 2);
+      seek(city, 3);
       for (let i = 0; i < 6; i++) {
         const c = T.city(city);
-        if (c.stamp) break;
-        const who = c.hero.here ? c.hero : any(c.locals.filter((l) => !l.beaten)),
+        const lord = T.page(city).riplord === 'ready',
+          hero = !c.stamp && c.hero.here,
+          who = lord ? people(city).riplord : hero ? c.hero : any(c.locals.filter((l) => !l.beaten)),
           k = 1 - 0.05 * CITIES.filter((q) => T.city(q).stamp).length; // the later the city, the better its people
+        if (!who) break;
         T.after(
-          once(wins * k * (c.hero.here ? 0.6 : 0.95), { who: who.id, region: city, arena: PLACE[city].arena }),
+          once(wins * k * (lord ? 0.55 : hero ? 0.6 : 0.95), { who: who.id, region: city, arena: PLACE[city].arena }),
           city,
         );
         news({});
@@ -211,8 +214,15 @@ function player({ min, wins, on }, seed) {
       news(save.cup(id, round));
       if (round === 3) say('won ' + id);
     } else {
-      for (let i = 0; i < 6; i++) once(wins * 1.1);
-      if (eager) seek(rand() < 0.4 ? 'home' : 'alley', 1);
+      if (eager) {
+        for (const l of people('alley').locals) T.meet('alley', l.id);
+        seek(T.page('alley').riplord === 'beaten' ? 'home' : 'alley', 3);
+      }
+      for (let i = 0; i < 6; i++) {
+        if (T.page('alley').riplord === 'ready')
+          T.after(once(wins * 0.55, { who: people('alley').riplord.id, region: 'alley' }), 'alley');
+        else once(wins * 1.1);
+      }
     }
   }
   return { log, at, save };
@@ -293,11 +303,10 @@ if (!process.argv.includes('--look'))
     near('longest wait, min', 0, 60);
     near('creatures 2 h', 3, 9);
     near('10 h', 9, 16);
-    // Eleven fewer secrets shorten the tour for keen players. A 50-seed run
-    // averaged 31.8 creatures at 30 h. Most players should still have some to find.
+    // Most players should still have some to find halfway through the tour.
     near('30 h', 19, name === 'keen' ? KINDS - 2 : 31);
     near('complete by 30 h, %', 0, 49);
-    near('60 h', 31, 35);
+    near('60 h', 31, KINDS);
     near('looks 2 h', 1, 4);
     near('secrets 10 h', 8, 30);
     near('bought in the first 2 h', 6, 11);

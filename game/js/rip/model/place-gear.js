@@ -202,6 +202,15 @@ export const PLACE_CROWNS = {
     hub(s, S.c, S.cL, 0.069, 0.111);
   },
   // a round window out of the dark hall: stone round the glass, and every pane another colour
+  bloom(s) {
+    hub(s);
+    const petal=curve([[.048,0],[.09,-.043],[.125,-.041],[.15,0],[.125,.041],[.09,.043]],3);
+    s.round(6,()=>{
+      s.plate(petal,{y0:.068,y1:.093,b:.004,bl:.003,top:S.a,side:S.aD,edge:S.aL,low:S.aD,flag:P});
+      s.tube([[.072,.095,0],[.111,.099,0],[.138,.096,0]],.004,S.b,8);
+      put(s,T().move(.101,.105,0),()=>s.ball(.008,.008,.008,S.c,10,6));
+    });
+  },
   rose(s) {
     const n = 9,
       edge = Array.from({ length: n * 8 }, (_, i) => {
@@ -322,6 +331,10 @@ export const PLACE_WEIGHTS = {
     put(s, T().turn('y', PI / 2), () => s.tube(smooth([[0.07, 0.07, -0.036], [0.1, 0.07, -0.041], [0.124, 0.068, -0.034], [0.129, 0.062, 0], [0.124, 0.054, 0.034], [0.1, 0.049, 0.041], [0.07, 0.048, 0.036]], 3), 0.0105, S.a, 7, { up: [0, 1, 0] })); // prettier-ignore
   },
   // a drum with its cords, and the stick somebody left in them
+  rail(s) {
+    s.lathe([[.03,.031,S.bD],[.098,.031,S.bL],[.103,.039,S.b],[.096,.042,S.aD],[.096,.06,S.b],[.103,.063,S.bL],[.098,.073,S.a,P],[0,.073,S.a]],40);
+    s.round(10,()=>put(s,T().move(.097,.052,0),()=>s.ball(.006,.006,.006,S.c,8,5)));
+  },
   drum(s) {
     s.lathe([[0.03, 0.028, S.aD], [0.082, 0.028, S.aD], [0.094, 0.036, S.a, P], [0.1, 0.053, S.a, P], [0.094, 0.07, S.a], [0.086, 0.076, S.c], [0, 0.076, S.c]], 40); // prettier-ignore
     for (const [y, r] of [[0.035, 0.0945], [0.0705, 0.0945]]) s.tube(Array.from({ length: 28 }, (_, i) => [cos((i / 28) * TAU) * r, y, sin((i / 28) * TAU) * r]), 0.0052, S.b, 6, { loop: true, up: [0, 1, 0] }); // prettier-ignore
@@ -403,6 +416,21 @@ export const PLACE_TIPS = {
     put(s, T().move(0.0335, 0.0085, 0.006), () => s.ball(0.0085, 0.0085, 0.0085, S.c, 10, 6));
   },
   // wax in its paper, already a little short on one side
+  hoof(s) {
+    neck(s, 0.027, 0.031);
+    s.lathe(
+      [
+        [0, 0, S.c],
+        [0.009, 0.001, S.c],
+        [0.024, 0.014, S.aD],
+        [0.024, 0.018, S.b],
+        [0.022, 0.027, S.bL],
+        [0, 0.028, S.b],
+      ],
+      22,
+    );
+    s.round(2, () => put(s, T().move(0.012, 0.012, 0), () => s.ball(0.014, 0.011, 0.013, S.a, 10, 7)));
+  },
   crayon(s) {
     neck(s, 0.036, 0.034);
     put(s, T().turn('z', 0.05), () => {
@@ -412,8 +440,8 @@ export const PLACE_TIPS = {
     });
   },
 };
-export const PLACE_TURNS = { churro: 2, fins: 3, lotus: 8, thorn: 5, anchor: 2, umbrella: 8, rose: 9 };
-export const PLACE_STROKES = { churro: 2, fins: 3, lotus: 4, thorn: 5, anchor: 2, umbrella: 4, rose: 3 };
+export const PLACE_TURNS = { churro: 2, fins: 3, lotus: 8, thorn: 5, anchor: 2, umbrella: 8, rose: 9, bloom: 6 };
+export const PLACE_STROKES = { churro: 2, fins: 3, lotus: 4, thorn: 5, anchor: 2, umbrella: 4, rose: 3, bloom: 3 };
 /** where the sticker lies, as in skin.js */
 export const PLACE_STICK = {
   churro: [0.8, 0, 0.1, 0.14],
@@ -422,5 +450,6 @@ export const PLACE_STICK = {
   thorn: [0.52, 0, 0, 0.12],
   anchor: [0.885, 0, 0, 0.1],
   umbrella: [0.7, 0, 0, 0.18],
+  bloom: [.73,.02,0,.13],
   rose: [0.87, 0, 0, 0.12],
 };

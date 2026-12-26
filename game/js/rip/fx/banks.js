@@ -1,5 +1,6 @@
 // Written by tools/sounds.py. What lies where in audio/at-<place>.mp3: start and length in seconds, how much to lift it, 1 for a loop.
 export const BANKS = {
+  cincinnati: { garden: [0.08, 17, 1, 1], whistle: [17.24, 5, 1], surfacing: [22.4, 4, 1] },
   cuando: {
     'antelope-run': [0.08, 1.993125, 1.128],
     'big-dive-1': [2.233125, 1.696396, 1.0],

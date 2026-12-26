@@ -273,6 +273,32 @@ export function marseille() {
   ];
 }
 /** New York: the great museum. The park looks in through the sloping glass, the old temple stands in its water, and somebody blue is on duty */
+// A giraffe leaning into the tulip beds below the historic dome.
+export function cincinnati(){
+  const teal='#196856', gold='#ffbe46', ink='#39264a', red='#ea4845';
+  return [
+    rect('#8dd7eb',0,0,W,H),ball('#fff0bd',326,74,53),
+    path('#fff8e2','M0 77Q36 29 67 71Q111 19 143 76L210 93H0Z'),
+    Array.from({length:12},(_,i)=>ball(i%2?'#549d57':teal,i*44,144+i%3*11,48)),
+    rect('#eca865',20,141,247,101),rect('#fdd393',19,148,247,11),
+    [58,139,218].map((x,i)=>put(x,139,0,i===1?1:.52,
+      line(ink,5,'M0 0V-101'),ball(gold,0,-91,7),
+      path(teal,'M-60 0Q-69 -50 0 -84Q69 -50 60 0Z'),
+      path('#45a78a','M-58 -4Q-64 -52 0 -84Q-13 -58 2 -4Z'),rect(gold,-65,-6,130,9))),
+    [0,1,2,3,4].map(i=>put(46+48*i,229,0,1,path(ink,'M-16 0V-38Q-16 -54 0 -61Q16 -54 16 -38V0Z'),rect('#ff9055',-10,-37,20,37))),
+    path('#74a841','M0 219Q199 246 480 196V320H0Z'),
+    put(335,106,-15,1,
+      path(gold,'M-18 18L25 16L54 225H-26Z'),
+      [[2,67],[23,99],[-3,127],[28,158]].map(([x,y])=>ball('#ac5033',x,y,15,12)),
+      [-1,1].map(s=>[line('#af5237',10,'M'+s*21+' -18l'+s*5+' -43'),ball(ink,s*26,-62,8),ball(gold,s*55,-19,25,14)]),
+      ball(gold,0,0,54,49),ball('#ffdd9a',-24,35,52,32),
+      ball(ink,-32,-4,7),ball(ink,16,-5,8),ball('#fff8d8',18,-8,3),ball(ink,-52,29,5),ball(ink,-23,26,5),
+      path(ink,'M-49 48Q-25 56 -10 40Q-20 63 -49 48Z')),
+    path(teal,'M0 229Q101 191 243 275Q371 245 480 207V320H0Z'),
+    Array.from({length:24},(_,i)=>put((i*147)%503,263+(i*37)%61,i%3*13-16,.74+i%4*.19,
+      line('#b7cd4d',6,'M0 0V61'),path([red,'#ffc645','#fa759b'][i%3],'M-17 -32L-5 -22L1 -39L10 -22L18 -34Q24 4 0 4Q-23 3 -17 -32Z'))),
+  ];
+}
 export function met() {
   const tower = (x, w, t, a, b) => [rect(a, x, t, w, 150 - t), rect(b, x + w * 0.62, t, w * 0.38, 150 - t)],
     tree = (x, y, k, a, b) => put(x, y, 0, k, path(b, 'M-34 14C-46 2 -36 -16 -22 -16C-16 -34 14 -36 20 -18C36 -18 46 0 34 14Z'), path(a, 'M-34 10C-42 -2 -32 -15 -20 -14C-14 -30 8 -32 14 -18C4 -14 4 -4 -4 0C-12 6 -26 4 -34 10Z')), // prettier-ignore

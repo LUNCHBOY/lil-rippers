@@ -370,6 +370,17 @@ export const SPECIAL = {
   } },
   // ---- the museum
   // brings its pond along, and nothing moves it in there
+  redpanda: { id:'sidestep', for:45, at(m,t) {
+    if (!t) { m.me('safe',23); m.rush(2.6,13,0,turned(m.way,1.35)); }
+    if (t===16) { m.rush(3.8,21,0.13); m.me('bite',24,1.9); }
+  } },
+  giraffe: { id:'neckarc', for:44, at(m,t) {
+    if (!t) { m.me('hard',44,1.6); m.rush(3.5,19,0.03); }
+    if (t===16) { m.wave(.88,4.5); if (m.way.d < .86) up(m,1.5); }
+  } },
+  tiger: { id:'bound', for:68, at(m,t) {
+    if(t===0 || t===38){ m.me('hard',23,1.6); m.rush(4,20,.32); m.me('bite',23,2); }
+  } },
   faience: { id: 'pond', for: 60, at(m, t) {
     if (t === 0) {
       m.act('under', 0.45);
@@ -744,6 +755,22 @@ export const SIGNATURE = {
   } },
   // ---- the museum
   // the river rises three times, and the hippo comes along with it
+  redpanda: { id:'tailspin', for:78, at(m,t) {
+    if (!t) m.me('safe',73);
+    if(t===0 || t===19 || t===38) m.rush(3.2,18,.12,turned(m.way,.85));
+    if(t===55){ m.rush(4,19,.07); m.me('bite',21,2.45); }
+    if(t===69) m.wave(.82,4);
+  } },
+  giraffe: { id:'treeline', for:83, at(m,t) {
+    if (!t) m.me('hard',83,2);
+    if(t===0 || t===26 || t===52) m.rush(3.2,17,.18);
+    if(t===16 || t===42 || t===68){ m.act('stamp'); m.wave(.67+t*.005,3.1+t*.042); }
+  } },
+  tiger: { id:'prowl', for:76, at(m,t) {
+    if(!t){m.me('safe',74);m.me('ghost',32,0);m.rush(2.2,21,0,turned(m.way,-1.25));}
+    if(t===33){m.rush(4.4,25,.26);m.me('bite',27,2.75);m.me('hard',28,1.7);}
+    if(t===59)m.wave(.91,5);
+  } },
   faience: { id: 'flood', for: 100, at(m, t) {
     if (t === 0) {
       m.me('safe', 100);

@@ -15,7 +15,8 @@ import cuando from './cuando.js';
 import marseille from './marseille.js';
 import seattle from './seattle.js';
 import met from './met.js';
-const ALL = { home, alley, mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle, met };
+import cincinnati from './cincinnati.js';
+const ALL = { home, alley, mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle, met, cincinnati };
 export const KINDS = ['climb', 'course', 'gather', 'find'];
 export const SECRETS = Object.freeze(
   Object.entries(ALL).flatMap(([place, l]) => l.map((s) => Object.freeze({ ...s, place }))),
@@ -26,7 +27,7 @@ export const secret = (id) => BY.get(id);
 export const at = (place) => SECRETS.filter((s) => s.place === place);
 export const openerOf = (slot, item) => OPENS.get(`${slot}.${item}`);
 /** the places whose secrets are built and can really be found. All others are "Soon": not in the journal, their looks not in the shop, no Riplord */
-export const READY = new Set(['home', 'alley', 'orem', 'mexico', 'marseille', 'cuando', 'seattle', 'malibu', 'leshan', 'anatolia', 'timp', 'met']);
+export const READY = new Set(['home', 'alley', 'orem', 'mexico', 'marseille', 'cuando', 'seattle', 'malibu', 'leshan', 'anatolia', 'timp', 'met', 'cincinnati']);
 export const ready = (place) => READY.has(place);
 
 // Old saves keep credit for completed activities. They can still qualify a

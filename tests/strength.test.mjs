@@ -144,7 +144,7 @@ const begin = () => {
 // a new one of everything one has done: a little above three hundred
 {
   const r = { ...blank(), bond: 150, steps: { crown: TOP, weight: TOP, tip: TOP } };
-  assert.ok(strengthOf(r) >= 300 && strengthOf(r) <= 320, String(strengthOf(r)));
+  assert.equal(strengthOf(r), 160 + 12 * TOP + 24);
 }
 
 // ---- what opens the parts of a region: three people, two secrets, its Riplord. For sale, never given

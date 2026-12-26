@@ -1,5 +1,6 @@
 // The heads of those who live in the five new places: Timpanogos, Leshan, the Kavango, Marseille and Seattle. Same bench and same measures
 // as heads.js. Nothing of their own sits on the very top of a head: that is where a topper goes.
+import { ZOO_HEADS } from './zoo.js';
 import { T, TAU, poly, curve, smooth, melt, egg, rod, twin, unit } from './geo.js';
 import { S } from './colours.js';
 import { BOX, ROUND, stroke, eyes, mark } from './face.js';
@@ -38,6 +39,9 @@ const nose = (s, at, r, slot = S.pupil) => {
   s.pop();
 };
 export const WORLD_HEADS = {
+  redpanda: ZOO_HEADS.redpanda,
+  giraffe: ZOO_HEADS.giraffe,
+
   marmot: {
     pupil: [0.62, 0.7, 0.34, 0],
     rest: [0.02, -0.08],
@@ -480,6 +484,8 @@ export const WORLD_SEAT = {
   otter: [0.055, 0.13, 0.36],
   orca: [0.053, 0.13, 0.36],
   faience: MET_SEAT.faience,
+  redpanda: [0.054, 0.135, 0.32],
+  giraffe: [0.054, 0.133, 0.31],
   unicorn: MET_SEAT.unicorn,
 };
 /** where a topper rests: x y z on the skin, size, how far it leans back, how far it tips towards +x */
@@ -493,7 +499,9 @@ export const WORLD_TOP = {
   sardine: [0, 0.96, -0.06, 0.9, 0.06, 0],
   otter: [0, 0.73, -0.1, 0.95, 0.12, 0],
   orca: [0, 0.82, 0.04, 0.8, 0.04, 0],
+  redpanda: [0, 0.845, -0.12, 0.83, 0.16, 0],
+  giraffe: [0, 0.89, -0.13, 0.72, 0.15, 0],
   ...MET_TOP,
 };
 /** place by place: first the one who hides there, then the one of the local hero */
-export const WORLD = ['marmot', 'macaque', 'panda', 'hippo', 'elephant', 'cicada', 'sardine', 'otter', 'orca', 'faience', 'unicorn']; // prettier-ignore
+export const WORLD = ['marmot', 'macaque', 'panda', 'hippo', 'elephant', 'cicada', 'sardine', 'otter', 'orca', 'faience', 'unicorn', 'redpanda', 'giraffe']; // prettier-ignore

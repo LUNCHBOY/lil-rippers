@@ -419,6 +419,23 @@ export const more = ({ LIT, BODY, INK, fill, round, line, lit, eye }) => {
       smile(x, 56, 17, 8);
       fill(x, BODY, [[-9, 80], [0, 84], [9, 80], [6, 96, 14, 106], [-4, 104, -9, 80]]); // prettier-ignore
     },
+    redpanda(x) {
+      both(s=>fill(x,BODY,[[28*s,-40],[68*s,-94],[79*s,-18]]));
+      round(x,BODY,0,0,82,66);
+      both(s=>{round(x,LIT,42*s,9,34,25);eye(x,34*s,-6,12,s);});
+      round(x,INK,0,13,12,8);smile(x,23,18,9);
+    },
+    giraffe(x) {
+      both(s=>{line(x,BODY,12,[[s*18,-42],[s*27,-86]]);round(x,BODY,s*27,-86,10);round(x,BODY,s*52,-34,26,13);});
+      round(x,BODY,0,0,54,68);round(x,LIT,0,41,52,31);
+      both(s=>{eye(x,s*26,-10,11,s);round(x,INK,s*15,32,5);});smile(x,49,18,7);
+    },
+    tiger(x) {
+      both(s=>round(x,BODY,s*53,-48,27));
+      round(x,BODY,0,0,81,69);
+      both(s=>{fill(x,INK,[[s*13,-64],[s*39,-58],[s*14,-25]]);eye(x,34*s,-9,13,s);round(x,LIT,19*s,25,27,19);});
+      round(x,INK,0,13,13,8);smile(x,26,22,9);
+    },
     griffin(x) {
       const p = sym([[0, -48], [16, -52, 26, -50], [40, -84, 66, -100], [80, -70, 66, -30], [76, 0, 66, 22], [92, 30, 98, 50], [80, 50, 72, 56], [80, 72, 78, 88], [58, 78, 46, 78], [40, 94, 28, 100], [10, 88, 0, 96]]); // prettier-ignore
       fill(x, BODY, p);

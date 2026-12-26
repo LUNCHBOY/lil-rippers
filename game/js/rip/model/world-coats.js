@@ -22,6 +22,8 @@ export const WORLD_COATS = {
   // the ink on its glaze, the lotus on its ear, the heart of that
   faience: ['#2fa8cf', '#8fdcea', '#1b6f9e', '#ff9f98', '#fffaf0', '#2a1838', '#1d3f78', '#ff9fc0', '#ffd34e'],
   // mane, collar and flowers, gold
+  redpanda: ['#db4824', '#fff0d0', '#512437', '#ff9678', '#fffaf0', '#27182a', '#ffab49', '#8a3826', '#fff8db'],
+  giraffe: ['#ffbd48', '#ffecae', '#9d4730', '#f99972', '#fffaf0', '#2a1838', '#e68740', '#6a3a29', '#fff1c6'],
   unicorn: ['#fff6ea', '#fffdf6', '#e9d3dc', '#ff9f98', '#fffaf0', '#2a1838', '#f2a8b8', '#d8402f', '#ffc23a'],
 };
 /** the ring they sit in, before anybody has painted it */
@@ -36,5 +38,7 @@ export const WORLD_FACTORY = {
   otter: { a: '#8fe3cf', b: '#fff1d6', c: '#8fe3cf' },
   orca: { a: '#f2552c', b: '#fff1d6', c: '#f2552c' },
   faience: { a: '#ff7a59', b: '#fff1d6', c: '#ff7a59' },
+  redpanda: { a: '#f2552c', b: '#fff1d6', c: '#1e1b45' },
+  giraffe: { a: '#ffd56b', b: '#f2552c', c: '#fff1d6' },
   unicorn: { a: '#2f8a63', b: '#fff1d6', c: '#2f8a63' },
 };

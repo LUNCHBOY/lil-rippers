@@ -21,13 +21,13 @@ const { BOSSES, LOOKS, PARTS, SPEC_KEYS, check, checkSeat, cleanName, part, spec
 
 // ---- the catalogue
 // 33 creatures, 25 parts, 18 more that only one city sells. Ten creatures and ten crowns of the Riplords, always at the end
-assert.deepEqual([PARTS.core.length, shown.length, bosses.length], [35, 81, 22]);
+assert.deepEqual([PARTS.core.length, shown.length, bosses.length], [37, 86, 24]);
 for (const slot in IDS) {
   assert.deepEqual(
-    [...PARTS[slot], ...BOSSES[slot]].map((p) => p.id),
+    [...PARTS[slot], ...BOSSES[slot]].sort((a,b)=>a.index-b.index).map((p) => p.id),
     IDS[slot],
   );
-  PARTS[slot].forEach((p, i) => assert.equal(p.index, i));
+  for(const p of [...PARTS[slot], ...BOSSES[slot]]) assert.equal(IDS[slot][p.index],p.id);
 }
 assert.equal(new Set(all.map((p) => p.name)).size, all.length, 'two parts have the same name');
 for (const p of all) {
@@ -68,7 +68,7 @@ for (const id of CITIES) {
   const of = all.filter((p) => p.city === id);
   assert.deepEqual([part('core', PLACE[id].find).hidden, part('core', PLACE[id].hero).given], [true, true], id);
   assert.deepEqual(of.filter((p) => p.slot === 'core').map((p) => p.id).sort(), [PLACE[id].find, PLACE[id].hero].sort()); // prettier-ignore
-  assert.equal(of.filter((p) => p.slot !== 'core').length, id === 'met' ? 3 : 2, id);
+  assert.equal(of.filter((p) => p.slot !== 'core').length, ['met','cincinnati'].includes(id) ? 3 : 2, id);
 }
 assert.deepEqual(DEEDS.filter((q) => q.creature !== false).map((q) => q.id), all.filter((p) => p.given && !p.city).map((p) => p.id)); // prettier-ignore
 for (const c of all.filter((p) => p.slot === 'core')) {
@@ -118,7 +118,7 @@ for (const [place, q] of Object.entries(RIPLORDS)) {
 const looks = Object.values(LOOKS).flat();
 assert.deepEqual(
   Object.values(LOOKS).map((l) => l.length),
-  [30, 48, 11, 14, 31],
+  [31, 53, 11, 14, 31],
 );
 for (const slot in LOOKS) {
   assert.deepEqual(

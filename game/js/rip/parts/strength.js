@@ -51,6 +51,7 @@ export const TABLE = Object.freeze([
   row('marseille', 280, 290, 'tip.boule', 'crown.anchor', 'weight.gyro'),
   row('seattle', 290, 300, 'weight.mug', 'crown.umbrella', 'tip.wheel'),
   row('met', 300, 310, 'crown.rose', 'tip.crayon', 'weight.drum'),
+  row('cincinnati', 310, 320, 'crown.bloom', 'tip.hoof', 'weight.rail'),
 ].map((r, step) => Object.freeze({ ...r, step })));
 const BY = new Map(TABLE.map((r) => [r.id, r])),
   FROM = new Map(TABLE.flatMap((r) => Object.entries(r.parts).flatMap(([way, l]) => l.map((q) => [q.join('.'), { step: r.step, region: r.id, way }])))); // prettier-ignore

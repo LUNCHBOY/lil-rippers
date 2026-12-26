@@ -411,6 +411,20 @@ const ART = {
     }
   },
   // wax crayon: round and round without looking, a sun, a house
+  rosettes(x, { b, c }) {
+    for (let j=0;j<4;j++) for(let i=0;i<8;i++){
+      const a=(i+j*.43)*TAU/8,r=.34+j*.21;
+      x.save();
+      x.translate(cos(a)*r,sin(a)*r);
+      x.rotate(a+i*1.4);
+      for(const k of [1,.64]){
+        x.fillStyle=k===1?b:c;
+        path(x,[[.1,0],[.04,.13],[-.09,.11],[-.106,-.04],[-.03,-.12],[.08,-.084]].map(([u,v])=>[u*k,v*k]),true);
+        x.fill();
+      }
+      x.restore();
+    }
+  },
   scribble(x, { b, c, d }) {
     x.lineCap = x.lineJoin = 'round';
     const curl = (n, r0, r1, turns, col, w, ox = 0, oy = 0, k = 1) => {

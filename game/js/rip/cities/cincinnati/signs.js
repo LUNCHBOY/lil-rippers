@@ -1,0 +1,37 @@
+import { word, fill, border, oval } from '../kit/signs.js';
+import { signer } from '../kit/draw.js';
+const pine = '#174d49',
+  butter = '#ffda74',
+  ivory = '#fff3d2';
+function plaque(title, subtitle, back = pine, w = 3.6) {
+  return {
+    w,
+    h: subtitle ? 1.03 : 0.68,
+    k: 180,
+    draw(x, W, H) {
+      fill(x, W, H, back);
+      border(x, W, H, butter, 4);
+      const mid = H * (subtitle ? 0.385 : 0.5);
+      word(x, title, W / 2, mid, H * (subtitle ? 0.55 : 0.82), ivory, {
+        max: W * 0.85,
+        side: '#442443',
+        fat: 0.028,
+        space: 0.022,
+      });
+      if (subtitle) word(x, subtitle, W / 2, H * 0.795, H * 0.236, butter, { max: W * 0.85, space: 0.09 });
+      for (const a of [W * 0.045, W * 0.955]) oval(x, a, H * 0.5, 5, 5, butter);
+    },
+  };
+}
+export const SIGNS = {
+  gate: plaque('CINCINNATI ZOO', 'BOTANICAL GARDEN', pine, 5.1),
+  hall: plaque('ELEPHANT HOUSE', '1905', '#25375c', 4.4),
+  ride: plaque('ZOO TRAIN', 'ALL ABOARD', '#b03837', 3.35),
+  shop: plaque('TREETOP TOYS', 'LIL RIPPERS', '#b33440'),
+  exit: plaque('WORLD TOUR', null, '#344482'),
+  cove: plaque('HIPPO COVE', 'LISTEN FOR A SPLASH', '#26678a'),
+  deck: plaque('GIRAFFES', 'VIEWING DECK', pine, 2.9),
+  den: plaque('RED PANDAS', null, '#a03d32', 2.7),
+  garden: plaque('ZOO BLOOMS', null, pine, 2.85),
+};
+export const sign = signer(SIGNS);

@@ -19,6 +19,7 @@ const ROUTES = {
   'cuando.reeds': 'Paddle under each lantern to Angola',
   'marseille.run': 'Jump from boat to boat',
   'seattle.run': 'Follow the gates down the trail',
+  'cincinnati.run': 'Follow the brass hoops through the zoo',
   'met.run': 'Run through the wreaths in order',
 };
 const SPRINT = { keys: 'Shift to sprint · Space to jump', pad: 'ZL to sprint · A to jump', touch: 'Drag farther to sprint · Tap Jump' };
@@ -29,7 +30,7 @@ const PADDLE = { keys: 'W paddle · A / D steer · Shift for speed', pad: 'Left 
 const GOLD = {
   'alley.run': 10.2, 'mexico.run': 13.5, 'orem.run': 15.6, 'malibu.run': 11.6,
   'anatolia.run': 8.5, 'leshan.run': 14.9, 'marseille.run': 9, 'seattle.run': 21.7,
-  'met.run': 32, 'cuando.reeds': 31,
+  'cincinnati.run': 13.5, 'met.run': 32, 'cuando.reeds': 31,
 };
 function paceTop(out) {
   const sky = '#64eeef', white = '#fff5d4', navy = '#344884';

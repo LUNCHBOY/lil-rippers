@@ -88,6 +88,7 @@ Object.assign(ENTER, {
   remember: ENTER.rewind, newskin: ENTER.bubble, shoal: ENTER.headlong, hands: ENTER.crush, wavewash: ENTER.volley, lanterns: ENTER.lamp,
   candles: ENTER.redhot, whiteout: ENTER.ghost, kelp: ENTER.volley, fetch: ENTER.swap, firstfrost: ENTER.freeze, goldrain: ENTER.dive,
   over: ENTER.arms, mistral: ENTER.zip, fog: ENTER.ghost, flood: ENTER.volley, meadow: ENTER.steer, pieces: ENTER.broke,
+  tailspin: ENTER.roller, treeline: ENTER.giant, prowl: ENTER.ghost,
 }); // prettier-ignore
 const CALM = () => [[{ opacity: 0 }, { opacity: 1 }], 0.1, 0, 'linear'];
 class Word {

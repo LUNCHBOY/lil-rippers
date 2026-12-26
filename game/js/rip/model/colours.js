@@ -196,6 +196,7 @@ const PLACE_FACTORY = {
     thorn: { a: '#ffc56b', b: '#9a5c3a', c: '#7fae4a', pattern: 'plain', sticker: 'none' },
     anchor: { a: '#3a5aa8', b: '#fff1d6', c: '#f2552c', pattern: 'plain', sticker: 'none' },
     umbrella: { a: '#ffd23f', b: '#3f7fd8', c: '#fff1d6', pattern: 'plain', sticker: 'none' },
+    bloom: { a:'#e8447a',b:'#ffd56b',c:'#fff1d6' },
     rose: { a: '#5a4a86', b: '#ff5f4a', c: '#4fc3e8', pattern: 'plain', sticker: 'none' },
   },
   // a weight wears its second colour first
@@ -206,6 +207,7 @@ const PLACE_FACTORY = {
     boulder: { a: '#7b7f9a', b: '#a9adc4', c: '#6fae58' },
     teacup: { a: '#fff6e6', b: '#8fc9b0', c: '#d9923f' },
     mug: { a: '#fff1d6', b: '#f2552c', c: '#8a4a30' },
+    rail: { a:'#1e1b45',b:'#ffd56b',c:'#f2552c' },
     drum: { a: '#ffc23a', b: '#c8402f', c: '#fff1d6' },
   },
   tip: {
@@ -215,6 +217,7 @@ const PLACE_FACTORY = {
     tentpeg: { a: '#d9a866', b: '#f2552c', c: '#fff1d6' },
     paddle: { a: '#d9965a', b: '#f2552c', c: '#fff1d6' },
     boule: { a: '#aab4cc', b: '#dfe5f2', c: '#f29a3c' },
+    hoof: { a:'#f2552c',b:'#ffd56b',c:'#1e1b45' },
     crayon: { a: '#e8447a', b: '#ffd56b', c: '#3f4bd1' },
   },
 };

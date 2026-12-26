@@ -1,5 +1,6 @@
 // The heads of the ten Lil Rippers that belong to the Riplords. Same bench and same measures as heads.js: about 2 wide, the middle at 0,
 // looking along +z. Each of them carries one thing from the working day of its person. bare: on its own feet, seen a little from its left
+import { ZOO_HEADS } from './zoo.js';
 import { T, TAU, poly, curve, circle, smooth, melt, egg, rod, twin } from './geo.js';
 import { S } from './colours.js';
 import { BOX, ROUND, leaf, stroke, eyes, mark } from './face.js';
@@ -26,6 +27,8 @@ const blush = (s, f, way, size = [0.14, 0.09]) => mark(s, f, way, size, 0, S.pin
   within = (p, k, up = 0) => p.map(([x, y]) => [x * k, y * k + up]);
 
 export const BOSS_HEADS = {
+  tiger: ZOO_HEADS.tiger,
+
   // ---------------------------------------------------------------- the alley. Yoimatsuri: the evening before the feast
   fox: {
     pupil: [0.56, 0.74, 0.34, 0],
@@ -582,7 +585,8 @@ export const BOSS_SEAT = {
   crocodile: [0.053, 0.137, 0.2],
   rascasse: [0.053, 0.13, 0.36],
   heron: [0.055, 0.128, 0.24],
+  tiger: [.054,.134,.32],
   griffin: MET_SEAT.griffin,
 };
 /** in the order of the map: the alley first, Seattle last */
-export const BOSSES = ['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron', 'griffin']; // prettier-ignore
+export const BOSSES = ['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron', 'griffin', 'tiger']; // prettier-ignore

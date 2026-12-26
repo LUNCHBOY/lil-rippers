@@ -1,4 +1,5 @@
 // What those of the five new places have below the chin. The same measures and names as in bodies.js
+import { ZOO_BODIES } from './zoo.js';
 import { T, poly, curve, smooth, melt, both, egg, rod } from './geo.js';
 import { S } from './colours.js';
 import { ROUND, mark } from './face.js';
@@ -15,6 +16,9 @@ const foot = (s, h, y, floor, size, slot, z = 0.1) =>
 const hand = (s, h, y, k, slot) =>
   s.net(melt(0.04, egg(0, y, 0, 0.14 * k, 0.13 * k, 0.11 * k), ...[-0.5, 0, 0.5].map((a) => rod([sin(a) * 0.08, y - 0.04, 0], [sin(a) * 0.2 * k, y - 0.06 - cos(a) * 0.15 * k, 0.03], 0.055 * k, 0.05 * k))), [-0.36, y - 0.4, -0.22, 0.36, y + 0.26, 0.22], h * 0.85, slot); // prettier-ignore
 export const WORLD_BODIES = {
+  redpanda: ZOO_BODIES.redpanda,
+  giraffe: ZOO_BODIES.giraffe,
+
   marmot: {
     size: 0.09,
     head: [0, 1.76, 0.1],

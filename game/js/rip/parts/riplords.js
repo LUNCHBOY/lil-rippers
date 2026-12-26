@@ -15,6 +15,7 @@ export const BOSS_CROWNS = {
   boss_cuando: { name: 'Back Plates', line: 'Ridge behind ridge, dry in the sun.', ...boss('cuando'), stats: st(4, 2, -12, 6) },
   boss_marseille: { name: 'Red Spines', line: 'Look, and keep your fingers off.', ...boss('marseille'), stats: st(8, -4, 0, -4) },
   boss_seattle: { name: 'Sword Ferns', line: 'Wet, green and older than everybody.', ...boss('seattle'), stats: st(-4, 10, -4, -2) },
+  boss_cincinnati: { name:'Tiger Paw', line:'Three paws catch the rim.', ...boss('cincinnati'), stats:st(10,-8,6,-8) },
   boss_met: { name: 'Mended Marble', line: 'Broken nine times. Better every time.', ...boss('met'), stats: st(2, 4, -8, 2) },
 }; // prettier-ignore
 export const BOSS_CORES = {
@@ -147,6 +148,14 @@ export const BOSS_CORES = {
     signature: say('fog', 'Morning Fog', 'Everything gets slow, but not the heron.'),
     lines: { happy: ['There. No hurry.', 'The water is calm again.'], lost: ['You waited longer. Good.', 'Hm. A lovely morning, still.'] },
     paint: { ...BOSS_PAINT.heron, finish: 'gloss', trail: 'mist' },
+  },
+  tiger: {
+    name:'Tiger',ripper:'Sundown',line:'Very quiet until the second leap.',...boss('cincinnati'),creature:'tiger',stats:st(9,-6,4,-7),
+    trait:say('stalk','On the Hunt','Closes in faster when a rival wobbles.'),
+    special:say('bound','Double Bound','Two leaps with a pause between.'),
+    signature:say('prowl','Tall Grass','Vanishes, then springs out of cover.'),
+    lines:{happy:['Found you!','Right on time.'],lost:['Next time, quieter.','You heard my paws.']},
+    paint:{...BOSS_PAINT.tiger,finish:'gloss',trail:'leaves'},
   },
   griffin: {
     name: 'Griffin',

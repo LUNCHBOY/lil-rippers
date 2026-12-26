@@ -1,4 +1,5 @@
 // What the ten Lil Rippers of the Riplords have below the chin. The same measures and names as in bodies.js
+import { ZOO_BODIES } from './zoo.js';
 import { T, TAU, poly, curve, smooth, melt, both, egg, rod } from './geo.js';
 import { S } from './colours.js';
 import { BOSS_HEADS as HEADS, brush, lantern, collar, hand, fork, fin, fan, upright } from './boss-heads.js';
@@ -18,6 +19,8 @@ const belly = (y, r, k = 0.7) => [S.pale, (x, q, z) => (z < 0 ? -1 : r - hypot(x
     s.pop();
   };
 export const BOSS_BODIES = {
+  tiger: ZOO_BODIES.tiger,
+
   fox: {
     size: 0.086,
     head: [0, 1.96, 0.1],

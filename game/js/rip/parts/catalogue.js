@@ -752,17 +752,21 @@ const FROM = {
     const { step, region, way } = origin(slot, id);
     return { step, region, way, ...(step && { rarity: WORTH[step], price: priceOf(step), lock: 'way' }) };
   },
-  made = (slot, id, index, p) =>
-    Object.freeze({
+  made = (slot, id, index, p) => {
+    const from = place(slot, id, p);
+    // Regions past the last listed step use the highest rarity.
+    if (from?.step) from.rarity ??= 'legendary';
+    return Object.freeze({
       id,
       slot,
       index,
       ...(slot === 'cord' ? { stats: st(0, 0, 0, 0) } : null),
       ...(p.ripper ? { names: [p.ripper] } : null),
       ...p,
-      ...place(slot, id, p),
+      ...from,
       ...(p.paint ? { paint: { ...PLAIN, ...p.paint } } : null),
-    }),
+    });
+  },
   // an id that nobody has described yet: there, but nothing one can buy
   blankPart = (slot, id) => ({ ...Object.values(FROM[slot])[0], name: id, line: 'Not here yet', lock: 'later', given: true }), // prettier-ignore
   list = (slot) => IDS[slot].map((id, i) => made(slot, id, i, FROM[slot][id] || blankPart(slot, id)));

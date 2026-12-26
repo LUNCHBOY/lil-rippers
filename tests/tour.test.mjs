@@ -208,8 +208,8 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
 }
 // ---- the lists
 {
-  assert.equal(CREATURES.length, 35);
-  assert.equal(new Set(CREATURES.map((c) => c.id)).size, 35);
+  assert.equal(CREATURES.length, 37);
+  assert.equal(new Set(CREATURES.map((c) => c.id)).size, 37);
   // those of the Riplords are nobody's but theirs
   for (const id of IDS.core) if (!Object.values(RIPLORDS).some((r) => r.core === id) && !Object.keys(PLACE).some((c) => !CITIES.includes(c) && [PLACE[c].find, PLACE[c].hero].includes(id))) assert.ok(entryOf(id), id); // prettier-ignore
   for (const c of CREATURES) assert.ok(c.line.length < 50 && !/[.]$/.test(c.line), c.line);

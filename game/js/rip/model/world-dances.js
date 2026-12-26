@@ -1,8 +1,12 @@
 // How those of the five new places stand, and how they celebrate. The same rules as in dances.js: 8 beats, a clean loop of 4 s
+import { ZOO_OWN, ZOO_DANCE } from './zoo.js';
 import { I, wave, bump, ease, arms } from './poses.js';
 import { MET_OWN, MET_DANCE } from './met-dances.js';
 const { abs, floor, max, PI } = Math;
 export const WORLD_OWN = {
+  redpanda: ZOO_OWN.redpanda,
+  giraffe: ZOO_OWN.giraffe,
+
   marmot: {
     idle: { aLz: 0.24, aRz: 0.24, aLx: -0.7, aRx: -0.7, fLz: -0.55, fRz: -0.55, fLx: -0.5, fRx: -0.5, roll: 0.02, tip: -0.06, turn: 0.2 }, // prettier-ignore
     attack: { aRx: -1.4, aLx: -1.4, aRz: 0.5, aLz: 0.5, twist: 0.1, turn: 0, lean: 0.36, nod: -0.32, up: 0.3 },
@@ -57,6 +61,9 @@ export const WORLD_OWN = {
 /** both the same */
 const pair = (p, x, z, fx = 0, fz = 0) => (arms(p, 1, x, z, fx, fz), arms(p, -1, x, z, fx, fz));
 export const WORLD_DANCE = {
+  redpanda: ZOO_DANCE.redpanda,
+  giraffe: ZOO_DANCE.giraffe,
+
   // stands guard: left? right? Whistles so that the whole valley hears it. All well. So it lies down on its side in the sun
   marmot(b, p, o) {
     if (b < 2) {

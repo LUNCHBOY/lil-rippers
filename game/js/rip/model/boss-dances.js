@@ -1,11 +1,14 @@
 // How the ten of the Riplords stand, and how they celebrate. The same rules as in dances.js: 8 beats, a clean loop of 4 s.
 // They have won before. None of them needs to shout about it, and each of them shows what is done for a living where it is from
+import { ZOO_OWN, ZOO_DANCE } from './zoo.js';
 import { I, wave, bump, ease, arms } from './poses.js';
 import { MET_OWN, MET_DANCE } from './met-dances.js';
 const { sin, abs, floor, PI } = Math;
 /** there and back: 0, up to 1 within r, stays, and down to 0 again at the end of len */
 const hold = (b, from, len, r = 0.4) => ease(b, from, r) - ease(b, from + len - r, r);
 export const BOSS_OWN = {
+  tiger: ZOO_OWN.tiger,
+
   fox: {
     idle: { aLz: 0.2, aRz: 0.2, aLx: -0.5, aRx: -0.5, fLz: -0.8, fRz: -0.8, fLx: -0.5, fRx: -0.5, tip: 0.1, turn: 0.12, roll: 0.02 }, // prettier-ignore
     happy: { aLz: 1.3, aRz: 1.3, fLz: 0.6, fRz: 0.6 },
@@ -63,6 +66,8 @@ export const BOSS_OWN = {
   griffin: MET_OWN.griffin,
 };
 export const BOSS_DANCE = {
+  tiger: ZOO_DANCE.tiger,
+
   // the dance of the summer night: three steps, hands above the head, hands to the side, and round with the light behind it
   fox(b, p, o) {
     if (b < 6) {

@@ -130,6 +130,8 @@ const dreams = {
   sardine: (s) => { for (let i = 0; i < 2; i++) s.battle(lost(s, {}, { perfectGuards: 5 })); },
   otter: (s) => { for (const w of ['washer', 'cog', 'brick']) s.gift('weight', w), s.fit(s.data.active, 'weight', w), s.battle(won(s)); },
   orca: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { bestHit: 1 })); },
+  redpanda: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { perfectGuards: 1 })); },
+  giraffe: (s) => { for (const { id } of PARTS.crown.slice(0, 3)) (s.data.owned.crown[id] ||= 1), s.fit(s.data.active, 'crown', id), s.battle(won(s)); },
   faience: (s) => { for (const arena of ['round', 'hill', 'track', 'twin']) s.battle(won(s, { arena })); },
   unicorn: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { shouts: 0 })); },
 }; // prettier-ignore

@@ -39,7 +39,7 @@ for (const [id, draw] of Object.entries(BOSS_CROWNS)) {
   crowns[id] = g.count;
   assert.ok(BOSS_TURNS[id] && BOSS_STROKES[id] && BOSS_STICK[id] && BOSS_FACTORY.crown[id], `${id}: something is missing`);
 }
-assert.equal(Object.keys(crowns).length, 11);
+assert.equal(Object.keys(crowns).length, 12);
 for (const [id, paint] of Object.entries(BOSS_PAINT)) {
   assert.ok(BOSS_CROWNS[BOSS_CROWN[id]] && BOSS_COATS[id].length === 9, `${id}: something is missing`);
   assert.equal(new Set(shades(paint).slice(0, 3)).size, 3);
@@ -58,7 +58,7 @@ if (!only) {
     for (let i = 0; i < g.look.length; i += 4) assert.ok(g.look[i] >= 0 && g.look[i] < SLOT_N, `${id}: no colour`);
     return g;
   };
-  assert.equal(BOSSES.length, 11);
+  assert.equal(BOSSES.length, 12);
   for (const id of BOSSES) {
     const H = BOSS_HEADS[id],
       B = BOSS_BODIES[id];

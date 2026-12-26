@@ -54,6 +54,9 @@ export const FIRST = {
   heron: [0.44, 0.37, 0.1, -0.08],
   faience: [0.36, 0.34, 0, 0.02],
   unicorn: [0.42, 0.36, 0.28, -0.04],
+  redpanda: [0.43, 0.38, 0.22, 0.03],
+  giraffe: [0.38, 0.43, 0.24, -0.06],
+  tiger: [0.44, 0.4, 0.13, 0.06],
   griffin: [0.42, 0.36, 0, 0.1],
 };
 /** these look to the right when they are drawn */
@@ -99,6 +102,9 @@ const PAPER = {
   heron: { cut: -1.35, in: [-0.3, 1.1, 0.5], to: [0, 0, -0.06], z: 0.6, lines: 1 },
   faience: { cut: 0.04, in: [0, -1.2, 0], to: [0, -0.04, 0], z: 0.56, with: ['bloom', 0.2, () => [P.white, P.pink, P.butter], [[-0.76, -0.2, -0.2], [-0.58, 0.2, 0.1], [0.58, 0.2, -0.1], [0.76, -0.2, 0.2], [0, 0.44, 0]], [0, -1]] },
   unicorn: { cut: -0.25, in: [-1.6, -0.1, 0.1], to: [0.02, -0.04, 0], z: 0.6, with: ['bloom', 0.13, () => [P.white, P.pink, P.butter], [[-0.8, 0.06, 0.2], [-0.6, 0.34, 0.5], [-0.42, -0.34, 0], [0.56, 0.36, 0.3], [0.8, 0.02, 0.7]], [-1.4, 0]], lines: 2 },
+  redpanda: { cut: -.4, in:[-1.2,.3,0], to:[0,0,0], z:.56, lines:2 },
+  giraffe: { cut: .25, in:[0,-1.3,.14], to:[0,0,0], z:.59, star:[6,.54,.9,()=>[P.butter,P.orange,P.white]] },
+  tiger: { cut: .72, in:[1.3,.85,.3], to:[0,0,0], z:.64, lines:3 },
   griffin: { cut: 1.1, in: [0, 1.1, 0.3], to: [0, 0, 0], z: 0.58, star: [9, 0.62, 0.92, () => [P.butter, P.orange, P.white]] },
 }; // prettier-ignore
 /** strike.js gives its own tools, so that all of them move alike */
@@ -472,7 +478,7 @@ export function patch(M, p, c, grow) {
   return true;
 }
 /** rushes, as [special, signature]: an arc of air in front of it, arrows on the floor */
-const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, bison: 1, macaque: 0, garibaldi: 0, unicorn: 3, faience: 2 };
+const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, bison: 1, macaque: 0, garibaldi: 0, unicorn: 3, faience: 2, redpanda: 1, giraffe: 2, tiger: 3 };
 /** those that jump: their shadow says where they are */
 const JUMP = { frog: 1, goat: 2, panda: 1, orca: 1, pheasant: 2 };
 /** the move is running. now(k): this is its tick k. flight: tour.js */

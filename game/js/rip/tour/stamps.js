@@ -97,6 +97,11 @@ const INK = {
     word(c, 0, 53, 22, 'Seattle'),
   ],
   // a round arch: a gable on four columns, and what spins in it
+  cincinnati: (c,k)=>[
+    ringOf(c,6,91),ringOf(c,2,82),round(c,k+'z',61,18,'CINCINNATI'),
+    path(c,'M-48 34V-5H-36Q-39 -26 0 -46Q39 -26 36 -5H48V34H35V11Q28 -5 21 11V34H9V6Q0 -10 -9 6V34H-21V11Q-28 -5 -35 11V34Z'),
+    word(c,0,62,23,'ZOO'),
+  ],
   met: (c, k) => [
     `<path fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round" d="M-78 86V-14C-78 -62 -42 -92 0 -92C42 -92 78 -62 78 -14V86Z"/>`,
     `<path fill="none" stroke="${c}" stroke-width="2.500" stroke-linejoin="round" d="M-69 77V-14C-69 -56 -36 -83 0 -83C36 -83 69 -56 69 -14V77Z"/>`,
@@ -116,6 +121,7 @@ const DRY = {
   cuando: dryOf(['M-90 14L-68 26', 'M36 -66L64 -52', 'M20 66L54 54']),
   marseille: dryOf(['M-90 26L-64 18', 'M48 -78L66 -54', 'M10 70L50 62']),
   seattle: dryOf(['M-94 -14L-70 -20', 'M46 -86L72 -58', 'M36 84L70 58']),
+  cincinnati: dryOf(['M-81 -16L-35 4','M25 71L52 59','M33 -52L51 -47']),
   met: dryOf(['M-86 20L-64 12', 'M40 -80L62 -56', 'M16 84L52 72']),
 };
 export function stamp(id, colour = PLACE[id].colour) {
@@ -124,6 +130,18 @@ export function stamp(id, colour = PLACE[id].colour) {
 }
 const round2 = (a, s) => [ball('#fffaf0', 100, 100, 92), ball(a, 100, 100, 82), s];
 const STICKER = {
+  cincinnati: round2('#29847c', [
+    ball('#ffae46', 100, 104, 58, 52),
+    [-1, 1].map((s) => [
+      ball('#ffae46', 100 + s * 43, 63, 19),
+      ball('#65333b', 100 + s * 43, 63, 11),
+      ball('#322043', 100 + s * 24, 97, 7),
+      poly('#322043', 100 + s * 14, 56, 100 + s * 29, 61, 100 + s * 13, 83),
+    ]),
+    ball('#fff3cc', 100, 126, 33, 21),
+    poly('#38233d', 89, 116, 111, 116, 100, 128),
+  ]),
+
   // sweet bread from the bakery, a shell of sugar on it
   mexico: round2('#8fe3cf', [ball('#b9603c', 100, 112, 60, 48), ball('#e8955a', 100, 106, 60, 48), path('#f49ab4', 'M46 104C44 70 74 54 100 54C126 54 156 70 154 104C142 118 58 118 46 104Z'), path('#ffc6d2', 'M46 104C44 70 74 54 100 54C96 66 60 78 46 104Z'), [[-1, 30], [-0.5, 15], [0, 0], [0.5, -15], [1, -30]].map(([i]) => line('#d9688c', 5, `M100 56C${100 + i * 30} 66 ${100 + i * 50} 84 ${100 + i * 46} 112`))]), // prettier-ignore
   // a pretzel
@@ -148,6 +166,14 @@ const STICKER = {
 export const sticker = (id) => svg(200, 200, STICKER[id], 'tstk');
 const loop = line('#ffd56b', 7, 'M100 40V26') + `<circle fill="none" stroke="#f7a63f" stroke-width="7" cx="100" cy="18" r="12"/>`; // prettier-ignore
 const CHARM = {
+  cincinnati: [
+    loop,
+    line('#469850', 10, 'M100 48V172'),
+    path('#74b646', 'M100 167Q51 163 39 114Q92 120 100 167Q108 117 160 111Q151 159 100 167Z'),
+    path('#ed453e', 'M48 47L82 69L100 29L121 69L152 47Q156 130 100 130Q44 130 48 47Z'),
+    path('#ff9174', 'M62 74Q61 111 90 116L77 84Z'),
+  ],
+
   // a jacaranda blossom
   mexico: [loop, path('#7d55c4', 'M84 40H116C120 70 118 92 128 112L148 126C152 146 138 158 126 154C122 172 104 180 98 166C88 178 70 170 72 154C58 156 48 140 56 126L72 112C82 92 80 70 84 40Z'), path('#a77be0', 'M84 40H102C104 80 100 108 108 130C116 146 106 152 98 166C88 178 70 170 72 154C58 156 48 140 56 126L72 112C82 92 80 70 84 40Z'), path('#d3b6f7', 'M90 46H97C98 80 92 104 80 122C86 100 90 76 90 46Z'), ball('#5b3a9c', 100, 136, 13, 9)], // prettier-ignore
   // a snow crystal

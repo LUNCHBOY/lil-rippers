@@ -62,6 +62,9 @@ export const DREAMS = {
   // the museum
   outing: (d, { result, polish }) => see(d, !polish && result.won && result.arena),
   fairplay: win(({ stats: s }) => !s.shouts),
+  // the zoo
+  treetop: win(({ stats }) => stats.perfectGuards > 0),
+  canopy: (d, { result, polish, ripper }) => see(d, !polish && result.won && ripper.crown),
   // the great deeds, and the goat
   bounce: win((r, { ripper }) => ripper.tip === 'spring'),
   flower: win((r, { ripper }) => ripper.crown === 'petal'),

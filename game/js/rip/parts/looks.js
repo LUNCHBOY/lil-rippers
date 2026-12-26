@@ -41,6 +41,7 @@ const PATTERN = {
     mariner: ['Mariner', 'Stripes that smell of salt.', 320],
     fern: ['Fern', 'Unrolls while it spins.', 400],
     meander: ['Greek Key', 'Turns the corner, and again.', 420],
+    rosettes: ['Wild Spots', 'Every patch has a different shape.', 420],
     scribble: ['Scribble', 'Signed by somebody aged four.', 380],
   },
   STICKER = {
@@ -91,6 +92,11 @@ const PATTERN = {
     crest_cuando: ['River Crest', 'From Inonge. Nobody can buy it.'],
     crest_marseille: ['Wind Crest', 'From Zohra. Nobody can buy it.'],
     crest_seattle: ['Fern Crest', 'From June. Nobody can buy it.'],
+    engine: ['Zoo Express', 'A little red engine.', 280],
+    longneck: ['Treetops', 'The first to see the train.', 280],
+    ripples: ['Splash', 'Two ears above the pool.', 280],
+    bluebell: ['Blue Tulip', 'The only blue one in the bed.', 280],
+    crest_cincinnati: ['Tiger Crest', 'From Cleo. Nobody can buy it.'],
     crest_met: ['Gold Crest', 'From Odessa. Nobody can buy it.'],
   },
   FINISH = {

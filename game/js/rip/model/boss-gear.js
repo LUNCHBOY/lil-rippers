@@ -375,6 +375,17 @@ export const BOSS_CROWNS = {
     hub(s, S.c, S.cL, 0.067, 0.104);
   },
   // eight leaves off the head of a column, their ends rolled over. Broken more than once: every seam is filled with gold
+  boss_cincinnati(s) {
+    hub(s);
+    s.lathe([[.056,.067,S.ink],[.117,.067,S.ink],[.123,.079,S.a],[.119,.09,S.c],[.058,.095,S.b]],36);
+    s.round(3,()=>{
+      s.plate([[.061,-.046],[.118,-.056],[.149,-.014],[.149,.014],[.118,.056],[.061,.046]],{y0:.071,y1:.102,b:.005,bl:.003,top:S.a,side:S.b,edge:S.aL,low:S.ink});
+      for(const z of [-.028,0,.028]){
+        s.tube([[.077,.104,z*.66],[.102,.105,z],[.127,.105,z]],t=>.008-.006*t,S.b,8);
+        stud(s,.135-Math.abs(z)*.36,z,.104,.006,S.c);
+      }
+    });
+  },
   boss_met(s) {
     const half = [[0.06, 0.017], [0.069, 0.0255], [0.079, 0.0295], [0.0835, 0.0235], [0.094, 0.031], [0.1045, 0.0305], [0.1085, 0.0235], [0.119, 0.0265], [0.1285, 0.023], [0.1315, 0.0155], [0.142, 0.0125], [0.1475, 0.005]], // prettier-ignore
       leaf = ccw([...half, [0.149, 0], ...half.map(([x, y]) => [x, -y]).reverse()]),
@@ -401,7 +412,7 @@ export const BOSS_CROWNS = {
     hub(s, S.c, S.cL, 0.067, 0.106);
   },
 };
-export const BOSS_TURNS = { boss_alley: 9, boss_mexico: 8, boss_orem: 6, boss_malibu: 7, boss_anatolia: 8, boss_timp: 2, boss_leshan: 11, boss_cuando: 9, boss_marseille: 12, boss_seattle: 8, boss_met: 8 }; // prettier-ignore
-export const BOSS_STROKES = { boss_alley: 3, boss_mexico: 4, boss_orem: 3, boss_malibu: 4, boss_anatolia: 4, boss_timp: 2, boss_leshan: 4, boss_cuando: 3, boss_marseille: 4, boss_seattle: 4, boss_met: 4 }; // prettier-ignore
+export const BOSS_TURNS = { boss_alley: 9, boss_mexico: 8, boss_orem: 6, boss_malibu: 7, boss_anatolia: 8, boss_timp: 2, boss_leshan: 11, boss_cuando: 9, boss_marseille: 12, boss_seattle: 8, boss_met: 8, boss_cincinnati: 3 }; // prettier-ignore
+export const BOSS_STROKES = { boss_alley: 3, boss_mexico: 4, boss_orem: 3, boss_malibu: 4, boss_anatolia: 4, boss_timp: 2, boss_leshan: 4, boss_cuando: 3, boss_marseille: 4, boss_seattle: 4, boss_met: 4, boss_cincinnati: 3 }; // prettier-ignore
 /** a sticker has no place on them. If somebody asks all the same: in front, on the rim */
 export const BOSS_STICK = Object.fromEntries(Object.keys(BOSS_TURNS).map((id) => [id, [0.76, 0, 0.1, 0.2]]));
