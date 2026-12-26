@@ -21,7 +21,7 @@ const { BOSSES, LOOKS, PARTS, SPEC_KEYS, check, checkSeat, cleanName, part, spec
 
 // ---- the catalogue
 // 33 creatures, 25 parts, 18 more that only one city sells. Ten creatures and ten crowns of the Riplords, always at the end
-assert.deepEqual([PARTS.core.length, shown.length, bosses.length], [33, 76, 20]);
+assert.deepEqual([PARTS.core.length, shown.length, bosses.length], [35, 81, 22]);
 for (const slot in IDS) {
   assert.deepEqual(
     [...PARTS[slot], ...BOSSES[slot]].map((p) => p.id),
@@ -63,12 +63,12 @@ for (const k of ['power', 'window']) {
   );
   assert.ok(new Set(PARTS.cord.map((c) => c[k])).size > 1, 'the shop shows the difference');
 }
-// creatures of the tour live where the tour says, and every city sells two things nobody else has
+// creatures of the tour live where the tour says, and every city sells two things nobody else has. The museum three: nothing older was left for it
 for (const id of CITIES) {
   const of = all.filter((p) => p.city === id);
   assert.deepEqual([part('core', PLACE[id].find).hidden, part('core', PLACE[id].hero).given], [true, true], id);
   assert.deepEqual(of.filter((p) => p.slot === 'core').map((p) => p.id).sort(), [PLACE[id].find, PLACE[id].hero].sort()); // prettier-ignore
-  assert.equal(of.filter((p) => p.slot !== 'core').length, 2, id);
+  assert.equal(of.filter((p) => p.slot !== 'core').length, id === 'met' ? 3 : 2, id);
 }
 assert.deepEqual(DEEDS.filter((q) => q.creature !== false).map((q) => q.id), all.filter((p) => p.given && !p.city).map((p) => p.id)); // prettier-ignore
 for (const c of all.filter((p) => p.slot === 'core')) {
@@ -85,7 +85,8 @@ for (const c of all.filter((p) => p.slot === 'core')) {
 }
 for (const p of all) assert.notEqual(p.lock, 'later', `${p.id} has an id and no words`);
 // what is a Riplord's is good in a battle and over the net, like any part one does not own. It cannot be bought, given, worn or kept
-assert.deepEqual(Object.keys(RIPLORDS), ['alley', ...CITIES]);
+// one whose place is not on the map yet may be there already
+assert.deepEqual(Object.keys(RIPLORDS).slice(0, CITIES.length + 1), ['alley', ...CITIES]);
 for (const [place, q] of Object.entries(RIPLORDS)) {
   const core = part('core', q.core),
     crown = part('crown', q.crown),
@@ -117,7 +118,7 @@ for (const [place, q] of Object.entries(RIPLORDS)) {
 const looks = Object.values(LOOKS).flat();
 assert.deepEqual(
   Object.values(LOOKS).map((l) => l.length),
-  [28, 46, 11, 13, 29],
+  [30, 48, 11, 14, 31],
 );
 for (const slot in LOOKS) {
   assert.deepEqual(

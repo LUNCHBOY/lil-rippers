@@ -17,7 +17,7 @@ export const SCREENS = {
   tour: './tour/screen.js', // the map of the world: { to: 'mexico' }. See docs/TOUR.md
 };
 /** the cities of the World Tour, in the order they are printed on the map. Only one of them is kept in memory */
-export const CITIES = ['mexico', 'orem', 'malibu', 'anatolia', 'timp', 'leshan', 'cuando', 'marseille', 'seattle'];
+export const CITIES = ['mexico', 'orem', 'malibu', 'anatolia', 'timp', 'leshan', 'cuando', 'marseille', 'seattle', 'met'];
 /** where you can be: modules with a default export (R, app) => place. See app.visit in main.js */
 export const PLACES = {
   home: './home/home.js',

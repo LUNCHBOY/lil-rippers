@@ -165,10 +165,10 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
 }
 // ---- the lists
 {
-  assert.equal(CREATURES.length, 33);
-  assert.equal(new Set(CREATURES.map((c) => c.id)).size, 33);
+  assert.equal(CREATURES.length, 35);
+  assert.equal(new Set(CREATURES.map((c) => c.id)).size, 35);
   // those of the Riplords are nobody's but theirs
-  for (const id of IDS.core) if (!Object.values(RIPLORDS).some((r) => r.core === id)) assert.ok(entryOf(id), id);
+  for (const id of IDS.core) if (!Object.values(RIPLORDS).some((r) => r.core === id) && !Object.keys(PLACE).some((c) => !CITIES.includes(c) && [PLACE[c].find, PLACE[c].hero].includes(id))) assert.ok(entryOf(id), id); // prettier-ignore
   for (const c of CREATURES) assert.ok(c.line.length < 50 && !/[.]$/.test(c.line), c.line);
   assert.ok(CITIES.includes(FIRST));
   // a city is on the list exactly when its people are there and can battle
@@ -280,10 +280,10 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
     bare = rules(open(null), () => null, { stands: new Set(CITIES), ready: () => true });
   assert.deepEqual([bare.page('seattle').riplord, bare.page('seattle').entries.length], ['', 8]);
   assert.deepEqual(
-    [REGIONS.length, isRegion('home'), Object.keys(LORD).length],
+    [REGIONS.length, isRegion('home'), Object.keys(LORD).filter(isRegion).length],
     [CITIES.length + 1, false, REGIONS.length],
   );
-  assert.ok(REGIONS.every((id, i) => !i || LORD[id] > LORD[REGIONS[i - 1]]) && LORD.seattle === 0.82);
+  assert.ok(REGIONS.every((id, i) => !i || LORD[id] > LORD[REGIONS[i - 1]]) && LORD.seattle === 0.82 && LORD.met === 0.84);
   const stood = new Set(STANDS);
   test('orem', { riplord: true });
   assert.deepEqual([T.page('orem').riplord, T.page('malibu').riplord], ['ready', 'early']);

@@ -1,5 +1,6 @@
 // How those of the five new places stand, and how they celebrate. The same rules as in dances.js: 8 beats, a clean loop of 4 s
 import { I, wave, bump, ease, arms } from './poses.js';
+import { MET_OWN, MET_DANCE } from './met-dances.js';
 const { abs, floor, max, PI } = Math;
 export const WORLD_OWN = {
   marmot: {
@@ -50,6 +51,8 @@ export const WORLD_OWN = {
     angry: { aLz: 0.8, aRz: 0.8, lean: 0.1 },
     attack: { aLz: 1.3, aRz: 1.3, aLx: 0.3, aRx: 0.3, twist: 0, turn: 0, lean: 0.4, nod: -0.36, up: 0.55, legL: 0, legR: 0 },
   },
+  faience: MET_OWN.faience,
+  unicorn: MET_OWN.unicorn,
 };
 /** both the same */
 const pair = (p, x, z, fx = 0, fz = 0) => (arms(p, 1, x, z, fx, fz), arms(p, -1, x, z, fx, fz));
@@ -311,4 +314,7 @@ export const WORLD_DANCE = {
       o.face = 'happy';
     }
   },
+  // the museum
+  faience: MET_DANCE.faience,
+  unicorn: MET_DANCE.unicorn,
 };

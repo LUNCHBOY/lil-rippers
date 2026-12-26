@@ -130,6 +130,8 @@ const dreams = {
   sardine: (s) => { for (let i = 0; i < 2; i++) s.battle(lost(s, {}, { perfectGuards: 5 })); },
   otter: (s) => { for (const w of ['washer', 'cog', 'brick']) s.gift('weight', w), s.fit(s.data.active, 'weight', w), s.battle(won(s)); },
   orca: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { bestHit: 1 })); },
+  faience: (s) => { for (const arena of ['round', 'hill', 'track', 'twin']) s.battle(won(s, { arena })); },
+  unicorn: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { shouts: 0 })); },
 }; // prettier-ignore
 assert.deepEqual(Object.keys(dreams).sort(), PARTS.core.filter((p) => p.id !== 'goat' && p.lock !== p.id).map((p) => p.id).sort()); // prettier-ignore
 for (const [core, live] of Object.entries(dreams)) {

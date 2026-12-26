@@ -1,7 +1,7 @@
 // Picture postcards, 480 x 320, one for each city, and one for home. They hang on the map, fill the screen while you travel, and stand in
 // the passport. Large flat shapes, light from one side, nothing smaller than a finger.
 //   card(id) -> SVG text       CARDS[id]() -> the shapes alone
-import { cuando, leshan, marseille, seattle, timp } from './cards-far.js';
+import { cuando, leshan, marseille, met, seattle, timp } from './cards-far.js';
 import { ball, clip, line, path, poly, put, rect, svg } from './draw.js';
 export const CW = 480,
   CH = 320;
@@ -372,6 +372,6 @@ function home() {
     lamp(424, 76, 1, '#ffd56b', '#f7a63f'),
   ];
 }
-export const CARDS = { mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle, home };
+export const CARDS = { mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle, met, home };
 const made = {};
 export const card = (id) => (made[id] ||= svg(CW, CH, CARDS[id]()));

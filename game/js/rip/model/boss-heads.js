@@ -3,6 +3,7 @@
 import { T, TAU, poly, curve, circle, smooth, melt, egg, rod, twin } from './geo.js';
 import { S } from './colours.js';
 import { BOX, ROUND, leaf, stroke, eyes, mark } from './face.js';
+import { MET_HEADS, MET_SEAT } from './met-heads.js';
 const { PI, sin, cos, abs, max, min, hypot } = Math;
 /** something flat that stands up with its broad side to you: base at 0, tip at +y */
 export const upright = (s, out, c, o = {}) => {
@@ -422,6 +423,8 @@ export const BOSS_HEADS = {
       rope(s, bare ? 0.5 : 0.55, bare ? -0.42 : -0.3, e);
     },
   },
+  // the museum
+  griffin: MET_HEADS.griffin,
 };
 
 // ---------------------------------------------------------------- what they carry. Used on the bodies as well
@@ -579,6 +582,7 @@ export const BOSS_SEAT = {
   crocodile: [0.053, 0.137, 0.2],
   rascasse: [0.053, 0.13, 0.36],
   heron: [0.055, 0.128, 0.24],
+  griffin: MET_SEAT.griffin,
 };
 /** in the order of the map: the alley first, Seattle last */
-export const BOSSES = ['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron'];
+export const BOSSES = ['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron', 'griffin']; // prettier-ignore

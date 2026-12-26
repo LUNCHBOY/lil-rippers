@@ -45,6 +45,12 @@ const leaf = (s, l, w, slot, thick = 0.06, up = 0) => {
         s.quad(...f, slot);
       }
 };
+/** a leaf of eight triangles, along +x, seen from both sides */
+const fold = (s, l, w, c) => {
+  const [a, b, d, e, m] = [[0, 0, 0], [l * 0.45, 0.02, w], [l, 0, 0], [l * 0.45, 0.02, -w], [l * 0.45, 0.07, 0]]; // prettier-ignore
+  s.g++;
+  for (const [p, q] of [[a, b], [b, d], [d, e], [e, a]]) s.tri(m, p, q, c), s.tri([m[0], m[1] - 0.02, m[2]], q, p, c); // prettier-ignore
+};
 export const TOPS = {
   // ---- for sale from the start
   party: {
@@ -368,6 +374,37 @@ export const TOPS = {
             else s.quad(a, b, c, d, f), s.quad(d, c, b, a, D);
           }
         s.tube([[0, -0.14, 0], [0, 0.5, 0], [0, 1.32, 0]], (t) => (t > 0.9 ? 0.03 : 0.05), C, 5); // prettier-ignore
+      });
+    },
+  },
+  laurel: {
+    paint: ['#4fa85e', '#83c96a', '#8a5a3c', '#ffd56b'],
+    draw(s) {
+      put(s, T().move(0, 0.02, 0).turn('x', 0.08), () => {
+        // two branches from the back to the front, open over the brow, with gold berries
+        for (const e of [-1, 1]) {
+          const at = (t) => [e * sin(t) * 0.62, 0.08 + 0.1 * t, -cos(t) * 0.62];
+          s.tube([0.1, 0.8, 1.5, 2.2, 2.75].map(at), 0.035, C, 3); // prettier-ignore
+          for (let i = 0; i < 6; i++) {
+            const t = 0.35 + i * 0.44, [x, y, z] = at(t); // prettier-ignore
+            // flat, with a fold: there are 24 of them
+            for (const u of [0, 1])
+              put(s, T().move(x, y, z).turn('y', -(e * t) + (e > 0 ? PI : 0) + e * (u ? 0.5 : -0.35)).turn('z', u ? 0.75 : 0.3), () => fold(s, 0.44, 0.16, u ? B : A)); // prettier-ignore
+            if (i % 3 === 1) ball(s, x * 1.06, y + 0.1, z * 1.06, 0.06, D, 5, 4);
+          }
+        }
+      });
+    },
+  },
+  knight: {
+    paint: ['#c3cbe0', '#e8443f', '#8d96b8', '#ffd56b'],
+    draw(s) {
+      put(s, T().move(0, -0.02, 0).turn('x', -0.06), () => {
+        s.lathe([[0.56, -0.12, C], [0.6, -0.06, C], [0.58, 0.02, A], [0.55, 0.26, A], [0.42, 0.52, A], [0.2, 0.68, A], [0, 0.72, A]], 14); // prettier-ignore
+        // the visor is up, so that one sees who is in there
+        put(s, T().move(0, 0.3, 0.1).turn('x', -0.62), () => s.lathe([[0.6, -0.02, C], [0.63, 0.04, C], [0.6, 0.2, C], [0.52, 0.24, C]], 14)); // prettier-ignore
+        for (const e of [-1, 1]) put(s, T().move(e * 0.6, 0.27, 0.06).turn('z', -e * PI / 2), () => s.lathe([[0.1, -0.02, D], [0.08, 0.06, D], [0, 0.08, D]], 8)); // prettier-ignore
+        s.tube([[0, 0.66, 0], [0, 0.98, -0.06], [0, 1.14, -0.34], [0, 1.0, -0.66], [0, 0.72, -0.8]], (t) => 0.07 + 0.13 * sin(PI * min(1, t * 0.85 + 0.12)), B, 8); // prettier-ignore
       });
     },
   },

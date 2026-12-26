@@ -1,4 +1,4 @@
-// The moves of the later creatures: the eight of the great deeds, the nine of the far places, and the ten of the Riplords. Made of the same
+// The moves of the later creatures: the eight of the great deeds, the eleven of the far places, and the eleven of the Riplords. Made of the same
 // pieces as the first sixteen in moves.js, which puts them all together. Names and lines: docs/notes/sim-moves.md.
 import { PATCH, PAST } from './state.js';
 import { sqrt, max, min, round, cos, sin } from '../../sim/dmath.js';
@@ -365,6 +365,43 @@ export const SPECIAL = {
       }
     }
   } },
+  // ---- the museum
+  // brings its pond along, and nothing moves it in there
+  faience: { id: 'pond', for: 60, at(m, t) {
+    if (t === 0) {
+      m.act('under', 0.45);
+      m.patch(PATCH.WATER, m.a.x, m.a.z, 0.5, 260);
+      m.wave(0.7, 5);
+      m.me('hard', 100, 2);
+      m.me('feed', 60, 0.04);
+    } else if (t === 24) {
+      m.rush(3.3, 26, 0.2);
+      m.me('bite', 30, 1.9);
+    }
+  } },
+  // past the other one with the horn down, and once more from the other side
+  unicorn: { id: 'tilt', for: 74, at(m, t) {
+    if (t === 0) {
+      m.act('stamp');
+      m.me('safe', 74);
+      m.me('hard', 74, 1.7);
+    }
+    if (t !== 8 && t !== 42) return;
+    m.rush(4.3, 22, 0.05);
+    m.me('bite', 24, 2.3);
+  } },
+  // one beat of the wings, and then all of it
+  griffin: { id: 'wingbeat', for: 44, at(m, t) {
+    if (t === 0) {
+      m.me('safe', 44);
+      m.wave(1.1, 3.6);
+      m.it('wind', 18, 12);
+    } else if (t === 20) {
+      m.rush(3.9, 20, 0.28);
+      m.me('bite', 24, 2);
+      m.me('hard', 26, 1.8);
+    }
+  } },
 }; // prettier-ignore
 export const SIGNATURE = {
   // so loud that the bowl jumps
@@ -699,6 +736,59 @@ export const SIGNATURE = {
     } else if (t % 40 === 4) {
       m.act('peck', 0.7);
       if (m.way.d < 0.7) m.hit(4.5);
+    }
+  } },
+  // ---- the museum
+  // the river rises three times, and the hippo comes along with it
+  faience: { id: 'flood', for: 100, at(m, t) {
+    if (t === 0) {
+      m.me('safe', 100);
+      m.me('big', 120, 1.35);
+      m.me('hard', 120, 1.6);
+    }
+    if (t % 30 || t > 60) return;
+    const p = near(m);
+    m.act('wave', 0.9 + t / 100);
+    m.patch(PATCH.WATER, p.x, p.z, 0.34, 240);
+    m.wave(1.3, 2.4 + t / 40);
+    m.rush(2.9, 24, 0.12);
+    m.me('bite', 26, 1.6);
+  } },
+  // round it at a gallop: flowers where it stepped. Then straight through them
+  unicorn: { id: 'meadow', for: 104, at(m, t) {
+    if (t === 0) {
+      m.me('safe', 104);
+      m.me('hard', 104, 1.4);
+      m.me('feed', 100, 0.04);
+    }
+    if (t < 80) {
+      if (t % 20 === 0) m.rush(3, 21, 0.03, turned(m.way, 0.95));
+      if (t % 10 === 0) m.patch(PATCH.HONEY, m.a.x, m.a.z, 0.2, 260);
+    } else if (t === 82) {
+      m.rush(4.4, 18, 0.35);
+      m.me('bite', 22, 2.6);
+    }
+  } },
+  // nothing left of it but pieces. They find each other again: gold
+  griffin: { id: 'pieces', for: 76, at(m, t) {
+    const a = m.a;
+    if (t === 0) {
+      m.act('stamp');
+      m.me('safe', 76);
+      m.me('ghost', 54, 0);
+      for (let n = 0; n < 5; n++) {
+        const w = turned(m.way, n * 1.2566371 + 0.6),
+          p = near(m, w.x * 0.42, w.z * 0.42);
+        m.patch(PATCH.BUMPER, p.x, p.z, 0.11, 190);
+      }
+      m.rush(2.2, 44, 0.2);
+    } else if (t === 54) {
+      m.B.end(a, 'ghost');
+      m.act('remember', 0.6);
+      a.whole = min(1, a.whole + 0.12 * m.k);
+      m.wave(0.8, 6);
+      m.me('hard', 120, 1.8);
+      m.me('bite', 90, 2);
     }
   } },
 }; // prettier-ignore

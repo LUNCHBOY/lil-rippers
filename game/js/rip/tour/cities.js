@@ -1,4 +1,4 @@
-// The nine cities as data. Plain, runs in node. Their places are in rip/cities/<id>/, their people in rip/cities/<id>/people.js.
+// The ten cities as data. Plain, runs in node. Their places are in rip/cities/<id>/, their people in rip/cities/<id>/people.js.
 //
 //   PLACE[id]   name      as it is written on the map          line    the corner of it you walk about in
 //               hello     what they say there                  own     its name as people there write it, for the stamp
@@ -17,12 +17,13 @@ export const PLACE = {
   cuando: { name: 'Cuando River', line: 'A camp between two countries', hello: 'Lumela!', own: 'Kwando', at: [22.1, -16.3], arena: 'twin', find: 'hippo', clue: 'Two ears just above the water', hero: 'elephant', colour: '#d9701f' }, // prettier-ignore
   marseille: { name: 'Marseille', line: 'The old port', hello: 'Bonjour !', own: 'Marseille', at: [5.4, 43.3], arena: 'gaps', find: 'cicada', clue: 'It sings, and stops when you come near', hero: 'sardine', colour: '#2467c9' }, // prettier-ignore
   seattle: { name: 'Seattle', line: 'A trail over the sound', hello: 'Hey there!', own: 'Seattle, Washington', at: [-122.4, 47.7], arena: 'track', find: 'otter', clue: 'Somebody naps on their back in the kelp', hero: 'orca', colour: '#2f7d5a' }, // prettier-ignore
+  met: { name: 'New York', line: 'The great museum', hello: 'Come on in!', own: 'New York, New York', at: [-74, 40.8], arena: 'gaps', find: 'faience', clue: 'Blue as the river, and it does not blink', hero: 'unicorn', colour: '#b3782a' }, // prettier-ignore
 };
 /** where the alley is */
 export const HOME = { name: 'Home', at: [136, 35.5] };
 /** the first ticket is for this one */
 export const FIRST = 'mexico';
-export const STANDS = new Set(['mexico', 'orem', 'malibu', 'anatolia', 'marseille', 'cuando', 'seattle', 'leshan', 'timp']);
+export const STANDS = new Set(['mexico', 'orem', 'malibu', 'anatolia', 'marseille', 'cuando', 'seattle', 'leshan', 'timp', 'met']);
 /** for whoever tests: app.go('tour', { test: 'mexico' }) opens a city until the page is loaded again, with a ticket for it. No player sees it */
 /** all: the server says that every finished city is open, for a round of testing (serve.mjs --all-cities) */
 export const TEST = {
@@ -44,6 +45,6 @@ export const isCity = (id) => Object.hasOwn(PLACE, id);
 export const REGIONS = ['alley', ...CITIES];
 export const isRegion = (id) => REGIONS.includes(id);
 /** how good the Riplord of a region is with a Lil Ripper, 0 to 1 */
-export const LORD = { alley: 0.62, mexico: 0.64, orem: 0.66, malibu: 0.68, anatolia: 0.7, timp: 0.72, leshan: 0.74, cuando: 0.76, marseille: 0.79, seattle: 0.82 }; // prettier-ignore
+export const LORD = { alley: 0.62, mexico: 0.64, orem: 0.66, malibu: 0.68, anatolia: 0.7, timp: 0.72, leshan: 0.74, cuando: 0.76, marseille: 0.79, seattle: 0.82, met: 0.84 }; // prettier-ignore
 /** name, line and colour of a region, the alley too */
 export const region = (id) => (id === 'alley' ? { name: 'The alley', line: 'Where it all began', own: 'Yokocho', colour: '#d8452f', arena: 'round' } : PLACE[id]); // prettier-ignore

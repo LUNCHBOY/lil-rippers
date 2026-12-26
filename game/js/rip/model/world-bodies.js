@@ -4,6 +4,7 @@ import { S } from './colours.js';
 import { ROUND, mark } from './face.js';
 import { WORLD_HEADS as HEADS, upright, glassWing, fin, rope, star, paddle, sail, tuft } from './world-heads.js';
 import { limb, toes, shout } from './limbs.js';
+import { MET_BODIES } from './met-bodies.js';
 const { PI, cos, sin, abs, hypot } = Math;
 /** a belly of another colour: up to y, as wide as r */
 const belly = (y, r, k = 0.7, slot = S.pale) => [slot, (x, q, z) => (z < 0 ? -1 : r - hypot(x, (q - y) * k))];
@@ -287,6 +288,9 @@ export const WORLD_BODIES = {
       shout(s, HEADS.orca.skull(), this.mouthAt, 0.5, 0.25, { from: [0, -0.1, 0.2], way: [0, -0.26, 0.7], lift: 0.05, tongue: S.pink }); // prettier-ignore
     },
   },
+  // the museum
+  faience: MET_BODIES.faience,
+  unicorn: MET_BODIES.unicorn,
 };
 /** three pale nails round a foot like a drum */
 function nails(s, y, r, k) {

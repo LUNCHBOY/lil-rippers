@@ -71,6 +71,7 @@ const STYLE = {
   crocodile: { weak: [0, 20, 0, 80, 0, 0], good: [0, 24, 0, 70, 0, 6], calm: 300, block: 0.35, dare: 6, save: 0.8, ride: 0.05 },
   rascasse: { weak: [0, 50, 50, 0, 0, 0], good: [0, 50, 50, 0, 0, 0], turns: [2, 3], block: 0.4, dare: 80, save: 0.6, ride: 0.2 },
   heron: { weak: [20, 5, 75, 0, 0, 0], good: [20, 5, 75, 0, 0, 0], block: 0.9, dare: 90, save: 0.8, ride: 0.55 },
+  griffin: { weak: [20, 5, 50, 25, 0, 0], good: [20, 5, 50, 25, 0, 0], turns: [3, 3, 4], block: 0.9, dare: 60, save: 0.7, ride: 0.35 },
 }; // prettier-ignore
 /** the rip: how gladly it shoots straight at the other one, round the bowl, or short */
 const AIM = {
@@ -94,6 +95,7 @@ const AIM = {
   crocodile: [0, 0, 1],
   rascasse: [1, 1, 3],
   heron: [0, 4, 1],
+  griffin: [1, 2, 3],
 };
 /** how close the other one should be for each special: [from, to], in metres of a bowl of 1.35 */
 const REACH = { cat: [0.3, 1.1], crab: [0.3, 0.62], gull: [0.4, 2], puffer: [0.25, 0.5], bulldog: [0.4, 1.5], moth: [0.2, 0.7], chili: [0.3, 1], octopus: [0.3, 0.95],
@@ -101,9 +103,9 @@ const REACH = { cat: [0.3, 1.1], crab: [0.3, 0.62], gull: [0.4, 2], puffer: [0.2
   frog: [0.3, 1.1], hedgehog: [0.2, 1], snail: [0.3, 1.2], bat: [0.4, 1.8], goat: [0.4, 1.2], dumpling: [0.2, 0.7], dragon: [0.3, 0.75], marmot: [0.3, 2],
   macaque: [0.35, 1.1], panda: [0.3, 1.1], hippo: [0.3, 0.8], elephant: [0.3, 1], cicada: [0.2, 1], sardine: [0.5, 1.3], otter: [0.3, 1.1], orca: [0.3, 1.3],
   fox: [0.4, 1.4], xolo: [0.3, 0.9], bison: [0.3, 1], garibaldi: [0.3, 0.8], kangal: [0.3, 0.9], elk: [0.35, 1.1], pheasant: [0.4, 1.1], crocodile: [0.3, 1],
-  rascasse: [0.2, 0.8], heron: [0.3, 0.8] }; // prettier-ignore
+  rascasse: [0.2, 0.8], heron: [0.3, 0.8], faience: [0.2, 0.7], unicorn: [0.4, 1.4], griffin: [0.3, 1.1] }; // prettier-ignore
 /** specials that help against somebody who is coming */
-const SHELTER = ['moth', 'tortoise', 'hedgehog', 'marmot', 'rascasse', 'crocodile', 'dumpling'];
+const SHELTER = ['moth', 'tortoise', 'hedgehog', 'marmot', 'rascasse', 'crocodile', 'dumpling', 'faience'];
 export const KEEP = 128;
 // distances: crown to crown, and shares of the bowl. The ground itself is battle.land, see rip/arena/shape.js
 const R = BOWL.r,

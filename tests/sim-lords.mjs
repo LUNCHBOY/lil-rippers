@@ -14,7 +14,7 @@ import { stronger } from '../game/js/rip/tour/rules.js';
 const STYLES = ['rusher', 'waiter', 'dancer', 'gambler', 'mirror'];
 /** the ten as they sit down for the first time */
 const LORDS = {};
-for (const id of REGIONS) {
+for (const id of new Set([...REGIONS, 'met'])) {
   const { RIPLORD } = await import(id === 'alley' ? '../game/js/rip/folk/neighbours.js' : `../game/js/rip/cities/${id}/people.js`);
   if (RIPLORD) LORDS[id] = { ...stronger(RIPLORD), shout: RIPLORD.rival.shout };
 }
@@ -48,6 +48,8 @@ const lean = (o, x, z, much = 1) => {
       } else if (!see.guard && see.d < 0.9) lean(o, see.nx, see.nz);
     },
   };
+// two blocks, then a dash: the same answer, a block that meets nothing leaves it without one
+ANSWER.griffin = ANSWER.heron;
 class Knows extends Bot {
   constructor(o, habit) {
     super(o);

@@ -40,13 +40,13 @@ export default async ({ page, log }) => {
   const report = await page.eval(async () => {
     const { parts } = await import('/js/rip/fx/speaker.js');
     const { CITIES } = await import('/js/rip/screens.js');
-    const { battles } = await import('/js/rip/fx/music.js');
+    const { battles, regionTrack } = await import('/js/rip/fx/music.js');
     const m = parts().music;
     const loaded = [];
     for (const city of CITIES) {
       m.mix(city, null, 1);
       await m.region.ready;
-      if (!m.region.src?.loop || m.region.name !== city) throw Error(city);
+      if (!m.region.src?.loop || m.region.name !== regionTrack(city)) throw Error(city);
       loaded.push(m.region.name);
     }
     m.rotation.bag = [];
@@ -60,9 +60,10 @@ export default async ({ page, log }) => {
       loaded.push(deck.name);
       m.mix('anatolia', null, 1);
     }
-    return loaded;
+    // a place without a track of its own plays the one of the house
+    return { loaded, want: new Set([...CITIES.map(regionTrack), ...battles]).size };
   });
-  log('decoded loops', report);
-  assert.equal(new Set(report).size, 9);
+  log('decoded loops', report.loaded);
+  assert.equal(new Set(report.loaded).size, report.want);
   assert.equal(page.errors.length, 0);
 };

@@ -59,6 +59,9 @@ export const DREAMS = {
   inway: (d, { result, polish }) => d.n + (polish ? 0 : result.stats.perfectGuards),
   stones: (d, { result, polish, ripper }) => see(d, !polish && result.won && ripper.weight),
   highjump: win((r) => r.stats.bestHit >= 0.99),
+  // the museum
+  outing: (d, { result, polish }) => see(d, !polish && result.won && result.arena),
+  fairplay: win(({ stats: s }) => !s.shouts),
   // the great deeds, and the goat
   bounce: win((r, { ripper }) => ripper.tip === 'spring'),
   flower: win((r, { ripper }) => ripper.crown === 'petal'),

@@ -24,13 +24,14 @@ export const IDS = {
     ...['axolotl', 'colibri', 'bee', 'raptor', 'sealion', 'pelican', 'tortoise', 'horse'], // the first four cities
     ...['frog', 'hedgehog', 'raccoon', 'snail', 'bat', 'goat', 'dumpling', 'dragon'], // great deeds, and the goat of Timpanogos
     ...['marmot', 'macaque', 'panda', 'hippo', 'elephant', 'cicada', 'sardine', 'otter', 'orca'], // the five new places
-    ...['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron'], // RIPLORDS
+    ...['faience', 'unicorn'], // the museum
+    ...['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron', 'griffin'], // RIPLORDS
   ],
   crown: [
     ...['trio', 'petal', 'ring', 'saw', 'hook', 'hammer', 'wing', 'bramble'],
-    ...['churro', 'fins', 'lotus', 'thorn', 'anchor', 'umbrella'], // sold in one city each
+    ...['churro', 'fins', 'lotus', 'thorn', 'anchor', 'umbrella', 'rose'], // sold in one city each
     ...['boss_alley', 'boss_mexico', 'boss_orem', 'boss_malibu', 'boss_anatolia'], // RIPLORDS
-    ...['boss_timp', 'boss_leshan', 'boss_cuando', 'boss_marseille', 'boss_seattle'],
+    ...['boss_timp', 'boss_leshan', 'boss_cuando', 'boss_marseille', 'boss_seattle', 'boss_met'],
   ],
   weight: [
     'washer',
@@ -45,8 +46,9 @@ export const IDS = {
     'boulder',
     'teacup',
     'mug',
+    'drum',
   ],
-  tip: ['marble', 'cone', 'flat', 'rubber', 'needle', 'spring', 'wheel', 'whisk', 'cart', 'chimney', 'tentpeg', 'paddle', 'boule'], // prettier-ignore
+  tip: ['marble', 'cone', 'flat', 'rubber', 'needle', 'spring', 'wheel', 'whisk', 'cart', 'chimney', 'tentpeg', 'paddle', 'boule', 'crayon'], // prettier-ignore
   cord: ['string', 'zip', 'chain', 'crank'],
 };
 /** The one to beat in each region: the creature and the crown nobody else can ever own, and the sticker one gets for winning. A Lil Ripper
@@ -62,6 +64,7 @@ export const RIPLORDS = {
   cuando: { core: 'crocodile', crown: 'boss_cuando', crest: 'crest_cuando' },
   marseille: { core: 'rascasse', crown: 'boss_marseille', crest: 'crest_marseille' },
   seattle: { core: 'heron', crown: 'boss_seattle', crest: 'crest_seattle' },
+  met: { core: 'griffin', crown: 'boss_met', crest: 'crest_met' },
 };
 export const RARITY = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 // Looks: what is on `paint` besides the three colours. Only for the eye. The first of each list is what everybody has. LOOKS in
@@ -69,16 +72,16 @@ export const RARITY = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 export const PATTERNS = [
   ...['plain', 'halves', 'swirl', 'dots', 'stripes', 'checks', 'rays', 'splash'],
   ...['stars', 'zigzag', 'target', 'spots', 'snowflake', 'hearts', 'argyle', 'patches', 'drops'],
-  ...['marble', 'waves', 'tiles', 'plaid', 'scales', 'kilim', 'meadow', 'clouds', 'zebra', 'mariner', 'fern'],
+  ...['marble', 'waves', 'tiles', 'plaid', 'scales', 'kilim', 'meadow', 'clouds', 'zebra', 'mariner', 'fern', 'meander', 'scribble'],
 ];
 export const STICKERS = [
   ...['none', 'star', 'bolt', 'heart', 'eye', 'paw', 'flame', 'skull', 'one'],
   ...['sun', 'cherry', 'cloud', 'mushroom', 'rocket', 'smile', 'crown', 'note', 'leaf', 'umbrella', 'clover', 'comet'],
-  ...['sock', 'moon', 'fish', 'bread', 'pretzel', 'mitten', 'shell', 'tulip', 'pigeon', 'tent', 'lotus', 'hippo', 'boat', 'sardine', 'ferry'], // prettier-ignore
+  ...['sock', 'moon', 'fish', 'bread', 'pretzel', 'mitten', 'shell', 'tulip', 'pigeon', 'tent', 'lotus', 'hippo', 'boat', 'sardine', 'ferry', 'scarab'], // prettier-ignore
   ...Object.values(RIPLORDS).map((r) => r.crest),
 ];
 export const FINISHES = ['clay', 'gloss', 'metal', 'lacquer', 'glaze', 'pearl', 'wood', 'jade', 'brass', 'glass', 'gold']; // prettier-ignore
-export const TRAILS = ['none', 'sparks', 'stars', 'petals', 'paint', 'snow', 'bubbles', 'ribbon', 'leaves', 'mist', 'fireflies', 'spray', 'rain']; // prettier-ignore
+export const TRAILS = ['none', 'sparks', 'stars', 'petals', 'paint', 'snow', 'bubbles', 'ribbon', 'leaves', 'mist', 'fireflies', 'spray', 'rain', 'notes']; // prettier-ignore
 export const TOPPERS = [
   ...['none', 'party', 'acorn', 'flower', 'chefhat', 'mushroom', 'sprout', 'crown'],
   ...[
@@ -94,7 +97,7 @@ export const TOPPERS = [
     'balloon',
     'teaglass',
   ],
-  ...['ranger', 'marshmallow', 'bamboohat', 'teapot', 'nest', 'camera', 'captain', 'sailboat', 'birdhouse', 'umbrella'],
+  ...['ranger', 'marshmallow', 'bamboohat', 'teapot', 'nest', 'camera', 'captain', 'sailboat', 'birdhouse', 'umbrella', 'laurel', 'knight'],
 ];
 /** the slots of paint, each with its ids */
 export const LOOK_IDS = { pattern: PATTERNS, sticker: STICKERS, finish: FINISHES, trail: TRAILS, topper: TOPPERS };

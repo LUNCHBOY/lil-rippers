@@ -19,6 +19,10 @@ export const WORLD_COATS = {
   otter: ['#7c5148', '#f8e2c6', '#3e2a38', '#ff9a8a', '#fff6e0', '#2a1838', '#ff8a3c', '#ffd98a', '#7a5ac8'],
   // salmon, its belly
   orca: ['#34406e', '#fffaf0', '#232a52', '#ff9f98', '#fff6e0', '#2a1838', '#ff7a66', '#ffd2c0', '#9fb0d0'],
+  // the ink on its glaze, the lotus on its ear, the heart of that
+  faience: ['#2fa8cf', '#8fdcea', '#1b6f9e', '#ff9f98', '#fffaf0', '#2a1838', '#1d3f78', '#ff9fc0', '#ffd34e'],
+  // mane, collar and flowers, gold
+  unicorn: ['#fff6ea', '#fffdf6', '#e9d3dc', '#ff9f98', '#fffaf0', '#2a1838', '#f2a8b8', '#d8402f', '#ffc23a'],
 };
 /** the ring they sit in, before anybody has painted it */
 export const WORLD_FACTORY = {
@@ -31,4 +35,6 @@ export const WORLD_FACTORY = {
   sardine: { a: '#ffd56b', b: '#fff1d6', c: '#ffd56b' },
   otter: { a: '#8fe3cf', b: '#fff1d6', c: '#8fe3cf' },
   orca: { a: '#f2552c', b: '#fff1d6', c: '#f2552c' },
+  faience: { a: '#ff7a59', b: '#fff1d6', c: '#ff7a59' },
+  unicorn: { a: '#2f8a63', b: '#fff1d6', c: '#2f8a63' },
 };

@@ -3,6 +3,7 @@
 import { T, TAU, poly, curve, smooth, melt, egg, rod, twin, unit } from './geo.js';
 import { S } from './colours.js';
 import { BOX, ROUND, stroke, eyes, mark } from './face.js';
+import { MET_HEADS, MET_SEAT, MET_TOP } from './met-heads.js';
 const { PI, sin, cos, abs, max, min, hypot } = Math;
 /** something flat that stands up with its broad side to you: base at 0, tip at +y */
 export const upright = (s, out, c, o = {}) => {
@@ -346,6 +347,9 @@ export const WORLD_HEADS = {
       s.pop();
     },
   },
+  // the museum
+  faience: MET_HEADS.faience,
+  unicorn: MET_HEADS.unicorn,
 };
 /** a flower with n round petals, its face to you */
 export const blossom = (s, n, r, slot, heart) => {
@@ -475,6 +479,8 @@ export const WORLD_SEAT = {
   sardine: [0.055, 0.132, 0.3],
   otter: [0.055, 0.13, 0.36],
   orca: [0.053, 0.13, 0.36],
+  faience: MET_SEAT.faience,
+  unicorn: MET_SEAT.unicorn,
 };
 /** where a topper rests: x y z on the skin, size, how far it leans back, how far it tips towards +x */
 export const WORLD_TOP = {
@@ -487,6 +493,7 @@ export const WORLD_TOP = {
   sardine: [0, 0.96, -0.06, 0.9, 0.06, 0],
   otter: [0, 0.73, -0.1, 0.95, 0.12, 0],
   orca: [0, 0.82, 0.04, 0.8, 0.04, 0],
+  ...MET_TOP,
 };
 /** place by place: first the one who hides there, then the one of the local hero */
-export const WORLD = ['marmot', 'macaque', 'panda', 'hippo', 'elephant', 'cicada', 'sardine', 'otter', 'orca'];
+export const WORLD = ['marmot', 'macaque', 'panda', 'hippo', 'elephant', 'cicada', 'sardine', 'otter', 'orca', 'faience', 'unicorn']; // prettier-ignore

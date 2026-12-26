@@ -1,4 +1,4 @@
-// All 33 creatures, in the order they stand on their page: those of the alley, those you meet on the tour, those for great deeds.
+// All 35 creatures, in the order they stand on their page: those of the alley, those you meet on the tour, those for great deeds.
 // What a creature is and can do is in parts/catalogue.js. Here is only how you come to meet it.
 //
 //   CREATURES                     [{ id, name, from: 'start' | 'shop' | 'find' | 'hero' | 'deed', city?, line }]
@@ -8,7 +8,7 @@ import { DEEDS } from '../progress/deeds.js';
 import { CITIES, PLACE, STANDS } from './cities.js';
 const of = (from, l) => l.map(([id, name, line]) => ({ id, name, from, line })),
   tour = { axolotl: 'Axolotl', colibri: 'Hummingbird', bee: 'Bee', raptor: 'Raptor', sealion: 'Sea lion', pelican: 'Pelican', tortoise: 'Tortoise', horse: 'Wild horse',
-    marmot: 'Marmot', goat: 'Mountain goat', macaque: 'Macaque', panda: 'Panda', hippo: 'Hippo', elephant: 'Elephant', cicada: 'Cicada', sardine: 'Sardine', otter: 'Sea otter', orca: 'Orca' }, // prettier-ignore
+    marmot: 'Marmot', goat: 'Mountain goat', macaque: 'Macaque', panda: 'Panda', hippo: 'Hippo', elephant: 'Elephant', cicada: 'Cicada', sardine: 'Sardine', otter: 'Sea otter', orca: 'Orca', faience: 'Blue hippo', unicorn: 'Unicorn' }, // prettier-ignore
   // whoever lives in a city is met there, also when a great deed brought them once
   local = new Set(CITIES.flatMap((id) => [PLACE[id].find, PLACE[id].hero]));
 export const CREATURES = [

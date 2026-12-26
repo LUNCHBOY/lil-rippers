@@ -63,7 +63,7 @@ for (const id of NEW) {
   t.data.coins = 900;
   assert.deepEqual([t.owned('finish', 'gold'), t.why('finish', 'gold'), begin().why('finish', 'gold'), t.owned('core', 'goat')], [0, '', 'locked', 0]); // prettier-ignore
 }
-assert.match(ACHIEVEMENTS.find((a) => a.id === 'all').line, /all 33 /);
+assert.match(ACHIEVEMENTS.find((a) => a.id === 'all').line, /all 35 /);
 // done, and not told yet: the next battle brings it
 {
   const s = begin();

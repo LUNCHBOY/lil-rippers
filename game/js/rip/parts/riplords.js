@@ -1,4 +1,4 @@
-// The ten Lil Rippers of the Riplords and the crowns made for them. They are parts like all others: a trade that adds up to 0, no more
+// The eleven Lil Rippers of the Riplords and the crowns made for them. They are parts like all others: a trade that adds up to 0, no more
 // than anybody else has. They are not in PARTS, so no shop, box or list ever shows them. part() finds them, with `boss: true`.
 // `ripper` is the name of the one there is. Moves: docs/notes/sim-moves.md
 import { BOSS_PAINT } from '../model/boss-coats.js'; // colours, chosen with the shapes. Plain data
@@ -15,6 +15,7 @@ export const BOSS_CROWNS = {
   boss_cuando: { name: 'Back Plates', line: 'Ridge behind ridge, dry in the sun.', ...boss('cuando'), stats: st(4, 2, -12, 6) },
   boss_marseille: { name: 'Red Spines', line: 'Look, and keep your fingers off.', ...boss('marseille'), stats: st(8, -4, 0, -4) },
   boss_seattle: { name: 'Sword Ferns', line: 'Wet, green and older than everybody.', ...boss('seattle'), stats: st(-4, 10, -4, -2) },
+  boss_met: { name: 'Mended Marble', line: 'Broken nine times. Better every time.', ...boss('met'), stats: st(2, 4, -8, 2) },
 }; // prettier-ignore
 export const BOSS_CORES = {
   fox: {
@@ -146,5 +147,18 @@ export const BOSS_CORES = {
     signature: say('fog', 'Morning Fog', 'Everything gets slow, but not the heron.'),
     lines: { happy: ['There. No hurry.', 'The water is calm again.'], lost: ['You waited longer. Good.', 'Hm. A lovely morning, still.'] },
     paint: { ...BOSS_PAINT.heron, finish: 'gloss', trail: 'mist' },
+  },
+  griffin: {
+    name: 'Griffin',
+    ripper: 'Goldseam',
+    line: 'In pieces once. Now in one, with gold.',
+    ...boss('met'),
+    creature: 'marble griffin',
+    stats: st(4, 6, -6, -4),
+    trait: say('mended', 'Mended', 'Every big crack gives some health back.'),
+    special: say('wingbeat', 'One Wing Beat', 'Air everywhere. Then the griffin.'),
+    signature: say('pieces', 'Nine Pieces', 'Falls apart. Look again.'),
+    lines: { happy: ['Whole! All of me!', 'My gold is humming.'], lost: ['One more seam. Lovely.', 'Bring the gold, please.'] },
+    paint: { ...BOSS_PAINT.griffin, finish: 'gloss', trail: 'none' },
   },
 }; // prettier-ignore

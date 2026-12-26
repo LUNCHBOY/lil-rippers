@@ -1,4 +1,4 @@
-// The 27 creatures that came last, the ten of the Riplords among them: how they jump out of the paper, and what their moves look like in the bowl.
+// The 30 creatures that came last, the eleven of the Riplords among them: how they jump out of the paper, and what their moves look like in the bowl.
 // Drawings: shapes-more.js. Voices: voices.js. The rules are those of moves.js and tour.js: one shape you know each of them by, drawn from the
 // state while it lasts, behind the two Lil Rippers, gone within a third of a second when it has happened. What is not listed here draws nothing.
 //
@@ -52,6 +52,9 @@ export const FIRST = {
   crocodile: [0.3, 0.34, 0.2, -0.06],
   rascasse: [0.34, 0.34, 0, -0.04],
   heron: [0.44, 0.37, 0.1, -0.08],
+  faience: [0.36, 0.34, 0, 0.02],
+  unicorn: [0.42, 0.36, 0.28, -0.04],
+  griffin: [0.42, 0.36, 0, 0.1],
 };
 /** these look to the right when they are drawn */
 export const SIDEWAYS = { snail: 1, sardine: 1, orca: 1, garibaldi: 1, pheasant: 1, heron: 1 };
@@ -94,6 +97,9 @@ const PAPER = {
   crocodile: { cut: 0.05, in: [0, -1.2, 0], to: [0, -0.02, 0], z: 0.6, star: [14, 0.6, 0.86] },
   rascasse: { cut: 0.7, in: [0, -0.8, 0], to: [0, -0.02, 0], z: 0.54, star: [18, 0.5, 0.96], lines: 2 },
   heron: { cut: -1.35, in: [-0.3, 1.1, 0.5], to: [0, 0, -0.06], z: 0.6, lines: 1 },
+  faience: { cut: 0.04, in: [0, -1.2, 0], to: [0, -0.04, 0], z: 0.56, with: ['bloom', 0.2, () => [P.white, P.pink, P.butter], [[-0.76, -0.2, -0.2], [-0.58, 0.2, 0.1], [0.58, 0.2, -0.1], [0.76, -0.2, 0.2], [0, 0.44, 0]], [0, -1]] },
+  unicorn: { cut: -0.25, in: [-1.6, -0.1, 0.1], to: [0.02, -0.04, 0], z: 0.6, with: ['bloom', 0.13, () => [P.white, P.pink, P.butter], [[-0.8, 0.06, 0.2], [-0.6, 0.34, 0.5], [-0.42, -0.34, 0], [0.56, 0.36, 0.3], [0.8, 0.02, 0.7]], [-1.4, 0]], lines: 2 },
+  griffin: { cut: 1.1, in: [0, 1.1, 0.3], to: [0, 0, 0], z: 0.58, star: [9, 0.62, 0.92, () => [P.butter, P.orange, P.white]] },
 }; // prettier-ignore
 /** strike.js gives its own tools, so that all of them move alike */
 export function strikes({ shape, cutting, LIFE }) {
@@ -395,6 +401,15 @@ export function patch(M, p, c, grow) {
     if (core === 'fox')
       stands(M, p, 'lantern', 0.15 + 0.01 * beat, 0.105 * grow, [P.butter, c.main, P.ink], 0.06 * beat);
     else stands(M, p, 'candle', 0.1, 0.115 * grow, [P.butter, P.orange, P.ink], 0, 1 + 0.03 * beat);
+  } else if (p.kind === PATCH.HONEY && core === 'unicorn') {
+    // a piece of meadow: green, and three flowers in it
+    const m = lies(M, p, K.SPLAT, p.r * 1.15 * grow, ['#79c26a', '#3f9a5c', P.white]);
+    m.sd = 0.3 + 0.1 * Math.round(p.z * 5);
+    for (let i = 0; i < 3; i++) {
+      const a = p.x * 9 + i * 2.1;
+      B.set(p.x + Math.cos(a) * p.r * 0.55, 0, p.z + Math.sin(a) * p.r * 0.55);
+      stands(M, B, 'bloom', 0.045 * grow, 0.06 * grow, [i ? P.white : P.butter, i === 2 ? c.main : P.pink, P.butter], a + 0.1 * beat); // prettier-ignore
+    }
   } else if (p.kind === PATCH.HERD && core === 'goat') {
     const hop = Math.abs(Math.sin(fx.t * 11 + p.x * 4)),
       m = fx.air.put(K.CHIP).col('#b5a7ab', '#6f6169');
@@ -435,6 +450,11 @@ export function patch(M, p, c, grow) {
     stands(M, p, core === 'dumpling' ? 'dumpling' : 'lid', 0.1 * grow, 0.13 * grow, [P.white, c.main, P.ink], 0, 1 + 0.03 * Math.sin(fx.t * 11)); // prettier-ignore
     const r = lies(M, p, K.DISC, p.r * 1.35 * grow, [c.main], 0.01);
     r.k0 = 0.16;
+  } else if (p.kind === PATCH.BUMPER && core === 'griffin') {
+    // pieces of it, each turned another way, a ring of gold on the floor round them
+    stands(M, p, 'shard', 0.09 * grow, (0.115 + 0.006 * beat) * grow, ['#b7a3cc', '#fff4e6', '#f2a51f'], p.x * 7 + p.z * 5 + 0.08 * beat, p.x > 0 ? -1 : 1); // prettier-ignore
+    const r = lies(M, p, K.DISC, p.r * 1.35 * grow, [P.butter], 0.01);
+    r.k0 = 0.16;
   } else if (p.kind === PATCH.WALL && core === 'garibaldi') {
     // three fronds side by side where the wall stands
     N.set(-p.ez, 0, p.ex);
@@ -452,7 +472,7 @@ export function patch(M, p, c, grow) {
   return true;
 }
 /** rushes, as [special, signature]: an arc of air in front of it, arrows on the floor */
-const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, bison: 1, macaque: 0, garibaldi: 0 };
+const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, bison: 1, macaque: 0, garibaldi: 0, unicorn: 3, faience: 2 };
 /** those that jump: their shadow says where they are */
 const JUMP = { frog: 1, goat: 2, panda: 1, orca: 1, pheasant: 2 };
 /** the move is running. now(k): this is its tick k. flight: tour.js */

@@ -116,6 +116,7 @@ const STILL = {
       const r = 0.07 + 0.05 * t;
       for (const [c, k, u] of [['#94a8bd', 1, 0.18], ['#b7c6d4', 0.86, -0.06]]) for (const [p, q, z] of [[-0.8, 0.12, 0.62], [0.05, -0.2, 0.8], [0.85, 0.15, 0.58]]) disc(x, c, X + p * r, Y + (q + u) * r, z * r * k); // prettier-ignore
     }),
+  notes: (x) => run(5, 0.09, (X, Y, t, s, i) => drawn(x, 'note', X, Y - 0.03, 0.1 + 0.08 * t, s * 0.2, ['#ffd56b', '#ff8a6a', '#8fe0c8'][i % 3], ['#ffd56b', '#ff8a6a', '#8fe0c8'][i % 3], ['#ffd56b', '#ff8a6a', '#8fe0c8'][i % 3])), // prettier-ignore
   fireflies: (x) => run(4, 0.08, (X, Y, t, s) => drawn(x, 'firefly', X, Y, 0.11 + 0.06 * t, s * 0.35, '#f2dc6a', '#b9cf5a', '#4a4a3a')), // prettier-ignore
   spray: (x) => run(9, 0.09, (X, Y, t, s, i, a) => drawn(x, 'drop', X, Y, 0.06 + 0.06 * t, a + 0.4 * s - 1.57, '#cfe8f0', '#6fb4d2')), // prettier-ignore
   rain: (x) =>

@@ -42,7 +42,7 @@ const begin = (store = null) => {
     assert.equal(s.data.coins, had - p.price);
     assert.deepEqual([s.buy(...q.opens).why, s.data.coins], ['owned', had - p.price]);
   }
-  assert.equal(Object.keys(s.data.finds).length, 64);
+  assert.equal(Object.keys(s.data.finds).length, 70);
   // what no secret opens is for sale at once, except crests and gold
   for (const p of looks.filter((q) => !q.free && !q.secret))
     assert.equal(s.why(p.slot, p.id), p.given || p.id === 'gold' ? 'locked' : '', p.id);

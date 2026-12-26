@@ -3,6 +3,7 @@ import { T, TAU, poly, curve, smooth, melt, both, egg, rod } from './geo.js';
 import { S } from './colours.js';
 import { BOSS_HEADS as HEADS, brush, lantern, collar, hand, fork, fin, fan, upright } from './boss-heads.js';
 import { limb, toes, shout, feathers } from './limbs.js';
+import { MET_BODIES } from './met-bodies.js';
 const { PI, cos, sin, abs, hypot, min } = Math;
 /** a belly of another colour: up to y, as wide as r */
 const belly = (y, r, k = 0.7) => [S.pale, (x, q, z) => (z < 0 ? -1 : r - hypot(x, (q - y) * k))],
@@ -395,4 +396,6 @@ export const BOSS_BODIES = {
       shout(s, HEADS.heron.skull(), this.mouthAt, 0.22, 0.18, { from: [0, 0.4, 0], way: [0, -0.32, 0.66], lift: 0.05, tongue: S.pink }); // prettier-ignore
     },
   },
+  // the museum
+  griffin: MET_BODIES.griffin,
 };

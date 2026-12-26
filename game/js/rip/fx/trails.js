@@ -247,6 +247,15 @@ export const TRAILS = {
       m.move = drift;
     },
   },
+  notes: {
+    every: 0.12,
+    make(T) {
+      const c = ['#ffd56b', '#ff8a6a', '#8fe0c8'][o.n % 3],
+        m = send(from(T, K.SHAPE, 0.55, 0.085, 0.1), 0.12, 0.4, 0.3).col(c, c, c);
+      cell(m, 'note', 0.04 + 0.01 * o.r, (o.r - 0.5) * 0.7);
+      m.move = rise;
+    },
+  },
   fireflies: {
     every: 0.14,
     make(T) {

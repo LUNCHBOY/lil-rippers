@@ -21,6 +21,8 @@ export const BOSS_COATS = {
   rascasse: ['#e94a38', '#ffc3a4', '#a5233f', '#ff9a8a', '#fff6e0', '#2a1838', '#ff8a5c', '#fff0d8', '#343a58'],
   // blue grey and white, a brow of ink, a yellow bill, orange rope with a green hook
   heron: ['#86a3c8', '#f6f3ea', '#2a3464', '#ff9a94', '#fff6e0', '#2a1838', '#ffb834', '#ff6d2c', '#7fdcc4'],
+  // marble with a little lilac in its shadows, gold where it was broken, a gilded beak, the handle of a red brush
+  griffin: ['#e9e1ea', '#fffaf4', '#ab9ec6', '#ff9f98', '#fff6e0', '#2a1838', '#f6b21c', '#ffc23f', '#d8402f'],
 };
 /** what their Lil Rippers are painted with: made for the crown of that place */
 export const BOSS_PAINT = {
@@ -34,6 +36,7 @@ export const BOSS_PAINT = {
   crocodile: { a: '#7f8a42', b: '#e8cf86', c: '#2c6a72', pattern: 'plain', sticker: 'none' },
   rascasse: { a: '#ef4a34', b: '#ffcba6', c: '#5a2050', pattern: 'plain', sticker: 'none' },
   heron: { a: '#3f9a4e', b: '#b4da62', c: '#8f4a32', pattern: 'plain', sticker: 'none' },
+  griffin: { a: '#f3eae6', b: '#f2a51f', c: '#2b5f86', pattern: 'plain', sticker: 'none' },
 };
 /** which crown is whose */
 export const BOSS_CROWN = {
@@ -47,6 +50,7 @@ export const BOSS_CROWN = {
   crocodile: 'boss_cuando',
   rascasse: 'boss_marseille',
   heron: 'boss_seattle',
+  griffin: 'boss_met',
 };
 /** for colours.js: what each wears when it is shown alone */
 export const BOSS_FACTORY = {

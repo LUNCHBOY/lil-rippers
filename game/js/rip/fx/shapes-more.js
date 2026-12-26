@@ -1,4 +1,4 @@
-// The drawings of the 27 creatures that came last (17 to own, 10 of the Riplords), and of the things their moves need. shapes.js puts them on its
+// The drawings of the 30 creatures that came last (19 to own, 11 of the Riplords), and of the things their moves need. shapes.js puts them on its
 // sheet. The same pencil: 200 units a picture, BODY the whole shape, LIT its lit plane, INK the details. Everybody here is having a good day.
 export const more = ({ LIT, BODY, INK, fill, round, line, lit, eye }) => {
   /** the right half from the top down, the left half is the same mirrored */
@@ -388,7 +388,73 @@ export const more = ({ LIT, BODY, INK, fill, round, line, lit, eye }) => {
       line(x, INK, 4, [[46, -52], [40, -45, 32, -46]]); // prettier-ignore
       for (const [a, b] of [[-40, 60], [-26, 74], [-44, 84]]) line(x, INK, 5, [[a - 8, b], [a, b + 10, a + 12, b + 6]]); // prettier-ignore
     },
+    // the little blue hippo, a lotus painted on its brow
+    faience(x) {
+      both((s) => round(x, BODY, 50 * s, -74, 16, 18));
+      both((s) => round(x, INK, 50 * s, -72, 7, 9));
+      const p = sym([[0, -78], [58, -78, 60, -24], [64, -4, 74, 2], [98, 20, 90, 52], [80, 90, 0, 90]]); // prettier-ignore
+      fill(x, BODY, p);
+      lit(x, p, TOP(20, 18));
+      both((s) => eye(x, 38 * s, -30, 13, s));
+      for (const a of [-1, -0.5, 0, 0.5, 1]) {
+        const [u, v] = [Math.sin(a), -Math.cos(a)];
+        fill(x, INK, [[u * 5, -44 + v * 5], [u * 20 - v * 6, -44 + v * 20 + u * 6, u * 32, -44 + v * 32], [u * 20 + v * 6, -44 + v * 20 - u * 6, u * 5, -44 + v * 5]]); // prettier-ignore
+      }
+      both((s) => round(x, INK, 34 * s, 16, 8, 6));
+      laugh(x, 42, 44, 28);
+    },
+    unicorn(x) {
+      // curls to one side
+      for (const [a, b, r] of [[-46, -60, 24], [-64, -26, 25], [-70, 14, 24], [-62, 50, 21]]) round(x, BODY, a, b, r); // prettier-ignore
+      for (const [a, b, r] of [[-64, -26, 11], [-70, 14, 11], [-62, 50, 9]]) round(x, INK, a, b, r); // prettier-ignore
+      both((s) => fill(x, BODY, [[24 * s, -56], [38 * s, -86, 56 * s, -90], [60 * s, -64, 48 * s, -40]])); // prettier-ignore
+      const p = sym([[0, -62], [44, -62, 50, -28], [52, 4, 36, 40], [36, 82, 0, 84]]); // prettier-ignore
+      fill(x, BODY, p);
+      fill(x, LIT, sym([[0, -54], [36, -54, 42, -28], [44, 4, 28, 40], [26, 74, 0, 74]])); // prettier-ignore
+      fill(x, BODY, [[-15, -50], [2, -112], [17, -50]]); // prettier-ignore
+      fill(x, LIT, [[-9, -54], [1, -98], [4, -54]]); // prettier-ignore
+      for (const [b, w] of [[-60, 12], [-74, 9], [-87, 6]]) line(x, INK, 4, [[-w, b + 3], [w, b - 5]]); // prettier-ignore
+      both((s) => eye(x, 26 * s, -14, 12, s));
+      both((s) => round(x, INK, 13 * s, 44, 4, 5));
+      smile(x, 56, 17, 8);
+      fill(x, BODY, [[-9, 80], [0, 84], [9, 80], [6, 96, 14, 106], [-4, 104, -9, 80]]); // prettier-ignore
+    },
+    griffin(x) {
+      const p = sym([[0, -48], [16, -52, 26, -50], [40, -84, 66, -100], [80, -70, 66, -30], [76, 0, 66, 22], [92, 30, 98, 50], [80, 50, 72, 56], [80, 72, 78, 88], [58, 78, 46, 78], [40, 94, 28, 100], [10, 88, 0, 96]]); // prettier-ignore
+      fill(x, BODY, p);
+      both((s) => fill(x, INK, [[42 * s, -50], [50 * s, -72, 62 * s, -80], [66 * s, -58, 56 * s, -40]])); // prettier-ignore
+      fill(x, LIT, sym([[0, -30], [44, -40, 54, -8], [54, 26, 26, 46], [12, 56, 0, 56]])); // prettier-ignore
+      both((s) => eye(x, 29 * s, -6, 14, s));
+      // a hooked beak: broad between the eyes, its point far down over the chin, and the corners of a smile behind it
+      line(x, INK, 5, [[-38, 26], [-26, 40, 0, 38], [26, 40, 38, 26]]); // prettier-ignore
+      fill(x, INK, sym([[0, -16], [22, -10, 27, 12], [28, 34, 10, 52], [6, 64, 0, 78]])); // prettier-ignore
+      fill(x, BODY, sym([[0, -9], [17, -4, 21, 14], [22, 32, 6, 47], [3, 56, 0, 68]])); // prettier-ignore
+      fill(x, LIT, [[-13, 2], [-6, -4, 0, -3], [-4, 20, -8, 38], [-19, 24, -13, 2]]); // prettier-ignore
+      // where it was broken
+      line(x, INK, 5, [[4, -48], [-6, -38], [4, -28], [-4, -18]]); // prettier-ignore
+      line(x, INK, 5, [[72, 10], [58, 24], [64, 38], [50, 52]]); // prettier-ignore
+    },
     // ---- things
+    // a piece of marble, broken off, with gold where it will be put together again
+    shard(x) {
+      const p = [[-62, 70], [-78, 4], [-40, -58], [8, -84], [30, -40], [74, -26], [66, 40], [28, 78]];
+      fill(x, BODY, p);
+      fill(x, LIT, [[-52, 34], [-64, 2], [-32, -48], [2, -70], [18, -30], [-8, 6], [4, 40]]); // prettier-ignore
+      line(x, INK, 11, [[8, -80], [22, -40], [0, 4], [16, 40], [-4, 74]]); // prettier-ignore
+      line(x, INK, 9, [[2, 6], [34, 4], [68, 14]]); // prettier-ignore
+    },
+    // a flower seen from the front: six petals and a heart
+    bloom(x) {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        round(x, BODY, Math.sin(a) * 52, Math.cos(a) * 52, 40);
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        round(x, LIT, Math.sin(a) * 50, Math.cos(a) * 50, 27);
+      }
+      round(x, INK, 0, 0, 25);
+    },
     lantern(x) {
       line(x, INK, 6, [[0, -100], [0, -78]]); // prettier-ignore
       fill(x, INK, [[-30, -80], [30, -80], [30, -64], [-30, -64]]); // prettier-ignore

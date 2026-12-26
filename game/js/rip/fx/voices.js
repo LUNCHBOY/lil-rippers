@@ -217,6 +217,21 @@ const calls = {
     ['wind', 0.4, 0.8, 0.05],
     ['swipe2', 0.8, 1.3, 0.32],
   ],
+  faience: [
+    ['glass', 0.6, 0.8],
+    ['splash', 0.7, 0.8, 0.08],
+    ['puffer', 0.7, 0.62, 0.3],
+  ],
+  unicorn: [
+    ['whinny', 0.8, 1.15],
+    ['swipe2', 0.6, 1.1, 0.12],
+    ['shine', 0.6, 1, 0.3],
+  ],
+  griffin: [
+    ['beak', 0.8, 0.85],
+    ['wind', 0.6, 0.9, 0.06],
+    ['shine', 0.7, 0.8, 0.3],
+  ],
 };
 export function voices(k, core, signature) {
   if (!k) return;

@@ -1,6 +1,7 @@
 // How the ten of the Riplords stand, and how they celebrate. The same rules as in dances.js: 8 beats, a clean loop of 4 s.
 // They have won before. None of them needs to shout about it, and each of them shows what is done for a living where it is from
 import { I, wave, bump, ease, arms } from './poses.js';
+import { MET_OWN, MET_DANCE } from './met-dances.js';
 const { sin, abs, floor, PI } = Math;
 /** there and back: 0, up to 1 within r, stays, and down to 0 again at the end of len */
 const hold = (b, from, len, r = 0.4) => ease(b, from, r) - ease(b, from + len - r, r);
@@ -59,6 +60,7 @@ export const BOSS_OWN = {
     angry: { aLz: 0.5, aRz: 0.5, lean: 0.12 },
     attack: { aLz: 1.9, aRz: 1.9, aLx: 0.4, aRx: 0.4, lean: 0.4, nod: -0.3, twist: 0, turn: 0, up: 0.5, legL: -0.7, legR: -0.9 }, // prettier-ignore
   },
+  griffin: MET_OWN.griffin,
 };
 export const BOSS_DANCE = {
   // the dance of the summer night: three steps, hands above the head, hands to the side, and round with the light behind it
@@ -340,4 +342,6 @@ export const BOSS_DANCE = {
       o.face = 'happy';
     }
   },
+  // the museum
+  griffin: MET_DANCE.griffin,
 };

@@ -1,4 +1,4 @@
-// The crowns of the ten Riplords. Each is the thing its person works with. The same bench and the same room as gear.js: r up to 0.150, y 0.060
+// The crowns of the eleven Riplords. Each is the thing its person works with. The same bench and the same room as gear.js: r up to 0.150, y 0.060
 // to 0.125, the first arm along +x, and what sticks out furthest is what hits.
 import { T, TAU, poly, inset, smooth } from './geo.js';
 import { S } from './colours.js';
@@ -374,8 +374,34 @@ export const BOSS_CROWNS = {
     );
     hub(s, S.c, S.cL, 0.067, 0.104);
   },
+  // eight leaves off the head of a column, their ends rolled over. Broken more than once: every seam is filled with gold
+  boss_met(s) {
+    const half = [[0.06, 0.017], [0.069, 0.0255], [0.079, 0.0295], [0.0835, 0.0235], [0.094, 0.031], [0.1045, 0.0305], [0.1085, 0.0235], [0.119, 0.0265], [0.1285, 0.023], [0.1315, 0.0155], [0.142, 0.0125], [0.1475, 0.005]], // prettier-ignore
+      leaf = ccw([...half, [0.149, 0], ...half.map(([x, y]) => [x, -y]).reverse()]),
+      arch = (r) => 0.021 * sin(PI * min(1, max(0, (r - 0.056) / 0.108))) - max(0, r - 0.128) * 0.42,
+      hang = (x, z) => arch(x) - abs(z) * 0.3,
+      over = (l, up = 0.0008) => l.map(([x, z]) => [x, 0.0905 + arch(x) - abs(z) * 0.3 + up, -z]);
+    s.round(8, (i) => {
+      s.plate(leaf, { y0: 0.081, y1: 0.0905, b: 0.0025, top: S.a, side: S.aD, edge: S.aL, low: S.aD, lift: hang, under: hang, cuts: [[0, 0, 1, 0]] }); // prettier-ignore
+      // the veins, cut in: darker, three of them
+      s.tube(over([[0.064, 0], [0.085, 0], [0.105, 0], [0.125, 0], [0.139, 0]]), (t) => 0.0026 - 0.0012 * t, S.aD, 5); // prettier-ignore
+      for (const e of [-1, 1]) s.tube(over([[0.074, 0.003 * e], [0.088, 0.013 * e], [0.1, 0.021 * e]]), (t) => 0.0021 - 0.001 * t, S.aD, 5); // prettier-ignore
+      // no two of them broke the same way
+      const l = [
+        [[0.098, -0.0305], [0.1, -0.014], [0.108, -0.003], [0.104, 0.01], [0.112, 0.024]],
+        [[0.073, 0.027], [0.082, 0.012], [0.079, 0.0], [0.088, -0.012], [0.085, -0.024]],
+        [[0.12, -0.026], [0.117, -0.008], [0.126, 0.006], [0.122, 0.0255]],
+      ][(i * 2) % 3]; // prettier-ignore
+      if (i % 4 !== 3) s.tube(over(l, 0.0016), (t) => 0.0034 - 0.0008 * abs(t * 2 - 1), S.b, 6);
+      // between two leaves, a bud
+      s.push(T().turn('y', PI / 8).move(0.108, 0.0865, 0));
+      s.ball(0.0115, 0.0085, 0.0095, S.b, 10, 6);
+      s.pop();
+    });
+    hub(s, S.c, S.cL, 0.067, 0.106);
+  },
 };
-export const BOSS_TURNS = { boss_alley: 9, boss_mexico: 8, boss_orem: 6, boss_malibu: 7, boss_anatolia: 8, boss_timp: 2, boss_leshan: 11, boss_cuando: 9, boss_marseille: 12, boss_seattle: 8 }; // prettier-ignore
-export const BOSS_STROKES = { boss_alley: 3, boss_mexico: 4, boss_orem: 3, boss_malibu: 4, boss_anatolia: 4, boss_timp: 2, boss_leshan: 4, boss_cuando: 3, boss_marseille: 4, boss_seattle: 4 }; // prettier-ignore
+export const BOSS_TURNS = { boss_alley: 9, boss_mexico: 8, boss_orem: 6, boss_malibu: 7, boss_anatolia: 8, boss_timp: 2, boss_leshan: 11, boss_cuando: 9, boss_marseille: 12, boss_seattle: 8, boss_met: 8 }; // prettier-ignore
+export const BOSS_STROKES = { boss_alley: 3, boss_mexico: 4, boss_orem: 3, boss_malibu: 4, boss_anatolia: 4, boss_timp: 2, boss_leshan: 4, boss_cuando: 3, boss_marseille: 4, boss_seattle: 4, boss_met: 4 }; // prettier-ignore
 /** a sticker has no place on them. If somebody asks all the same: in front, on the rim */
 export const BOSS_STICK = Object.fromEntries(Object.keys(BOSS_TURNS).map((id) => [id, [0.76, 0, 0.1, 0.2]]));

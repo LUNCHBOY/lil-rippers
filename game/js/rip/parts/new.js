@@ -27,6 +27,12 @@ export const NEW_CROWNS = {
     city: 'seattle',
     stats: st(-4, 4, 8, -8),
   },
+  rose: {
+    name: 'Rose Window',
+    line: 'Glass and stone. Turns like the sun.',
+    city: 'met',
+    stats: st(-2, 6, 4, -8),
+  },
 };
 export const NEW_WEIGHTS = {
   boulder: {
@@ -47,6 +53,12 @@ export const NEW_WEIGHTS = {
     city: 'seattle',
     stats: st(-6, 12, -8, 2),
   },
+  drum: {
+    name: 'Drum',
+    line: 'Hit it, and it only gets louder.',
+    city: 'met',
+    stats: st(8, 0, -6, -2),
+  },
 };
 export const NEW_TIPS = {
   tentpeg: {
@@ -66,6 +78,12 @@ export const NEW_TIPS = {
     line: 'Heavy steel. Rolls to the middle.',
     city: 'marseille',
     stats: st(6, -2, -8, 4),
+  },
+  crayon: {
+    name: 'Crayon',
+    line: 'Draws where it goes. Loops, mostly.',
+    city: 'met',
+    stats: st(-4, -2, 10, -4),
   },
 };
 export const NEW_CORES = {
@@ -248,5 +266,45 @@ export const NEW_CORES = {
     },
     names: ['Tuxedo', 'Big Splash', 'Mum Says', 'Domino', 'Rainy Day', 'Miss Tide'],
     paint: { a: '#1e1b45', b: '#fff1d6', c: '#8fd0ee', pattern: 'halves', sticker: 'none' },
+  },
+  faience: {
+    name: 'Blue Hippo',
+    line: 'Four thousand years old. Still shiny.',
+    ...found('met', 3000, 'Stands very still in the great museum'),
+    creature: 'blue hippo',
+    stats: st(-6, 8, -10, 8),
+    trait: say('glazed', 'Glazed', 'Hits slide off: thrown less far.'),
+    special: say('pond', 'Lotus Pond', 'Brings its own water, and stands in it.'),
+    signature: say('flood', 'High Water', 'Once a year the whole river comes along.'),
+    dream: { id: 'outing', line: 'See the world: win in four bowls', need: 4 },
+    lines: {
+      happy: ['I moved! Did you see?', 'Not one scratch!', 'Bluer than ever!'],
+      lost: ['Did I chip? Look!', 'I will just stand here.', 'My river was longer.'],
+      polished: ['Ooh. Like new!', 'Mind my painted flowers.', 'You can see your face.'],
+      hungry: ['Is the guard looking? Go!', 'Off the shelf at last!', 'More water, please!'],
+      bond: ['For you I move.', 'Best shelf ever: yours.'],
+    },
+    names: ['Do Not Touch', 'Shelf Life', 'Bluebell', 'Little Nile', 'Old Glory', 'Glazed Bun'],
+    paint: { a: '#ff7a59', b: '#ffd56b', c: '#3f4bd1', pattern: 'waves', sticker: 'none' },
+  },
+  unicorn: {
+    name: 'Unicorn',
+    line: 'Very polite. Very fast. Very real.',
+    ...met('met', 'The best in New York rides out, now and then'),
+    creature: 'unicorn',
+    stats: st(8, -6, 8, -10),
+    trait: say('horn', 'Horn first', 'Dashes from the front hurt it less.'),
+    special: say('tilt', 'Two Passes', 'Gallops through, turns, and comes back.'),
+    signature: say('meadow', 'Thousand Flowers', 'Where it has stepped, it blooms.'),
+    dream: { id: 'fairplay', line: 'Play fair: win three times without a shout', need: 3 },
+    lines: {
+      happy: ['A bow. And another bow.', 'Nobody will believe this!', 'My mane stayed up!'],
+      lost: ['I bow to you. Gladly.', 'Only a loose thread.', 'Well ridden, friend!'],
+      polished: ['Curls first, please.', 'Horn last. It tickles.', 'That smell? Flowers. Me.'],
+      hungry: ['Lance up! Oh. Mine is.', 'Out of the picture! Go!', 'Trumpets, please!'],
+      bond: ['No fence. I just stay.', 'Your lap is my meadow.'],
+    },
+    names: ['Milk Thistle', 'Sir Please', 'Tapestry', 'Loose Thread', 'Marzipan', 'Thursday'],
+    paint: { a: '#1f8a5f', b: '#ffd56b', c: '#e8447a', pattern: 'meadow', sticker: 'none' },
   },
 };

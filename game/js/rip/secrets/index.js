@@ -14,7 +14,8 @@ import leshan from './leshan.js';
 import cuando from './cuando.js';
 import marseille from './marseille.js';
 import seattle from './seattle.js';
-const ALL = { home, alley, mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle };
+import met from './met.js';
+const ALL = { home, alley, mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle, met };
 export const KINDS = ['climb', 'course', 'game', 'gather', 'find'];
 export const SECRETS = Object.freeze(
   Object.entries(ALL).flatMap(([place, l]) => l.map((s) => Object.freeze({ ...s, place }))),
@@ -25,5 +26,5 @@ export const secret = (id) => BY.get(id);
 export const at = (place) => SECRETS.filter((s) => s.place === place);
 export const openerOf = (slot, item) => OPENS.get(`${slot}.${item}`);
 /** the places whose secrets are built and can really be found. All others are "Soon": not in the journal, their looks not in the shop, no Riplord */
-export const READY = new Set(['home', 'alley', 'orem', 'mexico', 'marseille', 'cuando', 'seattle', 'malibu', 'leshan', 'timp', 'anatolia']);
+export const READY = new Set(['home', 'alley', 'orem', 'mexico', 'marseille', 'cuando', 'seattle', 'malibu', 'leshan', 'anatolia', 'timp', 'met']);
 export const ready = (place) => READY.has(place);

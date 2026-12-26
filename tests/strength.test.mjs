@@ -43,7 +43,7 @@ assert.deepEqual([0, 1, 2, 3, 4, 5].map((k) => among('orem', k, 6)), [195, 197, 
 // ---- parts: every kind comes from exactly one region, one for each place on a Lil Ripper, at least two without its Riplord
 const from = REGIONS.flatMap((r) => partsOf(r.id));
 assert.equal(new Set(from).size, from.length);
-assert.deepEqual(new Set(from), new Set(GEAR.flatMap((s) => PARTS[s].filter((p) => p.step))));
+assert.deepEqual(new Set(from), new Set(GEAR.flatMap((s) => PARTS[s].filter((p) => p.step && (!p.city || CITIES.includes(p.city))))));
 for (const r of REGIONS) {
   const l = partsOf(r.id);
   assert.ok(l.length >= 3 && l.filter((p) => p.way !== 'riplord').length >= 2, r.id);

@@ -293,7 +293,7 @@ if (!process.argv.includes('--look'))
     near('creatures 2 h', 3, 9);
     near('10 h', 9, 16);
     near('30 h', 19, 31);
-    near('60 h', 31, 33);
+    near('60 h', 31, 35);
     near('looks 2 h', 1, 4);
     near('secrets 10 h', 8, 30);
     near('bought in the first 2 h', 6, 11);

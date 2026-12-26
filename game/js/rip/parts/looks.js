@@ -40,6 +40,8 @@ const PATTERN = {
     zebra: ['Zebra', 'Black on white. Or was it?', 360],
     mariner: ['Mariner', 'Stripes that smell of salt.', 320],
     fern: ['Fern', 'Unrolls while it spins.', 400],
+    meander: ['Greek Key', 'Turns the corner, and again.', 420],
+    scribble: ['Scribble', 'Signed by somebody aged four.', 380],
   },
   STICKER = {
     none: ['No sticker', 'Nothing there. Also nice.'],
@@ -78,6 +80,7 @@ const PATTERN = {
     boat: ['Carved Boat', 'Made with a small knife.', 260],
     sardine: ['Sardine Tin', 'The whole story fits on it.', 260],
     ferry: ['Ferry', 'Leaves on time.', 260],
+    scarab: ['Blue Beetle', 'Rolls the sun along.', 280],
     crest_alley: ['Lantern Crest', 'From Tomoe. Nobody can buy it.'],
     crest_mexico: ['Marigold Crest', 'From Xóchitl. Nobody can buy it.'],
     crest_orem: ['Timber Crest', 'From Dale. Nobody can buy it.'],
@@ -88,6 +91,7 @@ const PATTERN = {
     crest_cuando: ['River Crest', 'From Inonge. Nobody can buy it.'],
     crest_marseille: ['Wind Crest', 'From Zohra. Nobody can buy it.'],
     crest_seattle: ['Fern Crest', 'From June. Nobody can buy it.'],
+    crest_met: ['Gold Crest', 'From Odessa. Nobody can buy it.'],
   },
   FINISH = {
     clay: ['Clay', 'As it came out of the box.'],
@@ -116,6 +120,7 @@ const PATTERN = {
     fireflies: ['Fireflies', 'They like you.', 560],
     spray: ['Spray', 'Tastes of salt.', 460],
     rain: ['Rain', 'Only a drizzle.', 480],
+    notes: ['Notes', 'You will hum it all day.', 520],
   },
   TOPPER = {
     none: ['Bare head', 'Wind in the hair.'],
@@ -147,6 +152,8 @@ const PATTERN = {
     sailboat: ['Paper Boat', 'Goes where it likes.', 460],
     birdhouse: ['Bird House', 'Free, with a view.', 500],
     umbrella: ['Tiny Umbrella', 'It will rain. It always does.', 520],
+    laurel: ['Laurel Wreath', 'For whoever got there first.', 520],
+    knight: ['Tiny Helmet', 'For very small dragons.', 520],
   },
   FROM = { pattern: PATTERN, sticker: STICKER, finish: FINISH, trail: TRAIL, topper: TOPPER },
   CRESTS = Object.fromEntries(Object.entries(RIPLORDS).map(([place, r]) => [r.crest, place])),

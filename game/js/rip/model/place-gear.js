@@ -1,6 +1,6 @@
-// Gear from the places one can travel to: 6 crowns, 6 weights, 6 tips. The same measures as in gear.js, which takes them in.
+// Gear from the places one can travel to: 7 crowns, 7 weights, 7 tips. The same measures as in gear.js, which takes them in.
 //   mexico churro whisk · orem pretzel cart · malibu fins buoy · anatolia balloon chimney · timp boulder tentpeg · leshan lotus teacup ·
-//   cuando thorn paddle · marseille anchor boule · seattle umbrella mug
+//   cuando thorn paddle · marseille anchor boule · seattle umbrella mug · met rose drum crayon
 import { T, TAU, FLAG, poly, curve, smooth } from './geo.js';
 import { S } from './colours.js';
 const { PI, sin, cos, abs, max, min, hypot } = Math,
@@ -201,6 +201,30 @@ export const PLACE_CROWNS = {
     });
     hub(s, S.c, S.cL, 0.069, 0.111);
   },
+  // a round window out of the dark hall: stone round the glass, and every pane another colour
+  rose(s) {
+    const n = 9,
+      edge = Array.from({ length: n * 8 }, (_, i) => {
+        const a = (i / (n * 8)) * TAU,
+          r = 0.1325 + 0.0165 * abs(cos((a * n) / 2)) ** 0.7;
+        return [cos(a) * r, sin(a) * r];
+      }),
+      disc = (r, m = 10) => Array.from({ length: m }, (_, i) => [cos((i / m) * TAU) * r, sin((i / m) * TAU) * r]), // prettier-ignore
+      pane = (out, x, y, c, l) => put(s, T().move(x, 0, 0), () => s.plate(out, { y0: y - 0.004, y1: y, b: 0.0015, top: c, side: c, edge: l, low: c, shut: false })), // prettier-ignore
+      long = curve([[-0.0205, 0], [-0.004, -0.0112], [0.0145, -0.0088], [0.019, 0], [0.0145, 0.0088], [-0.004, 0.0112]], 2); // prettier-ignore
+    s.plate(edge, { y0: 0.0715, y1: 0.0885, b: 0.003, bl: 0.003, top: S.a, side: S.aD, edge: S.aL, low: S.aD, flag: P });
+    s.round(n, (i) => {
+      const [c, l] = i % 3 === 0 ? [S.c, S.cL] : i % 3 === 1 ? [S.b, S.bL] : [S.c, S.cL];
+      pane(disc(0.0142), 0.1275, 0.0915, i % 3 === 1 ? S.c : S.b, i % 3 === 1 ? S.cL : S.bL);
+      // the stone round each of them
+      s.tube(disc(0.0158, 12).map(([x, z]) => [0.1275 + x, 0.0905, z]), 0.0036, S.aL, 5, { loop: true, up: [0, 1, 0] }); // prettier-ignore
+      s.push(T().turn('y', PI / n));
+      pane(long, 0.0945, 0.0935, c, l);
+      s.pop();
+    });
+    s.lathe([[0.0735, 0.087, S.aD], [0.0735, 0.0935, S.aL], [0.0715, 0.0955, S.a], [0.066, 0.0955, S.a]], 36); // prettier-ignore
+    hub(s, S.a, S.aL, 0.069, 0.108);
+  },
 };
 // drawn as if the first colour came first; build.js swaps the first two for every weight
 export const PLACE_WEIGHTS = {
@@ -297,6 +321,17 @@ export const PLACE_WEIGHTS = {
     s.lathe([[0.03, 0.028, S.aD], [0.076, 0.028, S.aD], [0.082, 0.033, S.a, P], [0.082, 0.07, S.ink], [0.088, 0.073, S.b], [0.088, 0.081, S.b], [0.081, 0.083, S.b], [0.076, 0.072, S.c], [0, 0.072, S.c]], 40); // prettier-ignore
     put(s, T().turn('y', PI / 2), () => s.tube(smooth([[0.07, 0.07, -0.036], [0.1, 0.07, -0.041], [0.124, 0.068, -0.034], [0.129, 0.062, 0], [0.124, 0.054, 0.034], [0.1, 0.049, 0.041], [0.07, 0.048, 0.036]], 3), 0.0105, S.a, 7, { up: [0, 1, 0] })); // prettier-ignore
   },
+  // a drum with its cords, and the stick somebody left in them
+  drum(s) {
+    s.lathe([[0.03, 0.028, S.aD], [0.082, 0.028, S.aD], [0.094, 0.036, S.a, P], [0.1, 0.053, S.a, P], [0.094, 0.07, S.a], [0.086, 0.076, S.c], [0, 0.076, S.c]], 40); // prettier-ignore
+    for (const [y, r] of [[0.035, 0.0945], [0.0705, 0.0945]]) s.tube(Array.from({ length: 28 }, (_, i) => [cos((i / 28) * TAU) * r, y, sin((i / 28) * TAU) * r]), 0.0052, S.b, 6, { loop: true, up: [0, 1, 0] }); // prettier-ignore
+    const n = 22;
+    s.tube(Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return [cos(a) * 0.1012, i % 2 ? 0.066 : 0.04, sin(a) * 0.1012]; }), 0.0028, S.cream, 4, { loop: true, up: [0, 1, 0] }); // prettier-ignore
+    put(s, T().turn('y', 0.5), () => {
+      s.tube([[0.045, 0.079, -0.062], [0.09, 0.0775, -0.012], [0.113, 0.075, 0.014]], 0.0044, S.cream, 7);
+      put(s, T().move(0.1185, 0.0742, 0.0205), () => s.ball(0.0125, 0.0112, 0.0125, S.b, 12, 8));
+    });
+  },
 };
 export const PLACE_TIPS = {
   // for cocoa: a carved head, two loose rings, turned from one piece of wood
@@ -367,9 +402,18 @@ export const PLACE_TIPS = {
     put(s, T().move(0, 0.0222, 0).turn('z', 0.62).move(0, -0.0222, 0), () => s.lathe(line, 20));
     put(s, T().move(0.0335, 0.0085, 0.006), () => s.ball(0.0085, 0.0085, 0.0085, S.c, 10, 6));
   },
+  // wax in its paper, already a little short on one side
+  crayon(s) {
+    neck(s, 0.036, 0.034);
+    put(s, T().turn('z', 0.05), () => {
+      s.lathe([[0, 0, S.aD], [0.0055, 0.0003, S.aL], [0.009, 0.002, S.a], [0.0175, 0.0155, S.aD], [0.0235, 0.016, S.b], [0.024, 0.0178, S.b], [0.024, 0.0195, S.c], [0.024, 0.0225, S.b], [0.024, 0.0245, S.c], [0.024, 0.0262, S.b], [0.024, 0.0365, S.bL], [0.022, 0.038, S.b], [0, 0.038, S.b]], 20); // prettier-ignore
+      // the end of the paper, coming off
+      s.tube([[0.0235, 0.03, 0.004], [0.029, 0.0305, 0.009], [0.0315, 0.0275, 0.0155]], (t) => 0.0062 - 0.0018 * t, S.b, 6, { flat: 0.2, up: [1, 0, 0] }); // prettier-ignore
+    });
+  },
 };
-export const PLACE_TURNS = { churro: 2, fins: 3, lotus: 8, thorn: 5, anchor: 2, umbrella: 8 };
-export const PLACE_STROKES = { churro: 2, fins: 3, lotus: 4, thorn: 5, anchor: 2, umbrella: 4 };
+export const PLACE_TURNS = { churro: 2, fins: 3, lotus: 8, thorn: 5, anchor: 2, umbrella: 8, rose: 9 };
+export const PLACE_STROKES = { churro: 2, fins: 3, lotus: 4, thorn: 5, anchor: 2, umbrella: 4, rose: 3 };
 /** where the sticker lies, as in skin.js */
 export const PLACE_STICK = {
   churro: [0.8, 0, 0.1, 0.14],
@@ -378,4 +422,5 @@ export const PLACE_STICK = {
   thorn: [0.52, 0, 0, 0.12],
   anchor: [0.885, 0, 0, 0.1],
   umbrella: [0.7, 0, 0, 0.18],
+  rose: [0.87, 0, 0, 0.12],
 };

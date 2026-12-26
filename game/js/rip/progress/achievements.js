@@ -4,7 +4,7 @@
 import { BOND, IDS } from '../words.js';
 import { LOOKS, PARTS } from '../parts/catalogue.js';
 import { secret } from '../secrets/index.js';
-import { PLACE } from '../tour/cities.js';
+import { CITIES, PLACE } from '../tour/cities.js';
 import { DEEDS } from './deeds.js';
 import { wayOf } from './regions.js';
 
@@ -91,7 +91,7 @@ const LIST = [
   count('hello', 'Hello', 'Finish an online battle', 60, 1, (d) => d.stats.online),
   count('regular', 'Regular', 'Finish 10 online battles', 120, 10, (d) => d.stats.online),
 ];
-const ALL = PARTS.core.length; // without those of the Riplords
+const ALL = PARTS.core.filter((p) => !p.city || CITIES.includes(p.city)).length; // without those of the Riplords, and of places that are not on the map yet
 LIST.push(count('all', 'Everybody', `Own all ${ALL} kinds of Lil Ripper`, 1000, ALL, (d) => new Set(d.rippers.map((r) => r.core)).size)); // prettier-ignore
 for (const { id, name, line, reward, at } of DEEDS)
   LIST.push({ id, name, line, reward, ...(at && { at }), test: (d) => !!d.deeds.done[id] });

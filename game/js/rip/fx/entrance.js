@@ -38,6 +38,7 @@ const ROUND = {
   cuando: ['firefly', P.butter, P.orange],
   marseille: ['glint', P.white, P.butter],
   seattle: ['leaf', P.butter, P.orange],
+  met: ['glint', P.butter, P.orange],
 };
 export class Entrance {
   constructor(fx, o, { again = false, seat = 1 } = {}) {

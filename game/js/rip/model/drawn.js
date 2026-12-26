@@ -385,6 +385,60 @@ const ART = {
         x.stroke();
       });
   },
+  // a key that turns its corners, once round the rim and once inside
+  meander(x, { b, c }) {
+    x.lineJoin = x.lineCap = 'butt';
+    x.lineJoin = 'miter';
+    for (const [r, h, n, col, w] of [[0.62, 0.34, 9, b, 0.068], [0.2, 0.26, 5, c, 0.062]]) {
+      // u along the ring, v out: one hook of the key
+      const K = [[0, 0], [0, 1], [0.8, 1], [0.8, 0.3], [0.42, 0.3], [0.42, 0.62]]; // prettier-ignore
+      x.strokeStyle = col;
+      x.lineWidth = w;
+      const P = (i, u, v) => {
+        const a = ((i + u) / n) * TAU,
+          q = r + v * h;
+        return [cos(a) * q, sin(a) * q];
+      };
+      for (let i = 0; i < n; i++) {
+        const l = [];
+        for (let k = 0; k < K.length; k++) {
+          const [u, v] = K[k], [p, q] = K[max(0, k - 1)]; // prettier-ignore
+          for (let j = k ? 1 : 0; j < 5; j++) l.push(P(i, p + ((u - p) * j) / 4, q + ((v - q) * j) / 4));
+        }
+        path(x, l, false), x.stroke();
+        path(x, [0, 0.25, 0.5, 0.75, 1].map((u) => P(i, u, 0)), false), x.stroke(); // prettier-ignore
+      }
+    }
+  },
+  // wax crayon: round and round without looking, a sun, a house
+  scribble(x, { b, c, d }) {
+    x.lineCap = x.lineJoin = 'round';
+    const curl = (n, r0, r1, turns, col, w, ox = 0, oy = 0, k = 1) => {
+      const l = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, a = t * TAU * turns, q = r0 + (r1 - r0) * t + 0.07 * k * sin(a * 2.7 + 1) + 0.05 * k * sin(a * 5.3); // prettier-ignore
+        l.push([ox + cos(a) * q, oy + sin(a) * q * 0.94]);
+      }
+      x.strokeStyle = col;
+      x.lineWidth = w;
+      path(x, l, false), x.stroke();
+    };
+    curl(150, 0.88, 0.5, 4.2, b, 0.075);
+    curl(60, 0.24, 0.02, 3, c, 0.07, 0.02, 0, 0.4);
+    x.strokeStyle = c;
+    x.lineWidth = 0.06;
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU + 0.15 * sin(i * 3), q = 0.42 + 0.05 * sin(i * 5); // prettier-ignore
+      path(x, [[cos(a) * 0.31, sin(a) * 0.31], [cos(a + 0.08) * q, sin(a + 0.08) * q]], false), x.stroke(); // prettier-ignore
+    }
+    x.strokeStyle = d || c;
+    x.lineWidth = 0.045;
+    for (const a of [0.5, 2.6, 4.7])
+      at(x, cos(a) * 0.72, sin(a) * 0.72, a + PI / 2, 0.17, () => {
+        x.lineWidth = 0.3;
+        path(x, [[-0.7, 0.9], [-0.75, -0.2], [0.05, -1], [0.8, -0.1], [0.7, 0.85], [-0.8, 0.95]], false), x.stroke(); // prettier-ignore
+      });
+  },
 };
 export const DRAWN = Object.keys(ART);
 /** the formulas of skin.js once more. u v: as there, v up. Below 0: the second colour */

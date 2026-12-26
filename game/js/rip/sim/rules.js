@@ -256,9 +256,12 @@ define('ripTrait', 'Lil Ripper: traits', {
   crocodile: [0.82, 0, 1, 'Ridged back: the first hit', '×'],
   rascasse: [0.08, 0, 1, 'Spines: hurts back', '×'],
   heron: [0.01, 0, 0.2, 'All morning: health back while it keeps off', '/s'],
+  faience: [0.86, 0, 1, 'Glazed: thrown by hits', '×'],
+  unicorn: [0.88, 0, 1, 'Horn first: what a dash from the front does', '×'],
+  griffin: [0.08, 0, 0.2, 'Mended: health after a heavy hit'],
 }, O); // prettier-ignore
 /** which of the first sixteen traits a later creature has. The numbers are its own, in ripTrait */
-export const TRAIT = { frog: 'gull', hedgehog: 'puffer', raccoon: 'octopus', snail: 'sealion', bat: 'chili', goat: 'bulldog', dumpling: 'axolotl', dragon: 'bee', marmot: 'moth', macaque: 'cat', panda: 'colibri', hippo: 'pelican', elephant: 'tortoise', cicada: 'crab', sardine: 'horse', otter: 'bee', orca: 'raptor', fox: 'moth', xolo: 'chili', bison: 'sealion', garibaldi: 'bulldog', kangal: 'pelican', elk: 'horse', pheasant: 'gull', crocodile: 'crab', rascasse: 'puffer', heron: 'colibri' }; // prettier-ignore
+export const TRAIT = { frog: 'gull', hedgehog: 'puffer', raccoon: 'octopus', snail: 'sealion', bat: 'chili', goat: 'bulldog', dumpling: 'axolotl', dragon: 'bee', marmot: 'moth', macaque: 'cat', panda: 'colibri', hippo: 'pelican', elephant: 'tortoise', cicada: 'crab', sardine: 'horse', otter: 'bee', orca: 'raptor', fox: 'moth', xolo: 'chili', bison: 'sealion', garibaldi: 'bulldog', kangal: 'pelican', elk: 'horse', pheasant: 'gull', crocodile: 'crab', rascasse: 'puffer', heron: 'colibri', faience: 'sealion', unicorn: 'pelican', griffin: 'axolotl' }; // prettier-ignore
 const strength = {},
   // measured: node tests/sim-fair.mjs field, and nudged until every core and shout won about as often as the others
   START = {
@@ -323,10 +326,16 @@ const strength = {},
     song: 1.2,
     swing: 0.4,
     shoal: 1.4,
+    pond: 0.5,
+    flood: 0.5,
+    tilt: 0.9,
+    meadow: 1.3,
+    wingbeat: 0.55,
+    pieces: 0.6,
   };
 for (const id of ['pounce', 'pinch', 'swoop', 'puff', 'charge', 'flutter', 'heat', 'ink', 'claws', 'crush', 'dive', 'bigpuff', 'headlong', 'lamp', 'redhot', 'arms',
   'blub', 'secondlife', 'dart', 'wings', 'honey', 'swarm', 'leap', 'stampede', 'bark', 'balltrick', 'scoop', 'splashdown', 'tuck', 'hundred', 'kick', 'herd',
-  'hop', 'curl', 'trail', 'echo', 'butt', 'steam', 'hiccup', 'burrow', 'swing', 'sit', 'yawn', 'shower', 'song', 'zigzag', 'slide', 'breach', 'foxfire', 'comealong', 'plough', 'reef', 'stay', 'antlers', 'fan', 'log', 'stone', 'patience', 'choir', 'pincushion', 'loot', 'express', 'lightsout', 'avalanche', 'basket', 'fireworks', 'whistle', 'picnic', 'roly', 'comeup', 'remember', 'newskin', 'shoal', 'hands', 'wavewash', 'lanterns', 'candles', 'whiteout', 'kelp', 'fetch', 'firstfrost', 'goldrain', 'over', 'mistral', 'fog', 'borrow']) strength[id] = [START[id] || 1, 0, 3, id, '×']; // prettier-ignore
+  'hop', 'curl', 'trail', 'echo', 'butt', 'steam', 'hiccup', 'burrow', 'swing', 'sit', 'yawn', 'shower', 'song', 'zigzag', 'slide', 'breach', 'foxfire', 'comealong', 'plough', 'reef', 'stay', 'antlers', 'fan', 'log', 'stone', 'patience', 'choir', 'pincushion', 'loot', 'express', 'lightsout', 'avalanche', 'basket', 'fireworks', 'whistle', 'picnic', 'roly', 'comeup', 'remember', 'newskin', 'shoal', 'hands', 'wavewash', 'lanterns', 'candles', 'whiteout', 'kelp', 'fetch', 'firstfrost', 'goldrain', 'over', 'mistral', 'fog', 'borrow', 'pond', 'flood', 'tilt', 'meadow', 'wingbeat', 'pieces']) strength[id] = [START[id] || 1, 0, 3, id, '×']; // prettier-ignore
 for (const id of Object.keys(SIGS)) strength['shout_' + id] = [START['shout_' + id] || 1, 0, 3, 'shout ' + id, '×'];
 define('ripMoves', 'Lil Ripper: how strong each move is', strength, O);
 /** what each kind of part does by itself, on top of the stats it carries. Order of the columns, then one row for each id */
@@ -349,6 +358,7 @@ export const KIND = {
     thorn: [1, 1.08, 0, 0.14, 0, 0.15],
     anchor: [1.02, 1.08, 0, 0, 0, 0.24],
     umbrella: [1.07, 1.07, 0, 0, 0.95, 0.03],
+    rose: [1.045, 0.9, 0, 0, 0, 0.02],
     // the Riplords' own
     boss_alley: [1.075, 1.07, 0, 0, 0.5, 0.05],
     boss_mexico: [1.04, 1.05, 0.012, 0, 0, 0.06],
@@ -360,6 +370,7 @@ export const KIND = {
     boss_cuando: [0.97, 1.06, 0, 0.1, 0, 0.18],
     boss_marseille: [0.99, 1.08, 0, 0.17, 0, 0.1],
     boss_seattle: [1.05, 0.92, 0, 0, 0.2, 0.02],
+    boss_met: [1.04, 0.95, 0.008, 0, 0, 0.08],
   },
   weight: {
     // mass. life: spins longer. right: stands up faster. kick: balance lost to hits. quick: leans faster
@@ -376,6 +387,7 @@ export const KIND = {
     boulder: [1.075, 0.98, 1, 0.8, 0.98],
     teacup: [1.02, 1.12, 1, 1.14, 1.06],
     mug: [1.02, 1.5, 1, 1.05, 0.98],
+    drum: [1.045, 1.02, 1.2, 0.86, 1],
   },
   tip: {
     // cruise: speed it likes, m/s. push: how much it wants it. curl: how it bends its own way. grip: turning. steer: leaning. mid: pull to the middle. drain: spin it costs.
@@ -394,6 +406,7 @@ export const KIND = {
     tentpeg: [0.22, 0.6, 0.45, 0.45, 0.95, 0.8, 0.82, 0.88, 0, 1.1, 0.9],
     paddle: [0.9, 1, 0.9, 2.2, 1.07, 0, 1.02, 1, 0, 0.9, 1.14],
     boule: [0.5, 0.8, 0.6, 1, 0.97, 1.5, 0.95, 0.95, 0, 1.05, 1.14],
+    crayon: [1.2, 1.25, 1.9, 1.3, 1.05, 0, 1.02, 1.05, 0, 0.95, 1.05],
   },
   cord: {
     // rate: pull per tick. wide: ticks either side of the beat that are perfect. top: spin of a perfect rip. fast: speed on landing
