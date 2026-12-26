@@ -35,7 +35,7 @@ import { beatRiplord, blankTour, tidyTour } from '../tour/state.js';
 import { DEEDS, blankDeeds, note, noteCup, tidyDeeds } from './deeds.js';
 
 export const KEY = 'lil-rippers',
-  VERSION = 1,
+  VERSION = 2,
   WAIT = 400, // ms from a change until it is written
   MAX_RIPPERS = 60;
 /** What things bring. Plain numbers, looked at by tests/progress-pace.test.mjs: change them there and here together */
@@ -228,7 +228,18 @@ export function tidy(raw) {
   return d;
 }
 /** MOVES[n](data) turns the data of version n into version n + 1 */
-const MOVES = {};
+const MOVES = {
+  // The tour starts over for everybody, together with the opening. What one owns stays: Lil Rippers, gear, looks, coins, bond, cups and
+  // achievements. The journal is kept in more places than data.tour: regions.js also counts `prized`, and tour/town.js what the folk of the
+  // alley remember. With one of them left a region would be half open again.
+  1(d) {
+    for (const k of ['tour', 'finds', 'bits', 'prized', 'told']) delete d[k];
+    const s = obj(d.settings);
+    delete s.folk;
+    for (const k of ['house', 'journal']) delete obj(s.learned)[k]; // the welcome and the journal are explained again
+    return d;
+  },
+};
 
 const newId = () => 'r' + (Date.now() % 1e9).toString(36) + Math.floor(Math.random() * 1679616).toString(36);
 
@@ -440,6 +451,8 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       if (q) pour(data, q.data);
       seen = text;
       base = copy(data);
+      // moved: the old text is kept aside, and the new one written at once, so that a tab with the old game stops writing
+      if (q && q.v < VERSION) aside(text), save.touch('moved');
     }
   } catch {
     save.trouble = 'full';

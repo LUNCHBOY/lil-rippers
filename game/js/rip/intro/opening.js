@@ -1,0 +1,471 @@
+// The opening: once, after you have made yourself and your first Lil Ripper. 27 bars, 51 seconds, round the world and into the Hall of Rippers.
+// The places, rivals and Riplords are a film (film.js). You and your own Lil Ripper are painted into it live, picture by picture, in the light of that
+// place, so it is always you. The film's clock leads: nothing here moves unless a new picture of it has come.
+//   app.go('opening', { next: 'home' | 'online' | 'server' })      next: where it goes on, see on()
+// Any key or a tap shows Skip. How the film is made: tools/opening/README.md
+import { THREE } from '../../render.js';
+import { L, SKY, relight } from '../../paint/light.js';
+import { fsv } from '../../paint/post.js';
+import { personOf } from '../../cast/index.js';
+import { Person } from '../folk/person.js';
+import { PACE } from '../folk/acts.js';
+import { open as speaker, Take } from '../fx/speaker.js';
+import { wipe } from '../roam/wipe.js';
+import { el, btn, from } from '../ui/parts.js';
+import { logo } from '../ui/logo.js';
+import { calm } from '../ui/shell.js';
+import { creature, save } from '../ui/deps.js';
+import { fetchFilm, film } from './film.js';
+import { poses } from './poses.js';
+import { paint, BEAT, TITLE } from './fx.js';
+
+/** the song was written for this film, bar by bar: the rain, the breath before the cord and the last chord are in it already */
+const SONG = { file: 'opening', loud: 0.64 };
+/** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
+const ALONE = /run$|^(nose|roof|surf|balloon|loss|sun|rip|face)$/,
+  TALL = 1.7,
+  WIDE = 16 / 9,
+  ROOM = ['uRoomA', 'uRoomB', 'uRoomC', 'uRoomL'];
+/** what is heard besides the music: seconds in the shot, sound, how loud, how fast */
+const BANG = [
+    [0, 'smash', 0.8, 1],
+    [0, 'steel', 0.4, 1],
+  ],
+  at = (t, l) => l.map(([d, ...q]) => [t + d, ...q]);
+// prettier-ignore
+const SOUNDS = {
+  eyes: [[2 * BEAT, 'pop', 0.8, 1], [2 * BEAT, 'sparkle', 0.5, 1]],
+  roof: [[0, 'whoosh', 0.6, 1], [TITLE.roof, 'slam', 0.9, 1], [TITLE.roof, 'shine', 0.5, 1]],
+  surf: [[0, 'splash', 0.7, 1]], balloon: [[0, 'whoosh', 0.6, 0.9]],
+  riv: [[0, 'slam2', 0.6, 1], [BEAT, 'slam2', 0.6, 1.08], [2 * BEAT, 'slam2', 0.7, 1.16]],
+  mexclash: [[0, 'rush', 0.5, 1], ...at(BEAT, BANG), ...at(3 * BEAT, BANG)],
+  loss: [[0, 'water', 0.5, 1]], sun: [[4 * BEAT, 'sparkle', 0.5, 1], [6 * BEAT, 'whoosh', 0.5, 1.1]],
+  rip: [[BEAT, 'rip', 0.9, 1], [BEAT, 'blast', 0.6, 1]],
+  clash1: at(0.3, BANG), clash2: at(0.3, BANG), clash4: at(0.3, BANG), clash3: at(0.3, BANG),
+  all: [[0, 'fans', 0.6, 1], [TITLE.all, 'slam', 0.9, 1], [TITLE.all, 'shine', 0.5, 1]],
+};
+
+const cut = /* glsl */ `
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tV; uniform highp sampler2D tD; uniform vec4 uBox; uniform vec2 uCut; uniform vec3 uBars;
+void main(){
+  vec2 p=(v-uBox.xy)/uBox.zw; if(p.x<0.||p.y<0.||p.x>1.||p.y>1.){ o=vec4(uBars,dot(uBars,vec3(.30,.55,.15))); return; }
+  vec3 film=texture(tV,(p-.5)*uCut+.5).rgb; vec2 e=.5/vec2(textureSize(tD,0)); float k=0.; // somebody stands there, or nobody does
+  for(int i=0;i<4;i++) k+=step(texture(tD,v+e*vec2(i<2?-1.:1.,i%2==0?-1.:1.)).r,.99999)*.25;
+  vec3 c=mix(film,texture(tA,v).rgb,k); o=vec4(c,dot(c,vec3(.30,.55,.15))+.12*(c.r-c.b)); }`;
+
+export default (app) => {
+  const { R } = app;
+  let root,
+    fx,
+    pen,
+    name,
+    skip,
+    bar,
+    vid,
+    url = '',
+    tracks,
+    data,
+    tex,
+    mat,
+    mixed,
+    two = [], // you, twice: while one is in the picture the other gets ready for the next shot
+    shot = -1,
+    frame = -1,
+    drawn = -1,
+    heard = new Set(),
+    A = null,
+    song = null,
+    was = null,
+    box = [0, 0, 1, 1],
+    size = '',
+    asked = 0,
+    waits = 0,
+    still = 0,
+    gone = false,
+    held = false,
+    next = 'home';
+  const V = new THREE.Vector3(),
+    C = new THREE.Vector3(),
+    set = () => save().data.settings || {};
+
+  // ---- the picture
+  /** the film fills the window. Upright it would show next to nothing of its width: there it gets bars above and below */
+  function fit() {
+    const w = app.R.canvas.clientWidth || innerWidth,
+      h = app.R.canvas.clientHeight || innerHeight,
+      key = `${w} ${h} ${devicePixelRatio}`;
+    if (key === size) return;
+    size = key;
+    const H = Math.min(h, Math.round(w / 1.25)),
+      a = w / H,
+      top = (h - H) / 2;
+    box = [w, h, H, a];
+    Object.assign(root.firstChild.style, { top: top + 'px', height: H + 'px' });
+    const d = Math.min(2, devicePixelRatio || 1);
+    fx.width = Math.round(w * d);
+    fx.height = Math.round(H * d);
+    const k = Math.max(fx.width / 1280, fx.height / 720);
+    pen.setTransform(k, 0, 0, k, (fx.width - 1280 * k) / 2, (fx.height - 720 * k) / 2);
+    mat.uniforms.uBox.value.set(0, top / h, 1, H / h);
+    mat.uniforms.uCut.value.set(Math.min(1, a / WIDE), Math.min(1, WIDE / a));
+    drawn = -1;
+  }
+  /** after the scene: the film behind, whoever was painted in front, and one smoothing over the seam */
+  function together() {
+    const { r, quad: q, smooth: s } = R;
+    if (mixed.width !== R.W || mixed.height !== R.H) mixed.setSize(R.W, R.H);
+    mat.uniforms.tA.value = R.last.texture;
+    mat.uniforms.tD.value = R.rt.depthTexture;
+    q.material = mat;
+    r.setRenderTarget(mixed);
+    r.render(R.fsScene, R.fsCam);
+    const A0 = s.uniforms.tA.value;
+    s.uniforms.tA.value = mixed.texture;
+    q.material = s;
+    r.setRenderTarget(null);
+    r.render(R.fsScene, R.fsCam);
+    s.uniforms.tA.value = A0;
+  }
+  /** the light of a place, without the place */
+  function light(l) {
+    const { sun, ...o } = l.sky;
+    Object.assign(SKY, o);
+    SKY.sun.fromArray(sun);
+    ROOM.forEach((k, i) => L[k].value.fromArray(l.room[i]));
+    R.rich = l.rich;
+    R.u.uBase.value = l.base;
+    R.u.uExpo.value = l.expo;
+    relight();
+  }
+
+  // ---- you
+  function make() {
+    const S = save(),
+      who = personOf(S.data.who),
+      rip = S.active();
+    for (let i = 0; i < 2; i++) {
+      const p = new Person(R, who, app.phys),
+        c = creature(R, rip?.core || 'cat', { paint: rip?.paint });
+      p.sharp = true;
+      p.root.visible = c.root.visible = false;
+      app.scene.add(p.root, c.root);
+      two.push({ p, c, for: -1, left: 0 });
+    }
+  }
+  /** picture i of a shot: where these two are in it, and what they do. dt: since the last one */
+  function put(q, s, i, dt) {
+    const { p, c } = q;
+    if (s.h) {
+      const [x, y, z, yaw, vx, vz] = s.h.slice(i * 6, i * 6 + 6);
+      p.t += dt;
+      p.act(s.ha.findLast((a) => a[0] <= i)[1] || null);
+      p.go(x, y, z, yaw, vx, vz);
+      p.draw(dt, null);
+    }
+    if (s.m) {
+      const m = s.m.slice(i * 8, i * 8 + 8),
+        [, does, face] = s.ma.findLast((a) => a[0] <= i);
+      if (q.does !== does) c.act((q.does = does));
+      if (q.face !== face) c.face((q.face = face));
+      c.root.position.fromArray(m);
+      c.root.quaternion.fromArray(m, 3);
+      c.root.scale.setScalar(m[7]);
+      c.update(dt);
+    }
+  }
+  /** before their shot these two take up its first pose, a little in every picture of the shot before */
+  function ready(q, n) {
+    const s = tracks.shots[n];
+    Object.assign(q, { for: n, left: Math.max(4, Math.round(s.settle * 30)), does: '', face: null });
+    q.p.faces = s.faces;
+    q.p.look = s.look ? { x: s.look[0], y: s.look[1], z: s.look[2] } : null;
+    if (s.h) q.p.cut();
+  }
+  const settle = (q, most) => {
+    const s = tracks.shots[q.for];
+    for (; q.left > 0 && most-- > 0; q.left--) put(q, s, 0, 1 / 30);
+    q.p.root.visible = q.c.root.visible = false;
+  };
+  const mine = (n) => tracks.shots.findIndex((s, i) => i >= n && s.c);
+  function begin(n) {
+    shot = n;
+    const s = tracks.shots[n];
+    for (const q of two) q.p.root.visible = q.c.root.visible = false;
+    if (s.c) {
+      let q = two.find((o) => o.for === n);
+      if (!q) ready((q = two[0]), n);
+      settle(q, 99);
+      Object.assign(PACE, s.pace);
+      light(tracks.lights[s.light]);
+      app.scene.background = new THREE.Color(s.avg).convertSRGBToLinear(); // what the finest edges of you fade into
+    }
+    const soon = mine(n + 1),
+      other = two.find((o) => o.for !== n);
+    if (soon > 0 && other.for !== soon) ready(other, soon);
+    // the name of the game stays only as long as its shot
+    if (name && !TITLE[s.k]) name.remove(), (name = null);
+  }
+  function aim(s, i, q) {
+    const c = s.c.slice(i * 8, i * 8 + 8),
+      cam = app.cam,
+      [w, h, H, a] = box;
+    C.fromArray(c);
+    if (s.h) {
+      // seen from nearer or further off they are just as large in the picture, with their feet where the film has their shadow
+      let k = ALONE.test(s.k) ? TALL / q.p.tall : 1;
+      if (s.k === 'home') k = 1 + (TALL / q.p.tall - 1) * Math.max(0, 1 - i / (s.n * 0.7)) ** 2;
+      if (k !== 1) {
+        V.set(q.p.s.x, q.p.s.y, q.p.s.z);
+        C.sub(V).divideScalar(k).add(V);
+        q.c.root.position.sub(V).divideScalar(k).add(V);
+        q.c.root.scale.divideScalar(k);
+      }
+    }
+    cam.near = 0.05;
+    cam.up.set(0, 1, 0);
+    cam.position.copy(C);
+    cam.quaternion.fromArray(c, 3);
+    const half = Math.tan((c[7] * Math.PI) / 360) * Math.min(1, WIDE / a) * (h / H);
+    R.setLens((Math.atan(half) * 360) / Math.PI, 0);
+    const o = s.h ? q.p.s : q.c.root.position;
+    app.focus.position.set(o.x, o.y + 0.3, o.z);
+  }
+
+  // ---- what is heard
+  async function tune() {
+    A = speaker();
+    if (!A) return;
+    // the music of the house waits outside
+    const M = A.music;
+    // where the song was already started without the film, it begins again with it
+    M.opening?.src?.stop();
+    M.opening = null;
+    M.mix = (place, battle) => Object.getPrototypeOf(M).mix.call(M, place, null, 0);
+    const r = await fetch(new URL(`../../../audio/${SONG.file}.mp3`, import.meta.url));
+    if (!r.ok) throw Error(SONG.file + ': ' + r.status);
+    const buffer = await A.A.decodeAudioData(await r.arrayBuffer());
+    if (gone) return;
+    const gain = A.A.createGain();
+    gain.gain.value = 0;
+    gain.connect(A.out);
+    song = { buffer, gain, src: null, from: 0, level: -1 };
+  }
+  function play(t) {
+    if (!song || A.A.state !== 'running') return;
+    const now = A.A.currentTime;
+    // the film leads. The song starts with it, and again at the right place should the two ever come apart. A film takes a moment to get
+    // going, so in the first second, where the song is as good as silent, it is put right to the picture
+    if (!song.src || Math.abs(now - song.from - t) > (t < 0.9 ? 0.02 : 0.09)) {
+      song.src?.stop();
+      song.src = A.A.createBufferSource();
+      song.src.buffer = song.buffer;
+      song.src.connect(song.gain);
+      song.src.start(0, Math.min(t + (A.A.outputLatency || 0), song.buffer.duration - 0.1)); // so that it is heard on time
+      song.from = now - t;
+    }
+    const level = (set().music ?? 1) * SONG.loud;
+    if (level !== song.level) song.gain.gain.setTargetAtTime((song.level = level), now, 0.004);
+  }
+  function noise(s, t) {
+    const l = SOUNDS[s.k] || (s.k[0] === 'L' ? [[0, 'crack', 0.45, 0.9 + 0.04 * (s.at % 13)]] : s.k.endsWith('run') ? [[0, 'swipe', 0.4, 1]] : []);
+    l.forEach(([d, what, loud, rate], i) => {
+      const key = s.k + i;
+      if (t < d || heard.has(key)) return;
+      heard.add(key);
+      if (t > d + 0.2 || A?.A.state !== 'running') return;
+      new Take(A, 0.55).sample(what, loud, rate);
+    });
+  }
+
+  // ---- the end of it
+  function on() {
+    if (gone) return;
+    gone = true;
+    // people who came for their friends go straight to them
+    if (next === 'online') return app.go('online');
+    if (next === 'server') return app.go('online', { shared: true });
+    wipe.cover('#fff6e0');
+    app.go('hub', { at: 'home' });
+  }
+  /** the first key, tap or button shows what a second one does */
+  function ask(e) {
+    if (e?.target === skip || gone) return;
+    if (e?.type === 'keydown') {
+      if (e.repeat || /^(Shift|Control|Alt|Meta|Tab|F\d+)/.test(e.key)) return;
+      e.preventDefault();
+    }
+    if (asked > 0 && e?.type !== 'pointerdown') return on();
+    asked = 3;
+    skip.hidden = false;
+  }
+  function learned() {
+    const S = save();
+    ((S.data.settings ||= {}).learned ||= {}).opening = 1;
+    S.touch?.();
+  }
+  /** a new picture of the film */
+  const came = (_, m) => {
+    if (gone || !vid) return;
+    frame = Math.round(m.mediaTime * tracks.fps);
+    vid.requestVideoFrameCallback(came);
+  };
+  const self = {
+    /** tests: { film, frame } of now */
+    get now() {
+      return { shot: tracks?.shots[shot]?.k, frame, tracks, vid, box, song };
+    },
+    async enter(o = {}) {
+      next = o.next || 'home';
+      poses();
+      skip = btn('Skip', on, '.skip', { hidden: true });
+      bar = el('i');
+      fx = el('canvas');
+      root = el('div.opening', {}, el('div.film', {}, fx), el('div.wait', { hidden: true }, bar), skip);
+      pen = fx.getContext('2d');
+      app.ui.replaceChildren(root);
+      addEventListener('keydown', ask, true);
+      root.addEventListener('pointerdown', ask);
+      const f = (value) => ({ value });
+      tex = new THREE.Texture();
+      tex.minFilter = tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fsv, fragmentShader: cut, depthTest: false, depthWrite: false, uniforms: { tA: f(null), tV: f(tex), tD: f(null), uBox: f(new THREE.Vector4(0, 0, 1, 1)), uCut: f(new THREE.Vector2(1, 1)), uBars: f(new THREE.Vector3(0.043, 0.039, 0.133)) } }); // prettier-ignore
+      mixed = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // prettier-ignore
+      // the house is put away until this is over
+      was = { expo: R.u.uExpo.value, room: ROOM.map((k) => L[k].value.toArray()), pace: { ...PACE }, near: app.cam.near };
+      app.place.group.visible = false;
+      R.dome.mesh.visible = false;
+      make();
+      const quiet = tune().catch((e) => console.warn('no song:', e.message));
+      try {
+        const got = await fetchFilm();
+        if (gone) return;
+        tracks = got.tracks;
+        url = URL.createObjectURL(got.blob);
+      } catch (e) {
+        // without the film there is no opening. It will be asked for again another time
+        console.warn(e.message);
+        return on();
+      }
+      await Promise.race([quiet, new Promise((r) => setTimeout(r, 4000))]);
+      if (gone) return;
+      const v = document.createElement('video');
+      Object.assign(v, { muted: true, playsInline: true, preload: 'auto' });
+      v.onerror = () => (console.warn('the film does not play:', v.error?.message), on());
+      v.onended = on;
+      v.src = url;
+      await new Promise((r) => ((v.onloadeddata = r), setTimeout(r, 8000)));
+      if (gone) return;
+      // three.js asks a video for its width as if it were a picture, and gets 0
+      Object.assign(v, { width: v.videoWidth, height: v.videoHeight });
+      tex.image = v;
+      vid = v;
+      fit();
+      ready(two[0], 0);
+      settle(two[0], 99);
+      const draw = R.render;
+      R.render = function (dt, ball) {
+        draw.call(R, dt, ball);
+        if (shot >= 0) together();
+      };
+      held = !!o.hold;
+      learned();
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(came);
+      if (!held) await v.play().catch((e) => (console.warn(e.message), on()));
+    },
+    update(dt) {
+      if (gone) return;
+      if ((asked -= dt) <= 0) skip.hidden = true;
+      if (app.pads().some((p) => p.buttons.some((b) => b.pressed))) {
+        if (!self.pad) ask({ type: 'pad' });
+        self.pad = true;
+      } else self.pad = false;
+      if (gone) return;
+      if (!vid) {
+        // it says so only when it takes a while
+        waits += dt;
+        root.children[1].hidden = waits < 0.5;
+        bar.style.transform = `scaleX(${film.done})`;
+        return;
+      }
+      root.children[1].hidden = true;
+      if (!vid.requestVideoFrameCallback) frame = Math.floor(vid.currentTime * tracks.fps + 0.01);
+      // a film that has stopped, for whatever reason, must not keep anybody here
+      if (frame === drawn && !vid.paused && !document.hidden) still += dt;
+      else still = 0;
+      if (still > 6) return on();
+      if (vid.paused && !vid.ended && !held && !document.hidden) vid.play().catch(on);
+      fit();
+      if (frame < 0 || frame === drawn) return;
+      self.show(frame);
+    },
+    show(f) {
+      f = Math.min(f, tracks.frames - 1);
+      const n = tracks.shots.findLastIndex((s) => s.at <= f),
+        gap = drawn < 0 ? 1 : Math.max(1, Math.min(6, f - drawn));
+      if (n !== shot) begin(n);
+      drawn = f;
+      tex.needsUpdate = true;
+      const s = tracks.shots[n],
+        i = Math.min(f - s.at, s.n - 1),
+        t = i / tracks.fps,
+        q = s.c && two.find((o) => o.for === n);
+      if (q) {
+        put(q, s, i, gap / tracks.fps);
+        q.p.root.visible = !!s.h;
+        q.c.root.visible = !!s.m;
+        if (t > { sun: 6 * BEAT, home: 0.6 }[s.k]) q.p.look = null;
+        aim(s, i, q);
+      }
+      for (const o of two) if (o.for > n && o.left > 0) settle(o, 3);
+      // colour goes out of the world with a defeat, and comes back
+      const grey = s.k === 'loss' ? 1 : s.k === 'sun' ? Math.max(0, 1 - t / (3.6 * BEAT)) : 0;
+      app.R.canvas.style.filter = grey > 0 ? `saturate(${1 - 0.6 * grey}) brightness(${1 - 0.26 * grey})` : '';
+      const soft = set().flashes === 'soft';
+      pen.save();
+      pen.setTransform(1, 0, 0, 1, 0, 0);
+      pen.clearRect(0, 0, fx.width, fx.height);
+      pen.restore();
+      paint(pen, s.k, t, { calm: calm(), soft });
+      if (TITLE[s.k] <= t && !name) {
+        name = el('div.name.' + s.k, {}, from(logo()));
+        root.firstChild.append(name);
+      }
+      play(f / tracks.fps);
+      noise(s, t);
+      if (f >= tracks.frames - 1) on();
+    },
+    leave() {
+      gone = true;
+      removeEventListener('keydown', ask, true);
+      if (vid) (vid.onended = vid.onerror = null), vid.pause(), vid.removeAttribute('src'), vid.load();
+      if (url) URL.revokeObjectURL(url);
+      delete R.render;
+      app.R.canvas.style.filter = '';
+      if (song?.src) {
+        const now = A.A.currentTime;
+        // seen to the end, its last chord rings on in the house. Left early, it goes at once
+        const rest = shot >= tracks.shots.length - 1;
+        song.gain.gain.setTargetAtTime(0, now + (rest ? 0.8 : 0), rest ? 0.6 : 0.12);
+        song.src.stop(now + (rest ? 3 : 0.7));
+      }
+      if (A) delete A.music.mix;
+      two.forEach(({ p, c }) => (p.root.removeFromParent(), p.dispose(), c.dispose ? c.dispose() : c.root.removeFromParent()));
+      two = [];
+      tex?.dispose();
+      mat?.dispose();
+      mixed?.dispose();
+      app.scene.background = null;
+      if (!was) return;
+      // the house as it was
+      Object.assign(PACE, was.pace);
+      R.dome.mesh.visible = true;
+      app.place.group.visible = true;
+      R.setSky(app.place.sky);
+      R.u.uExpo.value = was.expo;
+      ROOM.forEach((k, i) => L[k].value.fromArray(was.room[i]));
+      app.cam.near = was.near;
+    },
+  };
+  return self;
+};

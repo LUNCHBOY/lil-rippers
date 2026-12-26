@@ -9,6 +9,7 @@ import { homeSheet } from './home.js';
 import { RipperMesh, play, save, thumb } from './deps.js';
 import { personOf } from '../../cast/index.js';
 import { blank, SAMPLES } from '../words.js';
+import { fetchFilm, seen } from '../intro/film.js';
 
 const paint = (a, b, c, pattern, sticker) => ({ paint: { a, b, c, pattern, sticker } });
 // who stands there: metres from the bowl's place, which way they face, how they stand, and what they brought. floor: it spins by their feet
@@ -41,8 +42,9 @@ export default (app) => {
       P = shell(app, 'title');
       const S = save(),
         mine = S.active?.(),
-        go = () => (play('pick'), fill(true), S.data.rippers.length ? app.go('hub') : app.go('start')),
+        go = () => (play('pick'), fill(true), !S.data.rippers.length ? app.go('start') : seen(S.data) ? app.go('hub') : app.go('opening')),
         first = btn('Play', go, '.hot.big');
+      if (mine && !seen(S.data)) fetchFilm().catch((e) => console.warn(e.message));
       if (mine) first.append(el('span.yours', {}, pic(thumb(app.R, mine, 192)), el('span.nm.slab', {}, mine.name)));
       P.root.append(
         from(logo()),

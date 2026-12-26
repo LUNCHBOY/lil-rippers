@@ -14,6 +14,7 @@ import { trick } from '../fx/sound.js';
 import { parts, Take } from '../fx/speaker.js';
 import { damp, clamp } from '../../util.js';
 import { blank } from '../words.js';
+import { fetchFilm } from '../intro/film.js';
 
 const CORES = ['cat', 'crab', 'gull'],
   X = [-0.8, 0, 0.8]; // where the three stand
@@ -259,7 +260,7 @@ export default (app) => {
     bench();
     view('make');
     const box = el('input', { type: 'text', maxLength: 16, value: me.named ? me.ripper.name : '', placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }), // prettier-ignore
-      ok = btn('Done', () => keep(), '.hot.big'),
+      ok = btn('Done', () => done(), '.hot.big'),
       all = part('core', me.core).names || ['Pickle', 'Biscuit', 'Contessa', 'Socks'],
       put = (n) => {
         box.value = n;
@@ -272,7 +273,7 @@ export default (app) => {
       if (me.named) me.ripper.name = box.value.trim();
     };
     box.onkeydown = (e) => {
-      if (e.key === 'Enter' && me.named) e.preventDefault(), keep(); // in braces: a handler that returns false swallows the letter
+      if (e.key === 'Enter' && me.named) e.preventDefault(), done(); // in braces: a handler that returns false swallows the letter
     };
     ok.disabled = !me.named;
     show(
@@ -289,6 +290,11 @@ export default (app) => {
   }
 
   // ---- and off it goes
+  /** named: it is kept, and before you go where you were going there is the film of what is to come */
+  function done() {
+    keep();
+    if (going) self.after = () => app.go('opening', { next });
+  }
   function keep() {
     if (going) return;
     const S = save();
@@ -320,6 +326,7 @@ export default (app) => {
     after: null,
     async enter(o = {}) {
       next = o.next || 'home';
+      fetchFilm().catch((e) => console.warn(e.message)); // it follows when all of this is done, and should be there by then
       P = shell(app, 'start', { back: () => !going && P.backTo?.() });
       P.eye.k = 5;
       booth = new Booth(app);

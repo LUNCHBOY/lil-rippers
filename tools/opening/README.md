@@ -1,0 +1,10 @@
+# How the opening is filmed
+
+`game/video/opening.mp4` holds the places, rivals and Riplords. You and your Lil Ripper are not in it: `game/js/rip/intro/opening.js` paints them in live, from the tracks in `game/data/opening.json`.
+
+- `cut.mjs`: every shot, in beats of 126 a minute. Change the film here.
+- `kit.mjs`: the set. Film on a copy of the game, never on the one people play.
+- `bake.py`: puts the rays round the Riplords and rivals, and writes the tracks.
+- `encode.sh <out.mp4> <crf>`: makes the film. 60 pictures a second, 1920 by 1080, no sound.
+
+The song is `game/audio/opening.mp3`, written to the same bars. Move a cut and it no longer lands on its hit.

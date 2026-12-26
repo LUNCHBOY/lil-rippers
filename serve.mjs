@@ -39,6 +39,7 @@ const types = {
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
   '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
   '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml',
   '.bin': 'application/octet-stream',

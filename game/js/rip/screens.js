@@ -5,6 +5,7 @@
 export const SCREENS = {
   title: './ui/title.js', // logo, Play, Online, Settings
   start: './ui/start.js', // the very first time: who are you, make a Lil Ripper, name it
+  opening: './intro/opening.js', // once, straight after that: the film of what is to come, with you in it. { next }
   hub: './roam/roam.js', // where the game is at home: walking about, { at: 'alley' | 'home' | a city, door }. Esc opens the quick menu
   roam: './roam/roam.js', // the same screen by its own name
   menu: './ui/hub.js', // the same things as one plain page, without walking
@@ -25,4 +26,4 @@ export const PLACES = {
   ...Object.fromEntries(CITIES.map((id) => [id, `./cities/${id}/city.js`])),
 };
 /** screens that always happen in one place. The others stay where you are, or go where { at } says */
-export const AT = { title: 'home', start: 'home', menu: 'home', box: 'home', bench: 'home' };
+export const AT = { title: 'home', start: 'home', opening: 'home', menu: 'home', box: 'home', bench: 'home' };
