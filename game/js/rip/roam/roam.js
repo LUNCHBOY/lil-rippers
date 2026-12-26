@@ -251,6 +251,8 @@ export default (app) => {
       if (!fresh && navigator.userActivation?.isActive) S.hands.lock();
       opened = true;
       wipe.open(app);
+      // the first time at home, a moment after the stroke has gone. Scenes hold the clock: there only when it is asked for
+      S.hello = place.name === 'home' && (o.welcome || (!learned.house && !app.hold)) ? 0.7 : 0;
     },
     update(dt) {
       if (!S || !(dt > 0)) return;
@@ -313,6 +315,7 @@ export default (app) => {
       }
       app.focus.position.copy(body.a.pos);
       if (doing) return void (doing === 'out' && S.hint.show(null));
+      if (S.hello && !wipe.on && !S.hold && !S.ride && (S.hello -= dt) <= 0) return void welcome();
       S.town?.update(dt);
       if (S.hold || S.ride) {
         const q = S.hold?.hint() || (!S.hold && S.ride?.hint());
@@ -537,6 +540,19 @@ export default (app) => {
     if (doing === 'menu') return;
     const sheet = (friends && (await openFriends())) || openMenu;
     if (!S || doing === 'menu' || doing === 'going' || doing === 'off') return;
+    // the door you stand at has the focus
+    lay(sheet, { door: wanted?.kind === 'door' ? wanted.id : undefined });
+  }
+  /** what the house is for, and the journey: once */
+  async function welcome() {
+    S.hello = 0;
+    const { openWelcome } = await import('../ui/welcome.js');
+    // somebody was quicker with a door or the menu: then a little later
+    if (S && doing) return void (S.hello = 0.7);
+    if (S) lay(openWelcome);
+  }
+  /** a sheet over the picture: the walk waits until it is closed */
+  function lay(sheet, o = {}) {
     if (doing === 'out') S.buddy.away();
     doing = 'menu';
     S.ground.hush();
@@ -545,8 +561,7 @@ export default (app) => {
     S.hint.show(null);
     S.layer.classList.add('under');
     S.menu = sheet(app, {
-      // the door you stand at has the focus
-      door: wanted?.kind === 'door' ? wanted.id : undefined,
+      ...o,
       onClose() {
         if (!S?.menu) return;
         S.menu = null;

@@ -265,3 +265,13 @@ body:has(.townpips:not([hidden])) .stats.edge:not(:has(.round)){top:51px}
 .townsay .nm{padding:.45em 1.3em .55em .85em;font-size:2.1rem;line-height:1;color:var(--cream);--s:var(--slab-ink)}
 .townsay :is(canvas,svg){width:9rem;height:9rem;margin-bottom:-1rem}
 .calm :is(.townpips svg,.townmarks svg,.townsay){animation:none!important}
+
+/* how the journal works, told on it (guide.js). It lies exactly over the book: .gbook has the measures of .tbk */
+.pg.tpass.tguide{background:none;z-index:5}
+.gbook{position:relative;width:84em;height:46em;margin-right:6em}
+.gbook .lit{position:absolute;border-radius:1.2em;box-shadow:0 0 0 .45em var(--butter),0 0 0 200em rgba(38,26,96,.66);transition:left .28s var(--in),top .28s var(--in),width .28s var(--in),height .28s var(--in);pointer-events:none}
+.gnote{position:absolute;width:36em;padding:2em 2.4em 2.2em;background:#fffaf0;box-shadow:.7em .9em 0 rgba(30,27,69,.5)}
+.gnote.left{left:3em}.gnote.right{left:45em}
+.tguide .gnote .nm{display:block;font-size:2.4em;line-height:1.05}.tguide .gnote p{margin:.5em 0 1em;font-size:2em;line-height:1.3;color:var(--ink)}
+.gnote kbd{--kb:var(--ink);--kf:var(--cream);margin:0 .1em}
+.gnote .go{display:flex;align-items:center;gap:5em}.gnote .go button{font-size:max(1rem,2em)}

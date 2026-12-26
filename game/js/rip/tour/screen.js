@@ -13,6 +13,7 @@ import { PLACES } from '../screens.js';
 import { wipe } from '../roam/wipe.js';
 import { arrive } from './arrive.js';
 import { isCity, isRegion, test } from './cities.js';
+import { explain } from './guide.js';
 import { load, tour } from './index.js';
 import { styled } from './style.js';
 import { attach } from './town.js';
@@ -21,6 +22,7 @@ export default (app) => {
     M = null,
     B = null,
     slept = null,
+    teach = false, // { guide: true }: how the journal works is told on the page that opens (guide.js)
     dead = false;
   const home = async (o) => {
     wipe.cover('#ffd56b');
@@ -30,6 +32,7 @@ export default (app) => {
   const screen = {
     async enter(o = {}) {
       if (o.test) test(o.test, o);
+      teach = !!o.guide;
       await styled();
       // whom you have met is on the cards and in the passport
       await Promise.all([...new Set([...tour(app).stamps, tour(app).at, 'alley', o.stamp, o.stand, o.page, ...Object.keys(app.save?.data.tour.cities || {})])].filter(isRegion).map(load)); // prettier-ignore
@@ -97,6 +100,7 @@ export default (app) => {
         await table();
       },
     });
+    explain(app, P, B, { now: teach, never: crest || creature });
   }
   /** the top has arrived. rect: where the postcard is */
   async function go(id, rect) {

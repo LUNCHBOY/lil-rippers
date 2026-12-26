@@ -293,6 +293,8 @@ export default (app) => {
     if (going) return;
     const S = save();
     S.first(me.who.id, me.ripper);
+    // somebody new: the house and the journal are explained again, also after starting over
+    for (const k of ['house', 'journal']) delete S.data.settings.learned?.[k];
     me.ripper = S.active() || me.ripper;
     play('name');
     show('off', el('div.fill', { onclick: () => (going = 0.01) }), null, null);

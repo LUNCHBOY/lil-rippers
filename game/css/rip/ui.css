@@ -184,6 +184,16 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .trouble{position:absolute;z-index:3;left:50%;top:.7rem;transform:translateX(-50%);max-width:92vw;margin:0;padding:.4rem 1rem .5rem;background:var(--ink);color:var(--cream);font-weight:700;font-size:var(--t0);clip-path:polygon(.4% 6%,100% 0,99.5% 94%,0 100%);pointer-events:none}
 .sets .trouble{position:static;transform:none;width:max-content;max-width:100%;margin:.8rem 0}
 .sheet.ask{--pw:min(38rem,96vw);--paper:var(--paper-butter);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.4rem}.sheet.ask p{margin:0;font-size:1.35rem;max-width:26rem}.sheet.ask .go{display:flex;gap:3.4rem}
+/* the first time at home (welcome.js) */
+.sheet.hello{--pw:min(40rem,96vw);--paper:var(--paper-butter);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.2rem}
+.sheet.hello h2{margin:0}.sheet.hello p{margin:0;max-width:27rem;font-size:1.4rem;line-height:1.35;min-height:4.05em}
+.sheet.hello .art{position:relative;height:13rem;width:27rem}.sheet.hello .art .pic{width:13rem;height:13rem}
+.sheet.hello .post{position:absolute;left:0;top:1.6rem;width:13rem;border:.5rem solid #fffaf0;box-shadow:.3rem .45rem 0 #4a274733;transform:rotate(-7deg)}.sheet.hello .post svg{display:block;width:100%;height:auto}
+.sheet.hello .post:nth-child(2){left:6.6rem;top:.4rem;transform:rotate(3deg)}.sheet.hello .post:nth-child(3){left:13.2rem;top:2.4rem;transform:rotate(8deg)}
+.sheet.hello .book svg{display:block;height:13rem;width:auto;transform:rotate(-7deg)}
+.sheet.hello .go{display:flex;align-items:center;gap:3.6rem}.sheet.hello .go .txt{font-size:1.3rem;min-width:44px;min-height:44px}
+.sheet.hello .steps{display:flex;gap:.6rem}.sheet.hello .steps i{width:.8rem;height:.8rem;border-radius:50%;background:#1e1b4533}.sheet.hello .steps .on{background:var(--hot)}
+@media(max-height:36rem) and (min-aspect-ratio:1/1){.sheet.hello{gap:.7rem;padding-top:.8rem;padding-bottom:.8rem}.sheet.hello .art{height:9rem}.sheet.hello .art .pic{width:9rem;height:9rem}.sheet.hello .post{width:9rem}.sheet.hello .post:nth-child(2){left:5rem}.sheet.hello .post:nth-child(3){left:10rem}.sheet.hello .book svg{height:9rem}}
 /* little height (a phone on its side, a small window): one row each, so that the button at the bottom is always there */
 @media(max-height:46rem),(max-aspect-ratio:1/1){
   .pg.make .panel{gap:.9rem}
