@@ -7,7 +7,7 @@
 //
 // place.seat(id), place.met(id) and place.hero are read by folk: how strong somebody is by now, whom you have talked with, is the hero there.
 // place.riplord = { state: 'early' | 'ready' | 'beaten', page(), battle(crowd) } too: folk walks the Riplord about, this says how far you are and
-// runs the battle. `state` changes on the same object while you are there. In the alley that is all there is: no pips, no marks, no list
+// runs the battle. `state` changes on the same object while you are there. The alley has journal marks but no city tally.
 import { THREE } from '../../render.js';
 import { el, from } from '../../ui/el.js';
 import { calm } from '../ui/shell.js';
@@ -15,13 +15,12 @@ import { play } from '../ui/deps.js';
 import { isCity, isRegion, region } from './cities.js';
 import { entryOf } from './creatures.js';
 import { load, tour } from './index.js';
-import { DOT, STAR } from './mark.js';
+import { DOT, STAR, TALK } from './mark.js';
 import { Stroll, way } from './path.js';
 import { styled } from './style.js';
 const V = new THREE.Vector3(),
   R3 = new THREE.Vector3(),
   { abs, hypot, min, max, sin, cos, atan2 } = Math,
-  NEAR = 2.3, // from here on the hint speaks, the mark over their head goes
   FAR = 26,
   RED = ['#f2552c', '#b3203f'],
   PALE = ['#fff1d6', '#d9b8b0'];
@@ -104,7 +103,13 @@ export function join(app, roam, { result = null, city } = {}) {
     S.marks = [];
     const lord = S.lord?.state === 'ready' && T.page(id).entries.at(-1);
     if (lord) mark(lord.id, STAR('#ffd56b'), '.star');
-    if (!isCity(id)) return void (pips.hidden = true);
+    if (!isCity(id)) {
+      pips.hidden = true;
+      for (const e of T.page(id).entries) {
+        if (e.kind === 'local' && !e.done) mark(e.id, e.fights ? DOT(...RED) : TALK('#2f9d8f'));
+      }
+      return;
+    }
     if (S.hero && !c.hero.beaten) mark('tour-hero', STAR('#ffd56b'), '.star');
     const won = c.locals.filter((l) => l.beaten).length;
     // three are enough for the hero. Afterwards all five are shown: there is a charm for them
@@ -293,7 +298,7 @@ export function join(app, roam, { result = null, city } = {}) {
     }
     draw(me);
   }
-  /** the marks over their heads: small, never larger than a hand, gone when you stand before them */
+  /** Keep the marker above the head even while the interaction prompt is visible. */
   function draw(me) {
     const { cam, R } = app;
     for (const m of S.marks) {
@@ -305,8 +310,8 @@ export function join(app, roam, { result = null, city } = {}) {
         const d = hypot(p.x - me.x, p.z - me.z),
           star = m.n.classList.contains('star'),
           head = (p.y || 0) + (person.high || person.tall || 1.65);
-        if (d > NEAR && d < (star ? 60 : FAR)) {
-          R.project(V.set(p.x, head + 0.36, p.z), V);
+        if (d < (star ? 60 : FAR)) {
+          R.project(V.set(p.x, head + 0.2, p.z), V);
           on = V.z > 0 && V.x > 0.02 && V.x < 0.98 && V.y > 0.03 && V.y < 0.97;
           if (on && (m.look = (m.look || 0) - 1) <= 0) {
             // a house between: seldom asked, it does not change that quickly

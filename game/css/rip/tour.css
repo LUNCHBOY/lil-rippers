@@ -246,6 +246,14 @@
 .townpips{position:absolute;left:clamp(1.4rem,4.4vw,5rem);top:clamp(1.1rem,4.4vh,3rem);display:flex;align-items:center;gap:.4rem;padding:.45rem .7rem .55rem .6rem}
 .townpips::before{content:'';position:absolute;z-index:-1;inset:0 -1.4rem 0 -.2rem;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 2rem 0 .9rem stretch}.townpips[hidden]{display:none}.tshot .hint{opacity:0!important}
 .townpips svg{width:1.9rem;height:1.9rem;filter:drop-shadow(.1rem .14rem 0 rgba(30,27,69,.55))}.townpips svg:last-child{width:2.3rem;height:2.3rem;margin-left:.25rem}
+/* The collection tally and reward cards use the same corner. Leave a row for the battle count. */
+body:has(.townpips:not([hidden])) .stats.edge:not(:has(.round)){top:calc(clamp(1.1rem,4.4vh,3rem) + 3.8rem)}
+@media(max-height:520px),(max-width:560px){
+.townpips{top:10px;left:14px;padding:4px 10px;gap:4px}
+.townpips svg{width:21px;height:21px}
+.townpips svg:last-child{width:25px;height:25px;margin-left:3px}
+body:has(.townpips:not([hidden])) .stats.edge:not(:has(.round)){top:51px}
+}
 .townpips .new{animation:tpip .7s .5s var(--in) backwards}@keyframes tpip{from{transform:translate(34vw,30vh) scale(5) rotate(-200deg);opacity:0}}
 .townpips .here{animation:tstar 1.2s ease-in-out infinite}@keyframes tstar{50%{transform:scale(1.28) rotate(12deg)}}
 .townmarks{position:absolute;inset:0;overflow:hidden}
