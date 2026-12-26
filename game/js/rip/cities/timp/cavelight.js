@@ -297,7 +297,7 @@ function drops(L, T, eye, drop, G) {
     const e = L.eye;
     DROPS.forEach(([x, z, every, when], i) => {
       const u = (T.value + when) % every;
-      if (was[i] < F[i][1] && u >= F[i][1] && e && hypot(e.x - x, e.z - z) < 9) L.play(pool(x, z) < 0 ? 'drip' : 'cups', [x, F[i][2], z], 9, 0.5); // prettier-ignore
+      if (was[i] < F[i][1] && u >= F[i][1] && e && hypot(e.x - x, e.z - z) < 9) L.play(pool(x, z) < 0 ? 'drip' : 'drop', [x, F[i][2], z], 9, 0.5); // prettier-ignore
       was[i] = u;
     });
   });

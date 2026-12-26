@@ -3,6 +3,7 @@
 import { THREE } from '../../../render.js';
 import { C } from './look.js';
 import { COATS, basket, envelope } from './balloon.js';
+import { has } from '../../fx/bank.js';
 import { Flight, GLASSES, LOW, HIGH, SECS, SPEED, WON, wind, far } from './flight.js';
 const { min, max, sin, cos, exp, PI, abs } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -82,6 +83,8 @@ export function fly(L, api, flame) {
     g.traverse((m) => m.isMesh && ((m.castShadow = false), (m.frustumCulled = false)));
   let heat = 0,
     roar = 0,
+    blow = null,
+    creak = 2,
     pulled = 0, // seconds: the press that got you in does not count
     lean = 0;
   const place = (dt, first) => {
@@ -122,8 +125,9 @@ export function fly(L, api, flame) {
       if (pose?.with) pose.with.pull = held ? 1 : 0;
       fire.visible = heat > 0.05;
       fire.scale.set(1 + 0.12 * sin(api.t * 37), heat * (1.5 + 0.25 * sin(api.t * 29)), 1 + 0.12 * cos(api.t * 33));
-      if (held && (roar -= dt) < 0) ((roar = 0.34), api.play('roar', [body.me.x, body.me.y + 2, body.me.z], 60, 0.8));
-      if (!held) roar = 0;
+      if (held && (roar -= dt) < 0) ((roar = has('anatolia/burner-2') ? 1.5 : 0.34), (blow = L.play('roar', [body.me.x, body.me.y + 2, body.me.z], 60, 0.8)));
+      if (!held) (roar = 0), blow?.stop(0.12), (blow = null);
+      if ((creak -= dt) < 0) (creak = 3.5 + 3 * Math.random()), L.play('creak', [body.me.x, body.me.y + 1, body.me.z], 60, 0.6);
       place(dt);
       for (let k = 0; k < kites.length; k++) {
         const g = kites[k],
@@ -161,11 +165,12 @@ export function fly(L, api, flame) {
         air.setMatrixAt(k, M);
       }
       air.instanceMatrix.needsUpdate = true;
-      if (what === 'got') api.score(F.score), api.play('cups', [body.me.x, body.me.y + 1, body.me.z], 60, 1.3), api.kit.moment?.small?.([AT[0] + GLASSES[i][1], AT[1] + GLASSES[i][2] + 1.3, AT[2] - 1]); // prettier-ignore
+      if (what === 'got') api.score(F.score), api.play('glass', [body.me.x, body.me.y + 1, body.me.z], 60, 1.3), api.kit.moment?.small?.([AT[0] + GLASSES[i][1], AT[1] + GLASSES[i][2] + 1.3, AT[2] - 1]); // prettier-ignore
       if (what === 'miss') api.sound('late');
       if (F.over && !api.over && F.t > GLASSES.at(-1)[0] + 1) api.done(F.score >= WON, F.score);
     },
     end() {
+      blow?.stop(0.12);
       air.geometry.dispose();
       air.material.dispose();
       body.act(null);

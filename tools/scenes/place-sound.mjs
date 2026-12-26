@@ -1,7 +1,7 @@
 // The sounds of a place, measured, since nobody has to listen for this: how loud every kind is at its own spot (K-weighted, loudest 0.1 s; a loop: all
 // of it) with the old sound and with the finished one, whether the loops run where one stands, close without a jump, and end when one leaves.
 //   PLACE=cuando node tools/look.mjs tools/scenes/place-sound.mjs --url none --out previews/next/sound
-export default async ({ page, log }) => {
+export default async ({ page, log, wait }) => {
   const id = process.env.PLACE || 'cuando';
   await page.goto('/');
   await page.play();
@@ -20,7 +20,8 @@ export default async ({ page, log }) => {
     rip.save.data.tour = { v: 1, at: id, cities: { [id]: { been: 1, found: 0, done: 0, beat: {} } } };
     void rip.go('roam', { at: id });
   }, id);
-  for (let i = 0; i < 400 && !(await page.eval(() => !!rip.screen?.me && !!window.SND)); i++) await page.run(0.05);
+  for (let i = 0; i < 400 && !(await page.eval(() => !!rip.screen?.me && !!window.SND)); i++) (await page.run(0.05), await wait(60));
+  log(await page.eval(() => [rip.name, rip.place?.name, !!rip.screen?.me, document.querySelector('.notyet')?.textContent].join(' ')));
   await page.run(3);
   await page.until(`(async () => (await import('/js/rip/fx/bank.js')).want(null, '${id}').then(() => true))()`);
   const rows = await page.eval(async (id) => {
@@ -84,7 +85,20 @@ export default async ({ page, log }) => {
     return said;
   });
   log(there.join(', '));
-  await page.run(2);
+  await page.run(4);
+  // what a step sounds like at the places where the people of the city stand
+  log('steps:', await page.eval(async () => {
+    const F = await import('/js/rip/roam/floors.js'),
+      n = {},
+      all = rip.screen.folk?.day?.places || {};
+    for (const q of Object.values(all)) {
+      const k = F.treadAt(rip.place.phys, rip.place, q.x, q.y || 0, q.z) || 'as before';
+      n[k] = (n[k] || 0) + 1;
+    }
+    await (await import('/js/rip/fx/bank.js')).want(null, 'steps');
+    rip.screen.body.a.onstep(0, 1);
+    return JSON.stringify(n) + ((await import('/js/rip/fx/bank.js')).has('steps/stone') ? '' : ' NOT LOADED');
+  }));
   log('here:', await page.eval(() => [...SND.voices.keys()].join(' ')));
   await page.eval(() => void rip.go('roam', { at: 'alley' }));
   for (let i = 0; i < 300 && (await page.eval(() => rip.place?.name !== 'alley')); i++) await page.run(0.05);

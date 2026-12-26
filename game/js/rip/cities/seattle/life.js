@@ -2,7 +2,7 @@
 // slugs, and what hands can start.
 import { THREE } from '../../../render.js';
 import { HUE, tone } from '../kit/draw.js';
-import { some } from '../kit/sound.js';
+import { some, real, steady, SOUNDS } from '../kit/sound.js';
 import { SEA, groundAt as H } from './ground.js';
 import { PUDDLES } from './land.js';
 import { CEDAR, G, HIDE, LOGS, foot } from './plan.js';
@@ -13,6 +13,17 @@ import { SUN_AT, C } from './look.js';
 import { W } from './trees.js';
 const { sin, cos, PI, min, max, exp, abs, hypot } = Math,
   D = PI / 180;
+const MAKE = {
+  horn: real('seattle/ferry-horn', -26, { play: (k) => SOUNDS.bell.play(k) }, { wide: 0 }),
+  firs: steady('seattle/firs', -36, SOUNDS.leaves),
+  pebbles: real('seattle/pebble-wave', -31, SOUNDS.water, { wait: [7, 14] }),
+  drip: real('seattle/drip', -34, {}, { wide: 0.1 }),
+  // each hop of a stone has its own, the last one is for all that follow
+  ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['hop' + n, real('seattle/skip-' + n, -28, SOUNDS.cups)])),
+  sink: real('seattle/stone-sink', -29, SOUNDS.water),
+  crow: real('seattle/crow', -32, {}, { wait: [28, 70] }),
+  gull: real('seattle/gull', -31, {}, { wait: [22, 55] }),
+};
 /** a thing that moves is painted in one go: everything on it is `wall`, but for what shines by itself */
 const whole =
   (draw) =>
@@ -41,19 +52,21 @@ export function life(L, land) {
   hidden(L, { ferry, splash });
   // twelve gates would be twelve more pictures of shadows
   for (const g of L.group.children.slice(n)) g.traverse((m) => (m.castShadow = false));
-  // ---- what you hear, with the sounds there are: docs/notes/seattle-sound.md says what the trail still wants
+  // ---- what you hear
   L.hear([
     ...[[13.2, 21], [15.2, 13], [18.4, 4]].map(([x, z]) => ({ kind: 'water', at: [x, H(x, z), z], r: 10, vol: 0.6 })), // prettier-ignore
     { kind: 'water', at: [20.4, -8, -4.6], r: 13, vol: 1 },
-    ...[-22, -8, 6, 18].map((x) => ({ kind: 'water', at: [x, SEA, -25], r: 11, vol: 0.45 })),
-    { kind: 'leaves', at: [-10, 7, 12], r: 20, vol: 0.9 },
-    { kind: 'leaves', at: [8, 6, -6], r: 14, vol: 0.8 },
-    { kind: 'leaves', at: [22, 8, 24], r: 18, vol: 0.8 },
+    ...[-22, -8, 6, 18].map((x) => ({ kind: 'pebbles', at: [x, SEA, -25], r: 15, vol: 0.9 })),
+    { kind: 'firs', at: [-10, 7, 12], r: 26, vol: 0.9 },
+    { kind: 'firs', at: [8, 6, -6], r: 20, vol: 0.8 },
+    { kind: 'firs', at: [22, 8, 24], r: 24, vol: 0.8 },
+    { kind: 'crow', at: [-16, 9, 14], r: 34 },
+    { kind: 'gull', at: [2, 0, -28], r: 50 },
     { kind: 'chirp', at: [2, 8, 14], r: 18, vol: 0.7 },
     { kind: 'chirp', at: [-20, 9, 10], r: 20, vol: 0.7 },
     { kind: 'chirp', at: [28, 8, 12], r: 20, vol: 0.6 },
     { kind: 'cups', at: G.at('stand', 0, -0.3, 1.1), r: 9 },
-  ]);
+  ], MAKE); // prettier-ignore
 }
 const flatPaint = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...o }), // prettier-ignore
   mesh = (L, g, m, name, order = 4) => {
@@ -153,6 +166,8 @@ function drops(L) {
     for (let i = 0; i < n; i++) {
       const p = P[i];
       if (p.y < p.to) {
+        // one hears some of them land, never in a beat
+        if (p.y > -60 && p.to < 50 && Math.random() < 0.12) L.play('drip', [p.x, p.to, p.z], 12);
         if ((p.w -= dt) > 0 || !e) (p.y = -99), (p.to = 0);
         else {
           const a = some(0, 6.28), r = some(1.5, 11); // prettier-ignore
@@ -207,7 +222,7 @@ function water(L) {
   });
   const ferry = () => {
     (call = 24), (x = -75);
-    L.play('bell', [0, 2, -9], 40, 0.9);
+    L.play('horn', [0, 2, -9], 46);
   };
   // ---- three of them, seldom, one behind the other: a big fin, two smaller ones
   const F = [1.15, 0.75, 0.6].map((k) => L.put((out) => A.fin(out, k), [0, -99, 0]));

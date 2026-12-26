@@ -3,7 +3,7 @@ import { hollow, seat } from './rocky.js';
 import { piece } from '../kit/build.js';
 import { C, SKY } from './look.js';
 import * as P from './plan.js';
-import { bed, sandAt } from './ground.js';
+import { bed, sandAt, SHORE } from './ground.js';
 import * as R from './rocks.js';
 import * as B from './beach.js';
 import * as T from './town.js';
@@ -48,6 +48,8 @@ export const CITY = {
   bowl: P.BOWL_AT,
   room: P.ROOM,
   box: P.BOX,
+  // the sand is wet as far as the water runs up
+  tread: (x, z, y, s) => (s !== 'sand' ? null : y < SHORE.sea - 0.02 ? 'shallow-water' : y < SHORE.sea + 0.05 ? 'sand-wet' : 'sand-dry'),
   edge: P.EDGE,
   spawn: P.SPAWN,
   doors: P.DOORS,

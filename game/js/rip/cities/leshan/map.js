@@ -26,6 +26,7 @@ const lit = (draw) => (out, ...q) => {
 export const CITY = {
   id: 'leshan', sky: SKY, arena: 'round', bowl: P.BOWL_AT, room: P.ROOM, box: P.BOX, low: P.Y.bed, edge: P.EDGE, spawn: P.SPAWN, doors: P.DOORS, seats: P.SEATS, stands: P.STANDS, paths: P.PATHS, folk: FOLK, hide: P.HIDE, heroAt: P.HERO_AT, stand: P.STAND, wade: P.wade, water: P.water,
   flow: P.flow,
+  tread: (x, z, y) => (y < -0.12 && z > 0 ? 'shallow-water' : null),
   surf: { river: { label: 'the river', mat: 'stone', call: false }, rock: { label: 'the rock', mat: 'stone', call: false }, earth: { label: 'the hill', mat: 'stone', call: false }, tile: { label: 'the roof', mat: 'stone', call: false } },
   items: [
     all('buddha', buddha, { cell: 'buddha' }),

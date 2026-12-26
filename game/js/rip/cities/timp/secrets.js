@@ -123,6 +123,7 @@ export function hidden(L, look) {
             made.push(lay(g.k, made.length, 1));
             made.at(-1).m.visible = false;
             api.say(null);
+            if (is !== 'burnt') api.play('mallow', fire, 9, is === 'golden' ? 1 : 0.6);
             if (is === 'golden') api.score(g.n), api.sound('piece', { n: g.n });
             else api.sound('late'), is === 'burnt' && api.play('wings', fire, 9, 0.8);
           }

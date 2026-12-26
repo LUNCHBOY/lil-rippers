@@ -11,6 +11,8 @@ import { ready } from '../../secrets/index.js';
 import { twist } from './things.js';
 import { skull, DECK, DROPS } from './wild.js';
 import { C } from './look.js';
+import { real, steady, SOUNDS } from '../kit/sound.js';
+import { has } from '../../fx/bank.js';
 import { G, STREAM as S, BROOK, MACHINES, FOODS, HIDE } from './plan.js';
 const { sin, cos, PI, min, max, exp, abs, hypot } = Math,
   R = PI / 180,
@@ -105,6 +107,29 @@ const fish = (out, c, d) => {
   flat(out, [[-0.07, 0], [-0.17, 0.06], [-0.15, 0], [-0.17, -0.06]].slice(0, 4), 0.001, d, two); // prettier-ignore
   flat(out, rect(-0.015, -0.053, 0.02, 0.053), 0.003, d, two), flat(out, disc(0.055, 0.014, 0.012, 7), 0.004, '#2b2458', two); // prettier-ignore
 };
+const cell = 'orem/photo-booth',
+  MAKE = {
+    murmur: steady('orem/murmur', -41),
+    falls: steady('orem/waterfall', -35, SOUNDS.water),
+    food: steady('orem/food-court', -38, SOUNDS.cups),
+    steamer: real('orem/steamer', -35, SOUNDS.cups, { wait: [14, 36] }),
+    arcade: steady('orem/arcade', -39),
+    violin: steady('orem/violin', -39),
+    sugar: real('orem/sugar', -29, SOUNDS.cups),
+    coin: real('orem/coin-wish', -29, {}, { wide: 0 }), // its plop comes 0.67 s in, when the coin is there
+    plop: { play: (k) => has('orem/coin-wish') || SOUNDS.splash.play(k) },
+    roll: real('orem/stone-ball', -28, SOUNDS.water),
+    skull: real('orem/skull', -28, SOUNDS.cups),
+    // one of its clicks for each flash, and the strip that drops at its end
+    click: { play: (k) => has(cell) && k.sample(cell, 0.035, 1, 0, 0.2) },
+    strip: { play: (k) => (has(cell) ? k.sample(cell, 0.04, 1, 0, Infinity, 2.12) : SOUNDS.shopbell.play(k)) },
+    start: real('orem/arcade-start', -29, SOUNDS.tops, { wide: 0 }),
+    bubbles: real('orem/bubbles', -30, SOUNDS.water),
+    doors: real('orem/door-winter', -34, {}, { wait: [35, 80] }),
+    laugh: real('orem/slide-laugh', -34, {}, { wait: [30, 75] }),
+    trolley: real('orem/trolley', -37, {}, { wait: [30, 70] }),
+    climb: real('orem/climbing', -36, {}, { wait: [18, 45] }),
+  };
 export function life(L) {
   zones(L);
   polish(L);
@@ -120,7 +145,7 @@ export function life(L) {
     grain = L.put((out) => { for (let i = 0; i < 22; i++) out.box([sin(i * 2.4) * 0.02 * (i % 7), -0.03 * (i % 9), cos(i * 2.4) * 0.02 * (i % 6)], [0.014, 0.014, 0.014], glow(i % 4 ? '#ffffff' : '#ffc4d8')); }, J); // prettier-ignore
   let shake = 0;
   grain.visible = false;
-  L.touch('sugar', 'Shake the sugar', at('pretzel', 1.05, 1.15, 1.1), 0.95, () => ((shake = 1.6), L.play('cups', J, 9, 1))); // prettier-ignore
+  L.touch('sugar', 'Shake the sugar', at('pretzel', 1.05, 1.15, 1.1), 0.95, () => ((shake = 1.6), L.play('sugar', J, 9, 1))); // prettier-ignore
   L.each((dt, t) => {
     shake = max(0, shake - dt);
     const k = min(1, shake * 3);
@@ -139,7 +164,7 @@ export function life(L) {
     ring = L.put((out) => { for (let i = 0; i < 20; i++) { const [a, b] = [(i / 20) * 2 * PI, ((i + 1) / 20) * 2 * PI]; out.poly([[cos(b), 0, sin(b)], [cos(a), 0, sin(a)], [cos(a) * 0.86, 0, sin(a) * 0.86], [cos(b) * 0.86, 0, sin(b) * 0.86]], glow('#e6fafa', { two: 1 })); } }, [K[0], K[1] + 0.012, K[2]]); // prettier-ignore
   let fly = 9;
   L.touch('coins', 'Throw in a coin', at('coins', 0.1, 1.25, 0.9), 1.15, () => {
-    if (fly > 1.6) fly = 0;
+    if (fly > 1.6) (fly = 0), L.play('coin', K, 9);
   });
   L.each((dt, t) => {
     const was = fly;
@@ -148,7 +173,7 @@ export function life(L) {
     coin.visible = fly < 6;
     coin.position.set(from[0] + (K[0] - from[0]) * k, from[1] + (K[1] - from[1]) * k + 1.7 * k * (1 - k), from[2] + (K[2] - from[2]) * k); // prettier-ignore
     coin.rotation.x = k < 1 ? t * 19 : 0;
-    if (was < 0.7 && fly >= 0.7) L.play('splash', K, 9, 0.45);
+    if (was < 0.7 && fly >= 0.7) L.play('plop', K, 9, 0.45);
     ring.visible = fly > 0.7 && fly < 2;
     if (ring.visible) ring.scale.setScalar(0.08 + (fly - 0.7) * 0.42);
   });
@@ -160,7 +185,7 @@ export function life(L) {
     const e = L.me(),
       l = hypot(b[0] - e.x, b[2] - e.z) || 1;
     // it turns away from your hand
-    (spin.x = ((b[2] - e.z) / l) * 5), (spin.z = (-(b[0] - e.x) / l) * 5), L.play('water', b, 9, 1);
+    (spin.x = ((b[2] - e.z) / l) * 5), (spin.z = (-(b[0] - e.x) / l) * 5), L.play('roll', b, 9, 1);
   });
   L.each((dt) => {
     const v = hypot(spin.x, spin.z);
@@ -170,7 +195,7 @@ export function life(L) {
   // ---- the skull says yes
   const head = L.put((out) => skull(out), at('bones', -0.75, -2.35, 0.2), yaw('bones') - 0.5),
     nod = { a: 0, v: 0 };
-  L.touch('skull', 'Pat the dinosaur', at('bones', -1.75, -1.75, 0.8), 1.35, () => ((nod.v = -2.6), L.play('cups', at('bones', -0.75, -2.35, 0.6), 9, 0.8))); // prettier-ignore
+  L.touch('skull', 'Pat the dinosaur', at('bones', -1.75, -1.75, 0.8), 1.35, () => ((nod.v = -2.6), L.play('skull', at('bones', -0.75, -2.35, 0.6), 9, 0.8))); // prettier-ignore
   L.each((dt) => (L.swing(nod, dt, 42, 1.5), (head.rotation.z = nod.a < 0 ? nod.a : nod.a * 0.25)));
   // ---- the photo booth
   const Z = 0.55,
@@ -183,10 +208,12 @@ export function life(L) {
   L.each((dt) => {
     const was = shot;
     shot = min(99, shot + dt);
+    const lit = flash.visible;
     flash.visible = shot < 3.2 && shot % 0.8 < 0.12;
+    if (flash.visible && !lit) L.play('click', at('booth', 0, 0.6, 1), 9);
     strip.visible = shot > 3.4 && shot < 14;
     if (strip.visible) strip.position.y = 1.0 - 0.72 * ease((shot - 3.4) / 1.2);
-    if (was < 3.4 && shot >= 3.4 && shot < 9) L.play('shopbell', at('booth', 0, 0.6, 1), 9, 0.8);
+    if (was < 3.4 && shot >= 3.4 && shot < 9) L.play('strip', at('booth', 0, 0.6, 1), 9, 0.8);
   });
   // ---- the arcade: every screen plays by itself, and one plays with you
   const M = MACHINES.slice(0, 7).map(([x, z, a], i) => {
@@ -201,7 +228,7 @@ export function life(L) {
     'Play a round',
     [mx - 0.7, 1.1, mz],
     1.15,
-    () => ((play = 3), L.play('tops', [mx, 1.2, mz], 10, 1)),
+    () => ((play = 3), L.play('start', [mx, 1.2, mz], 10, 1)),
   );
   L.each((dt, t) => {
     play = max(0, play - dt);
@@ -240,7 +267,7 @@ export function life(L) {
   const F = [[-1.25, -0.5, 1.0, '#ff8f5e', '#fff1d6'], [-1.2, -0.5, 0.82, '#ffd56b', '#f2552c'], [0.05, 0.75, 1.12, '#ff7ac0', '#fff1d6'], [0.1, 0.7, 0.86, '#ffb347', '#e8447a'], [-1.2, -0.55, 1.92, '#fff1d6', '#f2552c'], [-1.2, -0.6, 1.78, '#ffe08a', '#e8447a'], [0.0, 0.75, 1.94, '#ff8fb4', '#fff1d6']] // prettier-ignore
     .map(([x0, x1, y, c, d], i) => ({ x0, x1, y, i, w: 0.35 + (i % 3) * 0.13, m: L.put((out) => fish(out, c, d), at('fish', x0, -0.93, y), yaw('fish')) })); // prettier-ignore
   let hello = 0;
-  L.touch('fish', 'Wave to the fish', at('fish', -0.2, 0.55, 1.1), 1.0, () => ((hello = 4), L.play('water', at('fish', -0.2, -0.5, 1), 9, 1))); // prettier-ignore
+  L.touch('fish', 'Wave to the fish', at('fish', -0.2, 0.55, 1.1), 1.0, () => ((hello = 4), L.play('bubbles', at('fish', -0.2, -0.5, 1), 9, 1))); // prettier-ignore
   const fc = cos(yaw('fish')),
     fs = sin(yaw('fish')),
     [ox, , oz] = G.fish.at;
@@ -316,13 +343,22 @@ export function life(L) {
     });
   }
   if (ready('orem')) hidden(L); // only once all six can be found: until then the shop does not show what they open
-  // ---- what you hear. More of it is wanted: docs/notes/orem-sound.md
+  // ---- what you hear
   L.hear([
-    { kind: 'water', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 4], r: 13, vol: 1 },
-    { kind: 'water', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 2.5], r: 9, vol: 0.8 },
+    { kind: 'murmur', at: [0, 2, 0], r: 160, vol: 0.9 },
+    { kind: 'murmur', at: [15, 1.5, 0], r: 14, vol: 1.3 },
+    { kind: 'arcade', at: [3.6, 1.2, -12.6], r: 9 },
+    { kind: 'violin', at: [6.3, 1.4, 9], r: 8 },
+    { kind: 'steamer', at: at('cocoa', 0, 0, 1.2), r: 9 },
+    { kind: 'doors', at: [0, 1.2, 17], r: 18 },
+    { kind: 'laugh', at: [-3, 2, -19], r: 16 },
+    { kind: 'trolley', at: [-6.8, 0.6, -20], r: 11 },
+    { kind: 'climb', at: [-11.7, 1.6, 3.4], r: 12 },
+    { kind: 'falls', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 4], r: 13, vol: 1 },
+    { kind: 'falls', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 2.5], r: 9, vol: 0.8 },
     { kind: 'water', at: b, r: 5, vol: 0.5 },
-    { kind: 'cups', at: at('fry', 2, -0.6, 1), r: 11 },
-    { kind: 'cups', at: at('pizza', 0, -0.6, 1), r: 11, vol: 0.8 },
+    { kind: 'food', at: at('fry', 2, -0.6, 1), r: 12 },
+    { kind: 'food', at: at('pizza', 0, -0.6, 1), r: 12, vol: 0.8 },
     { kind: 'cups', at: at('cocoa', 0, 0, 1.2), r: 7, vol: 0.7 },
     { kind: 'chirp', at: [16.9, 4, mid], r: 10, vol: 0.5 },
     { kind: 'cups', at: at('bread', 0, 0, 1.2), r: 7, vol: 0.5 },
@@ -331,7 +367,7 @@ export function life(L) {
     { kind: 'tops', at: at('tops', 0, -0.4, 1), r: 9 },
     { kind: 'shopbell', at: at('books', 1.6, 0, 2.2), r: 9, vol: 0.4, wait: [25, 60] },
     { kind: 'shopbell', at: at('store', 0, 0.4, 2.6), r: 11, vol: 0.4, wait: [20, 50] },
-  ]); // prettier-ignore
+  ], MAKE); // prettier-ignore
 }
 const AX = new THREE.Vector3(),
   TURN = new THREE.Quaternion();

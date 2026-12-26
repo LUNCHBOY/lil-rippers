@@ -6,7 +6,10 @@ import { THREE } from '../../render.js';
 import { parts, Take } from '../fx/speaker.js';
 import { MOVE } from '../../sim/state.js';
 import { clamp } from '../../util.js';
-import { FLOORS, floorAt } from './floors.js';
+import { FLOORS, floorAt, treadAt } from './floors.js';
+import { want, has } from '../fx/bank.js';
+/** so loud is a step at a run. At a walk it is about half of it */
+const STEP = 10 ** (-33 / 20);
 const N = 14;
 export class Ground {
   constructor(app, body, hands) {
@@ -124,9 +127,14 @@ export class Ground {
               : f === FLOORS.slate
                 ? ['snap', 1.1, 0.24]
                 : ['foot', 1, 0.23];
+    const { x, y, z } = this.body.p,
+      fresh = has('steps/stone') && treadAt(this.app.phys, this.app.place, x, y, z);
     const n = new Take(a, gain * k * this.body.a.tall ** 0.6, (Math.random() - 0.5) * 0.2);
-    if (name !== 'foot') n.sample('foot', 0.36, high * 0.94, 0, 0.19);
-    n.sample(name, 1, rate * high * (0.93 + Math.random() * 0.14), 0, 0.25);
+    if (fresh) n.sample('steps/' + fresh, STEP / gain, (0.6 + 0.4 * high) * (0.95 + Math.random() * 0.1));
+    else {
+      if (name !== 'foot') n.sample('foot', 0.36, high * 0.94, 0, 0.19);
+      n.sample(name, 1, rate * high * (0.93 + Math.random() * 0.14), 0, 0.25);
+    }
     if (high < 0.9) n.sample('thud', 0.88, 0.92);
     if (high > 1.1) n.sample('wind', 0.55, 1.55);
     if (high === 0.9) n.sample('slide', 1);
@@ -162,6 +170,8 @@ export class Ground {
   }
   update(dt) {
     this.t += dt;
+    // the steps of all places come a while after everything else
+    if (this.t > 4 && !this.asked) (this.asked = parts()) && want(this.asked.A, 'steps');
     this.air();
     const { O, mesh } = this;
     let n = 0;

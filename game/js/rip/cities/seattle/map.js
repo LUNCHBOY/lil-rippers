@@ -3,7 +3,7 @@ import { piece } from '../kit/build.js';
 import { SKY } from './look.js';
 import * as P from './plan.js';
 import { FOLK } from './people.js';
-import { land, water } from './ground.js';
+import { land, water, SEA } from './ground.js';
 import * as F from './forest.js';
 import * as W from './wood.js';
 import * as A from './far.js';
@@ -24,6 +24,8 @@ export const CITY = {
   bowl: P.BOWL_AT,
   room: P.ROOM,
   box: P.BOX,
+  // needles and earth in the wood, pebbles on the shore
+  tread: (x, z, y, s) => (y < SEA - 0.03 ? 'shallow-water' : s !== 'earth' ? null : y < SEA + 1.4 ? 'gravel' : 'grass'),
   edge: P.EDGE,
   spawn: P.SPAWN,
   doors: P.DOORS,

@@ -224,7 +224,7 @@ function stones(api, L, splash) {
       if (done >= air.count) {
         // it has had enough
         flying.visible = false;
-        L.play('water', [x0, y0, z0 - 3], 14, 1);
+        L.play('sink', [x0, y0, z0 - 3], 14, 1);
         if (air.count > best) api.score((best = air.count));
         air = null;
         wait = 0.45;
@@ -233,7 +233,7 @@ function stones(api, L, splash) {
         pose();
         api.say(best ? `${left} left. Flat ones are best` : say);
       } else {
-        L.play('cups', [x0, y0, z0 - 2], 12, max(0.3, 0.9 - done * 0.06));
+        L.play('hop' + min(5, done), [x0, y0, z0 - 2], 12, max(0.3, 1 - done * 0.06));
         next(air);
       }
     },

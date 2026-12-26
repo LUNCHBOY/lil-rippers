@@ -71,6 +71,7 @@ export const city =
       inside: C.inside,
       riplordAt: C.riplordAt,
       flow: C.flow, // water that carries you back: roam/sim.js
+      tread: C.tread || (() => null), // what a step sounds like there, see roam/floors.js
       wade: C.wade, // how well one gets on at x, z, y: 1 on land
       water: C.water, // nobody gets off a boat there: true at x, z
       secrets: L.secrets,

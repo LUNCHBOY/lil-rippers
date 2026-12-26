@@ -3,7 +3,7 @@
 import { THREE } from '../../../render.js';
 import { HUE, flat } from '../kit/draw.js';
 import { whole, lump, soft, patch } from '../kit/pets.js';
-import { some } from '../kit/sound.js';
+import { some, real, steady, SOUNDS } from '../kit/sound.js';
 import { trompo, PAINT } from './stands.js';
 import { JETS } from './park.js';
 import { G, BASIN, BENCHES } from './plan.js';
@@ -11,8 +11,9 @@ import { secrets } from './secrets.js';
 const { sin, cos, PI, min, max, exp } = Math;
 export const MAKE = {
   // the cry of the cart: steam through a pipe, up at once, then slowly down until the steam is gone. Everybody here knows it
-  camote: { wait: [28, 55], play: k => k.sample('cart', .14) },
-  street: { wait: [5, 14], play: k => k.sample('rub', .055, some(.46, .66)) },
+  camote: real('mexico/camote-whistle', -27, { wait: [28, 55], play: k => k.sample('cart', .14) }, { wide: 0.01 }),
+  street: steady('mexico/street', -38, { wait: [5, 14], play: k => k.sample('rub', .055, some(.46, .66)) }),
+  jets: steady('mexico/park-fountain', -37, SOUNDS.water),
 }; // prettier-ignore
 /** drops that jump out of the basin and fall back into it: one draw for all of them */
 function jets(L) {
@@ -224,10 +225,10 @@ export function life(L) {
   });
   secrets(L, [[top, T[0], T[2], 14], [bell, B[0], B[2], 16], [ax, X[0], X[2], 11]], [[dog.m, dx, dz, 30, 14, true], [guard.m, -22.75, 1.7, 26, 9, true], [cat.m, -13.9, 2.5, 22, 9, true]]); // prettier-ignore
   // ---- what you hear
-  const J = JETS.filter((_, i) => i % 3 === 1).map(([x, z]) => ({ kind: 'water', at: [x, 0.4, z], r: 9, vol: 0.8 }));
+  const J = JETS.filter((_, i) => i % 3 === 1).map(([x, z]) => ({ kind: 'jets', at: [x, 0.4, z], r: 9, vol: 0.8 }));
   L.hear([
     ...J,
-    { kind: 'water', at: [BASIN.x, 0.6, BASIN.z], r: 6, vol: 0.7 },
+    { kind: 'jets', at: [BASIN.x, 0.6, BASIN.z], r: 6, vol: 0.7 },
     ...BENCHES.slice(1).map((b) => ({ kind: 'chirp', at: [b.x * 1.2, 7, b.z * 1.2], r: 16, vol: 0.8 })),
     { kind: 'chirp', at: [3.9, 6, 15.4], r: 13, vol: 0.8 },
     { kind: 'coo', at: [-8, 1, 1.5], r: 9, vol: 0.7 },

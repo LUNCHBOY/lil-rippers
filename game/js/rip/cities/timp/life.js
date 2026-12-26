@@ -5,9 +5,24 @@ import { FALLS, sheetOf } from './water.js';
 import { goatBody, goatHead, goatTail, GOAT, marmotBody, marmotHead } from './beasts.js';
 import { hidden } from './secrets.js';
 import { AT, HIDE, Y } from './plan.js';
-import { H, LAKE, ground } from './beds.js';
+import { H, LAKE, WASHED, ground } from './beds.js';
 import { under, HEARD } from './under.js';
+import { WAY, HIGH } from './cave.js';
+import { real, steady, SOUNDS } from '../kit/sound.js';
 const { sin, cos, abs, max, min, exp, floor, atan2, PI } = Math;
+const MAKE = {
+  falls: steady('timp/falls', -32, SOUNDS.water),
+  creek: steady('timp/creek', -35, SOUNDS.water),
+  wind: steady('timp/ridge-wind', -35),
+  air: steady('timp/cave-air', -36),
+  fire: steady('timp/campfire', -36),
+  bird: real('timp/mountain-bird', -33, SOUNDS.chirp, { wait: [5, 13] }),
+  aspen: real('timp/aspen', -35, SOUNDS.leaves, { wait: [5, 13] }),
+  drip: real('timp/cave-drop', -31, HEARD.drip),
+  drop: real('timp/cave-drop', -37, SOUNDS.cups),
+  scree: real('timp/scree', -33),
+  mallow: real('timp/marshmallow', -30),
+};
 const attr = (g, name, a, n) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, n));
 /** a mesh of its own with its own paint. T.value: the time */
 const own = (L, name, g, o) => {
@@ -208,19 +223,38 @@ export function life(L) {
   L.flock({ at: [36.4, 7.6], r: 0.9, n: 6, k: 0.8, c: '#7f9fd0', perch: [[36.2, 0.77, 5.4, 1.2, 0.4], [32.7, 0.4, 12.4, 1.6, 0.2]] }); // prettier-ignore
   L.flock({ at: [-1.6, -9.4], r: 0.8, n: 5, y: H[4], k: 0.9, c: '#4f86c8', perch: [[-13.2, H[4] + 0.8, -13.2, 0.2, 0.2], [2.0, H[4] + 1.0, -9.6, 0.4, 0.3]] }); // prettier-ignore
   // ---- what one hears. High up it is the wind
+  const head = [0, 0, 0],
+    trod = { x: 0, z: 0 };
+  // where the trail is washed out, stones slip at every other step
+  L.each(() => {
+    const e = L.app?.screen?.me;
+    if (!e || (e.x - trod.x) ** 2 + (e.z - trod.z) ** 2 < 1.4) return;
+    (trod.x = e.x), (trod.z = e.z);
+    for (const [x, z, r] of WASHED) if ((e.x - x) ** 2 + (e.z - z) ** 2 < r * r * 1.4) L.play('scree', [e.x, e.y, e.z], 10);
+  });
+  L.each(() => {
+    const e = L.eye;
+    if (!e || e.y < 15) return;
+    (head[0] = e.x), (head[1] = e.y), (head[2] = e.z);
+    L.hold('wind', head, 9, min(1, (e.y - 15) / 11));
+  });
+  const inside = (way) => way.slice(1).map(([x, z, y], i) => ({ kind: 'air', at: [way[i][0], way[i][2] + 1, way[i][1]], to: [x, y + 1, z], r: 6.5 }));
   L.hear([
-    { kind: 'water', at: [22.4, 0.5, -6.2], r: 17, vol: 1 },
-    { kind: 'water', at: [31, 0, -6.4], r: 9, vol: 0.5 },
-    { kind: 'water', at: [5.2, H[2] + 0.4, -4.9], r: 12, vol: 0.8 },
-    { kind: 'chirp', at: [34.8, 5, 1.2], r: 14, vol: 0.8 },
-    { kind: 'chirp', at: [41, 5, -9], r: 14, vol: 0.7 },
-    { kind: 'chirp', at: [27, 5, 16], r: 13, vol: 0.7 },
-    { kind: 'chirp', at: [11, H[2] + 2, 4], r: 13, vol: 0.6 },
-    { kind: 'leaves', at: [44.6, 5, 5], r: 13, vol: 0.9 },
-    { kind: 'leaves', at: [36, 5, -1.8], r: 11, vol: 0.8 },
-    { kind: 'leaves', at: [32, 5, 18.6], r: 12, vol: 0.8 },
+    ...inside(WAY.slice(1)),
+    ...inside(HIGH.slice(0, -1)),
+    { kind: 'fire', at: [30.4, 0.3, 9.6], r: 9 },
+    { kind: 'falls', at: [22.4, 0.5, -6.2], r: 17, vol: 1 },
+    { kind: 'creek', at: [31, 0, -6.4], r: 11, vol: 0.7 },
+    { kind: 'falls', at: [5.2, H[2] + 0.4, -4.9], r: 14, vol: 0.8 },
+    { kind: 'bird', at: [34.8, 5, 1.2], r: 14, vol: 0.8 },
+    { kind: 'bird', at: [41, 5, -9], r: 14, vol: 0.7 },
+    { kind: 'bird', at: [27, 5, 16], r: 13, vol: 0.7 },
+    { kind: 'bird', at: [11, H[2] + 2, 4], r: 13, vol: 0.6 },
+    { kind: 'aspen', at: [44.6, 5, 5], r: 13, vol: 0.9 },
+    { kind: 'aspen', at: [36, 5, -1.8], r: 11, vol: 0.8 },
+    { kind: 'aspen', at: [32, 5, 18.6], r: 12, vol: 0.8 },
     { kind: 'leaves', at: [-26, H[9] + 1, -8], r: 14, vol: 0.5 },
     { kind: 'leaves', at: [-26, H[10] + 1, 3], r: 12, vol: 0.5 },
     { kind: 'cups', at: [30.4, 0.6, 9.6], r: 7, vol: 0.4 },
-  ], HEARD);
+  ], MAKE);
 }

@@ -51,6 +51,7 @@ export const CITY = {
   low: P.BED,
   // up to the chest in the water nobody runs, and nobody gets off a boat into it
   wade: (x, z, y) => (y < P.SEA - 0.3 ? 0.62 : 1),
+  tread: (x, z, y) => (y < P.SEA - 0.05 ? 'shallow-water' : y > P.UP - 0.2 && Math.abs(x - P.PITCH.x) < P.PITCH.w / 2 && z > P.PITCH.z0 && z < P.PITCH.z1 ? 'gravel' : null),
   water: P.wet,
   surf: {
     boat: { label: 'a boat', mat: 'wood', call: false },

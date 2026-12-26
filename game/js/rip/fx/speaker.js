@@ -139,10 +139,11 @@ export class Take {
     this.src.push(n);
     return this;
   }
-  stop() {
+  /** soft: how gently it goes */
+  stop(soft = 0.008) {
     this.stopped = true;
     const t = this.a.A.currentTime;
-    this.bus.gain.setTargetAtTime(0, t, 0.008);
-    for (const n of this.src) n.stop(t + 0.05);
+    this.bus.gain.setTargetAtTime(0, t, soft);
+    for (const n of this.src) n.stop(t + 6 * soft);
   }
 }

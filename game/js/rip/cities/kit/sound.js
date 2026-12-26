@@ -61,7 +61,8 @@ export class Sounds {
     this.voices = new Map();
     this.held = new Map();
     this.make = { ...SOUNDS, ...make };
-    this.list = list.map((q) => ({ vol: 1, r: 9, ...q, t: r(0.5, 4) }));
+    // first: seconds until it is heard for the first time
+    this.list = list.map((q) => ({ vol: 1, r: 9, ...q, t: q.first ?? r(0.5, 4) }));
   }
   update(dt, eye) {
     if (!eye) return;

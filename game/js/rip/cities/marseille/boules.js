@@ -4,6 +4,7 @@
 import { THREE } from '../../../render.js';
 import { PITCH, UP } from './plan.js';
 import { PLAY } from './hidden.js';
+import { has } from '../../fx/bank.js';
 import { Field, R, SMALL, FILL, reach } from './field.js';
 const { sin, cos, PI, hypot, min, max, abs } = Math;
 const steel = (c, line) => {
@@ -80,6 +81,7 @@ export function boules(L, api, rest) {
     line.position.set(F.small.x, UP + 0.012, F.small.z);
     line.scale.setScalar(max(0.05, min(...F.his.map((b) => F.away(b)))));
   };
+  const spot = () => [F.mine.at(-1).x, UP + 0.05, F.mine.at(-1).z];
   return {
     field: F,
     step(dt) {
@@ -112,13 +114,13 @@ export function boules(L, api, rest) {
         ring.visible = false;
         F.throw(p, a);
         mine.push(ball('#f2574a', '#fff1d6'));
-        api.sound('throw', 'soft');
+        ours() ? L.play('throw', PLAY.at, 14) : api.sound('throw', 'soft');
         state = 'fly';
         wait = 0;
       } else if (state === 'fly') {
         const go = F.step(dt);
-        if (F.landed) (F.landed = false), api.sound('step', 'thud'), api.kit.moment?.small?.([F.mine.at(-1).x, UP + 0.05, F.mine.at(-1).z]), over(); // prettier-ignore
-        if (F.hits > hits) (hits = F.hits), api.sound('hit', 'steel');
+        if (F.landed) (F.landed = false), ours() ? L.play('lands', spot(), 24) : api.sound('step', 'thud'), api.kit.moment?.small?.([F.mine.at(-1).x, UP + 0.05, F.mine.at(-1).z]), over(); // prettier-ignore
+        if (F.hits > hits) (hits = F.hits), ours() ? L.play('clack', spot(), 24) : api.sound('hit', 'steel');
         if (!go) {
           state = 'look';
           wait = 0.95;
@@ -143,4 +145,5 @@ export function boules(L, api, rest) {
     },
   };
 }
-const AX = new THREE.Vector3();
+const AX = new THREE.Vector3(),
+  ours = () => has('marseille/boule-clack');

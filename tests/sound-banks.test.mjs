@@ -18,6 +18,15 @@ for (const f of readdirSync(new URL('js/rip', root), { recursive: true })) {
     for (const n of q) used.add(place + '/' + n);
   }
 }
+// a step is put together from the name of the ground: roam/floors.js and tread() in the map.js of a place
+{
+  const text = ['roam/floors.js', ...'cuando malibu leshan timp seattle marseille'.split(' ').map((c) => `cities/${c}/map.js`)]
+      .map((f) => readFileSync(new URL('js/rip/' + f, root), 'utf8').match(/TREAD = .*|\btread: .*/)[0])
+      .join(' '),
+    names = new Set(text.match(/'[a-z-]{4,}'/g).map((s) => s.slice(1, -1)));
+  for (const n of names) if (!['sand', 'reed', 'earth', 'snow'].includes(n)) assert.equal(pool('steps/' + n).length, 4, n);
+  for (const n of names) for (const q of pool('steps/' + n)) used.add('steps/' + q);
+}
 for (const [place, bank] of Object.entries(BANKS)) {
   assert.ok(existsSync(file(place)), 'no file for ' + place);
   assert.ok(statSync(file(place)).size < 1.1e6, place + ' is large');

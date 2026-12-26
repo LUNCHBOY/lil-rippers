@@ -12,6 +12,17 @@ export const FLOORS = {
   tin: { thud: [205, 0.75], scuff: [2700, 2.4, 0.4, 0.05], dust: 0 },
 };
 const BY = { stone: 'stone', plaster: 'stone', wood: 'wood', plastic: 'wood', cloth: 'carpet', snow: 'carpet', tin: 'tin', metal: 'tin', glass: 'tile' }; // prettier-ignore
+/** the finished sound of a step there, 'steps/..' in fx/bank.js, or nothing: then the old one plays. A place knows its sand, its shore and its meadow
+ *  better: tread(x, z, y, what one stands on) in its map.js */
+const TREAD = { stone: 'stone', tile: 'stone', wood: 'hollow-wood', carpet: 'carpet' };
+export function treadAt(phys, place, x, y, z) {
+  const h = phys.near(x, y + 0.04, z, phys.now || 0, 'crew'),
+    own = place?.tread?.(x, z, y, h.d < 0.4 ? h.s : null);
+  if (own) return own;
+  const f = floorAt(phys, x, y, z);
+  // the boards at home lie on the ground, they are not hollow
+  return f === 'wood' && !place?.tread ? null : TREAD[f];
+}
 /** the name of the floor at somebody's feet */
 export function floorAt(phys, x, y, z) {
   const h = phys.near(x, y + 0.04, z, phys.now || 0, 'crew'),

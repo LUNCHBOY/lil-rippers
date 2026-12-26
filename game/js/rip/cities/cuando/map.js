@@ -52,6 +52,7 @@ export const CITY = {
   low: -1.3,
   folk: FOLK,
   wade,
+  tread: (x, z, y, s) => (y < WATER - 0.03 ? 'shallow-water' : s === 'sand' ? (y < WATER + 0.16 ? 'sand-wet' : 'sand-dry') : s === 'reed' ? 'grass' : null),
   flow,
   water: (x, z) => deepAt(x, z) > 0.2,
   surf: {

@@ -1,7 +1,7 @@
 // What moves and answers at the old port: the water, the mirror roof, the ferry, gulls and the cats of the harbour, the cicada, and the six secrets.
 import { egg } from './egg.js';
 import { flat, floorOn, disc, tone } from '../kit/draw.js';
-import { some } from '../kit/sound.js';
+import { some, real, steady } from '../kit/sound.js';
 import { UP, FORT, SEA, SHIP, FERRY, PLANES, HIDE, FOUNTAIN, PITCH, ROOF, wet } from './plan.js';
 import { C } from './look.js';
 import { ferry } from './boats.js';
@@ -60,20 +60,40 @@ export function life(L, S) {
       { kind: 'fountain', at: [FOUNTAIN.x, UP + 0.5, FOUNTAIN.z], r: 6 },
       { kind: 'boule', at: [PITCH.x, UP, -29], r: 11 },
       { kind: 'tower', at: [-40, 30, 60], r: 190 },
+      ...PLANES.slice(1).map(([x, z]) => ({ kind: 'trees', at: [x, UP + 4, z], r: 16, vol: 0.9 })),
     ],
-    {
-      gull: { wait: [5, 15], play: (k) => k.sample('gull', 0.1, some(0.92, 1.12)) },
-      mast: { wait: [0.9, 3.4], play: (k) => k.sample('steel', 0.035, some(1.7, 2.3)) },
-      creak: { wait: [5, 12], play: (k) => k.sample('creak', 0.07, some(0.6, 0.8)) },
-      fountain: { wait: [0.4, 0.6], play: (k) => k.sample('water', 0.09, some(1.3, 1.6)) },
-      boule: { wait: [9, 22], play: (k) => (k.sample('thud', 0.06, 1.6), k.sample('steel2', 0.07, 0.8, 0.5)) },
-      tower: { wait: [70, 140], play: (k) => (k.sample('bell', 0.2, 0.42), k.sample('bell', 0.2, 0.42, 2.2)) },
-      brass: { play: (k) => k.sample('shopbell', 0.34, 0.72) },
-      horn: { play: (k) => (k.sample('bell', 0.2, 1.3), k.sample('bell', 0.2, 1.3, 0.35)) },
-      cicada: { play: (k) => { for (let i = 0; i < 7; i++) k.sample('beads', 0.05 + 0.015 * sin(i), 2.3, i * 0.13, 0.12); } }, // prettier-ignore
-    },
+    MAKE,
   );
 }
+/** heard until the finished ones are there */
+const OLD = {
+    gull: { wait: [5, 15], play: (k) => k.sample('gull', 0.1, some(0.92, 1.12)) },
+    mast: { wait: [0.9, 3.4], play: (k) => k.sample('steel', 0.035, some(1.7, 2.3)) },
+    creak: { wait: [5, 12], play: (k) => k.sample('creak', 0.07, some(0.6, 0.8)) },
+    fountain: { wait: [0.4, 0.6], play: (k) => k.sample('water', 0.09, some(1.3, 1.6)) },
+    boule: { wait: [9, 22], play: (k) => (k.sample('thud', 0.06, 1.6), k.sample('steel2', 0.07, 0.8, 0.5)) },
+    tower: { wait: [70, 140], play: (k) => (k.sample('bell', 0.2, 0.42), k.sample('bell', 0.2, 0.42, 2.2)) },
+    brass: { play: (k) => k.sample('shopbell', 0.34, 0.72) },
+    horn: { play: (k) => (k.sample('bell', 0.2, 1.3), k.sample('bell', 0.2, 1.3, 0.35)) },
+    cicada: { play: (k) => { for (let i = 0; i < 7; i++) k.sample('beads', 0.05 + 0.015 * sin(i), 2.3, i * 0.13, 0.12); } }, // prettier-ignore
+  },
+  MAKE = {
+    ...OLD,
+    mast: real('marseille/mast-tap', -39, OLD.mast, { wait: [1.6, 5], wide: 0.06 }),
+    creak: real('marseille/mooring', -34, OLD.creak),
+    fountain: steady('marseille/fountain', -35, OLD.fountain),
+    tower: real('marseille/far-church', -28, OLD.tower, { wide: 0 }),
+    brass: real('marseille/ship-bell', -25, OLD.brass, { wide: 0 }),
+    horn: real('marseille/ferry-bell', -26, OLD.horn, { wide: 0 }),
+    motor: steady('marseille/ferry-motor', -34),
+    // the one on the bark is part of the choir: it falls silent when somebody comes near, those in the other trees do not
+    cicada: steady('marseille/cicadas', -37, OLD.cicada),
+    trees: steady('marseille/cicadas', -40),
+    boule: real('marseille/boule-gravel', -36, OLD.boule, { then: ['marseille/boule-clack', -37, 0.5, 0.6] }),
+    throw: real('marseille/boule-throw', -32),
+    lands: real('marseille/boule-gravel', -28),
+    clack: real('marseille/boule-clack', -26),
+  };
 // ---------- the ferry ----------
 function crossing(L, S) {
   const q = start(),
@@ -84,6 +104,7 @@ function crossing(L, S) {
     sail(q, s, dt, t);
     (here[1] = s.y), (here[2] = s.z);
     S.ferry(s.x, s.z, q.speed);
+    L.hold('motor', here, 13, 0.3 + 0.45 * min(1.5, Math.abs(q.speed)));
   };
   const r = L.ride('marseille.ferry', {
     at: [...here.slice(0, 3)],
@@ -177,6 +198,7 @@ function animals(L) {
     if (d < 3.4 || off > 0) hush = 2.4;
     else hush = max(0, hush - dt);
     if (!hush && (beat -= dt) < 0) (beat = 0.94), L.play('cicada', at, 17, 1);
+    if (!hush) L.hold('cicada', at, 17);
     off = max(0, off - dt);
     const k = off > 6 ? 7 - off : off > 1 ? 1 : off, s = k * k * (3 - 2 * k), u = 1 - s; // prettier-ignore
     bug.position.set(at[0] * u + to[0] * s, at[1] * u + to[1] * s + sin(s * PI) * 0.8, at[2] * u + to[2] * s);

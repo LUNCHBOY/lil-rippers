@@ -4,10 +4,27 @@ import { lin } from '../../../map/shape.js';
 import { whole, lump, soft, patch } from '../kit/pets.js';
 import { COATS, SHAPE } from './balloon.js';
 import { glassLamp } from './things.js';
-import { DOVES, G, HANG, HIDE, ROOM_IN, Y } from './plan.js';
+import { DOVES, G, HANG, HIDE, ROOM_IN, ROPES, T2, Y } from './plan.js';
 import { secrets } from './secrets.js';
-import { some } from '../kit/sound.js';
+import { some, real, steady, SOUNDS } from '../kit/sound.js';
 const { sin, cos, abs, max, min, exp, PI } = Math;
+const MAKE = {
+  // in the flight it goes on for as long as one pulls, see fly.js
+  roar: real('anatolia/burner-2', -28, { play: (k) => k.sample('fry', 0.2, some(0.5, 0.6)) }),
+  burner: real('anatolia/burner', -27),
+  far: real('anatolia/burner-far', -34, {}, { wait: [22, 50] }),
+  wind: steady('anatolia/valley-wind', -41),
+  wheel: steady('anatolia/potters-wheel', -36),
+  kiln: steady('anatolia/kiln', -36),
+  samovar: steady('anatolia/samovar', -38),
+  glass: real('anatolia/tea-glass', -32, SOUNDS.cups, { wait: [5, 14] }),
+  basin: steady('anatolia/basin', -36),
+  lamps: real('anatolia/lamps', -30, SOUNDS.cups),
+  meal: real('anatolia/breakfast-bell', -26, SOUNDS.bell, { wide: 0 }),
+  swallows: real('anatolia/swallows', -31, {}, { wait: [12, 26] }),
+  cock: real('anatolia/rooster', -30, {}, { wait: [130, 200], wide: 0 }),
+  creak: real('anatolia/rope-creak', -31),
+};
 /** over the valley: [x, z, height, radius, coat]. They go up slowly all the time, as if it were always the same first quarter of an hour */
 const SKYFUL = [
   [13, -40, -5.5, 3.6, 4], [-14, -46, 10, 3.2, 2], [30, -47, 5, 3.4, 5], [52, -34, -6, 3.6, 3], [2, -66, 25, 4.6, 0], [40, -70, 19, 3.6, 1],
@@ -107,7 +124,7 @@ export function life(L) {
   // ---- the burners of the two balloons: a breath every now and then, or when you pull the handle
   const [bx, by, bz] = G.balloon.at,
     fires = [[bx, by + 2.72, bz], [HANG.x, HANG.y + 2.72, HANG.z]].map((p, i) => ({ m: L.put(flame, p), on: 0, next: 5 + i * 4 })), // prettier-ignore
-    burn = (f, s = 2.4) => (f.on = s);
+    burn = (f, s = 2.4) => (L.play('burner', [f.m.position.x, f.m.position.y, f.m.position.z], 26), (f.on = s));
   L.touch('burner', 'Pull the burner', [bx + 0.55, by + 1.25, bz - 0.95], 1.0, () => burn(fires[0], 3.2));
   L.each((dt, t) => {
     for (const f of fires) {
@@ -124,7 +141,7 @@ export function life(L) {
     lamp = L.put((out) => glassLamp(out, 0, 0, 0, 0.27, ['#e8485a', '#4fc0bc', '#ffb347', '#6f7fe0'], 0.3), A),
     s = { a: 0, v: 0 },
     s2 = { a: 0, v: 0 };
-  L.touch('lamp', 'Nudge the lamp', [A[0], 1.5, A[2]], 1.35, () => ((s.v = 2.6), (s2.v = 1.5), L.play('cups', [A[0], 2, A[2]], 9, 1))); // prettier-ignore
+  L.touch('lamp', 'Nudge the lamp', [A[0], 1.5, A[2]], 1.35, () => ((s.v = 2.6), (s2.v = 1.5), L.play('lamps', [A[0], 2, A[2]], 9, 1))); // prettier-ignore
   L.each((dt, t) => {
     lamp.rotation.set(L.swing(s, dt, 16, 0.7), sin(t * 0.3) * 0.5, L.swing(s2, dt, 14, 0.6));
   });
@@ -132,7 +149,7 @@ export function life(L) {
   const T = [-5.5, 0.42, -4.2],
     cloud = L.put((out) => { for (let i = 0; i < 4; i++) out.ball([cos(i * 2.4) * 0.05, i * 0.1, sin(i * 2.4) * 0.05], 0.06 + (i % 3) * 0.018, { m: 'glow', c: i % 2 ? '#ffffff' : '#fff1e4', s: null, seg: 8, rings: 6 }); }, [T[0], T[1] + 0.42, T[2]]); // prettier-ignore
   let hot = 0;
-  L.touch('tea', 'Pour some tea', T, 1.25, () => ((hot = 2.6), L.play('cups', T, 9, 1)));
+  L.touch('tea', 'Pour some tea', T, 1.25, () => ((hot = 2.6), L.play('glass', T, 9, 1)));
   L.each((dt, t) => {
     hot = max(0, hot - dt);
     cloud.visible = hot > 0;
@@ -155,7 +172,7 @@ export function life(L) {
   const B = [-11.25, Y.b + 2.2, -0.35],
     bell = L.put((out) => { out.lathe([0, -0.25, 0], [[0.12, 0], [0.088, 0.07], [0.058, 0.17], [0, 0.2]], { m: 'metal', c: '#e2b04a', s: null, seg: 14 }); out.rod([0, -0.06, 0], [0, 0.1, 0], 0.012, { m: 'metal', c: '#c98a34', s: null }); out.ball([0, -0.26, 0], 0.03, { m: 'metal', c: '#c98a34', s: null, seg: 8, rings: 5 }); }, B), // prettier-ignore
     b = { a: 0, v: 0 };
-  L.touch('bell', 'Ring for breakfast', [B[0], B[1] - 0.8, B[2]], 1.3, () => ((b.v = 7), L.play('bell', B, 24, 0.9)));
+  L.touch('bell', 'Ring for breakfast', [B[0], B[1] - 0.8, B[2]], 1.3, () => ((b.v = 7), L.play('meal', B, 24, 0.9)));
   L.each((dt) => (bell.rotation.x = L.swing(b, dt, 60, 1.3)));
   // ---- animals: a large sheepdog who has seen every balloon there is, a cat in the first sun, one on the wall of the upper terrace
   const dog = L.dog({ at: [10.6, Y.d, 7.7], yaw: 0.9, c: '#ecd3a8', c2: '#fff4e2', c3: '#5a4048', collar: '#b8323f', lie: 1, k: 1.45 }); // prettier-ignore
@@ -206,16 +223,38 @@ export function life(L) {
     head.position.z = 0.03 + 0.12 * peep;
     head.rotation.set(on ? -0.12 + 0.08 * sin(t * 2.2) : 0, on ? 0.35 * sin(t * 1.1) : 0, 0);
   });
-  // ---- what you hear. The rest is on the list in docs/notes/anatolia-sound.md
+  // ---- the wheel hums while somebody sits at it, and the ropes give when somebody walks on them
+  const W = [-11.1, Y.g + 0.5, -7.75],
+    step = { x: 0, z: 0 };
+  L.each(() => {
+    if (L.anyone(-10.53, -7.75)) L.hold('wheel', W, 9);
+    const e = L.app?.screen?.me;
+    if (!e || (e.x - step.x) ** 2 + (e.z - step.z) ** 2 < 1.7) return;
+    (step.x = e.x), (step.z = e.z);
+    for (const [a, b] of ROPES) {
+      const u = (e.x - a[0]) / (b[0] - a[0]);
+      if (u > 0 && u < 1 && abs(e.z - a[2] - u * (b[2] - a[2])) < 0.4 && abs(e.y - a[1] - u * (b[1] - a[1])) < 0.5) L.play('creak', [e.x, e.y, e.z], 10); // prettier-ignore
+    }
+  });
+  // ---- what you hear
   L.hear([
     ...DOVES.map(([x, z, y]) => ({ kind: 'coo', at: [x, y, z], r: 9, vol: 0.7 })),
     { kind: 'coo', at: [4.7, 0.3, -2.4], r: 7, vol: 0.5 },
-    { kind: 'cups', at: [-9.9, Y.b + 0.9, -3], r: 9 },
-    { kind: 'cups', at: [14.5, Y.d + 0.5, -4.4], r: 7, vol: 0.7 },
+    { kind: 'glass', at: [-9.9, Y.b + 0.9, -3], r: 9 },
+    { kind: 'glass', at: [14.5, Y.d + 0.5, -4.4], r: 7, vol: 0.7 },
+    { kind: 'wind', at: [0, 3, 0], r: 160, vol: 0.8 },
+    { kind: 'wind', at: [T2.x, 5.7, T2.z], r: 8, vol: 1.5 },
+    { kind: 'kiln', at: [-12.8, Y.g + 0.6, -10], r: 7 },
+    { kind: 'kiln', at: [-8.75, Y.b + 0.6, 2.35], r: 7 },
+    { kind: 'samovar', at: [10.3, Y.d + 0.9, -0.4], r: 6 },
+    { kind: 'basin', at: [8.6, 0.6, -1.35], r: 8 },
+    { kind: 'swallows', at: [-14, 9, -4], r: 40 },
+    { kind: 'far', at: [6, 6, -46], r: 110, first: 16 },
+    { kind: 'cock', at: [16, -4, -44], r: 110, first: 7 },
     { kind: 'chirp', at: [-2.6, 1.6, -12.9], r: 14, vol: 0.8 },
     { kind: 'chirp', at: [7.2, 1.8, -12.4], r: 14, vol: 0.8 },
     { kind: 'chirp', at: [-0.75, Y.c + 2.4, 12.8], r: 12, vol: 0.7 },
     { kind: 'leaves', at: [16.4, Y.d + 2.4, -2.2], r: 11 },
     { kind: 'leaves', at: [-8.2, 1.4, -13], r: 11 },
-  ], { roar: { play: (k) => k.sample('fry', 0.2, some(0.5, 0.6)) } }); // prettier-ignore
+  ], MAKE); // prettier-ignore
 }
