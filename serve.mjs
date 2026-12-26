@@ -112,33 +112,56 @@ function pack(f, s) {
 // ---------- which rules this page has ----------
 const RULES = 'js/rip/net/room.js', // everything it uses, and what that uses, decides what happens
   texts = new Map(); // file -> { key, sum, uses }
-/** one number for the text of all of them. The same whether lines end as on Windows or not. Only what has changed is read again */
+/** file -> the sum of its text, for this one, everything it uses, and what that uses. Only what has changed is read again */
+function family(start, dir, seen = new Map()) {
+  const look = (f) => {
+    if (seen.has(f)) return;
+    seen.set(f, 'missing');
+    const s = inside(f, dir) && fs.statSync(f, { throwIfNoEntry: false });
+    if (!s) return;
+    const key = s.size + ' ' + s.mtimeMs;
+    let q = texts.get(f);
+    if (q?.key !== key) {
+      const t = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'); // prettier-ignore
+      const uses = [...t.matchAll(/\b(?:from|import)\s*['"](\.[^'"\n]+\.js)['"]/g)].map((m) => path.join(path.dirname(f), m[1])); // prettier-ignore
+      texts.set(f, (q = { key, uses, sum: createHash('sha1').update(t).digest('hex') }));
+    }
+    seen.set(f, q.sum);
+    q.uses.forEach(look);
+  };
+  look(start);
+  return seen;
+}
+/** one number for the text of all of them. The same whether lines end as on Windows or not */
 function rules() {
   const dir = real(root) || root,
-    seen = new Map(),
-    look = (f) => {
-      if (seen.has(f)) return;
-      seen.set(f, 'missing');
-      const s = inside(f, dir) && fs.statSync(f, { throwIfNoEntry: false });
-      if (!s) return;
-      const key = s.size + ' ' + s.mtimeMs;
-      let q = texts.get(f);
-      if (q?.key !== key) {
-        const t = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'); // prettier-ignore
-        const uses = [...t.matchAll(/\b(?:from|import)\s*['"](\.[^'"\n]+\.js)['"]/g)].map((m) => path.join(path.dirname(f), m[1])); // prettier-ignore
-        texts.set(f, (q = { key, uses, sum: createHash('sha1').update(t).digest('hex') }));
-      }
-      seen.set(f, q.sum);
-      q.uses.forEach(look);
-    };
+    seen = new Map();
   try {
-    look(path.join(dir, RULES));
+    family(path.join(dir, RULES), dir, seen);
   } catch (e) {
     // somebody is writing that file just now: the next one who asks gets it right
     console.error(e.message);
   }
   const all = [...seen].map(([f, sum]) => path.relative(dir, f).replaceAll('\\', '/') + ' ' + sum).sort();
   return createHash('sha1').update(all.join('\n')).digest('base64url').slice(0, 12);
+}
+/** /needs.json?of=js/a.js,js/b.js: for each of them all the files it cannot do without, so that a page can ask for them at once (js/rip/needs.js) */
+function needs(url) {
+  const dir = real(root) || root,
+    out = {};
+  for (const n of (new URL(url, 'http://x').searchParams.get('of') || '').split(',').slice(0, 16)) {
+    const f = path.join(dir, n);
+    // only the game's own code, and nothing private
+    if (!/^js\/[\w./-]+\.js$/.test(n) || !inside(f, path.join(dir, 'js'))) continue;
+    try {
+      const l = [...family(f, dir)].filter(([, sum]) => sum !== 'missing').map(([q]) => path.relative(dir, q).replaceAll('\\', '/')); // prettier-ignore
+      out[n] = l.filter((q) => q.startsWith('js/'));
+    } catch (e) {
+      // somebody is writing one of them just now: that page finds its files by itself
+      console.error(e.message);
+    }
+  }
+  return JSON.stringify(out);
 }
 /** the first page, with the number in it: made anew when it, or a rule, changes */
 let front = { key: '' };
@@ -183,6 +206,10 @@ const server = http.createServer((q, r) => {
     return no(400);
   }
   if (u.includes('\0')) return no(400);
+  if (u === '/needs.json') {
+    r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); // prettier-ignore
+    return r.end(q.method === 'HEAD' ? undefined : needs(q.url));
+  }
   const top = real(root) || root,
     f = real(path.join(root, u.replace(/\/$/, '/index.html')));
   // game/local is private: only for this computer. Everybody else gets an empty list, and so does this one when there is none

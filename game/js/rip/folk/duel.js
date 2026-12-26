@@ -42,7 +42,7 @@ export class Duel {
     this.over = false;
     this.how = null;
     const seats = [a, b].map(Duel.seat);
-    this.battle = new Battle({ seed: d.seed, specs: seats.map((s) => specOf(s.ripper, s)), rules: { toWin: 2 }, arena: 'round' }); // prettier-ignore
+    this.battle = new Battle({ seed: d.seed, specs: seats.map((s) => specOf(s.ripper, { ...s, fair: true })), rules: { toWin: 2 }, arena: 'round' }); // prettier-ignore
     // the two are friends of the same strength today, or it is over in no time
     this.bots = seats.map((s, seat) => new Bot({ seat, seed: d.seed + seat, skill: s.skill, style: s.style }));
     for (const m of this.meshes || []) m.root.visible = false;

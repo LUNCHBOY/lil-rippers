@@ -6,6 +6,7 @@ import { el, from } from '../../ui/el.js';
 import { deep, lines, shout } from '../../ui/shout.js';
 import { THREE } from '../../render.js';
 import { thumb, play } from '../ui/deps.js';
+import { equal } from '../ui/strength.js';
 import { reel, film, who } from './people.js';
 import { nameOf, land } from './board.js';
 import { says } from './rivals.js';
@@ -66,7 +67,7 @@ export function versus(app, { seats, title = '', records = [], n = 0, arena = ''
       el('p.vwho', {}, el('b', {}, nameOf(s)), records[i] && el('span', {}, records[i])),
     );
   };
-  const root = el('section.cupb.versus', { 'aria-label': `${nameOf(seats[0])} and ${nameOf(seats[1])}` }, back, el('div.cbox', {}, side(0), side(1), el('div.vmid', { html: shout('VS') }), title && el('p.vtitle', {}, title), arena && land(app, arena, { line: false }))); // prettier-ignore
+  const root = el('section.cupb.versus', { 'aria-label': `${nameOf(seats[0])} and ${nameOf(seats[1])}` }, back, el('div.cbox', {}, side(0), side(1), el('div.vmid', { html: shout('VS') }), title && el('p.vtitle', {}, title), equal(), arena && land(app, arena, { line: false }))); // prettier-ignore
   let end,
     over = false;
   const done = new Promise((r) => (end = r)),

@@ -6,6 +6,7 @@ import { goatBody, goatHead, goatTail, GOAT, marmotBody, marmotHead } from './be
 import { hidden } from './secrets.js';
 import { AT, HIDE, Y } from './plan.js';
 import { H, LAKE, ground } from './beds.js';
+import { under, HEARD } from './under.js';
 const { sin, cos, abs, max, min, exp, floor, atan2, PI } = Math;
 const attr = (g, name, a, n) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, n));
 /** a mesh of its own with its own paint. T.value: the time */
@@ -80,6 +81,7 @@ export function life(L) {
   /** small things far away are not drawn */
   const near = (o, r) => L.each(() => { const e = L.me(); o.visible = !e || (e.x - o.position.x) ** 2 + (e.y - o.position.y) ** 2 + (e.z - o.position.z) ** 2 < (o.visible ? r + 1 : r) ** 2; }); // prettier-ignore
   falls(L);
+  under(L);
   butterflies(L, [[9, H[2] + 0.9, 3.4, '#ffd23e'], [14.2, H[2] + 1.0, 0.4, '#fff1d6'], [13.8, H[2] + 0.9, 7.6, '#7fb0ff'], [8.2, H[2] + 0.8, -6.6, '#ff9a4a'], [14.4, H[2] + 1.1, -8.8, '#ffd23e'], [-2.0, H[4] + 0.9, -7.2, '#fff1d6'], [-7.4, H[4] + 0.9, 13.4, '#7fb0ff'], [-26.8, H[9] + 0.8, -9.0, '#ff9a4a'], [34, 0.9, -2.6, '#ffd23e']]); // prettier-ignore
   L.sky({ n: 3, r: 26, y: 44, at: [-14, 0], c: '#6b4a52', size: 1.7 });
   // ---- the fire: it breathes, and in the game with the marshmallows it does as it is told
@@ -220,5 +222,5 @@ export function life(L) {
     { kind: 'leaves', at: [-26, H[9] + 1, -8], r: 14, vol: 0.5 },
     { kind: 'leaves', at: [-26, H[10] + 1, 3], r: 12, vol: 0.5 },
     { kind: 'cups', at: [30.4, 0.6, 9.6], r: 7, vol: 0.4 },
-  ]);
+  ], HEARD);
 }

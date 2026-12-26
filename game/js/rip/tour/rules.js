@@ -11,7 +11,7 @@
 //   T.go(id)        -> { ok, why, first }            you travel there. The first time that takes a ticket
 //   T.home()        you are back in the alley
 //   T.meet(city, who)     you have talked with them
-//   T.seat(city, who)     what they sit down with: a little stronger every time you have beaten them
+//   T.seat(city, who)     what they sit down with, as strong as their region: { ..seat, strength, region }. Better every time you have beaten them
 //   T.find(city)    -> { creature } or null          its first creature has been found
 //   T.after(result, city) -> null | News             after every battle in a city, and in the alley
 //     News { city, who, won, first, left, hero, stamp, creature, tickets, charm, full }     hero: they are on their way. first: beaten for the first time.
@@ -20,7 +20,7 @@
 //                      kind: 'local' | 'hero' | 'creature' | 'secret' | 'riplord', who: the person, opens: what a secret puts up for sale.
 //                      left: how many are missing before the Riplord battles you. riplord '': nobody there yet.
 //                      soon: its secrets are not built (secrets/index.js, READY), then it has neither secrets nor Riplord. For the alley too
-import { part } from '../parts/catalogue.js';
+import { among, part, strengthAt } from '../parts/catalogue.js';
 import { BOND, IDS, LOOK_IDS, RIPLORDS, bondLevel } from '../words.js';
 import { at as secretsOf, ready as isReady } from '../secrets/index.js';
 import { CITIES, FIRST, LORD, PLACE, REGIONS, STANDS, TEST, isCity, isRegion } from './cities.js';
@@ -121,9 +121,13 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
     },
     seat(id, who) {
       const q = people(id),
-        e = q && (q.hero?.id === who ? q.hero : q.locals.find((l) => l.id === who));
-      if (!e && q?.riplord?.id === who) return lordly(id, stronger(q.riplord, own(id)?.beat[who] || 0, LORD[id]));
-      return e ? stronger(e, own(id)?.beat[who] || 0) : null;
+        all = q ? [...q.locals, ...(q.hero ? [q.hero] : [])] : [],
+        k = all.findIndex((l) => l.id === who),
+        n = own(id)?.beat[who] || 0,
+        // how strong the region is, the first of them a little less, the last a little more (parts/strength.js)
+        as = (seat, strength) => ({ ...seat, strength, region: id });
+      if (k < 0 && q?.riplord?.id === who) return as(lordly(id, stronger(q.riplord, n, LORD[id])), strengthAt(id).lord);
+      return k < 0 ? null : as(stronger(all[k], n), among(id, k, all.length));
     },
     /** the alley's own battles are counted by folk: whoever you have beaten there once stays beaten here */
     beat(id, who) {

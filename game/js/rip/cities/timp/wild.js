@@ -3,7 +3,7 @@
 // Small things are only drawn, so that nobody catches a foot on them. What is solid stands beside the trail.
 import { dice, tone, lin } from '../../../map/shape.js';
 import { TRAIL, ground, level, cutAt, trodden, trailAt, snowAt, slopeAt, SLOPE } from './beds.js';
-import { rock, pebbles, grass, log, cairn } from './nature.js';
+import { rock, pebbles, grass, log, cairn, steep } from './nature.js';
 import { TRUNK } from './plan.js';
 import { C } from './look.js';
 const { hypot, max, abs, cos, sin, PI } = Math,
@@ -25,7 +25,9 @@ const lump = (out, x, z, r, h, c, q) => {
   const f = 0.3 * h / r, l = hypot(f, 1), u = T.map((p) => out.vert(g, p, [(-cos(a) * f) / l, 1 / l, (-sin(a) * f) / l], top)); // prettier-ignore
   for (let i = 1; i < n - 1; i++) g.i.push(u[0], u[i], u[i + 1]);
 };
-export const scrub = (out, x, z, h, i, kind = OAK) => { const [a, b] = kind[i % kind.length]; out.plants.push({ kind: 'bush', at: out.P(x, ground(x, z) - 0.12 * h, z), size: [h * (1.2 + 0.13 * (i % 4)), h, h * 1.15], color: a, color2: b, share: 0.4, seed: i * 5 + 3, far: 1, dab: 0.17 }); }; // prettier-ignore
+/** where nothing can hold on: down the slope to where something can, or nowhere */
+const foot = (x, z, h) => { for (let n = 0; n < 14; n++) { const a = ground(x + 0.5, z) - ground(x - 0.5, z), b = ground(x, z + 0.5) - ground(x, z - 0.5), l = hypot(a, b) || 1; (x -= (a / l) * 0.2), (z -= (b / l) * 0.2); if (steep(x, z, 0.35 + 0.3 * h) < 0.6) { const t = trodden(x, z); return t > 0.5 * h ? [x, z] : [null, 0]; } } return [null, 0]; }; // prettier-ignore
+export const scrub = (out, x, z, h, i, kind = OAK) => { if (steep(x, z, 0.35 + 0.3 * h) > 0.8) [x, z] = foot(x, z, h); if (x === null) return; const [a, b] = kind[i % kind.length]; out.plants.push({ kind: 'bush', at: out.P(x, ground(x, z) - 0.12 * h, z), size: [h * (1.2 + 0.13 * (i % 4)), h, h * 1.15], color: a, color2: b, share: 0.4, seed: i * 5 + 3, far: 1, dab: 0.17 }); }; // prettier-ignore
 /** the trail from the corner number a to the corner number b, a step every `d` metres: [x, z, which way it goes, how steep] */
 const steps = (a, b, d) => {
   const L = [];
@@ -128,7 +130,7 @@ export function first(out) {
   cairn(out, 13.9, -18.4, 0.55);
   // scrub closes in from both sides
   let i = 0;
-  for (const [x, z, h] of [[31.9, -12.8, 1.1], [29.6, -14.6, 1.0], [23.8, -14.8, 0.8], [18.6, -13.0, 0.8], [23.2, -16.2, 0.8], [27.8, -17.8, 1.1], [22.6, -20.2, 0.9], [18.6, -19.4, 0.8], [25.4, -24.0, 1.1], [18.4, -22.6, 1.1], [12.0, -21.4, 1.0], [8.8, -18.4, 0.9], [6.4, -16.2, 0.9], [26.0, -10.4, 0.5]]) scrub(out, x, z, h, i++); // prettier-ignore
+  for (const [x, z, h] of [[31.9, -12.8, 1.1], [29.6, -14.6, 1.0], [23.8, -14.8, 0.8], [18.6, -13.0, 0.8], [23.2, -16.2, 0.8], [27.8, -17.8, 1.1], [22.6, -20.2, 0.9], [18.6, -19.4, 0.8], [25.4, -24.0, 1.1], [18.4, -22.6, 1.1], [14.0, -21.0, 0.8], [8.8, -18.4, 0.9], [6.4, -16.2, 0.9], [26.0, -10.4, 0.5]]) scrub(out, x, z, h, i++); // prettier-ignore
   for (const [x, z] of [[24.0, -11.8], [22.6, -17.0], [10.4, -18.9], [9.9, -14.6]]) pebbles(out, x, z, 0.9, 8);
   scree(out, [5, -27, 34, -11], 500, 77);
 }
@@ -162,7 +164,7 @@ export function slopes(out) {
     if (q() < (y - 8) / 34) continue;
     const [e] = lean(x, z);
     if (e < 0.16 || e > 0.95) continue;
-    if (max(abs(ground(x + 0.5, z) - ground(x - 0.5, z)), abs(ground(x, z + 0.5) - ground(x, z - 0.5))) > 0.85) continue; // nothing holds on a sheer face
+    if (max(abs(ground(x + 0.5, z) - ground(x - 0.5, z)), abs(ground(x, z + 0.5) - ground(x, z - 0.5))) > 0.8) continue; // nothing holds on a sheer face
     scrub(out, x, z, q.in(0.5, 1.25) * (y > 20 ? 0.7 : 1), n++, q() < 0.34 ? JUNIPER : OAK);
   }
 }

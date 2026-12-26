@@ -112,7 +112,8 @@ export default (app) => {
     try {
       if (slept) slept.group.visible = true;
       slept = null;
-      await app.visit(place);
+      // unseen: a picture of it now would ask for all its paints one after the other. roam shows it when they are ready
+      await app.visit(place, undefined, true);
     } catch (e) {
       console.warn(`${id}:`, e.message);
       if (from) app.save.data.tour.at = from;
@@ -123,7 +124,11 @@ export default (app) => {
       if (!dead) M.stay();
       return;
     }
-    if (dead) return cover.drop();
+    if (dead) {
+      // somebody else went on meanwhile: nobody would show it any more
+      if (app.place) app.place.group.visible = true;
+      return cover.drop();
+    }
     await app.go('roam', { at: place });
     attach(app);
     wipe.gone();

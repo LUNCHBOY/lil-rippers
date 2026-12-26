@@ -17,7 +17,7 @@ import { SIGS } from '../../cast/index.js';
 import { heightOf } from '../../net/cast.js';
 import { el } from '../../ui/el.js';
 import { BOWL, BTN, PHASE, RIPPER, SAMPLES, STAND } from '../words.js';
-import { specOf } from '../parts/catalogue.js';
+import { specOf, strengthOf } from '../parts/catalogue.js';
 import { Local } from '../sim/local.js';
 import { Bowl, MARK } from '../arena/bowl.js';
 import { NAMES } from '../arena/names.js';
@@ -74,7 +74,7 @@ export default (app) => {
           // one of the cast goes by their id, as everywhere. Anybody else comes whole
           who = whole(s.person || CAST[i * 7].id),
           person = CAST.includes(who) ? who.id : who;
-        return { person, ripper: s.ripper || (i === me && app.save?.active?.()) || SAMPLES[i], cord: s.cord || 'string', name: s.name || who.name, skill: s.skill, style: s.style, gentle: s.gentle, soft: s.soft }; // prettier-ignore
+        return { person, ripper: s.ripper || (i === me && app.save?.active?.()) || SAMPLES[i], cord: s.cord || 'string', name: s.name || who.name, skill: s.skill, style: s.style, gentle: s.gentle, soft: s.soft, strength: s.strength, region: s.region }; // prettier-ignore
       }),
       colours = left ? [THEIRS, MINE] : [MINE, THEIRS],
       seed = o.seed ?? o.session?.battle.seed ?? 1 + Math.floor(Math.random() * 1e9);
@@ -88,7 +88,7 @@ export default (app) => {
         if (i !== me) {
           // for fun: as good as suits whoever plays (cup/rivals.js)
           const q = { skill: seats[i].skill ?? o.skill ?? 0.45 },
-            f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand);
+            f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand, strengthOf(seats[i].ripper, seats[i]) - strengthOf(seats[me].ripper, seats[me])); // prettier-ignore
           bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), style: seats[i].style || o.style }); // prettier-ignore
         }
       session = new Local({ seed, specs: seats.map((s) => specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore

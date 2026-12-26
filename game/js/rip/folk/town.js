@@ -26,6 +26,7 @@ import * as H from './habits.js';
 import * as N from './neighbours.js';
 import { LINES } from './words.js';
 import { casual, says } from '../cup/rivals.js';
+import { among } from '../parts/strength.js';
 import { homeTown } from './house.js';
 const own = {
   rounds: H.ROUNDS,
@@ -63,9 +64,14 @@ function lorded(town) {
 }
 /** what somebody battles with, or null for who only talks. who: an entry of cast/ or of people */
 export function seatOf(who) {
-  if (who.id[0] === 'p') return { ...casual(who.id), name: who.name };
-  const r = who.rival;
-  return r ? { person: who, ripper: r.ripper, cord: r.cord || 'string', skill: r.skill ?? 0.2, style: r.style || 'rusher', name: who.name } : null; // prettier-ignore
+  const r = who.rival,
+    // they are at home in the alley: the better they are, the stronger what they have, within what the alley has
+    as = (skill) => ({ strength: among('alley', (skill - 0.1) * 100, 71), region: 'alley' });
+  if (who.id[0] === 'p') {
+    const q = casual(who.id);
+    return { ...q, ...as(q.skill), name: who.name };
+  }
+  return r ? { ...as(r.skill ?? 0.2), person: who, ripper: r.ripper, cord: r.cord || 'string', skill: r.skill ?? 0.2, style: r.style || 'rusher', name: who.name } : null; // prettier-ignore
 }
 /** a line of theirs. when: hi won lost */
 export function lineOf(who, when, n = 0) {

@@ -1,30 +1,30 @@
 // The nine creatures of the five new places, and the ten pieces only their stands sell. catalogue.js puts them in with the others.
 // Names and lines of trait, special and signature: docs/notes/sim-moves.md
-import { found, met, only, say, st } from './kinds.js';
+import { found, met, say, st } from './kinds.js';
 
 export const NEW_CROWNS = {
   lotus: {
     name: 'Lotus',
     line: 'Soft petals. Gives way, and stays calm.',
-    ...only('leshan', 500),
+    city: 'leshan',
     stats: st(-8, 8, 4, -4),
   },
   thorn: {
     name: 'Acacia',
     line: 'Long thorns. Hitting it hurts.',
-    ...only('cuando', 500),
+    city: 'cuando',
     stats: st(6, -4, 2, -4),
   },
   anchor: {
     name: 'Anchor',
     line: 'Two big arms. Hits hard, swings slowly.',
-    ...only('marseille', 500),
+    city: 'marseille',
     stats: st(14, -8, -14, 8),
   },
   umbrella: {
     name: 'Umbrella',
     line: 'Good hits lift the other one.',
-    ...only('seattle', 500),
+    city: 'seattle',
     stats: st(-4, 4, 8, -8),
   },
 };
@@ -32,19 +32,19 @@ export const NEW_WEIGHTS = {
   boulder: {
     name: 'Boulder',
     line: 'A piece of mountain. Hard to push.',
-    ...only('timp', 500),
+    city: 'timp',
     stats: st(2, -2, -14, 14),
   },
   teacup: {
     name: 'Tea Cup',
     line: 'Thin and quick. Hits rock it.',
-    ...only('leshan', 500),
+    city: 'leshan',
     stats: st(-4, 4, 10, -10),
   },
   mug: {
     name: 'Camp Mug',
     line: 'Holds its warmth. Spins for long.',
-    ...only('seattle', 500),
+    city: 'seattle',
     stats: st(-6, 12, -8, 2),
   },
 };
@@ -52,19 +52,19 @@ export const NEW_TIPS = {
   tentpeg: {
     name: 'Tent Peg',
     line: 'Stays where you put it. Steers badly.',
-    ...only('timp', 500),
+    city: 'timp',
     stats: st(4, 6, -12, 2),
   },
   paddle: {
     name: 'Paddle',
     line: 'Steers well, quickly tired.',
-    ...only('cuando', 500),
+    city: 'cuando',
     stats: st(4, -8, 8, -4),
   },
   boule: {
     name: 'Boule',
     line: 'Heavy steel. Rolls to the middle.',
-    ...only('marseille', 500),
+    city: 'marseille',
     stats: st(6, -2, -8, 4),
   },
 };

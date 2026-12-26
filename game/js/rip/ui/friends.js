@@ -2,6 +2,7 @@
 // with the same rules as openMenu (menu.js):   const m = openFriends(app, { onClose })     m.open   m.close()
 //   openFriends(app, { P })     as a sheet on a menu that is already there
 // Who is there and what can be asked comes from net/screen.js: friends() onFriends(f) goTo(id) ask(id) asked(id) wants(id) watch(id) current()
+import { equal } from './strength.js';
 import { el, btn, pic } from './parts.js';
 import { shell } from './shell.js';
 import { faces } from './people.js';
@@ -43,7 +44,7 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
   const code = net.current?.()?.code,
     list = el('ul.chum-list'),
     foot = el('div.go'),
-    node = el('div.sheet.friends', {}, el('h2', {}, 'Friends'), list, foot);
+    node = el('div.sheet.friends', {}, el('h2', {}, 'Friends'), equal(), list, foot);
   // whoever leaves the screen closes this with it, as with the menu. false: not now
   const go = (f) => () => play(f() === false ? 'deny' : 'pick');
   function row(f) {

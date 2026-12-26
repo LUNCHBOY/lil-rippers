@@ -55,17 +55,16 @@ assert.ok(battles >= 16 * 3, 'there are battles: ' + battles);
 assert.ok(watched / battles > 3.4, 'the others come over: ' + (watched / battles).toFixed(1));
 assert.deepEqual(bad, {});
 console.log(`home: ${met.size} different people, ${battles} battles, ${(watched / battles).toFixed(1)} round the bowl, ${worst.toFixed(2)} m to the nearest thing`); // prettier-ignore
-// ---- where everybody begins: whoever is there is easy, however much you win, with the parts of a first Lil Ripper, softer than the same one is
+// ---- where everybody begins: whoever is there is easy, however much you win, with the parts of a first Lil Ripper and as strong as one
 {
   const { atHome } = await import('../game/js/rip/cup/rivals.js'),
-    { specOf } = await import('../game/js/rip/parts/catalogue.js'),
+    { strengthOf } = await import('../game/js/rip/parts/catalogue.js'),
     { blank } = await import('../game/js/rip/words.js');
   assert(homeTown('p02', 10).easy);
   for (const id of ['p01', 'p03', 'p07', 'p09', 'p13', 'p14']) {
-    const q = atHome(id),
-      [soft, own] = [specOf(q.ripper, q), specOf(q.ripper, { ...q, soft: 0 })];
+    const q = atHome(id);
     assert(q.skill <= 0.1 && q.gentle >= 0.5 && q.soft > 0);
     assert.equal(q.ripper.tip, blank().tip);
-    assert(soft.power < own.power && soft.weight < own.weight);
+    assert.equal(strengthOf(q.ripper, q), strengthOf(blank()));
   }
 }

@@ -116,6 +116,7 @@ export const blank = () => ({
   crown: 'trio',
   weight: 'washer',
   tip: 'marble',
+  steps: { crown: 0, weight: 0, tip: 0 }, // how often the part it wears was improved
   paint: { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1', pattern: 'halves', sticker: 'star', finish: 'clay', trail: 'none', topper: 'none' }, // prettier-ignore
   bond: 0,
   wins: 0,

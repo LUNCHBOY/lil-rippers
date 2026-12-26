@@ -175,10 +175,14 @@ for (const [core, live] of Object.entries(dreams)) {
   assert.deepEqual([s.gift('core', 'nope').why, s.gift('cord', 'string').why], ['unknown', 'owned']);
   while (s.gift('core', 'cat').ok);
   assert.deepEqual([s.gift('core', 'cat').why, s.data.rippers.length], ['full', 60]);
-  assert.deepEqual([wayTo(part('crown', 'hammer'), s.data).at, wayTo(null).line], [[0, 40], 'Not here yet']);
+  assert.deepEqual([wayTo(part('cord', 'chain'), s.data).at, wayTo(null).line], [[0, 20], 'Not here yet']);
+  assert.deepEqual(
+    [wayTo(part('crown', 'saw'), s.data).at, wayTo(part('crown', 'saw'), s.data).place],
+    [[0, 3], 'alley'],
+  );
   sane(s);
 }
-// ---- cups open one after the other, legendary parts at the top, everything locked can be opened
+// ---- cups open one after the other, everything locked can be opened
 {
   const s = begin(shop()),
     [a, b, c] = CUPS;
@@ -186,11 +190,11 @@ for (const [core, live] of Object.entries(dreams)) {
   assert.equal(s.cup(a.id, 1).coins, a.coins[1]);
   assert.deepEqual(s.cup(a.id, 3).opens, [b.id]);
   assert.deepEqual(s.cup(a.id, 3).opens, []);
-  assert.ok(s.cup(b.id, 3).unlocked.some((p) => p.rarity === 'legendary'));
+  assert.ok(s.cup(b.id, 3).achievements.some((a) => a.id === 'cup2'));
   assert.ok(s.cup(c.id, 3).unlocked.some((p) => p.id === 'octopus'));
   assert.equal(s.cup('nope', 3).total, 0);
   assert.equal(s.cup(a.id, 9).total, 0);
-  const locks = [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()).filter((p) => p.lock && !['tour', 'riplord'].includes(p.lock)); // prettier-ignore
+  const locks = [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()).filter((p) => p.lock && !['tour', 'riplord', 'way'].includes(p.lock)); // prettier-ignore
   assert.equal(ACHIEVEMENTS.flatMap((q) => q.opens).length, locks.length);
   assert.ok(!locks.some((p) => ['hello', 'regular'].includes(p.lock)), 'nothing is only for people online');
   for (const q of ACHIEVEMENTS)

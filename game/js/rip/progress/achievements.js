@@ -6,6 +6,7 @@ import { LOOKS, PARTS } from '../parts/catalogue.js';
 import { secret } from '../secrets/index.js';
 import { PLACE } from '../tour/cities.js';
 import { DEEDS } from './deeds.js';
+import { wayOf } from './regions.js';
 
 /** from this force on a hit is a really big one: as hard as they get. Three battles in four have one */
 export const BIG = 0.99;
@@ -110,6 +111,8 @@ export function wayTo(p, data) {
   }
   if (p?.lock === 'riplord' && p.given)
     return { line: 'Beat the Riplord there', at: null, name: '', place: p.place, placeName: nameOf(p.place) };
+  const w = wayOf(p, data || {});
+  if (w) return { line: w.line, at: w.need > 1 ? [w.have, w.need] : null, name: '', place: w.region, placeName: nameOf(w.region) }; // prettier-ignore
   const a = p?.lock && achievement(p.lock),
     at = a?.at && data ? a.at(data) : null,
     place = p?.city || '';

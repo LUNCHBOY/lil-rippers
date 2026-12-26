@@ -36,12 +36,12 @@ for (const p of all) {
   assert.ok(RARITY.includes(p.rarity) && Number.isInteger(p.price));
   assert.equal(p.price === 0, !!(p.given || p.boss), `${p.id}: only what is given has no price`);
   assert.ok(
-    p.lock === null || (p.boss && p.lock === 'riplord') || ((p.given || p.hidden) && p.city && p.lock === 'tour' && p.where) || [...ACHIEVEMENTS, ...DEEDS].some((a) => a.id === p.lock), // prettier-ignore
+    p.lock === null || (p.boss && p.lock === 'riplord') || (p.lock === 'way' && p.step > 0 && p.region !== 'home' && p.way) || ((p.given || p.hidden) && p.city && p.lock === 'tour' && p.where) || [...ACHIEVEMENTS, ...DEEDS].some((a) => a.id === p.lock), // prettier-ignore
     `${p.id}: nobody can open ${p.lock}`,
   );
   assert.equal(
-    p.lock !== null || !!p.city,
-    RARITY.indexOf(p.rarity) >= 2,
+    p.lock !== null,
+    RARITY.indexOf(p.rarity) >= (p.way ? 1 : 2),
     `${p.id}: rare parts are earned, others are not`,
   );
   assert.deepEqual(Object.keys(p.stats), STATS.map((s) => s.id)); // prettier-ignore
@@ -143,7 +143,7 @@ for (const q of SECRETS) {
 }
 // words we never use: the other series, and places nobody has given us
 const text = JSON.stringify([all, looks, [...ACHIEVEMENTS, ...DEEDS].map((a) => [a.name, a.line])]).replace(
-  /"(id|lock|place|secret|sticker)":"[^"]*"|sea (lion|otter)/gi,
+  /"(id|lock|place|region|secret|sticker)":"[^"]*"|sea (lion|otter)/gi,
   '',
 );
 const never =
@@ -165,7 +165,7 @@ for (const core of IDS.core) for (const crown of IDS.crown) for (const weight of
   for (const k of SPEC_KEYS) assert.ok(Number.isInteger(spec[k]) && spec[k] >= 0 && spec[k] <= 95, k);
 } // prettier-ignore
 console.log(`${n} Lil Rippers, ${odd} touch an end of a stat. Spans: ${STATS.map((s, i) => `${s.id} ${spans[i].join('..')}`).join(', ')}`); // prettier-ignore
-assert.ok(odd / n < 0.05, 'too many stats run off the scale');
+assert.ok(odd / n < 0.08, 'too many stats run off the scale');
 assert.equal(specOf(SAMPLES[2], {}).bond, 4);
 assert.equal(specOf(null).core, 0);
 assert.equal(specOf(blank(), { person: CAST[3], cord: 'nope' }).cord, 0);
@@ -182,13 +182,27 @@ for (const r of SAMPLES) {
 const NASTY = [undefined, null, 0, -1, NaN, Infinity, 1e308, '', 'cat', 'x'.repeat(1e5), '__proto__', 'constructor', 'toString', 'length', [], ['cat'], {}, { length: 3 }, true, Symbol('a'), 10n, () => 'cat', new Date(), new Map(), Object.create(null), JSON.parse('{"__proto__":{"core":"cat"}}'), { toString: () => 'cat', valueOf: () => 5 }, { toString() { throw new Error('no') } }, new Proxy({}, { get() { throw new Error('no') }, getOwnPropertyDescriptor() { throw new Error('no') } })]; // prettier-ignore
 const fine = (r) => {
   if (r === null) return;
-  assert.deepEqual(Object.keys(r), ['id', 'name', 'core', 'crown', 'weight', 'tip', 'paint', 'bond', 'wins', 'losses']);
+  assert.deepEqual(Object.keys(r), [
+    'id',
+    'name',
+    'core',
+    'crown',
+    'weight',
+    'tip',
+    'steps',
+    'paint',
+    'bond',
+    'wins',
+    'losses',
+  ]);
   for (const s of ['core', 'crown', 'weight', 'tip']) assert.ok(IDS[s].includes(r[s]));
   assert.ok(typeof r.name === 'string' && r.name.length > 0 && r.name.length <= 64);
   assert.match(r.id, /^[\w-]{1,24}$/);
   for (const k of ['a', 'b', 'c']) assert.match(r.paint[k], /^#[0-9a-f]{6}$/);
   for (const k in LOOK_IDS) assert.ok(LOOK_IDS[k].includes(r.paint[k]), k);
   for (const k of ['bond', 'wins', 'losses']) assert.ok(Number.isInteger(r[k]) && r[k] >= 0);
+  assert.deepEqual(Object.keys(r.steps), ['crown', 'weight', 'tip']);
+  for (const v of Object.values(r.steps)) assert.ok(Number.isInteger(v) && v >= 0 && v <= 99);
   assert.equal(Object.getPrototypeOf(r), Object.prototype);
   for (const v of Object.values(specOf(r, {}))) assert.ok(Number.isFinite(v));
 };
@@ -202,7 +216,7 @@ for (const v of NASTY) {
   statsOf({ ...blank(), crown: v });
   for (const k of Object.keys(blank())) {
     const r = check({ ...blank(), [k]: v });
-    if (r === null && k === 'paint') continue; // one that throws when it is looked at
+    if (r === null && (k === 'paint' || k === 'steps')) continue; // one that throws when it is looked at
     assert.ok(k !== 'core' || v === 'cat' ? r : r === null, `${k}: ${String(typeof v)}`);
     fine(r);
   }

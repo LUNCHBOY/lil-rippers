@@ -4,7 +4,8 @@
 //   regionPage(app, T, S, id) -> [left, right, faces]     T: tour(), S: the save. faces: [{ who, to, known, px }] for photo.js, whoever draws them
 import { el, from } from '../../ui/el.js';
 import { itemPic, sticker as look } from '../ui/looks.js';
-import { part, thumb } from '../ui/deps.js';
+import { part, strengthAt, strengthOf, thumb } from '../ui/deps.js';
+import { against, might, own } from '../ui/strength.js';
 import { card } from './cards.js';
 import { isCity, region } from './cities.js';
 import { entryOf } from './creatures.js';
@@ -25,6 +26,12 @@ export function regionPage(app, T, S, id) {
     open = !town || c.open,
     faces = [],
     lord = page.entries.find((e) => e.kind === 'riplord');
+  /** how strong somebody is, beside how strong you are */
+  const mine = strengthOf(S.active?.()),
+    pow = (n) => {
+      const how = against(mine, n);
+      return [el('span.pow', {}, might(n, how.cls)), el('span.you', {}, own(app), how.word ? el('b', {}, how.word) : '')]; // prettier-ignore
+    };
   // ---- who lives here
   const one = (e) => {
     const f = el('span.face'),
@@ -54,7 +61,7 @@ export function regionPage(app, T, S, id) {
       {},
       el('h2', {}, q.name),
       el('p', {}, status === 'soon' ? 'Soon' : (T.why(id)?.line ?? q.line)),
-      el('span.photo', {}, from(open ? card(town ? id : 'home') : pencil(card(id)))),
+      el('span.photo', {}, from(open ? card(town ? id : 'home') : pencil(card(id))), pow(strengthAt(id).at)),
       town ? el('span.inked', {}, c.stamp ? from(stamp(id)) : el('i.empty')) : '',
       el('div.six', {}, ...people),
       town ? finds() : '',
@@ -89,7 +96,7 @@ export function regionPage(app, T, S, id) {
         el('small', {}, town ? `Riplord of ${q.name}` : 'Riplord of the alley'),
         el('b.nm', {}, lord && open ? lord.name : '?'),
         el('p', {}, line || ''),
-        seat ? el('span.theirs', {}, thumb(app.R, seat.ripper, 260), el('b', {}, seat.ripper.name)) : '',
+        seat ? el('span.theirs', {}, thumb(app.R, seat.ripper, 260), el('b', {}, seat.ripper.name), might(strengthOf(seat.ripper, seat), against(mine, strengthOf(seat.ripper, seat)).cls)) : '',
       ),
       el('span.crest', {}, state === 'beaten' ? from(crest(id)) : ''),
     ); // prettier-ignore

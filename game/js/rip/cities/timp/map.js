@@ -4,6 +4,7 @@ import { H } from './beds.js';
 import { SKY } from './look.js';
 import * as P from './plan.js';
 import { land } from './land.js';
+import { cavern } from './cavern.js';
 import { trees } from './nature.js';
 import { water } from './water.js';
 import * as camp from './camp.js';
@@ -31,7 +32,7 @@ const TREES = [
   // on the ledges and round the meadow
   [18.4, 8.8, 'f', 4.2], [18.3, 1.4, 'a', 4.4], [15.4, 13.2, 'f', 5.4], [13.4, 15.0, 'a', 4.8], [16.0, -11.2, 'f', 5.0], [7.0, 12.2, 'f', 4.8], [6.6, -13.2, 'f', 5.2], [6.9, -11.6, 'a', 4.4],
   // on the open slope with the first climb, never so that they hide the camp
-  [18.0, -17.0, 'f', 4.6], [29.6, -16.4, 'a', 5.6], [30.2, -19.4, 'f', 5.4], [18.8, -25.0, 'f', 5.2], [23.6, -25.6, 'a', 5.2], [27.6, -24.6, 'f', 4.8], [13.4, -23.4, 'f', 4.4], [33.0, -18.6, 'a', 6.4], [10.6, -21.4, 'f', 3.8],
+  [18.0, -17.0, 'f', 4.6], [29.6, -16.4, 'a', 5.6], [30.2, -19.4, 'f', 5.4], [18.8, -25.0, 'f', 5.2], [23.6, -25.6, 'a', 5.2], [27.6, -24.6, 'f', 4.8], [13.9, -24.2, 'f', 4.0], [33.0, -18.6, 'a', 6.4], [8.4, -21.0, 'f', 3.6],
   // by the lake they are small and bent
   [-13.4, -10.4, 'f', 3.6], [-14.0, -8.8, 'f', 2.8], [-12.9, 4.6, 'f', 3.0], [-12.8, 11.4, 'f', 3.8], [-11.8, 14.0, 'f', 3.2], [0.8, 14.2, 'f', 3.0], [1.0, -10.2, 'f', 3.4], [7.8, 22.0, 'f', 3.4], [2.6, 22.4, 'f', 2.8],
   // before the gully with the letter, so that one has to go and look
@@ -54,6 +55,7 @@ export const CITY = {
   stand: P.STAND,
   folk: FOLK,
   wade: P.wade,
+  flow: P.flow,
   hide: P.HIDE,
   heroAt: P.HERO_AT,
   riplordAt: P.RIPLORD_AT,
@@ -63,10 +65,12 @@ export const CITY = {
     rock: { label: 'the rock', mat: 'stone', call: false },
     earth: { label: 'the ground', mat: 'pave', call: false },
     snow: { label: 'the snow', mat: 'snow', floor: 'carpet', call: false },
+    cave: { label: 'the wall of the cave', mat: 'stone', call: false },
     log: { label: 'a log', mat: 'wood', call: false },
   },
   items: [
     whole('mountain', land, { cell: '1,1' }),
+    whole('caves', cavern, { cell: '1,1' }),
     far('massif', massif),
     far('valley', valley),
     far('woods', woods),

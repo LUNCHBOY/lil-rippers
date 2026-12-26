@@ -253,11 +253,30 @@ export const OTHERS = [
     },
   },
 ];
+/** looks after the caves, and says little in there, because one hears the drops better. Always has a lamp in the hand: under.js hangs it there */
+export const GUIDE = {
+  id: 'timp-hazel',
+  name: 'Hazel',
+  hand: 'right',
+  moves: 'steady',
+  look: {
+    face: { shape: 'soft', cheeks: 0.5, rest: 'kind', eyes: 'gentle', eyeSize: 1.02, brows: 'soft', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'full', lashes: 0.6, blush: 0.55, creases: 0.3, brow: '#4a3230' }, // prettier-ignore
+    hair: { style: 'bob', color: '#4a3230', color2: '#8a6458' },
+    body: { skin: SKIN.olive, height: 1.69, weight: 0.2, shoulders: 0.1, age: 47 },
+    wear: {
+      hat: { id: 'woolly', colors: { main: '#e07a3a', cuff: '#ffe2a0' } },
+      top: { id: 'rollneck', colors: { main: '#3f8f8a', trim: '#2f746f' } },
+      bottom: { id: 'worker', colors: { main: '#6a5a7a', patch: '#7f6e90', seam: '#524560', cord: '#d9d2c4' } },
+      shoes: boot('#c8643c'),
+      extra: [],
+    },
+  },
+};
 export const FOLK = {
   spot: 'main',
   bowl: true,
   cast: [],
-  people: [...LOCALS, ...OTHERS],
+  people: [...LOCALS, ...OTHERS, GUIDE],
   riplord: RIPLORD,
   rounds: {
     'timp-1': [
@@ -298,6 +317,10 @@ export const FOLK = {
       ['shore', 'photo', 50],
       ['hut-door-2', 'peer', 26],
     ],
+    'timp-hazel': [
+      ['cave-heart', 'idle', 120],
+      ['cave-twigs', 'peer', 30],
+    ],
     'timp-sam': [
       ['watch-5', 'cheer', 50],
       ['shore', 'skip', 40, { run: 1 }],
@@ -316,6 +339,7 @@ export const FOLK = {
     'timp-1': [1.15, 2.4],
     'timp-3': [1.5, 2.9],
     'timp-4': [0.75, 1.1],
+    'timp-hazel': [0.8, 1.3],
     'timp-sam': [1.15, 2.6],
   },
   words: {
@@ -327,6 +351,7 @@ export const FOLK = {
     'timp-dot': [['Hot cocoa! It was cold cocoa.'], ['The boulders sell themselves.'], ['Lock the box. The bears can read.']],
     'timp-otis': [['Eleven strokes, that whole ridge.'], ['You can see my house. Nearly.'], ['Did you sign the book?']],
     'timp-ines': [['My grandparents stood right here.'], ['I will not swim in that. Brr.']],
+    'timp-hazel': [['Listen. That was one drop.'], ['The twigs grow as they please.'], ['It has a heart, this mountain.'], ['The lake is up there, past the swing.']],
     'timp-sam': [['Nine times down the snow!'], ['Sit down and do not brake!'], ['My trousers are frozen.']],
   },
 };

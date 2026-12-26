@@ -4,22 +4,28 @@
 //   LOOKS.topper ..                           patterns, stickers, finishes, trails, toppers (looks.js)
 //   part('crown', 'saw')  part('topper', id)  one of them, a look too, a Riplord's too (`boss: true`). Or undefined
 //   ownable(slot, id)                         could it ever be yours: false for what is a Riplord's
-//   statsOf(ripper)                           the four numbers a player sees, 5 to 95
+//   strengthOf(ripper, how)                   how strong it is, one whole number
+//   statsOf(ripper, how)                      the four numbers a player sees, 5 to 95. They add up to its strength
+//                                             how: { fair: true } as in a cup and against friends, { strength: 230 } brought to that
+//   partsOf(region)                           the parts that come from a region
 //   check(ripper)                             anything from a save or the network goes through this. A clean copy or null, never throws
-//   specOf(ripper, { person, cord })          what the simulation reads: numbers only, always the keys of SPEC_KEYS, in that order
+//   specOf(ripper, { person, cord, ..how })   what the simulation reads: numbers only, always the keys of SPEC_KEYS, in that order
 //
-// stats are differences from 50 in the order power, stamina, speed, weight, and add up to 0: every part is a trade.
+// The stats of a part are what it is like, not how strong it is: power, stamina, speed, weight, they add up to 0, every part is a trade. How
+// strong it is comes from its step, and what opens it and what it costs too: strength.js, nowhere else.
 // How a part feels (teeth, recoil, stealing, how a tip moves, the timing of a cord) is physics and lives in one place, KIND in sim/rules.js,
 // where it can be tuned while playing. The lines here must stay true to it.
 // The rest of it: new.js (five new places), riplords.js, looks.js.
 import { FINISHES, IDS, PATTERNS, STATS, STICKERS, TOPPERS, TRAILS, blank, bondLevel } from '../words.js';
 import { CAST, SIGS } from '../../cast/index.js';
 import { KIND } from '../sim/rules.js';
-import { deed, found, met, only, say, st } from './kinds.js';
+import { deed, found, met, say, st } from './kinds.js';
+import { FAIR, TABLE, origin, priceOf, reckon } from './strength.js';
 import { NEW_CORES, NEW_CROWNS, NEW_TIPS, NEW_WEIGHTS } from './new.js';
 import { BOSS_CORES, BOSS_CROWNS } from './riplords.js';
 import { LOOKS } from './looks.js';
 export { LOOKS };
+export { FAIR, TABLE, among, strengthAt } from './strength.js';
 
 const CROWNS = {
   trio: {
@@ -49,53 +55,38 @@ const CROWNS = {
   saw: {
     name: 'Pizza Cutter',
     line: 'A rim with an edge all the way round.',
-    rarity: 'uncommon',
-    price: 380,
-    lock: null,
     stats: st(8, -8, 6, -6),
   },
   hook: {
     name: 'Can Opener',
     line: 'Good hits steal health.',
-    rarity: 'uncommon',
-    price: 420,
-    lock: null,
     stats: st(0, -4, 10, -6),
   },
   hammer: {
     name: 'Mallet',
     line: 'Hits hard, on the right side. Flies far when hit.',
-    rarity: 'rare',
-    price: 740,
-    lock: 'bouncer',
     stats: st(22, -16, -14, 8),
   },
   wing: {
     name: 'Ceiling Fan',
     line: 'Good hits lift the other one.',
-    rarity: 'rare',
-    price: 700,
-    lock: 'people',
     stats: st(6, -2, 10, -14),
   },
   bramble: {
     name: 'Bramble',
     line: 'Thorns. Hitting it hurts.',
-    rarity: 'epic',
-    price: 1150,
-    lock: 'pieces',
     stats: st(10, -4, 2, -8),
   },
   churro: {
     name: 'Churro',
     line: 'Ridges all round. They rub.',
-    ...only('mexico', 500),
+    city: 'mexico',
     stats: st(6, -6, -2, 2),
   },
   fins: {
     name: 'Surf Fins',
     line: 'Slips under and lifts.',
-    ...only('malibu', 500),
+    city: 'malibu',
     stats: st(2, 2, 8, -12),
   },
 };
@@ -111,9 +102,6 @@ const WEIGHTS = {
   cog: {
     name: 'Cog',
     line: 'More punch. Tires sooner.',
-    rarity: 'uncommon',
-    price: 370,
-    lock: null,
     stats: st(10, -8, -4, 2),
   },
   brick: {
@@ -127,43 +115,34 @@ const WEIGHTS = {
   feather: {
     name: 'Feather',
     line: 'Light and nimble. Flies when it is hit.',
-    rarity: 'uncommon',
-    price: 370,
-    lock: null,
     stats: st(-4, 2, 14, -12),
   },
   halo: {
     name: 'Hula Hoop',
     line: 'Spins the longest. Slow to turn.',
-    rarity: 'rare',
-    price: 680,
-    lock: 'shiny',
     stats: st(-8, 16, -12, 4),
   },
   gyro: {
     name: 'Gyro',
     line: 'Stands itself up after a hit.',
-    rarity: 'legendary',
-    price: 1700,
-    lock: 'cup2',
     stats: st(-12, 8, -6, 10),
   },
   pretzel: {
     name: 'Pretzel',
     line: 'Solid. Hits do not rock it much.',
-    ...only('orem', 500),
+    city: 'orem',
     stats: st(4, -6, -8, 10),
   },
   buoy: {
     name: 'Life Ring',
     line: 'Bobs back up, every time.',
-    ...only('malibu', 500),
+    city: 'malibu',
     stats: st(-6, 4, -2, 4),
   },
   balloon: {
     name: 'Balloon',
     line: 'Hardly there. Floats on and on.',
-    ...only('anatolia', 500),
+    city: 'anatolia',
     stats: st(-10, 10, 12, -12),
   },
 };
@@ -195,51 +174,39 @@ const TIPS = {
   rubber: {
     name: 'Eraser',
     line: 'Steers best. Loses spin sooner.',
-    rarity: 'uncommon',
-    price: 400,
-    lock: null,
     stats: st(2, -10, 4, 4),
   },
   needle: {
     name: 'Needle',
     line: 'Barely moves, hardly tires.',
-    rarity: 'rare',
-    price: 640,
-    lock: 'hair',
     stats: st(-10, 22, -8, -4),
   },
   spring: {
     name: 'Bedspring',
     line: 'Hops. Hits do not throw it as far.',
-    rarity: 'rare',
-    price: 600,
-    lock: 'brave',
     stats: st(4, -4, 10, -10),
   },
   wheel: {
     name: 'Trolley Wheel',
     line: 'Fast and straight. Hates corners.',
-    rarity: 'epic',
-    price: 1050,
-    lock: 'tinker',
     stats: st(12, -10, 10, -12),
   },
   whisk: {
     name: 'Cocoa Whisk',
     line: 'Whirls in curls. Grips well.',
-    ...only('mexico', 500),
+    city: 'mexico',
     stats: st(-2, -6, 8, 0),
   },
   cart: {
     name: 'Cart Wheel',
     line: 'Fast, and always pulls to one side.',
-    ...only('orem', 500),
+    city: 'orem',
     stats: st(6, -4, 8, -10),
   },
   chimney: {
     name: 'Fairy Chimney',
     line: 'Stone with a hat. Stays put.',
-    ...only('anatolia', 500),
+    city: 'anatolia',
     stats: st(-6, 8, -12, 10),
   },
 };
@@ -765,6 +732,26 @@ const FROM = {
     cord: CORDS,
   },
   PLAIN = { finish: 'clay', trail: 'none', topper: 'none' },
+  /** which region a part comes from, and all that follows from it */
+  WORTH = [
+    'common',
+    'uncommon',
+    'uncommon',
+    'uncommon',
+    'rare',
+    'rare',
+    'rare',
+    'epic',
+    'epic',
+    'epic',
+    'epic',
+    'epic',
+  ],
+  place = (slot, id, p) => {
+    if (slot === 'core' || slot === 'cord' || p.boss) return null;
+    const { step, region, way } = origin(slot, id);
+    return { step, region, way, ...(step && { rarity: WORTH[step], price: priceOf(step), lock: 'way' }) };
+  },
   made = (slot, id, index, p) =>
     Object.freeze({
       id,
@@ -773,6 +760,7 @@ const FROM = {
       ...(slot === 'cord' ? { stats: st(0, 0, 0, 0) } : null),
       ...(p.ripper ? { names: [p.ripper] } : null),
       ...p,
+      ...place(slot, id, p),
       ...(p.paint ? { paint: { ...PLAIN, ...p.paint } } : null),
     }),
   // an id that nobody has described yet: there, but nothing one can buy
@@ -807,17 +795,21 @@ export const ownable = (slot, id) => {
   return !!p && !p.boss;
 };
 
-const WORN = ['crown', 'core', 'weight', 'tip'];
-/** what a player sees. Unknown parts count as nothing */
-export function statsOf(r) {
-  const o = {};
-  for (const { id } of STATS) {
-    let n = 50;
-    for (const s of WORN) n += part(s, r?.[s])?.stats[id] || 0;
-    o[id] = Math.max(5, Math.min(95, n));
-  }
-  return o;
-}
+/** the parts of a region, those its people open first */
+export const partsOf = (region) =>
+  Object.values(TABLE.find((q) => q.id === region)?.parts || {}).flatMap((l) => l.map(([slot, id]) => part(slot, id)));
+
+const WORN = ['crown', 'core', 'weight', 'tip'],
+  /** Unknown parts count as nothing. fair goes before everything else: whoever says so means everybody */
+  sumOf = (r, { fair = false, strength = 0 } = {}) =>
+    reckon({
+      parts: Object.fromEntries(WORN.map((s) => [s, part(s, r?.[s])])),
+      steps: r?.steps,
+      bond: bondLevel(r?.bond),
+      strength: fair ? FAIR.strength : strength,
+    });
+export const strengthOf = (r, how) => sumOf(r, how).strength;
+export const statsOf = (r, how) => sumOf(r, how).stats;
 
 // ---- anything from outside
 // Letters of every script, emoji too. Out: control characters, marks that turn the writing round, half characters, and letters that are
@@ -877,6 +869,7 @@ export function check(r) {
       crown: gear('crown'),
       weight: gear('weight'),
       tip: gear('tip'),
+      steps: Object.fromEntries(['crown', 'weight', 'tip'].map((s) => [s, whole(own(own(r, 'steps'), s), 99)])),
       paint: checkPaint(own(r, 'paint'), core.paint),
       bond: whole(own(r, 'bond'), 9999),
       wins: whole(own(r, 'wins'), 999999),
@@ -921,22 +914,19 @@ export const SPEC_KEYS = Object.freeze([
   'shout',
 ]);
 export const SHOUTS = Object.freeze(Object.keys(SIGS));
-/** person: a cast id, one of the cast, or the id of a shout. Bad input gives an ordinary cat, never a broken number */
-/** soft: hits and lasts that much less, for whoever is only just learning */
-export function specOf(ripper, { person, cord, soft = 0 } = {}) {
+/** person: a cast id, one of the cast, or the id of a shout. fair, strength: as in statsOf. Bad input gives an ordinary cat, never a broken number */
+export function specOf(ripper, { person, cord, fair = false, strength = 0 } = {}) {
   const r = check(ripper) || check(blank()),
-    st = statsOf(r),
     at = (slot, id) => Math.max(0, IDS[slot].indexOf(id)),
     sig = SHOUTS.includes(person) ? person : (CAST.find((p) => p.id === (person?.id ?? person)) || CAST[0]).sig;
   return {
-    ...st,
-    ...(soft ? { power: Math.max(5, st.power - soft), weight: Math.max(5, st.weight - soft) } : {}),
+    ...statsOf(r, { fair, strength }),
     crown: at('crown', r.crown),
     core: at('core', r.core),
     disc: at('weight', r.weight),
     tip: at('tip', r.tip),
     cord: at('cord', cord),
-    bond: bondLevel(r.bond),
+    bond: fair ? FAIR.bond : bondLevel(r.bond),
     shout: Math.max(0, SHOUTS.indexOf(sig)),
   };
 }

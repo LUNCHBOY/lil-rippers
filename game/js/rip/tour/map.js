@@ -5,7 +5,8 @@
 // One unit is a hundred-and-sixtieth of the map's width: 1em in the style sheet. Where the map is larger than the window it moves with the focus.
 import { el, from } from '../../ui/el.js';
 import { calm, hands, legend, tall } from '../ui/shell.js';
-import { play } from '../ui/deps.js';
+import { play, strengthAt, strengthOf } from '../ui/deps.js';
+import { against, might, own } from '../ui/strength.js';
 import { CITIES, HOME, PLACE } from './cities.js';
 import { CLOUDS, W, H, aCloud, spot, world } from './world.js';
 import { card } from './cards.js';
@@ -14,6 +15,8 @@ import { stamp, ticket } from './stamps.js';
 import { spinner } from './arrive.js';
 import { DOT, STAR } from './mark.js';
 import { tour } from './index.js';
+import { PLACES } from '../screens.js';
+import { fetchAhead, know } from '../needs.js';
 /** where the middle of each postcard is, in the map's units, and how it lies */
 const AT = {
     home: [590, 150, -2.5],
@@ -48,6 +51,8 @@ export async function map(app, P, { to, go, book }) {
     here = () => (T.at && PLACE[T.at] ? T.at : 'home'),
     at = (id) => spot((PLACE[id] || HOME).at).map((v, i) => v + (APART[id]?.[i] || 0)),
     ids = [...CITIES, 'home'];
+  /** how strong your Lil Ripper is */
+  const mine = strengthOf(app.save?.active?.());
   let sel = '',
     busy = false,
     gone = false,
@@ -120,6 +125,8 @@ export async function map(app, P, { to, go, book }) {
   }
   count();
   put(at(here()));
+  // what belongs to each place you may go to: known before a card is touched
+  know(ids.filter((id) => id !== 'home' && ['open', 'ticket'].includes(state(id))).map((id) => PLACES[id]));
 
   function state(id) {
     return id === 'home' ? 'open' : T.status(id);
@@ -140,6 +147,13 @@ export async function map(app, P, { to, go, book }) {
     if (s !== 'open') pic.append(el('span.pen', {}, from(pencil(card(id)))));
     const w = PLACE[id] && T.why(id);
     b.replaceChildren(pic, el('b.nm', {}, q.name));
+    // how strong they are there, and beside it, when it is the one you are looking at, how strong you are
+    const at = strengthAt(id).at,
+      how = against(mine, at);
+    b.append(
+      el('span.pow', {}, might(at, how.cls)),
+      el('span.you', {}, own(app), how.word ? el('b', {}, how.word) : ''),
+    );
     if (s === 'soon') b.append(el('small', {}, 'Soon'));
     else if (s === 'shut') b.append(el('small', {}, w.need > 1 ? `${w.line}: ${w.n} of ${w.need}` : w.line));
     else if (s === 'ticket') b.append(el('span.tk', {}, from(ticket())));
@@ -147,11 +161,20 @@ export async function map(app, P, { to, go, book }) {
       if (c.stamp) b.append(el('span.st', {}, from(stamp(id))));
       else b.append(dots(c));
     }
-    b.setAttribute('aria-label', [q.name, s === 'soon' ? 'Soon' : s === 'shut' ? w.line : s === 'ticket' ? 'Use a ticket' : c?.stamp ? 'Stamped' : c ? `${c.left} to beat` : ''].filter(Boolean).join(', ')); // prettier-ignore
+    b.setAttribute('aria-label', [q.name, `Strength ${at}`, how.word, s === 'soon' ? 'Soon' : s === 'shut' ? w.line : s === 'ticket' ? 'Use a ticket' : c?.stamp ? 'Stamped' : c ? `${c.left} to beat` : ''].filter(Boolean).join(', ')); // prettier-ignore
+  }
+  let soon = 0;
+  /** the files of that place, before anybody has said Go. later: only when the card is looked at for a moment, a mouse passes over many */
+  function fetchFor(id, later) {
+    clearTimeout(soon);
+    if (id === 'home' || id === here() || !['open', 'ticket'].includes(state(id))) return;
+    if (later) soon = setTimeout(() => !gone && fetchAhead(PLACES[id]), 150);
+    else fetchAhead(PLACES[id]);
   }
   function pick(id) {
     if (busy) return;
     sel = id;
+    fetchFor(id, true);
     for (const k of ids) cards[k].classList.toggle('on', k === id);
     for (const g of over.querySelectorAll('.pin')) g.classList.toggle('on', g.dataset.id === id);
     for (const b of strip.children) b.classList.toggle('on', b.dataset.id === id);
@@ -258,6 +281,7 @@ export async function map(app, P, { to, go, book }) {
       return b.classList.add('no');
     }
     pick(id);
+    fetchFor(id);
     busy = true;
     P.root.classList.add('away');
     const from = here();

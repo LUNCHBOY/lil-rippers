@@ -2,6 +2,7 @@
 //
 //   app.R        the renderer (render.js)            app.scene, app.cam      its scene and camera
 //   app.visit(id, spot = 'main')    be somewhere else: 'home' (a room) or 'alley' (outside). One place is shown at a time. Sets the next four:
+//                                 app.visit(id, spot, true): it stays unseen, whoever asked shows it (roam.js, when everything in it is ready)
 //   app.prepare(id)     builds a place without showing it, so that going there later is quick
 //     app.place    { name, group, sky, room, spots, surf, col, more, dyn, ... } what the place's module gave: its default export, (R, app) => place
 //     app.phys     the place as something solid (Physics)
@@ -75,17 +76,17 @@ app.prepare = (id) =>
       return p;
     })
     .catch((e) => ((places[id] = null), Promise.reject(e))));
-app.visit = async (id, spot = 'main') => {
+app.visit = async (id, spot = 'main', unseen = false) => {
   const p = await app.prepare(id);
   if (app.place !== p) {
     if (app.place) app.place.group.visible = false;
     app.place = p;
     app.phys = p.phys;
-    p.group.visible = true;
+    p.group.visible = !unseen;
     R.setSky(p.sky);
     // home and alley stay, and the city you are in. Another city is let go
     for (const o of CITIES) if (o !== id && places[o] && places[id] && CITIES.includes(id)) forget(o);
-  }
+  } else if (!unseen) p.group.visible = true;
   const c = p.spots[spot] || p.spots.main;
   app.room = c.room || p.room;
   Object.assign(app.square, {

@@ -8,6 +8,7 @@
 //   -40 m  | summit 34.4 steps, goats    bowl, snow      | 10.4  | flowers, creek   | 3.4    | fire, the way you came
 import { spot, paths } from '../kit/plan.js';
 import { H, TRAIL, LAKE, ground, shore, cutAt } from './beds.js';
+import { WALK, POOL, pool, depth, floorAt, air } from './cave.js';
 export { TRAIL };
 const { PI, atan2 } = Math;
 const [Y0, Y1, Y2, Y3, Y4, Y5, Y6, Y7, Y8, Y9, Y10] = H;
@@ -62,6 +63,9 @@ export const STANDS = [
   { id: 'riplord', tag: 'riplord', ...RIPLORD_AT },
   S('watch-4', 'watch', B.x - 1.5, B.z + 2.2, PI - 0.6, Y4),
   S('watch-5', 'watch', B.x + 1.5, B.z + 2.2, PI + 0.6, Y4),
+  // in the caves: where the great stone hangs, and before the twigs
+  { ...S('cave-heart', 'work', -4.3, -47.95, -0.3, floorAt(-4.3, -47.95)) },
+  { ...S('cave-twigs', 'look', 0.4, -37.6, 1.5, floorAt(0.4, -37.6)) },
   // the rest of the mountain, from the bottom to the top
   S('practise-camp', 'practise', 33.6, 8.4, -PI / 2, Y0),
   S('shop-look', 'look', 34.6, 13.6, 0.1, Y0),
@@ -95,6 +99,15 @@ export const walk = (x, z) => {
   const s = STEPS.find((q) => Math.hypot(q.x - x, q.z - z) < 1.3);
   return s ? s.y : ground(x, z);
 };
+/** is that in the caves, as one walks through them */
+const inside = (x, z) => depth(x, floorAt(x, z) + 0.9, z)[0] > (z > -20 ? -1.7 : 0);
+export const under = (x, z) => (inside(x, z) ? floorAt(x, z) : ground(x, z));
+/** Nobody pulls themselves up into the rock behind a wall of the caves: there is no top to it. sim/mover.js asks with a mere spot whether one may stand
+ *  there, and it is told no by being moved. Bodies themselves (they have a mode) are left alone */
+export const flow = (p) => {
+  if (p.mode !== undefined || p.z > -14 || p.x < -12 || p.x > 11 || p.z < -50.5 || p.y < 9 || p.y > 20 || p.y > ground(p.x, p.z) - 0.5) return;
+  if (air(p.x, p.y + 0.9, p.z) > 0.05) p.x += 1;
+};
 /** the way folk walk: the trail in short pieces, and a step aside to where somebody has something to do */
 const P = [],
   L = [],
@@ -114,6 +127,18 @@ const P = [],
       P.push([x, z, walk(x, z)]);
     }
   }
+  // through the mountain, from the meadow to the lake
+  let last = near(...WALK[0]);
+  for (let i = 1; i < WALK.length; i++) {
+    const [a, b] = [WALK[i - 1], WALK[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.7)); // prettier-ignore
+    for (let k = 1; k <= n; k++) {
+      const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; // prettier-ignore
+      L.push([last, P.length]);
+      last = P.length;
+      P.push([x, z, under(x, z)]);
+    }
+  }
+  L.push([last, near(...WALK.at(-1))]);
   for (const [x, z] of [[35.2, 11.4], [27.6, 7.6], [26.8, 10.8], [28.4, 13.6], [-0.5, 5.4], [-5.4, 4.3], [-6.7, 8.0], [-2.0, 11.0]]) {
     const i = near(x, z);
     L.push([i, P.length]);
@@ -122,7 +147,7 @@ const P = [],
 }
 export const PATHS = paths(P, L);
 /** cold water: one gets on slowly in it */
-export const wade = (x, z, y) => ((shore(x, z) < -0.3 && y < LAKE.y - 0.15) || (cutAt(x, z)[0] < -0.2 && cutAt(x, z)[2] === 'bed' && y < cutAt(x, z)[1] + 0.12) ? 0.66 : 1);
+export const wade = (x, z, y) => (z < -40 && y < POOL.y - 0.1 && pool(x, z) < 0 ? 0.66 : (shore(x, z) < -0.3 && y < LAKE.y - 0.15) || (cutAt(x, z)[0] < -0.2 && cutAt(x, z)[2] === 'bed' && y < cutAt(x, z)[1] + 0.12) ? 0.66 : 1);
 export const EDGE = [
   [-31.9, -27], [-24, -30.5], [-11.4, -31], [-11, -40], [-13.6, -48], [-13, -53], [-4, -54], [0.6, -46], [2.4, -36], [4, -30], [14, -28.6], [24, -27.4], [30.4, -24.6], [36, -20.4], [46.4, -19.4], [46.4, 20.6], [24, 21], [20, 23], [8, 25], [-8, 26], [-18, 24.5], [-27.5, 23.4], [-31.9, 22.6],
 ]; // prettier-ignore

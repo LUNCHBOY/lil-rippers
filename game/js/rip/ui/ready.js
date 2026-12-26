@@ -1,7 +1,10 @@
 // Before a battle: against whom, on what ground, and which tip for it. A sheet over the hub, or over the menu while you walk about.
 //   openReady(app, P, o)      P: a page of shell.js. o goes on to the battle: at, spot, onEnd, onLeave
 import { el, btn, pic } from './parts.js';
-import { PARTS, part, partThumb, play, rivals, save, thumb } from './deps.js';
+import { PARTS, part, partThumb, play, rivals, save, strengthOf, thumb } from './deps.js';
+import { against, might } from './strength.js';
+import { from } from '../../ui/el.js';
+import { shout } from '../../ui/shout.js';
 import { ARENAS } from '../words.js';
 import { NAMES } from '../arena/names.js';
 import { thumb as ground } from '../arena/bowl.js';
@@ -56,14 +59,25 @@ export function openReady(app, P, o = {}) {
     toBattle(app, { arena, rival: rivals.dressed(seat, arena), ...o });
   }, '.hot'); // prettier-ignore
   const s = plan.seat,
+    theirs = strengthOf(s.ripper, s),
+    how = against(strengthOf(r), theirs),
     node = el(
       'div.sheet.ready',
       { role: 'dialog', 'aria-label': 'Battle' },
       el(
         'div.vs',
         {},
-        pic(thumb(app.R, s.ripper, 192)),
-        el('span', {}, el('b', {}, s.ripper.name), el('small', {}, s.name)),
+        el('div.one', {}, pic(thumb(app.R, r, 256)), might(strengthOf(r)), el('b', {}, r.name)),
+        from(`<div class="mid">${shout('VS')}</div>`),
+        el(
+          'div.one.two',
+          {},
+          pic(thumb(app.R, s.ripper, 256)),
+          might(theirs, how.cls),
+          el('b', {}, s.ripper.name),
+          el('small', {}, s.name),
+        ),
+        how.word ? el('p.over', {}, how.word) : '',
       ),
       el('div.where', {}, btn('‹', () => flip(-1), '', { 'aria-label': 'Before' }), land, btn('›', () => flip(1), '', { 'aria-label': 'Next' })), // prettier-ignore
       tips,

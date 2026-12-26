@@ -3,6 +3,8 @@
 //   const save = open(store = localStorage)    never throws, also without storage: then it lasts as long as the page (save.kept is false)
 //   save.data        plain data, shape of fresh() below. It stays the same object. Change settings in it freely, then save.touch()
 //   save.find(id), bit(id, i), best(id, value)      what the secrets of a place tell it (secrets/)
+//   save.step(slot, id), improve(slot, id), wear(ripper, slot, id), better(ripper, slot), through(), wayOf(slot, id), news()
+//                    getting stronger: the table at the end of docs/PROGRESSION.md
 //   save.on(f)       f(data, what) after every change, also when another tab made it ('tab'). Returns off()
 //   Everything below returns something plain. { ok: false, why } when it could not be done, never an error.
 import { learnt } from '../cup/rivals.js';
@@ -21,7 +23,10 @@ import {
   ownable,
   part,
   statsOf,
+  strengthOf,
 } from '../parts/catalogue.js';
+import { TOP, isRow, levelOf, prize, toImprove } from '../parts/strength.js';
+import { WAYS, nextOne, through, wayOf } from './regions.js';
 import { ACHIEVEMENTS, BIG, comeback } from './achievements.js';
 import { DREAMS } from './dreams.js';
 import { CUPS } from '../cup/cups.js';
@@ -67,6 +72,9 @@ export const fresh = () => ({
   rippers: [],
   active: '',
   owned: Object.fromEntries([...Object.keys(IDS), ...Object.keys(LOOK_IDS)].map((s) => [s, {}])), // looks too, but not the free ones
+  steps: { crown: {}, weight: {}, tip: {} }, // how often each kind of part was improved: { crown: { trio: 2 } }
+  told: {}, // the parts of a region that have opened and that somebody has been told about: { 'crown.saw': 1 }
+  prized: {}, // whom one has beaten for the first time, by region: { 'mexico.mexico-1': 1 }. It pays once
   cord: 'string',
   achievements: {}, // id: when, ms
   cups: {}, // id: { wins, best: 0 out in round one .. 3 won, played }
@@ -88,6 +96,11 @@ const mineOnly = (paint, owned, was = blank().paint) => {
     has1 = (s, id) => part(s, id)?.free || owned[s][id];
   for (const s in LOOK_IDS) if (!has1(s, o[s])) o[s] = has1(s, was[s]) ? was[s] : LOOK_IDS[s][0];
   return o;
+};
+/** how often what each of them wears was improved. It is kept by kind of part, a Lil Ripper only carries a copy, for the net and for everybody who looks */
+const carry = (r, steps) => {
+  for (const s in GEAR) r.steps[s] = steps[s][r[s]] || 0;
+  return r;
 };
 /** what is remembered about one Lil Ripper besides itself */
 const page = () => ({
@@ -152,6 +165,12 @@ export function tidy(raw) {
       }
       d.owned[slot][GEAR[slot]] = Math.max(d.owned[slot][GEAR[slot]] || 0, used[GEAR[slot]] || 0);
     }
+    for (const slot in GEAR)
+      for (const id in d.owned[slot]) {
+        const n = Math.min(TOP - part(slot, id).step, whole(obj(obj(s.steps)[slot])[id], 99));
+        if (n > 0) d.steps[slot][id] = n;
+      }
+    for (const r of d.rippers) carry(r, d.steps);
     d.owned.core = {};
     for (const r of d.rippers) d.owned.core[r.core] = (d.owned.core[r.core] || 0) + 1;
   } else if (typeof s.who === 'string' && s.who) d.who = checkPerson(s.who);
@@ -167,6 +186,9 @@ export function tidy(raw) {
       (d.cups[k] = { wins: whole(obj(v).wins, 1e6), best: whole(obj(v).best, 3), played: whole(obj(v).played, 1e6) }),
   );
   each(s.met, (k, v) => whole(v) && (d.met[k] = whole(v, 1e6)));
+  const key = (k) => /^[\w-]{1,32}\.[\w-]{1,32}$/.test(k);
+  each(s.told, (k, v) => v && (d.told[k] = 1), key);
+  each(s.prized, (k, v) => v && (d.prized[k] = 1), key);
   each(s.finds, (k, v) => v && (d.finds[k] = num(v, 1e14) || 1), secret);
   each(
     s.bits,
@@ -201,7 +223,7 @@ export function merge(base, mine, theirs, path = '') {
     if (path.startsWith('/bits/')) return mine | theirs;
     if (path.startsWith('/bests/')) return better(path.slice(7), mine, theirs);
     if (
-      /^\/achievements\/|^\/finds\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish)$/.test(
+      /^\/achievements\/|^\/finds\/|^\/told\/|^\/prized\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish)$/.test(
         path,
       )
     )
@@ -410,6 +432,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     const p = part(slot, id);
     if (!p || p.given || p.boss) return false;
     if (p.secret) return !!data.finds[p.secret];
+    if (p.way) return wayOf(p, data).open;
     if (p.hidden) return !!data.tour.cities[p.city]?.found;
     return !p.lock || !!data.achievements[p.lock];
   };
@@ -433,7 +456,46 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   /** may it be polished now */
   save.canCare = (id) => !!data.diary[id]?.polish && !!of(id);
 
+  // ---- how strong
+  save.through = () => through(data);
+  /** what opens a part of a region, or null */
+  save.wayOf = (slot, id) => wayOf(part(slot, id), data);
+  /** a copy with that part in it, as good as yours is. Without the improvements of the one it takes out */
+  save.wear = (r, slot, id) => ({ ...r, [slot]: id, ...(GEAR[slot] && { steps: { ...r.steps, [slot]: data.steps[slot][id] || 0 } }) }); // prettier-ignore
+  /** a copy with one more improvement there */
+  save.better = (r, slot) => ({ ...r, steps: { ...r.steps, [slot]: (r.steps?.[slot] || 0) + 1 } });
+  /** how far a part has been improved, and what stops the next time: '' nothing, 'missing' 'top' 'region' 'coins' */
+  save.step = (slot, id) => {
+    const p = GEAR[slot] && part(slot, id);
+    if (!p || p.boss) return { step: 0, of: 0, level: 0, price: 0, why: 'missing', region: '' };
+    const step = data.steps[slot][id] || 0,
+      level = levelOf(p.step, step),
+      top = level >= TOP,
+      price = top ? 0 : toImprove(level + 1),
+      why = !save.owned(slot, id) ? 'missing' : top ? 'top' : level >= through(data) ? 'region' : data.coins < price ? 'coins' : ''; // prettier-ignore
+    return { step, of: TOP - p.step, level, price, why, region: why === 'region' ? nextOne(data) : '' };
+  };
+
   // ---- changing
+  save.improve = (slot, id) => {
+    const { why, price } = save.step(slot, id);
+    if (!why) {
+      data.coins -= price;
+      data.stats.spent += price;
+      data.steps[slot][id] = (data.steps[slot][id] || 0) + 1;
+      for (const r of data.rippers) carry(r, data.steps);
+      save.touch('improve');
+    }
+    const { step, level } = save.step(slot, id);
+    return { ok: !why, why, step, level };
+  };
+  /** what has opened since somebody last asked, and is not yours. It is told once */
+  save.news = () => {
+    const l = WAYS.filter((p) => !data.told[p.slot + '.' + p.id] && save.unlocked(p.slot, p.id));
+    for (const p of l) data.told[p.slot + '.' + p.id] = 1;
+    if (l.length) save.touch('news');
+    return l.filter((p) => !save.owned(p.slot, p.id));
+  };
   const add = (slot, id, n = 1) => (data.owned[slot][id] = (data.owned[slot][id] || 0) + n);
   /** a new Lil Ripper with ordinary gear of its own */
   function make(core, like = {}) {
@@ -451,7 +513,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     while (of(r.id)) r.id = newId();
     add('core', core);
     for (const s in GEAR) add(s, GEAR[s]);
-    data.rippers.push(r);
+    data.rippers.push(carry(r, data.steps));
     data.diary[r.id] = page();
     return of(r.id);
   }
@@ -515,8 +577,10 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       const by = data.rippers.find((q) => q[slot] === partId);
       if (!swap) return { ok: false, why: 'used', by: by.id };
       by[slot] = r[slot];
+      carry(by, data.steps);
     }
     r[slot] = partId;
+    carry(r, data.steps);
     save.touch('fit');
     return { ok: true, why: '' };
   };
@@ -628,7 +692,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
         gifts.push(make(id));
     return { achievements, unlocked: achievements.flatMap((a) => a.opens).filter((p) => !p.given), gifts };
   }
-  const nothing = (r) => ({ coins: 0, total: 0, lines: [], bond: { from: r?.bond || 0, to: r?.bond || 0, level: bondLevel(r?.bond), opened: null }, achievements: [], unlocked: [], gifts: [], dream: null }); // prettier-ignore
+  const nothing = (r) => ({ coins: 0, total: 0, lines: [], bond: { from: r?.bond || 0, to: r?.bond || 0, level: bondLevel(r?.bond), opened: null }, strength: { from: strengthOf(r), to: strengthOf(r) }, achievements: [], unlocked: [], gifts: [], dream: null }); // prettier-ignore
   const sum = (won) => won.achievements.reduce((n, a) => n + a.reward, 0);
 
   /** polishing, once after each battle. Rewards like a battle, with { ok, why: 'clean' } */
@@ -636,7 +700,8 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     const r = of(id);
     if (!r) return { ok: false, why: 'unknown', ...nothing() };
     if (!data.diary[id].polish) return { ok: false, why: 'clean', ...nothing(r) };
-    const from = r.bond;
+    const from = r.bond,
+      was = strengthOf(r);
     data.diary[id].polish = 0;
     data.stats.polishes++;
     love(r, LOVE.polish);
@@ -644,7 +709,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     if (dream) love(r, LOVE.dream);
     const won = award(null);
     save.touch('care');
-    return { ok: true, why: '', coins: 0, total: sum(won), lines: [], bond: bondOf(r, from), ...won, dream };
+    return { ok: true, why: '', coins: 0, total: sum(won), lines: [], bond: bondOf(r, from), strength: { from: was, to: strengthOf(r) }, ...won, dream }; // prettier-ignore
   };
 
   /** the result as stage gives it, with every field there and sensible */
@@ -699,6 +764,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     const r = read(result),
       { won, stats: s, me } = r,
       from = mine.bond,
+      was = strengthOf(mine),
       diary = data.diary[mine.id],
       they = obj(r.seats[1 - me]),
       other = check(they.ripper),
@@ -727,11 +793,16 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     if (won && typeof they.person === 'string' && they.person === checkPerson(they.person)) data.met[they.person] = (data.met[they.person] || 0) + 1; // prettier-ignore
     diary.polish = 1;
     note(data, r, mine);
-    // coins
+    // coins. The first time one beats somebody of a region it pays more, the further on the more
+    const whom = obj(they.person).id ?? they.person,
+      key = isRow(they.region) && /^[\w-]{1,32}$/.test(whom) ? `${they.region}.${whom}` : '',
+      first = won && !r.online && !!key && !data.prized[key];
+    if (first) data.prized[key] = 1;
     const P = PAY.style,
       back = comeback(r),
       lines = [
         [won ? 'Win' : 'Battle', won ? PAY.win : PAY.lose],
+        ['First win', first ? prize(they.region) : 0],
         ['Perfect block', Math.min(P.guards, s.perfectGuards) * P.guard],
         ['Perfect rip', Math.min(5, s.perfectRips) * P.rip],
         ['Ring out', outs * P.finish],
@@ -769,7 +840,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     love(mine, n);
     const got = award(r);
     save.touch('battle');
-    return { coins, total: coins + sum(got), lines, bond: bondOf(mine, from), ...got, dream };
+    return { coins, total: coins + sum(got), lines, bond: bondOf(mine, from), strength: { from: was, to: strengthOf(mine) }, ...got, dream }; // prettier-ignore
   };
   /** When a cup is over for you. place: 0 out in round one, 1 out in the semi-final, 2 lost the final, 3 won. Rewards, and opens: ids of cups this opened */
   save.cup = (id, place, ripperId = data.active) => {
@@ -778,6 +849,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     if (!c || ![0, 1, 2, 3].includes(place) || !r) return { ...nothing(r), opens: [] };
     const q = (data.cups[id] ||= { wins: 0, best: 0, played: 0 }),
       from = r.bond,
+      was = strengthOf(r),
       coins = c.coins[place],
       firstWin = place === 3 && !q.wins;
     q.played++;
@@ -794,7 +866,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     const won = award(null, { id, place, ripper: r });
     noteCup(data);
     save.touch('cup');
-    return { coins, total: coins + sum(won), lines: [{ name: c.name, coins }], bond: bondOf(r, from), ...won, dream: null, opens: firstWin ? CUPS.filter((k) => k.needs === id).map((k) => k.id) : [] }; // prettier-ignore
+    return { coins, total: coins + sum(won), lines: [{ name: c.name, coins }], bond: bondOf(r, from), strength: { from: was, to: strengthOf(r) }, ...won, dream: null, opens: firstWin ? CUPS.filter((k) => k.needs === id).map((k) => k.id) : [] }; // prettier-ignore
   };
   save.cupOpen = (id) => {
     const c = CUPS.find((q) => q.id === id);

@@ -6,6 +6,7 @@ import { shout } from '../../ui/shout.js';
 import { codeEntry, pingBars } from '../../ui/lobby.js';
 import { shell } from '../ui/shell.js';
 import { PARTS, part, partThumb, play, save, statsOf, thumb } from '../ui/deps.js';
+import { equal } from '../ui/strength.js';
 import { pic, stats } from '../ui/parts.js';
 import { faces } from '../ui/people.js';
 import { personOf } from '../../cast/index.js';
@@ -27,6 +28,8 @@ import { enter as befriend, goTo, wants } from './friends.js';
 import { townOf } from '../folk/town.js';
 import { wipe } from '../roam/wipe.js';
 export { friends, onFriends, goTo, ask, asked, wants, watch } from './friends.js';
+/** in a cup everybody is equally strong, so that is what the numbers say */
+const FAIR = { fair: true };
 const KEEP = 'rip-room', // in this tab only: which room, and what proves that we are who we were
   ASKED = 'rip-asked', // in this tab only: the room of the link somebody came with, who has to make a Lil Ripper first
   HERE = /^(localhost|127\.0\.0\.1|\[::1\])$/,
@@ -591,6 +594,7 @@ export default (app) => {
       said ? el('p.nsaid.slab', { role: 'status' }, said) : null,
       el('ul.nline', {}, row.map(tile), free),
       el('div.nset', {}, how),
+      equal(),
       el('div.ngo', {}, buttons()),
       el('div.nout', {}, btn('.txt', 'Walk', () => walk(), { data: { k: 'walk' } }), btn('.txt', 'Box', toBox, { data: { k: 'box' } }), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })), // prettier-ignore
     );
@@ -767,7 +771,7 @@ export default (app) => {
       });
       words.replaceChildren(el('b', {}, p.name), ' ', p.line || '');
       const r = { ...me, ...w };
-      info.replaceChildren(slot === 'cord' ? '' : stats(statsOf({ ...r, [slot]: look }), look === w[slot] ? null : statsOf(r))); // prettier-ignore
+      info.replaceChildren(slot === 'cord' ? '' : stats(statsOf(S.wear(r, slot, look), FAIR), look === w[slot] ? null : statsOf(r, FAIR))); // prettier-ignore
     }
     n.append(
       el('div.nwhere', {}, copy(bowl(app.R, room.arena, 320)), el('span', {}, el('b', {}, g.name), el('small', {}, g.line)), el('b.ntime', { role: 'timer', data: { left: '' } })), // prettier-ignore

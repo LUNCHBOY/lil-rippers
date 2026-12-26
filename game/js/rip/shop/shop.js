@@ -3,8 +3,10 @@
 //   app.go('shop', { slot, id, back: 'hub' })     opens at a shelf or a part. back: the screen the door leads to
 import { clamp } from '../../util.js';
 import { shell, legend, calm } from '../ui/shell.js';
-import { el, btn, from, purse, stats, esc } from '../ui/parts.js';
+import { el, btn, from, purse, esc } from '../ui/parts.js';
 import { coin } from '../../ui/shapes.js';
+import { gauge, pips } from '../ui/strength.js';
+import { region } from '../tour/cities.js';
 import { RARITY, blank } from '../words.js';
 import { define, T } from '../../tuning.js';
 import {
@@ -253,6 +255,8 @@ export default (app) => {
           'aria-label': dark ? `Hidden. ${wayTo(p, d).line}` : `${p.name}, ${st === 'owned' ? 'yours' : p.price}`,
         });
       b.append(picture(p, dark, sheet && ((e) => pin(sheet, p, e))));
+      const lv = !dark && !isLook(p) && S.step(p.slot, p.id).level;
+      if (lv) b.append(el('b.lv', { 'aria-hidden': 'true' }, String(lv)));
       if (!small) b.append(from(`<i class="${st === 'coins' ? 'poor' : ''}">${p.price}</i>`));
       if (fresh.includes(p) && shelf !== 'new') b.append(el('em', {}, 'New'));
       else if (st === 'owned') b.append(el('u', { 'aria-hidden': 'true' }));
@@ -327,6 +331,9 @@ export default (app) => {
         from(`<div>${chip(p.rarity)}</div>`),
         el('p', {}, p.line),
       );
+      // how good it is, in studs, and where it is from
+      const lv = S.step(p.slot, p.id);
+      if (lv.of) n.push(el('p.lvl', {}, pips(lv.level, lv.level - lv.step + lv.of, S.through()), p.step && p.region ? el('span', {}, region(p.region)?.name || '') : '')); // prettier-ignore
       if (p.slot === 'core')
         n.push(
           from(`<dl class="moves"><dt>Trait</dt><dd>${esc(p.trait.name)}</dd><dt>Special</dt><dd>${esc(p.special.name)}</dd><dt>Full special</dt><dd>${esc(p.signature.name)}</dd></dl>`), // prettier-ignore
@@ -334,7 +341,7 @@ export default (app) => {
       const c = compare(statsOf, mine, p, blank());
       if (c) {
         if (c.was) n.push(el('p.on', {}, 'On ', el('b', {}, mine.name)));
-        n.push(stats(c.now, c.was));
+        n.push(c.was ? gauge(S.wear(mine, p.slot, p.id), mine) : gauge({ ...blank(), [p.slot]: p.id }));
       } else
         n.push(
           from(
@@ -602,7 +609,7 @@ export default (app) => {
     show.bump(7);
     caps.burst();
     pom.act('clap', say('fit'));
-    ui.card.replaceChildren(el('p.on', {}, 'Fitted'), el('h2', {}, S.active().name), stats(statsOf(S.active())), el('div.do', {}, btn('Keep looking', end, '.hot'))); // prettier-ignore
+    ui.card.replaceChildren(el('p.on', {}, 'Fitted'), el('h2', {}, S.active().name), gauge(S.active()), el('div.do', {}, btn('Keep looking', end, '.hot'))); // prettier-ignore
     ui.card.querySelector('button').focus();
   }
   /** somebody new. It has a name already, change it or not */
@@ -621,7 +628,7 @@ export default (app) => {
         caps.burst();
         pom.act('clap', `${n}!`);
         const take = btn('Take along', () => (S.use?.(ripper.id), play('equip'), end()), '.hot.big');
-        ui.card.replaceChildren(el('p.on', {}, 'New'), el('h2', {}, n), stats(statsOf(ripper)), el('div.do', {}, take, btn('To the box', end))); // prettier-ignore
+        ui.card.replaceChildren(el('p.on', {}, 'New'), el('h2', {}, n), gauge(ripper), el('div.do', {}, take, btn('To the box', end))); // prettier-ignore
         take.focus();
       };
     i.onkeydown = (e) => {

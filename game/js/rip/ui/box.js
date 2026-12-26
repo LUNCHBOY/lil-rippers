@@ -1,11 +1,12 @@
 // Every Lil Ripper you own, in its box: foam with a place for each, stickers in the lid for what you have done, room for more.
 import { THREE } from '../../render.js';
-import { el, btn, bond, stats, headline } from './parts.js';
+import { el, btn, bond, headline } from './parts.js';
 import { shell, tall, calm } from './shell.js';
 import { Booth } from './people.js';
 import { makeCase, COLS, ROWS } from './things.js';
 import { COLOURS, lookList } from './logic.js';
-import { ACHIEVEMENTS, RipperMesh, part, play, save, statsOf } from './deps.js';
+import { ACHIEVEMENTS, RipperMesh, part, play, save, strengthOf } from './deps.js';
+import { gauge, might } from './strength.js';
 import { BOND, STICKERS, bondLevel } from '../words.js';
 import { damp } from '../../util.js';
 
@@ -62,6 +63,7 @@ export default (app) => {
         type: 'button',
         'aria-label': r ? r.name : 'Empty',
       });
+      if (r) w.b.append(might(strengthOf(r)));
       w.b.onfocus = w.b.onpointerenter = () => look(k);
       w.b.onclick = () => (
         look(k), r ? P.focus(sheet.querySelector('button')) : app.go(list.length ? 'shop' : 'start')
@@ -109,7 +111,7 @@ export default (app) => {
     sheet.replaceChildren(
       headline(r.name),
       el('div.line', {}, bond(r.bond), el('span.record', { 'aria-label': `${r.wins} won, ${r.losses} lost` }, el('b', {}, `${r.wins}/${r.wins + r.losses}`), ' won')), // prettier-ignore
-      stats(statsOf(r)),
+      gauge(r),
       moveList(r),
       dreamLine(r) || '',
       el('div.go', {}, bench, use),

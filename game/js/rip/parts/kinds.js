@@ -9,7 +9,5 @@ export const met = (city, where) => ({ rarity: 'rare', price: 0, lock: 'tour', g
 export const found = (city, price, where) => ({ rarity: 'rare', price, lock: 'tour', hidden: true, city, where });
 /** for a great deed. `lock` is its achievement. Given, never sold */
 export const deed = (id) => ({ rarity: 'epic', price: 0, lock: id, given: true });
-/** sold at the stand of one city and nowhere else */
-export const only = (city, price) => ({ rarity: 'rare', price, lock: null, city });
 /** belongs to the Riplord of a place. Good in a battle and over the net. Never sold, given, owned or shown as missing */
 export const boss = (place) => ({ rarity: 'legendary', price: 0, lock: 'riplord', boss: true, place });

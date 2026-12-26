@@ -8,7 +8,7 @@
 // file the room uses, all of rip/sim among them, and writes it into the page it hands out (<meta name="rules">). So it is as old as the page:
 // asking for it later would give an old page the number of the new rules. From another server it is missing, and the first half has to do.
 import { T, GROUPS } from '../../tuning.js';
-import { PARTS, SPEC_KEYS, SHOUTS, specOf } from '../parts/catalogue.js';
+import { FAIR, PARTS, SPEC_KEYS, SHOUTS, specOf } from '../parts/catalogue.js';
 import * as WORDS from '../words.js';
 import { Battle, PHASE } from '../sim/battle.js';
 import { Bot } from '../cup/bot.js';
@@ -49,14 +49,14 @@ export function print() {
       .sort()
       .map((g) => [g, Object.entries(T[g]).sort(([a], [b]) => (a < b ? -1 : 1))]);
   let h = hashText(
-    JSON.stringify([PROTO, WORDS, SPEC_KEYS, SHOUTS, stats, RIVALS, GROUND, tuned, CUPS.map((c) => [c.id, c.arenas]), ARENAS.map((a) => [a, ground(shapeOf(a))])]), // prettier-ignore
+    JSON.stringify([PROTO, WORDS, SPEC_KEYS, SHOUTS, FAIR, stats, RIVALS, GROUND, tuned, CUPS.map((c) => [c.id, c.arenas]), ARENAS.map((a) => [a, ground(shapeOf(a))])]), // prettier-ignore
   );
   for (const [n, arena] of ARENAS.entries()) {
     const b = new Battle({
         seed: 77 + n,
         arena,
         specs: [1 + (n % 2), 2 - (n % 2)].map((i) =>
-          specOf({ ...SAMPLES[i], bond: 145 }, { person: 'p0' + (i + 3), cord: 'zip' }),
+          specOf({ ...SAMPLES[i], bond: 145 }, { person: 'p0' + (i + 3), cord: 'zip', fair: true }),
         ),
         rules: { toWin: 3 },
       }),

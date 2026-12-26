@@ -41,9 +41,17 @@ async function level() {
   }
   const made = doc.items.map(make), place = placeOf(doc, made); // prettier-ignore
   place.holds = made.flatMap((o) => o.holds || []);
-  Object.assign(place, { spawn: C.spawn, edge: C.edge, low: C.low });
+  Object.assign(place, { spawn: C.spawn, edge: C.edge, low: C.low, flow: C.flow });
   if (surf) place.surf = surf;
   const outs = made.map((o) => [o.item.id, o]);
+  // the caves are drawn by cavelight.js, not with the rest of the mountain
+  if (id === 'timp') {
+    const { shapes } = await import('../game/js/rip/cities/timp/cavern.js'),
+      it = shapes();
+    let r;
+    while (!(r = it.next()).done);
+    r.value.forEach((b, k) => outs.push(['cave ' + k, { geo: { 'near|cave': { p: b.p, n: b.n, c: b.p.map(() => 0.5), i: b.i } } }]));
+  }
   if (id === 'malibu') {
     // the sand and the sea are one sheet of their own (sea.js, needs a page)
     const { sandAt } = await import('../game/js/rip/cities/malibu/ground.js'), g = { p: [], n: [], c: [], i: [] }; // prettier-ignore

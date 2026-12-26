@@ -4,7 +4,7 @@
 //   RIVALS                       [{ id, person, ripper, cord, skill, style, says, at: [×3] }]     as they are in the first cup: an entry can sit down
 //                                at a bowl as it is. `at` has all three cups
 //   casual(personId)            the same, ready for a seat, for a battle outside a cup: from very easy to hard, and with parts to match
-//   forFun(seat, hand)          the seat for a battle for fun: { ...seat, skill, gentle }, as good as suits whoever sits opposite, and never better
+//   forFun(seat, hand, under)   the seat for a battle for fun: { ...seat, skill, gentle }, as good as suits whoever sits opposite, and never better
 //                                than they are. hand 0..100: how well that person has done lately. 0: new, meets somebody who lets them win
 //   learnt(hand, won)            the hand after one more battle: a win a little up, a loss further down. Nobody is ever told
 //   dressed(seat, arena)         the seat as it goes into that arena: another tip when theirs is a bad idea there. The same seat if nothing changes
@@ -13,6 +13,7 @@
 //   says(personId, when, n)      when: 'hi' before a battle for fun (the hard ones say so), 'cup' before one in a cup, 'won' and 'lost' after. n picks one, the same on every computer
 //   STYLES                       what the five ways of playing are called
 import { blank } from '../words.js';
+import { FAR, OVER, strengthAt } from '../parts/strength.js';
 export const STYLES = {
   pusher: 'Pusher', // leans in early and stays on it, until it scrapes
   rusher: 'Rusher', // straight at you, again and again
@@ -33,7 +34,7 @@ const R = (id, core, name, style, skill, [a, b, c, pattern, sticker], gear, cord
     const [crown, weight, tip] = g.split(' ');
     return {
       person: id,
-      ripper: { id: 'cup-' + id, name, core, crown, weight, tip, paint: { a, b, c, pattern, sticker, finish: 'clay', trail: 'none', topper: 'none' }, bond: bond(i, skill[i]), wins: 0, losses: 0 }, // prettier-ignore
+      ripper: { id: 'cup-' + id, name, core, crown, weight, tip, steps: { crown: 0, weight: 0, tip: 0 }, paint: { a, b, c, pattern, sticker, finish: 'clay', trail: 'none', topper: 'none' }, bond: bond(i, skill[i]), wins: 0, losses: 0 }, // prettier-ignore
       cord: cord.split(' ')[i],
       skill: skill[i] + (i ? 0 : 0.08), // the First Cup
       style,
@@ -115,12 +116,20 @@ export function casual(id) {
   if (skill < HARD) q.ripper.bond = Math.min(q.ripper.bond, 30);
   return q;
 }
-/** at home, where everybody begins: the same people and the same Lil Rippers to look at, but with the parts of a first one, a little softer still, and
+/** at home, where everybody begins: the same people and the same Lil Rippers to look at, but with the parts of a first one and as strong as one, and
  *  they half play about. Whoever wins there a lot does not make them stronger, nor anybody outside (progress/save.js) */
 export function atHome(id) {
   const q = casual(id),
     { crown, weight, tip } = blank();
-  return { ...q, ripper: { ...q.ripper, crown, weight, tip, bond: 0 }, skill: 0.1, gentle: 0.6, soft: 6 };
+  return {
+    ...q,
+    ripper: { ...q.ripper, crown, weight, tip, bond: 0 },
+    skill: 0.1,
+    gentle: 0.6,
+    soft: 1,
+    strength: strengthAt('home').at,
+    region: 'home',
+  };
 }
 /** from here on somebody is known to be hard, and stays so for whoever wants that */
 export const HARD = 0.54;
@@ -128,12 +137,14 @@ const WIN = 12, // a win makes the next one this much harder
   LOSS = 12, // and a loss this much easier. So it settles where half of them are won
   PLAY = 40; // up to here they still play about
 export const learnt = (hand, won) => Math.min(100, Math.max(0, (hand || 0) + (won ? WIN : -LOSS)));
-export function forFun(seat, hand = 0) {
+/** under: how much weaker the Lil Ripper opposite is. Up to OVER nothing changes, from FAR on nobody is kind any more: then it is strength that is missing */
+export function forFun(seat, hand = 0, under = 0) {
   const own = seat.skill ?? 0.2,
-    h = Math.min(100, Math.max(0, hand || 0));
+    h = Math.min(100, Math.max(0, hand || 0)),
+    kind = Math.min(1, Math.max(0, (FAR - (under || 0)) / (FAR - OVER)));
   if (own >= HARD) return { ...seat, skill: own, gentle: 0 };
   // first they play about less and less, then they get better, until they are themselves
-  return { ...seat, skill: own * (0.6 + 0.4 * Math.max(0, (h - PLAY / 2) / (100 - PLAY / 2))), gentle: 0.7 * Math.max(0, 1 - h / PLAY) * (1 - 1.1 * own) }; // prettier-ignore
+  return { ...seat, skill: own * (1 - 0.4 * kind * Math.min(1, 1 - (h - PLAY / 2) / (100 - PLAY / 2))), gentle: 0.7 * kind * Math.max(0, 1 - h / PLAY) * (1 - 1.1 * own) }; // prettier-ignore
 }
 // whoever is hard says so, with a wink, so that everybody knows whom they choose
 const WINK = {

@@ -28,8 +28,9 @@ export class Hint {
     this.learned[k] = (this.learned[k] || 0) + 1;
     return true;
   }
-  show(what, text = '', device = 'keys') {
-    const key = what ? what + text + device + this.known(what) : '';
+  /** with: what to show beside it, made by this.beside(with) only when it changes */
+  show(what, text = '', device = 'keys', with_ = '') {
+    const key = what ? what + text + device + this.known(what) + with_ : '';
     if (key === this.key) return;
     this.key = key;
     const w = this.word;
@@ -40,5 +41,6 @@ export class Hint {
     const pad = device === 'pad',
       cap = this.known(what) && text ? '' : device === 'touch' ? '' : draw(`<kbd>${SHOW[what][+pad]}</kbd>`, pad ? 'pad' : 'keys'); // prettier-ignore
     w.innerHTML = cap + `<b>${esc(text)}</b>`;
+    if (with_) w.append(this.beside?.(with_) || '');
   }
 }

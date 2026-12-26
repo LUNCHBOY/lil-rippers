@@ -89,8 +89,7 @@ export const SLOPE = { a: [-3.7, -32.6, H[6]], d: [-0.2, -0.98], l: 16.6 };
 }
 /** x, z as metres up the slope and metres to the right as one looks up */
 export const slopeAt = (x, z) => { const { a, d } = SLOPE; return [(x - a[0]) * d[0] + (z - a[1]) * d[1], (z - a[1]) * d[0] - (x - a[0]) * d[1]]; }; // prettier-ignore
-/** How high it is u metres from its foot. Its long part is steeper than 42 degrees on purpose: on ground a little less steep somebody who jumps
- *  while they run up sinks into it (sim/mover.js pushes a body out sideways only from there on) */
+/** How high it is u metres from its foot: a gentle start, and then as steep as one can still run up */
 const rise = (u) => (u < 3.2 ? 0.38 * u + 0.05 * u * u : u < 15 ? 1.728 + 0.95 * (u - 3.2) : 12.938 + 0.414 * (u - 15));
 /** half its width there, to the side k */
 const half = (u, k) => 5.0 + 0.8 * sin(u * 0.62 + k * 1.4) + 0.45 * sin(u * 1.7 + k * 2.6);
@@ -156,11 +155,14 @@ export const CREEK = {
   low: [1.15, [25, -6.2, -0.5], [30, -6.9, -0.5], [36, -5.4, -0.5], [42, -6.6, -0.5], [49, -6, -0.5]],
 };
 const along = (L, x, z) => { const [d, i, u] = onLine(L, x, z); return [d, L[i][2] + (L[i + 1][2] - L[i][2]) * u]; }; // prettier-ignore
+/** the short steep way off it to the mouth of the caves, [x, z, y]: three legs over loose stones, and a level place at the top */
+export const SCRAMBLE = [[12.8, -19.1, 6.9], [10.4, -20.2, 7.95], [12.9, -21.7, 9.1], [11.4, -23.0, 10.1], [10.1, -23.28, 10.45]]; // prettier-ignore
+const LEGS = [TRAIL, SCRAMBLE].flatMap((L) => L.slice(1).map((b, i) => [L[i], b]));
 /** how far it is to the trail, and its height there; null when it is more than 3 m away. Inside a bend its two sides melt into each other */
 const NEAR = new Map();
 const REACH = 3.2, Q = (x, z) => floor(x / 4) * 1000 + floor(z / 4); // prettier-ignore
-for (let i = 0; i < TRAIL.length - 1; i++) {
-  const [a, b] = [TRAIL[i], TRAIL[i + 1]];
+for (let i = 0; i < LEGS.length; i++) {
+  const [a, b] = LEGS[i];
   for (let u = floor((min(a[0], b[0]) - REACH) / 4); u <= floor((max(a[0], b[0]) + REACH) / 4); u++)
     for (let v = floor((min(a[1], b[1]) - REACH) / 4); v <= floor((max(a[1], b[1]) + REACH) / 4); v++) {
       const k = u * 1000 + v;
@@ -174,7 +176,7 @@ export function trailAt(x, z) {
     y = 0,
     n = 0;
   for (const i of L) {
-    const a = TRAIL[i], b = TRAIL[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), e = hypot(a[0] + dx * t - x, a[1] + dz * t - z); // prettier-ignore
+    const [a, b] = LEGS[i], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), e = hypot(a[0] + dx * t - x, a[1] + dz * t - z); // prettier-ignore
     if (e >= REACH) continue;
     const w = ((REACH - e) / (e + 0.06)) ** 3;
     y += w * (a[2] + (b[2] - a[2]) * t), (n += w);

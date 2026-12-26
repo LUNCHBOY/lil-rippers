@@ -4,7 +4,8 @@
 //   stand(app, P, { city, done() })       P: the shell
 import { el } from '../../ui/el.js';
 import { btn, purse } from '../ui/parts.js';
-import { PARTS, part, partThumb, play, save } from '../ui/deps.js';
+import { PARTS, part, partThumb, play, save, strengthOf } from '../ui/deps.js';
+import { might } from '../ui/strength.js';
 import { isLook, itemPic } from '../ui/looks.js';
 import { at as secretsOf } from '../secrets/index.js';
 import { PLACE } from './cities.js';
@@ -21,6 +22,8 @@ export const opened = (city, S) =>
 export function stand(app, P, { city, done, things }) {
   const S = save(app);
   things ||= [...goods(city), ...opened(city, S)];
+  /** something here has to be done for it first */
+  const shut = (p) => !S.owned(p.slot, p.id) && !S.unlocked(p.slot, p.id);
   const q = PLACE[city],
     money = el('div.tmoney'),
     say = el('p.tline'),
@@ -29,19 +32,31 @@ export function stand(app, P, { city, done, things }) {
     back = btn('Back', () => P.back(), '.txt.tback'),
     node = el('section.pg.tstand', { 'aria-label': `The stand in ${q.name}` }, awn, money, shelf, el('i.tcounter'), say, back); // prettier-ignore
   const cards = things.map((p) => {
-    const b = el('button.bare.tware', { type: 'button', onfocus: () => pick(p), onpointerenter: () => pick(p), onclick: () => buy(p) }, isLook(p.slot) ? itemPic(app.R, p.slot, p.id, { px: 320 }) : partThumb(app.R, p.slot, p.id, 320), el('b.nm', {}, p.name), el('span.price')); // prettier-ignore
+    const b = el('button.bare.tware', { type: 'button', onfocus: () => pick(p), onpointerenter: () => pick(p), onclick: () => buy(p) }, isLook(p.slot) ? itemPic(app.R, p.slot, p.id, { px: 320 }) : partThumb(app.R, p.slot, p.id, 320, { dark: shut(p) }), el('b.nm', {}, p.name), el('span.price')); // prettier-ignore
     shelf.append(b);
     return [p, b];
   });
   if (!cards.length) shelf.append(el('b.nm.none', {}, 'Nothing here yet'));
   function pick(p) {
-    say.textContent = p.line || '';
+    const r = S.active(),
+      now = strengthOf(r),
+      then = S.step(p.slot, p.id).of ? strengthOf(S.wear(r, p.slot, p.id)) : 0,
+      d = then - now;
+    // what it would make of yours
+    say.replaceChildren(shut(p) ? '' : p.line || '', then ? el('span.sum', {}, might(then), el('b', {}, d ? (d > 0 ? '+' : '−') + Math.abs(d) : '')) : ''); // prettier-ignore
     for (const [o, b] of cards) b.classList.toggle('on', o === p);
   }
   function draw() {
     money.replaceChildren(purse(S.data.coins));
     for (const [p, b] of cards) {
-      const mine = !!S.owned(p.slot, p.id);
+      const mine = !!S.owned(p.slot, p.id),
+        w = shut(p) && S.wayOf(p.slot, p.id);
+      b.classList.toggle('shut', !!w);
+      if (w) {
+        b.lastChild.replaceChildren(w.line.replace(/ there$/, ' here'), w.need > 1 ? `: ${w.have} of ${w.need}` : '');
+        b.setAttribute('aria-label', `${p.name}, ${b.lastChild.textContent}`);
+        continue;
+      }
       b.classList.toggle('dear', !mine && S.data.coins < p.price);
       b.lastChild.replaceChildren(mine ? 'Yours' : purse(p.price));
       b.setAttribute('aria-label', `${p.name}, ${mine ? 'yours' : `${p.price} coins`}`);

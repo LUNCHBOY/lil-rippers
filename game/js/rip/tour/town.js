@@ -58,6 +58,7 @@ export function join(app, roam, { result = null, city } = {}) {
     }
     fought();
     count(news);
+    import('../ui/found.js').then((m) => dead || m.opened(app));
     const lord = riplord(),
       c = T.city(id);
     if (c.hero?.here && lord !== 'ready') bring(c.hero.who, !!news?.hero);
@@ -168,7 +169,7 @@ export function join(app, roam, { result = null, city } = {}) {
     if (!come) s.yaw = yaw;
     app.scene.add(w.root);
     S.hero = { who, w, walk, s, yaw, ring: { x: s.x, y: s.y, z: s.z, r: 0.26 }, wave: come ? 0.7 : 3 };
-    S.hero.touch = offer({ id: 'tour-hero', x: s.x, y: s.y + 0.6, z: s.z, r: 1.9, words: `Battle ${who.name}`, act: () => battle(who) }); // prettier-ignore
+    S.hero.touch = offer({ id: 'tour-hero', x: s.x, y: s.y + 0.6, z: s.z, r: 1.9, words: `Battle ${who.name}`, foe: who.id, act: () => battle(who) }); // prettier-ignore
     place.hero = true;
     count();
     if (!come) return;

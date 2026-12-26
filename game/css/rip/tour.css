@@ -166,7 +166,7 @@
 .tpage.quiet{display:grid;place-content:center;justify-items:center;gap:1.4em}.tpage.quiet svg{width:9em;height:9em;opacity:.45}.tpage.quiet p{margin:0;font-size:1.8em;color:#75658f}
 /* right: six small things that are hidden, and the one who is better than everybody */
 .tpage.hidden{padding:1.6em 2.4em 0 2.8em}
-:where(.tpass) .secs{display:grid;grid-template-columns:1fr 1fr;gap:.35em 1.2em}
+:where(.tpass) .secs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em 1.2em}
 :where(.tpass) .sec{display:grid;grid-template-columns:5.6em 1fr;gap:.8em;align-items:center;height:7.4em}
 :where(.tpass) .sec .p{display:grid;place-items:center;width:5.6em;height:5.6em;background:#fffaf0;box-shadow:.25em .35em 0 rgba(74,39,71,.16);transform:rotate(-3deg)}:where(.tpass) .sec:nth-child(3n+2) .p{transform:rotate(2.5deg)}
 :where(.tpass) .sec .p{position:relative}:where(.tpass) .sec .p>svg{width:3.7em;height:3.7em}:where(.tpass) .sec .p>.tag{position:absolute;right:-.9em;bottom:-.7em;width:2.9em;height:1.95em;transform:rotate(-8deg)}:where(.tpass) .sec .pic,:where(.tpass) .sec .pic>*{display:block;width:5em;height:5em}

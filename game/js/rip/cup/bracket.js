@@ -156,7 +156,7 @@ export function setup(cup, id) {
     seats,
     specs: seats.map((s) =>
       softer(
-        specOf(s.ripper, { person: s.person, cord: s.cord }),
+        specOf(s.ripper, { person: s.person, cord: s.cord, fair: true }),
         s.cpu && cup.id === 'alley' ? (cup.kind || 0) + SOFTER[m.round] : 0,
       ),
     ),

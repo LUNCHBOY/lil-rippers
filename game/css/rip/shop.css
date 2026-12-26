@@ -71,7 +71,7 @@
 .s-shop .things>.it[aria-current=true] .pic{transform:translateY(-.45rem) scale(1.13) rotate(-4deg)}
 .s-shop .things .rest .it[aria-current=true] .pic{transform:scale(1.08) rotate(-4deg)}
 .s-shop .things .it:focus{transform:none!important;color:var(--cream)}
-.s-shop .legend{position:absolute;right:calc(var(--gx) + 10.5rem);bottom:8rem;color:var(--cream);font-size:1rem}
+.s-shop .legend{position:absolute;right:var(--gx);bottom:10.6rem;color:var(--cream);font-size:1rem}
 .mouse .s-shop .legend,.touch .s-shop .legend{display:none}
 
 /* she speaks */

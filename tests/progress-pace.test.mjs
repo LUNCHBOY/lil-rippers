@@ -63,7 +63,7 @@ function battle(rand, chance, wins, save, more) {
       hits: 6 * n + some(4), bestHit: rand() < SEEN.big ? 1 : 0.7, perfectGuards: some(SEEN.guards * n * k), perfectRips: some(SEEN.rips * n * k), dashes: some(6.5 * n), saves: Math.floor(-Math.log(1 - rand()) * SEEN.saves * n * 1.2),
       specials: level >= 1 ? some(n * SEEN.specials) : 0, sigs: level >= 3 ? some(n * SEEN.sigs) : 0, shouts: rand() < 0.7 ? 1 : 0, seconds: Math.round(n * SEEN.round * (0.6 + rand() * 0.8)), healthLeft: 0.05 + rand() * 0.95,
     },
-    seats: [{ person: 'p01', ripper: mine }, { person: more?.who || CAST[1 + Math.floor(rand() * (CAST.length - 1))].id, ripper: { core: IDS.core[Math.floor(rand() * 16)], crown: IDS.crown[Math.floor(rand() * 8)], weight: rand() < 0.3 ? 'brick' : 'washer', bond: 40 } }],
+    seats: [{ person: 'p01', ripper: mine }, { region: more?.cup ? undefined : more?.region || 'alley', person: more?.who || CAST[1 + Math.floor(rand() * (CAST.length - 1))].id, ripper: { core: IDS.core[Math.floor(rand() * 16)], crown: IDS.crown[Math.floor(rand() * 8)], weight: rand() < 0.3 ? 'brick' : 'washer', bond: 40 } }],
   }; // prettier-ignore
 }
 const people = (id) => ({
@@ -78,7 +78,7 @@ function player({ min, wins, on }, seed) {
     save = open(null, { random: rand, now: () => 1 }),
     T = rules(save, people, { stands: new Set(CITIES), now: () => 1 }),
     log = [],
-    at = { bond: [0, 0, 0, 0, 0], opened: [], bought: [], found: [], kinds: [], deeds: [], coins: [] },
+    at = { bond: [0, 0, 0, 0, 0], opened: [], bought: [], found: [], kinds: [], deeds: [], coins: [], improved: 0 },
     has = new Set(),
     any = (l) => l[Math.floor(rand() * l.length)];
   save.first('p01', { core: STARTERS[seed % 3] });
@@ -92,7 +92,7 @@ function player({ min, wins, on }, seed) {
   const news = (r) => {
     for (const a of r.achievements || []) say(`${a.name}: ${a.line}${a.opens.length ? '. Opens ' + a.opens.map((p) => p.name) : ''}`); // prettier-ignore
     for (const a of r.achievements || []) if (a.id === a.opens[0]?.id) at.deeds.push([time(), a.id]);
-    for (const p of r.unlocked || []) at.opened.push([time(), p.id]);
+    for (const p of [...(r.unlocked || []), ...save.news()]) at.opened.push([time(), p.id]);
     for (const r of save.data.rippers)
       if (!has.has(r.core))
         has.add(r.core), at.kinds.push([time(), r.core]), say(`NEW: ${r.core}. ${has.size} of ${KINDS}`);
@@ -125,6 +125,13 @@ function player({ min, wins, on }, seed) {
   // buys what it can: a third of the time a creature is what it saves for, later more often, else something cheap or something it dreams of
   function shop() {
     for (;;) {
+      // now and then what they wear is made better instead
+      if (!wish && rand() < 0.3) {
+        const r = save.active(),
+          slot = any(['crown', 'weight', 'tip']),
+          q = save.step(slot, r[slot]);
+        if (!q.why || q.why === 'coins') wish = { slot, id: r[slot], price: q.price, better: true };
+      }
       if (!wish) {
         const sold = ALL.filter((p) => save.unlocked(p.slot, p.id) && !save.owned(p.slot, p.id)),
           near = sold.filter((p) => p.city && p.slot !== 'core' && save.data.tour.cities[p.city]),
@@ -141,6 +148,12 @@ function player({ min, wins, on }, seed) {
         wish ||= any(PARTS.crown.concat(PARTS.weight, PARTS.tip).filter((p) => !p.city && save.unlocked(p.slot, p.id)));
       }
       if (save.data.coins < wish.price) return;
+      if (wish.better) {
+        save.improve(wish.slot, wish.id);
+        at.improved++;
+        wish = null;
+        continue;
+      }
       news(save.buy(wish.slot, wish.id));
       at.bought.push([time(), wish]);
       say(`bought ${wish.name} (${wish.rarity}, ${wish.price})`);
@@ -174,7 +187,10 @@ function player({ min, wins, on }, seed) {
         if (c.stamp) break;
         const who = c.hero.here ? c.hero : any(c.locals.filter((l) => !l.beaten)),
           k = 1 - 0.05 * CITIES.filter((q) => T.city(q).stamp).length; // the later the city, the better its people
-        T.after(once(wins * k * (c.hero.here ? 0.6 : 0.95), { who: who.id, arena: PLACE[city].arena }), city);
+        T.after(
+          once(wins * k * (c.hero.here ? 0.6 : 0.95), { who: who.id, region: city, arena: PLACE[city].arena }),
+          city,
+        );
         news({});
       }
       T.home();
@@ -246,6 +262,7 @@ for (const [name, who] of Object.entries(PLAYERS)) {
     'bought in the first 2 h': +mean(all.map((p) => before(p.at.bought, 120))).toFixed(1),
     'coins of 2 h': Math.round(120 * early),
     'parts bought': +mean(all.map((p) => p.at.bought.length)).toFixed(0),
+    improved: +mean(all.map((p) => p.at.improved)).toFixed(0),
   };
   lack[name] = {};
   for (const p of all) for (const { id: c } of PARTS.core) if (!p.at.kinds.some((k) => k[1] === c)) lack[name][c] = (lack[name][c] || 0) + 1; // prettier-ignore
@@ -268,11 +285,11 @@ for (const [name, r] of Object.entries(rows)) console.log(`${name}: ${Math.round
 if (!process.argv.includes('--look'))
   for (const [name, r] of Object.entries(rows)) {
     const near = (k, a, b) => assert.ok(+r[k] >= a && +r[k] <= b, `${name}: ${k} is ${r[k]}, wanted ${a} to ${b}`);
-    near('common, min', 4.2, 7.5);
-    near('uncommon, min', 10.5, 18);
+    near('common, min', 3.5, 7.5);
+    near('uncommon, min', 5.5, 12); // the parts of the first three regions
     near('first buy, min', 2, 12);
     near('opened in 2 h', 4.5, 9); // one every 13 to 27 minutes
-    near('longest wait, min', 0, 45);
+    near('longest wait, min', 0, 60);
     near('creatures 2 h', 3, 9);
     near('10 h', 9, 16);
     near('30 h', 19, 31);

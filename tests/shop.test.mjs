@@ -20,7 +20,7 @@ import {
 import * as C from '../game/js/rip/parts/catalogue.js';
 import { wayTo } from '../game/js/rip/progress/achievements.js';
 import { open } from '../game/js/rip/progress/save.js';
-import { READY, secret } from '../game/js/rip/secrets/index.js';
+import { READY, SECRETS, secret } from '../game/js/rip/secrets/index.js';
 import { STANDS } from '../game/js/rip/tour/cities.js';
 import { RARITY, blank } from '../game/js/rip/words.js';
 
@@ -57,8 +57,10 @@ test('news: opened, not owned, not shown before, the rarest first, once', () => 
     .filter((p) => p.lock && !p.given);
   assert.ok(locked.length > 5);
   for (const p of locked)
-    if (p.hidden) d.tour.cities[p.city] = { been: 1, beat: {}, found: 1, done: 0 };
+    if (p.hidden || p.way)
+      d.tour.cities[p.city || p.region] = { been: 1, beat: { a: 1, b: 1, c: 1, [`${p.city || p.region}-riplord`]: 1 }, found: 1, done: 0 }; // prettier-ignore
     else d.achievements[p.lock] = 1;
+  for (const q of SECRETS) d.finds[q.id] = 1;
   const n = news(gear, s, RARITY);
   assert.equal(n.length, locked.length);
   for (let i = 1; i < n.length; i++) assert.ok(RARITY.indexOf(n[i - 1].rarity) >= RARITY.indexOf(n[i].rarity));
@@ -79,7 +81,7 @@ test('the shelves: nothing free, nothing given but creatures, no gear of a city'
 });
 test('what you can buy comes first, new things before the rest, hidden things last', () => {
   const s = start(),
-    fresh = [of('crown', 'saw')];
+    fresh = [of('crown', 'ring')];
   for (const [slot, l] of Object.entries(GOODS)) {
     const { open, rest } = sorted(l, s, fresh);
     assert.equal(open.length + rest.length, l.length);
@@ -139,9 +141,9 @@ test('the state of a part: locked, coins, bought', () => {
   const s = start();
   s.data.coins = 0;
   assert.equal(stateOf(s, of('crown', 'bramble')), 'locked');
-  assert.equal(stateOf(s, of('crown', 'saw')), 'coins');
+  assert.equal(stateOf(s, of('crown', 'ring')), 'coins');
   s.data.coins = 9999;
-  assert.equal(stateOf(s, of('crown', 'saw')), '');
+  assert.equal(stateOf(s, of('crown', 'ring')), '');
   assert.ok(s.buy('cord', 'zip').ok);
   assert.equal(stateOf(s, of('cord', 'zip')), 'owned');
 });

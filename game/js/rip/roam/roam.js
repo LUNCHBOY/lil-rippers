@@ -22,6 +22,7 @@ import { angleDiff } from '../../util.js';
 import { save, play } from '../ui/deps.js';
 import { CITIES } from '../screens.js';
 import { dress } from '../ui/shell.js';
+import { beside as foe } from '../ui/strength.js';
 import { openMenu } from '../ui/menu.js';
 import { Body } from './body.js';
 import { View } from './view.js';
@@ -177,7 +178,7 @@ export default (app) => {
       app.ui.replaceChildren(layer);
       keep(app.R);
       // unseen until everything is there, or the pictures under the stroke ask for one shader after the other
-      if (fresh) place.group.visible = false;
+      place.group.visible = !fresh;
       const body = new Body(app, person),
         view = new View(app),
         hint = new Hint(layer, learned, press),
@@ -192,6 +193,11 @@ export default (app) => {
         name: save().active().name,
         folk: null,
         solid: [],
+      };
+      // whoever battles: how strong they are, beside how strong you are
+      hint.beside = (id) => {
+        const p = S?.folk?.of?.(id);
+        return foe(app, p ? S.folk.seat(p) : place.seat?.(id));
       };
       S.hands = new Hands(app, { view, press, layer });
       S.buddy = new Buddy(app, body, view, save().active());
@@ -320,7 +326,7 @@ export default (app) => {
     leave() {
       dead = true;
       // left while it was still being made
-      if (S?.place === app.place) S.place.group.visible = true;
+      if (app.place) app.place.group.visible = true;
       if (!opened) wipe.gone(); // still on the way in: nobody would open it. The next screen puts its own there after this
       if (!S) return;
       S.hold?.end();
@@ -439,7 +445,9 @@ export default (app) => {
       return canUp(body.sim, body.p) ? hint.show('up', 'Up', hands.device) : hint.show('let', 'Let go', hands.device);
     }
     if (h.b & BTN.SPRINT && moving && body.p.mode === 0) hint.used('sprint');
-    if (wanted) return void ((idle = 0), hint.show('use', wanted.words, hands.device));
+    if (wanted)
+      return void ((idle = 0),
+      hint.show('use', wanted.words, hands.device, wanted.kind === 'folk' ? wanted.id : wanted.it?.foe));
     idle += dt;
     const next = !hint.known('run') ? 'run' : hands.device !== 'pad' && hands.device !== 'touch' && !hands.locked && !hint.known('look') ? 'look' : !hint.known('jump') ? 'jump' : !hint.known('sprint') ? 'sprint' : walked > 30 && !hint.known('ripper') ? 'ripper' : ''; // prettier-ignore
     if (hands.locked || hands.looked > 600) hint.used('look');

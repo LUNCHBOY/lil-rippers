@@ -2,14 +2,15 @@
 import { tone, mix, dice } from '../../../map/shape.js';
 import { flat } from '../kit/draw.js';
 import { C } from './look.js';
-import { ground, onLine } from './beds.js';
+import { ground, onLine, SCRAMBLE } from './beds.js';
+import { MOUTHS } from './cave.js';
 import { TRAIL, STANDS, HERO_AT } from './plan.js';
 const { sin, cos, PI, max, min, hypot } = Math,
   TAU = PI * 2;
 /** the lowest ground under the rim of something w by d, a step uphill from there, and how far it hangs over a brink (on an even slope: 0) */
 const under = (x, z, w, d) => {
   let lo = 1e9, hi = -1e9, gx = 0, gz = 0; // prettier-ignore
-  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, y = ground(x + cos(a) * w * 0.46, z + sin(a) * d * 0.46); (lo = min(lo, y)), (hi = max(hi, y)), (gx += cos(a) * y), (gz += sin(a) * y); } // prettier-ignore
+  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, y = ground(x + cos(a) * w * 0.54, z + sin(a) * d * 0.54); (lo = min(lo, y)), (hi = max(hi, y)), (gx += cos(a) * y), (gz += sin(a) * y); } // prettier-ignore
   const l = hypot(gx, gz) || 1, c = ground(x, z); // prettier-ignore
   return [lo, gx / l, gz / l, 2 * c - lo - max(hi, c)];
 };
@@ -26,19 +27,23 @@ function lie(x, z, w, d) {
  * A block that has come down from the wall: a few large planes, its bed lines still in it. w h d: its size. o: seed, y, yaw, c, moss: 1 a green
  * back, snow: 1 a white one, n: how many sides, s: null only drawn, flatTop: 1 something to stand on
  */
+/** how steep it is there, metres up for a metre along, looked at e metres to all sides */
+export const steep = (x, z, e = 0.45) => max(Math.abs(ground(x + e, z) - ground(x - e, z)), Math.abs(ground(x, z + e) - ground(x, z - e))) / (2 * e);
+/** the ways nobody may block: the trail, the short one up to the caves, and before both mouths of them */
+const FREE = [TRAIL, SCRAMBLE, ...MOUTHS.map((m) => [[m.x - m.out[0], m.z - m.out[1]], [m.x + m.out[0] * 3.4, m.z + m.out[1] * 3.4]])]; // prettier-ignore
 /** a place for something round of radius r near x, z: never on the trail, nor where somebody stands */
 export function aside(x, z, r) {
   for (let n = 0; n < 4; n++) {
-    const [d, i, u] = onLine(TRAIL, x, z),
-      a = TRAIL[i],
-      b = TRAIL[i + 1],
-      away = (px, pz, l, want) => {
+    const away = (px, pz, l, want) => {
         if (l >= want) return;
         const k = (want - l + 0.02) / (l || 1);
         x += (x - px) * k;
         z += (z - pz) * k;
       };
-    away(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, d, r + 0.55);
+    for (const L of FREE) {
+      const [d, i, u] = onLine(L, x, z), a = L[i], b = L[i + 1]; // prettier-ignore
+      away(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, d, r + 0.55);
+    }
     for (const s of [...STANDS, HERO_AT]) away(s.x, s.z, hypot(s.x - x, s.z - z), r + 0.42);
   }
   return [x, z];
@@ -201,14 +206,14 @@ export function drift(out, kind, x, z, a, b, n, o = {}) {
       l = q() ** 0.72,
       X = x + cos(t) * a * l,
       Z = z + sin(t) * b * l;
-    if (o.keep && !o.keep(X, Z)) continue;
+    if ((o.keep && !o.keep(X, Z)) || steep(X, Z) > 0.75) continue;
     KINDS[kind](out, X, ground(X, Z), Z, q.in(lo, hi), q, o.k || 1);
   }
 }
 /** grass that stands in tufts, painted leaves */
 export const grass = (out, x, z, w, d, n, o = {}) =>
   // only drawn: nobody trips over grass
-  void out.plants.push({ kind: 'grass', at: out.P(x, o.y ?? ground(x, z), z), size: [w, o.h || 0.34, d], n, color: o.c || '#8fa94a', color2: o.c2 || '#d3bd62', share: 0.35, seed: o.seed || Math.round(x * 3 + z * 7) }); // prettier-ignore
+  void (o.y === undefined && steep(x, z) > 0.6 ? 0 : out.plants.push({ kind: 'grass', at: out.P(x, o.y ?? ground(x, z), z), size: [w, o.h || 0.34, d], n, color: o.c || '#8fa94a', color2: o.c2 || '#d3bd62', share: 0.35, seed: o.seed || Math.round(x * 3 + z * 7) })); // prettier-ignore
 /** a trunk that lies there. a, b: its ends [x, z], r. o: y at a, y2 at b, c, s, seat: 1 sawn flat on top to sit on */
 export function log(out, a, b, r, o = {}) {
   const y = (o.y ?? ground(...a)) + r * 0.86,

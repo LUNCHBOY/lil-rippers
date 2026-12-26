@@ -79,10 +79,18 @@ export default async ({ page, shot, wait, log }) => {
     async camp() {
       await page.eval(async () => { M.put(...M.H.SIT, M.H.YAW); await M.run(0.5); await M.tap('KeyE'); await M.run(1.2); });
       await shot('s-camp');
-      // holds the stick low and turns it, and lets go when the fire draws breath: what anybody sees who looks at the flame
+      // each of its colours once, as it is drawn while it is held
+      for (const [k, name] of [[0.6, 'white'], [1.05, 'golden'], [1.45, 'brown'], [1.7, 'burnt']]) {
+        await page.eval((k) => M.run(9, () => (M.key('KeyE', M.game().g.k < k), M.game().g.k >= k)), k);
+        await shot('s-camp-' + name);
+      }
+      // from the start again, and now with an eye on the colour
+      await page.eval(async () => { M.up(); await M.run(50, () => !rip.screen.parts.hold); M.put(...M.H.SIT, M.H.YAW); await M.run(6); await M.tap('KeyE'); await M.run(1.2); }); // prettier-ignore
+      // holds it into the heat until it is golden, and lets go 0.3 s later: what anybody does who looks at it
       const r = await page.eval(async () => {
         const g = M.game();
-        const t = await M.run(44, () => (M.key('KeyE', !g.look.up), M.key('KeyD', true), rip.place.secrets.store.has('timp.camp')));
+        let seen = 0;
+        const t = await M.run(44, () => ((seen = g.g.wait <= 0 && g.g.is === 'golden' ? seen + 1 / 60 : 0), M.key('KeyE', g.g.wait <= 0 && seen < 0.3), rip.place.secrets.store.has('timp.camp'))); // prettier-ignore
         M.up();
         return t.toFixed(1) + ' s';
       });

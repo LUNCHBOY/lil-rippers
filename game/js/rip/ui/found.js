@@ -2,6 +2,7 @@
 //
 //   foundCard(app, [slot, id])       "Now at Top Shelf: Night Cap", with its picture, for three seconds. Several come one after the other. While there is
 //                                    a battle, a page or the stroke between two places they wait
+//   opened(app)                      the same for all parts of regions that have opened since it was last asked
 //   k = tally(app, { n, have })      so many of so many        k.count(n)
 //   k = tally(app, { secs, best })   the clock of a course or a game        k.time(s, late)   k.score(n)
 //       k.end(won)   says how it was and goes    k.close()   goes at once.     A new one takes the place of the old one
@@ -58,7 +59,7 @@ function look(app) {
         'div.found',
         {},
         pic.box.childElementCount ? pic.box : '',
-        el('p', {}, el('small', {}, 'Now at Top Shelf'), el('b', {}, p.name)),
+        el('p', {}, el('small', {}, p.city ? 'Now at the stand' : 'Now at Top Shelf'), el('b', {}, p.name)),
       );
       edge().append(node);
       host.classList.remove('off');
@@ -69,6 +70,10 @@ function look(app) {
   if (!card && !list.length && !now) clearInterval(beat), (beat = 0);
 }
 const wake = (app) => (beat ||= setInterval(look, 150, app));
+/** the better parts that a battle or a secret has just opened, one card for each. The save tells each of them once */
+export function opened(app) {
+  for (const p of save(app).news?.() || []) foundCard(app, [p.slot, p.id]);
+}
 export function foundCard(app, item) {
   if (!Array.isArray(item) || !item[1]) return;
   if (card?.item.join() === item.join() || list.some((q) => q.join() === item.join())) return;

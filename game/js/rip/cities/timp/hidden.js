@@ -23,3 +23,37 @@ export const HIDDEN = {
   'timp.tent': { at: [door.x, door.y + 0.4, door.z], r: 1.3 },
   'timp.hut': { at: [hut.x, hut.y + 0.9, hut.z], r: 1.5 },
 };
+/** The marshmallows without a page. Hold: into the heat. Let go: out of it, and as it looks then, so it counts: golden is golden. Each fire is a new one,
+ *  up to 3.6 times as hot as the last, and only the colour says how far it is: whoever counts seconds, holds on or taps gets no five golden ones.
+ *  random(): 0..1 */
+export const ROAST = { want: 5, bag: 7, secs: 2.6, slow: 0.5, fast: 1.8, touch: 0.25, gold: 0.93, brown: 1.335, burnt: 1.7 };
+export class Roast {
+  constructor(random = Math.random) {
+    Object.assign(this, { random, n: 0, left: ROAST.bag, wait: 0, over: false });
+    this.fresh();
+  }
+  fresh() {
+    this.k = 0; // how far it is
+    this.heat = ROAST.slow * (ROAST.fast / ROAST.slow) ** this.random();
+    this.left--;
+  }
+  /** what one sees: white golden brown burnt */
+  get is() {
+    const k = this.k;
+    return k < ROAST.gold ? 'white' : k < ROAST.brown ? 'golden' : k < ROAST.burnt ? 'brown' : 'burnt';
+  }
+  /** held: is it in the heat. Says what has become of one when it is out: '' or this.is */
+  step(dt, held) {
+    if (this.over) return '';
+    if (this.wait > 0) {
+      if ((this.wait -= dt) <= 0) this.n >= ROAST.want || !this.left ? (this.over = true) : this.fresh();
+      return '';
+    }
+    if (held) this.k += (dt * this.heat) / ROAST.secs;
+    else if (this.k < ROAST.touch) this.k = Math.max(0, this.k - 1.5 * dt); // it has hardly been in
+    if (held ? this.k < ROAST.burnt : this.k < ROAST.touch) return '';
+    this.wait = 1;
+    if (this.is === 'golden') this.n++;
+    return this.is;
+  }
+}

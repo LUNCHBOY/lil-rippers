@@ -1,12 +1,16 @@
 // The workbench: one Lil Ripper, large. Turn it, try parts, paint it, name it, polish it. This is where it gets to know you.
 import { THREE } from '../../render.js';
-import { el, btn, bond, stats, pic, headline } from './parts.js';
+import { el, from as made, btn, bond, purse, pic, headline } from './parts.js';
+import { coin } from '../../ui/shapes.js';
 import { shell, tall, calm } from './shell.js';
 import { wardrobe } from './painter.js';
 import { makeBench, makeCloth } from './things.js';
 import { isLook } from './looks.js';
 import { trail } from '../fx/trails.js';
-import { PARTS, RipperMesh, part, partMesh, partThumb, play, save, statsOf } from './deps.js';
+import { gauge, might, pips, rise } from './strength.js';
+import { studs } from './studs.js';
+import { PARTS, RipperMesh, part, partMesh, partThumb, play, save, strengthOf } from './deps.js'; // prettier-ignore
+import { region } from '../tour/cities.js';
 import { CORD, SLOTS, bondLevel } from '../words.js';
 import { clamp, damp } from '../../util.js';
 
@@ -36,6 +40,9 @@ export default (app) => {
     wake = null,
     trial = null,
     drag = null,
+    marks = null, // the studs on its parts, one for each step
+    puff = null, // the part that has just got better: { m, t }
+    wheel = null, // its strength, top left
     pop = null, // the part that is on its way in, and the old one on its way out
     hop = 0,
     mood = '',
@@ -74,7 +81,8 @@ export default (app) => {
 
   // ---- the top left: who it is
   function title() {
-    head.replaceChildren(headline(r.name), bond(r.bond, false));
+    wheel = might(strengthOf(r));
+    head.replaceChildren(headline(r.name), el('div.sums', {}, wheel, bond(r.bond, false)));
     const can = S.canCare?.(r.id);
     polish.textContent = can ? 'Polish' : 'Shiny';
     polish.disabled = !can;
@@ -101,6 +109,7 @@ export default (app) => {
       pop = { old, mesh, s, t: 0 };
     } else pop = null;
     m.set({ ...r, [s]: id });
+    marks?.put(m.parts?.[s], s, S.step(s, id).level);
   }
   const worn = (s) => (s === 'cord' ? S.data.cord : r[s]);
   function parts() {
@@ -108,7 +117,10 @@ export default (app) => {
       shelf = el('div.rack'),
       info = el('div.info'),
       fit = btn('Fit', () => take(), '.hot'),
-      act = el('div.go', {}, fit, btn('Shop', () => (play('pick'), app.go('shop')))),
+      up = btn('', () => upgrade(), '.hot.up'),
+      act = el('div.go'),
+      shop = btn('Shop', () => (play('pick'), app.go('shop'))),
+      cost = el('span.cost'),
       name = el('p.what2'),
       face = (s, id, dark) => pic(partThumb(app.R, s, id, 120, { dark, paint: s === 'cord' ? undefined : s === 'core' ? undefined : r.paint })); // prettier-ignore
     let now = worn(slot),
@@ -127,8 +139,23 @@ export default (app) => {
             ? S.data.rippers.find((q) => q[slot] === now)
             : null;
       name.replaceChildren(el('b', {}, p.name), ' ', p.line || '', by ? el('i', {}, ` On ${by.name}.`) : ''); // prettier-ignore
-      const n = { ...r, [slot]: now };
-      info.replaceChildren(slot === 'cord' || slot === 'core' ? '' : stats(statsOf(n), now === mine ? null : statsOf(r))); // prettier-ignore
+      // what is worn can get better, what is not can be fitted: one place for the button, whichever it is
+      const q = now === mine ? S.step(slot, now) : null,
+        shut = q && ['top', 'region', 'missing'].includes(q.why),
+        lv = S.step(slot, now);
+      name.append(lv.of ? pips(lv.level, lv.level - lv.step + lv.of, S.through()) : '');
+      info.replaceChildren(['cord', 'core'].includes(slot) ? '' : now !== mine ? gauge(S.wear(r, slot, now), r) : q && !shut ? gauge(S.better(r, slot), r) : gauge(r)); // prettier-ignore
+      if (q) {
+        up.classList.toggle('poor', q.why === 'coins');
+        up.replaceChildren('Upgrade ', made(`<span class="money">${coin()}<b>${q.price}</b></span>`));
+        cost.replaceChildren(shut ? el('b', {}, q.why === 'missing' ? '' : q.why === 'top' ? 'As good as it gets' : `Get through ${(region(q.region)?.name || 'the next region').replace(/^The /, 'the ')} first`) : q.why === 'coins' ? el('b', {}, `${q.price - S.data.coins} short`) : purse(S.data.coins)); // prettier-ignore
+      }
+      const want = q && !shut ? [up, cost] : q ? [cost] : [fit],
+        had = act.contains(document.activeElement) && document.activeElement;
+      if (want.some((b, i) => act.children[i] !== b) || act.children.length !== want.length + 1) {
+        act.replaceChildren(...want, shop);
+        if (had && P.root.isConnected) P.focus(had.isConnected ? had : cards.find((c) => c.dataset.id === now) || shop); // whoever goes on pressing after the last step must not end up in the shop
+      }
       fit.textContent = by ? 'Trade' : 'Fit';
       fit.disabled = now === mine;
       cards.forEach((c) => {
@@ -173,8 +200,11 @@ export default (app) => {
     }
     function take() {
       if (now === worn(slot)) return;
-      const q = S.fit(r.id, slot, now, { swap: true });
+      const was = strengthOf(r),
+        q = S.fit(r.id, slot, now, { swap: true });
       if (q && q.ok === false) return play('deny');
+      r = S.data.rippers.find((k) => k.id === r.id) || r;
+      if (strengthOf(r) !== was) rise(wheel, was, strengthOf(r));
       trial = null;
       play('equip');
       m.land?.(0.8);
@@ -183,6 +213,32 @@ export default (app) => {
       const i = FIT.indexOf(slot);
       heads[i].firstChild.replaceWith(face(slot, now));
       redraw();
+    }
+    let row = 0; // how many in one go: each sounds a little higher
+    function upgrade() {
+      const was = strengthOf(r),
+        q = S.improve(slot, now);
+      if (!q?.ok) {
+        play('deny');
+        cost.classList.remove('no');
+        void cost.offsetWidth;
+        cost.classList.add('no');
+        return;
+      }
+      r = S.data.rippers.find((k) => k.id === r.id) || r;
+      play('equip');
+      play('gate', { n: ++row });
+      marks.put(m.parts?.[slot], slot, S.step(slot, now).level, true);
+      if (m.parts?.[slot]) puff = { m: m.parts[slot], t: 0 };
+      m.flash?.(0.2, '#ffd56b');
+      hop = Math.max(hop, 0.6);
+      feel('happy', 1.6);
+      for (let i = 0; i < 5; i++) star();
+      rise(wheel, was, strengthOf(r));
+      redraw();
+      info.classList.remove('got');
+      void info.offsetWidth;
+      info.classList.add('got');
     }
     const first = slot;
     slot = '';
@@ -368,6 +424,8 @@ export default (app) => {
       app.scene.add(bench.root, cloth.root);
       m = new RipperMesh(app.R, r);
       app.scene.add(m.root);
+      marks = studs(app.R);
+      for (const s of ['crown', 'weight', 'tip']) marks.put(m.parts?.[s], s, S.step(s, r[s]).level);
       const pts = [];
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2,
@@ -443,6 +501,13 @@ export default (app) => {
           m.land?.(0.55);
         }
       }
+      // the part that has just got better swells for a moment
+      if (puff) {
+        puff.t += dt / 0.32;
+        puff.m.scale.setScalar(1 + (calm() ? 0 : 0.2 * Math.sin(clamp(puff.t) * Math.PI)));
+        if (puff.t >= 1) puff = null;
+      }
+      marks.update(dt);
       m.root.position.set(q.x, base + y, q.z);
       if (idle > 3.5 && !calm() && rub < 0) turn = damp(turn, Math.sin(t * 0.5) * 0.35, 1.5, dt);
       m.pose({ angle: turn, spin: 0 });
@@ -474,6 +539,8 @@ export default (app) => {
     leave() {
       page?.end?.();
       page = wake = null;
+      marks?.dispose();
+      marks = puff = null;
       run?.dispose();
       run = null;
       P?.leave();

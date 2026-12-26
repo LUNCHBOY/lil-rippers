@@ -119,7 +119,12 @@ test('every rule in ui.css stays on our own pages', () => {
     .replace(/\/\*[\s\S]*?\*\//g, '');
   const at = css.indexOf('.pg.start h2');
   assert.ok(at > 0);
+  // the wheel of strength is shown everywhere: its rules come last, and touch only itself and what stands beside it
+  const shared = css.indexOf('.might{'),
+    OURS = /\.(pg|sheet|sets|trouble|stats)\b/,
+    SHARED = /\.(pg|sheet|stats|might|equal|foe|pow|you|gauge|sum|lvl|lv|photo|own)\b/;
+  assert.ok(shared > at);
   for (const m of css.slice(at).matchAll(/([^{}]+)\{/g))
     for (const q of m[1].split(/,(?![^()]*\))/).map((s) => s.trim()))
-      if (/^[.:]/.test(q)) assert.match(q, /\.(pg|sheet|sets|trouble|stats)\b/, q);
+      if (/^[.:]/.test(q)) assert.match(q, m.index + at + m[1].length < shared ? OURS : SHARED, q);
 });

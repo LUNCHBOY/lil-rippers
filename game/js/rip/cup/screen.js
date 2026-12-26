@@ -8,6 +8,7 @@ import { coin } from '../../ui/shapes.js';
 import { SAMPLES } from '../words.js';
 import { shell } from '../ui/shell.js';
 import { play, save } from '../ui/deps.js';
+import { equal } from '../ui/strength.js';
 import { Local } from '../sim/local.js';
 import { Battle } from '../sim/battle.js';
 import { makeCup, act, report, nextFor, seatOf, place, settler, setup, shown } from './bracket.js';
@@ -92,7 +93,7 @@ export default (app) => {
         );
       });
     fill(
-      el('section.cupb.pickcup', {}, sheets('alley'), el('div.cbox', {}, el('h2', {}, 'Cup'), el('i.shelf'), el('div.three', {}, ...cards), btn('.txt.cback', 'Back', () => P.back()))), // prettier-ignore
+      el('section.cupb.pickcup', {}, sheets('alley'), el('div.cbox', {}, el('h2', {}, 'Cup'), el('i.shelf'), el('div.three', {}, ...cards), equal(), btn('.txt.cback', 'Back', () => P.back()))), // prettier-ignore
     );
     P.on = {};
     back = () => app.go('hub', { door: 'cup' });

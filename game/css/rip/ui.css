@@ -114,7 +114,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg .painter .cols{display:grid;grid-template-columns:auto auto;gap:1.3rem;align-items:center}
 .pg .pots{display:grid;gap:.5rem;padding-right:1.2rem;border-right:.15rem solid #1e1b4530}
 .pg .pot,.pg .dot{border-radius:50%;background:linear-gradient(172deg,var(--c) 0 55%,color-mix(in srgb,var(--c) 72%,#4a2060) 56%)!important;box-shadow:0 0 0 .1rem #1e1b4538}
-.pg .pot{width:3.6rem;height:3.6rem}.pg .dots{display:grid;grid-template-columns:repeat(4,3.4rem);gap:.6rem}.pg .dot{width:3.4rem;height:3.4rem}
+.pg .pot{width:3.6rem;height:3.6rem}.pg div.dots{display:grid;grid-template-columns:repeat(4,3.4rem);gap:.6rem}.pg .dot{width:3.4rem;height:3.4rem}
 .pg .pats{display:grid;grid-template-columns:repeat(4,3.9rem);gap:.6rem .9rem}.pg .pat svg{display:block;width:3.9rem;height:3.9rem}.pg .pat{border-radius:50%}
 .pg .stks{display:flex;flex-wrap:wrap;gap:.5rem .55rem;max-width:20rem}.pg .stk{width:3rem;height:3rem;color:var(--ink);border-radius:50%}.pg .stk svg{width:2.2rem;height:2.2rem}
 .pg .painter [aria-checked=true]{box-shadow:0 0 0 .2rem var(--cream),0 0 0 .42rem var(--ink)}
@@ -161,7 +161,6 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 :is(.pad,.keys) :is(.pg,.sheet) :is(.slot,.part):focus{outline:0;box-shadow:0 0 0 .28rem var(--hot)}
 :is(.pg,.sheet) .what2{margin:0;font-weight:600;line-height:1.3;min-height:2.6em}:is(.pg,.sheet) .what2 b{font:400 1.3rem/1.1 var(--show);margin-right:.3rem}.pg .what2 small{display:block;font-size:.95rem;opacity:.72}.pg .what2 i{font-style:normal;font-weight:800;color:var(--bad)}
 /* trying a part: the number that changes and, on the bar, where it was. The shop shows the same (rip/ui/parts.js stats) */
-.stats .sb u{position:absolute;top:0;bottom:0;width:.24rem;margin-left:-.12rem;background:var(--cream);box-shadow:0 0 0 .1rem var(--ink)}
 .pg .stats:has(small){grid-template-columns:auto minmax(5rem,1fr) 4.9em}
 .pg .stats small{display:inline-block;width:2.1em;margin-left:.45em;text-align:left;font:400 1.05em/1 var(--show)}
 .stats small.more{color:var(--good)}.stats small.fewer{color:var(--bad)}
@@ -195,7 +194,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){
   .pg.make .panel{gap:.55rem;padding-top:.7rem;padding-bottom:.7rem}
   .pg.start h2{font-size:2.2rem}.pg.core h2{font-size:3rem}
-  .pg .pot,.pg .dot{width:2.8rem;height:2.8rem}.pg .dots{grid-template-columns:repeat(4,2.8rem);gap:.45rem}.pg .painter{gap:.8rem}
+  .pg .pot,.pg .dot{width:2.8rem;height:2.8rem}.pg div.dots{grid-template-columns:repeat(4,2.8rem);gap:.45rem}.pg .painter{gap:.8rem}
   .pg .slot .pic{width:min(3rem,100%)}.pg .part{width:4rem}.pg .what2{min-height:0}
   .pg .btabs button{min-height:2.4rem;font-size:1.35rem}.pg .stats{gap:.15rem .8rem;font-size:1.02rem}
   .pg.make input{min-height:3.2rem!important;font-size:1.7rem!important}.pg.box .panel{gap:.6rem}
@@ -267,7 +266,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 @media(prefers-reduced-motion:reduce){.stats.edge *{animation-duration:.01s!important}}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){.stats.edge{font-size:13px;gap:8px}.stats.edge .found .pic{width:46px;height:46px}.stats.edge b{font-size:21px}.stats.edge small{font-size:13px}.stats.edge .tally{padding:4px 14px 5px 12px;min-height:28px;--cs:20px}.stats.edge .tally>svg{width:20px;height:22px}}
 /* friends in our room */
-.sheet.friends{--pw:min(64rem,98vw);--paper:var(--paper-butter);box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.6rem;padding-right:calc(100vw - var(--pw) + 10rem)}
+.sheet.friends{--pw:min(64rem,98vw);--paper:var(--paper-butter);box-sizing:border-box;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:.6rem;padding-right:calc(100vw - var(--pw) + 10rem)}
 .sheet .chum-list{list-style:none;margin:0;padding:.2rem .6rem .4rem 0;overflow:hidden auto;align-self:start;max-height:100%;box-sizing:border-box}
 .sheet .chum-list li{display:grid;grid-template-columns:4.6rem minmax(0,1fr) 4.4rem auto;align-items:center;gap:.8rem;padding:.5rem .4rem .5rem .2rem;border-top:.12rem solid #1e1b4526}.sheet .chum-list li:first-child{border-top:0}
 .sheet .chum-list .face{width:4.6rem;height:4.6rem}.sheet .chum-list .face canvas{object-fit:cover}.sheet .chum-list .top{width:4.4rem;height:4.4rem}
@@ -279,3 +278,50 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .sheet.friends .go{display:flex;gap:2.6rem;align-items:center}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){.sheet.friends{padding-top:.9rem;padding-bottom:.9rem}.sheet.friends h2{margin:0;font-size:2.1rem}.sheet .chum-list li{padding-block:.25rem}.sheet .chum-list .do{display:flex;min-width:0;gap:1.1rem}}
 @media(max-aspect-ratio:1/1){.sheet.friends{--pw:116vw;padding-right:1.2rem}.sheet .chum-list li{grid-template-columns:4rem minmax(0,1fr) 3.6rem}.sheet .chum-list .do{grid-column:1/-1;display:flex}}
+/* ---- strength: one number on one wheel, the same everywhere (rip/ui/strength.js). As large as the letters round it say ---- */
+.might{--w1:var(--hot);--w2:#b3203f;position:relative;display:inline-grid;place-items:center;flex:none;width:2.7em;height:2.7em;color:var(--cream);vertical-align:middle}
+.might svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.might .t{fill:var(--w2)}.might circle{fill:var(--w1)}
+.might b{position:relative;margin:-.08em .1em 0 0!important;font:400 1em/1 var(--show)!important;letter-spacing:-.02em;color:inherit!important}
+.might.other{--w1:#2f2c9c;--w2:#1a1856}.might.hard{--w1:#5c1a52;--w2:#a33a86}.might.vast{--w1:#2c0f33;--w2:#ee5a8b}.might.even{--w1:var(--mint);--w2:#3f9d9b;color:var(--ink)}
+.might.up svg{animation:lr-wheel .42s cubic-bezier(.2,.9,.3,1)}.might.up b{animation:lr-hop .42s cubic-bezier(.2,1.3,.4,1)}
+@keyframes lr-wheel{from{transform:rotate(0) scale(1.5)}to{transform:rotate(108deg) scale(1)}}
+/* the bars: from nothing to as strong as it gets. Mint is what it would gain */
+.stats .sb::after{display:none}.stats .sb i{left:0;right:auto}
+.stats .sb u{position:absolute;top:0;bottom:0}.stats .sb u.more{min-width:.42rem;background:linear-gradient(180deg,#2fb39c 0 58%,#1f8f80 58%)}.stats .sb u.fewer{background:repeating-linear-gradient(115deg,#d1304866 0 .22rem,transparent .22rem .44rem)}
+.pg .gauge{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.1rem;max-width:26rem}.pg .panel .gauge .stats{max-width:none}
+.pg .gauge .sum{display:grid;justify-items:center;font-size:1.5rem;min-width:4.05rem}.pg .gauge .sum small{font:400 1.1em/1.1 var(--show);min-height:1.1em}.pg .gauge .sum .more{color:var(--good)}.pg .gauge .sum .fewer{color:var(--bad)}
+.pg .info.got .sb i{animation:lr-got .4s ease-out}@keyframes lr-got{from{filter:brightness(1.9)}}
+.pg .idea .sums{display:flex;align-items:center;gap:.9rem;font-size:1.65rem}.pg .idea .sums .might{margin-left:-.2rem}
+.pg .pips{display:flex;gap:.3rem;margin:.4rem 0 0 .1rem;vertical-align:.05em}.pg .pips i{width:.72rem;height:.72rem;border-radius:50%;background:#1e1b4526}.pg .pips i.may{background:#ffd56b59;box-shadow:0 0 0 .08rem #1e1b4577}.pg .pips i.on{background:linear-gradient(172deg,#ffd56b 0 55%,#d98a2b 56%);box-shadow:0 0 0 .1rem var(--ink)}
+.pg.bench .go .cost{display:inline-flex;align-items:center;font-size:1.15rem}.pg.bench .go .cost b{font-weight:800}.pg.bench .go .cost.no{animation:lr-no .3s}@keyframes lr-no{25%{transform:translateX(-.5rem)}50%{transform:translateX(.4rem)}75%{transform:translateX(-.2rem)}}
+.pg.make.bench .t-parts .go{gap:1.5rem;flex-wrap:nowrap}.pg.bench .go .cost .purse{position:static;padding:0;color:var(--ink);font-size:1.15rem;white-space:nowrap}.pg.bench .go .cost .purse::before,.pg.bench .go .cost .purse::after{display:none}.pg.bench .go .up{white-space:nowrap}
+.pg.bench .go .poor{opacity:.6}
+.pg .well .might{position:absolute;right:4%;bottom:2%;font-size:1.05rem}
+/* the two of them, large, side by side: yours warm, theirs dark */
+.sheet.ready .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 .2rem;text-align:center}
+.sheet.ready .vs .one{position:relative;display:grid;justify-items:center;align-self:start;min-width:0}.sheet.ready .vs .one .pic{width:10.5rem;height:8.6rem;overflow:hidden}.sheet.ready .vs .one .pic canvas{width:10.5rem;height:10.5rem;margin-top:-1rem}
+.sheet.ready .vs .one .might{position:absolute;top:3.5rem;right:calc(50% - 6.8rem);font-size:2rem}.sheet.ready .vs .two .might{right:auto;left:calc(50% - 6.8rem)}
+.sheet.ready .vs .one>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet.ready .vs .mid{font-size:3rem}
+.sheet.ready .vs .over{grid-column:1/-1;margin:.1rem 0 0;font:400 1.35rem/1.1 var(--show);color:#7a1c56}
+.pg.box{overflow:clip}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg .gauge{gap:.7rem}.pg .gauge .sum{font-size:1.25rem;min-width:3.4rem}.pg .idea .sums{font-size:1.4rem}}
+/* on a postcard, and on the page of a region: theirs, and beside it yours, and a word when they are stronger */
+.tcard .pow,.photo .pow{position:absolute;left:-.55em;top:-.3em;display:flex;font-size:2.35em}.photo .might svg{position:absolute;inset:0;height:100%}
+.own{display:inline-flex;align-items:center;flex:none}.own .mug{position:relative;z-index:1;width:2.5em;height:2.5em;margin-right:-.5em}.own .mug canvas{display:block;width:100%;height:100%;margin:0}
+:is(.tcard,.photo) .you{position:absolute;left:-.4em;display:none;align-items:center;font-size:2.1em}.tcard.on .you,.photo .you{display:flex}.tcard .you{top:calc(100% + .2em)}.photo .you{bottom:-.75em;font-size:1.7em}
+:is(.tcard,.photo) .you>b{position:relative;margin-left:-.35em;padding:.26em .8em .32em .7em;font:400 .85em/1.1 var(--show);background:#fff1d6;color:#5c1a52;white-space:nowrap;clip-path:polygon(0 0,100% 7%,98% 100%,0 92%)}
+.tpass .photo{position:relative}.tpass .theirs .might{position:absolute;left:-.5em;top:-.3em;font-size:1.5em}
+/* while you walk about: beside the word at the bottom */
+.hint .foe{display:inline-flex;align-items:center;margin:-.6em 0 -.6em .7em;font-size:1.05em;text-shadow:none}.hint .foe .own{margin-left:.35em}
+.tstand .sum{display:inline-flex;align-items:center;gap:.3em;margin:-.6em 0 -.6em .8em}.tstand .sum>b{font:400 1.1em/1 var(--show)}.pg .tware.shut .price{font:700 1.45em/1.2 var(--text)}
+/* cups and friends: one line */
+.equal{display:flex;align-items:center;gap:.5em;margin:0;font-weight:700;font-size:1.15rem;line-height:1.2}
+.cbox>.equal{font-size:1.35em}.pickcup .cbox>.equal{left:auto;right:7em;top:1.2em}.versus .cbox>.equal{left:1.7em;top:2.5em;color:var(--cream);white-space:nowrap}
+.nbox>.equal{left:58.5em;top:37.7em;width:12.6em;font-size:1.1em}
+/* the shop */
+.s-shop .ware .gauge{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5em}.s-shop .ware .sum{display:grid;justify-items:center;font-size:1.25em}.s-shop .ware .sum small{font:400 1em/1.1 var(--show);min-height:1.1em}.s-shop .ware .sum .more{color:var(--good)}.s-shop .ware .sum .fewer{color:var(--bad)}
+.s-shop .ware .lvl{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .7em;margin:.3em 0}.s-shop .ware .lvl .pips{margin:0;gap:.2em}.s-shop .ware .lvl .pips i{width:.6em;height:.6em}
+.s-shop .it .lv{position:absolute;left:0;top:0;min-width:1.5em;padding:.12em .1em .16em;border-radius:1em;background:linear-gradient(172deg,#ffd56b 0 55%,#e9a13b 56%);box-shadow:0 0 0 .1em var(--ink);color:var(--ink);font:400 .95rem/1.1 var(--show);text-align:center}
+.bt-card .bond .might{font-size:1.35rem;margin:-.6rem 0}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.make.bench .t-parts .go{gap:1rem;margin-left:.6rem}}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.sheet.ready .vs .one .pic{width:7.6rem;height:5.8rem}.sheet.ready .vs .one .pic canvas{width:7.6rem;height:7.6rem;margin-top:-1rem}.sheet.ready .vs .one .might{top:1.8rem;font-size:1.6rem;right:calc(50% - 5.2rem)}.sheet.ready .vs .two .might{left:calc(50% - 5.2rem);right:auto}.sheet.ready .vs .mid{font-size:2.2rem}.sheet.ready .vs b{font-size:1.25rem}}

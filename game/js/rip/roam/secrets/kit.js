@@ -77,6 +77,7 @@ export class Secrets {
     this.cheer('big', 1.4);
     this.screen?.parts?.hands?.rumble(0.35, 0.5, 220);
     if (item) this.ui?.foundCard?.(this.app, item);
+    this.ui?.opened?.(this.app);
   }
   // ---- the kinds
   /** touch it. act(first) every time, so that it stays something to play with */

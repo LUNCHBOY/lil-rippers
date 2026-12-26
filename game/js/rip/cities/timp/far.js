@@ -118,6 +118,7 @@ export function woods(out) {
   for (let z = -72; z < 60; z += 6) for (const [x0, y0, x1, y1, c] of [[E - 0.3, -0.02, E + 4, -0.8, '#a39a52'], [E + 4, -0.8, E + 12, low, '#8d9450']]) out.face([[x0, y0, z], [x0, y0, z + 6], [x1, y1, z + 6], [x1, y1, z]], { ...M, c: tone(c, 0.08 * sin(z * 1.7 + x0)) }); // prettier-ignore
   out.face([[E, -0.7, -9], [E, -0.7, -3], [E, 0.02, -3], [E, 0.02, -9]], { ...M, c: '#5a4a52', two: 1 }); // where the creek goes in under the trees
   floorOn(out, [[E + 12, 780], [440, 780], [440, -780], [E + 12, -780]], '#7f8f4e', low, { m: 'glow' });
+  floorOn(out, [[440, 1300], [1400, 1300], [1400, -1300], [440, -1300]], '#b3c0dc', low, { m: 'glow' }); // behind the last hills it goes on, as blue as they are
   for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 780], [E + 12, 780], [E + 12, 32], [-10, 32]] : [[-10, -59], [E + 12, -59], [E + 12, -780], [-10, -780]], '#7f8f4e', low, { m: 'glow' }); // prettier-ignore
   for (let i = 0; i < 40; i++) { const x = b.in(62, 130), z = b.in(-120, 120), r = b.in(6, 15); floorOn(out, Array.from({ length: 9 }, (_, k) => [x + cos((k / 9) * 2 * PI) * r * (1 + 0.2 * sin(k * 2 + i)), z + sin((k / 9) * 2 * PI) * r]), ['#a39a4c', '#8f9a4e', '#6f8650', '#b8a24a'][i % 4], low + 0.05 + 0.02 * (i % 9), { m: 'glow' }); } // prettier-ignore
   const L = [[430, 58, '#b3c0dc', 3], [300, 40, '#9db3bd', 8], [205, 26, '#8ba88f', 1], [140, 15, '#7d9a62', 6], [92, 8, '#8f9f52', 4]]; // prettier-ignore
@@ -125,8 +126,8 @@ export function woods(out) {
   // crowns in front of the nearest ones
   const q = dice(9);
   for (let i = 0; i < 150; i++) {
-    const a = -PI * 0.5 + (i / 150) * PI + q.in(-0.01, 0.01), r = q.in(64, 88), x = 10 + cos(a) * r, z = sin(a) * r, gold = sin(a * 9) + sin(a * 23) > 0.2, h = q.in(5, 9), w = gold ? h * 0.32 : h * 0.24, y = -3, c = gold ? q.of(['#d9b244', '#c4b04a', '#e6c452']) : q.of(['#4c7a62', '#5a8762', '#446f60']), d = [-sin(a), cos(a)], p = (u, v) => [x + d[0] * u * w, y + v * h, z + d[1] * u * w]; // prettier-ignore
+    const a = -PI * 0.5 + (i / 150) * PI + q.in(-0.01, 0.01), r = q.in(64, 88), x = 10 + cos(a) * r, z = sin(a) * r, gold = sin(a * 9) + sin(a * 23) > 0.2, h = q.in(5, 9), w = gold ? h * 0.32 : h * 0.24, y = -3, c = gold ? q.of(['#d9b244', '#c4b04a', '#e6c452']) : q.of(['#4c7a62', '#5a8762', '#446f60']), d = [-sin(a), cos(a)], p = (u, v, n = 0) => [x + d[0] * u * w - cos(a) * n, y + v * h, z + d[1] * u * w - sin(a) * n]; // prettier-ignore
     out.face(gold ? [p(-0.5, 0.2), p(0.5, 0.2), p(1, 0.55), p(0.6, 0.92), p(-0.1, 1.05), p(-0.8, 0.85), p(-1, 0.5)] : [p(-1, 0.0), p(1, 0.0), p(0.12, 1.1), p(-0.1, 1.1)], { m: 'glow', c, s: null, two: 1 }); // prettier-ignore
-    out.face(gold ? [p(-0.1, 0.55), p(0.85, 0.5), p(0.55, 0.86), p(0, 0.98)] : [p(0.1, 0.1), p(0.8, 0.1), p(0.1, 1.0)], { m: 'glow', c: tone(c, 0.2), s: null, two: 1 }); // prettier-ignore
+    out.face(gold ? [p(-0.1, 0.55, 0.12), p(0.85, 0.5, 0.12), p(0.55, 0.86, 0.12), p(0, 0.98, 0.12)] : [p(0.1, 0.1, 0.12), p(0.8, 0.1, 0.12), p(0.1, 1.0, 0.12)], { m: 'glow', c: tone(c, 0.2), s: null, two: 1 }); // prettier-ignore
   }
 }

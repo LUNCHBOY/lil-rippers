@@ -7,6 +7,7 @@ import { coin, capsule } from '../../ui/shapes.js';
 import { shout } from '../../ui/shout.js';
 import { move } from '../../ui/nav.js';
 import { SLOTS, CORD } from '../words.js';
+import { might, rise } from '../ui/strength.js';
 /** what a thing is called by its kind: a part, the cord, or how a Lil Ripper looks */
 const LOOKS = { pattern: 'Pattern', sticker: 'Sticker', finish: 'Finish', trail: 'Trail', topper: 'Topper' };
 const slotName = (id) => [...SLOTS, CORD].find((s) => s.id === id)?.name || LOOKS[id] || '';
@@ -97,6 +98,10 @@ export class Card {
     let at = 1.5;
     if (r.bond && r.bond.to !== undefined) {
       const { from: f, to } = r.bond,
+        // a new bond level makes it stronger: the number goes up when the bar arrives
+        s = r.strength,
+        up = s && s.to > s.from,
+        wheel = up && might(s.from),
         lv = (v) => BOND.reduce((a, l, i) => (v >= l.at ? i : a), 0),
         bar = el('i'),
         name = el('b', {}, BOND[lv(f)].name),
@@ -106,6 +111,7 @@ export class Card {
           {},
           from(capsule('pink', { open: lv(to) < 1 })),
           el('div', {}, el('span', {}, name, add), el('span.bar', {}, bar)),
+          up && wheel,
         ),
         show = (v) => {
           const l = lv(v),
@@ -122,6 +128,7 @@ export class Card {
       this.body.append(row);
       this.count(at, 0.7, f, to, show);
       at += 0.8;
+      if (up) this.jobs.push({ at, secs: 0.01, from: 0, to: 1, show: () => rise(wheel, s.from, s.to), once: 'equip' });
       const W = {
         special: 'Special',
         trait: 'Trait',
@@ -132,7 +139,8 @@ export class Card {
     }
     if (r.dream) at = this.news(at, 'lilac', r.dream.line || 'Dream', 'Dream come true');
     for (const q of r.achievements || []) at = this.news(at, 'butter', q.name, q.line, q.reward);
-    for (const q of r.unlocked || []) at = this.news(at, 'cobalt', q.name, [slotName(q.slot), 'In the shop'].filter(Boolean).join('. '));
+    for (const q of r.unlocked || [])
+      at = this.news(at, 'cobalt', q.name, [slotName(q.slot), 'In the shop'].filter(Boolean).join('. '));
   }
   /** something opened: a slab that slams in. More than four become a number */
   news(at, role, name, line, money) {

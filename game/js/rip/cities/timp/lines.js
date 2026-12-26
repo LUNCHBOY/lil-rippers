@@ -1,6 +1,8 @@
 // Ways over the mountain that never stop. How to read them: kit/line.js. tests/city-timp.test.mjs runs every one of them.
 import { H, onSlope } from './beds.js';
 import { SIT } from './hidden.js';
+import { under } from './plan.js';
+import { WALK, STONES, POOL, CLEFT } from './cave.js';
 const [, , Y2, , , , Y6, , , Y9] = H;
 /** down in one go: sit down on the snow, over the lip of the gully, through the flowers, off the edge into the pool */
 const DOWN = [
@@ -34,6 +36,21 @@ export const LINES = {
 };
 const UP = [[-4.6, -26.3, Y6], [[-3.5, -28.8, Y6], [-3.4, -31.4, Y6], onSlope(0, 0.06), onSlope(-0.6, 0.3), onSlope(0.2, 0.6), onSlope(0.4, 0.92), [-7.5, -50.8, H[10]]]]; // prettier-ignore
 /** ways one must be able to walk and climb */
+const at = (x, z) => [x, z, under(x, z)],
+  THROUGH = WALK.map(([x, z]) => at(x, z)),
+  OVER = [[-2.0, -44.2, 11], ...STONES.map(([x, z]) => [x, z, POOL.y + 0.13]), at(-8.7, -46.4)], // prettier-ignore
+  cleft = (k) => at(CLEFT.x + CLEFT.d[0] * k - CLEFT.d[1] * 0.6, CLEFT.z + CLEFT.d[1] * k + CLEFT.d[0] * 0.6),
+  way = (L) => [L[0], L.slice(1)];
+/** through the mountain, both ways. The test does them with a small, a middle and a large body */
+export const CAVES = {
+  'in at the meadow and out at the lake': way(THROUGH),
+  'in at the lake and out at the meadow': way([...THROUGH].reverse()),
+  'over the stones': way(OVER),
+  'and back over the stones': way([...OVER].reverse()),
+  'down into the cleft and up': way([cleft(-2.4), cleft(0), cleft(2.3)]),
+  'and back through the cleft': way([cleft(2.4), cleft(0), cleft(-2.3)]),
+  'through the water': way([at(-2.9, -40.9), [POOL.x, POOL.z, POOL.y - 0.36], at(-6.6, -47.4)]),
+};
 export const WAYS = {
   'up the letter': UP, // prettier-ignore
 };

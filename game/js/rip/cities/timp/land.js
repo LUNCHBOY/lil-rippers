@@ -5,6 +5,7 @@
 // point of the picture. So the colours of this skin are none: [2, scree 0..1, 0] is ground, [3, how far up the face 0..1, its height / 8 m] is rock.
 import { CELL, X0, Z0, NX, NZ, S as SKIN, FREE, node, lerp, height, chute, snowAt, facet } from './beds.js';
 import { EDGE } from './plan.js';
+import { gap, skin as cave } from './cave.js';
 const { floor, max, min, hypot, abs, sin, PI } = Math;
 /** A polygon cut in two at S = k: [the part below, the part above, the two corners of the cut]. on(e, k): the corner on the side e of a triangle */
 function split(P, k, on) {
@@ -47,6 +48,19 @@ export function land(out) {
     cutUp = new Uint8Array(N), // meshes that a face of rock goes through
     more = [], // corners that lie on a cut: x y z, and the normal
     cuts = new Map(), // the same corners by the side they lie on: two triangles share each
+    // where the caves come out the skin has holes
+    hole = (...L) => {
+      let x = 0, y = 0, z = 0; // prettier-ignore
+      for (const p of L) { if (gap(...p)) return true; (x += p[0]), (y += p[1]), (z += p[2]); } // prettier-ignore
+      return gap(x / L.length, y / L.length, z / L.length);
+    },
+    /** A four-cornered piece of a face, L R along its foot. Where a cave comes out only as much of it is left out as must be: it goes in sixteen, [corners, [how far up]] */
+    left = (P) => {
+      if (!hole(...P)) return [[P, [0, 0, 1, 1]]];
+      const at = (u, v) => [0, 1, 2].map((k) => (P[0][k] * (1 - u) + P[1][k] * u) * (1 - v) + (P[3][k] * (1 - u) + P[2][k] * u) * v), T = []; // prettier-ignore
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const [u, U, v, V] = [i / 4, (i + 1) / 4, j / 4, (j + 1) / 4], Q = [at(u, v), at(U, v), at(U, V), at(u, V)]; if (!hole(...Q)) T.push([Q, [v, v, V, V]]); } // prettier-ignore
+      return T;
+    },
     solid = Array.from({ length: BX * BZ }, (_, v) => (inside(X0 + ((v % BX) + 0.5) * B * CELL, Z0 + (floor(v / BX) + 0.5) * B * CELL) ? { rock: [], earth: [], snow: [] } : null)); // prettier-ignore
   // Which corners there are. Along a seam between the fine and the wide net the corners in the middle lie on the line between their neighbours
   const fine = (u, v) => u >= 0 && v >= 0 && u < BX && v < BZ && solid[v * BX + u],
@@ -65,7 +79,8 @@ export function land(out) {
   const box = (i, j) => solid[floor(j / B) * BX + floor(i / B)],
     kind = (x, z) => (snowAt(x, z)[0] < 0 ? 'snow' : 'earth');
   /** a whole triangle of the net: only its three numbers. The light falls on its corners as on the slope between them */
-  const whole = (a, b, c) => {
+  const whole = (a, b, c, i, j) => {
+    if (hole(...[a, b, c].map((q) => [X0 + (q % NX) * CELL, y[q], Z0 + floor(q / NX) * CELL]))) return void (cutUp[node(i, j)] = 1);
     const ay = y[a], bx = ((b % NX) - (a % NX)) * CELL, bz = (floor(b / NX) - floor(a / NX)) * CELL, by = y[b] - ay, cx = ((c % NX) - (a % NX)) * CELL, cz = (floor(c / NX) - floor(a / NX)) * CELL, cy = y[c] - ay, nx = by * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by * cx; // prettier-ignore
     a *= 3, b *= 3, c *= 3; // prettier-ignore
     nn[a] += nx, nn[a + 1] += ny, nn[a + 2] += nz, nn[b] += nx, nn[b + 1] += ny, nn[b + 2] += nz, nn[c] += nx, nn[c + 1] += ny, nn[c + 2] += nz; // prettier-ignore
@@ -79,7 +94,7 @@ export function land(out) {
     for (let e = 1; e < P.length - 1; e++) {
       const [a, b, c] = [w[0], w[e], w[e + 1]],
         n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])]; // prettier-ignore
-      if (hypot(...n) < 1e-7) continue;
+      if (hypot(...n) < 1e-7 || hole(a, b, c)) continue;
       for (const q of [ids[0], ids[e], ids[e + 1]]) for (let v = 0; v < 3; v++) q < N ? (nn[q * 3 + v] += n[v]) : (more[q - N][3 + v] += n[v]); // prettier-ignore
       g.i.push(ids[0], ids[e], ids[e + 1]);
       to?.push(a, b, c);
@@ -124,7 +139,7 @@ export function land(out) {
         const top = max(S[T[0]], S[T[1]], S[T[2]]);
         let k = floor(min(S[T[0]], S[T[1]], S[T[2]]));
         if (k + 1 > top) {
-          whole(...T);
+          whole(...T, i, j);
           continue;
         }
         cutUp[id[0]] = 1;
@@ -173,7 +188,7 @@ export function land(out) {
     const fits = i + n < NX && j + n < NZ;
     if (n === 1 ? cutUp[node(i, j)] : !fits || !even(i, j, n)) {
       if (n > 1) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) feel(L, i + (u * n) / 2, j + (v * n) / 2, n / 2); // prettier-ignore
-      else for (const T of [[[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 1], [1, 0]]]) { const q = T.map(([u, v]) => node(i + u, j + v)); if (floor(min(...q.map((e) => S[e]))) + 1 > max(...q.map((e) => S[e]))) L.earth.push(...T.map(([u, v]) => at(i + u, j + v))); } // prettier-ignore
+      else for (const T of [[[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 1], [1, 0]]]) { const q = T.map(([u, v]) => node(i + u, j + v)); if (floor(min(...q.map((e) => S[e]))) + 1 > max(...q.map((e) => S[e]))) { const w = T.map(([u, v]) => at(i + u, j + v)); if (!hole(...w)) L.earth.push(...w); } } // prettier-ignore
       return;
     }
     const [a, b, c, d] = [at(i, j), at(i, j + n), at(i + n, j + n), at(i + n, j)];
@@ -191,11 +206,21 @@ export function land(out) {
         n = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]],
         l = hypot(...n);
       if (l < 1e-6) continue;
-      const m = n.map((v) => v / l), q = P.map((p, k) => out.vert(g, p, m, [3, ROWS[k < 2 ? r : r + w], h / 8])); // prettier-ignore
-      g.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+      const m = n.map((v) => v / l);
+      if (w === 2 && !hole(...P)) {
+        // beside a high one the corners between are not on a line: a low one takes them along, or one looks through between the two
+        const bent = (K) => hypot(...[0, 1, 2].map((k) => K[r + 1][k] - K[r][k] - ((K[r + 2][k] - K[r][k]) * (ROWS[r + 1] - ROWS[r])) / (ROWS[r + 2] - ROWS[r]))) > 0.004; // prettier-ignore
+        const q = [[L, r], [R, r], ...(bent(R) ? [[R, r + 1]] : []), [R, r + 2], [L, r + 2], ...(bent(L) ? [[L, r + 1]] : [])].map(([K, e]) => out.vert(g, K[e], m, [3, ROWS[e], h / 8])); // prettier-ignore
+        for (let k = 1; k < q.length - 1; k++) g.i.push(q[0], q[k], q[k + 1]);
+        continue;
+      }
+      for (const [Q, V] of left(P)) {
+        const q = Q.map((p, k) => out.vert(g, p, m, [3, ROWS[r] + (ROWS[r + w] - ROWS[r]) * V[k], h / 8]));
+        g.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+      }
     }
     const to = h > 0.01 && box(i, j)?.rock;
-    if (to) for (let r = 0; r < 4; r += h < 0.8 ? 4 : w) { const u = r + (h < 0.8 ? 4 : w); to.push(L[r], R[r], R[u], L[r], R[u], L[u]); } // prettier-ignore
+    if (to) for (let r = 0; r < 4; r += h < 0.8 ? 4 : w) { const u = r + (h < 0.8 ? 4 : w); for (const [[a, b, c, d]] of left([L[r], R[r], R[u], L[u]])) to.push(a, b, c, a, c, d); } // prettier-ignore
   }
   for (const L of solid)
     for (const s in L || {}) {

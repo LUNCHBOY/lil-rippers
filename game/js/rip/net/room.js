@@ -1086,7 +1086,7 @@ export class Room {
       id: m.n,
       names,
       clock: this.clock,
-      make: () => new Battle({ seed: m.seed, arena: m.arena, specs: m.seats.map((s) => specOf(s.ripper, { person: s.person, cord: s.cord })), rules: { toWin: TO_WIN } }), // prettier-ignore
+      make: () => new Battle({ seed: m.seed, arena: m.arena, specs: m.seats.map((s) => specOf(s.ripper, { person: s.person, cord: s.cord, fair: true })), rules: { toWin: TO_WIN } }), // prettier-ignore
       kinds: at < 0 ? ['feed', 'feed'] : m.seats.map((s, i) => (i === at ? 'me' : s.bot ? 'bot' : 'far')),
       isBot: m.seats.map((s) => s.bot),
       boss: at === 0 || (at === 1 && m.seats[0].bot),
