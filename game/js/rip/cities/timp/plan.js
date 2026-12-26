@@ -102,11 +102,13 @@ export const walk = (x, z) => {
 /** is that in the caves, as one walks through them */
 const inside = (x, z) => depth(x, floorAt(x, z) + 0.9, z)[0] > (z > -20 ? -1.7 : 0);
 export const under = (x, z) => (inside(x, z) ? floorAt(x, z) : ground(x, z));
-/** Nobody pulls themselves up into the rock behind a wall of the caves: there is no top to it. sim/mover.js asks with a mere spot whether one may stand
+/** Nobody climbs or jumps over an edge into the mountain, behind a rock face or a wall of the caves: there is no floor in there. sim/mover.js asks with a mere spot whether one may stand
  *  there, and it is told no by being moved. Bodies themselves (they have a mode) are left alone */
 export const flow = (p) => {
-  if (p.mode !== undefined || p.z > -14 || p.x < -12 || p.x > 11 || p.z < -50.5 || p.y < 9 || p.y > 20 || p.y > ground(p.x, p.z) - 0.5) return;
-  if (air(p.x, p.y + 0.9, p.z) > 0.05) p.x += 1;
+  if (p.mode !== undefined) return;
+  const under = ground(p.x, p.z) - p.y,
+    caves = p.z < -14 && p.z > -50.5 && p.x > -12 && p.x < 11 && p.y > 9 && p.y < 20;
+  if (caves ? under > 0.5 && air(p.x, p.y + 0.9, p.z) > 0.05 : under > 1.3) p.x += 1;
 };
 /** the way folk walk: the trail in short pieces, and a step aside to where somebody has something to do */
 const P = [],

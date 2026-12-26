@@ -135,10 +135,13 @@ export function caves(L) {
     room = [0, 0, 0, 0], fill = LIGHT.uRoomC.value.clone(), F = new THREE.Frustum(), PV = new THREE.Matrix4(), B = MOUTHS.map((m) => new THREE.Box3(V3([m.x - 2, m.y - 0.6, m.z - 2]), V3([m.x + 2, m.y + 3.4, m.z + 2]))); // prettier-ignore
   let dark = false, hidden = false, k = -1; // prettier-ignore
   const shown = new Map();
+  // the cloth stays: in a battle and in a menu it is what keeps the place going (kit/place.js), and without it nobody would notice that the lens is out again
+  const CLOTH = 'cloth and signs',
+    things = () => all.children.flatMap((c) => (c === G ? [] : c.children.some((q) => q.name === CLOTH) ? c.children.filter((q) => q.name !== CLOTH) : [c]));
   const outside = (on) => {
     if (hidden === !on) return;
     hidden = !on;
-    if (hidden) for (const c of all.children) { if (c !== G) shown.set(c, c.visible), (c.visible = false); } // prettier-ignore
+    if (hidden) for (const c of things()) shown.set(c, c.visible), (c.visible = false); // prettier-ignore
     else for (const [c, v] of shown) c.visible = v; // prettier-ignore
     if (!hidden) shown.clear();
   };
