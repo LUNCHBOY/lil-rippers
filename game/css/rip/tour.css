@@ -120,7 +120,13 @@
 
 /* the passport: 1em is a unit, the open book is 84 x 46 */
 .pg.tpass{overflow:clip;display:grid;place-items:center;font-size:min(calc(100vw/95),calc(100vh/51));color:var(--ink);background:rgba(38,26,96,.72);animation:tshade .16s}
-.tpass .tback{position:absolute;left:var(--gx);bottom:.6rem;color:var(--cream)}.tpass .tback:is(:hover,:focus-visible,:focus){color:var(--ink)}
+/* Keep Back legible even where the book fills the screen. */
+.tpass .tback{position:absolute;color:var(--cream);z-index:4;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));min-width:64px;min-height:44px;padding:0 12px;background:var(--ink);border-radius:24px;box-shadow:inset 0 0 0 2px var(--cream);font-size:max(16px,1rem);text-align:center;text-decoration:none;touch-action:manipulation}
+.tpass .tback:is(:hover,:focus-visible,:focus){color:var(--ink);background:var(--butter)}
+.tpass .tback::before,.tpass .tback::after{display:none}
+@media(aspect-ratio > 1/1) and (max-height:600px){
+.pg.tpass{--rail:max(78px,calc(70px + env(safe-area-inset-left)));padding-left:var(--rail);font-size:min(calc((100vw - var(--rail))/94),calc(100dvh/51))}
+}
 .tbk{position:relative;width:84em;height:46em;margin-right:6em;animation:tbook .3s cubic-bezier(.2,.8,.3,1.1)}
 @keyframes tbook{from{transform:translateY(14em) rotate(-5deg) scale(.7)}}
 .tbk>.cover{position:absolute;inset:-1em -1.1em;background:linear-gradient(90deg,#f2552c 0 49%,#b3203f 49% 51%,#d8412f 51%);clip-path:polygon(.4% 1%,99.7% 0,100% 99%,.2% 100%)}
@@ -243,8 +249,8 @@
 .townpips .new{animation:tpip .7s .5s var(--in) backwards}@keyframes tpip{from{transform:translate(34vw,30vh) scale(5) rotate(-200deg);opacity:0}}
 .townpips .here{animation:tstar 1.2s ease-in-out infinite}@keyframes tstar{50%{transform:scale(1.28) rotate(12deg)}}
 .townmarks{position:absolute;inset:0;overflow:hidden}
-.townmarks>i{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .16s}.townmarks>i.on{opacity:1}
-.townmarks svg{position:absolute;left:-1rem;top:-2rem;width:2rem;height:2rem;overflow:visible;filter:drop-shadow(.1rem .14rem 0 rgba(30,27,69,.5));animation:tbob 1.1s ease-in-out infinite alternate}
+.townmarks>i{position:absolute;left:-1rem;top:-2rem;width:2rem;height:2rem;transform-origin:50% 100%;opacity:0;transition:opacity .16s}.townmarks>i.on{opacity:1}
+.townmarks svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(.1rem .14rem 0 rgba(30,27,69,.5));animation:tbob 1.1s ease-in-out infinite alternate}
 .townmarks path{paint-order:stroke;stroke:#fff8e8;stroke-width:1.6;stroke-linejoin:round}@keyframes tbob{to{transform:translateY(-.35rem)}}
 .townsay{position:absolute;left:50%;top:clamp(1rem,5vh,3.4rem);transform:translateX(-50%);display:grid;justify-items:center;animation:tsay .32s var(--in);transition:opacity .26s}.townsay.off{opacity:0}
 @keyframes tsay{from{transform:translate(-50%,-5rem);opacity:0}}

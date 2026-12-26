@@ -297,28 +297,31 @@ export function join(app, roam, { result = null, city } = {}) {
   function draw(me) {
     const { cam, R } = app;
     for (const m of S.marks) {
-      const p = m.who === 'tour-hero' ? S.hero?.s : roam.folk?.of?.(m.who)?.s;
+      const hero = m.who === 'tour-hero',
+        person = hero ? S.hero?.w : roam.folk?.of?.(m.who),
+        p = hero ? S.hero?.s : person?.s;
       let on = false;
       if (p && Number.isFinite(p.x)) {
         const d = hypot(p.x - me.x, p.z - me.z),
           star = m.n.classList.contains('star'),
-          top = (p.y || 0) + (m.tall ||= heightOf(m.who) + 0.36);
+          head = (p.y || 0) + (person.high || person.tall || 1.65);
         if (d > NEAR && d < (star ? 60 : FAR)) {
-          R.project(V.set(p.x, top, p.z), V);
+          R.project(V.set(p.x, head + 0.36, p.z), V);
           on = V.z > 0 && V.x > 0.02 && V.x < 0.98 && V.y > 0.03 && V.y < 0.97;
           if (on && (m.look = (m.look || 0) - 1) <= 0) {
             // a house between: seldom asked, it does not change that quickly
             m.look = 12;
             const { x, y, z } = cam.position,
               dx = p.x - x,
-              dy = top - y,
+              // Test the person, so a low awning above their head cannot hide the icon.
+              dy = head - 0.1 - y,
               dz = p.z - z,
               l = hypot(dx, dy, dz) || 1;
-            m.seen = app.phys.ray(x, y, z, dx / l, dy / l, dz / l, l, app.phys.now, 0.05, 'view') > l - 0.5;
+            m.seen = app.phys.ray(x, y, z, dx / l, dy / l, dz / l, l, app.phys.now, 0, 'sight') > l - 0.5;
           }
           on &&= m.seen;
           if (on) {
-            const k = max(0.55, min(1, 7 / d)) * (star ? 1.35 : 1);
+            const k = max(0.75, min(1, 7 / d)) * (star ? 1.35 : 1);
             m.n.style.transform = `translate(${(V.x * innerWidth).toFixed(1)}px,${(V.y * innerHeight).toFixed(1)}px) scale(${k.toFixed(2)})`; // prettier-ignore
           }
         }
@@ -326,10 +329,6 @@ export function join(app, roam, { result = null, city } = {}) {
       if (on !== m.on) m.n.classList.toggle('on', (m.on = on));
     }
   }
-  const heightOf = (who) => {
-    const w = who === 'tour-hero' ? S.hero?.w : roam.folk?.of?.(who);
-    return w?.actor?.tall || w?.tall || 1.65;
-  };
   begin().catch((e) => console.warn(`the tour in ${id}:`, e));
   return {
     update: step,
