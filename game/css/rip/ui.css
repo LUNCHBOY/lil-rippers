@@ -77,7 +77,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg .glass{cursor:grab;touch-action:none}.pg .glass:active{cursor:grabbing}
 .pg.start h2{margin:0;font:400 min(3.4rem,10vw)/1 var(--split);color:var(--cream)}
 /* who: everybody at once in two columns, a portrait and a name */
-.pg.who .names{position:absolute;left:clamp(1rem,2.4vw,3.4rem);top:2.4vh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78vh/7 - 1.5vh),6rem);gap:1.5vh 1.2rem;margin:0;padding:.6rem;list-style:none}
+.pg.who .names{position:absolute;left:clamp(1rem,2.4vw,3.4rem);top:2.4vh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78vh/8 - 1.5vh),6rem);gap:1.5vh 1.2rem;margin:0;padding:.6rem;list-style:none}
 .pg.who .names button{--s:var(--slab-ink);display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:center;gap:.15rem;width:100%;min-height:0;height:100%;padding:0 .2rem;font-size:1.05rem;color:var(--cream)}
 .pg.who .names button::before{inset:.35rem -.9rem .35rem -.1rem}.pg.who .names button::after{inset:.75rem -1.1rem 0 .2rem}
 .pg.who .names button[aria-current=true]{--s:var(--slab-butter);color:var(--ink);z-index:1;transform:scale(1.14) rotate(-2deg)!important}
@@ -171,7 +171,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg .shine{position:absolute;left:50%;bottom:8vh;width:min(22rem,40vw);height:1.3rem;margin-left:calc(max(-11rem,-20vw) - 21vw);background:var(--ink);clip-path:polygon(0 14%,99.5% 0,100% 86%,.5% 100%);pointer-events:none}
 .pg .shine i{display:block;height:100%;width:0;background:linear-gradient(180deg,var(--butter) 0 58%,#f0a93c 58%);transition:width .12s}
 @media(max-aspect-ratio:1/1){
-  .pg.who .names{left:0;right:0;top:auto;bottom:6.4rem;grid-template-columns:repeat(7,max-content);justify-content:space-around;grid-auto-rows:max-content;gap:.6rem 0;padding:0 .8rem}
+  .pg.who .names{left:0;right:0;top:auto;bottom:6.4rem;grid-template-columns:repeat(8,max-content);justify-content:space-around;grid-auto-rows:max-content;gap:.6rem 0;padding:0 .8rem}
   .pg.who .names .nm{display:none}.pg.who .names button{display:block;width:max-content;height:auto}.pg.who .names button::before,.pg.who .names button::after{display:none}
   .pg.who .tag{right:auto;left:50%;bottom:auto;top:1rem;transform:translateX(-50%);justify-items:center;gap:.6rem}
   .pg.make .panel{left:0;width:auto;top:44vh;padding:2.6rem 1.4rem 1.2rem;gap:.9rem}.pg.make .panel::before{inset:0 -1rem;background:linear-gradient(177deg,transparent 0 1rem,var(--hot) 1.1rem 1.8rem,var(--cream) 1.9rem)}.pg.make .panel h2{display:none}
@@ -210,7 +210,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 }
 /* the box shows the shape of it, the bench has the figures */
 .pg.box .stats .num{display:none}.pg.box .stats{grid-template-columns:max-content minmax(0,1fr)}
-@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.who .names{grid-auto-rows:calc((93vh - 6.4rem)/7 - .7vh);gap:.7vh 1.2rem}}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.who .names{grid-auto-rows:calc((93vh - 6.4rem)/8 - .7vh);gap:.7vh 1.2rem}}
 /* the menu over a screen that goes on: the picture stays, one flat shape behind the words */
 .pg.hub.over::before{content:'';position:absolute;z-index:-1;inset:0;background:#1e1b45b8;clip-path:polygon(0 0,min(27rem,60vw) 0,min(23rem,52vw) 100%,0 100%)}
 .pg.hub.over::before{clip-path:polygon(0 0,min(37rem,66vw) 0,min(33rem,59vw) 100%,0 100%)}

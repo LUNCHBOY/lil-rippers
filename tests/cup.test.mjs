@@ -27,14 +27,14 @@ import { ARENAS, IDS, PATTERNS, STICKERS, blank } from '../game/js/rip/words.js'
 const H = (n) =>
   Array.from({ length: n }, (_, i) => ({
     id: 'h' + i,
-    person: CAST[(i * 5) % 14].id,
+    person: CAST[(i * 5) % CAST.length].id,
     ripper: blank(),
     cord: 'zip',
     name: 'N' + i,
   }));
 // the rivals: everybody once, only real parts
 assert.deepEqual(RIVALS.map((r) => r.id).sort(), CAST.map((p) => p.id).sort());
-assert.equal(new Set(RIVALS.map((r) => r.ripper.name)).size, 14);
+assert.equal(new Set(RIVALS.map((r) => r.ripper.name)).size, CAST.length);
 for (const r of RIVALS)
   for (const c of ['alley', 'harbour', 'summit']) {
     const q = rival(r.id, c);
@@ -115,7 +115,7 @@ for (const id of ['alley', 'harbour', 'summit'])
   assert.equal(learnt(undefined, true), learnt(0, true)); // an old save
   assert.equal(forFun(casual('p10'), 30).ripper.name, casual('p10').ripper.name);
 }
-assert.equal(new Set(RIVALS.map((r) => casual(r.id).skill)).size, 14);
+assert.equal(new Set(RIVALS.map((r) => casual(r.id).skill)).size, CAST.length);
 assert(RIVALS.every((r) => casual(r.id).ripper.name === r.ripper.name));
 // no names of people outside their own files
 for (const f of fs.readdirSync('game/js/rip/cup')) {

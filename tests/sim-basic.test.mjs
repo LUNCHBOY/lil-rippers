@@ -38,7 +38,7 @@ let ticks = 0,
   longest = 0; // of all rounds, freezes counted
 const seen = new Set();
 for (let n = 0; n < 48; n++) {
-  const o = { arena: ARENAS[n % 6], seed: n, specs: [1, 2].map((s) => build({ ...anybody(n, s, 2 + (n % 3)), core: IDS.core[(n + s * 3) % IDS.core.length], shout: SHOUTS[(n + s * 5) % 14] })), rules: { toWin: 9 } }, // prettier-ignore
+  const o = { arena: ARENAS[n % 6], seed: n, specs: [1, 2].map((s) => build({ ...anybody(n, s, 2 + (n % 3)), core: IDS.core[(n + s * 3) % IDS.core.length], shout: SHOUTS[(n + s * 5) % SHOUTS.length] })), rules: { toWin: 9 } }, // prettier-ignore
     a = new Battle(o),
     b = new Battle(o),
     from = 300 + Math.floor(hash(n, 9) * 1200),

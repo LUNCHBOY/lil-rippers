@@ -73,9 +73,15 @@ const tricks = {
   wall: 'guard',
   portal: 'charge',
   anchor: 'shell',
+  corner: 'scrape',
+  echo: 'knock',
 };
 export function trick(id, k) {
   k?.sample('pass', 0.55, 1.26).sample(tricks[id] || 'prize', 1, 1, 0.075);
+  // skids, and snaps round
+  if (id === 'corner') k?.sample('snap', 1, 1.1, 0.34);
+  // the same knock again, from further off each time
+  if (id === 'echo') k?.sample('knock', 0.5, 0.97, 0.27).sample('knock', 0.26, 0.94, 0.47).sample('knock', 0.13, 0.91, 0.67);
 }
 
 export class BattleSound {

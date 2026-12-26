@@ -29,7 +29,7 @@ const CUP = { alley: 0, harbour: 1, summit: 2 },
 const bond = (cup, skill) => (cup || skill >= 0.12 ? BOND[cup] : 0);
 // how good they are when it is only for fun, easiest first. The first three teach by how they are: one leans in too long, one blocks too early, one
 // dashes all the time. It is theirs alone: whoever is strong in the alley is so every day
-const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p11: 0.24, p12: 0.26, p01: 0.3, p13: 0.32, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
+const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p16: 0.22, p11: 0.24, p12: 0.26, p01: 0.3, p13: 0.32, p15: 0.34, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
 const R = (id, core, name, style, skill, [a, b, c, pattern, sticker], gear, cord, hi, won, lost) => {
   const at = gear.map((g, i) => {
     const [crown, weight, tip] = g.split(' ');
@@ -87,6 +87,12 @@ export const RIVALS = [
   R('p14', 'octopus', 'Bababa', 'waiter', [0.09, 0.44, 0.81], ['#35b6e6', '#fff1d6', '#ff7a59', 'dots', 'heart'],
     ['petal washer marble', 'petal halo cone', 'petal gyro cone'], 'string string string',
     ['Ba! (Waits.)', 'Buh? (Blocks.)'], ['Hehe.'], ['Ooooh.', 'Ga!']),
+  R('p15', 'chili', 'Hard Left', 'dancer', [0.07, 0.33, 0.67], ['#2e9e4f', '#2a2830', '#f4f1ea', 'halves', 'bolt'],
+    ['wing cog flat', 'saw feather wheel', 'saw halo wheel'], 'string zip zip',
+    ['I go round, then turn in.', 'Round, round, sharp left!'], ['Sharp. Good battle.'], ['Nice turn!', 'You cut me off.']),
+  R('p16', 'cat', 'Yoo-hoo', 'mirror', [0.08, 0.36, 0.7], ['#ff8a2a', '#ffd83d', '#fff1d6', 'stripes', 'heart'],
+    ['petal washer marble', 'ring cog rubber', 'hook gyro rubber'], 'string zip chain',
+    ['Yoo-hoo! I block first.', 'I block. It comes back!'], ['Hear that? So good!'], ['Oh, well ripped!', 'You got me!']),
 ];
 export const rivalOf = (id) => RIVALS.find((r) => r.id === id) || null;
 export function rival(id, cup = 'alley') {

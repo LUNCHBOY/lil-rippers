@@ -24,7 +24,7 @@ export default async ({ page, shot }) => {
     await shot('people-' + name);
   };
   // every face as it is on the Versus card, three moments of its movement, and as the winner: nobody may look sly or cross
-  const all = Array.from({ length: 14 }, (_, i) => 'p' + String(i + 1).padStart(2, '0'));
+  const all = Array.from({ length: 16 }, (_, i) => 'p' + String(i + 1).padStart(2, '0'));
   for (const [n, part] of [
     ['a', all.slice(0, 7)],
     ['b', all.slice(7)],
@@ -90,7 +90,7 @@ export default async ({ page, shot }) => {
   if (process.env.FACES) return;
   await show(
     'all',
-    ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13', 'p14'],
+    ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15', 'p16'],
     ['', 'clap'],
     {},
   );

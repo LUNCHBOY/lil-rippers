@@ -1,4 +1,4 @@
-// The Lil Ripper on everybody's belt: all fourteen from behind, standing and in the middle of a run
+// The Lil Ripper on everybody's belt: all sixteen from behind, standing and in the middle of a run
 export default async ({ page, shot, log }) => {
   await page.play();
   await page.eval(async () => {
@@ -36,7 +36,7 @@ export default async ({ page, shot, log }) => {
   });
   log('who', await page.eval(() => row.map((q) => q.s.person + ':' + q.b.far.toFixed(3)).join(' ')));
   for (const [name, v] of [['stand', 0], ['run', 1]]) // prettier-ignore
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 4; k++) {
       await page.eval((v) => row.forEach((q) => ((q.s.vz = v ? -4.2 : 0), (q.s.z = 14))), v);
       await page.run(v ? 0.9 : 1.2, `show(${k}, 1/60)`);
       await shot(`belt-${name}-${k}`);

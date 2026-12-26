@@ -13,7 +13,7 @@ import { makeCup, setup, next, report, settle } from '../game/js/rip/cup/bracket
 import { specOf } from '../game/js/rip/parts/catalogue.js';
 const LATE = 24, // .4 s
   // from the easiest to the hardest
-  ALL = ['p04', 'p10', 'p08', 'p06', 'p02', 'p11', 'p12', 'p01', 'p13', 'p05', 'p09', 'p07', 'p03', 'p14'],
+  ALL = ['p04', 'p10', 'p08', 'p06', 'p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p09', 'p07', 'p03', 'p14'],
   spec = build({ core: 'cat', crown: 'trio', weight: 'washer', tip: 'marble', cord: 'string', level: 0 });
 /** hands in seat 0 against a computer player in seat 1, or the other way round */
 function play(b, bot, way, seat, seed) {

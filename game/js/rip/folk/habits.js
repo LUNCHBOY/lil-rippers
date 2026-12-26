@@ -67,6 +67,10 @@ export const ROUNDS = {
   // Suja: a small trick for whoever looks
   p13: [['hall-left', 'trick', 48], ['lean', 'lean', 34], ['sweets-look', 'trick', 36], ['watch', 'cheer', 32], ['board', 'read', 20]], // prettier-ignore
   p14: [['tree', 'babble', 60]],
+  // Avi: knows the quickest way round every corner
+  p15: [['corner', 'lean', 34], ['hall-left', 'practise', 42], ['watch', 'cheer', 32, { run: 1 }], ['queue', 'eat', 30], ['board', 'read', 20]], // prettier-ignore
+  // Bella: has a wave and a word for everybody
+  p16: [['bench', 'sit', 46], ['watch', 'cheer', 36], ['shop-window', 'peer', 26], ['hall-right', 'practise', 38], ['sweets-look', 'peer', 22]], // prettier-ignore
   // ---- the neighbours
   n1: [
     ['sweets-keeper', 'keep', 70],
@@ -124,6 +128,7 @@ export const PACE = {
   p09: [0.85, 1.3],
   p10: [0.95, 1.6],
   p11: [1.05, 2.2],
+  p15: [1.3, 2.6],
   n1: [0.6, 0.9],
   n2: [0.55, 0.8],
   n4: [0.95, 1.6],

@@ -168,7 +168,7 @@ export default (app) => {
   // ---- which one
   function core() {
     clear();
-    folk.forEach((p) => p.dispose()); // nobody needs fourteen people from here on
+    folk.forEach((p) => p.dispose()); // nobody needs sixteen people from here on
     folk.clear();
     view('core', true);
     let at = -1;

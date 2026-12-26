@@ -1,4 +1,4 @@
-// Everybody's head close by, as each screen really shows it: the title's three, and all fourteen on the hub and where you pick yourself.
+// Everybody's head close by, as each screen really shows it: the title's three, and all sixteen on the hub and where you pick yourself.
 // Big open eyes, brows level or up, a real smile, for every one of them (docs/BATTLE.md 3).    ONLY=title,hub,start,cup
 // cup: the cut-out pictures of versus and online
 import { seed } from './ui-box.mjs';
@@ -46,7 +46,7 @@ export default async ({ page, shot, log, wait }) => {
   for (const s of ['hub', 'start'])
     if (only.includes(s)) {
       if (s === 'start') await page.play('start'), await page.run(0.5), await wait(600);
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 16; i++) {
         const id = 'p' + String(i + 1).padStart(2, '0');
         if (s === 'hub') {
           await page.eval((id) => void (rip.save.data.who = id), id);
@@ -63,9 +63,9 @@ export default async ({ page, shot, log, wait }) => {
     await page.eval(async () => {
       const { reel, who } = await import('/js/rip/cup/people.js'),
         d = document.createElement('div');
-      d.style.cssText = 'position:fixed;inset:0;background:#5b3b6b;display:grid;grid-template-columns:repeat(7,1fr);align-content:start;z-index:9'; // prettier-ignore
+      d.style.cssText = 'position:fixed;inset:0;background:#5b3b6b;display:grid;grid-template-columns:repeat(8,1fr);align-content:start;z-index:9'; // prettier-ignore
       document.body.append(d);
-      for (let i = 1; i < 15; i++) {
+      for (let i = 1; i < 17; i++) {
         const f = reel(rip.R, who('p' + String(i).padStart(2, '0')), { n: 1, w: 560, h: 560, mid: 0.86, tall: 0.3, turn: i % 2 ? 0.42 : -0.42, start: 0.8 }); // prettier-ignore
         await f.ready;
         f.canvas.style.width = '100%';

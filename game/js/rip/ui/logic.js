@@ -93,6 +93,8 @@ export const SHOUTS = {
   wall: 'A springy wall',
   portal: 'Drop it out at the rim',
   anchor: 'Tie it to the spot',
+  corner: 'Turn sharp, hit from the side',
+  echo: 'Bounce again, off thin air',
 };
 /** what the hands do in a battle: [what, keys, controller]. A mouse aims while you rip */
 export const CONTROLS = [

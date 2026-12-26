@@ -207,7 +207,7 @@ for (const [core, live] of Object.entries(dreams)) {
   for (const q of ACHIEVEMENTS)
     q.at && assert.equal(q.at(s.data).length, 2), assert.equal(typeof q.test(s.data, null), 'boolean');
   assert.equal(new Set(ACHIEVEMENTS.map((q) => q.id)).size, ACHIEVEMENTS.length);
-  assert.equal(SHOUTS.length, 14);
+  assert.equal(SHOUTS.length, 16);
 }
 // ---- writing: late, once, and on leaving
 {

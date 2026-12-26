@@ -601,6 +601,45 @@ export const SHOUT = {
     m.o.az = m.o.z;
     m.it('rope', 260, 0.25);
   } },
+  // runs past one side of the other one, the side the stick points to, turns a right angle on the spot, just as fast, and is there
+  corner: { for: 44, at(m, t) {
+    const a = m.a,
+      w = m.way;
+    if (t === 0) {
+      const s = m.stick,
+        k = s.x * w.z - s.z * w.x > 0 ? -0.7071 : 0.7071;
+      // both legs are as long as each other: where it turns, the other one is at a right angle
+      m.me('safe', 40);
+      m.rush(clamp(3.6 * w.d, 1.8, 4.1), 12, 0, { x: w.x * 0.7071 - w.z * k, z: w.x * k + w.z * 0.7071 });
+    } else if (t === 12) {
+      const v = max(3, sqrt(a.vx * a.vx + a.vz * a.vz));
+      m.B.emit(a, 'act', { id: 'corner', x: a.x, z: a.z, r: 0.5, nx: w.x, nz: w.z, ox: a.vx / v, oz: a.vz / v });
+      a.vx = w.x * v;
+      a.vz = w.z * v;
+      m.rush(4.1, 20, 0.16);
+      m.me('bite', 28, 1.5);
+      m.me('hard', 28, 1.6);
+    }
+  } },
+  // hops, bounces once more off thin air, and that one comes down on the other one, wherever it has gone
+  echo: { for: 64, at(m, t) {
+    const { a, o } = m;
+    if (t === 0) {
+      m.me('safe', 64);
+      m.leap((a.x + o.x) * 0.5, (a.z + o.z) * 0.5, 22);
+    } else if (t === 12) {
+      m.act('thinair', 0.4);
+      m.leap(o.x + o.vx * 0.22, o.z + o.vz * 0.22, 16);
+      // whoever is in the way of the second one feels it, not the one who bounces
+      m.me('bite', 24, 1.5);
+      m.me('hard', 24, 1.6);
+    } else if (t > 16 && a.ground) {
+      m.act('land', 0.5);
+      if (m.way.d < 0.6) m.daze(16);
+      m.wave(0.6, 8);
+      a.shT = 64; // that was it
+    }
+  } },
 }; // prettier-ignore
 for (const s of SHOUTS) SHOUT[s].id = s;
 /** the number of a move in the state: eight creatures share a block of twenty, specials from 1, signatures from 11 */

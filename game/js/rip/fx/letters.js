@@ -66,6 +66,10 @@ export const ENTER = {
     return [[at(gone(`translateX(${x * -0.8}em) rotate(${x * 40}deg) scale(1.3)`)), at(here(`translateX(${x * 0.62}em) rotate(${x * -90}deg) scale(.12)`), 0.5), at(`translateX(${x * -0.22}em) scale(1.3)`, 0.78), at('')], 0.4, 0, 'ease-in-out']; // prettier-ignore
   },
   anchor: (i) => [[at(gone('translateY(-3em) rotate(80deg) translateY(3em)')), at(here('translateY(-3em) rotate(-22deg) translateY(3em)'), 0.5), at('translateY(-3em) rotate(9deg) translateY(3em)', 0.78), at('')], 0.38, i * 0.012, 'ease-in-out'], // prettier-ignore
+  // marches along one way, then turns a sharp corner into its place
+  corner: (i) => [[at(gone('translate(-3.4em,-1.5em)')), at(here('translate(0,-1.5em)'), 0.55), at('')], 0.32, i * 0.022, 'linear'], // prettier-ignore
+  // arrives, and comes again twice, fainter and larger
+  echo: (i) => [[at(gone('scale(.6)')), at(here('scale(1)'), 0.22), at({ opacity: 0.2, transform: 'translateY(-.28em) scale(1.8)' }, 0.46), at(here('scale(.94)'), 0.52), at({ opacity: 0.4, transform: 'translateY(-.12em) scale(1.4)' }, 0.76), at(here(''))], 0.45, i * 0.008, 'linear'], // prettier-ignore
   // ---- how it ends
   // lies down, tired
   sink: (i) => [

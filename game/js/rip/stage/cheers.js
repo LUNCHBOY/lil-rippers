@@ -1,4 +1,4 @@
-// How they win, and how they lose. Fourteen people, fourteen ways: a wind-up, a peak, and an echo that goes round until somebody stops it.
+// How they win, and how they lose. Sixteen people, sixteen ways: a wind-up, a peak, and an echo that goes round until somebody stops it.
 // Written in the words of anim/pose.js. Everybody is drawn for the right hand; the body itself turns it round for left-handers.
 //
 //   const c = CHEERS.p01;  c.at(o, t) -> { up, turn, face, clap }     the pose of this moment goes into o. turn: how far the whole body has spun, radians
@@ -263,6 +263,35 @@ const robot = (n) =>
       { hips: { down: 5, turn: 22 }, chest: { turn: 16 }, L: { ...high, elbow: 0, out: 10, ...flat }, R: { fwd: 80, out: 6, elbow: 0, ...flat }, head: { down: -8 }, feet: { out: 20 } }, // prettier-ignore
     ][n],
   );
+/** a signpost: one arm straight out, the other one straight up, nothing round about it */
+const sign = (k) =>
+  pose({
+    hips: { left: 5 * k, down: 5, lean: -4 * k, tilt: -2 },
+    chest: { bend: -6, lean: 4 * k },
+    head: { down: -5, turn: 24 * k },
+    [k > 0 ? 'L' : 'R']: { shrug: 4, push: 0, fwd: 0, out: 92, twist: 0, elbow: 3, palm: 0, wrist: 0, ...flat },
+    [k > 0 ? 'R' : 'L']: { ...high, fwd: 164, out: 16, elbow: 3, ...flat },
+    feet: { out: 20, turn: 18, knee: 7 },
+  });
+/** across the valley: both hands beside the mouth, up on the front foot */
+const call = pose({
+    hips: { down: 4, fwd: 4, tilt: 8 },
+    chest: { bend: 5 },
+    head: { down: -12 },
+    arms: { shrug: 8, push: 12, fwd: 66, out: 32, twist: 20, elbow: 128, palm: 0, wrist: 4, curl: 0.3, point: 0.2, thumb: 0.2 },
+    footL: { fwd: 14, out: 12, turn: 8, knee: 10 },
+    footR: { fwd: -14, out: 13, turn: 30, knee: 6, heel: 30 },
+  }), // prettier-ignore
+  /** and there it comes: a hand behind the ear, all of her leans towards it */
+  listen = pose({
+    hips: { left: 7, down: 5, lean: 6, tilt: 3 },
+    chest: { bend: 4, turn: 10, lean: 13 },
+    head: { down: -4, turn: 20, tilt: 13 },
+    L: { shrug: 8, push: -4, fwd: 34, out: 96, twist: 10, elbow: 138, palm: 0, wrist: 0, ...open },
+    R: { ...hip, fwd: -13, elbow: 89, twist: 57 },
+    footL: { out: 14, knee: 10 },
+    footR: { out: 20, turn: 26, knee: 8, heel: 22 },
+  }); // prettier-ignore
 const hold = 'stop',
   go = { ease: 'go' },
   hit = { ease: 'hit' },
@@ -411,6 +440,31 @@ export const CHEERS = {
     claps: [[1.1, 1.86, 1.3]],
     face: [[0, 'wow'], [0.4, 'joy']], // prettier-ignore
   }),
+  // Avi, corner: runs off to the side, turns on the spot, and there is a signpost. Then the same the other way
+  p15: cheer({
+    keys: [
+      [0, STAND, go], [0.14, sprint(1)], [0.25, sprint(-1)], [0.36, sprint(1)], [0.47, sprint(-1)], [0.62, sign(1), hit], [1.02, sign(1)], // prettier-ignore
+      [1.16, sprint(1)], [1.27, sprint(-1)], [1.38, sprint(1)], [1.49, sprint(-1)], [1.64, sign(-1), hit], [2.04, sign(-1)], // prettier-ignore
+      [2.22, crouch()], [2.42, jumpUp({ ...high, ...flat }), hit], [2.7, land()], [2.92, peak(1), hit], [3.36, peak(1, 1)], [3.52, sprint(1)],
+    ], // prettier-ignore
+    from: 0.14,
+    late: {},
+    hops: [[0.49, 0.62, 5], [1.51, 1.64, 5], [2.26, 2.64, 26]], // prettier-ignore
+    spins: [[0, 0.14, 0.25], [0.49, 0.61, -0.25], [1.02, 1.15, -0.25], [1.51, 1.63, 0.25], [3.38, 3.52, 0.25]], // prettier-ignore
+    face: [[0, 'eager'], [0.6, 'joy']], // prettier-ignore
+  }),
+  // Bella, echo: calls it out, listens, and it does come back: a jump, and the same jump again, only smaller
+  p16: cheer({
+    keys: [
+      [0, STAND, go], [0.14, crouch()], [0.36, call, hit], [0.8, call], [1.04, listen], [1.5, listen], // prettier-ignore
+      [1.68, crouch()], [1.88, jumpUp({ ...high, ...flat }), hit], [2.14, crouch()], [2.32, jumpUp({ ...high, ...flat })], [2.56, land()], // prettier-ignore
+      [2.74, clapUp(0)], [2.84, clapUp(1)], [2.96, clapUp(0)], [3.06, clapUp(1)], [3.2, clapUp(0)], [3.44, call],
+    ], // prettier-ignore
+    from: 0.36,
+    hops: [[1.72, 2.1, 26], [2.18, 2.48, 13]], // prettier-ignore
+    claps: [[2.68, 3.14, 2.84]],
+    face: [[0, 'glad'], [0.3, 'wow'], [0.95, 'glad'], [1.6, 'joy']], // prettier-ignore
+  }),
 };
 // ---- and those who lost
 const oh = (k, sag = 0) =>
@@ -466,7 +520,7 @@ const LOSSES = [
   loss([[0, STAND, go], [0.12, plank(0), rest], [0.45, plank(0.3)], [0.9, plank(2.1)], [1.08, land({ ...wide, fwd: 50 }), hit]], 1.25, [[0, 'wow']], 'thumb'), // prettier-ignore
 ];
 /** nobody stamps who is not up to it. The children only shake their heads and laugh again. The baby sits down: people.js */
-export const lossOf = (id) => LOSSES[[0, 2, 1, 4, 3, 0, 0, 4, 2, 0, 1, 4, 2, 0][+id.slice(1) - 1] ?? 0];
+export const lossOf = (id) => LOSSES[[0, 2, 1, 4, 3, 0, 0, 4, 2, 0, 1, 4, 2, 0, 2, 1][+id.slice(1) - 1] ?? 0];
 /** round the bowl: up they go. Each a little different */
 export const FRIENDS = [
   cheer({ keys: [[0, crouch({ hips: { down: 50, tilt: 24 } }), go], [0.22, crouch()], [0.42, jumpUp(), hit], [0.7, land()], [0.88, crouch()], [1.06, jumpUp()], [1.34, land()], [1.56, swim(1)], [1.8, swim(-1)], [2.04, swim(1)], [2.28, swim(-1)], [2.5, crouch()], [2.68, jumpUp()], [2.96, land()], [3.18, peak(1), hit], [3.7, peak(1, 1)], [3.92, crouch()], [4.1, jumpUp()], [4.38, land()]], from: 0.7, hops: [[0.26, 0.64, 22], [0.92, 1.28, 18], [2.54, 2.9, 20], [3.96, 4.32, 20]] }), // prettier-ignore

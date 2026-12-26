@@ -1,10 +1,10 @@
-// The faces of all fourteen, close: nobody ever looks evil.   node tools/look.mjs tools/scenes/stage-faces.mjs   -> previews/stage/faces.jpg
+// The faces of all sixteen, close: nobody ever looks evil.   node tools/look.mjs tools/scenes/stage-faces.mjs   -> previews/stage/faces.jpg
 // WHO=p01,p02   MOODS=eager,joy
 import fs from 'node:fs';
 import path from 'node:path';
 const E = process.env;
 export default async ({ page, log, size: [W, H] }) => {
-  const who = E.WHO ? E.WHO.split(',') : Array.from({ length: 14 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
+  const who = E.WHO ? E.WHO.split(',') : Array.from({ length: 16 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
     moods = (E.MOODS || 'eager,effort,joy,glad,ouch,wow,aw').split(','),
     c = 170;
   await page.play('title');

@@ -1,4 +1,4 @@
-// Walking about, without a page: the maths of what is meant, and all fourteen in a small lane of boxes.
+// Walking about, without a page: the maths of what is meant, and all sixteen in a small lane of boxes.
 import assert from 'node:assert/strict';
 import { Physics } from '../game/js/physics.js';
 import { inside, apart, awake, fit, before, openView, whereTo } from '../game/js/rip/roam/near.js';
@@ -82,7 +82,7 @@ assert.notEqual(
   openView(0, (a) => (Math.abs(a) < 0.3 ? 0.5 : 9)),
   0,
 );
-// ---- all fourteen
+// ---- all sixteen
 const box = (min, max, n = 'wall') => ({ t: 'box', c: min.map((v, i) => (v + max[i]) / 2), h: min.map((v, i) => (max[i] - v) / 2), n, mat: 'wood' }), // prettier-ignore
   place = () => ({
     surf: { wall: { mat: 'plaster' }, floor: { mat: 'wood' } },

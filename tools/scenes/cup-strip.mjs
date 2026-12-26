@@ -1,8 +1,8 @@
-// Versus: does what they say lie on anybody? All fourteen, on both sides, every picture of their film. Prints who is touched, one picture each of the tallest and the smallest
+// Versus: does what they say lie on anybody? All sixteen, on both sides, every picture of their film. Prints who is touched, one picture each of the tallest and the smallest
 export default async ({ page, shot }) => {
   await page.play();
   const bad = [];
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
     const id = 'p' + String(n).padStart(2, '0');
     const r = await page.eval(async (id) => {
       const { versus, poses } = await import('/js/rip/cup/versus.js'),
@@ -35,7 +35,7 @@ export default async ({ page, shot }) => {
     }, id);
     console.log(id, 'covered', r.join('% '), '%');
     if (Math.max(...r) > 0) bad.push(id);
-    if ([3, 7, 12, 8].includes(n)) await shot('strip-' + id);
+    if ([3, 7, 12, 8, 15, 16].includes(n)) await shot('strip-' + id);
   }
   console.log(bad.length ? 'touched: ' + bad.join(' ') : 'nobody is touched');
 };

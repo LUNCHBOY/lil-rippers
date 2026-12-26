@@ -27,6 +27,10 @@ const SETS = {
     ['p14', 'plop'],
     ['p12', 'slurp'],
     ['p02', 'groove'],
+    ['p15', 'lean'],
+    ['p16', 'peer'],
+    ['p15', 'floor'],
+    ['p16', 'sit'],
   ],
 };
 const SEAT = { cane: 0.4, draw: 0.42, doze: 0.42, mind: 0.42, nod: 0.42, slurp: 0.6, sit: 0.42 };

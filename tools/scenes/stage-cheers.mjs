@@ -1,11 +1,11 @@
-// How each of the fourteen wins (and with HOW=sorry: how they take it): one row of pictures per person, a fifth of a second apart.
+// How each of the sixteen wins (and with HOW=sorry: how they take it): one row of pictures per person, a fifth of a second apart.
 //   node tools/look.mjs tools/scenes/stage-cheers.mjs      previews/stage/cheers-1.jpg, -2 ...
 //   WHO=p01,p07   HOW=joy|sorry   N=12 pictures a row   GAP=12 frames   CELL=200   NAME=cheers   FROM=0 frames before the first
 import fs from 'node:fs';
 import path from 'node:path';
 const E = process.env;
 export default async ({ page, log, size: [W, H] }) => {
-  const all = Array.from({ length: 14 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
+  const all = Array.from({ length: 16 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
     who = E.WHO ? E.WHO.split(',') : all,
     how = E.HOW || 'joy',
     n = +E.N || 12,

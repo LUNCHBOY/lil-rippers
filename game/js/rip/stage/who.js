@@ -5,8 +5,10 @@
 //   moveOf(p)    and what it is called, as the strip says it
 // Plain data, so node can test it.
 import { CAST, SIGS, personOf } from '../../cast/index.js';
+/** only the first fourteen lend theirs to strangers: whoever joins the cast later changes nobody who is already known */
+const LEND = 14;
 const known = (id) => CAST.some((p) => p.id === id),
-  hash = (id, n) => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, n) % CAST.length;
+  hash = (id, n) => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, n) % LEND;
 export const whole = (p) => (p && typeof p === 'object' ? p : personOf(p));
 export const wayOf = (p) => {
   if (known(p.id)) return p.id;

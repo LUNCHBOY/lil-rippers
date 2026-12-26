@@ -11,7 +11,7 @@ import { K, floorAt } from './marks.js';
 import { noise } from './live.js';
 import * as tour from './tour.js';
 import { going } from './wild.js';
-import { slash, shut, pop, dryup } from './motion.js';
+import { slash, shut, pop, dryup, wave } from './motion.js';
 const A = new THREE.Vector3(),
   B = new THREE.Vector3(),
   C = new THREE.Vector3(),
@@ -83,7 +83,55 @@ export class Moves {
     m.move = shut;
   }
   act(s, e, key) {
-    tour.act(this, s, e, key);
+    if (e.id === 'corner') this.corner(s, e, key);
+    else if (e.id === 'thinair') this.thinair(s, e, key);
+    else tour.act(this, s, e, key);
+  }
+  /** a right angle, drawn thick where it turns: in the way it came, out the way it goes */
+  corner(s, e, key) {
+    const fx = this.fx,
+      c = fx.col[s];
+    A.set(e.x, floorAt(e.x, e.z) + 0.1, e.z);
+    for (const [x, z, k, a, b, wait] of [
+      [e.ox, e.oz, -0.52, c.main, c.deep, 0],
+      [e.nx, e.nz, 0.62, P.white, c.pale, 0.05],
+    ]) {
+      const m = fx.air.spawn(K.STROKE, 0.4, key, s).col(a, b);
+      B.set(A.x + x * k, 0, A.z + z * k);
+      B.y = floorAt(B.x, B.z) + 0.1;
+      if (k < 0) m.span(B, A, 0.05, fx.eye);
+      else m.span(A, B, 0.05, fx.eye);
+      m.k0 = m.k1 = 1;
+      m.wait = wait;
+      m.bias = 0.12;
+      m.move = dryup;
+    }
+    const m = fx.floor.spawn(K.SHAPE, 0.34, key, s).col(P.white, c.main, P.white);
+    m.cell = 'chev';
+    m.p.set(e.x + e.nx * 0.42, 0.014, e.z + e.nz * 0.42);
+    m.lie(0.14, Math.atan2(e.nx, e.nz));
+    m.wait = 0.05;
+    m.move = ends;
+    fx.hits.ring(e.x, e.z, 0.4, c.main, key, s, 0.28, 0.16);
+    fx.kick(N.set(e.nx, 0, e.nz), 0.015, 0.2);
+    fx.sound.cry('snap', 0.6, 0.9, fx.pan(A));
+  }
+  /** a floor that is not there, ringing: three times, each fainter and wider */
+  thinair(s, e, key) {
+    const fx = this.fx;
+    fx.pos(s, A);
+    for (let i = 0; i < 3; i++) {
+      const m = fx.air.spawn(K.DISC, 0.44, key, s).col(i === 1 ? P.white : fx.col[s].main);
+      m.p.copy(A);
+      m.p.y -= 0.06 + i * 0.035;
+      m.lie(0.24 + i * 0.13);
+      m.grow = m.x0 = 0.35;
+      m.x1 = 0.24 - i * 0.06;
+      m.k0 = m.x1 * m.x0;
+      m.wait = i * 0.07;
+      m.move = wave;
+    }
+    fx.sound.cry('knock', 0.8, 1.7, fx.pan(A));
   }
   effect(s, e) {
     if (e.id === 'stuck' && e.on) this.fx.crowd(0.4);

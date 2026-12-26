@@ -5,7 +5,7 @@ import { BABY, MINDERS } from './habits.js';
 import { LONG, dice } from './day.js';
 const { PI } = Math,
   // Tom, Lorelie and Lou may bring the baby along
-  CAN = ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13'],
+  CAN = ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13', 'p15', 'p16'],
   ROUNDS = {
     p01: [['table', 'draw', 80], ['sofa', 'draw', 60], ['look', 'peer', 26], ['floor', 'floor', 40]], // prettier-ignore
     p02: [['stool', 'eatsit', 40], ['fire', 'warm', 24], ['floor', 'floor', 40], ['idle', 'groove', 26], ['look', 'peer', 20]], // prettier-ignore
@@ -20,6 +20,8 @@ const { PI } = Math,
     p11: [['jamb', 'hide', 26], ['floor', 'floor', 40], ['look', 'peer', 24]], // prettier-ignore
     p12: [['piano', 'play', 70], ['sofa', 'nod', 70], ['jamb', 'nodlean', 46], ['floor', 'floor', 36]], // prettier-ignore
     p13: [['chat', 'trick', 48], ['floor', 'floor', 40], ['jamb', 'lean', 28]], // prettier-ignore
+    p15: [['jamb', 'lean', 34], ['floor', 'floor', 38], ['stool', 'eatsit', 36], ['idle', 'groove', 24], ['sofa', 'sit', 40]], // prettier-ignore
+    p16: [['sofa', 'sit', 50], ['fire', 'warm', 32], ['look', 'peer', 26], ['floor', 'floor', 40], ['table', 'draw', 50]], // prettier-ignore
     any: [['idle', 'idle', 30], ['look', 'peer', 26]], // prettier-ignore
   },
   /** beside the opening to the dining room, not in it */
@@ -27,7 +29,7 @@ const { PI } = Math,
   /** where the two stand who battle: across the carpet, so that you see the fire between them */
   AT = [{ id: 'duel-a', tag: 'duel', x: -2, y: 0, z: 0, yaw: PI / 2 }, { id: 'duel-b', tag: 'duel', x: 2, y: 0, z: 0, yaw: -PI / 2 }]; // prettier-ignore
 /** pairs that like a word by the fire. Only those who are there */
-const CHATS = [['p06', 'p09'], ['p02', 'p04'], ['p12', 'p08'], ['p13', 'p03'], ['p01', 'p11'], ['p05', 'p06'], ['p10', 'p02'], ['p01', 'p12'], ['p04', 'p07']].map(([a, b]) => [a, b, 'chat', 34]); // prettier-ignore
+const CHATS = [['p06', 'p09'], ['p02', 'p04'], ['p12', 'p08'], ['p13', 'p03'], ['p01', 'p11'], ['p05', 'p06'], ['p10', 'p02'], ['p01', 'p12'], ['p04', 'p07'], ['p15', 'p16'], ['p05', 'p15'], ['p16', 'p10']].map(([a, b]) => [a, b, 'chat', 34]); // prettier-ignore
 export function homeTown(me, now, seed = 7) {
   const n = Math.floor(now / LONG),
     l = CAN.filter((id) => id !== me)
@@ -47,7 +49,7 @@ export function homeTown(me, now, seed = 7) {
     kids: [],
     minders: MINDERS,
     mindAt: 'sofa-south-1',
-    pace: { any: [1, 1.9], p03: [0.9, 1.7], p07: [0.9, 2], p08: [0.8, 1.5], p09: [0.85, 1.5] },
+    pace: { any: [1, 1.9], p03: [0.9, 1.7], p07: [0.9, 2], p08: [0.8, 1.5], p09: [0.85, 1.5], p15: [1.1, 2.1] },
     words: {},
     cat: null,
     stands: [...AT, JAMB],
