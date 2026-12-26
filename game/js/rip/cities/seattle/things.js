@@ -135,7 +135,7 @@ export function stand(out) {
   };
   wallOf(-d, 0, 'z', x1, -1), wallOf(-d, 0, 'z', x0, 1), wallOf(x0, x1, 'x', -d, -1);
   out.hardBox([0, h / 2, -d + 0.05], [w, h, 0.1], { s: 'wood' });
-  for (const s of [-1, 1]) out.hardBox([s * (w / 2 - 0.05), h / 2, -d / 2], [0.1, h, d], { s: 'wood' });
+  for (const s of [-1, 1]) out.hardBox([s * (w / 2 - 0.05), h / 2, -d / 2 + 0.04], [0.14, h, d + 0.08], { s: 'wood' });
   for (const s of [-1, 1]) out.box([s * (w / 2 - 0.05), h / 2, 0.02], [0.14, h, 0.12], W(C.cedar2));
   counter(out, x0 + 0.12, x1 - 0.12, -0.34, 0.06, 0.98, '#2f7d6a', C.cut);
   // the front of the counter: boards, and a painted wave of the sound with one orca
@@ -299,7 +299,7 @@ export function posts(out) {
     z,
     a,
     L,
-  ] of [[23.2, 25.0, -1.2, [['cedar', 0.04], ['lookout', -0.03]]], [-7.6, -1.5, 1.2, [['beach', -0.05], ['cedar', 0.04]]], [25.6, -15.0, -0.5, [['trailhead', 0.05]]], [-15.4, 12.4, 1.9, [['lookout', 0.03]]]]) // prettier-ignore
+  ] of [[23.2, 25.0, -1.2, [['cedar', 0.04], ['lookout', -0.03], ['waterfront', 0.018]]], [-7.6, -1.5, 1.2, [['beach', -0.05], ['cedar', 0.04]]], [25.6, -15.0, -0.5, [['trailhead', 0.05]]], [-15.4, 12.4, 1.9, [['lookout', 0.03]]]]) // prettier-ignore
     out.in(x, H(x, z), z, a, (q) => {
       q.rod([0, -0.3, 0], [0.02, 1.75, 0], 0.075, W(C.cedar, { seg: 7, r2: 0.065 })),
         q.ball([0.02, 1.76, 0], 0.085, W(C.moss, { seg: 7, rings: 4 }));
@@ -368,6 +368,11 @@ export function beach(out) {
         W(C.iron, { seg: 12, open: 1 }),
       );
     for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI; q.rod([cos(a) * 0.42, 0.02, sin(a) * 0.42], [cos(a + 0.5) * 0.42, 0.4, sin(a + 0.5) * 0.42], 0.007, S('#5f9c8c', { seg: 3, open: 1 })), q.rod([cos(a) * 0.42, 0.4, sin(a) * 0.42], [0, 0.41, 0], 0.007, S('#5f9c8c', { seg: 3, open: 1 })); } // prettier-ignore
+    // A slatted lid sits on the metal crab pot.
+    for (let i = -2; i <= 2; i++) {
+      const d = Math.sqrt(0.4 * 0.4 - (0.15 * i) ** 2);
+      q.box([i * 0.15, 0.384, 0], [0.136, 0.032, d * 2], W(i % 2 ? C.board2 : C.board3));
+    }
     q.hard({ t: 'cyl', c: q.P(0, 0.2, 0), r: 0.42, h: 0.2 }, { s: 'metal' });
   });
   rowboat(out);
@@ -446,7 +451,9 @@ function rowboat(out) {
     ])
       fern(o, u, 0.16, v, k, { fine: 1, n: 8 });
     o.in(0, 0, -1.45, PI, (q) => sign(q, 'boat', 0, 0.42, 0.012, 0.7));
-    o.hardBox([0, 0.28, 0.1], [1.05, 0.5, 1.9], { s: 'wood' }), o.hardBox([0, 0.3, 0], [0.5, 0.5, 2.7], { s: 'wood' });
+    // Silt fills the bilge under the ferns. Stand on the slats across the hull.
+    o.box([0,.172,0],[.83,.084,2.28], W(C.path,{s:'wood'}));
+    for(const t of [.35,.68])o.hardBox([0,y(t)-.21,1.45-2.9*t],[w(t)*1.9,.19,.26],{s:'wood'});
   });
 }
 /** in the wood: a swing from the fir, bird houses, pots of the woman who looks after the cedar, a lamp */

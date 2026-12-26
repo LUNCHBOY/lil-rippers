@@ -11,7 +11,7 @@ import { tall, roofed, group, win, hollow, open, loft, door } from './towers.js'
 import { valley, rims } from './valley.js';
 import { C } from './look.js';
 import { FOLK } from './people.js';
-import { moored, hanging, rope } from './balloon.js';
+import { hanging, rope } from './balloon.js';
 const { Y, T1, T2, G } = P,
   all = (id, draw, o) => piece(id, [0, 0, 0], 0, draw, { surf: 'rock', ...o }),
   rock = (id, x, z, draw, o) => piece(id, [x, 0, z], 0, draw, { surf: 'rock', ...o });
@@ -92,7 +92,6 @@ export const CITY = {
     piece('tall rock', [T1.x, 0, T1.z], 0, tall, { surf: 'rock' }),
     piece('rock with a roof', [T2.x, 0, T2.z], 0, roofed, { surf: 'rock' }),
     ...ROWS,
-    piece('balloon', G.balloon.at, G.balloon.rot, moored),
     piece('hanging balloon', [P.HANG.x, P.HANG.y, P.HANG.z], 0, hanging),
     all('ropes', (o) => P.ROPES.forEach(([a, b]) => rope(o, a, b))),
     treeAt('walnut', -6.2, -5.7, 4.4, 9.3, '#5a8a40', '#94ae4c', { seed: 12 }),

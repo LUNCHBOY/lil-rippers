@@ -145,7 +145,7 @@ export function fila(out, [w, h, d]) {
     doorIn(o, D, { n: 1, c: s > 0 ? '#b5483f' : '#e2a03e', glazed: 0.4, glow: '#ffdf9f' });
     for (const a of [-1, 1]) o.box([a * 1.24, 1.55, 0.045], [0.18, 3.1, 0.12], W(HUE.cream));
   });
-  out.box([0, 3.62, -d / 2], [2.91, 1.46, d], { m: 'wall', c: '#5f9fb8', s: 'house' });
+  out.box([0, 3.62, -d / 2], [2.9, 1.46, d], { m: 'wall', c: '#5f9fb8', s: 'house' });
   out.box([0, 2.93, -d / 2], [3, 0.13, d + 0.12], W(HUE.cream));
   for (const s of [-1, 1]) out.in(s * 1.45, 0, -d / 2, -s * PI / 2, (o) => {
     for (let j = -4; j <= 4; j++) {

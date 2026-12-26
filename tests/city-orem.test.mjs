@@ -6,10 +6,10 @@ import { LINES } from '../game/js/rip/cities/orem/lines.js';
 import { RUN } from '../game/js/rip/cities/orem/places.js';
 import { runLine } from '../game/js/rip/cities/kit/line.js';
 import { simOf } from '../game/js/rip/roam/sim.js';
-import { WEST } from '../game/js/rip/cities/orem/plan.js';
+import { PENDANTS, SEATS, TABLES, WEST } from '../game/js/rip/cities/orem/plan.js';
 import { SIGNS } from '../game/js/rip/cities/orem/signs.js';
 const t = Date.now(),
-  { bad, got, text, outs, place, phys } = check(CITY, {
+  { bad, got, text, outs, place, phys, free } = check(CITY, {
     show: process.env.SHOW,
     ways: {
       'over the bridge to the big store': [[-53.9, WEST], [[-56.8, WEST, 0.32], [-59.45, WEST]]],
@@ -22,6 +22,22 @@ const t = Date.now(),
   }); // prettier-ignore
 console.log(text, Date.now() - t, 'ms', got);
 assert.deepEqual(bad, []);
+// Two people should fit abreast through the court and the bend into the west hall.
+// Leave an uninterrupted queue lane in front of each row of food counters.
+for (const [x0, x1, z] of [[-8, -3.5, 0], [3.5, 8, 0], [-33, -27.5, WEST], [5, 28, -24.7], [5, 28, -16.3]]) {
+  for (let x = x0; x <= x1; x += 0.25) {
+    for (const dz of [-0.32, 0.32]) assert.ok(free(x, z + dz) > 0.29, `blocked aisle at ${x}, ${z + dz}`);
+  }
+}
+// Each dining island has its own lamp. Back-to-back chairs need room for both diners.
+for (const [x, z] of TABLES) {
+  if (z < -14.6) assert.equal(PENDANTS.filter(([a, b]) => Math.hypot(x - a, z - b) < 0.5).length, 1);
+}
+const diners = SEATS.filter((s) => s.tag === 'cafe');
+for (const [i, a] of diners.entries())
+  for (const b of diners.slice(i + 1))
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.8, `overlapping seats at ${a.id}, ${b.id}`);
+
 // Both routes must take every flag in order with time to recover from a stumble.
 for (const name of ['from one end to the other', 'from end to end by the climbing wall']) {
   const run = runLine(simOf(place, phys, { person: 'p04' }), LINES[name], { hand: 7 });

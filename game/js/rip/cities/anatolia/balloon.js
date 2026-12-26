@@ -35,13 +35,26 @@ export function basket(out, w = 1.5, d = 1.15, h = 1.08) {
   for (const [x, z, a, b] of [[0, d / 2, w + 0.08, 0.1], [0, -d / 2, w + 0.08, 0.1], [w / 2, 0, 0.1, d], [-w / 2, 0, 0.1, d]]) out.box([x, h, z], [a, 0.09, b], W('#7a3f38')); // prettier-ignore
   beam(out, [-0.24, 0.3, d / 2], [0.24, 0.5, d / 2 + 0.02], '#7a3f38');
 }
-export function moored(out) {
+export function airship(out) {
   const R = 4.1,
     top = 9.2;
-  basket(out);
-  out.hardBox([0, 0.55, 0], [1.55, 1.1, 1.2], { s: 'wood' });
+  // An open basket with a low rail, so even the youngest rider can see the valley.
+  out.box([0, -0.03, 0], [1.55, 0.09, 1.23], W('#673a36'));
+  for (let i = 0; i < 6; i++) {
+    const y = (i + 0.5) * 0.145, weave = W(i % 2 ? '#ac6331' : '#d9944a');
+    for (const s of [-1, 1]) {
+      out.box([0, y, s * 0.57], [1.49, 0.143, 0.08], weave);
+      out.box([s * 0.71, y, 0], [0.08, 0.143, 1.06], weave);
+    }
+  }
+  for (const s of [-1, 1]) {
+    out.box([0, 0.9, s * 0.57], [1.57, 0.1, 0.12], W(C.wood2));
+    out.box([s * 0.71, 0.9, 0], [0.12, 0.1, 1.05], W(C.wood2));
+  }
+  out.rod([-0.25, 2.33, 0.16], [-0.25, 1.15, 0.16], 0.018, W('#fff1b7'));
+  out.ball([-0.25, 1.15, 0.16], 0.07, W('#bd3835'));
   for (const a of [-1, 1]) for (const b of [-1, 1]) {
-    out.rod([a * 0.7, 1.1, b * 0.52], [a * 0.34, 2.35, b * 0.3], 0.025, W('#7a3f38', { seg: 5 }));
+    out.rod([a * 0.7, 0.89, b * 0.55], [a * 0.34, 2.35, b * 0.3], 0.025, W('#7a3f38', { seg: 5 }));
     out.rod([a * 0.34, 2.35, b * 0.3], [a * 0.5, top - 1.42 * R, b * 0.5], 0.012, { m: 'thin', c: C.iron, s: null, seg: 4 });
   } // prettier-ignore
   out.box([0, 2.36, 0], [0.8, 0.06, 0.7], W('#d5dbe8'));

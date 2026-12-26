@@ -7,6 +7,7 @@ import { SEA, groundAt as H } from './ground.js';
 import { PUDDLES } from './land.js';
 import { CEDAR, G, HIDE, LOGS, foot } from './plan.js';
 import { SWING } from './things.js';
+import { pierLife } from './pier-life.js';
 import { hidden } from './secrets.js';
 import * as A from './animals.js';
 import { SUN_AT, C } from './look.js';
@@ -45,6 +46,7 @@ export function life(L, land) {
   const ferry = water(L);
   otter(L, splash), hands(L), beasts(L);
   first(L, ferry);
+  pierLife(L, splash, ferry);
   const n = L.group.children.length;
   hidden(L, { ferry, splash });
   // twelve gates would be twelve more pictures of shadows
@@ -58,6 +60,8 @@ export function life(L, land) {
     { kind: 'firs', at: [8, 6, -6], r: 20, vol: 0.8 },
     { kind: 'firs', at: [22, 8, 24], r: 24, vol: 0.8 },
     { kind: 'crow', at: [-16, 9, 14], r: 34 },
+    { kind: 'pebbles', at: [0, SEA, -55], r: 36, vol: 0.88 },
+    { kind: 'gull', at: [-7.7, -9, -47], r: 27 },
     { kind: 'gull', at: [2, 0, -28], r: 50 },
     { kind: 'chirp', at: [2, 8, 14], r: 18, vol: 0.7 },
     { kind: 'chirp', at: [-20, 9, 10], r: 20, vol: 0.7 },

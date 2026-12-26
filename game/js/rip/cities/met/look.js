@@ -50,4 +50,4 @@ export const SKY = {
   hue: 0.5,
   rich: 0.6,
 };
-export const INDOOR = { from: [-46, -1, -61], to: [46, 14, 23], at: [0, 26, -16], fill: [1.1, 1.14, 1.3] };
+export const INDOOR = { from: [-46, -1, -76], to: [46, 14, 23], at: [0, 26, -16], fill: [1.1, 1.14, 1.3] };

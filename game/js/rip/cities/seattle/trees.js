@@ -220,6 +220,15 @@ export function sapling(out, x, y, z, h, seed = 1) {
   const R = dice(seed + x * 2.3 + z),
     n = max(6, Math.round(h * 4.2)),
     g = GREENS[floor(R() * GREENS.length)];
+  if (h >= 1.8) {
+    const a = out.P(x, y, z),
+      b = out.P(x + 0.044 * h, y + 0.79 * h, z),
+      r = 0.026 * h;
+    out.hard(
+      { t: 'rod', a, b, r, c: a.map((v, k) => (v + b[k]) / 2), h: a.map((v, k) => Math.abs(v - b[k]) / 2 + r) },
+      { s: 'bark' },
+    );
+  }
   out.rod([x, y - 0.05, z], [x + 0.05 * h, y + h * 0.9, z], 0.022 * h, W(C.fir2, { r2: 0.008, seg: 5, open: 1 }));
   for (let i = 0; i < n; i++) {
     const u = i / n;
@@ -364,10 +373,28 @@ export function maple(out, x, z, h, o = {}) {
       p = (t) => [x + sin(a) * w * 0.42 * t ** 1.5, y + h * 0.78 * t, z + cos(a) * w * 0.42 * t ** 1.5],
       rr = 0.045 * h * 0.62;
     out.hose([p(0), p(0.12), p(0.35), p(0.65), p(1)], [rr * 1.5, rr, rr * 0.8, rr * 0.55, rr * 0.25], { m: 'wall', c: C.fir, cs: [C.moss3, C.moss, C.moss3, mix(C.fir, '#a99', 0.4), C.fir2], s: null, seg: 7 }); // prettier-ignore
+    // Follow the fork in the trunk instead of blocking the air between the boughs.
+    for (const [t, u] of [
+      [0, 0.3],
+      [0.3, 0.63],
+    ]) {
+      const a = p(t),
+        b = p(u);
+      out.hard(
+        {
+          t: 'rod',
+          a: out.P(...a),
+          b: out.P(...b),
+          r: rr * (1 - t),
+          c: out.P(...a.map((v, k) => (v + b[k]) / 2)),
+          h: a.map((v, k) => Math.abs(v - b[k]) / 2 + rr),
+        },
+        { s: 'bark' },
+      );
+    }
     // moss hangs from the limbs
     for (let j = 0; j < 4; j++) { const q = p(0.3 + j * 0.14), l = R.in(0.18, 0.42); out.poly([[q[0] - 0.12, q[1], q[2]], [q[0], q[1] - l, q[2]], [q[0] + 0.12, q[1], q[2]]], { m: 'leaf', c: j % 2 ? C.moss2 : C.moss, s: null }); } // prettier-ignore
   }
-  out.hard({ t: 'cyl', c: out.P(x, y + 1.6, z), r: 0.045 * h, h: 1.6 }, { s: 'bark' });
   for (let i = 0; i < (o.tufts || 6); i++) {
     const a = i * 2.39996 + (o.turn || 0),
       q = w * (0.16 + 0.32 * ((i * 0.618) % 1)),

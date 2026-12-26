@@ -188,13 +188,65 @@ export function habitat(o) {
         n: 20,
       });
 }
+// The feeder hangs on the upper rail. The leaves disappear into the muzzle at the bottom of the nod.
+function feedingStation(L) {
+  const rail = [12.91, 3.92, -6.89];
+  L.put((o) => {
+    o.box([0, 0.032, 0], [0.51, 0.064, 0.84], mat('#723d32'));
+    for (const s of [-1, 1]) {
+      o.box([s * 0.236, 0.09, 0], [0.038, 0.12, 0.84], mat(ochre));
+      o.box([0, 0.09, s * 0.4], [0.434, 0.12, 0.04], mat(ochre));
+      o.box([-0.208, -0.07, s * 0.3], [0.06, 0.15, 0.08], mat('#75402e'));
+    }
+  }, rail);
+  const leaves = L.put((o) => {
+    for (let i = 0; i < 7; i++) {
+      const x = -0.11 + 0.065 * sin(7 * i),
+        z = (i - 3) * 0.09;
+      o.in(x, 0.15, z, i * 1.6, (q) => {
+        oval(q, 0, 0.036, 0, 0.095, 0.155, 0.117, i % 2 ? '#87be30' : '#abdf4a', 8);
+        q.rod([0, -0.053, 0.08], [0, 0.142, 0.077], 0.016, mat('#e7f5a1'));
+      });
+    }
+  }, rail);
+  let age = 6,
+    shot;
+  L.touch('lettuce', 'Feed the giraffe', [12.69, 3.81, -6.89], 1.64, () => {
+    if (age < 5) return;
+    age = 0;
+    shot = L.secrets.screen?.view.rig.request({
+      from: { x: 10.39, y: 4.96, z: -4.19 },
+      look: { x: 13.52, y: 4.55, z: -6.9 },
+      fov: 49,
+      blend: { in: 0.39, out: 0.45 },
+      priority: 2,
+      maxTime: 4.27,
+    });
+  });
+  const ease = (t) => 0.5 - 0.5 * cos(Math.PI * Math.min(1, Math.max(0, t)));
+  return (dt, p, n, h) => {
+    if (age >= 5) return;
+    if (shot?.alive && p && Math.hypot(p.vx, p.vz) > 0.55) shot.end(0.2);
+    if (age < 1.13 && age + dt >= 1.13) L.play('chirp', rail, 7, 0.45);
+    age += dt;
+    const reach = ease(age / 1.17) - ease((age - 3.06) / 1.16),
+      chew = ease((age - 1.19) / 0.94),
+      nod = 0.039 * chew * sin(age * 13);
+    leaves.scale.setScalar(1 - ease((age - 1) / 0.27) + ease((age - 4.34) / 0.61));
+    n.rotation.x += reach * (0.583 - 0.32 * chew + nod - n.rotation.x);
+    h.rotation.y *= 1 - reach;
+    h.rotation.x += reach * (0.12 - 0.09 * chew - n.rotation.x + nod - h.rotation.x);
+    h.rotation.z += reach * (0.1 * chew - h.rotation.z);
+  };
+}
 export function wildlife(L) {
+  const feed = feedingStation(L);
   const herd = [
     [15.35, -6.03, -1.87, 1.03],
     [17.03, -9.29, -0.94, 0.74],
     [17.8, -1.08, -1.45, 0.96],
   ];
-  for (const [x, z, a, size] of herd) {
+  for (const [i, [x, z, a, size]] of herd.entries()) {
     const body = L.put(giraffe, [x, 0.09, z], a),
       n = L.put(neck, [0, 2.34, 0.67]),
       h = L.put(face, [0, 2.39, 0]);
@@ -208,6 +260,7 @@ export function wildlife(L) {
       h.rotation.y = 0.46 * sin(0.65 * t + x);
       h.rotation.x = 0.15 + 0.097 * cos(2.7 * t) - n.rotation.x * 0.51;
       h.rotation.z = 0.09 * cos(0.69 * t - z);
+      if (i === 0) feed(dt, p, n, h);
     });
   }
   let dive = 7;

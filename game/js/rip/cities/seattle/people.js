@@ -338,13 +338,13 @@ export const FOLK = {
     ],
     'seattle-4': [
       ['glasses', 'photo', 100],
-      ['glasses', 'idle', 30],
+      ['pier-view', 'photo', 52],
       ['order-2', 'idle', 24],
     ],
     'seattle-5': [
       ['drift', 'tidy', 60],
       ['fire', 'warm', 70],
-      ['drift', 'idle', 40],
+      ['market', 'idle', 40],
     ],
     'seattle-marnie': [
       ['nurse', 'draw', 170],
@@ -358,6 +358,7 @@ export const FOLK = {
       ['stump-b', 'sit', 60],
       ['creek', 'stretch', 30, { run: 1 }],
       ['trailhead', 'idle', 30],
+      ['wheel', 'peer', 32, { run: 1 }],
       ['watch-4', 'cheer', 40],
     ],
     'seattle-nell': [
@@ -386,11 +387,11 @@ export const FOLK = {
     'seattle-1': [['That one is deep!'], ['I found a slug. He is Kevin.']],
     'seattle-2': [['Cocoa? It is raining. Was.'], ['Umbrellas are for visitors.']],
     'seattle-3': [['Mind the slugs!'], ['Lap four!']],
-    'seattle-4': [['An eagle. No. A crow.'], ['Listen. Hear him?']],
-    'seattle-5': [['Tide turns at four.'], ['Every log came by itself.']],
+    'seattle-4': [['Signal from the lighthouse. Watch the water!'], ['Listen. Hear him?']],
+    'seattle-5': [['Tide turns at four.'], ['Fish from the far rail. Reel when the float dives!']],
     'seattle-marnie': [['It lies there and feeds them all.'], ['Four trees since I began!']],
     'seattle-abe': [['Your move. Take a year.'], ['The mountain is out!']],
-    'seattle-dev': [['Is... she... gone?'], ['I like the bench part.']],
+    'seattle-dev': [['Is... she... gone?'], ['You can see the whole trail from the wheel.']],
     'seattle-nell': [['They smell every single tree.'], ['Two dogs, one stick.']],
   },
 };

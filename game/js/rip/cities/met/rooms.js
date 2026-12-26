@@ -130,6 +130,11 @@ export function crypt(out) {
   ceiling(out, 'crypt', tone('#5a1f40', -0.15));
   for (const x of [-8.6, -3.2, 3.2, 8.6]) for (const z of [-28.9, -33.1]) pillar(out, x, z, 0, U - SLAB, 0.42, [x > 0 ? 1 : -1, 0.5], ['#e8a070', '#a8506a', '#5a2348']);
 }
+export function samurai(out) {
+  floor(out, 'samurai', '#54313b');
+  walls(out, 'samurai', { c: '#672535', trim: { c: '#ba7844', foot: '#311e2e' } });
+  ceiling(out, 'samurai', '#2c2035');
+}
 export function knights(out) {
   const r = ROOMS.knights,
     top = r.h + 3.4,

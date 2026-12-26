@@ -182,6 +182,8 @@ export function floor(out) {
     floorOn(out, P(2.45, 0.46), C.butter, 0.015);
   }
   ring(out, 0, 0, 1.2, 1.46, '#8a5fa6', 0.018, { n: 32 });
+  // The stone plinth carries the dynamic battle bowl on the centre mosaic.
+  out.lathe([0, 0, 0], [[1.21, 0], [1.21, 0.18], [1.16, 0.25], [0, 0.25]], W(C.timber2, { seg: 40 }));
   // where the street steps aside, and before the east store: a star in the floor
   for (const [x, z, k] of [
     [(STEP.x0 + STEP.x1) / 2, -2.7, 1.5],

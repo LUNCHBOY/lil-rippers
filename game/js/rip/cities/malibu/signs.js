@@ -8,6 +8,16 @@ const INK = '#1e2b5e',
   BUTTER = '#ffd56b';
 const tone2 = (c, j) => (j === 1 ? c : '#5f7890');
 export const SIGNS = {
+  surf: { w: 2.06, h: .84, k: 230, draw(x, W, H) {
+    fill(x, W, H, INK);
+    oval(x, W * .154, H * .395, H * .225, H * .225, BUTTER);
+    for (let j = 0; j < 2; j++) {
+      const y = H * (.49 + j * .095);
+      poly(x, [[W*.04,y], [W*.17, y-H*.13], [W*.261,y+H*.045], [W*.042,y+H*.07]], j ? TEAL : CREAM);
+    }
+    word(x, 'SURF', W*.606, H*.36, H*.53, CREAM, { max: W*.6, side: RED, fat: .044 });
+    word(x, 'TAKE A BOARD', W*.5, H*.81, H*.19, BUTTER, { max: W*.89, space: .08 });
+  } },
   // the tower's number. The real ones have numbers too, painted with a stencil
   eleven: { w: 0.62, h: 0.62, k: 200, draw: (x, W, H) => word(x, '11', W / 2, H * 0.52, H * 0.86, '#2b2a3a', { max: W * 0.9 }) },
   hut: { w: 3.9, h: 0.72, k: 200, draw(x, W, H) {

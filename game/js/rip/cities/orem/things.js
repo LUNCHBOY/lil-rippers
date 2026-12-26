@@ -191,7 +191,7 @@ const armchair = (out, c = C.leather) => {
   for (const x of [-0.42, 0.42]) for (const z of [-0.44, 0.3]) out.box([x, 0.04, z], [0.07, 0.08, 0.07], W(C.plate));
   out.hardBox([0, 0.22, 0], [0.96, 0.44, 0.8], { s: 'cloth' });
   out.hardBox([0, 0.7, -0.44], [0.9, 0.6, 0.2], { s: 'cloth' });
-  for (const s of [-1, 1]) out.hardBox([s * 0.36, 0.56, 0], [0.24, 0.3, 0.74], { s: 'cloth' });
+  for (const s of [-1, 1]) out.hardBox([s * 0.36, 0.56, 0], [0.2, 0.3, 0.66], { s: 'cloth' });
 };
 /** a bench of dark wood with a green cushion */
 const settle = (out, w = 1.7) => {
@@ -207,6 +207,8 @@ const settle = (out, w = 1.7) => {
   }
   for (const y of [0.5, 0.82]) B([-w / 2, y, -0.28], [w / 2, y + 0.07, -0.23]);
   for (let i = 0; i < 9; i++) { const x = -w / 2 + 0.16 + (i * (w - 0.32)) / 8; out.poly([[x - 0.03, 0.57, -0.25], [x + 0.03, 0.57, -0.25], [x + 0.03, 0.82, -0.25], [x - 0.03, 0.82, -0.25]], W(tone(c, -0.06), { two: 1 })); } // prettier-ignore
+  // The top rail is also a foothold when scrambling over a bench.
+  B([-w / 2 - 0.03, 0.89, -0.358], [w / 2 + 0.03, 0.945, -0.157], tone(c, 0.16));
   out.hardBox([0, 0.22, 0], [w, 0.44, 0.54], { s: 'wood' });
   out.hardBox([0, 0.68, -0.26], [w, 0.46, 0.08], { s: 'wood', d: 1 });
 };
@@ -266,7 +268,7 @@ export function fig(out, k = 1) {
     }
   }
   // something low round its foot
-  blades(out, y, 7, 0.4, ['#4f8a5a', '#94b86a'], r, 0.3);
+  blades(out, y, 9, 0.19, ['#4f8a5a', '#94b86a'], r, 0.3);
 }
 /** broad leaves that rise and hang over: n of them, l long, from a ring q wide */
 export const blades = (out, y, n, l0, cols, r, q = 0.04) => {
@@ -286,7 +288,7 @@ export const blades = (out, y, n, l0, cols, r, q = 0.04) => {
 };
 /** a low tub: broad leaves that hang over */
 export function fern(out, i) {
-  blades(out, tub(out, 0.44, 0.58), 15, 0.58, [['#4f9a62', '#8fb864'], ['#3f8262', '#6fa86a'], ['#6f9f55', '#a8c46f']][i % 3], dice(i + 11)); // prettier-ignore
+  blades(out, tub(out, 0.44, 0.58), 22, 0.21, [['#4f9a62', '#8fb864'], ['#3f8262', '#6fa86a'], ['#6f9f55', '#a8c46f']][i % 3], dice(i + 11), 0.2); // prettier-ignore
 }
 /** stars of paper in the halls: it is January, and nobody has the heart to take them down. x, y, z, size */
 export function winter(out) {

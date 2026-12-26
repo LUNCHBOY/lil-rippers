@@ -202,6 +202,20 @@ function under(out, a, b, h) {
   out.box([-a + 0.8, 0.2, -0.55], [0.5, 0.4, 0.4], { m: 'wall', c: C.white, cap: '#fffaf0', s: 'wood' }), beam(out, [-a + 0.545, 0.17, -0.6], [-a + 0.555, 0.23, -0.5], C.red); // prettier-ignore
   out.in(-a + 0.545, 0.2, -0.55, -PI / 2, (q) => (flat(q, rect(-0.1, -0.03, 0.1, 0.03), 0.004, C.red), flat(q, rect(-0.03, -0.1, 0.03, 0.1), 0.006, C.red))); // prettier-ignore
 }
+/** The flags frame the boards, with a clear path back along the wet sand. */
+export function school(out) {
+  for (const [x, s] of [[4.04, -1], [14.83, 1]]) {
+    out.in(x, 0, -10.55, 0, (q) => {
+      q.rod([0, -0.12, 0], [0, 2.79, 0], 0.048, W(C.wood, { seg: 8, s: 'post' }));
+      q.ball([0, 2.81, 0], 0.082, W(C.lemon, { seg: 8, rings: 5 }));
+      for (let i = 0; i < 2; i++) {
+        const y = 2.73 - i * 0.48;
+        cloth(q, [[0, y, 0], [s * 1.02, y - 0.15, -0.24], [s * 1.02, y - 0.27, -0.24], [0, y - 0.43, 0]], i ? C.lemon : C.red);
+      }
+      if (s < 0) sign(q, 'surf', -0.23, 1.24, 0.08, 1.9, { board: C.white, edge: 0.057, s: 'board' });
+    });
+  }
+}
 /** the tall old pole beside the tower, its wire, and the barrel for what people leave behind */
 export function pole(out, [x, z], [u, v, y]) {
   out.rod([x, -0.3, z], [x, 6.6, z], 0.11, { m: 'wall', c: '#a9785a', s: 'post', r2: 0.09, seg: 8 });

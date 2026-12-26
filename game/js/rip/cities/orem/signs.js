@@ -11,7 +11,7 @@ const INK = '#1e1b45',
   PLUM = '#4b3a78',
   { PI, sin, cos } = Math;
 /** letters on their own, with a coloured side */
-const shop = (text, c, side, o = {}) => ({ w: o.w || 3, h: o.h || 0.56, k: 158, draw: (x, W, H) => word(x, text, W / 2, H * 0.5, H * (o.s || 0.86), c, { side, fat: o.fat ?? 0.06, max: W * 0.94, face: o.face, weight: o.weight, style: o.style }) }); // prettier-ignore
+const shop = (text, c, side, o = {}) => ({ w: o.w || 3, h: o.h || 0.56, k: 148, draw: (x, W, H) => word(x, text, W / 2, H * 0.5, H * (o.s || 0.86), c, { side, fat: o.fat ?? 0.06, max: W * 0.94, face: o.face, weight: o.weight, style: o.style }) }); // prettier-ignore
 /** the lily: three petals and a gold heart */
 export const lily = (x, a, b, s, c = CREAM) => {
   for (let i = 0; i < 3; i++) PIC.leaf(x, a + cos((i / 3) * 2 * PI - PI / 2) * s * 0.27, b + sin((i / 3) * 2 * PI - PI / 2) * s * 0.27, s * 0.62, c, (i / 3) * 2 * PI); // prettier-ignore
@@ -122,7 +122,126 @@ const planOf = (px, pz) => ({
       T('You are here', px, pz + (pz > 0 ? 18 : -15), RED, 32);
   },
 });
+/** Wayfinding uses one type size and one colour per district. The arrow
+ * is drawn separately so it reads even when the lettering is foreshortened. */
+const direction = (title, c, kind, turn = 0) => {
+  return {
+    w: 4,
+    h: 0.7,
+    k: 116,
+    draw(x, W, H) {
+      fill(x, W, H, c);
+      const cy = H / 2,
+        cx = cy;
+      oval(x, cx, cy, H * 0.385, H * 0.385, CREAM);
+      x.save();
+      x.translate(cx, cy);
+      x.scale(H / 100, H / 100);
+      if (kind === 'tree') {
+        poly(
+          x,
+          [
+            [-25, 14],
+            [0, -28],
+            [25, 14],
+          ],
+          c,
+        );
+        x.fillStyle = c;
+        x.fillRect(-5, 12, 10, 13);
+      } else if (kind === 'climb') {
+        poly(
+          x,
+          [
+            [-31, 14],
+            [-8, -19],
+            [2, -1],
+            [12, -14],
+            [30, 14],
+          ],
+          c,
+        );
+      } else if (kind === 'photo') {
+        x.fillStyle = c;
+        x.fillRect(-25, -14, 50, 32);
+        x.fillRect(-14, -20, 24, 7);
+        oval(x, 0, 1, 12, 12, CREAM);
+        oval(x, 0, 1, 8, 8, c);
+      } else if (kind === 'food') {
+        for (const a of [-20, -12, -4])
+          line(
+            x,
+            [
+              [a, -20],
+              [a, -2],
+              [-12, 3],
+              [-12, 22],
+            ],
+            c,
+            5,
+          );
+        oval(x, 12, -8, 9, 14, c);
+        line(
+          x,
+          [
+            [12, -4],
+            [12, 22],
+          ],
+          c,
+          5,
+        );
+      } else if (kind === 'race') {
+        for (let i = -2; i < 2; i++)
+          for (let j = -2; j < 2; j++)
+            if ((i + j) % 2) {
+              x.fillStyle = c;
+              x.fillRect(i * 12, j * 10, 12, 10);
+            }
+      } else if (kind === 'exit') {
+        x.fillStyle = c;
+        x.fillRect(-18, -23, 36, 46);
+        oval(x, 9, 0, 4, 4, CREAM);
+      } else lily(x, 0, 0, 38, c);
+      x.restore();
+      word(x, title, W * 0.508, cy, H * 0.56, CREAM, { max: W * 0.66, space: 0.025 });
+      const a = W - H * 0.48;
+      x.save();
+      x.translate(a, cy);
+      x.rotate((turn * PI) / 2);
+      x.translate(-a, -cy);
+      line(
+        x,
+        [
+          [a, cy + H * 0.218],
+          [a, cy - H * 0.218],
+        ],
+        BUTTER,
+        H * 0.072,
+      );
+      line(
+        x,
+        [
+          [a - H * 0.171, cy - H * 0.036],
+          [a, cy - H * 0.218],
+          [a + H * 0.171, cy - H * 0.036],
+        ],
+        BUTTER,
+        H * 0.072,
+      );
+      x.restore();
+    },
+  };
+};
 export const SIGNS = {
+  atrium: direction('Sego Court', '#4e3670'),
+  leftCourt: direction('Sego Court', '#4e3670', 'lily', -1),
+  rightCourt: direction('Sego Court', '#4e3670', 'lily', 1),
+  out: direction('Mall Exit', '#9c363c', 'exit'),
+  northWalk: direction('Tree House', '#236754', 'tree'),
+  cafe: direction('Food Court', '#ac3935', 'food'),
+  eastWalk: direction('Photos & Bakery', '#9b375e', 'photo'),
+  westWalk: direction('Climb & Race', '#255578', 'climb'),
+  toRace: direction('Race Start', '#255578', 'race'),
   coats: shop('Warm Things', CREAM, '#8f2f4a', { w: 3.2 }),
   sweets: shop('Sugar Drawer', CREAM, '#a02460', { w: 3.4 }),
   books: shop('Page & Lamp', BUTTER, '#1f2f63', { w: 3.2, face: SERIF, weight: 700, fat: 0.02 }),
@@ -198,7 +317,7 @@ export const SIGNS = {
   climb: shop('Red Rock Gym', CREAM, '#7a2f3a', { w: 3.1, h: 0.5 }),
   // the plan of the mall, wide as the mall is. The red dot stands where the board does
   plan: planOf(-2.75, 8.3),
-  plan2: planOf(-28.6, -5.9),
+  plan2: planOf(-25.5, -4.46),
   notes: { w: 1.0, h: 0.8, k: 300, draw(x, W, H) {
     fill(x, W, H, '#e0ae74');
     const N = (a, b, w, h, c, t, L) => { x.save(), x.translate(W * a, H * b), x.rotate(t), (x.fillStyle = c), x.fillRect((-w * W) / 2, (-h * H) / 2, w * W, h * H), oval(x, 0, -h * H * 0.42, W * 0.013, W * 0.013, RED), L.forEach((s, i) => word(x, s, 0, h * H * (-0.14 + i * 0.27), h * H * 0.21, INK, { max: w * W * 0.86 })), x.restore(); };

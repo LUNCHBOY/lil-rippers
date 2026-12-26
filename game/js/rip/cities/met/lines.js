@@ -1,6 +1,7 @@
 // Ways through the museum. WAYS: can one get there at all, by foot and by climbing. LINES never stop: how to read them is in kit/line.js.
 import { U, STAIR, STEP } from './plan.js';
 export const WAYS = {
+  'through the iron gate to the samurai gallery': [[0, -46], [[0, -51], [0, -63.6], [-4.3, -66.5], [0, -69.3], [4.3, -66.5], [0, -63.6]]],
   'up the stairs': [[0, -9.2], [[0, -15.4, STAIR.rise * 12], [0, STAIR.top - 0.7, U]]],
   'over the restorers boards onto the temple': [[34.5, -12.8, U], [[34.5, -5, U], [34.5, -2.6, 5.58], [32.7, 0, 5.58], [28.5, 0, 5.26]]],
   'from the temple floor up the boards': [[31.1, -5], [[33.4, -4.8, 2.66]]],

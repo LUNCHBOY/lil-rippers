@@ -150,6 +150,7 @@ export function hidden(L) {
   });
   // ---- the line over everybody's heads, through wreaths that hang there only while somebody runs
   const run = L.course('met.run', {
+    startColors: ['#a22f58', '#ffd368'],
     ...R,
     words: 'Run over all five wings',
     gates: R.gates.map(([x, y, z, yaw]) => [x, y, z, 1.4, yaw]),

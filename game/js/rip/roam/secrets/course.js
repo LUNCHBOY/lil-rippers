@@ -42,9 +42,24 @@ function paceTop(out) {
     out.ball([0.19 * sin(a), 0.113, 0.19 * Math.cos(a)], 0.034, { m: 'glow', c: white, s: null, seg: 6, rings: 4 });
   }
 }
+// Two rows of checks and an arrow facing the first gate. Keep the paint within the start prompt.
+function startingLine(out, colors) {
+  const paint = (pts, c) => out.poly(pts.map(([x, z]) => [x, 0.033, z]), { m: 'wall', c, s: null });
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 2; j++) {
+      const x = (i - 4) * 0.17, z = (j - 1) * 0.17;
+      paint([[x, z + 0.17], [x + 0.17, z + 0.17], [x + 0.17, z], [x, z]], colors[(i + j) % 2]);
+    }
+  }
+  for (const s of [-1, 1]) {
+    const pts = [[0, 0.62], [s * 0.33, 0.39], [s * 0.33, 0.25], [0, 0.48]];
+    paint(s > 0 ? pts : pts.reverse(), colors[0]);
+  }
+}
 export class Course {
   constructor(kit, id, o) {
     Object.assign(this, { kit, id, o, i: 0, t: 0, state: '', left: 0 });
+    if (o.startColors) kit.thing(startingLine, o.startColors, o.from, o.from[3]);
     this.words = o.words || 'Run';
     this.low = true;
     this.gates = o.gates.map((p, i) => ({ p, r: p[3] || 1.2, g: kit.thing(o.draw, i, p, p[4] || 0), a: 0, hop: 9 }));

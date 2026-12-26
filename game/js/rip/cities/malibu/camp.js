@@ -166,6 +166,8 @@ export function dory(out, o = {}) {
     out.poly([[a[0], 0.14, a[2]], [b[0], 0.14, b[2]], [b[0], 0.14, -b[2]], [a[0], 0.14, -a[2]]], W(C.deck2)); // prettier-ignore
   }
   const e = S[0];
+  // Cap the stern with wood across the top of the transom.
+  out.box([e[0] + 0.03, e[3] - 0.01, 0], [0.145, 0.046, 0.88], W(C.deck3));
   out.poly([[e[0], 0.1, -e[2]], [e[0], 0.1, e[2]], [e[0], e[3], e[1]], [e[0], e[3], -e[1]]], W(tone(c, 0.1), { two: 1 })); // prettier-ignore
   for (const [x, w] of [[-1.15, 0.58], [-0.1, 0.68], [0.95, 0.55]]) beam(out, [x - 0.13, 0.42, -w], [x + 0.13, 0.47, w], C.deck3); // prettier-ignore
   for (const s of [1, -1]) out.rod([-1.5, 0.52, s * 0.2], [1.3, 0.56, s * 0.12], 0.025, W(C.butter, { seg: 5 }));

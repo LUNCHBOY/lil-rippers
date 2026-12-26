@@ -2,6 +2,7 @@
 import { THREE } from '../../../render.js';
 import { lin } from '../../../map/shape.js';
 import { whole, lump, soft, patch } from '../kit/pets.js';
+import { flight } from './flight.js';
 import { COATS, SHAPE } from './balloon.js';
 import { glassLamp } from './things.js';
 import { DOVES, G, HANG, HIDE, ROOM_IN, ROPES, T2, Y } from './plan.js';
@@ -123,7 +124,11 @@ export function life(L) {
   const [bx, by, bz] = G.balloon.at,
     fires = [[bx, by + 2.72, bz], [HANG.x, HANG.y + 2.72, HANG.z]].map((p, i) => ({ m: L.put(flame, p), on: 0, next: 5 + i * 4 })), // prettier-ignore
     burn = (f, s = 2.4) => (L.play('burner', [f.m.position.x, f.m.position.y, f.m.position.z], 26), (f.on = s));
-  L.touch('burner', 'Pull the burner', [bx + 0.55, by + 1.25, bz - 0.95], 1.0, () => burn(fires[0], 3.2));
+  const ride = flight(L, () => burn(fires[0], 1.8));
+  L.each(() => {
+    const { x, y, z } = ride.s;
+    fires[0].m.position.set(x, y + 2.72, z);
+  });
   L.each((dt, t) => {
     for (const f of fires) {
       if ((f.next -= dt) < 0) burn(f), (f.next = 11 + 9 * abs(sin(t)));

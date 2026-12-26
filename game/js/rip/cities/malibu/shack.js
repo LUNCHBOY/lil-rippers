@@ -62,19 +62,17 @@ export function stand(out) {
   const x = 19.7,
     y = sandAt(x, 7.4);
   for (const z of [5.9, 9.1]) out.rod([x + 0.3, y - 0.2, z], [x + 0.3, y + 1.35, z], 0.05, { ...W(C.wood, { seg: 7 }), s: 'wood' });
-  for (const h of [0.55, 1.25]) out.rod([x + 0.3, y + h, 5.75], [x + 0.3, y + h, 9.25], 0.035, W(C.wood2, { seg: 6 }));
+  for (const h of [0.55, 1.25]) out.rod([x + 0.3, y + h, 5.75], [x + 0.3, y + h, 9.25], 0.035, W(C.wood2, { seg: 6, s: 'wood' }));
   for (let i = 0; i < 5; i++) {
     if (i === 3) continue; // somebody has theirs out just now
     const z = 6.25 + i * 0.62, l = [2.3, 1.95, 2.45, 0, 2.1][i]; // prettier-ignore
-    boardUp(out, x, sandAt(x, z), z, -PI / 2, l, SETS[(i * 2 + 1) % 6], { lean: 0.13, s: null });
+    boardUp(out, x, sandAt(x, z), z, -PI / 2, l, SETS[(i * 2 + 1) % 6], { lean: 0.13 });
   }
-  out.hardBox([x + 0.12, y + 0.9, 7.5], [0.45, 1.8, 3.3], { s: 'board' });
 }
 /** boards that stand in the sand and wait, in twos and threes, and the lesson: three lie side by side with their noses to the sea */
 export const LESSON = [7.7, 9.15, 10.6].map((x) => [x, -1.55]);
 export function waiting(out) {
   for (const [i, x, z, yaw, l, lean, roll] of [
-    [0, 5.4, -10.0, 0.25, 2.3, -0.07, 0.05], [3, 5.95, -10.25, 0.1, 1.95, -0.1, -0.07],
     [2, 6.7, -3.15, 0.5, 2.4, -0.08, 0.06], [5, 7.1, -2.85, 0.15, 2.05, -0.1, -0.05], [4, 6.62, -2.6, 0.9, 1.8, -0.06, 0.1],
   ]) { boardUp(out, x, sandAt(x, z), z, yaw, l, SETS[i], { lean, roll, s: null }), out.hardBox([x, sandAt(x, z) + l / 2, z], [0.42, l, 0.16], { s: 'board', yaw }); } // prettier-ignore
   LESSON.forEach(([x, z], i) => {

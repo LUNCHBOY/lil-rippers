@@ -19,7 +19,7 @@ const WHO = [
   { suit: '#3a2f4e', two: '#7fd0e6', skin: '#6f4636', hair: '#201a2a', cols: ['#7fd0e6', C.white, C.white], k: 1 },
 ]; // prettier-ignore
 /** where they wait: x, z. The first four are the ones who take waves in turn, one sees them from the steps */
-const LINE = [[5.0, -28.4], [17.0, -28.0], [-1.0, -29.2], [20.5, -28.8], [11.0, -30.4], [25.5, -31.0]]; // prettier-ignore
+const LINE = [[4.1, -35.8], [15.3, -34.5], [-4.0, -29.2], [23.5, -28.8], [10.0, -36.1], [28.5, -31.0]]; // prettier-ignore
 /** one of them. The board lies along z, nose ahead, its deck at 0. pose: 'sit' 'lie' 'ride' */
 function surfer(out, pose, w) {
   const { suit, two, skin, hair, k } = w,
@@ -174,12 +174,13 @@ export function surfers(L, S) {
     dt = min(dt, 0.06);
     if (later.length && (wait -= dt) < 0) (wait = 0.15), later.shift()();
     next -= dt;
+    const rider = L.secrets.rides.get(L.me()?.ride);
     if (next < 0 && !later.length) {
       // whoever is next, and if the wave is not good where they sit, the one after them
       for (let j = 0; j < 4; j++) {
         const p = all[(turnOf + j) % 4],
           k = p.is === 'wait' && p.t > 2 ? good(p.x, p.z, t) : -1;
-        if (k < 0) continue;
+        if (k < 0 || rider?.s.k === k) continue;
         p.k = k;
         // away from where it breaks first, as long as there is room
         const a = S.crest(p.x + 7, k, t + 7, crest)[3], b = S.crest(p.x - 7, k, t + 7, crest)[3]; // prettier-ignore
@@ -196,6 +197,7 @@ export function surfers(L, S) {
     for (const p of all) {
       p.t += dt;
       const { g } = p;
+      if (rider && p.k === rider.s.k && (p.is === 'catch' || p.is === 'ride') && abs(rider.s.x - p.x) < 10) to(p, 'down');
       let show = 'lie',
         pitch = 0,
         roll = 0,

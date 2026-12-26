@@ -86,6 +86,7 @@ export function trailhead(out) {
   });
   out.in(-13.3, 0, 12.2, PI + 0.1, (q) => {
     bench(q, 0, 0, 0, { c: '#e0a06a', c2: POST2, w: 1.7 });
+    q.box([0, 0.85, -0.29], [1.8, 0.045, 0.23], W('#e0a06a'));
     // a rucksack, a stick, boots with the socks in them
     q.box([-0.5, 0.68, 0], [0.36, 0.48, 0.24], W(HUE.butter)), q.box([-0.5, 0.58, 0.15], [0.26, 0.24, 0.08], W('#e8a02a')), q.rod([-0.68, 0.98, 0], [-0.32, 0.98, 0], 0.075, W(C.teal, { seg: 7 })); // prettier-ignore
     q.rod([0.62, 0, 0.3], [0.8, 1.35, -0.1], 0.02, W('#a5684c', { seg: 5 }));

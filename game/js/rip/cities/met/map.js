@@ -10,6 +10,7 @@ import * as H from './hall.js';
 import { musicThings } from './music.js';
 import * as G from './greek.js';
 import * as K from './knights.js';
+import { gallery } from './samurai.js';
 import { kidsThings } from './kids.js';
 import { worksThings } from './works.js';
 import { THINGS as STAND, avenue, park } from './stand.js';
@@ -26,6 +27,7 @@ const THINGS = {
   vases: G.vasesThings,
   store: G.storeThings,
   knights: K.knightsThings,
+  samurai: gallery,
   crypt: K.cryptThings,
   kids: kidsThings,
   works: worksThings,

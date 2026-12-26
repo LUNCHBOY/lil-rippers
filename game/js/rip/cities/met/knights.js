@@ -2,6 +2,7 @@
 // under the music: deep red, small golden things in the light. Kinds of things, no single work; helmets are round and friendly. Pure, runs in node.
 import { tone, rect, flat, disc, floorOn, dice, mix, pool } from '../kit/draw.js';
 import { C } from './look.js';
+import { sign } from './signs.js';
 import { U, STEP, LEDGE, LOGGIA, IRON, ROOMS } from './plan.js';
 import { onWall, face } from './shell.js';
 import { chequer, under } from './light.js';
@@ -180,7 +181,14 @@ export function knightsThings(out) {
     niche(q, X(-40), 1.0, 2.4, 2.0, 0.26, '#c8503f', (e, f) => { [['lion', '#2f6fc0'], ['owl', '#1f6b5a'], ['goose', '#5a3f9a'], ['cat', '#e0a03a']].forEach(([n, c], i) => shield(e, X(-40) - 0.6 + (i % 2) * 1.2, f + 0.52 + (i > 1 ? 0.96 : 0), 0.03, 0.8, c, n, ['#ffe6b8', GOLD, '#2a1a3a'])); }, { frame: '#2f2148' }); // prettier-ignore
   });
   onWall(out, 'knights', 'n', (q) => {
-    tapestry(q, 0, 0.8, 7.2, 3.0, '#23406a', [['tree', -3.0, 1.9, ['#4f9f6a', '#6a3f38', '#ffb83a']], ['lion', -1.7, 1.1, ['#ffc868', '#e09a40', '#6a2f38']], ['spinner', 0, 1.7, ['#f0c0a0', '#e8443f', '#4a2a38']], ['horse', 1.8, 1.4, ['#fff1d6', '#d8c0c8', GOLD], 1], ['tree', 3.0, 1.8, ['#3f8f5a', '#6a3f38', '#ffb83a']]], 21); // prettier-ignore
+    sign(q, 'samurai', 0, 3.76, 0.14, 3.35, { board: '#331d36', edge: 0.07 });
+    for (const s of [-1, 1]) {
+      const x = s * 3.1;
+      q.box([x, 2.43, 0.11], [0.78, 2.69, 0.08], W('#962339'));
+      for (const y of [1.08, 3.8]) q.box([x, y, 0.13], [0.97, 0.075, 0.15], W(GOLD));
+      flat(q, disc(x, 2.65, 0.31, 24), 0.16, GOLD);
+      flat(q, disc(x, 2.74, 0.26, 24), 0.17, '#962339');
+    }
     for (const s of [-1, 1]) tapestry(q, s * 6.6, 0.9, 2.4, 2.8, '#a83248', [['owl', 0, 1.3, ['#ffe0a0', '#d9a050', '#4a2438']]], 14 + s);
   });
   // a wheel of lights, benches, a cup in glass, somebody's bag

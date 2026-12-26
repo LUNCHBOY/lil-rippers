@@ -96,7 +96,7 @@ export function car(out, o = {}) {
     out.hardBox([(GATE + x1 + GATE + r1) / 4, (mid + top) / 2 - 0.05, 0], [(x1 - GATE + r1 - GATE) / 2, top - mid + 0.1, b * 2 - 0.2], { s: 'van' }); // prettier-ignore
     return;
   }
-  out.hardBox([0, mid / 2 + 0.05, 0], [l, mid - 0.1, b * 2], { s: 'van' });
+  out.hardBox([0, mid / 2 + 0.05, 0], [l - 0.27, mid - 0.1, b * 2 - 0.08], { s: 'van' });
   out.hardBox([(x0 + x1 + r0 + r1) / 4, (mid + top) / 2 - 0.05, 0], [(x1 - x0 + r1 - r0) / 2, top - mid + 0.1, b * 2 - 0.2], { s: 'van' }); // prettier-ignore
 }
 /** how high the floor of an open pickup lies */

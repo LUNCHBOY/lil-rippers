@@ -68,7 +68,7 @@ export const ROOM = { min: [-4.2, 0, -5.0], max: [4.2, 4.2, 5.0] };
 /** you arrive with the bowl right before you, the tall rock to its left and the balloons to its right */
 export const SPAWN = { x: 12.4, y: Y.d, z: 4.0, yaw: atan2(-12.4, -6.9) };
 export const DOORS = {
-  leave: { ...G.facing('balloon', 0, 1.0), r: 1.4, name: 'Map', go: ['tour', {}] },
+  leave: { x: 15.8, y: Y.d, z: 6.54, yaw: -PI / 2 - 0.5, r: 1.28, name: 'Map', go: ['tour', {}] },
   stand: { ...G.facing('niche', 0, 0.2), r: 1.2, name: 'Stand', go: ['tour', { stand: 'anatolia' }] },
 };
 export const STAND = { ...G.facing('niche', 0, 1.1, { turn: PI }) };

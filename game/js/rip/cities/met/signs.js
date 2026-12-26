@@ -20,14 +20,19 @@ export const SIGNS = {
   egypt: wing('Egypt', '#1f5f6b', BUTTER),
   greece: wing('Greece', '#9c3f38'),
   music: wing('Music', '#1f6b5a', BUTTER),
-  knights: wing('Knights', '#4a3768', '#ffd9a0'),
+  knights: wing('Knights & Samurai', '#4a3768', '#ffd9a0', 3.35),
+  samurai: wing('Samurai', '#702033', '#ffda82', 2.5),
+  kabuto: wing('Kabuto  ·  Helmets', '#1e2539', '#ffd789', 3.35),
+  swords: wing('Japanese Swords', '#1e2539', '#ffd789', 3.35),
+  lacing: wing('Lacquer & Silk', '#1e2539', '#ffd789', 3.35),
+  armour: wing('Samurai Armor', '#1e2539', '#ffd789', 3.35),
   children: wing('Children', '#f2705a', '#fffaf0'),
   cafe: wing('Café', '#7a3a48', BUTTER, 1.8),
   shop: { w: 2.2, h: 0.5, k: 150, draw: (x, W, H) => word(x, 'Museum Shop', W / 2, H * 0.52, H * 0.66, CREAM, { max: W * 0.94, face: SERIF, weight: 700, side: '#6a1f38' }) }, // prettier-ignore
   coats: { w: 1.6, h: 0.44, k: 150, draw: (x, W, H) => word(x, 'Coats', W / 2, H * 0.52, H * 0.8, BUTTER, { max: W * 0.9, face: SERIF, weight: 700 }) }, // prettier-ignore
   ask: { w: 1.4, h: 0.4, k: 150, draw: (x, W, H) => word(x, 'Ask me', W / 2, H * 0.5, H * 0.78, CREAM, { max: W * 0.9, face: SERIF, weight: 700 }) }, // prettier-ignore
   menu: { w: 1.5, h: 1.2, k: 200, draw: list('Café', [['Tomato soup', '#e8443f'], ['Cheese toast', '#ffc24a'], ['Plum cake', '#8a5ac8'], ['Cocoa', '#b5663a'], ['Lemonade', '#ffe45e']], '#3a2140', CREAM) }, // prettier-ignore
-  ways: { w: 1.1, h: 1.45, k: 200, draw: list('Where to', [['Egypt', '#3fb0b8'], ['Greece', '#e0634a'], ['Knights', '#9a7ad0'], ['Music', '#4fc08a'], ['Children', '#ffc24a']], '#24305f', CREAM) }, // prettier-ignore
+  ways: { w: 1.1, h: 1.45, k: 200, draw: list('Where to', [['Egypt', '#3fb0b8'], ['Greece', '#e0634a'], ['Knights & Samurai', '#9a7ad0'], ['Music', '#4fc08a'], ['Children', '#ffc24a']], '#24305f', CREAM) }, // prettier-ignore
   p1: poster('Blue hippo', '#ffc24a', INK, (x, W, H) => (oval(x, W * 0.45, H * 0.45, W * 0.3, W * 0.19, '#2f9fd6'), oval(x, W * 0.72, H * 0.42, W * 0.16, W * 0.12, '#2f9fd6'), oval(x, W * 0.81, H * 0.45, W * 0.1, W * 0.09, '#2f9fd6'), oval(x, W * 0.7, H * 0.37, W * 0.02, W * 0.02, INK), [0.28, 0.42, 0.54].forEach((k) => (x.fillRect(W * k, H * 0.5, W * 0.09, H * 0.16), 0)), PIC.flower(x, W * 0.42, H * 0.43, W * 0.2, '#173f7a', '#ffe9a0'))), // prettier-ignore
   p2: poster('Play it loud', '#1f6b5a', BUTTER, (x, W, H) => (rays(x, W / 2, H * 0.42, 14, '#2f8a72', W), oval(x, W / 2, H * 0.44, W * 0.3, W * 0.3, '#e8443f'), oval(x, W / 2, H * 0.44, W * 0.22, W * 0.22, CREAM), line(x, [[W * 0.2, H * 0.2], [W * 0.46, H * 0.4]], '#a8623f', W * 0.04), line(x, [[W * 0.8, H * 0.2], [W * 0.56, H * 0.4]], '#a8623f', W * 0.04))), // prettier-ignore
   p3: poster('Armour', '#4a3768', '#ffd9a0', (x, W, H) => (poly(x, [[W * 0.28, H * 0.2], [W * 0.72, H * 0.2], [W * 0.76, H * 0.5], [W * 0.5, H * 0.7], [W * 0.24, H * 0.5]], '#a9b4cc'), poly(x, [[W * 0.5, H * 0.2], [W * 0.72, H * 0.2], [W * 0.76, H * 0.5], [W * 0.5, H * 0.7]], '#7f8bb0'), x.fillStyle = INK, x.fillRect(W * 0.32, H * 0.36, W * 0.36, H * 0.04), poly(x, [[W * 0.5, H * 0.2], [W * 0.44, H * 0.08], [W * 0.66, H * 0.1]], '#e8443f'))), // prettier-ignore

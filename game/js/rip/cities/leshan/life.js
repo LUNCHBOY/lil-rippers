@@ -183,6 +183,7 @@ function macaque(L, near) {
 function run(L) {
   const n = RUN.gates.length,
     c = L.course('leshan.run', {
+      startColors: ['#be3735', '#ffdf8b'],
       ...RUN,
       r: 1.2,
       words: 'Race the Nine Turns',

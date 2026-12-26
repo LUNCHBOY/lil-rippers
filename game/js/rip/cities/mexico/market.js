@@ -17,7 +17,7 @@ function houses(out, width, n, k) {
     const h = 6.4 + ((i + k) % 3) * 1.3,
       c = colors[(i + k) % colors.length];
     o.box([0, h / 2, -0.6], [w, h, 1.2], { m: 'wall', c, s: 'house' });
-    for (const y of [0.35, 3.2, h - 0.25]) o.box([0, y, 0.06], [w, 0.15, 0.16], trim(C.cream));
+    for (const y of k === 1 ? [3.2, h - 0.25] : [0.35, 3.2, h - 0.25]) o.box([0, y, 0.072], [w - 0.03, 0.15, 0.14], trim(C.cream));
     for (const s of [-1, 1]) {
       const x = s * w * 0.238;
       for (const y of [1.6, 4.72]) {
@@ -62,7 +62,8 @@ function kiosco(o) {
     o.hard({ t: 'cyl', c: o.P(0, y - 0.1, 0), r, h: 0.1 }, { s: 'stone' });
   }
   for (let i = 0; i < 8; i++) {
-    const post = (y) => p(i, y, 2);
+    // Widen the opening facing the throwing line so both outside pegs are visible.
+    const post = (y) => p(i === 1 ? 0.58 : i === 2 ? 2.42 : i, y, 2);
     o.rod(post(0.4), post(3.4), 0.075, { m: 'wall', c: C.green2, s: 'metal', seg: 8 });
     for (const y of [0.62, 3.1]) o.rod(post(y), post(y + 0.12), 0.1, trim(C.mustard));
     o.rod(p(i, 3.35, 2.65), p(i + 1, 3.35, 2.65), 0.095, trim(C.cream));
@@ -82,10 +83,25 @@ export function market(out) {
   out.in(x, 0, M.north, 0, (o) => houses(o, w, 5, 0));
   out.in(x, 0, M.south, PI, (o) => houses(o, w, 5, 3));
   out.in(M.west, 0, 0, PI / 2, (o) => houses(o, d, 4, 1));
-  out.in(M.east, 0, 7.5, -PI / 2, (o) => houses(o, 7, 1, 3));
-  out.in(M.east, 0, -7.9, -PI / 2, (o) => houses(o, 6.2, 1, 2));
+  out.in(M.east, 0, 7.53, -PI / 2, (o) => houses(o, 6.94, 1, 3));
+  out.in(M.east, 0, -7.93, -PI / 2, (o) => houses(o, 6.14, 1, 2));
   out.in(-35, 0, 0, 0, kiosco);
-  out.span([M.west, 0, -8.7], [-44, M.terrace, 8.7], { m: 'wall', s: 'stone', c: C.blue2, cap: C.stone });
+  // The three turned targets are a single low stall, facing the market entrance.
+  out.in(-35, .4, 0, PI/2, (q) => {
+    q.box([0,.225,0],[2.96,.45,.86],{m:'wall',s:'wood',c:C.teal});
+    q.box([0,.455,0],[3.04,.08,.95],trim(C.cream));
+    for(const [i,c] of [C.coral,C.ochre,C.blue].entries()){
+      const x=(i-1)*1.02;
+      flat(q,disc(x,.235,.17,8),.44,c);
+      flat(q,disc(x,.235,.104,8),.45,C.cream);
+      q.lathe([x,.5,0],[[.13,0],[.13,.055],[.077,.081],[.066,.36],[.093,.42],[.059,.48],[0,.496]],trim(c));
+      q.lathe([x,.776,0],[[.072,0],[.072,.052]],trim(C.cream));
+    }
+  });
+  // Inlaid throwing line.
+  for(let i=-4;i<=4;i++)floorOn(out,disc(-31.14,i*.23,.107,4),i%2?C.teal:C.coral,.036);
+
+  out.span([M.west - 0.04, 0, -8.7], [-44, M.terrace, 8.7], { m: 'wall', s: 'stone', c: C.blue2, cap: C.stone });
   for (const u of [-47.3, -44.25]) floorOn(out, rect(u, -8.68, u + 0.1, 8.68), C.teal, M.terrace + 0.008);
   for (let i = 0; i < 12; i++) {
     const a = i * PI / 6;

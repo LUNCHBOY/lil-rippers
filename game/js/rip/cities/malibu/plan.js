@@ -147,5 +147,7 @@ export const PATHS = paths(P.map(([x, z, y]) => [x, z, y ?? sandAt(x, z)]), [
 ]); // prettier-ignore
 // The dunes and the two paths across the creek lead to the eastern bluff.
 // Above the retaining wall the parking lot still ends at its original rail.
-export const EDGE = [[-20.55, 29.75], [-20.55, -16.6], [45.5, -16.6], [48.5, -10.6], [48.5, 13.95], [20.5, 13.95], [20.5, 29.75]]; // prettier-ignore
-export const BOX = { min: [-24, -1, -22], max: [52, 12, 32] };
+// Walkers stay in the shallows. The west cove keeps its tide pools and the
+// boards travel over the deeper water independently of the walking boundary.
+export const EDGE = [[-20.55, 29.75], [-20.55, -16.6], [-12, -16.6], [-8, -14.45], [45.5, -14.45], [48.5, -10.6], [48.5, 13.95], [20.5, 13.95], [20.5, 29.75]]; // prettier-ignore
+export const BOX = { min: [-24, -1, -41], max: [52, 12, 32] };

@@ -342,6 +342,7 @@ export function shade(out) {
       }
     };
   sail(-3.75, -0.5, [HUE.butter, '#fbeed6']), sail(1.35, 3.9, [C.teal, '#fbeed6']);
+  out.box([0.425, H + 0.115, 7.15], [1.85, 0.05, 3.62], W(POST2));
   for (let i = 0; i < 9; i++) bar(out, [-0.5, H + 0.18, Z[0] - 0.35 + i * 0.43], [1.35, H + 0.18, Z[0] - 0.35 + i * 0.43 + r.in(-0.06, 0.06)], 0.032, r.of(['#cdb7a6', '#b99a8a', POST2])); // prettier-ignore
   out.hardBox([0.1, H + 0.12, 7.15], [7.9, 0.12, 3.7], { s: 'deck' });
   for (const [z, yaw] of [[Z[0] - 0.42, PI], [Z[1] + 0.42, 0]]) out.in(0.1, 0, z, yaw, (q) => holdOn(q, -3.8, 3.8, top + 0.01, 0.02)); // prettier-ignore

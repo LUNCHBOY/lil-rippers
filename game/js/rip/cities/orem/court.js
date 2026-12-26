@@ -302,7 +302,20 @@ export const COURT = {
       for (let i = 0; i < 8; i++) { const y = (k) => 2.6 - ((2.6 - e) * k) / 8, u = (k) => x + 0.03 * sin(k * 1.4); out.rod([u(i), y(i), 0.13], [u(i + 1), y(i + 1), 0.13], 0.016, { m: 'thin', c: tone(c, i % 2 ? 0 : -0.14), s: null, seg: 5, open: 1 }); } // prettier-ignore
       out.ball([x, e, 0.13], 0.04, { m: 'thin', c, s: null, seg: 7, rings: 5 });
     }
-    for (const [x, c, l] of [[-1.72, '#2f5f9f', 1.5], [-0.14, '#ffc24a', 1.56], [1.44, '#2f5f9f', 1.5]]) out.span([x - l / 2, 0, 0.05], [x + l / 2, x === -0.14 ? 0.41 : 0.16, 1.02], { m: 'wall', c, cap: tone(c, 0.18), s: 'cloth' }), out.span([x - l / 2, 0.06, 1.02], [x + l / 2, 0.09, 1.026], { m: 'wall', c: '#fff1d6', s: null }), out.box([x, 0.163, 0.54], [0.05, 0.008, 0.94], { m: 'wall', c: tone(c, -0.25), s: null }); // prettier-ignore
+    // Two adjoining crash pads and a stacked take-off block under the last
+    // handhold. Players can run up from the aisle and jump onto the bridge.
+    const W = (c, o) => ({ m: 'wall', c, s: null, ...o });
+    const pad = (x, z, w, d, y, c) => {
+      out.box([x, y / 2, z], [w, y, d], { m: 'wall', c, cap: tone(c, 0.16), s: 'cloth' });
+      out.box([x, y * 0.55, z + d * 0.5], [w * 0.96, 0.045, 0.014], W(C.cream));
+    };
+    for (const x of [-1.66, 1.56]) pad(x, 0.68, 1.46, 1.26, 0.16, '#2f5f9f');
+    pad(-0.05, 1.12, 1.72, 0.54, 0.44, '#d46027');
+    pad(-0.05, 0.45, 1.7, 0.86, 0.91, '#f5ab2f');
+    for (const y of [0.23, 0.45, 0.67]) {
+      out.box([-0.05, y, 0.45], [1.716, 0.024, 0.87], W('#ca591f'));
+    }
+    for (const s of [-1, 1]) out.rod([-0.05, 0.76, 0.888], [-0.05 + s * 0.26, 0.61, 0.888], 0.035, W(C.cream, { seg: 5 }));
     out.in(-2.45, 0, 0.62, 0.5, (q) => D.pack(q, 0, 0, 0)), out.lathe([-2.42, 0, 0.22], [[0.09, 0], [0.13, 0.2], [0.11, 0.2, '#ffffff'], [0, 0.23]], { m: 'wall', c: '#e8443f', s: null, seg: 12 }); // prettier-ignore
   },
 };

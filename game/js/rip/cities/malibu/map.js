@@ -62,7 +62,7 @@ export const CITY = {
   heroAt: P.HERO_AT,
   folk: FOLK,
   low: -0.7,
-  wade: shallows,
+  wade: (x, z, y) => (y < SHORE.sea && z < -13.4 ? Math.max(0.48, 1 + (z + 13.4) * 0.42) : shallows(x, z, y)),
   surf: {
     sand: { label: 'the sand', mat: 'pave', floor: 'carpet', call: false },
     board: { label: 'a surfboard', mat: 'wood', call: false },
@@ -85,6 +85,7 @@ export const CITY = {
     all('waiting', Y.waiting),
     all('stand', Y.stand),
     all('deck', B.deck),
+    all('surf school', B.school),
     all('masts', B.masts),
     all('round', B.round),
     at('tower', B.tower),

@@ -135,7 +135,13 @@ export const STREET = {
     steps: ['teapot', 'vase vase', 'bowlset', 'teapot'], cols: ['#2f5fb0', '#e8765a', '#fff1d6', '#2f8f88', '#ffc24a', '#c2502f', '#8fb8e0'], lamps: ['#c9743a', '#2f8f88'], blade: ['teapot', '#2a4f96', 1.3], bo: { c1: '#ffc24a', c2: '#fff1d6', dy: -0.12 },
     own(out) {
       urn(out, -1.95, 0.42, 0.95, 0.27, '#c9653a', '#fff1d6'), urn(out, -1.42, 0.46, 0.6, 0.2, '#2f5fb0', '#8fb8e0'), urn(out, 1.6, 0.44, 0.72, 0.24, '#2f8f88', '#ffc24a');
-      for (let i = 0; i < 5; i++) out.poly(disc(0, 0, 0.36, 11, 0.12).map(([u, v]) => [-1.95 + u * cos(i * 1.26) - v * sin(i * 1.26), 1.15 + i * 0.06, 0.42 + u * sin(i * 1.26) + v * cos(i * 1.26)]), W(['#5f9a5c', '#7fb86a'][i % 2], { two: 1 }));
+      // Leaves grow from the lip of the tall pot and curl upwards at the tips.
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26, y = 1.04 + 0.035 * i;
+        out.poly(disc(0.19, 0, 0.19, 11, 0.095).map(([u, v]) =>
+          [-1.95 + u * cos(a) - v * sin(a), 0.88 + (y - 0.88) * (u / 0.38), 0.42 + u * sin(a) + v * cos(a)]),
+        W(['#5f9a5c', '#7fb86a'][i % 2], { two: 1 }));
+      }
     },
   }),
   letters: shop('letters', {
@@ -264,7 +270,8 @@ export const STREET = {
       const S = ['#e8447a', '#ffc24a', '#e8443f', '#b9a5e8', '#ff8a5a', '#fff1f4', '#8a5fc0'];
       for (const [y, z, d] of [[0.34, 0.24, 0.36], [0.02, 0.6, 0.02]]) y > 0.1 && box(out, -0.45, 0, z, 1.9, y, d, '#a8623f', { s: 'wood' });
       [[-1.2, 0.34, 0.26], [-0.72, 0.34, 0.24], [-0.24, 0.34, 0.26], [0.26, 0.34, 0.24], [-1.0, 0, 0.62], [-0.5, 0, 0.64], [0.0, 0, 0.62]].forEach(([x, y, z], i) => { out.lathe([x, y, z], [[0.12, 0], [0.16, 0.3], [0.13, 0.3, '#3f6a50'], [0, 0.28]], W(i % 2 ? '#8f9abb' : '#bcc6da', { seg: 10 })); for (let j = 0; j < 7; j++) { const t = j * 2.4 + i, r = 0.045 * Math.sqrt(j) * 1.35, p = [x + cos(t) * r, y + 0.52 + (j % 3) * 0.05 + 0.05 * (i % 2) - r * 0.3, z + sin(t) * r]; out.rod([x + cos(t) * r * 0.5, y + 0.28, z + sin(t) * r * 0.5], p, 0.009, W('#4f9a5c', { seg: 3, open: 1 })); out.ball(p, 0.062, W(j % 3 ? S[i] : tone(S[i], 0.3), { seg: 7, rings: 4, squash: 0.75 })); out.ball([p[0], p[1] + 0.035, p[2] + 0.02], 0.024, W(S[i] === '#ffc24a' ? '#a8623f' : '#ffd56b', { seg: 5, rings: 3 })); } });
-      out.hardBox([-0.45, 0.35, 0.44], [1.9, 0.7, 0.7], { s: 'wood' }), a;
+      out.hardBox([-0.45, 0.44, 0.24], [1.79, 0.88, 0.35], { s: 'wood' });
+      out.hardBox([-0.5, 0.25, 0.63], [1.28, 0.5, 0.3], { s: 'wood' });
     },
   }),
   hats: shop('hats', {
@@ -396,7 +403,11 @@ const cart = (o) => (out, [w, h, d]) => {
       out.poly(s > 0 ? p : p.reverse(), W(c, { two: 1, back: tone(c, -0.15) })), out.poly(s > 0 ? v : v.reverse(), { m: 'thin', c: tone(c, -0.08), s: null, two: 1 });
     }
   }
-  out.hardBox([0, (2.05 + h) / 2, 0], [w + 0.2, h - 2.05, d + 0.2], { s: 'cloth' }), out.hardBox([0, 0.7, 0], [w, 0.56, d], { s: 'wood' });
+  // Follow the pitched canopy with a lower eave on either side of the ridge.
+  const eave = 2.05 + (h - 2.05) * 0.38;
+  out.hardBox([0, (2.05 + eave) / 2, 0], [w + 0.2, eave - 2.05, d + 0.2], { s: 'cloth' });
+  out.hardBox([0, (eave + h) / 2, 0], [w + 0.2, h - eave, (d + 0.2) * 0.5], { s: 'cloth' });
+  out.hardBox([0, 0.7, 0], [w, 0.56, d], { s: 'wood' });
   holdOn(out, -b, b, h, z + 0.11);
   pool(out, 0, 0.022, z + 0.45, 1.4, 0.65, { c: '#ffd890', a: 0.26 }), pool(out, 0, 0.022, -z - 0.45, 1.4, 0.65, { c: '#ffd890', a: 0.26 });
   o.fill(out, z, b);

@@ -5,6 +5,7 @@ import { some, real, steady, until, SOUNDS } from '../kit/sound.js';
 import { has } from '../../fx/bank.js';
 import { SHORE, sandAt } from './ground.js';
 import { sealion, flipper, dolphin, spray, pelican, pelicanHead, pelicanJaw } from './animals.js';
+import { boards } from './boards.js';
 import { hammock } from './beach.js';
 import { secrets } from './secrets.js';
 import { surfers, carriers, carried } from './surfers.js';
@@ -24,6 +25,7 @@ const MAKE = {
   gulls: real('malibu/gulls', -32, {}, { wait: [18, 42] }),
   dolphin: real('malibu/dolphin', -31),
   fall: real('malibu/surf-splash', -28, SOUNDS.splash),
+  swell: steady('malibu/surf-ride', -27),
   arm: real('malibu/surf-paddle', -33),
   wax: real('malibu/wax', -33),
   sit: real('malibu/tailgate-1', -32),
@@ -55,11 +57,12 @@ export function life(L, S) {
   L.each((dt, t) => {
     S.tick(t + 40);
     const e = L.me(),
-      deep = e && (e.y ?? 9) < SHORE.sea + 0.12 ? 1 : 0;
+      deep = e && !e.ride && (e.y ?? 9) < SHORE.sea + 0.12 ? 1 : 0;
     if (e) S.me(e.x, e.z, deep);
   });
   const { birds } = shore(L, S) || {};
   surfers(L, S);
+  boards(L, S);
   carriers(L, sandAt);
   carried(L, { 'malibu-wren': 1, 'malibu-dev': 3 });
   (seal(L), hands(L), secrets(L, birds));

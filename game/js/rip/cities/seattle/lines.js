@@ -1,10 +1,27 @@
 // Ways along the trail that never stop. How to read them: kit/line.js. tests/city-seattle.test.mjs runs every one of them with three bodies.
+import { PIER, LIGHT, STEPS as SPIRAL } from './pier-plan.js';
 import { CEDAR } from './plan.js';
 import { STEPS } from './wood.js';
 const down = [[-22.9, -8.9, null], [-30.6, -11.6, -7.2], [-30.6, -13.0, -7.2], [-22.2, -16.5, null], [-19.4, -18, -13.4]], // prettier-ignore
   shore = [[-13, -20.7, null, 'jump'], [-8.6, -22.8, null], [-6, -23.2, null, 'jump'], [-1.8, -22.1, null, 'jump'], [4.1, -22.65, null], [9.6, -19.2, -14], [15.6, -19.1, null], [18, -18.2, -13.8], [24.8, -16.6, -13.2]],
   climb = [[27.8, -13.4, -11.9], [29.4, -9, -9.9], [29.2, -4.4, null], [28.3, 0.2, null], [28.7, 5, null], [29.4, 10, null], [28.6, 15, null], [27.2, 18.2, null]]; // prettier-ignore
 export const LINES = {
+  'beach to Sky Wheel': {
+    from: [12, -19.4, -13.95],
+    go: [[PIER.x, -22.4, null], [PIER.x, -27, PIER.y], [PIER.x, -45, PIER.y], [1, -45, PIER.y], [-9, -45, PIER.y], [-18, -45, PIER.y], [-18, -48.5, PIER.y]],
+  },
+  'from the market to the lighthouse': {
+    from: [3, -45, PIER.y],
+    go: [
+      [19, -45, PIER.y],
+      [21, -46, PIER.y],
+      ...SPIRAL.map(([x, z]) => [x, z, null]),
+      ...Array.from({ length: 15 }, (_, i) => {
+        const a = SPIRAL.at(-1)[3] + (Math.PI * (i + 1)) / 12;
+        return [LIGHT.x + 2.52 * Math.sin(a), LIGHT.z + 2.52 * Math.cos(a), PIER.y + LIGHT.y];
+      }),
+    ],
+  },
   // round the wood and out between the two dark trunks, where the city stands
   'to the first view': {
     from: [27.0, 23.3, 1.2],

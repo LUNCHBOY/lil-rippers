@@ -19,13 +19,17 @@ export function presents(out) {
   ];
   for (const [x0, x1, y, c] of boxes) {
     const x = (x0 + x1) / 2, z = -2.59, w = x1 - x0;
-    out.span([x0, 0, z - 0.47], [x1, y, z + 0.47], { m: 'wall', c, s: 'wood', cap: tone(c, 0.17) });
-    out.box([x, y - 0.061, z], [w, 0.112, 0.964], W(tone(c, 0.13)));
-    for (const v of [0.14, 0.07]) {
-      const ribbon = W(v > 0.1 ? '#ffba3c' : '#ffe788'),
-        top = y + (v > 0.1 ? 0.002 : 0.004);
-      out.box([x, top / 2, z], [v, top, 0.969 + top - y], ribbon);
-      out.box([x, top / 2, z], [w + top - y, top, v], ribbon);
+    // The three parcels have separate lids and a small seam. The ribbon is
+    // printed on each face, so it cannot intersect its neighbour at the corners.
+    out.hardBox([x, y / 2, z], [w, y, 0.96], { s: 'wood' });
+    out.box([x, (y - 0.11) / 2, z], [w - 0.06, y - 0.11, 0.94], W(c, { skip: 'yY' }));
+    out.box([x, y - 0.055, z], [w - 0.02, 0.11, 0.97], W(tone(c, 0.16)));
+    const ribbon = '#ffcf53';
+    floorOn(out, rect(x - 0.085, z - 0.48, x + 0.085, z + 0.48), ribbon, y + 0.005);
+    floorOn(out, rect(x0 + 0.012, z - 0.085, x1 - 0.012, z + 0.085), ribbon, y + 0.01);
+    for (const s of [-1, 1]) {
+      out.box([x, y / 2, z + s * 0.475], [0.17, y - 0.01, 0.03], W(ribbon));
+      out.box([x + s * (w / 2 - 0.02), y / 2, z], [0.03, y - 0.01, 0.17], W(ribbon));
     }
     // Snowflakes printed on the front of each parcel.
     for (let row = 0; row * 0.48 + 0.33 < y; row++) {
@@ -55,6 +59,7 @@ export function footbridge(out) {
       z = l - 0.75;
     for (const v of [0.86, 0.1]) out.rod([x, y + v, -z], [x, y + v, z], 0.03, W(C.plate, { seg: 5 }));
     for (let i = 0; i <= 16; i++) out.rod([x, y, -z + (i * z) / 8], [x, y + 0.86, -z + (i * z) / 8], i % 8 ? 0.012 : 0.035, { m: i % 8 ? 'thin' : 'wall', c: C.plate, s: null, seg: 4, open: 1 }); // prettier-ignore
+    out.box([x, y + 0.885, 0], [0.145, 0.06, z * 2 + 0.07], W(C.wood));
     out.hardBox([x, y + 0.43, 0], [0.06, 0.9, z * 2], { s: 'metal' });
   }
 }
@@ -197,6 +202,8 @@ export function sledges(out) {
       for (let j = 0; j < 3; j++) { const [, y0, z0] = P(0.1), [, y1, z1] = P(0.84), u = -0.12 + j * 0.12; face(q, [[u - 0.05, y0, z0 + 0.04], [u + 0.05, y0, z0 + 0.04], [u + 0.05, y1, z1 + 0.04], [u - 0.05, y1, z1 + 0.04]], [u, 9, 9], j === 1 ? tone(c, 0.2) : c, { two: 1 }); } // prettier-ignore
     });
   }
+  // A wall rack keeps the runners above the tiles.
+  out.box([-0.6, 1.215, 0.2], [0.91, 0.06, 0.44], W(C.timber2));
   out.hardBox([-0.6, 0.6, 0.18], [0.85, 1.2, 0.34], { s: 'wood' });
   // the board: a lost mitten, a lesson, a dog, somebody sells skis
   beam(out, [-0.15, 1.05, 0], [0.95, 1.95, 0.05], C.timber2, { skip: 'z' });
@@ -259,8 +266,8 @@ export function sugar(out) {
       floorOn(out, disc(x + cos(a) * q, z + sin(a) * q, s, 5), i % 3 ? '#ffffff' : ['#ffb4c8', '#ffe08a', '#a8e8dc'][i % 9 % 3], 0.021 + (i % 3) * 0.002); // prettier-ignore
     }
 }
-/** one of the tables: dark wood, a tray, chairs as people left them, a coat over a back */
-export function meal(out, i, third = 0) {
+/** Cafe table, pair of chairs, and the occasional tray or coat. */
+export function meal(out, i) {
   const r = dice(i + 60),
     wood = '#c7a581',
     leg = '#4a3f70';
@@ -272,9 +279,7 @@ export function meal(out, i, third = 0) {
       chair(q, wood, i % 3 === (s > 0 ? 1 : 0) ? ['#e8447a', '#2f74b5', '#5f9a6a'][i % 3] : null),
     );
   }
-  // a third one, pushed back anyhow
-  if (third) { const a = r.in(-0.5, 0.5); out.in(sin(a) * 0.95, 0, third * 0.95, (third > 0 ? PI : 0) + a * 1.6 + 0.3, (q) => chair(q, wood)); } // prettier-ignore
-  if (i % 3 !== 2) {
+  if (i === 3 || i === 5 || i === 16 || i === 19) {
     const a = r.in(-0.4, 0.4);
     out.in(0.02, 0.75, -0.02, a, (q) => {
       q.span([-0.22, 0.005, -0.15], [0.22, 0.025, 0.15], W(['#e8765a', '#2f8f88', '#ffb347'][i % 3]));

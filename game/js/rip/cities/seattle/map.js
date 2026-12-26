@@ -1,5 +1,6 @@
 // The trail over the sound as plain data: all its pieces, and the numbers a place needs. Pure, runs in node: tests/city-seattle.test.mjs walks along it.
 import { piece } from '../kit/build.js';
+import { pier } from './pier.js';
 import { SKY } from './look.js';
 import * as P from './plan.js';
 import { FOLK } from './people.js';
@@ -67,6 +68,7 @@ export const CITY = {
       ...F.strewn,
       all('stones', F.stones),
     ].map(part),
+    all('Heron Pier', pier, { cell: 'pier' }),
     all('ranks', F.ranks, { cell: 'far', surf: 'wire' }),
     all('beyond', A.beyondBanks, { cell: 'far' }),
     all('far away', (out) => (A.islands(out), A.mountain(out), A.city(out), A.mist(out)), { cell: 'far' }),

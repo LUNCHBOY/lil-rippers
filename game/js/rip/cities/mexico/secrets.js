@@ -151,6 +151,7 @@ function course(L) {
   const low = P.slice(-2);
   let up = 0;
   const c = L.course('mexico.run', {
+    startColors: ['#008877', '#fff8dd'],
     from: RUN.from,
     r: 1,
     words: 'Race over the rooftops',

@@ -74,7 +74,11 @@ function wallOf(out, L, closed, o = {}) {
     m = closed ? n : n - 1;
   let run = 0;
   P.forEach((p, i) => ((p.t = run * (o.tilt || 0)), (run += i < n - 1 ? hypot(P[i + 1].x - p.x, P[i + 1].z - p.z) : 0)));
-  if (closed) P.forEach((p) => (p.t = (p.x * 0.6 + p.z) * (o.tilt || 0))); // a ring has no beginning: the beds lean as one plane
+  if (closed) {
+    // Tilt around the rock itself so even the outermost stacks intersect the beds.
+    const center = P.reduce((sum, p) => sum + p.x * 0.6 + p.z, 0) / n;
+    for (const p of P) p.t = (p.x * 0.6 + p.z - center) * (o.tilt || 0);
+  }
   const pos = (i, y, off, j) => {
     const p = P[i],
       f = (y - p.y0) / max(0.01, p.h - p.y0),
@@ -146,7 +150,10 @@ function wallOf(out, L, closed, o = {}) {
   /** what feet and hands meet: the same corners as the eye sees, at these shares of the height */
   const solid = (levels) => {
     const v = [], ix = [], R = levels.length; // prettier-ignore
-    P.forEach((p, i) => levels.forEach((f) => v.push(pos(i, p.y0 + (p.h - p.y0) * f, 0.05, 99))));
+    P.forEach((p, i) => {
+      // Shallow seams on the beach boulders project farther than the deep cliff beds.
+      for (const f of levels) v.push(pos(i, p.y0 + (p.h - p.y0) * f, f === 1 ? 0.05 : 0.05 * (o.amp ?? 1), 99));
+    });
     for (let i = 0; i < m; i++) for (let j = 0; j < R - 1; j++) { const a = i * R + j, b = ((i + 1) % n) * R + j; ix.push(a, b, b + 1, a, b + 1, a + 1); } // prettier-ignore
     if (closed) {
       const c = v.length, h = P[0].h; // prettier-ignore
@@ -259,7 +266,7 @@ export function boulder(out, x, y, z, [rx, rz], h, seed = 1, o = {}) {
     ),
     c = o.c || C.rock,
     ring = P[1].map(([u, , w]) => [u, w, y + h, y - 0.35]);
-  const { top, solid } = wallOf(out, ring, true, { seed, tilt: (at(seed, 6) - 0.5) * 0.5, back: (f) => min(rx, rz) * (0.5 * max(0, f - 0.3) ** 1.4 + 0.1 * max(0, 0.25 - f)), cracks: 0.22, hollow: h > 1.4 ? 0.08 : 0, rough: 0.55, amp: 0.3, wet: o.wet }); // prettier-ignore
+  const { top, solid } = wallOf(out, ring, true, { seed, tilt: (at(seed, 6) - 0.5) * 0.5, back: (f) => min(rx, rz) * (0.5 * max(0, f - 0.3) ** 1.4 + 0.1 * max(0, 0.25 - f)), cracks: 0.22, hollow: h > 1.4 ? 0.08 : 0, rough: 0.42, amp: 0.3, wet: o.wet }); // prettier-ignore
   // its top: a few flat pieces that meet a little off the middle
   const mid = [x + dx * rx * 0.6, y + h + 0.01, z + dz * rz * 0.6];
   top.forEach(([a, b], i) => bit(out, [a, b, mid], o.moss && at(i, seed, 3) < 0.6 ? C.moss : tone(c, 0.3 + 0.1 * at(i >> 1, seed)), { m: 'ground' })); // prettier-ignore
@@ -423,6 +430,8 @@ export function point(out) {
 /** the ledge: a block before the cliff, a way up to it at its southern end, stones to climb at its foot */
 export function ledge(out) {
   block(out, [[-21.6, -8.4], [-15.4, -8.4], [-14.7, -4.2], [-15.6, 0.4], [-16.0, 3.6], [-21.6, 3.6]].reverse(), LEDGE, { holds: [1, 2, 3], seed: 3 }); // prettier-ignore
+  // Loose stones and the worn lower lip where the ledge meets the cove.
+  boulder(out, -19.57, -0.06, -8.65, [0.64, 0.39], 0.28, 33, { wet: 0.12 });
   // long cracks run over it, and small stones lie where the wind has left them
   for (const L of [[[-20.4, -7.6], [-18.9, -5.9], [-18.6, -4.2], [-17.0, -2.6]], [[-18.6, -4.2], [-19.6, -2.0], [-19.4, 0.4]], [[-17.0, -2.6], [-16.4, -0.4], [-17.2, 1.6], [-16.8, 3.2]]]) // prettier-ignore
     for (let i = 0; i < L.length - 1; i++) {
@@ -460,6 +469,8 @@ export function cove(out) {
   arch(out, [-14.6, -7.2], [-13.6, -16.4], 2.3, [LEDGE, 3.7, 4.2, 4.3, 3.7, 2.7], [2.4, 5.4, 2.75]);
   boulder(out, -13.2, -0.8, -18.1, [1.4, 1.5], 2.2, 31, { c: C.rock2, wet: 0.7 });
   boulder(out, -11.4, -0.5, -16.9, [0.8, 0.9], 1.0, 32, { wet: 0.6 });
+  // A low stepping stone just before the tide pools.
+  boulder(out, -18.48, -0.12, -11.05, [0.74, 0.58], 0.27, 34, { wet: 0.12 });
   // flat rock with pools in it
   block(out, [[-20.9, -16.2], [-17.2, -16.6], [-16.1, -14.4], [-17.0, -12.7], [-20.9, -12.9]].reverse(), 0.62, { y: -0.2, step: 0.8, wet: 0.3, seed: 6, hollow: 0, top: tone(C.rock2, 0.22) }); // prettier-ignore
   pool(out, -18.9, 0.428, -14.9, 1.15, 0.85, 2);

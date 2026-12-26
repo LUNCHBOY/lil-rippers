@@ -1,5 +1,6 @@
 // The mall as plain data: all its pieces, and the numbers a place needs. Pure, runs in node: tests/city-orem.test.mjs walks through it.
 // Every piece belongs to a part of the mall, its cell: what one cannot see from where one stands is not drawn (zones.js).
+import { rail, start, dining } from './directions.js';
 import { piece } from '../kit/build.js';
 import { dice } from '../kit/draw.js';
 import { SKY, INDOOR } from './look.js';
@@ -62,6 +63,15 @@ export const CITY = {
     ...Object.entries(ARM).map(([id, cell]) => piece('hall ' + id, P.ARMS[id].at, P.ARMS[id].rot, (out) => A.arm(out, P.ARMS[id]), { cell })), // prettier-ignore
     ...['court', 'step', 'brook', 'east', 'trees', 'food'].map((k) => all('rooms ' + k, (out) => A.rooms(out, k), k)),
     ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z], i) => one('post ' + i, x * POST.at, z * POST.at, 0, A.post)), // prettier-ignore
+    // Each sign faces the approach from the court. The other face points home.
+    one('court entry', 0, 9.25, 0, o => rail(o, 'atrium', 'out', 5.85)),
+    one('north walk', 0, -9.2, 0, o => rail(o, 'northWalk', 'atrium', 5.85)),
+    one('east walk', 9.22, 0, -90, o => rail(o, 'eastWalk', 'atrium', 5.8)),
+    one('west walk', -9.22, 0, 90, o => rail(o, 'westWalk', 'atrium', 6.2)),
+    one('cafe entry', 4.2, -20.5, -90, o => rail(o, 'cafe', 'leftCourt', 6.2, 4.65)),
+    one('west arcade', -32.6, P.WEST, 90, o => rail(o, 'toRace', 'rightCourt', 6.05)),
+    all('cafe mosaic', dining, 'food'),
+    all('starting line', start, 'brook'),
     all('beams', A.beams, 'court'),
     all('lamp', A.lamp, 'court'),
     at('gate', A.gate),
@@ -89,7 +99,7 @@ export const CITY = {
     ...['court', 'west', 'step', 'far', 'brook', 'food', 'trees'].map((k) => all('seats ' + k, (out) => T.benches(out, (x, z) => part(x, z) === k), k)), // prettier-ignore
     ...P.FIGS.map(([x, z, k], i) => one('fig ' + i, x, z, i * 77, (out) => T.fig(out, k))),
     ...P.TUBS.map(([x, z], i) => one('tub ' + i, x, z, i * 50, (out) => T.fern(out, i))),
-    ...P.TABLES.map(([x, z, q], i) => one('table ' + i, x, z, 0, (out) => B.meal(out, i, q))),
+    ...P.TABLES.map(([x, z], i) => one('table ' + i, x, z, 0, (out) => B.meal(out, i))),
     ...P.MACHINES.map(([x, z, a], i) => piece('machine ' + i, [x, 0, z], (a * 180) / Math.PI, (out) => B.machine(out, i), { cell: 'court' })), // prettier-ignore
     ...P.LAMPS.map(([x, z], i) => one('lamp post ' + i, x, z, i * 40, B.lampPost)),
     ...['footbridge', 'board', 'hooks', 'sledges', 'coins'].map((id) => at(id, B[id])),

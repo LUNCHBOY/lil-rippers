@@ -37,6 +37,7 @@ export const ROOMS = {
   crypt: R(-13, -37, 13, -25, 0, U - SLAB),
   music: R(-13, -37, 13, -25, U, 9.4),
   knights: R(-11, -60, 11, -38, 0, 10.4),
+  samurai: R(-8, -74, 8, -61, 0, 5.8),
   kids: R(-31, 9, -7, 22, 0, 7.6),
 };
 /** the arcades of the hall, west and east: three arches */
@@ -67,6 +68,7 @@ export const DOORS = [
   ['stairs', 'music', 'x', -1.5, 1.5, U, U + 3.5, 1.2],
   ['stairs', 'music', 'x', -5.1, -2.7, U, U + 3, 0.9],
   ['stairs', 'music', 'x', 2.7, 5.1, U, U + 3, 0.9],
+  ['knights', 'samurai', 'x', -2.35, 2.35, 0, 3.18, 0.45],
   ['crypt', 'knights', 'x', -2.2, 2.2, 0, 3.7, 1.6],
   ['crypt', 'knights', 'x', -9, -7, 0, 3.2, 1.0],
   ['crypt', 'knights', 'x', 7, 9, 0, 3.2, 1.0],
@@ -235,6 +237,7 @@ const s = STAIR,
     sgw: [-6, -10, U], sgw2: [-6, -15.1, U], sgw3: [-6, -21.6, U], sge: [6, -10, U], sge2: [6, -14.1, U], sge3: [6, -21.6, U],
     st1: [-9.6, -15.1, U], st2: [-20.1, -13.6, U], st3: [-20.1, -10.4, U], wo1: [9.6, -14.1, U], wo2: [12.4, -11.7, U], mb1: [10.4, -22.25, U], mb2: [10.4, -20.7, U], mb3: [11.7, -20.2, U], mb4: [11.75, -17.4, U],
     gun: [-16.2, -6.5, U], gun2: [-20.1, -6.6, U], gun3: [-43.4, -6.5, U], guw: [-43.4, 0, U], gus3: [-43.4, 6.5, U], gus2: [-26.3, 6.6, U], gus: [-16.2, 6.4, U],
+    armour: [0, -63.6], kabuto: [-4.3, -66.5], swords: [4.3, -66.5], screen: [0, -69.3],
     ku: [-26.3, 10.3, U], ku2: [-10.8, 10.3, U], eu: [17, 0, U], eun: [17, -11.6, U], eunn: [17.2, -12.7, U], eun2: [30, -12.8, U],
   }, // prettier-ignore
   names = Object.keys(P),
@@ -243,7 +246,7 @@ const s = STAIR,
     'h7 foot r1 r2 top land mu mu2 mu3 lo', 'h5 pw pw2 pw3 cw c0 c1 k1 k2 k3 k4', 'h6 pe pe2 pe3 ce c0', 'pw2 v1 v2 v3 gn gn2', 'pe2 sm1 sm2 e2 e1 e0', 'sm1 sm4 sm3',
     'e2 e2b e3 e4 e4s e5 e6 e7 e7b e8 e0', 'g1 gn2 g0', 'g1 gs2 g2 g2s g3',
     'land sgw3 sgw2 sgw unw uwn uw uws us', 'land sge3 sge2 sge une uen ue ues us2', 'sgw2 st1 st2 st3 gun2', 'sge2 wo1 wo2 eun eunn eun2 es1 es2', 'mb1 mb2 mb3 mb4 wo1', 'ue eu eun',
-    'uwn gun gun2 gun3 guw gus3 gus2 gus uws', 'gus2 ku ku2',
+    'k4 armour kabuto screen swords armour', 'uwn gun gun2 gun3 guw gus3 gus2 gus uws', 'gus2 ku ku2',
   ]; // prettier-ignore
 export const PATHS = paths(
   Object.values(P),
@@ -278,5 +281,5 @@ export const EDGE = (() => {
     if (k === first) return out;
   }
 })();
-export const BOX = { min: [-46, -0.6, -61], max: [46, 14, 23] };
+export const BOX = { min: [-46, -0.6, -75], max: [46, 14, 23] };
 export const look = (x, z, tx = 0, tz = 0) => atan2(tx - x, tz - z);

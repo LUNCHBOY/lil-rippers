@@ -30,7 +30,7 @@ export const SIGNS = {
   shop: plaque('TREETOP TOYS', 'LIL RIPPERS', '#b33440'),
   exit: plaque('WORLD TOUR', null, '#344482'),
   cove: plaque('HIPPO COVE', 'LISTEN FOR A SPLASH', '#26678a'),
-  deck: plaque('GIRAFFES', 'VIEWING DECK', pine, 2.9),
+  deck: plaque('GIRAFFES', 'FEEDING DECK', pine, 2.9),
   den: plaque('RED PANDAS', null, '#a03d32', 2.7),
   garden: plaque('ZOO BLOOMS', null, pine, 2.85),
 };

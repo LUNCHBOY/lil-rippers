@@ -11,6 +11,7 @@ export function hidden(L, life) {
   // the one lantern over all the roofs. Stand beside it
   L.climb('alley.roof', H['alley.roof']);
   const run = L.course('alley.run', {
+    startColors: ['#e65041', '#fff8dd'],
     ...H['alley.run'], words: 'Run the rooftops', draw: gate,
     tips: [
       'Jump onto the crate, then the roof', 'Stay on the tiled ledge', 'Hop right over the noodles',

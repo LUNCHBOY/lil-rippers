@@ -9,7 +9,7 @@ export const THINGS = {
 };
 /** what one sees outside: the avenue in the south, the park in the east. Flat, in a few steps */
 export function avenue(out) {
-  out.span([-70, -0.6, 22.5], [60, -0.04, 60], { m: 'ground', c: '#c9b3b0', s: null, skip: 'xXzZy' });
+  out.span([-130, -0.6, 22.5], [115, -0.04, 60], { m: 'ground', c: '#c9b3b0', s: null, skip: 'xXzZy' });
   out.span([-7, -0.6, 14], [60, -0.04, 22.5], { m: 'ground', c: '#d8c6bb', s: null, skip: 'xXzZy' });
   out.span([-70, -0.035, 33], [60, -0.03, 45], { m: 'ground', c: '#77688a', s: null, skip: 'xXzZy' });
   // a farther row, so that no gap between two houses looks out of the world

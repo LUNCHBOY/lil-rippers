@@ -293,7 +293,9 @@ export function trolley(out, seed = 1) {
       x += w;
     }
   }
-  out.hardBox([0, 0.44, 0], [1.26, 0.88, 0.52], { s: 'wood' });
+  // A wooden cap protects the books and matches the surface people stand on.
+  out.box([0, 0.918, 0], [1.27, 0.045, 0.56], W('#b46a49'));
+  out.hardBox([0, 0.47, 0], [1.26, 0.94, 0.52], { s: 'wood' });
 }
 /** wet from all the boots, and a penguin who knows what that means */
 const penguin = (q, Z) => {
@@ -312,8 +314,10 @@ const penguin = (q, Z) => {
   F(bar([-0.08, 0.4], [-0.18, 0.5], 0.045), '#2b2458', 1), F(bar([0.09, 0.38], [0.17, 0.3], 0.045), '#2b2458', 1);
   F(bar([-0.04, 0.22], [-0.1, 0.12], 0.035), '#ff8f3a', 1), F(bar([0.04, 0.21], [0.15, 0.2], 0.035), '#ff8f3a', 1);
 };
-export const wet = (out, x, z, yaw) =>
+export const wet = (out, x, z, yaw) => {
+  out.in(x, 0, z, yaw, (q) => q.box([0, 0.716, 0], [0.48, 0.048, 0.13], W('#e79d2a')));
   easel(out, x, z, yaw, 0.44, 0.72, '#ffc93a', (o, Z) => (penguin(o, Z), o.in(0, 0, 0, Math.PI, (q) => penguin(q, Z)))); // front and back
+};
 /** three machines on one stand: gum, rubber balls, and one that is always empty */
 export function gumballs(out) {
   const K = ['#e8447a', '#ffd56b', '#3f8fe0', '#8fe3cf', '#f7843f'];
@@ -347,7 +351,8 @@ export function gumballs(out) {
     out.box([x, 0.76, 0.155], [0.1, 0.1, 0.03], { m: 'metal', c: '#d9d2ee', s: null });
     out.lathe([x, 0.77, 0.17], [[0.03, 0], [0.03, 0.02], [0, 0.03]], { m: 'metal', c: C.butter, s: null, seg: 8, tilt: [0, PI / 2, 0] }); // prettier-ignore
   }
-  out.hardBox([0, 0.66, 0], [1.2, 1.32, 0.36], { s: 'metal' });
+  for (const x of [-0.4, 0, 0.4])
+    out.hard({ t: 'cyl', c: out.P(x, 0.635, 0), r: 0.165, h: 0.635 }, { s: 'metal' });
 }
 /** a bison to ride for one coin. It has carried three generations. +z its nose */
 export function bison(out) {
@@ -439,7 +444,8 @@ export function cello(out, x, z, yaw, c = '#3a2f5f') {
     S(0.36, 0.33, 0.11, c), S(0.8, 0.25, 0.11, c), q.prism(rect(-0.2, 0.36, 0.2, 0.8), -0.105, 0.105, W(c));
     q.prism([[-0.09, 0.95], [0.09, 0.95], [0.07, 1.5], [-0.07, 1.5]], -0.08, 0.08, W(c)), q.prism(disc(0, 1.5, 0.095, 10), -0.08, 0.08, W(c)); // prettier-ignore
     for (const [y, k, u] of [[0.42, '#ffc24a', -0.12], [0.62, '#e8447a', 0.08], [0.85, '#8fe3cf', -0.04], [0.3, '#fff1d6', 0.12]]) flat(q, disc(u, y, 0.055, 9), 0.114, k); // prettier-ignore
-    q.hardBox([0, 0.7, 0], [0.6, 1.4, 0.24], { s: 'wood' });
+    q.hardBox([0, 0.493, 0], [0.51, 0.986, 0.215], { s: 'wood' });
+    q.hardBox([0, 1.295, 0], [0.14, 0.61, 0.16], { s: 'wood' });
   });
 }
 /** flour and salt behind the pretzels */

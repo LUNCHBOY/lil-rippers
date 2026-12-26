@@ -7,6 +7,7 @@ import { some, real, steady, SOUNDS } from '../kit/sound.js';
 import { trompo, PAINT } from './stands.js';
 import { JETS } from './park.js';
 import { G, BASIN, BENCHES } from './plan.js';
+import { rings } from './rings.js';
 import { secrets } from './secrets.js';
 const { sin, cos, PI, min, max, exp } = Math;
 export const MAKE = {
@@ -224,6 +225,7 @@ export function life(L) {
     if (ring > 0) ripple.scale.setScalar(0.5 + (1.4 - ring) * 1.1);
   });
   secrets(L, [[top, T[0], T[2], 14], [bell, B[0], B[2], 16], [ax, X[0], X[2], 11]], [[dog.m, dx, dz, 30, 14, true], [guard.m, -22.75, 1.7, 26, 9, true], [cat.m, -13.9, 2.5, 22, 9, true]]); // prettier-ignore
+  rings(L);
   // ---- what you hear
   const J = JETS.filter((_, i) => i % 3 === 1).map(([x, z]) => ({ kind: 'jets', at: [x, 0.4, z], r: 9, vol: 0.8 }));
   L.hear([

@@ -16,7 +16,26 @@ const { sin, cos } = Math,
     word(x, name, W * (d > 0 ? 0.42 : 0.58), H * 0.52, H * 0.62, CREAM, { max: W * 0.66 });
     arrow(x, W * (d > 0 ? 0.88 : 0.12), H * 0.5, H * 0.3, BUTTER, d);
   } }); // prettier-ignore
+const board = (name, c = RED, w = 3.2, h = 0.6) => ({
+  w,
+  h,
+  k: 185,
+  draw(x, W, H) {
+    fill(x, W, H, c);
+    border(x, W, H, CREAM, 4);
+    word(x, name, W * 0.5, H * 0.51, H * 0.65, CREAM, { max: W * 0.88, space: 0.04, side: '#482d46', fat: 0.021 });
+  },
+});
 export const SIGNS = {
+  pier: board('HERON PIER', '#187778', 4.28, 0.91),
+  market: board('PUBLIC MARKET', RED, 5.25, 0.86),
+  fish: board('FRESH FISH', '#206886'),
+  flower: board('FLOWERS', '#bd305b'),
+  fruit: board('ORCHARD', '#428469'),
+  reel: board('GO FISH!', '#206886', 1.82, 0.5),
+  ride: board('SKY WHEEL', '#bd305b', 3.76, 0.7),
+  light: board('BEACON', '#9c2c33', 1.9, 0.54),
+
   // over the board where you arrive
   title: { w: 2.3, h: 0.42, k: 220, draw: (x, W, H) => word(x, 'Heron Bluff Trail', W * 0.5, H * 0.52, H * 0.78, CREAM, { max: W * 0.94, side: '#4a2f38', fat: 0.04 }) }, // prettier-ignore
   // the trail as somebody has painted it, from above: just as it runs
@@ -26,7 +45,7 @@ export const SIGNS = {
     k: 260,
     draw(x, W, H) {
       const X = (u) => W * (0.5 + u / 78),
-        Y = (v) => H * (0.52 + (v - 1) / 60);
+        Y = (v) => H * (0.66 + (v - 1) / 94);
       fill(x, W, H, '#cfe0b4');
       // the water with its waves, the beach
       const coast = (z, w) => Array.from({ length: 30 }, (_, i) => { const u = -40 + (80 * i) / 29; return [X(u), Y(z + w * sin(u * 0.31) + 0.5 * w * sin(u * 0.8))]; }); // prettier-ignore
@@ -43,9 +62,30 @@ export const SIGNS = {
       // the way is painted in two coats
       const P = WAY.map(([u, v]) => [X(u), Y(v)]);
       for (const [c, t] of [['#fff6e2', 0.05], [RED, 0.02]]) { let s = []; P.forEach((p, i) => { if (i && Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) > H * 0.09) line(x, s, c, H * t), (s = []); s.push(p); }), line(x, s, c, H * t); } // prettier-ignore
+      line(
+        x,
+        [
+          [X(11), Y(-19)],
+          [X(11), Y(-48)],
+        ],
+        WOOD,
+        H * 0.034,
+      );
+      line(
+        x,
+        [
+          [X(-28), Y(-48)],
+          [X(28), Y(-48)],
+        ],
+        WOOD,
+        H * 0.081,
+      );
+      word(x, 'HERON PIER', X(0), Y(-48), H * 0.05, CREAM);
+      oval(x, X(-20), Y(-48), H * 0.053, H * 0.053, RED);
+      oval(x, X(-20), Y(-48), H * 0.033, H * 0.033, CREAM);
       PIC.top(x, X(0), Y(0.4), H * 0.12), tree(x, X(-16.6), Y(20), H * 0.3, '#2f6a50');
       const say = (t, u, v, s = 0.052) => word(x, t, X(u), Y(v), H * s, INK, { max: W * 0.3 });
-      say('Lookout', 0, 4.6),
+      say('Lookout', 0, 7.4),
         say('Big Cedar', -17, 25.6),
         say('Beach', -8, -18.2),
         say('Creek', 13.6, 24.2),
@@ -64,7 +104,8 @@ export const SIGNS = {
         word(x, 'slowly', W * 0.5, H * 0.68, H * 0.24, BUTTER, { max: W * 0.7 });
     },
   },
-  beach: way('Beach', -1),
+  beach: way('Beach & Pier', -1),
+  waterfront: way('Heron Pier', -1),
   lookout: way('Lookout', 1),
   cedar: way('Big Cedar', 1),
   trailhead: way('Trailhead', 1),

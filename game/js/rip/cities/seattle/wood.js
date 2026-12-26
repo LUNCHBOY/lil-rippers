@@ -53,6 +53,17 @@ export function deck(out) {
     '#4c3a44',
     -0.03,
   );
+  // A cedar plinth under the public bowl, with a narrow brass lip.
+  out.lathe(
+    [0, 0, 0],
+    [
+      [1.21, 0],
+      [1.21, 0.21],
+      [1.17, 0.24, '#cf9961'],
+      [0, 0.24],
+    ],
+    W(C.board4, { seg: 40 }),
+  );
   out.hard({ t: 'cyl', c: out.P(0, -0.25, 0), r: R, h: 0.25 }, { s: 'deck' });
 }
 /** split posts with two rails, a [x, z] to [x, z] list. o: h, c, one: only one rail */
@@ -197,6 +208,12 @@ export function flights(out) {
         was = [x, y, z];
       }
       const m = at(0.5, k);
+      // The rope hangs below a smooth handrail, where feet can also balance.
+      out.box(
+        [m[0], a[2] - drop / 2 + 0.87, m[1]],
+        [0.126, 0.094, hypot(l, drop)],
+        W(C.board3, { yaw, pitch: Math.asin(drop / hypot(l, drop)) }),
+      );
       out.hardBox([m[0], a[2] - drop / 2 + 0.35, m[1]], [0.1, 0.95, hypot(l, drop)], { s: 'wood', yaw, pitch: Math.asin(drop / hypot(l, drop)), d: 1 }); // prettier-ignore
     }
   }
@@ -271,7 +288,19 @@ export function roots(out, [x, y, z], r, yaw, seed = 1, c = [C.fir2, C.fir, '#7d
       );
     }
     for (let i = 0; i < 6; i++) { const a = R() * 6.28, l = r * R.in(0.2, 0.6); q.poly([[cos(a) * l - 0.13, sin(a) * l, 0.33], [cos(a) * l, sin(a) * l - R.in(0.2, 0.5), 0.34], [cos(a) * l + 0.13, sin(a) * l + 0.03, 0.33]], { m: 'leaf', c: i % 2 ? C.moss : C.moss2, s: null }); } // prettier-ignore
-    q.hard({ t: 'cyl', c: q.P(0, 0, 0.1), r: r * 0.5, h: r * 0.62 }, { s: 'log' });
+    // The root ball lies on its side at the broken end of the trunk.
+    const radius = r * 0.42;
+    q.hard(
+      {
+        t: 'rod',
+        a: q.P(0, 0, 0.04),
+        b: q.P(0, 0, 0.23),
+        c: q.P(0, 0, 0.135),
+        r: radius,
+        h: [radius + 0.1, radius, radius + 0.1],
+      },
+      { s: 'log' },
+    );
   });
 }
 /** a rock with moss on its back */
@@ -360,7 +389,7 @@ export function drift(out) {
       a = r() * 6.28,
       l = r.in(0.3, 1.1),
       q = r.in(0.025, 0.07);
-    if (x < -19 && z > -19.5) continue;
+    if ((x < -19 && z > -19.5) || (x > 8 && x < 13.5 && z < -22)) continue;
     const e = (k) => [x + sin(a) * l * k, H(x + sin(a) * l * k, z + cos(a) * l * k) + q, z + cos(a) * l * k];
     out.rod(e(-1), e(1), q, W(r.of(S), { r2: q * 0.6, seg: 5, open: 1 }));
   }
@@ -378,7 +407,8 @@ export function boom(out) {
     if (x1 < 33) out.rod([x1 - 0.34, SEA + 0.36, z1], [x1 + 0.1, SEA + 0.36, z1], 0.05, W('#b5604a', { seg: 5 }));
     x = x1;
   }
-  out.hardBox([0, SEA + 0.4, -29.7], [68, 3.2, 0.5], { s: 'log', d: 1 });
+  // The gangway crosses the boom. Its top stays below the boards.
+  out.hardBox([0, SEA + 0.08, -29.7], [68, 0.76, 0.5], { s: 'log', d: 1 });
 }
 /** steps of split cedar that go up round the big tree, the platform under its lowest boughs, somebody's rope and thermos, bird houses */
 export const STEPS = (() => {

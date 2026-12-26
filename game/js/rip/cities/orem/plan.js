@@ -128,7 +128,7 @@ export const G = plan({
   store3: { at: [0, 0, TREES.z0], rot: 0, size: [15.6, TREES.h, 4] },
   footbridge: { at: [-13.66, 0, 0], rot: 0 },
   board: { at: [-2.75, 0, 8.3], rot: 25 },
-  board2: { at: [-28.6, 0, -5.9], rot: 0 },
+  board2: { at: [-25.5, 0, -4.46], rot: -90 },
   hooks: wall([-w, 17], [-w, 14.4], H.low, 1),
   sledges: wall([w, 15], [w, 17], H.low, 1),
   coins: { at: [6.9, 0, FOODS.z1], rot: 180 },
@@ -141,35 +141,46 @@ export const G = plan({
 }); // prettier-ignore
 export const BOWL_AT = { x: 0, y: 0, z: 0, yaw: PI / 2 };
 export const ROOM = { min: [-3.6, 0, -6.4], max: [3.6, 4.5, 6.4] };
-/** a little to the right, so that nobody stands before the bowl */
-export const SPAWN = { x: 1.1, y: 0, z: 11.4, yaw: PI - 0.16 };
+/** Sightline under the entry sign, outside the exit trigger */
+export const SPAWN = { x: 0.24, y: 0, z: 14.24, yaw: PI - 0.018 };
 const look = (x, z, tx = 0, tz = 0) => atan2(tx - x, tz - z);
 /** leather armchairs between the posts, in pairs · benches with green cushions · tubs with a fig tree · low ones */
-export const CHAIRS = [[-5.0, -1.05], [-5.0, 1.05], [5.0, -1.05], [5.0, 1.05]].map(([x, z]) => ({ x, z, yaw: look(x, z) })); // prettier-ignore
+export const CHAIRS = [[-5.0, -2.12], [-5.0, 2.12], [5.0, -2.12], [5.0, 2.12]].map(([x, z]) => ({ x, z, yaw: look(x, z) })); // prettier-ignore
 export const BENCHES = [
-  [-2.9, -5.3, 0], [2.9, -5.3, 0], [-2.7, 11.2, PI / 2], [-11.7, 2.5, PI], [-15.65 + bx, 2.6 + bz, -PI / 2], // as before: 1 to 5
+  [-2.9, -5.3, 0], [2.9, -5.3, 0], [-2.87, 11.2, PI / 2], [-30.25, 6.35, PI / 2], [-15.65 + bx, 2.6 + bz, -PI / 2], // as before: 1 to 5
   [-22.4, -0.36, PI], [-22.4, 0.36, 0], // back to back in the middle of the street
-  [-40.6, WEST - 0.36, PI], [-40.6, WEST + 0.36, 0], [-31.55, -4.6, PI / 2], // 8 to 10
+  [-40.6, WEST - 0.36, PI], [-40.6, WEST + 0.36, 0], [-31.61, -1.04, PI / 2], // 8 to 10
   [-2.95, -27.9, PI / 2], [6.0, -41.3, 0], // 11, 12 the north arm, before the third store
 ].map(([x, z, yaw]) => ({ x, z, yaw })); // prettier-ignore
 export const FIGS = [
-  [-7.9, 7.8, 1.2], [7.9, -7.9, 1.2], [-8.0, 3.4, 1.0], [-13.5, -2.75, 0.9], [-2.85, -13.7, 0.85], [-2.9, 13.35, 0.9],
-  [-24.1, 0, 1.0], [-20.7, 0, 0.9], [-42.3, WEST, 1.0], [-38.9, WEST, 0.9], [-25.9, 2.7, 1.1], [-31.3, 0, 1.0], [2.7, -28.1, 0.95], [-6.4, -41.2, 1.15], [19.7, 4.9, 1.0], [24.6, -4.9, 1.1],
+  [-7.85, 7.85, 0.85], [-7.95, 3.4, 0.9], [-2.95, 12.93, 0.85],
+  [-24.1, 0, 1.0], [-20.7, 0, 0.9], [-42.3, WEST, 1.0], [-38.9, WEST, 0.9], [-25.9, 2.7, 1.1], [-31.33, 2.78, 0.94], [2.7, -28.1, 0.95], [-6.4, -41.2, 1.15], [19.6, 4.92, 0.86], [24.55, -4.87, 0.86],
 ]; // prettier-ignore
-export const TUBS = [[-3.45, 5.5], [3.45, 5.5], [-4.6, 6.1], [6.1, 3.2], [-6.3, -2.9], [2.75, 9.9], [4.5, -15.5], [11.6, -2.9], [-48.3, -2.6], [-33.0, -8.3 + 5.8], [5.0, -20.5], [28.9, -15.6], [-46.8 + 2.6, -8.2]]; // prettier-ignore
+// Frame the lounge and each end of the walk. Keep store signs, race gates and the climbing mats clear.
+export const TUBS = [
+  [-3.45, 5.5], [3.45, 5.5], [4.28, -15.5], [28.9, -15.6],
+]; // prettier-ignore
 /** the machines of the arcade: x, z, yaw */
 export const MACHINES = [[9.1, -11.4, -PI / 2], [9.1, -12.35, -PI / 2], [9.1, -13.3, -PI / 2], [4.75, -14.1, 0], [5.65, -14.1, 0], [6.55, -14.1, 0], [7.45, -14.1, 0]]; // prettier-ignore
 /** posts with lamps · pinches of sugar, from the pretzels to where they lead */
-export const LAMPS = [[-9.7, -2.95], [2.75, -11.2], [2.75, 14.2], [-15.6, 0], [-26.2, -7.6], [-33.9, WEST], [-47.7, WEST], [12.6, 0.4], [-2.9, -15.6], [18.3, -2.6]]; // prettier-ignore
-export const SUGAR = [[5.85, 4.5], [5.5, 3.1], [4.5, 2.4], [3.7, 0.9], [3.6, -1.4], [3.3, -3.4], [1.9, -5.0], [1.6, -7.2], [1.8, -9.2], [1.5, -11.2], [1.7, -13.1], [1.4, -15.3], [1.9, -17.5], [1.5, -19.8], [1.8, -22.1], [1.5, -24.4], [1.8, -26.6], [1.6, -28.6], [2.5, -30.2], [3.6, -31.1], [4.6, -31.2], [5.6, -31.1], [6.6, -31.0]]; // prettier-ignore
-/** tables, two pushed together or one alone: x, z, and whether somebody has pulled up a third chair, on which side */
+export const LAMPS = [[-9.7, -2.95], [2.78, 14.15], [18.02, -2.85], [-2.9, -15.6]]; // prettier-ignore
+export const SUGAR = [[5.85, 4.5], [5.42, 3.52], [4.19, 3.22], [3.55, 2.14], [3.7, 0.9], [3.6, -1.4], [3.3, -3.4], [1.9, -5.0], [1.6, -7.2], [1.8, -9.2], [1.5, -11.2], [1.7, -13.1], [1.4, -15.3], [1.9, -17.5], [1.5, -19.8], [1.8, -22.1], [1.5, -24.4], [1.8, -26.6], [1.6, -28.6], [2.5, -30.2], [3.6, -31.1], [4.6, -31.2], [5.6, -31.1], [6.6, -31.0]]; // prettier-ignore
+// Pairs of tables are joined end-to-end. Leave the central garden walk, the
+// approaches to the counters and the cross aisles between the groups open.
 export const TABLES = [
-  [7.4, -23.0], [7.4, -18.9, 1], [7.4, -17.96], [12.0, -23.0], [12.0, -22.06, 1], [12.0, -18.5], [14.4, -19.4, 1], [14.4, -21.6],
-  [19.3, -23.0, 1], [19.3, -19.0], [19.3, -18.06, 1], [21.8, -21.4], [21.8, -17.6], [26.5, -23.0], [26.5, -22.06, 1], [26.5, -18.4],
-  [20.8, -3.4], [23.1, -3.4, 1], [21.2, 3.0], [23.5, 3.0],
+  [7.25, -22.7], [7.25, -18.3],
+  [11.83, -23.17], [11.83, -22.23], [11.83, -18.3],
+  [14.77, -22.7], [14.77, -18.77], [14.77, -17.83],
+  [19.06, -22.7], [19.06, -18.77], [19.06, -17.83],
+  [22.04, -23.17], [22.04, -22.23], [22.04, -18.3],
+  [26.65, -22.7], [26.65, -18.3],
+  // The bakery terrace.
+  [20.64, -3.1], [23.17, -3.1], [20.64, 3.1], [23.17, 3.1],
 ]; // prettier-ignore
-/** lamps of enamel over them */
-export const PENDANTS = [[7.4, -18.4, '#e8447a'], [12.0, -22.5, '#2f9d8f'], [14.4, -20.4, '#f2b03a'], [19.3, -18.5, '#e8447a'], [21.8, -21.4, '#2f9d8f'], [26.5, -22.5, '#f2b03a']]; // prettier-ignore
+// One pendant above each group regardless of the number of tables.
+export const PENDANTS = [7.25, 11.83, 14.77, 19.06, 22.04, 26.65].flatMap((x, i) =>
+  [-22.7, -18.3].map((z, j) => [x, z, ['#e84459', '#2f9d8f', '#f2b03a'][(i + j) % 3]]),
+);
 /** what hangs over the counters, so that one finds them from far away */
 export const HANGS = [['taco', 6.5, -24.55], ['fries', 10.7, -24.55], ['cup', 14.9, -24.55], ['pie', 19.1, -24.55], ['cup', 12.2, -16.45], ['slice', 16.4, -16.45], ['bowl', 20.7, -16.45], ['cone', 24.9, -16.45]]; // prettier-ignore
 export const STEELS = [9.7, 16.9, 24.2];
@@ -180,7 +191,7 @@ export const DOORS = {
 const seat = (id, tag, x, z, yaw, h, y) => spot(id, tag, x, z, yaw, { h, y });
 export const SEATS = [
   ...CHAIRS.map(({ x, z, yaw }, i) => seat('bowl-' + (i + 1), 'chair', x, z, yaw, 0.42)),
-  ...TABLES.flatMap(([x, z], i) => [seat(`food-${i + 1}a`, 'cafe', x - 0.72, z, PI / 2, 0.45), seat(`food-${i + 1}b`, 'cafe', x + 0.72, z, -PI / 2, 0.45)]),
+  ...TABLES.flatMap(([x, z], i) => [seat(`food-${i + 1}a`, 'cafe', x - 0.74, z, PI / 2, 0.45), seat(`food-${i + 1}b`, 'cafe', x + 0.74, z, -PI / 2, 0.45)]),
   ...BENCHES.flatMap(({ x, z, yaw }, i) => [-0.4, 0.4].map((t, k) => seat(`bench-${i + 1}${'ab'[k]}`, 'bench', x + t * cos(yaw), z - t * sin(yaw), yaw, 0.45))),
   seat('ride', 'ride', 6.75, -5.25, -0.9, 1.1),
 ]; // prettier-ignore
@@ -227,7 +238,7 @@ export const STANDS = [
   G.stand('bears-look', 'look', 'bears', -1.97, 1.05, { turn: PI }),
   G.stand('camp-look', 'look', 'camp', -0.8, 1.05, { turn: PI }),
   G.stand('kites-look', 'look', 'kites', 0.2, 1.1, { turn: PI }),
-  G.stand('photo-look', 'look', 'photo', -0.3, 1.1, { turn: PI }),
+  G.stand('photo-look', 'look', 'photo', 0.15, 1.1, { turn: PI }),
   G.stand('board-look', 'look', 'board2', 0.2, 1.2, { turn: PI }),
   G.stand('caps-queue', 'queue', 'caps', 0.4, 1.25, { turn: PI }),
   G.stand('stones-look', 'look', 'stones', 0.5, 1.05, { turn: PI }),
@@ -304,27 +315,31 @@ export const about = (D, T) => {
     part = (f) => (out) => f(out, (x, z, yaw, g) => out.in(x, 0, z, yaw, g));
   return {
     court: part((out, put) => {
-      // the armchairs: a carpet and a lamp to each pair
-      for (const s of [-1, 1]) D.rug(out, s * 5.15, 0, 0, 2.0, 4.8, s < 0 ? WINE : BLUE), put(s * 5.3, s * 1.98, s * 0.8, D.sidetable);
-      D.bag(out, -5.2, 1.95, 0.6, '#e8765a', 1), D.bag(out, 5.0, -1.95, -2.2, '#ffc24a', 0.85), D.bag(out, 5.4, -2.0, -1.8, '#2f8f73', 0.75);
+      // Bring the four viewing spots back towards the pillars, clear of the cross-aisle.
+      for (const { x, z } of CHAIRS) {
+        const s = Math.sign(x);
+        D.rug(out, s * 5.23, z * 1.12, 0, 2.46, 2.1, s < 0 ? WINE : BLUE);
+        put(s * 6.07, z, s * 0.8, D.sidetable);
+      }
+      D.bag(out, -5.2, 3.05, 0.6, '#e8765a', 1);
+      // Marcos is minding six purchases. They fit beside his seat on the rug.
+      for (const [i, colour] of ['#ffc24a', '#356aa9', '#e8765a', '#258073', '#ef817d', '#754c94'].entries())
+        D.bag(out, 4.57 + (i % 3) * 0.37, -2.95 - Math.floor(i / 3) * 0.26, 0.1 * (i - 2), colour, 0.77 + (i % 3) * 0.11);
       // the corners of the court
       put(-8.35, 5.4, PI / 2, D.gumballs), put(6.55, -5.1, -0.9, D.bison), put(-8.45, 8.4, 2.3, (q) => D.parcels(q, 0, 0, 0, [[0.5, 0.34, 0.4, '#2f5f9f', '#ffc24a', 0.1], [0.38, 0.26, 0.32, '#e8443f', '#fff1d6', -0.25], [0.26, 0.18, 0.24, '#2f8f73', '#ffc24a', 0.4]]));
       D.sacks(out, 7.55, 3.72, PI);
-      D.wet(out, -1.45, 9.7, 0.4), D.umbrellas(out, -3.2, 14.05);
-      D.bag(out, -2.95, -10.0, 1.2, '#3f8fe0', 0.9), D.wet(out, -2.2, -8.6, 0.7);
+      D.wet(out, -2.32, 14.68, 0.18), D.umbrellas(out, -3.2, 14.05);
     }),
     west: part((out) => {
-      D.bag(out, -12.45, 2.86, 0.3, '#3f6fd8', 0.9), D.wet(out, -12.2, -1.9, 0.9);
       D.bag(out, -21.5, 0.62, 0.3, '#e8443f', 0.95), D.pack(out, -23.3, -0.6, 2.6, '#2f8f88');
     }),
     step: part((out, put) => {
-      D.rug(out, -30.9, -4.6, 0, 1.5, 2.6, WINE), D.bag(out, -31.6, -3.45, 0.7, '#ffc24a', 0.9);
-      D.wet(out, -27.6, 1.6, -0.4), D.umbrellas(out, -30.45, 4.15);
-      put(-25.02, -4.45, -PI / 2, (q) => D.quilt(q, 0, 2.2, 1.25, 1, ['#24407f', '#fff1d6', '#e8443f', '#ffc24a', '#2f8f88'])), put(-32.18, -1.0, PI / 2, (q) => D.quilt(q, 0, 2.2, 1.2, 0, ['#7a2a48', '#ffe0c8', '#2f5f9f', '#e8765a', '#ffc24a'])); // prettier-ignore
+      D.rug(out, -31.34, -1.04, 0, 1.5, 2.6, WINE), D.bag(out, -31.6, 0.11, 0.7, '#ffc24a', 0.9);
+      D.umbrellas(out, -30.45, 4.15);
+      put(-32.18, -1.0, PI / 2, (q) => D.quilt(q, 0, 2.2, 1.2, 0, ['#7a2a48', '#ffe0c8', '#2f5f9f', '#e8765a', '#ffc24a'])); // prettier-ignore
     }),
     far: part((out) => {
       D.bag(out, -41.5, WEST + 0.62, 0.4, '#8a5fc0', 0.9), D.parcels(out, -39.6, WEST - 0.6, 0.3, [[0.4, 0.28, 0.32, '#e8443f', '#ffc24a', 0.1], [0.28, 0.2, 0.24, '#2f8f73', '#fff1d6', -0.3]]);
-      D.wet(out, -50.4, WEST + 1.2, 0.5);
     }),
     brook: part((out, put) => {
       // along the stream, in its own numbers
@@ -337,28 +352,24 @@ export const about = (D, T) => {
     east: part((out, put) => {
       // nineteen lost mittens on their line, none a pair. Behind the booth a quilt
       put(10.5, 3.6, PI, D.mittens), put(10.5, -3.6, 0, (q) => D.quilt(q, 0, 2.55, 1.1, 1, ['#1f6350', '#fff1d6', '#e8a02f', '#c93a4a', '#3f8fe0'])); // prettier-ignore
-      D.bag(out, 20.0, -2.4, 0.5, '#e8443f', 0.95), D.pack(out, 22.3, 3.7, 0.7, '#3f6fd8'), D.bag(out, 24.35, 2.4, 0.2, '#8fe3cf', 0.85);
-      D.wet(out, 17.0, 2.3, 0.3);
     }),
     food: part((out, put) => {
-      // what people have put down beside their chairs
-      D.bag(out, 6.6, -21.9, 0.5, '#e8443f', 1), D.bag(out, 8.3, -19.7, -0.3, '#8fe3cf', 0.8), D.pack(out, 13.3, -22.9, 0.7, '#3f6fd8'), D.pack(out, 15.4, -18.6, -1.2, '#ffc24a'); // prettier-ignore
-      D.bag(out, 20.3, -19.8, 0.2, '#8a5fc0', 0.95), D.bag(out, 25.7, -20.9, 1.0, '#2f8f73', 0.9), D.bag(out, 27.4, -19.3, -0.6, '#ffc24a', 0.9);
+      // Belongings at the two occupied cafe tables.
+      D.pack(out, TABLES[3][0] - 0.72, TABLES[3][1] + 0.45, 0.35, '#3f6fd8');
+      D.bag(out, TABLES[5][0] - 0.76, TABLES[5][1] + 0.42, -0.35, '#e8443f', 0.85);
       put(9.6, -14.6, PI, (q) => D.quilt(q, 0, 4.7, 1.4, 1, ['#24407f', '#fff1d6', '#e8443f', '#ffc24a', '#2f8f88'])), put(4.5, -14.6, PI, (q) => D.quilt(q, 0, 2.75, 1.3, 0, ['#7a2a48', '#ffe0c8', '#2f5f9f', '#e8765a', '#ffc24a'])); // prettier-ignore
       put(9.55, -15.0, PI, D.trays), put(29.55, -24.0, -PI / 2, D.sledge);
     }),
     trees: part((out, put) => {
       // balloons under the roof, blocks and leaves on the floor, tools at the dig
       for (const [x, y, z, k, a, b] of [[1.3, 5.3, -32.0, 1, '#e8443f', '#ffd56b'], [6.0, 4.9, -33.6, 0.8, '#3f8fe0', '#fff1d6'], [-6.2, 5.4, -32.2, 0.85, '#8a5fc0', '#ffc24a'], [1.2, 5.9, -38.4, 0.9, '#2f8f73', '#ffb0a0']]) put(x, z, x, (q) => D.balloon(q, y, k, a, b)); // prettier-ignore
-      put(-1.9, -30.2, 0.4, D.blocks), put(6.9, -33.0, -0.5, D.digging);
+      D.rug(out, -6.63, -30.52, 0, 1.73, 1.42, WINE);
+      put(-6.69, -30.58, 0, D.blocks), put(6.9, -33.0, -0.5, D.digging);
       D.leaves(out, -4.0, -36.2, 3.4, 46), D.leaves(out, 5.4, -31.2, 1.9, 16);
-      D.pack(out, 2.25, -37.9, 0.9, '#e8765a'), D.bag(out, -7.15, -31.0, 0.9, '#ffc24a', 0.9);
       grass(put, [[4.0, -30.5, 0.36], [6.85, -30.35, 0.42], [6.95, -31.85, 0.34], [-2.3, -37.7, 0.4], [-5.9, -37.9, 0.46], [-2.0, -35.3, 0.3], [-7.2, -40.2, 0.4]]);
       put(-6.2, -29.62, PI, D.pictures);
       // strings of flags over the dig, from the wall to the tree, and one across
       for (const [x0, z0, x1, z1, y] of [[7.7, -32.4, -1.6, -36.4, 3.7], [7.7, -38.6, -1.9, -35.4, 3.5]]) out.in(x0, 0, z0, atan2(-(z1 - z0), x1 - x0), (q) => D.flags(q, 0, Math.hypot(x1 - x0, z1 - z0), y, 0, ['#e8443f', '#fff1d6', '#2f8f88', '#ffc24a', '#e8447a'], 0.3)); // prettier-ignore
-      put(-7.25, -39.4, PI / 2 + 0.12, D.painter);
-      D.wet(out, 2.0, -40.4, 0.4);
     }),
   };
 }; // prettier-ignore

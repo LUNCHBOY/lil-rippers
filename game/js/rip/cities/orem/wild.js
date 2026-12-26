@@ -56,7 +56,7 @@ export function stream(out) {
   for (const [x, z, l] of [[-0.6, -3.0, 0.9], [0.5, -2.3, 1.2], [-0.2, -1.6, 0.8], [0.8, 1.9, 1.1], [-0.7, 2.6, 0.9], [0.2, 3.7, 1.3], [-0.9, 4.6, 0.7]]) floorOn(out, [[m + x - 0.09, z - l / 2], [m + x + 0.02, z - l * 0.6], [m + x + 0.13, z + l / 2], [m + x, z + l * 0.62]], '#bfeaf0', water + 0.007); // prettier-ignore
   // rocks on both sides of the steps, and some in the water
   const R = [
-    [m - 1.75, -5.0, 0.85, 0.8, 2.1, 1], [m + 1.75, -5.05, 0.85, 0.75, 1.75, 2], [m - 1.65, -4.1, 0.62, 0.66, 1.25, 4],
+    [m - 1.68, -5.0, 0.79, 0.77, 1.82, 1], [m + 1.75, -5.05, 0.85, 0.75, 1.75, 2], [m - 1.65, -4.1, 0.62, 0.66, 1.25, 4],
     [m + 1.65, -4.05, 0.6, 0.65, 1.0, 5], [m - 1.6, -3.3, 0.5, 0.55, 0.75, 6], [m + 1.6, -3.2, 0.5, 0.55, 0.62, 7], [m + 0.75, -2.5, 0.36, 0.3, 0.42, 8],
     [m - 1.55, 2.0, 0.5, 0.6, 0.55, 9], [m + 1.6, 2.7, 0.55, 0.7, 0.62, 10], [m - 0.5, 3.1, 0.4, 0.36, 0.4, 11], [m + 0.6, 4.5, 0.5, 0.42, 0.46, 12], [m - 1.5, 4.7, 0.7, 0.6, 0.85, 13],
   ], GREY = ['#a898ac', '#82758f', '#5a4d70'],
@@ -80,7 +80,10 @@ export function stream(out) {
       face(out, [[p[0], y - 0.2, p[1]], [e[0], y - 0.2, e[1]], [e[0], y, e[1]], [p[0], y, p[1]]], eye, i % 2 ? GREY[1] : tone(GREY[1], 0.12)); // prettier-ignore
       face(out, [[m + (p[0] - m) * 0.93, bed, p[1] - 0.12], [m + (e[0] - m) * 0.93, bed, e[1] - 0.12], [m + (e[0] - m) * 0.93, y - 0.2, e[1] - 0.12], [m + (p[0] - m) * 0.93, y - 0.2, p[1] - 0.12]], eye, i % 2 ? GREY[2] : tone(GREY[2], -0.1)); // prettier-ignore
     }
-    out.hardBox([m, (y + bed) / 2, (z0 + z) / 2], [a * 1.8, y - bed, z - z0], { s: 'stone' });
+    // Approximate the curved edge with a narrower outer step.
+    const edge = z - (z - z0) * 0.4;
+    for (const [u, v, w] of [[z0, edge, a * 1.66], [edge, z - 0.045, a * 1.04]])
+      out.hardBox([m, (y + bed) / 2, (u + v) / 2], [w, y - bed, v - u], { s: 'stone' });
   }
   // the water on them: a thin skin on each stone, and over its edge in strands of different width. What falls and foams is in life.js
   const glow = (pts, c) => out.poly(pts, { m: 'glow', c, s: null, two: 1 }),
@@ -215,6 +218,9 @@ export function store(out, [w, h], id = 'store') {
   for (const s of [-1, 1]) {
     const X = (u) => s * u,
       Q = (u0, y0, u1, y1, c, z = 0) => face(out, [[X(u0), y0, z], [X(u1), y0, z], [X(u1), y1, z], [X(u0), y1, z]], back, c); // prettier-ignore
+    // Back the fieldstone and join each display case to the brick reveals.
+    Q(3.6, 0, 5.35, 0.78, o.brick);
+    if (wide) Q(5.85, 0, 7.3, 0.78, o.brick);
     Q(D, 0, 3.6, h, o.brick), Q(3.6, 2.75, 5.35, h, o.brick);
     if (wide) Q(5.35, 0, 5.85, h, o.brick), Q(5.85, 2.75, 7.3, h, o.brick), Q(7.3, 0, a, h, o.brick);
     else Q(5.35, 0, a, h, o.brick);
@@ -226,7 +232,7 @@ export function store(out, [w, h], id = 'store') {
     // a window with a scene
     for (const [p, q, f] of [[3.6, 5.35, o.scene], ...(wide ? [[5.85, 7.3, winterless]] : [])]) {
       const [x0, x1] = s > 0 ? [p, q] : [-q, -p];
-      out.in(0, 0.78, -0.06, 0, (g) =>
+      out.in(0, 0.78, 0, 0, (g) =>
         inside(g, x0 - 0.012, x1 + 0.012, 1.95, 1.1, tone(o.light, -0.08), { floor: '#e9e0f2' }),
       );
       for (const x of [x0, (x0 + x1) / 2, x1]) out.span([x - 0.05, 0.74, -0.04], [x + 0.05, 2.75, 0.09], W(wood));
@@ -253,7 +259,8 @@ export function store(out, [w, h], id = 'store') {
         for (let i = 0; i < n; i++) { const m = [P(i + 0.5, 9, 1)[0], y, P(i + 0.5, 9, 1)[2]]; face(q, [P(i, r, y + 0.05 * (i % 2)), P(i + 1, r, y + 0.05 * ((i + 1) % 2)), [0, y + g, 0]], m, tone(c, i % 2 ? 0.1 : -0.08)); } // prettier-ignore
       }
       for (let i = 0; i < 9; i++) q.ball([cos(i * 2.4) * (0.36 - i * 0.03), 0.66 + i * 0.105, sin(i * 2.4) * (0.36 - i * 0.03)], 0.035, { m: 'glow', c: ['#ffd56b', '#ff8a6a', '#fff6e0'][i % 3], s: null, seg: 6, rings: 4 }); // prettier-ignore
-      q.hard({ t: 'cyl', c: q.P(0, 0.6, 0), r: 0.32, h: 0.6 }, { s: 'wood' });
+      q.hard({ t: 'cyl', c: q.P(0, 0.41, 0), r: 0.3, h: 0.41 }, { s: 'wood' });
+      q.hard({ t: 'cyl', c: q.P(0, 0.98, 0), r: 0.2, h: 0.16 }, { s: 'wood' });
     });
   }
   face(out, [[-D, t, 0], [D, t, 0], [D, h, 0], [-D, h, 0]], back, o.brick); // prettier-ignore
@@ -640,7 +647,11 @@ export function bones(out) {
       bone(p, a, 0.055), bone(a, b, 0.055, 0.05), bone(b, e, 0.05, 0.03, i % 2 ? B2 : B);
     }
   }
-  out.hardBox([-0.05, 0.62, -0.3], [1.25, 1.1, 2.3], { s: 'stone' });
+  // Each rib is a separate foothold. There is open sand between the bones.
+  for (let i = 0; i < 7; i++) {
+    const [x, y, z] = spine(0.24 + i * 0.075);
+    out.hardBox([x, y / 2, z + 0.035], [1.04, y, 0.145], { s: 'stone' });
+  }
   // the tail comes up once more
   const tail = (t) => [0.35 + 1.0 * t, 0.12 + 0.6 * sin(t * PI), 1.9 + 0.75 * sin(t * 2.4)];
   for (let i = 0; i < 8; i++) bone(tail(i / 8), tail((i + 0.75) / 8), 0.1 - i * 0.009, 0.08 - i * 0.009);

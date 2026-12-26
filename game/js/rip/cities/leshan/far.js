@@ -60,5 +60,5 @@ export function bed(out) {
   const y = Y.bed;
   out.poly([[-60, y, 60], [80, y, 60], [80, y, -30], [-60, y, -30]], { m: 'ground', c: C.bed, s: 'river' });
   // further out nobody comes, but from the cliff one looks down there: as far as the water goes (river.js)
-  for (const [a, b, c, d] of [[-230, -60, 14, 150], [80, 280, 14, 150], [-60, 80, 60, 150]]) out.poly([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], { m: 'ground', c: C.bed, s: null }); // prettier-ignore
+  for (const [a, b, c, d] of [[-230, -60, 14, 150], [80, 280, 14, 150], [-60, 80, 60, 150], [-60, 80, -96, -30]]) out.poly([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], { m: 'ground', c: C.bed, s: null }); // prettier-ignore
 }
