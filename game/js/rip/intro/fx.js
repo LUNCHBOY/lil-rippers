@@ -16,6 +16,10 @@ export const BEAT = B;
 const HITS = { mexclash: [B, 3 * B], clash1: [0.3], clash2: [0.3], clash3: [0.3], clash4: [0.3] };
 /** when the name of the game comes */
 export const TITLE = { roof: 4 * B, all: 4 * B };
+/** a leap, a slide, a ride: where the lines of speed run to, and none where one just stands and looks */
+const DASH = { alleyrun: -0.16, slide: 0.1, orca: -0.08 },
+  BURST = /^(alleyjump|mexbus|surf|balloon)$/,
+  LOOK = /^(sphinx|toe|giraffe|friends)$/;
 export function paint(x, k, t, o = {}) {
   const s = Math.floor(t * 12),
     r = dice(s * 7919 + k.length * 104729 + 13),
@@ -86,12 +90,12 @@ export function paint(x, k, t, o = {}) {
     x.fillRect(-OVER, -OVER, W + 2 * OVER, H + 2 * OVER);
     fill(INK, 1 - t / 0.5);
     flash(0.55, 2.6, 2 * B, '#ffe9b0');
-  } else if (k.endsWith('run')) streaks(0.6, 26, -0.16), flash(k === 'alleyrun' ? 0 : 0.36, 3.6);
+  } else if (DASH[k]) streaks(0.6, 26, DASH[k]), flash(k === 'alleyrun' ? 0 : 0.36, 3.6);
   else if (k === 'nose') flash(0.4, 2.4, 0, '#ffe9b0');
   else if (k === 'roof') {
     if (t < TITLE.roof) rays(760, 330, CREAM, 0.3, 34, 470, 0.025);
     else rays(640, 330, CREAM, 0.42, 30, 560, 0.03), flash(0.7, 2.6, TITLE.roof);
-  } else if (k === 'surf' || k === 'balloon') rays(640, 360, CREAM, 0.26, 30, 560, 0.02), flash(0.36, 3.6);
+  } else if (BURST.test(k)) rays(640, 360, CREAM, 0.26, 30, 560, 0.02), flash(0.36, 3.6);
   else if (HITS[k]) {
     const at = HITS[k].findLast((q) => t >= q),
       u = at === undefined ? -1 : t - at,
@@ -117,7 +121,7 @@ export function paint(x, k, t, o = {}) {
   } else if (k === 'sun') {
     if (t > 6 * B) rays(560, 330, CREAM, 0.34, 32, 480, 0.024);
     flash(0.25, 1.6, 6 * B);
-  } else if (k === 'friends') flash(0.36, 3.6);
+  } else if (LOOK.test(k)) flash(0.36, 3.6);
   else if (k === 'row') flash(0.5, 4);
   else if (k === 'rip') {
     if (t < B) rays(520, 420, INK, 0.3 * min(1, t / B), 30, 520, 0.03);

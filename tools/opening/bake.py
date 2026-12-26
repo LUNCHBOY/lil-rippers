@@ -50,6 +50,8 @@ if __name__ == '__main__':
             avg = load(k, n // 2).resize((1, 1), Image.BOX).getpixel((0, 0)); s.update(settle=d['settle'], faces=d['faces'], pace=d['pace'], look=[R[0]['m'][0], R[0]['m'][1] + .6, R[0]['m'][2]] if k == 'sun' else [-2.33, 1.5, 10.8] if k == 'home' else d.get('look'), light=lights[lg], avg='#%02x%02x%02x' % avg, c=[v for r in R for v in r['c']])
             if R[0]['h']:
                 s['h'] = [v for r in R for v in r['h'][:6]]; was = None; s['ha'] = []
+                if len(R[0]['h']) > 7 and R[0]['h'][7]: s['tip'] = [v for r in R for v in r['h'][7]]
+                if len(R[0]['h']) > 8 and R[0]['h'][8]: s['glide'] = 1
                 for i, r in enumerate(R):
                     if r['h'][6] != was: was = r['h'][6]; s['ha'].append([i, was])
             if R[0]['m']:

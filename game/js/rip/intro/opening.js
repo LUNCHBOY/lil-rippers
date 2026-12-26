@@ -22,7 +22,11 @@ import { paint, BEAT, TITLE } from './fx.js';
 /** the song was written for this film, bar by bar: the rain, the breath before the cord and the last chord are in it already */
 const SONG = { file: 'opening', loud: 0.64 };
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
-const ALONE = /run$|^(nose|roof|surf|balloon|loss|sun|rip|face)$/,
+const ALONE = /^(nose|alleyrun|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|slide|loss|sun|friends|rip|face)$/,
+  /** nothing under your feet at all, and something that carries you along */
+  AIR = /^(roof|balloon)$/,
+  RIDE = /^(surf|orca)$/,
+  WIDEST = 0.42,
   TALL = 1.7,
   WIDE = 16 / 9,
   ROOM = ['uRoomA', 'uRoomB', 'uRoomC', 'uRoomL'];
@@ -36,7 +40,8 @@ const BANG = [
 const SOUNDS = {
   eyes: [[2 * BEAT, 'pop', 0.8, 1], [2 * BEAT, 'sparkle', 0.5, 1]],
   roof: [[0, 'whoosh', 0.6, 1], [TITLE.roof, 'slam', 0.9, 1], [TITLE.roof, 'shine', 0.5, 1]],
-  surf: [[0, 'splash', 0.7, 1]], balloon: [[0, 'whoosh', 0.6, 0.9]],
+  alleyjump: [[0, 'whoosh', 0.6, 1.1]], mexbus: [[0, 'whoosh', 0.6, 1.2]], surf: [[0, 'splash', 0.7, 1]], orca: [[0, 'splash', 0.8, 0.85]], balloon: [[0, 'whoosh', 0.6, 0.9]],
+  sphinx: [[0, 'swipe', 0.4, 1]], toe: [[0, 'whoosh', 0.5, 0.75]], giraffe: [[0, 'pop', 0.6, 1]], slide: [[0, 'swipe', 0.6, 0.8]], friends: [[2.5 * BEAT, 'sparkle', 0.6, 1]],
   riv: [[0, 'slam2', 0.6, 1], [BEAT, 'slam2', 0.6, 1.08], [2 * BEAT, 'slam2', 0.7, 1.16]],
   mexclash: [[0, 'rush', 0.5, 1], ...at(BEAT, BANG), ...at(3 * BEAT, BANG)],
   loss: [[0, 'water', 0.5, 1]], sun: [[4 * BEAT, 'sparkle', 0.5, 1], [6 * BEAT, 'whoosh', 0.5, 1.1]],
@@ -86,6 +91,8 @@ export default (app) => {
     next = 'home';
   const V = new THREE.Vector3(),
     C = new THREE.Vector3(),
+    Q = new THREE.Quaternion(),
+    E = new THREE.Euler(),
     set = () => save().data.settings || {};
 
   // ---- the picture
@@ -147,10 +154,22 @@ export default (app) => {
       const p = new Person(R, who, app.phys),
         c = creature(R, rip?.core || 'cat', { paint: rip?.paint });
       p.sharp = true;
+      // the floor of the film, not that of the house: legs reach for whatever is under them
+      p.floor = 0;
+      p.actor.ctx.ground = () => p.floor;
       p.root.visible = c.root.visible = false;
       app.scene.add(p.root, c.root);
-      two.push({ p, c, for: -1, left: 0 });
+      // filmed with a slim cat: whoever is much wider (the crab is three times that) would stand in front of you
+      const wide = new THREE.Box3().setFromObject(c.root).getSize(V).x / c.root.scale.x;
+      two.push({ p, c, slim: Math.min(1, WIDEST / wide), for: -1, left: 0 });
     }
+  }
+  /** the whole body leans over about its feet. Its bones are in the world already, so the turn goes round that point */
+  function lean({ root, s }, over, side) {
+    root.quaternion.setFromEuler(E.set(over, s.yaw, side, 'YXZ')).multiply(Q.setFromEuler(E.set(0, -s.yaw, 0, 'YXZ')));
+    V.set(s.x, s.y, s.z);
+    root.position.copy(V).sub(V.applyQuaternion(root.quaternion));
+    root.updateMatrixWorld(true);
   }
   /** picture i of a shot: where these two are in it, and what they do. dt: since the last one */
   function put(q, s, i, dt) {
@@ -158,9 +177,22 @@ export default (app) => {
     if (s.h) {
       const [x, y, z, yaw, vx, vz] = s.h.slice(i * 6, i * 6 + 6);
       p.t += dt;
+      // glide: they are carried along, and their legs know nothing of it
+      const { p0, fit } = p.actor.an;
+      if (s.glide && i) (p0[0] += ((x - p.s.x) * fit.m) / fit.size), RIDE.test(s.k) || (p0[1] += (y - p.s.y) / fit.size), (p0[2] += (z - p.s.z) / fit.size);
+      const first = s.h[1];
+      p.floor = AIR.test(s.k) ? -99 : RIDE.test(s.k) ? first : y < first - 0.1 ? -99 : first;
       p.act(s.ha.findLast((a) => a[0] <= i)[1] || null);
-      p.go(x, y, z, yaw, vx, vz);
+      // on something that rises and falls the body stays at one height and is carried as a whole: its legs would come after it too late
+      const ride = RIDE.test(s.k) ? y - first : 0;
+      p.go(x, y - ride, z, yaw, vx, vz);
+      // whoever is to run is running already when the shot begins
+      if (!i && (vx || vz)) (p0[0] -= (vx * dt * fit.m) / fit.size), (p0[2] -= (vz * dt) / fit.size);
       p.draw(dt, null);
+      if (s.tip) lean(p, s.tip[i * 2], s.tip[i * 2 + 1]);
+      else p.root.position.setScalar(0), p.root.quaternion.identity();
+      p.root.position.y += ride;
+      p.s.y = y;
     }
     if (s.m) {
       const m = s.m.slice(i * 8, i * 8 + 8),
@@ -169,7 +201,8 @@ export default (app) => {
       if (q.face !== face) c.face((q.face = face));
       c.root.position.fromArray(m);
       c.root.quaternion.fromArray(m, 3);
-      c.root.scale.setScalar(m[7]);
+      c.root.scale.setScalar(m[7] * q.slim);
+      if (s.k === 'rip') c.root.position.x += (1 - q.slim) * 1.6;
       c.update(dt);
     }
   }
@@ -199,9 +232,9 @@ export default (app) => {
       light(tracks.lights[s.light]);
       app.scene.background = new THREE.Color(s.avg).convertSRGBToLinear(); // what the finest edges of you fade into
     }
-    const soon = mine(n + 1),
-      other = two.find((o) => o.for !== n);
-    if (soon > 0 && other.for !== soon) ready(other, soon);
+    // (in shots without you both are free, and one of them may be on it already)
+    const soon = mine(n + 1);
+    if (soon > 0 && !two.some((o) => o.for === soon)) ready(two.find((o) => o.for !== n), soon);
     // the name of the game stays only as long as its shot
     if (name && !TITLE[s.k]) name.remove(), (name = null);
   }

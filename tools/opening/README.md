@@ -4,6 +4,8 @@
 
 - `cut.mjs`: every shot, in beats of 126 a minute. Change the film here.
 - `kit.mjs`: the set. Film on a copy of the game, never on the one people play.
+- `check.mjs`: run it after every change. For each shot it says how far everybody's feet are from the ground, and whether something of the place
+  stands before you (you are painted over the film, so you would show through it). Then look at every shot in the game with a tall and a small person.
 - `bake.py`: puts the rays round the Riplords and rivals, and writes the tracks.
 - `encode.sh <out.mp4> <crf>`: makes the film. 60 pictures a second, 1920 by 1080, no sound.
 

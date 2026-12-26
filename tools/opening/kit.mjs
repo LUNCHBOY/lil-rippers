@@ -2,6 +2,8 @@
 export const install = (page) => page.eval(async () => {
   const { THREE } = await import('/js/render.js'), { Person } = await import('/js/rip/folk/person.js'), { ACTS, HOLDS, PACE, EYES } = await import('/js/rip/folk/acts.js'),
     { pose, mirror } = await import('/js/anim/pose.js'), PS = await import('/js/anim/poses.js'), { creature } = await import('/js/rip/model/creature.js'), { personOf } = await import('/js/cast/index.js');
+  // the clock of a place
+  { const { Life } = await import('/js/rip/cities/kit/life.js'), was = Life.prototype.update; Life.prototype.update = function (...a) { F.life = this; return was.apply(this, a); }; }
   const fist = { curl: 1, point: 1, thumb: 0.7 }, open = { curl: 0, point: 0, thumb: 0 };
   const P = {
     dare: [{ hips: { down: 10, turn: -28, fwd: 6 }, chest: { turn: -22, bend: 4, lean: 6 }, head: { down: -4, tilt: 6 }, R: { fwd: 86, out: 8, elbow: 12, shrug: 8, push: 14, ...fist }, L: { fwd: -24, out: 34, elbow: 98, twist: 20, ...fist }, footL: { out: 14, fwd: 26 }, footR: { out: 18, fwd: -26, heel: 12 } }, 'happy'],
@@ -18,6 +20,16 @@ sprint: [{ hips: { up: 2, tilt: 20, turn: -14 }, chest: { bend: 10, turn: 22 }, 
     // seen from far below: the legs stay behind, or they hide the face
     fly: [{ hips: { up: 2, tilt: -4, turn: 8 }, chest: { bend: -8 }, head: { down: 16 }, L: { fwd: 60, out: 96, elbow: 16, ...open }, R: { fwd: 168, out: 22, elbow: 8, shrug: 14, ...fist }, footL: { out: 14, up: 10, fwd: -30, heel: 50 }, footR: { out: 16, up: 34, fwd: -44, heel: 80 } }, 'grin'],
     kneel: [{ hips: { down: 52, tilt: 24 }, chest: { bend: 26 }, head: { down: 24 }, arms: { fwd: 52, out: 6, elbow: 74, palm: 60, curl: 0.4 }, footL: { out: 12, fwd: 22, knee: 14 }, footR: { out: 14, fwd: -34, heel: 60, knee: 20 } }, 'sad'],
+    // belly down through the air, arms and legs wide
+    dive: [{ hips: { up: 4, tilt: 6 }, chest: { bend: -22 }, head: { down: -34 }, arms: { fwd: 74, out: 78, elbow: 34, shrug: 6, ...open }, footL: { out: 26, up: 24, fwd: -34, heel: 60 }, footR: { out: 30, up: 34, fwd: -30, heel: 70 } }, 'grin'],
+    // on one knee and one hip along the floor, one arm up
+    skid: [{ hips: { down: 50, tilt: -22, turn: 24 }, chest: { bend: -6, turn: -10 }, head: { down: 4 }, L: { fwd: 158, out: 30, elbow: 14, ...fist }, R: { fwd: -40, out: 58, elbow: 20, ...open }, footL: { out: 12, fwd: 58, heel: -20 }, footR: { out: 26, fwd: 4, knee: 34, heel: 40 } }, 'grin'],
+    // pointing far ahead, one foot up on something
+    point: [{ hips: { down: 12, turn: -16, fwd: 6, tilt: 6 }, chest: { turn: -14, bend: -4 }, head: { down: -8 }, R: { fwd: 98, out: 14, elbow: 4, shrug: 8, curl: 1, point: 0, thumb: 0.7 }, L: { fwd: -14, out: 44, elbow: 102, twist: 48, ...fist }, footL: { out: 14, fwd: 32, up: 20, knee: 10 }, footR: { out: 18, fwd: -24 } }, 'grin'],
+    // an arm held out with something in the hand
+    feed: [{ hips: { down: 4, tilt: 10, turn: 10 }, chest: { bend: 4, turn: 10 }, head: { down: -14 }, R: { fwd: 96, out: 8, elbow: 16, palm: -70, shrug: 8, curl: 0.3, point: 0.2, thumb: 0.2 }, L: { fwd: 34, out: 26, elbow: 70, ...open }, footL: { out: 12, fwd: 12 }, footR: { out: 14, fwd: -16, heel: 14 } }, 'grin'],
+    // heads together, a hand in the middle
+    huddle: [{ hips: { down: 10, tilt: 30 }, chest: { bend: 18 }, head: { down: 12 }, R: { fwd: 84, out: 2, elbow: 14, palm: 20, ...open }, L: { fwd: 40, out: 70, elbow: 50, ...open }, footL: { out: 18, fwd: 14 }, footR: { out: 18, fwd: -16 } }, 'grin'],
   };
   for (const [k, [p, face]] of Object.entries(P)) { const q = p instanceof Float64Array ? p : pose(p); ACTS['f_' + k] = (o) => (o.set(q), F.faces[k] || face); PACE['f_' + k] = 60; EYES['f_' + k] = 1; }
   { const q = mirror(pose(P.sprint[0])); ACTS.f_sprintB = (o) => (o.set(q), 'grin'); PACE.f_sprintB = PACE.f_sprint = 15; EYES.f_sprintB = 1; }
@@ -31,11 +43,26 @@ sprint: [{ hips: { up: 2, tilt: 20, turn: -14 }, chest: { bend: 10, turn: 22 }, 
     pal(act, size, x, y, z, yaw, face) { const c = F.beast('cat', undefined, act, size, x, y, z, yaw, face), a = c.act, f = c.face; c.did = act; c.wears = face || ''; c.act = (n) => ((c.did = n), a(n)); c.face = (n) => ((c.wears = n || ''), f(n)); return (F.mate = c); },
     ghost() { const g = (F.air ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); for (const q of [F.hero, F.mate]) q?.root.traverse((o) => { if (o.isMesh && o.material !== g && !F.see) o.material = g; }); if (F.hero?.held) F.hero.held.root && (F.hero.held.root.visible = false); },
     r: (v, n = 4) => +v.toFixed(n),
-    rec() { const r = F.r, c = rip.cam, h = F.hero, m = F.mate; return { c: [...c.position.toArray().map((v) => r(v)), ...c.quaternion.toArray().map((v) => r(v, 6)), r(rip.R.lens.fov, 3)], h: h && [r(h.s.x), r(h.s.y), r(h.s.z), r(h.s.yaw), r(h.s.vx, 2), r(h.s.vz, 2), h.what || ''], m: m && [...m.root.position.toArray().map((v) => r(v)), ...m.root.quaternion.toArray().map((v) => r(v, 5)), r(m.root.scale.x), m.did, m.wears] }; },
+    rec() { const r = F.r, c = rip.cam, h = F.hero, m = F.mate; return { c: [...c.position.toArray().map((v) => r(v)), ...c.quaternion.toArray().map((v) => r(v, 6)), r(rip.R.lens.fov, 3)], h: h && [r(h.s.x), r(h.s.y), r(h.s.z), r(h.s.yaw), r(h.s.vx, 2), r(h.s.vz, 2), h.what || '', h.tip ? h.tip.map((v) => r(v)) : 0, h.glide ? 1 : 0], m: m && [...m.root.position.toArray().map((v) => r(v)), ...m.root.quaternion.toArray().map((v) => r(v, 5)), r(m.root.scale.x), m.did, m.wears] }; },
     async light() { const { SKY, L } = await import('/js/paint/light.js'), R = rip.R, s = { ...SKY, sun: SKY.sun.toArray() }; return { sky: s, room: ['uRoomA', 'uRoomB', 'uRoomC', 'uRoomL'].map((k) => L[k].value.toArray()), rich: R.rich, base: R.u.uBase.value, expo: R.u.uExpo.value }; },
     async champ(id) { return (await import(`/js/rip/cities/${id}/people.js`)).HERO; },
+    top(x, z, y) { const h = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0)).intersectObject(rip.place.group, true).find((q) => q.object.visible && q.object.isMesh); return h ? h.point.y : 0; },
+    /** a seat on the back of a Lil Ripper that lies on its belly, y up along its body, in its own measure. Found once, then it goes along with every move */
+    back(c, y, who) { const body = c.root.children[0], seats = (c.seats ||= {}); c.root.updateMatrixWorld(true); if (!seats[who]) { const V = new THREE.Vector3(0, y + body.position.y, -1).applyMatrix4(c.root.matrixWorld), D = new THREE.Vector3(0, 0, 1).transformDirection(c.root.matrixWorld), h = new THREE.Raycaster(V, D).intersectObject(c.root, true).find((q) => q.object.visible); if (!h) return c.root.position.clone(); seats[who] = body.worldToLocal(h.point.clone()); } return body.localToWorld(seats[who].clone()); },
+    /** nobody else on the water: the surfers of the place and their arms */
+    alone() { rip.place.group.traverse((o) => { if (/^surfer /.test(o.name) || o.userData.s) o.traverse((q) => q.layers.set(5)); }); },
+    /** the lowest point of somebody, in the world */
+    low(root) { const V = (F.V2 ||= new THREE.Vector3()); let y = 1e9; root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh || !o.geometry?.attributes.position) return; const n = o.geometry.attributes.position.count, st = Math.max(1, Math.floor(n / 900)); for (let i = 0; i < n; i += st) { o.getVertexPosition(i, V).applyMatrix4(o.matrixWorld); if (V.y < y) y = V.y; } }); return y; },
+    /** how far its feet are over its own middle, at the lowest while it gets ready: so that it stands, and does not hang in the air. still: right now, no hopping */
+    sole(c, still) { if (still) c.sole = F.low(c.root) - c.root.position.y; else if (!F.T) c.sole = Math.min(c.sole ?? 9, F.low(c.root) - c.root.position.y); return c.sole; },
+    /** jumps on the beat and lands again: 0..1 */
+    hop(t, every, air) { const u = t > 0 ? t % every : 0; return u < air ? Math.sin((Math.PI * u) / air) : 0; },
     wipe() { F.live.forEach((p) => p.dispose()); F.beasts.forEach((c) => c.dispose()); F.live = []; F.beasts = []; F.hero = F.mate = null; F.after = null; F.mv = null; F.T = F.U = 0; (F.junk || []).forEach((o) => o.removeFromParent()); F.junk = []; },
     cam(at, to, fov, roll = 0, fish = 0) { F.shot = [at, to, fov, roll, fish]; F.aim(); },
     aim() { if (!F.shot) return; let [at, to, fov, roll, fish] = F.shot; const m = F.mv; if (m) { const u = F.U, e = m.out ? 1 - (1 - u) ** 3 : u, k = (m.from || 0) + ((m.push || 0) - (m.from || 0)) * e, sh = (m.shake || 0) * Math.exp(-F.T * 7); at = at.map((v, i) => v + (to[i] - v) * k + (m.go ? m.go[i] * (e - .5) : 0) + sh * Math.sin(F.T * 60 + i * 2)); to = to.map((v, i) => v + (m.pan ? m.pan[i] * (e - .5) : 0)); roll += (m.roll || 0) * (e - .5); fov += (m.zoom || 0) * (e - .5); } rip.R.setLens(fov, fish); rip.cam.up.set(0, 1, 0); rip.cam.position.set(...at); rip.cam.lookAt(...to); rip.cam.rotateZ(roll); rip.focus.position.set(to[0], to[1] - 0.8, to[2]); },
-    tick() { for (const p of F.live) { p.t += F.DT; if (p.s.vx || p.s.vz) p.go(p.s.x + p.s.vx * F.DT, p.s.y, p.s.z + p.s.vz * F.DT, p.s.yaw, p.s.vx, p.s.vz); p.draw(F.DT, null); } for (const c of F.beasts) c.update(F.DT); F.after?.(); F.aim(); } });
+    // tip: the whole body leans over about its feet. Its bones are in the world already, so the turn goes round that point
+    tilt(p) { const { s, root, tip } = p, V = (F.V1 ||= new THREE.Vector3()), q = root.quaternion, Q = (F.Q1 ||= new THREE.Quaternion()), E = (F.E1 ||= new THREE.Euler()); q.setFromEuler(E.set(tip[0], s.yaw, tip[1], 'YXZ')).multiply(Q.setFromEuler(E.set(0, -s.yaw, 0, 'YXZ'))); V.set(s.x, s.y, s.z); root.position.copy(V).sub(V.clone().applyQuaternion(q)); root.updateMatrixWorld(true); },
+    // glide: they are carried along, their legs know nothing of it. And who is to run is running already when the shot begins
+    slip(p) { const { p0, fit } = p.actor.an, w = (p.was ||= [p.s.x, p.s.z, p.s.y]); if (p.glide) (p0[0] += ((p.s.x - w[0]) * fit.m) / fit.size), (p0[2] += (p.s.z - w[1]) / fit.size), (p0[1] += (p.s.y - w[2]) / fit.size); p.was = [p.s.x, p.s.z, p.s.y]; if (!F.T && !p.glide && (p.kept.vx || p.kept.vz)) (p0[0] -= (p.kept.vx * F.DT * fit.m) / fit.size), (p0[2] -= (p.kept.vz * F.DT) / fit.size); },
+    tick() { for (const p of F.live) { p.t += F.DT; if (p.s.vx || p.s.vz) p.go(p.s.x + (F.T ? p.s.vx * F.DT : 0), p.s.y, p.s.z + (F.T ? p.s.vz * F.DT : 0), p.s.yaw, p.s.vx, p.s.vz); F.slip(p); p.draw(F.DT, null); if (p.tip) F.tilt(p); } for (const c of F.beasts) c.update(F.DT); F.after?.(); F.aim(); } });
 });
