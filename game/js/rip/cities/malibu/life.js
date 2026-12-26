@@ -1,7 +1,8 @@
 // What moves and answers on the beach: the sea, the sealion of the pool, dolphins, gulls, June's pelican, a dog, a cat, and what hands can start.
 import { THREE } from '../../../render.js';
 import { HUE, tone, flat, floorOn, disc } from '../kit/draw.js';
-import { some } from '../kit/sound.js';
+import { some, real, steady, until, SOUNDS } from '../kit/sound.js';
+import { has } from '../../fx/bank.js';
 import { SHORE, sandAt } from './ground.js';
 import { sealion, flipper, dolphin, spray, pelican, pelicanHead, pelicanJaw } from './animals.js';
 import { hammock } from './beach.js';
@@ -14,6 +15,32 @@ import { C } from './look.js';
 const { sin, cos, PI, min, max, exp, abs } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   AX = new THREE.Vector3();
+const MAKE = {
+  breaker: real('malibu/breaker', -29),
+  wash: real('malibu/wash', -33),
+  gurgle: real('malibu/rock-gurgle', -34),
+  shore: until('malibu/wash', SOUNDS.water),
+  wind: steady('malibu/sea-wind', -40),
+  gulls: real('malibu/gulls', -32, {}, { wait: [18, 42] }),
+  dolphin: real('malibu/dolphin', -31),
+  ride: steady('malibu/surf-ride', -30),
+  fall: real('malibu/surf-splash', -28, SOUNDS.splash),
+  arm: real('malibu/surf-paddle', -33),
+  wax: real('malibu/wax', -33),
+  sit: real('malibu/tailgate-1', -32),
+  door: real('malibu/tailgate-2', -34, {}, { wait: [45, 90] }),
+  shower: steady('malibu/shower', -37),
+  bark: real('malibu/sealion-bark', -29, SOUNDS.splash),
+  // one slap for each time the flippers meet
+  clap: { wait: null, play: (k) => (has('malibu/sealion-clap') ? k.sample('malibu/sealion-clap', 0.03, some(0.94, 1.06), 0, 0.2) : SOUNDS.cups.play(k)) }, // prettier-ignore
+  hit: real('malibu/volley-hit', -29, SOUNDS.tops),
+  sand: real('malibu/volley-sand', -31),
+  bill: real('malibu/pelican', -30),
+  spoons: real('malibu/spoon-chime', -29, { play: (k) => (SOUNDS.shopbell.play(k), SOUNDS.cups.play(k)) }, { wait: [22, 44] }),
+  flag: real('malibu/flag', -35, {}, { wait: [7, 18] }),
+  grill: steady('malibu/grill', -39),
+  creak: real('malibu/hammock', -30),
+};
 /** a ring on the water that opens and is gone */
 const ringOf = (L, at) =>
   L.put((out) => {
@@ -37,17 +64,69 @@ export function life(L, S) {
   carriers(L, sandAt);
   carried(L, { 'malibu-wren': 1, 'malibu-dev': 3 });
   (seal(L), hands(L), secrets(L, S, birds));
-  // ---- what you hear, with the sounds there are: docs/notes/malibu-sound.md says what the beach still wants
+  surf(L, S);
+  park(L);
+  // ---- what you hear
+  const tower = G.at('tower', 0, 0, 4.6);
   L.hear([
-    ...[-9, -3, 3, 9, 15].map((x) => ({ kind: 'water', at: [x, 0, -12.5], r: 10, vol: 0.45 })),
-    { kind: 'water', at: [-18, 0.5, -15.5], r: 8, vol: 0.7 },
+    ...[-9, -3, 3, 9, 15].map((x) => ({ kind: 'shore', at: [x, 0, -12.5], r: 10, vol: 0.45 })),
+    { kind: 'shore', at: [-18, 0.5, -15.5], r: 8, vol: 0.7 },
+    { kind: 'wind', at: [0, 2, -6], r: 160, vol: 0.6 },
+    { kind: 'wind', at: [-17, LEDGE + 1, -4], r: 9, vol: 1.2 },
+    { kind: 'wind', at: tower, r: 5, vol: 1.2 },
+    { kind: 'gulls', at: [9.6, 1, -9], r: 34 },
+    { kind: 'gulls', at: [-17, 3.2, -5], r: 34 },
+    { kind: 'gulls', at: [-4, 15, -14], r: 55 },
+    { kind: 'flag', at: tower, r: 10 },
+    { kind: 'spoons', at: [0.8, 2, 8.4], r: 9, vol: 0.4 },
+    { kind: 'grill', at: G.at('hut', 0, -0.6, 1), r: 6 },
+    { kind: 'door', at: [-6, TOP + 0.8, 18], r: 26 },
     { kind: 'cups', at: G.at('hut', -0.4, 0.2, 1.1), r: 9 },
     { kind: 'cups', at: [-2.3, 0.8, 7.1], r: 6, vol: 0.6 },
     { kind: 'leaves', at: [18.7, 6, 11.7], r: 12 },
     { kind: 'leaves', at: [-24, 9, -2], r: 18, vol: 0.8 },
     { kind: 'chirp', at: [-23, 9, 5], r: 16, vol: 0.6 },
     { kind: 'chirp', at: [14, 7, 34], r: 26, vol: 0.5 },
-  ]);
+  ], MAKE); // prettier-ignore
+}
+/** each breaker is heard where it falls over, then the water that runs up the sand before one, and between the rocks */
+function surf(L, S) {
+  const old = [9, 9, 9],
+    ran = [9, 9, 9],
+    C = [0, 0, 0, 0];
+  L.each((dt, now) => {
+    const e = L.eye;
+    if (!e || S.still() < 0.5) return;
+    const x = max(-12, min(22, e.x));
+    for (let k = 0; k < 3; k++) {
+      const [z, h, f] = S.crest(x, k, now + 40, C);
+      if (f >= 0.52 && old[k] < 0.52) L.play('breaker', [x, 0, z], 62, 0.4 + 0.27 * h);
+      old[k] = f;
+      // the same wave on the sand: sea.js, strip()
+      const q = (f + 0.07) % 1;
+      if (q < 0.2 && ran[k] > 0.5) {
+        L.play('wash', [x, 0, -12.5], 20, 1);
+        L.play('gurgle', [-14, 0.2, -12], 11, 1);
+      }
+      ran[k] = q;
+    }
+  });
+}
+/** the car park: somebody waxes a board, rinses the feet, sits down on the tailgate */
+function park(L) {
+  let rub = 1,
+    sits = null;
+  L.each((dt) => {
+    if (!L.eye || L.eye.z < 4) return;
+    if (L.anyone(18.25, 15.95)) L.hold('shower', [18.25, TOP + 0.8, 14.9], 8);
+    if ((rub -= dt) < 0) {
+      rub = Math.random() < 0.25 ? some(2, 5) : some(0.75, 1);
+      if (L.anyone(10.3, 20.34)) L.play('wax', [10.45, TOP + 0.9, 20.75], 7);
+    }
+    const s = L.anyone(16.42, 20.16);
+    if (s && sits === false) L.play('sit', [16.4, TOP + 0.6, 20.2], 9);
+    sits = s;
+  });
 }
 /** gulls, dolphins, the pelican, the telescope that finds them */
 function shore(L, S) {
@@ -60,6 +139,7 @@ function shore(L, S) {
     R = [0, 1, 2].map(() => L.put(spray)),
     way = { x: -14, z: -42, s: 1, k: 2.1 };
   let go = 0,
+    dip = 0,
     next = 7;
   for (const m of [...D, ...R]) m.visible = false;
   L.each((dt, now) => {
@@ -69,7 +149,10 @@ function shore(L, S) {
     for (let i = 0; i < 3; i++) {
       const t = (9 - go - i * 0.55) / 1.9,
         n = Math.floor(t),
-        f = t - n,
+        f = t - n;
+      if (!i && n >= 0 && n < 4 && f >= 0.62 && dip < 0.62) L.play('dolphin', [way.x + way.s * (n * 6.4 + 5), 0, way.z], 75);
+      if (!i) dip = f;
+      const
         on = t > 0 && n < 4 && f < 0.72,
         u = f / 0.72,
         x = way.x + way.s * (n * 6.4 + u * 4.6 + 0.8),
@@ -140,6 +223,7 @@ function shore(L, S) {
       y = max(-1.3, min(1.3, a - 2 * PI * Math.round(a / (2 * PI))));
     }
     head.rotation.y += (y - head.rotation.y) * (1 - exp(-3 * dt));
+    if (q.ask > 0 && q.ask <= dt * 1.1) L.play('bill', [at[0], at[1] + 1.7, at[2]], 9);
     ((q.ask = max(0, q.ask - dt * 1.1)), (q.glad = max(0, q.glad - dt)));
     const k = q.ask > 0 ? 1 - q.ask : 1; // the fish flies in a bow into the open bill
     head.rotation.x = q.ask > 0 ? -0.55 : q.glad > 2.6 ? -0.9 + (4 - q.glad) * 0.3 : 0.12 + 0.05 * sin(t * 0.9);
@@ -168,7 +252,7 @@ function seal(L) {
     y = -1,
     w = 0,
     clap = 0;
-  L.hide(() => ((up = 8), (w = 1.6), L.play('splash', [X[0], 0.6, X[2]], 12, 1)));
+  L.hide(() => ((up = 8), (w = 1.6), L.play('bark', [X[0], 0.6, X[2]], 12, 1)));
   L.each((dt, t) => {
     up = max(0, up - dt);
     // now and then two eyes and a nose, and down again
@@ -184,7 +268,7 @@ function seal(L) {
     );
     // it claps for itself
     const c = up > 0.6 && up < 7.3 ? 0.5 + 0.5 * sin(t * 13) : 0;
-    if (c > 0.95 && clap <= 0.95) L.play('cups', [X[0], 0.9, X[2]], 8, 0.35);
+    if (c > 0.95 && clap <= 0.95) L.play('clap', [X[0], 0.9, X[2]], 9, 0.7);
     clap = c;
     f.forEach((m, i) => { const s = i ? 1 : -1; m.rotation.set(0.1 - 0.25 * (up > 0), s * (up > 0 ? 0.55 - 1.02 * c : 0.3), 0); }); // prettier-ignore
     if (peep > 0.3 && w <= 0) w = 1.6;
@@ -203,7 +287,7 @@ function hands(L) {
   const chime = Array.from({ length: 6 }, (_, i) => ({ s: { a: 0, v: 0 }, m: L.put((out) => (out.rod([0, 0, 0], [0, -0.36, 0], 0.004, { m: 'thin', c: '#e9d3a8', s: null, seg: 3, open: 1 }), out.rod([0, -0.36, 0], [0, -0.55, 0], 0.009, W('#dfe6ea', { seg: 5 })), out.box([0, -0.585, 0], [0.036, 0.07, 0.012], W('#f3f6f8'))), [0.72 + (i % 3) * 0.08, 2.6 - (i % 2) * 0.04, 8.36 + ((i / 3) | 0) * 0.09]) })); // prettier-ignore
   L.touch('spoons', 'Ring the spoons', [0.8, 1.6, 8.4], 1.1, () => {
     chime.forEach((c, i) => (c.s.v = (i % 2 ? 1 : -1) * some(2.5, 4.5)));
-    (L.play('shopbell', [0.8, 2, 8.4], 9, 0.5), L.play('cups', [0.8, 2, 8.4], 9, 1));
+    L.play('spoons', [0.8, 2, 8.4], 9);
   });
   L.each((dt, t) => chime.forEach((c, i) => (c.m.rotation.z = L.swing(c.s, dt, 34, 0.9) + 0.03 * sin(t * 1.4 + i))));
   // ---- the hammock under the tower
@@ -212,7 +296,12 @@ function hands(L) {
     h = { a: 0, v: 0 };
   bed.rotation.order = 'YXZ';
   L.touch('hammock', 'Push the hammock', [H[0], 0.8, H[2]], 1.5, () => ((h.v += 2.2), L.play('leaves', H, 8, 0.8)));
-  L.each((dt, t) => (bed.rotation.x = L.swing(h, dt, 7, 0.35) + 0.03 * sin(t * 0.9)));
+  L.each((dt, t) => {
+    const was = h.a;
+    bed.rotation.x = L.swing(h, dt, 7, 0.35) + 0.03 * sin(t * 0.9);
+    // the rope creaks once a swing, less and less
+    if (was > 0 && h.a <= 0 && abs(h.v) > 0.25) L.play('creak', H, 7, min(1, abs(h.v) / 1.6));
+  });
   // ---- the bell of the tower: who has been in the water may ring it
   const K = G.at('tower', 1.55, 1.75, G.tower.size[1] + 0.96),
     s = { a: 0, v: 0 };
@@ -244,11 +333,12 @@ function hands(L) {
   const spot = { id: 'ball' };
   L.touch('ball', 'Over the net', [N[0], 0.3, -6.9], 1.15, () => {
     if (o.t < 2.4) return;
-    ((o.t = 0), (o.side = 1 - o.side), L.play('tops', [8.2, 1, -6.9], 10, 0.5));
+    ((o.t = 0), (o.side = 1 - o.side), L.play('hit', [8.2, 1, -6.9], 12));
     const q = L.touches.find((q) => q.id === spot.id);
     if (q) q.x = N[o.side];
   });
   L.each((dt) => {
+    if (o.t < 1.35 && o.t + dt >= 1.35) L.play('sand', [N[o.side], 0.2, -6.9], 12);
     o.t += dt;
     const a = N[1 - o.side], b = N[o.side], u = min(1, o.t / 1.35), v = max(0, min(1, (o.t - 1.35) / 0.75)); // prettier-ignore
     const x = a + (b - a) * (0.86 * u + 0.14 * v);

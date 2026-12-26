@@ -5,6 +5,7 @@ import { THREE } from '../../../render.js';
 import { POUR } from './plan.js';
 import { cup as cupOf } from './house.js';
 import { Pour, CUPS, SECS, WON } from './pour.js';
+import { has } from '../../fx/bank.js';
 const { min, max, sin, cos, PI, exp } = Math;
 const N = 14,
   S = 6;
@@ -68,6 +69,7 @@ export function tea(L, api) {
   root.userData.game = { pour: F };
   let wet = 0,
     quiet = 0,
+    jet = null,
     at = 0;
   pool.visible = ring.visible = run.visible = false;
   screen.body.put(px, py, pz, POUR.yaw);
@@ -106,8 +108,11 @@ export function tea(L, api) {
         if (pose?.at) pose.at('tip', TIP);
         else TIP.set(px + 1.03, py + 1.05, pz);
         run.set(TIP.x, TIP.y, TIP.z, lx, ly, cz, api.t);
-        if ((quiet -= dt) < 0) (quiet = 0.55), api.play(F.hit ? 'pour' : 'splash', POUR.cup, 9, F.hit ? 0.5 + F.fill * 0.5 : 0.35);
+        if (!F.hit && (quiet -= dt) < 0) (quiet = 0.8), L.play('miss', POUR.cup, 9, 0.6);
+        // one stream that goes on for as long as it runs into the cup
+        if (F.hit && !(jet && (jet.t += dt) < jet.long)) (jet = { t: 0, long: has('leshan/tea-pour') ? 2.9 - F.fill * 0.9 : 0.55 }), (jet.take = L.play('pour', POUR.cup, 9, 1, F.fill)); // prettier-ignore
       }
+      if (jet && !(run.visible && F.hit)) jet.take?.stop(), (jet = null);
       ring.visible = run.visible;
       ring.position.set(lx, ly + 0.003, cz);
       ring.scale.setScalar(0.7 + 0.5 * ((api.t * 3) % 1));
@@ -120,6 +125,7 @@ export function tea(L, api) {
       if (F.over && !api.over) api.done(F.full >= WON, F.full);
     },
     end() {
+      jet?.take?.stop();
       screen.folk?.stage?.('leshan-riplord', null);
     },
   };

@@ -222,6 +222,9 @@ export function surfers(L, S) {
         p.v += ((p.t < 2 ? 0.5 : 0.8) - p.v) * (1 - exp(-1.5 * dt)); // slower than the crest: it comes up from behind
         (p.x += sin(p.yaw) * p.v * dt), (p.z += cos(p.yaw) * p.v * dt);
         stroke = 1.7;
+        // the arms go in one after the other
+        const go = Math.floor((now * 4.4 * stroke + p.ph) / PI);
+        if (go !== p.arm) (p.arm = go), L.play('arm', [p.x, 0, p.z], 26);
         if (c + 0.3 >= p.z && p.t > 1.2) (p.z = c + 0.3), h > 0.6 && to(p, 'ride');
         if (p.t > 9) to(p, 'out'); // it went by without them
       } else if (p.is === 'ride') {
@@ -239,7 +242,7 @@ export function surfers(L, S) {
         foam.visible = true;
         foam.position.set(p.x - sin(p.yaw) * 1.15, S.high(p.x, p.z, t) - 0.12, p.z - cos(p.yaw) * 1.15);
         foam.scale.set(0.42, 0.34 + 0.12 * sin(now * 19) + 0.12 * abs(s), 0.42);
-        if (p.t > p.falls) to(p, 'fall'), L.play('splash', [p.x, 0, p.z], 34, 0.45);
+        if (p.t > p.falls) to(p, 'fall'), L.play('fall', [p.x, 0, p.z], 40, 0.6);
         else if (p.z > END || f > 0.9 || h < 0.4 || end) to(p, 'down');
       } else if (p.is === 'fall') {
         // over the side with both arms up, and under. The board comes up first

@@ -302,7 +302,7 @@ export function wave(L, S, rest) {
     (lay(0), look());
     const shot = view.rig.request({ from: () => eye, look: () => see, fov: () => 50, blend: { in: 0.001, out: 0.001 }, maxTime: 1e6, priority: 4 }); // prettier-ignore
     screen.mount(ride);
-    L.play('splash', [p.x, p.y, p.z], 30, 0.7);
+    L.play('fall', [p.x, p.y, p.z], 30, 0.5);
     return {
       step(dt) {
         dt = min(dt, 0.05);
@@ -316,9 +316,11 @@ export function wave(L, S, rest) {
           else if (h.hit) button = true;
           s.step(dt, button ? (h.held ? 1 : -1) : max(-1, min(1, h.mz)));
           if (s.t > 5) api.say(null);
-          if (s.hit) L.play('splash', [p.x, p.y, p.z], 30, 0.5);
+          if (s.hit) L.play('fall', [p.x, p.y, p.z], 30, 0.5);
+          // the water hisses under the board, louder the nearer the foam is
+          L.hold('ride', [p.x, p.y, p.z], 30, max(0.5, min(1.3, 1.1 - s.u * 0.09)));
           if (s.past !== api.points) (api.score(s.past), L.play('wings', [p.x, p.y, p.z], 30, 0.35));
-          if (s.fell) ((down = 1e-3), L.play('splash', [p.x, p.y, p.z], 30, 1));
+          if (s.fell) ((down = 1e-3), L.play('fall', [p.x, p.y, p.z], 30, 1));
           else if (s.t >= SECS) ((won = true), api.done(true, s.past));
         } else if (down && (down += dt) > 1.5) again();
         if (pose?.with) Object.assign(pose.with, { lean: s.lean, low: 0.35 + 0.35 * s.h + (s.shake ? 0.2 : 0), trim: s.vh < -0.3 ? 0.4 : 0 }); // prettier-ignore

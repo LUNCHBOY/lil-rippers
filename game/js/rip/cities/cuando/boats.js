@@ -280,6 +280,7 @@ export function afloat(L, W, H) {
       last.z = s.z;
       if (v < 9 && (v > 0.25 || b.v > 0.25)) {
         wake.put(s.x - sin(s.yaw) * 1.9 * half, s.z - cos(s.yaw) * 1.9 * half, s.yaw, (b.v = damp(b.v || 0, v, 4, dt)));
+        L.hold('lap', [s.x, WATER, s.z], 9, min(1, v / 2.5));
         if ((b.far = (b.far || 0) + v * dt) > 1.5) ((b.far = 0), L.play('lap', [s.x, WATER, s.z], 8, min(1, v / 2.5)));
       }
     });

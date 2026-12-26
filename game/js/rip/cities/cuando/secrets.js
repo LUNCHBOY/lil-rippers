@@ -57,7 +57,7 @@ export function hidden(L, { H, F }) {
   const [bx, by, bz] = Q['cuando.boat'].at,
     toy = L.put((out) => toyBoat(out, 0, 0, 0, 0, HUE.cobalt, 1.5), [bx + 0.2, by - 0.24, bz + 0.18], 0.9);
   let trip = 9;
-  L.find('cuando.boat', { ...Q['cuando.boat'], words: 'Look at the small boats', act: () => ((trip = 0), L.play('lap', [bx, by, bz], 9, 1)) }); // prettier-ignore
+  L.find('cuando.boat', { ...Q['cuando.boat'], words: 'Look at the small boats', act: () => ((trip = 0), L.play('wade', [bx, by, bz], 9, 1)) }); // prettier-ignore
   L.each((dt) => {
     if (trip > 4) return;
     trip += dt;

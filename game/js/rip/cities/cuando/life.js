@@ -9,13 +9,13 @@ import { WATER, landAt } from './ground.js';
 import { C } from './look.js';
 import { HUE } from '../kit/draw.js';
 import { lens } from './near.js';
-import { some } from '../kit/sound.js';
+import { some, real, steady } from '../kit/sound.js';
 const { sin, cos, PI, max, min, exp, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   one = (name, gain, rate = 1, wide = 0.08) => ({ wait: null, play: (k) => k.sample(name, gain, rate * some(1 - wide, 1 + wide)) }),
   two = (a, ga, ra, b, gb, rb) => ({ wait: null, play: (k) => (k.sample(a, ga, ra * some(0.93, 1.07)), k.sample(b, gb, rb * some(0.93, 1.07))) }); // prettier-ignore
-/** with the sounds there are. docs/notes/cuando-sound.md says what the river still wants */
-const MAKE = {
+/** what the kit alone can do: heard until the river's own sounds are there */
+const OLD = {
   stroke: two('splash', 0.13, 0.8, 'wood', 0.04, 0.8),
   lap: one('water', 0.09, 0.55, 0.2),
   bump: two('knock', 0.2, 0.6, 'wood', 0.18, 0.7),
@@ -43,12 +43,34 @@ const MAKE = {
   goal: one('crowd', 0.2, 1.1),
   ...Object.fromEntries([1, 1.125, 1.25, 1.5, 1.68, 2, 2.25, 2.5].map((r, i) => ['bar' + i, { wait: null, play: (k) => (k.sample('wood', 0.17, 1.15 * r), k.sample('glass', 0.05, 0.5 * r)) }])), // prettier-ignore
 };
+const MAKE = {
+  ...OLD,
+  stroke: real('cuando/paddle', -30, OLD.stroke),
+  lap: steady('cuando/river-lap', -37, OLD.lap),
+  wade: OLD.lap,
+  bump: real('cuando/canoe-bump', -27, OLD.bump),
+  board: real('cuando/canoe-step', -28, OLD.board),
+  rumble: real('cuando/elephant-rumble', -26, OLD.rumble, { or: ['cuando/elephant-blow', -29, 0.25] }),
+  dive: real('cuando/big-dive', -27, OLD.dive),
+  snort: real('cuando/hippo-snort', -29, OLD.snort, { then: ['cuando/hippo-grunt', -28, 0.65, 0.6] }),
+  yawn: real('cuando/hippo-yawn', -30, OLD.yawn),
+  leap: real('cuando/antelope-run', -29, OLD.leap),
+  slide: real('cuando/croc-slide', -28, OLD.slide),
+  eagle: real('cuando/fish-eagle', -26, OLD.eagle),
+  weavers: real('cuando/weavers', -35, OLD.weavers, { wait: [4, 10] }),
+  insects: steady('cuando/insects', -43, OLD.insects),
+  reeds: real('cuando/reeds', -37, OLD.reeds, { wait: [4, 10] }),
+  rustle: real('cuando/reeds-part', -29, OLD.rustle),
+  shutter: real('cuando/camera', -28, OLD.shutter),
+  bleat: real('cuando/goat', -29, OLD.bleat),
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['bar' + (n - 1), real('cuando/silimba-' + n, -27, OLD['bar' + (n - 1)], { wide: 0 })])), // prettier-ignore
+};
 /** W0: the river, see river.js */
 export function life(L, W0) {
   L.hear(
     [
-      ...[-14, -7, 0, 7, 13].map((z) => ({ kind: 'lap', wait: [0.7, 1.4], at: [-2.4, WATER, z], r: 9, vol: 0.8 })),
-      ...[-9, 0, 8].map((z) => ({ kind: 'lap', wait: [0.8, 1.6], at: [-24, WATER, z], r: 9, vol: 0.8 })),
+      ...[-14, -7, 0, 7, 13].map((z, i, all) => ({ kind: 'lap', wait: [0.7, 1.4], at: [-2.4, WATER, z], to: [-2.4, WATER, all[i + 1] ?? z], r: 9, vol: 0.8 })), // prettier-ignore
+      ...[-9, 0, 8].map((z, i, all) => ({ kind: 'lap', wait: [0.8, 1.6], at: [-24, WATER, z], to: [-24, WATER, all[i + 1] ?? z], r: 9, vol: 0.8 })), // prettier-ignore
       { kind: 'weavers', at: [-2.4, 5.6, -9.0], r: 15 },
       { kind: 'weavers', at: [-3.4, 5.4, -8.2], r: 13 },
       { kind: 'doves', at: [18.9, 5, 3.2], r: 20 },
@@ -78,7 +100,7 @@ export function life(L, W0) {
     // whoever wades leaves rings too
     if (me && !me.ride && was) {
       wet += hypot(me.x - was.x, me.z - was.z);
-      if (wet > 0.75) (wet = 0), (me.y ?? 0) < WATER - 0.05 && landAt(me.x, me.z) < WATER - 0.05 && (W0.ring(me.x, me.z, 0.85, 1.5), L.play('lap', [me.x, WATER, me.z], 9, 1.2)); // prettier-ignore
+      if (wet > 0.75) (wet = 0), (me.y ?? 0) < WATER - 0.05 && landAt(me.x, me.z) < WATER - 0.05 && (W0.ring(me.x, me.z, 0.85, 1.5), L.play('wade', [me.x, WATER, me.z], 9, 1.2)); // prettier-ignore
     }
     if (me) ((was ||= { x: 0, z: 0 }), (was.x = me.x), (was.z = me.z));
   });

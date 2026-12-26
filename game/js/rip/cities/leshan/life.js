@@ -1,7 +1,8 @@
 // What moves and answers under the Buddha: the river, the animals, what somebody has left behind the pagoda, and the six secrets.
 // Nothing here happens with the Buddha itself. One can climb it (buddha.js, WAY); on the top of its head there is wind, and the bell of the temple answers.
 import { whole, lump, soft, patch } from '../kit/pets.js';
-import { some } from '../kit/sound.js';
+import { some, real, steady, SOUNDS } from '../kit/sound.js';
+import { has } from '../../fx/bank.js';
 import { C } from './look.js';
 import { tone } from './bits.js';
 import { bloom, pad } from './grow.js';
@@ -50,7 +51,7 @@ export function life(L, water) {
 function sounds(L) {
   L.hear(
     [
-      ...[[-14, 16.5], [0, 16.5], [22, 11], [30, 14], [43, 13.5], [54, 19]].map(([x, z]) => ({ kind: 'water', at: [x, 0, z], r: 10, vol: 0.6 })), // prettier-ignore
+      ...[[-14, 16.5], [0, 16.5], [22, 11], [30, 14], [43, 13.5], [54, 19]].map(([x, z], i, all) => ({ kind: 'river', at: [x, 0, z], to: [(all[i + 1] || all[i])[0], 0, (all[i + 1] || all[i])[1]], r: 14, vol: 0.6 })), // prettier-ignore
       ...[[30, 2], [30, -10]].map(([x, z]) => ({ kind: 'stream', at: [x, 0, z], r: 9 })),
       { kind: 'cups', at: [TEA.at[0], F + 0.8, TEA.at[2]], r: 9 },
       { kind: 'kettle', at: [TEA.at[0] - 3.7, F + 1.2, TEA.at[2] - 5], r: 8 },
@@ -65,21 +66,38 @@ function sounds(L) {
       { kind: 'creak', at: [48, 0.6, 19.5], r: 9 },
       { kind: 'hammer', at: [58, 1.5, -2], r: 16 },
     ],
-    {
-      stream: { wait: [0.4, 0.55], play: (k) => k.sample('water', 0.1, some(1.25, 1.55)) },
-      kettle: { wait: [5, 13], play: (k) => k.sample('fry', 0.05, some(1.4, 1.7)) },
-      // two or three notes that answer each other
-      thrush: { wait: [4, 11], play: (k) => { const a = some(0.72, 0.86); k.sample('bird', 0.13, a), k.sample('bird', 0.11, a * 1.33, 0.32), k.sample('bird', 0.09, a * 1.12, 0.7); } }, // prettier-ignore
-      bamboo: { wait: [3, 9], play: (k) => (k.sample('leaves', 0.1, some(0.7, 0.85)), k.sample('knock', 0.03, some(0.8, 1.1), some(0.3, 0.8))) },
-      temple: { wait: [55, 110], play: (k) => (k.sample('bell', 0.34, 0.3), k.sample('bell', 0.12, 0.6, 0.02)) },
-      gust: { wait: [1.6, 3.4], play: (k) => k.sample('wind', 0.2, some(0.6, 0.8)) },
-      creak: { wait: [5, 12], play: (k) => k.sample('creak', 0.06, some(0.6, 0.8)) },
-      hammer: { wait: [7, 18], play: (k) => { for (let i = 0; i < 3; i++) k.sample('wood', 0.05, 1.1, i * 0.34); } }, // prettier-ignore
-      pour: { play: (k) => k.sample('water', 0.13, some(1.7, 2.1)) },
-      ...Object.fromEntries(NOTES.map((n, i) => [`note${i}`, { play: (k) => (k.sample('bell', 0.24, 1.5 * n), k.sample('chime', 0.05, n, 0.01)) }])),
-    },
+    MAKE,
   );
 }
+/** heard until the finished ones are there */
+const OLD = {
+    stream: { wait: [0.4, 0.55], play: (k) => k.sample('water', 0.1, some(1.25, 1.55)) },
+    kettle: { wait: [5, 13], play: (k) => k.sample('fry', 0.05, some(1.4, 1.7)) },
+    // two or three notes that answer each other
+    thrush: { wait: [4, 11], play: (k) => { const a = some(0.72, 0.86); k.sample('bird', 0.13, a), k.sample('bird', 0.11, a * 1.33, 0.32), k.sample('bird', 0.09, a * 1.12, 0.7); } }, // prettier-ignore
+    bamboo: { wait: [3, 9], play: (k) => (k.sample('leaves', 0.1, some(0.7, 0.85)), k.sample('knock', 0.03, some(0.8, 1.1), some(0.3, 0.8))) },
+    temple: { wait: [55, 110], play: (k) => (k.sample('bell', 0.34, 0.3), k.sample('bell', 0.12, 0.6, 0.02)) },
+    gust: { wait: [1.6, 3.4], play: (k) => k.sample('wind', 0.2, some(0.6, 0.8)) },
+    creak: { wait: [5, 12], play: (k) => k.sample('creak', 0.06, some(0.6, 0.8)) },
+    hammer: { wait: [7, 18], play: (k) => { for (let i = 0; i < 3; i++) k.sample('wood', 0.05, 1.1, i * 0.34); } }, // prettier-ignore
+    pour: { play: (k) => k.sample('water', 0.13, some(1.7, 2.1)) },
+    ...Object.fromEntries(NOTES.map((n, i) => [`note${i}`, { play: (k) => (k.sample('bell', 0.24, 1.5 * n), k.sample('chime', 0.05, n, 0.01)) }])),
+  },
+  MAKE = {
+    river: steady('leshan/river', -34, SOUNDS.water),
+    stream: steady('leshan/stream', -36, OLD.stream),
+    gust: steady('leshan/top-wind', -33, OLD.gust),
+    kettle: steady('leshan/kettle', -40, OLD.kettle),
+    thrush: real('leshan/thrush', -32, OLD.thrush, { wait: [6, 16] }),
+    bamboo: real('leshan/bamboo', -35, OLD.bamboo, { wait: [4, 11] }),
+    temple: real('leshan/temple-bell', -29, OLD.temple, { wait: [70, 140], wide: 0 }),
+    creak: real('leshan/boat-creak', -35, OLD.creak),
+    hammer: real('leshan/far-hammer', -35, OLD.hammer, { wait: [9, 22] }),
+    // the note rises as the cup fills: it begins where the cup is
+    pour: { play: (k, full = 0) => (has('leshan/tea-pour') ? k.sample('leshan/tea-pour', 0.035, 1, 0, Infinity, full * 0.9) : OLD.pour.play(k)) }, // prettier-ignore
+    miss: real('leshan/tea-miss', -32, SOUNDS.splash),
+    ...Object.fromEntries(NOTES.map((n, i) => [`note${i}`, real('leshan/chime-' + (i + 1), -27, OLD[`note${i}`], { wide: 0 })])),
+  };
 /** on top of its head: once somebody gets there a gust comes up the valley and the bell of the temple is struck. Not again before they have climbed down */
 function top(L) {
   let on = false;

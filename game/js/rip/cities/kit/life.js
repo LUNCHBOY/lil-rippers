@@ -10,6 +10,7 @@
 //   L.sky({ n, r, y, at: [x, z], c, size })      birds far up on a wide round
 //   L.shine({ .. })                              a polished floor in a hall, see shine.js
 //   L.hear([{ kind, at, r, vol }], MAKE)         sounds of the place, see sound.js.      L.play(kind, at, reach, vol)   one now
+//   L.hold(kind, at, reach, vol)                 a steady one, called every picture for as long as it lasts
 //   L.me()                                       where the player is: { x, y, z }, or the camera when nobody walks
 //   L.app, L.map, L.group, L.bowl
 //   L.find L.climb L.gather L.course L.game L.ride      what is hidden here, and what one rides on: docs/notes/secrets.md
@@ -34,7 +35,7 @@ export class Life {
     this.list = [];
     this.touches = [];
     this.eye = app?.cam?.position;
-    this.sounds = new Sounds([]);
+    this.sounds = new Sounds([], {}, city.id);
     this.done = [];
     // the public bowl, unless a battle has brought its own
     this.bowl = new Bowl({ arena: city.arena, colours: city.colours || [HUE.red, HUE.cobalt] });
@@ -81,10 +82,19 @@ export class Life {
     return s.mesh;
   }
   hear(list, make) {
-    this.sounds = new Sounds(list, make);
+    this.sounds = new Sounds(list, make, this.city.id);
   }
-  play(kind, at, reach = 12, vol = 1) {
-    this.sounds.play(kind, at, this.eye, reach, vol);
+  play(kind, at, reach = 12, vol = 1, more) {
+    return this.sounds.play(kind, at, this.eye, reach, vol, 0, more);
+  }
+  /** something that goes on (steady() in sound.js), for as long as this is called every picture */
+  hold(kind, at, reach = 12, vol = 1) {
+    this.sounds.hold(kind, at, this.eye, reach, vol);
+  }
+  /** is somebody of the place there, and not just walking by? */
+  anyone(x, z, r = 0.8) {
+    const all = this.app?.screen?.folk?.people;
+    return !!all?.some((p) => p.s && p.where && !p.where.walk && p.root?.visible !== false && hypot(p.s.x - x, p.s.z - z) < r);
   }
   me() {
     return this.app?.screen?.me || this.eye;
@@ -273,6 +283,7 @@ export class Life {
     this.sounds.update(dt, this.eye);
   }
   drop() {
+    this.sounds.drop();
     this.bowl.dispose();
     for (const f of this.done) f();
   }

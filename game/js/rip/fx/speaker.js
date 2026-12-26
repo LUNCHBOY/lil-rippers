@@ -1,6 +1,7 @@
 import { clamp } from '../../util.js';
 import { Music } from './music.js';
 import { slices } from './samples.js';
+import { cut, only } from './bank.js';
 
 let live,
   vol = 1,
@@ -48,6 +49,7 @@ export function mix(a = live) {
     a.loud = loud;
     a.effects.gain.setTargetAtTime(+loud, a.A.currentTime, 0.025);
   }
+  if (a === live) only(globalThis.rip?.place?.name);
   a.music.mix(globalThis.rip?.place?.name, a.battle, s?.music ?? 1);
 }
 const level = () => live?.out.gain.setTargetAtTime(quiet ? 0 : vol, live.A.currentTime, 0.04);
@@ -113,21 +115,26 @@ export class Take {
     this.bus.connect(p).connect(a.effects);
     this.src = [];
   }
-  sample(name, gain = 1, rate = 1, delay = 0, length = Infinity) {
+  /** skip: so many seconds of it are left out in front */
+  sample(name, gain = 1, rate = 1, delay = 0, length = Infinity, skip = 0) {
     const { A, samples } = this.a;
-    name = choose(this.a, name);
-    if (!samples[name] || this.stopped) return this;
+    let q;
+    // 'cuando/paddle' lies in the file of its place, see bank.js
+    if (name.includes('/')) q = cut(name);
+    else if ((q = samples[choose(this.a, name)])) q = { buffer: q, from: 0, long: q.duration, k: 1 };
+    if (!q || this.stopped) return this;
+    gain *= q.k;
     const n = A.createBufferSource(),
       g = A.createGain();
-    n.buffer = samples[name];
+    n.buffer = q.buffer;
     n.playbackRate.value = rate;
     const at = this.t + delay,
-      end = at + Math.min(length, n.buffer.duration / rate);
+      end = at + Math.min(length, (q.long - skip) / rate);
     g.gain.setValueAtTime(gain, at);
     g.gain.setValueAtTime(gain, Math.max(at, end - Math.min(0.035, (end - at) * 0.28)));
     g.gain.linearRampToValueAtTime(0, end);
     n.connect(g).connect(this.bus);
-    n.start(at);
+    n.start(at, q.from + skip);
     n.stop(end);
     this.src.push(n);
     return this;
