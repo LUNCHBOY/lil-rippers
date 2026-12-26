@@ -296,7 +296,7 @@ export class Day {
         if (busy('n5', t, t + EAT)) continue;
         date('n5', t - 8, t + EAT, 'noodles-cook', 'cook');
         let i = 0;
-        for (const id of ['p04', 'p06', 'p08', 'p05', 'n4', 'p12'].sort((a, b) => dice(this.seed, 60 + k, a.charCodeAt(2)) - dice(this.seed, 60 + k, b.charCodeAt(2)))) // prettier-ignore
+        for (const id of ['n1', 'n4', 'n6', 'n7', 'n8'].sort((a, b) => dice(this.seed, 60 + k, a.charCodeAt(1)) - dice(this.seed, 60 + k, b.charCodeAt(1)))) // prettier-ignore
           if (i < stools.length && has(id) && !bound.includes(id) && !busy(id, t, t + EAT)) date(id, t + i * 5, t + EAT - 6 + i * 4, stools[i++], 'slurp'); // prettier-ignore
       }
     // two who talk. They stand in front of a place that is free, half turned to each other

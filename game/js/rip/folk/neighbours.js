@@ -196,6 +196,15 @@ export const NEIGHBOURS = [
     // mends bicycles, and anything else with a wheel
     id: 'n6',
     name: 'Ren',
+    rival: {
+      cord: 'string', skill: 0.24, style: 'waiter',
+      says: { hi: ['Want to take it for a spin?'], won: ['Still running smooth!'], lost: ['Time for a tune-up.'] },
+      ripper: {
+        id: 'folk-n6', name: 'Spoke', core: 'cat', crown: 'trio', weight: 'cog', tip: 'marble',
+        paint: { a: '#2f8f86', b: '#e08a35', c: '#ffd56b', pattern: 'rays', sticker: 'bolt' },
+        bond: 0, wins: 0, losses: 0,
+      },
+    },
     hand: 'left',
     moves: 'loose',
     look: {

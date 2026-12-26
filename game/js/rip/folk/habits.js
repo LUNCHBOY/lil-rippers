@@ -7,7 +7,7 @@ export const BABY = 'p14';
 /** who looks after the baby: the first of them who is not being played */
 export const MINDERS = ['p10', 'p09', 'p06'];
 /** who battles at the public bowl. The better ones come a little less often */
-export const DUELISTS = ['p11', 'p04', 'p02', 'p08', 'p05', 'p12', 'p13', 'p01', 'p06', 'p07', 'p09', 'p03', 'p10'];
+export const DUELISTS = ['n6', 'n7', 'n8'];
 export const KIDS = ['n7', 'n8'];
 export const ROUNDS = {
   // Mckane: draws, sees the angle in everything
@@ -86,6 +86,8 @@ export const ROUNDS = {
     ['shop-capsules', 'idle', 18],
   ],
   n7: [
+    ['stairs-foot', 'cat', 15, { run: 1 }],
+    ['hall-right', 'cat', 13, { run: 1 }],
     ['watch-3', 'cheer', 120],
     ['sweets-look', 'peer', 24, { run: 1 }],
   ],
@@ -100,17 +102,11 @@ export const ROUNDS = {
   ],
 };
 export const CHATS = [
-  ['p06', 'n4', 'sento-door', 44],
-  ['p02', 'p04', 'home-front', 36],
-  ['p12', 'p08', 'lattice-door', 42],
-  ['p13', 'p03', 'hall-right', 34],
-  ['p01', 'p11', 'hall-left', 34],
-  ['p05', 'n6', 'corner', 32],
-  ['p09', 'p06', 'hall-right', 42],
-  ['p13', 'n5', 'house-door', 36],
-  ['p02', 'p11', 'corner', 32],
-  ['p01', 'p12', 'house-door', 36],
   ['n4', 'n5', 'lattice-door', 34],
+  ['n1', 'n6', 'corner', 32],
+  ['n4', 'n6', 'sento-door', 44],
+  ['n7', 'n8', 'hall-right', 34],
+  ['n1', 'n5', 'home-front', 36],
 ];
 /** the ways up, joined to the paths of the alley. from: a point of its PATHS. by: where it goes from there, on foot, step after step */
 export const CLIMBS = [

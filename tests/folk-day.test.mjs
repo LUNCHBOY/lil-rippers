@@ -1,11 +1,23 @@
 // A day in the alley: nobody shares a place, nobody jumps, everybody is on time for a battle, and two computers see the same
 import assert from 'node:assert';
 import { Day, LONG, DUEL, IN, OUT } from '../game/js/rip/folk/day.js';
-import { MINDERS, BABY } from '../game/js/rip/folk/habits.js';
+import { townOf, seatOf, lineOf } from '../game/js/rip/folk/town.js';
+import { NEED } from '../game/js/rip/parts/strength.js';
 import { NEIGHBOURS } from '../game/js/rip/folk/neighbours.js';
 import { SEATS, STANDS, PATHS, BOWL_AT, DOORS } from '../game/js/rip/alley/plan.js';
-const CAST = Array.from({ length: 14 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
-  make = (me, seed) => new Day({ seed, people: [...CAST.filter((p) => p !== me), ...NEIGHBOURS.map((n) => n.id)], seats: SEATS, stands: STANDS, paths: PATHS, bowl: BOWL_AT }); // prettier-ignore
+function make(me, seed) {
+  const town = townOf({ name: 'alley' }, me);
+  assert.deepEqual(town.cast, []);
+  assert.ok(townOf({ name: 'home' }, me).cast.length > 0);
+  assert.deepEqual(town.people.map(p => p.id), [...NEIGHBOURS.map(p => p.id), town.riplord.id]);
+  assert.ok(NEIGHBOURS.filter(p => seatOf(p)).length >= NEED.people);
+  assert.ok(town.people.some(p => p.id === town.cat));
+  const day = new Day({ seed, people: town.people.map(p => p.id), seats: SEATS, stands: STANDS,
+    paths: PATHS, bowl: BOWL_AT, habits: town });
+  for (const d of day.duels.filter(Boolean))
+    for (const id of [d.a, d.b]) assert.ok(NEIGHBOURS.some(p => p.id === id && p.rival));
+  return day;
+}
 let still = 0,
   walking = 0,
   meets = 0,
@@ -45,12 +57,12 @@ for (const me of ['p01', 'p10', 'p14', 'p07'])
           assert(Math.abs(o.z - 1.72) < 0.3 && Math.abs(o.y - (11.75 - o.x) * 0.983) < 0.2, `${id} is in the air at ${o.x.toFixed(1)}, ${o.y.toFixed(1)}, ${o.z.toFixed(1)}`); // prettier-ignore
         was[id] = at[id];
         o.walk ? walking++ : still++;
-        if (!o.walk && id !== BABY && ((t * 10) | 0) % 50 === 0) {
+        if (!o.walk && ((t * 10) | 0) % 50 === 0) {
           const q = b.where(id, t);
           assert(q.x === o.x && q.act === o.act, 'the same day twice');
         }
       }
-      const list = Object.entries(at).filter(([id]) => id !== BABY);
+      const list = Object.entries(at);
       for (let i = 0; i < list.length; i++)
         for (let j = i + 1; j < list.length; j++) {
           const [p, q] = [list[i][1], list[j][1]],
@@ -61,10 +73,6 @@ for (const me of ['p01', 'p10', 'p14', 'p07'])
         }
       const d = a.duel(t);
       if (d && d.t > IN + 0.2 && d.t < OUT - 0.2) for (const id of [d.a, d.b]) assert(at[id].act === 'duel', `${id} is late for the bowl at ${t.toFixed(1)}: ${at[id].act}`); // prettier-ignore
-      if (ids.includes(BABY)) {
-        const m = at[a.minder];
-        assert(MINDERS.includes(a.minder) && Math.hypot(m.x - at[BABY].x, m.z - at[BABY].z) < 1.4, 'the baby is alone');
-      }
     }
     // nobody waits in a door
     for (const id in a.tracks)
@@ -73,12 +81,11 @@ for (const me of ['p01', 'p10', 'p14', 'p07'])
           const p = a.places[s.place];
           if (Math.hypot(p.x - DOORS[k].x, p.z - DOORS[k].z) < 0.75 && p.y < 1) worst[`${id} in the door ${k} at ${s.place}`] = 0; // prettier-ignore
         }
-    assert(a.duels.filter(Boolean).length >= LONG / DUEL - 3, 'too few battles: ' + a.duels.filter(Boolean).length);
+    assert(a.duels.filter(Boolean).length >= Math.floor(LONG / DUEL / a.h.every), 'too few battles: ' + a.duels.filter(Boolean).length);
   }
 // a place that brings its own people, with a handful of stands and nobody of the alley
 {
-  const { townOf, seatOf, lineOf } = await import('../game/js/rip/folk/town.js'),
-    five = ['x1', 'x2', 'x3', 'x4', 'x5'],
+  const five = ['x1', 'x2', 'x3', 'x4', 'x5'],
     rival = { ripper: { core: 'crab' }, skill: 0.4, style: 'wall', says: { hi: ['Hola!'], won: ['Mine!'], lost: ['Yours!'] } },
     town = townOf({ name: 'somewhere', folk: { spot: 'main', people: five.map((id) => ({ id, name: id, rival })), duelists: five, chats: [['x1', 'x2', 'c', 30]] } }), // prettier-ignore
     stands = [

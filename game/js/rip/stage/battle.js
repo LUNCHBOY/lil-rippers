@@ -12,6 +12,7 @@
 import { THREE } from '../../render.js';
 import { paint } from '../../paint.js';
 import { CAST } from '../../cast/index.js';
+import { NEIGHBOURS } from '../folk/neighbours.js';
 import { whole, shoutOf } from './who.js';
 import { SIGS } from '../../cast/index.js';
 import { heightOf } from '../../net/cast.js';
@@ -179,8 +180,9 @@ export default (app) => {
   /** who came to watch: on the far side, smaller ones in front of taller ones */
   function crowd(o, seats, seed, side) {
     const busy = seats.map((q) => whole(q.person).id),
-      want = (o.watchers || []).map(whole).filter((p) => !busy.includes(p.id)),
-      rest = CAST.filter((p) => !busy.includes(p.id) && !want.includes(p)),
+      alley = (o.at || app.place?.name) === 'alley',
+      want = (o.watchers || []).map(whole).filter((p) => !busy.includes(p.id) && !(alley && CAST.includes(p))),
+      rest = (alley ? NEIGHBOURS : CAST).filter((p) => !busy.includes(p.id) && !want.some(w => w.id === p.id)),
       out = [];
     for (let i = 0, k = seed % 997; want.length < 4 && rest.length; i++) want.push(rest.splice((k = (k * 31 + 17) % 997) % rest.length, 1)[0]); // prettier-ignore
     // the grown-ups go down on their knees: nobody's head is in the way, or cut off

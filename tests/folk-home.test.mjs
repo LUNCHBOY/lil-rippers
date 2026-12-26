@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { way } from '../game/js/rip/folk/way.js';
 import { Physics } from '../game/js/physics.js';
 import { Day, LONG } from '../game/js/rip/folk/day.js';
+import { BABY, MINDERS } from '../game/js/rip/folk/habits.js';
 import { homeTown } from '../game/js/rip/folk/house.js';
 import { ACTS } from '../game/js/rip/folk/acts.js';
 import { furnish, SURF, SPAWN, SEATS, STANDS, PATHS } from '../game/js/rip/home/rooms.js';
@@ -28,6 +29,11 @@ for (const me of ['p01', 'p04', 'p10', 'p14'])
       let near = 0;
       for (const id of town.cast) {
         const o = day.where(id, t, {});
+        if (id === BABY) {
+          assert.ok(MINDERS.includes(day.minder));
+          const m = day.where(day.minder, t, {});
+          assert.ok(hypot(m.x - o.x, m.z - o.z) < 1.4, 'the baby is alone');
+        }
         assert.ok(o.walk || ACTS[o.act], 'no such act: ' + o.act);
         assert.ok(!/^dog/.test(o.place.tag), 'that is the dog’s');
         const r = hypot(o.x, o.z);

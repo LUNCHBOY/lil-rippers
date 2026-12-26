@@ -1,4 +1,4 @@
-// The people of the alley. Whoever you are not playing is here, and eight neighbours.
+// The people of the alley. The town decides which neighbours and cast members are present.
 //
 //   const folk = new Folk(app, place, { me })         me: the id of whoever is being played, or roam.me
 //   folk.update(dt, player)                           every frame. player: { x, y, z, yaw, vx, vz }
@@ -140,6 +140,7 @@ export default class Folk {
   }
   /** and back into their day */
   give(id) {
+    if (!this.day.people.includes(id)) return;
     const who = this.town.people.find((p) => p.id === id) || CAST.find((p) => p.id === id);
     if (who && !this.by[id] && !this.wanted.includes(who)) this.wanted.push(who);
   }

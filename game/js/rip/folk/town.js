@@ -43,11 +43,12 @@ export const ALLEY = {
   front: { noodles: [0.4, -0.3] },
   spot: 'yard',
   bowl: true,
-  cast: true,
+  cast: [],
   people: N.NEIGHBOURS,
   riplord: N.RIPLORD, // Tomoe
   words: LINES,
-  cat: 'p07',
+  cat: 'n7',
+  every: 2, // give the three local players time to leave the bowl between matches
 };
 const EMPTY = { spot: null, bowl: false, cast: [], people: [], rounds: {}, chats: [], duelists: [], kids: [], minders: H.MINDERS, pace: {}, words: {}, cat: null }; // prettier-ignore
 export function townOf(place, me, now = 0) {
