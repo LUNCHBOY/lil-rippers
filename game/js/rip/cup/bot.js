@@ -60,17 +60,17 @@ const STYLE = {
   charger: { weak: [60, 20, 0, 20, 0, 0], good: [50, 26, 4, 20, 0, 0], block: 0.1, dare: 4, save: 0, ride: 0.36 },
   // the Riplords. They are good, and each has one habit as well. turns: these plans, one after the other, every round from the first. calm: so many
   // ticks at the start of a round it only lets things come. back: after a hit straight at you again. near far: dashes at a distance under or over that
-  // many metres, not at the last moment. steps: false: it never dashes
+  // many metres, not at the last moment. on: how often it stays on the stick after its dash, right through. steps: false: it never dashes
   fox: { weak: [0, 30, 0, 0, 0, 70], good: [0, 20, 0, 6, 4, 70], block: 0.3, dare: 50, save: 0.4, ride: 0.45 },
   xolo: { weak: [0, 30, 0, 70, 0, 0], good: [0, 25, 0, 75, 0, 0], block: 0.3, dare: 12, save: 0.4, ride: 0.3, back: true },
   bison: { weak: [70, 30, 0, 0, 0, 0], good: [55, 45, 0, 0, 0, 0], block: 0, dare: 60, save: 0.6, ride: 0.2, steps: false },
   garibaldi: { weak: [0, 25, 0, 75, 0, 0], good: [0, 30, 0, 70, 0, 0], block: 0.3, dare: 40, save: 0.5, ride: 0.02, near: 0.75 },
   kangal: { weak: [0, 100, 0, 0, 0, 0], good: [0, 94, 0, 0, 0, 6], block: 1, dare: 95, save: 0.7, ride: 0.25 },
   elk: { weak: [0, 25, 0, 75, 0, 0], good: [0, 32, 0, 68, 0, 0], block: 0.2, dare: 16, save: 0.4, ride: 0.66, run: 0.9, far: 0.95 },
-  pheasant: { weak: [0, 50, 0, 25, 25, 0], good: [0, 50, 0, 25, 25, 0], turns: [5, 4], block: 0.5, dare: 28, save: 0.3, ride: 0.6, far: 0.9 },
+  pheasant: { weak: [0, 50, 0, 25, 25, 0], good: [0, 50, 0, 25, 25, 0], turns: [5, 4], block: 0.5, dare: 28, save: 0.3, ride: 0.6, far: 0.9, on: 0.35 },
   crocodile: { weak: [0, 20, 0, 80, 0, 0], good: [0, 24, 0, 70, 0, 6], calm: 300, block: 0.35, dare: 6, save: 0.8, ride: 0.05 },
   rascasse: { weak: [0, 50, 50, 0, 0, 0], good: [0, 50, 50, 0, 0, 0], turns: [2, 3], block: 0.4, dare: 80, save: 0.6, ride: 0.2 },
-  heron: { weak: [0, 100, 0, 0, 0, 0], good: [0, 82, 6, 0, 0, 12], block: 0.9, dare: 90, save: 0.8, ride: 0.55 },
+  heron: { weak: [20, 5, 75, 0, 0, 0], good: [20, 5, 75, 0, 0, 0], block: 0.9, dare: 90, save: 0.8, ride: 0.55 },
 }; // prettier-ignore
 /** the rip: how gladly it shoots straight at the other one, round the bowl, or short */
 const AIM = {
@@ -348,7 +348,7 @@ export class Bot {
     } else if (plan === DASH) {
       // a master goes when it is just too late for a block. A beginner as soon as it can
       const when = lerp(0.9, 0.26 + 0.24 * G(34), clamp(skill * 1.5));
-      if (eta < when + lerp(1, 0.12, clamp(skill * 1.5))) into();
+      if (eta < when + lerp(1, 0.12, clamp(skill * 1.5)) || (rows[at + UP] && G(25) < W.on)) into();
       const now = W.near ? d < W.near : W.far ? d > W.far && its < S.foot * 0.8 : eta < when;
       if (!me.dashCd && !rows[at + UP] && now && d > 0.45) (rows[at + DASHAT] = clock), (rows[at + UP] = 1);
     } else if (plan === ROUND) {
