@@ -17,7 +17,7 @@ export const DEED_HEADS = {
     skull: () => melt(0.2, egg(0, -0.12, 0, 1.0, 0.56, 0.78), twin(egg(0.46, 0.36, 0.2, 0.38, 0.4, 0.38))),
     draw(s, h) {
       const f = this.skull();
-      s.net(f, BOX(1.15, -0.85, 0.95, -0.95, 1), h, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : -0.24 - y + 0.06 * z)]);
+      s.net(f, BOX(1.15, -0.85, 0.95, -0.95, 1), h, S.fur, [S.pale, (x, y, z) => min(4 * z, -0.24 - y + 0.06 * z)]);
       s.both((e) => {
         // cheeks full of a very loud word
         s.push(T().move(0.84, -0.22, 0.4));
@@ -82,7 +82,7 @@ export const DEED_HEADS = {
       const f = this.skull(),
         g = this.chops();
       // the mask of somebody who has never stolen anything
-      s.net(f, BOX(1.1, -0.85, 0.95, -0.95, 0.95), h * 0.9, S.fur, [S.mark, (x, y, z) => (z < 0.1 ? -1 : 0.42 - hypot((abs(x) - 0.44) * 0.8, (y + 0.02 + (abs(x) - 0.4) * 0.3) * 1.25))]); // prettier-ignore
+      s.net(f, BOX(1.1, -0.85, 0.95, -0.95, 0.95), h * 0.9, S.fur, [S.mark, (x, y, z) => min(4 * (z - 0.1), 0.42 - hypot((abs(x) - 0.44) * 0.8, (y + 0.02 + (abs(x) - 0.4) * 0.3) * 1.25))]); // prettier-ignore
       s.net(g, BOX(0.5, -0.65, 0.2, 0.25, 1.2), h * 0.8, S.pale);
       s.push(T().move(0, -0.09, 1.11));
       s.ball(0.12, 0.09, 0.08, S.pupil, 12, 7);
@@ -141,7 +141,7 @@ export const DEED_HEADS = {
     skull: () => melt(0.2, egg(0, 0, 0, 0.84, 0.72, 0.74), twin(egg(0.38, -0.28, 0.3, 0.42, 0.34, 0.42))),
     draw(s, h, bare = false) {
       const f = this.skull();
-      s.net(f, BOX(1, -0.85, 0.9, -0.9, 0.95), h, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.5 - hypot(x * 0.8, (y + 0.34) * 1.5))]); // prettier-ignore
+      s.net(f, BOX(1, -0.85, 0.9, -0.9, 0.95), h, S.fur, [S.pale, (x, y, z) => min(4 * z, 0.5 - hypot(x * 0.8, (y + 0.34) * 1.5))]); // prettier-ignore
       s.both(() => {
         // ears for hearing a biscuit break three gardens away
         s.push(T().move(0.54, 0.32, -0.12).turn('z', -0.66).turn('x', -0.08).scale(1.1, 1, 1.12));

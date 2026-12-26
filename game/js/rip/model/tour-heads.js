@@ -2,7 +2,7 @@
 import { T, TAU, poly, curve, smooth, melt, egg, rod, twin } from './geo.js';
 import { S } from './colours.js';
 import { BOX, ROUND, leaf, stroke, eyes, mark } from './face.js';
-const { PI, sin, cos, abs, max, hypot } = Math;
+const { PI, sin, cos, abs, max, min, hypot } = Math;
 /** something flat that stands up with its broad side to you: base at 0, tip at +y */
 const upright = (s, out, o) => {
   s.push(T().turn('x', PI / 2));
@@ -47,7 +47,7 @@ export const TOUR_HEADS = {
     draw(s, h, bare = false) {
       const f = this.skull();
       // a throat that shines
-      s.net(f, BOX(1.05, -1, 1, -1, 1), h, S.fur, [S.x2, (x, y, z) => (z < -0.1 ? -1 : -0.2 - y - 0.5 * abs(x))]);
+      s.net(f, BOX(1.05, -1, 1, -1, 1), h, S.fur, [S.x2, (x, y, z) => min(4 * (z + 0.1), -0.2 - y - 0.5 * abs(x))]);
       // a beak longer than all the rest of it
       s.net(this.beak(), BOX(0.34, -0.34, 0.34, 0.3, 1.2), 0.11, S.x1);
       // so long that it hangs a little, and to one side
@@ -180,7 +180,7 @@ export const TOUR_HEADS = {
       const f = this.skull();
       s.net(f, BOX(1, -1, 1.1, -1.1, 0.9), h, S.fur, [
         S.pale,
-        (x, y, z) => (z < 0 ? -1 : 0.66 - hypot(x * 0.86, y - 0.34)),
+        (x, y, z) => min(4 * z, 0.66 - hypot(x * 0.86, y - 0.34)),
       ]);
       s.net(this.lid(), BOX(0.65, -0.55, 0.45, 0.15, 2.1), h * 0.8, S.x1);
       if (!bare && !open) s.net(this.bag(), BOX(0.75, -1, 0.2, 0.1, 1.95), h * 0.9, S.x2);
@@ -266,7 +266,7 @@ export const TOUR_HEADS = {
       const f = this.skull();
       s.net(f, BOX(1.05, -0.95, 1.1, -1.05, 1.6), h, S.fur, [
         S.pale,
-        (x, y, z) => (z < -0.2 ? -1 : -0.3 - y + 0.1 * z),
+        (x, y, z) => min(4 * (z + 0.2), -0.3 - y + 0.1 * z),
       ]);
       // a quiff of three feathers, blown over to one side, and a ruff behind the cheeks
       const quill = (L, w) => poly([[-0.07, 0], [-w, L * 0.55, 0.16], [-w * 0.5, L * 0.9, 0.06], [0.03, L, 0.03], [w, L * 0.6, 0.16], [0.07, 0]], 0.5), // prettier-ignore

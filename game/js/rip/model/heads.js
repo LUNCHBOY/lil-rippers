@@ -7,7 +7,7 @@ import { TOUR_HEADS, TOUR_SEAT } from './tour-heads.js';
 import { DEED_HEADS, DEED_SEAT } from './deed-heads.js';
 import { WORLD_HEADS, WORLD_SEAT } from './world-heads.js';
 import { BOSS_HEADS, BOSS_SEAT } from './boss-heads.js';
-const { PI, sin, cos, abs, max } = Math;
+const { PI, sin, cos, abs, max, min } = Math;
 export const HEADS = {
   cat: {
     pupil: [0.52, 0.76, 0.32, 0],
@@ -190,7 +190,7 @@ export const HEADS = {
         jaw = melt(0.1, egg(0, -0.62, 0.52, 0.5, 0.2, 0.4), twin(egg(0.3, -0.6, 0.6, 0.2, 0.18, 0.28)));
       s.net(f, BOX(1.2, -0.9, 1, -1, 1), h * 0.92, S.fur, [
         S.mark,
-        (x, y, z) => (z < -0.1 ? -1 : 0.4 - Math.hypot((x - 0.47) * 1.06, y - 0.27 - 0.12 * x)),
+        (x, y, z) => min(4 * (z + 0.1), 0.4 - Math.hypot((x - 0.47) * 1.06, y - 0.27 - 0.12 * x)),
       ]);
       s.net(chops, BOX(0.9, -0.9, 0.2, 0.1, 1.1), h * 0.8, S.pale);
       s.net(jaw, BOX(0.7, -0.95, -0.35, 0, 1.1), h * 0.85, S.fur);

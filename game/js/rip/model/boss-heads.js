@@ -38,7 +38,7 @@ export const BOSS_HEADS = {
       const f = this.skull(),
         e = bare ? 1 : -1;
       // cream from the cheeks to the chin, and rust red down to the tip of the nose
-      s.net(f, BOX(1.25, -0.8, 0.95, -0.95, 1.35), h * 0.96, S.fur, [S.pale, (x, y, z) => (z < -0.15 ? -1 : 0.34 * abs(x) - 0.13 - y - 0.12 * max(0, z - 0.6))]); // prettier-ignore
+      s.net(f, BOX(1.25, -0.8, 0.95, -0.95, 1.35), h * 0.96, S.fur, [S.pale, (x, y, z) => min(4 * (z + 0.15), 0.34 * abs(x) - 0.13 - y - 0.12 * max(0, z - 0.6))]); // prettier-ignore
       const ear = curve([[-0.27, 0], [-0.28, 0.32], [-0.1, 0.84], [0.02, 1.02], [0.12, 0.84], [0.29, 0.32], [0.26, 0]], 3); // prettier-ignore
       s.both(() => {
         s.push(T().move(0.5, 0.52, -0.06).turn('z', -0.3).turn('y', 0.16).turn('x', -0.06));
@@ -50,7 +50,7 @@ export const BOSS_HEADS = {
         blush(s, f, [0.66, -0.16, 0.62], [0.12, 0.08]);
       });
       nose(s, -0.09, 1.2, 0.115, S.mark);
-      stroke(s, f, [[-0.37, -0.2], [-0.27, -0.33], [-0.12, -0.37], [0, -0.33], [0.12, -0.38], [0.29, -0.33], [0.41, -0.17]], 0.034, S.mark); // prettier-ignore
+      stroke(s, f, [[-0.37, -0.2], [-0.27, -0.33], [-0.12, -0.39], [0, -0.4], [0.12, -0.39], [0.29, -0.33], [0.41, -0.17]], 0.034, S.mark); // prettier-ignore
       eyes(s, f, [0.42, 0.17, 0.78], [0.28, 0.32]);
       if (bare) return;
       // the tail comes along, and on the tip of it hangs the light one needs on the way home
@@ -71,7 +71,7 @@ export const BOSS_HEADS = {
     draw(s, h, bare = false) {
       const f = this.skull(),
         e = bare ? 1 : -1;
-      s.net(f, BOX(0.95, -0.75, 1, -0.95, 1.4), h * 0.94, S.fur, [S.pale, (x, y, z) => (z < 0.1 ? -1 : -0.26 - y + 0.06 * z)]);
+      s.net(f, BOX(0.95, -0.75, 1, -0.95, 1.4), h * 0.94, S.fur, [S.pale, (x, y, z) => min(4 * (z - 0.1), -0.26 - y + 0.06 * z)]);
       const ear = curve([[-0.17, 0], [-0.33, 0.42], [-0.22, 0.94], [0.0, 1.24], [0.2, 0.98], [0.34, 0.46], [0.22, 0]], 4); // prettier-ignore
       s.both((q) => {
         // ears like two sails. One of them is listening to something else
@@ -180,7 +180,7 @@ export const BOSS_HEADS = {
         g = this.chops(),
         e = bare ? 1 : -1;
       // dark up to the eyes, and no further
-      s.net(f, BOX(1.18, -0.9, 1.05, -0.95, 1.3), h, S.fur, [S.mark, (x, y, z) => (z < 0.05 ? -1 : 0.43 - hypot(x * 0.78, y + 0.26))]); // prettier-ignore
+      s.net(f, BOX(1.18, -0.9, 1.05, -0.95, 1.3), h, S.fur, [S.mark, (x, y, z) => min(4 * (z - 0.05), 0.43 - hypot(x * 0.78, y + 0.26))]); // prettier-ignore
       s.net(g, BOX(0.6, -0.72, 0.32, 0.3, 1.45), h * 0.76, S.mark);
       s.both(() => {
         s.push(T().move(0.62, 0.66, -0.04).turn('z', -2.4).turn('y', 0.45).turn('x', 0.14).scale(1.16));

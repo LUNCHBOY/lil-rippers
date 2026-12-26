@@ -101,6 +101,7 @@ export function creature(R, id = 'cat', o = {}) {
     now2 = { yaw: 0, flip: 0, roll: 0, up: 0, aside: 0, squash: 0, face: '', aside1: 0, squash1: 0 },
     from = new THREE.Vector3();
   u.uPupil.value.set(...H.pupil);
+  u.uBelly.value = 0;
   let name = 'idle',
     to = poseOf(id, name),
     t = Math.random() * 7,

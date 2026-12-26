@@ -17,7 +17,7 @@ function head(id) {
       const f = this.skull();
       s.net(f, BOX(1.18, -0.96, 1, -0.95, 1.04), h, S.fur, [
         S.pale,
-        (x, y, z) => (z > 0 ? -0.36 - y - 0.16 * Math.abs(x) : -1),
+        (x, y, z) => Math.min(4 * z, -0.36 - y - 0.16 * Math.abs(x)),
       ]);
       s.both(() => {
         if (long) {
@@ -61,7 +61,7 @@ function head(id) {
         } else {
           mark(s, f, [0.62, -0.21, 0.67], [0.319, 0.16], 0.54, S.pale);
           mark(s, f, [0.45, 0.448, 0.68], [0.155, 0.061], -0.18, S.pale, { out: ROUND });
-          mark(s, f, [0.478, -0.07, 0.86], [0.085, 0.24], 0.31, S.mark, { out: ROUND });
+          mark(s, f, [0.478, -0.07, 0.86], [0.085, 0.24], 0.31, S.mark, { out: ROUND, lift: 0.036 });
         }
       });
       eyes(s, f, [long ? 0.411 : 0.45, 0.112, 0.87], [0.25, 0.302]);
@@ -122,7 +122,7 @@ function body(id) {
     },
     arm: (s, h) => limb(s, h, 0.28, 0.154, 0.136, S.fur),
     fore(s, h) {
-      limb(s, h, 0.23, 0.14, 0.157, S.mark);
+      limb(s, h, 0.23, 0.122, 0.157, S.mark);
       toes(s, 0, -0.29, 0.114, 0.88, S.pale);
     },
     leg(s, h) {
@@ -146,7 +146,7 @@ function body(id) {
         const r = long ? 0.048 : tiger ? 0.107 : 0.22;
         s.tube([pts[i], pts[i + 1]], r, i % 4 < 2 ? S.mark : S.fur, 9);
         s.push(T().move(...pts[i + 1]));
-        s.ball(r, r, r, i % 4 < 2 ? S.mark : S.fur, 9, 6);
+        s.ball(r * 0.94, r * 0.94, r * 0.94, i % 4 < 2 ? S.mark : S.fur, 9, 6);
         s.pop();
       }
     },

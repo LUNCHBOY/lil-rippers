@@ -35,7 +35,7 @@ export const BOSS_BODIES = {
     },
     arm: (s, h) => limb(s, h, 0.32, 0.14, 0.11, S.fur),
     fore(s, h) {
-      limb(s, h, 0.26, 0.11, 0.115, S.mark);
+      limb(s, h, 0.26, 0.096, 0.115, S.mark);
       s.push(T().move(0, -0.3, 0.02));
       s.ball(0.14, 0.13, 0.13, S.mark, 12, 7);
       s.pop();
@@ -54,7 +54,7 @@ export const BOSS_BODIES = {
     },
     mouthAt: [0, -0.36, 1.0],
     mouth(s) {
-      shout(s, HEADS.fox.skull(), this.mouthAt, 0.25, 0.2, { from: [0, -0.1, 0.6], way: [0, -0.4, 0.5], lift: 0.05, tongue: S.pink, tooth: true }); // prettier-ignore
+      shout(s, HEADS.fox.skull(), this.mouthAt, 0.24, 0.26, { from: [0, -0.1, 0.6], way: [0, -0.5, 0.4], lift: 0.05, tongue: S.pink, tooth: true }); // prettier-ignore
     },
   },
   xolo: {
@@ -196,7 +196,7 @@ export const BOSS_BODIES = {
     },
     mouthAt: [0, -0.44, 1.14],
     mouth(s) {
-      shout(s, HEADS.kangal.chops(), this.mouthAt, 0.3, 0.22, { from: [0, -0.18, 0.9], way: [0, -0.34, 0.42], lift: 0.09, tongue: S.x2, tooth: true }); // prettier-ignore
+      shout(s, HEADS.kangal.chops(), this.mouthAt, 0.3, 0.22, { from: [0, -0.18, 0.9], way: [0, -0.34, 0.42], lift: 0.06, tongue: S.x2, tooth: true }); // prettier-ignore
     },
   },
   elk: {
@@ -214,7 +214,7 @@ export const BOSS_BODIES = {
     },
     arm: (s, h) => limb(s, h, 0.4, 0.17, 0.13, S.fur),
     fore(s, h) {
-      limb(s, h, 0.3, 0.13, 0.11, S.mark);
+      limb(s, h, 0.3, 0.112, 0.11, S.mark);
       hoof(s, -0.32, 0, 0.92);
     },
     leg(s, h) {

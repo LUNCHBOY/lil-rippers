@@ -494,7 +494,9 @@ export class Soup {
     return this;
   }
   /** something painted or stuck on such a shape: an outline laid on its skin.
-   *  way: which way from `from` to look for the skin, up: what is up in the drawing, lift: how thick, bulge: how much rounder in the middle */
+   *  way: which way from `from` to look for the skin, up: what is up in the drawing, lift: how thick, bulge: how much rounder in the middle
+   *  It is thrown on the skin straight from in front. Where the shape is too slim for that (a mouth wider than the snout it sits on) the rays go
+   *  past it and the drawing would hang in the air as torn sheets: there it is wrapped round the shape instead. wrap: true asks for that at once */
   decal(
     f,
     {
@@ -510,6 +512,7 @@ export class Soup {
       size = [1, 1],
       spin = 0,
       sink = 0.05,
+      wrap = false,
     },
   ) {
     this.g++;
@@ -532,18 +535,49 @@ export class Soup {
       X = unit(mad(X0.map((k) => k * cos(spin)), Y0, sin(spin))), // prettier-ignore
       Y = cross(N, X),
       down = N.map((k) => -k),
-      R = [],
-      put = (q, r, y) => {
-        const a = mad(mad(mad(p0, X, q[0] * r * size[0]), Y, q[1] * r * size[1]), N, 0.35);
-        return mad(a, N, -hit(a, down, 0.95) + y);
-      };
-    for (let j = 0; j <= rings; j++) {
-      const r = 1 - (1 - j / rings) ** 1.35;
-      R.push(out.map((q) => put(q, r, lift + bulge * sqrt(max(0, 1 - r * r)))));
-    }
-    const n = out.length,
+      n = out.length,
       uv = (q, r) => [q[0] * r, q[1] * r],
-      rad = (j) => 1 - (1 - j / rings) ** 1.35;
+      rad = (j) => 1 - (1 - j / rings) ** 1.35,
+      high = (r) => lift + bulge * sqrt(max(0, 1 - r * r)),
+      lean = out.map(() => N); // which way is out at every point of the edge
+    let R = [];
+    for (let j = 0; j <= rings && !wrap; j++)
+      R.push(
+        out.map((q) => {
+          const r = rad(j),
+            a = mad(mad(mad(p0, X, q[0] * r * size[0]), Y, q[1] * r * size[1]), N, 0.35),
+            t = hit(a, down, 0.95);
+          if (t >= 0.95) wrap = true;
+          return mad(a, N, high(r) - t);
+        }),
+      );
+    if (wrap) {
+      // from the middle outwards along the skin, in small steps, back onto it after each
+      R = Array.from({ length: rings + 1 }, () => []);
+      out.forEach((q, i) => {
+        const go = mad(X.map((k) => k * q[0] * size[0]), Y, q[1] * size[1]), // prettier-ignore
+          L = hypot(...go);
+        let p = p0,
+          o = N,
+          d = unit(go);
+        R[0].push(mad(p, o, high(0)));
+        for (let j = 1; j <= rings; j++) {
+          const far = L * (rad(j) - rad(j - 1)),
+            k = Math.ceil(far / 0.03);
+          for (let m = 0; m < k; m++) {
+            p = mad(p, d, far / k);
+            for (let c = 0; c < 2; c++) {
+              const g = slope(f, p, 0.02);
+              p = mad(p, g, -max(-0.05, min(0.05, f(...p) / (g[3] || 1))));
+              o = [g[0], g[1], g[2]];
+            }
+            d = unit(mad(d, o, -dot(d, o)));
+          }
+          R[j].push(mad(p, o, high(rad(j))));
+        }
+        lean[i] = o;
+      });
+    }
     for (let j = 0; j < rings; j++)
       for (let i = 0; i < n; i++) {
         const k = (i + 1) % n,
@@ -556,7 +590,7 @@ export class Soup {
     for (let i = 0; i < n; i++) {
       const k = (i + 1) % n,
         [a, b] = [R[rings][i], R[rings][k]],
-        [c, d] = [mad(b, N, -lift - sink), mad(a, N, -lift - sink)],
+        [c, d] = [mad(b, lean[k], -lift - sink), mad(a, lean[i], -lift - sink)],
         [ua, ub] = [uv(out[i], 1), uv(out[k], 1)];
       this.tri(a, d, c, slot, flag, [ua, ua, ub]);
       this.tri(a, c, b, slot, flag, [ua, ub, ub]);

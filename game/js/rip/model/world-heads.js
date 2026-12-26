@@ -96,7 +96,7 @@ export const WORLD_HEADS = {
         g = this.chops(),
         e = bare ? 1 : -1;
       // a face like a heart, in a coat for the snow
-      s.net(f, BOX(1, -0.9, 1, -0.95, 0.9), h, S.fur, [S.x1, (x, y, z) => (z < 0.05 ? -1 : max(0.42 - hypot(abs(x) - 0.34, (y - 0.12) * 0.95), 0.44 - hypot(x, y + 0.26)))]); // prettier-ignore
+      s.net(f, BOX(1, -0.9, 1, -0.95, 0.9), h, S.fur, [S.x1, (x, y, z) => min(4 * (z - 0.05), max(0.42 - hypot(abs(x) - 0.34, (y - 0.12) * 0.95), 0.44 - hypot(x, y + 0.26)))]); // prettier-ignore
       s.net(g, BOX(0.6, -0.7, 0.3, 0.25, 1.15), h * 0.85, S.x1);
       s.both(() => {
         s.push(T().move(0.84, 0.22, -0.02).turn('y', -0.35).turn('z', -1.2));
@@ -293,7 +293,7 @@ export const WORLD_HEADS = {
       const f = this.skull(),
         g = this.chops(),
         e = bare ? 1 : -1;
-      s.net(f, BOX(1.1, -0.85, 0.9, -0.9, 0.95), h, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : -0.2 - y + 0.12 * z)]);
+      s.net(f, BOX(1.1, -0.85, 0.9, -0.9, 0.95), h, S.fur, [S.pale, (x, y, z) => min(4 * z, -0.2 - y + 0.12 * z)]);
       s.net(g, BOX(0.68, -0.65, 0.2, 0.25, 1.15), h * 0.8, S.pale);
       // the nose of somebody who smells rain
       nose(s, [0, -0.02, 0.96], [0.2, 0.13, 0.1]);

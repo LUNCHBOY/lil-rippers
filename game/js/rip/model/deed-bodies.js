@@ -91,7 +91,7 @@ export const DEED_BODIES = {
     },
     arm: (s, h) => limb(s, h, 0.34, 0.14, 0.12, S.fur),
     fore(s, h) {
-      limb(s, h, 0.22, 0.12, 0.11, S.mark);
+      limb(s, h, 0.22, 0.106, 0.11, S.mark);
       // quick little fingers
       const f = melt(0.04, egg(0, -0.34, 0, 0.14, 0.13, 0.1), ...[-0.5, 0, 0.5].map((a) => rod([sin(a) * 0.08, -0.38, 0], [sin(a) * 0.22, -0.4 - cos(a) * 0.16, 0.03], 0.05, 0.045))); // prettier-ignore
       s.net(f, [-0.35, -0.7, -0.2, 0.35, -0.15, 0.2], h * 0.8, S.mark);

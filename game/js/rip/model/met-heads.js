@@ -148,7 +148,7 @@ export const MET_HEADS = {
     draw(s, h, bare = false) {
       const f = this.skull(),
         e = bare ? 1 : -1;
-      s.net(f, BOX(1, -0.92, 1, -0.95, 0.92), h * 0.94, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.62 - Math.hypot(x * 0.9, (y + 0.02) * 1.05))]); // prettier-ignore
+      s.net(f, BOX(1, -0.92, 1, -0.95, 0.92), h * 0.94, S.fur, [S.pale, (x, y, z) => min(4 * z, 0.62 - Math.hypot(x * 0.9, (y + 0.02) * 1.05))]); // prettier-ignore
       // tall ears, cut from the same block
       s.both((q) => {
         s.push(T().move(0.5, 0.6, -0.14).turn('z', -0.46).turn('y', 0.3));

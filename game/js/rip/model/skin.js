@@ -77,11 +77,12 @@ vec3 rlColour() {
   return c;
 }
 // the belly: whatever looks at the floor, on every Lil Ripper the same, whoever painted it. Rings like a target, and bright even in its own shade:
-// a toy that is rocked back cannot be missed
+// a toy that is rocked back cannot be missed. Only on the toy: a creature on its own feet turns it off (uBelly), its chin is just a chin
+uniform float uBelly;
 vec4 rlBelly() {
   float r = length(rlP.xz) / ${RIPPER.r.toFixed(3)};
   vec3 c = mix(${BELLY[0]}, ${BELLY[1]}, max(rlA(abs(r - .8) - .1), rlA(r - .42)));
-  return vec4(c, rlA(.45 - rlDown) * step(rlP.y, .085));
+  return vec4(c, rlA(.45 - rlDown) * step(rlP.y, .085) * uBelly);
 }
 // ---- the finish (finishes.js): uFinA a colour that lies over the paint, and how much of it. uFinB how much it turns with the angle, and how much
 // light comes from inside. uShine: a picture of where light and shade lie, seen from above, you at its lower edge. Never over the creature
@@ -275,6 +276,7 @@ export class Skin {
       uShine: { value: shine('clay') },
       uEye: { value: V4(0.12, 0.1, 0, 1) }, // lid, how it leans, lower lid, pupil
       uEye2: { value: V4(0, 0, 1, 0) }, // look x y, which way a shut eye bends, dizzy
+      uBelly: { value: 1 }, // the target on whatever looks at the floor: 1 on a toy, 0 on a creature that stands
       uPupil: { value: V4(0.5, 0.62, 0.3, 0) }, // wide, high, its light, ring
       uSweep: { value: V4(0, 3, 0.07, 0) },
     };

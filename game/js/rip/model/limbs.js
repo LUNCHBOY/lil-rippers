@@ -2,7 +2,7 @@
 import { T, poly, curve, circle, rod } from './geo.js';
 import { S } from './colours.js';
 const { PI, abs } = Math;
-/** a limb: a rod, skinned */
+/** a limb: a rod, skinned. Where two of them meet in different colours the lower one begins a little thinner, or they flicker through each other */
 export const limb = (s, h, L, r0, r1, slot) => {
   const R = 0.62;
   s.net(rod([0, 0, 0], [0, -L, 0], r0, r1), [-R, -L - 0.62, -R, R, r0 + 0.2, R], h, slot);
@@ -29,10 +29,10 @@ export function shout(s, f, at, w, t, o = {}) {
     from = o.from || [0, 0, 0],
     D = curve([[-1, 0.86], [-0.5, 0.66], [0, 0.6], [0.5, 0.66], [1, 0.86], [0.88, -0.2], [0, -1], [-0.88, -0.2]], 4); // prettier-ignore
   s.push(T().move(-x, -y, -z));
-  s.decal(f, { from, way, out: D, size: [w, t], slot: S.pupil, lift, rings: 4 });
-  s.decal(f, { from, way: [way[0], way[1] - t * 0.42, way[2]], out: circle(1, 18), size: [w * 0.55, t * 0.4], slot: o.tongue ?? S.x2, lift: lift + 0.018, bulge: 0.03, rings: 3 }); // prettier-ignore
+  s.decal(f, { from, way, out: D, size: [w, t], slot: S.pupil, lift, rings: 4, wrap: true });
+  s.decal(f, { from, way: [way[0], way[1] - t * 0.42, way[2]], out: circle(1, 18), size: [w * 0.55, t * 0.4], slot: o.tongue ?? S.x2, lift: lift + 0.018, bulge: 0.03, rings: 3, wrap: true }); // prettier-ignore
   // one funny little tooth, never two
-  if (o.tooth) s.decal(f, { from, way: [way[0] + w * 0.42, way[1] + t * 0.5, way[2]], out: poly([[-0.8, 0.9], [0.8, 0.9], [0.62, -0.8, 0.4], [-0.62, -0.8, 0.4]]), size: [w * 0.17, t * 0.24], slot: S.white, lift: lift + 0.03, rings: 2 }); // prettier-ignore
+  if (o.tooth) s.decal(f, { from, way: [way[0] + w * 0.42, way[1] + t * 0.5, way[2]], out: poly([[-0.8, 0.9], [0.8, 0.9], [0.62, -0.8, 0.4], [-0.62, -0.8, 0.4]]), size: [w * 0.17, t * 0.24], slot: S.white, lift: lift + 0.03, rings: 2, wrap: true }); // prettier-ignore
   s.pop();
 }
 /** broad feathers and their tips: [length, half width, turn, how far forward] */
