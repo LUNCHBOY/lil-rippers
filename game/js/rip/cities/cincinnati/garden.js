@@ -5,8 +5,9 @@ import { sign } from './signs.js';
 const { sin, cos, PI } = Math;
 const petals = ['#ff5240', '#ffe479', '#f54882', '#ff9548', '#fff3c7'];
 const leaves = ['#337058', '#77a046', '#96b851', '#449962'];
+// x, z, and how much taller than the others: the first one hangs over two footpaths
 const trunks = [
-  [-5.9, 5.75],
+  [-5.9, 5.75, 1],
   [5.9, 5.75],
   [-5.7, -5.45],
   [5.7, -5.45],
@@ -19,13 +20,13 @@ const trunks = [
 export function trees() {
   const r = dice(147);
 
-  const trees = trunks.map(([x, z], i) =>
+  const trees = trunks.map(([x, z, up = 0], i) =>
     treeAt(
       'sycamore-' + i,
       x,
       z,
       5.2 + r() * 2,
-      6.3 + r() * 2.9,
+      6.3 + r() * 2.9 + up,
       i % 3 ? '#5f9042' : '#ec84a0',
       i % 3 ? '#a3bd53' : '#ffc7cd',
       { seed: 24 + i, cell: 'trees', surf: 'wire' },
