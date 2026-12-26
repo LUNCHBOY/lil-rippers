@@ -64,7 +64,7 @@ function sane({ data: d }) {
   b.paint(a.id, { a: '#ABCDEF', sticker: 'nope', evil: 1 });
   assert.deepEqual(
     [b.of(a.id).paint.a, b.of(a.id).paint.sticker, b.of(a.id).paint.evil],
-    ['#abcdef', 'eye', undefined],
+    ['#abcdef', 'heart', undefined],
   );
   sane(b);
 }

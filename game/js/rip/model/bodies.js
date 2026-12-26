@@ -74,22 +74,25 @@ export const BODIES = {
       shout(s, HEADS.crab.skull(), this.mouthAt, 0.33, 0.21, { way: [0, -0.32, 1], lift: 0.06, tongue: S.pink });
     },
   },
+  // the bluebird
   gull: {
     size: 0.09,
-    head: [0, 1.96, 0.08],
+    head: [0, 1.86, 0.08],
     armAt: [0.5, 1.36, -0.04],
     legAt: [0.24, 0.62, 0],
     tailAt: [0, 0.8, -0.5],
     body(s, h) {
-      const f = melt(0.26, egg(0, 1.0, -0.02, 0.62, 0.62, 0.6), egg(0, 1.42, 0.04, 0.5, 0.45, 0.46));
-      s.net(f, [-0.8, 0.2, -0.8, 0.8, 2, 0.8], h * 1.1, S.fur);
+      const f = melt(0.26, egg(0, 0.98, 0, 0.66, 0.62, 0.62), egg(0, 1.38, 0.04, 0.5, 0.42, 0.46));
+      // a warm breast, and under it a pale belly
+      s.net(f, [-0.85, 0.2, -0.8, 0.85, 1.95, 0.85], h, S.fur, [S.x2, (x, y, z) => (z < 0 ? -1 : 0.46 - hypot(x, (y - 1.12) * 0.72))]); // prettier-ignore
+      s.decal(f, { way: [0, -0.5, 1], from: [0, 0.98, 0], out: circle(1, 22), size: [0.34, 0.24], rings: 3, lift: 0.014, slot: S.pale }); // prettier-ignore
     },
     arm(s) {
       s.push(T().turn('y', 0.35));
-      feathers(s, [[0.95, 0.17, -0.34, -0.1], [1.12, 0.19, -0.12, -0.04], [1.18, 0.22, 0.1, 0.03]], S.mark, S.pupil); // prettier-ignore
+      feathers(s, [[0.95, 0.17, -0.34, -0.1], [1.12, 0.19, -0.12, -0.04], [1.18, 0.22, 0.1, 0.03]], S.mark, S.fur); // prettier-ignore
       s.pop();
       s.push(T().move(0, -0.12, 0.02));
-      s.ball(0.23, 0.3, 0.17, S.mark, 16, 10);
+      s.ball(0.23, 0.3, 0.17, S.fur, 16, 10);
       s.pop();
     },
     leg(s) {
@@ -101,17 +104,17 @@ export const BODIES = {
     tail(s) {
       s.push(T().turn('x', 1.05));
       for (const a of [-0.3, 0.3, 0])
-        feathers(s, [[0.62, 0.15, a, a ? 0 : -0.04]], a ? S.mark : S.fur, a ? S.pupil : S.fur);
+        feathers(s, [[0.62, 0.15, a, a ? 0 : -0.04]], a ? S.mark : S.fur, a ? S.mark : S.fur);
       s.pop();
     },
     /** its mouth is the lower half of a beak, which drops */
     jaw: true,
-    mouthAt: [0, -0.3, 0.55],
+    mouthAt: [0, -0.18, 0.62],
     mouth(s, h) {
-      s.push(T().move(0, 0.3, -0.55));
-      s.net(rod([0, -0.34, 0.6], [0, -0.36, 1.2], 0.23, 0.11), [-0.4, -0.7, 0.3, 0.4, 0, 1.45], h, S.x1);
-      s.push(T().move(0, -0.2, 0.92));
-      s.ball(0.13, 0.07, 0.3, S.x2, 12, 6);
+      s.push(T().move(0, 0.18, -0.62));
+      s.net(rod([0, -0.21, 0.7], [0, -0.22, 1.08], 0.15, 0.05), [-0.28, -0.45, 0.45, 0.28, 0, 1.25], h * 0.6, S.x1);
+      s.push(T().move(0, -0.12, 0.86));
+      s.ball(0.09, 0.05, 0.17, S.pink, 12, 6);
       s.pop();
       s.pop();
     },

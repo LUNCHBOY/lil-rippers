@@ -12,7 +12,7 @@ const of = (from, l) => l.map(([id, name, line]) => ({ id, name, from, line })),
   // whoever lives in a city is met there, also when a great deed brought them once
   local = new Set(CITIES.flatMap((id) => [PLACE[id].find, PLACE[id].hero]));
 export const CREATURES = [
-  ...of('start', [['cat', 'Cat', 'One of the first three'], ['crab', 'Crab', 'One of the first three'], ['gull', 'Gull', 'One of the first three']]), // prettier-ignore
+  ...of('start', [['cat', 'Cat', 'One of the first three'], ['crab', 'Crab', 'One of the first three'], ['gull', 'Bluebird', 'One of the first three']]), // prettier-ignore
   ...of('shop', ['puffer', 'bulldog', 'moth', 'chili', 'octopus'].map((id) => [id, id[0].toUpperCase() + id.slice(1), 'In the toy shop'])), // prettier-ignore
   ...CITIES.flatMap((city) => {
     const { find, hero, name } = PLACE[city];

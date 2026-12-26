@@ -93,26 +93,27 @@ export const DANCE = {
     o.squash = q < 0.2 ? 0.1 : 0;
     o.face = 'happy';
   },
-  // struts up and down with its chest out, then throws its head back and laughs at everybody
+  // the bluebird hops from foot to foot and waves with one wing, then the other. Then head back, and it sings
   gull(b, p, o) {
     if (b < 4) {
-      const s = Math.floor(b * 2) % 2 ? 1 : -1;
-      arms(p, 1, 0.5, 0.5, 0, 0);
-      arms(p, -1, 0.5, 0.5, 0, 0);
-      p[I.legL] = s * 0.6;
-      p[I.legR] = -s * 0.6;
-      p[I.roll] = s * 0.12;
-      p[I.lean] = -0.14;
-      p[I.nod] = s * 0.16;
-      p[I.twist] = b < 2 ? 0.7 : -0.7;
-      o.aside = (b < 2 ? b / 2 - 0.5 : 1.5 - b / 2) * 0.9;
-      o.face = 'smug';
+      const s = Math.floor(b) % 2 ? 1 : -1;
+      arms(p, s, 0.1, 2.1 + wave(b, 0.25) * 0.4, 0, 0);
+      arms(p, -s, 0.3, 0.4, 0, 0);
+      p[I.legL] = s * 0.35;
+      p[I.legR] = -s * 0.35;
+      p[I.roll] = -s * 0.14;
+      p[I.tip] = s * 0.22;
+      o.aside = s * 0.2;
+      o.up = abs(wave(b, 1)) * 0.34;
+      o.squash = b % 1 < 0.2 ? 0.1 : 0;
+      o.face = 'happy';
     } else {
       const f = wave(b, 0.25);
       arms(p, 1, 0.1, 1.9 + f * 0.5, 0, 0);
       arms(p, -1, 0.1, 1.9 + f * 0.5, 0, 0);
-      p[I.nod] = -0.5 + 0.12 * f;
+      p[I.nod] = -0.4 + 0.1 * f;
       p[I.lean] = -0.1;
+      p[I.roll] = wave(b, 2) * 0.12;
       p[I.mouth] = 0.8 + 0.35 * f;
       o.up = abs(wave(b, 1)) * 0.5;
       o.face = 'happy';

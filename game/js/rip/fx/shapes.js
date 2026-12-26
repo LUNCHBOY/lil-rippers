@@ -91,18 +91,32 @@ export const DRAW = {
     fill(x, BODY, p);
     lit(x, p, [[-110, -90], [110, -90], [96, -10], [40, -26, -20, -20], [-60, -14, -110, 10]]); // prettier-ignore
   },
-  // a gull coming straight at you, wings up
+  // the bluebird coming straight at you, wings spread, its tuft on end
   gull(x) {
-    const p = [[-100, -34], [-78, -82, -44, -58], [-24, -44, -16, -16], [0, -34, 16, -16], [24, -44, 44, -58], [78, -82, 100, -34], [70, -44, 52, -16], [40, 8, 26, 22], [28, 62, 0, 72], [-28, 62, -26, 22], [-40, 8, -52, -16], [-70, -44, -100, -34]]; // prettier-ignore
-    fill(x, BODY, p);
-    lit(x, p, [[-110, -100], [110, -100], [60, -34], [28, -14], [30, 30], [0, 52, -30, 30], [-28, -14], [-60, -34]]); // prettier-ignore
+    fill(x, BODY, [[-13, 62], [-26, 98], [0, 88], [26, 98], [13, 62]]);
+    // four feathers to a wing, from the shoulder, each with a pale tip
+    for (const s of [-1, 1])
+      for (const [a, b, k] of [[56, 58, 13], [78, 40, 14], [92, 14, 15], [92, -18, 16]]) {
+        const n = Math.hypot(a - 14, b - 20),
+          [u, v] = [(a - 14) / n, (b - 20) / n],
+          q = (l, w) => [s * (14 + u * l + v * w), 20 + v * l - u * w];
+        fill(x, BODY, [q(0, -13), [...q(n * 0.6, -k * 1.25), ...q(n, -k * 0.6)], [...q(n + k * 0.8, 0), ...q(n, k * 0.6)], [...q(n * 0.6, k * 1.25), ...q(0, 13)]]); // prettier-ignore
+        const [cx, cy] = q(n - k * 0.25, 0);
+        round(x, LIT, cx, cy, k * 0.62, k * 0.42, Math.atan2(v, s * u));
+      }
+    // three feathers that no comb has ever beaten
+    for (const [a, b, w] of [[-24, -84, 7], [2, -98, 8], [25, -80, 7]]) fill(x, BODY, [[a * 0.3 - w, -46], [a * 0.5 - w, b * 0.8, a, b], [a * 0.6 + w, b * 0.8, a * 0.3 + w, -46]]); // prettier-ignore
+    round(x, BODY, 0, 34, 36, 44);
+    round(x, BODY, 0, -18, 45, 41);
+    // its breast. The face is the colour of the rest, with pale rings round the eyes, and the beak is small, open: it sings
+    fill(x, LIT, [[-25, 32], [0, 20, 25, 32], [26, 62, 0, 68], [-26, 62, -25, 32]]);
     for (const s of [-1, 1]) {
-      fill(x, INK, [[100 * s, -34], [92 * s, -64, 70 * s, -69], [72 * s, -50, 74 * s, -41]]); // prettier-ignore
-      eye(x, 13 * s, 2, 7, s);
+      round(x, LIT, 19 * s, -20, 17, 19);
+      round(x, INK, 17 * s, -19, 10, 12.5);
+      round(x, LIT, 17 * s - 3.5, -25, 4.2);
     }
-    // the beak, open: it calls
-    fill(x, INK, [[-13, 22], [0, 12, 13, 22], [10, 46, 0, 48], [-10, 46, -13, 22]]); // prettier-ignore
-    round(x, BODY, 0, 38, 5, 6);
+    fill(x, LIT, [[-13, -4], [0, -17, 13, -4], [5, 4, 0, 9], [-5, 4, -13, -4]]);
+    fill(x, INK, [[-9, 1], [0, 8, 9, 1], [6, 17, 0, 18], [-6, 17, -9, 1]]);
   },
   // a blown-up puffer, holding its breath
   puffer(x) {

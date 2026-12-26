@@ -160,7 +160,8 @@ export const COATS = {
   cat: ['#f58a3c', '#fff1d6', '#c9472c', '#ff8f8a', '#fff6e0', '#2a1838', '#ffd56b', '#f2552c'],
   // a blue one with red claws: next to the cat and the chili nobody takes it for another
   crab: ['#5ccbe8', '#dcf6ea', '#2c6fb8', '#ff9a8f', '#fff6e0', '#2a1838', '#fff1d6', '#ff6a45'],
-  gull: ['#fbf3e6', '#ffffff', '#7b8bbd', '#ff9a8a', '#fff3c4', '#2a1838', '#ffb02e', '#ee4a34'],
+  // the bluebird: a deeper blue than the crab's, and a breast like a warm brick
+  gull: ['#3d86ee', '#fff1d6', '#2850b4', '#ff9a8a', '#fffaf0', '#2a1838', '#ffc23e', '#f58a4e'],
   puffer: ['#ffc94d', '#fff1d6', '#e0803a', '#ff9a7a', '#ffffff', '#2a1838', '#ff8a5c', '#d9563f'],
   bulldog: ['#e9c39a', '#fff1d6', '#8a5148', '#f5938c', '#fff6e0', '#2a1838', '#3a2440', '#ffffff'],
   moth: ['#b9a5e8', '#fff1d6', '#6a52b0', '#ff9fb4', '#2a1f55', '#2a1f55', '#ffd56b', '#8a74d0'],
