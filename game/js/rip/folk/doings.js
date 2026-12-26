@@ -426,7 +426,8 @@ function hook(o, t, p, ask) {
     l = goes('low', clamp(w.low ?? up(t % 5, 1, 3.4, 0.8)), 9),
     x = goes('x', w.spot ? w.spot[0] : 0.1 * sin(t * 0.6), 9),
     z = goes('z', min(w.spot ? w.spot[1] : 9, 0.42 * s.q), 9),
-    y = tub + 0.27 - 0.1 * l;
+    // the hook hangs 0.2 under the hand: over the loops of the balloons, or in the water
+    y = tub + 0.37 - 0.2 * l;
   o.set(DOWN);
   ask.balance = 1;
   // a tub is as high for a child, who has to squat less

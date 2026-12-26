@@ -11,7 +11,9 @@ const { tub: T, at: A } = HIDDEN['alley.yoyo'],
   LEVEL = 0.255, // the water, over the ground
   RING = 0.205, // how far from the middle they float
   SPEED = 0.42, // radians a second
-  CATCH = 0.04, // metres between hook and loop
+  CATCH = 0.1, // metres between hook and balloon, seen from above: whatever one sees it touch hangs on it
+  LOOP = 0.13, // so far over the middle of a balloon its loop still is. The hook has to be lower than that
+  UP = 0.2, // of the way down: the hand is up again. Whoever only taps never gets there, and the string gives way
   WET = 0.5, // of a string's life, for a second under water
   LOAD = 0.45, // the same with a balloon on it, in the air
   JERK = 0.55, // and for every metre it is swung about
@@ -87,6 +89,7 @@ export const balloons = (o) =>
       gone = 0, // until the next string is in the hand
       load = -1,
       lift = 0,
+      late = false, // the clock has run out
       have = 0,
       t = 0;
     o.busy = true;
@@ -94,7 +97,8 @@ export const balloons = (o) =>
     screen.body.put(A[0], me.y, A[2], yaw);
     api.camera(cam, look, 40, 0.55);
     api.say('Hold to dip');
-    api.time(45);
+    // what hangs on the hook then is still yours if the string holds
+    api.time(45, () => (late = true));
     api.score(0);
     // for tools/scenes/alley-secrets.mjs, which plays it with the keys: the balloon nearest to the hook, how far to the right of it and ahead
     o.near = () => {
@@ -124,7 +128,7 @@ export const balloons = (o) =>
       step(dt) {
         t += dt;
         const { hands } = api,
-          play = !api.over && gone <= 0,
+          play = !api.over && gone <= 0 && (!late || load >= 0),
           // stick or keys push it, the mouse and a thumb carry it
           mx = hands.mx * 0.34 * dt + hands.dx * 0.16,
           mz = hands.mz * 0.34 * dt - hands.dy * 0.16;
@@ -137,11 +141,10 @@ export const balloons = (o) =>
         }
         low += ((play && hands.held ? 1 : 0) - low) * (1 - exp(-11 * dt));
         if (doing?.with) (doing.with.spot = spot), (doing.with.low = low), (doing.with.tub = LEVEL);
-        if (!doing?.at?.('tip', tip)) tip.set(A[0] + left[0] * spot[0] + ahead[0] * spot[1], LEVEL + 0.07 - 0.1 * low, A[2] + left[1] * spot[0] + ahead[1] * spot[1]); // prettier-ignore
+        if (!doing?.at?.('tip', tip)) tip.set(A[0] + left[0] * spot[0] + ahead[0] * spot[1], LEVEL + 0.17 - 0.2 * low, A[2] + left[1] * spot[0] + ahead[1] * spot[1]); // prettier-ignore
         const v = t > 0.1 ? min(1.5, hypot(tip.x - was.x, tip.z - was.z) / max(dt, 1e-3)) : 0;
-        was.copy(tip);
         // ---- the string
-        if (play) soak += dt * (low > 0.5 ? WET : 0) + (load >= 0 ? dt * (low > 0.5 ? 0 : LOAD) + v * dt * JERK : 0);
+        if (play) soak += dt * (tip.y < LEVEL ? WET : 0) + (load >= 0 ? dt * (tip.y < LEVEL ? 0 : LOAD) + v * dt * JERK : 0);
         paper.visible = gone <= 0 && strings > 0;
         paper.position.copy(tip);
         paper.rotation.set(0, 0.4, sin(t * (9 - 4 * soak)) * 0.22 * soak ** 2);
@@ -149,30 +152,32 @@ export const balloons = (o) =>
         paper.material.color.lerpColors(DRY, SOFT, sqrt(min(1, soak)));
         if (play && soak >= 1) drop(true);
         // ---- the balloons
+        if (play && load < 0 && low > 0.15 && soak < 1 && !late) {
+          // the nearest one that the hook has touched on its way since the last picture
+          let d = CATCH;
+          for (let i = 0; i < N; i++) {
+            if (state[i]) continue;
+            const q = touches(all[i].position, t > 0.1 ? was : tip, tip);
+            if (q < d) (d = q), (load = i);
+          }
+          if (load >= 0) {
+            state[load] = 1;
+            lift = 0;
+            api.play('drip', T);
+            screen.parts?.hands?.rumble(0.15, 0.2, 60);
+          }
+        }
+        was.copy(tip);
         for (let i = 0; i < N; i++) {
           const m = all[i];
-          if (state[i] === 0) {
-            spin(m, i, t);
-            if (
-              play &&
-              load < 0 &&
-              low > 0.6 &&
-              soak < 1 &&
-              hypot(tip.x - m.position.x, tip.z - m.position.z) < CATCH
-            ) {
-              state[i] = 1;
-              load = i;
-              lift = 0;
-              api.play('drip', T);
-              screen.parts?.hands?.rumble(0.15, 0.2, 60);
-            }
-          } else if (state[i] === 1) {
+          if (state[i] === 0) spin(m, i, t);
+          else if (state[i] === 1) {
             // it hangs under the hook, and is yours when it has hung there a moment
-            lift = low < 0.4 ? lift + dt : 0;
+            lift = low < UP ? lift + dt : 0;
             const k = 1 - exp(-14 * dt);
             m.position.x += (tip.x - m.position.x) * k;
             m.position.z += (tip.z - m.position.z) * k;
-            m.position.y = max(LEVEL - 0.02, tip.y - 0.1 + 0.1 * min(1, lift * 3));
+            m.position.y = max(LEVEL - 0.02, tip.y - 0.1 + 0.03 * min(1, lift * 3));
             m.rotation.z = sin(t * 7) * 0.2 * min(1, v * 2);
             if (lift > 0.75) {
               state[i] = 2;
@@ -199,6 +204,7 @@ export const balloons = (o) =>
             if (m.position.y < LEVEL) state[i] = 0;
           }
         }
+        if (late && load < 0 && !api.over) api.done(have >= WANT, have);
         if (t > 4) api.say(null);
       },
       end() {
@@ -208,6 +214,14 @@ export const balloons = (o) =>
       },
     };
   };
+/** how near the hook came to the middle of a balloon, from a to b, as seen from above. 9: it was over its loop all the time */
+function touches(m, a, b) {
+  if (min(a.y, b.y) > m.y + LOOP) return 9;
+  const x = b.x - a.x,
+    z = b.z - a.z,
+    k = max(0, min(1, ((m.x - a.x) * x + (m.z - a.z) * z) / (x * x + z * z || 1)));
+  return hypot(a.x + x * k - m.x, a.z + z * k - m.z);
+}
 const DRY = new THREE.Color('#fff6e2'),
   SOFT = new THREE.Color('#c4746a');
 /** the string you hold, over the one in the hand: it darkens and sags as it gets soft */

@@ -55,7 +55,7 @@ export const LOCALS = [
   {
     // thirty small bowls for every table, and she knows who likes which
     id: 'anatolia-3',
-    name: 'Nermin',
+    name: 'Songül',
     hand: 'right',
     moves: 'steady',
     spot: 'breakfast-serve',
@@ -79,7 +79,7 @@ export const LOCALS = [
     name: 'Kerem',
     hand: 'right',
     moves: 'careful',
-    spot: 'potter',
+    spot: 'pots-look',
     rival: { cord: 'crank', skill: 0.36, style: 'mirror', shout: 'p06', ripper: rip('anatolia-4', 'Testi', 'bulldog hammer cog marble', ['#c8724a', '#fff1d6', '#2c3f86'], 'stripes', 'eye', 20), says: { hi: ['I turn things all day.', 'Mind the wet pots!'], won: ['Steady hands. That is all.'], lost: ['Good spin! Want a job?'] } }, // prettier-ignore
     look: {
       face: { shape: 'square', cheeks: 0.4, jaw: -0.1, rest: 'easy', eyes: 'gentle', eyeSize: 0.95, brows: 'thick', browSize: 0.95, nose: 'broad', noseSize: 0.4, mouth: 'plain', lashes: 0.4, blush: 0.44, brow: '#2a1a18', beard: { style: 'short', color: '#2e1f1e', amount: 0.9 } }, // prettier-ignore
@@ -137,6 +137,46 @@ export const HERO = {
     },
   },
 };
+/** the Riplord. Her grandmother taught her in this cave, and the dog on her top is the one that lies at the balloon */
+export const RIPLORD = {
+  id: 'anatolia-riplord',
+  name: 'Nermin Usta',
+  hand: 'right',
+  moves: 'steady',
+  spot: 'wheel',
+  at: [
+    ['wheel', 'potter', 150, { with: { bench: 0.6 } }],
+    ['potter', 'keep', 24],
+  ],
+  early: ['The clay is wet, dear. See the valley first.', 'My hands are full. Come when you know us all.', 'Karabaş is asleep. You have time.'],
+  ready: 'Clean hands, for once. Show me!',
+  beaten: 'Fired at the right heat, you are!',
+  card: { line: 'Red clay up to her elbows' },
+  rival: {
+    cord: 'string',
+    skill: 0.7,
+    style: 'kangal',
+    shout: 'p10',
+    ripper: rip('anatolia-riplord', 'Karabaş', 'kangal boss_anatolia washer cart', ['#e6c48f', '#4a3330', '#c4623e'], 'plain', 'crest_anatolia', 90),
+    says: {
+      hi: ['Clean hands, for once. Show me!'],
+      won: ['He lets you come, and then he leans. Once more?'],
+      lost: ['Never from the front. You saw it!'],
+    },
+  },
+  look: {
+    face: { shape: 'soft', cheeks: 0.5, chub: 0.2, jowl: 0.3, rest: 'smile', eyes: 'gentle', eyeSize: 0.97, brows: 'arch', browSize: 0.95, browY: 0.15, nose: 'long', noseSize: 0.45, mouth: 'wide', lashes: 0.6, blush: 0.58, creases: 0.45, brow: '#4a3734' },
+    hair: { style: 'lowbun', color: '#5c4744', color2: '#c4b4b0', tie: '#2f9aa0' },
+    body: { skin: SKIN.warm, height: 1.67, weight: 0.6, shoulders: 0.6, age: 58 },
+    wear: {
+      hat: { id: 'kerchief', colors: { main: '#2f9aa0', dot: '#ffd56b' } },
+      top: { id: 'checkshirt', colors: { main: '#e2a23c', pale: '#f0c878', cream: '#fff3e2', apron: '#a4482e', trim: '#c4623e' } },
+      bottom: { id: 'slacks', colors: { main: '#3a4a6e' } },
+      shoes: shoe('#c4623e'),
+      extra: [],
+    },
+  },
+}; // prettier-ignore
 /** who else is about: they talk, and cheer */
 export const OTHERS = [
   {
@@ -256,6 +296,7 @@ export const OTHERS = [
   },
 ];
 export const FOLK = {
+  riplord: RIPLORD,
   spot: 'main',
   bowl: true,
   cast: [],
@@ -277,8 +318,8 @@ export const FOLK = {
       ['terrace-look', 'idle', 22],
     ],
     'anatolia-4': [
-      ['wheel', 'play', 150], // at his wheel, both hands in the clay
-      ['potter', 'keep', 34],
+      ['pots-look', 'tidy', 90], // turns the bowls round, so that the sun gets at both sides
+      ['potter', 'peer', 34], // and looks how the Usta does it
     ],
     'anatolia-5': [
       ['doves', 'idle', 70],
@@ -303,7 +344,7 @@ export const FOLK = {
     'anatolia-marta': [
       ['watch-3', 'watch', 80],
       ['bowl-sofa-2', 'eatsit', 70],
-      ['pots-look', 'peer', 26],
+      ['terrace-look', 'peer', 26],
     ],
     'anatolia-nia': [
       ['rug', 'floor', 110],

@@ -4,7 +4,9 @@ import { lin } from '../../../map/shape.js';
 import { whole, lump, soft, patch } from '../kit/pets.js';
 import { COATS, SHAPE } from './balloon.js';
 import { glassLamp } from './things.js';
-import { DOVES, G, HANG, HIDE, POT, ROOM_IN, Y } from './plan.js';
+import { DOVES, G, HANG, HIDE, ROOM_IN, Y } from './plan.js';
+import { secrets } from './secrets.js';
+import { some } from '../kit/sound.js';
 const { sin, cos, abs, max, min, exp, PI } = Math;
 /** over the valley: [x, z, height, radius, coat]. They go up slowly all the time, as if it were always the same first quarter of an hour */
 const SKYFUL = [
@@ -106,7 +108,7 @@ export function life(L) {
   const [bx, by, bz] = G.balloon.at,
     fires = [[bx, by + 2.72, bz], [HANG.x, HANG.y + 2.72, HANG.z]].map((p, i) => ({ m: L.put(flame, p), on: 0, next: 5 + i * 4 })), // prettier-ignore
     burn = (f, s = 2.4) => (f.on = s);
-  L.touch('burner', 'Pull the burner', [bx - 0.75, by + 1.25, bz - 0.5], 1.25, () => burn(fires[0], 3.2));
+  L.touch('burner', 'Pull the burner', [bx + 0.55, by + 1.25, bz - 0.95], 1.0, () => burn(fires[0], 3.2));
   L.each((dt, t) => {
     for (const f of fires) {
       if ((f.next -= dt) < 0) burn(f), (f.next = 11 + 9 * abs(sin(t)));
@@ -115,22 +117,8 @@ export function life(L) {
       if (f.on) f.m.scale.set(1 + 0.12 * sin(t * 37), min(1, f.on * 2.5) * (1.25 + 0.2 * sin(t * 29)), 1 + 0.12 * cos(t * 33)); // prettier-ignore
     }
   });
-  // ---- the potter's wheel: a pot that is never quite finished
-  const W = [(POT.x0 + POT.x1) / 2 + 0.3, Y.g + 0.685, -7.75],
-    pot = L.put((out) => {
-      out.lathe([0, 0, 0], [[0.1, 0], [0.17, 0.09], [0.16, 0.2], [0.1, 0.27], [0.13, 0.31, '#e08a66'], [0.09, 0.3, '#8a4a40'], [0, 0.28, '#8a4a40']], { m: 'prop', c: '#cf7452', s: null, seg: 16 }); // prettier-ignore
-      // the mark of a thumb, and a line of white clay: one sees that it turns
-      for (let i = 0; i < 7; i++) { const a = (i / 7) * 2 * PI; out.ball([sin(a) * 0.168, 0.12, cos(a) * 0.168], 0.017, { m: 'prop', c: i ? '#fff1d6' : '#3f6aa3', s: null, seg: 6, rings: 4 }); } // prettier-ignore
-    }, W); // prettier-ignore
-  let wheel = 2;
-  L.touch('wheel', 'Spin the wheel', [W[0], W[1], W[2]], 1.35, () => ((wheel = 16), L.play('tops', W, 9, 0.8)));
-  L.each((dt, t) => {
-    wheel = max(1.5, wheel - dt * 2.4);
-    pot.rotation.y += dt * wheel;
-    // wet clay goes up and down under two hands
-    const k = wheel > 3 ? 0.1 * sin(t * 2.1) * min(1, (wheel - 3) / 4) : 0;
-    pot.scale.set(1 - k * 0.6, 1 + k, 1 - k * 0.6);
-  });
+  // ---- what is hidden here, and the clay on the Riplord's wheel
+  secrets(L, flame);
   // ---- the large lamp in the room: push it, and its colours swing
   const A = [(ROOM_IN.x0 + ROOM_IN.x1) / 2, ROOM_IN.h - 0.06, ROOM_IN.z0 + 2.35],
     lamp = L.put((out) => glassLamp(out, 0, 0, 0, 0.27, ['#e8485a', '#4fc0bc', '#ffb347', '#6f7fe0'], 0.3), A),
@@ -193,7 +181,7 @@ export function life(L) {
   );
   // small things far away are not drawn at all: nobody can see a cat of ten dots
   const near = (o, r) => L.each(() => { const e = L.me(); o.visible = !e || (e.x - o.position.x) ** 2 + (e.z - o.position.z) ** 2 < (o.visible ? r + 1 : r) ** 2; }); // prettier-ignore
-  near(cat.m, 17), near(cat2.m, 17), near(pot, 19);
+  near(cat.m, 17), near(cat2.m, 17);
   // ---- pigeons: on the roofs of their houses, and on the bowl's terrace
   DOVES.forEach(([x, z, y], i) => i % 2 || L.flock({ at: [x, z], r: 0.62, n: 4, y: y + 0.075, shy: 2.6, c: '#f3ead8', perch: [[-9.9, Y.b + 2.72, -1.2, 2.2, 1.6], [14.6, Y.d + 2.78, -4.3, 3.4, 1.2]] })); // prettier-ignore
   L.flock({ at: [4.7, -2.4], r: 0.9, n: 7, perch: [[3.4, Y.c + 0.5, 6.5, 2.6, 0.1], [0.0, 0.43, -6.62, 3.6, 0.1]] }); // prettier-ignore
@@ -229,5 +217,5 @@ export function life(L) {
     { kind: 'chirp', at: [-0.75, Y.c + 2.4, 12.8], r: 12, vol: 0.7 },
     { kind: 'leaves', at: [16.4, Y.d + 2.4, -2.2], r: 11 },
     { kind: 'leaves', at: [-8.2, 1.4, -13], r: 11 },
-  ]); // prettier-ignore
+  ], { roar: { play: (k) => k.sample('fry', 0.2, some(0.5, 0.6)) } }); // prettier-ignore
 }

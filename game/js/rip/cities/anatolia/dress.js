@@ -339,9 +339,9 @@ export function garden(out) {
   const m = (POT.x0 + POT.x1) / 2;
   out.in(m + 0.3, y, -7.75, 0, (q) => {
     // the wheel, a pot on it that is not finished
-    q.lathe([0, 0, 0], [[0.36, 0], [0.38, 0.07], [0.07, 0.1], [0.06, 0.55], [0.05, 0.6], [0.26, 0.62], [0.27, 0.68, '#f0cda6'], [0, 0.68, '#e2b48c']], W(C.wood2, { seg: 14 })); // prettier-ignore
-    q.hard({ t: 'cyl', c: q.P(0, 0.35, 0), r: 0.36, h: 0.35 }, { s: 'wood' });
-    q.box([0.75, 0.2, 0.05], [0.4, 0.4, 0.34], W(C.wood, { cap: C.madder }));
+    q.lathe([0, 0, 0], [[0.36, 0], [0.38, 0.07], [0.07, 0.1], [0.06, 0.47], [0.05, 0.52], [0.24, 0.54], [0.25, 0.595, '#f0cda6'], [0, 0.595, '#e2b48c']], W(C.wood2, { seg: 14 })); // prettier-ignore
+    q.hard({ t: 'cyl', c: q.P(0, 0.31, 0), r: 0.36, h: 0.31 }, { s: 'wood' });
+    q.box([0.62, 0.2, 0], [0.4, 0.4, 0.34], W(C.wood, { cap: C.madder }));
   });
   out.in(m, y, -7.2, PI, front);
   // what dries in the first sun

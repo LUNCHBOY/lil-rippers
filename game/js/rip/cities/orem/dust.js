@@ -7,6 +7,7 @@ const { min, max, hypot, sin, cos, PI, floor } = Math,
   SECS = 45,
   WIN = 0.86, // so much of the bone has to be free
   SPARE = 3, // scratches it can take
+  FREE = 0.3, // so little sand, and the bone shows there: from then on it has its colour (dig.js), and it counts
   /** what may lie there: thick lines, [x, z, x, z, r] in metres round the middle */
   BONES = [
     // a leg with its three toes
@@ -46,7 +47,7 @@ export class Dust {
     const i = floor(x / CELL + NX / 2),
       j = floor(z / CELL + NZ / 2),
       k = j * NX + i;
-    return i >= 0 && j >= 0 && i < NX && j < NZ && this.bone[k] > 0 && this.sand[k] < 0.12;
+    return i >= 0 && j >= 0 && i < NX && j < NZ && this.bone[k] > 0 && this.sand[k] < FREE;
   }
   /** the brush at x, z for dt seconds. -> 'scratch' when it hurt the bone */
   brush(x, z, dt) {
@@ -62,7 +63,7 @@ export class Dust {
         if (q < 0.062) all++, this.bone[k] > 0 && this.sand[k] < 0.06 && bare++;
       }
     let f = 0;
-    for (let k = 0; k < NX * NZ; k++) if (this.bone[k] && this.sand[k] < 0.12) f++;
+    for (let k = 0; k < NX * NZ; k++) if (this.bone[k] && this.sand[k] < FREE) f++;
     this.free = f / this.n;
     this.sore = all && bare / all > 0.8 ? this.sore + dt : max(0, this.sore - dt * 3);
     if (this.sore < 0.42) return '';
@@ -84,4 +85,4 @@ export class Dust {
     return Math.round(100 * min(1, this.free / WIN)) - this.marks.length * 10;
   }
 }
-export { SECS, WIN, SPARE, NX, NZ, CELL };
+export { SECS, WIN, SPARE, FREE, NX, NZ, CELL };

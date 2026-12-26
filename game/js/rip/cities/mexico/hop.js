@@ -1,15 +1,23 @@
 // Mateo's hopscotch, the rules only. Pure: runs in node (tests/city-mexico.test.mjs).
 // Six rows lie one behind the other, then the half round at the end. Hold, and a chalk foot slides away from you; let go, and you hop to where
-// it is. Never into the row with the stone. There, back again, and there once more with two stones.
+// it is. As soon as it touches the coloured row it counts. Never into the row with the stone. There, back again, and there once more with two stones.
 //
 //   const h = new Hop();   h.press(true | false);   h.step(dt) -> null | 'hop' | 'land' | 'home' | 'miss' | 'over'
 //   h.at     where you stand, in rows: -1 before the first, 6 the half round. In the air it runs from row to row      h.up  0..1 of a hop
 //   h.foot   where the chalk foot is, or null      h.next   the row you want      h.good   let go now and you are in it
+//   BOX, SOLE, middle, half   how large the coloured row and the foot are: the picture is drawn with them, and the rule goes by them
 export const LAST = 6,
   TRIPS = [[1, [2]], [-1, [4, 1]], [1, [0, 3]]], // prettier-ignore
   AIR = 0.38, // seconds a hop takes
-  NEAR = 0.36, // of a row: so far off is still in it
-  REACH = 3.1; // rows. Then the foot comes back
+  FIRST = 0.2, // rows from you: there the foot begins
+  REACH = 3.1, // rows. Then the foot comes back
+  TAP = 0.1; // seconds. Shorter is no hop yet
+export const ROW = 0.46, // metres. stands.js draws it so
+  SOLE = 0.12, // metres from the middle of the foot to its toes
+  BOX = 0.42; // metres, the colour in a row
+/** the coloured row n as it is drawn, in rows: its middle, and from there to its edge. Both ends are lower */
+export const middle = (n) => (n === LAST ? LAST + 0.09 / ROW : n),
+  half = (n) => (n === LAST || n < 0 ? 0.17 : BOX / 2) / ROW;
 const { abs, min, round } = Math;
 export class Hop {
   constructor() {
@@ -39,12 +47,13 @@ export class Hop {
     return 1.9 + this.trip * 0.45;
   }
   get good() {
-    return this.foot !== null && abs(this.foot - this.next) < NEAR;
+    return this.foot !== null && abs(this.foot - middle(this.next)) < half(this.next) + SOLE / ROW;
   }
   press(on) {
     if (this.over || this.fly || this.rest > 0) return false;
-    if (on) return (this.foot ??= this.at + this.way * 0.4), true;
+    if (on) return (this.foot ??= this.at + this.way * FIRST), true;
     if (this.foot === null) return false;
+    if (this.held < TAP) return (this.foot = null), (this.held = 0), false;
     const to = this.foot,
       ok = this.good;
     this.fly = { from: this.at, to: ok ? this.next : to, t: 0, ok };
@@ -85,9 +94,9 @@ export class Hop {
     if (this.foot !== null) {
       // away from you, and when it is as far as anybody hops, back again
       this.held += dt;
-      const L = REACH - 0.4,
+      const L = REACH - FIRST,
         k = (this.held * this.speed) % (2 * L);
-      this.foot = this.at + this.way * (0.4 + (k < L ? k : 2 * L - k));
+      this.foot = this.at + this.way * (FIRST + (k < L ? k : 2 * L - k));
     }
     return null;
   }

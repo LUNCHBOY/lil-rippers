@@ -55,7 +55,7 @@ export class Hands {
     this.out = { b: 0, mx: 0, mz: 0 };
     this.run = { x: 0, z: 0, on: false, far: false };
     this.act = { mx: 0, mz: 0, x: 0, y: 0, dx: 0, dy: 0, held: false, hit: false, let: false, use: false, jump: false, slide: false, sprint: false, device: this.device }; // prettier-ignore
-    this.game = this.mouse = this.finger = this.tap = this.button = this.wasHeld = false;
+    this.game = this.mouse = this.finger = this.tap = this.loose = this.button = this.wasHeld = false;
     this.mine = view; // whose view it is. In a game somebody else catches what turns it
     this.catcher = {
       turn: (x, y) => ((this.act.sx += x * T.look.mouse), (this.act.sy += y * T.look.mouse)),
@@ -97,6 +97,7 @@ export class Hands {
     on('keyup', (e) => {
       const b = this.beat;
       this.down.delete(e.code);
+      this.gone();
       b.n = 0; // letting go of one key can stop another from repeating
       if (e.code === b.code) b.due = 0;
       // it was held all the time and only did not repeat: here silence means nothing, so never ask again
@@ -107,7 +108,7 @@ export class Hands {
     });
     const drop = () => this.down.clear();
     for (const t of ['mousedown', 'mouseup']) on(t, () => this.doubt());
-    on('mouseup', () => (this.mouse = false));
+    on('mouseup', () => ((this.mouse = false), this.gone()));
     on('blur', drop);
     on('visibilitychange', drop, document);
     on('mousemove', (e) => {
@@ -209,7 +210,8 @@ export class Hands {
       // the first finger on the glass: whatever we still believe to be held has been let go without anybody telling us
       if (e.isPrimary) up(go), up(look);
       const b = e.target.closest?.('button,.tap');
-      if (b && b !== jump) return;
+      // in a game its one line, "Hold, then let go", is where a thumb goes first: that is the button too
+      if (b && b !== jump && !(this.game && b.matches('.tap'))) return;
       e.preventDefault();
       if (e.clientX < innerWidth * 0.45 && !go && !b) {
         go = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -262,7 +264,7 @@ export class Hands {
         pad.classList.remove('on');
         base.style.transform = nub.style.transform = '';
       }
-      if (look?.id === id) (look = null), (this.finger = false);
+      if (look?.id === id) (look = null), (this.finger = false), this.gone();
     };
     for (const [t, f] of [
       ['pointerdown', start],
@@ -304,14 +306,23 @@ export class Hands {
     this.wasHeld = true;
     this.tap = false;
   }
+  /** the one button, by keys, mouse or thumb: is it down? */
+  one() {
+    const k = this.down;
+    return k.has('KeyE') || k.has('Enter') || k.has('Space') || (this.game && (this.mouse || this.finger));
+  }
+  /** something was let go. Pressed again before the next picture it would look as if it had been held all the time */
+  gone() {
+    if (!this.one()) this.loose = true;
+  }
   /** the same hands, for a game or for something that is steered */
   tell(o) {
     const a = this.act,
-      k = this.down,
       live = this.live,
-      one =
-        k.has('KeyE') || k.has('Enter') || k.has('Space') || this.button || (this.game && (this.mouse || this.finger)),
-      held = live && !!(one || this.tap || o.held);
+      one = this.one() || this.button,
+      // let go and pressed again between two pictures: this one sees that it was let go, the next one the new press
+      again = this.wasHeld && this.tap && this.loose && one,
+      held = live && !again && !!(one || this.tap || o.held);
     a.mx = a.x = o.mx;
     a.mz = a.y = o.mz;
     a.dx = a.sx;
@@ -326,7 +337,8 @@ export class Hands {
     a.sprint = !!(o.b & BTN.SPRINT);
     a.device = this.device;
     this.wasHeld = held;
-    this.tap = false;
+    this.tap = again;
+    this.loose = false;
     return a;
   }
   read(dt) {

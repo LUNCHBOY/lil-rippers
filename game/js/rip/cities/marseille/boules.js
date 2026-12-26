@@ -1,96 +1,11 @@
-// Boules on the square. Three throws: hold and a ring runs out along the ground, let go and the ball flies there, and rolls on a little. As in the real
-// game what counts is how many of yours lie nearer to the small one than the best of the other side. Bachir has already thrown, and well.
-// Balls knock each other about, and the small one too. Numbers without a page are in Field, tests/city-marseille.test.mjs throws a few.
+// Boules on the square. Three throws: hold and a ring runs out along the ground, let go and the ball comes to lie there: it lands before it and rolls
+// the rest, unless it meets another one. As in the real game what counts is how many of yours lie nearer to the small one than the best of the other
+// side. Bachir has already thrown, and well. Balls knock each other about, and the small one too. The numbers are in field.js
 import { THREE } from '../../../render.js';
 import { PITCH, UP } from './plan.js';
 import { PLAY } from './hidden.js';
+import { Field, R, SMALL, FILL, reach } from './field.js';
 const { sin, cos, PI, hypot, min, max, abs } = Math;
-export const R = 0.085, // a ball, a little larger than life so that one sees it
-  SMALL = 0.045;
-const DRAG = 1.7, // metres a second lost every second on gravel
-  NEAR = 1.6, // the shortest throw, metres
-  FAR = 8.0,
-  FILL = 1.5; // seconds until the ring is at the far end
-export const reach = (p) => NEAR + (FAR - NEAR) * p;
-/** the pitch from above: x across, z along, both as in the place */
-export class Field {
-  constructor(rnd = Math.random) {
-    const z = PLAY.z - 5 - rnd() * 1.1,
-      x = PITCH.x + (rnd() - 0.5) * 1.9,
-      a = rnd() * 2 * PI;
-    this.small = { x, z, vx: 0, vz: 0, r: SMALL, m: 0.12 };
-    /** Bachir's: one well placed, one a little long */
-    this.his = [[0.46, a], [0.85, a + 2.2]].map(([d, t]) => ({ x: x + sin(t) * d, z: z + cos(t) * d, vx: 0, vz: 0, r: R, m: 1 })); // prettier-ignore
-    this.mine = [];
-    this.fly = null;
-    this.hits = 0;
-  }
-  /** p 0..1 how far, a: radians to the right */
-  throw(p, a = 0) {
-    const d = reach(p),
-      long = 0.5 + d * 0.065,
-      b = { x: PLAY.x, z: PLAY.z, vx: 0, vz: 0, r: R, m: 1 };
-    this.fly = { b, t: 0, long, d, sx: sin(a), sz: -cos(a), v: (d / long) * 0.3, top: 0.55 + d * 0.13 };
-    return this.fly;
-  }
-  /** true while something moves */
-  step(dt) {
-    const f = this.fly;
-    let moving = !!f;
-    if (f) {
-      f.t += dt;
-      const k = min(1, f.t / f.long);
-      f.b.x = PLAY.x + f.sx * f.d * k;
-      f.b.z = PLAY.z + f.sz * f.d * k;
-      f.y = 0.95 * (1 - k) + R * k + 4 * f.top * k * (1 - k);
-      if (k === 1) {
-        f.b.vx = f.sx * f.v;
-        f.b.vz = f.sz * f.v;
-        this.mine.push(f.b);
-        this.fly = null;
-        this.landed = true;
-      }
-    }
-    const all = [this.small, ...this.his, ...this.mine];
-    for (const b of all) {
-      const v = hypot(b.vx, b.vz);
-      if (!v) continue;
-      moving = true;
-      const w = max(0, v - DRAG * dt) / v;
-      b.x += b.vx * dt;
-      b.z += b.vz * dt;
-      b.vx *= w;
-      b.vz *= w;
-      // the planks round the pitch
-      const s = PITCH.w / 2 - 0.12 - b.r;
-      if (abs(b.x - PITCH.x) > s) (b.x = PITCH.x + s * Math.sign(b.x - PITCH.x)), (b.vx *= -0.35);
-      if (b.z < PITCH.z0 + 0.12 + b.r) (b.z = PITCH.z0 + 0.12 + b.r), (b.vz *= -0.35);
-    }
-    for (let i = 0; i < all.length; i++)
-      for (let j = i + 1; j < all.length; j++) {
-        const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1e-6, o = a.r + b.r - d; // prettier-ignore
-        if (o <= 0) continue;
-        const nx = dx / d, nz = dz / d, M = a.m + b.m, v = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; // prettier-ignore
-        (a.x -= (nx * o * b.m) / M),
-          (a.z -= (nz * o * b.m) / M),
-          (b.x += (nx * o * a.m) / M),
-          (b.z += (nz * o * a.m) / M);
-        if (v <= 0) continue;
-        const q = (1.75 * v) / M;
-        (a.vx -= q * b.m * nx), (a.vz -= q * b.m * nz), (b.vx += q * a.m * nx), (b.vz += q * a.m * nz);
-        if (v > 0.25) this.hits++;
-      }
-    return moving;
-  }
-  away(b) {
-    return hypot(b.x - this.small.x, b.z - this.small.z);
-  }
-  /** how many of yours lie nearer than his best */
-  points() {
-    const best = min(...this.his.map((b) => this.away(b)));
-    return this.mine.filter((b) => this.away(b) < best).length;
-  }
-}
 const steel = (c, line) => {
   const g = new THREE.SphereGeometry(R, 20, 14),
     n = g.attributes.position.count,
@@ -125,7 +40,8 @@ export function boules(L, api, rest) {
   let pose = api.pose('boules', { wind: 0 }),
     p = 0,
     up = 1,
-    a = 0,
+    a = F.to, // one looks at the small one. Whoever wants to go round something turns
+    free = false, // what is held from before does not count
     hold = false,
     wait = 0,
     state = 'aim',
@@ -171,7 +87,9 @@ export function boules(L, api, rest) {
       const h = api.hands;
       if (state === 'aim' && !api.over) {
         a = max(-0.32, min(0.32, a + h.dx * 0.35 + h.mx * dt * 0.35));
-        if (h.hit) (hold = true), (p = 0), (up = 1);
+        // whoever presses while the last one still rolls has not pressed for nothing
+        if (!h.held) free = true;
+        if (h.hit || (h.held && free && !hold)) (hold = true), (p = 0), (up = 1);
         if (hold) {
           p += (up * dt) / FILL;
           if (p > 1) (p = 1), (up = -1);
@@ -214,7 +132,7 @@ export function boules(L, api, rest) {
           state = 'end';
           over(0.2);
           api.done(best >= 1, best);
-        } else (state = 'aim'), (p = 0), behind(0.5);
+        } else (state = 'aim'), (p = 0), (a = F.to), behind(0.5);
       }
       lay(dt);
     },

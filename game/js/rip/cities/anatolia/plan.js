@@ -31,6 +31,9 @@ export const NICHE = { x: 3.55, w: 2.0, h: 2.35, d: 1.3 };
 export const POT = { x0: -13.6, x1: -9.2, d: 3.6, h: 2.6 };
 /** the tall rock, and the one with a roof to sit on */
 export const T1 = { x: -17.6, z: -2 };
+/** steps cut into the tall rock, from its ledge to its top: [from, to, height], degrees round the rock. Its top: where one stands */
+export const UP = [[137, 166, 8.8], [103, 130, 10.1], [73, 97, 11.2], [42, 66, 12.15]]; // prettier-ignore
+export const TOP = [-16.5, 13.0, -2.7];
 export const T2 = { x: -15.4, z: 9.1, r: 2.35 };
 /** the balloon that hangs on two ropes over the garden: the middle of its basket's floor. Its ropes: from the ledge of the tall rock, down to the arrival */
 export const HANG = { x: -3, y: 4.9, z: -11 };
@@ -76,7 +79,7 @@ export const SEATS = [
   seat('bowl-sofa-3', 'sofa', -6.78, -3.5, PI / 2, Y.a),
   seat('rug', 'rug', -3.3, 3.25, atan2(3.3, -3.25), Y.a, 0),
   seat('rug-2', 'rug', 3.05, -3.4, atan2(-3.05, 3.4), Y.a, 0),
-  seat('wheel', 'wheel', -10.36, -7.72, -PI / 2, Y.g, 0.4),
+  seat('wheel', 'wheel', -10.53, -7.75, -PI / 2, Y.g, 0.42),
   seat('bowl-sofa-2', 'sofa', 8.32, -4.6, -PI / 2, Y.a),
   seat('lamp-sofa', 'sofa', -4.9, 9.5, PI / 2, Y.a),
   seat('breakfast-seat', 'table', -10.68, -3.9, PI / 2, Y.b, 0.47),
@@ -88,6 +91,7 @@ export const STANDS = [
   S('bowl-b', 'bowl', 2, 0, -PI / 2),
   S('watch-1', 'watch', -1.45, -2.2, 0.55),
   S('hero', 'hero', 0, -2.5, 0),
+  S('riplord', 'riplord', 0, 2.45, PI),
   S('watch-3', 'watch', 1.45, -2.2, -0.55),
   S('watch-4', 'watch', -1.5, 2.2, PI - 0.55),
   S('watch-5', 'watch', 1.5, 2.2, PI + 0.55),

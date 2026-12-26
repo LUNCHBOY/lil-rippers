@@ -6,7 +6,7 @@ import { runLine } from '../game/js/rip/cities/kit/line.js';
 import { simOf } from '../game/js/rip/roam/sim.js';
 import { LINES, ROUND } from '../game/js/rip/cities/mexico/lines.js';
 import { SIGNS } from '../game/js/rip/cities/mexico/signs.js';
-import { Hop, TRIPS } from '../game/js/rip/cities/mexico/hop.js';
+import { Hop, TRIPS, LAST, ROW, SOLE, BOX, middle } from '../game/js/rip/cities/mexico/hop.js';
 import { RUN } from '../game/js/rip/cities/mexico/plan.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
@@ -71,3 +71,21 @@ console.log(
   assert(a.h.over && !a.h.miss && a.t < 30 && a.h.trip === TRIPS.length);
   assert(!b.h.over);
 }
+// what one sees is what counts: let go at any moment, on every row of every trip. Where the chalk foot touches the colour as it is drawn, one is in
+let some = 0;
+for (let trip = 0; trip < TRIPS.length; trip++)
+  for (let at = -1; at <= LAST; at++)
+    for (let hold = 0.12; hold < 4; hold += 0.02) {
+      const h = new Hop();
+      Object.assign(h, { trip, at });
+      if (h.stones.includes(at) || at === (h.way > 0 ? LAST : -1)) continue;
+      h.press(true);
+      for (let t = 0; t < hold; t += 1 / 60) h.step(1 / 60);
+      const n = h.next,
+        deep = n === LAST || n < 0 ? 0.34 : BOX, // metres, as secrets.js scales it
+        seen = Math.abs(h.foot - middle(n)) * ROW < deep / 2 + SOLE;
+      h.press(false);
+      assert.equal(h.fly.ok, seen, `trip ${trip}, row ${at}, let go after ${hold.toFixed(2)} s`);
+      some += seen;
+    }
+assert.ok(some > 500);

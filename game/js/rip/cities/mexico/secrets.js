@@ -6,7 +6,7 @@ import { HUE, tone } from '../kit/draw.js';
 import { G, KILN, RUN, SHARDS, WALL } from './plan.js';
 import { tile, shard, GONE, S as TILE } from './tiles.js';
 import { vase } from './garden.js';
-import { Hop, LAST } from './hop.js';
+import { Hop, LAST, ROW as K, SOLE, BOX, middle, half } from './hop.js';
 const { PI, sin, cos, min, max, exp, hypot } = Math,
   GOLD = '#ff9f2e';
 /** from life.js, tiny: [group, x, z, how near one has to be to see it], pets: [group, x, z, seen from, with a shadow from, true] */
@@ -172,8 +172,7 @@ function course(L) {
 }
 
 // ---------- Mateo's hopscotch
-const K = 0.46, // a row, in metres. stands.js draws it so
-  X = 1.6,
+const X = 1.6,
   Z = 13,
   zOf = (r) => Z - K * r;
 function hopscotch(L) {
@@ -188,6 +187,7 @@ function hop(L, api) {
     lay = (g, m, y) => {
       const q = new THREE.Mesh(g.rotateX(-PI / 2), m);
       q.position.y = y;
+      q.renderOrder = root.children.length + 1; // one on the other: the foot is never under the colour
       root.add(q);
       return q;
     },
@@ -206,6 +206,7 @@ function hop(L, api) {
     face = () => (h.way > 0 ? PI : 0);
   let yaw = face(),
     shake = 0,
+    late = false, // the clock has run out. Whoever is in the air then still comes down
     glow = 0;
   const put = () => api.screen.body.put(X, 0, zOf(h.at), yaw);
   const throwing = () => {
@@ -218,14 +219,15 @@ function hop(L, api) {
   // he steps aside and watches. Whoever is away stays away
   folk?.stage?.('mexico-1', { x: X + 0.98, z: zOf(1.2), yaw: -PI / 2 - 0.2 }, 'watch');
   api.camera([X - 2.0, 2.5, zOf(-3.1)], [X + 0.1, 0.5, zOf(2.9)], 47, 0.6);
-  api.time(45);
+  api.time(45, () => (late = true));
   api.score(0);
   api.say('Hold, then let go');
   return {
     h,
     step(dt) {
       const a = api.hands;
-      if (!api.over) {
+      if (late && !h.fly && !api.over) api.done(h.over, h.right);
+      if (!api.over && !late) {
         if (a.hit) h.press(true);
         // whoever still holds after the landing begins the next one at once
         else if (a.held && h.foot === null && h.right + h.miss > 0) h.press(true);
@@ -257,8 +259,8 @@ function hop(L, api) {
       const n = h.next, end = n === LAST || n === -1, wide = n === 3 || n === 5; // prettier-ignore
       glow += ((h.good ? 1 : 0.42) - glow) * (1 - exp(-20 * dt));
       want.visible = !h.over && !h.fly && h.rest <= 0;
-      want.position.set(X, 0.022, zOf(n) - (n === LAST ? 0.09 : 0));
-      want.scale.set(end ? 0.7 : wide ? 0.88 : 0.42, 1, end ? 0.34 : 0.42);
+      want.position.set(X, 0.022, zOf(middle(n)));
+      want.scale.set(end ? 0.7 : wide ? 0.88 : BOX, 1, half(n) * 2 * K);
       want.material.opacity = glow;
       const r = h.foot;
       foot.visible = ring.visible = r !== null;
@@ -291,7 +293,7 @@ function sole() {
   const s = new THREE.Shape(),
     N = 20;
   for (let i = 0; i <= N; i++) {
-    const a = (i / N) * 2 * PI, y = sin(a) * 0.12, w = 0.045 + 0.012 * sin(a) - (Math.abs(y + 0.015) < 0.04 ? 0.008 : 0); // prettier-ignore
+    const a = (i / N) * 2 * PI, y = sin(a) * SOLE, w = 0.045 + 0.012 * sin(a) - (Math.abs(y + 0.015) < 0.04 ? 0.008 : 0); // prettier-ignore
     s[i ? 'lineTo' : 'moveTo'](cos(a) * w, y);
   }
   return new THREE.ShapeGeometry(s);

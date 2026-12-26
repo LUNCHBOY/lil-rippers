@@ -2,7 +2,7 @@
 // The numbers are in dust.js.   dig(L)   the square with its string, and the game
 import { THREE } from '../../../render.js';
 import { G } from './plan.js';
-import { Dust, SECS, NX, NZ, CELL } from './dust.js';
+import { Dust, SECS, FREE, NX, NZ, CELL } from './dust.js';
 const { min, max, sin, cos, PI, floor } = Math;
 /** the square lies in the pit beside the ribs, its long side along them. Whoever brushes kneels at its north end; x along it, z across */
 const [CX, , CZ] = G.at('bones', -1.95, 0.15),
@@ -65,7 +65,7 @@ export function dig(L) {
           for (let q = 0; q < 4; q++) {
             const u = i - (q & 1), v = j - (q >> 1), k = v * NX + u; // prettier-ignore
             if (u < 0 || v < 0 || u >= NX || v >= NZ) continue;
-            (h += D.high(k)), (s += D.sand[k]), (b += D.bone[k] > 0 && D.sand[k] < 0.3 ? 1 : 0), n++;
+            (h += D.high(k)), (s += D.sand[k]), (b += D.bone[k] > 0 && D.sand[k] < FREE ? 1 : 0), n++;
           }
           const k = j * (NX + 1) + i;
           (high[k] = h / n), (sand[k] = s / n), (bony[k] = b / n);

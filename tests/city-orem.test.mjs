@@ -4,7 +4,7 @@ import { check } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/orem/map.js';
 import { LINES } from '../game/js/rip/cities/orem/lines.js';
 import { WEST } from '../game/js/rip/cities/orem/plan.js';
-import { Dust, SECS } from '../game/js/rip/cities/orem/dust.js';
+import { Dust, SECS, FREE } from '../game/js/rip/cities/orem/dust.js';
 import { SIGNS } from '../game/js/rip/cities/orem/signs.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
@@ -35,6 +35,9 @@ const play = (which, turn, careful) => {
     const u = (t / 9) % 1, row = Math.floor(u * 7), k = u * 7 - row, x = (row % 2 ? 1 - 2 * k : 2 * k - 1) * 0.6, z = -0.38 + row * 0.127; // prettier-ignore
     if (careful ? !D.bare(x, z) : 1) careful ? D.brush(x, z, dt) : D.brush(0.1 * Math.sin(t * 3), 0.02, dt);
   }
+  // what shows as bone (dig.js) is what counts, no more and no less
+  const bone = D.sand.filter((s, k) => D.bone[k] > 0 && s < FREE).length;
+  assert.ok(Math.abs(D.free - bone / D.n) < 1e-9);
   return { won: D.won, lost: D.lost, t, free: D.free, marks: D.marks.length };
 };
 for (const which of [0, 1, 2])

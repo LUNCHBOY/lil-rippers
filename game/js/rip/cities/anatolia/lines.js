@@ -69,3 +69,15 @@ export const LINES = {
     ],
   },
 };
+/** how one gets to what is hidden higher up, and the run down to the garden. For roam/secrets/check.js */
+const ROPE = LINES['the rope to the balloon'],
+  at = (a, r) => [-16.55 + Math.sin((a * Math.PI) / 180) * r, -2.6 + Math.cos((a * Math.PI) / 180) * r];
+export const SECRETS = {
+  'anatolia.peak': {
+    way: { from: [-10.95, Y.b, 3.4], go: [...ROPE.go.slice(0, 10), [...at(100, 2.9), Y.r], [...at(122, 2.9), Y.r, 'jump'], [...at(150, 2.8), 8.8], [...at(140, 2.8), 8.8, 'jump'], [...at(118, 2.5), 10.1], [...at(107, 2.5), 10.1, 'jump'], [...at(86, 2.2), 11.2], [...at(77, 2.2), 11.2, 'jump'], [...at(54, 1.9), 12.15, 'jump'], [-16.5, -2.6, 13]] },
+  },
+  'anatolia.tulip': { way: { from: [-10.95, Y.b, 3.4], go: ROPE.go.slice(0, 14) } },
+  'anatolia.run': {
+    line: { by: [], go: [[-4.6, 10.3, Y.c], [3.6, 10.0, Y.c], [6.0, 9.8, null], [10.9, 9.2, Y.d], [11.4, 4.5, Y.d], [9.2, 3.1, null], [6.0, 3.0, 0], [5.0, -2.6, 0], [6.1, -5.6, 0], [6.1, -7.4, null], [4.6, -7.65, null], [0.9, -8.1, Y.g], [-5.8, -9.3, Y.g], [-13.2, -12.7, Y.g]] },
+  },
+}; // prettier-ignore

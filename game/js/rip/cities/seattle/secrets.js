@@ -4,7 +4,8 @@ import { C } from './look.js';
 import { SEA, groundAt as H } from './ground.js';
 import { mushroom, fern, sheet, W } from './trees.js';
 import { HUE } from '../kit/draw.js';
-const { PI, sin, cos, min, max, abs, floor } = Math;
+import { NEED, STONES, MOST, TAP, TIPS, tilt, pull, skips } from './skip.js';
+const { PI, sin, cos, min, max, abs, exp, floor } = Math;
 /** ferry(): sends the boat past, see life.js. drops(at): water flies up */
 export function hidden(L, { ferry, splash }) {
   L.climb('seattle.tree', Q['seattle.tree']);
@@ -106,12 +107,10 @@ function pebble(out) {
   );
 }
 /**
- * Skipping stones. Hold: the arm goes back, and how far the stone will fly goes up and down. All the while the stone in the hand tips from side to
- * side. Let go while it lies flat and the arm is far back, and it runs over the water, over the log boom, out to where the sea is dark.
+ * Skipping stones. Hold: the arm goes back, one looks over the stone in the hand at the water, and it tips from side to side. Let go while it lies
+ * flat and the arm is back, and it runs over the water, over the log boom, out to where the sea is dark. The numbers are in skip.js.
  * Five stones. What counts is the best one: seven skips and more is well done
  */
-const NEED = 7,
-  STONES = 5;
 function stones(api, L, splash) {
   const { root, me } = api,
     [x0, , z0] = [me.x, me.y, me.z],
@@ -122,16 +121,30 @@ function stones(api, L, splash) {
     say = 'Hold, and let go when it lies flat';
   root.add(flying);
   // for whoever plays it without eyes (tools/scenes/seattle-secrets.mjs): how far the arm is back, how flat the stone lies
-  root.userData.stone = () => ({ pull, flat: 1 - min(1, abs(sin(api.t * 3.3))), left, best, ready: !air && wait < 0 });
+  root.userData.stone = () => ({ pull: pull(wind), flat: 1 - abs(tilt(wind)) / TIPS, left, best, ready: !air && wait < 0 });
   flying.visible = false;
   flying.scale.setScalar(2.1);
   held.scale.setScalar(1.6);
-  api.camera([x0 + 1.5, y0 + 2.05, z0 + 3.0], [x0 - 0.9, y0 + 0.25, z0 - 9], 50, 0.6);
+  // from behind, and while one holds close to the hand: how the stone lies is what one has to see
+  // (it looks at a point in the air: with one in the logs the camera believes a wall is before it, and gives up)
+  const FAR = [x0 + 1.5, y0 + 2.05, z0 + 3.0, x0 + 0.42, y0 + 1.24, z0 - 2.4],
+    now = [...FAR],
+    from = { x: FAR[0], y: FAR[1], z: FAR[2] },
+    to = { x: FAR[3], y: FAR[4], z: FAR[5] },
+    eye = (dt) => {
+      const { x, y, z } = held.position,
+        close = wind > TAP && held.parent ? [x + 0.1, y + 0.3, z + 1.05, x - 0.02, y + 0.06, z - 0.6] : FAR,
+        k = 1 - exp(-dt * (close === FAR ? 5 : 7));
+      for (let i = 0; i < 6; i++) now[i] += (close[i] - now[i]) * k;
+      [from.x, from.y, from.z, to.x, to.y, to.z] = now;
+    };
+  api.camera(() => from, () => to, 50, 0.6);
   let d = null,
     left = STONES,
     best = 0,
-    wind = 0,
-    pull = 0,
+    wind = 0, // seconds one has held
+    free = false, // the press that began the game is over
+    late = false, // the clock has run out: the stone that is on its way still counts
     aim = 0,
     air = null,
     wait = 0.5,
@@ -140,40 +153,38 @@ function stones(api, L, splash) {
   pose();
   api.say(say);
   api.score(0);
-  api.time(50, () => api.done(best >= NEED, best));
-  const lies = (t) => sin(t * 3.3) * 0.62, // how the stone tips
-    ringAt = (x, z, k) => { const r = rings[n++ % rings.length]; r.t = 0; r.k = k; r.m.position.set(x, SEA + 0.05, z); r.m.visible = true; }; // prettier-ignore
+  api.time(50, () => (late = true));
+  const ringAt = (x, z, k) => { const r = rings[n++ % rings.length]; r.t = 0; r.k = k; r.m.position.set(x, SEA + 0.05, z); r.m.visible = true; }; // prettier-ignore
   return {
     step(dt) {
       const h = api.hands;
+      if (!h.held) free = true;
+      eye(dt);
       for (const r of rings) if (r.t < 1.5) (r.t += dt), r.m.scale.setScalar(r.k * (0.3 + 1.5 * r.t)), (r.m.visible = r.t < 1.5); // prettier-ignore
+      if (late && !air && !api.over) api.done(best >= NEED, best);
       if (api.over && !air) return;
       aim = max(-0.5, min(0.5, aim + h.mx * dt * 0.7 + (h.dx || 0) * 0.5));
       wait -= dt;
       if (!air && wait < 0 && left > 0) {
-        if (h.held) {
-          wind += dt;
-          pull = 0.5 - 0.5 * cos(min(wind, 9) * 2.1);
-        } else if (wind > 0.12) {
-          const flat = 1 - min(1, abs(lies(api.t)) / 0.62),
-            good = pull * (0.35 + 0.65 * flat);
+        if (h.held && free) wind += dt;
+        else if (wind > TAP) {
           air = {
             k: -1,
             t: 0,
-            count: max(1, Math.round(1 + good * 9.4)),
+            count: skips(wind),
             x: x0,
             z: z0 - 0.4,
             y: y0 + 0.75,
             go: 0.16,
-            tilt: lies(api.t),
+            tilt: tilt(wind),
           };
           d?.let?.();
           left--;
           wind = 0;
           api.sound('whoosh', 'wings');
         } else wind = 0;
-        if (d) d.with.wind = wind > 0 ? 0.25 + 0.75 * pull : 0;
-        held.rotation.set(0.15, 0, wind > 0 || !air ? lies(api.t) : 0);
+        if (d) d.with.wind = wind > 0 ? 0.25 + 0.75 * pull(wind) : 0;
+        held.rotation.set(0.15, 0, air ? air.tilt : tilt(wind));
       }
       if (!air) return;
       if (air.go > 0) {
@@ -205,7 +216,7 @@ function stones(api, L, splash) {
         air = null;
         wait = 0.45;
         held.visible = true;
-        if (left <= 0 || best >= 10) return api.done(best >= NEED, best);
+        if (left <= 0 || best >= MOST) return api.done(best >= NEED, best);
         pose();
         api.say(best ? `${left} left. Flat ones are best` : say);
       } else {

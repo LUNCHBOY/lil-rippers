@@ -105,14 +105,14 @@ export default async ({ page, shot, wait, log }) => {
       await shot('s-boules');
       for (let n = 0; n < 3; n++) {
         const r = await page.eval(async (n) => {
-          const B = await import('/js/rip/cities/marseille/boules.js'), F = M.game().field, S = F.small, { PLAY } = M.H; // prettier-ignore
-          // aims with the keys, as an eye would, and lets go a little early: the ball rolls on
+          const B = await import('/js/rip/cities/marseille/field.js'), F = M.game().field, S = F.small, { PLAY } = M.H; // prettier-ignore
+          // aims with the keys, as an eye would, and lets go when the ring is at the small one
           const want = Math.atan2(S.x - PLAY.x, PLAY.z - S.z), d = Math.hypot(S.x - PLAY.x, PLAY.z - S.z); // prettier-ignore
           const q = M.game();
           await M.run(2, () => { const e = want - q.a; M.key('KeyD', e > 0.012), M.key('KeyA', e < -0.012); return Math.abs(e) < 0.012; }); // prettier-ignore
           M.up();
           M.key('KeyE', true);
-          await M.run(2.5, () => B.reach(q.p) * 1.045 + 0.12 > d + (n - 1) * 0.1);
+          await M.run(2.5, () => B.reach(q.p) + 0.12 > d + (n - 1) * 0.1);
           M.key('KeyE', false);
           await M.run(0.7);
           return `aim ${q.a.toFixed(2)} for ${want.toFixed(2)}`;
