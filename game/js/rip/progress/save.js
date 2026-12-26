@@ -26,7 +26,7 @@ import {
   strengthOf,
 } from '../parts/catalogue.js';
 import { TOP, isRow, levelOf, prize, toImprove } from '../parts/strength.js';
-import { WAYS, nextOne, through, wayOf } from './regions.js';
+import { WAYS, through, wayOf } from './regions.js';
 import { ACHIEVEMENTS, BIG, comeback } from './achievements.js';
 import { DREAMS } from './dreams.js';
 import { CUPS } from '../cup/cups.js';
@@ -475,16 +475,16 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   save.wear = (r, slot, id) => ({ ...r, [slot]: id, ...(GEAR[slot] && { steps: { ...r.steps, [slot]: data.steps[slot][id] || 0 } }) }); // prettier-ignore
   /** a copy with one more improvement there */
   save.better = (r, slot) => ({ ...r, steps: { ...r.steps, [slot]: (r.steps?.[slot] || 0) + 1 } });
-  /** how far a part has been improved, and what stops the next time: '' nothing, 'missing' 'top' 'region' 'coins' */
+  /** how far a part has been improved, and what stops the next time: '' nothing, 'missing' 'top' 'coins' */
   save.step = (slot, id) => {
     const p = GEAR[slot] && part(slot, id);
-    if (!p || p.boss) return { step: 0, of: 0, level: 0, price: 0, why: 'missing', region: '' };
+    if (!p || p.boss) return { step: 0, of: 0, level: 0, price: 0, why: 'missing' };
     const step = data.steps[slot][id] || 0,
       level = levelOf(p.step, step),
       top = level >= TOP,
       price = top ? 0 : toImprove(level + 1),
-      why = !save.owned(slot, id) ? 'missing' : top ? 'top' : level >= through(data) ? 'region' : data.coins < price ? 'coins' : ''; // prettier-ignore
-    return { step, of: TOP - p.step, level, price, why, region: why === 'region' ? nextOne(data) : '' };
+      why = !save.owned(slot, id) ? 'missing' : top ? 'top' : data.coins < price ? 'coins' : ''; // prettier-ignore
+    return { step, of: TOP - p.step, level, price, why };
   };
 
   // ---- changing

@@ -10,7 +10,6 @@ import { trail } from '../fx/trails.js';
 import { gauge, might, pips, rise } from './strength.js';
 import { studs } from './studs.js';
 import { PARTS, RipperMesh, part, partMesh, partThumb, play, save, strengthOf } from './deps.js'; // prettier-ignore
-import { region } from '../tour/cities.js';
 import { CORD, SLOTS, bondLevel } from '../words.js';
 import { clamp, damp } from '../../util.js';
 
@@ -141,14 +140,14 @@ export default (app) => {
       name.replaceChildren(el('b', {}, p.name), ' ', p.line || '', by ? el('i', {}, ` On ${by.name}.`) : ''); // prettier-ignore
       // what is worn can get better, what is not can be fitted: one place for the button, whichever it is
       const q = now === mine ? S.step(slot, now) : null,
-        shut = q && ['top', 'region', 'missing'].includes(q.why),
+        shut = q && ['top', 'missing'].includes(q.why),
         lv = S.step(slot, now);
-      name.append(lv.of ? pips(lv.level, lv.level - lv.step + lv.of, S.through()) : '');
+      name.append(lv.of ? pips(lv.level, lv.level - lv.step + lv.of) : '');
       info.replaceChildren(['cord', 'core'].includes(slot) ? '' : now !== mine ? gauge(S.wear(r, slot, now), r) : q && !shut ? gauge(S.better(r, slot), r) : gauge(r)); // prettier-ignore
       if (q) {
         up.classList.toggle('poor', q.why === 'coins');
         up.replaceChildren('Upgrade ', made(`<span class="money">${coin()}<b>${q.price}</b></span>`));
-        cost.replaceChildren(shut ? el('b', {}, q.why === 'missing' ? '' : q.why === 'top' ? 'As good as it gets' : `Get through ${(region(q.region)?.name || 'the next region').replace(/^The /, 'the ')} first`) : q.why === 'coins' ? el('b', {}, `${q.price - S.data.coins} short`) : purse(S.data.coins)); // prettier-ignore
+        cost.replaceChildren(shut ? el('b', {}, q.why === 'top' ? 'As good as it gets' : '') : q.why === 'coins' ? el('b', {}, `${q.price - S.data.coins} short`) : purse(S.data.coins)); // prettier-ignore
       }
       const want = q && !shut ? [up, cost] : q ? [cost] : [fit],
         had = act.contains(document.activeElement) && document.activeElement;

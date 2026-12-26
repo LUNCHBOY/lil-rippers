@@ -1,9 +1,8 @@
-// What a save says about the regions: which one has got through, what opens a part, how far one can improve. Plain functions of the data, they
+// What a save says about the regions: which one has got through, what opens a part. Plain functions of the data, they
 // change nothing. The numbers are in parts/strength.js. Runs in node.
 //
 //   isThrough(data, id)     a city with its stamp, the alley when three of its people are beaten
-//   through(data)           how many: the highest level one can improve a part to
-//   nextOne(data)           the first region one has not got through, or ''
+//   through(data)           number of completed regions
 //   wayOf(part, data)       { region, by, have, need, line, open } or null: nothing has to be done for it
 import { part } from '../parts/catalogue.js';
 import { NEED, REGIONS } from '../parts/strength.js';
@@ -20,7 +19,6 @@ const city = (data, id) => data.tour?.cities?.[id],
   beaten = (data, id) => won(data, id).size;
 export const isThrough = (data, id) => (id === 'alley' ? beaten(data, id) >= NEED.people : !!city(data, id)?.done);
 export const through = (data) => REGIONS.filter((r) => isThrough(data, r.id)).length;
-export const nextOne = (data) => REGIONS.find((r) => !isThrough(data, r.id))?.id || '';
 const LINE = {
     people: `Beat ${NEED.people} people there`,
     secrets: `Find ${NEED.secrets} secrets there`,

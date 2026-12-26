@@ -88,19 +88,30 @@ const begin = () => {
   },
   pass = (s, id) => (s.data.tour.cities[id] = { been: 1, beat: { a: 1, b: 1, c: 1 }, found: 0, done: 1 });
 {
+  for (const slot of GEAR) {
+    const fresh = begin(), id = fresh.active()[slot];
+    for (let level = 1; level <= TOP; level++) {
+      fresh.data.coins = toImprove(level);
+      assert.equal(fresh.improve(slot, id).ok, true, slot);
+      assert.equal(fresh.data.coins, 0);
+    }
+    assert.equal(fresh.step(slot, id).why, 'top');
+    assert.equal(fresh.through(), 0);
+  }
   const s = begin(),
     r = s.active(),
     ask = () => s.step('crown', 'trio');
-  assert.deepEqual(ask(), { step: 0, of: TOP, level: 0, price: toImprove(1), why: 'region', region: 'alley' });
-  assert.equal(s.improve('crown', 'trio').ok, false);
-  pass(s, 'alley');
-  s.data.coins = 0;
+  assert.equal(s.through(), 0);
+  assert.deepEqual(ask(), { step: 0, of: TOP, level: 0, price: toImprove(1), why: '' });
+  s.data.coins = toImprove(1) - 1;
   assert.equal(ask().why, 'coins');
+  assert.deepEqual(s.improve('crown', 'trio'), { ok: false, why: 'coins', step: 0, level: 0 });
+  assert.equal(s.data.coins, toImprove(1) - 1);
   s.data.coins = 1e5;
   const what = strengthOf(s.better(r, 'crown'));
   assert.deepEqual(s.improve('crown', 'trio'), { ok: true, why: '', step: 1, level: 1 });
   assert.deepEqual([strengthOf(r), what, s.data.coins, r.steps.crown], [164, 164, 1e5 - toImprove(1), 1]);
-  assert.deepEqual([ask().why, ask().region], ['region', 'mexico']);
+  assert.equal(ask().why, '');
   // it is the kind of part that is better, wherever it is worn, and it waits while something else is worn
   s.gift('core', 'crab');
   assert.equal(s.data.rippers[1].steps.crown, 1);
@@ -113,9 +124,11 @@ const begin = () => {
   assert.equal(s.step('crown', 'saw').why, 'missing');
   assert.deepEqual([s.step('core', 'cat').why, s.step('cord', 'zip').why, s.improve('crown', 'boss_alley').ok, s.improve('__proto__', 'x').ok], ['missing', 'missing', false, false]); // prettier-ignore
   // to the very end, and no further. A favourite from the first day is as strong as the newest one
+  while (s.improve('crown', 'trio').ok);
+  assert.equal(s.through(), 0);
+  pass(s, 'alley');
   for (const id of CITIES) pass(s, id);
   assert.equal(s.through(), TOP);
-  while (s.improve('crown', 'trio').ok);
   assert.deepEqual([ask().step, ask().level, ask().why, ask().price], [TOP, TOP, 'top', 0]);
   assert.equal(strengthOf(s.wear(r, 'crown', 'trio')), strengthOf(s.wear(r, 'crown', partsOf(REGIONS.at(-1).id).find((p) => p.slot === 'crown').id))); // prettier-ignore
   // saved and read again, and nobody can write themselves stronger than the top

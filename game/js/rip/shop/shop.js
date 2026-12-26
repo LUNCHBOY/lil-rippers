@@ -333,7 +333,7 @@ export default (app) => {
       );
       // how good it is, in studs, and where it is from
       const lv = S.step(p.slot, p.id);
-      if (lv.of) n.push(el('p.lvl', {}, pips(lv.level, lv.level - lv.step + lv.of, S.through()), p.step && p.region ? el('span', {}, region(p.region)?.name || '') : '')); // prettier-ignore
+      if (lv.of) n.push(el('p.lvl', {}, pips(lv.level, lv.level - lv.step + lv.of), p.step && p.region ? el('span', {}, region(p.region)?.name || '') : '')); // prettier-ignore
       if (p.slot === 'core')
         n.push(
           from(`<dl class="moves"><dt>Trait</dt><dd>${esc(p.trait.name)}</dd><dt>Special</dt><dd>${esc(p.special.name)}</dd><dt>Full special</dt><dd>${esc(p.signature.name)}</dd></dl>`), // prettier-ignore
