@@ -108,10 +108,10 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
     const none = all.length === 0;
     node.classList.toggle('none', none);
     if (none)
-      list.replaceChildren(el('li.alone', {}, code ? 'Nobody else is here yet.' : 'Play with friends. Open a room and send them the link.')); // prettier-ignore
+      list.replaceChildren(el('li.alone', {}, code ? 'Nobody else is here yet.' : 'Choose Open World to explore together, or join with a code.')); // prettier-ignore
     else list.querySelector('.alone')?.remove();
   }
-  const online = btn(code ? `Room ${code}` : 'Open a room', go(() => app.go('online')), code ? '' : '.hot'); // prettier-ignore
+  const online = btn(code ? `Room ${code}` : 'Play online', go(() => app.go('online')), code ? '' : '.hot'); // prettier-ignore
   foot.append(
     online,
     btn('Back', () => (play('back'), close())),

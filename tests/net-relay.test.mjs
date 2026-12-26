@@ -9,7 +9,7 @@ import { tunnel } from './net-tunnel.mjs';
 const how = process.argv[2];
 if (!how) {
   const all = await Promise.all(
-    ['clean', 'bad', 'flood'].map(
+    ['clean', 'bad', 'flood', 'world'].map(
       (k) =>
         new Promise((r) => {
           const p = spawn(process.execPath, [fileURLToPath(import.meta.url), k], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -50,6 +50,7 @@ globalThis.RTCPeerConnection = class {
   addIceCandidate = async () => {};
   close() {}
 };
+if (how === 'world') delete globalThis.RTCPeerConnection;
 if (how === 'flood') await flood();
 else await duel();
 async function duel() {
@@ -58,8 +59,19 @@ async function duel() {
     { Bot } = await import('../game/js/rip/cup/bot.js'),
     me = (i) => ({ name: 'P' + i, person: 'p0' + (i + 1), ripper: { ...SAMPLES[i], bond: 145 }, cord: 'string' }),
     speed = how === 'clean' ? 3 : 1;
-  const A = await openRoom(me(0)),
-    t0 = performance.now(),
+  const A = await openRoom(me(0));
+  if (how === 'world') {
+    A.choose({ mode: 'world' });
+    const guest = await joinRoom(A.code, me(1));
+    await till(() => guest.who(guest.id), 3000, 'room list after welcome');
+    ok(guest.up?.l.far && guest.doc.mode === 'world', 'open world via relay without peer support');
+    ok(!guest.upNext.length && !A.start(), 'no match waiting');
+    guest.leave();
+    A.leave();
+    await sleep(300);
+    return;
+  }
+  const t0 = performance.now(),
     B = await joinRoom(A.code, me(1)),
     took = performance.now() - t0,
     all = [A, B].map((room, i) => ({ room, i }));

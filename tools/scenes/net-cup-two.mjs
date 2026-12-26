@@ -51,7 +51,7 @@ export default async ({ page, shot, wait, log }) => {
   const card = `[...document.querySelectorAll('.bt-card button')].find((q) => q.textContent === 'Room')`,
     room = async () => (await until(`!!${card}`, 25000), await both(`${card}.click(), 0`));
   await B(`(${mine})('p05', 1)`);
-  await A(click('[data-k=open]'));
+  await A(click('[data-k=tournament]'));
   await page.until(`document.querySelector('.ncode')`);
   await B(
     `{const i=document.querySelector('.code input');i.value='${await A('room().code')}';i.dispatchEvent(new Event('input'))}`,
@@ -63,7 +63,6 @@ export default async ({ page, shot, wait, log }) => {
   }
   await A(`hands(1)`);
   await B(`hands(1)`);
-  await A(click('[data-k=ccup]'));
   await until(`room().doc.mode === 'cup'`, 5000);
   say('the room shows', await both('room().arena'));
   if (part === 2) await both(`window.real = rip.go, rip.go = async () => {}, 0`);

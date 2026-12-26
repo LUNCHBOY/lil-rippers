@@ -6,6 +6,23 @@ const T0 = Date.now(),
     l.map((c) => c.room.doc.matches.map((q) => [q.id, q.on, q.winner, q.points.join('-')].join(':')).join()),
   alike = (l, what) => ok(new Set(l).size === 1, what + ' ' + [...new Set(l)].join(' | ').slice(0, 300));
 
+// The host chooses a shared world before anyone joins. It has no start,
+// ready check or computer opponent. Friends can still challenge each other.
+{
+  const H = house({ ping: 40 }),
+    a = H.add(true);
+  ok(a.room.choose({ mode: 'world' }), 'choose open world');
+  const b = H.add(false);
+  H.run(2);
+  ok(b.room.doc.mode === 'world' && !b.room.upNext.length, 'invite carries open world');
+  ok(!a.room.start() && !a.room.start(true) && !a.room.playing, 'no accidental brackets or duels');
+  a.room.dare(b.room.id);
+  H.run(0.6);
+  b.room.dare(a.room.id);
+  H.run(1);
+  ok(a.on && b.on && !a.room.doc.cup, 'friends can still battle in the world');
+}
+
 // ---- a duel, a third one watches, the winner stays
 {
   const H = house({ ping: 60, jitter: 10, loss: 3 }),

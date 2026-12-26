@@ -27,13 +27,14 @@ export default async ({ page, shot, wait, log }) => {
   const B = (code) => page.eval(`(${other}.eval(${JSON.stringify(code)}))`),
     untilB = (code, ms) => page.until(`${other}.eval(${JSON.stringify(code)})`, ms);
   await B(`(${mine})('p05', 1)`);
-  await page.eval(`document.querySelector('[data-k=open]').click()`);
+  await page.eval(`document.querySelector('[data-k=world]').click()`);
   await page.until(`document.querySelector('.ncode')`);
   if (SMALL) await page.eval(`document.querySelector('#other').style.visibility='hidden'`);
   await wait(900);
   await shot('walk-room');
   await page.eval(`document.querySelector('#other').style.visibility=''`);
-  await page.eval(`void rip.go('roam', { at: '${PLACE}' })`);
+  if (PLACE === 'home') await page.eval(`document.querySelector('[data-k=walk]').click()`);
+  else await page.eval(`void rip.go('roam', { at: '${PLACE}' })`);
   await page.until(`rip.name === 'roam' && rip.screen?.parts?.mates && !document.querySelector('.roam-wipe:not([hidden]) path[d]')?.isConnected || rip.screen?.parts?.first === 0`, 30000); // prettier-ignore
   const code = await page.eval('room().code');
   await B(`{const i=document.querySelector('.code input');i.value='${code}';i.dispatchEvent(new Event('input'))}`);

@@ -38,7 +38,7 @@ import { KIND } from './wire.js';
 import { cleanWhere, free, OUT } from './where.js';
 import { print } from './print.js';
 export const MOST = 8,
-  MODES = ['duel', 'cup'],
+  MODES = ['duel', 'cup', 'world'],
   DUELS = ['stay', 'pick'],
   GEARS = ['crown', 'weight', 'tip', 'cord'],
   SWAP = 20000, // to change parts between two rounds
@@ -637,12 +637,13 @@ export class Room {
     const d = this.doc,
       m = d.matches.find((q) => q.on);
     if (m) return m.arena;
-    if (d.mode === 'duel') return d.arena || ARENAS[d.seed % ARENAS.length];
+    if (d.mode !== 'cup') return d.arena || ARENAS[d.seed % ARENAS.length];
     const round = d.cup && this.cup && this.cup.champion == null ? bracket.next(this.cup)[0]?.round : -1;
     return round >= 0 ? bracket.arenaOf(this.cup, round) : bracket.arenaOf({ id: d.cupId, seed: d.seed }, 0);
   }
   /** who battles next: [id, id], 0 is a computer player. In a cup: everybody still in it */
   get upNext() {
+    if (this.doc.mode === 'world') return [];
     const d = this.doc,
       here = d.people.filter((p) => p.here).map((p) => p.id);
     if (d.mode === 'cup') {
@@ -656,6 +657,7 @@ export class Room {
   }
   /** why the host cannot start yet: '' or a word for screen.js */
   get wait() {
+    if (this.doc.mode === 'world') return 'world'; // only challenges between friends start battles here
     if (this.playing) return 'playing';
     if (this.doc.cup && this.doc.mode === 'cup' && !this.settled) return 'settling';
     const l = this.upNext.filter(Boolean);

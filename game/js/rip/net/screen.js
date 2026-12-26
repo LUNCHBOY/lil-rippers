@@ -1,6 +1,7 @@
 // Playing with others: open a room or type a code, then the room itself. The room goes on while a battle, or the box, has the screen: it ends
 // when somebody leaves it, not when this page closes.
 //   app.go('online')     app.go('online', { code: 'BDKW' })  straight to that room
+import { compassRose } from '../tour/compass.js';
 import { el, from } from '../../ui/el.js';
 import { shout } from '../../ui/shout.js';
 import { codeEntry, pingBars } from '../../ui/lobby.js';
@@ -335,6 +336,7 @@ export default (app) => {
     dead = false,
     sig = '',
     stopTime = null,
+    stopJoin = null,
     t = 0;
   const tidy = () => {
     B?.dispose();
@@ -389,30 +391,37 @@ export default (app) => {
       S.touch?.();
       name.value = self(app).name;
     };
+    const option = (mode, title, line, key) =>
+      btn('.nchoice.' + mode, [
+        el('span.nsign', { 'aria-hidden': 'true', html:
+          mode === 'world' ? compassRose() : mode === 'cup' ? trophy('alley') : shout('VS', 'good', { still: true }) }),
+        el('span', {}, el('b', {}, busy === mode ? 'Opening…' : title), el('small', {}, line)),
+        el('i', { 'aria-hidden': 'true' }, '›'),
+      ], () => open(mode), { disabled: !!busy, data: { k: key }, 'aria-label': title });
     const box = el(
       'div.nbox',
       {},
       el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')),
       el('i.nsheet'),
+      el('label.nname', {}, 'Your name', name),
       el(
         'div.ndoor',
         {},
-        el('h2', {}, 'Online'),
-        why ? el('p.nwhy', { role: 'alert' }, WHY[why] || WHY.lost) : null,
+        el('div.nhead', {}, el('h2', {}, 'Host a room'), btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
         why === 'version'
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
-          : btn('.hot.big', busy === 'open' ? 'One moment' : 'Open a room', open, { disabled: !!busy, data: { k: 'open' } }), // prettier-ignore
-        el('h3', { role: 'status' }, busy === 'join' ? 'Looking for them' : 'Or type a code'),
-        el('div.ntype' + (busy === 'join' ? '.seek' : ''), {}, code),
-        el('h3', {}, 'Your name'),
-        name,
-        btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } }),
+          : el('div.nchoices', { role: 'group', 'aria-label': 'Host a room' },
+              option('world', 'Open World', 'Explore together and challenge friends', 'world'),
+              option('cup', 'Tournament', 'Compete in an eight-player bracket', 'tournament'),
+              option('duel', 'Duel', 'Battle head-to-head', 'open')),
+        el('div.njoin', {},
+          el('h3', { role: 'status' }, busy === 'join' ? 'Joining…' : 'Join by code'),
+          el('div.ntype' + (busy === 'join' ? '.seek' : ''), {}, code)),
+        why ? el('p.nwhy', { role: 'alert' }, WHY[why] || WHY.lost) : null,
       ),
     );
-    fill(
-      el('section.nroom.at-door', {}, back(ground(who(me.person)), ''), box),
-      why === 'version' ? 'again' : why ? 'code' : 'open',
-    );
+    fill(el('section.nroom.at-door', {}, back(ground(who(me.person)), ''), box),
+      why === 'version' ? 'again' : why ? 'code' : 'world');
   }
   /** the new page goes on to the room that was typed */
   const again = () => {
@@ -430,6 +439,7 @@ export default (app) => {
       const room = await f();
       busy = typed = '';
       if (dead) return room.leave(); // they went away meanwhile
+      if (kind !== 'join') room.choose({ mode: kind });
       live(app, room);
       on.page = page;
       play('open');
@@ -445,21 +455,30 @@ export default (app) => {
       door();
     }
   }
-  /** somebody here is walking about: then we are out there beside them at once */
+  /** Welcome assigns our id. The room list with the actual mode can arrive
+   * in a later packet, after the host's location. Wait for that list. */
   function meet(room) {
-    if (room.playing || (room.doc.mode === 'cup' && room.doc.cup)) return;
-    const look = () => {
+    let timer;
+    const stop = () => { off(); clearTimeout(timer); },
+      look = () => {
         if (dead || on?.room !== room || app.name !== 'online' || room.game) return stop();
-        const p = room.doc.people.find((q) => q.id !== room.id && q.here && OUT.has(room.where(q.id)?.do));
-        if (p && goTo(p.id)) stop();
+        if (!room.who(room.id)) return;
+        if (room.doc.mode !== 'world') return stop();
+        const out = room.doc.people.find(p => p.id !== room.id && p.here && OUT.has(room.where(p.id)?.do));
+        if (out && goTo(out.id)) return stop();
+        // The host may still be sharing the invitation.
+        if (room.where(room.doc.host)?.at && goTo(room.doc.host)) return stop();
+        timer ??= setTimeout(() => {
+          stop();
+          if (!dead && on?.room === room && room.doc.mode === 'world' && !room.game && app.name === 'online') walk();
+        }, 1500);
       },
-      off = room.on((what) => what === 'where' && look()),
-      t = setTimeout(() => stop(), 1500),
-      stop = () => (off(), clearTimeout(t));
+      off = room.on(what => (what === 'where' || what === 'change') && look());
+    stopJoin = stop;
     look();
   }
   const walk = (o) => (play('pick'), on.room.set({ ready: false }), app.go('roam', o));
-  const open = () => (play('pick'), enter('open', () => openRoom(self(app)))),
+  const open = (mode) => (play('pick'), enter(mode, () => openRoom(self(app)))),
     join = (code, token) => (play('pick'), (typed = code), enter('join', () => joinRoom(code, self(app), token)));
   // ---- the room
   const page = {
@@ -515,7 +534,7 @@ export default (app) => {
     } else if (room.hosting) {
       const w = room.wait,
         late = room.upNext.map((i) => room.who(i)).find((p) => p && p.id !== room.id && p.here && !p.ready);
-      l.push(btn('.hot.big', won ? 'New cup' : cup ? 'Next round' : 'Start', () => (play('pick'), room.start() || play('deny')), { disabled: !!w, data: { k: 'go' } })); // prettier-ignore
+      l.push(btn('.hot.big', won ? 'New cup' : cup ? 'Next round' : d.mode === 'cup' ? 'Start cup' : 'Start', () => (play('pick'), room.start() || play('deny')), { disabled: !!w, data: { k: 'go' } })); // prettier-ignore
       if (w === 'ready' && late) hint(`Waiting for ${nameOf(late)}`);
     } else if (room.upNext.includes(room.id)) {
       l.push(yes(room));
@@ -526,6 +545,47 @@ export default (app) => {
     clearTimeout(t);
     t = setTimeout(() => on && !dead && draw(), 4100);
   };
+  // This room is for free roaming. No ready check, CPU opponent or arena.
+  function world(room, said) {
+    const { doc: d } = room, me = room.who(room.id);
+    const now = JSON.stringify(['world', d.people, d.host, room.code, said, room.playing, d.people.map(p => wants(p.id))]);
+    if (sig === now) return;
+    sig = now;
+    tidy();
+    const here = d.people.filter(p => p.here);
+    const people = d.people.map(p => {
+      const asks = wants(p.id), self = p.id === room.id;
+      const name = self ? 'You' : nameOf(p);
+      const label = [el('i', { style: { background: who(p.person).colour } }), el('span', {}, name),
+        asks ? el('b', {}, 'Battle?') : p.id === d.host && el('b', {}, 'Host')];
+      return el('li' + (p.here ? '' : '.away'), {},
+        asks || (room.hosting && !self)
+          ? btn('.nplayer', label, () => asks ? room.dare(p.id) : choose(p), { data: { k: 'p' + p.id } })
+          : el('div.nplayer', {}, label));
+    });
+    const code = el('div.ncode', {},
+      el('span.code', { role: 'img', 'aria-label': 'Room code ' + room.code },
+        [...(room.code || '')].map(c => el('i.on', {}, c))),
+      btn('.nlink', 'Copy link', link, { data: { k: 'link' }, disabled: !room.code }));
+    const enter = () => {
+      const out = here.find(p => p.id !== room.id && OUT.has(room.where(p.id)?.do));
+      if (!out || !goTo(out.id)) walk();
+    };
+    const panel = el('div.ndoor.nworld', {},
+      el('div.nhead', {}, el('h2', {}, 'Open World'), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })),
+      el('div.ninvite', {}, el('h3', {}, 'Invite friends'), code,
+        el('p', { role: 'status' }, said || 'Share this code or link. Friends join you in the world.')),
+      btn('.hot.big.nenter', 'Enter World', enter, { data: { k: 'walk' } }),
+      room.hosting && el('div.nswitch', {}, 'Switch to',
+        ['cup', 'duel'].map(mode => btn('.txt', mode === 'cup' ? 'Tournament' : 'Duel',
+          () => room.choose({ mode }), { disabled: room.playing, data: { k: 'c' + mode } }))));
+    fill(el('section.nroom.at-door.at-world', {}, back(ground(who(me.person)), ''),
+      el('div.nbox', {},
+        el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')), el('i.nsheet'),
+        el('div.nparty', {}, el('h3', {}, 'Players  ' + here.length + ' / 8'), el('ul', {}, people)), panel)),
+      'walk', 'link');
+    if (said) later();
+  }
   function draw() {
     if (dead) return;
     if (!on) return door();
@@ -533,6 +593,7 @@ export default (app) => {
       d = room.doc,
       said = performance.now() - on.saidAt < 4000 ? on.said : '';
     if (!room.who(room.id)) return;
+    if (d.mode === 'world') return world(room, said);
     if (d.mode === 'cup' && d.cup && room.cup) return cup(said);
     const k = document.activeElement?.dataset?.k,
       now = JSON.stringify([d.people, d.line, d.mode, d.duel, d.pick, d.cupId, d.host, room.arena, d.arena, d.matches.map((m) => m.on), room.code, room.wait, said, d.people.map((p) => wants(p.id))]); // prettier-ignore
@@ -575,7 +636,7 @@ export default (app) => {
     const how = !room.hosting
       ? el('p.nmode', {}, duel ? (d.duel === 'stay' ? 'Winner stays' : 'Duel') : cupOf(d.cupId).name)
       : [
-          chips('What to play', [['duel', 'Duel'], ['cup', 'Cup']], d.mode, (mode) => room.choose({ mode })),
+          chips('What to play', [['world', 'Open World'], ['cup', 'Tournament'], ['duel', 'Duel']], d.mode, (mode) => room.choose({ mode })),
           duel
             ? chips('Who battles', [['stay', 'Winner stays'], ['pick', 'Pick two']], d.duel, (q) => room.choose({ duel: q, pick: room.upNext })) // prettier-ignore
             : chips('Which cup', CUPS.map((c) => [c.id, c.name, S.cupOpen ? !S.cupOpen(c.id) : false]), d.cupId, (q) => room.choose({ cup: q })), // prettier-ignore
@@ -596,7 +657,7 @@ export default (app) => {
       el('div.nset', {}, how),
       equal(),
       el('div.ngo', {}, buttons()),
-      el('div.nout', {}, btn('.txt', 'Walk', () => walk(), { data: { k: 'walk' } }), btn('.txt', 'Box', toBox, { data: { k: 'box' } }), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })), // prettier-ignore
+      el('div.nout', {}, btn('.txt', 'Box', toBox, { data: { k: 'box' } }), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })), // prettier-ignore
     );
     fill(
       el('section.nroom', {}, back(A, Z), el('div.nbox', {}, side(two[0], 0), side(two[1], 1)), paper(), box),
@@ -877,6 +938,7 @@ export default (app) => {
       dead = true;
       bench = null;
       stopTime?.();
+      stopJoin?.();
       clearTimeout(t);
       tidy();
       if (on?.page === page) on.page = null;

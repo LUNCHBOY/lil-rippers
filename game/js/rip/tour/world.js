@@ -1,5 +1,6 @@
 // The map of the world, as somebody would paint it who has a wall to fill. The Pacific is in the middle: home on one side of it, most of the
 // tour on the other. Only a drawing: whoever wants to know where something is asks spot([longitude, latitude]).
+import { compass } from './compass.js';
 import { ball, dice, line, path, poly, put, rect, svg } from './draw.js';
 export const W = 1600,
   H = 900,
@@ -76,16 +77,6 @@ const hill = (x, y, k = 1, a = '#e8a15c', b = '#c9764a', snow) =>
   boat = (x, y, k) =>
     put(x, y, 5, k, poly('#c2362f', -26, 0, 28, 0, 19, 13, -17, 13), poly('#f2552c', -26, 0, 6, 0, 0, 13, -17, 13), rect('#7a4a3a', -1, -42, 3, 42), poly('#fff6e2', 4, -42, 26, -6, 4, -6), poly('#f1d5bf', 4, -20, 17, -20, 26, -6, 4, -6), poly('#ffd56b', -3, -36, -20, -6, -3, -6), line('#ffffff', 4, 'M-38 16Q-30 10 -22 16T-6 16T10 16T26 16T42 16')), // prettier-ignore
   cloud = (x, y, k) => put(x, y, 0, k, path('#d3e6ee', 'M-50 6C-54 -8 -40 -16 -28 -12C-24 -28 2 -30 8 -16C20 -24 38 -16 36 -4C48 -4 52 6 44 10H-42C-46 10 -49 9 -50 6Z'), path('#fffaf0', 'M-50 2C-52 -8 -40 -16 -28 -12C-24 -28 2 -30 8 -16C20 -24 38 -16 36 -4C20 -8 8 0 -8 0C-24 0 -36 6 -50 2Z')); // prettier-ignore
-/** a compass with a Lil Ripper's crown round it */
-function compass(x, y, k) {
-  const s = [];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * 360,
-      l = i % 2 ? 40 : 66;
-    s.push(put(0, 0, a, 1, poly(i % 2 ? '#fff1d6' : '#f2552c', 0, -l, -11, -13, 0, 0), poly(i % 2 ? '#e9c9b4' : '#c22a4a', 0, -l, 11, -13, 0, 0))); // prettier-ignore
-  }
-  return put(x, y, 8, k, ball('#7cc3cb', 0, 4, 58), ball('#fff1d6', 0, 0, 52), ball('#8fd3d6', 0, 0, 45), s, ball('#ffd56b', 0, 0, 12), path('#f7a63f', 'M8.500 -8.500A12 12 0 0 1 -8.500 8.500Z')); // prettier-ignore
-}
 /** clouds are not on the paper: they drift over it. [x, y, how large] */
 export const CLOUDS = [
   [330, 800, 0.9],

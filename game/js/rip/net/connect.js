@@ -18,7 +18,13 @@ const WAIT = 12000,
   LATE = 540, // ticks into a round, nine seconds: from there on it may be decided any moment
   err = (why, more) => Object.assign(new Error(more || why), { why });
 let known = null;
-export const server = () => (known ||= canConnect() ? hasRooms().then((j) => j || ((known = null), false)) : Promise.resolve(false)); // prettier-ignore
+// A room can also work over the server relay without a direct peer connection.
+export const server = () =>
+  (known ||= hasRooms().then((s) => {
+    if (s && (canConnect() || (s.relay && typeof WebSocket === 'function'))) return s;
+    known = null;
+    return false;
+  }));
 /** the server hands out other rules by now than this page has: it has to be loaded again before it can play with anybody */
 const stale = async () => {
   const s = written() && (await hasRooms());
@@ -26,6 +32,7 @@ const stale = async () => {
 };
 /** a connection. Which addresses it may use is up to our server: none but our own unless its owner set one */
 const link = async (signal) => {
+  if (!canConnect()) throw err('far');
   const s = await server(),
     urls = (Array.isArray(s?.stun) ? s.stun : []).filter((u) => /^stuns?:[\w.-]+(:\d+)?$/.test(u)).slice(0, 3);
   return worsen(new RtcLink({ signal, servers: urls.length ? [{ urls }] : [] }));
@@ -112,7 +119,7 @@ async function reach(at) {
   };
   mail.on = (_, m) => way.hear({ a: 1, m });
   const beat = setInterval(() => way.tick(), 50),
-    soon = setTimeout(dial, HEAD);
+    soon = setTimeout(dial, canConnect() ? HEAD : 0);
   try {
     await new Promise((ok, no) => {
       const t = setTimeout(() => no(err('far')), WAIT);
