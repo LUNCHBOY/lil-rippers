@@ -1148,8 +1148,11 @@ export function movePlayer(sim, p, i, dt) {
       p.gnx = G.nx;
       p.gny = G.is ? G.ny : 1;
       p.gnz = G.nz;
-      if (G.is === 1 && p.vy <= 0 && p.y <= G.y + 0.01) {
-        const steep = G.ny < M.steep;
+      const steep = G.ny < M.steep,
+        // a hill can rise faster than you do: still on the way up you meet it, and then it is ground like any other
+        met = p.vy > 0 && !steep && p.y < G.y && p.vx * G.nx + p.vy * G.ny + p.vz * G.nz < 0;
+      if (met) p.y = G.y;
+      if (G.is === 1 && (p.vy <= 0 || (met && p.modeT > 0.1)) && p.y <= G.y + 0.01) {
         if (steep && (p.modeT < 0.3 || hypot3(p.vx, p.vy, p.vz) > 0.8)) {
           // too steep to stand on: slide down along it
           const v = p.vx * G.nx + p.vy * G.ny + p.vz * G.nz;
@@ -1352,7 +1355,7 @@ const PAIRS = [
 function land(sim, p, wx, wz, mag) {
   const M = T.move,
     s = hypot2(p.vx, p.vz),
-    v = -p.vy,
+    v = max(0, -p.vy),
     hard = v > M.hard,
     roll = hard && s > 2.5 && mag > 0.3 && !p.wind && !p.thr && (p.vx * wx + p.vz * wz) / s > 0.2 && !catching(sim, p);
   p.fall = v;
