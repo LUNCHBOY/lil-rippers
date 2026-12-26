@@ -269,6 +269,15 @@ export function touch(B) {
     return;
   }
   g.touching = 1;
+  for (const [x, y] of [[a, b], [b, a]]) {
+    // Bubble floats the opponent. Leave self-powered flight alone.
+    if (y.float && x.sh && B.kits[x.seat].shout === 'bubble') {
+      B.end(y, 'float');
+      y.ground = 1;
+      y.vy = 0;
+      y.y = B.land.y(y.x, y.z);
+    }
+  }
   for (const [x, y] of [[a, b], [b, a]]) // prettier-ignore
     if (x.grab && !y.guardT && !y.hold && !y.float) return B.grip(x, y);
   const px = (a.x + b.x) / 2,

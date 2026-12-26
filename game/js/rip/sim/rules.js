@@ -73,6 +73,7 @@ define('ripVerb', 'Lil Ripper: dash and guard', {
   dashLead: [1, 0, 1.5, 'Aims at where the other one will be', '×'],
   keep: [8, 1, 60, 'A press too early is kept for', 'ticks'],
   dazeMost: [30, 0, 60, 'Dazed at most', 'ticks'],
+  throwSpeed: [3, 0, 8, 'Maximum speed on release from a grab', 'm/s'],
   heldMost: [30, 5, 60, 'Held by a move at most', 'ticks'],
   tear: [4, 0, 30, 'Every press of the one held shortens that by', 'ticks'],
   dashCd: [72, 10, 200, 'Dash again after', 'ticks'],

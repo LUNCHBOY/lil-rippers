@@ -758,7 +758,19 @@ export class Battle {
     y.y = this.land.y(y.x, y.z);
     y.ground = 1;
     y.vy = 0;
-    strike(this, x, y, attack);
+    if (strike(this, x, y, attack)) {
+      // Strike determines HP loss. A grab ends in a short, steerable shove,
+      // even with a lifting crown or a high-damage signature.
+      const v = sqrt(y.vx * y.vx + y.vz * y.vz);
+      if (v > T.ripVerb.throwSpeed) {
+        const scale = T.ripVerb.throwSpeed / v;
+        y.vx *= scale;
+        y.vz *= scale;
+      }
+      y.thrown = y.vy = 0;
+      y.ground = 1;
+      y.y = this.land.y(y.x, y.z);
+    }
     this.bag.clash = T.ripHit.gap;
   }
   /** y is held: it goes where the other one goes, and is thrown at the end */

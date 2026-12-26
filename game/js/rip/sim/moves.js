@@ -565,7 +565,6 @@ export const SHOUT = {
     if (t || m.o.ghost) return;
     const w = m.way;
     m.it('float', 18, 0.09);
-    m.daze(30);
     m.o.vx = w.x * 0.15;
     m.o.vz = w.z * 0.15;
     m.me('bite', 100, 1.25);
