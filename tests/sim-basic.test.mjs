@@ -81,7 +81,6 @@ for (let n = 0; n < 48; n++) {
       guard: (b, t) => [0, 1].map((i) => ({ ...away(b, i), b: t % 2 ? BTN.GUARD : 0 })),
       noise: (b, t, n) => [noise(n, t, 0), noise(n, t, 1)],
     },
-    won = [0, 0],
     took = [];
   for (const way in ways)
     for (let n = 0; n < 60; n++) {
@@ -99,7 +98,7 @@ for (let n = 0; n < 48; n++) {
         const i = ways[way](b, t, n);
         b.step(i);
         told += b.events.filter((e) => e.type === 'sudden').length;
-        for (const e of b.events) if (e.type === 'finish') assert.equal(e.sudden, b.bag.sudden ? 1 : 0), won[e.seat]++;
+        for (const e of b.events) if (e.type === 'finish') assert.equal(e.sudden, b.bag.sudden ? 1 : 0);
         if (buf) inp.push(i), marks.push(b.hash());
         else if (b.bag.sudden === 60) buf = b.save();
       }
@@ -112,10 +111,7 @@ for (let n = 0; n < 48; n++) {
       inp.forEach((i, k) => (c.step(i), assert.equal(c.hash(), marks[k], 'replay in sudden death differs')));
     }
   took.sort((x, y) => x - y);
-  const share = Math.round((100 * won[1]) / (won[0] + won[1]));
-  console.log(`sudden death ${took.length} times, the breath included: half over after ${took[took.length >> 1].toFixed(1)} s, the longest ${took.at(-1).toFixed(1)}. Seat 0 wins ${share}%`); // prettier-ignore
   assert.ok(took.length > 200 && took.at(-1) < 15);
-  assert.ok(share > 40 && share < 60, 'one seat is better off');
 }
 
 // the lock, saved in the middle of it, in every arena

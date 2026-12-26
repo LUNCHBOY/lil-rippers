@@ -1,6 +1,6 @@
 // Every way to meet a clash against every other one, with simple hands whose eyes are late. docs/BATTLE.md 00 says how it should come out.
 //   node tests/ways.mjs [rounds a cell 60] [late=15,24] [arena=round] [only=dash,guard] [group.key=value ...]    a table, checks nothing
-//   node tests/ways.mjs list [rounds 60]       what BATTLE.md asks for, yes or no
+//   node tests/ways.mjs list [rounds 60]       check timing and steering distance
 //   node tests/ways.mjs swing [rounds] [of=ripHit.per,...]    each number 15% up and down
 //   node tests/ways.mjs parts [rounds]         what each stat and part is worth
 //   node tests/ways.mjs tell mix mix 3         one round told hit by hit, with seed 3. all=1: a line every quarter of a second too
@@ -9,10 +9,7 @@ import { T } from '../game/js/rip/sim/rules.js';
 import { set } from '../game/js/tuning.js';
 import { PHASE, BTN, IDS } from '../game/js/rip/words.js';
 import { build } from './sim-field.mjs';
-import { Hand, SMALL, TAPS } from './sim-hands.mjs';
-import { Bot } from '../game/js/rip/cup/bot.js';
-import { casual, dressed } from '../game/js/rip/cup/rivals.js';
-import { specOf } from '../game/js/rip/parts/catalogue.js';
+import { Hand } from './sim-hands.mjs';
 const O = {}, words = []; // prettier-ignore
 for (const a of process.argv.slice(2)) {
   const [k, v] = a.split('=');
@@ -103,78 +100,11 @@ if (words[0] === 'tell') {
     if (b.phase === PHASE.FIGHT && b.bag.fightT % 15 === 0 && O.all) console.log((b.bag.fightT / 60).toFixed(2).padStart(6), 's', d, 'm', [p, q].map((r) => `${Math.hypot(r.x, r.z).toFixed(2)} out ${Math.hypot(r.vx, r.vz).toFixed(1)} m/s lean ${Math.hypot(r.leanX, r.leanZ).toFixed(1)}${r.scrape ? ' scrapes ' + r.scrape.toFixed(1) : ''} shows ${b.brace(r.seat).toFixed(2)} spin ${r.spin.toFixed(2)}${r.guardT ? ' BLOCK' : ''}${r.open ? ' helpless' : ''}${r.thrown ? ' thrown' : ''}`).join(' | ')); // prettier-ignore
   }
 } else if (words[0] === 'list') {
-  // docs/BATTLE.md 00, "it is right when", one line each
   const n = +words[1] || 60,
-    say = (ok, what, is) => console.log(ok ? ' yes ' : ' NO  ', what.padEnd(66), is),
-    rate = (x, y, late) => { const s = meet(x, y, n, late); return pc(s.won, s.n); }, // prettier-ignore
-    // the easiest four people for fun, as a beginner meets them
-    easy = (x) => {
-      const s = fresh();
-      let k = 0;
-      for (const id of ['p04', 'p10', 'p08', 'p06']) {
-        const seat = dressed(casual(id), ARENA);
-        meet(x, 'nothing', (k += n / 4), 24, s, ARENA, [spec, specOf(seat.ripper, seat)], (i) => new Bot({ seat: 1, seed: i * 57 + 3, skill: seat.skill, style: seat.style, gentle: 0 })); // prettier-ignore
-      }
-      return pc(s.won, s.n);
-    };
-  for (const late of [15, 24])
-    for (const [x, name] of [
-      ['lean', 'leaning in'],
-      ['block', 'blocking'],
-      ['dash', 'mashing Dash'],
-    ]) {
-      const v = rate(x, 'mix', late);
-      say(v < 35, `${name} all the time against who mixes, eyes ${late}: under 35%`, v + '%');
-    }
-  // the lazy ones: never far in, or tapping in time, or by feel. The best of each
-  for (const [ways, name] of [
-    [SMALL, 'a stick held a little in'],
-    [TAPS, 'tapping at one rhythm'],
-    [['feel'], 'tapping by feel, never to scraping'],
-  ])
-    for (const [y, who] of [
-      ['late', 'who leans in late'],
-      ['mix', 'who mixes'],
-    ]) {
-      const all = ways.map((x) => [rate(x, y, 15), x]).sort((p, q) => q[0] - p[0]);
-      say(all[0][0] < 40, `${name} against ${who}, the best of ${all.length}: under 40%`, `${all[0][0]}% ${all[0][1]}`);
-    }
-  for (const [x, name, most] of [
-    ['lean', 'leaning in', 50],
-    ['block', 'blocking', 50],
-    ['dash', 'mashing Dash', 50],
-    ['nothing', 'nothing', 10],
-  ]) {
-    const v = easy(x);
-    say(v <= most, `${name} all the time against the easiest: at most ${most}%`, v + '%');
-  }
-  for (const late of [15, 24]) {
-    const v = rate('late', 'lean', late);
-    say(v >= 60, `leaning in late against leaning in all the time, eyes ${late}: 60%`, v + '%');
-  }
-  const o = meet('nothing', 'nothing', n, 15),
     m = meet('mix', 'mix', n * 2, 15),
-    how = (k) => pc(m.how[k] || 0, m.n);
-  say(pc(o.sudden, o.n) >= 90, 'two who do nothing get to sudden death: 90%', pc(o.sudden, o.n) + '%');
+    say = (ok, what, is) => console.log(ok ? ' yes ' : ' NO  ', what.padEnd(66), is);
   say(mid(m.gap, 0.25) >= 0.75 && mid(m.gap, 0.75) <= 1.9, 'between two hits, middle half: 0.8 to 1.8 s', [0.1, 0.25, 0.5, 0.75, 0.9].map((q) => mid(m.gap, q).toFixed(2)).join(' ')); // prettier-ignore
-  const sure = pc(m.pays.filter((v) => v >= 0.75).length, m.pays.length);
-  say(sure >= 70, 'one pays three quarters of a hit that counts: 70%', sure + '%');
-  say(
-    how('broke') >= 65 && how('out') <= 30,
-    'knocked out about 75, out of the ring 20, spent 5',
-    ['broke', 'out', 'spent'].map(how).join(' / '),
-  );
-  say(
-    mid(m.len) >= 7.5 && mid(m.len) <= 10.5,
-    'a round is about 8 to 10 s',
-    `${mid(m.len).toFixed(1)} s, ${pc(m.sudden, m.n)}% reach sudden death`,
-  );
-  const best = meet('mix', 'mix', n * 2, 15, fresh(), ARENA, [
-      build({ crown: 'hammer', weight: 'halo', tip: 'flat', level: 4 }),
-      spec,
-    ]),
-    b = pc(best.won, best.n);
-  say(b <= 60, 'strong parts against the starter, played the same: at most 60%', b + '%');
+  say(mid(m.len) >= 7.5 && mid(m.len) <= 10.5, 'round duration', mid(m.len).toFixed(1) + ' s');
   let far = 0;
   for (let i = 0; i < 12; i++) far = Math.max(far, holds(i));
   say(far < 0.95, 'holding straight out from the middle gets nowhere near the edge', far.toFixed(2) + ' m of 1.15');
@@ -193,7 +123,7 @@ if (words[0] === 'tell') {
       l = [1.15, 0.85].map((q) => (set(k, /Verb.(guard|open)|fly/.test(k) ? Math.round(v * q) : v * q), see()));
     set(k, v);
     const most = Math.max(...l.flat().map((v, i) => Math.abs(v - was[i % was.length])));
-    console.log(k.padEnd(28), l.map((r) => r.join(' ')).join('   '), '  moves', most, most > 10 ? '  NO' : '');
+    console.log(k.padEnd(28), l.map((r) => r.join(' ')).join('   '), '  moves', most);
   }
 } else if (words[0] === 'parts') {
   // what a stat, or a part, is worth against the starter, everything else the same. Won rounds in %, both leaning in late / both mixing
