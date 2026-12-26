@@ -12,6 +12,7 @@ import { SPAWN, DOORS, SEATS, STANDS, PATHS, ROOM, BOWL_AT, EDGE, HIDDEN } from 
 import { LINES } from '../game/js/rip/alley/lines.js';
 import { runLine } from '../game/js/rip/cities/kit/line.js';
 import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
+import { help, quest } from '../game/js/rip/tour/quests.js';
 import SECRETS from '../game/js/rip/secrets/alley.js';
 const outs = DOC.items.map(make),
   place = placeOf(DOC, outs),
@@ -41,6 +42,22 @@ const stand = (what, p, r) => {
   if (Math.abs(g - (p.y || 0)) > 0.17) bad.push(`${what}: the ground is at ${g.toFixed(2)}`);
 };
 stand('spawn', SPAWN, 0.45);
+const errands = {};
+for (const id of ['n1', 'n2', 'n3', 'n4', 'n5']) {
+  help(errands, id);
+  for (let stage = 0; stage < 4; stage++) {
+    const { tasks } = quest(errands, id);
+    if (!tasks.length) break;
+    for (const t of tasks) {
+      if (t.at) {
+        const [x, y, z] = t.at;
+        stand(t.key, { x, y, z }, 0.3);
+      }
+      help(errands, t.talk || t.key);
+    }
+  }
+  assert.ok(quest(errands, id).ready);
+}
 for (const [k, d] of Object.entries(DOORS)) stand('before ' + k, before(d), 0.3);
 for (const s of STANDS) stand('stand ' + s.id, s, 0.18);
 PATHS.points.forEach(([x, , z], i) => stand('path ' + i, { x, z }, 0.35));

@@ -55,13 +55,18 @@ export function regionPage(app, T, S, id) {
       gift(gifts.charm, charm(id), gifts.charm ? 'Charm' : 'Beat all five'),
     ); // prettier-ignore
   };
+  const active = page.entries.filter(e => e.job?.started && !e.done);
+  const errands = () => el('div.errands', {},
+    el('b', {}, 'Helping out'),
+    ...active.map(e => el('div', {}, el('b', {}, e.name), el('span', {}, e.hint))),
+  );
   const status = town ? T.status(id) : 'open',
     left = el(
       'div.tpage.city' + (town ? '' : '.alley'),
       {},
       el('h2', {}, q.name),
       el('p', {}, status === 'soon' ? 'Soon' : (T.why(id)?.line ?? q.line)),
-      el('span.photo', {}, from(open ? card(town ? id : 'home') : pencil(card(id))), pow(strengthAt(id).at)),
+      active.length ? errands() : el('span.photo', {}, from(open ? card(town ? id : 'home') : pencil(card(id))), pow(strengthAt(id).at)),
       town ? el('span.inked', {}, c.stamp ? from(stamp(id)) : el('i.empty')) : '',
       el('div.six', {}, ...people),
       town ? finds() : '',

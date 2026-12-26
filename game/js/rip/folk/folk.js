@@ -705,8 +705,9 @@ export default class Folk {
       o.act = 'talk';
       return o;
     }
-    o.words = open ? 'Battle' : 'Talk';
-    o.act = open ? 'battle' : 'talk';
+    const delivery = this.place.errands?.get(best.id);
+    o.words = delivery || (open ? 'Battle' : 'Talk');
+    o.act = open && !delivery ? 'battle' : 'talk';
     return o;
   }
   talk(who) {
@@ -714,19 +715,20 @@ export default class Folk {
     const p = this.of(who);
     if (!p) return { lines: [], battle: null };
     if (p.id === this.lord) return this.ask(p);
-    this.place.met?.(p.id);
+    const request = this.place.met?.(p.id);
     const k = (kept.n[p.id] = (kept.n[p.id] ?? -1) + 1),
       pick = (l) => l[k % l.length],
       was = this.memory[p.id];
     let lines;
-    if (was && k % 2 === 0 && this.seat(p)) lines = pick(AGAIN[was]);
+    if (request?.lines) lines = request.lines;
+    else if (was && k % 2 === 0 && this.seat(p)) lines = pick(AGAIN[was]);
     else if (this.town.words[p.id]) lines = pick(this.town.words[p.id]);
     else if (p.id === BABY) lines = pick(BA);
     else if (this.duel?.last?.won === p.id && p.what === 'duel') lines = pick(CHAMP);
     else lines = [lineOf(p.me, this.town.easy ? 'cup' : 'hi', k)]; // at home nobody warns you how strong they are
     this.talking = { p, t: 7 };
     p.greet = 0;
-    this.slip.say(p, lines, 3.2);
+    this.slip.say(p, lines, request?.lines ? 5 : 3.2);
     return { lines, battle: this.seat(p) };
   }
   /** who sits down with you. The tour makes people you have beaten a little stronger (place.seat) */

@@ -22,6 +22,8 @@ export function tidyTour(raw) {
   each(s.cities, 40, (id, c) => {
     if (!c || typeof c !== 'object' || Array.isArray(c)) return;
     const q = (d.cities[id] = blankCity());
+    if (id === 'alley' && Array.isArray(c.quests))
+      q.quests = [...new Set(c.quests.filter(k => typeof k === 'string' && /^[a-zA-Z0-9-]{1,24}$/.test(k)))].slice(0, 64);
     q.been = num(c.been, 1e6);
     q.found = c.found ? 1 : 0;
     q.done = num(c.done, 1e14);

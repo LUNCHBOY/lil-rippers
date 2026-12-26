@@ -256,7 +256,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   for (const k of [1, 2, 3, 4, 'hero']) assert.equal(T.after(fight(`mexico-${k}`)).riplord, false);
   assert.equal(T.after(fight('mexico-5')).riplord, true);
 }
-// ---- the alley: no ticket, no stamp. Who only talks is met, who battles is beaten
+// ---- the alley: no ticket, no stamp. Help neighbours and beat rivals
 {
   const talker = { id: 'n1', name: 'One' },
     alley = { locals: [talker, who('n7', 0.1)], hero: null, riplord: who('alley-riplord', 0.1) },
@@ -266,6 +266,12 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   assert.deepEqual([T.page('alley').left, T.page('alley').entries.length], [2 + 5, 2 + 5 + 1]);
   assert.equal(T.meet('alley', 'n1'), true);
   assert.equal(T.meet('alley', 'n7'), true);
+  assert.equal(T.page('alley').left, 7);
+  T.help('n1');
+  T.help('n7');
+  T.help('n8');
+  assert.equal(T.page('alley').left, 7);
+  T.help('n1');
   assert.equal(T.page('alley').left, 6);
   assert.equal(T.beat('alley', 'n7'), true);
   assert.equal(T.beat('alley', 'n7'), false);

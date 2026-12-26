@@ -15,7 +15,7 @@ import { play } from '../ui/deps.js';
 import { isCity, isRegion, region } from './cities.js';
 import { entryOf } from './creatures.js';
 import { load, tour } from './index.js';
-import { DOT, STAR, TALK } from './mark.js';
+import { DOT, STAR, TALK, errandPin } from './mark.js';
 import { Stroll, way } from './path.js';
 import { styled } from './style.js';
 const V = new THREE.Vector3(),
@@ -50,7 +50,12 @@ export function join(app, roam, { result = null, city } = {}) {
       over = el('div.townmarks', { 'aria-hidden': 'true' });
     roam.layer.append(over, pips);
     S = { T, pips, over, marks: [], hero: null, card: null, t: 0, ask: 0 };
-    place.met = (who) => T.meet(id, who) && count();
+    if (id === 'alley') place.errands = new Map();
+    place.met = (who) => {
+      const met = T.meet(id, who);
+      if (id === 'alley') return help(who, met);
+      if (met) count();
+    };
     if (isCity(id)) {
       place.seat = (who) => T.seat(id, who);
       hide();
@@ -94,6 +99,19 @@ export function join(app, roam, { result = null, city } = {}) {
     await wipe.shut(app, region(id).colour);
     if (!dead) await app.go('tour', { page: id, back: to });
   }
+  function help(action, met = false) {
+    const reply = S.T.help(action);
+    if (met || reply?.changed) count();
+    if (!reply?.changed) return reply;
+    const entry = S.T.page(id).entries.find(e => e.id === reply.who);
+    if (entry) {
+      const next = entry.job.ready ? 'Return to ' + entry.name : entry.hint;
+      say(reply.finished ? entry.name + ' · Quest complete' : next);
+      S.card.classList.add('errand');
+      play(reply.finished ? 'equip' : 'pick');
+    }
+    return reply;
+  }
   /** small tops for the ones to beat, a star for the best one. The one just won jumps */
   function count(news) {
     const { T, pips, over } = S,
@@ -105,8 +123,29 @@ export function join(app, roam, { result = null, city } = {}) {
     if (lord) mark(lord.id, STAR('#ffd56b'), '.star');
     if (!isCity(id)) {
       pips.hidden = true;
-      for (const e of T.page(id).entries) {
-        if (e.kind === 'local' && !e.done) mark(e.id, e.fights ? DOT(...RED) : TALK('#2f9d8f'));
+      if (id !== 'alley') return;
+      // Rebuild only our quest prompts. Stale callbacks cannot advance a different step.
+      for (const t of mine.filter(t => t.quest)) {
+        take(t);
+        mine.splice(mine.indexOf(t), 1);
+      }
+      place.errands.clear();
+      const locals = T.page(id).entries.filter(e => e.kind === 'local');
+      for (const e of locals) for (const task of e.job?.tasks || []) {
+        if (task.talk) {
+          place.errands.set(task.talk, task.words);
+          mark(task.talk, errandPin(e.id), '.task');
+          continue;
+        }
+        const [x, y, z] = task.at;
+        offer({ id: 'errand-' + task.key, quest: true, x, y: y + 0.6, z, r: 1.35,
+          words: task.words, act: () => help(task.key) });
+        mark(task.key, errandPin(e.id), '.task', { x, y, z });
+      }
+      for (const e of locals) {
+        if (place.errands.has(e.id)) continue;
+        if (e.job?.ready) mark(e.id, errandPin(e.id, true), '.task');
+        else if (!e.done && !e.job?.started) mark(e.id, e.fights ? DOT(...RED) : TALK('#2f9d8f'));
       }
       return;
     }
@@ -129,10 +168,10 @@ export function join(app, roam, { result = null, city } = {}) {
     pips.hidden = !c.locals.length || (c.all && !!c.stamp);
     for (const l of c.locals) if (!l.beaten) mark(l.id, DOT(...RED));
   }
-  function mark(who, svg, cls = '') {
+  function mark(who, svg, cls = '', point = null) {
     const n = el('i' + cls, {}, from(svg));
     S.over.append(n);
-    S.marks.push({ who, n, on: false });
+    S.marks.push({ who, n, point, on: false });
   }
   /** big words for a moment, at the top, where nobody walks */
   function say(text, pic, secs = 3) {
@@ -304,12 +343,12 @@ export function join(app, roam, { result = null, city } = {}) {
     for (const m of S.marks) {
       const hero = m.who === 'tour-hero',
         person = hero ? S.hero?.w : roam.folk?.of?.(m.who),
-        p = hero ? S.hero?.s : person?.s;
+        p = m.point || (hero ? S.hero?.s : person?.s);
       let on = false;
       if (p && Number.isFinite(p.x)) {
         const d = hypot(p.x - me.x, p.z - me.z),
           star = m.n.classList.contains('star'),
-          head = (p.y || 0) + (person.high || person.tall || 1.65);
+          head = (p.y || 0) + (m.point ? 0.7 : person.high || person.tall || 1.65);
         if (d < (star ? 60 : FAR)) {
           R.project(V.set(p.x, head + 0.2, p.z), V);
           on = V.z > 0 && V.x > 0.02 && V.x < 0.98 && V.y > 0.03 && V.y < 0.97;
@@ -343,7 +382,7 @@ export function join(app, roam, { result = null, city } = {}) {
     leave() {
       dead = true;
       mine.forEach(take);
-      place.seat = place.met = place.riplord = null;
+      place.errands = place.seat = place.met = place.riplord = null;
       place.hero = false;
       if (!S) return;
       S.shot?.q.end(0.01);

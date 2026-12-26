@@ -24,6 +24,7 @@ import { among, part, strengthAt } from '../parts/catalogue.js';
 import { BOND, IDS, LOOK_IDS, RIPLORDS, bondLevel } from '../words.js';
 import { at as secretsOf, ready as isReady } from '../secrets/index.js';
 import { CITIES, FIRST, LORD, PLACE, REGIONS, STANDS, TEST, isCity, isRegion } from './cities.js';
+import { quest, help } from './quests.js';
 import { blankCity, blankTour } from './state.js';
 /** wins that bring the first ticket. So many locals beaten, and the hero comes */
 export const WINS = 3,
@@ -112,6 +113,11 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         creatures: isCity(id) ? [{ id: PLACE[id].find, open: !!c?.found, won: false }, { id: PLACE[id].hero, open: !!c?.done, won: !!c?.done }] : [], // prettier-ignore
       };
     },
+    help(action) {
+      const result = help(here('alley'), action);
+      if (result?.changed) save.touch('tour');
+      return result;
+    },
     meet(id, who) {
       const c = here(id);
       if (!c || has(c.beat, who)) return false;
@@ -143,6 +149,8 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         lord = people(id)?.riplord || null,
         entries = c.locals.map((l) => {
           const fights = !!l.who.rival;
+          const job = id === 'alley' && !fights && quest(own(id), l.id);
+          if (job) return { id: l.id, kind: 'local', name: l.name, who: l.who, met: l.met, fights, job, hint: job.hint, done: job.done };
           return { id: l.id, kind: 'local', name: l.name, who: l.who, met: l.met, fights, hint: fights ? 'Beat them once' : 'Say hello', done: fights ? !!l.beaten : l.met }; // prettier-ignore
         });
       if (isCity(id)) {
