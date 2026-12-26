@@ -177,10 +177,11 @@ const calls = {
     ['bulldog', 0.6, 1.4, 0.1],
     ['chime', 0.5, 0.9, 0.28],
   ],
-  bison: [
-    ['bulldog', 0.8, 0.5],
-    ['knock', 0.8, 0.6, 0.1],
-    ['wind', 0.8, 0.7, 0.26],
+  // a chirp, a purr, and the keys
+  cougar: [
+    ['cat', 0.55, 1.42],
+    ['purr', 0.9, 1.3, 0.08],
+    ['coin', 0.5, 1.15, 0.3],
   ],
   garibaldi: [
     ['bip2', 0.8, 1.2],

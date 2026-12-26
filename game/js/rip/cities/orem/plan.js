@@ -333,7 +333,7 @@ export const about = (D, T) => {
       for (const [i, colour] of ['#ffc24a', '#356aa9', '#e8765a', '#258073', '#ef817d', '#754c94'].entries())
         D.bag(out, 4.57 + (i % 3) * 0.37, -2.95 - Math.floor(i / 3) * 0.26, 0.1 * (i - 2), colour, 0.77 + (i % 3) * 0.11);
       // the corners of the court
-      put(-8.35, 5.4, PI / 2, D.gumballs), put(6.55, -5.1, -0.9, D.bison), put(-8.45, 8.4, 2.3, (q) => D.parcels(q, 0, 0, 0, [[0.5, 0.34, 0.4, '#2f5f9f', '#ffc24a', 0.1], [0.38, 0.26, 0.32, '#e8443f', '#fff1d6', -0.25], [0.26, 0.18, 0.24, '#2f8f73', '#ffc24a', 0.4]]));
+      put(-8.35, 5.4, PI / 2, D.gumballs), put(6.55, -5.1, -0.9, D.cougar), put(-8.45, 8.4, 2.3, (q) => D.parcels(q, 0, 0, 0, [[0.5, 0.34, 0.4, '#2f5f9f', '#ffc24a', 0.1], [0.38, 0.26, 0.32, '#e8443f', '#fff1d6', -0.25], [0.26, 0.18, 0.24, '#2f8f73', '#ffc24a', 0.4]]));
       D.sacks(out, 7.55, 3.72, PI);
       D.wet(out, -2.32, 14.68, 0.18), D.umbrellas(out, -3.2, 14.05);
     }),

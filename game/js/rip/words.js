@@ -25,7 +25,7 @@ export const IDS = {
     ...['frog', 'hedgehog', 'raccoon', 'snail', 'bat', 'goat', 'dumpling', 'dragon'], // great deeds, and the goat of Timpanogos
     ...['marmot', 'macaque', 'panda', 'hippo', 'elephant', 'cicada', 'sardine', 'otter', 'orca'], // the five new places
     ...['faience', 'unicorn'], // the museum
-    ...['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron', 'griffin'], // RIPLORDS
+    ...['fox', 'xolo', 'cougar', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron', 'griffin'], // RIPLORDS
     'redpanda', 'giraffe', 'tiger',
   ],
   crown: [
@@ -59,7 +59,7 @@ export const IDS = {
 export const RIPLORDS = {
   alley: { core: 'fox', crown: 'boss_alley', crest: 'crest_alley' },
   mexico: { core: 'xolo', crown: 'boss_mexico', crest: 'crest_mexico' },
-  orem: { core: 'bison', crown: 'boss_orem', crest: 'crest_orem' },
+  orem: { core: 'cougar', crown: 'boss_orem', crest: 'crest_orem' },
   malibu: { core: 'garibaldi', crown: 'boss_malibu', crest: 'crest_malibu' },
   anatolia: { core: 'kangal', crown: 'boss_anatolia', crest: 'crest_anatolia' },
   timp: { core: 'elk', crown: 'boss_timp', crest: 'crest_timp' },

@@ -273,19 +273,24 @@ export const more = ({ LIT, BODY, INK, fill, round, line, lit, eye }) => {
       nose(x, 34, 14, 10);
       laugh(x, 50, 20, 17);
     },
-    bison(x) {
+    // ears with a rounded tip, a broad muzzle with a dark patch on either side, whiskers, and the long tail up behind it
+    cougar(x) {
+      line(x, BODY, 19, [[40, 70], [104, 74, 96, 20], [88, -14, 100, -34]]); // prettier-ignore
+      line(x, INK, 21, [[96, -26], [98, -44, 90, -54]]); // prettier-ignore
       both((s) => {
-        fill(x, INK, [[56 * s, -26], [92 * s, -28, 88 * s, -72], [110 * s, -30, 88 * s, -4], [72 * s, 4, 56 * s, 0]]); // prettier-ignore
-        fill(x, BODY, [[52 * s, 0], [80 * s, 0, 92 * s, 20], [70 * s, 32, 48 * s, 20]]); // prettier-ignore
+        fill(x, BODY, [[18 * s, -56], [30 * s, -96, 48 * s, -102], [72 * s, -98, 72 * s, -30]]); // prettier-ignore
+        fill(x, INK, [[34 * s, -58], [40 * s, -82, 50 * s, -86], [62 * s, -80, 62 * s, -44]]); // prettier-ignore
       });
-      const p = sym([[0, -88], [70, -90, 68, -20], [66, 14, 48, 40], [44, 74, 0, 74]]); // prettier-ignore
+      const p = sym([[0, -70], [48, -72, 66, -36], [88, 4, 72, 34], [56, 70, 0, 78]]); // prettier-ignore
       fill(x, BODY, p);
-      fill(x, LIT, sym([[0, -18], [30, -26, 50, -16], [54, 12, 36, 36], [34, 62, 0, 62]])); // prettier-ignore
-      fill(x, INK, [[-66, -30], [-84, -60, -56, -72], [-50, -98, -22, -90], [0, -108, 22, -90], [50, -98, 56, -72], [84, -60, 66, -30], [50, -16, 38, -30], [20, -14, 0, -28], [-20, -14, -38, -30], [-50, -16, -66, -30]]); // prettier-ignore
-      fill(x, INK, sym([[0, 68], [22, 72, 34, 62], [32, 92, 0, 104]])); // prettier-ignore
-      both((s) => eye(x, 34 * s, 2, 11, 0));
-      both((s) => round(x, INK, 13 * s, 30, 7, 5));
-      smile(x, 44, 22, 8);
+      both((s) => round(x, LIT, 30 * s, -46, 12, 6));
+      both((s) => round(x, LIT, 31 * s, -12, 18, 20));
+      both((s) => fill(x, INK, [[22 * s, 20], [46 * s, 14, 52 * s, 32], [48 * s, 46, 34 * s, 48]])); // prettier-ignore
+      fill(x, LIT, sym([[0, 16], [30, 12, 41, 36], [42, 64, 22, 72], [12, 84, 0, 84]])); // prettier-ignore
+      both((s) => (line(x, LIT, 4, [[50 * s, 36], [80 * s, 30]]), line(x, LIT, 4, [[48 * s, 46], [76 * s, 50]]))); // prettier-ignore
+      both((s) => eye(x, 32 * s, -11, 13, s));
+      nose(x, 21, 13, 9);
+      laugh(x, 41, 22, 19);
     },
     // to the right, round and proud of it
     garibaldi(x) {

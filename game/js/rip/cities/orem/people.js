@@ -225,30 +225,30 @@ export const RIPLORD = {
     ['workshop-bench', 'keep', 70],
     ['workshop-bench', 'tidy', 30],
   ],
-  early: ['Look round first. Big old place.', 'Best suit today. My grandson is speaking.', 'Every key here has a story.'],
+  early: ['Look round first. Big old place.', 'Best suit today. My grandson is speaking.', 'Jingles likes the sound of keys.'],
   ready: 'I closed up early for this.',
   beaten: 'You know every door here now.',
   card: { line: 'A key for every door' },
   rival: {
     cord: 'chain',
     skill: 0.66,
-    style: 'bison',
+    style: 'cougar',
     shout: 'p06',
     ripper: {
       ...rip(
         'orem-riplord',
-        'Old Snow',
-        'bison boss_orem brick rubber',
-        ['#8a5238', '#f6eef4', '#5f7fb0'],
+        'Jingles',
+        'cougar boss_orem brick rubber',
+        ['#1f4c97', '#fbfcff', '#8fc0f0'],
         'halves',
         'crest_orem',
         90,
       ),
     },
     says: {
-      hi: ['Winter is long here. Ready?'],
-      won: ['He is slow to turn. Go round him.', 'Hm. The storm passes. Come back.'],
-      lost: ['Well, I never. The thaw is here!'],
+      hi: ['Shake the keys, here he comes!'],
+      won: ["He's slow to turn. Go round him.", "He's purring. Come back soon!"],
+      lost: ['Well, I never! He likes you.'],
     },
   },
   look: {
@@ -381,7 +381,7 @@ export const OTHERS = [
     },
   },
   {
-    // four and three quarters. The bison is called Kevin
+    // four and three quarters. The cougar is called Kevin
     id: 'orem-posy',
     name: 'Posy',
     hand: 'left',
@@ -423,7 +423,7 @@ export const OTHERS = [
     },
   },
   {
-    // has the coins for the bison. Many coins
+    // has the coins for the cougar. Many coins
     id: 'orem-ines',
     name: 'Ines',
     hand: 'right',

@@ -5,8 +5,8 @@ export const BOSS_COATS = {
   fox: ['#d4562a', '#fff1d6', '#4c2742', '#ff9a8a', '#fff6e0', '#2a1838', '#ffd873', '#e5392d', '#33224a'],
   // slate, and a knitted pullover, for it has no hair and it starts work before sunrise
   xolo: ['#696c8c', '#a6a8bf', '#45466a', '#ff9a94', '#fff6e0', '#2a1838', '#ee4b86', '#ffe3c4', '#ffad24'],
-  // dark wool, light horns, somebody's keys
-  bison: ['#7a4733', '#b98058', '#4a2b36', '#f0938a', '#ffffff', '#2a1838', '#f0dcb8', '#ffc845', '#e8413a'],
+  // tawny and cream, dark brown behind the ears and at the tip of the tail. Somebody's keys on a blue collar
+  cougar: ['#dfa960', '#fff3e0', '#4e2f35', '#f0938a', '#fff6e0', '#2a1838', '#f0dcb8', '#ffc845', '#2f62b8'],
   // orange all over, the blue of its young days still round the fins, white sun cream
   garibaldi: ['#ff7a17', '#ffb04a', '#e2471b', '#ff8f7c', '#ffffff', '#2a1838', '#38b6f2', '#ffd9a6', '#fffaf0'],
   // sand, a dark face, red clay from a hand that has just patted it
@@ -29,7 +29,7 @@ export const BOSS_COATS = {
 export const BOSS_PAINT = {
   fox: { a: '#ffe2a4', b: '#e03a2c', c: '#33224a', pattern: 'plain', sticker: 'none' },
   xolo: { a: '#ff9012', b: '#ffd034', c: '#2f8a4a', pattern: 'plain', sticker: 'none' },
-  bison: { a: '#d58a45', b: '#53607f', c: '#fff1d6', pattern: 'plain', sticker: 'none' },
+  cougar: { a: '#1f4c97', b: '#fbfcff', c: '#8fc0f0', pattern: 'plain', sticker: 'none' },
   garibaldi: { a: '#c9a52a', b: '#1f7f86', c: '#ffe08a', pattern: 'plain', sticker: 'none' },
   kangal: { a: '#666a8c', b: '#c65a34', c: '#38b8ac', pattern: 'plain', sticker: 'none' },
   elk: { a: '#e2b878', b: '#a9dcf2', c: '#3d5a6e', pattern: 'plain', sticker: 'none' },
@@ -44,7 +44,7 @@ export const BOSS_PAINT = {
 export const BOSS_CROWN = {
   fox: 'boss_alley',
   xolo: 'boss_mexico',
-  bison: 'boss_orem',
+  cougar: 'boss_orem',
   garibaldi: 'boss_malibu',
   kangal: 'boss_anatolia',
   elk: 'boss_timp',

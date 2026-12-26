@@ -44,7 +44,7 @@ export const FIRST = {
   orca: [0.44, 0.38, 0.24, -0.16],
   fox: [0.38, 0.33, -0.2, 0.02],
   xolo: [0.4, 0.34, -0.24, 0],
-  bison: [0.36, 0.38, 0.22, -0.04],
+  cougar: [0.36, 0.38, 0.22, -0.04],
   garibaldi: [0.36, 0.33, 0, 0],
   kangal: [0.38, 0.35, 0.06, 0.02],
   elk: [0.42, 0.37, 0.14, 0.18],
@@ -92,7 +92,7 @@ const PAPER = {
   orca: { cut: -0.35, in: [-1, -0.9, 0.7], to: [0.04, 0.02, -0.12], z: 0.62, with: ['drop', 0.13, WET, [[-0.7, 0, 0.8], [-0.52, 0.34, 0.4], [0.5, 0.4, -0.3], [0.78, 0.08, -0.8]], [0, -0.5]] },
   fox: { cut: -0.75, in: [-0.7, -0.6, 0.4], to: [0, -0.04, 0], z: 0.52, with: ['lantern', 0.16, GOLD, [[-0.84, 0.16, 0.1], [-0.6, 0.33, 0.06], [-0.3, 0.44, 0], [0.3, 0.44, 0], [0.6, 0.33, -0.06], [0.84, 0.16, -0.1]], [0, 0.9]] },
   xolo: { cut: 1.3, in: [-0.5, -1, 0.2], to: [0, 0, 0], z: 0.52, with: ['candle', 0.15, GOLD, [[-0.84, -0.3, 0], [-0.58, -0.22, 0], [0.58, -0.22, 0], [0.84, -0.3, 0], [-0.78, 0.16, 0], [0.78, 0.16, 0]], [0, -0.9]] },
-  bison: { cut: 0.1, in: [-1.5, 0, 0.1], to: [0.02, -0.02, 0], z: 0.62, with: ['snow', 0.12, SNOW, [[-0.8, 0.26, 0.4], [-0.56, -0.24, 1], [-0.34, 0.42, 0.2], [0.5, 0.38, 0.8], [0.76, -0.1, 0.1], [0.84, 0.3, 0.5]], [-1.4, 0.3]] },
+  cougar: { cut: 0.1, in: [-1.5, 0, 0.1], to: [0.02, -0.02, 0], z: 0.62, with: ['snow', 0.12, SNOW, [[-0.8, 0.26, 0.4], [-0.56, -0.24, 1], [-0.34, 0.42, 0.2], [0.5, 0.38, 0.8], [0.76, -0.1, 0.1], [0.84, 0.3, 0.5]], [-1.4, 0.3]] },
   garibaldi: { cut: 1.5, in: [-1.3, 0, 0.2], to: [0, 0.02, -0.04], z: 0.5, with: ['kelp', 0.42, GREEN, [[-0.76, -0.1, 0.06], [0.78, -0.08, -0.08], [-0.5, -0.22, -0.1], [0.54, -0.24, 0.1]], [0, -1]] },
   kangal: { cut: 0.3, in: [-1.2, -0.2, 0.3], to: [0, 0, -0.04], z: 0.58, with: ['bone', 0.16, OWN, [[-0.64, 0.28, 0.4], [0.64, 0.26, -0.5]]] },
   elk: { cut: -1.5, in: [0, -1.2, 0], to: [0, -0.04, 0], z: 0.62, with: ['snow', 0.13, SNOW, [[-0.8, 0.1, 0.2], [-0.62, 0.36, 0.6], [0.62, 0.36, 0.1], [0.8, 0.1, 0.8]]] },
@@ -199,7 +199,7 @@ export const ACT = {
   lantern: { ring: 0.24 },
   come: { ring: 0.6, shut: 1, with: ['heart', 1, 0.05, 0.08] },
   candle: { ring: 0.24 },
-  plough: { ring: 0.6, puff: 6, down: 1 },
+  stroll: { ring: 0.6, puff: 6, down: 1 },
   snow: { flakes: 5 },
   home: { ring: 0.5, shut: 1, with: ['heart', 1, 0.05, 0.08] },
   kelp: { ring: 0.7, shut: 1 },
@@ -478,7 +478,7 @@ export function patch(M, p, c, grow) {
   return true;
 }
 /** rushes, as [special, signature]: an arc of air in front of it, arrows on the floor */
-const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, bison: 1, macaque: 0, garibaldi: 0, unicorn: 3, faience: 2, redpanda: 1, giraffe: 2, tiger: 3 };
+const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, cougar: 1, macaque: 0, garibaldi: 0, unicorn: 3, faience: 2, redpanda: 1, giraffe: 2, tiger: 3 };
 /** those that jump: their shadow says where they are */
 const JUMP = { frog: 1, goat: 2, panda: 1, orca: 1, pheasant: 2 };
 /** the move is running. now(k): this is its tick k. flight: tour.js */

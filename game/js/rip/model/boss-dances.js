@@ -19,10 +19,10 @@ export const BOSS_OWN = {
     happy: { aLz: 1.5, aRz: 1.5, fLz: 0.5, fRz: 0.5 },
     attack: { aRx: -1.5, aLx: -1.3, aRz: 0.6, aLz: 0.6, lean: 0.34, nod: -0.3, up: 0.4, legL: 0.5, legR: -0.5 },
   },
-  bison: {
-    idle: { aLz: 0.2, aRz: 0.2, aLx: -0.12, aRx: -0.12, fLz: 0, fRz: 0, fLx: -0.2, fRx: -0.2, lean: 0.03, nod: 0.04, roll: 0.01 }, // prettier-ignore
-    happy: { aLz: 1.1, aRz: 1.1 },
-    attack: { lean: 0.42, nod: -0.2, ahead: 0.45, aLx: 0.6, aRx: 0.6, aLz: 0.3, aRz: 0.3, twist: 0, turn: 0, legL: 0.5, legR: -0.5 }, // prettier-ignore
+  cougar: {
+    idle: { aLz: 0.24, aRz: 0.24, aLx: -0.3, aRx: -0.3, fLz: -0.35, fRz: -0.35, fLx: -0.45, fRx: -0.45, lean: 0.03, tip: 0.07, turn: 0.14 }, // prettier-ignore
+    happy: { aLz: 1.5, aRz: 1.5, fLz: 0.5, fRz: 0.5 },
+    attack: { aLx: -1.55, aRx: -1.75, aLz: 0.5, aRz: 0.5, lean: 0.36, nod: -0.32, up: 0.36, ahead: 0.3, twist: 0, turn: 0, legL: 0.55, legR: 0.4 }, // prettier-ignore
   },
   garibaldi: {
     idle: { aLz: 0.9, aRz: 0.9, aLx: 0.1, aRx: 0.1, tip: 0.08, turn: 0.16, legL: 0.2, legR: 0.2 },
@@ -123,36 +123,43 @@ export const BOSS_DANCE = {
     }
     p[I.tail] = 0.7;
   },
-  // stamps, once with every foot, so that the table knows who is here. Then shakes itself: that is the snow gone
-  bison(b, p, o) {
-    if (b < 4) {
-      const s = floor(b) % 2 ? 1 : -1,
-        k = bump(b % 1, 0, 0.7);
-      p[I.roll] = s * 0.14 * k;
-      p[s > 0 ? I.legL : I.legR] = -0.5 * k;
-      arms(p, 1, -0.2, 0.5 + 0.2 * k, -0.2, 0);
-      arms(p, -1, -0.2, 0.5 + 0.2 * k, -0.2, 0);
-      p[I.nod] = 0.1 - 0.16 * k;
-      o.squash = bump(b % 1, 0.62, 0.36) * 0.09;
+  // a good long stretch, two leaps, and then a shake so that everybody hears the keys
+  cougar(b, p, o) {
+    if (b < 3) {
+      const k = hold(b, 0, 3, 0.8);
+      p[I.lean] = 0.42 * k;
+      p[I.nod] = -0.3 * k;
+      arms(p, 1, -0.3 - 1.5 * k, 0.24 + 0.16 * k, -0.3 * k, 0);
+      arms(p, -1, -0.3 - 1.5 * k, 0.24 + 0.16 * k, -0.3 * k, 0);
+      o.squash = 0.07 * k;
+      p[I.tail] = 0.8 * k;
       o.face = 'smug';
     } else if (b < 6) {
-      const w = wave(b, 0.4),
-        k = bump(b, 4, 2);
-      p[I.turn] = w * 0.4 * k;
-      p[I.twist] = -w * 0.16 * k;
-      p[I.roll] = w * 0.1 * k;
-      p[I.lean] = 0.14 * k;
-      arms(p, 1, -0.2, 0.5 + 0.5 * k, -0.2, 0);
-      arms(p, -1, -0.2, 0.5 + 0.5 * k, -0.2, 0);
-      o.face = 'happy';
+      const s = b < 4.5 ? 1 : -1,
+        q = (b - 3) % 1.5,
+        k = bump(q, 0.2, 1.1);
+      o.up = 0.62 * k;
+      o.aside = s * 0.5 * bump(q, 0, 1.5);
+      o.squash = bump(q, 0, 0.26) * 0.12 + bump(q, 1.26, 0.24) * 0.12;
+      p[I.lean] = 0.24 * k;
+      p[I.roll] = -s * 0.14 * k;
+      p[I.legL] = 0.6 * k;
+      p[I.legR] = 0.45 * k;
+      arms(p, 1, -1.5 * k, 0.45, -0.5, 0);
+      arms(p, -1, -1.5 * k, 0.45, -0.5, 0);
+      p[I.mouth] = 0.6 * k;
+      o.face = 'wide';
     } else {
-      const k = hold(b, 6, 2);
-      p[I.lean] = -0.12 * k;
+      const k = hold(b, 6, 2, 0.4),
+        w = wave(b, 0.5);
+      p[I.tip] = 0.2 * w * k;
+      p[I.twist] = 0.16 * w * k;
       p[I.nod] = -0.14 * k;
-      p[I.fat] = 0.05 * k;
-      arms(p, 1, -0.2 - 0.5 * k, 0.5, -0.2 - 0.9 * k, -0.9 * k);
-      arms(p, -1, -0.2 - 0.5 * k, 0.5, -0.2 - 0.9 * k, -0.9 * k);
-      p[I.mouth] = 0.7 * k;
+      arms(p, 1, -0.3, 0.4 + 1.5 * k, -0.2, 0.5 * k);
+      arms(p, -1, -0.3, 0.4 + 1.5 * k, -0.2, 0.5 * k);
+      o.up = abs(wave(b, 1)) * 0.12 * k;
+      p[I.mouth] = 0.8 * k;
+      p[I.tail] = 0.5;
       o.face = 'happy';
     }
   },

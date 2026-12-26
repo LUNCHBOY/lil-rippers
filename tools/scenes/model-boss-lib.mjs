@@ -23,7 +23,7 @@ export const bosses = async (page) => {
       ['boss-dances', (m) => (Object.assign(D.OWN, m.BOSS_OWN), Object.assign(D.DANCE, m.BOSS_DANCE))],
     ])
       await at(f).then(put, (e) => console.error(`${f}: ${e.message}`));
-    L.WEAR = { fox: ['feather', 'needle'], xolo: ['halo', 'marble'], bison: ['brick', 'flat'], garibaldi: ['halo', 'marble'], kangal: ['cog', 'rubber'], elk: ['washer', 'cone'], pheasant: ['feather', 'needle'], crocodile: ['washer', 'flat'], rascasse: ['cog', 'cone'], heron: ['feather', 'needle'] }; // prettier-ignore
+    L.WEAR = { fox: ['feather', 'needle'], xolo: ['halo', 'marble'], cougar: ['brick', 'flat'], garibaldi: ['halo', 'marble'], kangal: ['cog', 'rubber'], elk: ['washer', 'cone'], pheasant: ['feather', 'needle'], crocodile: ['washer', 'flat'], rascasse: ['cog', 'cone'], heron: ['feather', 'needle'] }; // prettier-ignore
     // the paint of the rules (parts/riplords.js) where there is one, or the one I would give it: old = true
     const { BOSS_CORES } = await import('/js/rip/parts/riplords.js').catch(() => ({ BOSS_CORES: {} }));
     L.boss = (id, old = false) => ({ ...L.W.blank(), core: id, crown: L.CROWN[id], weight: L.WEAR[id][0], tip: L.WEAR[id][1], paint: (!old && BOSS_CORES[id]?.paint) || L.PAINT[id] }); // prettier-ignore

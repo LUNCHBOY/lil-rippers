@@ -2,7 +2,7 @@
 import { ZOO_BODIES } from './zoo.js';
 import { T, TAU, poly, curve, smooth, melt, both, egg, rod } from './geo.js';
 import { S } from './colours.js';
-import { BOSS_HEADS as HEADS, brush, lantern, collar, hand, fork, fin, fan, upright } from './boss-heads.js';
+import { BOSS_HEADS as HEADS, brush, lantern, collar, hand, fork, fin, fan, upright, keys, longTail } from './boss-heads.js';
 import { limb, toes, shout, feathers } from './limbs.js';
 import { MET_BODIES } from './met-bodies.js';
 const { PI, cos, sin, abs, hypot, min } = Math;
@@ -93,36 +93,39 @@ export const BOSS_BODIES = {
       shout(s, HEADS.xolo.skull(), this.mouthAt, 0.28, 0.2, { from: [0, -0.14, 0.6], way: [0, -0.34, 0.5], lift: 0.05, tongue: S.pink }); // prettier-ignore
     },
   },
-  bison: {
-    size: 0.08,
-    head: [0, 1.98, 0.36],
-    armAt: [0.6, 1.36, 0.16],
+  cougar: {
+    size: 0.083,
+    head: [0, 2.12, 0.12],
+    armAt: [0.47, 1.4, 0.08],
     foreAt: [0, -0.36, 0],
-    legAt: [0.3, 0.72, -0.08],
-    tailAt: [0, 1.02, -0.56],
+    legAt: [0.27, 0.62, 0],
+    tailAt: [0, 0.7, -0.38],
     body(s, h) {
-      // a mountain in front, very little behind
-      const f = melt(0.26, egg(0, 1.02, -0.1, 0.62, 0.56, 0.54), egg(0, 1.5, -0.12, 0.74, 0.62, 0.62));
-      s.net(f, [-0.95, 0.3, -0.95, 0.95, 2.35, 0.75], h * 1.05, S.fur, [S.pale, (x, y, z) => y - 1.12 - 0.1 * sin(x * 12 + z * 6) + 0.1 * z]); // prettier-ignore
-      // and the snow on it
-      s.net(melt(0.1, egg(-0.08, 2.08, -0.26, 0.46, 0.14, 0.34), egg(0.3, 1.98, -0.24, 0.26, 0.13, 0.26)), [-0.7, 1.75, -0.8, 0.75, 2.4, 0.25], h * 1.1, S.white); // prettier-ignore
+      // broad in the shoulders, cream from the chin to the belly
+      const f = melt(0.26, egg(0, 0.92, 0, 0.54, 0.52, 0.47), egg(0, 1.4, 0.03, 0.52, 0.44, 0.43));
+      s.net(f, [-0.8, 0.2, -0.7, 0.8, 2.05, 0.75], h, S.fur, belly(1.12, 0.34, 0.55));
+      // a blue collar, and on it a key for every door in the building
+      s.lathe([[0.36, 1.55, S.x3], [0.53, 1.53, S.x3], [0.57, 1.58, S.x3], [0.56, 1.68, S.x3], [0.5, 1.72, S.x3], [0.36, 1.7, S.x3]], 28); // prettier-ignore
+      s.push(T().move(0, 1.6, 0.6).turn('x', -0.06).scale(0.82));
+      keys(s);
+      s.pop();
     },
-    arm: (s, h) => s.net(melt(0.1, rod([0, 0, 0], [0, -0.34, 0], 0.26, 0.17), egg(0, -0.3, 0, 0.22, 0.17, 0.22)), [-0.4, -0.65, -0.4, 0.4, 0.4, 0.4], h, S.pale), // prettier-ignore
+    arm: (s, h) => limb(s, h, 0.36, 0.19, 0.16, S.fur),
     fore(s, h) {
-      limb(s, h, 0.26, 0.15, 0.13, S.fur);
-      hoof(s, -0.24, 0);
+      limb(s, h, 0.28, 0.16, 0.17, S.fur);
+      s.push(T().move(0, -0.34, 0.04));
+      s.ball(0.23, 0.2, 0.22, S.fur, 16, 10);
+      s.pop();
+      toes(s, 0, -0.38, 0.25, 1.15);
     },
     leg(s, h) {
-      limb(s, h, 0.4, 0.23, 0.14, S.fur);
-      hoof(s, -0.42, 0.02, 1.13);
+      limb(s, h, 0.34, 0.25, 0.19, S.fur);
+      paw(s, h, -0.48, S.fur, 1.18);
     },
-    tail(s, h) {
-      s.tube([[0, 0, 0.1], [0.06, -0.12, -0.2], [0.16, -0.42, -0.3]], (t) => 0.07 - 0.02 * t, S.fur, 7); // prettier-ignore
-      s.net(rod([0.16, -0.42, -0.3], [0.22, -0.68, -0.3], 0.13, 0.04), [-0.1, -0.85, -0.55, 0.45, -0.2, -0.05], h, S.mark);
-    },
-    mouthAt: [0, -0.52, 1.0],
+    tail: (s) => longTail(s, [[0, 0, 0.12], [0.1, -0.2, -0.28], [0.5, -0.34, -0.58], [1.0, -0.12, -0.66], [1.2, 0.46, -0.56], [1.06, 1.02, -0.46], [1.22, 1.46, -0.4], [1.5, 1.54, -0.36]], 0.135), // prettier-ignore
+    mouthAt: [0, -0.46, 1.0],
     mouth(s) {
-      shout(s, HEADS.bison.skull(), this.mouthAt, 0.34, 0.22, { from: [0, -0.34, 0.46], way: [0, -0.24, 0.62], lift: 0.05, tongue: S.pink }); // prettier-ignore
+      shout(s, HEADS.cougar.chops(), this.mouthAt, 0.27, 0.18, { from: [0, -0.3, 0.5], way: [0, -0.2, 0.5], lift: 0.062, tongue: S.pink }); // prettier-ignore
     },
   },
   garibaldi: {

@@ -1,9 +1,9 @@
 // The ten of the Riplords: every face close by, then on their feet, still and dancing. PICK=faces or PICK=figures for one of the two,
-// WHO=fox,xolo,bison,garibaldi,kangal for five of them. Use --size 1500x1000
+// WHO=fox,xolo,cougar,garibaldi,kangal for five of them. Use --size 1500x1000
 import { bosses } from './model-boss-lib.mjs';
 export default async ({ page, shot }) => {
   await bosses(page);
-  const all = ['fox', 'xolo', 'bison', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron'],
+  const all = ['fox', 'xolo', 'cougar', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron'],
     who = process.env.WHO?.split(',') || all,
     pick = process.env.PICK;
   for (let n = 0; n * 5 < who.length; n++) {

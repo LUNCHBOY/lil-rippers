@@ -355,35 +355,31 @@ export function gumballs(out) {
   for (const x of [-0.4, 0, 0.4])
     out.hard({ t: 'cyl', c: out.P(x, 0.635, 0), r: 0.165, h: 0.635 }, { s: 'metal' });
 }
-/** a bison to ride for one coin. It has carried three generations. +z its nose */
-export function bison(out) {
-  const B = '#8a5238',
-    D = '#5f3630',
-    S = lump([0, 0.78, -0.18], [0.27, 0.27, 0.46], 1),
-    H = lump([0, 0.92, 0.14], [0.29, 0.34, 0.33], 1),
-    F = lump([0, 0.76, 0.5], [0.19, 0.23, 0.2], 0.95);
+/** a cougar to ride for one coin. It has carried three generations. +z its nose */
+export function cougar(out) {
+  const B = '#d9994f',
+    D = '#4e2f35',
+    L = '#fff0d8',
+    S = lump([0, 0.78, -0.14], [0.25, 0.26, 0.5], 1),
+    F = lump([0, 1.02, 0.44], [0.27, 0.24, 0.24], 0.95),
+    M = lump([0, 0.94, 0.63], [0.15, 0.105, 0.11], 1);
   out.span([-0.42, 0, -0.72], [0.42, 0.2, 0.74], { m: 'wall', c: '#2f5f9f', cap: '#ffc24a', s: 'wood' });
   for (const s of [-1, 1]) out.span([s * 0.43 - 0.008, 0.05, -0.66], [s * 0.43 + 0.008, 0.15, 0.68], W('#ffc24a'));
-  whole(out, S, B, 18, 12), whole(out, H, D, 18, 12), whole(out, F, D, 16, 12);
+  whole(out, S, B, 18, 12), whole(out, lump([0, 0.86, 0.24], [0.22, 0.25, 0.22], 1), B, 14, 10), whole(out, F, B, 18, 12), whole(out, M, L, 14, 9); // prettier-ignore
   for (const s of [-1, 1]) {
-    for (const [z, l] of [[-0.42, 0.42], [0.2, 0.44]]) out.rod([s * 0.15, l + 0.2, z], [s * 0.16, 0.2, z + 0.03], 0.07, W(D, { r2: 0.055, seg: 7 })); // prettier-ignore
-    soft(out, [[s * 0.1, 0.86, 0.5], [s * 0.25, 0.92, 0.5], [s * 0.28, 1.05, 0.52]], [0.036, 0.012], '#fff1d6', 7, 8); // prettier-ignore
-    patch(out, F, s * 0.62, 1.42, 0.17, 0.2, '#fff6ea', 0.004), patch(out, F, s * 0.6, 1.45, 0.1, 0.13, '#2b1a30', 0.007), patch(out, F, s * 0.56, 1.36, 0.035, 0.045, '#ffffff', 0.01); // prettier-ignore
-    out.rod([s * 0.1, 1.2, 0.32], [s * 0.24, 1.22, 0.3], 0.022, W('#ffc24a', { seg: 6 }));
+    for (const [z, l] of [[-0.46, 0.42], [0.2, 0.44]]) out.rod([s * 0.14, l + 0.2, z], [s * 0.16, 0.24, z + 0.03], 0.078, W(B, { r2: 0.062, seg: 7 })), whole(out, lump([s * 0.16, 0.25, z + 0.07], [0.08, 0.055, 0.11], 1), B, 10, 6); // prettier-ignore
+    // round ears, dark behind
+    whole(out, lump([s * 0.19, 1.21, 0.4], [0.088, 0.092, 0.04], 1), D, 12, 7), whole(out, lump([s * 0.185, 1.205, 0.425], [0.07, 0.074, 0.035], 1), '#f0938a', 12, 7); // prettier-ignore
+    patch(out, F, s * 0.56, 1.42, 0.17, 0.2, '#fff6ea', 0.004), patch(out, F, s * 0.54, 1.45, 0.1, 0.13, '#2b1a30', 0.007), patch(out, F, s * 0.5, 1.36, 0.035, 0.045, '#ffffff', 0.01); // prettier-ignore
+    patch(out, M, s * 0.95, 1.4, 0.24, 0.32, D, 0.004);
+    out.rod([s * 0.05, 1.08, 0.16], [s * 0.24, 1.13, 0.14], 0.022, W('#ffc24a', { seg: 6 }));
   }
-  patch(out, F, 0, 1.95, 0.42, 0.32, '#c98a68', 0.004);
-  const m = Array.from({ length: 7 }, (_, i) => F(-0.26 + i * 0.087, 2.02 - ((i - 3) / 3) ** 2 * 0.14, 0.01));
-  soft(out, m, [0.009, 0.009], '#5a2a30', 6, 12);
-  out.lathe(
-    [0, 0.4, 0.55],
-    [
-      [0.02, 0],
-      [0.09, 0.12],
-      [0.1, 0.22],
-      [0, 0.24],
-    ],
-    W(D, { seg: 7 }),
-  );
+  whole(out, lump([0, 1.0, 0.735], [0.042, 0.03, 0.025], 1), '#f0938a', 10, 6);
+  const m = Array.from({ length: 7 }, (_, i) => M(-0.5 + i * 0.167, 1.95 - ((i - 3) / 3) ** 2 * 0.26, 0.004));
+  soft(out, m, [0.008, 0.008], D, 6, 12);
+  // the long tail, up and out of the way of whoever gets on
+  soft(out, [[0, 0.84, -0.6], [0.05, 0.8, -0.76], [0.12, 0.98, -0.88], [0.14, 1.2, -0.84]], [0.055, 0.058], B, 8, 14); // prettier-ignore
+  soft(out, [[0.14, 1.19, -0.84], [0.14, 1.27, -0.81], [0.12, 1.34, -0.77]], [0.062, 0.05], D, 8, 6); // prettier-ignore
   // the saddle, a blanket of the valley's quilts, the box for the coin
   out.box([0, 1.045, -0.24], [0.46, 0.035, 0.4], W('#e8443f')), out.box([0, 1.09, -0.24], [0.26, 0.07, 0.32], W('#ffc24a')); // prettier-ignore
   for (const s of [-1, 1]) out.box([s * 0.27, 0.9, -0.24], [0.025, 0.3, 0.4], W('#e8443f')), out.box([s * 0.285, 0.88, -0.24], [0.012, 0.14, 0.2], W('#fff1d6')); // prettier-ignore

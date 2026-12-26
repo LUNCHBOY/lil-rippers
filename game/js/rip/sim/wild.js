@@ -270,9 +270,9 @@ export const SPECIAL = {
     }
   } },
   // slow and wide
-  bison: { id: 'plough', for: 50, at(m, t) {
+  cougar: { id: 'stroll', for: 50, at(m, t) {
     if (t) return;
-    m.act('plough', 0.5);
+    m.act('stroll', 0.5);
     m.me('big', 54, 1.3);
     m.me('push', 50, 10);
     m.me('hard', 54, 1.5);
@@ -651,7 +651,7 @@ export const SIGNATURE = {
     }
   } },
   // snow from everywhere
-  bison: { id: 'whiteout', for: 120, at(m, t) {
+  cougar: { id: 'whiteout', for: 120, at(m, t) {
     if (t === 0) {
       m.it('slow', 130, 0.65);
       m.it('slick', 130);

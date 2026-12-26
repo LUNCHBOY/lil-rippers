@@ -63,7 +63,7 @@ const STYLE = {
   // many metres, not at the last moment. on: how often it stays on the stick after its dash, right through. steps: false: it never dashes
   fox: { weak: [0, 30, 0, 0, 0, 70], good: [0, 20, 0, 6, 4, 70], block: 0.3, dare: 50, save: 0.4, ride: 0.45 },
   xolo: { weak: [0, 30, 0, 70, 0, 0], good: [0, 25, 0, 75, 0, 0], block: 0.3, dare: 12, save: 0.4, ride: 0.3, back: true },
-  bison: { weak: [70, 30, 0, 0, 0, 0], good: [55, 45, 0, 0, 0, 0], block: 0, dare: 60, save: 0.6, ride: 0.2, steps: false },
+  cougar: { weak: [70, 30, 0, 0, 0, 0], good: [55, 45, 0, 0, 0, 0], block: 0, dare: 60, save: 0.6, ride: 0.2, steps: false },
   garibaldi: { weak: [0, 25, 0, 75, 0, 0], good: [0, 30, 0, 70, 0, 0], block: 0.3, dare: 40, save: 0.5, ride: 0.02, near: 0.75 },
   kangal: { weak: [0, 100, 0, 0, 0, 0], good: [0, 94, 0, 0, 0, 6], block: 1, dare: 95, save: 0.7, ride: 0.25 },
   elk: { weak: [0, 25, 0, 75, 0, 0], good: [0, 32, 0, 68, 0, 0], block: 0.2, dare: 16, save: 0.4, ride: 0.66, run: 0.9, far: 0.95 },
@@ -88,7 +88,7 @@ const AIM = {
   charger: [1, 0, 0],
   fox: [2, 3, 1],
   xolo: [3, 1, 1],
-  bison: [1, 0, 0],
+  cougar: [1, 0, 0],
   garibaldi: [0, 0, 1],
   kangal: [1, 1, 4],
   elk: [0, 1, 0],
@@ -104,7 +104,7 @@ const REACH = { cat: [0.3, 1.1], crab: [0.3, 0.62], gull: [0.4, 2], puffer: [0.2
   axolotl: [0, 1.2], colibri: [0.4, 1.2], bee: [0.2, 1.2], raptor: [0.3, 1.1], sealion: [0, 0.9], pelican: [0.25, 0.9], tortoise: [0, 0.8], horse: [0, 0.6],
   frog: [0.3, 1.1], hedgehog: [0.2, 1], snail: [0.3, 1.2], bat: [0.4, 1.8], goat: [0.4, 1.2], dumpling: [0.2, 0.7], dragon: [0.3, 0.75], marmot: [0.3, 2],
   macaque: [0.35, 1.1], panda: [0.3, 1.1], hippo: [0.3, 0.8], elephant: [0.3, 1], cicada: [0.2, 1], sardine: [0.5, 1.3], otter: [0.3, 1.1], orca: [0.3, 1.3],
-  fox: [0.4, 1.4], xolo: [0.3, 0.9], bison: [0.3, 1], garibaldi: [0.3, 0.8], kangal: [0.3, 0.9], elk: [0.35, 1.1], pheasant: [0.4, 1.1], crocodile: [0.3, 1],
+  fox: [0.4, 1.4], xolo: [0.3, 0.9], cougar: [0.3, 1], garibaldi: [0.3, 0.8], kangal: [0.3, 0.9], elk: [0.35, 1.1], pheasant: [0.4, 1.1], crocodile: [0.3, 1],
   rascasse: [0.2, 0.8], heron: [0.3, 0.8], faience: [0.2, 0.7], unicorn: [0.4, 1.4], griffin: [0.3, 1.1], redpanda: [0.3,1.1], giraffe: [0.2,0.9], tiger: [0.4,1.4] }; // prettier-ignore
 /** specials that help against somebody who is coming */
 const SHELTER = ['moth', 'tortoise', 'hedgehog', 'marmot', 'rascasse', 'crocodile', 'dumpling', 'faience'];
