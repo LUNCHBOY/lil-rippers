@@ -300,10 +300,7 @@ class Somebody {
     this.root = new THREE.Group();
     const a = (this.a = new Actor({ look: friendly(p.look), moves: WAYS[p.id] || p.moves, hand: p.hand, id: p.id }));
     // hats and the like that the wardrobe does not have
-    const { head, chest } = a.body.bones.by,
-      had = [...head.children, ...chest.children];
-    sew(a.body, p.wears);
-    this.sewn = [...head.children, ...chest.children].filter((m) => !had.includes(m));
+    this.sewn = sew(a.body, p.wears);
     this.eye = eye; // the camera, in the world
     this.face = new Face(a.body, p.look, light);
     a.hold = 0;

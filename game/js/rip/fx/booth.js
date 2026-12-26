@@ -1,7 +1,7 @@
 // The photo booth for faces that cut in: one person's own head, the one that kneels at the bowl, photographed in nine feelings.
 //
 //   const b = new Booth(R)
-//   b.step(list)            one small step towards having everybody in the list, [look, flip]. true: there is more to do
+//   b.step(list)            one small step towards having everybody in the list, [look, flip, wears?]. true: there is more to do
 //   b.sheet(look, flip)     their sheet: a texture of COLS x ROWS pictures, or null. flip 1 looks to the right, -1 to the left
 //   FEELS                   the feelings, in order. Each has two pictures: how it begins, and all of it. cell(feel, 0 | 1) -> [column, row]
 //
@@ -9,7 +9,9 @@
 //
 // Colours are kept the way throwfx/portrait.js keeps them (root of the light, halved), so the strips can finish them like the picture.
 import { THREE, G } from '../../render.js';
+import { sew } from '../folk/wears.js';
 import { makeBody, bodyReady } from '../../body/body.js';
+import { fabricOf } from '../../body/fabrics.js';
 import { MOODS } from '../../body/face.js';
 import { clamp } from '../../util.js';
 import { BONES, INDEX, settle } from '../../anim/skeleton.js';
@@ -223,7 +225,7 @@ const at = new THREE.Vector3(),
   turn = new THREE.Quaternion(),
   angles = new THREE.Euler();
 /** all pictures of one person, one more with every step */
-function* shoot(r, look, flip) {
+function* shoot(r, look, flip, wears) {
   const { scene, flat, u, cam, lens, mask, clear } = (studio ||= build()),
     rt = (type, w = W, h = H, samples = 4) =>
       new THREE.WebGLRenderTarget(w, h, { type, samples, depthBuffer: samples > 0 }),
@@ -233,12 +235,15 @@ function* shoot(r, look, flip) {
     body = makeBody(look),
     by = body.bones.by,
     size = body.size * body.look.head,
-    tall = TALL * size,
+    // Leave room for the Riplords' headwear and collars in the battle strip.
+    fabric = fabricOf(look.wear?.top?.fabric),
+    tall = (fabric?.showCollar ? 0.72 : fabric ? 0.56 : TALL) * size,
     face = Math.atan2(G.sun.value.x, G.sun.value.z) - flip * SUN,
     far = 3.2 * size,
     own = OWN[body.look.face?.rest] || {},
     lit = new Lights(body),
     rest = [by.neck, by.head].map((b) => b.quaternion.clone());
+  const sewn = sew(body, wears);
   let done = false;
   try {
     sheet.texture.generateMipmaps = false;
@@ -257,7 +262,7 @@ function* shoot(r, look, flip) {
         scene.updateMatrixWorld(true);
         // where the eyes are while they look straight ahead: what the head does then is seen as moving
         by.head.getWorldPosition(at);
-        at.y += EYES[1] * size + tall * 0.03;
+        at.y += EYES[1] * size + tall * (fabric?.showCollar ? -0.13 : 0.03);
         by.head.quaternion.multiply(turn.setFromEuler(angles.set(down * 0.6, flip * away, flip * over)));
         body.root.updateMatrixWorld(true);
         cam.fov = (Math.atan(tall / 2 / far) * 360) / Math.PI;
@@ -296,6 +301,7 @@ function* shoot(r, look, flip) {
     done = true;
     return sheet;
   } finally {
+    for (const m of sewn) m.geometry.dispose();
     lit.dispose();
     body.dispose();
     colour.dispose();
@@ -319,12 +325,12 @@ export class Booth {
   }
   step(list) {
     if (!this.open) return true;
-    for (const [look, flip] of list) {
+    for (const [look, flip, wears] of list) {
       const id = this.id(look, flip);
       if (this.sheets.has(id)) continue;
       if (this.job?.id !== id) {
         this.job?.it.return();
-        this.job = { id, it: shoot(this.R.r, look, flip) };
+        this.job = { id, it: shoot(this.R.r, look, flip, wears) };
       }
       const q = this.job.it.next();
       if (q.done) {

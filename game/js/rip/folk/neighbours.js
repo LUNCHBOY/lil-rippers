@@ -262,25 +262,25 @@ export const NEIGHBOURS = [
     wears: ({ head }) => bunches(head, '#4a2f36', '#8a5f60', '#ffd56b'),
   },
 ];
-/** folds the paper lanterns of the whole alley, each for the one door it is meant for. The Riplord here (SECRETS.md) */
+/** nine. Helps in the family workshop and draws a different lantern for every door. The Riplord here (SECRETS.md) */
 export const RIPLORD = {
   id: 'alley-riplord',
   name: 'Tomoe Hayashi',
   hand: 'right',
-  moves: 'careful',
+  moves: 'eager',
   spot: 'lantern-maker',
   at: [
-    ['lantern-maker', 'lantern', 150],
+    ['lantern-maker', 'lantern', 150, { with: { bench: 0.74 } }],
     ['lantern-maker', 'keep', 30],
-    ['lantern-maker', 'lantern', 120],
+    ['lantern-maker', 'lantern', 120, { with: { bench: 0.74 } }],
   ],
   early: [
-    'Your lantern is not dry yet, dear.',
-    'I know everybody here. Do you?',
-    'Paper takes its time. So do we.',
+    'No peeking! Yours is still drying.',
+    'I bet I can name every door in this alley. Can you?',
+    'I tried blowing on the glue. It just got in my bangs.',
   ],
-  ready: 'I lit one for you. Shall we?',
-  beaten: 'It burns brighter now. Thank you.',
+  ready: 'See the one with the fox? I made it for you! Wanna play?',
+  beaten: 'You won! I am putting a gold star on yours.',
   card: { line: 'A light for every door' },
   rival: {
     cord: 'string',
@@ -299,20 +299,39 @@ export const RIPLORD = {
       wins: 0,
       losses: 0,
     },
-    says: { hi: ['Shall we light it?'], won: ['Do not guard too early, dear.', 'She only looks as if she comes.'], lost: ['Oh, how you glow!'] },
+    says: { hi: ['Ready? On the count of three!'], won: ['You blocked too soon!', 'Wait for the fox to jump!'], lost: ['Whoa! Did you see that glow?'] },
   },
   look: {
-    face: { shape: 'heart', cheeks: 0.45, chub: 0.1, jowl: 0.45, long: 0.02, rest: 'smile', eyes: 'crescent', eyeSize: 0.98, lashes: 0.6, brows: 'soft', browSize: 0.8, browY: 0.35, nose: 'soft', noseSize: 0.35, mouth: 'wide', blush: 0.7, creases: 0.45, brow: '#a9a2ac' }, // prettier-ignore
-    hair: { style: 'bun', color: '#e4dde2', color2: '#ffffff', tie: '#f2552c' },
-    body: { skin: SKIN.light, height: 1.56, weight: -0.2, shoulders: -0.1, age: 71 },
+    face: { shape: 'round', cheeks: 0.95, chub: 0.35, rest: 'grin', eyes: 'round', eyeSize: 1.1, gap: 1.05, lashes: 0.85, brows: 'soft', browY: 0.35, nose: 'child', noseSize: 0.25, mouth: 'wide', blush: 0.85, brow: '#26182e' }, // prettier-ignore
+    hair: { style: 'bob', color: '#231433', color2: '#614372', tie: '#f2552c' },
+    body: { skin: SKIN.light, height: 1.32, weight: -0.12, shoulders: -0.35, age: 9, limbs: { leg: 0.97, arm: 0.97, hand: 0.95 } }, // prettier-ignore
     wear: {
       hat: null,
-      top: { id: 'checkshirt', colors: { main: '#f0a03c', pale: '#f7c77e', cream: '#fff3e2', apron: '#2f3f6e', trim: '#f0a03c' } }, // prettier-ignore
-      bottom: { id: 'slacks', colors: { main: '#2f3f6e' } },
-      shoes: shoe('#c8463a'),
+      top: { id: 'close', fabric: 'lantern', colors: { main: '#332457', trim: '#fff5dc' } },
+      bottom: { id: 'longskirt', colors: { main: '#332457' } },
+      shoes: { id: 'ankleshoe', colors: { main: '#fff3de', sole: '#ad273b' } },
       extra: [],
     },
   },
-  wears: ({ head }) => brush(head),
+  wears: ({ head, chest }) => {
+    brush(head);
+    // Twin buns tied with strips of the same red as her obi.
+    for (const s of [-1, 1]) {
+      head.ball(0.063, '#d72939', [s * 0.081, 0.169, -0.03], { n: 12 });
+      head.ball(0.061, '#231433', [s * 0.099, 0.192, -0.036], { n: 14 });
+      head.ball(0.017, '#ffbd33', [s * 0.097, 0.15, 0.03], { n: 8 });
+    }
+    // A small lantern hangs from the end of a gold hairpin.
+    head.rope([[-0.045, 0.14, -0.04], [-0.146, 0.2, 0.012]], 0.005, '#ffba26', { n: 4 });
+    head.rope([[-0.14, 0.195, 0.012], [-0.14, 0.038, 0.012]], 0.004, '#f8b525', { n: 4 });
+    head.ball(0.032, '#ed292d', [-0.14, 0.113, 0.012], { s: [1, 1.28, 1], n: 10 });
+    for (const s of [-1, 1]) {
+      head.cyl(0.018, 0.018, 0.012, '#ffbd33', [-0.14, 0.113 + s * 0.04, 0.012], { n: 10 });
+      // Folded obi, its two outer loops and the doubled knot.
+      chest.box([0.148, 0.135, 0.086], '#ee3530', [s * 0.084, -0.064, -0.131], { r: 0.022, rot: [0, s * 0.17, s * 0.23] });
+      chest.box([0.022, 0.128, 0.09], '#ffae23', [s * 0.114, -0.057, -0.135], { rot: [0, s * 0.17, s * 0.23] });
+    }
+    chest.box([0.095, 0.112, 0.09], '#ffac21', [0, -0.069, -0.162], { r: 0.021 });
+  },
 };
 export const neighbour = (id) => (id === RIPLORD.id ? RIPLORD : NEIGHBOURS.find((p) => p.id === id));

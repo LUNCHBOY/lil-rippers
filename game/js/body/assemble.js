@@ -4,6 +4,7 @@ import { arm, weigh, shape, mould, calm, figure, boardOf, hangs, build } from '.
 import { settle } from '../anim/skeleton.js';
 import { HAIR, find, skinOf, fill } from './wardrobe.js';
 import { PRINTS, uvOf } from './prints.js';
+import { fabricOf, panels, cutFabric, fabricUV } from './fabrics.js';
 import { ease, mend } from './layers.js';
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v),
   DIVE = 0.005;
@@ -216,7 +217,8 @@ export function assemble(S, given) {
   skin.add(part('body'), flesh, { under: over });
   skin.add(part('hand'), flesh, { under: over });
   // ---- cloth: colours by area, drawings by panel
-  const cloth = new Heap(true);
+  const cloth = new Heap(true),
+    fabric = fabricOf(look.top.fabric);
   const dress = (item, use) => {
     const col = {};
     for (const k in item.colors) {
@@ -230,7 +232,10 @@ export function assemble(S, given) {
       const pr = p.print?.[a];
       let q = col[item.areas?.[a] || a] || first;
       m.UV[k * 2] = m.UV[k * 2 + 1] = 0.004;
-      if (pr) {
+      if (fabric && (p.name === top.piece || (fabric.skirt && p.name === bottom.piece))) {
+        fabricUV(fabric, m.UV, k, p, i, p.name === bottom.piece);
+        q = WHITE;
+      } else if (pr) {
         q = col.main;
         if (art) {
           const back = a === 'back',
@@ -253,11 +258,12 @@ export function assemble(S, given) {
     off = apart?.top;
   cloth.add(get(bottom.piece), dress(bottom, look.bottom), {
     under: [top.piece],
-    fix: apart?.bottom,
+    fix: cutFabric(fabric?.skirt, apart?.bottom),
     drop: apart?.under,
   });
   cloth.add(get(shoes.piece), dress(shoes, look.shoes), { under: [bottom.piece] });
-  cloth.add(get(top.piece), dress(top, look.top), { fix: off });
+  const shirt = get(top.piece);
+  cloth.add(fabric?.back ? panels(shirt) : shirt, dress(top, look.top), { fix: cutFabric(fabric?.sleeves, off) });
   // a jacket: its collar, its buttons, the shirt in it
   for (const n of top.more || []) cloth.add(get(n), dress(top, look.top), { fix: off });
   if (hat) cloth.add(get(hat.piece), dress(hat, look.hat), { fix: form });

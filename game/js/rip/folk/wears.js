@@ -12,9 +12,15 @@ class Tailor extends Build {
   }
 }
 export function sew(body, wears) {
-  if (!wears) return;
+  if (!wears) return [];
   const b = { head: new Tailor(), chest: new Tailor() };
   wears(b);
-  for (const k in b)
-    if (b[k].P.length) body.bones.by[k].add(b[k].mesh({ kind: k === 'head' ? 'hair' : 'cloth', brush: 0 }));
+  const sewn = [];
+  for (const k in b) {
+    if (!b[k].P.length) continue;
+    const part = b[k].mesh({ kind: k === 'head' ? 'hair' : 'cloth', brush: 0 });
+    body.bones.by[k].add(part);
+    sewn.push(part);
+  }
+  return sewn;
 }

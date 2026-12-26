@@ -189,7 +189,7 @@ export const RIPLORD = {
     ['flower-boat', 'keep', 35],
     ['flower-boat', 'flowers', 90, { with: { bench: 0.6 } }],
   ],
-  early: ['Two dozen left to tie, love.', 'Ask around first. They all know me.', 'Up since three. I can wait for you.'],
+  early: ['Two dozen left. Race you to sunrise!', 'Ask around first. They all know me.', 'Up since three. I can wait for you.'],
   ready: 'Sold out! Now I have time for you.',
   beaten: 'These are for you. No, take them!',
   card: { line: 'Brings the morning by boat' },
@@ -205,18 +205,30 @@ export const RIPLORD = {
     says: { hi: ['Tizne knows the way.'], won: ['He always comes straight back.', 'Hit him, then guard. A tip!'], lost: ['Ay, how you bloomed!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'round', cheeks: 0.7, chub: 0.1, long: 0.03, rest: 'grin', eyes: 'crescent', eyeSize: 1, brows: 'soft', browSize: 1, browY: 0.2, nose: 'broad', noseSize: 0.3, mouth: 'wide', lashes: 0.8, blush: 0.6, brow: '#241a20', creases: 0.35 }, // prettier-ignore
+    face: { shape: 'round', cheeks: 0.7, chub: 0.1, long: 0.03, rest: 'grin', eyes: 'crescent', eyeSize: 1, brows: 'soft', browSize: 1, browY: 0.2, nose: 'broad', noseSize: 0.3, mouth: 'wide', lashes: 0.8, blush: 0.6, brow: '#241a20', freckles: 0.4 }, // prettier-ignore
     hair: { style: 'bun', color: '#2a1c26', color2: '#6a5a6e', tie: '#ff9f2e' },
-    body: { skin: SKIN.deep, height: 1.57, weight: 0.5, shoulders: 0.7, neck: 0.1, age: 44 },
+    body: { skin: SKIN.deep, height: 1.57, weight: 0.5, shoulders: 0.7, neck: 0.1, age: 20 },
     wear: {
       hat: null,
-      top: { id: 'chore', colors: { main: '#6d4fc0', trim: '#533a9c', button: '#ffd56b' } },
-      bottom: { id: 'barrel', colors: { main: '#2f4f86' } },
-      shoes: { id: 'boot', colors: { main: '#ffc53a', sole: '#fff1d6' } },
+      top: { id: 'airy', fabric: 'marigold', colors: { main: '#fff4d8', collar: '#bb1752', cuff: '#ec3762' } },
+      bottom: { id: 'longskirt', colors: { main: '#782450' } },
+      shoes: { id: 'ankleshoe', colors: { main: '#f24c54', sole: '#582846' } },
       extra: [],
     },
   },
-  wears: ({ head }) => marigold(head),
+  wears: ({ head }) => {
+    marigold(head);
+    // A second harvest across the bun, with the colours of her boat.
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 0.055, y = 0.211 - i * i * 0.016, z = 0.062 - i * i * 0.01;
+      head.ball(0.047, '#007660', [x, y - 0.018, z - 0.023], { n: 8 });
+      for (let j = 0; j < 7; j++) {
+        const a = j * Math.PI * 2 / 7;
+        head.ball(0.02, i % 2 ? '#eb2854' : '#ff8b16', [x + Math.sin(a) * 0.025, y + Math.cos(a) * 0.025, z], { n: 7 });
+      }
+      head.ball(0.023, '#ffcf29', [x, y, z + 0.013], { n: 8 });
+    }
+  },
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [

@@ -166,7 +166,7 @@ export const HERO = {
     },
   },
 };
-/** fifty-five. The best stall of the morning, the loudest laugh of the port, and a gull that never pays */
+/** twenty-three. The best stall of the morning, the loudest laugh of the port, and a gull that never pays */
 export const RIPLORD = {
   id: 'marseille-riplord',
   name: 'Zohra Benali',
@@ -196,18 +196,24 @@ export const RIPLORD = {
     says: { hi: ['Mistral blows. Hold on!', 'Come closer, she does not bite. Much.'], won: ['Ha! That was the wind.', 'Her spines tell you when.'], lost: ['Ha! Listen to that, my whole stall claps!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'round', cheeks: 0.9, chub: 0.5, jowl: 0.35, rest: 'grin', eyes: 'bean', eyeSize: 1.02, brows: 'arch', browSize: 1.1, browY: 0.2, nose: 'soft', noseSize: 0.55, mouth: 'wide', mouthW: 1.1, lashes: 1, blush: 0.65, creases: 0.45, brow: '#3a2428' }, // prettier-ignore
-    hair: { style: 'cloud', color: '#4a2c30', color2: '#c9a0a0' },
-    body: { skin: SKIN.warm, height: 1.66, weight: 1.35, shoulders: 0.6, age: 55 },
+    face: { shape: 'round', cheeks: 0.9, chub: 0.5, jowl: 0.04, rest: 'grin', eyes: 'bean', eyeSize: 1.08, brows: 'arch', browSize: 1.1, browY: 0.2, nose: 'soft', noseSize: 0.55, mouth: 'wide', mouthW: 1.1, lashes: 1, blush: 0.65, freckles: 0.5, brow: '#3a2428' }, // prettier-ignore
+    hair: { style: 'cloud', color: '#4a2c30', color2: '#a44c30' },
+    body: { skin: SKIN.warm, height: 1.66, weight: 1.35, shoulders: 0.6, age: 23 },
     wear: {
-      hat: { id: 'kerchief', colors: { main: '#ee3f2c', dot: '#fff4dd' } },
-      top: { id: 'blouse', colors: { main: '#ffc53a', dot: '#fff4dd', apron: '#1c4a94', pin: '#ee3f2c', trim: '#ffc53a' } }, // prettier-ignore
-      bottom: { id: 'worker', colors: { main: '#24306b', seam: '#1a2350' } },
-      shoes: { id: 'boot', colors: { main: '#ee3f2c', sole: '#fff1d6' } },
+      hat: { id: 'kerchief', colors: { main: '#e73527', dot: '#fff4dd' } },
+      top: { id: 'breton', fabric: 'port', colors: { main: '#f9e7c7', trim: '#14274e' } },
+      bottom: { id: 'turnup', colors: { main: '#faaf1a', cuff: '#17315a', pocket: '#ee8713', seam: '#d56a14' } },
+      shoes: { id: 'boot', colors: { main: '#ee3f2c', toe: '#a42124', sole: '#fff1d6' } },
       extra: [],
     },
   },
-  wears: ({ head }) => hoops(head, '#f2b632', 0.026),
+  wears: ({ head, chest }) => {
+    hoops(head, '#f2b632', 0.026);
+    // Sailor's neckerchief knotted to one side.
+    chest.rope([[-0.103, 0.164, 0.018], [0, 0.127, 0.125], [0.101, 0.162, 0.021], [0, 0.194, -0.094]], 0.027, '#ec3325', { closed: true, n: 29 });
+    for (const s of [-1, 1]) chest.ball(0.025, '#ec3325', [-0.096 + s * 0.034, 0.094, 0.133], { s: [1, 2.8, 0.6], rot: [0, 0, s * 0.62], n: 9 });
+    chest.ball(0.03, '#c11923', [-0.087, 0.143, 0.104], { n: 9 });
+  },
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [

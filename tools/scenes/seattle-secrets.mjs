@@ -141,7 +141,7 @@ export default async ({ page, shot, wait, log }) => {
       log('state', await page.eval(() => rip.place.riplord?.state));
       await page.eval(() => M.put(-10.6, 2.1, 14.4, -1.05));
       await page.run(5);
-      await shot('s-june-bowl');
+      await shot('s-duy-bowl');
       await page.eval(() => {
         const s = rip.screen,
           p = s.folk.of('seattle-riplord').s,
@@ -153,16 +153,16 @@ export default async ({ page, shot, wait, log }) => {
       await page.run(0.5);
       await page.eval(() => M.tap('KeyE'));
       await page.run(0.8);
-      await shot('s-june-ready');
+      await shot('s-duy-ready');
       log('hint', await page.eval(() => document.querySelector('.hint')?.textContent));
       await page.eval(() => M.tap('KeyE'));
       if (!(await till('the battle', `rip.name === 'battle' && !!rip.screen?.now`, 25))) return;
       await page.eval(`import('/js/rip/words.js').then((m) => (window.PH = m.PHASE))`);
       await page.run(1.5);
-      await shot('s-june-entrance');
+      await shot('s-duy-entrance');
       if (!(await till('the fight', `rip.screen.now.session.battle.phase === PH.FIGHT`, 30))) return;
       await page.run(1.5);
-      await shot('s-june-fight');
+      await shot('s-duy-fight');
       log(
         'against',
         await page.eval(() =>
@@ -177,9 +177,9 @@ export default async ({ page, shot, wait, log }) => {
       await page.eval(`${done}.click()`);
       if (!(await till('the journal', `rip.name === 'tour'`, 25))) return;
       for (let k = 0; k < 6; k++) await wait(350), await page.run(0.3);
-      await shot('s-june-crest');
+      await shot('s-duy-crest');
       const T = await page.eval(() => import('/js/rip/tour/index.js').then((m) => JSON.stringify([m.tour(rip).page('seattle').riplord, rip.save.data.tour.cities.seattle.beat['seattle-riplord']]))); // prettier-ignore
-      ok('June', T.includes('beaten'), T);
+      ok('Duy', T.includes('beaten'), T);
       await come();
       ok('afterwards', (await page.eval(() => rip.place.riplord?.state)) === 'beaten');
     },

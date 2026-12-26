@@ -1,4 +1,4 @@
-// Where Dale Whitlock keeps the building going: a room off the street, open all day. Keys on the wall, one hook for every door there is, a bench
+// Where Gary Herbert keeps the building going: a room off the street, open all day. Keys on the wall, one hook for every door there is, a bench
 // under a lamp, somebody's lamp in pieces, shelves of what might be wanted again, a chair for whoever has come to say that something drips.
 // 0, 0, 0 the middle of its front on the floor, +z the hall. One can walk in: x -1.6 .. 1.8
 import { HUE, tone, beam, flat, rect, disc, lit, inside, pool, steam, floorOn } from '../kit/draw.js';

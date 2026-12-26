@@ -83,7 +83,7 @@ export const STANDS = [
   S('van', 'van', 11.15, 18.4, PI * 0.36, TOP), // at the van's open side, in the shade of its awning
   S('dog', 'dog', 6.25, 20.75, -PI * 0.7, TOP), // behind the pickup the dog lies on
   S('rinse', 'rinse', 18.25, 15.95, PI, TOP), // sandy feet under the shower
-  // Marisol: on the deck of the tower, her eyes on the water. When everything else is done she waits at the bowl
+  // Claude on the deck of the tower, his eyes on the water. When everything else is done he waits at the bowl
   G.stand('lord-tower', 'post', 'tower', 0.15, 1.4, { y: G.tower.size[1], turn: PI - (G.tower.rot * PI) / 180 }),
   S('riplord', 'riplord', 0.86, -2.27, -0.36),
 ];

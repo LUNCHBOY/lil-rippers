@@ -1,7 +1,7 @@
 // Who is on the trail this morning. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the trail: comes to the lookout when three of them are beaten
-//   RIPLORD  June Tran, at the foot of her cedar    FOLK   how they spend the morning, with four more who only like it here
+//   RIPLORD  Duy Tran, at the foot of his cedar    FOLK   how they spend the morning, with four more who only like it here
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54', dark: '#9a6446' },
   boot = (main, sole = '#fff1d6') => ({ id: 'boot', colors: { main, sole } }),
   runner = (main, side, toe, heel) => ({ id: 'runner', colors: { main, side, toe, heel } }),
@@ -187,7 +187,7 @@ export const HERO = {
 /** climbs the giant trees to look after them: checks their tops after a storm, hangs up the bird houses. Up before the sun, on the ground by noon */
 export const RIPLORD = {
   id: 'seattle-riplord',
-  name: 'June Tran',
+  name: 'Duy Tran',
   hand: 'right',
   moves: 'flowing',
   spot: 'cedar-foot',
@@ -204,7 +204,7 @@ export const RIPLORD = {
   ],
   ready: 'On the ground, and wide awake.',
   beaten: 'You waited longer than a heron!',
-  card: { line: 'She knows every tree by its top' },
+  card: { line: 'He knows every tree by its top' },
   rival: {
     cord: 'crank',
     skill: 0.82,
@@ -222,18 +222,24 @@ export const RIPLORD = {
     says: { hi: ['We stand very still, he and I.', 'Take your time. We do.'], won: ['One slip is all he needs.'], lost: ['Lovely. You never once hurried.'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'oval', cheeks: 0.45, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'soft', browSize: 0.95, browY: 0.2, nose: 'soft', noseSize: 0.3, mouth: 'full', lashes: 0.7, blush: 0.55, creases: 0.15, brow: '#221b22' }, // prettier-ignore
-    hair: { style: 'lowbun', color: '#262030', color2: '#4f4560' },
-    body: { skin: SKIN.sand, height: 1.63, weight: 0.05, shoulders: 0.45, age: 38 },
+    face: { shape: 'long', cheeks: 0.23, jaw: 0.4, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'thick', browSize: 1.07, browY: 0.2, nose: 'broad', noseSize: 0.42, mouth: 'wide', blush: 0.4, brow: '#221b22', beard: { style: 'short', color: '#292231', amount: 0.84 } }, // prettier-ignore
+    hair: { style: 'chop', color: '#262030', color2: '#395469' },
+    body: { skin: SKIN.sand, height: 1.74, weight: -0.18, shoulders: 0.96, age: 25 },
     wear: {
-      hat: { id: 'kerchief', colors: { main: '#ffc83e', dot: '#e8452c' } },
-      top: { id: 'rollneck', colors: { main: '#2f7d5a', trim: '#24644a' } },
-      bottom: { id: 'worker', colors: { main: '#b9783f', seam: '#96602f' } },
-      shoes: boot('#5a3f5c', '#ffd56b'),
+      hat: { id: 'fisher', colors: { main: '#ff9216', cuff: '#ffc538', rib: '#d55f18', tag: '#184239' } },
+      top: { id: 'shell', fabric: 'cedar', colors: { main: '#105445', lapel: '#113e3d', zip: '#fad230', tee: '#f8a622', rib: '#e45421', string: '#fff8ea', lining: '#214055' } },
+      bottom: { id: 'narrow', colors: { main: '#26324b', seam: '#42747a', crease: '#3e5171' } },
+      shoes: boot('#e9971e', '#ffcf4a'),
       extra: ['hipbag'],
     },
   },
-  wears: ({ head, chest }) => (coil(chest, '#ffb04a', '#fff1d6'), sprig(head)),
+  wears: ({ head, chest }) => {
+    coil(chest, '#ffb04a', '#fff1d6');
+    sprig(head);
+    // A climbing carabiner clipped to the rope.
+    chest.ring(0.031, 0.007, '#ed4b25', [-0.089, -0.087, 0.151], { n: 13, s: [0.77, 1.45, 1], rot: [0, 0, -0.38] });
+    chest.box([0.016, 0.035, 0.016], '#ffe480', [-0.11, -0.078, 0.152], { rot: [0, 0, -0.38] });
+  },
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [

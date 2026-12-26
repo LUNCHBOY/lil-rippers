@@ -154,7 +154,7 @@ export default async ({ page, shot, wait, log }) => {
       await page.eval(() => rip.name === 'roam' || rip.go('roam', { at: 'leshan' }));
       await page.run(1);
     },
-    // Shen Yulan from the word to the crest. Only how the battle ends is set here
+    // Shen Wei from the word to the crest. Only how the battle ends is set here
     async lord() {
       await page.eval(async () => {
         const { at, READY } = await import('/js/rip/secrets/index.js'), I = await import('/js/rip/tour/index.js'), d = rip.save.data, c = d.tour.cities.leshan, q = await I.load('leshan'); // prettier-ignore
@@ -165,7 +165,7 @@ export default async ({ page, shot, wait, log }) => {
       log('state', await page.eval(() => rip.place.riplord?.state));
       await page.eval(() => M.put(45.2, 1.5, 7.2, 2.6));
       await page.run(5);
-      await shot('s-yulan-bowl');
+      await shot('s-wei-bowl');
       await page.eval(() => {
         const s = rip.screen,
           p = s.folk.of('leshan-riplord').s,
@@ -177,16 +177,16 @@ export default async ({ page, shot, wait, log }) => {
       await page.run(0.5);
       await page.eval(() => M.tap('KeyE'));
       await page.run(0.8);
-      await shot('s-yulan-ready');
+      await shot('s-wei-ready');
       log('hint', await page.eval(() => document.querySelector('.hint')?.textContent));
       await page.eval(() => M.tap('KeyE'));
       if (!(await till('the battle', `rip.name === 'battle' && !!rip.screen?.now`, 25))) return;
       await page.eval(`import('/js/rip/words.js').then((m) => (window.PH = m.PHASE))`);
       await page.run(1.5);
-      await shot('s-yulan-entrance');
+      await shot('s-wei-entrance');
       if (!(await till('the fight', `rip.screen.now.session.battle.phase === PH.FIGHT`, 30))) return;
       await page.run(1.5);
-      await shot('s-yulan-fight');
+      await shot('s-wei-fight');
       log(
         'against',
         await page.eval(() =>
@@ -201,9 +201,9 @@ export default async ({ page, shot, wait, log }) => {
       await page.eval(`${done}.click()`);
       if (!(await till('the journal', `rip.name === 'tour'`, 25))) return;
       for (let k = 0; k < 6; k++) await wait(350), await page.run(0.3);
-      await shot('s-yulan-crest');
+      await shot('s-wei-crest');
       const T = await page.eval(() => import('/js/rip/tour/index.js').then((m) => JSON.stringify([m.tour(rip).page('leshan').riplord, rip.save.data.tour.cities.leshan.beat['leshan-riplord']]))); // prettier-ignore
-      ok('Shen Yulan', T.includes('beaten'), T);
+      ok('Shen Wei', T.includes('beaten'), T);
       await come();
       ok('afterwards', (await page.eval(() => rip.place.riplord?.state)) === 'beaten');
     },

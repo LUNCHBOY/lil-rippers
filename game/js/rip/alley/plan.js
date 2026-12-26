@@ -122,7 +122,7 @@ export const STANDS = [
   F('plants-3', 'plants', 'house', 1.0, 1.05, { turn: PI }),
   S('garden', 'hidden', 0.6, -5.2, PI / 2),
   // Tomoe at her bench in the open workshop, and beside the bowl on the day she plays: nobody else stands there
-  F('lantern-maker', 'keeper', 'shutter', 0, -0.56),
+  F('lantern-maker', 'keeper', 'shutter', 0, -0.36),
   S('riplord', 'riplord', 8.8, -4.55, -1.05),
 ];
 export const RIPLORD_AT = STANDS.at(-1);

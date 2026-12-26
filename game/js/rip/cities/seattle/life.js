@@ -464,7 +464,7 @@ function hands(L) {
       ),
     );
   });
-  // ---- up on the platform: June's bell for lunch, a branch and a rope
+  // ---- up on the platform: Duy's bell for lunch, a branch and a rope
   const a = -3.2,
     U = [CEDAR.x + sin(a) * 4.0, CEDAR.deck + 1.5, CEDAR.z + cos(a) * 4.0],
     v = { a: 0, v: 0 },

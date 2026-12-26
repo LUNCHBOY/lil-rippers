@@ -283,7 +283,7 @@ export const SIGNS = {
   small: shop('Little Steps', PLUM, '#ffd0dc', { w: 2.8 }),
   rain: shop('Puddles', CREAM, '#1f4f8f', { w: 2.3 }),
   soap: shop('Suds & Sage', CREAM, '#2f6a58', { w: 2.8 }),
-  workshop: { w: 2.0, h: 0.34, k: 240, draw: (x, W, H) => word(x, 'Whitlock', W / 2, H * 0.5, H * 0.84, CREAM, { side: '#5a3a34', fat: 0.04, max: W * 0.9 }) },
+  workshop: { w: 2.0, h: 0.34, k: 240, draw: (x, W, H) => word(x, 'Herbert', W / 2, H * 0.5, H * 0.84, CREAM, { side: '#5a3a34', fat: 0.04, max: W * 0.9 }) },
   pans: shop('Copper Ladle', BUTTER, '#7a2f24', { w: 3.0 }),
   stones: shop('Desert Stones', CREAM, '#7a3a5f', { w: 3.2 }),
   slippers: shop('Warm Toes', CREAM, '#8f4a24', { w: 2.7 }),

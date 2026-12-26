@@ -249,7 +249,7 @@ function dove(L, near) {
     head.rotation.set(0, turn * (0.4 + 0.6 * k), 0.12 * sin(t * 1.7) * k);
   });
 }
-/** what she was turning stands on the wheel while she is at the bowl. While she works, the clay comes with her hands (folk/doings-held.js) */
+/** what he was turning stands on the wheel while he is at the bowl. While he works, the clay comes with his hands (folk/doings-held.js) */
 function clay(L) {
   const at = [(POT.x0 + POT.x1) / 2 + 0.3, Y.g + 0.6, -7.75],
     pot = still(L.put((o) => {

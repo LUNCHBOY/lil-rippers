@@ -171,41 +171,63 @@ export const HERO = {
   },
   wears: ({ chest }) => towel(chest, '#fff6e4', '#e8543c'),
 };
-/** captain of the lifeguards for twenty years. Swims round the headland every morning, and has never once shouted: she lifts an arm and everybody comes out */
+// A shortboard strapped across his back. The rail and stringer show from either side.
+function shortboard(b) {
+  const outline = [[0, 0.829], [0.083, 0.726], [0.155, 0.581], [0.198, 0.424], [0.22, 0.21],
+    [0.217, -0.16], [0.186, -0.44], [0.14, -0.65], [0.087, -0.78]];
+  const rail = [...outline, ...outline.slice(1).reverse().map(([x, y]) => [-x, y])];
+  const rot = [0, 0, -0.26], at = [0.054, -0.249, -0.233];
+  b.cut(rail, 0.044, '#fa5527', at, { rot, bevel: 0.009 });
+  b.cut(rail, 0.066, '#fff4ce', at, { rot, s: [0.89, 0.957, 1] });
+  b.cut(rail, 0.069, '#00b8b4', at, { rot, s: [0.31, 0.935, 1] });
+  b.cut(rail, 0.072, '#ffb92c', at, { rot, s: [0.061, 0.928, 1] });
+  for (const s of [-1, 1]) {
+    b.box([0.4, 0.068, 0.083], '#202e43', [at[0] + s * 0.104, at[1] + s * 0.39, at[2]], { rot });
+    b.cut([[0, 0], [0.116, -0.13], [0.1, -0.02], [0, 0.116]], 0.013, '#183a4c',
+      [-0.1 + s * 0.074, -0.829, -0.267], { rot: [0, Math.PI / 2, 0] });
+  }
+}
+/** Claude has surfed this break since he was fourteen. */
 export const RIPLORD = {
   id: 'malibu-riplord',
-  name: 'Marisol Reyes',
+  name: 'Claude',
   hand: 'right',
   moves: 'steady',
   spot: 'lord-tower',
   at: [
-    ['lord-tower', 'peer', 90],
-    ['lord-tower', 'watch', 60],
+    ['lord-tower', 'watch', 90],
+    ['lord-tower', 'idle', 60],
     ['lord-tower', 'stretch', 30],
   ],
   early: [
     'See the kelp? Poppy lives there.',
-    'Learn the beach first. It is a good one.',
-    'I swim at six. The water is all mine.',
+    'See that curl? Same as when I was fourteen.',
+    'My first board was twice this heavy.',
   ],
-  ready: 'Flag is green. In you come!',
-  beaten: 'You read her like the tide. Well swum!',
-  card: { line: 'Round the headland before breakfast' },
+  ready: 'Here comes our set. Paddle out!',
+  beaten: 'All these years and you taught me a turn!',
+  card: { line: 'Surfing the point since fourteen' },
   rival: {
     cord: 'zip',
     skill: 0.68,
     style: 'garibaldi',
     shout: 'p05',
     ripper: { ...rip('malibu-riplord', 'Poppy', 'garibaldi boss_malibu buoy cone', [], '', '', 90), paint: { ...BOSS_PAINT.garibaldi, finish: 'glaze', sticker: 'crest_malibu' } }, // prettier-ignore
-    says: { hi: ['Poppy keeps her reef. Come and visit.', 'Deep breath. And in!'], won: ['Nobody moves Poppy off her reef!', 'Good swim. Dry off, come again.'], lost: ['You let her dash past. That is the trick!', 'Ha! Even the reef has a new tide.'] }, // prettier-ignore
+    says: { hi: ['Poppy keeps her reef. Come and visit.', 'Deep breath. And in!'], won: ['Nobody moves Poppy off her reef!', 'Grab your board. One more wave!'], lost: ['You let her dash past. That is the trick!', 'Ha! Even the reef has a new tide.'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'oval', cheeks: 0.45, jaw: 0.25, jowl: 0.1, rest: 'grin', eyes: 'almond', eyeSize: 1, brows: 'arch', browSize: 1, browY: 0.1, nose: 'straight', noseSize: 0.5, mouth: 'wide', lashes: 0.8, blush: 0.5, creases: 0.35, freckles: 0.6, brow: '#2e2026' }, // prettier-ignore
-    hair: { style: 'braid', color: '#33222a', color2: '#a8949c' },
-    body: { skin: SKIN.brown, height: 1.72, weight: 0.15, shoulders: 1.1, age: 52 },
-    wear: { hat: { id: 'cap', colors: { main: '#fff6e4', brim: '#e8452c', logo: '#e8452c', wave: '#e8452c', button: '#e8452c', seam: '#e3d3ba' } }, top: { id: 'wind', colors: { main: '#e8452c', band: '#fff6e4', rib: '#b8321e', zip: '#fff6e4', lapel: '#ffc93f', tee: '#fff6e4', collar: '#b8321e' } }, bottom: { id: 'crop', colors: { main: '#e8452c', pocket: '#f06a52', seam: '#b8321e' } }, shoes: { id: 'runner', colors: { main: '#fff6e4', side: '#e8452c', toe: '#e3d3ba', heel: '#ffc93f' } }, extra: [] }, // prettier-ignore
+    face: { shape: 'square', cheeks: 0.33, jaw: 0.55, jowl: 0.2, rest: 'grin', eyes: 'gentle', eyeSize: 0.97, brows: 'thick', browSize: 1.1, browY: 0.16, nose: 'broad', noseSize: 0.6, mouth: 'wide', blush: 0.42, freckles: 0.58, creases: 0.35, brow: '#503a35', beard: { style: 'short', color: '#867371', amount: 0.72 } }, // prettier-ignore
+    hair: { style: 'gust', color: '#624133', color2: '#c1b3a7', tip: '#dbccae' },
+    body: { skin: SKIN.brown, height: 1.8, weight: 0.46, shoulders: 1.32, neck: 0.22, age: 50 },
+    wear: {
+      hat: null,
+      top: { id: 'close', fabric: 'breakers', colors: { main: '#12273a' } },
+      bottom: { id: 'panel', colors: { main: '#12273a' } },
+      shoes: { id: 'bootie', colors: { main: '#10233a', sole: '#017d87', cuff: '#12273a' } },
+      extra: [{ id: 'shades', colors: { main: '#ff6928', lens: '#133953', glint: '#65ffff' } }],
+    },
   },
-  wears: ({ chest }) => whistle(chest),
+  wears: ({ chest }) => shortboard(chest),
 };
 /** who else is here: they talk, and cheer */
 export const OTHERS = [

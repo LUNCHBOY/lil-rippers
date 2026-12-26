@@ -479,14 +479,14 @@ export const FRONTS = {
       z = -d + 0.03;
     room(out, w, h, d, '#f7b765', { low: 0.8 });
     posts(out, w, h, C.wood);
-    // the bench, free on both sides: she stands behind it, whoever has a wish before it
-    out.span([-0.72, 0.8, -0.2], [0.72, 0.88, 0.22], { m: 'wall', c: C.pale, s: 'wood' });
-    for (const x of [-0.62, 0.62]) out.span([x - 0.05, 0, -0.16], [x + 0.05, 0.8, 0.18], { m: 'wall', c: C.wood2, s: 'wood', skip: 'yY', d: 1 }); // prettier-ignore
+    // A low bench for Tomoe. The lantern pose uses this same height.
+    out.span([-0.72, 0.66, -0.2], [0.72, 0.74, 0.22], { m: 'wall', c: C.pale, s: 'wood' });
+    for (const x of [-0.62, 0.62]) out.span([x - 0.05, 0, -0.16], [x + 0.05, 0.66, 0.18], { m: 'wall', c: C.wood2, s: 'wood', skip: 'yY', d: 1 }); // prettier-ignore
     beam(out, [-0.57, 0.3, -0.03], [0.57, 0.38, 0.03], C.wood2);
     // on it: paste and its brush, strips of paper, ribs in a bundle. The middle is hers
-    out.lathe([0.52, 0.88, 0.08], [[0.05, 0], [0.075, 0.015], [0.08, 0.07], [0.07, 0.075, C.cream], [0, 0.06]], { m: 'wall', c: C.indigo, s: null, seg: 12 }); // prettier-ignore
-    out.rod([0.5, 0.93, 0.08], [0.62, 1.09, 0.02], 0.009, { m: 'wall', c: C.beam, s: null });
-    [C.red, C.cream, C.butter].forEach((c, i) => out.box([-0.5 - i * 0.012, 0.889 + i * 0.012, 0.03 + i * 0.03], [0.3, 0.012, 0.2], { m: 'wall', c, s: null, yaw: 0.12 * i })); // prettier-ignore
+    out.lathe([0.52, 0.74, 0.08], [[0.05, 0], [0.075, 0.015], [0.08, 0.07], [0.07, 0.075, C.cream], [0, 0.06]], { m: 'wall', c: C.indigo, s: null, seg: 12 }); // prettier-ignore
+    out.rod([0.5, 0.79, 0.08], [0.62, 0.95, 0.02], 0.009, { m: 'wall', c: C.beam, s: null });
+    [C.red, C.cream, C.butter].forEach((c, i) => out.box([-0.5 - i * 0.012, 0.749 + i * 0.012, 0.03 + i * 0.03], [0.3, 0.012, 0.2], { m: 'wall', c, s: null, yaw: 0.12 * i })); // prettier-ignore
     // what is finished stands along the walls: tall ones, round ones, one that is only ribs yet
     for (const [x, zz, r, t, c] of [[1.4, -0.62, 0.21, 0.5, '#ffdf9c'], [1.36, -1.1, 0.24, 0.8, '#ff8a55'], [0.95, -1.17, 0.18, 0.4, '#ffe9b8'], [-1.42, -1.1, 0.24, 0.72, '#ffe4a6'], [-1.44, -0.6, 0.19, 0.36, '#ff9a62']]) paper(out, x, 0, zz, r, t, c); // prettier-ignore
     ribs(out, -0.98, 0, -1.14, 0.2, 0.52);

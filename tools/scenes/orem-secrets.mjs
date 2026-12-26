@@ -1,8 +1,8 @@
-// What is hidden in the mall, played with keys and the game's own legs, then Dale Whitlock from his word to the crest. Every line says ok or NOT.
-//   PART=secrets,dale   node tools/look.mjs tools/scenes/orem-secrets.mjs --out previews/orem
+// What is hidden in the mall, played with keys and the game's own legs, then Gary Herbert from his word to the crest. Every line says ok or NOT.
+//   PART=secrets,gary   node tools/look.mjs tools/scenes/orem-secrets.mjs --out previews/orem
 import { seed } from './ui-box.mjs';
 export default async ({ page, shot, wait, log }) => {
-  const part = (process.env.PART || 'secrets,dale').split(','),
+  const part = (process.env.PART || 'secrets,gary').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id),
     at = (x, z, yaw, y = 0) => page.eval((x, z, yaw, y) => (rip.screen.body.put(x, y, z, yaw), (rip.screen.view.yaw = yaw), rip.screen.view.snap()), x, z, yaw, y), // prettier-ignore
@@ -105,7 +105,7 @@ export default async ({ page, shot, wait, log }) => {
     await shot('after');
     log('secrets:', await page.eval(() => Object.keys(rip.save.data.finds).join(' ')));
   }
-  if (part.includes('dale')) {
+  if (part.includes('gary') || part.includes('dale')) {
     await page.eval(async () => {
       const { at } = await import('/js/rip/secrets/index.js'), I = await import('/js/rip/tour/index.js'), d = rip.save.data, c = d.tour.cities.orem, q = await I.load('orem'); // prettier-ignore
       at('orem').forEach((s) => (d.finds[s.id] = 1)), q.locals.forEach((l) => (c.beat[l.id] = 1)), (c.beat[q.hero.id] = 1), (c.found = 1), (c.done = 1766500000000);
@@ -114,7 +114,7 @@ export default async ({ page, shot, wait, log }) => {
     log('state', await page.eval(() => rip.place.riplord?.state));
     await at(0, 7.4, Math.PI);
     await page.run(5);
-    await shot('dale-bowl');
+    await shot('gary-bowl');
     await page.eval(() => {
       const s = rip.screen,
         p = s.folk.of('orem-riplord').s,
@@ -126,16 +126,16 @@ export default async ({ page, shot, wait, log }) => {
     await page.run(0.5);
     await tap('KeyE');
     await page.run(0.8);
-    await shot('dale-ready');
+    await shot('gary-ready');
     log('hint', await page.eval(() => document.querySelector('.hint')?.textContent));
     await tap('KeyE');
     if (!(await till('the battle', `rip.name === 'battle' && !!rip.screen?.now`, 25))) return;
     await page.eval(`import('/js/rip/words.js').then((m) => (window.PH = m.PHASE))`);
     await page.run(1.5);
-    await shot('dale-entrance');
+    await shot('gary-entrance');
     if (!(await till('the fight', `rip.screen.now.session.battle.phase === PH.FIGHT`, 30))) return;
     await page.run(1.5);
-    await shot('dale-fight');
+    await shot('gary-fight');
     log(
       'against',
       await page.eval(() =>
@@ -150,9 +150,9 @@ export default async ({ page, shot, wait, log }) => {
     await page.eval(`${done}.click()`);
     if (!(await till('the journal', `rip.name === 'tour'`, 25))) return;
     for (let k = 0; k < 6; k++) await wait(350), await page.run(0.3);
-    await shot('dale-crest');
+    await shot('gary-crest');
     const T = await page.eval(() => import('/js/rip/tour/index.js').then((m) => JSON.stringify([m.tour(rip).page('orem').riplord, rip.save.data.tour.cities.orem.beat['orem-riplord']]))); // prettier-ignore
-    ok('Dale', T.includes('beaten'), T);
+    ok('Gary', T.includes('beaten'), T);
     await come();
     ok('afterwards', (await page.eval(() => rip.place.riplord?.state)) === 'beaten');
   }

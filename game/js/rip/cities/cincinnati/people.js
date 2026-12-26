@@ -133,24 +133,43 @@ export const HERO = rival(
   'That stamp is yours.',
 );
 export const RIPLORD = rival(
-  make('riplord', 'Cleo Brooks', 'garden', 1.77, 44, 'bun', '#211933', '#1a6658', '#f5af3c', 2, ['sling']),
+  make('riplord', 'Calvin Brooks', 'garden', 1.42, 11, 'mop', '#211933', '#1a6658', '#f5af3c', 2),
   'Sundown',
   'tiger boss_cincinnati rail hoof',
   0.86,
   'tiger',
   'crank',
   'p06',
-  'Hear that? He just woke up.',
+  'Shh! Hear that? He just woke up.',
   'Wait for his second leap.',
   'You saw him coming!',
 );
+RIPLORD.look.body.limbs = { leg: 0.98, arm: 0.97, hand: 0.95 };
+RIPLORD.look.wear = {
+  hat: null,
+  top: { id: 'bomber', fabric: 'sundown', print: 'none', colors: { main: '#f47720', rib: '#152332', line: '#ffe795', zip: '#ffea89', tee: '#ffe6bc', collar: '#122935', lining: '#dc4918' } },
+  bottom: { id: 'cargo', colors: { main: '#184943', pocket: '#297365', flap: '#0e3835', seam: '#112a31', button: '#ffc73f' } },
+  shoes: { id: 'boot', colors: { main: '#172434', tab: '#ffbb37', lace: '#f07f1c' } },
+  extra: [],
+};
 Object.assign(RIPLORD, {
+  wears: ({ head, chest }) => {
+    // Young naturalist's field glasses, with a matching gold headband.
+    head.cyl(0.117, 0.115, 0.033, '#ffa91e', [0, 0.134, -0.008], { open: true, n: 24 });
+    for (const s of [-1, 1]) {
+      head.ball(0.023, '#157568', [0.088 + s * 0.025, 0.165, 0.083], { n: 9, s: [1, 1.8, 0.5], rot: [0, 0, -s * 0.75] });
+      chest.rope([[s * 0.07, 0.17, 0.037], [s * 0.066, 0.092, 0.128], [s * 0.043, 0, 0.164]], 0.009, '#163345', { n: 9 });
+      chest.cyl(0.039, 0.026, 0.118, '#182938', [s * 0.042, -0.018, 0.169], { n: 12 });
+      chest.cyl(0.04, 0.04, 0.02, '#ffc531', [s * 0.042, -0.061, 0.169], { n: 12 });
+    }
+    chest.box([0.099, 0.039, 0.062], '#25535a', [0, -0.013, 0.167]);
+  },
   at: [
-    ['garden', 'tidy', 50],
+    ['garden', 'watch', 50],
     ['garden', 'peer', 24],
   ],
-  early: ['See the gardens first.', 'Has the hippo gone under yet?', 'Look up on the giraffe deck.'],
-  ready: 'Everyone is here. Even the tiger.',
+  early: ['I know every tiger stripe by heart!', 'Has the hippo gone under yet?', 'Look up on the giraffe deck.'],
+  ready: 'I bet you can hear Sundown purring from here!',
   beaten: 'You earned your stripes.',
   card: { line: 'Two leaps out of the tall grass' },
 });

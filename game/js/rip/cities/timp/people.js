@@ -162,16 +162,26 @@ export const RIPLORD = {
     says: { hi: ['First Frost comes early up here.', 'Feet apart. Deep breath. Good.'], won: ['Same time tomorrow?', 'You read the ground well.'], lost: ['Well, look at that. Put it in the book!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'soft', cheeks: 0.5, jowl: 0.3, rest: 'warm', eyes: 'crescent', eyeSize: 1, brows: 'arch', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'wide', lashes: 0.6, blush: 0.6, creases: 0.5, brow: '#c2b8b8' }, // prettier-ignore
-    hair: { style: 'braid', color: '#d8d0d2', color2: '#ffffff', tie: '#7fb6d8' },
-    body: { skin: SKIN.sand, height: 1.68, weight: 0.3, shoulders: 0.4, age: 63 },
+    face: { shape: 'soft', cheeks: 0.5, jowl: 0.08, rest: 'warm', eyes: 'crescent', eyeSize: 1, brows: 'arch', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'wide', lashes: 0.6, blush: 0.6, creases: 0.2, freckles: 0.65, brow: '#722f25' }, // prettier-ignore
+    hair: { style: 'braid', color: '#a3321f', color2: '#e66826', tie: '#7fb6d8' },
+    body: { skin: SKIN.sand, height: 1.68, weight: 0.3, shoulders: 0.4, age: 39 },
     wear: {
-      hat: { id: 'cap', colors: { main: '#4f6a4a', brim: '#3f5539', logo: '#ffd56b', wave: '#4f6a4a', button: '#3f5539', seam: '#354a30' } }, // prettier-ignore
-      top: { id: 'chore', colors: { main: '#c9a56a', trim: '#a8854c', button: '#5f3a30' } },
-      bottom: { id: 'worker', colors: { main: '#4f6a4a', patch: '#5f7c58', seam: '#3a5036', cord: '#d9d2c4' } },
+      hat: null,
+      top: { id: 'wind', fabric: 'summit', colors: { main: '#2e5146', rib: '#1a3836', zip: '#f5ac39', tee: '#fa9732', collar: '#fff1c5', lapel: '#2f4a3a', lining: '#153338' } },
+      bottom: { id: 'cargo', colors: { main: '#685035', pocket: '#96633e', flap: '#553c30', button: '#f9b941', seam: '#3c3533' } },
       shoes: boot('#7a4430'),
       extra: [],
     },
+  },
+  wears: ({ head, chest }) => {
+    // Felt campaign hat. The gold badge repeats the summit on her jacket.
+    head.cyl(0.218, 0.218, 0.013, '#94552e', [0, 0.134, -0.012], { n: 36, s: [1, 1, 0.94] });
+    head.cyl(0.119, 0.084, 0.116, '#c28545', [0, 0.192, -0.012], { n: 22 });
+    head.cyl(0.122, 0.113, 0.033, '#3d3028', [0, 0.16, -0.012], { n: 24 });
+    head.cut([[-0.03, 0], [0, 0.044], [0.03, 0]], 0.013, '#ffce4b', [0, 0.15, 0.108]);
+    chest.rope([[-0.078, 0.166, 0.02], [0, 0.153, 0.107], [0.08, 0.167, 0.02], [0, 0.2, -0.081]], 0.026, '#f26121', { closed: true, n: 24 });
+    chest.cut([[-0.048, 0], [0.047, 0], [0, -0.102]], 0.027, '#f26121', [0, 0.145, 0.115]);
+    chest.ring(0.017, 0.007, '#ffe387', [0, 0.121, 0.136], { n: 12 });
   },
 };
 /** who else is about: they talk, and cheer */

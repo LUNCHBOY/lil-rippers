@@ -1,7 +1,7 @@
 // Who lives and works under the great Buddha. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   carries tiles up the Nine Turns: comes to the bowl when three of them are beaten
-//   RIPLORD  Shen Yulan, who pours tea with the long spout         FOLK   how they spend the morning, with six more who live here or came to look
+//   RIPLORD  Shen Wei, a novice monk who serves tea              FOLK   how they spend the morning, with six more who live here or came to look
 // Whoever prays is left alone: they have no battle, and while they hold the incense nobody can speak to them.
 const SKIN = { light: '#f6d6b4', sand: '#efc49c', warm: '#dfab80', tan: '#cd9468', brown: '#b97f56' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
@@ -138,10 +138,10 @@ export const HERO = {
     },
   },
 };
-/** pours tea with a spout as long as an arm and has not spilled a drop since the year of the great flood. Teaches everybody who asks */
+/** A novice Buddhist monk who practises the long pour after morning prayers. */
 export const RIPLORD = {
   id: 'leshan-riplord',
-  name: 'Shen Yulan',
+  name: 'Shen Wei',
   hand: 'right',
   moves: 'flowing',
   spot: 'tea-pour',
@@ -149,10 +149,10 @@ export const RIPLORD = {
     ['tea-pour', 'longpour', 150],
     ['tea-pour', 'keep', 24],
   ],
-  early: ['Sit. First you see the river, then we play.', 'There is no hurry. The water has to boil.', 'Brocade is asleep. Come when you know us all.'],
-  ready: 'The pot is warm. Now, please, you.',
-  beaten: 'Not one drop spilled. That was you!',
-  card: { line: 'Never spills a drop' },
+  early: ['I serve tea after morning prayers. Have some.', 'There is no hurry. The water has to boil.', 'Brocade is asleep. Come when you know us all.'],
+  ready: 'Tea first or battle first? Kidding. Both!',
+  beaten: 'You got me! And I almost spilled a drop.',
+  card: { line: 'Novice monk, steady hand' },
   rival: {
     cord: 'string',
     skill: 0.74,
@@ -166,20 +166,25 @@ export const RIPLORD = {
     },
   },
   look: {
-    face: { shape: 'heart', cheeks: 0.3, jowl: 0.25, rest: 'smile', eyes: 'almond', eyeSize: 0.96, brows: 'arch', browSize: 0.85, browY: 0.2, nose: 'soft', noseSize: 0.35, mouth: 'full', lashes: 0.7, blush: 0.55, creases: 0.4, brow: '#8a7f88' }, // prettier-ignore
-    hair: { style: 'lowbun', color: '#b9b0b8', color2: '#f4eeea', tie: '#2f8f86' },
-    body: { skin: SKIN.sand, height: 1.66, weight: 0.0, shoulders: 0.3, age: 60 },
+    face: { shape: 'long', cheeks: 0.25, jaw: 0.16, rest: 'grin', eyes: 'almond', eyeSize: 1.04, brows: 'thick', browSize: 0.93, browY: 0.3, nose: 'straight', noseSize: 0.4, mouth: 'wide', blush: 0.42, brow: '#1f2234' }, // prettier-ignore
+    hair: { style: 'none', color: '#142137' },
+    body: { skin: SKIN.sand, height: 1.62, weight: -0.35, shoulders: 0.2, age: 16 },
     wear: {
       hat: null,
-      top: { id: 'chore', colors: { main: '#1f7f7a', trim: '#f2b32c', button: '#f2b32c' } },
-      bottom: { id: 'slacks', colors: { main: '#2b2f4a' } },
-      shoes: shoe('#d8402e'),
-      extra: [],
+      top: { id: 'jumper', fabric: 'novice', colors: { main: '#f59a24' } },
+      bottom: { id: 'longskirt', colors: { main: '#f59a24' } },
+      shoes: { id: 'ankleshoe', colors: { main: '#342737', sole: '#fff1d6' } },
+      extra: [{ id: 'stocking', colors: { stocking: '#fff1d6' } }],
     },
   },
-  // two drops of jade
-  wears: ({ head }) => {
-    for (const s of [-1, 1]) head.ball(0.0105, '#7fc79a', [s * 0.108, -0.045, 0.002], { n: 12, s: [0.8, 1.25, 0.8] });
+  wears: ({ chest }) => {
+    // Wooden prayer beads running down the front of the robe.
+    for (let i = -8; i <= 8; i++) {
+      const a = (i * Math.PI) / 16;
+      chest.ball(i ? 0.019 : 0.024, i ? '#502521' : '#813320',
+        [0.098 * Math.sin(a), 0.163 - 0.204 * Math.cos(a), 0.041 + 0.102 * Math.cos(a)], { n: 9 });
+    }
+    chest.cyl(0.017, 0.006, 0.055, '#9c2020', [0, -0.088, 0.142], { n: 9 });
   },
 };
 /** who else is about: they talk, and cheer */

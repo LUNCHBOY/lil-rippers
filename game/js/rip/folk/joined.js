@@ -19,6 +19,11 @@ function material(own, map) {
   if (!m) {
     m = paint({ vertexColors: true, kind: 'cloth', brush: 0, own, side: THREE.DoubleSide, ...(own && { rim: 0 }), ...(map && { map }) }); // prettier-ignore
     mats.set(key, m);
+    // A printed outfit owns its texture. Let its joined material go with the last wearer.
+    map?.addEventListener('dispose', () => {
+      mats.delete(key);
+      m.dispose();
+    });
   }
   return m;
 }

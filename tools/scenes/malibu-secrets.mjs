@@ -1,4 +1,4 @@
-// The five secrets of the beach, the sealion and Marisol, each done once with real keys (W, S, Shift, Space, Q, E).
+// The five secrets of the beach, the sealion and Claude, each done once with real keys (W, S, Shift, Space, Q, E).
 // Every line says ok or NOT.   ONLY=early,tower,run,east,scales,shell,cave,hide,lord   Pictures: s-<what>.jpg
 // Set here, not played: where one stands before each, and in `lord` the journal and how the battle ends.
 export default async ({ page, shot, wait, log }) => {
@@ -84,7 +84,7 @@ export default async ({ page, shot, wait, log }) => {
       ok('run', await has('malibu.run'), r + ' · ' + q);
       await page.run(6); // for five seconds E means: again
     },
-    /** Marisol up on her tower while there is still something to do: a wave of the hand, one line */
+    /** Claude up on his tower while there is still something to do: a wave of the hand, one line */
     async early() {
       await page.eval(async () => { M.put(-1.0, 0, -13.4, -0.95); await M.run(4); }); // prettier-ignore
       await shot('s-early-far');
@@ -166,7 +166,7 @@ export default async ({ page, shot, wait, log }) => {
       await page.eval(() => rip.name === 'roam' || rip.go('roam', { at: 'malibu' }));
       await page.run(1);
     },
-    // Marisol from her word to the crest. Only how the battle ends is set here
+    // Claude from his word to the crest. Only how the battle ends is set here
     async lord() {
       await page.eval(async () => {
         const { at } = await import('/js/rip/secrets/index.js'), I = await import('/js/rip/tour/index.js'), d = rip.save.data, c = d.tour.cities.malibu, q = await I.load('malibu'); // prettier-ignore
@@ -176,7 +176,7 @@ export default async ({ page, shot, wait, log }) => {
       log('state', await page.eval(() => rip.place.riplord?.state));
       await page.eval(() => M.put(4.4, 0, 3.4, -2.3));
       await page.run(5);
-      await shot('s-marisol-bowl');
+      await shot('s-claude-bowl');
       await page.eval(() => {
         const s = rip.screen,
           p = s.folk.of('malibu-riplord').s,
@@ -188,16 +188,16 @@ export default async ({ page, shot, wait, log }) => {
       await page.run(0.5);
       await page.eval(() => M.tap('KeyE'));
       await page.run(0.8);
-      await shot('s-marisol-ready');
+      await shot('s-claude-ready');
       log('hint', await page.eval(() => document.querySelector('.hint')?.textContent));
       await page.eval(() => M.tap('KeyE'));
       if (!(await till('the battle', `rip.name === 'battle' && !!rip.screen?.now`, 25))) return;
       await page.eval(`import('/js/rip/words.js').then((m) => (window.PH = m.PHASE))`);
       await page.run(1.5);
-      await shot('s-marisol-entrance');
+      await shot('s-claude-entrance');
       if (!(await till('the fight', `rip.screen.now.session.battle.phase === PH.FIGHT`, 30))) return;
       await page.run(1.5);
-      await shot('s-marisol-fight');
+      await shot('s-claude-fight');
       log(
         'against',
         await page.eval(() =>
@@ -212,9 +212,9 @@ export default async ({ page, shot, wait, log }) => {
       await page.eval(`${done}.click()`);
       if (!(await till('the journal', `rip.name === 'tour'`, 25))) return;
       for (let k = 0; k < 6; k++) (await wait(350), await page.run(0.3));
-      await shot('s-marisol-crest');
+      await shot('s-claude-crest');
       const T = await page.eval(() => import('/js/rip/tour/index.js').then((m) => JSON.stringify([m.tour(rip).page('malibu').riplord, rip.save.data.tour.cities.malibu.beat['malibu-riplord']]))); // prettier-ignore
-      ok('Marisol', T.includes('beaten'), T);
+      ok('Claude', T.includes('beaten'), T);
       await come();
       ok('afterwards', (await page.eval(() => rip.place.riplord?.state)) === 'beaten');
     },

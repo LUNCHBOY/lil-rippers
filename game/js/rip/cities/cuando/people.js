@@ -143,7 +143,7 @@ export const HERO = {
   },
   wears: ({ head }) => sunhat(head, '#7f8a4c', '#e2492f'),
 };
-/** forty-nine. Builds boats, takes everybody over the river, and knows every hippo by its ears */
+/** thirty-four. Builds boats, takes everybody over the river, and knows every hippo by its ears */
 export const RIPLORD = {
   id: 'cuando-riplord',
   name: 'Inonge Mubita',
@@ -169,12 +169,26 @@ export const RIPLORD = {
     says: { hi: ['Quiet Water has all day.'], won: ['A log, you thought. Everybody does.', 'When it lies still, do not come close.'], lost: ['Ha! You looked twice. Very good!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'oval', cheeks: 0.5, jowl: 0.15, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'arch', browSize: 1, browY: 0.1, nose: 'broad', noseSize: 0.45, mouth: 'full', lashes: 0.8, blush: 0.4, creases: 0.35, brow: '#2a1f28' }, // prettier-ignore
-    hair: { style: 'crop', color: '#2a1f28', color2: '#8a7f88' },
-    body: { skin: SKIN.dark, height: 1.78, weight: 0.5, shoulders: 1.0, neck: 0.2, age: 49 },
-    wear: { hat: null, top: { id: 'pushed', colors: { main: '#166a74', trim: '#ffc93f', rib: '#ffc93f', stripe: '#ffc93f' } }, bottom: { id: 'longskirt', colors: { main: '#e2894f' } }, shoes: shoe('#4a3440'), extra: [] }, // prettier-ignore
+    face: { shape: 'oval', cheeks: 0.5, jowl: 0.15, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'arch', browSize: 1, browY: 0.1, nose: 'broad', noseSize: 0.45, mouth: 'full', lashes: 0.8, blush: 0.4, creases: 0.1, brow: '#2a1f28' }, // prettier-ignore
+    hair: { style: 'crew', color: '#2a1f28', color2: '#593338' },
+    body: { skin: SKIN.dark, height: 1.78, weight: 0.5, shoulders: 1.0, neck: 0.2, age: 34 },
+    wear: {
+      hat: null,
+      top: { id: 'blouse', fabric: 'river', colors: { main: '#00666c', trim: '#ffc249' } },
+      bottom: { id: 'longskirt', colors: { main: '#00666c' } },
+      shoes: shoe('#4a3440'),
+      extra: [],
+    },
   },
-  wears: ({ head, chest }) => (wrap(head, '#ffc93f', '#166a74', -0.6), beads(chest, ['#b97f52', '#ffe2a0', '#7c9849'], 0.012)),
+  wears: ({ head, chest }) => {
+    wrap(head, '#ffc93f', '#166a74', -0.6);
+    for (let i = 1; i < head.P.length; i += 3) head.P[i] += 0.04;
+    beads(chest, ['#f67e28', '#ffe2a0', '#7c9849'], 0.012);
+    for (const s of [-1, 1]) {
+      head.rope([[s * 0.08, 0.021, 0], [s * 0.099, 0, 0.014]], 0.005, '#ffbf27', { n: 4 });
+      head.ring(0.026, 0.006, '#ffbf27', [s * 0.099, -0.022, 0.014], { n: 14, rot: [0, s * 0.5, 0] });
+    }
+  },
 };
 /** who else is here: they talk, and cheer */
 export const OTHERS = [

@@ -10,6 +10,7 @@ import { makeBones, BONES, INDEX } from '../anim/skeleton.js';
 import { paint } from '../paint.js';
 import { build, HELPERS, JOINT, level, PARTS, share } from './rig.js';
 import { HEAD } from './face.js';
+import { fabricOf, drawFabric } from './fabrics.js';
 import { drawPrint, SIZE } from './prints.js';
 import { small } from '../paint/ease.js';
 import { assemble, makeFace } from './assemble.js';
@@ -102,14 +103,15 @@ function plainShadow() {
 }
 /** the drawing on a top, both sides on one sheet */
 function art({ boxes, print: { top, look } }) {
-  const [w, h] = SIZE.map(small),
+  const fabric = fabricOf(look.top.fabric),
+    [w, h] = (fabric ? [700, Math.round(fabric.height * 0.625)] : SIZE).map(small),
     c = document.createElement('canvas'),
     g = c.getContext('2d');
   c.width = w;
   c.height = h;
   g.fillStyle = '#fff';
   g.fillRect(0, 0, w, h);
-  const any = drawPrint(top, look.top, boxes, (side, hw, hh, base) => {
+  const any = fabric ? drawFabric(g, fabric, w, h) : drawPrint(top, look.top, boxes, (side, hw, hh, base) => {
     const back = side === 'back',
       cx = (back ? 0.75 : 0.25) * w,
       sx = (0.24 * w) / hw,

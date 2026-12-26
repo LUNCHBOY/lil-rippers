@@ -137,10 +137,10 @@ export const HERO = {
     },
   },
 };
-/** the Riplord. Her grandmother taught her in this cave, and the dog on her top is the one that lies at the balloon */
+/** the Riplord. His grandmother taught him in this cave, and the dog on his top is the one that lies at the balloon */
 export const RIPLORD = {
   id: 'anatolia-riplord',
-  name: 'Nermin Usta',
+  name: 'Cem Usta',
   hand: 'right',
   moves: 'steady',
   spot: 'wheel',
@@ -151,7 +151,7 @@ export const RIPLORD = {
   early: ['The clay is wet, dear. See the valley first.', 'My hands are full. Come when you know us all.', 'Karabaş is asleep. You have time.'],
   ready: 'Clean hands, for once. Show me!',
   beaten: 'Fired at the right heat, you are!',
-  card: { line: 'Red clay up to her elbows' },
+  card: { line: 'Red clay up to his elbows' },
   rival: {
     cord: 'string',
     skill: 0.7,
@@ -165,16 +165,21 @@ export const RIPLORD = {
     },
   },
   look: {
-    face: { shape: 'soft', cheeks: 0.5, chub: 0.2, jowl: 0.3, rest: 'smile', eyes: 'gentle', eyeSize: 0.97, brows: 'arch', browSize: 0.95, browY: 0.15, nose: 'long', noseSize: 0.45, mouth: 'wide', lashes: 0.6, blush: 0.58, creases: 0.45, brow: '#4a3734' },
-    hair: { style: 'lowbun', color: '#5c4744', color2: '#c4b4b0', tie: '#2f9aa0' },
-    body: { skin: SKIN.warm, height: 1.67, weight: 0.6, shoulders: 0.6, age: 58 },
+    face: { shape: 'square', cheeks: 0.7, chub: 0.4, jowl: 0.15, rest: 'smile', eyes: 'gentle', brows: 'thick', browSize: 1.1, nose: 'long', noseSize: 0.55, mouth: 'wide', blush: 0.55, creases: 0.3, brow: '#442c26', stache: { up: true, color: '#4a3026' } },
+    hair: { style: 'comb', color: '#412926', color2: '#957064' },
+    body: { skin: SKIN.warm, height: 1.71, weight: 1.25, shoulders: 1.22, age: 48 },
     wear: {
-      hat: { id: 'kerchief', colors: { main: '#2f9aa0', dot: '#ffd56b' } },
-      top: { id: 'checkshirt', colors: { main: '#e2a23c', pale: '#f0c878', cream: '#fff3e2', apron: '#a4482e', trim: '#c4623e' } },
-      bottom: { id: 'slacks', colors: { main: '#3a4a6e' } },
+      hat: { id: 'flatcap', colors: { main: '#007d82', stripe: '#1a4555', brim: '#19334a' } },
+      top: { id: 'pushed', fabric: 'glaze', colors: { main: '#c74b2e', trim: '#164056' } },
+      bottom: { id: 'chute', colors: { main: '#28375f', side: '#007676', cuff: '#c75134', zip: '#fdc752' } },
       shoes: shoe('#c4623e'),
       extra: [],
     },
+  },
+  wears: ({ chest }) => {
+    // A medallion in his signature glaze.
+    for (const [r, z, c] of [[0.046, 0.126, '#ffab2a'], [0.036, 0.136, '#097681'], [0.024, 0.145, '#fff1cb'], [0.015, 0.152, '#153762']])
+      chest.ball(r, c, [0, 0.064, z], { n: 12, s: [1, 1, 0.36] });
   },
 }; // prettier-ignore
 /** who else is about: they talk, and cheer */

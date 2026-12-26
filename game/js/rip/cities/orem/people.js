@@ -1,7 +1,7 @@
 // Who one meets in the mall. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the city: comes from the dig to the bowl when three of them are beaten
-//   RIPLORD  Dale Whitlock in the workshop
+//   RIPLORD  Gary Herbert in the workshop
 //   FOLK     how they spend the afternoon, with four more who are only here (place.folk)
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
@@ -213,33 +213,19 @@ export const HERO = {
   },
   wears: ({ head }) => brim(head, '#e0bd8a', '#e8765a'),
 };
-/** a ring of keys on a cord round the neck, one for every door in the building */
-const keys = (b) => {
-  b.rope([[0.07, 0.17, 0.03], [0.055, 0.06, 0.12], [0.03, -0.04, 0.15], [0, -0.075, 0.155], [-0.03, -0.04, 0.15], [-0.055, 0.06, 0.12], [-0.07, 0.17, 0.03]], 0.0055, '#e8443f', { n: 30, m: 6 }); // prettier-ignore
-  b.ring(0.024, 0.004, '#ffd56b', [0, -0.098, 0.16], { rot: [0.1, 0, 0], n: 18 });
-  for (const [x, c, l] of [
-    [-0.02, '#c9c3ea', 0.05],
-    [0, '#ffd56b', 0.062],
-    [0.02, '#e0a050', 0.048],
-  ]) {
-    // prettier-ignore
-    b.ring(0.0095, 0.0045, c, [x, -0.128, 0.163], { n: 12 });
-    b.rope([[x, -0.137, 0.163], [x * 1.25, -0.137 - l, 0.16]], 0.0042, c, { n: 4, m: 5 }); // prettier-ignore
-  }
-};
-/** has looked after the building since nineteen, and has a key for everything in it. The Riplord here (SECRETS.md) */
+/** Gary keeps the keys and receives visitors at the workshop counter. */
 export const RIPLORD = {
   id: 'orem-riplord',
-  name: 'Dale Whitlock',
+  name: 'Gary Herbert',
   hand: 'right',
   moves: 'steady',
   spot: 'workshop-bench',
   at: [
-    ['workshop-plank', 'plane', 130, { with: { bench: 0.92 } }],
+    ['workshop-bench', 'watch', 60],
     ['workshop-bench', 'keep', 70],
     ['workshop-bench', 'tidy', 30],
   ],
-  early: ['Look round first. Big old place.', 'That door sticks. So does my knee.', 'Every key here has a story.'],
+  early: ['Look round first. Big old place.', 'Best suit today. My grandson is speaking.', 'Every key here has a story.'],
   ready: 'I closed up early for this.',
   beaten: 'You know every door here now.',
   card: { line: 'A key for every door' },
@@ -266,18 +252,17 @@ export const RIPLORD = {
     },
   },
   look: {
-    face: { shape: 'square', cheeks: 0.55, chub: 0.35, jowl: 0.4, long: 0.05, rest: 'kind', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1.05, browY: 0.3, nose: 'broad', noseSize: 0.6, mouth: 'wide', lashes: 0.2, blush: 0.65, creases: 0.4, brow: '#cfc6ce', beard: { style: 'full', color: '#e4dde2', amount: 0.8 } }, // prettier-ignore
-    hair: { style: 'crop', color: '#d8d0d8', color2: '#ffffff' },
+    face: { shape: 'square', cheeks: 0.55, chub: 0.35, jowl: 0.4, long: 0.05, rest: 'kind', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1.05, browY: 0.3, nose: 'broad', noseSize: 0.6, mouth: 'wide', lashes: 0.2, blush: 0.65, creases: 0.4, brow: '#847681', glasses: { shape: 'square', color: '#4a3f43' } }, // prettier-ignore
+    hair: { style: 'comb', color: '#d8d0d8', color2: '#ffffff' },
     body: { skin: SKIN.light, height: 1.83, weight: 0.8, shoulders: 0.8, age: 66 },
     wear: {
-      hat: { id: 'woolly', colors: { main: '#2f6f68', cuff: '#f0a03c' } },
-      top: { id: 'checkshirt', colors: { main: '#b8433a', pale: '#d8705a', cream: '#ffe9cf', apron: '#7a4a34', trim: '#b8433a' } }, // prettier-ignore
-      bottom: { id: 'worker', colors: { main: '#3f4f7f', seam: '#2f3c66' } },
-      shoes: { id: 'boot' },
+      hat: null,
+      top: { id: 'sweat', fabric: 'sunday', colors: { main: '#1c2b43' } },
+      bottom: { id: 'slacks', colors: { main: '#1c2b43' } },
+      shoes: { id: 'moc', colors: { main: '#191622', apron: '#2f2732', saddle: '#211b24', sock: '#161826', sole: '#171421' } },
       extra: [],
     },
   },
-  wears: ({ chest }) => keys(chest),
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [
