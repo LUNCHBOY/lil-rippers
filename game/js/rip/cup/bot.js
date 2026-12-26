@@ -105,7 +105,7 @@ const REACH = { cat: [0.3, 1.1], crab: [0.3, 0.62], gull: [0.4, 2], puffer: [0.2
   frog: [0.3, 1.1], hedgehog: [0.2, 1], snail: [0.3, 1.2], bat: [0.4, 1.8], goat: [0.4, 1.2], dumpling: [0.2, 0.7], dragon: [0.3, 0.75], marmot: [0.3, 2],
   macaque: [0.35, 1.1], panda: [0.3, 1.1], hippo: [0.3, 0.8], elephant: [0.3, 1], cicada: [0.2, 1], sardine: [0.5, 1.3], otter: [0.3, 1.1], orca: [0.3, 1.3],
   fox: [0.4, 1.4], xolo: [0.3, 0.9], cougar: [0.3, 1], garibaldi: [0.3, 0.8], kangal: [0.3, 0.9], elk: [0.35, 1.1], pheasant: [0.4, 1.1], crocodile: [0.3, 1],
-  rascasse: [0.2, 0.8], heron: [0.3, 0.8], faience: [0.2, 0.7], unicorn: [0.4, 1.4], griffin: [0.3, 1.1], redpanda: [0.3,1.1], giraffe: [0.2,0.9], tiger: [0.4,1.4] }; // prettier-ignore
+  rascasse: [0.2, 0.8], heron: [0.3, 0.8], faience: [0.2, 0.7], unicorn: [0.4, 1.4], griffin: [0.3, 1.1], redpanda: [0.3,1.1], giraffe: [0.2,0.9], tiger: [0.4,1.4], schnauzer: [0.3, 1.1] }; // prettier-ignore
 /** specials that help against somebody who is coming */
 const SHELTER = ['moth', 'tortoise', 'hedgehog', 'marmot', 'rascasse', 'crocodile', 'dumpling', 'faience'];
 export const KEEP = 128;

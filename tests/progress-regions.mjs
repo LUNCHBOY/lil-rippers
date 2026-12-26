@@ -72,7 +72,7 @@ async function career({ skill, how, seed, until, hand }) {
     T = rules(save, (id) => known[id] || null, { stands: new Set(ORDER), now: () => 1 }),
     shopping = [],
     out = [];
-  save.first('p02', { core: 'cat' });
+  save.first('p02', { core: 'schnauzer' });
   let k = seed * 1000;
   for (const id of ORDER) {
     await load(id);

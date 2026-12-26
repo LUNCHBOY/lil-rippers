@@ -187,10 +187,10 @@
 :where(.tpass) .theirs{position:absolute;left:-.5em;top:9.6em;display:flex;align-items:center;gap:.4em}:where(.tpass) .theirs canvas{width:9em;height:9em}:where(.tpass) .theirs b{font:400 1.5em/1.05 var(--show)}
 :where(.tpass) .lord>.crest{position:absolute;right:1.4em;bottom:1em;width:12em;height:12em;transform:rotate(-9deg)}:where(.tpass) .crest>svg{position:relative}:where(.tpass) .beaten .theirs{top:9.8em;flex-direction:column;align-items:flex-start;gap:0}:where(.tpass) .beaten .theirs canvas{width:7.6em;height:7.6em}
 /* all of them */
-:where(.tpass) .zoo{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,8.9em);gap:.6em .2em;padding:1.8em 2em 0}:where(.tpass) .zoo.more{grid-template-rows:repeat(5,7.9em)}
+:where(.tpass) .zoo{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,7.4em);gap:.5em .1em;padding:1.6em 1.6em 0}
 :where(.tpass) .zoo .beast.bare{display:grid;place-items:center;min-height:0;padding:0;font-size:1em;--s:none;transition:transform .16s var(--in)}:where(.tpass) .zoo .beast::before{display:none}
 :where(.tpass) .zoo .beast::after{display:block;opacity:0;inset:0 .4em;border:0;border-image:none;border-radius:50%;background:#ffd56b;z-index:-1}
-:where(.tpass) .zoo .beast :is(canvas,svg){width:8.4em;height:8.4em}:where(.tpass) .zoo.more .beast :is(canvas,svg){width:7.8em;height:7.8em}:where(.tpass) .zoo .beast.on.bare{transform:scale(1.14)}:where(.tpass) .zoo .beast.on::after{opacity:1}
+:where(.tpass) .zoo .beast :is(canvas,svg){width:7.4em;height:7.4em}:where(.tpass) .zoo .beast.on.bare{transform:scale(1.14)}:where(.tpass) .zoo .beast.on::after{opacity:1}
 :where(.tpass) .zoo .beast.later canvas{opacity:.3}
 :where(.tpass) .beastsay{position:absolute;left:3.2em;bottom:1.6em;width:36em;display:flex;align-items:baseline;gap:1em;font:600 1em/1.2 var(--text);min-height:3em}:where(.tpass) .beastsay span{font-size:1.75em;color:#5b4a80}:where(.tpass) .beastsay .nm:empty{display:none}:where(.tpass) .beastsay .nm{font-size:2.6em;color:var(--ink)}
 :where(.tpass) .zoo .sum{position:absolute;right:1.6em;bottom:.9em;font-size:2.4em}
@@ -209,7 +209,7 @@
 .tnews{position:absolute;z-index:6;left:0;right:0;bottom:1.2em;display:flex;align-items:flex-end;gap:3em;padding:0 9em 0 6em}
 .tnews>*{animation:thi .36s var(--in) backwards}.tnews>.t{animation-delay:.3s}.tnews>button{animation-delay:.12s}
 .tnews .b canvas{display:block;width:17em;height:17em;margin:0 auto -1.8em}.tnews .nm.slab{display:block;padding:.4em 1.3em .5em .8em;font-size:2.4em;--s:var(--slab-ink);color:var(--cream);text-align:center}
-.tnews .t{display:flex;align-items:center;margin-left:auto}.tnews .t .tkt{width:10em;margin-right:-1.2em;z-index:1;transform:rotate(-7deg)}.tnews>button:nth-child(2){margin-left:auto}.tnews button.big{font-size:2.2em}.tnews.won{right:46%}.tnews.won button{white-space:nowrap}
+.tnews .t{display:flex;align-items:center;margin-left:auto}.tnews .t .tkt{width:10em;margin-right:-1.2em;z-index:1;transform:rotate(-7deg)}.tnews>button:nth-child(2){margin-left:auto}.tnews button.big{font-size:2.2em}.tnews.won{right:26%;padding:0 2em 0 5em;gap:2em}.tnews.won .b canvas{width:13em;height:13em;margin:0 auto -1.4em 3em}.tnews.won .nm.slab{width:max-content;font-size:1.8em}.tnews.won .nm.new{font-size:2.1em;margin-bottom:.15em}.tnews.won button{white-space:nowrap}
 .tall{position:absolute;z-index:7;left:0;right:0;top:.5em;text-align:center;font-size:7em;pointer-events:none;animation:tshade .1s,ttall .5s 2.8s ease-in forwards}@keyframes ttall{to{opacity:0;transform:translateY(-1em)}}
 .tpass:has(.event) .tback{display:none}
 
@@ -236,8 +236,8 @@
 .ttabs{left:0;right:0;top:auto;bottom:100%;display:flex;gap:.4em;overflow:auto;scrollbar-width:none}.ttabs button{flex:none;width:6em;height:6.6em;padding:1em .7em 1.6em;transform:translateY(1.4em);clip-path:polygon(5% 0,95% 3%,100% 100%,0 100%)}.ttabs button:is(:hover,:focus,:focus-visible){transform:translateY(.6em)}.ttabs button[aria-selected=true]{width:6em;padding-left:.7em;transform:translateY(0)}
 .tpages{display:block;overflow:auto;background:#fff1d6;scrollbar-width:none}.tpage{padding:3em 3em 1em}
 :where(.tpass) .leaf{display:none}.tpage.hidden{padding-bottom:22em}:where(.tpass) .nine{padding-bottom:3em}
-:where(.tpass) :is(.zoo,.zoo.more){grid-template-columns:repeat(4,1fr);grid-template-rows:none;grid-auto-rows:9.4em;padding:1.4em 1.4em 0}
-:where(.tpass) .beastsay{position:sticky;bottom:0;left:0;width:100%;padding:1em 2em;background:#fff1d6;flex-wrap:wrap}:where(.tpass) .zoo .sum{position:static;grid-column:1/5;justify-self:end;padding:.3em}
+:where(.tpass) .zoo{grid-template-columns:repeat(5,1fr);grid-template-rows:none;grid-auto-rows:9.4em;padding:1.4em 1.4em 0}
+:where(.tpass) .beastsay{position:sticky;bottom:0;left:0;width:100%;padding:1em 2em;background:#fff1d6;flex-wrap:wrap}:where(.tpass) .zoo .sum{position:static;grid-column:1/6;justify-self:end;padding:.3em}
 .tnews{flex-wrap:wrap;gap:1em 2em;padding:0 3em}.tnews .b canvas{width:14em;height:14em}
 }
 .calm :is(.tbk,.tnews>*,.inked>.ink,.crest>svg){animation:none!important}

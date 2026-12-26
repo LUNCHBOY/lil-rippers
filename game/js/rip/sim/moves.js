@@ -468,6 +468,12 @@ export const SIGNATURE = {
     }
   } },
 }; // prettier-ignore
+// the schnauzer took the cat's place among the first three, and its moves with it: the same pieces, only that it says so out loud
+SPECIAL.schnauzer = { ...SPECIAL.cat, id: 'squirrel' };
+SIGNATURE.schnauzer = { ...SIGNATURE.cat, id: 'doorbell', at(m, t) {
+  SIGNATURE.cat.at(m, t);
+  if (t % 22 === 0 && t < 66) m.act('woof');
+} }; // prettier-ignore
 // the later ones: wild.js
 Object.assign(SPECIAL, wild.SPECIAL);
 Object.assign(SIGNATURE, wild.SIGNATURE);

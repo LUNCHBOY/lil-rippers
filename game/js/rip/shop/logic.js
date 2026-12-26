@@ -13,7 +13,7 @@ export const stateOf = (save, p) => (save.why ? save.why(p.slot, p.id) : '');
 /** the numbers of your Lil Ripper with this part in it, and without. A core brings its own ordinary gear, so there is nothing to compare */
 export function compare(statsOf, active, p, blank) {
   if (p.slot === 'cord') return null;
-  if (p.slot === 'core' || !active) return { now: statsOf({ ...blank, [p.slot]: p.id }), was: null };
+  if (p.slot === 'core' || !active) return { now: statsOf({ ...blank, [p.slot]: p.id, ...p.brings }), was: null };
   return { now: statsOf({ ...active, [p.slot]: p.id }), was: statsOf(active) };
 }
 /** cords have no stats: how hard they pull and how easy they are to time, 0 to 1, against the one in your pocket */
@@ -35,7 +35,7 @@ export function cords(all, p, mine) {
 /** everything Top Shelf has, by shelf. Left out: what everybody has from the start, what is won and never sold, the gear of a city, which is sold
     there, and whatever belongs to a place that is not finished. cities: a Set of the finished ones */
 export const stocked = (PARTS, LOOKS, cities) => {
-  const ok = (p) => (!p.city || cities.has(p.city)) && (!p.secret || ready(secret(p.secret).place));
+  const ok = (p) => (!p.city || cities.has(p.city)) && (!p.place || p.place === 'alley' || cities.has(p.place)) && (!p.secret || ready(secret(p.secret).place));
   return {
     ...Object.fromEntries(
       SLOTS.map((s) => [s, PARTS[s].filter((p) => ok(p) && !p.given && (s === 'core' || !p.city))]),

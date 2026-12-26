@@ -53,7 +53,7 @@ let won = 0,
   m = 0;
 while (Date.now() - T0 < LONG) {
   const w = fight([
-    { core: pick(['cat', 'crab', 'gull']), crown: 'trio', weight: 'washer', tip: 'marble', cord: 'string', bond: 75 },
+    { core: pick(['schnauzer', 'crab', 'gull']), crown: 'trio', weight: 'washer', tip: 'marble', cord: 'string', bond: 75 },
     {
       core: pick(['octopus', 'chili']),
       crown: 'bramble',

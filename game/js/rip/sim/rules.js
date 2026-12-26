@@ -264,9 +264,10 @@ define('ripTrait', 'Lil Ripper: traits', {
   giraffe: [0.22, 0, 1, 'Long Stride: faster along the wall', '×'],
   tiger: [0.27, 0, 1, 'On the Hunt: faster toward a wobble', '×'],
   griffin: [0.08, 0, 0.2, 'Mended: health after a heavy hit'],
+  schnauzer: [0.5, 0, 1, 'Planted paws: thrown for', '×'],
 }, O); // prettier-ignore
 /** which of the first sixteen traits a later creature has. The numbers are its own, in ripTrait */
-export const TRAIT = { frog: 'gull', hedgehog: 'puffer', raccoon: 'octopus', snail: 'sealion', bat: 'chili', goat: 'bulldog', dumpling: 'axolotl', dragon: 'bee', marmot: 'moth', macaque: 'cat', panda: 'colibri', hippo: 'pelican', elephant: 'tortoise', cicada: 'crab', sardine: 'horse', otter: 'bee', orca: 'raptor', fox: 'moth', xolo: 'chili', cougar: 'sealion', garibaldi: 'bulldog', kangal: 'pelican', elk: 'horse', pheasant: 'gull', crocodile: 'crab', rascasse: 'puffer', heron: 'colibri', faience: 'sealion', unicorn: 'pelican', griffin: 'axolotl', redpanda: 'cat', giraffe: 'horse', tiger: 'raptor' }; // prettier-ignore
+export const TRAIT = { frog: 'gull', hedgehog: 'puffer', raccoon: 'octopus', snail: 'sealion', bat: 'chili', goat: 'bulldog', dumpling: 'axolotl', dragon: 'bee', marmot: 'moth', macaque: 'cat', panda: 'colibri', hippo: 'pelican', elephant: 'tortoise', cicada: 'crab', sardine: 'horse', otter: 'bee', orca: 'raptor', fox: 'moth', xolo: 'chili', cougar: 'sealion', garibaldi: 'bulldog', kangal: 'pelican', elk: 'horse', pheasant: 'gull', crocodile: 'crab', rascasse: 'puffer', heron: 'colibri', faience: 'sealion', unicorn: 'pelican', griffin: 'axolotl', redpanda: 'cat', giraffe: 'horse', tiger: 'raptor', schnauzer: 'cat' }; // prettier-ignore
 const strength = {},
   // Compare each move with the same round without it in tests/sim-abilities.mjs.
   START = {
@@ -306,6 +307,9 @@ const strength = {},
     shout_portal: 1.89,
     pounce: 1.39,
     claws: 1.1,
+    // the schnauzer does what the cat does, just as hard
+    squirrel: 1.39,
+    doorbell: 1.1,
     shout_steer: 0.65,
     shout_volley: 0.86,
     shout_bubble: 0.72,
@@ -353,7 +357,7 @@ const strength = {},
   };
 for (const id of ['pounce', 'pinch', 'swoop', 'puff', 'charge', 'flutter', 'heat', 'ink', 'claws', 'crush', 'dive', 'bigpuff', 'headlong', 'lamp', 'redhot', 'arms',
   'blub', 'secondlife', 'dart', 'wings', 'honey', 'swarm', 'leap', 'stampede', 'bark', 'balltrick', 'scoop', 'splashdown', 'tuck', 'hundred', 'kick', 'herd',
-  'hop', 'curl', 'trail', 'echo', 'butt', 'steam', 'hiccup', 'burrow', 'swing', 'sit', 'yawn', 'shower', 'song', 'zigzag', 'slide', 'breach', 'foxfire', 'comealong', 'stroll', 'reef', 'stay', 'antlers', 'fan', 'log', 'stone', 'patience', 'choir', 'pincushion', 'loot', 'express', 'lightsout', 'avalanche', 'basket', 'fireworks', 'whistle', 'picnic', 'roly', 'comeup', 'remember', 'newskin', 'shoal', 'hands', 'wavewash', 'lanterns', 'candles', 'whiteout', 'kelp', 'fetch', 'firstfrost', 'goldrain', 'over', 'mistral', 'fog', 'borrow', 'pond', 'flood', 'tilt', 'meadow', 'wingbeat', 'pieces', 'sidestep', 'tailspin', 'neckarc', 'treeline', 'bound', 'prowl']) strength[id] = [START[id] || 1, 0, 3, id, '×']; // prettier-ignore
+  'hop', 'curl', 'trail', 'echo', 'butt', 'steam', 'hiccup', 'burrow', 'swing', 'sit', 'yawn', 'shower', 'song', 'zigzag', 'slide', 'breach', 'foxfire', 'comealong', 'stroll', 'reef', 'stay', 'antlers', 'fan', 'log', 'stone', 'patience', 'choir', 'pincushion', 'loot', 'express', 'lightsout', 'avalanche', 'basket', 'fireworks', 'whistle', 'picnic', 'roly', 'comeup', 'remember', 'newskin', 'shoal', 'hands', 'wavewash', 'lanterns', 'candles', 'whiteout', 'kelp', 'fetch', 'firstfrost', 'goldrain', 'over', 'mistral', 'fog', 'borrow', 'pond', 'flood', 'tilt', 'meadow', 'wingbeat', 'pieces', 'sidestep', 'tailspin', 'neckarc', 'treeline', 'bound', 'prowl', 'squirrel', 'doorbell']) strength[id] = [START[id] || 1, 0, 3, id, '×']; // prettier-ignore
 for (const id of Object.keys(SIGS)) strength['shout_' + id] = [START['shout_' + id] || 1, 0, 3, 'shout ' + id, '×'];
 define('ripMoves', 'Lil Ripper: how strong each move is', strength, O);
 /** what each kind of part does by itself, on top of the stats it carries. Order of the columns, then one row for each id */

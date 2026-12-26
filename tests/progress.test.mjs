@@ -4,6 +4,7 @@ import { BOND, IDS, bondLevel } from '../game/js/rip/words.js';
 import { LOOKS, PARTS, SHOUTS, check, part } from '../game/js/rip/parts/catalogue.js';
 import { KEY, PAY, VERSION, fresh, merge, open, tidy } from '../game/js/rip/progress/save.js';
 import { ACHIEVEMENTS, wayTo } from '../game/js/rip/progress/achievements.js';
+import { CITIES } from '../game/js/rip/tour/cities.js';
 import { CUPS } from '../game/js/rip/cup/cups.js';
 
 const shop = (init = {}) => {
@@ -12,7 +13,7 @@ const shop = (init = {}) => {
   return s;
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
-  begin = (store, core = 'cat') => {
+  begin = (store, core = 'schnauzer') => {
     const s = open(store);
     s.first('p03', { core, name: ' Mochi ' });
     return s;
@@ -33,7 +34,7 @@ function sane({ data: d }) {
 {
   const s = open(shop());
   assert.equal(s.active(), null);
-  assert.equal(s.first({ id: 'p03' }, { core: 'octopus' }).core, 'cat', 'only the three starters');
+  assert.equal(s.first({ id: 'p03' }, { core: 'octopus' }).core, 'schnauzer', 'only the three starters');
   const b = begin(shop(), 'gull'),
     a = b.active();
   assert.deepEqual([a.core, a.name, a.crown, b.data.who, b.data.coins], ['gull', 'Mochi', 'trio', 'p03', PAY.start]);
@@ -106,6 +107,19 @@ function sane({ data: d }) {
 }
 // ---- every dream can come true, not before Buddies, and Family waits for it
 const dreams = {
+  fox: (s) => dreams.marmot(s),
+  xolo: (s) => { for (const c of IDS.core.slice(0, 10)) s.battle(lost(s, { seats: [{ ripper: s.active() }, { person: 'p07', ripper: { core: c } }] })); },
+  cougar: (s) => dreams.bulldog(s),
+  garibaldi: (s) => dreams.cat(s),
+  kangal: (s) => dreams.sardine(s),
+  elk: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, { arena: 'hill' })); },
+  pheasant: (s) => { for (const { id: c } of PARTS.crown.slice(0, 9)) (s.data.owned.crown[c] ||= 1), s.fit(s.data.active, 'crown', c), s.battle(lost(s)); },
+  crocodile: (s) => dreams.crab(s),
+  rascasse: (s) => dreams.pelican(s),
+  heron: (s) => dreams.tortoise(s),
+  tiger: (s) => s.battle(won(s, {}, { seconds: 20 })),
+  griffin: (s) => dreams.elephant(s),
+  schnauzer: (s) => { for (let i = 0; i < 4; i++) s.battle(won(s, { finishes: [1, 2, 3].map(() => ({ how: 'out', seat: 0, points: 2 })) })); },
   cat: (s) => { for (let i = 0; i < 4; i++) s.battle(won(s, { finishes: [1, 2, 3].map(() => ({ how: 'out', seat: 0, points: 2 })) })); },
   crab: (s) => s.battle(won(s, {}, { dashes: 0 })),
   gull: (s) => s.battle(won(s, {}, { seconds: 14 })),
@@ -142,13 +156,14 @@ for (const [core, live] of Object.entries(dreams)) {
   s.data.achievements = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, 1]));
   s.data.coins = 1e5;
   const { city } = part('core', core);
+  for (const id of CITIES) s.data.tour.cities[id] = { been: 0, found: 0, done: 0, beat: { [id + '-riplord']: 1 } };
   if (city) s.data.tour.cities[city] = { been: 1, found: 1, done: 0, beat: { [city + '-hero']: 1 } };
   s.data.tour.cities.alley = { been: 0, found: 0, done: 0, beat: { 'alley-riplord': 1 } };
-  if (core !== 'cat') s.use(s.buy('core', core).ripper.id);
+  if (core !== 'schnauzer') s.use(s.buy('core', core).ripper.id);
   const r = s.active();
   assert.equal(s.dream(r.id), null);
   r.bond = BOND[4].at - 1;
-  s.battle(lost(s, {}, { seconds: core === 'marmot' ? 49 : 200 }));
+  s.battle(lost(s, {}, { seconds: ['marmot', 'fox'].includes(core) ? 49 : 200 }));
   assert.equal(bondLevel(r.bond), 3, `${core}: no Family without the dream`);
   assert.equal(s.dream(r.id).done, false);
   live(s);
@@ -281,7 +296,7 @@ for (const [core, live] of Object.entries(dreams)) {
   assert.equal(old.flush(), false);
   assert.deepEqual([g.m.get(KEY), old.trouble], [text, 'newer']);
   // half rotten: what is good stays
-  const rot = tidy(JSON.parse(`{"who":"p99","coins":"many","rippers":[null,{"core":"cat","name":"A","id":"x","crown":"hammer","bond":9000},{"core":"fox"},{"core":"crab","id":"x","name":"B"}],"active":"gone","owned":{"crown":{"saw":2,"__proto__":{"a":1},"lol":4},"tip":7},"achievements":{"__proto__":1,"beat":5,"constructor":1},"cups":{"alley":3},"stats":{"wins":-4,"battles":7.5},"settings":{"sound":0.2,"f":{"x":1},"__proto__":{"y":1}},"diary":[]}`)); // prettier-ignore
+  const rot = tidy(JSON.parse(`{"who":"p99","coins":"many","rippers":[null,{"core":"cat","name":"A","id":"x","crown":"hammer","bond":9000},{"core":"wolf"},{"core":"crab","id":"x","name":"B"}],"active":"gone","owned":{"crown":{"saw":2,"__proto__":{"a":1},"lol":4},"tip":7},"achievements":{"__proto__":1,"beat":5,"constructor":1},"cups":{"alley":3},"stats":{"wins":-4,"battles":7.5},"settings":{"sound":0.2,"f":{"x":1},"__proto__":{"y":1}},"diary":[]}`)); // prettier-ignore
   assert.deepEqual([rot.who, rot.coins, rot.rippers.length, rot.stats.battles, rot.owned.crown.saw, rot.owned.crown.lol], ['p01', 0, 2, 7, 2, undefined]); // prettier-ignore
   assert.ok(rot.rippers[0].id !== rot.rippers[1].id && rot.rippers[0].crown === 'trio' && rot.active === 'x');
   assert.equal(bondLevel(rot.rippers[0].bond), 3);

@@ -340,7 +340,7 @@ export default (app) => {
       const c = compare(statsOf, mine, p, blank());
       if (c) {
         if (c.was) n.push(el('p.on', {}, 'On ', el('b', {}, mine.name)));
-        n.push(c.was ? gauge(S.wear(mine, p.slot, p.id), mine) : gauge({ ...blank(), [p.slot]: p.id }));
+        n.push(c.was ? gauge(S.wear(mine, p.slot, p.id), mine) : gauge({ ...blank(), [p.slot]: p.id, ...p.brings }));
       } else
         n.push(
           from(
@@ -410,7 +410,7 @@ export default (app) => {
     show.whole(shut ? mine : wearing(mine, p), shut ? '' : p.slot);
     show.trail?.set(p.slot === 'trail' && !shut ? p.id : 'none', mine.paint.a, mine.paint.b);
   }
-  const tried = (p) => (p.slot === 'core' ? { ...blank(), core: p.id, paint: { ...p.paint } } : wearing(S.active(), p));
+  const tried = (p) => (p.slot === 'core' ? { ...blank(), core: p.id, ...p.brings, paint: { ...p.paint } } : wearing(S.active(), p));
   const canTry = (p) => !isLook(p) && p.slot !== 'cord' && !hidden(p) && !!S.active();
   function pick(p, slow) {
     if (busy || !p || cur === p) return;

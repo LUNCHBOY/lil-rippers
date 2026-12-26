@@ -9,7 +9,8 @@ import { burst } from '../../ui/shapes.js';
 import { shout } from '../../ui/shout.js';
 import { calm } from '../ui/shell.js';
 import { photos } from './photo.js';
-import { play, save, thumb } from '../ui/deps.js';
+import { part, play, save, thumb } from '../ui/deps.js';
+import { RIPLORDS } from '../words.js';
 import { CITIES, PLACE, REGIONS, isRegion, region } from './cities.js';
 import { CREATURES, entryOf, reachable, sofar } from './creatures.js';
 import { headOf, shade } from './heads.js';
@@ -23,6 +24,8 @@ const PAW = `<svg viewBox="0 0 100 100"><path fill="#fff1d6" d="M50 46C66 46 78 
   /** the big wooden stamp, its rubber in the colour of the city */
   TOOL = (c) =>
     `<svg viewBox="0 0 200 300"><path fill="#f7bd84" d="M100 4C134 4 150 30 146 56C142 84 124 92 122 118C120 150 130 176 150 196H50C70 176 80 150 78 118C76 92 58 84 54 56C50 30 66 4 100 4Z"/><path fill="#c9764a" d="M100 4C134 4 150 30 146 56C142 84 124 92 122 118C120 150 130 176 150 196H112C96 160 98 120 108 92C122 62 124 26 100 4Z"/><path fill="#fff1d6" d="M70 30C74 20 84 14 92 14C82 24 78 38 80 54C70 50 66 40 70 30Z"/><path fill="#4a2747" d="M20 196H180L188 252H12Z"/><path fill="#331a38" d="M112 196H180L188 252H118Z"/><path fill="${c}" d="M14 252H186V272H14Z"/></svg>`; // prettier-ignore
+/** so many creatures on the left page: five rows of five */
+const HALF = 25;
 export function passport(app, P, { page = 'me', creature = false, crest: pressed = false, coins = 0, done }) {
   const T = tour(app),
     S = save(app),
@@ -119,8 +122,8 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
     // the first one you do not have yet is the one to think about
     (tiles[CREATURES.findIndex((c) => !yours(c.id))] || tiles[0]).tell();
     return [
-      el('div.tpage.zoo', {}, ...tiles.slice(0, 16)),
-      el('div.tpage.zoo.more', {}, ...tiles.slice(16), el('b.nm.sum', {}, `${n} of ${all}`)),
+      el('div.tpage.zoo', {}, ...tiles.slice(0, HALF)),
+      el('div.tpage.zoo.more', {}, ...tiles.slice(HALF), el('b.nm.sum', {}, `${n} of ${all}`)),
       [],
       say,
     ];
@@ -152,11 +155,13 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
       n = pressed ? T.tickets : 0,
       hero = !pressed && entryOf(PLACE[id].hero),
       all = pressed && T.crests.length === REGIONS.length,
+      theirs = pressed && part('core', RIPLORDS[id].core),
       go = el('button.hot.big', { type: 'button', onclick: () => (play('pick'), quit()) }, 'Go on'),
       news = el(
         'div.tnews' + (pressed ? '.won' : ''),
         {},
-        hero ? el('span.b', {}, headOf(app, hero.id, true, 256), el('b.nm.slab', {}, `${hero.name} in the shop`)) : el('span.b', {}, el('b.nm.slab', {}, coins > PAY.page ? `+${coins} coins · Dragon in the shop` : coins ? `+${coins} coins` : 'Their crest is yours')), // prettier-ignore
+        // above what they paid: their Lil Ripper, which one can buy from now on
+        hero ? el('span.b', {}, headOf(app, hero.id, true, 256), el('b.nm.slab', {}, `${hero.name} in the shop`)) : el('span.b', {}, ...(theirs && !yours(theirs.id) ? [headOf(app, theirs.id, true, 256), el('b.nm.slab.new', {}, `${theirs.ripper} in the shop`)] : []), el('b.nm.slab', {}, coins > PAY.page ? `+${coins} coins · Dragon in the shop` : coins ? `+${coins} coins` : 'Their crest is yours')), // prettier-ignore
         n ? el('span.t', {}, from(ticket()), el('b.nm.slab', {}, n > 1 ? `${n} tickets` : 'A ticket')) : '',
         go,
       );

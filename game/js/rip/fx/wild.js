@@ -58,6 +58,7 @@ export const FIRST = {
   giraffe: [0.38, 0.43, 0.24, -0.06],
   tiger: [0.44, 0.4, 0.13, 0.06],
   griffin: [0.42, 0.36, 0, 0.1],
+  schnauzer: [0.4, 0.36, 0.24, 0.02],
 };
 /** these look to the right when they are drawn */
 export const SIDEWAYS = { snail: 1, sardine: 1, orca: 1, garibaldi: 1, pheasant: 1, heron: 1 };
@@ -105,6 +106,7 @@ const PAPER = {
   redpanda: { cut: -.4, in:[-1.2,.3,0], to:[0,0,0], z:.56, lines:2 },
   giraffe: { cut: .25, in:[0,-1.3,.14], to:[0,0,0], z:.59, star:[6,.54,.9,()=>[P.butter,P.orange,P.white]] },
   tiger: { cut: .72, in:[1.3,.85,.3], to:[0,0,0], z:.64, lines:3 },
+  schnauzer: { cut: -0.85, in: [-1.4, -0.2, 0.25], to: [0.02, -0.02, -0.05], z: 0.6, with: ['bone', 0.17, OWN, [[-0.74, 0.22, 0.5], [-0.52, 0.42, -0.3], [0.56, 0.4, 0.4], [0.78, 0.12, -0.5]], [-1.4, 0.2]], lines: 2 },
   griffin: { cut: 1.1, in: [0, 1.1, 0.3], to: [0, 0, 0], z: 0.58, star: [9, 0.62, 0.92, () => [P.butter, P.orange, P.white]] },
 }; // prettier-ignore
 /** strike.js gives its own tools, so that all of them move alike */
@@ -204,6 +206,7 @@ export const ACT = {
   home: { ring: 0.5, shut: 1, with: ['heart', 1, 0.05, 0.08] },
   kelp: { ring: 0.7, shut: 1 },
   bark: { ring: 0.9, push: 0.012, thin: 1 },
+  woof: { star: 0.3, ring: 0.6, push: 0.02, thin: 1 },
   fetch: { star: 0.26, ring: 0.4, push: 0.015 },
   lift: { star: 0.36, ring: 0.5, push: 0.03 },
   frost: { ring: 0.9, with: ['snow', 6, 0.38, 0.085, SNOW] },
@@ -218,7 +221,7 @@ export const ACT = {
   peck: { star: 0.22, beak: 1 },
 };
 /** what a cry looks like is what a cry sounds like: one sample, soft */
-const HEARD = { croak: ['puffer', 0.55, 0.5], whistle: ['bird', 0.6, 1.5], bark: ['bulldog', 0.6, 0.78], song: ['bee', 0.4, 1.9], echo: ['squeak', 0.3, 1.9], prickles: ['snap', 0.4, 1.4], firework: ['blast', 0.34, 1.6], gust: ['wind', 0.62, 0.8], wave: ['splash', 0.6, 0.72], lantern: ['bip', 0.3, 1.1], candle: ['bip2', 0.3, 0.9], drop: ['pop', 0.42, 0.8], spray: ['splash', 0.4, 1.5], snack: ['pop', 0.45, 1.3], feather: ['soft', 0.4, 1.7], hic: ['pop', 0.6, 0.62], lid: ['steel', 0.4, 0.7], frost: ['glass', 0.4, 1.3], kelp: ['leaves', 0.6, 0.8], dig: ['rub', 0.5, 1.1], fog: ['wind', 0.4, 0.62], home: ['bip', 0.4, 0.8], stamp: ['knock', 0.5, 0.8], over: ['splash', 0.32, 1.1], shed: ['crack', 0.4, 1.4], remember: ['chime', 0.4, 0.9], hands: ['bip2', 0.4, 1.3] }; // prettier-ignore
+const HEARD = { croak: ['puffer', 0.55, 0.5], whistle: ['bird', 0.6, 1.5], bark: ['bulldog', 0.6, 0.78], woof: ['bulldog', 0.6, 1.42], song: ['bee', 0.4, 1.9], echo: ['squeak', 0.3, 1.9], prickles: ['snap', 0.4, 1.4], firework: ['blast', 0.34, 1.6], gust: ['wind', 0.62, 0.8], wave: ['splash', 0.6, 0.72], lantern: ['bip', 0.3, 1.1], candle: ['bip2', 0.3, 0.9], drop: ['pop', 0.42, 0.8], spray: ['splash', 0.4, 1.5], snack: ['pop', 0.45, 1.3], feather: ['soft', 0.4, 1.7], hic: ['pop', 0.6, 0.62], lid: ['steel', 0.4, 0.7], frost: ['glass', 0.4, 1.3], kelp: ['leaves', 0.6, 0.8], dig: ['rub', 0.5, 1.1], fog: ['wind', 0.4, 0.62], home: ['bip', 0.4, 0.8], stamp: ['knock', 0.5, 0.8], over: ['splash', 0.32, 1.1], shed: ['crack', 0.4, 1.4], remember: ['chime', 0.4, 0.9], hands: ['bip2', 0.4, 1.3] }; // prettier-ignore
 /** these belong to somebody else too: tour.js draws the others' */
 const SHARED = { splash: 'orca', bark: 'kangal', gust: 'rascasse', peck: 'heron' };
 export function act(M, s, e, key) {
@@ -478,9 +481,9 @@ export function patch(M, p, c, grow) {
   return true;
 }
 /** rushes, as [special, signature]: an arc of air in front of it, arrows on the floor */
-const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, cougar: 1, macaque: 0, garibaldi: 0, unicorn: 3, faience: 2, redpanda: 1, giraffe: 2, tiger: 3 };
+const RUN = { hedgehog: 1, snail: 2, goat: 3, panda: 2, otter: 1, cougar: 1, macaque: 0, garibaldi: 0, unicorn: 3, faience: 2, redpanda: 1, giraffe: 2, tiger: 3, schnauzer: 2 };
 /** those that jump: their shadow says where they are */
-const JUMP = { frog: 1, goat: 2, panda: 1, orca: 1, pheasant: 2 };
+const JUMP = { frog: 1, goat: 2, panda: 1, orca: 1, pheasant: 2, schnauzer: 1 };
 /** the move is running. now(k): this is its tick k. flight: tour.js */
 export function going(M, s, n, q, id, big, t, flight) {
   const fx = M.fx,

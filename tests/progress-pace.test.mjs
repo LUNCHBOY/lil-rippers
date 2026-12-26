@@ -73,7 +73,7 @@ function battle(rand, chance, wins, save, more) {
 // grows the bond. First wins, achievements, dreams and starting cash stay out of the rate.
 function rate(wins) {
   const rand = rng(491), s = open(null, { random: rand, now: () => 1 });
-  s.first('p01', { core: 'cat' });
+  s.first('p01', { core: 'schnauzer' });
   const n = 3000;
   let coins = 0;
   for (let i = 0; i < n; i++) {
@@ -107,7 +107,10 @@ for (const id of CITIES) {
 }
 const people = (id) => crew[id],
   ALL = [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()),
-  KINDS = PARTS.core.length;
+  KINDS = PARTS.core.length,
+  // the twelve of the Riplords are for afterwards: 24000 coins on top of everything else
+  lords = new Set(PARTS.core.filter((p) => p.lord).map((p) => p.id)),
+  REST = KINDS - lords.size;
 /** They play in turns of about ten battles: at home, a cup, or a city. Now and then they take out somebody else; the newest is taken along at once */
 function player({ min, wins, on }, seed) {
   const rand = rng(seed),
@@ -298,7 +301,8 @@ for (const [name, who] of Object.entries(PLAYERS)) {
     '20 h': +mean(all.map((p) => before(p.at.kinds, 1200))).toFixed(1),
     '30 h': +mean(all.map((p) => before(p.at.kinds, 1800))).toFixed(1),
     'complete by 30 h, %': 100 * all.filter((p) => before(p.at.kinds, 1800) === KINDS).length / all.length,
-    '60 h': +mean(all.map((p) => p.at.kinds.length)).toFixed(1),
+    '60 h, without the Riplords': +mean(all.map((p) => p.at.kinds.filter((k) => !lords.has(k[1])).length)).toFixed(1),
+    'of the Riplords, 60 h': +mean(all.map((p) => p.at.kinds.filter((k) => lords.has(k[1])).length)).toFixed(1),
     '12th, h': h(nth(12)),
     '24th, h': h(nth(24)),
     [`all ${KINDS}, h`]: h(nth(KINDS)),
@@ -347,11 +351,11 @@ if (!process.argv.includes('--look'))
     near('10 h', 8, 14);
     // Eleven fewer secrets shorten the tour for keen players. A 50-seed run
     // averaged 31.8 creatures at 30 h. Most players should still have some to find.
-    near('30 h', 19, name === 'keen' ? KINDS - 2 : 31);
+    near('30 h', 19, name === 'keen' ? REST - 2 : 31);
     near('complete by 30 h, %', 0, 49);
     // Adding new regions grows the catalogue. Keep the original 60-hour
     // target for casual players and check full runs for the other two.
-    near('60 h', name === 'casual' ? 31 : KINDS - 2, KINDS);
+    near('60 h, without the Riplords', name === 'casual' ? 31 : REST - 2, REST);
     near('looks 2 h', 1, 4);
     near('secrets 10 h', 8, 30);
     near('bought in the first 2 h', 8, 14);

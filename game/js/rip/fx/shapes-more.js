@@ -441,6 +441,24 @@ export const more = ({ LIT, BODY, INK, fill, round, line, lit, eye }) => {
       both(s=>{fill(x,INK,[[s*13,-64],[s*39,-58],[s*14,-25]]);eye(x,34*s,-9,13,s);round(x,LIT,19*s,25,27,19);});
       round(x,INK,0,13,13,8);smile(x,26,22,9);
     },
+    // all eyebrows and moustache, and one ear that has heard something
+    schnauzer(x) {
+      const p = sym([[0, -58], [26, -60, 38, -54], [48, -104], [102, -88], [96, -44, 78, -24], [82, 4, 72, 22], [58, 40, 0, 40]]); // prettier-ignore
+      fill(x, BODY, p);
+      both((s) => fill(x, INK, [[48 * s, -99], [101 * s, -84], [100 * s, -50, 84 * s, -16], [62 * s, -48, 48 * s, -99]])); // folded over
+
+      // the beard, square, and the moustache over it, out to both sides
+      fill(x, LIT, sym([[0, 24], [36, 24, 44, 40], [50, 66, 42, 94], [32, 92, 28, 82], [20, 96, 12, 102], [6, 98, 0, 88]])); // prettier-ignore
+      both((s) => fill(x, LIT, [[0, 12], [26 * s, -2, 46 * s, 16], [66 * s, 32, 88 * s, 36], [72 * s, 58, 44 * s, 50], [16 * s, 50, 0, 32]])); // prettier-ignore
+      both((s) => {
+        round(x, LIT, 29 * s, -14, 17, 18);
+        round(x, INK, 27 * s, -13, 11, 13.5);
+        round(x, LIT, 27 * s - 4, -19, 4.4);
+        fill(x, LIT, [[9 * s, -36], [22 * s, -60, 44 * s, -46], [58 * s, -38, 68 * s, -20], [46 * s, -34, 9 * s, -36]]); // prettier-ignore
+      });
+      nose(x, 8, 15, 11);
+      laugh(x, 48, 17, 17);
+    },
     griffin(x) {
       const p = sym([[0, -48], [16, -52, 26, -50], [40, -84, 66, -100], [80, -70, 66, -30], [76, 0, 66, 22], [92, 30, 98, 50], [80, 50, 72, 56], [80, 72, 78, 88], [58, 78, 46, 78], [40, 94, 28, 100], [10, 88, 0, 96]]); // prettier-ignore
       fill(x, BODY, p);

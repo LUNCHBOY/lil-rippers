@@ -243,6 +243,12 @@ const calls = {
     ['wind', 0.68, 0.74, 0.12],
     ['punch', 0.54, 0.78, 0.33],
   ],
+  // two high barks and the bell
+  schnauzer: [
+    ['bulldog', 0.8, 1.42],
+    ['bulldog', 0.7, 1.55, 0.13],
+    ['chime', 0.5, 1.25, 0.3],
+  ],
   griffin: [
     ['beak', 0.8, 0.85],
     ['wind', 0.6, 0.9, 0.06],

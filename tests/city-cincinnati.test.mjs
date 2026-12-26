@@ -61,7 +61,7 @@ for (const draw of [card, stamp, sticker, charm]) {
   assert.doesNotMatch(svg, /NaN|undefined/);
 }
 const save = open(null);
-save.first('p04', { core: 'cat' });
+save.first('p04', { core: 'schnauzer' });
 const tour = rules(save, (city) => (city === id ? { locals, hero, riplord } : null), { ready: () => true });
 save.data.tour.cities[id] = { been: 1, found: 0, done: 0, beat: {} };
 const beat = (p) => tour.after({ won: true, me: 0, seats: [{ person: 'p04' }, { person: p.id }] }, id);

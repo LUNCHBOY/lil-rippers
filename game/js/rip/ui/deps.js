@@ -3,7 +3,7 @@
 import { open } from '../progress/save.js';
 import * as sound from '../fx/sound.js';
 import * as cup from '../cup/rivals.js';
-export { PARTS, part, statsOf, strengthAt, strengthOf } from '../parts/catalogue.js';
+export { PARTS, WORN, part, statsOf, strengthAt, strengthOf } from '../parts/catalogue.js';
 export { ACHIEVEMENTS, wayTo } from '../progress/achievements.js';
 export { RipperMesh, part as partMesh, thumb, partThumb, creature } from '../model/ripper.js';
 export const rivals = cup;

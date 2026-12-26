@@ -27,6 +27,7 @@ export const IDS = {
     ...['faience', 'unicorn'], // the museum
     ...['fox', 'xolo', 'cougar', 'garibaldi', 'kangal', 'elk', 'pheasant', 'crocodile', 'rascasse', 'heron', 'griffin'], // RIPLORDS
     'redpanda', 'giraffe', 'tiger',
+    'schnauzer', // one of the first three
   ],
   crown: [
     ...['trio', 'petal', 'ring', 'saw', 'hook', 'hammer', 'wing', 'bramble'],

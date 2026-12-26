@@ -6,7 +6,7 @@ import { el, from } from '../../ui/el.js';
 import { shout } from '../../ui/shout.js';
 import { codeEntry, pingBars } from '../../ui/lobby.js';
 import { shell } from '../ui/shell.js';
-import { PARTS, part, partThumb, play, save, statsOf, thumb } from '../ui/deps.js';
+import { WORN, part, partThumb, play, save, statsOf, thumb } from '../ui/deps.js';
 import { equal } from '../ui/strength.js';
 import { pic, stats } from '../ui/parts.js';
 import { faces } from '../ui/people.js';
@@ -184,7 +184,7 @@ function self(app) {
   const S = save(app),
     d = S.data,
     person = d.who || 'p01',
-    bag = Object.fromEntries(GEARS.map((s) => [s, PARTS[s].filter((p) => S.owned?.(s, p.id)).map((p) => p.id)]));
+    bag = Object.fromEntries(GEARS.map((s) => [s, WORN[s].filter((p) => S.owned?.(s, p.id)).map((p) => p.id)]));
   return { bag, name: cleanName(d.settings.netName || '') || personOf(person).name, person, ripper: S.active?.() || SAMPLES[0], cord: d.cord || 'string' }; // prettier-ignore
 }
 function live(app, room) {
@@ -797,7 +797,7 @@ export default (app) => {
       rack = el('div.rack', { role: 'radiogroup' }),
       go = el('div.go'),
       n = el('div.nask.nfit', { role: 'dialog', 'aria-label': 'Parts' }),
-      own = (s) => PARTS[s].filter((p) => S.owned?.(s, p.id) || p.id === room.wear(room.id)[s]);
+      own = (s) => WORN[s].filter((p) => S.owned?.(s, p.id) || p.id === room.wear(room.id)[s]);
     let look = '',
       cards = [],
       worn = null;

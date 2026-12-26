@@ -9,7 +9,7 @@ import { isLook } from './looks.js';
 import { trail } from '../fx/trails.js';
 import { gauge, might, badge, rise } from './strength.js';
 import { studs } from './studs.js';
-import { PARTS, RipperMesh, part, partMesh, partThumb, play, save, strengthOf } from './deps.js'; // prettier-ignore
+import { WORN, RipperMesh, part, partMesh, partThumb, play, save, strengthOf } from './deps.js'; // prettier-ignore
 import { TIERS } from '../parts/strength.js';
 import { CORD, SLOTS, bondLevel } from '../words.js';
 import { clamp, damp } from '../../util.js';
@@ -189,7 +189,7 @@ export default (app) => {
       cards =
         s === 'core'
           ? []
-          : PARTS[s].filter((p) => S.owned?.(s, p.id) || p.id === now).map((p) => {
+          : WORN[s].filter((p) => S.owned?.(s, p.id) || p.id === now).map((p) => {
               const b = el('button.part.bare', { type: 'button', 'aria-label': p.name, data: { id: p.id } }, face(s, p.id));
               b.onpointerdown = () => (b.was = now === p.id);
               b.onfocus = () => attempt(p.id);
@@ -416,7 +416,7 @@ export default (app) => {
       P.eye.to(p, l, f, true, sh);
       const q = app.square;
       // in the tray: what you own and it does not wear
-      const spare = ['crown', 'weight', 'tip'].flatMap((k) => PARTS[k].filter((p) => p.id !== r[k] && (S.owned?.(k, p.id) || 0) > 0).slice(0, 2).map((p) => partMesh(app.R, k, p.id))); // prettier-ignore
+      const spare = ['crown', 'weight', 'tip'].flatMap((k) => WORN[k].filter((p) => p.id !== r[k] && (S.owned?.(k, p.id) || 0) > 0).slice(0, 2).map((p) => partMesh(app.R, k, p.id))); // prettier-ignore
       spare.splice(4).forEach((g) => g.userData.dispose?.());
       bench = makeBench(spare);
       bench.root.position.set(q.x, q.y, q.z);

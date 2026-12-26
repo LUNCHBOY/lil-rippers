@@ -187,7 +187,7 @@ export const COATS = {
   // ours: a festival dragon. Ivory, a coral mane, teal below
   dragon: ['#fff0d8', '#7fd4cb', '#ff6a55', '#ffab9c', '#fffaf0', '#2a1838', '#1f9c9c', '#ff8f2c', '#ffe98a'],
 };
-Object.assign(COATS, WORLD_COATS, BOSS_COATS);
+Object.assign(COATS, WORLD_COATS, BOSS_COATS, { schnauzer: ['#aeadbd', '#fff6e4', '#5b5672', '#ff9a8a', '#fffaf0', '#2a1838', '#2f2744', '#f2726e', '#d8c9b8'] });
 /** the gear from the places */
 const PLACE_FACTORY = {
   crown: {
@@ -223,5 +223,5 @@ const PLACE_FACTORY = {
   },
 };
 for (const k in PLACE_FACTORY) Object.assign(FACTORY[k], PLACE_FACTORY[k]);
-Object.assign(FACTORY.core, WORLD_FACTORY, BOSS_FACTORY.core);
+Object.assign(FACTORY.core, WORLD_FACTORY, BOSS_FACTORY.core, { schnauzer: { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1' } });
 Object.assign(FACTORY.crown, BOSS_FACTORY.crown);

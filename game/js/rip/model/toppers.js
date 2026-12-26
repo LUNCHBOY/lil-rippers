@@ -7,6 +7,7 @@
 import { T, TAU, poly } from './geo.js';
 import { S } from './colours.js';
 import { WORLD_TOP } from './world-heads.js';
+import { SCHNAUZER } from './schnauzer.js';
 const { PI, sin, cos, abs, min } = Math,
   [A, B, C, D] = [S.t1, S.t2, S.t3, S.t4];
 const put = (s, t, f) => (s.push(t), f(), s.pop());
@@ -440,6 +441,7 @@ export const FIT = {
   // Riplords wear nothing, but should one ever
   elk: [0, 0.8, 0, 0.8, 0, 0],
   ...WORLD_TOP,
+  schnauzer: SCHNAUZER.hat,
 };
 /** nothing for `none` or a name nobody knows */
 export function crownOf(s, core, topper) {

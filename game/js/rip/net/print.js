@@ -8,7 +8,7 @@
 // file the room uses, all of rip/sim among them, and writes it into the page it hands out (<meta name="rules">). So it is as old as the page:
 // asking for it later would give an old page the number of the new rules. From another server it is missing, and the first half has to do.
 import { T, GROUPS } from '../../tuning.js';
-import { FAIR, PARTS, SPEC_KEYS, SHOUTS, specOf } from '../parts/catalogue.js';
+import { FAIR, WORN, SPEC_KEYS, SHOUTS, specOf } from '../parts/catalogue.js';
 import * as WORDS from '../words.js';
 import { Battle, PHASE } from '../sim/battle.js';
 import { Bot } from '../cup/bot.js';
@@ -43,7 +43,7 @@ export function ground(S) {
 }
 export function print() {
   if (kept) return kept;
-  const stats = Object.entries(PARTS).map(([k, l]) => [k, l.map((p) => [p.id, p.stats])]),
+  const stats = Object.entries(WORN).map(([k, l]) => [k, l.map((p) => [p.id, p.stats])]),
     tuned = Object.keys(GROUPS)
       .filter((g) => GROUPS[g].sim && g.startsWith('rip'))
       .sort()

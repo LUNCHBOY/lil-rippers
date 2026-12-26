@@ -93,7 +93,7 @@ for (const v of [NaN, -5, 1e9, '200', null, {}]) assert.ok(four(statsOf(SAMPLES[
 // ---- improving
 const begin = () => {
     const s = open(null, { now: () => 1 });
-    s.first('p01', { core: 'cat' });
+    s.first('p01', { core: 'schnauzer' });
     s.data.coins = 1e5;
     return s;
   },

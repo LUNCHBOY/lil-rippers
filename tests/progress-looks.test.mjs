@@ -1,14 +1,14 @@
 // Secrets, looks and crests in the save: found is for sale, won is yours, one of each is enough, nothing that is not yours can be put on
 import assert from 'node:assert/strict';
 import { LOOK_IDS, RIPLORDS, blank } from '../game/js/rip/words.js';
-import { BOSSES, LOOKS, part } from '../game/js/rip/parts/catalogue.js';
+import { LOOKS, WORN, part } from '../game/js/rip/parts/catalogue.js';
 import { merge, open, tidy } from '../game/js/rip/progress/save.js';
 import { wayOf } from '../game/js/rip/progress/regions.js';
 import { wayTo } from '../game/js/rip/progress/achievements.js';
 import { SECRETS } from '../game/js/rip/secrets/index.js';
 const begin = (store = null) => {
     const s = open(store, { now: () => 77 });
-    s.first('p03', { core: 'cat' });
+    s.first('p03', { core: 'schnauzer' });
     return s;
   },
   looks = Object.values(LOOKS).flat(),
@@ -60,7 +60,7 @@ const begin = (store = null) => {
   assert.ok(
     s.paint(r.id, { a: '#8fe3cf', pattern: 'dots', topper: 'kettle', finish: 'gold', sticker: 'crest_orem' }).ok,
   );
-  assert.deepEqual(r.paint, { ...blank().paint, a: '#8fe3cf', pattern: 'dots' });
+  assert.deepEqual(r.paint, { ...blank().paint, ...part('core', 'schnauzer').paint, a: '#8fe3cf', pattern: 'dots' });
   s.gift('topper', 'kettle');
   s.paint(r.id, { topper: 'kettle', trail: 'snow' });
   assert.deepEqual([r.paint.topper, r.paint.trail], ['kettle', 'none']);
@@ -98,7 +98,7 @@ const begin = (store = null) => {
   }
   s.paint(s.data.active, { sticker: 'crest_leshan' });
   assert.equal(s.active().paint.sticker, 'crest_leshan');
-  for (const p of Object.values(BOSSES).flat()) assert.deepEqual([s.gift(p.slot, p.id).why, s.buy(p.slot, p.id).why], ['unknown', 'unknown'], p.id); // prettier-ignore
+  for (const p of [...WORN.core.filter((q) => q.lord), ...WORN.crown.filter((q) => q.boss)]) assert.deepEqual([s.gift(p.slot, p.id).why, s.buy(p.slot, p.id).why], ['unknown', p.lord ? 'locked' : 'unknown'], p.id); // prettier-ignore
   same(s);
 }
 // five of a gather: any order, twice is once, the fifth finds

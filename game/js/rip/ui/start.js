@@ -16,7 +16,7 @@ import { damp, clamp } from '../../util.js';
 import { blank } from '../words.js';
 import { fetchFilm } from '../intro/film.js';
 
-const CORES = ['cat', 'crab', 'gull'],
+const CORES = ['schnauzer', 'crab', 'gull'],
   X = [-0.8, 0, 0.8]; // where the three stand
 /** what they hold up: a Lil Ripper of their own, as in the cup */
 const theirs = (p) => rivals?.rivalOf?.(p.id)?.ripper || { ...blank(), paint: { ...blank().paint, a: p.colour } };
@@ -46,7 +46,7 @@ export default (app) => {
     going = 0,
     next = 'home',
     say = null;
-  const me = { who: null, core: 'cat', ripper: null, named: false };
+  const me = { who: null, core: 'schnauzer', ripper: null, named: false };
   const view = (id, cut) => {
     const [p, l, f, side] = VIEWS[(tall() && VIEWS[id + 'Tall'] && id + 'Tall') || id];
     P.eye.to(p, l, f, cut, [side, 0]);
@@ -188,7 +188,7 @@ export default (app) => {
         'button.one.bare',
         { type: 'button', onclick: () => take(i) },
         el('b.nm.slab', {}, c.name),
-        el('span', {}, c.starter || ['Fierce', 'Sturdy', 'Quick'][i]),
+        el('span', {}, c.starter || ['Brave', 'Sturdy', 'Quick'][i]),
       );
       b.onfocus = b.onpointerenter = () => look(i);
       return b;

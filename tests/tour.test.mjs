@@ -5,7 +5,7 @@ import { open, tidy } from '../game/js/rip/progress/save.js';
 import { check, part } from '../game/js/rip/parts/catalogue.js';
 import { at as secretsOf } from '../game/js/rip/secrets/index.js';
 import { CITIES, FIRST, LORD, PLACE, REGIONS, STANDS, TEST, isRegion, test } from '../game/js/rip/tour/cities.js';
-import { CREATURES, entryOf } from '../game/js/rip/tour/creatures.js';
+import { CREATURES, entryOf, reachable } from '../game/js/rip/tour/creatures.js';
 import { NEED, rules, stronger } from '../game/js/rip/tour/rules.js';
 import fs from 'node:fs';
 const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: 'trio', weight: 'washer', tip: 'marble', bond: 0 }), // prettier-ignore
@@ -14,7 +14,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   shut = (...open) => CITIES.map((c) => open.find(([id]) => id === c)?.[1] || 'shut'),
   begin = (o = {}) => {
     const save = open(null);
-    save.first('p03', { core: 'cat' });
+    save.first('p03', { core: 'schnauzer' });
     return {
       save,
       T: rules(save, (id) => crew[id], { stands: new Set(CITIES), now: () => 5000, ready: () => true, ...o }),
@@ -234,10 +234,11 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
 }
 // ---- the lists
 {
-  assert.equal(CREATURES.length, 37);
-  assert.equal(new Set(CREATURES.map((c) => c.id)).size, 37);
-  // those of the Riplords are nobody's but theirs
-  for (const id of IDS.core) if (!Object.values(RIPLORDS).some((r) => r.core === id) && !Object.keys(PLACE).some((c) => !CITIES.includes(c) && [PLACE[c].find, PLACE[c].hero].includes(id))) assert.ok(entryOf(id), id); // prettier-ignore
+  assert.equal(CREATURES.length, 50);
+  assert.equal(new Set(CREATURES.map((c) => c.id)).size, 50);
+  // those of the Riplords are at the end
+  assert.deepEqual(CREATURES.slice(-12).map((c) => [c.id, c.from, reachable(c)]), ['alley', ...CITIES].map((id) => [RIPLORDS[id].core, 'lord', true]));
+  for (const id of IDS.core) if (!Object.keys(PLACE).some((c) => !CITIES.includes(c) && [PLACE[c].find, PLACE[c].hero].includes(id))) assert.ok(entryOf(id), id); // prettier-ignore
   for (const c of CREATURES) assert.ok(c.line.length < 50 && !/[.]$/.test(c.line), c.line);
   assert.ok(CITIES.includes(FIRST));
   // a city is on the list exactly when its people are there and can battle
@@ -331,7 +332,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   const talker = { id: 'n1', name: 'One' },
     alley = { locals: [talker, who('n7', 0.1)], hero: null, riplord: who('alley-riplord', 0.1) },
     save = open(null);
-  save.first('p03', { core: 'cat' });
+  save.first('p03', { core: 'schnauzer' });
   const T = rules(save, (id) => (id === 'alley' ? alley : crew[id]), { stands: new Set(CITIES), ready: () => true });
   assert.deepEqual([T.page('alley').left, T.page('alley').entries.length], [2 + 5, 2 + 5 + 1]);
   assert.equal(T.meet('alley', 'n1'), true);

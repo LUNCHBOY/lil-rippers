@@ -11,5 +11,7 @@ export const met = (city, where) => ({ ...coreTier('rare'), lock: 'tour', hero: 
 export const found = (city, hint, legacyHint) => ({ ...coreTier('rare'), lock: 'tour', hidden: true, city, where: legacyHint ?? hint });
 /** A great deed unlocks an epic creature in the shop. */
 export const deed = (id) => ({ ...coreTier('epic'), lock: id });
-/** belongs to the Riplord of a place. Good in a battle and over the net. Never sold, given, owned or shown as missing */
-export const boss = (place) => ({ rarity: 'legendary', price: 0, lock: 'riplord', boss: true, place });
+/** The crown of a Riplord. Never sold alone: it comes with their Lil Ripper, and can be worn by any other of yours from then on */
+export const boss = (place) => ({ price: 0, lock: 'riplord', boss: true, place });
+/** The Lil Ripper of a Riplord: for sale in Top Shelf once they are beaten, with the crown it battled in */
+export const lord = (place) => ({ ...coreTier('legendary'), lock: 'riplord', lord: true, place, brings: { crown: 'boss_' + place } });

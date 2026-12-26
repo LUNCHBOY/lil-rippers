@@ -13,7 +13,7 @@ const storage = () => {
   const m = new Map();
   return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
 };
-function begin(store = null, core = 'cat') {
+function begin(store = null, core = 'schnauzer') {
   const s = open(store);
   s.first('p03', { core });
   return s;

@@ -219,13 +219,34 @@ const CORDS = {
   crank: { name: 'Fishing Reel', line: 'A long, calm pull. Lands slowly.', rarity: 'rare', price: 500, lock: 'beat' },
 }; // prettier-ignore
 const CORES = {
+  schnauzer: {
+    name: 'Schnauzer',
+    line: 'Brave. Somebody is at the door!',
+    ...coreTier('common'),
+    lock: null,
+    creature: 'schnauzer',
+    starter: 'Brave',
+    stats: st(8, -6, 0, -2),
+    trait: say('square', 'Planted paws', 'Thrown only half as long.'),
+    special: say('squirrel', 'Squirrel!', 'Leaps at the other one.'),
+    signature: say('doorbell', 'Doorbell!', 'Three barks, and a charge with each.'),
+    dream: { id: 'edge', line: 'Show ten visitors out, over the edge', need: 10 },
+    lines: {
+      happy: ['Woof! Handled.', 'The house is safe.', 'Did you see me?'],
+      lost: ['I let them in.', 'My beard got wet.', 'I was being polite.'],
+      polished: ['Mind the moustache.', 'Behind the ear. Yes.', 'Now I look important.'],
+      hungry: ['Who goes there?', 'I heard something.', 'Was that the door?'],
+      bond: ['I guard you now.', 'Your lap? My lap.'],
+    },
+    names: ['Pickle', 'Biscuit', 'Schnitzel', 'Sir Whiskers', 'Pretzel', 'Professor Woof'],
+    paint: { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1', pattern: 'checks', sticker: 'paw' },
+  },
   cat: {
     name: 'Cat',
     line: 'Fierce. Does as it likes.',
     ...coreTier('common'),
     lock: null,
     creature: 'cat',
-    starter: 'Fierce',
     stats: st(8, -6, 0, -2),
     trait: say('feet', 'On its feet', 'Thrown only half as long.'),
     special: say('pounce', 'Pounce', 'Leaps at the other one.'),
@@ -725,7 +746,12 @@ const FROM = {
   PLAIN = { finish: 'clay', trail: 'none', topper: 'none' },
   /** which region a part comes from, and all that follows from it */
   place = (slot, id, p) => {
-    if (slot === 'core' || slot === 'cord' || p.boss) return null;
+    if (slot === 'core' || slot === 'cord') return null;
+    // the crown of a Riplord is as far along as whatever else comes from there. Nothing but their Lil Ripper brings it
+    if (p.boss) {
+      const { step } = TABLE.find((q) => q.id === p.place);
+      return { step, region: p.place, way: '', rarity: TIERS[tierAt(step)].rarity };
+    }
     const { step, region, way } = origin(slot, id);
     const { rarity, price } = TIERS[tierAt(step)];
     return { step, region, way, rarity, price, ...(step && { lock: 'way' }) };
@@ -759,11 +785,12 @@ const EVERY = {
   },
   keep = (f) =>
     Object.freeze(Object.fromEntries(Object.entries(EVERY).map(([s, l]) => [s, Object.freeze(l.filter(f))])));
+/** what is sold, or will be */
 export const PARTS = keep((p) => !p.boss);
-/** what the Riplords have and nobody else: { crown, core } and empty lists */
-export const BOSSES = keep((p) => p.boss);
+/** all that can be worn: the crowns of the Riplords, too. They come with a Lil Ripper and are never sold alone */
+export const WORN = EVERY;
 /** the three to choose from at the start, and the gear everybody begins with. A core from the shop brings a set of this gear along */
-export const STARTERS = ['cat', 'crab', 'gull'];
+export const STARTERS = ['schnauzer', 'crab', 'gull'];
 export const GEAR = Object.freeze({ crown: 'trio', weight: 'washer', tip: 'marble' });
 export const isId = (slot, id) =>
   typeof id === 'string' && typeof slot === 'string' && Object.hasOwn(IDS, slot) && IDS[slot].includes(id);
@@ -774,18 +801,18 @@ export const isLook = (slot) => typeof slot === 'string' && Object.hasOwn(LOOKS,
 /** could it ever be yours */
 export const ownable = (slot, id) => {
   const p = part(slot, id);
-  return !!p && !p.boss;
+  return !!p;
 };
 
 /** the parts of a region, those its people open first */
 export const partsOf = (region) =>
   Object.values(TABLE.find((q) => q.id === region)?.parts || {}).flatMap((l) => l.map(([slot, id]) => part(slot, id)));
 
-const WORN = ['crown', 'core', 'weight', 'tip'],
+const ON = ['crown', 'core', 'weight', 'tip'],
   /** Unknown parts count as nothing. fair goes before everything else: whoever says so means everybody */
   sumOf = (r, { fair = false, strength = 0 } = {}) =>
     reckon({
-      parts: Object.fromEntries(WORN.map((s) => [s, part(s, r?.[s])])),
+      parts: Object.fromEntries(ON.map((s) => [s, part(s, r?.[s])])),
       steps: r?.steps,
       bond: bondLevel(r?.bond),
       strength: fair ? FAIR.strength : strength,

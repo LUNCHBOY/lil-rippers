@@ -473,10 +473,11 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   save.owned = (slot, id) => (part(slot, id)?.free ? 1 : (part(slot, id) && data.owned[slot][id]) || 0);
   save.free = (slot, id) => save.owned(slot, id) - (GEAR[slot] ? data.rippers.filter((r) => r[slot] === id).length : 0);
   const enough = (slot, id) => (slot === 'cord' || isLook(slot)) && save.owned(slot, id) > 0;
-  /** may it be sold to you: found, earned, or nothing to earn. Never those that are `given`, and nothing of a Riplord */
+  /** may it be sold to you: found, earned, or nothing to earn. Never those that are `given`. The Lil Ripper of a Riplord: once they are beaten. Their crown comes with it, never alone */
   save.unlocked = (slot, id) => {
     const p = part(slot, id);
     if (!p || p.given || p.boss) return false;
+    if (p.lord) return beatRiplord(data.tour.cities[p.place], p.place);
     if (p.secret) return !!data.finds[p.secret];
     if (p.way) return wayOf(p, data).open;
     if (p.hidden) return !!data.tour.cities[p.city]?.found;
@@ -485,7 +486,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   };
   /** what stops you from buying it: '' nothing, 'unknown' 'locked' 'owned' (cords and looks, one is enough) 'full' 'coins' */
   save.offer = p => {
-    if (!GEAR[p.slot] || p.boss) return p;
+    if (!GEAR[p.slot]) return p;
     const { rarity, price } = TIERS[levelOf(p.step, data.steps[p.slot][p.id])];
     return { ...p, rarity, price };
   };
@@ -519,7 +520,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   /** how far a part has been improved, and what stops the next time: '' nothing, 'missing' 'top' 'coins' */
   save.step = (slot, id) => {
     const p = GEAR[slot] && part(slot, id);
-    if (!p || p.boss) return { step: 0, of: 0, level: 0, price: 0, why: 'missing' };
+    if (!p) return { step: 0, of: 0, level: 0, price: 0, why: 'missing' };
     const step = data.steps[slot][id] || 0,
       level = levelOf(p.step, step),
       top = level >= TOP,
@@ -549,22 +550,23 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     return l.filter((p) => !save.owned(p.slot, p.id));
   };
   const add = (slot, id, n = 1) => (data.owned[slot][id] = (data.owned[slot][id] || 0) + n);
-  /** a new Lil Ripper with ordinary gear of its own */
+  /** a new Lil Ripper with ordinary gear of its own. That of a Riplord has its crown on, and its name */
   function make(core, like = {}) {
     const p = part('core', core),
+      gear = { ...GEAR, ...p.brings },
       used = new Set(data.rippers.map((r) => r.name)),
       names = p.names.filter((n) => !used.has(n)),
       r = {
         ...blank(),
-        ...GEAR,
+        ...gear,
         id: newId(),
         core,
-        name: cleanName(like.name) || names[Math.floor(random() * names.length)] || p.names[0],
+        name: cleanName(like.name) || (p.lord && names[0]) || names[Math.floor(random() * names.length)] || p.names[0],
         paint: mineOnly(checkPaint(like.paint, p.paint), data.owned, p.paint),
       };
     while (of(r.id)) r.id = newId();
     add('core', core);
-    for (const s in GEAR) add(s, GEAR[s]);
+    for (const s in gear) add(s, gear[s]);
     data.rippers.push(carry(r, data.steps));
     data.diary[r.id] = page();
     return of(r.id);

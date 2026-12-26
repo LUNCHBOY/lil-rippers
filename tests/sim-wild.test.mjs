@@ -25,7 +25,11 @@ test('every later creature has moves and a trait of its own', () => {
   assert.equal(new Set(IDS.core.map((c) => SIGNATURE[c].id)).size, IDS.core.length);
   for (const c of LATER) {
     assert.ok(IDS.core.indexOf(TRAIT[c]) >= 0 && IDS.core.indexOf(TRAIT[c]) < 16, `${c} has no trait`);
-    assert.ok(T.ripTrait[c] > 0 && T.ripTrait[c] !== T.ripTrait[TRAIT[c]], `${c} has the number of the ${TRAIT[c]}`);
+    // the schnauzer took the cat's place among the first three: on purpose it is exactly as strong
+    if (c === 'schnauzer') {
+      assert.deepEqual([T.ripTrait[c], T.ripMoves.squirrel, T.ripMoves.doorbell], [T.ripTrait.cat, T.ripMoves.pounce, T.ripMoves.claws]);
+      assert.deepEqual([SPECIAL[c].for, SIGNATURE[c].for], [SPECIAL.cat.for, SIGNATURE.cat.for]);
+    } else assert.ok(T.ripTrait[c] > 0 && T.ripTrait[c] !== T.ripTrait[TRAIT[c]], `${c} has the number of the ${TRAIT[c]}`);
     for (const big of [false, true]) {
       const m = moveOf(numberOf(IDS.core.indexOf(c), big));
       assert.equal(m, (big ? SIGNATURE : SPECIAL)[c]);

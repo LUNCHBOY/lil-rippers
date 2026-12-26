@@ -10,7 +10,7 @@ const ALL = ['frog', 'hedgehog', 'raccoon', 'snail', 'bat', 'anywhere', 'dumplin
   NEW = ALL.filter((id) => id !== 'anywhere');
 const begin = () => {
     const s = open(null);
-    s.first('p03', { core: 'cat' });
+    s.first('p03', { core: 'schnauzer' });
     s.data.coins = 1e6;
     return s;
   },

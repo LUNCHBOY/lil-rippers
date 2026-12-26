@@ -91,7 +91,7 @@ const LIST = [
   count('hello', 'Hello', 'Finish an online battle', 60, 1, (d) => d.stats.online),
   count('regular', 'Regular', 'Finish 10 online battles', 120, 10, (d) => d.stats.online),
 ];
-const ALL = PARTS.core.filter((p) => !p.city || CITIES.includes(p.city)).length; // without those of the Riplords, and of places that are not on the map yet
+const ALL = PARTS.core.filter((p) => !p.city || CITIES.includes(p.city)).length; // without those of places that are not on the map yet
 LIST.push(count('all', 'Everybody', `Own all ${ALL} kinds of Lil Ripper`, 1000, ALL, (d) => new Set(d.rippers.map((r) => r.core)).size)); // prettier-ignore
 for (const { id, name, line, reward, at } of DEEDS)
   LIST.push({ id, name, line, reward, ...(at && { at }), test: (d) => !!d.deeds.done[id] });
@@ -109,7 +109,7 @@ export function wayTo(p, data) {
     const have = s.kind === 'gather' ? [0, 1, 2, 3, 4].filter((i) => (data?.bits?.[s.id] || 0) & (1 << i)).length : 0;
     return { line: s.hint, at: have ? [have, 5] : null, name: s.name, place: s.place, placeName: nameOf(s.place) };
   }
-  if (p?.lock === 'riplord' && p.given)
+  if (p?.lock === 'riplord')
     return { line: 'Beat the Riplord there', at: null, name: '', place: p.place, placeName: nameOf(p.place) };
   const w = wayOf(p, data || {});
   if (w) return { line: w.line, at: w.need > 1 ? [w.have, w.need] : null, name: '', place: w.region, placeName: nameOf(w.region) }; // prettier-ignore
