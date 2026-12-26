@@ -7,7 +7,7 @@ import { coin, capsule } from '../../ui/shapes.js';
 import { shout } from '../../ui/shout.js';
 import { move } from '../../ui/nav.js';
 import { SLOTS, CORD } from '../words.js';
-import { might, rise } from '../ui/strength.js';
+import { might, rise } from '../ui/wheel.js';
 /** what a thing is called by its kind: a part, the cord, or how a Lil Ripper looks */
 const LOOKS = { pattern: 'Pattern', sticker: 'Sticker', finish: 'Finish', trail: 'Trail', topper: 'Topper' };
 const slotName = (id) => [...SLOTS, CORD].find((s) => s.id === id)?.name || LOOKS[id] || '';

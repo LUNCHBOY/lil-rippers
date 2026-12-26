@@ -13,13 +13,21 @@ for (const f of fs.readdirSync(js, { recursive: true }))
       names.add(n);
 const hollow = `const any=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?function*(){}:k==='then'?undefined:k==='prototype'?t.prototype:any(),apply:()=>any(),construct:()=>any(),set:()=>true});
 ${[...names].map((n) => `export const ${n}=${/^[A-Z][A-Z0-9_]+$/.test(n) || /(Filter|Type|Format|Wrapping|Side|Usage|Blending|ColorSpace|Factor|Equation|Depth)$/.test(n) ? 0 : 'class{constructor(){return any()}}'};`).join('\n')}`;
+// Leave the catalogue as it was in an open tab before regional upgrades.
+// Import the entire battle screen, including the result card, with that API.
+const catalogue = new URL('rip/parts/catalogue.js', js).href;
 registerHooks({
+  load(url, context, next) {
+    if (url !== catalogue) return next(url, context);
+    const source = fs.readFileSync(new URL(url), 'utf8').replace('export const strengthOf', 'const strengthOf');
+    return { format: 'module', source, shortCircuit: true };
+  },
   resolve: (s, c, next) =>
     s === 'three' ? { url: 'data:text/javascript,' + encodeURIComponent(hollow), shortCircuit: true } : next(s, c),
 });
 // render.js wants a sheet to paint its dots on
 const canvas = () => new Proxy({}, { get: (t, k) => t[k] ?? (() => canvas()), set: (t, k, v) => ((t[k] = v), true) });
-globalThis.document = { createElement: canvas };
+globalThis.document = { createElement: canvas, addEventListener() {} };
 const { THREE } = await import('../game/js/render.js'),
   { BigRipper, Watcher } = await import('../game/js/rip/stage/people.js'),
   { CAST } = await import('../game/js/cast/index.js');
@@ -80,3 +88,6 @@ CAST.forEach((p, i) => {
   for (const w of row) through(w, WATCH, 'Watcher');
 });
 console.log(`${CAST.length} people, ${made} calls`);
+
+assert.equal((await import(catalogue)).strengthOf, undefined);
+assert.equal(typeof (await import('../game/js/rip/stage/battle.js')).default, 'function');

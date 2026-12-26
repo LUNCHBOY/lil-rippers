@@ -17,7 +17,7 @@ import { SIGS } from '../../cast/index.js';
 import { heightOf } from '../../net/cast.js';
 import { el } from '../../ui/el.js';
 import { BOWL, BTN, PHASE, RIPPER, SAMPLES, STAND } from '../words.js';
-import { specOf, strengthOf } from '../parts/catalogue.js';
+import * as parts from '../parts/catalogue.js';
 import { Local } from '../sim/local.js';
 import { Bowl, MARK } from '../arena/bowl.js';
 import { NAMES } from '../arena/names.js';
@@ -63,6 +63,9 @@ function launcher(app, cord, colour) {
   g.userData.dispose = own.userData.dispose;
   return g;
 }
+// A tab opened before regional upgrades may already have the old catalogue.
+// In that case keep the old skill adjustment, with no strength difference.
+const power = seat => parts.strengthOf?.(seat.ripper, seat) ?? 0;
 export default (app) => {
   let S = null;
   /** everything of one match. Again makes a new one */
@@ -81,17 +84,17 @@ export default (app) => {
     const lesson = o.practice ? new Lesson(me) : null;
     let session = o.session;
     if (lesson)
-      session = new Local({ seed: 3, specs: seats.map((s) => specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), arena: 'round', me: [me], bots: { [1 - me]: lesson } }); // prettier-ignore
+      session = new Local({ seed: 3, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), arena: 'round', me: [me], bots: { [1 - me]: lesson } }); // prettier-ignore
     if (!session) {
       const bots = {};
       for (const i of [0, 1])
         if (i !== me) {
           // for fun: as good as suits whoever plays (cup/rivals.js)
           const q = { skill: seats[i].skill ?? o.skill ?? 0.45 },
-            f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand, strengthOf(seats[i].ripper, seats[i]) - strengthOf(seats[me].ripper, seats[me])); // prettier-ignore
+            f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand, power(seats[i]) - power(seats[me])); // prettier-ignore
           bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), style: seats[i].style || o.style }); // prettier-ignore
         }
-      session = new Local({ seed, specs: seats.map((s) => specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore
+      session = new Local({ seed, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore
     }
     const s = { o, lesson, me, left, seats, colours, session, ended: false, out: [1, 1], hung: [false, false], up: [0, 0], lead: 0, lx: 0, lz: 0, dt: 1 / 60, last: [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }] }; // prettier-ignore
     s.land = session.battle.land; // the ground: rip/arena/shape.js

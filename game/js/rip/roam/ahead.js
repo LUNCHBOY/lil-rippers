@@ -68,6 +68,9 @@ export const begin = (app) =>
   (begun ||= (async () => {
     keep(app.R);
     steady(app);
+    // Load the battle code with this tab's parts and save modules, before a
+    // later deploy can change what the first battle imports. Never delay Play.
+    import('../stage/battle.js').catch((e) => console.warn('battle preload:', e.message));
     try {
       await Promise.all([import('./roam.js'), import('../folk/folk.js'), import('../shop/shop.js')]);
       const place = await app.prepare('alley'),
