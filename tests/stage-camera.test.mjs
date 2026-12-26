@@ -23,7 +23,7 @@ for (const room of ROOMS)
           for (const n of ['launch', 'person', 'joy', 'all', 'end', 'finish']) {
             c.shot(n, { seat, tall, step: tall < 1.3 ? 0.4 : 0, x: 1.2, z: seat ? 1 : -1 }, true);
             const at = n === 'finish' ? { x: 1.2, z: seat ? 1 : -1 } : still;
-            for (let i = 0; i < 200; i++) c.update(1 / 60, seat ? still : at, seat ? at : still), inside();
+            for (let i = 0; i < 200; i++) (c.update(1 / 60, seat ? still : at, seat ? at : still), inside());
             if (n === 'person') {
               const head = c.see(0, tall + (tall < 1.3 ? 0.4 : 0) - 0.12 * tall, seat ? STAND : -STAND);
               assert(Math.abs(head[0]) < 0.4 && Math.abs(head[1]) < 0.75, 'head out of the picture ' + head);
@@ -43,7 +43,7 @@ for (const room of ROOMS)
           a = { x: q.x - q.nx * 0.12, z: q.z - q.nz * 0.12 },
           b = { x: q.x + q.nx * 0.12, z: q.z + q.nz * 0.12 };
         c.shot('lock', q, true);
-        for (let k = 0; k < 45; k++) c.update(1 / 60, a, b), inside();
+        for (let k = 0; k < 45; k++) (c.update(1 / 60, a, b), inside());
         for (const o of c.where) {
           assert(o.x > 0.1 && o.x < 0.9 && o.y > 0.1 && o.y < 0.86, 'lock ' + JSON.stringify(o));
           small = Math.min(small, o.h);
@@ -53,7 +53,7 @@ for (const room of ROOMS)
       c.shot('launch', { seat: me === 1 ? 1 : 0, tall: 1.7 }, true);
       c.update(1 / 60, still, still);
       c.shot('battle');
-      for (let i = 0; i < 120; i++) c.update(1 / 60, still, still), inside();
+      for (let i = 0; i < 120; i++) (c.update(1 / 60, still, still), inside());
       // you are on the left, they are on the right
       const L = c.see(0, 1, me === 1 ? STAND : -STAND),
         Rr = c.see(0, 1, me === 1 ? -STAND : STAND);
@@ -73,4 +73,43 @@ for (const room of ROOMS)
           }
       }
     }
+// beside the card: the winner, two friends and the creature, whole, in the part of the window that the paper leaves free. Every window, every room
+for (const room of ROOMS)
+  for (const me of [0, 1])
+    for (const [aspect, w, h] of [
+      [16 / 9, 0.587, 1],
+      [21 / 9, 0.7, 1],
+      [4 / 3, 0.484, 1],
+      [844 / 390, 0.374, 1],
+      [390 / 844, 1, 0.34],
+    ])
+      // prettier-ignore
+      for (const tall of [0.85, 1.98])
+        for (const group of [true, false]) {
+          const c = new BattleCam({ place: { x: 1, y: 0.04, z: 0.2, yaw: 0 }, room, me, aspect }),
+            still = { x: 0, z: 0 },
+            cs = c.side,
+            zs = me ? 1 : -1,
+            z = zs * STAND,
+            you = { x: 0, z, r: (0.6 * tall) / 1.7, lo: 0, hi: tall * 1.38 },
+            all = group
+              ? [you, { x: -cs * 0.85, z: z - zs * 0.62, r: 0.64, lo: 0, hi: 2.3 }, { x: cs * 0.45, z: z + zs * 0.9, r: 0.64, lo: 0, hi: 2.3 }, { x: cs * 0.56, z: z + zs * 0.16, r: 0.24, lo: 0, hi: 0.6 }] // prettier-ignore
+              : [{ ...you, lo: tall * 0.6, hi: tall * 1.12 }];
+          c.paper = { w, h };
+          c.shot('end', { seat: me, tall, step: 0, all, group }, true);
+          for (let i = 0; i < 300; i++) {
+            c.update(1 / 60, still, still);
+            for (const q of all)
+              for (const y of [q.lo, q.hi]) {
+                const [x, u] = c.see(q.x, y, q.z);
+                assert(x > -1 && x < 2 * w - 1 && u < 1 && u > 1 - 2 * h, `beside the card, window ${aspect.toFixed(2)}: ${x.toFixed(2)} ${u.toFixed(2)}`); // prettier-ignore
+              }
+          }
+          // and in the middle of it
+          const m = c.see(0, tall * 0.8, z)[0];
+          assert(Math.abs(m - (w - 1)) < 0.35 * w, `not in the middle: ${m} of ${w - 1}`);
+          c.shot('battle', {}, true);
+          c.update(1 / 60, still, still);
+          assert(!c.shift.x && !c.shift.y, 'the picture slides back');
+        }
 console.log('furthest from the middle', worst.toFixed(2), 'smallest in a lock', small.toFixed(2));

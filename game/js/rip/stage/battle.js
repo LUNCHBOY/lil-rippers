@@ -177,6 +177,9 @@ export default (app) => {
     s.offs = [session.on((e, sure) => heard(s, e, sure))];
     s.hands = new Hands(app);
     s.hands.thumbs = s.hud.thumbs;
+    const fit = () => S === s && s.card && (s.cam.paper = s.card.free(app.ui));
+    addEventListener('resize', fit);
+    s.offs.push(() => removeEventListener('resize', fit));
     s.offs.push(still(() => S === s && !s.halt && s.hands.live && halt(s)));
     fresh(s);
     if (s.fx.entrance) s.cam.shot('wide', of(s, own(s)), true), s.hud.show(false);
@@ -444,6 +447,7 @@ export default (app) => {
     const near = [...s.crowd].sort((a, b) => Math.abs(a.a.pos.z - z) - Math.abs(b.a.pos.z - z)),
       cs = s.cam.side,
       zs = Math.sign(z);
+    d.friends = near.slice(0, 2);
     near.forEach((f, i) => {
       if (i < 2) {
         const k = i ? -0.98 : 1.02,
@@ -460,6 +464,24 @@ export default (app) => {
     });
     // and the creature between them, a little in front
     s.pets[d.won].root.position.set(cs * 0.56, 0, z + zs * 0.16);
+  }
+  /** who is in the picture beside the card, and how much room they take: whoever won with their friends and the creature, from the shoes to the hands in
+   * the air. Whoever lost is alone */
+  function party(s, d, you) {
+    const all = [],
+      put = (p, r, lo, hi) => all.push({ x: p.x, z: p.z, r, lo, hi }),
+      one = (q, r, up) => put(q.a.pos, r * (q.tall / 1.7), q.step, q.step + q.tall * up);
+    if (you !== d.won) {
+      const p = s.people[you];
+      put(p.a.pos, 0.42 * (p.tall / 1.7), p.step + p.tall * 0.6, p.step + p.tall * 1.12);
+      return { all };
+    }
+    // the other two are far off to the side: whole, or not at all
+    for (const w of s.crowd) w.root.visible = d.friends.includes(w);
+    one(s.people[you], 0.6, 1.38);
+    for (const w of d.friends) one(w, 0.64, 1.3);
+    if (s.pets[you].root.visible) put(s.pets[you].root.position, 0.24, 0, 0.6);
+    return { all, group: true };
   }
   /** what we see of it, and for how long. Seconds since it began */
   function show(s, d, dt) {
@@ -491,6 +513,8 @@ export default (app) => {
       s.wait = 0.45; // the picture first, then the paper
       s.people[you].turn(null, true);
       cut('end', you);
+      Object.assign(s.cam.o, party(s, d, you));
+      s.cam.paper = s.card.free(app.ui);
     }
   }
   function halt(s) {
@@ -555,6 +579,7 @@ export default (app) => {
   }
   function close(s) {
     if (!s) return;
+    app.cam.clearViewOffset();
     for (const f of s.offs) f();
     s.hands?.dispose();
     s.hud.dispose();
@@ -878,6 +903,9 @@ export default (app) => {
     c.lookAt(p.at.x, p.at.y, p.at.z);
     if (p.roll) c.rotateZ(p.roll);
     app.R.setLens(p.fov, 0);
+    // beside the card the picture slides over into the part that is free
+    if (p.shift.x || p.shift.y) c.setViewOffset(innerWidth, innerHeight, (-p.shift.x * innerWidth) / 2, (p.shift.y * innerHeight) / 2, innerWidth, innerHeight); // prettier-ignore
+    else if (c.view) c.clearViewOffset();
     app.bowl.worldToLocal(s.eye.copy(c.position));
     // whoever is in the picture alone turns to us
     if (d && s.cam.o.seat !== undefined && s.cam.name !== 'finish') {

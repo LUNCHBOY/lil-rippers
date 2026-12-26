@@ -73,6 +73,17 @@ export class Card {
     };
     addEventListener('keydown', this.key);
   }
+  /** the share of the window it leaves free, from the top left corner: { w, h }. Also before anybody sees it. ui: where it is going to be */
+  free(ui) {
+    const was = this.root.isConnected;
+    if (!was) ui.append(this.root);
+    const r = this.root.getBoundingClientRect(),
+      low = r.width > innerWidth * 0.97; // a tall window: it lies at the bottom, the paper two thirds high (stage.css)
+    if (!was) this.root.remove();
+    return low
+      ? { w: 1, h: Math.max(0.2, Math.min(r.top / innerHeight, 0.34)) }
+      : { w: Math.max(0.25, r.left / innerWidth), h: 1 };
+  }
   step(dx, dy) {
     const was = document.activeElement;
     if (move(this.root, dx, dy) !== was) this.sound('tick');

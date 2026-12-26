@@ -11,6 +11,10 @@
 //   c.hit(size, seat, even, x, z)     it stands still for a moment, with both of them in the picture, so that you see who flew. seat: who came off
 //                  worse. even: both did, then it stays on the place where they met.   c.edge(x, z)   somebody hangs over the edge there: lower
 // It never cuts or goes closer because of a hit, or within 0.4 s of one: the hit is what there is to see, not the camera.
+//   'end' is the picture beside the card: { ..., all: [{ x, z, r, lo, hi }] } who has to be in it (r: how far they reach sideways, lo..hi: from
+//                  where to where, metres), group: they are several.   c.paper = { w, h }: the share of the window that the card leaves free, from the top
+//                  left corner. The camera looks straight at them, and c.shift { x, y } slides the picture into that part: half windows, right and up.
+//                  To turn away from them instead would stretch everything, and on a telephone they would be gone
 //   c.wild      from sudden death on: a little wider and higher, because everybody round the bowl stands
 //   c.where[seat]                  for whoever draws on top: { x, y, h } the middle of that Lil Ripper and how tall it is, in shares of the
 //                                  picture, 0..1 from its top left corner. Right after every update
@@ -32,6 +36,7 @@ define('ripcam', 'Battle camera', {
   beside: [1.04, 0.5, 1.4, 'Between two thumbs: so much of the bowl fits'],
   drift: [1.6, 0, 8, 'Slow drift', '°'],
   wall: [0.22, 0.1, 0.5, 'Stays off walls by', 'm'],
+  least: [0.03, 0, 0.2, 'Beside the card: air round them'],
 });
 const RAD = Math.PI / 180,
   { sin, cos, min, max, hypot } = Math,
@@ -60,6 +65,8 @@ export class BattleCam {
     this.wideT = 0;
     this.free = 1; // so much of the width is for the bowl, the rest for thumbs
     this.beside = 1; // and where that is on its way
+    this.paper = { w: 0.58, h: 1 }; // what the card leaves free
+    this.shift = { x: 0, y: 0 };
     this.quiet = false; // for the HUD: a face or a strip has the stage
     this.wild = false;
     this.where = [0, 1].map(() => ({ x: 0.5, y: 0.5, h: 0.1 }));
@@ -191,27 +198,22 @@ export class BattleCam {
         break;
       case 'person':
       case 'end': {
-        // somebody, from the waist up, across the bowl. In 'end' they stand on the left and leave room for the card
+        // somebody, from the waist up, across the bowl. In 'end' beside the card (frame), and with their friends all of them, seen as in 'joy'
         const tall = (o.tall || 1.7) + (o.step || 0),
           size = clamp((o.tall || 1.7) / 1.7, 0.62, 1.12),
           end = this.name === 'end',
-          d = (end ? 1.95 : 2.2) * size, // from the person
-          z = mine * (STAND - d * cos(0.5)),
-          x = this.side * d * sin(0.5);
+          many = end && o.group,
+          d = many ? 3.2 : (end ? 1.95 : 2.2) * size, // from the person
+          to = many ? 0.86 : 0.5,
+          z = mine * (STAND - d * cos(to)),
+          x = this.side * d * sin(to);
         w.az = Math.atan2(z * own, x * this.side) / RAD + (end ? sin(t * 0.25) * 2 : t * 0.8);
         w.r = hypot(x, z);
-        w.h = tall * 0.86;
+        w.h = many ? 1.15 : tall * 0.86;
         w.tx = 0;
-        w.ty = tall - (o.tall || 1.7) * 0.24;
+        w.ty = many ? 1 : tall - (o.tall || 1.7) * 0.24;
         w.tz = mine * STAND;
-        w.fov = end ? 38 : 47; // room for the hands of somebody who jumps
-        if (end) {
-          // look past them, so that they stand in the left third
-          const l = hypot(w.tx - x, w.tz - z) || 1,
-            k = 0.52 * size;
-          w.tx += (-(w.tz - z) / l) * k;
-          w.tz += ((0 - x) / l) * k;
-        }
+        w.fov = many ? 28 : end ? 38 : 47; // room for the hands of somebody who jumps
         break;
       }
       case 'wide':
@@ -268,6 +270,8 @@ export class BattleCam {
     this.fresh = false;
     this.place_(shake, dt);
     this.lens = 1;
+    this.shift.x = this.shift.y = 0;
+    if (this.name === 'end' && this.o.all) this.frame(this.o.all);
     if (this.name === 'battle' || this.name === 'wide' || this.name === 'lock' || this.name === 'sudden')
       this.hold(a, b);
     else if (this.name === 'finish') {
@@ -296,6 +300,54 @@ export class BattleCam {
       w.y = 0.5 - (hi[1] + ly) / 4;
       w.h = (hi[1] - ly) / 2;
     }
+  }
+  /** everybody in `all` into the part of the window that the card leaves free, in its middle, as big as they fit. Never closer than the picture wants */
+  frame(all) {
+    const { w, h } = this.paper,
+      { pos: p, at: t } = this,
+      least = T.ripcam.least,
+      a = this.now.az * RAD,
+      ex = this.side * this.now.r * cos(a), // the camera, in the bowl's coordinates
+      ez = this.own * this.now.r * sin(a);
+    let fov = this.now.fov;
+    for (let n = 0; n < 6; n++) {
+      this.fov = fov;
+      let l = 1e9,
+        r = -1e9,
+        b = 1e9,
+        o = -1e9;
+      for (const q of all) {
+        // sideways, as the camera sees them
+        const x = q.x - ex,
+          z = q.z - ez,
+          k = q.r / (hypot(x, z) || 1);
+        for (const y of [q.lo, q.hi])
+          for (const e of [-k, k]) {
+            const [u, v] = this.see(q.x - z * e, y, q.z + x * e);
+            l = min(l, u);
+            r = max(r, u);
+            b = min(b, v);
+            o = max(o, v);
+          }
+      }
+      const was = Math.tan((fov * RAD) / 2),
+        k = max((r - l) / (2 * w), (o - b) / (2 * h)) / (1 - 2 * least);
+      fov = clamp((2 * Math.atan(was * k)) / RAD, this.now.fov, 110); // so wide only where the paper covers most of it
+      // and turn until their middle is the middle of the picture
+      const fx = t.x - p.x,
+        fy = t.y - p.y,
+        fz = t.z - p.z,
+        flat = hypot(fx, fz) || 1,
+        d = hypot(flat, fy),
+        dx = ((l + r) / 2) * was * this.aspect * d,
+        dy = ((b + o) / 2) * was * d;
+      t.x += (-fz / flat) * dx - ((fx / flat) * fy * dy) / d;
+      t.z += (fx / flat) * dx - ((fz / flat) * fy * dy) / d;
+      t.y += (flat / d) * dy;
+    }
+    this.fov = fov;
+    this.shift.x = w - 1;
+    this.shift.y = 1 - h;
   }
   /** whatever happens, both of them are in the picture: the lens opens as far as that takes */
   hold(a, b, most = 84, much = 1) {
@@ -400,6 +452,6 @@ export class BattleCam {
       dot = (g) => g[0] * q[0] + g[1] * q[1] + g[2] * q[2],
       z_ = dot(f),
       k = Math.tan((this.fov * RAD) / 2);
-    return [dot(r) / z_ / k / this.aspect, dot(u) / z_ / k, z_];
+    return [dot(r) / z_ / k / this.aspect + this.shift.x, dot(u) / z_ / k + this.shift.y, z_];
   }
 }
