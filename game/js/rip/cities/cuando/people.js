@@ -134,7 +134,7 @@ export const HERO = {
   hand: 'right',
   moves: 'steady',
   spot: 'hero',
-  rival: { cord: 'crank', skill: 0.5, style: 'wall', shout: 'p06', ripper: rip('cuando-hero', 'Old Friend', 'elephant hammer boulder rubber', ['#94838f', '#e2492f', '#ffe2a0'], 'patches', 'paw', 90), says: { hi: ['She waited for you, I think.', 'Stand still. Now battle.'], won: ['Nobody moves her. Nobody.'], lost: ['Look, she likes you!'] } }, // prettier-ignore
+  rival: { cord: 'crank', skill: 0.36, style: 'wall', shout: 'p06', ripper: rip('cuando-hero', 'Old Friend', 'elephant hammer boulder rubber', ['#94838f', '#e2492f', '#ffe2a0'], 'patches', 'paw', 90), says: { hi: ['She waited for you, I think.', 'Stand still. Now battle.'], won: ['Nobody moves her. Nobody.'], lost: ['Look, she likes you!'] } }, // prettier-ignore
   look: {
     face: { shape: 'square', jaw: 0.2, cheeks: 0.3, rest: 'warm', eyes: 'tall', eyeSize: 0.98, brows: 'thick', browSize: 1, nose: 'broad', noseSize: 0.5, mouth: 'full', lashes: 0.5, blush: 0.3, brow: '#1d141c', beard: { style: 'short', color: '#241a22' } }, // prettier-ignore
     hair: { style: 'crew', color: '#241a22', color2: '#4a3a44' },

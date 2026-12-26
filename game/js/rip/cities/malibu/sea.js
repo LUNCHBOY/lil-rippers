@@ -30,6 +30,7 @@ const CALM = { k: 1 };
 const COLS = 384,
   bend = (x) => 1.3 * sin(x * 0.085 + 0.6) + 0.9 * sin(x * 0.031 + 2),
   XS = Array.from({ length: COLS }, (_, i) => { const u = min(0.94, max(-0.94, ((i + 0.5) / COLS) * 2 - 1)); return (40 * u) / (1 - Math.abs(u)); }), // prettier-ignore
+  spare = [0, 0, 0, 0],
   /** breaker k at x and time t: [its crest, how high, how far on its way 0..1, how much of it has broken] */
   wave = (x, k, t, to = [], i = 0) => {
     const q = t / ROLL.t + k / 3,
@@ -42,24 +43,41 @@ const COLS = 384,
     to[i + 3] = CALM.k * step(0.58, 0.8, f + 0.2 * sin(x * 0.075 + n * 3.1));
     return to;
   },
-  /** how far up the beach the water has run at x: [its edge, the edge of the wet sand it left behind] */
-  run = (x, t, to, i) => {
-    let up = 0,
-      wet = 0;
+  /** the waves of sines along the beach only change when a breaker begins anew, every 27 s: kept for all COLS places, so that a frame has only a few
+   *  numbers to put together. BEND: the shore itself. row(k, n): breaker k on its n-th way. wash(k, n): how far that one runs up the sand */
+  BEND = Float64Array.from(XS, bend),
+  kept = (make) => { const at = []; return (k, n) => (at[k]?.n === n ? at[k] : (at[k] = { n, ...make(n) })); }, // prettier-ignore
+  row = kept((n) => ({
+    off: Float64Array.from(XS, (x, i) => ROLL.far + BEND[i] + 0.7 * sin(x * 0.21 + n * 1.7)),
+    high: Float64Array.from(XS, (x) => 1.75 * big(n) * (0.7 + 0.3 * sin(x * 0.055 + n * 2.4))),
+    late: Float64Array.from(XS, (x) => 0.2 * sin(x * 0.075 + n * 3.1)),
+  })),
+  // little of it comes into the cove
+  wash = kept((n) => ({ far: Float64Array.from(XS, (x) => (0.75 + 0.25 * sin(n * 2.3 + x * 0.06)) * (1 + 0.16 * sin(x * 0.34 + n) + 0.1 * sin(x * 0.83 + n * 2)) * (0.45 + 0.55 * step(-19, -9, x))) })), // prettier-ignore
+  /** all of it for one frame, as the graphics card looks it up: breaker k in row k, in the fourth how far the water has run up the beach: [its edge, the edge
+   *  of the wet sand it left behind, the bend of the shore]. The first of each is 30 more, so that it stays small in half precision */
+  strip = (t, to) => {
+    to.fill(0, 3 * COLS * 4);
     for (let k = 0; k < 3; k++) {
-      const q = t / ROLL.t + k / 3 - 0.93,
-        f = fract(q),
-        n = Math.floor(q) + k * 7,
-        r =
-          (0.75 + 0.25 * sin(n * 2.3 + x * 0.06)) *
-          (1 + 0.16 * sin(x * 0.34 + n) + 0.1 * sin(x * 0.83 + n * 2)) *
-          step(0, 0.075, f) *
-          (0.45 + 0.55 * step(-19, -9, x)); // little of it comes into the cove
-      up = max(up, r * (1 - step(0.09, 0.31, f)));
-      wet = max(wet, r * (1 - 0.55 * step(0.12, 0.8, f)));
+      let q = t / ROLL.t + k / 3,
+        f = fract(q);
+      const { off, high, late } = row(k, Math.floor(q) + k * 7),
+        go = 30 + (ROLL.near - ROLL.far) * f,
+        up = CALM.k * step(0, 0.34, f) * (1 - step(0.82, 1, f));
+      for (let i = 0, j = k * COLS * 4; i < COLS; i++, j += 4)
+        (to[j] = off[i] + go), (to[j + 1] = high[i] * up), (to[j + 2] = f), (to[j + 3] = CALM.k * step(0.58, 0.8, f + late[i])); // prettier-ignore
+      q -= 0.93;
+      f = fract(q);
+      const { far } = wash(k, Math.floor(q) + k * 7),
+        a = step(0, 0.075, f),
+        b = a * (1 - step(0.09, 0.31, f)),
+        c = a * (1 - 0.55 * step(0.12, 0.8, f));
+      for (let i = 0, j = 3 * COLS * 4; i < COLS; i++, j += 4) (to[j] = max(to[j], far[i] * b)), (to[j + 1] = max(to[j + 1], far[i] * c)); // prettier-ignore
     }
-    const s = -12.7 + 0.45 * bend(x);
-    ((to[i] = s + 2.9 * up), (to[i + 1] = s + 0.35 + 2.9 * wet), (to[i + 2] = bend(x)), (to[i + 3] = 0));
+    for (let i = 0, j = 3 * COLS * 4; i < COLS; i++, j += 4) {
+      const s = 17.3 + 0.45 * BEND[i];
+      (to[j] = s + 2.9 * to[j]), (to[j + 1] = s + 0.35 + 2.9 * to[j + 1]), (to[j + 2] = BEND[i]); // prettier-ignore
+    }
   },
   WAVE = /* glsl */ `
 uniform float uSea; uniform vec3 uMe; uniform sampler2D uRoll;
@@ -162,7 +180,7 @@ export function beach() {
   const g = new THREE.BufferGeometry(),
     noise = grain(),
     net = cells(),
-    strip = new Float32Array(COLS * 16),
+    now = new Float32Array(COLS * 16),
     bits = new Uint16Array(COLS * 16),
     roll = new THREE.DataTexture(bits, COLS, 4, THREE.RGBAFormat, THREE.HalfFloatType),
     U = {
@@ -176,13 +194,8 @@ export function beach() {
   roll.minFilter = roll.magFilter = THREE.LinearFilter;
   const tick = (t) => {
     U.uSea.value = t;
-    for (let i = 0; i < COLS; i++) {
-      for (let k = 0; k < 3; k++) (wave(XS[i], k, t, strip, (k * COLS + i) * 4), (strip[(k * COLS + i) * 4] += 30));
-      (run(XS[i], t, strip, (3 * COLS + i) * 4),
-        (strip[(3 * COLS + i) * 4] += 30),
-        (strip[(3 * COLS + i) * 4 + 1] += 30));
-    }
-    for (let i = 0; i < strip.length; i++) bits[i] = THREE.DataUtils.toHalfFloat(strip[i]);
+    strip(t, now);
+    for (let i = 0; i < now.length; i++) bits[i] = THREE.DataUtils.toHalfFloat(now[i]);
     roll.needsUpdate = true;
   };
   tick(0);
@@ -301,7 +314,7 @@ export function beach() {
       let y = SHORE.sea;
       const lee = step(0, 13, x + 19 + 0.6 * max(0, -28 - z));
       for (let k = 0; k < 3; k++) {
-        const [c, all] = wave(x, k, t),
+        const [c, all] = wave(x, k, t, spare),
           h = all * lee,
           r = (z - c) / (z > c ? AHEAD(h) : BEHIND(h));
         y += h * exp(-r * r);

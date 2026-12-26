@@ -29,7 +29,7 @@ export default async ({ page, shot, log, wait }) => {
   }
   // the last metres of a ride, as whoever stands at the edge of the water sees them
   for (let i = 0; i < 160; i++) {
-    await page.run(0.5);
+    await page.run(+(process.env.STEP || 2) / 2);
     const o = (await who()).find((o) => o[1] === 'ride' && o[4] > -20.5 && o[2] > -2 && o[2] < 16);
     if (!o) continue;
     await look([o[2] - 2.5, 1.7, -10.2], [o[2], 1.3, o[4]], 55), await page.run(0.02), await shot('last');

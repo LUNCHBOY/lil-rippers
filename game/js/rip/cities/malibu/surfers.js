@@ -120,29 +120,37 @@ const arm = (out, w) => {
 /** L the place, S its sea */
 export function surfers(L, S) {
   const r = dice(191),
+    later = [],
+    plain = (o) => (o.traverse((m) => ((m.castShadow = false), (m.receiveShadow = false))), o),
     X0 = -9,
     X1 = 29, // no farther along the beach than this
     /** far out they are larger than life, one sees them from the car park, fifty metres away. Where people wade they are as large as those */
     big = (z) => 1.12 + 0.6 * smooth(-17, -28, z),
     END = -17.4, // and no nearer to the sand: people wade there
     all = WHO.map((w, i) => {
-      const g = {};
-      for (const p of ['sit', 'lie', 'ride']) (g[p] = L.put((out) => surfer(out, p, w))).name = `surfer ${i} ${p}`; // the names are for tools/scenes
-      g.arms = [-1, 1].map((s) => {
-        const a = L.put((out) => arm(out, w));
-        a.userData.s = s;
-        return a;
+      const g = { arms: [] },
+        make = (p) => plain((g[p] = L.put((out) => surfer(out, p, w)))).name = `surfer ${i} ${p}`; // the names are for tools/scenes
+      make('sit');
+      // they all sit when somebody arrives. The other poses are made after that, one now and then: all at once they held up the arrival
+      later.push(() => (make('lie'), (g.lie.visible = false)), () => (make('ride'), (g.ride.visible = false)));
+      later.push(() => {
+        g.arms = [-1, 1].map((s) => {
+          const a = plain(L.put((out) => arm(out, w)));
+          (a.userData.s = s), (a.visible = false);
+          return a;
+        });
       });
       const [x, z] = LINE[i];
       return { g, w, i, at: [x, z], x, z, y: 0, yaw: PI, v: 0, is: 'wait', t: 0, k: 0, dir: 1, ph: r() * 9, hue: 0 };
     }),
     foam = L.put(spray),
     far = L.put((out) => { for (const [x, z, i, a] of [[0, 0, 1, 3.0], [5.5, 1.8, 3, 3.4], [9, -1, 0, 2.8], [16, 0.7, 5, 3.2]]) out.in(x, 0.06 * sin(i * 3), z, a, (q) => surfer(q, 'sit', WHO[i])); }, [38, 0, -30]); // prettier-ignore
-  for (const o of [foam, far, ...all.flatMap((p) => [p.g.sit, p.g.lie, p.g.ride, ...p.g.arms])]) o.traverse((m) => ((m.castShadow = false), (m.receiveShadow = false))); // prettier-ignore
+  plain(foam), plain(far);
   foam.visible = false;
   let next = 3, // seconds until somebody may start
     turnOf = 0,
-    off = false;
+    off = false,
+    wait = 1; // seconds until the next pose is made
   const crest = [],
     /** the breaker that will be good at this place when it gets there: its number, or -1 */
     good = (x, z, t) => {
@@ -172,8 +180,9 @@ export function surfers(L, S) {
       for (const p of all) ([p.x, p.z] = [p.at[0], p.at[1] - (off ? 9 : 0)]), (p.yaw = PI), (p.v = 0), to(p, 'wait');
       next = 5;
     }
+    if (later.length && (wait -= dt) < 0) (wait = 0.15), later.shift()();
     next -= dt;
-    if (next < 0 && !off) {
+    if (next < 0 && !off && !later.length) {
       // whoever is next, and if the wave is not good where they sit, the one after them
       for (let j = 0; j < 4; j++) {
         const p = all[(turnOf + j) % 4],
@@ -258,7 +267,8 @@ export function surfers(L, S) {
       }
       p.y = S.high(p.x, p.z, t);
       if (show !== 'ride') pitch = max(-0.5, min(0.5, atan2(S.high(p.x, p.z, t) - S.high(p.x + sin(p.yaw) * 0.9, p.z + cos(p.yaw) * 0.9, t), 0.9))) * 0.8; // prettier-ignore
-      for (const s of ['sit', 'lie', 'ride']) g[s].visible = s === show;
+      if (!g[show]) show = 'sit';
+      for (const s of ['sit', 'lie', 'ride']) if (g[s]) g[s].visible = s === show;
       const o = g[show], B = big(p.z); // prettier-ignore
       o.position.set(p.x, p.y + (show === 'ride' ? 0.16 : show === 'lie' ? 0.25 : 0.05) - sink, p.z);
       o.rotation.set(pitch, p.yaw, roll, 'YXZ');

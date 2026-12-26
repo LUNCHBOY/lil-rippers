@@ -69,18 +69,18 @@ for (const hz of [30, 60, 144]) {
   assert(blind < sees - 0.12, 'watching pays');
 }
 // ---- the wave: whoever moves out of the way rides it to the end, whoever does nothing or only holds on to one key does not
-const ride = (hands) => {
+const ride = (hands, clean) => {
     const s = new Surf();
     while (s.t < SECS && !s.fell) s.step(1 / 60, hands(s));
-    return !s.fell;
+    return !s.fell && !(clean && s.hits);
   },
   to = (s, y) => (Math.abs(y - s.h) < 0.05 ? 0 : Math.sign(y - s.h)),
   dodge = (s) => {
-    const q = s.list.find((q) => !q.done && s.where(q) - s.u < 1.8);
+    const q = s.list.find((q) => !q.done && s.where(q) - s.u < 2.5);
     return to(s, !q ? 0.48 : q.high ? 0.32 : 0.64);
   };
 for (let i = 0; i < 60; i++) {
-  assert(ride(dodge), 'the wave can be ridden');
+  assert(ride(dodge, true), 'whoever moves in time rides the wave and is not touched once');
   for (const k of [-1, 0, 1]) assert(!ride(() => k), `nobody rides the wave with ${k} all the time`);
 }
 // city.js names every file of this place and of the kit it needs, so that a browser asks for all of them at once

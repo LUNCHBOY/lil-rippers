@@ -3,6 +3,7 @@
 import { tone, mix, dice } from '../../../map/shape.js';
 import { floorOn } from '../kit/draw.js';
 import { C } from './look.js';
+import { ground } from './beds.js';
 const { sin, cos, PI, max, min, abs } = Math,
   DEEP = -58;
 /** the crest from the south to the north: [z, height]. Two shoulders, a saddle before each, and the summit (34.4) in the middle over all of them */
@@ -14,6 +15,19 @@ const CREST = [
 const X = (z) => -30 + 7 * sin(z * 0.021 + 0.6) + 3.4 * sin(z * 0.063) - (z * z) / 5200;
 /** the beds as one sees them from far: [how far down 0..1, colour] */
 const BANDS = [[0, 'lip'], [0.05, 'mid'], [0.14, 'line'], [0.165, 'top'], [0.29, 'warm'], [0.36, 'line'], [0.385, 'mid'], [0.5, 'low'], [0.6, 'line'], [0.63, 'top'], [0.76, 'talus'], [1, 'talus']]; // prettier-ignore
+/** The long back runs on under the land one walks on, and there are the caves: what of a face lies deep in the ground there is left out,
+ *  or one would see it across the hall from the curtains, as long as the outside is drawn */
+const face = (out, Q, o) => {
+  const of = (k) => Q.map((p) => p[k]);
+  if (min(...of(0)) > 13 || max(...of(0)) < -13 || min(...of(2)) > -16 || max(...of(2)) < -51) return out.face(Q, o);
+  const deep = ([x, y, z]) => x > -13 && x < 13 && z < -16 && z > -51 && y < ground(x, z) - 0.6,
+    at = (u, v) => [0, 1, 2].map((k) => (Q[0][k] * (1 - u) + Q[1][k] * u) * (1 - v) + (Q[3][k] * (1 - u) + Q[2][k] * u) * v),
+    n = 10,
+    P = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => at(i / n, j / n))),
+    D = P.map((l) => l.map(deep));
+  if (!D.some((l) => l.some(Boolean))) return out.face(Q, o);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (!(D[i][j] && D[i + 1][j] && D[i + 1][j + 1] && D[i][j + 1])) out.face([P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], o); // prettier-ignore
+};
 /** one side of the back. s: 1 to the east (cirques, snow in the gullies), -1 to the west (down to the valley) */
 function side(out, s, z0, z1, P = CREST.filter(([z]) => z <= z0 && z >= z1)) {
   const
@@ -45,7 +59,7 @@ function side(out, s, z0, z1, P = CREST.filter(([z]) => z <= z0 && z >= z1)) {
         else if (j > 8 || (j > 6 && v > 0.3)) c = tone(j > 9 ? '#8a9a58' : '#a3a466', v * 0.08);
         if (s < 0) c = mix(c, '#8b7fae', 0.34); // the west side lies in the shade in the morning
         const Q = [A[j], B[j], B[j + 1], A[j + 1]];
-        out.face(s > 0 ? Q.reverse() : Q, { m: 'glow', c: tone(air(c, Math.abs(z)), s > 0 ? (rib - 0.5) * 0.16 : (0.5 - rib) * 0.12), s: null }); // prettier-ignore
+        face(out, s > 0 ? Q.reverse() : Q, { m: 'glow', c: tone(air(c, Math.abs(z)), s > 0 ? (rib - 0.5) * 0.16 : (0.5 - rib) * 0.12), s: null }); // prettier-ignore
       }
     }
   }
@@ -64,7 +78,7 @@ export function massif(out) {
     for (let d = 0, n = 0; d < 34; n++) {
       const kind = cs[n % cs.length], t = kind === 'line' ? 0.28 : 0.9 + 0.5 * abs(sin(n * 2.3 + z)), e = d + t, j = kind === 'line' ? 0.5 : 0, l = wide(e, -1) - j, r = wide(e, 1) - j; // prettier-ignore
       // in four pieces, so that the beds do not look ruled
-      for (let k = 0; k < 4; k++) { const [a, b] = [k / 4, (k + 1) / 4].map((u) => x - l + (l + r) * u); out.face([[a, h - e, z], [b, h - e, z], [b, h - d, z], [a, h - d, z]], { m: 'glow', c: tone(mix(C.rock[kind], '#b7b2dc', 0.24), 0.07 * sin(n * 3.7 + k * 5.1 + z)), s: null, two: 1 }); } // prettier-ignore
+      for (let k = 0; k < 4; k++) { const [a, b] = [k / 4, (k + 1) / 4].map((u) => x - l + (l + r) * u); face(out, [[a, h - e, z], [b, h - e, z], [b, h - d, z], [a, h - d, z]], { m: 'glow', c: tone(mix(C.rock[kind], '#b7b2dc', 0.24), 0.07 * sin(n * 3.7 + k * 5.1 + z)), s: null, two: 1 }); } // prettier-ignore
       d = e;
     }
     out.face([[x - 40, DEEP, z], [x + 48, DEEP, z], [x + 48, h - 34, z], [x - wide(34, -1), h - 34, z]], { m: 'glow', c: '#a58f8e', s: null, two: 1 });
