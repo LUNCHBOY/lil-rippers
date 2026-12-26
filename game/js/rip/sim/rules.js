@@ -104,6 +104,7 @@ define('ripHit', 'Lil Ripper: hits and health', {
   far: [0.26, 0, 1, 'The same for a blow in a move, for its strength'],
   from: [1.6, 1, 2, 'Up to this hard it is only a clink'],
   light: [0.02, 0, 0.5, 'Health a clink takes, at least'],
+  glancing: [0.01, 0, 0.05, 'Minimum cost of a glancing bump before traits', '100 points'],
   lightTo: [0.015, 0, 0.5, 'And up to so much more'],
   solidFrom: [0.09, 0, 1, 'From this cost on it is a solid one', '100 points'],
   heavyFrom: [0.3, 0, 1, 'And a heavy one', '100 points'],

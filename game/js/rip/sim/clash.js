@@ -136,7 +136,9 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   s = clamp(s, 1, 4);
   // sudden death: the next big hit wins, and what counts as big gets less and less
   const ends = g.sudden && !y.guardT && s >= S.bar - S.less * ((g.sudden - S.breath) / 60),
-    h = harm(s) * cut,
+    // A light, ordinary bump can tick the health counter down even on an even clash.
+    raw = harm(s) * cut,
+    h = why === '' && s < H.from ? max(raw, H.glancing) : raw,
     // how big it looks and feels is what it costs: two hard edges that cancel each other out are only a clink
     size = ends || h >= H.heavyFrom ? 3 : h >= H.solidFrom ? 2 : 1;
   const Y = shell(B, y, x, size, nx, nz, why),
