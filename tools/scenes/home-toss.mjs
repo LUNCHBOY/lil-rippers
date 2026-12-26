@@ -16,8 +16,38 @@ export default async ({ page, shot, log }) => {
   await page.eval(() => rip.place.touch.find((t) => t.id === 'home.sock').act());
   await page.run(0.8);
   await shot('1-ready');
-  // Aim out ahead of the rolling basket and release as the ring reaches rim depth.
-  await page.eval(() => { window.toss = { g: rip.place.secrets.list.find((q) => q.id === 'home.sock'), keys: {} }; });
+  // Tap a little before the cart crosses the ring. Keep aiming while the
+  // previous throw flies. No knowledge of the phase or future basket path.
+  await page.eval(() => { window.toss = { g: rip.place.secrets.list.find((q) => q.id === 'home.sock'), keys: {}, wait: 0 }; });
+  // Two rapid pairs of taps on the rail. Both shots of a pair must move
+  // immediately, even before the first lands. Miss four and retry on press.
+  await page.eval(async () => {
+    const { SOCK } = await import('/js/rip/home/hidden.js');
+    const g = window.toss.g, t = rip.place.life.toss;
+    if (t.shots.length || g.api.left) throw Error('Entering threw a sock or started the clock');
+    for (const side of [-0.7, -0.65, -0.7, -0.65]) {
+      const p = rip.cam.position.clone().set(SOCK.from[0] - side, SOCK.basket[1] + t.rim, SOCK.basket[2]).project(rip.cam);
+      const data = {bubbles:true, cancelable:true, pointerType:'touch', pointerId:31,
+        clientX:(p.x+1)*innerWidth/2, clientY:(1-p.y)*innerHeight/2};
+      const n = t.shots.length;
+      for (const name of ['pointerdown','pointerup']) rip.R.r.domElement.dispatchEvent(new PointerEvent(name, data));
+      rip.step(1 / 60);
+      if (t.shots.length !== n + 1 || Math.abs(t.shots[n].side - side) > 0.005 || !t.shots[n].age)
+        throw Error('Tap did not throw immediately to its mark');
+      for (let i = 0; i < 4; i++) rip.step(1 / 60);
+    }
+    if (t.pending !== 4) throw Error('Overlapping throws blocked');
+    for (let i = 0; i < 31; i++) rip.step(1 / 60);
+    if (!g.api?.over || g.api.won) throw Error('Four misses should offer a retry');
+    dispatchEvent(new KeyboardEvent('keydown', {code:'KeyE', bubbles:true}));
+    rip.step(1 / 60);
+    dispatchEvent(new KeyboardEvent('keyup', {code:'KeyE', bubbles:true}));
+    rip.step(1 / 60);
+    if (!g.on || rip.place.life.toss === t || rip.place.life.toss.shots.length || g.api.left)
+      throw Error('New rack did not open cleanly on the retry press');
+  });
+  log('Four live touch throws and immediate retry passed');
+  await page.run(0.55);
   const go = (secs, snap) =>
     page.eval((secs, snap) => {
       const q = window.toss, game = q.g, t = rip.place.life.toss;
@@ -27,26 +57,31 @@ export default async ({ page, shot, log }) => {
         window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code, bubbles:true}));
       };
       for (let i = 0; i < secs * 60 && game.on; i++) {
-        const charge = (t.dist - 0.79) / (1.42 - t.weight * 0.15) / t.pace;
-        const remain = t.held ? charge - t.t / t.pace : charge;
-        const side = -0.77 * Math.cos(t.phase + (remain + 0.17 + t.air) * t.speed);
-        const play = !game.api.over && !t.fly;
-        key('KeyD', play && side - t.side > 0.016);
-        key('KeyA', play && side - t.side < -0.016);
-        key('KeyE', play && (t.held ? remain > 0.008 : Math.abs(side - t.side) < charge * 1.45));
+        const play = !game.api.over && !t.over && !!t.left;
+        const right = t.speed > 0, target = right ? 0.25 : -0.25;
+        const ready = t.basket + t.speed * 0.36;
+        key('KeyD', play && target - t.side > 0.021);
+        key('KeyA', play && target - t.side < -0.021);
+        const press = play && --q.wait <= 0 && Math.abs(ready - t.side) < 0.038;
+        key('KeyE', press);
+        if (press) q.wait = 15;
+        const n = t.shots.length;
         rip.step(1 / 60);
-        if (snap === 'held' && t.held && remain < 0.06) return 'held';
-        if (snap === 'fly' && t.fly?.gone && t.fly.t > 0.3) return 'fly';
+        if (press && (t.shots.length !== n + 1 || !t.shots[n].age)) throw Error('A toss failed to move on the input frame');
+        if (snap === 'press' && press) return 'immediate';
+        if (snap === 'fly' && t.shots[0]?.age > 0.23) return 'fly';
       }
       return {in: t.inside, left: t.left};
     }, secs, snap);
-  log(await go(4, 'held'));
-  await shot('2-held');
-  log(await go(4, 'fly'));
+  log(await go(4, 'press'));
+  await shot('2-press');
+  log(await go(1, 'fly'));
   await shot('3-fly');
-  await go(9);
+  await go(4);
   await shot('4-later');
-  log(await go(30));
+  const result = await go(16);
+  log(result);
+  if (result.in !== 10) throw Error('A correctly led shot missed');
   await page.run(1.2);
   log('after the socks', await state());
   await shot('5-after');

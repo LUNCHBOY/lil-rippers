@@ -64,6 +64,18 @@ export default async ({ page, shot, log }) => {
     await shot(at + '-result');
     await page.key('KeyE'), await page.key('KeyE', false), await page.run(0.16);
     if (!(await page.eval(() => route.c.state === 'set' && route.c.i === 0))) failed.push(at + ' retry');
+    if (at === 'alley' || at === 'met') {
+      await page.key('KeyW'), await page.run(0.2), await page.key('KeyW', false), await page.run(0.64);
+      const played = await page.eval(() => {
+        const c = route.c, a = c.record?.[c.frame], b = c.record?.[c.frame + 1];
+        if (!c.ghost?.visible || !a || !b || c.state !== 'run') return false;
+        const t = (c.t - a[0]) / (b[0] - a[0]);
+        return Math.hypot(c.ghost.position.x - a[1] - (b[1] - a[1]) * t,
+          c.ghost.position.z - a[3] - (b[3] - a[3]) * t) < 0.01;
+      });
+      if (!played) failed.push(at + ' ghost');
+      await shot(at + '-ghost');
+    }
     await page.key('Escape'), await page.key('Escape', false), await page.run(0.16);
     if (await page.eval(() => !!rip.screen.parts.hold || !!document.querySelector('.route-pin,.round'))) failed.push(at + ' exit');
   }

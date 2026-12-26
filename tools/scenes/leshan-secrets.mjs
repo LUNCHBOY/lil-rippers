@@ -148,35 +148,39 @@ export default async ({ page, shot, wait, log }) => {
     async tea() {
       await page.eval(async () => { const [x, y, z] = M.P.POUR.at; M.put(x, y, z, Math.PI / 2); await M.run(0.8); await M.tap('KeyE'); await M.run(1.4); }); // prettier-ignore
       await shot('s-tea');
-      // one cup a third full: the tea has to be seen in it
-      const half = await page.eval(async () => {
-        const F = M.game()?.pour;
-        if (!F) return 'no game';
-        await M.run(8, () => (M.key('KeyE', F.lands + F.w * 0.3 < F.cup), F.fill > 0.3));
-        return JSON.stringify({ i: F.i, fill: +F.fill.toFixed(2), hit: F.hit });
-      });
-      console.log('pouring', half);
-      await shot('s-tea-half');
-      // holds and lets go as a hand would that watches where the tea lands
-      const r = await page.eval(async () => {
-        const F = M.game()?.pour, out = []; // prettier-ignore
-        if (!F) return 'no game';
-        let seen = [];
-        for (let n = 0; n < 5 && !F.over; n++) {
-          const i = F.i;
-          await M.run(12, () => {
-            seen.push(F.lands - F.cup);
-            // Correct for the motion of both tea and cup, using the view from 150 ms ago.
-            const k = Math.max(0, seen.length - 10), off = seen[k];
-            M.key('KeyE', off + (off - (seen[k - 1] ?? off)) * 60 * 0.38 < 0);
-            return F.i !== i || F.over;
-          });
-          out.push(F.full);
-          if (n === 1) window.SNAP = 1;
-        }
+      await page.eval(async () => {
+        const old = M.game();
+        M.key('KeyE', true);
+        rip.step(1 / 60);
+        if (!old.run.visible || !old.pour.lost) throw Error('Pour did not start this frame');
         M.up();
-        return JSON.stringify(out) + ' left ' + Math.round(rip.screen.parts.hold?.api?.left ?? -1);
+        rip.step(1 / 60);
+        if (old.run.visible || old.pour.runs) throw Error('Pour did not stop this frame');
+        M.key('KeyE', true);
+        await M.run(3, () => old.pour.over);
+        M.up();
+        await M.run(0.45);
+        await M.tap('KeyE');
+        const { pour: f, ring } = M.game();
+        if (f === old.pour || f.t) throw Error('Pour retry');
+        M.fill = async stop => {
+          await M.run(16, () => {
+            if (f.over || f.full >= stop) return true;
+            const c = f.cups.find(c => c.fill < 1), x = c.x - f.x, z = c.z - f.z;
+            M.key('KeyD', x > 0.025);
+            M.key('KeyA', x < -0.025);
+            M.key('KeyW', z < -0.025);
+            M.key('KeyS', z > 0.025);
+            M.key('KeyE', Math.hypot(x, z) < 0.078);
+            if (ring.position.x !== f.x || ring.position.z !== f.z) throw Error('Aim drift');
+          });
+          M.up();
+          return [f.full, f.lost, f.t];
+        };
+        await M.fill(1);
       });
+      await shot('s-tea-half');
+      const r = await page.eval(() => M.fill(4));
       await shot('s-tea-end');
       await page.run(2);
       ok('tea', await has('leshan.tea'), r);

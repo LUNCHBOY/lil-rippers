@@ -99,32 +99,37 @@ export default async ({ page, shot, wait, log }) => {
     async stones() {
       log(await E(9.2, -14, -21.6, Math.PI, 1.2));
       await shot('s-stones');
-      // the arm goes back
-      await page.eval(async () => { M.key('KeyE', true); await M.run(1.2); }); // prettier-ignore
-      await shot('s-stones-arm');
-      for (let n = 0; n < 5; n++) {
-        // holds E, and lets go as an eye would: when the arm is back and the stone lies flat
-        const r = await page.eval(async () => {
-          await M.run(3, () => M.game()?.ready);
-          if (!M.game()) return 'over';
-          M.key('KeyE', true);
-          await M.run(8, () => {
-            const g = M.game();
-            if (!g) return true;
-            M.key('KeyD', g.tilt > 0.035);
-            M.key('KeyA', g.tilt < -0.035);
-            return g.pull > 0.97 && Math.abs(g.tilt) < 0.055;
+      const play = await page.eval(async () => {
+        const first = M.game();
+        await M.tap('KeyE');
+        for (let i = 0; i < 10; i++) await M.tap('KeyE');
+        await M.run(0.45);
+        await M.tap('KeyE');
+        const g = M.game();
+        if (first === g || !g || g.started) throw Error('Stone retry');
+        M.key('KeyE', true);
+        rip.step(1 / 60);
+        if (!g.started) throw Error('Launch did not register this frame');
+        M.up();
+        const path = g.rings.filter(r => r.value === 2 || !g.rings.some(b => b.d === r.d && b.value === 2));
+        let i = 0;
+        M.skip = async (n) => {
+          await M.run(10, () => {
+            if (g.over || i === n) return true;
+            const ring = path[i], off = ring.x - g.x, tap = ring.d - g.d < 0.08;
+            M.key('KeyA', off < -0.06);
+            M.key('KeyD', off > 0.06);
+            M.key('KeyE', tap);
+            if (tap) i++;
           });
-          const g = M.game();
           M.up();
-          await M.run(1.2);
-          return JSON.stringify(g);
-        }); // prettier-ignore
-        if (n === 0) await shot('s-stones-fly');
-        await page.eval(() => M.run(3.2));
-        log('   throw', n + 1, r, 'best', await page.eval(() => M.game()?.best));
-        if (await has('seattle.stones')) break;
-      }
+          return g.score;
+        };
+        return M.skip(2);
+      });
+      log('First two', play);
+      await shot('s-stones-fly');
+      log('Score after retry', await page.eval(() => M.skip(8)));
       await shot('s-stones-end');
       ok('stones', await has('seattle.stones'));
       await page.run(2.5);

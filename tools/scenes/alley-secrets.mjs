@@ -139,17 +139,17 @@ export default async ({ page, shot, log }) => {
         const n = rip.place.secrets.list.find((q) => q.near && q.all).near(),
           K = rip.screen.parts.hands.down,
           go = (a, b, v) => (K[v > 0.012 ? 'add' : 'delete'](a), K[v < -0.012 ? 'add' : 'delete'](b)),
-          far = !n.to || n.load >= 0 || n.near > 0.25;
+          far = !n.to;
         // the way a hand goes after the nearest one
         go('KeyD', 'KeyA', far ? 0 : n.to[0]);
         go('KeyW', 'KeyS', far ? 0 : n.to[1]);
         return { ...n, p: g.api.points, over: !!g.api.over, t: g.api.t };
       });
       if (!s || s.over) break;
-      const need = s.load >= 0 ? false : s.near < 0.029;
+      const need = !down && s.near < (s.load >= 0 ? 0.08 : 0.055);
       if (need !== down) await page.key('Space', (down = need));
       await page.run(0.05);
-      if (s.load >= 0 && shots < 2 && ++n % 7 === 6) await shot('game' + ++shots);
+      if (s.load >= 0 && shots < 2 && ++n % 7 === 3) await shot('game' + ++shots);
     }
     if (down) await page.key('Space', false);
     await page.run(0.6);

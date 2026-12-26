@@ -1,14 +1,9 @@
-// The dig as numbers: how much sand lies where, what is under it, how sore the bone is. Pure, runs in node: tests/city-orem.test.mjs plays it.
-const { min, max, hypot, sin, cos, PI, floor } = Math,
-  /** how wide and deep the square is, in cells and metres */
-  NX = 32,
-  NZ = 22,
-  CELL = 0.04,
-  SECS = 26,
-  WIN = 0.9, // win by tracing the fossil rather than clearing the whole pit
-  SPARE = 3, // scratches it can take
-  WARN = 0.31, // friction builds when brushing exposed bone
-  FREE = 0.3, // so little sand, and the bone shows there: from then on it has its colour (dig.js), and it counts
+// A rake lifts the crust in a broad pass. A small soft brush removes the red
+// sediment underneath. A stroke covers the whole segment the hand described.
+const { min, max, hypot, sin, PI } = Math,
+  NX = 32, NZ = 22, CELL = 0.04,
+  SECS = 14, WIN = 0.9, SPARE = 3, SPEED = 0.62,
+  RAKE = 0.133, BRUSH = 0.063, CLAY = 0.5, FREE = 0.3,
   /** what may lie there: thick lines, [x, z, x, z, r] in metres round the middle */
   BONES = [
     // a leg with its three toes
@@ -21,12 +16,12 @@ const { min, max, hypot, sin, cos, PI, floor } = Math,
 export class Dust {
   /** which: 0 1 2, turn: it may lie the other way round */
   constructor(which = 0, turn = 1) {
-    this.pressure = 0;
+    this.dragging = false;
     this.sand = new Float32Array(NX * NZ).fill(1);
     this.bone = new Float32Array(NX * NZ); // how high it stands there, 0: none
     this.marks = []; // [x, z, a]
     this.free = 0;
-    this.sore = 0; // so long has one brushed on bare bone
+    this.limit = which === 1 ? 9 : SECS; // shorter, unbranched tooth
     let n = 0;
     for (let j = 0; j < NZ; j++)
       for (let i = 0; i < NX; i++) {
@@ -41,60 +36,55 @@ export class Dust {
         if (this.bone[j * NX + i]) n++;
       }
     this.n = n;
-    // The highest parts just peek through. Follow those clues instead of sweeping empty sand.
-    this.sand.forEach((_, k) => {
-      if (this.bone[k]) this.sand[k] = 0.94 - this.bone[k] * 0.36;
-    });
+
+    // Raised fossil ridges show as darker seams even before the first scrape.
+    this.bone.forEach((b, k) => { if (b > 0) this.sand[k] = 0.99 - 0.23 * b; });
+    this.cleared = 0;
   }
   mid(i, j) {
     return [(i + 0.5 - NX / 2) * CELL, (j + 0.5 - NZ / 2) * CELL];
   }
-  bare(x, z) {
-    const i = floor(x / CELL + NX / 2),
-      j = floor(z / CELL + NZ / 2),
-      k = j * NX + i;
-    return i >= 0 && j >= 0 && i < NX && j < NZ && this.bone[k] > 0 && this.sand[k] < FREE;
-  }
-  /** the brush at x, z for dt seconds. -> 'scratch' when it hurt the bone */
-  brush(x, z, dt) {
-    const bare = this.bare(x, z);
-    for (let j = 0; j < NZ; j++)
-      for (let i = 0; i < NX; i++) {
-        const [u, v] = this.mid(i, j),
-          q = hypot(u - x, v - z),
-          k = j * NX + i;
-        if (q < 0.077) this.sand[k] = max(0, this.sand[k] - dt * 1.55 * (1 - (q / 0.084) ** 2));
+  stroke(ax, az, x, z, rake) {
+    if (this.won || this.lost) return;
+    const dx = x - ax, dz = z - az, l = dx * dx + dz * dz;
+    const r = rake ? RAKE : BRUSH;
+    let contact = false, dug = 0, found = 0, open = 0;
+    for (let k = 0; k < this.sand.length; k++) {
+      const bone = this.bone[k], depth = this.sand[k];
+      if (bone && depth < FREE) found++;
+      if (bone && depth <= CLAY) open++;
+      const u = (k % NX + 0.5 - NX / 2) * CELL - ax, v = (Math.floor(k / NX) + 0.5 - NZ / 2) * CELL - az;
+      const t = l ? min(1, max(0, (u * dx + v * dz) / l)) : 0;
+      const distance = (u - dx * t) ** 2 + (v - dz * t) ** 2;
+      if (distance > r * r) continue;
+      if (rake && bone && depth < FREE && distance < 0.047 ** 2) contact = true;
+      if (rake && depth > CLAY) {
+        this.sand[k] = CLAY;
+        if (bone) open++;
+        dug++;
+      } else if (!rake && depth <= CLAY && depth >= FREE) {
+        this.sand[k] = 0;
+        if (bone) found++;
+        dug++;
       }
-    let f = 0;
-    for (let k = 0; k < NX * NZ; k++) if (this.bone[k] && this.sand[k] < FREE) f++;
-    this.free = f / this.n;
-    // Short passes over exposed bone add up. Lift between strokes to release the pressure.
-    // Sand packs the bristles on long strokes. Lift to clear them before the next patch.
-    this.pressure = min(1.35, this.pressure + dt);
-    if (bare) this.sore += dt * (this.pressure > 1 ? 1.7 : 1);
-    if (this.sore < WARN) return '';
-    this.sore = 0;
-    this.pressure = 0;
-    this.marks.push([x, z, (this.marks.length * 1.9 + x * 9) % PI]);
-    return 'scratch';
+    }
+    this.free = found / this.n;
+    this.cleared = open / this.n;
+    const scratch = contact && !this.dragging;
+    this.dragging = contact;
+    if (scratch) {
+      this.marks.push([x, z, Math.atan2(dz, dx)]);
+      return 'scratch';
+    }
+    return dug ? 'dust' : '';
   }
-  lift(dt) {
-    // Lifting the brush is always a safe way to move to another patch.
-    this.pressure = max(0, this.pressure - dt * 4);
-    this.sore = max(0, this.sore - dt * 3);
-  }
-  /** how high it stands there over the bottom of the square */
   high(k) {
-    return max(this.sand[k] * 0.055 + 0.004 * sin(k * 7.3) * this.sand[k], this.bone[k] * 0.045);
+    return max(this.sand[k] * 0.063 + 0.004 * sin(k * 7.3) * this.sand[k], this.bone[k] * 0.039);
   }
-  get won() {
-    return this.free >= WIN;
-  }
-  get lost() {
-    return this.marks.length >= SPARE;
-  }
+  get won() { return this.free >= WIN; }
+  get lost() { return this.marks.length >= SPARE; }
   get score() {
     return Math.round(100 * min(1, this.free / WIN)) - this.marks.length * 10;
   }
 }
-export { SECS, WIN, SPARE, WARN, FREE, NX, NZ, CELL };
+export { SECS, WIN, SPARE, FREE, NX, NZ, CELL, SPEED, CLAY, RAKE, BRUSH };

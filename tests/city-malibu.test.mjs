@@ -49,42 +49,29 @@ for (const tall of [1.15, 1.4, 1.7, 1.95])
         if (up ? h < UNDER - 0.05 : h > OVER + 0.01) assert(!met, `${up ? 'bird' : 'floats'} at ${h.toFixed(2)}: clear in the picture, and it counts`);
         if (up ? h > UNDER + 0.01 : h < OVER - 0.02) assert(met, `${up ? 'bird' : 'floats'} at ${h.toFixed(2)}: through it in the picture, and it does not count`); // prettier-ignore
       }
-// Compare an early read, late reactions and blind riding with the same
-// obstacles. The player estimates board drift from its visible pitch.
-const watch = (hz, seed, delay) => {
-  let q = seed;
-  const s = new Surf(() => ((q = (q * 1664525 + 1013904223) >>> 0) / 2 ** 32)),
-    seen = [],
-    at = (t) => { let i = seen.length - 1; while (i && seen[i][0] > t) i--; return seen[i]; }; // prettier-ignore
-  while (!s.fell && s.t < SECS) {
-    const c = s.list.find((q) => !q.done && s.where(q) - s.u > -1.6);
-    seen.push([s.t, s.h, c && s.where(c) - s.u < 6.7 ? c : null]);
-    const c1 = at(s.t - delay)[2];
-    s.step(1 / hz, s.h + s.vh * 0.08 < (c1 ? (c1.high ? 0.23 : 0.74) : 0.48) ? 1 : -1);
+// A jump moves this frame, follows a visible arc, and lands again. A down
+// press drops the board immediately rather than fighting its momentum.
+const board = new Surf();
+board.step(1 / 60, { hit: true, mz: 0 });
+assert.ok(board.lift > 0 && board.pitch > 0);
+board.step(1 / 60, { mz: -1 });
+assert.ok(board.h < 0.5);
+const wins = { read: 0, early: 0, late: 0, repeat: 0, duck: 0 };
+for (const hz of [30, 60, 144]) for (let i = 0; i < 60; i++) for (const mode of Object.keys(wins)) {
+  let seed = i * 7919 + 13;
+  const s = new Surf(() => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let j = 0; j < hz * SECS && !s.complete && !s.fell; j++) {
+    const q = s.list.find((q) => !q.done), d = s.where(q) - s.u;
+    let hit = !q.high && d < (mode === 'early' ? 6.8 : mode === 'late' ? 1.3 : 3.8) && !s.air;
+    let mz = q.high && d < 5 ? -1 : 0;
+    if (mode === 'repeat') hit = j % Math.round(hz * (0.8 + i / 100)) === 0;
+    if (mode === 'duck') hit = false, mz = -1;
+    s.step(1 / hz, { hit, mz });
   }
-  return !s.fell;
-};
-for (const hz of [30, 60, 144]) {
-  const part = (delay) => Array.from({ length: 100 }, (_, i) => watch(hz, i * 7919 + 13, delay)).filter(Boolean).length,
-    [sees, late, blind] = [part(0.2), part(0.4), part(Infinity)];
-  console.log('Wave wins in 100 attempts', { hz, sees, late, blind });
-  assert(sees >= 95 && late <= 10 && !blind);
+  if (s.complete && !s.fell) wins[mode]++;
 }
-// ---- the wave: whoever moves out of the way rides it to the end, whoever does nothing or only holds on to one key does not
-const ride = (hands, clean) => {
-    const s = new Surf();
-    while (s.t < SECS && !s.fell) s.step(1 / 60, hands(s));
-    return !s.fell && !(clean && s.hits);
-  },
-  to = (s, y) => (Math.abs(y - s.h) < 0.05 ? 0 : Math.sign(y - s.h)),
-  dodge = (s) => {
-    const q = s.list.find((q) => !q.done && s.where(q) - s.u < 7);
-    return to(s, !q ? 0.48 : q.high ? 0.23 : 0.74);
-  };
-for (let i = 0; i < 60; i++) {
-  assert(ride(dodge, true), 'whoever moves in time rides the wave and is not touched once');
-  for (const k of [-1, 0, 1]) assert(!ride(() => k), `nobody rides the wave with ${k} all the time`);
-}
+console.log('Wave wins in 180 runs per strategy', wins);
+assert.ok(wins.read === 180 && !wins.early && !wins.late && wins.repeat < 18 && !wins.duck);
 // city.js names every file of this place and of the kit it needs, so that a browser asks for all of them at once
 const CITIES = new URL('../game/js/rip/cities/', import.meta.url),
   asks = (url) => [...readFileSync(url, 'utf8').matchAll(/^(?:import|export)\b[^;]*?['"](\.[^'"]+)['"];/gm)].map((m) => new URL(m[1], url).href).filter((u) => u.startsWith(CITIES.href)), // prettier-ignore

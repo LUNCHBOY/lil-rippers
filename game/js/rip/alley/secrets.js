@@ -29,7 +29,7 @@ export function hidden(L, life) {
   });
   L.game('alley.yoyo', {
     ...H['alley.yoyo'],
-    words: 'Fish for a balloon',
+    words: 'Sort water balloons',
     show: H['alley.yoyo'].tub,
     start: balloons(tub(L)),
   });

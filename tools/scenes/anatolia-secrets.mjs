@@ -130,24 +130,32 @@ export default async ({ page, shot, wait, log }) => {
     async fly() {
       await page.eval(async () => { const [x, , z] = M.P.BOARD.at; M.put(x, M.P.Y.d, z, 0); await M.run(0.8); }); // prettier-ignore
       await shot('a-fly-0');
-        await page.eval(async () => { await M.tap('KeyE'); await M.run(0.6); }); // prettier-ignore
+      const retry = await page.eval(async () => {
+        await M.tap('KeyE');
+        const game = rip.screen.parts.hold, previous = game.api;
+        M.key('KeyE', true);
+        await M.run(12, () => previous.over);
+        M.up(), await M.run(0.45), await M.tap('KeyE');
+        return previous.over && !previous.won && game.api !== previous;
+      });
+      ok('flight retry', retry);
       await shot('a-fly-1');
-      // reads the wind as the test does, a tenth of a second late, with the real key
       const part = (secs) => page.eval(async (secs) => {
-          const F = M.game()?.flight, G = F?.route; // prettier-ignore
-        if (!F) return 'no game';
+        const f = M.game().flight;
         await M.run(secs, () => {
-          if (F.over) return true;
-            const [t, x, y] = G[F.i], d = x - F.x - F.vx * 1.45, want = F.y + F.vy * 0.7 < (t - F.t > 1.7 && Math.abs(d) > 0.72 ? (d > 0 ? 8.9 : 2.1) : y); // prettier-ignore
-          if (want === M.on) M.late = 0;
-          else if (++M.late > 6) (M.on = want), (M.late = 0), M.key('KeyE', want);
+          if (f.over) return true;
+          const q = f.trays.find((q) => q.active), dx = q.x - f.x;
+          M.key('KeyA', dx < -0.16), M.key('KeyD', dx > 0.16);
+          M.key('KeyE', !f.reel && (f.drop || Math.abs(dx) < 1.25));
         });
-        return JSON.stringify(F.got) + ' x ' + F.x.toFixed(1) + ' y ' + F.y.toFixed(1);
-      }, secs); // prettier-ignore
-      await page.eval(() => ((M.on = false), (M.late = 0)));
-      let r = '';
-      for (const [k, s] of [3.6, 5, 8, 9, 20].entries()) ((r = await part(s)), await shot('a-fly-' + (k + 2)));
-      await page.eval(async () => { M.up(); await M.run(3); }); // prettier-ignore
+        return f.score + ' in ' + f.t.toFixed(2) + 's';
+      }, secs);
+      await part(0.42);
+      await shot('a-fly-2');
+      await part(0.9);
+      await shot('a-fly-3');
+      const r = await part(11);
+      await page.eval(async () => { M.up(); await M.run(1.4); });
       ok('fly', await has('anatolia.fly'), r);
       await shot('a-fly-end');
       ok('fly lets go', await page.eval(() => !rip.screen.parts.hold), await page.eval(() => [rip.screen.me.x, rip.screen.me.y, rip.screen.me.z].map((v) => v.toFixed(1)).join())); // prettier-ignore

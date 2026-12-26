@@ -3,11 +3,11 @@
 //   const h = hand(actor, model)   model: (draw) => Group      h.root   put it into the world, unturned
 //   h.behind(at, tip)              behind what it holds at `at`, its palm to whoever looks along -z. tip: radians it leans to the side
 //   h.free()                       what it made is given back. The bones and the paint belong to the body
-import { THREE } from '../../../render.js';
+import { THREE } from '../../render.js';
 const PARTS = ['hand', 'thumb1', 'thumb2', 'index1', 'index2', 'fing1', 'fing2'],
   LONG = 0.4, // of the way from the elbow to the wrist: what does not come this far is a short sleeve
   SCRAP = 80, // triangles
-  LARGE = 1.45, // as the stone, which is larger than life
+  LARGE = 1.45, // a little larger than life
   LEAN = -0.48; // radians. The fingers are a little further away than the wrist
 /** how much of corner v hangs on these bones */
 const share = ({ skinIndex, skinWeight }, own, v) => {
@@ -87,12 +87,13 @@ export function hand(actor, model) {
       to.makeRotationZ(tip).multiply(turn.makeRotationX(LEAN));
       sleeve.quaternion.setFromRotationMatrix(to);
       to.scale(X.setScalar(LARGE)).multiply(is);
-      // Cup the disc under the fingertips, following the same roll as the stone.
+      // Cup the sock under the fingertips.
       skin.matrix.makeTranslation(at.x + Math.sin(tip) * 0.034, at.y - Math.cos(tip) * 0.034, at.z + 0.024).multiply(to).multiply(turn.makeTranslation(-at.x, -at.y, -at.z));
       skin.matrixWorldNeedsUpdate = true;
       sleeve.position.copy(O.applyMatrix4(skin.matrix));
     },
     free() {
+      sleeve.traverse(m => m.geometry?.dispose());
       root.removeFromParent();
       for (const g of made) g.setIndex(null), (g.attributes = {}), g.dispose();
     },

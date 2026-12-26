@@ -15,8 +15,8 @@ export const FEEL = {
   drag: 0.34, // how the water holds it: slow, and more the faster it goes
   drag2: 0.17,
   side: 2.6, // it does not like to go sideways
-  turn: 1.75, // how hard a stroke on one side turns it
-  spin: 1.9, // and how soon that is over
+  turn: 0.91, // steady turn rate, radians per second
+  spin: 11, // how quickly the paddle catches when changing direction
   draft: 0.1, // how deep it lies in the water
   sand: 2.4, // how sand holds it
   rock: 11, // how quickly it rocks back
@@ -78,7 +78,10 @@ export function swim(s, h, dt, pull, stops, half = 1) {
   s.boost = max(0, (s.boost || 0) - dt);
   v += (mz > 0 ? mz * FEEL.push * hard : mz * FEEL.back) * work * dt;
   // turning costs a little of the way one has
-  s.spin = (s.spin || 0) - mx * FEEL.turn * (mz < -0.1 ? -0.6 : 1) * work * (0.75 + 0.18 * min(2.5, abs(v))) * dt;
+  // A steering stroke braces the paddle right away, even between forward
+  // strokes. Letting go arrests the turn without killing forward glide.
+  const rudder = -mx * FEEL.turn * (mz < -0.1 ? -0.72 : 1) * (0.8 + 0.16 * min(2.5, abs(v)));
+  s.spin = damp(s.spin || 0, rudder, FEEL.spin, dt);
   v -= (FEEL.drag * v + FEEL.drag2 * v * abs(v) + 0.12 * abs(s.spin) * v) * dt;
   u *= exp(-FEEL.side * dt);
   // the ground under it: sand holds, and lifts the end that is on it
@@ -91,7 +94,7 @@ export function swim(s, h, dt, pull, stops, half = 1) {
   }
   const grip = exp(-FEEL.sand * hold * (abs(mz) > 0.1 ? 0.45 : 1) * dt);
   v *= grip;
-  s.spin *= exp(-(FEEL.spin + hold * 1.5) * dt);
+  s.spin *= exp(-hold * 1.5 * dt);
   // The current bends the line towards the sandbars, strongest mid-channel.
   // Slack water at the landings lets a boat stay wherever it's been left.
   const stream = min(1, max(0, (min(s.x - shoreW(s.z), shoreE(s.z) - s.x) - 6) / 9)),

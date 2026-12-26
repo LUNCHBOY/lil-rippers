@@ -1,17 +1,13 @@
-// How one rides the wave, in numbers and without a page. You are somewhere between the white water behind you and the shoulder ahead, and somewhere
-// between the foot of the wall and its crest. In the middle the wave carries you best. Low down and high up it runs away from under you and the white water
-// comes nearer. What swims lies low, what flies comes high, and both reach over the middle: up or down, and it is past.
-//
-// What one sees is what counts: where the board lies, how high a head reaches, where a float swims and a pelican flies is worked out here, once. wave.js
-// draws from it and touch() compares the same numbers, for as long as the two are beside each other. tests/city-malibu.test.mjs goes through every height,
-// tools/scenes/malibu-wave-seen.mjs measures the drawn corners against it.
-const { max, min, abs, exp, sin, cos, hypot, PI } = Math,
+// Pop the board over the floats. Crouch under low-flying pelicans.
+// The board's arc, the nose tilt and the crouch used for collisions are
+// the same ones drawn in wave.js. A down press cuts a jump short.
+const { max, min, abs, sin, cos, hypot, PI } = Math,
   smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v));
-export const SECS = 22, // as long as the wave lasts
-  WAVES = 2, // one recovery after a wipeout, then back to the beach
-  WIPEOUT = 2, // a second collision knocks the rider off, even with a big lead
+export const SECS = 19,
+  JUMP = 0.78,
+  WIPEOUT = 2,
   RUSH = 9.2, // metres a second at which the water comes towards you
-  FOAM = 0.5, // as far the white water reaches: when it is at your feet, the ride is over
+  FOAM = 0.5, // leading edge of the white water behind the rider
   AHEAD = 17, // where one first sees what comes
   /** at what height one just passes over what swims, and just under what flies */
   OVER = 0.62,
@@ -64,41 +60,29 @@ export class Surf {
     this.start();
   }
   start() {
-    Object.assign(this, { t: 0, u: 3.45, h: 0.45, vh: 0, s: 0.4, shake: 0, past: 0, hits: 0, fell: false, hit: false });
+    Object.assign(this, { t: 0, u: 4.2, h: 0.5, vh: 0, shake: 0, past: 0, hits: 0, fell: false, hit: false,
+      air: 0, lift: 0, lastJump: -10, reason: '', streak: 0, complete: false });
     this.list = [];
-    let high = this.rnd() < 0.5;
-    for (let t = 1.05; t < SECS - 2; t += 1.12 + this.rnd() * 0.62) {
+    // First a jump, then a duck. The remaining sets come closer together.
+    let t = 0.55;
+    for (let i = 0; i < 13; i++) {
+      const prev = this.list.at(-1);
+      const high = i < 2 ? !!i : prev.high === this.list.at(-2).high ? !prev.high : this.rnd() < 0.5;
       this.list.push({ t, high, done: false });
-      // Vary the rhythm and order without ever offering three easy repeats.
-      const before = this.list.at(-2);
-      high = before?.high === high ? !high : this.rnd() < 0.5;
+      t += i < 2 ? 1.65 : 1.03 + this.rnd() * 0.29;
     }
   }
-  /** where something that comes is now, metres ahead of the white water */
-  where(q) {
-    return AHEAD - (this.t - q.t) * RUSH;
-  }
-  /** Only warn about the closest obstacle that has actually appeared. */
+  where(q) { return AHEAD - (this.t - q.t) * RUSH; }
   get advice() {
-    if (this.shake > 0) return 'Hit ' + this.hits + ' / ' + WIPEOUT + ' · return to the middle';
-    for (const q of this.list) {
-      if (q.done) continue;
-      if (this.t > q.t + 0.15 && this.where(q) - this.u < 6.7)
-        return q.high ? 'Pelican ahead' : 'Floats ahead';
-      break;
-    }
-    if (this.u < FOAM + 2) return 'Escape the foam · ride mid-wave';
-    return this.h < 0.26 ? 'Climb back to the middle' : this.h > 0.7 ? 'Drop back to the middle' : 'The middle builds speed';
+    if (this.shake) return this.reason;
+    return this.streak > 1 ? this.streak + ' clear in a row' : 'Jump floats · duck under birds';
   }
-  /** nose up, radians */
-  get pitch() {
-    return max(-0.35, min(0.35, this.vh * 0.32));
-  }
+  get pitch() { return this.air ? 0.27 * (1 - 2 * this.air / JUMP) : 0; }
   /** do the two touch, as they are drawn just now */
   touch(q) {
     const u = this.where(q),
       d = u - this.u;
-    if (q.high) return d < BIRD.ahead + 0.12 && d > -BIRD.behind - 0.12 && head(this.u, this.h, this.tall).y > place(true, u, this.tall).y - BIRD.belly; // prettier-ignore
+    if (q.high) return d < BIRD.ahead + 0.12 && d > -BIRD.behind - 0.12 && head(this.u, this.h, this.tall).y + this.lift > place(true, u, this.tall).y - BIRD.belly; // prettier-ignore
     if (abs(d) > BOARD.l / 2 + FLOAT) return false;
     const p = place(false, u, this.tall),
       far = [p.y - 0.1, p.z + PAIR], // as wave.js draws the second
@@ -109,35 +93,47 @@ export class Surf {
         w = half(t);
       for (const s of [-1, 0, 1]) {
         const X = x * cos(this.pitch) - d,
-          Y = b.y + x * sin(this.pitch) - s * w * sin(b.roll),
+          Y = b.y + this.lift + x * sin(this.pitch) - s * w * sin(b.roll),
           Z = b.z + s * w * cos(b.roll);
         if (hypot(X, Y - p.y, Z - p.z) < FLOAT - 0.004 || hypot(X, Y - far[0], Z - far[1]) < FLOAT - 0.004) return true;
       }
     }
     return false;
   }
-  /** up: -1..1. One bump is nothing, but every further one throws you farther back: whoever stays at one height and never looks is caught */
-  step(dt, up) {
-    if (this.fell) return;
+  step(dt, hands) {
+    if (this.fell || this.complete) return;
     this.t += dt;
     this.shake = max(0, this.shake - dt);
     this.hit = false;
-    this.vh += (up * 0.9 - this.vh) * (1 - exp(-11 * dt));
-    this.h += this.vh * dt;
-    if (this.h < 0.04 || this.h > 0.96) ((this.h = max(0.04, min(0.96, this.h))), (this.vh = 0));
-    const mid = 1 - max(0, abs(this.h - 0.48) - 0.13) / 0.35, // 1 in the middle, 0 at both edges
-      go = -1.15 + 1.75 * max(0, mid) - 1.2 * max(0, this.u - 6.5) / 2.5; // prettier-ignore
-    this.s += (go - this.s) * (1 - exp(-1.9 * dt));
-    this.u = min(9.5, this.u + this.s * dt);
+    const duck = hands.mz < -0.25;
+    if (hands.hit && !this.air) {
+      this.air = dt;
+      this.lastJump = this.t;
+    } else if (this.air) this.air += dt * (duck ? 1.8 : 1);
+    if (this.air >= JUMP) this.air = 0;
+    const f = this.air / JUMP;
+    this.lift = 4.2 * f * (1 - f);
+    const before = this.h;
+    this.h = duck ? max(0.14, this.h - 3.7 * dt) : min(0.5, this.h + 3.7 * dt);
+    this.vh = (this.h - before) / dt;
     for (const q of this.list) {
       const d = this.where(q) - this.u;
       if (q.done || d > 2) continue;
-      if (this.touch(q)) ((q.done = true), (this.s = -2.4 - 2 * ++this.hits), (this.shake = 0.8), (this.hit = true));
-      else if (d < -BOARD.l / 2 - FLOAT) ((q.done = true), this.past++);
+      if (this.touch(q)) {
+        q.done = this.hit = true;
+        this.hits++;
+        this.streak = 0;
+        this.shake = 0.86;
+        this.reason = q.high ? 'Pelican · duck sooner' :
+          this.t - this.lastJump < 1.05 && this.t - this.lastJump > 0.4 ? 'Jumped too early' : 'Float · jump sooner';
+      } else if (d < -BOARD.l / 2 - FLOAT) {
+        q.done = true;
+        this.past++;
+        this.streak++;
+      }
     }
-    if (this.u < FOAM || this.hits >= WIPEOUT) this.fell = true;
+    this.fell = this.hits >= WIPEOUT;
+    this.complete = this.past + this.hits === this.list.length;
   }
-  get lean() {
-    return max(-1, min(1, this.vh * 0.8 + (this.shake ? 0.5 * sin(this.t * 24) * this.shake : 0)));
-  }
+  get lean() { return this.shake ? 0.5 * sin(this.t * 24) : this.pitch * 1.7; }
 }

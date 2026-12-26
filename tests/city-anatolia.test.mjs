@@ -4,7 +4,7 @@ import { check } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/anatolia/map.js';
 import { LINES, SECRETS, CUT } from '../game/js/rip/cities/anatolia/lines.js';
 import { HIDDEN } from '../game/js/rip/cities/anatolia/hidden.js';
-import { Flight, GLASSES, WON, far } from '../game/js/rip/cities/anatolia/flight.js';
+import { Flight, WON, SECS } from '../game/js/rip/cities/anatolia/flight.js';
 import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 import { SIGNS } from '../game/js/rip/cities/anatolia/signs.js';
 const t = Date.now(),
@@ -26,30 +26,25 @@ console.log(text, Date.now() - t, 'ms', got, c.got);
 const shortcut = checkSecrets(r, { 'anatolia.run': { ...HIDDEN['anatolia.run'], line: CUT } });
 console.log('garden shortcut', shortcut.got);
 assert.deepEqual([...bad, ...c.bad, ...shortcut.bad], []);
-// ---- Read the wind, then coast into the ring. A slow correction breaks the steady hover.
-const fly = (want, late, seed) => {
-    const F = new Flight(GLASSES.length, seed % 2, () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    let on = false,
-      n = 0;
-    while (!F.over) {
-      const w = want(F);
-      if (w === on) n = 0;
-      else if (++n > late) ((on = w), (n = 0));
-      F.step(1 / 60, on);
-    }
-    return F.score;
-  },
-  reads = (F) => {
-    const [t, x, y] = F.route[F.i],
-      d = x - F.x - F.vx * 1.45;
-    return F.y + F.vy * 0.7 < (t - F.t > 1.7 && Math.abs(d) > 0.72 ? (d > 0 ? 8.9 : 2.1) : y);
-  };
-const wins = (f, late) => Array.from({ length: 100 }, (_, i) => fly(f, late, 4977 * (i + 1))).filter((n) => n >= WON).length;
-const skilled = wins(reads, 9), late = wins(reads, 27), vertical = wins((F) => F.y < F.route[F.i][2], 6);
-console.log('Flight wins in 100 attempts', { skilled, late, vertical });
-assert.ok(skilled >= 95 && late <= 10 && !vertical);
-for (const on of [true, false]) assert.equal(fly(() => on, 6, 1), 0);
-// two baskets that touch, or a tray at the rim within an arm's length, always give a glass: yours is 0.7 m to its side, the tray 0.52
-for (let x = -1.22; x <= 1.22; x += 0.02) for (let y = -0.9; y <= 1.3; y += 0.05) assert.ok(far(x, y) < 1, `a tray at ${x.toFixed(2)}, ${y.toFixed(2)}`); // prettier-ignore
+// Keep steering as the hook descends. Leaving it over the initial position
+// or sweeping and repeatedly casting on a metronome rarely catches all five.
+const wins = { steer: 0, frozen: 0, fixed: 0, idle: 0 };
+for (const hz of [30, 60, 144]) for (let k = 0; k < 100; k++) for (const mode of Object.keys(wins)) {
+  let seed = k * 7931 + 32, last = false;
+  const f = new Flight(() => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let j = 0; j < hz * SECS && !f.over; j++) {
+    const q = f.trays.find((q) => q.active), dx = q.x - f.x;
+    let mx = Math.abs(dx) > 0.16 ? Math.sign(dx) : 0;
+    let held = !f.reel && (f.drop || Math.abs(dx) < 1.25);
+    if (mode === 'frozen' && f.drop) mx = 0;
+    if (mode === 'fixed') mx = Math.sign(Math.sin(f.t * 2.5)), held = f.t % 1.55 < 1;
+    if (mode === 'idle') mx = 0;
+    f.step(1 / hz, { mx, held, hit: held && !last });
+    last = held;
+  }
+  if (f.score === WON) wins[mode]++;
+}
+console.log('Sky Crane wins in 300 runs per strategy', wins);
+assert.ok(wins.steer >= 290 && wins.frozen < 35 && wins.fixed < 45 && !wins.idle);
 const used = new Set(outs.flatMap((o) => (o.soft || []).map((q) => q.sign).filter(Boolean)));
 console.log('signs nobody hung up:', Object.keys(SIGNS).filter((k) => !used.has(k))); // prettier-ignore

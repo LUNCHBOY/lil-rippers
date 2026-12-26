@@ -1,6 +1,6 @@
 // The six secrets of the river camp, the hidden hippo, a boat over and back, and Inonge, each done once with real keys (W, Shift, Space, Q, E, D, A).
 // Rigged: where the player stands before each, and in `lord` the journal and how the battle ends.
-// Every line says ok or NOT.   ONLY=tree,reeds,photo,grass,hippo,goal,boat,hide,current,over,line,lord   Pictures: s-<what>.jpg
+// Every line says ok or NOT.   ONLY=tree,reeds,photo,grass,hippo,goal,touchgoal,boat,hide,current,over,line,lord   Pictures: s-<what>.jpg
 import { arrive } from './cuando-look.mjs';
 export default async ({ page, shot, wait, log }) => {
   const only = (process.env.ONLY || 'tree,reeds,photo,grass,hippo,goal,boat,hide,current,over,line,lord').split(','),
@@ -98,47 +98,35 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
       await page.eval(async () => { const on = [...rip.place.secrets.rides.values()].find((q) => q.on); if (on) await M.tap('KeyE'), await M.run(0.6); }); // prettier-ignore
     },
     async photo() {
-      const r = await page.eval(async () => { const [x, , z] = M.P.HIDDEN['cuando.photo'].at; M.put(x, 0, z, -Math.PI / 2); await M.run(0.5); const w = rip.screen.near?.words; await M.tap('KeyE'); await M.run(1.4); return w; }); // prettier-ignore
-      await shot('s-photo');
-      const q = await page.eval(async () => {
-        const { HOLD, aim, sight, species } = await import('/js/rip/cities/cuando/focus.js'), [ex, ey, ez] = HOLD.eye, got = [], A = M.all(); // prettier-ignore
-        const height = { hippo: 1, egret: 0.35, eagle: 0.3, croc: 0.15, zebra: 0.9, elephant: 1.5, giraffe: 2.6, ram: 0.75, lechwe: 0.75 };
-        const V = rip.cam.position.clone(),
-          look = () => (rip.cam.getWorldDirection(V), [Math.atan2(V.x, V.z), Math.asin(V.y)]),
-          wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
-          t0 = performance.now();
-        for (let n = 0; n < 9 && !rip.place.secrets.store.has('cuando.photo'); n++) {
-          const kind = species;
-          // whom an eye would take next: visible, not yet taken, the nearest to where it looks
-          const [yaw] = look();
-          const can = A.filter((a) => kind(a) && !got.includes(kind(a)) && a.show !== 0).map((a) => [a, Math.atan2(a.x - ex, a.z - ez)]).filter(([a, w]) => w > HOLD.yaw[0] && w < HOLD.yaw[1] && sight(HOLD.eye, a.x, a.y + height[a.kind] * a.k, a.z)).sort((p, q) => Math.abs(wrap(p[1] - yaw)) - Math.abs(wrap(q[1] - yaw))); // prettier-ignore
-          if (!can.length) { got.push('nobody else'); break; } // prettier-ignore
-          let done = false;
-          for (const [a] of can) {
-            let settled = 0, frame = 0, subject = null;
-            await M.run(2.9, () => {
-              const [y, p] = look(), dy = wrap(Math.atan2(a.x - ex, a.z - ez) - y), dp = Math.atan2(a.y + height[a.kind] * a.k - ey, Math.hypot(a.x - ex, a.z - ez)) - p; // prettier-ignore
-              const soft = ++frame % 3 === 0;
-              (M.key('KeyA', dy > 0.018 && (dy > 0.1 || soft)),
-                M.key('KeyD', dy < -0.018 && (dy < -0.1 || soft)),
-                M.key('KeyW', dp > 0.016 && (dp > 0.08 || soft)),
-                M.key('KeyS', dp < -0.016 && (dp < -0.08 || soft)));
-              const b = aim(A, HOLD.eye, y, p, HOLD.fov);
-              settled = b && subject === b && !got.includes(kind(b)) && Math.abs(dy) < 0.019 && Math.abs(dp) < 0.017 ? settled + 1 : 0;
-              subject = b;
-              return settled > 33;
-            });
-            M.up();
-            if (settled > 33) { await M.tap('KeyE'), await M.run(0.65), got.push(kind(subject)), (done = true); break; } // prettier-ignore
-          }
-          if (!done) break;
-        }
-        return got.join(', ');
+      await page.eval(async () => {
+        const [x, , z] = M.P.HIDDEN['cuando.photo'].at;
+        M.put(x, 0, z, -Math.PI / 2);
+        await M.run(0.5), await M.tap('KeyE'), await M.run(0.4);
+        const before = rip.screen.parts.hold.api;
+        for (let i = 0; i < 3; i++) await M.tap('KeyE');
+        if (!before.over || before.won) throw new Error('three identical exposures');
+        await M.run(0.35), await M.tap('KeyE'), await M.run(0.2);
       });
-      await shot('s-photo-2');
-      ok('photo', await has('cuando.photo'), r + ' · ' + q);
-      await page.run(3);
-      if (!(await has('cuando.photo'))) await page.run(60);
+      await shot('s-photo');
+      const r = [];
+      for (const [y, p] of [[-2.32, -0.08], [-2.57, -0.07], [-2.825, 0.055]]) {
+        if (await has('cuando.photo')) break;
+        r.push(await page.eval(async ([y, p]) => {
+          const a = rip.screen.parts.hold.api.root.userData.album;
+          await M.run(2, () => {
+            const dy = y - a.yaw, dp = p - a.pitch;
+            M.key('KeyA', dy > 0.006), M.key('KeyD', dy < -0.006);
+            M.key('KeyW', dp > 0.005), M.key('KeyS', dp < -0.005);
+            return Math.abs(dy) <= 0.006 && Math.abs(dp) <= 0.005;
+          });
+          M.up(), await M.run(0.16);
+          return a.fresh.join('+');
+        }, [y, p]));
+        await shot('s-group-' + r.length);
+        await page.eval(async () => { await M.tap('KeyE'); await M.run(0.25); });
+      }
+      ok('photo after retry', await has('cuando.photo'), r.join(' / '));
+      await page.run(2);
     },
     async grass() {
       const r = await page.eval(async () => {
@@ -232,10 +220,33 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
       await shot('s-back');
       ok('back', east.ashore && east.n === 4, JSON.stringify(east));
     },
+    async touchgoal() {
+      const r = await page.eval(async () => {
+        const [x, , z] = M.P.BALL, [gx, , gz] = M.P.GOAL;
+        M.put(x + 0.42, 0, z, -Math.PI / 2);
+        await M.run(0.55), await M.tap('KeyE'), await M.run(0.45);
+        const g = rip.screen.parts.hold.api.root.userData.shots;
+        let taps = 0;
+        await M.run(13, () => {
+          if (g.over) return true;
+          if (g.flight || g.age < 0.2 || Math.abs(g.tx - g.keeper) < 0.84) return;
+          const p = rip.cam.position.clone().set(gx + 0.06, g.ty, gz - g.tx).project(rip.cam);
+          const px = (p.x + 1) * innerWidth / 2, py = (1 - p.y) * innerHeight / 2;
+          const e = document.elementFromPoint(px, py);
+          for (const type of ['pointerdown', 'pointerup']) e.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, cancelable: true, button: 0, pointerType: 'touch', pointerId: taps + 42, clientX: px, clientY: py,
+          }));
+          taps++;
+        });
+        return [g.goals, taps, g.points];
+      });
+      ok('goal via taps', r[0] === 4 && r[1] === 4 && r[2] === 600, r.join(' / '));
+      await page.run(1.2);
+    },
     async goal() {
       const first = await page.eval(async () => {
         const [x, , z] = M.P.BALL;
-        M.put(x + 1, 0, z, -Math.PI / 2);
+        M.put(x + 0.42, 0, z, -Math.PI / 2);
         await M.run(0.55), await M.tap('KeyE'), await M.run(0.85);
         return rip.screen.parts.hold?.id;
       });
@@ -245,7 +256,7 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
       const retry = await page.eval(async () => {
         const game = rip.screen.parts.hold, previous = game.api;
         M.key('KeyE', true);
-        await M.run(16, () => previous.over);
+        await M.run(14, () => previous.over);
         M.up(), await M.run(0.5);
         await M.tap('KeyE'), await M.run(0.55);
         return previous.over && !previous.won && game.api !== previous && game.api?.root.userData.shots.n === 0;
@@ -255,9 +266,10 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
         const g = rip.screen.parts.hold.api.root.userData.shots;
         await M.run(28, () => {
           if (g.over || !rip.screen.parts.hold) return true;
-          const dx = g.tx - g.x;
+          const dx = g.tx - g.x, dy = g.ty - g.y;
           M.key('KeyD', dx > 0.06 && !g.flight), M.key('KeyA', dx < -0.06 && !g.flight);
-          M.key('KeyE', !g.flight && g.age > 0.58 && g.y < g.ty);
+          M.key('KeyW', dy > 0.06 && !g.flight), M.key('KeyS', dy < -0.06 && !g.flight);
+          M.key('KeyE', !g.flight && Math.hypot(dx, dy) < 0.15 && Math.abs(g.keeper - g.x) > 0.85);
         });
         M.up();
         return [g.goals, g.n];

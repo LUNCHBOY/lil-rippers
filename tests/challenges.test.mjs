@@ -2,7 +2,7 @@
 // delayed starts. The browser counterpart is tools/scenes/routes.mjs.
 import assert from 'node:assert/strict';
 import { Course } from '../game/js/rip/roam/secrets/course.js';
-import { Shots } from '../game/js/rip/cities/cuando/football.js';
+import { Shots, SECS as SHOOTOUT } from '../game/js/rip/cities/cuando/football.js';
 import { dice } from '../game/js/map/shape.js';
 
 const me = { vx: 0, vz: 0 }, noop = () => {};
@@ -62,12 +62,29 @@ for (const time of [6, 8, 5]) {
   }
   assert.equal(card.won, true);
   assert.equal(c.fastest[1], best);
+  assert.equal(c.record.at(-1)[0], best, 'a slower run must not replace the pace marker');
 }
 assert.equal(best, 5);
 assert.equal(count, 3);
 c.press('use');
 c.press('pause');
 assert.ok(card.closed && !screen.held);
+
+// A pace marker overhead is useful on a climb. At the same elevation it
+// should disappear when the player catches up. Never bridge a fall penalty.
+const marker = new Course(kit, 'alley.run', options);
+marker.begin();
+marker.ghost = { position: { set: noop }, rotation: {} };
+marker.record = [[0, 0, 3, 0], [0.1, 0, 3, 0], [3.1, 4, 3, 0]];
+marker.t = 0.05;
+marker.trace({ x: 0, y: 1, z: 0 });
+assert.ok(marker.ghost.visible);
+marker.trace({ x: 0, y: 3, z: 0 });
+assert.ok(!marker.ghost.visible);
+marker.t = 2;
+marker.trace({ x: 0, y: 1, z: 0 });
+assert.ok(!marker.ghost.visible);
+marker.press('pause');
 
 // The Met keeps progress when a fall reaches the lower floor. Recovery
 // needs a safe, properly oriented landing and costs three seconds once.
@@ -102,27 +119,21 @@ for (const z of [4, 8]) {
 }
 assert.ok(card.won && !screen.held && ride.on, 'the winner can dock immediately');
 
-// Track both axes. Waiting a quarter second after entering the circle or
-// using a fixed release time should lose even with good lateral tracking.
-const wins = { aim: 0, late: 0, repeat: 0, fixed: 0, hold: 0, idle: 0 };
+// The same two-axis aim, firing as soon as aligned or timing shots between sweeps.
+const wins = { aim: 0, ignoreKeeper: 0, rush: 0, hold: 0, idle: 0 };
 for (const hz of [24, 60, 120]) for (let seed = 1; seed <= 60; seed++) {
   for (const mode of Object.keys(wins)) {
     const g = new Shots(dice(seed * 13591));
-    let seen = 0, last = false;
-    for (let i = 0; i < hz * 16 && !g.over; i++) {
-      const dx = g.tx - g.x;
-      seen = g.inside && !g.flight ? seen + 1 / hz : 0;
-      const track = ['aim', 'late', 'repeat'].includes(mode);
-      const held = mode === 'hold' || (mode === 'fixed' ? i % hz < hz * 0.55 :
-        track && !g.flight && g.age > 0.58 && (mode === 'aim' ? g.y < g.ty : mode === 'late' ? seen < 0.25 : g.age < 0.96));
-      g.step(1 / hz, { mx: track && Math.abs(dx) > 0.05 ? Math.sign(dx) : 0, held, let: last && !held });
-      last = held;
+    for (let i = 0; i < hz * SHOOTOUT && !g.over; i++) {
+      const dx = g.tx - g.x, dy = g.ty - g.y, aim = Math.hypot(dx, dy) < 0.18;
+      const hit = mode === 'aim' ? aim && Math.abs(g.keeper - g.x) > 0.86 : mode === 'ignoreKeeper' ? aim : mode === 'rush' ? g.age > 0.3 : false;
+      g.step(1 / hz, { mx: Math.abs(dx) > 0.065 ? Math.sign(dx) : 0, mz: Math.abs(dy) > 0.065 ? Math.sign(dy) : 0, hit, held: mode === 'hold' });
+      if (!i) assert.ok(g.x && g.y !== 1, 'sight moves on first frame');
     }
     if (g.goals >= 4) wins[mode]++;
-    if (!['aim', 'late', 'repeat'].includes(mode)) assert.equal(g.goals, 0);
   }
 }
 console.log('Penalty wins in 180 attempts per strategy', wins);
 assert.equal(wins.aim, 180);
-assert.ok(wins.late < 18 && wins.repeat < 18);
+assert.ok(wins.ignoreKeeper < 18 && wins.rush < 18 && !wins.idle && !wins.hold);
 console.log('Course, boat and penalty checks passed');

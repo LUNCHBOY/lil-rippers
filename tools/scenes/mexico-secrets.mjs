@@ -128,49 +128,40 @@ async function plays({ page, shot, log }) {
     await page.run(8);
     ok('the round lets go', await page.eval(() => !rip.screen.parts.hold));
   }
-  // hopscotch, by somebody who looks at it
+  // Work from the visible pools, the flag and where the player starts, as in the puzzle tests.
   await at(1.6, 13.55, Math.PI);
   await page.run(0.4);
   await tap('KeyE');
-  await page.run(1.2);
-  await shot('play-hop-1');
-  const r = await page.eval(async () => {
-    const S = rip.screen, k = S.parts.hold, H = rip.place.secrets, out = { n: 0 }; // prettier-ignore
-    const key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, bubbles: true }));
-    let down = false;
-    for (let i = 0; i < 60 * 44; i++) {
-      const h = window.HOP;
-      if (!h || h.over) break;
-      const want = !h.good || Math.abs(h.foot - (h.next === 6 ? 6.196 : h.next)) > 0.045;
-      if (want !== down && !h.fly) key('Space', (down = want));
-      rip.step(1 / 60);
-      out.n = i;
-      if (h.fly && h.up > 0.4 && h.right === 4 && !window.STOP) return { ...out, stop: 1 };
-      if (i % 20 === 19) await new Promise((r) => setTimeout(r));
-    }
-    return { ...out, right: window.HOP?.right, miss: window.HOP?.miss, over: window.HOP?.over };
-  });
-  await shot('play-hop-2');
-  log('hop', JSON.stringify(r));
-  const q = await page.eval(async () => {
-    window.STOP = 1;
-    const key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, bubbles: true }));
-    key('Space', false);
-    let down = false, i = 0; // prettier-ignore
-    for (; i < 60 * 44; i++) {
-      const h = window.HOP;
-      if (!h || h.over) break;
-      const want = !h.good || Math.abs(h.foot - (h.next === 6 ? 6.196 : h.next)) > 0.045;
-      if (want !== down && !h.fly) key('Space', (down = want));
-      rip.step(1 / 60);
-      if (i % 20 === 19) await new Promise((r) => setTimeout(r));
-    }
-    key('Space', false);
-    return { secs: i / 60, right: window.HOP?.right, miss: window.HOP?.miss, over: window.HOP?.over };
-  });
   await page.run(0.5);
+  await shot('play-hop-1');
+  const path = await page.eval(() => {
+    const tiles = rip.scene.getObjectByName('game mexico.hop').children.map((m) => m.name);
+    const solve = (k, path, seen) => {
+      if (tiles[k] === 'chalk flag') return seen.length === tiles.length - 3 ? path : '';
+      for (const [d, key] of [[-1, 'A'], [1, 'D'], [4, 'W'], [-4, 'S']]) {
+        const i = k + d;
+        if (i < 0 || i >= tiles.length || Math.abs(i % 4 - k % 4) > 1 || seen.includes(i) || tiles[i] === 'chalk pool') continue;
+        const s = solve(i, path + key, [...seen, i]);
+        if (s) return s;
+      }
+    };
+    const k = rip.screen.me.x > 0.9 ? 2 : 1;
+    return solve(k, '', [k]);
+  });
+  if (!path) return ok('valid chalk trail', false);
+  const hop = async (letter) => {
+    await tap('Key' + letter);
+    await page.run(0.12);
+  };
+  await hop('W');
+  await hop('E');
+  await shot('play-hop-undo');
+  for (const [i, key] of [...path].entries()) {
+    await hop(key);
+    if (i === 7) await shot('play-hop-2');
+  }
   await shot('play-hop-3');
-  ok('hopscotch', await has('mexico.hop'), JSON.stringify(q));
-  await page.run(2.5);
-  ok('lets go', await page.eval(() => !rip.screen.parts.hold), await page.eval(() => JSON.stringify([rip.screen.me.x, rip.screen.me.y, rip.screen.me.z]))); // prettier-ignore
+  ok('hopscotch after undo', await has('mexico.hop'), path);
+  await page.run(2);
+  ok('lets go', await page.eval(() => !rip.screen.parts.hold));
 }

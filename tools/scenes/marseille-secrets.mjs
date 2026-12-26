@@ -103,28 +103,39 @@ export default async ({ page, shot, wait, log }) => {
     async boules() {
       await page.eval(async () => { const [x, , z] = M.H.PLAY.at; M.put(x, M.P.UP, z, Math.PI); await M.run(0.5); await M.tap('KeyE'); await M.run(1.2); }); // prettier-ignore
       await shot('s-boules');
-      for (let n = 0; n < 3; n++) {
-        const r = await page.eval(async (n) => {
-          const B = await import('/js/rip/cities/marseille/field.js'), F = M.game().field, S = F.small, { PLAY } = M.H; // prettier-ignore
-          // Count back from the jack and steer around balls already on the gravel.
-          const d = Math.hypot(S.x - PLAY.x, PLAY.z - S.z) - B.DOT * F.dots - 0.1,
-            power = (d - B.reach(0)) / (B.reach(1) - B.reach(0)),
-            want = F.to + ([0.034, -0.034, 0.028, -0.028, 0.043, -0.043].find(offset => !F.sides().has(Math.sign(offset)) && F.aim(power, F.to + offset) === 'clear') ?? 0);
-          const q = M.game();
-          await M.run(2, () => { const e = want - q.a; M.key('KeyD', e > 0.003), M.key('KeyA', e < -0.003); return Math.abs(e) < 0.003; }); // prettier-ignore
+      await page.eval(async () => {
+        const old = M.game().field;
+        for (let i = 0; i < 4; i++) await M.tap('KeyE');
+        await M.run(3, () => old.over);
+        await M.run(0.45);
+        await M.tap('KeyE');
+        const { field: f, sight, balls } = M.game(), { BASE } = await import('/js/rip/cities/marseille/field.js');
+        if (f === old || f.mine.length) throw Error('Boules retry');
+        M.roll = async i => {
+          const b = f.his[i], k = 1 + 1.33 / Math.hypot(b.x, b.z - BASE),
+            x = b.x * k, z = BASE + (b.z - BASE) * k;
+          await M.run(3, () => {
+            const a = x - f.x, d = z - f.z;
+            M.key('KeyD', a > 0.017);
+            M.key('KeyA', a < -0.017);
+            M.key('KeyW', d < -0.017);
+            M.key('KeyS', d > 0.017);
+            return Math.abs(a) <= 0.017 && Math.abs(d) <= 0.017;
+          });
           M.up();
+          const n = f.mine.length;
           M.key('KeyE', true);
-          await M.run(2.5, () => B.reach(q.p) + 0.02 > d);
-          M.key('KeyE', false);
-          await M.run(0.7);
-          return `aim ${q.a.toFixed(2)} for ${want.toFixed(2)}`;
-        }, n); // prettier-ignore
-        if (n === 1) await shot('s-boules-fly');
-        await page.eval(async () => { await M.run(2.6); }); // prettier-ignore
-        if (n < 2) await shot('s-boules-' + n);
-        log('   throw', n + 1, r, await page.eval(() => `points ${M.game()?.field.points()}`));
-        if (await has('marseille.boules')) break;
-        await page.eval(async () => { await M.run(1.4); }); // prettier-ignore
+          rip.step(1 / 60);
+          if (f.mine.length !== n + 1 || f.mine[n].z >= BASE ||
+              Math.abs(balls.at(-1).position.z - (M.H.PLAY.z - 4.65 + f.mine[n].z)) > 0.00001) throw Error('Late red');
+          M.up();
+          await M.run(2, () => !f.moving);
+          return [f.points(), f.out, sight.visible];
+        };
+      });
+      for (const n of [2, 0, 1]) {
+        log('Roll after retry', await page.eval(i => M.roll(i), n));
+        if (n === 2) await shot('s-boules-fly');
       }
       await shot('s-boules-end');
       ok('boules', await has('marseille.boules'));

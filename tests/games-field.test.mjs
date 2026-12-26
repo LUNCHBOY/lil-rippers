@@ -1,10 +1,10 @@
-// A player following the cues should be able to finish, including the return
-// flight and the moving cups. Try the same decisions at different frame rates.
+// Check direct controls at several frame rates, then try the same games
+// with held inputs or on a metronome.
 import assert from 'node:assert/strict';
-import { Flight, GLASSES, WON as TRAYS, SECS as FLIGHT } from '../game/js/rip/cities/anatolia/flight.js';
-import { Pour, CUPS, WON as TEA, SECS as POUR } from '../game/js/rip/cities/leshan/pour.js';
+import { Flight, TOP, WON as TRAYS, SECS as FLIGHT } from '../game/js/rip/cities/anatolia/flight.js';
+import { Pour, WON as TEA, SECS as POUR } from '../game/js/rip/cities/leshan/pour.js';
 import { Surf, SECS as WAVE } from '../game/js/rip/cities/malibu/surf.js';
-import { HOLD, Focus, aim, nearby, species } from '../game/js/rip/cities/cuando/focus.js';
+import { HOLD, Album, compose, species } from '../game/js/rip/cities/cuando/focus.js';
 import { EAGLE } from '../game/js/rip/cities/cuando/places.js';
 import { STONE, CROC } from '../game/js/rip/cities/cuando/plan.js';
 import { landAt, WATER } from '../game/js/rip/cities/cuando/ground.js';
@@ -12,37 +12,39 @@ import { landAt, WATER } from '../game/js/rip/cities/cuando/ground.js';
 for (const hz of [30, 60, 144]) {
   const dt = 1 / hz;
   for (const replay of [false, true]) {
-    // Estimate coast from drift and altitude, then hold in each ring.
-    const flight = new Flight(replay ? GLASSES.length : TRAYS, replay, () => 0.5);
-    let held = false, wait = 0;
-    while (!flight.over && flight.t < FLIGHT) {
-      const [t, x, y] = flight.route[flight.i], dx = x - flight.x - flight.vx * 1.45;
-      const rise = flight.y + flight.vy * 0.7 < (t - flight.t > 1.7 && Math.abs(dx) > 0.72 ? dx > 0 ? 8.9 : 2.1 : y);
-      if (rise === held) wait = 0;
-      else if ((wait += dt) >= 0.15) (held = rise), (wait = 0);
-      flight.step(dt, held);
+    const f = new Flight(() => replay ? 0.1 : 0.9);
+    f.step(dt, { mx: 1, hit: true, held: true });
+    assert.ok(f.x > 0 && f.y < TOP, 'move and lower on the first frame');
+    const heldX = f.x;
+    f.step(dt, { mx: 0, held: false });
+    assert.equal(f.x, heldX);
+    assert.ok(f.reel, 'release reels in a missed cast');
+    const pour = new Pour(() => replay ? 0 : 1);
+    // Aim in short bursts as if checking the tray every tenth of a second.
+    let x, z, flow;
+    for (let i = 0; i < hz * (POUR + 1) && !pour.over; i++) {
+      if (i % Math.round(0.1 * hz) === 0) {
+        const c = pour.cups.find(c => c.fill < 1), dx = c.x - pour.x, dz = c.z - pour.z;
+        x = Math.abs(dx) < 0.035 ? 0 : Math.sign(dx);
+        z = Math.abs(dz) < 0.035 ? 0 : Math.sign(dz);
+        flow = Math.hypot(dx, dz) < 0.076;
+      }
+      const len = Math.max(1, Math.hypot(x, z));
+      pour.step(dt, flow, x / len, z / len);
     }
-    assert.equal(flight.score, flight.target);
-    assert.equal(flight.i, flight.target, 'a clean first flight ends on the fourth capture');
-    assert.ok(flight.over);
-
-    const pour = new Pour(replay ? CUPS.length : TEA);
-    for (let t = 0; t < POUR && !pour.over; t += dt) pour.step(dt, pour.lands + pour.w * 0.3 < pour.cup);
-    assert.equal(pour.full, pour.target);
-    assert.equal(pour.i, pour.target);
+    assert.equal(pour.full, TEA);
     assert.ok(pour.over);
   }
 
   // Neither holding throughout nor abandoning the controls can win.
-  const flight = new Flight(TRAYS), pour = new Pour(TEA);
+  const flight = new Flight(), pour = new Pour();
   for (let t = 0; t < POUR; t += dt) {
-    flight.step(dt, false);
+    flight.step(dt, { mx: 0 });
     pour.step(dt, true);
   }
   assert.equal(flight.score, 0);
   assert.equal(pour.full, 0);
-  assert.equal(flight.i, GLASSES.length - TRAYS + 1, 'land once the target is out of reach');
-  assert.equal(pour.i, CUPS.length - TEA + 1, 'stop once the target is out of reach');
+  assert.ok(pour.over && pour.t < 2, 'wasting tea empties the pot promptly');
 
   // Force long runs of identical random numbers. The ride must still ask
   // for both moves, with adequate time for each after the cue appears.
@@ -51,17 +53,16 @@ for (const hz of [30, 60, 144]) {
     surf.list.forEach((q, i, list) => {
       if (i >= 2 && q.high === list[i - 1].high) assert.notEqual(q.high, list[i - 2].high);
     });
-    while (!surf.fell && surf.t < WAVE) {
-      const tip = surf.advice.toLowerCase();
-      const height = tip.includes('pelican') ? 0.23 : tip.includes('floats') ? 0.74 : 0.48;
-      surf.step(dt, Math.sign(height - surf.h - surf.vh * 0.1));
+    while (!surf.fell && !surf.complete && surf.t < WAVE) {
+      const q = surf.list.find(q => !q.done), d = surf.where(q) - surf.u;
+      surf.step(dt, { hit: !q.high && d < 3.8 && !surf.air, mz: q.high && d < 5 ? -1 : 0 });
     }
     assert.equal(surf.past, surf.list.length);
     assert.equal(surf.hits, 0);
     assert.equal(surf.fell, false);
-    for (const fixed of [0.3, 0.48, 0.66]) {
+    for (const fixed of [-1, 0, 1]) {
       const camp = new Surf(() => value);
-      while (!camp.fell && camp.t < WAVE) camp.step(dt, Math.sign(fixed - camp.h - camp.vh * 0.1));
+      while (!camp.fell && !camp.complete && camp.t < WAVE) camp.step(dt, { mz: fixed });
       assert.ok(camp.fell, 'riding at one height must lose even far ahead of the foam');
     }
   }
@@ -72,10 +73,10 @@ for (const hz of [30, 60, 144]) {
 let tries = 0, flights = 0, pours = 0;
 for (let on = 6; on <= 132; on += 6) {
   for (let off = 6; off <= 132; off += 6) {
-    const f = new Flight(TRAYS, false, () => 0.5), p = new Pour(TEA);
+    const f = new Flight(() => 0.5), p = new Pour();
     for (let i = 0; i < 60 * Math.max(POUR, FLIGHT); i++) {
       const held = i % (on + off) < on;
-      if (f.t < FLIGHT && !f.over) f.step(1 / 60, held);
+      if (f.t < FLIGHT && !f.over) f.step(1 / 60, { mx: 0, held, hit: i % (on + off) === 0 });
       if (!p.over) p.step(1 / 60, held);
     }
     tries++;
@@ -95,40 +96,22 @@ const herd = [
   animal('ram', -20.2, -18.4),
   animal('eagle', EAGLE.x, EAGLE.z, EAGLE.y),
 ];
-const seen = new Set();
-assert.ok(herd[0].y >= WATER && herd[2].y >= WATER, 'both sunbathers belong on sandbars');
-for (let i = 0; i < herd.length; i++) {
-  const clue = nearby(herd, seen, -2.35, -0.03);
-  assert.match(clue, / · look (left|right|up|down)$/);
-  seen.add(clue.split(' · ')[0]);
+assert.ok(herd[0].y >= WATER && herd[2].y >= WATER, 'sunbathers stay on sandbars');
+assert.deepEqual(compose(herd, -2.32, -0.08), ['Hippo', 'Egret']);
+assert.deepEqual(compose([{ ...herd[0], act: 'swim', up: 0.1 }], -2.32, -0.08), []);
+const album = new Album(), idle = { mx: 0, mz: 0 };
+album.step(1 / 60, herd, { mx: 1, mz: 1 });
+assert.ok(album.yaw < -2.16 && album.pitch > 0.035);
+for (const [yaw, pitch] of [[-2.32, -0.08], [-2.57, -0.07], [-2.825, 0.055]]) {
+  Object.assign(album, { yaw, pitch });
+  album.step(1 / 60, herd, idle);
+  const preview = album.fresh;
+  assert.deepEqual(album.step(1 / 60, herd, { ...idle, hit: true }), preview, 'the exposure matches its preview');
 }
-assert.deepEqual(seen, new Set(herd.map(species)));
-assert.equal(seen.size, HOLD.kinds);
-assert.equal(aim(herd, HOLD.eye, -2.1, 0.03, HOLD.fov), null, 'no free opening shot');
-assert.equal(aim(herd, HOLD.eye, -2.32, -0.026, HOLD.fov), herd[0]);
-assert.equal(aim([{ ...herd[0], up: 0.2 }], HOLD.eye, -2.35, -0.03, HOLD.fov), null);
-
-const lens = new Focus(), press = { hit: true, held: true }, hold = { held: true };
-assert.equal(lens.step(0.2, herd[0], 0.6, press), '', 'the lens is still moving');
-assert.equal(lens.step(0.1, herd[0], 0, hold), '');
-assert.equal(lens.step(0.1, herd[1], 0, hold), '', 'a new subject must come into focus');
-assert.equal(lens.step(0.4, herd[1], 0, hold), '', 'holding through focus never fires');
-assert.equal(lens.step(0.02, herd[1], 0, press), 'Egret');
-assert.equal(lens.step(0.4, herd[0], 0, press), 'Hippo');
-assert.equal(lens.step(0.4, herd[3], 0, press), 'Lechwe');
-assert.equal(lens.got.size, 3);
-assert.equal(lens.left, HOLD.film - 4, 'early shutters use film');
-lens.step(0.2, null, 0, press, true);
-assert.equal(lens.left, HOLD.film - 4, 'a blocked shutter never wastes film');
-assert.equal(lens.step(0.4, herd[2], 0, press), 'Crocodile');
-assert.equal(lens.step(0.4, herd[4], 0, press), 'Fish eagle');
-assert.equal(lens.got.size, HOLD.kinds, 'a careful player can recover from one mistake');
-const rushed = new Focus();
-for (const a of herd) rushed.step(0.25, a, 0, press);
-assert.ok(rushed.short && !rushed.got.size, 'rushing every shutter loses even with perfect aim');
-const spam = new Focus();
-for (let i = 0; i < HOLD.film; i++) spam.step(0.2, herd[0], 0, press);
-assert.ok(spam.short, 'firing blindly at one subject runs out of film');
-assert.equal(spam.got.size, 1);
+assert.deepEqual(album.got, new Set(herd.map(species)));
+assert.ok(album.won && !album.left);
+const spam = new Album();
+for (let i = 0; i < HOLD.film; i++) spam.step(1 / 60, herd, { ...idle, hit: true });
+assert.ok(!spam.left && !spam.won);
 console.log('Metronome runs', { tries, flights, pours });
 console.log('Flight, pour, wave and wildlife camera checks passed.');

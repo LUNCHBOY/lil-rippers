@@ -1,12 +1,11 @@
 // The six secrets of the café quarter. docs/notes/secrets.md is the kit. What stands there for them is in garden.js (roof, kiln), tiles.js, corner.js;
 // here is what moves.
 import { THREE } from '../../../render.js';
-import { paint } from '../../../paint.js';
 import { HUE, tone } from '../kit/draw.js';
 import { G, KILN, RUN, SHARDS, WALL } from './plan.js';
 import { tile, shard, GONE, S as TILE } from './tiles.js';
 import { vase } from './garden.js';
-import { Hop, CENTER, SECS, TARGET, LAST, ROW as K, SOLE, BOX, middle, half, TRIPS, MISSES } from './hop.js';
+import { Hop, CELL, COLS, ROWS, PLANS, col, row } from './hop.js';
 const { PI, sin, cos, min, max, exp, hypot } = Math,
   GOLD = '#ff9f2e';
 /** from life.js, tiny: [group, x, z, how near one has to be to see it], pets: [group, x, z, seen from, with a shadow from, true] */
@@ -184,146 +183,120 @@ function course(L) {
   });
 }
 
-// ---------- Mateo's hopscotch
-const X = 1.6,
-  Z = 13,
-  zOf = (r) => Z - K * r;
+// The chalk trail sits directly on the street. Walking on a flower puts its petals in
+// your pocket and leaves a chalk trail. Undo rolls back just that part of the trail.
+const X = 0.9, Z = 13.55,
+  xOf = (k) => X + (col(k) - 1.5) * CELL, zOf = (k) => Z - row(k) * CELL;
+
 function hopscotch(L) {
-  L.game('mexico.hop', { at: [X, 0.3, zOf(-1) + 0.1], r: 0.95, words: 'Hop', start: (api) => hop(L, api) });
+  let board = Math.floor(Math.random() * PLANS.length);
+  L.game('mexico.hop', {
+    at: [1.6, 0.3, Z + 0.1], r: 1.1, words: 'Chalk hopscotch',
+    start: (api) => hop(api, new Hop(board++ % PLANS.length, Math.random() < 0.5)),
+  });
 }
-const flat = (c, a = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); // prettier-ignore
-function hop(L, api) {
-  const h = new Hop(Math.random),
-    p = api.screen.body.p,
-    folk = api.screen.folk,
-    root = api.root,
-    lay = (g, m, y) => {
-      const q = new THREE.Mesh(g.rotateX(-PI / 2), m);
-      q.position.y = y;
-      q.renderOrder = root.children.length + 1; // one on the other: the foot is never under the colour
-      root.add(q);
-      return q;
-    },
-    // the row one has to reach is filled with colour, the foot of chalk slides towards it
-    want = lay(new THREE.PlaneGeometry(1, 1), flat('#ffd23e', 0.75), 0.022),
-    stripe = lay(new THREE.PlaneGeometry(1, 1), flat('#16704b'), 0.025),
-    foot = lay(sole(), flat('#ffffff'), 0.03),
-    ring = lay(new THREE.RingGeometry(0.15, 0.185, 22), flat('#ffffff'), 0.028),
-    clay = paint({ color: '#4f6fd0', kind: 'prop' }),
-    stones = [0, 1].map(() => {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 6), clay);
-      s.scale.y = 0.5;
-      root.add(s);
-      return s;
-    }),
-    thrown = { t: 0 },
-    face = () => (h.way > 0 ? PI : 0);
-  let yaw = face(),
-    shake = 0,
-    late = false, // the clock has run out. Whoever is in the air then still comes down
-    glow = 0;
-  const put = () => api.screen.body.put(X, 0, zOf(h.at), yaw);
-  const throwing = () => {
-    thrown.t = 0;
-    thrown.set = h.stones;
+function hop(api, h) {
+  const body = api.screen.body, folk = api.screen.folk, root = api.root;
+  const ink = new Map();
+  function draw(parent, shape, color, x, y, z) {
+    if (!ink.has(color)) ink.set(color, new THREE.MeshBasicMaterial({ color }));
+    const m = new THREE.Mesh(shape, ink.get(color));
+    parent.add(m);
+    m.position.set(x, y, z);
+    return m;
+  }
+  const box = (g, c, x, y, z, w, d, b = 0.01) => draw(g, new THREE.BoxGeometry(w, b, d), c, x, y, z);
+  const disc = (g, c, x, y, z, r) => draw(g, new THREE.CircleGeometry(r, 12).rotateX(-PI / 2), c, x, y, z);
+  const cells = Array.from({ length: ROWS * COLS }, (_, k) => {
+    const tile = new THREE.Group();
+    tile.name = h.pools.includes(k) ? 'chalk pool' : k === h.end ? 'chalk flag' : 'chalk flower';
+    root.add(tile);
+    tile.position.set(xOf(k), 0.03, zOf(k));
+    box(tile, '#372e53', 0, 0, 0, CELL, CELL);
+    if (h.pools.includes(k)) {
+      box(tile, '#317794', 0, 0.013, 0, 0.69, 0.69);
+      for (const s of [-1, 1]) {
+        box(tile, '#6ad1df', s * 0.07, 0.025, s * 0.15, 0.31, 0.035);
+        box(tile, '#b6f4ff', s * 0.14, 0.025, s * 0.075, 0.16, 0.025);
+      }
+      return {};
+    }
+    box(tile, '#faebc7', 0, 0.013, 0, 0.702, 0.702);
+    box(tile, '#695075', 0, 0.024, 0, 0.65, 0.65);
+    if (k === h.end) {
+      for (let i = 0; i < 16; i++)
+        box(tile, (i + (i >> 2)) % 2 ? '#fff7df' : '#302442', (i % 4 - 1.5) * 0.16, 0.034, ((i >> 2) - 1.5) * 0.16, 0.16, 0.16);
+      box(tile, '#fff3d9', 0.29, 0.35, -0.24, 0.045, 0.045, 0.72);
+      box(tile, '#ec4053', 0.11, 0.61, -0.24, 0.38, 0.045, 0.22);
+      return {};
+    }
+    const flower = new THREE.Group();
+    tile.add(flower);
+    box(flower, '#bb5036', 0, 0.036, 0, 0.65, 0.65);
+    for (let i = 0; i < 8; i++) {
+      const a = i * PI / 4;
+      disc(flower, i % 2 ? '#ffba22' : '#ffdd55', 0.152 * cos(a), 0.058 + 0.002 * i, 0.152 * sin(a), 0.102);
+    }
+    disc(flower, '#843d32', 0, 0.075, 0, 0.096);
+    disc(flower, '#ffed83', 0, 0.076, 0, 0.045);
+    const trail = box(tile, '#93f4de', 0, 0.048, 0, 0.105, CELL + 0.02);
+    disc(tile, '#93f4de', 0, 0.05, 0, 0.09);
+    return { trail, flower };
+  });
+  const refresh = () => {
+    for (const [k, { trail, flower }] of cells.entries()) {
+      if (!flower) continue;
+      const j = h.path.indexOf(k);
+      flower.visible = j < 0;
+      trail.visible = j > 0;
+      if (j > 0) {
+        const prev = h.path[j - 1];
+        trail.rotation.y = col(k) === col(prev) ? 0 : PI / 2;
+        trail.position.x = (col(prev) - col(k)) * CELL / 2;
+        trail.position.z = (row(k) - row(prev)) * CELL / 2;
+      }
+    }
+    api.score(h.collected, `${h.collected} / ${h.flowers}`);
+    api.note(h.stuck ? 'Boxed in · Undo a hop' : h.collected === h.flowers ? 'Hop onto the flag!' : 'One visit per square · Avoid water');
   };
-  if (typeof window !== 'undefined' && window.rip?.hold) window.HOP = h; // for tools/scenes/mexico-secrets.mjs
-  put();
-  throwing();
-  // he steps aside and watches. Whoever is away stays away
-  folk?.stage?.('mexico-1', { x: X + 0.98, z: zOf(1.2), yaw: -PI / 2 - 0.2 }, 'watch');
-  api.camera([X - 2.0, 2.5, zOf(-3.1)], [X + 0.1, 0.5, zOf(2.9)], 47, 0.6);
-  api.goal(`Cross 3 times · Center ${TARGET} hops`, 'Whole foot in yellow · center on green');
-  api.time(SECS, () => (late = true));
-  api.score(0, `0 / ${TARGET}`);
-  api.say('Hold to aim');
-  let until = 0;
+  let yaw = PI, last = 0;
+  folk?.stage?.('mexico-1', { x: X - 1.97, z: Z - 1.6, yaw: PI / 2 }, 'watch');
+  body.put(xOf(h.at), 0.07, zOf(h.at), yaw);
+  api.camera([X, 6.7, Z + 0.58], [X, 0, Z - 1.57], 44, 0.32);
+  api.goal('Pick every flower, then reach the flag');
+  api.move('Hop one square');
+  api.say('Undo hop');
+  refresh();
   return {
-    h,
     step(dt) {
-      const a = api.hands;
-      if (late && !h.fly && !api.over) api.done(false, h.score, `${h.trip} of ${TRIPS.length} crossings`);
       if (api.over) return;
-      if (!late) {
-        if (a.hit) h.press(true);
-        // whoever still holds after the landing begins the next one at once
-        else if (a.held && h.foot === null && h.right + h.miss > 0) h.press(true);
-        if (a.let || !a.held) h.press(false);
+      const a = api.hands, event = h.step(dt, a.mx, a.mz, a.held || a.hit);
+      if (event === 'pick' || event === 'undo' || event === 'finish') {
+        refresh();
+        if (event === 'pick') {
+          api.sound('piece', { n: h.collected });
+          api.kit.moment.small([xOf(h.at), 0.2, zOf(h.at)]);
+        } else if (event === 'undo') api.sound('step');
+        else {
+          folk?.stage?.('mexico-1', undefined, 'cheer');
+          api.done(true, h.score, h.undos ? `Full bouquet · ${h.undos} backstep${h.undos === 1 ? '' : 's'}` : 'Perfect trail!');
+        }
       }
-      const what = h.step(min(dt, 0.05));
-      if (what === 'hop') (p.mode = 1), (p.modeT = 0), (p.y = 0.01), (p.vy = 3.1);
-      else if (what === 'land' || what === 'home' || what === 'over') {
-        api.score(h.score, `${h.centered} / ${TARGET}`);
-        until = h.result ? 0.52 : 0;
-        api.sound('step');
-        api.sound('gate', { n: 1 + (h.right % 6) });
-        api.kit.moment.small([X, 0.1, zOf(h.at)]);
-      } else if (what === 'miss') (shake = 1), (until = 0.95), api.sound('late');
-      if (what === 'home') throwing(), folk?.stage?.('mexico-1', undefined, 'cheer');
-      if (what === 'over') {
-        folk?.stage?.('mexico-1', undefined, 'cheer');
-        api.done(h.won, h.score, h.won ? `${h.centered} centered · ${h.miss} missed` : `Center ${TARGET} hops · Got ${h.centered}`);
+      if (event === 'locked' || event === 'edge') {
+        if (api.t - last > 0.35) api.sound('late');
+        last = api.t;
+        api.note(event === 'locked' ? 'Save the flag for last' : h.stuck ? 'Boxed in · Undo a hop' : 'Hop to a neighboring flower');
       }
-      until -= dt;
-      const leg = `${h.trip + 1}/3 · ${MISSES - h.miss} lives`;
-      if (h.lost) api.done(false, h.score, h.miss === MISSES ? `${MISSES} misses · Aim for yellow` : 'Too many off-center hops');
-      if (!api.over) {
-        const pace = h.speed > 2.5 ? 'Fast' : h.speed < 2 ? 'Slow' : 'Steady';
-        const hint = pace + (Math.abs(h.next - h.at) > 1 ? ' · Skip blue' : ' · Aim green');
-        api.note(`${leg} · ${until > 0 ? h.result : hint}`);
-        api.say(h.foot === null ? 'Hold to aim' : 'Release to hop');
-      }
-      // the body goes where the rules say. It jumps by itself
-      const z = zOf(h.at);
-      p.vz = h.fly ? (z - p.z) / max(dt, 1 / 120) : 0;
-      p.vx = 0;
-      p.x = X;
-      if (!h.fly && Math.abs(z - p.z) > 0.3) put();
-      else p.z = z;
-      const f = face();
-      if (f !== yaw && !h.fly && h.rest < 0.3) (yaw = f), put();
-      // what lies on the ground
-      const n = h.next, end = n === LAST || n === -1, wide = n === 3 || n === 5; // prettier-ignore
-      glow += (0.88 - glow) * (1 - exp(-20 * dt));
-      stripe.visible = want.visible = !api.over && !h.fly && h.rest <= 0;
-      want.position.set(X, 0.022, zOf(middle(n)));
-      want.scale.set(end ? 0.7 : wide ? 0.88 : BOX, 1, half(n) * 2 * K);
-      want.material.opacity = glow;
-      stripe.position.set(X, 0.025, zOf(middle(n)));
-      stripe.scale.set(want.scale.x, 1, CENTER * 2 * K);
-      const r = h.foot;
-      foot.visible = ring.visible = r !== null;
-      if (r !== null) {
-        foot.position.z = ring.position.z = zOf(r);
-        foot.position.x = ring.position.x = X;
-        foot.rotation.y = yaw + PI;
-        ring.scale.setScalar(0.64);
-        ring.material.color.set('#ffffff');
-      }
-      // the stones fly in from Mateo's side, and hop when one treads on a line
-      thrown.t += dt;
-      shake = max(0, shake - dt * 2.5);
-      stones.forEach((s, i) => {
-        const row = thrown.set[i],
-          k = min(1, max(0, thrown.t - i * 0.15) / 0.5);
-        s.visible = row !== undefined;
-        if (s.visible) s.position.set(X + 0.9 * (1 - k), 0.035 + 0.8 * (1 - k) + 1.4 * k * (1 - k) + 0.1 * shake * Math.abs(sin(shake * 9)), zOf(row) + 0.1 * (1 - k)); // prettier-ignore
-      });
+      const f = h.fly;
+      if (f) yaw = Math.atan2(xOf(f.to) - xOf(f.from), zOf(f.to) - zOf(f.from));
+      const x = f ? xOf(f.from) + (xOf(f.to) - xOf(f.from)) * f.t : xOf(h.at);
+      const z = f ? zOf(f.from) + (zOf(f.to) - zOf(f.from)) * f.t : zOf(h.at);
+      body.carry(dt, { x, z, yaw, y: 0.07 + (f ? 1.32 * f.t * (1 - f.t) : 0) });
     },
     end() {
       folk?.stage?.('mexico-1', null);
-      for (const m of [want, stripe, foot, ring]) m.material.dispose();
-      clay.dispose();
+      for (const m of ink.values()) m.dispose();
+      body.put(xOf(h.at), 0, zOf(h.at), yaw);
     },
   };
-}
-/** the sole of a shoe in chalk */
-function sole() {
-  const s = new THREE.Shape(),
-    N = 20;
-  for (let i = 0; i <= N; i++) {
-    const a = (i / N) * 2 * PI, y = sin(a) * SOLE, w = 0.045 + 0.012 * sin(a) - (Math.abs(y + 0.015) < 0.04 ? 0.008 : 0); // prettier-ignore
-    s[i ? 'lineTo' : 'moveTo'](cos(a) * w, y);
-  }
-  return new THREE.ShapeGeometry(s);
 }

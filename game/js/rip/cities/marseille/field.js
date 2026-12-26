@@ -1,131 +1,84 @@
-// Boules on the square, the numbers only. Pure, runs in node: tests/city-marseille.test.mjs throws a few. boules.js draws it.
+// Knock blue out of the chalk. The cursor is where a free roll stops.
+// Aiming farther through a ball gives it a harder hit, with no change in calibration between shots.
 import { PITCH } from './plan.js';
-import { PLAY } from './hidden.js';
-const { sin, cos, PI, hypot, min, max, abs } = Math;
-export const R = 0.085, // a ball, a little larger than life so that one sees it
-  SMALL = 0.045;
-const DRAG = 1.7, // metres a second lost every second on gravel
-  NEAR = 1.6,
-  FAR = 5.8;
-export const FILL = 1.21, DOT = 0.25;
-/** The ring marks first impact. Lob, drive and half-lob roll different distances on gravel. */
-export const reach = (p) => NEAR + (FAR - NEAR) * p;
-/** the pitch from above: x across, z along, both as in the place */
+const { hypot, min, max, abs, sign, sqrt } = Math;
+export const R = 0.126, SMALL = 0.085, RADIUS = 1.05, SHOTS = 4, BLUES = 3,
+  BASE = 2.22, DRAG = 6.4;
+const ball = (x, z, r = R) => ({ x, z, r, vx: 0, vz: 0, m: r === SMALL ? 0.45 : 1 });
 export class Field {
-  constructor(rnd = Math.random) {
-    const z = PLAY.z - 5 - rnd() * 1.1,
-      // No straight-ahead free point. The jack always lands to one side of the centre line.
-      side = 2 * rnd() - 1,
-      x = PITCH.x + (side < 0 ? -1 : 1) * (0.75 + abs(side) * 0.25),
-      a = PI + (rnd() - 0.5) * 2.28;
-    this.small = { x, z, vx: 0, vz: 0, r: SMALL, m: 0.12 };
-    /** Bachir's: one well placed, one a little long */
-    this.his = [[0.49, a], [0.72, a + (a > PI ? -1.6 : 1.6)]].map(([d, t]) => ({ x: x + sin(t) * d, z: z + cos(t) * d, vx: 0, vz: 0, r: R, m: 1 })); // prettier-ignore
-    this.rolls = rnd() < 0.5 ? [3, 9, 6] : [6, 3, 9];
+  constructor(random = Math.random) {
+    const side = random() < 0.5 ? -1 : 1;
+    this.small = ball(0, 0, SMALL);
+    this.his = [-1, 1].map(s => ball(s * (0.59 + 0.17 * random()), 0.2 + 0.22 * random()));
+    this.his.push(ball(side * (0.31 + 0.12 * random()), -0.48 - random() * 0.15));
     this.mine = [];
-    this.fly = null;
+    this.all = [this.small, ...this.his];
     this.hits = 0;
+    this.x = 0;
+    this.z = 0.85;
+    this.moving = false;
   }
-  get dots() {
-    return this.rolls[this.mine.length];
+  get out() {
+    return hypot(this.small.x, this.small.z) > RADIUS;
   }
-  /** p 0..1 how far, a: radians to the right */
-  throw(p, a = 0) {
-    const d = reach(p),
-      long = 0.5 + d * 0.065,
-      b = { x: PLAY.x, z: PLAY.z, vx: 0, vz: 0, r: R, m: 1 };
-    this.fly = { b, t: 0, long, d, sx: sin(a), sz: -cos(a), v: Math.sqrt(2 * DRAG * this.dots * DOT), top: 1.8 - 0.12 * this.dots };
-    return this.fly;
+  get over() {
+    return !this.moving && (this.mine.length === SHOTS || this.out || this.points() === BLUES);
   }
-  /** true while something moves */
+  points() {
+    return this.his.filter(b => hypot(b.x, b.z) > RADIUS).length;
+  }
+  aim(x, z, dt, dx = 0, dz = 0) {
+    this.x = max(-1.94, min(1.94, this.x + x * dt * 1.78 + dx * 2.35));
+    this.z = max(-2, min(1.65, this.z + z * dt * 1.78 + dz * 2.35));
+  }
+  throw() {
+    if (this.mine.length === SHOTS || this.over) return;
+    const b = ball(0, BASE), k = sqrt(2 * DRAG / hypot(this.x, this.z - BASE));
+    b.vx = this.x * k;
+    b.vz = (this.z - BASE) * k;
+    this.mine.push(b);
+    this.all.push(b);
+    this.moving = true;
+    return b;
+  }
   step(dt) {
-    const f = this.fly;
-    let moving = !!f;
-    if (f) {
-      f.t += dt;
-      const k = min(1, f.t / f.long);
-      f.b.x = PLAY.x + f.sx * f.d * k;
-      f.b.z = PLAY.z + f.sz * f.d * k;
-      f.y = 0.95 * (1 - k) + R * k + 4 * f.top * k * (1 - k);
-      if (k === 1) {
-        f.b.vx = f.sx * f.v;
-        f.b.vz = f.sz * f.v;
-        this.mine.push(f.b);
-        this.fly = null;
-        this.landed = true;
-      }
-    }
-    const all = [this.small, ...this.his, ...this.mine];
+    // Subdivide so even the fastest throw can only travel a fraction of a ball per collision check.
+    const steps = Math.ceil(dt * 240);
+    for (let i = 0; i < steps && this.moving; i++) this.advance(dt / steps);
+    return this.moving;
+  }
+  advance(dt) {
+    const all = this.all;
+    this.moving = false;
     for (const b of all) {
       const v = hypot(b.vx, b.vz);
       if (!v) continue;
-      moving = true;
-      // Integrate the deceleration through the frame, including the part where the ball stops.
-      // Euler integration used to add several cm to the roll at lower frame rates.
-      const w = max(0, v - DRAG * dt) / v,
-        move = min(dt, v / DRAG) * (1 + w) / 2;
+      const w = max(0, v - DRAG * dt) / v, move = min(dt, v / DRAG) * (1 + w) / 2;
       b.x += b.vx * move;
       b.z += b.vz * move;
       b.vx *= w;
       b.vz *= w;
-      // the planks round the pitch
-      const s = PITCH.w / 2 - 0.12 - b.r;
-      if (abs(b.x - PITCH.x) > s) (b.x = PITCH.x + s * Math.sign(b.x - PITCH.x)), (b.vx *= -0.35);
-      if (b.z < PITCH.z0 + 0.12 + b.r) (b.z = PITCH.z0 + 0.12 + b.r), (b.vz *= -0.35);
+      this.moving ||= w > 0;
+      const side = PITCH.w / 2 - 0.12 - b.r;
+      if (abs(b.x) > side) (b.x = side * sign(b.x)), (b.vx *= -0.4);
+      if (abs(b.z) > 2.55) (b.z = 2.55 * sign(b.z)), (b.vz *= -0.4);
     }
-    for (let i = 0; i < all.length; i++)
-      for (let j = i + 1; j < all.length; j++) {
-        const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1e-6, o = a.r + b.r - d; // prettier-ignore
-        if (o <= 0) continue;
-        const nx = dx / d, nz = dz / d, M = a.m + b.m, v = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; // prettier-ignore
-        (a.x -= (nx * o * b.m) / M),
-          (a.z -= (nz * o * b.m) / M),
-          (b.x += (nx * o * a.m) / M),
-          (b.z += (nz * o * a.m) / M);
-        if (v <= 0) continue;
-        const q = (1.75 * v) / M;
-        (a.vx -= q * b.m * nx), (a.vz -= q * b.m * nz), (b.vx += q * a.m * nx), (b.vz += q * a.m * nz);
-        if (v > 0.25) this.hits++;
-      }
-    return moving;
-  }
-  away(b) {
-    return hypot(b.x - this.small.x, b.z - this.small.z);
-  }
-  /** the direction to the small one */
-  get to() {
-    return Math.atan2(this.small.x - PLAY.x, PLAY.z - this.small.z);
-  }
-  /** A clear lane may score. A blocked one can still knock a rival out of the circle. */
-  aim(p, a) {
-    const roll = reach(p),
-      d = roll + this.dots * DOT,
-      x = sin(a),
-      z = -cos(a),
-      dx = PLAY.x + x * d - this.small.x,
-      dz = PLAY.z + z * d - this.small.z,
-      near = hypot(dx, dz) + 0.002 < this.radius;
-    const blocks = (b) => {
-      const u = b.x - PLAY.x,
-        v = b.z - PLAY.z,
-        k = min(d, max(roll, u * x + v * z));
-      return hypot(u - x * k, v - z * k) <= b.r + R;
-    };
-    if (this.his.some(blocks)) return 'blue';
-    if (this.mine.some(blocks)) return 'red';
-    if (blocks(this.small)) return 'jack';
-    return near ? 'clear' : 'outside';
-  }
-  /** A blue ball inside the original chalk line tightens the target. */
-  get radius() {
-    return min(0.34, ...this.his.map((b) => this.away(b)));
-  }
-  /** One point per half of the circle held. Compare centres as the boules have equal radii. */
-  sides() {
-    const best = this.radius;
-    return new Set(this.mine.filter((b) => this.away(b) < best).map((b) => b.x < this.small.x ? -1 : 1));
-  }
-  points() {
-    return this.sides().size;
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z,
+        d = hypot(dx, dz) || 1e-6, overlap = a.r + b.r - d;
+      if (overlap <= 0) continue;
+      const nx = dx / d, nz = dz / d, mass = a.m + b.m, v = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+      a.x -= nx * overlap * b.m / mass;
+      a.z -= nz * overlap * b.m / mass;
+      b.x += nx * overlap * a.m / mass;
+      b.z += nz * overlap * a.m / mass;
+      if (v <= 0) continue;
+      const q = (1.84 * v) / mass;
+      a.vx -= q * b.m * nx;
+      a.vz -= q * b.m * nz;
+      b.vx += q * a.m * nx;
+      b.vz += q * a.m * nz;
+      if (v > 0.3) this.hits++, (this.contact = a);
+    }
   }
 }

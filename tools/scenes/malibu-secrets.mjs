@@ -85,42 +85,48 @@ export default async ({ page, shot, wait, log }) => {
       ok('run', await has('malibu.run'), r + ' · ' + q);
       await page.run(6); // for five seconds E means: again
     },
-    /** moves only with W and S, as an eye would: what comes low is passed high up, what comes high low down */
+    /** Timed ollies and held crouches. Re-enter with E after a wipeout. */
     async wave() {
-      await page.eval(async () => { const [x, , z] = M.H.BOARD.at; M.put(x + 0.5, 0, z + 0.6, -2.5); await M.run(0.6); }); // prettier-ignore
-      await shot('s-wave-board');
-      await page.eval(async () => { await M.tap('KeyE'), await M.run(0.9); }); // prettier-ignore
-      await shot('s-wave-0');
+      const retry = await page.eval(async () => {
+        const [x, , z] = M.H.BOARD.at;
+        M.put(x + 0.5, 0, z + 0.6, -2.5);
+        await M.run(0.6), await M.tap('KeyE');
+        const game = rip.screen.parts.hold, previous = game.api;
+        await M.run(6, () => previous.over);
+        await M.run(0.45), await M.tap('KeyE');
+        return previous.over && !previous.won && game.api !== previous;
+      });
+      ok('wave retry', retry);
       const ride = (secs) => page.eval(async (secs) => {
         const s = M.game();
         await M.run(secs, () => {
-          const q = s.list.find((q) => !q.done && s.t > q.t && s.where(q) - s.u < 7), want = !q ? 0.48 : q.high ? 0.23 : 0.74, d = want - s.h - 0.08 * s.vh; // prettier-ignore
-          M.key('KeyW', d > 0.05), M.key('KeyS', d < -0.05);
-          return rip.place.secrets.store.has('malibu.wave');
+          if (s.complete || s.fell) return true;
+          const q = s.list.find((q) => !q.done), d = s.where(q) - s.u;
+          M.key('KeyE', !q.high && d < 3.8 && !s.air);
+          M.key('KeyS', q.high && d < 5);
         });
-        M.up();
-        return `${s.t.toFixed(1)} s, past ${s.past}, ${s.u.toFixed(1)} m ahead${s.fell ? ', fell' : ''}`;
-      }, secs); // prettier-ignore
-      for (const n of [1, 2, 3]) (log('   ', await ride(n === 1 ? 2.6 : 2.5)), await shot('s-wave-' + n));
-      const r = await ride(20);
-      await page.run(0.3);
-      await shot('s-wave-won');
-      ok('wave', await has('malibu.wave'), r);
-      await page.run(2);
-      ok('wave lets go', await page.eval(() => !rip.screen.parts.hold && !rip.screen.me.pose), await page.eval(() => [rip.screen.me.x, rip.screen.me.y, rip.screen.me.z].map((v) => v.toFixed(1)).join())); // prettier-ignore
-      await shot('s-wave-after');
+        return [s.past, s.hits, s.t.toFixed(2)];
+      }, secs);
+      await ride(1.75);
+      await shot('s-wave-ollie');
+      await ride(1.6);
+      await shot('s-wave-duck');
+      const result = await ride(17);
+      await page.eval(async () => { M.up(); await M.run(1.3); });
+      ok('wave', await has('malibu.wave'), result.join(' / '));
+      ok('wave lets go', await page.eval(() => !rip.screen.parts.hold && !rip.screen.me.pose));
     },
-    /** only E, held and let go */
     async button() {
-      const r = await page.eval(async () => {
+      const loss = await page.eval(async () => {
         const [x, , z] = M.H.BOARD.at;
-        M.put(x + 0.5, 0, z + 0.6, -2.5), await M.run(0.6), await M.tap('KeyE'), await M.run(0.5);
-        const s = M.game();
-        await M.run(24, () => { const q = s.list.find((q) => !q.done && s.t > q.t && s.where(q) - s.u < 7); M.key('KeyE', s.h + 0.08 * s.vh < (!q ? 0.48 : q.high ? 0.23 : 0.74)); return s.fell || s.t >= 21.9; });
+        M.put(x + 0.5, 0, z + 0.6, -2.5);
+        await M.run(0.6), await M.tap('KeyE');
+        const api = rip.screen.parts.hold.api;
+        M.key('KeyE', true), await M.run(6, () => api.over);
         M.up(), await M.run(3);
-        return [s.t.toFixed(1), s.fell, s.past, !!rip.screen.parts.hold];
-      }); // prettier-ignore
-      ok('wave with one button', !r[1] && !r[3], JSON.stringify(r));
+        return api.over && !api.won;
+      });
+      ok('one long hold loses', loss);
     },
     /** Marisol up on her tower while there is still something to do: a wave of the hand, one line */
     async early() {
@@ -148,12 +154,11 @@ export default async ({ page, shot, wait, log }) => {
         (M.put(x + 0.5, 0, z + 0.6, -2.5), await M.run(0.6), await M.tap('KeyE'));
         const s = M.game(), fell = await M.run(22, () => s.fell); // prettier-ignore
         await M.run(0.4);
-        window.FELL = [fell, s];
         return fell;
       });
       await shot('s-wave-fell');
-      const q = await page.eval(async () => { await M.run(2); const again = !FELL[1].fell; await M.tap('Escape'), await M.run(0.6); return [again, !rip.screen?.me?.pose]; }); // prettier-ignore
-      ok('fell in and again', r < 21 && q[0] && q[1], r.toFixed(1) + ' s ' + JSON.stringify(q));
+      await page.run(3);
+      ok('idle loses and returns to shore', r < 6 && await page.eval(() => !rip.screen.parts.hold));
     },
     async east() {
       await page.eval(async () => {

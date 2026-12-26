@@ -8,8 +8,7 @@ import { CITY } from '../game/js/rip/cities/leshan/map.js';
 import { LINES } from '../game/js/rip/cities/leshan/lines.js';
 import { SIGNS } from '../game/js/rip/cities/leshan/signs.js';
 import { Y, RUN, TURN, laneZ } from '../game/js/rip/cities/leshan/plan.js';
-import { Pour, CUPS, WON, SECS } from '../game/js/rip/cities/leshan/pour.js';
-import { dice } from '../game/js/map/shape.js';
+import { Pour, WIDE, K } from '../game/js/rip/cities/leshan/pour.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
     show: process.env.SHOW,
@@ -29,39 +28,21 @@ console.log(text, Date.now() - t, 'ms', got);
 assert.deepEqual(bad, []);
 const used = new Set(outs.flatMap((o) => (o.soft || []).map((q) => q.sign).filter(Boolean)));
 console.log('signs nobody hung up:', Object.keys(SIGNS).filter((k) => !used.has(k))); // prettier-ignore
-// ---- the long pour: what one sees is what counts. Wherever the pot is tipped, tea that lands in the drawn mouth of a cup fills it, and beside the cup it does not
-const MOUTH = 0.066 * 1.55, // drawn: house.js cup(), and K in tea.js
-  THREAD = 0.0085; // half the stream
-let inside = 0;
-for (let i = 0; i < CUPS.length; i++)
-  for (let v = 0.31; v < 1; v += 0.004) {
-    const g = new Pour(5, () => 0);
-    Object.assign(g, { i, v, w: 0, wait: 0 });
-    g.step(1 / 60, false);
-    if (!g.runs) continue;
-    const d = Math.abs(g.lands - g.cup);
-    if (d < MOUTH) assert.ok(g.hit && g.fill > 0, `cup ${i}, tipped ${v.toFixed(2)}: it is seen in the cup and does not count`), inside++;
-    if (d > MOUTH + THREAD * 2 + 0.004) assert.ok(!g.hit && !g.fill, `cup ${i}, tipped ${v.toFixed(2)}: it is seen beside the cup and counts`);
-  }
-assert.ok(inside > 100, 'every cup can be hit');
-/** somebody who watches where the tea lands and how quickly that moves, sees it late by so many seconds, and thinks so far ahead */
-const pours = (late, ahead, seed = 74) => {
-  const g = new Pour(CUPS.length, dice(seed)),
-    seen = [];
-  for (let t = 0; t < SECS && !g.over; t += 1 / 60) {
-    seen.push(g.lands - g.cup);
-    const k = Math.max(1, seen.length - 1 - Math.round(late * 60)),
-      off = seen[k] ?? seen[0];
-    g.step(1 / 60, off + (off - (seen[k - 1] ?? off)) * 60 * ahead < 0);
-  }
-  return g.full;
-};
-const poured = [0.15, 0.2].flatMap((late) => [0.3, 0.45].map((ahead) => pours(late, ahead)));
-console.log('full cups of 5, seen .15 and .2 s late:', poured.join(' '));
-assert.ok(poured.every((n) => n >= WON), 'leading the cup should win the pour');
-for (let n = 1; n <= 100; n++) {
-  assert.ok(pours(0.15, 0, n * 51261) < WON, 'chasing the stream spills too much');
-  assert.ok(pours(0.15, 0.35, n * 51261) >= WON, 'anticipating the changing cup still works');
+// The cursor and the mouth share a plane. No windup, no delayed flow after lifting.
+assert.equal(WIDE, K * 0.066);
+for (const hz of [20, 60, 144]) {
+  const f = new Pour(() => 0.2);
+  f.step(1 / hz, false, 1, 0);
+  assert.ok(f.x > 0);
+  assert.equal(f.t, 0);
+  const c = f.cups[0];
+  Object.assign(f, { x: c.x, z: c.z });
+  f.step(1 / hz, true);
+  assert.ok(c.fill > 0 && f.runs && f.hit === c);
+  const fill = c.fill;
+  f.step(1 / hz, false);
+  assert.equal(c.fill, fill);
+  assert.ok(!f.runs);
 }
 // ---- the great Buddha can be climbed: three ways (the lines 'up the Buddha' above, each with three bodies), and no fall from it is a bad one
 const { place, phys } = solid(CITY),

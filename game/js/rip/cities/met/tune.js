@@ -1,5 +1,7 @@
-// PLAY IT BACK: six bars of wood. A golden mallet plays a few notes, then it is your turn: stick left and right, the button strikes.
-// Four different patterns with a shorter beat each round. The third mistake ends the round. What counts is the bar the head is seen to fall on: `struck` is written once,
+// Play the bars directly by number or touch. The gold player extends a
+// pattern, then changes it. A mistake echoes just the part still to play.
+import { numberKeys, tapPlane } from '../../roam/secrets/tap.js';
+// Four calls with a shorter beat each round. The third mistake ends the round. What counts is the bar the head is seen to fall on: `struck` is written once,
 // the picture and the count both read it. The first half is plain (tests/met-secrets.test.mjs plays it), game(L) draws it.
 import { tone } from '../kit/draw.js';
 import { U } from './plan.js';
@@ -30,13 +32,19 @@ export class Tune {
     return LONG[this.round];
   }
   /** hands: { mx, hit }. Gives what happened: [{ what: 'show' | 'right' | 'wrong' | 'round' | 'again' | 'won' | 'lost' | 'early', bar }] */
-  step(dt, { mx = 0, hit = false }) {
+  step(dt, { mx = 0, hit = false, bar: direct, dx = 0 }) {
     const out = [];
     this.t += dt;
     // the head goes to the bar one has chosen
     const s = mx > 0.5 ? 1 : mx < -0.5 ? -1 : 0;
     if (s !== this.side) (this.side = s), (this.hold = FIRST), s && (this.to = min(BARS - 1, max(0, this.to + s)));
     else if (s && (this.hold -= dt) <= 0) (this.hold += EACH), (this.to = min(BARS - 1, max(0, this.to + s)));
+    if (dx) {
+      this.mouse = (this.mouse || 0) + dx * 7;
+      const step = Math.trunc(this.mouse);
+      this.mouse -= step;
+      this.to = min(BARS - 1, max(0, this.to + step));
+    }
     const d = this.to - this.x;
     this.x += min(abs(d), GLIDE * dt) * Math.sign(d);
     if (this.over) return out;
@@ -46,8 +54,7 @@ export class Tune {
       if (this.wait > 0) return out;
       if (this.shown === this.long) {
         this.state = 'play';
-        this.right = 0;
-        this.remaining = 2 + 1.18 * this.long;
+        this.remaining = 2 + 1.18 * (this.long - this.right);
         this.side = 0;
       } else {
         out.push({ what: 'show', bar: this.notes[this.shown++] });
@@ -59,6 +66,11 @@ export class Tune {
     if (this.remaining <= 0) {
       out.push({ what: 'timeout' });
       return this.retry(out);
+    }
+    if (Number.isInteger(direct) && direct >= 0 && direct < BARS) {
+      this.to = direct;
+      this.mouse = 0;
+      hit = true;
     }
     if (!hit) return out;
     // it falls on the bar one has chosen, also when it was still on its way there
@@ -73,9 +85,10 @@ export class Tune {
       if (this.right < this.long) return out;
       if (this.round === LONG.length - 1) return (this.over = this.won = true), out.push({ what: 'won' }), out;
       this.round++;
-      this.phrase();
+      if (this.round === 2) this.phrase();
+      this.right = 0;
       out.push({ what: 'round' });
-      this.wait = 1.15;
+      this.wait = 0.88;
     } else {
       out.push({ what: 'wrong', bar });
       return this.retry(out);
@@ -91,9 +104,9 @@ export class Tune {
       return out;
     }
     out.push({ what: 'again' });
-    this.wait = 1.35;
+    this.wait = 0.84;
     this.state = 'show';
-    this.shown = 0;
+    this.shown = this.right;
     return out;
   }
 }
@@ -117,6 +130,13 @@ export function bars(L) {
         for (const v of [-l + 0.05, l - 0.07]) top([[-w + 0.02, v], [w - 0.02, v], [w - 0.02, v + 0.02], [-w + 0.02, v + 0.02]], tone(c, 0.45), 0.047); // prettier-ignore
         const flatOut = { poly: (P, q) => o.poly(P.map(([u, v, z]) => [-u, 0.047 + z, v]), { ...q, two: 1 }) };
         mot(flatOut, WHO[i], 0, -0.13, 0.24, 0, ['#fff1d6', tone(c, 0.35), DARK]);
+        // Painted key numbers stay on the bars, even as they bounce.
+        const rows = ['010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111'];
+        top([[-0.064,0.04],[0.064,0.04],[0.064,0.22],[-0.064,0.22]], DARK, 0.048);
+        for (let j = 0; j < 15; j++) if (rows[i][j] === '1') {
+          const x = (j % 3 - 1.5) * 0.028, z = 0.2 - floor(j / 3) * 0.028;
+          top([[x,z],[x + 0.029,z],[x + 0.029,z - 0.029],[x,z - 0.029]], '#fff8de', 0.05);
+        }
       }, [barX(i), Y + 0.69, Z])); // prettier-ignore
       return { g, a: 0, v: 0, no: 0 };
     });
@@ -193,32 +213,42 @@ export function game(L, luck) {
       hush = no = 0;
       let message = '', last = '';
       for (const b of list) b.lit = b.no = 0;
-      api.move('Move the mallet', 'A / D');
+      const strikes = [],
+        keys = numberKeys(api, BARS, i => strikes.push(i)),
+        tap = tapPlane(api, Y + 0.74, (x, z) => {
+          const i = Math.round((barX(0) - x) / STEP);
+          if (i < 0 || i >= BARS || abs(z - Z) > 0.48) return false;
+          strikes.push(i);
+          return true;
+        });
+      api.move('Choose bar', '1–6 or A / D');
       api.goal('Copy four patterns · 3 hearts', 'Watch the gold mallet');
-      api.score(0, '1 / 4');
+      api.score(0, '0/18');
       teach = { bar: T.notes[0], t: 9 };
       api.say(null);
       api.camera([X, Y + 2.12, Z - 1.28], [X, Y + 0.72, Z + 0.1], 46, 0.6);
       return {
         step(dt) {
           if (api.over) return;
-          for (const e of T.step(dt, api.hands)) {
+          const direct = strikes.shift();
+          const events = T.step(dt, direct == null ? api.hands : { bar: direct });
+          for (const e of events) {
             if (e.what === 'show') (teach = { bar: e.bar, t: 0 }), ring(e.bar);
             else if (e.what === 'right') {
               ring(e.bar);
-              api.score(T.points, (T.round + 1) + ' / 4');
+              api.score(T.points, T.points + '/18');
             } else if (e.what === 'wrong') ring(e.bar), (list[e.bar].no = 0.5), api.sound('late');
             else if (e.what === 'timeout') api.sound('late');
             else if (e.what === 'early') no = 0.25;
             else if (e.what === 'round') {
-              hush = 0.95;
+              hush = 0.58;
               T.done = LONG[T.round - 1];
-              message = 'New pattern · ' + T.long + ' notes';
+              message = T.round === 2 ? 'New pattern · 5 notes' : 'One more note';
               api.sound('piece', { n: T.round });
             } else if (e.what === 'again') {
-              hush = 1.2;
-              T.done = 0;
-              message = T.remaining <= 0 ? 'Out of time · watch again' : 'Missed note ' + (T.right + 1) + ' · watch again';
+              hush = 0.56;
+              T.done = T.right;
+              message = 'Listen from note ' + (T.right + 1);
             } else {
               const won = e.what === 'won';
               api.done(won, T.points, won ? (T.slips ? 'All four patterns!' : 'Perfect · all 18 notes!') : 'Out of hearts · ' + T.round + ' of 4 patterns');
@@ -234,10 +264,10 @@ export function game(L, luck) {
               : 'Watch the gold mallet';
           if (tip !== last) {
             last = tip;
-            api.goal('Copy four patterns · ' + hearts + (hearts === 1 ? ' heart' : ' hearts'), tip);
+            api.goal('Echo ' + (T.round + 1) + '/4 · ' + hearts + (hearts === 1 ? ' heart' : ' hearts'), tip);
           }
         },
-        end() { T = null; hide(); },
+        end() { keys(); tap(); T = null; hide(); },
       };
     },
   });

@@ -19,7 +19,7 @@ export default [
     kind: 'game',
     opens: ['topper', 'sailboat'],
     name: 'Close to the Little One',
-    hint: 'Roll a red into each half of the circle. Count dots past the landing ring',
+    hint: 'Knock the blues out of the chalk circle. Aim past them for power and keep the yellow jack inside',
   },
   {
     id: 'marseille.nets',

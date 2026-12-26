@@ -7,7 +7,7 @@ import { SIGNS } from '../game/js/rip/cities/timp/signs.js';
 import { TRAIL, walk } from '../game/js/rip/cities/timp/plan.js';
 import { LINES, WAYS, CAVES, SECRETS } from '../game/js/rip/cities/timp/lines.js';
 import { HIDDEN, ROAST, Roast } from '../game/js/rip/cities/timp/hidden.js';
-import { Slide, FLAGS, LIMIT, NEED } from '../game/js/rip/cities/timp/slalom.js';
+import { Slide, lane, fork, LIMIT, FINISH } from '../game/js/rip/cities/timp/slalom.js';
 import { dice } from '../game/js/map/shape.js';
 import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 const t = Date.now(),
@@ -31,68 +31,76 @@ console.log(c.got, Date.now() - t, 'ms');
 const used = new Set(outs.flatMap((o) => (o.soft || []).map((q) => q.sign).filter(Boolean)));
 console.log('signs nobody hung up:', Object.keys(SIGNS).filter((k) => !used.has(k))); // prettier-ignore
 assert.deepEqual([...bad, ...c.bad], []);
-// Make steering decisions in 160–220 ms taps. A skilled rider anticipates momentum and only
-// tucks on straights. A reactive rider points directly at the next flag and keeps W held.
-function ride(seed, hz, tap, lead = 0.16, gas = 'straights', skip = -1) {
-  const g = new Slide(dice(seed));
+// Read the visible strip a little way ahead. Pick a fresh direction in 150–250 ms taps.
+function ride(hz, tap = 0.2, lead = 0.58, fast = true, cut = true, straight = null, mistake = false) {
+  const g = new Slide();
   let air = 0;
   while (!g.done) {
-    const gap = (g.flags[g.i]?.side ?? 0) - g.side - g.turn * lead;
-    const turn = g.i === skip ? -1 : Math.abs(gap) < (lead ? tap * 1.12 : 0.2) ? 0 : Math.sign(gap);
-    const speed = gas === 'straights' ? +!turn : gas;
+    const d = g.d + lead;
+    const target = cut ? fork(d) ?? lane(d) : lane(d);
+    const offset = target - g.side;
+    const turn = straight ?? (Math.abs(offset) > tap * 0.78 ? Math.sign(offset) : 0);
+    const speed = +fast;
     const scale = Math.max(1, Math.hypot(turn, speed));
     for (let i = 0; i < Math.round(hz * tap); i++) {
-      g.step(1 / hz, turn / scale, speed / scale);
+      g.step(1 / hz, mistake && g.t > 2 && g.t < 2.23 ? -1 : turn / scale, speed / scale);
       air = Math.max(air, g.air);
     }
   }
   return { g, air };
 }
 for (const hz of [24, 30, 60, 120]) {
-  const { g, air } = ride(100, hz, 0.2);
-  assert.ok(g.won && g.made === FLAGS.length);
-  assert.ok(air > 0.5 && !g.air);
-  const missed = ride(100, hz, 0.2, 0.16, 'straights', 2).g;
-  assert.ok(missed.won && missed.made === FLAGS.length - 1 && missed.t > g.t);
-  assert.equal(ride(100, hz, 0.2, 0.16, 0).g.t, LIMIT, 'coasting costs too much time');
+  for (const cut of [false, true]) {
+    const { g, air } = ride(hz, 0.2, 0.58, true, cut, null, true);
+    assert.ok(g.won && g.fox < FINISH, 'either route wins even after a short mistake');
+    assert.ok(air > 0.5 && !g.air, 'land before the finish');
+  }
+  for (const straight of [-1, 0, 1]) assert.ok(!ride(hz, 0.2, 0, true, false, straight).g.won);
+  assert.ok(!ride(hz, 0.2, 0, false).g.won, 'coasting without tucking loses');
+  const g = new Slide();
+  g.step(1 / hz, 1, 0);
+  assert.ok(g.side > 0);
+  const previous = g.side;
+  g.step(1 / hz, -1, 0);
+  assert.ok(g.side < previous, 'reversing direction acts in the same frame');
+  g.step(LIMIT, 0, 1);
+  assert.ok(g.done && !g.won);
 }
-let skilled = 0, reactive = 0;
-for (const tap of [0.15, 0.18, 0.2, 0.22]) for (let seed = 100; seed < 124; seed++) {
-  skilled += +ride(seed, 60, tap).g.won;
-  reactive += +ride(seed, 60, tap, 0, 1).g.won;
-}
-console.log('Slalom wins out of 96 · controlled turns', skilled, 'full throttle chasing flags', reactive);
-assert.ok(skilled >= 90 && reactive < 20);
-for (const speed of [0, 1]) for (const first of [-1, 1]) for (let frames = 6; frames <= 120; frames++) {
+for (const first of [-1, 1]) for (let frames = 6; frames <= 120; frames++) {
   const g = new Slide();
   while (!g.done) {
     const direction = first * (Math.floor(g.t * 60 / frames) % 2 ? -1 : 1);
-    g.step(1 / 60, direction / Math.hypot(1, speed), speed / Math.hypot(1, speed));
+    g.step(1 / 60, direction * Math.SQRT1_2, Math.SQRT1_2);
   }
-  assert.ok(!g.won, 'alternating turns cannot clear the slalom');
+  assert.ok(!g.won, 'fixed turns cannot keep up with the fox');
 }
-// The player has to turn the skewer during each roast. A late
-// switch scorches one face, and a single timed release leaves the other raw.
-function roast(seed, hz, strategy, error) {
-  const r = dice(seed + 1000), g = new Roast(dice(seed));
-  let thresholds = [1.04, 1.04], count = 0;
-  for (let i = 0; i < 32 * hz && !g.over; i++) {
-    if (g.wait > 0) { count = 0; thresholds = [0, 1].map(() => r.in(1.04 - error, 1.04 + error)); }
-    const single = strategy === 'single', blind = typeof strategy === 'number';
-    const right = !single && (blind ? count >= strategy * hz : g.sides[0] >= thresholds[0]);
-    const hold = blind ? count < 2 * strategy * hz : strategy === 'burn' || g.sides[+right] < thresholds[+right];
-    g.step(1 / hz, hold, right ? 1 : -1);
-    count++;
+// Wait for the food, then turn it. Allow a human delay between tending
+// adjacent sticks, including when two of them are ready at once.
+function camp(seed, hz, style) {
+  const g = new Roast(dice(seed)), input = dice(seed + 35);
+  g.step(5);
+  assert.equal(g.slots[0].heat, 0);
+  assert.equal(g.act(0), 'start');
+  let next = 0, j = 0;
+  for (let i = 0; i < hz * 42 && !g.over; i++) {
+    if (i >= next) {
+      let n = -1;
+      if (style === 'watch') n = g.slots.findIndex(s => s && !s.result && s.heat >= 1.1);
+      if (style === 'mash') n = j++ % 3;
+      if (style === 'one') n = g.slots[0]?.heat >= 1.07 ? 0 : -1;
+      if (n >= 0) {
+        const result = g.act(n);
+        if (result === 'flip') assert.equal(g.slots[n].face, 1);
+        next = i + Math.ceil(input.in(0.16, 0.27) * hz);
+      }
+    }
+    g.step(1 / hz);
   }
+  assert.ok(g.over);
   return g.n >= ROAST.want;
 }
-for (const hz of [30, 60, 120]) {
-  const wins = (strategy, error = 0) => Array.from({ length: 100 }, (_, i) => roast(i * 37, hz, strategy, error)).filter(Boolean).length;
-  const skilled = wins('both', 0.08), late = wins('both', 0.22);
-  const fixed = Math.max(...Array.from({ length: 19 }, (_, i) => wins(0.6 + i * 0.08)));
-  console.log('Camp', hz, { skilled, late, fixed });
-  assert.equal(wins('single'), 0);
-  assert.equal(wins('burn'), 0);
-  assert.ok(fixed <= 6, 'a fixed flip and release cannot reliably win');
-  assert.ok(late < 15 && skilled >= 90);
+for (const hz of [20, 60, 144]) {
+  const wins = style => Array.from({length: 60}, (_, i) => camp(37 * i, hz, style)).filter(Boolean).length;
+  assert.ok(wins('watch') >= 55);
+  for (const play of ['one', 'mash', 'idle']) assert.equal(wins(play), 0);
 }

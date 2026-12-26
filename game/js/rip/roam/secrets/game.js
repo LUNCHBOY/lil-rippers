@@ -14,7 +14,7 @@ import { THREE } from '../../../render.js';
 import { secret } from '../../secrets/index.js';
 const STOP = ['no', 'Stop'],
   RETRY = ['use', 'Try again'],
-  REPLAY = 1.8,
+  REPLAY = 2.75,
   GOODBYE = 0.9; // seconds one still sees what became of it
 export class Game {
   constructor(kit, id, o) {
@@ -117,7 +117,7 @@ export class Game {
   }
   hint() {
     if (!this.api) return null;
-    if (this.bye) return !this.api.won && this.bye < REPLAY - 0.3 ? RETRY : null;
+    if (this.bye) return this.api.won ? null : RETRY;
     this.line[1] = this.text;
     return this.text ? this.line : this.api.t > 2 && this.a.device !== 'touch' ? STOP : null;
   }
@@ -127,7 +127,7 @@ export class Game {
     if (this.bye) {
       // Give the same key, pad button or thumb that just played an immediate
       // retry. A fresh press is required so a held final shot can't restart it.
-      if (!api.won && this.bye < REPLAY - 0.3 && this.a.hit) {
+      if (!api.won && this.a.hit) {
         this.quit();
         this.begin();
         return;

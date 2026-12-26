@@ -1,9 +1,10 @@
 // The snowfield challenge. Walking, jumping and sliding down the same slope outside a race stay free.
-import { FLAGS, LIMIT, NEED, START, FINISH, Slide, point } from './slalom.js';
+import { START, FINISH, Slide, point, lane, fork, half } from './slalom.js';
+import { ground, CELL } from './beds.js';
 const { sin, cos, min, max, exp, abs, round } = Math;
 const paint = (c) => ({ m: 'glow', c, s: null, two: 1 });
 function flags(out, i) {
-  const { radius } = FLAGS[i], finish = i === FLAGS.length - 1,
+  const finish = !!i, radius = finish ? 1.18 : 1.9,
     c = i % 2 ? '#146eaf' : '#de3541', cream = '#fff6d3', ink = '#32294a';
   for (const sign of [-1, 1]) {
     const x = sign * radius;
@@ -25,16 +26,65 @@ function flags(out, i) {
     }
   }
 }
-// A pair of golden chevrons points through the next opening. Keep it over the gap, never over the rider.
-function marker(out) {
-  for (const [z, w, y, c] of [[0, 0.46, 0, '#372b51'], [-0.02, 0.38, 0.06, '#ffd038']]) {
-    for (const s of [-1, 1]) {
-      out.poly([[0,y,z],[s*w,y+w*0.65,z],[s*w,y+w*1.25,z],[0,y+w*0.6,z]], paint(c));
+// Follow the terrain instead of stretching a single flat decal across the slope.
+function ribbon(out) {
+  // Match the triangle diagonals in land.js, including the steep bank at the lake.
+  const grid = new Map();
+  const height = (i, j) => {
+    const key = i * 1000 + j;
+    if (!grid.has(key)) grid.set(key, ground(i * CELL, j * CELL));
+    return grid.get(key);
+  };
+  const surface = (p) => {
+    const i = Math.floor(p.x / CELL), j = Math.floor(p.z / CELL);
+    const x = p.x / CELL - i, z = p.z / CELL - j;
+    const y = height(i, j) * (1 - max(x,z)) + height(i + 1, j + 1) * min(x,z)
+      + abs(x-z) * (x > z ? height(i + 1, j) : height(i, j + 1));
+    return max(p.y, y);
+  };
+  for (const alt of [false, true]) {
+    const start = alt ? 14.6 : 0, end = alt ? 23.3 : FINISH;
+    const slices = Math.ceil((end - start) / 0.14);
+    const band = (d, u) => {
+      const center = alt ? fork(d) ?? lane(d) : lane(d), w = alt ? 0.18 : half(d);
+      const p = point(d, center + u * w);
+      return [p.x, surface(p) + (alt ? 0.091 : 0.082), p.z];
+    };
+    for (let i = 0; i < slices; i++) {
+      const a = start + (end - start) * i / slices, b = start + (end - start) * (i + 1) / slices;
+      for (const [u, v, color] of [[-1,-0.89,'#286eb2'], [-0.89,0,'#63c9ed'], [0,0.89,'#76d3ed'], [0.89,1,'#286eb2']]) {
+        out.poly([band(a,u), band(a,v), band(b,v), band(b,u)], paint(color));
+      }
     }
   }
 }
-const steerTip = (device) => device === 'touch' ? 'Left thumb to steer' : device === 'pad' ? 'Left stick to steer' : 'Tap A / D to steer';
-const driveTip = (device) => device === 'touch' || device === 'pad' ? 'Push up on straights · ease off to turn' : 'Hold W on straights · ease off to turn';
+// A toy fox clinging to a red sled. Its pennant stays above the lip when its runners disappear.
+function sled(out) {
+  const prop = (c) => ({ m: 'prop', c, s: null });
+  const red = '#df3144', gold = '#ffb531', white = '#fff5dd', fur = '#dd6333', black = '#322337';
+  for (const s of [-1,1]) {
+    out.box([s * 0.24, 0.09, 0], [0.052, 0.16, 1.1], prop(black));
+    out.rod([s * 0.24, 0.07, 0.5], [s * 0.24, 0.24, 0.68], 0.035, prop(gold));
+  }
+  out.box([0, 0.19, 0], [0.67, 0.14, 1.11], prop(red));
+  out.box([0, 0.24, -0.5], [0.63, 0.055, 0.14], prop(gold));
+  const ball = (p, r, c) => out.ball(p, r, { ...prop(c), seg: 9, rings: 6 });
+  ball([0,0.41,0], 0.25, fur);
+  ball([0,0.69,0.1], 0.29, fur);
+  ball([0,0.62,0.29], 0.16, white);
+  ball([0,0.64,0.44], 0.05, black);
+  for (const s of [-1,1]) {
+    out.lathe([s * 0.18, 0.8, 0.09], [[0.14,0], [0.08,0.18,black], [0.01,0.31,black]], { ...prop(fur), seg: 5 });
+    ball([s * 0.145,0.7,0.336], 0.03, black);
+  }
+  out.lathe([0,0.42,0.04], [[0.21,0], [0.27,0.05], [0.24,0.12]], { ...prop(red), seg: 9 });
+  ball([0,0.43,-0.22], 0.15, fur);
+  ball([0.06,0.51,-0.32], 0.108, white);
+  out.rod([0.33,0.19,-0.39], [0.33,1.43,-0.39], 0.018, prop(black));
+  out.poly([[0.33,1.43,-0.39], [0.33,1.14,-0.39], [0.69,1.29,-0.39]], paint(red));
+}
+const steerTip = (device) => device === 'touch' ? 'Drag to carve' : device === 'pad' ? 'Stick to carve' : 'A / D carve';
+const driveTip = (device) => device === 'touch' || device === 'pad' ? 'Push up for speed' : 'Hold W for speed';
 
 export class Slalom {
   constructor(kit, o) {
@@ -43,9 +93,14 @@ export class Slalom {
     this.name = 'course';
     this.o = o;
     this.state = '';
-    this.touch = kit.offer(this.id, 'Snowfield slalom', o.from, 1.65, () => this.begin());
-    this.gates = FLAGS.map(({ x, y, z, yaw }, i) => kit.thing(flags, i, [x, y, z], yaw));
-    this.mark = kit.thing(marker, 0, [0, 0, 0]);
+    this.touch = kit.offer(this.id, 'Race the red sled', o.from, 1.65, () => this.begin());
+    this.start = kit.thing(flags, 0, START, START[3]);
+    const end = point(FINISH, 0);
+    this.line = kit.thing(flags, 1, [end.x, end.y, end.z], end.yaw);
+    this.sled = kit.thing(sled, 0, START);
+    this.track = kit.thing(ribbon, 0, [0, 0, 0]);
+    this.other = {};
+    this.foxFront = {};
     this.display();
     this.eye = {};
     this.look = {};
@@ -57,11 +112,7 @@ export class Slalom {
     const { kit, id } = this, { screen } = kit;
     if (!screen) return;
     if (this.state) this.end();
-    this.race = new Slide(Math.random);
-    this.gates.forEach((node, i) => {
-      const { x, y, z } = this.race.flags[i];
-      node?.position.set(x, y, z);
-    });
+    this.race = new Slide();
     this.state = 'set';
     this.tip[1] = 'Push off';
     this.feedback = 0;
@@ -80,18 +131,16 @@ export class Slalom {
     screen.mount(this);
     parts.hands.play(true);
     this.tally = kit.tally({
-      title: 'Snowfield slalom', goal: `Pass ${NEED} of ${FLAGS.length} gates`,
-      secs: LIMIT, best: this.best ? this.best + 's' : null, tip: driveTip(parts.hands.device),
+      title: 'Race the red sled', goal: 'Blue ice is fast · Powder slows you',
+      best: this.best ? this.best + 's' : null, tip: driveTip(parts.hands.device),
     });
     this.tally.controls(steerTip(parts.hands.device));
     this.score();
     kit.sound('ready');
   }
   score() {
-    const { made, i } = this.race;
-    this.tally.score(`${made} / ${FLAGS.length}`);
-    if (made >= NEED) this.tally.goal('Reach the finish before time runs out');
-    else if (i > made) this.tally.goal(i === FLAGS.length - 1 ? 'Get the last gate!' : 'No misses left · pass every remaining gate');
+    const g = this.race, gap = g.d - g.fox;
+    this.tally.score(abs(gap) < 0.1 ? 'Even' : `${abs(gap).toFixed(1)} m ${gap > 0 ? 'ahead' : 'behind'}`);
   }
   hands() {
     return true;
@@ -118,24 +167,17 @@ export class Slalom {
       if (this.ready && (hands.hit || abs(mx) > 0.2 || mz > 0.2)) this.state = 'run';
     }
     if (this.state === 'run') {
-      const i = g.i, made = g.made;
+      const onIce = g.grip > 0.5;
       g.step(dt, mx, mz);
       this.feedback -= dt;
-      if (g.i !== i) {
-        const pass = g.made > made, { x, y, z } = g.flags[i];
-        if (pass) {
-          this.kit.sound('gate', { n: g.made });
-          this.kit.moment.small([x, y + 0.85, z]);
-        } else {
-          this.kit.sound('late');
-          screen.parts.hands.rumble(0.22, 0.18, 120);
-        }
-        this.tally.note(pass ? `Gate ${g.i} cleared!` : 'Missed! Speed lost');
-        this.feedback = 0.65;
-        this.score();
+      if (onIce !== (g.grip > 0.5) && this.feedback <= 0) {
+        if (onIce) screen.parts.hands.rumble(0.18, 0.1, 95);
+        else this.kit.sound('gate', { n: 2 });
+        this.feedback = 0.35;
       }
-      if (this.feedback <= 0) this.tally.note(driveTip(device));
-      this.tally.time(LIMIT - g.t, LIMIT - g.t < 4);
+      this.score();
+      this.tally.goal(`${Math.ceil(FINISH - g.d)} m to finish · ${g.air ? 'Airborne' : g.grip > 0.5 ? 'Fast ice' : 'Powder slows you'}`);
+      this.tally.note(driveTip(device));
       this.display();
     }
     if (this.pose) {
@@ -148,15 +190,16 @@ export class Slalom {
   }
   display() {
     const g = this.state === 'run' || this.state === 'set' ? this.race : null;
-    this.gates.forEach((node, i) => {
-      if (node) node.visible = g ? i >= g.i && i < g.i + 3 : i === 0;
-    });
-    if (!this.mark) return;
-    const next = g && g.flags[g.i];
-    this.mark.visible = !!next;
-    if (next) {
-      this.mark.position.set(next.x, next.y + 1.15 + 0.09 * sin(g.t * 7), next.z);
-      this.mark.rotation.y = next.yaw;
+    if (this.start) this.start.visible = !g || !g.d;
+    if (this.track) this.track.visible = !!g;
+    if (this.line) this.line.visible = !!g;
+    if (!this.sled) return;
+    this.sled.visible = !!g;
+    if (g) {
+      const p = point(g.fox, 0.75, this.other);
+      this.sled.position.set(p.x, p.y + 0.075, p.z);
+      const drop = p.y - point(min(g.fox + 0.55, FINISH), 0.75, this.foxFront).y;
+      this.sled.rotation.set(Math.atan2(drop, 0.55), p.yaw, 0, 'YXZ');
     }
   }
   camera(dt) {
@@ -166,7 +209,7 @@ export class Slalom {
       yaw = 0.45 * back.yaw + 0.55 * front.yaw,
       x = 0.58 * p.x + 0.42 * (front.x - 2 * sin(yaw)),
       z = 0.58 * p.z + 0.42 * (front.z - 2 * cos(yaw)),
-      desired = max(back.y + 2.5, p.y + 3.35, START[1] + 4.8 - d);
+      desired = max(back.y + 3.1, p.y + 3.7, START[1] + 5.1 - d + min(1.5, d * 0.5));
     eye.x = x - sin(yaw) * 2.85;
     eye.z = z - cos(yaw) * 2.85;
     eye.y = dt ? eye.y + (desired - eye.y) * (1 - exp(-10 * dt)) : desired;
@@ -180,7 +223,7 @@ export class Slalom {
     this.tip[1] = 'Race again';
     this.left = 6;
     this.unmount();
-    let result = g.t >= LIMIT ? 'Time up' : `Missed ${g.i - g.made} gates`;
+    let result = `The fox won by ${(FINISH - g.d).toFixed(1)} m`;
     if (g.won) {
       const { x, y, z } = g.p;
       const seconds = round(g.t * 100) / 100;
@@ -189,10 +232,10 @@ export class Slalom {
         kit.sound('finish');
         kit.cheer('pump', 1.2);
       }
-      result = `${g.made === FLAGS.length ? 'Perfect' : 'Finished'} in ${seconds.toFixed(2)} s`;
+      result = `Won by ${(FINISH - g.fox).toFixed(1)} m · ${seconds.toFixed(2)} s`;
     } else {
-      this.tally.note(g.t >= LIMIT ? 'Push forward for speed' : 'Use short turns to steer between the flags');
-      if (g.t >= LIMIT) kit.sound('late');
+      this.tally.note('Cut back to blue ice and push forward');
+      kit.sound('late');
     }
     this.tally.end(g.won, result, g.won ? kit.store.best(id) + 's' : null);
   }

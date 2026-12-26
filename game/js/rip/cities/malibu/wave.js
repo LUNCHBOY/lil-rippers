@@ -5,7 +5,7 @@ import { HUE, tone, dice } from '../kit/draw.js';
 import { board } from './beach.js';
 import { spray } from './animals.js';
 import { SHORE, sandAt } from './ground.js';
-import { Surf, SECS, WAVES, WIPEOUT, RUSH, PAIR, FOAM, high, wall, lies, place } from './surf.js';
+import { Surf, SECS, WIPEOUT, RUSH, PAIR, FOAM, high, wall, lies, place } from './surf.js';
 import { C } from './look.js';
 const { sin, cos, PI, min, max, exp, abs } = Math,
   G = (c, o) => ({ m: 'glow', c, s: null, ...o }),
@@ -15,7 +15,7 @@ const { sin, cos, PI, min, max, exp, abs } = Math,
   OUT = -31,
   BACK = [8.9, -9.7, PI + 0.75], // where one stands afterwards: x, z, yaw
   lip = (u) => PI / 2 + 1.05 * smooth(3.6, 0.2, u) * smooth(-3, 0, u);
-const WORDS = 'Hold to climb · release to drop';
+const WORDS = 'Jump the floats';
 export const COLOURS = [HUE.cream, HUE.red, C.teal];
 /** the wall and its back. The strokes in it have edges, as everything here has */
 function water(out) {
@@ -209,8 +209,6 @@ export function wave(L, S, rest) {
       p = { x: 0, y: 0, z: 0, yaw: PI / 2, pitch: 0, roll: 0, vx: 0, vz: 0 };
     let all = 0,
       down = 0,
-      wave = 1,
-      button = false, // they ride with the one button: held it goes up, let go it goes down. With a stick or W and S it stays where one leaves it
       calm = 1;
     M.root.visible = true;
     rest.visible = false;
@@ -224,12 +222,13 @@ export function wave(L, S, rest) {
           sink = down ? min(1, down * 2.2) : 0;
         M.root.position.set(x, y, z);
         p.x = x + s.u - 1.6 * sink;
-        p.y = y + h + 0.03 - 0.9 * sink;
+        p.y = y + h + s.lift + 0.03 - 0.9 * sink;
         p.z = z + d;
         p.roll = roll + (s.shake ? 0.18 * sin(all * 26) * s.shake : 0);
         p.pitch = s.pitch;
-        M.board.position.set(s.u, h - 0.5 * sink, d);
+        M.board.position.set(s.u, h + s.lift - 0.5 * sink, d);
         M.board.rotation.set(-p.pitch + sink, PI / 2, p.roll + sink * 2, 'YXZ');
+        M.wake.visible = s.lift < 0.11;
         M.wake.position.set(s.u - 1.15, h - 0.08, d - 0.1);
         M.wake.rotation.set(0, 0, 0.9);
         M.wake.scale.set(0.5, (0.45 + 0.25 * abs(s.vh) + 0.12 * sin(all * 21)) * (1 - sink) + 0.01, 0.6);
@@ -274,16 +273,15 @@ export function wave(L, S, rest) {
       look = () => {
         const x = M.root.position.x + s.u,
           { y, z } = M.root.position;
-        Object.assign(eye, { x: x + 5.6, y: y + 1.75, z: z + 6.4 });
-        Object.assign(see, { x: x - 0.2, y: y + 1.25, z: z + 1.0 });
+        Object.assign(eye, { x: x + 3.2, y: y + 2.1, z: z + 7.3 });
+        Object.assign(see, { x: x + 1.7, y: y + 1.55, z: z + 1.0 });
       },
       begin = () => {
-        api.goal('Outrun the foam · ' + WIPEOUT + ' hits wipe you out', 'Over floats · under pelicans');
-        api.move('steer up or down', 'W / S');
+        api.goal('Ride the wave · ' + WIPEOUT + ' hits wipe you out', 'Jump floats · duck under birds');
+        api.move('duck under birds', 'S');
         api.time(SECS, () => {});
         api.score(0, '0 / ' + s.list.length);
         api.say(WORDS);
-        button = false;
       },
       ride = {
         id: 'malibu.wave',
@@ -306,12 +304,8 @@ export function wave(L, S, rest) {
         calm += (0.04 - calm) * (1 - exp(-4 * dt));
         S.calm(calm);
         if (!api.over && !down) {
-          const h = api.hands;
-          if (abs(h.mz) > 0.15) button = false;
-          else if (h.hit) button = true;
-          s.step(dt, button ? (h.held ? 1 : -1) : max(-1, min(1, h.mz)));
-          if (s.t >= 1.6) api.note(s.advice);
-          else if (wave > 1) api.note('Last wave · outrun the foam');
+          s.step(dt, api.hands);
+          api.note(s.advice);
           if (s.hit) L.play('fall', [p.x, p.y, p.z], 30, 0.5);
           // the water hisses under the board, louder the nearer the foam is
           L.hold('ride', [p.x, p.y, p.z], 30, max(0.5, min(1.3, 1.1 - s.u * 0.09)));
@@ -322,21 +316,10 @@ export function wave(L, S, rest) {
           if (s.fell) {
             down = 1e-3;
             L.play('fall', [p.x, p.y, p.z], 30, 1);
-            if (wave < WAVES) {
-              if (s.past) api.kit.store.best('malibu.wave', s.past);
-              api.note('Wipeout! One wave left');
-            } else {
-              api.note('Ride mid-wave between obstacles');
-              api.done(false, s.past, s.hits >= WIPEOUT ? 'Two hits · wipeout!' : 'Caught by the foam');
-            }
-          } else if (s.t >= SECS) api.done(true, s.past, s.hits ? 'Made it to shore!' : 'A clean ride!');
-        } else if (down && (down += dt) > 1.5 && !api.over) {
-          wave++;
-          s.start();
-          all = down = 0;
-          begin();
-        }
-        if (pose?.with) Object.assign(pose.with, { lean: s.lean, low: 0.35 + 0.35 * s.h + (s.shake ? 0.2 : 0), trim: s.vh < -0.3 ? 0.4 : 0 }); // prettier-ignore
+            api.done(false, s.past, s.reason);
+          } else if (s.complete) api.done(true, s.past, s.hits ? 'Made it to shore!' : 'A clean ride!');
+        } else if (down) down += dt;
+        if (pose?.with) Object.assign(pose.with, { lean: s.lean, low: s.h < 0.35 ? 1 : s.lift ? 0.7 : 0.35, trim: s.air ? 0.55 : 0 }); // prettier-ignore
         (lay(dt), look());
       },
       end() {

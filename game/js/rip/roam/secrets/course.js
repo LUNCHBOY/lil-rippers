@@ -24,6 +24,23 @@ const ROUTES = {
 const SPRINT = { keys: 'Shift to sprint · Space to jump', pad: 'ZL to sprint · A to jump', touch: 'Drag farther to sprint · Tap Jump' };
 const SLIDE = { keys: 'Shift to sprint · Q to slide', pad: 'ZL to sprint · B to slide', touch: 'Drag farther to sprint · Tap Slide' };
 const PADDLE = { keys: 'W paddle · A / D steer · Shift for speed', pad: 'Left stick to steer · ZL for speed', touch: 'Drag up to paddle · Left or right to steer' };
+// A spinning top rides the fastest line of this visit. Sample the player's
+// path instead of joining the gates, which would cut through walls and floors.
+const GOLD = {
+  'alley.run': 10.2, 'mexico.run': 13.5, 'orem.run': 15.6, 'malibu.run': 11.6,
+  'anatolia.run': 8.5, 'leshan.run': 14.9, 'marseille.run': 9, 'seattle.run': 21.7,
+  'met.run': 32, 'cuando.reeds': 31,
+};
+function paceTop(out) {
+  const sky = '#64eeef', white = '#fff5d4', navy = '#344884';
+  out.lathe([0, 0, 0], [[0, -0.24], [0.055, -0.18], [0.08, -0.1, sky],
+    [0.22, -0.024], [0.26, 0.03, white], [0.25, 0.09, sky], [0.1, 0.14],
+    [0.047, 0.14, navy], [0.047, 0.22], [0, 0.22]], { m: 'glow', c: navy, seg: 12, s: null });
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.094;
+    out.ball([0.19 * sin(a), 0.113, 0.19 * Math.cos(a)], 0.034, { m: 'glow', c: white, s: null, seg: 6, rings: 4 });
+  }
+}
 export class Course {
   constructor(kit, id, o) {
     Object.assign(this, { kit, id, o, i: 0, t: 0, state: '', left: 0 });
@@ -55,6 +72,11 @@ export class Course {
     screen.view.snap();
     this.i = this.t = this.still = 0;
     this.splits = [];
+    this.path = [[0, x, y, z]];
+    this.frame = 0;
+    this.gold = GOLD[this.id] ?? o.secs * 0.8;
+    if (this.record && !this.ghost) this.ghost = kit.thing(paceTop, 0, [x, y, z]);
+    if (this.ghost) this.ghost.visible = false;
     this.device = '';
     this.split = '';
     this.recovered = 0;
@@ -66,7 +88,7 @@ export class Course {
     this.tally = kit.tally({
       secs: o.secs, best: this.best ? this.best + 's' : null,
       title: secret(this.id)?.name || this.words, goal: o.tips?.[0] || this.goal,
-      tip: 'Move to start the clock',
+      tip: (this.record ? 'Race your best line' : 'Move to start') + ' · Gold ' + this.gold + 's',
     });
     this.tally.score('0 / ' + this.gates.length);
     kit.sound('ready');
@@ -117,6 +139,24 @@ export class Course {
         dy > 1.6 ? 'Gate above · Climb up' : dy < -2 ? 'Gate below · Head down' : this.split;
     this.tally.note(this.t < this.recovered ? 'Back at the last gate · +3s' : help);
   }
+  trace(p) {
+    const a = this.path.at(-1);
+    if (this.t - a[0] >= 0.05) this.path.push([this.t, p.x, p.y, p.z]);
+    const g = this.ghost, trail = this.record;
+    if (!g || !trail) return;
+    while (this.frame + 1 < trail.length && trail[this.frame + 1][0] <= this.t) this.frame++;
+    const u = trail[this.frame], v = trail[this.frame + 1];
+    // Never draw a straight line through the museum floor during recovery.
+    if (!v || v[0] - u[0] > 0.35) return void (g.visible = false);
+    const k = (this.t - u[0]) / (v[0] - u[0]);
+    const x = u[1] + (v[1] - u[1]) * k, y = u[2] + (v[2] - u[2]) * k, z = u[3] + (v[3] - u[3]) * k;
+    // A runner on the roof can be directly above the player on the crate.
+    // Only hide the top when it would actually overlap the player.
+    g.visible = hypot(x - p.x, z - p.z) > 0.6 || abs(y - p.y) > 1;
+    g.position.set(x, y + (this.ride ? 1.15 : 0.72) + sin(8 * this.t) * 0.065, z);
+    g.rotation.y = this.t * 6;
+    g.rotation.z = 0.2;
+  }
   step(dt, me, screen) {
     const { o, gates } = this;
     for (let i = 0; i < gates.length; i++) {
@@ -154,6 +194,7 @@ export class Course {
       this.recovered = this.t + 1.6;
       this.kit.sound('late');
     }
+    this.trace(p);
     this.tally.time(Math.max(0, o.secs - this.t), o.secs - this.t < 5);
     const q = gates[this.i],
       [gx, gy, gz] = q.p;
@@ -184,9 +225,15 @@ export class Course {
     const { kit } = this,
       { me } = kit.screen;
     const seconds = Math.round(this.t * 100) / 100;
-    if (!this.fastest || this.t < this.fastest.at(-1)) this.fastest = this.splits;
+    if (!this.fastest || this.t < this.fastest.at(-1)) {
+      const p = this.ride?.s || me;
+      if (this.path.at(-1)[0] < this.t) this.path.push([this.t, p.x, p.y, p.z]);
+      this.record = this.path;
+      this.fastest = this.splits;
+    }
+    const medal = seconds <= this.gold ? 'Gold' : seconds <= (this.gold + this.o.secs) / 2 ? 'Silver' : 'Bronze';
     kit.store.best(this.id, seconds, true);
-    this.tally.end(true, 'Finish · ' + seconds.toFixed(2) + 's', kit.store.best(this.id) + 's');
+    this.tally.end(true, medal + ' · ' + seconds.toFixed(2) + 's' + (medal === 'Gold' ? '' : ' · Gold at ' + this.gold + 's'), kit.store.best(this.id) + 's');
     if (!kit.won(this.id, [me.x, me.y + 0.3, me.z])) {
       kit.sound('finish');
       kit.moment.small([at[0], me.y + 1, at[2]]);
@@ -196,6 +243,7 @@ export class Course {
     else this.over();
   }
   over() {
+    if (this.ghost) this.ghost.visible = false;
     this.state = 'over';
     this.left = STAY;
   }
@@ -206,6 +254,7 @@ export class Course {
   }
   /** somebody else takes over, or the place is left */
   end() {
+    if (this.ghost) this.ghost.visible = false;
     if (this.state !== 'over') this.tally?.close();
     this.state = '';
   }

@@ -1,3 +1,4 @@
+import { numberKeys, tapPlane } from '../../roam/secrets/tap.js';
 // What the six secrets of the mountain do. The kit: docs/notes/secrets.md. Where they are: hidden.js.
 import { THREE } from '../../../render.js';
 import { lin, dice } from '../../../map/shape.js';
@@ -5,7 +6,7 @@ import { Slalom } from './descent.js';
 import { KINDS } from './nature.js';
 import { AT } from './plan.js';
 import { HIDDEN, SIT, YAW, ROAST, Roast } from './hidden.js';
-const { sin, cos, PI, max, min, exp, floor } = Math,
+const { sin, cos, PI, max, min, floor } = Math,
   fire = AT.fire.at;
 /** a clump one stops for: larger than its neighbours, in a ring of small stones */
 const clump = (out, i) => {
@@ -17,7 +18,7 @@ const clump = (out, i) => {
 // ---- the marshmallow
 const SIDES = 12,
   [RAW, CREAM, GOLD, BROWN, BLACK] = ['#fffdf8', '#fff3dc', '#ffc02e', '#7a3f26', '#2b1f2a'].map((c) => lin(c)),
-  STEPS = [[0, RAW], [ROAST.gold - 0.04, CREAM], [ROAST.gold + 0.04, GOLD], [ROAST.brown - 0.035, GOLD], [ROAST.brown + 0.035, BROWN], [ROAST.burnt - 0.05, BROWN], [ROAST.burnt, BLACK]]; // prettier-ignore
+  STEPS = [[0, RAW], [ROAST.gold - 0.04, CREAM], [ROAST.gold + 0.04, GOLD], [ROAST.brown - 0.04, GOLD], [ROAST.burnt - 0.015, BROWN], [ROAST.burnt, BLACK]]; // prettier-ignore
 /** its colour, in clear steps: white, golden, brown, black. It changes where Roast changes its mind */
 const colour = (k, o) => {
   let i = 1;
@@ -53,145 +54,144 @@ function mallow() {
     },
   };
 }
-// Two heat tracks beside the skewer. The active side has a pointed marker.
-// Build once in the plane facing the fixed camp camera.
-function gauges(root, eye, at) {
-  const group = new THREE.Group(), parts = [];
-  group.position.set(...at);
-  group.lookAt(...eye);
-  group.translateX(-0.18);
-  root.add(group);
-  function bar(x, y, w, h, color, order) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
-      color, transparent: true, depthWrite: false, depthTest: false,
-    }));
-    group.add(m);
-    parts.push(m);
-    m.position.set(x, y, 0);
-    m.renderOrder = order + 4;
-    return m;
-  }
-  const y = k => (k / ROAST.burnt - 0.5) * 0.22;
-  const faces = [-1, 1].map(sign => {
-    const x = sign * 0.155;
-    bar(x, 0, 0.043, 0.242, '#291c39', 0);
-    bar(x, 0, 0.024, 0.22, '#91695c', 1);
-    bar(x, (y(ROAST.gold) + y(ROAST.brown)) / 2, 0.036, y(ROAST.brown) - y(ROAST.gold), '#ffbd16', 2);
-    const pin = bar(x, 0, 0.05, 0.012, '#fffcee', 3),
-      mark = bar(x, -0.145, 0.022, 0.022, '#fffcee', 3);
-    mark.rotation.z = PI / 4;
-    return { pin, mark };
-  });
-  return {
-    update(g) {
-      group.visible = !g.over && g.wait <= 0;
-      faces.forEach(({ pin, mark }, i) => {
-        pin.position.y = y(min(ROAST.burnt, g.sides[i]));
-        pin.material.color.set(g.sides[i] >= ROAST.brown ? '#ff5029' : '#fffcee');
-        mark.visible = g.face === i;
-      });
+// Numbered handles, one toasted face and one white face. The heat band
+// over each skewer uses the same thresholds as the marshmallow.
+function camp(api, look) {
+  const g = new Roast(), root = api.root, [x, y, z] = fire, h = y + 0.62,
+    angle = YAW, sx = -cos(angle), sz = sin(angle), dx = sin(angle), dz = cos(angle),
+    at = (i, v, a) => [x + sx * (i - 1) * 0.32 + dx * a, h + v, z + sz * (i - 1) * 0.32 + dz * a],
+    eye = at(1, 1.38, -1.16), center = at(1, 0, -0.16), mats = [],
+    mat = color => {
+      const m = new THREE.MeshBasicMaterial({ color });
+      mats.push(m);
+      return m;
     },
-    drop() { for (const m of parts) m.material.dispose(); },
+    ink = mat('#2f2042'), gold = mat('#ffbf35'), white = mat('#fff3d5'), wood = mat('#bf7740'),
+    piece = (parent, geo, paint, p) => {
+      const m = new THREE.Mesh(geo, paint);
+      parent.add(m);
+      m.position.set(...p);
+      return m;
+    },
+    box = (parent, w, b, d, m, a, v, l) => piece(parent, new THREE.BoxGeometry(w, b, d), m, [a, v, l]);
+  api.screen.body.put(SIT[0] - dx * 0.5, SIT[1], SIT[2] - dz * 0.5, angle);
+  api.camera(eye, center, 47, 0.34);
+  const racks = g.slots.map((_, i) => {
+    const o = mallow(), stick = new THREE.Group(), label = new THREE.Group();
+    root.add(o.m, stick, label);
+    stick.position.set(...at(i, 0, -0.14));
+    stick.rotation.y = angle;
+    box(stick, 0.018, 0.018, 0.7, wood, 0, 0, -0.27);
+    box(stick, 0.085, 0.06, 0.26, ink, 0, 0, -0.53);
+    const ring = piece(stick, new THREE.TorusGeometry(0.106, 0.009, 6, 32), gold, [0, -0.062, 0]);
+    ring.rotation.x = -PI / 2;
+    label.position.set(...at(i, 0.055, -0.63));
+    label.lookAt(...at(i, 1.38, -1.16));
+    const badge = piece(label, new THREE.CircleGeometry(0.077, 24), ink, [0, 0, 0]);
+    // Compact block numerals, legible on a phone.
+    const digits = [['010','110','010','010','111'],['111','001','111','100','111'],['111','001','111','001','111']];
+    const num = mat('#fff3d5');
+    digits[i].forEach((row, r) => [...row].forEach((b, c) => {
+      if (b === '1') box(label, 0.018, 0.018, 0.002, num, (c - 1) * 0.018, (2 - r) * 0.018, 0.005);
+    }));
+    const gauge = new THREE.Group();
+    root.add(gauge);
+    gauge.position.set(...at(i, 0.11, 0.015));
+    gauge.lookAt(...at(i, 1.38, -1.16));
+    const boundary = ROAST.gold / ROAST.burnt;
+    box(gauge, 0.245, 0.055, 0.01, ink, 0, 0, 0);
+    box(gauge, 0.215, 0.027, 0.005, wood, 0, 0, 0.009);
+    box(gauge, 0.215 * (1 - boundary), 0.033, 0.005, gold, 0.1075 * boundary, 0, 0.016);
+    const pin = box(gauge, 0.014, 0.05, 0.005, white, 0, 0, 0.022);
+    const pips = [0, 1].map(j => piece(gauge, new THREE.CircleGeometry(0.018, 16), white, [(j - 0.5) * 0.054, 0.057, 0]));
+    return { o, stick, label, badge, num, ring, gauge, pin, pips };
+  });
+  api.root.userData.game = { g, look };
+  const strikes = [],
+    keys = numberKeys(api, 3, i => strikes.push(i)),
+    tap = tapPlane(api, h, (a, b) => {
+      const lane = 1 + ((a - x) * sx + (b - z) * sz) / 0.32;
+      if (lane < -0.5 || lane > 2.5) return false;
+      strikes.push(Math.round(lane));
+      return true;
+    });
+  let move = 0, again = 0, notice = 0, message = '', end = 0;
+  api.goal('Toast both sides of 5 of 7', 'Gold once to flip · twice to serve');
+  api.move('Turn / serve', '1 / 2 / 3');
+  api.say('Start roasting');
+  api.score(0, '0/5');
+  const event = (what, i) => {
+    if (!what) return;
+    notice = 0.68;
+    if (what === 'served') {
+      message = 'Served!';
+      api.score(g.n, g.n + '/5');
+      api.sound('piece', { n: min(5, g.n) });
+      api.play('mallow', fire, 9, 1);
+    } else if (what === 'burnt' || what === 'raw') {
+      message = what === 'burnt' ? 'Burnt · turn sooner' : 'Raw · wait for gold';
+      api.sound('late');
+    } else if (what === 'flip') {
+      message = 'Flipped · toast the other side';
+      api.play('mallow', fire, 9, 0.7);
+    } else message = 'Wait for gold';
+  };
+  return {
+    step(dt) {
+      if (api.over) return;
+      const { mx, hit, device } = api.hands, dir = Math.abs(mx) > 0.42 ? Math.sign(mx) : 0;
+      if (dir && (dir !== move || (again -= dt) <= 0)) {
+        g.cursor = min(2, max(0, g.cursor + dir));
+        again = 0.26;
+      }
+      move = dir;
+      if (hit && !strikes.length) strikes.push(g.cursor);
+      for (const i of strikes) event(g.act(i), i);
+      strikes.length = 0;
+      g.step(dt, event);
+      look.up = g.playing ? 0.14 : 0;
+      if (g.playing) {
+        const s = g.slots[g.cursor];
+        api.say(s?.face ? 'Serve on gold' : 'Flip on gold');
+        api.note((notice -= dt) > 0 ? message : device === 'touch' ? 'Tap a skewer on gold' : (ROAST.bag - g.done) + ' left · 2 gold sides');
+      }
+      for (const [i, r] of racks.entries()) {
+        const s = g.slots[i], selected = i === g.cursor, hot = s && s.heat >= ROAST.gold;
+        r.o.m.visible = r.stick.visible = r.label.visible = !!s;
+        r.gauge.visible = !!s && !s.result;
+        if (!s) continue;
+        r.badge.material = selected ? gold : ink;
+        r.num.color.set(selected ? '#312044' : '#fff3d5');
+        r.ring.visible = selected;
+        r.pips.forEach((m, j) => m.material = j < s.face || j === s.face && hot ? gold : white);
+        r.pin.position.x = 0.215 * (min(1, s.heat / ROAST.burnt) - 0.5);
+        const turn = min(1, s.turn / 0.22), k = s.result ? turn : 0;
+        const lift = 0.095 * sin(turn * PI);
+        r.o.m.position.set(...at(i, lift + k * 0.19, -0.14));
+        r.o.m.rotation.set(0, angle, (s.face ? turn : 0) * PI, 'YXZ');
+        r.o.m.scale.setScalar((1 - k) * 1.53);
+        r.o.paint(s.result === 'burnt' ? ROAST.burnt : min(s.heat, ROAST.brown - 0.04));
+      }
+      if (g.over && (end += dt) > 0.22) api.done(g.n >= ROAST.want, g.n, g.n + ' served · ' + (g.done - g.n) + ' missed');
+    },
+    end() {
+      keys(); tap();
+      look.up = 0;
+      for (const r of racks) r.o.drop();
+      for (const m of mats) m.dispose();
+    },
   };
 }
-const SECS = 32,
-  BIG = 1.25; // so much larger than a real one, for the eye
-/** look: what the flames shall do, read by life.js */
 export function hidden(L, look) {
   L.climb('timp.summit', HIDDEN['timp.summit']);
   L.secrets.list.push(new Slalom(L.secrets, HIDDEN['timp.slide']));
   L.gather('timp.meadow', { ...HIDDEN['timp.meadow'], draw: clump });
   L.find('timp.tent', { ...HIDDEN['timp.tent'], words: 'Look into the tent', act: () => L.play('leaves', HIDDEN['timp.tent'].at, 9, 0.8) });
   L.find('timp.hut', { ...HIDDEN['timp.hut'], words: 'Look inside', act: () => L.play('cups', HIDDEN['timp.hut'].at, 9, 0.7) });
-  // Hold: into the heat. Let go: out of it, as golden as it looks. A high fire is a hot one. Seven in the bag, and five golden ones and it is yours
   L.game('timp.camp', {
     ...HIDDEN['timp.camp'],
-    words: 'Roast a marshmallow',
+    words: 'Roast marshmallows',
     show: [fire[0], 1.0, fire[2]],
-    start(api) {
-      const w = { low: 0, turn: 0, bare: true };
-      const back = 0.24; // so far that the marshmallow hangs beside the flame and not in it
-      api.screen.body.put(SIT[0] - sin(YAW) * back, SIT[1], SIT[2] - cos(YAW) * back, YAW);
-      const d = api.pose('roast', { with: w }),
-        u = [sin(YAW), cos(YAW)],
-        // the lens looks down on it from the side, close, so that nothing is before the marshmallow
-        side = [u[1], -u[0]],
-        tip = new THREE.Vector3(SIT[0] + u[0] * (1.1 - back), 0.5, SIT[2] + u[1] * (1.1 - back)),
-        on = [tip.x + u[0] * 0.06, 0.47, tip.z + u[1] * 0.06],
-        a = mallow(),
-        g = new Roast(Math.random, api.kit.store.has('timp.camp')),
-        // what is still in the bag lies on a board over the stones, and behind it what has become of the others
-        plate = (i, row) => [tip.x - side[0] * (0.36 + 0.17 * row) + u[0] * (0.2 - 0.13 * i), 0.43, tip.z - side[1] * (0.36 + 0.17 * row) + u[1] * (0.2 - 0.13 * i)], // prettier-ignore
-        board = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 1.06), new THREE.MeshBasicMaterial({ color: '#a5714d' })),
-        lay = (k, i, row) => { const m = mallow(); m.paint(k); m.m.position.set(...plate(i, row)); m.m.rotation.set(PI / 2, 0, i); api.root.add(m.m); return m; }, // prettier-ignore
-        bag = Array.from({ length: g.left }, (_, i) => lay(0, i, 0)),
-        made = [];
-      const eye = [on[0] - u[0] * 0.42 + side[0] * 0.78, 1.28, on[2] - u[1] * 0.42 + side[1] * 0.78],
-        center = [on[0] - side[0] * 0.12, on[1], on[2] - side[1] * 0.12],
-        meter = gauges(api.root, eye, center);
-      api.camera(eye, center, 44, 0.6);
-      board.position.set(tip.x - side[0] * 0.45 - u[0] * 0.19, 0.345, tip.z - side[1] * 0.45 - u[1] * 0.19);
-      board.rotation.y = YAW;
-      api.root.add(board);
-      api.root.add(a.m);
-      let was = '',
-        left = g.left;
-      api.root.userData.game = { look, g }; // for tools/scenes/timp-secrets.mjs
-      const result = { white: 'One side still raw', brown: 'Too dark · turn sooner', burnt: 'Burnt · switch sides', golden: 'Golden!' },
-        finish = () => api.done(g.n >= ROAST.want, g.n, g.n === ROAST.bag ? 'Perfect batch!' :
-          g.n >= ROAST.want ? 'Ready to share!' : g.n + ' golden · need ' + ROAST.want);
-      api.goal('Roast 5 of 7 · Both sides in gold', 'Hold over fire · turn halfway');
-      api.move('Turn left / right', 'A / D');
-      api.score(0, '0 / ' + (g.replay ? ROAST.bag : ROAST.want));
-      api.time(SECS, finish);
-      api.say('Hold to roast');
-      a.paint(0);
-      return {
-        step(dt) {
-          const H = api.hands,
-            free = g.wait <= 0;
-          w.low += ((H.held && free ? 0.5 : 0) - w.low) * (1 - exp(-14 * dt));
-          w.turn += (g.face * PI - w.turn) * (1 - exp(-14 * dt));
-          // a hot fire is a high one
-          look.up = 0.75 * min(1, max(0, (g.heat - ROAST.slow) / (ROAST.fast - ROAST.slow)));
-          if (d?.at) d.at('tip', tip);
-          const is = api.over ? '' : g.step(dt, H.held, H.mx);
-          meter.update(g);
-          if (free) a.paint(g.sides[g.face]);
-          if (is) {
-            was = is;
-            made.push(lay(g.k, made.length, 1));
-            made.at(-1).m.visible = false;
-            api.note(result[is]);
-            api.say(is === 'burnt' ? 'Release for the next one' : 'Next marshmallow…');
-            if (is !== 'burnt') api.play('mallow', fire, 9, is === 'golden' ? 1 : 0.6);
-            if (is === 'golden') api.score(g.n, g.n + ' / ' + (g.replay ? ROAST.bag : ROAST.want)), api.sound('piece', { n: g.n });
-            else api.sound('late'), is === 'burnt' && api.play('wings', fire, 9, 0.8);
-          }
-          if (g.left < left) (left = g.left), (bag[left].m.visible = false); // the next one comes out of the bag
-          if (g.wait < 0.55) for (const q of made) q.m.visible = true;
-          if (g.over && !api.over) finish();
-          else if (!api.over && !g.over && g.wait <= 0) {
-            api.say(!H.held ? 'Hold to roast' : g.is === 'brown' ? 'Overdone · release' : 'Release when both gold');
-            api.note((g.left + 1) + ' left · ' + (g.face ? 'Right' : 'Left') + (H.held ? ' side heating' : ' side ready'));
-          }
-          const burnt = g.wait > 0 && was === 'burnt';
-          // where the stick ends. A golden one hops off, a black one shakes
-          const k = g.wait > 0 ? min(1, (1 - g.wait) * (burnt ? 1.2 : 2.6)) ** (burnt ? 4 : 1) : 0; // prettier-ignore
-          a.m.position.set(tip.x, tip.y + 0.55 * k * (1.6 - k), tip.z);
-          a.m.rotation.set(0, YAW, burnt ? 0.3 * sin(api.t * 40) : w.turn, 'YXZ');
-          a.m.scale.setScalar(BIG * max(0.01, 1 - k * k));
-          a.m.visible = !g.over;
-          look.burnt = burnt ? tip : null;
-        },
-        end() {
-          look.up = 0;
-          look.burnt = null;
-          for (const q of [a, ...bag, ...made]) q.drop();
-          meter.drop();
-          board.geometry.dispose(), board.material.dispose();
-        },
-      };
-    },
+    start: api => camp(api, look),
   });
 }

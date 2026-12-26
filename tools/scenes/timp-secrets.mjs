@@ -71,26 +71,27 @@ export default async ({ page, shot, wait, log }) => {
         await M.run(0.7);
       });
       await shot('s-start');
-      // Ignore all gates. A retry should be offered, right back at the top.
-      await page.eval(async () => { await M.tap('KeyE'); await M.run(4.8); });
+      // Ignore the ice. A retry should be offered right back at the top.
+      await page.eval(async () => { await M.tap('KeyE'); await M.run(9.65); });
       ok('slide missed', !(await has('timp.slide')) && (await page.eval(() => rip.screen.parts.hold?.state === 'over')));
       await shot('s-missed');
       await page.eval(async () => { await M.tap('KeyE'); await M.run(0.5); });
-      // Pick a new direction only every 200 ms. Anticipate the slide and tuck on straights.
+      // Replay the same timed cuts with each device. No inspection of slope, player or physics.
       await page.eval(() => {
+        M.cuts = '----D-D--AAAAD-DDD-A--------D-AAAA-D-D-DD-';
         M.carve = () => {
-          const g = rip.screen.parts.hold?.race;
-          if (!g || g.done) return null;
-          const gap = (g.flags[g.i]?.side ?? 0) - g.side - 0.16 * g.turn;
-          return Math.abs(gap) < 0.224 ? 0 : Math.sign(gap);
+          const key = M.cuts[M.turn++];
+          return key ? (key === 'A' ? -1 : key === 'D' ? 1 : 0) : null;
         };
+        M.turn = 0;
       });
       for (const n of [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]) {
         const done = await page.eval(async () => {
           for (let i = 0; i < 5; i++) {
             const turn = M.carve();
             if (turn === null) return true;
-            M.key(turn ? (turn > 0 ? 'KeyD' : 'KeyA') : 'KeyW', true);
+            M.key('KeyW', true);
+            if (turn) M.key(turn > 0 ? 'KeyD' : 'KeyA', true);
             await M.run(0.2);
             M.up();
           }
@@ -119,11 +120,12 @@ export default async ({ page, shot, wait, log }) => {
               pad.buttons[2].pressed = false;
             }
             await M.run(0.5);
+            M.turn = 0;
             for (let i = 0; i < 50; i++) {
               const turn = M.carve();
               if (turn === null) break;
-              if (device === 'touch') touch('pointermove', 120 + turn * 60, window, turn ? 280 : 220);
-              else { pad.axes[0] = turn; pad.axes[1] = turn ? 0 : -1; }
+              if (device === 'touch') touch('pointermove', 120 + turn * 42, window, turn ? 238 : 220);
+              else { pad.axes[0] = turn; pad.axes[1] = -1; }
               await M.run(0.2);
             }
             return document.querySelector('.round.won')?.textContent;
@@ -148,23 +150,27 @@ export default async ({ page, shot, wait, log }) => {
     async camp() {
       await page.eval(async () => { M.put(...M.H.SIT, M.H.YAW); await M.run(0.5); await M.tap('KeyE'); await M.run(1.2); });
       await shot('s-camp');
-      // each of its colours once, as it is drawn while it is held
-      for (const [k, name] of [[0.6, 'white'], [1.05, 'golden'], [1.29, 'brown'], [1.42, 'burnt']]) {
-        await page.eval((k) => M.run(9, () => (M.key('KeyE', true), M.game().g.k >= k)), k);
-        await shot('s-camp-' + name);
-      }
-      // from the start again, and now with an eye on the colour
-      await page.eval(async () => { M.up(); await M.run(50, () => !rip.screen.parts.hold); M.put(...M.H.SIT, M.H.YAW); await M.run(6); await M.tap('KeyE'); await M.run(1.2); }); // prettier-ignore
-      // Turn as the left pin reaches the band. Release when the right pin joins it.
       const r = await page.eval(async () => {
         const { g } = M.game();
-        const t = await M.run(36, () => {
-          M.key('KeyD', g.wait <= 0 && g.sides[0] >= 1.03);
-          M.key('KeyE', g.wait <= 0 && g.sides[1] < 1.03);
-          return rip.place.secrets.store.has('timp.camp');
+        M.up();
+        await M.tap('KeyE');
+        const t = await M.run(35, () => {
+          const hit = g.slots.findIndex(s => s && !s.result && s.heat > 1.09);
+          for (let i = 0; i < 3; i++) M.key('Digit' + (i + 1), i === hit);
+          return g.done >= 2;
         });
         M.up();
-        return t.toFixed(1) + ' s';
+        return t;
+      });
+      await shot('s-camp-turn');
+      await page.eval(async () => {
+        const { g } = M.game();
+        await M.run(30, () => {
+          const hit = g.slots.findIndex(s => s && !s.result && s.heat > 1.09);
+          for (let i = 0; i < 3; i++) M.key('Digit' + (i + 1), i === hit);
+          return g.over;
+        });
+        M.up();
       });
       await page.run(0.3);
       await shot('s-camp-2');

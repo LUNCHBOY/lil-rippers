@@ -1,69 +1,58 @@
-// The long pour in numbers: how far the pot is tipped, where the tea lands, how full the cup is. Pure, runs in node; what one sees of it: tea.js
-const { min, max, abs, sin } = Math;
-export const SECS = 28,
+// The teahouse turntable. The spout aims at the plane of the four cup rims.
+// Movement and flow use the same frame as the landing mark. Releasing always shuts off the stream.
+const { sin, cos, hypot, min, max, PI } = Math;
+export const SECS = 16,
   WON = 4,
-  FROM = 0.3, // tipped so far, and it runs
-  WIDE = 0.106, // half the drawn mouth (.102) plus half the stream
-  FULL = 2.5,
-  SPILL = 1.25; // seconds beside it, then it is wiped up and the next one comes
-/** where the cups stand, along the table, and how far they are pushed to and fro */
-export const CUPS = [
-  [0.02, 0.08, 1.6],
-  [-0.13, 0.12, 1.85],
-  [0.1, 0.16, 1.65],
-  [-0.075, 0.18, 1.95],
-  [0.035, 0.215, 1.75],
-];
+  K = 1.4,
+  WIDE = K * 0.066,
+  SPILL = 1.85,
+  FULL = 1.45,
+  RADIUS = 0.225;
 export class Pour {
-  constructor(target = CUPS.length, rnd = Math.random) {
-    this.target = target;
-    this.phases = CUPS.map(() => rnd() * Math.PI * 2);
-    this.v = 0; // how far it is tipped, 0..1
-    this.w = 0;
-    this.i = 0;
-    this.t = 0;
-    this.fill = 0;
-    this.lost = 0;
-    this.full = 0;
-    this.wait = 0.5; // a new cup is put down
-    this.runs = this.hit = false;
-    this.done = [];
+  constructor(random = Math.random) {
+    this.x = 0;
+    this.z = 0;
+    this.angle = -PI / 2;
+    this.spin = random() > 0.5 ? 1 : -1;
+    this.full = this.lost = this.t = 0;
+    this.runs = false;
+    this.cups = Array.from({ length: WON }, (_, i) => ({ i, fill: 0, lip: 0 }));
+    this.position();
+  }
+  position() {
+    this.cups.forEach((c) => {
+      const a = this.angle + c.i * PI / 2;
+      c.x = cos(a) * RADIUS;
+      c.z = sin(a) * RADIUS;
+    });
   }
   get over() {
-    const spilled = this.done.length - this.full;
-    return this.full >= this.target || spilled > CUPS.length - WON || this.i >= CUPS.length;
+    return this.full === WON || this.lost >= SPILL || this.t >= SECS;
   }
-  /** where the tea lands, from the middle of the table */
-  get lands() {
-    return -0.52 + (1.06 * (this.v - FROM)) / (1 - FROM);
-  }
-  get cup() {
-    const i = min(this.i, CUPS.length - 1),
-      [x, to, pace] = CUPS[i];
-    return x + to * sin(this.phases[i] + this.t * pace);
-  }
-  /** what: 'full', 'lost' or '' */
-  step(dt, held) {
-    this.w += ((held ? 1.5 : -1.7) - this.w * 2.4) * dt;
-    this.v += this.w * dt;
-    if (this.v < 0) (this.v = 0), (this.w = max(0, this.w));
-    if (this.v > 1) (this.v = 1), (this.w = min(0, this.w));
-    this.runs = this.v > FROM;
-    this.hit = false;
-    if (this.over) return '';
-    if ((this.wait -= dt) > 0) return '';
+  // The first pour starts a gentle rotation. As the cups fill, the remaining ones sweep by faster.
+  step(dt, held, x = 0, z = 0, dx = 0, dz = 0) {
+    if (this.over) return;
+    this.x = max(-0.35, min(0.35, this.x + 0.62 * x * dt + 0.55 * dx));
+    this.z = max(-0.35, min(0.35, this.z + 0.62 * z * dt + 0.55 * dz));
+    this.runs = held;
+    if (!held && !this.t) return;
     this.t += dt;
-    if (!this.runs) return '';
-    this.hit = abs(this.lands - this.cup) < WIDE;
-    if (this.hit) this.fill += dt / FULL;
-    else this.lost += dt;
-    if (this.fill < 1 && this.lost < SPILL) return '';
-    const what = this.fill >= 1 ? 'full' : 'lost';
-    if (what === 'full') this.full++;
-    this.done.push(this.fill >= 1);
-    this.i++;
-    this.t = this.fill = this.lost = 0;
-    this.wait = 0.75;
-    return what;
+    this.angle += this.spin * (0.56 + 0.23 * this.full) * dt;
+    this.position();
+    this.hit = held && this.cups.find(c => hypot(c.x - this.x, c.z - this.z) <= WIDE);
+    if (!held) return;
+    const c = this.hit;
+    if (c && c.fill < 1) {
+      c.fill = min(1, c.fill + dt / FULL);
+      if (c.fill === 1) {
+        this.full++;
+        c.lip = 0.2; // a moment to lift off the brim
+        return 'full';
+      }
+    } else if (c && c.lip > 0) c.lip -= dt;
+    else {
+      this.lost += dt;
+      return 'spill';
+    }
   }
 }

@@ -4,6 +4,7 @@
 import { F } from './plan.js';
 import { THREE } from '../../render.js';
 import { Out } from '../../map/shape.js';
+import { hand as throwingHand } from './hand.js';
 import { Sounds } from './sound.js';
 import { HIGH, MARBLES, SOCK, sock } from './hidden.js';
 const { sin, cos, min, max, abs, hypot, PI } = Math;
@@ -101,9 +102,31 @@ export class Life {
     }
     return this.knit;
   }
+  // The exact hand and sleeve of the selected character. Put the wrist
+  // below the sock and swing the palm through, even on back-to-back shots.
+  tossHand(root, actor, pose) {
+    const arm = throwingHand(actor, draw => {
+      const g = new THREE.Group(), out = new Out({ id: 'cuff', at: [0, 0, 0], surf: 'soft' });
+      draw(out);
+      this.house.build(g, 'cuff', [out], false);
+      return g;
+    });
+    const palm = new THREE.Vector3(), aim = new THREE.Vector3();
+    root.add(arm.root);
+    const draw = (side, age) => {
+      const kick = Math.max(0, 1 - age / 0.29), spring = sin(PI * kick);
+      pose.at('R', palm);
+      arm.behind(palm, 0.65 - 0.24 * spring);
+      arm.root.quaternion.copy(this.app.cam.quaternion);
+      arm.root.position.set(SOCK.from[0] - 0.24 * side, SOCK.from[1] + 0.84 + 0.09 * spring, SOCK.from[2] + 0.69 + 0.1 * spring)
+        .sub(aim.copy(palm).applyQuaternion(arm.root.quaternion));
+    };
+    draw.free = arm.free;
+    return draw;
+  }
   /** Aiming ring at rim height, plus the rise and fall of the throw. No hit prediction. */
   arc(root, x, y, z) {
-    const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.023, 8, 6), new THREE.MeshBasicMaterial({color: '#fff5cc'}), 10),
+    const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.015, 8, 6), new THREE.MeshBasicMaterial({color: '#fff5cc'}), 4),
       m = new THREE.Matrix4(), point = {},
       ring = (a, b, color, renderOrder) => {
         const mesh = new THREE.Mesh(new THREE.RingGeometry(a, b, 36).rotateX(-PI / 2),
@@ -112,8 +135,8 @@ export class Life {
         root.add(mesh);
         return mesh;
       },
-      border = ring(0.052, 0.12, '#331f4c', 3),
-      aim = ring(0.069, 0.105, '#ffcf40', 4);
+      border = ring(0.064, 0.104, '#331f4c', 3),
+      aim = ring(0.074, 0.094, '#ffcf40', 4);
     // The basket rides a little red dolly between two stops on the mat.
     const dolly = new THREE.Group(),
       frame = new THREE.MeshBasicMaterial({ color: '#cd453b' }),
@@ -134,14 +157,13 @@ export class Life {
     root.add(dots);
     const draw = (toss) => {
       dolly.position.set(x - toss.basket, y, z + toss.dist);
-      border.visible = aim.visible = dots.visible = !toss.fly;
-      if (toss.fly) return;
-      const to = toss.held ? toss.aim : toss.dist;
-      aim.position.set(x - toss.side, y + toss.rim, z + to);
+      border.visible = aim.visible = dots.visible = !toss.closed && !!toss.left && !toss.over;
+      if (!aim.visible) return;
+      aim.position.set(x - toss.side, y + toss.rim, z + toss.dist);
       border.position.copy(aim.position);
       for (let i = 0; i < dots.count; i++) {
-        toss.point(point, toss.air * (i + 1) / 11, toss.hand, to, toss.side, toss.air);
-        dots.setMatrixAt(i, m.makeTranslation(x - point.z, y + point.y, z + point.x));
+        toss.point(point, toss.side, toss.air * (i + 1) / 14);
+        dots.setMatrixAt(i, m.makeTranslation(x - point.x, y + point.y, z + point.z));
       }
       dots.instanceMatrix.needsUpdate = true;
     };

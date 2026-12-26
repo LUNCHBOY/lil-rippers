@@ -1,192 +1,118 @@
 // Timing cues and scoring that can be verified without drawing the games.
 import assert from 'node:assert/strict';
 import { dice } from '../game/js/map/shape.js';
-import { ALL, WIN, Toss } from '../game/js/rip/home/hidden.js';
-import { Hop, SECS as HOP_LIMIT, MISSES, middle } from '../game/js/rip/cities/mexico/hop.js';
-import { Dust, SECS as DIG_LIMIT, FREE, NX } from '../game/js/rip/cities/orem/dust.js';
-import { cadence, MOST, NEED, STONES, skips, steer, tilt } from '../game/js/rip/cities/seattle/skip.js';
-import { Field, FILL, DOT, reach } from '../game/js/rip/cities/marseille/field.js';
-import { PLAY } from '../game/js/rip/cities/marseille/hidden.js';
+import { ALL, Toss } from '../game/js/rip/home/hidden.js';
+import { Hop, AIR } from '../game/js/rip/cities/mexico/hop.js';
+import { Dust, FREE, NX, CLAY } from '../game/js/rip/cities/orem/dust.js';
+import { Run, NEED } from '../game/js/rip/cities/seattle/skip.js';
+import { Field, BASE, BLUES } from '../game/js/rip/cities/marseille/field.js';
 
-// The guide and the actual throw meet the rim at the same point for every arm height.
-// A basket that rolls underneath a short or wide sock later cannot score it.
-for (const hz of [20, 60]) for (const height of [0.62, 1.16]) {
-  const g = new Toss(), weights = new Set();
-  for (let i = 0; i < ALL; i++) {
-    weights.add(g.weight);
-    g.press(true);
-    while (g.aim < g.dist - 0.03) g.step(1 / hz);
-    const miss = i % 3 === 2;
-    g.side = -0.77 * Math.cos(g.phase + g.air * g.speed) + (miss ? 0.21 : 0);
-    const point = g.point({}, g.air, g.hand, g.aim, g.side, g.air);
-    assert.ok(Math.abs(point.y - g.rim) < 1e-6);
-    const before = g.inside;
-    g.press(false);
-    g.go(0.3, height, 0.28);
-    assert.equal(g.fly.to, point.x);
-    assert.ok(Math.abs(g.fly.side - point.z) < 1e-8);
-    for (let j = 0; j < hz * 2 && g.fly; j++) g.step(1 / hz);
-    assert.equal(g.inside, before + (miss ? 0 : 1));
-  }
-  assert.equal(weights.size, 3);
+// A throw moves on its first frame. A second tap is independent of the first,
+// even when two socks would cross the rim during the same coarse update.
+for (const hz of [20, 30, 60, 144]) {
+  const g = new Toss(), dt = 1 / hz;
+  g.side = -0.38;
+  const shot = g.press();
+  g.step(dt);
+  assert.equal(shot.age, dt);
+  g.steer(1, dt);
+  assert.ok(g.side > shot.side);
+  const second = g.press();
+  assert.ok(second && g.pending === 2);
+  g.steer(1, 0.5);
+  const at = {};
+  g.point(at, shot.side, g.air);
+  assert.ok(Math.abs(at.x - shot.side) < 1e-7 && Math.abs(at.y - g.rim) < 1e-7);
+  for (let j = 0; j < hz; j++) g.step(dt);
+  assert.equal(g.pending, 0);
+  assert.equal(g.inside, 2);
+  assert.equal(g.streak, 2);
+  assert.equal(g.left, ALL - 2);
+  g.closed = true;
+  assert.ok(g.over && !g.press());
 }
-// Repeating a timed throw with no steering fails even for the best cadence.
-for (let ticks = 1; ticks <= 180; ticks++) {
-  const g = new Toss();
-  for (let i = 0; i < ALL; i++) {
-    g.press(true);
-    g.step(ticks / 60);
-    if (!g.press(false)) break;
-    while (g.fly) g.step(1 / 30);
-  }
-  assert.ok(g.inside < WIN, 'fixed sock wind-up at ' + ticks);
+// Hit tests are evaluated at the instant a sock reaches the rim, including
+// when the first rebound happens in the same frame.
+for (const side of [0.77, 0.56, 0, -0.77]) {
+  const scores = [20, 60, 144].map(hz => {
+    const g = new Toss();
+    g.step(1.13);
+    g.side = side;
+    g.press();
+    for (let i = 0; i < hz; i++) g.step(1 / hz);
+    return g.inside;
+  });
+  assert.deepEqual(scores, Array(3).fill(side === 0.77 ? 1 : 0));
 }
 
-// Every throw of Mateo's stones leaves room for a perfect round.
-const random = dice(124);
-for (let n = 0; n < 120; n++) {
-  const h = new Hop(random);
-  for (let i = 0; i < 60 * HOP_LIMIT && !h.over; i++) {
-    h.press(true);
-    h.step(1 / 60);
-    if (h.foot !== null && Math.abs(h.foot - middle(h.next)) < 0.04) h.press(false);
-  }
-  assert.ok(h.won);
-  assert.equal(h.score, 32);
-  assert.equal(h.miss, 0);
-}
-// Releasing as soon as the foot enters the square completes the crossings, but misses the stripe.
-let chase = 0, aim = 0;
-for (let n = 0; n < 80; n++) for (const careful of [false, true]) {
-  const h = new Hop(dice(n + 500)), noise = dice(n + 66);
-  let offset = noise() * 0.24 - 0.12;
-  for (let i = 0; i < 60 * HOP_LIMIT && !h.over && !h.lost; i++) {
-    h.press(true);
-    h.step(1 / 60);
-    if (h.good && (!careful || (h.foot - middle(h.next)) * h.way >= offset)) {
-      h.press(false);
-      offset = noise() * 0.24 - 0.12;
-    }
-  }
-  if (h.won) careful ? aim++ : chase++;
-}
-console.log('Hopscotch wins out of 80 · entering yellow', chase, 'aiming at the stripe', aim);
-assert.ok(!chase && aim > 70);
-for (let ticks = 7; ticks <= 180; ticks++) {
-  const h = new Hop(random);
-  for (let i = 0; i < 20 && !h.lost && !h.over; i++) {
-    h.press(true);
-    h.step(ticks / 60);
-    h.press(false);
-    h.step(0.4);
-    h.step(0.8);
-  }
-  assert.ok(h.lost);
-}
+// A short direction tap during a hop is buffered, and backsteps restore flowers.
 {
   const h = new Hop();
-  h.press(true);
-  h.step(0.4);
-  h.press(false);
-  h.step(0.4);
-  assert.equal(h.score, 2);
-  for (let i = 0; i < MISSES; i++) {
-    assert.equal(h.at, 0);
-    h.press(true);
-    h.step(1.3);
-    h.press(false);
-    assert.equal(h.step(0.4), 'miss');
-    h.step(0.8);
-    assert.equal(h.score, 2);
-  }
-  assert.ok(h.lost);
-  assert.ok(!h.press(true));
+  assert.equal(h.step(0.01, 1, 0), 'hop');
+  h.step(0.02, 0, 1);
+  h.step(AIR, 0, 0);
+  h.step(0.01, 0, 0);
+  h.step(AIR, 0, 0);
+  assert.equal(h.at, 7);
+  assert.equal(h.collected, 2);
+  h.step(AIR, 0, 0, true);
+  assert.equal(h.at, 3);
+  assert.equal(h.collected, 1);
+  assert.ok(!h.open(2), 'cannot step back over the used trail');
 }
 
-// A dark patch locates a real bone, but it still takes work to earn the points.
-for (const which of [0, 1, 2])
-  for (const turn of [-1, 1]) {
-    const d = new Dust(which, turn),
-      k = d.sand.findIndex((s) => s < 1);
-    assert.ok(k >= 0 && d.sand[k] > FREE && d.bone[k]);
-    assert.equal(d.score, 0);
-    d.brush(...d.mid(k % NX, Math.floor(k / NX)), 0.05);
-    assert.equal(d.score, 0, 'a tap cannot clear a patch');
-    d.brush(...d.mid(k % NX, Math.floor(k / NX)), 0.32);
-    assert.ok(d.score > 0);
+// Match the tool to the material. One continuous rake pass makes one scratch,
+// regardless of frame rate. Moving the brush over dry sand does not excavate it.
+for (const which of [0, 1, 2]) for (const turn of [-1, 1]) {
+  const d = new Dust(which, turn);
+  const k = d.sand.findIndex((s) => s < 1);
+  const p = d.mid(k % NX, Math.floor(k / NX));
+  d.stroke(...p, ...p, false);
+  assert.ok(d.sand[k] > CLAY);
+  d.stroke(...p, ...p, true);
+  assert.ok(d.sand[k] <= CLAY && d.sand[k] >= FREE);
+  d.stroke(...p, ...p, false);
+  assert.ok(d.sand[k] < FREE && d.free > 0);
+  for (let j = 0; j < 60; j++) d.stroke(...p, ...p, true);
+  assert.equal(d.marks.length, 1);
+  for (let j = 0; j < 2; j++) {
+    d.stroke(...p, ...p, false);
+    d.stroke(...p, ...p, true);
   }
-{
-  const d = new Dust(1);
-  for (let i = 0; i < 60 && !d.sore; i++) d.brush(-0.32, 0.14, 1 / 60);
-  assert.ok(d.sore > 0);
-  d.lift(0.1);
-  assert.equal(d.sore, 0);
-  assert.ok(!d.marks.length);
+  assert.ok(d.lost);
 }
 
-// Keyboard-speed rows on every layout, once holding the button down and once lifting on red.
-for (const which of [0, 1, 2])
-  for (const turn of [-1, 1])
-    for (const lift of [true, false]) {
-      const d = new Dust(which, turn);
-      for (let i = 0; i < 30 * DIG_LIMIT && !d.won && !d.lost; i++) {
-        const u = (i / 30) * 0.62 / 1.2,
-          row = Math.floor(u) % 5,
-          x = (row % 2 ? 1 - 2 * (u % 1) : 2 * (u % 1) - 1) * 0.6,
-          z = (row / 4 - 0.5) * 0.52;
-        if (lift && d.bare(x, z)) d.lift(1 / 30);
-        else d.brush(x, z, 1 / 30);
-      }
-      assert.ok(!d.won, 'sweeping rows cannot beat the clock, even lifting on every red cue');
-    }
-
-// Even with perfect timing a tilted wrist cannot qualify. A flat stone still misses 150 ms after peak.
-for (let i = 0; i < 100; i++) {
-  const round = cadence(dice(12131 * (i + 1)));
-  for (let n = 0; n < STONES; n++) {
-    const stone = round(n);
-    assert.equal(skips(stone.back, stone, -tilt(stone.back, stone)), MOST);
-    assert.ok(skips(stone.back + 0.15, stone, -tilt(stone.back + 0.15, stone)) < NEED);
-    for (let t = 0; t < 5; t += 1 / 60) assert.ok(skips(t, stone) < NEED);
-    for (const hz of [20, 60]) {
-      let roll = 0, t = 0;
-      while (t < stone.back - 0.025) {
-        const off = tilt(t, stone, roll);
-        roll = steer(roll, Math.abs(off) > 0.03 ? Math.sign(off) : 0, 1 / hz);
-        t += 1 / hz;
-      }
-      assert.ok(skips(t, stone, roll) >= NEED);
-    }
+// Aiming through a blue instead of at it, and steering toward the double ripples, reward different choices.
+const match = (seed, power, noise) => {
+  const f = new Field(dice(seed)), rnd = dice(seed + 29);
+  for (const b of [f.his[2], f.his[0], f.his[1]]) {
+    if (f.over) break;
+    const k = 1 + power / Math.hypot(b.x, b.z - BASE);
+    f.x = b.x * k + noise * (rnd() * 2 - 1);
+    f.z = BASE + (b.z - BASE) * k + noise * (rnd() * 2 - 1);
+    f.throw();
+    while (f.step(1 / 30));
   }
-}
-
-// Same pitch for each strategy. Judge the runout, steer to an unoccupied half and release on a 60 Hz key frame.
-// Blind variants get the same information, but either repeat a key input or release late.
-const match = (style, i) => {
-  const f = new Field(dice(i * 16991));
-  let locked;
-  for (let n = 0; n < 3 && f.points() < 2; n++) {
-    const d = Math.hypot(f.small.x - PLAY.x, PLAY.z - f.small.z);
-    let shot;
-    for (const gap of [0.09, 0, 0.15, -0.1, 0.22]) for (const offset of [0.035, -0.035, 0.026, -0.026, 0.046, -0.046]) {
-      if (shot || f.sides().has(Math.sign(offset))) continue;
-      const a = Math.round((f.to + offset) * 60 / 0.35) * 0.35 / 60,
-        p = Math.round((d - gap - f.dots * DOT - reach(0)) / (reach(1) - reach(0)) * 60 * FILL) / (60 * FILL);
-      if (f.aim(p, a) === 'clear') shot = [p, a];
-    }
-    let [p, a] = shot || [(d - f.dots * DOT - reach(0)) / (reach(1) - reach(0)), f.to + (f.sides().has(1) ? -0.03 : 0.03)];
-    if (style === 'late') p += 0.15 / FILL;
-    if (style === 'gold') p += f.dots * DOT / (reach(1) - reach(0));
-    if (style === 'same') a = locked ??= a;
-    if (style === 'fixed') p = locked ??= p;
-    f.throw(Math.min(1, p), a);
-    while (f.step(1 / 20));
-  }
-  return f.points() === 2;
+  return !f.out && f.points() === BLUES;
 };
-const wins = {};
-for (const style of ['skilled', 'late', 'gold', 'same', 'fixed'])
-  wins[style] = Array.from({ length: 100 }, (_, i) => match(style, i + 1)).filter(Boolean).length;
-console.log('Boules wins per 100', wins);
-assert.ok(wins.skilled >= 95 && Math.max(wins.late, wins.gold, wins.same, wins.fixed) < 15);
+const wins = { through: 0, short: 0, blind: 0 };
+for (let i = 1; i <= 100; i++) {
+  wins.through += match(i * 87191, 1.33, 0.09);
+  wins.short += match(i * 87191, 0, 0);
+  for (const mode of ['gold', 'white', 'blind']) {
+    const g = new Run(dice(i * 89231)),
+      route = g.rings.filter(r => mode === 'white' ? r.value === 1 : r.value === 2 || !g.rings.some(b => b.d === r.d && b.value === 2));
+    g.step(1 / 60, 0, true);
+    let index = 0;
+    for (let k = 0; k < 700 && !g.over; k++) {
+      const r = route[index], off = r.x - g.x, tap = r.d - g.d < 0.08;
+      g.step(1 / 60, mode === 'blind' || Math.abs(off) < 0.06 ? 0 : Math.sign(off), mode === 'blind' ? k % 57 === 0 : tap);
+      if (tap && mode !== 'blind') index++;
+    }
+    if (mode === 'blind') wins.blind += g.score >= NEED;
+    else assert.equal(g.score, mode === 'gold' ? 11 : 8);
+  }
+}
+console.log('Wins per 100: boules through/short and blind stone taps', wins);
+assert.ok(wins.through > 90 && !wins.short && !wins.blind);
 console.log('Precision games passed');

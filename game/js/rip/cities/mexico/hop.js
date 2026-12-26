@@ -1,131 +1,67 @@
-// Mateo's hopscotch, the rules only. Pure: runs in node (tests/city-mexico.test.mjs).
-// Six rows lie one behind the other, then the half round at the end. Hold, and a chalk foot slides away from you; let go, and you hop to where
-// it is. Keep the whole sole in yellow and land its centre on the green stripe for a precision point.
-//
-//   const h = new Hop();   h.press(true | false);   h.step(dt) -> null | 'hop' | 'land' | 'home' | 'miss' | 'over'
-//   h.at     where you stand, in rows: -1 before the first, 6 the half round. In the air it runs from row to row      h.up  0..1 of a hop
-//   h.foot   where the chalk foot is, or null      h.next   the row you want      h.good   let go now and you are in it
-//   BOX, SOLE, middle, half   how large the coloured row and the foot are: the picture is drawn with them, and the rule goes by them
-export const LAST = 6,
-  MISSES = 3,
-  TARGET = 10,
-  CENTER = 0.125,
-  SECS = 26,
-  TRIPS = [[1, [2]], [-1, [4, 1]], [1, [0, 3]]], // prettier-ignore
-  AIR = 0.38, // seconds a hop takes
-  FIRST = 0.2, // rows from you: there the foot begins
-  REACH = 3.1, // rows. Then the foot comes back
-  TAP = 0.1; // seconds. Shorter is no hop yet
-export const ROW = 0.46, // metres. stands.js draws it so
-  SOLE = 0.095, // metres from the middle of the foot to its toes
-  BOX = 0.42; // metres, the colour in a row
-/** the coloured row n as it is drawn, in rows: its middle, and from there to its edge. Both ends are lower */
-export const middle = (n) => (n === LAST ? LAST + 0.09 / ROW : n),
-  half = (n) => (n === LAST || n < 0 ? 0.17 : BOX / 2) / ROW;
-const { abs, min, round } = Math;
+// Mateo's chalk trails. Each flower can only be picked once, so the way back to the flag
+// has to be planned. There is no timer. A backstep replaces whatever the last hop picked.
+export const COLS = 4, ROWS = 5, CELL = 0.76, AIR = 0.22;
+export const PLANS = [
+  [[10, 11, 12], 16], [[9, 15, 19], 18], [[14, 16, 17], 18], [[12, 15, 19], 16],
+  [[9, 13, 17], 16], [[16, 17, 19], 18], [[9, 18, 19], 16], [[14, 15, 19], 18],
+];
+export const col = (i) => i % COLS, row = (i) => Math.floor(i / COLS);
+const dir = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < 0.34 ? 0 :
+  Math.abs(z) >= Math.abs(x) ? Math.sign(z) * COLS : Math.sign(x);
+
 export class Hop {
-  constructor(random) {
-    // A fresh toss for each crossing. Always leave safe chalk between two stones.
-    this.layout = random
-      ? [[1 + Math.floor(random() * 4)], [3 + Math.floor(random() * 3), Math.floor(random() * 2)], [Math.floor(random() * 2), 3 + Math.floor(random() * 3)]]
-      : TRIPS.map(([, stones]) => stones);
-    // The pace changes between hops, never in the middle of one. A miss keeps the same pace for practice.
-    this.paces = Array.from({ length: 16 }, (_, i) => [1.62, 2.1, 2.68][random ? Math.floor(random() * 3) : (i + 1) % 3]);
-    this.trip = 0;
-    this.at = -1;
-    this.right = 0; // how many hops went well
-    this.centered = 0;
-    this.miss = 0;
-    this.lost = false;
-    this.foot = null;
-    this.held = 0;
+  constructor(plan = 0, mirror = false) {
+    const [blocked, end] = PLANS[plan], tile = (k) => mirror ? k + COLS - 1 - 2 * col(k) : k;
+    this.pools = blocked.map(tile);
+    this.end = tile(end);
+    this.path = [tile(2)];
+    this.flowers = COLS * ROWS - this.pools.length - 2;
+    this.undos = 0;
     this.fly = null;
-    this.rest = 0;
-    this.over = false;
+    this.pending = this.direction = this.repeat = 0;
   }
-  get way() {
-    return TRIPS[min(this.trip, TRIPS.length - 1)][0];
+  get at() { return this.path.at(-1); }
+  get collected() { return Math.min(this.path.length - 1, this.flowers); }
+  get won() { return this.at === this.end && !this.fly; }
+  get score() { return Math.max(1, this.flowers * 10 - this.undos * 3); }
+  open(k) {
+    return k >= 0 && k < COLS * ROWS && Math.abs(col(k) - col(this.at)) + Math.abs(row(k) - row(this.at)) === 1 &&
+      !this.pools.includes(k) && !this.path.includes(k) && (k !== this.end || this.collected === this.flowers);
   }
-  get stones() {
-    return this.layout[min(this.trip, this.layout.length - 1)];
+  get stuck() {
+    return !this.won && !this.fly && ![-COLS, -1, 1, COLS].some((d) => this.open(this.at + d));
   }
-  get score() {
-    return this.right + this.centered;
-  }
-  /** the row a good hop ends in */
-  get next() {
-    let r = round(this.at) + this.way;
-    while (this.stones.includes(r)) r += this.way;
-    return r;
-  }
-  get speed() {
-    return this.paces[this.right] + this.trip * 0.22;
-  }
-  get good() {
-    return this.foot !== null && abs(this.foot - middle(this.next)) < half(this.next) - SOLE / ROW;
-  }
-  get won() {
-    return this.over && this.centered >= TARGET;
-  }
-  press(on) {
-    if (this.over || this.lost || this.fly || this.rest > 0) return false;
-    if (on) return (this.foot ??= this.at + this.way * FIRST), true;
-    if (this.foot === null) return false;
-    if (this.held < TAP) return (this.foot = null), (this.held = 0), false;
-    const to = this.foot,
-      ok = this.good;
-    const off = (to - middle(this.next)) * this.way;
-    this.fly = { from: this.at, to: ok ? this.next : to, t: 0, ok, off };
-    this.foot = null;
-    this.held = 0;
-    return true;
-  }
-  get up() {
-    return this.fly ? min(1, this.fly.t / AIR) : 0;
-  }
-  step(dt) {
-    if (this.over || this.lost) return null;
-    if (this.rest > 0) {
-      if ((this.rest -= dt) <= 0 && this.back) (this.at = this.back.at), (this.back = null);
-      return null;
+  // A tap takes effect immediately. During a hop keep the latest tap for landing.
+  step(dt, x, z, undo = false) {
+    if (this.won) return;
+    const d = undo ? 'undo' : dir(x, z);
+    this.repeat -= dt;
+    if (d && (d !== this.direction || this.repeat <= 0)) {
+      this.pending = d;
+      this.repeat = d === this.direction ? 0.29 : 0.39;
     }
+    this.direction = d;
+    let event;
+    if (!this.fly && this.pending) {
+      const back = this.pending === 'undo', from = this.at, to = back ? this.path.at(-2) : from + this.pending;
+      this.pending = 0;
+      if (back ? to !== undefined : this.open(to)) {
+        this.fly = { from, to, back, t: 0 };
+        event = 'hop';
+      } else if (to === this.end) return 'locked';
+      else return 'edge';
+    }
+    if (!this.fly) return event;
     const f = this.fly;
-    if (f) {
-      const first = !f.t;
-      f.t += dt;
-      this.at = f.from + (f.to - f.from) * this.up;
-      if (f.t < AIR) return first ? 'hop' : null;
-      this.fly = null;
-      if (!f.ok) {
-        // Return to the last safe square. It cannot earn a second point.
-        this.miss++;
-        this.lost = this.miss === MISSES;
-        this.rest = 0.7;
-        this.back = { at: f.from };
-        this.result = f.off < 0 ? 'Too short' : 'Too far';
-        return 'miss';
-      }
-      this.right++;
-      const center = abs(f.off) <= CENTER;
-      this.result = center ? 'Centered!' : f.off < 0 ? 'A little short' : 'A little long';
-      if (center) this.centered++;
-      if (this.centered + this.paces.length - this.right < TARGET) {
-        this.lost = true;
-        return 'miss';
-      }
-      const end = this.way > 0 ? LAST : -1;
-      if (this.at !== end) return 'land';
-      this.trip++;
-      this.rest = 0.55;
-      return this.trip === TRIPS.length ? ((this.over = true), 'over') : 'home';
+    f.t = Math.min(1, f.t + dt / AIR);
+    if (f.t < 1) return event;
+    this.fly = null;
+    if (f.back) {
+      this.path.pop();
+      this.undos++;
+      return 'undo';
     }
-    if (this.foot !== null) {
-      // away from you, and when it is as far as anybody hops, back again
-      this.held += dt;
-      const L = REACH - FIRST,
-        k = (this.held * this.speed) % (2 * L);
-      this.foot = this.at + this.way * (FIRST + (k < L ? k : 2 * L - k));
-    }
-    return null;
+    this.path.push(f.to);
+    return this.won ? 'finish' : 'pick';
   }
 }

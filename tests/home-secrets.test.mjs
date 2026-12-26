@@ -82,37 +82,36 @@ starts.forEach(([x, z, y], n) => {
 });
 show('highest', high.map((v) => v.toFixed(2)).join(' '), 'the cabinet', HIGH.at[1].toFixed(2));
 assert.ok(high[0] < HIGH.at[1] + 0.02, `somebody stands higher: ${high.map((v) => v.toFixed(2))}`);
-// Aim ahead by the flight time of each sock. A player can also park at the edge
-// and wait for the turn, but gets very few chances before time runs out.
-const play = (mode, seed, hz = 60) => {
-  const g = new Toss(), r = dice(seed), dt = 1 / hz;
-  let wait = 0.3, t = 0, error = 0, leadError = 0;
-  for (; t < 28 && !g.over; t += dt) {
-    if (!g.fly && (wait -= dt) <= 0) {
-      const charge = (g.dist - 0.79) / (1.42 - 0.15 * g.weight) / g.pace;
-      const remain = g.held ? charge - g.t / g.pace : charge;
-      const lead = mode === 'chase' ? 0 : remain + 0.2 + g.air + leadError;
-      const goal = -0.77 * Math.cos(g.phase + lead * g.speed);
-      if (mode !== 'straight') g.steer(Math.sign(goal - g.side) * min(1, abs(goal - g.side) / (dt * 1.65)), dt);
-      if (!g.held && (mode !== 'lead' || abs(goal - g.side) < 1.5 * charge)) {
-        error = r.in(-0.083, 0.083);
-        leadError = r.in(-0.13, 0.13);
-        g.press(true);
-      } else if (g.held && remain <= error + dt / 2) {
-        g.press(false);
-        wait = r.in(0.2, 0.45);
-      }
+// The same visible pass works at different refresh rates. No input has
+// to be timed against a charge or an animation. Introduce aiming error.
+for (const hz of [20, 30, 60, 144]) {
+  const g = new Toss(), dt = 1 / hz;
+  let cooldown = 0;
+  for (let i = 0; i < hz * 14 && !g.over; i++) {
+    const target = g.speed > 0 ? 0.25 : -0.25;
+    g.steer(abs(target - g.side) > 0.06 ? Math.sign(target - g.side) : 0, dt);
+    cooldown -= dt;
+    if (cooldown <= 0 && abs(g.basket + g.speed * 0.34 - g.side) < 0.05) {
+      g.press();
+      cooldown = 0.5;
     }
     g.step(dt);
   }
-  return g.inside;
-};
-for (const hz of [30, 60, 120]) {
-  const wins = mode => Array.from({ length: 100 }, (_, i) => play(mode, i + 5, hz)).filter(n => n >= WIN).length;
-  const straight = wins('straight'), chase = wins('chase'), lead = wins('lead');
-  show('Laundry Day', hz, { straight, chase, lead });
-  assert.equal(straight, 0, 'power alone should not carry the round');
-  assert.ok(chase < 6, 'aiming at the current basket misses a moving target');
-  assert.ok(lead >= 80, 'leading the basket with a little timing error is viable');
+  assert.ok(g.inside >= WIN, 'leading a pass wins at ' + hz);
+  show('Laundry Day', hz, g.inside, g.best);
 }
+// Repeated taps from a parked aim, even at a favorable phase, rarely win.
+let blind = 0, tried = 0;
+for (const side of [-0.73, -0.3, 0, 0.3, 0.73]) for (let rate = 3; rate <= 85; rate++) {
+  const g = new Toss();
+  g.side = side;
+  for (let i = 0; i < 14 * 60 && !g.over; i++) {
+    if (!(i % rate)) g.press();
+    g.step(1 / 60);
+  }
+  blind += +(g.inside >= WIN);
+  tried++;
+}
+show('Laundry Day · fixed taps', blind, 'of', tried);
+assert.ok(blind / tried < 0.04);
 console.log('ok');

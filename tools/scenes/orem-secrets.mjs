@@ -27,7 +27,7 @@ export default async ({ page, shot, wait, log }) => {
     await wait(500);
   };
   await come();
-  if (part.includes('secrets')) {
+  if (part.includes('secrets') || part.includes('dig')) {
     const P = await page.eval(async () => {
       const p = await import('/js/rip/cities/orem/places.js'), { G, BENCHES } = await import('/js/rip/cities/orem/plan.js'); // prettier-ignore
       return {
@@ -38,6 +38,7 @@ export default async ({ page, shot, wait, log }) => {
         dig: G.at('bones', -1.95, -0.95),
       };
     });
+    if (part.includes('secrets')) {
     // ---- the mitten
     await page.run(2);
     await at(P.MITTEN[0] - 0.05, P.MITTEN[2] + 1.0, Math.PI);
@@ -103,41 +104,68 @@ export default async ({ page, shot, wait, log }) => {
     );
     await shot('run-there');
     await page.run(7);
-    // ---- the dig: once with a rough hand, once by somebody who looks
-    for (const care of [0, 1]) {
-      await at(P.dig[0], P.dig[2] - 0.1, 0, 0.1);
-      await page.run(0.6);
-      if (!care) await shot('dig-0');
+    }
+    await at(P.dig[0], P.dig[2] - 0.1, 0, 0.1);
+    await page.run(0.5);
+    await tap('KeyE');
+    await page.run(0.6);
+    if (!await page.eval(() => rip.screen.parts.hold?.id === 'orem.dig')) {
       await tap('KeyE');
-      await page.run(0.9);
-      if (!care) await shot('dig-1');
-      const r = await page.eval(async (care) => {
-        const now = rip.scene.getObjectByName('the dig').userData.now, down = {}, t0 = performance.now(); // prettier-ignore
-        const key = (c, d) => { if (!!down[c] !== d) (down[c] = d), dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, bubbles: true })); }; // prettier-ignore
-        let i = 0;
-        for (; i < 60 * 46; i++) {
-          const [D, x, z] = now();
-          if (D.won || D.lost) break;
-          if (care) {
-            let q = null, m = 9;
-            for (let k = 0; k < D.bone.length; k++) if (D.bone[k] && D.sand[k] >= 0.3) { const [u, v] = D.mid(k % 32, (k / 32) | 0), l = Math.hypot(u - x, v - z); if (l < m) (m = l), (q = [u, v]); } // prettier-ignore
-            if (!q) break;
-            key('KeyD', q[0] - x > 0.02), key('KeyA', x - q[0] > 0.02), key('KeyS', q[1] - z > 0.02), key('KeyW', z - q[1] > 0.02);
-            key('KeyE', m < 0.055 && D.sore < 0.08 && !D.bare(x, z) && D.pressure < 0.85);
-          } else key('KeyE', true), key('KeyD', x < 0), key('KeyA', x > 0.05);
-          rip.step(1 / 60);
-          if (i === 240 && care) window.HALF = rip.R.r.domElement.toDataURL('image/jpeg', 0.8);
-          if (i % 30 === 29) await new Promise((r) => setTimeout(r));
+      await page.run(0.6);
+    }
+    await shot('dig-0');
+    // Scrape one spot and run out the clock. Retry from the round, then sweep the actual outline.
+    await tap('KeyE');
+    await page.run((await page.eval(() => rip.scene.getObjectByName('the dig').userData.now()[0].limit)) + 0.35);
+    await shot('dig-lost');
+    ok('single scrape loses', await page.eval(() => !!document.querySelector('.round') && !!rip.screen.parts.hold?.bye));
+    await tap('KeyE');
+    await page.run(0.6);
+    await shot('dig-1');
+    const r = await page.eval(async () => {
+      const now = rip.scene.getObjectByName('the dig').userData.now, down = {};
+      const key = (code, on) => {
+        if (!!down[code] === on) return;
+        down[code] = on;
+        dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true }));
+      };
+      const strokes = [
+        { rake: [[-0.49,0.06],[0,0],[0.46,-0.11],[0.46,0.12],[0.1,0]],
+          brush: [[0.48,-0.2],[0.16,-0.02],[0.46,0],[0.14,0],[0.44,0.2],[0.12,0],[0.02,-0.04],[-0.5,0.02],[-0.47,0.11],[0.13,0.04]] },
+        { rake: [[-0.38,0.15],[-0.1,0.12],[0.12,0.02],[0.43,-0.26]],
+          brush: [[0.1,-0.02],[-0.18,0.09],[-0.41,0.12],[-0.4,0.21],[-0.14,0.16],[0.11,0.08],[0.32,-0.12]] },
+        { rake: [[-0.45,0.04],[0,-0.09],[0.47,0.04],[0.44,-0.11],[0,-0.19],[-0.36,-0.12]],
+          brush: [[-0.4,0.1],[-0.33,-0.14],[-0.16,-0.2],[-0.19,0.04],[0.02,0],[0.09,-0.24],[0.3,-0.2],[0.23,0.04],[0.44,0.1],[0.51,-0.14],[0.44,0.11],[0,0],[-0.43,0.1]] },
+      ];
+      const [D] = now();
+      // Fit the three silhouettes to the dark pixels in the top layer.
+      const { Dust } = await import('/js/rip/cities/orem/dust.js');
+      let shape, side;
+      for (let k = 0; k < 3; k++) for (const t of [-1, 1]) {
+        const surface = new Dust(k, t).sand;
+        if (D.sand.every((v, i) => (v < 1) === (surface[i] < 1))) shape = k, side = t;
+      }
+      window.traceTool = async (tool) => {
+        let frames = 0;
+        key('KeyE', tool === 'rake');
+        for (const [u, v] of strokes[shape][tool]) {
+          while (!D.won && !D.lost && frames++ < 14 * 60) {
+            const [, x, z] = now(), a = u * side - x, b = v - z;
+            key('KeyD', a > 0.015); key('KeyA', a < -0.015); key('KeyS', b > 0.015); key('KeyW', b < -0.015);
+            if (Math.max(Math.abs(a), Math.abs(b)) <= 0.015) break;
+            rip.step(1 / 60);
+            if (frames % 24 === 0) await new Promise((r) => setTimeout(r));
+          }
         }
         for (const k in down) key(k, false);
-        const [D] = now();
-        return { secs: +(i / 60).toFixed(1), won: D.won, lost: D.lost, free: +D.free.toFixed(2), marks: D.marks.length, ms: Math.round(performance.now() - t0) };
-      }, care); // prettier-ignore
-      await page.run(0.2);
-      await shot(care ? 'dig-won' : 'dig-lost');
-      await page.run(2.2);
-      ok(care ? 'dig' : 'dig, too rough', care ? await has('orem.dig') : r.lost, JSON.stringify(r));
-    }
+        return { shape, side, frames, free: D.free, scratches: D.marks.length };
+      };
+      return traceTool('rake');
+    });
+    await shot('dig-raked');
+    const q = await page.eval(() => traceTool('brush'));
+    await shot('dig-won');
+    ok('dig after retry', await has('orem.dig'), JSON.stringify([r, q]));
     await shot('after');
     log('all six:', await page.eval(() => Object.keys(rip.save.data.finds).join(' ')));
   }

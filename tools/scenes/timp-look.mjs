@@ -10,7 +10,7 @@ export const arrive = async (page, log, id = 'timp') => {
     if (!rip.save.data.rippers.length) rip.save.first('p04', { core: 'cat', name: 'Biscuit' });
     // a ticket: without one you are there as a guest, and nothing is written down
     rip.save.data.tour = { v: 1, at: id, cities: { [id]: { been: 1, found: 0, done: 0, beat: {} } } };
-    void rip.go('roam', { at: id });
+    await rip.go('roam', { at: id });
   }, id);
   for (let i = 0; i < 200 && !(await page.eval(() => !!rip.screen?.me)); i++) await page.run(0.05), await new Promise((r) => setTimeout(r, 20)); // prettier-ignore
   const a = Date.now() - t,
