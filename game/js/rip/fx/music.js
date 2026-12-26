@@ -7,9 +7,8 @@ export function resumeAt(name, elapsed, duration) {
   const bar = 240 / tempos[name];
   return (tempos[name] ? Math.ceil(elapsed / bar) * bar : elapsed) % duration;
 }
-// These five have no track of their own yet
-export const regionTrack = (place) =>
-  CITIES.includes(place) && !'timp leshan cuando marseille seattle'.includes(place) ? place : 'cruise';
+// Every city has a track of its own, audio/<id>.mp3; the house and the alley share one
+export const regionTrack = (place) => (CITIES.includes(place) && place !== 'met' ? place : 'cruise');
 
 // A new match draws once. Keep the last draw out of the next bag's first slot.
 export class Rotation {

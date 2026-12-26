@@ -17,7 +17,7 @@ for (let round = 0; round < 50; round++) {
 }
 
 for (const place of ['home', 'alley', undefined]) assert.equal(regionTrack(place), 'cruise');
-const own = CITIES.filter((city) => existsSync(new URL('../game/audio/' + city + '.mp3', import.meta.url)));
+const own = 'mexico orem malibu anatolia timp leshan cuando marseille seattle'.split(' ');
 for (const city of CITIES) assert.equal(regionTrack(city), own.includes(city) ? city : 'cruise');
 for (const id of ['cruise', ...own, ...battles]) {
   assert.ok(statSync(new URL('../game/audio/' + id + '.mp3', import.meta.url)).size > 0);
