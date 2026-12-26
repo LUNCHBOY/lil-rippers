@@ -168,11 +168,6 @@
 :where(.tpass) .finds canvas,:where(.tpass) .finds .beast svg{display:block;width:6.2em;height:6.2em;margin:0 auto}:where(.tpass) .finds .gift svg{display:block;width:5.4em;height:5.4em;margin:.5em auto .3em}:where(.tpass) .gift.dark svg{filter:grayscale(1) sepia(.35) contrast(.45) brightness(1.28);opacity:.7}
 /* the alley: no stamp, everybody larger */
 .tpage.alley .six{grid-template-columns:repeat(4,1fr);gap:.8em 0;margin-top:.4em}.tpage.alley .photo{margin-left:3em}.tpage.alley .who{width:7.6em}.tpage.alley .who .face{width:6.4em;height:6.4em}
-.tpage.alley .errands{margin:1em 0 1.3em;padding:.8em 1.1em;background:#fffaf0;box-shadow:.3em .4em 0 #ead3c3;transform:rotate(-1deg);color:#483965}
-.tpage.alley .errands>b{font:400 1.8em/1.2 var(--show);color:#267567}
-.tpage.alley .errands>div{display:grid;grid-template-columns:5em 1fr;gap:.4em;align-items:center;border-top:.1em dashed #e6cbb4;padding:.27em 0;font:600 1.35em/1.15 var(--text)}
-.tpage.alley .errands>div>b{color:#ac3943}
-.townmarks>i.task{width:2.5rem;height:2.5rem;left:-1.25rem;top:-2.5rem}
 /* its secrets are not there yet */
 .tpage.quiet{display:grid;place-content:center;justify-items:center;gap:1.4em}.tpage.quiet svg{width:9em;height:9em;opacity:.45}.tpage.quiet p{margin:0;font-size:1.8em;color:#75658f}
 /* right: six small things that are hidden, and the one who is better than everybody */
@@ -268,6 +263,5 @@ body:has(.townpips:not([hidden])) .stats.edge:not(:has(.round)){top:51px}
 .townsay{position:absolute;left:50%;top:clamp(1rem,5vh,3.4rem);transform:translateX(-50%);display:grid;justify-items:center;animation:tsay .32s var(--in);transition:opacity .26s}.townsay.off{opacity:0}
 @keyframes tsay{from{transform:translate(-50%,-5rem);opacity:0}}
 .townsay .nm{padding:.45em 1.3em .55em .85em;font-size:2.1rem;line-height:1;color:var(--cream);--s:var(--slab-ink)}
-.townsay.errand{width:min(90vw,34rem);text-align:center;pointer-events:none}.townsay.errand .nm{font-size:clamp(1rem,4vw,1.65rem);white-space:normal}
 .townsay :is(canvas,svg){width:9rem;height:9rem;margin-bottom:-1rem}
 .calm :is(.townpips svg,.townmarks svg,.townsay){animation:none!important}

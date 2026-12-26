@@ -102,7 +102,9 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
       r.see.hidden = !f.watch;
       r.to.hidden = !!f.watch || !!f.here;
       r.li.classList.toggle('gone', !!f.away);
-      r.to.disabled = r.ask.disabled = !!f.away;
+      r.to.disabled = !!f.away || f.locked;
+      r.to.textContent = f.locked ? 'City locked' : 'Go to them';
+      r.ask.disabled = !!f.away;
       if (list.children[i] !== r.li) list.insertBefore(r.li, list.children[i] || null);
     });
     const none = all.length === 0;

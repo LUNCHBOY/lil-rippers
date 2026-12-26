@@ -15,15 +15,3 @@ export const KIND = {
   gather: pen('M8 21H40L36 43H12ZM12 21C14 3 34 3 36 21M17 27L18 37M24 27V37M31 27L30 37'), // a basket
   find: pen('M20 6A14 14 0 1 0 20.100 6M30 30L43 43M13 17C14 13 17 11 20 11'), // a glass
 };
-
-// A gold pin with the object or action inside. Stars are reserved for the Riplord.
-const shapes = {
-  n1: 'M8 10L3 7V15L8 12Q12 17 16 12L21 15V7L16 10Q12 5 8 10Z',
-  n2: 'M10 4H14V7H18L21 11H3L6 7H10ZM5 13H19L12 20Z',
-  n3: 'M3 11Q10 2 17 10L21 6V17L17 13Q10 21 3 11ZM8 9A1.5 1.5 0 1 0 8.1 9Z',
-  n4: 'M4 17Q1 6 20 4Q22 18 7 18L16 8Z',
-  n5: 'M12 3Q5 11 6 14A6 6 0 0 0 18 14Q19 11 12 3Z',
-};
-export const errandPin = (id, ready = false) =>
-  '<svg viewBox="0 0 28 34"><path fill="#ffce52" d="M14 33L6 24A13 13 0 1 1 22 24Z"/><path transform="translate(2 3)" fill="#492954" fill-rule="evenodd" style="stroke:none" d="' +
-  (ready ? 'M3 12L6 9L10 13L18 5L21 8L10 19Z' : shapes[id]) + '"/></svg>';

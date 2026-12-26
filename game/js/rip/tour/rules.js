@@ -24,11 +24,9 @@ import { among, part, strengthAt } from '../parts/catalogue.js';
 import { BOND, IDS, LOOK_IDS, RIPLORDS, bondLevel } from '../words.js';
 import { at as secretsOf, ready as isReady } from '../secrets/index.js';
 import { CITIES, FIRST, LORD, PLACE, REGIONS, STANDS, TEST, isCity, isRegion } from './cities.js';
-import { quest, help } from './quests.js';
 import { blankCity, blankTour } from './state.js';
-/** wins that bring the first ticket. So many locals beaten, and the hero comes */
-export const WINS = 3,
-  NEED = 3;
+/** Locals to beat before the hero arrives. */
+export const NEED = 3;
 const { min, max } = Math,
   has = (o, k) => Object.hasOwn(o, k),
   /** how many bits are set */
@@ -42,12 +40,11 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
   const T = {
     get tickets() {
       if (TEST.all) return 0;
-      const { cities } = tour(),
-        got =
-          ((save.data.stats?.wins || 0) >= WINS || own(FIRST) || TEST.ticket ? 1 : 0) + CITIES.filter(stamped).length;
-      const used = CITIES.filter((id) => has(cities, id)).length;
-      // nothing left to go to, or nothing that is built: no tickets either, they come when it is
-      return max(0, min(got - used, CITIES.filter((id) => stands.has(id) && !has(cities, id)).length));
+      // The Riplord is the final passport entry. Read the saved win even before the roster loads.
+      const earned = REGIONS.filter(id => own(id)?.beat[id + '-riplord'] > 0).length,
+        spent = CITIES.filter(id => own(id)?.ticket).length,
+        left = CITIES.filter(id => stands.has(id) && !own(id)).length;
+      return min(left, max(0, earned - spent, TEST.ticket && !own(FIRST) ? 1 : 0));
     },
     get full() {
       return CITIES.every(stamped);
@@ -70,14 +67,18 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
     },
     why(id) {
       if (T.status(id) !== 'shut') return null;
-      const n = min(WINS, save.data.stats?.wins || 0);
-      return id === FIRST ? { line: `Win ${WINS} battles`, n, need: WINS } : { line: own(FIRST) ? 'Needs a stamp' : `After ${PLACE[FIRST].name}`, n: 0, need: 1 }; // prettier-ignore
+      const line = !own(FIRST)
+        ? id === FIRST ? 'Beat the alley Riplord' : 'Mexico City first'
+        : 'Finish a passport page by beating its Riplord';
+      return { line, n: 0, need: 1 };
     },
     go(id) {
       const s = T.status(id);
       if (s !== 'open' && s !== 'ticket') return { ok: false, why: s };
       const first = !own(id);
       const c = (tour().cities[id] ||= blankCity());
+      // Visits from older saves stay open without charging future passport completions.
+      if (first && s === 'ticket') c.ticket = 1;
       c.been++;
       tour().at = id;
       save.touch('tour');
@@ -113,11 +114,6 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         creatures: isCity(id) ? [{ id: PLACE[id].find, open: !!c?.found, won: false }, { id: PLACE[id].hero, open: !!c?.done, won: !!c?.done }] : [], // prettier-ignore
       };
     },
-    help(action) {
-      const result = help(here('alley'), action);
-      if (result?.changed) save.touch('tour');
-      return result;
-    },
     meet(id, who) {
       const c = here(id);
       if (!c || has(c.beat, who)) return false;
@@ -149,8 +145,6 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         lord = people(id)?.riplord || null,
         entries = c.locals.map((l) => {
           const fights = !!l.who.rival;
-          const job = id === 'alley' && !fights && quest(own(id), l.id);
-          if (job) return { id: l.id, kind: 'local', name: l.name, who: l.who, met: l.met, fights, job, hint: job.hint, done: job.done };
           return { id: l.id, kind: 'local', name: l.name, who: l.who, met: l.met, fights, hint: fights ? 'Beat them once' : 'Say hello', done: fights ? !!l.beaten : l.met }; // prettier-ignore
         });
       if (isCity(id)) {

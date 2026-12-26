@@ -100,10 +100,10 @@ export default (app) => {
   /** the top has arrived. rect: where the postcard is */
   async function go(id, rect) {
     const T = tour(app),
-      from = T.at,
-      cover = arrive(app, id, rect);
+      from = T.at;
     if (id === 'home') T.home();
-    else T.go(id);
+    else if (!T.go(id).ok) return M.stay();
+    const cover = arrive(app, id, rect);
     const place = id === 'home' ? 'alley' : id,
       // only fetched now, built when nothing is to be seen any more
       code = import(new URL(PLACES[place], new URL('../', import.meta.url))).catch(() => null);

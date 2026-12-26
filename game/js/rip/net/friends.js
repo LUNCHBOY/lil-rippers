@@ -5,12 +5,13 @@
 //                       here: out in the same place as we are, nobody has to go anywhere. away: their connection is lost, they may come back
 //                       doing: walk ride battle watch shop box bench cup online menu. with: whom they battle. watch: watch(id) would show it
 //   onFriends(f) -> off     something in that list has changed
-//   goTo(id)                land beside them, wherever that is. Without a ticket for that city you are there as a guest
+//   goTo(id)                land beside them in a place you have opened
 //   ask(id)                 do they want to battle? Asked again: never mind. When they have asked us: yes
 //   asked(id)               ms until our question runs out, Infinity while it waits for them, 0: there is none
 //   wants(id)               they have asked us, and it still counts           watch(id)     their battle, on our screen
 // goTo, ask and watch give false when it cannot be now.
 import { personOf } from '../../cast/index.js';
+import { TEST, isCity } from '../tour/cities.js';
 import { PLACES } from '../screens.js';
 import { DARE } from './room.js';
 import { free, OUT } from './where.js';
@@ -41,6 +42,7 @@ export function enter(room, app) {
 export const onFriends = (f) => (ears.add(f), () => ears.delete(f));
 export const nameOf = (p) => p?.name || personOf(p?.person).name;
 const matchOf = (id) => at.room.doc.matches.find((m) => m.on && m.seats.some((s) => s.who === id && !s.bot));
+const locked = (app, id) => isCity(id) && !TEST.all && !app.save.data.tour?.cities?.[id];
 export function friends() {
   if (!at) return [];
   const { room } = at;
@@ -53,6 +55,7 @@ export function friends() {
         doing = m ? 'battle' : w?.do || 'menu',
         other = m?.seats.find((s) => s.who !== p.id),
         out = { id: p.id, name: nameOf(p), person: p.person, ripper: p.ripper, here: p.here && !!w && w.at === us?.at && OUT.has(w.do) && OUT.has(us.do), away: !p.here, place: w?.at || null, doing, busy: !!m || !free(w), with: '', watch: false }; // prettier-ignore
+      out.locked = locked(at.app, out.place);
       if (other) out.with = other.name || nameOf(other);
       else if (w?.foe) out.with = w.foe.name;
       out.watch = !!m && room.watchable.includes(m) && !room.game;
@@ -83,7 +86,7 @@ const loose = (app, room) => !room.over && !room.game && !room.mine() && app.nam
 export function goTo(id) {
   const p = who(id),
     w = p?.here && at.room.where(id);
-  if (!w || !PLACES[w.at] || !loose(at.app, at.room)) return false;
+  if (!w || !PLACES[w.at] || locked(at.app, w.at) || !loose(at.app, at.room)) return false;
   travel(id, at).catch((e) => console.warn('net:', e.message));
   return true;
 }
@@ -96,7 +99,7 @@ async function travel(id, { room, app }) {
   if (n !== going || at?.room !== room || app.screen !== from || !loose(app, room)) return;
   const w = room.where(id) || {},
     place = s?.at || w.at;
-  if (!PLACES[place]) return;
+  if (!PLACES[place] || locked(app, place)) return;
   if (room.me.ready) room.set({ ready: false });
   const beside = s ? s : w.do === 'battle' || w.do === 'watch' ? { bowl: true } : null;
   await app.go('roam', { at: place, ...(beside && { beside }), ...(w.do === 'shop' && { door: 'shop' }) });

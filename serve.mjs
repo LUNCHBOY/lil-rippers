@@ -6,7 +6,7 @@
 //   --at=https://...        with it: the address of the tunnel, for the links that are copied on this computer
 //   --relay                 whoever gets no direct connection may play through this server (relay.mjs)
 //   --stun=stun:host:port   tells the players' browsers whom to ask what they look like from outside. That is somebody else's computer
-//   --all-cities            for testing: every finished city of the World Tour is open, without tickets
+//   --all-cities            for local testing only: every finished city of the World Tour is open, without tickets
 // On this computer nothing is ever kept by the browser. Everybody else keeps what they have, and asks each time whether it is still right.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ const root = path.resolve(process.env.ROOT || 'game'),
   lan = process.argv.includes('--lan') || process.env.LAN === '1',
   friends = process.argv.includes('--friends'),
   far = friends || process.argv.includes('--relay'),
-  cities = process.argv.includes('--all-cities'),
+  cities = !friends && process.argv.includes('--all-cities'),
   at = process.argv.map((a) => /^--at=(https:\/\/[\w.-]+(:\d+)?)\/?$/.exec(a)?.[1]).find(Boolean) || '',
   stun = process.argv
     .filter((a) => /^--stun=stuns?:[\w.-]+(:\d+)?$/.test(a))

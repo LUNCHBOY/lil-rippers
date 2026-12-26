@@ -1,12 +1,12 @@
-// The rules of the tour with made-up people: from the third win in the alley to a full passport
+// The rules of the tour with made-up people: from the alley Riplord to a full passport
 import assert from 'node:assert/strict';
 import { IDS, BOND, RIPLORDS } from '../game/js/rip/words.js';
-import { open } from '../game/js/rip/progress/save.js';
+import { open, tidy } from '../game/js/rip/progress/save.js';
 import { check, part } from '../game/js/rip/parts/catalogue.js';
 import { at as secretsOf } from '../game/js/rip/secrets/index.js';
 import { CITIES, FIRST, LORD, PLACE, REGIONS, STANDS, TEST, isRegion, test } from '../game/js/rip/tour/cities.js';
 import { CREATURES, entryOf } from '../game/js/rip/tour/creatures.js';
-import { NEED, WINS, rules, stronger } from '../game/js/rip/tour/rules.js';
+import { NEED, rules, stronger } from '../game/js/rip/tour/rules.js';
 import fs from 'node:fs';
 const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: 'trio', weight: 'washer', tip: 'marble', bond: 0 }), // prettier-ignore
   who = (id, skill) => ({ id, name: id.toUpperCase(), rival: { ripper: ripper(id), cord: 'string', skill, style: 'dancer' } }), // prettier-ignore
@@ -29,7 +29,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
 // ---- a region whose secrets are not built promises nothing that cannot be done
 {
   const { save, T } = begin({ ready: () => false });
-  save.data.stats.wins = 3;
+  T.beat('alley', 'alley-riplord');
   T.go('mexico');
   crew.mexico.locals.forEach((l) => T.beat('mexico', l.id));
   T.beat('mexico', 'mexico-hero');
@@ -46,11 +46,11 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
 {
   const { save, T } = begin();
   assert.deepEqual(CITIES.map(T.status), shut());
-  assert.deepEqual(T.why('mexico'), { line: 'Win 3 battles', n: 0, need: WINS });
-  save.data.stats.wins = 2;
+  assert.deepEqual(T.why('mexico'), { line: 'Beat the alley Riplord', n: 0, need: 1 });
+  save.data.stats.wins = 50;
   assert.equal(T.tickets, 0);
   assert.equal(T.go('mexico').ok, false);
-  save.data.stats.wins = 3;
+  T.beat('alley', 'alley-riplord');
   assert.equal(T.tickets, 1);
   assert.deepEqual(CITIES.map(T.status), shut(['mexico', 'ticket']), 'it is for Mexico City');
   assert.equal(T.go('orem').ok, false);
@@ -62,10 +62,38 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   assert.equal(T.status('atlantis'), 'soon');
   assert.equal(T.go('atlantis').ok, false);
 }
+// Following a friend cannot bypass the map or spend a ticket on our behalf.
+{
+  const { enter, goTo } = await import('../game/js/rip/net/friends.js');
+  const { save, T } = begin(), trips = [];
+  const app = { save, go: (_, o) => trips.push(o.at) };
+  const room = {
+    on() {}, mine: () => false, me: {}, who: () => ({ here: true }),
+    where: () => ({ at: 'mexico', do: 'menu' }),
+  };
+  enter(room, app);
+  assert.equal(goTo('friend'), false);
+  T.beat('alley', 'alley-riplord');
+  assert.equal(goTo('friend'), false);
+  assert.ok(T.go('mexico').ok);
+  assert.ok(goTo('friend'));
+  assert.deepEqual(trips, ['mexico']);
+  enter(null);
+}
+// A city already visited under the old rules stays open, even before the first crest.
+{
+  const { save, T } = begin();
+  save.data.tour.cities.mexico = { been: 1, beat: {}, done: 123, found: 0 };
+  assert.ok(T.go('mexico').ok);
+  assert.equal(T.go('orem').ok, false);
+  T.beat('mexico', 'mexico-riplord');
+  assert.ok(T.go('orem').ok);
+  assert.equal(T.go('malibu').ok, false);
+}
 // ---- a city
 {
   const { save, T } = begin();
-  save.data.stats.wins = 3;
+  T.beat('alley', 'alley-riplord');
   assert.equal(T.after(fight('mexico-1')), null, 'not there yet');
   T.go('mexico');
   assert.equal(T.after(fight('p05')), null, 'one of the cast counts for nothing here');
@@ -92,15 +120,22 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   n = T.after(fight('mexico-hero', false));
   assert.deepEqual([n.stamp, n.creature, T.tickets], [false, null, 0]);
   n = T.after(fight('mexico-hero'));
-  assert.deepEqual([n.stamp, n.creature, n.tickets, n.full], [true, 'colibri', 1, false]);
-  assert.deepEqual([T.city('mexico').stamp, T.tickets, T.stamps], [5000, 1, ['mexico']]);
+  assert.deepEqual([n.stamp, n.creature, n.tickets, n.full], [true, 'colibri', 0, false]);
+  assert.deepEqual([T.city('mexico').stamp, T.tickets, T.stamps], [5000, 0, ['mexico']]);
   n = T.after(fight('mexico-hero'));
-  assert.deepEqual([n.stamp, n.creature, T.tickets], [false, null, 1], 'one stamp a city');
+  assert.deepEqual([n.stamp, n.creature, T.tickets], [false, null, 0], 'one stamp a city');
   // all five
   n = T.after(fight('mexico-3'));
   assert.equal(n.charm, true);
   assert.deepEqual(T.gifts('mexico'), { sticker: true, charm: true });
   assert.equal(T.after(fight('mexico-3')).charm, false);
+  assert.equal(T.go('anatolia').ok, false, 'the hero stamp alone cannot open another city');
+  T.find('mexico');
+  save.data.finds = Object.fromEntries(secretsOf('mexico').map(s => [s.id, 1]));
+  assert.equal(T.page('mexico').riplord, 'ready');
+  assert.equal(T.tickets, 0);
+  assert.equal(T.after(fight('mexico-riplord')).tickets, 1);
+  assert.equal(T.after(fight('mexico-riplord')).tickets, 0);
   // the ticket is for a city of your choice
   assert.deepEqual(
     CITIES.map(T.status),
@@ -108,7 +143,10 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   );
   assert.equal(T.go('anatolia').first, true);
   assert.deepEqual(CITIES.map(T.status), shut(['mexico', 'open'], ['anatolia', 'open']));
-  assert.equal(T.why('orem').line, 'Needs a stamp');
+  assert.match(T.why('orem').line, /passport/);
+  save.data.tour = tidy(save.data).tour;
+  assert.equal(rules(save).tickets, 0, 'spending a ticket survives reload without rosters');
+  assert.equal(T.go('orem').ok, false);
   assert.equal(T.at, 'anatolia');
   T.home();
   assert.equal(T.at, '');
@@ -139,12 +177,17 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
     gifts = [],
     real = save.gift;
   save.gift = undefined; // first a save that cannot take them
-  save.data.stats.wins = 3;
+  T.beat('alley', 'alley-riplord');
   CITIES.forEach((id, i) => {
     assert.equal(T.go(id).ok, true, id);
     for (let k = 1; k <= NEED; k++) T.after(fight(`${id}-${k}`));
     const n = T.after(fight(id + '-hero'));
-    assert.deepEqual([n.full, n.tickets], [i === CITIES.length - 1, i === CITIES.length - 1 ? 0 : 1]);
+    assert.deepEqual([n.full, n.tickets], [i === CITIES.length - 1, 0]);
+    for (let k = NEED + 1; k <= 5; k++) T.after(fight(id + '-' + k));
+    T.find(id);
+    for (const s of secretsOf(id)) save.data.finds[s.id] = 1;
+    assert.equal(T.page(id).riplord, 'ready');
+    assert.equal(T.after(fight(id + '-riplord')).tickets, i === CITIES.length - 1 ? 0 : 1);
   });
   assert.deepEqual([T.full, T.stamps, T.tickets], [true, CITIES, 0]);
   // creatures go into the box as soon as the save can take them, and only those the game knows
@@ -154,7 +197,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   T.settle();
   const want = CITIES.map((c) => PLACE[c].hero).filter((id) => IDS.core.includes(id));
   assert.ok(!gifts.includes(PLACE.mexico.find), 'found is for sale, not given');
-  assert.deepEqual([...gifts].sort(), want.sort(), `${known} creatures known`);
+  assert.deepEqual([...gifts].sort(), [...want, ...CITIES.map(id => 'crest_' + id)].sort(), `${known} creatures known`);
   // and with the save's own way of giving: each of them once, however often one comes by
   if (real) {
     save.gift = real;
@@ -199,10 +242,11 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
     page = () => T.page('leshan'),
     state = () => [page().left, page().riplord],
     left = 5 + 1 + 1 + secretsOf('leshan').length;
-  save.data.stats.wins = 3;
+  T.beat('alley', 'alley-riplord');
   T.go('mexico');
   for (const k of [1, 2, 3, 'hero']) T.after(fight(`mexico-${k}`));
   assert.deepEqual(state(), [left, 'early'], 'the page is there before one has been there');
+  T.beat('mexico', 'mexico-riplord');
   T.go('leshan');
   assert.deepEqual(page().entries.map((e) => e.kind), [...Array(5).fill('local'), 'hero', 'creature', ...secretsOf('leshan').map(() => 'secret'), 'riplord']); // prettier-ignore
   assert.equal(new Set(page().entries.map((e) => e.id)).size, left + 1);
@@ -249,14 +293,14 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
 // ---- the last battle can be the one that was missing
 {
   const { save, T } = begin();
-  save.data.stats.wins = 3;
+  T.beat('alley', 'alley-riplord');
   T.go('mexico');
   T.find('mexico');
   save.data.finds = Object.fromEntries(secretsOf('mexico').map((s) => [s.id, 1]));
   for (const k of [1, 2, 3, 4, 'hero']) assert.equal(T.after(fight(`mexico-${k}`)).riplord, false);
   assert.equal(T.after(fight('mexico-5')).riplord, true);
 }
-// ---- the alley: no ticket, no stamp. Help neighbours and beat rivals
+// ---- the alley: no ticket, no stamp. Who only talks is met, who battles is beaten
 {
   const talker = { id: 'n1', name: 'One' },
     alley = { locals: [talker, who('n7', 0.1)], hero: null, riplord: who('alley-riplord', 0.1) },
@@ -266,19 +310,15 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   assert.deepEqual([T.page('alley').left, T.page('alley').entries.length], [2 + 5, 2 + 5 + 1]);
   assert.equal(T.meet('alley', 'n1'), true);
   assert.equal(T.meet('alley', 'n7'), true);
-  assert.equal(T.page('alley').left, 7);
-  T.help('n1');
-  T.help('n7');
-  T.help('n8');
-  assert.equal(T.page('alley').left, 7);
-  T.help('n1');
   assert.equal(T.page('alley').left, 6);
   assert.equal(T.beat('alley', 'n7'), true);
   assert.equal(T.beat('alley', 'n7'), false);
   save.data.finds = Object.fromEntries(secretsOf('alley').map((s) => [s.id, 1]));
   assert.equal(T.page('alley').riplord, 'ready');
+  assert.equal(T.tickets, 0);
   assert.equal(T.after(fight('alley-riplord'), 'alley').crest, true);
-  assert.deepEqual([T.page('alley').riplord, T.stamps, T.tickets], ['beaten', [], 0]);
+  assert.equal(rules(save).tickets, 1, 'saved wins count before any roster loads');
+  assert.deepEqual([T.page('alley').riplord, T.stamps, T.tickets], ['beaten', [], 1]);
 }
 // ---- nobody there yet, and the switch for whoever tests
 {

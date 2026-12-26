@@ -154,7 +154,7 @@ export function passport(app, P, { page = 'me', stamp: falls = false, crest: pre
       late = pressed ? [] : [pages.querySelector('.finds .beast:nth-child(2)'), pages.querySelector('.finds .gift')],
       quick = calm(),
       base = quick ? 200 : 620,
-      n = pressed ? 0 : T.tickets,
+      n = pressed ? T.tickets : 0,
       hero = !pressed && entryOf(PLACE[id].hero),
       all = pressed ? T.crests.length === REGIONS.length : T.full,
       go = el('button.hot.big', { type: 'button', onclick: () => (play('pick'), quit()) }, 'Go on'),
