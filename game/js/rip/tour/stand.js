@@ -5,7 +5,7 @@
 import { el } from '../../ui/el.js';
 import { btn, purse } from '../ui/parts.js';
 import { PARTS, part, partThumb, play, save, strengthOf } from '../ui/deps.js';
-import { might } from '../ui/strength.js';
+import { badge, might } from '../ui/strength.js';
 import { isLook, itemPic } from '../ui/looks.js';
 import { at as secretsOf } from '../secrets/index.js';
 import { PLACE } from './cities.js';
@@ -40,10 +40,10 @@ export function stand(app, P, { city, done, things }) {
   function pick(p) {
     const r = S.active(),
       now = strengthOf(r),
-      then = S.step(p.slot, p.id).of ? strengthOf(S.wear(r, p.slot, p.id)) : 0,
+      then = Number.isInteger(p.step) ? strengthOf(S.wear(r, p.slot, p.id)) : 0,
       d = then - now;
     // what it would make of yours
-    say.replaceChildren(shut(p) ? '' : p.line || '', then ? el('span.sum', {}, might(then), el('b', {}, d ? (d > 0 ? '+' : '−') + Math.abs(d) : '')) : ''); // prettier-ignore
+    say.replaceChildren(then ? badge(S.offer(p).rarity) : '', shut(p) ? '' : p.line || '', then ? el('span.sum', {}, might(then), el('b', {}, d ? (d > 0 ? '+' : '−') + Math.abs(d) : '')) : ''); // prettier-ignore
     for (const [o, b] of cards) b.classList.toggle('on', o === p);
   }
   function draw() {
@@ -64,7 +64,10 @@ export function stand(app, P, { city, done, things }) {
   }
   function buy(p) {
     const b = cards.find((c) => c[0] === p)[1],
-      ok = !S.owned(p.slot, p.id) && S.buy(p.slot, p.id).ok;
+      result = !S.owned(p.slot, p.id) && S.buy(p.slot, p.id),
+      ok = result?.ok,
+      bonus = result?.achievements?.reduce((n, a) => n + a.reward, 0);
+    if (bonus) say.textContent = `${result.achievements[0].name}! +${bonus} coins`;
     play(ok ? 'buy' : 'deny');
     b.classList.remove('no', 'got');
     void b.offsetWidth;

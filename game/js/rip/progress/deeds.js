@@ -1,10 +1,11 @@
-// The eight great deeds. Seven bring a creature that cannot be bought, the eighth (creature: false) opens a look in the shop.
+// The eight great deeds unlock seven creatures and one gold finish in the shop.
 // A deed that is done is remembered in data.deeds.done.
 //
 //   DEEDS                         [{ id: that of the creature, creature?: false, name, line, reward, test(data, result, cup), at?(data) -> [so far, needed] }]
 //   note(data, result, mine)      after every battle: counts what the deeds need. result as save.js reads it, mine: the Lil Ripper
 //   noteCup(data, cup)            after every cup: cup { id, place 0..3, ripper }
 import { ARENAS } from '../words.js';
+import { beatRiplord } from '../tour/state.js';
 import { CITIES } from '../tour/cities.js';
 import { CUPS } from '../cup/cups.js';
 
@@ -31,7 +32,7 @@ export function tidyDeeds(raw) {
 }
 const spotless = (r) => r.won && r.points[1 - r.me] === 0,
   grounds = (d) => Math.max(0, ...Object.values(d.deeds.clean).map((l) => l.length)),
-  stamps = (d) => CITIES.filter((c) => d.tour?.cities?.[c]?.done).length,
+  stamps = (d) => CITIES.filter((c) => beatRiplord(d.tour?.cities?.[c], c)).length,
   cups = (d) => CUPS.filter((c) => d.cups[c.id]?.wins).length;
 /** battles a Lil Ripper may have behind it and still count as new */
 const NEW = 15;

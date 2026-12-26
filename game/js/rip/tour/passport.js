@@ -1,7 +1,6 @@
-// The passport: whose it is and its nine stamps, a page for each region (journal.js), and all 33 creatures. And the moment a stamp or the
-// crest of a Riplord comes down.
+// The passport, a page for each region (journal.js), and the creatures. A Riplord's crest and city stamp land together.
 //
-//   const B = passport(app, P, { page: 'me' | region | 'creatures', stamp, crest, done() })     P: the shell. stamp, crest: true: it comes down now
+//   const B = passport(app, P, { page: 'me' | region | 'creatures', creature, crest, done() })
 //   B.show(page)   B.leave()
 // Two pages lie side by side; on an upright picture they are one under the other. 1em is a unit of the book, see .tbk in the style sheet.
 import { personOf } from '../../cast/index.js';
@@ -16,6 +15,7 @@ import { CREATURES, entryOf, reachable, sofar } from './creatures.js';
 import { headOf, shade } from './heads.js';
 import { crest, regionPage } from './journal.js';
 import { stamp, sticker, ticket } from './stamps.js';
+import { PAY } from '../progress/save.js';
 import { tour } from './index.js';
 const PAW = `<svg viewBox="0 0 100 100"><path fill="#fff1d6" d="M50 46C66 46 78 62 76 74C74 86 60 82 50 82C40 82 26 86 24 74C22 62 34 46 50 46ZM22 34C30 34 34 44 32 50C28 58 18 54 15 46C13 40 16 34 22 34ZM78 34C84 34 87 40 85 46C82 54 72 58 68 50C66 44 70 34 78 34ZM39 14C47 14 50 24 48 32C45 41 34 40 31 32C28 24 32 14 39 14ZM61 14C68 14 72 24 69 32C66 40 55 41 52 32C50 24 53 14 61 14Z"/></svg>`, // prettier-ignore
   TOP = `<svg viewBox="0 0 100 100"><path fill="#fff1d6" d="M12 36H88L74 58H26ZM34 62H66L50 90ZM40 12H60L64 32H36Z"/></svg>`,
@@ -23,14 +23,10 @@ const PAW = `<svg viewBox="0 0 100 100"><path fill="#fff1d6" d="M50 46C66 46 78 
   /** the big wooden stamp, its rubber in the colour of the city */
   TOOL = (c) =>
     `<svg viewBox="0 0 200 300"><path fill="#f7bd84" d="M100 4C134 4 150 30 146 56C142 84 124 92 122 118C120 150 130 176 150 196H50C70 176 80 150 78 118C76 92 58 84 54 56C50 30 66 4 100 4Z"/><path fill="#c9764a" d="M100 4C134 4 150 30 146 56C142 84 124 92 122 118C120 150 130 176 150 196H112C96 160 98 120 108 92C122 62 124 26 100 4Z"/><path fill="#fff1d6" d="M70 30C74 20 84 14 92 14C82 24 78 38 80 54C70 50 66 40 70 30Z"/><path fill="#4a2747" d="M20 196H180L188 252H12Z"/><path fill="#331a38" d="M112 196H180L188 252H118Z"/><path fill="${c}" d="M14 252H186V272H14Z"/></svg>`; // prettier-ignore
-export function passport(app, P, { page = 'me', stamp: falls = false, crest: pressed = false, done }) {
+export function passport(app, P, { page = 'me', creature = false, crest: pressed = false, coins = 0, done }) {
   const T = tour(app),
     S = save(app),
-    // one that was won counts at once, also when there was no room for it in the box yet
-    yours = (id) => {
-      const c = CREATURES.find((q) => q.id === id);
-      return !!S.owned('core', id) || (!!c?.city && T.city(c.city).creatures.some((q) => q.id === id && q.won));
-    },
+    yours = (id) => !!S.owned('core', id),
     PAGES = ['me', ...REGIONS, 'creatures'],
     word = { me: 'Stamps', creatures: 'Creatures' };
   let at = PAGES.includes(page) ? page : 'me',
@@ -110,7 +106,7 @@ export function passport(app, P, { page = 'me', stamp: falls = false, crest: pre
         const y = yours(c.id),
           e = entryOf(c.id),
           can = y || reachable(c),
-          how = can ? [e.line, sofar(c.id, S.data)].filter(Boolean).join(': ') : 'Soon',
+          how = !can ? 'Soon' : S.unlocked('core', c.id) ? `${e.name} in the shop` : [e.line, sofar(c.id, S.data)].filter(Boolean).join(': '),
           tell = () => {
             name.textContent = y ? e.name : '';
             line.textContent = y ? '' : how;
@@ -146,33 +142,36 @@ export function passport(app, P, { page = 'me', stamp: falls = false, crest: pre
     }
     draw(list);
   }
-  /** the stamp comes down, or the crest. The save has it already, so on the page it is hidden until then */
-  function slam(id) {
-    const [ink, art] = pressed
-        ? [pages.querySelector('.lord>.crest'), from(crest(id))]
-        : [pages.querySelector('.inked'), from(stamp(id))],
-      late = pressed ? [] : [pages.querySelector('.finds .beast:nth-child(2)'), pages.querySelector('.finds .gift')],
+  /** A hero reveals the creature. Only the Riplord presses ink onto the page. */
+  function celebrate(id) {
+    const ink = pages.querySelector('.lord>.crest'),
+      cityStamp = pressed && pages.querySelector('.inked'),
+      late = pressed ? [pages.querySelector('.finds .gift')] : [pages.querySelector('.finds .beast:nth-child(2)')],
       quick = calm(),
       base = quick ? 200 : 620,
       n = pressed ? T.tickets : 0,
       hero = !pressed && entryOf(PLACE[id].hero),
-      all = pressed ? T.crests.length === REGIONS.length : T.full,
+      all = pressed && T.crests.length === REGIONS.length,
       go = el('button.hot.big', { type: 'button', onclick: () => (play('pick'), quit()) }, 'Go on'),
       news = el(
         'div.tnews' + (pressed ? '.won' : ''),
         {},
-        hero ? el('span.b', {}, headOf(app, hero.id, true, 256), el('b.nm.slab', {}, hero.name)) : el('span.b', {}, el('b.nm.slab', {}, 'Their crest is yours')), // prettier-ignore
+        hero ? el('span.b', {}, headOf(app, hero.id, true, 256), el('b.nm.slab', {}, `${hero.name} in the shop`)) : el('span.b', {}, el('b.nm.slab', {}, coins > PAY.page ? `+${coins} coins · Dragon in the shop` : coins ? `+${coins} coins` : 'Their crest is yours')), // prettier-ignore
         n ? el('span.t', {}, from(ticket()), el('b.nm.slab', {}, n > 1 ? `${n} tickets` : 'A ticket')) : '',
         go,
       );
-    ink.replaceChildren(pressed ? '' : el('i.empty'), art);
-    for (const q of [ink, ...late]) q.classList.add('wait');
+    for (const q of late) q?.classList.add('wait');
     book.classList.add('event');
-    if (pressed) ink.scrollIntoView({ block: 'center' });
-    if (!quick) ink.append(el('i.stamper', {}, from(TOOL(region(id).colour))));
+    if (pressed) {
+      ink.classList.add('wait');
+      cityStamp?.classList.add('wait');
+      ink.scrollIntoView({ block: 'center' });
+      if (!quick) ink.append(el('i.stamper', {}, from(TOOL(region(id).colour))));
+    }
     later(base, () => {
-      ink.classList.add('hit');
-      ink.classList.remove('wait');
+      if (!pressed) return;
+      ink.classList.replace('wait', 'hit');
+      cityStamp?.classList.replace('wait', 'hit');
       play('equip');
       play('buy', { vol: 0.8 });
       if (quick) return;
@@ -180,22 +179,22 @@ export function passport(app, P, { page = 'me', stamp: falls = false, crest: pre
       const drop = (i) => el('i.drop', { style: { '--a': i * 36 + (i % 3) * 9 + 'deg', '--d': 11 + (i % 4) * 2.4 + 'em', '--k': 0.6 + (i % 3) * 0.35 } }); // prettier-ignore
       ink.append(el('i.rays', {}, from(burst('#ffd56b', '#f7a63f', 15, 9))), ...[...Array(10)].map((_, i) => drop(i)));
     });
-    later(base + (quick ? 100 : 700), () => {
+    later(pressed ? base + (quick ? 100 : 700) : 200, () => {
       node.append(news);
-      if (all) node.append(from(`<div class="tall">${shout(pressed ? 'Nobody left to beat' : 'Around the world', 'big')}</div>`)); // prettier-ignore
+      if (all) node.append(from(`<div class="tall">${shout('Nobody left to beat', 'big')}</div>`)); // prettier-ignore
       play('open');
-      for (const q of late) q.classList.remove('wait');
+      for (const q of late) q?.classList.remove('wait');
       P.focus(go);
     });
-    if (n) later(base + (quick ? 200 : 1050), () => play('coin'));
+    if (n || coins) later(base + (quick ? 200 : 1050), () => play('coin'));
   }
   show(at, true);
   P.open(node, {
     back: quit,
     focus: tabs.querySelector(`[data-id="${at}"]`),
-    on: { alt: () => falls || pressed || quit() },
+    on: { alt: () => creature || pressed || quit() },
   });
-  if ((falls && PLACE[at]) || (pressed && isRegion(at))) slam(at);
+  if (pressed ? T.page(at)?.riplord === 'beaten' : creature && PLACE[at]) celebrate(at);
   return {
     show,
     get page() {

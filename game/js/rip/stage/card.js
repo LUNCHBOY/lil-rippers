@@ -137,7 +137,7 @@ export class Card {
       };
       for (const o of [].concat(r.bond.opened || [])) at = this.news(at, 'mint', W[o] || String(o.name || o), 'Bond');
     }
-    if (r.dream) at = this.news(at, 'lilac', r.dream.line || 'Dream', 'Dream come true');
+    if (r.dream) at = this.news(at, 'lilac', r.dream.line || 'Dream', 'Dream come true', r.dream.reward);
     for (const q of r.achievements || []) at = this.news(at, 'butter', q.name, q.line, q.reward);
     for (const q of r.unlocked || [])
       at = this.news(at, 'cobalt', q.name, [slotName(q.slot), 'In the shop'].filter(Boolean).join('. '));

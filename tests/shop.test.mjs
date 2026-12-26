@@ -57,8 +57,8 @@ test('news: opened, not owned, not shown before, the rarest first, once', () => 
     .filter((p) => p.lock && !p.given);
   assert.ok(locked.length > 5);
   for (const p of locked)
-    if (p.hidden || p.way)
-      d.tour.cities[p.city || p.region] = { been: 1, beat: { a: 1, b: 1, c: 1, [`${p.city || p.region}-riplord`]: 1 }, found: 1, done: 0 }; // prettier-ignore
+    if (p.hidden || p.hero || p.way)
+      d.tour.cities[p.city || p.region] = { been: 1, beat: { a: 1, b: 1, c: 1, [`${p.city || p.region}-hero`]: 1, [`${p.city || p.region}-riplord`]: 1 }, found: 1, done: 0 }; // prettier-ignore
     else d.achievements[p.lock] = 1;
   for (const q of SECRETS) d.finds[q.id] = 1;
   const n = news(gear, s, RARITY);
@@ -69,11 +69,11 @@ test('news: opened, not owned, not shown before, the rarest first, once', () => 
   shown(d, n);
   assert.deepEqual(news(gear, s, RARITY), []);
 });
-test('the shelves: nothing free, nothing given but creatures, no gear of a city', () => {
+test('the shelves only sell priced items and keep local gear at city stands', () => {
   for (const [slot, l] of Object.entries(GOODS))
     for (const p of l) {
       assert.equal(p.slot, slot);
-      assert.ok(!p.free && !p.boss, keyOf(p));
+      assert.ok(!p.free && !p.boss && !p.given && p.price > 0, keyOf(p));
       if (p.city) assert.ok(STANDS.has(p.city), keyOf(p));
       if (p.secret) assert.ok(READY.has(secret(p.secret).place), keyOf(p));
       if (slot !== 'core') assert.ok(!p.given && !p.city, keyOf(p));

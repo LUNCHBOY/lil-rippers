@@ -67,7 +67,7 @@ save.data.tour.cities[id] = { been: 1, found: 0, done: 0, beat: {} };
 const beat = (p) => tour.after({ won: true, me: 0, seats: [{ person: 'p04' }, { person: p.id }] }, id);
 for (const [i, p] of locals.entries()) assert.equal(beat(p).hero, i === 2);
 assert.equal(beat(hero).creature, 'giraffe');
-assert(save.owned('core', 'giraffe'));
+assert(!save.owned('core', 'giraffe') && save.unlocked('core', 'giraffe'));
 assert.equal(tour.find(id).creature, 'redpanda');
 assert(!save.owned('core', 'redpanda') && save.unlocked('core', 'redpanda'));
 assert.equal(tour.page(id).riplord, 'early');

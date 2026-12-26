@@ -3,7 +3,7 @@
 //   app.go('tour')                               the map. { to: 'mexico' }: with that card in your hand
 //   app.go('tour', { page: 'mexico', back })     the passport, open at a region, at 'me' or at 'creatures'. On to `back`, or to the map without one
 //   app.go('tour', { page: 'alley', crest: true, back })   the crest of its Riplord comes down on it
-//   app.go('tour', { stamp: 'mexico', back })    the stamp comes down. Then on to `back`, options for roam
+//   app.go('tour', { page: 'mexico', creature: true, back })   the hero's creature goes on sale
 //   app.go('tour', { stand: 'mexico', back })    the stand of a city
 //   app.go('tour', { test: 'mexico' })           for whoever tests: that city is open, no battles needed. { riplord: true }: and its Riplord
 //                                                waits at the bowl. As an address: /?screen=tour&opts={"test":"mexico","riplord":true}
@@ -51,8 +51,7 @@ export default (app) => {
         return;
       }
       if (o.stamp && isCity(o.stamp)) {
-        const m = await import('./passport.js');
-        if (!dead) B = m.passport(app, P, { page: o.stamp, stamp: true, done: () => home(o.back || { at: o.stamp }) });
+        await book(o.stamp, { crest: true, back: o.back || { at: o.stamp } });
         return;
       }
       if (o.page) await book(o.page, o);
@@ -81,13 +80,15 @@ export default (app) => {
     P.on.alt = () => M.busy || book();
   }
   /** back: where whoever opened it stood. Without one it lies on the map. crest: it comes down now */
-  async function book(page, { back, crest } = {}) {
+  async function book(page, { back, crest, creature, coins } = {}) {
     const m = await import('./passport.js');
     if (dead || B) return;
     play('open');
     B = m.passport(app, P, {
       page,
       crest,
+      coins,
+      creature,
       async done() {
         B?.leave?.();
         B = null;

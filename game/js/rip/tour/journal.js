@@ -6,6 +6,7 @@ import { el, from } from '../../ui/el.js';
 import { itemPic, sticker as look } from '../ui/looks.js';
 import { part, strengthAt, strengthOf, thumb } from '../ui/deps.js';
 import { against, might, own } from '../ui/strength.js';
+import { PAY } from '../progress/save.js';
 import { card } from './cards.js';
 import { isCity, region } from './cities.js';
 import { entryOf } from './creatures.js';
@@ -45,13 +46,18 @@ export function regionPage(app, T, S, id) {
     people = c.locals.length ? page.entries.filter((e) => e.who && e.kind !== 'riplord').map(one) : [...Array(6)].map(nobody); // prettier-ignore
   const gift = (has, svg, text) => el('div.gift' + (has ? '' : '.dark'), {}, from(svg), el('small', {}, text));
   const finds = () => {
-    const [hides, won] = c.creatures,
+    const [hides, hero] = c.creatures,
       gifts = T.gifts(id),
-      beast = ({ id: k, open: y }, text) => el('div.beast' + (y ? '' : '.dark'), {}, el('span', {}, headOf(app, k, y, 200)), el('small', {}, text)); // prettier-ignore
+      beast = ({ id: k, open: unlocked }, hint) => {
+        const owned = S.owned('core', k) > 0,
+          known = unlocked || owned,
+          text = owned ? entryOf(k).name : unlocked ? `${entryOf(k).name} in shop` : hint;
+        return el('div.beast' + (known ? '' : '.dark'), {}, el('span', {}, headOf(app, k, known, 200)), el('small', {}, text));
+      };
     return el('div.finds', {},
-      beast(hides, !hides.open ? (open ? page.entries.find((e) => e.kind === 'creature').hint : 'Hides here') : S.owned('core', hides.id) ? entryOf(hides.id).name : `${entryOf(hides.id).name}: for sale now`), // prettier-ignore
-      beast(won, won.open ? entryOf(won.id).name : 'Beat the best'),
-      gift(gifts.sticker, sticker(id), gifts.sticker ? 'Sticker' : 'Stamp'),
+      beast(hides, open ? page.entries.find((e) => e.kind === 'creature').hint : 'Hides here'),
+      beast(hero, 'Beat the hero'),
+      gift(gifts.sticker, sticker(id), gifts.sticker ? 'Sticker' : 'Beat the Riplord'),
       gift(gifts.charm, charm(id), gifts.charm ? 'Charm' : 'Beat all five'),
     ); // prettier-ignore
   };
@@ -93,7 +99,7 @@ export function regionPage(app, T, S, id) {
       {},
       bust,
       el('div.about', {},
-        el('small', {}, town ? `Riplord of ${q.name}` : 'Riplord of the alley'),
+        el('small', {}, state === 'beaten' ? 'Page complete' : `Beat the Riplord for ${PAY.page} coins`),
         el('b.nm', {}, lord && open ? lord.name : '?'),
         el('p', {}, line || ''),
         seat ? el('span.theirs', {}, thumb(app.R, seat.ripper, 260), el('b', {}, seat.ripper.name), might(strengthOf(seat.ripper, seat), against(mine, strengthOf(seat.ripper, seat)).cls)) : '',

@@ -38,7 +38,7 @@ export const stocked = (PARTS, LOOKS, cities) => {
   const ok = (p) => (!p.city || cities.has(p.city)) && (!p.secret || ready(secret(p.secret).place));
   return {
     ...Object.fromEntries(
-      SLOTS.map((s) => [s, PARTS[s].filter((p) => ok(p) && (s === 'core' || (!p.city && !p.given)))]),
+      SLOTS.map((s) => [s, PARTS[s].filter((p) => ok(p) && !p.given && (s === 'core' || !p.city))]),
     ),
     ...Object.fromEntries(LOOK_SLOTS.map((s) => [s, (LOOKS[s] || []).filter((p) => ok(p) && !p.free && !p.given)])),
   };

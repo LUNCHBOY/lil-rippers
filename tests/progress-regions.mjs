@@ -1,7 +1,6 @@
 // Does the strength of a player keep up with the regions? Somebody made up goes from the house to the last city: real people, real battles
-// (a computer player of a fixed skill holds the cord), the real save. They battle everybody once, find two secrets, spend what they have, and
-// travel on. Prints tables, checks nothing. Slow: about ten seconds for one of them.
-//   node tests/progress-regions.mjs [how many of each, 2] [skill=.45,.6,.75] [spend=well,badly] [until=seattle] [hand=100]
+// (a computer player of a fixed skill holds the cord), the real save. They finish the journal and beat each Riplord to earn their next ticket. Prints tables, checks nothing. Slow: about ten seconds for one of them.
+//   node tests/progress-regions.mjs [how many of each, 2] [skill=.45,.6,.75] [spend=well,badly,mixed,quick] [until=seattle] [hand=100]
 //        hand=100: everybody as good as they are. Left out: as in the game, where whoever loses a lot meets somebody a little kinder (forFun)
 //   node tests/progress-regions.mjs rounds [battles 60] [skill=.6]      how long rounds are and how they end, both as strong as the region
 import { fileURLToPath } from 'node:url';
@@ -9,14 +8,14 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { Battle } from '../game/js/rip/sim/battle.js';
 import { Bot } from '../game/js/rip/cup/bot.js';
 import { atHome, casual, forFun } from '../game/js/rip/cup/rivals.js';
-import { PARTS, among, part, partsOf, specOf, strengthAt, strengthOf } from '../game/js/rip/parts/catalogue.js';
-import { REGIONS, prize } from '../game/js/rip/parts/strength.js';
+import { PARTS, specOf, strengthAt, strengthOf } from '../game/js/rip/parts/catalogue.js';
+import { REGIONS } from '../game/js/rip/parts/strength.js';
 import { open } from '../game/js/rip/progress/save.js';
 import { at as secretsOf } from '../game/js/rip/secrets/index.js';
 import { Tally } from '../game/js/rip/stage/tally.js';
 import { NEIGHBOURS, RIPLORD } from '../game/js/rip/folk/neighbours.js';
 import { seatOf } from '../game/js/rip/folk/town.js';
-import { region } from '../game/js/rip/tour/cities.js';
+import { PLACE, region } from '../game/js/rip/tour/cities.js';
 import { rules } from '../game/js/rip/tour/rules.js';
 
 const ORDER = ['home', ...REGIONS.map((r) => r.id)],
@@ -57,7 +56,7 @@ function spend(save, how, log) {
     for (const slot of ['crown', 'weight', 'tip']) {
       const s = save.step(slot, r[slot]);
       if (!s.why)
-        l.push([4 / s.price, () => (save.improve(slot, r[slot]), log.improved++, (log.on.improve += s.price))]);
+        l.push([(strengthOf(save.better(r, slot)) - was) / s.price, () => (save.improve(slot, r[slot]), log.improved++, (log.on.improve += s.price))]);
       for (const p of PARTS[slot]) {
         if (save.owned(slot, p.id) || save.why(slot, p.id)) continue;
         const gain = strengthOf(save.wear(r, slot, p.id)) - was;
@@ -71,11 +70,14 @@ function spend(save, how, log) {
 async function career({ skill, how, seed, until, hand }) {
   const save = open(null, { random: () => 0.4, now: () => 1 }),
     T = rules(save, (id) => known[id] || null, { stands: new Set(ORDER), now: () => 1 }),
+    shopping = [],
     out = [];
   save.first('p02', { core: 'cat' });
   let k = seed * 1000;
   for (const id of ORDER) {
     await load(id);
+    const earned = save.data.stats.earned;
+    if (id !== 'home' && id !== 'alley' && !T.go(id).ok) throw new Error('No ticket for ' + id);
     const row = { id, at: strengthOf(save.active()), coins: 0, battles: 0, won: 0, late: strengthAt(id).at, purse: save.data.coins, improved: 0, bought: 0, on: { improve: 0, parts: 0 }, ends: { spent: 0, out: 0, broke: 0 }, long: [], lord: -1 }, // prettier-ignore
       seats =
         id === 'home'
@@ -84,28 +86,56 @@ async function career({ skill, how, seed, until, hand }) {
             ? [...CASTS.slice(0, 10).filter((p) => p !== 'p02').map((p) => () => seatOf({ id: p, name: p })), ...NEIGHBOURS.filter((n) => n.rival).map((n) => () => seatOf(n))] // prettier-ignore
             : [...known[id].locals, known[id].hero].filter((p) => p.rival).map((p) => () => T.seat(id, p.id)),
       go = (seat) => {
-        const r = fight({ mine: save.active(), seat, skill, seed: ++k * 7, arena: region(id)?.arena || 'round', hand: hand ?? save.data.stats.hand }), // prettier-ignore
-          q = save.battle(r);
+        const r = fight({ mine: save.active(), seat, skill, seed: ++k * 7, arena: region(id)?.arena || 'round', hand: hand ?? save.data.stats.hand }); // prettier-ignore
+        save.battle(r);
         if (id !== 'home') T.after(r, id);
         save.care(save.active().id);
-        row.coins += q.total;
         row.battles++;
         row.won += (r.won ?? r.winner === 0) ? 1 : 0;
         row.long.push(...r.long);
         for (const f of r.finishes) row.ends[f.how]++;
-        spend(save, how, row);
+        while (shopping.length) {
+          const purchase = save.buy(...shopping[0]);
+          if (purchase.why === 'coins' || purchase.why === 'locked') break;
+          if (!purchase.ok) throw new Error(`${id}: ${shopping[0]} unavailable (${purchase.why})`);
+          shopping.shift();
+          row.on.extras = (row.on.extras || 0) + purchase.part.price;
+        }
+        if (!shopping.length) spend(save, how, row);
         return r.won ?? r.winner === 0;
       };
-    if (id !== 'home' && id !== 'alley') save.data.tour.cities[id] ||= { been: 1, beat: {}, found: 0, done: 0 };
-    for (const [i, seat] of seats.entries()) {
-      go(seat());
-      if (i === 2) for (const s of secretsOf(id).slice(0, 2)) save.find(s.id);
+    // Both shopping routes buy real items alongside gear. Quick skips optional opponents.
+    const quick = how === 'quick';
+    if (quick || how === 'mixed') {
+      const basket = {
+        alley: ['pattern', 'stars'], mexico: ['cord', 'zip'], orem: ['core', 'crab'],
+        malibu: ['finish', 'metal'], timp: ['topper', 'party'], leshan: ['trail', 'sparks'],
+      };
+      if (basket[id]) shopping.push(basket[id]);
+      if (how === 'mixed' && PLACE[id]) shopping.push(['core', PLACE[id].hero]);
     }
-    // the stamp is needed to get on: whoever loses to the last one tries again
-    if (known[id]?.hero)
-      for (let n = 0; n < 8 && !save.data.tour.cities[id].done; n++) go(T.seat(id, known[id].hero.id));
+    const beat = (seat) => {
+      for (let attempt = 1; attempt <= 50; attempt++) if (go(seat())) return attempt;
+      throw new Error(`Stalled in ${id} after 50 attempts`);
+    };
+    if (id === 'home') {
+      for (const seat of seats.slice(0, quick ? 1 : seats.length)) go(seat());
+    } else {
+      if (!quick && id === 'alley') for (const seat of seats.slice(0, 9)) go(seat());
+      for (const who of known[id].locals) {
+        if (!who.rival) T.meet(id, who.id);
+        else beat(() => id === 'alley' ? seatOf(who) : T.seat(id, who.id));
+      }
+      if (known[id].hero) beat(() => T.seat(id, known[id].hero.id));
+      if (PLACE[id]) T.find(id);
+    }
+    for (const s of secretsOf(id)) save.find(s.id);
     row.left = strengthOf(save.active());
-    if (known[id]?.riplord) row.lord = +go(T.seat(id, `${id}-riplord`));
+    if (known[id]?.riplord) {
+      if (T.page(id).riplord !== 'ready') throw new Error('Incomplete journal in ' + id);
+      row.lord = +(beat(() => T.seat(id, known[id].riplord.id)) === 1);
+    }
+    row.coins = save.data.stats.earned - earned;
     row.after = strengthOf(save.active());
     row.kept = save.data.coins;
     out.push(row);
@@ -176,12 +206,12 @@ if (!isMainThread) {
     for (const how of O.spend || ['well'])
       for (const skill of skills) {
         const all = got.filter(([j]) => j.how === how && j.skill === skill).map((g) => g[1]);
-        console.log(`\nskill ${skill}, spends ${how}. region: strength there | on arrival, when leaving, after the Riplord | coins earned, kept | battles, won % | Riplord won | round half under, spent out broke % | parts, improved (coins)`); // prettier-ignore
+        console.log(`\nskill ${skill}, spends ${how}. region: strength there | on arrival, when leaving, after the Riplord | coins earned, kept | battles, won % | Riplord on first try | round half under, spent out broke % | parts, improved (gear, bench, extras)`); // prettier-ignore
         for (let i = 0; i < all[0].length; i++) {
           const l = all.map((c) => c[i]),
             of = (f) => Math.round(mean(l.map(f))),
             long = l.flatMap((r) => r.long);
-          console.log(l[0].id.padEnd(10), String(l[0].late).padStart(4), '|', String(of((r) => r.at)).padStart(4), String(of((r) => r.left)).padStart(4), String(of((r) => r.after)).padStart(4), '|', String(of((r) => r.coins)).padStart(5), String(of((r) => r.kept)).padStart(5), '|', String(of((r) => r.battles)).padStart(3), String(pc(l.reduce((a, r) => a + r.won, 0), l.reduce((a, r) => a + r.battles, 0))).padStart(4), '|', `${l.filter((r) => r.lord > 0).length}/${l.length}`, '|', mid(long).toFixed(1).padStart(5), ['spent', 'out', 'broke'].map((k) => String(pc(l.reduce((a, r) => a + r.ends[k], 0), long.length)).padStart(3)).join(' '), '|', of((r) => r.bought), of((r) => r.improved), `(${of((r) => r.on.parts)} ${of((r) => r.on.improve)})`); // prettier-ignore
+          console.log(l[0].id.padEnd(10), String(l[0].late).padStart(4), '|', String(of((r) => r.at)).padStart(4), String(of((r) => r.left)).padStart(4), String(of((r) => r.after)).padStart(4), '|', String(of((r) => r.coins)).padStart(5), String(of((r) => r.kept)).padStart(5), '|', String(of((r) => r.battles)).padStart(3), String(pc(l.reduce((a, r) => a + r.won, 0), l.reduce((a, r) => a + r.battles, 0))).padStart(4), '|', `${l.filter((r) => r.lord > 0).length}/${l.length}`, '|', mid(long).toFixed(1).padStart(5), ['spent', 'out', 'broke'].map((k) => String(pc(l.reduce((a, r) => a + r.ends[k], 0), long.length)).padStart(3)).join(' '), '|', of((r) => r.bought), of((r) => r.improved), `(${of((r) => r.on.parts)} ${of((r) => r.on.improve)} ${of((r) => r.on.extras || 0)})`); // prettier-ignore
         }
       }
   }

@@ -61,7 +61,10 @@ export function join(app, roam, { result = null, city } = {}) {
     const lord = riplord(),
       c = T.city(id);
     if (c.hero?.here && lord !== 'ready') bring(c.hero.who, !!news?.hero);
-    if (news?.riplord) waits();
+    if (app.save.catchup) {
+      say(`Journal bonus +${app.save.catchup} coins`, null, 4);
+      app.save.catchup = 0;
+    } else if (news?.riplord) waits();
     else if (news?.charm) say('All five!', null, 3.4);
     else if (news?.first && !news.hero && c.left) say(c.left === 1 ? 'One more' : `${c.left} more`, null, 2.6);
   }
@@ -126,7 +129,7 @@ export function join(app, roam, { result = null, city } = {}) {
     }
     pips.setAttribute('aria-label', c.hero?.here ? `${c.hero.name} is at the bowl` : `${c.left} to beat`);
     // nobody lives here yet, or everything is won: nothing to count
-    pips.hidden = !c.locals.length || (c.all && !!c.stamp);
+    pips.hidden = !c.locals.length || (c.all && !!c.hero?.beaten);
     for (const l of c.locals) if (!l.beaten) mark(l.id, DOT(...RED));
   }
   function mark(who, svg, cls = '') {
@@ -154,7 +157,7 @@ export function join(app, roam, { result = null, city } = {}) {
       play('open');
       const m = await import('./heads.js');
       if (dead) return;
-      say(entryOf(got.creature).name, m.headOf(app, got.creature, true, 256), 4);
+      say(`${entryOf(got.creature).name} in the shop`, m.headOf(app, got.creature, true, 256), 4);
       play('equip');
     };
   }
@@ -217,8 +220,8 @@ export function join(app, roam, { result = null, city } = {}) {
     const home = async (r) => {
       const news = r ? T.after(r, id) : null;
       // the best moment of the whole tour does not wait until you are back on your feet
-      if (news?.stamp) return app.go('tour', { stamp: id, back: { at, stand } });
-      if (news?.crest) return app.go('tour', { page: id, crest: true, back: { at, stand } });
+      if (news?.creature) return app.go('tour', { page: id, creature: true, back: { at, stand } });
+      if (news?.crest) return app.go('tour', { page: id, crest: true, coins: news.coins, back: { at, stand } });
       await app.go('roam', { at, stand });
       attach(app, { city });
     };

@@ -39,6 +39,7 @@ function sane({ data: d }) {
   assert.deepEqual([a.core, a.name, a.crown, b.data.who, b.data.coins], ['gull', 'Mochi', 'trio', 'p03', PAY.start]);
   b.first('p07', { core: 'crab' });
   assert.deepEqual([b.data.rippers.length, b.data.who], [1, 'p07']);
+  b.data.coins = part('crown', 'ring').price - 1;
   assert.deepEqual(b.buy('crown', 'ring'), { ok: false, why: 'coins' });
   assert.deepEqual(b.buy('crown', 'hammer'), { ok: false, why: 'locked' });
   assert.deepEqual(b.buy('crown', '__proto__'), { ok: false, why: 'unknown' });
@@ -128,7 +129,7 @@ const dreams = {
   elephant: (s) => { for (let i = 0; i < 2; i++) s.battle(won(s, { seats: [{ ripper: s.active() }, { person: 'cuando-3', ripper: { core: 'gull' } }] })); },
   cicada: (s) => { for (let i = 0; i < 5; i++) s.battle(lost(s, {}, { shouts: 1 })); },
   sardine: (s) => { for (let i = 0; i < 2; i++) s.battle(lost(s, {}, { perfectGuards: 5 })); },
-  otter: (s) => { for (const w of ['washer', 'cog', 'brick']) s.gift('weight', w), s.fit(s.data.active, 'weight', w), s.battle(won(s)); },
+  otter: (s) => { for (const w of ['washer', 'cog', 'brick']) s.buy('weight', w), s.fit(s.data.active, 'weight', w), s.battle(won(s)); },
   orca: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { bestHit: 1 })); },
   redpanda: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { perfectGuards: 1 })); },
   giraffe: (s) => { for (const { id } of PARTS.crown.slice(0, 3)) (s.data.owned.crown[id] ||= 1), s.fit(s.data.active, 'crown', id), s.battle(won(s)); },
@@ -140,7 +141,10 @@ for (const [core, live] of Object.entries(dreams)) {
   const s = begin(shop());
   s.data.achievements = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, 1]));
   s.data.coins = 1e5;
-  if (core !== 'cat') s.use(s.gift('core', core).ripper.id);
+  const { city } = part('core', core);
+  if (city) s.data.tour.cities[city] = { been: 1, found: 1, done: 0, beat: { [city + '-hero']: 1 } };
+  s.data.tour.cities.alley = { been: 0, found: 0, done: 0, beat: { 'alley-riplord': 1 } };
+  if (core !== 'cat') s.use(s.buy('core', core).ripper.id);
   const r = s.active();
   assert.equal(s.dream(r.id), null);
   r.bond = BOND[4].at - 1;
@@ -152,15 +156,18 @@ for (const [core, live] of Object.entries(dreams)) {
   assert.equal(bondLevel(r.bond), 4);
   sane(s);
 }
-// ---- what is given is never sold
+// ---- the gift API cannot bypass a purchase, even with every coin and an old tour achievement
 {
   const s = begin(shop());
   s.data.coins = 1e6;
   s.data.achievements.tour = 1;
-  for (const p of PARTS.core.filter((q) => q.given)) {
-    assert.deepEqual([s.why('core', p.id), s.unlocked('core', p.id), s.buy('core', p.id).ok], ['locked', false, false]);
-    assert.ok(wayTo(p, s.data).line.length > 8);
+  const before = structuredClone(s.data);
+  for (const p of Object.values(PARTS).flat()) {
+    assert.ok(p.price > 0, p.id);
+    assert.equal(s.gift(p.slot, p.id).ok, false, p.id);
   }
+  assert.deepEqual(s.data, before);
+  for (const p of PARTS.core.filter((q) => q.hero)) assert.equal(s.why('core', p.id), 'locked');
   // the one that hides in a city: for sale from the day it is found, and only then
   for (const p of PARTS.core.filter((q) => q.hidden)) {
     assert.deepEqual([s.why('core', p.id), s.buy('core', p.id).ok, wayTo(p, s.data).place], ['locked', false, p.city]);
@@ -173,12 +180,8 @@ for (const [core, live] of Object.entries(dreams)) {
     delete s.data.owned.core[p.id];
     s.data.coins = 1e6;
   }
-  const g = s.gift('core', 'bee');
-  assert.ok(g.ok && g.ripper.crown === 'trio' && s.owned('core', 'bee') === 1 && s.data.coins === 1e6);
-  assert.ok(s.gift('crown', 'hammer').ok && s.free('crown', 'hammer') === 1);
-  assert.deepEqual([s.gift('core', 'nope').why, s.gift('cord', 'string').why], ['unknown', 'owned']);
-  while (s.gift('core', 'cat').ok);
-  assert.deepEqual([s.gift('core', 'cat').why, s.data.rippers.length], ['full', 60]);
+  while (s.buy('core', 'cat').ok);
+  assert.deepEqual([s.buy('core', 'cat').why, s.data.rippers.length], ['full', 60]);
   assert.deepEqual([wayTo(part('cord', 'chain'), s.data).at, wayTo(null).line], [[0, 20], 'Not here yet']);
   assert.deepEqual(
     [wayTo(part('crown', 'saw'), s.data).at, wayTo(part('crown', 'saw'), s.data).place],

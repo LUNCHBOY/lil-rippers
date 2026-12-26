@@ -19,8 +19,8 @@
 import { FINISHES, IDS, PATTERNS, STATS, STICKERS, TOPPERS, TRAILS, blank, bondLevel } from '../words.js';
 import { CAST, SIGS } from '../../cast/index.js';
 import { KIND } from '../sim/rules.js';
-import { deed, found, met, say, st } from './kinds.js';
-import { FAIR, TABLE, origin, priceOf, reckon } from './strength.js';
+import { coreTier, deed, found, met, say, st } from './kinds.js';
+import { FAIR, TABLE, origin, TIERS, tierAt, reckon } from './strength.js';
 import { NEW_CORES, NEW_CROWNS, NEW_TIPS, NEW_WEIGHTS } from './new.js';
 import { BOSS_CORES, BOSS_CROWNS } from './riplords.js';
 import { LOOKS } from './looks.js';
@@ -214,16 +214,15 @@ const TIPS = {
 // power, the spin of a perfect rip, and window, the ticks either side of the beat that are perfect
 const CORDS = {
   string: { name: 'Shoelace', line: 'Easy to time.', rarity: 'common', price: 100, lock: null },
-  zip: { name: 'Zip', line: 'Very easy to time. Slightly weak.', rarity: 'uncommon', price: 370, lock: null },
-  chain: { name: 'Bike Chain', line: 'Strong. Bad when mistimed.', rarity: 'rare', price: 640, lock: 'ouch' },
-  crank: { name: 'Fishing Reel', line: 'A long, calm pull. Lands slowly.', rarity: 'rare', price: 600, lock: 'beat' },
+  zip: { name: 'Zip', line: 'Very easy to time. Slightly weak.', rarity: 'uncommon', price: 250, lock: null },
+  chain: { name: 'Bike Chain', line: 'Strong. Bad when mistimed.', rarity: 'rare', price: 500, lock: 'ouch' },
+  crank: { name: 'Fishing Reel', line: 'A long, calm pull. Lands slowly.', rarity: 'rare', price: 500, lock: 'beat' },
 }; // prettier-ignore
 const CORES = {
   cat: {
     name: 'Cat',
     line: 'Fierce. Does as it likes.',
-    rarity: 'common',
-    price: 800,
+    ...coreTier('common'),
     lock: null,
     creature: 'cat',
     starter: 'Fierce',
@@ -245,8 +244,7 @@ const CORES = {
   crab: {
     name: 'Crab',
     line: 'Sturdy. Never in a hurry.',
-    rarity: 'common',
-    price: 800,
+    ...coreTier('common'),
     lock: null,
     creature: 'crab',
     starter: 'Sturdy',
@@ -268,8 +266,7 @@ const CORES = {
   gull: {
     name: 'Gull',
     line: 'Quick. Wants your chips.',
-    rarity: 'common',
-    price: 800,
+    ...coreTier('common'),
     lock: null,
     creature: 'gull',
     starter: 'Quick',
@@ -291,8 +288,7 @@ const CORES = {
   puffer: {
     name: 'Puffer',
     line: 'Small, round, sure it is huge.',
-    rarity: 'uncommon',
-    price: 1300,
+    ...coreTier('uncommon'),
     lock: null,
     creature: 'puffer fish',
     stats: st(-4, 8, -8, 4),
@@ -313,8 +309,7 @@ const CORES = {
   bulldog: {
     name: 'Bulldog',
     line: 'Looks angry. Wants a cuddle.',
-    rarity: 'uncommon',
-    price: 1300,
+    ...coreTier('uncommon'),
     lock: null,
     creature: 'bulldog',
     stats: st(8, -8, -10, 10),
@@ -335,8 +330,7 @@ const CORES = {
   moth: {
     name: 'Moth',
     line: 'Light, polite, drawn to trouble.',
-    rarity: 'rare',
-    price: 2500,
+    ...coreTier('rare'),
     lock: 'buddies',
     creature: 'moth',
     stats: st(-8, 12, 10, -14),
@@ -357,8 +351,7 @@ const CORES = {
   chili: {
     name: 'Chili',
     line: 'Hot head. Hotter when things go badly.',
-    rarity: 'epic',
-    price: 3500,
+    ...coreTier('epic'),
     lock: 'notover',
     creature: 'chili with legs',
     stats: st(12, -12, 6, -6),
@@ -379,8 +372,7 @@ const CORES = {
   octopus: {
     name: 'Octopus',
     line: 'Thinks of eight things at once.',
-    rarity: 'legendary',
-    price: 6000,
+    ...coreTier('legendary'),
     lock: 'cup3',
     creature: 'octopus',
     stats: st(-10, 8, -2, 4),
@@ -398,12 +390,11 @@ const CORES = {
     names: ['Professor', 'Handful', 'Inkling Jones', 'Octavia', 'Eight Ball', 'Tangles'],
     paint: { a: '#e8447a', b: '#8fe3cf', c: '#1e1b45', pattern: 'dots', sticker: 'one' },
   },
-  // from the World Tour: met in a city, never sold. `lock: 'tour'` is opened by nothing in the alley
-  // ---- the eight of the World Tour. Never sold: the tour gives them. `where` is all you are told until then
+  // The World Tour opens creatures in Top Shelf by discovery or a local hero win.
   axolotl: {
     name: 'Axolotl',
     line: 'Never worried. Grows back.',
-    ...found('mexico', 2000, 'Smiles under water, in Mexico City'),
+    ...found('mexico', 'Smiles under water, in Mexico City'),
     creature: 'axolotl',
     stats: st(-6, 14, -2, -6),
     trait: say('regrow', 'Grows back', 'A little health comes back after a big hit.'),
@@ -443,7 +434,7 @@ const CORES = {
   bee: {
     name: 'Bee',
     line: 'Has a list. You are on it.',
-    ...found('orem', 1600, 'Follow the sugar, at the mall in Orem'),
+    ...found('orem', 'Follow the sugar, at the mall in Orem'),
     creature: 'bee',
     stats: st(4, 2, 8, -14),
     trait: say('busy', 'Busy', 'Quicker with every hit in a row.'),
@@ -483,7 +474,7 @@ const CORES = {
   sealion: {
     name: 'Sea Lion',
     line: 'The ball has never fallen.',
-    ...found('malibu', 2200, 'Claps for itself, somewhere in Malibu'),
+    ...found('malibu', 'Claps for itself, somewhere in Malibu'),
     creature: 'sea lion',
     stats: st(-2, 0, -8, 10),
     trait: say('balance', 'Balance', 'Wobbles less, flies less far.'),
@@ -523,7 +514,7 @@ const CORES = {
   tortoise: {
     name: 'Tortoise',
     line: 'A hundred and four. No hurry.',
-    ...found('anatolia', 2400, 'Waters its hair on Sundays, in Cappadocia'),
+    ...found('anatolia', 'Waters its hair on Sundays, in Cappadocia'),
     creature: 'tortoise',
     stats: st(-10, 18, -18, 10),
     trait: say('old', 'Old and calm', 'Takes hits better than most.'),
@@ -560,8 +551,7 @@ const CORES = {
     names: ['Windy', 'Yıldız', 'Gallop', 'Slow Motion', 'No Fence', 'Good Hair'],
     paint: { a: '#ff7a59', b: '#ffd56b', c: '#4a2747', pattern: 'splash', sticker: 'star' },
   },
-  // ---- the eight of great deeds: progress/achievements.js, DEEDS. Never sold. They are only here until words.js has their ids: then
-  // they are in PARTS, and whoever did the deed before gets them. The moves are a proposal, sim has the last word
+  // ---- Great deeds unlock creatures for purchase (progress/achievements.js).
   frog: {
     name: 'Frog',
     line: 'Loud, damp, very pleased.',
@@ -707,7 +697,7 @@ const CORES = {
     line: 'The last one. Hiccups fire.',
     ...deed('dragon'),
     creature: 'very small dragon',
-    rarity: 'legendary',
+    ...coreTier('legendary'),
     stats: st(8, -6, -8, 6),
     trait: say('embers', 'Embers', 'Warms up: quicker with every hit in a row.'),
     special: say('hiccup', 'Hiccup', 'A small flame. It did not mean to.'),
@@ -733,24 +723,11 @@ const FROM = {
   },
   PLAIN = { finish: 'clay', trail: 'none', topper: 'none' },
   /** which region a part comes from, and all that follows from it */
-  WORTH = [
-    'common',
-    'uncommon',
-    'uncommon',
-    'uncommon',
-    'rare',
-    'rare',
-    'rare',
-    'epic',
-    'epic',
-    'epic',
-    'epic',
-    'epic',
-  ],
   place = (slot, id, p) => {
     if (slot === 'core' || slot === 'cord' || p.boss) return null;
     const { step, region, way } = origin(slot, id);
-    return { step, region, way, ...(step && { rarity: WORTH[step], price: priceOf(step), lock: 'way' }) };
+    const { rarity, price } = TIERS[tierAt(step)];
+    return { step, region, way, rarity, price, ...(step && { lock: 'way' }) };
   },
   made = (slot, id, index, p) => {
     const from = place(slot, id, p);

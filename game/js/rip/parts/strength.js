@@ -6,17 +6,12 @@
 //   strengthAt(id)       { from, to, at, lord }            the first ones there, the last ones, the middle, the Riplord (null: none)
 //   among(id, k, n)      the strength of number k of n people of a region, weakest first
 //   reckon(o)            { strength, stats }               the one sum everything else asks for: see below
-//   TOP                  the highest level there is, NEXT[id] the region after it
-//   priceOf(step)        what a part of that step costs    toImprove(level)    what it costs to bring one up to that level
-//
-// Strength = power + stamina + speed + weight, always, to the last point. A part has a level: its step (where it comes from) + how often it
-// was improved. Every level is worth 4, one on each stat. What a part is like (its own `stats` in the catalogue, they add up to 0) stays what
-// it is at every level.
-import { STATS } from '../words.js';
+// Region steps stay separate from rarity. Common gear starts at 160 total strength.
+// Tier bonuses divide evenly over the four stats, preserving each part's tradeoffs.
+import { STATS, RARITY } from '../words.js';
 import { CITIES } from '../screens.js';
 
 const FIRST = 160, // a new one: ordinary parts, just met
-  LEVEL = 4, // of strength, for every level of crown, weight and tip
   BONDS = [0, 4, 8, 16, 24], // Just met, Friendly, Buddies, Best friends, Family
   EDGE = 5, // the first in a region are so much below, the last so much above
   LOW = 5, // a stat never goes below, nor above. It is what the battle can take
@@ -57,7 +52,17 @@ const BY = new Map(TABLE.map((r) => [r.id, r])),
   FROM = new Map(TABLE.flatMap((r) => Object.entries(r.parts).flatMap(([way, l]) => l.map((q) => [q.join('.'), { step: r.step, region: r.id, way }])))); // prettier-ignore
 /** those one can be in and get through. One that is not built yet does not hold anybody up */
 export const REGIONS = Object.freeze(TABLE.filter((r) => r.id === 'alley' || CITIES.includes(r.id)));
-export const TOP = REGIONS.length;
+export const TIERS = Object.freeze(RARITY.map((rarity, i) => Object.freeze({
+  rarity, label: rarity[0].toUpperCase() + rarity.slice(1),
+  bonus: [0, 8, 16, 28, 40][i],
+  price: [100, 150, 350, 750, 1500][i],
+  regions: [0, 1, 3, 5, 9][i],
+})));
+export const TOP = TIERS.length - 1;
+export const tierAt = (step = 0) => TIERS.findLastIndex(t => t.regions <= step);
+export const levelOf = (step = 0, improved = 0) => Math.min(TOP, tierAt(step) + whole(improved, TOP));
+export const priceOf = step => TIERS[tierAt(step)].price;
+export const toImprove = level => TIERS[level].price;
 export const isRow = (id) => BY.has(id);
 /** where a part comes from: { step, region, way }. Everything nobody has a row for is what one starts with */
 export const origin = (slot, id) => FROM.get(`${slot}.${id}`) || { step: 0, region: 'home', way: '' };
@@ -84,7 +89,7 @@ export function reckon({ parts = {}, steps = {}, bond = 0, strength = 0 }) {
   if (sum) sum = Math.max(4 * LOW, sum);
   else {
     sum = FIRST + (BONDS[bond] || 0);
-    for (const s of ['crown', 'weight', 'tip']) sum += LEVEL * levelOf(parts[s]?.step, steps?.[s]);
+    for (const s of ['crown', 'weight', 'tip']) sum += TIERS[levelOf(parts[s]?.step, steps?.[s])].bonus;
   }
   const v = KEYS.map((k) => {
     let n = Math.floor(sum / 4);
@@ -98,13 +103,5 @@ export function reckon({ parts = {}, steps = {}, bond = 0, strength = 0 }) {
   }
   return { strength: sum, stats: Object.fromEntries(KEYS.map((k, i) => [k, v[i]])) };
 }
-/** level of a part: never above the top, however often somebody says it was improved */
-export const levelOf = (step = 0, improved = 0) => Math.min(Math.max(TOP, step), step + whole(improved, 99));
-
-// ---- the prices, in coins
-/** a part. The ones to choose from at the start keep their own small prices */
-export const priceOf = (step) => 200 + 20 * step;
-/** bringing a part up to this level, from the one before */
-export const toImprove = (level) => 80 + 20 * level;
 /** once for everybody one beats for the first time, by the step of the region. On top of what every battle pays */
-export const prize = (id) => 20 + 15 * (BY.get(id)?.step || 0);
+export const prize = (id) => 25 * Math.min(4, BY.get(id)?.step || 1);

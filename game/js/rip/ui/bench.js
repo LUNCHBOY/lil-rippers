@@ -7,9 +7,10 @@ import { wardrobe } from './painter.js';
 import { makeBench, makeCloth } from './things.js';
 import { isLook } from './looks.js';
 import { trail } from '../fx/trails.js';
-import { gauge, might, pips, rise } from './strength.js';
+import { gauge, might, badge, rise } from './strength.js';
 import { studs } from './studs.js';
 import { PARTS, RipperMesh, part, partMesh, partThumb, play, save, strengthOf } from './deps.js'; // prettier-ignore
+import { TIERS } from '../parts/strength.js';
 import { CORD, SLOTS, bondLevel } from '../words.js';
 import { clamp, damp } from '../../util.js';
 
@@ -137,17 +138,18 @@ export default (app) => {
           now !== mine && slot !== 'cord' && S.free?.(slot, now) < 1
             ? S.data.rippers.find((q) => q[slot] === now)
             : null;
-      name.replaceChildren(el('b', {}, p.name), ' ', p.line || '', by ? el('i', {}, ` On ${by.name}.`) : ''); // prettier-ignore
+      name.replaceChildren(el('b', {}, p.name), Number.isInteger(p.step) ? badge(S.offer(p).rarity) : '', ' ', p.line || '', by ? el('i', {}, ` On ${by.name}.`) : ''); // prettier-ignore
       // what is worn can get better, what is not can be fitted: one place for the button, whichever it is
       const q = now === mine ? S.step(slot, now) : null,
         shut = q && ['top', 'missing'].includes(q.why),
-        lv = S.step(slot, now);
-      name.append(lv.of ? pips(lv.level, lv.level - lv.step + lv.of) : '');
+        next = q && TIERS[q.level + 1];
       info.replaceChildren(['cord', 'core'].includes(slot) ? '' : now !== mine ? gauge(S.wear(r, slot, now), r) : q && !shut ? gauge(S.better(r, slot), r) : gauge(r)); // prettier-ignore
       if (q) {
         up.classList.toggle('poor', q.why === 'coins');
-        up.replaceChildren('Upgrade ', made(`<span class="money">${coin()}<b>${q.price}</b></span>`));
-        cost.replaceChildren(shut ? el('b', {}, q.why === 'top' ? 'As good as it gets' : '') : q.why === 'coins' ? el('b', {}, `${q.price - S.data.coins} short`) : purse(S.data.coins)); // prettier-ignore
+        up.replaceChildren('→ ' + (next?.label || '') + ' ', made(`<span class="money">${coin()}<b>${q.price}</b></span>`));
+        const message = q.why === 'missing' ? '' : q.why === 'top' ? 'Max rarity'
+          : `${q.price - S.data.coins} short`;
+        cost.replaceChildren(q.why ? el('b', {}, message) : purse(S.data.coins));
       }
       const want = q && !shut ? [up, cost] : q ? [cost] : [fit],
         had = act.contains(document.activeElement) && document.activeElement;
@@ -377,7 +379,7 @@ export default (app) => {
     head.classList.add('grew');
     setTimeout(() => head.classList.remove('grew'), 900);
     play(got?.bond?.opened ? 'open' : 'coin');
-    say(got?.bond?.opened ? any(core().lines?.bond) : got?.dream ? got.dream.line : any(core().lines?.happy), 3);
+    say(got?.total ? `${got.dream ? 'Dream come true!' : 'Well done!'} +${got.total} coins` : got?.bond?.opened ? any(core().lines?.bond) : any(core().lines?.happy), 3);
   }
   function stop() {
     if (rub < 0) return;

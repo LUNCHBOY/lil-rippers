@@ -4,6 +4,7 @@
 //   isThrough(data, id)     a city with its stamp, the alley when three of its people are beaten
 //   through(data)           number of completed regions
 //   wayOf(part, data)       { region, by, have, need, line, open } or null: nothing has to be done for it
+import { beatRiplord } from '../tour/state.js';
 import { part } from '../parts/catalogue.js';
 import { NEED, REGIONS } from '../parts/strength.js';
 import { SECRETS, pastCredit } from '../secrets/index.js';
@@ -17,7 +18,7 @@ const city = (data, id) => data.tour?.cities?.[id],
     return l;
   },
   beaten = (data, id) => won(data, id).size;
-export const isThrough = (data, id) => (id === 'alley' ? beaten(data, id) >= NEED.people : !!city(data, id)?.done);
+export const isThrough = (data, id) => (id === 'alley' ? beaten(data, id) >= NEED.people : beatRiplord(city(data, id), id));
 export const through = (data) => REGIONS.filter((r) => isThrough(data, r.id)).length;
 const LINE = {
     people: `Beat ${NEED.people} people there`,

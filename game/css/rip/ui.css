@@ -316,7 +316,6 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 .pg .gauge .sum{display:grid;justify-items:center;font-size:1.5rem;min-width:4.05rem}.pg .gauge .sum small{font:400 1.1em/1.1 var(--show);min-height:1.1em}.pg .gauge .sum .more{color:var(--good)}.pg .gauge .sum .fewer{color:var(--bad)}
 .pg .info.got .sb i{animation:lr-got .4s ease-out}@keyframes lr-got{from{filter:brightness(1.9)}}
 .pg .idea .sums{display:flex;align-items:center;gap:.9rem;font-size:1.65rem}.pg .idea .sums .might{margin-left:-.2rem}
-.pg .pips{display:flex;gap:.3rem;margin:.4rem 0 0 .1rem;vertical-align:.05em}.pg .pips i{width:.72rem;height:.72rem;border-radius:50%;background:#1e1b4526}.pg .pips i.may{background:#ffd56b59;box-shadow:0 0 0 .08rem #1e1b4577}.pg .pips i.on{background:linear-gradient(172deg,#ffd56b 0 55%,#d98a2b 56%);box-shadow:0 0 0 .1rem var(--ink)}
 .pg.bench .go .cost{display:inline-flex;align-items:center;font-size:1.15rem}.pg.bench .go .cost b{font-weight:800}.pg.bench .go .cost.no{animation:lr-no .3s}@keyframes lr-no{25%{transform:translateX(-.5rem)}50%{transform:translateX(.4rem)}75%{transform:translateX(-.2rem)}}
 .pg.make.bench .t-parts .go{gap:1.5rem;flex-wrap:nowrap}.pg.bench .go .cost .purse{position:static;padding:0;color:var(--ink);font-size:1.15rem;white-space:nowrap}.pg.bench .go .cost .purse::before,.pg.bench .go .cost .purse::after{display:none}.pg.bench .go .up{white-space:nowrap}
 .pg.bench .go .poor{opacity:.6}
@@ -344,8 +343,15 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 .nbox>.equal{left:58.5em;top:37.7em;width:12.6em;font-size:1.1em}
 /* the shop */
 .s-shop .ware .gauge{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5em}.s-shop .ware .sum{display:grid;justify-items:center;font-size:1.25em}.s-shop .ware .sum small{font:400 1em/1.1 var(--show);min-height:1.1em}.s-shop .ware .sum .more{color:var(--good)}.s-shop .ware .sum .fewer{color:var(--bad)}
-.s-shop .ware .lvl{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .7em;margin:.3em 0}.s-shop .ware .lvl .pips{margin:0;gap:.2em}.s-shop .ware .lvl .pips i{width:.6em;height:.6em}
-.s-shop .it .lv{position:absolute;left:0;top:0;min-width:1.5em;padding:.12em .1em .16em;border-radius:1em;background:linear-gradient(172deg,#ffd56b 0 55%,#e9a13b 56%);box-shadow:0 0 0 .1em var(--ink);color:var(--ink);font:400 .95rem/1.1 var(--show);text-align:center}
+.s-shop .ware .lvl{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .7em;margin:.3em 0}
 .bt-card .bond .might{font-size:1.35rem;margin:-.6rem 0}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.make.bench .t-parts .go{gap:1rem;margin-left:.6rem}}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){.sheet.ready .vs .one .pic{width:7.6rem;height:5.8rem}.sheet.ready .vs .one .pic canvas{width:7.6rem;height:7.6rem;margin-top:-1rem}.sheet.ready .vs .one .might{top:1.8rem;font-size:1.6rem;right:calc(50% - 5.2rem)}.sheet.ready .vs .two .might{left:calc(50% - 5.2rem);right:auto}.sheet.ready .vs .mid{font-size:2.2rem}.sheet.ready .vs b{font-size:1.25rem}}
+
+.pg .tier,.pg .gem{--tone:#fffdf6;--letter:var(--ink);background:var(--tone);color:var(--letter);box-shadow:0 0 0 .1em var(--ink)}
+.pg :is(.tier,.gem).uncommon{--tone:#68e4a4}
+.pg :is(.tier,.gem).rare{--tone:#285bcb;--letter:white}
+.pg :is(.tier,.gem).epic{--tone:#8141bf;--letter:white}
+.pg :is(.tier,.gem).legendary{--tone:#ffab42}
+.pg .tier{display:inline-block;vertical-align:.1em;border-radius:.4em;font:400 .82rem/1.25 var(--show);padding:.15em .55em;margin:0 .45em .15em .15em;white-space:nowrap}
+.s-shop .pg .it .gem{position:absolute;top:.24em;left:.24em;width:.75em;height:.75em;transform:rotate(45deg);border-radius:.18em}

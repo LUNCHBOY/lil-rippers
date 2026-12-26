@@ -14,7 +14,7 @@
 .s-shop .ware h2.long{font-size:1.95rem}
 .s-shop .ware p{margin:.55rem 0 .7rem;line-height:1.3}
 .s-shop .ware .on{margin:.1rem 0 .5rem;font-size:1rem}.s-shop .ware .on b{font:400 1.05em/1 var(--show)}
-.s-shop .ware .rarity{font-size:.9rem;margin-left:-.1rem}
+.s-shop .ware .tier{font-size:.9rem;margin-left:-.1rem}
 .s-shop .ware .stats{grid-template-columns:auto minmax(4rem,1fr) 3.6em;font-size:1rem;gap:.3rem .7rem}
 .s-shop .ware .stats .num{white-space:nowrap;font-size:1rem}
 .s-shop .ware .stats small{display:inline-block;min-width:1.7em;margin-left:.35em;font-size:.9em;color:transparent}
@@ -109,7 +109,7 @@
 .s-shop .pg.shop .ware{zoom:1;top:0;box-sizing:border-box;width:calc(24.2*var(--f) + var(--gx));padding:.55em 5.2em .35em var(--gx);font-size:var(--f);line-height:1.25}
 .s-shop .pg.shop .ware::before{inset:-.4rem 0 0 -1.2rem}
 .s-shop .pg.shop .ware h2{margin:0 0 .12em;font-size:1.85em;line-height:1}.s-shop .pg.shop .ware h2.long{font-size:1.4em;line-height:1.32}.s-shop .pg.shop .ware.shut h2.long{font-size:1.2em}
-.s-shop .pg.shop .ware .rarity{position:absolute;right:5.4em;top:.75em;margin:0;font-size:.82em}
+.s-shop .pg.shop .ware .tier{position:absolute;right:5.4em;top:.75em;margin:0;font-size:.82em}
 .s-shop .pg.shop .ware p{margin:.1em 0 .3em;font-size:1em;line-height:1.25}
 .s-shop .pg.shop .ware .on{margin:0 0 .15em;font-size:1em}
 .s-shop .pg.shop .ware .moves{gap:0 .8em;margin:0 0 .3em;font-size:1em}.s-shop .pg.shop .ware .moves dd{font-size:1em;line-height:1.25}
@@ -135,7 +135,7 @@
 .s-shop .pg.shop .things>.it{box-sizing:border-box;flex:none;width:calc(var(--row)*1.02);min-width:44px;height:var(--row)}
 .s-shop .pg.shop .things>.it .pic{width:calc(var(--row) - 1.45rem);height:calc(var(--row) - 1.45rem);margin:.25rem auto -.1rem}.s-shop .pg.shop .things i{margin-bottom:.15rem}
 .s-shop .pg.shop .things .it[aria-current=true] .pic{transform:scale(1.08) rotate(-4deg)}
-.s-shop .pg.shop .ware .what{gap:.7em;margin:0}.s-shop .pg.shop .ware .what .pic{width:4.4em;height:4.4em}.s-shop .pg.shop .ware .what .rarity{position:relative;right:auto;top:auto}
+.s-shop .pg.shop .ware .what{gap:.7em;margin:0}.s-shop .pg.shop .ware .what .pic{width:4.4em;height:4.4em}.s-shop .pg.shop .ware .what .tier{position:relative;right:auto;top:auto}
 .s-shop .pg.shop .purse{top:auto;right:var(--gx);bottom:calc(var(--row) + 8px);font-size:1.5rem;transition:bottom var(--slow) var(--in)}
 .s-shop .pg.shop:is(.quiet,.only) .purse{bottom:1rem}
 .s-shop .pg.shop .legend{display:none}

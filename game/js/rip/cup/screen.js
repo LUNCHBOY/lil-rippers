@@ -225,7 +225,8 @@ export default (app) => {
       S.touch?.('cup');
     }
     const id = on.id,
-      coins = el('span.pay.slab', { html: coin() }, `+${got.total ?? got.coins}`),
+      bonus = got.total ?? got.coins,
+      coins = bonus ? el('span.pay.slab', { html: coin() }, `+${bonus}`) : el('span.new.slab', {}, 'Win a round for a bonus'),
       opens = got.opens?.length ? el('span.new.slab', {}, `${cupOf(got.opens[0]).name} open`) : null,
       parts = got.unlocked?.length ? el('span.new.slab', {}, `New in the shop: ${got.unlocked[0].name}`) : null,
       leave = () => ((on = null), app.go('hub', { door: 'cup' }));
@@ -245,7 +246,7 @@ export default (app) => {
       btn('.hot.big', 'Again', () => ((on = null), start(id))),
       btn('.txt', 'Leave', leave),
     );
-    play('coin');
+    if (bonus) play('coin');
     P.start(foot.querySelector('button'));
   }
   return {

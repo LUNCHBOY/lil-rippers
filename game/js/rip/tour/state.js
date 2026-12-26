@@ -6,10 +6,13 @@
 //         beat    { person: how often you have beaten them }. 0: you have met, and not won yet
 //         ticket  1 if opening this city spent a passport ticket
 //         found   1: its first creature has been found
+//         paid    1 once the journal bonus has been credited
 //         done    when the stamp came, in ms. 0: not yet
 export const TOUR = 1;
 export const blankTour = () => ({ v: TOUR, at: '', cities: {} });
 export const blankCity = () => ({ been: 0, beat: {}, found: 0, done: 0 });
+// The saved win is available even before a region's roster loads.
+export const beatRiplord = (city, id) => city?.beat?.[`${id}-riplord`] > 0;
 const obj = (v) => (v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {}),
   num = (v, max) => (typeof v === 'number' && v > 0 ? Math.floor(Math.min(v, max)) : 0),
   each = (o, most, f) => {
@@ -28,6 +31,12 @@ export function tidyTour(raw) {
     q.found = c.found ? 1 : 0;
     q.done = num(c.done, 1e14);
     each(c.beat, 60, (who, n) => (q.beat[who] = num(n, 1e6)));
+    if (c.paid === 1 && beatRiplord(q, id)) q.paid = 1;
+    // Old saves stamped the page for the local hero. Keep that win and its shop unlock.
+    if (q.done && !beatRiplord(q, id)) {
+      q.beat[`${id}-hero`] ||= 1;
+      q.done = 0;
+    }
   });
   d.at = typeof s.at === 'string' && Object.hasOwn(d.cities, s.at) ? s.at : '';
   return d;

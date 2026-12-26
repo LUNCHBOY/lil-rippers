@@ -7,7 +7,7 @@ import {
   NEED,
   REGIONS,
   TABLE,
-  TOP,
+  TOP, TIERS, tierAt,
   among,
   priceOf,
   prize,
@@ -51,11 +51,22 @@ for (const r of REGIONS) {
   for (const p of l) {
     assert.deepEqual([p.step, p.region, p.price, p.city ?? r.id], [r.step, r.id, priceOf(r.step), r.id]);
     // of the same step, the same strength: only the character differs
-    assert.equal(strengthOf({ ...blank(), [p.slot]: p.id }), 160 + 4 * r.step, p.id);
+    assert.equal(strengthOf({ ...blank(), [p.slot]: p.id }), 160 + TIERS[tierAt(r.step)].bonus, p.id);
   }
 }
 for (const c of PARTS.core) assert.equal(strengthOf({ ...blank(), core: c.id }), 160, c.id);
-for (let i = 1; i <= TOP; i++) assert.ok(priceOf(i) > priceOf(i - 1) && toImprove(i) > toImprove(i - 1) && toImprove(i) < priceOf(i)); // prettier-ignore
+assert.deepEqual(TIERS.map(t => t.price), [100, 150, 350, 750, 1500]);
+assert.deepEqual(TABLE.map(r => tierAt(r.step)), [0,1,1,2,2,3,3,3,3,4,4,4,4]);
+for (let i = 1; i <= TOP; i++) {
+  assert.equal(toImprove(i), priceOf(TIERS[i].regions));
+  assert.ok(TIERS[i - 1].price + toImprove(i) > TIERS[i].price);
+}
+// The same rarity preserves the stat differences between crowns.
+for (let crown = 0; crown <= TOP; crown++) {
+  const build = id => four(statsOf({ ...blank(), crown: id, steps: { crown } }));
+  const teeth = build('trio'), daisy = build('petal');
+  assert.deepEqual(teeth.map((v, i) => v - daisy[i]), [10, -12, 0, 2]);
+}
 const bonds = BOND.map((b) => strengthOf({ ...blank(), bond: b.at }));
 bonds.forEach((v, i) => assert.ok(!i || v > bonds[i - 1], 'every level of a bond is worth something'));
 
@@ -86,7 +97,7 @@ const begin = () => {
     s.data.coins = 1e5;
     return s;
   },
-  pass = (s, id) => (s.data.tour.cities[id] = { been: 1, beat: { a: 1, b: 1, c: 1 }, found: 0, done: 1 });
+  pass = (s, id) => (s.data.tour.cities[id] = { been: 1, beat: { a: 1, b: 1, c: 1, [`${id}-riplord`]: 1 }, found: 0, done: 1 });
 {
   for (const slot of GEAR) {
     const fresh = begin(), id = fresh.active()[slot];
@@ -110,17 +121,17 @@ const begin = () => {
   s.data.coins = 1e5;
   const what = strengthOf(s.better(r, 'crown'));
   assert.deepEqual(s.improve('crown', 'trio'), { ok: true, why: '', step: 1, level: 1 });
-  assert.deepEqual([strengthOf(r), what, s.data.coins, r.steps.crown], [164, 164, 1e5 - toImprove(1), 1]);
+  assert.deepEqual([strengthOf(r), what, s.data.coins, r.steps.crown], [168, 168, 1e5 - toImprove(1), 1]);
   assert.equal(ask().why, '');
   // it is the kind of part that is better, wherever it is worn, and it waits while something else is worn
-  s.gift('core', 'crab');
+  s.buy('core', 'crab');
   assert.equal(s.data.rippers[1].steps.crown, 1);
-  s.gift('crown', 'ring');
+  s.buy('crown', 'ring');
   assert.deepEqual([s.wear(r, 'crown', 'ring').steps.crown, s.wear(s.wear(r, 'crown', 'ring'), 'crown', 'trio').steps.crown], [0, 1]); // prettier-ignore
   s.fit(r.id, 'crown', 'ring');
   assert.deepEqual([strengthOf(r), r.steps.crown], [160, 0]);
   s.fit(r.id, 'crown', 'trio');
-  assert.equal(strengthOf(r), 164);
+  assert.equal(strengthOf(r), 168);
   assert.equal(s.step('crown', 'saw').why, 'missing');
   assert.deepEqual([s.step('core', 'cat').why, s.step('cord', 'zip').why, s.improve('crown', 'boss_alley').ok, s.improve('__proto__', 'x').ok], ['missing', 'missing', false, false]); // prettier-ignore
   // to the very end, and no further. A favourite from the first day is as strong as the newest one
@@ -128,23 +139,32 @@ const begin = () => {
   assert.equal(s.through(), 0);
   pass(s, 'alley');
   for (const id of CITIES) pass(s, id);
-  assert.equal(s.through(), TOP);
+  assert.equal(s.through(), REGIONS.length);
   assert.deepEqual([ask().step, ask().level, ask().why, ask().price], [TOP, TOP, 'top', 0]);
   assert.equal(strengthOf(s.wear(r, 'crown', 'trio')), strengthOf(s.wear(r, 'crown', partsOf(REGIONS.at(-1).id).find((p) => p.slot === 'crown').id))); // prettier-ignore
   // saved and read again, and nobody can write themselves stronger than the top
   const d = JSON.parse(JSON.stringify(s.data));
   assert.deepEqual(tidy(d).steps, s.data.steps);
+  const old = structuredClone(d);
+  delete old.tiered;
+  old.steps.crown.trio = 7;
+  const migrated = tidy(old);
+  assert.equal(migrated.steps.crown.trio, 3);
+  assert.deepEqual(tidy(migrated).steps, migrated.steps);
+  const before = s.data.stats.spent;
+  assert.equal(s.buy('crown', 'trio').part.rarity, 'legendary');
+  assert.equal(s.data.stats.spent - before, 1500);
   d.steps = { crown: { trio: 500, saw: 3, nope: 2 }, weight: 'x' };
   d.rippers[0].steps = { crown: 90, weight: 90, tip: 90 };
   assert.deepEqual(tidy(d).steps, { crown: { trio: TOP }, weight: {}, tip: {} });
   assert.deepEqual(tidy(d).rippers[0].steps, { crown: TOP, weight: 0, tip: 0 });
-  assert.equal(strengthOf(check({ ...blank(), steps: { crown: 99, weight: 99, tip: 99 } })), 160 + 12 * TOP);
+  assert.equal(strengthOf(check({ ...blank(), steps: { crown: 99, weight: 99, tip: 99 } })), 280);
   assert.equal(merge({ prized: {} }, { prized: { 'a.b': 1 } }, { prized: { 'a.b': 1 } }).prized['a.b'], 1);
 }
 // a new one of everything one has done: a little above three hundred
 {
   const r = { ...blank(), bond: 150, steps: { crown: TOP, weight: TOP, tip: TOP } };
-  assert.equal(strengthOf(r), 160 + 12 * TOP + 24);
+  assert.equal(strengthOf(r), 304);
 }
 
 // ---- what opens the parts of a region: three people, two secrets, its Riplord. For sale, never given

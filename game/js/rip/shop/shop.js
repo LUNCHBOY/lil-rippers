@@ -5,7 +5,7 @@ import { clamp } from '../../util.js';
 import { shell, legend, calm } from '../ui/shell.js';
 import { el, btn, from, purse, esc } from '../ui/parts.js';
 import { coin } from '../../ui/shapes.js';
-import { gauge, pips } from '../ui/strength.js';
+import { gauge, badge } from '../ui/strength.js';
 import { region } from '../tour/cities.js';
 import { RARITY, blank } from '../words.js';
 import { define, T } from '../../tuning.js';
@@ -163,7 +163,6 @@ export default (app) => {
   }
 
   // ---------- the page
-  const chip = (r) => `<span class="rarity slab ${r}">${r[0].toUpperCase() + r.slice(1)}</span>`;
   const price = (n) => `<span class="money">${coin()}<b>${n}</b></span>`;
   const btns = () => ui.card.querySelector('.do');
   function page() {
@@ -246,18 +245,19 @@ export default (app) => {
     list = [...open, ...rest];
     todo = [];
     const tile = (p, small) => {
-      const st = stateOf(S, p),
+      const offer = S.offer(p),
+        st = stateOf(S, p),
         dark = st === 'locked',
         n = S.owned(p.slot, p.id),
         b = el('button.it' + (dark ? '.dark' : ''), {
           type: 'button',
           data: { id: p.id, slot: p.slot },
-          'aria-label': dark ? `Hidden. ${wayTo(p, d).line}` : `${p.name}, ${st === 'owned' ? 'yours' : p.price}`,
+          'aria-label': dark ? `Hidden. ${wayTo(p, d).line}` : `${p.name}, ${offer.rarity}, ${st === 'owned' ? 'yours' : offer.price}`,
         });
       b.append(picture(p, dark, sheet && ((e) => pin(sheet, p, e))));
-      const lv = !dark && !isLook(p) && S.step(p.slot, p.id).level;
-      if (lv) b.append(el('b.lv', { 'aria-hidden': 'true' }, String(lv)));
-      if (!small) b.append(from(`<i class="${st === 'coins' ? 'poor' : ''}">${p.price}</i>`));
+      const tier = offer.rarity;
+      if (!dark && Number.isInteger(p.step)) b.append(el('span.gem.' + tier, { title: tier }));
+      if (!small) b.append(from(`<i class="${st === 'coins' ? 'poor' : ''}">${offer.price}</i>`));
       if (fresh.includes(p) && shelf !== 'new') b.append(el('em', {}, 'New'));
       else if (st === 'owned') b.append(el('u', { 'aria-hidden': 'true' }));
       else if (n > 0 && !dark) b.append(el('em.n', { title: 'You have' }, String(n)));
@@ -298,6 +298,7 @@ export default (app) => {
 
   function card() {
     const p = cur,
+      offer = S.offer(p),
       st = stateOf(S, p),
       mine = S.active(),
       n = [];
@@ -307,7 +308,7 @@ export default (app) => {
       n.push(
         o.placeName && el('p.on', {}, o.placeName),
         el('h2' + (name.length > 10 ? '.long' : ''), {}, name),
-        el('div.what', {}, picture(p, true), from(chip(p.rarity))),
+        el('div.what', {}, picture(p, true), badge(offer.rarity)),
         el('p.how', {}, o.line),
         o.at &&
           from(`<div class="far"><span class="bar"><i style="transform:scaleX(${o.at[0] / o.at[1]})"></i></span><b>${o.at[0]} / ${o.at[1]}</b></div>`), // prettier-ignore
@@ -316,24 +317,22 @@ export default (app) => {
       const on = mine?.paint?.[p.slot] === p.id,
         b = btn('', st === 'owned' ? () => wear(on ? BARE[p.slot] : p.id) : buy, '.hot.buy' + (st === 'coins' ? '.poor' : '')); // prettier-ignore
       if (st === 'owned') b.textContent = on ? 'Take it off' : 'Put it on';
-      else b.append(from(`<span>Buy</span>`), from(price(p.price)));
+      else b.append(from(`<span>Buy</span>`), from(price(offer.price)));
       n.push(
         mine && el('p.on', {}, 'On ', el('b', {}, mine.name)),
         el('h2' + (p.name.length > 10 ? '.long' : ''), {}, p.name),
-        from(`<div>${chip(p.rarity)}</div>`),
+        el('div', {}, badge(offer.rarity)),
         el('p', {}, p.line),
         el('div.do', {}, b),
-        st === 'coins' && el('p.need', {}, `${p.price - d.coins} short`),
+        st === 'coins' && el('p.need', {}, `${offer.price - d.coins} short`),
       );
     } else {
       n.push(
         el('h2' + (p.name.length > 10 ? '.long' : ''), {}, p.name),
-        from(`<div>${chip(p.rarity)}</div>`),
+        el('div', {}, badge(offer.rarity)),
         el('p', {}, p.line),
       );
-      // how good it is, in studs, and where it is from
-      const lv = S.step(p.slot, p.id);
-      if (lv.of) n.push(el('p.lvl', {}, pips(lv.level, lv.level - lv.step + lv.of), p.step && p.region ? el('span', {}, region(p.region)?.name || '') : '')); // prettier-ignore
+      if (p.step && p.region) n.push(el('p.lvl', {}, region(p.region)?.name || ''));
       if (p.slot === 'core')
         n.push(
           from(`<dl class="moves"><dt>Trait</dt><dd>${esc(p.trait.name)}</dd><dt>Special</dt><dd>${esc(p.special.name)}</dd><dt>Full special</dt><dd>${esc(p.signature.name)}</dd></dl>`), // prettier-ignore
@@ -355,11 +354,11 @@ export default (app) => {
         );
       const buyIt = btn('', buy, '.hot.buy' + (st === 'coins' ? '.poor' : ''));
       if (st === 'owned') buyIt.textContent = d.cord === p.id ? 'In use' : 'Use it';
-      else buyIt.append(from(`<span>Buy</span>`), from(price(p.price)));
+      else buyIt.append(from(`<span>Buy</span>`), from(price(offer.price)));
       if (st === 'owned') buyIt.onclick = () => use();
       n.push(
         el('div.do', {}, buyIt, p.slot !== 'cord' && mine && btn(trying ? 'Off' : 'Try', tryOn, '.try')),
-        st === 'coins' && el('p.need', {}, `${p.price - d.coins} short`),
+        st === 'coins' && el('p.need', {}, `${offer.price - d.coins} short`),
         st === 'full' && el('p.need', {}, 'Your box is full'),
       );
     }
@@ -437,7 +436,7 @@ export default (app) => {
       if (mineNow !== looks || cur !== p || busy || mode !== 'look') return;
       const key = keyOf(p);
       if (locked) pom.act('hush', marvelled.has(key) ? '' : say('locked'));
-      else if (RARE.includes(p.rarity) && !marvelled.has(key)) pom.act('gasp', say('rare'));
+      else if (RARE.includes(S.offer(p).rarity) && !marvelled.has(key)) pom.act('gasp', say('rare'));
       else pom.act('lean', looks % 5 === 2 ? say('look') : '');
       marvelled.add(key);
       later(2.1, () => mineNow === looks && pom.watch(null));
@@ -509,12 +508,14 @@ export default (app) => {
     }
     glide(core ? VIEW.whole : VIEW.close, 0.7);
     pom.watch(standAt);
-    pom.act('clap', say('sold'));
+    const rewards = r.achievements || [],
+      bonus = rewards.reduce((n, a) => n + a.reward, 0);
+    pom.act('clap', bonus ? `${rewards.length === 1 ? rewards[0].name : 'Achievements'}! +${bonus} coins` : say('sold'));
     show.rate = 2.4;
     if (core) ui.dim.classList.add('on');
     later(0.45, () =>
       caps.shut(
-        p.rarity,
+        S.offer(p).rarity,
         () => {
           play('pick');
           show.root.visible = false;

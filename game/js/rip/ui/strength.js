@@ -6,14 +6,13 @@
 //   own(app, r)              yours with the face of your Lil Ripper, for beside somebody else's
 //   beside(app, seat)        both, for the hint while you walk about
 //   equal()                  the one line for cups and friends: everybody is equally strong here
-//   pips(level, of, open)    open: how far it can go today.        how good a part is, as gold studs. The same number of studs sits on the part itself (studs.js)
 //   rise(node, from, to)     the number on a wheel counts up and the wheel hops. It may be called again before it has finished
 // The numbers all come from parts/ and progress/, nothing is reckoned here.
 import { el } from '../../ui/el.js';
 import { pic, stats } from './parts.js';
 import { partThumb } from './deps.js';
 import { statsOf, strengthOf } from '../parts/catalogue.js';
-import { FAR, OVER } from '../parts/strength.js';
+import { FAR, OVER, TIERS } from '../parts/strength.js';
 import { might } from './wheel.js';
 export { might, rise } from './wheel.js';
 /** one region further is OVER, three are FAR (parts/strength.js) */
@@ -23,8 +22,10 @@ export function against(mine, theirs) {
     k = d >= FAR ? 2 : d >= OVER ? 1 : 0;
   return { cls: ['other', 'other hard', 'other hard vast'][k], word: WORDS[k] };
 }
-export const pips = (level, of, open = of) =>
-  of ? el('span.pips', { role: 'img', 'aria-label': `Level ${level} of ${of}` }, [...Array(of)].map((_, i) => el(i < level ? 'i.on' : i < open ? 'i.may' : 'i'))) : ''; // prettier-ignore
+export const badge = (rarity) => {
+  const tier = TIERS.find(t => t.rarity === rarity);
+  return el('span.tier.' + rarity, {}, tier.label);
+};
 /** the four bars of a Lil Ripper and its wheel beside them. was: as it is now, when r is only an idea */
 export const gauge = (r, was, how) => {
   const n = strengthOf(r, how),

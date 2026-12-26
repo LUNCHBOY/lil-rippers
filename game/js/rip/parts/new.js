@@ -93,7 +93,7 @@ export const NEW_CORES = {
   marmot: {
     name: 'Marmot',
     line: 'Round, awake, tells everybody.',
-    ...found('timp', 1800, 'Whistles before you see it, on Timpanogos'),
+    ...found('timp', 'Whistles before you see it, on Timpanogos'),
     creature: 'marmot',
     stats: st(-4, 10, -2, -4),
     trait: say('lookout', 'Look-out', 'Hears the first special each round, and ducks.'),
@@ -113,7 +113,7 @@ export const NEW_CORES = {
   macaque: {
     name: 'Macaque',
     line: 'Has your snack. Had your snack.',
-    ...found('leshan', 2400, 'Watches your bag from the trees, in Leshan'),
+    ...found('leshan', 'Watches your bag from the trees, in Leshan'),
     creature: 'macaque',
     stats: st(4, -6, 10, -8),
     trait: say('swinger', 'Swings back', 'Thrown only for a short time.'),
@@ -193,7 +193,7 @@ export const NEW_CORES = {
   cicada: {
     name: 'Cicada',
     line: 'One song. All summer. Louder.',
-    ...found('marseille', 2000, 'You hear it long before, in Marseille'),
+    ...found('marseille', 'You hear it long before, in Marseille'),
     creature: 'cicada',
     stats: st(-4, 6, 12, -14),
     trait: say('oldskin', 'Old skin', 'The first hit each round counts less.'),
@@ -233,7 +233,7 @@ export const NEW_CORES = {
   otter: {
     name: 'Otter',
     line: 'Has a favourite stone. Look!',
-    ...found('seattle', 3000, 'Naps on its back, off the shore of Seattle'),
+    ...found('seattle', 'Naps on its back, off the shore of Seattle'),
     creature: 'sea otter',
     stats: st(-6, 10, 4, -8),
     trait: say('playful', 'Playful', 'Quicker with every hit in a row.'),
@@ -313,7 +313,7 @@ export const NEW_CORES = {
   faience: {
     name: 'Blue Hippo',
     line: 'Four thousand years old. Still shiny.',
-    ...found('met', 3000, 'Stands very still in the great museum'),
+    ...found('met', 'Stands very still in the great museum'),
     creature: 'blue hippo',
     stats: st(-6, 8, -10, 8),
     trait: say('glazed', 'Glazed', 'Hits slide off: thrown less far.'),

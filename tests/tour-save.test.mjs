@@ -25,7 +25,7 @@ for (const raw of [null, 1, 'x', [], { cities: 5 }, { cities: [1] }, { cities: {
     v: 1,
     at: 'mexico',
     cities: {
-      mexico: { been: 2, beat: { a: 0, b: 0, c: 2 }, found: 1, done: 1e14 },
+      mexico: { been: 2, beat: { a: 0, b: 0, c: 2, 'mexico-hero': 1 }, found: 1, done: 0 },
       mars: { ...blankCity(), been: 1 },
     },
   });
@@ -37,22 +37,33 @@ for (const raw of [null, 1, 'x', [], { cities: 5 }, { cities: [1] }, { cities: {
   const S = store(),
     a = open(S);
   a.first('p03', { core: 'cat' });
-  a.data.tour.cities.mexico = { been: 1, beat: { x: 1 }, found: 0, done: 1234567 };
+  a.data.tour.cities.mexico = { been: 1, beat: { x: 1, 'mexico-riplord': 1 }, found: 0, done: 1234567 };
   a.data.tour.at = 'mexico';
   a.touch();
   a.flush();
-  assert.deepEqual(open(S).data.tour, a.data.tour);
+  const b = open(S), concurrent = open(S);
+  assert.equal(b.catchup, 750);
+  assert.equal(b.data.coins, a.data.coins + 750);
+  assert.equal(b.data.stats.earned, a.data.stats.earned + 750);
+  a.data.tour.cities.mexico.paid = 1;
+  assert.deepEqual(b.data.tour, a.data.tour);
+  b.flush();
+  concurrent.flush();
+  const c = open(S);
+  assert.equal(c.catchup, 0);
+  assert.equal(c.data.coins, b.data.coins);
+  assert.equal(c.data.stats.earned, b.data.stats.earned);
 }
 // two tabs: both count, a stamp's time is not added up
 {
   const base = tidy({ tour: { cities: { mexico: { been: 1, beat: { x: 1 } } } } }),
     m = copy(base),
     t = copy(base);
-  Object.assign(m.tour.cities.mexico, { been: 2, beat: { x: 2, y: 1 }, found: 1, done: 1000 });
-  Object.assign(t.tour.cities.mexico, { been: 2, beat: { x: 1, z: 1 }, found: 1, done: 2000 });
+  Object.assign(m.tour.cities.mexico, { been: 2, beat: { x: 2, y: 1, 'mexico-riplord': 1 }, found: 1, done: 1000 });
+  Object.assign(t.tour.cities.mexico, { been: 2, beat: { x: 1, z: 1, 'mexico-riplord': 1 }, found: 1, done: 2000 });
   t.tour.cities.orem = blankCity();
   const c = tidy(merge(base, m, t)).tour.cities;
-  assert.deepEqual(c.mexico, { been: 3, beat: { x: 2, z: 1, y: 1 }, found: 1, done: 2000 });
+  assert.deepEqual(c.mexico, { been: 3, beat: { x: 2, z: 1, y: 1, 'mexico-riplord': 2 }, found: 1, done: 2000 });
   assert.ok(c.orem);
 }
 console.log('tour-save ok');

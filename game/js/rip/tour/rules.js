@@ -1,5 +1,5 @@
 // The rules of the World Tour: tickets, who has been beaten, when the hero comes, stamps, creatures. Plain functions, run in node.
-// What is found is for sale from then on, what is won is yours: the creature that hides is never given.
+// Discoveries and hero wins unlock creatures at Top Shelf. Riplord crests are cosmetic gifts.
 // Everything is worked out from the save's `tour` (state.js) and a few counts it has anyway, so nothing can ever disagree.
 //
 //   const T = rules(save, people)       save: progress/save.js. people(id) -> { locals: [entry], hero: entry } or null while they are not loaded
@@ -20,8 +20,9 @@
 //                      kind: 'local' | 'hero' | 'creature' | 'secret' | 'riplord', who: the person, opens: what a secret puts up for sale.
 //                      left: how many are missing before the Riplord battles you. riplord '': nobody there yet.
 //                      soon: its secrets are not built (secrets/index.js, READY), then it has neither secrets nor Riplord. For the alley too
+import { beatRiplord } from './state.js';
 import { among, part, strengthAt } from '../parts/catalogue.js';
-import { BOND, IDS, LOOK_IDS, RIPLORDS, bondLevel } from '../words.js';
+import { BOND, LOOK_IDS, RIPLORDS, bondLevel } from '../words.js';
 import { at as secretsOf, ready as isReady } from '../secrets/index.js';
 import { CITIES, FIRST, LORD, PLACE, REGIONS, STANDS, TEST, isCity, isRegion } from './cities.js';
 import { blankCity, blankTour } from './state.js';
@@ -34,7 +35,7 @@ const { min, max } = Math,
 export function rules(save, people = () => null, { stands = STANDS, now = Date.now, ready = isReady } = {}) {
   const tour = () => (save.data.tour ||= blankTour()),
     own = (id) => (has(tour().cities, id) ? tour().cities[id] : null),
-    stamped = (id) => !!own(id)?.done,
+    stamped = (id) => isCity(id) && beatRiplord(own(id), id),
     // one is always in the alley: its page needs no ticket
     here = (id) => own(id) || (id === 'alley' ? (tour().cities.alley = blankCity()) : null);
   const T = {
@@ -93,6 +94,7 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
       const c = own(id),
         q = people(id) || { locals: [], hero: null },
         beat = c?.beat || {},
+        heroWon = !!beat[q.hero?.id || `${id}-hero`],
         one = (who) => ({ id: who.id, name: who.name, who, met: has(beat, who.id), beaten: beat[who.id] || 0 }),
         locals = (q.locals || []).map(one),
         beaten = locals.filter((l) => l.beaten).length,
@@ -106,12 +108,12 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         need,
         left: max(0, need - beaten),
         all: !!locals.length && beaten === locals.length,
-        // whoever has the stamp has seen them: they stay, also when a later version has other locals
-        hero: q.hero && { ...one(q.hero), here: beaten >= need || !!c?.done },
-        stamp: c?.done || 0,
+        // A beaten hero stays available even if the roster changes.
+        hero: q.hero && { ...one(q.hero), here: beaten >= need || heroWon },
+        stamp: stamped(id) ? c.done || 1 : 0,
         found: !!c?.found,
-        // found: for sale. won: yours
-        creatures: isCity(id) ? [{ id: PLACE[id].find, open: !!c?.found, won: false }, { id: PLACE[id].hero, open: !!c?.done, won: !!c?.done }] : [], // prettier-ignore
+        heroWon,
+        creatures: isCity(id) ? [{ id: PLACE[id].find, open: !!c?.found }, { id: PLACE[id].hero, open: heroWon }] : [],
       };
     },
     meet(id, who) {
@@ -149,7 +151,7 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         });
       if (isCity(id)) {
         const h = c.hero;
-        entries.push({ id: h?.id || `${id}-hero`, kind: 'hero', name: h?.name || 'The best one here', who: h?.who || null, met: !!h?.met, hint: h?.here ? 'Waits at the bowl' : `Comes when ${c.need} others are beaten`, done: !!c.stamp }); // prettier-ignore
+        entries.push({ id: h?.id || `${id}-hero`, kind: 'hero', name: h?.name || 'The best one here', who: h?.who || null, met: !!h?.met, hint: h?.here ? 'Waits at the bowl' : `Comes when ${c.need} others are beaten`, done: c.heroWon }); // prettier-ignore
         entries.push({ id: PLACE[id].find, kind: 'creature', name: '', hint: PLACE[id].clue, done: c.found });
       }
       const { finds, bits } = save.data;
@@ -197,10 +199,13 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         had = T.tickets,
         first = won && !c.beat[who];
       c.beat[who] = (c.beat[who] || 0) + (won ? 1 : 0);
-      const stamp = won && isHero && !c.done;
+      const creature = isHero && first ? PLACE[id].hero : null,
+        crest = isLord && first,
+        stamp = crest && isCity(id);
       if (stamp) c.done = now();
+      const coins = crest ? save.finishPage?.(id) || 0 : 0;
       save.touch('tour');
-      if (stamp || (isLord && first)) T.settle();
+      if (crest) T.settle();
       const is = T.city(id);
       return {
         city: id,
@@ -210,26 +215,22 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
         left: is.left,
         hero: !was.hero?.here && !!is.hero?.here,
         stamp,
-        creature: stamp ? PLACE[id].hero : null,
+        creature,
         tickets: T.tickets - had,
         charm: isCity(id) && !was.all && is.all,
         riplord: before === 'early' && T.page(id).riplord === 'ready',
-        crest: isLord && first,
+        crest,
+        coins,
         full: !full && T.full,
       };
     },
-    /** creatures that were won and are not in the box yet: put them there. Those the catalogue does not know yet wait */
+    /** Restore missing cosmetic crests, including those earned in older saves. */
     settle() {
-      const got = [];
-      for (const id of CITIES)
-        for (const { id: core, won } of T.city(id).creatures)
-          if (won && save.gift && IDS.core.includes(core) && !save.owned('core', core) && save.gift('core', core).ok) got.push(core); // prettier-ignore
       for (const id of REGIONS) {
         const crest = `crest_${id}`,
           lord = people(id)?.riplord;
         if (lord && own(id)?.beat[lord.id] && LOOK_IDS?.sticker?.includes(crest) && !save.owned('sticker', crest)) save.gift?.('sticker', crest); // prettier-ignore
       }
-      return got;
     },
     /** sticker: with the stamp. charm: all five locals beaten */
     gifts: (id) => ({ sticker: stamped(id), charm: T.city(id).all }),

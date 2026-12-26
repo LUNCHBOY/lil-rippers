@@ -18,7 +18,7 @@ export const CREATURES = [
     const { find, hero, name } = PLACE[city];
     return [
       { id: find, name: tour[find], from: 'find', city, line: `Hides in ${name}` },
-      { id: hero, name: tour[hero], from: 'hero', city, line: `Beat the best in ${name}` },
+      { id: hero, name: tour[hero], from: 'hero', city, line: `Beat the hero in ${name}` },
     ];
   }),
   // the words of a great deed are where the deed is

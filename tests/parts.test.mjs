@@ -34,9 +34,9 @@ for (const p of all) {
   assert.ok(p.name.split(' ').length <= 2 && p.name.length <= 14, p.name);
   assert.ok(p.line.length > 3 && p.line.length <= 50, `${p.id}: ${p.line}`);
   assert.ok(RARITY.includes(p.rarity) && Number.isInteger(p.price));
-  assert.equal(p.price === 0, !!(p.given || p.boss), `${p.id}: only what is given has no price`);
+  assert.ok(!p.given && (p.boss ? p.price === 0 : p.price > 0), `${p.id} must be paid for`);
   assert.ok(
-    p.lock === null || (p.boss && p.lock === 'riplord') || (p.lock === 'way' && p.step > 0 && p.region !== 'home' && p.way) || ((p.given || p.hidden) && p.city && p.lock === 'tour' && p.where) || [...ACHIEVEMENTS, ...DEEDS].some((a) => a.id === p.lock), // prettier-ignore
+    p.lock === null || (p.boss && p.lock === 'riplord') || (p.lock === 'way' && p.step > 0 && p.region !== 'home' && p.way) || ((p.hero || p.hidden) && p.city && p.lock === 'tour' && p.where) || [...ACHIEVEMENTS, ...DEEDS].some((a) => a.id === p.lock), // prettier-ignore
     `${p.id}: nobody can open ${p.lock}`,
   );
   assert.equal(
@@ -66,11 +66,11 @@ for (const k of ['power', 'window']) {
 // creatures of the tour live where the tour says, and every city sells two things nobody else has. The museum three: nothing older was left for it
 for (const id of CITIES) {
   const of = all.filter((p) => p.city === id);
-  assert.deepEqual([part('core', PLACE[id].find).hidden, part('core', PLACE[id].hero).given], [true, true], id);
+  assert.deepEqual([part('core', PLACE[id].find).hidden, part('core', PLACE[id].hero).hero], [true, true], id);
   assert.deepEqual(of.filter((p) => p.slot === 'core').map((p) => p.id).sort(), [PLACE[id].find, PLACE[id].hero].sort()); // prettier-ignore
   assert.equal(of.filter((p) => p.slot !== 'core').length, ['met','cincinnati'].includes(id) ? 3 : 2, id);
 }
-assert.deepEqual(DEEDS.filter((q) => q.creature !== false).map((q) => q.id), all.filter((p) => p.given && !p.city).map((p) => p.id)); // prettier-ignore
+assert.deepEqual(DEEDS.filter((q) => q.creature !== false).map((q) => q.id), all.filter((p) => p.slot === 'core' && p.lock === p.id).map((p) => p.id)); // prettier-ignore
 for (const c of all.filter((p) => p.slot === 'core')) {
   for (const k of ['trait', 'special', 'signature']) assert.ok(c[k].id && c[k].name && c[k].line, `${c.id} ${k}`);
   if (!c.boss) assert.ok(DREAMS[c.dream.id] && c.dream.need > 0 && c.dream.line);

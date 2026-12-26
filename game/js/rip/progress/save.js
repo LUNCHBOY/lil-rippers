@@ -25,12 +25,13 @@ import {
   statsOf,
   strengthOf,
 } from '../parts/catalogue.js';
-import { TOP, isRow, levelOf, prize, toImprove } from '../parts/strength.js';
+import { TOP, TIERS, tierAt, isRow, levelOf, prize, toImprove } from '../parts/strength.js';
 import { WAYS, through, wayOf } from './regions.js';
 import { ACHIEVEMENTS, BIG, comeback } from './achievements.js';
 import { DREAMS } from './dreams.js';
 import { CUPS } from '../cup/cups.js';
-import { blankTour, tidyTour } from '../tour/state.js';
+import { REGIONS } from '../tour/cities.js';
+import { beatRiplord, blankTour, tidyTour } from '../tour/state.js';
 import { DEEDS, blankDeeds, note, noteCup, tidyDeeds } from './deeds.js';
 
 export const KEY = 'lil-rippers',
@@ -41,8 +42,11 @@ export const KEY = 'lil-rippers',
 export const PAY = {
   start: 80,
   win: 40,
-  lose: 24,
-  style: { guard: 2, guards: 5, rip: 1, finish: 3, big: 1, move: 2, comeback: 6 },
+  lose: 25,
+  page: 750,
+  secret: 25,
+  dream: 100,
+  style: { guard: 2, guards: 5, rip: 1, finish: 3, big: 2, move: 2, comeback: 6 },
 };
 export const LOVE = {
   win: 3,
@@ -72,6 +76,7 @@ export const fresh = () => ({
   rippers: [],
   active: '',
   owned: Object.fromEntries([...Object.keys(IDS), ...Object.keys(LOOK_IDS)].map((s) => [s, {}])), // looks too, but not the free ones
+  tiered: true,
   steps: { crown: {}, weight: {}, tip: {} }, // how often each kind of part was improved: { crown: { trio: 2 } }
   told: {}, // the parts of a region that have opened and that somebody has been told about: { 'crown.saw': 1 }
   prized: {}, // whom one has beaten for the first time, by region: { 'mexico.mexico-1': 1 }. It pays once
@@ -178,7 +183,11 @@ export function tidy(raw) {
     }
     for (const slot in GEAR)
       for (const id in d.owned[slot]) {
-        const n = Math.min(TOP - part(slot, id).step, whole(obj(obj(s.steps)[slot])[id], 99));
+        const base = part(slot, id).step,
+          count = whole(obj(obj(s.steps)[slot])[id], 99),
+          // Old saves counted one improvement per region. Keep at least one promotion if paid for.
+          n = s.tiered === true || !count ? Math.min(TOP - tierAt(base), count)
+            : Math.min(TOP - tierAt(base), Math.max(1, tierAt(base + count) - tierAt(base)));
         if (n > 0) d.steps[slot][id] = n;
       }
     for (const r of d.rippers) carry(r, d.steps);
@@ -234,7 +243,7 @@ export function merge(base, mine, theirs, path = '') {
     if (path.startsWith('/bits/')) return mine | theirs;
     if (path.startsWith('/bests/')) return better(path.slice(7), mine, theirs);
     if (
-      /^\/achievements\/|^\/finds\/|^\/told\/|^\/prized\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish)$/.test(
+      /^\/achievements\/|^\/finds\/|^\/told\/|^\/prized\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish|paid)$/.test(
         path,
       )
     )
@@ -259,6 +268,19 @@ export function merge(base, mine, theirs, path = '') {
     for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
       const v = !has(theirs, k) ? (has(b, k) ? undefined : mine[k]) : !has(mine, k) ? (has(b, k) ? undefined : theirs[k]) : merge(b[k], mine[k], theirs[k], path + '/' + k); // prettier-ignore
       if (v !== undefined) o[k] = v;
+    }
+    // Two tabs can finish the same page (including a catch-up on load), secret or dream.
+    // The shared milestone pays once. Both tabs keep their ordinary battle income.
+    if (!path && o.stats && o.tour) {
+      let overlap = 0;
+      const both = (get) => !get(b) && get(mine) && get(theirs);
+      for (const id of REGIONS) if (both(d => d.tour?.cities[id]?.paid)) overlap += PAY.page;
+      for (const a of ACHIEVEMENTS) if (both(d => d.achievements?.[a.id])) overlap += a.reward;
+      for (const key in o.prized) if (both(d => d.prized?.[key])) overlap += prize(key.split('.')[0]);
+      for (const id in o.finds) if (both(d => d.finds?.[id])) overlap += PAY.secret;
+      for (const id in o.diary) if (both(d => d.diary?.[id]?.dream?.done)) overlap += PAY.dream;
+      o.coins = Math.max(0, o.coins - overlap);
+      o.stats.earned = Math.max(0, o.stats.earned - overlap);
     }
     return o;
   }
@@ -445,16 +467,22 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     if (p.secret) return !!data.finds[p.secret];
     if (p.way) return wayOf(p, data).open;
     if (p.hidden) return !!data.tour.cities[p.city]?.found;
+    if (p.hero) return data.tour.cities[p.city]?.beat?.[`${p.city}-hero`] > 0;
     return !p.lock || !!data.achievements[p.lock];
   };
   /** what stops you from buying it: '' nothing, 'unknown' 'locked' 'owned' (cords and looks, one is enough) 'full' 'coins' */
+  save.offer = p => {
+    if (!GEAR[p.slot] || p.boss) return p;
+    const { rarity, price } = TIERS[levelOf(p.step, data.steps[p.slot][p.id])];
+    return { ...p, rarity, price };
+  };
   save.why = (slot, id) => {
     const p = part(slot, id);
     if (!p || p.boss) return 'unknown';
     if (enough(slot, id)) return 'owned';
     if (!save.unlocked(slot, id)) return 'locked';
     if (slot === 'core' && data.rippers.length >= MAX_RIPPERS) return 'full';
-    return data.coins < p.price ? 'coins' : '';
+    return data.coins < save.offer(p).price ? 'coins' : '';
   };
   /** the dream of one of yours, or null while it does not trust you with it: { id, line, n, need, done } */
   save.dream = (id) => {
@@ -484,7 +512,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       top = level >= TOP,
       price = top ? 0 : toImprove(level + 1),
       why = !save.owned(slot, id) ? 'missing' : top ? 'top' : data.coins < price ? 'coins' : ''; // prettier-ignore
-    return { step, of: TOP - p.step, level, price, why };
+    return { step, of: TOP - tierAt(p.step), level, price, why };
   };
 
   // ---- changing
@@ -547,6 +575,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     const text = get(KEY);
     if (text !== null) aside(text); // with no room left for that it still starts over: it was asked to
     pour(data, { ...fresh(), settings: copy(data.settings) });
+    save.catchup = 0;
     save.touch('reset');
     return { ok: true };
   };
@@ -554,7 +583,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   save.buy = (slot, id) => {
     const why = save.why(slot, id);
     if (why) return { ok: false, why };
-    const p = part(slot, id);
+    const p = save.offer(part(slot, id));
     data.coins -= p.price;
     data.stats.spent += p.price;
     const ripper = slot === 'core' ? make(id) : (add(slot, id), null),
@@ -562,15 +591,13 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     save.touch('buy');
     return { ok: true, why: '', part: p, ripper, ...won };
   };
-  /** Gives a part or a look, whatever it costs and whatever locks it, but nothing of a Riplord: { ok, why: 'unknown' 'owned' (cords, looks) 'full', ripper: the new one when it was a
-   *  core }. What it achieves is told after the next battle, so that it is seen */
+  /** Only cosmetic rewards, including Riplord crests, may bypass the shop. */
   save.gift = (slot, id) => {
-    if (!ownable(slot, id)) return { ok: false, why: 'unknown' };
+    if (!isLook(slot) || !ownable(slot, id)) return { ok: false, why: 'unknown' };
     if (enough(slot, id)) return { ok: false, why: 'owned' };
-    if (slot === 'core' && data.rippers.length >= MAX_RIPPERS) return { ok: false, why: 'full' };
-    const ripper = slot === 'core' ? make(id) : (add(slot, id), null);
+    add(slot, id);
     save.touch('gift');
-    return { ok: true, why: '', part: part(slot, id), ripper };
+    return { ok: true, why: '', part: part(slot, id), ripper: null };
   };
   /** Puts an owned part in. When the only one sits in another Lil Ripper: { ok: false, why: 'used', by: its id }. With { swap: true } the two trade */
   save.fit = (ripperId, slot, partId, { swap = false } = {}) => {
@@ -621,7 +648,8 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     if (!s) return { ok: false, first: false, item: null };
     const first = !data.finds[id];
     if (first) {
-      data.finds[id] = now();
+      data.finds[id] = now() || 1;
+      credit(PAY.secret);
       save.touch('find');
     }
     return { ok: true, first, item: [...s.opens] };
@@ -673,35 +701,48 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     d.n = DREAMS[dream.id](d, { ripper: r, mine: statsOf(r), ...what });
     if (d.n < dream.need) return null;
     d.done = 1;
-    return { id: dream.id, line: dream.line, n: dream.need, need: dream.need, done: true };
+    credit(PAY.dream);
+    return { reward: PAY.dream, id: dream.id, line: dream.line, n: dream.need, need: dream.need, done: true };
   }
   const bondOf = (r, from) => {
     const a = bondLevel(from),
       b = bondLevel(r.bond);
     return { from, to: r.bond, level: b, opened: b > a ? BOND[b].opens : null };
   };
-  /** new achievements, their coins, the parts they open, and the creatures that come with a great deed */
-  function award(result, cup = null) {
-    const achievements = [],
-      gifts = [];
-    for (const q of DEEDS) if (!data.deeds.done[q.id] && q.test(data, result, cup)) data.deeds.done[q.id] = now();
+  function credit(coins) {
+    data.coins += coins;
+    data.stats.earned += coins;
+    return coins;
+  }
+  // The final entry is the Riplord win. A legacy stamp or a hero alone never pays.
+  function payPage(id) {
+    const city = data.tour.cities[id];
+    if (!REGIONS.includes(id) || !beatRiplord(city, id) || city.paid) return 0;
+    city.paid = 1;
+    return credit(PAY.page);
+  }
+  save.finishPage = (id) => {
+    const coins = payPage(id);
+    if (!coins) return 0;
+    // The battle card ran before this stamp. If this was the last city, settle
+    // the passport deed now, even when the player goes straight to the shop.
+    const bonus = sum(award(null, null, 'dragon'));
+    save.touch('page');
+    return coins + bonus;
+  };
+
+  /** Achievements award coins and unlock shop stock. Inventory changes only at purchase. */
+  function award(result, cup = null, only = '') {
+    const achievements = [];
+    for (const q of DEEDS)
+      if ((!only || only === q.id) && !data.deeds.done[q.id] && q.test(data, result, cup)) data.deeds.done[q.id] = now() || 1;
     for (const a of ACHIEVEMENTS) {
-      if (data.achievements[a.id] || !a.test(data, result)) continue;
-      data.achievements[a.id] = now();
-      data.coins += a.reward;
-      data.stats.earned += a.reward;
+      if ((only && only !== a.id) || data.achievements[a.id] || !a.test(data, result)) continue;
+      data.achievements[a.id] = now() || 1;
+      credit(a.reward);
       achievements.push(a);
     }
-    for (const { id, creature } of DEEDS)
-      if (
-        creature !== false &&
-        data.achievements[id] &&
-        part('core', id) &&
-        !save.owned('core', id) &&
-        data.rippers.length < MAX_RIPPERS
-      )
-        gifts.push(make(id));
-    return { achievements, unlocked: achievements.flatMap((a) => a.opens).filter((p) => !p.given), gifts };
+    return { achievements, unlocked: achievements.flatMap((a) => a.opens).filter((p) => !p.given), gifts: [] };
   }
   const nothing = (r) => ({ coins: 0, total: 0, lines: [], bond: { from: r?.bond || 0, to: r?.bond || 0, level: bondLevel(r?.bond), opened: null }, strength: { from: strengthOf(r), to: strengthOf(r) }, achievements: [], unlocked: [], gifts: [], dream: null }); // prettier-ignore
   const sum = (won) => won.achievements.reduce((n, a) => n + a.reward, 0);
@@ -720,7 +761,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     if (dream) love(r, LOVE.dream);
     const won = award(null);
     save.touch('care');
-    return { ok: true, why: '', coins: 0, total: sum(won), lines: [], bond: bondOf(r, from), strength: { from: was, to: strengthOf(r) }, ...won, dream }; // prettier-ignore
+    return { ok: true, why: '', coins: 0, total: sum(won) + (dream?.reward || 0), lines: [], bond: bondOf(r, from), strength: { from: was, to: strengthOf(r) }, ...won, dream }; // prettier-ignore
   };
 
   /** the result as stage gives it, with every field there and sensible */
@@ -825,8 +866,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
         .filter((l) => l[1])
         .map(([name, coins]) => ({ name, coins })),
       coins = lines.reduce((n, l) => n + l.coins, 0);
-    data.coins += coins;
-    S.earned += coins;
+    credit(coins);
     // bond
     const brave = r.points[me] > 0 || s.perfectGuards >= 2 || s.seconds >= 35,
       F = LOVE.firsts,
@@ -851,7 +891,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     love(mine, n);
     const got = award(r);
     save.touch('battle');
-    return { coins, total: coins + sum(got), lines, bond: bondOf(mine, from), strength: { from: was, to: strengthOf(mine) }, ...got, dream }; // prettier-ignore
+    return { coins, total: coins + sum(got) + (dream?.reward || 0), lines, bond: bondOf(mine, from), strength: { from: was, to: strengthOf(mine) }, ...got, dream }; // prettier-ignore
   };
   /** When a cup is over for you. place: 0 out in round one, 1 out in the semi-final, 2 lost the final, 3 won. Rewards, and opens: ids of cups this opened */
   save.cup = (id, place, ripperId = data.active) => {
@@ -865,8 +905,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       firstWin = place === 3 && !q.wins;
     q.played++;
     q.best = Math.max(q.best, place);
-    data.coins += coins;
-    data.stats.earned += coins;
+    credit(coins);
     if (place === 3) {
       q.wins++;
       if (!data.diary[r.id].firsts.cup) {
@@ -883,5 +922,11 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     const c = CUPS.find((q) => q.id === id);
     return !!c && (!c.needs || (data.cups[c.needs]?.wins || 0) > 0);
   };
+  // Pay previously completed journals on the first open with this economy.
+  save.catchup = REGIONS.reduce((sum, id) => sum + payPage(id), 0);
+  if (save.catchup) {
+    save.catchup += sum(award(null, null, 'dragon'));
+    save.touch('page');
+  }
   return save;
 }

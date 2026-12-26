@@ -7,7 +7,7 @@ export const CUPS = [
     name: 'First Cup',
     needs: null,
     arenas: ['round', 'hill', 'twin'],
-    coins: [10, 25, 45, 90],
+    coins: [0, 25, 50, 100],
     colour: '#f2552c',
   },
   {
@@ -15,7 +15,7 @@ export const CUPS = [
     name: 'Big Cup',
     needs: 'alley',
     arenas: ['round', 'deep', 'hill', 'gaps', 'track'],
-    coins: [20, 50, 90, 180],
+    coins: [0, 50, 100, 200],
     colour: '#3f4bd1',
   },
   {
@@ -23,7 +23,7 @@ export const CUPS = [
     name: 'Top Cup',
     needs: 'harbour',
     arenas: ['deep', 'hill', 'gaps', 'track', 'twin'],
-    coins: [40, 90, 160, 350],
+    coins: [0, 75, 150, 300],
     colour: '#8a4fe0',
   },
 ];

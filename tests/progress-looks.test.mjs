@@ -64,7 +64,8 @@ const begin = (store = null) => {
   s.gift('topper', 'kettle');
   s.paint(r.id, { topper: 'kettle', trail: 'snow' });
   assert.deepEqual([r.paint.topper, r.paint.trail], ['kettle', 'none']);
-  const two = s.gift('core', 'crab').ripper;
+  s.data.coins = part('core', 'crab').price;
+  const two = s.buy('core', 'crab').ripper;
   s.paint(two.id, { topper: 'kettle' });
   assert.equal(two.paint.topper, 'kettle', 'one is enough for all');
   same(s);

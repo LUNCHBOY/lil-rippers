@@ -9,6 +9,7 @@
 // They stand beside #ui, because app.go() empties that.
 import { el, from } from '../../ui/el.js';
 import { capsule } from '../../ui/shapes.js';
+import { PAY } from '../progress/save.js';
 import { lookList } from './logic.js';
 import { isLook, itemPic } from './looks.js';
 import { part, save } from './deps.js';
@@ -59,7 +60,7 @@ function look(app) {
         'div.found',
         {},
         pic.box.childElementCount ? pic.box : '',
-        el('p', {}, el('small', {}, p.city ? 'Now at the stand' : 'Now at Top Shelf'), el('b', {}, p.name)),
+        el('p', {}, el('small', {}, p.city ? 'Now at the stand' : 'Now at Top Shelf'), el('b', {}, p.name), p.secret ? el('small', {}, `+${PAY.secret} coins`) : ''),
       );
       edge().append(node);
       host.classList.remove('off');
