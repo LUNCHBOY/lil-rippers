@@ -1,4 +1,4 @@
-// The Cuando between Zambia and Angola. (R, app) => place, see WORLD.md and docs/notes/cuando.md.
+// The Kavango between Namibia and Angola. (R, app) => place, see WORLD.md and docs/notes/cuando.md.
 import { city } from '../kit/place.js';
 import { CITY } from './map.js';
 import { SIGNS } from './signs.js';

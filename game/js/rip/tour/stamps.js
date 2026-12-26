@@ -76,7 +76,7 @@ const INK = {
       'M50 10L53 -14L46 -22L49 -24L55 -18L61 -25L64 -23L57 -13L56 10ZM36 -25C40 -34 72 -34 76 -24C70 -20 42 -20 36 -25Z',
     ),
     line(c, 3.6, 'M-66 13H-46M-38 13H-8M2 13H44M52 13H67'),
-    word(c, 0, 41, 23, 'Cuando'),
+    word(c, 0, 41, 20, 'Kavango'),
   ],
   // a postmark with a scalloped edge: one of the little boats under its slanting sail
   marseille: (c, k) => [

@@ -1,4 +1,4 @@
-// The heads of those who live in the five new places: Timpanogos, Leshan, the Cuando, Marseille and Seattle. Same bench and same measures
+// The heads of those who live in the five new places: Timpanogos, Leshan, the Kavango, Marseille and Seattle. Same bench and same measures
 // as heads.js. Nothing of their own sits on the very top of a head: that is where a topper goes.
 import { T, TAU, poly, curve, smooth, melt, egg, rod, twin, unit } from './geo.js';
 import { S } from './colours.js';

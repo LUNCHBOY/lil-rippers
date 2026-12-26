@@ -1,6 +1,6 @@
 // Who lives and works on the river today. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
-//   LOCALS   the five to battle, easiest first, three in Zambia, two in Angola      HERO   counts elephants, comes when three of them are beaten
+//   LOCALS   the five to battle, easiest first, three in Namibia, two in Angola      HERO   counts elephants, comes when three of them are beaten
 //   RIPLORD  comes when everything else here is done (docs/notes/folk.md)
 //   FOLK     how they spend the afternoon, with six more who only live here (place.folk)
 import { BOSS_PAINT } from '../../model/boss-coats.js';

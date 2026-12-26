@@ -1,4 +1,4 @@
-// The river between Zambia and Angola without a page: nothing broken, nobody in a wall, one can walk and climb everywhere, the battle's camera has room, and
+// The river between Namibia and Angola without a page: nothing broken, nobody in a wall, one can walk and climb everywhere, the battle's camera has room, and
 // every boat finds its way over and back.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

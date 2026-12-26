@@ -198,7 +198,7 @@ export function rock(s, dt, o = {}) {
   s.y = damp(s.y, WATER + lift * 0.45 + wave * 0.012 * sin(s.t * 1.5 + s.x * 0.7), 8, dt);
 }
 const Q = -PI / 2;
-/** id, name on the bow, colours, where it waits in Zambia and in Angola. The first is the one at the landing stage */
+/** id, name on the bow, colours, where it waits in Namibia and in Angola. The first is the one at the landing stage */
 const FLEET = [
   { id: 'slowly', c: C.teal, c2: C.sun, e: [-4.5, -0.16, Q], w: [-56.5, 0.6, -Q] },
   { id: 'lumela', c: C.cream, c2: C.teal, dot: C.red, e: [-3.6, 3.16, Q], w: [-56.6, -1.4, -Q] },
@@ -235,7 +235,7 @@ export function afloat(L, W, H) {
       docks: home,
       // The waiting fleet stays put when the player changes banks.
       localDock: true,
-      words: f.there ? 'Paddle to Zambia' : 'Paddle to Angola',
+      words: f.there ? 'Paddle to Namibia' : 'Paddle to Angola',
       leave: 'Step ashore',
       draw: (out) => ((f.dug ? dugout : hull)(out, { c: f.c, c2: f.c2, c3: f.c3, dot: f.dot, name: f.id, seats: [-0.4, 0.7] }), paddle(out, [0.2, 0.09, 1.3], [0.28, 0.07, -0.75], C.plank3, 0.9)), // prettier-ignore
       pose: 'paddle',
@@ -295,7 +295,7 @@ export function afloat(L, W, H) {
     L.each((dt) => {
       const { s } = ride,
         v = dt > 0 ? hypot(s.x - last.x, s.z - last.z) / dt : 0;
-      if (!ride.on) ride.touch.words = ride.by ? 'Ride along' : s.x < -29 ? 'Paddle to Zambia' : 'Paddle to Angola';
+      if (!ride.on) ride.touch.words = ride.by ? 'Ride along' : s.x < -29 ? 'Paddle to Namibia' : 'Paddle to Angola';
       [1.3, 0, -1.3].forEach((t, k) => ((own[k].x = s.x + sin(s.yaw) * t), (own[k].z = s.z + cos(s.yaw) * t)));
       last.x = s.x;
       last.z = s.z;

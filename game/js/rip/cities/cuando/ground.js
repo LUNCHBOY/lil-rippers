@@ -6,7 +6,7 @@ const { sin, max, min, hypot, floor } = Math,
 /** how high the water stands, and how deep the bed lies under it at its deepest */
 export const WATER = -0.45,
   DEPTH = 0.72;
-/** where the banks meet the water, x at z: Zambia's in the east, Angola's in the west */
+/** where the banks meet the water, x at z: Namibia's in the east, Angola's in the west */
 export const shoreE = (z) => -1.5 + 0.9 * sin(z * 0.21 + 0.6) + 0.45 * sin(z * 0.47),
   shoreW = (z) => -57 + sin(z * 0.17 + 2) + 0.5 * sin(z * 0.41 + 1);
 /** sandbanks: [x, z, half length, half width, how high its back is] */

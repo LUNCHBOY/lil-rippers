@@ -1,4 +1,4 @@
-// The camp on the Zambian bank: tents, the kitchen under straw, the table with the maps, the stand, the shower tower, the hide, the truck. Each in the space
+// The camp on the Namibian bank: tents, the kitchen under straw, the table with the maps, the stand, the shower tower, the hide, the truck. Each in the space
 // of its piece: its front lies along z 0 and looks to +z. Canvas and straw are drawn in few calm planes, what is inside them is dark or in lamplight.
 import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, counter, goods, lantern, pool, steam, cloth, cable, washing, topPic, holdOn, signer } from '../kit/draw.js'; // prettier-ignore
 import { stool, crate, easel, bulbs, pot } from '../kit/things.js';

@@ -138,7 +138,7 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
           M.up();
           return far;
         }, dir);
-        ok(dir < 0 ? 'Zambia shallows' : 'Angola shallows', depth > 1 && depth < 8.41, depth.toFixed(1) + ' m out');
+        ok(dir < 0 ? 'Namibia shallows' : 'Angola shallows', depth > 1 && depth < 8.41, depth.toFixed(1) + ' m out');
       }
     },
     async over() {

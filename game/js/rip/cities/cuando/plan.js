@@ -1,4 +1,4 @@
-// Where everything is on the river. Metres, x to the east, z to the south, y up. Zambia lies in the east, Angola in the west, the Cuando between them runs
+// Where everything is on the river. Metres, x to the east, z to the south, y up. Namibia lies in the east, Angola in the west, the Kavango between them runs
 // from the north to the south. You arrive in the north east, by the truck, and look south west over the bowl and the landing to the other bank.
 //
 //    ANGOLA                 papyrus, all the way across                        thorn trees

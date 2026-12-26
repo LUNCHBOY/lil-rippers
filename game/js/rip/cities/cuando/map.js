@@ -134,7 +134,7 @@ export const CITY = {
     put('boat yard', 'yard', Y.yard),
     all('old boats', Y.old),
     all('jetty', Y.jetty),
-    piece('board', [1.7, 0, -3.3], 62, (out) => Y.board(out, 'zambia', C.pole2)),
+    piece('board', [1.7, 0, -3.3], 62, (out) => Y.board(out, 'namibia', C.pole2)),
     piece('board there', [-60.6, 0, 3.4], 62, (out) => Y.board(out, 'angola', C.pole2)),
     // ---- the other bank
     put('canteen', 'canteen', V.canteen),

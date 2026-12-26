@@ -150,7 +150,7 @@ export const NEW_CORES = {
   hippo: {
     name: 'Hippo',
     line: 'Two ears. Then a great deal more.',
-    ...found('cuando', 2800, 'Those are no stones, in the Cuando River'),
+    ...found('cuando', 2800, 'Those are no stones, in the Kavango River'),
     creature: 'hippo',
     stats: st(10, -8, -14, 12),
     trait: say('mouth', 'Big mouth', 'The first fast hit from the front does less.'),
@@ -170,7 +170,7 @@ export const NEW_CORES = {
   elephant: {
     name: 'Elephant',
     line: 'Careful feet. Remembers you.',
-    ...met('cuando', 'The best on the Cuando River never forgets'),
+    ...met('cuando', 'The best on the Kavango River never forgets'),
     creature: 'elephant',
     stats: st(4, 2, -18, 12),
     trait: say('skin', 'Thick skin', 'Takes hits better than most.'),

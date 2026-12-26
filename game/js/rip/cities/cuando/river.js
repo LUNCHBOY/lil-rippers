@@ -1,4 +1,4 @@
-// The Cuando: slow dark water with the evening on it. One skin and one draw; its colours come from how deep it is, its brightness from the sky and the
+// The Kavango: slow dark water with the evening on it. One skin and one draw; its colours come from how deep it is, its brightness from the sky and the
 // sun behind it. Whatever moves in it leaves something: rings (a paddle, a hippo, somebody wading) and the long wake of a boat. Both are pools of
 // things made once: no new objects while one plays.
 //

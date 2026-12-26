@@ -126,7 +126,7 @@ function crossing(L, race) {
           race.ride = null;
           return;
         }
-        panel = kit.tally({ title: toWest ? 'To Angola' : 'To Zambia', goal: 'Pass between gold flags for a boost' });
+        panel = kit.tally({ title: toWest ? 'To Angola' : 'To Namibia', goal: 'Pass between gold flags for a boost' });
         for (const pair of pairs) if (pair) pair.visible = true;
       }
       if (!panel) return;
