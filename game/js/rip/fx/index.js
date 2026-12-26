@@ -283,8 +283,10 @@ export class BattleFX {
     if (e.type === 'hit') {
       this.trails.hush();
       this.hits.hit(e, key);
-    } else if (e.type === 'hurt') this.numbers.lost(s, e.k ?? 0, key);
-    else if (e.type === 'scrape') this.hits.scrape(e, key);
+    } else if (e.type === 'hurt') {
+      const cause = { move: 'Special', wall: 'Wall', lock: 'Lock', graze: 'Glance', grab: 'Grab' }[e.why];
+      this.numbers.lost(s, e.k ?? 0, key, { hp: e.hp, cause });
+    } else if (e.type === 'scrape') this.hits.scrape(e, key);
     else if (e.type === 'rim') this.hits.rim(e, key, s);
     else if (e.type === 'dash') this.live.dash(s, key);
     else if (e.type === 'guard') this.live.guard(s, !!e.perfect, key);

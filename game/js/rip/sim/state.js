@@ -15,6 +15,7 @@ export const BAG = {
   last: -1, // who won the last round
   how: 0, // how it ended: 1 spent, 2 out, 3 broke
   clash: 0, // ticks until the two can hit each other again
+  touching: 0, // blades still together after a contact
   scrape: 0, // ticks until the next scrape is told
   late: 0, // 1: the last spin has begun
   chain: 0, // hits in quick succession so far

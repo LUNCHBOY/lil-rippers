@@ -19,7 +19,7 @@ import { Keys } from './keys.js';
 import { Heat, SMALL, FULL } from './heat.js';
 import { Thumbs } from './thumbs.js';
 import { STEPS } from './lesson.js';
-import { left as points } from '../fx/numbers.js';
+import { left as points } from '../fx/health.js';
 import { T, define } from '../../tuning.js';
 define('ripHud', 'Health on the screen', {
   wait: [0.45, 0, 2, 'What was lost stays white for', 's'],

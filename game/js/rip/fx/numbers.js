@@ -1,8 +1,8 @@
 // What a hit cost, as a number that springs up beside whoever lost it, in that one's own colour: everything round a Lil Ripper in its
 // colour is about it. The same layer says GUARD, PERFECT and THORNS beside whoever did it.
 //
-//   lost(seat, k, key, { last })    k: the share of its health, 0..1. Quick light ones add up to one number
-//   battle    () => the battle (stage sets it). With it the number is in points, exactly what the number at the health goes down by
+//   lost(seat, k, key, { last })    k: the share of its health, 0..1. Rapid ticks from the same source add up
+//   battle    () => the battle (stage sets it). With it the number is in points, rounded after adding any rapid ticks
 //   say(seat, text, key, size)
 //
 // They go with their Lil Ripper, on the side away from the other one, and are pushed off anything they would cover: neither of the two
@@ -11,10 +11,8 @@ import { clear, deep, shout } from '../../ui/shout.js';
 import { clamp, lerp } from '../../util.js';
 import { RIPPER } from '../words.js';
 import { THREE } from '../../render.js';
-/** health as it is shown: whoever still plays never reads 0 */
-export const left = (hp) => Math.max(0, Math.ceil(hp - 1e-6));
-const LEAST = 0.02, // of the health: below this nobody is told
-  LIFE = 0.6,
+import { lossText } from './health.js';
+const LIFE = 0.6,
   OUT = 0.09,
   LIGHT = 0.12, // these add up
   A = new THREE.Vector3(),
@@ -25,7 +23,6 @@ export class Numbers {
   constructor(fx) {
     this.fx = fx;
     this.battle = null;
-    this.rest = [0, 0];
     this.all = Array.from({ length: 5 }, () => {
       const root = document.createElement('div');
       root.style.cssText = 'position:absolute;left:0;top:0;display:none;white-space:nowrap;will-change:transform';
@@ -44,23 +41,15 @@ export class Numbers {
     q.parts.length = 0;
     q.root.style.display = 'none';
   }
-  lost(seat, k, key, { last = false } = {}) {
-    // too little to show by itself: it goes with the next one, so that all of them add up
-    if (!(k >= LEAST)) return void (k > 0 && (this.rest[seat] += this.points(seat, k)));
+  lost(seat, k, key, { last = false, cause = '', hp } = {}) {
+    if (!(k > 0)) return;
     const old = this.all.find((n) => n.on && n.count && n.seat === seat);
-    let q = old;
-    if (old && !(k < LIGHT && old.sum < LIGHT * 2 && !last)) this.off(old), (q = null);
-    q ||= this.take();
-    q.parts.push([key, k, this.points(seat, k) + this.rest[seat]]);
-    this.rest[seat] = 0;
+    const stack = old && old.cause === cause && old.t < 0.25 && k < LIGHT && old.sum < LIGHT * 2 && !last;
+    if (old && !stack) this.off(old);
+    const q = stack ? old : this.take();
+    q.cause = cause;
+    q.parts.push([key, k, hp ?? k * (this.battle?.()?.kits[seat].hp || 100)]);
     this.show(q, seat, true, last);
-  }
-  /** points: what is shown as left before it, less what is shown after it */
-  points(seat, k) {
-    const b = this.battle?.(),
-      hp = b?.kits[seat].hp || 100,
-      now = b ? b.rippers[seat].whole : 1 - k;
-    return left(Math.min(1, now + k) * hp) - left(now * hp);
   }
   say(seat, text, key, size = 0.055) {
     for (const n of this.all) if (n.on && !n.count && n.seat === seat) this.off(n);
@@ -75,18 +64,20 @@ export class Numbers {
       fresh = !q.on;
     q.sum = q.parts.reduce((s, p) => s + p[1], 0);
     if (count) {
-      q.text =
-        '-' +
-        Math.max(
-          1,
-          q.parts.reduce((s, p) => s + p[2], 0),
-        );
+      const loss = q.parts.reduce((s, p) => s + p[2], 0);
+      q.text = lossText(loss);
       q.size = high(q.sum) * (last ? 1.35 : 1);
     }
     // all of it in the one colour, light enough to stand out, on its dark edge
     const f = clear(c, deep(c)) || [c, c, '#1e1b45', '#1e1b45'];
     q.root.innerHTML = shout(q.text, [f[0], f[1], f[0], f[1], f[2], f[3]], { still: true });
     q.root.firstChild.style.fontSize = (innerHeight * q.size).toFixed(1) + 'px';
+    if (count && q.cause) {
+      const label = document.createElement('div');
+      label.style.cssText = 'text-align:center;color:white;font:bold clamp(11px,1.7vh,18px) system-ui;text-shadow:0 1px 3px #101126,0 0 4px #101126';
+      label.textContent = q.cause;
+      q.root.append(label);
+    }
     q.root.style.display = 'block';
     q.root.style.visibility = 'hidden';
     q.w = q.root.offsetWidth / 2;
@@ -109,7 +100,6 @@ export class Numbers {
   }
   clear() {
     for (const q of this.all) if (q.on) this.off(q);
-    this.rest[0] = this.rest[1] = 0;
   }
   /** where the two are on the screen, in pixels, and how large */
   look() {

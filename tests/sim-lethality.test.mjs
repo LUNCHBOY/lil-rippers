@@ -19,7 +19,8 @@ close(bump.backHp, 1);
 assert.equal(bump.size, 1);
 close(impact(1, 0.2, '', 0.8).backHp, 0.25); // recoil stays proportional
 close(impact(1, 0.75).hurtHp, 1.5); // no extra damage above the minimum
-for (const why of ['dash', 'back', 'move']) close(impact(1, 0.12, why).hurtHp, 0.24);
+for (const why of ['dash', 'back']) close(impact(1, 0.12, why).hurtHp, 1);
+close(impact(1, 0.12, 'move').hurtHp, 0.24); // ranged effects keep their own damage
 close(impact(2, T.ripHit.half).hurtHp, 3.48);
 close(impact(3, T.ripHit.half).hurtHp, 4.62);
 close(impact(3, 1).hurtHp, 38.5);

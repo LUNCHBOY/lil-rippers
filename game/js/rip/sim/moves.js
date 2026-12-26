@@ -176,7 +176,7 @@ export const SPECIAL = {
   axolotl: { id: 'blub', for: 10, at(m, t) {
     if (t) return;
     m.me('blub', 260);
-    m.me('feed', 30, 0.08);
+    m.me('feed', 60, 0.08);
   } },
   // there and back again in a blink
   colibri: { id: 'dart', for: 30, at(m, t) {
@@ -185,7 +185,7 @@ export const SPECIAL = {
       a.hx = a.x;
       a.hz = a.z;
       m.me('safe', 34);
-      m.me('bite', 14, 1.1);
+      m.me('bite', 14, 1.35);
       m.rush(5, 13, 0.3);
     } else if (t === 14) {
       const x = a.hx - a.x,
@@ -267,7 +267,7 @@ export const SPECIAL = {
   tortoise: { id: 'tuck', for: 10, at(m, t) {
     if (t) return;
     m.me('tuck', 74);
-    m.me('feed', 74, 0.05);
+    m.me('feed', 74, 0.085);
   } },
   // turns its back, and kicks out behind
   horse: { id: 'kick', for: 26, at(m, t) {
@@ -373,7 +373,7 @@ export const SIGNATURE = {
   // for a while, being out does not count: it simply comes back
   axolotl: { id: 'secondlife', for: 10, at(m, t) {
     if (t) return;
-    m.me('life', 420, 0.42);
+    m.me('life', 600, 0.42);
     m.a.whole = min(1, m.a.whole + 0.15);
   } },
   // stands in the air where nobody gets at it, and a gale blows from its wings
@@ -499,10 +499,12 @@ export const SHOUT = {
   steer: { for: 240, at(m, t) {
     if (t) return;
     m.me('quick', 240, 2.5);
-    m.me('bite', 240, 1.25);
+    m.me('bite', 240, 1.65);
+    m.me('hard', 120, 1.5);
   } },
   giant: { for: 230, at(m, t) {
     if (!t) m.me('big', 230, 1.6);
+    m.me('hard', 230, 1.45);
   } },
   // back to how it was four seconds ago
   rewind: { for: 10, at(m, t) {
@@ -555,17 +557,17 @@ export const SHOUT = {
   zip: { for: 30, at(m, t) {
     if (t) return;
     m.rush(4.1, 22, 0.2);
-    m.me('bite', 32, 1.15);
-    m.me('hard', 32, 1.5);
+    m.me('bite', 32, 1.45);
+    m.me('hard', 32, 1.8);
   } },
   // the other one floats, helpless. A touch pops it
   bubble: { for: 100, at(m, t) {
     if (t || m.o.ghost) return;
     const w = m.way;
-    m.it('float', 30, 0.13);
+    m.it('float', 18, 0.09);
     m.daze(30);
-    m.o.vx = w.x * 0.42;
-    m.o.vz = w.z * 0.42;
+    m.o.vx = w.x * 0.15;
+    m.o.vz = w.z * 0.15;
     m.me('bite', 100, 1.25);
   } },
   // a springy wall in front of you. Only the other one bounces off it

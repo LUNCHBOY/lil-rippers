@@ -142,6 +142,7 @@ export class Battle {
     y.dashW = y.dashT = y.guardT = 0;
     this.end(y, 'rush');
     this.stop(4, 0, x.seat);
+    wound(this, y, x.seat, T.ripHit.glancing, 'grab');
     this.emit(x, 'scrape', { x: (x.x + y.x) / 2, y: x.y + 0.09, z: (x.z + y.z) / 2, force: 1 });
   }
   setUp() {
@@ -160,7 +161,7 @@ export class Battle {
     });
     for (const h of this.patches) Object.assign(h, HF);
     for (const k of ['sudden', 'ahead', 'late', 'chain', 'chainT', 'quiet', 'lock', 'lockK', 'locks']) this.bag[k] = 0;
-    this.bag.blow = this.bag.clash = this.bag.scrape = this.bag.allT = this.bag.fightT = this.bag.freeze = 0;
+    this.bag.touching = this.bag.blow = this.bag.clash = this.bag.scrape = this.bag.allT = this.bag.fightT = this.bag.freeze = 0;
   }
   keepOld() {
     for (let i = 0; i < 2; i++) {
@@ -375,7 +376,7 @@ export class Battle {
       r.spin = S.spin;
     }
     for (const h of this.patches) Object.assign(h, HF);
-    g.chain = g.chainT = g.clash = g.blow = g.locks = 0;
+    g.chain = g.chainT = g.clash = g.touching = g.blow = g.locks = 0;
     this.emit(null, 'sudden');
     return true;
   }
@@ -736,6 +737,30 @@ export class Battle {
     this.emit(won, 'unlock', { force: f, x: g.lockX, z: g.lockZ, nx: nx * s, nz: nz * s });
     this.judge();
   }
+  // Make room for the held top inside the lip. Move the pair together so the
+  // throw still follows the stick, even if the carrier has reached the edge.
+  fitCarry(x, y) {
+    const d = sqrt(y.x * y.x + y.z * y.z);
+    if (d <= this.land.foot) return;
+    const excess = 1 - this.land.foot / d,
+      dx = y.x * excess, dz = y.z * excess;
+    x.x -= dx;
+    x.z -= dz;
+    y.x -= dx;
+    y.z -= dz;
+    if (x.ground) x.y = this.land.y(x.x, x.z);
+  }
+  // Land the throw on the slope so grip and steering can save it. An airborne,
+  // stunned target used to cross the entire bowl before it could respond.
+  release(x, y, attack) {
+    this.fitCarry(x, y);
+    y.stun = 0;
+    y.y = this.land.y(y.x, y.z);
+    y.ground = 1;
+    y.vy = 0;
+    strike(this, x, y, attack);
+    this.bag.clash = T.ripHit.gap;
+  }
   /** y is held: it goes where the other one goes, and is thrown at the end */
   carry(y) {
     const x = this.rippers[1 - y.seat];
@@ -749,6 +774,7 @@ export class Battle {
     const far = 0.15 * (x.size + y.size);
     y.x = x.x + nx * far;
     y.z = x.z + nz * far;
+    if (y.stuck > 1) this.fitCarry(x, y);
     y.y = max(x.y, this.land.y(y.x, y.z)) + 0.03;
     y.ground = 0;
     y.vy = 0;
@@ -764,10 +790,7 @@ export class Battle {
       y.x = x.x + nx * far;
       y.z = x.z + nz * far;
     }
-    y.stun = 22;
-    strike(this, x, y, 7 * hard);
-    jump(y, 1);
-    this.bag.clash = T.ripHit.gap;
+    this.release(x, y, 7 * hard);
   }
   /** held in a bill, or tossed up on a nose. It gets there quickly, but nobody sees it jump */
   lift(y, x) {
@@ -779,6 +802,7 @@ export class Battle {
     y.y = go(x.y + (bill ? 0.17 : 0.2 + 1.4 * p * (1 - p)), y.y);
     y.ground = y.vy = y.vx = y.vz = 0;
     if (!x.alive || !y.alive) return this.end(y, 'stuck');
+    if (y.stuck > 1) this.fitCarry(x, y);
     if (!bill && y.stuck % 10 === 0) this.emit(x, 'act', { id: 'toss', x: x.x, z: x.z, r: 0.2, nx: 0, nz: 1 });
     if (y.stuck > 1) return;
     const hard = y.stuckK,
@@ -800,11 +824,8 @@ export class Battle {
     nz /= s;
     y.x = x.x + nx * 0.3;
     y.z = x.z + nz * 0.3;
-    y.stun = 20;
-    strike(this, x, y, (bill ? 4 : 6.5) * hard);
-    jump(y, bill ? 1.5 : 1);
+    this.release(x, y, (bill ? 4 : 6.5) * hard);
     this.emit(x, 'act', { id: bill ? 'spit' : 'bat', x: y.x, z: y.z, r: 0.3, nx, nz });
-    this.bag.clash = T.ripHit.gap;
   }
   /** it was gone, and is not: back in the bowl, away from the other one */
   revive(r) {

@@ -187,7 +187,8 @@ export const SPECIAL = {
     if (t === 0) {
       const p = near(m, 0, 0, 0.15);
       m.patch(PATCH.WATER, p.x, p.z, 0.42, 280);
-      m.it('wind', 44, 20);
+      m.it('wind', 44, 12);
+      m.wave(0.85, 3.5);
     }
     if (t % 15 === 0) m.act('spray', 0.8);
   } },
@@ -332,11 +333,13 @@ export const SPECIAL = {
   crocodile: { id: 'log', for: 66, at(m, t) {
     if (t === 0) {
       m.me('blub', 52);
+      m.me('safe', 64);
       m.rush(1.4, 50, 0.25);
     } else if (t === 52) {
       m.B.end(m.a, 'blub');
       m.act('snap');
       m.rush(4.6, 11, 0.35);
+      m.me('hard', 14, 2);
       m.me('bite', 14, 1.7);
     }
   } },
@@ -684,6 +687,7 @@ export const SIGNATURE = {
     }
     m.me('quick', 220, 1.4);
     m.me('bite', 200, 1.5);
+    m.me('hard', 140, 1.45);
   } },
   // feather by feather
   pheasant: { id: 'goldrain', for: 104, at(m, t) {

@@ -1,5 +1,5 @@
 // Two Lil Rippers touch. One clash has one force, and the two share it out: whoever stands worse at that moment pays more of it and flies further.
-// `s` is how hard it is for that one: 1..2 light, 2..3 solid, 3..4 heavy. Under 1 there is no hit, only sliding off.
+// `s` is how hard it is for that one: 1..2 light, 2..3 solid, 3..4 heavy. A fresh contact during recovery only chips health.
 //   contact(B, r, tx, tz)   1 the hard edge .. 0 the underside, for a touch on the side of t
 import { T } from './rules.js';
 import { RIPPER } from '../words.js';
@@ -52,14 +52,16 @@ export function harm(s) {
 }
 /**
  * Health is points: a blow takes as many, whoever it hits, 1 = 100 of them. `whole` is what is left of one's own, 1 .. 0, and the heavy have more
- * points in it: kit.hp. This is health lost without a hit: a sting, a thorn, a fire, the wall. Told as `hurt`, k: of its own, hp: points. That alone
- * never knocks out. Returns what it took, 1 = 100 points
+ * points in it: kit.hp. This is health lost without a hit: a sting, a thorn, a fire, the wall. Told as `hurt`, k: of its own, hp: points. Only direct blade contact
+ * can knock out here. Returns what it took, 1 = 100 points
  */
 export function wound(B, r, by, k, why) {
   const hp = B.kits[r.seat].hp / 100;
-  k = min(k / hp, r.whole - 0.01);
+  const contact = why === 'graze' || why === 'grab';
+  k = min(k / hp, contact ? r.whole : r.whole - 0.01);
   if (k <= 0 || !r.alive) return 0;
   r.whole -= k;
+  if (contact && !r.whole) r.gone = 3;
   B.emit(r, 'hurt', { by, k, hp: k * hp * 100, why });
   return k * hp;
 }
@@ -154,6 +156,11 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   const costY = ends ? max(ly, H.heavy) : ly,
     costX = lx,
     part = min(1, costX / max(costY, 1e-6));
+  // The floor is in HP, after protection. It must not add speed or knockback.
+  if (why !== 'move' && !ends) {
+    ly = max(ly, H.glancing);
+    if (share < H.even) lx = max(lx, H.glancing);
+  }
   if (ends) lx = min(lx, wx - 0.01);
   if (wy - ly < H.crumbs) ly = max(ly, wy); // nobody goes on with nothing
   if (lx && wx - lx < H.crumbs) lx = max(lx, wx);
@@ -219,12 +226,18 @@ export function touch(B) {
     [ka, kb] = B.kits,
     H = T.ripHit,
     g = B.bag;
+  const together = g.touching;
+  g.touching = 0;
   if (!a.alive || !b.alive || !a.flown || !b.flown || a.stuck || b.stuck) return;
   let nx = b.x - a.x,
     nz = b.z - a.z;
   const far = RIPPER.r * (a.size + b.size),
     d2 = nx * nx + nz * nz;
-  if (d2 >= far * far) return;
+  if (d2 >= far * far) {
+    // Ignore rounding noise from pushing overlapping rims back to exactly touching.
+    if (d2 < far * far + 1e-6) g.touching = together;
+    return;
+  }
   const dy = b.y - a.y;
   if ((dy < 0 ? -dy : dy) > RIPPER.h * (dy > 0 ? a.size : b.size)) return;
   if (a.ghost || b.ghost) {
@@ -251,7 +264,11 @@ export function touch(B) {
   const va = a.vx * nx + a.vz * nz,
     vb = b.vx * nx + b.vz * nz,
     c = va - vb;
-  if (c <= 0) return;
+  if (c <= 0) {
+    g.touching = together;
+    return;
+  }
+  g.touching = 1;
   for (const [x, y] of [[a, b], [b, a]]) // prettier-ignore
     if (x.grab && !y.guardT && !y.hold && !y.float) return B.grip(x, y);
   const px = (a.x + b.x) / 2,
@@ -334,12 +351,16 @@ export function touch(B) {
     }
     return;
   }
-  // no hit: they slide off each other
+  // A second contact during recovery costs health once. No extra launch, hit stop or meter.
   shove(B, a, b, nx, nz, H.apart);
-  if (g.scrape === 0) {
-    B.emit(a, 'scrape', { x: px, y: py, z: pz, force: clamp(0.15 + c / 3) });
-    g.scrape = 14;
+  if (together) return;
+  for (const [x, y] of [[a, b], [b, a]]) {
+    if (y.blub || y.tuck) return bounceOff(B, x, y, x === a ? -nx : nx, x === a ? -nz : nz, true);
   }
+  if (a.gone || b.gone) return;
+  wound(B, a, b.seat, H.glancing, 'graze');
+  wound(B, b, a.seat, H.glancing, 'graze');
+  B.emit(a, 'scrape', { x: px, y: py, z: pz, force: clamp(0.15 + c / 3) });
 }
 /** a blow from a distance: a wave, a claw, something falling. n is from x to y */
 export function strike(B, x, y, atk) {
