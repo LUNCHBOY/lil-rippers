@@ -7,7 +7,7 @@
 //                    One button for everything: E, Enter, Space, mouse, A, X, or a thumb on the right half
 //   h.live           false while a sheet is open: nothing moves, nothing is pressed
 //   h.device         'keys' | 'mouse' | 'pad' | 'touch', whatever was used last
-//   h.locked         the mouse belongs to the view. It is asked for by a click, never by itself. h.free() gives it back
+//   h.locked         the mouse belongs to the view. Capture on entry, movement or click. h.free() gives it back
 //
 // Keys   W A S D run · arrows or mouse look · Space jump (hold: higher) · Shift sprint · Q or Z slide, crouch · E use · F your Lil Ripper
 //        · Esc pause · Tab friends
@@ -62,9 +62,7 @@ export class Hands {
       spin: (x, y) => ((this.act.sx -= x), (this.act.sy -= y)),
     };
     this.act.sx = this.act.sy = 0;
-    this.looked = 0; // how far a mouse that is not captured has turned the view, in counts
     this.dash = false; // left stick clicked: sprint until it is let go
-    this.at = null; // where a mouse that is not captured was last
     // the key pressed last. n: how often it has repeated, wait: how long it takes to begin with that, due: it has to be heard of by then,
     // gone: we let it go ourselves, sure: false once it turned out that this keyboard does not repeat
     this.beat = { code: '', t: 0, n: 0, wait: 500, due: 0, gone: '', sure: true };
@@ -85,9 +83,9 @@ export class Hands {
       b.t = now;
       b.due = 0;
       b.gone = '';
-      b.lock = false;
       if (e.repeat) return;
       this.device = 'keys';
+      if (WAYS.test(e.code)) this.lock();
       this.down.delete(AGAINST[e.code]);
       this.down.add(e.code);
       if (ONE.has(e.code)) this.tap = true;
@@ -101,9 +99,8 @@ export class Hands {
       b.n = 0; // letting go of one key can stop another from repeating
       if (e.code === b.code) b.due = 0;
       // it was held all the time and only did not repeat: here silence means nothing, so never ask again
-      if (e.code === b.gone && !b.lock) b.sure = false;
+      if (e.code === b.gone) b.sure = false;
       b.gone = '';
-      b.lock = false;
       if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') drop();
     });
     const drop = () => this.down.clear();
@@ -113,19 +110,9 @@ export class Hands {
     on('visibilitychange', drop, document);
     on('mousemove', (e) => {
       // Chrome sometimes reports one wild jump just after the cursor is captured
-      if (!this.live || Math.abs(e.movementX) + Math.abs(e.movementY) > 900) return;
-      if (this.device === 'touch') return;
-      if (this.locked) {
-        this.device = 'mouse';
-        this.view.turn(e.movementX, e.movementY);
-        return;
-      }
-      // not captured: it turns the view all the same
-      const was = this.at;
-      this.at = [e.clientX, e.clientY];
-      if (!was) return;
-      this.looked += Math.abs(this.at[0] - was[0]);
-      this.view.turn((this.at[0] - was[0]) * 1.6, (this.at[1] - was[1]) * 1.6);
+      if (!this.live || !this.locked || Math.abs(e.movementX) + Math.abs(e.movementY) > 900) return;
+      this.device = 'mouse';
+      this.view.turn(e.movementX, e.movementY);
     });
     on('mousedown', (e) => {
       e.preventDefault(); // no dragging or selecting: that keeps the keyboard to itself
@@ -133,19 +120,17 @@ export class Hands {
       if (!this.live) return;
       if (this.game && e.button === 0) this.mouse = this.tap = true;
       if (this.locked) this.press('use');
-      else this.lock();
+      else if (e.button === 0 && !e.sourceCapabilities?.firesTouchEvents) {
+        this.device = 'mouse';
+        this.lock();
+      }
     }, this.cv); // prettier-ignore
     on('contextmenu', (e) => e.preventDefault(), this.cv);
     on('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === this.cv;
-      this.at = null;
-      if (this.locked) {
-        // the click may have swallowed a release. Whoever still holds the key is running again with its next repeat
-        const b = this.beat;
-        if (WAYS.test(b.code) && this.down.has(b.code)) (b.gone = b.code), (b.lock = true);
-        for (const c of [...this.down]) if (WAYS.test(c)) this.down.delete(c);
-      } else drop();
+      // Keep WASD held through capture. The mouse handlers already check for missed releases.
+      if (!this.locked) drop();
       if (this.locked && !this.live) document.exitPointerLock();
       // Esc: the browser takes it for itself, and gives the mouse back
       if (was && !this.locked && this.live && !this.leaving) this.press('pause');
@@ -153,15 +138,19 @@ export class Hands {
     }, document); // prettier-ignore
     this.thumbs(layer);
   }
-  lock() {
-    if (this.locked || this.device === 'touch' || matchMedia('(pointer:coarse)').matches) return;
+  async lock() {
+    if (!this.live || this.locked || this.locking || this.device === 'touch' || this.device === 'pad' || !this.cv.requestPointerLock) return;
+    this.locking = true;
     try {
-      // the raw hand movement, without the speeding up that the system adds for its own cursor
-      this.cv.requestPointerLock?.(/Mac/.test(navigator.platform) ? {} : { unadjustedMovement: true })?.catch?.((e) => {
-        if (e.name === 'NotSupportedError') this.cv.requestPointerLock()?.catch?.(() => {});
-      });
-    } catch {
-      // then without
+      await this.cv.requestPointerLock(/Mac/.test(navigator.platform) ? {} : { unadjustedMovement: true });
+    } catch (e) {
+      // Some browsers support pointer lock only with system mouse acceleration.
+      if (this.live && (e.name === 'NotSupportedError' || e.name === 'TypeError')) {
+        try { await this.cv.requestPointerLock(); } catch {}
+      }
+    } finally {
+      this.locking = false;
+      if (!this.live && document.pointerLockElement === this.cv) document.exitPointerLock();
     }
   }
   /** a click: from now on the key has to show that it is still there. Shift and the like never repeat, so they are not asked */
@@ -372,11 +361,10 @@ export class Hands {
   /** the sheet has closed. What is still held down was meant for it: that counts again only after it has been let go */
   wake() {
     this.live = true;
-    this.at = null;
     this.down.clear();
     this.pulse = 0;
     this.held = true;
-    if (this.device === 'mouse') this.lock();
+    if (navigator.userActivation?.isActive) this.lock();
   }
   /** a whole step of the game has seen the taps */
   seen() {
@@ -426,6 +414,7 @@ export class Hands {
     this.app.pads()[0]?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: a, weakMagnitude: b })?.catch?.(() => {}); // prettier-ignore
   }
   dispose() {
+    this.live = false;
     this.free();
     for (const f of this.off) f();
     this.pad?.remove();

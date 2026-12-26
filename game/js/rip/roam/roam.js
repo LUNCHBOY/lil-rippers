@@ -248,6 +248,7 @@ export default (app) => {
       }
       S.buddy.rehearse(true);
       S.first = 3;
+      if (!fresh && navigator.userActivation?.isActive) S.hands.lock();
       opened = true;
       wipe.open(app);
     },
@@ -450,7 +451,7 @@ export default (app) => {
       hint.show('use', wanted.words, hands.device, wanted.kind === 'folk' ? wanted.id : wanted.it?.foe, wanted.kind === 'touch'));
     idle += dt;
     const next = !hint.known('run') ? 'run' : hands.device !== 'pad' && hands.device !== 'touch' && !hands.locked && !hint.known('look') ? 'look' : !hint.known('jump') ? 'jump' : !hint.known('sprint') ? 'sprint' : walked > 30 && !hint.known('ripper') ? 'ripper' : ''; // prettier-ignore
-    if (hands.locked || hands.looked > 600) hint.used('look');
+    if (hands.locked) hint.used('look');
     if (next !== tip) (tip = next), (idle = Math.min(idle, 0));
     if (tip && idle > (tip === 'run' ? 0.8 : 2.5))
       hint.show(tip, { run: 'Run', look: 'Look', jump: 'Jump', sprint: 'Sprint', ripper: S.name }[tip], hands.device); // prettier-ignore
