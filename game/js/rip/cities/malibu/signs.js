@@ -1,4 +1,4 @@
-// Every word on the beach. All names are invented.
+// Public geography, hand-painted local signs and fictional shops.
 import { word, plate, border, fill, oval, poly, line } from '../kit/signs.js';
 import { signer } from '../kit/draw.js';
 const INK = '#1e2b5e',
@@ -8,6 +8,36 @@ const INK = '#1e2b5e',
   BUTTER = '#ffd56b';
 const tone2 = (c, j) => (j === 1 ? c : '#5f7890');
 export const SIGNS = {
+  zuma: { w: 3.65, h: 1.17, k: 205, draw(x, W, H) {
+    fill(x, W, H, '#1b4a67');
+    // The profile of Point Dume, with its flat-topped bluff and sea stacks.
+    oval(x, W * .166, H * .44, H * .3, H * .3, BUTTER);
+    poly(x, [[W*.019,H*.36],[W*.12,H*.4],[W*.144,H*.45],[W*.152,H*.64],[W*.025,H*.71]], '#bf6942');
+    for (let i=0; i<3; i++) {
+      const y = H * (.64 + i * .107);
+      line(x, Array.from({length:18}, (_,k) => [W * (.04+.012*k), y + H * .024 * Math.sin(k*.67+i)]), i===1 ? CREAM : '#7fd0cf', H*.044);
+    }
+    word(x, 'ZUMA BEACH', W*.615, H*.40, H*.405, CREAM, { max: W*.699, fat:.024 });
+    word(x, 'MALIBU    CALIFORNIA', W*.615, H*.76, H*.142, BUTTER, { max: W*.657, space:.15 });
+    border(x, W, H, CREAM, H*.018);
+  } },
+  pch: { w: 4.4, h: 1.28, k: 165, draw(x, W, H) {
+    fill(x, W, H, '#136948');
+    border(x, W, H, CREAM, H * .025);
+    const route = [[.046,.21],[.135,.13],[.225,.21],[.214,.62],[.135,.87],[.057,.62]];
+    line(x, [...route, route[0]].map(([a,b]) => [a*W,b*H]), CREAM, H*.029);
+    word(x, 'CALIFORNIA', W*.135, H*.282, H*.105, CREAM, {max:W*.148});
+    word(x, '1', W*.135, H*.55, H*.389, CREAM);
+    word(x, 'Pacific Coast Hwy', W*.61, H*.33, H*.26, CREAM, {max:W*.672});
+    word(x, '←  Ventura', W*.416, H*.705, H*.174, CREAM, {max:W*.275});
+    word(x, 'Santa Monica  →', W*.778, H*.705, H*.174, CREAM, {max:W*.356});
+  } },
+  lagoon: { w: 1.66, h:.72, k:235, draw(x,W,H) {
+    fill(x,W,H,'#275746');
+    word(x, 'TRANCAS LAGOON', W*.5, H*.3, H*.245, CREAM, {max: W*.9});
+    word(x, 'Coastal wetland', W*.5, H*.58, H*.14, BUTTER, {space:.065});
+    for (let i=0;i<2;i++) line(x, Array.from({length:28}, (_,k)=>[W*(.11+k*.029), H*(.79+i*.08+.024*Math.sin(k*.91))]), '#a4d6b4', H*.027);
+  } },
   surf: { w: 2.06, h: .84, k: 230, draw(x, W, H) {
     fill(x, W, H, INK);
     oval(x, W * .154, H * .395, H * .225, H * .225, BUTTER);
@@ -76,7 +106,7 @@ export const SIGNS = {
     fill(x, W, H, '#2f4a4c');
     word(x, 'Tower 11 says', W / 2, H * 0.11, H * 0.1, BUTTER, { max: W * 0.84 });
     line(x, [[W * 0.08, H * 0.19], [W * 0.92, H * 0.18]], '#8fb8b0', H * 0.008);
-    [['Water', 'cold, then lovely'], ['Waves', 'small'], ['Wind', 'good for kites'], ['Jellyfish', 'one. Her name is Olive']].forEach(([a, b], i) => {
+    [['Water', 'cold, then lovely'], ['Waves', 'steep shorebreak'], ['Wind', 'good for kites'], ['Jellyfish', 'one. Her name is Olive']].forEach(([a, b], i) => {
       const y = H * (0.28 + i * 0.135);
       word(x, a, W * 0.07, y, H * 0.06, '#ff9f8a', { align: 'left', max: W * 0.3 });
       word(x, b, W * 0.39, y, H * 0.06, CREAM, { align: 'left', max: W * 0.55 });
@@ -111,9 +141,9 @@ export const SIGNS = {
     curve((t) => 0.88 + 0.05 * Math.sin(t * 11), TEAL, 0.03, 0.05, 0.95), curve((t) => 0.875 + 0.05 * Math.sin(t * 11), '#bfe6de', 0.01, 0.05, 0.95);
   } },
   ...Object.fromEntries([['Water', CREAM], ['Tower 11', CREAM], ['Lunch', INK], ['Boats', CREAM]].map(([t, c]) => ['arm ' + t, { w: 0.74, h: 0.18, k: 240, draw: (x, W, H) => word(x, t, W / 2, H / 2, H * 0.8, c, { max: W * 0.95 }) }])),
-  up: { w: 1.0, h: 0.2, k: 220, draw: (x, W, H) => word(x, 'Up to the view', W / 2, H * 0.52, H * 0.8, CREAM, { max: W * 0.94 }) },
+  up: { w: 1.0, h: 0.2, k: 220, draw: (x, W, H) => word(x, 'Point Dume', W / 2, H * 0.52, H * 0.8, CREAM, { max: W * 0.94 }) },
   mind: { w: 0.66, h: 0.2, k: 240, draw(x, W, H) {
-    word(x, 'Wipe your feet. Joke.', W / 2, H * 0.52, H * 0.44, INK, { max: W * 0.92 });
+    word(x, 'Stay on the trail', W / 2, H * 0.52, H * 0.44, INK, { max: W * 0.92 });
   } },
   nest: { w: 0.62, h: 0.42, k: 240, draw(x, W, H) {
     fill(x, W, H, CREAM);
@@ -123,7 +153,7 @@ export const SIGNS = {
   } },
   coast: { w: 1.15, h: 1.1, k: 240, draw(x, W, H) {
     plate(x, W, H, CREAM, 0.05, TEAL);
-    word(x, 'Coast bus', W / 2, H * 0.14, H * 0.15, TEAL, { max: W * 0.8 });
+    word(x, 'Pacific Coast Hwy', W / 2, H * 0.14, H * 0.15, TEAL, { max: W * 0.8 });
     // the shore, the road along it, a dot for each stop
     poly(x, [[W * 0.06, H * 0.95], [W * 0.06, H * 0.62], [W * 0.3, H * 0.5], [W * 0.5, H * 0.62], [W * 0.74, H * 0.46], [W * 0.94, H * 0.4], [W * 0.94, H * 0.95]], '#f2cf98');
     line(x, [[W * 0.1, H * 0.78], [W * 0.34, H * 0.68], [W * 0.54, H * 0.76], [W * 0.78, H * 0.6], [W * 0.92, H * 0.56]], RED, H * 0.03);

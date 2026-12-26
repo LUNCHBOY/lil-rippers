@@ -1,15 +1,17 @@
-// Where everything is on the trail. Metres, x to the east, z to the south, y up. The city lies in the north (-z), the lookout is at 0, 0, 0.
+// Bainbridge Island and Seattle in a single compressed view. X south,
+// Z west. The lookout faces east across the Sound toward the city.
 //
-//    ferries        the city, the needle, cranes        the mountain
-//    Sky Wheel -------- Heron Pier --------- lighthouse
-//    log boom . . . . . . . . . . . . | gangway . . . . . . .
+//   Space Needle      Downtown            Rainier      Port
+//   Pike Place Market  Aquarium  Great Wheel  Colman Dock
+//                      Elliott Bay             /
+//                                    island ferry landing
 //    driftwood     fire      the beach       pebble beach      creek
 //    \ stairs /   bluff   bluff   bluff                    \    |  trail
 //     head     madronas    LOOKOUT  the bowl  stand        ravine |  up
 //    \ trail                                 fallen giant ======= |
 //     the big cedar      nurse log          bridge     you arrive
 // A loop of about 200 m, 15 m from its highest to its lowest place.
-import { PIER, pierEdge } from './pier-plan.js';
+import { PIER, pierEdge, downtown } from './pier-plan.js';
 import { plan, spot, paths } from '../kit/plan.js';
 import { groundAt, EDGE as SHORE, TRAIL, FLIGHTS } from './ground.js';
 const { PI } = Math;
@@ -78,9 +80,13 @@ export const STANDS = [
   S('order-2', 'queue', 8.4, 1.9, PI / 2),
   S('trailhead', 'look', 26.0, 24.6, -1.9),
   S('climb', 'idle', 28.9, 6.6, PI),
-  S('pier-view', 'look', 9.4, -52.5, PI, PIER.y),
-  S('market', 'look', -0.6, -47.4, PI, PIER.y),
-  S('wheel', 'look', -15.5, -44.8, -2.6, PIER.y),
+  S('pier-view', 'look', 9.55, -27.56, PI, PIER.y),
+  S('market', 'look', 11.88, -26.31, PI, PIER.y),
+  S('wheel', 'look', 12.03, -28.4, PI, PIER.y),
+  S('colman', 'look', 25.24, -107.4, 0, PIER.y),
+  S('great-wheel', 'look', 15.5, -115.2, 0.5, PIER.y),
+  S('aquarium', 'look', 0.6, -113.1, 0, PIER.y),
+  S('public-pier', 'look', -9.4, -107.5, 0, PIER.y),
 ];
 const T = TRAIL,
   at = (l) => l.map(([x, z]) => [x, z]),
@@ -100,20 +106,28 @@ const pier = P.length;
 P.push(
   [PIER.x, -22.4, -14.1],
   [PIER.x, -26, -12.93],
-  ...[-35, -45].map((z) => [PIER.x, z, PIER.y]),
-  [-1, -45, PIER.y],
-  [-15, -45, PIER.y],
-  [9.4, -52.5, PIER.y],
-  [19, -45, PIER.y],
+  [PIER.x, -28.1, PIER.y],
 );
+const dock = P.length;
+for (const [x, z] of [
+  [-27, -53],
+  [-27, -45],
+  [-15, -45],
+  [-1, -45],
+  [10.8, -45],
+  [9.4, -52.5],
+]) {
+  P.push([...downtown(x, z), PIER.y]);
+}
 export const PATHS = paths(P, [
-  [a + 7, pier], ...run(pier, 6), [pier + 3, pier + 6], [pier + 3, pier + 7],
+  [a + 7, pier], ...run(pier, 3), ...run(dock, 6),
   ...run(0, a + 1 + B.length),
   [m - 1, 0], // the loop is closed
   [round, m], [m, m + 1], [m + 1, m + 2], [m + 2, m + 7], [m + 2, m + 3], [m + 3, m + 4], [m + 4, m + 5], [m + 5, m + 6], [m + 6, round], [m + 6, round + 1],
   [start.length + 5, m + 8], [m + 8, start.length + 6], [a + 6, m + 9], [m, m + 10], [m + 10, m + 1],
 ].filter(([i, j]) => i !== j)); // prettier-ignore
-export const BOX = { min: [-40, -17, -58], max: [40, 24, 34] };
+PATHS.landings = [0, dock];
+export const BOX = { min: [-40, -17, -145], max: [40, 24, 34] };
 /** what is hidden here, and where: secrets.js makes it, tests/city-seattle.test.mjs goes there */
 const on = (x, z, up = 0) => [x, foot(x, z) + up, z];
 export const HIDDEN = {

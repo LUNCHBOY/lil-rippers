@@ -436,6 +436,13 @@ export function seattle() {
     poly('#336fa5', 0, 214, 480, 200, 480, 260, 0, 260),
     path('#fff3d0', 'M270 164H306L298 170H314L288 176H310L280 184H300L276 194L284 184H262L278 176H258L276 170H262Z'),
     line('#a9d6ea', 2.4, 'M130 196H166M324 206H360M200 210H232'),
+    // Looking east from Bainbridge, Pier 57 is south of the Space Needle.
+    put(266, 141, 0, 1,
+      line('#325475', 3, 'M-12 18L0 0L12 18'),
+      line('#fffaf0', 2, 'M-17 0A17 17 0 1 0 17 0A17 17 0 1 0 -17 0'),
+      Array.from({length: 12}, (_, i) => put(0, 0, 30 * i, 1,
+        line('#fffaf0', 1, 'M0 0V-17'), ball('#b33d44', 0, -17, 1.9))),
+      ball('#ffca59', 0, 0, 3), rect('#3a5168', -22, 17, 44, 3)),
     // a ferry
     put(184, 186, 0, 1, path('#fffaf0', 'M-38 -8H40L34 4H-32Z'), path('#3f8f7a', 'M-36 -3H37L34 4H-32Z'), rect('#fffaf0', -30, -18, 60, 11), rect('#cfd6ee', 8, -18, 22, 11), [-25, -17, -9, -1, 8, 16, 24].map((x) => rect('#33406f', x - 1, -15, 4, 4)), rect('#fffaf0', -16, -25, 32, 8), rect('#33406f', -12, -23, 24, 3), rect('#3f8f7a', -4, -32, 8, 8), line('#d9ecf4', 3, 'M-40 7C-52 9 -60 7 -72 10M42 6H50')), // prettier-ignore
     gull(262, 150, 0.7),

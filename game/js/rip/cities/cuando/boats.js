@@ -98,7 +98,7 @@ export function swim(s, h, dt, pull, stops, half = 1) {
   // The current bends the line towards the sandbars, strongest mid-channel.
   // Slack water at the landings lets a boat stay wherever it's been left.
   const stream = min(1, max(0, (min(s.x - shoreW(s.z), shoreE(s.z) - s.x) - 6) / 9)),
-    drift = hold > 0.2 || abs(v) + abs(mz) < 0.02 ? 0 : stream * 0.84;
+    drift = hold > 0.2 || abs(v) + abs(mz) < 0.02 ? 0 : -stream * 1.3;
   s.vx = v * n + u * c;
   s.vz = v * c - u * n + drift * dt;
   let hit = 0;

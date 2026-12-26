@@ -1,7 +1,8 @@
-// Everything nobody walks up to: the bank behind the road with its houses, the mountains, the beach going on in the east, sails, an island.
+// Everything nobody walks up to: the bank behind the road with its houses, the mountains, the strand beyond Trancas, sails, an island.
 import { HUE, tone, dice, beam, flat, rect, floorOn } from '../kit/draw.js';
 import { bush } from '../kit/things.js';
 import { C } from './look.js';
+import { sign } from './signs.js';
 import { TOP } from './plan.js';
 import { sandAt } from './ground.js';
 import { crowd, players } from './crowd.js';
@@ -130,7 +131,7 @@ const place = (out, r, x, z, lie) => {
   beam(out, [x - 0.03, y, z - 0.03], [x + 0.03, y + 2.4, z + 0.03], C.white);
   floorOn(out, rect(x - 1.4, z + 0.3, x - 0.6, z + 2.1), r.of(KS), y + 0.03);
 };
-/** the beach goes on in the east, as far as one can see: towers, nets, parasols, people */
+/** the beach goes on beyond Trancas, as far as one can see: towers, nets, parasols, people */
 export function along(out) {
   for (const x of [62, 108, 170, 245]) post(out, x, 0, -5);
   const flat0 = () => 0,
@@ -211,7 +212,7 @@ export function strand(out) {
   }
   crowd(out, L, lie, 1.08);
 }
-/** what ends our beach in the east: posts with two ropes, behind them the dune where the grass has to grow */
+/** what ends this stretch of beach: posts with two ropes, behind them the dune where the grass has to grow */
 export function fence(out) {
   const P = [[48.8, 14.4], [48.8, 12], [48.8, 9.4], [48.8, 6.8], [48.8, 4.2], [48.8, 1.6], [48.8, -1], [48.8, -3.6], [48.8, -6.2], [48.8, -8.8], [48.7, -10.6], [47.6, -12.8]]; // prettier-ignore
   P.forEach(([x, z], i) => {
@@ -225,25 +226,75 @@ export function fence(out) {
     } // prettier-ignore
   });
 }
-/** The creek below the boardwalk. The reeds part at each crossing. */
-export const CREEK = [[24.6, 15], [25.4, 9], [23.8, 3], [25.6, -3], [27.4, -9], [25.6, -13]]; // prettier-ignore
+// Trancas Creek broadens into a brackish lagoon behind a sandbar. The same
+// bank positions define both the visible wetland and where walking slows down.
+// [center x, z, half width]
+export const CREEK = [
+  [24.6, 14.47, 1.48], [25.1, 11.7, 2.07], [25.4, 9.8, 2.21],
+  [25.24, 8, 2.08], [24.7, 5.3, 1.72], [24.91, 4.23, 2.26],
+  [25.72, 2.98, 3.34], [25.31, 1.65, 3.73], [24.85, .5, 3.58],
+  [24.5, -.61, 3.04], [24.88, -1.79, 2.47], [25.63, -3.1, 2.1],
+  [26.33, -4.76, 1.66], [26.74, -6.55, 1.43], [26.54, -7.41, 1.17],
+  [26.12, -8.11, .85], [25.64, -8.55, .43], [25.49, -8.69, .04],
+]; // prettier-ignore
+
 export function creek(out) {
-  const L = CREEK;
-  const side = (k, w) => L.map(([x, z], i) => [x + k * (w + 0.5 * sin(i * 1.7)), z]);
-  for (const [w, c, y] of [[2.6, C.sand3, 0.014], [2.1, C.wet, 0.02], [1.7, '#58b9bd', 0.026], [1.0, '#3b9db0', 0.032]]) {
-    const a = side(-1, w), b = side(1, w); // prettier-ignore
-    for (let i = 0; i < L.length - 1; i++) floorOn(out, [a[i], b[i], b[i + 1], a[i + 1]], c, y);
-  }
   const r = dice(9);
-  for (let i = 0; i < 46; i++) {
-    const t = r.in(0, L.length - 1.01),
-      k = floor(t),
-      f = t - k,
-      s = r() < 0.6 ? -1 : 1,
-      x = L[k][0] + (L[k + 1][0] - L[k][0]) * f + s * r.in(1.9, 2.8),
-      z = L[k][1] + (L[k + 1][1] - L[k][1]) * f;
-    if (Math.abs(z + 4.8) > 1.5 && Math.abs(z - 5) > 1.6) tuft(out, x, sandAt(x, z), z, r.in(0.8, 1.5), r.of([C.leaf, C.moss, C.leaf2]), i);
+  for (const [scale, c, y] of [
+    [1.29, C.sand3, 0.013],
+    [1.16, '#ba9a73', 0.02],
+    [1, '#70a697', 0.027],
+    [0.84, '#538e86', 0.033],
+    [0.57, '#417c79', 0.038],
+  ]) {
+    const p = ([x, z, w], s) => [x + s * w * scale, z];
+    for (let i = 1; i < CREEK.length; i++) {
+      const a = CREEK[i - 1],
+        b = CREEK[i];
+      floorOn(out, [p(a, -1), p(a, 1), p(b, 1), p(b, -1)], c, y);
+    }
   }
+  for (let i = 0; i < 114; i++) {
+    const t = r.in(0, CREEK.length - 1.01),
+      k = floor(t),
+      at = (j) => CREEK[k][j] + (CREEK[k + 1][j] - CREEK[k][j]) * (t - k),
+      s = r() < 0.5 ? -1 : 1,
+      z = at(1),
+      x = at(0) + s * (at(2) + r.in(-0.16, 0.65));
+    if (Math.abs(z + 4.8) < 1.58 || Math.abs(z - 5.3) < 1.59 || x < 21.06) continue;
+    const h = r.in(0.34, 1.03),
+      green = r.of([C.leaf, C.moss, C.leaf2]);
+    tuft(out, x, 0, z, h, green, i);
+    if (i % 3 === 0) {
+      out.rod([x, 0, z], [x - 0.09, h, z], 0.014, W(green, { seg: 4 }));
+      out.rod([x - 0.09, h, z], [x - 0.105, h + 0.14, z], 0.03, W('#905e40', { seg: 5 }));
+    }
+  }
+  // Light ripples and the tips of the sandbar, clear of the two crossings.
+  for (const [x, z, l] of [
+    [24, 1.5, 0.88],
+    [24.35, 1.67, 0.52],
+    [26.4, 0.48, 0.97],
+    [26.17, 0.31, 0.45],
+    [25, -1.74, 0.34],
+    [25.68, 11.32, 0.62],
+  ]) {
+    floorOn(
+      out,
+      [
+        [x - l * 0.5, z],
+        [x, z - 0.032],
+        [x + l * 0.5, z],
+        [x, z + 0.023],
+      ],
+      '#a2ccc1',
+      0.043,
+    );
+  }
+  out.in(22.14, 0, -2.85, 2.9, (q) => {
+    for (const x of [-0.58, 0.58]) q.box([x, 0.59, 0], [0.086, 1.37, 0.086], W(C.wood2, { s: 'wood' }));
+    sign(q, 'lagoon', 0, 1.05, 0.05, 1.65, { board: C.deck3, edge: 0.04, s: 'board' });
+  });
 }
 /** a tuft of long grass that leans away from the wind: five blades, both sides drawn */
 export function tuft(out, x, y, z, h, c, seed = 1, n = 6) {

@@ -8,12 +8,13 @@ import { polish } from './polish.js';
 import { zones } from './zones.js';
 import { hidden } from './secrets.js';
 import { ready } from '../../secrets/index.js';
+import { flames } from './lodge.js';
 import { twist } from './things.js';
 import { skull, DECK, DROPS } from './wild.js';
 import { C } from './look.js';
 import { real, steady, SOUNDS } from '../kit/sound.js';
 import { has } from '../../fx/bank.js';
-import { G, STREAM as S, BROOK, MACHINES, FOODS, HIDE } from './plan.js';
+import { G, STREAM as S, BROOK, MACHINES, FOODS, HIDE, LODGE } from './plan.js';
 const { sin, cos, PI, min, max, exp, abs, hypot } = Math,
   R = PI / 180,
   glow = (c, o) => ({ m: 'glow', c, s: null, ...o }),
@@ -136,6 +137,15 @@ export function life(L) {
   water(L);
   const at = (id, r, o, y = 0) => G.at(id, r, o, y),
     yaw = (id) => (G[id].rot || 0) * R;
+  const fire = [0, 1].map((i) =>
+    L.put((q) => flames(q, i), at('store2', 0, -LODGE.depth + 0.515, 0.37), yaw('store2')),
+  );
+  L.zones.things('east', ...fire);
+  L.each((_, t) => {
+    if (!L.zones.has('east')) return;
+    fire[0].scale.y = 1.12 + 0.11 * sin(8 * t) + 0.12 * sin(13 * t);
+    fire[1].scale.y = 0.86 + 0.16 * sin(11 * t) + 0.09 * sin(17 * t);
+  });
   // ---- the pretzel on the roof of its stand turns, as slowly as the afternoon
   const big = L.put((out) => (twist(out, 0, 0.72, 0, 1.15, '#d98a45', { seg: 9 }), out.rod([0, 0, 0], [0, 0.42, 0], 0.045, { m: 'metal', c: C.plate, s: null, seg: 7 })), at('pretzel', 0, 0, 2.42)); // prettier-ignore
   L.each((_, t) => (big.rotation.y = t * 0.35));

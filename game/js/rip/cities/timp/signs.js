@@ -42,7 +42,9 @@ export const SIGNS = {
     oval(x, W * 0.45, H * 0.12, H * 0.032, H * 0.032, GOLD);
     PIC.top(x, W * 0.27, H * 0.63, H * 0.13, RED, CREAM);
     poly(x, [[W * 0.84, H * 0.96], [W * 0.88, H * 0.84], [W * 0.92, H * 0.96]], '#f07a3a');
-    word(x, 'You are at the bottom', W * 0.7, H * 0.95, H * 0.055, INK, { max: W * 0.24, align: 'right' });
+    word(x, 'Aspen Grove', W * 0.7, H * 0.95, H * 0.055, INK, { max: W * 0.24, align: 'right' });
+    word(x, 'Emerald Lake', W * 0.39, H * 0.68, H * 0.062, INK, { max: W * 0.27 });
+    word(x, 'Summit', W * 0.58, H * 0.105, H * 0.067, INK, { max: W * 0.22 });
     word(x, 'Snowfield slalom', W * 0.17, H * 0.79, H * 0.06, INK, { max: W * 0.26 });
     border(x, W, H, DARK, W * 0.018);
   } },
@@ -84,7 +86,7 @@ export const SIGNS = {
     word(x, 'Golden,', W / 2, H * 0.3, H * 0.34, GOLD, { max: W * 0.84 });
     word(x, 'not black', W / 2, H * 0.69, H * 0.34, CREAM, { max: W * 0.84 });
   } },
-  'to-lake': way('Lake', 'more up', -1),
+  'to-lake': way('Emerald Lake', '', -1),
   'to-summit': way('Summit', 'yes, up', -1, RED),
   'to-camp': way('Camp', 'down', 1, PINE),
   'to-lake2': way('Lake', '', -1),
@@ -126,7 +128,7 @@ export const SIGNS = {
   height: { w: 1.25, h: 0.5, k: 240, draw(x, W, H) {
     plank(x, W, H, PINE);
     word(x, 'Summit', W / 2, H * 0.32, H * 0.36, CREAM, { max: W * 0.8 });
-    word(x, '11,753 ft and a bit', W / 2, H * 0.7, H * 0.22, GOLD, { max: W * 0.82 });
+    word(x, '11,752 ft', W / 2, H * 0.7, H * 0.22, GOLD, { max: W * 0.82 });
   } },
   book: { w: 0.62, h: 0.24, k: 250, draw(x, W, H) {
     plate(x, W, H, CREAM, 0.16, RED, 0.06);

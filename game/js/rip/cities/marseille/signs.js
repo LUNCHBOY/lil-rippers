@@ -1,6 +1,6 @@
 // Every word of the old port, as it is written there today. No shop of these exists.
 //   Hôtel de ville town hall · Accastillage ship chandler's · Cordages voiles peinture ropes, sails, paint · Presse newspapers · Toupies tops
-//   Pièces et réparations parts and repairs · Poissons du jour fish of the day · Pêche de la nuit caught last night · Halle aux poissons fish hall
+//   Pièces et réparations parts and repairs · Poissons du jour fish of the day · Quai de la Fraternité market quay · La Criée theatre in the old fish hall
 //   Boulangerie bakery · Navettes the boat-shaped biscuits of Marseille · Panisses fried chickpea cakes · Voilerie sail loft · Plongée diving
 //   Thé à la menthe mint tea · Fleurs flowers · Ferry-boat the little ferry, called so by everybody · Montée stair street · Baignade interdite no swimming
 //   On joue à l'ombre we play in the shade · Pain chaud hot bread · Fait maison home made · Bibliothèque library
@@ -124,7 +124,7 @@ export const SIGNS = {
   prix2: { w: 0.52, h: 0.5, k: 240, draw: slate('Ce matin', [['Loup', '27 €'], ['Merlan', '14 €'], ['Oursins', '9 €']]) },
   nuit: { w: 1.6, h: 0.38, k: 220, draw(x, W, H) {
     plate(x, W, H, INK, 0.16, '#9fe0d8', 0.05);
-    word(x, 'Pêche de la nuit', W / 2, H * 0.52, H * 0.46, CREAM, { max: W * 0.86 });
+    word(x, 'Quai de la Fraternité', W / 2, H * 0.52, H * 0.46, CREAM, { max: W * 0.86 });
   } },
   fleurs: { w: 1.3, h: 0.4, k: 220, draw(x, W, H) {
     word(x, 'Fleurs', W / 2, H * 0.52, H * 0.86, CREAM, { side: '#1b5d59', fat: 0.05, max: W * 0.64 });
@@ -151,7 +151,7 @@ export const SIGNS = {
   bonnemere: { w: 1.1, h: 0.2, k: 200, draw: name('Bonne Mère', CREAM) },
   tramontane: { w: 2.2, h: 0.36, k: 200, draw: name('La Tramontane', BUTTER) },
   // ---------- the south quay
-  halle: { w: 6.4, h: 0.72, k: 130, draw: (x, W, H) => word(x, 'HALLE AUX POISSONS', W / 2, H * 0.52, H * 0.74, DEEP, { max: W * 0.95, face: SERIF, weight: 700, space: 0.06 }) },
+  halle: { w: 6.4, h: 0.72, k: 130, draw: (x, W, H) => word(x, 'LA CRIÉE  ·  THÉÂTRE NATIONAL', W / 2, H * 0.52, H * 0.74, DEEP, { max: W * 0.95, face: SERIF, weight: 700, space: 0.06 }) },
   voilerie: { w: 2.4, h: 0.5, k: 190, draw: (x, W, H) => word(x, 'Voilerie', W / 2, H * 0.52, H * 0.88, CREAM, { side: '#123a78', fat: 0.05, max: W * 0.92 }) },
   panisses: { w: 2.8, h: 0.52, k: 190, draw: (x, W, H) => word(x, 'Panisses', W / 2, H * 0.52, H * 0.88, BUTTER, { side: '#7a2f42', fat: 0.06, max: W * 0.92 }) },
   menthe: { w: 2.9, h: 0.46, k: 190, draw: (x, W, H) => word(x, 'Thé à la menthe', W / 2, H * 0.52, H * 0.86, CREAM, { side: '#1b5d59', fat: 0.05, max: W * 0.95 }) },

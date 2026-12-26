@@ -134,6 +134,9 @@ export function trunk(out, x, z, r, h, o = {}) {
   if (o.solid !== 0) {
     const [bx, , bz] = at(1.5);
     out.hard({ t: 'cyl', c: out.P(bx, y0 + 4, bz), r: r * 1.1, h: 4 }, { s: 'bark' });
+    // The largest hemlocks flare out at the bottom of the trunk.
+    if (o.kind === 'hemlock' && r > .82)
+      out.hard({ t: 'cyl', c: out.P(x, y0 + .86, z), r: r * 1.24, h: .86 }, { s: 'bark' });
   }
   return { at, rad, R, y0 };
 }
@@ -385,7 +388,7 @@ export function maple(out, x, z, h, o = {}) {
           t: 'rod',
           a: out.P(...a),
           b: out.P(...b),
-          r: rr * (1 - t),
+          r: rr * (0.92 - 0.8 * t),
           c: out.P(...a.map((v, k) => (v + b[k]) / 2)),
           h: a.map((v, k) => Math.abs(v - b[k]) / 2 + rr),
         },

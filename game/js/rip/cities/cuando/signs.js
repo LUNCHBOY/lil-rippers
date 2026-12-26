@@ -40,22 +40,30 @@ const beast = {
     line(x, [[a + s * 0.19, b - s * 0.42], [a + s * 0.36, b - s * 0.4]], SUN, s * 0.03), line(x, [[a, b], [a - s * 0.02, b + s * 0.38]], c, s * 0.02), line(x, [[a + s * 0.05, b], [a + s * 0.05, b + s * 0.38]], c, s * 0.02);
   },
 }; // prettier-ignore
-const river = (x, W, H, a, w, c) => line(x, Array.from({ length: 30 }, (_, i) => [W * (a + 0.05 * sin(i * 0.33) + 0.02 * sin(i * 0.8)), (H * i) / 29]), c, w); // prettier-ignore
+// The paper map is north up. In the 3-D scene +x points toward the Namibian bank.
 const map = (x, W, H, big) => {
   fill(x, W, H, '#f3e0b6');
-  // Angola to the left, Namibia to the right
-  poly(x, [[0, 0], [W * 0.45, 0], [W * 0.5, H * 0.5], [W * 0.44, H], [0, H]], '#e6cf92');
-  for (const [a, b, r, q] of [[0.14, 0.3, 0.1, 0.07], [0.24, 0.72, 0.13, 0.08], [0.78, 0.25, 0.1, 0.08], [0.72, 0.8, 0.12, 0.07]]) oval(x, W * a, H * b, W * r, H * q, '#b9b85f');
-  river(x, W, H, 0.46, H * 0.15, '#a9d3c4'), river(x, W, H, 0.46, H * 0.09, TEAL), river(x, W, H, 0.42, H * 0.02, '#5fb0a8');
-  for (const [k, a, b, s] of [['elephant', 0.2, 0.2, 0.2], ['hippo', 0.38, 0.62, 0.15], ['zebra', 0.14, 0.52, 0.17], ['lechwe', 0.27, 0.86, 0.15]]) (x.fillStyle = '#7a5150'), beast[k](x, W * a, H * b, H * s, '#7a5150');
-  // the way over, dashed, and a cross for the camp
-  for (let i = 0; i < 7; i++) line(x, [[W * (0.34 + i * 0.05), H * (0.42 - 0.03 * sin(i))], [W * (0.36 + i * 0.05), H * (0.42 - 0.03 * sin(i + 0.5))]], RED, H * 0.022);
-  for (const s of [-1, 1]) line(x, [[W * 0.72 - H * 0.05, H * (0.42 - 0.05 * s)], [W * 0.72 + H * 0.05, H * (0.42 + 0.05 * s)]], RED, H * 0.026);
-  if (big) word(x, 'ANGOLA', W * 0.17, H * 0.94, H * 0.075, '#9a7040', { face: PLAIN, weight: 700, space: 0.2 }), word(x, 'NAMIBIA', W * 0.82, H * 0.94, H * 0.075, '#9a7040', { max: W * 0.32, face: PLAIN, weight: 700, space: 0.2 });
-  word(x, 'Kavango', W * 0.56, H * 0.14, H * 0.1, '#fff6e0', { edge: TEAL, rim: 0.3 });
-  for (let i = 1; i < 4; i++) line(x, [[(W * i) / 4, 0], [(W * i) / 4, H]], '#ffffff55', H * 0.006);
-  line(x, [[0, H / 2], [W, H / 2]], '#ffffff55', H * 0.006);
-}; // prettier-ignore
+  const course = (a) => 0.47 + 0.04 * sin(9 * a) + 0.026 * cos(14 * a);
+  const bank = Array.from({length: 41}, (_, i) => [(i/40)*W, course(i/40)*H]);
+  poly(x, [[0,0],[W,0],...bank.slice().reverse()], '#e6cf92');
+  for (const [a,b,r] of [[.14,.14,.1],[.82,.22,.13],[.16,.85,.12],[.89,.69,.09]])
+    oval(x, a*W, b*H, H*r*2, H*r, '#b9b85f');
+  for (const [w,c] of [[.22,'#a9d3c4'],[.15,TEAL],[.075,'#5fb0a8']]) line(x, bank, c, H*w);
+  for (const a of [.18,.76]) {
+    const y = H*course(a);
+    line(x, [[W*a-H*.055,y-H*.032],[W*a,y],[W*a-H*.055,y+H*.032]], CREAM,H*.017);
+  }
+  for (const [k,a,b,s] of [['elephant',.14,.25,.17],['hippo',.33,.44,.12],['zebra',.83,.31,.13],['lechwe',.12,.74,.14]])
+    beast[k](x,W*a,H*b,H*s,'#7a5150');
+  // The boat crosses the border from the camp marked in red.
+  for (let i=0;i<6;i++) line(x, [[W*.49,(.29+.061*i)*H],[W*.49,(.32+.061*i)*H]],RED,H*.017);
+  for (const s of [-1,1]) line(x, [[W*.49-H*.043,H*(.687-.043*s)],[W*.49+H*.043,H*(.687+.043*s)]],RED,H*.025);
+  for (const [t,y] of [['ANGOLA',.117],['NAMIBIA',.88]])
+    word(x,t,W*.5,H*y,H*(big ? .12 : .095),NAVY,{max:W*.48,space:.08});
+  word(x,'Cubango',W*.32,H*.28,H*.072,TEAL,{max:W*.23});
+  word(x,'Kavango',W*.68,H*.69,H*.076,TEAL,{max:W*.24});
+  border(x,W,H,'#8f6248',H*.017);
+};
 const tally = (x, a, b, n, s, c) => {
   for (let i = 0; i < n; i++) i % 5 === 4 ? line(x, [[a + (i - 4) * s * 0.2 - s * 0.1, b + s * 0.4], [a + (i - 1) * s * 0.2 + s * 0.1, b - s * 0.4]], c, s * 0.09) : line(x, [[a + i * s * 0.2, b - s * 0.42], [a + i * s * 0.2, b + s * 0.42]], c, s * 0.09); // prettier-ignore
 };
@@ -64,7 +72,7 @@ export const SIGNS = {
   welcome: { w: 2.0, h: 0.62, k: 220, draw(x, W, H) {
     plate(x, W, H, SUN, 0.14, RED, 0.06);
     word(x, 'Namibia', W * 0.5, H * 0.37, H * 0.46, RED, { max: W * 0.8, side: '#a8323a', fat: 0.04 });
-    word(x, 'Welcome to the river', W * 0.5, H * 0.79, H * 0.17, NAVY, { max: W * 0.74 });
+    word(x, 'Kavango River', W * 0.5, H * 0.79, H * 0.17, NAVY, { max: W * 0.74 });
   } },
   today: { w: 1.25, h: 0.6, k: 230, draw(x, W, H) {
     plate(x, W, H, NAVY, 0.08, '#8f6248', 0.05);
@@ -75,7 +83,7 @@ export const SIGNS = {
   } },
   meal: { w: 0.42, h: 0.16, k: 220, draw: (x, W, H) => word(x, 'maize', W / 2, H / 2, H * 0.8, RED, { max: W * 0.9 }) },
   map: { w: 1.54, h: 0.86, k: 230, draw: (x, W, H) => map(x, W, H, 1) },
-  map2: { w: 1.3, h: 0.72, k: 170, draw: (x, W, H) => (map(x, W, H), border(x, W, H, '#8f6248', H * 0.04)) },
+  map2: { w: 1.3, h: 0.72, k: 170, draw: (x, W, H) => map(x, W, H) },
   count: { w: 0.95, h: 1.05, k: 230, draw(x, W, H) {
     fill(x, W, H, '#28404a');
     border(x, W, H, '#8f6248', H * 0.022);
@@ -105,13 +113,13 @@ export const SIGNS = {
     plate(x, W, H, TEAL, 0.08, CREAM, 0.05);
     word(x, 'NAMIBIA', W * 0.5, H * 0.3, H * 0.4, CREAM, { max: W * 0.8, side: '#125a64', fat: 0.03 });
     word(x, 'Hippos have right of way', W * 0.5, H * 0.66, H * 0.13, SUN, { max: W * 0.86 });
-    word(x, 'Angola is that way, 24 paddle strokes', W * 0.5, H * 0.84, H * 0.09, CREAM, { max: W * 0.86, face: PLAIN, weight: 700 });
+    word(x, 'Kavango  ·  Angola across the river', W * 0.5, H * 0.84, H * 0.09, CREAM, { max: W * 0.86, face: PLAIN, weight: 700 });
   } },
   angola: { w: 1.5, h: 0.72, k: 220, draw(x, W, H) {
     plate(x, W, H, RED, 0.08, SUN, 0.05);
     word(x, 'ANGOLA', W * 0.5, H * 0.3, H * 0.4, SUN, { max: W * 0.8, side: '#8f2634', fat: 0.03 });
     word(x, 'Bem-vindos', W * 0.5, H * 0.67, H * 0.19, CREAM, { max: W * 0.8 });
-    word(x, 'Os hipopótamos passam primeiro', W * 0.5, H * 0.86, H * 0.09, CREAM, { max: W * 0.86, face: PLAIN, weight: 700 });
+    word(x, 'Rio Cubango', W * 0.5, H * 0.86, H * 0.09, CREAM, { max: W * 0.86, face: PLAIN, weight: 700 });
   } },
   cantina: { w: 2.0, h: 0.36, k: 230, draw(x, W, H) {
     fill(x, W, H, SUN);

@@ -159,10 +159,18 @@ export function knightsThings(out) {
     out.lathe([s * gate, 0, iz], [[0.24, 0], [0.24, 0.2], [0.13, 0.3], [0.1, 1.6], [0.14, 1.66], [0.1, 1.74], [0.09, ih + 0.3], [0.2, ih + 0.4], [0.2, ih + 0.46]], { m: 'wall', c: GOLD, s: 'metal', seg: 10 }); // prettier-ignore
     out.lathe([s * gate, ih + 0.46, iz], [[0.1, 0], [0.2, 0.12], [0.2, 0.42], [0, 0.6]], { m: 'glow', c: '#ffdf90', s: null, seg: 8 });
   }
-  // two riders meet, politely
+  // The four mounted figures in Arms and Armor, with an open aisle to the Japanese galleries.
+  rider(out, -2, -55.4, 0.04, ['#286964', '#ebbf73'], {
+    horse: '#653f36', plume: '#f4e5ce', tint: ['#459ca1', '#d2a658', '#3769a0'],
+    shield: ['#28575b', 'horse', [GOLD, '#fff0bf', '#472c45']],
+  });
+  rider(out, 2, -55.4, -0.04, ['#78405c', '#eee4d6'], {
+    horse: '#cdc6bf', plume: '#3675a2', tint: ['#cb8850', '#e59495', '#67a0cf'],
+    shield: ['#853f53', 'goose', [GOLD, '#f5e6ca', '#352041']],
+  });
   rider(out, -4.4, -54.6, 0.12, ['#d23a48', '#ffe6b8'], { horse: '#f0dcc8', plume: '#ffc24a', tint: ['#ffb83a', '#e85a9a', '#2f7fd6'], shield: ['#d23a48', 'lion', [GOLD, '#ffe6b8', '#7a1f38']] }); // prettier-ignore
   rider(out, 4.4, -54.6, -0.12, ['#2f6fc0', '#ffd070'], { horse: '#8a5a48', plume: '#e8443f', tint: ['#2fa88a', '#ffb83a', '#e85a9a'], shield: ['#2f6fc0', 'owl', [GOLD, '#ffe6b8', '#1f2f6a']] }); // prettier-ignore
-  label(out, -2.9, 0, -52.4, 0.2), label(out, 2.9, 0, -52.4, -0.2);
+  label(out, -3.3, 0, -52.4, 0.2), label(out, 3.3, 0, -52.4, -0.2);
   // blocks to climb from: chests as big as a cupboard, bound with iron
   for (const s of [-1, 1])
     for (const z of [-43.6, -56.6]) {

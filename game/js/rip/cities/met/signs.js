@@ -18,10 +18,10 @@ const list = (title, L, back, ink) => (x, W, H) => {
 const poster = (text, back, c, draw) => ({ w: 0.8, h: 1.15, k: 190, draw: (x, W, H) => (fill(x, W, H, back), draw(x, W, H), word(x, text, W / 2, H * 0.89, H * 0.1, c, { max: W * 0.84, face: SERIF, weight: 700 })) }); // prettier-ignore
 export const SIGNS = {
   egypt: wing('Egypt', '#1f5f6b', BUTTER),
-  greece: wing('Greece', '#9c3f38'),
-  music: wing('Music', '#1f6b5a', BUTTER),
-  knights: wing('Knights & Samurai', '#4a3768', '#ffd9a0', 3.35),
-  samurai: wing('Samurai', '#702033', '#ffda82', 2.5),
+  greece: wing('Greek and Roman Art', '#9c3f38', CREAM, 3.5),
+  music: wing('Instruments', '#1f6b5a', BUTTER),
+  knights: wing('371  ·  Arms and Armor', '#4a3768', '#ffd9a0', 3.35),
+  samurai: wing('Samurai  ·  377–378', '#702033', '#ffda82', 3.5),
   kabuto: wing('Kabuto  ·  Helmets', '#1e2539', '#ffd789', 3.35),
   swords: wing('Japanese Swords', '#1e2539', '#ffd789', 3.35),
   lacing: wing('Lacquer & Silk', '#1e2539', '#ffd789', 3.35),
@@ -32,10 +32,10 @@ export const SIGNS = {
   coats: { w: 1.6, h: 0.44, k: 150, draw: (x, W, H) => word(x, 'Coats', W / 2, H * 0.52, H * 0.8, BUTTER, { max: W * 0.9, face: SERIF, weight: 700 }) }, // prettier-ignore
   ask: { w: 1.4, h: 0.4, k: 150, draw: (x, W, H) => word(x, 'Ask me', W / 2, H * 0.5, H * 0.78, CREAM, { max: W * 0.9, face: SERIF, weight: 700 }) }, // prettier-ignore
   menu: { w: 1.5, h: 1.2, k: 200, draw: list('Café', [['Tomato soup', '#e8443f'], ['Cheese toast', '#ffc24a'], ['Plum cake', '#8a5ac8'], ['Cocoa', '#b5663a'], ['Lemonade', '#ffe45e']], '#3a2140', CREAM) }, // prettier-ignore
-  ways: { w: 1.1, h: 1.45, k: 200, draw: list('Where to', [['Egypt', '#3fb0b8'], ['Greece', '#e0634a'], ['Knights & Samurai', '#9a7ad0'], ['Music', '#4fc08a'], ['Children', '#ffc24a']], '#24305f', CREAM) }, // prettier-ignore
+  ways: { w: 1.1, h: 1.45, k: 200, draw: list('Where to', [['Egypt', '#3fb0b8'], ['Greek and Roman', '#e0634a'], ['Arms and Armor', '#9a7ad0'], ['Music', '#4fc08a'], ['Children', '#ffc24a']], '#24305f', CREAM) }, // prettier-ignore
   p1: poster('Blue hippo', '#ffc24a', INK, (x, W, H) => (oval(x, W * 0.45, H * 0.45, W * 0.3, W * 0.19, '#2f9fd6'), oval(x, W * 0.72, H * 0.42, W * 0.16, W * 0.12, '#2f9fd6'), oval(x, W * 0.81, H * 0.45, W * 0.1, W * 0.09, '#2f9fd6'), oval(x, W * 0.7, H * 0.37, W * 0.02, W * 0.02, INK), [0.28, 0.42, 0.54].forEach((k) => (x.fillRect(W * k, H * 0.5, W * 0.09, H * 0.16), 0)), PIC.flower(x, W * 0.42, H * 0.43, W * 0.2, '#173f7a', '#ffe9a0'))), // prettier-ignore
   p2: poster('Play it loud', '#1f6b5a', BUTTER, (x, W, H) => (rays(x, W / 2, H * 0.42, 14, '#2f8a72', W), oval(x, W / 2, H * 0.44, W * 0.3, W * 0.3, '#e8443f'), oval(x, W / 2, H * 0.44, W * 0.22, W * 0.22, CREAM), line(x, [[W * 0.2, H * 0.2], [W * 0.46, H * 0.4]], '#a8623f', W * 0.04), line(x, [[W * 0.8, H * 0.2], [W * 0.56, H * 0.4]], '#a8623f', W * 0.04))), // prettier-ignore
-  p3: poster('Armour', '#4a3768', '#ffd9a0', (x, W, H) => (poly(x, [[W * 0.28, H * 0.2], [W * 0.72, H * 0.2], [W * 0.76, H * 0.5], [W * 0.5, H * 0.7], [W * 0.24, H * 0.5]], '#a9b4cc'), poly(x, [[W * 0.5, H * 0.2], [W * 0.72, H * 0.2], [W * 0.76, H * 0.5], [W * 0.5, H * 0.7]], '#7f8bb0'), x.fillStyle = INK, x.fillRect(W * 0.32, H * 0.36, W * 0.36, H * 0.04), poly(x, [[W * 0.5, H * 0.2], [W * 0.44, H * 0.08], [W * 0.66, H * 0.1]], '#e8443f'))), // prettier-ignore
+  p3: poster('Arms and Armor', '#4a3768', '#ffd9a0', (x, W, H) => (poly(x, [[W * 0.28, H * 0.2], [W * 0.72, H * 0.2], [W * 0.76, H * 0.5], [W * 0.5, H * 0.7], [W * 0.24, H * 0.5]], '#a9b4cc'), poly(x, [[W * 0.5, H * 0.2], [W * 0.72, H * 0.2], [W * 0.76, H * 0.5], [W * 0.5, H * 0.7]], '#7f8bb0'), x.fillStyle = INK, x.fillRect(W * 0.32, H * 0.36, W * 0.36, H * 0.04), poly(x, [[W * 0.5, H * 0.2], [W * 0.44, H * 0.08], [W * 0.66, H * 0.1]], '#e8443f'))), // prettier-ignore
   p4: poster('Old owls', '#c9563f', CREAM, (x, W, H) => (oval(x, W / 2, H * 0.44, W * 0.26, H * 0.24, '#ffe0b0'), oval(x, W * 0.4, H * 0.34, W * 0.1, W * 0.1, CREAM), oval(x, W * 0.6, H * 0.34, W * 0.1, W * 0.1, CREAM), oval(x, W * 0.41, H * 0.34, W * 0.045, W * 0.045, INK), oval(x, W * 0.59, H * 0.34, W * 0.045, W * 0.045, INK), poly(x, [[W * 0.46, H * 0.39], [W * 0.54, H * 0.39], [W * 0.5, H * 0.45]], '#e08a3a'))), // prettier-ignore
 }; // prettier-ignore
 export const sign = signer(SIGNS);

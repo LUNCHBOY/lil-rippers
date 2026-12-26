@@ -2,7 +2,7 @@
 // into the next, and through those further on. A part no opening shows is left out, whatever it holds.
 //   zones(L)   once, when the place is built. Splits what the map kit keeps in one piece (lamplight, small lines, thin things) by part as well
 import { THREE } from '../../../render.js';
-import { H, STEP, WEST, TREES, FORK, FOODS, SHORE, PORCH, G } from './plan.js';
+import { H, STEP, WEST, TREES, FORK, FOODS, SHORE, PORCH, LODGE, G } from './plan.js';
 const { min, max } = Math,
   w = H.w,
   X = (x, z0, z1, h) => [[x, 0, z0], [x, 0, z1], [x, h, z1], [x, h, z0]], // prettier-ignore
@@ -14,7 +14,7 @@ const { min, max } = Math,
     step: [[STEP.x0, STEP.z0 - 6, STEP.x1, STEP.z1 + 7]],
     west: [[STEP.x1, -w - 2, -14.45, w + 2]],
     court: [[-14.45, -H.c - 2, 12, H.c + 9], [-w - 2, FORK.z1, w + 6, -H.c - 2]],
-    east: [[12, PORCH.z0 - 3, PORCH.x1 + 3, PORCH.z1 + 3]],
+    east: [[12, PORCH.z0 - 3, PORCH.x1 + LODGE.depth + 1, PORCH.z1 + 3]],
     food: [[FORK.x0 - 2, FORK.z0, FOODS.x1, FORK.z1], [FOODS.x0 + 0.1, FOODS.z0 - 3, FOODS.x1, FOODS.z1 + 3]],
     trees: [[TREES.x0 - 1, TREES.z0 - 3, TREES.x1 + 1, TREES.z1], [-w, TREES.z1, w, FORK.z0]],
   }, // prettier-ignore

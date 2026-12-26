@@ -12,6 +12,7 @@ const t = Date.now(),
   { bad, got, text, outs, place, phys, free } = check(CITY, {
     show: process.env.SHOW,
     ways: {
+      'into the east fireside lounge': [[22.4, 0], [[25.2, 0], [27.4, 0]]],
       'over the bridge to the big store': [[-53.9, WEST], [[-56.8, WEST, 0.32], [-59.45, WEST]]],
       'the steps round the trunk': [[-6.95, -35.4], [[-6.8, -36.9, 0.6], [-6.0, -38.3, 1.2], [-3.4, -39.05, 2.0], [-2.45, -37.1, 2.52]]],
       'along the ledge over the shops': [[8.72, -8.0, 3.42], [[8.72, -5.0, 3.42]]],

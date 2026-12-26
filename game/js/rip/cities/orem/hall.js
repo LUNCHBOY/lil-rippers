@@ -4,7 +4,7 @@ import { HUE, tone, mix, dice, beam, flat, rect, disc, floorOn, ring, pool, hold
 import { C } from './look.js';
 import { sign } from './signs.js';
 import { stones, quilt, snowshoes } from './doorstep.js';
-import { H, STREAM, SHORE, BROOK, TREES, FORK, FOODS, PORCH, STEP, WEST, POST, roofAt } from './plan.js';
+import { H, STREAM, SHORE, BROOK, TREES, FORK, FOODS, PORCH, LODGE, STEP, WEST, POST, roofAt } from './plan.js';
 const { PI, cos, sin, abs, min, max, round, hypot, atan2 } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   glow = (out, pts, c, o) => out.poly(pts, { m: 'glow', c, s: null, two: 1, ...o });
@@ -143,7 +143,7 @@ export function floor(out) {
     m = 0.4;
   ground(
     out,
-    [...FLOORS, [F.x0, F.z0, F.x1, F.z1], [3.3, -14.7, 10, -8.7], [-14.8, -8, -9.6, -3.3]].map(([a, b, d, f]) => [a - m, b - m, d + m, f + m]),
+    [...FLOORS, [PORCH.x1, -LODGE.half, PORCH.x1 + LODGE.depth, LODGE.half], [F.x0, F.z0, F.x1, F.z1], [3.3, -14.7, 10, -8.7], [-14.8, -8, -9.6, -3.3]].map(([a, b, d, f]) => [a - m, b - m, d + m, f + m]),
     [[S.w0 + BROOK[0], SHORE.z0 - 0.5, S.w1 + BROOK[0], SHORE.z1 + 0.5]],
   ); // prettier-ignore
   // flags of stone in courses along every hall, no two the same length; along the walls they lie in the shade of the ledge
@@ -583,8 +583,20 @@ export function rooms(out, part) {
     out,
     T,
     { n: [], s: [[T.x0, -w, 'w'], [-w, w, 'a'], [w, T.x1, 'w']], w: [], e: [[T.z0, -40.2, 'w'], [-40.2, -32.4, 'f'], [-32.4, T.z1, 'w']] },
-    { top: C.vault, holes: [[-5.4, -36.0, -0.6, -31.0], [2.8, -36.0, 6.4, -31.0], [-2.6, -41.0, 2.6, -37.4]], signs: [['e', -34.0, 'q', 0], ['e', -36.3, 's'], ['e', -38.6, 'q', 1], ['s', -5.7, 'q', 2], ['s', 5.7, 's']] },
+    { top: '#db9bb0', holes: [[-5.4, -36.0, -0.6, -31.0], [2.8, -36.0, 6.4, -31.0], [-2.6, -41.0, 2.6, -37.4]], signs: [['e', -34.0, 'q', 0], ['e', -36.3, 's'], ['e', -38.6, 'q', 1], ['s', -5.7, 'q', 2], ['s', 5.7, 's']] },
   ); // prettier-ignore
+  if (part === 'trees') {
+    // Painted cloud banks on the unglazed portions of the sunset ceiling.
+    for (const [x, z, k] of [[0.95, -32.1, 0.76], [1.2, -35, 0.67], [4.97, -37, 0.84],
+      [-4.3, -37.5, 0.81], [5.44, -40, 0.91], [-5.45, -40.4, 0.9], [-1, -30.25, 0.55]]) {
+      for (const [dx, dz, r] of [[-0.96, 0, 0.71], [0.96, -0.1, 0.9], [0, 0.13, 1]]) {
+        for (const t of [0, 1]) {
+          const p = disc(x + dx * k, z + (dz - t * 0.14) * k, r * k, 11, r * 0.54 * k);
+          glow(out, p.map(([u, v]) => [u, T.h - 0.016 - t * 0.01, v]), t ? '#ffe0bf' : '#edb185');
+        }
+      }
+    }
+  }
   if (part !== 'food') return;
   // where the food court leaves the arm
   shell(out, FORK, { n: [], s: [], e: [], w: [[FORK.z0, -25.6, 'w'], [-25.6, -17.2, 'f'], [-17.2, FORK.z1, 'w']] }, { top: '#dcd6ea', holes: [[-2.2, -25.0, 2.2, -21.4], [-2.2, -19.6, 2.2, -16.0]], signs: [['w', -23.6, 'q', 3], ['w', -21.4, 'b'], ['w', -19.2, 'q', 0]] }); // prettier-ignore

@@ -252,7 +252,7 @@ export function water(out) {
   const L = STREAM.slice(4),
     e = g.p.length / 3;
   // its surface: a little over the bed, evened out, and never uphill
-  const flat = L.map((_, i) => { let s = 0, n = 0; for (let k = max(0, i - 2); k <= min(L.length - 1, i + 2); k++) (s += max(L[k][2], groundAt(L[k][0], L[k][1]))), n++; return s / n + 0.17; }); // prettier-ignore
+  const flat = L.map((_, i) => { let s = 0, n = 0; for (let k = max(0, i - 2); k <= min(L.length - 1, i + 2); k++) (s += max(L[k][2], groundAt(L[k][0], L[k][1]))), n++; return s / n + 0.14; }); // prettier-ignore
   for (let i = 1; i < flat.length; i++) flat[i] = min(flat[i], flat[i - 1]);
   L.forEach(([x, z, y, w], i) => {
     const a = L[max(0, i - 1)],

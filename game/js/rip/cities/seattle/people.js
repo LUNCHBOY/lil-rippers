@@ -147,7 +147,7 @@ export const LOCALS = [
     name: 'Ida',
     hand: 'left',
     moves: 'steady',
-    spot: 'drift',
+    spot: 'public-pier',
     rival: { cord: 'crank', skill: 0.59, style: 'waiter', shout: 'p09', ripper: rip('seattle-5', 'Low Tide', 'otter ring buoy paddle', ['#e8452c', '#8fc7d6', '#fff1d6'], 'waves', 'heart', 40), says: { hi: ['The tide comes to me.', 'No hurry. Water waits.'], won: ['There. The tide is in.'], lost: ['Well! That was a wave!'] } }, // prettier-ignore
     look: {
       face: { shape: 'soft', cheeks: 0.6, chub: 0.1, jowl: 0.4, rest: 'kind', eyes: 'crescent', eyeSize: 0.96, lashes: 0.5, brows: 'thin', browSize: 0.9, browY: 0.3, nose: 'soft', noseSize: 0.4, mouth: 'wide', blush: 0.7, creases: 0.55, brow: '#b5aab2', freckles: 0.6 }, // prettier-ignore
@@ -342,9 +342,10 @@ export const FOLK = {
       ['order-2', 'idle', 24],
     ],
     'seattle-5': [
-      ['drift', 'tidy', 60],
-      ['fire', 'warm', 70],
-      ['market', 'idle', 40],
+      ['public-pier', 'peer', 70],
+      ['aquarium', 'idle', 35],
+      ['great-wheel', 'wave', 50],
+      ['colman', 'idle', 40],
     ],
     'seattle-marnie': [
       ['nurse', 'draw', 170],
@@ -387,11 +388,11 @@ export const FOLK = {
     'seattle-1': [['That one is deep!'], ['I found a slug. He is Kevin.']],
     'seattle-2': [['Cocoa? It is raining. Was.'], ['Umbrellas are for visitors.']],
     'seattle-3': [['Mind the slugs!'], ['Lap four!']],
-    'seattle-4': [['Signal from the lighthouse. Watch the water!'], ['Listen. Hear him?']],
-    'seattle-5': [['Tide turns at four.'], ['Fish from the far rail. Reel when the float dives!']],
+    'seattle-4': [['Spot the fins from Overlook Walk!'], ['Watch for a spout.']],
+    'seattle-5': [['Tide turns at four.'], ['Fish from Pier 62. Reel when the float dives!']],
     'seattle-marnie': [['It lies there and feeds them all.'], ['Four trees since I began!']],
     'seattle-abe': [['Your move. Take a year.'], ['The mountain is out!']],
-    'seattle-dev': [['Is... she... gone?'], ['You can see the whole trail from the wheel.']],
+    'seattle-dev': [['Is... she... gone?'], ['Ida took the ferry to Seattle.']],
     'seattle-nell': [['They smell every single tree.'], ['Two dogs, one stick.']],
   },
 };

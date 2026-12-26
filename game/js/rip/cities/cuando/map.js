@@ -32,7 +32,7 @@ function flow(p) {
   if (out > 8.4) p.x = side > 0 ? east - 8.4 : west + 8.4;
   const pull = Math.min(1, (out - 2.2) / 1.6);
   p.vx += (side * 3.7 - p.vx) * pull * 0.38;
-  p.vz += (0.45 - p.vz) * pull * 0.08;
+  p.vz += (-0.45 - p.vz) * pull * 0.08;
 }
 export const CITY = {
   id: 'cuando',

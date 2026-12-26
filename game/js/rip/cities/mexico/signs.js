@@ -28,6 +28,29 @@ const menu =
     });
   };
 export const SIGNS = {
+  parqueMexico: { w: 1.2, h: 0.4, k: 280, draw(x, W, H) {
+    fill(x, W, H, '#fff7e1');
+    border(x, W, H, BLUE, H * 0.032);
+    for (const cx of [H * 0.24, W - H * 0.24]) {
+      PIC.flower(x, cx, H * 0.5, H * 0.32, BLUE, BUTTER, 4);
+    }
+    word(x, 'PARQUE', W / 2, H * 0.294, H * 0.234, BLUE, { face: SERIF, weight: 700, space: 0.12 });
+    word(x, 'M\u00c9XICO', W / 2, H * 0.667, H * 0.355, BLUE, { face: SERIF, weight: 700, max: W * 0.68 });
+  } },
+  reloj: { w: 0.9, h: 0.9, k: 256, draw(x, W, H) {
+    x.save();
+    x.translate(W * 0.0375, H * 0.0375);
+    const r = W * 0.4625;
+    oval(x, r, r, W / 2, H / 2, INK);
+    oval(x, r, r, r, r, '#ffe7a4');
+    oval(x, r, r, r * 0.94, r * 0.94, '#fff7de');
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, dx = Math.sin(a), dy = -Math.cos(a);
+      line(x, [[r + dx * r * 0.86, r + dy * r * 0.86], [r + dx * r * 0.91, r + dy * r * 0.91]], INK, r * 0.038);
+      word(x, String(i || 12), r + dx * r * 0.68, r + dy * r * 0.68, r * 0.26, INK, { weight: 700 });
+    }
+    x.restore();
+  } },
   mercado: { w: 3.2, h: 0.62, k: 210, draw(x, W, H) {
     plate(x, W, H, GREEN, 0.08, BUTTER);
     word(x, 'Mercado', W / 2, H * 0.53, H * 0.7, CREAM, { max: W * 0.86, fat: 0.05 });

@@ -1,5 +1,5 @@
 // Every word in the mall. All shops are invented. Plain English as it stands over shops in Utah, painted as fat shaded letters and neat small boards.
-//   Sego: the white lily of this valley, the flower of Utah, and the name of the mall
+// The lobby uses the mall's period name and a sego lily, Utah's state flower.
 import { word, bow, oval, poly, line, fill, plate, border, rays, PIC, SERIF } from '../kit/signs.js';
 import { signer } from '../kit/draw.js';
 const INK = '#1e1b45',
@@ -11,7 +11,7 @@ const INK = '#1e1b45',
   PLUM = '#4b3a78',
   { PI, sin, cos } = Math;
 /** letters on their own, with a coloured side */
-const shop = (text, c, side, o = {}) => ({ w: o.w || 3, h: o.h || 0.56, k: 148, draw: (x, W, H) => word(x, text, W / 2, H * 0.5, H * (o.s || 0.86), c, { side, fat: o.fat ?? 0.06, max: W * 0.94, face: o.face, weight: o.weight, style: o.style }) }); // prettier-ignore
+const shop = (text, c, side, o = {}) => ({ w: o.w || 3, h: o.h || 0.56, k: 144, draw: (x, W, H) => word(x, text, W / 2, H * 0.5, H * (o.s || 0.86), c, { side, fat: o.fat ?? 0.06, max: W * 0.94, face: o.face, weight: o.weight, style: o.style }) }); // prettier-ignore
 /** the lily: three petals and a gold heart */
 export const lily = (x, a, b, s, c = CREAM) => {
   for (let i = 0; i < 3; i++) PIC.leaf(x, a + cos((i / 3) * 2 * PI - PI / 2) * s * 0.27, b + sin((i / 3) * 2 * PI - PI / 2) * s * 0.27, s * 0.62, c, (i / 3) * 2 * PI); // prettier-ignore
@@ -37,7 +37,8 @@ const planOf = (px, pz) => ({
   k: 230,
   draw(x, W, H) {
     fill(x, W, H, '#2b2458');
-    word(x, 'Sego Court', W / 2, H * 0.075, H * 0.085, BUTTER, { max: W * 0.8, fat: 0.05 });
+    word(x, 'University Mall', W / 2, H * 0.065, H * 0.077, BUTTER, { max: W * 0.86, fat: 0.05 });
+    word(x, 'OREM, UTAH   /   EST. 1973', W / 2, H * 0.126, H * 0.031, CREAM, { space: 0.08 });
     const k = (W * 0.94) / 91,
       X = (u) => W / 2 + (u + 15.2) * k,
       Y = (v) => H * 0.66 + (v + 4) * k * 1.18,
@@ -111,7 +112,7 @@ const planOf = (px, pz) => ({
     const S = H * 0.042,
       T = (t, u, v, c, m) => word(x, t, X(u), Y(v), S, c, { max: k * m });
     T('Tree house', 0, -51, CREAM, 34),
-      T('Food', 17, -20.5, INK, 22),
+      T('Seasons', 17, -20.5, INK, 22),
       T('Bowl', 11, 13.5, CREAM, 16),
       T('Stream', -52, -17, CREAM, 20),
       T('Doors', 0, 21, CREAM, 18),
@@ -128,7 +129,7 @@ const direction = (title, c, kind, turn = 0) => {
   return {
     w: 4,
     h: 0.7,
-    k: 116,
+    k: 114,
     draw(x, W, H) {
       fill(x, W, H, c);
       const cy = H / 2,
@@ -203,7 +204,10 @@ const direction = (title, c, kind, turn = 0) => {
         oval(x, 9, 0, 4, 4, CREAM);
       } else lily(x, 0, 0, 38, c);
       x.restore();
-      word(x, title, W * 0.508, cy, H * 0.56, CREAM, { max: W * 0.66, space: 0.025 });
+      if (kind === 'welcome') {
+        word(x, title, W * 0.508, H * 0.385, H * 0.51, CREAM, { max: W * 0.66, space: 0.02 });
+        word(x, 'Orem, Utah', W * 0.508, H * 0.765, H * 0.24, BUTTER, { space: 0.11 });
+      } else word(x, title, W * 0.508, cy, H * 0.56, CREAM, { max: W * 0.66, space: 0.025 });
       const a = W - H * 0.48;
       x.save();
       x.translate(a, cy);
@@ -233,15 +237,17 @@ const direction = (title, c, kind, turn = 0) => {
   };
 };
 export const SIGNS = {
-  atrium: direction('Sego Court', '#4e3670'),
-  leftCourt: direction('Sego Court', '#4e3670', 'lily', -1),
-  rightCourt: direction('Sego Court', '#4e3670', 'lily', 1),
+  arrival: direction('University Mall', '#4e3670', 'welcome'),
+  atrium: direction('Center Court', '#4e3670'),
+  leftCourt: direction('Center Court', '#4e3670', 'lily', -1),
+  rightCourt: direction('Center Court', '#4e3670', 'lily', 1),
   out: direction('Mall Exit', '#9c363c', 'exit'),
   northWalk: direction('Tree House', '#236754', 'tree'),
-  cafe: direction('Food Court', '#ac3935', 'food'),
+  cafe: direction('Seasons Food Court', '#ac3935', 'food'),
   eastWalk: direction('Photos & Bakery', '#9b375e', 'photo'),
   westWalk: direction('Climb & Race', '#255578', 'climb'),
   toRace: direction('Race Start', '#255578', 'race'),
+  cinema: shop('Cinema', '#ffd077', '#8a3452', { w: 1.95, h: 0.42, face: SERIF, weight: 700 }),
   coats: shop('Warm Things', CREAM, '#8f2f4a', { w: 3.2 }),
   sweets: shop('Sugar Drawer', CREAM, '#a02460', { w: 3.4 }),
   books: shop('Page & Lamp', BUTTER, '#1f2f63', { w: 3.2, face: SERIF, weight: 700, fat: 0.02 }),

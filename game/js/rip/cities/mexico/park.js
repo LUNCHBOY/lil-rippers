@@ -133,7 +133,14 @@ export function park(out) {
   for (let k = 0; k < 4; k++) out.in(0, 0, 0, (k * PI) / 2, (o) => flags(o, -0.86, 2.92, 0.86, 7.06, 2, { w: 0.86, l: 0.6, cs: [C.walk, C.walk, C.stone, C.walk2], seed: k + 3, gap: 0.03, joint: '#b98a78' })); // prettier-ignore
   for (const [x, z, a, b, s] of [[-4.6, -2.2, 0.9, 0.4, 1], [3.0, 4.2, 1.1, 0.4, 3], [4.6, -2.3, 0.7, 0.35, 5], [-2.4, 4.4, 0.8, 0.35, 8]]) blob(out, x, z, a, b, tone(C.gravel, -0.08), L(2), s); // prettier-ignore
   strip(out, circle(0, 0, 7.18, 48, 0, 6.2831), -0.12, 0.12, C.stone, { y: L(3.75) });
-  BENCHES.forEach((b, i) => bench(out, b.x, b.z, b.yaw, { w: 1.7, c: [C.green2, '#b5504a'][i % 2] }));
+  BENCHES.forEach(({ x, z, yaw }, i) => {
+    const c = [C.green2, '#b5504a'][i % 2];
+    bench(out, x, z, yaw, { w: 1.7, c });
+    // A rounded wooden rail follows the solid back, even on the corner behind the clock.
+    out.in(x, 0, z, yaw, (q) => {
+      q.box([0, 0.862, -0.283], [1.76, 0.046, 0.137], { m: 'wall', c: tone(c, 0.12), s: null });
+    });
+  });
 }
 /** one bed: k 0 to 3, its middle at 45, 135, 225, 315 degrees */
 export function bed(out, k) {
@@ -148,7 +155,9 @@ export function bed(out, k) {
   // stone up to the strip round the island: no gravel in the crack
   ring(out, 0, 0, BED.r1 - 0.1, BED.r1 + 0.03, C.stone, L(3), { a0: A[0], a1: A[1], n: 12 });
   kerb(out, [...outer, ...inner], 0.14, 0.14, C.stone, { closed: 1 });
-  hedge(out, circle(0, 0, BED.r1 - 0.26, 5, A[0] + 0.05, A[1] - 0.05), 0.42, 0.3, C.leaf2);
+  const intervals = k === 0 ? [[A[0] + 0.05, a - 0.2], [a + 0.2, A[1] - 0.05]] : [[A[0] + 0.05, A[1] - 0.05]];
+  for (const [u, v] of intervals)
+    hedge(out, circle(0, 0, BED.r1 - 0.26, k === 0 ? 2 : 5, u, v), 0.42, 0.3, C.leaf2);
   // agapanthus, geraniums, marigold and white daisies in drifts
   const K = [['#8f86e8', 'ball', 0.62], [HUE.red, 'daisy', 0.34], ['#ff9f3e', 'big', 0.3], ['#ffffff', 'daisy', 0.36]], // prettier-ignore
     n = 34;
@@ -156,6 +165,7 @@ export function bed(out, k) {
     const t = A[0] + 0.07 + ((A[1] - A[0] - 0.14) * (i + 0.5)) / n,
       q = BED.r0 + 0.24 + r() * 0.5,
       [c, kind, h] = K[((((i * 4) / n) | 0) + k) & 3];
+    if (k === 0 && Math.abs(t - a) < 0.21) continue;
     flower(out, cos(t) * q, 0.05, sin(t) * q, h * (0.85 + r() * 0.3), c, kind, { k: kind === 'ball' ? 1.5 : 1.25 });
     if (i % 3 === 0) bush(out, cos(t) * (q + 0.03), 0.12, sin(t) * (q + 0.03), 0.17, { c: i % 2 ? C.leaf : C.leaf2, tufts: 5, dabs: 4, seg: 6, rings: 4 }); // prettier-ignore
   }

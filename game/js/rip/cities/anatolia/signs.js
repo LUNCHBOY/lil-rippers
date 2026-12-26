@@ -31,7 +31,7 @@ export const SIGNS = {
   } },
   hosgeldiniz: { w: 1.5, h: 0.34, k: 240, draw(x, W, H) {
     plate(x, W, H, SEA, 0.14, CREAM, 0.06);
-    put(x, 'Hoş geldiniz', W / 2, H * 0.52, H * 0.52, CREAM, { max: W * 0.84 });
+    put(x, 'Göreme’ye hoş geldiniz', W / 2, H * 0.52, H * 0.52, CREAM, { max: W * 0.84 });
   } },
   topaclar: { w: 1.7, h: 0.42, k: 240, draw(x, W, H) {
     plate(x, W, H, MADDER, 0.14, SAFFRON, 0.06);
@@ -105,6 +105,7 @@ export const SIGNS = {
     fill(x, W, H, '#f6cfa0');
     for (const [a, s, c] of [[0.05, 0.7, '#e8a58c'], [0.2, 0.9, '#f0bfa0'], [0.34, 0.6, '#d98f86'], [0.62, 0.85, '#e8a58c'], [0.78, 0.65, '#f0bfa0'], [0.95, 0.9, '#d98f86']]) poly(x, [[W * a - H * 0.5, H], [W * a - H * 0.16, H * (1 - s * 0.72)], [W * a, H * (1 - s)], [W * a + H * 0.2, H * (1 - s * 0.6)], [W * a + H * 0.5, H]], c), oval(x, W * a, H * 0.72, H * 0.05, H * 0.08, INK);
     for (const [a, b, c] of [[0.13, 0.28, '#e8485a'], [0.45, 0.4, SEA], [0.53, 0.22, SAFFRON], [0.87, 0.26, INDIGO]]) oval(x, W * a, H * b, H * 0.13, H * 0.15, c), line(x, [[W * a, H * (b + 0.15)], [W * a, H * (b + 0.24)]], INK, H * 0.03);
+    put(x, 'Güvercinlik Vadisi', W * 0.5, H * 0.77, H * 0.24, INDIGO, { max: W * 0.56 });
     row(x, 0, W, H * 0.95, H * 0.05, [MADDER, SEA, INDIGO]);
   } },
 }; // prettier-ignore

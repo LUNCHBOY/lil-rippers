@@ -65,7 +65,7 @@ export const SIGNS = {
   feet: note('佛脚平台', 'AT THE FEET', 1.5, 0.6),
   stairs: note('九曲栈道', 'NINE TURNS', 1.5, 0.6, { go: -1 }),
   head: note('佛头平台', 'BESIDE THE HEAD', 1.6, 0.6),
-  pagoda: note('灵宝塔', 'PAGODA', 1.3, 0.55),
+  pagoda: note('灵宝塔', 'LINGBAO PAGODA', 1.3, 0.55),
   cliff: hang('凌云栈道', 1.4, 0.42, { k: 220 }),
   closed: {
     w: 1.1,
@@ -117,10 +117,16 @@ export const SIGNS = {
     k: 230,
     draw(x, W, H) {
       plate(x, W, H, '#f5e6c6', 0.05, '#33549c', 0.03);
-      word(x, '渡船班次', W / 2, H * 0.17, H * 0.17, '#33549c', { face: HEI, weight: 700 });
-      const T = ['08:00', '09:30', '11:00', '13:30', '15:00', '16:30'];
-      T.forEach((t, i) => word(x, t, W * (0.22 + (i % 3) * 0.28), H * (0.44 + ((i / 3) | 0) * 0.2), H * 0.13, INK, { face: HEI, weight: 600 }));
-      word(x, '雾大停航', W / 2, H * 0.86, H * 0.11, RED, { face: HEI, weight: 700 }); // no boats in thick mist
+      // The Qingyi joins the Dadu before it meets the Min at the cliff.
+      const water = (p) => line(x, p.map(([a, b]) => [a * W, b * H]), '#278a95', H * 0.056);
+      water([[0.09, 0.37], [0.31, 0.52], [0.51, 0.54], [0.69, 0.64]]);
+      water([[0.09, 0.65], [0.24, 0.61], [0.31, 0.52]]);
+      water([[0.73, 0.29], [0.67, 0.42], [0.69, 0.64], [0.8, 0.84]]);
+      for (const [label, a, b] of [['青衣江', .18, .28], ['大渡河', .2, .77], ['岷江', .83, .34]])
+        word(x, label, W * a, H * b, H * .107, INK, { face: HEI, weight: 700 });
+      oval(x, W * .74, H * .58, H * .047, H * .047, RED);
+      word(x, '乐山大佛', W * .51, H * .19, H * .16, '#33549c', {face: KAI, weight: 700});
+      word(x, 'LESHAN  ·  71 m', W * .49, H * .79, H * .09, RED, {max: W * .4});
     },
   },
   flag: {

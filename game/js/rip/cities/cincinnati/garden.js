@@ -33,12 +33,14 @@ export function trees() {
   );
   for (let i = 0; i < 33; i++) {
     const a = (i * PI * 2) / 33,
-      d = 24 + r() * 6;
+      d = 24 + r() * 6,
+      // Keep the grove behind the water and out of the elevated railway.
+      byLake = cos(a) * d > 14 && sin(a) * d > 5;
     trees.push(
       treeAt(
         'grove-' + i,
-        cos(a) * d,
-        sin(a) * d,
+        byLake ? Math.max(25, cos(a) * d + 4) : cos(a) * d,
+        byLake && Math.abs(sin(a) * d - 10.85) < 2 ? 14.22 : sin(a) * d,
         6 + r() * 5,
         6 + r() * 7,
         leaves[i % 4],
@@ -57,7 +59,7 @@ export function hillsides(o) {
   ]);
   for (let i = 0; i < 39; i++) {
     const a = (i * 2 * PI) / 39;
-    bush(o, cos(a) * 28, 1.35, sin(a) * 28, 3.8, { c: leaves[i % 4] });
+    bush(o, cos(a) * 28 + (i > 0 && i < 6 ? 4 : 0), 1.35, sin(a) * 28, 3.8, { c: leaves[i % 4] });
   }
 }
 export function tulip(o, x, y, z, h, c) {
@@ -205,9 +207,9 @@ export function garden(o) {
   ])
     bed(o, x, z, a, b, k);
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 15; i++) bush(o, s * 14.38, 0.49, 5.32 + i * 0.845, 0.82, { c: leaves[i % 4] });
+    for (let i = 0; i < (s > 0 ? 2 : 15); i++) bush(o, s * 14.38, 0.49, 5.32 + i * 0.845, 0.82, { c: leaves[i % 4] });
     for (let i = 0; i < 6; i++) bush(o, s * (8.48 + i * 0.89), 0.65, -15.95, 1.05, { c: leaves[(i + 1) % 4] });
-    for (let i = 0; i < 7; i++) bush(o, s * (8.35 + i * 0.89), 0.65, 18.14, 1.13, { c: leaves[i % 4] });
+    for (let i = 0; i < 7; i++) bush(o, s * (8.35 + i * 0.89), 0.65, s > 0 ? 20.6 : 18.14, 1.13, { c: leaves[i % 4] });
   }
   for (const z of [5.7, -5.45]) pennants(o, [-5.78, 5.15, z], [5.78, 5.15, z]);
   bulbs(o, [-10.9, 4.34, -11.65], [-5.75, 4.22, -5.5], 0.77, 10);

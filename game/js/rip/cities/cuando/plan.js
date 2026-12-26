@@ -1,5 +1,5 @@
-// Where everything is on the river. Metres, x to the east, z to the south, y up. Namibia lies in the east, Angola in the west, the Kavango between them runs
-// from the north to the south. You arrive in the north east, by the truck, and look south west over the bowl and the landing to the other bank.
+// The camp is on the southern (Namibian) bank. Local +x points south, -z east, down the Kavango.
+// The shoreE / shoreW names refer to the right / left of this plan, not compass directions.
 //
 //    ANGOLA                 papyrus, all the way across                        thorn trees
 //   high grass      ~~~~ the elephant shallows ~~~~     Inonge's yard      map tent    truck: the way out

@@ -5,6 +5,7 @@ import { HUE, flat } from '../kit/draw.js';
 import { whole, lump, soft, patch } from '../kit/pets.js';
 import { some, real, steady, SOUNDS } from '../kit/sound.js';
 import { trompo, PAINT } from './stands.js';
+import { windClock } from './reloj.js';
 import { JETS } from './park.js';
 import { G, BASIN, BENCHES } from './plan.js';
 import { rings } from './rings.js';
@@ -108,6 +109,7 @@ function axolotl(out) {
   soft(out, S, [0.0065, 0.0065], '#a83a5e', 6, 16);
 }
 export function life(L) {
+  windClock(L);
   const water = jets(L),
     at = (id, r, o, y = 0) => G.at(id, r, o, y);
   // ---- the fountain

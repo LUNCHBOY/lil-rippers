@@ -162,7 +162,7 @@ export function tower(out, [w, h, d]) {
   out.in(a, 0, 0, PI / 2, (q) => rail(q, -b, b));
   out.in(-a, 0, 0, -PI / 2, (q) => rail(q, -b, b));
   // its number, large and black, on a board outside the rail: one side looks to the bowl and the car park, one along the beach
-  for (const [x, z, yaw] of [[-a, 0.95, -PI / 2], [0, -b, PI]])
+  for (const [x, z, yaw] of [[-a, 0.95, -PI / 2], [0, -b, PI], [a, 0, PI / 2]])
     out.in(x, 0, z, yaw, (q) => {
       beam(q, [-0.55, h + 0.02, 0.02], [0.55, h + 0.94, 0.07], '#f3ead8');
       sign(q, 'eleven', 0, h + 0.48, 0.076, 0.86);

@@ -28,6 +28,8 @@ export const TREES = { x0: -7.8, z0: -42, x1: 7.8, z1: -29.6, h: 7.4 };
 export const FORK = { x0: -w, z0: -26.4, x1: w, z1: -14.6, h: 6.1 }; // where the food court leaves the north arm
 export const FOODS = { x0: w, z0: -26.4, x1: 30, z1: -14.6, h: 6.1, h1: 8.1 };
 export const PORCH = { x0: 18.8, z0: -5.8, x1: 25.5, z1: 5.8, h: 6.1 }; // tables before the east store
+// The east anchor opens onto a fireplace and a pair of leather sofas.
+export const LODGE = { half: 2.55, depth: 3.84, sofa: 1.85 };
 /** the stream before the west store. It is drawn round its own middle and moved here */
 export const STREAM = { x0: -21, z0: -5.6, x1: -14.5, z1: 5.6, h: 6.6, w0: -19.3, w1: -16.3, bed: -0.17, water: -0.12 };
 export const BROOK = [-39, WEST];
@@ -193,6 +195,8 @@ export const SEATS = [
   ...CHAIRS.map(({ x, z, yaw }, i) => seat('bowl-' + (i + 1), 'chair', x, z, yaw, 0.42)),
   ...TABLES.flatMap(([x, z], i) => [seat(`food-${i + 1}a`, 'cafe', x - 0.74, z, PI / 2, 0.45), seat(`food-${i + 1}b`, 'cafe', x + 0.74, z, -PI / 2, 0.45)]),
   ...BENCHES.flatMap(({ x, z, yaw }, i) => [-0.4, 0.4].map((t, k) => seat(`bench-${i + 1}${'ab'[k]}`, 'bench', x + t * cos(yaw), z - t * sin(yaw), yaw, 0.45))),
+  ...[-1, 1].flatMap((s, i) => [-0.41, 0.41].map((d, k) =>
+    G.stand('sofa-' + i + k, 'bench', 'store2', s * LODGE.sofa, -1.62 + d, { turn: -s * PI / 2, h: 0.46 }))),
   seat('ride', 'ride', 6.75, -5.25, -0.9, 1.1),
 ]; // prettier-ignore
 const Q = (id, tag, x, z, yaw, y) => spot(id, tag, x, z, yaw, { y });
@@ -267,7 +271,7 @@ const P = {
   v6: [-14.9 + bx, bz], br: [-17.8 + bx, bz, 0.32], big: [-20.45 + bx, bz], brn: [-15.0 + bx, -3.2 + bz], brs: [-14.93 + bx, 4.3 + bz],
   work: [-51.2, -8.3], bench: [-51.5, -10.2],
   // east
-  e1: [7.0, 0], e2: [10.5, 0], e3n: [13.3, -1.65], e4n: [17.4, -1.45], e3s: [13.3, 1.62], e4s: [17.4, 1.62], e5: [19.4, 0], e6: [22.2, 0], e7: [24.4, 0], e8: [22.0, -4.75], e9: [19.3, -4.45],
+  e1: [7.0, 0], e2: [10.5, 0], e3n: [13.3, -1.65], e4n: [17.4, -1.45], e3s: [13.3, 1.62], e4s: [17.4, 1.62], e5: [19.4, 0], e6: [22.2, 0], e7: [24.4, 0], e8: [22.0, -4.75], e9: [19.3, -4.45], hearth: [PORCH.x1 + 1.9, 0],
   // north
   n1: [0, -9.6], n2: [0, -12.6], n3: [0, -16.0], n4: [0, -20.5], n5: [0, -24.6], n6: [0, -28.0], n7: [1.0, -29.9],
   lib: [-2.3, -21.6], ball: [1.6, -31.6], dig: [1.05, -33.4], dig2: [1.0, -36.0], dig3: [0.3, -39.0], shop3: [0, -41.0], sl: [-2.2, -29.3], slb: [-3.2, -30.3], sl2: [-6.4, -31.6], sl3: [-6.95, -33.9],
@@ -281,7 +285,7 @@ const P = {
     'court pre pre2', 'pre back back2', 'court sho', 'nn co co2', 'co cob cob2', 'nn top',
     'w w1 w2 w3 w4n w5n w6n st', 'w3 w4s w5s w6s st', 'w4n w4s', 'st sts std', 'st stn stp v1n v2n v3n v4n v5n v6 br big', 'st stb ste', 'stn stb', 'stn v1s v2s v3s v4s v5s v6',
     'v1n v1s', 'v6 brn', 'v6 brs', 'v5n work bench',
-    'e e1 e2 e3n e4n e5 e6 e7', 'e2 e3s e4s e5', 'e5 e9 e8',
+    'e e1 e2 e3n e4n e5 e6 e7 hearth', 'e2 e3s e4s e5', 'e5 e9 e8',
     'n5 f1 f2 f3 f4 f5 f6 g6 g5 g4 g3 g2 g0 g1 n3',
   ]; // prettier-ignore
 export const PATHS = paths(
@@ -302,7 +306,10 @@ export const EDGE = [
   [-w + e, tz1], [tx0 + e, tz1 - e], [tx0 + e, tz0 + e], [tx1 - e, tz0 + e], [tx1 - e, tz1 - e], [w - e, tz1], [w - e, FOODS.z0 + e], [FOODS.x1 - e, FOODS.z0 + e], [FOODS.x1 - e, FOODS.z1 - e], [w - e, FOODS.z1 - e],
   [w - e, -14.5], [9.55, -14.5], [9.55, -c + e], [c - e, -c + e], [c - e, -w + e],
   // east
-  [PORCH.x0, -w + e], [PORCH.x0, PORCH.z0 + e], [PORCH.x1 - e, PORCH.z0 + e], [PORCH.x1 - e, PORCH.z1 - e], [PORCH.x0, PORCH.z1 - e], [PORCH.x0, w - e], [c - e, w - e], [c - e, c - e], [w - e, c - e], [w - e, 17 - e],
+  [PORCH.x0, -w + e], [PORCH.x0, PORCH.z0 + e], [PORCH.x1 - e, PORCH.z0 + e],
+  [PORCH.x1 - e, -LODGE.half + e], [PORCH.x1 + LODGE.depth - 0.4, -LODGE.half + e],
+  [PORCH.x1 + LODGE.depth - 0.4, LODGE.half - e], [PORCH.x1 - e, LODGE.half - e],
+  [PORCH.x1 - e, PORCH.z1 - e], [PORCH.x0, PORCH.z1 - e], [PORCH.x0, w - e], [c - e, w - e], [c - e, c - e], [w - e, c - e], [w - e, 17 - e],
 ]; // prettier-ignore
 export const BOX = { min: [-61, -0.4, -43], max: [31, 10, 17.4] };
 
@@ -361,8 +368,10 @@ export const about = (D, T) => {
       put(9.55, -15.0, PI, D.trays), put(29.55, -24.0, -PI / 2, D.sledge);
     }),
     trees: part((out, put) => {
-      // balloons under the roof, blocks and leaves on the floor, tools at the dig
-      for (const [x, y, z, k, a, b] of [[1.3, 5.3, -32.0, 1, '#e8443f', '#ffd56b'], [6.0, 4.9, -33.6, 0.8, '#3f8fe0', '#fff1d6'], [-6.2, 5.4, -32.2, 0.85, '#8a5fc0', '#ffc24a'], [1.2, 5.9, -38.4, 0.9, '#2f8f73', '#ffb0a0']]) put(x, z, x, (q) => D.balloon(q, y, k, a, b)); // prettier-ignore
+      // Pendants attach to the plaster bands between the skylights.
+      for (const [x, y, z, k] of [[1.04, 4.52, -32, 1], [1.9, 5.24, -34.2, 0.83],
+        [5.5, 4.74, -36.97, 1.16], [3.68, 5.28, -39.55, 0.89], [-6.39, 4.96, -32.45, 0.85],
+        [-0.39, 4.61, -36.81, 1.1]]) put(x, z, x, (q) => D.acorn(q, y, k, TREES.h));
       D.rug(out, -6.63, -30.52, 0, 1.73, 1.42, WINE);
       put(-6.69, -30.58, 0, D.blocks), put(6.9, -33.0, -0.5, D.digging);
       D.leaves(out, -4.0, -36.2, 3.4, 46), D.leaves(out, 5.4, -31.2, 1.9, 16);

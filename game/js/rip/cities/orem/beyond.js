@@ -1,6 +1,7 @@
 // What one sees through the window of the food court and through the doors: the parking lot in the snow, firs, and right behind it the long
 // mountain with the afternoon on it. All of it `glow`, in the colours of that hour.
 import { rect, disc, dice, mix } from '../kit/draw.js';
+import { sign } from './signs.js';
 import { C } from './look.js';
 const { round, PI } = Math,
   G = (out, pts, c) => out.poly(pts, { m: 'glow', c, s: null, two: 1 });
@@ -100,9 +101,59 @@ const car = (out, x, z, c, k = 1) => {
   for (const a of [-1.25, 1.25])
     p(disc(a, 0.36, 0.34, 10), '#2b2458', 0.02), p(disc(a, 0.36, 0.15, 8), '#a99fd0', 0.03);
 };
+// The Village cinema opened northeast of the mall in 2008. A peaked glass
+// lobby between fieldstone towers and a line of blue awnings face the lot.
+function cinema(out) {
+  const block = (p, size, c) => out.box(p, size, { m: 'glow', s: null, c });
+  block([0, 3.75, -5], [26, 7.5, 9.8], '#ba8472');
+  block([0, 7.5, -5], [26.3, 0.26, 10], C.snow);
+  for (const s of [-1, 1]) {
+    const x = s * 5.91;
+    block([x, 4.73, 0], [2.65, 9.46, 2.85], '#9b7880');
+    block([x, 9.54, 0], [3, 0.23, 3.15], C.snow);
+    for (let i = 0; i < 4; i++) {
+      const a = s * (8.18 + 1.3 * i);
+      block([a, 2.18, 0.07], [1.11, 4.36, 0.35], i % 2 ? '#fac091' : '#ffda9c');
+      block([a, 4.62, 0.5], [1.34, 0.66, 1.42], '#356096');
+    }
+    for (let j = 0; j < 17; j++)
+      for (let i = -1; i <= 1; i++)
+        block(
+          [x + i * 0.86, j * 0.53 + 0.28, 1.43],
+          [0.786, 0.46, 0.069],
+          ['#c09d90', '#b28c85', '#ae887d'][(j * 5 + i + 5) % 3],
+        );
+  }
+  block([0, 4, 0.02], [9.23, 8, 0.26], '#574566');
+  block([0, 5.35, 0.24], [9.08, 4.9, 0.22], '#64a1b7');
+  G(
+    out,
+    [
+      [-4.65, 7.67, 0.36],
+      [4.65, 7.67, 0.36],
+      [0, 10.53, 0.36],
+    ],
+    '#6f9ab0',
+  );
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 1.22;
+    block([x, 1.46, 0.264], [1.03, 2.92, 0.28], i % 2 ? '#ffc07c' : '#ffe8a8');
+    const h = 7.3 - Math.abs(x) * 0.6;
+    block([x, 3 + h / 2, 0.423], [0.08, h, 0.16], '#eed5bc');
+  }
+  for (const s of [-1, 1]) {
+    out.rod([s * 5, 7.64, 0.6], [0, 10.73, 0.6], 0.19, { m: 'glow', s: null, c: C.snow, seg: 5 });
+  }
+  block([0, 6.03, 0.65], [8.8, 1.99, 0.21], '#863e54');
+  sign(out, 'cinema', 0, 6.03, 0.78, 7.79);
+  block([0, 3.44, 1], [9.16, 0.72, 3.13], '#365989');
+  for (let j = -8; j <= 8; j++) block([j * 0.53, 3.45, 2.58], [0.23, 0.24, 0.1], '#ffdc82');
+}
+
 /** through the window of the food court. 0, 0, 0 on the floor in the middle of the glass, -z away from it */
 export function mountains(out) {
   ridge(out);
+  out.in(-20.6, 0, -42, 0.28, cinema);
   // foothills, in the shade already
   for (const [z, c, h, s] of [[-120, '#75689f', 4, 4]])
     for (let i = -14; i < 14; i++) {

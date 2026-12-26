@@ -179,7 +179,7 @@ export const STANDS = [
   Q('small-look', 'look', 10.4, -13.6, PI),
   Q('crypt-look', 'look', 0, -31, 0),
   Q('iron-look', 'look', 1, -45, PI),
-  Q('knights-end', 'look', -1, -55, 0),
+  Q('knights-end', 'look', -0.74, -57.9, 0),
   Q('landing', 'look', 0, -22, 0, U),
   Q('music-mid', 'look', 0, -30, PI, U),
   Q('store-look', 'look', -16, -14, 0, U),

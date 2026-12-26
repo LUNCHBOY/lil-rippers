@@ -31,7 +31,7 @@ const line = (a0, a1, n, f) => Array.from({ length: n + 1 }, (_, i) => { const a
 /** the mountain: far higher than everything, white, its shade a soft blue, its foot lost in the air */
 export function mountain(out) {
   const q = on(1500),
-    M = 25.5; // where its top stands
+    M = 31; // south of the downtown silhouette
   // [degrees from the top, height]: the long shoulder on the left, the notch, the broad crown, the lower shoulder on the right
   const T = [[-21, 62], [-17, 84], [-13.6, 118], [-11, 150], [-9.2, 186], [-7.4, 232], [-6.4, 246], [-5.2, 288], [-3.6, 334], [-2.6, 356], [-1.2, 374], [0.4, 378], [1.8, 366], [2.8, 372], [3.8, 352], [5.0, 306], [6.0, 262], [6.9, 244], [8.0, 236], [9.4, 188], [11.4, 146], [14, 116], [18, 88], [23, 66]]; // prettier-ignore
   const P = T.map(([a, y]) => [M + a, y]);
@@ -313,8 +313,41 @@ function needle(out, a, k) {
     W2,
   );
 }
+// Extend the downtown seawall past the two ends of the playable
+// promenade. The main piers are modeled in pier.js at street scale.
+function waterfront(out) {
+  const r=dice(52);
+  out.box([0,SEA+.29,-157],[192,2.28,53.86],GL('#4b626c'));
+  out.box([0,SEA+1.53,-138],[176,.25,15.55],GL('#9f8468'));
+  for (const side of [1,-1]) {
+    for(let i=0;i<5;i++){
+      const x=side*(44+i*9.6), w=5.4+r()*2.2,d=9+r()*10;
+      const z=-130+d*.5;
+      out.box([x,SEA+.54,z],[w+1.38,1.32,d+.24],GL('#594f4d'));
+      out.box([x,SEA+2.73,z],[w,3,d-.64],GL(r.of(['#934e3b','#5c8483','#97644b','#3f6774'])));
+      const tip=z+d*.5-.3;
+      out.poly([[x-w*.5,SEA+4.22,tip],[x+w*.5,SEA+4.22,tip],[x,SEA+5.91,tip]],GL('#b4866a'));
+      for(const s of [-1,1]){
+        const edge=x+s*w*.56;
+        out.poly([[x,SEA+6,tip+.24],[edge,SEA+4.1,tip+.24],[edge,SEA+4.1,-130.6],[x,SEA+6,-130.6]],{...GL('#405465'),two:1});
+      }
+      for(let j=-1;j<=1;j++)out.box([x+j*1.54,SEA+2.54,tip],[1.2,2.2,.08],GL('#3e5269'));
+    }
+    // Belltown on the north end, and warehouses toward the stadiums.
+    for(let i=0;i<12;i++){
+      const x=side*(7+i*7.4),h=r.in(3.4,8.2)*(side<0?1.28:1);
+      out.box([x,SEA+h*.5+1.46,-144+r()], [7.33,h,6.24],GL(r.of(['#928a88','#bd9281','#986c60','#a6a89a'])));
+    }
+    for(let i=0;i<18;i++){
+      const x=side*(87+i*6.6),z=-142-i*3;
+      out.box([x,SEA+.05,z],[7,2.5,21],GL('#72877d'));
+      if(side<0)out.box([x,SEA+3,z-7],[6.46,5+r()*2,7.9],GL('#918d82'));
+    }
+  }
+}
 export function city(out) {
   hills(out);
+  waterfront(out);
   const r = dice(14),
     q1 = on(800),
     q2 = on(760),
@@ -339,22 +372,7 @@ export function city(out) {
   for (let i = 0; i < 46; i++) { const a = -17.5 + i * 0.74 + r.in(-0.2, 0.2); tower(out, q3, a, r.in(0.3, 0.62), r.in(16, 34) * (a > 13 ? 0.7 : 1), { c: r.of(['#e9d6c4', '#d9b9a6', '#cfd6d8', '#c08f82', '#efe4d6', '#b9c9cf']), rows: 2, top: r.of(['flat', 'flat', 'step', 'slope']) }); } // prettier-ignore
   // the old white one with the pointed hat, that was the highest once
   tower(out, on(716), 14.6, 0.42, 62, { c: '#fff6e8', dark: '#c9cede', top: 'peak', mast: 4 });
-  // the big wheel at the piers, a green market roof, sheds on the water
-  const w = [3.6, 17];
-  for (let i = 0; i < 18; i++) { const p = (t, l) => [w[0] + (cos(t) * l) / 12.4, w[1] + sin(t) * l], a = (i / 18) * 2 * PI, b = ((i + 1) / 18) * 2 * PI; shape(out, on(712), [p(a, 12.6), p(b, 12.6), p(b, 11.4), p(a, 11.4)], '#ffffff'); if (i % 2) shape(out, on(712), [p(a - 0.03, 11.4), p(a + 0.03, 11.4), p(a, 0)], '#eef4f6'); } // prettier-ignore
-  for (let i = 0; i < 15; i++) { const a = -13 + i * 1.75; shape(out, on(708), [[a - 0.62, 1.5], [a + 0.62, 1.5], [a + 0.62, 7], [a, 10], [a - 0.62, 7]], ['#b5574c', '#e8dccb', '#4f8a80', '#c98a5c', '#dfe3e0'][i % 5]); shape(out, on(706), [[a - 0.5, 1.5], [a + 0.5, 1.5], [a + 0.5, 4.2], [a - 0.5, 4.2]], '#6d7f95'); } // prettier-ignore
-  shape(
-    out,
-    on(705),
-    [
-      [-15, -1],
-      [16, -1],
-      [16, 1.6],
-      [-15, 1.6],
-    ],
-    '#7c8ea0',
-  );
-  needle(out, -13.4, 0.78);
+  needle(out, -14.9, 0.89);
   cranes(out);
 }
 /** the port: rows of high cranes like animals that drink, red and white, stacks of boxes under them, a ship */
@@ -425,6 +443,81 @@ function cranes(out) {
 }
 /** the other side of the sound: long dark green islands, the mountains of the peninsula far behind them */
 export function islands(out) {
+  const west = (r) => {
+    const q = on(r);
+    return (a, y) => q(180 + a, y * 3.3);
+  };
+  // The Olympic range appears over Bainbridge Island, due west. Break
+  // the long ridge into blue planes and irregular snowfields.
+  const peaks = [
+    [-59, 41],
+    [-47, 73],
+    [-38, 95],
+    [-32, 123],
+    [-27, 93],
+    [-22, 118],
+    [-15, 159],
+    [-11, 131],
+    [-8, 143],
+    [-4, 118],
+    [1, 150],
+    [4, 136],
+    [9, 173],
+    [11, 168],
+    [15, 139],
+    [18, 146],
+    [24, 111],
+    [27, 133],
+    [30, 113],
+    [35, 129],
+    [41, 80],
+    [58, 31],
+  ];
+  ridge(out, west(1400), peaks, '#8faecc');
+  for (let i = 1; i < peaks.length - 1; i++) {
+    const [a, h] = peaks[i];
+    if (peaks[i - 1][1] > h || peaks[i + 1][1] > h) continue;
+    shape(
+      out,
+      west(1398),
+      [
+        [a - 6, h - 66],
+        [a, h],
+        [a + 7, h - 72],
+        [a + 3, h - 63],
+        [a - 1, h - 27],
+      ],
+      '#7695b7',
+    );
+    shape(
+      out,
+      west(1396),
+      [
+        [a - 4, h - 25],
+        [a, h + 1],
+        [a + 3.3, h - 17],
+        [a + 1, h - 15],
+        [a + 0.5, h - 22],
+        [a - 1, h - 9],
+        [a - 2, h - 20],
+      ],
+      '#f6f8fd',
+    );
+  }
+  for (const [r, y, c] of [
+    [1270, 69, '#7594a7'],
+    [1010, 35, '#68888b'],
+    [960, 24, '#436d73'],
+  ]) {
+    ridge(
+      out,
+      west(r),
+      line(-61, 80, 150, (a) => y * (1 + 0.16 * sin(a * 0.28 + r) + 0.1 * sin(a * 0.81) + 0.046 * sin(a * 2.83))),
+      c,
+    );
+  }
+
+
   ridge(out, on(1400), line(-150, -50, 90, (a) => max(0, 46 + 26 * sin(a * 0.23 + 0.6) + 15 * sin(a * 0.61) + 8 * abs(sin(a * 1.3)) + 4 * abs(sin(a * 3.1))) * min(1, (-50 - a) / 22 + 0.02)), '#b4cde0'); // prettier-ignore
   ridge(out, on(1000), line(-134, -52, 70, (a) => max(0, 17 + 5 * sin(a * 0.3) + 2.4 * sin(a * 1.1) + 1.4 * abs(sin(a * 4.3))) * min(1, (-52 - a) / 8 + 0.1)), '#86b0a8'); // prettier-ignore
   ridge(
@@ -497,6 +590,29 @@ export function beyondBanks(out) {
             out.poly(T, { m: 'wall', c: y > -7.6 ? '#7c9c5c' : ['#cdb092', '#b9947f', '#c7a68a', '#ad8878'][floor((y + 40) / 1.5) & 3], s: null, two: 1 }); // prettier-ignore
           }
     }
+  // Headlands continue past either side of the forest. From the deck
+  // across the Sound the ridgeline stays below the distant Olympics.
+  for (const side of [-1, 1]) {
+    const ridge = (x) => [side * x, SEA + 11 + 8 * sin(x * 0.064) + 4 * cos(x * 0.153), -1 + x * 0.11];
+    const shore = (x) => [x * side, SEA - 0.46, -48 + 24 * sin(x * 0.029) + x * 0.14];
+    for (let i = 0; i < 42; i++) {
+      const u = 39 + i * 5.6,
+        v = u + 5.6;
+      out.poly([ridge(u), ridge(v), shore(v), shore(u)], { ...GL(i % 2 ? '#457670' : '#4a7b72'), two: 1 });
+      const [x, y, z] = ridge(u);
+      for (let j = 0; j < 4; j++) {
+        const h = 5 + sin(u * 0.67 + j) * 2.8, depth = z + j * .081;
+        out.poly(
+          [
+            [x + j * 1.4 * side - 2, y - 2.1, depth],
+            [x + j * 1.4 * side, y + h, depth],
+            [x + j * 1.4 * side + 2, y - 2.1, depth],
+          ],
+          { ...GL(j % 2 ? '#356767' : '#4a7b72'), two: 1 },
+        );
+      }
+    }
+  }
   const R = [44, 60, 84, 110],
     y = (r, a) => 7.5 + (r - 44) * 0.03 + 1.2 * sin(a * 0.09 + r);
   for (let a = 72; a < 290; a += 9)

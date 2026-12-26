@@ -64,7 +64,7 @@ export const CITY = {
     ...['court', 'step', 'brook', 'east', 'trees', 'food'].map((k) => all('rooms ' + k, (out) => A.rooms(out, k), k)),
     ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z], i) => one('post ' + i, x * POST.at, z * POST.at, 0, A.post)), // prettier-ignore
     // Each sign faces the approach from the court. The other face points home.
-    one('court entry', 0, 9.25, 0, o => rail(o, 'atrium', 'out', 5.85)),
+    one('court entry', 0, 9.25, 0, o => rail(o, 'arrival', 'out', 5.85)),
     one('north walk', 0, -9.2, 0, o => rail(o, 'northWalk', 'atrium', 5.85)),
     one('east walk', 9.22, 0, -90, o => rail(o, 'eastWalk', 'atrium', 5.8)),
     one('west walk', -9.22, 0, 90, o => rail(o, 'westWalk', 'atrium', 6.2)),

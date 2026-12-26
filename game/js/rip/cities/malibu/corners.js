@@ -56,10 +56,90 @@ export function shedBack(out) {
     for (let i = 0; i < 4; i++) q.lathe([1.3, 0.03 + i * 0.055, 0.5], [[0.2, 0], [0.27, 0.028], [0.2, 0.055]], W(tone('#e9c98a', (i % 2) * -0.14), { seg: 12 })); // prettier-ignore
   });
 }
+// The boardwalk below Point Dume's summit ends at a Pacific lookout.
+// Keep a gap on the ocean side for the jump across to the natural arch.
+function bluffWalk(out, y) {
+  const plank = (x, z, w, d, i) => {
+    const c = [C.deck2, C.deck, '#d0a67c', '#d8b68c'][i % 4];
+    floorOn(out, rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2), c, y + 0.039);
+  };
+  for (let i = 0; i < 34; i++) plank(-18.16, 3.46 - i * 0.23, 1.36, 0.219, i);
+  for (let i = 0; i < 18; i++) plank(-18.16, -4.36 - i * 0.216, 3.29, 0.206, i + 1);
+  for (const x of [-19, -17.32]) {
+    for (let i = 0; i < 5; i++) {
+      const z = 3.15 - 1.77 * i;
+      out.box([x, y + 0.35, z], [0.089, 0.78, 0.089], W(POST2, { s: 'post' }));
+      out.box([x, y + 0.73, z], [0.098, 0.065, 0.098], W(C.white));
+      if (i)
+        out.tube(
+          [
+            [x, y + 0.6, z],
+            [x, y + 0.43, z + 0.885],
+            [x, y + 0.6, z + 1.77],
+          ],
+          0.018,
+          T('#e6ca94', { seg: 5 }),
+        );
+    }
+  }
+}
+
+// Giant coreopsis grows at the edge of the dune. Each clump has a thick
+// branched stem, a spray of narrow leaves and sunny, dark-centred flowers.
+function coreopsis(out, x, y, z, h, seed) {
+  const r = dice(seed),
+    green = '#698245';
+  out.rod([x, y - 0.045, z], [x, y + 0.54 * h, z], 0.036 * h, T('#af935f', { seg: 6 }));
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4 + r() * 0.2,
+      l = h * r.in(0.16, 0.42),
+      b = [x + cos(a) * l, y + h * r.in(0.68, 1.19), z + sin(a) * l];
+    out.rod([x, y + 0.43 * h, z], b, 0.011 * h, T(green));
+    for (let j = 0; j < 4; j++) {
+      const u = a + j * 1.56,
+        d = r.in(0.11, 0.24) * h;
+      out.poly(
+        [
+          [b[0], b[1] - 0.16 * h, b[2]],
+          [b[0] + d * cos(u), b[1] - 0.04 * h, b[2] + d * sin(u)],
+          [b[0] + 0.037 * h * sin(u), b[1] - 0.125 * h, b[2] - 0.037 * h * cos(u)],
+        ],
+        W(j % 2 ? C.leaf2 : green, { two: 1 }),
+      );
+    }
+    const petal = (a, d, t) => [
+      b[0] + h * d * cos(a),
+      b[1] + h * (d * sin(a) * 0.66 + t),
+      b[2] - h * d * sin(a) * 0.75,
+    ];
+    for (let j = 0; j < 8; j++) {
+      const a = (j * PI) / 4;
+      out.poly([b, petal(a, 0.09, 0.018), petal(a + 0.51, 0.09, 0.018)], W(i % 2 ? C.lemon : '#ffb321', { two: 1 }));
+    }
+    out.poly(
+      Array.from({ length: 6 }, (_, k) => petal((k * PI) / 3, 0.037, 0.021)),
+      W('#9f521f', { two: 1 }),
+    );
+  }
+}
+
 /** up on the ledge: a bench somebody carried up, a telescope for everybody, stones laid one on the other */
 export const SCOPE = [-18.45, LEDGE, -7.95];
 export function lookout(out) {
   const y = LEDGE;
+  bluffWalk(out, y);
+  for (const [x, z, h] of [
+    [-19.54, 3.14, 0.89],
+    [-19.52, -0.5, 0.72],
+    [-16.86, -1.5, 0.96],
+    [-16.54, -2.2, 0.72],
+    [-19.48, -3.75, 0.85],
+    [-19.97, -6.71, 0.77],
+    [-16.17, -7.75, 0.84],
+    [-16.62, -7.92, 0.59],
+  ]) {
+    coreopsis(out, x, y, z, h, Math.floor(x * 31 + z * 7));
+  }
   out.in(0, y, 0, 0, (q) => bench(q, -17.7, -6.9, PI / 2 + 1.0, { c: '#d98a5a', c2: POST2 }));
   // the leg of the telescope: what turns on it is in life.js
   const [x, , z] = SCOPE;
@@ -69,7 +149,7 @@ export function lookout(out) {
   for (const s of [0.3, 0.24, 0.19, 0.13, 0.08]) egg(out, -19.4 + r.in(-0.03, 0.03), h + s * 0.42, -7.2, s, s * 0.5, tone(C.rock2, r.in(-0.15, 0.2)), { rings: 4 }), (h += s * 0.82); // prettier-ignore
   blob(out, -19.35, -7.15, 0.5, 0.35, tone(C.rock3, -0.05), y + 0.024);
   // a rug, a flask, half a sandwich: whoever was here is coming back
-  out.in(-18.3, y + 0.03, 1.4, 0.4, (q) => {
+  out.in(-20.04, y + 0.03, 1.17, 0.2, (q) => {
     for (let i = 0; i < 6; i++) floorOn(q, rect(-0.75 + i * 0.25, -0.55, -0.5 + i * 0.25, 0.55), i % 2 ? HUE.cream : HUE.red, 0.01);
     q.lathe([0.35, 0.01, -0.2], [[0.06, 0], [0.06, 0.26], [0.045, 0.28], [0.045, 0.36], [0, 0.36]], W(C.teal, { seg: 9 })), q.lathe([0.12, 0.01, -0.3], [[0.045, 0], [0.05, 0.07], [0, 0.06, '#8a5a3c']], W(HUE.butter, { seg: 9 })); // prettier-ignore
     q.box([-0.3, 0.16, 0.15], [0.46, 0.3, 0.3], W('#c98a4c')), beam(q, [-0.55, 0.29, -0.02], [-0.05, 0.34, 0.32], '#e2b483');
@@ -78,6 +158,12 @@ export function lookout(out) {
 }
 /** at the foot of the trail: which way, whose boots, something to sit on */
 export function trailhead(out) {
+  for (const [x, z] of [
+    [-16.42, 11.58],
+    [-16.23, 11.19],
+    [-15.88, 11.84],
+  ])
+    coreopsis(out, x, sandAt(x, z), z, 0.74, Math.round(x * 21));
   out.in(-15.7, 0, 11.6, PI - 0.55, (q) => {
     q.rod([0, -0.3, 0], [0, 1.85, 0], 0.06, { ...W(POST2, { seg: 7 }), s: 'post' });
     q.prism([[-0.55, 1.42], [0.48, 1.42], [0.66, 1.59], [0.48, 1.76], [-0.55, 1.76]], 0.05, 0.1, W(C.teal));

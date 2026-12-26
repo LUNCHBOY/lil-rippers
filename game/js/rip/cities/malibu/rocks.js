@@ -225,7 +225,7 @@ export function cliff(out, pts, o = {}) {
   for (let i = 0; i < L.length - 1; i++)
     for (let j = 0; j < F.length - 1; j++) {
       const g = o.green?.(L[i][0], L[i][1]) ?? 2,
-        c = F[j][0] + (at(i, 8) - 0.5) * 0.24 > g ? tone(j < 8 ? C.leaf : C.moss, (at(i, 2, 6) - 0.5) * 0.14 + (at(i, j, 6) - 0.5) * 0.08 - (o.far ? 0.06 : 0)) : tone(BAND[j], (at(i, 3, 5) - 0.5) * 0.16 + (at(i, j, 5) - 0.5) * 0.06); // prettier-ignore
+        c = F[j][0] + (at(i, 8) - 0.5) * 0.24 > g ? tone(j < 8 ? C.leaf : C.moss, (at(i, 2, 6) - 0.5) * 0.14 + (at(i, j, 6) - 0.5) * 0.08 - (o.far ? 0.06 : 0)) : tone(o.band?.[j] ?? BAND[j], (at(i, 3, 5) - 0.5) * 0.16 + (at(i, j, 5) - 0.5) * 0.06); // prettier-ignore
       quad(out, P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1], c);
     }
   if (o.cap)
@@ -421,7 +421,86 @@ export function headland(out) {
   rubble(out, -12.6, -8.0, 0.8, 9, 5), rubble(out, -12.2, -15.4, 1.0, 16, 6, { wet: 1 }), rubble(out, -16.6, -11.4, 0.7, 8, 7, { wet: 1 }), rubble(out, -15.9, 9.6, 0.8, 9, 8); // prettier-ignore
 }
 export function point(out) {
-  cliff(out, [[-22, -20, 4.8], [-31, -29, 4.6], [-42, -40, 6.4], [-49, -54, 12], [-51, -68, 19], [-48, -80, 24], [-45, -90, 25], [-53, -98, 23], [-74, -94, 13]], { cap: 9, up: 2.4, far: 1, step: 3, k: 1.5, green: (x, z) => (z < -78 ? 0.95 : z < -66 ? 0.6 : 0.22), foot: () => -0.6 }); // prettier-ignore
+  // The long sweep of Westward Beach ends at a dark volcanic promontory.
+  // The ridge rises behind it, with coastal scrub above the exposed cliff face.
+  const ridge = [
+    [-22, -20, 4.8],
+    [-31, -29, 4.6],
+    [-42, -40, 6.4],
+    [-49, -54, 10],
+    [-51, -68, 15],
+    [-48, -76, 18],
+    [-46, -80, 19.2],
+    [-45, -85, 19.8],
+    [-43, -87, 17.8],
+    [-43, -92, 16.1],
+    [-46, -94, 15.5],
+    [-48, -96, 14.2],
+    [-55, -99, 12],
+    [-74, -94, 9],
+  ];
+  cliff(out, ridge, {
+    cap: 5.2,
+    up: 1.35,
+    far: 1,
+    step: 2.5,
+    k: 1.28,
+    band: [
+      '#6b6463',
+      '#857167',
+      '#8f796e',
+      '#a78c74',
+      '#948278',
+      '#b39c87',
+      '#a88f7b',
+      '#c5ab8b',
+      '#b7a085',
+      '#d1bc9b',
+      '#dbc598',
+      '#c4ad8a',
+    ],
+    green: (x, z) => (z < -81 ? 0.945 : z < -70 ? 0.79 : 0.46),
+    foot: () => -0.6,
+  });
+  // Weathered buttresses below the foredune reach into the surf.
+  for (const [x, z, h, d] of [
+    [-47.4, -76, 8, 3],
+    [-43.8, -80.2, 9, 2.5],
+    [-42.5, -83.8, 12.1, 2.95],
+    [-42.2, -87, 10.1, 2.1],
+    [-40.9, -90.4, 6.55, 1.64],
+  ]) {
+    cliff(
+      out,
+      [
+        [x - d, z + d * 1.55, 2],
+        [x, z + d, h * 0.78],
+        [x + d * 0.4, z, h],
+        [x, z - d, h * 0.55],
+        [x - d, z - d * 1.2, 1.5],
+      ],
+      {
+        cap: 2.4,
+        step: 1.6,
+        k: 0.39,
+        foot: () => -0.53,
+        band: [
+          '#776767',
+          '#81706a',
+          '#90796b',
+          '#87756b',
+          '#937a69',
+          '#89776a',
+          '#a38c7a',
+          '#af9174',
+          '#a68d76',
+          '#ae987a',
+          '#bba583',
+          '#c2a380',
+        ],
+      },
+    );
+  }
   // what the sea has cut off
   boulder(out, -41, -0.6, -93, [3.0, 2.6], 4.4, 3);
   boulder(out, -37.5, -0.6, -91, [1.8, 1.6], 2.2, 5);

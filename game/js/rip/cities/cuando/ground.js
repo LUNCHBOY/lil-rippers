@@ -6,7 +6,7 @@ const { sin, max, min, hypot, floor } = Math,
 /** how high the water stands, and how deep the bed lies under it at its deepest */
 export const WATER = -0.45,
   DEPTH = 0.72;
-/** where the banks meet the water, x at z: Namibia's in the east, Angola's in the west */
+/** where the banks meet the water, x at z: the right side of the plan is south (Namibia), left is north (Angola) */
 export const shoreE = (z) => -1.5 + 0.9 * sin(z * 0.21 + 0.6) + 0.45 * sin(z * 0.47),
   shoreW = (z) => -57 + sin(z * 0.17 + 2) + 0.5 * sin(z * 0.41 + 1);
 /** sandbanks: [x, z, half length, half width, how high its back is] */
@@ -14,6 +14,7 @@ export const BARS = [
   [-15, -16.6, 6.6, 3.3, -0.22],
   [-14.6, 2.6, 3.1, 1.7, -0.27],
   [-32.7, -7.4, 4.8, 2.1, -0.22],
+  [-34.2, -3.9, 2.6, 1.45, -0.19], // downstream spur of the midstream sandbank
   [-44.2, 3.1, 3.4, 1.8, -0.29],
   [-39.0, 13.6, 2.7, 2.0, -0.25],
   [-21.6, -9.4, 1.9, 1.3, -0.33],
@@ -41,7 +42,7 @@ const K = 0.5,
   Z0 = -27,
   NX = 162,
   NZ = 110;
-/** the narrow way through the papyrus in the south, and how wide it is */
+/** the narrow way through the papyrus upstream, and how wide it is */
 // The lanterns describe a full crossing. First bend through the reeds, then carve
 // around the sandbars and line up with the village beach.
 export const WAY = [

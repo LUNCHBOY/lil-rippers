@@ -5,6 +5,7 @@ import { HUE, dice, mix, tone } from '../kit/draw.js';
 import { C, SKY } from './look.js';
 import * as P from './plan.js';
 import { HOUSES, deco } from './houses.js';
+import { radioTower } from './reloj.js';
 import { park, bed, streets, TREES, FALLS } from './park.js';
 import { FOLK } from './people.js';
 import * as S from './stands.js';
@@ -105,6 +106,7 @@ export const CITY = {
   items: [
     all('streets', streets),
     all('park', park),
+    at('reloj', radioTower),
     ...[0, 1, 2, 3].map((k) => all('bed ' + k, (out) => bed(out, k))),
     ...Object.entries(HOUSES).map(([id, f]) => at(id, f)),
     at('deco', deco),

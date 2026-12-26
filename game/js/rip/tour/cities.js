@@ -8,17 +8,17 @@
 import { CITIES } from '../screens.js';
 export { CITIES };
 export const PLACE = {
-  mexico: { name: 'Mexico City', line: 'Café quarter', hello: '¡Hola!', own: 'Ciudad de México', at: [-99.1, 19.4], arena: 'hill', find: 'axolotl', clue: 'Somebody smiles in the water', hero: 'colibri', colour: '#e8447a' }, // prettier-ignore
-  orem: { name: 'Orem', line: 'The mall', hello: 'Hi there!', own: 'Orem, Utah', at: [-111.7, 40.3], arena: 'track', find: 'bee', clue: 'Something hums in a hollow log', hero: 'raptor', colour: '#3f4bd1' }, // prettier-ignore
-  malibu: { name: 'Malibu', line: 'Zuma Beach', hello: 'Hey!', own: 'Malibu, California', at: [-118.8, 34], arena: 'twin', find: 'sealion', clue: 'Somebody rests between the rocks', hero: 'pelican', colour: '#1f8fa8' }, // prettier-ignore
-  anatolia: { name: 'Cappadocia', line: 'Cave hotels', hello: 'Merhaba!', own: 'Kapadokya', at: [34.8, 38.6], arena: 'deep', find: 'tortoise', clue: 'Slow feet under the vine', hero: 'horse', colour: '#c4513a' }, // prettier-ignore
-  timp: { name: 'Timpanogos', line: 'The summit trail', hello: 'Morning!', own: 'Mount Timpanogos', at: [-111.6, 40.4], arena: 'hill', find: 'marmot', clue: 'A whistle among the rocks', hero: 'goat', colour: '#7a4fb8' }, // prettier-ignore
-  leshan: { name: 'Leshan', line: 'Under the great Buddha', hello: '你好！', own: '乐山', at: [103.8, 29.5], arena: 'round', find: 'macaque', clue: 'Somebody likes what others leave on the table', hero: 'panda', colour: '#a8691c' }, // prettier-ignore
-  cuando: { name: 'Namibia / Angola', line: 'Kavango River crossing', hello: 'Welcome!', own: 'Kavango', at: [19.8, -17.9], arena: 'twin', find: 'hippo', clue: 'Two ears just above the water', hero: 'elephant', colour: '#d9701f' }, // prettier-ignore
+  mexico: { name: 'Mexico City', line: 'Roma & Condesa', hello: '¡Hola!', own: 'Ciudad de México', at: [-99.17, 19.41], arena: 'hill', find: 'axolotl', clue: 'Somebody smiles in the water', hero: 'colibri', colour: '#e8447a' }, // prettier-ignore
+  orem: { name: 'Orem', line: 'University Mall, 2000s', hello: 'Hi there!', own: 'Orem, Utah', at: [-111.68, 40.27], arena: 'track', find: 'bee', clue: 'Something hums in a hollow log', hero: 'raptor', colour: '#3f4bd1' }, // prettier-ignore
+  malibu: { name: 'Malibu', line: 'Zuma Beach', hello: 'Hey!', own: 'Malibu, California', at: [-118.82, 34.02], arena: 'twin', find: 'sealion', clue: 'Somebody rests between the rocks', hero: 'pelican', colour: '#1f8fa8' }, // prettier-ignore
+  anatolia: { name: 'Cappadocia', line: 'Göreme cave hotels', hello: 'Merhaba!', own: 'Kapadokya', at: [34.83, 38.64], arena: 'deep', find: 'tortoise', clue: 'Slow feet under the vine', hero: 'horse', colour: '#c4513a' }, // prettier-ignore
+  timp: { name: 'Timpanogos', line: 'Emerald Lake & summit', hello: 'Morning!', own: 'Mount Timpanogos', at: [-111.64, 40.39], arena: 'hill', find: 'marmot', clue: 'A whistle among the rocks', hero: 'goat', colour: '#7a4fb8' }, // prettier-ignore
+  leshan: { name: 'Leshan', line: 'Leshan Giant Buddha', hello: '你好！', own: '乐山', at: [103.77, 29.55], arena: 'round', find: 'macaque', clue: 'Somebody likes what others leave on the table', hero: 'panda', colour: '#a8691c' }, // prettier-ignore
+  cuando: { name: 'Namibia / Angola', line: 'Kavango River crossing', hello: 'Welcome!', own: 'Kavango', at: [19.78, -17.9], arena: 'twin', find: 'hippo', clue: 'Two ears just above the water', hero: 'elephant', colour: '#d9701f' }, // prettier-ignore
   marseille: { name: 'Marseille', line: 'The old port', hello: 'Bonjour !', own: 'Marseille', at: [5.4, 43.3], arena: 'gaps', find: 'cicada', clue: 'It sings, and stops when you come near', hero: 'sardine', colour: '#2467c9' }, // prettier-ignore
-  seattle: { name: 'Seattle', line: 'A trail over the sound', hello: 'Hey there!', own: 'Seattle, Washington', at: [-122.4, 47.7], arena: 'track', find: 'otter', clue: 'Somebody naps on their back in the kelp', hero: 'orca', colour: '#2f7d5a' }, // prettier-ignore
-  cincinnati: { name:'Cincinnati Zoo', line:'Ohio in bloom', hello:'Come on in!', own:'Cincinnati, Ohio', at:[-84.51,39.14], arena:'hill', find:'redpanda', clue:'A striped tail curls over a crate by the train', hero:'giraffe', colour:'#167967' }, // prettier-ignore
-  met: { name: 'New York', line: 'The great museum', hello: 'Come on in!', own: 'New York, New York', at: [-74, 40.8], arena: 'gaps', find: 'faience', clue: 'Blue as the river, and it does not blink', hero: 'unicorn', colour: '#b3782a' }, // prettier-ignore
+  seattle: { name: 'Seattle', line: 'Bainbridge & Seattle', hello: 'Hey there!', own: 'Seattle, Washington', at: [-122.34, 47.61], arena: 'track', find: 'otter', clue: 'Somebody naps on their back in the kelp', hero: 'orca', colour: '#2f7d5a' }, // prettier-ignore
+  cincinnati: { name:'Cincinnati Zoo', line:'Zoo Blooms in Ohio', hello:'Come on in!', own:'Cincinnati, Ohio', at:[-84.51,39.14], arena:'hill', find:'redpanda', clue:'A striped tail curls over a crate by the train', hero:'giraffe', colour:'#167967' }, // prettier-ignore
+  met: { name: 'New York', line: 'The Met Fifth Avenue', hello: 'Come on in!', own: 'New York, New York', at: [-73.96, 40.78], arena: 'gaps', find: 'faience', clue: 'Blue as the river, and it does not blink', hero: 'unicorn', colour: '#b3782a' }, // prettier-ignore
 };
 /** where the alley is */
 export const HOME = { name: 'Home', at: [136, 35.5] };

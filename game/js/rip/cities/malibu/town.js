@@ -46,6 +46,19 @@ export function road(out) {
         } // prettier-ignore
       });
   frieze(14.84, 18.95), frieze(8.1, 10.95);
+  // A timber sign over the mosaic, facing the arriving players across the lot.
+  out.in(9.58, H, WALL + 0.08, 0, (q) => {
+    for (const x of [-1.36, 1.36]) {
+      q.box([x, 1.296, 0], [0.17, 2.7, 0.16], { ...W(C.wood2), s: 'wood' });
+      q.box([x, 2.67, 0], [0.21, 0.06, 0.21], W(C.wood));
+    }
+    sign(q, 'zuma', 0, 2.12, 0.083, 3.04, { board: C.deck3, edge: 0.05, s: 'board' });
+  });
+  // Route 1 runs between the beach and the hills. Looking inland, northbound is left.
+  out.in(8.35, TOP, 30.67, PI, (q) => {
+    for (const x of [-1.61, 1.61]) q.box([x, 1.75, 0], [0.12, 3.5, 0.12], W('#859294'));
+    sign(q, 'pch', 0, 2.97, 0.069, 4.46, { board: C.white, edge: 0.03 });
+  });
   // a walk along the wall, the bays, their lines
   floorOn(out, rect(-X, WALL + 0.24, X, WALL + 1.1), '#d8c9b8', y);
   // a strip of dry ground, then the highway

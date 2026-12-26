@@ -1,6 +1,7 @@
 // The trail over the sound as plain data: all its pieces, and the numbers a place needs. Pure, runs in node: tests/city-seattle.test.mjs walks along it.
 import { piece } from '../kit/build.js';
 import { pier } from './pier.js';
+import { onShore } from './pier-plan.js';
 import { SKY } from './look.js';
 import * as P from './plan.js';
 import { FOLK } from './people.js';
@@ -28,6 +29,7 @@ export const CITY = {
   // needles and earth in the wood, pebbles on the shore
   tread: (x, z, y, s) => (y < SEA - 0.03 ? 'shallow-water' : s !== 'earth' ? null : y < SEA + 1.4 ? 'gravel' : 'grass'),
   edge: P.EDGE,
+  flow: onShore,
   spawn: P.SPAWN,
   doors: P.DOORS,
   seats: P.SEATS,
@@ -68,7 +70,7 @@ export const CITY = {
       ...F.strewn,
       all('stones', F.stones),
     ].map(part),
-    all('Heron Pier', pier, { cell: 'pier' }),
+    all('Seattle waterfront', pier, { cell: 'pier' }),
     all('ranks', F.ranks, { cell: 'far', surf: 'wire' }),
     all('beyond', A.beyondBanks, { cell: 'far' }),
     all('far away', (out) => (A.islands(out), A.mountain(out), A.city(out), A.mist(out)), { cell: 'far' }),

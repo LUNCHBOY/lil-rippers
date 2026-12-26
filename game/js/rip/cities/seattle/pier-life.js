@@ -1,6 +1,6 @@
 // Cast and release from the last piling. No inventory or passport entries:
 // the three catches are a short repeatable game during this visit.
-import { FISH as F, PIER as P, LIGHT } from './pier-plan.js';
+import { FISH as F, PIER as P, WALK, waterfront, downtown } from './pier-plan.js';
 import { paint, salmon } from './pier.js';
 import { SEA } from './ground.js';
 import { skyWheel } from './sky-wheel.js';
@@ -11,14 +11,13 @@ const navy = '#233c56',
   red = '#ec363e';
 function fishing(L, splash) {
   const kit = L.secrets,
-    x = F.x,
-    z = F.z,
+    [x, z] = downtown(F.x, F.z),
     y = P.y;
-  const top = [x + 0.91, y + 2.16, z - 2.76];
+  const top = [x - 0.91, y + 2.16, z + 2.76];
   L.put((o) => {
-    o.rod([x + 0.73, y + 0.03, z - 0.5], [x + 0.73, y + 1.18, z - 0.5], 0.082, paint(navy));
-    o.rod([x + 0.69, y + 0.76, z - 0.16], top, 0.045, paint(gold, { r2: 0.012 }));
-    o.rod([x + 0.57, y + 1.25, z - 0.81], [x + 0.85, y + 1.25, z - 0.81], 0.125, paint(navy));
+    o.rod([x - 0.73, y + 0.03, z + 0.5], [x - 0.73, y + 1.18, z + 0.5], 0.082, paint(navy));
+    o.rod([x - 0.69, y + 0.76, z + 0.16], top, 0.045, paint(gold, { r2: 0.012 }));
+    o.rod([x - 0.57, y + 1.25, z + 0.81], [x - 0.85, y + 1.25, z + 0.81], 0.125, paint(navy));
   });
   const line = L.put((o) => o.rod([0, 0, 0], [0, 0, 1], 0.009, paint(cream, { seg: 4, open: 1 })), top);
   const bob = L.put((o) => {
@@ -115,12 +114,12 @@ function fishing(L, splash) {
         return;
       }
       t += dt;
-      const farX = x - 2.81,
-        farZ = z - 8.3;
+      const farX = x + 2.81,
+        farZ = z + 8.3;
       if (stage === 'caught') {
         const u = min(1, t / 1.36);
-        fish.position.set(farX + 0.8 - 2.3 * u, SEA - 0.34 + 2.86 * 4 * u * (1 - u), farZ + 1.64 * u);
-        fish.rotation.set(0, PI + 0.24, (u - 0.5) * 2.28);
+        fish.position.set(farX - 0.8 + 2.3 * u, SEA - 0.34 + 2.86 * 4 * u * (1 - u), farZ - 1.64 * u);
+        fish.rotation.set(0, 0.24, (u - 0.5) * 2.28);
         if (u >= 1) {
           splash(fish.position.toArray(), 1.46);
           L.play('splash', fish.position.toArray(), 15);
@@ -152,12 +151,12 @@ function fishing(L, splash) {
     },
   };
   kit.list.push(game);
-  L.touch('pier-rod', 'Go fishing', [x, y + 0.93, z - 0.41], 1.86, () => {
+  L.touch('pier-rod', 'Fish from Pier 62', [x, y + 0.93, z + 0.41], 1.86, () => {
     const s = kit.screen;
     if (!s || board) return;
     s.take(game);
-    s.body.put(x - 0.21, y, z + 0.58, PI);
-    s.view.yaw = PI;
+    s.body.put(x + 0.21, y, z - 0.58, 0);
+    s.view.yaw = 0;
     s.view.pitch = -0.52;
     s.view.snap();
     moving = false;
@@ -217,18 +216,9 @@ function orca(o) {
     o.rod([0.86, 0.21, 0.684 * s], [1.32, 0.22, 0.636 * s], 0.14, paint(cream, { r2: 0.098 }));
   }
 }
-function lighthouse(L, splash, ferry) {
-  const y = P.y + LIGHT.y,
-    { x, z } = LIGHT;
-  const lamp = L.put(
-    (o) => {
-      for (const k of [-1, 1]) {
-        o.rod([0, 0, k * 1.27], [0, 0, k * 1.51], 0.42, paint(navy));
-        o.rod([0, 0, k * 1.46], [0, 0, k * 1.55], 0.33, { m: 'glow', s: null, c: '#fffde5', seg: 12 });
-      }
-    },
-    [x, y + 1.99, z],
-  );
+function lookout(L, splash) {
+  const [x, z] = downtown(WALK.scope, WALK.z),
+    y = P.y + WALK.y;
   const pair = [1.23, 0.82].map((s) => {
     const g = L.put(orca);
     g.scale.setScalar(s);
@@ -236,24 +226,18 @@ function lighthouse(L, splash, ferry) {
     return g;
   });
   let show = 20;
-  L.touch('signal', 'Sound the foghorn', [x, y + 0.89, z - 1.75], 1.63, () => {
-    if (show < 6.4) return;
-    show = 0;
-    L.play('horn', [x, y + 1, z], 33, 1.1);
-    ferry.orcas();
-    const screen = L.secrets.screen;
-    if (screen) {
-      // The tower would be between the camera and the lookout. Step to
-      // the east corner of the gallery and look out past the lens.
-      screen.body.put(x + 2.62, y, z - 1.04, PI);
-      const view = screen.view;
-      view.yaw = PI;
-      view.pitch = -0.48;
-      view.snap();
-    }
+  // One can look for a passing family from the public terrace. Keep the
+  // wildlife offshore, with no sound cue until the animals break the water.
+  L.touch('elliott-bay', 'Watch for orcas', [x, y + 1.26, z - 0.88], 1.66, () => {
+    const s = L.secrets.screen;
+    if (!s) return;
+    if (show > 6.1) show = 0;
+    s.body.put(x, y, z - 1.52, 0);
+    s.view.yaw = 0;
+    s.view.pitch = -0.31;
+    s.view.snap();
   });
-  L.each((dt, t) => {
-    lamp.rotation.y = t * 1.36;
+  L.each((dt) => {
     if (show > 7) return;
     show += dt;
     pair.forEach((g, i) => {
@@ -261,8 +245,8 @@ function lighthouse(L, splash, ferry) {
       g.visible = u > 0 && u < 1;
       if (!g.visible) return;
       const v = 4 * u * (1 - u);
-      g.position.set(x + 0.76 + u * 13 - i * 11, SEA - 2.1 + (i ? 6.43 : 8.2) * v, z - 21 - i * 5);
-      g.rotation.z = (0.5 - u) * 2.27;
+      g.position.set(x - 0.76 - u * 13 + i * 11, SEA - 2.1 + (i ? 6.43 : 8.2) * v, z + 33 + i * 5);
+      g.rotation.set(0, PI, (0.5 - u) * 2.27);
       const before = u - dt / 2.6;
       const wasAbove = 4 * before * (1 - before) * (i ? 6.43 : 8.2) > 2.1;
       const above = g.position.y > SEA;
@@ -274,17 +258,23 @@ function lighthouse(L, splash, ferry) {
     });
   });
 }
-export function pierLife(L, splash, ferry) {
+export function pierLife(L, splash) {
   skyWheel(L);
   fishing(L, splash);
-  lighthouse(L, splash, ferry);
-  const cat = L.cat({ at: [-5.24, P.y + 0.66, -48.7], yaw: 1.19, loaf: true, c: '#ef913c', collar: '#ec445c' });
-  L.touch('fish-cat', 'Pet the market cat', [-5.24, P.y + 0.85, -48.7], 1.38, () => {
+  lookout(L, splash);
+  const cat = L.cat({
+    at: waterfront(3.72, P.y + WALK.y + 0.66, -34),
+    yaw: 1.19 + PI,
+    loaf: true,
+    c: '#ef913c',
+    collar: '#ec445c',
+  });
+  L.touch('fish-cat', 'Pet the market cat', waterfront(3.72, P.y + WALK.y + 0.85, -34), 1.38, () => {
     cat.happy = 3;
-    L.play('purr', [-5.24, P.y + 1, -48.7], 7, 1);
+    L.play('purr', waterfront(3.72, P.y + WALK.y + 1, -34), 7, 1);
   });
   L.flock({
-    at: [-8.8, -47.55],
+    at: downtown(-8.8, -47.55),
     y: P.y + 0.04,
     n: 5,
     r: 1.24,
@@ -292,6 +282,6 @@ export function pierLife(L, splash, ferry) {
     c: '#f7f3ee',
     beak: gold,
     tips: navy,
-    perch: [[-8.88, P.y + 1.1, -54.9]],
+    perch: [waterfront(-9.88, P.y + 1.1, -49.1)],
   });
 }

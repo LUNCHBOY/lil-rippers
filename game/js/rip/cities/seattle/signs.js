@@ -27,17 +27,28 @@ const board = (name, c = RED, w = 3.2, h = 0.6) => ({
   },
 });
 export const SIGNS = {
-  pier: board('HERON PIER', '#187778', 4.28, 0.91),
-  market: board('PUBLIC MARKET', RED, 5.25, 0.86),
+  pier: board('SEATTLE FERRY', '#187778', 4.68, 0.91),
+  toSeattle: board('TO SEATTLE', '#187778', 4.4, .78),
+  toIsland: board('BAINBRIDGE ISLAND', '#187778', 4.6, .76),
+  colman: board('COLMAN DOCK  •  PIER 52', '#187778', 6.2, .9),
+  city: board('SEATTLE', '#187778', 6.2, .9),
+  market: board('PIKE PLACE MARKET', RED, 5.25, 0.86),
   fish: board('FRESH FISH', '#206886'),
   flower: board('FLOWERS', '#bd305b'),
   fruit: board('ORCHARD', '#428469'),
-  reel: board('GO FISH!', '#206886', 1.82, 0.5),
-  ride: board('SKY WHEEL', '#bd305b', 3.76, 0.7),
-  light: board('BEACON', '#9c2c33', 1.9, 0.54),
+  reel: board('PIER 62  •  FISHING', '#206886', 3.4, 0.5),
+  ride: board('PIER 57  •  GREAT WHEEL', '#206886', 5.8, 0.7),
+  walk: board('OVERLOOK WALK', '#206886', 5.6, 0.82),
+  scope: board('ELLIOTT BAY', '#187778', 3.2, 0.6),
+  aquarium: board('SEATTLE AQUARIUM', '#1c5683', 6.5, 0.9),
+  ocean: board('OCEAN PAVILION', '#1c5683', 5.4, 0.78),
+  play: board('PIER 58', '#156278', 2.7, .62),
+  wharf: board('PIER 59', '#1c5683', 2.8, 0.7),
+  north: board('PIER 62', '#186e72', 3.3, 0.96),
+  toMarket: board('↑  PIKE PLACE MARKET', '#b02836', 5.3, 0.72),
 
   // over the board where you arrive
-  title: { w: 2.3, h: 0.42, k: 220, draw: (x, W, H) => word(x, 'Heron Bluff Trail', W * 0.5, H * 0.52, H * 0.78, CREAM, { max: W * 0.94, side: '#4a2f38', fat: 0.04 }) }, // prettier-ignore
+  title: { w: 2.3, h: 0.42, k: 220, draw: (x, W, H) => word(x, 'Bainbridge Island', W * 0.5, H * 0.52, H * 0.78, CREAM, { max: W * 0.94, side: '#4a2f38', fat: 0.04 }) }, // prettier-ignore
   // the trail as somebody has painted it, from above: just as it runs
   map: {
     w: 1.9,
@@ -66,23 +77,13 @@ export const SIGNS = {
         x,
         [
           [X(11), Y(-19)],
-          [X(11), Y(-48)],
+          [X(11), Y(-30)],
         ],
         WOOD,
         H * 0.034,
       );
-      line(
-        x,
-        [
-          [X(-28), Y(-48)],
-          [X(28), Y(-48)],
-        ],
-        WOOD,
-        H * 0.081,
-      );
-      word(x, 'HERON PIER', X(0), Y(-48), H * 0.05, CREAM);
-      oval(x, X(-20), Y(-48), H * 0.053, H * 0.053, RED);
-      oval(x, X(-20), Y(-48), H * 0.033, H * 0.033, CREAM);
+      for (let i = 0; i < 4; i++) oval(x, X(11 + i * 2), Y(-31 - i * 3), H * 0.009, H * 0.009, CREAM);
+      word(x, 'SEATTLE FERRY', X(0), Y(-48), H * 0.069, INK);
       PIC.top(x, X(0), Y(0.4), H * 0.12), tree(x, X(-16.6), Y(20), H * 0.3, '#2f6a50');
       const say = (t, u, v, s = 0.052) => word(x, t, X(u), Y(v), H * s, INK, { max: W * 0.3 });
       say('Lookout', 0, 7.4),
@@ -104,8 +105,8 @@ export const SIGNS = {
         word(x, 'slowly', W * 0.5, H * 0.68, H * 0.24, BUTTER, { max: W * 0.7 });
     },
   },
-  beach: way('Beach & Pier', -1),
-  waterfront: way('Heron Pier', -1),
+  beach: way('Beach & Ferry', -1),
+  waterfront: way('Seattle Ferry', -1),
   lookout: way('Lookout', 1),
   cedar: way('Big Cedar', 1),
   trailhead: way('Trailhead', 1),
@@ -235,7 +236,7 @@ export const SIGNS = {
       for (const [t, u] of [
         ['The Needle', 0.14],
         ['Downtown', 0.41],
-        ['The Mountain', 0.78],
+        ['Mt. Rainier', 0.78],
       ])
         word(x, t, W * u, H * 0.83, H * 0.14, INK, { max: W * 0.24 });
     },

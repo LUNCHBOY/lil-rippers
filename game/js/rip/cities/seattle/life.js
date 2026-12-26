@@ -7,6 +7,7 @@ import { SEA, groundAt as H } from './ground.js';
 import { PUDDLES } from './land.js';
 import { CEDAR, G, HIDE, LOGS, foot } from './plan.js';
 import { SWING } from './things.js';
+import { ferryRide } from './ferry.js';
 import { pierLife } from './pier-life.js';
 import { hidden } from './secrets.js';
 import * as A from './animals.js';
@@ -46,7 +47,8 @@ export function life(L, land) {
   const ferry = water(L);
   otter(L, splash), hands(L), beasts(L);
   first(L, ferry);
-  pierLife(L, splash, ferry);
+  pierLife(L, splash);
+  ferryRide(L);
   const n = L.group.children.length;
   hidden(L, { ferry, splash });
   // twelve gates would be twelve more pictures of shadows
@@ -60,8 +62,8 @@ export function life(L, land) {
     { kind: 'firs', at: [8, 6, -6], r: 20, vol: 0.8 },
     { kind: 'firs', at: [22, 8, 24], r: 24, vol: 0.8 },
     { kind: 'crow', at: [-16, 9, 14], r: 34 },
-    { kind: 'pebbles', at: [0, SEA, -55], r: 36, vol: 0.88 },
-    { kind: 'gull', at: [-7.7, -9, -47], r: 27 },
+    { kind: 'pebbles', at: [0, SEA, -105], r: 36, vol: 0.88 },
+    { kind: 'gull', at: [7.7, -9, -113], r: 27 },
     { kind: 'gull', at: [2, 0, -28], r: 50 },
     { kind: 'chirp', at: [2, 8, 14], r: 18, vol: 0.7 },
     { kind: 'chirp', at: [-20, 9, 10], r: 20, vol: 0.7 },
@@ -208,21 +210,21 @@ function drops(L) {
 /** ferries, the backs of orcas, a seal on the logs. Gives ferry(): the 4:40 comes near and says hello */
 function water(L) {
   const boat = (s, z, k) => { const m = L.put(A.ferry, [0, SEA, z]), w = L.put(A.wake, [0, SEA, z]); for (const q of [m, w]) q.scale.set(s * k, k, k), q.traverse((o) => ((o.castShadow = false), (o.frustumCulled = true))); return { m, w }; }, // prettier-ignore
-    far = boat(1, -560, 1),
-    near = boat(-1, -330, 1),
-    set = (b, x, z) => (b.m.position.set(x, SEA, z), b.w.position.set(x, SEA, z));
+    // A distant scheduled sailing west of Pier 62. Its lane ends north of
+    // the playable ferry crossing and the lookout's passing orcas.
+    near = boat(-1, -67, 0.18);
   let call = 0,
-    x = 40;
-  L.each((dt, t) => {
-    set(far, -330 + ((t * 5 + 260) % 620), -560);
-    // the near one waits behind the trees on the left until somebody sits down on the bench
-    if (call > 0) (call -= dt), (x += dt * 11);
-    else x += dt * 2.6;
-    if (x > 330) x = -330;
-    set(near, -x, call > 0 ? -300 : -330);
+    x = -58;
+  L.each((dt) => {
+    const leg = call > 0;
+    call -= dt;
+    x -= dt * (leg ? 3.4 : 1.7);
+    if (x < -155) x = -23;
+    for (const g of [near.m, near.w]) g.position.set(x, SEA, -67);
   });
   const ferry = () => {
-    (call = 24), (x = -75);
+    call = 24;
+    x = -23;
     L.play('horn', [0, 2, -9], 46);
   };
   // ---- three of them, seldom, one behind the other: a big fin, two smaller ones
@@ -256,7 +258,7 @@ function water(L) {
   });
   return Object.assign(ferry, { orcas: () => go < 0 && pass() });
 }
-/** the moment the wood opens on the way down and the whole city stands there: the ferry says hello, gulls go up out of the trees across the picture, and
+/** the moment the wood opens on the way down and the waterfront comes into view: the ferry says hello, gulls go up out of the trees across the picture, and
  * a little later there are backs in the water. Once each time one comes here, and nobody is held */
 function first(L, ferry) {
   const N = 7,

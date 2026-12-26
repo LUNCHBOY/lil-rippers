@@ -9,10 +9,10 @@ import { log, dory } from './camp.js';
 export function shallows(x, z, y) {
   if (y > 0.08 || x < 21 || x > 31) return 1;
   for (let i = 1; i < CREEK.length; i++) {
-    const [a, b] = CREEK[i - 1], [c, d] = CREEK[i];
+    const [a, b, w] = CREEK[i - 1], [c, d, v] = CREEK[i];
     if (z > b || z < d) continue;
     const t = (z - b) / (d - b);
-    return Math.abs(x - a - (c - a) * t) < 1.7 ? 0.55 : 1;
+    return Math.abs(x - a - (c - a) * t) < w + (v - w) * t ? 0.55 : 1;
   }
   return 1;
 }

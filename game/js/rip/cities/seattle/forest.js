@@ -123,7 +123,7 @@ function under(put) {
     // Keep single clumps distinct so the woodland floor stays visible between them.
     if (shrubs.some(([a, b, k]) => hypot(a - x, b - z) < (k + size) * 0.52)) return;
     shrubs.push([x, z, size]);
-    put(x, z, salal, x, H(x, z) - 0.05, z, size, { seed: i, ...(i % 4 === 0 && { cs: [C.huckle, '#93b84e', '#c5d468'], leaf: 0.16, n: 34, berry: C.red, tall: 1.4 }), ...(i % 4 === 1 && { cs: ['#d8a23c', C.maple, '#a9b04a'], n: 18, tall: 1.2 }) }); // prettier-ignore
+    put(x, z, salal, x, H(x, z) - 0.05, z, size, { seed: i, leaf: 0.14, ...(i % 4 === 0 && { cs: [C.huckle, '#93b84e', '#c5d468'], leaf: 0.12, n: 34, berry: C.red, tall: 1.4 }), ...(i % 4 === 1 && { cs: ['#d8a23c', C.maple, '#a9b04a'], n: 18, tall: 1.2 }) }); // prettier-ignore
   });
   const saplings=[];
   strew(70, (x, z, i) => {
@@ -185,7 +185,7 @@ export function stones(out) {
   ] of [[-32.6, -19.6, 2.0, 2.2], [-31.4, -23.4, 1.6, 1.5], [-33.0, -26.6, 2.2, 2.0], [-29.6, -27.6, 0.9, 0.8], [32.4, -18.6, 1.9, 2.4], [31.8, -21.66, 1.61, 1.42], [32.8, -26.4, 2.2, 2.2], [28.6, -24.6, 0.9, 0.8], [27.4, -20.8, 0.7, 0.6], [-26.8, -16.2, 0.8, 0.7]]) // prettier-ignore
     rock(out, x, max(H(x, z), -15.4) - 0.2, z, [k * 1.1, h, k], { seed: x, n: 8, moss: 0.86 });
   const L = log(out, [-34.4, -10.6, -20.6], [-28.6, -14.1, -22.75], 0.62, 0.44, { c: [C.drift2, C.drift3, C.fir2], moss: 0.3, ends: '#c9a98e', seed: 3 }); // prettier-ignore
-  roots(out, L.at(1, -0.5), 1.36, PI * 0.8, 4, [C.drift2, C.drift3]);
+  roots(out, L.at(1, -0.48), 1.12, PI * 0.8, 4, [C.drift2, C.drift3]);
   log(out, [34.6, -10.4, -17.4], [27.4, -13.7, -26.2], 0.56, 0.4, {
     c: [C.drift, C.drift3, C.fir2],
     moss: 0.25,

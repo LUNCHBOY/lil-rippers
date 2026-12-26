@@ -12,6 +12,7 @@
 import { plan, wall, spot, paths } from '../kit/plan.js';
 const { PI, sin, cos } = Math;
 export const G = plan({
+  reloj: { at: [4.55, 0, 4.55], rot: 45 },
   verde: wall([-11.2, -4.9], [-6.2, -9.9], 7.0, 5),
   libros: wall([6.2, -9.9], [11.2, -4.9], 6.6, 5),
   cafe: wall([11.2, -4.9], [11.2, 4.9], 7.2, 5),

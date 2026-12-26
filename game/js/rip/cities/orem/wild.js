@@ -5,6 +5,7 @@ import { C } from './look.js';
 import { face } from './hall.js';
 import { sign } from './signs.js';
 import { STREAM as S } from './plan.js';
+import { sittingRoom } from './lodge.js';
 import { stones } from './doorstep.js';
 import { ware, row, rack } from './wares.js';
 const { PI, cos, sin, abs, min, max, round, hypot } = Math,
@@ -270,6 +271,7 @@ export function store(out, [w, h], id = 'store') {
   out.span([-D - 0.3, t - 0.04, -0.02], [D + 0.3, t + 0.2, 0.42], W(C.timber, { skip: 'z' }));
   for (let j = 0; j < 3; j++) for (let i = 0; i < 16; i++) { const l = (2 * D + 0.8) / 16, x = -D - 0.4 + i * l + (j % 2) * l * 0.5, last = j % 2 && i === 15 ? l * 0.5 : 0, [y0, z0, y1, z1] = [t + 0.16 + j * 0.13, 0.62 - j * 0.2, t + 0.32 + j * 0.13, 0.36 - j * 0.2]; face(out, [[x + 0.01, y0, z0], [x + l - 0.01 - last, y0, z0], [x + l - 0.01 - last, y1, z1], [x + 0.01, y1, z1]], [x, 99, 99], o.tiles[(i * 2 + j) % 3], { two: 1 }); } // prettier-ignore
   for (const [y, z0, z1] of [[t + 0.42, 0, 0.3], [t + 0.24, 0.3, 0.6]]) out.hardBox([0, (t + y) / 2, (z0 + z1) / 2], [2 * D + 0.8, y - t, z1 - z0], { s: 'roof' }); // prettier-ignore
+  if (id === 'store2') return sittingRoom(out, w, t);
   // inside: warm, deep, and far more than one came for
   out.in(0, 0, -0.05, 0, (q) => inside(q, -D - 0.012, D + 0.012, t, d, o.light, { floor: '#8a5248' }));
   lit.flat(out, rect(-D, 2.5, D, t), -d - 0.03, '#a86a58');

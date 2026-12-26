@@ -176,7 +176,7 @@ export function living(out) {
     for (let i = 0; i < 4; i++) q.box([-0.3 + i * 0.13, 0.56, 0.09], [0.08, 0.03, 0.025], W([C.white, HUE.butter, '#7fd0e6', '#ff9f8a'][i]));
   });
   // boards that lean on the low wall and wait
-  [[8.95, 2.2, SUN, 0.1], [9.55, 1.95, ROSE, -0.08]].forEach(([x, l, k, r]) => boardUp(out, x, TOP, WALL + 0.62, 0, l, k, { lean: 0.16, sunk: 0, roll: r, s: 'board' })); // prettier-ignore
+  [[0.67, 2.2, SUN, 0.1], [1.31, 1.95, ROSE, -0.08]].forEach(([x, l, k, r]) => boardUp(out, x, TOP, WALL + 0.62, 0, l, k, { lean: 0.16, sunk: 0, roll: r, s: 'board' })); // prettier-ignore
   // ---- the quiet end: a chair that looks at the sea over the wall, an old blanket
   out.in(-17.6, y, 16.6, PI, (q) => {
     for (const s of [-0.26, 0.26]) q.rod([s, 0, 0.26], [s, 0.82, -0.3], 0.017, W(POST3, { seg: 5 })), q.rod([s, 0, -0.28], [s, 0.46, 0.26], 0.017, W(POST3, { seg: 5 })); // prettier-ignore

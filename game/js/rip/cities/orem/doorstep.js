@@ -95,20 +95,21 @@ export function sidetable(out) {
   out.lathe([0.1, 0.53, -0.12], [[0.03, 0], [0.042, 0.08], [0.034, 0.08, '#5e2f3a'], [0, 0.08]], W('#fff6e4', { seg: 9 })); // prettier-ignore
   out.hard({ t: 'cyl', c: out.P(0, 0.27, 0), r: 0.26, h: 0.27 }, { s: 'wood' });
 }
-/** a balloon of paper and cloth, with a basket, that hangs in the air. y the bottom of its basket */
-export function balloon(out, y, k, a, b) {
-  const n = 12,
-    P = [[0.12, 0.42], [0.34, 0.66], [0.55, 0.98], [0.6, 1.24], [0.5, 1.5], [0.26, 1.7], [0, 1.76]], // prettier-ignore
-    at = ([r, h], i) => [cos((i / n) * 2 * PI) * r * k, y + h * k, sin((i / n) * 2 * PI) * r * k];
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j < P.length - 1; j++) {
-      const L = [at(P[j], i), at(P[j], i + 1), at(P[j + 1], i + 1), at(P[j + 1], i)].slice(0, j === 5 ? 3 : 4),
-        m = at([9, 1], i + 0.5);
-      face(out, L, [m[0], j < 2 ? -9 : 20, m[2]], tone(j === 3 ? '#fff1d6' : i % 2 ? a : b, j < 1 ? -0.2 : 0));
-    }
-  out.lathe([0, y, 0], [[0.1 * k, 0], [0.13 * k, 0.16 * k], [0.1 * k, 0.16 * k, '#5e3a3a'], [0, 0.1 * k]], W('#b0704c', { seg: 8 })); // prettier-ignore
-  for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.rod([u * 0.08 * k, y + 0.15 * k, v * 0.08 * k], [u * 0.085 * k, y + 0.45 * k, v * 0.085 * k], 0.007, thin('#5e3a4a', { seg: 3, open: 1 })); // prettier-ignore
-  out.rod([0, y + 1.75 * k, 0], [0, 7.4, 0], 0.008, thin('#5e3a4a', { seg: 3, open: 1 }));
+/** Ribbed acorn pendant over the old dinosaur dig. The glass glows below a bronze cap. */
+export function acorn(out, y, k, roof) {
+  const at = (i, r, h) => [k * r * cos(i * PI / 6), y + k * h, k * r * sin(i * PI / 6)];
+  const body = [[0, 0], [0.13, 0.1], [0.31, 0.23], [0.42, 0.5], [0.41, 0.69]];
+  const cap = [[0.4, 0.66], [0.48, 0.68], [0.49, 0.75], [0.37, 0.91], [0.13, 1.02], [0, 1.02]];
+  const scaled = (shape) => shape.map(([r, v]) => [r * k, v * k]);
+  out.lathe([0, y, 0], scaled(body), glow('#ffe194', { seg: 12 }));
+  out.lathe([0, y, 0], scaled(cap), W('#9d5838', { seg: 12 }));
+  for (let i = 0; i < 12; i++) {
+    for (let j = 1; j < body.length; j++)
+      out.rod(at(i, ...body[j - 1]), at(i, ...body[j]), 0.013 * k, thin('#cf8038', { seg: 4, open: 1 }));
+    out.rod(at(i, 0.48, 0.76), at(i + 1, 0.37, 0.924), 0.029 * k, W('#dc9745', { seg: 5 }));
+  }
+  out.rod(at(0, 0, 0.96), at(0, 0, 1.18), 0.06 * k, W('#764137', { seg: 7 }));
+  out.rod(at(0, 0, 1.14), [0, roof, 0], 0.013, thin('#503547', { seg: 4, open: 1 }));
 }
 /** a tower somebody has not finished, and one that has fallen */
 export function blocks(out) {
@@ -460,7 +461,8 @@ export function sacks(out, x, z, yaw) {
       const B = lump([u, v, w], [0.25, 0.19, 0.17], 0.7);
       whole(q, B, c, 14, 9), patch(q, B, 0.1 + a, 1.5, 0.3, 0.34, '#c2502f', 0.004), patch(q, B, 0.1 + a, 1.5, 0.17, 0.2, '#fff1d6', 0.007); // prettier-ignore
     }
-    q.hardBox([0, 0.35, 0], [0.9, 0.7, 0.34], { s: 'cloth' });
+    q.hardBox([0, 0.185, 0], [0.9, 0.37, 0.32], { s: 'cloth' });
+    q.hardBox([0.02, 0.51, 0], [0.4, 0.28, 0.26], { s: 'cloth' });
   });
 }
 /** a square quilt on a wall. K: which old pattern. x, y its middle, s its side */

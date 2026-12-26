@@ -3,6 +3,7 @@ import { real, SOUNDS, steady } from '../kit/sound.js';
 import { CITY } from './map.js';
 import { SIGNS } from './signs.js';
 import { wildlife } from './animals.js';
+import { swans } from './lake.js';
 import { train } from './buildings.js';
 import { secrets } from './secrets.js';
 function life(L) {
@@ -12,6 +13,7 @@ function life(L) {
       { kind: 'tops', at: [0, 0.5, 0] },
       { kind: 'leaves', at: [9, 2, 13] },
       { kind: 'water', at: [-14, 0.12, -4], r: 9 },
+      { kind: 'water', at: [16, 0.12, 12], r: 8 },
       { kind: 'chirp', at: [6, 4, -5] },
     ],
     {
@@ -31,6 +33,7 @@ function life(L) {
   });
   L.sky({ n: 5, r: 16, y: 12, at: [0, 0] });
   secrets(L, wildlife(L));
+  swans(L);
   const engine = L.put(train, [-20, 4.36, 10.85]);
   let x = -16;
   L.each((dt) => {

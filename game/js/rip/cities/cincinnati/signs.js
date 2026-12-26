@@ -25,12 +25,13 @@ function plaque(title, subtitle, back = pine, w = 3.6) {
 }
 export const SIGNS = {
   gate: plaque('CINCINNATI ZOO', 'BOTANICAL GARDEN', pine, 5.1),
-  hall: plaque('ELEPHANT HOUSE', '1905', '#25375c', 4.4),
-  ride: plaque('ZOO TRAIN', 'ALL ABOARD', '#b03837', 3.35),
+  hall: plaque('ELEPHANT HOUSE', 'HISTORIC LANDMARK  ·  1905', '#25375c', 4.4),
+  ride: plaque('SAFARI TRAIN', 'ALL ABOARD', '#b03837', 3.35),
   shop: plaque('TREETOP TOYS', 'LIL RIPPERS', '#b33440'),
   exit: plaque('WORLD TOUR', null, '#344482'),
   cove: plaque('HIPPO COVE', 'LISTEN FOR A SPLASH', '#26678a'),
-  deck: plaque('GIRAFFES', 'FEEDING DECK', pine, 2.9),
+  deck: plaque('GIRAFFE RIDGE', 'FEEDING DECK', pine, 2.9),
+  lake: plaque('SWAN LAKE', 'TRUMPETER SWANS', '#21607a', 3.14),
   den: plaque('RED PANDAS', null, '#a03d32', 2.7),
   garden: plaque('ZOO BLOOMS', null, pine, 2.85),
 };

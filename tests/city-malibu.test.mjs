@@ -13,6 +13,7 @@ const t = Date.now(),
     ways: {
       'the boardwalk up East Point': [[19.9, -4.8], [[24, -4.8, 1], [31, -4.8, 1], [37.5, -4.8, 3.7], [42, -4.8, 4.6]]],
       'the driftwood and the gulls': [[20, 5], [[28.4, 5.3], [42, 5], [42, -10.5]]],
+      'the Point Dume boardwalk': [[-18.18, 3.1, 3.2], [[-18.18, -1.2, 3.2], [-18.14, -5.8, 3.2]]],
       'up the trail': [[-18.1, 10.6], [[-18.1, 6, 1.8], [-18.1, 3.2, 3.2]]],
       'over the arch': [[-16.4, -6.6, 3.2], [[-14.4, -8.6, 3.2], [-13.8, -14, 3.9]]],
       'through the arch to the pools': [[-10.6, -11], [[-14.2, -11.1], [-16.4, -11.2]]],
@@ -26,6 +27,9 @@ const t = Date.now(),
 console.log(text, Date.now() - t, 'ms', got);
 assert.deepEqual(bad, []);
 const used = new Set(outs.flatMap((o) => (o.soft || []).map((q) => q.sign).filter(Boolean)));
+for (const id of ['zuma', 'pch', 'lagoon', 'eleven', 'up', 'surf']) assert(used.has(id), id);
+assert.equal(CITY.wade(27.7, 1.65, 0), 0.55, 'Trancas Lagoon widens behind the bridge');
+assert.equal(CITY.wade(25.5, -9.9, 0), 1, 'the sandbar separates the lagoon from the surf');
 console.log(
   'signs nobody hung up:',
   Object.keys(SIGNS).filter((k) => !used.has(k)),

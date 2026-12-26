@@ -4,6 +4,7 @@ import { FOLK } from './people.js';
 import * as P from './plan.js';
 import { garden, hillsides, trees } from './garden.js';
 import { house, station, shop, deck, gate } from './buildings.js';
+import { lake } from './lake.js';
 import { habitat } from './animals.js';
 export const CITY = {
   id: 'cincinnati',
@@ -36,6 +37,7 @@ export const CITY = {
     piece('ticket gate', [0, 0, 17.35], 180, gate),
     piece('Treetop Toys', [-10.75, 0, 9], 90, shop),
     piece('giraffe deck', [11.52, 0, 0], 0, deck),
+    piece('Swan Lake', [0, 0, 0], 0, lake),
     piece('habitats', [0, 0, 0], 0, habitat),
     ...trees(),
   ],

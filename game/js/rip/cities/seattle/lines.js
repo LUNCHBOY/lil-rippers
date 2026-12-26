@@ -1,27 +1,39 @@
 // Ways along the trail that never stop. How to read them: kit/line.js. tests/city-seattle.test.mjs runs every one of them with three bodies.
-import { PIER, LIGHT, STEPS as SPIRAL } from './pier-plan.js';
+import { PIER, WALK, STAIRS, downtown } from './pier-plan.js';
 import { CEDAR } from './plan.js';
 import { STEPS } from './wood.js';
 const down = [[-22.9, -8.9, null], [-30.6, -11.6, -7.2], [-30.6, -13.0, -7.2], [-22.2, -16.5, null], [-19.4, -18, -13.4]], // prettier-ignore
   shore = [[-13, -20.7, null, 'jump'], [-8.6, -22.8, null], [-6, -23.2, null, 'jump'], [-1.8, -22.1, null, 'jump'], [4.1, -22.65, null], [9.6, -19.2, -14], [15.6, -19.1, null], [18, -18.2, -13.8], [24.8, -16.6, -13.2]],
   climb = [[27.8, -13.4, -11.9], [29.4, -9, -9.9], [29.2, -4.4, null], [28.3, 0.2, null], [28.7, 5, null], [29.4, 10, null], [28.6, 15, null], [27.2, 18.2, null]]; // prettier-ignore
+const cityPoint = ([x, z, y]) => [...downtown(x, z), y];
+const cityLine = ({ from, go }) => ({ from: cityPoint(from), go: go.map(cityPoint) });
 export const LINES = {
-  'beach to Sky Wheel': {
+  'beach to Seattle ferry': {
     from: [12, -19.4, -13.95],
-    go: [[PIER.x, -22.4, null], [PIER.x, -27, PIER.y], [PIER.x, -45, PIER.y], [1, -45, PIER.y], [-9, -45, PIER.y], [-18, -45, PIER.y], [-18, -48.5, PIER.y]],
+    go: [[PIER.x, -22.4, null], [PIER.x, -27, PIER.y], [PIER.x, -29.15, PIER.y]],
   },
-  'from the market to the lighthouse': {
-    from: [3, -45, PIER.y],
+  'Colman Dock to Great Wheel': cityLine({
+    from: [-27, -54.2, PIER.y],
+    go: [[-27, -45, PIER.y], [-18, -45, PIER.y], [-18, -48.5, PIER.y]],
+  }),
+  'climb the jellyfish on Pier 58': cityLine({
+    from: [-12.88, -43, PIER.y],
+    go: [[-12.88, -40.2, null], [-12.88, -38.6, null], [-12.88, -35.6, PIER.y + 2.57]],
+  }),
+  'Pier 62 to Overlook Walk and MarketFront': cityLine({
+    from: [25.4, -53.3, PIER.y],
     go: [
-      [19, -45, PIER.y],
-      [21, -46, PIER.y],
-      ...SPIRAL.map(([x, z]) => [x, z, null]),
-      ...Array.from({ length: 15 }, (_, i) => {
-        const a = SPIRAL.at(-1)[3] + (Math.PI * (i + 1)) / 12;
-        return [LIGHT.x + 2.52 * Math.sin(a), LIGHT.z + 2.52 * Math.cos(a), PIER.y + LIGHT.y];
-      }),
+      [WALK.x, -52, PIER.y],
+      ...STAIRS.filter((_, i) => i % 4 === 0).map(([x, z]) => [x, z, null]),
+      [WALK.x, -37.8, PIER.y + WALK.y],
+      [WALK.scope, -38.5, PIER.y + WALK.y],
+      [2, -36, PIER.y + WALK.y],
     ],
-  },
+  }),
+  'aquarium to fishing rail': cityLine({
+    from: [-1, -47, PIER.y],
+    go: [[9, -46, PIER.y], [11, -52.5, PIER.y], [25.4, -53.25, PIER.y]],
+  }),
   // round the wood and out between the two dark trunks, where the city stands
   'to the first view': {
     from: [27.0, 23.3, 1.2],

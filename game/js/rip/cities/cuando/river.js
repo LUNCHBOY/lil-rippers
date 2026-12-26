@@ -60,7 +60,7 @@ function water() {
         vec2 p = rP.xz; vec3 see = rP - cameraPosition; float far = length(see), px = max(length(fwidth(p)) * .8, 1e-5);
         see /= far; float flat0 = 1. - clamp(-see.y * 2.6, 0., 1.); // 0 looked down on, 1 along the water
         float lw = clamp(px * exp2(-floor(log2(max(far, 12.) / 12.) + .5)), .004, .3);
-        vec2 go = vec2(sin(p.y * .16) * .12, -uRt * .2); // it drifts to the south
+        vec2 go = vec2(sin(p.y * .16) * .12, uRt * .2); // downstream is east (-z)
         float a = rN(p * vec2(.8, .5) + go * .8), b = rN(p * vec2(.26, .17) + go * .26 + 9.), e = (a - .5) * .5 + (b - .5);
         float d = rB.x + e * .16;
         vec3 w = ${v3(C.water[0])};
