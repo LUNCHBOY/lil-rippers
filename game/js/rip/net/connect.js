@@ -89,10 +89,10 @@ function door(room, mail) {
 }
 /** a guest's way to the host of this code: { way, relay, end() }. Straight, or through the server if it offers that. Whichever opens first is
  *  taken, the other one stays there or is tried again (way.js). The line to the server also leads to the other guests */
-async function reach(at) {
+async function reach(at, seat) {
   let mail;
   try {
-    mail = await Mail.join(at.code);
+    mail = seat || await Mail.join(at.code);
   } catch (e) {
     throw said(e);
   }
@@ -185,7 +185,20 @@ function make(o, at) {
 export async function openRoom(me) {
   if (!(await server())) throw err('server');
   if (await stale()) throw err('version');
-  const mail = await Mail.host().catch((e) => Promise.reject(said(e))),
+  return hostSeat(me, await Mail.host().catch((e) => Promise.reject(said(e))));
+}
+export async function joinServer(me, previous) {
+  if (!(await server())) throw err('server');
+  if (await stale()) throw err('version');
+  const seat = await Mail.lobby().catch((e) => Promise.reject(said(e)));
+  const token = previous?.code === seat.code ? previous.token : '';
+  const room = seat.id === 'host' ? hostSeat(me, seat) : await guestSeat(seat.code, me, token, seat);
+  room.shared = true;
+  if (room.hosting) room.choose({ mode: 'world' });
+  return room;
+}
+function hostSeat(me, seat) {
+  const mail = seat,
     room = make({ host: true, me }, { code: mail.code });
   door(room, mail);
   return room;
@@ -193,9 +206,11 @@ export async function openRoom(me) {
 export async function joinRoom(code, me, token = '') {
   if (!(await server())) throw err('server');
   if (await stale()) throw err('version');
-  code = String(code).toUpperCase();
+  return guestSeat(String(code).toUpperCase(), me, token);
+}
+async function guestSeat(code, me, token, seat) {
   const at = { code },
-    line = (at.line = await reach(at)),
+    line = (at.line = await reach(at, seat)),
     room = make({ me, token }, at);
   room.code = code;
   room.link(line.way);

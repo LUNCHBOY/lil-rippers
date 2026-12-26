@@ -310,7 +310,7 @@ export default (app) => {
     say = callout(me.ripper.name, me.ripper.paint.a, { secs: 2.5, host: app.ui });
     say.low = true;
     going = calm() ? 1.6 : 2.7;
-    self.after = () => (next === 'online' ? app.go('online') : app.go('hub', { at: 'home' }));
+    self.after = () => (next === 'server' ? app.go('online', { shared: true }) : next === 'online' ? app.go('online') : app.go('hub', { at: 'home' }));
   }
 
   const V = new THREE.Vector3();

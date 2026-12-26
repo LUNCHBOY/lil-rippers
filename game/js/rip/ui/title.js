@@ -50,7 +50,8 @@ export default (app) => {
           'nav.menu',
           {},
           first,
-          btn('Online', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online' }))),
+          btn('Join Server', () => (play('pick'), app.go('online', { shared: true }))),
+          btn('Private rooms', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online' }))),
           btn('Settings', () => (play('pick'), openSettings(P))),
         ),
       );

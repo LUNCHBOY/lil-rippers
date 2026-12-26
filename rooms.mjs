@@ -35,6 +35,7 @@ export function rooms(o = {}) {
   const err = (status, error) => Object.assign(new Error(error), { status });
   const drop = (r) => {
     all.delete(r.code);
+    if (r === lobby) lobby = null;
     for (const b of r.boxes.values()) b.wake?.();
   };
   const sweep = setInterval(() => {
@@ -68,7 +69,20 @@ export function rooms(o = {}) {
     r.used = now();
     return [r, x];
   };
+  // Allocate one shared lobby synchronously, even when two players arrive together.
+  let lobby;
   const does = {
+    lobby(b, who) {
+      if (lobby && all.get(lobby.code) === lobby) {
+        // Host polls last up to 20 seconds. Guest attempts must never keep an abandoned lobby alive.
+        if (now() - lobby.lastHost < 55000) return does.join({ code: lobby.code }, who);
+        drop(lobby);
+      }
+      const seat = does.host({}, who);
+      lobby = all.get(seat.code);
+      lobby.lastHost = now();
+      return seat;
+    },
     hello: (b, who, gone, q) => ({ rooms: true, lan: L.lan?.(q) || [], relay: L.relay === true, stun: L.stun || [], letters: L.letters, at: L.at || '', rules: L.rules?.() || '' }), // prettier-ignore
     host(b, who) {
       if ([...all.values()].filter((r) => r.by === who.name).length >= L.own)
@@ -112,6 +126,7 @@ export function rooms(o = {}) {
     },
     async poll(b, who, gone) {
       const [r, x] = mine(b);
+      if (r === lobby && b.id === 'host') r.lastHost = now();
       x.wake?.(); // only one poll at a time
       if (!x.mail.length)
         await new Promise((ok) => {

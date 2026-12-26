@@ -89,6 +89,7 @@ button.npress:is(:hover,:focus-visible) .nn,:is(.pad,.keys) button.npress:focus 
 .nsheet{left:37em;top:-60em;width:300em;height:165em;background:var(--cream);transform:skewX(-3deg);box-shadow:-.9em 0 0 var(--hot),-1.5em 0 0 var(--hot2)}
 .ndoor{left:40.5em;top:2.1em;width:37em;height:40.8em;display:flex;flex-direction:column;gap:1.45em;justify-content:center}
 .nhead,.njoin,.nswitch{display:flex;align-items:center;justify-content:space-between}
+.nhead button.nserver{font-size:1.7em;min-height:2.6em;padding:.45em 1.1em}
 .nhead h2{margin:0;font:400 3.8em/1.15 var(--split);transform:rotate(var(--lean));transform-origin:0 100%}
 .nhead button.txt,.nswitch button.txt{margin:0;font-size:1.55em;min-height:3em;padding:.45em .7em}
 .nhead .txt::before,.nhead .txt::after{right:-.6em}

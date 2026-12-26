@@ -302,6 +302,10 @@ export class Mail {
     Object.assign(this, { code, id, key, stop: new AbortController(), on() {}, onend() {} });
     this.loop();
   }
+  static async lobby() {
+    const j = await post('lobby', {});
+    return new Mail(j.code, j.id, j.key);
+  }
   static async host() {
     const j = await post('host', {});
     return new Mail(j.code, 'host', j.key);

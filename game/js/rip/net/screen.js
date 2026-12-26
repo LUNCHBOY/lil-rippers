@@ -22,7 +22,7 @@ import { trophy } from '../cup/trophy.js';
 import { GEARS } from './room.js';
 import { thumb as bowl } from '../arena/bowl.js';
 import { NAMES } from '../arena/names.js';
-import { server, openRoom, joinRoom } from './connect.js';
+import { server, openRoom, joinRoom, joinServer } from './connect.js';
 import { putBout, EVERY } from './bout.js';
 import { OUT } from './where.js';
 import { enter as befriend, goTo, wants } from './friends.js';
@@ -161,7 +161,7 @@ const asked = (code) => {
 const keep = (r) => {
   if (r?.code) address(r.code);
   try {
-    if (r) sessionStorage.setItem(KEEP, JSON.stringify({ code: r.code, token: r.token }));
+    if (r) sessionStorage.setItem(KEEP, JSON.stringify({ code: r.code, token: r.token, shared: !!r.shared }));
     else sessionStorage.removeItem(KEEP);
   } catch {}
 };
@@ -407,7 +407,9 @@ export default (app) => {
       el(
         'div.ndoor',
         {},
-        el('div.nhead', {}, el('h2', {}, 'Host a room'), btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
+        el('div.nhead', {}, el('h2', {}, 'Online'),
+          btn('.hot.nserver', busy === 'server' ? 'Joining…' : 'Join Server', shared, { disabled: !!busy, data: { k: 'server' } }),
+          btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
         why === 'version'
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
           : el('div.nchoices', { role: 'group', 'aria-label': 'Host a room' },
@@ -439,12 +441,13 @@ export default (app) => {
       const room = await f();
       busy = typed = '';
       if (dead) return room.leave(); // they went away meanwhile
-      if (kind !== 'join') room.choose({ mode: kind });
+      if (kind !== 'join' && !room.shared) room.choose({ mode: kind });
       live(app, room);
       on.page = page;
       play('open');
       draw();
-      if (kind === 'join') meet(room);
+      if (room.shared && room.hosting) walk();
+      else if (!room.hosting) meet(room);
     } catch (e) {
       busy = '';
       if (!e.why) console.warn('net:', e);
@@ -478,6 +481,7 @@ export default (app) => {
     look();
   }
   const walk = (o) => (play('pick'), on.room.set({ ready: false }), app.go('roam', o));
+  const shared = () => (play('pick'), enter('server', () => joinServer(self(app), kept())));
   const open = (mode) => (play('pick'), enter(mode, () => openRoom(self(app)))),
     join = (code, token) => (play('pick'), (typed = code), enter('join', () => joinRoom(code, self(app), token)));
   // ---- the room
@@ -573,10 +577,12 @@ export default (app) => {
     };
     const panel = el('div.ndoor.nworld', {},
       el('div.nhead', {}, el('h2', {}, 'Open World'), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })),
+      room.shared ? el('div.ninvite', {}, el('h3', {}, 'Server lobby'),
+        el('p', { role: 'status' }, said || 'Anyone who selects Join Server can play here.')) :
       el('div.ninvite', {}, el('h3', {}, 'Invite friends'), code,
         el('p', { role: 'status' }, said || 'Share this code or link. Friends join you in the world.')),
       btn('.hot.big.nenter', 'Enter World', enter, { data: { k: 'walk' } }),
-      room.hosting && el('div.nswitch', {}, 'Switch to',
+      !room.shared && room.hosting && el('div.nswitch', {}, 'Switch to',
         ['cup', 'duel'].map(mode => btn('.txt', mode === 'cup' ? 'Tournament' : 'Duel',
           () => room.choose({ mode }), { disabled: room.playing, data: { k: 'c' + mode } }))));
     fill(el('section.nroom.at-door.at-world', {}, back(ground(who(me.person)), ''),
@@ -911,7 +917,7 @@ export default (app) => {
       // a friend's link, and nothing to battle with yet: first make one, then on into that room
       if (!on && !save(app).data.rippers.length) {
         if (/^[a-z]{4,5}$/i.test(o.code || '')) asked(o.code.toUpperCase());
-        return app.go('start', { next: 'online' });
+        return app.go('start', { next: o.shared ? 'server' : 'online' });
       }
       P = shell(app, 'online', { back: away });
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
@@ -930,6 +936,7 @@ export default (app) => {
         letters = Math.min(5, s.letters);
         if (!on && !busy) door();
       });
+      if (o.shared || (!code && !why && was?.shared)) return void shared();
       if (code) return void join(code, was?.code === code ? was.token : undefined);
       if (was?.code && was.token && !why) return void join(was.code, was.token);
       door();
