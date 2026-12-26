@@ -72,12 +72,6 @@ export class Numbers {
     const f = clear(c, deep(c)) || [c, c, '#1e1b45', '#1e1b45'];
     q.root.innerHTML = shout(q.text, [f[0], f[1], f[0], f[1], f[2], f[3]], { still: true });
     q.root.firstChild.style.fontSize = (innerHeight * q.size).toFixed(1) + 'px';
-    if (count && q.cause) {
-      const label = document.createElement('div');
-      label.style.cssText = 'text-align:center;color:white;font:bold clamp(11px,1.7vh,18px) system-ui;text-shadow:0 1px 3px #101126,0 0 4px #101126';
-      label.textContent = q.cause;
-      q.root.append(label);
-    }
     q.root.style.display = 'block';
     q.root.style.visibility = 'hidden';
     q.w = q.root.offsetWidth / 2;
