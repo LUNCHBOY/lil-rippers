@@ -59,9 +59,13 @@ export function hull(out, l, w, y, o = {}) {
   if (aft) out.poly([P(0, 4, 1), P(0, 4, -1), P(0, 2, -1), P(0, 0, -1), P(0, 0, 1), P(0, 2, 1)], W(o.c, { m: 'prop' }));
   return { P, b, lift, D };
 }
-/** the thing one feels of a boat: five boxes down to the bed, their top is the deck */
-const feel = (out, l, w, top, surf = 'boat') => {
-  for (const [z, d, k] of [[0, 0.56, 0.86], [0.33, 0.1, 0.7], [-0.33, 0.1, 0.7], [0.415, 0.07, 0.4], [-0.415, 0.07, 0.4]]) out.hardBox([0, (top + BED) / 2, z * l], [w * k, top - BED, d * l], { s: surf }); // prettier-ignore
+/** the thing one feels of a boat: slices down to the bed, as wide as the hull H is drawn there. Their top is the deck and rises with it, or lies flat */
+const feel = (out, H, w, top, o = {}) => {
+  const T = [0.015, 0.06, 0.13, 0.22, 0.34, 0.66, 0.78, 0.87, 0.94, 0.985];
+  for (let i = 1; i < T.length; i++) {
+    const [u, v] = [T[i - 1], T[i]], a = H.P(u, 1, 1)[2], b = H.P(v, 1, 1)[2], y = top + (o.flat ? 0 : (H.lift(u) + H.lift(v)) / 2); // prettier-ignore
+    out.hardBox([0, (y + BED) / 2, (a + b) / 2], [(w * (H.b(u) + H.b(v)) * (o.k || 0.97)) / 2, y - BED, b - a], { s: o.s || 'boat' }); // prettier-ignore
+  }
 };
 const coil = (out, x, y, z, r = 0.16, c = '#f0dcae') => {
   for (let i = 0; i < 3; i++)
@@ -91,9 +95,10 @@ export function barquette(out, i, c, c2, name) {
   const l = 4.5,
     w = 1.78,
     y = 0.16,
-    { P } = hull(out, l, w, y, { c, c2, c3: c === C.hull[1] ? '#3a4f9c' : '#b5413a', n: 13 }),
+    H = hull(out, l, w, y, { c, c2, c3: c === C.hull[1] ? '#3a4f9c' : '#b5413a', n: 13 }),
+    { P } = H,
     top = y - 0.09;
-  feel(out, l, w, top + 0.02);
+  feel(out, H, w, top + 0.02);
   // the post at the bow: every one has it, its owner carves it
   const [bx, by, bz] = P(1, 0, 1);
   out.box([0, by + 0.12, bz + 0.01], [0.09, 0.62, 0.12], W(c2, { m: 'prop' })), egg(out, [0, by + 0.46, bz + 0.01], [0.075, 0.1, 0.085], W(i % 2 ? HUE.red : '#ffc53a', { m: 'prop', seg: 8, rings: 6 })); // prettier-ignore
@@ -106,7 +111,7 @@ export function barquette(out, i, c, c2, name) {
     out.box([s * 0.54, top + 0.05, (z0 + z1) / 2], [0.05, 0.1, z1 - z0 + 0.05], W(C.wood, { m: 'prop' }));
   for (const z of [z0, z1]) out.box([0, top + 0.05, z], [1.1, 0.1, 0.05], W(C.wood, { m: 'prop' }));
   const KIT = [
-    () => (out.box([0, top + 0.19, -0.4], [0.62, 0.34, 0.72], { m: 'prop', c: c2, cap: tone(c, 0.15), s: null, bevel: 0.03 }), out.drum([0.18, top + 0.36, -0.55], 0.035, 0.28, W(C.iron, { m: 'prop', seg: 7 }))), // the engine under its box
+    () => (out.box([0, top + 0.19, -0.4], [0.62, 0.34, 0.72], { m: 'prop', c: c2, cap: tone(c, 0.15), s: 'wood', d: 1, bevel: 0.03 }), out.drum([0.18, top + 0.36, -0.55], 0.035, 0.28, W(C.iron, { m: 'prop', seg: 7 }))), // the engine under its box
     () => (nets(out, 0, top, 0.3, 0.42, '#3aa79c'), out.box([0, top + 0.14, -0.72], [0.5, 0.24, 0.36], W('#ffc53a', { m: 'prop' }))),
     () => (nets(out, 0.02, top, -0.55, 0.45, '#e07a5a', 5, HUE.cream), out.lathe([0.2, top, 0.55], [[0.1, 0], [0.14, 0.24], [0.12, 0.24], [0.09, 0.05], [0, 0.05]], W('#5fb0d8', { m: 'prop', seg: 10 }))),
   ]; // prettier-ignore
@@ -152,9 +157,10 @@ export function yacht(out, l, mast, stripe, o = {}) {
   const w = l * 0.32,
     y = 0.42,
     c = C.hull[stripe],
-    { P, D } = hull(out, l, w, y, { c: '#ffffff', c2: c, c3: '#2c3f7c', aft: 0.72, aftLift: 0, n: 11, bow: 1.7, rake: 0.22, sheer: 0.24, deck: '#f0dcc0', wood: '#ffffff', rail: 0.03 }), // prettier-ignore
+    H = hull(out, l, w, y, { c: '#ffffff', c2: c, c3: '#2c3f7c', aft: 0.72, aftLift: 0, n: 11, bow: 1.7, rake: 0.22, sheer: 0.24, deck: '#f0dcc0', wood: '#ffffff', rail: 0.03 }), // prettier-ignore
+    { P, D } = H,
     top = y - 0.09;
-  feel(out, l, w, top + 0.02);
+  feel(out, H, w, top + 0.02);
   // the cabin with its dark windows, the open part behind it with a wheel
   const a = -l * 0.12,
     b = l * 0.24;
@@ -192,13 +198,13 @@ export function yacht(out, l, mast, stripe, o = {}) {
     W('#a8643f', { m: 'prop' }),
   );
   out.hardBox([0, top + 0.22, (a + b) / 2 + 0.1], [q * 1.7, 0.46, b - a + 0.3], { s: 'boat' });
-  // mast, boom, the blue cover, the wires
+  // mast, boom, the blue cover, the wires. The boom hangs so high that one stands under it, also on the cabin
   const m = l * 0.13;
   out.drum([0, top, m], 0.055, mast, { m: 'prop', c: '#eef3f8', s: 'mast', seg: 7, d: 0.5 });
   for (const h of [0.45, 0.72])
     out.rod([-w * 0.3, mast * h, m], [w * 0.3, mast * h, m], 0.02, W('#eef3f8', { m: 'prop', seg: 5 }));
-  out.rod([0, 1.75, m], [0, 1.68, -l * 0.34], 0.04, W('#eef3f8', { m: 'prop', seg: 6 }));
-  out.rod([0, 1.9, m - 0.05], [0, 1.78, -l * 0.32], 0.13, { m: 'prop', c: o.cover || '#2f5fb0', s: null, seg: 8 });
+  out.rod([0, 2.74, m], [0, 2.7, -l * 0.34], 0.04, W('#eef3f8', { m: 'prop', seg: 6 }));
+  out.rod([0, 2.87, m - 0.05], [0, 2.81, -l * 0.32], 0.13, { m: 'prop', c: o.cover || '#2f5fb0', s: 'mast', d: 1, seg: 8 });
   for (const [e, k] of [[[0, 0.55, l * 0.52], 1], [[0, 0.45, -l * 0.49], 1], [[w * 0.46, 0.4, m], 0.98], [[-w * 0.46, 0.4, m], 0.98]]) cable(out, [0, top + mast * k, m], e, 0, '#7f8fb8', 0.009); // prettier-ignore
   // a rail at the bow, a buoy of cork behind
   for (const s of [-1, 1]) {
@@ -232,7 +238,7 @@ export function ship(out) {
     const top = y + 0.42,
       H = hull(o, l, w, top, { c: C.navy, c2: '#ffc53a', c3: '#9c3a3a', aft: 0.62, aftLift: 0.6, n: 16, bow: 2.0, sheer: 0.55, rake: 0.35, lid: 0, rail: 0.06 }); // prettier-ignore
     // what one feels: the deck, and the raised edge round it with a gap for the plank
-    for (const [z, d, k] of [[0, 0.62, 0.9], [0.38, 0.14, 0.62], [-0.39, 0.16, 0.8]]) o.hardBox([0, (y + BED) / 2, z * l], [w * k, y - BED, d * l], { s: 'deck' }); // prettier-ignore
+    feel(o, H, w, y, { s: 'deck', flat: 1, k: 0.95 });
     for (let i = 0; i < 16; i++) floorOn(o, [[-1, i / 16], [1, i / 16], [1, (i + 1) / 16], [-1, (i + 1) / 16]].map(([s, t]) => { const p = H.P(t, 0, s); return [p[0] * 0.9, p[2] * 0.96]; }), i % 2 ? '#cf9a62' : '#d9a86f', y + 0.004); // prettier-ignore
     for (let i = 0; i < 16; i++)
       for (const s of [-1, 1]) {

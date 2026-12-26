@@ -72,8 +72,18 @@ export const PF = {
   wallC: 0, // seconds left to jump off a wall you have just left
   wallN: 0, // 1 once this wall (wx, wz) has been used up. The ground, or another wall, gives it back
   stuck: 0, // seconds spent inside something solid
-  hold: 0, // number of the edge the hands are on (sim/holds.js), 0 for none
-  holdU: 0, // how far along it, in metres
+  press: 0, // seconds of pushing at something that can be climbed
+  nth: 0, // looking for something to climb goes on from here in the next tick
+  rest: 0, // and after nothing was found it waits for so many ticks
+  from: 0, // how high the feet were when they left the ground
+  bent: 0, // a climb under something low: the head stays down
+  tuck: 0, // a climb: 1 it ends crouched, 2 it only goes up to the edge and then over
+  out: 0, // a climb: how far from the edge the body goes up, in metres
+  cu: 0, // a vault: how far through it the edge comes, 0..1
+  ex: 0, // the edge the hands are on. Before going up and over: where one comes down
+  ey: 0,
+  ez: 0,
+  hold: 0, // 1 while the hands are on an edge
   holdT: 0, // hanging: seconds of pulling away from the wall. Otherwise: seconds until hands take hold again
   // what this player is good at, 1..10 with 6 ordinary (sim/stats.js), and their signature move (sim/signature.js)
   sArm: 6,

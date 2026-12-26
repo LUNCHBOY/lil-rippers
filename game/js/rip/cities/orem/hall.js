@@ -47,7 +47,9 @@ const ceiling = (out, [x0, z0, x1, z1], y, holes, c, o = {}) => {
     flush();
   }
   for (const h of holes) sky(out, h, Y, h[4] ?? 0.5, o);
-  out.hardBox([(x0 + x1) / 2, max(Y(x0), Y(x1)) + 0.21, (z0 + z1) / 2], [x1 - x0, 0.4, z1 - z0], { s: 'house' });
+  // solid along the slope: nobody climbs up into the roof where it is low
+  const a = atan2(Y(x1) - Y(x0), x1 - x0);
+  out.hardBox([(x0 + x1) / 2 - sin(a) * 0.21, (Y(x0) + Y(x1)) / 2 + cos(a) * 0.21, (z0 + z1) / 2], [(x1 - x0) / cos(a), 0.4, z1 - z0], { s: 'house', roll: a }); // prettier-ignore
 };
 /** one opening in the roof: its well, the bars, and snow along its edges */
 const sky = (out, [a, p, b, q], Y, up, o = {}) => {

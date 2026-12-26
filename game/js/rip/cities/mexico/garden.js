@@ -4,6 +4,7 @@ import { HUE, beam, flat, rect, disc, cloth, holdOn, steam, tone, floorOn } from
 import { bush, pot, chair, stool, table, crate, bunch } from '../kit/things.js';
 import { C } from './look.js';
 import { G, KILN } from './plan.js';
+import { crest } from './houses.js';
 const { PI, sin, cos } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   CLAY = '#c4673f',
@@ -95,14 +96,16 @@ export function step(out) {
   out.in(-15.2, y, -4.88, -PI / 2, (o) => {
     o.box([1.085, 0.22, 0.08], [2.1, 0.45, 0.16], { m: 'wall', c: '#f6dcc0', s: 'house', d: 1 });
     o.box([1.085, 0.475, 0.08], [2.1, 0.07, 0.26], W(C.stone));
+    o.in(0, 0, 0.12, 0, (q) => crest(q, 0.06, 2.1, 0.5));
   });
   // along the wall of the green house: its foot is A, t metres back, u metres out
   const L = -Math.atan2(2.41, 4.67);
   out.in(-11.2, y, -4.9, L, (o) => {
     // x runs back to front here: -t
-    o.box([-2.95, 0.5, 0.52], [1.5, 1.0, 1.0], { m: 'wall', c: '#d98a6a', cap: '#e8a88a', s: 'stone' });
-    for (let j = 1; j < 5; j++) beam(o, [-3.7, j * 0.2 - 0.012, 1.02], [-2.2, j * 0.2 + 0.012, 1.026], '#b56f58', { skip: 'zyY' }); // prettier-ignore
-    for (const [x, c] of [[-3.38, HUE.red]]) bush(o, x, 1.0 + pot(o, x, 0.24, { r: 0.13, h: 0.24, y: 1.0, c: '#3f6fc0', s: null }) - 0.88, 0.24, 0.2, { bloom: c }); // prettier-ignore
+    // so high that even a short hop is enough
+    o.box([-2.95, 0.575, 0.52], [1.5, 1.15, 1.0], { m: 'wall', c: '#d98a6a', cap: '#e8a88a', s: 'stone' });
+    for (let j = 1; j < 5; j++) beam(o, [-3.7, j * 0.23 - 0.012, 1.02], [-2.2, j * 0.23 + 0.012, 1.026], '#b56f58', { skip: 'zyY' }); // prettier-ignore
+    for (const [x, c] of [[-3.38, HUE.red]]) bush(o, x, 0.12 + pot(o, x, 0.24, { r: 0.13, h: 0.24, y: 1.15, c: '#3f6fc0', s: null }), 0.24, 0.2, { bloom: c }); // prettier-ignore
     // the house leans over here: the wall as something solid
     o.hardBox([-2.6, 0, -0.32], [5.2, 7, 0.6], { s: 'house' });
     // the edge up there, and a rope of beans that hangs down over it: here somebody goes up and down every day
@@ -125,10 +128,14 @@ export function yard(out) {
     beam(o, [-l / 2, 0, 0], [l / 2, 0.4, 0.03], tone(c, -0.2), { skip: 'zy' });
     o.box([0, 3.03, -0.1], [l + 0.1, 0.09, 0.32], W(C.stone));
     o.hardBox([0, 1.5, -0.15], [l + 0.2, 3, 0.3], { s: 'house' });
+    crest(o, -l / 2, l / 2, 3.07, 1.2);
   }); // prettier-ignore
   wall(X, z0, 0, w, ADOBE);
   wall(x0, (z0 + z1) / 2, PI / 2, z1 - z0, C.mustard);
   wall(x1, (z0 + z1) / 2, -PI / 2, z1 - z0, C.aqua);
+  // on the coral wall one can be between the houses only: to both sides of the yard the fence goes on
+  for (const [a, b] of [[-7, x0], [x1, 7]]) out.in(0, 0, -25.2, 0, (o) => crest(o, a, b, 3.4, 1.1)); // prettier-ignore
+  for (const x of [x0 + 0.04, x1 + 0.04]) out.in(x, 0, z1, -PI / 2, (o) => crest(o, 0, 0.32, 3.4, 1.1));
   // the inside of the coral wall, and its door from behind
   out.in(X, 0, z1, PI, (o) => {
     o.poly(
@@ -271,7 +278,16 @@ function kiln(out) {
       // what is in there right now
       for (const [px, k, r] of [[-0.17, 0, 0.075], [0.03, 2, 0.06], [0.2, 1, 0.08]]) q.lathe([px, 0.57, 0.17], [[r * 0.6, 0], [r, r * 0.9], [r * 0.7, r * (1.6 + k * 0.4)], [0, r * (1.6 + k * 0.4)]], { m: 'glow', c: k ? '#ff7a3e' : '#ffe9b0', s: null, seg: 9 }); // prettier-ignore
     });
-    o.hard({ t: 'cyl', c: o.P(0, 0.85, 0), r: 1.2, h: 0.85 }, { s: 'stone' });
+    // round like the bricks: nobody can stand on it
+    const n = 14, R = [[1.24, 0], [1.2, 0.52], [1.07, 0.9], [0.86, 1.3], [0.56, 1.57], [0.12, 1.72]]; // prettier-ignore
+    const at = R.flatMap(([r, y]) => Array.from({ length: n }, (_, i) => [sin((i / n) * 2 * PI) * r, y, cos((i / n) * 2 * PI) * r])); // prettier-ignore
+    const tri = [];
+    for (let k = 0; k < R.length - 1; k++)
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [k * n + i, k * n + ((i + 1) % n)];
+        tri.push(a, b, b + n, a, b + n, a + n);
+      }
+    o.skin(at, tri, { s: 'stone' });
     o.hard({ t: 'cyl', c: o.P(0, 2.9, -0.15), r: 0.3, h: 1.2 }, { s: 'stone' });
     o.hardBox([0, 0.3, 1.2], [1.1, 0.6, 0.5], { s: 'stone' });
   });

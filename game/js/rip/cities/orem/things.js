@@ -43,8 +43,8 @@ export function pretzel(out, [w, h, d]) {
   for (const s of [-1, 1]) out.span([s > 0 ? b - 0.45 : a - 0.05, 0.96, z0], [s > 0 ? b + 0.05 : a + 0.45, 1.02, z1 - 0.55], W(C.cream)); // prettier-ignore
   for (let i = 0; i < 7; i++) flat(out, rect(a + 0.06 + (i * w) / 7, 0.14, a - 0.06 + ((i + 1) * w) / 7, 0.84), z1 + 0.006, i % 2 ? C.butter : tone(c, 0.3)); // prettier-ignore
   // posts, the roof, the name
-  for (const x of [a + 0.08, b - 0.08]) for (const z of [z0 + 0.08, z1 - 0.08]) out.box([x, 1.65, z], [0.1, 1.3, 0.1], { m: 'wall', c: C.cream, s: 'wood', d: 1 }); // prettier-ignore
-  out.span([a - 0.12, 2.2, z0 - 0.02], [b + 0.12, h, z1 + 0.12], {
+  for (const x of [a + 0.08, b - 0.08]) for (const z of [z0 + 0.08, z1 - 0.08]) out.box([x, h / 2 + 0.45, z], [0.1, h - 1.1, 0.1], { m: 'wall', c: C.cream, s: 'wood', d: 1 }); // prettier-ignore
+  out.span([a - 0.12, h - 0.2, z0 - 0.02], [b + 0.12, h, z1 + 0.12], {
     m: 'wall',
     c: '#c2502f',
     cap: '#e8a060',
@@ -54,7 +54,7 @@ export function pretzel(out, [w, h, d]) {
   holdOn(out, a, b, h, z1 + 0.13);
   for (const s of [-1, 1])
     out.in(s * (b + 0.13), 0, 0, (s * PI) / 2, (q) => holdOn(q, -d / 2 + 0.1, d / 2 - 0.1, h, 0));
-  sign(out, 'pretzel', 0, 1.99, z1 + 0.0, 2.2, { board: '#8f3a2f', t: 0.05, edge: 0.07 });
+  sign(out, 'pretzel', 0, h - 0.41, z1 + 0.0, 2.2, { board: '#8f3a2f', t: 0.05, edge: 0.07 });
   // the big one on the roof turns: it is in life.js. Here the small ones, on hooks in a warm glass box
   lit.box(out, [-0.55, 1.02, z1 - 0.3], [1.1, 0.7, 0.34], '#ffd890', { flat: 1 });
   for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) twist(out, -0.95 + i * 0.27, 1.2 + j * 0.3, z1 - 0.09, 0.2, ['#c9743a', '#b9602f'][(i + j) % 2], { m: 'glow', seg: 5, salt: 0 }); // prettier-ignore
@@ -132,7 +132,12 @@ export function cocoa(out, [w, h, d]) {
       out.poly(s > 0 ? v : v.reverse(), { m: 'thin', c: tone(c, -0.08), s: null, two: 1 });
     }
   }
-  out.hardBox([0, (2.05 + h) / 2, 0], [w + 0.2, h - 2.05, d + 0.2], { s: 'cloth' });
+  // cups and kettles fill it up to the canopy: nobody climbs in under there
+  out.hardBox([0, 1.515, 0], [w, 1.07, d], { s: 'wood' });
+  // lower towards its eaves, as the cloth is
+  const eave = 2.05 + (h - 2.05) * 0.38;
+  out.hardBox([0, (2.05 + eave) / 2, 0], [w + 0.2, eave - 2.05, d + 0.2], { s: 'cloth' });
+  out.hardBox([0, (eave + h) / 2, 0], [w + 0.2, h - eave, (d + 0.2) * 0.5], { s: 'cloth' });
   holdOn(out, a, b, h, z + 0.11);
   // jugs, cups, marshmallows
   for (const x of [-0.65, -0.15]) {

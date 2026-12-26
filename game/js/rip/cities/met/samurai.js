@@ -297,7 +297,7 @@ export function gallery(out) {
     const x = s * 3.47,
       z = -71.66;
     const y = plinth(out, x, 0, z, 2.24, 0.5, 1.6, ink);
-    out.hardBox([x, 1.45, z], [1.35, 2.6, 1.09], { s: 'metal' });
+    out.hardBox([x, 1.55, z], [1.2, 2.1, 0.84], { s: 'metal' });
     out.in(x, y, z, -s * 0.24, (q) =>
       armour(q, s < 0 ? '#ef3940' : '#1775af', s < 0 ? '#ffd474' : '#f88950', s < 0 ? 1 : 2),
     );
@@ -338,7 +338,7 @@ export function gallery(out) {
     W(ink, { seg: 32 }),
   );
   out.hard({ t: 'cyl', c: out.P(0, 0.23, centre), r: 1.39, h: 0.23 }, { s: 'stone' });
-  out.hard({ t: 'cyl', c: out.P(0, 1.47, centre), r: 0.81, h: 1.06 }, { s: 'metal' });
+  out.hard({ t: 'cyl', c: out.P(0, 1.52, centre), r: 0.68, h: 1.06 }, { s: 'metal' });
   pool(out, 0, 0.035, centre, 2.2, 2.2, { a: 0.54, c: '#ff962d' });
   for (let i = 0; i < 24; i++) {
     const a = (i * PI) / 12;

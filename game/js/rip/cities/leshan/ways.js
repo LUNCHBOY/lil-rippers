@@ -66,7 +66,9 @@ function shrine(out, x, y, z, k = 1) {
 export function feet(out) {
   const { x0, x1, z0, z1 } = FEET,
     y = Y.f;
-  out.span([x0 - 0.6, y - 3, -15], [x1 + 0.6, y, z1], { m: 'ground', c: C.flag[1], s: 'stone', skip: 'xXZy' });
+  out.span([x0 - 0.6, y - 3, -15], [x1 + 0.6, y, z1], { m: 'ground', c: C.flag[1], s: null, skip: 'xXZy' });
+  // solid in the niche and before the cliff, not inside the hill
+  for (const [a, b, z] of [[-11.9, 11.9, -15], [x0 - 0.6, -11.9, 7.5], [11.9, x1 + 0.6, 5]]) out.hardBox([(a + b) / 2, y - 1.5, (z + z1) / 2], [b - a, 3, z1 - z], { s: 'stone' }); // prettier-ignore
   // its ends, and behind the blocks of the front the dark of the joints
   out.poly([[x0 - 0.6, y - 3, z1], [x1 + 0.6, y - 3, z1], [x1 + 0.6, y, z1], [x0 - 0.6, y, z1]], { m: 'wall', c: C.joint, s: null });
   out.poly([[x0 - 0.6, y - 3, 6], [x0 - 0.6, y - 3, z1], [x0 - 0.6, y, z1], [x0 - 0.6, y, 6]], { m: 'wall', c: C.step2, s: null });
@@ -163,6 +165,8 @@ export function turns(out) {
     // the wall behind it, up to the flight above, and its parapet over the drop
     const g = k < n - 1 ? floorAt(k + 1) : () => Y.t;
     between(out, xb - 0.4, xa + 0.3, (x) => f(x) - 0.2, g, s0, k + 3, { cuts: [B, A] }); // its foot lies under the steps: no crack over the treads
+    // under the first flight too: the hill, not a way in behind it
+    if (!k) between(out, xb - 0.4, A, () => Y.f - 0.05, f, s1 - 0.02, 2, { cuts: [B] });
     // Stop the sloped collision at the last step. The old continuous slope left a gap below the flat landing cap.
     parapet(out, k ? from : from - 0.4, to, f, s1 - 0.1);
     const end = to + (even ? -land - 0.2 : land + 0.2), top = laneY(k + 1);
@@ -218,7 +222,7 @@ export function tunnel(out) {
       O = [[T.z0 - 0.5, r[0][1]], [T.z0 - 0.5, r[1][1]], [T.z0 - 0.5, r[2][1] + 0.7], [T.z0 - 0.4, top], [T.z0 + 1.4, top], [T.z1 + 0.7, top], [T.z1 + 0.8, r[6][1]], [T.z1 + 0.7, r[7][1]]]; // prettier-ignore
     for (let j = 0; j < P.length - 1; j++) {
       const q = [[x, r[j][1], r[j][2]], [x + s * 0.12, O[j][1], O[j][0]], [x + s * 0.12, O[j + 1][1], O[j + 1][0]], [x, r[j + 1][1], r[j + 1][2]]]; // prettier-ignore
-      out.poly(s > 0 ? q : q.reverse(), { m: 'wall', c: [C.rock[1], C.step2, C.rock[3], C.rock[4]][j % 4], s: null });
+      out.poly(s > 0 ? q : q.reverse(), { m: 'wall', c: [C.rock[1], C.step2, C.rock[3], C.rock[4]][j % 4], s: 'rock' });
     }
     // and solid beside the way: nobody slips in between the rock and the tunnel
     for (const [a, b] of [[T.z0 - 0.55, T.z0 - 0.13], [T.z1 + 0.13, T.z1 + 0.6]]) out.hardBox([x, r[0][1] + 1.8, (a + b) / 2], [0.4, 3.6, b - a], { s: 'rock' });

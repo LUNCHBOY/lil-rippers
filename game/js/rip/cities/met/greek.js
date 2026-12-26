@@ -211,7 +211,7 @@ export function storeThings(out) {
         else for (let j = 0; j < 4; j++) q.rod([x - 0.12 + j * 0.08, v + 0.04, z - 0.24], [x - 0.12 + j * 0.08, v + 0.04, z + 0.24], 0.037, W(['#fff1d6', '#f0dcb8'][j % 2], { seg: 7 })); // prettier-ignore
       }
     });
-    q.hardBox([(x0 + x1) / 2, U + 1.32, 0.33], [x1 - x0, 2.64, 0.64], { s: 'wood' });
+    q.hardBox([(x0 + x1) / 2, U + 1.3, 0.33], [x1 - x0, 2.6, 0.64], { s: 'wood' });
   };
   onWall(out, 'store', 'n', (q) => rack(q, -28.6, -8.4, 1));
   onWall(out, 'store', 's', (q, a, b, X) => { rack(q, X(-22.2), X(-28.6), 2), rack(q, X(-8.4), X(-17.6), 4); });

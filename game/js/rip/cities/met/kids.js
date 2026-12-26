@@ -50,7 +50,7 @@ export function kidsThings(out) {
   // the gate between the two towers, an arch a child walks through
   out.in(-30.2, 0, 15.7, PI / 2, (q) => { const N = 9, L = Array.from({ length: N + 1 }, (_, i) => [cos((i / N) * PI) * 0.62, 1.0 + sin((i / N) * PI) * 0.5]); for (let i = 0; i < N; i++) { const [a, b] = [L[i], L[i + 1]]; q.prism([[a[0], a[1]], [a[0], 1.72], [b[0], 1.72], [b[0], b[1]]], -0.42, 0.42, W(ORA)); } for (const s of [-1, 1]) q.span([s > 0 ? 0.62 : -1.04, 0, -0.42], [s > 0 ? 1.04 : -0.62, 1.72, 0.42], W(ORA, { skip: 'y' })); flat(q, disc(0, 1.6, 0.08, 10), 0.424, CRM); }); // prettier-ignore
   out.hardBox([-30.2, 1.61, 15.7], [0.84, 0.22, 2.08], { s: 'wood' }), out.hardBox([-30.2, 0.8, 14.86], [0.84, 1.6, 0.42], { s: 'wood' }), out.hardBox([-30.2, 0.8, 16.54], [0.84, 1.6, 0.42], { s: 'wood' }); // prettier-ignore
-  for (const [z, c] of [[14.05, RED], [17.35, YEL]]) out.lathe([-30.25, 2.2, z], [[0.62, 0], [0.6, 0.06], [0, 0.85]], W(c, { seg: 14 })), out.rod([-30.25, 3.0, z], [-30.25, 3.5, z], 0.014, W(DEEP, { seg: 5 })), out.poly([[-30.25, 3.5, z], [-30.25, 3.24, z], [-30.25, 3.37, z + 0.42]], W(PNK, { two: 1 })); // prettier-ignore
+  for (const [z, c] of [[14.05, RED], [17.35, YEL]]) out.lathe([-30.25, 2.2, z], [[0.62, 0], [0.6, 0.06], [0, 0.85]], W(c, { seg: 14, s: 'wood' })), out.rod([-30.25, 3.0, z], [-30.25, 3.5, z], 0.014, W(DEEP, { seg: 5 })), out.poly([[-30.25, 3.5, z], [-30.25, 3.24, z], [-30.25, 3.37, z + 0.42]], W(PNK, { two: 1 })); // prettier-ignore
   toy(out, -30.1, 0, 19.7, 1.5, 0.55, 1.2, PNK, ['star', 'flower']), toy(out, -28.5, 0, 20.0, 0.9, 0.5, 0.9, YEL, ['sun', 'fish']); // prettier-ignore
   // small ones, half a tower, lying about
   const D = dice(8);
@@ -136,8 +136,8 @@ export function kidsThings(out) {
   for (let i = 0; i < 13; i++) { const u = -24.2 + i * 0.98; if (u > -13 || u < -24.4) continue; floorOn(out, disc(u, 10.72 + (i % 2 ? 0.16 : -0.16), 0.27, 14), ALL[i % 6], U + 0.005), floorOn(out, disc(u, 10.72 + (i % 2 ? 0.16 : -0.16), 0.18, 12), tone(ALL[i % 6], 0.35), U + 0.009); } // prettier-ignore
   // the pipes stand on a low red box along the east wall
   const [p0, p1] = AT.pipes; // prettier-ignore
-  out.span([-7.62, 0.006, p0 - 0.15], [-7.03, 0.34, p1 + 0.15], W(RED, { skip: 'y', cap: tone(RED, 0.2) })), out.hardBox([-7.32, 0.9, (p0 + p1) / 2], [0.6, 1.8, p1 - p0 + 0.3], { s: 'metal' }); // prettier-ignore
-  for (let i = 0; i < 8; i++) { const z = p0 + 0.2 + (i * (p1 - p0 - 0.4)) / 7, h = 1.9 - i * 0.14; out.lathe([-7.32, 0.34, z], [[0.14, 0], [0.14, h], [0.19, h + 0.09], [0.15, h + 0.09], [0.12, h - 0.1]], W(ALL[i % 6], { seg: 12 })); out.in(-7.32, 0.34, z, -PI / 2, (q) => { flat(q, disc(0, 0.32, 0.07, 10), 0.142, DEEP), flat(q, [[-0.06, 0.4], [0.06, 0.4], [0, 0.5]], 0.142, CRM); }); } // prettier-ignore
+  out.span([-7.62, 0.006, p0 - 0.15], [-7.03, 0.34, p1 + 0.15], W(RED, { skip: 'y', cap: tone(RED, 0.2) })), out.hardBox([-7.32, 0.17, (p0 + p1) / 2], [0.6, 0.34, p1 - p0 + 0.3], { s: 'wood' }); // prettier-ignore
+  for (let i = 0; i < 8; i++) { const z = p0 + 0.2 + (i * (p1 - p0 - 0.4)) / 7, h = 1.9 - i * 0.14; out.lathe([-7.32, 0.34, z], [[0.14, 0], [0.14, h], [0.19, h + 0.09], [0.15, h + 0.09], [0.12, h - 0.1]], W(ALL[i % 6], { seg: 12 })); out.hardBox([-7.32, 0.385 + h / 2, z], [0.6, h + 0.09, (p1 - p0 - 0.4) / 7], { s: 'metal' }); out.in(-7.32, 0.34, z, -PI / 2, (q) => { flat(q, disc(0, 0.32, 0.07, 10), 0.142, DEEP), flat(q, [[-0.06, 0.4], [0.06, 0.4], [0, 0.5]], 0.142, CRM); }); } // prettier-ignore
   void C;
 }
 /** a child's drawing: a sheet with something on it that is nearly a cat */

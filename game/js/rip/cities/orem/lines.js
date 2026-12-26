@@ -91,7 +91,6 @@ export const LINES = {
       ...start,
       [-18.45, -2.55, 0.42, 'jump'],
       [-16.25, -2.55, null, 'jump'],
-      [-15.1, -2.6, 2.28, 'jump'],
       [-13.65, -3.2, 3.42],
       ...finish,
     ],
@@ -99,7 +98,7 @@ export const LINES = {
   // Miss the presents and the mats under the climbing wall give another way up.
   'from end to end by the climbing wall': {
     from: [RUN.from[0], RUN.from[2], 0],
-    by: ['HANG', 'VAULT', 'ROLL'],
+    by: ['MANTLE', 'VAULT', 'ROLL'],
     go: [
       ...start,
       [-19.4, -1.45, 0],
@@ -115,7 +114,7 @@ export const LINES = {
   // from the thick mat of the climbers up to the last hold, half across the footbridge, over its rail, and on into the court
   'over the footbridge': {
     from: [-8.6, 0.6, 0],
-    by: ['HANG', 'VAULT', 'ROLL'],
+    by: ['MANTLE', 'VAULT', 'ROLL'],
     go: [
       [-10.6, 1.6, 0],
       [-11.4, 2.7, 0.41, ['jump', 'up.45', 'up.8']],

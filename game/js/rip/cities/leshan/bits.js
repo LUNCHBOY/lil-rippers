@@ -51,8 +51,21 @@ export function roof(out, y, w, d, h, ridge, o = {}) {
       }
   } else out.lathe([0, y + h - 0.05, 0], [[0.14, 0], [0.2, 0.12], [0.1, 0.24], [0.17, 0.38], [0.02, 0.62]], { m: 'wall', c: C.brass, s: null, seg: 8 }); // prettier-ignore
   if (o.hard === 0) return;
-  const E = [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b], [-r, y + h, 0], [r, y + h, 0]];
-  out.skin(E, [0, 1, 5, 0, 5, 4, 2, 3, 4, 2, 4, 5, ...(g ? [] : [1, 2, 5, 3, 0, 4])], { s: 'tile' });
+  // solid as it is drawn: hollow towards the eaves, its corners raised
+  const U = w > 5 ? [0, 0.06, 0.2, 0.8, 0.94, 1] : [0, 0.14, 0.86, 1],
+    n = o.nv || 3,
+    m = U.length;
+  S.forEach((q, k) => {
+    const I = [];
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < m - 1; i++) {
+        const e = j * m + i;
+        I.push(e, e + 1, e + m + 1);
+        if (k < 2 || j < n - 1) I.push(e, e + m + 1, e + m);
+      }
+    // the short sides end in a point: one triangle each there
+    out.skin(Array.from({ length: (n + 1) * m }, (_, i) => q(U[i % m], floor(i / m) / n)), I, { s: 'tile' });
+  });
 }
 /** a rail along points [[x, y, z], ..]: dark red posts and two bars. o: h, c, step, bars, solid: 0 */
 export function rail(out, pts, o = {}) {

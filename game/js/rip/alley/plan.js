@@ -174,7 +174,7 @@ const CRATE = [2.75, 16.0, 0.8],
   STEPS = [[11.9, 0.6], [[11.95, 1.7, 0], [8.95, 1.72, 2.7], [8.9, 3.2, 2.9], [11.5, 4.9, 2.9]]]; // prettier-ignore
 export const HIDDEN = {
   // the ridge of the house on the right. From the crate over the fish cakes: one jump at its gable and you hang on the roof's edge
-  'alley.roof': { at: [4.5, 6.2, 9.9], r: 1.1, way: { from: [1.6, 0, 16.9], go: [[2.2, 16.4, 0, 'jump'], [...CRATE, 'jump'], [2.9, 14.6, 2.95], [3.7, 13.9, 3.4, 'jump'], [3.75, 11, 5.6], [4.5, 9.9, 6.2]] } }, // prettier-ignore
+  'alley.roof': { at: [4.5, 6.2, 9.9], r: 1.1, way: { from: [1.6, 0, 16.9], go: [[2.2, 16.4, 0], [...CRATE, 'jump'], [2.9, 14.6, 2.95], [3.7, 13.9, 3.4, 'jump'], [3.75, 11, 5.6], [4.5, 9.9, 6.2]] } }, // prettier-ignore
   // over the fish cakes, the long house and the noodles to the deck, down through the yard, along the wall past the cat, up to the bath house
   // Chase the cats along the awnings, over the wall into their garden and
   // up the lantern maker's delivery crate. Finish across the lane on the shed.
@@ -204,9 +204,14 @@ export const HIDDEN = {
   'alley.fish': { at: [-0.95, 0, -8.35], r: 1.2 },
   'alley.shrine': { at: [-0.28, 0, -19.55], r: 1.3 },
 };
-/** the edge of the place, over the roofs: nobody gets past it. Corners from above */
+/**
+ * The edge of the place, over the roofs: nobody gets past it. Corners from above. It never says no by itself: on the ground it lies a little
+ * inside the walls and fences that hold people anyway, and on the roofs a step before the rails in map.js. Whoever moves one moves the other
+ */
 export const EDGE = [
-  [-7.4, 20.8], [-7.4, 10.98], [-16.03, 10.98], [-16.03, -10.89], [-1.7, -10.89], [-1.7, -21.6], [13, -21.6], [13, 1.9], [12.5, 1.9], [12.5, 5.9], [11.9, 6.5],
-  [6.7, 6.5], [6.7, 20.8],
+  [-6.45, 25.07], [-6.45, 11.1], [-16.2, 11.1], [-16.2, -11.1], [-1.95, -11.1], [-1.95, -18.9], [-1.24, -18.9], [-1.24, -20.6], [-0.5, -20.6],
+  [-0.5, -27.05], [7.9, -27.05], [7.9, -21.38], [14.45, -21.38], [14.45, -6.45], [16.5, -6.45], [16.5, -0.2], [12.3, -0.2], [12.3, 1.95],
+  [12.03, 1.95], [12.03, 6.02], [7.4, 6.02], [7.75, 6.75], [6.35, 7.72], [6.35, 12.75], [7.6, 12.75], [7.6, 25.07],
+  [3.06, 25.07], [3.06, 24.2], [-2.46, 24.2], [-2.46, 25.07],
 ]; // prettier-ignore
 export { dice, round };

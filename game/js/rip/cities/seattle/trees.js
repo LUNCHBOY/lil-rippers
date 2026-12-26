@@ -133,7 +133,9 @@ export function trunk(out, x, z, r, h, o = {}) {
   }
   if (o.solid !== 0) {
     const [bx, , bz] = at(1.5);
-    out.hard({ t: 'cyl', c: out.P(bx, y0 + 4, bz), r: r * 1.1, h: 4 }, { s: 'bark' });
+    // higher than the platform of the cedar: else one jumps from there into the top of a trunk
+    const up = max(4, min(8, h * 0.36));
+    out.hard({ t: 'cyl', c: out.P(bx, y0 + up, bz), r: r * 1.1, h: up }, { s: 'bark' });
     // The largest hemlocks flare out at the bottom of the trunk.
     if (o.kind === 'hemlock' && r > .82)
       out.hard({ t: 'cyl', c: out.P(x, y0 + .86, z), r: r * 1.24, h: .86 }, { s: 'bark' });

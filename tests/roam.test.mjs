@@ -28,10 +28,10 @@ const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${
   const p = { x: SPAWN.x, z: SPAWN.z };
   assert.ok(inside(EDGE, p));
   assert.deepEqual(p, { x: SPAWN.x, z: SPAWN.z }, 'inside nothing is moved');
-  const o = { x: 8, z: 12 };
+  const o = { x: 9, z: 18 };
   assert.ok(!inside(EDGE, o));
-  near(o.x, 6.7, 1e-6);
-  near(o.z, 12, 1e-6);
+  near(o.x, 7.6, 1e-6);
+  near(o.z, 18, 1e-6);
   for (const [k, d] of Object.entries(DOORS)) {
     const s = before(d);
     assert.ok(inside(EDGE, { x: s.x, z: s.z }), `in front of ${k} is inside`);

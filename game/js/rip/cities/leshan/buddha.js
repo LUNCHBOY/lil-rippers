@@ -276,7 +276,10 @@ function hand(out, s) {
   grid(out, back, 18, 8, { c: col, flip: 1 });
   solid(out, back, even(12), [0, 0.35, 0.7, 1]);
   // the fingers, close together
-  out.hardBox([s * X - s * 0.05, top + 0.2 - 2.0, 0.6], [3.95, 4.2, 1.15], { s: 'rock' });
+  // over the knuckles and down in front of them
+  const F0 = [[0.03, 0.3], [0.7, 0.3], [1.02, -0.2], [1.2, -0.95], [1.12, -3.8], [0.03, -3.8]].map(([z, y]) => [top + y, z]),
+    V0 = [-1.97, 1.97].flatMap((x) => F0.map(([y, z]) => [s * X - s * 0.05 + x, y, z]));
+  out.skin(V0, [0, 1, 2, 3, 4].flatMap((i) => [i, i + 1, i + 7, i, i + 7, i + 6]).concat([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 6, 7, 8, 6, 8, 9, 6, 9, 10, 6, 10, 11]), { s: 'rock' }); // prettier-ignore
   // four fingers, each a little different in length, and the thumb on the inside
   const L = [4.2, 4.75, 4.5, 3.7];
   for (let i = 0; i < 4; i++) {
@@ -298,6 +301,7 @@ function hand(out, s) {
     }, 10, 18, { c: (u, v, p) => (v > 0.84 && abs(u - 0.5) < 0.16 ? C.skin2 : col(u, v, p)), flip: 1 }); // prettier-ignore
   }
   const tx = s * (X - 1.85);
+  out.hardBox([tx - s * 0.36, top - 0.3, -0.8], [0.96, 1.0, 2.9], { s: 'rock', pitch: 0.26 });
   grid(out, (u, v) => {
     const a = (u - 0.5) * 2 * PI, k = 0.56 * (1 - 0.2 * v) * max(0.03, v > 0.85 ? sqrt(max(0, 1 - ((v - 0.85) / 0.15) ** 2)) : 1); // prettier-ignore
     return [tx - s * (0.55 * sin(v * 1.6)) + sin(a) * k, top - 0.05 - v * v * 0.8 + cos(a) * k, -2.3 + v * 3.0];
@@ -311,12 +315,13 @@ function foot(out, s) {
   const instep = (u, v) => { const a = (u - 0.5) * PI, [x, y] = [sin(a) * (2.1 + 0.4 * v), max(0, cos(a)) ** 0.6 * len(v)]; return [s * X + x, y0 + y, -0.6 + v * 3.7]; }; // prettier-ignore
   grid(out, instep, 14, 8, { c: (u, v, p) => (noise(p[0], p[2], 14) > 0.72 ? C.robe2 : C.hand), flip: 1 });
   solid(out, instep, [0, 0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94, 1], even(5));
-  out.hardBox([s * X + 0.02, y0 + 0.45, 3.45], [4.7, 0.94, 1.1], { s: 'rock' });
+  out.hardBox([s * X + 0.02, y0 + 0.45, 3.2], [4.7, 0.94, 0.6], { s: 'rock' });
   for (let i = 0; i < 5; i++) {
     const r = [0.66, 0.52, 0.49, 0.46, 0.42][i],
       x = s * (X - 1.86 + [0, 1.13, 2.08, 2.97, 3.78][i]),
       z = 3.0 - [0, 0.02, 0.1, 0.26, 0.5][i];
     grid(out, (u, v) => { const a = (u - 0.5) * 2 * PI, t = v * PI * 0.5, k = v < 0.45 ? 1 : cos(((v - 0.45) / 0.55) * PI * 0.5) ** 0.7; return [x + sin(a) * r * max(0.04, k), y0 + r * 0.86 + cos(a) * r * 0.92 * max(0.04, k), z + sin(t) * 1.0]; }, 9, 8, { c: C.hand, flip: 1 }); // prettier-ignore
+    out.hardBox([x, y0 + r * 0.86, z + 0.35], [r * 2.2, r * 1.76, 1.1], { s: 'rock' });
     // the nail
     out.poly([[-0.5, 0.42, 0.72], [0.5, 0.42, 0.72], [0.42, 0.78, 0.5], [-0.42, 0.78, 0.5]].map(([a, b, c]) => [x + a * r, y0 + r * 0.86 + b * r * 1.12, z + 0.33 + c * 0.85]), { m: 'mark', c: C.skin2, s: null }); // prettier-ignore
   }
@@ -331,14 +336,14 @@ function lotus(out, s) {
     n1 = 16, P = [], I = []; // prettier-ignore
   for (let i = 0; i <= n1; i++) {
     const t = (i / n1 - 0.5) * PI * 1.4;
-    P.push(at(t, 0, low(t) - 0.04), at(t, 1.72, low(t) - 0.04), at(t, 1.72, 0.12), at(t, B + 0.02, 0.3), at(t, B + 0.02, -1.2));
+    P.push(at(t, 0, low(t) - 0.04), at(t, 1.72, low(t) - 0.04), at(t, 1.72, 0.14), at(t, B + 0.02, 0.14), at(t, B + 0.02, -3.4));
     if (i) for (let k = 0; k < 4; k++) { const p = i * 5 + k; I.push(p - 5, p, p + 1, p - 5, p + 1, p - 4); } // prettier-ignore
   }
   out.skin(P, I, { s: 'rock' });
   // moss lies where the lower petals meet the upper ones
   grid(out, (u, v) => { const t = (u - 0.5) * PI * 1.36; return at(t, 1.7, 0.1 + (low(t) - 0.13) * v); }, 26, 1, { c: (u) => (hash(floor(u * 26), 4) < 0.6 ? C.moss : C.moss2) }); // prettier-ignore
   // its upper side
-  grid(out, (u, v) => { const p = at((u - 0.5) * PI * 1.36, B, -0.25); return [s * X + (p[0] - s * X) * v, F + B + 0.02, Z + (p[2] - Z) * v]; }, 20, 2, { c: C.moss, flip: 1 }); // prettier-ignore
+  grid(out, (u, v) => { const p = at((u - 0.5) * PI * 1.36, B, 0.12); return [s * X + (p[0] - s * X) * v, F + B + 0.02, Z + (p[2] - Z) * v]; }, 20, 2, { c: C.moss, flip: 1 }); // prettier-ignore
   for (const [y0, h, r, c, off] of [[0.0, 1.75, 0.16, 0, 0], [1.35, 1.8, 0.3, 1, 0.5]])
     for (let i = 0; i < n; i++) {
       const a = ((i + off) / n - 0.5) * PI * 1.36 * (n / (n - 0.2)),
@@ -435,7 +440,7 @@ function rock(out) {
   for (const s of [-1, 1]) {
     const side = (u, v) => { const x = s * 10.2 + (u - 0.5) * 4.2, z = -11.4 + v * 7.2; return [x, behind(x, z), z]; }; // prettier-ignore
     grid(out, side, 5, 8, { c, flip: 1 });
-    solid(out, side, [0, 1], even(4));
+    solid(out, side, even(5), even(4));
     const f = crag(out, s < 0 ? [[-12.6, -5.0], [-11.1, -4.22], [-8.4, -4.1]] : [[8.4, -4.1], [12.6, -4.3]], { y0: F - 0.2, y1: 19.12, seed: 40 + s, amp: 0.5, w: 1.1, ends: 0.6, moss: 1 }); // prettier-ignore
     for (const [u, y, r] of [[1.0, 4.2, 0.7], [2.2, 8.2, 0.9], [2.9, 3.0, 0.6], [1.6, 15.0, 0.6]]) { const [x, h, z, nx, nz] = f.at(u, y, 0.4); fern(out, x, h, z, r, { nx, nz, seed: u + s, n: 6 }); } // prettier-ignore
     for (const [x, z, r] of [[11.0, -5.2, 0.5], [10.9, -9.8, 0.7]]) fern(out, s * x, behind(x, z), z, r, { seed: x + s });
@@ -460,7 +465,7 @@ export function buddha(out) {
   solid(out, lap, even(4), [0, 0.2, 1]);
   for (const s of [-1, 1]) arm(out, s), leg(out, s), hand(out, s), foot(out, s), lotus(out, s);
   // under the legs, behind the petals: rock
-  for (const s of [-1, 1]) out.hardBox([s * KNEE.x, F + B / 2, -2.8], [7.5, B + 0.04, 12.4], { s: 'rock' });
+  for (const s of [-1, 1]) out.hardBox([s * KNEE.x, F + B / 2, -3.5], [7.5, B + 0.04, 11], { s: 'rock' });
   for (const [[S, from], o] of WAY) {
     ledge(out, S, from, o);
     if (o.kind !== 'hair') continue;

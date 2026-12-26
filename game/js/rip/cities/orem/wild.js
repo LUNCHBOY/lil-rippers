@@ -211,7 +211,7 @@ export function store(out, [w, h], id = 'store') {
   const o = STORES[id],
     a = w / 2,
     D = 2.55,
-    t = 2.95,
+    t = 3.2, // the little roof over it is out of reach
     d = 2.6,
     wood = o.wood,
     wide = a > 7.5, // room for a second window on each side
@@ -271,7 +271,7 @@ export function store(out, [w, h], id = 'store') {
   out.span([-D - 0.3, t - 0.04, -0.02], [D + 0.3, t + 0.2, 0.42], W(C.timber, { skip: 'z' }));
   for (let j = 0; j < 3; j++) for (let i = 0; i < 16; i++) { const l = (2 * D + 0.8) / 16, x = -D - 0.4 + i * l + (j % 2) * l * 0.5, last = j % 2 && i === 15 ? l * 0.5 : 0, [y0, z0, y1, z1] = [t + 0.16 + j * 0.13, 0.62 - j * 0.2, t + 0.32 + j * 0.13, 0.36 - j * 0.2]; face(out, [[x + 0.01, y0, z0], [x + l - 0.01 - last, y0, z0], [x + l - 0.01 - last, y1, z1], [x + 0.01, y1, z1]], [x, 99, 99], o.tiles[(i * 2 + j) % 3], { two: 1 }); } // prettier-ignore
   for (const [y, z0, z1] of [[t + 0.42, 0, 0.3], [t + 0.24, 0.3, 0.6]]) out.hardBox([0, (t + y) / 2, (z0 + z1) / 2], [2 * D + 0.8, y - t, z1 - z0], { s: 'roof' }); // prettier-ignore
-  if (id === 'store2') return sittingRoom(out, w, t);
+  if (id === 'store2') return sittingRoom(out, w, t, h);
   // inside: warm, deep, and far more than one came for
   out.in(0, 0, -0.05, 0, (q) => inside(q, -D - 0.012, D + 0.012, t, d, o.light, { floor: '#8a5248' }));
   lit.flat(out, rect(-D, 2.5, D, t), -d - 0.03, '#a86a58');
@@ -387,7 +387,9 @@ export function tree(out) {
       );
       if (!j) face(out, [[0, H0 + 0.3, 0], L[i], L[e]], [0, -9, 0], '#8f3a44');
     }
-  out.hard({ t: 'cyl', c: out.P(0, H0 + 0.35, 0), r: 1.5, h: 0.35 }, { s: 'roof' });
+  // solid as it is drawn, but for its brim, under which one walks: too steep to stand on
+  const S = [[1.5, 0, 0], [1.5, 0.42, 0.03], [0.5, 1.9, 0.25], H1[4]].map(([r, v, dx]) => Array.from({ length: 10 }, (_, i) => [dx + cos((i / 10) * 2 * PI) * r, H0 + v, sin((i / 10) * 2 * PI) * r])); // prettier-ignore
+  out.skin([...S.flat(), [0, H0, 0]], S.slice(1).flatMap((_, j) => S[0].flatMap((_, i) => { const [a, b, c, d] = [j * 10 + i, j * 10 + ((i + 1) % 10), j * 10 + 10 + ((i + 1) % 10), j * 10 + 10 + i]; return [a, c, b, a, d, c]; })).concat(S[0].flatMap((_, i) => [S.length * 10, i, (i + 1) % 10])), { s: 'roof' }); // prettier-ignore
   // a chimney of tin that leans
   out.rod([-0.85, H0 + 0.6, 0.45], [-0.98, H0 + 1.75, 0.52], 0.12, W('#8f9abb', { seg: 8 }));
   out.lathe(

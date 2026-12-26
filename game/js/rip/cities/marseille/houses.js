@@ -40,10 +40,12 @@ export function tiled(out, w, h, d, o = {}) {
   out.poly([[x, h - 0.1, b], [-x, h - 0.1, b], E[3], E[2]], W(tone(c, -0.1)));
   beam(out, [-x + 0.05, h - 0.1, f - 0.02], [x - 0.05, h + 0.12, f], tone(c, -0.2), { skip: 'zxX' });
   out.skin(E, [0, 1, 2, 0, 2, 3], { s: 'tiles' });
+  // its two ends are walls: from a lower roof beside it one climbs up there
+  for (const s of [-1, 1]) out.skin([[s * x, h - 0.1, b], [s * x, h - 0.1, f], E[s < 0 ? 0 : 1], E[s < 0 ? 3 : 2]], s < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], { s: 'tiles' }); // prettier-ignore
 }
 /** a chimney of plaster with a tile on it */
 const chimney = (out, x, y, z, c = C.cream) => {
-  beam(out, [x - 0.28, y, z - 0.22], [x + 0.28, y + 1.0, z + 0.22], c);
+  beam(out, [x - 0.28, y, z - 0.22], [x + 0.28, y + 1.0, z + 0.22], c, { s: 'house', d: 1 });
   out.poly([[x - 0.34, y + 1.0, z + 0.26], [x + 0.34, y + 1.0, z + 0.26], [x + 0.34, y + 1.28, z], [x - 0.34, y + 1.28, z]], W(C.tile, { two: 1 })), out.poly([[x + 0.34, y + 1.0, z - 0.26], [x - 0.34, y + 1.0, z - 0.26], [x - 0.34, y + 1.28, z], [x + 0.34, y + 1.28, z]], W(C.tile2, { two: 1 })); // prettier-ignore
 };
 /** plants in a trough or in old tins on a sill */
@@ -390,7 +392,7 @@ export function hall(out, [w, h, d]) {
   const a = w / 2, y = h + 1.35, k = 0.9; // prettier-ignore
   for (const [p, c] of [[[[-a, h, 0], [a, h, 0], [a - k, y, -k], [-a + k, y, -k]], C.slate], [[[a, h, -d], [-a, h, -d], [-a + k, y, -d + k], [a - k, y, -d + k]], tone(C.slate, -0.1)], [[[a, h, 0], [a, h, -d], [a - k, y, -d + k], [a - k, y, -k]], tone(C.slate, -0.05)], [[[-a, h, -d], [-a, h, 0], [-a + k, y, -k], [-a + k, y, -d + k]], tone(C.slate, 0.06)], [[[-a + k, y, -k], [a - k, y, -k], [a - k, y, -d + k], [-a + k, y, -d + k]], tone(C.slate, 0.2)]]) out.poly(p, { m: 'wall', c, s: 'tiles' }); // prettier-ignore
   for (const x of [-1.6, 1.6])
-    beam(out, [x - 0.35, h + 0.7, -3.2], [x + 0.35, h + 2.4, -2.7], P),
+    beam(out, [x - 0.35, h + 0.7, -3.2], [x + 0.35, h + 2.4, -2.7], P, { s: 'house', d: 1 }),
       beam(out, [x - 0.42, h + 2.4, -3.27], [x + 0.42, h + 2.52, -2.63], S);
   // two flags on the balcony: of the country, and of the town
   for (const [x, cs] of [

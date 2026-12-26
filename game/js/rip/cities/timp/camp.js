@@ -62,7 +62,10 @@ export function ranger(out) {
   out.ball([0.0, 1.72, z + 0.7], 0.09, { m: 'glow', c: '#fff0bf', s: null, seg: 10, rings: 7 });
   out.rod([0, 1.8, z + 0.7], [0, 2.5, z + 0.7], 0.008, T('#4a2a42', { seg: 4 }));
   pool(out, 0, 0.02, 0.7, 1.1, 0.8, { a: 0.34 });
-  out.hardBox([0, 1.1, -d / 2 - 0.05], [w * 2, 2.2, d], { s: 'cloth' });
+  // solid as it is drawn: walls, and a roof with two sides
+  out.hardBox([0, h / 2 - 0.05, -d / 2 - 0.05], [w * 2, h - 0.1, d], { s: 'cloth' });
+  const R = [[-w - e, h - 0.12, 0], [w + e, h - 0.12, 0], [0, r, 0], [-w - e, h - 0.12, -d], [w + e, h - 0.12, -d], [0, r, -d]]; // prettier-ignore
+  out.skin(R, [0, 1, 2, 4, 3, 5, 1, 4, 5, 1, 5, 2, 3, 0, 2, 3, 2, 5, 0, 3, 4, 0, 4, 1], { s: 'cloth' }); // prettier-ignore
   sign(out, 'ranger', 0, 2.14, 0.14, 0.95, { board: DARK, t: 0.03, edge: 0.02 });
   // before the door: her boots, in a row, and a mat
   for (const x of [0.95, 1.12]) out.box([x, 0.06, 0.34], [0.1, 0.12, 0.27], W('#7a4430')), out.box([x, 0.18, 0.276], [0.092, 0.16, 0.13], W('#8f5236')); // prettier-ignore
@@ -242,7 +245,8 @@ const abs2 = (v) => v * v * 4;
 export function around(out) {
   // wood for tonight, a stump and the axe in it
   for (let j = 0; j < 4; j++) for (let i = 0; i < 6 - j; i++) out.in(28.6 + i * 0.27 + j * 0.135, 0.13 + j * 0.23, 16.9, 0, (q) => { const c = ['#9a6a4c', '#86583f', '#ab7852'][(i + j * 2) % 3]; q.rod([0, 0, 0], [0, 0, -0.8], 0.13, W(c, { seg: 7, open: 1 })); q.poly(disc(0, 0, 0.13, 7).map(([x, y]) => [x, y, 0]), W('#e9bd85')); flat(q, disc(0.01, 0.01, 0.06, 6), 0.004, '#c98f58'); }); // prettier-ignore
-  out.hardBox([29.3, 0.45, 16.5], [1.8, 0.9, 0.85], { s: 'log' });
+  out.hardBox([29.28, 0.24, 16.5], [1.62, 0.48, 0.82], { s: 'log' });
+  out.hardBox([29.28, 0.7, 16.5], [0.9, 0.48, 0.82], { s: 'log' });
   out.lathe([31.6, 0, 16.6], [[0.3, 0], [0.26, 0.1], [0.25, 0.46], [0.24, 0.48, '#e9bd85'], [0, 0.48, '#e9bd85']], { m: 'wall', c: '#8a5a42', s: 'log', seg: 10 }); // prettier-ignore
   out.rod([31.62, 0.52, 16.6], [31.98, 1.02, 16.72], 0.02, W('#c98a4c', { seg: 5 }));
   out.box([31.63, 0.55, 16.6], [0.2, 0.09, 0.03], { m: 'metal', c: '#b9b6cc', s: null, roll: 0.9 });

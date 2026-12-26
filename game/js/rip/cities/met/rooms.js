@@ -160,6 +160,8 @@ export function knights(out) {
     hold(out, [s * (r.x1 - LEDGE), r.z0 + 2], [s * (r.x1 - LEDGE), r.z1 - LOGGIA - 0.3], U, (-s * PI) / 2);
   }
   for (const z of [r.z0, r.z1]) face(out, [[r.x0 - T + 0.2, r.h, z], [r.x1 + T - 0.2, r.h, z], [0, top, z]], eye, tone(C.knights, -0.1)); // prettier-ignore
+  // as firm as the wall below: from the beams nobody leaps out through it
+  for (const z of [r.z0 - T / 2, r.z1 + T / 2]) out.hardBox([0, (r.h + top) / 2, z], [r.x1 - r.x0, top - r.h, T], { s: 'stone' }); // prettier-ignore
   out.span([r.x0, U - SLAB, r.z0], [r.x1, U, r.z0 + LEDGE], {
     m: 'wall',
     c: C.knights2,

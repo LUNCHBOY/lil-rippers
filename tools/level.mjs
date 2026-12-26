@@ -9,8 +9,7 @@
 //   FIGHT    two surfaces of different colours in the same plane, both looking the same way: they flicker
 //   PINCH    somebody got stuck: held a direction for long and did not get out of a small spot
 // Numbers behind a line: how often, and where (x y z). tools/scenes/level-look.mjs takes a picture of any of them. Exits with 1 when there is a FALL, a HOLE, a FLOOR or a FIGHT.
-import { Physics } from '../game/js/physics.js';
-import { make, placeOf } from '../game/js/map/core.js';
+import { level, drawnOf, Solid } from './place.mjs';
 import { pack, BTN } from '../game/js/sim/input.js';
 import { TICK } from '../game/js/sim/sim.js';
 import { simOf } from '../game/js/rip/roam/sim.js';
@@ -22,119 +21,10 @@ const { abs, min, max, hypot, floor, round, sin, cos, PI } = Math,
   SECS = +process.argv[4] || 50,
   MORE = process.argv.includes('more=1'),
   T0 = Date.now();
-// ---------- the level
-async function level() {
-  if (id === 'home') {
-    const R = await import('../game/js/rip/home/rooms.js'), P = await import('../game/js/rip/home/plan.js'), { garden } = await import('../game/js/rip/home/garden.js'), { rooms, col, more } = R.furnish(); // prettier-ignore
-    const outs = [];
-    for (const [r, q] of Object.entries(rooms)) for (const o of [q.shell, ...q.things]) outs.push([`${r}/${o === q.shell ? 'shell' : o.item.id}`, o]); // prettier-ignore
-    outs.push(['garden', garden()]);
-    return { outs, indoor: true, place: { name: 'home', surf: R.SURF, col, more, dyn: [], edge: P.EDGE, spawn: R.SPAWN, low: -2 }, starts: [...R.STANDS, ...R.PATHS.points.map(([x, y, z]) => ({ x, y, z }))] }; // prettier-ignore
-  }
-  let doc, C, surf;
-  if (id === 'alley') {
-    const M = await import('../game/js/rip/alley/map.js'), P = await import('../game/js/rip/alley/plan.js');
-    (doc = M.DOC), (C = { edge: P.EDGE, spawn: P.SPAWN, stands: P.STANDS, paths: P.PATHS });
-  } else {
-    C = (await import(`../game/js/rip/cities/${id}/map.js`)).CITY;
-    doc = (await import('../game/js/rip/cities/kit/doc.js')).docOf(C);
-  }
-  const made = doc.items.map(make), place = placeOf(doc, made); // prettier-ignore
-  place.holds = made.flatMap((o) => o.holds || []);
-  Object.assign(place, { spawn: C.spawn, edge: C.edge, low: C.low, flow: C.flow });
-  if (surf) place.surf = surf;
-  const outs = made.map((o) => [o.item.id, o]);
-  // the caves are drawn by cavelight.js, not with the rest of the mountain
-  if (id === 'timp') {
-    const { shapes } = await import('../game/js/rip/cities/timp/cavern.js'),
-      it = shapes();
-    let r;
-    while (!(r = it.next()).done);
-    r.value.forEach((b, k) => outs.push(['cave ' + k, { geo: { 'near|cave': { p: b.p, n: b.n, c: b.p.map(() => 0.5), i: b.i } } }]));
-  }
-  if (id === 'malibu') {
-    // the sand and the sea are one sheet of their own (sea.js, needs a page)
-    const { sandAt } = await import('../game/js/rip/cities/malibu/ground.js'), g = { p: [], n: [], c: [], i: [] }; // prettier-ignore
-    for (let x = -80; x < 80; x += 1) for (let z = -90; z < 24; z += 1) {
-      const a = g.p.length / 3, y = (u, v) => max(sandAt(u, v), -0.6); // prettier-ignore
-      for (const [u, v] of [[x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z]]) g.p.push(u, y(u, v), v), g.c.push(0.9, 0.8, 0.6); // prettier-ignore
-      g.i.push(a, a + 1, a + 2, a, a + 2, a + 3);
-    } // prettier-ignore
-    for (const [a, b, c, d] of [[-900, 80, -900, 24], [80, 900, -900, 24], [-80, 80, -900, -90]]) {
-      const n = g.p.length / 3; // the sea, as far as one can see
-      for (const [u, v] of [[a, c], [a, d], [b, d], [b, c]]) g.p.push(u, -0.6, v), g.c.push(0.3, 0.6, 0.7); // prettier-ignore
-      g.i.push(n, n + 1, n + 2, n, n + 2, n + 3);
-    } // prettier-ignore
-    outs.push(['sand', { geo: { 'near|sand': g } }]);
-  }
-  return { outs, indoor: false, place, starts: [C.spawn, ...(C.stands || []), ...(C.paths?.points || []).map(([x, y, z]) => ({ x, y, z }))] }; // prettier-ignore
-}
-const { outs, indoor, place, starts } = await level(),
-  phys = new Physics(place, []);
-// ---------- what is drawn: triangles, and a tree over them to look along a ray quickly
-const NOT = /beam|veil|flame|shade|dust|steam/, // light: nothing one could take for a wall
-  TWO = /cloth|leaf|pane|glass/; // seen from both sides, or clear
-const tri = [], of = [], col = [], both = [], key = []; // prettier-ignore
-for (const [name, o] of outs)
-  for (const [k, g] of Object.entries(o.geo)) {
-    if (NOT.test(k)) continue;
-    for (let i = 0; i < g.i.length; i += 3) {
-      const a = g.i[i] * 3, b = g.i[i + 1] * 3, c = g.i[i + 2] * 3, p = g.p; // prettier-ignore
-      tri.push(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]);
-      of.push(name);
-      key.push(k);
-      col.push(g.c?.length ? [g.c[a], g.c[a + 1], g.c[a + 2]] : [k.length, 9, 9]);
-      both.push(TWO.test(k) ? 1 : 0);
-    }
-  }
-const N = of.length, V = Float64Array.from(tri), nor = new Float64Array(N * 3), area = new Float64Array(N); // prettier-ignore
-for (let t = 0; t < N; t++) {
-  const q = t * 9, ux = V[q + 3] - V[q], uy = V[q + 4] - V[q + 1], uz = V[q + 5] - V[q + 2], vx = V[q + 6] - V[q], vy = V[q + 7] - V[q + 1], vz = V[q + 8] - V[q + 2]; // prettier-ignore
-  const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z) || 1e-12;
-  nor.set([x / l, y / l, z / l], t * 3);
-  area[t] = l / 2;
-}
-const order = Int32Array.from({ length: N }, (_, i) => i), boxes = [], kids = []; // prettier-ignore
-(function build(a, b) {
-  const n = boxes.length, B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; // prettier-ignore
-  boxes.push(B);
-  kids.push(null);
-  for (let i = a; i < b; i++) for (let q = order[i] * 9, e = 0; e < 9; e++) (B[e % 3] = min(B[e % 3], V[q + e])), (B[3 + (e % 3)] = max(B[3 + (e % 3)], V[q + e])); // prettier-ignore
-  if (b - a <= 6) return (kids[n] = [-1, a, b]), n;
-  const s = [B[3] - B[0], B[4] - B[1], B[5] - B[2]], x = s.indexOf(max(...s)), m = (a + b) >> 1; // prettier-ignore
-  order.subarray(a, b).sort((p, q) => V[p * 9 + x] + V[p * 9 + 3 + x] + V[p * 9 + 6 + x] - V[q * 9 + x] - V[q * 9 + 3 + x] - V[q * 9 + 6 + x]);
-  const l = build(a, m), r = build(m, b); // prettier-ignore
-  kids[n] = [l, r];
-  return n;
-})(0, N);
-const hit = { d: 0, t: -1 };
-/** the first thing seen along a ray. backs: count the backs of walls too */
-function look(ox, oy, oz, dx, dy, dz, far = 1e4, backs = false) {
-  hit.d = far;
-  hit.t = -1;
-  const st = [0], ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; // prettier-ignore
-  while (st.length) {
-    const n = st.pop(), B = boxes[n]; // prettier-ignore
-    const a = (B[0] - ox) * ix, b = (B[3] - ox) * ix, c = (B[1] - oy) * iy, d = (B[4] - oy) * iy, e = (B[2] - oz) * iz, f = (B[5] - oz) * iz; // prettier-ignore
-    if (min(max(a, b), max(c, d), max(e, f), hit.d) < max(min(a, b), min(c, d), min(e, f), 0)) continue;
-    const k = kids[n];
-    if (k[0] >= 0) { st.push(k[0], k[1]); continue; } // prettier-ignore
-    for (let i = k[1]; i < k[2]; i++) {
-      const t = order[i], q = t * 9, face = nor[t * 3] * dx + nor[t * 3 + 1] * dy + nor[t * 3 + 2] * dz; // prettier-ignore
-      if (abs(face) < 1e-9 || (face > 0 && !backs && !both[t])) continue;
-      const s = ((V[q] - ox) * nor[t * 3] + (V[q + 1] - oy) * nor[t * 3 + 1] + (V[q + 2] - oz) * nor[t * 3 + 2]) / face;
-      if (s < 1e-4 || s >= hit.d) continue;
-      const x = ox + dx * s, y = oy + dy * s, z = oz + dz * s; // prettier-ignore
-      let ok = true;
-      for (let w = 0; w < 3 && ok; w++) {
-        const p = q + w * 3, r = q + ((w + 1) % 3) * 3, ex = V[r] - V[p], ey = V[r + 1] - V[p + 1], ez = V[r + 2] - V[p + 2], gx = x - V[p], gy = y - V[p + 1], gz = z - V[p + 2]; // prettier-ignore
-        ok = (ey * gz - ez * gy) * nor[t * 3] + (ez * gx - ex * gz) * nor[t * 3 + 1] + (ex * gy - ey * gx) * nor[t * 3 + 2] >= -1e-7;
-      }
-      if (ok) (hit.d = s), (hit.t = t);
-    }
-  }
-  return hit;
-}
+// ---------- the level, and what is drawn of it: place.mjs, shared with climbs.mjs
+const { outs, indoor, place, starts } = await level(id),
+  phys = new Solid(place, []),
+  { N, V, nor, area, of, col, key, look, hit } = drawnOf(outs, { limbs: false });
 // ---------- what is found, the same thing in the same corner only once
 const found = new Map();
 let fails = 0;
@@ -181,6 +71,11 @@ const cells = new Map();
     }
     phys.movers.length = 0;
   }
+}
+// and every stand and path of the place, wherever they went: a pier over there is not left out by chance
+for (const s of starts) {
+  const y = phys.ground(s.x, (s.y || 0) + 1, s.z, 0, 'crew'), k = `${round(s.x / 0.3)} ${round(y / 0.4)} ${round(s.z / 0.3)}`; // prettier-ignore
+  if (!cells.has(k)) cells.set(k, [s.x, y, s.z]);
 }
 // ---------- from everywhere they stood
 const spots = [...cells.values()];

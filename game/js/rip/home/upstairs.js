@@ -492,6 +492,8 @@ export function craft(put, r) {
       o.lathe([x, -1.12, 0], [[0, 0.012], [0.155, 0.012]], { m: 'glow', s: null, c: '#fff0b8', seg: 20, two: 1 });
       o.ball([x, -1.115, 0], 0.05, { m: 'glow', s: null, c: '#fffbe6', seg: 10, rings: 7 });
     }
+    // solid up to the ceiling: on the table one ducks under it
+    hard(o, [-0.6, -1.11, -0.17], [0.6, 0, 0.17]);
   }, [3.35, r.h, 7.1]); // prettier-ignore
   // the rainbow: paper in every colour in a rack beside the door
   put((o) => {

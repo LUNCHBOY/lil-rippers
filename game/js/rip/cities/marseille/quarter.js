@@ -277,12 +277,12 @@ export function square(out) {
     }
     lampPost(o, -8.9, -33.4, { h: 3.3, c: C.iron, arms: 1, globe: '#fff6dc' }),
       lampPost(o, 0.9, -23.0, { h: 3.3, c: C.iron, arms: 1, globe: '#fff6dc' });
-    out.in(-3.45, UP, -33.2, 0.1, (q) =>
+    out.in(-0.75, 0, -33.3, 0.1, (q) =>
       easel(q, 0, 0, 0, 0.9, 0.7, C.wood, (e) => sign(e, 'ombre', 0, 0.4, 0.12, 0.8)),
     );
     // plants before the doors, bicycles, crates of the café
     for (const [x, z, c, c2, r] of [
-      [-12.95, -33.45, C.blue, C.bougain, 0.27],
+      [-13.2, -33.7, C.blue, C.bougain, 0.27],
       [-3.0, -33.5, C.tile2, HUE.red, 0.26],
       [1.12, -33.1, C.tile2, '#ffb03e', 0.32],
       [1.16, -25.4, C.blue, C.bougain, 0.3],
@@ -294,7 +294,7 @@ export function square(out) {
         bush(o, x + 0.08, y + r * 1.8, z, r * 0.9, { bloom: c2, c: C.leaf2, tufts: 7, dabs: 6 });
     }
     bicycle(o, 0.95, -30.6, 1.57, '#ffc53a');
-    out.in(1.47, UP, -23.2, -PI / 2, (q) => sign(q, 'lenche', 0, 2.5, 0.05, 0.8));
+    out.in(1.47, 0, -23.2, -PI / 2, (q) => sign(q, 'lenche', 0, 2.5, 0.05, 0.8));
   });
   // strings of paper flags from house to house
   const K = [C.red, '#ffc53a', '#ffffff', '#35a0d6', '#1f9a92'];
@@ -403,7 +403,7 @@ export function passage(out) {
     o.in(0, 0, 0, 0, (p) => {
       const n = 10, m = 8, l = 3.6, w = 1.3, b = (t) => Math.max(0.03, (1 - abs(2 * t - 1) ** 2.4) ** 0.74), P = (i, k) => { const t = i / n, a = (k / m) * PI; return [-(w / 2) * b(t) * cos(a), 0.48 + 0.62 * (0.55 + 0.45 * b(t)) * sin(a) ** 0.75, (t - 0.5) * l]; }; // prettier-ignore
       for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) p.poly([P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1)], Q(k < 1 || k > 6 ? HUE.cream : i < 5 ? '#1f9a92' : '#c9a98a', { two: 1 })); // prettier-ignore
-      p.hardBox([0, 0.8, 0], [1.1, 0.64, 2.9], { s: 'wood' });
+      for (const [y, a, b] of [[0.74, 1.2, 3.1], [0.95, 0.95, 2.5], [1.09, 0.6, 1.7]]) p.hardBox([0, (y + 0.48) / 2, 0], [a, y - 0.48, b], { s: 'wood' }); // prettier-ignore
     });
     o.lathe(
       [0.85, 0, 1.5],
@@ -425,12 +425,12 @@ export function passage(out) {
     crate(out, -26.5, -24.6, 0.6, 0.45, 0.6, { c: '#4f9fd0', y: 0.5 });
 }
 // ---------- the fort ----------
-const merlons = (out, x0, x1, y, z, d, c) => {
+const merlons = (out, x0, x1, y, z, d, c, s = null) => {
   const n = round((x1 - x0) / 1.7);
   for (let i = 0; i < n; i++) {
     const a = x0 + ((x1 - x0) * (i + 0.12)) / n,
       b = x0 + ((x1 - x0) * (i + 0.74)) / n;
-    out.span([a, y, z - d], [b, y + 0.75, z], W(c, { cap: C.fort3 }));
+    out.span([a, y, z - d], [b, y + 0.75, z], W(c, { cap: C.fort3, s, d: 1 }));
   }
 };
 export function fort(out) {
@@ -469,14 +469,14 @@ export function fort(out) {
     0,
     (z0 + F.z1) / 2,
     PI / 2,
-    (o) => (rubble(o, -10.2, 10.2, FORT, H, 0.012, C.fort2, 46), merlons(o, -10.2, 10.2, H, 0, 0.6, C.fort)),
+    (o) => (rubble(o, -10.2, 10.2, FORT, H, 0.012, C.fort2, 46), merlons(o, -10.2, 10.2, H, 0, 0.6, C.fort, 'stone')),
   );
   out.in(
     (x0 + x1) / 2,
     0,
     z0,
     0,
-    (o) => (rubble(o, -4.8, 4.8, FORT, H, 0.012, C.fort2, 47), merlons(o, -4.8, 4.8, H, 0, 0.6, C.fort)),
+    (o) => (rubble(o, -4.8, 4.8, FORT, H, 0.012, C.fort2, 47), merlons(o, -4.8, 4.8, H, 0, 0.6, C.fort, 'stone')),
   );
 }
 export function towers(out) {
@@ -581,6 +581,7 @@ export function terrace(out) {
       [0.24, 0.17, 0.15, 0.08],
       Q('#9a8488', { seg: 9 }),
     );
+    o.hard({ t: 'cyl', c: o.P(-30.63, 1.4, -18.4), r: 0.19, h: 1.1 }, { s: 'wood', d: 1 });
     for (const [x, y, z, r] of [[-30.6, 2.7, -18.3, 0.95], [-31.3, 2.4, -18.6, 0.62], [-29.9, 2.35, -18.1, 0.66], [-30.3, 3.25, -18.7, 0.6]]) bush(o, x, y, z, r, { c: C.olive, tufts: 16, dabs: 10 }); // prettier-ignore
     for (let i = 0; i < 9; i++)
       flower(o, -30.6 + cos(i * 0.7) * 0.75, 0.34, -18.4 + sin(i * 0.7) * 0.75, 0.42, '#8f7fe0', 'spike');
@@ -603,7 +604,7 @@ export function terrace(out) {
     lampPost(o, -28.0, -16.6, { h: 3.2, c: C.iron, arms: 1, globe: '#fff6dc' });
     // the telescope looks over the harbour to the church on its hill
     o.in(-31.6, 0, -12.2, 0.35, (q) => (q.drum([0, 0, 0], 0.09, 1.15, { m: 'prop', c: C.blue2, s: 'metal', seg: 10 }), q.rod([0, 1.26, -0.28], [0, 1.44, 0.34], 0.1, Q('#dfe8f2', { seg: 12 })), q.rod([0, 1.23, -0.38], [0, 1.26, -0.28], 0.06, Q(C.iron, { seg: 10 })), q.box([0, 0.02, 0], [0.46, 0.04, 0.46], Q(C.iron)))); // prettier-ignore
-    out.in(-29.2, FORT, -11.75, 0, (q) => q.in(0, 0, 0, PI, (e) => sign(e, 'vue', 0, 0.55, 0.03, 0.95)));
+    out.in(-29.2, 0, -11.75, 0, (q) => q.in(0, 0, 0, PI, (e) => sign(e, 'vue', 0, 0.55, 0.03, 0.95)));
     for (const [x, y, z] of [[0, 0, 0], [0.34, 0, 0.02], [0.17, 0, 0.3], [0.17, 0.27, 0.11]]) o.ball([-35.6 + x, 0.17 + y, -25.0 + z + 1.4], 0.17, Q('#5a628f', { seg: 11, rings: 8 })); // prettier-ignore
     bunch(o, -35.1, 0, -23.2, '#ffc53a', { kind: 'daisy', n: 9, h: 0.24, r: 0.12 });
   });

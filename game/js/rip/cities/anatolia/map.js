@@ -98,7 +98,7 @@ export const CITY = {
     // Leave headroom under both crowns along the vineyard wall and the final bend.
     treeAt('apricot 1', -2.6, -12.9, 2.8, 6.4, '#7fa84a', '#b9c656', { y: Y.g, seed: 3 }),
     treeAt('apricot 2', -8.2, -13.0, 2.8, 5.8, '#88ae4e', '#c4cc5c', { y: Y.g, seed: 6 }),
-    treeAt('mulberry', 7.2, -12.4, 3.4, 4.6, '#5f8c42', '#9db44e', { y: Y.g, seed: 9 }),
+    treeAt('mulberry', 7.2, -12.1, 3.4, 4.6, '#5f8c42', '#9db44e', { y: Y.g, seed: 9 }),
     treeAt('olive', 16.4, -2.2, 2.6, 3.2, '#7d9a78', '#b4c08c', { y: Y.d, seed: 4 }),
     all('valley', valley, { cell: 'far', zone: 'far' }),
     all('far away', rims, { cell: 'far' }),

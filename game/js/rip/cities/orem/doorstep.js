@@ -388,7 +388,7 @@ export function bison(out) {
   out.box([0, 1.045, -0.24], [0.46, 0.035, 0.4], W('#e8443f')), out.box([0, 1.09, -0.24], [0.26, 0.07, 0.32], W('#ffc24a')); // prettier-ignore
   for (const s of [-1, 1]) out.box([s * 0.27, 0.9, -0.24], [0.025, 0.3, 0.4], W('#e8443f')), out.box([s * 0.285, 0.88, -0.24], [0.012, 0.14, 0.2], W('#fff1d6')); // prettier-ignore
   out.span([0.3, 0.2, 0.42], [0.42, 0.72, 0.62], W('#d8303f')), out.box([0.36, 0.6, 0.63], [0.05, 0.07, 0.01], W('#ffc24a')); // prettier-ignore
-  out.hardBox([0, 0.55, 0], [0.84, 1.1, 1.46], { s: 'wood' });
+  out.hardBox([0, 0.1, 0], [0.84, 0.2, 1.46], { s: 'wood' }), out.hardBox([0, 0.65, 0.02], [0.54, 0.9, 1.3], { s: 'wood' });
 }
 /** skis for the weekend, leaning, and their poles. Against a wall, +z the hall */
 export function skis(out, cols = ['#e8443f', '#3f8fe0', '#ffc24a']) {

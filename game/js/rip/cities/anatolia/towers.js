@@ -110,6 +110,8 @@ export function roofed(out) {
   }); // prettier-ignore
   out.poly(Array.from({ length: 20 }, (_, i) => [cos(i * PI * 0.1) * T2.r, y, -sin(i * PI * 0.1) * T2.r]), { m: 'ground', c: C.floor, s: null }); // prettier-ignore
   out.hard({ t: 'cyl', c: out.P(0, (y + 3) / 2, 0), r: 2.45, h: (y - 3) / 2 }, { s: 'rock' });
+  // its foot is wider
+  for (let i = -1; i < 7; i++) { const a = (i * PI) / 6, b = a + PI / 6, p = (a, r, v) => [sin(a) * r, v, cos(a) * r]; out.skin([p(a, 2.85, Y.c - 0.1), p(b, 2.85, Y.c - 0.1), p(b, 2.4, 6.4), p(a, 2.4, 6.4)], [0, 1, 2, 0, 2, 3], { s: 'rock' }); } // prettier-ignore
   const n = 17;
   for (let i = 0; i < n; i++) {
     const h = Y.c + ((y - Y.c) * (i + 1)) / n,

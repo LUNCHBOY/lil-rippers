@@ -81,12 +81,12 @@ function couch(o) {
   o.hardBox([0, 0.73, -0.307], [1.96, 0.55, 0.24], { s: 'cloth' });
 }
 
-export function sittingRoom(out, w, h) {
+export function sittingRoom(out, w, h, top) {
   const { half, depth, sofa } = LODGE;
   inside(out, -half, half, h, depth, '#efbe8b', { floor: '#8a5248' });
   // End walls and roof over the open arch. The display cases on each side stay sealed.
   for (const s of [-1, 1]) {
-    out.hardBox([(s * (w / 2 + half)) / 2, h / 2, -0.4], [w / 2 - half, h, 0.8], { s: 'house' });
+    out.hardBox([(s * (w / 2 + half)) / 2, top / 2, -0.4], [w / 2 - half, top, 0.8], { s: 'house' });
     out.hardBox([s * (half + 0.08), h / 2, -depth / 2], [0.16, h, depth], { s: 'house' });
     out.in(s * sofa, 0, -1.62, (-s * Math.PI) / 2, couch);
     out.in(s * half, 0, -1.72, (-s * Math.PI) / 2, (q) => {

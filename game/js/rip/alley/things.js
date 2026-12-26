@@ -236,16 +236,17 @@ export const THINGS = {
         W({ m: 'ground', c: C.beam }),
       );
       holdOn(out, -w / 2, w / 2, 0.02, 0.04);
-      const rail = (x0, x1) => {
+      // solid: one gets to it, and over it. At the side the place ends a step before
+      const rail = (x0, x1, solid = true) => {
         const k = max(1, round((x1 - x0) / 1.1));
         for (let i = 0; i <= k; i++)
           beam(out, [x0 + ((x1 - x0) * i) / k - 0.035, 0, -0.09], [x0 + ((x1 - x0) * i) / k + 0.035, 0.9, -0.02], c);
         for (const y of [0.3, 0.6]) beam(out, [x0, y, -0.075], [x1, y + 0.05, -0.035], c);
         beam(out, [x0 - 0.06, 0.88, -0.1], [x1 + 0.06, 0.94, 0.0], tone(c, 0.12));
-        out.hardBox([(x0 + x1) / 2, 0.47, -0.05], [x1 - x0, 0.94, 0.1], { s: 'wood', d: 1 });
+        if (solid) out.hardBox([(x0 + x1) / 2, 0.47, -0.05], [x1 - x0, 0.94, 0.1], { s: 'wood', d: 1 });
       };
       for (const [a, b] of it.rail) rail(a, b);
-      out.in(-w / 2, 0, -d / 2, -PI / 2, (o) => o === out && rail(-d / 2, d / 2));
+      out.in(-w / 2, 0, -d / 2, -PI / 2, (o) => o === out && rail(-d / 2, d / 2, false));
       // a frame of poles: washing on one side, morning glories on the other
       const P = (x, z) => out.box([x, 1.15, z], [0.07, 2.3, 0.07], { m: 'wall', c, s: 'wood', d: 1 });
       for (const x of [-2.75, -0.35, 2.7]) P(x, -d + 0.2);
@@ -299,6 +300,51 @@ export const THINGS = {
       for (const y of [0.35, h * 0.62, h - 0.2]) for (const q of [-1, 1]) beam(out, [-w / 2, y, q * 0.05 - 0.02], [w / 2, y + 0.05, q * 0.05 + 0.02], tone(c, -0.3)); // prettier-ignore
       for (const x of [-w / 2, w / 2]) out.box([x, h / 2 + 0.05, 0], [0.1, h + 0.1, 0.1], W({ c: C.beam, skip: 'y' }));
       out.hardBox([0, h / 2, 0], [w, h, 0.14], { s: 'wood' });
+    },
+  },
+  /** bamboo rails along the edges of roofs: list of corners. One does not get to them: the place ends a step before */
+  jrails: {
+    label: 'Bamboo rails',
+    defaults: { list: [] },
+    options: {},
+    build(it, out) {
+      const K = ['#a9a355', '#bdb868', '#b3a85c'],
+        pole = (a, b, r, c) => out.rod(a, b, r, W({ c, seg: 7 }));
+      it.list.forEach((P, j) => {
+        for (let i = 1; i < P.length; i++) {
+          const [a, b] = [P[i - 1], P[i]],
+            d = b.map((v, k) => v - a[k]),
+            l = hypot(...d),
+            n = max(1, round(l / 1.3)),
+            at = (t, y) => [a[0] + d[0] * t, a[1] + d[1] * t + y, a[2] + d[2] * t];
+          for (let k = i > 1 ? 1 : 0; k <= n; k++) {
+            const t = k / n;
+            pole(at(t, -0.15), at(t, 1.0 + ((k * 3 + j) % 3) * 0.03), 0.038, K[(k + j) % 3]);
+            // tied with dark cord
+            for (const y of [0.45, 0.88]) out.box(at(t, y), [0.1, 0.07, 0.1], W({ c: C.beam, yaw: atan2(d[0], d[2]) }));
+          }
+          for (const [k, y] of [0.45, 0.88].entries()) pole(at(-0.12 / l, y), at(1 + 0.12 / l, y), 0.03, K[(k + i + j) % 3]);
+        }
+      });
+    },
+  },
+  /** split wood for the bath house, stacked between two posts */
+  jlogs: {
+    label: 'Firewood',
+    defaults: { size: [1.7, 1.9, 0.6] },
+    options: {},
+    build(it, out) {
+      const [w, h, d] = it.size,
+        n = round(w / 0.24),
+        m = round(h / 0.22);
+      out.box([0, h / 2, 0], [w - 0.04, h - 0.04, d - 0.06], { m: 'wall', c: '#7a4a3c', s: null, skip: 'y' });
+      out.hardBox([0, h / 2, 0], [w, h, d], { s: 'wood' });
+      for (let j = 0; j < m; j++)
+        for (let i = 0; i < n; i++) {
+          const x = -w / 2 + ((i + 0.5) * w) / n,
+            y = ((j + 0.5) * h) / m;
+          out.box([x, y, 0], [w / n - 0.02, h / m - 0.02, d], W({ c: tone('#d0935c', [0, 0.1, -0.08, 0.05][(i * 3 + j * 5) % 4]), skip: j ? 'y' : 'yY' })); // prettier-ignore
+        }
     },
   },
   jcrate: {
@@ -371,8 +417,9 @@ export const THINGS = {
       sign(out, 'keijiban', 0, 2.25, 0.03, 1.15, { board: c, t: 0.025, edge: 0.03 });
       for (const [n, x, y, w, r] of [['poster2', -0.62, 1.52, 0.52, 0.02], ['note1', -0.1, 1.76, 0.38, -0.05], ['note2', -0.08, 1.31, 0.3, 0.04], ['poster3', 0.36, 1.56, 0.46, -0.02], ['note1', 0.72, 1.24, 0.3, 0.06], ['note2', 0.77, 1.7, 0.24, -0.06]]) sign(out, n, x, y, 0.036, w, { roll: r }); // prettier-ignore
       for (const [x, y, k] of [[-0.62, 1.84, C.red], [-0.1, 1.88, C.butter], [-0.08, 1.48, C.butter], [0.36, 1.85, C.red], [0.77, 1.84, C.indigo]]) flat(out, disc(x, y, 0.018, 7), 0.05, k); // prettier-ignore
-      // solid in front. The half over the garden wall is not, or nobody could walk along the wall
-      for (const q of [0, PI]) out.in(0, 0, 0, q, (o) => slope(o, -1.2, 1.2, 2.42, 0.36, 0.2, 0.36, { s: q ? null : 'roof', hold: 0, rafters: 0, thick: 0.05, pitch: 0.24 })); // prettier-ignore
+      // broad in front and short behind: over the garden wall there is room to walk
+      slope(out, -1.2, 1.2, 2.42, 0.36, 0.2, 0.36, { s: 'roof', hold: 0, rafters: 0, thick: 0.05, pitch: 0.24 });
+      out.in(0, 0, 0, PI, (o) => slope(o, -1.2, 1.2, 2.553, 0.12, 0.067, 0.12, { s: 'roof', hold: 0, rafters: 0, thick: 0.05, pitch: 0.24 })); // prettier-ignore
       out.box([0, 2.64, 0], [2.44, 0.1, 0.12], W({ c: tone(C.tile, 0.1) }));
       lit.box(out, [0, 2.36, 0.12], [1.3, 0.04, 0.06], '#ffeab0');
       pool(out, 0, 1.6, 0.045, 0.9, 0.5, { wall: 1, a: 0.26 });
@@ -431,8 +478,35 @@ export const THINGS = {
     label: 'The public bowl, to walk against',
     defaults: { size: [1.22, 0.4, 1.22] },
     options: {},
-    build: (it, out) =>
-      out.hard({ t: 'cyl', c: out.P(0, it.size[1] / 2, 0), r: it.size[0], h: it.size[1] / 2 }, { s: 'wood' }),
+    build(it, out) {
+      // its wall, and inside the hollow as it is drawn: whoever climbs in stands in it, not over it
+      const [r, h] = it.size,
+        n = 16,
+        P = [[0, 0.04], [0.5, 0.09], [0.8, 0.19], [1.0, 0.3], [r - 0.07, h - 0.01]]; // prettier-ignore
+      out.hard({ t: 'cup', c: out.P(0, h / 2, 0), r: r - 0.045, h: h / 2, wall: 0.045 }, { s: 'wood' });
+      const v = P.flatMap(([l, y]) => Array.from({ length: n }, (_, i) => [sin((i / n) * 2 * PI) * l, y, cos((i / n) * 2 * PI) * l])), // prettier-ignore
+        c = [];
+      for (let k = 0; k < P.length - 1; k++)
+        for (let i = 0; i < n; i++) {
+          const [a, b] = [k * n + i, k * n + ((i + 1) % n)];
+          if (k) c.push(a, b, b + n);
+          c.push(a, b + n, a + n);
+        }
+      out.skin(v, c, { s: 'wood' });
+    },
+  },
+  /** the body of the great top on the toy shop: life.js draws it and turns it */
+  jtopbody: {
+    label: 'The great top, to walk against',
+    defaults: { size: [0.98, 1.02, 0.98] },
+    options: {},
+    build(it, out) {
+      const [r, h] = it.size,
+        o = { s: 'wood', d: 1 };
+      out.hard({ t: 'cyl', c: out.P(0, 0.3, 0), r: 0.42, h: 0.3 }, o);
+      out.hard({ t: 'cyl', c: out.P(0, (h + 0.62) / 2, 0), r, h: (h - 0.62) / 2 }, o);
+      out.hard({ t: 'cyl', c: out.P(0, 1.3, 0), r: 0.14, h: 0.3 }, o);
+    },
   },
   jpost: {
     label: 'Post box',
@@ -613,22 +687,25 @@ export const THINGS = {
         r = it.size[0] / 2,
         k = (y) => r * (1 - 0.32 * (y / h));
       out.lathe([0, 0, 0], [[k(0), 0], [k(h * 0.62), h * 0.62], [k(h * 0.62), h * 0.62, C.cream], [k(h * 0.86), h * 0.86], [k(h * 0.86), h * 0.86, '#b06a60'], [k(h), h], [k(h) * 1.14, h, C.beam], [k(h) * 1.14, h + 0.2], [k(h) * 0.7, h + 0.2], [0, h - 0.2]], W({ c: '#b87468', seg: 18 })); // prettier-ignore
+      out.hard({ t: 'cyl', c: out.P(0, h / 2, 0), r: r * 0.86, h: h / 2 }, { s: 'stone' });
       sign(out, 'yu2', 0, h * 0.74, k(h * 0.74) + 0.03, 1.0, { board: C.red, t: 0.03, edge: 0.05 });
       for (let i = 0; i < 9; i++) out.rod([-0.16, 0.6 + i * 1.35, k(i * 1.35 + 0.6) + 0.05], [0.16, 0.6 + i * 1.35, k(i * 1.35 + 0.6) + 0.05], 0.02, W({ c: C.beam })); // prettier-ignore
       (out.steam ||= []).push([...out.P(0, h + 0.3, 0), 0.9, 6]);
     },
   },
-  /** houses beyond the alley: a body, a roof, two windows. list: [x, z, w, d, height of the walls, rise, rot, wall, tile, lit] */
+  /** houses beyond the alley: a body, a roof, two windows. list: [x, z, w, d, height of the walls, rise, rot, wall, tile, lit, near] */
   jfar: {
     label: 'The houses behind',
     defaults: { list: [] },
     options: {},
     build(it, out) {
-      it.list.forEach(([x, z, w, d, h, r, rot, c, t, on], i) =>
+      it.list.forEach(([x, z, w, d, h, r, rot, c, t, on, near], i) =>
         out.in(x, 0, z, (rot * PI) / 180, (o) => {
+          const e = near ? 0.2 : 0.5; // how far its roof stands out
+          if (near) o.hardBox([0, h / 2, 0], [w, h, d], { s: 'house' });
           o.span([-w / 2, 0, -d / 2], [w / 2, h, d / 2], W({ c, skip: 'yY' }));
           for (const q of [-1, 1]) o.poly(q > 0 ? [[w / 2, h, d / 2], [w / 2, h, -d / 2], [w / 2, h + r, 0]] : [[-w / 2, h, -d / 2], [-w / 2, h, d / 2], [-w / 2, h + r, 0]], W({ c })); // prettier-ignore
-          for (const q of [0, PI]) o.in(0, 0, 0, q, (p) => slope(p, -w / 2 - 0.3, w / 2 + 0.3, h - (r * 0.5) / (d / 2), d / 2 + 0.5, r * (1 + 1 / d), d / 2 + 0.5, { c: t, s: null, rafters: 0, pitch: 0.55 })); // prettier-ignore
+          for (const q of [0, PI]) o.in(0, 0, 0, q, (p) => slope(p, -w / 2 - 0.3, w / 2 + 0.3, h - (r * e) / (d / 2), d / 2 + e, r * (1 + (2 * e) / d), d / 2 + e, { c: t, s: null, rafters: 0, pitch: 0.55 })); // prettier-ignore
           ridge(o, -w / 2 - 0.3, w / 2 + 0.3, h + r + 0.06, 0, { c: t });
           for (const q of [0, 1, 2, 3])
             o.in(0, 0, 0, (q * PI) / 2, (p) => {

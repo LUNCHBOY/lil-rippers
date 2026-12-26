@@ -2507,7 +2507,7 @@ export class Animator {
       z = this.edgeZ + this.lap() - hand - sz, // from shoulder to wrist, ahead
       face = W[BONE.head][2] - sz + 0.126 * big + 0.015,
       to = Math.min(0.98 * room, Math.max(face + this.lap() - hand, Math.min(z, 0.62 * room))),
-      k = 1 - Math.exp(-18 * dt);
+      k = (1 - Math.exp(-18 * dt)) * (this.onto || 0); // gently at first: small bodies are lifted to their hands at the same time
     h[0] = clamp(h[0] + (this.edgeY - (this.stubby ? -0.04 : Math.sqrt(room * room - to * to)) - sy) * k, -1.6, 1.6);
     h[1] = clamp(h[1] + (z - to) * k, -0.3, 0.5);
   }

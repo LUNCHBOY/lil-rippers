@@ -72,6 +72,7 @@ const items = [
   { id: 'cakes crate', kind: 'jcrate', at: [2.75, 0, 16.0], rot: 8, size: [0.85, 0.8, 0.8] },
   { id: 'news', kind: 'jnews', at: [2.76, 0, -4.7], rot: 90 },
   { id: 'bowl', kind: 'jbowl', at: [BOWL_AT.x, 0, BOWL_AT.z] },
+  { id: 'great top', kind: 'jtopbody', at: HUNG.top },
   { id: 'post', kind: 'jpost', at: [1.84, 0, 7.55], rot: -90 },
   { id: 'pole lane', kind: 'jpole', at: POLES.lane, rot: -90, can: 1 },
   { id: 'pole home', kind: 'jpole', at: POLES.home, rot: 90 },
@@ -101,6 +102,18 @@ const items = [
   ] },
   tree('plum', -6.5, -4.55, 4.7, 5.7, '#c25477', '#ffb6b4', 36),
   tree('persimmon', -14.1, 9, 3.15, 4.2, '#76a056', '#c4b34e', 32),
+  // where a roof ends and nobody goes on: bamboo rails along the back edges, out of sight from the lane
+  { id: 'rails', kind: 'jrails', at: [0, 0, 0], list: [
+    [[-6.78, 4.95, 10.8], [-6.78, 4.95, 19.7]], [[8.1, 5.52, 12.7], [8.1, 5.52, 20.3]], // where a roof or a tree meets the neighbour's roof
+    [[-2.4, 4.78, 24.5], [3.0, 4.78, 24.5]], // home
+    [[6.62, 4.52, 7.75], [6.62, 4.52, 12.55]], // the house over the fish cakes
+    [[8.0, 3.46, 6.93], [6.5, 3.46, 7.98]], // noodles
+    [[12.26, 2.9, 6.36], [7.6, 2.9, 6.36]], // the deck, behind the washing
+    [[-2.25, 4.52, -10.85], [-2.25, 4.52, -15.95]], [[-2.25, 3.44, -16.05], [-2.25, 3.44, -18.8]], // lattice house, shed
+    [[-0.8, 3.92, -21.8], [-0.8, 3.92, -27.35], [3.7, 5.8, -27.35], [8.2, 3.92, -27.35], [8.2, 3.92, -21.8]], // bath house
+    [[-1.42, 1.5, -18.78], [-1.42, 1.5, -20.75]], // its firewood
+    [[14.6, 4.9, -6.7], [16.85, 4.9, -6.7], [16.85, 6.3, -3.3], [16.85, 4.9, 0.1], [12.35, 4.9, 0.1]], // storehouse
+  ] },
   fence('dyers north', -9.1, -11.35, 14.6, 0, 2.35),
   fence('dyers west', -16.5, 0, 22.85, 90, 2.35),
   fence('dyers south', -11.68, 11.4, 9.74, 0, 2.35),
@@ -110,7 +123,12 @@ const items = [
   { id: 'chimney', kind: 'jchimney', at: [7.2, 0, -27.5], size: [1.7, 14.5, 1.7] },
   fence('fence home west', -2.35, 17.85, 4.3), fence('fence home east', 3.4, 17.75, 4.5),
   fence('fence garden', 2.28, -10.6, 0.85, 90, 1.9), fence('fence garden back', -1.85, -4.9, 6.5, 90, 1.9),
-  fence('fence yard 1', 12.55, 0.7, 1.66, 90, 2), fence('fence yard 2', 12.55, -7.65, 2.36, 90, 2), fence('fence end west', -0.7, -19.6, 1.9, 90, 2), fence('fence end east', 8.05, -19.5, 2.0, 90, 2),
+  fence('fence yard 1', 12.55, 1.04, 2.3, 90, 2), fence('fence yard 2', 12.55, -7.65, 2.36, 90, 2), fence('fence end west', -0.7, -19.6, 1.9, 90, 2), fence('fence end east', 8.05, -19.5, 2.0, 90, 2),
+  // behind the houses, higher than anybody jumps
+  fence('fence back 1', -6.8, 22.6, 5.4, 90, 3.45), fence('fence back 2', 7.9, 22.9, 4.8, 90, 3.45), fence('fence back 3', 7.0, 12.5, 1.8, 0, 3.45),
+  fence('fence back 4', 9.0, -21.65, 2.0, 0, 3.45), fence('fence back 5', 14.75, -8.0, 3.0, 90, 3.45),
+  { id: 'firewood', kind: 'jlogs', at: [-1.09, 0, -19.76], rot: 90, size: [2.1, 1.5, 0.62] },
+  tree('shrub', 13.3, 1.05, 1.5, 3.7, '#6f8a45', '#a9a04a', 21, { style: 'bush' }),
   { id: 'bits', kind: 'jbits', at: [0, 0, 0], list: [
     ['plant', -2.0, 19.55, 1.3, 'bamboo', 0], ['plant', 3.05, 19.2, 1.5, 'bamboo', 0], ['plant', 2.95, 18.5, 1.1, 'geranium', 0], ['plant', 3.05, 17.95, 1.0, 'fern', 0],
     ['plant', -2.05, 18.6, 1.0, 'tin', 0], ['plant', -2.05, 17.2, 1.1, 'fern', 0],
@@ -121,18 +139,18 @@ const items = [
     ['plant', 2.62, 0.95, 1.1, 'fern', 0], ['plant', 2.6, 0.45, 0.9, 'tin', 0], ['plant', 2.62, -7.2, 1.0, 'geranium', 0], ['plant', 2.6, -7.7, 1.2, 'fern', 0],
     ['plant', 7.6, -19.4, 1.3, 'bamboo', 0],
   ] },
-  // what the eye meets over the roofs
+  // what the eye meets over the roofs. A 1 at the end: one gets to its wall, so it is solid, and stands right behind our fence
   { id: 'far', kind: 'jfar', at: [0, 0, 0], cell: 'far', list: [
-    [-11.5, 17, 8, 7, 5, 2, 90, '#e2b98a', C.tile, 1], [-20.6, 8.4, 8, 7, 5.6, 2.1, 90, '#efd3ab', C.tile2, 2], [-20.4, -6.6, 7.5, 7, 5, 2, 90, '#cf9a78', C.warm, 1],
-    [-12.2, -15.9, 8, 7, 5.6, 2.2, 90, '#efd3ab', C.tile, 2], [-7, -20.5, 7, 7, 5, 2, 90, '#d9a67c', C.tile2, 1],
-    [11.4, 16.5, 8, 7, 5.6, 2.1, 90, '#efd3ab', C.tile, 2], [17.5, 7.5, 9, 7.5, 5.4, 2.2, 90, '#d9a67c', C.tile2, 1], [20.5, -4, 9, 8, 6, 2.3, 90, '#efd3ab', C.warm, 2],
-    [18.5, -14, 9, 7.5, 5.4, 2.1, 90, '#e2b98a', C.tile, 1], [14.5, -25.4, 9, 7.5, 5.6, 2.2, 0, '#d9a67c', C.tile2, 2],
-    [-4, 30, 9, 7, 5.6, 2.2, 0, '#e2b98a', C.tile2, 2], [6.5, 30.5, 8.5, 7, 5.2, 2, 0, '#efd3ab', C.warm, 1], [16, 27, 9, 7, 5, 2, 0, '#cf9a78', C.tile, 1], [-15, 27, 9, 7, 5, 2, 0, '#efd3ab', C.tile, 1],
-    [-2.5, -33, 9, 7, 6, 2.2, 0, '#e2b98a', C.warm, 2], [16, -35, 9, 7, 6.4, 2.2, 0, '#efd3ab', C.tile, 1], [-20.8, 0.6, 7, 8, 6, 2.4, 90, '#d9a67c', C.tile, 1], [-20, -14, 10, 8, 6, 2.4, 90, '#e2b98a', C.tile2, 1], [-23, 18.5, 10, 8, 6, 2.4, 90, '#e2b98a', C.warm, 1],
+    [-11.6, 15.9, 8, 9.6, 5, 2, 90, '#e2b98a', C.tile, 1, 1], [-20.6, 8.4, 8, 7, 5.6, 2.1, 90, '#efd3ab', C.tile2, 2, 1], [-20.4, -6.6, 7.5, 7, 5, 2, 90, '#cf9a78', C.warm, 1, 1],
+    [-12.56, -15.9, 8, 8, 5.6, 2.2, 90, '#efd3ab', C.tile, 2, 1], [-5.7, -15.4, 7, 5.6, 4.6, 1.8, 90, '#d9a67c', C.tile2, 1, 1],
+    [11.4, 16.5, 8, 7, 5.6, 2.1, 90, '#efd3ab', C.tile, 2, 1], [17.5, 7.5, 9, 7.5, 5.4, 2.2, 90, '#d9a67c', C.tile2, 1], [21.1, -4, 9, 7.5, 6, 2.3, 90, '#efd3ab', C.warm, 2],
+    [18.5, -15.6, 12.2, 7.5, 5.4, 2.1, 90, '#e2b98a', C.tile, 1, 1], [14.5, -25.4, 9, 7.5, 5.6, 2.2, 0, '#d9a67c', C.tile2, 2, 1],
+    [-4, 28.85, 9, 7, 5.6, 2.2, 0, '#e2b98a', C.tile2, 2, 1], [4.8, 28.85, 8.5, 7, 5.2, 2, 0, '#efd3ab', C.warm, 1, 1], [16, 27, 9, 7, 5, 2, 0, '#cf9a78', C.tile, 1], [-15, 27, 9, 7, 5, 2, 0, '#efd3ab', C.tile, 1],
+    [-2.5, -33, 9, 7, 6, 2.2, 0, '#e2b98a', C.warm, 2], [16, -35, 9, 7, 6.4, 2.2, 0, '#efd3ab', C.tile, 1], [-20.8, 0.72, 7.24, 8, 6, 2.4, 90, '#d9a67c', C.tile, 1, 1], [-20.95, -14, 10, 8, 6, 2.4, 90, '#e2b98a', C.tile2, 1], [-23, 18.5, 10, 8, 6, 2.4, 90, '#e2b98a', C.warm, 1],
     [29, 3, 10, 8, 6.4, 2.4, 90, '#e2b98a', C.tile, 1], [28, -19, 10, 8, 6.4, 2.4, 90, '#d9a67c', C.warm, 1], [27, 17, 10, 8, 6, 2.4, 90, '#efd3ab', C.tile2, 1],
   ] },
-  tree('tree 2', -4.9, 18.2, 4.6, 6.4, '#6f8a45', '#a9a04a', 3, { far: 1 }), tree('tree 3', 6.4, 18.4, 4.4, 6.0, '#7d9440', '#c9a040', 7, { far: 1 }),
-  tree('tree 4', 16, -9.2, 6, 9, '#6f8a45', '#a9a04a', 11, { far: 1 }), tree('tree 5', -4.5, -16.8, 4.4, 7.5, '#6f8a45', '#a9a04a', 13, { far: 1 }), tree('tree 6', 1.0, -27.8, 6, 8, '#6f8a45', '#c9a040', 15, { far: 1 }),
+  tree('tree 2', -4.6, 18.3, 3.7, 6.4, '#6f8a45', '#a9a04a', 3, { far: 1 }), tree('tree 3', 5.55, 18.5, 3.7, 6.0, '#7d9440', '#c9a040', 7, { far: 1 }),
+  tree('tree 4', 17.6, -8.9, 6, 9, '#6f8a45', '#a9a04a', 11, { far: 1 }), tree('tree 5', -4.9, -22.2, 4.4, 7.5, '#6f8a45', '#a9a04a', 13, { far: 1 }), tree('tree 6', 3.4, -31.6, 6, 8, '#6f8a45', '#c9a040', 15, { far: 1 }),
   { id: 'town', kind: 'jtown', at: [3, 0, -2], cell: 'far' },
   { id: 'hills', kind: 'jhills', at: [3, 0, 0], cell: 'far' },
   { id: 'holds', kind: 'jholds', at: [0, 0, 0], list: [[-4.4, 9.575, 3.15, 0.9, 0], [2.78, 15.475, 2.94, 0.6, 0]] },

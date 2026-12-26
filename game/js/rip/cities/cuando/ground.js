@@ -94,8 +94,8 @@ function sow() {
         if (z > 11.7 + 0.5 * n && toWay(x, z) > WIDE + 0.25 * n) h = 2.35 + 0.35 * n;
         if (z < -20.6 + 0.35 * n) h = 2.5 + 0.35 * n;
       }
-      // before the hide it is open: one looks from there over the whole river
-      if (x < -0.9 && x > -11.8 && z < 17.6 + 0.5 * (x + 0.9)) h = 0;
+      // before the hide it is open: one looks from there over the whole river, to the belt that closes the north
+      if (z > 0 && x < -0.9 && x > -11.8 && z < 17.6 + 0.5 * (x + 0.9)) h = 0;
       for (const [a, b, l, m, t] of TUFTS) if (hypot((x - a) / l, (z - b) / m) < 1 + 0.12 * n) h = max(h, t + 0.2 * n);
       g[j * NX + i] = h && h + (r() - 0.5) * 0.12;
     }

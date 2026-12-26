@@ -55,6 +55,8 @@ export function juguetes(out) {
   // a kiosk of wood: a counter in front, shelves behind
   out.box([0, 0.46, 0.28], [w, 0.92, 0.5], { m: 'wall', c, s: 'wood' });
   out.box([0, 0.94, 0.28], [w + 0.1, 0.05, 0.6], { m: 'wall', c: HUE.cream, s: 'wood', d: 1 });
+  // a chest behind it: nobody falls in there
+  out.box([0, 0.45, -0.23], [w - 0.13, 0.9, 0.51], { m: 'wall', c: tone(c, -0.25), s: 'wood', skip: 'xXyzZ' });
   for (let i = 0; i < 5; i++) flat(out, disc(-0.92 + i * 0.46, 0.46, 0.15, 14), 0.532, i % 2 ? HUE.butter : '#8fe3cf'), flat(out, disc(-0.92 + i * 0.46, 0.46, 0.08, 10), 0.536, c); // prettier-ignore
   out.box([0, h / 2 - 0.05, -d / 2 + 0.03], [w - 0.03, h - 0.1, 0.06], { m: 'wall', c: tone(c, -0.1), s: 'wood' });
   for (const s of [-1, 1]) out.box([s * (w / 2 - 0.03), h / 2, -0.12], [0.06, h - 0.1, 0.8], { m: 'wall', c, s: 'wood' }); // prettier-ignore
@@ -266,6 +268,17 @@ export function bus(out) {
     o.box([-0.2, H + 0.24, 0.2], [1.7, 0.4, 0.1], W(HUE.navy));
     sign(o, 'centro', -0.2, H + 0.25, 0.255, 1.55);
   });
+  // what travels on the roof, tied down along its far side. Behind it the place ends (EDGE in plan.js)
+  let x = -2.3;
+  [[0.95, 0.62, '#c98a4c', ['#ff9f2e', '#ffb04a']], [0.8, 0.86, '#59bdbb'], [1.05, 0.56, '#b9703f', ['#8fc04a', '#c8d951']], [0.7, 0.92, '#e2705a'], [0.95, 0.62, '#c98a4c', ['#e8447a', '#ffd56b']], [0.72, 0.84, '#e2b04a']].forEach(([w, h, c, fill]) => {
+    if (fill) crate(out, x + w / 2, -0.68, w, h, 0.56, { y: H, c, fill, r: 0.11, s: 'wood' });
+    else {
+      // a bundle in its cloth, with a cord round it
+      out.box([x + w / 2, H + h / 2, -0.68], [w - 0.04, h, 0.5], { m: 'wall', c, s: 'cloth' });
+      for (const k of [0.3, 0.7]) out.box([x + w * k, H + h / 2, -0.68], [0.035, h + 0.02, 0.52], W(HUE.cream));
+    }
+    x += w + 0.03;
+  }); // prettier-ignore
   out.hardBox([0.375, H / 2, 0], [L - 0.75, H, D], { s: 'metal' });
   out.hardBox([-L / 2 + 0.385, 0.72, 0], [0.77, 1.44, D], { s: 'metal' });
   pool(out, -1.36, 0.035, z + 0.5, 0.8, 0.45, { a: 0.35, c: '#ffd890' });
@@ -438,6 +451,11 @@ export function crates(out) {
   crate(out, -3.75, 19.45, 1.85, 1.15, 1.5, { c: '#c98a4c' });
   crate(out, -4.05, 19.55, 0.9, 0.34, 0.9, { y: 1.15, c: '#b9703f', fill: ['#ff9f2e', '#ffb04a'], r: 0.08 });
   crate(out, 4.17, 19.45, 1.05, 0.95, 1.4, { c: '#b9703f' });
+  // behind them it is piled up higher: that way nobody goes on
+  crate(out, -3.75, 20.78, 1.8, 1.3, 1.0, { c: '#b9703f' });
+  crate(out, -3.8, 20.8, 1.6, 1.2, 0.9, { y: 1.3, c: '#c98a4c', fill: ['#c8d951', '#8fc04a'], r: 0.14 });
+  crate(out, 4.17, 20.78, 1.0, 1.3, 1.0, { c: '#c98a4c' });
+  crate(out, 4.2, 20.8, 0.92, 1.2, 0.9, { y: 1.3, c: '#b9703f', fill: ['#ff9f2e', '#ffb04a'], r: 0.14 });
   for (const [x, z, yaw, c] of [[-2.9, -10.86, -0.69, C.pink], [7.6, -6.36, -PI / 4, C.blue]]) {
     out.in(x, 0, z, yaw, (o) => {
       crate(o, 0, 0, 1.38, 0.85, 1.32, { s: null });

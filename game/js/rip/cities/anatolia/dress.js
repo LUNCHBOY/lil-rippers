@@ -52,7 +52,7 @@ export function bowlSide(out) {
   });
   runnel(out, [[7.6, -1.35], [6.5, -1.7], [5.6, -2.8], [5.3, -4.3], [4.6, -5.4], [2.75, -6.4]], 0); // prettier-ignore
   // ---- a roof of poles before the lamp room: shade, and out of it warm light
-  out.in(-3.05, 0, 6.5, PI, (q) => porch(q, 8.2, 1.42, 2.78, { posts: [-3.95, -0.72, 3.9], rise: 0.5, seed: 2 }));
+  out.in(-3.05, 0, 6.5, PI, (q) => porch(q, 8.2, 1.42, 2.55, { posts: [-3.95, -0.72, 3.9], rise: 0.5, seed: 2 }));
   // ---- a corner to sit in under the walnut, a bench under the window of the lamp room
   sofa(out, -6.92, 0, -4.1, PI / 2, 3.0, 0);
   sofa(out, -5.3, 0, -6.02, 0, 1.9, 2);
@@ -64,7 +64,7 @@ export function bowlSide(out) {
   tray(out, 7.4, 0, -4.5, { r: 0.36 });
   stripBench(out, -2.35, 0, 6.0, PI, 1.7, 0);
   out.in(6.9, 0, 5.95, PI - 0.06, simitCart);
-  jars(out, -6.95, 0, 6.0, [[0, 0, 1.15, CLAY], [0.62, 0.1, 0.8, SAND], [0.35, -0.5, 0.6, DARK]]); // prettier-ignore
+  jars(out, -7.1, 0, 6.1, [[0, 0, 1.15, CLAY], [0.62, 0.1, 0.8, SAND], [0.35, -0.5, 0.6, DARK]]); // prettier-ignore
   jars(out, 1.95, 0, 5.85, [
     [0, 0, 0.95, CLAY],
     [-0.5, 0.12, 0.65, DARK],
@@ -83,8 +83,8 @@ export function bowlSide(out) {
     '#8fb4d8',
     C.madder,
   ]);
-  pepperLine(out, [-6.6, 2.62, 5.12], [-3.95, 2.62, 5.12], 8);
-  pepperLine(out, [-0.5, 2.62, 5.12], [0.8, 2.62, 5.12], 4);
+  pepperLine(out, [-6.6, 2.39, 5.12], [-3.95, 2.39, 5.12], 8);
+  pepperLine(out, [-0.5, 2.39, 5.12], [0.8, 2.39, 5.12], 4);
   woolLine(out, [-7.35, 2.95, 1.9], [-7.25, 2.95, -3.0], [C.madder, C.saffron, C.indigo, C.sea, C.madder, C.rose, C.saffron, C.sea, C.indigo, C.madder]); // prettier-ignore
 }
 export function arrival(out) {
@@ -311,6 +311,7 @@ export function garden(out) {
   // vines on wires along the wall, the way they grow here: low and crooked
   for (const [x0, x1, z] of [[4.2, 8.4, -12.9], [-7.4, -3.2, -12.75]]) {
     for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 3) out.box([x, y + 0.7, z], [0.08, 1.4, 0.08], W(C.wood, { skip: 'yY' }));
+    out.hardBox([(x0 + x1) / 2, y + 0.68, z], [x1 - x0 + 0.08, 1.36, 0.08], { s: 'wood' });
     for (const h of [0.75, 1.3]) out.rod([x0, y + h, z], [x1, y + h, z], 0.012, { m: 'thin', c: C.iron, s: null, seg: 4 });
     for (let i = 0; i < 4; i++) { const x = x0 + ((i + 0.5) * (x1 - x0)) / 4, d = i % 2 ? 1 : -1; vine(out, [[x, y, z], [x + 0.12 * d, y + 0.5, z + 0.04], [x, y + 0.95, z], [x + 0.45 * d, y + 1.32, z]], { seed: i + 3, from: 0.4, n: 9, k: 0.2, r: 0.06 }); grapes(out, x + 0.2 * d, y + 0.98, z + 0.22, i % 2 ? '#7a4a9c' : '#b8d068'); grapes(out, x - 0.18 * d, y + 0.8, z + 0.2, '#8f5fb0'); } // prettier-ignore
   } // prettier-ignore
@@ -334,7 +335,7 @@ export function garden(out) {
   });
   // up the face beside the cave: a vine, an old ladder, a wheel that has come off its cart
   vine(out, [[-8.95, y + 0.05, -7.3], [-8.9, y + 1.3, -7.22], [-8.45, y + 2.6, -7.2], [-7.6, y + 3.4, -7.24]], { seed: 31, from: 0.25, n: 15, k: 0.23, yaw: PI, grapes: 3 }); // prettier-ignore
-  out.in(-4.9, y, -7.35, PI, (q) => (ladder(q, 0, 0.02, 2.5), wheel(q, -1.25, 0.47, 0.3, 0.47)));
+  out.in(-4.9, y, -7.35, PI, (q) => (ladder(q, 0, 0.02, 2.5), wheel(q, -1.25, 0.47, 0.3, 0.47), q.hardBox([-1.25, 0.45, 0.28], [0.8, 0.9, 0.12], { s: 'wood', d: 1 })));
   // before the potter's cave
   const m = (POT.x0 + POT.x1) / 2;
   out.in(m + 0.3, y, -7.75, 0, (q) => {

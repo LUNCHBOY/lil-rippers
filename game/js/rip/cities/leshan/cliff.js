@@ -24,11 +24,21 @@ function green(out, face, o) {
 }
 /** a flat piece of the hill's top, grown over */
 const turf = (out, P, y, c = C.moss) => out.poly(P.map(([x, z]) => [x, y, z]).reverse(), { m: 'ground', c, s: 'earth' });
+/** grass up to the edge of a face, P along it: no slit between the rock and the ground behind it */
+const lip = (out, P) => {
+  for (let i = 1; i < P.length; i++) {
+    const [[x0, y, z0], [x1, , z1]] = [P[i - 1], P[i]], l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = ((z1 - z0) / l) * 1.1, nz = ((x0 - x1) / l) * 1.1; // prettier-ignore
+    out.poly([[x0, y - 0.03, z0], [x1, y - 0.03, z1], [x1 + nx, y - 0.03, z1 + nz], [x0 + nx, y - 0.03, z0 + nz]], { m: 'ground', c: C.moss, s: 'earth' }); // prettier-ignore
+  }
+};
 export function west(out) {
-  const a = crag(out, [[-40, 17], [-34, 13.4], [-31, 13.8], [-26, 12.2], [-26, -9]], { y0: -1.4, y1: 43, back: leanW, seed: 3, amp: 1.5, w: 2.1, out: 0.6, keep: (x, y, z) => x < -26.4 || y > 32.5 }), // prettier-ignore
+  const a = crag(out, [[-40, 17], [-34, 13.4], [-31, 13.8], [-26, 12.2], [-26, -9]], { y0: -1.4, y1: 43, back: leanW, seed: 3, amp: 1.5, w: 2.1, keep: (x, y, z) => x < -26.4 || y > 32.5 }), // prettier-ignore
     b = crag(out, [[-26.4, 11.9], [-24.73, 11.3], [-24.73, 6.6]], { y0: -1.4, y1: Y.t, back: leanW, seed: 5, amp: 0.6, ends: 0.4 }),
     p = crag(out, [[-14.78, 6.6], [-14.78, 11.0], [-13.4, 11.7], [-11.9, 11.2]], { y0: 0, y1: Y.t, back: leanW, seed: 8, amp: 0.46, w: 1.2, ends: 0.3 }), // prettier-ignore
     q = crag(out, [[-11.9, 11.2], [-11.4, 9.4], [-11.4, -15]], { y0: 0, y1: Y.t, back: leanW, seed: 9, amp: 0.7, w: 1.9, ends: 0.3, moss: 0.7 }); // prettier-ignore
+  for (const f of [b, p, q]) lip(out, f.top);
+  turf(out, [[-26.8, 0.2], [-24.6, -0.6], [-24.6, -3], [-26.8, -3]], Y.t - 0.02);
+  turf(out, [[-14.6, -1.2], [-11.6, -1.2], [-11.6, -3], [-14.6, -3]], Y.t - 0.02);
   green(out, a, { u1: a.L - 21, y0: 5, y1: 40, n: 34, seed: 2 });
   green(out, b, { y0: 4, y1: 33, n: 10, seed: 4 });
   green(out, p, { u0: 4, y0: 6, y1: 33, n: 12, seed: 6 });
@@ -45,17 +55,18 @@ export function east(out) {
     n5 = crag(out, [[11.4, -22], [11.4, 9.0]], { y0: HOLLOW, y1: Y.t, back: leanE, seed: 11, amp: 0.7, w: 1.9, ends: 0, moss: 0.7 }), // prettier-ignore
     n1 = crag(out, [[11.4, T.z0 - 0.35], [11.4, T.z1 + 0.35]], { y0: lo, y1: NOSE, seed: 12, amp: 0.7, ends: 0, w: 1 }),
     n2 = crag(out, [[11.4, T.z1 + 0.35], [11.7, 11.4], [12.9, 13.4], [14.8, 14.3], [16.7, 13.7], [17.6, 11.8], [17.6, T.z1 + 0.35]], { y0: -1.4, y1: NOSE, back: (y) => max(0, y - 5) * 0.12, seed: 13, amp: 0.9, w: 1.3, ends: 0 }), // prettier-ignore
-    n3 = crag(out, [[17.6, T.z1 + 0.35], [17.6, T.z0 - 0.35]], { y0: Y.g + T.h + 0.35, y1: NOSE, seed: 14, amp: 0.7, ends: 0, w: 1 });
+    n3 = crag(out, [[17.6, T.z1 + 0.35], [17.6, T.z0 - 2.4]], { y0: Y.g + T.h + 0.35, y1: NOSE, seed: 14, amp: 0.7, ends: 0, w: 1 });
   // the foot of the rock under the gallery: who wades there finds rock, not the way under the tunnel
   crag(out, [[17.6, T.z1 + 0.35], [17.6, T.z0 - 0.35]], { y0: -1.4, y1: Y.g - 0.1, seed: 18, amp: 0.7, ends: 0, w: 1 });
-  turf(out, [[11, -1.6], [18, -1.6], [18, 8.4], [17.6, 12.2], [16.4, 12.6], [14.8, 13], [13, 12.2], [11.8, 10.4], [11.2, 8.6]], NOSE - 0.04); // prettier-ignore
+  turf(out, [[11, -1.6], [16.7, -1.6], [17.5, 2.6], [17.8, 4.4], [18, 8.4], [17.6, 12.2], [16.4, 12.6], [14.8, 13], [13, 12.2], [11.8, 10.4], [11.2, 8.6]], NOSE - 0.04); // prettier-ignore
   // above it the great wall, and round the corner the side over the stream
-  crag(out, [[11.4, -1.2], [16.6, -1.3], [17.4, 2.6]], { y0: NOSE - 0.4, y1: HOLLOW, seed: 15, amp: 0.6, w: 1.5, ends: 0 });
+  crag(out, [[11.4, -1.2], [16.6, -1.3], [17.4, 2.6], [17.6, 4.6]], { y0: NOSE - 0.4, y1: HOLLOW, seed: 15, amp: 0.6, w: 1.5, ends: 0 });
   const e = leanE(HOLLOW);
   out.poly([[11.2, HOLLOW, -2], [17.8, HOLLOW, -2], [17.8, HOLLOW, 5.7 - e], [17.4, HOLLOW, 6.8 - e], [13.6, HOLLOW, 9.6 - e], [11.2, HOLLOW, 9.4 - e]], { m: 'wall', c: C.deep, s: 'rock' }); // prettier-ignore
   const up = crag(out, [[11.4, 9.0], [13.6, 9.2], [17.4, 6.6], [17.7, 5.7]], { y0: HOLLOW, y1: Y.t, back: leanE, seed: 16, amp: 1.1, w: 1.5, ends: 0.2 }), // prettier-ignore
-    m = crag(out, [[17.4, T.z0 - 0.35], [24, 5.8]], { y0: -1.4, y1: Y.t, back: leanE, seed: 17, amp: 0.9, w: 1.4, ends: 0.2, hardY: [Y.f] }),
+    m = crag(out, [[17.4, T.z0 - 0.35], [24, 5.8]], { y0: -1.4, y1: Y.t, back: leanE, seed: 17, amp: 0.9, w: 1.4, ends: 0.2 }),
     s = crag(out, [[24, 5.8], [24.5, -2], [24, -9], [24.6, -17], [24.1, -26]], { y0: -1.4, y1: Y.t, back: (y) => leanE(y) * 0.98, seed: 19, amp: 0.8, w: 1.7, ends: 0.2 }); // prettier-ignore
+  for (const f of [n2, n5, up, m, s]) lip(out, f.top);
   green(out, n0, { y0: 5, y1: 9.5, n: 4, seed: 12 });
   green(out, n5, { u0: 15, y0: 23, y1: 33, n: 8, seed: 12 });
   green(out, n2, { y0: 4, y1: 9.8, n: 11, seed: 13 });
@@ -70,10 +81,10 @@ export function east(out) {
 export function round(out) {
   const f = crag(out, [[23.4, -24], [27, -25.2], [33, -25.4], [38, -23.4]], { y0: -1.4, y1: 27, back: (y) => max(0, y) * 0.2, seed: 21, amp: 1.3, w: 1.9 }), // prettier-ignore
     g = crag(out, [[38, -24.4], [36.8, -17], [36.2, -9.6]], { y0: -1.4, y1: 13, back: () => 0, seed: 22, amp: 0.9, w: 1.7 }),
-    h = crag(out, [[36.2, -9.6], [42, -10.8], [50, -11.4], [58, -11.0], [66.6, -11.6]], { y0: 0, y1: 8, back: (y) => max(0, y - 1.5) * 0.35, seed: 23, out: 0.45, amp: 1.0, w: 1.8 }), // prettier-ignore
+    h = crag(out, [[36.2, -9.6], [42, -10.8], [50, -11.4], [58, -11.0], [66.6, -11.6]], { y0: 0, y1: 8, back: (y) => max(0, y - 1.5) * 0.35, seed: 23, amp: 1.0, w: 1.8 }), // prettier-ignore
     e = crag(out, [[66.4, -12.6], [66.0, -2], [66.8, 8], [66.2, 15], [70, 24], [72, 36]], { y0: -1.4, y1: 15, back: () => 0, seed: 24, amp: 1.4, w: 2.2 }); // prettier-ignore
   // where the side of the stream and the back of the village meet: closed
-  out.hardBox([36.1, 5, -9.7], [1.0, 13, 1.7], { s: 'rock' });
+  out.hardBox([36.5, 5, -9.95], [0.8, 13, 1.4], { s: 'rock' });
   crag(out, [[37.0, -10.0], [37.8, -17], [38.8, -24.4]], { y0: 2, y1: 13, seed: 25, amp: 0.8, w: 1.8, hard: 0 }); // its other side, as the village sees it
   // fallen rock in the slit behind the last house: nobody gets caught in there
   boulder(out, 65.7, Y.q, -3.4, 0.8, 0.7, 2.4, 31, { moss: 1 });

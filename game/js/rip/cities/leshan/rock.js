@@ -102,7 +102,8 @@ export const stone = (u, y, k, seed = 1) => {
 };
 /**
  * o: y0, y1 · back(y): how far north the whole face has gone at that height (0): it leans · amp: how uneven (1) · w: metres between two cracks, about (1.7) · seed ·
- * keep(x, y, z): false leaves a field out · moss: 0..1 · hard: 0 only drawn · s · flat: up to this far from its line it is dressed by hand (walls people walk beside)
+ * top: its upper edge as it is solid
+ * keep(x, y, z): false leaves a field out · moss: 0..1 · hard: 0 only drawn · s
  */
 export function crag(out, pts, o = {}) {
   const { y0 = 0, y1 = 10, seed = 1, amp = 1, back = () => 0 } = o,
@@ -174,22 +175,26 @@ export function crag(out, pts, o = {}) {
       const p = [[i, R[j][0]], [i + 1, R[j][0]], [i + 1, R[j][1]], [i, R[j][1]]].map(([k, y]) => { const [x, z, nx, nz] = at(len[k]); return [x - nx * 0.5 * amp, y, z - nz * 0.5 * amp - back(y)]; }); // prettier-ignore
       if (!o.keep || o.keep(...[0, 1, 2].map((t) => (p[0][t] + p[2][t]) / 2))) out.poly(p, { m, c: C.seam, s: null });
     }
+  // solid as it is drawn, from crack to crack, and at every height as far out as the rock stands thereabouts: nobody sinks into a layer, and none is a step up
   if (o.hard !== 0) {
-    const ys = [y0, ...(o.hardY || []), y1],
+    const m = max(1, round((y1 - y0) / 2.4)),
+      h = (y1 - y0) / m,
       v = [],
-      ix = [],
-      e = (o.out ?? 0.2) * amp,
-      Q = o.hardU || len;
-    for (const y of ys) for (const u of Q) { const [x, z, nx, nz] = at(u); v.push([x + nx * e, y, z + nz * e - back(y)]); } // prettier-ignore
-    for (let j = 0; j < ys.length - 1; j++)
-      for (let i = 0; i < Q.length - 1; i++) {
-        const a = j * Q.length + i,
-          b = a + Q.length;
+      ix = [];
+    for (let j = 0; j <= m; j++)
+      for (let i = 0; i < U.length; i++) {
+        const y = y0 + h * j;
+        v.push(put(i, y, max(...R.map((l, k) => (l[1] > y - h && l[0] < y + h ? far(i, k) : -9)))));
+      }
+    for (let j = 0; j < m; j++)
+      for (let i = 0; i < U.length - 1; i++) {
+        const a = j * U.length + i,
+          b = a + U.length;
         ix.push(a, a + 1, b + 1, a, b + 1, b);
       }
     out.skin(v, ix, { s: o.s || 'rock' });
   }
-  return { L, at: (u, y, d = 0.35) => { const [x, z, nx, nz] = at(u); return [x + nx * d * amp, y, z + nz * d * amp - back(y), nx, nz]; } }; // prettier-ignore
+  return { L, top: U.map((_, i) => put(i, y1, max(...R.map((l, k) => (l[1] > y1 - 2.4 ? far(i, k) : -9))))), at: (u, y, d = 0.35) => { const [x, z, nx, nz] = at(u); return [x + nx * d * amp, y, z + nz * d * amp - back(y), nx, nz]; } }; // prettier-ignore
 }
 /** a fern: long fronds that bow over, the way they grow from a crack. nx, nz: which way is out */
 export function fern(out, x, y, z, r, o = {}) {

@@ -38,29 +38,45 @@ export const HALL = { at: [0, Y.c, -29.6], w: 14.4, d: 6 };
 export const COURT = { x0: -13, x1: 13, z0: -35.4, z1: -18.6 };
 export const WEST = { x0: -26, x1: -11.4, z0: -18.4, z1: -2.7 };
 export const TOPEAST = { x0: 11.4, x1: 24, z0: -20.6, z1: -1.4 };
-/** what is left of the old plank road, up the side over the stream. [kind, z0, y0, z1, y1]: p planks, b single beams, l a ledge in the rock, s steps cut into it */
+/** what is left of the old plank road, up the side over the stream. [kind, z0, y0, z1, y1]: p planks, b single beams, l a ledge in the rock, s steps cut into it. After a ledge the way goes on a leap further: nothing hangs over the place where one jumps up to it */
 export const OLD = [
   ['p', 0.5, 2.0, -4, 3.3], ['p', -5.8, 3.4, -9, 4.5], ['p', -11.2, 4.6, -15.3, 5.8], ['l', -15.5, 7.6, -17.4, 7.6],
   ['b', -14.2, 7.9, -6.6, 10], ['p', -5.4, 10.2, 0.2, 11.6], ['l', 0.4, 13.4, 2.2, 13.4],
-  ['p', 0.4, 13.4, -3, 14.6], ['p', -6, 14.8, -9, 15.7], ['p', -11.4, 15.6, -16, 17.4], ['l', -16.2, 19.2, -18, 19.2],
-  ['p', -16.2, 19.2, -12, 20.6], ['b', -10.8, 20.9, -6.2, 22.4], ['p', -5.0, 22.4, -1.6, 23.8], ['l', -1.4, 25.6, 0.0, 25.6],
-  ['p', -1.4, 25.6, -6, 27.2], ['p', -8.8, 27.3, -13, 29], ['l', -13.2, 30.8, -16, 30.8], ['s', -16, 30.8, -20, 34],
+  ['p', -0.9, 13.6, -3, 14.6], ['p', -6, 14.8, -9, 15.7], ['p', -11.4, 15.6, -16, 17.4], ['l', -16.2, 19.2, -18, 19.2],
+  ['p', -14.9, 19.4, -12, 20.6], ['b', -10.8, 20.9, -6.2, 22.4], ['p', -5.0, 22.4, -1.6, 23.8], ['l', -1.4, 25.6, 0.0, 25.6],
+  ['p', -2.7, 25.8, -6, 27.2], ['p', -8.8, 27.3, -13, 29], ['l', -13.2, 30.8, -16, 30.8], ['s', -16, 30.8, -20, 34],
 ]; // prettier-ignore
 export const OLD_TOP = [25.4, 30.8, -14.6];
 export const POND = { x: 7.6, z: -24.2, a: 3.1, b: 2.1 };
 export const TREE = { x: -7.6, z: -24.6 };
 export const BOX = { min: [-36, -2, -42], max: [67, 52, 34] };
-/** holds people in where there is nothing left to walk into: far out in the river, and behind the hills */
+/** holds people in where there is nothing left to walk into: far out in the river, and along the foot of the banks and cliffs all round, just behind the rock one sees */
 export const EDGE = [
-  [-31, -36],
-  [28.5, -36],
-  [28.5, -23.5],
-  [36, -23.5],
-  [36, -12],
-  [66, -12],
-  [66, 31],
-  [-31, 31],
-];
+  [-31.6, 13],
+  [-26.8, 12.6],
+  [-26.8, -16.8],
+  [-22.4, -19.4],
+  [-14.3, -20.7],
+  [-14.3, -37],
+  [14.3, -37],
+  [14.3, -20.7],
+  [18.6, -21.2],
+  [22.7, -21.8],
+  [23.6, -24.6],
+  [27, -25.6],
+  [33, -25.8],
+  [37, -24.6],
+  [37.2, -17],
+  [36.8, -11.6],
+  [42, -11.9],
+  [66.6, -12.4],
+  [66.4, -2],
+  [67.2, 8],
+  [66.6, 15],
+  [70.4, 24],
+  [71.4, 31],
+  [-31.6, 31],
+]; // prettier-ignore
 /**
  * The river takes back whoever wades out too far: past z 21 it runs towards the shore, faster than anybody can run. p: a body. Only its speed changes.
  * Called in every step of the movement

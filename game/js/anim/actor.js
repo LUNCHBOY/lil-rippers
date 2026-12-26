@@ -236,7 +236,7 @@ export class Actor {
     c.reach = !!r;
     c.look = this.look;
     // the exact edge they hang from: { x, y, z, nx, nz } in the world, or null
-    c.edge = p.mode === MOVE.HANG && this.phys?.holds ? edgeOf(this.phys, p, this.edge) : null;
+    c.edge = p.mode === MOVE.HANG ? edgeOf(p, this.edge) : null;
     c.sad = this.sad;
     c.crouch = this.crouch;
     c.busy = this.id === 'guard';

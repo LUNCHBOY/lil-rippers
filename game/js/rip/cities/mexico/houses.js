@@ -21,6 +21,8 @@ const base = (out, w, h, c, gaps = []) => {
 };
 /** the stone over a gate or a window stands out a little: fingers fit on it. q: the hole */
 const grip = (out, q, t = 0.12) => holdOn(out, q[0] - t, q[2] + t, q[3] + t, 0.07);
+/** an iron fence along the top of a wall, y its foot: here nobody goes on. The place ends right behind it (EDGE in plan.js) */
+const crest = (out, x0, x1, y, h = 1.3) => railing(out, x0, x1, y, -0.04, { h, c: C.iron, pitch: 0.28 });
 /** a deep shelf of stone over a shop, on brackets: it keeps the rain off, and one can run along it */
 const ledge = (out, x0, x1, y, d, c = C.stone) => {
   out.span([x0, y - 0.1, 0], [x1, y, d], { m: 'wall', c, cap: tone(c, 0.15), s: 'stone', skip: 'z' });
@@ -255,6 +257,7 @@ export const HOUSES = {
     up.forEach((e) => french(out, (e[0] + e[2]) / 2, 3.95, { h: 1.9, curtain: HUE.cream, dark: '#5a4a78' }));
     box(out, -1.4, 3.95, 0.24, 0.9, HUE.red);
     cornice(out, w, h, C.stone);
+    crest(out, -w / 2, w / 2, h + 0.635);
     pool(out, m, L(4.4), 1.0, 1.9, 0.95, { a: 0.42, c: '#ffc06a' });
   },
   // ---------- the narrow brick house with the barber ----------
@@ -291,6 +294,7 @@ export const HOUSES = {
       if (i) for (const x of [-0.8, 0.1, 0.8]) bush(out, x, q[1] + 0.25, 0.24, 0.24, { c: x ? C.leaf2 : C.leaf, bloom: '#ffffff' }); // prettier-ignore
     });
     cornice(out, w, h, C.stone);
+    crest(out, -w / 2, w / 2, h + 0.635);
   },
   // ---------- the street to the south: a yellow house with a gate, an aqua one behind the toy stand ----------
   este(out, [w, h, d]) {
@@ -319,6 +323,7 @@ export const HOUSES = {
     box(out, -2.6, 3.65, 0.24, 0.9, HUE.pink);
     box(out, 2.6, 3.65, 0.24, 0.9, HUE.red);
     cornice(out, w, h, C.stone);
+    crest(out, -w / 2, w / 2, h + 0.535);
     sign(out, 'calle', -3.45, 2.9, 0.02, 0.8);
   },
   oeste(out, [w, h, d]) {
@@ -376,6 +381,7 @@ export const HOUSES = {
     sign(out, 'tortilleria', 0, 3.05, 0.11, 2.6);
     steam(out, -0.95, 1.2, -0.25, 0.16, 0.8);
     cornice(out, w, h, C.stone);
+    out.in(0, 0, -d, PI, (o) => crest(o, -w / 2, w / 2, h + 0.635));
     pool(out, -0.2, L(4.4), 0.7, 1.6, 0.75, { a: 0.3, c: '#ffd08a' });
   },
   // ---------- cream walls, a blue door, and a bougainvillea that has taken over ----------
@@ -417,6 +423,7 @@ export const HOUSES = {
     out.box([0, 2.98, 0.05], [w - 0.3, 0.56, 0.1], W(BLUE));
     sign(out, 'papeleria', 0, 2.98, 0.11, 2.5);
     bands(out, -w / 2, w / 2, [[3.42, 0.12, 0.12, C.stone]]);
+    out.in(-w / 2, 0, -d, -PI / 2, (o) => crest(o, 0, d, h + 0.485));
   },
   // ---------- juice: a counter under a heap of fruit ----------
   jugos(out, [w, h, d]) {
@@ -441,6 +448,8 @@ export const HOUSES = {
     );
     for (let i = 0; i < 5; i++) out.poly([[0.02, 1.2, -0.38], [0.02 + cos(i * 1.26) * 0.05, 1.27, -0.38 + sin(i * 1.26) * 0.05], [0.02 + cos(i * 1.26 + 0.2) * 0.13, 1.4, -0.38 + sin(i * 1.26 + 0.2) * 0.13]], { m: 'leaf', c: '#6fa04a', s: null, two: 1 }); // prettier-ignore
     ['#ff9f2e', '#b8305a', '#6fb04a', '#ffe066'].forEach((c, i) => (out.lathe([0.42 + i * 0.27, 0.98, -0.3 - (i % 2) * 0.12], [[0.05, 0], [0.068, 0.2, tone(c, 0.35)], [0, 0.2]], W(c, { seg: 10 })), out.rod([0.44 + i * 0.27, 1.05, -0.3 - (i % 2) * 0.12], [0.49 + i * 0.27, 1.32, -0.3 - (i % 2) * 0.12], 0.008, W(i % 2 ? HUE.red : HUE.cream, { seg: 5 })))); // prettier-ignore
+    // the counter is full: nobody climbs onto it
+    for (const [x, l, k] of [[-0.94, 0.62, 0.42], [0.45, 1.8, 0.24]]) out.hardBox([x, 0.98 + k / 2, -0.37], [l, k, 0.3], { s: 'wood', d: 1 }); // prettier-ignore
     base(out, w, 0.5, C.lava, [[R[0], R[1]]]);
     awning(out, -1.7, 1.7, 2.86, 0.36, 0.85, ['#ffb23e', HUE.cream], { w: 0.34, v: 0.16, bar: 1 });
     out.box([0, 3.12, 0.05], [w - 0.3, 0.46, 0.1], W('#c23f3a'));
@@ -481,6 +490,7 @@ export const HOUSES = {
     grille(out, win);
     up.forEach((q) => windowIn(out, q, { stone: C.stone, t: 0.12, dark: '#5a5480', curtain: HUE.cream }));
     cornice(out, w, h, C.stone);
+    crest(out, -w / 2, w / 2, h + 0.535);
   },
   ne(out, [w, h, d]) {
     const door = [-2.6, 0, -1.5, 2.6, 0.4],
@@ -502,6 +512,7 @@ export const HOUSES = {
     );
     box(out, 0, 3.9, 0.24, 0.9, HUE.pink);
     cornice(out, w, h, C.stone);
+    crest(out, -w / 2, w / 2, h + 0.535);
   },
 };
 const BLUE = '#2f57a8';
@@ -655,6 +666,19 @@ export function deco(out) {
     ],
     { m: 'ground', c: '#c9a893', s: null, seg: 24 },
   );
+  out.poly([[-R, H, zc], [R, H, zc], [R, H, zc - 7], [-R, H, zc - 7]], { m: 'ground', c: '#c9a893', s: null }); // prettier-ignore
+  // the low wall round the roof, from inside, and as something solid
+  const low = [[-R, zc - 7], ...Array.from({ length: N + 1 }, (_, i) => p(-PI / 2 + (i / N) * PI, R)), [R, zc - 7]]; // prettier-ignore
+  for (let i = 0; i < low.length; i++) {
+    const [a, b] = [low[i], low[(i + 1) % low.length]],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    out.in((a[0] + b[0]) / 2, H, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), (o) => {
+      if (i < low.length - 1) o.poly([[l / 2, 0, -0.3], [-l / 2, 0, -0.3], [-l / 2, 0.5, -0.3], [l / 2, 0.5, -0.3]], W(tone(C.deco, -0.08))); // prettier-ignore
+      const [u, v] = [i ? 0 : 0.3, i ? 0.3 : 0];
+      if (l > 6.5) o.poly([[u - l / 2, 0.5, 0], [l / 2 - v, 0.5, 0], [l / 2 - v, 0.5, -0.3], [u - l / 2, 0.5, -0.3]], W(tone(C.teal, 0.2))); // prettier-ignore
+      o.hardBox([0, 0.25, -0.12], [l, 0.5, 0.36], { s: 'house', d: 1 });
+    });
+  }
   // its back, to the lane: plain, four windows. The painted wall (lane.js) hangs on it
   out.in(0, 0, zc - 7, PI, (o) => {
     const holes = [4.35, 7.0].flatMap((y) => [-1.5, 1.5].map((x) => [x - 0.6, y, x + 0.6, y + 1.5]));
@@ -671,4 +695,4 @@ export function deco(out) {
   // boards beside the door
   out.in(sin(-0.95) * (R + 0.05), 0, zc + cos(-0.95) * (R + 0.05), -0.95, (o) => sign(o, 'nieves', 0.0, 1.75, 0.0, 0.62, { board: C.teal, t: 0.03, edge: 0.03 })); // prettier-ignore
 }
-export { base, box, cornice, grip };
+export { base, box, cornice, grip, crest };

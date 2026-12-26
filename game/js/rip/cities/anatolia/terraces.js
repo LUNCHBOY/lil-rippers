@@ -102,7 +102,7 @@ export function ground(out) {
   for (const x of [POT.x0 + 0.17, POT.x1 - 0.17])
     out.hardBox([x, Y.g + POT.h / 2, -6.88], [0.34, POT.h, 0.5], { s: 'rock' }); // the sides of its opening
   // breakfast: the stair is cut out of it, the potter's cave lies under it
-  block(out, B[0], B[1], POT.x0, B[3], Y.b);
+  block(out, B[0] - 2.5, B[1], POT.x0, B[3], Y.b); // on under the rock: nobody drops into the crack
   block(out, POT.x1, B[1], -7.5, 3.4, Y.b);
   block(out, POT.x0, B[1] + POT.d, POT.x1, 3.4, Y.b);
   block(out, POT.x0, B[1], POT.x1, B[1] + POT.d, Y.b, Y.g + POT.h);
@@ -140,6 +140,7 @@ export function ground(out) {
   block(out, N.x - N.w / 2, 6.6, N.x + N.w / 2, N.d + 6.6, Y.c, N.h);
   block(out, I.x0, I.z1, I.x1, CC[3], Y.c);
   block(out, I.x0, 6.6, I.x1, I.z1, Y.c, I.h);
+  block(out, CW[0], CW[3], 5.5, CW[3] + 0.8, Y.c); // under the wall behind it
   plate(out, -19, 5, -11.7, 8.15, Y.c);
   plate(out, -10.2, 5, -7.5, 8.15, Y.c);
   plate(out, -19, 8.15, -7.5, 14.5, Y.c);
@@ -188,8 +189,8 @@ export function ground(out) {
     { seed: 14, ends: () => [[-1, 0, -9.05]] },
   );
   // the garden: earth, a trodden way
-  block(out, ...GARDEN, Y.g);
-  out.hardBox([-18.0, 3.2, -10.75], [2.1, 11.5, 7.5], { s: 'rock' }); // beside the stair the rock begins: the edge of the place
+  block(out, GARDEN[0], GARDEN[1] - 0.6, GARDEN[2] + 0.6, GARDEN[3], Y.g);
+  out.hardBox([-18.0, 8.2, -10.75], [2.1, 21.5, 7.5], { s: 'rock' }); // beside the stair the rock begins: the edge of the place
   plate(out, ...GARDEN, Y.g, C.earth);
   for (const q of [[[9, -8.5], [2.2, -8.5], [2.2, -6.86], [9, -6.8]], [[2.2, -8.5], [-1.5, -9.6], [-1.5, -6.9], [2.2, -6.86]], [[-1.5, -9.6], [-8, -9.3], [-8, -6.95], [-1.5, -6.9]], [[-8, -9.3], [-13, -8.8], [-13, -7], [-8, -6.95]], [[-13, -8.8], [-14.6, -10.2], [-17, -9], [-13, -7]], [[-14.6, -10.2], [-14.8, -14.3], [-17, -14.3], [-17, -9]]]) floorOn(out, q, '#e8c3ac', Y.g + 0.005, { m: 'mark' }); // prettier-ignore
 }
@@ -276,14 +277,17 @@ export function walls(out) {
   p([[17.65, 3.25], [17.65, -6.9], [9.3, -6.9]], Y.d, 0.55, 6); // prettier-ignore
   p([[9.25, -6.6], [9.25, -2.4]], Y.d, 0.5, 11); // prettier-ignore
   p([[9.25, -1.2], [9.25, 1.05]], Y.d, 0.5, 12); // prettier-ignore
-  p([[8.7, -14.05], [-14.9, -14.05]], Y.g, 0.6, 14); // prettier-ignore
+  p([[8.7, -14.05], [-16.9, -14.05]], Y.g, 0.6, 14); // prettier-ignore
+  p([[8.75, -8.7], [8.75, -14.18]], Y.g, 0.62, 17); // prettier-ignore
+  // behind the upper terrace, between the rocks
+  for (const [a, b] of [[-18, -11.4], [-9.2, -7.4], [-1.4, 0.8]]) p([[a, 14.5], [b, 14.5]], Y.c, 0.5, 18 - a); // prettier-ignore
   rail(out, [[-7.4, 6.95], [-4.7, 6.95]], Y.c); // prettier-ignore
   rail(out, [[-3.5, 6.95], [-0.6, 6.95]], Y.c); // prettier-ignore
   p([[0.5, 6.85], [1.7, 6.85]], Y.c, 0.5, 15); // prettier-ignore
 }
 /** boards on the rock */
 export function boards(out) {
-  out.in(-2.35, 2.62, 5.12, PI, (q) => sign(q, 'lambali', 0, 0, 0, 1.0, { board: C.wood2, t: 0.03, edge: 0.03 }));
+  out.in(-2.35, 2.39, 5.12, PI, (q) => sign(q, 'lambali', 0, 0, 0, 1.0, { board: C.wood2, t: 0.03, edge: 0.03 }));
 }
 /** the lamp room: a vault cut out of the rock, everything in it in lamplight */
 export function room(out) {

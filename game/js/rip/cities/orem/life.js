@@ -147,7 +147,7 @@ export function life(L) {
     fire[1].scale.y = 0.86 + 0.16 * sin(11 * t) + 0.09 * sin(17 * t);
   });
   // ---- the pretzel on the roof of its stand turns, as slowly as the afternoon
-  const big = L.put((out) => (twist(out, 0, 0.72, 0, 1.15, '#d98a45', { seg: 9 }), out.rod([0, 0, 0], [0, 0.42, 0], 0.045, { m: 'metal', c: C.plate, s: null, seg: 7 })), at('pretzel', 0, 0, 2.42)); // prettier-ignore
+  const big = L.put((out) => (twist(out, 0, 0.72, 0, 1.15, '#d98a45', { seg: 9 }), out.rod([0, 0, 0], [0, 0.42, 0], 0.045, { m: 'metal', c: C.plate, s: null, seg: 7 })), at('pretzel', 0, 0, G.pretzel.size[1] + 0.02)); // prettier-ignore
   L.each((_, t) => (big.rotation.y = t * 0.35));
   // ---- shake the sugar: it goes everywhere. Somebody will be glad
   const J = at('pretzel', 1.02, 0.86, 1.24),

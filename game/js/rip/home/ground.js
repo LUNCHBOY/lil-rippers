@@ -469,6 +469,8 @@ export function dining(put, r) {
   put((o) => chair(o, { arms: 1 }), [x, 0, z - 1.4], 0);
   put((o) => chair(o, { arms: 1 }), [x, 0, z + 1.4], 180);
   put(chandelier, [x, 3, z], 0, { live: 'chandelier', calm: 1 });
+  // it only sways a little: solid up to the ceiling, so whoever is on the table ducks under it
+  put((o) => o.hard({ t: 'cyl', c: o.P(0, 2.43, 0), r: 0.46, h: 0.57 }, { s: 'metal', d: 1 }), [x, 0, z]);
   put((o) => wreath(o, 0, 0, 0.0, 0.15, { bow: RED, seed: 3 }), [X1 - 0.03, 1.98, 5.75], x1);
   put((o) => {
     table(o, { w: 0.6, d: 0.34, h: 0.5, c: BLACK, leg: 0.045 });
@@ -587,6 +589,13 @@ export function kitchen(put, r) {
     hard(o, [-w / 2, 0, -0.6], [w / 2, 0.92, 0.02]);
   }, [X1 - 0.92, 0, Z1 - 0.92], -135); // prettier-ignore
   put((o) => upper(o, 0.78, 0.95, 1), [X1 - 0.36, 1.5, Z1 - 0.36], -135);
+  // the worktop goes on into the corner on both sides of it: nobody drops in behind the cupboards
+  put((o) => {
+    for (const [a, b] of [[[-0.55, -1.33], [0, 0]], [[-0.89, -0.55], [-0.55, 0]]]) { // prettier-ignore
+      B(o, [a[0], 0.84, a[1]], [b[0], 0.917, b[1]], TOP);
+      hard(o, [a[0], 0, a[1]], [b[0], 0.92, b[1]]);
+    }
+  }, [X1, 0, Z1]); // prettier-ignore
   // the stove with its hood, cupboards on both sides of it
   put((o) => {
     counter(o, 0.86);

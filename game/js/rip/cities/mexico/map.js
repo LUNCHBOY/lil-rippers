@@ -31,6 +31,8 @@ const beyond = (out) => {
       [-30, 16, 7, 9, 7.6, 0], [-30, -16, 8, 8, 9.4, 0], [-43, 16, 8, 7, 9, 0], [-18.8, 9.5, 6, 7, 7.25, 0],
     ]; // prettier-ignore
   farHouses(out, H.map(([x, z, w, d, h, r], i) => [x, z, w, d, h, r, tone(K[(i * 4) % 9], 0.06), { trim: i % 3 ? C.stone : HUE.cream }])); // prettier-ignore
+  // the corner of one of them stands in a corner of the market
+  out.in(-19, 0, -12.5, PI / 4, (o) => o.hardBox([0, 4.2, 0], [8, 8.4, 7], { s: 'house' }));
   // and on it goes, row behind row, down to the hills: from the roofs one sees over the first houses
   const far = dice(12);
   for (const [R, n, k] of [[49, 24, 0.12], [63, 30, 0.24], [80, 36, 0.36], [101, 42, 0.48]]) // prettier-ignore
@@ -133,7 +135,7 @@ export const CITY = {
     all('step', step),
     piece('yard', [0, 0, -27.6], 0, (out) => out.in(0, 0, 27.6, 0, yard)),
     ...TREES,
-    all('beyond', beyond, { cell: 'far' }),
+    all('beyond', beyond, { cell: 'far', surf: 'wire' }),
     all('far away', (out) => (volcanoes(out), hills(out, [[150, 13, '#a3b9dc', 2], [120, 8, '#93b0c4', 5]])), { cell: 'far' }), // prettier-ignore
   ].map(part),
 };

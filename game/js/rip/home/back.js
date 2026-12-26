@@ -36,7 +36,8 @@ export function loft(put, r) {
     o.ball([a + 0.24, y + 0.75, z + 0.1], 0.06, { m: 'glow', s: null, c: '#ffe39a', seg: 10, rings: 7 });
     o.in(-2.35, 0, z + 0.62, 0, (q) => {
       oval(q, [[0, 0.3, 0.3], [0.12, 0.42, 0.42], [0.28, 0.36, 0.36], [0.38, 0.18, 0.18], [0.4, 0, 0]], ['#d9483a', '#f0923e', '#f2c14e', '#5a9a62'], { m: 'soft', seg: 20 }); // prettier-ignore
-      q.hard({ t: 'cyl', c: q.P(0, 0.19, 0), r: 0.38, h: 0.19 }, q.o({ s: 'soft' }));
+      // up to the loft: on it nobody has room for the head
+      q.hard({ t: 'cyl', c: q.P(0, 0.76, 0), r: 0.38, h: 0.76 }, q.o({ s: 'soft' }));
     });
     // the boards of the loft from below, with small lights on a string, and pictures on the wall behind
     for (let i = 0; i < 9; i++) B(o, [a + 0.12 + i * 0.4, y - 0.175, z], [a + 0.15 + i * 0.4, y - 0.158, Z - 0.05], '#c9a87c');

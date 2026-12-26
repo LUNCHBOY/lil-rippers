@@ -58,7 +58,9 @@ export function shore(out) {
 /** the river's floor: solid, one can wade on it. Darker where it is deep */
 export function bed(out) {
   const y = Y.bed;
-  out.poly([[-60, y, 60], [80, y, 60], [80, y, -30], [-60, y, -30]], { m: 'ground', c: C.bed, s: 'river' });
+  out.poly([[-60, y, 60], [80, y, 60], [80, y, -30], [-60, y, -30]], { m: 'ground', c: C.bed, s: null });
+  // solid where there is water over it: inside the hill there is no floor
+  for (const [a, b, z] of [[-60, -25, 11.5], [-25, 12, 15], [12, 16.6, 11.5], [16.6, 23.2, 4.9], [23.2, 38.4, -26.5], [38.4, 80, 10.5]]) out.skin([[a, y, 60], [b, y, 60], [b, y, z], [a, y, z]], [0, 1, 2, 0, 2, 3], { s: 'river' }); // prettier-ignore
   // further out nobody comes, but from the cliff one looks down there: as far as the water goes (river.js)
   for (const [a, b, c, d] of [[-230, -60, 14, 150], [80, 280, 14, 150], [-60, 80, 60, 150], [-60, 80, -96, -30]]) out.poly([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], { m: 'ground', c: C.bed, s: null }); // prettier-ignore
 }

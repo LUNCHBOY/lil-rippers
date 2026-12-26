@@ -382,9 +382,9 @@ export function kitchen(out) {
   pool(out, -0.2, 0.004, -1.9, 2.4, 1.3, { a: 0.42 });
   // water, wood, sacks of meal
   for (const [x, z, a] of [[-2.75, -1.1, 0.2], [-2.75, -1.45, -0.1], [-2.72, -1.8, 0.3]]) can(out, x, 0, z, a + 1.57, x < -2.73 ? C.sun : C.blue); // prettier-ignore
-  for (const [x, y, z, c] of [[-2.2, 0, -d + 0.65, C.cream], [-1.6, 0, -d + 0.62, '#f0dcb4'], [-1.92, 0.36, -d + 0.62, C.cream]]) sack(out, x, y, z, c); // prettier-ignore
+  for (const [x, y, z, c] of [[-2.2, 0, -d + 0.65, C.cream], [-1.6, 0, -d + 0.62, '#f0dcb4'], [-1.92, 0.36, -d + 0.62, C.cream], [-2.68, 0, -d + 0.64, '#ecd3a6']]) sack(out, x, y, z, c); // prettier-ignore
   sign(out, 'meal', -1.95, 0.24, -d + 0.98, 0.42);
-  out.hardBox([-1.9, 0.35, -d + 0.62], [1.25, 0.7, 0.62], { s: 'cloth' });
+  out.hardBox([-2.11, 0.35, -d + 0.62], [1.68, 0.7, 0.62], { s: 'cloth' }); // up to the mat: a gap there held people fast
 }
 export const sack = (out, x, y, z, c, k = 1) => {
   out.lathe([x, y, z], [[0.22 * k, 0], [0.29 * k, 0.1 * k], [0.28 * k, 0.3 * k], [0.16 * k, 0.4 * k], [0.05 * k, 0.42 * k]], W(c, { seg: 11 })); // prettier-ignore

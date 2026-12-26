@@ -4,7 +4,7 @@
 // All of it is one field: air(x, y, z), metres into the rock, less than 0 where one can be. It is made of tubes (WAY) with a floor under them, and the
 // skin of it is taken off in one piece, for the eye and for the feet: so there is no gap between a wall and a floor that one could look or fall through.
 // At both mouths a lump of rock stands round the tube and reaches out of the cliff. It covers the ragged hole that land.js leaves there (gap()).
-import { wave, facet, smooth, clamp } from './beds.js';
+import { wave, facet, smooth, clamp, ground } from './beds.js';
 const { hypot, min, max, floor, sin, abs, atan2 } = Math;
 /** a mouth: x z y of its middle on the floor in the face of the cliff, out: which way one looks when one comes out, w: half its width, h */
 export const MOUTHS = [
@@ -161,6 +161,9 @@ export const gap = (x, y, z) => {
 /** how far behind a mouth, in metres: less than 0 outside. Only there where the caves are. [depth, the mouth it is nearest to] */
 export function depth(x, y, z) {
   if (x < -11.4 || x > 12 || z < -50 || z > -13.4 || y < 9 || y > 20) return [-9, 0];
+  // over the lower mouth the field is open to the sky: whoever stands on the hill above it is outside
+  const top = ground(x, z), f = floorAt(x, z); // prettier-ignore
+  if (y > top + 0.2 && y > f + 2.4 && top > f + 0.7) return [-9, 0];
   let best = 99,
     k = 0;
   MOUTHS.forEach((m, i) => {

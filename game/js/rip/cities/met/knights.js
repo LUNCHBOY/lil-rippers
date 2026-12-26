@@ -125,7 +125,8 @@ function rider(out, x, z, yaw, K, o) {
     helmet(q, 0, 2.08, -0.05, tone(c, 0.05), o.plume);
     q.rod([0.27, 0.9, 0.24], [0.27, 3.7, 0.5], 0.028, W(K[0], { seg: 7, r2: 0.016 })), q.poly([[0.27, 3.6, 0.49], [0.27, 3.2, 0.455], [0.27, 3.3, -0.5], [0.27, 3.46, -0.2], [0.27, 3.52, -0.55]], W(K[0], { two: 1 })); // prettier-ignore
     q.in(-0.42, 0, 0.12, -PI / 2, (e) => shield(e, 0, 1.7, 0, 0.66, ...o.shield));
-    q.hardBox([0, 1.05, 0.05], [0.84, 2.1, 1.9], { s: 'stone' });
+    // the back of the horse one can stand on; higher in front, where the rider sits and the neck rises
+    q.hardBox([0, 0.75, -0.62], [0.84, 1.5, 0.76], { s: 'stone' }), q.hardBox([0, 1.05, 0.37], [0.84, 2.1, 1.22], { s: 'stone' });
   });
 }
 /** a woven picture: red ground, a hundred small flowers, animals between trees */

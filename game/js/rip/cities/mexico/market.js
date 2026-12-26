@@ -28,7 +28,7 @@ function houses(out, width, n, k) {
           const m = x + a * 0.3;
           flat(o, rect(m - 0.23, bottom + 0.15, m + 0.23, y + 0.71), 0.19, door ? C.wood2 : (i + k) % 2 ? '#fed993' : '#98b7c7');
         }
-        if (!door) o.box([x, y - 0.84, 0.17], [1.65, 0.1, 0.39], trim(C.cream));
+        if (!door) o.box([x, y - 0.84, 0.13], [1.65, 0.1, 0.28], trim(C.cream));
       }
     }
     if (i % 2) railing(o, -w * 0.4, w * 0.4, 3.81, 0.4, { c: C.iron, pitch: 0.21 });
@@ -119,7 +119,7 @@ export function market(out) {
     out.in(-40.4, 0, 6.6 * s, PI / 2, (o) => stairs(o, 2.1, 12, { rise: 0.2, go: 0.3, c: C.terra, rail: 'lr' }));
     for (const [j, u] of [-29, -33.6, -37.6].entries()) out.in(u, 0, 6.9 * s, s > 0 ? PI : 0, (o) => stall(o, j + (s > 0 ? 3 : 0)));
     for (const u of [-30.6, -37.7]) bench(out, u, s * 9.6, s > 0 ? PI : 0, { w: 1.8, c: C.teal });
-    for (const [u, v] of [[-44.5, 2.5], [-47, 7.8]]) out.in(u, M.terrace, v * s, 0, (o) => {
+    for (const [u, v] of [[-45.2, 2.5], [-47, 7.8]]) out.in(u, M.terrace, v * s, 0, (o) => {
       pot(o, 0, 0, { r: 0.4, h: 0.6, c: C.blue });
       bush(o, 0, 1.02, 0, 0.56, { bloom: C.bougain, hard: 1 });
     });

@@ -16,14 +16,14 @@ export const ROUND = {
     [-11.3, 4.4, null],
     [-12.0, 3.6, 3.5],
     [-12.4, -2.4, 3.5],
-    [-10.6, -4.7, 3.5],
+    [-10.8, -4.9, 3.5],
     [-6.4, -8.8, 3.5, 'jump'],
     [-3.0, -12.6, 3.42],
     [-1.6, -11.6, 3.42],
     [0, -11.1, 3.42],
     [1.5, -10.95, 3.42, 'jump'],
     [6.5, -8.9, 3.62],
-    [9.9, -5.4, 3.62, 'hop'],
+    [9.9, -5.4, 3.62],
     [10.5, -2.0, 3.0],
     [10.3, 3.8, 2.9, 'jump'],
     [6.3, 6.2, 0],
@@ -137,10 +137,10 @@ export const LINES = {
       [-8.6, 0.6, 0],
     ],
   },
-  // the one that takes practice: under the bar, up between two walls, hang from the canopy, over to the green balcony, down over the flowers
+  // the one that takes practice: under the bar, up between two walls onto the canopy, over to the green balcony, down over the flowers
   'between the walls': {
     from: [2.6, -7.2, 0],
-    by: ['SLIDE', 'HANG', 'MANTLE', 'VAULT'],
+    by: ['SLIDE', 'MANTLE', 'VAULT'],
     go: [
       [4.6, -9.0, 0, 'slide'],
       [5.4, -11.7, 0, 'jump'],

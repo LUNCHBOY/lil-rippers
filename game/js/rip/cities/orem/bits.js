@@ -253,7 +253,8 @@ export function machine(out, i = 0) {
   for (const [x, k] of [[0.04, C.butter], [0.14, '#8fe3cf'], [0.24, '#ff9fb4']]) out.lathe([x, 0.96, 0.3], [[0.035, 0], [0.03, 0.02], [0, 0.022]], { m: 'glow', c: k, s: null, seg: 7 }); // prettier-ignore
   for (const x of [-0.12, 0.12]) out.box([x, 0.55, 0.365], [0.12, 0.16, 0.01], { m: 'glow', c: '#ffcf5a', s: null });
   for (let k = 0; k < 5; k++) lit.flat(out, disc(-0.26 + k * 0.13, 1.74, 0.035, 5), 0.306, k % 2 ? '#ffffff' : d);
-  out.hardBox([0, 0.93, 0], [0.72, 1.86, 0.84], { s: 'wood' });
+  // solid up to just under the low ceiling: nobody climbs onto it and looks over the walls
+  out.hardBox([0, 1.5, 0], [0.72, 3.0, 0.84], { s: 'wood' });
 }
 /** spilled sugar: a pinch every few steps, and it leads somewhere */
 export function sugar(out) {

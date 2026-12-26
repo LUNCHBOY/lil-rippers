@@ -43,7 +43,7 @@ export function house(out, w, d, h, o = {}) {
       for (const y of [0.74, h * 0.62, h - 0.1]) q.box([0, y, a + 0.01], [d, 0.12, 0.08], { ...F, c: C.beam, skip: 'xXz' });
       if (!o.hip) {
         // the gable: white between the posts of the frame
-        q.poly([[-b, h, a], [b, h, a], [0, h + rise, a]], { ...F, c: wall });
+        q.poly([[-b, h, a], [b, h, a], [0, h + rise, a]], { ...F, c: wall, s: 'stone' });
         for (const z of [-b * 0.5, 0, b * 0.5]) q.box([z, h + (rise * (1 - abs(z) / b)) / 2, a + 0.02], [0.13, rise * (1 - abs(z) / b), 0.08], { ...F, c: C.beam, skip: 'yYz' }); // prettier-ignore
         q.box([0, h + rise * 0.36, a + 0.02], [d * 0.62, 0.11, 0.08], { ...F, c: C.beam, skip: 'xXz' });
       }
@@ -131,7 +131,7 @@ export function boat(out, l, w, o = {}) {
     n = 12,
     half = (v) => (w / 2) * (0.34 + 0.66 * sin(min(1, max(0, 0.5 - abs(v - 0.5)) * 2.6 + 0.08) * PI * 0.5)),
     keel = (v) => 0.62 * abs(2 * v - 1) ** 3.2,
-    rim = (v) => 0.46 + 0.5 * abs(2 * v - 1) ** 2.6,
+    rim = (v) => 0.53 + 0.5 * abs(2 * v - 1) ** 2.6,
     z = (v) => (v - 0.5) * l;
   for (let i = 0; i < n; i++) {
     const a = i / n,
@@ -145,13 +145,14 @@ export function boat(out, l, w, o = {}) {
       out.poly(f([P(a, 0.86, max(0.2, keel(a) - 0.1)), P(b, 0.86, max(0.2, keel(b) - 0.1)), P(b, 0.88, rim(b)), P(a, 0.88, rim(a))]), { m: 'wall', c: tone(c, -0.18), s: null }); // prettier-ignore
     }
     // boards across
-    if (i > 0 && i < n - 1) out.poly([[-half(a) * 0.87, 0.24, z(b) - 0.03], [half(a) * 0.87, 0.24, z(b) - 0.03], [half(a) * 0.87, 0.24, z(a)], [-half(a) * 0.87, 0.24, z(a)]], { m: 'wall', c: i % 2 ? C.wood2 : tone(C.wood2, 0.1), s: null }); // prettier-ignore
+    if (i > 0 && i < n - 1) out.poly([[-half(a) * 0.87, 0.2, z(b) - 0.03], [half(a) * 0.87, 0.2, z(b) - 0.03], [half(a) * 0.87, 0.2, z(a)], [-half(a) * 0.87, 0.2, z(a)]], { m: 'wall', c: i % 2 ? C.wood2 : tone(C.wood2, 0.1), s: null }); // prettier-ignore
   }
   for (const v of [0, 1]) out.box([0, rim(v) - 0.07, z(v) + (v ? 0.04 : -0.04)], [half(v) * 2.1, 0.2, 0.12], { m: 'wall', c: o.c2 || C.wood2, s: null });
   // solid: the floor, and both ends which stand higher
-  out.hardBox([0, 0.02, 0], [w * 0.86, 0.44, l * 0.72], { s: 'wood' });
-  for (const s of [-1, 1]) out.hardBox([0, 0.28, s * l * 0.41], [w * 0.62, 0.5, l * 0.2], { s: 'wood' });
-  for (const s of [-1, 1]) out.hardBox([s * w * 0.47, 0.22, 0], [0.1, 0.5, l * 0.7], { s: 'wood', d: 1 });
+  out.hardBox([0, -0.02, 0], [w * 0.86, 0.44, l * 0.72], { s: 'wood' });
+  out.hardBox([0, -0.02, 0], [w * 0.58, 0.44, l * 0.84], { s: 'wood' });
+  for (const s of [-1, 1]) out.hardBox([0, 0.28, s * l * 0.46], [w * 0.5, 0.5, l * 0.08], { s: 'wood' });
+  for (const s of [-1, 1]) out.hardBox([s * w * 0.47, 0.29, 0], [0.1, 0.5, l * 0.7], { s: 'wood', d: 1 });
   if (o.cover) {
     const r = w * 0.54,
       L = l * 0.4,

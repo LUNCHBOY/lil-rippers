@@ -8,12 +8,13 @@
 // about a stride in the direction of travel, which turns steps into a ramp without lagging behind (lag would sink the feet).
 //
 // The rules of parkour, one line each, so a player can learn them:
-//   VAULT    run at something low (T.parkour.vaultHigh) and thin: over it, keeping your speed
-//   MANTLE   run at something low and deep, or meet a ledge within reach in the air, or sprint at one: up onto it
+//   VAULT    push at something low (T.parkour.vaultHigh) and thin: over it, keeping your speed
+//   MANTLE   push at something low and deep, or jump or sprint at anything within reach: up onto it. Too thin to stand on: over it
 //   WALLRUN  in the air after a jump, moving along a wall and leaning into it
 //   WALLJUMP jump while on a wall, or just after leaving it
 //   SLIDE    press slide while running. Jump out of it and you keep the speed
-//   HANG     in the air, pushing at an edge you cannot stand on: hold it. Along it, up if there is room, jump off, slide lets go
+//   HANG     in the air, pushing at an edge you cannot stand on: hold it. Along it, up where there is room, jump off, slide lets go
+// What a player may rely on is written in docs/PARKOUR.md, and tests/parkour.test.mjs tries it all.
 //   ROLL     land hard while moving. Standing still you just take it (LAND)
 // None of the first three starts by itself while you are about to catch a ball, nor when steered by FACE (kids, calling a shot).
 import { define, T } from '../tuning.js';
@@ -26,6 +27,7 @@ import {
   hypot3,
   damp,
   exp,
+  log,
   angleDiff,
   atan2,
   sqrt,
@@ -93,8 +95,9 @@ define(
   'Parkour',
   {
     on: [true, 'bool', 'Vault, mantle and wall run by yourself'],
-    angle: [50, 10, 85, 'How squarely you must run at it', 'deg'],
-    speed: [3.4, 0, 10, 'Slowest run that starts it', 'm/s'],
+    angle: [62, 10, 85, 'How squarely you must push at it', 'deg'],
+    speed: [3.4, 0, 10, 'Who runs at it this fast goes at once', 'm/s'],
+    press: [0.1, 0, 1, 'and who is slower pushes for so long', 's'],
     vaultHigh: [1.22, 0.4, 2, 'Highest vault', 'm'],
     vaultDeep: [1.15, 0.2, 3, 'Deepest vault', 'm'],
     vaultPace: [5.4, 1, 12, 'Slowest vault', 'm/s'],
@@ -113,7 +116,6 @@ define(
     wallFree: [0.3, 0, 1, 'Wall jump: time before you can steer back', 's'],
     wallLate: [0.16, 0, 0.5, 'Late wall jump allowed', 's'],
     hangAlong: [1.75, 0, 5, 'Hanging: along the edge', 'm/s'],
-    hangSquare: [0.6, 0, 0.95, 'Hanging: how squarely you must push at the edge'],
     hangBack: [0.22, 0, 1, 'Hanging: pull back this long to let go', 's'],
     hangRest: [0.35, 0, 1, 'Time after letting go before hands hold again', 's'],
     calm: [2.5, 0, 8, 'Leave me alone when my ball is this close', 'm'],
@@ -132,7 +134,9 @@ const PR = 0.12, // radius of the ground probe: wide enough not to fall into cra
  * The nearest thing within half a metre. phys.near(…, close) never sees further than that and then says d = 0.5, which is no distance at
  * all: here it is 9. Anything that compares a distance or reads a normal must ask this one. Only probes that walk along use near itself
  */
+let asked = 0; // how often the world was asked since a search began: see search()
 function by(ph, x, y, z, t) {
+  asked++;
   const h = ph.near(x, y, z, t, MASK, true);
   if (h.s === null) h.d = 9;
   return h;
@@ -158,6 +162,7 @@ const G = { is: 0, lean: 1, lx: 0, lz: 0, y: 0, nx: 0, ny: 1, nz: 0, mx: 0, my: 
 function drop(ph, t, x, y, z, far, r = PR, peek = 0) {
   // One look from lower down, where near() reaches the floor. The whole way of the probe must lie inside the ball it found empty
   if (peek && peek < y) {
+    asked++;
     const h = ph.near(x, peek, z, t, MASK, true);
     if (h.d > y - peek + r && level(h, peek)) return G;
   }
@@ -166,6 +171,7 @@ function drop(ph, t, x, y, z, far, r = PR, peek = 0) {
   for (let k = 0; k < 40; k++) {
     const h = ph.near(x, c, z, t, MASK, true),
       d = h.d - r;
+    asked++;
     if (d >= -0.02 && level(h, c)) {
       if (G.y < end - r) break;
       return G;
@@ -196,6 +202,7 @@ function drop(ph, t, x, y, z, far, r = PR, peek = 0) {
       let e = h.d - min(0, d),
         real = false;
       for (let n = 0; n < 6 && e < r * 3.2; n++) {
+        asked++;
         const q = ph.near(x, c - e, z, t, MASK, true);
         if (q.d < 0.003) {
           real = q.nx * G.nx + q.ny * G.ny + q.nz * G.nz > 0.97;
@@ -223,10 +230,16 @@ function drop(ph, t, x, y, z, far, r = PR, peek = 0) {
 }
 /** is there room for a body with its feet at y? r a little less than the real radius, so touching a wall is fine */
 function room(ph, t, x, y, z, high, r = T.move.radius - 0.05, from = 0.3) {
-  for (let h = from + r; ; h += 0.36) {
-    const c = min(h, high - r);
-    if (by(ph, x, y + c, z, t).d < r) return false;
-    if (c >= high - r) return true;
+  // balls one over the other, .36 m apart at the most. Where one look finds nothing near, it answers for its neighbours too
+  const end = high - r,
+    low = min(from + r, end);
+  let c = min(low + 0.3, end);
+  for (let first = true; ; first = false) {
+    const d = min(0.5, by(ph, x, y + c, z, t).d) - r;
+    if (d < 0) return false;
+    if (first && c - d > low && by(ph, x, y + low, z, t).d < r) return false;
+    if (c + d >= end) return true;
+    c = min(c + d + 0.36, end);
   }
 }
 const ROOM = 2.4;
@@ -259,7 +272,7 @@ export function headroom(sim, p) {
 /** push the body out of everything, and take away the speed it had into it. Returns how deep it still is */
 const hits = new Float64Array(8 * 4);
 const B = { n: 0, head: 0, moved: 0 };
-function collide(ph, t, p, lift) {
+function collide(ph, t, p, lift, foot) {
   const M = T.move,
     r = M.radius,
     lo = lift + r,
@@ -267,6 +280,7 @@ function collide(ph, t, p, lift) {
     N = max(1, Math.ceil((hi - lo) / 0.42));
   let left = 0,
     budget = 0.19; // the furthest one tick may push you, so nothing ever flings anybody. Moving things may
+  const rise = (foot ? p.gy : p.y) + lift + 0.08; // up to here one simply steps
   B.n = B.head = B.moved = 0;
   for (let it = 0; it < 6; it++) {
     let pen = 1e-5,
@@ -278,15 +292,18 @@ function collide(ph, t, p, lift) {
       ms = false;
     left = 0;
     for (let k = 0; k <= N; k++) {
-      const h = by(ph, p.x, p.y + lo + ((hi - lo) * k) / N, p.z, t),
+      const c = lo + ((hi - lo) * k) / N,
+        h = by(ph, p.x, p.y + c, p.z, t),
         d = r - h.d;
       if (d <= pen) {
         if (h.d > r + 0.45 && k < N - 1) k++; // nothing near the next one either
         continue;
       }
       const w = hypot2(h.nx, h.nz);
-      if (h.ny > 0.75) continue; // something low under the body: the ground probe steps onto it
-      if (h.ny < -0.75 || w < 0.3) {
+      if (h.ny > 0.75 && (w < 0.1 || p.y + c - h.ny * h.d < rise)) continue; // something low under the body: the ground probe steps onto it
+      if (foot && h.ny < -0.5 && c - h.ny * h.d > hi + r - 0.06) continue; // the hair may touch
+      // (on foot a ceiling that comes down is a wall: nobody walks with the head in it)
+      if (h.ny < (foot ? -0.98 : -0.75) || w < (foot ? 0.15 : 0.3)) {
         if (h.ny < 0) B.head = max(B.head, d);
         continue;
       }
@@ -351,130 +368,571 @@ function off(sim, x, y, z) {
 }
 
 // ---------- what is in front ----------
-// F describes something worth climbing: the edge your hand goes on, its height over your feet, and where you would end up.
-const F = { bx: 0, by: 0, bz: 0, nx: 0, nz: 0, h: 0, d: 0, thin: false, cx: 0, cy: 0, cz: 0, air: false };
-/** look along (dx, dz) for something no higher than `high` over the feet and no further than `far` from the body's middle */
-function ahead(sim, p, dx, dz, far, high, lift) {
+// One question for the ground, the air and the hands: which edge does this person mean, and what can be done with it?
+//   seek()    looks along the push for edges, nearest first, and asks for each of them:
+//   offer()   is it an edge, squarely enough and near enough?   then, in an order that depends on its height:
+//   past()    thin: over it       onto()  standing, or crouched under something low       grasp()  only the hands
+// Whatever is found lies in F. Nothing here knows of lists: an edge is wherever something solid ends and there is air above it.
+const OVER = 1,
+  ONTO = 2,
+  UPOVER = 3, // first up to it, then over
+  HOLD = 4;
+const F = {
+  how: 0,
+  id: 0, // the how manieth try
+  bx: 0, // the point on the edge between the hands
+  by: 0,
+  bz: 0,
+  nx: 0, // away from the thing, level
+  nz: 0,
+  h: 0, // its height over the feet
+  d: 0, // from the middle of the body to its face
+  cx: 0, // where one ends up
+  cy: 0,
+  cz: 0,
+  low: 0, // 1: only crouched
+  air: false, // it ends in the air
+  out: 0, // how far from the face the body goes up
+  never: false, // too deep to go over, or too thin to stand on
+  bare: false, // no floor behind it
+  bent: 0, // the way up needs a bent back
+  deepAir: false, // far down behind it
+  stop: 9, // so far away is an edge that the hands will reach a little higher up
+  soon: false, // there is an edge, only not quite within reach yet
+};
+const RF = 0.17, // how thick the lines are that feel for things
+  ROW = 0.33, // and how far one is above the other: nothing thin fits between them
+  LINES = 9, // (one more in L, always empty)
+  L = new Float64Array(LINES * 7 + 7), // for each line: 0 nothing, 1 a face, 2 an upper edge · how far along · the point · the normal, level
+  seen = { any: false, d: 9, q: 0 }; // what the lines came past: anything, and how far beside them the nearest of it is
+/** feel along (dx, dz) from (x, y, z), into line k: the first thing that faces us */
+function feel(ph, t, x, y, z, dx, dz, from, far, k) {
+  const o = k * 7;
+  L[o] = 0;
+  L[o + 1] = 9;
+  for (let a = from, n = 0; n < 16 && a < far; n++) {
+    const h = ph.near(x + dx * a, y, z + dz * a, t, MASK, true),
+      d = h.d - RF;
+    asked++;
+    if (h.s !== null) {
+      seen.any = true;
+      // how far beside the line is it?
+      const q = -(h.nx * dz - h.nz * dx) * h.d;
+      if (h.d < seen.d && abs(q) > 0.05) {
+        seen.d = h.d;
+        seen.q = q;
+      }
+      // Straight ahead, and nothing before it? Then there is no need to go there
+      const l = -(h.nx * dx + h.nz * dz) * h.d;
+      if (d >= 0.01 && !h.m && l > 0 && a + l < far + RF && h.d * h.d - l * l < RF * RF) return faced(h, x, y, z, dx, dz, a, o);
+    }
+    if (d < 0.01) {
+      if (h.m || (n === 0 && h.d < 0.03)) return; // something that moves, or this line begins inside a wall
+      const w = hypot2(h.nx, h.nz);
+      if (w < 0.08 || -(h.nx * dx + h.nz * dz) < 0.12 * w) {
+        a += max(0.05, min(0.15, h.d - 0.02)); // brushing past it
+        continue;
+      }
+      return faced(h, x, y, z, dx, dz, a, o);
+    }
+    a += max(d, 0.05, min(0.15, h.d - 0.02));
+  }
+}
+function faced(h, x, y, z, dx, dz, a, o) {
+  const w = hypot2(h.nx, h.nz);
+  L[o] = h.ny > 0.35 || h.ny * h.d > 0.02 ? 2 : 1;
+  L[o + 2] = x + dx * a - h.nx * h.d;
+  L[o + 3] = y - h.ny * h.d;
+  L[o + 4] = z + dz * a - h.nz * h.d;
+  L[o + 5] = h.nx / w;
+  L[o + 6] = h.nz / w;
+  L[o + 1] = (L[o + 2] - x) * dx + (L[o + 4] - z) * dz;
+}
+// what the person can do right now. seek() fills it in
+const Q = { dx: 0, dz: 0, low: 0, high: 0, lift: 0, vx: 0, vz: 0, ahead: 0, near: 0, air: false, hang: false, from: 0, side: 0 };
+const ED = 7,
+  EDGES = new Float64Array(12 * ED); // depth, line, x, z, nx, nz, height of what was felt
+const MOST = 45; // so often a search may ask the world in one tick, once it has an edge
+/** seek(), as rarely as it can be done: only with something near, and a long search goes on in the next tick */
+function search(sim, p) {
+  if (p.rest > 0) {
+    p.rest--;
+    return false;
+  }
+  const s = max(0, p.vx * Q.dx + p.vz * Q.dz),
+    far = Q.near + 0.05 + s * Q.ahead;
+  asked = 0;
+  F.soon = false;
+  F.stop = 9;
+  if (!p.nth && !close(sim, p, far)) return false;
+  const r = seek(sim, p, far);
+  p.nth = r ? F.id : 0; // (found, but they have to push a little longer: then it is there at once)
+  // (whoever stands still in front of it finds nothing else a moment later)
+  if (!r && !F.soon) p.rest = s < 0.5 && !Q.air ? 5 : 2;
+  return r > 0;
+}
+/** is there anything at all where seek() would look? */
+function close(sim, p, far) {
+  const a = max(0, far - 0.35),
+    n = Math.ceil((Q.high - Q.low) / 0.85);
+  for (let k = 0; k < n; k++) {
+    const y = p.y + lerp(Q.low, Q.high + 0.05, (k + 0.5) / n),
+      h = by(sim.phys, p.x + Q.dx * a, y, p.z + Q.dz * a, sim.t);
+    if (h.d < 1 && !(h.ny > 0.9 && y - h.d < p.y + Q.low - 0.05)) return true;
+  }
+  return false;
+}
+/** the edge this person means by pushing along (Q.dx, Q.dz). -> 1 and F, 0 none, -1 not done yet: go on from F.id */
+function seek(sim, p, far) {
+  const { dx, dz } = Q,
+    y0 = p.y + Q.low + RF,
+    y1 = p.y + Q.high + 0.23,
+    n = min(LINES, Math.ceil((y1 - y0) / ROW) + 1);
+  seen.any = false;
+  seen.d = 9;
+  seen.q = 0;
+  // straight ahead first, then beside it: whoever is a little past the end of something still means it
+  const wide = Q.air ? 0.33 : 0.17;
+  let blind = false;
+  for (let turn = 0, q = 0; turn < 3; turn++) {
+    for (let k = 0; k < n; k++) L[k * 7] = 3;
+    for (let i = 0; i < n; i++) {
+      const k = i * 3 + 1 < n ? i * 3 + 1 : -1;
+      if (k < 0) break;
+      seen.any = false;
+      line(sim, p, q, y0, y1, k, n, far);
+      // nothing anywhere near this line? Then there is nothing on the next ones either
+      if (!seen.any) L[k * 7 - 7] = L[k * 7 + 7] = 0;
+    }
+    for (let k = 0; k < n; k++) if (L[k * 7] === 3) line(sim, p, q, y0, y1, k, n, far);
+    // a roof they are still rising to, with nothing under it: whoever flew on would be below it before the hands get there
+    const top = (n - 1) * 7;
+    if (!turn && Q.air && p.vy > 0 && p.jumps === 1 && L[top] && !L[top - 14] && L[top + 3] - p.y < Q.high + 0.4 && L[top + 3] - p.y - (p.vy * p.vy) / (2 * T.move.gravity) < Q.high - 0.1) {
+      F.stop = L[top + 1];
+      F.nx = L[top + 5];
+      F.nz = L[top + 6];
+    }
+    // an edge is where something ends and the line above goes on
+    let m = 0;
+    for (let k = 0; k < n; k++) {
+      const o = k * 7;
+      if (!L[o]) continue;
+      if (L[o] === 1) {
+        if (k === n - 1) continue; // higher than anybody reaches
+        const u = o + 7;
+        if (L[u] && L[u + 1] < L[o + 1] + 0.07) continue; // it goes on, or the line above has found this very edge
+      }
+      // nearest first
+      let i = m++;
+      for (; i > 0 && EDGES[(i - 1) * ED] > L[o + 1] + 0.02; i--) EDGES.copyWithin(i * ED, (i - 1) * ED, i * ED);
+      EDGES[i * ED] = L[o + 1];
+      EDGES[i * ED + 1] = L[o] === 2 ? L[o + 3] + 0.12 : lerp(y0, y1, (k + 1) / (n - 1)); // from here down there is nothing up to the edge
+      EDGES[i * ED + 2] = L[o + 2];
+      EDGES[i * ED + 3] = L[o + 4];
+      EDGES[i * ED + 4] = L[o + 5];
+      EDGES[i * ED + 5] = L[o + 6];
+      EDGES[i * ED + 6] = L[o + 3];
+      if (m === 12) break;
+    }
+    for (let i = 0; i < m && i < 4; i++) {
+      const e = i * ED;
+      if (Q.air && p.vy > 0 && p.jumps === 1 && EDGES[e + 6] - Q.from < T.parkour.vaultHigh && roofed(n, EDGES[e], EDGES[e + 6])) {
+        F.soon = true;
+        continue;
+      }
+      const r = offer(sim, p, EDGES[e + 1], EDGES[e + 2], EDGES[e + 3], EDGES[e + 4], EDGES[e + 5], EDGES[e + 6], q, (turn * 4 + i) * 45);
+      if (r) return r;
+    }
+    if (blind) {
+      q = -q;
+      continue;
+    }
+    if (turn) return 0;
+    // in the air in front of a wall, and nothing else seen? What stands out from it beside the body is further away than the wall: look there too
+    blind = Q.air && !seen.q && m === 0 && L[(n - 1) * 7] === 1;
+    if (blind) {
+      q = wide - 0.05;
+      continue;
+    }
+    if (!seen.q || abs(seen.q) > wide + RF) return 0;
+    // (up to the top something is in the way, but only half: then past it on the other side)
+    const o = (n - 1) * 7,
+      half = m || !L[o] ? 0 : (L[o + 2] - p.x) * dz - (L[o + 4] - p.z) * dx;
+    q = abs(half) > 0.05 ? half + (half > 0 ? -RF - 0.03 : RF + 0.03) : clamp(seen.q + (seen.q > 0 ? 0.05 : -0.05), -wide, wide);
+  }
+  return 0;
+}
+/**
+ * is there something else right above it, a roof over a counter? Whoever jumps means that: for what is low they need not jump. While they still
+ * rise the low thing has to wait
+ */
+function roofed(n, deep, y) {
+  for (let k = 0; k < n; k++) {
+    const o = k * 7;
+    if (L[o] && L[o + 3] > y + 0.6 && L[o + 1] < deep + 0.35 && L[o + 3] - Q.from < 3.1) return true;
+  }
+  return false;
+}
+/** line k of n, q beside the middle */
+const line = (sim, p, q, y0, y1, k, n, far) =>
+  feel(sim.phys, sim.t, p.x + Q.dz * q, lerp(y0, y1, k / (n - 1)), p.z - Q.dx * q, Q.dx, Q.dz, Q.air ? -0.1 : 0, far, k);
+const ASIDE = [0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36, 0.48, -0.48];
+/** the top of what has its face at (x, z), looking down from y. -> G.is 1, and G.y */
+const topAt = (ph, t, x, y, z, nx, nz, far, in_ = 0.04) => drop(ph, t, x - nx * in_, y, z - nz * in_, far, 0.035);
+/** is this edge worth anything to them? (x, z) on its face at height fy, y somewhere above it, q: how far beside the body it was found. Returns what seek() does */
+function offer(sim, p, y, x, z, nx, nz, fy, q, id) {
+  const ph = sim.phys,
+    t = sim.t,
+    P = T.parkour,
+    { dx, dz } = Q;
+  // (the side of a boat leans: its top is then not right above what was felt)
+  for (const s of LEAN) {
+    topAt(ph, t, x, y, z, nx, nz, y - fy + 0.08, s);
+    if (G.is !== 1 || G.y < fy - 0.03) continue;
+    x -= nx * (s - 0.04);
+    z -= nz * (s - 0.04);
+    break;
+  }
+  if (id + 45 <= p.nth) return 0; // that was looked at already
+  if (G.is !== 1 || G.y < fy - 0.03 || G.lean < 0.45 || G.m) return 0;
+  let top = G.y;
+  // (on stairs the feet are a little above or below the step they are on)
+  if (top - p.y > Q.high || top - (Q.air ? p.y : max(p.y, p.gy)) < Q.low) return 0;
+  // At a corner the nearest point says little about which way the thing faces. Of the faces that meet there the one that is pushed at counts
+  let sq = -(dx * nx + dz * nz);
+  const fx = nx,
+    fz = nz;
+  for (const s of CORNER) {
+    const h = by(ph, x + fx * 0.1 - fz * s, top - 0.025, z + fz * 0.1 + fx * s, t),
+      w = hypot2(h.nx, h.nz);
+    if (h.d > 0.25 || w < 0.3 || h.m) continue;
+    const ax = h.nx / w,
+      az = h.nz / w,
+      f = -(dx * ax + dz * az),
+      e = (x + fx * 0.1 - fz * s - h.nx * h.d - x) * ax + (z + fz * 0.1 + fx * s - h.nz * h.d - z) * az;
+    if (f > sq + 0.01 && abs(e) < 0.05) {
+      sq = f;
+      nx = ax;
+      nz = az;
+    }
+  }
+  if (sq < cos((P.angle * TAU) / 360)) return 0;
+  const into = -(Q.vx * nx + Q.vz * nz),
+    d = (p.x - x) * nx + (p.z - z) * nz;
+  if (into < -1 || d < -0.1) return 0;
+  // (whoever flies slowly past it gets hold of it too)
+  if (d > Q.near + max(Q.air ? 0.08 : 0, into * Q.ahead)) {
+    F.soon = true;
+    return 0;
+  }
+  // on foot only what one would run into, in a jump also what one would just miss
+  const lat = (x - p.x) * dz - (z - p.z) * dx;
+  if (abs(lat) > (Q.air ? 0.4 : 0.24)) {
+    F.soon = true;
+    return 0;
+  }
+  // the next steps of a stair are not a ledge: it has to stand out from the ground right in front of it
+  drop(ph, t, x + nx * 0.2, top + 0.07, z + nz * 0.2, Q.lift + 0.11, 0.05);
+  if (G.is === 1 && top - G.y < Q.lift + 0.04) return 0;
+  F.nx = nx;
+  F.nz = nz;
+  F.d = d;
+  // Straight ahead of the body if it goes there, else a little beside it. (tx, tz) is along the edge
+  const tx = -nz,
+    tz = nx,
+    mid = -q * (dz * tx - dx * tz),
+    h = top - p.y,
+    high = h > P.vaultHigh,
+    // first to the side where the thing is
+    side = lat * (dz * tx - dx * tz) < 0 ? -1 : 1,
+    // over something as high as that only from the ground it stands on: what needs a jump to reach is held or stood upon
+    may = top - Q.from < P.reach + 0.02;
+  // 45 tries: straight ahead first over it, or onto it (the other way round, if it is high). Then the same a little beside it. Then crouched
+  // under something, then only by the hands, and at last over it into the deep
+  F.deepAir = p.nth > id;
+  const most = asked + MOST;
+  let thin = false,
+    fat = false,
+    tried = false,
+    bare = 0, // where there is no floor behind the edge, a bit for each step aside
+    ends = -9, // so far the edge goes on, to both sides of (x, z)
+    end = 9;
+  for (let k = 0; k < 45; k++) {
+    F.id = id + k;
+    const row = k < 2 ? k : k < 18 ? (k - 2) >> 3 : ((k - 18) / 9 + 2) | 0,
+      what = row === 4 ? 0 : row > 1 ? row : (row === 0) === high ? 1 : 0;
+    if (F.id < p.nth || (what === 0 && (fat || !may)) || (thin && (what === 1 || what === 2))) continue;
+    if (what === 3 && !(Q.hang && h > 1.3)) continue;
+    // (squarely: nobody who runs along a railing means to go over it and down)
+    if (row === 4 && (!F.deepAir || sq < 0.7)) break;
+    const n = k < 2 ? 0 : k < 18 ? ((k - 2) & 7) + 1 : k % 9,
+      u = mid + side * ASIDE[n];
+    if (u >= end || u <= ends || (bare & (1 << n) && (what === 1 || what === 2))) continue;
+    if (asked > most && tried) return -1;
+    const bx = x + tx * u,
+      bz = z + tz * u;
+    if (abs((bx - p.x) * tx + (bz - p.z) * tz) > 0.5 + max(0, d) * 1.6) continue;
+    // does the edge go on as far as there?
+    topAt(ph, t, bx, top + 0.12, bz, nx, nz, 0.3);
+    if (G.is !== 1 || G.m || abs(G.y - top) > 0.14) {
+      if (G.is === 0 && u > 0.03) end = u;
+      if (G.is === 0 && u < -0.03) ends = u;
+      continue;
+    }
+    F.bx = bx;
+    F.by = G.y;
+    F.bz = bz;
+    F.h = G.y - p.y;
+    F.low = what === 2 ? 1 : 0;
+    F.never = F.bare = false;
+    tried = true;
+    if (what === 0 ? past(sim, p, sq, high, row === 4) : what === 3 ? grasp(sim) : onto(sim, p)) return 1;
+    // it will not be different beside it
+    if (F.never && what === 0) fat = true;
+    else if (F.never) thin = true;
+    if (F.bare) bare |= 1 << n;
+  }
+  return 0;
+}
+const CORNER = [0, 0.13, -0.13],
+  LEAN = [0.04, -0.02, -0.08, 0.1, 0.16];
+/** is the thing thin, and is there a place behind it? */
+function past(sim, p, sq, high, brave) {
   const ph = sim.phys,
     t = sim.t,
     M = T.move,
     P = T.parkour,
-    r = 0.12;
-  // 1. the nearest face, at three heights
-  let best = far,
-    y0 = 0,
-    nx = 0,
-    nz = 0;
-  for (let k = 0; k < 3; k++) {
-    const y = p.y + lift + 0.14 + k * 0.42;
-    for (let a = 0, n = 0; n < 14 && a < best; n++) {
-      const h = ph.near(p.x + dx * a, y, p.z + dz * a, t, MASK, true),
-        d = h.d - r;
-      if (d < 0.01) {
-        const w = hypot2(h.nx, h.nz);
-        if (h.ny > 0.85 || h.m || w < 0.05) break; // rising ground, or something that moves
-        if ((h.nx * dx + h.nz * dz) / w > -0.05) {
-          // brushing past it
-          a += 0.06;
-          continue;
-        }
-        best = a;
-        y0 = y;
-        nx = h.nx / w;
-        nz = h.nz / w;
-        break;
-      }
-      a += max(d, 0.02);
-    }
+    { nx, nz, bx, bz, by: top, h } = F,
+    // the way one is going, but never far from straight across
+    e = high ? 0 : clamp((Q.dx * -nz + Q.dz * nx) / sq, -0.6, 0.6),
+    l = sqrt(1 + e * e),
+    dx = (-nx - nz * e) / l,
+    dz = (-nz + nx * e) / l;
+  // how deep it is, straight across: that does not depend on who comes from where
+  // (whoever jumps at a table means the table)
+  const most = Q.air && !high ? 0.55 : P.vaultDeep + 0.05,
+    under = (q) => {
+      drop(ph, t, bx - nx * q, top + 0.3, bz - nz * q, 0.3 + min(0.28, h * 0.6), 0.05);
+      return G.is;
+    };
+  F.never = under(most) === 1 && under(most / 2) === 1;
+  if (F.never) return false;
+  let out = 0;
+  for (let q = 0.12; q <= most && !out; q += 0.13) {
+    const is = under(q);
+    if (is === 2) return false;
+    if (!is) out = q * l;
   }
-  if (best >= far) return false;
-  // 2. squarely enough? On the round of a post or the corner of a box the normal means little, so judge the direction to it
-  const sq = -(dx * nx + dz * nz);
-  if (sq < cos((P.angle * TAU) / 360)) return false;
-  // 3. its top: climb up just behind the face until there is air, then feel down
-  const ex = p.x + dx * (best + r + 0.035),
-    ez = p.z + dz * (best + r + 0.035);
-  let y = y0,
-    free = false;
-  for (; y < p.y + high + 0.25; y += 0.14)
-    if (ph.near(ex, y, ez, t, MASK, true).d > 0.09) {
-      free = true;
-      break;
-    }
-  if (!free) return false;
-  drop(ph, t, ex, y, ez, 0.5, 0.045);
-  if (G.is !== 1 || G.lean < 0.45 || G.m) return false;
-  const top = G.y,
-    h = top - p.y;
-  if (h > high || h < lift - 0.02) return false;
-  // the next steps of a stair are not a ledge: it has to stand out from the ground right in front of it
-  drop(ph, t, ex - dx * 0.24, top + 0.02 + PR, ez - dz * 0.24, 1.5 + PR);
-  if (G.is === 1 && top - G.y < lift + 0.04) return false;
-  F.bx = ex;
-  F.by = top;
-  F.bz = ez;
-  F.nx = nx;
-  F.nz = nz;
-  F.h = h;
-  F.d = best;
-  F.air = false;
-  F.thin = false;
-  // 4. is it thin enough to go over? The first place past it where the ground is clearly lower, with room to pass
-  if (h <= P.vaultHigh) {
-    let over = 0;
-    for (let q = 0.12; q <= P.vaultDeep / sq + 0.05; q += 0.13) {
-      drop(ph, t, ex + dx * q, top + 0.3, ez + dz * q, 0.3 + min(0.28, h * 0.6), 0.05);
-      if (G.is === 2) break;
-      if (G.is === 0) {
-        over = q;
-        break;
-      }
-    }
-    if (over) {
-      const q = over + M.radius + 0.12,
-        cx = ex + dx * q,
-        cz = ez + dz * q;
-      drop(ph, t, cx, top + 0.3, cz, 0.3 + h + 0.7);
-      if (
-        G.is !== 2 &&
-        room(ph, t, ex, top, ez, 1.05, 0.16, 0.1) &&
-        room(ph, t, ex + (dx * over) / 2, top, ez + (dz * over) / 2, 1.05, 0.16, 0.1) &&
-        !off(sim, cx, p.y, cz)
-      ) {
-        // land on the ground if it is about as high as here, otherwise leave the vault in the air
-        const y = G.is === 1 && G.y > p.y - 0.7 ? G.y : max(p.y - 0.25, top - 0.75);
-        if (room(ph, t, cx, y, cz, M.height, M.radius - 0.01)) {
-          F.thin = true;
-          F.air = !(G.is === 1 && G.y > p.y - 0.7);
-          F.cx = cx;
-          F.cy = y;
-          F.cz = cz;
-          return true;
-        }
-      }
-    }
+  F.never = !out;
+  if (!out) return false;
+  const q = out + M.radius + 0.1,
+    cx = bx + dx * q,
+    cz = bz + dz * q;
+  drop(ph, t, cx, top + 0.3, cz, 0.3 + h + 1.3);
+  if (G.is === 2 || (G.is === 1 && G.y > top - 0.2) || off(sim, cx, p.y, cz)) return false;
+  if (!brave && (G.is === 0 || G.y < p.y - 1.2 || G.ny < M.steep)) {
+    F.deepAir = true;
+    return false;
   }
-  // 5. otherwise: can you stand on it?
-  return onTop(sim, ex, top, ez, dx, dz);
+  // down to the ground if it is close under the top, otherwise it ends in the air, and the rest is falling
+  const down = G.is === 1 && top - G.y < 0.8,
+    y = down ? G.y : max(G.is === 1 ? G.y : -1e9, top - 0.75);
+  if (!room(ph, t, cx, y, cz, M.height, M.radius - 0.01)) return false;
+  F.how = high ? UPOVER : OVER;
+  F.air = !down;
+  F.cx = cx;
+  F.cy = y;
+  F.cz = cz;
+  F.out = high ? HANDS : (0.75 * out) / q;
+  // the body over the top: drawn up, from the hips to the head
+  for (let k = 0; k <= 2; k++)
+    if (!room(ph, t, bx + (dx * out * k) / 2, top, bz + (dz * out * k) / 2, 1.05, 0.17, 0.1)) return false;
+  return high ? wayUp(sim, p, bx + nx * HANDS, top - PERCH, bz + nz * HANDS) : wayOver(sim, p);
 }
-/** is there a place to stand behind the edge at (ex, top, ez), going (dx, dz)? Leaves it in F.cx, F.cy, F.cz */
-function onTop(sim, ex, top, ez, dx, dz) {
+const HANDS = 0.3, // so far from the face the body goes up
+  PERCH = 0.3; // and so far under the edge it stops before it goes over
+/** is the way over it free, from the hips to the head? The legs are drawn up */
+function wayOver(sim, p) {
+  const ub = edgeAlong(p.x, p.z, F.bx, F.bz, F.nx, F.nz, F.cx, F.cz);
+  for (const u of OVERS) {
+    const k = u < 1 ? ub * u * u : lerp(ub, 1, u - 1);
+    overAt(p.y, F.by, F.cy, u / 2, 0.5, F.out, way);
+    if (off(sim, lerp(p.x, F.cx, k), way.y, lerp(p.z, F.cz, k))) return false;
+    if (!room(sim.phys, sim.t, lerp(p.x, F.cx, k), way.y + 0.46, lerp(p.z, F.cz, k), 0.84, 0.13, 0)) return false;
+  }
+  return true;
+}
+const OVERS = [0.3, 0.6, 0.85, 1, 1.15, 1.3, 1.45, 1.7];
+/** which share of the way from a to c lies before the face at b */
+const edgeAlong = (ax, az, bx, bz, nx, nz, cx, cz) =>
+  clamp(((ax - bx) * nx + (az - bz) * nz) / max(0.1, (ax - cx) * nx + (az - cz) * nz), 0.02, 0.9);
+/**
+ * the height of a body that goes over an edge at by, u: 0..1, and it is over the edge at cu. The body itself rises less than the thing is
+ * high. deep: for so much of the way behind the edge the thing is still under it
+ */
+function overAt(ay, by, cy, u, cu, deep, o) {
+  const peak = max(by - 0.28, ay + 0.1, cy + 0.02);
+  if (u < cu) {
+    const q = 1 - u / cu;
+    o.y = peak + (ay - peak) * q * q;
+  } else {
+    const q = max(0, (u - cu) / (1 - cu) - deep) / (1 - deep);
+    o.y = peak + (cy - peak) * q * q;
+  }
+}
+/** the edge of the place is a wall too. It never moves anybody further than a step, nor into something. Returns how deep they are in a wall */
+function border(sim, p, ox, oz, lift, foot, dt) {
+  const x = p.x,
+    z = p.z;
+  sim.clamp(p);
+  const dx = p.x - x,
+    dz = p.z - z,
+    d = hypot2(dx, dz),
+    stay = () => {
+      p.x = ox;
+      p.z = oz;
+      p.vx = p.vz = 0;
+      return 0;
+    };
+  if (d < 1e-9) return 0;
+  const was = !off(sim, ox, p.y, oz);
+  if (d > 0.12) {
+    // these limits were drawn for people on the street and can jump. Stay where you were instead
+    if (was) return stay();
+    // outside already, however that came about: back in at a walk
+    const k = min(1, (3 * dt) / d);
+    p.x = x + dx * k;
+    p.z = z + dz * k;
+    const v = min(0, (p.vx * dx + p.vz * dz) / d);
+    p.vx -= (v * dx) / d;
+    p.vz -= (v * dz) / d;
+  } else {
+    if (abs(dx) > 1e-9) p.vx = 0;
+    if (abs(dz) > 1e-9) p.vz = 0;
+  }
+  const deep = collide(sim.phys, sim.t, p, lift, foot);
+  // between a wall and the edge there is nowhere to go
+  return was && off(sim, p.x, p.y, p.z) ? stay() : deep;
+}
+/** is there a place to stand (or to crouch, F.low) behind the edge (F.bx, F.by, F.bz)? Leaves it in F.cx, F.cy, F.cz */
+function onto(sim, p) {
   const ph = sim.phys,
     t = sim.t,
-    M = T.move;
-  const wide = (q) => (drop(ph, t, F.cx + dz * q, top + 0.35, F.cz - dx * q, 0.6), G.is === 1 && abs(G.y - F.cy) < 0.2);
-  for (const q of [0.34, 0.22]) {
-    const cx = ex + dx * q,
-      cz = ez + dz * q;
+    M = T.move,
+    { nx, nz, bx, bz, by: top } = F,
+    high = F.low ? M.lowHeight + 0.04 : M.height;
+  F.bare = true;
+  for (const q of DEEP) {
+    const cx = bx - nx * q,
+      cz = bz - nz * q;
     drop(ph, t, cx, top + 0.35, cz, 0.6);
+    if (q === DEEP[0]) F.never = G.is === 0;
     if (G.is !== 1 || G.ny < M.steep || abs(G.y - top) > 0.3 || G.m) continue;
+    F.never = false;
     const cy = G.y;
-    if (!room(ph, t, cx, cy, cz, M.height, M.radius - 0.01) || off(sim, cx, cy, cz)) continue;
+    // the top of a railing is not a place to stand
+    let wide = true;
+    for (const s of BOTH) {
+      if (!wide) break;
+      drop(ph, t, cx - nz * s, top + 0.35, cz + nx * s, 0.6);
+      wide = G.is === 1 && abs(G.y - cy) < 0.2;
+    }
+    if (!wide) continue;
+    F.bare = false;
+    if (!room(ph, t, cx, cy, cz, high, M.radius - 0.01) || off(sim, cx, cy, cz)) continue;
+    F.how = ONTO;
+    F.air = false;
     F.cx = cx;
     F.cy = cy;
     F.cz = cz;
-    // the top of a railing is not a place to stand
-    return wide(0.13) && wide(-0.13);
+    F.out = HANDS;
+    if (wayUp(sim, p, cx, cy, cz)) return true;
+    // something stands out under the edge: straight up from here, then in
+    if (F.d > HANDS + 0.02) {
+      F.out = min(F.d, 0.75);
+      if (wayUp(sim, p, cx, cy, cz)) return true;
+    }
+  }
+  return false;
+}
+const DEEP = [0.38, 0.26, 0.5],
+  BOTH = [0.13, -0.13];
+/** the hands can hold it, and there is room for the body under it? */
+function grasp(sim) {
+  const ph = sim.phys,
+    t = sim.t,
+    { nx, nz, bx, bz, by: top } = F;
+  for (const s of GRIP) {
+    topAt(ph, t, bx - nz * s, top + 0.12, bz + nx * s, nx, nz, 0.3, 0.05);
+    if (G.is !== 1 || G.m || abs(G.y - top) > 0.12) return false;
+  }
+  E.x = bx;
+  E.y = top;
+  E.z = bz;
+  E.nx = nx;
+  E.nz = nz;
+  if (!hangRoom(sim, E)) return false;
+  F.how = HOLD;
+  return true;
+}
+// ---------- the way of a climb ----------
+// Up in front of the edge, then in. It is worked out once, before it begins, and looked at with the whole body: what is found free is what
+// is gone. o: where the body is at u, 0..1
+const way = { x: 0, y: 0, z: 0 };
+/** half under the edge already? Then for this share of the time they come out from under it first */
+const tucked = (ax, az, sx, sz, cx, cz) =>
+  (sx - ax) * (cx - sx) + (sz - az) * (cz - sz) < -0.02 * hypot2(cx - sx, cz - sz) ? min(0.3, 1.2 * hypot2(sx - ax, sz - az)) : 0;
+function wayAt(ax, ay, az, sx, sz, cx, cy, cz, u, o) {
+  const l1 = hypot2(sx - ax, sz - az),
+    l2 = hypot2(cx - sx, cz - sz),
+    run = min(1, l1 / 0.5), // from a run it is one movement, from standing first up, then in
+    us = l2 < 0.05 ? 1 : max(0.45, (0.95 * l1) / (l1 + l2)),
+    uy = l2 < 0.05 ? 1 : us + (1 - us) * lerp(0.5, 0.32, run),
+    u0 = tucked(ax, az, sx, sz, cx, cz);
+  if (u < us) {
+    const k = u0 ? smooth(0, u0 + 0.12, u) : lerp(smooth(0, us, u), u / us, run);
+    o.x = lerp(ax, sx, k);
+    o.z = lerp(az, sz, k);
+  } else {
+    const k = lerp(smooth(us, 1, u), (u - us) / (1 - us), run);
+    o.x = lerp(sx, cx, k);
+    o.z = lerp(sz, cz, k);
+  }
+  o.y = lerp(ay, cy, smooth(u0, uy, u));
+  return o;
+}
+/** is the whole way up to (cx, cy, cz) free, for the legs, the chest and the head? */
+function wayUp(sim, p, cx, cy, cz) {
+  const sx = F.bx + F.nx * F.out,
+    sz = F.bz + F.nz * F.out,
+    step = Q.lift + 0.04;
+  if (off(sim, sx, p.y, sz)) return false;
+  F.bent = 0;
+  for (const u of STEPS) {
+    wayAt(p.x, p.y, p.z, sx, sz, cx, cy, cz, u, way);
+    if (off(sim, way.x, way.y, way.z)) return false;
+    // under something low the head comes over the edge bent forward, never further above it than somebody who crouches
+    // (and the feet begin on whatever they can step on: stairs, a slope. A roof may rise sideways up there)
+    const { x, y, z } = way,
+      from = max(0.1, p.y + step - y);
+    if (!F.bent && room(sim.phys, sim.t, x, y, z, 1.62, 0.13, from)) continue;
+    if (!room(sim.phys, sim.t, x, y, z, clamp(F.by + 1.05 - y, 0.6, 1.62), 0.13, from)) return false;
+    F.bent = 1;
+  }
+  return true;
+}
+const M_HEAD = 0.65, // so much of a body is above by + 1.05 when its feet are on the edge
+  STEPS = [0.2, 0.27, 0.35, 0.42, 0.5, 0.57, 0.65, 0.75, 0.88];
+/** over a gap, and about to land behind it? Then no hands: whoever jumps over to a roof does not mean the ledge beside it */
+function lands(sim, p) {
+  if (p.vy > 0 || !p.out) return false;
+  for (const k of [0.12, 0.24, 0.36]) {
+    const x = p.x + p.vx * k,
+      z = p.z + p.vz * k,
+      y = p.y + p.vy * k - (T.move.fall * k * k) / 2;
+    drop(sim.phys, sim.t, x, p.y + 0.3, z, p.y + 0.3 - y);
+    if (G.is === 2) return false;
+    if (G.is === 1) return G.ny > T.move.steep && G.y > p.from - 0.5 && room(sim.phys, sim.t, x, G.y, z, T.move.height, 0.12);
   }
   return false;
 }
@@ -515,7 +973,9 @@ function takeOff(p) {
   // the speed of what you stood on comes along
   p.vx += p.mvx;
   p.vz += p.mvz;
-  p.mvx = p.mvz = p.gv = p.air = p.skid = 0;
+  p.mvx = p.mvz = p.gv = p.air = p.skid = p.press = 0;
+  p.from = p.y;
+  p.out = p.nth = p.rest = 0;
   to(p, MOVE.AIR);
 }
 function jump(sim, p, wx, wz) {
@@ -551,15 +1011,21 @@ function wallJump(sim, p, wx, wz, mag) {
     at(p, { x: p.x - nx * T.move.radius, y: p.y + 0.55, z: p.z - nz * T.move.radius, nx, ny: 0, nz }),
   );
 }
-/** begin a vault or a mantle over whatever ahead() found */
-function climb(sim, p, s, dx, dz) {
+/** begin what seek() found: over it, up onto it, up to it and then over, or hands on it */
+function climb(sim, p, s) {
   const P = T.parkour,
-    M = T.move,
-    thin = F.thin,
-    dist = hypot2(F.cx - p.x, F.cz - p.z);
+    { how } = F,
+    thin = how === OVER,
+    dist = hypot2(F.cx - p.x, F.cz - p.z),
+    high = F.h;
+  if (how === HOLD) {
+    hold(sim, p, s);
+    sim.emit(p, 'hang', { x: E.x, y: E.y, z: E.z, nx: E.nx, ny: 0, nz: E.nz, speed: p.carry, fall: p.fall });
+    return;
+  }
   p.vx += p.mvx;
   p.vz += p.mvz;
-  p.mvx = p.mvz = p.gv = p.skid = p.wallC = 0;
+  p.mvx = p.mvz = p.gv = p.skid = p.wallC = p.press = p.nth = 0;
   p.ax = p.x;
   p.ay = p.y;
   p.az = p.z;
@@ -571,13 +1037,30 @@ function climb(sim, p, s, dx, dz) {
   p.cz = F.cz;
   p.wx = F.nx;
   p.wz = F.nz;
-  p.carry = thin ? max(s, runOf(p) * 0.9) : min(s, runOf(p));
-  if (thin) {
-    // never so quick that the body is thrown upwards
-    const ub = clamp(hypot2(F.bx - p.x, F.bz - p.z) / dist, 0.15, 0.85);
-    p.dur = max(dist / max(s, P.vaultPace), (0.09 + 0.12 * max(0, F.h)) / ub);
-  } else p.dur = P.mantleT + P.mantleUp * max(0, F.h);
-  to(p, thin ? MOVE.VAULT : MOVE.MANTLE);
+  p.out = F.out;
+  p.bent = F.bent;
+  p.tuck = how === UPOVER ? 2 : F.low;
+  if (thin) crossing(p, s, high);
+  else {
+    const sx = F.bx + F.nx * F.out,
+      sz = F.bz + F.nz * F.out;
+    if (how === UPOVER) {
+      // first to where the arms are straight on the edge. Where it ends is kept in ex, ey, ez
+      p.ex = F.cx;
+      p.ey = F.cy;
+      p.ez = F.cz;
+      p.cx = sx;
+      p.cy = F.by - PERCH;
+      p.cz = sz;
+    }
+    p.carry = min(s, runOf(p));
+    p.dur = max(
+      P.mantleT + P.mantleUp * max(0, how === UPOVER ? high - PERCH : high),
+      (hypot2(sx - p.x, sz - p.z) + hypot2(p.cx - sx, p.cz - sz)) / max(s, runOf(p)),
+    );
+    p.dur /= 1 - tucked(p.x, p.z, sx, sz, p.cx, p.cz);
+    to(p, MOVE.MANTLE);
+  }
   sim.emit(p, thin ? 'vault' : 'mantle', {
     x: F.bx,
     y: F.by,
@@ -585,10 +1068,24 @@ function climb(sim, p, s, dx, dz) {
     nx: F.nx,
     ny: 0,
     nz: F.nz,
-    high: F.h,
+    high,
     dur: p.dur,
     end: [F.cx, F.cy, F.cz],
   });
+}
+/** over the edge b, from a to c. high: how far the edge is above the feet */
+function crossing(p, s, high) {
+  const dist = hypot2(p.cx - p.ax, p.cz - p.az),
+    ub = edgeAlong(p.ax, p.az, p.bx, p.bz, p.wx, p.wz, p.cx, p.cz),
+    v = max(s, T.parkour.vaultPace),
+    // never so quick that the body is thrown upwards: from standing one goes up first and then over
+    t1 = max((dist * ub) / v, 0.09 + 0.09 * max(0, high)),
+    // and nobody is pulled down on the other side
+    t2 = max((dist * (1 - ub)) / v, (0.12 * sqrt(max(0, p.by - 0.28 - p.cy))) / (1 - p.out));
+  p.dur = t1 + t2;
+  p.cu = t1 / p.dur;
+  p.carry = v;
+  to(p, MOVE.VAULT);
 }
 /** the way through a vault or a mantle is known beforehand: only the clock moves it */
 function climbing(sim, p, i, wx, wz, mag, dt) {
@@ -598,42 +1095,58 @@ function climbing(sim, p, i, wx, wz, mag, dt) {
     oy = p.y,
     oz = p.z;
   if (thin) {
-    // straight over at an even speed. The feet clear the top by tucking: the body itself rises less than the thing is high
-    const len = hypot2(p.cx - p.ax, p.cz - p.az) || 1,
-      ub = clamp(hypot2(p.bx - p.ax, p.bz - p.az) / len, 0.15, 0.85),
-      peak = max(p.by - 0.28, p.ay + 0.1, p.cy + 0.02);
-    p.x = lerp(p.ax, p.cx, u);
-    p.z = lerp(p.az, p.cz, u);
-    if (u < ub) {
-      const q = 1 - u / ub;
-      p.y = peak + (p.ay - peak) * q * q;
-    } else {
-      const q = (u - ub) / (1 - ub);
-      p.y = peak + (p.cy - peak) * q * q;
-    }
+    // Straight over, from a run at an even speed. The feet clear the top by tucking
+    const ub = edgeAlong(p.ax, p.az, p.bx, p.bz, p.wx, p.wz, p.cx, p.cz),
+      m = clamp(((1 - ub) * p.cu) / (ub * (1 - p.cu)), 1, 5),
+      k = u < p.cu ? ub * exp(m * log(max(1e-6, u / p.cu))) : lerp(ub, 1, (u - p.cu) / (1 - p.cu));
+    p.x = lerp(p.ax, p.cx, k);
+    p.z = lerp(p.az, p.cz, k);
+    overAt(p.ay, p.by, p.cy, u, p.cu, p.out, way);
+    p.y = way.y;
   } else {
     // up first, then in: the body never passes through the ledge
-    const h = smooth(0, 0.8, u),
-      f = smooth(0.3, 1, u);
-    p.y = lerp(p.ay, p.cy, h);
-    p.x = lerp(p.ax, p.cx, f);
-    p.z = lerp(p.az, p.cz, f);
+    wayAt(p.ax, p.ay, p.az, p.bx + p.wx * p.out, p.bz + p.wz * p.out, p.cx, p.cy, p.cz, u, way);
+    p.x = way.x;
+    p.y = way.y;
+    p.z = way.z;
   }
   p.vx = (p.x - ox) / dt;
   p.vy = (p.y - oy) / dt;
   p.vz = (p.z - oz) / dt;
   p.gy = thin ? min(p.ay, p.cy) : p.cy;
-  p.low = damp(p.low, thin ? 0.55 : 0.3, 14, dt);
+  p.low = damp(p.low, thin ? 0.55 : p.tuck === 1 ? 1 : 0.3, 14, dt);
+  if (p.bent) p.low = max(p.low, min(1, (p.y + M_HEAD - p.by) / (T.move.height - T.move.lowHeight)));
   if (u < 1) return;
-  // out of it with the speed you came in with
-  const l = hypot2(p.cx - p.ax, p.cz - p.az) || 1,
-    k = thin ? 1 : mag > 0.3 ? 0.85 : 0.15;
-  p.vx = ((p.cx - p.ax) / l) * p.carry * k;
-  p.vz = ((p.cz - p.az) / l) * p.carry * k;
   p.x = p.cx;
   p.y = p.cy;
   p.z = p.cz;
-  p.jumps = p.wallN = 0;
+  if (!thin && p.tuck === 2) {
+    // up there: now over it
+    p.ax = p.x;
+    p.ay = p.y;
+    p.az = p.z;
+    p.cx = p.ex;
+    p.cy = p.ey;
+    p.cz = p.ez;
+    p.out = 0.3;
+    crossing(p, p.carry, PERCH);
+    sim.emit(p, 'vault', { x: p.bx, y: p.by, z: p.bz, nx: p.wx, ny: 0, nz: p.wz, high: PERCH, dur: p.dur, end: [p.cx, p.cy, p.cz] }); // prettier-ignore
+    return;
+  }
+  if (p.tuck === 1) p.low = 1;
+  // out of it with the speed you came in with. Up there one goes on the way one pushes
+  if (thin) {
+    const l = hypot2(p.cx - p.ax, p.cz - p.az) || 1;
+    p.vx = ((p.cx - p.ax) / l) * p.carry;
+    p.vz = ((p.cz - p.az) / l) * p.carry;
+  } else {
+    // (whoever pulls back does not turn round in no time)
+    const on = mag > 0.3 && wx * p.wx + wz * p.wz < -0.2,
+      k = on ? 0.85 : mag > 0.3 ? 0.4 : 0.15;
+    p.vx = (on ? wx : -p.wx) * p.carry * k;
+    p.vz = (on ? wz : -p.wz) * p.carry * k;
+  }
+  p.jumps = p.wallN = p.tuck = p.out = 0;
   drop(sim.phys, sim.t, p.x, p.y + 0.4, p.z, 1, PR);
   if (G.is === 1 && p.y - G.y < 0.3) {
     p.vy = 0;
@@ -642,6 +1155,7 @@ function climbing(sim, p, i, wx, wz, mag, dt) {
   } else {
     p.vy = max(p.vy, -3);
     p.air = 0;
+    p.from = p.y;
     p.coyote = T.move.coyote; // a jump at the end of a vault always works
     to(p, MOVE.AIR);
   }
@@ -661,55 +1175,64 @@ function wallAt(ph, t, p, ux, uz) {
 }
 
 // ---------- hanging ----------
-const E = { x: 0, y: 0, z: 0, nx: 0, nz: 0, len: 0 };
-const HALF = 0.22; // half the way between the hands
-/** the hands stay on the edge: the middle of the body keeps a little away from its ends */
-const fitU = (u, len) => (len < HALF * 2 ? len / 2 : clamp(u, HALF, len - HALF));
-/** where a body hangs from hold n, u metres along it. For whoever draws it: the point on the edge between the hands, and the wall */
-export const edgeOf = (phys, p, o = {}) => (p.hold && phys.holds ? phys.holds.at(p.hold, p.holdU, o) : null);
-/** in the air: is there an edge at the hands that you push towards? Never one that you only brush past */
-function reachEdge(sim, p, wx, wz) {
+// The edge the hands are on is p.ex, p.ey, p.ez, and it faces (p.wx, p.wz). It is any edge there is: going along it means feeling for it anew
+const E = { x: 0, y: 0, z: 0, nx: 0, nz: 0 }, // the edge of whoever is moved right now
+  N = { x: 0, y: 0, z: 0, nx: 0, nz: 0 }; // where it goes on
+const HALF = 0.22, // half the way between the hands
+  GRIP = [HALF - 0.03, 0.03 - HALF];
+/** where a body hangs. For whoever draws it: the point on the edge between the hands, and the way it faces */
+export const edgeOf = (p, o = {}) =>
+  p.hold ? ((o.x = p.ex), (o.y = p.ey), (o.z = p.ez), (o.nx = p.wx), (o.nz = p.wz), o) : null;
+/** is there room for a body that hangs from e? */
+const hangRoom = (sim, e) =>
+  room(sim.phys, sim.t, e.x + e.nx * OUT, e.y - HANG, e.z + e.nz * OUT, HANG + 0.15, 0.19, 0.3) &&
+  !off(sim, e.x + e.nx * OUT, e.y - HANG, e.z + e.nz * OUT);
+/** the edge close to (x, y, z) that faces (nx, nz), or at least nearly (like: 1 exactly, 0 across). -> N */
+function edgeNear(sim, x, y, z, nx, nz, like) {
   const ph = sim.phys,
-    H = ph.holds,
-    P = T.parkour;
-  if (!H || p.vy > 2.5 || p.vy < -15) return false;
-  // whoever jumps less high stretches further: an edge that an ordinary jump reaches is there for everybody (that jump is 1 m high)
-  const k = min(1, stat(p.sJump, 'jump')),
-    high = P.reach + 1 - k * k;
-  let best = 9,
-    n = 0,
-    at = 0;
-  for (const m of H.about(p.x, p.y + HANG, p.z)) {
-    const u = H.along(m, p.x, p.z);
-    if (u < -0.15) continue;
-    H.at(m, 0, E);
-    if (u > E.len + 0.15) continue;
-    const v = fitU(u, E.len);
-    H.at(m, v, E);
-    const h = E.y - p.y,
-      d = (p.x - E.x) * E.nx + (p.z - E.z) * E.nz,
-      into = -(p.vx * E.nx + p.vz * E.nz),
-      along = abs(p.vx * -E.nz + p.vz * E.nx);
-    if (h < 1.3 || h > high + max(0, -p.vy) * 0.017 || d < 0.05 || d > 0.6 + max(0, into) * 0.05) continue;
-    if (-(wx * E.nx + wz * E.nz) < P.hangSquare || into < -1) continue;
-    if (along > 1.5 && into < along * 0.6) continue;
-    const q = abs(h - HANG) + d + abs(u - v);
-    if (q < best) {
-      best = q;
-      n = m;
-      at = v;
-    }
-  }
-  if (!n || catching(sim, p)) return false;
-  H.at(n, at, E);
-  if (!hangRoom(sim, E)) return false;
-  hold(sim, p, n, at, hypot2(p.vx, p.vz));
-  sim.emit(p, 'hang', { x: E.x, y: E.y, z: E.z, nx: E.nx, ny: 0, nz: E.nz, speed: p.carry, fall: p.fall });
+    qx = x + nx * 0.12,
+    qz = z + nz * 0.12,
+    h = by(ph, qx, y - 0.03, qz, sim.t),
+    w = hypot2(h.nx, h.nz);
+  if (h.d > 0.3 || w < 0.4 || h.m) return false;
+  const ax = h.nx / w,
+    az = h.nz / w,
+    ex = qx - h.nx * h.d,
+    ez = qz - h.nz * h.d;
+  if (ax * nx + az * nz < like) return false;
+  topAt(ph, sim.t, ex, y + 0.15, ez, ax, az, 0.32, 0.05);
+  if (G.is !== 1 || G.m || abs(G.y - y) > 0.15) return false;
+  N.x = ex;
+  N.y = G.y;
+  N.z = ez;
+  N.nx = ax;
+  N.nz = az;
   return true;
 }
-/** the list says there is room, but a bus may be standing there now */
-const hangRoom = (sim, e) =>
-  room(sim.phys, sim.t, e.x + e.nx * OUT, e.y - HANG, e.z + e.nz * OUT, HANG + 0.15, 0.19, 0.3);
+/** the hands find something at both ends of N? */
+function bothHands(sim) {
+  const { x, y, z, nx, nz } = N;
+  let ok = true;
+  for (const s of GRIP) ok = ok && edgeNear(sim, x - nz * s, y, z + nx * s, nx, nz, 0.7);
+  N.x = x;
+  N.y = y;
+  N.z = z;
+  N.nx = nx;
+  N.nz = nz;
+  return ok;
+}
+/** the end of this edge: does another one go on from here, going (tx, tz)? Into an inner corner, round an outer one, or over a small gap. -> N */
+function goesOn(sim, tx, tz) {
+  const { x, y, z, nx, nz } = E;
+  if (edgeNear(sim, x + tx * 0.4 + nx * (OUT + 0.1), y, z + tz * 0.4 + nz * (OUT + 0.1), -tx, -tz, 0.7) && bothHands(sim))
+    return true;
+  let s = 0;
+  while (s < 0.6 && edgeNear(sim, x + tx * (s + 0.04), y, z + tz * (s + 0.04), nx, nz, 0.85)) s += 0.04;
+  const kx = x + tx * (s + 0.02) - nx * (HALF + 0.05),
+    kz = z + tz * (s + 0.02) - nz * (HALF + 0.05);
+  if (edgeNear(sim, kx, y, kz, tx, tz, 0.6) && bothHands(sim)) return true;
+  return edgeNear(sim, x + tx * 0.52, y, z + tz * 0.52, nx, nz, 0.3) && bothHands(sim);
+}
 /** round an outer corner the body goes in a bow, or it would go through it. E is where the hands go next */
 const bowOf = (p) => ((E.x - p.x + p.wx * OUT) * p.wx + (E.z - p.z + p.wz * OUT) * p.wz < -0.05 ? 0.16 : 0);
 /** nothing in the way between here and the next edge, E? */
@@ -723,11 +1246,18 @@ function wayRound(sim, p) {
   }
   return true;
 }
-/** put the hands on hold n. The body swings there from wherever it is */
-function hold(sim, p, n, u, s, round = false) {
-  sim.phys.holds.at(n, u, E);
-  p.hold = n;
-  p.holdU = u;
+const set = (o, q) => ((o.x = q.x), (o.y = q.y), (o.z = q.z), (o.nx = q.nx), (o.nz = q.nz), o);
+/** the hands are on E from now on */
+function onE(p) {
+  p.ex = E.x;
+  p.ey = E.y;
+  p.ez = E.z;
+  p.wx = E.nx;
+  p.wz = E.nz;
+}
+/** put the hands on E. The body swings there from wherever it is */
+function hold(sim, p, s, round = false) {
+  p.hold = 1;
   p.holdT = 0;
   p.ax = p.x;
   p.ay = p.y;
@@ -736,12 +1266,11 @@ function hold(sim, p, n, u, s, round = false) {
   p.bx = (p.wx + E.nx) * bow;
   p.bz = (p.wz + E.nz) * bow;
   p.cy = 0;
-  p.wx = E.nx;
-  p.wz = E.nz;
+  onE(p);
   p.carry = s;
   p.fall = max(0, -p.vy);
-  p.dur = 0.09 + 0.16 * min(1, hypot3(E.x + E.nx * OUT - p.x, E.y - HANG - p.y, E.z + E.nz * OUT - p.z));
-  p.vx = p.vy = p.vz = p.mvx = p.mvz = p.gv = p.air = p.skid = p.jumps = p.wallN = p.wallC = p.slideBuf = 0;
+  p.dur = 0.09 + (round ? 0.32 : 0.2) * min(1, hypot3(E.x + E.nx * OUT - p.x, E.y - HANG - p.y, E.z + E.nz * OUT - p.z));
+  p.vx = p.vy = p.vz = p.mvx = p.mvz = p.gv = p.air = p.skid = p.jumps = p.wallN = p.wallC = p.slideBuf = p.nth = p.rest = 0;
   to(p, MOVE.HANG);
   under(sim, p);
 }
@@ -761,15 +1290,13 @@ function letGo(sim, p, how) {
   p.hold = 0;
   p.holdT = T.parkour.hangRest;
   p.jumps = 1;
-  p.coyote = p.slideBuf = 0;
+  p.coyote = p.slideBuf = p.out = 0;
   to(p, MOVE.AIR);
   if (how) sim.emit(p, how, at(p, {}));
 }
 function hanging(sim, p, wx, wz, mag, dt) {
-  const P = T.parkour,
-    H = sim.phys.holds;
-  if (!H || !p.hold || p.hold > H.n) return letGo(sim, p, '');
-  H.at(p.hold, p.holdU, E);
+  const P = T.parkour;
+  if (!edgeOf(p, E)) return letGo(sim, p, '');
   // carried off by something else (a trade of places, a push)? Then the hands are no longer there
   hangAt(p, smooth(0, p.dur, p.modeT - dt), spot);
   if (hypot3(spot.x - p.x, spot.y - p.y, spot.z - p.z) > 0.3) return letGo(sim, p, '');
@@ -783,47 +1310,54 @@ function hanging(sim, p, wx, wz, mag, dt) {
   } else p.cy = 0;
   p.holdT = into < -0.6 ? p.holdT + dt : 0;
   p.vx = p.vy = p.vz = 0;
-  if (p.jumpBuf > 0 && into < -0.35) {
+  const off = () => {
     p.hold = 0;
     p.holdT = P.hangRest;
-    return wallJump(sim, p, wx, wz, mag);
-  }
+    wallJump(sim, p, wx, wz, mag);
+  };
+  if (p.jumpBuf > 0 && into < -0.35) return off();
   if (p.slideBuf > 0 || p.holdT > P.hangBack) return letGo(sim, p, 'letgo');
-  if (still && (p.jumpBuf > 0 || (into > 0.5 && into > abs(side) && p.modeT > 0.3)) && pullUp(sim, p)) {
-    p.jumpBuf = 0;
-    return;
+  if (still && (p.jumpBuf > 0 || (into > 0.47 && p.modeT > 0.3))) {
+    let no = p.rest > 0 && p.jumpBuf <= T.move.buffer;
+    if (no) p.rest--;
+    else {
+      asked = 0;
+      const r = above(sim, p, p.nth, MOST);
+      if (r > 0) {
+        pullUp(sim, p);
+        p.jumpBuf = 0;
+        return;
+      }
+      p.nth = r < 0 ? F.id : 0;
+      no = !r;
+      if (no) p.rest = 8;
+    }
+    // no way up, and not even trying: then the jump means away from here
+    if (no && p.jumpBuf > 0 && into < 0.3 && abs(side) < 0.35) return off();
   }
   if (still && abs(side) > 0.35 && abs(side) > into) {
     const way = side > 0 ? 1 : -1,
-      want = p.holdU + side * P.hangAlong * dt,
-      u = fitU(want, E.len);
-    if (abs(u - p.holdU) > 1e-9) {
-      const o = p.holdU;
-      H.at(p.hold, u, E);
-      if (hangRoom(sim, E)) {
-        p.holdU = u;
-        p.vx = (-E.nz * (u - o)) / dt;
-        p.vz = (E.nx * (u - o)) / dt;
-        p.gait += abs(u - o) / 0.7;
-        p.gait -= Math.floor(p.gait);
-        under(sim, p);
-      } else H.at(p.hold, o, E);
-    } else {
-      // the end of this edge: does another one go on from here?
-      const n = H.next(p.hold, way > 0 ? 1 : 0);
-      if (n) {
-        const u2 = H.u;
-        H.at(n, 0, E);
-        const v = fitU(u2 + way * 0.1, E.len);
-        H.at(n, v, E);
-        if (hangRoom(sim, E) && wayRound(sim, p)) {
-          hold(sim, p, n, v, 0, true);
-          p.cx = wx;
-          p.cy = way;
-          p.cz = wz;
-          sim.emit(p, 'hangon', { x: E.x, y: E.y, z: E.z, nx: E.nx, ny: 0, nz: E.nz, side: way });
-        } else H.at(p.hold, p.holdU, E);
-      }
+      s = abs(side) * P.hangAlong * dt,
+      tx = -E.nz * way,
+      tz = E.nx * way,
+      on = (q) => edgeNear(sim, E.x + tx * q, E.y, E.z + tz * q, E.nx, E.nz, 0.8);
+    if (on(HALF + s) && on(s) && hangRoom(sim, N)) {
+      p.vx = (N.x - E.x) / dt;
+      p.vz = (N.z - E.z) / dt;
+      p.gait += s / 0.7;
+      p.gait -= Math.floor(p.gait);
+      set(E, N);
+      onE(p);
+      under(sim, p);
+    } else if (goesOn(sim, tx, tz) && hangRoom(sim, N)) {
+      set(E, N);
+      if (wayRound(sim, p)) {
+        hold(sim, p, 0, true);
+        p.cx = wx;
+        p.cy = way;
+        p.cz = wz;
+        sim.emit(p, 'hangon', { x: E.x, y: E.y, z: E.z, nx: E.nx, ny: 0, nz: E.nz, side: way });
+      } else edgeOf(p, E);
     }
   }
   hangAt(p, smooth(0, p.dur, p.modeT), spot);
@@ -832,29 +1366,34 @@ function hanging(sim, p, wx, wz, mag, dt) {
   p.z = spot.z;
   p.low = damp(p.low, 0, 14, dt);
 }
-/** room to stand on the edge E, and a free way up to it? */
-const standAbove = (sim, p) =>
-  onTop(sim, E.x - E.nx * 0.035, E.y, E.z - E.nz * 0.035, -E.nx, -E.nz) &&
-  room(sim.phys, sim.t, p.x, E.y - 0.3, p.z, T.move.height, 0.17);
-/** the same for whoever writes on the screen what you can do */
-export function canUp(sim, p) {
-  if (p.mode !== MOVE.HANG || !edgeOf(sim.phys, p, E)) return false;
-  return standAbove(sim, p);
+/** room to stand on the edge they hang from, or at least to crouch, and a free way up to it? -> 1 and F, 0, or -1: go on from F.id */
+function above(sim, p, from, most) {
+  const { ex, ey, ez, wx, wz } = p;
+  F.nx = wx;
+  F.nz = wz;
+  F.d = OUT;
+  Q.lift = 0;
+  for (F.low = 0; F.low < 2; F.low++)
+    for (let i = 0; i < 5; i++) {
+      F.id = F.low * 5 + i;
+      if (F.id < from) continue;
+      if (asked > most && F.id > from) return -1;
+      F.bx = ex - wz * ASIDE[i];
+      F.bz = ez + wx * ASIDE[i];
+      topAt(sim.phys, sim.t, F.bx, ey + 0.12, F.bz, wx, wz, 0.3);
+      if (G.is !== 1 || abs(G.y - ey) > 0.14) continue;
+      F.by = G.y;
+      F.h = G.y - p.y;
+      if (onto(sim, p)) return 1;
+    }
+  return 0;
 }
-/** from hanging to standing on the edge, if there is room */
+/** the same for whoever writes on the screen what you can do */
+export const canUp = (sim, p) => p.mode === MOVE.HANG && above(sim, p, 0, 1e9) > 0;
+/** from hanging to standing on the edge: above() has found out how */
 function pullUp(sim, p) {
-  if (!standAbove(sim, p)) return false;
-  F.bx = E.x - E.nx * 0.035;
-  F.by = E.y;
-  F.bz = E.z - E.nz * 0.035;
-  F.nx = E.nx;
-  F.nz = E.nz;
-  F.h = E.y - p.y;
-  F.d = 0;
-  F.thin = F.air = false;
-  p.hold = p.holdT = 0;
-  climb(sim, p, 0, -E.nx, -E.nz);
-  return true;
+  p.hold = p.holdT = p.nth = 0;
+  climb(sim, p, 0);
 }
 
 // ---------- one tick ----------
@@ -884,7 +1423,10 @@ export function movePlayer(sim, p, i, dt) {
     p.hold = 0;
     p.holdT = max(0, p.holdT - dt);
   }
-  p.jumpBuf = hit(BTN.JUMP) ? M.buffer + 1e-9 : held ? p.jumpBuf : max(0, p.jumpBuf - dt);
+  // (whoever presses at the beginning of a climb wanted the climb: it has begun already, and a hop at its end would be a surprise)
+  const early =
+    (p.mode === MOVE.VAULT && p.dur - p.modeT > 0.3) || (p.mode === MOVE.MANTLE && (p.tuck === 2 || p.dur - p.modeT > 0.08));
+  p.jumpBuf = early ? 0 : hit(BTN.JUMP) ? M.buffer + 1e-9 : held ? p.jumpBuf : max(0, p.jumpBuf - dt);
   p.slideBuf = hit(BTN.SLIDE)
     ? M.buffer + 1e-9
     : held || p.mode === MOVE.AIR
@@ -986,35 +1528,72 @@ export function movePlayer(sim, p, i, dt) {
   s = hypot2(p.vx, p.vz);
   if (P.on && !face && mag > 0.4 && !p.thr) {
     if (p.mode === MOVE.GROUND || p.mode === MOVE.SLIDE || p.mode === MOVE.LAND) {
-      if (s > P.speed && p.mode !== MOVE.SLIDE) {
-        const dx = p.vx / s,
-          dz = p.vz / s;
-        if (
-          dx * wx + dz * wz > 0.6 &&
-          ahead(sim, p, dx, dz, M.radius + 0.1 + s * P.ahead, sprint && !p.wind ? P.reach : P.vaultHigh, M.step + 0.03)
-        )
-          if ((F.thin || !p.wind) && !catching(sim, p)) {
-            climb(sim, p, s, dx, dz);
+      let press = 0;
+      if (p.mode !== MOVE.SLIDE) {
+        Q.dx = wx;
+        Q.dz = wz;
+        Q.vx = p.vx;
+        Q.vz = p.vz;
+        Q.near = M.radius + 0.1;
+        Q.ahead = P.ahead;
+        Q.low = Q.lift = M.step + 0.03;
+        Q.high = sprint && !p.wind ? P.reach : P.vaultHigh;
+        Q.from = p.y;
+        Q.air = Q.hang = false;
+        // (found already, and only waiting for them to mean it? Then it is looked at again when it counts)
+        if (p.press > 0 && p.press <= P.press && -(wx * p.wx + wz * p.wz) > 0.47) {
+          press = p.press + dt;
+          p.vx = p.vz = 0;
+        } else if (search(sim, p) && (F.how === OVER || !p.wind) && !catching(sim, p)) {
+          press = F.d < Q.near ? p.press + dt : 0;
+          if (-(p.vx * F.nx + p.vz * F.nz) > P.speed || press > P.press) {
+            climb(sim, p, s);
             return turn(sim, p, dt, face);
           }
+          // for that moment nobody slips off along it, or round its corner
+          if (press) {
+            p.vx = p.vz = 0;
+            p.wx = F.nx;
+            p.wz = F.nz;
+          }
+        }
       }
-    } else if (p.mode === MOVE.AIR && p.air > 0.05) {
+      p.press = press;
+    } else if (p.mode === MOVE.WALLRUN || (p.mode === MOVE.AIR && p.air > 0.05)) {
       // in the air: whatever the hands can reach, in the direction you push
-      if (
-        ahead(sim, p, wx, wz, M.radius + 0.12 + max(0, p.vx * wx + p.vz * wz) * 0.05, P.reach, M.airStep) &&
-        !p.wind
-      ) {
+      if (p.gy < p.from - 0.8) p.out = 1; // over a gap
+      const k = min(1, stat(p.sJump, 'jump'));
+      Q.dx = wx;
+      Q.dz = wz;
+      Q.vx = p.vx;
+      Q.vz = p.vz;
+      Q.near = M.radius + 0.12;
+      Q.ahead = 0.05;
+      Q.low = Q.lift = M.airStep;
+      // whoever jumps less high stretches further: an edge that an ordinary jump reaches is there for everybody (that jump is 1 m high)
+      Q.high = P.reach + 1 - k * k;
+      Q.from = p.from;
+      Q.air = true;
+      Q.hang = !p.holdT && !down(BTN.SLIDE) && p.vy < 2.5 && p.vy > -15;
+      if (!p.wind && search(sim, p)) {
         // unless the jump clears it anyway
         const g = p.vy > 0 ? M.gravity : M.fall,
-          q = F.d / max(s, 1),
+          q = max(0, F.d - 0.12) / max(s, 1),
           y = p.y + p.vy * q - (g * q * q) / 2;
-        if (y < F.by + 0.04 && !catching(sim, p)) {
-          climb(sim, p, F.thin ? max(s, P.vaultPace) : s, wx, wz);
+        // and nobody pulls up out of a hard fall when the ground is right there
+        if ((F.how === HOLD ? !lands(sim, p) : y < F.by + 0.04 && !(F.h > P.vaultHigh && p.vy < -M.hard && p.y - p.gy < 1.2)) && !catching(sim, p)) { // prettier-ignore
+          climb(sim, p, F.how === OVER ? max(s, P.vaultPace) : s);
           return turn(sim, p, dt, face);
         }
       }
-      if (!p.wind && !p.holdT && !down(BTN.SLIDE) && reachEdge(sim, p, wx, wz)) return turn(sim, p, dt, face);
+      if (F.stop < 0.6 && p.vy > 0) {
+        const v = -(p.vx * F.nx + p.vz * F.nz),
+          q = max(0, v - max(-0.5, F.stop - 0.3) * 7);
+        p.vx += F.nx * q;
+        p.vz += F.nz * q;
+      }
       if (
+        p.mode === MOVE.AIR &&
         s > P.wallMin &&
         !p.wallT &&
         p.jumps > 0 &&
@@ -1091,45 +1670,51 @@ export function movePlayer(sim, p, i, dt) {
     grounded = p.mode !== MOVE.AIR && p.mode !== MOVE.WALLRUN,
     lift = grounded ? M.step : M.airStep;
   let deep = 0,
-    head = 0;
+    head = 0,
+    walls = 0;
   for (let k = 0; k < n; k++) {
     p.x += ((p.vx + p.mvx) * dt) / n;
     p.z += ((p.vz + p.mvz) * dt) / n;
-    deep = collide(ph, t, p, lift);
+    deep = collide(ph, t, p, lift, grounded);
     head = max(head, B.head);
+    walls += B.n;
   }
-  apart(sim, p);
-  if (sim.clamp) {
-    const x = p.x,
-      z = p.z;
-    sim.clamp(p);
-    if (abs(p.x - x) + abs(p.z - z) > 0.14 && !off(sim, ox, p.y, oz)) {
-      // these limits were drawn for people on the street and can jump. Stay where you were instead
+  if (walls && grounded && mag && !B.moved && !p.mvx && !p.mvz) {
+    // Into a corner: the two walls hand the body to and fro. If that does not get it where they push, it stands still
+    const dx = p.x - ox,
+      dz = p.z - oz,
+      d = hypot2(dx, dz);
+    if (d < 0.07 && dx * wx + dz * wz < d * 0.15) {
       p.x = ox;
       p.z = oz;
       p.vx = p.vz = 0;
     }
-    // the edge of the place is a wall too
-    if (abs(p.x - x) > 1e-9) p.vx = 0;
-    if (abs(p.z - z) > 1e-9) p.vz = 0;
   }
+  apart(sim, p);
+  if (sim.clamp) deep = max(deep, border(sim, p, ox, oz, lift, grounded, dt));
   if (deep > 0.03) {
     // no room: a gap narrower than the body, or squeezed by something moving
     if (!B.moved && !p.stuck) {
       p.x = ox;
       p.z = oz;
       p.vx = p.vz = 0;
-      deep = collide(ph, t, p, lift);
+      deep = collide(ph, t, p, lift, grounded);
+    }
+    if (deep > 0.03 && !grounded && p.vy < 0) {
+      // fallen between two things that stand closer than a body is thick: no deeper
+      p.y += min(0.16, -p.vy * dt);
+      p.vy = 0;
+      deep = collide(ph, t, p, lift, grounded);
     }
     if (deep > 0.03) p.stuck += dt;
     else p.stuck = 0;
-    if (p.stuck > 0.2) unstick(sim, p);
+    if (p.stuck > 0.2) unstick(sim, p, dt);
   } else p.stuck = 0;
   // ---- up and down
   if (grounded) stand(sim, p, dt);
   else {
-    if (head > 0 && p.vy > 0) {
-      p.vy = 0;
+    if (head > 0) {
+      p.vy = min(p.vy, 0);
       p.y -= min(head, 0.1);
     }
     // look from where the feet were, not from where they are now: a fast fall is longer in one tick than any floor is deep
@@ -1163,8 +1748,15 @@ export function movePlayer(sim, p, i, dt) {
             p.vy -= v * G.ny;
             p.vz -= v * G.nz;
           }
-        } else if (steep || G.lean > 0.45) land(sim, p, wx, wz, mag);
-        else {
+        } else if (steep || G.lean > 0.45) {
+          if (fits(sim, p, G.y)) land(sim, p, wx, wz, mag, from);
+          else {
+            // nothing gets in there, not even crouched: it was a wall
+            p.x = ox;
+            p.z = oz;
+            p.vx = p.vz = 0;
+          }
+        } else {
           // balanced on a corner: off it goes
           p.vx += G.lx * 14 * dt;
           p.vz += G.lz * 14 * dt;
@@ -1182,7 +1774,7 @@ export function movePlayer(sim, p, i, dt) {
   if (p.low < 0.002) p.low = 0;
   if (
     p.low < was &&
-    was > 0.3 &&
+    was > 0.02 &&
     !room(ph, t, p.x, p.y, p.z, lerp(M.height, M.lowHeight, p.low) + 0.05, M.radius - 0.06, M.step)
   )
     p.low = was; // no room to stand up yet
@@ -1274,6 +1866,7 @@ function stand(sim, p, dt) {
     ph = sim.phys,
     t = sim.t,
     top = p.y + M.step + PR + 0.05,
+    was = p.y,
     low = p.y + 0.49, // just inside the reach of near()
     s = hypot2(p.vx, p.vz);
   drop(ph, t, p.x, top, p.z, M.step * 2 + 0.6 + PR, PR, low);
@@ -1344,22 +1937,31 @@ function stand(sim, p, dt) {
     e = exp(-y * dt);
   p.y = want + e * (j0 + j1 * dt);
   p.gv = v + e * (w1 - y * j1 * dt);
-  // never further from the ground than one step
-  p.y = clamp(p.y, g - 0.24, g + M.step);
+  // never further from the ground than one step, and never up at a jerk: only so much faster than a hill can rise under them
+  p.y = clamp(p.y, min(g - 0.24, was + 0.1 + (s + abs(my)) * dt), g + M.step);
   p.vy = 0;
 }
 const PAIRS = [
   [0.5, 2],
   [1, 1.4],
 ];
-function land(sim, p, wx, wz, mag) {
+/** is there room for them on the ground at y? Under something low they come down crouched */
+function fits(sim, p, y) {
+  const M = T.move,
+    free = (low) => room(sim.phys, sim.t, p.x, y, p.z, lerp(M.height, M.lowHeight, low) - 0.06, M.radius - 0.08, M.step);
+  if (free(p.low)) return true;
+  if (!free(1)) return false;
+  p.low = 1;
+  return true;
+}
+function land(sim, p, wx, wz, mag, from) {
   const M = T.move,
     s = hypot2(p.vx, p.vz),
     v = max(0, -p.vy),
     hard = v > M.hard,
     roll = hard && s > 2.5 && mag > 0.3 && !p.wind && !p.thr && (p.vx * wx + p.vz * wz) / s > 0.2 && !catching(sim, p);
   p.fall = v;
-  p.y = max(p.y, G.y);
+  p.y = max(p.y, min(G.y, from + 0.1)); // the rest of a step in the next ticks
   p.vy = p.gv = p.jumps = p.wallN = p.wallC = p.air = 0;
   // on something that moves: from now on speed is measured against it
   p.mvx = G.mx;
@@ -1371,22 +1973,27 @@ function land(sim, p, wx, wz, mag) {
   sim.emit(p, 'land', at(p, { v, nx: p.gnx, ny: p.gny, nz: p.gnz, how: roll ? 'roll' : hard ? 'hard' : 'soft' }));
   if (roll) sim.emit(p, 'roll', at(p, { v, nx: p.gnx, ny: p.gny, nz: p.gnz }));
 }
-/** shut in by something solid: the nearest place with room, searched in a fixed order */
-function unstick(sim, p) {
+/** shut in by something solid: towards the nearest place with room, searched in a fixed order. Nobody is thrown there, it takes a moment */
+function unstick(sim, p, dt) {
   const M = T.move;
-  for (let r = 0.3; r < 4; r += 0.3)
+  for (let r = 0.08; r < 4; r += r < 0.6 ? 0.08 : 0.3)
     for (let k = 0; k < 12; k++) {
       const x = p.x + sin((k * TAU) / 12) * r,
         z = p.z + cos((k * TAU) / 12) * r;
       if (off(sim, x, p.y, z)) continue;
-      drop(sim.phys, sim.t, x, p.y + 1, z, 2.5);
+      drop(sim.phys, sim.t, x, p.y + (r < 0.6 ? 0.4 : 1), z, 2.5);
       if (G.is !== 1 || G.ny < M.steep) continue;
       const y = G.y;
-      if (!room(sim.phys, sim.t, x, y, z, M.height, M.radius, M.step)) continue;
-      p.x = x;
-      p.y = p.gy = y;
-      p.z = z;
-      p.vx = p.vz = p.vy = p.mvx = p.mvz = p.gv = p.stuck = 0;
+      if (!room(sim.phys, sim.t, x, y, z, M.height, M.radius - 0.02, M.step)) continue;
+      const l = hypot3(x - p.x, y - p.y, z - p.z),
+        q = min(1, (4 * dt) / max(l, 1e-6));
+      p.x += (x - p.x) * q;
+      p.y += (y - p.y) * q;
+      p.z += (z - p.z) * q;
+      p.vx = p.vz = p.vy = p.mvx = p.mvz = p.gv = 0;
+      if (q < 1) return;
+      p.gy = y;
+      p.stuck = 0;
       to(p, MOVE.GROUND);
       return;
     }

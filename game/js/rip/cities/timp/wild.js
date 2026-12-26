@@ -4,7 +4,7 @@
 import { dice, tone, lin } from '../../../map/shape.js';
 import { TRAIL, ground, level, cutAt, trodden, trailAt, snowAt, slopeAt, SLOPE } from './beds.js';
 import { rock, pebbles, grass, log, cairn, steep } from './nature.js';
-import { TRUNK } from './plan.js';
+import { TRUNK, EDGE } from './plan.js';
 import { C } from './look.js';
 const { hypot, max, abs, cos, sin, PI } = Math,
   ROCK = [C.rock.low, C.rock.mid, C.rock.warm, C.rock.top, C.rock.talus],
@@ -153,6 +153,27 @@ export function fourth(out) {
 /** along the ridge */
 export function fifth(out) {
   piece(out, 76, TRAIL.length - 1, 63, { grass: ['#a8a85c', '#c4b98a', '#98a552'] });
+}
+/** Where the place ends and the ground goes on: a thicket with boulders in it, right behind the edge, so that nobody meets nothing. None where a wall or a drop says it already.
+ * The edge stops the body a hand before them, so they are only drawn: on a solid boulder one would climb, and be cut off up there */
+export function brim(out) {
+  const q = dice(41), N = EDGE.length, open = (x, z) => lean(x, z, 0.4)[0] < 1.27; // prettier-ignore
+  let n = 0, area = 0; // prettier-ignore
+  EDGE.forEach(([x, z], i) => { const [a, b] = EDGE[(i + 1) % N]; area += x * b - a * z; }); // prettier-ignore
+  EDGE.forEach(([ax, az], i) => {
+    const [bx, bz] = EDGE[(i + 1) % N], l = hypot(bx - ax, bz - az), u = (bx - ax) / l, v = (bz - az) / l, s = area > 0 ? 1 : -1; // prettier-ignore
+    for (let t = 0.4; t < l; t += 1.15) {
+      const x = ax + u * t, z = az + v * t, at = (k) => [x + v * s * k, z - u * s * k], up = (k) => ground(...at(k)) - ground(x, z), way = trailAt(x, z); // prettier-ignore
+      if (![-0.5, 0, 0.6].every((k) => open(...at(k))) || up(0.6) < -1.2 || up(1.1) > 1.5 || (way && way[0] < 1.3)) continue;
+      const high = ground(x, z) > 20 ? 0.8 : 1;
+      if (up(1.1) < -1.5) { if (n++ % 2) scrub(out, ...at(0.4), 0.8, n, JUNIPER); continue; } // a brink: low, or it hides the view
+      if (n++ % 4 === 2 || cutAt(x, z)[0] < 0.6) rock(out, ...at(1.05), q.in(1.5, 2.1), q.in(1.1, 1.6), q.in(1.0, 1.25), { seed: n, yaw: Math.atan2(-v, u), s: null });
+      else scrub(out, ...at(q.in(0.75, 0.95)), q.in(1.2, 1.6) * high, n, q() < 0.3 ? JUNIPER : OAK);
+      if (n % 2) scrub(out, ...at(q.in(1.8, 2.5)), q.in(1.0, 1.7) * high, n + 3, q() < 0.3 ? JUNIPER : OAK);
+    }
+  });
+  // the way you came: a trunk came down across it behind you
+  log(out, [47.0, 9.9], [47.15, 13.5], 0.36, { y: 0, s: null });
 }
 /** scrub and low firs on the slopes and ledges, thicker below than above, and none where one walks or looks through to something */
 export function slopes(out) {

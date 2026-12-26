@@ -42,7 +42,7 @@ export function worksThings(out) {
   // ---- the stage that turns, with the griffin
   const [gx, gz] = [10.15, -18.5]; // prettier-ignore
   out.lathe([gx, U, gz], [[1.0, 0], [1.0, 0.1], [0.3, 0.12], [0.3, 0.3], [0.98, 0.34], [0.98, 0.44], [0, 0.441, '#8a6a9a']], W('#5a3f70', { seg: 24 }));
-  out.hard({ t: 'cyl', c: [gx, U + 0.9, gz], r: 1.0, h: 0.9 }, { s: 'stone' });
+  out.hard({ t: 'cyl', c: [gx, U + 0.22, gz], r: 1.0, h: 0.22 }, { s: 'stone' }), out.hardBox([gx - 0.05, U + 1.2, gz - 0.12], [0.7, 1.6, 0.9], { s: 'stone' });
   griffin(out, gx, U + 0.44, gz, 0.55, 1.02);
   // the last pieces, laid out on a cloth beside it
   floorOn(out, rect(gx - 0.7, gz + 1.15, gx + 0.8, gz + 1.95), '#d8485a', U + 0.009), floorOn(out, rect(gx - 0.62, gz + 1.22, gx + 0.72, gz + 1.88), '#e86a6a', U + 0.012);
@@ -68,13 +68,13 @@ export function worksThings(out) {
   // ---- a painting half washed: brown on one side, bright on the other
   easel(at(out, U), 13.0, -17.3, -PI / 2 - 0.3, 1.25, 1.95, '#8a5a3c', (o, Z) => {
     const z = 0.1, y0 = 0.72; void Z; // prettier-ignore
-    o.span([-0.62, y0 - 0.06, z], [0.62, y0 + 1.06, z + 0.26], W(GOLD));
+    o.span([-0.62, y0 - 0.06, z], [0.62, y0 + 1.06, z + 0.26], W(GOLD, { s: 'wood' }));
     flat(o, rect(-0.54, y0 + 0.02, 0.54, y0 + 0.98), z + 0.264, '#8fd0e8'), flat(o, rect(-0.54, y0 + 0.02, 0.54, y0 + 0.4), z + 0.268, '#5fb87a'), flat(o, disc(0.3, y0 + 0.78, 0.1, 12), z + 0.268, '#ffe08a'), mot(o, 'horse', 0.02, y0 + 0.2, 0.52, z + 0.272, ['#fff1d6', '#e86a5a', '#4a2f5a']); // prettier-ignore
     flat(o, [[-0.54, y0 + 0.02], [-0.12, y0 + 0.02], [0.02, y0 + 0.4], [-0.1, y0 + 0.62], [0.06, y0 + 0.98], [-0.54, y0 + 0.98]], z + 0.284, '#7a5648'), flat(o, disc(-0.34, y0 + 0.5, 0.13, 10), z + 0.288, '#8a6552'); // prettier-ignore
   });
   // ---- walls: jars of colour, tools on hooks, the plan of the griffin
   onWall(out, 'works', 'e', (q, a, b, X) => {
-    q.span([min(X(-21.8), X(-19.0)), U + 0.0, 0.004], [max(X(-21.8), X(-19.0)), U + 0.85, 0.42], W(C.wood, { skip: 'y' }));
+    q.span([min(X(-21.8), X(-19.0)), U + 0.0, 0.004], [max(X(-21.8), X(-19.0)), U + 0.85, 0.42], W(C.wood, { skip: 'y', s: 'wood' }));
     for (let i = 0; i < 6; i++) { const u = X(-21.8) + ((X(-19.0) - X(-21.8)) * (i + 0.5)) / 6; for (const v of [0.12, 0.48]) flat(q, rect(u - 0.19, U + v, u + 0.19, U + v + 0.3), 0.424, tone(C.wood, 0.16)), flat(q, disc(u, U + v + 0.15, 0.025, 8), 0.428, GOLD); } // prettier-ignore
     for (const [v, n] of [[0.86, 7], [1.42, 9], [1.9, 9]]) { if (v > 0.9) q.span([min(X(-21.8), X(-19.0)), U + v - 0.04, 0.004], [max(X(-21.8), X(-19.0)), U + v, 0.26], w2); for (let i = 0; i < n; i++) { const u = X(-21.7) + ((X(-19.1) - X(-21.7)) * (i + 0.4)) / n, h = 0.2 + ((i * 5) % 3) * 0.05, c = JARS[(i * 3 + n + Math.round(v * 5)) % 8]; q.lathe([u, U + v, 0.14], [[0.075, 0], [0.085, 0.03], [0.085, h * 0.75, c], [0.05, h * 0.85, '#fff1d6'], [0.055, h, '#fff1d6'], [0, h + 0.005]], W(c, { seg: 9 })); } } // prettier-ignore
   });

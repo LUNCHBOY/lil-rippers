@@ -34,7 +34,7 @@ export const WAY = {
   [MOVE.WALLRUN]: ['wx', 'wz'],
   [MOVE.VAULT]: ['ax', 'ay', 'az', 'bx', 'by', 'bz', 'cx', 'cy', 'cz', 'dur'],
   [MOVE.MANTLE]: ['ax', 'ay', 'az', 'bx', 'by', 'bz', 'cx', 'cy', 'cz', 'dur'],
-  [MOVE.HANG]: ['wx', 'wz', 'hold', 'holdU'],
+  [MOVE.HANG]: ['wx', 'wz', 'ex', 'ey', 'ez'],
 };
 /** rig's Doing, once it is loaded. Without it they stand */
 let Doing = null;
@@ -140,6 +140,7 @@ export class Walker {
     let mode = s.move || MOVE.GROUND;
     if (names && (!s.way || s.way.length < names.length)) mode = MOVE.AIR;
     else if (names) for (let i = 0; i < names.length; i++) p[names[i]] = s.way[i];
+    p.hold = mode === MOVE.HANG ? 1 : 0;
     p.modeT = mode === p.mode && !this.fresh ? p.modeT + t : 0;
     p.mode = mode;
     p.vy = this.fresh ? 0 : (s.y - p.y) / t;

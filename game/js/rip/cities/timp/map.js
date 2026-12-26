@@ -92,6 +92,7 @@ export const CITY = {
     whole('trail 4', wild.fourth, { cell: '0,0' }),
     whole('trail 5', wild.fifth, { cell: '-1,1' }),
     whole('slopes', wild.slopes, { cell: '1,1' }),
+    whole('brim', wild.brim, { cell: '1,1' }),
     whole('hammock', (out) => camp.hammock(out, [41.0, 1.55, -2.9], [42.4, 1.55, -5.9]), { cell: '2,1' }),
     whole('camp things', camp.around, { cell: '2,2', surf: 'wood' }),
     whole('meadow', meadow, { cell: '1,1' }),

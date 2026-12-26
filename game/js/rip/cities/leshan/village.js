@@ -420,5 +420,5 @@ export function boats(out) {
     for (const b of [-2.4, 2.4]) red(q, 0, 2.5, b, 0.9);
   });
   // reeds and stones that close the village's end of the river
-  for (const [x, z, a, b, h, s] of [[66.5, 21, 1.6, 1.4, 1.5, 3], [68, 26, 2.2, 1.8, 2.2, 4], [65.6, 28.6, 1.4, 1.1, 1.0, 5], [-28.6, 17.6, 1.5, 1.2, 1.4, 6], [-31, 22, 2.4, 2, 2.4, 7], [-29, 27, 1.6, 1.3, 1.1, 8]]) boulder(out, x, Y.bed, z, a, b, h, s, { moss: s % 2 }); // prettier-ignore
+  for (const [x, z, a, b, h, s] of [[66.5, 21, 1.6, 1.4, 1.5, 3], [68, 26, 2.2, 1.8, 2.2, 4], [65.6, 28.6, 1.4, 1.1, 1.0, 5], [-28.6, 17.6, 1.5, 1.2, 1.4, 6], [-31, 22, 2.4, 2, 2.4, 7], [-31.6, 16.9, 1.8, 2.5, 3.6, 9], [-29, 27, 1.6, 1.3, 1.1, 8]]) boulder(out, x, Y.bed, z, a, b, h, s, { moss: s % 2 }); // prettier-ignore
 }

@@ -288,8 +288,7 @@ export function tower(out, o) {
     W.push(v);
   });
   if (W.at(-1) < Y1) W[W.length - 1] = Y1;
-  const n = o.hardSeg || 12,
-    hv = curve([...o.prof].map(([y, k]) => [y, k]));
+  const n = o.hardSeg || 12;
   sheet(out, S, U, W, {
     c: col,
     holes,
@@ -298,7 +297,7 @@ export function tower(out, o) {
       s: o.s || 'rock',
       U: Array.from({ length: n + 1 }, (_, i) => a0 + (2 * PI * i) / n), // all the way round, also where nothing is drawn
       V: o.hardV || [Y0, ...o.prof.slice(1, -1).map((p) => p[0]), Y1],
-      S: (u, v) => { const t = (v - Y0) / (Y1 - Y0), a = u + turn * t; const [x, z] = spine(t); return [sin(a) * hv(v) + x, v, cos(a) * hv(v) + z]; }, // prettier-ignore
+      S: (u, v) => S(u, v, 1), // as thick as it is drawn
     },
   }); // prettier-ignore
   if (o.weather ?? o.hard !== 0) weather(out, { S, holes }, r((Y0 + Y1) / 2), { u0: a0, u1: a1, v0: max(Y0 + 0.4, o.see ?? 0), v1: Y1 - (Y1 - Y0) * 0.16, seed, n: round((o.weather ?? 1) * r((Y0 + Y1) / 2) * (Y1 - Y0) * 0.55) }); // prettier-ignore
@@ -486,8 +485,8 @@ export function cliff(out, pts, o) {
     hard: o.hard === 0 ? null : {
       s: o.s || 'rock',
       U: [0, ...len.slice(1)],
-      V: [y0, H],
-      S: (u, v) => { const [x, z, nx, nz] = at(u); return [x + nx * amp * 0.5, v === H ? top(u) : v, z + nz * amp * 0.5]; }, // prettier-ignore
+      V: [y0, H - k, H],
+      S: (u, v) => { const [x, z, nx, nz] = at(u), d = v === H ? amp * 0.5 - bat - k * 0.6 : v === y0 ? amp * 0.5 : amp * 0.5 - bat * 0.8; return [x + nx * d, v === H ? top(u) : v, z + nz * d]; }, // its upper edge is round there too
     },
   }); // prettier-ignore
   if (o.hard !== 0 && o.weather !== 0 && H - y0 > 1.2) weather(out, { S, holes }, 1, { u0: 0, u1: L, v0: y0, v1: H - k * 0.5, seed, n: round((o.weather ?? 1) * L * (H - y0) * 0.5) }); // prettier-ignore

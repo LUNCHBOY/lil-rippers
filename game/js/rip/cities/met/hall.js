@@ -127,7 +127,7 @@ function coats(out) {
     for (const [y, l, n] of [[1.86, 0.95, 16], [3.06, 0.72, 14]]) for (let i = 0; i < n; i++) coat(q, -1.36 + (i * 2.72) / (n - 1), y, 0.42, K[(i * 5 + (y > 2 ? 3 : 0)) % 13], l * (0.8 + r() * 0.2)); // prettier-ignore
     q.span([-1.57, 0, 1.28], [1.3, 0.98, 1.72], W('#7a3a48', { skip: 'y' })), q.span([-1.64, 0.98, 1.22], [1.34, 1.05, 1.78], W('#c98a52', { cap: '#e8b27a' })); // prettier-ignore
     for (let i = 0; i < 4; i++) flat(q, rect(-1.45 + i * 0.7, 0.18, -0.87 + i * 0.7, 0.84), 1.723, '#93485a');
-    q.hardBox([-0.15, 0.52, 1.5], [2.98, 1.05, 0.56], { s: 'wood' }), q.hardBox([0, 1.75, 0.45], [3.1, 3.5, 0.9], { s: 'cloth' });
+    q.hardBox([-0.15, 0.52, 1.5], [2.98, 1.05, 0.56], { s: 'wood' }), q.hardBox([0, 1.75, 0.45], [3.1, 3.5, 0.9], { s: 'cloth' }), q.hardBox([0, 3.58, 0.875], [3.2, 0.16, 1.75], { s: 'wood' }), q.hardBox([-1.56, 1.75, 0.85], [0.08, 3.5, 1.7], { s: 'wood' }); // prettier-ignore
     // hats, a bell, numbers on hooks, an umbrella someone forgot
     for (const [x, c] of [[-1.1, '#e8443f'], [-0.66, '#2f3f7f']]) q.lathe([x, 1.05, 1.5], [[0.19, 0], [0.19, 0.02], [0.11, 0.03], [0.1, 0.13], [0, 0.15]], W(c, { seg: 12 })); // prettier-ignore
     q.lathe([0.85, 1.05, 1.55], [[0.075, 0], [0.075, 0.015], [0.06, 0.05], [0.02, 0.075], [0, 0.09]], { m: 'metal', c: GOLD, s: null, seg: 10 }); // prettier-ignore
@@ -208,7 +208,7 @@ export function entryThings(out) {
   });
   // on the other side: umbrellas, and what is where
   out.in(4.95, 0, 11.2, -PI / 2, (q) => sign(q, 'ways', 0, 1.75, 0.02, 1.3, { board: GOLD, edge: 0.06 }));
-  out.lathe([4.3, 0, 12.8], [[0.22, 0], [0.26, 0.55], [0.22, 0.55]], W('#5a3a68', { seg: 12 })), ['#e8443f', '#ffc24a', '#2f3f7f', '#5fae7a'].forEach((c, i) => out.rod([4.3 + (i - 1.5) * 0.06, 0.05, 12.8], [4.3 + (i - 1.5) * 0.17, 0.92, 12.76 + (i % 2) * 0.1], 0.03, W(c, { seg: 6 }))); // prettier-ignore
+  out.hard({ t: 'cyl', c: out.P(4.3, 0.275, 12.8), r: 0.24, h: 0.275 }, { s: 'wood' }), out.lathe([4.3, 0, 12.8], [[0.22, 0], [0.26, 0.55], [0.22, 0.55]], W('#5a3a68', { seg: 12 })), ['#e8443f', '#ffc24a', '#2f3f7f', '#5fae7a'].forEach((c, i) => out.rod([4.3 + (i - 1.5) * 0.06, 0.05, 12.8], [4.3 + (i - 1.5) * 0.17, 0.92, 12.76 + (i % 2) * 0.1], 0.03, W(c, { seg: 6 }))); // prettier-ignore
   palm(out, 4.3, 14.2, 0, 1.3), palm(out, -4.3, 14.3, 0, 1.3);
   rope(out, [[2.0, 11.0], [2.0, 13.0]]), rope(out, [[-1.9, 11.0], [-1.9, 13.0]]);
   // the lamp of the entry: a ring of brass with twelve lights
@@ -227,7 +227,7 @@ export function cafeThings(out) {
     q.span([0.5, 1.0, 0.06], [1.4, 1.55, 0.4], { m: 'metal', c: '#d98a5a', s: null }), q.lathe([0.95, 1.55, 0.23], [[0.2, 0], [0.16, 0.12], [0, 0.2]], { m: 'metal', c: '#e0a848', s: null, seg: 12 }), q.span([0.62, 1.12, 0.4], [1.28, 1.2, 0.5], W(INK)); // prettier-ignore
     goods(q, -1.7, 0.3, 1.0, 0.22, 'jbvo', { seed: 8 });
     // the front counter
-    q.span([-1.75, 0, 1.05], [1.75, 0.92, 1.55], W('#2f6f6a', { skip: 'y' })), q.span([-1.82, 0.92, 1.0], [1.82, 0.99, 1.62], W('#ffe9c0')), q.hardBox([0, 0.5, 1.3], [3.64, 1.0, 0.62], { s: 'wood' }), q.hardBox([0, 1.7, 0.2], [3.7, 3.4, 0.42], { s: 'wood' }); // prettier-ignore
+    q.span([-1.75, 0, 1.05], [1.75, 0.92, 1.55], W('#2f6f6a', { skip: 'y' })), q.span([-1.82, 0.92, 1.0], [1.82, 0.99, 1.62], W('#ffe9c0')), q.hardBox([0, 0.5, 1.3], [3.64, 1.0, 0.62], { s: 'wood' }), q.hardBox([0, 0.5, 0.2], [3.7, 1.0, 0.42], { s: 'wood' }), q.hardBox([0, 1.77, 0.13], [3.7, 1.54, 0.26], { s: 'wood' }), q.hardBox([0, 1.7, 0.015], [3.8, 3.4, 0.03], { s: 'wood' }); // prettier-ignore
     for (let i = 0; i < 6; i++) flat(q, rect(-1.68 + i * 0.57, 0.12, -1.18 + i * 0.57, 0.82), 1.553, i % 2 ? '#3f8a80' : '#24584f');
     for (const [x, c, k] of [[-1.35, '#e8447a', 0.15], [-0.85, '#8a5a3c', 0.17], [-0.32, '#ffd56b', 0.14]]) cake(q, x, 0.99, 1.3, c, k);
     q.span([-1.66, 0.99, 1.06], [-0.05, 1.34, 1.54], { m: 'pane', c: '#e6f6fb', s: null, skip: 'yY' }), q.span([-1.68, 1.34, 1.04], [-0.03, 1.37, 1.56], W('#c98a3a')); // prettier-ignore

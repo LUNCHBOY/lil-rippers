@@ -5,7 +5,7 @@ import { shell, surround, windowIn, doorIn, bands, awning } from '../kit/build.j
 import { kerb } from '../kit/ground.js';
 import { bench, bush, pot, planter, crate } from '../kit/things.js';
 import { C } from './look.js';
-import { base, box, cornice, grip, vine } from './houses.js';
+import { base, box, cornice, crest, grip, vine } from './houses.js';
 import { sign } from './signs.js';
 import { flags } from './park.js';
 const { PI } = Math,
@@ -25,6 +25,7 @@ export const LANE = {
     windowIn(out, win, { stone: C.stone, dark: '#5a5480', curtain: HUE.cream });
     up.forEach((q, i) => (windowIn(out, q, { stone: C.stone, t: 0.1, dark: '#5a5480', curtain: i % 2 ? 0 : HUE.cream }), i || box(out, (q[0] + q[2]) / 2, 3.36, 0.13, 0.8, HUE.red))); // prettier-ignore
     cornice(out, w, h, C.stone);
+    crest(out, -w / 2, w / 2, h + 0.535);
   },
   /** east: somebody's house, white over blue */
   ne2(out, [w, h, d]) {
@@ -38,6 +39,7 @@ export const LANE = {
     for (const q of low) windowIn(out, q, { stone: C.teal, dark: '#5a5480', curtain: HUE.cream }), grip(out, q);
     up.forEach((q, i) => (windowIn(out, q, { stone: C.teal, t: 0.1, dark: '#5a5480', curtain: i % 2 ? HUE.cream : 0 }), box(out, (q[0] + q[2]) / 2, 3.76, 0.13, 0.8, i % 2 ? HUE.pink : HUE.red))); // prettier-ignore
     cornice(out, w, h, C.stone);
+    crest(out, -w / 2, w / 2, h + 0.535);
   },
   /** the end: a garden wall, one floor high, somebody's door in it */
   fondo(out, [w, h, d]) {

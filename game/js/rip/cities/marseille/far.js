@@ -96,7 +96,7 @@ export function east(out) {
   const L = [[33, -8.4, 9, 9, 15, -90], [43, -8.6, 9, 9, 16.4, -90], [53, -8.8, 9, 9, 17, -90], [33, 11.2, 9, 9, 14.6, 90], [43, 11.4, 9, 9, 16, 90], [53, 11.6, 9, 9, 17.4, 90], [66, 1.4, 14, 8, 19, -90], [31, 20.6, 8, 9, 13.4, 90], [31, -17.6, 8, 9, 14, 90]]; // prettier-ignore
   farHouses(out, L.map((q, i) => [...q, air([C.stone, C.cream, C.butter, C.stone, C.peach][i % 5], 0.06 + max(0, q[0] - 30) * 0.006), { trim: air('#fffaf0', 0.1), floors: 5 }])); // prettier-ignore
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) out.plant({ kind: 'tree', at: [29 + i * 5.2, 0, 1.4 + s * 3.3], size: [4.4, 7.4, 4.4], color: air('#84a64c', i * 0.05), color2: air('#b9c95e', i * 0.05), share: 0.35, seed: i * 3 + s + 6, dab: 0.6, far: 1 }); // prettier-ignore
-  out.span([25.6, 0.01, -4], [62, 0.02, 7], W('#b3a8b8', { skip: 'y' }));
+  out.span([25.6, 0.01, -6], [62, 0.02, 9], W('#b3a8b8', { skip: 'y' }));
   for (let i = 0; i < 7; i++) out.span([27 + i * 5, 0.02, 1.3], [29.4 + i * 5, 0.03, 1.5], W('#ffffff', { skip: 'y' }));
 }
 /** beyond the floats: yachts by the hundred, the fort of Saint Nicolas, the mouth, the islands */
@@ -112,7 +112,7 @@ export function west(out) {
       });
   // three pontoons in the south: boats side by side on both sides of each
   for (const [x, z0, z1, n] of [
-    [-41, 6, 25, 6],
+    [-44.6, 6, 25, 6],
     [-52, 4, 28, 7],
     [-64, 2, 28, 8],
   ]) {

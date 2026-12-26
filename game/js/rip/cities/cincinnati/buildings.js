@@ -195,6 +195,20 @@ export function station(o) {
       sign(q, s === 1 ? 'gate' : 'ride', 0, 3.68, 1.09, s === 1 ? 6.2 : 3.7, { board: ink, t: 0.12, s: 'wood' });
       bulbs(q, [-4.8, 3.5, 1.14], [4.8, 3.5, 1.14], 0.9, 17);
     });
+  shed(o, -14.2, -7.4);
+}
+/** a wooden shed over the track where it passes the roof of the shop: nobody gets in front of the train */
+function shed(o, x0, x1) {
+  const n = 8, w = (x1 - x0) / n, up = 7.2, top = 8.05; // prettier-ignore
+  for (const s of [-1, 1]) {
+    const z = s * 1.3, wall = (y0, y1, t, c) => beam(o, [x0, y0, z - t], [x1, y1, z + t], c); // prettier-ignore
+    wall(3.7, 5.05, 0.06, jade), wall(5.05, 5.17, 0.1, chalk), wall(6.56, up, 0.08, pine);
+    for (let i = 0; i <= n; i++) beam(o, [x0 + i * w - 0.07, 3.7, z - 0.1], [x0 + i * w + 0.07, up, z + 0.1], pine);
+    for (let i = 0; i < n; i++) for (const k of [1, 2, 3]) beam(o, [x0 + (i + k / 4) * w - 0.03, 5.17, z - 0.04], [x0 + (i + k / 4) * w + 0.03, 6.56, z + 0.04], chalk); // prettier-ignore
+    o.poly([[x0 - 0.2, up - 0.16, s * 1.62], [x1 + 0.2, up - 0.16, s * 1.62], [x1 + 0.2, top, 0], [x0 - 0.2, top, 0]], { m: 'wall', c: clay, s: null, two: 1 }); // prettier-ignore
+    o.hardBox([(x0 + x1) / 2, (3.7 + up) / 2, z], [x1 - x0, up - 3.7, 0.2], { s: 'wood' });
+  }
+  for (const x of [x0, x1]) o.poly([[x, up, -1.3], [x, up, 1.3], [x, top - 0.08, 0]], { m: 'wall', c: chalk, s: null, two: 1 }); // prettier-ignore
 }
 export function train(o) {
   for (let i = 0; i < 4; i++) {

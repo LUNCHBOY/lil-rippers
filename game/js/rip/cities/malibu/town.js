@@ -1,6 +1,6 @@
 // The land side: the low wall, the car park right behind it, the highway, the hut, the van, the boat house, the bus stop, the stall with the kites.
 import { HUE, tone, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, floorOn, cloth, holdOn, topPic, pool } from '../kit/draw.js'; // prettier-ignore
-import { shell, awning, boardsOn, stairs, surround } from '../kit/build.js';
+import { shell, awning, boardsOn, stairs, surround, railing } from '../kit/build.js';
 import { table, parasol, stool } from '../kit/things.js';
 import { C } from './look.js';
 import { TOP, WALL, IN, REAR } from './plan.js';
@@ -28,8 +28,10 @@ export function road(out) {
     }
   };
   part(-60, -20.95, 0), part(20.95, 88, 0);
-  // nobody steps round the end of the rail
-  for (const s of [-1, 1]) out.hardBox([s * 23, TOP + 0.5, WALL + 0.11], [4.1, 1.2, 0.26], { s: 'stone' });
+  // nobody steps round the end of the rail, and east of it the same rail runs on along the top of the wall: too high to climb from the beach
+  out.hardBox([-23, TOP + 0.5, WALL + 0.11], [4.1, 1.2, 0.26], { s: 'stone' });
+  railing(out, 20.98, 50, H, WALL + 0.11, { c: C.teal, h: 1.1, pitch: 0.42, solid: 0 });
+  out.hardBox([35.48, TOP + 0.8, WALL + 0.11], [29.06, 1.8, 0.26], { s: 'metal' });
   let x = -20.95;
   for (const [a, b] of gaps) part(x, a), (x = b);
   // broken plates set into the wall where everybody comes past: a sea of them, and fish that swim to the steps

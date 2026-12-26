@@ -372,6 +372,7 @@ const man = (q, x, y, z, h, i) => { const c = ['#a85c3a', '#c07a4a', '#8f4f38'][
 export function palm(out, x, z, y = 0, k = 1) {
   const h = pot(out, x, z, { r: 0.3 * k, h: 0.46 * k, c: '#2f6f88', rim: GOLD, y }),
     top = h + 1.35 * k;
+  out.hard({ t: 'cyl', c: out.P(x, h + 0.62 * k, z), r: 0.08 * k, h: 0.62 * k }, { s: 'wood' });
   for (let i = 0; i < 5; i++) out.lathe([x + 0.02 * i * k, h + i * 0.27 * k, z], [[0.07 * k, 0], [0.085 * k, 0.25 * k], [0.06 * k, 0.28 * k]], W(i % 2 ? '#a8713f' : '#8f5a3a', { seg: 7 })); // prettier-ignore
   for (let i = 0; i < 9; i++) {
     const a = i * 0.7 + x, R = (0.85 + (i % 3) * 0.14) * k, up = (i % 3) * 0.2 * k, c = ['#4f9a62', '#3f8262', '#7fb45a'][i % 3], // prettier-ignore

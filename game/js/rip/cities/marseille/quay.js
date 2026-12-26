@@ -366,10 +366,9 @@ export function stall3(out) {
     [0.5, 0.0, 5, 5],
   ]) {
     // prettier-ignore
-    out.box([0, y / 2, z], [3.1, y, 0.42], W(C.green2, { cap: tone(C.green2, 0.25) }));
+    out.box([0, y / 2, z], [3.1, y, 0.42], W(C.green2, { cap: tone(C.green2, 0.25), s: 'wood' }));
     for (let i = 0; i < n; i++) bunch(out, -1.24 + i * 0.62, y, z, L[a + i][0], { kind: L[a + i][1], n: 12, h: 0.27, r: 0.15, up: 0.26, k: L[a + i][1] === 'daisy' ? 1.2 : 0.9, pot: i % 2 ? '#dfe8f2' : '#5fa8c8' }); // prettier-ignore
   }
-  out.hardBox([0, 0.42, 0.1], [3.1, 0.84, 0.9], { s: 'wood' });
   parasol(out, 0, -0.6, { r: 1.9, h: 2.25, cols: [C.green2, '#fff4dd'], n: 10 });
   sign(out, 'fleurs', 0, 0.98, -0.32, 1.15, { board: C.green2, t: 0.04, edge: 0.04 });
 }
@@ -414,7 +413,10 @@ export function kiosk(out) {
   const n = 9, p = (w + 0.3) / n; // prettier-ignore
   for (let i = 0; i < n; i++) cloth(out, [[-(w + 0.3) / 2 + i * p, h + 0.08, d / 2 + 0.38], [-(w + 0.3) / 2 + (i + 1) * p, h + 0.08, d / 2 + 0.38], [-(w + 0.3) / 2 + (i + 1) * p, h - 0.2, d / 2 + 0.4], [-(w + 0.3) / 2 + i * p, h - 0.2, d / 2 + 0.4]], i % 2 ? HUE.cream : '#35a0d6', { amp: 0.03, n: [1, 2], ph: i * 0.6 }); // prettier-ignore
   holdOn(out, -w / 2, w / 2, h + 0.1, d / 2 + 0.38);
-  sign(out, 'toupies', 0, h + 0.38, d / 2 + 0.2, 2.0, { board: C.blue2, t: 0.05, edge: 0.05 });
+  // far enough back that one can climb up in front of it
+  for (const x of [-0.7, 0.7]) out.box([x, h + 0.3, 0.02], [0.07, 0.5, 0.05], W(C.blue2));
+  out.hardBox([0, h + 0.48, 0.05], [2.0, 0.78, 0.06], { s: 'wood', d: 1 });
+  sign(out, 'toupies', 0, h + 0.62, 0.06, 2.0, { board: C.blue2, t: 0.05, edge: 0.05 });
   crate(out, w / 2 + 0.55, -0.1, 0.75, 0.7, 0.75, { c: C.wood2 });
   pool(out, 0, 0.03, 1.2, 1.4, 0.7, { a: 0.24, c: '#ffd08a' });
 }
@@ -435,6 +437,7 @@ export function papers(out) {
       lit.box(out, [x, y, z + 0.03], [0.23, 0.32, 0.02], k, { flat: 1 }), lit.flat(out, rect(x - 0.09, y + 0.23, x + 0.07, y + 0.28), z + 0.044, k === '#ffffff' ? C.red : '#ffffff'), lit.flat(out, disc(x + 0.02, y + 0.12, 0.06, 8), z + 0.044, r.of(K)); // prettier-ignore
     }
   for (let i = 0; i < 6; i++) out.box([-w / 2 + 0.25 + i * 0.42, 0.83, d / 2 - 0.15], [0.32, 0.06 + (i % 3) * 0.03, 0.22], W(i % 2 ? '#fffaf0' : '#e8ecf2')), floorOn(out, rect(-w / 2 + 0.14 + i * 0.42, d / 2 - 0.23, -w / 2 + 0.36 + i * 0.42, d / 2 - 0.18), i % 3 ? HUE.navy : C.red, 0.868 + (i % 3) * 0.015); // prettier-ignore
+  out.hardBox([0, h + 0.24, 0.29], [1.7, 0.48, 0.06], { s: 'metal', d: 1 });
   sign(out, 'presse', 0, h + 0.27, 0.3, 1.7, { board: c, t: 0.05, edge: 0.05 });
   sign(out, 'journal', -w / 2 + 0.42, 0.42, d / 2 + 0.02, 0.5);
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) out.in(s * (w / 2 + 0.012), 0, 0, (s * PI) / 2, (o) => flat(o, rect(-0.6 + i * 0.26, 0.9 + j * 0.26, -0.39 + i * 0.26, 1.06 + j * 0.26), 0.01, r.of(['#8fd0ee', '#ffd9a0', '#f7a98a', '#9fe0d8', '#ffffff']))); // prettier-ignore
@@ -445,7 +448,7 @@ export function bus(out) {
   const [l, h, w] = G.bus.size, // lies along x, z+ is its side with the doors
     a = l / 2,
     b = w / 2;
-  out.hardBox([0, h / 2 + 0.1, 0], [l, h, w], { s: 'metal' });
+  out.hardBox([0, h / 2, 0], [l, h, w], { s: 'metal' }), out.hardBox([0, h + 0.07, 0], [l - 0.6, 0.14, w - 0.6], { s: 'metal' });
   const side = (o, doors) => {
     flat(o, rect(-a + 0.1, 0.35, a - 0.1, 0.95), 0.0, '#2467c9', { m: 'wall' }),
       flat(o, rect(-a + 0.1, 0.95, a - 0.1, h), 0.0, '#fbfdff', { m: 'wall' });
@@ -467,7 +470,7 @@ export function bus(out) {
       for (const x of [-2.3, 1.95]) {
         // prettier-ignore
         lit.flat(o, rect(x - 0.62, 0.32, x + 0.62, 2.42), 0.03, '#ffe2a8'), lit.flat(o, rect(x - 0.62, 0.32, x + 0.62, 0.62), 0.034, '#7a8fc4'), lit.flat(o, rect(x + 0.1, 0.9, x + 0.5, 1.5), 0.034, '#e2572e'), lit.flat(o, rect(x - 0.03, 0.6, x + 0.03, 2.42), 0.036, '#ffc53a'); // prettier-ignore
-        for (const s of [-1, 1]) beam(o, [x + s * 0.68 - 0.05, 0.3, 0.02], [x + s * 0.68 + 0.05, 2.46, 0.3], '#24306b');
+        for (const s of [-1, 1]) beam(o, [x + s * 0.68 - 0.05, 0.3, 0.02], [x + s * 0.68 + 0.05, 2.46, 0.3], '#24306b', { s: 'metal', d: 1 });
         pool(o, x, 0.02, 0.8, 0.9, 0.6, { a: 0.22, c: '#ffd58c' });
       }
     for (const x of [-a + 1.5, a - 1.7]) flat(o, disc(x, 0.42, 0.5, 18), 0.041, '#24306b', { m: 'wall' }), flat(o, disc(x, 0.4, 0.41, 18), 0.05, '#3a3860', { m: 'wall' }), flat(o, disc(x, 0.4, 0.22, 14), 0.056, '#c9d3e2', { m: 'wall' }), flat(o, disc(x, 0.4, 0.08, 10), 0.06, '#7a86b0', { m: 'wall' }); // prettier-ignore
@@ -506,7 +509,7 @@ const cart = (out) => {
     });
     out.rod([s * 0.4, y - 0.03, -l / 2], [s * 0.36, y + 0.2, -l / 2 - 0.75], 0.03, Q(C.wood, { seg: 7 })), out.rod([s * 0.4, 0, -l / 2 + 0.1], [s * 0.4, y, -l / 2 + 0.1], 0.03, Q(C.wood, { seg: 7 })); // prettier-ignore
   }
-  out.hardBox([0, 0.55, 0], [w + 0.2, 1.1, l], { s: 'wood' });
+  out.hardBox([0, 0.47, 0], [w + 0.2, 0.94, l], { s: 'wood' });
   for (const [z, c, kind] of [
     [-0.36, '#4f9fd0', 'rouget'],
     [0.36, '#1f9a92', 'sardine'],
@@ -573,7 +576,7 @@ export function quayThings(out) {
     );
   });
   // bicycles by the wall, scooters of children
-  bicycle(out, 21.9, -6.6, 1.3, C.red), bicycle(out, 14.0, 16.45, 0.1, '#35a0d6');
+  bicycle(out, 21.9, -6.6, 1.3, C.red), bicycle(out, 14.0, 16.68, 0.04, '#35a0d6');
   // the painter's easel, looking over the water
   easel(out, 6.2, 11.75, PI / 2 + 0.25, 0.62, 0.52, C.wood2, (o) => (flat(o, rect(-0.27, 0.28, 0.27, 0.68), 0.004, '#fff8ea'), flat(o, rect(-0.25, 0.3, 0.25, 0.42), 0.007, '#35a0d6'), flat(o, rect(-0.25, 0.42, 0.25, 0.66), 0.007, '#bfe6f4'), flat(o, [[-0.2, 0.42], [-0.02, 0.42], [-0.11, 0.55]], 0.01, '#e8c79a'), flat(o, rect(-0.12, 0.54, -0.1, 0.6), 0.013, '#ffc53a'), [0.06, 0.13, 0.2].forEach((x, i) => (flat(o, rect(x, 0.4, x + 0.008, 0.6 - i * 0.03), 0.013, HUE.navy), flat(o, [[x - 0.03, 0.4], [x + 0.04, 0.4], [x + 0.025, 0.37], [x - 0.02, 0.37]], 0.013, [C.red, '#ffffff', '#ffc53a'][i]))))); // prettier-ignore
   // the landing stages of the ferry: a sign, a small roof, a rope with two posts

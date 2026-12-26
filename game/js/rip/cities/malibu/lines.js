@@ -47,10 +47,10 @@ export const LINES = {
       [-4.6, 1.2, 0],
     ],
   },
-  // the one that takes practice: catch the edge of the boat shed above the whale, along its roof, far down into the sand and under the net
+  // the one that takes practice: over the whale up onto the boat shed, along its roof, far down into the sand and under the net
   'over the whale': {
     from: [13.4, 12.2, 0],
-    by: ['HANG', 'MANTLE', 'ROLL', 'SLIDE'],
+    by: ['MANTLE', 'MANTLE', 'ROLL', 'SLIDE'],
     go: [
       [14.3, 9.2, 0],
       [14.7, 7.6, 0, 'jump'],

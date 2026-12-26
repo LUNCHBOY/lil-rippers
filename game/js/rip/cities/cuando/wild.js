@@ -14,9 +14,9 @@ export function thick(out) {
   reedCore((x0, x1, z0, z1) =>
     out.span([x0, y, z0], [x1, WATER + r.in(1.05, 1.35), z1], W(C.deep, { cap: C.deep, skip: 'y' })),
   );
-  // higher than anybody can pull up: soft stalks carry nobody
+  // higher than anybody can pull up, from the roof of the hide too: soft stalks carry nobody
   reedBlocks((x0, x1, z0, z1) =>
-    out.hardBox([(x0 + x1) / 2, y + 2.9, (z0 + z1) / 2], [x1 - x0, 5.8, z1 - z0], { s: 'reed' }),
+    out.hardBox([(x0 + x1) / 2, y + 5, (z0 + z1) / 2], [x1 - x0, 10, z1 - z0], { s: 'reed' }),
   );
   // stalks from the water up, close together at the edge: tapered, crooked, darker the deeper they stand
   for (let x = -76; x < 5; x += 0.5)

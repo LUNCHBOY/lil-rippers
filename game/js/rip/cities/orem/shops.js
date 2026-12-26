@@ -60,13 +60,16 @@ export function front(out, w, o) {
   }
   if (door) {
     const [p, q] = door;
-    // one leaf stands open: come in
+    // a door of glass, shut: nobody can walk in, so it must not look open. A wide one has two leaves
     beam(out, [p, 2.25, -0.1], [q, 2.35, 0.03], tone(k, 0.14), { skip: 'z' });
-    out.in(p + 0.03, 0, -0.1, 1.25, (r) => {
-      r.poly([[0, 0.1, 0], [0.85, 0.1, 0], [0.85, 2.24, 0], [0, 2.24, 0]], { m: 'pane', c: '#dff0ff', s: null, two: 0 }); // prettier-ignore
-      for (const [u, v, e, g] of [[0, 0, 0.07, 2.26], [0.78, 0, 0.85, 2.26], [0, 0, 0.85, 0.5], [0, 2.16, 0.85, 2.26]]) r.box([(u + e) / 2, (v + g) / 2, 0], [e - u, g - v, 0.035], { m: 'thin', c: k, s: null }); // prettier-ignore
-      r.box([0.74, 1.05, 0], [0.025, 0.28, 0.1], { m: 'metal', c: C.butter, s: null });
-    });
+    const two = q - p > 1.3,
+      l = (q - p) / (two ? 2 : 1);
+    for (let i = 0; i < (two ? 2 : 1); i++)
+      out.in(p + i * l, 0, -0.06, 0, (r) => {
+        r.poly([[0, 0.1, 0], [l, 0.1, 0], [l, 2.24, 0], [0, 2.24, 0]], { m: 'pane', c: '#dff0ff', s: null, two: 0 }); // prettier-ignore
+        for (const [u, v, e, g] of [[0, 0, 0.09, 2.26], [l - 0.09, 0, l, 2.26], [0, 0, l, 0.5], [0, 2.14, l, 2.26]]) r.box([(u + e) / 2, (v + g) / 2, 0], [e - u, g - v, 0.05], { m: 'thin', c: k, s: null }); // prettier-ignore
+        r.box([two && i ? 0.14 : l - 0.14, 1.1, 0.04], [0.035, 0.42, 0.05], { m: 'metal', c: C.butter, s: null });
+      });
     // a mat, trodden on all day
     out.poly([[p + 0.04, 0.02, 0.62], [q - 0.04, 0.02, 0.62], [q - 0.04, 0.02, 0.03], [p + 0.04, 0.02, 0.03]], { m: 'ground', c: '#5a4060', s: null }); // prettier-ignore
     for (let i = 0; i < 4; i++) out.poly([[p + 0.1, 0.027, 0.16 + i * 0.13], [q - 0.1, 0.027, 0.16 + i * 0.13], [q - 0.1, 0.027, 0.11 + i * 0.13], [p + 0.1, 0.027, 0.11 + i * 0.13]], { m: 'ground', c: '#7a5a78', s: null }); // prettier-ignore

@@ -115,7 +115,7 @@ export function lines(out) {
   floorOn(out, [[IN[0], REAR - 0.1], [IN[1], REAR - 0.1], [IN[1] + 1.4, 31.3], [IN[0] - 1.4, 31.3]], C.lot, y + 0.004); // prettier-ignore
   worn((IN[0] + IN[1]) / 2 - 0.06, REAR - 3.6, (IN[0] + IN[1]) / 2 + 0.06, REAR - 0.2, '#ffcf5a');
 }
-/** what keeps the road out: posts with a rope, a striped bar across the way in, and a rail at both ends */
+/** (Not solid: EDGE ends a body's width before all of it. Else a vault begins there and is cut off.) What keeps the road out: posts with a rope, a striped bar across the way in, and a rail at both ends */
 export function rails(out) {
   const z = REAR + 0.22,
     row = (x0, x1) => {
@@ -123,9 +123,6 @@ export function rails(out) {
       for (let i = 0; i <= n; i++) {
         const x = x0 + i * d;
         beam(out, [x - 0.08, TOP, z - 0.08], [x + 0.08, TOP + 0.7, z + 0.08], C.wood);
-        out.hardBox([x, TOP + 0.35, z], [0.16, 0.7, 0.16], { s: 'wood' });
-        // the rope holds back whoever walks against it
-        if (i < n) out.hardBox([x + d / 2, TOP + 0.33, z], [d, 0.66, 0.06], { s: 'wood' });
         if (i < n) out.tube([[x, TOP + 0.62, z], [x + d / 2, TOP + 0.5, z], [x + d, TOP + 0.62, z]], 0.03, W('#d9c6a8', { seg: 5 })); // prettier-ignore
       }
     };
@@ -135,8 +132,10 @@ export function rails(out) {
   beam(out, [b - 0.2, TOP, z - 0.2], [b + 0.2, TOP + 1.05, z + 0.2], C.teal, { cap: tone(C.teal, 0.3) });
   for (let i = 0; i < 9; i++) { const l = (b - a) / 9; beam(out, [a + i * l, TOP + 0.88, z - 0.06], [a + (i + 1) * l, TOP + 1.0, z + 0.06], i % 2 ? C.white : HUE.red); } // prettier-ignore
   beam(out, [b + 0.2, TOP + 0.8, z - 0.14], [b + 0.62, TOP + 1.08, z + 0.14], POST3);
-  out.hardBox([(a + b) / 2, TOP + 0.55, z], [b - a, 1.1, 0.2], { s: 'post' });
-  for (const x of [-20.9, 20.9]) out.in(x, TOP, 22.3, PI / 2, (q) => railing(q, -7.5, 7.5, 0, 0, { c: C.teal, h: 1.0, pitch: 0.3 })); // prettier-ignore
+  for (const x of [-20.9, 20.9]) out.in(x, TOP, 22.3, PI / 2, (q) => railing(q, -7.5, 7.5, 0, 0, { c: C.teal, h: 1.0, pitch: 0.3, solid: 0 })); // prettier-ignore
+  // far behind them something solid all the same, for whoever counts where one can go
+  out.hardBox([0, TOP + 0.6, 32], [47, 1.2, 0.2], { s: 'post' });
+  for (const x of [-23.4, 23.4]) out.hardBox([x, TOP + 0.6, 23.4], [0.2, 1.2, 17.4], { s: 'post' });
 }
 /** somebody's morning, from the van to the open wagon */
 export function living(out) {

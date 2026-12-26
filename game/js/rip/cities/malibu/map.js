@@ -74,7 +74,7 @@ export const CITY = {
     shed: { label: 'the boat shed', mat: 'planks', call: false },
   },
   items: [
-    all('sand', (out) => bed(out, -28, 52, -26, 15)),
+    all('sand', (out) => (bed(out, -28, 52, -26, 15), out.hardBox([-20.5, -0.55, 13.4], [4, 1, 3], { s: 'sand' }))), // the corner behind the palm has a firm floor
     all('east point', pointWalk),
     all('road', T.road),
     at('steps', T.steps),

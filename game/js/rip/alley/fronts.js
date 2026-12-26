@@ -34,6 +34,7 @@ const posts = (out, w, h, c, xs = [], t = 0.16) => {
     out.hardBox([x, h / 2, 0], [t - 0.03, h, t], { s: 'house', d: 1 });
   }
   beam(out, [-w / 2 - 0.03, h - 0.24, -0.06], [w / 2 + 0.03, h, 0.095], tone(c, 0.05));
+  out.hardBox([0, h - 0.12, 0.018], [w, 0.24, 0.155], { s: 'house', d: 1 });
 };
 /** a counter you can lean on */
 const counter = (out, x0, x1, z0, z1, h, c, top = C.pale) => {
@@ -332,7 +333,7 @@ export const FRONTS = {
       [1.55, 0.8],
     ]) {
       // prettier-ignore
-      out.lathe([x, 0.96, -0.24], [[0.15 * k, 0], [0.18 * k, 0.05], [0.18 * k, 0.26 * k], [0.2 * k, 0.27 * k], [0.16 * k, 0.28 * k, '#ffe6b0'], [0, 0.25 * k]], { m: 'wall', c: '#7b7fa8', s: null, seg: 14 }); // prettier-ignore
+      out.lathe([x, 0.96, -0.24], [[0.15 * k, 0], [0.18 * k, 0.05], [0.18 * k, 0.26 * k], [0.2 * k, 0.27 * k], [0.16 * k, 0.28 * k, '#ffe6b0'], [0, 0.25 * k]], { m: 'wall', c: '#7b7fa8', s: 'metal', d: 1, as: 'cyl', seg: 14 }); // prettier-ignore
       (out.steam ||= []).push([...out.P(x, 1.25, -0.22), 0.2 * k, 1.8]);
     }
     for (const x of [-1.1, -0.3, 0.5]) {
@@ -488,7 +489,10 @@ export const FRONTS = {
     out.rod([0.5, 0.79, 0.08], [0.62, 0.95, 0.02], 0.009, { m: 'wall', c: C.beam, s: null });
     [C.red, C.cream, C.butter].forEach((c, i) => out.box([-0.5 - i * 0.012, 0.749 + i * 0.012, 0.03 + i * 0.03], [0.3, 0.012, 0.2], { m: 'wall', c, s: null, yaw: 0.12 * i })); // prettier-ignore
     // what is finished stands along the walls: tall ones, round ones, one that is only ribs yet
-    for (const [x, zz, r, t, c] of [[1.4, -0.62, 0.21, 0.5, '#ffdf9c'], [1.36, -1.1, 0.24, 0.8, '#ff8a55'], [0.95, -1.17, 0.18, 0.4, '#ffe9b8'], [-1.42, -1.1, 0.24, 0.72, '#ffe4a6'], [-1.44, -0.6, 0.19, 0.36, '#ff9a62']]) paper(out, x, 0, zz, r, t, c); // prettier-ignore
+    for (const [x, zz, r, t, c] of [[1.4, -0.62, 0.21, 0.5, '#ffdf9c'], [1.36, -1.1, 0.24, 0.8, '#ff8a55'], [0.95, -1.17, 0.18, 0.4, '#ffe9b8'], [-1.42, -1.1, 0.24, 0.72, '#ffe4a6'], [-1.44, -0.6, 0.19, 0.36, '#ff9a62']]) {
+      paper(out, x, 0, zz, r, t, c);
+      out.hard({ t: 'cyl', c: out.P(x, t / 2, zz), r: r * 0.95, h: t / 2 }, { s: 'paper', d: 1 });
+    } // prettier-ignore
     ribs(out, -0.98, 0, -1.14, 0.2, 0.52);
     // shelves on the back wall: folded ones, flat as plates, in every colour
     for (const y of [1.3, 1.72]) shelf(out, -1.45, 1.45, y, z, 0.2);

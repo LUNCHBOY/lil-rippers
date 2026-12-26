@@ -57,7 +57,7 @@ export function corner(out) {
   });
   // on its edge, over your head
   parapet(out, [[1.75, 6.5], [5.42, 6.5], [5.42, 8.9]], Y.c, 0.5, 0.34, { seed: 21 }); // prettier-ignore
-  parapet(out, [[5.42, 10.7], [5.42, 12.3]], Y.c, 0.5, 0.34, { seed: 22 }); // prettier-ignore
+  parapet(out, [[5.42, 10.7], [5.42, 14.3]], Y.c, 0.5, 0.34, { seed: 22 }); // prettier-ignore
 }
 /** what one sees behind the arch of the stand */
 function stall(q) {

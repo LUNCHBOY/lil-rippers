@@ -115,7 +115,7 @@ export const G = plan({
   way2: alongX(-49, -46.4, WN, 1, 5),
   side: alongX(-30.8, -26.4, STEP.z1, -1, 6.5),
   // what stands about
-  pretzel: { at: [7.1, 0, 5.4], rot: -90, size: [2.7, 2.4, 2.1] },
+  pretzel: { at: [7.1, 0, 5.4], rot: -90, size: [2.7, 2.7, 2.1] }, // from its roof one reaches the beams
   cocoa: { at: [-7.1, 0, -5.2], rot: 90, size: [2.3, 2.3, 1.2] },
   booth: { at: [10.5, 0, -2.95], rot: 0, size: [1.9, 2.15, 1.1] },
   // the wild ends

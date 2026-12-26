@@ -1,11 +1,11 @@
 // Behind the arch: a courtyard one finds only by going in. Washing, pots, a lemon tree, an iron stair to the roofs, and a tiled basin with
 // lilies in which something smiles. Then the roofs themselves. In the measures of the whole place, not of a piece.
-import { HUE, beam, flat, floorOn, rect, disc, washing, holdOn } from '../kit/draw.js';
+import { HUE, beam, flat, floorOn, rect, disc, washing } from '../kit/draw.js';
 import { shell, doorIn, surround, stairs, wallWith } from '../kit/build.js';
 import { bench, bush, pot, chair, table, planter, stool, bunch } from '../kit/things.js';
 import { C } from './look.js';
 import { G, PATIO as P, BASIN as B } from './plan.js';
-import { vine } from './houses.js';
+import { vine, crest } from './houses.js';
 import { sign } from './signs.js';
 import { flags } from './park.js';
 const { PI, cos, sin } = Math,
@@ -24,7 +24,7 @@ export function patio(out) {
     o.box([0, 3.32, -0.1], [w, 0.08, 0.3], W(C.stone));
     beam(o, [-w / 2, 0, 0], [w / 2, 0.5, 0.03], '#a8406c', { skip: 'zy' });
     o.hardBox([0, 1.65, -0.15], [w, 3.3, 0.3], { s: 'house' });
-    holdOn(o, -w / 2 + 0.3, w / 2 - 0.3, 3.36, 0.06);
+    crest(o, -w / 2, w / 2, 3.35);
     // plates of clay on the wall, blue and white
     for (const [x, y, r, k] of [[0.2, 1.75, 0.2, 0], [0.75, 2.05, 0.15, 1], [-0.35, 2.1, 0.15, 1], [0.25, 2.3, 0.13, 0]]) flat(o, disc(x, y, r, 18), 0.02, HUE.cream), flat(o, disc(x, y, r * 0.78, 16), 0.024, k ? '#3f6fc0' : '#2f8583'), flat(o, disc(x, y, r * 0.55, 14), 0.028, HUE.cream), flat(o, disc(x, y, r * 0.24, 10), 0.032, k ? '#e2a03e' : HUE.red); // prettier-ignore
   });
@@ -33,6 +33,7 @@ export function patio(out) {
     o.box([0, 3.32, -0.1], [w, 0.08, 0.3], W(C.stone));
     beam(o, [-w / 2, 0, 0], [w / 2, 0.5, 0.03], '#d98a6a', { skip: 'zy' });
     o.hardBox([0, 1.65, -0.15], [w, 3.3, 0.3], { s: 'house' });
+    crest(o, -w / 2, w / 2, 3.35, 1.45);
   });
   // the backs of the two shops: a kitchen window each
   for (const [z, k] of [

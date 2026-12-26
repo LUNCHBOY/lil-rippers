@@ -347,7 +347,7 @@ export function giants(out) {
   for (const [t, k] of [[0.18, 0.55], [0.86, 0.5]]) { const p = L.at(t); fern(out, p[0] - 0.36, p[1] - 0.22, p[2] + 0.72, k, { n: 6, fine: 1 }); } // prettier-ignore
   // broken off boughs one has to step round
   for (const [t, a, l] of [[0.3, 1.9, 1.0], [0.62, 4.6, 1.3], [0.78, 1.6, 0.8]]) { const p = L.at(t, -0.5); out.rod([p[0], p[1], p[2]], [p[0] + sin(a) * l * 0.4, p[1] - 0.25, p[2] + cos(a) * l * 1.1], 0.09, W(C.fir2, { r2: 0.04, seg: 6 })); } // prettier-ignore
-  const N = log(out, n.a, n.b, ...n.r, { moss: 0.95, seed: 8, shaft: 0.492, n: 12, c: [C.cedar2, C.cedar, C.fir2] });
+  const N = log(out, n.a, n.b, ...n.r, { moss: 0.95, seed: 8, shaft: 0.66, n: 12, c: [C.cedar2, C.cedar, C.fir2] });
   for (const [t, h, s] of [[0.1, 1.5, 3], [0.24, 2.3, 5], [0.33, 0.9, 7], [0.9, 1.7, 9], [0.97, 1.1, 2]]) { const p = N.at(t, -0.04); sapling(out, p[0], p[1], p[2] + (t > 0.5 ? 0.25 : -0.28), h, s); } // prettier-ignore
   for (const [t, c, k] of [[0.42, '#f3e6cc', 0.13], [0.45, '#f3e6cc', 0.09], [0.6, C.maple3, 0.12], [0.63, C.maple3, 0.16], [0.655, C.maple3, 0.09]]) { const p = N.at(t); mushroom(out, p[0], p[1] - 0.06, p[2] + 0.3, k, c); } // prettier-ignore
   // shelves of fungus on its side

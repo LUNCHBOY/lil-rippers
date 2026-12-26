@@ -53,7 +53,11 @@ export const giants = GIANTS.map(([x, z, r, h, kind, lx = 0, lz = 0], i) => ({
 /** the big cedar. Its foot runs out into buttresses, its top has died twice and grown again */
 export function cedar(out) {
   const { x, z, r } = CEDAR,
-    t = trunk(out, x, z, r, 27, { n: 22, seed: 5, y: 1.9, lobes: 7, flare: 0.5, deep: 0.2, moss: 0.62, c: [C.cedar, C.cedar3, C.cedar2, C.cedar], crack: '#5b3440', Y: [0, 0.4, 1, 2, 3.6, 5.6, 8, 11, 15, 20, 27] }); // prettier-ignore
+    t = trunk(out, x, z, r, 27, { n: 22, seed: 5, y: 1.9, solid: 0, lobes: 7, flare: 0.5, deep: 0.2, moss: 0.62, c: [C.cedar, C.cedar3, C.cedar2, C.cedar], crack: '#5b3440', Y: [0, 0.4, 1, 2, 3.6, 5.6, 8, 11, 15, 20, 27] }); // prettier-ignore
+  // solid: its foot, and the trunk past the platform, as wide as the bark up there. Else one walks into it from the platform
+  out.hard({ t: 'cyl', c: out.P(x, 2.45, z), r: r * 1.1, h: 0.55 }, { s: 'bark' });
+  out.hard({ t: 'cyl', c: out.P(x, 3.6, z), r: 2, h: 1.7 }, { s: 'bark' });
+  out.hard({ t: 'cyl', c: out.P(x, 9.4, z), r: 1.8, h: 7.5 }, { s: 'bark' });
   for (let i = 0; i < 26; i++) {
     const y = 11.4 + i * 0.62,
       a = i * 2.39996 + 0.7,

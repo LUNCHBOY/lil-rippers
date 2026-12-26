@@ -29,7 +29,8 @@ export function ground(out) {
     plate = (x0, z0, x1, z1, c = C.earth, h = y) => out.poly([[x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0]], { m: 'ground', c, s: 'earth' }); // prettier-ignore
   // earth, with moss coming in from every edge
   plate(-27, -22, -11.2, -2.7, C.moss);
-  plate(11.2, -23, 24.2, 0.2, C.moss);
+  // as far as the rock under it goes
+  out.poly([[11.2, 1.9], [13.6, 2.1], [17.3, -0.5], [17.6, -1.4], [24.2, -1.3], [24.2, -23], [11.2, -23]].map(([a, b]) => [a, y, b]), { m: 'ground', c: C.moss, s: 'earth' }); // prettier-ignore
   plate(-11.3, -19, 11.3, -14.8, C.moss);
   // paved ways: west, behind the head, east
   paving(out, -24.6, -13.4, -14.7, -3.1, { w: 0.92, l: 0.92, a: 1, half: 1, joint: C.joint, gap: 0.03, y: y + 0.004, cs: C.flag, seed: 21 });
@@ -71,10 +72,10 @@ export function west(out) {
   tub(out, -23.6, y, -9.2, 1.1, C.blue, { bloom: C.gold2 });
   tub(out, -24.65, y, -6.4, 1.1, '#7a4a3c', { bloom: C.gold2 });
   board(out, 'stairs', -20.1, y, -3.35, PI, 1.5);
-  // the bank that closes it: rock, and bamboo over it
-  crag(out, [[-27, -16.6], [-22.4, -19.2], [-13.3, -20.4]], { y0: y - 0.3, y1: y + 5.2, seed: 33, amp: 0.9, w: 1.4, moss: 0.8 });
-  out.poly([[-30, y + 5.1, -17], [-22.4, y + 5.1, -19.4], [-13.2, y + 5.1, -20.6], [-13.2, y + 8.5, -40], [-34, y + 9.5, -40]], { m: 'ground', c: C.leaf, s: 'earth', two: 1 }); // prettier-ignore
-  bamboo(out, -20, y + 5.3, -22.6, 5.6, 1.9, 34, 7.5, 3);
+  // the bank that closes it: rock, and bamboo over it. Too high to get up from the wall of the temple
+  crag(out, [[-27, -16.6], [-22.4, -19.2], [-13.3, -20.4]], { y0: y - 0.3, y1: y + 6.3, seed: 33, amp: 0.9, w: 1.4, moss: 0.8 });
+  out.poly([[-30, y + 6.2, -17], [-22.4, y + 6.2, -19.4], [-13.2, y + 6.2, -20.6], [-13.2, y + 8.5, -40], [-34, y + 9.5, -40]], { m: 'ground', c: C.leaf, s: 'earth', two: 1 }); // prettier-ignore
+  bamboo(out, -20, y + 6.4, -22.6, 5.6, 1.9, 34, 7.5, 3);
   bamboo(out, -24.4, y, -15.2, 1.1, 1.3, 12, 7, 4, { hard: 1 });
   for (const [x, z, k] of [[-25.2, -11.4, 0.8], [-25.4, -6.8, 0.6], [-14.4, -19.8, 0.7], [-22.8, -17.6, 0.9], [-25.0, -3.4, 0.5]]) fern(out, x, y, z, k, { seed: z }); // prettier-ignore
   leaves(out, -22.4, -14.8, 3, 1.8, y, '#c9b860', 26, 9);
@@ -88,9 +89,9 @@ export function eastTop(out) {
   sit(out, y, 16.9, -2.4, 0, { back: 0, w: 1.8, c: C.wood2 });
   board(out, 'pagoda', 16.4, y, -4.4, -0.5, 1.3);
   tub(out, 22.9, y, -3.0, 1.1, C.blue, { bloom: C.gold2 });
-  crag(out, [[13.3, -20.4], [18.6, -20.9], [22.6, -21.4], [23.2, -24]], { y0: y - 0.3, y1: y + 5.2, seed: 35, amp: 0.9, w: 1.4, moss: 0.8 });
-  out.poly([[13.2, y + 5.1, -20.6], [18.6, y + 5.1, -21.1], [22.6, y + 5.1, -21.6], [23.0, y + 5.1, -25], [23, y + 8, -40], [13.2, y + 8.5, -40]], { m: 'ground', c: C.leaf, s: 'earth', two: 1 }); // prettier-ignore
-  bamboo(out, 18, y + 5.3, -23.6, 4.6, 1.7, 28, 7.2, 5);
+  crag(out, [[13.3, -20.4], [18.6, -20.9], [22.6, -21.4], [23.2, -24]], { y0: y - 0.3, y1: y + 6.3, seed: 35, amp: 0.9, w: 1.4, moss: 0.8 });
+  out.poly([[13.2, y + 6.2, -20.6], [18.6, y + 6.2, -21.1], [22.6, y + 6.2, -21.6], [23.0, y + 6.2, -25], [23, y + 8, -40], [13.2, y + 8.5, -40]], { m: 'ground', c: C.leaf, s: 'earth', two: 1 }); // prettier-ignore
+  bamboo(out, 18, y + 6.4, -23.6, 4.6, 1.7, 28, 7.2, 5);
   // where the old planks come up: a gap in the rail, and a basket somebody has put down in the shade behind the tower
   board(out, 'closed', 22.6, y, -18.9, -0.9, 1.0);
   out.in(HIDE.x, y, HIDE.z, 0.4, (q) => {
@@ -207,6 +208,8 @@ export function court(out) {
   tub(out, -4.9, y, -27.4, 1.25, C.blue, { bloom: C.gold2 });
   tub(out, 4.9, y, -27.4, 1.25, C.blue, { bloom: C.gold2 });
   sit(out, y, 12.1, -24.2, -PI / 2, { back: 0, w: 1.8, c: C.wood2 });
+  // earth between the wall and the rock: nobody drops in behind the wall
+  for (const [a, b, c, d, h] of [[-14.4, -36, -13, -18.9, 36.55], [13, -36, 14.4, -18.9, 36.55], [-14.4, -37.2, 14.4, -35.4, 37.25]]) out.poly([[a, h, d], [c, h, d], [c, h, b], [a, h, b]], { m: 'ground', c: C.moss, s: 'earth' }); // prettier-ignore
   // the court lies in a hollow of the hill: over the wall one sees rock and green, and that is where it ends
   const h = crag(out, [[-13.8, -20.3], [-13.8, -36.6], [13.8, -36.6], [13.8, -20.3]], { y0: Y.t - 0.6, y1: Y.t + 7.4, seed: 37, amp: 0.7, w: 2.1, moss: 0.9 }),
     g = dice(77);

@@ -408,6 +408,8 @@ const cart = (o) => (out, [w, h, d]) => {
   out.hardBox([0, (2.05 + eave) / 2, 0], [w + 0.2, eave - 2.05, d + 0.2], { s: 'cloth' });
   out.hardBox([0, (eave + h) / 2, 0], [w + 0.2, h - eave, (d + 0.2) * 0.5], { s: 'cloth' });
   out.hardBox([0, 0.7, 0], [w, 0.56, d], { s: 'wood' });
+  // the goods fill it up to the canopy: nobody climbs in under there, the hands go to the roof at once
+  out.hardBox([0, 1.515, 0], [w, 1.07, d], { s: 'wood' });
   holdOn(out, -b, b, h, z + 0.11);
   pool(out, 0, 0.022, z + 0.45, 1.4, 0.65, { c: '#ffd890', a: 0.26 }), pool(out, 0, 0.022, -z - 0.45, 1.4, 0.65, { c: '#ffd890', a: 0.26 });
   o.fill(out, z, b);

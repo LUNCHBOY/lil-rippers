@@ -307,7 +307,9 @@ function supports(o) {
       const x = W.x + 4.2 * s,
         z = W.z + 2.12 * d;
       o.box([x, 0.3, z], [1.2, 0.6, 1.04], paint(navy, { s: 'metal' }));
-      o.hardBox([x - 0.18 * s, 1.18, z], [0.41, 1.25, 0.44], { s: 'metal' });
+      // the leg leans in to the hub (sky-wheel.js): solid as far up as anybody gets
+      const a = [W.x + 4.2 * s, 0.43, W.z + 2.12 * d], b = [W.x + 2.52 * s, 4.81, W.z + 1.85 * d]; // prettier-ignore
+      o.hard({ t: 'rod', a: o.P(...a), b: o.P(...b), r: 0.24, c: o.P(W.x + 3.36 * s, 2.62, W.z + 1.985 * d), h: [1.1, 2.45, 0.4] }, { s: 'metal' });
     }
   sign(o, 'ride', W.x, 3.14, W.z + 2.53, 4.46, { board: navy });
   for (const d of [-1, 1]) o.box([W.x + 2.21 * d, 1.68, W.z + 2.38], [0.143, 3.36, 0.14], paint(teal, { s: 'metal' }));
