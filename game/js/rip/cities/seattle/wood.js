@@ -307,6 +307,13 @@ export function rock(out, x, y, z, [rx, ry, rz], o = {}) {
 export function giants(out) {
   const { giant: g, nurse: n } = LOGS,
     L = log(out, g.a, g.b, ...g.r, { moss: 0.62, seed: 4, n: 13 });
+  // The snapped crown slopes down to the creek. After a slip one can
+  // climb it back to the east bank and get straight onto the giant again.
+  const escape = log(out, [16.1, -4.5, 7.6], [21.1, 0.12, 11.1], 0.62, 0.48, { moss: 0.46, seed: 14 });
+  for (const t of [0.22, 0.54, 0.8]) {
+    const p = escape.at(t, -0.28);
+    fern(out, p[0] + 0.26, p[1], p[2] - 0.25, 0.38, { n: 6, fine: 1 });
+  }
   roots(out, [g.a[0] - 0.55, g.a[1] + 0.5, g.a[2] - 0.2], 2.0, -PI / 2 + 0.36, 3);
   for (const [t, k] of [[0.18, 0.55], [0.86, 0.5]]) { const p = L.at(t); fern(out, p[0] - 0.36, p[1] - 0.22, p[2] + 0.72, k, { n: 6, fine: 1 }); } // prettier-ignore
   // broken off boughs one has to step round
@@ -322,10 +329,14 @@ export const DRIFT = [
   [[-16.5, -15.9], [-7.6, -17.2], 0.44, 0.36],
   [[-3.4, -16.2], [3.6, -15.6], 0.46, 0.38],
   [[5.2, -16.6], [12.6, -17.3], 0.42, 0.3],
-  [[-10.6, -22.4], [-5.4, -23.4], 0.3, 0.22],
-  [[1.2, -23.2], [6.4, -22.3], 0.3, 0.22],
+  [[-10.6, -22.4], [-5.4, -23.4], 0.45, 0.35],
+  [[1.2, -23.2], [6.4, -22.3], 0.44, 0.35],
   [[-28.4, -18.4], [-24.2, -23.6], 0.5, 0.4],
   [[13.6, -21.8], [16.9, -23.2], 0.26, 0.2],
+  // Drift piled against the long trunks. Go over the crosspieces for
+  // the direct run, or loop inland on the clear trail past the fire.
+  [[-11.4, -21.1], [-10.2, -22.7], 0.42, 0.32],
+  [[1.5, -23.4], [0.85, -21.7], 0.4, 0.3],
 ];
 export function drift(out) {
   const S = [C.drift, C.drift2, C.drift3, C.drift];

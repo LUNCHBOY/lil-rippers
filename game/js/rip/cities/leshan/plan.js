@@ -18,7 +18,7 @@ export const Y = { w: 0, bed: -0.5, q: 1.5, g: 2.0, f: 1.4, t: 34, c: 34.6 };
 export const BUDDHA = { h: 40, z: 4.6, base: 3.2, half: 11.4, back: -14 };
 export const FEET = { x0: -24.6, x1: 11.4, z0: 4.2, z1: 15.6 };
 /** the Nine Turns: n flights between xa (east) and xb (west), each lane a little further back and higher */
-export const TURN = { n: 9, xa: -15, xb: -24.4, land: 1.5, z: 8.7, lane: 1.34, w: 1.34, steps: 18 };
+export const TURN = { n: 9, xa: -15, xb: -24.4, land: 1.8, z: 8.7, lane: 1.34, w: 1.34, steps: 18 };
 TURN.rise = (Y.t - Y.f) / TURN.n;
 /** the middle of lane k, and the height of its lower end */
 export const laneZ = (k) => TURN.z - k * TURN.lane;
@@ -149,8 +149,8 @@ export const STANDS = [
   S('head-look', 'look', -15.4, -9.3, PI / 2, Y.t),
 ];
 /** the two ends of every lane of the Nine Turns: [x, z, y] */
-const LOW = (k) => [k % 2 ? TURN.xb + 0.75 : TURN.xa - 0.75, laneZ(k), laneY(k)],
-  HIGH = (k) => [k % 2 ? TURN.xa - 0.75 : TURN.xb + 0.75, laneZ(k), laneY(k + 1)];
+const LOW = (k) => [k % 2 ? TURN.xb + TURN.land / 2 : TURN.xa - TURN.land / 2, laneZ(k), laneY(k)],
+  HIGH = (k) => [k % 2 ? TURN.xa - TURN.land / 2 : TURN.xb + TURN.land / 2, laneZ(k), laneY(k + 1)];
 const P = [
   [53.9, 16.4, PIER.y], [53.9, 10.6, Y.q], [51.4, 18.7, PIER.y], [55.2, 18.7, PIER.y], // 0 to 3 the landing stage
   [50.0, 7.4, Y.q], [43.5, 7.0, Y.q], [44.5, 0.7, Y.q], [48.9, 0.7, Y.q], // 4 to 7 round the bowl
@@ -169,8 +169,8 @@ const LINKS = [
 /** adds a way that hangs on to point `from` */
 const add = (from, list) => list.reduce((a, p) => (P.push(p), LINKS.push([a, P.length - 1]), P.length - 1), from);
 {
-  const top = add(add(35, [[-16.0, 11.4, Y.f]]), Array.from({ length: TURN.n }, (_, k) => { const e = k % 2 ? 1 : -1, [a, z, y] = LOW(k), [b, , h] = HIGH(k); return [[a, z, y], [a + e * 0.72, z, y], [b - e * 0.74, z, h], [b, z, h]]; }).flat()),
-    gate = add(top, [[-22.6, -4.4, Y.t], [-17.8, -5.0, Y.t], [-18.4, -10.4, Y.t], [-18.6, -15.6, Y.t], [0, -16.9, Y.t]]); // prettier-ignore
+  const top = add(add(35, [[-16.0, 11.4, Y.f]]), Array.from({ length: TURN.n }, (_, k) => { const e = k % 2 ? 1 : -1, [a, z, y] = LOW(k), [b, , h] = HIGH(k); return [[a, z, y], [a + e * (TURN.land / 2 - 0.03), z, y], [b - e * (TURN.land / 2 - 0.01), z, h], [b, z, h]]; }).flat()),
+    gate = add(top, [[-23.4, -4.7, Y.t], [-17.8, -5.0, Y.t], [-18.4, -10.4, Y.t], [-18.6, -15.6, Y.t], [0, -16.9, Y.t]]); // prettier-ignore
   add(gate, [[0, -17.55, Y.t], [0, -18.7, Y.c], [0, -19.6, Y.c], [-2.4, -21.4, Y.c], [-2.4, -26.2, Y.c], [2.4, -26.2, Y.c], [2.4, -21.4, Y.c], [6.6, -20.6, Y.c]]); // prettier-ignore
   add(gate, [[15.5, -16.9, Y.t], [15.5, -6.5, Y.t], [18.2, -5.9, Y.t]]);
 }
@@ -181,16 +181,20 @@ export const PATHS = paths(P, LINKS);
 export const CLIMB = { at: OLD_TOP, r: 1.0 };
 /** down the Nine Turns: a gate on every landing, and the last one where one looks up */
 export const RUN = {
-  from: [-22.9, Y.t, -4.6, PI],
-  secs: 24,
+  from: [TURN.xb + TURN.land / 2, Y.t, -4.8, PI],
+  secs: 16.5,
   gates: [
+    [TURN.xb + TURN.land / 2, Y.t, laneZ(TURN.n - 1) - 0.32, 0.85, 0],
     ...Array.from({ length: TURN.n - 1 }, (_, i) => {
       const k = TURN.n - 1 - i,
-        [x, , y] = LOW(k);
-      return [x, y, (laneZ(k) + laneZ(k - 1)) / 2, 1.15, 0];
+        x = k % 2 ? TURN.xb + TURN.land / 2 : TURN.xa - TURN.land / 2;
+      return [x, laneY(k), laneZ(k - 1) - 0.10, 0.90, 0];
     }),
-    [-15.4, Y.f, 12.8, 1.4, 0.6],
-    [-1.2, Y.f, 11.2, 1.5, PI / 2],
+    [-15.65, Y.f, 11.5, 1.0, 0],
+    [-12.2, Y.f, 14.0, 0.94, PI / 2],
+    [-7.6, Y.f, 10.0, 0.92, PI / 2],
+    [-3.8, Y.f, 13.8, 0.96, PI / 2],
+    [-1.2, Y.f, 11.2, 1.2, PI / 2],
   ],
 };
 /** five wind bells, each a little larger than the one before: [x, y, z, yaw], y about where a hand is. They hang UP over that */

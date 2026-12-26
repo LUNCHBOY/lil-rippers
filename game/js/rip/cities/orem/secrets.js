@@ -34,7 +34,7 @@ export const mitten = (out) => {
 };
 /** two slender posts and a string of small flags between them, as they hang up here for a sale. One runs through under it */
 const gate = (out, i) => {
-  const l = 1.5,
+  const l = RUN.gates[i][1] ? 0.84 : 1.45,
     y = (x) => 2.55 - 0.32 * (1 - (x / l) ** 2);
   for (const s of [-1, 1]) {
     out.lathe([s * l, 0, 0], [[0.17, 0], [0.15, 0.05], [0.03, 0.08], [0.03, 2.56], [0, 2.58]], W('#fff1d6', { seg: 8 })), out.ball([s * l, 2.62, 0], 0.06, W(CHECK[i % 5], { seg: 8, rings: 6 })); // prettier-ignore
@@ -81,7 +81,15 @@ export function hidden(L) {
   L.zones.things('court', L.put(beanie, [HAT[0] - 0.42, HAT[1], HAT[2] + 0.1], 0.4));
   L.climb('orem.beam', { at: HAT, r: 1.0 });
   // ---- one end to the other
-  const run = L.course('orem.run', { ...RUN, words: 'Run before they close', gates: RUN.gates.map((q, i) => { const [a, b] = [i ? RUN.gates[i - 1] : RUN.from, RUN.gates[i + 1] || q]; return [...q, Math.atan2(b[0] - a[0], b[2] - a[2])]; }), draw: gate }); // prettier-ignore
+  const run = L.course('orem.run', {
+    ...RUN,
+    words: 'Run before they close',
+    gates: RUN.gates.map((q, i) => {
+      const [a, b] = [i ? RUN.gates[i - 1] : RUN.from, RUN.gates[i + 1] || q];
+      return [...q, q[1] ? 0 : Math.atan2(b[0] - a[0], b[2] - a[2])];
+    }),
+    draw: gate,
+  });
   // the flags hang there only while somebody runs
   L.each(() => {
     const on = run?.state === 'set' || run?.state === 'run';

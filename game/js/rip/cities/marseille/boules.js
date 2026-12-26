@@ -1,11 +1,10 @@
-// Boules on the square. Three throws: hold and a ring runs out along the ground, let go and the ball comes to lie there: it lands before it and rolls
-// the rest, unless it meets another one. As in the real game what counts is how many of yours lie nearer to the small one than the best of the other
-// side. Bachir has already thrown, and well. Balls knock each other about, and the small one too. The numbers are in field.js
+// Boules on the square. The ring shows first contact. Judge the remaining roll by the dots on the gravel.
+// Hold both sides of the jack inside the distance set by Bachir's closest ball.
 import { THREE } from '../../../render.js';
 import { PITCH, UP } from './plan.js';
 import { PLAY } from './hidden.js';
 import { has } from '../../fx/bank.js';
-import { Field, R, SMALL, FILL, reach } from './field.js';
+import { Field, R, SMALL, FILL, DOT, reach } from './field.js';
 const { sin, cos, PI, hypot, min, max, abs } = Math;
 const steel = (c, line) => {
   const g = new THREE.SphereGeometry(R, 20, 14),
@@ -26,22 +25,26 @@ const flat = (g, c, o = 1) => {
 /** api: docs/notes/secrets.md. rest: what usually lies on the pitch, put away meanwhile */
 export function boules(L, api, rest) {
   const F = new Field(),
+    target = 2,
     { root, screen } = api,
     folk = screen.folk,
     ball = (c, l) => root.add(steel(c, l)).children.at(-1),
-    small = root.add(new THREE.Mesh(new THREE.SphereGeometry(SMALL, 14, 10), new THREE.MeshStandardMaterial({ color: '#ffb020', roughness: 0.6 }))).children.at(-1), // prettier-ignore
+    small = root.add(new THREE.Mesh(new THREE.SphereGeometry(SMALL, 14, 10), new THREE.MeshBasicMaterial({ color: '#fff63a' }))).children.at(-1), // prettier-ignore
     his = F.his.map(() => ball('#4f79c4', '#dfe8f6')),
     mine = [],
-    ring = root.add(flat(new THREE.RingGeometry(0.2, 0.27, 30), '#ffffff')).children.at(-1),
-    // a chalk circle as wide as his best ball is away: inside of it is better
-    line = root.add(flat(new THREE.RingGeometry(0.975, 1, 48), '#ffffff', 0.8)).children.at(-1),
+    ring = root.add(flat(new THREE.RingGeometry(0.105, 0.17, 30), '#ffbc1b')).children.at(-1),
+    // A white divider separates the two scoring zones.
+    line = root.add(flat(new THREE.RingGeometry(0.945, 1, 48), '#ffffff', 0.97)).children.at(-1),
+    split = root.add(flat(new THREE.PlaneGeometry(0.022, 2), '#ffffff')).children.at(-1),
+    path = new THREE.InstancedMesh(new THREE.CircleGeometry(0.04, 8).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#fff9e0' }), 28),
+    matrix = new THREE.Matrix4(),
     shade = [0, 1, 2, 3, 4, 5].map(() =>
       root.add(flat(new THREE.CircleGeometry(R * 1.05, 14), '#5a4468', 0.35)).children.at(-1),
     );
   let pose = api.pose('boules', { wind: 0 }),
     p = 0,
     up = 1,
-    a = F.to, // one looks at the small one. Whoever wants to go round something turns
+    a = 0, // the first aim is straight up the pitch. The next shot keeps the line you chose.
     free = false, // what is held from before does not count
     hold = false,
     wait = 0,
@@ -52,14 +55,19 @@ export function boules(L, api, rest) {
   // for tools/scenes/marseille-secrets.mjs, which plays it with keys
   root.userData.game = { field: F, get p() { return p; }, get a() { return a; } }; // prettier-ignore
   rest.visible = false;
+  path.frustumCulled = false;
+  root.add(path);
   screen.body.put(PLAY.x, UP, PLAY.z, PI);
   folk?.stage?.('marseille-5', { x: PITCH.x + PITCH.w / 2 + 0.6, z: F.small.z + 0.4, yaw: -PI / 2 }, 'watch');
   const behind = (s = 0.6) =>
-      api.camera([PLAY.x + 0.75, UP + 2.35, PLAY.z + 2.3], [PITCH.x, UP + 0.1, F.small.z + 0.6], 40, s),
+      api.camera([PLAY.x, UP + 5.65, PLAY.z + 0.3], [PITCH.x, UP + 0.1, F.small.z + 2.15], 45, s),
     over = (s = 0.5) => api.camera([F.small.x + 0.5, UP + 2.5, F.small.z + 2.3], [F.small.x, UP, F.small.z], 40, s);
   behind();
+  const tip = () => `Throw ${F.mine.length + 1}/3 · Rolls ${F.dots} dots past gold`;
+  api.goal('One red per half of the circle', tip());
+  api.move('Aim left/right', 'A / D');
   api.score(0);
-  api.say('Hold, then let go');
+  api.say('Hold to set landing');
   const lay = (dt) => {
     small.position.set(F.small.x, UP + SMALL, F.small.z);
     const all = [...F.his, ...F.mine],
@@ -79,7 +87,9 @@ export function boules(L, api, rest) {
       if (shade[i]) (shade[i].visible = true), shade[i].position.set(b.x, UP + 0.008, b.z);
     }
     line.position.set(F.small.x, UP + 0.012, F.small.z);
-    line.scale.setScalar(max(0.05, min(...F.his.map((b) => F.away(b)))));
+    line.scale.setScalar(max(0.05, F.radius));
+    split.position.copy(line.position);
+    split.scale.z = line.scale.x;
   };
   const spot = () => [F.mine.at(-1).x, UP + 0.05, F.mine.at(-1).z];
   return {
@@ -92,7 +102,7 @@ export function boules(L, api, rest) {
         // whoever presses while the last one still rolls has not pressed for nothing
         if (!h.held) free = true;
         if (h.hit || (h.held && free && !hold)) (hold = true), (p = 0), (up = 1);
-        if (hold) {
+        if (hold && h.held) {
           p += (up * dt) / FILL;
           if (p > 1) (p = 1), (up = -1);
           if (p < 0) (p = 0), (up = 1);
@@ -100,15 +110,24 @@ export function boules(L, api, rest) {
         }
         ring.visible = true;
         const d = reach(p);
-        ring.position.set(PLAY.x + sin(a) * d, UP + 0.02, PLAY.z - cos(a) * d);
-        ring.material.color.set(hold ? '#ffd23e' : '#ffffff');
+        ring.position.set(PLAY.x + sin(a) * d, UP + 0.055, PLAY.z - cos(a) * d);
+        path.visible = true;
+        for (let i = 0; i < path.count; i++) {
+          const along = 0.75 + i * DOT;
+          path.setMatrixAt(i, matrix.makeTranslation(PLAY.x + sin(a) * along, UP + 0.046, PLAY.z - cos(a) * along));
+        }
+        path.instanceMatrix.needsUpdate = true;
+        if (hold) {
+          api.say('Release to throw');
+        }
         ring.scale.setScalar(1 + (hold ? 0 : 0.08 * sin(api.t * 4)));
         if (hold && (h.let || !h.held)) {
           hold = false;
           pose?.let?.();
           state = 'go';
           wait = 0.16;
-          api.say(null);
+          api.say('Watch the roll');
+          path.visible = false;
         }
       } else if (state === 'go' && (wait -= dt) < 0) {
         ring.visible = false;
@@ -126,20 +145,29 @@ export function boules(L, api, rest) {
           wait = 0.95;
           best = F.points();
           api.score(best);
+          api.note(best === 2 ? 'Both halves!' : best ? (F.sides().has(-1) ? 'Left held · Aim right' : 'Right held · Aim left') : 'Outside · Watch the roll');
           if (best > seen) folk?.stage?.('marseille-5', undefined, 'cheer');
           seen = best;
         }
       } else if (state === 'look' && (wait -= dt) < 0) {
-        if (F.mine.length === 3) {
+        if (F.mine.length === 3 || best === target) {
           state = 'end';
           over(0.2);
-          api.done(best >= 1, best);
-        } else (state = 'aim'), (p = 0), (a = F.to), behind(0.5);
+          api.done(best >= target, best, `${best}/2 halves held`);
+        } else {
+          state = 'aim';
+          p = 0;
+          api.say('Hold to set landing');
+          api.note(tip());
+          behind(0.5);
+        }
       }
       lay(dt);
     },
     end() {
       pose = null;
+      path.dispose();
+      for (const m of root.children) m.material?.dispose();
       rest.visible = true;
       folk?.stage?.('marseille-5', null);
     },

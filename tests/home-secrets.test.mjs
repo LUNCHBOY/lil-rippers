@@ -1,5 +1,5 @@
 // The four secrets of the house, without a page: the marbles, the moon and the socks can be reached, the highest place is climbed with the real
-// movement and nobody finds a higher one, and somebody who plays the sock game for the first time gets it done.   SHOW=1 prints the numbers
+// movement and nobody finds a higher one, and the rolling basket rewards leading the throw.   SHOW=1 prints the numbers
 import assert from 'node:assert/strict';
 import { Physics } from '../game/js/physics.js';
 import { TICK } from '../game/js/sim/sim.js';
@@ -10,7 +10,7 @@ import { fit } from '../game/js/rip/roam/near.js';
 import { dice } from '../game/js/map/shape.js';
 import { EDGE, F, LAND } from '../game/js/rip/home/plan.js';
 import { furnish, SURF, SPAWN, PATHS } from '../game/js/rip/home/rooms.js';
-import { MARBLES, HIGH, MOON, SOCK, Toss, WIN, ALL } from '../game/js/rip/home/hidden.js';
+import { MARBLES, HIGH, MOON, SOCK, Toss, WIN } from '../game/js/rip/home/hidden.js';
 import { at } from '../game/js/rip/secrets/index.js';
 const { hypot, atan2, abs, min, max } = Math,
   { col, more, rooms } = furnish(),
@@ -82,56 +82,37 @@ starts.forEach(([x, z, y], n) => {
 });
 show('highest', high.map((v) => v.toFixed(2)).join(' '), 'the cabinet', HIGH.at[1].toFixed(2));
 assert.ok(high[0] < HIGH.at[1] + 0.02, `somebody stands higher: ${high.map((v) => v.toFixed(2))}`);
-// ---- the sock game. late: seconds between seeing the basket stretch and letting go
-const [ax, , az] = SOCK.from,
-  dist = hypot(SOCK.basket[0] - ax, SOCK.basket[2] - az);
-const play = (late, seed, blind) => {
-  const g = new Toss({ dist }),
-    r = dice(seed);
-  let wait = 0.5,
-    seen = 0,
-    hold = 0,
-    t = 0;
-  for (; t < 90 && !g.over; t += 1 / 60) {
-    if (!g.held && !g.fly && (wait -= 1 / 60) < 0) g.press(true), (seen = 0), (hold = 0.3 + r() * 2);
-    if (g.held && (blind ? (hold -= 1 / 60) < 0 : g.good || seen)) {
-      seen += 1 / 60;
-      if (blind || seen > late * r.in(0.75, 1.25)) g.press(false), (wait = r.in(0.3, 0.8));
+// Aim ahead by the flight time of each sock. A player can also park at the edge
+// and wait for the turn, but gets very few chances before time runs out.
+const play = (mode, seed, hz = 60) => {
+  const g = new Toss(), r = dice(seed), dt = 1 / hz;
+  let wait = 0.3, t = 0, error = 0, leadError = 0;
+  for (; t < 28 && !g.over; t += dt) {
+    if (!g.fly && (wait -= dt) <= 0) {
+      const charge = (g.dist - 0.79) / (1.42 - 0.15 * g.weight) / g.pace;
+      const remain = g.held ? charge - g.t / g.pace : charge;
+      const lead = mode === 'chase' ? 0 : remain + 0.2 + g.air + leadError;
+      const goal = -0.77 * Math.cos(g.phase + lead * g.speed);
+      if (mode !== 'straight') g.steer(Math.sign(goal - g.side) * min(1, abs(goal - g.side) / (dt * 1.65)), dt);
+      if (!g.held && (mode !== 'lead' || abs(goal - g.side) < 1.5 * charge)) {
+        error = r.in(-0.083, 0.083);
+        leadError = r.in(-0.13, 0.13);
+        g.press(true);
+      } else if (g.held && remain <= error + dt / 2) {
+        g.press(false);
+        wait = r.in(0.2, 0.45);
+      }
     }
-    g.step(1 / 60);
+    g.step(dt);
   }
-  return [g.inside, t];
+  return g.inside;
 };
-const many = (...a) => {
-  const l = Array.from({ length: 60 }, (_, i) => play(a[0], i + 5, a[1]));
-  return { made: l.filter((q) => q[0] >= WIN).length / 60, inside: l.reduce((s, q) => s + q[0], 0) / 60, secs: l.reduce((s, q) => s + q[1], 0) / 60 }; // prettier-ignore
-};
-// what one sees is what counts: let go at any moment of the swing, a sock that flies into the basket is in, and the basket has said so
-let some = 0;
-for (let hold = 0.1; hold < 2.9; hold += 0.02) {
-  const g = new Toss({ dist });
-  g.press(true);
-  for (let t = 0; t < hold; t += 1 / 60) g.step(1 / 60);
-  const said = g.good;
-  if (!g.press(false)) continue;
-  const f = g.fly;
-  let seen = false,
-    end = '';
-  while (!end) {
-    end = g.step(1 / 60);
-    if (!end && f.gone && f.vy < 0 && abs(f.x - dist) < SOCK.r && f.y < SOCK.h + 0.05) seen = true;
-  }
-  assert.ok(end === 'in' || !seen, `let go after ${hold.toFixed(2)} s: it is seen in the basket and does not count`);
-  assert.equal(end === 'in', said, `let go after ${hold.toFixed(2)} s: the basket says something else`);
-  some += end === 'in';
+for (const hz of [30, 60, 120]) {
+  const wins = mode => Array.from({ length: 100 }, (_, i) => play(mode, i + 5, hz)).filter(n => n >= WIN).length;
+  const straight = wins('straight'), chase = wins('chase'), lead = wins('lead');
+  show('Laundry Day', hz, { straight, chase, lead });
+  assert.equal(straight, 0, 'power alone should not carry the round');
+  assert.ok(chase < 6, 'aiming at the current basket misses a moving target');
+  assert.ok(lead >= 80, 'leading the basket with a little timing error is viable');
 }
-assert.ok(some > 35, 'a third of the swing is good');
-const quick = many(0.2),
-  child = many(0.38),
-  blind = many(0, true);
-show('dist', dist.toFixed(2), { quick, child, blind });
-assert.ok(quick.inside > ALL - 1.5, 'whoever watches the basket gets nearly all in');
-assert.ok(child.made > 0.9, 'somebody slow makes it at once');
-assert.ok(blind.inside < quick.inside * 0.65, 'watching the basket pays');
-for (const q of [quick, child, blind]) assert.ok(q.secs > 15 && q.secs < 60, 'half a minute');
 console.log('ok');

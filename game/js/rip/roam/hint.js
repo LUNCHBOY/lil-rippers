@@ -29,17 +29,18 @@ export class Hint {
     return true;
   }
   /** with: what to show beside it, made by this.beside(with) only when it changes */
-  show(what, text = '', device = 'keys', with_ = '') {
-    const key = what ? what + text + device + this.known(what) + with_ : '';
+  show(what, text = '', device = 'keys', with_ = '', active = false) {
+    const key = what ? what + text + device + this.known(what) + with_ + active : '';
     if (key === this.key) return;
     this.key = key;
     const w = this.word;
     this.what = what;
+    w.classList.toggle('active', active);
     w.classList.toggle('tap', device === 'touch' && !!TAP[what]);
     w.classList.toggle('on', !!what);
     if (!what) return;
     const pad = device === 'pad',
-      cap = this.known(what) && text ? '' : device === 'touch' ? '' : draw(`<kbd>${SHOW[what][+pad]}</kbd>`, pad ? 'pad' : 'keys'); // prettier-ignore
+      cap = (!active && this.known(what) && text) || device === 'touch' ? '' : draw(`<kbd>${SHOW[what][+pad]}</kbd>`, pad ? 'pad' : 'keys'); // prettier-ignore
     w.innerHTML = cap + `<b>${esc(text)}</b>`;
     if (with_) w.append(this.beside?.(with_) || '');
   }

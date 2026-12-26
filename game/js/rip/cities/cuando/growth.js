@@ -172,7 +172,7 @@ export function growth() {
     lil = [],
     thin = EASY ? 0.6 : 1;
   // the reeds: thick where one can see them, thin behind
-  for (let x = -29; x < 2; x += 0.5)
+  for (let x = -61; x < 2; x += 0.5)
     for (let z = -26.5; z < 26; z += 0.5) {
       const h = reedAt(x + 0.25, z + 0.25);
       if (!h) continue;
@@ -211,9 +211,10 @@ export function growth() {
     B = PLAN.BOWL_AT,
     F = PLAN.FIRE;
   for (let i = 0, n = 0; i < 9000 && n < 900 * thin; i++) {
-    const x = r.in(-41, 27),
+    const x = r.in(-73, 27),
       z = r.in(-21, 22);
     if (x > shoreW(z) - 1.3 && x < shoreE(z) + 1.1) continue;
+    if (x > PLAN.GOAL[0] - 1.4 && x < PLAN.BALL[0] + 1 && Math.abs(z - PLAN.GOAL[2]) < 2.25) continue;
     if (way(x, z) < 1.15 || house(x, z) || hypot(x - B.x, z - B.z) < 5.2 || hypot(x - F.x, z - F.z) < 3.4) continue;
     const c = sin(x * 0.7 + 1) * cos(z * 0.6) + 0.4 * sin(x * 1.7 - z);
     if (c < r.in(-0.4, 0.7)) continue;
@@ -225,11 +226,11 @@ export function growth() {
     const s = r(),
       west = s < 0.62,
       z = west ? r.in(-22, 19) : r.in(-23, 24),
-      x = west ? -41.3 - r() ** 2 * 16 - Math.max(0, Math.abs(z) - 12) * -0.12 : s < 0.8 ? 27.4 + r() ** 2 * 7 : r.in(4, 28);
+      x = west ? -73.3 - r() ** 2 * 16 - Math.max(0, Math.abs(z) - 12) * -0.12 : s < 0.8 ? 27.4 + r() ** 2 * 7 : r.in(4, 28);
     str.push([x, -0.02, west || s < 0.8 ? z : r() < 0.5 ? 22.2 + r() * 5 : -21.6 - r() * 5, 1.5 + r() * 1.1, (west ? 0.8 : 0.9) + r() * 0.55, r() * 6.3, 0.8 + r() * 0.3]);
   }
   // lilies in the quiet corners
-  for (const [x, z, a, b, n] of [[-4.4, 6.6, 1.5, 1.6, 16], [-4.6, -5.6, 1.2, 2.4, 18], [-22.0, 8.2, 1.2, 2.0, 16], [-22.4, -5.6, 1.1, 1.8, 12], [-5.4, 3.6, 1.6, 0.7, 7], [-12.6, 7.4, 1.6, 0.7, 7], [-16.6, 11.0, 2.0, 0.7, 8], [-9.0, 11.2, 1.2, 0.5, 5]]) // prettier-ignore
+  for (const [x, z, a, b, n] of [[-4.4, 6.6, 1.5, 1.6, 16], [-4.6, -5.6, 1.2, 2.4, 18], [-54.0, 8.2, 1.2, 2.0, 16], [-54.4, -5.6, 1.1, 1.8, 12], [-5.4, 3.6, 1.6, 0.7, 7], [-12.6, 7.4, 1.6, 0.7, 7], [-16.6, 11.0, 2.0, 0.7, 8], [-9.0, 11.2, 1.2, 0.5, 5]]) // prettier-ignore
     for (let i = 0; i < n; i++) {
       const t = r() * 6.3,
         q = sqrt(r());

@@ -1,5 +1,4 @@
 // The four secrets of the house in the real page: the marbles are walked to, the cabinet climbed, the moon touched, a round of socks played.
-//   LATE=0.25  seconds between seeing the basket stretch and letting go
 export default async ({ page, shot, log }) => {
   await page.play();
   await page.eval(async () => {
@@ -17,30 +16,30 @@ export default async ({ page, shot, log }) => {
   await page.eval(() => rip.place.touch.find((t) => t.id === 'home.sock').act());
   await page.run(0.8);
   await shot('1-ready');
-  const late = +process.env.LATE || 0.2;
-  const res = await page.eval(async (late) => {
-    const g = rip.place.secrets.list.find((q) => q.id === 'home.sock');
-    window.toss = { g, seen: 0, wait: 0.3, n: 0, max: 0 };
-    return !!g.on;
-  }, late); // prettier-ignore
-  log('on', res);
-  // the hands: the E key, as somebody presses it
+  // Aim out ahead of the rolling basket and release as the ring reaches rim depth.
+  await page.eval(() => { window.toss = { g: rip.place.secrets.list.find((q) => q.id === 'home.sock'), keys: {} }; });
   const go = (secs, snap) =>
-    page.eval((secs, late, snap) => {
-      const q = window.toss, g = q.g, key = (down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: 'KeyE', key: 'e', bubbles: true })); // prettier-ignore
-      for (let i = 0; i < secs * 60 && g.on; i++) {
-        const { good, fly, held } = rip.place.life.toss;
-        if (!held && !fly && (q.wait -= 1 / 60) < 0) key(true), (q.seen = 0), (q.wait = 9);
-        else if (held && (good || q.seen)) {
-          q.seen += 1 / 60;
-          if (q.seen > late) key(false), (q.wait = 0.35), (q.seen = 0);
-        }
+    page.eval((secs, snap) => {
+      const q = window.toss, game = q.g, t = rip.place.life.toss;
+      const key = (code, down) => {
+        if (!!q.keys[code] === down) return;
+        q.keys[code] = down;
+        window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code, bubbles:true}));
+      };
+      for (let i = 0; i < secs * 60 && game.on; i++) {
+        const charge = (t.dist - 0.79) / (1.42 - t.weight * 0.15) / t.pace;
+        const remain = t.held ? charge - t.t / t.pace : charge;
+        const side = -0.77 * Math.cos(t.phase + (remain + 0.17 + t.air) * t.speed);
+        const play = !game.api.over && !t.fly;
+        key('KeyD', play && side - t.side > 0.016);
+        key('KeyA', play && side - t.side < -0.016);
+        key('KeyE', play && (t.held ? remain > 0.008 : Math.abs(side - t.side) < charge * 1.45));
         rip.step(1 / 60);
-        if (snap === 'held' && held && good) return 'held';
-        if (snap === 'fly' && fly && fly.gone && fly.t > 0.3) return 'fly';
+        if (snap === 'held' && t.held && remain < 0.06) return 'held';
+        if (snap === 'fly' && t.fly?.gone && t.fly.t > 0.3) return 'fly';
       }
-      return (g.on ? 'on' : 'over') + ' in ' + rip.place.life.toss.inside + ' left ' + rip.place.life.toss.left;
-    }, secs, late, snap); // prettier-ignore
+      return {in: t.inside, left: t.left};
+    }, secs, snap);
   log(await go(4, 'held'));
   await shot('2-held');
   log(await go(4, 'fly'));

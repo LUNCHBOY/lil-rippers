@@ -20,10 +20,10 @@ export function secrets(L, S, birds) {
     };
   const run = L.course('malibu.run', { ...RUN, r: 1.2, words: 'Run', draw: gate });
   for (const q of run.gates) near(q.g);
-  // their flags stand between the beach and the waves: they are there for whoever comes to the start in the cove, and for whoever runs
+  // Keep the first flags visible at the trailhead when the course is idle.
   L.each(() => {
     const e = L.eye, on = !!run.state || !e || hypot(e.x - RUN.from[0], e.z - RUN.from[2]) < 9; // prettier-ignore
-    for (const q of run.gates) if (q.g) q.g.visible = on;
+    for (const q of run.gates) if (q.g) q.g.visible = on || q === run.gates[0];
   });
   // a piece that is taken is out of sight for good: its box is hidden, not the piece
   for (const q of L.gather('malibu.scales', { at: GLASS, r: 0.8, draw: glass }))

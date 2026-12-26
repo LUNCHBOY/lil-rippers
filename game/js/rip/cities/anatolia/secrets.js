@@ -64,12 +64,28 @@ function peak(L) {
 function run(L) {
   const c = L.course('anatolia.run', {
     ...RUN,
-    words: 'Run down',
+    words: 'Race to the garden',
+    goal: 'Follow the horseshoes downhill',
+    tips: [
+      'Sprint through the terrace horseshoes',
+      'Follow the rugs to the long stair',
+      'Run down the steps toward the balloon',
+      'Turn left at the balloon',
+      'Cut left through the arch to the bowl',
+      'Turn right past the bowl',
+      'Drop over the blue tiles or take the stairs',
+      'Race along the pigeon houses',
+      'Follow the vines toward the potter',
+      'Finish between the flowers and the garden wall',
+    ],
+    pass(i, gate) {
+      if (gate) gate.visible = false;
+    },
     draw(o, i) {
       const w = 0.95,
-        h = 2.3;
+        h = 2.72;
       for (const s of [-1, 1]) {
-        for (let k = 0; k < 5; k++) o.rod([s * w, (k * h) / 5, 0], [s * w, ((k + 1) * h) / 5, 0], 0.035, W(k % 2 ? C.lime : YARN[i % 5], { seg: 6 })); // prettier-ignore
+        for (let k = 0; k < 5; k++) o.rod([s * w, (k * h) / 5, 0], [s * w, ((k + 1) * h) / 5, 0], 0.054, W(k % 2 ? C.lime : i === 6 ? C.teal : C.madder, { seg: 6 })); // prettier-ignore
         o.ball([s * w, h + 0.04, 0], 0.065, W(C.saffron, { seg: 7, rings: 5 }));
       }
       const at = (t) => [(t * 2 - 1) * w, h - 0.05 - 0.26 * 4 * t * (1 - t), 0];
@@ -87,13 +103,22 @@ function run(L) {
           W(YARN[(k + i) % 5], { seg: 7 }),
         );
       }
-      const R = 0.17,
+      // A dark felt pennant keeps the gold horseshoe legible against the bright sky and the balloon.
+      o.poly([[-0.34, h - 0.27, 0], [0.34, h - 0.27, 0], [0.34, h - 0.81, 0], [0, h - 0.96, 0], [-0.34, h - 0.81, 0]], T(i === 6 ? C.teal : C.iron, { two: 1 }));
+      const R = 0.19,
         P = Array.from({ length: 11 }, (_, k) => { const a = -0.55 + (k / 10) * (PI + 1.1); return [cos(a) * R, h - 0.52 + sin(a) * R * 1.12, 0]; }); // prettier-ignore
-      o.tube(P, 0.034, { m: 'metal', c: '#aeb6c8', s: null, seg: 6 });
+      for (const sign of [-1, 1]) o.tube(P.map(([x, y]) => [x, y - 0.09, sign * 0.054]), 0.043, { m: 'glow', c: '#ffd05b', s: null, seg: 6 });
     },
   });
   // the first two say what this is. The others come out when somebody runs
-  for (const [i, q] of c.gates.entries()) if (q.g) still(q.g), L.each(() => { const e = L.eye; q.g.visible = !!c.state || (i < 2 && e.y > Y.c && hypot(e.x + 9, e.z - 10.6) < 16); }); // prettier-ignore
+  for (const [i, q] of c.gates.entries()) if (q.g) {
+    still(q.g);
+    L.each(() => {
+      const e = L.eye;
+      q.g.visible = c.state === 'set' || c.state === 'run' ? i >= c.i && i < c.i + 3 :
+        i < 2 && e.y > Y.c && hypot(e.x + 9, e.z - 10.6) < 16;
+    });
+  }
 }
 /** balls of wool that have rolled away. At the loom one sees how far the carpet is: a row for each */
 function wool(L, near) {

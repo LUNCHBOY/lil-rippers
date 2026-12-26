@@ -1,5 +1,8 @@
 // Ways through the mall that never stop. How to read them: kit/line.js. tests/city-orem.test.mjs runs every one of them.
 import { RUN, HAT } from './places.js';
+const gate = ([x, y, z]) => [x, z, y],
+  start = RUN.gates.slice(0, 5).map(gate),
+  finish = RUN.gates.slice(5).map(gate);
 export const LINES = {
   // over the pretzels, up onto the beams, along the planks over the bowl, and down past the tops
   'through the beams': {
@@ -83,8 +86,31 @@ export const LINES = {
   // before they close: from the door of the one big store to the other
   'from one end to the other': {
     from: [RUN.from[0], RUN.from[2], 0],
-    by: [],
-    go: RUN.gates.map(([x, y, z]) => [x, z, y]),
+    by: ['MANTLE', 'VAULT', 'ROLL'],
+    go: [
+      ...start,
+      [-18.45, -2.55, 0.42, 'jump'],
+      [-16.25, -2.55, null, 'jump'],
+      [-15.1, -2.6, 2.28, 'jump'],
+      [-13.65, -3.2, 3.42],
+      ...finish,
+    ],
+  },
+  // Miss the presents and the mats under the climbing wall give another way up.
+  'from end to end by the climbing wall': {
+    from: [RUN.from[0], RUN.from[2], 0],
+    by: ['HANG', 'VAULT', 'ROLL'],
+    go: [
+      ...start,
+      [-19.4, -1.45, 0],
+      [-19.3, 1.5, 0],
+      [-15.4, 1.7, 0],
+      [-12.0, 1.7, 0],
+      [-11.4, 2.7, 0.41, ['jump', 'up.45', 'up.8']],
+      [-11.8, 3.33, 3.42],
+      [-13.5, 3.3, 3.42],
+      ...finish,
+    ],
   },
   // from the thick mat of the climbers up to the last hold, half across the footbridge, over its rail, and on into the court
   'over the footbridge': {

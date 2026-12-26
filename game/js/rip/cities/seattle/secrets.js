@@ -5,7 +5,8 @@ import { SEA, groundAt as H } from './ground.js';
 import { mushroom, fern, sheet, W } from './trees.js';
 import { HUE } from '../kit/draw.js';
 import { hand } from './hand.js';
-import { NEED, STONES, MOST, TAP, TIPS, tilt, pull, skips } from './skip.js';
+import { NEED, STONES, TARGET, TAP, tilt, pull, skips, cadence, steer } from './skip.js';
+import { THREE } from '../../../render.js';
 const { PI, sin, cos, min, max, abs, floor } = Math;
 /** ferry(): sends the boat past, see life.js. drops(at): water flies up */
 export function hidden(L, { ferry, splash }) {
@@ -40,9 +41,14 @@ function gateAt(x, z, r, from, to, up) {
 const WET = ['#ffc83e', '#e8452c', '#2f9fa0', '#e8447a', '#4d5ae0', '#8fbf4a'];
 /** two peeled sticks, a string of paper rain between them, a small umbrella on each */
 function gate(out, i) {
-  const w = 1.0;
+  // Sink the beach poles into the sand beside the driftwood. On the fallen
+  // cedar they lean out from the trunk, above the creek.
+  const w = 1.0,
+    height = Q['seattle.run'].gates[i][3],
+    base = height > 0 ? 0.48 : w,
+    depth = height > 0 ? 0.36 : height < 0 ? 1.25 : 0.38;
   for (const q of [-1, 1]) {
-    out.rod([q * w, -0.1, 0], [q * w * 0.96, 2.1, 0], 0.026, W(q > 0 ? C.madrona : C.alder, { seg: 7, r2: 0.02 }));
+    out.rod([q * base, -depth, 0], [q * w * 0.96, 2.1, 0], 0.026, W(q > 0 ? C.madrona : C.alder, { seg: 7, r2: 0.02 }));
     const c = WET[(i + (q > 0)) % 6];
     for (let k = 0; k < 6; k++) {
       const [a, b] = [(k / 6) * 2 * PI, ((k + 1) / 6) * 2 * PI], x = q * w * 0.96, p = (t, r, y) => [x + cos(t) * r, y, sin(t) * r];
@@ -108,9 +114,7 @@ function pebble(out) {
   );
 }
 /**
- * Skipping stones. Hold: the arm goes back, one looks over the stone in the hand at the water, and it tips from side to side. Let go while it lies
- * flat and the arm is back, and it runs over the water, over the log boom, out to where the sea is dark. The numbers are in skip.js.
- * Five stones. What counts is the best one: seven skips and more is well done
+ * Steer the wrist until the pebble lies flat between the marks. Release at the end of the backswing.
  */
 function stones(api, L, splash) {
   const { root, me } = api,
@@ -119,13 +123,36 @@ function stones(api, L, splash) {
     flying = L.map.model({ kind: 'c.piece', draw: pebble }),
     held = L.map.model({ kind: 'c.piece', draw: pebble }),
     rings = Array.from({ length: 14 }, () => { const m = L.map.model({ kind: 'c.piece', draw: circle }); m.visible = false; root.add(m); return { m, t: 9 }; }), // prettier-ignore
-    say = 'Hold, and let go when it lies flat';
-  root.add(flying);
+    target = api.kit.store.has('seattle.stones') ? TARGET + 1 : TARGET,
+    round = cadence(),
+    say = 'Hold to wind up',
+    guide = new THREE.Group(),
+    paint = new THREE.MeshBasicMaterial({ color: '#fff6dd' });
+  // The white marks show level. Above the stone, a sliding bead shows power, independent of wrist angle.
+  const bar = (w, h, x, y, c = paint) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.004), c);
+    m.position.set(x, y, 0);
+    guide.add(m);
+    return m;
+  };
+  const dark = new THREE.MeshBasicMaterial({ color: '#243755' }),
+    bead = bar(0.014, 0.027, 0, 0.081, new THREE.MeshBasicMaterial({ color: '#ff8f30' }));
+  bead.position.z = 0.009;
+  bar(0.254, 0.012, 0, 0.081, dark);
+  bar(0.25, 0.003, 0, 0.081).position.z = 0.005;
+  bar(0.005, 0.032, 0.124, 0.081, dark);
+  bar(0.005, 0.032, 0.124, 0.081).position.z = 0.005;
+  for (const side of [-1, 1]) {
+    bar(0.063, 0.011, 0.117 * side, 0, dark);
+    bar(0.058, 0.005, 0.117 * side, 0).position.z = 0.004;
+  }
+  guide.visible = false;
+  root.add(flying, guide);
   // for whoever plays it without eyes (tools/scenes/seattle-secrets.mjs): how far the arm is back, how flat the stone lies
-  root.userData.stone = () => ({ pull: pull(wind), flat: 1 - abs(tilt(wind)) / TIPS, left, best, ready: !air && wait < 0 });
+  root.userData.stone = () => ({ pull: pull(wind, stone), tilt: tilt(wind, stone, roll), left, best, ready: !air && wait < 0 });
   flying.visible = false;
   flying.scale.setScalar(2.1);
-  held.scale.setScalar(1.6);
+  held.scale.setScalar(1.41);
   // from behind. While one holds, close to the hand and nothing else of the body there: how the stone lies is what one has to see. It is a cut, there
   // and back: on the way the camera would go through them, and one would see them twice
   // (it looks at a point in the air: with one in the logs the camera believes a wall is before it, and gives up)
@@ -143,10 +170,13 @@ function stones(api, L, splash) {
         if (on) for (const r of view.mine || []) r.visible && (gone.push(r), (r.visible = false));
         else for (const r of gone.splice(0)) r.visible = true;
       }
+      guide.visible = on;
       if (!on) return put(FAR);
       const { x, y, z } = held.position;
-      only.behind(held.position, 0.3 * tilt(wind));
-      put([x, y + 0.27, z + 0.74, x, y + 0.03, z]);
+      only.behind(held.position, 0.86 * tilt(wind, stone, roll));
+      guide.position.copy(held.position);
+      bead.position.x = -0.124 + 0.248 * pull(wind, stone);
+      put([x, y + 0.18, z + 0.7, x, y - 0.012, z]);
     };
   only.root.visible = false;
   root.add(only.root);
@@ -155,50 +185,59 @@ function stones(api, L, splash) {
   let d = null,
     left = STONES,
     best = 0,
+    made = 0,
+    stone = round(0),
     wind = 0, // seconds one has held
     free = false, // the press that began the game is over
     late = false, // the clock has run out: the stone that is on its way still counts
-    aim = 0,
+    roll = 0,
     air = null,
     wait = 0.5,
     n = 0;
   const pose = () => (d = api.pose('skip', { with: { wind: 0, thing: held } }));
   pose();
+  api.goal(`Get ${NEED}+ skips on ${target} stones`, `${left} tries · Level the stone`);
+  api.move('Tilt stone', 'A / D');
   api.say(say);
-  api.score(0);
-  api.time(50, () => (late = true));
+  api.score(0, `0/${target}`);
+  api.time(36, () => (late = true));
   const ringAt = (x, z, k) => { const r = rings[n++ % rings.length]; r.t = 0; r.k = k; r.m.position.set(x, SEA + 0.05, z); r.m.visible = true; }; // prettier-ignore
   return {
     step(dt) {
       const h = api.hands;
       if (!h.held) free = true;
-      near(wind > TAP && !late && !!held.parent);
       for (const r of rings) if (r.t < 1.5) (r.t += dt), r.m.scale.setScalar(r.k * (0.3 + 1.5 * r.t)), (r.m.visible = r.t < 1.5); // prettier-ignore
-      if (late && !air && !api.over) api.done(best >= NEED, best);
-      if (api.over && !air) return;
-      aim = max(-0.5, min(0.5, aim + h.mx * dt * 0.7 + (h.dx || 0) * 0.5));
+      if (late && !air && !api.over) api.done(false, best, 'Time up');
+      if (api.over && !air) return near(false);
       wait -= dt;
       if (!air && wait < 0 && left > 0) {
-        if (h.held && free) wind += dt;
-        else if (wind > TAP) {
+        if (h.held && free) {
+          wind += dt;
+          roll = steer(roll, h.mx, dt);
+          api.note('Line up the edges with the marks');
+          api.say('Release at right end');
+        } else if (wind > TAP) {
           air = {
             k: -1,
             t: 0,
-            count: skips(wind),
+            count: skips(wind, stone, roll),
             x: x0,
             z: z0 - 0.4,
             y: y0 + 0.75,
             go: 0.16,
-            tilt: tilt(wind),
+            tilt: tilt(wind, stone, roll),
+            weak: pull(wind, stone) < 0.93,
           };
           d?.let?.();
           left--;
           wind = 0;
+          api.say('Watch the skips');
           api.sound('whoosh', 'wings');
         } else wind = 0;
-        if (d) d.with.wind = wind > 0 ? 0.25 + 0.75 * pull(wind) : 0;
-        held.rotation.set(0.15, 0, air ? air.tilt : tilt(wind));
+        if (d) d.with.wind = wind > 0 ? 0.25 + 0.75 * pull(wind, stone) : 0;
+        held.rotation.set(0.15, 0, air ? air.tilt : tilt(wind, stone, roll));
       }
+      near(wind > TAP && !late && !!held.parent);
       if (!air) return;
       if (air.go > 0) {
         if ((air.go -= dt) > 0) return;
@@ -208,7 +247,7 @@ function stones(api, L, splash) {
       }
       air.t += dt / air.secs;
       const u = min(1, air.t),
-        a = -aim * 0.9;
+        a = -air.tilt * 0.54;
       flying.position.set(
         air.x + sin(a) * -air.long * u,
         air.y0 + (SEA + 0.06 - air.y0) * u + air.up * 4 * u * (1 - u),
@@ -219,19 +258,29 @@ function stones(api, L, splash) {
       air.x = flying.position.x;
       air.z = flying.position.z;
       const done = air.k + 1;
+      api.note(`${done} ${done === 1 ? 'skip' : 'skips'} · ${left} left`);
       ringAt(air.x, air.z, max(0.6, 1.6 - done * 0.1));
       splash([air.x, SEA, air.z], max(0.35, 1 - done * 0.07));
       if (done >= air.count) {
         // it has had enough
         flying.visible = false;
         L.play('sink', [x0, y0, z0 - 3], 14, 1);
-        if (air.count > best) api.score((best = air.count));
+        best = max(air.count, best);
+        if (air.count >= NEED) {
+          made++;
+          api.sound('gate', { n: made });
+        }
+        api.score(best, `${made}/${target}`);
+        const tip = air.count >= NEED ? `${air.count} skips!` : air.weak ? 'Missed peak power' : 'Release flatter';
         air = null;
         wait = 0.45;
         held.visible = true;
-        if (left <= 0 || best >= MOST) return api.done(best >= NEED, best);
+        if (made >= target || made + left < target) return api.done(made >= target, best, `Longest throw · ${best} skips`);
+        stone = round(STONES - left);
+        roll = 0;
         pose();
-        api.say(best ? `${left} left. Flat ones are best` : say);
+        api.note(`${tip} · ${left} left`);
+        api.say(say);
       } else {
         L.play('hop' + min(5, done), [x0, y0, z0 - 2], 12, max(0.3, 1 - done * 0.06));
         next(air);
@@ -239,6 +288,9 @@ function stones(api, L, splash) {
     },
     end() {
       near(false);
+      paint.dispose();
+      dark.dispose();
+      bead.material.dispose();
       only.free();
       held.removeFromParent();
     },

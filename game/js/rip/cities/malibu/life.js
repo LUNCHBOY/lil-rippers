@@ -130,8 +130,7 @@ function park(L) {
 }
 /** gulls, dolphins, the pelican, the telescope that finds them */
 function shore(L, S) {
-  const T = (x, z, y) => G.at('tower', x, z, y);
-  const gulls = L.flock({ at: [9.6, -9.0], r: 1.3, n: 7, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[...T(-0.6, 0.2, 4.45), 1.6, 0.6], [1.4, 3.2, 12.7, 3.5, 0.1], [17.2, 3.45, 1.4, 0.2, 3]] }); // prettier-ignore
+  const gulls = L.flock({ at: [42, -10.5], r: 1.3, n: 7, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[38.5, 4.0, -4, 1.6, 0.6], [45, 4.1, -5, 3.5, 0.1], [46.9, 2.55, -1, 0.2, 3]] }); // prettier-ignore
   L.flock({ at: [-17.0, -5.0], y: LEDGE, r: 0.9, n: 3, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[-22.4, 8.9, -5, 0.4, 5]] }); // prettier-ignore
   L.sky({ n: 5, r: 26, y: 15, at: [-4, -14], c: '#fff8ea', size: 1.25, speed: 0.09 });
   // ---- dolphins far out: three behind each other in long bows. Whoever looks through the telescope calls them nearer

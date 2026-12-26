@@ -9,6 +9,34 @@ const { PI, cos, sin, min, max, abs } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
 /** a small bridge high up in the west hall, from one ledge to the other. It runs along z, 0, 0, 0 on the floor below its middle */
 export const DECK2 = { y: 3.42, w: 1.0 };
+/** The toy shop's holiday display doubles as a way onto the bridge. Keep the aisle
+ * clear below it and the last lid low enough to jump across to the bridge rail. */
+export function presents(out) {
+  const boxes = [
+    [-18.35, -17.15, 0.42, '#27887d'],
+    [-17.15, -15.9, 1.22, '#d64152'],
+    [-15.9, -14.76, 2.28, '#467ac4'],
+  ];
+  for (const [x0, x1, y, c] of boxes) {
+    const x = (x0 + x1) / 2, z = -2.59, w = x1 - x0;
+    out.span([x0, 0, z - 0.47], [x1, y, z + 0.47], { m: 'wall', c, s: 'wood', cap: tone(c, 0.17) });
+    out.box([x, y - 0.061, z], [w, 0.112, 0.964], W(tone(c, 0.13)));
+    for (const v of [0.14, 0.07]) {
+      const ribbon = W(v > 0.1 ? '#ffba3c' : '#ffe788'),
+        top = y + (v > 0.1 ? 0.002 : 0.004);
+      out.box([x, top / 2, z], [v, top, 0.969 + top - y], ribbon);
+      out.box([x, top / 2, z], [w + top - y, top, v], ribbon);
+    }
+    // Snowflakes printed on the front of each parcel.
+    for (let row = 0; row * 0.48 + 0.33 < y; row++) {
+      const u = x + (row % 2 ? -0.33 : 0.33), j = row * 0.48;
+      for (let i = 0; i < 3; i++) {
+        const a = i * PI / 3;
+        out.rod([u - 0.09 * cos(a), j + 0.18 - 0.09 * sin(a), z + 0.475], [u + 0.09 * cos(a), j + 0.18 + 0.09 * sin(a), z + 0.475], 0.011, W('#fff1d6', { seg: 4 }));
+      }
+    }
+  }
+}
 export function footbridge(out) {
   const { y, w } = DECK2,
     l = H.w,

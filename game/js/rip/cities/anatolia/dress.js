@@ -69,7 +69,7 @@ export function bowlSide(out) {
     [0, 0, 0.95, CLAY],
     [-0.5, 0.12, 0.65, DARK],
   ]);
-  pots(out, 0, [[5.25, 5.85, 0.26, 0.42, C.sea, '#e8503c'], [8.5, 0.62, 0.28, 0.45, CLAY, '#e8708a'], [8.45, -2.9, 0.22, 0.34, C.lime, '#f2b03d'], [-7.0, 1.2, 0.28, 0.44, C.sea, '#e8708a'], [-7.05, 0.45, 0.2, 0.3, CLAY, '#fff1d6'], [-6.95, 2.0, 0.22, 0.34, C.madder, '#f2b03d'], [2.75, -6.15, 0.24, 0.38, CLAY, '#e8503c'], [-2.8, -6.2, 0.24, 0.38, C.sea, '#f2b03d'], [-3.6, 5.95, 0.24, 0.4, C.lime, '#e8503c']]); // prettier-ignore
+  pots(out, 0, [[5.25, 5.85, 0.26, 0.42, C.sea, '#e8503c'], [8.5, 0.62, 0.28, 0.45, CLAY, '#e8708a'], [8.45, -2.9, 0.22, 0.34, C.lime, '#f2b03d'], [-7.0, 1.2, 0.28, 0.44, C.sea, '#e8708a'], [-7.05, 0.45, 0.2, 0.3, CLAY, '#fff1d6'], [-6.95, 2.0, 0.22, 0.34, C.madder, '#f2b03d'], [0.6, -6.15, 0.24, 0.38, CLAY, '#e8503c'], [-2.8, -6.2, 0.24, 0.38, C.sea, '#f2b03d'], [-3.6, 5.95, 0.24, 0.4, C.lime, '#e8503c']]); // prettier-ignore
   // ---- overhead: lamps from the houses to the walnut and to a mast by the valley, wool that has just been dyed
   out.rod([5.35, 0, -6.25], [5.3, 4.9, -6.3], 0.08, W(C.wood, { seg: 6, r2: 0.055 }));
   out.hard({ t: 'cyl', c: out.P(5.33, 2.4, -6.27), r: 0.09, h: 2.4 }, { s: 'wood' });
@@ -316,7 +316,7 @@ export function garden(out) {
   } // prettier-ignore
   // beds: pumpkins, tomatoes, cabbages, and sunflowers along the wall
   const bed = (x0, z0, x1, z1) => { floorOn(out, [[x0, z0 + 0.1], [x0 + 0.15, z0], [x1 - 0.1, z0 + 0.04], [x1, z0 + 0.2], [x1 - 0.05, z1], [x0 + 0.1, z1 - 0.05]], '#a86a5c', y + 0.02, { m: 'mark' }); for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.5) floorOn(out, rect(x0 + 0.1, z, x1 - 0.1, z + 0.14), '#bf8070', y + 0.026, { m: 'mark' }); }; // prettier-ignore
-  bed(-14.0, -11.9, -12.2, -9.8);
+  bed(-14.0, -11.72, -12.2, -9.8);
   bed(0.4, -13.8, 4.0, -12.4);
   for (let i = 0; i < 9; i++) bush(out, -13.7 + (i % 3) * 0.6, y + 0.16, -11.5 + ((i / 3) | 0) * 0.65, 0.22, { c: i % 2 ? '#9cc47a' : '#7fb08a', flat: 0.7, dabs: 4, tufts: 5 }); // prettier-ignore
   for (const [x, z, k, c] of [[0.8, -13.4, 0.26], [1.6, -12.8, 0.32, '#f29a42'], [2.5, -13.4, 0.22, '#f6b24a'], [3.4, -12.9, 0.28]]) pumpkin(out, x, y, z, k, c), bush(out, x + 0.42, y + 0.1, z + 0.1, 0.24, { c: '#6f9a48', flat: 0.5, dabs: 3, tufts: 4 }); // prettier-ignore

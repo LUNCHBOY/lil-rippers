@@ -64,33 +64,105 @@ export default async ({ page, shot, wait, log }) => {
       ok('summit', await has('timp.summit'), r);
     },
     async slide() {
-      const r = await page.eval(async () => {
-        const [x, y, z, yaw] = M.H.HIDDEN['timp.slide'].from, l = M.Y.LINES['down in one go']; // prettier-ignore
-        M.put(x, y, z, yaw), await M.run(0.5), await M.tap('KeyE'), await M.run(0.6);
-        return M.go([x, z, y], l.go.slice(0, 5), 12);
+      await page.eval(async () => {
+        M.put(...M.H.HIDDEN['timp.slide'].from);
+        await M.run(0.6);
+        await M.tap('KeyE');
+        await M.run(0.7);
       });
-      await shot('s-slide');
-      const q = await page.eval(async () => { const { me } = rip.screen, l = M.Y.LINES['down in one go']; return M.go([me.x, me.z, me.y], l.go.slice(5), 14, () => rip.place.secrets.store.has('timp.slide')); }); // prettier-ignore
+      await shot('s-start');
+      // Ignore all gates. A retry should be offered, right back at the top.
+      await page.eval(async () => { await M.tap('KeyE'); await M.run(4.8); });
+      ok('slide missed', !(await has('timp.slide')) && (await page.eval(() => rip.screen.parts.hold?.state === 'over')));
+      await shot('s-missed');
+      await page.eval(async () => { await M.tap('KeyE'); await M.run(0.5); });
+      // Pick a new direction only every 200 ms. Anticipate the slide and tuck on straights.
+      await page.eval(() => {
+        M.carve = () => {
+          const g = rip.screen.parts.hold?.race;
+          if (!g || g.done) return null;
+          const gap = (g.flags[g.i]?.side ?? 0) - g.side - 0.16 * g.turn;
+          return Math.abs(gap) < 0.224 ? 0 : Math.sign(gap);
+        };
+      });
+      for (const n of [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]) {
+        const done = await page.eval(async () => {
+          for (let i = 0; i < 5; i++) {
+            const turn = M.carve();
+            if (turn === null) return true;
+            M.key(turn ? (turn > 0 ? 'KeyD' : 'KeyA') : 'KeyW', true);
+            await M.run(0.2);
+            M.up();
+          }
+        });
+        if (done) break;
+        if ([5, 15, 25, 35].includes(n)) await shot('s-slide-' + n);
+      }
+      await shot('s-slide-end');
+      ok('slide', await has('timp.slide'), await page.eval(() => document.querySelector('.round')?.textContent));
+      // INPUTS=1 repeats the same run with the left thumb and with the left stick, using the retry prompt each time.
+      if (process.env.INPUTS) for (const device of ['touch', 'pad']) {
+        const result = await page.eval(async (device) => {
+          const real = rip.pads, pad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+          const touch = (type, x, node = window, y = 280) => node.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerType: 'touch', pointerId: 4, clientX: x, clientY: y,
+          }));
+          try {
+            if (device === 'touch') {
+              touch('pointerdown', innerWidth / 2, document.querySelector('.hint'));
+              touch('pointerup', innerWidth / 2);
+              touch('pointerdown', 120);
+            } else {
+              rip.pads = () => [pad];
+              pad.buttons[2].pressed = true;
+              await M.run(0.1);
+              pad.buttons[2].pressed = false;
+            }
+            await M.run(0.5);
+            for (let i = 0; i < 50; i++) {
+              const turn = M.carve();
+              if (turn === null) break;
+              if (device === 'touch') touch('pointermove', 120 + turn * 60, window, turn ? 280 : 220);
+              else { pad.axes[0] = turn; pad.axes[1] = turn ? 0 : -1; }
+              await M.run(0.2);
+            }
+            return document.querySelector('.round.won')?.textContent;
+          } finally {
+            if (device === 'touch') touch('pointerup', 120);
+            rip.pads = real;
+          }
+        }, device);
+        ok('slide ' + device, !!result, result);
+      }
+      const released = await page.eval(async () => {
+        await M.tap('KeyE');
+        await M.tap('KeyW');
+        await M.run(1);
+        await M.tap('Escape');
+        const { hold, ride, hands } = rip.screen.parts;
+        return !hold && !ride && !hands.game && !rip.screen.me.pose;
+      });
+      ok('slide lets go', released);
       await page.run(0.4);
-      await shot('s-slide-2');
-      ok('slide', await has('timp.slide'), r + ' · ' + q);
-      await page.run(6); // for five seconds E means: again
     },
     async camp() {
       await page.eval(async () => { M.put(...M.H.SIT, M.H.YAW); await M.run(0.5); await M.tap('KeyE'); await M.run(1.2); });
       await shot('s-camp');
       // each of its colours once, as it is drawn while it is held
-      for (const [k, name] of [[0.6, 'white'], [1.05, 'golden'], [1.45, 'brown'], [1.7, 'burnt']]) {
-        await page.eval((k) => M.run(9, () => (M.key('KeyE', M.game().g.k < k), M.game().g.k >= k)), k);
+      for (const [k, name] of [[0.6, 'white'], [1.05, 'golden'], [1.29, 'brown'], [1.42, 'burnt']]) {
+        await page.eval((k) => M.run(9, () => (M.key('KeyE', true), M.game().g.k >= k)), k);
         await shot('s-camp-' + name);
       }
       // from the start again, and now with an eye on the colour
       await page.eval(async () => { M.up(); await M.run(50, () => !rip.screen.parts.hold); M.put(...M.H.SIT, M.H.YAW); await M.run(6); await M.tap('KeyE'); await M.run(1.2); }); // prettier-ignore
-      // holds it into the heat until it is golden, and lets go 0.3 s later: what anybody does who looks at it
+      // Turn as the left pin reaches the band. Release when the right pin joins it.
       const r = await page.eval(async () => {
-        const g = M.game();
-        let seen = 0;
-        const t = await M.run(44, () => ((seen = g.g.wait <= 0 && g.g.is === 'golden' ? seen + 1 / 60 : 0), M.key('KeyE', g.g.wait <= 0 && seen < 0.3), rip.place.secrets.store.has('timp.camp'))); // prettier-ignore
+        const { g } = M.game();
+        const t = await M.run(36, () => {
+          M.key('KeyD', g.wait <= 0 && g.sides[0] >= 1.03);
+          M.key('KeyE', g.wait <= 0 && g.sides[1] < 1.03);
+          return rip.place.secrets.store.has('timp.camp');
+        });
         M.up();
         return t.toFixed(1) + ' s';
       });

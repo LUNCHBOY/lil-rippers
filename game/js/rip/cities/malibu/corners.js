@@ -57,7 +57,7 @@ export function shedBack(out) {
   });
 }
 /** up on the ledge: a bench somebody carried up, a telescope for everybody, stones laid one on the other */
-export const SCOPE = [-15.75, LEDGE, -7.2];
+export const SCOPE = [-18.45, LEDGE, -7.95];
 export function lookout(out) {
   const y = LEDGE;
   out.in(0, y, 0, 0, (q) => bench(q, -17.7, -6.9, PI / 2 + 1.0, { c: '#d98a5a', c2: POST2 }));

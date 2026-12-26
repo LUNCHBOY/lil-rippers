@@ -58,13 +58,13 @@ export const DOORWAYS = [
   { id: 'corner', a: 'entry', side: 'x0', b: 'porch', at: 11.83, w: 2.74, h: 3, look: 'open' },
   { id: 'meal', a: 'dining', side: 'z1', b: 'kitchen', at: 3.525, w: 4.45, h: 3, look: 'open' },
   { id: 'side', a: 'kitchen', side: 'z1', b: 'mud', at: 2.1, w: 1.3, h: 2.2, look: 'white' },
-  { id: 'wash', a: 'mud', side: 'x1', b: 'wash', at: 15.7, w: 1.3, h: 2.2, look: 'white' },
-  { id: 'loft', a: 'mud', side: 'x0', b: 'loft', at: 16, w: 1.3, h: 2.2, look: 'white' },
+  { id: 'wash', a: 'mud', side: 'x1', b: 'wash', at: 15.7, w: 1.5, h: 2.25, look: 'white' },
+  { id: 'loft', a: 'mud', side: 'x0', b: 'loft', at: 16, w: 1.7, h: 2.3, look: 'white' },
   { id: 'up', a: 'entry', side: 'z0', b: 'stairs', at: -0.38, w: 3.04, h: 3, look: 'open' },
   { id: 'top', a: 'hall', side: 'z0', b: 'stairs', at: -0.38, w: 3.04, h: 2.9, look: 'open' },
   { id: 'bend', a: 'hall', side: 'x0', b: 'corridor', at: 12.46, w: 1.5, h: 2.9, look: 'open' },
   { id: 'den', a: 'corridor', side: 'x0', b: 'den', at: 12.5, w: 1.3, h: 2.15, look: 'white' },
-  { id: 'craft', a: 'hall', side: 'x1', b: 'craft', at: 9.35, w: 1.3, h: 2.2, look: 'white' },
+  { id: 'craft', a: 'hall', side: 'x1', b: 'craft', at: 9.47, w: 1.55, h: 2.35, look: 'white' },
   { id: 'sleep', a: 'hall', side: 'x1', b: 'bedroom', at: 12.5, w: 1.3, h: 2.2, look: 'white' },
   { id: 'dress', a: 'bedroom', side: 'z1', b: 'dress', at: 2.05, w: 1.3, h: 2.5, look: 'wide' },
   { id: 'bath', a: 'dress', side: 'z1', b: 'bath', at: 2.05, w: 1.3, h: 2.2, look: 'white' },
@@ -112,7 +112,7 @@ export const NOOKS = [
 /** the closed room: nothing in it, never seen. Its corner is what the hallway turns round. For drawings of the plan */
 export const CLOSED = { x: [-4.6, -2.06], z: [5.2, 11.55] };
 /** the short wall between the top of the stairs and the corridor: from, to */
-export const SCREEN = { x: [0.3, 1.14], z: [11.29, 11.45] };
+export const SCREEN = { x: [0.56, 1.14], z: [11.29, 11.45] };
 export const STAIR = {
   mid: [-0.45, -0.35], // the wall between the two flights
   back: 6.25, // edge of the landing

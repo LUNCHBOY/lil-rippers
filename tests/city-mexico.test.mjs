@@ -6,8 +6,8 @@ import { runLine } from '../game/js/rip/cities/kit/line.js';
 import { simOf } from '../game/js/rip/roam/sim.js';
 import { LINES, ROUND } from '../game/js/rip/cities/mexico/lines.js';
 import { SIGNS } from '../game/js/rip/cities/mexico/signs.js';
-import { Hop, TRIPS, LAST, ROW, SOLE, BOX, middle } from '../game/js/rip/cities/mexico/hop.js';
-import { RUN } from '../game/js/rip/cities/mexico/plan.js';
+import { Hop, SECS, TARGET, TRIPS, LAST, ROW, SOLE, BOX, middle } from '../game/js/rip/cities/mexico/hop.js';
+import { RUN, SHARDS } from '../game/js/rip/cities/mexico/plan.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
     show: process.env.SHOW,
@@ -37,7 +37,10 @@ console.log(
     let i = 0;
     for (const [x, y, z] of r.path) if (i < RUN.gates.length && Math.hypot(x - RUN.gates[i][0], z - RUN.gates[i][2]) < RUN.gates[i][3] && Math.abs(y - RUN.gates[i][1]) < 1.4) i++; // prettier-ignore
     console.log('round the park', w, r.t.toFixed(1), 's of', RUN.secs, r.ok || '', 'gates', i);
-    assert(!r.ok && i === RUN.gates.length && r.t < RUN.secs * 0.6, 'round the park');
+    assert(!r.ok && i === RUN.gates.length && r.t < RUN.secs * 0.8 && r.t > RUN.secs * 0.68, 'round the park');
+    const market = runLine(simOf(place, phys, { person: w }), LINES['through the market to the mural tile']),
+      [a, b, c] = SHARDS[2];
+    assert.ok(!market.ok && market.path.some(([x, y, z]) => Math.hypot(x - a, y - b, z - c) < 0.8), 'reach the market tile and return');
   }
 }
 // ---- hopscotch: whoever lets go when the foot is in the row gets there and back and there. Whoever lets go blindly does not
@@ -48,7 +51,7 @@ console.log(
     for (let n = 7; t < 45 && !h.over; t += 1 / 60) {
       h.press(true);
       h.step(1 / 60);
-      if (h.foot !== null && (sure ? Math.abs(h.foot - h.next) < 0.15 : (n = (n * 16807) % 2147483647) % 40 === 0))
+      if (h.foot !== null && (sure ? Math.abs(h.foot - middle(h.next)) < 0.05 : (n = (n * 16807) % 2147483647) % 40 === 0))
         h.press(false);
     }
     return { t, h };
@@ -68,10 +71,10 @@ console.log(
     b.h.miss,
     'misses',
   );
-  assert(a.h.over && !a.h.miss && a.t < 30 && a.h.trip === TRIPS.length);
+  assert(a.h.won && !a.h.miss && a.t < SECS && a.h.trip === TRIPS.length && a.h.centered >= TARGET);
   assert(!b.h.over);
 }
-// what one sees is what counts: let go at any moment, on every row of every trip. Where the chalk foot touches the colour as it is drawn, one is in
+// The whole chalk foot must fit between the yellow lines.
 let some = 0;
 for (let trip = 0; trip < TRIPS.length; trip++)
   for (let at = -1; at <= LAST; at++)
@@ -83,7 +86,7 @@ for (let trip = 0; trip < TRIPS.length; trip++)
       for (let t = 0; t < hold; t += 1 / 60) h.step(1 / 60);
       const n = h.next,
         deep = n === LAST || n < 0 ? 0.34 : BOX, // metres, as secrets.js scales it
-        seen = Math.abs(h.foot - middle(n)) * ROW < deep / 2 + SOLE;
+        seen = Math.abs(h.foot - middle(n)) * ROW < deep / 2 - SOLE;
       h.press(false);
       assert.equal(h.fly.ok, seen, `trip ${trip}, row ${at}, let go after ${hold.toFixed(2)} s`);
       some += seen;

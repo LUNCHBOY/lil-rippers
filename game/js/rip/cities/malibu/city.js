@@ -12,6 +12,7 @@ import './camp.js';
 import './cars.js';
 import './corners.js';
 import './crowd.js';
+import './east.js';
 import './far.js';
 import './ground.js';
 import './hidden.js';

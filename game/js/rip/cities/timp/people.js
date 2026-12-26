@@ -352,6 +352,6 @@ export const FOLK = {
     'timp-otis': [['Eleven strokes, that whole ridge.'], ['You can see my house. Nearly.'], ['Did you sign the book?']],
     'timp-ines': [['My grandparents stood right here.'], ['I will not swim in that. Brr.']],
     'timp-hazel': [['Listen. That was one drop.'], ['The twigs grow as they please.'], ['It has a heart, this mountain.'], ['The lake is up there, past the swing.']],
-    'timp-sam': [['Nine times down the snow!'], ['Sit down and do not brake!'], ['My trousers are frozen.']],
+    'timp-sam': [['Nine times down the snow!'], ['Seven gates unlock the leaf trail!'], ['My trousers are frozen.']],
   },
 };

@@ -19,7 +19,7 @@ export function thick(out) {
     out.hardBox([(x0 + x1) / 2, y + 2.9, (z0 + z1) / 2], [x1 - x0, 5.8, z1 - z0], { s: 'reed' }),
   );
   // stalks from the water up, close together at the edge: tapered, crooked, darker the deeper they stand
-  for (let x = -44; x < 5; x += 0.5)
+  for (let x = -76; x < 5; x += 0.5)
     for (let z = -27; z < 27; z += 0.5) {
       const h = reedAt(x + 0.25, z + 0.25);
       if (!h) continue;

@@ -1,11 +1,11 @@
 // The six things hidden on the river. Where they are stands in plan.js, HIDDEN, so that a test without a page can try them out.
 import { HIDDEN, STONE } from './plan.js';
-import { landAt } from './ground.js';
+import { landAt, WATER, shoreE, shoreW, FLOATS, GAP } from './ground.js';
 import { C } from './look.js';
 import { toyBoat } from './village.js';
 import { shoot } from './photo.js';
 import { HUE, dice, lantern } from '../kit/draw.js';
-const { sin, cos, PI, max, min, hypot } = Math,
+const { sin, cos, PI, max, min, abs, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o });
 export function hidden(L, { H, F }) {
@@ -13,7 +13,14 @@ export function hidden(L, { H, F }) {
   // among the nests of the weavers. They have a lot to say about it
   L.climb('cuando.tree', { ...Q['cuando.tree'], act: () => L.play('weavers', Q['cuando.tree'].at, 14, 1) });
   // the narrow way: bows of papyrus with a lantern, as they stand there for whoever comes home late
-  L.course('cuando.reeds', { ...Q['cuando.reeds'], words: 'Through the reeds', ride: F.list[0].ride.id, draw: gate });
+  const race = L.course('cuando.reeds', {
+    ...Q['cuando.reeds'], words: 'Race to Angola', ride: F.first.id, draw: gate,
+    tips: ['Thread all 8 arches to Angola', 'Follow the channel through the reeds',
+      'Turn right out of the reeds', 'Cut against the current', 'Steer left past the island',
+      'Bend left around the sandbar', 'Turn right towards the village', 'Last arch · head for the beach'],
+    available: () => F.list.find((b) => !b.ride.by && !b.ride.on)?.ride,
+  });
+  crossing(L, race);
   L.game('cuando.photo', { ...Q['cuando.photo'], words: 'Take the camera', start: shoot(L, H) });
   // five kinds of feet. A small flag stands where you have read one
   const flags = [];
@@ -68,10 +75,96 @@ export function hidden(L, { H, F }) {
     toy.rotation.set(0.22 * sin(trip * 5) * up, 0.9 + a, 0.2 * sin(trip * 4.1) * up);
   });
 }
+// The untimed crossing works in both directions. Cut a straighter line or aim for
+// the swift water between the floats. Each pair only gives one push per crossing.
+function floats(out) {
+  for (const side of [-1, 1]) {
+    const z = side * GAP;
+    out.lathe([0, -0.16, z], [[0.08, 0], [0.23, 0.16], [0.2, 0.31], [0.09, 0.4]], W(C.sun, { seg: 10 }));
+    out.lathe([0, 0.08, z], [[0.228, 0], [0.218, 0.06]], W(C.coral, { seg: 10 }));
+    out.rod([0, 0.19, z], [0, 1.63, z], 0.04, W(C.pole2, { seg: 5 }));
+    out.poly([[0, 1.65, z], [0.12, 1.36, z + 0.84 * side], [0, 1.04, z]], { m: 'glow', c: C.sun, s: null, two: 1 });
+    out.lathe([0, 0.78, z], [[0.06, 0], [0.06, 0.18]], W(C.cream, { seg: 6 }));
+  }
+}
+function crossing(L, race) {
+  const kit = L.secrets,
+    pairs = FLOATS.map(([x, z]) => kit.thing(floats, 0, [x, WATER, z])),
+    close = () => {
+      panel?.close();
+      panel = active = null;
+      for (const pair of pairs) if (pair) pair.visible = false;
+    };
+  let active, panel, toWest, used, count, oldX, notice, device, warning;
+  close();
+  kit.list.push({
+    leave() {
+      close();
+      warning?.close();
+      warning = null;
+    },
+    step(dt, me, screen) {
+      const ride = kit.rides.get(me.ride);
+      const wading = !ride && !screen.parts.hold && me.y < WATER - 0.18 &&
+        min(shoreE(me.z) - me.x, me.x - shoreW(me.z)) > 2.3;
+      if (wading && !warning) warning = kit.tally({
+        title: 'Strong current', goal: me.x < -29 ? 'Take a boat at the village beach' : 'Take a boat at the jetty',
+      });
+      if (warning && !wading) warning.close(), warning = null;
+      if (!ride?.on || ride.seat || screen.parts.hold) {
+        if (active) close();
+        return;
+      }
+      const s = ride.s;
+      if (ride !== active || (!panel && s.x > -50)) {
+        active = ride;
+        toWest = s.x > -29;
+        oldX = s.x;
+        used = count = notice = 0;
+        device = '';
+        // Finishing the race puts you right at the village. Let the result stay
+        // up and the ordinary disembark prompt take over.
+        if (ride === race.ride && race.i === race.gates.length && s.x < -50) {
+          race.ride = null;
+          return;
+        }
+        panel = kit.tally({ title: toWest ? 'To Angola' : 'To Zambia', goal: 'Pass between gold flags for a boost' });
+        for (const pair of pairs) if (pair) pair.visible = true;
+      }
+      if (!panel) return;
+      const input = screen.parts.hands.device;
+      if (device !== input) {
+        device = input;
+        panel.controls(input === 'touch' ? 'Drag up to paddle · Turn to steer' :
+          input === 'pad' ? 'Left stick to paddle and steer' : 'W to paddle · A / D to steer · S to back up');
+      }
+      for (let i = 0; i < FLOATS.length; i++) {
+        const [x, z] = FLOATS[i], pair = pairs[i];
+        if (used & (1 << i)) continue;
+        if (pair) pair.position.y = WATER + 0.04 * sin(kit.t * 3 + i);
+        if ((oldX - x) * (s.x - x) > 0 || abs(s.z - z) > GAP || (toWest ? s.vx >= 0 : s.vx <= 0)) continue;
+        used |= 1 << i;
+        if (pair) pair.visible = false;
+        s.boost = 3.4;
+        kit.sound('gate', { n: ++count });
+        kit.moment.small([s.x, WATER + 0.55, s.z]);
+      }
+      oldX = s.x;
+      const distance = Math.max(0, Math.round(toWest ? s.x - shoreW(s.z) : shoreE(s.z) - s.x));
+      panel.score(distance + ' m');
+      if (s.jam > 0.4 || s.bump > 0.45) notice = 1.6;
+      else notice -= dt;
+      panel.goal(distance < 5 ? 'Reach the shallows and step ashore' :
+        notice > 0 ? 'Back up and steer around the shallows' :
+        s.boost > 0 ? 'Swift water · ' + count + ' / ' + FLOATS.length + ' boosts' :
+        count === FLOATS.length ? 'All boosts! Head for the landing' : 'Steer between gold flags for a boost');
+    },
+  });
+}
 /** two bundles of papyrus bent together over the water, a ribbon round each, a lantern where they meet */
 export function gate(out, i) {
   const c = [C.coral, C.sun, C.teal][i % 3],
-    w = 1.42,
+    w = 1.95,
     P = [[w, -0.75], [w * 0.99, 0.7], [w * 0.86, 1.6], [w * 0.52, 2.25], [0, 2.52]]; // prettier-ignore
   for (const s of [-1, 1]) {
     for (let k = 0; k < P.length - 1; k++) for (const [d, col] of [[-0.035, C.reed3], [0.035, C.reed]]) out.rod([s * P[k][0], P[k][1], d], [s * P[k + 1][0], P[k + 1][1], d * 0.7], 0.05 - k * 0.006, W(col, { r2: 0.044 - k * 0.006, seg: 6 })); // prettier-ignore

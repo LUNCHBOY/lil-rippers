@@ -3,7 +3,7 @@
 //              . deco .                 the ice cream shop in the round corner house, a street on either side of it
 //       verde            libros         the green house with the flower stand; the bookshop
 //    jugos                    |
-//  patio =arch=    O          | café    O the round park: the bowl, and the water in a ring round it
+//  patio =arch=    O          | café    O the round park: the bowl, and the water in a ring round it. West beyond the patio lies the market.
 //    papel                    |
 //       azul             pan            the bakery
 //         tortillas   peluquería
@@ -51,13 +51,14 @@ export const BASIN = { x: -20.9, z: -2.9 };
 export const KILN = { x: -2.35, z: -27.85, yaw: 0.75, yard: { x0: -4.6, x1: 4.4, z0: -29.7, z1: -25.56 } };
 /** Xóchitl Ibarra among her flowers: where she stands and looks, her hand cart, her bicycle */
 export const FLOWERS = { x: -2.1, z: 11.05, yaw: 0.9, cart: { x: -2.95, z: 12.42, yaw: 1.45 }, bike: { x: -3.05, z: 9.95, yaw: 0.55 } }; // prettier-ignore
+export const MARKET = { west: -48, east: -22.25, north: -11, south: 11, terrace: 2.4 };
 /** the picture of tiles under the arch: its lower left corner. And where five of its tiles lie: x, y, z, how they are turned */
 export const WALL = { x: -12.96, y: 0.92, z: -0.947, yaw: 0 };
-export const SHARDS = [[-6.25, 0.705, -24.4, 0.6], [-2.8, 3.425, -12.6, 1.1], [-12.95, 4.005, 4.25, 0.3], [0.7, 2.555, 19.8, -0.5], [-7.2, 2.305, -6.55, 0.9]]; // prettier-ignore
+export const SHARDS = [[-6.25, 0.705, -24.4, 0.6], [-2.8, 3.425, -12.6, 1.1], [-45.7, MARKET.terrace + 0.012, 0, 0.3], [0.7, 2.555, 19.8, -0.5], [-7.2, 2.305, -6.55, 0.9]]; // prettier-ignore
 /** once round the square without the street: where one starts, and the gates: x, y, z, how near, which way one runs, how wide */
 export const RUN = {
   from: [0.9, 0, 15.7, -1.834],
-  secs: 26,
+  secs: 16.5, // a clean run takes 12–13 seconds, with time for one recovery
   gates: [
     [-3.85, 2.3, 14.0, 1.3, PI],
     [-6.3, 4.1, 10.2, 1.3, -2.36],
@@ -131,6 +132,9 @@ export const STANDS = [
   S('street-west', 'idle', -7.6, 1.9, PI / 2),
   G.stand('street-east', 'lean', 'ne', 1.05, 0.42),
   S('hopscotch', 'practise', 1.6, 13.4, PI),
+  S('market-flowers', 'look', -29, -4, PI),
+  S('market-fruit', 'look', -35, 4, 0),
+  S('market-music', 'idle', -39.3, 0.8, PI / 2),
   S('patio-sweep', 'sweep', -17.6, 1.2, -PI / 2),
   S('roof-look', 'roof', -11.75, 0.2, PI / 2, 3.5),
   S('roof-plants', 'roof', -12.6, -3.6, PI / 2, 3.5),
@@ -160,15 +164,20 @@ const P = [
   [-18.6, -1.4], [-18.9, 1.5], // 33, 34 the courtyard
   [-4.7, -11.6], [-4.7, -14.8], [3.3, -11.0], [4.7, -14.8], // 35 to 38 the two streets
   [-4.8, -19.8], [-3.2, -22.9], [3.2, -22.6], [4.6, -19.8], [0.2, -22.0], // 39 to 43 the lane behind
+  [-20.2, -0.3], [-25.7, -0.3], [-29, -0.3], [-29, -3.2], [-35, -3.2], [-40, -3.2], // 44 to 49 north market aisle
+  [-41.5, 0], [-40, 3.2], [-35, 3.2], [-29, 3.2], // 50 to 53 south aisle
 ]; // prettier-ignore
 export const PATHS = paths(P, [
   [0, 1], [1, 2], [2, 3], [3, 4], [4, 8], [8, 5], [5, 9], [9, 6], [6, 10], [10, 7], [7, 11], [11, 4], [5, 12], [6, 13], [7, 14], [12, 15],
   [15, 17], [17, 16], [16, 29], [29, 2], [2, 28], [28, 27], [27, 26], [26, 25], [25, 14], [25, 24], [24, 23], [23, 22], [22, 21], [21, 13],
   [21, 20], [20, 19], [19, 18], [18, 15], [15, 30], [30, 31], [31, 32], [32, 33], [32, 34], [33, 34], [20, 35], [35, 36], [22, 37], [37, 38],
   [36, 39], [39, 40], [40, 43], [43, 41], [41, 42], [42, 38],
+  [32, 44], [44, 45], [45, 46], [46, 47], [47, 48], [48, 49], [49, 50], [50, 51], [51, 52], [52, 53], [53, 46],
 ]); // prettier-ignore
 export const EDGE = [
-  [-4.7, 20.1], [-4.7, 12.7], [-5.3, 13.0], [-8.05, 14.95], [-11.35, 11.65], [-7.95, 8.25], [-11.25, 5.0], [-15.2, 4.95], [-15.2, 4.05], [-22.25, 4.05], [-22.25, -4.85], [-15.15, -4.85], [-15.15, -6.9], [-15.7, -7.3], [-9.72, -13.3], [-6.3, -9.95],
+  [-4.7, 20.1], [-4.7, 12.7], [-5.3, 13.0], [-8.05, 14.95], [-11.35, 11.65], [-7.95, 8.25], [-11.25, 5.0], [-15.2, 4.95], [-15.2, 4.05],
+  [MARKET.east, 4.05], [MARKET.east, MARKET.south], [MARKET.west, MARKET.south], [MARKET.west, MARKET.north], [MARKET.east, MARKET.north],
+  [MARKET.east, -4.85], [-15.15, -4.85], [-15.15, -6.9], [-15.7, -7.3], [-9.72, -13.3], [-6.3, -9.95],
   [-6.85, -17.6], [-6.95, -25.25], [-4.6, -25.25], [-4.6, -29.7], [4.4, -29.7], [4.4, -25.25], [6.95, -25.25], [6.85, -17.6], [6.3, -9.95], [11.25, -5.0], [11.25, 4.95], [4.7, 11.55], [4.7, 20.1],
 ]; // prettier-ignore
-export const BOX = { min: [-23, 0, -30], max: [16.5, 11, 23] };
+export const BOX = { min: [-49, 0, -30], max: [16.5, 11, 23] };

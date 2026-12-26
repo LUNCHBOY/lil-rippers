@@ -1,5 +1,5 @@
 // The six secrets of the beach, the sealion and Marisol, each done once with real keys (W, S, Shift, Space, Q, E).
-// Every line says ok or NOT.   ONLY=early,tower,run,wave,button,nothing,scales,shell,cave,hide,lord   Pictures: s-<what>.jpg
+// Every line says ok or NOT.   ONLY=early,tower,run,wave,button,nothing,east,scales,shell,cave,hide,lord   Pictures: s-<what>.jpg
 // Set here, not played: where one stands before each, and in `lord` the journal and how the battle ends.
 export default async ({ page, shot, wait, log }) => {
   const only = (process.env.ONLY || 'early,tower,run,wave,button,nothing,scales,shell,cave,hide,lord').split(','),
@@ -94,7 +94,7 @@ export default async ({ page, shot, wait, log }) => {
       const ride = (secs) => page.eval(async (secs) => {
         const s = M.game();
         await M.run(secs, () => {
-          const q = s.list.find((q) => !q.done && s.t > q.t && s.where(q) - s.u < 7), want = !q ? 0.48 : q.high ? 0.3 : 0.66, d = want - s.h; // prettier-ignore
+          const q = s.list.find((q) => !q.done && s.t > q.t && s.where(q) - s.u < 7), want = !q ? 0.48 : q.high ? 0.23 : 0.74, d = want - s.h - 0.08 * s.vh; // prettier-ignore
           M.key('KeyW', d > 0.05), M.key('KeyS', d < -0.05);
           return rip.place.secrets.store.has('malibu.wave');
         });
@@ -116,7 +116,7 @@ export default async ({ page, shot, wait, log }) => {
         const [x, , z] = M.H.BOARD.at;
         M.put(x + 0.5, 0, z + 0.6, -2.5), await M.run(0.6), await M.tap('KeyE'), await M.run(0.5);
         const s = M.game();
-        await M.run(24, () => { const q = s.list.find((q) => !q.done && s.t > q.t && s.where(q) - s.u < 7); M.key('KeyE', s.h < (!q ? 0.48 : q.high ? 0.3 : 0.62)); return s.fell || s.t >= 21.9; });
+        await M.run(24, () => { const q = s.list.find((q) => !q.done && s.t > q.t && s.where(q) - s.u < 7); M.key('KeyE', s.h + 0.08 * s.vh < (!q ? 0.48 : q.high ? 0.23 : 0.74)); return s.fell || s.t >= 21.9; });
         M.up(), await M.run(3);
         return [s.t.toFixed(1), s.fell, s.past, !!rip.screen.parts.hold];
       }); // prettier-ignore
@@ -154,6 +154,29 @@ export default async ({ page, shot, wait, log }) => {
       await shot('s-wave-fell');
       const q = await page.eval(async () => { await M.run(2); const again = !FELL[1].fell; await M.tap('Escape'), await M.run(0.6); return [again, !rip.screen?.me?.pose]; }); // prettier-ignore
       ok('fell in and again', r < 21 && q[0] && q[1], r.toFixed(1) + ' s ' + JSON.stringify(q));
+    },
+    async east() {
+      await page.eval(async () => {
+        const [x, z, y] = M.Y.LINES['East Point, over and under'].from;
+        M.put(x, y, z, Math.PI / 2);
+        await M.run(0.4);
+      });
+      await shot('east-bridge');
+      const ascent = await page.eval(async () => {
+        const l = M.Y.LINES['East Point, over and under'];
+        return M.go(l.from, l.go.slice(0, 4), 10);
+      });
+      await page.run(0.21);
+      await shot('east-crest');
+      const descent = await page.eval(async () => {
+        const { me } = rip.screen, l = M.Y.LINES['East Point, over and under'];
+        return M.go([me.x, me.z, me.y], l.go.slice(4), 12);
+      });
+      await page.run(0.3);
+      await shot('east-shell');
+      await page.eval(async () => { await M.tap('KeyE'); await M.run(0.4); });
+      const glass = await page.eval(() => rip.place.secrets.store.bits('malibu.scales'));
+      ok('east', ascent.startsWith('there') && descent.startsWith('there') && (glass & 4) && await has('malibu.shell'), [ascent, descent, glass].join(' · '));
     },
     async scales() {
       const r = await page.eval(async () => {

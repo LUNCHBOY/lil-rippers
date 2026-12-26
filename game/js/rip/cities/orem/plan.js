@@ -224,7 +224,7 @@ export const STANDS = [
   Q('window-row', 'idle', 18.6, -24.9, 0),
   Q('coins-look', 'look', 6.9, -16.35, 0),
   Q('doors-idle', 'idle', 1.6, 12.6, PI),
-  G.stand('bears-look', 'look', 'bears', 0.6, 1.05, { turn: PI }),
+  G.stand('bears-look', 'look', 'bears', -1.97, 1.05, { turn: PI }),
   G.stand('camp-look', 'look', 'camp', -0.8, 1.05, { turn: PI }),
   G.stand('kites-look', 'look', 'kites', 0.2, 1.1, { turn: PI }),
   G.stand('photo-look', 'look', 'photo', -0.3, 1.1, { turn: PI }),

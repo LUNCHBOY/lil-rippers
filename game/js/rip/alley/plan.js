@@ -7,7 +7,7 @@
 //        | W6 |                       | E5  |
 //        | W5 |   the upper lane      |     |
 //        | W4 |                       | HALL (cup)       z  -8.8
-//   garden    wall  notice board            |
+//   dyers’ yard, garden, wall  notice board            |
 //             wall       THE YARD    tree   KURA         the public bowl at 6.8, -3.4
 //        TOP SHELF       .                  |
 //          (turned)  \      NOODLES | stairs, deck       z   2.2
@@ -108,7 +108,7 @@ export const STANDS = [
   F('cakes-queue', 'queue', 'cakes', 0.35, 1.0, { turn: PI }),
   F('house-door', 'idle', 'house', -1.2, 0.55),
   S('board', 'look', 3.6, -6.1, -PI / 2),
-  S('wall-lean', 'lean', 2.78, -2.2, PI / 2),
+  S('wall-lean', 'lean', 2.93, -3.1, PI / 2),
   F('hall-left', 'idle', 'hall', -2.4, 0.8),
   F('hall-right', 'idle', 'hall', 2.3, 0.8),
   F('kura-lean', 'lean', 'kura', 2.6, 0.4),
@@ -155,6 +155,8 @@ const P = [
   [6.6, -19.4],
   [1.4, -19.35],
   [2.2, 2.9], // 26 before Top Shelf
+  [1.1, -9.45], [-4.6, -9.45], [-9.6, -8.6], [-9.9, -3.9], // under the lanterns
+  [-10, 2], [-10.4, 7.8], [-8.4, 10.25], // 33 by the bicycles
 ];
 export const PATHS = {
   points: P.map(([x, z]) => [x, 0, z]),
@@ -162,31 +164,51 @@ export const PATHS = {
     [0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4], [3, 5], [4, 6], [5, 6], [5, 7], [6, 7], [7, 8], [8, 9], [8, 26], [9, 26], [9, 10], [9, 11],
     [10, 11], [11, 12], [12, 13], [10, 14], [14, 15], [15, 16], [16, 17], [15, 18], [16, 18], [18, 19], [18, 20], [19, 20], [19, 21], [20, 22],
     [21, 22], [21, 23], [22, 23], [23, 24], [23, 25],
+    [18, 27], [27, 28], [28, 29], [29, 30], [30, 31], [31, 32], [32, 33],
   ], // prettier-ignore
 };
 // What is hidden: the numbers that secrets.js gives to the kit, and tests/alley.test.mjs tries out (roam/secrets/check.js says what way and line are)
+// Past the stone basin, up two delivery crates and across the drying lofts.
+const DRYING = [[-13.5, -8.8], [[-13.5, -7.1, 0.92], [-13.5, -5.85, 1.8], [-13.5, -3.5, 2.7], [-13.5, -1.42, 2.7], [-13.5, 2, 3.35], [-13.45, 3.35, 3.35]]]; // prettier-ignore
 const CRATE = [2.75, 16.0, 0.8],
   STEPS = [[11.9, 0.6], [[11.95, 1.7, 0], [8.95, 1.72, 2.7], [8.9, 3.2, 2.9], [11.5, 4.9, 2.9]]]; // prettier-ignore
 export const HIDDEN = {
   // the ridge of the house on the right. From the crate over the fish cakes: one jump at its gable and you hang on the roof's edge
   'alley.roof': { at: [4.5, 6.2, 9.9], r: 1.1, way: { from: [1.6, 0, 16.9], go: [[2.2, 16.4, 0, 'jump'], [...CRATE, 'jump'], [2.9, 14.6, 2.95], [3.7, 13.9, 3.4, 'jump'], [3.75, 11, 5.6], [4.5, 9.9, 6.2]] } }, // prettier-ignore
   // over the fish cakes, the long house and the noodles to the deck, down through the yard, along the wall past the cat, up to the bath house
+  // Chase the cats along the awnings, over the wall into their garden and
+  // up the lantern maker's delivery crate. Finish across the lane on the shed.
   'alley.run': {
-    from: [1.6, 0, 16.9, 2.25],
-    secs: 15,
-    gates: [[2.9, 2.95, 14.3, 1.2, 0.3], [2.1, 3.1, 8.9, 1.2, 0], [5.6, 2.8, 5.0, 1.2, 1.05], [5.3, 0, 0.45, 1.4, -2.2], [2.28, 1.88, -2.9, 1.2, 0], [2.28, 1.88, -7.2, 1.2, 0], [4.0, 0, -14.7, 1.4, 0], [3.9, 0, -18.6, 1.5, 0]],
-    line: { by: ['MANTLE'], go: [[2.2, 16.4, 0, 'jump'], [...CRATE, 'jump'], [2.9, 14.4, 2.95], [2.3, 12.4, 3.0], [2.1, 8.4, 3.1, 'hop'], [3.0, 6.6, 2.8], [5.6, 5.0, 2.8], [7.2, 3.4, 2.9], [6.6, 1.6, null], [5.2, 0.5, 0], [3.5, -0.7, 0, 'jump'], [2.28, -3.1, 1.95], [2.28, -5, 1.95], [2.28, -7.4, 1.95], [3.5, -9.6, 0], [4.0, -13, 0], [3.9, -18.6, 0]] },
-  }, // prettier-ignore
+    from: [1.6, 0, 16.9, 2.45],
+    secs: 12.5,
+    gates: [
+      [2.9, 2.95, 14.3, 1.2, 0.3], [2.1, 3.1, 8.9, 1.15, 0], [5.6, 2.8, 5.0, 1.2, 1.05],
+      [7.45, 2.9, 3.45, 1.1, 0], [5.3, 0, -0.25, 1.3, -2.2], [2.28, 1.95, -2.6, 1.05, 0],
+      [0.6, 0, -7.3, 1.05, 0], [2.28, 0, -9.42, 0.92, 1.57], [4.2, 0, -12.2, 1.2, 0],
+      [5.35, 2.85, -16, 1.15, 0], [1.55, 2.94, -17.8, 1.1, 1.57],
+    ],
+    line: {
+      by: ['MANTLE', 'ROLL', 'MANTLE'],
+      go: [
+        [2.2, 16.4, 0, 'jump'], [...CRATE, 'jump'], [2.9, 14.4, 2.95], [2.3, 12.4, 3.0],
+        [2.1, 8.4, 3.1, 'hop'], [3.0, 6.6, 2.8], [5.6, 5.0, 2.8], [7.6, 3.6, 2.9],
+        [6.9, 1.6, null], [5.4, -0.4, 0], [3.8, -0.65, 0, 'jump'], [2.28, -1.4, 1.95],
+        [2.28, -3.65, 1.95], [0.65, -6.4, null], [0.55, -8.7, 0], [1.7, -9.5, 0], [3.5, -9.5, 0],
+        [4.8, -12.45, 0, 'jump'], [5.45, -13.85, 1.12, 'jump.10'], [5.45, -15.65, 2.95],
+        [5.35, -17.0, 2.95, 'jump'], [2.6, -17.8, null], [1.4, -17.8, 3.0],
+      ],
+    },
+  },
   // the tub before the lattice house. at: where one squats, yaw: looking at the tub, which is 0.55 m ahead
   'alley.yoyo': { at: [2.63, 0, -12.35], yaw: PI, r: 1.1, tub: [2.63, 0, -12.9] },
-  // where a ball stops when it rolls: behind a crate, in the bamboo, by the tree, behind a pole. And one that somebody carried up
-  'alley.caps': { at: [[-1.72, 0, 17.9], [-3.2, 0, 10.6], [11.85, 0, -2.45], [11.55, 2.9, 5.05], [7.45, 0, -18.85]], r: 0.95, ways: { 3: STEPS } }, // prettier-ignore
+  // Three by the street and two carried up high, on opposite sides of the lane.
+  'alley.caps': { at: [[-1.72, 0, 17.9], [-13.45, 3.35, 3.35], [11.85, 0, -2.45], [11.55, 2.9, 5.05], [7.45, 0, -18.85]], r: 0.95, ways: { 1: DRYING, 3: STEPS } }, // prettier-ignore
   'alley.fish': { at: [-0.95, 0, -8.35], r: 1.2 },
   'alley.shrine': { at: [-0.28, 0, -19.55], r: 1.3 },
 };
 /** the edge of the place, over the roofs: nobody gets past it. Corners from above */
 export const EDGE = [
-  [-7.4, 20.8], [-7.4, -2.2], [-4.7, -2.2], [-4.7, -8.9], [-1.7, -8.9], [-1.7, -21.6], [13, -21.6], [13, 1.9], [12.5, 1.9], [12.5, 6.5],
+  [-7.4, 20.8], [-7.4, 10.98], [-16.03, 10.98], [-16.03, -10.89], [-1.7, -10.89], [-1.7, -21.6], [13, -21.6], [13, 1.9], [12.5, 1.9], [12.5, 6.5],
   [6.7, 6.5], [6.7, 20.8],
 ]; // prettier-ignore
 export { dice, round };

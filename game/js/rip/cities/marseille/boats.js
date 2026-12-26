@@ -403,25 +403,27 @@ export function raft(out) {
   out.in(x, 0, z, 0, (o) => {
     o.span([-w / 2, y - 0.14, -d / 2], [w / 2, y, d / 2], { m: 'wall', c: C.wood, cap: tone(C.wood, -0.2), s: 'deck' });
     planks(o, -w / 2, -d / 2, w / 2, d / 2, y, '#cfa67e');
+    // A second float lashed to the right of the net. Its yellow end gives
+    // a clear takeoff towards the next boat and a way back out of the water.
+    const edge = -d / 2, end = edge - 1.4;
+    o.span([0.45, y - 0.14, end], [2.8, y, edge], { m: 'wall', c: C.wood, s: 'deck' });
+    planks(o, 0.45, end, 2.8, edge, y, '#cfa67e', 1);
+    for (const s of [0.8, 2.4]) {
+      o.rod([s, y - 0.4, end + 0.25], [s, y - 0.4, edge - 0.12], 0.26, W('#3f8fd0', { seg: 10 }));
+      o.box([s, y + 0.012, end + 0.12], [0.64, 0.02, 0.2], W('#ffca37'));
+    }
+    // Move the drying net to the left end so the jump is visible on landing.
+    o.in(-0.75, 0, 0, 0, (net) => {
+      for (const s of [-1, 1])
+        net.rod([s * 0.95, y, -0.7], [s * 0.95, y + 1.5, -0.7], 0.045, { m: 'prop', c: C.wood2, s: 'mast', seg: 7 });
+      net.rod([-1.1, y + 1.48, -0.7], [1.1, y + 1.48, -0.7], 0.035, W(C.wood2, { m: 'prop', seg: 7 }));
+      cloth(net, [[-0.9, y + 0.35, -0.55], [0.8, y + 0.45, -0.52], [0.85, y + 1.5, -0.7], [-0.95, y + 1.5, -0.7]], '#3aa79c', { amp: 0.1, n: [6, 3], ph: 1 });
+      for (let i = 0; i < 6; i++)
+        net.ball([-0.88 + i * 0.32, y + 0.36 + (i % 2) * 0.05, -0.5], 0.06, W('#ffc53a', { m: 'prop', seg: 7, rings: 5 }));
+    });
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) o.lathe([a * (w / 2 - 0.4), SEA - 0.4, b * (d / 2 - 0.3)], [[0.24, 0], [0.26, 0.1], [0.26, 0.42], [0, 0.42]], W('#3f8fd0', { m: 'prop', seg: 10 })); // prettier-ignore
     o.hardBox([0, (y + BED) / 2, 0], [w - 1, y - BED, 0.6], { s: 'wood' });
-    for (const s of [-1, 1])
-      o.rod([s * 1.35, y, -0.7], [s * 1.35, y + 1.5, -0.7], 0.045, { m: 'prop', c: C.wood2, s: 'mast', seg: 7 });
-    o.rod([-1.5, y + 1.48, -0.7], [1.5, y + 1.48, -0.7], 0.035, W(C.wood2, { m: 'prop', seg: 7 }));
-    cloth(
-      o,
-      [
-        [-1.25, y + 0.35, -0.55],
-        [0.5, y + 0.45, -0.52],
-        [0.55, y + 1.5, -0.7],
-        [-1.3, y + 1.5, -0.7],
-      ],
-      '#3aa79c',
-      { amp: 0.1, n: [6, 3], ph: 1 },
-    );
-    for (let i = 0; i < 6; i++)
-      o.ball([-1.2 + i * 0.33, y + 0.36 + (i % 2) * 0.05, -0.5], 0.06, W('#ffc53a', { m: 'prop', seg: 7, rings: 5 }));
-    crate(o, 1.2, 0.35, 0.6, 0.45, 0.5, { y, c: '#4f9fd0' });
+    crate(o, -1.52, 0.35, 0.6, 0.45, 0.5, { y, c: '#4f9fd0' });
   });
 }
 /** a rope of floats as big as a pony from the fort to the fish hall. Beyond it is the sea */

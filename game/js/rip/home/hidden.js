@@ -19,7 +19,7 @@ export const HIGH = { at: [5.42, F + 1.115, 5.46], cap: [5.75, F + 2.02, 5.5] };
 /** a night light in the corner behind the loft: nobody looks there. h: above the floor */
 export const MOON = { at: [-4.2, 0.78, 14.3], touch: [-3.85, 0.8, 14.45] };
 /** the basket, the socks beside it and where one stands to throw */
-export const SOCK = { basket: [3.02, F, 20.42], r: 0.21, h: 0.26, socks: [2.62, F, 20.5], from: [2.2, F, 18.8], eye: [0.68, F + 1.6, 18.86], look: [2.5, F + 0.95, 19.62] }; // prettier-ignore
+export const SOCK = { basket: [3.02, F, 20.42], r: 0.21, h: 0.26, socks: [2.62, F, 20.5], from: [2.25, F, 18.8], eye: [1.86, F + 2.55, 18.65], look: [2.25, F + 0.45, 20.18] }; // prettier-ignore
 const KNIT = [
   ['#d9483a', '#fff3dc'],
   ['#2f6fb0', '#f2c14e'],
@@ -100,114 +100,107 @@ export function stars(o) {
   for (const [z, y, r, a] of [[0.25, 0.42, 0.06, 0.3], [0.66, 0.6, 0.05, 0.8], [0.24, 1.25, 0.06, 0.1], [1.43, 0.12, 0.05, 0.5], [1.44, 0.58, 0.062, 0.2], [2.18, 0.5, 0.05, 0.7]]) star((u, v) => [WALL - 0.018, y + v, z + u], r, a, z % 0.5 > 0.25 ? '#ffe08a' : '#fff6d8'); // prettier-ignore
 }
 // ---------- the sock game
-const G = 6.5, // a sock falls softly
-  NEAR = 0.75, // metres the weakest throw flies, and what the strongest adds
-  MORE = 2.0,
-  AIR = 0.75, // seconds until it would lie on the floor
-  BIT = 1 / 240, // seconds, always the same: the basket knows before what the sock will do
-  BACK = 0.5, // how much of its speed the wall gives back
-  WIN = 3, // socks in the basket that make it
-  ALL = 8; // socks there are
-/** one step of a sock in the air: 'in' when it falls through the opening of the basket, 'out' when it lies on the floor. What one sees is what counts:
- *  nothing is decided before, and no sock goes through the side of the basket. q: the Toss, for its measures */
-const fall = (f, q, dt) => {
-  const was = f.x,
-    front = q.dist - q.wide;
-  f.vy -= G * dt;
-  f.x += f.vx * dt;
-  f.y += f.vy * dt;
-  if (f.x > q.dist + q.wall && f.vx > 0) (f.x = q.dist + q.wall), (f.vx *= -BACK); // off the wall behind the basket
-  if (f.y < q.rim && f.vy < 0 && abs(f.x - q.dist) < q.wide && (f.y - f.vy * dt >= q.rim || abs(was - q.dist) < q.wide)) return 'in';
-  if (f.y < q.rim && was <= front && f.x > front) (f.x = front), (f.vx = 0); // against its side
-  if (f.y < q.rim && was >= q.dist + q.wide && f.x < q.dist + q.wide) (f.x = q.dist + q.wide), (f.vx = 0);
-  return f.y < 0.05 ? 'out' : '';
-};
-/** one throw after the other: say press(true / false), step(dt), read wind, sock, inside, left */
+// A moving hamper. x measures distance down the mat, z is right on screen.
+// Every throw crosses rim height at its aimed point, regardless of avatar height.
+// Only the basket's position at that instant counts. A late roll underneath a miss can't rescue it.
+const GRAVITY = 7.8,
+  ARM = 0.16, // seconds between the button and the thrower's hand opening
+  WEIGHTS = [0, 1, -1, 0, -1, 1, 0, -1];
+export const WIN = 6, ALL = WEIGHTS.length;
 export class Toss {
-  constructor({ dist = 1.8, high = 0.8, wall = 0.42, rim = SOCK.h, wide = 0.3 } = {}) {
-    Object.assign(this, { dist, high, wall, rim, wide });
-    this.late = 0.02;
-    this.hand = [0.2, high]; // where the last one left the hand
-    this.left = ALL;
-    this.inside = 0;
-    this.wind = 0; // how far the arm is back, 0..1
-    this.t = 0;
-    this.held = false;
-    this.fly = null; // { x, y, vx, vy, t, in, end }: x metres from the feet towards the basket
-    this.over = 0;
+  constructor({ dist = SOCK.basket[2] - SOCK.from[2], rim = SOCK.h + 0.075, wide = SOCK.r - 0.04 } = {}) {
+    Object.assign(this, { dist, rim, wide, left: ALL, inside: 0, phase: 0, side: 0, t: 0,
+      wind: 0, held: false, fly: null, over: false, hand: [0.25, 0.92, 0.24] });
   }
-  /** the arm swings a little faster with every sock that is in */
+  get weight() {
+    return WEIGHTS[ALL - this.left] || 0;
+  }
   get pace() {
-    return 0.62 + 0.06 * this.inside;
+    return 0.79 + 0.035 * (ALL - this.left) - 0.17 * this.weight;
   }
-  /** where a throw that goes now would come down */
   get aim() {
-    return NEAR + MORE * this.wind;
+    return 0.79 + (1.42 - this.weight * 0.15) * this.wind;
   }
-  /** a sock that goes now ends in the basket: it is thrown in the mind, by the same rule */
-  get good() {
-    return this.held && this.wind >= 0.06 && this.ends(this.aim) === 'in';
+  get air() {
+    return 0.63 - this.weight * 0.09;
   }
-  ends(to) {
-    const f = this.launch({}, ...this.hand, to);
-    let r = '';
-    for (let i = 0; i < 480 && !r; i++) r = fall(f, this, BIT);
-    return r;
+  get speed() {
+    return 1.22 + (ALL - this.left - (this.fly ? 1 : 0)) * 0.135;
   }
-  launch(f, x, y, to) {
-    return Object.assign(f, { x, y, vx: (to - x) / AIR, vy: (0.05 - y + 0.5 * G * AIR * AIR) / AIR });
+  get basket() {
+    return -0.77 * cos(this.phase);
   }
-  /** true: a sock is let go */
+  steer(mx, dt) {
+    if (!this.fly) this.side = max(-0.83, min(0.83, this.side + mx * dt * 1.65));
+  }
   press(on) {
-    if (on && !this.held && !this.fly && this.left > 0) (this.held = true), (this.t = 0);
-    else if (!on && this.held) {
-      this.held = false;
-      // a tap is not a throw
-      if (this.wind < 0.06) return (this.wind = 0), false;
+    if (this.fly || this.over || this.held === on) return false;
+    this.held = on;
+    if (on) this.t = 0;
+    else {
+      if (this.wind < 0.06) return false;
+      this.fly = { to: this.aim, side: this.side, air: this.air, t: -ARM, end: 0, in: false };
       this.left--;
-      this.to = this.aim;
       this.wind = 0;
-      this.fly = { x: 0.2, y: this.high, vx: 0, vy: 0, t: -0.16, in: false, end: 0 };
       return true;
     }
     return false;
   }
-  /** where the hand is when the sock leaves it */
-  go(x, y) {
+  // Same parabola for the guide and the released sock. The guide stops at the rim.
+  point(f, t, from, to, side, air) {
+    const k = t / air;
+    f.x = from[0] + (to - from[0]) * k;
+    f.y = from[1] + (this.rim - from[1]) * k + 0.5 * GRAVITY * t * (air - t);
+    f.z = from[2] + (side - from[2]) * k;
+    return f;
+  }
+  go(x, y, z) {
     const f = this.fly;
     if (!f || f.gone) return;
     f.gone = true;
     f.t = 0;
-    this.hand = [x, y];
-    this.launch(f, x, y, this.to);
+    this.hand = [x, y, z];
+    this.point(f, 0, this.hand, f.to, f.side, f.air);
   }
   step(dt) {
+    this.phase += dt * this.speed;
     if (this.held) {
       this.t += dt * this.pace;
-      const u = this.t % 2;
-      this.wind = u < 1 ? u : 2 - u;
+      this.wind = 1 - abs((this.t % 2) - 1);
     }
     const f = this.fly;
     if (!f) return '';
-    f.t += dt;
-    // the hand says when it lets go. If it says nothing, it goes all the same
-    if (!f.gone) return f.t > this.late && this.go(0.2, this.high), '';
     if (f.end) {
-      f.end += dt;
-      if (f.end > 0.42) this.fly = null;
-      if (!this.fly && !this.left) this.over = 1;
+      if ((f.end += dt) > 0.41) {
+        this.fly = null;
+        this.over = !this.left;
+      }
       return '';
     }
-    let r = '';
-    for (f.rest = (f.rest || 0) + dt; f.rest >= BIT && !r; f.rest -= BIT) r = fall(f, this, BIT);
-    if (!r) return '';
-    f.y = r === 'in' ? this.rim - 0.06 : 0.05;
-    f.end = 1e-3;
-    if ((f.in = r === 'in')) this.inside++;
-    return r;
+    f.t += dt;
+    if (!f.gone) {
+      if (f.t >= 0.04) this.go(...this.hand);
+      return '';
+    }
+    this.point(f, f.t, this.hand, f.to, f.side, f.air);
+    if (f.t < f.air) return '';
+    if (!f.miss) {
+      const x = f.to - this.dist,
+        z = f.side + 0.77 * cos(this.phase - (f.t - f.air) * this.speed);
+      if (hypot(x, z) <= this.wide) {
+        this.inside++;
+        f.end = 0.001;
+        f.in = true;
+        return 'in';
+      }
+      f.miss = abs(x) > abs(z) ? x < 0 ? 'Short' : 'Long' : z < 0 ? 'Wide left' : 'Wide right';
+    }
+    if (f.y > 0.05) return '';
+    f.y = 0.05;
+    f.end = 0.001;
+    return 'out';
   }
 }
-export { WIN, ALL };
 // ---------- the four of them
 const live = (life, room, name) => life.get(room, name);
 export function hide(life, L) {
@@ -240,111 +233,105 @@ export function hide(life, L) {
 function play(life, api) {
   const [bx, by, bz] = SOCK.basket,
     [ax, , az] = SOCK.from,
-    dist = hypot(bx - ax, bz - az),
-    yaw = atan2(bx - ax, bz - az),
-    ux = sin(yaw),
-    uz = cos(yaw),
-    toss = new Toss({ dist }),
+    toss = new Toss(),
+    replay = api.kit.store.has('home.sock'),
+    target = replay ? 7 : WIN,
+    arc = life.arc(api.root, ax, by, az),
     socks = life.socks(ALL),
     pile = live(life, 'bath', 'socks'),
-    spin = { a: 0 };
-  let n = 0, // the sock that is in the hand or in the air
-    hop = 0,
-    perk = 0,
-    pose = null;
-  const hand = () => {
+    basket = live(life, 'bath', 'laundry'),
+    made = [],
+    finish = () => api.done(toss.inside >= target, toss.inside, `${toss.inside} in · ${ALL - toss.left} throws`);
+  let n = 0, hop = 0, pose, late = false;
+  function hand() {
     const s = socks[n];
-    if (!s) return;
     s.visible = true;
-    s.scale.setScalar(1);
-    if (pose) pose.with.thing = s; // it lies in the hand until that lets go
-    // or, without an arm that throws, it hangs beside the hip and goes back the longer one holds
-    const k = -0.05 - 0.32 * toss.wind;
-    if (!pose) s.position.set(ax + ux * k - uz * 0.27, by + 0.66 + 0.1 * toss.wind, az + uz * k + ux * 0.27);
-    s.rotation.set(-1.1 - toss.wind * 0.9, yaw, 0, 'YXZ');
-  };
-  /** it slides to its place on top of the others in the basket. k 1: there it is */
-  const rest = (s, k) => {
-    const i = toss.inside,
-      a = i * 2.4,
-      { position: p, rotation: r } = s;
-    p.set(p.x + (bx + cos(a) * 0.085 - p.x) * k, p.y + (by + SOCK.h + 0.015 + 0.012 * i - p.y) * k, p.z + (bz + sin(a) * 0.085 - p.z) * k); // prettier-ignore
-    r.set(-1.45, a, 0.2 * sin(i), 'YXZ');
+    s.scale.setScalar(1 + toss.weight * 0.16);
+    if (pose) pose.with.thing = s;
+    else s.position.set(ax - 0.27, by + 0.66 + 0.1 * toss.wind, az - 0.05 - 0.32 * toss.wind);
+    s.rotation.set(-1.1 - toss.wind * 0.9, 0, 0, 'YXZ');
+  }
+  // Already scored socks ride with the basket.
+  const rest = (s, i) => {
+    const a = i * 2.4;
+    s.position.set(ax - toss.basket + cos(a) * 0.085, by + toss.rim + 0.03 + 0.012 * i, bz + sin(a) * 0.085);
+    s.rotation.set(-1.45, a, 0.2 * sin(i), 'YXZ');
   };
   life.toss = toss;
-  life.place(ax, by, az, yaw);
+  life.place(ax, by, az, 0);
   if (pile) pile.visible = false;
   pose = api.pose('toss', { with: { wind: 0, thing: null } });
   if (pose) {
-    toss.late = 0.2;
     pose.on = (what, v) => {
       if (what !== 'go') return;
-      toss.go((v.x - ax) * ux + (v.z - az) * uz, v.y - by);
-      // from here on the hand holds the next one (hidden until its turn), or it would take back the one that flies. After the last: nothing
+      toss.go(v.z - az, v.y - by, ax - v.x);
       pose.with.thing = socks[n + 1] || life.none;
       pose.with.empty = !socks[n + 1];
     };
   }
-  // from the side of the throwing arm, over the chest of drawers: the person left, the basket right, the way of the sock between them
-  api.camera(SOCK.eye, SOCK.look, 58, 0.6);
-  api.say('Hold, then let go');
-  api.score(0);
+  api.camera(SOCK.eye, SOCK.look, 55, 0.6);
+  api.goal(`Sink ${target} of ${ALL} · Lead the basket`, 'Ring shows where the sock lands');
+  api.move('Aim left / right', 'A / D');
+  api.say('Hold for power');
+  api.score(0, '0/' + target);
+  api.time(28, () => { late = true; if (!toss.fly) finish(); });
   hand();
   return {
     toss,
     step(dt) {
-      const h = api.hands,
-        was = toss.fly;
-      if (h.hit) toss.press(true);
+      if (api.over) return;
+      const h = api.hands, was = toss.fly;
+      dt = min(dt, 0.05);
+      toss.steer(h.mx, dt);
+      if (!was && !toss.held && (h.hit || (h.held && toss.left < ALL))) {
+        toss.press(true);
+        api.note(`${toss.left} left · ${toss.weight > 0 ? 'Heavy · fast flight' : toss.weight < 0 ? 'Light · floats longer' : 'Regular sock'}`);
+      }
       if ((h.let || !h.held) && toss.press(false)) {
         api.say(null);
         pose?.let();
         life.say('swish', [ax, by + 1, az]);
       }
-      const what = toss.step(min(dt, 0.05)),
-        f = toss.fly,
-        s = socks[n];
+      const what = toss.step(dt), f = toss.fly, s = socks[n];
       if (pose) pose.with.wind = toss.wind;
-      if (f && s) {
-        if (f.gone) {
-          if (f.end && f.in) rest(s, 1 - exp(-14 * dt));
-          else {
-            spin.a += dt * (f.end ? 0 : 9);
-            s.position.set(ax + ux * f.x, by + f.y, az + uz * f.x);
-            s.rotation.set(f.end ? -1.5 : -1.4 + spin.a, yaw + 0.3 * n, f.end ? 1.45 : 0, 'YXZ');
-          }
-        }
+      if (f?.gone && !f.in) {
+        s.position.set(ax - f.z, by + f.y, az + f.x);
+        s.rotation.set(f.end ? -1.5 : -1.4 + f.t * 9, 0.3 * n, f.end ? 1.45 : 0, 'YXZ');
       }
       if (what === 'in') {
         hop = 1;
-        life.say('plop', [bx, by, bz]);
-        api.score(toss.inside);
-      } else if (what === 'out') life.say('flop', [bx, by, bz]);
-      if (was && !toss.fly) {
-        if (was.in && s) rest(s, 1);
-        n++;
-        spin.a = 0;
-        if (!toss.over) hand();
-      } else if (!f) hand();
-      // the basket stretches as long as a sock would land in it: that is when one lets go
-      perk += ((toss.good ? 1 : 0) - perk) * (1 - exp(-22 * dt));
+        made.push(s);
+        life.say('plop', [ax - toss.basket, by, bz]);
+        api.score(toss.inside, toss.inside + '/' + target);
+        api.note(`In! · ${toss.left} left`);
+      } else if (what === 'out') {
+        life.say('flop', [s.position.x, by, s.position.z]);
+        api.note(`${f.miss} · ${toss.left} left`);
+      }
+      if (was && !f) n++;
+      if (!f && (late || toss.over || (!replay && toss.inside >= target) || toss.inside + toss.left < target)) return finish();
+      if (!f) {
+        hand();
+        api.say(toss.held ? 'Release to throw' : 'Hold for power');
+      }
+      made.forEach(rest);
       hop = max(0, hop - dt * 2.4);
-      const g = live(life, 'bath', 'laundry');
-      if (g) {
-        const k = 0.16 * perk + 0.2 * sin(hop * 10) * hop;
-        g.scale.set(1 - k * 0.35, 1 + k, 1 - k * 0.35);
+      if (basket) {
+        const k = 0.18 * sin(hop * 10) * hop;
+        basket.position.set(ax - toss.basket, by + 0.075, bz);
+        basket.scale.set(1 - k * 0.35, 1 + k, 1 - k * 0.35);
       }
-      if (toss.over) {
-        toss.over = 0;
-        api.done(toss.inside >= WIN, toss.inside);
-      }
+      arc(toss);
     },
     end() {
+      arc.dispose();
       if (pose) pose.on = null;
       for (const s of socks) s.visible = false;
       if (pile) pile.visible = true;
-      const g = live(life, 'bath', 'laundry');
-      if (g) g.scale.set(1, 1, 1);
+      if (basket) {
+        basket.position.set(bx, by, bz);
+        basket.scale.set(1, 1, 1);
+      }
     },
   };
 }

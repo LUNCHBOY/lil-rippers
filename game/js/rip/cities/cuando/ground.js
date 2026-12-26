@@ -8,11 +8,14 @@ export const WATER = -0.45,
   DEPTH = 0.72;
 /** where the banks meet the water, x at z: Zambia's in the east, Angola's in the west */
 export const shoreE = (z) => -1.5 + 0.9 * sin(z * 0.21 + 0.6) + 0.45 * sin(z * 0.47),
-  shoreW = (z) => -25 + sin(z * 0.17 + 2) + 0.5 * sin(z * 0.41 + 1);
+  shoreW = (z) => -57 + sin(z * 0.17 + 2) + 0.5 * sin(z * 0.41 + 1);
 /** sandbanks: [x, z, half length, half width, how high its back is] */
 export const BARS = [
-  [-12.4, -16.6, 9.6, 3.3, -0.22],
-  [-14.6, 5.0, 3.1, 1.7, -0.27],
+  [-15, -16.6, 6.6, 3.3, -0.22],
+  [-14.6, 2.6, 3.1, 1.7, -0.27],
+  [-32.7, -7.4, 4.8, 2.1, -0.22],
+  [-44.2, 3.1, 3.4, 1.8, -0.29],
+  [-39.0, 13.6, 2.7, 2.0, -0.25],
   [-21.6, -9.4, 1.9, 1.3, -0.33],
 ];
 export function landAt(x, z) {
@@ -29,15 +32,23 @@ export function landAt(x, z) {
 }
 /** how much water stands there, 0 on land */
 export const deepAt = (x, z) => max(0, WATER - landAt(x, z));
+// Swift water between pairs of flags on the central, untimed route.
+export const FLOATS = [[-12.6, -1.1], [-23.6, -2.8], [-34.6, -0.6], [-45.8, -3.7]];
+export const GAP = 1.65;
 // ---- reeds: a grid of half metres. 0 open, else how tall they stand
 const K = 0.5,
-  X0 = -44,
+  X0 = -76,
   Z0 = -27,
-  NX = 98,
+  NX = 162,
   NZ = 110;
 /** the narrow way through the papyrus in the south, and how wide it is */
-export const WAY = [[-6.4, 9.6], [-6.2, 13.2], [-7.6, 16.4], [-10.6, 18.4], [-14.0, 17.4], [-15.4, 14.6], [-17.6, 13.4], [-20.0, 14.6], [-21.0, 12.4], [-19.8, 9.6]]; // prettier-ignore
-const WIDE = 1.55,
+// The lanterns describe a full crossing. First bend through the reeds, then carve
+// around the sandbars and line up with the village beach.
+export const WAY = [
+  [-4.4, 9.3], [-10.2, 12.6], [-16.8, 16], [-23.4, 13.8],
+  [-29.2, 8.1], [-35.7, 5.8], [-42.2, 8.7], [-48.6, 6.1], [-53, 1.8],
+];
+const WIDE = 3.6,
   toWay = (x, z) => {
     let d = 99;
     for (let i = 0; i < WAY.length - 1; i++) {
@@ -53,15 +64,17 @@ const TUFTS = [
   [-3.4, -3.3, 0.9, 1.0, 1.8],
   [-2.6, 6.9, 0.8, 0.9, 1.5],
   [-3.2, -8.9, 0.8, 0.9, 1.7],
-  [-24.2, -7.0, 1.0, 1.9, 1.8],
-  [-24.0, 7.8, 1.2, 2.3, 2.1],
-  [-24.6, -12.6, 0.8, 0.8, 1.5],
-  [-11.7, 5.4, 0.7, 0.9, 1.6],
+  [-56.2, -7.0, 1.0, 1.9, 1.8],
+  [-56, 7.8, 1.2, 2.3, 2.1],
+  [-56.6, -12.6, 0.8, 0.8, 1.5],
+  [-31.9, -7.3, 2.9, 1.2, 1.7],
+  [-43.7, 3.2, 1.8, 1.1, 1.5],
+  [-14.2, 2.5, 1.8, 1.0, 1.6],
   [-0.3, 12.3, 0.7, 0.8, 1.6],
   [-0.9, 19.6, 1.8, 1.4, 1.9],
   // the tall grass in both corners of the north: elephants come out of it
   [3.0, -21.9, 4.2, 1.3, 2.5],
-  [-33.0, -20.3, 8.2, 1.9, 2.4],
+  [-65, -20.3, 8.2, 1.9, 2.4],
 ];
 let grid;
 function sow() {
@@ -76,7 +89,7 @@ function sow() {
         w = shoreW(z);
       let h = 0;
       if (x < e + 0.9 && x > w - 0.9) {
-        // the south: closed but for the narrow way. The north: closed behind the ford
+        // the south: closed but for the narrow way. The north: closed beyond the elephants
         if (z > 11.7 + 0.5 * n && toWay(x, z) > WIDE + 0.25 * n) h = 2.35 + 0.35 * n;
         if (z < -20.6 + 0.35 * n) h = 2.5 + 0.35 * n;
       }
@@ -153,12 +166,12 @@ export function bed(out, x0, x1, z0, z1) {
 /** what one sees of it, out to the horizon: painted by land.js, which takes the place of the material called 'land' */
 export function sheet(out) {
   const far = [36, 44, 58, 80, 115, 170, 260, 420, 700],
-    X = far.map((v) => -v - 16).reverse(),
+    X = far.map((v) => -v - 48).reverse(),
     Z = far.map((v) => -v + 8).reverse(),
     g = out.mesh({ m: 'land' });
-  for (let x = -46; x <= -27.9; x += 3) X.push(x);
-  for (let x = -27.4; x <= -18; x += 0.55) X.push(x);
-  for (let x = -17.2; x <= -8; x += 0.9) X.push(x);
+  for (let x = -78; x <= -59.9; x += 3) X.push(x);
+  for (let x = -59.4; x <= -50; x += 0.55) X.push(x);
+  for (let x = -49.2; x <= -8; x += 0.9) X.push(x);
   for (let x = -7.2; x <= 3; x += 0.55) X.push(x);
   for (let x = 4; x <= 31; x += 3) X.push(x);
   X.push(...far);

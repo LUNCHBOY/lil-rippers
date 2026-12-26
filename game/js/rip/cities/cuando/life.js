@@ -2,6 +2,7 @@
 import { THREE } from '../../../render.js';
 import { afloat } from './boats.js';
 import { wild } from './herd.js';
+import { football } from './football.js';
 import { hidden } from './secrets.js';
 import { flame } from './camp.js';
 import { FIRE, G } from './plan.js';
@@ -70,16 +71,16 @@ export function life(L, W0) {
   L.hear(
     [
       ...[-14, -7, 0, 7, 13].map((z, i, all) => ({ kind: 'lap', wait: [0.7, 1.4], at: [-2.4, WATER, z], to: [-2.4, WATER, all[i + 1] ?? z], r: 9, vol: 0.8 })), // prettier-ignore
-      ...[-9, 0, 8].map((z, i, all) => ({ kind: 'lap', wait: [0.8, 1.6], at: [-24, WATER, z], to: [-24, WATER, all[i + 1] ?? z], r: 9, vol: 0.8 })), // prettier-ignore
+      ...[-9, 0, 8].map((z, i, all) => ({ kind: 'lap', wait: [0.8, 1.6], at: [-56, WATER, z], to: [-56, WATER, all[i + 1] ?? z], r: 9, vol: 0.8 })), // prettier-ignore
       { kind: 'weavers', at: [-2.4, 5.6, -9.0], r: 15 },
       { kind: 'weavers', at: [-3.4, 5.4, -8.2], r: 13 },
       { kind: 'doves', at: [18.9, 5, 3.2], r: 20 },
-      { kind: 'doves', at: [-31.6, 4, 1.4], r: 20 },
+      { kind: 'doves', at: [-63.6, 4, 1.4], r: 20 },
       { kind: 'crackle', at: [FIRE.x, 0.3, FIRE.z], r: 8 },
       { kind: 'crackle', at: G.at('kitchen', -1.6, -1, 0.8), r: 7 },
       { kind: 'reeds', at: [-9, 1, 14.5], r: 15 },
       { kind: 'reeds', at: [-3, 1, -21], r: 15 },
-      ...[[24, -14], [23, 12], [6, 20], [-38, -8], [-36, 12]].map(([x, z]) => ({ kind: 'insects', at: [x, 0.3, z], r: 11 })), // prettier-ignore
+      ...[[24, -14], [23, 12], [6, 20], [-70, -8], [-68, 12]].map(([x, z]) => ({ kind: 'insects', at: [x, 0.3, z], r: 11 })), // prettier-ignore
       { kind: 'cups', at: G.at('canteen', 0, -0.5, 1.1), r: 8 },
     ],
     MAKE,
@@ -212,30 +213,7 @@ function hands(L, H) {
     1.5,
     () => ((g.act = 'watch'), (g.t = 2.5), L.play('bleat', [g.hx, 0.8, g.hz], 14, 1)),
   );
-  const goal = [-36.6, -11.6],
-    spot = [-33.7, 0.13, -11.2],
-    ball = L.put((out) => { out.ball([0, 0, 0], 0.13, W('#fff3dc', { seg: 12, rings: 8 })); for (let i = 0; i < 6; i++) { const a = i * 1.05, y = i % 2 ? 0.06 : -0.06; out.ball([cos(a) * 0.098, y, sin(a) * 0.098], 0.045, W(i % 2 ? HUE.cobalt : C.red, { seg: 6, rings: 4 })); } }, spot), // prettier-ignore
-    b = { t: 9, side: 1 };
-  L.touch('ball', 'Shoot', [spot[0], 0.3, spot[2]], 1.3, () => {
-    if (b.t < 2.4) return;
-    ((b.t = 0), (b.side = -b.side));
-    L.play('kick', spot, 14, 1);
-  });
-  L.each((dt) => {
-    if (b.t > 2.4) return;
-    const old = b.t;
-    b.t += dt;
-    const k = min(1, b.t / 0.62),
-      to = [goal[0] - 0.55, 0.13, goal[1] + b.side * 0.72];
-    if (old < 0.62 && b.t >= 0.62) L.play('goal', [goal[0], 1, goal[1]], 22, 0.8);
-    if (b.t < 1.5)
-      ball.position.set(spot[0] + (to[0] - spot[0]) * k, 0.13 + 1.25 * sin(k * PI) * (1 - 0.3 * k), spot[2] + (to[2] - spot[2]) * k); // prettier-ignore
-    else {
-      const q = min(1, (b.t - 1.5) / 0.9); // and rolls back to where the next one stands
-      ball.position.set(to[0] + (spot[0] - to[0]) * q, 0.13, to[2] + (spot[2] - to[2]) * q);
-    }
-    ball.rotation.z += dt * (b.t < 1.5 ? 12 * exp(-b.t * 1.5) : -9);
-  });
+  football(L);
 }
 /** guinea fowl between the tents, bee-eaters at the old tree, cranes far up */
 function birds(L) {

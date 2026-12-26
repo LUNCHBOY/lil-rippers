@@ -7,8 +7,9 @@ import { check, solid } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/leshan/map.js';
 import { LINES } from '../game/js/rip/cities/leshan/lines.js';
 import { SIGNS } from '../game/js/rip/cities/leshan/signs.js';
-import { Y } from '../game/js/rip/cities/leshan/plan.js';
+import { Y, RUN, TURN, laneZ } from '../game/js/rip/cities/leshan/plan.js';
 import { Pour, CUPS, WON, SECS } from '../game/js/rip/cities/leshan/pour.js';
+import { dice } from '../game/js/map/shape.js';
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
     show: process.env.SHOW,
@@ -34,7 +35,7 @@ const MOUTH = 0.066 * 1.55, // drawn: house.js cup(), and K in tea.js
 let inside = 0;
 for (let i = 0; i < CUPS.length; i++)
   for (let v = 0.31; v < 1; v += 0.004) {
-    const g = new Pour();
+    const g = new Pour(5, () => 0);
     Object.assign(g, { i, v, w: 0, wait: 0 });
     g.step(1 / 60, false);
     if (!g.runs) continue;
@@ -44,8 +45,8 @@ for (let i = 0; i < CUPS.length; i++)
   }
 assert.ok(inside > 100, 'every cup can be hit');
 /** somebody who watches where the tea lands and how quickly that moves, sees it late by so many seconds, and thinks so far ahead */
-const pours = (late, ahead) => {
-  const g = new Pour(),
+const pours = (late, ahead, seed = 74) => {
+  const g = new Pour(CUPS.length, dice(seed)),
     seen = [];
   for (let t = 0; t < SECS && !g.over; t += 1 / 60) {
     seen.push(g.lands - g.cup);
@@ -55,9 +56,13 @@ const pours = (late, ahead) => {
   }
   return g.full;
 };
-const poured = [0.15, 0.2, 0.25].flatMap((late) => [0.3, 0.45, 0.6].map((ahead) => pours(late, ahead)));
-console.log('full cups of 5, seen .15, .2, .25 s late:', poured.join(' '));
-assert.ok(poured.every((n) => n >= WON), 'an ordinary hand wins the pour');
+const poured = [0.15, 0.2].flatMap((late) => [0.3, 0.45].map((ahead) => pours(late, ahead)));
+console.log('full cups of 5, seen .15 and .2 s late:', poured.join(' '));
+assert.ok(poured.every((n) => n >= WON), 'leading the cup should win the pour');
+for (let n = 1; n <= 100; n++) {
+  assert.ok(pours(0.15, 0, n * 51261) < WON, 'chasing the stream spills too much');
+  assert.ok(pours(0.15, 0.35, n * 51261) >= WON, 'anticipating the changing cup still works');
+}
 // ---- the great Buddha can be climbed: three ways (the lines 'up the Buddha' above, each with three bodies), and no fall from it is a bad one
 const { place, phys } = solid(CITY),
   F = Y.f + 1.1, // on the ground before it
@@ -72,6 +77,33 @@ const body = (x, y, z, person = 'p01') => {
   },
   steer = (sim, yaw, on, b = 0) => sim.step([pack({ b, mx: 0, mz: on, yaw, pitch: 0 })]),
   down = (p) => p.y < F || p.y > Y.t - 0.3 && (p.z < -15.4 || Math.abs(p.x) > 12.2); // the ground before it, or the terraces beside its head
+// Hold the camera still. Test a full sprint and a player following the route at jogging pace.
+for (const who of ['p01', 'p04', 'p09']) for (const sprint of [true, false]) {
+  const [x, y, z, yaw] = RUN.from, [sim, p] = body(x, y, z, who);
+  let i = 0, elapsed = 0;
+  const move = (mx, mz, stop) => {
+    while (elapsed < RUN.secs && !stop()) {
+      sim.step([pack({ b: sprint ? BTN.SPRINT : 0, mx, mz, yaw, pitch: 0 })]);
+      elapsed += TICK;
+      const g = RUN.gates[i];
+      if (g && Math.hypot(p.x - g[0], p.z - g[2]) < g[3] && Math.abs(p.y - g[1]) < 1.7) i++;
+    }
+  };
+  for (let k = TURN.n - 1; k >= 0; k--) {
+    move(0, -1, () => p.z >= laneZ(k) - 0.27);
+    move(k % 2 ? -1 : 1, 0, () => k % 2 ? p.x <= TURN.xb + 1 : p.x >= TURN.xa - 1);
+  }
+  move(0, -1, () => p.z >= 11.2);
+  // The last turns reverse on the flat. Following the old straight finish misses three arches.
+  for (const [dx, dz, stop] of [[1, -1, -12.6], [1, 1, -8], [1, -1, -4.1], [1, 1, -1.1]])
+    move(dx, dz, () => p.x >= stop);
+  console.log('Nine Turns', who, sprint ? 'sprint' : 'jog', elapsed.toFixed(2), i);
+  if (!sprint) {
+    assert.ok(i < RUN.gates.length, 'jogging the same route must miss the clock');
+    continue;
+  }
+  assert.equal(i, RUN.gates.length, who + ' should finish Nine Turns with the directional keys and sprint');
+}
 const good = new Set(), // places from which it is known
   cell = (...v) => v.map((q) => Math.round(q)).join();
 /** from here one gets away again: some way one runs, now and then jumping, at most to the back, to a side and then to the front, leads to the ground or to the terraces */

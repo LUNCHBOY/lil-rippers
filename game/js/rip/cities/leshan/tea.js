@@ -1,10 +1,10 @@
 // A long pour: tea out of a spout as long as an arm, into five open cups, one after the other. Hold and the pot tips, the stream flies further; let
-// go and it falls short. Each cup stands somewhere else on the table, the last two are pushed along while you pour. A cup counts when it is full to
+// go and it falls short. Each cup glides back and forth at a different pace. A cup counts when it is full to
 // the rim. Whoever spills too much of one gets the next. The numbers without a page are in pour.js, tests/city-leshan.test.mjs pours a few rounds.
 import { THREE } from '../../../render.js';
 import { POUR } from './plan.js';
 import { cup as cupOf } from './house.js';
-import { Pour, CUPS, SECS, WON } from './pour.js';
+import { Pour, CUPS, SECS, WON, SPILL } from './pour.js';
 import { has } from '../../fx/bank.js';
 const { min, max, sin, cos, PI, exp } = Math;
 const N = 14,
@@ -45,8 +45,23 @@ const disc = (r, c, o = 1) => {
   },
   K = 1.55, // the cups of the game are a little larger, so that one sees the tea rise
   TIP = new THREE.Vector3();
+// Two painted bands around the saucer. The inner one fills with the cup, the outer
+// one shows the spill allowance being used up, even when the puddle fades.
+function band(root, r, color) {
+  const g = new THREE.RingGeometry(r, r + 0.018, 60, 1, -PI / 2).rotateX(-PI / 2),
+    m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color }));
+  root.add(m);
+  m.visible = false;
+  m.set = (x, y, z, amount) => {
+    m.visible = amount > 0;
+    m.position.set(x, y + 0.01, z);
+    g.setDrawRange(0, 6 * Math.round(60 * min(1, amount)));
+  };
+  return m;
+}
 export function tea(L, api) {
-  const F = new Pour(),
+  const replay = api.kit.store.has('leshan.tea'),
+    F = new Pour(replay ? CUPS.length : WON),
     { root, screen } = api,
     [cx, cy, cz] = POUR.cup,
     [px, py, pz] = POUR.at,
@@ -65,43 +80,59 @@ export function tea(L, api) {
     pool = root.add(disc(0.09, '#c98a3e', 0.75)).children.at(-1),
     ring = root.add(disc(0.035, '#ffe2a6')).children.at(-1),
     run = root.add(thread()).children.at(-1),
+    fill = band(root, 0.125, '#7cf5cd'),
+    spill = band(root, 0.146, '#ff735d'),
     pose = api.pose('longpour', { with: { tip: 0 } });
   root.userData.game = { pour: F };
   let wet = 0,
     quiet = 0,
     jet = null,
-    at = 0;
+    at = 0,
+    free = false;
   pool.visible = ring.visible = run.visible = false;
   screen.body.put(px, py, pz, POUR.yaw);
   // she comes over and watches the spout
   screen.folk?.stage?.('leshan-riplord', { x: cx + 1.15, y: py, z: cz - 0.75, yaw: -PI / 2 - 0.35 }, 'watch');
   api.camera([cx - 0.42, cy + 1.12, cz + 1.95], [cx - 0.5, cy + 0.16, cz], 44);
+  const finish = () => {
+    if (F.full < WON) api.note('Short taps keep the stream steady');
+    const missed = api.left > 0 ? 'Too much spilled' : 'Time’s up';
+    api.done(F.full >= WON, F.full, F.full < WON ? missed : F.full === CUPS.length ? 'A perfect pour!' : 'Tea is served!');
+  };
+  api.goal(`Fill ${WON} of ${CUPS.length} moving cups`, 'Lead the cup · Red ring = spills');
+  api.say('Hold to pour farther');
   api.score(0);
-  api.say('Hold to pour');
-  api.time(SECS, () => api.done(F.full >= WON, F.full));
+  api.time(SECS, finish);
   return {
     pour: F,
     step(dt) {
       dt = min(dt, 0.05);
-      const what = api.over ? '' : F.step(dt, api.hands.held);
+      if (!api.hands.held) free = true;
+      const last = at, what = api.over ? '' : F.step(dt, free && api.hands.held);
       if (api.over) F.v = max(0, F.v - dt * 2), (F.runs = false);
       if (pose?.with) pose.with.tip = F.v;
-      if (F.runs) api.say(null);
+      if (F.wait > 0 && F.i > 0) api.note(F.done[F.i - 1] ? 'Full cup!' : 'Spilled · no misses left');
+      else if (F.runs || F.i) api.note(`Cup ${F.i + 1}/5 · ${Math.ceil(100 * F.lost / SPILL)}% spill used`);
+      api.say(F.runs ? 'Tap to steer the stream' : 'Hold to pour farther');
       // the cups: the one that counts stands on the table, the full ones at its edge
-      at += (F.cup - at) * (1 - exp(-dt * 12));
+      // Ease in only between cups. While pouring, the visible rim and scoring use
+      // the very same centre, even when the cup changes direction.
+      at = F.wait > 0 ? at + (F.cup - at) * (1 - exp(-dt * 12)) : F.cup;
+      fill.set(cx + at, cy, cz, F.fill);
+      spill.set(cx + at, cy, cz, F.lost / SPILL);
       for (let i = 0; i < cups.length; i++) {
         const g = cups[i],
           now = i === F.i;
         g.visible = i < F.i ? F.done[i] : now && !F.over;
         if (now) g.position.set(cx + at, cy + max(0, F.wait) * 0.3, cz);
-        else if (g.visible) g.position.lerp(TIP.set(cx + 0.28 - (i % 3) * 0.24, cy, cz - 0.26 - 0.0 * i), 1 - exp(-dt * 7));
+        else if (g.visible) g.position.lerp(TIP.set(cx + 0.24 - (i % 3) * 0.24, cy, cz + (i < 3 ? -0.25 : 0.25)), 1 - exp(-dt * 7));
         const k = now ? F.fill : F.done[i] ? 1 : 0;
         g.top.visible = k > 0.02;
         g.top.position.y = 0.032 + 0.05 * k;
         g.top.scale.setScalar(0.55 + 0.45 * k);
       }
       // the stream, from the end of the spout
-      run.visible = F.runs && !F.over;
+      run.visible = F.runs && !F.over && F.wait <= 0;
       const lx = cx + F.lands,
         ly = F.hit ? cy + (0.03 + 0.05 * F.fill) * K : Math.abs(F.lands) < 0.37 ? cy + 0.004 : py + 0.006; // beside the table it lands on the floor
       if (run.visible) {
@@ -120,12 +151,13 @@ export function tea(L, api) {
       else wet = max(0, wet - dt * 0.12);
       pool.visible = wet > 0.02;
       pool.scale.set(0.4 + 1.6 * wet, 1, 0.3 + 0.9 * wet);
-      if (what === 'full') screen.folk?.stage?.('leshan-riplord', undefined, 'cheer'), api.score(F.full), api.play('cups', POUR.cup, 9, 1.2), api.kit.moment?.small?.([cx + at, cy + 0.12, cz]); // prettier-ignore
+      if (what === 'full') screen.folk?.stage?.('leshan-riplord', undefined, 'cheer'), api.score(F.full), api.play('cups', POUR.cup, 9, 1.2), api.kit.moment?.small?.([cx + last, cy + 0.12, cz]); // prettier-ignore
       if (what === 'lost') api.sound('late');
-      if (F.over && !api.over) api.done(F.full >= WON, F.full);
+      if (F.over && !api.over) finish();
     },
     end() {
       jet?.take?.stop();
+      for (const m of [pool, ring, run, fill, spill, ...cups.map((g) => g.top)]) m.material.dispose();
       screen.folk?.stage?.('leshan-riplord', null);
     },
   };

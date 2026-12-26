@@ -1,6 +1,5 @@
-// SWITCHED OFF: nobody calls game(L), the minigames are being made anew. In use are bars(L), rest(L) and barSounds.
 // PLAY IT BACK: six bars of wood. A golden mallet plays a few notes, then it is your turn: stick left and right, the button strikes.
-// Four tunes, each one note longer. Three slips are forgiven. What counts is the bar the head is seen to fall on: `struck` is written once,
+// Four different patterns with a shorter beat each round. The third mistake ends the round. What counts is the bar the head is seen to fall on: `struck` is written once,
 // the picture and the count both read it. The first half is plain (tests/met-secrets.test.mjs plays it), game(L) draws it.
 import { tone } from '../kit/draw.js';
 import { U } from './plan.js';
@@ -15,13 +14,17 @@ export const BARS = 6,
   GLIDE = 16; // bars a second
 export class Tune {
   constructor(luck = Math.random) {
-    // one tune that grows: neighbours, never further than two bars, never three times the same
+    this.luck = luck;
+    this.phrase();
+    Object.assign(this, { round: 0, slips: 0, right: 0, points: 0, x: 2, to: 2, side: 0, hold: 0, struck: null, over: false, won: false, t: 0, shown: 0, remaining: 0, state: 'show', wait: 1.5 });
+  }
+  phrase() {
+    const luck = this.luck;
     this.notes = [1 + floor(luck() * 4)];
     while (this.notes.length < LONG.at(-1)) {
       const l = this.notes, a = l.at(-1), can = [-2, -1, 1, 2].map((d) => a + d).filter((n) => n >= 0 && n < BARS && !(n === l.at(-2) && n === l.at(-4))); // prettier-ignore
       l.push(can[floor(luck() * can.length)]);
     }
-    Object.assign(this, { round: 0, slips: 0, right: 0, points: 0, x: 2, to: 2, side: 0, hold: 0, struck: null, over: false, won: false, t: 0, shown: 0, state: 'show', wait: 0.9 }); // prettier-ignore
   }
   get long() {
     return LONG[this.round];
@@ -41,11 +44,21 @@ export class Tune {
       if (hit) out.push({ what: 'early' });
       this.wait -= dt;
       if (this.wait > 0) return out;
-      out.push({ what: 'show', bar: this.notes[this.shown++] });
-      this.wait += BEAT;
-      // with the last note it is your turn: nobody who is quick strikes into nothing
-      if (this.shown === this.long) (this.state = 'play'), (this.right = 0);
+      if (this.shown === this.long) {
+        this.state = 'play';
+        this.right = 0;
+        this.remaining = 2 + 1.18 * this.long;
+        this.side = 0;
+      } else {
+        out.push({ what: 'show', bar: this.notes[this.shown++] });
+        this.wait += BEAT - 0.045 * this.round;
+      }
       return out;
+    }
+    this.remaining -= dt;
+    if (this.remaining <= 0) {
+      out.push({ what: 'timeout' });
+      return this.retry(out);
     }
     if (!hit) return out;
     // it falls on the bar one has chosen, also when it was still on its way there
@@ -54,19 +67,31 @@ export class Tune {
     this.struck = { bar, t: this.t };
     if (bar === this.notes[this.right]) {
       this.right++;
-      this.points++;
+      // Replaying a missed phrase cannot farm extra points.
+      this.points = Math.max(this.points, LONG.slice(0, this.round).reduce((a, b) => a + b, 0) + this.right);
       out.push({ what: 'right', bar });
       if (this.right < this.long) return out;
       if (this.round === LONG.length - 1) return (this.over = this.won = true), out.push({ what: 'won' }), out;
       this.round++;
+      this.phrase();
       out.push({ what: 'round' });
       this.wait = 1.15;
     } else {
       out.push({ what: 'wrong', bar });
-      if (++this.slips >= SLIPS) return (this.over = true), out.push({ what: 'lost' }), out;
-      out.push({ what: 'again' });
-      this.wait = 1.35;
+      return this.retry(out);
     }
+    this.state = 'show';
+    this.shown = 0;
+    return out;
+  }
+  retry(out) {
+    if (++this.slips >= SLIPS) {
+      this.over = true;
+      out.push({ what: 'lost' });
+      return out;
+    }
+    out.push({ what: 'again' });
+    this.wait = 1.35;
     this.state = 'show';
     this.shown = 0;
     return out;
@@ -96,22 +121,7 @@ export function bars(L) {
       return { g, a: 0, v: 0, no: 0 };
     });
 }
-/** without the game: whoever touches them hears all six, one after the other, and each jumps when it sounds. Gives run(), for the touch */
-export function rest(L) {
-  const list = bars(L), Y = PLACE.y + 0.69; // prettier-ignore
-  let t = 9;
-  L.each((dt) => {
-    const was = t;
-    t += dt;
-    list.forEach((b, i) => {
-      if (was <= i * 0.13 && t > i * 0.13) (b.v = -1.5), L.play('bar' + i, [barX(i), Y, PLACE.z], 16, 1);
-      L.swing(b, dt, 300, 9);
-      b.g.position.y = Y + b.a * 0.4;
-    });
-  });
-  return () => t > 1 && (t = 0);
-}
-export function game(L) {
+export function game(L, luck) {
   const { x: X, y: Y, z: Z } = PLACE, mine = (g) => (L.zones.things('music', g), g); // prettier-ignore
   const list = bars(L),
     // light on a bar that sounds
@@ -122,12 +132,21 @@ export function game(L) {
     // one lamp for every note of the tune, and three small hearts of felt for the slips
     lamp = Array.from({ length: LONG.at(-1) }, (_, i) => [0, 1].map((on) => mine(L.put((o) => { o.lathe([0, 0, 0], [[0.05, 0], [0.045, 0.03]], W('#c98a3a', { seg: 10 })); o.ball([0, 0.075, 0], 0.05, on ? { m: 'glow', c: '#ffe27a', s: null, seg: 10, rings: 7 } : W('#5a4a78', { seg: 10, rings: 7 })); }, [X, Y + 0.86, Z + 0.52])))), // prettier-ignore
     felt = Array.from({ length: SLIPS }, (_, i) => mine(L.put((o) => o.in(0, 0, 0, PI, (q) => q.prism([[0, -0.075], [0.07, 0.005], [0.062, 0.05], [0.03, 0.062], [0, 0.036], [-0.03, 0.062], [-0.062, 0.05], [-0.07, 0.005]], -0.015, 0.015, W('#f2607a'))), [X - 0.98 - i * 0.17, Y + 0.95, Z + 0.5]))); // prettier-ignore
-  let T = null, seen = 0, say = null, hush = 0, teach = { bar: 2, t: 9 }, no = 0; // prettier-ignore
+  let T = null, hush = 0, teach = { bar: 2, t: 9 }, no = 0; // prettier-ignore
   const show = (g, on) => g.scale.setScalar(on ? 1 : 0.0001);
+  const hide = () => {
+    for (const g of [teacher, own, ...lamp.flat(), ...felt, ...glow]) show(g, false);
+    list.forEach((b, i) => {
+      b.a = b.v = b.lit = b.no = 0;
+      b.g.position.set(barX(i), Y + 0.69, Z);
+    });
+  };
+  hide();
   // one bar at a time is lit: the last one
   const ring = (i) => (list.forEach((b, k) => (b.lit = k === i ? 0.34 : 0)), (list[i].v = -1.5), L.play('bar' + i, [barX(i), Y + 0.7, Z], 16, 1));
   /** the picture of T, whatever it is. Reads only what the count reads */
   const draw = (dt) => {
+    if (!T) return;
     for (const [i, b] of list.entries()) {
       L.swing(b, dt, 300, 9);
       b.lit = max(0, (b.lit || 0) - dt);
@@ -136,9 +155,9 @@ export function game(L) {
       b.g.position.x = barX(i) + (b.no > 0 ? sin(b.no * 60) * 0.012 : 0);
       show(glow[i], b.lit > 0);
     }
-    for (const g of [teacher, own]) show(g, !!T);
-    if (!T) return lamp.flat().concat(felt).forEach((g) => show(g, false));
-    seen += dt;
+    show(teacher, T.state === 'show' && hush <= 0);
+    show(own, T.state === 'play' || T.t - T.struck?.t < 0.2);
+
     hush = max(0, hush - dt);
     teach.t += dt;
     // golden: hovers over the bar it is about to strike, falls, and leaves when it is your turn
@@ -165,30 +184,60 @@ export function game(L) {
   L.game('met.tune', {
     at: [X, Y + 0.8, Z - 0.75],
     r: 1.4,
-    words: 'Play the bars',
+    title: 'Play It Back',
+    words: 'Play It Back · copy the lights',
+    practice: true,
     show: [X, Y + 1.2, Z],
     start(api) {
-      T = new Tune();
-      seen = 0;
+      T = new Tune(luck);
+      hush = no = 0;
+      let message = '', last = '';
+      for (const b of list) b.lit = b.no = 0;
+      api.move('Move the mallet', 'A / D');
+      api.goal('Copy four patterns · 3 hearts', 'Watch the gold mallet');
+      api.score(0, '1 / 4');
       teach = { bar: T.notes[0], t: 9 };
-      say = null;
+      api.say(null);
       api.camera([X, Y + 2.12, Z - 1.28], [X, Y + 0.72, Z + 0.1], 46, 0.6);
       return {
         step(dt) {
-          const h = api.hands;
-          for (const e of T.step(dt, api.over ? {} : h)) {
+          if (api.over) return;
+          for (const e of T.step(dt, api.hands)) {
             if (e.what === 'show') (teach = { bar: e.bar, t: 0 }), ring(e.bar);
-            else if (e.what === 'right') ring(e.bar);
-            else if (e.what === 'wrong') ring(e.bar), (list[e.bar].no = 0.5), api.sound('late');
+            else if (e.what === 'right') {
+              ring(e.bar);
+              api.score(T.points, (T.round + 1) + ' / 4');
+            } else if (e.what === 'wrong') ring(e.bar), (list[e.bar].no = 0.5), api.sound('late');
+            else if (e.what === 'timeout') api.sound('late');
             else if (e.what === 'early') no = 0.25;
-            else if (e.what === 'round') (hush = 0.8), (T.done = LONG[T.round - 1]), api.sound('piece', { n: T.round });
-            else if (e.what === 'again') (hush = 0.5), (T.done = 0);
-            else api.done(e.what === 'won', T.points);
+            else if (e.what === 'round') {
+              hush = 0.95;
+              T.done = LONG[T.round - 1];
+              message = 'New pattern · ' + T.long + ' notes';
+              api.sound('piece', { n: T.round });
+            } else if (e.what === 'again') {
+              hush = 1.2;
+              T.done = 0;
+              message = T.remaining <= 0 ? 'Out of time · watch again' : 'Missed note ' + (T.right + 1) + ' · watch again';
+            } else {
+              const won = e.what === 'won';
+              api.done(won, T.points, won ? (T.slips ? 'All four patterns!' : 'Perfect · all 18 notes!') : 'Out of hearts · ' + T.round + ' of 4 patterns');
+              return;
+            }
           }
-          const want = T.state === 'play' && !api.over ? 'Strike' : null;
-          if (want !== say) api.say((say = want));
+          const play = T.state === 'play', hearts = SLIPS - T.slips;
+          api.say(play ? 'Strike' : null);
+          const tip = hush > 0 ? message : play
+            ? 'Play · ' + Math.ceil(T.remaining) + 's · ' + T.right + '/' + T.long + ' · ' + WHO[T.to]
+            : no > 0 ? 'Wait for the red mallet' : T.shown
+              ? 'Watch · ' + T.shown + '/' + T.long + ' · ' + WHO[teach.bar]
+              : 'Watch the gold mallet';
+          if (tip !== last) {
+            last = tip;
+            api.goal('Copy four patterns · ' + hearts + (hearts === 1 ? ' heart' : ' hearts'), tip);
+          }
         },
-        end: () => (T = null),
+        end() { T = null; hide(); },
       };
     },
   });

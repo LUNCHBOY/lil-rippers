@@ -102,7 +102,7 @@ export function feet(out) {
   sit(out, Y.f, 5.2, 14.4, PI, { back: 0, w: 1.7, c: C.wood2 });
   sit(out, Y.f, -5.6, 14.4, PI, { back: 0, w: 1.7, c: C.wood2 });
   board(out, 'feet', 8.6, y, 12.9, 2.6, 1.5);
-  board(out, 'stairs', -12.9, y, 12.15, 0.3, 1.5);
+  board(out, 'stairs', -12.9, y, 10.05, 0.3, 1.5);
   boulder(out, -23.4, y, 11.2, 0.9, 0.7, 0.8, 4, { moss: 1 });
   boulder(out, 10.2, y, 12.4, 0.7, 0.9, 0.7, 7, { moss: 1 });
   for (const [x, z, k] of [[-11, 5.4, 0.7], [-11.1, 8.6, 0.6], [10.9, 4.6, 0.8], [10.8, 11.6, 0.8], [-24, 12.2, 0.8], [-22.6, 10.6, 0.5], [10.9, 13.6, 0.6], [-13.8, 11.9, 0.6]]) fern(out, x, y, z, k, { seed: x }); // prettier-ignore
@@ -139,6 +139,13 @@ export function turns(out) {
         up = k % 2 === 0 ? (x) => (A - x) / (A - B) : (x) => (x - B) / (A - B);
       return (x) => y0 + rise * max(0, min(1, up(x)));
     };
+  // Gold and dark red stone at the turn onto each flight. Seen from the river, the pattern zigzags all the way down.
+  for (let k = 0; k < n; k++) {
+    const dir = k % 2 ? -1 : 1, x = dir > 0 ? B - 0.74 : A + 0.74, y = laneY(k + 1), z = laneZ(k);
+    floorOn(out, rect(x - 0.56, z - 0.42, x + 0.56, z + 0.42), C.post, y + 0.019);
+    for (const u of [-0.23, 0.18]) for (const v of [-1, 1])
+      floorOn(out, [[u - 0.18, 0.31], [u + 0.03, 0.31], [u + 0.24, 0], [u + 0.03, 0]].map(([a, b]) => [x + dir * a, z + v * b]), C.gold2, y + 0.024);
+  }
   for (let k = 0; k < n; k++) {
     const z = laneZ(k),
       f = floorAt(k),
@@ -156,8 +163,16 @@ export function turns(out) {
     // the wall behind it, up to the flight above, and its parapet over the drop
     const g = k < n - 1 ? floorAt(k + 1) : () => Y.t;
     between(out, xb - 0.4, xa + 0.3, (x) => f(x) - 0.2, g, s0, k + 3, { cuts: [B, A] }); // its foot lies under the steps: no crack over the treads
-    if (k) parapet(out, from, to + (even ? -land - 0.2 : land + 0.2), f, s1 - 0.1);
-    else parapet(out, from - 0.4, to - land - 0.2, f, s1 - 0.1);
+    // Stop the sloped collision at the last step. The old continuous slope left a gap below the flat landing cap.
+    parapet(out, k ? from : from - 0.4, to, f, s1 - 0.1);
+    const end = to + (even ? -land - 0.2 : land + 0.2), top = laneY(k + 1);
+    parapet(out, to, end, f, s1 - 0.1);
+    // A high open guard on the landing stops a sprint from auto-vaulting over the drop during a hairpin.
+    const x = (to + end) / 2, rail = { m: 'thin', c: C.post, s: null };
+    for (const a of [to, end]) out.box([a, top + 1.57, s1 - 0.1], [0.07, 1.46, 0.13], rail);
+    out.box([x, top + 2.29, s1 - 0.1], [land + 0.3, 0.08, 0.14], rail);
+    for (const d of [-0.82, -0.64, 0.64, 0.82]) out.box([x + d, top + 1.57, s1 - 0.1], [0.025, 1.46, 0.08], rail);
+    out.hardBox([x, top + 1.56, s1 - 0.1], [land + 0.2, 1.52, 0.2], { s: 'wood' });
     // under a parapet: its own side of the wall below shows as a course of dressed stone
     // ---- what somebody made here: hollows in the rock, a lamp at each turn, ferns where water drips
     const cx = even ? A - 1.6 : B + 1.6,

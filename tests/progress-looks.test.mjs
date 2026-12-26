@@ -137,6 +137,18 @@ const begin = (store = null) => {
   assert.equal(s.best('nope', 3).best, 0);
   same(s);
 }
+// Revised layouts get new bests without losing previous records or unlocks.
+{
+  const s = begin();
+  s.data.bests['cuando.reeds'] = 7;
+  assert.equal(s.best('cuando.reeds').best, 0, 'a short former route cannot set the target for the new crossing');
+  assert.equal(s.best('cuando.reeds', 33).first, true);
+  assert.equal(s.data.bests['cuando.reeds'], 7);
+  const base = tidy(s.data), a = structuredClone(base), b = structuredClone(base);
+  a.bests['cuando.reeds@2'] = 31;
+  b.bests['cuando.reeds@2'] = 30;
+  assert.equal(tidy(merge(base, a, b)).bests['cuando.reeds@2'], 30);
+}
 // two tabs: both keep what they found, picked up, ran and bought
 {
   const base = tidy(begin().data),

@@ -105,8 +105,20 @@ export const HIDDEN = {
   'seattle.run': {
     from: [-3.4, 0, -1.2, -2.2],
     // the whole loop the way water goes: along the edge, down the stairs, over the beach, up beside the creek, over the fallen giant
-    gates: [[-10.6, -5.6, 1.2], [-21.4, -7.8, 1.2], [-31.0, -12.0, 1.3], [-19.4, -18.0, 1.4], [-4.4, -20.2, 1.5], [13.6, -18.7, 1.5], [24.8, -16.4, 1.4], [28.4, -4.0, 1.3], [28.2, 7.2, 1.3], [27.0, 18.6, 1.4], [15.6, 12.0, 1.3, 0.88], [5.6, 5.0, 1.5]], // prettier-ignore
-    secs: 38,
+    gates: [
+      [-10.6, -5.6, 1.2], [-21.4, -7.8, 1.2], [-31.0, -12.0, 1.3], [-19.4, -18.0, 1.4],
+      [-8.6, -22.8, 1.35, -13.5], [4.1, -22.65, 1.35, -13.5], [15.6, -19.1, 1.4], [24.8, -16.4, 1.4],
+      [29.4, -5.0, 1.4], [28.8, 6.0, 1.4], [27.0, 18.6, 1.4], [15.6, 12.0, 1.3, 0.88], [5.6, 5.0, 1.5],
+    ],
+    secs: 26.5,
+    goal: 'Beat the rain back to the lookout',
+    tips: [
+      'Follow the bluff trail', 'Stay left for the stairs', 'Take the first flight down',
+      'Turn back down the lower stairs', 'Jump onto the driftwood', 'Hop the logs or go around',
+      'Head inland past the stones', 'Cross the creek mouth', 'Climb the trail on the right',
+      'Follow the bend uphill', 'Bear left at the top', 'Cross the fallen cedar',
+      'Jump off the roots to the lookout',
+    ],
   },
   'seattle.stones': { at: on(9.2, -21.6, 0.3), r: 1.4 },
   'seattle.ferns': { at: [[22.0, 20.6], [-8.6, 19.0], [-19.8, 9.0], [4.2, 9.2], [30.4, -9.4]].map(([x, z]) => on(x, z)), r: 0.95 }, // prettier-ignore

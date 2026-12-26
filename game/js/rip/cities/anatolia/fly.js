@@ -4,7 +4,7 @@ import { THREE } from '../../../render.js';
 import { C } from './look.js';
 import { COATS, basket, envelope } from './balloon.js';
 import { has } from '../../fx/bank.js';
-import { Flight, GLASSES, LOW, HIGH, SECS, SPEED, WON, wind, far } from './flight.js';
+import { Flight, GLASSES, LOW, HIGH, SECS, SPEED, WON, STEADY, SIDE, UP, DOWN, wind, far } from './flight.js';
 const { min, max, sin, cos, exp, PI, abs } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   /** where the flight is: x and z of its middle, and its lowest height. North of the garden, the near rocks are far below */
@@ -56,9 +56,29 @@ const TEA = (i, k) => (k > 3 && k < 6 ? '#e0322f' : i % 2 ? '#ffc52e' : '#ffd95a
     // ribbons under it: one sees from far away how high it flies
     for (const [x, c] of [[-0.2, C.madder], [0, C.saffron], [0.2, C.sea]]) out.poly([[x - 0.05, -0.05, 0], [x + 0.05, -0.05, 0], [x + 0.09, -1.0, 0.1], [x - 0.02, -1.12, 0.1]], { m: 'thin', c, s: null, two: 1 }); // prettier-ignore
   };
+// The tray's reach at the basket, independent of perspective. Four dashes
+// frame the same ellipse as far(). Its centre is the rim, not the balloon.
+function reach(root) {
+  const g = new THREE.RingGeometry(0.97, 1, 48),
+    p = g.attributes.position,
+    m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fff3cb', side: THREE.DoubleSide }));
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    p.setXY(i, p.getX(i) * SIDE, y * (y > 0 ? DOWN : UP));
+  }
+  const triangles = [];
+  for (let j = 0; j < 48; j++)
+    if ((j + 4) % 12 < 8) triangles.push(...g.index.array.subarray(j * 6, j * 6 + 6));
+  g.setIndex(triangles);
+  root.add(m);
+  m.visible = false;
+  return m;
+}
 export function fly(L, api, flame) {
-  const F = new Flight(),
+  const replay = api.kit.store.has('anatolia.fly'),
+    F = new Flight(replay ? GLASSES.length : WON, replay),
     { root, screen } = api,
+    target = reach(root),
     { body } = screen,
     was = { x: body.me.x, y: body.me.y, z: body.me.z, yaw: body.me.yaw },
     add = (draw) => { const g = L.map.model({ kind: 'c.piece', draw }); root.add(g); return g; }, // prettier-ignore
@@ -85,7 +105,8 @@ export function fly(L, api, flame) {
     roar = 0,
     blow = null,
     creak = 2,
-    pulled = 0, // seconds: the press that got you in does not count
+    result = 0,
+    last = '',
     lean = 0;
   const place = (dt, first) => {
     const x = AT[0] + F.x,
@@ -111,16 +132,34 @@ export function fly(L, api, flame) {
   };
   place(0, true);
   api.camera(() => from, () => look, 56, 0.001); // prettier-ignore
+  const finish = () => {
+    if (F.score < WON) api.note('Low winds go left · high winds go right');
+    api.done(F.score >= WON, F.score, F.score < WON ? 'Missed the trays' : F.score === GLASSES.length ? 'All five aboard!' : 'Tea collected!');
+  };
+  api.goal(replay ? 'Catch 4 trays · try for all 5' : 'Steady in 4 of 5 rings until green', 'Low wind blows left · high blows right');
   api.score(0);
-  api.say('Hold to rise');
-  api.time(SECS, () => api.done(F.score >= WON, F.score));
+  api.say('Hold to rise · release to drop');
+  api.time(SECS, finish);
   return {
     step(dt) {
       dt = min(dt, 0.05);
       const held = !api.over && api.hands.held,
         i = F.i,
         what = api.over ? (F.step(dt, F.y < 5), '') : F.step(dt, held);
-      if (held && (pulled += dt) > 0.7) api.say(null);
+      target.visible = !F.over && !api.over;
+      if (target.visible) {
+        const [t, x, y] = F.route[F.i];
+        target.position.set(AT[0] + x, AT[1] + y + 1.1, AT[2]);
+        target.material.color.set(F.steady >= STEADY ? '#6cf5c8' : F.aligned ? '#ffd23e' : '#fff3cb');
+        if (what) {
+          result = 0.85;
+          api.note(what === 'got' ? 'Tray aboard!' : 'Missed · hover until green');
+        }
+        if ((result -= dt) <= 0 && F.t > 1.5) {
+          const tip = F.advice + ' · ' + max(1, Math.ceil(t - F.t)) + 's';
+          if (tip !== last) api.note((last = tip));
+        }
+      }
       heat += ((held ? 1 : 0) - heat) * (1 - exp(-dt * 14));
       if (pose?.with) pose.with.pull = held ? 1 : 0;
       fire.visible = heat > 0.05;
@@ -131,7 +170,7 @@ export function fly(L, api, flame) {
       place(dt);
       for (let k = 0; k < kites.length; k++) {
         const g = kites[k],
-          [t, x, y] = GLASSES[k],
+          [t, x, y] = F.route[k],
           d = (t - F.t) * SPEED,
           got = F.got[k];
         // they come out of the haze, small at first. Behind you they climb out of the picture: the camera is there
@@ -165,12 +204,13 @@ export function fly(L, api, flame) {
         air.setMatrixAt(k, M);
       }
       air.instanceMatrix.needsUpdate = true;
-      if (what === 'got') api.score(F.score), api.play('glass', [body.me.x, body.me.y + 1, body.me.z], 60, 1.3), api.kit.moment?.small?.([AT[0] + GLASSES[i][1], AT[1] + GLASSES[i][2] + 1.3, AT[2] - 1]); // prettier-ignore
+      if (what === 'got') api.score(F.score), api.play('glass', [body.me.x, body.me.y + 1, body.me.z], 60, 1.3), api.kit.moment?.small?.([AT[0] + F.route[i][1], AT[1] + F.route[i][2] + 1.3, AT[2] - 1]); // prettier-ignore
       if (what === 'miss') api.sound('late');
-      if (F.over && !api.over && F.t > GLASSES.at(-1)[0] + 1) api.done(F.score >= WON, F.score);
+      if (F.over && !api.over) finish();
     },
     end() {
       blow?.stop(0.12);
+      target.material.dispose();
       air.geometry.dispose();
       air.material.dispose();
       body.act(null);

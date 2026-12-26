@@ -132,23 +132,23 @@ const place = (out, r, x, z, lie) => {
 };
 /** the beach goes on in the east, as far as one can see: towers, nets, parasols, people */
 export function along(out) {
-  for (const x of [50, 108, 170, 245]) post(out, x, 0, -5);
+  for (const x of [62, 108, 170, 245]) post(out, x, 0, -5);
   const flat0 = () => 0,
     r = dice(17),
     L = [];
-  [33, 47, 66].forEach((x, i) => (net(out, x, 0, 0.6), L.push(...players(x, 0.6, i))));
+  [56, 69, 82].forEach((x, i) => (net(out, x, 0, 0.6), L.push(...players(x, 0.6, i))));
   // the next low house with its red-brown roof
   out.span([70, 0, 9.4], [82, 2.6, 13.6], W('#efe3cf')), out.poly([[69.4, 2.6, 9], [82.6, 2.6, 9], [82.6, 3.3, 11.5], [69.4, 3.3, 11.5]].reverse(), W(C.tile, { two: 1 })), out.poly([[69.4, 2.6, 14], [82.6, 2.6, 14], [82.6, 3.3, 11.5], [69.4, 3.3, 11.5]], W(C.tile, { two: 1 })); // prettier-ignore
   for (let i = 0; i < 20; i++) {
-    const x = 30 + i * 6.9 + r.in(-1.5, 1.5),
+    const x = 54 + i * 6.9 + r.in(-1.5, 1.5),
       z = i % 2 ? r.in(-9, -4.5) : r.in(4.8, 9);
     place(out, r, x, z, flat0);
     if (i < 22 && r() < 0.75) L.push([x + 0.7, z + 0.9, r.in(2.4, 3.8), 'sit']);
     if (i < 22 && r() < 0.5) L.push([x + r.in(-2, 2), z - 1.6, r() * 6, r.of(['stand', 'walk'])]);
   }
   // along the water, and in it
-  for (let i = 0; i < 9; i++) L.push([29 + i * 8.6 + r.in(-2, 2), -11.4 + r.in(-0.6, 0.4), (r() < 0.5 ? 1 : -1) * (PI / 2), 'walk']);
-  for (let i = 0; i < 5; i++) L.push([31 + i * 11 + r.in(-3, 3), -16.5, r() * 6, 'wade']);
+  for (let i = 0; i < 9; i++) L.push([53 + i * 8.6 + r.in(-2, 2), -11.4 + r.in(-0.6, 0.4), (r() < 0.5 ? 1 : -1) * (PI / 2), 'walk']);
+  for (let i = 0; i < 5; i++) L.push([55 + i * 11 + r.in(-3, 3), -16.5, r() * 6, 'wade']);
   crowd(out, L, (x, z) => (z < -14 ? -0.15 : sandAt(x, z)));
 }
 /** foot of the rock and edge of the water, from the end of our beach to the point: [x, z] of both, y of the foot */
@@ -213,7 +213,7 @@ export function strand(out) {
 }
 /** what ends our beach in the east: posts with two ropes, behind them the dune where the grass has to grow */
 export function fence(out) {
-  const P = [[20.95, 12.7], [21.0, 10.7], [21.1, 8.7], [21.0, 6.7], [21.0, 4.7], [21.1, 2.7], [21.0, 0.7], [20.95, -1.3], [21.05, -3.3], [21.0, -5.3], [20.9, -7.3], [20.2, -9.2], [19.4, -11.0], [18.7, -12.8]]; // prettier-ignore
+  const P = [[48.8, 14.4], [48.8, 12], [48.8, 9.4], [48.8, 6.8], [48.8, 4.2], [48.8, 1.6], [48.8, -1], [48.8, -3.6], [48.8, -6.2], [48.8, -8.8], [48.7, -10.6], [47.6, -12.8]]; // prettier-ignore
   P.forEach(([x, z], i) => {
     const y = sandAt(x, z);
     out.rod([x, y - 0.3, z], [x + 0.03 * sin(i * 3), y + 0.98, z], 0.055, W(i % 2 ? '#a9866c' : '#b9967a', { seg: 7 }));
@@ -225,9 +225,10 @@ export function fence(out) {
     } // prettier-ignore
   });
 }
-/** the creek that ends the place in the east: still water that never quite gets to the sea, with reeds */
+/** The creek below the boardwalk. The reeds part at each crossing. */
+export const CREEK = [[24.6, 15], [25.4, 9], [23.8, 3], [25.6, -3], [27.4, -9], [25.6, -13]]; // prettier-ignore
 export function creek(out) {
-  const L = [[24.6, 15], [25.4, 9], [23.8, 3], [25.6, -3], [27.4, -9], [25.6, -13]]; // prettier-ignore
+  const L = CREEK;
   const side = (k, w) => L.map(([x, z], i) => [x + k * (w + 0.5 * sin(i * 1.7)), z]);
   for (const [w, c, y] of [[2.6, C.sand3, 0.014], [2.1, C.wet, 0.02], [1.7, '#58b9bd', 0.026], [1.0, '#3b9db0', 0.032]]) {
     const a = side(-1, w), b = side(1, w); // prettier-ignore
@@ -241,7 +242,7 @@ export function creek(out) {
       s = r() < 0.6 ? -1 : 1,
       x = L[k][0] + (L[k + 1][0] - L[k][0]) * f + s * r.in(1.9, 2.8),
       z = L[k][1] + (L[k + 1][1] - L[k][1]) * f;
-    tuft(out, x, 0, z, r.in(0.8, 1.5), r.of([C.leaf, C.moss, C.leaf2]), i);
+    if (Math.abs(z + 4.8) > 1.5 && Math.abs(z - 5) > 1.6) tuft(out, x, sandAt(x, z), z, r.in(0.8, 1.5), r.of([C.leaf, C.moss, C.leaf2]), i);
   }
 }
 /** a tuft of long grass that leans away from the wind: five blades, both sides drawn */

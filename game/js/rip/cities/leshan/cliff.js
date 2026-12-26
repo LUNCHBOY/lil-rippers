@@ -26,8 +26,8 @@ function green(out, face, o) {
 const turf = (out, P, y, c = C.moss) => out.poly(P.map(([x, z]) => [x, y, z]).reverse(), { m: 'ground', c, s: 'earth' });
 export function west(out) {
   const a = crag(out, [[-40, 17], [-34, 13.4], [-31, 13.8], [-26, 12.2], [-26, -9]], { y0: -1.4, y1: 43, back: leanW, seed: 3, amp: 1.5, w: 2.1, out: 0.6, keep: (x, y, z) => x < -26.4 || y > 32.5 }), // prettier-ignore
-    b = crag(out, [[-26.4, 11.9], [-24.6, 11.3], [-24.6, 6.6]], { y0: -1.4, y1: Y.t, back: leanW, seed: 5, amp: 1.0, ends: 0.4 }),
-    p = crag(out, [[-15, 6.6], [-15, 11.0], [-13.4, 11.7], [-11.9, 11.2]], { y0: 0, y1: Y.t, back: leanW, seed: 8, amp: 0.8, w: 1.2, ends: 0.3 }), // prettier-ignore
+    b = crag(out, [[-26.4, 11.9], [-24.73, 11.3], [-24.73, 6.6]], { y0: -1.4, y1: Y.t, back: leanW, seed: 5, amp: 0.6, ends: 0.4 }),
+    p = crag(out, [[-14.78, 6.6], [-14.78, 11.0], [-13.4, 11.7], [-11.9, 11.2]], { y0: 0, y1: Y.t, back: leanW, seed: 8, amp: 0.46, w: 1.2, ends: 0.3 }), // prettier-ignore
     q = crag(out, [[-11.9, 11.2], [-11.4, 9.4], [-11.4, -15]], { y0: 0, y1: Y.t, back: leanW, seed: 9, amp: 0.7, w: 1.9, ends: 0.3, moss: 0.7 }); // prettier-ignore
   green(out, a, { u1: a.L - 21, y0: 5, y1: 40, n: 34, seed: 2 });
   green(out, b, { y0: 4, y1: 33, n: 10, seed: 4 });

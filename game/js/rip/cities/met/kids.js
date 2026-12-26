@@ -80,8 +80,9 @@ export function kidsThings(out) {
     // the board behind the lights
     const [l, r] = [min(X(AT.lights[0]), X(AT.lights[1])), max(X(AT.lights[0]), X(AT.lights[1]))]; // prettier-ignore
     q.span([l - 0.1, 0.4, 0.004], [r + 0.1, 2.3, 0.05], W('#2a1f4a')), flat(q, rect(l, 0.5, r, 2.2), 0.056, '#38295f');
-    // drawings upstairs, pinned up in two rows
-    for (let i = 0; i < 9; i++) { const u = -29.6 + i * 2.05 + (i > 0 ? 0.9 : 0); if (u > -12.6 && u < -9) continue; paper(q, X(u), U + 1.1 + (i % 2) * 0.22, 0.95, 0.75, i); } // prettier-ignore
+    // Leave both arches clear, including the jump onto the high beam.
+    [-29.6, -28.35, -24.6, -22.55, -20.5, -18.45, -16.4, -14.35, -12.6].forEach((u, i) =>
+      paper(q, X(u), U + 1.1 + (i % 2) * 0.22, 0.95, 0.75, i));
   });
   (out.pools ||= []).push({ P: [[-19.2, 9.6], [-14.2, 9.6], [-14.6, 11.4], [-18.8, 11.4]].map(([p, q]) => out.P(p, 0.022, q)), c: '#c07ae0', a: 0.4 });
   // boots and coats by the door

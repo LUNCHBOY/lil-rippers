@@ -18,7 +18,7 @@ function water() {
     N = [],
     A = [],
     I = [];
-  for (let x = -28; x <= 1.6; x += 0.55) X.push(x);
+  for (let x = -60; x <= 1.6; x += 0.55) X.push(x);
   for (const z of [-420, -200, -110, -64, -42, -32]) Z.push(z);
   for (let z = -26; z <= 27; z += 0.6) Z.push(z);
   for (const z of [32, 42, 64, 110, 200, 420]) Z.push(z);

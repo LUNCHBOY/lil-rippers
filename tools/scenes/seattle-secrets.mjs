@@ -108,9 +108,15 @@ export default async ({ page, shot, wait, log }) => {
           await M.run(3, () => M.game()?.ready);
           if (!M.game()) return 'over';
           M.key('KeyE', true);
-          await M.run(8, () => { const g = M.game(); return !g || (g.pull > 0.8 && g.flat > 0.78); }); // prettier-ignore
+          await M.run(8, () => {
+            const g = M.game();
+            if (!g) return true;
+            M.key('KeyD', g.tilt > 0.035);
+            M.key('KeyA', g.tilt < -0.035);
+            return g.pull > 0.97 && Math.abs(g.tilt) < 0.055;
+          });
           const g = M.game();
-          M.key('KeyE', false);
+          M.up();
           await M.run(1.2);
           return JSON.stringify(g);
         }); // prettier-ignore

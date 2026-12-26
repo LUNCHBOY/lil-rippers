@@ -8,7 +8,7 @@ const PARTS = ['hand', 'thumb1', 'thumb2', 'index1', 'index2', 'fing1', 'fing2']
   LONG = 0.4, // of the way from the elbow to the wrist: what does not come this far is a short sleeve
   SCRAP = 80, // triangles
   LARGE = 1.45, // as the stone, which is larger than life
-  LEAN = -0.2; // radians. The fingers are a little further away than the wrist
+  LEAN = -0.48; // radians. The fingers are a little further away than the wrist
 /** how much of corner v hangs on these bones */
 const share = ({ skinIndex, skinWeight }, own, v) => {
   let w = 0;
@@ -56,8 +56,18 @@ export function hand(actor, model) {
     made.push(few);
   });
   const c = tone.cloth || tone.skin,
-    round = tone.cloth ? [[0.05, -0.4], [0.043, -0.03], [0.046, -0.026], [0.046, 0.004], [0.036, 0.006], [0.02, -0.004], [0, -0.004]] : [[0.046, -0.4], [0.033, -0.06], [0.028, -0.01], [0.027, 0.012], [0, 0.02]], // prettier-ignore
-    sleeve = model((out) => out.lathe([0, 0, 0], round, { m: 'wall', c, s: null, seg: 14 }));
+    round = tone.cloth
+      ? [[0.062, -0.38], [0.053, -0.135], [0.045, -0.067], [0.047, -0.055], [0.039, -0.04], [0.041, -0.034], [0.039, -0.008], [0.033, -0.002], [0, -0.01]]
+      : [[0.052, -0.38], [0.04, -0.125], [0.031, -0.06], [0.028, -0.01], [0.027, 0.012], [0, 0.02]],
+    sleeve = model((out) => {
+      out.lathe([0, 0, 0], round, { m: 'wall', c, s: null, seg: 16 });
+      if (tone.cloth) {
+        // The turned-back cuff sits below the joint, with a little wrist showing.
+        const edge = '#' + new THREE.Color(c).multiplyScalar(0.64).getHexString();
+        out.lathe([0, 0, 0], [[0.042, -0.032], [0.0415, -0.025]], { m: 'wall', c: edge, s: null, seg: 16 });
+        out.lathe([0, 0, 0], [[0.03, -0.016], [0.027, 0.014], [0, 0.02]], { m: 'wall', c: tone.skin || c, s: null, seg: 16 });
+      }
+    });
   sleeve.scale.setScalar(LARGE);
   skin.matrixAutoUpdate = false;
   root.add(skin, sleeve);
@@ -77,7 +87,8 @@ export function hand(actor, model) {
       to.makeRotationZ(tip).multiply(turn.makeRotationX(LEAN));
       sleeve.quaternion.setFromRotationMatrix(to);
       to.scale(X.setScalar(LARGE)).multiply(is);
-      skin.matrix.makeTranslation(at.x, at.y, at.z).multiply(to).multiply(turn.makeTranslation(-at.x, -at.y, -at.z));
+      // Cup the disc under the fingertips, following the same roll as the stone.
+      skin.matrix.makeTranslation(at.x + Math.sin(tip) * 0.034, at.y - Math.cos(tip) * 0.034, at.z + 0.024).multiply(to).multiply(turn.makeTranslation(-at.x, -at.y, -at.z));
       skin.matrixWorldNeedsUpdate = true;
       sleeve.position.copy(O.applyMatrix4(skin.matrix));
     },

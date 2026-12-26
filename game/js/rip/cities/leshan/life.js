@@ -7,7 +7,7 @@ import { C } from './look.js';
 import { tone } from './bits.js';
 import { bloom, pad } from './grow.js';
 import { tea } from './tea.js';
-import { Y, TEA, HALL, TREE, POND, HIDE, BRIDGE, CLIMB, RUN, BELLS, POUR, LOTUS, JADE, GALLERY, bridgeY } from './plan.js';
+import { Y, TURN, TEA, HALL, TREE, POND, HIDE, BRIDGE, CLIMB, RUN, BELLS, POUR, LOTUS, JADE, GALLERY, bridgeY } from './plan.js';
 const { sin, cos, PI, min, max, hypot, exp } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   F = Y.q + 0.164,
@@ -192,12 +192,27 @@ function run(L) {
     c = L.course('leshan.run', {
       ...RUN,
       r: 1.2,
-      words: 'Run down',
+      words: 'Race the Nine Turns',
+      goal: 'Run through the arches to the river',
+      controls: {
+        keys: 'WASD to move · Shift to sprint',
+        pad: 'Left stick to move · ZL to sprint',
+        touch: 'Drag to move · Farther to sprint',
+      },
+      tips: [
+        'Move down through the first arch',
+        ...Array.from({ length: TURN.n - 1 }, (_, i) => (i % 2 ? 'Left' : 'Right') + ' along the steps, then down'),
+        'Right to the last landing · down to the river',
+        'Cut down-right to the river rail',
+        'Turn up-right past the stone lamp',
+        'Down-right past the bench',
+        'Sprint up-right to finish',
+      ],
       draw(o, i) {
-        const w = i < n - 2 ? 0.56 : 1.05,
+        const w = i < n - 2 ? 0.75 : 1.05,
           h = i < n - 2 ? 1.95 : 2.15,
           P = Array.from({ length: 13 }, (_, k) => { const a = PI - (k / 12) * PI; return [cos(a) * w, h + sin(a) * 0.42, 0]; }); // prettier-ignore
-        for (const s of [-1, 1]) for (let k = 0; k < 4; k++) o.rod([s * w, (k * h) / 4, 0], [s * w, ((k + 1) * h) / 4 - 0.02, 0], 0.03, W(k % 2 ? C.bamboo2 : tone(C.bamboo2, 0.1), { seg: 7 })); // prettier-ignore
+        for (const s of [-1, 1]) for (let k = 0; k < 4; k++) o.rod([s * w, (k * h) / 4, 0], [s * w, ((k + 1) * h) / 4 - 0.02, 0], 0.05, W(k % 2 ? C.gold2 : C.red, { seg: 7 })); // prettier-ignore
         o.tube(P, 0.022, W(tone(C.bamboo2, 0.06), { seg: 6 }));
         for (const [x, k] of [[-0.34, 0.8], [0, 1], [0.34, 0.8]]) { // prettier-ignore
           const y = h + 0.42 * Math.sqrt(1 - x * x);
@@ -207,8 +222,40 @@ function run(L) {
         for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const y = h - 0.1 - k * 0.3; o.poly([[s * w, y, 0], [s * (w + 0.12), y + 0.1, 0.06], [s * (w + 0.3), y + 0.03, 0.1], [s * (w + 0.13), y + 0.03, 0.02]], { m: 'thin', c: k % 2 ? C.leaf2 : C.leaf, s: null, two: 1 }); } // prettier-ignore
       },
     });
-  // the first two always stand there and say what this is. The others come out when somebody runs
-  for (const [i, q] of c.gates.entries()) if (q.g) still(q.g), L.each(() => { const e = L.eye; q.g.visible = !!c.state || (i < 2 && hypot(e.x + 22.9, e.z + 4.6) < 22 && e.y > Y.t - 6); }); // prettier-ignore
+  for (const q of c.gates) if (q.g) still(q.g);
+  // See both ends of the steps at once. Left, right and down stay the same through all nine hairpins.
+  const eye = {}, look = {}, mid = (TURN.xa + TURN.xb) / 2;
+  let shot, hands;
+  L.each((dt) => {
+    const active = c.state === 'set' || c.state === 'run', screen = L.secrets.screen;
+    for (let i = 0; i < n; i++) {
+      const g = c.gates[i].g;
+      if (g) g.visible = active ? i >= c.i && i < c.i + 2 : i === 0 && L.eye.y > Y.t - 6;
+    }
+    if (!active || !screen) {
+      if (shot) {
+        shot.end(0.22);
+        if (hands.view === hands.catcher && !hands.game) hands.view = hands.mine;
+        shot = null;
+      }
+      return;
+    }
+    const { me, view } = screen;
+    if (!shot?.alive) {
+      hands = screen.parts.hands;
+      hands.view = hands.catcher;
+      shot = view.rig.request({ from: () => eye, look: () => look, fov: 51, blend: 0.28, maxTime: 1e6, priority: 4 });
+    }
+    const k = c.state === 'set' || !eye.y ? 1 : 1 - exp(-dt * 10),
+      x = max(mid + (me.x - mid) * 0.15, me.x - 4.2),
+      y = me.y + 0.8;
+    look.x = k === 1 ? x : look.x + (x - look.x) * k;
+    look.y = k === 1 ? y : look.y + (y - look.y) * k;
+    look.z = me.z + 2.5;
+    eye.x = look.x;
+    eye.y = look.y + 5.9;
+    eye.z = look.z + 6.8;
+  });
 }
 /** five bells of bronze, each on its own post, with a cord to pull. Each has its note, and one can play them for ever */
 function bells(L, near) {

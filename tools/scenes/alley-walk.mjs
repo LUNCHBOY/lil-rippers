@@ -28,6 +28,12 @@ export default async ({ page, shot, log }) => {
     await page.run(0.1);
     await shot(n);
   };
+  if (only.includes('dye')) {
+    await view('entry', [1.2, 1.7, -9.45], [-5.4, 1.44, -9.45]);
+    await view('arrival', [-3.4, 2.0, -9.5], [-11.1, 1.65, -5.25]);
+    await view('passage', [-10.2, 1.56, 9.6], [-10.9, 1.86, -1]);
+    await view('loft', [-13.4, 4.38, -4.87], [-13.42, 3.9, 3.1]);
+  }
   if (only.includes('top')) {
     await view('top', [3, 46, 0.5], [3, 0, 0], 58);
     await view('over', [-14, 17, 26], [3, 0, 2], 55);

@@ -59,7 +59,8 @@ export function ashore(s, free) {
     const [x, z] = at(u, t),
       jetty = x > JETTY.x1 + 0.25 && x < JETTY.x0 && abs(z - JETTY.z) < JETTY.w / 2 - 0.25,
       y = jetty ? JETTY.y : landAt(x, z);
-    if (reedAt(x, z) || (!jetty && y < WATER - 0.2)) continue;
+    // Sandbars in midstream aren't landings. Never strand a rider on one.
+    if (reedAt(x, z) || (!jetty && (y < WATER - 0.2 || min(shoreE(z) - x, x - shoreW(z)) > 1.9))) continue;
     if (!free || free(x, y, z)) return [x, y + 0.02, z, s.yaw];
   }
   return null;
@@ -73,7 +74,8 @@ export function swim(s, h, dt, pull, stops, half = 1) {
   const mz = h.mz,
     mx = h.mx,
     work = pull * (1 - FEEL.rest) + FEEL.rest,
-    hard = h.sprint ? 1.25 : 1;
+    hard = (h.sprint ? 1.25 : 1) * (s.boost > 0 ? 2.8 : 1);
+  s.boost = max(0, (s.boost || 0) - dt);
   v += (mz > 0 ? mz * FEEL.push * hard : mz * FEEL.back) * work * dt;
   // turning costs a little of the way one has
   s.spin = (s.spin || 0) - mx * FEEL.turn * (mz < -0.1 ? -0.6 : 1) * work * (0.75 + 0.18 * min(2.5, abs(v))) * dt;
@@ -90,8 +92,10 @@ export function swim(s, h, dt, pull, stops, half = 1) {
   const grip = exp(-FEEL.sand * hold * (abs(mz) > 0.1 ? 0.45 : 1) * dt);
   v *= grip;
   s.spin *= exp(-(FEEL.spin + hold * 1.5) * dt);
-  // the river itself, ever so slightly
-  const drift = hold > 0.2 || abs(v) + abs(mz) < 0.02 ? 0 : 0.05;
+  // The current bends the line towards the sandbars, strongest mid-channel.
+  // Slack water at the landings lets a boat stay wherever it's been left.
+  const stream = min(1, max(0, (min(s.x - shoreW(s.z), shoreE(s.z) - s.x) - 6) / 9)),
+    drift = hold > 0.2 || abs(v) + abs(mz) < 0.02 ? 0 : stream * 0.84;
   s.vx = v * n + u * c;
   s.vz = v * c - u * n + drift * dt;
   let hit = 0;
@@ -165,6 +169,7 @@ export function swim(s, h, dt, pull, stops, half = 1) {
   s.ox = s.x;
   s.oz = s.z;
   s.v = s.vx * sin(s.yaw) + s.vz * cos(s.yaw);
+  if (hit > 0.35) s.boost = 0;
   rock(s, dt, { lift, tip, hold, hit, mz, mx, pull });
   return hit;
 }
@@ -192,11 +197,11 @@ export function rock(s, dt, o = {}) {
 const Q = -PI / 2;
 /** id, name on the bow, colours, where it waits in Zambia and in Angola. The first is the one at the landing stage */
 const FLEET = [
-  { id: 'slowly', c: C.teal, c2: C.sun, e: [-4.5, -0.16, Q], w: [-24.5, 0.6, Q + 0.1] },
-  { id: 'lumela', c: C.cream, c2: C.teal, dot: C.red, e: [-3.6, 3.16, Q], w: [-24.6, -1.4, Q - 0.05] },
-  { id: 'patience', dug: 1, e: [-4.0, -6.3, PI / 2 - 0.12], w: [-24.7, 2.6, Q + 0.2] },
-  { id: 'bomdia', c: C.red, c2: C.cream, c3: C.sun, e: [-2.0, 5.0, PI / 2 + 0.1], w: [-24.7, -3.4, Q] },
-  { id: 'devagar', dug: 1, c2: C.red, e: [-3.7, -7.5, PI / 2 + 0.1], w: [-24.5, 4.5, Q - 0.12], there: 1 },
+  { id: 'slowly', c: C.teal, c2: C.sun, e: [-4.5, -0.16, Q], w: [-56.5, 0.6, -Q] },
+  { id: 'lumela', c: C.cream, c2: C.teal, dot: C.red, e: [-3.6, 3.16, Q], w: [-56.6, -1.4, -Q] },
+  { id: 'patience', dug: 1, e: [-4.0, -6.3, PI / 2 - 0.12], w: [-56.7, 2.6, -Q] },
+  { id: 'bomdia', c: C.red, c2: C.cream, c3: C.sun, e: [-2.0, 5.0, PI / 2 + 0.1], w: [-56.7, -3.4, -Q] },
+  { id: 'devagar', dug: 1, c2: C.red, e: [-3.7, -7.5, PI / 2 + 0.1], w: [-56.5, 4.5, -Q], there: 1 },
 ]; // prettier-ignore
 export const SEATS = [[0, 0.02, -1.28], [0, 0.02, 0.02], [0, 0.02, 1.12]]; // prettier-ignore
 /** they lie on what they touch: the height and lean a boat has there */
@@ -225,18 +230,30 @@ export function afloat(L, W, H) {
       at: home[0].slice(0, 3),
       yaw: home[0][3],
       docks: home,
-      words: i === 2 || i === 4 ? 'Take the dugout' : 'Take the boat',
+      // The waiting fleet stays put when the player changes banks.
+      localDock: true,
+      words: f.there ? 'Paddle to Zambia' : 'Paddle to Angola',
       leave: 'Step ashore',
       draw: (out) => ((f.dug ? dugout : hull)(out, { c: f.c, c2: f.c2, c3: f.c3, dot: f.dot, name: f.id, seats: [-0.4, 0.7] }), paddle(out, [0.2, 0.09, 1.3], [0.28, 0.07, -0.75], C.plank3, 0.9)), // prettier-ignore
       pose: 'paddle',
       with: { power: 0, side: 1, water: -0.1 },
       seats: SEATS,
       far: 1.7,
-      r: 2.0,
+      // Reach the bow, including from the shallow landing just beyond it.
+      r: 3.7,
       solid: [[0, 1.3, 0.42], [0, 0, 0.5], [0, -1.3, 0.42]], // prettier-ignore
-      off: (s) => ashore(s),
+      off: (s) => ashore(s, (x, y, z) => !rounds.some((q) => q.own !== s && hypot(q.x - x, q.z - z) < 0.8)),
       on(s) {
-        s.vx = s.vz = 0;
+        s.vx = s.vz = s.spin = s.boost = 0;
+        // Push off facing open water. In particular, reboarding after a crossing
+        // should never send the first stroke straight back onto the beach.
+        const west = s.x < (shoreE(s.z) + shoreW(s.z)) / 2;
+        if (!ride.seat) {
+          if (sin(s.yaw) * (west ? 1 : -1) < 0) s.yaw += PI;
+          ride.turned = L.secrets.screen.view.yaw = s.yaw;
+          L.secrets.screen.view.pitch = -0.18;
+          L.secrets.screen.view.snap();
+        }
         pull = 0;
         s.rv = 0.5;
         L.play('board', [s.x, WATER, s.z], 9);
@@ -275,6 +292,7 @@ export function afloat(L, W, H) {
     L.each((dt) => {
       const { s } = ride,
         v = dt > 0 ? hypot(s.x - last.x, s.z - last.z) / dt : 0;
+      if (!ride.on) ride.touch.words = ride.by ? 'Ride along' : s.x < -29 ? 'Paddle to Zambia' : 'Paddle to Angola';
       [1.3, 0, -1.3].forEach((t, k) => ((own[k].x = s.x + sin(s.yaw) * t), (own[k].z = s.z + cos(s.yaw) * t)));
       last.x = s.x;
       last.z = s.z;

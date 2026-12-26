@@ -141,7 +141,7 @@ async function plays({ page, shot, log }) {
     for (let i = 0; i < 60 * 44; i++) {
       const h = window.HOP;
       if (!h || h.over) break;
-      const want = !h.good || Math.abs(h.foot - h.next) > 0.2;
+      const want = !h.good || Math.abs(h.foot - (h.next === 6 ? 6.196 : h.next)) > 0.045;
       if (want !== down && !h.fly) key('Space', (down = want));
       rip.step(1 / 60);
       out.n = i;
@@ -160,7 +160,7 @@ async function plays({ page, shot, log }) {
     for (; i < 60 * 44; i++) {
       const h = window.HOP;
       if (!h || h.over) break;
-      const want = !h.good || Math.abs(h.foot - h.next) > 0.2;
+      const want = !h.good || Math.abs(h.foot - (h.next === 6 ? 6.196 : h.next)) > 0.045;
       if (want !== down && !h.fly) key('Space', (down = want));
       rip.step(1 / 60);
       if (i % 20 === 19) await new Promise((r) => setTimeout(r));

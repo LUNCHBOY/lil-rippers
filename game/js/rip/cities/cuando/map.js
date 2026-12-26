@@ -19,19 +19,20 @@ const wade = (x, z, y) => {
   const d = WATER - Math.max(y ?? -9, landAt(x, z));
   return d < 0.06 ? 1 : Math.max(0.42, 1 - d * 1.15);
 };
-/** where it is deeper than the hips the river takes you by the arm and brings you back to where you can stand. The ford is shallow all the way over */
+/** Only the walking sim feels the pull to shore. Wading still gets you to a beached canoe. */
 function flow(p) {
-  if (p.y > WATER - 0.3 || p.x > 2 || p.x < -29) return;
-  const d = deepAt(p.x, p.z),
-    k = Math.min(1, Math.max(0, (d - 0.5) / 0.14));
-  if (!k) return;
-  const e = 1.6,
-    gx = landAt(p.x + e, p.z) - landAt(p.x - e, p.z),
-    gz = landAt(p.x, p.z + e) - landAt(p.x, p.z - e),
-    side = p.x > (P.shoreE(p.z) + P.shoreW(p.z)) / 2 ? 0.12 : -0.12,
-    l = Math.hypot(gx + side, gz) || 1;
-  p.vx += (((gx + side) / l) * 2.4 - p.vx) * k * 0.2;
-  p.vz += ((gz / l) * 2.4 - p.vz) * k * 0.2;
+  const east = P.shoreE(p.z), west = P.shoreW(p.z),
+    side = p.x > (east + west) / 2 ? 1 : -1,
+    out = Math.min(east - p.x, p.x - west);
+  // On the jetty and while jumping from shore the current doesn't catch you until
+  // you come down. Beyond it a series of jumps cannot carry you to the next bar.
+  if (out < 2.2 || (out < 8 && p.y > WATER - 0.18)) return;
+  // Limit position too. A sprint can regain speed on each physics tick even
+  // when the current reverses velocity. Leave room for the jetty and canoes.
+  if (out > 8.4) p.x = side > 0 ? east - 8.4 : west + 8.4;
+  const pull = Math.min(1, (out - 2.2) / 1.6);
+  p.vx += (side * 3.7 - p.vx) * pull * 0.38;
+  p.vz += (0.45 - p.vz) * pull * 0.08;
 }
 export const CITY = {
   id: 'cuando',
@@ -64,7 +65,7 @@ export const CITY = {
     thorn: { label: 'thorns', mat: 'cloth', call: false },
   },
   items: [
-    all('bank', (out) => (bed(out, -46, 32, -26, 27), sheet(out))),
+    all('bank', (out) => (bed(out, -78, 32, -26, 27), sheet(out))),
     all('papyrus', W.thick),
     piece('old tree', [P.TREE.x, 0, P.TREE.z], 0, W.oldTree, { surf: 'wire' }),
     piece('sausage tree', [P.SAUSAGE.x, 0, P.SAUSAGE.z], 0, W.sausageTree, { surf: 'wire' }),
@@ -94,10 +95,10 @@ export const CITY = {
       W.fence(
         out,
         [
-          [-40.4, -15.6],
-          [-41.2, 0],
-          [-39.4, 14.4],
-          [-28.4, 16.8],
+          [-72.4, -15.6],
+          [-73.2, 0],
+          [-71.4, 14.4],
+          [-60.4, 16.8],
         ],
         'pole',
         7,
@@ -107,7 +108,7 @@ export const CITY = {
     piece('snag', [EAGLE.x, 0, EAGLE.z], 0, W.snag),
     all(
       'palms',
-      (out) => (W.palm(out, -38.4, -9.6, 7.4, 4), W.palm(out, -30.6, -15.2, 6.2, 9), W.palm(out, -37.4, 12.4, 6.8, 14)),
+      (out) => (W.palm(out, -70.4, -9.6, 7.4, 4), W.palm(out, -62.6, -15.2, 6.2, 9), W.palm(out, -69.4, 12.4, 6.8, 14)),
     ),
     // ---- the camp
     put('truck', 'truck', K.truck),
@@ -134,16 +135,16 @@ export const CITY = {
     all('old boats', Y.old),
     all('jetty', Y.jetty),
     piece('board', [1.7, 0, -3.3], 62, (out) => Y.board(out, 'zambia', C.pole2)),
-    piece('board there', [-28.6, 0, 3.4], 62, (out) => Y.board(out, 'angola', C.pole2)),
+    piece('board there', [-60.6, 0, 3.4], 62, (out) => Y.board(out, 'angola', C.pole2)),
     // ---- the other bank
     put('canteen', 'canteen', V.canteen),
     put('house', 'house', V.house),
-    piece('round house', [-34.4, 0, 11.4], 115, V.round),
-    piece('granary', [-37.6, 0, 0.6], 20, V.granary),
-    piece('fish racks', [-30.6, 0, -12.9], 150, V.racks),
-    piece('nets', [-28.2, 0, -9.6], 40, Y.nets),
-    piece('goal', [-36.6, 0, -11.6], 95, V.goal),
-    piece('carver', [-30.3, 0, 3.2], 50, V.carver),
+    piece('round house', [-66.4, 0, 11.4], 115, V.round),
+    piece('granary', [-69.6, 0, 0.6], 20, V.granary),
+    piece('fish racks', [-62.6, 0, -12.9], 150, V.racks),
+    piece('nets', [-60.2, 0, -9.6], 40, Y.nets),
+    piece('goal', P.GOAL, 90, V.goal),
+    piece('carver', [-62.3, 0, 3.2], 50, V.carver),
     all('game table', V.gametable),
     all('beached boat', V.beached),
     all('between the houses', V.yardthings),

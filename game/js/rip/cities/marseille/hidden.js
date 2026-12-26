@@ -7,13 +7,20 @@ export const MAST = { at: [SHIP.x + 0.9, 6.35, SHIP.z], r: 0.9 };
 /** from the south quay over boats, jetty and raft to the town hall. [x, y, z, how near, yaw] */
 export const RUN = {
   from: [-0.6, 0, 15.2, PI],
-  secs: 15,
+  secs: 11.5,
+  high: 1.25,
+  goal: 'Leap across the harbour',
+  tips: [
+    'Jump onto the middle boat', 'Turn left on the wooden jetty', 'Hop right to the boat with green trim',
+    'Cross two boats to the right', 'Jump to the raft by the green net', 'Use the yellow edge to jump right',
+    'Turn left across the boats', 'Jump to shore past the last boat',
+  ],
   gates: [
     [-0.6, B, 10.5, 1.3, PI],
     [-3.2, D, 7.3, 1.4, -PI / 2],
     [-4.9, B, 4.4, 1.2, PI],
-    [0.5, B, 4.1, 1.2, PI],
-    [RAFT.x, RAFT.y, RAFT.z, 1.4, PI],
+    [0.5, B, 4.1, 1.2, PI / 2],
+    [RAFT.x + 0.65, RAFT.y, RAFT.z, 1.35, PI],
     [3.7, B, -6.55, 1.3, PI],
     [-1.9, B, -6.6, 1.3, -PI / 2],
     [-7.0, 0, -12.2, 1.6, PI],

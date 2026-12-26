@@ -69,7 +69,8 @@ export function west(out) {
   stoneLamp(out, -21.6, y, -13.0, 1.1);
   board(out, 'head', -16.6, y, -14.4, 0.5, 1.6);
   tub(out, -23.6, y, -9.2, 1.1, C.blue, { bloom: C.gold2 });
-  tub(out, -24.2, y, -4.6, 1.1, '#7a4a3c', { bloom: C.gold2 });
+  tub(out, -24.65, y, -6.4, 1.1, '#7a4a3c', { bloom: C.gold2 });
+  board(out, 'stairs', -20.1, y, -3.35, PI, 1.5);
   // the bank that closes it: rock, and bamboo over it
   crag(out, [[-27, -16.6], [-22.4, -19.2], [-13.3, -20.4]], { y0: y - 0.3, y1: y + 5.2, seed: 33, amp: 0.9, w: 1.4, moss: 0.8 });
   out.poly([[-30, y + 5.1, -17], [-22.4, y + 5.1, -19.4], [-13.2, y + 5.1, -20.6], [-13.2, y + 8.5, -40], [-34, y + 9.5, -40]], { m: 'ground', c: C.leaf, s: 'earth', two: 1 }); // prettier-ignore

@@ -1,29 +1,30 @@
 // The numbers of what is hidden here, without a page: secrets.js gives them to L.find and so on, tests/city-anatolia.test.mjs climbs, runs and flies them.
-import { Y, G, HANG, DOVES, TOP } from './plan.js';
+import { Y, RIDGE, G, HANG, DOVES, TOP } from './plan.js';
 const { PI } = Math;
 /** on top of the tall rock, over the rope: the highest place one can stand */
 export const PEAK = { at: TOP, r: 0.95 };
 /** from the doors down to the garden, the way the horses take in the morning. [x, y, z, how near, yaw] */
 export const RUN = {
   from: [-9.2, Y.c, 10.6, PI / 2],
-  secs: 13,
+  secs: 10.5,
   gates: [
-    [-4.6, Y.c, 10.3, 1.4, PI / 2],
-    [3.6, Y.c, 10.0, 1.4, PI / 2],
-    [11.1, Y.d, 8.9, 1.5, 2.6],
-    [11.4, Y.d, 4.5, 1.5, -2.6],
-    [6.0, 0, 3.0, 1.5, -PI / 2],
-    [5.0, 0, -2.6, 1.5, PI],
-    [0.9, Y.g, -8.1, 1.4, -PI / 2],
-    [-5.8, Y.g, -9.3, 1.5, -PI / 2],
-    [-13.2, Y.g, -12.7, 1.6, -PI / 2 - 0.5],
+    [-4.6, Y.c, 10.3, 1.1, PI / 2],
+    [3.6, Y.c, 10.0, 1.1, PI / 2],
+    [11.1, Y.d, 8.9, 1.15, 2.6],
+    [11.4, Y.d, 4.5, 1.15, -2.6],
+    [6.0, 0, 3.0, 1.15, -PI / 2],
+    [4.35, 0, -2.6, 1.15, PI],
+    [0.15, Y.g, -8.77, 1.15, -2.0],
+    [-5.8, Y.g, -9.3, 1.1, -PI / 2],
+    [-9.6, Y.g, -11.8, 1.1, -2.0],
+    [-14.25, Y.g, -12.85, 1.15, -PI / 2],
   ],
 };
-/** five balls of wool that ran away from the loom, one on every terrace: garden, bowl, arrival, breakfast, upper terrace */
+/** five balls of wool that ran away from the loom, one on every terrace: garden, bowl, dyers’ ridge, breakfast, upper terrace */
 export const WOOLS = [
   [5.0, Y.g, -9.9, 0.4],
   [7.6, 0, 5.2, 1.2],
-  [16.6, Y.d, -5.0, 2.2],
+  [37.5, RIDGE[3], -8.5, 2.2],
   [-8.6, Y.b, -5.9, 0.9],
   [4.7, Y.c, 11.6, 2.6],
 ];

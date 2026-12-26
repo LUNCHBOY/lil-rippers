@@ -429,7 +429,8 @@ export function barrera(out) {
   flat(out, disc(-L / 2, y, 0.125, 14), 0.049, HUE.red);
   flat(out, rect(-L / 2 - 0.08, y - 0.025, -L / 2 + 0.08, y + 0.025), 0.053, HUE.cream);
 }
-/** crates: steps to the roof of the toy stand and of the bus */
+/** Deliveries form steps to the roofs. The two stacks by the far lane give a way
+ * back up after a missed jump between the balconies and the ice cream canopy. */
 export function crates(out) {
   // crates beside the toy stand: the step to its roof
   crate(out, -3.92, 16.45, 1.2, 0.75, 1.25, { c: '#c98a4c' });
@@ -437,4 +438,16 @@ export function crates(out) {
   crate(out, -3.75, 19.45, 1.85, 1.15, 1.5, { c: '#c98a4c' });
   crate(out, -4.05, 19.55, 0.9, 0.34, 0.9, { y: 1.15, c: '#b9703f', fill: ['#ff9f2e', '#ffb04a'], r: 0.08 });
   crate(out, 4.17, 19.45, 1.05, 0.95, 1.4, { c: '#b9703f' });
+  for (const [x, z, yaw, c] of [[-2.9, -10.86, -0.69, C.pink], [7.6, -6.36, -PI / 4, C.blue]]) {
+    out.in(x, 0, z, yaw, (o) => {
+      crate(o, 0, 0, 1.38, 0.85, 1.32, { s: null });
+      crate(o, 0, -0.04, 1.28, 0.8, 1.24, { y: 0.85, c: '#b9703f', s: null });
+      // One climbable surface. A separate lower lip lets an automatic vault go through the upper box.
+      o.hardBox([0, 0.825, 0], [1.38, 1.65, 1.32], { s: 'wood' });
+      for (const y of [0.26, 1.16]) {
+        flat(o, rect(-0.32, y, 0.32, y + 0.22), y < 0.7 ? 0.664 : 0.584, HUE.cream);
+        flat(o, rect(-0.27, y + 0.04, 0.27, y + 0.18), y < 0.7 ? 0.666 : 0.586, c);
+      }
+    });
+  }
 }

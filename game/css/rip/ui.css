@@ -262,6 +262,30 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .stats.edge .tally small:empty{display:none}.stats.edge .tally .points::before{content:'×';font-size:.7em;margin-right:.15em}
 .stats.edge .late b:not(.points){color:#c22f4e}.stats.edge .won{background:var(--mint)}.stats.edge .hop{animation:lr-hop .3s cubic-bezier(.2,1.3,.4,1)}
 .stats.edge .out{animation:lr-edge .26s ease-in reverse forwards}
+/* The active challenge takes the place of the local battle tally. */
+body:has(.stats.edge .round) .townpips{visibility:hidden}
+.stats.edge .round{max-width:min(87vw,37em);background:var(--cream);color:var(--ink);font:700 clamp(14px,1.22vw,20px)/1.22 var(--text);border-radius:0 .85em .85em 0;overflow:hidden;box-shadow:0 .18em 0 #1e1b4538;padding-bottom:.55em}
+.stats.edge .round-head{display:flex;flex-wrap:wrap;gap:.25em .85em;align-items:center;background:var(--ink);color:var(--cream);padding:.44em 1em .36em}
+.stats.edge .round-head>*{white-space:nowrap}
+.stats.edge .round b{font:400 1.42em/1.1 var(--show);font-variant-numeric:tabular-nums}
+.stats.edge .round b:empty,.stats.edge .round small:empty,.stats.edge .round .timer[hidden]{display:none}
+.stats.edge .round-head>b:nth-child(2){margin-left:auto;color:var(--butter)}
+.stats.edge .round .timer{display:flex;align-items:center;gap:.3em;margin-left:auto}
+.stats.edge .round .timer svg{width:1.28em;height:1.4em;border-radius:50%;background:var(--cream);padding:.1em}
+.stats.edge .round .late b{color:#ff947d}
+.stats.edge .round strong,.stats.edge .round>small{display:block;padding:.4em 1em 0}
+.stats.edge .round small{font:700 .95em/1.22 var(--text)}
+.stats.edge .round>small{padding-top:.18em;color:#51466a}
+.stats.edge .round>small:not(:has(span:not(:empty))){display:none}
+.stats.edge .round small span:first-child:not(:empty){color:#245293}
+.stats.edge .round small span:not(:empty)+span:not(:empty)::before{content:'  /  ';white-space:pre;color:#978790}
+.stats.edge .round.won{background:var(--mint)}.stats.edge .round.lost{background:#ffdfae}
+.stats.edge .route-pin{position:fixed;left:0;top:0;background:var(--butter);color:var(--ink);font:400 clamp(17px,1.7vw,26px)/1.35 var(--show);border:.13em solid var(--ink);border-radius:1.25em;padding:0 .38em;min-width:1.5em;text-align:center;box-shadow:0 .09em 0 var(--cream);white-space:nowrap}
+.stats.edge .route-pin::after{content:'';position:absolute;left:50%;top:100%;border:.34em solid transparent;border-top:.46em solid var(--ink);transform:translateX(-50%)}
+.stats.edge .route-pin[data-side=left]::after{left:0;top:50%;transform:translate(-100%,-50%) rotate(90deg)}
+.stats.edge .route-pin[data-side=right]::after{left:100%;top:50%;transform:translate(0,-50%) rotate(-90deg)}
+@media(max-height:520px){.stats.edge:has(.round){top:3vh}.stats.edge .round{font-size:13px;max-width:63vw}.stats.edge .round b{font-size:1.32em}.stats.edge .round-head{padding-block:.32em}.stats.edge .round strong{padding-top:.26em}}
+@media(max-width:560px){.stats.edge .round{font-size:13px;max-width:77vw}.stats.edge .round small.record{display:none}.stats.edge .round-head{gap:.5em}}
 @keyframes lr-edge{from{transform:translateX(-102%)}}@keyframes lr-hop{40%{transform:scale(1.3)}}
 @media(prefers-reduced-motion:reduce){.stats.edge *{animation-duration:.01s!important}}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){.stats.edge{font-size:13px;gap:8px}.stats.edge .found .pic{width:46px;height:46px}.stats.edge b{font-size:21px}.stats.edge small{font-size:13px}.stats.edge .tally{padding:4px 14px 5px 12px;min-height:28px;--cs:20px}.stats.edge .tally>svg{width:20px;height:22px}}

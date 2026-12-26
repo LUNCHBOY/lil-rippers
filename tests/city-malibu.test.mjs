@@ -12,6 +12,8 @@ const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
     show: process.env.SHOW,
     ways: {
+      'the boardwalk up East Point': [[19.9, -4.8], [[24, -4.8, 1], [31, -4.8, 1], [37.5, -4.8, 3.7], [42, -4.8, 4.6]]],
+      'the driftwood and the gulls': [[20, 5], [[28.4, 5.3], [42, 5], [42, -10.5]]],
       'up the trail': [[-18.1, 10.6], [[-18.1, 6, 1.8], [-18.1, 3.2, 3.2]]],
       'over the arch': [[-16.4, -6.6, 3.2], [[-14.4, -8.6, 3.2], [-13.8, -14, 3.9]]],
       'through the arch to the pools': [[-10.6, -11], [[-14.2, -11.1], [-16.4, -11.2]]],
@@ -47,26 +49,26 @@ for (const tall of [1.15, 1.4, 1.7, 1.95])
         if (up ? h < UNDER - 0.05 : h > OVER + 0.01) assert(!met, `${up ? 'bird' : 'floats'} at ${h.toFixed(2)}: clear in the picture, and it counts`);
         if (up ? h > UNDER + 0.01 : h < OVER - 0.02) assert(met, `${up ? 'bird' : 'floats'} at ${h.toFixed(2)}: through it in the picture, and it does not count`); // prettier-ignore
       }
-// somebody who only watches the picture: 0.3 s from seeing to pressing, feels their own height 0.2 s late, one button, at any number of pictures a second
-const watch = (hz, seed, look) => {
+// Compare an early read, late reactions and blind riding with the same
+// obstacles. The player estimates board drift from its visible pitch.
+const watch = (hz, seed, delay) => {
   let q = seed;
   const s = new Surf(() => ((q = (q * 1664525 + 1013904223) >>> 0) / 2 ** 32)),
     seen = [],
     at = (t) => { let i = seen.length - 1; while (i && seen[i][0] > t) i--; return seen[i]; }; // prettier-ignore
   while (!s.fell && s.t < SECS) {
     const c = s.list.find((q) => !q.done && s.where(q) - s.u > -1.6);
-    seen.push([s.t, s.h, c && s.where(c) - s.u < 12 ? c : null]);
-    const c1 = look && at(s.t - 0.3)[2];
-    s.step(1 / hz, at(s.t - 0.2)[1] < (c1 ? (c1.high ? 0.29 : 0.68) : look ? 0.48 : 0.3) ? 1 : -1);
+    seen.push([s.t, s.h, c && s.where(c) - s.u < 6.7 ? c : null]);
+    const c1 = at(s.t - delay)[2];
+    s.step(1 / hz, s.h + s.vh * 0.08 < (c1 ? (c1.high ? 0.23 : 0.74) : 0.48) ? 1 : -1);
   }
   return !s.fell;
 };
 for (const hz of [30, 60, 144]) {
-  const part = (look) => Array.from({ length: 200 }, (_, i) => watch(hz, i * 7919 + 13, look)).filter(Boolean).length / 200,
-    [sees, blind] = [part(true), part(false)];
-  console.log('the wave', { hz, sees, blind });
-  assert(sees > 0.65, 'whoever watches rides it within two or three tries');
-  assert(blind < sees - 0.12, 'watching pays');
+  const part = (delay) => Array.from({ length: 100 }, (_, i) => watch(hz, i * 7919 + 13, delay)).filter(Boolean).length,
+    [sees, late, blind] = [part(0.2), part(0.4), part(Infinity)];
+  console.log('Wave wins in 100 attempts', { hz, sees, late, blind });
+  assert(sees >= 95 && late <= 10 && !blind);
 }
 // ---- the wave: whoever moves out of the way rides it to the end, whoever does nothing or only holds on to one key does not
 const ride = (hands, clean) => {
@@ -76,8 +78,8 @@ const ride = (hands, clean) => {
   },
   to = (s, y) => (Math.abs(y - s.h) < 0.05 ? 0 : Math.sign(y - s.h)),
   dodge = (s) => {
-    const q = s.list.find((q) => !q.done && s.where(q) - s.u < 2.5);
-    return to(s, !q ? 0.48 : q.high ? 0.32 : 0.64);
+    const q = s.list.find((q) => !q.done && s.where(q) - s.u < 7);
+    return to(s, !q ? 0.48 : q.high ? 0.23 : 0.74);
   };
 for (let i = 0; i < 60; i++) {
   assert(ride(dodge, true), 'whoever moves in time rides the wave and is not touched once');

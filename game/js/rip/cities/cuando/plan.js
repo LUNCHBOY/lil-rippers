@@ -2,7 +2,7 @@
 // from the north to the south. You arrive in the north east, by the truck, and look south west over the bowl and the landing to the other bank.
 //
 //    ANGOLA                 papyrus, all the way across                        thorn trees
-//   high grass      ~~~~ the ford, a long sandbank ~~~~     Inonge's yard      map tent    truck: the way out
+//   high grass      ~~~~ the elephant shallows ~~~~     Inonge's yard      map tent    truck: the way out
 //    granary        ~                                 ~   the old tree, boats   tarp   YOU
 //    canteen  nets  ~    hippos                       ~                                        fence of thorns
 //   mango, carver   landing        river        landing == jetty     O the bowl     sausage tree
@@ -24,13 +24,15 @@ export const G = plan({
   tower: { at: [16.9, 0, 18.0], rot: 184, size: [2.3, 3.3, 2.3] },
   hide: { at: [-0.6, 0, 16.2], rot: -90, size: [2.8, 2.1, 2.0] },
   yard: { at: [3.4, 0, -7.4], rot: -30, size: [5.4, 1.2, 1.6] },
-  canteen: { at: [-32.4, 0, -4.4], rot: 76, size: [5.0, 2.65, 3.8] },
-  house: { at: [-35.0, 0, 5.6], rot: 98, size: [4.4, 2.5, 3.6] },
+  canteen: { at: [-64.4, 0, -4.4], rot: 76, size: [5.0, 2.65, 3.8] },
+  house: { at: [-67, 0, 5.6], rot: 98, size: [4.4, 2.5, 3.6] },
 });
 /** the old tree at the water: a boat could be hidden behind it */
 export const TREE = { x: 3.2, z: -12.4 };
 export const SAUSAGE = { x: 18.9, z: 3.2 };
-export const MANGO = { x: -31.6, z: 1.4 };
+export const MANGO = { x: -63.6, z: 1.4 };
+// In the open space between the fishing racks and the village fence.
+export const GOAL = [-69.9, 0, -11.6], BALL = [-65.7, 0.13, GOAL[2]];
 export const MOUND = { x: 24.4, z: 15.6, r: 1.75, h: 3.3 };
 export const FIRE = { x: 2.7, z: 10.2 };
 /** the landing stage: from the land out over the water */
@@ -50,15 +52,15 @@ const S = (id, tag, x, z, yaw, y = landAt(x, z)) => spot(id, tag, x, z, yaw, { y
 export const SEATS = [
   spot('log-a', 'log', FIRE.x + 1.95, FIRE.z - 0.5, -PI / 2 - 0.2, { h: 0.4 }),
   spot('log-b', 'log', FIRE.x + 1.65, FIRE.z + 1.0, -PI / 2 - 0.62, { h: 0.4 }),
-  spot('table-a', 'table', -30.05, -6.25, 0.0, { h: 0.45 }),
-  spot('table-b', 'table', -30.05, -4.75, PI, { h: 0.45 }),
+  spot('table-a', 'table', -62.05, -6.25, 0.0, { h: 0.45 }),
+  spot('table-b', 'table', -62.05, -4.75, PI, { h: 0.45 }),
 ];
 export const STANDS = [
   // who has a post
   G.stand('cook', 'cook', 'kitchen', 0.9, -1.12),
   G.stand('maps', 'draw', 'tarp', 0.2, 0.75, { turn: PI }),
   S('bait', 'peer', 1.4, 5.2, -PI / 2),
-  S('carver', 'mend', -29.9, 2.7, 1.2),
+  S('carver', 'mend', -61.9, 2.7, 1.2),
   G.stand('barwoman', 'cook', 'canteen', -0.6, -0.8),
   // where Inonge is while others still have something to do: at the boat she is building
   { id: 'lord-boat', tag: 'mend', ...G.facing('yard', 2.74, 0.21, { turn: PI - 0.5 }) },
@@ -81,11 +83,11 @@ export const STANDS = [
   S('washing', 'tidy', 10.4, -12.2, 2.4),
   S('yard-look', 'look', 1.7, -4.7, 2.57),
   // the other bank
-  S('beach', 'shore', -27.6, 1.0, PI / 2),
-  S('ball-2', 'court', -35.4, -13.0, 0.9),
-  S('nets', 'mend', -28.9, -8.3, -2.5),
-  S('ball', 'court', -33.4, -10.4, 0.6),
-  S('house', 'idle', -32.6, 5.2, 1.5),
+  S('beach', 'shore', -59.6, 1.0, PI / 2),
+  S('ball-2', 'court', -67.4, -14.1, 0.9),
+  S('nets', 'mend', -60.9, -8.3, -2.5),
+  S('ball', 'court', -65.4, -9.5, 0.6),
+  S('house', 'idle', -64.6, 5.2, 1.5),
 ];
 const P = [
   [19.4, -6.6],
@@ -122,41 +124,37 @@ const P = [
   [10.6, 18.2],
   [13.7, 17.0],
   [20.4, 14.4], // 30 to 33 behind the kitchen
-  // the ford, by which elephants and whoever has no boat go over
+  // two walks on separate banks. Boats join them, never a walking path
   [0.2, -16.6],
-  [-3.6, -16.6],
-  [-8.0, -16.4],
-  [-14, -16.6],
-  [-20, -16.4],
-  [-24.4, -16.2],
-  [-28.4, -14.6], // 34 to 40
-  [-28.3, -11.4],
-  [-27.9, -5.6],
-  [-28.2, -1.0],
-  [-30.6, 4.4],
-  [-31.4, 7.6],
-  [-29.8, -0.6],
-  [-31.6, -9.2], // 41 to 47
+  [-60.4, -14.6], // 34 and 35
+  [-60.3, -11.4],
+  [-59.9, -5.6],
+  [-60.2, -1.0],
+  [-62.6, 4.4],
+  [-63.4, 7.6],
+  [-61.8, -0.6],
+  [-63.6, -9.2], // 36 to 42
   [9.4, -10.6],
-  [6.4, -16.0], // 48, 49 round the old boats
+  [6.4, -16.0], // 43, 44 round the old boats
   [22.8, 12.0],
   [8.8, -14.2],
-  [-28.9, -9.6],
-  [-30.3, 1.4], // 50 behind the stand, 51 the old boats, 52 the nets, 53 the mango
+  [-60.9, -9.6],
+  [-62.3, 1.4], // 45 behind the stand, 46 the old boats, 47 the nets, 48 the mango
 ];
 export const PATHS = paths(P.map(([x, z]) => [x, z, landAt(x, z)]), [
   [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 2], [8, 10], [10, 11], [11, 12], [12, 13], [13, 7], [13, 14], [14, 6], [14, 15], [15, 16],
   [14, 17], [17, 18], [18, 19], [18, 5], [19, 20], [4, 20], [20, 21], [21, 3], [21, 22], [22, 23], [22, 24], [24, 1], [24, 25], [25, 26], [25, 0], [0, 27], [27, 28], [28, 29], [29, 11],
-  [11, 30], [30, 32], [31, 32], [32, 33], [33, 50], [50, 29], [22, 48], [48, 51], [51, 49], [49, 34], [34, 35], [35, 36], [36, 37], [37, 38], [38, 39], [39, 40], [40, 41], [41, 52], [52, 47], [52, 42], [42, 43], [43, 46], [46, 53], [53, 44], [44, 45],
+  [11, 30], [30, 32], [31, 32], [32, 33], [33, 45], [45, 29], [22, 43], [43, 46], [46, 44], [44, 34], [35, 36], [36, 47], [47, 42], [47, 37], [37, 38], [38, 41], [41, 48], [48, 39], [39, 40],
 ]); // prettier-ignore
-export const EDGE = [[26.35, 20.75], [26.35, -16.6], [22.1, -19.5], [6.0, -20.05], [-27.0, -21.0], [-39.7, -15.8], [-40.65, 0], [-38.9, 13.9], [-28.0, 16.2], [-22.0, 20.7]]; // prettier-ignore
-export const BOX = { min: [-46, -2, -26], max: [31, 14, 27] };
+PATHS.landings = [18, 38];
+export const EDGE = [[26.35, 20.75], [26.35, -16.6], [22.1, -19.5], [6.0, -20.05], [-59, -21], [-71.7, -15.8], [-72.65, 0], [-70.9, 13.9], [-60, 16.2], [-54, 20.7]]; // prettier-ignore
+export const BOX = { min: [-78, -2, -26], max: [31, 14, 27] };
 export { shoreE, shoreW };
 /** what is hidden here, all of it but the sleeping hippo, which nobody reaches on foot. tests/city-cuando.test.mjs tries it out */
 const bow = WAY.slice(1).map(([x, z], i) => {
   const [a, b] = WAY[Math.min(WAY.length - 1, i + 2)],
     [c, d] = WAY[i];
-  return [x, WATER, z, 1.45, Math.atan2(a - c, b - d)];
+  return [x, WATER, z, 1.95, Math.atan2(a - c, b - d)];
 });
 const foot = (x, z, yaw) => [x, landAt(x, z) + 0.02, z, yaw];
 export const HIDDEN = {
@@ -165,20 +163,22 @@ export const HIDDEN = {
     r: 0.85,
     way: { from: [5.3, 0, -9.0], go: [[4.55, -10.1, null, 'jump'], [3.95, -11.05, 2.35], [4.3, -11.2, 2.35], [3.4, -10.95, 2.35, 'jump'], [1.95, -12.2, 4.25], [1.9, -11.6, 4.7], [1.2, -11.3, 4.95], [0.6, -10.8, 5.2], [PERCH.x, PERCH.z, 5.42]] }, // prettier-ignore
   },
-  'cuando.reeds': { from: [-4.4, WATER, 9.3, -PI / 2], r: 3.4, gates: bow, secs: 45 },
+  'cuando.reeds': { from: [WAY[0][0], WATER, WAY[0][1], -1.06], r: 3.7, gates: bow, secs: 38 },
   'cuando.photo': { at: [0.75, 0.9, 16.9], r: 1.2 },
   // elephant and hippo here, lechwe, crocodile and zebra there
   'cuando.grass': {
     at: [
       foot(0.3, -14.6, -1.9),
       foot(-0.2, 8.4, -1.2),
-      foot(-28.0, -13.2, 2.4),
-      foot(-26.7, -6.6, 1.5),
-      foot(-31.6, -8.0, 2.9),
+      foot(-60, -13.2, 2.4),
+      foot(-58.7, -6.6, 1.5),
+      foot(-63.6, -8.0, 2.9),
     ],
     r: 1.0,
   },
-  'cuando.boat': { at: [-30.75, 0.3, 2.65], r: 1.3 },
+  'cuando.boat': { at: [-62.75, 0.3, 2.65], r: 1.3 },
 };
 /** the hippo that lies on the sandbank like a stone */
-export const STONE = [-14.9, -0.2, 5.1];
+export const STONE = [-15.8, landAt(-15.8, 3.3), 3.3];
+/** Sunlit tip of the small bar, visible to the right of the reeds from the hide. */
+export const CROC = [-20.9, -9.9];

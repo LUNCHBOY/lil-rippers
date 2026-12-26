@@ -49,7 +49,7 @@ export default async function loadAlley(R, app) {
     group: visual,
     map,
     sky: SKY,
-    room: box({ min: [-7.2, 0, -21.4], max: [12.9, 9, 20.6] }),
+    room: box({ min: [-16.3, 0, -21.4], max: [12.9, 9, 20.6] }),
     spots: { main: bowl, yard: bowl },
     surf: place.surf,
     col: place.col,

@@ -77,6 +77,7 @@ export const CITY = {
     ...P.STEELS.map((x) => piece('steel ' + x, [x, 0, (FOODS.z0 + FOODS.z1) / 2], 0, (out) => (A.steel(out), T.blades(out, 1.0, 16, 0.5, ['#4f9a62', '#8fb864', '#3f8262'], dice(x + 9), 0.2)), { cell: 'food' })), // prettier-ignore
     piece('stream', [BROOK[0], 0, BROOK[1]], 0, N.stream, { cell: 'brook' }),
     at('bridge', N.bridge),
+    all('presents', B.presents, 'west'),
     ...['store', 'store2', 'store3'].map((id) => at(id, (out, s) => N.store(out, s, id))),
     at('tree', N.tree),
     at('log', N.log),

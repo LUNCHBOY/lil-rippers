@@ -224,11 +224,9 @@ function secrets(L, small) {
   // ---- the run: ropes with flags between two boathooks
   const K = [C.red, '#ffc53a', '#ffffff', '#35a0d6', '#ffffff', '#1f9a92'],
     run = L.course('marseille.run', {
-      from: RUN.from,
+      ...RUN,
       r: 1.2,
       words: 'Run',
-      gates: RUN.gates,
-      secs: RUN.secs,
       draw(o, i) {
         const w = i === RUN.gates.length - 1 ? 1.35 : 0.95;
         for (const s of [-1, 1]) {

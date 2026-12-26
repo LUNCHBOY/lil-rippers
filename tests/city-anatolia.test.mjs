@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { check } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/anatolia/map.js';
-import { LINES, SECRETS } from '../game/js/rip/cities/anatolia/lines.js';
+import { LINES, SECRETS, CUT } from '../game/js/rip/cities/anatolia/lines.js';
 import { HIDDEN } from '../game/js/rip/cities/anatolia/hidden.js';
-import { Flight, GLASSES, far } from '../game/js/rip/cities/anatolia/flight.js';
+import { Flight, GLASSES, WON, far } from '../game/js/rip/cities/anatolia/flight.js';
 import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 import { SIGNS } from '../game/js/rip/cities/anatolia/signs.js';
 const t = Date.now(),
@@ -22,10 +22,13 @@ const t = Date.now(),
   { bad, got, text, outs } = r,
   c = checkSecrets(r, Object.fromEntries(Object.entries(HIDDEN).map(([k, v]) => [k, { ...v, ...SECRETS[k] }])));
 console.log(text, Date.now() - t, 'ms', got, c.got);
-assert.deepEqual([...bad, ...c.bad], []);
-// ---- the flight: whoever reads the wind, a quarter of a second late, wins. Whoever only looks at the height, holds on or lets go does not
-const fly = (want, late) => {
-    const F = new Flight();
+// Dropping through the gap marked by turquoise tiles should link up with the stair route at the same gate.
+const shortcut = checkSecrets(r, { 'anatolia.run': { ...HIDDEN['anatolia.run'], line: CUT } });
+console.log('garden shortcut', shortcut.got);
+assert.deepEqual([...bad, ...c.bad, ...shortcut.bad], []);
+// ---- Read the wind, then coast into the ring. A slow correction breaks the steady hover.
+const fly = (want, late, seed) => {
+    const F = new Flight(GLASSES.length, seed % 2, () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     let on = false,
       n = 0;
     while (!F.over) {
@@ -37,18 +40,15 @@ const fly = (want, late) => {
     return F.score;
   },
   reads = (F) => {
-    const [, x, y] = GLASSES[F.i],
-      d = x - F.x - F.vx * 1.8;
-    return F.y + F.vy * 0.5 < (Math.abs(d) > 0.7 ? (d > 0 ? 8.9 : 2.1) : y);
+    const [t, x, y] = F.route[F.i],
+      d = x - F.x - F.vx * 1.45;
+    return F.y + F.vy * 0.7 < (t - F.t > 1.7 && Math.abs(d) > 0.72 ? (d > 0 ? 8.9 : 2.1) : y);
   };
-console.log(
-  'glasses:',
-  [6, 14, 24].map((l) => fly(reads, l)),
-  'of',
-  GLASSES.length,
-);
-for (const l of [6, 14, 24]) assert.ok(fly(reads, l) >= 3);
-for (const f of [() => true, () => false, (F) => F.y < GLASSES[F.i][2]]) assert.ok(fly(f, 6) < 3);
+const wins = (f, late) => Array.from({ length: 100 }, (_, i) => fly(f, late, 4977 * (i + 1))).filter((n) => n >= WON).length;
+const skilled = wins(reads, 9), late = wins(reads, 27), vertical = wins((F) => F.y < F.route[F.i][2], 6);
+console.log('Flight wins in 100 attempts', { skilled, late, vertical });
+assert.ok(skilled >= 95 && late <= 10 && !vertical);
+for (const on of [true, false]) assert.equal(fly(() => on, 6, 1), 0);
 // two baskets that touch, or a tray at the rim within an arm's length, always give a glass: yours is 0.7 m to its side, the tray 0.52
 for (let x = -1.22; x <= 1.22; x += 0.02) for (let y = -0.9; y <= 1.3; y += 0.05) assert.ok(far(x, y) < 1, `a tray at ${x.toFixed(2)}, ${y.toFixed(2)}`); // prettier-ignore
 const used = new Set(outs.flatMap((o) => (o.soft || []).map((q) => q.sign).filter(Boolean)));

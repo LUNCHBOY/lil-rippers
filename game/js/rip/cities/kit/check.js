@@ -68,7 +68,8 @@ export function check(C, { ways = {}, lines = {}, wander = 10, who = 'p01', show
     }
     if (w < 0.3) bad.push(`way ${i}-${j}: ${f(w)} m at ${f(at)}`);
   }
-  const seen = new Set([0]);
+  // A boat may join two otherwise separate networks of footpaths.
+  const seen = new Set(C.paths?.landings || [0]);
   for (let k = 0; k < points.length; k++)
     for (const [i, j] of links) if (seen.has(i) || seen.has(j)) seen.add(i), seen.add(j);
   if (points.length && seen.size < points.length) bad.push('ways that lead nowhere: ' + points.map((_, i) => i).filter((i) => !seen.has(i))); // prettier-ignore

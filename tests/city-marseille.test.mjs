@@ -8,7 +8,7 @@ import { SIGNS } from '../game/js/rip/cities/marseille/signs.js';
 import { HIDDEN } from '../game/js/rip/cities/marseille/hidden.js';
 import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 import { start, sail, ashore, call } from '../game/js/rip/cities/marseille/crossing.js';
-import { Field, R, reach } from '../game/js/rip/cities/marseille/field.js';
+import { Field, DOT, reach } from '../game/js/rip/cities/marseille/field.js';
 import { PLAY } from '../game/js/rip/cities/marseille/hidden.js';
 const t = Date.now(),
   r = check(CITY, { show: process.env.SHOW, ways: WAYS, lines: LINES, wander: +(process.env.WANDER || 10) }),
@@ -36,7 +36,7 @@ assert.ok(wet > 60 * 15);
 while (!(q.wait > 0 && q.side === 0)) sail(q, s, 1 / 60, 0);
 assert.equal(call(q, 0), false);
 assert.equal(call(q, 1), true);
-// ---- the boules: the ball comes to lie where the ring was, unless it meets another one, and what touches the chalk circle counts
+// ---- A clean shot rolls the advertised number of dots from first impact.
 let seed = 3,
   alone = 0,
   in_ = 0;
@@ -44,13 +44,14 @@ const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (let g = 0; g < 60; g++)
   for (let p = 0; p <= 1; p += 0.05) {
     const F = new Field(dice),
-      a = F.to + (dice() - 0.5) * 0.1;
+      a = F.to + (dice() - 0.5) * 0.1,
+      stop = reach(p) + F.dots * DOT;
     const lay = JSON.stringify([F.small, F.his]);
     F.throw(p, a);
     while (F.step(1 / 60));
     const [b] = F.mine,
-      off = Math.hypot(b.x - PLAY.x - Math.sin(a) * reach(p), b.z - PLAY.z + Math.cos(a) * reach(p)),
-      seen = F.away(b) - R < Math.min(...F.his.map((q) => F.away(q)));
+      off = Math.hypot(b.x - PLAY.x - Math.sin(a) * stop, b.z - PLAY.z + Math.cos(a) * stop),
+      seen = F.away(b) < F.radius;
     if (lay === JSON.stringify([F.small, F.his])) alone++, assert.ok(off < 0.06, `the ring was ${off.toFixed(2)} m from where the ball lies`);
     assert.equal(F.points() > 0, seen, 'on the chalk or in it, and only then');
     in_ += seen;

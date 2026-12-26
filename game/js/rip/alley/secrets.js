@@ -11,7 +11,22 @@ export function hidden(L, life) {
     H = HIDDEN;
   // the one lantern over all the roofs. Stand beside it
   L.climb('alley.roof', H['alley.roof']);
-  L.course('alley.run', { ...H['alley.run'], words: 'Follow the cats', draw: gate });
+  const run = L.course('alley.run', {
+    ...H['alley.run'], words: 'Run the rooftops', draw: gate,
+    tips: [
+      'Jump onto the crate, then the roof', 'Stay on the tiled ledge', 'Hop right over the noodles',
+      'Cross to the wooden deck', 'Drop over the rail into the yard', 'Jump onto the garden wall',
+      'Drop left onto the stepping stones', 'Turn right through the garden gate', 'Left towards the red crate',
+      'Climb the crate onto the awning', 'Jump left across the lane to finish',
+    ],
+  });
+  // The hanging ribbons otherwise stay between the lens and the next landing.
+  L.list.push({
+    step() {
+      const on = run.state === 'set' || run.state === 'run';
+      run.gates.forEach((q, i) => { if (q.g) q.g.visible = !on || i >= run.i; });
+    },
+  });
   L.game('alley.yoyo', {
     ...H['alley.yoyo'],
     words: 'Fish for a balloon',

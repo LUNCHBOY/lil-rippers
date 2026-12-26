@@ -37,6 +37,19 @@ const open =
     o.in((side * w) / 2, 0, 0, 0, (q) => leaf(q, w, 2.12, 'panel', side));
     hard(o, [side > 0 ? 0 : -w, 0, 0], [side > 0 ? w : 0, 2.12, 0.045]);
   };
+/** Runners woven from the same three strips of cloth. A warm one leads to the
+ * craft room, a blue one towards the laundry, and a red one down to the den. */
+function runner(o, length, width, color) {
+  const x = length / 2, z = width / 2;
+  B(o, [-x, 0.002, -z], [x, 0.009, z], color);
+  for (const s of [-1, 1]) {
+    const a = s * (x - 0.1), b = s * (z - 0.07);
+    B(o, [a - 0.025, 0.009, -z], [a + 0.025, 0.011, z], '#fff3d8');
+    B(o, [-x + 0.14, 0.009, b - 0.015], [x - 0.14, 0.011, b + 0.015], '#fff3d8');
+    for (let j = -z + 0.045; j < z; j += 0.055)
+      B(o, [s * x - 0.04, 0.003, j - 0.014], [s * x + 0.04, 0.006, j + 0.014], '#efe2c8');
+  }
+}
 export function hall(put, r) {
   const [X0, X1] = r.x, [, Z1] = r.z, [a, b] = SCREEN.x, [e, f] = SCREEN.z, m = (a + b) / 2, c = r.walls.all; // prettier-ignore
   // the short wall between the stairs and the corridor. One comes round its free end
@@ -45,8 +58,10 @@ export function hall(put, r) {
     B(o, [a - 0.016, 0, e - 0.016], [b, 0.15, f + 0.016], WOOD.white);
     hard(o, [a, 0, e], [b, r.h, f], 'wall');
   }, [0, 0, 0]); // prettier-ignore
-  put((o) => framed(o, 'red', 0, 1.6, 0.6, 0.78, { mat: 0.1, t: 0.045 }), [m, 0, e], z1);
-  put((o) => framed(o, 'peaks', 0, 1.55, 0.58, 0.76, { mat: 0.08, t: 0.045 }), [m, 0, f], z0);
+  put((o) => framed(o, 'red', 0, 1.6, 0.45, 0.6, { mat: 0.065, t: 0.04 }), [m, 0, e], z1);
+  put((o) => framed(o, 'peaks', 0, 1.55, 0.45, 0.6, { mat: 0.065, t: 0.04 }), [m, 0, f], z0);
+  put((o) => runner(o, 1.65, 0.92, '#cf893e'), [0.17, 0, 9.47]);
+  put((o) => runner(o, 1.65, 0.92, '#517ca0'), [0.17, 0, 12.5]);
   // the face of the closed room: its door (SHUT), and one large picture before the corner
   put((o) => framed(o, 'boat', 0, 1.6, 0.66, 0.84, { t: 0.055, mat: 0.12 }), [X0, 0, 10.8], x0);
   put((o) => {
@@ -60,6 +75,7 @@ export function hall(put, r) {
 /** the narrow part of the hallway, between the closed room and the DIRECTORS ROOM, to the den */
 export function corridor(put, r) {
   const [X0] = r.x, [, Z1] = r.z; // prettier-ignore
+  put((o) => runner(o, 2.28, 0.92, '#c9654c'), [-3.25, 0, 12.46]);
   put((o) => framed(o, 'cat', 0, 1.62, 0.46, 0.62, { t: 0.05, mat: 0 }), [-3.05, 0, Z1], z1);
   put((o) => (B(o, [-0.04, 1.12, 0], [0.04, 1.24, 0.012], '#fffaf0'), B(o, [-0.012, 1.16, 0.012], [0.012, 1.2, 0.02], '#ece4d6')), [-3.75, 0, Z1], z1); // prettier-ignore
   put((o) => {
@@ -455,6 +471,14 @@ export function craft(put, r) {
   }, [5.42, 0, Z0], z0); // prettier-ignore
   // nowhere indoors can one stand higher than on this cabinet: a nightcap hangs there, and the paper birds are at one's nose
   put(nightcap, up(HIGH.cap), x1, { live: 'cap', calm: 1 });
+  // A padded sewing box makes a lower step off the end of the workbench.
+  put((o) => {
+    rbox(o, [0, 0.22, 0], [0.66, 0.44, 0.48], 0.04, { c: '#9e603f', s: null });
+    rbox(o, [0, 0.48, 0], [0.7, 0.12, 0.52], 0.045, { c: '#e8ad43', s: null });
+    B(o, [-0.05, 0.33, 0.24], [0.05, 0.45, 0.25], GOLD);
+    for (const s of [-1, 1]) B(o, [s * 0.23 - 0.02, 0.54, -0.21], [s * 0.23 + 0.02, 0.543, 0.21], '#fff3d8');
+    hard(o, [-0.34, 0, -0.25], [0.34, 0.54, 0.25], 'soft');
+  }, [4.7, 0, Z0 + 0.28]);
   // here Lil Rippers are built: a long table under a warm lamp
   put(workbench, [3.35, 0, 7.1]);
   put((o) => {
@@ -702,6 +726,7 @@ export function bedroom(put, r) {
 }
 /** the way from the bedroom to the bath: a beam over the opening, lamps on the wall */
 export function dress(put, r) {
+  put((o) => runner(o, 1.52, 0.82, '#517ca0'), [2.05, 0, 17.48], 90);
   const [X0, X1] = r.x, [Z0] = r.z; // prettier-ignore
   put((o) => {
     B(o, [X0, 2.14, Z0 - 0.175], [X1, 2.24, Z0 + 0.12], '#fffaf0');

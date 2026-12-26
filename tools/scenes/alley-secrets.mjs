@@ -35,9 +35,42 @@ export default async ({ page, shot, log }) => {
       ok(id, await has(id));
       await page.run(3);
     }
+  if (want('loft')) {
+    await at(-13.5, 0, -9.1, 0, -0.23);
+    await page.run(0.4);
+    await shot('loft-crates');
+    const land = async (target) => page.eval((target) => {
+      const p = rip.screen.body.p;
+      const key = (code, b) => dispatchEvent(new KeyboardEvent(b ? 'keydown' : 'keyup', { code, bubbles: true }));
+      key('KeyW', true);
+      key('ShiftLeft', target > 0);
+      let jumped = false;
+      for (let i = 0; i < 320 && p.z < target; i++) {
+        if (target > 0) {
+          if (!jumped && p.z > -2.05) key('Space', true), jumped = true;
+        } else {
+          if (i % 30 === 0) key('Space', true);
+          if (i % 30 === 6) key('Space', false);
+        }
+        rip.step(1 / 60);
+      }
+      key('KeyW', false);
+      key('ShiftLeft', false);
+      key('Space', false);
+      return [p.x, p.y, p.z].map(n => n.toFixed(2));
+    }, target);
+    log('first loft', await land(-3.5));
+    await page.run(0.32);
+    await shot('loft-jump');
+    log('second loft', await land(2.85));
+    await page.run(0.35);
+    await shot('loft-taken');
+    const found = await page.eval(() => !!(rip.place.secrets.store.bits('alley.caps') & 2));
+    if (!found) throw Error('Could not get the capsule across the drying lofts');
+  }
   if (want('caps')) {
     const L = await page.eval(() => T.H['alley.caps'].at);
-    const from = [[-0.6, 15.8, 0], [-1.6, 11.6, 0], [12.0, -0.6, 0], [9.8, 3.6, 2.9], [6.9, -17.2, 0]]; // prettier-ignore
+    const from = [[-0.6, 15.8, 0], [-13.5, -1.8, 2.7], [12.0, -0.6, 0], [9.8, 3.6, 2.9], [6.9, -17.2, 0]]; // prettier-ignore
     for (const [i, [x, y, z]] of L.entries()) {
       const [a, b, h] = from[i];
       await at(a, h, b, Math.atan2(x - a, z - b));
@@ -99,7 +132,7 @@ export default async ({ page, shot, log }) => {
     let down = false,
       n = 0,
       shots = 0;
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 520; i++) {
       const s = await page.eval(() => {
         const g = rip.place.secrets.list.find((q) => q.id === 'alley.yoyo');
         if (!g.on) return null;
@@ -113,7 +146,7 @@ export default async ({ page, shot, log }) => {
         return { ...n, p: g.api.points, over: !!g.api.over, t: g.api.t };
       });
       if (!s || s.over) break;
-      const need = s.load >= 0 ? false : s.near < 0.05;
+      const need = s.load >= 0 ? false : s.near < 0.029;
       if (need !== down) await page.key('Space', (down = need));
       await page.run(0.05);
       if (s.load >= 0 && shots < 2 && ++n % 7 === 6) await shot('game' + ++shots);

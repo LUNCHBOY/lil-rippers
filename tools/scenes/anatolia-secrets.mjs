@@ -1,5 +1,5 @@
 // The six secrets of the cave hotels, the tortoise and the Riplord, each done once with real keys (W, Shift, Space, Q, E).
-// Every line says ok or NOT.   ONLY=wool,dove,peak,tulip,run,fly,tortoise,lord   Pictures: s-<what>.jpg
+// Every line says ok or NOT.   ONLY=ridge,wool,dove,peak,tulip,run,fly,tortoise,lord   Pictures: s-<what>.jpg
 import { arrive } from './anatolia-look.mjs';
 export default async ({ page, shot, wait, log }) => {
   const only = (process.env.ONLY || 'wool,dove,peak,tulip,run,fly,tortoise,lord').split(','),
@@ -55,6 +55,20 @@ export default async ({ page, shot, wait, log }) => {
     };
   }); // prettier-ignore
   const does = {
+    async ridge() {
+      const p = await page.eval(async (cut) => {
+        const { from, go } = cut ? M.Y.SCRAMBLE : M.Y.DYE;
+        M.put(from[0], from[2], from[1], Math.PI / 2);
+        await M.run(0.4);
+        return M.go(from, go, 1.5);
+      }, !!process.env.CUT);
+      await shot('a-bridge');
+      await page.eval(() => M.go(null, null, 2.6));
+      await shot('a-dyes');
+      const q = await page.eval(() => M.go(null, null, 14));
+      await shot('a-ridge');
+      ok('ridge', await page.eval(() => M.r.done && (rip.place.secrets.store.bits('anatolia.kilim') & 4)), p + ' · ' + q);
+    },
     async wool() {
       const r = await page.eval(async () => {
         const out = [];
@@ -95,12 +109,17 @@ export default async ({ page, shot, wait, log }) => {
       ok('tulip', await has('anatolia.tulip'), r);
     },
     async run() {
-      const r = await page.eval(async () => {
-        const [x, y, z, yaw] = M.P.RUN.from, l = M.Y.SECRETS['anatolia.run'].line; // prettier-ignore
+      // CUT=1 takes the direct drop through the turquoise tiles instead of walking down the garden stairs.
+      const r = await page.eval(async (cut) => {
+        const [x, y, z, yaw] = M.P.RUN.from, l = cut ? M.Y.CUT : M.Y.SECRETS['anatolia.run'].line; // prettier-ignore
         (M.put(x, y, z + 0.4, yaw), await M.run(0.5), await M.tap('KeyE'), await M.run(0.6));
         return M.go([x, z, y], l.go, 1.2);
-      });
+      }, !!process.env.CUT);
       await shot('a-run');
+      for (const gate of [6, 8]) {
+        await page.eval((gate) => M.go(null, null, 6, () => rip.screen.parts.hold?.i >= gate), gate);
+        await shot('a-run-' + gate);
+      }
       const q = await page.eval(() => M.go(null, null, 20, () => rip.place.secrets.store.has('anatolia.run')));
       await page.run(0.4);
       await shot('a-run-2');
@@ -111,15 +130,15 @@ export default async ({ page, shot, wait, log }) => {
     async fly() {
       await page.eval(async () => { const [x, , z] = M.P.BOARD.at; M.put(x, M.P.Y.d, z, 0); await M.run(0.8); }); // prettier-ignore
       await shot('a-fly-0');
-      await page.eval(async () => { await M.tap('KeyE'); await M.run(2.4); }); // prettier-ignore
+        await page.eval(async () => { await M.tap('KeyE'); await M.run(0.6); }); // prettier-ignore
       await shot('a-fly-1');
       // reads the wind as the test does, a tenth of a second late, with the real key
       const part = (secs) => page.eval(async (secs) => {
-        const F = M.game()?.flight, G = M.P.GLASSES; // prettier-ignore
+          const F = M.game()?.flight, G = F?.route; // prettier-ignore
         if (!F) return 'no game';
         await M.run(secs, () => {
           if (F.over) return true;
-          const [, x, y] = G[F.i], d = x - F.x - F.vx * 1.8, want = F.y + F.vy * 0.5 < (Math.abs(d) > 0.7 ? (d > 0 ? 8.9 : 2.1) : y); // prettier-ignore
+            const [t, x, y] = G[F.i], d = x - F.x - F.vx * 1.45, want = F.y + F.vy * 0.7 < (t - F.t > 1.7 && Math.abs(d) > 0.72 ? (d > 0 ? 8.9 : 2.1) : y); // prettier-ignore
           if (want === M.on) M.late = 0;
           else if (++M.late > 6) (M.on = want), (M.late = 0), M.key('KeyE', want);
         });

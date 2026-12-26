@@ -43,7 +43,7 @@ export const SIGNS = {
     PIC.top(x, W * 0.27, H * 0.63, H * 0.13, RED, CREAM);
     poly(x, [[W * 0.84, H * 0.96], [W * 0.88, H * 0.84], [W * 0.92, H * 0.96]], '#f07a3a');
     word(x, 'You are at the bottom', W * 0.7, H * 0.95, H * 0.055, INK, { max: W * 0.24, align: 'right' });
-    word(x, 'Snow. Sit down.', W * 0.17, H * 0.79, H * 0.06, INK, { max: W * 0.26 });
+    word(x, 'Snowfield slalom', W * 0.17, H * 0.79, H * 0.06, INK, { max: W * 0.26 });
     border(x, W, H, DARK, W * 0.018);
   } },
   rules: { w: 0.62, h: 0.86, k: 240, draw(x, W, H) {
@@ -114,8 +114,8 @@ export const SIGNS = {
   } },
   snow: { w: 0.98, h: 0.42, k: 240, draw(x, W, H) {
     plate(x, W, H, SKY, 0.14, CREAM, 0.05);
-    word(x, 'The quick way down', W / 2, H * 0.33, H * 0.24, CREAM, { max: W * 0.86 });
-    word(x, 'Sit first, scream later', W / 2, H * 0.68, H * 0.17, '#ffe9a8', { max: W * 0.86 });
+    word(x, 'Snowfield slalom', W / 2, H * 0.33, H * 0.24, CREAM, { max: W * 0.86 });
+    word(x, '7 of 8 gates in 13 seconds', W / 2, H * 0.68, H * 0.17, '#ffe9a8', { max: W * 0.86 });
   } },
   kinds: { w: 1.3, h: 0.62, k: 240, draw(x, W, H) {
     fill(x, W, H, CREAM);

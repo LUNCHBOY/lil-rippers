@@ -6,7 +6,7 @@ import { checkSecrets } from '../game/js/rip/roam/secrets/check.js';
 import { HIDDEN, foot } from '../game/js/rip/cities/seattle/plan.js';
 import { TRAIL, FLIGHTS } from '../game/js/rip/cities/seattle/ground.js';
 import { check } from '../game/js/rip/cities/kit/check.js';
-import { skips, tilt, pull, NEED, BACK, TIPS } from '../game/js/rip/cities/seattle/skip.js';
+import { skips, tilt, pull, NEED, cadence } from '../game/js/rip/cities/seattle/skip.js';
 const p = (x, z) => [x, z, foot(x, z)],
   way = (l) => l.map(([x, z]) => p(x, z)),
   go = (a) => [a[0], a.slice(1)],
@@ -31,10 +31,9 @@ H['seattle.run'].from = [H['seattle.run'].from[0], H['seattle.run'].from[1], H['
 const c = checkSecrets(r, H);
 console.log(c.got, Date.now() - t, 'ms');
 assert.deepEqual([...r.bad, ...c.bad], []);
-// ---- the stones: with the arm back it is how the stone lies in the hand, as one sees it, and nothing else. Flat to the eye is well done
-for (let s = BACK; s < 12; s += 0.02) {
-  const lies = Math.abs(tilt(s));
-  assert.equal(pull(s), 1);
-  if (lies < 0.2) assert.ok(skips(s) >= NEED, `flat after ${s.toFixed(2)} s, and only ${skips(s)}`);
-  if (lies > 0.75 * TIPS) assert.ok(skips(s) < NEED, `on its edge after ${s.toFixed(2)} s, and ${skips(s)}`);
+// ---- Both dimensions matter even on the very first stone.
+const stone = cadence(() => 0.25)(0);
+for (let t = 0; t < 6; t += 0.01) {
+  assert.ok(skips(t, stone) < NEED);
+  if (pull(t, stone) > 0.96) assert.ok(skips(t, stone, -tilt(t, stone)) >= NEED);
 }

@@ -28,6 +28,10 @@ const menu =
     });
   };
 export const SIGNS = {
+  mercado: { w: 3.2, h: 0.62, k: 210, draw(x, W, H) {
+    plate(x, W, H, GREEN, 0.08, BUTTER);
+    word(x, 'Mercado', W / 2, H * 0.53, H * 0.7, CREAM, { max: W * 0.86, fat: 0.05 });
+  } },
   panaderia: { w: 3.3, h: 0.72, k: 230, draw: (x, W, H) => word(x, 'Panadería', W / 2, H * 0.53, H * 0.78, CREAM, { side: '#a83a52', fat: 0.06, max: W * 0.92 }) },
   pandulce: { w: 1.5, h: 0.3, k: 220, draw: (x, W, H) => word(x, 'Pan dulce', W / 2, H * 0.52, H * 0.78, RED, { max: W * 0.95, face: SERIF, style: 'italic', weight: 700 }) },
   horneado: { w: 0.62, h: 0.44, k: 240, draw(x, W, H) {

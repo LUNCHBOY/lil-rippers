@@ -1,9 +1,9 @@
 // The six secrets of the river camp, the hidden hippo, a boat over and back, and Inonge, each done once with real keys (W, Shift, Space, Q, E, D, A).
 // Rigged: where the player stands before each, and in `lord` the journal and how the battle ends.
-// Every line says ok or NOT.   ONLY=tree,reeds,photo,grass,hippo,boat,hide,over,line,lord   Pictures: s-<what>.jpg
+// Every line says ok or NOT.   ONLY=tree,reeds,photo,grass,hippo,goal,boat,hide,current,over,line,lord   Pictures: s-<what>.jpg
 import { arrive } from './cuando-look.mjs';
 export default async ({ page, shot, wait, log }) => {
-  const only = (process.env.ONLY || 'tree,reeds,photo,grass,hippo,boat,hide,over,line,lord').split(','),
+  const only = (process.env.ONLY || 'tree,reeds,photo,grass,hippo,goal,boat,hide,current,over,line,lord').split(','),
     ok = (what, yes, more = '') => log(yes ? 'ok ' : 'NOT', what, more),
     has = (id) => page.eval((id) => rip.place.secrets.store.has(id), id);
   const till = async (what, code, secs = 12) => {
@@ -82,59 +82,61 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
         window.RD = [...rip.place.secrets.rides.values()].find((q) => q.on)?.id?.replace('cuando.', '');
         out.push('in ' + RD);
         if (RD) for (const [x, , z] of Q.gates.slice(0, 3)) out.push(await M.steer(RD, x, z, 1.25, 14));
-        return out.join(' � ');
+        return out.join(' · ');
       });
       await shot('s-reeds');
       const q = await page.eval(async () => {
         const out = [];
         if (RD) for (const [x, , z] of M.P.HIDDEN['cuando.reeds'].gates.slice(3)) out.push(await M.steer(RD, x, z, 1.25, 14, () => rip.place.secrets.store.has('cuando.reeds')));
         M.key('KeyW', true), await M.run(3, () => rip.place.secrets.store.has('cuando.reeds')), M.up();
-        return out.join(' � ');
+        return out.join(' · ');
       }); // prettier-ignore
       await page.run(0.3);
       await shot('s-reeds-2');
       ok('reeds', await has('cuando.reeds'), r + ' | ' + q);
-      await page.run(6);
+      await page.eval(async () => { if (RD) await M.steer(RD, -56, 0.2, 0.5, 9, () => M.ride(RD).can); });
       await page.eval(async () => { const on = [...rip.place.secrets.rides.values()].find((q) => q.on); if (on) await M.tap('KeyE'), await M.run(0.6); }); // prettier-ignore
     },
     async photo() {
       const r = await page.eval(async () => { const [x, , z] = M.P.HIDDEN['cuando.photo'].at; M.put(x, 0, z, -Math.PI / 2); await M.run(0.5); const w = rip.screen.near?.words; await M.tap('KeyE'); await M.run(1.4); return w; }); // prettier-ignore
       await shot('s-photo');
       const q = await page.eval(async () => {
-        const { HOLD, aim, sight } = await import('/js/rip/cities/cuando/photo.js'), [ex, ey, ez] = HOLD.eye, got = [], A = M.all(); // prettier-ignore
+        const { HOLD, aim, sight, species } = await import('/js/rip/cities/cuando/focus.js'), [ex, ey, ez] = HOLD.eye, got = [], A = M.all(); // prettier-ignore
+        const height = { hippo: 1, egret: 0.35, eagle: 0.3, croc: 0.15, zebra: 0.9, elephant: 1.5, giraffe: 2.6, ram: 0.75, lechwe: 0.75 };
         const V = rip.cam.position.clone(),
           look = () => (rip.cam.getWorldDirection(V), [Math.atan2(V.x, V.z), Math.asin(V.y)]),
           wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
           t0 = performance.now();
         for (let n = 0; n < 9 && !rip.place.secrets.store.has('cuando.photo'); n++) {
-          const kind = (a) => (a.kind === 'ram' ? 'lechwe' : a.kind);
+          const kind = species;
           // whom an eye would take next: visible, not yet taken, the nearest to where it looks
           const [yaw] = look();
-          const can = A.filter((a) => !got.includes(kind(a)) && a.kind !== 'goat' && a.kind !== 'kid').map((a) => [a, Math.atan2(a.x - ex, a.z - ez)]).filter(([a, w]) => w > HOLD.yaw[0] - 0.05 && w < HOLD.yaw[1] + 0.05 && sight(HOLD.eye, a.x, a.y + 0.9 * a.k, a.z)).sort((p, q) => Math.abs(wrap(p[1] - yaw)) - Math.abs(wrap(q[1] - yaw))); // prettier-ignore
+          const can = A.filter((a) => kind(a) && !got.includes(kind(a)) && a.show !== 0).map((a) => [a, Math.atan2(a.x - ex, a.z - ez)]).filter(([a, w]) => w > HOLD.yaw[0] && w < HOLD.yaw[1] && sight(HOLD.eye, a.x, a.y + height[a.kind] * a.k, a.z)).sort((p, q) => Math.abs(wrap(p[1] - yaw)) - Math.abs(wrap(q[1] - yaw))); // prettier-ignore
           if (!can.length) { got.push('nobody else'); break; } // prettier-ignore
           let done = false;
           for (const [a] of can) {
-            await M.run(5, () => {
-              const [y, p] = look(), dy = wrap(Math.atan2(a.x - ex, a.z - ez) - y), dp = Math.atan2(a.y + 0.8 * a.k - ey, Math.hypot(a.x - ex, a.z - ez)) - p; // prettier-ignore
-              // short taps: slow hands
-              const soft = Math.floor(rip.R.time ? 0 : performance.now() / 60) % 2;
-              (M.key('KeyA', dy > 0.02 && (dy > 0.1 || soft)),
-                M.key('KeyD', dy < -0.02 && (dy < -0.1 || soft)),
-                M.key('KeyW', dp > 0.02),
-                M.key('KeyS', dp < -0.02));
+            let settled = 0, frame = 0, subject = null;
+            await M.run(2.9, () => {
+              const [y, p] = look(), dy = wrap(Math.atan2(a.x - ex, a.z - ez) - y), dp = Math.atan2(a.y + height[a.kind] * a.k - ey, Math.hypot(a.x - ex, a.z - ez)) - p; // prettier-ignore
+              const soft = ++frame % 3 === 0;
+              (M.key('KeyA', dy > 0.018 && (dy > 0.1 || soft)),
+                M.key('KeyD', dy < -0.018 && (dy < -0.1 || soft)),
+                M.key('KeyW', dp > 0.016 && (dp > 0.08 || soft)),
+                M.key('KeyS', dp < -0.016 && (dp < -0.08 || soft)));
               const b = aim(A, HOLD.eye, y, p, HOLD.fov);
-              return b && !got.includes(kind(b)) && ((window.HIT = kind(b)), true);
+              settled = b && subject === b && !got.includes(kind(b)) && Math.abs(dy) < 0.019 && Math.abs(dp) < 0.017 ? settled + 1 : 0;
+              subject = b;
+              return settled > 33;
             });
             M.up();
-            await M.run(0.25);
-            if (window.HIT) { await M.tap('KeyE'), await M.run(0.5), got.push(window.HIT), (window.HIT = null), (done = true); break; } // prettier-ignore
+            if (settled > 33) { await M.tap('KeyE'), await M.run(0.65), got.push(kind(subject)), (done = true); break; } // prettier-ignore
           }
           if (!done) break;
         }
         return got.join(', ');
       });
       await shot('s-photo-2');
-      ok('photo', await has('cuando.photo'), r + ' � ' + q);
+      ok('photo', await has('cuando.photo'), r + ' · ' + q);
       await page.run(3);
       if (!(await has('cuando.photo'))) await page.run(60);
     },
@@ -157,25 +159,112 @@ all: () => { let g; rip.scene.traverse((o) => o.name === 'the herd' && (g = o.us
         await M.tap('KeyE'), await M.run(1);
         const id = [...rip.place.secrets.rides.values()].find((q) => q.on)?.id?.replace('cuando.', '');
         out.push(id);
-        if (id) out.push(await M.steer(id, q.STONE[0] + 3.4, q.STONE[2] - 3.0, 1.6, 26)), await M.run(6, () => rip.place.secrets.store.has('cuando.hippo'));
-        return out.join(' � ');
+        if (id) out.push(await M.steer(id, q.STONE[0] + 2.7, q.STONE[2] + 1.1, 1.2, 26)), await M.run(6, () => rip.place.secrets.store.has('cuando.hippo'));
+        return out.join(' · ');
       }); // prettier-ignore
       await shot('s-hippo');
       ok('hippo', await has('cuando.hippo'), r);
     },
+
+    async current() {
+      for (const dir of [-1, 1]) {
+        const depth = await page.eval(async (dir) => {
+          const { shoreE, shoreW, landAt } = await import('/js/rip/cities/cuando/ground.js');
+          const z = -19, x = dir < 0 ? shoreE(z) + 1 : shoreW(z) - 1;
+          M.put(x, landAt(x, z), z, dir * Math.PI / 2);
+          M.key('KeyW', true), M.key('ShiftLeft', true);
+          let far = 0;
+          await M.run(18, () => {
+            const p = rip.screen.body.p;
+            far = Math.max(far, dir < 0 ? shoreE(p.z) - p.x : p.x - shoreW(p.z));
+          });
+          M.up();
+          return far;
+        }, dir);
+        ok(dir < 0 ? 'Zambia shallows' : 'Angola shallows', depth > 1 && depth < 8.41, depth.toFixed(1) + ' m out');
+      }
+    },
     async over() {
-      const r = await page.eval(async () => {
-        const out = [], on = () => [...rip.place.secrets.rides.values()].find((q) => q.on)?.id?.replace('cuando.', ''); // prettier-ignore
-        if (!on()) { const s = M.ride('slowly').s; M.put(s.x, M.P.JETTY.y, 0.95, Math.PI), await M.run(0.5), await M.tap('KeyE'), await M.run(1); } // prettier-ignore
-        const id = on();
-        out.push(id, await M.steer(id, -23, -1.2, 1.4, 30));
-        await M.run(0.8), await M.tap('KeyE'), await M.run(1.2);
-        const m = rip.screen.me;
-        out.push(on() || 'ashore', [m.x, m.y, m.z].map((v) => v.toFixed(1)).join());
-        return out.join(' � ');
-      }); // prettier-ignore
+      await page.eval(async () => {
+        M.boarded = () => [...rip.place.secrets.rides.values()].find((q) => q.on)?.id?.replace('cuando.', '');
+        if (!M.boarded()) {
+          const s = M.ride('slowly').s;
+          M.put(s.x, M.P.JETTY.y, 0.95, Math.PI);
+          await M.run(0.5), await M.tap('KeyE'), await M.run(1);
+        }
+        const { FLOATS } = await import('/js/rip/cities/cuando/ground.js');
+        M.flags = async (east, start, end) => {
+          const id = M.boarded(), s = M.ride(id).s, sign = east ? 1 : -1;
+          let n = 0;
+          for (const [x, z] of (east ? FLOATS.slice().reverse() : FLOATS).slice(start, end)) {
+            await M.steer(id, x + sign * 0.5, z, 0.25, 10, () => (s.x - x) * sign > 0.05);
+            if (s.boost > 3.2) n++;
+          }
+          return n;
+        };
+        M.land = async (east) => {
+          const id = M.boarded();
+          await M.steer(id, east ? -6 : -55.5, east ? 1.5 : -2, 0.5, 13, () => M.ride(id).can);
+          await M.run(0.6), await M.tap('KeyE'), await M.run(1.2);
+          const { x, z } = rip.screen.me;
+          return { id, x, z, ashore: !M.boarded() && (east ? x > -9 : x < -54) };
+        };
+        M.n = await M.flags(false, 0, 2);
+      });
+      await shot('s-boost');
+      const west = await page.eval(async () => {
+        const n = M.n + await M.flags(false, 2, 4);
+        return { n, ...await M.land(false) };
+      });
       await shot('s-over');
-      ok('over', /ashore � -2[3-9]/.test(r), r);
+      ok('over', west.ashore && west.n === 4, JSON.stringify(west));
+      if (!west.ashore) return;
+      const east = await page.eval(async ({ id, x, z }) => {
+        const { s } = M.ride(id);
+        // Turn back towards the bow. No teleport to get back aboard.
+        rip.screen.view.yaw = Math.atan2(s.x - x, s.z - z);
+        M.key('KeyW', true), await M.run(1, () => /Paddle/.test(rip.screen.near?.words)), M.up();
+        await M.tap('KeyE'), await M.run(1);
+        if (!M.boarded()) return { prompt: rip.screen.near?.words, x, z, boat: [s.x, s.z] };
+        const n = await M.flags(true, 0, 4);
+        return { n, ...await M.land(true) };
+      }, west);
+      await shot('s-back');
+      ok('back', east.ashore && east.n === 4, JSON.stringify(east));
+    },
+    async goal() {
+      const first = await page.eval(async () => {
+        const [x, , z] = M.P.BALL;
+        M.put(x + 1, 0, z, -Math.PI / 2);
+        await M.run(0.55), await M.tap('KeyE'), await M.run(0.85);
+        return rip.screen.parts.hold?.id;
+      });
+      ok('practice starts', first === 'cuando.penalties', first);
+      if (first !== 'cuando.penalties') return;
+      await shot('s-goal');
+      const retry = await page.eval(async () => {
+        const game = rip.screen.parts.hold, previous = game.api;
+        M.key('KeyE', true);
+        await M.run(16, () => previous.over);
+        M.up(), await M.run(0.5);
+        await M.tap('KeyE'), await M.run(0.55);
+        return previous.over && !previous.won && game.api !== previous && game.api?.root.userData.shots.n === 0;
+      });
+      ok('held button loses, fresh press retries', retry);
+      const r = await page.eval(async () => {
+        const g = rip.screen.parts.hold.api.root.userData.shots;
+        await M.run(28, () => {
+          if (g.over || !rip.screen.parts.hold) return true;
+          const dx = g.tx - g.x;
+          M.key('KeyD', dx > 0.06 && !g.flight), M.key('KeyA', dx < -0.06 && !g.flight);
+          M.key('KeyE', !g.flight && g.age > 0.58 && g.y < g.ty);
+        });
+        M.up();
+        return [g.goals, g.n];
+      });
+      await shot('s-goal-result');
+      await page.run(1.2);
+      ok('practice', r[0] === 4 && await page.eval(() => !rip.screen.parts.hold), r.join(' in '));
     },
     async boat() {
       const r = await page.eval(async () => { const [x, , z] = M.P.HIDDEN['cuando.boat'].at; M.put(x - 0.7, 0, z - 0.5, 0.9); await M.run(0.6); const w = rip.screen.near?.words; await M.tap('KeyE'); await M.run(1.6); return w; }); // prettier-ignore

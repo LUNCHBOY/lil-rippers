@@ -12,14 +12,14 @@ export default [
     kind: 'course',
     opens: ['trail', 'spray'],
     name: 'Quay to Quay',
-    hint: 'The ferry takes its time. You do not',
+    hint: 'Jump the boats from the south quay. Follow the yellow boards past the net',
   },
   {
     id: 'marseille.boules',
     kind: 'game',
     opens: ['topper', 'sailboat'],
     name: 'Close to the Little One',
-    hint: 'The square with the plane trees, in the shade',
+    hint: 'Roll a red into each half of the circle. Count dots past the landing ring',
   },
   {
     id: 'marseille.nets',

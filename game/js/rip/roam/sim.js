@@ -13,7 +13,7 @@ export function simOf(place, phys, { person } = {}) {
     sim = new Sim(phys, {
       respawn: [s.x, s.y ?? 0, s.z],
       floorY: (place.low ?? 0) - 6,
-      // the edge of the place, for whoever finds a way over the last roof, and water that carries you back: flow(p) only changes p.vx and p.vz
+      // The walking bounds include shoreline limits and currents, both applied after movement.
       clamp: place.edge || place.flow ? (p) => (place.flow?.(p), place.edge && inside(place.edge, p)) : null,
     });
   sim.join(0, s.x, s.y ?? 0, s.z, s.yaw || 0);

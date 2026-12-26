@@ -450,7 +450,10 @@ export function ledge(out) {
   // the children's way up: three stones, each a jump higher
   boulder(out, -12.6, 0, -1.6, [1.15, 1.0], 0.85, 21);
   boulder(out, -13.7, 0, -3.6, [1.2, 1.15], 1.9, 22, { c: C.rock2 });
-  boulder(out, -12.3, 0, -5.0, [0.7, 0.6], 0.5, 23, { c: C.rock4 });
+  // Two shelves leading up from the sand. The higher one catches a short
+  // jump from the arch and gives another takeoff for Tower 11.
+  block(out, [[-12.9, -6.8], [-11.3, -6.9], [-10.9, -5.1], [-12.4, -4.6], [-13.2, -5.5]].reverse(), 1.2, { seed: 41 });
+  block(out, [[-12.8, -8.2], [-11.2, -8.6], [-10.9, -6.9], [-11.6, -6.2], [-13, -6.6]].reverse(), 2.78, { seed: 43 });
 }
 /** the arch, and the cove behind it */
 export function cove(out) {

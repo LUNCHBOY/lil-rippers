@@ -15,14 +15,14 @@ from scipy.signal import lfilter
 ROOT = Path(__file__).resolve().parent.parent
 AUDIO = ROOT / 'game/audio'
 CODE = ROOT / 'game/js/rip/fx/banks.js'
-PLACES = 'cuando malibu leshan timp seattle marseille steps anatolia orem mexico'.split()
+PLACES = 'cuando malibu leshan timp seattle marseille steps anatolia orem mexico met'.split()
 RATE = 48000
 GAP = 0.08  # seconds between two sounds. A loop has its own end and beginning there, so that it closes wherever a decoder starts
 ONE, LOOP, TOP = -20.0, -26.0, 0.8  # dB, dB, the highest peak
 LOOPS = set('''cuando/river-lap cuando/insects malibu/surf-ride malibu/shower malibu/sea-wind malibu/grill seattle/firs marseille/cicadas
 marseille/fountain marseille/ferry-motor leshan/river leshan/stream leshan/top-wind leshan/kettle anatolia/valley-wind anatolia/potters-wheel
 anatolia/kiln anatolia/samovar anatolia/basin orem/murmur orem/waterfall orem/food-court orem/arcade orem/violin mexico/street
-mexico/park-fountain timp/ridge-wind timp/falls timp/cave-air timp/creek timp/campfire'''.split())
+mexico/park-fountain timp/ridge-wind timp/falls timp/cave-air timp/creek timp/campfire met/hall met/pool'''.split())
 
 # These are heard at the moment one sees them: what is only a rustle before the hit goes, up to 0.03 s before it
 SHARP = re.compile('cuando/(paddle|big-dive|goat|silimba)|malibu/(surf-paddle|sealion-clap|volley)|marseille/boule-gravel|orem/arcade-start|timp/marshmallow|steps/')

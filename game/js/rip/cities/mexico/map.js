@@ -9,6 +9,7 @@ import { park, bed, streets, TREES, FALLS } from './park.js';
 import { FOLK } from './people.js';
 import * as S from './stands.js';
 import { LANE, lane } from './lane.js';
+import { market } from './market.js';
 import { patio, fila, roofs } from './patio.js';
 import { rooftop, step, yard } from './garden.js';
 import { corner } from './corner.js';
@@ -26,7 +27,7 @@ const beyond = (out) => {
       [-19, -12.5, 8, 7, 8.4, 45], [19.5, -13, 8, 7, 8.2, 45], [-19, -20.5, 8, 7, 10.5, 45], [21, -22, 8, 7, 11, 45],
       [21, 4, 8, 8, 5.6, 0], [22, -6, 8, 8, 6.4, 0], [30, 9, 8, 8, 7, 0], [31, -3, 8, 8, 7.4, 0],
       [16.5, 14, 7, 7, 5.6, 45], [9.6, 23.5, 7, 9, 7.4, 90], [-9.6, 24, 7, 9, 8.4, 90], [-15.5, 14.5, 8, 7, 9, 45], [0.5, 36, 10, 6, 8.8, 0], [9.6, 32, 7, 8, 9.4, 90], [-9.8, 32.5, 7, 8, 7, 90],
-      [-29, 1, 7, 9, 7.6, 0], [-29.5, -9.5, 8, 8, 9.4, 0], [-29, 11, 8, 8, 9, 0], [-20, 9.5, 8, 7, 6.4, 0],
+      [-30, 16, 7, 9, 7.6, 0], [-30, -16, 8, 8, 9.4, 0], [-43, 16, 8, 7, 9, 0], [-18.8, 9.5, 6, 7, 6.4, 0],
     ]; // prettier-ignore
   farHouses(out, H.map(([x, z, w, d, h, r], i) => [x, z, w, d, h, r, tone(K[(i * 4) % 9], 0.06), { trim: i % 3 ? C.stone : HUE.cream }])); // prettier-ignore
   // and on it goes, row behind row, down to the hills: from the roofs one sees over the first houses
@@ -34,7 +35,7 @@ const beyond = (out) => {
   for (const [R, n, k] of [[49, 24, 0.12], [63, 30, 0.24], [80, 36, 0.36], [101, 42, 0.48]]) // prettier-ignore
     for (let i = 0; i < n; i++) {
       const a = ((i + far() * 0.5) / n) * 2 * PI,
-        q = R + (far() - 0.5) * 8,
+        q = R + (R === 49 && cos(a) < -0.91 ? 10 : 0) + (far() - 0.5) * 8,
         [w, d, h] = [8 + far() * 5, 7 + far() * 4, 4.4 + far() * 3 + R * 0.012],
         c = mix(tone(K[(i * 4 + R) % 9], 0.1), '#93b0c4', k);
       out.in(cos(a) * q, 0, sin(a) * q, PI / 2 - a + (far() - 0.5) * 0.5, (o) => {
@@ -52,7 +53,7 @@ const beyond = (out) => {
     out.lathe([u, h + 0.9, v], [[0.55, 0], [0.55, 0.9], [0.25, 1.15], [0, 1.2]], { m: 'wall', c: i % 4 ? '#6f7fa8' : '#e0cfc0', s: null, seg: 12 }); // prettier-ignore
   });
   // treetops over the roofs
-  for (const [x, z, y, R, c] of [[-15, -17, 9, 3, 0], [15.5, -18, 9, 3, 1], [17.5, 10, 7, 2.8, 1], [17, -9, 7, 2.6, 0], [-26, 6, 8.4, 3, 1], [-25, -6, 8, 2.8, 0], [-15, 10, 8, 2.4, 1], [6.8, 28, 6, 3, 0], [-6.8, 29, 6.4, 3, 1], [-5, -26, 6.4, 3, 1], [5.4, -27, 6.6, 3, 0]]) // prettier-ignore
+  for (const [x, z, y, R, c] of [[-15, -17, 9, 3, 0], [15.5, -18, 9, 3, 1], [17.5, 10, 7, 2.8, 1], [17, -9, 7, 2.6, 0], [-26, 13, 8.4, 3, 1], [-25, -13, 8, 2.8, 0], [-15, 10, 8, 2.4, 1], [6.8, 28, 6, 3, 0], [-6.8, 29, 6.4, 3, 1], [-5, -26, 6.4, 3, 1], [5.4, -27, 6.6, 3, 0]]) // prettier-ignore
     out.plant({ kind: 'bush', at: [x, y - R * 0.6, z], size: [R * 2, R * 1.3, R * 2], color: ['#7fa04e', C.jaca][c], color2: ['#a6bf5e', C.jaca2][c], share: 0.5, seed: round(x * 3 + 90), dab: 0.7, far: 1 }); // prettier-ignore
 };
 /** two mountains one can see on a clear morning after rain: one like a cone, one like somebody asleep. Snow on both */
@@ -124,6 +125,7 @@ export const CITY = {
     piece('barrera', [6.0, 0, -10.55], 0, S.barrera),
     all('patio', patio),
     at('fila', fila),
+    all('mercado', market, { cell: 'middle' }),
     all('roofs', roofs),
     at('verde', rooftop, { id: 'garden' }),
     all('step', step),

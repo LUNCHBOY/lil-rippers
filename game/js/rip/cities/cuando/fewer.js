@@ -2,14 +2,14 @@
 // square, and every square is a draw. Three beds instead: this bank, that bank, and everything far away. What is far throws no shadow anybody sees. And of
 // all that stands outside the place the backs are left out: nobody ever gets round it.
 import { THREE } from '../../../render.js';
-const NEAR = { x: -7, z: 0, w: 36, d: 32, mid: -12 };
+const NEAR = { x: -23, z: 0, w: 52, d: 32, mid: -28 };
 const zone = (m) => {
   const b = m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere),
     { x, z } = b.center;
   return Math.abs(x - NEAR.x) > NEAR.w || Math.abs(z - NEAR.z) > NEAR.d ? 'far' : x > NEAR.mid ? 'here' : 'there';
 };
 /** all that a camera can be in, with room to spare */
-const HERE = [-45, 31].flatMap((x) => [-2, 14].flatMap((y) => [-26, 26].map((z) => [x, y, z])));
+const HERE = [-77, 31].flatMap((x) => [-2, 14].flatMap((y) => [-26, 26].map((z) => [x, y, z])));
 /** the triangles of boughs that look towards the place, from any corner of it */
 function fronts(g) {
   const P = g.attributes.position.array,

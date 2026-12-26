@@ -4,7 +4,7 @@ import { tone, dice } from '../../map/shape.js';
 import { cable } from '../../map/street.js';
 import { C } from './look.js';
 import { holdOn, slope, ridge } from './houses.js';
-import { beam, flat, rect, disc, lit, sign, lantern, pool } from './wood.js';
+import { beam, flat, rect, disc, lit, sign, lantern, pool, cloth } from './wood.js';
 import { washing } from './fronts.js';
 import { planter, bicycle, bottles } from './small.js';
 import { BOWL_AT } from './plan.js';
@@ -106,6 +106,8 @@ export const THINGS = {
       lay(box(2.4, -8.8, 12.4, 2.25), '#c79a80');
       lay(patch(bx + 0.3, bz, 4.7, 4.5, 2), '#d3a88a');
       // the garden behind the wall
+      lay(box(-16.55, -11.4, -7, 11.45), '#c99266');
+      lay(box(-7, -11.4, -1.8, -2.35), '#bd935e');
       lay(box(-1.9, -11.2, 2.2, 2), '#b3a565');
       lay(patch(0.4, -5.6, 1.5, 3.4, 4), '#c4b173');
       // old repairs in the asphalt, each one large and flat
@@ -500,6 +502,71 @@ export const THINGS = {
     },
   },
   /** what stands in the garden nobody sees from the lane */
+  // The back way between the bicycle shop and the little garden. Two raised
+  // drying floors give you a jumping line above the dyers' work tables.
+  jclothyard: {
+    label: 'Behind the dyers',
+    defaults: { size: [15, 6, 22] },
+    options: {},
+    build(it, out) {
+      const board = (x, y, z, a, b, d, c, solid) =>
+        out.box([x, y, z], [a, b, d], { m: 'wall', c, s: solid ? 'wood' : null });
+      for (const [x, z, h] of [[-1.85, -8.15, 3.3], [-7.9, -10.75, 4.35], [-15.8, -10.8, 4.5], [-15.9, 8.7, 4.55]]) {
+        board(x, h / 2, z, 0.12, h, 0.12, C.beam, true);
+        board(x, h, z, 0.18, 0.1, 0.18, C.butter);
+      }
+      // A gateway with a fan of dyed strips beside the lantern.
+      board(-1.85, 2.69, -9.67, 0.32, 0.2, 3.24, C.red2, true);
+      board(-1.85, 2.84, -9.67, 0.42, 0.12, 3.36, C.tile2);
+      lantern(out, -1.64, 2.56, -8.47, { k: 0.85, c: C.butter });
+      for (let i = 0; i < 6; i++) {
+        const z = -8.75 - i * 0.38;
+        cloth(out, [[-1.84, 2.61, z], [-1.84, 2.61, z - 0.35], [-1.82, 2.23, z - 0.35], [-1.82, 2.23, z]], [C.red2, C.cream, C.indigo][i % 3], { ph: i, amp: 0.025 });
+      }
+      // A path of squared stepping stones continues around the back.
+      const stone = (x, z, i) => out.box([x, 0.009, z], [0.92, 0.018, 0.92], { m: 'ground', c: tone(C.stone, (i % 3 - 1) * 0.065), s: null });
+      for (let i = 0; i < 8; i++) stone(-2.46 - i, -9.55 + 0.026 * i, i);
+      for (let i = 0; i < 19; i++) stone(-10.12 + 0.35 * sin(i * 0.6), i - 8.3, i);
+      stone(-9, 10.2, 3), stone(-8, 10.2, 2), stone(-7, 10.2, 1);
+      // Planked lofts with slatted walls, bolt storage below, open ends.
+      for (const [z, h, c] of [[-3.15, 2.7, C.green], [3.15, 3.35, C.indigo]]) {
+        const x = -13.5;
+        board(x, (h - 0.18) / 2, z, 3.72, h - 0.18, 3.74, c, true);
+        for (const side of [-1, 1]) {
+          if (side < 0 && z < 0) continue; // solid backing behind the stack of crates
+          const face = z + side * 1.9;
+          for (const a of [-1.76, 0, 1.76]) board(x + a, h * 0.46, face, 0.12, h * 0.92, 0.11, C.beam);
+          for (const a of [-0.9, 0.9]) {
+            const b = x + a;
+            board(b, h * 0.57, face, 1.69, h * 0.36, 0.08, C.lamp);
+            for (let i = -3; i <= 3; i++) board(b + i * 0.2, h * 0.57, face + side * 0.05, 0.025, h * 0.36, 0.042, C.wood);
+          }
+          for (const a of [0.38, 0.57, 0.75]) board(x, h * a, face + side * 0.06, 3.74, 0.066, 0.074, C.beam);
+        }
+        out.hardBox([x, h - 0.09, z], [4, 0.18, 4], { s: 'deck' });
+        for (let i = 0; i < 16; i++) board(x, h - 0.09, z - 1.875 + i * 0.25, 4, 0.18, 0.247, tone(C.wood2, i % 3 * 0.05));
+        for (let i = 0; i <= 8; i++) board(x + 1.88, h * 0.48, z - 1.8 + i * 0.45, 0.08, h * 0.96, 0.085, C.beam);
+        for (const y of [0.24, h * 0.66, h - 0.26]) board(x + 1.92, y, z, 0.09, 0.11, 3.79, C.pale);
+        for (const a of [-1.8, 1.8]) board(x - 1.75, h + 1.1, z + a, 0.1, 2.2, 0.1, C.beam, true);
+        board(x - 1.75, h + 2.12, z, 0.12, 0.1, 4.1, C.pale);
+        for (let i = 0; i < 5; i++) {
+          const f = z - 1.7 + i * 0.69, y = h + 2.1, b = y - (i % 2 ? 1.75 : 1.4);
+          cloth(out, [[x - 1.7, y, f + 0.62], [x - 1.7, y, f], [x - 1.63, b, f], [x - 1.63, b, f + 0.62]], [C.indigo, C.butter, C.red2, C.mint, C.lilac][i], { ph: i, amp: 0.09 });
+        }
+        for (const a of [-1.38, 1.38]) lantern(out, x + 2.04, h - 0.1, z + a, { k: 1, c: a > 0 ? C.red : C.cream });
+        pool(out, x + 2.5, 0.031, z, 1.14, 1.65, { a: 0.3 });
+      }
+      // Indigo, safflower and turmeric vats. The wooden lids sit at the rim.
+      for (const [x, z, c] of [[-4, -6.6, C.indigo], [-5.2, -7.1, C.red2], [-6.4, -7.3, C.butter], [-13.3, 6.85, C.indigo]]) {
+        out.lathe([x, 0, z], [[0.41, 0], [0.52, 0.68], [0.44, 0.68], [0.42, 0.58]], { m: 'wall', c: C.wood2, s: 'wood', as: 'cyl', seg: 16 });
+        for (const y of [0.16, 0.57]) out.lathe([x, y, z], [[0.43 + y * 0.16, 0], [0.439 + y * 0.16, 0.05]], W({ c: C.navy, seg: 16 }));
+        out.poly(disc(x, z, 0.44, 16).map(([a, b]) => [a, 0.61, b]).reverse(), W({ c }));
+        board(x - 0.22, 0.71, z, 0.19, 0.06, 1.05, C.pale);
+      }
+      for (const [x, z, kind] of [[-2.4, -10.85, 'bamboo'], [-7, -10.8, 'fern'], [-8.5, -4.2, 'geranium'], [-11.8, 7, 'fern'], [-7.7, 9, 'tin'], [-8.2, 4, 'bamboo'], [-7, 3.8, 'bamboo'], [-4.85, -3.8, 'fern']]) planter(out, x, z, 1.25, kind);
+      bicycle(out, -8.2, 6.25, { yaw: PI / 2, c: C.mint, lean: 0.05 });
+    },
+  },
   jgarden: {
     label: 'The garden behind the wall',
     defaults: { size: [4, 1, 10] },

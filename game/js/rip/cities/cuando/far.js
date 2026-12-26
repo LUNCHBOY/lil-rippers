@@ -30,8 +30,8 @@ export function horizon(out) {
 /** palms and thorn trees on the plain, in twos and threes; the bush behind the camp */
 export function trees(out) {
   const r = dice(19);
-  for (const [x, z, h] of [[-56, -19, 7.5], [-59, -16, 6.2], [-68, 12, 8.4], [-71, 15, 6.6], [-52, 21, 6.4], [-83, -34, 8.8], [-87, -31, 7.2], [-96, 4, 8.2], [-100, 8, 6.8], [-93, 9, 9], [-120, -52, 8], [-128, 40, 9], [-124, 43, 7]]) palm(out, x, z, h, x + z, { far: 1, k: 1.5 }); // prettier-ignore
-  for (const [x, z, h, w] of [[-64, -6, 5.6, 9], [-77, 28, 6.4, 10], [-104, -18, 7, 12], [-90, -60, 7, 12], [-58, 40, 6, 9], [-140, 10, 8, 14], [-73, -44, 6, 10]]) thornTree(out, x, z, h, w, abs(x * 3 + z), { far: 1, n: 3 }); // prettier-ignore
+  for (const [x, z, h] of [[-56, -19, 7.5], [-59, -16, 6.2], [-68, 12, 8.4], [-71, 15, 6.6], [-52, 21, 6.4], [-83, -34, 8.8], [-87, -31, 7.2], [-96, 4, 8.2], [-100, 8, 6.8], [-93, 9, 9], [-120, -52, 8], [-128, 40, 9], [-124, 43, 7]]) palm(out, x - 32, z, h, x + z, { far: 1, k: 1.5 }); // prettier-ignore
+  for (const [x, z, h, w] of [[-64, -6, 5.6, 9], [-77, 28, 6.4, 10], [-104, -18, 7, 12], [-90, -60, 7, 12], [-58, 40, 6, 9], [-140, 10, 8, 14], [-73, -44, 6, 10]]) thornTree(out, x - 32, z, h, w, abs(x * 3 + z), { far: 1, n: 3 }); // prettier-ignore
   // the camp's side: closer, taller, darker
   for (const [x, z, h, w] of [[33, -14, 7, 8], [37, -3, 8, 9], [32.5, 7, 6.5, 7.5], [36, 16, 7.6, 9], [30, 27, 7, 8], [17, 29, 7.4, 9], [5, 30, 6.6, 8], [26, -27, 7.6, 9], [14, -28, 8, 9], [44, 6, 9, 11], [43, -18, 9, 11], [40, 27, 9, 11]]) thornTree(out, x, z, h, w, x * 2 + abs(z), { far: 1, n: 4 }); // prettier-ignore
   for (let i = 0; i < 34; i++) {
@@ -46,7 +46,7 @@ export function trees(out) {
   }
   // and on Angola's side low scrub, far enough apart to see the herds
   for (let i = 0; i < 16; i++) {
-    const x = -48 - r() * 60,
+    const x = -80 - r() * 60,
       z = r.in(-60, 60),
       s = r.in(1.6, 3.2);
     out.plant({ kind: 'bush', at: [x, -0.3, z], size: [s, s * 0.55, s], color: r.of([C.thorn, '#8a8048', C.leaf3]), color2: '#c0a860', share: 0.3, seed: 260 + i, dab: 0.6, far: 1 }); // prettier-ignore

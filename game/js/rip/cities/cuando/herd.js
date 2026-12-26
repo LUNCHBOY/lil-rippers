@@ -6,7 +6,7 @@
 import { herd } from './beasts.js';
 import { WATER, landAt, deepAt, reedAt } from './ground.js';
 import { dice } from '../kit/draw.js';
-import { HIDE } from './plan.js';
+import { HIDE, STONE, CROC } from './plan.js';
 import { EAGLE } from './places.js';
 const { sin, cos, atan2, hypot, max, min, abs, exp, PI, random, sqrt } = Math,
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -26,8 +26,8 @@ const GAIT = {
 };
 GAIT.ram = GAIT.lechwe;
 GAIT.kid = GAIT.goat;
-/** the way of the elephants: out of the plain, through the tall grass, over the ford and into the bush, and back again some time later */
-const WAY = [[-66, -40], [-46, -27], [-32.5, -20.0], [-26.4, -17.3], [-19.5, -16.6], [-5.0, -16.9], [-0.6, -18.2], [3.2, -21.8], [6.5, -31], [22, -48]]; // prettier-ignore
+/** Elephants walk through the tall grass and swim the upstream channel. */
+const WAY = [[-98, -40], [-78, -27], [-64.5, -20.0], [-58.4, -17.3], [-19.5, -16.6], [-5.0, -16.9], [-0.6, -18.2], [3.2, -21.8], [6.5, -31], [22, -48]]; // prettier-ignore
 const LONG = [0];
 for (let i = 1; i < WAY.length; i++)
   LONG.push(LONG[i - 1] + hypot(WAY[i][0] - WAY[i - 1][0], WAY[i][1] - WAY[i - 1][1]));
@@ -64,13 +64,13 @@ export function wild({ ring, play }) {
   // ---- who lives here
   const E = [[1.12, 0, 0], [1.0, 4.4, 0.5], [0.94, 8.6, -0.6], [0.7, 6.4, 1.6], [0.5, 2.6, 1.7]].map(([k, lag, side], i) => add('elephant', 0, 0, { k, lag, side, spot: DRINK[i], calf: k < 0.6 })), // prettier-ignore
     P = Array.from({ length: 6 }, (_, i) => add('hippo', 0, 0, { k: [1.04, 0.96, 1, 0.92, 0.97, 0.6][i], off: [cos(i * 2.4) * (0.6 + 1.05 * sqrt(i)), sin(i * 2.4) * (0.6 + 1.05 * sqrt(i))], up: 0, t: 1 + i * 0.7, down: 1 })), // prettier-ignore
-    S = add('hippo', -14.9, 5.1, { k: 1.02, yaw: 0.55, act: 'asleep' }),
+    S = add('hippo', STONE[0], STONE[2], { k: 1.02, yaw: 0.55, act: 'asleep' }),
     LA = [[-20.2, -18.4], [-18.2, -19.0], [-16.2, -18.3], [-22.0, -18.9], [-7.2, -18.6], [-14.4, -18.9]].map(([x, z], i) => add(i % 3 ? 'lechwe' : 'ram', x, z, { zone: 'ford', k: 0.95 + r() * 0.12 })), // prettier-ignore
-    LB = Array.from({ length: 7 }, (_, i) => add(i % 3 ? 'lechwe' : 'ram', -44 - r() * 7, -12 + r() * 9, { zone: 'plain', k: 0.95 + r() * 0.12 })),
-    Z = Array.from({ length: 6 }, (_, i) => add('zebra', -45.5 - r() * 9, 1 + i * 2.1 + r(), { zone: 'plain', k: i === 5 ? 0.68 : 0.98 + r() * 0.08 })),
-    GI = [add('giraffe', -57, -9.5, { zone: 'far' }), add('giraffe', -62, -4, { zone: 'far', k: 0.9 }), add('giraffe', 30.4, 1.6, { zone: 'fence', yaw: -PI / 2 })], // prettier-ignore
-    CR = add('croc', -21.7, -9.3, { yaw: 1.0, act: 'sun' }),
-    GO = [add('goat', -34.2, -0.4, { zone: 'yard', k: 0.68 }), add('kid', -33.2, 1.1, { zone: 'yard', k: 0.44 }), add('goat', -27.3, 5.4, { zone: 'boat', k: 0.62, y: 0.38, yaw: 1.5 })]; // prettier-ignore
+    LB = Array.from({ length: 7 }, (_, i) => add(i % 3 ? 'lechwe' : 'ram', -76 - r() * 7, -12 + r() * 9, { zone: 'plain', k: 0.95 + r() * 0.12 })),
+    Z = Array.from({ length: 6 }, (_, i) => add('zebra', -77.5 - r() * 9, 1 + i * 2.1 + r(), { zone: 'plain', k: i === 5 ? 0.68 : 0.98 + r() * 0.08 })),
+    GI = [add('giraffe', -89, -9.5, { zone: 'far' }), add('giraffe', -94, -4, { zone: 'far', k: 0.9 }), add('giraffe', 30.4, 1.6, { zone: 'fence', yaw: -PI / 2 })], // prettier-ignore
+    CR = add('croc', ...CROC, { yaw: 1.0, act: 'sun' }),
+    GO = [add('goat', -66.2, -0.4, { zone: 'yard', k: 0.68 }), add('kid', -65.2, 1.1, { zone: 'yard', k: 0.44 }), add('goat', -59.3, 5.4, { zone: 'boat', k: 0.62, y: 0.38, yaw: 1.5 })]; // prettier-ignore
   // birds: where each may stand. on: rides on somebody
   const PERCH = [[-9.4, -14.9], [-6.2, -15.6], [-22.8, -14.6], [-23.6, -10.4], [-3.0, -10.6], [-13.2, 5.6], [-2.4, 8.6], [-22.9, 2.4], [-23.5, 9.9], [-16.2, 4.3], [-18, -13.9], [-1.8, -13.4]], // prettier-ignore
     B = Array.from({ length: 8 }, (_, i) => add('egret', ...PERCH[i], { at: i, k: 0.95 + r() * 0.2, act: 'stand' }));
@@ -123,7 +123,7 @@ export function wild({ ring, play }) {
   };
   // ---- elephants: one of them leads, the others keep their place behind her
   // they stand there drinking when one arrives, and stay a good while
-  const T = { act: 'drink', s: 58, dir: 1, t: -60, wait: 0, moan: 12 };
+  const T = { act: 'drink', s: 90, dir: 1, t: -60, wait: 0, moan: 12 };
   for (const a of E) ((a.x = a.spot[0]), (a.z = a.spot[1]), (a.y = landAt(a.x, a.z)), (a.yaw = 0.2));
   const elephants = (dt, me) => {
     const lead = E[0];
@@ -138,7 +138,7 @@ export function wild({ ring, play }) {
     const shy = near < 5.2 && (ahead || near < 3.4);
     T.wait = shy ? T.wait + dt : max(0, T.wait - dt * 2);
     // where the first of them is on the way
-    const mid = 57.5,
+    const mid = 89.5,
       on = T.act === 'come' || T.act === 'leave';
     if (on && !shy) T.s += 1.05 * dt * T.dir;
     if (T.act === 'come' && (T.s - mid) * T.dir > 0) ((T.act = 'drink'), (T.t = 0));
@@ -158,7 +158,7 @@ export function wild({ ring, play }) {
         along(T.s - a.lag * T.dir, a.side, q);
         const far = hypot(q.x - a.x, q.z - a.z);
         // out there nobody sees them: they are where they should be at once
-        if (far > 14 && (abs(a.x + 12) > 42 || T.act === 'away')) ((a.x = q.x), (a.z = q.z), (a.y = landAt(a.x, a.z)));
+        if (far > 14 && (abs(a.x + 28) > 58 || T.act === 'away')) ((a.x = q.x), (a.z = q.z), (a.y = landAt(a.x, a.z)));
         if (shy && a.d < 6.5) still(a, dt);
         else go(a, q.x, q.z, min(1.7, 0.95 + far * 0.25) * (a.calf ? 1.2 : 1), dt);
       }
@@ -310,10 +310,10 @@ export function wild({ ring, play }) {
   // ---- those that graze: in loose company, one of them always looks round
   const ZONE = {
     ford: () => { const e = random() < 0.62; return e ? [some(-22, -14), some(-19.3, -17.6)] : [some(-10, -5.2), some(-19.2, -17.8)]; }, // prettier-ignore
-    plain: (a) => (a.kind === 'zebra' ? [some(-57, -45), some(0, 14)] : [some(-53, -43.5), some(-13, -2)]),
-    far: () => [some(-66, -52), some(-14, 3)],
+    plain: (a) => (a.kind === 'zebra' ? [some(-89, -77), some(0, 14)] : [some(-85, -75.5), some(-13, -2)]),
+    far: () => [some(-98, -84), some(-14, 3)],
     fence: () => [30.4, some(-0.6, 5)],
-    yard: () => [some(-36.4, -33.2), some(-1.8, 2.2)],
+    yard: () => [some(-68.4, -65.2), some(-1.8, 2.2)],
     boat: (a) => [a.hx, a.hz],
   };
   const graze = (a, dt, me) => {

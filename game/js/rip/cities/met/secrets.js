@@ -3,7 +3,7 @@
 import { tone } from '../kit/draw.js';
 import { U } from './plan.js';
 import { W, mot } from './clay.js';
-const { PI, sin, cos, max, atan2 } = Math,
+const { PI, sin, cos, max } = Math,
   TAU = PI * 2;
 export const PLACES = {
   shards: [[-21.0, 0, -18.0, 0.4], [-43.9, 0, 6.4, 2.1], [-27.4, 0, 7.2, 1.0], [-9.4, U, -17.3, 2.8], [-43.7, U, -7.3, 0.2]], // prettier-ignore
@@ -13,18 +13,47 @@ export const PLACES = {
   whistle: [-7.4, U, -36.45],
   run: {
     from: [-10.8, U, 10.5, -PI / 2],
-    secs: 58,
+    secs: 39,
     goal: 'Stay upstairs and clear every wreath',
-    tips: [
-      'Follow the balcony above the court', 'Turn right and jump to the high ledge',
-      'Loop around the court to the far side', 'Sprint down the gallery',
-      'Turn left into the hall', 'Cross at the far end and double back',
-      'Turn left towards the water', 'Round the corner and leap to the first platform',
-      'Jump across the platforms', 'Leap back to the gallery',
-      'Go back up the hall', 'Follow the music wing north',
-      'Turn right, then left above the knights',
+    recoverBelow: 2.3,
+    // Every wreath sits over a firm place to land. The last number is the
+    // direction out of a turn when the runner returns from the lower floor.
+    gates: [
+      [-22, U, 10.6, -PI / 2],
+      [-26.35, U, 7.3, PI],
+      [-29, 6.8, 0, -PI / 2],
+      [-33.35, 6.8, -3.7, PI],
+      [-26, U, -6.6, PI / 2],
+      [-9.6, U, -6.6, PI / 2],
+      [-6, U, -15.4, PI],
+      [0, U, -22.2, PI / 2],
+      [6, U, -17.5, 0],
+      [14.8, U, -11.7, PI / 2],
+      [26, U, -12.4, PI / 2],
+      [34.5, U, -6.6, 0],
+      [28.5, 5.26, 0, -PI / 2],
+      [23, 5.05, 0, -PI / 2],
+      [12.7, U, -2.4, PI],
+      [6, U, -15, PI],
+      [3.9, U, -24.2, PI],
+      [5.9, U, -29.7, -PI / 2],
+      [0, U, -34.8, PI],
+      [8.6, U, -40.2, PI / 2],
+      [10.35, U, -56.4, PI],
     ],
-    gates: [[-22.0, U, 10.6], [-29.0, 6.8, 0], [-26.0, U, -6.6], [-9.6, U, -6.6], [-6, U, -15.4], [6, U, -17.5], [26, U, -12.4], [30.4, 5.58, 0], [23, 5.05, 0], [12.7, U, -2.4], [6, U, -15.0], [1.0, U, -32.6], [10.3, U, -56.4]], // prettier-ignore
+    tips: [
+      'Run through the wreaths upstairs', 'Turn right at the end of the deck',
+      'Jump up and turn left on the beam', 'Stay high · turn right along the beam',
+      'Drop right onto the gallery', 'Sprint along the gallery',
+      'Turn left beside the stairs', 'Turn right across the top of the stairs',
+      'Turn right down the other side', 'Left through the workshop',
+      'Follow the balcony over the water', 'Turn right onto the wooden scaffold',
+      'Jump to the roof, then left to the arch', 'Leap onto the hanging boat',
+      'Jump off the bow and turn right', 'Left into the hall, then right',
+      'Follow the stairs up to the music wing', 'Pass left of the coloured bars',
+      'Cut left onto the green carpet', 'Through the middle door, then right',
+      'Turn left and sprint above the knights',
+    ],
   },
 };
 /** a wreath of leaves, as tall as a door, to run through. A red ribbon under it */
@@ -120,12 +149,15 @@ export function hidden(L) {
     bird.rotation.x = -tip.a * 0.5;
   });
   // ---- the line over everybody's heads, through wreaths that hang there only while somebody runs
-  const run = L.course('met.run', { ...R, words: 'Run over all five wings', gates: R.gates.map((q, i) => { const a = i ? R.gates[i - 1] : R.from, b = R.gates[i + 1] || q; return [...q, 1.5, YAW[i] ?? atan2(b[0] - a[0], b[2] - a[2])]; }), draw: wreath }); // prettier-ignore
+  const run = L.course('met.run', {
+    ...R,
+    words: 'Run over all five wings',
+    gates: R.gates.map(([x, y, z, yaw]) => [x, y, z, 1.4, yaw]),
+    draw: wreath,
+  });
   L.each(() => {
     const on = run?.state === 'set' || run?.state === 'run';
     // the next one and the one after it: more would hang in one's way
     run?.gates.forEach((q, i) => q.g && (q.g.visible = on && i >= run.i - 1 && i < run.i + 2));
   });
 }
-/** where one runs straight through although the way bends there */
-const YAW = { 1: -PI / 2, 2: PI / 2, 3: PI / 2, 4: PI, 5: 0, 7: -PI / 2, 8: -PI / 2, 10: PI };

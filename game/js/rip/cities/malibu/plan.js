@@ -1,8 +1,8 @@
 // Where everything is on the beach. Metres, x to the east, z to the south, y up. You arrive in the car park in the south.
 //
 //      sea   buoys    sea            sea
-//   cove =arch=   .  the water's edge  .        truck
-//   ledge       tower \\      court (net)     low dunes, a rope, the creek
+//   cove =arch=   .  the water's edge  .        truck        pools      shell
+//   ledge       tower \\      court (net)     low dunes   footbridge  high arch
 //   cliff                O the bowl         boat house
 //   trail     kites          \\  boards       racks
 //          driftwood    snack hut    \\ steps   ramp
@@ -145,5 +145,7 @@ export const PATHS = paths(P.map(([x, z, y]) => [x, z, y ?? sandAt(x, z)]), [
   [28, 12], [28, 29], [25, 30], [30, 31], [31, 32], [32, 33], [33, 34], [5, 35], [35, 36], [36, 37], [2, 38], [38, 39], [26, 42], [42, 43],
   [0, 44], [44, 45], [39, 46], [46, 47], [45, 48], [48, 49],
 ]); // prettier-ignore
-export const EDGE = [[-20.55, 29.75], [-20.55, -16.6], [16.5, -16.6], [20.5, -8], [20.5, 29.75]]; // prettier-ignore
-export const BOX = { min: [-24, -1, -22], max: [24, 12, 32] };
+// The dunes and the two paths across the creek lead to the eastern bluff.
+// Above the retaining wall the parking lot still ends at its original rail.
+export const EDGE = [[-20.55, 29.75], [-20.55, -16.6], [45.5, -16.6], [48.5, -10.6], [48.5, 13.95], [20.5, 13.95], [20.5, 29.75]]; // prettier-ignore
+export const BOX = { min: [-24, -1, -22], max: [52, 12, 32] };

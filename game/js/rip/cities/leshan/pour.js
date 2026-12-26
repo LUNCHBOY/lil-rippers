@@ -1,21 +1,23 @@
 // The long pour in numbers: how far the pot is tipped, where the tea lands, how full the cup is. Pure, runs in node; what one sees of it: tea.js
 const { min, max, abs, sin } = Math;
-export const SECS = 50,
-  WON = 3, // so many full cups, and it is yours
+export const SECS = 28,
+  WON = 4,
   FROM = 0.3, // tipped so far, and it runs
-  WIDE = 0.12, // half the mouth of a cup as it is drawn (.102) and the stream, metres: what one sees is what counts
-  FULL = 2.1, // seconds of tea in one cup
-  SPILL = 2.4; // seconds beside it, then it is wiped up and the next one comes
+  WIDE = 0.106, // half the drawn mouth (.102) plus half the stream
+  FULL = 2.5,
+  SPILL = 1.25; // seconds beside it, then it is wiped up and the next one comes
 /** where the cups stand, along the table, and how far they are pushed to and fro */
 export const CUPS = [
-  [0.02, 0],
-  [-0.2, 0],
-  [0.22, 0],
-  [-0.05, 0.13],
-  [0.1, 0.17],
+  [0.02, 0.08, 1.6],
+  [-0.13, 0.12, 1.85],
+  [0.1, 0.16, 1.65],
+  [-0.075, 0.18, 1.95],
+  [0.035, 0.215, 1.75],
 ];
 export class Pour {
-  constructor() {
+  constructor(target = CUPS.length, rnd = Math.random) {
+    this.target = target;
+    this.phases = CUPS.map(() => rnd() * Math.PI * 2);
     this.v = 0; // how far it is tipped, 0..1
     this.w = 0;
     this.i = 0;
@@ -28,15 +30,17 @@ export class Pour {
     this.done = [];
   }
   get over() {
-    return this.i >= CUPS.length;
+    const spilled = this.done.length - this.full;
+    return this.full >= this.target || spilled > CUPS.length - WON || this.i >= CUPS.length;
   }
   /** where the tea lands, from the middle of the table */
   get lands() {
     return -0.52 + (1.06 * (this.v - FROM)) / (1 - FROM);
   }
   get cup() {
-    const [x, to] = CUPS[min(this.i, CUPS.length - 1)];
-    return x + to * sin(this.t * 0.9);
+    const i = min(this.i, CUPS.length - 1),
+      [x, to, pace] = CUPS[i];
+    return x + to * sin(this.phases[i] + this.t * pace);
   }
   /** what: 'full', 'lost' or '' */
   step(dt, held) {

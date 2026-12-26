@@ -155,6 +155,13 @@ export function musicThings(out) {
     drum(q, 1.15, 0.2, 0.24, 0.72, '#b5663a', { waist: 0.62, foot: 0.7, c2: '#2f6f88' }), drum(q, 1.5, -0.5, 0.2, 0.56, '#7a4a8a', { waist: 0.68, foot: 0.75 }); // prettier-ignore
     drum(q, -1.35, 0.25, 0.32, 0.36, '#c9853a', { waist: 1.0, foot: 0.4, c2: RED }), drum(q, -1.5, -0.55, 0.24, 0.3, '#c9853a', { waist: 1.0, foot: 0.4, c2: RED }); // prettier-ignore
   });
+  // Inlaid keys lead from the runner to the playable instrument. On the
+  // five-wing course this is where the line turns back toward the carpet.
+  for (const [i, c] of ['#9a62c8', '#3f8fd8', '#3fae7a', '#ffd34f', '#ff9a3c', '#e8443f'].entries()) {
+    const x = 1.72 + i * 0.54, z = -29.65 + i * 0.09, h = 0.24 + i * 0.035;
+    floorOn(out, rect(x - 0.2, z - h, x + 0.2, z + h), GOLD, U + 0.012);
+    floorOn(out, rect(x - 0.16, z - h + 0.04, x + 0.16, z + h - 0.04), c, U + 0.016);
+  }
   // 4. in the open: bars of wood over gourds, and a seat to listen from
   y = stage(out, 5.6, -27.6, 2.6, 1.5, '#8a4038');
   out.in(5.6, y, -27.6, PI, (q) => {

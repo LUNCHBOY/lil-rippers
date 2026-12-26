@@ -106,13 +106,15 @@ export default async ({ page, shot, wait, log }) => {
       for (let n = 0; n < 3; n++) {
         const r = await page.eval(async (n) => {
           const B = await import('/js/rip/cities/marseille/field.js'), F = M.game().field, S = F.small, { PLAY } = M.H; // prettier-ignore
-          // aims with the keys, as an eye would, and lets go when the ring is at the small one
-          const want = Math.atan2(S.x - PLAY.x, PLAY.z - S.z), d = Math.hypot(S.x - PLAY.x, PLAY.z - S.z); // prettier-ignore
+          // Count back from the jack and steer around balls already on the gravel.
+          const d = Math.hypot(S.x - PLAY.x, PLAY.z - S.z) - B.DOT * F.dots - 0.1,
+            power = (d - B.reach(0)) / (B.reach(1) - B.reach(0)),
+            want = F.to + ([0.034, -0.034, 0.028, -0.028, 0.043, -0.043].find(offset => !F.sides().has(Math.sign(offset)) && F.aim(power, F.to + offset) === 'clear') ?? 0);
           const q = M.game();
-          await M.run(2, () => { const e = want - q.a; M.key('KeyD', e > 0.012), M.key('KeyA', e < -0.012); return Math.abs(e) < 0.012; }); // prettier-ignore
+          await M.run(2, () => { const e = want - q.a; M.key('KeyD', e > 0.003), M.key('KeyA', e < -0.003); return Math.abs(e) < 0.003; }); // prettier-ignore
           M.up();
           M.key('KeyE', true);
-          await M.run(2.5, () => B.reach(q.p) + 0.12 > d + (n - 1) * 0.1);
+          await M.run(2.5, () => B.reach(q.p) + 0.02 > d);
           M.key('KeyE', false);
           await M.run(0.7);
           return `aim ${q.a.toFixed(2)} for ${want.toFixed(2)}`;
@@ -121,6 +123,7 @@ export default async ({ page, shot, wait, log }) => {
         await page.eval(async () => { await M.run(2.6); }); // prettier-ignore
         if (n < 2) await shot('s-boules-' + n);
         log('   throw', n + 1, r, await page.eval(() => `points ${M.game()?.field.points()}`));
+        if (await has('marseille.boules')) break;
         await page.eval(async () => { await M.run(1.4); }); // prettier-ignore
       }
       await shot('s-boules-end');

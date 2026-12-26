@@ -8,12 +8,14 @@
 const { max, min, abs, exp, sin, cos, hypot, PI } = Math,
   smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v));
 export const SECS = 22, // as long as the wave lasts
-  RUSH = 4.8, // metres a second at which the water comes towards you
+  WAVES = 2, // one recovery after a wipeout, then back to the beach
+  WIPEOUT = 2, // a second collision knocks the rider off, even with a big lead
+  RUSH = 9.2, // metres a second at which the water comes towards you
   FOAM = 0.5, // as far the white water reaches: when it is at your feet, the ride is over
   AHEAD = 17, // where one first sees what comes
   /** at what height one just passes over what swims, and just under what flies */
-  OVER = 0.52,
-  UNDER = 0.44,
+  OVER = 0.62,
+  UNDER = 0.35,
   BOARD = { l: 2.3, w: 0.2645 }, // how long, half as wide (beach.js, board)
   FLOAT = 0.352, // how large a float is, from its middle
   PAIR = 0.62, // two of them swim on one line: the second so much farther out, so that nobody slips past below
@@ -65,15 +67,28 @@ export class Surf {
     Object.assign(this, { t: 0, u: 3.45, h: 0.45, vh: 0, s: 0.4, shake: 0, past: 0, hits: 0, fell: false, hit: false });
     this.list = [];
     let high = this.rnd() < 0.5;
-    for (let t = 1.2; t < SECS - 3.6; t += 2.5 + this.rnd() * 0.5) {
+    for (let t = 1.05; t < SECS - 2; t += 1.12 + this.rnd() * 0.62) {
       this.list.push({ t, high, done: false });
-      // never the same three times, and one never knows
-      high = this.rnd() < 0.72 ? !high : high;
+      // Vary the rhythm and order without ever offering three easy repeats.
+      const before = this.list.at(-2);
+      high = before?.high === high ? !high : this.rnd() < 0.5;
     }
   }
   /** where something that comes is now, metres ahead of the white water */
   where(q) {
     return AHEAD - (this.t - q.t) * RUSH;
+  }
+  /** Only warn about the closest obstacle that has actually appeared. */
+  get advice() {
+    if (this.shake > 0) return 'Hit ' + this.hits + ' / ' + WIPEOUT + ' · return to the middle';
+    for (const q of this.list) {
+      if (q.done) continue;
+      if (this.t > q.t + 0.15 && this.where(q) - this.u < 6.7)
+        return q.high ? 'Pelican ahead' : 'Floats ahead';
+      break;
+    }
+    if (this.u < FOAM + 2) return 'Escape the foam · ride mid-wave';
+    return this.h < 0.26 ? 'Climb back to the middle' : this.h > 0.7 ? 'Drop back to the middle' : 'The middle builds speed';
   }
   /** nose up, radians */
   get pitch() {
@@ -110,7 +125,7 @@ export class Surf {
     this.vh += (up * 0.9 - this.vh) * (1 - exp(-11 * dt));
     this.h += this.vh * dt;
     if (this.h < 0.04 || this.h > 0.96) ((this.h = max(0.04, min(0.96, this.h))), (this.vh = 0));
-    const mid = 1 - max(0, abs(this.h - 0.48) - 0.22) / 0.26, // 1 in the middle, 0 at both edges
+    const mid = 1 - max(0, abs(this.h - 0.48) - 0.13) / 0.35, // 1 in the middle, 0 at both edges
       go = -1.15 + 1.75 * max(0, mid) - 1.2 * max(0, this.u - 6.5) / 2.5; // prettier-ignore
     this.s += (go - this.s) * (1 - exp(-1.9 * dt));
     this.u = min(9.5, this.u + this.s * dt);
@@ -120,7 +135,7 @@ export class Surf {
       if (this.touch(q)) ((q.done = true), (this.s = -2.4 - 2 * ++this.hits), (this.shake = 0.8), (this.hit = true));
       else if (d < -BOARD.l / 2 - FLOAT) ((q.done = true), this.past++);
     }
-    if (this.u < FOAM) this.fell = true;
+    if (this.u < FOAM || this.hits >= WIPEOUT) this.fell = true;
   }
   get lean() {
     return max(-1, min(1, this.vh * 0.8 + (this.shake ? 0.5 * sin(this.t * 24) * this.shake : 0)));

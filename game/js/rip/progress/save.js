@@ -89,7 +89,18 @@ export const fresh = () => ({
   settings: { ...SETTINGS },
 });
 /** of a course the lowest counts, of everything else the highest */
-const better = (id, a, b) => (secret(id)?.kind === 'course' ? Math.min(a, b) : Math.max(a, b));
+// Preserve previous records when the track or the scoring scale changes. Unlocks
+// and journal entries keep their original ids. Only the record gets a new key.
+const REVISED = new Set([
+  'met.run', 'alley.run', 'malibu.run', 'orem.run', 'cuando.reeds', 'timp.slide', 'anatolia.run', 'marseille.run', 'leshan.run', 'seattle.run',
+  'orem.dig', 'mexico.hop', 'seattle.stones', 'marseille.boules', 'malibu.wave', 'anatolia.fly', 'leshan.tea',
+]);
+const recordKey = (id) => REVISED.has(id) ? id + '@2' : id;
+const recordFor = (key) => {
+  const id = key.endsWith('@2') ? key.slice(0, -2) : key;
+  return (id === key || recordKey(id) === key) && secret(id);
+};
+const better = (key, a, b) => (recordFor(key)?.kind === 'course' ? Math.min(a, b) : Math.max(a, b));
 /** paint with only those looks that are yours. The others stay as they were, or are the plain ones */
 const mineOnly = (paint, owned, was = blank().paint) => {
   const o = { ...paint },
@@ -195,7 +206,7 @@ export function tidy(raw) {
     (k, v) => whole(v) & 31 && (d.bits[k] = v & 31),
     (k) => secret(k)?.kind === 'gather',
   );
-  each(s.bests, (k, v) => num(v) && (d.bests[k] = num(v)), secret);
+  each(s.bests, (k, v) => num(v) && (d.bests[k] = num(v)), recordFor);
   d.tour = tidyTour(s.tour);
   d.deeds = tidyDeeds(s.deeds);
   for (const k of COUNTS) d.stats[k] = whole(obj(s.stats)[k]);
@@ -631,11 +642,11 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   };
   /** The best time of a course or score of a game: { best, first, better }. Without a value it only reads, best: 0 when there is none */
   save.best = (id, value) => {
-    const old = data.bests[id] || 0,
+    const key = recordKey(id), old = data.bests[key] || 0,
       ok = !!secret(id) && Number.isFinite(value) && value > 0,
       best = ok ? (old ? better(id, old, value) : value) : old;
     if (best !== old) {
-      data.bests[id] = best;
+      data.bests[key] = best;
       save.touch('best');
     }
     return { best, first: ok && !old, better: best !== old };

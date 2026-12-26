@@ -6,6 +6,7 @@ import {
   dice,
   beam,
   flat,
+  floorOn,
   rect,
   disc,
   lit,
@@ -126,10 +127,10 @@ export function canteen(out) {
 }
 /** the table under the veranda, in the space of the place: two stools stand for whoever plays the board game on it */
 export function gametable(out) {
-  table(out, -30.05, -5.5, { square: 1, r: 0.36, c: C.plank3, foot: C.pole2 });
-  for (const z of [-6.25, -4.75]) stool(out, -30.05, z, z < -5 ? C.sun : C.red);
+  table(out, -62.05, -5.5, { square: 1, r: 0.36, c: C.plank3, foot: C.pole2 });
+  for (const z of [-6.25, -4.75]) stool(out, -62.05, z, z < -5 ? C.sun : C.red);
   // a board with two rows of hollows, seeds in them
-  out.in(-30.05, 0.75, -5.5, 0, (o) => {
+  out.in(-62.05, 0.75, -5.5, 0, (o) => {
     o.box([0, 0.03, 0], [0.24, 0.05, 0.6], W(C.pole));
     for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
       o.lathe([s * 0.055, 0.056, -0.23 + i * 0.092], [[0.036, 0], [0, -0.004]], T(C.pole2, { seg: 8, two: 1 })); // prettier-ignore
@@ -254,29 +255,46 @@ export function toyBoat(out, x, y, z, a, c, k = 1) {
     o.box([0, 0.045 * k, 0], [0.085 * k, 0.008 * k, 0.03 * k], T(C.cream));
   });
 }
-/** two posts and a bar: a goal. A ball lies where life.js puts it */
+/** A small practice pitch. Local +z points down the lane towards the ball. */
 export function goal(out) {
-  for (const s of [-1, 1]) post(out, s * 1.25, 0, 1.85, { r: 0.05, c: C.pole });
-  out.rod([-1.4, 1.83, 0], [1.4, 1.83, 0], 0.045, W(C.pole2, { seg: 6 }));
-  for (let i = 0; i < 8; i++) for (const d of [-1, 1]) out.rod([-1.2 + i * 0.34, 1.8, -0.02], [-1.2 + i * 0.34 + d * 0.3, 0.05, -0.75], 0.007, T('#e8dcc4', { seg: 3, open: 1 })); // prettier-ignore
+  const net = T('#e8dcc4', { seg: 3, open: 1 });
+  for (const s of [-1, 1]) {
+    const x = s * 1.7;
+    post(out, x, 0, 2.08, { r: 0.067, c: C.cream });
+    for (let i = 0; i < 4; i++)
+      out.rod([x, i * 0.5 + 0.06, 0], [x, i * 0.5 + 0.29, 0], 0.073, W(C.red, { seg: 8 }));
+    out.rod([x, 2, -0.04], [x, 0, -0.87], 0.042, W(C.pole2, { seg: 6 }));
+    floorOn(out, rect(x - 0.03, 0, x + 0.03, 3.2), C.cream, 0.015);
+  }
+  out.rod([-1.78, 2.03, 0], [1.78, 2.03, 0], 0.069, W(C.cream, { seg: 8 }));
+  for (let i = 0; i <= 14; i++) {
+    const x = -1.7 + i * 3.4 / 14;
+    out.rod([x, 2, -0.04], [x, 0.05, -0.85], 0.01, net);
+  }
+  for (let i = 0; i < 8; i++) {
+    const z = -0.87 + 0.104 * i;
+    out.rod([-1.7, i / 4, z], [1.7, i / 4, z], 0.01, net);
+  }
+  for (const z of [0, 3.2]) floorOn(out, rect(-1.73, z, 1.73, z + 0.06), C.cream, 0.015);
+  floorOn(out, disc(0, 4.2, 0.24), C.cream, 0.012);
 }
 /** boats of one trunk that lie on the beach there, for looking at */
 export function beached(out) {
-  out.in(-27.3, -0.02, 5.4, 1.15, (o) => (dugout(o), o.hardBox([0, 0.15, 0], [0.8, 0.4, 3.4], { s: 'wood' })));
+  out.in(-59.3, -0.02, 5.4, 1.15, (o) => (dugout(o), o.hardBox([0, 0.15, 0], [0.8, 0.4, 3.4], { s: 'wood' })));
 }
 /** a mortar with its pestle, a heap of gourds, sacks: the yard between the houses. In the space of the place */
 export function yardthings(out) {
-  out.in(-33.0, 0, 3.0, 0, (o) => {
+  out.in(-65, 0, 3.0, 0, (o) => {
     o.lathe([0, 0, 0], [[0.2, 0], [0.14, 0.18], [0.23, 0.55], [0.19, 0.55, C.pole2], [0, 0.35]], W(C.pole, { seg: 12, s: 'wood' })); // prettier-ignore
     o.rod([0.03, 0.4, 0], [0.24, 1.5, 0.1], 0.04, W(C.plank3, { seg: 7 }));
     for (const [a, b, k, c] of [[0.6, 0.2, 0.14, '#d9a05a'], [0.8, 0.42, 0.11, '#e8b86a'], [0.55, 0.5, 0.1, '#c98a4a']]) o.lathe([a, 0, b], [[k * 0.8, 0], [k, k * 0.8], [k * 0.6, k * 1.6], [k * 0.25, k * 2.1], [k * 0.2, k * 2.6]], W(c, { seg: 9 })); // prettier-ignore
   });
-  (sack(out, -35.2, 0, -1.4, C.cream), sack(out, -34.75, 0, -1.2, '#f0dcb4', 0.9));
-  (can(out, -32.0, 0, 7.9, 0.6), can(out, -31.7, 0, 8.2, 1.1, C.blue));
-  steam(out, -33.6, 0.9, 8.9, 0.24, 0.9);
-  pan(out, -33.6, 0.28, 8.9, 0.24, 0.26, '#4a4258', C.red);
-  for (let i = 0; i < 3; i++) out.lathe([-33.6 + cos(i * 2.1) * 0.24, 0, 8.9 + sin(i * 2.1) * 0.24], [[0.12, 0], [0.13, 0.12], [0.07, 0.27]], W('#8d8290', { seg: 7 })); // prettier-ignore
-  lit.flat(out, [[-33.72, 0.05], [-33.48, 0.05], [-33.6, 0.22]], 9.0, '#ff9a3e'); // prettier-ignore
-  out.hard({ t: 'cyl', c: out.P(-33.6, 0.3, 8.9), r: 0.34, h: 0.3 }, { s: 'stone' });
+  (sack(out, -67.2, 0, -1.4, C.cream), sack(out, -66.75, 0, -1.2, '#f0dcb4', 0.9));
+  (can(out, -64, 0, 7.9, 0.6), can(out, -63.7, 0, 8.2, 1.1, C.blue));
+  steam(out, -65.6, 0.9, 8.9, 0.24, 0.9);
+  pan(out, -65.6, 0.28, 8.9, 0.24, 0.26, '#4a4258', C.red);
+  for (let i = 0; i < 3; i++) out.lathe([-65.6 + cos(i * 2.1) * 0.24, 0, 8.9 + sin(i * 2.1) * 0.24], [[0.12, 0], [0.13, 0.12], [0.07, 0.27]], W('#8d8290', { seg: 7 })); // prettier-ignore
+  lit.flat(out, [[-65.72, 0.05], [-65.48, 0.05], [-65.6, 0.22]], 9.0, '#ff9a3e'); // prettier-ignore
+  out.hard({ t: 'cyl', c: out.P(-65.6, 0.3, 8.9), r: 0.34, h: 0.3 }, { s: 'stone' });
 }
 export { HUE, max, counter };

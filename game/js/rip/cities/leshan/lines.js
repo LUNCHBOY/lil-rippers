@@ -48,7 +48,9 @@ export const LINES = {
         return [[hi + e * -0.3, laneZ(k) - 0.1, laneY(k + 1)], [lo, laneZ(k) - 0.2, laneY(k)]]; // prettier-ignore
       }).flat(),
       [-15.8, 11.6, Y.f],
-      [-13.6, 13.3, Y.f],
+      [-12.2, 14, Y.f],
+      [-7.6, 10, Y.f],
+      [-3.8, 13.8, Y.f],
       [-1.2, 11.2, Y.f],
     ],
   },

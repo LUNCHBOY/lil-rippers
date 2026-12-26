@@ -251,13 +251,29 @@ export function faces(out) {
 export function walls(out) {
   const p = (pts, y, h = 0.5, seed = 7) => parapet(out, pts, y, h, 0.36, { seed });
   p([[-7.3, -6.62], [-3.4, -6.62]], Y.a, 0.5, 3); // prettier-ignore
-  p([[-2.2, -6.62], [2.2, -6.62]], Y.a, 0.42, 5); // prettier-ignore
-  p([[3.3, -6.62], [5.1, -6.62]], Y.a, 0.5, 8); // prettier-ignore
+  // A direct line off the bowl terrace onto the last few garden steps. Keep pots off the cut.
+  p([[-2.2, -6.62], [1.18, -6.62]], Y.a, 0.42, 5); // prettier-ignore
+  p([[3.72, -6.62], [5.1, -6.62]], Y.a, 0.5, 8); // prettier-ignore
+  // The blue tiles run over the capstones on both sides of the gap, visible above the rugs.
+  for (const x of [0.94, 3.96]) {
+    const y = x < 2 ? 0.42 : 0.5;
+    out.box([x, y + 0.04, -6.62], [0.42, 0.07, 0.52], { m: 'wall', c: C.teal, s: null });
+    out.box([x, y + 0.09, -6.62], [0.16, 0.03, 0.16], { m: 'wall', c: C.lime, yaw: PI / 4, s: null });
+  }
+  // The same turquoise border marks the lip and the landing, visible from either terrace.
+  for (const [x, y, z] of [[2.45, Y.a, -6.54], [1.12, Y.g, -8.23]]) {
+    floorOn(out, rect(x - 0.93, z - 0.22, x + 0.93, z + 0.22), C.teal, y + 0.035, { m: 'mark' });
+    for (let j = -2; j <= 2; j++) {
+      const a = x + j * 0.36;
+      floorOn(out, [[a, z - 0.15], [a + 0.15, z], [a, z + 0.15], [a - 0.15, z]], j % 2 ? C.lime : C.saffron, y + 0.044, { m: 'mark' });
+    }
+  }
   p([[7.4, -6.6], [8.85, -6.6]], Y.a, 0.5, 9); // prettier-ignore
   p([[-7.72, 3.15], [-7.72, 0.6]], Y.b, 0.5, 2); // prettier-ignore
   p([[-7.72, -1.0], [-7.72, -5.4]], Y.b, 0.5, 4); // prettier-ignore
   p([[-9.2, -6.78], [-13.5, -6.78]], Y.b, 0.5, 13); // prettier-ignore
-  p([[17.65, 12.9], [17.65, -6.9], [9.3, -6.9]], Y.d, 0.55, 6); // prettier-ignore
+  p([[17.65, 12.9], [17.65, 6.35]], Y.d, 0.55, 6); // prettier-ignore
+  p([[17.65, 3.25], [17.65, -6.9], [9.3, -6.9]], Y.d, 0.55, 6); // prettier-ignore
   p([[9.25, -6.6], [9.25, -2.4]], Y.d, 0.5, 11); // prettier-ignore
   p([[9.25, -1.2], [9.25, 1.05]], Y.d, 0.5, 12); // prettier-ignore
   p([[8.7, -14.05], [-14.9, -14.05]], Y.g, 0.6, 14); // prettier-ignore

@@ -1,7 +1,7 @@
 // Behind the arch: a courtyard one finds only by going in. Washing, pots, a lemon tree, an iron stair to the roofs, and a tiled basin with
 // lilies in which something smiles. Then the roofs themselves. In the measures of the whole place, not of a piece.
 import { HUE, beam, flat, floorOn, rect, disc, washing, holdOn } from '../kit/draw.js';
-import { shell, windowIn, doorIn, surround, stairs, wallWith } from '../kit/build.js';
+import { shell, doorIn, surround, stairs, wallWith } from '../kit/build.js';
 import { bench, bush, pot, chair, table, planter, stool, bunch } from '../kit/things.js';
 import { C } from './look.js';
 import { G, PATIO as P, BASIN as B } from './plan.js';
@@ -136,14 +136,27 @@ export function patio(out) {
     HUE.pink,
   ]);
 }
-/** the low house at the back: three doors, one of them open a crack */
+/** The back of the courtyard opens to the market through a covered passage. */
 export function fila(out, [w, h, d]) {
-  const D = [-2.6, 1.2].map((x) => [x - 0.5, 0, x + 0.5, 2.3]),
-    V = [[-1.3, 0.95, -0.3, 2.1], [2.4, 0.95, 3.4, 2.1]]; // prettier-ignore
-  shell(out, w, h, d, { c: '#5f9fb8', holes: [...D, ...V], parapet: 0.35, cap: C.stone });
-  beam(out, [-w / 2, 0, 0], [w / 2, 0.45, 0.03], '#35708c', { skip: 'zy' });
-  D.forEach((q, i) => (surround(out, q, 0.11, HUE.cream), doorIn(out, q, { n: 1, c: i ? '#b5483f' : '#e2a03e', glazed: 0.4, glow: '#ffdf9f' }))); // prettier-ignore
-  V.forEach((q) => windowIn(out, q, { stone: HUE.cream, curtain: HUE.cream, dark: '#4a5a80' }));
+  const D = [-0.48, 0, 0.48, 2.3], wing = w / 2 - 1.45;
+  for (const s of [-1, 1]) out.in(s * (w / 2 - wing / 2), 0, 0, 0, (o) => {
+    shell(o, wing, h, d, { c: '#5f9fb8', holes: [D], parapet: 0.35, cap: C.stone });
+    surround(o, D, 0.12, HUE.cream);
+    doorIn(o, D, { n: 1, c: s > 0 ? '#b5483f' : '#e2a03e', glazed: 0.4, glow: '#ffdf9f' });
+    for (const a of [-1, 1]) o.box([a * 1.24, 1.55, 0.045], [0.18, 3.1, 0.12], W(HUE.cream));
+  });
+  out.box([0, 3.62, -d / 2], [2.91, 1.46, d], { m: 'wall', c: '#5f9fb8', s: 'house' });
+  out.box([0, 2.93, -d / 2], [3, 0.13, d + 0.12], W(HUE.cream));
+  for (const s of [-1, 1]) out.in(s * 1.45, 0, -d / 2, -s * PI / 2, (o) => {
+    for (let j = -4; j <= 4; j++) {
+      const x = j * 0.44;
+      flat(o, rect(x - 0.21, 0.32, x + 0.21, 0.74), 0.008, HUE.cream);
+      flat(o, disc(x, 0.53, 0.18, 4), 0.012, j % 2 ? C.teal : C.coral);
+      flat(o, disc(x, 0.53, 0.07, 8), 0.016, HUE.butter);
+    }
+    for (const x of [-1.75, 0, 1.75]) o.box([x, 1.43, 0.04], [0.12, 2.86, 0.12], W(C.cream));
+  });
+  sign(out, 'mercado', 0, 3.62, 0.13, 3.75);
   sign(out, 'perro', -3.45, 1.55, 0.02, 0.42);
 }
 /** on the roofs: chairs, plants, the water tank and the gas every house here has up there */

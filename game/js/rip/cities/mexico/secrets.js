@@ -6,7 +6,7 @@ import { HUE, tone } from '../kit/draw.js';
 import { G, KILN, RUN, SHARDS, WALL } from './plan.js';
 import { tile, shard, GONE, S as TILE } from './tiles.js';
 import { vase } from './garden.js';
-import { Hop, LAST, ROW as K, SOLE, BOX, middle, half } from './hop.js';
+import { Hop, CENTER, SECS, TARGET, LAST, ROW as K, SOLE, BOX, middle, half, TRIPS, MISSES } from './hop.js';
 const { PI, sin, cos, min, max, exp, hypot } = Math,
   GOLD = '#ff9f2e';
 /** from life.js, tiny: [group, x, z, how near one has to be to see it], pets: [group, x, z, seen from, with a shadow from, true] */
@@ -156,7 +156,20 @@ function course(L) {
   const c = L.course('mexico.run', {
     from: RUN.from,
     r: 1,
-    words: 'Run',
+    words: 'Race over the rooftops',
+    goal: 'Circle the park on the roofs',
+    tips: [
+      'Jump onto the toy stall',
+      'Climb past the tortilla shop',
+      'Jump along the blue wall',
+      'Run over the arch',
+      'Follow the green balcony',
+      'Jump to the canopy · Crates below',
+      'Leap to the bookshop · Crates below',
+      'Hop onto the striped awning',
+      'Jump down toward the park',
+      'Sprint back toward the bus',
+    ],
     gates: at,
     secs: RUN.secs,
     high: 1.4,
@@ -180,7 +193,7 @@ function hopscotch(L) {
 }
 const flat = (c, a = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); // prettier-ignore
 function hop(L, api) {
-  const h = new Hop(),
+  const h = new Hop(Math.random),
     p = api.screen.body.p,
     folk = api.screen.folk,
     root = api.root,
@@ -193,6 +206,7 @@ function hop(L, api) {
     },
     // the row one has to reach is filled with colour, the foot of chalk slides towards it
     want = lay(new THREE.PlaneGeometry(1, 1), flat('#ffd23e', 0.75), 0.022),
+    stripe = lay(new THREE.PlaneGeometry(1, 1), flat('#16704b'), 0.025),
     foot = lay(sole(), flat('#ffffff'), 0.03),
     ring = lay(new THREE.RingGeometry(0.15, 0.185, 22), flat('#ffffff'), 0.028),
     clay = paint({ color: '#4f6fd0', kind: 'prop' }),
@@ -219,32 +233,45 @@ function hop(L, api) {
   // he steps aside and watches. Whoever is away stays away
   folk?.stage?.('mexico-1', { x: X + 0.98, z: zOf(1.2), yaw: -PI / 2 - 0.2 }, 'watch');
   api.camera([X - 2.0, 2.5, zOf(-3.1)], [X + 0.1, 0.5, zOf(2.9)], 47, 0.6);
-  api.time(45, () => (late = true));
-  api.score(0);
-  api.say('Hold, then let go');
+  api.goal(`Cross 3 times · Center ${TARGET} hops`, 'Whole foot in yellow · center on green');
+  api.time(SECS, () => (late = true));
+  api.score(0, `0 / ${TARGET}`);
+  api.say('Hold to aim');
+  let until = 0;
   return {
     h,
     step(dt) {
       const a = api.hands;
-      if (late && !h.fly && !api.over) api.done(h.over, h.right);
-      if (!api.over && !late) {
+      if (late && !h.fly && !api.over) api.done(false, h.score, `${h.trip} of ${TRIPS.length} crossings`);
+      if (api.over) return;
+      if (!late) {
         if (a.hit) h.press(true);
         // whoever still holds after the landing begins the next one at once
         else if (a.held && h.foot === null && h.right + h.miss > 0) h.press(true);
-        if ((a.let || !a.held) && h.press(false)) api.say(null);
+        if (a.let || !a.held) h.press(false);
       }
       const what = h.step(min(dt, 0.05));
       if (what === 'hop') (p.mode = 1), (p.modeT = 0), (p.y = 0.01), (p.vy = 3.1);
       else if (what === 'land' || what === 'home' || what === 'over') {
-        api.score(h.right);
+        api.score(h.score, `${h.centered} / ${TARGET}`);
+        until = h.result ? 0.52 : 0;
         api.sound('step');
         api.sound('gate', { n: 1 + (h.right % 6) });
         api.kit.moment.small([X, 0.1, zOf(h.at)]);
-      } else if (what === 'miss') (shake = 1), api.sound('late');
+      } else if (what === 'miss') (shake = 1), (until = 0.95), api.sound('late');
       if (what === 'home') throwing(), folk?.stage?.('mexico-1', undefined, 'cheer');
       if (what === 'over') {
         folk?.stage?.('mexico-1', undefined, 'cheer');
-        api.done(true, h.right);
+        api.done(h.won, h.score, h.won ? `${h.centered} centered · ${h.miss} missed` : `Center ${TARGET} hops · Got ${h.centered}`);
+      }
+      until -= dt;
+      const leg = `${h.trip + 1}/3 · ${MISSES - h.miss} lives`;
+      if (h.lost) api.done(false, h.score, h.miss === MISSES ? `${MISSES} misses · Aim for yellow` : 'Too many off-center hops');
+      if (!api.over) {
+        const pace = h.speed > 2.5 ? 'Fast' : h.speed < 2 ? 'Slow' : 'Steady';
+        const hint = pace + (Math.abs(h.next - h.at) > 1 ? ' · Skip blue' : ' · Aim green');
+        api.note(`${leg} · ${until > 0 ? h.result : hint}`);
+        api.say(h.foot === null ? 'Hold to aim' : 'Release to hop');
       }
       // the body goes where the rules say. It jumps by itself
       const z = zOf(h.at);
@@ -257,19 +284,21 @@ function hop(L, api) {
       if (f !== yaw && !h.fly && h.rest < 0.3) (yaw = f), put();
       // what lies on the ground
       const n = h.next, end = n === LAST || n === -1, wide = n === 3 || n === 5; // prettier-ignore
-      glow += ((h.good ? 1 : 0.42) - glow) * (1 - exp(-20 * dt));
-      want.visible = !h.over && !h.fly && h.rest <= 0;
+      glow += (0.88 - glow) * (1 - exp(-20 * dt));
+      stripe.visible = want.visible = !api.over && !h.fly && h.rest <= 0;
       want.position.set(X, 0.022, zOf(middle(n)));
       want.scale.set(end ? 0.7 : wide ? 0.88 : BOX, 1, half(n) * 2 * K);
       want.material.opacity = glow;
+      stripe.position.set(X, 0.025, zOf(middle(n)));
+      stripe.scale.set(want.scale.x, 1, CENTER * 2 * K);
       const r = h.foot;
       foot.visible = ring.visible = r !== null;
       if (r !== null) {
         foot.position.z = ring.position.z = zOf(r);
         foot.position.x = ring.position.x = X;
         foot.rotation.y = yaw + PI;
-        ring.scale.setScalar(h.good ? 1.25 : 1);
-        ring.material.color.set(h.good ? '#1f8f68' : '#ffffff');
+        ring.scale.setScalar(0.64);
+        ring.material.color.set('#ffffff');
       }
       // the stones fly in from Mateo's side, and hop when one treads on a line
       thrown.t += dt;
@@ -283,7 +312,7 @@ function hop(L, api) {
     },
     end() {
       folk?.stage?.('mexico-1', null);
-      for (const m of [want, foot, ring]) m.material.dispose();
+      for (const m of [want, stripe, foot, ring]) m.material.dispose();
       clay.dispose();
     },
   };

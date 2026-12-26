@@ -80,8 +80,9 @@ export function foundCard(app, item) {
   list.push(item);
   wake(app);
 }
-export function tally(app, { n = 0, have = 0, secs, best } = {}) {
+export function tally(app, { n = 0, have = 0, secs, best, title, goal, tip } = {}) {
   now?.close();
+  if (title) return challenge(app, { title, goal, tip, secs, best });
   const clock = secs !== undefined,
     num = el('b'),
     small = el('small'),
@@ -147,6 +148,84 @@ export function tally(app, { n = 0, have = 0, secs, best } = {}) {
   }
   if (clock) k.time(secs);
   else if (n) k.count(have);
+  now = k;
+  edge().prepend(node);
+  host.classList.remove('off');
+  wake(app);
+  return k;
+}
+
+// One compact scorecard for the whole round. The clock and score are independent:
+// a game can start the clock on its first move, well after it first shows the goal.
+function challenge(app, { title, goal, tip, secs, best }) {
+  const points = el('b'),
+    time = el('b'),
+    clock = el('span.timer', {}, from(WATCH), time),
+    record = el('small.record', {}, best ? 'Best ' + best : ''),
+    head = el('div.round-head', {}, el('b', {}, title), points, clock, record),
+    aim = el('strong', {}, goal),
+    controls = el('span'),
+    note = el('span', {}, tip),
+    node = el('div.round', {}, head, aim, el('small', {}, controls, note));
+  let over = false, marker, last, observer, bounds;
+  clock.hidden = true;
+  const put = (e, value) => {
+    if (!over && e.textContent !== String(value ?? '')) e.textContent = value ?? '';
+  };
+  function close() {
+    over = true;
+    observer?.disconnect();
+    marker?.remove();
+    node.remove();
+    if (now === k) now = null;
+  }
+  const k = {
+    goal: (text) => put(aim, text),
+    controls: (text) => put(controls, text),
+    note: (text) => put(note, text),
+    time(s, late) {
+      const v = Math.max(0, Math.ceil(s));
+      if (over || last === v) return;
+      last = v;
+      clock.hidden = false;
+      put(time, v + 's');
+      clock.classList.toggle('late', !!late);
+    },
+    score(value) {
+      put(points, value);
+    },
+    // Project only the next checkpoint. Keep its number on the edge when it goes out of view.
+    mark(x, y, label, side) {
+      if (over) return;
+      if (!marker) {
+        edge().append((marker = el('div.route-pin', { 'aria-hidden': 'true' })));
+        if (typeof ResizeObserver !== 'undefined') {
+          observer = new ResizeObserver(() => { bounds = node.getBoundingClientRect(); });
+          observer.observe(node);
+        }
+      }
+      if (bounds && x * innerWidth / 100 < bounds.right + 20)
+        y = Math.max(y, (bounds.bottom + 44) / innerHeight * 100);
+      put(marker, label);
+      if (marker.dataset.side !== side) marker.dataset.side = side;
+      marker.style.transform = `translate3d(${x}vw,${y}vh,0) translate(-50%,-100%)`;
+    },
+    end(won, result, finalBest) {
+      if (over) return;
+      observer?.disconnect();
+      marker?.remove();
+      node.classList.add(won ? 'won' : 'lost');
+      put(aim, result || (won ? 'You did it!' : 'Try again'));
+      if (finalBest) put(record, (best && best !== finalBest ? 'New best ' : 'Best ') + finalBest);
+      if (won) put(note, '');
+      put(controls, '');
+      clock.hidden = true;
+      over = true;
+      setTimeout(close, 2800);
+    },
+    close,
+  };
+  if (secs !== undefined) k.time(secs);
   now = k;
   edge().prepend(node);
   host.classList.remove('off');

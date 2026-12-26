@@ -120,10 +120,10 @@ export default async ({ page, shot, wait, log }) => {
           if (D.won || D.lost) break;
           if (care) {
             let q = null, m = 9;
-            for (let k = 0; k < D.bone.length; k++) if (D.bone[k] && D.sand[k] >= 0.12) { const [u, v] = D.mid(k % 32, (k / 32) | 0), l = Math.hypot(u - x, v - z); if (l < m) (m = l), (q = [u, v]); } // prettier-ignore
+            for (let k = 0; k < D.bone.length; k++) if (D.bone[k] && D.sand[k] >= 0.3) { const [u, v] = D.mid(k % 32, (k / 32) | 0), l = Math.hypot(u - x, v - z); if (l < m) (m = l), (q = [u, v]); } // prettier-ignore
             if (!q) break;
             key('KeyD', q[0] - x > 0.02), key('KeyA', x - q[0] > 0.02), key('KeyS', q[1] - z > 0.02), key('KeyW', z - q[1] > 0.02);
-            key('KeyE', m < 0.08);
+            key('KeyE', m < 0.055 && D.sore < 0.08 && !D.bare(x, z) && D.pressure < 0.85);
           } else key('KeyE', true), key('KeyD', x < 0), key('KeyA', x > 0.05);
           rip.step(1 / 60);
           if (i === 240 && care) window.HALF = rip.R.r.domElement.toDataURL('image/jpeg', 0.8);

@@ -2,7 +2,7 @@
 // The numbers are in dust.js.   dig(L)   the square with its string, and the game
 import { THREE } from '../../../render.js';
 import { G } from './plan.js';
-import { Dust, SECS, FREE, NX, NZ, CELL } from './dust.js';
+import { Dust, SECS, WIN, SPARE, WARN, FREE, NX, NZ, CELL } from './dust.js';
 const { min, max, sin, cos, PI, floor } = Math;
 /** the square lies in the pit beside the ribs, its long side along them. Whoever brushes kneels at its north end; x along it, z across */
 const [CX, , CZ] = G.at('bones', -1.95, 0.15),
@@ -50,7 +50,7 @@ export function dig(L) {
   brush.visible = false;
   for (const q of scar) q.visible = false;
   let D = new Dust(0),
-    round = 0;
+    round = floor(Math.random() * 6);
   // what the four cells round a corner say together: height, how much sand, whether it is bone
   const NC = (NX + 1) * (NZ + 1),
     high = new Float32Array(NC),
@@ -98,16 +98,24 @@ export function dig(L) {
     r: 1.5,
     words: 'Brush the sand away',
     start(api) {
+      const fossil = ['foot', 'tooth', 'ribs'][round % 3];
       D = new Dust(round % 3, round % 2 ? -1 : 1);
       round++;
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.069, 0.078, 32).rotateX(-PI / 2),
+        new THREE.MeshBasicMaterial({ color: '#fff6dd', transparent: true, opacity: 0.88, depthWrite: false }),
+      );
+      api.root.add(ring);
       let x = -w * 0.6, z = 0, wet = 0, done = false, grains = []; // prettier-ignore
       for (const q of scar) q.visible = false;
       brush.visible = true;
       paint();
       // from above and a little from the front: one sees the whole square, and how deep it is
       api.camera(AT(0, 1.28, 0.72), AT(0, -0.02, 0.03), 48, 0.6);
-      api.say('Hold to brush. Stop at the bone');
-      api.score(0);
+      api.goal(`Uncover ${WIN * 100}% · Avoid ${SPARE} scratches`, 'Short strokes on dark patches');
+      api.move('Move brush');
+      api.say('Hold to brush');
+      api.score(0, '0%');
       const body = L.app?.screen?.body;
       const [kx, , kz] = AT(-w - 0.45, 0, 0);
       body?.put?.(kx, L.app.phys?.ground(kx, 1, kz, 0, 'crew') || 0, kz, PI / 2 + TURN);
@@ -117,8 +125,8 @@ export function dig(L) {
           done = true;
           // the rest falls off by itself: one sees what it was
           if (won) D.bone.forEach((b, k) => b > 0 && (D.sand[k] = 0)), paint();
-          api.say(won ? null : D.lost ? 'Too hard. Softer next time' : 'Nearly');
-          api.done(won, max(0, D.score));
+          const result = D.lost ? 'Too many scratches' : won ? `Found the ${fossil}! · ${D.score} pts` : 'Time up';
+          api.done(won, max(0, D.score), result);
         };
       api.time(SECS, () => end(D.won));
       const dot = new THREE.BufferGeometry(),
@@ -145,14 +153,13 @@ export function dig(L) {
               const q = scar[D.marks.length - 1];
               if (q) (q.visible = true), q.position.set(...AT(x, 0.062, z)), (q.rotation.y = TURN + D.marks.at(-1)[2]);
               api.sound('late');
-              api.say(D.lost ? null : 'Careful!');
-            } else if (floor(D.free * 8) > floor(was * 8)) api.sound('gate', { n: floor(D.free * 8) }), api.say(null);
-            if (D.free !== was) api.score(max(0, D.score));
+            } else if (floor(D.free * 8) > floor(was * 8)) api.sound('gate', { n: floor(D.free * 8) });
+            if (D.free !== was || hurt) api.score(max(0, D.score), `${floor(D.free * 100)}%`);
             paint();
             for (let i = 0; i < 2; i++) { const q = grains[(g = (g + 1) % 40)], a = g * 2.4, [gx, gy, gz] = AT(x, 0.05, z); Object.assign(q, { t: 0, x: gx, y: gy, z: gz, u: cos(a) * 0.5, v: 0.7 + (g % 5) * 0.12, w: sin(a) * 0.5 }); } // prettier-ignore
-            if (D.won) end(true);
-            else if (D.lost) end(false);
-          }
+            if (D.lost) end(false);
+            else if (D.won) end(true);
+          } else D.lift(dt);
           for (const [i, q] of grains.entries()) {
             q.t += dt;
             const on = q.t < 0.42;
@@ -160,7 +167,14 @@ export function dig(L) {
           }
           dot.attributes.position.needsUpdate = true;
           // over bare bone it trembles: a warning one feels before one reads it
-          const sore = max(0, D.sore) / 0.42;
+          const sore = max(0, D.sore) / WARN,
+            bare = D.bare(x, z);
+          ring.visible = !done;
+          ring.position.set(...AT(x, 0.069, z));
+          ring.material.color.set(bare || sore ? '#e33933' : D.pressure > 0.74 ? '#ffbd22' : '#fff6dd');
+          ring.scale.setScalar(1 - 0.44 * sore);
+          api.say(sore ? 'Lift now!' : bare ? 'Move off the bone' : D.pressure > 0.74 ? 'Lift to clear brush' : 'Hold to brush');
+          api.note(`${D.marks.length}/${SPARE} scratches · Brush dark sand · Lift on red`);
           brush.position.set(...AT(x + sin(wet) * 0.028 * (free ? 1 : 0) + sore * 0.012 * sin(api.t * 60), (free ? 0.035 : 0.12) + (D.bare(x, z) ? 0.05 : 0), z)); // prettier-ignore
           brush.rotation.set(0.5, TURN, -0.5 + 0.22 * sin(wet) * (free ? 1 : 0), 'YXZ');
           if (pose?.with)
@@ -168,6 +182,7 @@ export function dig(L) {
         },
         end() {
           brush.visible = false;
+          ring.material.dispose();
           for (const q of scar) q.visible = false;
           dot.dispose(), dots.material.dispose();
         },

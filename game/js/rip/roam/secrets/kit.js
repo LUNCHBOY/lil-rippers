@@ -17,7 +17,7 @@ import { Ride } from './ride.js';
 /** the calls a place gets */
 export const CALLS = ['find', 'climb', 'gather', 'course', 'game', 'ride'];
 const { hypot, abs } = Math;
-const NONE = { count() {}, time() {}, score() {}, end() {}, close() {} };
+const NONE = { count() {}, time() {}, score() {}, end() {}, close() {}, goal() {}, note() {}, controls() {}, mark() {} };
 export class Secrets {
   constructor({ app, name, group, touch, model, play }) {
     Object.assign(this, { app, name, group, touch: touch || [], model, noise: play });
@@ -121,8 +121,11 @@ export class Secrets {
       const { have, n, first, item } = L.store.bit(id, q.i, items.length);
       got?.(q.i, q.g, true);
       tally?.close();
-      tally = L.tally({ n, have: have - 1 });
-      tally.count(have);
+      // Picking something up mid-race must not replace the clock and route.
+      if (!L.screen?.parts?.hold && !L.screen?.parts?.ride) {
+        tally = L.tally({ n, have: have - 1 });
+        tally.count(have);
+      }
       if (first) L.show(q.p, item);
       else L.sound('piece', { n: have }), L.moment.small(q.p);
     };
@@ -166,7 +169,8 @@ export class Secrets {
     return c;
   }
   game(id, o) {
-    known(id, 'game');
+    // Practice games have a session score but no entry in the travel journal.
+    if (!o.practice) known(id, 'game');
     const g = new Game(this, id, o);
     this.list.push(g);
     return g;

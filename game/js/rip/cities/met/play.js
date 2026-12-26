@@ -1,16 +1,17 @@
-// The instruments that sound when one touches them. No wrong notes: every hand plays a small tune. Sounds are the ones the game has;
-// better ones are asked for in docs/notes/met-sound.md under the same names.
+// The museum's original cues cover the loading interval and a failed download.
+import { real, steady } from '../kit/sound.js';
+import { has } from '../../fx/bank.js';
 import { tone } from '../kit/draw.js';
-import { U } from './plan.js';
+import { U, NILE } from './plan.js';
 import { W } from './clay.js';
 import { gong } from './music.js';
-import { barSounds, rest } from './tune.js';
+import { barSounds, game } from './tune.js';
 const { sin, random, floor, PI } = Math,
   FIVE = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25], // five notes that always fit each other
   TUNES = [[0, 2, 3, 5], [3, 2, 4, 5], [5, 4, 3, 0], [0, 3, 1, 4], [2, 3, 5, 6]]; // prettier-ignore
 /** notes of one sound after each other: gain, how deep, how fast */
 const tune = (name, gain, deep, step, L) => (k) => (L || TUNES[floor(random() * TUNES.length)]).forEach((n, i) => k.sample(name, gain, deep * FIVE[n % 7] * (n > 6 ? 2 : 1), i * step)); // prettier-ignore
-export const SOUND = {
+const OLD = {
   gong: { play: (k) => (k.sample('bell', 0.42, 0.3), k.sample('steel', 0.1, 0.4), k.sample('bell', 0.2, 0.45, 0.04)) },
   smallgongs: { play: tune('shopbell', 0.2, 0.6, 0.17) },
   ...barSounds(),
@@ -22,8 +23,44 @@ export const SOUND = {
   lamps: { play: (k) => [0, 1, 2, 4].forEach((n, i) => k.sample('pop', 0.2, FIVE[n], i * 0.06)) },
   keys: { play: tune('glass', 0.16, 0.8, 0.12, null) },
 };
+// A numbered cut is a specific pitch. Always play it at its recorded speed.
+const phrase = (prefix, db, step, patterns, fallback) => ({
+  play(k) {
+    if (!has(prefix + '1')) return fallback.play(k);
+    const notes = patterns[floor(random() * patterns.length)];
+    notes.forEach((note, i) => k.sample(prefix + (note + 1), 10 ** (db / 20), 1, step * i));
+  },
+});
+const fixed = { wide: 0 };
+export const SOUND = {
+  gong: real('met/gong', -27, OLD.gong, fixed),
+  smallgongs: phrase('met/smallgongs-', -30, 0.17, [[0, 2, 3, 4], [3, 2, 4, 1], [4, 3, 1, 0]], OLD.smallgongs),
+  ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => ['bar' + i, real('met/bars-' + (i + 1), -26, OLD['bar' + i], fixed)])),
+  drums: {
+    play(k) {
+      if (!has('met/drums-1')) return OLD.drums.play(k);
+      for (const t of [0, 0.3, 0.6]) k.sample('met/drums-1', 10 ** (-28 / 20), 1, t);
+      for (const t of [0.2, 0.5]) k.sample('met/drums-2', 10 ** (-30 / 20), 1, t);
+    },
+  },
+  harp: phrase('met/harp-', -32, 0.075, [[0, 1, 2, 3, 4, 5, 6]], OLD.harp),
+  pipes: phrase('met/pipes-', -28, 0.13, [...TUNES, [4, 6, 7, 5]], OLD.pipes),
+  keys: phrase('met/keys-', -30, 0.12, TUNES, OLD.keys),
+  whistle: real('met/whistle', -32, OLD.whistle, fixed),
+  whirl: real('met/whirl', -30, OLD.whirl),
+  lamps: real('met/lamps', -32, OLD.lamps, fixed),
+  hall: steady('met/hall', -39),
+  pool: steady('met/pool', -37),
+};
+const water = NILE.pool, middle = (water.x0 + water.x1) / 2;
+export const AMBIENCE = [
+  { kind: 'hall', at: [-10, 1.6, 0], to: [10, 1.6, 0], r: 12 },
+  { kind: 'hall', at: [0, 1.6, 5], to: [0, 1.6, -9], r: 10 },
+  { kind: 'hall', at: [0, 1.6, -9], to: [0, U + 1.6, -23], r: 9 },
+  { kind: 'pool', at: [middle, 0.3, water.z0], to: [middle, 0.3, water.z1], r: 12 },
+];
 export function instruments(L) {
-  L.hear([], SOUND);
+  L.hear(AMBIENCE, SOUND);
   // the plate of the gong swings in its frame
   const plate = L.put((o) => { gong(o, 0, -1.0, 0.72); for (const s of [-1, 1]) o.rod([s * 0.42, -0.42, 0], [s * 0.42, 0, 0], 0.012, W('#fff1d6', { seg: 4 })); }, [-11.9, U + 0.14 + 2.2, -34.4], PI / 2), // prettier-ignore
     s = { a: 0, v: 0 };
@@ -51,8 +88,7 @@ export function instruments(L) {
   can('gongs', 'Play the small gongs', [-11.1, y + 0.6, -36.0], 1.2, 'smallgongs', [-11.3, y + 0.9, -36]);
   can('drums', 'Beat the drums', [11.2, y + 0.9, -34.8], 1.7, 'drums', [11.4, y + 1.6, -34.8]);
   can('harp', 'Stroke the harp', [7.7, y + 1.0, -31.0], 1.4, 'harp', [7.7, y + 1.5, -31.1]);
-  const run = rest(L);
-  can('bars', 'Play the bars', [5.6, y + 0.8, -28.35], 1.4, '', [5.6, y + 1.1, -27.6], run);
+  game(L);
   can('keys', 'Play the harpsichord', [-8.85, y + 0.9, -29.1], 1.4, 'keys', [-8.9, y + 1.2, -29.6]);
   L.each((dt) => {
     L.swing(s, dt, 14, 0.7);

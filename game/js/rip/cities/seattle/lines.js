@@ -2,7 +2,7 @@
 import { CEDAR } from './plan.js';
 import { STEPS } from './wood.js';
 const down = [[-22.9, -8.9, null], [-30.6, -11.6, -7.2], [-30.6, -13.0, -7.2], [-22.2, -16.5, null], [-19.4, -18, -13.4]], // prettier-ignore
-  shore = [[-13, -19.8, -13.9], [-4.4, -20.2, -14.1], [4, -20.2, -14.1], [9.6, -19.2, -14], [18, -18.2, -13.8], [24.8, -16.6, -13.2]],
+  shore = [[-13, -20.7, null, 'jump'], [-8.6, -22.8, null], [-6, -23.2, null, 'jump'], [-1.8, -22.1, null, 'jump'], [4.1, -22.65, null], [9.6, -19.2, -14], [15.6, -19.1, null], [18, -18.2, -13.8], [24.8, -16.6, -13.2]],
   climb = [[27.8, -13.4, -11.9], [29.4, -9, -9.9], [29.2, -4.4, null], [28.3, 0.2, null], [28.7, 5, null], [29.4, 10, null], [28.6, 15, null], [27.2, 18.2, null]]; // prettier-ignore
 export const LINES = {
   // round the wood and out between the two dark trunks, where the city stands
@@ -16,6 +16,11 @@ export const LINES = {
     from: [27.4, 18.4, 0.8],
     by: [],
     go: [[24.0, 15.9, null, 'jump'], [21.6, 14.3, 0.8], [15.6, 12.0, 0.88], [9.6, 9.78, 0.95, 'jump'], [5.6, 5.2, null]],
+  },
+  'from the creek back onto the giant': {
+    from: [16.1, 7.6, -4],
+    by: [],
+    go: [[16.4, 7.9, null], [18.5, 9.25, null], [21, 11, 0.4], [21.6, 14.3, 0.8], [15.6, 12, 0.88]],
   },
   // from the red trees down the stairs to the drift wood
   'down to the water': { from: [-9.4, -5.4, -0.45], by: [], go: [[-13.6, -5.4, null], [-21.4, -7.9, null], ...down, [-13, -19.8, null]] }, // prettier-ignore

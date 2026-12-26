@@ -13,6 +13,8 @@ import './beasts.js';
 import './boats.js';
 import './camp.js';
 import './far.js';
+import './focus.js';
+import './football.js';
 import './grain.js';
 import './ground.js';
 import './herd.js';

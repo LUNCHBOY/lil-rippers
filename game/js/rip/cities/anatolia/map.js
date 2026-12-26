@@ -4,6 +4,7 @@ import { SKY, INDOOR } from './look.js';
 import { treeAt } from '../kit/things.js';
 import * as P from './plan.js';
 import * as T from './terraces.js';
+import { ridge } from './ridge.js';
 import * as H from './houses.js';
 import * as F from './dress.js';
 import { tall, roofed, group, win, hollow, open, loft, door } from './towers.js';
@@ -84,6 +85,9 @@ export const CITY = {
     all('breakfast', F.breakfastSide),
     all('up by the doors', F.upper),
     all('garden', F.garden),
+    all('dyers’ ridge', ridge),
+    treeAt('apricot on the ridge', 27.6, -6.8, 3.1, 5.8, '#88ae4e', '#c4cc5c', { y: Y.d, seed: 26 }),
+    treeAt('ridge olive', 43, 9.4, 3.7, 5, '#7d9a78', '#b4c08c', { y: P.RIDGE[1], seed: 11 }),
     piece('on the roof', [T2.x, 0, T2.z], 0, F.onRoof, { surf: 'rock' }),
     piece('tall rock', [T1.x, 0, T1.z], 0, tall, { surf: 'rock' }),
     piece('rock with a roof', [T2.x, 0, T2.z], 0, roofed, { surf: 'rock' }),
@@ -92,8 +96,9 @@ export const CITY = {
     piece('hanging balloon', [P.HANG.x, P.HANG.y, P.HANG.z], 0, hanging),
     all('ropes', (o) => P.ROPES.forEach(([a, b]) => rope(o, a, b))),
     treeAt('walnut', -6.2, -5.7, 4.4, 9.3, '#5a8a40', '#94ae4c', { seed: 12 }),
-    treeAt('apricot 1', -2.6, -12.9, 3.4, 4.3, '#7fa84a', '#b9c656', { y: Y.g, seed: 3 }),
-    treeAt('apricot 2', -8.2, -13.0, 3.0, 3.9, '#88ae4e', '#c4cc5c', { y: Y.g, seed: 6 }),
+    // Leave headroom under both crowns along the vineyard wall and the final bend.
+    treeAt('apricot 1', -2.6, -12.9, 2.8, 6.4, '#7fa84a', '#b9c656', { y: Y.g, seed: 3 }),
+    treeAt('apricot 2', -8.2, -13.0, 2.8, 5.8, '#88ae4e', '#c4cc5c', { y: Y.g, seed: 6 }),
     treeAt('mulberry', 7.2, -12.4, 3.4, 4.6, '#5f8c42', '#9db44e', { y: Y.g, seed: 9 }),
     treeAt('olive', 16.4, -2.2, 2.6, 3.2, '#7d9a78', '#b4c08c', { y: Y.d, seed: 4 }),
     all('valley', valley, { cell: 'far', zone: 'far' }),

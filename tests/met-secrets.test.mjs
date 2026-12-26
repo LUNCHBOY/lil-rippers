@@ -1,5 +1,4 @@
-// The six secrets of the museum, without a page: every place can be walked to, the line can be run in time by somebody in no hurry, and none of
-// them is a minigame. SHOW=1.   GAME=1 also plays the tune, which is switched off: what is drawn is read, what is counted has to be the same
+// Six journal entries and a bonus memory game. Judge the notes from the lights and mallets shown to the player.
 import assert from 'node:assert/strict';
 import { solid } from '../game/js/rip/cities/kit/check.js';
 import { CITY } from '../game/js/rip/cities/met/map.js';
@@ -42,24 +41,28 @@ for (const [k, l] of Object.entries({ shard: PLACES.shards, scarab: [PLACES.scar
 {
   const { from, gates, secs } = PLACES.run, line = LINES['over all five wings']; // prettier-ignore
   assert.ok(hypot(line.from[0] - from[0], line.from[1] - from[2]) < 0.1);
+  assert.equal(PLACES.run.tips.length, gates.length);
+  for (const [x, y, z] of gates) {
+    const floor = phys.ground(x, y + 0.25, z, 0, 'crew');
+    assert.ok(abs(y - floor) <= 0.15, `unsafe restart at ${x},${y},${z} · floor ${floor}`);
+  }
   let sim = simOf(place, phys, { person: 'p01' }), n = 0, t = 0, last = 0; // prettier-ignore
   const step = sim.step.bind(sim);
   sim.step = (q) => {
     const r = step(q), p = sim.players[0], g = gates[n]; // prettier-ignore
     t += TICK;
-    if (g && hypot(p.x - g[0], p.z - g[2]) < 1.5 && abs(p.y - g[1]) < 1.7) show('wreath', n++, (last = t).toFixed(1)), process.env.SHOW || n;
+    if (g && hypot(p.x - g[0], p.z - g[2]) < 1.4 && abs(p.y - g[1]) < 1.7) show('wreath', n++, (last = t).toFixed(1)), process.env.SHOW || n;
     return r;
   };
   const r = runLine(sim, line, {});
   assert.ok(!r.ok, r.ok);
   assert.equal(n, gates.length, `all wreaths, not ${n}`);
   show('the line takes', last.toFixed(1), 's of', secs);
-  assert.ok(last * 1.6 < secs && last * 2.6 > secs, `${last} s of ${secs}`);
+  assert.ok(last * 1.27 < secs && last * 1.55 > secs, `${last} s of ${secs}`);
 }
-if (!process.env.GAME) console.log('the tune is switched off, not tested'), process.exit(0);
 // ---- the tune, with its picture
 /** the real game on a stage without a screen: every thing it puts there keeps its place and size */
-function stage() {
+function stage(seed = 1) {
   const things = [], each = [], calls = {}; // prettier-ignore
   let made;
   const vec = (l = [0, 0, 0]) => ({ x: l[0], y: l[1], z: l[2], set(x, y, z) { Object.assign(this, { x, y, z }); }, setScalar(k) { this.x = this.y = this.z = k; } }), // prettier-ignore
@@ -76,9 +79,9 @@ function stage() {
       play: (k) => (calls[k] = (calls[k] || 0) + 1),
       game: (id, o) => (made = o),
     }; // prettier-ignore
-  game(L);
+  game(L, dice(seed));
   const [bars, glow] = [things.slice(0, BARS), things.slice(BARS, BARS * 2)], [teacher, own] = things.slice(BARS * 2); // prettier-ignore
-  const api = { hands: { mx: 0, hit: false }, over: false, camera() {}, say: (t) => (api.said = t), sound: (k) => (api.last = k), done: (won, n) => ((api.over = true), (api.won = won), (api.n = n)) }; // prettier-ignore
+  const api = { hands: { mx: 0, hit: false }, over: false, camera() {}, goal() {}, score() {}, move() {}, say: (t) => (api.said = t), sound: (k) => (api.last = k), done: (won, n) => ((api.over = true), (api.won = won), (api.n = n)) }; // prettier-ignore
   const run = made.start(api);
   return { bars, glow, teacher, own, api, step(dt) { run.step(dt); each.forEach((f) => f(dt)); } }; // prettier-ignore
 }
@@ -87,7 +90,7 @@ const over = (S, g) => S.bars.reduce((b, q, i) => (abs(q.position.x - g.position
 const lit = (S) => S.glow.findIndex((g) => g.scale.x > 0.5);
 /** first time, 0.3 s +- 0.1, remembers what lit up and now and then gets one note wrong. keys: taps. touch: a stick that is pushed and let go */
 function person(seed, fps, { keys = true, forget = 0.05 } = {}) {
-  const r = dice(seed), S = stage(), dt = 1 / fps; // prettier-ignore
+  const r = dice(seed), S = stage(seed + 71), dt = 1 / fps; // prettier-ignore
   let heard = [], was = -1, wait = 0, i = 0, tap = 0, dir = 0, t = 0, hit = 0, seen = null, presses = 0, answers = 0, mind = null; // prettier-ignore
   for (; t < 180 && !S.api.over; t += dt) {
     const h = S.api.hands;
@@ -126,7 +129,7 @@ function person(seed, fps, { keys = true, forget = 0.05 } = {}) {
 // the bar that lights up is the note of the tune, always, and the golden mallet hangs over it
 for (const fps of [30, 60, 144])
   for (let n = 0; n < 12; n++) {
-    const S = stage(), T = []; // prettier-ignore
+    const S = stage(n + 15), T = []; // prettier-ignore
     for (let t = 0, w = -1; t < 4 && S.api.said !== 'Strike'; t += 1 / fps) {
       S.step(1 / fps);
       const b = lit(S);
@@ -141,11 +144,28 @@ for (const fps of [30, 60, 144])
   for (let a = 0; a < BARS; a++)
     for (let b = 0; b < BARS; b++) {
       const T = new Tune(dice(a * 7 + b + 1));
-      Object.assign(T, { state: 'play', x: a, to: a });
+      // Let the teacher finish so this test starts with a real answer clock.
+      for (let i = 0; i < fps * 5 && T.state === 'show'; i++) T.step(1 / fps, {});
+      assert.ok(T.state === 'play' && T.remaining > 0);
+      Object.assign(T, { x: a, to: a });
       for (let i = 0; i < abs(b - a); i++) T.step(1 / fps, { mx: Math.sign(b - a) }), i < abs(b - a) - 1 && T.step(1 / fps, {});
       T.step(1 / fps, { hit: true });
       assert.equal(T.struck.bar, b, `${a} to ${b} at ${fps}`);
     }
+// The clock only runs on the player's turn. Waiting out all three attempts spends three hearts.
+{
+  const T = new Tune(dice(42));
+  for (let i = 0; i < 60 * 35 && !T.over; i++) T.step(1 / 60, {});
+  assert.ok(T.over && !T.won && T.slips === 3 && T.points === 0);
+}
+// Neither mashing one bar nor sweeping across the keyboard can clear all four patterns.
+for (const sweep of [false, true]) for (let i = 1; i <= 50; i++) {
+  const T = new Tune(dice(i));
+  for (let tick = 0; tick < 60 * 70 && !T.over; tick++) {
+    T.step(1 / 60, { hit: tick % 13 === 0, mx: sweep ? (tick % 150 < 75 ? -1 : 1) : 0 });
+  }
+  assert.ok(T.over && !T.won);
+}
 const sum = {};
 for (const [name, o] of [['keys', {}], ['touch', { keys: false }], ['forgetful', { forget: 0.12 }]])
   for (const fps of [30, 60, 144]) {

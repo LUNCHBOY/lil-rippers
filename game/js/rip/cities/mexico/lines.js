@@ -33,6 +33,48 @@ export const ROUND = {
   ],
 };
 export const LINES = {
+  'through the market to the mural tile': {
+    from: [-8.6, 0, 0],
+    go: [
+      [-16.6, 0, 0],
+      [-24.5, -0.35, 0],
+      [-29, -0.4, 0],
+      [-32.5, -3.25, 0],
+      [-39.8, -3.25, 0],
+      [-39.8, -6.6, 0],
+      [-44.9, -6.6, 2.4],
+      [-45.7, 0, 2.4],
+      [-45.1, 6.6, 2.4],
+      [-39.65, 6.6, 0],
+      [-39.78, 3.25, 0],
+      [-30, 3.25, 0],
+      [-26, -0.3, 0],
+      [-20.2, -0.3, 0],
+      [-14, 0, 0],
+      [-8.6, 0, 0],
+    ],
+  },
+  // Both long jumps across the north end have a way back up from street level.
+  'recover at the ice cream shop': {
+    from: [-1.18, -8.78, 0],
+    by: ['MANTLE', 'MANTLE'],
+    go: [
+      [-1.66, -9.36, 0, 'jump'],
+      [-2.9, -10.86, 1.65, 'jump'],
+      [-2.2, -11.65, 3.42],
+      [0, -11.1, 3.42],
+    ],
+  },
+  'recover at the bookshop': {
+    from: [5.69, -4.45, 0],
+    by: ['MANTLE', 'MANTLE'],
+    go: [
+      [6.22, -4.98, 0, 'jump'],
+      [7.6, -6.36, 1.65, 'jump'],
+      [8.2, -7.1, 3.62],
+      [9.5, -5.8, 3.62],
+    ],
+  },
   // what smokes behind the coral wall: up by the awning over its door, and over
   'to the potter': {
     from: [2.85, -21.7, 0],

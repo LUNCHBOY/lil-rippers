@@ -118,7 +118,7 @@ export const NILE = {
   temple: { x0: 32.1, x1: 39.1, z: 3.3, h: 4.2, room: 2.6 },
   scaffold: { x0: 32.7, x1: 36.3, z0: -10.9, z1: -3.7 },
   /** the river boat that hangs over the water, from the gate nearly to the gallery: its deck */
-  boat: { x0: 19.5, x1: 26.5, y: 5.05, w: 0.8 },
+  boat: { x0: 19.5, x1: 26.5, y: 5.05, w: 1.08 },
   lean: 3.5,
 };
 // ---- the hall of the knights: the iron screen, and the ledges along both walls that lead past it

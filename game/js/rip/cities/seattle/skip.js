@@ -1,16 +1,28 @@
-// A stone that skips, the numbers only. Pure: tests/city-seattle.test.mjs throws a few. While one holds, the arm goes back and stays there, and the stone in
-// the hand tips from side to side. How far it runs over the water is how far the arm was back and how flat the stone lay, as one sees both.
-const { min, max, abs, cos, round } = Math;
-export const NEED = 7, // so many skips, and it is yours
+// Each stone sits crooked in the hand. The wrist steers its roll independently of the throwing stroke.
+const { min, max, abs, sin, round } = Math;
+export const NEED = 8,
   STONES = 5,
+  TARGET = 3,
   MOST = 10,
-  TAP = 0.12, // seconds. Shorter is no throw
-  BACK = 0.9, // seconds until the arm is as far back as it goes
-  TIPS = 0.62; // radians to each side
-const PACE = 2.6;
-/** t: seconds since one holds. How the stone lies: 0 flat */
-export const tilt = (t) => cos(max(0, t) * PACE) * TIPS;
-/** how far the arm is back, 0..1 */
-export const pull = (t) => { const k = min(1, max(0, t) / BACK); return k * k * (3 - 2 * k); }; // prettier-ignore
-/** how often it touches the water before it sinks */
-export const skips = (t) => max(1, min(MOST, round(1 + pull(t) * (0.35 + 0.65 * (1 - abs(tilt(t)) / TIPS)) * 9.4)));
+  TAP = 0.12,
+  TIPS = 0.72;
+export function cadence(random = Math.random) {
+  const sign = random() < 0.5 ? -1 : 1,
+    start = Math.floor(random() * STONES),
+    stones = Array.from({ length: STONES }, (_, i) => ({
+      back: 1.34 + ((i * 3 + start) % STONES) * 0.15 + random() * 0.07,
+      lean: sign * (i % 2 ? -1 : 1) * (0.39 + random() * 0.2),
+      phase: random() * Math.PI * 2,
+      pace: 2.6 + random() * 1.3,
+    }));
+  return (i) => stones[i];
+}
+export const steer = (roll, dx, dt) => min(TIPS, max(-TIPS, roll - dx * dt * 1.23));
+export const tilt = (t, stone, roll = 0) =>
+  max(-TIPS, min(TIPS, stone.lean + 0.14 * sin(t * stone.pace + stone.phase) + roll));
+// Power climbs, then drops at the same speed. The dot reverses at the end of the rail.
+export const pull = (t, stone) => 1 - abs(((t / stone.back) % 2) - 1);
+export const skips = (t, stone, roll) => {
+  const power = pull(t, stone), angle = abs(tilt(t, stone, roll));
+  return max(1, round(1 + (MOST - 1) * power ** 4.5 * max(0, 1 - angle * 1.65)));
+};

@@ -3,6 +3,7 @@
 // The place is a theatre: the bowl on the biggest terrace, the valley with its balloons on the open side (north and east), and round the other
 // two sides the rock, in steps like rows of seats. From every step you see the bowl below and the valley behind it, so nobody gets lost. One walks
 // round it once: arrive - bowl - breakfast - upper terrace - down the long stair - arrive.
+// To the east a bridge leads out to the dye terraces. The long way spirals up to their roof, the short way climbs the ledges.
 //
 //                         valley, balloons, first sun from the right
 //       stair .  potter . . . . garden, y -2.2 . . . . . . . stair |
@@ -17,6 +18,7 @@ import { plan, spot, paths } from '../kit/plan.js';
 const { PI, atan2 } = Math;
 /** the heights: garden, bowl, breakfast, upper terrace, arrival, roofs of the rocks */
 export const Y = { g: -2.2, a: 0, b: 2.1, c: 4.2, d: 1.05, r: 7.5 };
+export const RIDGE = [Y.d, 3.45, 5.85, 8.25];
 /** terraces: [x0, z0, x1, z1] */
 export const A = [-7.5, -6.8, 9, 6.6];
 export const B = [-17.5, -7, -7.5, 5];
@@ -136,6 +138,8 @@ export const PATHS = paths(P, [
   [6, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 25], [25, 24], [24, 8], [0, 26], [26, 27], [26, 28], [4, 29], [3, 29], [29, 30], [30, 31], [31, 32], [32, 4], [19, 33], [33, 20],
 ]); // prettier-ignore
 export const EDGE = [
-  [-17.0, -14.2], [8.9, -14.2], [8.9, -7.1], [17.7, -7.1], [17.7, 12.8], [16.1, 12.8], [16.1, 15.8], [9.4, 15.8], [9.4, 14.4], [5.6, 14.4], [-17.7, 14.4], [-17.7, 5], [-17.3, 4.6], [-17.3, -7.1],
+  [-17.0, -14.2], [8.9, -14.2], [8.9, -7.1], [17.7, -7.1], [17.7, 3.2],
+  [25.7, 3.2], [25.7, -11.3], [50.3, -11.3], [50.3, 12.3], [25.7, 12.3], [25.7, 6.4],
+  [17.7, 6.4], [17.7, 12.8], [16.1, 12.8], [16.1, 15.8], [9.4, 15.8], [9.4, 14.4], [5.6, 14.4], [-17.7, 14.4], [-17.7, 5], [-17.3, 4.6], [-17.3, -7.1],
 ]; // prettier-ignore
-export const BOX = { min: [-22, -2.4, -15], max: [18.6, 14, 18] };
+export const BOX = { min: [-22, -2.4, -15], max: [51, 14, 18] };

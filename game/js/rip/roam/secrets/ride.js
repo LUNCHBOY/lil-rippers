@@ -11,6 +11,7 @@
 //     off       where one gets off right now, on firm ground. null: not here, then nothing is offered. Left out: any free ground beside it
 //     solid     how thick it is for whoever walks by: a radius, or [[x, z, r], ..] in its own axes
 //     docks     [[x, y, z, yaw], ..] where it may wait. Left behind, it is soon back at the one nearest to you. Left out: only `at`
+//     localDock if true, use the dock nearest the boat so waiting vessels stay on their own shore
 //     far       metres the camera hangs back further
 //   r.on   you are in it     r.seat   on which seat     r.s     r.group     r.to(x, y, z, yaw)   be there at once
 //   r.drive(s | null)        a friend steers it (net): it is drawn there, and nobody else gets on the first seat
@@ -187,7 +188,7 @@ export class Ride {
     if (this.by) return;
     o.idle?.(s, dt);
     if (o.idle) this.moved();
-    const home = this.dock(me);
+    const home = this.dock(o.localDock ? s : me);
     if (this.grow < 1) {
       this.grow = min(1, this.grow + dt * 2.5);
       this.group?.scale.setScalar(max(0.001, 1 - (1 - this.grow) ** 3));

@@ -6,7 +6,7 @@ import { sign } from './signs.js';
 import { rock, cairn, pebbles, drift, grass } from './nature.js';
 import { post, dome } from './camp.js';
 import { AT } from './plan.js';
-import { H, SNOW, TONGUE, onLine } from './beds.js';
+import { H, SNOW, onLine } from './beds.js';
 const { sin, cos, PI, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   M = (c, o) => ({ m: 'metal', c, s: null, ...o }),
@@ -53,7 +53,7 @@ export function shelter(out) {
   sign(out, 'book', 0, 1.97, w + 0.1, 0.95, { board: '#5f3a30', t: 0.03, edge: 0.015 });
   pool(out, 0, 0.15, -0.1, 0.9, 0.9, { a: 0.3 });
 }
-/** the snowfield: two striped poles where it begins, two where it ends. In between nobody needs to be told */
+/** The ridge poles mark the start. Race pennants are placed by descent.js. */
 export function snowSide(out) {
   const at = (k, s, w) => { const [a, b] = [SNOW[k], SNOW[k + 1] || SNOW[k]], p = SNOW[k - 1] || a, d = [b[0] - p[0], b[1] - p[1]], l = hypot(...d) || 1; return [a[0] - (d[1] / l) * s * w, a[2], a[1] + (d[0] / l) * s * w]; }; // prettier-ignore
   const pole = (p, h, c) => (out.rod([p[0], p[1] - 0.4, p[2]], [p[0], p[1] + h, p[2]], 0.035, W(c, { seg: 6 })), out.ball([p[0], p[1] + h, p[2]], 0.06, W('#ffd56b', { seg: 7, rings: 5 }))); // prettier-ignore
@@ -67,8 +67,6 @@ export function snowSide(out) {
     out.poly([[x, y + 0.012, z - w], [x + e[0] * 0.12, y + 0.012 + e[1] * 0.12, z], [x, y + 0.012, z + w], [x - e[0] * 0.05, y + 0.012 - e[1] * 0.05, z]], { m: 'mark', c: i % 3 ? '#c9cbee' : '#ffffff', s: null, two: 1 }); // prettier-ignore
   }
   for (const [dz, w] of [[-0.7, 0.16], [-0.35, 0.12], [1.1, 0.2]]) for (let k = 1; k < SNOW.length - 1; k++) { const [a, b] = [SNOW[k], SNOW[k + 1]], z = (p) => p[1] + dz + 0.25 * sin(p[0] * 0.5 + dz * 3); out.poly([[a[0], a[2] + 0.01, z(a) + w], [b[0], b[2] + 0.01, z(b) + w], [b[0], b[2] + 0.01, z(b) - w], [a[0], a[2] + 0.01, z(a) - w]], { m: 'mark', c: '#cfd0f2', s: null, two: 1 }); } // prettier-ignore
-  // down in the gully: two flags at the jump
-  for (const s of [-1, 1]) { const p = TONGUE[3], x = p[0] + s * 1.0, z = p[1] + s * 1.35; out.rod([x, p[2] - 0.6, z], [x, p[2] + 1.5, z], 0.03, W('#d9402f', { seg: 6 })); out.poly([[x, p[2] + 1.48, z], [x + 0.5, p[2] + 1.33, z + 0.05], [x, p[2] + 1.12, z]], T('#ffd56b', { two: 1 })); } // prettier-ignore
 }
 /** the crest: boulders and cushions of flowers along both edges, so that one feels the air behind them */
 export function ridge(out) {

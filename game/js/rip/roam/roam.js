@@ -316,7 +316,7 @@ export default (app) => {
       if (S.hold || S.ride) {
         const q = S.hold?.hint() || (!S.hold && S.ride?.hint());
         wanted = null;
-        if (q) S.hint.show(q[0], q[1], hands.device);
+        if (q) S.hint.show(q[0], q[1], hands.device, '', true);
         else S.hint.show(null);
         return;
       }
@@ -447,7 +447,7 @@ export default (app) => {
     if (h.b & BTN.SPRINT && moving && body.p.mode === 0) hint.used('sprint');
     if (wanted)
       return void ((idle = 0),
-      hint.show('use', wanted.words, hands.device, wanted.kind === 'folk' ? wanted.id : wanted.it?.foe));
+      hint.show('use', wanted.words, hands.device, wanted.kind === 'folk' ? wanted.id : wanted.it?.foe, wanted.kind === 'touch'));
     idle += dt;
     const next = !hint.known('run') ? 'run' : hands.device !== 'pad' && hands.device !== 'touch' && !hands.locked && !hint.known('look') ? 'look' : !hint.known('jump') ? 'jump' : !hint.known('sprint') ? 'sprint' : walked > 30 && !hint.known('ripper') ? 'ripper' : ''; // prettier-ignore
     if (hands.locked || hands.looked > 600) hint.used('look');

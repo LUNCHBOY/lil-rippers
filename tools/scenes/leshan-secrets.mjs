@@ -99,6 +99,52 @@ export default async ({ page, shot, wait, log }) => {
       await page.run(6); // for five seconds E means: again
       ok('run lets go', await page.eval(() => !rip.screen.parts.hold));
     },
+    // Exercise the actual fixed view with no yaw input. Hold down to each landing, then across to the other end.
+    async turns() {
+      for (const touch of [false, true]) {
+        await page.eval(async (touch) => {
+          const { TURN, laneZ, RUN } = M.P;
+          M.put(...RUN.from);
+          await M.run(0.5);
+          await M.tap('KeyE');
+          await M.run(0.5);
+          const finger = (type, x = 0, z = 0) => dispatchEvent(new PointerEvent(type, {
+            pointerType: 'touch', pointerId: 4, bubbles: true, clientX: 115 + x * 80, clientY: 220 + z * 80,
+          }));
+          if (touch) finger('pointerdown');
+          const move = async (x, z, stop) => {
+            if (touch) finger('pointermove', x, z);
+            else {
+              M.key('ShiftLeft', true);
+              M.key('KeyS', z > 0);
+              M.key('KeyW', z < 0);
+              M.key('KeyA', x < 0);
+              M.key('KeyD', x > 0);
+            }
+            await M.run(2.5, () => stop(rip.screen.body.p));
+          };
+          M.flight = async (k) => {
+            await move(0, 1, (p) => p.z >= laneZ(k) - 0.27);
+            await move(k % 2 ? -1 : 1, 0, (p) => k % 2 ? p.x <= TURN.xb + 1 : p.x >= TURN.xa - 1);
+          };
+          M.finish = async () => {
+            await move(0, 1, (p) => p.z >= 11.2);
+            for (const [z, stop] of [[1, -12.6], [-1, -8], [1, -4.1], [-1, -1.1]]) await move(1, z, (p) => p.x >= stop);
+            if (touch) finger('pointerup');
+            M.up();
+            return document.querySelector('.round.won')?.textContent;
+          };
+        }, touch);
+        await shot('s-turn-' + (touch ? 'touch' : 'keys'));
+        for (let k = 8; k >= 0; k--) {
+          await page.eval((k) => M.flight(k), k);
+          if (!touch && [8, 5, 2, 0].includes(k)) await shot('s-turn-' + k);
+        }
+        const r = await page.eval(() => M.finish());
+        ok('turns ' + (touch ? 'touch' : 'keys'), !!r, r);
+        await page.run(5.2);
+      }
+    },
     async tea() {
       await page.eval(async () => { const [x, y, z] = M.P.POUR.at; M.put(x, y, z, Math.PI / 2); await M.run(0.8); await M.tap('KeyE'); await M.run(1.4); }); // prettier-ignore
       await shot('s-tea');
@@ -115,12 +161,14 @@ export default async ({ page, shot, wait, log }) => {
       const r = await page.eval(async () => {
         const F = M.game()?.pour, out = []; // prettier-ignore
         if (!F) return 'no game';
-        let on = false, late = 0; // prettier-ignore
+        let seen = [];
         for (let n = 0; n < 5 && !F.over; n++) {
           const i = F.i;
           await M.run(12, () => {
-            const want = F.lands + F.w * 0.22 < F.cup;
-            if (want !== on && ++late > 6) (on = want), (late = 0), M.key('KeyE', on); // a tenth of a second late, as people are
+            seen.push(F.lands - F.cup);
+            // Correct for the motion of both tea and cup, using the view from 150 ms ago.
+            const k = Math.max(0, seen.length - 10), off = seen[k];
+            M.key('KeyE', off + (off - (seen[k - 1] ?? off)) * 60 * 0.38 < 0);
             return F.i !== i || F.over;
           });
           out.push(F.full);

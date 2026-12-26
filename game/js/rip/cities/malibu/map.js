@@ -17,6 +17,7 @@ import { car } from './cars.js';
 import * as K from './camp.js';
 import { dice } from '../kit/draw.js';
 import * as N from './corners.js';
+import { pointWalk, shallows } from './east.js';
 import { FOLK } from './people.js';
 const { G } = P,
   at = (id, draw, o) => piece(id, G[id].at, G[id].rot, (out) => draw(out, G[id].size), o),
@@ -61,6 +62,7 @@ export const CITY = {
   heroAt: P.HERO_AT,
   folk: FOLK,
   low: -0.7,
+  wade: shallows,
   surf: {
     sand: { label: 'the sand', mat: 'pave', floor: 'carpet', call: false },
     board: { label: 'a surfboard', mat: 'wood', call: false },
@@ -72,7 +74,8 @@ export const CITY = {
     shed: { label: 'the boat shed', mat: 'planks', call: false },
   },
   items: [
-    all('sand', (out) => bed(out, -28, 28, -26, 15)),
+    all('sand', (out) => bed(out, -28, 52, -26, 15)),
+    all('east point', pointWalk),
     all('road', T.road),
     at('steps', T.steps),
     all('ramp', T.ramp),
@@ -129,7 +132,7 @@ export const CITY = {
     all('grass', grass),
     all('fence', F.fence),
     all('point', (out) => (R.point(out), F.strand(out)), { cell: 'far' }),
-    all('creek', F.creek, { cell: 'far' }),
+    all('creek', F.creek),
     all('bank', (out) => (F.bank(out), F.houses(out), F.along(out), T.poles(out), X.palmsFar(out)), { cell: 'far' }),
     all('far away', (out) => (F.mountains(out), F.sails(out)), { cell: 'far' }),
   ],

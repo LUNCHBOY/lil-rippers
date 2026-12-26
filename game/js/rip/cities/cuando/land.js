@@ -6,7 +6,7 @@ import { NOISE, U, v3 } from './grain.js';
 import { C } from './look.js';
 import { WATER } from './ground.js';
 import * as P from './plan.js';
-const BOXES = { x: -48, z: -28, w: 80, d: 56 };
+const BOXES = { x: -80, z: -28, w: 112, d: 56 };
 /** red: trodden. green: soft dark earth and ash. 10 pixels a metre is plenty, the shader makes the edge */
 function worn() {
   const k = 8,
@@ -45,9 +45,9 @@ function worn() {
   spot(2, -7, 4.6, 3);
   spot(19, 9.2, 2.6, 2.2);
   spot(0.6, 1.5, 2.6, 2.6);
-  spot(-29.4, -1.4, 3.4, 8.4);
-  spot(-32.4, 7.8, 2.6, 2.6);
-  spot(-33.4, -10.4, 3.4, 2.4);
+  spot(-61.4, -1.4, 3.4, 8.4);
+  spot(-64.4, 7.8, 2.6, 2.6);
+  spot(-65.4, -10.4, 3.4, 2.4);
   spot(22.4, -4.8, 3.6, 2.8);
   // two ruts, by which the truck has come
   x.filter = 'blur(3px)';
@@ -110,16 +110,16 @@ export function land() {
         c = mix(c, mix(${v3(C.sand3)}, ${v3(C.ash)}, step(distance(p, vec2(${P.FIRE.x.toFixed(1)}, ${P.FIRE.z.toFixed(1)})), 2.4)), rC(g - .4, px) * .8);
         // ---- the bank: damp sand, then mud with the light on it
         float up = rP.y - (${WATER.toFixed(2)}) + (n2 - .5) * .1 + (n3 - .5) * .035;
-        if (abs(p.y) < 60. && p.x > -46. && p.x < 32.) {
+        if (abs(p.y) < 60. && p.x > -78. && p.x < 32.) {
           c = mix(c, ${v3(C.sand3)}, rC(.27 - up, .02 + px * .1)); c = mix(c, ${v3(C.mud)}, rC(.17 - up, .012 + px * .1)); c = mix(c, ${v3(C.mud2)}, rC(.075 - up, .008 + px * .1));
           c = mix(c, ${v3('#c9a08a')}, rC(n3 * .5 + n2 * .5 - .64, px) * rC(.15 - up, .02) * .7);
         }
         // ---- the plain: long bands of straw and green, and standing water that has the sky in it
-        float out0 = max(max(-41.5 - p.x, p.x - 27.5), max(-22. - p.y, p.y - 22.));
+        float out0 = max(max(-73.5 - p.x, p.x - 27.5), max(-22. - p.y, p.y - 22.));
         if (out0 > 0.) {
           float b = rL(p * vec2(.05, .16) + 5., far), d = rL(p * vec2(.028, .2) + 31., far), on = rC(out0 - 1.5 + n2 * 2., px);
           vec3 f = mix(${v3(C.turf)}, ${v3(C.straw)}, rC(b - .55, .012)); f = mix(f, ${v3(C.green)}, rC(.36 - b, .012) * .8); f = mix(f, ${v3(C.turf3)}, rC(d - .7, .01) * .7);
-          float pool = rC(rN(p * vec2(.021, .085) + 60.) - .69, .012) * step(p.x, -52.);
+          float pool = rC(rN(p * vec2(.021, .085) + 60.) - .69, .012) * step(p.x, -84.);
           f = mix(f, ${v3('#f6d9a4')}, pool); c = mix(c, f, on);
         }
         diffuseColor.rgb = c;
