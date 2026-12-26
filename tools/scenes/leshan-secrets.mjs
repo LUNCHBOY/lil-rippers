@@ -102,6 +102,15 @@ export default async ({ page, shot, wait, log }) => {
     async tea() {
       await page.eval(async () => { const [x, y, z] = M.P.POUR.at; M.put(x, y, z, Math.PI / 2); await M.run(0.8); await M.tap('KeyE'); await M.run(1.4); }); // prettier-ignore
       await shot('s-tea');
+      // one cup a third full: the tea has to be seen in it
+      const half = await page.eval(async () => {
+        const F = M.game()?.pour;
+        if (!F) return 'no game';
+        await M.run(8, () => (M.key('KeyE', F.lands + F.w * 0.3 < F.cup), F.fill > 0.3));
+        return JSON.stringify({ i: F.i, fill: +F.fill.toFixed(2), hit: F.hit });
+      });
+      console.log('pouring', half);
+      await shot('s-tea-half');
       // holds and lets go as a hand would that watches where the tea lands
       const r = await page.eval(async () => {
         const F = M.game()?.pour, out = []; // prettier-ignore

@@ -94,7 +94,7 @@ export function cup(out, x, y, z, o = {}) {
   out.lathe([x, y + 0.014, z], [[0.026, 0], [0.03, 0.012], [0.055, 0.05], [0.066, 0.075]], { ...T, c });
   out.lathe([x, y + 0.014, z], [[0.047, 0.03], [0.053, 0.044]], { ...T, c: C.blue });
   if (o.lid) out.lathe([x, y + 0.075, z], [[0.062, 0], [0.066, 0.02], [0.001, 0.02]], { ...T, c: '#a9a13e' }), out.lathe([x + 0.13, y, z + 0.03], [[0.058, 0.02], [0.03, 0.034], [0.012, 0.036], [0.018, 0.05], [0.001, 0.052]], { ...T, c }); // prettier-ignore
-  else out.lathe([x, y + 0.086, z], [[0.058, 0], [0.034, 0.018], [0.013, 0.02], [0.02, 0.036], [0.001, 0.038]], { ...T, c });
+  else if (!o.open) out.lathe([x, y + 0.086, z], [[0.058, 0], [0.034, 0.018], [0.013, 0.02], [0.02, 0.036], [0.001, 0.038]], { ...T, c });
 }
 /** a small square table of dark wood with cups on it. n: how many cups */
 export function teaTable(out, x, z, yaw = 0, n = 2, y = 0) {

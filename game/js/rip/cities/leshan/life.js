@@ -1,5 +1,5 @@
 // What moves and answers under the Buddha: the river, the animals, what somebody has left behind the pagoda, and the six secrets.
-// Nothing here happens with the Buddha itself, and nothing on it: it sits there, and one looks up.
+// Nothing here happens with the Buddha itself. One can climb it (buddha.js, WAY); on the top of its head there is wind, and the bell of the temple answers.
 import { whole, lump, soft, patch } from '../kit/pets.js';
 import { some } from '../kit/sound.js';
 import { C } from './look.js';
@@ -36,6 +36,7 @@ export function life(L, water) {
     if (on && (step -= dt) < 0) (step = some(0.7, 1.3)), L.play('splash', [e.x, 0, e.z], 9, 0.4);
   });
   sounds(L);
+  top(L);
   animals(L, near);
   macaque(L, near);
   // ---- six secrets
@@ -57,6 +58,8 @@ function sounds(L) {
       { kind: 'thrush', at: [18, Y.t + 8, -23], r: 26 },
       { kind: 'chirp', at: [40, 6, -9], r: 20 },
       { kind: 'leaves', at: [TREE.x, Y.c + 6, TREE.z], r: 14 },
+      // the higher one climbs, the more wind there is
+      { kind: 'gust', at: [0, 41, -5], r: 16 },
       { kind: 'bamboo', at: [18, Y.t + 5, -23], r: 15 },
       { kind: 'temple', at: [HALL.at[0], Y.c + 3, HALL.at[2]], r: 90 },
       { kind: 'creak', at: [48, 0.6, 19.5], r: 9 },
@@ -69,12 +72,23 @@ function sounds(L) {
       thrush: { wait: [4, 11], play: (k) => { const a = some(0.72, 0.86); k.sample('bird', 0.13, a), k.sample('bird', 0.11, a * 1.33, 0.32), k.sample('bird', 0.09, a * 1.12, 0.7); } }, // prettier-ignore
       bamboo: { wait: [3, 9], play: (k) => (k.sample('leaves', 0.1, some(0.7, 0.85)), k.sample('knock', 0.03, some(0.8, 1.1), some(0.3, 0.8))) },
       temple: { wait: [55, 110], play: (k) => (k.sample('bell', 0.34, 0.3), k.sample('bell', 0.12, 0.6, 0.02)) },
+      gust: { wait: [1.6, 3.4], play: (k) => k.sample('wind', 0.2, some(0.6, 0.8)) },
       creak: { wait: [5, 12], play: (k) => k.sample('creak', 0.06, some(0.6, 0.8)) },
       hammer: { wait: [7, 18], play: (k) => { for (let i = 0; i < 3; i++) k.sample('wood', 0.05, 1.1, i * 0.34); } }, // prettier-ignore
       pour: { play: (k) => k.sample('water', 0.13, some(1.7, 2.1)) },
       ...Object.fromEntries(NOTES.map((n, i) => [`note${i}`, { play: (k) => (k.sample('bell', 0.24, 1.5 * n), k.sample('chime', 0.05, n, 0.01)) }])),
     },
   );
+}
+/** on top of its head: once somebody gets there a gust comes up the valley and the bell of the temple is struck. Not again before they have climbed down */
+function top(L) {
+  let on = false;
+  L.each(() => {
+    const e = L.me();
+    if (!e) return;
+    if (!on && e.y > 40 && hypot(e.x, e.z + 7.6) < 2.6) (on = true), L.play('gust', [0, 41, -6], 30, 1.5), L.play('temple', [HALL.at[0], Y.c + 3, HALL.at[2]], 90, 1.2);
+    else if (e.y < 33) on = false;
+  });
 }
 function animals(L, near) {
   const pet = (kind, words, sound, d, r) => {

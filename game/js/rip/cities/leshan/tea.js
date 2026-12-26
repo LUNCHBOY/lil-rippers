@@ -1,73 +1,11 @@
-// A long pour: tea out of a spout as long as an arm, into five covered cups, one after the other. Hold and the pot tips, the stream flies further; let
+// A long pour: tea out of a spout as long as an arm, into five open cups, one after the other. Hold and the pot tips, the stream flies further; let
 // go and it falls short. Each cup stands somewhere else on the table, the last two are pushed along while you pour. A cup counts when it is full to
-// the rim. Whoever spills too much of one gets the next. The numbers without a page are in Pour, tests/city-leshan.test.mjs pours a few rounds.
+// the rim. Whoever spills too much of one gets the next. The numbers without a page are in pour.js, tests/city-leshan.test.mjs pours a few rounds.
 import { THREE } from '../../../render.js';
 import { POUR } from './plan.js';
 import { cup as cupOf } from './house.js';
-const { min, max, abs, sin, cos, PI, hypot, exp } = Math;
-export const SECS = 50,
-  WON = 3, // so many full cups, and it is yours
-  FROM = 0.3, // tipped so far, and it runs
-  WIDE = 0.1, // half the mouth of a cup, metres
-  FULL = 2.1, // seconds of tea in one cup
-  SPILL = 2.4; // seconds beside it, then it is wiped up and the next one comes
-/** where the cups stand, along the table, and how far they are pushed to and fro */
-export const CUPS = [
-  [0.02, 0],
-  [-0.2, 0],
-  [0.22, 0],
-  [-0.05, 0.13],
-  [0.1, 0.17],
-];
-export class Pour {
-  constructor() {
-    this.v = 0; // how far it is tipped, 0..1
-    this.w = 0;
-    this.i = 0;
-    this.t = 0;
-    this.fill = 0;
-    this.lost = 0;
-    this.full = 0;
-    this.wait = 0.5; // a new cup is put down
-    this.runs = this.hit = false;
-    this.done = [];
-  }
-  get over() {
-    return this.i >= CUPS.length;
-  }
-  /** where the tea lands, from the middle of the table */
-  get lands() {
-    return -0.52 + (1.06 * (this.v - FROM)) / (1 - FROM);
-  }
-  get cup() {
-    const [x, to] = CUPS[min(this.i, CUPS.length - 1)];
-    return x + to * sin(this.t * 0.9);
-  }
-  /** what: 'full', 'lost' or '' */
-  step(dt, held) {
-    this.w += ((held ? 1.5 : -1.7) - this.w * 2.4) * dt;
-    this.v += this.w * dt;
-    if (this.v < 0) (this.v = 0), (this.w = max(0, this.w));
-    if (this.v > 1) (this.v = 1), (this.w = min(0, this.w));
-    this.runs = this.v > FROM;
-    this.hit = false;
-    if (this.over) return '';
-    if ((this.wait -= dt) > 0) return '';
-    this.t += dt;
-    if (!this.runs) return '';
-    this.hit = abs(this.lands - this.cup) < WIDE;
-    if (this.hit) this.fill += dt / FULL;
-    else this.lost += dt;
-    if (this.fill < 1 && this.lost < SPILL) return '';
-    const what = this.fill >= 1 ? 'full' : 'lost';
-    if (what === 'full') this.full++;
-    this.done.push(this.fill >= 1);
-    this.i++;
-    this.t = this.fill = this.lost = 0;
-    this.wait = 0.75;
-    return what;
-  }
-}
+import { Pour, CUPS, SECS, WON } from './pour.js';
+const { min, max, sin, cos, PI, exp } = Math;
 const N = 14,
   S = 6;
 /** the stream: a thin round thread through the air. set() moves its points, nothing new is made */
@@ -112,7 +50,7 @@ export function tea(L, api) {
     [cx, cy, cz] = POUR.cup,
     [px, py, pz] = POUR.at,
     cups = CUPS.map((_, i) => {
-      const g = L.map.model({ kind: 'c.piece', draw: (out) => cupOf(out, 0, 0, 0, { c: i % 2 ? '#dfe9e6' : '#f4efe4' }) }), // prettier-ignore
+      const g = L.map.model({ kind: 'c.piece', draw: (out) => cupOf(out, 0, 0, 0, { open: true, c: i % 2 ? '#dfe9e6' : '#f4efe4' }) }), // prettier-ignore
         top = disc(0.055, '#e29a3c');
       g.scale.setScalar(K);
       g.add(top);
@@ -135,7 +73,7 @@ export function tea(L, api) {
   screen.body.put(px, py, pz, POUR.yaw);
   // she comes over and watches the spout
   screen.folk?.stage?.('leshan-riplord', { x: cx + 1.15, y: py, z: cz - 0.75, yaw: -PI / 2 - 0.35 }, 'watch');
-  api.camera([cx - 0.42, cy + 0.72, cz + 2.05], [cx - 0.5, cy + 0.16, cz], 44);
+  api.camera([cx - 0.42, cy + 1.12, cz + 1.95], [cx - 0.5, cy + 0.16, cz], 44);
   api.score(0);
   api.say('Hold to pour');
   api.time(SECS, () => api.done(F.full >= WON, F.full));

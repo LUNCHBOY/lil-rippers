@@ -100,12 +100,13 @@ export function fire(out) {
   for (const [a, c] of [[0.3, '#5f3a34'], [1.5, '#6f4538'], [2.6, '#4f2f34']]) out.rod([cos(a) * 0.46, 0.08, sin(a) * 0.46], [-cos(a) * 0.3, 0.3, -sin(a) * 0.3], 0.06, W(c, { seg: 6 })); // prettier-ignore
   for (let i = 0; i < 9; i++) { const a = i * 2.4; out.ball([cos(a) * 0.05 * i * 0.9, 0.06, sin(a) * 0.05 * i * 0.9], 0.055, { m: 'glow', c: ['#ff7a2e', '#ffb03e', '#e8452c'][i % 3], s: null, seg: 5, rings: 3 }); } // prettier-ignore
   pool(out, 0, 0.03, 0, 2.7, 2.4, { a: 0.42, c: '#ff9a4a' });
-  // the pot hangs from a hook to one side
-  for (const x of [-0.86, 0.86]) out.rod([x, 0, -0.1], [x * 0.9, 1.02, -0.05], 0.022, W('#3a3048', { seg: 5 }));
-  out.rod([-0.84, 1.0, -0.05], [0.84, 1.0, -0.05], 0.018, W('#3a3048', { seg: 5 }));
-  out.rod([-0.4, 1.0, -0.05], [-0.4, 0.86, -0.05], 0.01, T('#3a3048', { seg: 4 }));
-  out.lathe([-0.4, 0.56, -0.05], [[0.12, 0], [0.16, 0.08], [0.15, 0.2], [0.11, 0.26], [0.11, 0.28, '#5a6a9a'], [0, 0.31]], W('#4a63a8', { seg: 12 })); // prettier-ignore
-  steam(out, -0.4, 0.92, -0.05, 0.24, 1.0);
+  // the pot hangs from one iron post on the far side: whoever roasts a marshmallow (secrets.js) has nothing of it before their eyes
+  out.rod([-0.8, 0, 0.45], [-0.76, 1.08, 0.42], 0.022, W('#3a3048', { seg: 5 }));
+  out.rod([-0.79, 1.05, 0.44], [-0.3, 1.0, 0.14], 0.018, W('#3a3048', { seg: 5 }));
+  out.rod([-0.77, 0.74, 0.43], [-0.55, 1.02, 0.295], 0.012, T('#3a3048', { seg: 4 }));
+  out.rod([-0.36, 1.0, 0.18], [-0.36, 0.86, 0.18], 0.01, T('#3a3048', { seg: 4 }));
+  out.lathe([-0.36, 0.56, 0.18], [[0.12, 0], [0.16, 0.08], [0.15, 0.2], [0.11, 0.26], [0.11, 0.28, '#5a6a9a'], [0, 0.31]], W('#4a63a8', { seg: 12 })); // prettier-ignore
+  steam(out, -0.36, 0.92, 0.18, 0.24, 1.0);
 }
 const seat = (out, x, z, a, L, r = 0.23) => log(out, [x - cos(a) * L * 0.5, z + sin(a) * L * 0.5], [x + cos(a) * L * 0.5, z - sin(a) * L * 0.5], r, { y: 0, seat: 1 }); // prettier-ignore
 /** what lies round the fire */

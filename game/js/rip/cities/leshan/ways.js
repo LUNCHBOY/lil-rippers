@@ -155,7 +155,7 @@ export function turns(out) {
     if (k) paving(out, l0, s0, l1, z1, { w: 0.76, l: 0.7, cs: C.flag, joint: C.joint, gap: 0.03, y: y + 0.004, seed: k + 2 }); // the first one lies in the paving at the feet
     // the wall behind it, up to the flight above, and its parapet over the drop
     const g = k < n - 1 ? floorAt(k + 1) : () => Y.t;
-    between(out, xb - 0.4, xa + 0.3, f, g, s0, k + 3, { cuts: [B, A] });
+    between(out, xb - 0.4, xa + 0.3, (x) => f(x) - 0.2, g, s0, k + 3, { cuts: [B, A] }); // its foot lies under the steps: no crack over the treads
     if (k) parapet(out, from, to + (even ? -land - 0.2 : land + 0.2), f, s1 - 0.1);
     else parapet(out, from - 0.4, to - land - 0.2, f, s1 - 0.1);
     // under a parapet: its own side of the wall below shows as a course of dressed stone

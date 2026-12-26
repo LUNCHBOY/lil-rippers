@@ -66,19 +66,10 @@ export const EDGE = [
  * Called in every step of the movement
  */
 export const flow = (p) => {
-  if (p.y > 4 && p.y < 46 && p.z > -14.7 && p.z < 4.7 && Math.abs(p.x) < 11.5) return slip(p);
   if (p.y > -0.2 || p.z < 20.5) return;
   const k = Math.min(1, (p.z - 20.5) / 4),
     v = -5.5 * k;
   if (p.vz > v) p.vz += (v - p.vz) * 0.25;
-};
-/** rain has washed the Buddha smooth for 1200 years: whoever lands on it slides off, to its side at the back and forwards at the front. Nobody stands on it */
-const slip = (p) => {
-  const out = p.z < -9 && Math.abs(p.x) < 9.7,
-    vx = out ? (p.x < 0 ? -4 : 4) : 0,
-    vz = out ? 0 : 4;
-  if (Math.abs(p.vx) < 4) p.vx += (vx - p.vx) * 0.3;
-  if (p.vz < 4) p.vz += (vz - p.vz) * 0.3;
 };
 /** through water one gets on at half the pace */
 export const wade = (x, z, y) => (y < -0.15 ? 0.55 : 1);
