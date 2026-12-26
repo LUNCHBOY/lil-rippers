@@ -8,14 +8,14 @@
 //   h.used(verb)                 you have done it: its hint goes after a few times
 //   h.show(on)                   out of the way during close-ups
 //   h.why(line, won)             after a round: the reason, one line. '' takes it away
-//   h.teach(lesson, battle, x, y)     the lesson (lesson.js), every frame. x, y: the way from yours to the other one, on the glass, one long
+//   h.teach(lesson, battle, device, where)   the practice strip and the markers that follow the Rippers
 import { PHASE, TO_WIN, bondLevel } from '../words.js';
 import { whole, moveOf } from './who.js';
 import { part } from '../parts/catalogue.js';
 import { el } from '../../ui/el.js';
 import { draw } from '../../ui/glyphs.js';
 import { SHOW } from './input.js';
-import { Keys } from './keys.js';
+import { Keys, glyph } from './keys.js';
 import { Heat, SMALL, FULL } from './heat.js';
 import { Thumbs } from './thumbs.js';
 import { STEPS } from './lesson.js';
@@ -32,13 +32,46 @@ const HEART =
 const SPIN =
   '<svg viewBox="0 0 24 22" aria-hidden="true"><g class="o"><path d="M19 7A8.5 8 0 1 0 20 14" fill="none"/><path d="M22.5 2.5 21 10 14.5 6.5Z"/></g><path d="M19 7A8.5 8 0 1 0 20 14" fill="none"/><path d="M22.5 2.5 21 10 14.5 6.5Z" stroke-width="1"/></svg>';
 const TELL = ['lean', 'dash'];
-// the lesson: what to do, what is said when it was done, and for the hold what is said in between
-const DO = {
-  push: ['lean', 'Steer into them', 'Good hit'],
-  hold: ['lean', 'Now hold it in', 'Scraping slows you down', 'It scrapes: let go'],
-  guard: ['guard', 'Block when they dash at you', 'Blocked'],
-  dash: ['dash', 'Dash into them', 'Now for real'],
+// Each prompt gives one action and one reason. Keep the call to action in
+// place through hit stop, and let the simulation decide when it succeeded.
+const PRACTICE = ['rip', ...STEPS];
+const GOOD = {
+  push: ['Clean hit!', 'A short push puts your edge first.'],
+  hold: ['Back in balance!', 'Short pushes keep you spinning.'],
+  guard: ['Blocked!', 'A well-timed block turns their hit back.'],
+  dash: ['Dash landed!', 'Practice complete. The next round counts.'],
 };
+const ARROW = '<svg viewBox="0 0 32 32"><path d="M2 12h14V4l14 12-14 12v-8H2Z"/></svg>';
+const SHIELD = '<svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 1 29 6V15Q28 25 16 31 4 25 3 15V6ZM16 6 8 9V15Q9 22 16 26 23 22 24 15V9Z"/></svg>';
+const CHECK = '<svg viewBox="0 0 32 32"><path d="M1 17 6 12 13 19 26 5 31 10 13 28Z"/></svg>';
+function instruction(l, b, device) {
+  const r = b.rippers[l.me], mouse = device === 'mouse', touch = device === 'touch';
+  if (l.said) return ['', ...GOOD[l.step], 'good'];
+  switch (l.step) {
+    case 'push':
+      if (l.cue) return ['lean', 'Push now!', mouse ? 'Point at your rival for a quick hit.' : 'Steer toward your rival, then let go.', 'now'];
+      return ['lean', l.retry ? 'Try again' : 'Get ready', 'Push when your arrow turns gold.'];
+    case 'hold':
+      if (l.hot) return ['', mouse ? 'Point at your Ripper' : 'Let go!', 'Those sparks mean you’re losing spin.', 'hot'];
+      return ['lean', 'Hold a direction', 'Keep leaning until you see sparks.'];
+    case 'guard':
+      if (l.cue) return ['guard', 'Block now!', mouse ? 'Right-click to turn the dash back.' : 'Tap once to turn the dash back.', 'now'];
+      return ['guard', l.retry ? 'Try again' : 'Ready to block?', 'Wait for the shield to turn gold.'];
+    case 'dash':
+      if (r.dashCd && l.dashed >= 45) return ['', 'Dash recharging', mouse ? 'Point at your Ripper to steady it.' : 'Let go of the direction to steady up.'];
+      return ['dash', 'Dash into them', mouse ? 'Point at your rival and click.' : 'Tap once to dash straight at your rival.', 'now'];
+    default: {
+      if (l.grade === 'early') return ['', 'A little early', 'Next time, wait for the rings to meet.'];
+      if (l.grade === 'late') return ['', 'A little late', 'Let go as soon as the rings meet.'];
+      if (l.grade) return ['', l.grade === 'perfect' ? 'Perfect launch!' : 'Good launch!', 'Better timing gives you more spin.', 'good'];
+      if (!r.pull) return ['main', touch ? 'Hold anywhere' : 'Hold to launch', 'Knock your rival out or drain their health.'];
+      if (b.beat - b.phaseT <= b.kits[l.me].cord.wide)
+        return ['', 'Let go now!', 'Release the cord to launch.', 'now'];
+      const aim = touch ? 'Drag' : mouse ? 'Point' : device === 'pad' ? 'Use the stick' : 'Use WASD';
+      return ['main', 'Keep holding', aim + ' to aim. Release on gold.'];
+    }
+  }
+}
 const ENOUGH = { aim: 3, lean: 3, main: 3, dash: 4, guard: 4, special: 2, sig: 1, shout: 1 };
 const key = (verb, device, hold) => {
   const pad = device === 'pad',
@@ -181,14 +214,17 @@ export class Hud {
     this.hint = el('p.hint', { 'aria-live': 'polite' });
     this.told = el('p.why', { 'aria-live': 'polite' });
     this.lesson = lesson;
-    if (lesson)
+    if (lesson) {
       this.les = el(
         'div.les',
-        { 'aria-live': 'polite' },
-        (this.lesK = el('span.k')),
-        (this.lesT = el('b')),
-        el('span.dots', {}, (this.dots = STEPS.map(() => el('i')))),
+        { 'aria-live': 'polite', 'aria-atomic': 'true' },
+        el('div.track', {}, (this.count = el('span')), (this.dots = PRACTICE.map(() => el('i')))),
+        el('div.action', {}, (this.lesK = el('span.k')), (this.lesT = el('b'))),
+        (this.tip = el('span.tip')),
       );
+      this.you = el('div.you', { 'aria-hidden': 'true' }, (this.symbol = el('i')), 'You');
+      this.warning = el('div.incoming', { 'aria-hidden': 'true' }, '!');
+    }
     // beside the pause, where a thumb does not come by itself
     if (lesson) this.skip = el('button.skip', { onclick: () => skip?.() }, 'Skip');
     this.root = el(
@@ -200,6 +236,8 @@ export class Hud {
       this.stop,
       me >= 0 && this.hint,
       me >= 0 && this.told,
+      this.you,
+      this.warning,
       this.les,
       this.skip,
     );
@@ -227,7 +265,7 @@ export class Hud {
     if (verb === this.said) this.gone = true;
   }
   needs(verb) {
-    return !!this.lesson || (this.known[verb] || 0) < ENOUGH[verb];
+    return (this.known[verb] || 0) < ENOUGH[verb];
   }
   show(on) {
     this.root.classList.toggle('off', !on);
@@ -238,28 +276,51 @@ export class Hud {
     if (line) (this.told.textContent = line), this.told.classList.toggle('won', !!won);
     this.told.classList.toggle('on', !!line);
   }
-  teach(l, b, device, x, y) {
-    const on = !!l.step && l.step !== 'done' && b.phase === PHASE.FIGHT && !(l.said && b.freeze > 0), // a hit close up has the picture
-      q = DO[l.step],
-      hot = l.step === 'hold' && l.now,
-      id = on ? l.step + !!l.said + hot + device : '';
+  teach(l, b, device, where) {
+    const [verb, line, tip, state = ''] = instruction(l, b, device),
+      n = l.n + 1,
+      id = n + line + device + state,
+      steer = l.step === 'push' || l.step === 'hold';
     if (id !== this.lesId) {
       this.lesId = id;
-      this.les.classList.toggle('on', on);
-      if (on) {
-        this.les.classList.toggle('good', !!l.said);
-        this.les.classList.toggle('hot', hot);
-        // fingers see the button itself glow, and a finger on the stick
-        this.lesK.innerHTML = l.said || hot || device === 'touch' ? '' : key(q[0] === 'dash' ? 'main' : q[0], device);
-        this.lesT.textContent = q[l.said ? 2 : hot ? 3 : 1];
-        this.dots.forEach((d, i) => d.classList.toggle('on', i < l.n + (l.said ? 1 : 0)));
-      }
+      this.les.className = 'les ' + state;
+      this.count.textContent = 'Practice ' + (n + 1) + ' / ' + PRACTICE.length;
+      this.dots.forEach((d, i) => d.className = i < n || (i === n && state === 'good') ? 'done' : i === n ? 'current' : '');
+      this.lesK.innerHTML = state === 'good' ? CHECK : verb && device !== 'touch' ? glyph(verb, device) : '';
+      this.directions = device === 'keys' && verb === 'lean' ? this.lesK.querySelectorAll('kbd.k') : null;
+      this.lesT.textContent = line;
+      this.tip.textContent = tip;
+      this.symbol.innerHTML = state === 'hot' ? '!' : l.step === 'guard' ? SHIELD : ARROW;
+      this.you.className = 'you ' + state;
     }
-    if (l.now !== this.lesNow) this.les.classList.toggle('now', (this.lesNow = l.now));
-    // what has its moment glows when it is there, the others until it was done
-    const verb = !on || l.said || hot || ((l.step === 'guard' || l.step === 'push') && !l.now) ? '' : q[0];
-    this.keys?.glow(verb);
-    this.thumbs?.glow(verb, x, y);
+    const a = where[this.me], o = where[1 - this.me],
+      x = (o.x - a.x) * innerWidth, y = (o.y - a.y) * innerHeight,
+      d = Math.hypot(x, y) || 1,
+      active = !!l.step && !l.said && !b.freeze,
+      warn = active && l.step === 'guard' && (l.tell || l.cue || b.rippers[1 - this.me].dashW);
+    if (this.directions && state === 'now') {
+      // Match the nearest of eight keyboard directions, including diagonals.
+      const threshold = d * Math.sin(Math.PI / 8);
+      this.directions.forEach((k) => {
+        const toward = { W: -y, A: -x, S: y, D: x }[k.textContent];
+        k.classList.toggle('toward', toward > threshold);
+      });
+    }
+    this.thumbs?.glow(active && (l.step === 'hold' || l.step === 'dash' || l.now) ? verb : '', x / d, y / d);
+    this.warning.hidden = !warn;
+    if (warn) this.warning.style.transform = `translate(${o.x * innerWidth}px,${(o.y - o.h * 0.58) * innerHeight}px) translate(-50%,-100%)`;
+    this.you.hidden = !active;
+    if (!active) return;
+    // Stay on the outside of the pair. Don't flip sides when they line up.
+    if (Math.abs(x) > innerHeight * 0.19 || !this.side) this.side = x < 0 ? 1 : -1;
+    const gap = Math.max(32, a.h * innerHeight * 1.08),
+      cx = a.x * innerWidth + this.side * (gap + Math.min(64, innerHeight * 0.09)),
+      cy = a.y * innerHeight;
+    this.you.style.transform = `translate(${Math.max(54, Math.min(innerWidth - 54, cx))}px,${cy}px) translate(-50%,-50%)`;
+    this.you.classList.toggle('right', this.side > 0);
+    if (state !== 'hot' && (steer || l.step === 'dash'))
+      this.symbol.style.transform = 'rotate(' + Math.atan2(y, x) + 'rad)';
+    else this.symbol.style.transform = '';
   }
   /** discs: [.., { x, y, r, on }] in pixels, the first two are the Lil Rippers. After them the buttons nothing may lie on */
   keep(discs) {
@@ -301,7 +362,7 @@ export class Hud {
     const r = b.rippers[this.me];
     if (this.touch && b.phase <= PHASE.RIP) {
       // there is no key to look at: said until the first good one
-      if (r.ripped || (this.known.main && !this.lesson)) return '';
+      if (r.ripped || this.known.main) return '';
       return r.pull > 0 ? 'drag' : 'touch';
     }
     if (b.phase <= PHASE.RIP && (this.needs('aim') || this.needs('main'))) {
@@ -314,7 +375,6 @@ export class Hud {
       return this.needs('main') ? 'hold' : '';
     }
     // a fight is over in ten seconds: what comes next is told before it, while there is time to read
-    if (this.lesson) return '';
     if (b.phase < PHASE.FIGHT) return (!told && TELL.find((v) => this.needs(v))) || '';
     if (b.phase !== PHASE.FIGHT || b.freeze)
       return this.said && b.phase === PHASE.FIGHT ? this.said : '';
@@ -356,11 +416,11 @@ export class Hud {
       if (busy || b.phase > PHASE.RIP) this.ground.remove(), (this.look = -1);
       else if (!on) this.ground.classList.remove('on');
     }
-    if (this.me < 0) return;
+    if (this.me < 0 || this.lesson) return;
     // one at a time, and long enough to be read. Only the cord does not wait
     this.age = (this.age || 0) + 1;
     // nobody reads in sudden death, and never two lines at a time
-    let n = b.bag.sudden || b.bag.lock || this.reason || (this.lesson && b.phase >= PHASE.FIGHT) ? '' : this.next(b, told);
+    let n = b.bag.sudden || b.bag.lock || this.reason ? '' : this.next(b, told);
     if (
       n !== this.said &&
       this.said &&

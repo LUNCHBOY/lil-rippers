@@ -1,4 +1,4 @@
-// The first battle begins with a lesson: four things, one at a time, by doing them. Steer into them, hold too long once and let go, block, dash.
+// Practise the launch, then steer, recover from a scrape, block and dash in the same bowl.
 // The other one does only what the step needs. It is a battle of its own, on this computer only, that counts for nothing. Nobody can lose it.
 // The real one starts from 0:0 after it.
 //
@@ -7,7 +7,7 @@
 //   l.step            'push' | 'hold' | 'guard' | 'dash' | 'done', '' before the first
 //   l.said            the last one was just done: a moment to enjoy it
 //   l.now             the moment is there: push, block, or (hold) it scrapes and wants to be let go
-//   l.pace(input)     how fast time runs: nearly not at all when the moment is there, until the hand did it
+//   l.pace(input, battle)     how fast time runs: nearly not at all when the moment is there, until the hand did it
 //   l.over            all of it was done, and seen
 import { BTN, PHASE, RIPPER } from '../words.js';
 import { T, define } from '../../tuning.js';
@@ -24,7 +24,8 @@ define('ripLesson', 'The first battle: the lesson', {
   run: [1.5, 0.5, 4, 'How fast they come for the push', 'm/s'],
   rest: [60, 20, 300, 'Between two times they come', 'ticks'],
   hot: [0.25, 0.1, 1, 'Scrapes so much: now it says let go'],
-  nice: [50, 0, 200, 'A moment after each thing that was done', 'ticks'],
+  ready: [76, 30, 180, 'Time to read before the first approach', 'ticks'],
+  nice: [90, 1, 200, 'A moment after each thing that was done', 'ticks'],
 }); // prettier-ignore
 export const STEPS = ['push', 'hold', 'guard', 'dash'];
 const { hypot, max, min } = Math;
@@ -34,15 +35,30 @@ export class Lesson {
     this.n = -1;
     this.step = '';
     this.said = this.wait = this.tell = this.come = this.tries = this.held = 0;
-    this.now = this.over = this.hot = false;
+    this.retry = this.now = this.over = this.hot = false;
     this.spot = null;
     this.rate = 1;
     this.leant = this.dashed = 999; // ticks since you leaned at them, and since you dashed
     this.input = { b: 0, x: 0, z: 0 };
   }
-  pace(i) {
-    const did = this.step === 'push' ? hypot(i.x, i.z) > 40 : i.b & BTN.GUARD;
-    return did ? 1 : this.rate;
+  pace(i, b) {
+    // Only practice waits for the first pull. Stretch the actual scoring window,
+    // so the ring, the release cue and the grade all agree, even with another cord.
+    if (b?.phase === PHASE.RIP) {
+      const r = b.rippers[this.me];
+      if (r.ripped) return 1;
+      if (!(i.b & BTN.RIP)) return r.pull ? 1 : 0;
+      if (Math.abs(b.beat - b.phaseT) <= b.kits[this.me].cord.wide) return 0.22;
+      return 1;
+    }
+    if (this.said) return 1;
+    if (this.step === 'push' && this.now && b) {
+      const a = b.rippers[this.me], o = b.rippers[1 - this.me];
+      // An idle mouse still points somewhere. Only speed up for a push toward the target.
+      return (o.x - a.x) * i.x + (o.z - a.z) * i.z > 40 * hypot(o.x - a.x, o.z - a.z) ? 1 : this.rate;
+    }
+    if (this.step === 'guard' && (i.b & BTN.GUARD)) return 1;
+    return this.rate;
   }
   think(b) {
     const i = this.input,
@@ -71,7 +87,9 @@ export class Lesson {
       r.life = r.ground && hypot(r.x, r.z) < 0.95 ? 0 : 600;
       r.lifeK = 1;
     }
-    if (this.n < 0 && a.flown && o.flown && g.fightT > 20) this.next();
+    // No unscripted lock or follow-up blows while reading the result.
+    g.locks = T.ripLock.most;
+    if (this.n < 0 && a.flown && o.flown && g.fightT > 54) this.next();
     if (this.said && --this.said === 0) this.next();
     const x = a.x - o.x,
       z = a.z - o.z,
@@ -97,17 +115,33 @@ export class Lesson {
           l = max(1, hypot(px, pz) / 0.9);
         to(px / l, pz / l);
       };
-    if (this.said || this.step === 'done' || !this.step) return keep(0.85), i;
-    if (this.step === 'dash') return to(0, 0), i; // it sits in the middle and shows its side
+    if (this.said || this.step === 'done' || !this.step) {
+      g.clash = max(g.clash, 3);
+      keep(0.95);
+      return i;
+    }
+    if (this.step === 'dash') {
+      // A pointer aimed at the rival also keeps leaning. Even a well aimed
+      // dash can then run short from scraping. Let the rival meet it halfway.
+      if (this.dashed >= 45) keep(0.82);
+      else if (a.dx * x + a.dz * z < -0.5 * d) lead((x / d) * 1.1, (z / d) * 1.1);
+      else lead(0, 0);
+      return i;
+    }
     if (this.step === 'hold') {
       const held = hypot(a.stickX, a.stickZ) > 0.3;
-      this.now = held && a.scrape > (this.hot ? 0.05 : Q.hot);
-      if (this.now) this.hot = true;
-      else if (this.hot && !held) this.said = Q.nice * 1.6;
+      // The sparks can flicker on a slope. Keep asking for release until
+      // the player actually centres the stick, even if the rim lifts first.
+      // A player may still be leaning from the last hit.
+      if (this.wait > 0) this.wait--;
+      if (held && !this.wait && a.scrape > Q.hot) this.hot = true;
+      this.now = this.hot && held;
+      if (this.hot && !held) this.praise();
+      else if (held) this.rate = this.hot ? 0.45 : 0.72;
       // it stays in one place, up on its side. Going round each other nobody ever leans long enough
       this.spot ||= { x: (-x / d) * 0.95, z: (-z / d) * 0.95 };
       // and no hit in between, that would set it upright again: the air between them stays, as after a hit
-      if (!this.hot) g.clash = max(g.clash, 8);
+      g.clash = max(g.clash, 3);
       return to(this.spot.x, this.spot.z), i;
     }
     if (this.wait) this.wait--;
@@ -147,29 +181,51 @@ export class Lesson {
     }
     // from near enough that it always arrives
     keep(0.85);
-    if (!this.wait && d > 0.62 && d < 1.05 && free && !o.dashCd && !a.guardCd && !a.guardT && !a.open) this.tell = 16;
+    if (!this.wait && d > 0.62 && d < 1.05 && free && !o.dashCd && !a.guardCd && !a.guardT && !a.open) this.tell = 25;
     return i;
   }
   next() {
     this.n++;
     this.step = STEPS[this.n] || 'done';
-    this.wait = 30;
+    this.wait = this.step === 'hold' ? 36 : T.ripLesson.ready;
+    this.dashed = this.leant = 999;
+    this.tell = 0;
+    this.retry = false;
     this.tries = this.held = this.come = 0;
     if (this.step === 'done') this.over = true;
   }
+  // Keep the action on screen between the input and contact. The slowdown
+  // itself ends as soon as the hand responds.
+  get cue() {
+    return this.now || (!!this.held && !this.said);
+  }
+  praise() {
+    this.retry = this.now = false;
+    this.rate = 1;
+    this.said = max(1, Math.round(T.ripLesson.nice * (this.step === 'dash' ? 1.6 : 1)));
+  }
   on(e) {
+    if (e.type === 'rip' && e.seat === this.me) this.grade = e.grade;
     const { me, step } = this;
     if (e.type === 'dash' && e.seat === me) this.dashed = 0;
     if (this.said || !step || step === 'done') return;
     const met = e.type === 'hit' || e.type === 'lock';
     const sharp = e.type === 'hit' && (e.to === me ? e.edge : e.edgeBy) > T.ripHit.isEdge;
-    if (step === 'push' && met) (this.come = this.held = 0), (this.wait = T.ripLesson.rest);
+    // The opponent starts its cooldown before it even reaches the player.
+    // Wait for contact before asking for a retry.
+    if (met && (step === 'guard' || step === 'push')) {
+      this.held = 0;
+      this.now = false;
+      this.rate = 1;
+      this.retry = true;
+    }
+    if (step === 'push' && met) (this.come = 0), (this.wait = T.ripLesson.rest);
     if (
       // scraping does not count, then they come again. But nobody has to do it for ever
       (step === 'push' && met && this.leant < 20 && (sharp || this.tries > 3)) ||
       (step === 'dash' && met && this.dashed < 45) ||
       (step === 'guard' && e.type === 'guard' && e.seat === me)
     )
-      this.said = T.ripLesson.nice;
+      this.praise();
   }
 }

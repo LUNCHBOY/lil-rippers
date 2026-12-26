@@ -166,11 +166,11 @@ export default (app) => {
     // on a telephone the corners belong to the health and the buttons: there is no room for a whole face. Those of the moves and the lock stay
     const { faces } = s.fx,
       ask = faces.ask;
-    faces.ask = (...q) => innerWidth >= 900 && ask.apply(faces, q);
+    faces.ask = (...q) => !lesson && innerWidth >= 900 && ask.apply(faces, q);
     s.eye = new THREE.Vector3(0, 1.4, 0); // the camera, in the bowl's coordinates
     const set = app.save?.data.settings || {},
       learned = (set.learned ||= {});
-    s.hud = new Hud({ seats, left, colours, me, learned, title: lesson ? 'Practice' : o.title, ground: lesson ? null : NAMES[session.battle.arena], lesson, skip: () => real(s), keys: set.controls !== false, calm: set.calm, pause: () => S && halt(S), own: (session.battle.kits || []).map((k) => SIGS[k.shout]) }); // prettier-ignore
+    s.hud = new Hud({ seats, left, colours, me, learned, title: lesson ? '' : o.title, ground: lesson ? null : NAMES[session.battle.arena], lesson, skip: () => real(s), keys: !lesson && set.controls !== false, calm: set.calm, pause: () => S && halt(S), own: (session.battle.kits || []).map((k) => SIGS[k.shout]) }); // prettier-ignore
     app.ui.replaceChildren(s.hud.root);
     s.tally = o.tally || new Tally(me);
     s.inputs = [{ b: 0, x: 0, z: 0 }, { b: 0, x: 0, z: 0 }]; // prettier-ignore
@@ -232,6 +232,7 @@ export default (app) => {
     switch (e.type) {
       case 'rip':
         P.rip();
+        if (s.lesson) s.fx.letters.hush(); // the practice strip already shows the grade
         if (e.seat === own(s)) s.off = 0.16; // one look at how it leaves the hand
         if (e.seat === s.me) {
           const g = e.grade || (e.perfect ? 'perfect' : 'good');
@@ -253,7 +254,7 @@ export default (app) => {
         if (e.even) s.people[by].hurt(e.force * 0.8);
         else s.people[by].hit(e.force);
         s.people[to].hurt(e.force);
-        s.cam.hit(size, to, !!e.even, e.x, e.z);
+        if (!s.lesson) s.cam.hit(size, to, !!e.even, e.x, e.z);
         if (size > 1) react(s, by, e.even ? 'took' : 'dealt'), react(s, to, 'took');
         if (s.me >= 0) {
           // the hand feels which end of it you were on: a deep push for what you took, a short click for what you gave
@@ -533,7 +534,8 @@ export default (app) => {
       b.keepOld();
       q.tally.why.fresh();
     }
-    open(q);
+    const next = open(q);
+    if (s.lesson.over) next.hud.root.classList.add('after-practice');
   }
   function leave(s) {
     s.session.leave?.();
@@ -613,10 +615,10 @@ export default (app) => {
     s.hud.feel(!on ? '' : v.scrape > 0.06 ? 'hot' : s.best > 0.5 ? 'best' : '');
     // where the dash goes is for the battle to say
     const to =
-      T.ripTeach.mark &&
+      (T.ripTeach.mark || (s.lesson?.step === 'dash' && !s.lesson.said)) &&
       on &&
       !b.bag.lock &&
-      hypot(i.x, i.z) > 40 &&
+      (s.lesson || hypot(i.x, i.z) > 40) &&
       (b.freeze ? s.aim > 0 : can(b, s.me, 'dash')) &&
       b.way?.(s.me, i).at;
     s.aim = to ? min(1, (s.aim || 0) + dt / 0.07) : max(0, (s.aim || 0) - dt / 0.07);
@@ -741,7 +743,7 @@ export default (app) => {
       if (s.off > 0 && (s.off -= dt) <= 0) s.cam.shot('battle', {}, false, 1.5);
       const slow = s.slow > 0 && !(b.freeze > 0);
       if (slow) s.slow -= dt;
-      const rate = slow ? 0.28 : s.lesson ? s.lesson.pace(s.inputs[s.me]) : 1;
+      const rate = slow ? 0.28 : s.lesson ? s.lesson.pace(s.inputs[s.me], b) : 1;
       if (!s.session.online) s.session.speed = rate;
       if (s.me >= 0) s.tally.see(b);
       s.session.advance(dt, s.inputs);
@@ -867,7 +869,7 @@ export default (app) => {
     s.cam.aspect = innerWidth / innerHeight;
     s.cam.free = Math.max(0.55, 1 - (2 * (s.hud.thumbs?.side || 0)) / innerWidth); // the buttons for thumbs stand beside the bowl, not on it
     s.cam.quiet = !!(s.fx.cuts?.a || s.fx.faces?.a || s.fx.faces?.duel); // a face or a strip has the stage
-    s.cam.update(held ? 0 : dt, s.last[0], s.last[1], s.fx.shake);
+    s.cam.update(held ? 0 : dt, s.last[0], s.last[1], s.lesson ? null : s.fx.shake);
     const c = app.cam,
       p = s.cam;
     c.near = 0.05;
@@ -891,13 +893,9 @@ export default (app) => {
       if (s.told > 0.55 && w) s.hud.why(w.line, w.won);
       else if (!s.told && b.phase !== PHASE.READY) s.hud.why('');
     }
-    if (s.lesson) {
-      const w = s.cam.where,
-        x = (w[1 - s.me].x - w[s.me].x) * innerWidth,
-        y = (w[1 - s.me].y - w[s.me].y) * innerHeight,
-        l = hypot(x, y) || 1;
-      s.hud.teach(s.lesson, b, s.hands.device, x / l, y / l);
-    }
+    if (s.lesson) s.hud.teach(s.lesson, b, s.hands.device, s.cam.where);
+    if (s.lesson?.step === 'dash' && s.lesson.said && s.lesson.said <= 18)
+      s.hud.root.style.setProperty('--veil', 1 - s.lesson.said / 18);
     s.hud.update(b, s.hands, s.cam.quiet, stopped ? 0 : dt);
     // numbers and words of fx keep off the two Lil Rippers, and off these buttons too
     s.hud.keep(s.fx.numbers.disc);

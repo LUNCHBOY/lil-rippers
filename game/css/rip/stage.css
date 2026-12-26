@@ -74,24 +74,44 @@
 .bt .why.on{opacity:1;transform:translate(-50%,0)}
 .bt .why.won{color:var(--butter)}
 .bt :is(.why,.les)::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.8em 0 .9em stretch}
-/* the lesson: what to do now, large, how many of the three, and the way past it */
-.bt .les{position:absolute;left:50%;bottom:clamp(.8rem,3vh,1.8rem);display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:.3rem .7rem;padding:.6rem 1.2rem .5rem 1.1rem;transform:translate(-50%,.6rem);opacity:0;visibility:hidden;transition:opacity .12s,transform .14s var(--in);white-space:nowrap;isolation:isolate}
-/* one thing at a time: no health to watch, only the stick and the two buttons */
-.bt.lesson :is(.sd,.t-shout,.t-special,.up .heat2,.k-special,.k-shout){visibility:hidden}
-.bt .les.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
-.bt .les b{font:400 1.6rem/1.15 var(--show);transform-origin:50% 50%}
-.bt .les .k{display:flex;font-size:1.35rem}
+/* The same colour bridges the two camera positions. */
+.bt.lesson::after,.bt.after-practice::after{content:'';position:absolute;inset:0;background:var(--ink);opacity:var(--veil,0)}
+.bt.after-practice::after{animation:bt-return .32s ease-out}
+@keyframes bt-return{from{opacity:1}to{opacity:0}}
+/* Practice has one steady strip above the bowl. Only the current control is shown. */
+.bt.lesson :is(.sd,.t-shout,.t-special,.up .heat2){visibility:hidden}
+.bt .les{position:absolute;left:50%;top:calc(var(--st) + 2vh);transform:translateX(-50%);isolation:isolate;display:grid;justify-items:center;align-items:center;gap:.18em;padding:.55em 1.15em .7em;width:26em;font:700 clamp(14px,min(1.1rem,2.65vh,3vw),23px)/1.16 var(--text);text-align:center}
+.bt .les .track,.bt .les .action{display:flex;justify-content:center;align-items:center}
+.bt .les .track{gap:.33em;font-size:.8em;letter-spacing:.08em;text-transform:uppercase}
+.bt .les .track span{margin-right:.4em}
+.bt .les .track i{width:1.9em;height:.36em;background:#686489;transform:skew(-18deg);transition:background .24s}
+.bt .les .track .current{background:var(--cream)}
+.bt .les .track .done{background:var(--butter)}
+.bt .les .action{min-height:2.2em;gap:.65em}
+.bt .les b{font:400 1.45em/1.08 var(--show)}
+.bt .les .k{display:flex;align-items:center;font-size:1.06em}
 .bt .les .k:empty{display:none}
-.bt .les .k:empty+b{grid-column:1/-1;text-align:center}
 .bt .les kbd{margin:0}
-.bt .les.good b,.bt .les.now b{color:var(--butter)}
-.bt .les.hot b{color:#ffb39e}
-.bt .les.now b{animation:bt-low2 .3s var(--in)}
-@keyframes bt-low2{from{transform:scale(1.18)}}
-.bt .les .dots{grid-column:1/-1;grid-row:2;justify-self:center;display:flex;gap:.6rem}
-.bt .les .dots i{width:.7rem;height:.7rem;border-radius:50%;box-shadow:inset 0 0 0 2px var(--cream)}
-.bt .les .dots i.on{background:var(--butter);box-shadow:none}
-.bt .skip{position:absolute;left:50%;top:clamp(2.4rem,6.4vh,3.6rem);pointer-events:auto;min-height:0;padding:.35rem 1rem .4rem;font:700 1.05rem/1.2 var(--text);color:var(--cream);background:none;transform:translateX(-50%);isolation:isolate}
+.bt .les .toward{--kb:var(--butter);--ke:var(--butter2)}
+.bt .les.now kbd.set kbd:not(.toward){opacity:.56}
+.bt .les .flip{display:grid;transform:scaleX(-1)}
+.bt .les:is(.now,.good) .action{color:var(--butter)}
+.bt .les.good svg{width:1.55em;height:1.55em;fill:currentColor}
+.bt .les.hot .action{color:#ffac92}
+.bt .les .tip{font-size:.96em}
+.bt .les.good .action{animation:bt-confirm .26s ease-out}
+@keyframes bt-confirm{from{opacity:.45;transform:translateY(.14em)}}
+.bt .you,.bt .incoming{position:absolute;top:0;left:0;display:flex;align-items:center;gap:.42em;isolation:isolate;font:400 clamp(13px,2.5vh,22px)/1 var(--show);color:var(--ink);background:var(--cream);border:.16em solid var(--ink);box-shadow:0 .13em 0 var(--ink);transition:background .15s}
+.bt .you{padding:.28em .48em;border-radius:.45em;text-transform:uppercase}
+.bt .you::after{content:'';position:absolute;right:-.68em;width:.72em;height:.72em;transform:rotate(45deg);background:inherit;border:solid var(--ink);border-width:.16em .16em 0 0}
+.bt .you.right::after{right:auto;left:-.68em;transform:rotate(-135deg)}
+.bt .you i{font-style:normal;width:1.4em;height:1.4em;display:grid;place-items:center}
+.bt .you svg{width:100%;height:100%;fill:currentColor}
+.bt .you.now{background:var(--butter)}
+.bt .you.hot,.bt .incoming{background:#ff805f}
+.bt .incoming{justify-content:center;font-size:clamp(19px,4vh,32px);border-radius:50%;width:1.5em;height:1.5em}
+.bt .you[hidden],.bt .incoming[hidden]{display:none}
+.bt .skip{position:absolute;right:calc(var(--sr) + 1rem);top:calc(var(--st) + 2vh);pointer-events:auto;min-height:0;padding:.35rem 1rem .4rem;font:700 1.05rem/1.2 var(--text);color:var(--cream);background:none;isolation:isolate}
 .bt .skip::before,.bt .skip::after,.bt .skip:is(:hover,:focus,:focus-visible)::after{content:'';inset:0;border:0;border-radius:99px;background:#1e1b45c4;box-shadow:inset 0 0 0 2px var(--cream);animation:none;opacity:1;transform:none;z-index:-1}
 .bt .skip::after{background:none!important}
 .bt .keys .glow{opacity:1;color:var(--butter)}
@@ -227,13 +247,20 @@
 .bt.touch .ttl{top:calc(var(--st) + 62px)}
 .bt.touch .gnd{left:50%;top:calc(var(--st) + 88px)}
 .bt.touch .hint{bottom:calc(var(--sb) + .35rem)}
-.bt.touch :is(.why,.les){bottom:calc(var(--sb) + 10px)}
+.bt.touch .why{bottom:calc(var(--sb) + 10px)}
 .bt.touch .why{font-size:19px}
-.bt.touch .les{left:calc(50% - 9px);bottom:calc(var(--sb) + 5px);padding:6px 9px 6px 8px;gap:4px 8px}
-.bt.touch .les b{font-size:min(19px,2.25vw)}
-.bt.touch .les .dots i{width:8px;height:8px}
+@media(max-height:520px),(max-width:860px){
+  .bt .les{top:calc(var(--st) + 5px);font-size:clamp(12px,2.1vw,16px);padding:.32em .75em .45em;gap:0}
+  .bt .les .action{min-height:1.95em}
+  .bt .les b{font-size:1.26em}
+}
 /* a thumb has to find it */
-.bt.touch .skip{left:calc(50% - 27px);top:calc(var(--st) + 6px);width:54px;height:48px;padding:0;display:grid;place-items:center;font-size:15px;transform:translateX(-100%)}
+.bt.touch .skip{right:calc(var(--sr) + 60px);top:calc(var(--st) + 6px);width:54px;height:48px;padding:0;display:grid;place-items:center;font-size:15px}
+.bt.touch.lesson .stop{left:auto;right:calc(var(--sr) + 6px)}
+@media(max-width:620px){
+  .bt.touch .skip{right:auto;left:calc(var(--sl) + 6px)}
+  .bt .les{max-width:calc(100vw - 152px)}
+}
 .bt.touch.faced :is(.sd,.stop,.skip,.t-shout,.t-special,.heat2,.hint){visibility:hidden}
 .bt.touch .skip::before,.bt.touch .skip::after{inset:7px 0!important}
 .bt.touch .mv{display:none}
@@ -313,3 +340,5 @@
 .bt.touch .hint.drag svg{animation:bt-drag 1.5s ease-in-out infinite}
 @keyframes bt-drag{0%,15%{transform:none}50%,70%{transform:translate(.8rem,-.25rem) rotate(8deg)}100%{transform:none}}
 .calm .bt .hint.drag svg{animation:none}
+.calm .bt.lesson :is(.action,.glow,.glow u,.glow em,.glow s){animation:none!important}
+@media(prefers-reduced-motion:reduce){.bt.lesson :is(.action,.glow,.glow u,.glow em,.glow s){animation:none!important}}

@@ -25,13 +25,20 @@ export default async ({ page, log, shot, size: [W, H] }) => {
   const pic = (n) => page.eval('new Promise(r=>setTimeout(r,320))').then(() => shot(`${tag}-${n}`)),
     lies = (sel) => page.eval(`(()=>{ const e=document.querySelector('${sel}'),r=e.getBoundingClientRect(),w=now().cam.where; return JSON.stringify({ text:e.innerText, box:[r.left,r.top,r.right,r.bottom].map(Math.round),
       outside:r.left<0||r.right>innerWidth||r.bottom>innerHeight,
-      over:[...document.querySelectorAll('.thumbs.on [class^=t-],.thumbs.on u,.bt .sd,.bt .keys')].filter(q=>{const p=q.getBoundingClientRect(); return p.width&&p.left<r.right&&r.left<p.right&&p.top<r.bottom&&r.top<p.bottom}).map(q=>q.className||q.tagName),
-      rippers:w.map(q=>q.x*innerWidth>r.left-10&&q.x*innerWidth<r.right+10&&(q.y+q.h/2)*innerHeight>r.top) }) })()`); // prettier-ignore
+      over:[...document.querySelectorAll('.thumbs.on [class^=t-],.thumbs.on u,.bt .sd,.bt .keys')].filter(q=>{const p=q.getBoundingClientRect(); return getComputedStyle(q).visibility!=='hidden'&&p.width&&p.left<r.right&&r.left<p.right&&p.top<r.bottom&&r.top<p.bottom}).map(q=>q.className||q.tagName),
+      rippers:w.map(q=>q.x*innerWidth>r.left-10&&q.x*innerWidth<r.right+10&&(q.y+q.h/2)*innerHeight>r.top&&(q.y-q.h/2)*innerHeight<r.bottom) }) })()`); // prettier-ignore
   if (what.includes('lesson')) {
     await page.eval(
       `go({lesson:true}).then(()=>{ window.heard=[]; now().session.on((e)=>/hit|guard|whiff|raise|dash$/.test(e.type)&&heard.push(e.tick+e.type+e.seat)); })`,
     );
     const t = () => page.eval(`[now().lesson?.step,now().lesson?.said,B().phase,B().tick].join(' ')`);
+    await page.eval(`rest(),now().hands.device='${dev}',run(()=>false,180)`);
+    if (!(await page.eval('B().phase===1&&!B().rippers[0].ripped'))) throw Error('Practice launched without a pull');
+    await pic('0-start');
+    await page.eval('run(b=>b.phaseT>=b.beat-b.kits[0].cord.wide,400,cord)');
+    await pic('0-release');
+    await page.eval('run(b=>b.rippers[0].ripped,200,cord),rest(),run(()=>false,20)');
+    await pic('0-grade');
     log('begins', await page.eval(`run((b,s)=>s.lesson.step==='push',900,cord)`), await t());
     await page.eval(`rest(),now().hands.device='${dev}',run(()=>false,20)`);
     await pic('1-push');

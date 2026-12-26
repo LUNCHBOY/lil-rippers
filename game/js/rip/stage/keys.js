@@ -34,7 +34,7 @@ const mouse = (verb) =>
       : verb === 'main' || verb === 'dash'
         ? draw('<kbd>Click</kbd>')
         : '';
-const glyph = (verb, device) =>
+export const glyph = (verb, device) =>
   (device === 'mouse' && mouse(verb)) ||
   draw(`<kbd>${SHOW[verb === 'dash' ? 'main' : verb][+(device === 'pad')]}</kbd>`, device === 'pad' ? 'pad' : 'keys');
 export class Keys {
