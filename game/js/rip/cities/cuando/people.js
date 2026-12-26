@@ -54,7 +54,7 @@ export const LOCALS = [
     hand: 'left',
     moves: 'eager',
     spot: 'bait',
-    rival: { cord: 'string', skill: 0.13, style: 'rusher', shout: 'p07', ripper: rip('cuando-1', 'Big Bream', 'frog petal washer flat', ['#7fd0b4', '#ffc93f', '#fff1d6'], 'scales', 'star'), says: { hi: ['Quick! The fish are resting.', 'Loser carries the bucket!'], won: ['Ha! Carry the bucket!'], lost: ['Fine. I carry it. Again.'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.28, style: 'rusher', shout: 'p07', ripper: rip('cuando-1', 'Big Bream', 'frog petal washer flat', ['#7fd0b4', '#ffc93f', '#fff1d6'], 'scales', 'star'), says: { hi: ['Quick! The fish are resting.', 'Loser carries the bucket!'], won: ['Ha! Carry the bucket!'], lost: ['Fine. I carry it. Again.'] } }, // prettier-ignore
     look: {
       face: { shape: 'round', cheeks: 0.9, chub: 0.2, rest: 'grin', eyes: 'round', eyeSize: 1.02, gap: 1.05, brows: 'soft', browSize: 0.8, nose: 'child', mouth: 'wide', lashes: 0.6, blush: 0.4, brow: '#1d141c' }, // prettier-ignore
       hair: { style: 'fuzz', color: '#241a22', color2: '#4a3a44' },
@@ -69,7 +69,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'careful',
     spot: 'carver',
-    rival: { cord: 'string', skill: 0.19, style: 'waiter', shout: 'p09', ripper: rip('cuando-2', 'Splinter', 'tortoise trio cog marble', ['#b97f52', '#1f8a8f', '#ffe2a0'], 'fern', 'none', 20), says: { hi: ['Senta-te. Or stand, and battle.', 'This wood is older than me.'], won: ['Devagar, devagar. That is how.'], lost: ['Good hands! Do you carve?'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.34, style: 'waiter', shout: 'p09', ripper: rip('cuando-2', 'Splinter', 'tortoise trio cog marble', ['#b97f52', '#1f8a8f', '#ffe2a0'], 'fern', 'none', 20), says: { hi: ['Senta-te. Or stand, and battle.', 'This wood is older than me.'], won: ['Devagar, devagar. That is how.'], lost: ['Good hands! Do you carve?'] } }, // prettier-ignore
     look: {
       face: { shape: 'long', jaw: 0, jowl: 0.4, rest: 'warm', eyes: 'gentle', eyeSize: 0.95, brows: 'thick', browSize: 1, browY: 0.1, nose: 'broad', noseSize: 0.6, mouth: 'full', lashes: 0.3, blush: 0.3, creases: 0.55, brow: '#b8aeb4', beard: { style: 'short', color: '#cfc6ca' } }, // prettier-ignore
       hair: { style: 'fuzz', color: '#bdb3ba', color2: '#e8e0e4' },
@@ -85,7 +85,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'heavy',
     spot: 'cook',
-    rival: { cord: 'chain', skill: 0.27, style: 'wall', shout: 'p10', ripper: rip('cuando-3', 'Big Pot', 'dumpling ring brick cone', ['#2f62b8', '#ff8558', '#fff1d6'], 'dots', 'heart', 30), says: { hi: ['Eat first? No? Then battle.', 'The pot can wait. A minute.'], won: ['Ha! Now you eat.'], lost: ['You had two plates. I knew it.'] } }, // prettier-ignore
+    rival: { cord: 'chain', skill: 0.41, style: 'wall', shout: 'p10', ripper: rip('cuando-3', 'Big Pot', 'dumpling ring brick cone', ['#2f62b8', '#ff8558', '#fff1d6'], 'dots', 'heart', 30), says: { hi: ['Eat first? No? Then battle.', 'The pot can wait. A minute.'], won: ['Ha! Now you eat.'], lost: ['You had two plates. I knew it.'] } }, // prettier-ignore
     look: {
       face: { shape: 'heart', cheeks: 0.8, chub: 0.5, rest: 'grin', eyes: 'bean', eyeSize: 1.02, brows: 'arch', browSize: 0.9, nose: 'broad', noseSize: 0.45, mouth: 'full', lashes: 0.9, blush: 0.45, brow: '#1d141c' }, // prettier-ignore
       hair: { style: 'tot', color: '#241a22', color2: '#4a3a44' },
@@ -101,7 +101,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'steady',
     spot: 'maps',
-    rival: { cord: 'zip', skill: 0.36, style: 'mirror', shout: 'p03', ripper: rip('cuando-4', 'Six Hundred', 'horse hook gyro needle', ['#cf8546', '#fbe8cc', '#22264f'], 'stripes', 'one', 45), says: { hi: ['Six hundred and three. Your turn.', 'Hush. Then hit me.'], won: ['I counted your hits. Four.'], lost: ['Write that down. No, I will.'] } }, // prettier-ignore
+    rival: { cord: 'zip', skill: 0.47, style: 'mirror', shout: 'p03', ripper: rip('cuando-4', 'Six Hundred', 'horse hook gyro needle', ['#cf8546', '#fbe8cc', '#22264f'], 'stripes', 'one', 45), says: { hi: ['Six hundred and three. Your turn.', 'Hush. Then hit me.'], won: ['I counted your hits. Four.'], lost: ['Write that down. No, I will.'] } }, // prettier-ignore
     look: {
       face: { shape: 'oval', cheeks: 0.4, rest: 'easy', eyes: 'almond', eyeSize: 1.04, brows: 'soft', browSize: 0.95, nose: 'soft', noseSize: 0.4, mouth: 'full', lashes: 0.9, blush: 0.4, brow: '#1d141c' }, // prettier-ignore
       hair: { style: 'braid', color: '#241a22', color2: '#4a3a44', tie: '#ff8558' },
@@ -117,7 +117,7 @@ export const LOCALS = [
     hand: 'left',
     moves: 'flowing',
     spot: 'barwoman',
-    rival: { cord: 'chain', skill: 0.47, style: 'dancer', shout: 'p02', ripper: rip('cuando-5', 'Sexta-Feira', 'colibri wing halo marble', ['#e4487f', '#ffc93f', '#22264f'], 'rays', 'bolt', 60), says: { hi: ['Mais um! Another one!', 'One song long. No longer.'], won: ['Obrigada! Come back Friday.'], lost: ['Ai! On the house, then.'] } }, // prettier-ignore
+    rival: { cord: 'chain', skill: 0.53, style: 'dancer', shout: 'p02', ripper: rip('cuando-5', 'Sexta-Feira', 'colibri wing halo marble', ['#e4487f', '#ffc93f', '#22264f'], 'rays', 'bolt', 60), says: { hi: ['Mais um! Another one!', 'One song long. No longer.'], won: ['Obrigada! Come back Friday.'], lost: ['Ai! On the house, then.'] } }, // prettier-ignore
     look: {
       face: { shape: 'square', cheeks: 0.6, chub: 0.2, rest: 'grin', eyes: 'natural', eyeSize: 1, brows: 'arch', browSize: 1.05, nose: 'broad', noseSize: 0.4, mouth: 'wide', lashes: 1, blush: 0.45, creases: 0.2, brow: '#1d141c' }, // prettier-ignore
       hair: { style: 'cloud', color: '#2a1c24', color2: '#5a4048' },

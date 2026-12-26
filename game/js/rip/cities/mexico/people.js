@@ -138,7 +138,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'careful',
     spot: 'park-4a',
-    rival: { cord: 'string', skill: 0.4, style: 'waiter', shout: 'p09', ripper: rip('mexico-5', 'Paciencia', 'octopus ring washer flat', ['#8b5bb0', '#ffd56b', '#fff1d6'], 'dots', 'star', 40), says: { hi: ['Sit. Watch. Learn.', 'Be gentle, dear. I am not.'], won: ['Sixty years of practice.'], lost: ['Good! Now I am awake.'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.38, style: 'waiter', shout: 'p09', ripper: rip('mexico-5', 'Paciencia', 'octopus ring washer flat', ['#8b5bb0', '#ffd56b', '#fff1d6'], 'dots', 'star', 40), says: { hi: ['Sit. Watch. Learn.', 'Be gentle, dear. I am not.'], won: ['Sixty years of practice.'], lost: ['Good! Now I am awake.'] } }, // prettier-ignore
     look: {
       face: { shape: 'soft', cheeks: 0.4, chub: 0.3, jowl: 0.8, long: -0.06, rest: 'kind', eyes: 'gentle', eyeSize: 0.95, lashes: 0.7, brows: 'thin', browSize: 0.8, browY: 0.3, nose: 'hook', noseSize: 0.6, mouth: 'small', blush: 0.55, creases: 0.5, brow: '#a59ca4', glasses: { shape: 'square', color: '#1f8f8a' } }, // prettier-ignore
       hair: { style: 'lowbun', color: '#d8d0d8', color2: '#ffffff' },

@@ -18,7 +18,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'eager',
     spot: 'practise-corner',
-    rival: { cord: 'string', skill: 0.22, style: 'rusher', shout: 'p07', ripper: rip('leshan-1', 'Guagua', 'frog petal feather marble', ['#6fb04a', '#ffd56b', '#e8447a'], 'dots', 'star'), says: { hi: ['My frog jumps first!', 'Quick, before the noodles!'], won: ['Gua gua! That is frog for ha!'], lost: ['Again! He was still wet.'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.25, style: 'rusher', shout: 'p07', ripper: rip('leshan-1', 'Guagua', 'frog petal feather marble', ['#6fb04a', '#ffd56b', '#e8447a'], 'dots', 'star'), says: { hi: ['My frog jumps first!', 'Quick, before the noodles!'], won: ['Gua gua! That is frog for ha!'], lost: ['Again! He was still wet.'] } }, // prettier-ignore
     look: {
       face: { shape: 'round', cheeks: 0.8, chub: 0.3, rest: 'grin', eyes: 'round', eyeSize: 1, gap: 1.06, brows: 'soft', browSize: 0.85, nose: 'child', mouth: 'wide', lashes: 0.6, blush: 0.7, brow: '#2a1f26' }, // prettier-ignore
       hair: { style: 'bob', color: '#2a2028', color2: '#574450' },
@@ -39,7 +39,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'loose',
     spot: 'chicken',
-    rival: { cord: 'zip', skill: 0.28, style: 'charger', shout: 'p05', ripper: rip('leshan-2', 'Red Oil', 'chili thorn washer cone', ['#e2432f', '#ffc53a', '#3f8a4a'], 'swirl', 'bolt'), says: { hi: ['One stick, one round?', 'Mild? We have no mild.'], won: ['Too hot for you!'], lost: ['Ha! Have a stick, on me.'] } }, // prettier-ignore
+    rival: { cord: 'zip', skill: 0.31, style: 'charger', shout: 'p05', ripper: rip('leshan-2', 'Red Oil', 'chili thorn washer cone', ['#e2432f', '#ffc53a', '#3f8a4a'], 'swirl', 'bolt'), says: { hi: ['One stick, one round?', 'Mild? We have no mild.'], won: ['Too hot for you!'], lost: ['Ha! Have a stick, on me.'] } }, // prettier-ignore
     look: {
       face: { shape: 'round', cheeks: 0.7, chub: 0.6, jaw: 0.1, rest: 'grin', eyes: 'crescent', eyeSize: 0.98, brows: 'thick', browSize: 1.05, browY: 0.1, nose: 'broad', noseSize: 0.4, mouth: 'wide', lashes: 0.2, blush: 0.7, brow: '#2a1f22' }, // prettier-ignore
       hair: { style: 'crew', color: '#2a2024', color2: '#5a464c' },
@@ -60,7 +60,7 @@ export const LOCALS = [
     hand: 'left',
     moves: 'steady',
     spot: 'boat-work',
-    rival: { cord: 'string', skill: 0.34, style: 'waiter', shout: 'p06', ripper: rip('leshan-3', 'Third Boat', 'pelican ring buoy flat', ['#3f7f9a', '#fff1d6', '#e2a04a'], 'halves', 'eye', 20), says: { hi: ['Mist is good. It is quiet.', 'Wait for the current.'], won: ['The river helped me.'], lost: ['Well rowed!'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.38, style: 'waiter', shout: 'p06', ripper: rip('leshan-3', 'Third Boat', 'pelican ring buoy flat', ['#3f7f9a', '#fff1d6', '#e2a04a'], 'halves', 'eye', 20), says: { hi: ['Mist is good. It is quiet.', 'Wait for the current.'], won: ['The river helped me.'], lost: ['Well rowed!'] } }, // prettier-ignore
     look: {
       face: { shape: 'square', cheeks: 0.1, jaw: 0.1, rest: 'warm', eyes: 'gentle', eyeSize: 0.92, brows: 'thick', browSize: 0.95, browY: 0.15, nose: 'broad', noseSize: 0.5, mouth: 'plain', lashes: 0.2, blush: 0.5, creases: 0.5, brow: '#4a3f46', beard: { style: 'stubble', color: '#6a5c64', amount: 0.3 } }, // prettier-ignore
       hair: { style: 'comb', color: '#4a4048', color2: '#a39aa2' },
@@ -81,7 +81,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'careful',
     spot: 'stone-a',
-    rival: { cord: 'crank', skill: 0.4, style: 'mirror', shout: 'p10', ripper: rip('leshan-4', 'Little Moss', 'snail lotus halo flat', ['#6a9a58', '#e8c795', '#a8584c'], 'stripes', 'heart', 30), says: { hi: ['Slowly. Stone has time.', 'Forty pictures, then a round?'], won: ['Patience, twelve hundred years of it.'], lost: ['I will note that down!'] } }, // prettier-ignore
+    rival: { cord: 'crank', skill: 0.44, style: 'mirror', shout: 'p10', ripper: rip('leshan-4', 'Little Moss', 'snail lotus halo flat', ['#6a9a58', '#e8c795', '#a8584c'], 'stripes', 'heart', 30), says: { hi: ['Slowly. Stone has time.', 'Forty pictures, then a round?'], won: ['Patience, twelve hundred years of it.'], lost: ['I will note that down!'] } }, // prettier-ignore
     look: {
       face: { shape: 'oval', cheeks: 0.3, rest: 'smile', eyes: 'almond', eyeSize: 1, brows: 'soft', browSize: 0.9, nose: 'soft', noseSize: 0.3, mouth: 'full', lashes: 0.7, blush: 0.6, brow: '#30242a', glasses: { shape: 'round', color: '#a8455a' } }, // prettier-ignore
       hair: { style: 'bun', color: '#2e232a', color2: '#5f4a54', tie: '#6fb08a' },
@@ -102,7 +102,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'careful',
     spot: 'xiangqi-1',
-    rival: { cord: 'string', skill: 0.46, style: 'waiter', shout: 'p09', ripper: rip('leshan-5', 'Cannon', 'tortoise anchor cog rubber', ['#8a4a3c', '#ffd56b', '#2f6f7a'], 'rays', 'crown', 40), says: { hi: ['Think first. Then pull.', 'Your move, young friend.'], won: ['That was checkmate.'], lost: ['I did not see that. Good!'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.5, style: 'waiter', shout: 'p09', ripper: rip('leshan-5', 'Cannon', 'tortoise anchor cog rubber', ['#8a4a3c', '#ffd56b', '#2f6f7a'], 'rays', 'crown', 40), says: { hi: ['Think first. Then pull.', 'Your move, young friend.'], won: ['That was checkmate.'], lost: ['I did not see that. Good!'] } }, // prettier-ignore
     look: {
       face: { shape: 'long', cheeks: 0, jowl: 0.4, rest: 'kind', eyes: 'gentle', eyeSize: 0.94, brows: 'thick', browSize: 1.0, browY: 0.2, nose: 'straight', noseSize: 0.4, mouth: 'small', lashes: 0.2, blush: 0.5, creases: 0.55, brow: '#cfc7ca', glasses: { shape: 'square', color: '#6a4a3a' } }, // prettier-ignore
       hair: { style: 'comb', color: '#cfc7ca', color2: '#ffffff' },
@@ -124,7 +124,7 @@ export const HERO = {
   hand: 'left',
   moves: 'dancer',
   spot: 'hero',
-  rival: { cord: 'chain', skill: 0.55, style: 'charger', shout: 'p02', ripper: rip('leshan-hero', 'Tuanzi', 'panda lotus teacup flat', ['#fff6ea', '#2b2833', '#7fb84a'], 'halves', 'heart', 90), says: { hi: ['Two hundred steps, now you.', 'Tuanzi has had his bamboo!'], won: ['Up and down, all day long!'], lost: ['You have strong legs, too.'] } }, // prettier-ignore
+  rival: { cord: 'chain', skill: 0.57, style: 'charger', shout: 'p02', ripper: rip('leshan-hero', 'Tuanzi', 'panda lotus teacup flat', ['#fff6ea', '#2b2833', '#7fb84a'], 'halves', 'heart', 90), says: { hi: ['Two hundred steps, now you.', 'Tuanzi has had his bamboo!'], won: ['Up and down, all day long!'], lost: ['You have strong legs, too.'] } }, // prettier-ignore
   look: {
     face: { shape: 'heart', cheeks: 0.2, rest: 'grin', eyes: 'tall', eyeSize: 1, brows: 'thick', browSize: 0.9, nose: 'soft', noseSize: 0.35, mouth: 'wide', lashes: 0.6, blush: 0.6, brow: '#261c22' }, // prettier-ignore
     hair: { style: 'braid', color: '#261c24', color2: '#54404c', tie: '#e2432f' },

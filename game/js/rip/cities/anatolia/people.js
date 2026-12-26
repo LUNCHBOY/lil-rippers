@@ -17,7 +17,7 @@ export const LOCALS = [
     hand: 'left',
     moves: 'eager',
     spot: 'practise-corner',
-    rival: { cord: 'string', skill: 0.1, style: 'rusher', shout: 'p07', ripper: rip('anatolia-1', 'Simit', 'crab ring washer marble', ['#e8a04a', '#fff1d6', '#c8403c'], 'dots', 'star'), says: { hi: ['Merhaba! Play me!', 'Quick, before breakfast!'], won: ['Yes! One more?'], lost: ['Wow! How did you do that?'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.19, style: 'rusher', shout: 'p07', ripper: rip('anatolia-1', 'Simit', 'crab ring washer marble', ['#e8a04a', '#fff1d6', '#c8403c'], 'dots', 'star'), says: { hi: ['Merhaba! Play me!', 'Quick, before breakfast!'], won: ['Yes! One more?'], lost: ['Wow! How did you do that?'] } }, // prettier-ignore
     look: {
       face: { shape: 'round', cheeks: 0.7, chub: 0.2, rest: 'grin', eyes: 'round', eyeSize: 1, gap: 1.05, brows: 'soft', browSize: 0.9, nose: 'child', mouth: 'wide', lashes: 0.6, blush: 0.55, brow: '#4a3024', freckles: 1, glasses: { shape: 'round', color: '#2f9aa0' } }, // prettier-ignore
       hair: { style: 'chop', color: '#6b4430', color2: '#9a6a48' },
@@ -38,7 +38,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'loose',
     spot: 'balloon-crew',
-    rival: { cord: 'zip', skill: 0.2, style: 'dancer', shout: 'p05', ripper: rip('anatolia-2', 'Rüzgar', 'gull wing feather cone', ['#5f8fd0', '#ffd56b', '#fff1d6'], 'swirl', 'bolt'), says: { hi: ['Soft wind. Good for tops!', 'One round, then we fly.'], won: ['Up and away!'], lost: ['You let the air out of me!'] } }, // prettier-ignore
+    rival: { cord: 'zip', skill: 0.26, style: 'dancer', shout: 'p05', ripper: rip('anatolia-2', 'Rüzgar', 'gull wing feather cone', ['#5f8fd0', '#ffd56b', '#fff1d6'], 'swirl', 'bolt'), says: { hi: ['Soft wind. Good for tops!', 'One round, then we fly.'], won: ['Up and away!'], lost: ['You let the air out of me!'] } }, // prettier-ignore
     look: {
       face: { shape: 'long', cheeks: 0.1, jaw: 0.2, rest: 'grin', eyes: 'almond', eyeSize: 0.96, brows: 'thick', browSize: 1, nose: 'straight', noseSize: 0.5, mouth: 'wide', lashes: 0.4, blush: 0.44, brow: '#2a1d1c', beard: { style: 'short', color: '#33221f', amount: 0.6 } }, // prettier-ignore
       hair: { style: 'gust', color: '#33221f', color2: '#5f4236' },
@@ -59,7 +59,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'steady',
     spot: 'breakfast-serve',
-    rival: { cord: 'string', skill: 0.24, style: 'waiter', shout: 'p10', ripper: rip('anatolia-3', 'Çaydan', 'puffer saw brick marble', ['#1f8088', '#ffd56b', '#c8403c'], 'halves', 'heart'), says: { hi: ['Eat first. Then we play.', 'My tea takes ten minutes.'], won: ['Ha! And the tea is ready.'], lost: ['Bravo! More honey for you.'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.32, style: 'waiter', shout: 'p10', ripper: rip('anatolia-3', 'Çaydan', 'puffer saw brick marble', ['#1f8088', '#ffd56b', '#c8403c'], 'halves', 'heart'), says: { hi: ['Eat first. Then we play.', 'My tea takes ten minutes.'], won: ['Ha! And the tea is ready.'], lost: ['Bravo! More honey for you.'] } }, // prettier-ignore
     look: {
       face: { shape: 'soft', cheeks: 0.7, chub: 0.6, rest: 'warm', eyes: 'crescent', eyeSize: 0.96, brows: 'arch', browSize: 0.9, nose: 'soft', noseSize: 0.6, mouth: 'full', lashes: 0.8, blush: 0.55, brow: '#6b5a58', creases: 0.35 }, // prettier-ignore
       hair: { style: 'bob', color: '#8f7f82', color2: '#d8ccd0' },
@@ -80,7 +80,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'careful',
     spot: 'pots-look',
-    rival: { cord: 'crank', skill: 0.36, style: 'mirror', shout: 'p06', ripper: rip('anatolia-4', 'Testi', 'bulldog hammer cog marble', ['#c8724a', '#fff1d6', '#2c3f86'], 'stripes', 'eye', 20), says: { hi: ['I turn things all day.', 'Mind the wet pots!'], won: ['Steady hands. That is all.'], lost: ['Good spin! Want a job?'] } }, // prettier-ignore
+    rival: { cord: 'crank', skill: 0.39, style: 'mirror', shout: 'p06', ripper: rip('anatolia-4', 'Testi', 'bulldog hammer cog marble', ['#c8724a', '#fff1d6', '#2c3f86'], 'stripes', 'eye', 20), says: { hi: ['I turn things all day.', 'Mind the wet pots!'], won: ['Steady hands. That is all.'], lost: ['Good spin! Want a job?'] } }, // prettier-ignore
     look: {
       face: { shape: 'square', cheeks: 0.4, jaw: -0.1, rest: 'easy', eyes: 'gentle', eyeSize: 0.95, brows: 'thick', browSize: 0.95, nose: 'broad', noseSize: 0.4, mouth: 'plain', lashes: 0.4, blush: 0.44, brow: '#2a1a18', beard: { style: 'short', color: '#2e1f1e', amount: 0.9 } }, // prettier-ignore
       hair: { style: 'cloud', color: '#2e1f1e', color2: '#5f4236' },
@@ -101,7 +101,7 @@ export const LOCALS = [
     hand: 'left',
     moves: 'careful',
     spot: 'doves',
-    rival: { cord: 'string', skill: 0.4, style: 'waiter', shout: 'p09', ripper: rip('anatolia-5', 'Güvercin', 'moth ring cog flat', ['#b9a5e8', '#fff1d6', '#4a3358'], 'rays', 'star', 40), says: { hi: ['Slowly. You scare the birds.', 'I have time. Have you?'], won: ['They always come home.'], lost: ['Well flown, well flown!'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.45, style: 'waiter', shout: 'p09', ripper: rip('anatolia-5', 'Güvercin', 'moth ring cog flat', ['#b9a5e8', '#fff1d6', '#4a3358'], 'rays', 'star', 40), says: { hi: ['Slowly. You scare the birds.', 'I have time. Have you?'], won: ['They always come home.'], lost: ['Well flown, well flown!'] } }, // prettier-ignore
     look: {
       face: { shape: 'long', cheeks: 0, jowl: 0.5, rest: 'kind', eyes: 'gentle', eyeSize: 0.94, brows: 'thick', browSize: 1, browY: 0.1, nose: 'hook', noseSize: 0.7, mouth: 'small', lashes: 0.2, blush: 0.44, creases: 0.5, brow: '#c2b8ba', stache: { color: '#ece4e0' } }, // prettier-ignore
       hair: { style: 'crew', color: '#cfc6c8', color2: '#f4eeea' },
@@ -123,7 +123,7 @@ export const HERO = {
   hand: 'right',
   moves: 'dancer',
   spot: 'hero',
-  rival: { cord: 'chain', skill: 0.5, style: 'charger', shout: 'p02', ripper: rip('anatolia-hero', 'Yaren', 'horse hook feather wheel', ['#8a4a34', '#fff1d6', '#f2b03d'], 'swirl', 'bolt', 90), says: { hi: ['Straight at you! Ready?', 'She only runs forward!'], won: ['Nobody outruns Yaren!'], lost: ['What a ride! Again soon?'] } }, // prettier-ignore
+  rival: { cord: 'chain', skill: 0.52, style: 'charger', shout: 'p02', ripper: rip('anatolia-hero', 'Yaren', 'horse hook feather wheel', ['#8a4a34', '#fff1d6', '#f2b03d'], 'swirl', 'bolt', 90), says: { hi: ['Straight at you! Ready?', 'She only runs forward!'], won: ['Nobody outruns Yaren!'], lost: ['What a ride! Again soon?'] } }, // prettier-ignore
   look: {
     face: { shape: 'heart', cheeks: 0.3, rest: 'grin', eyes: 'tall', eyeSize: 1, brows: 'thick', browSize: 0.92, nose: 'straight', noseSize: 0.3, mouth: 'wide', lashes: 1, blush: 0.55, brow: '#3a2420', freckles: 1 }, // prettier-ignore
     hair: { style: 'braid', color: '#5f3426', color2: '#a05f3e', tie: '#f2b03d' },

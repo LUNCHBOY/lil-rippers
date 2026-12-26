@@ -77,7 +77,7 @@ export const LOCALS = [
     hand: 'left',
     moves: 'eager',
     spot: 'castle',
-    rival: { cord: 'string', skill: 0.12, style: 'rusher', shout: 'p07', ripper: rip('malibu-1', 'Bucket', 'crab saw washer flat', ['#f2552c', '#ffd23e', '#fff1d6'], 'halves', 'star'), says: { hi: ['Mind the moat!', 'Quick, before the wave!'], won: ['Ha! Castle wins!'], lost: ['Whoa. Teach me that?'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.16, style: 'rusher', shout: 'p07', ripper: rip('malibu-1', 'Bucket', 'crab saw washer flat', ['#f2552c', '#ffd23e', '#fff1d6'], 'halves', 'star'), says: { hi: ['Mind the moat!', 'Quick, before the wave!'], won: ['Ha! Castle wins!'], lost: ['Whoa. Teach me that?'] } }, // prettier-ignore
     look: {
       face: { shape: 'round', cheeks: 0.8, chub: 0.3, rest: 'grin', eyes: 'round', eyeSize: 1, gap: 1.05, brows: 'soft', browSize: 0.9, nose: 'child', mouth: 'wide', lashes: 0.6, blush: 0.6, brow: '#7a4a34', freckles: 1 }, // prettier-ignore
       hair: { style: 'chop', color: '#a85c34', color2: '#d98f55' },
@@ -100,7 +100,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'careful',
     spot: 'pools',
-    rival: { cord: 'zip', skill: 0.16, style: 'mirror', shout: 'p03', ripper: rip('malibu-2', 'Limpet', 'octopus trio washer marble', ['#6b4fb0', '#59c2b4', '#fff1d6'], 'dots', 'eye', 10), says: { hi: ['Shh. The crab is watching.', 'One round, then low tide.'], won: ['I am writing that down.'], lost: ['Remarkable! Again?'] } }, // prettier-ignore
+    rival: { cord: 'zip', skill: 0.23, style: 'mirror', shout: 'p03', ripper: rip('malibu-2', 'Limpet', 'octopus trio washer marble', ['#6b4fb0', '#59c2b4', '#fff1d6'], 'dots', 'eye', 10), says: { hi: ['Shh. The crab is watching.', 'One round, then low tide.'], won: ['I am writing that down.'], lost: ['Remarkable! Again?'] } }, // prettier-ignore
     look: {
       face: { shape: 'long', jaw: 0.1, rest: 'easy', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 0.95, nose: 'straight', noseSize: 0.4, mouth: 'small', lashes: 0.5, blush: 0.4, brow: '#2a1c22', glasses: { shape: 'round', color: '#2f9fa0' } }, // prettier-ignore
       hair: { style: 'mop', color: '#2f2028', color2: '#5a4048' },
@@ -115,7 +115,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'steady',
     spot: 'boats',
-    rival: { cord: 'chain', skill: 0.23, style: 'waiter', shout: 'p09', ripper: rip('malibu-3', 'Number Nine', 'puffer hook gyro cone', ['#2f6f9f', '#ffd23e', '#fff1d6'], 'checks', 'bolt', 25), says: { hi: ['Hop on. Hold tight.', 'Glue has to dry anyway.'], won: ['Right on time.'], lost: ['Well, I missed that stop!'] } }, // prettier-ignore
+    rival: { cord: 'chain', skill: 0.29, style: 'waiter', shout: 'p09', ripper: rip('malibu-3', 'Number Nine', 'puffer hook gyro cone', ['#2f6f9f', '#ffd23e', '#fff1d6'], 'checks', 'bolt', 25), says: { hi: ['Hop on. Hold tight.', 'Glue has to dry anyway.'], won: ['Right on time.'], lost: ['Well, I missed that stop!'] } }, // prettier-ignore
     look: {
       face: { shape: 'soft', cheeks: 0.6, chub: 0.5, jowl: 0.6, rest: 'warm', eyes: 'gentle', eyeSize: 0.95, brows: 'arch', browSize: 0.9, browY: 0.2, nose: 'broad', noseSize: 0.4, mouth: 'full', lashes: 0.6, blush: 0.5, creases: 0.45, brow: '#6f6470' }, // prettier-ignore
       hair: { style: 'crew', color: '#cfc6d0', color2: '#ffffff' },
@@ -130,7 +130,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'steady',
     spot: 'tower-foot',
-    rival: { cord: 'string', skill: 0.35, style: 'waiter', shout: 'p06', ripper: rip('malibu-4', 'Buoy', 'gull ring halo flat', ['#e8452c', '#fff1d6', '#2f8fa0'], 'halves', 'heart', 40), says: { hi: ['Flag is yellow. We can play.', 'I can see you from up there.'], won: ['Nobody got hurt. Good.'], lost: ['Strong! Drink some water.'] } }, // prettier-ignore
+    rival: { cord: 'string', skill: 0.36, style: 'waiter', shout: 'p06', ripper: rip('malibu-4', 'Buoy', 'gull ring halo flat', ['#e8452c', '#fff1d6', '#2f8fa0'], 'halves', 'heart', 40), says: { hi: ['Flag is yellow. We can play.', 'I can see you from up there.'], won: ['Nobody got hurt. Good.'], lost: ['Strong! Drink some water.'] } }, // prettier-ignore
     look: {
       face: { shape: 'square', cheeks: 0.3, jaw: 0.3, rest: 'warm', eyes: 'almond', eyeSize: 0.98, brows: 'thick', browSize: 1, nose: 'broad', noseSize: 0.5, mouth: 'full', lashes: 0.5, blush: 0.42, brow: '#231820', beard: { style: 'short', color: '#2b2026', amount: 0.45 } }, // prettier-ignore
       hair: { style: 'comb', color: '#2a1e26', color2: '#574352' },
@@ -146,7 +146,7 @@ export const LOCALS = [
     hand: 'left',
     moves: 'flowing',
     spot: 'hut-cook',
-    rival: { cord: 'chain', skill: 0.46, style: 'dancer', shout: 'p10', ripper: rip('malibu-5', 'Lunch Rush', 'puffer wing halo marble', ['#e8447a', '#ffb03e', '#fff1d6'], 'swirl', 'star', 55), says: { hi: ['Order first, then battle.', 'I have four minutes.'], won: ['Next, please!'], lost: ['That one is on the house!'] } }, // prettier-ignore
+    rival: { cord: 'chain', skill: 0.42, style: 'dancer', shout: 'p10', ripper: rip('malibu-5', 'Lunch Rush', 'puffer wing halo marble', ['#e8447a', '#ffb03e', '#fff1d6'], 'swirl', 'star', 55), says: { hi: ['Order first, then battle.', 'I have four minutes.'], won: ['Next, please!'], lost: ['That one is on the house!'] } }, // prettier-ignore
     look: {
       face: { shape: 'heart', cheeks: 0.8, chub: 0.5, jowl: 0.3, rest: 'grin', eyes: 'bean', eyeSize: 1, brows: 'arch', browSize: 1, nose: 'soft', noseSize: 0.5, mouth: 'wide', lashes: 0.9, blush: 0.6, creases: 0.35, brow: '#3a2228' }, // prettier-ignore
       hair: { style: 'bun', color: '#4a2f34', color2: '#8a6a70', tie: '#ffc93f' },
@@ -162,7 +162,7 @@ export const HERO = {
   hand: 'right',
   moves: 'dancer',
   spot: 'hero',
-  rival: { cord: 'zip', skill: 0.46, style: 'wall', shout: 'p02', ripper: rip('malibu-hero', 'Long Way Out', 'pelican wing halo marble', ['#2f7fb8', '#ffb03e', '#fff1d6'], 'rays', 'star', 90), says: { hi: ['I float. You come to me.', 'I saw it all. I block.'], won: ['Breathe out. Then again.'], lost: ['Ha! Since spring! Finally!'] } }, // prettier-ignore
+  rival: { cord: 'zip', skill: 0.4, style: 'wall', shout: 'p02', ripper: rip('malibu-hero', 'Long Way Out', 'pelican wing halo marble', ['#2f7fb8', '#ffb03e', '#fff1d6'], 'rays', 'star', 90), says: { hi: ['I float. You come to me.', 'I saw it all. I block.'], won: ['Breathe out. Then again.'], lost: ['Ha! Since spring! Finally!'] } }, // prettier-ignore
   look: {
     face: { shape: 'oval', cheeks: 0.3, jowl: 0.2, rest: 'grin', eyes: 'tall', eyeSize: 0.96, brows: 'soft', browSize: 1, browY: 0.15, nose: 'straight', noseSize: 0.4, mouth: 'wide', lashes: 0.7, blush: 0.5, creases: 0.45, freckles: 1, brow: '#8f8790' }, // prettier-ignore
     hair: { style: 'gust', color: '#d5ced6', color2: '#ffffff' },
