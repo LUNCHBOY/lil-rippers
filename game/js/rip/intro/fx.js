@@ -13,7 +13,7 @@ const CREAM = '#fff1d6',
   TAU = PI * 2;
 export const BEAT = B;
 /** when something hits something, in seconds of its shot */
-const HITS = { mexclash: [B, 3 * B], clash1: [0.3], clash2: [0.3], clash3: [0.3], clash4: [0.3] };
+const HITS = { fight1: 0.485, block: 0.485, dash: 0.25, out: 0.27 };
 /** when the name of the game comes */
 export const TITLE = { roof: 4 * B, all: 4 * B };
 /** a leap, a slide, a ride: where the lines of speed run to, and none where one just stands and looks */
@@ -56,21 +56,6 @@ export function paint(x, k, t, o = {}) {
       x.fill();
       x.globalAlpha = 1;
     },
-    star = (cx, cy, R) => {
-      for (const [m, c] of [
-        [1.25, BUTTER],
-        [1, CREAM],
-      ]) {
-        x.fillStyle = c;
-        x.beginPath();
-        for (let i = 0; i < 30; i++) {
-          const q = R * m * (i % 2 ? 0.42 : ran(0.8, 1.35)),
-            a = (i * PI) / 15;
-          x.lineTo(cx + q * cos(a), cy + q * sin(a));
-        }
-        x.fill();
-      }
-    },
     fill = (colour, a) => {
       if (a <= 0) return;
       x.globalAlpha = min(1, a);
@@ -97,13 +82,13 @@ export function paint(x, k, t, o = {}) {
     else rays(640, 330, CREAM, 0.42, 30, 560, 0.03), flash(0.7, 2.6, TITLE.roof);
   } else if (BURST.test(k)) rays(640, 360, CREAM, 0.26, 30, 560, 0.02), flash(0.36, 3.6);
   else if (HITS[k]) {
-    const at = HITS[k].findLast((q) => t >= q),
-      u = at === undefined ? -1 : t - at,
-      [cx, cy] = [625, 330];
-    if (u < 0) streaks(0.66, 30, 0);
-    else if (u < 0.2) rays(cx, cy, BUTTER, 0.85, 26, 120, 0.05), star(cx, cy, 330 * (1.15 - u * 2)), flash(0.32, 3, at);
-    else if (u < 0.75) rays(cx, cy, CREAM, 0.5 - u * 0.3, 40, 430, 0.03), star(cx, cy, 95 - 90 * (u - 0.2) + 20 * (s % 2));
-    else streaks(0.4, 18, 0);
+    // the hit itself is in the battle. Here only the picture jumps with it
+    const u = t - HITS[k];
+    if (u >= 0 && u < 0.32) rays(640, 360, CREAM, 0.55 * (1 - u / 0.32), 34, 560, 0.026), flash(0.42, 3.4, HITS[k]);
+  } else if (k === 'sig') {
+    if (t < 0.12) fill(INK, 0.6 - t * 3);
+    rays(640, 330, t % 0.17 < 0.085 ? BUTTER : CREAM, 0.42, 36, 520, 0.034);
+    flash(0.6, 3, 0.1);
   } else if (k === 'loss') {
     x.strokeStyle = '#dfeaff';
     for (let i = 0; i < 190; i++) {
@@ -122,10 +107,9 @@ export function paint(x, k, t, o = {}) {
     if (t > 6 * B) rays(560, 330, CREAM, 0.34, 32, 480, 0.024);
     flash(0.25, 1.6, 6 * B);
   } else if (LOOK.test(k)) flash(0.36, 3.6);
-  else if (k === 'row') flash(0.5, 4);
   else if (k === 'rip') {
-    if (t < B) rays(520, 420, INK, 0.3 * min(1, t / B), 30, 520, 0.03);
-    else rays(700, 300, CREAM, 0.6, 40, 400, 0.03), flash(0.75, 4, B);
+    if (t < B) rays(640, 380, INK, 0.3 * min(1, t / B), 30, 560, 0.03);
+    else t < 1.6 * B && rays(700, 380, CREAM, 0.5, 36, 560, 0.028), flash(0.6, 4, B);
   } else if (k === 'face') streaks(0.24, 14, -0.1), flash(0.5, 4);
   else if (k === 'all') {
     const q = dice(55441);

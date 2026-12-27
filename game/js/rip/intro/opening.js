@@ -17,12 +17,13 @@ import { calm } from '../ui/shell.js';
 import { creature, save } from '../ui/deps.js';
 import { fetchFilm, film } from './film.js';
 import { poses } from './poses.js';
+import { Duel } from './duel.js';
 import { paint, BEAT, TITLE } from './fx.js';
 
 /** the song was written for this film, bar by bar: the rain, the breath before the cord and the last chord are in it already */
 const SONG = { file: 'opening', loud: 0.64 };
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
-const ALONE = /^(nose|alleyrun|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|slide|loss|sun|friends|rip|face)$/,
+const ALONE = /^(nose|alleyrun|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|slide|loss|sun|friends|face)$/,
   /** nothing under your feet at all, and something that carries you along */
   AIR = /^balloon$/,
   /** starts in the air and comes down on something: the floor is where it ends */
@@ -47,19 +48,21 @@ const SOUNDS = {
   alleyjump: [[0, 'whoosh', 0.6, 1.1]], mexbus: [[0, 'whoosh', 0.6, 1.2]], surf: [[0, 'splash', 0.7, 1]], orca: [[0, 'splash', 0.8, 0.85]], balloon: [[0, 'whoosh', 0.6, 0.9]],
   sphinx: [[0, 'swipe', 0.4, 1]], toe: [[0, 'whoosh', 0.5, 0.75]], giraffe: [[0, 'pop', 0.6, 1]], slide: [[0, 'swipe', 0.6, 0.8]], friends: [[2.5 * BEAT, 'sparkle', 0.6, 1]],
   riv: [[0, 'slam2', 0.6, 1], [BEAT, 'slam2', 0.6, 1.08], [2 * BEAT, 'slam2', 0.7, 1.16]],
-  mexclash: [[0, 'rush', 0.5, 1], ...at(BEAT, BANG), ...at(3 * BEAT, BANG)],
+pull1: [[0.485, 'rip', 0.9, 1], [0.485, 'whoosh', 0.5, 1]], fight1: [[0, 'steel', 0.3, 1.2], ...at(BEAT, BANG), [0.72, 'rush', 0.7, 0.9]],
   loss: [[0, 'water', 0.5, 1]], sun: [[4 * BEAT, 'sparkle', 0.5, 1], [6 * BEAT, 'whoosh', 0.5, 1.1]],
-  rip: [[BEAT, 'rip', 0.9, 1], [BEAT, 'blast', 0.6, 1]],
-  clash1: at(0.3, BANG), clash2: at(0.3, BANG), clash4: at(0.3, BANG), clash3: at(0.3, BANG),
+rip: [[BEAT, 'rip', 0.9, 1], [BEAT, 'blast', 0.6, 1]],
+  land: [[0.1, 'slam2', 0.5, 1.1], [0.5, 'steel', 0.6, 1]], block: [[0, 'steel', 0.25, 1.2], ...at(0.485, BANG)], dash: [[0, 'rush', 0.5, 1.1], ...at(0.25, BANG)],
+  sig: [[0, 'whoosh', 0.7, 0.9], [0.3, 'blast', 0.6, 1]], out: [[0, 'rush', 0.4, 1], ...at(0.27, BANG), [0.55, 'fans', 0.6, 1]],
   all: [[0, 'fans', 0.6, 1], [TITLE.all, 'slam', 0.9, 1], [TITLE.all, 'shine', 0.5, 1]],
 };
 
 const cut = /* glsl */ `
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tV; uniform highp sampler2D tD; uniform vec4 uBox; uniform vec2 uCut; uniform vec3 uBars;
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D tA,tV; uniform highp sampler2D tD,tO; uniform float uDuel; uniform vec4 uBox; uniform vec2 uCut; uniform vec3 uBars;
 void main(){
   vec2 p=(v-uBox.xy)/uBox.zw; if(p.x<0.||p.y<0.||p.x>1.||p.y>1.){ o=vec4(uBars,dot(uBars,vec3(.30,.55,.15))); return; }
   vec3 film=texture(tV,(p-.5)*uCut+.5).rgb; vec2 e=.5/vec2(textureSize(tD,0)); float k=0.; // somebody stands there, or nobody does
-  for(int i=0;i<4;i++) k+=step(texture(tD,v+e*vec2(i<2?-1.:1.,i%2==0?-1.:1.)).r,.99999)*.25;
+  // and the rim of the bowl in front of a top belongs to the film
+  for(int i=0;i<4;i++){ vec2 q=v+e*vec2(i<2?-1.:1.,i%2==0?-1.:1.); float d=texture(tD,q).r; k+=step(d,.99999)*(uDuel>0.?step(d,texture(tO,q).r):1.)*.25; }
   vec3 c=mix(film,texture(tA,v).rgb,k); o=vec4(c,dot(c,vec3(.30,.55,.15))+.12*(c.r-c.b)); }`;
 
 export default (app) => {
@@ -77,6 +80,7 @@ export default (app) => {
     tex,
     mat,
     mixed,
+    duel = null, // the two tops of a battle, and you with the cord in your hand
     two = [], // you, twice: while one is in the picture the other gets ready for the next shot
     shot = -1,
     frame = -1,
@@ -127,6 +131,9 @@ export default (app) => {
     if (mixed.width !== R.W || mixed.height !== R.H) mixed.setSize(R.W, R.H);
     mat.uniforms.tA.value = R.last.texture;
     mat.uniforms.tD.value = R.rt.depthTexture;
+    const fight = duel?.root.visible;
+    mat.uniforms.uDuel.value = fight ? 1 : 0;
+    if (fight) mat.uniforms.tO.value = duel.before(r, app.cam, R.W, R.H);
     q.material = mat;
     r.setRenderTarget(mixed);
     r.render(R.fsScene, R.fsCam);
@@ -167,6 +174,7 @@ export default (app) => {
       const wide = new THREE.Box3().setFromObject(c.root).getSize(V).x / c.root.scale.x;
       two.push({ p, c, slim: Math.min(1, WIDEST / wide), for: -1, left: 0 });
     }
+    duel = new Duel(app, who, rip);
   }
   /** the whole body leans over about its feet. Its bones are in the world already, so the turn goes round that point */
   function lean({ root, s }, over, side) {
@@ -212,7 +220,6 @@ export default (app) => {
       c.root.position.fromArray(m);
       c.root.quaternion.fromArray(m, 3);
       c.root.scale.setScalar(m[7] * q.slim);
-      if (s.k === 'rip') c.root.position.x += (1 - q.slim) * 1.6;
       c.update(dt);
     }
   }
@@ -229,16 +236,20 @@ export default (app) => {
     for (; q.left > 0 && most-- > 0; q.left--) put(q, s, 0, 1 / 30);
     q.p.root.visible = q.c.root.visible = false;
   };
-  const mine = (n) => tracks.shots.findIndex((s, i) => i >= n && s.c);
+  const mine = (n) => tracks.shots.findIndex((s, i) => i >= n && s.c && !s.duel);
   function begin(n) {
     shot = n;
     const s = tracks.shots[n];
     for (const q of two) q.p.root.visible = q.c.root.visible = false;
-    if (s.c) {
+    duel.root.visible = !!s.duel;
+    if (s.duel) duel.begin(s);
+    if (s.c && !s.duel) {
       let q = two.find((o) => o.for === n);
       if (!q) ready((q = two[0]), n);
       settle(q, 99);
       Object.assign(PACE, s.pace);
+    }
+    if (s.c) {
       light(tracks.lights[s.light]);
       app.scene.background = new THREE.Color(s.avg).convertSRGBToLinear(); // what the finest edges of you fade into
     }
@@ -270,7 +281,7 @@ export default (app) => {
     cam.quaternion.fromArray(c, 3);
     const half = Math.tan((c[7] * Math.PI) / 360) * Math.min(1, WIDE / a) * (h / H);
     R.setLens((Math.atan(half) * 360) / Math.PI, 0);
-    const o = s.h ? q.p.s : q.c.root.position;
+    const o = !q ? duel.root.position : s.h ? q.p.s : q.c.root.position;
     app.focus.position.set(o.x, o.y + 0.3, o.z);
   }
 
@@ -355,7 +366,7 @@ export default (app) => {
   const self = {
     /** tests: { film, frame } of now */
     get now() {
-      return { shot: tracks?.shots[shot]?.k, frame, tracks, vid, box, song, two };
+      return { shot: tracks?.shots[shot]?.k, frame, tracks, vid, box, song, two, duel };
     },
     async enter(o = {}) {
       next = o.next || 'home';
@@ -372,7 +383,7 @@ export default (app) => {
       tex = new THREE.Texture();
       tex.minFilter = tex.magFilter = THREE.LinearFilter;
       tex.generateMipmaps = false;
-      mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fsv, fragmentShader: cut, depthTest: false, depthWrite: false, uniforms: { tA: f(null), tV: f(tex), tD: f(null), uBox: f(new THREE.Vector4(0, 0, 1, 1)), uCut: f(new THREE.Vector2(1, 1)), uBars: f(new THREE.Vector3(0.043, 0.039, 0.133)) } }); // prettier-ignore
+      mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fsv, fragmentShader: cut, depthTest: false, depthWrite: false, uniforms: { tA: f(null), tV: f(tex), tD: f(null), tO: f(null), uDuel: f(0), uBox: f(new THREE.Vector4(0, 0, 1, 1)), uCut: f(new THREE.Vector2(1, 1)), uBars: f(new THREE.Vector3(0.043, 0.039, 0.133)) } }); // prettier-ignore
       mixed = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // prettier-ignore
       // the house is put away until this is over
       was = { expo: R.u.uExpo.value, room: ROOM.map((k) => L[k].value.toArray()), pace: { ...PACE }, near: app.cam.near };
@@ -404,6 +415,18 @@ export default (app) => {
       tex.image = v;
       vid = v;
       fit();
+      // both tops and the cord are painted once while nobody sees it, so that no battle waits for their paint
+      const first = tracks.shots.filter((s, i, l) => s.duel && !l[i - 1]?.duel);
+      for (const s of first) {
+        duel.begin(s);
+        // right before the camera, or it would not be painted at all
+        app.cam.getWorldDirection(V);
+        duel.root.position.copy(app.cam.position).addScaledVector(V, 4);
+        duel.root.position.y -= 0.8;
+        duel.root.visible = true;
+        app.R.render(1e-4, app.focus);
+        duel.root.visible = false;
+      }
       ready(two[0], 0);
       settle(two[0], 99);
       const draw = R.render;
@@ -452,7 +475,7 @@ export default (app) => {
       const s = tracks.shots[n],
         i = Math.min(f - s.at, s.n - 1),
         t = i / tracks.fps,
-        q = s.c && two.find((o) => o.for === n);
+        q = s.c && !s.duel && two.find((o) => o.for === n);
       if (q) {
         put(q, s, i, gap / tracks.fps);
         q.p.root.visible = !!s.h;
@@ -460,6 +483,7 @@ export default (app) => {
         if (t > { sun: 6 * BEAT, home: 0.6 }[s.k]) q.p.look = null;
         aim(s, i, q);
       }
+      if (s.duel) duel.put(i), aim(s, i);
       for (const o of two) if (o.for > n && o.left > 0) settle(o, 3);
       // colour goes out of the world with a defeat, and comes back
       const grey = s.k === 'loss' ? 1 : s.k === 'sun' ? Math.max(0, 1 - t / (3.6 * BEAT)) : 0;
@@ -495,6 +519,7 @@ export default (app) => {
       if (A) delete A.music.mix;
       two.forEach(({ p, c }) => (p.root.removeFromParent(), p.dispose(), c.dispose ? c.dispose() : c.root.removeFromParent()));
       two = [];
+      duel?.dispose();
       tex?.dispose();
       mat?.dispose();
       mixed?.dispose();
