@@ -1,4 +1,5 @@
-// The colours of the mountain, and its light: late summer, an hour after sunrise. The sun stands over the camp and shines full on the great wall.
+// The colours of the mountain, and its light: a clear evening late in the summer. The sun goes down over the valley, in the
+// south-west: it lies pink on the snow and warm on every edge that looks that way, and what is out of it goes violet.
 export const C = {
   /** limestone: grey with a little warmth in it, never sand */
   rock: { talus: '#8b888a', low: '#96949a', mid: '#b0adac', warm: '#bdae9f', top: '#cac7c2', line: '#66627a', lip: '#dcd9d0', edge: '#e9e5dc', rust: '#a8795f', stain: '#7b7990' },
@@ -18,32 +19,37 @@ export const C = {
   /** whitewash of many summers */
   wash: ['#fbf8f6', '#e9e2e4'],
   bank: '#94694e',
-  snow: ['#f6f3f6', '#e4dfef', '#cfd1ee'],
-  snowCut: '#c3c4e6',
+  /** what the evening does to it: a wash of pink, rose where it is trodden or turns away */
+  snow: ['#fff3f1', '#ffe2e6', '#f7cadd'],
+  snowCut: '#d9a3cf',
   bed: ['#8d8474', '#a5967c'],
 }; // prettier-ignore
 export const SKY = {
-  sun: [72, 30],
+  sun: [-40, 16],
   bands: [
-    [-4, '#e9c9b4'],
-    [2, '#ffdcae'],
-    [9, '#ffe9c6'],
-    [17, '#dfe6dc'],
-    [27, '#a5d3e0'],
-    [42, '#5fb0d6'],
-    [90, '#2f7fbe'],
+    [-4, '#ff9a6a'],
+    [2, '#ffb070'],
+    [8, '#ffc48c'],
+    [15, '#ffa595'],
+    [25, '#ea90b4'],
+    [38, '#ae84c8'],
+    [58, '#7274c4'],
+    [90, '#4a5aa6'],
   ],
-  disc: '#fffbe6',
-  glow: '#ffe3a0',
+  disc: '#fff6cf',
+  glow: '#ffd482',
+  halo: 46,
   round: true,
-  clouds: { n: 7, low: 8, high: 26, size: 0.9, seed: 5, clear: 30, lit: '#fff8ec', mid: '#fbe2d8', shade: '#cdbfe0', deep: '#9fb0d8' },
-  lit: '#fff2dc',
-  shade: '#e6e6ff',
-  hazeNear: '#4a4468',
-  hazeFar: '#b8bfe0',
-  hazeSun: '#ffdcc0',
-  haze: 0.7,
-  depth: 0.74,
+  clouds: { n: 8, low: 8, high: 26, size: 0.9, seed: 5, clear: 26, lit: '#ffdcb4', mid: '#ffa9a4', shade: '#c78ac2', deep: '#957cc2' },
+  lit: '#ffe6d4',
+  shade: '#f2dcf4',
+  hazeNear: '#4e3c68',
+  hazeFar: '#cfa2ca',
+  hazeSun: '#ffb890',
+  haze: 0.75,
+  snowlight: 0.28, // the bright sky comes back up from the ground
+  snowTint: '#ecc0d4',
+  depth: 0.62,
   hue: 0.5,
   rich: 0.6,
 }; // prettier-ignore

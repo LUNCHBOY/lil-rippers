@@ -133,7 +133,7 @@ export function life(L) {
   goat(on(-24.2, 9.4), 1.7, 1.02);
   goat(on(-17.5, -6.4), 1.9, 1.1); // in the middle of the great wall, and quite content
   goat(on(-19.0, 5.4), 1.4, 1.0, { look: 0.6 });
-  L.touch('goat', 'Say good morning', [-6.6, H[6] + 0.8, -28.0], 1.7, () => ((host.happy = 3), L.play('bell', [-7, H[6] + 1, -28.6], 9, 0.5))); // prettier-ignore
+  L.touch('goat', 'Say good evening', [-6.6, H[6] + 0.8, -28.0], 1.7, () => ((host.happy = 3), L.play('bell', [-7, H[6] + 1, -28.6], 9, 0.5))); // prettier-ignore
   // the kid goes from ledge to ledge and back, and thinks about it in between
   const kid = goat(on(-8.4, -23.4), 0, 0.56),
     P = [[-8.4, -23.4], [-6.0, -21.9], [-9.8, -20.6]].map(([x, z]) => on(x, z)); // prettier-ignore
@@ -181,7 +181,7 @@ export function life(L) {
     puff.visible = hot > 0;
     if (hot) puff.scale.setScalar(min(1, (2.4 - hot) * 3) * min(1, hot * 1.2)), (puff.position.y = 0.95 + (2.4 - hot) * 0.14); // prettier-ignore
   });
-  // a bell beside the ranger's tent: breakfast, or somebody has been to the top
+  // a bell beside the ranger's tent: supper, or somebody has been to the top
   const bellAt = [27.0, 1.95, 14.9],
     bell = L.put((q) => { q.lathe([0, -0.2, 0], [[0.11, 0], [0.08, 0.07], [0.055, 0.16], [0, 0.2]], { m: 'metal', c: '#e2b04a', s: null, seg: 12 }); q.ball([0, -0.21, 0], 0.028, { m: 'metal', c: '#c98a34', s: null, seg: 7, rings: 5 }); }, bellAt), // prettier-ignore
     bs = { a: 0, v: 0 };

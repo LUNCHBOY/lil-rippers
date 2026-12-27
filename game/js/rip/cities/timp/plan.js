@@ -37,7 +37,7 @@ const R0 = Math.PI / 180,
     return { x: at[0] + right * c + out * s, y: at[1], z: at[2] - right * s + out * c, yaw: rot * R0 + turn };
   };
 export { before };
-/** you come out from under the trees: the fire before you, behind it the wall in the sun, and on its top something that glitters */
+/** you come out from under the trees: the fire before you, behind it the wall with the evening over it, and on its top something that glitters */
 export const SPAWN = { x: 40.4, y: Y0, z: 10.6, yaw: -2.16 };
 export const DOORS = {
   leave: { ...before('board', 0, 0.1), r: 1.4, name: 'Map', go: ['tour', {}] },

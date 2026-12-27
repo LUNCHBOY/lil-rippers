@@ -143,8 +143,10 @@ export default (app) => {
       return p;
     });
     // who has whom beside them
-    const row = [...s.crowd].sort((a, b) => a.a.pos.z - b.a.pos.z);
-    row.forEach((w, i) => (w.next = row[i % 2 ? i - 1 : i + 1] || null));
+    for (const back of [false, true]) {
+      const row = s.crowd.filter((w) => w.back === back).sort((a, b) => a.a.pos.z - b.a.pos.z);
+      row.forEach((w, i) => (w.next = row[i % 2 ? i - 1 : i + 1] || null));
+    }
     // the creatures are ready long before one of them has a reason to jump out
     s.pets = seats.map((q) => {
       const c = creature(app.R, q.ripper.core, { paint: q.ripper.paint });
@@ -201,6 +203,17 @@ export default (app) => {
       .forEach((person, i) => {
         const tall = heightOf(person);
         out.push({ person, x: side * (BOWL.r + spot[i][0]), z: spot[i][1], crouch: tall < 1.2 ? 0 : 1 + (i % 2), colour: '#f0b23e', odd: i % 2 }); // prettier-ignore
+      });
+    // o.behind: who stands in a second row, where there is room for one. The tallest in the middle, the small ones at its ends, where nobody is in front of them
+    const front = out.map((q) => q.person.id);
+    (o.behind || [])
+      .map(whole)
+      .filter((p) => !busy.includes(p.id) && !front.includes(p.id))
+      .slice(0, innerWidth < 900 ? 4 : 8)
+      .sort((a, b) => heightOf(b) - heightOf(a))
+      .forEach((person, i) => {
+        const k = (i % 2 ? -1 : 1) * Math.ceil(i / 2); // 0 -1 1 -2 2 ..
+        out.push({ person, x: side * (BOWL.r + 1.55 + 0.32 * (i % 2) - 0.09 * k * k), z: k * 0.74 + 0.2, crouch: 0, colour: '#f0b23e', odd: i % 2, back: true }); // prettier-ignore
       });
     return out;
   }
@@ -444,7 +457,7 @@ export default (app) => {
     l.sorry();
     // the two who were nearest run round to the winner, the other two fall into each other's arms:
     // one on each side of them as we will see it, a step behind
-    const near = [...s.crowd].sort((a, b) => Math.abs(a.a.pos.z - z) - Math.abs(b.a.pos.z - z)),
+    const near = s.crowd.filter((w) => !w.back).sort((a, b) => Math.abs(a.a.pos.z - z) - Math.abs(b.a.pos.z - z)),
       cs = s.cam.side,
       zs = Math.sign(z);
     d.friends = near.slice(0, 2);

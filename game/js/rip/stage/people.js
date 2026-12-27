@@ -815,6 +815,7 @@ export class Watcher extends Somebody {
     this.likes = o.likes ?? n % 2;
     this.acc = 0;
     this.odd = !!o.odd; // two of them in this picture, two in the next
+    this.back = !!o.back; // in the second row: never one of those who run to the winner
     this.k = { lock: 0, grab: 0, hot: 0, lean: 0, deep: 0 };
     this.hop = -1; // seconds into a jump, or -1
     this.more = 0;

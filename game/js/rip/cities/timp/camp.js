@@ -212,7 +212,7 @@ export function shop(out) {
   crate(out, 2.36, -0.1, 0.55, 0.5, 0.45, { yaw: -0.2 });
   out.lathe([2.36, 0.5, -0.1], [[0.2, 0], [0.23, 0.06], [0.2, 0.12], [0.1, 0.12, '#a86f3c'], [0.1, 0.02]], W('#e0a45e', { seg: 12 })); // a coil of rope
 }
-/** a table with benches, breakfast still on it */
+/** a table with benches, supper still on it */
 export function table(out) {
   for (let i = 0; i < 4; i++) out.box([0, 0.74, -0.33 + i * 0.22], [1.9, 0.05, 0.2], W(tone('#b97a50', i % 2 ? 0.08 : -0.04)));
   for (const s of [-1, 1]) {

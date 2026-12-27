@@ -15,7 +15,7 @@ export default async (R, app) => {
   const place = await city(CITY, { signs: SIGNS, life })(R, app);
   let paint = null;
   for (const m of place.group.children) {
-    // what stands far off is painted with its shade, and the sun shines at the mountain from the front: neither need be drawn again for the shadows
+    // what stands far off is painted with its shade, and nobody is meant to walk in the shade of a whole mountain: neither need be drawn again for the shadows
     if (/\|far$|^near\|(metal|ground)/.test(m.name)) m.castShadow = false;
     if (m.name === 'near|ground') (paint = dress(m)), await ahead(R, m);
   }

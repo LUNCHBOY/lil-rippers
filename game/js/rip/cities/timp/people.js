@@ -1,7 +1,7 @@
-// Who is up on the mountain this morning. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
+// Who is up on the mountain this evening. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best climber here: comes to the bowl when three of them are beaten
-//   RIPLORD  Ruth Haskell, the ranger               FOLK   how they spend the morning, with four more who only camp here
+//   RIPLORD  Ruth Haskell, the ranger               FOLK   how they spend the evening, with four more who only camp here
 const SKIN = { light: '#f5d0b0', sand: '#ecbf98', olive: '#dfae82', warm: '#d49e72', tan: '#c08a60', brown: '#a56f4b', dark: '#80523c' },
   boot = (main, sole = '#f3dfb8') => ({ id: 'boot', colors: { main, sole } }),
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
@@ -37,7 +37,7 @@ export const LOCALS = [
     hand: 'right',
     moves: 'loose',
     spot: 'food-box',
-    rival: { cord: 'zip', skill: 0.29, style: 'dancer', shout: 'p05', ripper: rip('timp-2', 'Backpack', 'tortoise trio brick wheel', ['#f07a3a', '#3f7a72', '#ffe2a0'], 'halves', 'bolt'), says: { hi: ['I slept on a root. Let us go!', 'Careful, it is packed heavy.'], won: ['Even without breakfast!'], lost: ['Ha! I packed the wrong tip.'] } }, // prettier-ignore
+    rival: { cord: 'zip', skill: 0.29, style: 'dancer', shout: 'p05', ripper: rip('timp-2', 'Backpack', 'tortoise trio brick wheel', ['#f07a3a', '#3f7a72', '#ffe2a0'], 'halves', 'bolt'), says: { hi: ['I slept on a root. Let us go!', 'Careful, it is packed heavy.'], won: ['Even without supper!'], lost: ['Ha! I packed the wrong tip.'] } }, // prettier-ignore
     look: {
       face: { shape: 'long', cheeks: 0.3, rest: 'grin', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 0.95, nose: 'broad', noseSize: 0.4, mouth: 'wide', lashes: 0.5, blush: 0.42, brow: '#241820' }, // prettier-ignore
       hair: { style: 'cloud', color: '#2a1c22', color2: '#5a3f3c' },
@@ -149,7 +149,7 @@ export const RIPLORD = {
     ['tent-door', 'keep', 70],
     ['tent-door', 'wave', 6],
   ],
-  early: ['Morning. The top first, then the top.', 'Sign the book up there. I will know.', 'No hurry. The mountain is not going.'],
+  early: ['Evening. The top first, then the top.', 'Sign the book up there. I will know.', 'No hurry. The mountain is not going.'],
   ready: 'I saw your name in the book. Shall we?',
   beaten: 'Five hundred times up, and never saw that.',
   card: { line: 'Five hundred times on the summit' },
@@ -355,7 +355,7 @@ export const FOLK = {
   words: {
     'timp-1': [['It whistles, and then it hides.'], ['I have drawn eleven beetles.']],
     'timp-2': [['Is it always this quiet?'], ['Four lamps. I brought four lamps.']],
-    'timp-3': [['The big Y is the best warm-up.'], ['Up in the dark, down in the sun.']],
+    'timp-3': [['The big Y is the best warm-up.'], ['Up in the sun, down in the dark.']],
     'timp-4': [['Hold still, dear. Not you.'], ['It opens when it opens.']],
     'timp-5': [['Every flat stone, carried up.'], ['The snow stays all summer.']],
     'timp-dot': [['Hot cocoa! It was cold cocoa.'], ['The boulders sell themselves.'], ['Lock the box. The bears can read.']],

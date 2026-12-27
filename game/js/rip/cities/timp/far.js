@@ -31,7 +31,7 @@ const face = (out, Q, o) => {
 /** one side of the back. s: 1 to the east (cirques, snow in the gullies), -1 to the west (down to the valley) */
 function side(out, s, z0, z1, P = CREST.filter(([z]) => z <= z0 && z >= z1)) {
   const
-    air = (c, d) => mix(c, s > 0 ? '#c3bfe0' : '#b7b2dc', min(0.62, 0.1 + d / 330));
+    air = (c, d) => mix(c, s > 0 ? '#cfaad6' : '#d9a6c4', min(0.62, 0.1 + d / 330));
   for (let i = 0; i < P.length - 1; i++) {
     const [[a, ha, xa = X(a)], [b, hb, xb = X(b)]] = [P[i], P[i + 1]],
       n = max(2, Math.round((a - b) / 6)),
@@ -57,7 +57,7 @@ function side(out, s, z0, z1, P = CREST.filter(([z]) => z <= z0 && z >= z1)) {
         let c = tone(C.rock[kind], v * 0.07);
         if (s > 0 && rib < 0.3 && j > 1 && j < 10 && v > -0.55) c = C.snow[j % 2];
         else if (j > 8 || (j > 6 && v > 0.3)) c = tone(j > 9 ? '#8a9a58' : '#a3a466', v * 0.08);
-        if (s < 0) c = mix(c, '#8b7fae', 0.34); // the west side lies in the shade in the morning
+        if (s < 0) c = mix(c, '#f0917c', 0.4); // the west side has the last of the sun on it
         const Q = [A[j], B[j], B[j + 1], A[j + 1]];
         face(out, s > 0 ? Q.reverse() : Q, { m: 'glow', c: tone(air(c, Math.abs(z)), s > 0 ? (rib - 0.5) * 0.16 : (0.5 - rib) * 0.12), s: null }); // prettier-ignore
       }
@@ -107,35 +107,35 @@ export function valley(out) {
   const q = dice(5),
     ring = (x, z, a, b, n = 18, k = 0.08) => Array.from({ length: n }, (_, i) => { const t = (i / n) * 2 * PI; return [x + cos(t) * a * (1 + k * sin(3 * t + x)), z + sin(t) * b * (1 + k * sin(2 * t + z))]; }), // prettier-ignore
     lay = (P, c, y) => floorOn(out, P, c, DEEP + y, { m: 'glow' });
-  lay([[-60, 780], [-60, -780], [-760, -780], [-760, 780]], '#b9bd9c', 0);
-  for (let i = 0; i < 46; i++) lay(ring(-q.in(105, 250), q.in(-230, 230), q.in(8, 22), q.in(8, 24), 5, 0.03), ['#c9c990', '#a5b483', '#d9cd9c', '#93a97e', '#cbb894'][i % 5], 0.1 + (i % 7) * 0.05); // prettier-ignore
-  lay(ring(-330, 40, 92, 150, 30, 0.1), '#a9b99f', 0.5);
-  lay(ring(-330, 40, 86, 143, 30, 0.1), '#8fc6d8', 0.7);
-  lay(ring(-322, 60, 54, 96, 24, 0.12), '#b9e0e4', 0.9);
-  lay(ring(-306, 84, 20, 60, 16, 0.12), '#ffeccb', 1.0); // where the sky lies in it
+  lay([[-60, 780], [-60, -780], [-760, -780], [-760, 780]], '#b59a92', 0);
+  for (let i = 0; i < 46; i++) lay(ring(-q.in(105, 250), q.in(-230, 230), q.in(8, 22), q.in(8, 24), 5, 0.03), ['#cfae88', '#a59484', '#e0b48e', '#95888a', '#cf9e88'][i % 5], 0.1 + (i % 7) * 0.05); // prettier-ignore
+  lay(ring(-330, 40, 92, 150, 30, 0.1), '#a8918f', 0.5);
+  lay(ring(-330, 40, 86, 143, 30, 0.1), '#c98fb4', 0.7);
+  lay(ring(-322, 60, 54, 96, 24, 0.12), '#f7a894', 0.9);
+  lay(ring(-306, 84, 20, 60, 16, 0.12), '#ffe0a0', 1.0); // where the sky lies in it
   // towns: so far down that a house is one light corner
   for (const [x, z, n, a, b] of [[-150, -20, 90, 34, 50], [-176, 92, 60, 26, 30], [-140, -120, 60, 26, 34], [-215, -70, 40, 22, 26]])
     for (let i = 0; i < n; i++) {
-      const t = q() * 2 * PI, l = Math.sqrt(q()), X = x + cos(t) * a * l, Z = z + sin(t) * b * l, w = q.in(0.8, 2.0), h = q.in(0.9, 2.2) * (l < 0.25 ? 2 : 1), c = q.of(['#fff1d6', '#f3d9c0', '#e6b39a', '#dfe3ee', '#d98a6a']), y = DEEP + 0.6; // prettier-ignore
+      const t = q() * 2 * PI, l = Math.sqrt(q()), X = x + cos(t) * a * l, Z = z + sin(t) * b * l, w = q.in(0.8, 2.0), h = q.in(0.9, 2.2) * (l < 0.25 ? 2 : 1), c = q.of(['#ffe9b0', '#ffd08a', '#e6a08a', '#d9b0cc', '#d9806a']), y = DEEP + 0.6; // prettier-ignore
       out.face([[X + w, y, Z + w], [X + w, y, Z - w], [X + w, y + h, Z - w], [X + w, y + h, Z + w]], { m: 'glow', c, s: null, two: 1 });
       out.face([[X + w, y + h, Z + w], [X + w, y + h, Z - w], [X - w, y + h, Z - w], [X - w, y + h, Z + w]], { m: 'glow', c: tone(c, -0.12), s: null, two: 1 }); // prettier-ignore
     }
-  for (const [z, w] of [[18, 1.1], [-64, 0.8]]) lay([[-100, z - w], [-250, z - w - 12], [-250, z + w - 12], [-100, z + w]], '#efe2c6', 0.45);
-  lay([[-168, 230], [-165, 230], [-186, -230], [-189, -230]], '#efe2c6', 0.5);
-  rows(out, [[600, 66, '#bdc6e2', 2], [520, 40, '#a9b6d6', 5], [455, 14, '#a4b5bf', 9]].map(([r, h, c, s]) => [r, h + DEEP * 0.2, c, s]), { a0: PI * 0.34, a1: PI * 1.66, soft: 0.3 }); // prettier-ignore
-  out.face([[-470, DEEP - 2, 800], [-470, DEEP - 2, -800], [-470, -4, -800], [-470, -4, 800]], { m: 'glow', c: '#a9b6cc', s: null, two: 1 });
+  for (const [z, w] of [[18, 1.1], [-64, 0.8]]) lay([[-100, z - w], [-250, z - w - 12], [-250, z + w - 12], [-100, z + w]], '#f3c8a0', 0.45);
+  lay([[-168, 230], [-165, 230], [-186, -230], [-189, -230]], '#f3c8a0', 0.5);
+  rows(out, [[600, 66, '#d79cb8', 2], [520, 40, '#b884b4', 5], [455, 14, '#a07ca6', 9]].map(([r, h, c, s]) => [r, h + DEEP * 0.2, c, s]), { a0: PI * 0.34, a1: PI * 1.66, soft: 0.3 }); // prettier-ignore
+  out.face([[-470, DEEP - 2, 800], [-470, DEEP - 2, -800], [-470, -4, -800], [-470, -4, 800]], { m: 'glow', c: '#b884b4', s: null, two: 1 });
 }
 /** the woods in the east: rows of ridges, gold where the aspens stand */
 export function woods(out) {
   // the ground they stand on: it begins where the camp ends, goes down a little and on
   const b = dice(12), M = { m: 'glow', s: null }, E = 47.2, low = -3; // prettier-ignore
-  for (let z = -72; z < 60; z += 6) for (const [x0, y0, x1, y1, c] of [[E - 0.3, -0.02, E + 4, -0.8, '#a39a52'], [E + 4, -0.8, E + 12, low, '#8d9450']]) out.face([[x0, y0, z], [x0, y0, z + 6], [x1, y1, z + 6], [x1, y1, z]], { ...M, c: tone(c, 0.08 * sin(z * 1.7 + x0)) }); // prettier-ignore
+  for (let z = -72; z < 60; z += 6) for (const [x0, y0, x1, y1, c] of [[E - 0.3, -0.02, E + 4, -0.8, '#a88a50'], [E + 4, -0.8, E + 12, low, '#8c7f56']]) out.face([[x0, y0, z], [x0, y0, z + 6], [x1, y1, z + 6], [x1, y1, z]], { ...M, c: tone(c, 0.08 * sin(z * 1.7 + x0)) }); // prettier-ignore
   out.face([[E, -0.7, -9], [E, -0.7, -3], [E, 0.02, -3], [E, 0.02, -9]], { ...M, c: '#5a4a52', two: 1 }); // where the creek goes in under the trees
-  floorOn(out, [[E + 12, 780], [440, 780], [440, -780], [E + 12, -780]], '#7f8f4e', low, { m: 'glow' });
-  floorOn(out, [[440, 1300], [1400, 1300], [1400, -1300], [440, -1300]], '#b3c0dc', low, { m: 'glow' }); // behind the last hills it goes on, as blue as they are
-  for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 780], [E + 12, 780], [E + 12, 32], [-10, 32]] : [[-10, -59], [E + 12, -59], [E + 12, -780], [-10, -780]], '#7f8f4e', low, { m: 'glow' }); // prettier-ignore
+  floorOn(out, [[E + 12, 780], [440, 780], [440, -780], [E + 12, -780]], '#7e7a58', low, { m: 'glow' });
+  floorOn(out, [[440, 1300], [1400, 1300], [1400, -1300], [440, -1300]], '#b494c4', low, { m: 'glow' }); // behind the last hills it goes on, as blue as they are
+  for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 780], [E + 12, 780], [E + 12, 32], [-10, 32]] : [[-10, -59], [E + 12, -59], [E + 12, -780], [-10, -780]], '#7e7a58', low, { m: 'glow' }); // prettier-ignore
   for (let i = 0; i < 40; i++) { const x = b.in(62, 130), z = b.in(-120, 120), r = b.in(6, 15); floorOn(out, Array.from({ length: 9 }, (_, k) => [x + cos((k / 9) * 2 * PI) * r * (1 + 0.2 * sin(k * 2 + i)), z + sin((k / 9) * 2 * PI) * r]), ['#a39a4c', '#8f9a4e', '#6f8650', '#b8a24a'][i % 4], low + 0.05 + 0.02 * (i % 9), { m: 'glow' }); } // prettier-ignore
-  const L = [[430, 58, '#b3c0dc', 3], [300, 40, '#9db3bd', 8], [205, 26, '#8ba88f', 1], [140, 15, '#7d9a62', 6], [92, 8, '#8f9f52', 4]]; // prettier-ignore
+  const L = [[430, 58, '#b494c4', 3], [300, 40, '#a089ae', 8], [205, 26, '#93858c', 1], [140, 15, '#86805e', 6], [92, 8, '#948650', 4]]; // prettier-ignore
   rows(out, L, { a0: -PI * 0.8, a1: PI * 0.8, x: 10 });
   // crowns in front of the nearest ones
   const q = dice(9);
