@@ -635,6 +635,17 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     save.touch('reset');
     return { ok: true };
   };
+  /** another whole game instead of this one: progress/remember.js. What was here is put aside first. { ok }: false when there is no room for it */
+  save.put = (whole) => {
+    save.flush();
+    const text = get(KEY);
+    if (text !== null && !aside(text)) return { ok: false };
+    pour(data, tidy(whole));
+    save.catchup = 0;
+    save.news(), save.benchNews(); // none of it is news to them
+    save.touch('put');
+    return { ok: save.flush() };
+  };
   /** { ok, why, part, ripper: the new one when it was a core, achievements, unlocked } */
   save.buy = (slot, id) => {
     const why = save.why(slot, id);

@@ -4,6 +4,7 @@ import { logo } from './logo.js';
 import { shell, tall, calm } from './shell.js';
 import { Person, Top } from './people.js';
 import { openSettings } from './settings.js';
+import { openPast } from './past.js';
 import { fill } from './phone.js';
 import { homeSheet } from './home.js';
 import { RipperMesh, play, save, thumb } from './deps.js';
@@ -66,6 +67,8 @@ export default (app) => {
           btn('Join Server', () => (play('pick'), app.go('online', { shared: true }))),
           btn('Private rooms', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online' }))),
           btn('Settings', () => (play('pick'), openSettings(P))),
+          // their old progress went with the old address: they fill it in themselves. Afterwards it is in Settings
+          S.data.settings.past ? '' : btn('Played before?', () => (play('pick'), openPast(P))),
         ),
       );
       P.start(first);

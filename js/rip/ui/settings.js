@@ -4,6 +4,7 @@ import { el, btn } from './parts.js';
 import { tabs } from '../../ui/nav.js';
 import { draw } from '../../ui/glyphs.js';
 import { dress } from './shell.js';
+import { openPast } from './past.js';
 import { CONTROLS, trouble } from './logic.js';
 import { play, save } from './deps.js';
 const SIZES = [
@@ -93,6 +94,7 @@ export function openSettings(P) {
         flip('Controls in battle', 'controls', true),
         // the film from the very beginning, with whoever you are and have now. It ends at home
         save().data.rippers.length ? row('Opening', btn('Watch', () => (play('pick'), window.rip.go('opening', { replay: true })), '', { 'aria-label': 'Watch the opening' })) : '', // prettier-ignore
+        row('Old progress', btn('Fill in', () => (play('pick'), openPast(P)), '', { 'aria-label': 'Fill in your old progress' })),
         save().data.rippers.length && save().reset ? row('Start over', btn('Erase', () => (play('tick'), startOver(P)), '', { 'aria-label': 'Start over' })) : '', // prettier-ignore
         trouble(save()) ? el('p.trouble', {}, trouble(save())) : '',
       ),
