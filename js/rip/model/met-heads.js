@@ -77,14 +77,13 @@ export const MET_HEADS = {
         upright(s, curve([[-0.1, 0], [-0.18, 0.18], [-0.1, 0.36], [0.08, 0.37], [0.18, 0.19], [0.1, 0]], 3), S.fur, { y0: -0.08, y1: 0.06 }); // prettier-ignore
         upright(s, curve([[-0.05, 0.07], [-0.1, 0.18], [-0.05, 0.28], [0.05, 0.29], [0.1, 0.19], [0.05, 0.07]], 3), S.mark, { y0: 0, y1: 0.08, b: 0.01, bl: 0 }); // prettier-ignore
         s.pop();
-        mark(s, f, [0.42, 0.44, 0.5], [0.085, 0.055], 0.35, S.x1, { from: [0, -0.2, 0.55], out: ROUND, lift: 0.014 });
         blush(s, f, [0.9, 0.0, 0.32], [0.14, 0.1], { from: [0, -0.2, 0.4] });
         // the river it stands in is painted on it: a bud and its stem on each cheek
         lotus(s, f, [0.86, -0.32, 0.1], 0.36, 0.25, { from: [0, -0.24, 0.36] });
       });
-      // and one open flower between its nostrils
+      // and one open flower where its nose is. No nostrils: under the eyes they were a second pair of eyes, closed
       lotus(s, f, [0, -0.14, 1], 0.36, 0, { from: [0, -0.24, 0.36] });
-      stroke(s, f, [[-0.86, -0.18], [-0.76, -0.38], [-0.46, -0.49], [-0.16, -0.48], [0, -0.44], [0.16, -0.48], [0.46, -0.49], [0.76, -0.38], [0.86, -0.18]], 0.04, S.x1); // prettier-ignore
+      stroke(s, f, [[-0.86, -0.18], [-0.76, -0.35], [-0.46, -0.46], [-0.16, -0.51], [0, -0.515], [0.16, -0.51], [0.46, -0.46], [0.76, -0.35], [0.86, -0.18]], 0.04, S.x1); // prettier-ignore
       eyes(s, f, [0.2, 0.12, 1], [0.255, 0.275], { from: [0.34, 0.5, 0.0] });
       s.push(T().scale(e, 1, 1).move(0.66, 0.5, 0.2).turn('z', -0.85).turn('x', 0.35).scale(0.98));
       bloom(s);
@@ -158,7 +157,6 @@ export const MET_HEADS = {
         if (q === e) s.tube([[-0.21, 0.34, 0.09], [-0.09, 0.43, 0.105], [0.0, 0.36, 0.105], [0.17, 0.44, 0.09]], 0.03, S.x1, 6); // prettier-ignore
         s.pop();
         blush(s, f, [0.68, -0.12, 0.66], [0.13, 0.09]);
-        stroke(s, f, [[0.2, -0.22], [0.31, -0.23], [0.42, -0.11]], 0.034, S.pupil); // prettier-ignore
       });
       // a ruff of carved feathers: two rows, none of them the same length
       if (!bare)
