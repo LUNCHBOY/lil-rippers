@@ -15,14 +15,17 @@ button.two{background:#1e1b45}button:hover,.b:hover{filter:brightness(1.12)}:foc
 #say{font-weight:700}[hidden]{display:none!important}
 </style></head><body><main>
 <h1>Get your progress back</h1>
-<p>The game moved to a new link, and the old link is gone. Your old progress is still in the browser you played in. Use that same browser, on that same computer. Nothing gets uploaded: this page only looks at your own files, right here.</p>
+<p>The game moved to a new link, and the old link is gone. Your old progress is still in the browser you played in. <span class="pc">Use that same browser, on that same computer. Nothing gets uploaded: this page only looks at your own files, right here.</span></p>
 <section id="found" hidden aria-live="polite"><h2 id="say"></h2><div id="saves"></div></section>
-<section><h2>Chrome, Edge or Brave on a computer</h2>
+<section class="phone" hidden><h2>You're on a phone</h2>
+<p>Phones don't let any page look at those files, so this needs a little help from a computer. Ask whoever sent you the game: their computer can bring your progress over while your phone is on their Wi-Fi.</p>
+<p><b>Until then, don't clear your browser's history or data.</b> You can play here in the meantime. What you do now won't be deleted either.</p></section>
+<section class="pc"><h2>Chrome, Edge or Brave on a computer</h2>
 <ol><li>Copy this line. It is where your browser keeps it:<code id="path"></code><button class="two" id="copy" type="button">Copy it</button></li>
 <li>Press <b>Pick the folder</b>, paste the line into the <span id="where">Folder box at the bottom</span>, and confirm. Your browser says "upload", but nothing leaves your computer.</li></ol>
 <div id="drop"><button id="pick" type="button">Pick the folder</button> or drop the folder here.<input id="dir" type="file" webkitdirectory multiple hidden></div>
 <p>Nothing found? You may use another profile. Open <b>chrome://version</b> (or edge://version, brave://version), look for "Profile Path", and add <b id="tail"></b> to the end of it.</p></section>
-<section><h2>Is the old game still open in a tab?</h2>
+<section class="pc"><h2>Is the old game still open in a tab?</h2>
 <p>Don't reload it. Drag this button up to your bookmarks bar, go to the old tab, and click the bookmark there.</p><a class="b" id="mark" href="#">Bring my progress</a></section>
 <p><a href="./" style="color:#ffd56b">Back to the game</a></p>
 </main><script type="module">
@@ -34,6 +37,7 @@ const KEY = 'lil-rippers', $ = (id) => document.getElementById(id), ua = navigat
   base = mac ? '~/Library/Application Support/' + { edge: 'Microsoft Edge', brave: 'BraveSoftware/Brave-Browser', chrome: 'Google/Chrome' }[brand]
     : linux ? '~/.config/' + { edge: 'microsoft-edge', brave: 'BraveSoftware/Brave-Browser', chrome: 'google-chrome' }[brand]
     : '%LOCALAPPDATA%\\' + { edge: 'Microsoft\\Edge', brave: 'BraveSoftware\\Brave-Browser', chrome: 'Google\\Chrome' }[brand] + '\\User Data';
+if (/Android|iPhone|iPad|iPod/.test(ua) || (mac && navigator.maxTouchPoints > 1)) for (const e of document.querySelectorAll('.pc, .phone')) e.hidden = e.className === 'pc';
 $('path').textContent = base + (mac || linux ? '/Default' : '\\Default') + tail;
 $('tail').textContent = tail;
 if (mac) $('where').textContent = 'box that opens when you press Cmd + Shift + G';
