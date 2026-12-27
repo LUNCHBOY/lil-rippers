@@ -293,6 +293,11 @@ function bells(L, near) {
       if (now) ring(i);
       L.touch(`ring ${i}`, 'Ring', BELLS[i].slice(0, 3), 1.3, () => ring(i));
     },
+    // or that ring would be in the way of the one that counts
+    lost(i) {
+      const k = L.touches.findIndex((t) => t.id === `ring ${i}`);
+      if (k >= 0) L.touches.splice(k, 1);
+    },
   });
 }
 /** a bud among the leaves of the pond. Whoever stands quite still beside it for a while sees it open */

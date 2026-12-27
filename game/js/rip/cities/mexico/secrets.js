@@ -95,6 +95,7 @@ export function secrets(L, tiny, pets) {
     r: 0.8,
     draw: (out, i) => shard(out, i),
     got: (i) => (back[i].on = true),
+    lost: (i) => (back[i].on = false),
   });
   for (const q of five) if (q.g) still(q.g), small.push([q.g, q.p[0], q.p[2], 17, () => !q.gone || q.t < 0.45]); // prettier-ignore
 
