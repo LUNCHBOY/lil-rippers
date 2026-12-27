@@ -567,10 +567,7 @@ export default (app) => {
       s.cam.o.all = everybody(s, d);
       s.people[d.lost].sorry();
     }
-    if (at(4.1)) {
-      if (s.o.sweep) cut('hall', d.won);
-      app.place?.heard?.({ type: 'won' });
-    }
+    if (at(4.1)) app.place?.heard?.({ type: 'won' });
     if (s.ended && (d.joy >= 6 || d.skip) && !s.wait) s.wait = 0.45;
     // room for the paper only when it is there: until then that half of the picture would be empty
     if (s.wait > 0 && s.wait <= dt) {
