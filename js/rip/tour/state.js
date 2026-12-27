@@ -30,6 +30,7 @@ export function tidyTour(raw) {
     const q = (d.cities[id] = blankCity());
     if (c.ticket === 1) q.ticket = 1;
     q.been = num(c.been, 1e6);
+    if (c.free) q.free = 1; // it was only open because every place is for now (everywhere.js)
     q.found = c.found ? 1 : 0;
     q.done = num(c.done, 1e14);
     each(c.beat, 60, (who, n) => (q.beat[who] = num(n, 1e6)));

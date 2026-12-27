@@ -6,6 +6,7 @@
 import { save } from '../ui/deps.js';
 import { STANDS, isCity } from './cities.js';
 import { rules } from './rules.js';
+import { everywhere } from './everywhere.js'; // for now
 const known = {},
   made = new WeakMap();
 export const people = (id) => known[id] || null;
@@ -17,7 +18,7 @@ export function lend(id, them) {
 export function tour(app = window.rip) {
   const s = save(app);
   let t = made.get(s);
-  if (!t) made.set(s, (t = rules(s, people)));
+  if (!t) made.set(s, (t = everywhere(rules(s, people), s)));
   return t;
 }
 export async function load(id) {
