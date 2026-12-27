@@ -9,6 +9,7 @@ import { CEDAR, G, HIDE, LOGS, foot } from './plan.js';
 import { SWING } from './things.js';
 import { ferryRide } from './ferry.js';
 import { pierLife } from './pier-life.js';
+import { crowdLife } from './crowd-life.js';
 import { hidden } from './secrets.js';
 import * as A from './animals.js';
 import { SUN_AT, C } from './look.js';
@@ -48,6 +49,7 @@ export function life(L, land) {
   otter(L, splash), hands(L), beasts(L);
   first(L, ferry);
   pierLife(L, splash);
+  crowdLife(L);
   ferryRide(L);
   const n = L.group.children.length;
   hidden(L, { ferry, splash });
@@ -65,6 +67,8 @@ export function life(L, land) {
     { kind: 'pebbles', at: [0, SEA, -105], r: 36, vol: 0.88 },
     { kind: 'gull', at: [7.7, -9, -113], r: 27 },
     { kind: 'gull', at: [2, 0, -28], r: 50 },
+    { kind: 'cups', at: [25, -12, -124], r: 11 },
+    { kind: 'cups', at: [-7, -5.5, -127], r: 12 },
     { kind: 'chirp', at: [2, 8, 14], r: 18, vol: 0.7 },
     { kind: 'chirp', at: [-20, 9, 10], r: 20, vol: 0.7 },
     { kind: 'chirp', at: [28, 8, 12], r: 20, vol: 0.6 },

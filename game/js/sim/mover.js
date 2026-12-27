@@ -894,7 +894,7 @@ function wayAt(ax, ay, az, sx, sz, cx, cy, cz, u, o) {
     o.x = lerp(ax, sx, k);
     o.z = lerp(az, sz, k);
   } else {
-    const k = lerp(smooth(us, 1, u), (u - us) / (1 - us), run);
+    const k = us < 1 ? lerp(smooth(us, 1, u), (u - us) / (1 - us), run) : 1; // (straight up: the end is the end)
     o.x = lerp(sx, cx, k);
     o.z = lerp(sz, cz, k);
   }

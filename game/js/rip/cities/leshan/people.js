@@ -3,6 +3,8 @@
 //   LOCALS   the five to battle, easiest first      HERO   carries tiles up the Nine Turns: comes to the bowl when three of them are beaten
 //   RIPLORD  Shen Wei, a novice monk who serves tea              FOLK   how they spend the morning, with six more who live here or came to look
 // Whoever prays has no battle. Spoken to they hold the incense still, and answer.
+import { withMore } from '../kit/soul.js';
+import { more } from './more.js';
 const SKIN = { light: '#f6d6b4', sand: '#efc49c', warm: '#dfab80', tan: '#cd9468', brown: '#b97f56' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -304,7 +306,7 @@ export const OTHERS = [
     },
   },
 ];
-export const FOLK = {
+export const FOLK = withMore({
   spot: 'main',
   bowl: true,
   cast: [],
@@ -389,4 +391,4 @@ export const FOLK = {
     'leshan-hanna': [['I have been looking up for an hour.'], ['So big, and so calm.']],
   },
   riplord: RIPLORD,
-};
+}, more(SKIN));

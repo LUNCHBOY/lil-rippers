@@ -146,6 +146,11 @@ export const STANDS = [
   st('fountain', 'look', -10.9, -28.3, -PI / 2, UP),
   st('lane', 'idle', 4.4, -22.4, -PI / 2, UP),
   st('terrace', 'look', -30.4, -12.3, 0.4, FORT),
+  // who came later: more.js
+  st('south-3', 'look', -5.2, 14.4, PI),
+  st('south-4', 'look', -13.2, 14.4, PI),
+  st('square-c', 'look', -2.4, -30.3, 2.2, UP),
+  st('fort-way', 'practise', -19.6, -22.4, 1.4, UP),
 ]; // prettier-ignore
 const P = [
   [19.6, 2.2], // 0 where you arrive

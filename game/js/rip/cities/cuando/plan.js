@@ -88,6 +88,15 @@ export const STANDS = [
   S('nets', 'mend', -60.9, -8.3, -2.5),
   S('ball', 'court', -65.4, -9.5, 0.6),
   S('house', 'idle', -64.6, 5.2, 1.5),
+  // who came later: more.js
+  S('patrol', 'look', 21.5, 1.4, 0.9),
+  S('patrol-2', 'look', 21.3, 8.9, 1.2),
+  S('patrol-2b', 'look', 19.7, 7.9, 0.4),
+  S('patrol-3', 'look', 21.2, -13.6, 2.4),
+  S('mound', 'look', 22.1, 13.2, 0.85),
+  S('log-b2', 'look', 4.9, 13.4, -2.5),
+  S('racks', 'mend', -60.9, -14.9, -1.2),
+  S('house-side', 'idle', -63.2, 6.8, 1.4),
 ];
 const P = [
   [19.4, -6.6],

@@ -123,6 +123,7 @@ export function house(o) {
     );
     for (let j = -2; j <= 2; j++)
       o.in(x, 0, -0.8, j * 0.52, (p) => beam(p, [-0.12, 6.19, 0.965], [0.12, 6.91, 1], pine));
+    o.hard({ t: 'cyl', c: o.P(x, 3.64, -0.8), r: 1.13, h: 3.64 }, { s: 'house' });
     dome(o, x, 7.28, -0.8, 1.23);
     dome(o, s * 6.8, 5.86, -3.4, 1.84);
   }

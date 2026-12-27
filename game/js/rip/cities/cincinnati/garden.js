@@ -3,8 +3,8 @@ import { treeAt, lampPost, bench, bush, bulbs, pot, crate } from '../kit/things.
 import { ground, paving, hills } from '../kit/ground.js';
 import { sign } from './signs.js';
 const { sin, cos, PI } = Math;
-const petals = ['#ff5240', '#ffe479', '#f54882', '#ff9548', '#fff3c7'];
-const leaves = ['#337058', '#77a046', '#96b851', '#449962'];
+export const petals = ['#ff5240', '#ffe479', '#f54882', '#ff9548', '#fff3c7'];
+export const leaves = ['#337058', '#77a046', '#96b851', '#449962'];
 // x, z, and how much taller than the others: the first one hangs over two footpaths
 const trunks = [
   [-5.9, 5.75, 1],
@@ -17,6 +17,19 @@ const trunks = [
   [-12, 3.6],
   [13.65, 6.35],
 ];
+/** big ones that give shade behind the Elephant House */
+export const shade = [
+  [-19.6, -28.6],
+  [19.9, -31.4],
+  [6.3, -52.6],
+  [20.6, -51.4],
+  [-11.2, -73.6],
+  [16.8, -72.4],
+  [-18.6, -18.4],
+  [18.8, -19.6],
+];
+/** the back row moves out by as much as the zoo has grown */
+const north = (z) => (z < -10 ? z - 57 : z);
 export function trees() {
   const r = dice(147);
 
@@ -35,13 +48,15 @@ export function trees() {
   for (let i = 0; i < 33; i++) {
     const a = (i * PI * 2) / 33,
       d = 24 + r() * 6,
+      // what grew behind the Elephant House stands behind the northern gardens now
+      far = north(sin(a) * d),
       // Keep the grove behind the water and out of the elevated railway.
       byLake = cos(a) * d > 14 && sin(a) * d > 5;
     trees.push(
       treeAt(
         'grove-' + i,
         byLake ? Math.max(25, cos(a) * d + 4) : cos(a) * d,
-        byLake && Math.abs(sin(a) * d - 10.85) < 2 ? 14.22 : sin(a) * d,
+        byLake && Math.abs(sin(a) * d - 10.85) < 2 ? 14.22 : far,
         6 + r() * 5,
         6 + r() * 7,
         leaves[i % 4],
@@ -50,18 +65,29 @@ export function trees() {
       ),
     );
   }
+  // and along both sides of them
+  for (let i = 0; i < 24; i++) {
+    const s = i % 2 ? 1 : -1;
+    trees.push(
+      treeAt('side-' + i, s * (27 + r() * 7), -13 - (i >> 1) * 5.4 - r() * 3, 6 + r() * 5, 6 + r() * 7, leaves[i % 4], i % 5 ? '#99b44d' : '#fed28f', { seed: 91 + i, surf: 'wire', cell: 'far' }), // prettier-ignore
+    );
+  }
+  for (const [i, [x, z]] of shade.entries())
+    trees.push(treeAt('north-' + i, x, z, 5 + r() * 1.8, 6.2 + r() * 2.4, i % 3 ? '#5f9042' : '#ec84a0', i % 3 ? '#a3bd53' : '#ffc7cd', { seed: 131 + i, cell: 'trees', surf: 'wire' })); // prettier-ignore
   return trees;
 }
 export function hillsides(o) {
-  hills(o, [
-    [98, 21, '#8fb3bf', 2],
-    [61, 13, '#689797', 4],
-    [40, 10, '#568570', 6],
-  ]);
+  const all = (k) => [
+    [98 + k, 21, '#8fb3bf', 2],
+    [61 + k, 13, '#689797', 4],
+    [40 + k, 10, '#568570', 6],
+  ];
+  hills(o, all(27), { z: -29 });
   for (let i = 0; i < 39; i++) {
     const a = (i * 2 * PI) / 39;
-    bush(o, cos(a) * 28 + (i > 0 && i < 6 ? 4 : 0), 1.35, sin(a) * 28, 3.8, { c: leaves[i % 4] });
+    bush(o, cos(a) * (sin(a) < -0.36 ? 37 : 28) + (i > 0 && i < 6 ? 4 : 0), 1.35, north(sin(a) * 28), 3.8, { c: leaves[i % 4] });
   }
+  for (let i = 0; i < 26; i++) bush(o, (i % 2 ? 1 : -1) * 28.4, 1.2, -13 - (i >> 1) * 4.4, 3.7, { c: leaves[(i * 3) % 4] });
 }
 export function tulip(o, x, y, z, h, c) {
   const m = { m: 'wall', s: null, seg: 5 };
@@ -88,7 +114,7 @@ export function tulip(o, x, y, z, h, c) {
       { ...m, c: s > 0 ? '#93bc48' : '#509647', two: 1 },
     );
 }
-function bed(o, x, z, a, b, seed) {
+export function bed(o, x, z, a, b, seed) {
   const r = dice(seed);
   // Elliptic beds with a narrow brick coping.
   o.in(x, 0, z, 0, (q) => {
@@ -135,8 +161,8 @@ function pennants(o, from, to) {
   }
 }
 export function garden(o) {
-  ground(o, { c: '#80a651' });
-  for (const [x, z] of trunks) o.hard({ t: 'cyl', c: o.P(x, 1.52, z), r: 0.24, h: 1.52 }, { s: 'palm' });
+  ground(o, { c: '#80a651', z0: -115, x0: -60, x1: 60 });
+  for (const [x, z] of [...trunks, ...shade]) o.hard({ t: 'cyl', c: o.P(x, 1.52, z), r: 0.24, h: 1.52 }, { s: 'palm' });
   floorOn(o, rect(-14, -15.3, 14, 17.4), '#bb8166', 0.0034);
   paving(o, -13.9, -15, 13.9, 17.3, {
     half: 1,
@@ -201,7 +227,7 @@ export function garden(o) {
   }
   for (const [x, z, a, b, k] of [
     [-11.5, 3.8, 2.24, 1.23, 3],
-    [-11, -11.86, 2.17, 1.8, 9],
+    [-10.45, -12.1, 1.55, 1.12, 9],
     [11.5, 6.68, 1.86, 1.82, 2],
     [10.3, 14.38, 2.99, 1.16, 5],
     [-10.6, 14.48, 2.52, 1.42, 7],
@@ -209,7 +235,7 @@ export function garden(o) {
     bed(o, x, z, a, b, k);
   for (const s of [-1, 1]) {
     for (let i = 0; i < (s > 0 ? 2 : 15); i++) bush(o, s * 14.38, 0.49, 5.32 + i * 0.845, 0.82, { c: leaves[i % 4] });
-    for (let i = 0; i < 6; i++) bush(o, s * (8.48 + i * 0.89), 0.65, -15.95, 1.05, { c: leaves[(i + 1) % 4] });
+    for (let i = 0; i < 4; i++) bush(o, s * (8.48 + i * 0.89), 0.65, -15.95, 1.05, { c: leaves[(i + 1) % 4] });
     for (let i = 0; i < 7; i++) bush(o, s * (8.35 + i * 0.89), 0.65, s > 0 ? 20.6 : 18.14, 1.13, { c: leaves[i % 4] });
   }
   for (const z of [5.7, -5.45]) pennants(o, [-5.78, 5.15, z], [5.78, 5.15, z]);

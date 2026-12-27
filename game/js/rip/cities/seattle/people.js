@@ -2,6 +2,7 @@
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the trail: comes to the lookout when three of them are beaten
 //   RIPLORD  Duy Tran, at the foot of his cedar    FOLK   how they spend the morning, with four more who only like it here
+import { CROWD_FOLK, CROWD_DAY } from './crowd.js';
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54', dark: '#9a6446' },
   boot = (main, sole = '#fff1d6') => ({ id: 'boot', colors: { main, sole } }),
   runner = (main, side, toe, heel) => ({ id: 'runner', colors: { main, side, toe, heel } }),
@@ -324,9 +325,10 @@ export const FOLK = {
   spot: 'main',
   bowl: true,
   cast: [],
-  people: [...LOCALS, ...OTHERS],
+  people: [...LOCALS, ...OTHERS, ...CROWD_FOLK],
   riplord: RIPLORD,
   rounds: {
+    ...CROWD_DAY.rounds,
     'seattle-1': [
       ['puddle', 'practise', 70],
       ['watch-3', 'cheer', 40, { run: 1 }],
@@ -383,14 +385,16 @@ export const FOLK = {
   tight: true, // logs, ferns and rails: they go round them
   kids: ['seattle-1'],
   pace: {
+    ...CROWD_DAY.pace,
     'seattle-1': [1.15, 2.6],
     'seattle-3': [1.4, 3.2],
     'seattle-5': [0.8, 1.4],
     'seattle-abe': [0.6, 0.9],
     'seattle-dev': [1.1, 2.4],
   },
-  front: { 'stump-a': [0.1, -0.62], 'stump-b': [-0.1, -0.62] }, // the game of stones is before them
+  front: { 'deck-table': [0.55, -0.1], chess: [0.6, -0.1], 'stump-a': [0.1, -0.62], 'stump-b': [-0.1, -0.62] }, // the game of stones is before them
   words: {
+    ...CROWD_DAY.words,
     'seattle-1': [['That one is deep!'], ['I found a slug. He is Kevin.']],
     'seattle-2': [['Cocoa? It is raining. Was.'], ['Umbrellas are for visitors.']],
     'seattle-3': [['Mind the slugs!'], ['Lap four!']],

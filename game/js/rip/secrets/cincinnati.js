@@ -17,7 +17,7 @@ export default [
     id: 'cincinnati.tickets',
     kind: 'gather',
     name: 'Admit Five',
-    hint: 'Pick up five red tickets along the garden paths',
+    hint: 'Pick up five red tickets all over the zoo',
     opens: ['pattern', 'rosettes'],
   },
   {

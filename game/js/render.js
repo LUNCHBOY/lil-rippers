@@ -358,6 +358,9 @@ export class Renderer {
     u.uImp.value = n.impact;
     u.uBloom.value = n.bloom;
     u.uTint.value.multiplyScalar(n.exposure);
+    // a picture that broke off half way never put the colours back: every one after it would be stronger than the last
+    if (this.midway) u.uSat.value = this.satWas;
+    this.midway = true;
     this.satWas = u.uSat.value;
     u.uSat.value *= n.sat;
     const key = [q.contrast, q.sat, q.ink, q.lift - this.rich].join();
@@ -465,6 +468,7 @@ export class Renderer {
     r.setRenderTarget(null);
     r.render(this.fsScene, this.fsCam);
     u.uSat.value = this.satWas;
+    this.midway = false;
     if (dt > 0 && dt < 0.2 && document.visibilityState === 'visible') this.pace?.took(dt);
   }
 }

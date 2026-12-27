@@ -3,10 +3,11 @@ import { beam, flat, disc, rect } from '../kit/draw.js';
 const PI = Math.PI;
 export const TICKETS = [
   [-6.7, 0, 11.86, 0.85],
-  [5.9, 0, 9.3, -0.6],
-  [-11, 0, 0.1, 1.8],
-  [-7.9, 0, -10.6, 0.54],
   [8.6, 0, -6.46, -0.72],
+  // three behind the Elephant House: at the green animals, among the butterflies, where people eat
+  [-14.1, 0, -31.6, 0.54],
+  [3.4, 0, -65.7, -0.9],
+  [19.3, 0, -69.2, -0.6],
 ];
 export const RUN = {
   from: [-2.2, 0, 10.8, PI],

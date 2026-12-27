@@ -52,7 +52,7 @@ export const TREE = { x: -7.6, z: -24.6 };
 export const BOX = { min: [-36, -2, -42], max: [67, 52, 34] };
 /** holds people in where there is nothing left to walk into: far out in the river, and along the foot of the banks and cliffs all round, just behind the rock one sees */
 export const EDGE = [
-  [-31.6, 13],
+  [-30.4, 13],
   [-26.8, 12.6],
   [-26.8, -16.8],
   [-22.4, -19.4],
@@ -75,7 +75,7 @@ export const EDGE = [
   [66.6, 15],
   [70.4, 24],
   [71.4, 31],
-  [-31.6, 31],
+  [-30.4, 31],
 ]; // prettier-ignore
 /**
  * The river takes back whoever wades out too far: past z 21 it runs towards the shore, faster than anybody can run. p: a body. Only its speed changes.
@@ -163,6 +163,11 @@ export const STANDS = [
   S('pond-look', 'look', 7.2, -21.3, PI, Y.c),
   S('gallery-draw', 'look', 22.4, 7.75, 0.2, Y.g),
   S('head-look', 'look', -15.4, -9.3, PI / 2, Y.t),
+  // who came later: more.js
+  S('lane-look', 'look', 37.2, 9.9, 1.9),
+  S('yard-look', 'look', 57.2, -6.7, 2.2),
+  S('feet-west', 'look', -13.4, 13.7, 2.4, Y.f),
+  S('feet-look', 'look', -9.4, 13.2, 2.8, Y.f),
 ];
 /** the two ends of every lane of the Nine Turns: [x, z, y] */
 const LOW = (k) => [k % 2 ? TURN.xb + TURN.land / 2 : TURN.xa - TURN.land / 2, laneZ(k), laneY(k)],

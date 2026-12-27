@@ -2,6 +2,8 @@
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best climber here: comes to the bowl when three of them are beaten
 //   RIPLORD  Ruth Haskell, the ranger               FOLK   how they spend the evening, with four more who only camp here
+import { withMore } from '../kit/soul.js';
+import { more } from './more.js';
 const SKIN = { light: '#f5d0b0', sand: '#ecbf98', olive: '#dfae82', warm: '#d49e72', tan: '#c08a60', brown: '#a56f4b', dark: '#80523c' },
   boot = (main, sole = '#f3dfb8') => ({ id: 'boot', colors: { main, sole } }),
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
@@ -282,7 +284,7 @@ export const GUIDE = {
     },
   },
 };
-export const FOLK = {
+export const FOLK = withMore({
   spot: 'main',
   bowl: true,
   cast: [],
@@ -364,4 +366,4 @@ export const FOLK = {
     'timp-hazel': [['Listen. That was one drop.'], ['The twigs grow as they please.'], ['It has a heart, this mountain.'], ['The lake is up there, past the swing.']],
     'timp-sam': [['Nine times down the snow!'], ['Seven gates unlock the leaf trail!'], ['My trousers are frozen.']],
   },
-};
+}, more(SKIN));

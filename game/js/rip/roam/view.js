@@ -74,6 +74,7 @@ export class View {
     this.rig.touched(Math.hypot(yaw, pitch));
   }
   snap() {
+    this.self ||= 0; // never stays no number
     this.cut = true;
     this.rig.snap();
   }
@@ -158,7 +159,7 @@ export class View {
       if (far > 7 && !was) continue;
       const to = gone(p.s, c, me, tight);
       p.gone = Math.max(gone(p.s, c, null, tight), damp(was, to, to > was ? 26 : 9, dt));
-      if (p.gone < 0.004) p.gone = 0;
+      if (!(p.gone >= 0.004)) p.gone = 0;
       // what goes is listed when it begins. Something new in their hand: begin again
       const has = p.held?.now || null;
       if (was && has !== p.goneWith) fade(p.root, 0);

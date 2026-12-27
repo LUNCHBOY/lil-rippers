@@ -6,23 +6,20 @@ import { garden, hillsides, trees } from './garden.js';
 import { house, station, shop, deck, gate } from './buildings.js';
 import { lake } from './lake.js';
 import { habitat } from './animals.js';
+import { NORTH } from './north.js';
+import { EDGE, SEATS } from './north-plan.js';
 export const CITY = {
   id: 'cincinnati',
   arena: 'hill',
   sky: { ...SKY, sun: [-33, 44], glow: '#fff0bb', lit: '#fff5df', hazeFar: '#b8dace', rich: 0.72 },
   bowl: P.BOWL,
   room: { min: [-4.4, 0, -4.4], max: [4.4, 5, 4.4] },
-  box: { min: [-17, -1, -21], max: [17, 16, 20] },
-  edge: [
-    [-13.45, -14.7],
-    [13.45, -14.7],
-    [13.45, 16.95],
-    [-13.45, 16.95],
-  ],
+  box: { min: [-25, -1, -78], max: [25, 16, 20] },
+  edge: EDGE,
   spawn: P.SPAWN,
   doors: P.DOORS,
   stands: P.STANDS,
-  seats: [],
+  seats: SEATS,
   paths: P.PATHS,
   stand: P.STAND,
   hide: P.HIDE,
@@ -39,6 +36,7 @@ export const CITY = {
     piece('giraffe deck', [11.52, 0, 0], 0, deck),
     piece('Swan Lake', [0, 0, 0], 0, lake),
     piece('habitats', [0, 0, 0], 0, habitat),
+    ...NORTH,
     ...trees(),
   ],
 };

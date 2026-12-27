@@ -85,6 +85,10 @@ export const STANDS = [
   S('opens', 'look', -3.3, -28.0, PI + 0.1, Y6),
   S('saddle', 'look', -27, -24, -PI / 2, Y8),
   S('summit', 'look', -24.4, 3.0, PI / 2, Y10),
+  // who came later: more.js
+  S('high', 'look', -22.4, -25.0, 2.6, ground(-22.4, -25)),
+  S('ledge', 'look', 8.4, 20.9, 0.6, ground(8.4, 20.9)),
+  S('bend', 'look', 14.6, -19.6, 2.8, ground(14.6, -19.6)),
 ];
 /** where the trail goes through the water on flat stones: the middle one, and which way the trail runs there */
 export const STEPS = [

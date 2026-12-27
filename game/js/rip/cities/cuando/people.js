@@ -4,6 +4,8 @@
 //   RIPLORD  comes when everything else here is done (docs/notes/folk.md)
 //   FOLK     how they spend the afternoon, with six more who only live here (place.folk)
 import { BOSS_PAINT } from '../../model/boss-coats.js';
+import { withMore } from '../kit/soul.js';
+import { more } from './more.js';
 const SKIN = { honey: '#a06c4e', brown: '#8a5842', deep: '#744738', dark: '#623c32' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   boot = (main) => ({ id: 'bootie', colors: { main, sole: '#4a3440', cuff: '#d9a860' } }),
@@ -273,7 +275,7 @@ export const OTHERS = [
   },
 ];
 const who = (l) => l.map((id) => [...LOCALS, ...OTHERS].find((p) => p.id === 'cuando-' + id));
-export const FOLK = {
+export const FOLK = withMore({
   spot: 'main',
   bowl: true,
   cast: [],
@@ -314,4 +316,4 @@ export const FOLK = {
     'cuando-akende': [['She starts when she likes.'], ['Slow is her first gear. Also her last.']],
     'cuando-beatrice': [['Did you see that? Did you SEE that?'], ['I have four hundred photos of one egret.']],
   },
-}; // prettier-ignore
+}, more(SKIN)); // prettier-ignore

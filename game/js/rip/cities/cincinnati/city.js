@@ -6,15 +6,22 @@ import { wildlife } from './animals.js';
 import { swans } from './lake.js';
 import { train } from './buildings.js';
 import { secrets } from './secrets.js';
+import { north } from './north-life.js';
 function life(L) {
   L.hear(
     [
-      { kind: 'garden', at: [0, 2, 11], to: [0, 2, -11], r: 53 },
+      { kind: 'garden', at: [0, 2, 11], to: [0, 2, -66], r: 53 },
       { kind: 'tops', at: [0, 0.5, 0] },
       { kind: 'leaves', at: [9, 2, 13] },
       { kind: 'water', at: [-14, 0.12, -4], r: 9 },
       { kind: 'water', at: [16, 0.12, 12], r: 8 },
       { kind: 'chirp', at: [6, 4, -5] },
+      { kind: 'water', at: [-16, 0.8, -41], r: 9 },
+      { kind: 'water', at: [22, 0.6, -43], r: 9 },
+      { kind: 'water', at: [0, 1, -64.5], r: 8 },
+      { kind: 'cups', at: [15, 1, -60], r: 13 },
+      { kind: 'chirp', at: [-15, 3, -58] },
+      { kind: 'leaves', at: [0, 4, -70] },
     ],
     {
       garden: steady('cincinnati/garden', -32),
@@ -31,9 +38,21 @@ function life(L) {
       [8, 3, -5],
     ],
   });
+  L.flock({
+    at: [12.2, -58.8],
+    n: 7,
+    r: 1.5,
+    perch: [
+      [21, 4.3, -58],
+      [21, 4.3, -62.5],
+      [15.2, 1.6, -48.7],
+    ],
+  });
   L.sky({ n: 5, r: 16, y: 12, at: [0, 0] });
+  L.sky({ n: 6, r: 21, y: 15, at: [0, -46] });
   secrets(L, wildlife(L));
   swans(L);
+  north(L);
   const engine = L.put(train, [-20, 4.36, 10.85]);
   let x = -16;
   L.each((dt) => {
