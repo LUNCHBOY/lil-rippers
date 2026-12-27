@@ -28,13 +28,6 @@ const VIEWS = {
   alley: { wide: [[-0.6, 0.7, 4.1], [0.2, 1.12, 0], 38], tall: [[0.4, 0.9, 4.4], [0.75, 0.95, 0], 60] },
 }; // prettier-ignore
 
-const rescued = () => {
-  try {
-    return !!localStorage.getItem('rip-rescued');
-  } catch {
-    return true;
-  }
-};
 export default (app) => {
   let P,
     folk = [],
@@ -73,8 +66,6 @@ export default (app) => {
           btn('Join Server', () => (play('pick'), app.go('online', { shared: true }))),
           btn('Private rooms', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online' }))),
           btn('Settings', () => (play('pick'), openSettings(P))),
-          // the old address is gone, and what people had there is still in their browser (rescue.html)
-          /\.github\.io$/.test(location.hostname) && !rescued() && btn('Get old progress back', () => (play('pick'), (location.href = 'rescue.html')), '.txt'),
         ),
       );
       P.start(first);
