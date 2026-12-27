@@ -1,0 +1,404 @@
+// The very first time: who are you, which Lil Ripper, paint it, name it, and off it goes. Nothing is kept before the name is.
+import { THREE } from '../../render.js';
+import { el, btn, from } from './parts.js';
+import { homeSheet } from './home.js';
+import { shell, tall, calm } from './shell.js';
+import { Person, Top, Booth, faces } from './people.js';
+import { painter } from './painter.js';
+import { SHOUTS } from './logic.js';
+import { part, play, save, creature, rivals, RipperMesh } from './deps.js';
+import { LINE, SIGS, personOf } from '../../cast/index.js';
+import { shout, deep, callout } from '../../ui/shout.js';
+import { capsule } from '../../ui/shapes.js';
+import { trick } from '../fx/sound.js';
+import { parts, Take } from '../fx/speaker.js';
+import { damp, clamp } from '../../util.js';
+import { blank } from '../words.js';
+import { fetchFilm } from '../intro/film.js';
+
+const CORES = ['schnauzer', 'crab', 'gull'],
+  X = [-0.8, 0, 0.8]; // where the three stand
+/** what they hold up: a Lil Ripper of their own, as in the cup */
+const theirs = (p) => rivals?.rivalOf?.(p.id)?.ripper || { ...blank(), paint: { ...blank().paint, a: p.colour } };
+//             from               look at          lens  sideways
+const VIEWS = {
+  who: [[0, 1.15, 3.55], [0, 1.02, 0], 36, 0.06],
+  picked: [[0, 1.2, 3.7], [0, 1.24, 0], 46, 0],
+  whoTall: [[0, 1.1, 3.75], [0, 0.62, 0], 58, 0],
+  core: [[0, 0.68, 2.25], [0, 0.2, 0], 34, 0],
+  coreTall: [[0, 1.2, 3.7], [0, 0.1, 0], 62, 0],
+  make: [[0, 0.44, 1.0], [0, 0.085, 0], 27, -0.42],
+  makeTall: [[0, 0.6, 1.3], [0, -0.08, 0], 36, 0],
+  go: [[0, 0.34, 1.02], [0, 0.2, 0], 36, 0],
+}; // prettier-ignore
+
+export default (app) => {
+  let P,
+    booth,
+    step = '',
+    folk = new Map(),
+    now = null,
+    turn = 0,
+    swing = 0,
+    trio = [],
+    top = null,
+    pal = null, // its creature, cheering
+    going = 0,
+    opening,
+    next = 'home',
+    say = null;
+  const me = { who: null, core: 'schnauzer', ripper: null, named: false };
+  const view = (id, cut) => {
+    const [p, l, f, side] = VIEWS[(tall() && VIEWS[id + 'Tall'] && id + 'Tall') || id];
+    P.eye.to(p, l, f, cut, [side, 0]);
+  };
+  const show = (name, node, focus, back) => {
+    step = name;
+    P.root.className = 'pg start ' + name;
+    P.root.replaceChildren(node);
+    P.on = { turn: (r) => ((turn += r), (swing = 2.5)) };
+    P.backTo = back;
+    P.start(focus);
+  };
+  /** dragging anywhere on the picture turns what stands there */
+  const glass = () => {
+    let x = null;
+    return el('div.glass', {
+      onpointerdown(e) {
+        x = e.clientX;
+        this.setPointerCapture(e.pointerId);
+      },
+      onpointermove(e) {
+        if (x === null) return;
+        turn += (e.clientX - x) * 0.011;
+        swing = 2.5;
+        x = e.clientX;
+      },
+      onpointerup: () => (x = null),
+      onpointercancel: () => (x = null),
+    });
+  };
+  const clear = () => {
+    now && (now.root.visible = now.held.root.visible = false);
+    now = null;
+    for (const q of trio) q.top.dispose(), q.pet.dispose ? q.pet.dispose() : q.pet.root.removeFromParent();
+    trio = [];
+    top?.dispose();
+    pal?.dispose ? pal.dispose() : pal?.root.removeFromParent();
+    top = pal = null;
+    turn = 0;
+  };
+
+  // ---- who are you
+  function who() {
+    clear();
+    view('who', true);
+    const at0 = Math.max(0, LINE.findIndex((p) => p === me.who)); // prettier-ignore
+    let at = -1,
+      late = 0;
+    const big = el('div.big', { 'aria-hidden': 'true' }),
+      what = el('p.what'),
+      list = el('ol.names', { 'aria-label': 'Players' }),
+      rows = LINE.map((p, i) => {
+        const b = el(
+          'button',
+          { type: 'button', style: { '--c': p.colour, '--d': deep(p.colour) } },
+          el('span.face', {}, from(capsule([p.colour, deep(p.colour)]))),
+          el('span.nm', {}, p.name),
+        );
+        b.onfocus = () => look(i);
+        b.onpointerdown = () => (b.was = at === i);
+        b.onclick = (e) => (e.detail && !b.was ? look(i) : pick());
+        list.append(el('li', {}, b));
+        return b;
+      });
+    const stand = (p) => {
+      if (step !== 'who' || LINE[at] !== p) return;
+      if (now) now.root.visible = now.held.root.visible = false;
+      now = folk.get(p.id);
+      if (!now) folk.set(p.id, (now = new Person(app, p, 'show').hold(new RipperMesh(app.R, theirs(p)))));
+      now.at(0, 0, 0);
+      now.held.root.visible = true;
+      turn = 0.5;
+      swing = 0;
+    };
+    function look(i) {
+      if (i === at) return;
+      if (at >= 0) play('tick');
+      at = i;
+      const p = LINE[i];
+      me.who = p;
+      booth.tint(p.colour);
+      rows.forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      big.innerHTML = shout(p.name, { color: p.colour, deep: deep(p.colour) });
+      what.innerHTML = `<b>${SIGS[p.sig]}</b>${SHOUTS[p.sig] || ''}`;
+      P.root.style.setProperty('--c', p.colour);
+      clearTimeout(late);
+      if (folk.has(p.id)) return stand(p);
+      if (now) now.root.visible = now.held.root.visible = false; // flicking on past somebody who is not built yet
+      now = null;
+      late = setTimeout(stand, 60, p);
+    }
+    function pick() {
+      if (going) return;
+      if (now?.who !== LINE[at]) stand(LINE[at]);
+      const p = me.who;
+      going = 1.5;
+      view('picked');
+      P.root.classList.add('done');
+      now.f.throwNow();
+      now.held.root.visible = false;
+      play('pick');
+      if (parts()) trick(p.sig, new Take(parts(), 0.4));
+      say = callout(SIGS[p.sig], p.colour, { secs: 1.25, host: app.ui });
+      self.after = () => core();
+    }
+    show(
+      'who',
+      el('div.fill', {}, glass(), list, el('div.tag', {}, big, what), el('div.go', {}, btn('Pick', pick, '.hot.big'))),
+      rows[at0],
+      () => app.go('title'),
+    );
+    look(at0);
+    faces(app, LINE, (p, c) => {
+      const f = rows[LINE.indexOf(p)]?.querySelector('.face');
+      f?.classList.add('drawn');
+      f?.replaceChildren(c);
+    });
+  }
+
+  // ---- which one
+  function core() {
+    clear();
+    folk.forEach((p) => p.dispose()); // nobody needs sixteen people from here on
+    folk.clear();
+    view('core', true);
+    let at = -1;
+    const cols = CORES.map((id, i) => {
+      const c = part('core', id),
+        t = new Top(app, { ...blank(), core: id, ...(c.paint && { paint: c.paint }) })
+          .at(X[i] + 0.17, 0.12)
+          .go(0, true),
+        q = creature(app.R, id);
+      t.wander = 0;
+      q.root.position.set(app.square.x + X[i] - 0.16, app.square.y, app.square.z - 0.02);
+      q.root.rotation.y = 0.25;
+      app.scene.add(q.root);
+      trio.push({ top: t, pet: q, c, hop: 0 });
+      const b = el(
+        'button.one.bare',
+        { type: 'button', onclick: () => take(i) },
+        el('b.nm.slab', {}, c.name),
+        el('span', {}, c.starter || ['Brave', 'Sturdy', 'Quick'][i]),
+      );
+      b.onfocus = b.onpointerenter = () => look(i);
+      return b;
+    });
+    function look(i) {
+      if (at === i || step !== 'core') return;
+      if (at >= 0) play('tick');
+      at = i;
+      cols.forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      trio.forEach((q, k) => q.top.go(k === i ? 1 : 0));
+      trio[i].hop = 0.5;
+      trio.forEach((q, k) => q.pet.act?.(k === i ? 'happy' : 'idle'));
+      booth.tint(trio[i].c.paint?.a || '#f2552c');
+    }
+    function take(i) {
+      play('equip');
+      const c = part('core', CORES[i]);
+      if (me.core !== c.id || !me.ripper)
+        me.ripper = {
+          ...blank(),
+          core: c.id,
+          name: c.names?.[0] || 'Pickle',
+          ...(c.paint && { paint: { ...c.paint } }),
+        };
+      me.core = c.id;
+      paint();
+    }
+    show('core', el('div.fill', {}, el('h2', {}, 'Pick one'), el('div.three', {}, cols)), cols[CORES.indexOf(me.core)], who); // prettier-ignore
+    look(CORES.indexOf(me.core));
+  }
+  /** the one you are making stands in the middle */
+  function bench() {
+    if (top) return;
+    clear();
+    top = new Top(app, me.ripper).at(0, 0).go(0, true);
+    top.wander = 0;
+    booth.tint(me.ripper.paint.a);
+  }
+
+  // ---- paint it
+  function paint() {
+    bench();
+    view('make');
+    const p = painter({
+      paint: me.ripper.paint,
+      onChange(q) {
+        me.ripper.paint = q;
+        top.m.set(me.ripper);
+        booth.tint(q.a);
+        turn += 0.5; // a little push, so that you see it is new
+      },
+    });
+    show(
+      'make paint',
+      el(
+        'div.fill',
+        {},
+        glass(),
+        el('div.panel', {}, el('h2', {}, 'Paint'), p.root, el('div.go', {}, btn('Next', () => (play('pick'), name()), '.hot.big'), btn('Surprise me', () => p.surprise()))), // prettier-ignore
+      ),
+      p.first,
+      core,
+    );
+    P.on.alt = () => p.surprise();
+  }
+
+  // ---- name it
+  function name() {
+    bench();
+    view('make');
+    const box = el('input', { type: 'text', maxLength: 16, value: me.named ? me.ripper.name : '', placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }), // prettier-ignore
+      ok = btn('Done', () => done(), '.hot.big'),
+      all = part('core', me.core).names || ['Pickle', 'Biscuit', 'Contessa', 'Socks'],
+      put = (n) => {
+        box.value = n;
+        box.dispatchEvent(new Event('input'));
+        play('tick');
+      };
+    box.oninput = () => {
+      me.named = !!box.value.trim();
+      ok.disabled = !me.named;
+      if (me.named) me.ripper.name = box.value.trim();
+    };
+    box.onkeydown = (e) => {
+      if (e.key === 'Enter' && me.named) e.preventDefault(), done(); // in braces: a handler that returns false swallows the letter
+    };
+    ok.disabled = !me.named;
+    show(
+      'make name',
+      el(
+        'div.fill',
+        {},
+        glass(),
+        el('div.panel', {}, el('h2', {}, 'Name'), box, el('div.chips', {}, all.slice(0, 6).map((n) => btn(n, () => put(n)))), el('div.go', {}, ok)), // prettier-ignore
+      ),
+      box,
+      paint,
+    );
+  }
+
+  // ---- and off it goes
+  /** named: it is kept, and before you go where you were going there are the film of what is to come and the tutorial battle */
+  function done() {
+    keep();
+    if (going) self.after = () => app.go('opening', { next });
+  }
+  function keep() {
+    if (going) return;
+    const S = save();
+    // Decode during the naming celebration. Only the first Ripper gets an opening.
+    if (!S.data.rippers.length) opening = parts()?.music.prepareOpening();
+    S.first(me.who.id, me.ripper);
+    // somebody new: the tutorial battle, the house, the journal and the way out come again. Starting over keeps the settings, and these are in them
+    for (const k of ['lesson', 'battle', 'house', 'journal', 'door']) delete S.data.settings.learned?.[k];
+    me.ripper = S.active() || me.ripper;
+    play('name');
+    show('off', el('div.fill', { onclick: () => (going = 0.01) }), null, null);
+    P.backTo = () => {};
+    P.start(app.ui);
+    view('go');
+    top.go(1);
+    top.wander = 0.02;
+    booth.party(me.ripper.paint.a);
+    pal = creature(app.R, me.core);
+    pal.root.position.set(app.square.x - 0.36, app.square.y, app.square.z - 0.1);
+    pal.root.rotation.y = 0.5;
+    app.scene.add(pal.root);
+    pal.act?.('happy');
+    say = callout(me.ripper.name, me.ripper.paint.a, { secs: 2.5, host: app.ui });
+    say.low = true;
+    going = calm() ? 1.6 : 2.7;
+    self.after = () => (next === 'server' ? app.go('online', { shared: true }) : next === 'online' ? app.go('online') : app.go('hub', { at: 'home' }));
+  }
+
+  const V = new THREE.Vector3();
+  const self = {
+    after: null,
+    async enter(o = {}) {
+      next = o.next || 'home';
+      fetchFilm().catch((e) => console.warn(e.message)); // it follows when all of this is done, and should be there by then
+      P = shell(app, 'start', { back: () => !going && P.backTo?.() });
+      P.eye.k = 5;
+      booth = new Booth(app);
+      if (o.who) me.who = personOf(o.who);
+      if (o.core) me.core = o.core;
+      if (o.step && o.step !== 'who') {
+        me.who ||= LINE[0];
+        const c = part('core', me.core);
+        me.ripper = {
+          ...blank(),
+          core: c.id,
+          name: c.names?.[0] || 'Pickle',
+          ...(c.paint && { paint: { ...c.paint } }),
+        };
+      }
+      ({ core, paint, name })[o.step]?.() ?? (o.step && o.step !== 'who' ? 0 : who());
+      homeSheet(P);
+      booth.tint((step === 'who' ? me.who?.colour : me.ripper?.paint.a) || '#f2552c', true);
+    },
+    update(dt) {
+      booth?.update(dt);
+      const T = (self.t = (self.t || 0) + dt);
+      swing = Math.max(0, swing - dt);
+      if (now) {
+        // a slow swing to both sides, so the face is always there. Dragging goes all the way round
+        if (going) turn = damp(turn, 0, 9, dt);
+        else if (!swing) turn = damp(turn, calm() ? 0 : Math.sin(T * 0.6) * 0.3, 3, dt);
+        now.root.rotation.y = turn;
+        now.update(dt);
+      }
+      trio.forEach((q, i) => {
+        q.hop = Math.max(0, q.hop - dt);
+        q.pet.root.position.y =
+          app.square.y + (calm() ? 0 : Math.abs(Math.sin(q.hop * Math.PI * 4)) * 0.09 * clamp(q.hop * 3));
+        q.pet.update(dt);
+        q.top.update(dt);
+      });
+      if (top) {
+        top.update(dt);
+        top.m.root.rotation.y = turn;
+      }
+      if (pal) {
+        pal.update(dt);
+        if (!calm()) pal.root.position.y = app.square.y + Math.abs(Math.sin(T * 7)) * 0.07;
+      }
+      if (say) {
+        const p = now ? V.set(app.square.x, app.square.y + now.height + 0.1, app.square.z) : V.set(app.square.x, app.square.y + 0.4, app.square.z); // prettier-ignore
+        const q = app.R.project(p);
+        say.put(q.x * innerWidth, q.y * innerHeight, innerHeight * (say.low ? 0.12 : 0.13));
+      }
+      if (going && (going -= dt) <= 0) {
+        going = 0;
+        say?.end();
+        say = null;
+        const f = self.after;
+        self.after = null;
+        if (opening) {
+          parts()?.music.playOpening(opening);
+          opening = null;
+        }
+        f?.();
+      }
+    },
+    leave() {
+      P?.leave();
+      clear();
+      folk.forEach((p) => p.dispose());
+      booth?.dispose();
+    },
+  };
+  return self;
+};
