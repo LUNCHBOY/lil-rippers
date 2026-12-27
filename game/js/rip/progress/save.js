@@ -228,8 +228,31 @@ export function tidy(raw) {
   return d;
 }
 /** MOVES[n](data) turns the data of version n into version n + 1 */
-// 1 to 2: nothing changes, nobody loses anything. For a few hours on 26 December 2026 this step started the tour over
-const MOVES = {};
+const MOVES = {
+  // Nobody loses anything. For a few hours on 26 December 2026 this step started the tour over: giveBack() is for those it happened to
+  1: (d) => ({ ...d, settings: { ...obj(d.settings), whole: true } }),
+};
+/** What that restart took, out of the old save it had put aside, into a save of today. The higher number counts and what was found stays found:
+ *  nothing earned since is lost, nothing counts twice, and doing it again changes nothing. Coins and gear were never taken */
+export function giveBack(data, old) {
+  const both = (now, was, bits) => {
+    if (now === undefined) return was === undefined ? undefined : copy(was);
+    if (typeof now === 'number' && typeof was === 'number') return bits ? now | was : Math.max(now, was);
+    if (now && was && typeof now === 'object' && typeof was === 'object' && !Array.isArray(now) && !Array.isArray(was)) {
+      const o = { ...now };
+      for (const k of Object.keys(was)) o[k] = both(has(now, k) ? now[k] : undefined, was[k], bits);
+      return o;
+    }
+    return was === 'w' ? was : now; // 'w': somebody of the alley who was beaten
+  };
+  for (const k of ['tour', 'finds', 'bits', 'prized', 'told']) data[k] = both(data[k], old[k], k === 'bits');
+  const s = data.settings,
+    was = obj(old.settings);
+  if (was.folk) s.folk = both(s.folk, was.folk);
+  for (const k of ['house', 'journal']) if (obj(was.learned)[k]) (s.learned ||= {})[k] ||= was.learned[k];
+  s.whole = true;
+  return data;
+}
 
 const newId = () => 'r' + (Date.now() % 1e9).toString(36) + Math.floor(Math.random() * 1679616).toString(36);
 
@@ -244,7 +267,7 @@ export function merge(base, mine, theirs, path = '') {
     if (path.startsWith('/bits/')) return mine | theirs;
     if (path.startsWith('/bests/')) return better(path.slice(7), mine, theirs);
     if (
-      /^\/achievements\/|^\/finds\/|^\/told\/|^\/prized\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish|paid)$/.test(
+      /^\/achievements\/|^\/finds\/|^\/told\/|^\/prized\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish|paid|ticket|found)$/.test(
         path,
       )
     )
@@ -443,6 +466,14 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       base = copy(data);
       // moved: the old text is kept aside, and the new one written at once, so that a tab with the old game stops writing
       if (q && q.v < VERSION) aside(text), save.touch('moved');
+      else if (q && q.v === VERSION && !data.settings.whole) {
+        const old = [];
+        for (let i = 1; i <= 9; i++) {
+          const o = parse(get(`${KEY}-aside-${i}`));
+          if (o?.v === 1) old.push(o.data);
+        }
+        if (old.length) pour(data, tidy(old.reduce(giveBack, copy(data)))), save.touch('back');
+      }
     }
   } catch {
     save.trouble = 'full';
