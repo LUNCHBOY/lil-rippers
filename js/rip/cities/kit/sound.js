@@ -1,4 +1,4 @@
-import { parts, Take } from '../../fx/speaker.js';
+import { parts, Take, worldPan } from '../../fx/speaker.js';
 import { want, has, cut, drop } from '../../fx/bank.js';
 const { hypot, random, max, min } = Math,
   r = (a, b) => a + (b - a) * random();
@@ -47,12 +47,12 @@ export const steady = (name, db, old = {}) => ({
 export const until = (name, old) => ({ wait: old.wait || null, play: (k) => has(name) || old.play(k) });
 const fall = (d, reach) => max(0, 1 - d / reach) ** 1.6;
 /** how far it is from the eye to the line between two points */
-const off = (eye, a, b) => {
+const nearest = (eye, a, b) => {
   const x = b[0] - a[0],
     y = b[1] - a[1],
     z = b[2] - a[2],
     k = max(0, min(1, ((eye.x - a[0]) * x + (eye.y - a[1]) * y + (eye.z - a[2]) * z) / (x * x + y * y + z * z || 1)));
-  return hypot(a[0] + k * x - eye.x, a[1] + k * y - eye.y, a[2] + k * z - eye.z);
+  return [a[0] + k * x, a[1] + k * y, a[2] + k * z];
 };
 export class Sounds {
   constructor(list, make = {}, place = '') {
@@ -60,6 +60,7 @@ export class Sounds {
     this.age = this.tick = 0;
     this.voices = new Map();
     this.held = new Map();
+    this.direction = new Map();
     this.make = { ...SOUNDS, ...make };
     // first: seconds until it is heard for the first time
     this.list = list.map((q) => ({ vol: 1, r: 9, ...q, t: q.first ?? r(0.5, 4) }));
@@ -80,17 +81,19 @@ export class Sounds {
   }
   hold(kind, at, eye, reach, vol) {
     const v = eye ? fall(hypot(at[0] - eye.x, at[1] - eye.y, at[2] - eye.z), reach) * vol : 0;
-    this.held.set(kind, max(v, this.held.get(kind) || 0));
+    if (v > (this.held.get(kind) || 0)) {
+      this.held.set(kind, v);
+      this.direction.set(kind, worldPan(at, eye));
+    }
   }
   /** the steady ones follow where one is. They fall silent by themselves when nobody asks for them any more */
   flow(S, eye) {
     for (const q of this.list)
       if (this.make[q.kind].loop) {
-        const v = fall(off(eye, q.at, q.to || q.at), q.r) * q.vol;
-        if (v > (this.held.get(q.kind) || 0)) this.held.set(q.kind, v);
+        this.hold(q.kind, q.to ? nearest(eye, q.at, q.to) : q.at, eye, q.r, q.vol);
       }
     const now = S.A.currentTime,
-      calm = S.battle ? 0.75 : 1;
+      calm = S.battle ? 0.52 : 1;
     for (const [kind, v] of this.held) {
       const m = this.make[kind];
       this.held.set(kind, 0);
@@ -106,10 +109,12 @@ export class Sounds {
         h.n.loopStart = q.from;
         h.n.loopEnd = q.from + q.long;
         h.g.gain.value = 0;
-        h.n.connect(h.g).connect(S.effects);
+        h.pan = S.A.createStereoPanner();
+        h.n.connect(h.g).connect(h.pan).connect(S.effects);
         h.n.start(0, q.from + random() * q.long);
         this.voices.set(kind, h);
       }
+      h.pan.pan.setTargetAtTime(0.7 * this.direction.get(kind), now, 0.14);
       h.until = now + 4;
       h.n.stop(now + 5); // put off every time, so that a place nobody is in any more comes to rest
       h.g.gain.cancelScheduledValues(now);
@@ -134,7 +139,8 @@ export class Sounds {
     const d = eye ? hypot(at[0] - eye.x, at[1] - eye.y, at[2] - eye.z) : 0,
       v = fall(d, reach) * vol * (S.battle ? 0.7 : 1); // the battle comes first
     if (v < 0.02) return;
-    const k = new Take(S, v, pan);
+    if (this.place === 'met' && v > 0.18 && !this.make[kind].loop) S.music.exhibit(1.25);
+    const k = new Take(S, v, pan || worldPan(at, eye));
     this.make[kind].play(k, more);
     return k;
   }

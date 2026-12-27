@@ -20,6 +20,10 @@ const MAKE = {
   aspen: real('timp/aspen', -35, SOUNDS.leaves, { wait: [5, 13] }),
   drip: real('timp/cave-drop', -31, HEARD.drip),
   drop: real('timp/cave-drop', -37, SOUNDS.cups),
+  hello: { play: (k) => k.sample('bell', 0.14, 0.82).sample('goat', 0.34, 0.94 + Math.random() * 0.12, 0.13) },
+  coffee: { play: (k) => k.sample('glass', 0.14, 0.86).sample('pour', 0.31, 1.24, 0.06) },
+  toss: { play: (k) => k.sample('wind', 0.22, 1.53, 0, 0.26) },
+  skim: { play: (k, n) => k.sample(n === 6 ? 'sink' : 'skim' + n, 0.34, 1, 0, 0.31) },
   scree: real('timp/scree', -33),
 };
 const attr = (g, name, a, n) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, n));
@@ -133,7 +137,7 @@ export function life(L) {
   goat(on(-24.2, 9.4), 1.7, 1.02);
   goat(on(-17.5, -6.4), 1.9, 1.1); // in the middle of the great wall, and quite content
   goat(on(-19.0, 5.4), 1.4, 1.0, { look: 0.6 });
-  L.touch('goat', 'Say good evening', [-6.6, H[6] + 0.8, -28.0], 1.7, () => ((host.happy = 3), L.play('bell', [-7, H[6] + 1, -28.6], 9, 0.5))); // prettier-ignore
+  L.touch('goat', 'Say good evening', [-6.6, H[6] + 0.8, -28.0], 1.7, () => ((host.happy = 3), L.play('hello', [-7, H[6] + 1, -28.6], 12, 1))); // prettier-ignore
   // the kid goes from ledge to ledge and back, and thinks about it in between
   const kid = goat(on(-8.4, -23.4), 0, 0.56),
     P = [[-8.4, -23.4], [-6.0, -21.9], [-9.8, -20.6]].map(([x, z]) => on(x, z)); // prettier-ignore
@@ -175,7 +179,7 @@ export function life(L) {
   const pot = [F[0] - 0.4, 0.7, F[2] - 0.05],
     puff = L.put((q) => { for (let i = 0; i < 4; i++) q.ball([cos(i * 2.4) * 0.05, i * 0.11, sin(i * 2.4) * 0.05], 0.07 + (i % 3) * 0.02, { m: 'glow', c: i % 2 ? '#ffffff' : '#fff1e4', s: null, seg: 8, rings: 6 }); }, pot); // prettier-ignore
   let hot = 0;
-  L.touch('coffee', 'Pour some coffee', [28.95, 0.6, 9.5], 1.0, () => ((hot = 2.4), L.play('cups', pot, 9, 1)));
+  L.touch('coffee', 'Pour some coffee', [28.95, 0.6, 9.5], 1.0, () => ((hot = 2.4), L.play('coffee', pot, 12, 1)));
   L.each((dt) => {
     hot = max(0, hot - dt);
     puff.visible = hot > 0;
@@ -191,10 +195,12 @@ export function life(L) {
   const ring = L.put((q) => q.lathe([0, 0, 0], [[0.9, 0], [0.8, 0.012], [0.74, 0]], { m: 'glow', c: '#eafaf2', s: null, seg: 22 })), // prettier-ignore
     pebble = L.put((q) => q.lathe([0, 0, 0], [[0.05, 0], [0.055, 0.015], [0, 0.03]], { m: 'prop', c: '#6f5570', s: null, seg: 7 })); // prettier-ignore
   let skip = 99;
-  L.touch('skip', 'Skip a stone', [-3.4, Y.lake + 0.5, -2.4], 1.3, () => ((skip = 0), L.play('splash', [-6, Y.lake, -3], 14, 0.8))); // prettier-ignore
+  L.touch('skip', 'Skip a stone', [-3.4, Y.lake + 0.5, -2.4], 1.3, () => ((skip = 0), L.play('toss', [-4.4, Y.lake, -2.8], 12, 1))); // prettier-ignore
   L.each((dt) => {
+    const previous = floor(skip / 0.34);
     skip += dt;
     const n = floor(skip / 0.34), u = (skip / 0.34) % 1, x = (k) => -4.4 - k * 1.35, z = (k) => -2.8 - k * 0.22; // prettier-ignore
+    if (n > previous && n <= 6) L.play('skim', [x(n), LAKE.y, z(n)], 23, 1, n);
     pebble.visible = skip < 0.34 * 6;
     ring.visible = skip > 0.34 && skip < 0.34 * 7;
     if (!ring.visible && !pebble.visible) return;

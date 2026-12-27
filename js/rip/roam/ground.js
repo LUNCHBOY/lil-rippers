@@ -18,6 +18,7 @@ export class Ground {
     this.hands = hands;
     this.rub = this.wind = null;
     this.last = 0;
+    this.side = 0;
     this.t = 0;
     body.a.onstep = (foot, v) => this.step(foot, v);
     this.off = body.on((e) => {
@@ -69,7 +70,7 @@ export class Ground {
     const n = a.A.createBufferSource(),
       f = a.A.createBiquadFilter(),
       g = a.A.createGain();
-    n.buffer = a.samples[name];
+    n.buffer = a.samples[name === 'wind' ? 'airBed' : 'scuffBed'];
     n.loop = true;
     f.type = type;
     f.Q.value = q;
@@ -129,13 +130,13 @@ export class Ground {
                 : ['foot', 1, 0.23];
     const { x, y, z } = this.body.p,
       fresh = has('steps/stone') && treadAt(this.app.phys, this.app.place, x, y, z);
-    const n = new Take(a, gain * k * this.body.a.tall ** 0.6, (Math.random() - 0.5) * 0.2);
+    const n = new Take(a, gain * k * this.body.a.tall ** 0.6, high === 1 ? this.side : 0);
     if (fresh) n.sample('steps/' + fresh, STEP / gain, (0.6 + 0.4 * high) * (0.95 + Math.random() * 0.1));
     else {
       if (name !== 'foot') n.sample('foot', 0.36, high * 0.94, 0, 0.19);
       n.sample(name, 1, rate * high * (0.93 + Math.random() * 0.14), 0, 0.25);
     }
-    if (high < 0.9) n.sample('thud', 0.88, 0.92);
+    if (high < 0.9) n.sample('thud', 0.88, 0.92).sample('bowl', 0.43 * k, 1.12, 0.012);
     if (high > 1.1) n.sample('wind', 0.55, 1.55);
     if (high === 0.9) n.sample('slide', 1);
   }
@@ -143,6 +144,7 @@ export class Ground {
     // two feet that come down together are one sound
     if (this.t - this.last < 0.07) return;
     this.last = this.t;
+    this.side = this.side > 0 ? -0.095 : 0.095;
     const s = Math.hypot(this.body.p.vx, this.body.p.vz);
     this.sound(Math.min(1, 0.32 + s * 0.09));
     if (s > 4) this.dust(1, s > 7 ? 0.45 : 0.28);

@@ -44,8 +44,8 @@ export const SCHNAUZER = {
       s.pop();
       // the smile is where the moustache ends, and a tongue looks out. No lines drawn on the moustache: they were two closed eyes, and the tongue their nose
       const grin = smooth([[-1, 0.7], [0, 0.45], [1, 0.7], [0.72, -0.35], [0, -0.9], [-0.72, -0.35], [-1, 0.7]], 4).slice(0, -1).reverse(); // prettier-ignore
-      mark(s, beard(), [0, -0.44, 0.96], [0.24, 0.14], 0, S.x1, { out: grin, lift: 0.03, from: [0, -0.1, 0.2] });
-      mark(s, beard(), [0, -0.5, 0.96], [0.12, 0.06], 0, S.x2, { out: ROUND, lift: 0.045, from: [0, -0.1, 0.2] });
+      s.shut(() => mark(s, beard(), [0, -0.44, 0.96], [0.24, 0.14], 0, S.x1, { out: grin, lift: 0.03, from: [0, -0.1, 0.2] }));
+      s.shut(() => mark(s, beard(), [0, -0.5, 0.96], [0.12, 0.06], 0, S.x2, { out: ROUND, lift: 0.045, from: [0, -0.1, 0.2] }));
       eyes(s, f, [0.4, 0.2, 0.8], [0.26, 0.29], { bulge: 0.08 });
     },
   },

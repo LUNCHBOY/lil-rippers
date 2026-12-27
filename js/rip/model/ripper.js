@@ -576,6 +576,7 @@ export class RipperMesh {
     const m = this.mouth;
     k = clamp(k, 0, 1.15);
     m.visible = !this.gone && (this.jaw || k > 0.12);
+    this.skin.u.uOpen.value = +(m.visible && !this.jaw);
     if (this.jaw) m.rotation.x = k * 0.62;
     else m.scale.setScalar(0.45 + 0.55 * k);
   }

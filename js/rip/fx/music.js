@@ -8,7 +8,10 @@ export function resumeAt(name, elapsed, duration) {
   return (tempos[name] ? Math.ceil(elapsed / bar) * bar : elapsed) % duration;
 }
 // Every city has a track of its own, audio/<id>.mp3; the house and the alley share one
-export const regionTrack = (place) => (CITIES.includes(place) && place !== 'met' ? place : 'cruise');
+export const regionTrack = (place) => (CITIES.includes(place) ? place : 'cruise');
+
+// Offsets measured from the decoded region mixes. Leave the museum softer under playable exhibits.
+const trim = { cincinnati: 1.19, cuando: 1.11, leshan: 1.11, seattle: 1.11, marseille: 1.1, timp: 1.1 };
 
 // A new match draws once. Keep the last draw out of the next bag's first slot.
 export class Rotation {
@@ -176,7 +179,7 @@ export class Music {
       return;
     }
     // Preserve the first kick. Recover gradually after ducking under big hits.
-    const attack = deck === this.fight && !deck.started ? 0.008 : 0.18;
+    const attack = deck === this.fight ? (deck.started ? 18 / tempos[deck.name] : 0.006) : 0.18;
     deck.gain.setTargetAtTime(value, this.A.currentTime, value > deck.level ? attack : 0.05);
     if (value) deck.started = true;
     deck.level = value;
@@ -203,5 +206,61 @@ export class Music {
     }
     if (volume && this.track) this.select('fight', this.track);
     this.fade();
+  }
+}
+
+// Keep the scene mix separate from fetching, retiring and resuming decks.
+// A flat shelf passes the score unchanged until a foreground cue needs room.
+export class Score extends Music {
+  constructor(A, out) {
+    const shelf = A.createBiquadFilter();
+    shelf.type = 'highshelf';
+    shelf.frequency.value = 1550;
+    shelf.gain.value = 0;
+    shelf.connect(out);
+    super(A, shelf);
+    this.shelf = shelf.gain;
+    this.until = 0;
+  }
+  select(slot, name) {
+    if (slot === 'region' && this.region?.name !== name) {
+      // Hold the last audible deck through a download, even on a slow connection.
+      if (this.region?.src) {
+        this.previous = this.region;
+        this.region = null;
+      } else if (this.previous?.name === name) {
+        this.retire(slot);
+        this.region = this.previous;
+        this.previous = null;
+        return;
+      }
+    }
+    super.select(slot, name);
+  }
+  level(deck, value) {
+    if (deck && deck === this.region) {
+      if (deck.src || deck.buffer) this.retire('previous');
+      else if (this.previous) deck = this.previous;
+      value *= trim[deck.name] ?? 1;
+    } else if (deck && deck === this.fight) value *= 0.54 / 0.64;
+    super.level(deck, value);
+  }
+  exhibit(seconds) {
+    if (this.region?.name !== 'met' || this.fight) return;
+    const now = this.A.currentTime;
+    this.until = Math.max(this.until, now + seconds);
+    this.shelf.cancelScheduledValues(now);
+    this.shelf.setTargetAtTime(-9, now, 0.055);
+    this.shelf.setTargetAtTime(0, this.until, 0.39);
+  }
+  fade() {
+    const focus = !!(this.fight?.src && this.match?.focus);
+    if (this.focus !== focus || (this.until && (this.region?.name !== 'met' || this.fight || !this.volume))) {
+      this.focus = focus;
+      this.until = 0;
+      this.shelf.cancelScheduledValues(this.A.currentTime);
+      this.shelf.setTargetAtTime(focus ? -6 : 0, this.A.currentTime, focus ? 0.024 : 0.14);
+    }
+    super.fade();
   }
 }

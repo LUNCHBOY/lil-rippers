@@ -54,7 +54,7 @@ export const BOSS_BODIES = {
     },
     mouthAt: [0, -0.36, 1.0],
     mouth(s) {
-      shout(s, HEADS.fox.skull(), this.mouthAt, 0.24, 0.26, { from: [0, -0.1, 0.6], way: [0, -0.5, 0.4], lift: 0.05, tongue: S.pink, tooth: true }); // prettier-ignore
+      shout(s, HEADS.fox.skull(), this.mouthAt, 0.25, 0.2, { from: [0, -0.1, 0.6], way: [0, -0.38, 0.46], lift: 0.075, tongue: S.pink, tooth: true }); // prettier-ignore
     },
   },
   xolo: {
@@ -90,7 +90,7 @@ export const BOSS_BODIES = {
     tail: (s) => s.tube(smooth([[0, 0, 0.1], [0.02, -0.06, -0.26], [0.14, 0.14, -0.56], [0.34, 0.5, -0.62], [0.42, 0.8, -0.52]], 4), (t) => 0.1 * (1 - t) + 0.03, S.fur, 8), // prettier-ignore
     mouthAt: [0, -0.4, 1.0],
     mouth(s) {
-      shout(s, HEADS.xolo.skull(), this.mouthAt, 0.28, 0.2, { from: [0, -0.14, 0.6], way: [0, -0.34, 0.5], lift: 0.05, tongue: S.pink }); // prettier-ignore
+      shout(s, HEADS.xolo.skull(), this.mouthAt, 0.25, 0.18, { from: [0, -0.14, 0.6], way: [0, -0.3, 0.52], lift: 0.075, tongue: S.pink }); // prettier-ignore
     },
   },
   cougar: {

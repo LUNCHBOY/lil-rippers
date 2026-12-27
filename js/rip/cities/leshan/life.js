@@ -5,7 +5,7 @@ import { some, real, steady, SOUNDS } from '../kit/sound.js';
 import { C } from './look.js';
 import { tone } from './bits.js';
 import { bloom, pad } from './grow.js';
-import { Y, TURN, TEA, HALL, TREE, POND, HIDE, BRIDGE, CLIMB, RUN, BELLS, LOTUS, JADE, GALLERY, bridgeY } from './plan.js';
+import { Y, TURN, TEA, RIPLORD_AT, HALL, TREE, POND, HIDE, BRIDGE, CLIMB, RUN, BELLS, LOTUS, JADE, GALLERY, bridgeY } from './plan.js';
 const { sin, cos, PI, min, max, hypot, exp } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   F = Y.q + 0.164,
@@ -51,6 +51,7 @@ function sounds(L) {
       ...[[-14, 16.5], [0, 16.5], [22, 11], [30, 14], [43, 13.5], [54, 19]].map(([x, z], i, all) => ({ kind: 'river', at: [x, 0, z], to: [(all[i + 1] || all[i])[0], 0, (all[i + 1] || all[i])[1]], r: 14, vol: 0.6 })), // prettier-ignore
       ...[[30, 2], [30, -10]].map(([x, z]) => ({ kind: 'stream', at: [x, 0, z], r: 9 })),
       { kind: 'cups', at: [TEA.at[0], F + 0.8, TEA.at[2]], r: 9 },
+      { kind: 'pour', at: [RIPLORD_AT.x, F + 1, RIPLORD_AT.z], r: 10 },
       { kind: 'kettle', at: [TEA.at[0] - 3.7, F + 1.2, TEA.at[2] - 5], r: 8 },
       { kind: 'thrush', at: [12, 12, 10], r: 40 },
       { kind: 'thrush', at: [18, Y.t + 8, -23], r: 26 },
@@ -83,6 +84,7 @@ const OLD = {
     river: steady('leshan/river', -34, SOUNDS.water),
     stream: steady('leshan/stream', -36, OLD.stream),
     gust: steady('leshan/top-wind', -33, OLD.gust),
+    pour: real('leshan/tea-pour', -33, {}, { wait: [13, 29], wide: 0.02 }),
     kettle: steady('leshan/kettle', -40, OLD.kettle),
     thrush: real('leshan/thrush', -32, OLD.thrush, { wait: [6, 16] }),
     bamboo: real('leshan/bamboo', -35, OLD.bamboo, { wait: [4, 11] }),

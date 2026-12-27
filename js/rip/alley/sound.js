@@ -1,6 +1,6 @@
 // What you hear in the alley: a wind chime, frying, tops somewhere, evening insects. Quiet, and only near where it comes from.
 //   const s = new Sounds(list)    list: [{ kind, at: [x, y, z], r }]     s.update(dt, eye)     s.play(kind, at)
-import { parts, Take } from '../fx/speaker.js';
+import { parts, Take, worldPan } from '../fx/speaker.js';
 const { hypot, random, max } = Math,
   r = (a, b) => a + (b - a) * random();
 /** one short sound each. k: a Take, see fx/speaker.js */
@@ -34,7 +34,7 @@ export class Sounds {
     const d = eye ? hypot(at[0] - eye.x, at[1] - eye.y, at[2] - eye.z) : 0,
       v = max(0, 1 - d / reach) ** 1.6 * vol;
     if (v < 0.02) return;
-    MAKE[kind](new Take(S, v, pan));
+    MAKE[kind](new Take(S, v, pan || worldPan(at, eye)));
   }
 }
 export { MAKE };

@@ -192,10 +192,10 @@ export const HEADS = {
       // one small tooth stands outside, and the tongue has gone for a walk
       s.tube([[0.27, -0.62, 0.86], [0.28, -0.45, 0.95]], (t) => 0.07 * (1 - t * 0.5), S.x2, 7); // prettier-ignore
       s.push(T().move(-0.16, -0.5, 0.9).turn('z', -0.1).turn('x', PI / 2 + 0.12)); // prettier-ignore
-      s.plate(curve([[-0.15, -0.14], [0.15, -0.14], [0.17, 0.16], [0, 0.33], [-0.17, 0.16]], 4), { y0: -0.03, y1: 0.05, b: 0.03, bl: 0.02, top: S.pink, side: S.pink, edge: S.pink }); // prettier-ignore
+      s.shut(() => s.plate(curve([[-0.15, -0.14], [0.15, -0.14], [0.17, 0.16], [0, 0.33], [-0.17, 0.16]], 4), { y0: -0.03, y1: 0.05, b: 0.03, bl: 0.02, top: S.pink, side: S.pink, edge: S.pink })); // prettier-ignore
       s.pop();
       stroke(s, chops, [[-0.44, -0.22], [-0.34, -0.34], [-0.17, -0.41], [0, -0.42], [0.17, -0.41], [0.34, -0.34], [0.44, -0.22]], 0.03, S.mark); // prettier-ignore
-      for (const y of [0.52, 0.66]) stroke(s, f, arc(0, y - 0.22, 0.3, PI * 0.72, PI * 0.28, 7, 0.22), 0.026, S.mark);
+      for (const y of [0.52, 0.66]) stroke(s, f, arc(0, y - 0.22, 0.3, PI * 0.72, PI * 0.28, 7, 0.22), 0.026, S.mark, { smile: false });
       eyes(s, f, [0.42, 0.22, 0.86], [0.27, 0.29], { lid: S.mark, lidR: S.fur, bulge: 0.08 });
     },
   },

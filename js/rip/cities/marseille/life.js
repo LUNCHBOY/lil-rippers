@@ -1,4 +1,5 @@
 // What moves and answers at the old port: the water, the mirror roof, the ferry, gulls and the cats of the harbour, the cicada, and the secrets.
+import { has } from '../../fx/bank.js';
 import { egg } from './egg.js';
 import { flat, disc, tone } from '../kit/draw.js';
 import { some, real, steady } from '../kit/sound.js';
@@ -86,9 +87,17 @@ const OLD = {
     horn: real('marseille/ferry-bell', -26, OLD.horn, { wide: 0 }),
     motor: steady('marseille/ferry-motor', -34),
     // the one on the bark is part of the choir: it falls silent when somebody comes near, those in the other trees do not
-    cicada: steady('marseille/cicadas', -37, OLD.cicada),
-    trees: steady('marseille/cicadas', -40),
-    boule: real('marseille/boule-gravel', -36, OLD.boule, { then: ['marseille/boule-clack', -37, 0.5, 0.6] }),
+    cicada: steady('marseille/cicadas', -40, OLD.cicada),
+    trees: steady('marseille/cicadas', -43),
+    boule: {
+      wait: OLD.boule.wait,
+      play(k) {
+        if (!has('marseille/boule-throw')) return OLD.boule.play(k);
+        k.sample('marseille/boule-throw', 0.014, some(0.95, 1.05))
+          .sample('marseille/boule-gravel', 0.016, some(0.92, 1.07), 0.46);
+        if (Math.random() < 0.6) k.sample('marseille/boule-clack', 0.014, 1, 0.87);
+      },
+    },
   };
 // ---------- the ferry ----------
 function crossing(L, S) {
