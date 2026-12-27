@@ -4,7 +4,8 @@
 //   await openRoom(me)                a Room we host. room.code
 //   await joinRoom(code, me, token)   a Room somebody else hosts. Throws an Error with a `why`: code · busy · far · or what the host said
 //
-// Nothing outside is asked. Friends in other houses need the owner of the server to allow it there (serve.mjs --friends, --relay, --stun):
+// From a host that only has files, like GitHub Pages, there is no such server: then public relays introduce people (../../net/meet.js).
+// With our own server nothing outside is asked. Friends in other houses need the owner of the server to allow it there (serve.mjs --friends, --relay, --stun):
 // see docs/notes/net.md. With a relay the straight way gets a few seconds to itself, then both are tried, and the first that opens is taken. The
 // straight way is tried again now and then, and once it opens everything goes there, without a break. When it breaks, back again (way.js).
 import { RtcLink, Mail, hasRooms, canConnect, worsen } from '../../net/transport.js';
