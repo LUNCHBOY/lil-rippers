@@ -24,11 +24,8 @@ import { paint, BEAT, TITLE } from './fx.js';
 const SONG = { file: 'opening', loud: 0.64 };
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
 const ALONE = /^(nose|alleyrun|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|slide|loss|sun|friends|face)$/,
-  /** nothing under your feet at all, and something that carries you along */
+  /** nothing under your feet at all */
   AIR = /^balloon$/,
-  /** starts in the air and comes down on something: the floor is where it ends */
-  LANDS = /^roof$/,
-  RIDE = /^(surf|orca|alleyjump|roof)$/,
   /** a body that takes up a pose in fewer pictures than this overshoots, and turns head over heels */
   QUICK = 0.15,
   WIDEST = 0.42,
@@ -176,41 +173,49 @@ export default (app) => {
     }
     duel = new Duel(app, who, rip);
   }
-  /** the whole body leans over about its feet. Its bones are in the world already, so the turn goes round that point */
-  function lean({ root, s }, over, side) {
-    root.quaternion.setFromEuler(E.set(over, s.yaw, side, 'YXZ')).multiply(Q.setFromEuler(E.set(0, -s.yaw, 0, 'YXZ')));
-    V.set(s.x, s.y, s.z);
-    root.position.copy(V).sub(V.applyQuaternion(root.quaternion));
+  /** all of the body at once: from the spot where it performs to where it is in the film, leaning over about its feet */
+  function carry({ root }, from, to, over, side) {
+    root.quaternion.setFromEuler(E.set(over, to[3], side, 'YXZ')).multiply(Q.setFromEuler(E.set(0, -from[3], 0, 'YXZ')));
+    V.set(from[0], from[1], from[2]).applyQuaternion(root.quaternion);
+    root.position.set(to[0], to[1], to[2]).sub(V);
     root.updateMatrixWorld(true);
   }
   /** picture i of a shot: where these two are in it, and what they do. dt: since the last one */
   function put(q, s, i, dt) {
     const { p, c } = q;
     if (s.h) {
-      const [x, y, z, yaw, vx, vz] = s.h.slice(i * 6, i * 6 + 6);
+      const row = s.h.slice(i * 6, i * 6 + 6),
+        [x, y, z, yaw, vx, vz] = row,
+        goes = !!(vx || vz),
+        does = s.ha.findLast((a) => a[0] <= i)[1] || null;
       p.t += dt;
-      // glide: they are carried along, and their legs know nothing of it
-      const { p0, fit, own } = p.actor.an,
-        // the stones go by as fast as for somebody 1.7 m tall: whoever is smaller takes smaller steps, not faster ones. A toddler at that speed would
-        // reel about and turn its back
-        pace = s.k !== 'alleyrun' ? 1 : own ? (1.8 * fit.size) / Math.hypot(vx, vz) : Math.min(1, p.tall / TALL);
-      if (pace < 1 && i) (p0[0] += ((x - p.s.x) * (1 - pace) * fit.m) / fit.size), (p0[2] += ((z - p.s.z) * (1 - pace)) / fit.size);
-      if (s.glide && i) (p0[0] += ((x - p.s.x) * fit.m) / fit.size), RIDE.test(s.k) || (p0[1] += (y - p.s.y) / fit.size), (p0[2] += (z - p.s.z) / fit.size);
-      const first = s.h[LANDS.test(s.k) ? s.h.length - 5 : 1];
-      p.floor = AIR.test(s.k) ? -99 : RIDE.test(s.k) ? first : y < first - 0.1 ? -99 : first;
-      const does = s.ha.findLast((a) => a[0] <= i)[1] || null;
       if (does && i) PACE[does] = Math.min(s.pace[does] || 9, QUICK / dt);
       p.act(does);
-      // on something that rises and falls the body stays at one height and is carried as a whole: its legs would come after it too late
-      const ride = RIDE.test(s.k) ? y - first : 0;
-      p.go(x, y - ride, z, yaw, vx * pace, vz * pace);
-      // whoever is to run is running already when the shot begins
-      if (!i && (vx || vz)) (p0[0] -= (vx * pace * dt * fit.m) / fit.size), (p0[2] -= (vz * pace * dt) / fit.size);
-      p.draw(dt, null);
-      if (s.tip) lean(p, s.tip[i * 2], s.tip[i * 2 + 1]);
-      else p.root.position.setScalar(0), p.root.quaternion.identity();
-      p.root.position.y += ride;
-      p.s.y = y;
+      if (goes) {
+        // the stones go by as fast as for somebody 1.7 m tall: whoever is smaller takes smaller steps, not faster ones. A toddler at that speed would
+        // reel about and turn its back
+        const { p0, fit, own } = p.actor.an,
+          pace = s.k !== 'alleyrun' ? 1 : own ? (1.8 * fit.size) / Math.hypot(vx, vz) : Math.min(1, p.tall / TALL);
+        if (pace < 1 && i) (p0[0] += ((x - p.s.x) * (1 - pace) * fit.m) / fit.size), (p0[2] += ((z - p.s.z) * (1 - pace)) / fit.size);
+        p.floor = s.h[1];
+        p.go(x, y, z, yaw, vx * pace, vz * pace);
+        // whoever is to run is running already when the shot begins
+        if (!i) (p0[0] -= (vx * pace * dt * fit.m) / fit.size), (p0[2] -= (vz * pace * dt) / fit.size);
+        p.draw(dt, null);
+        p.root.position.setScalar(0);
+        p.root.quaternion.identity();
+      } else {
+        // they perform on one spot, with firm ground under them, and are carried from there as a whole. Moved step by step their legs would go
+        // after the ground on every single picture, and tear at the body
+        const from = s.h.slice(0, 4);
+        p.floor = AIR.test(s.k) ? -99 : from[1];
+        p.go(...from);
+        p.draw(dt, null);
+        carry(p, from, row, s.tip ? s.tip[i * 2] : 0, s.tip ? s.tip[i * 2 + 1] : 0);
+        p.s.x = x;
+        p.s.y = y;
+        p.s.z = z;
+      }
     }
     if (s.m) {
       const m = s.m.slice(i * 8, i * 8 + 8),
@@ -477,7 +482,8 @@ export default (app) => {
         t = i / tracks.fps,
         q = s.c && !s.duel && two.find((o) => o.for === n);
       if (q) {
-        put(q, s, i, gap / tracks.fps);
+        // a picture the browser left out is still lived through: the body must not know how fast somebody's computer is
+        for (let j = Math.max(0, i - gap + 1); j <= i; j++) put(q, s, j, 1 / tracks.fps);
         q.p.root.visible = !!s.h;
         q.c.root.visible = !!s.m;
         if (t > { sun: 6 * BEAT, home: 0.6 }[s.k]) q.p.look = null;

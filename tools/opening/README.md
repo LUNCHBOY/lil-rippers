@@ -5,6 +5,8 @@
 - `cut.mjs`: every shot, in beats of 126 a minute. Change the film here.
 - `lords.mjs`: the twelve Riplords, each before the landmark of their own region, one beat each. `lordpaint.py` paints the strokes round them.
 - `kit.mjs`: the set. Film on a copy of the game, never on the one people play.
+  Copy the build that is running, the one the host put together. This repository alone is older than what people see: the Hall, the bodies and the light come together only there.
+- Check with all sixteen bodies, in motion and with pictures left out, not with one tall person and stills.
 - `check.mjs`: run it after every change. For each shot it says how far everybody's feet are from the ground, and whether something of the place
   stands before you (you are painted over the film, so you would show through it). Then look at every shot in the game with a tall and a small person.
 - `feet.mjs`: the same in the game itself, where it counts: how high the lowest toe is over the floor in every picture. Anything but a jump, a ride or a

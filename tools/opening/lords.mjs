@@ -21,5 +21,5 @@ export const code = (id, o) => `const o=${JSON.stringify(o)}; const L=await F.lo
   rip.place.group.traverse((m)=>{ if(m.name==='birds') m.layers.set(5); }); const face=(x,z)=>Math.atan2(o.e[0]-x,o.e[2]-z);
   const p=F.who(L,o.L[2],px,gy,pz,face(px,pz)+o.L[3]),b=F.beast(q.core,q.paint,o.B[2],o.B[3],bx,by,bz,0); b.root.rotation.set(o.B[5],face(bx,bz)+o.B[4],0,'YXZ');
   F.cam([o.e[0],ey,o.e[2]],[o.e[0]+S*D*Math.cos(P),ey+D*Math.sin(P),o.e[2]+C*D*Math.cos(P)],o.f,o.r); F.mv={push:.04,roll:.04};
-  F.after=()=>{ const k=4.2*Math.max(0,1-Math.max(0,F.T+.07)*9)**2; b.root.position.y=by-('${id}'==='malibu'?.1:F.sole(b,1))+k; F.info=[gy,by,ey]; }`;
+  F.after=()=>{ rip.place.group.children.find((g)=>g.name==='life')?.children.forEach((g)=>{ if(g.position.distanceTo(rip.cam.position)<1.2) g.traverse((m)=>m.layers.set(5)); }); const k=4.2*Math.max(0,1-Math.max(0,F.T+.07)*9)**2; b.root.position.y=by-('${id}'==='malibu'?.1:F.sole(b,1))+k; F.info=[gy,by,ey]; }`;
 export const LORDS = Object.fromEntries(Object.entries(SPOT).map(([id, o]) => [id, [id, 1, code(id, o), 1]]));
