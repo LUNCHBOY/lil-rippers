@@ -24,8 +24,12 @@ const SONG = { file: 'opening', loud: 0.64 };
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
 const ALONE = /^(nose|alleyrun|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|slide|loss|sun|friends|rip|face)$/,
   /** nothing under your feet at all, and something that carries you along */
-  AIR = /^(roof|balloon)$/,
-  RIDE = /^(surf|orca)$/,
+  AIR = /^balloon$/,
+  /** starts in the air and comes down on something: the floor is where it ends */
+  LANDS = /^roof$/,
+  RIDE = /^(surf|orca|alleyjump|roof)$/,
+  /** a body that takes up a pose in fewer pictures than this overshoots, and turns head over heels */
+  QUICK = 0.15,
   WIDEST = 0.42,
   TALL = 1.7,
   WIDE = 16 / 9,
@@ -178,16 +182,22 @@ export default (app) => {
       const [x, y, z, yaw, vx, vz] = s.h.slice(i * 6, i * 6 + 6);
       p.t += dt;
       // glide: they are carried along, and their legs know nothing of it
-      const { p0, fit } = p.actor.an;
+      const { p0, fit, own } = p.actor.an,
+        // the stones go by as fast as for somebody 1.7 m tall: whoever is smaller takes smaller steps, not faster ones. A toddler at that speed would
+        // reel about and turn its back
+        pace = s.k !== 'alleyrun' ? 1 : own ? (1.8 * fit.size) / Math.hypot(vx, vz) : Math.min(1, p.tall / TALL);
+      if (pace < 1 && i) (p0[0] += ((x - p.s.x) * (1 - pace) * fit.m) / fit.size), (p0[2] += ((z - p.s.z) * (1 - pace)) / fit.size);
       if (s.glide && i) (p0[0] += ((x - p.s.x) * fit.m) / fit.size), RIDE.test(s.k) || (p0[1] += (y - p.s.y) / fit.size), (p0[2] += (z - p.s.z) / fit.size);
-      const first = s.h[1];
+      const first = s.h[LANDS.test(s.k) ? s.h.length - 5 : 1];
       p.floor = AIR.test(s.k) ? -99 : RIDE.test(s.k) ? first : y < first - 0.1 ? -99 : first;
-      p.act(s.ha.findLast((a) => a[0] <= i)[1] || null);
+      const does = s.ha.findLast((a) => a[0] <= i)[1] || null;
+      if (does && i) PACE[does] = Math.min(s.pace[does] || 9, QUICK / dt);
+      p.act(does);
       // on something that rises and falls the body stays at one height and is carried as a whole: its legs would come after it too late
       const ride = RIDE.test(s.k) ? y - first : 0;
-      p.go(x, y - ride, z, yaw, vx, vz);
+      p.go(x, y - ride, z, yaw, vx * pace, vz * pace);
       // whoever is to run is running already when the shot begins
-      if (!i && (vx || vz)) (p0[0] -= (vx * dt * fit.m) / fit.size), (p0[2] -= (vz * dt) / fit.size);
+      if (!i && (vx || vz)) (p0[0] -= (vx * pace * dt * fit.m) / fit.size), (p0[2] -= (vz * pace * dt) / fit.size);
       p.draw(dt, null);
       if (s.tip) lean(p, s.tip[i * 2], s.tip[i * 2 + 1]);
       else p.root.position.setScalar(0), p.root.quaternion.identity();
@@ -345,7 +355,7 @@ export default (app) => {
   const self = {
     /** tests: { film, frame } of now */
     get now() {
-      return { shot: tracks?.shots[shot]?.k, frame, tracks, vid, box, song };
+      return { shot: tracks?.shots[shot]?.k, frame, tracks, vid, box, song, two };
     },
     async enter(o = {}) {
       next = o.next || 'home';

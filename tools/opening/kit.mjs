@@ -24,8 +24,8 @@ sprint: [{ hips: { up: 2, tilt: 20, turn: -14 }, chest: { bend: 10, turn: 22 }, 
     dive: [{ hips: { up: 4, tilt: 6 }, chest: { bend: -22 }, head: { down: -34 }, arms: { fwd: 74, out: 78, elbow: 34, shrug: 6, ...open }, footL: { out: 26, up: 24, fwd: -34, heel: 60 }, footR: { out: 30, up: 34, fwd: -30, heel: 70 } }, 'grin'],
     // on one knee and one hip along the floor, one arm up
     skid: [{ hips: { down: 50, tilt: -22, turn: 24 }, chest: { bend: -6, turn: -10 }, head: { down: 4 }, L: { fwd: 158, out: 30, elbow: 14, ...fist }, R: { fwd: -40, out: 58, elbow: 20, ...open }, footL: { out: 12, fwd: 58, heel: -20 }, footR: { out: 26, fwd: 4, knee: 34, heel: 40 } }, 'grin'],
-    // pointing far ahead, one foot up on something
-    point: [{ hips: { down: 12, turn: -16, fwd: 6, tilt: 6 }, chest: { turn: -14, bend: -4 }, head: { down: -8 }, R: { fwd: 98, out: 14, elbow: 4, shrug: 8, curl: 1, point: 0, thumb: 0.7 }, L: { fwd: -14, out: 44, elbow: 102, twist: 48, ...fist }, footL: { out: 14, fwd: 32, up: 20, knee: 10 }, footR: { out: 18, fwd: -24 } }, 'grin'],
+    // pointing far ahead
+    point: [{ hips: { down: 12, turn: -16, fwd: 6, tilt: 6 }, chest: { turn: -14, bend: -4 }, head: { down: -8 }, R: { fwd: 98, out: 14, elbow: 4, shrug: 8, curl: 1, point: 0, thumb: 0.7 }, L: { fwd: -14, out: 44, elbow: 102, twist: 48, ...fist }, footL: { out: 14, fwd: 30, knee: 12 }, footR: { out: 18, fwd: -24 } }, 'grin'],
     // an arm held out with something in the hand
     feed: [{ hips: { down: 4, tilt: 10, turn: 10 }, chest: { bend: 4, turn: 10 }, head: { down: -14 }, R: { fwd: 96, out: 8, elbow: 16, palm: -70, shrug: 8, curl: 0.3, point: 0.2, thumb: 0.2 }, L: { fwd: 34, out: 26, elbow: 70, ...open }, footL: { out: 12, fwd: 12 }, footR: { out: 14, fwd: -16, heel: 14 } }, 'grin'],
     // heads together, a hand in the middle
