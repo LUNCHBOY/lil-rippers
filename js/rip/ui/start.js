@@ -98,7 +98,22 @@ export default (app) => {
       late = 0;
     const big = el('div.big', { 'aria-hidden': 'true' }),
       what = el('p.what'),
-      list = el('ol.names', { 'aria-label': 'Players' }),
+      // more than fit at once: the list scrolls, and an arrow says where there are more
+      list = el('ol.names' + (LINE.length > 16 ? '.long' : ''), { 'aria-label': 'Players', onscroll: () => ends() }),
+      arrow = (way, d) =>
+        el('span.more.' + way, {
+          'aria-hidden': 'true',
+          onclick: () => list.scrollBy({ top: list.clientHeight * (way === 'up' ? -0.7 : 0.7), behavior: calm() ? 'auto' : 'smooth' }),
+          html: `<svg viewBox="0 0 40 22"><path d="${d}"/></svg>`,
+        }),
+      up = arrow('up', 'M4 18 20 5 36 18'),
+      down = arrow('down', 'M4 4 20 17 36 4'),
+      ends = () => {
+        const above = list.scrollTop > 4,
+          below = list.scrollTop + list.clientHeight < list.scrollHeight - 4;
+        for (const e of [list, up]) e.classList.toggle('above', above);
+        for (const e of [list, down]) e.classList.toggle('below', below);
+      },
       rows = LINE.map((p, i) => {
         const b = el(
           'button',
@@ -155,11 +170,12 @@ export default (app) => {
     }
     show(
       'who',
-      el('div.fill', {}, glass(), list, el('div.tag', {}, big, what), el('div.go', {}, btn('Pick', pick, '.hot.big'))),
+      el('div.fill', {}, glass(), list, up, down, el('div.tag', {}, big, what), el('div.go', {}, btn('Pick', pick, '.hot.big'))),
       rows[at0],
       () => app.go('title'),
     );
     look(at0);
+    ends();
     faces(app, LINE, (p, c) => {
       const f = rows[LINE.indexOf(p)]?.querySelector('.face');
       f?.classList.add('drawn');
