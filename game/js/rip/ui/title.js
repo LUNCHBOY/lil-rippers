@@ -8,19 +8,28 @@ import { openPast } from './past.js';
 import { fill } from './phone.js';
 import { homeSheet } from './home.js';
 import { RipperMesh, play, save, thumb } from './deps.js';
-import { personOf } from '../../cast/index.js';
+import { CAST, personOf } from '../../cast/index.js';
 import { blank, SAMPLES } from '../words.js';
 import { fetchFilm, seen } from '../intro/film.js';
 import { played, tutorial } from '../intro/first.js';
 import { wipe } from '../roam/wipe.js';
 
 const paint = (a, b, c, pattern, sticker) => ({ paint: { a, b, c, pattern, sticker } });
-// who stands there: metres from the bowl's place, which way they face, how they stand, and what they brought. floor: it spins by their feet
+// three places to stand: metres from the bowl's place, which way they face, how they stand, and what they brought. floor: it spins by their feet
 const CREW = [
-  { who: 'p02', at: [0.79, 1.4], yaw: -0.2, pose: 'show', r: { ...SAMPLES[0], ...paint('#e8447a', '#fff1d6', '#3f4bd1', 'swirl', 'heart') } },
-  { who: 'p08', at: [1.62, 1.05], yaw: -0.42, pose: 'cool', floor: [1.1, 1.62], r: { ...SAMPLES[1] } },
-  { who: 'p07', at: [1.92, 1.52], yaw: -0.62, pose: 'show', r: { ...blank(), core: 'gull', crown: 'petal', ...paint('#ffd56b', '#3f4bd1', '#f2552c', 'rays', 'star') } },
+  { at: [0.79, 1.4], yaw: -0.2, pose: 'show', r: { ...SAMPLES[0], ...paint('#e8447a', '#fff1d6', '#3f4bd1', 'swirl', 'heart') } },
+  { at: [1.62, 1.05], yaw: -0.42, pose: 'cool', floor: [1.1, 1.62], r: { ...SAMPLES[1] } },
+  { at: [1.92, 1.52], yaw: -0.62, pose: 'show', r: { ...blank(), core: 'gull', crown: 'petal', ...paint('#ffd56b', '#3f4bd1', '#f2552c', 'rays', 'star') } },
 ]; // prettier-ignore
+// everybody in an order drawn once, when the page is opened: the first of them stand there. Whoever you chose to be stands in the middle, always
+const DRAWN = CAST.map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); // prettier-ignore
+const crew = (S) => {
+  if (!S.data.rippers.length) return CREW.map((c, i) => ({ ...c, who: DRAWN[i] }));
+  const me = personOf(S.data.who),
+    [a, b] = DRAWN.filter((p) => p.id !== me.id),
+    r = S.active?.();
+  return CREW.map((c, i) => ({ ...c, who: [a, me, b][i], r: (i === 1 && r) || c.r }));
+};
 // the camera in each place: from, to, lens. Metres from the bowl's place, looking the way the bowl stands
 const VIEWS = {
   // from over the sofa at the frames: the ceiling of boards up to its ridge, the three windows, the fire beside them
@@ -72,8 +81,8 @@ export default (app) => {
         ),
       );
       P.start(first);
-      for (const c of CREW) {
-        const p = new Person(app, personOf(c.who), c.pose).at(...spun(...c.at), c.yaw + turn());
+      for (const c of crew(S)) {
+        const p = new Person(app, c.who, c.pose).at(...spun(...c.at), c.yaw + turn());
         folk.push(p);
         if (c.floor) {
           const top = new Top(app, c.r).at(...spun(...c.floor)).go(1, true);
