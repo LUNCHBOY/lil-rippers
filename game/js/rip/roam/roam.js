@@ -257,7 +257,9 @@ export default (app) => {
       opened = true;
       wipe.open(app);
       // the first time at home, a moment after the stroke has gone. Scenes hold the clock: there only when it is asked for
-      S.hello = place.name === 'home' && (o.welcome || (!learned.house && !app.hold)) ? 0.7 : 0;
+      S.hello = place.name === 'home' && (o.welcome || due()) ? 0.7 : 0;
+      // whoever is out of the house has found the front door
+      if (place.name !== 'home' && learned.door === 0) (learned.door = 1), save().touch?.();
     },
     update(dt) {
       if (!S || !(dt > 0)) return;
@@ -566,13 +568,18 @@ export default (app) => {
     // the door you stand at has the focus
     lay(sheet, { door: wanted?.kind === 'door' ? wanted.id : undefined });
   }
-  /** what the house is for, and the journey: once */
+  /** something is still to be said at home: the welcome, and after it (and the journal) that the journey begins at the front door */
+  const due = () => {
+    const l = save().data.settings.learned || {};
+    return S.place.name === 'home' && !app.hold && (!l.house || l.door === 0);
+  };
+  /** what the house is for, and the journey: each once */
   async function welcome() {
     S.hello = 0;
-    const { openWelcome } = await import('../ui/welcome.js');
+    const { openWelcome, openLeave } = await import('../ui/welcome.js');
     // somebody was quicker with a door or the menu: then a little later
     if (S && doing) return void (S.hello = 0.7);
-    if (S) lay(openWelcome);
+    if (S) lay(save().data.settings.learned?.door === 0 ? openLeave : openWelcome);
   }
   /** a sheet over the picture: the walk waits until it is closed */
   function lay(sheet, o = {}) {
@@ -591,6 +598,7 @@ export default (app) => {
         doing = '';
         S.layer.classList.remove('under');
         S.hands.wake();
+        if (due()) S.hello = 0.7; // the welcome was put away without the journal
       },
     });
   }

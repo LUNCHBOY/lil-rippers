@@ -92,7 +92,7 @@ export function openSettings(P) {
         flip('Less movement', 'calm', false),
         flip('Controls in battle', 'controls', true),
         // the film from the very beginning, with whoever you are and have now. It ends at home
-        save().data.rippers.length ? row('Opening', btn('Watch', () => (play('pick'), window.rip.go('opening')), '', { 'aria-label': 'Watch the opening' })) : '', // prettier-ignore
+        save().data.rippers.length ? row('Opening', btn('Watch', () => (play('pick'), window.rip.go('opening', { replay: true })), '', { 'aria-label': 'Watch the opening' })) : '', // prettier-ignore
         save().data.rippers.length && save().reset ? row('Start over', btn('Erase', () => (play('tick'), startOver(P)), '', { 'aria-label': 'Start over' })) : '', // prettier-ignore
         trouble(save()) ? el('p.trouble', {}, trouble(save())) : '',
       ),

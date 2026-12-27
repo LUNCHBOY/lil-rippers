@@ -46,6 +46,13 @@ export default async ({ page, shot, wait, log }) => {
   await shot('journal');
   await press('.tback');
   await until('.roam');
+  if (free) {
+    // back from the journal: the journey begins at the front door
+    await until('.sheet.hello');
+    assert.match(await page.eval(`document.querySelector('.sheet.hello').textContent`), /front door/);
+    await press('.hello .go .hot');
+    await until('.sheet.hello', false);
+  }
   await go(3);
   assert.equal(await has('.sheet.hello'), false, 'told only once');
   assert.equal(await page.eval('rip.place.name'), 'home');
@@ -61,6 +68,10 @@ export default async ({ page, shot, wait, log }) => {
     await page.key('Escape');
     await until('.sheet.hello', false);
     assert.equal(await has('.pg.hub.over'), false, 'Esc must not open the menu as well');
+    await page.key('Escape', false);
+    await until('.sheet.hello'); // and the front door
+    await page.key('Escape');
+    await until('.sheet.hello', false);
     assert.deepEqual([(await learned()).house, (await learned()).journal], [1, undefined]);
     await page.key('Escape', false);
     await page.key('Escape');

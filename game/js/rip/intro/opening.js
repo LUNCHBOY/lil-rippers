@@ -1,7 +1,8 @@
 // The opening: once, after you have made yourself and your first Lil Ripper. 27 bars, 51 seconds, round the world and into the Hall of Rippers.
 // The places, rivals and Riplords are a film (film.js). You and your own Lil Ripper are painted into it live, picture by picture, in the light of that
 // place, so it is always you. The film's clock leads: nothing here moves unless a new picture of it has come.
-//   app.go('opening', { next: 'home' | 'online' | 'server' })      next: where it goes on, see on()
+//   app.go('opening', { next: 'home' | 'online' | 'server' })      then comes the tutorial battle (first.js), and after that: next
+//   app.go('opening', { replay: true })                            only to see it again, from the settings: it ends at home
 // Any key or a tap shows Skip. How the film is made: tools/opening/README.md
 import { THREE } from '../../render.js';
 import { L, SKY, relight } from '../../paint/light.js';
@@ -16,6 +17,7 @@ import { logo } from '../ui/logo.js';
 import { calm } from '../ui/shell.js';
 import { creature, save } from '../ui/deps.js';
 import { fetchFilm, film } from './film.js';
+import { played, tutorial } from './first.js';
 import { poses } from './poses.js';
 import { Duel } from './duel.js';
 import { paint, BEAT, TITLE } from './fx.js';
@@ -93,6 +95,7 @@ export default (app) => {
     still = 0,
     gone = false,
     held = false,
+    replay = false,
     next = 'home';
   const V = new THREE.Vector3(),
     C = new THREE.Vector3(),
@@ -340,11 +343,11 @@ export default (app) => {
   function on() {
     if (gone) return;
     gone = true;
-    // people who came for their friends go straight to them
-    if (next === 'online') return app.go('online');
-    if (next === 'server') return app.go('online', { shared: true });
     wipe.cover('#fff6e0');
-    app.go('hub', { at: 'home' });
+    // somebody who has played for long, and sees it for the first time, needs no tutorial. Whoever is new has not played it: start.js sees to that
+    if (replay || played(save().data)) return app.go('hub', { at: 'home' });
+    // however it ended: to its end, with Skip, or because there was no film
+    tutorial(app, { next });
   }
   /** the first key, tap or button shows what a second one does */
   function ask(e) {
@@ -375,6 +378,7 @@ export default (app) => {
     },
     async enter(o = {}) {
       next = o.next || 'home';
+      replay = !!o.replay;
       poses();
       skip = btn('Skip', on, '.skip', { hidden: true });
       bar = el('i');

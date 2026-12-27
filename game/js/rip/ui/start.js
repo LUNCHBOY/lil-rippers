@@ -290,7 +290,7 @@ export default (app) => {
   }
 
   // ---- and off it goes
-  /** named: it is kept, and before you go where you were going there is the film of what is to come */
+  /** named: it is kept, and before you go where you were going there are the film of what is to come and the tutorial battle */
   function done() {
     keep();
     if (going) self.after = () => app.go('opening', { next });
@@ -299,8 +299,8 @@ export default (app) => {
     if (going) return;
     const S = save();
     S.first(me.who.id, me.ripper);
-    // somebody new: the house and the journal are explained again, also after starting over
-    for (const k of ['house', 'journal']) delete S.data.settings.learned?.[k];
+    // somebody new: the tutorial battle, the house, the journal and the way out come again. Starting over keeps the settings, and these are in them
+    for (const k of ['lesson', 'battle', 'house', 'journal', 'door']) delete S.data.settings.learned?.[k];
     me.ripper = S.active() || me.ripper;
     play('name');
     show('off', el('div.fill', { onclick: () => (going = 0.01) }), null, null);
