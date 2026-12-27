@@ -290,15 +290,24 @@ const post = async (path, body, stop) => {
   if (!r.ok) throw Object.assign(new Error(j.error || 'The server did not answer.'), { status: r.status });
   return j;
 };
+let meet = null; // there is no server of ours, only files: then people find each other without one (meet.js)
 /** is there a server here that knows about rooms? */
-export const hasRooms = () =>
-  post('hello', {}).then(
-    (j) => j.rooms === true && j,
-    () => false,
-  );
+export const hasRooms = async () => {
+  if (meet) return meet.hello();
+  try {
+    const j = await post('hello', {});
+    return j.rooms === true && j;
+  } catch (e) {
+    // somebody answered who knows nothing about rooms. No answer at all is something else: our server is away
+    if ((e.status !== 404 && e.status !== 405) || !canConnect()) return false;
+    meet = await import('./meet.js').catch((x) => (console.warn('net:', x.message), null));
+    return !!meet && meet.hello();
+  }
+};
 /** a mailbox at the server: only used until two computers are connected */
 export class Mail {
   constructor(code, id, key) {
+    if (meet) return new meet.Post(code, id, key);
     Object.assign(this, { code, id, key, stop: new AbortController(), on() {}, onend() {} });
     this.loop();
   }
@@ -336,4 +345,9 @@ export class Mail {
     if (this.id === 'host') post('close', { code: this.code, id: this.id, key: this.key }).catch(() => {});
     this.stop.abort();
   }
+}
+// without a server of ours the same three questions go to meet.js
+for (const what of ['lobby', 'host', 'join']) {
+  const ask = Mail[what];
+  Mail[what] = (code) => (meet ? meet[what](code) : ask(code));
 }
