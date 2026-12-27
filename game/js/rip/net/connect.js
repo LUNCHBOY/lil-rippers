@@ -4,7 +4,7 @@
 //   await openRoom(me)                a Room we host. room.code
 //   await joinRoom(code, me, token)   a Room somebody else hosts. Throws an Error with a `why`: code · busy · far · or what the host said
 //
-// From a host that only has files, like GitHub Pages, there is no such server: then public relays introduce people (../../net/meet.js).
+// From GitHub Pages the server is a computer of ours somewhere else. When it is off, public relays introduce people (../../net/meet.js).
 // With our own server nothing outside is asked. Friends in other houses need the owner of the server to allow it there (serve.mjs --friends, --relay, --stun):
 // see docs/notes/net.md. With a relay the straight way gets a few seconds to itself, then both are tried, and the first that opens is taken. The
 // straight way is tried again now and then, and once it opens everything goes there, without a break. When it breaks, back again (way.js).
@@ -28,8 +28,9 @@ export const server = () =>
   }));
 /** the server hands out other rules by now than this page has: it has to be loaded again before it can play with anybody */
 const stale = async () => {
-  const s = written() && (await hasRooms());
-  return !!s?.rules && s.rules !== written();
+  const s = await hasRooms();
+  if (s) known = Promise.resolve(s); // from GitHub Pages our server may have come or gone since we last asked
+  return !!written() && !!s?.rules && s.rules !== written();
 };
 /** a connection. Which addresses it may use is up to our server: none but our own unless its owner set one */
 const link = async (signal) => {
