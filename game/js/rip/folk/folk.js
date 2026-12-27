@@ -2,7 +2,8 @@
 //
 //   const folk = new Folk(app, place, { me })         me: the id of whoever is being played, or roam.me
 //   folk.update(dt, player)                           every frame. player: { x, y, z, yaw, vx, vz }
-//   folk.near(player) -> { who, words, act } | null   the one thing to offer now. who: their id. act: 'talk' or 'battle'
+//   folk.near(player, look, wants) -> { who, words, act, f } | null   the one thing to offer now. who: their id. act: 'talk' or 'battle'
+//                                                     look: the way the picture looks. wants(id): the journal still asks for them. f: near.js, meant
 //   folk.talk(who) -> { lines, battle }               they say it themselves, beside their head. battle: a seat for the battle screen, or null
 //   folk.battle(who, { seat })                        off to the public bowl, and afterwards back to where you stand now
 //   folk.solid                                        [{ x, y, z, r }] whoever stands near you
@@ -21,6 +22,7 @@ import { Build } from '../shop/kit.js';
 import { Day } from './day.js';
 import { way } from './way.js';
 import { wipe } from '../roam/wipe.js';
+import { meant, KEEP, WANTED } from '../roam/near.js';
 import { Shade } from './shade.js';
 import { CatDay } from './catday.js';
 import { Gather } from './gather.js';
@@ -41,6 +43,7 @@ const { hypot, atan2, sin, cos, min, max, exp, abs, floor, PI } = Math,
   BERTH = 0.72, // and so far beside you they walk past
   NEAR = 0.62, // nobody stands or walks closer to you than that
   REACH = 1.9, // so near you can talk to them
+  HELD = 0.35, // so much whoever you talk with is ahead of the others (near.js, meant)
   ASIDE = 14, // out of the picture and so far away: they are looked after only now and then
   NAP = 0.2, // seconds between two of those times
   PAGE = 1.6, // so long after their line the Riplord opens the journal
@@ -681,24 +684,33 @@ export default class Folk {
       d = hypot(x, y, z) || 1;
     return phys.ray(a.x, y0, a.z, x / d, y / d, z / d, d, phys.now || 0, 0, 'crew') < d - 0.3;
   }
-  near(player) {
+  near(player, look = player.yaw, wants) {
+    const t = this.talking,
+      // whoever you are talking with stays the one you mean, until you walk on or look at somebody else
+      from = t && (t.from ||= { x: player.x, z: player.z }),
+      stays = t && hypot(player.x - from.x, player.z - from.z) < 0.35;
     let best = null,
-      least = REACH;
+      least = Infinity;
     for (const p of this.people) {
-      const x = p.s.x - player.x,
-        z = p.s.z - player.z,
-        // whoever you are talking with stays the one you mean
-        d = hypot(x, z) - (this.talking?.p === p ? 1 : 0);
-      if (d >= least || abs(p.s.y - (player.y || 0)) > 1 || p.react > 0) continue;
+      if (abs(p.s.y - (player.y || 0)) > 1 || p.react > 0) continue;
       // not in the middle of a battle, and not with a mouth full of noodles
       if (p.what === 'slurp' || p.what === 'incense' || (p.what === 'duel' && !(p.duel === 'won' || p.duel === 'lost'))) continue;
-      // what is in front of you counts, not what is behind
-      if (d < 0.8 || (x * sin(player.yaw) + z * cos(player.yaw)) / hypot(x, z) > 0.2) (least = d), (best = p);
+      const held = stays && t.p === p,
+        was = this.aim === p;
+      let f = meant(player, look, p.s.x, p.s.z, REACH, held ? 1.3 : was ? 1.1 : 1);
+      if (f === Infinity) continue;
+      if (held) f -= HELD;
+      if (was) f -= KEEP;
+      if (wants?.(p.id)) f -= WANTED;
+      // somebody behind a wall does not stand in the way of the others
+      if (f < least && !this.walled(player, p)) (least = f), (best = p);
     }
-    if (!best || this.walled(player, best)) return this.dogs?.near(player) || null;
+    this.aim = best;
+    if (!best) return this.dogs?.near(player) || null;
     const o = (this.offer ||= {}),
-      open = this.talking?.p === best && !!seatOf(best.me);
+      open = t?.p === best && !!seatOf(best.me);
     o.who = best.id;
+    o.f = least;
     if (best.id === this.lord) {
       // both by way of talk(): the wipe, the entrance and the battle itself are the tour's
       o.words = this.talking?.p === best && (this.state || 'early') !== 'early' && this.place.riplord?.battle ? 'Battle' : 'Talk';

@@ -1,5 +1,5 @@
 // Where things are, and which one is meant. Plain maths, no page.
-const { sin, cos, sqrt, abs, min, max } = Math;
+const { sin, cos, sqrt, abs, min, max, atan2, round, PI } = Math;
 /** a point outside a ring of corners [[x, z], ..] goes to the nearest place inside it */
 export function inside(ring, p) {
   let odd = false,
@@ -55,6 +55,26 @@ export function fit(me, x, y, z, r, was) {
   if (d > 0.55 && ahead < (was ? -0.3 : -0.05)) return Infinity;
   return d / r - ahead * 0.35 - (was ? 0.15 : 0);
 }
+/**
+ * Which one of several people is meant: smaller is better, Infinity is nobody. People stand close together, so where you look counts for more
+ * than who is a step nearer, and turning the picture is enough to choose. look: the way the picture looks. more: they may be so much further off
+ */
+export function meant(me, look, x, z, r, more = 1) {
+  const dx = x - me.x,
+    dz = z - me.z,
+    d = sqrt(dx * dx + dz * dz);
+  if (d >= r * more) return Infinity;
+  const a = atan2(dx, dz),
+    off = (yaw) => (d > 1e-3 ? abs(a - yaw - 2 * PI * round((a - yaw) / (2 * PI))) : 0),
+    eye = off(look),
+    body = off(me.yaw);
+  // behind you, and behind the picture too: only when you nearly touch
+  if (d > 0.8 && min(eye, body) > 1.37) return Infinity;
+  return d / r + eye * 0.9 + body * 0.3;
+}
+/** taken off that: for the one on the screen already, so it does not flicker, and for somebody the journal still wants you to see */
+export const KEEP = 0.12,
+  WANTED = 0.3;
 /** doors that are in the home. The other ones everybody knows (shop, cup, online, home) are in the alley */
 const INDOORS = new Set(['alley', 'bench', 'box']);
 /**

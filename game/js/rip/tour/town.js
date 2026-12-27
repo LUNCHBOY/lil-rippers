@@ -329,7 +329,9 @@ export function join(app, roam, { result = null, city } = {}) {
           }
           on &&= m.seen;
           if (on) {
-            const k = max(0.75, min(1, 7 / d)) * (star ? 1.35 : 1);
+            // the one the button is about stands out from those beside them
+            m.big = (m.big || 1) + ((roam.near?.id === m.who ? 1.45 : 1) - (m.big || 1)) * 0.2;
+            const k = max(0.75, min(1, 7 / d)) * (star ? 1.35 : 1) * m.big;
             m.n.style.transform = `translate(${(V.x * innerWidth).toFixed(1)}px,${(V.y * innerHeight).toFixed(1)}px) scale(${k.toFixed(2)})`; // prettier-ignore
           }
         }
@@ -340,6 +342,8 @@ export function join(app, roam, { result = null, city } = {}) {
   begin().catch((e) => console.warn(`the tour in ${id}:`, e));
   return {
     update: step,
+    /** does the journal still ask for them? */
+    wants: (who) => !!S?.marks.some((m) => m.who === who),
     get state() {
       return S;
     },

@@ -31,7 +31,7 @@ import { Hint } from './hint.js';
 import { Buddy } from './buddy.js';
 import { Note } from './note.js';
 import { Ground } from './ground.js';
-import { awake, fit, before, openView, whereTo } from './near.js';
+import { awake, fit, meant, KEEP, WANTED, before, openView, whereTo } from './near.js';
 import { wipe } from './wipe.js';
 import { keep, rooms, warm } from './ahead.js';
 import { Turning } from './mine.js';
@@ -414,19 +414,37 @@ export default (app) => {
       }
       take('door', id, d, d.name || WORDS[id] || id, f);
     }
-    for (const t of place.touch || []) take('touch', t.id, t, t.words || '', fit(me, t.x, t.y - 0.6, t.z, t.r || 1.1, is('touch', t.id)) + 0.1); // prettier-ignore
-    const who = S.folk && folk.near(me);
+    // people beside each other: all of them are measured the same way, whoever they belong to, and only the one you look at is left
+    let who = S.folk && folk.near(me, S.view.yaw, S.town?.wants),
+      pal = S.mates?.near((x, y, z, r, was) => fit(me, x, y, z, r, was), wanted?.kind === 'mate' ? wanted.id : 0);
+    const people = (k, id, p, r) => meant(me, S.view.yaw, p.x, p.z, r) - (is(k, id) ? KEEP : 0) - (S.town?.wants?.(id) ? WANTED : 0),
+      friend = pal && !pal.calls && pal.act !== 'watch' && S.mates.by.get(pal.id)?.s;
+    // a dog has no f: it gives way to anybody
+    if (who && friend) people('mate', pal.id, friend, 1.9) < (who.f ?? Infinity) ? (who = null) : (pal = null);
+    for (const t of place.touch || []) {
+      let f = fit(me, t.x, t.y - 0.6, t.z, t.r || 1.1, is('touch', t.id)) + 0.1;
+      if (t.foe) {
+        const m = Math.abs(t.y - 0.6 - me.y) > 1 ? Infinity : people('touch', t.id, t, t.r);
+        if (m === Infinity || (who && m >= (who.f ?? Infinity))) continue;
+        who = null;
+        f = Math.min(1.2, f); // looked at is enough, even with your back half turned
+      }
+      take('touch', t.id, t, t.words || '', f);
+    }
     if (who) {
       // somebody who passes by does not take a door out of your hand. Whoever you are talking with stays the one you mean
-      const p = folk.of?.(who.who)?.s,
+      const them = folk.of?.(who.who),
+        p = them?.s,
+        // in a crowd one has to know who that is
+        name = them?.me?.name,
+        words = name ? `${who.words}${who.words === 'Talk' ? ' to' : ''} ${name}` : who.words,
         f =
           who.act === 'battle' || !p
             ? -0.3
             : Math.min(1.2, fit(me, p.x, p.y || 0, p.z, 1.6, is('folk', who.who)) + 0.25);
-      take('folk', who.who, who, who.words, f);
+      take('folk', who.who, who, words, f);
       if (kind === 'folk') offer.act = who.act;
     }
-    const pal = S.mates?.near((x, y, z, r, was) => fit(me, x, y, z, r, was), wanted?.kind === 'mate' ? wanted.id : 0);
     if (pal) {
       take('mate', pal.id, pal, pal.words, pal.f);
       if (kind === 'mate') offer.act = pal.wait ? 'wait' : pal.act || '';
