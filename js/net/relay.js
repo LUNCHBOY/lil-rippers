@@ -1,6 +1,6 @@
 // A connection through the server (relay.mjs), for when two networks allow no direct one. The same Link as in transport.js. Slower: every
 // byte makes a detour, and one that gets lost holds up those behind it. So it is only the second choice.
-import { parse, MOST } from './transport.js';
+import { parse, MOST, home } from './transport.js';
 const FAST = 0,
   SURE = 1,
   TEXT = 2,
@@ -10,7 +10,7 @@ let ids = Math.floor(Math.random() * 1e9);
 /** the one connection of this computer to the relay. seat: { code, id, key } as the server gave them to us (Mail).
  *  guest(n) gives a link to another guest at the same table. It opens once they want one to us as well: knock() now and then until it is open */
 export class Relay {
-  constructor({ code, id, key }, at = location.origin) {
+  constructor({ code, id, key }, at = home()) {
     this.links = new Map(); // number of a guest -> link. A guest has one: the host
     this.host = id === 'host';
     this.n = this.host ? 0 : +id.slice(1);

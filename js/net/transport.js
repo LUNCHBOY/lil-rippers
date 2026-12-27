@@ -279,8 +279,10 @@ export function fromInvite(s) {
   return cleanSignal({ type: l[0] ? 'answer' : 'offer', sdp: l[1].replace(/\n/g, '\r\n') + '\r\n' });
 }
 // ---------- room codes, through serve.mjs ----------
+let base = ''; // our server lies somewhere else than this page: where. Else it is the one the page came from
+export const home = () => base || location.origin;
 const post = async (path, body, stop) => {
-  const r = await fetch('/net/' + path, {
+  const r = await fetch(base + '/net/' + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -290,19 +292,60 @@ const post = async (path, body, stop) => {
   if (!r.ok) throw Object.assign(new Error(j.error || 'The server did not answer.'), { status: r.status });
   return j;
 };
-let meet = null; // there is no server of ours, only files: then people find each other without one (meet.js)
+let meet = null, // there is no server of ours, only files: then people find each other without one (meet.js)
+  files = false, // the page comes from a host that only has files (GitHub Pages)
+  awayAt = -1e9;
+// Online play may still have a server then, on a computer of ours that is not always on. Its address changes, and is written down here.
+// The second place is asked when the first one still has an old one
+const WHERE = [
+  'https://raw.githubusercontent.com/LUNCHBOY/lil-rippers/online/online.json',
+  'https://api.github.com/repos/LUNCHBOY/lil-rippers/contents/online.json?ref=online',
+];
+/** what our server says when it is there, else null */
+async function away() {
+  const greet = async (at) => {
+    base = at;
+    const j = await post('hello', {}, AbortSignal.timeout(5000)).catch(() => null);
+    if (j?.rooms === true) return j;
+    base = '';
+    return null;
+  };
+  if (base) {
+    const j = await greet(base);
+    if (j) return j;
+  } else if (performance.now() - awayAt < 20000) return null; // just asked
+  const tried = new Set();
+  for (const u of WHERE) {
+    const at = await fetch(u, { cache: 'no-cache', headers: { accept: 'application/vnd.github.raw+json' }, signal: AbortSignal.timeout(4000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (j) => j?.at,
+        () => null,
+      );
+    if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(at) || tried.has(at)) continue;
+    tried.add(at);
+    const j = await greet(at);
+    if (j) return j;
+  }
+  awayAt = performance.now();
+  return null;
+}
 /** is there a server here that knows about rooms? */
 export const hasRooms = async () => {
-  if (meet) return meet.hello();
-  try {
-    const j = await post('hello', {});
-    return j.rooms === true && j;
-  } catch (e) {
-    // somebody answered who knows nothing about rooms. No answer at all is something else: our server is away
-    if ((e.status !== 404 && e.status !== 405) || !canConnect()) return false;
-    meet = await import('./meet.js').catch((x) => (console.warn('net:', x.message), null));
-    return !!meet && meet.hello();
-  }
+  if (!files)
+    try {
+      const j = await post('hello', {});
+      return j.rooms === true && j;
+    } catch (e) {
+      // somebody answered who knows nothing about rooms. No answer at all is something else: our server is away
+      if (e.status !== 404 && e.status !== 405) return false;
+      files = true;
+    }
+  const j = await away();
+  if (j) return (meet = null), j;
+  if (!canConnect()) return false;
+  meet ||= await import('./meet.js').catch((x) => (console.warn('net:', x.message), null));
+  return !!meet && meet.hello();
 };
 /** a mailbox at the server: only used until two computers are connected */
 export class Mail {
@@ -351,3 +394,10 @@ for (const what of ['lobby', 'host', 'join']) {
   const ask = Mail[what];
   Mail[what] = (code) => (meet ? meet[what](code) : ask(code));
 }
+// our server away from the page: one shared world for each version of the game
+const shared = Mail.lobby;
+Mail.lobby = async () => {
+  if (!base || meet) return shared();
+  const j = await post('lobby', { v: document.querySelector('meta[name=rules]')?.content || '' });
+  return new Mail(j.code, j.id, j.key);
+};

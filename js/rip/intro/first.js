@@ -10,10 +10,12 @@ import { wipe } from '../roam/wipe.js';
 /** they only lean in: the easiest one at home, and the next one for whoever is that person */
 const FIRST = ['p04', 'p10'];
 export const played = (data) => !!(data?.settings?.learned?.lesson || data?.settings?.learned?.battle);
+/** who waits there: the opening ends with them on the other side of the bowl */
+export const firstFoe = (d) => FIRST.find((id) => id !== d.who);
 export async function tutorial(app, { next = 'home' } = {}) {
   const S = save(),
     d = S.data,
-    foe = FIRST.find((id) => id !== d.who),
+    foe = firstFoe(d),
     on = () => {
       ((d.settings ||= {}).learned ||= {}).battle = 1;
       S.touch?.();

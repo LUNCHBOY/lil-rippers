@@ -1,4 +1,4 @@
-// The opening: once, after you have made yourself and your first Lil Ripper. 27 bars, 51 seconds, round the world and into the Hall of Rippers.
+// The opening: once, after you have made yourself and your first Lil Ripper. 36 bars, 69 seconds, round the world and into the Hall of Rippers.
 // The places, rivals and Riplords are a film (film.js). You and your own Lil Ripper are painted into it live, picture by picture, in the light of that
 // place, so it is always you. The film's clock leads: nothing here moves unless a new picture of it has come.
 //   app.go('opening', { next: 'home' | 'online' | 'server' })      then comes the tutorial battle (first.js), and after that: next
@@ -15,17 +15,18 @@ import { wipe } from '../roam/wipe.js';
 import { el, btn, from } from '../ui/parts.js';
 import { logo } from '../ui/logo.js';
 import { calm } from '../ui/shell.js';
-import { creature, save } from '../ui/deps.js';
+import { creature, rivals, save } from '../ui/deps.js';
+import { paint as cloth } from '../../paint.js';
 import { fetchFilm, film } from './film.js';
-import { played, tutorial } from './first.js';
-import { poses } from './poses.js';
+import { firstFoe, played, tutorial } from './first.js';
+import { carried, lie, poses } from './poses.js';
 import { Duel } from './duel.js';
 import { paint, BEAT, TITLE } from './fx.js';
 
-/** the song was written for this film, bar by bar: the rain, the breath before the cord and the last chord are in it already */
-const SONG = { file: 'opening-song', loud: 0.64 };
+/** the song of the 27 bars before (opening-song), laid out again by its own bars for these 36, until there is one written for them */
+const SONG = { file: 'opening-36', loud: 0.64 };
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
-const ALONE = /^(nose|alleyrun|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|slide|loss|sun|friends|face)$/,
+const ALONE = /^(nose|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|l7|l9|night|sun|friends|close)$/,
   /** nothing under your feet at all */
   AIR = /^balloon$/,
   /** a body that takes up a pose in fewer pictures than this overshoots, and turns head over heels */
@@ -45,13 +46,14 @@ const SOUNDS = {
   eyes: [[2 * BEAT, 'pop', 0.8, 1], [2 * BEAT, 'sparkle', 0.5, 1]],
   roof: [[0, 'whoosh', 0.6, 1], [TITLE.roof, 'slam', 0.9, 1], [TITLE.roof, 'shine', 0.5, 1]],
   alleyjump: [[0, 'whoosh', 0.6, 1.1]], mexbus: [[0, 'whoosh', 0.6, 1.2]], surf: [[0, 'splash', 0.7, 1]], orca: [[0, 'splash', 0.8, 0.85]], balloon: [[0, 'whoosh', 0.6, 0.9]],
-  sphinx: [[0, 'swipe', 0.4, 1]], toe: [[0, 'whoosh', 0.5, 0.75]], giraffe: [[0, 'pop', 0.6, 1]], slide: [[0, 'swipe', 0.6, 0.8]], friends: [[2.5 * BEAT, 'sparkle', 0.6, 1]],
+  sphinx: [[0, 'swipe', 0.4, 1]], toe: [[0, 'whoosh', 0.5, 0.75]], giraffe: [[0, 'pop', 0.6, 1]], friends: [[2.5 * BEAT, 'sparkle', 0.6, 1]],
   riv: [[0, 'slam2', 0.6, 1], [BEAT, 'slam2', 0.6, 1.08], [2 * BEAT, 'slam2', 0.7, 1.16]],
-pull1: [[0.485, 'rip', 0.9, 1], [0.485, 'whoosh', 0.5, 1]], fight1: [[0, 'steel', 0.3, 1.2], ...at(BEAT, BANG), [0.72, 'rush', 0.7, 0.9]],
-  loss: [[0, 'water', 0.5, 1]], sun: [[4 * BEAT, 'sparkle', 0.5, 1], [6 * BEAT, 'whoosh', 0.5, 1.1]],
-rip: [[BEAT, 'rip', 0.9, 1], [BEAT, 'blast', 0.6, 1]],
-  land: [[0.1, 'slam2', 0.5, 1.1], [0.5, 'steel', 0.6, 1]], block: [[0, 'steel', 0.25, 1.2], ...at(0.485, BANG)], dash: [[0, 'rush', 0.5, 1.1], ...at(0.25, BANG)],
-  sig: [[0, 'whoosh', 0.7, 0.9], [0.3, 'blast', 0.6, 1]], out: [[0, 'rush', 0.4, 1], ...at(0.27, BANG), [0.55, 'fans', 0.6, 1]],
+  pull0: [[0.485, 'rip', 0.9, 1], [0.485, 'whoosh', 0.5, 1]], ana: [[0, 'steel', 0.3, 1.2]],
+  l1: [[0, 'water', 0.5, 1], [2 * BEAT, 'heavy', 0.7, 0.5]], l3: [[0, 'water', 0.4, 0.9]], l5: [[0.27, 'scrape', 0.6, 0.8]], l7: [[0, 'water', 0.5, 0.9]], l8: [[0, 'water', 0.4, 1], [2.75 * BEAT, 'thud', 0.6, 0.9]], l9: [[0, 'water', 0.5, 1], [4 * BEAT, 'water', 0.35, 0.9]],
+  wake: [[2 * BEAT, 'sparkle', 0.4, 0.9]], sun: [[1.1 * BEAT, 'whoosh', 0.4, 1]],
+  rip: [[BEAT, 'rip', 0.9, 1], [BEAT, 'blast', 0.6, 1]],
+  charge: [[0, 'rush', 0.5, 1.1]],
+  sig: [[0, 'whoosh', 0.7, 0.9], [0.3, 'blast', 0.6, 1]], ko: [[1.6, 'fans', 0.6, 1]],
   all: [[0, 'fans', 0.6, 1], [TITLE.all, 'slam', 0.9, 1], [TITLE.all, 'shine', 0.5, 1]],
 };
 
@@ -80,6 +82,7 @@ export default (app) => {
     mat,
     mixed,
     duel = null, // the two tops of a battle, and you with the cord in your hand
+    cord = null,
     two = [], // you, twice: while one is in the picture the other gets ready for the next shot
     shot = -1,
     frame = -1,
@@ -171,10 +174,17 @@ export default (app) => {
       p.root.visible = c.root.visible = false;
       app.scene.add(p.root, c.root);
       // filmed with a slim cat: whoever is much wider (the crab is three times that) would stand in front of you
-      const wide = new THREE.Box3().setFromObject(c.root).getSize(V).x / c.root.scale.x;
-      two.push({ p, c, slim: Math.min(1, WIDEST / wide), for: -1, left: 0 });
+      const body = new THREE.Box3().setFromObject(c.root).getSize(V),
+        wide = body.x / c.root.scale.x;
+      two.push({ p, c, broad: body.x > body.y * 1.05, slim: Math.min(1, WIDEST / wide), for: -1, left: 0 });
     }
-    duel = new Duel(app, who, rip);
+    const foe = firstFoe(S.data);
+    duel = new Duel(app, who, rip, { person: foe, ripper: rivals.atHome(foe, rip).ripper });
+    // what is left of the cord after the defeat
+    const line = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.02, 0], [0.01, -0.09, 0.01], [-0.015, -0.24, 0], [0.012, -0.4, -0.01], [0, -0.52, 0]].map((v) => new THREE.Vector3(...v))), 24, 0.006, 6);
+    cord = new THREE.Mesh(line, cloth({ color: '#fff1d6', kind: 'cloth', brush: 0 }));
+    cord.visible = false;
+    app.scene.add(cord);
   }
   /** all of the body at once: from the spot where it performs to where it is in the film, leaning over about its feet */
   function carry({ root }, from, to, over, side) {
@@ -227,8 +237,17 @@ export default (app) => {
       if (q.face !== face) c.face((q.face = face));
       c.root.position.fromArray(m);
       c.root.quaternion.fromArray(m, 3);
-      c.root.scale.setScalar(m[7] * q.slim);
+      if (s.rest && q.broad) {
+        // on its side a crab would stand on one claw: whoever is broader than tall sinks down where it is
+        V.set(0, 0.62, 0).applyQuaternion(c.root.quaternion);
+        if (s.k === 'wake') c.root.position.add(V.setY(0));
+        E.setFromQuaternion(c.root.quaternion, 'YXZ');
+        E.z *= 0.06;
+        c.root.quaternion.setFromEuler(E);
+      }
+      c.root.scale.setScalar(m[7] * q.slim * (q.broad && s.k === 'wake' ? 0.62 : 1));
       c.update(dt);
+      if (s.rest) lie(c.root, s.floor);
     }
   }
   /** before their shot these two take up its first pose, a little in every picture of the shot before */
@@ -275,13 +294,14 @@ export default (app) => {
     if (s.h) {
       // seen from nearer or further off they are just as large in the picture, with their feet where the film has their shadow
       let k = ALONE.test(s.k) ? TALL / q.p.tall : 1;
-      if (s.k === 'home') k = 1 + (TALL / q.p.tall - 1) * Math.max(0, 1 - i / (s.n * 0.7)) ** 2;
       if (k !== 1) {
         V.set(q.p.s.x, q.p.s.y, q.p.s.z);
         C.sub(V).divideScalar(k).add(V);
         q.c.root.position.sub(V).divideScalar(k).add(V);
         q.c.root.scale.divideScalar(k);
       }
+      // up from the ground and into your own arms, whatever size the two of you are
+      if (s.rest) lie(q.c.root, s.floor), carried(q.c.root, q.p.actor.B, q.p.s.yaw, s.rest[i], q.p.tall / TALL, q.c.root.scale.x * 0.3);
     }
     cam.near = 0.05;
     cam.up.set(0, 1, 0);
@@ -330,7 +350,8 @@ export default (app) => {
   }
   function noise(s, t) {
     const l = SOUNDS[s.k] || (s.k[0] === 'L' ? [[0, 'crack', 0.45, 0.9 + 0.04 * (s.at % 13)]] : s.k.endsWith('run') ? [[0, 'swipe', 0.4, 1]] : []);
-    l.forEach(([d, what, loud, rate], i) => {
+    const all = s.hits ? [...l, ...s.hits.flatMap(([d, loud]) => at(d, BANG.map(([z, n, v, r]) => [z, n, v * loud, r]))), ...(s.broke ? [[s.broke, 'smash2', 0.9, 0.9]] : [])] : l;
+    all.forEach(([d, what, loud, rate], i) => {
       const key = s.k + i;
       if (t < d || heard.has(key)) return;
       heard.add(key);
@@ -343,11 +364,34 @@ export default (app) => {
   function on() {
     if (gone) return;
     gone = true;
+    const again = replay || played(save().data);
+    // seen to its end it cuts from the bowl right into the battle at that bowl: its last picture stays until the first one of the battle is there
+    if (!again && drawn >= tracks?.frames - 1) return into();
     wipe.cover('#fff6e0');
     // somebody who has played for long, and sees it for the first time, needs no tutorial. Whoever is new has not played it: start.js sees to that
-    if (replay || played(save().data)) return app.go('hub', { at: 'home' });
+    if (again) return app.go('hub', { at: 'home' });
     // however it ended: to its end, with Skip, or because there was no film
     tutorial(app, { next });
+  }
+  async function into() {
+    const c = el('canvas.opening-last'),
+      from = app.R.canvas;
+    app.R.render(1e-4, app.focus);
+    c.width = from.width;
+    c.height = from.height;
+    c.getContext('2d').drawImage(from, 0, 0);
+    Object.assign(c.style, { position: 'fixed', inset: 0, width: '100%', height: '100%', zIndex: 5, pointerEvents: 'none' });
+    document.body.append(c);
+    const off = () => c.remove(),
+      late = setTimeout(off, 15000);
+    try {
+      await tutorial(app, { next });
+      // the first picture of a place is the slow one
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    } finally {
+      clearTimeout(late);
+      off();
+    }
   }
   /** the first key, tap or button shows what a second one does */
   function ask(e) {
@@ -490,20 +534,27 @@ export default (app) => {
         for (let j = Math.max(0, i - gap + 1); j <= i; j++) put(q, s, j, 1 / tracks.fps);
         q.p.root.visible = !!s.h;
         q.c.root.visible = !!s.m;
-        if (t > { sun: 6 * BEAT, home: 0.6 }[s.k]) q.p.look = null;
         aim(s, i, q);
+      }
+      cord.visible = s.k === 'l7';
+      if (cord.visible) {
+        const p = q.p;
+        cord.position.setFromMatrixPosition(p.actor.B.handR.matrixWorld);
+        cord.position.y -= 0.05 * (p.tall / TALL);
+        cord.scale.setScalar(p.tall / TALL);
+        cord.rotation.set(0.1 * Math.sin(t * 2.3) * Math.exp(-t * 0.7), p.s.yaw, 0.14 * Math.sin(t * 2.9) * Math.exp(-t * 0.6));
       }
       if (s.duel) duel.put(i), aim(s, i);
       for (const o of two) if (o.for > n && o.left > 0) settle(o, 3);
       // colour goes out of the world with a defeat, and comes back
-      const grey = s.k === 'loss' ? 1 : s.k === 'sun' ? Math.max(0, 1 - t / (3.6 * BEAT)) : 0;
+      const grey = /^l[1-6]$/.test(s.k) ? 0.3 : /^l[789]$/.test(s.k) ? 0.6 : s.k === 'night' ? 0.4 : s.k === 'wake' ? 0.4 * Math.max(0, Math.min(1, 3 - t / BEAT)) : 0;
       app.R.canvas.style.filter = grey > 0 ? `saturate(${1 - 0.6 * grey}) brightness(${1 - 0.26 * grey})` : '';
       const soft = set().flashes === 'soft';
       pen.save();
       pen.setTransform(1, 0, 0, 1, 0, 0);
       pen.clearRect(0, 0, fx.width, fx.height);
       pen.restore();
-      paint(pen, s.k, t, { calm: calm(), soft });
+      paint(pen, s.k, t, { calm: calm(), soft, hits: s.hits });
       if (TITLE[s.k] <= t && !name) {
         name = el('div.name.' + s.k, {}, from(logo()));
         root.firstChild.append(name);
@@ -530,6 +581,8 @@ export default (app) => {
       two.forEach(({ p, c }) => (p.root.removeFromParent(), p.dispose(), c.dispose ? c.dispose() : c.root.removeFromParent()));
       two = [];
       duel?.dispose();
+      cord?.removeFromParent();
+      cord?.geometry.dispose();
       tex?.dispose();
       mat?.dispose();
       mixed?.dispose();

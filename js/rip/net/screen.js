@@ -368,7 +368,7 @@ export default (app) => {
   let busy = '',
     why = '',
     typed = '',
-    letters = 4; // in a code of this server
+    letters = location.protocol === 'https:' ? 5 : 4; // in a code of this server: more where strangers can reach it. It says so itself in a moment
   function door() {
     tidy();
     sig = '';
