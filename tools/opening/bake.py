@@ -18,6 +18,14 @@ def split(a):
         if u < .1: i = flash(i, .5 * (1 - u / .1))
         o.paste(ImageChops.offset(i, int((mid[q] - 560) * K), 0), (0, 0), L)
     o.save(out, quality=95)
+def hits(s):
+    # when they hit each other, and how hard: the game paints and plays it. And when one of them breaks
+    l = []
+    for i, r in enumerate(s['d']):
+        for c in r[0][5] + r[1][5]:
+            if c[0] == 'react' and len(c) > 1 and c[1] in ('dealt', 'took') and (not l or i - l[-1] > 14): l.append(i)
+            if c[0] == 'explode': s['broke'] = round(i / FPS, 3)
+    s['hits'] = [[round(i / FPS, 3), 1] for i in l]; print(s['k'], s['hits'], s.get('broke', ''))
 def copy(a): k, n, out = a; shutil.copyfile(P + '%s-%03d.jpg' % (k, n), out)
 def job(a): f, x = a; {'lord': lord, 'split': split, 'copy': copy}[f](x)
 if __name__ == '__main__':
@@ -28,8 +36,9 @@ if __name__ == '__main__':
         s = dict(k=k, at=at, n=n)
         if k != 'riv' and k[0] != 'L':
             d = json.load(open(S + '/n/tracks/%s.json' % k)); R = d['rows']; assert len(R) == n, (k, len(R), n); lg = json.dumps(d['light']); lights.setdefault(lg, len(lights))
-            avg = load(k, n // 2).resize((1, 1), Image.BOX).getpixel((0, 0)); s.update(settle=d['settle'], faces=d['faces'], pace=d['pace'], look=[R[0]['m'][0], R[0]['m'][1] + .6, R[0]['m'][2]] if k == 'sun' else [-2.33, 1.5, 10.8] if k == 'home' else d.get('look'), light=lights[lg], avg='#%02x%02x%02x' % avg, c=[v for r in R for v in r['c']])
-            if d.get('duel'): s['duel'] = d['duel']; s['d'] = [r['d'] for r in R]
+            avg = load(k, n // 2).resize((1, 1), Image.BOX).getpixel((0, 0)); s.update(settle=d['settle'], faces=d['faces'], pace=d['pace'], look=d.get('look'), light=lights[lg], avg='#%02x%02x%02x' % avg, c=[v for r in R for v in r['c']])
+            if d.get('duel'): s['duel'] = d['duel']; s['d'] = [r['d'] for r in R]; hits(s)
+            if R[0].get('hold'): s['rest'] = [r['hold'][0] for r in R]; s['floor'] = R[0]['hold'][1]
             if R[0]['h']:
                 s['h'] = [v for r in R for v in r['h'][:6]]; was = None; s['ha'] = []
                 if len(R[0]['h']) > 7 and R[0]['h'][7]: s['tip'] = [v for r in R for v in r['h'][7]]

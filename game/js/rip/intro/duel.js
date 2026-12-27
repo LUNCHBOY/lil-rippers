@@ -6,13 +6,16 @@ import { paint } from '../../paint.js';
 import { Bowl } from '../arena/bowl.js';
 import { RipperMesh, part } from '../model/ripper.js';
 import { BigRipper } from '../stage/people.js';
+import { personOf } from '../../cast/index.js';
 
 const MINE = '#f2552c',
+  THEIRS = '#3f4bd1',
   /** for so many pictures it still comes out of your own hand, however large you are */
   FREE = 9;
 
 export class Duel {
-  constructor(app, who, ripper) {
+  /** first: whoever waits at the first bowl of the game, { person, ripper }. They are not in the film: they may be the very person you are */
+  constructor(app, who, ripper, first) {
     const { R } = app;
     this.app = app;
     this.who = who;
@@ -32,22 +35,31 @@ export class Duel {
     this.tops = [new RipperMesh(R, ripper), null];
     this.bowl.inside.add(this.tops[0].root);
     this.foes = new Map();
-    const gun = new THREE.Group(),
-      own = part(R, 'cord', 'string', { a: MINE, b: '#fff1d6', c: '#1e1b45', pattern: 'plain', sticker: 'none' });
+    this.first = first;
+    this.me = this.stand(who, 0, MINE);
+    this.other = this.stand(personOf(first.person), 1, THEIRS);
+    this.hand = new THREE.Vector3();
+    this.gap = [new THREE.Vector3(), new THREE.Vector3()];
+    this.out = [99, 99];
+  }
+  stand(person, seat, colour) {
+    const { app } = this,
+      { R } = app,
+      gun = new THREE.Group(),
+      own = part(R, 'cord', 'string', { a: colour, b: '#fff1d6', c: '#1e1b45', pattern: 'plain', sticker: 'none' });
     own.position.y = -0.055;
     gun.add(own);
-    this.me = new BigRipper({
-      person: who,
-      seat: 0,
-      colour: MINE,
+    const p = new BigRipper({
+      person,
+      seat,
+      colour,
       launcher: gun,
       cord: paint({ color: '#fff1d6', kind: 'cloth', brush: 0 }),
       eye: app.cam.position,
       light: new THREE.MeshBasicMaterial({ color: R.ink('#fffdf6'), side: THREE.DoubleSide, fog: false }),
     });
-    this.root.add(this.me.root);
-    this.hand = new THREE.Vector3();
-    this.gap = new THREE.Vector3();
+    this.root.add(p.root);
+    return p;
   }
   /** the other top, made once for all shots it is in */
   foe(ripper) {
@@ -63,36 +75,42 @@ export class Duel {
   /** a shot begins: everything as it was a quarter of a second before */
   begin(s) {
     const d = s.duel,
-      p = this.me;
+      both = d.pre[0]?.length > 3;
     this.s = s;
     this.at = -1;
-    this.out = 99;
+    this.out = [99, 99];
+    this.other.root.visible = both;
     this.root.position.fromArray(d.at);
     this.root.rotation.y = d.at[3];
-    this.tops[1] = this.foe(d.foe);
-    for (const m of this.tops) m.whole(), (m.root.visible = true);
-    p.done?.();
-    p.ready();
-    if (d.ripped) p.rip();
-    const o = { x: 0, y: 0.3, z: 0.4 };
-    for (let k = 0; k < 40; k++) p.update(1 / 30, o, o);
+    this.tops[1] = this.foe(both ? this.first.ripper : d.foe);
+    for (const m of this.tops) m.whole(), m.mood(''), (m.root.visible = true);
+    for (const p of both ? [this.me, this.other] : [this.me]) {
+      p.done?.();
+      p.ready();
+      if (d.ripped) p.rip();
+      const o = { x: 0, y: 0.3, z: p === this.me ? 0.4 : -0.4 };
+      for (let k = 0; k < 40; k++) p.update(1 / 30, o, o);
+    }
     for (const row of d.pre) this.tell(row);
   }
   /** one picture of what the battle said */
-  tell([a, b, you]) {
-    const p = this.me;
-    for (const [n, ...q] of you) n === 'update' ? p.update(q[0], { x: q[1], y: q[2], z: q[3] }, { x: q[4], y: q[5], z: q[6] }) : p[n](...q);
+  tell([a, b, ...people]) {
+    const all = [this.me, this.other];
+    people.forEach((calls, i) => {
+      const p = all[i];
+      for (const [n, ...q] of calls) n === 'update' ? p.update(q[0], { x: q[1], y: q[2], z: q[3] }, { x: q[4], y: q[5], z: q[6] }) : p[n](...q);
+    });
     [a, b].forEach(([x, y, z, size, hung, calls], i) => {
       const m = this.tops[i];
       m.root.position.set(x, y, z);
-      if (!i && (hung || this.out < FREE)) {
+      if (people[i] && (hung || this.out[i] < FREE)) {
         if (hung) {
           this.root.updateMatrixWorld(true);
-          p.hand(this.hand).y -= this.bowl.lift;
-          this.gap.copy(this.hand).sub(m.root.position);
-          this.out = 0;
-        } else this.out++;
-        m.root.position.addScaledVector(this.gap, 1 - this.out / FREE);
+          all[i].hand(this.hand).y -= this.bowl.lift;
+          this.gap[i].copy(this.hand).sub(m.root.position);
+          this.out[i] = 0;
+        } else this.out[i]++;
+        m.root.position.addScaledVector(this.gap[i], 1 - this.out[i] / FREE);
       }
       m.root.scale.setScalar(size || 1);
       for (const [n, ...q] of calls) {
@@ -121,6 +139,7 @@ export class Duel {
   dispose() {
     this.root.removeFromParent();
     this.me.dispose();
+    this.other.dispose();
     this.bowl.dispose();
     this.depth.depthTexture.dispose();
     this.depth.dispose();

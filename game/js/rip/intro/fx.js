@@ -1,5 +1,6 @@
 // What is painted over the opening: rays, speed lines, impacts, rain, confetti. Drawn twelve times a second, as by hand, on a picture of 1280 x 720.
-//   paint(x, k, t, { calm, soft, colour })     x: a 2d context in those measures, k: the shot, t: seconds in it. soft: gentle flashes
+//   paint(x, k, t, { calm, soft, hits })     x: a 2d context in those measures, k: the shot, t: seconds in it. soft: gentle flashes. hits: when something
+// hits something, [second, how hard]
 import { dice } from '../../ui/shapes.js';
 const CREAM = '#fff1d6',
   BUTTER = '#ffd56b',
@@ -12,12 +13,10 @@ const CREAM = '#fff1d6',
   { sin, cos, PI, max, min } = Math,
   TAU = PI * 2;
 export const BEAT = B;
-/** when something hits something, in seconds of its shot */
-const HITS = { fight1: 0.485, block: 0.485, dash: 0.25, out: 0.27 };
 /** when the name of the game comes */
-export const TITLE = { roof: 4 * B, all: 4 * B };
+export const TITLE = { roof: 4 * B, all: B };
 /** a leap, a slide, a ride: where the lines of speed run to, and none where one just stands and looks */
-const DASH = { alleyrun: -0.16, slide: 0.1, orca: -0.08 },
+const DASH = { orca: -0.08 },
   BURST = /^(alleyjump|mexbus|surf|balloon)$/,
   LOOK = /^(sphinx|toe|giraffe|friends)$/;
 export function paint(x, k, t, o = {}) {
@@ -65,53 +64,41 @@ export function paint(x, k, t, o = {}) {
     },
     // a flash that fades. Whoever wants less gets a third of it
     flash = (a, speed, at = 0, colour = CREAM) => t >= at && fill(colour, (a - (t - at) * speed) * (o.calm ? 0 : o.soft ? 0.35 : 1));
-  if (k === 'eyes') {
+  const storm = /^l\d$/.test(k);
+  if (k === 'eyes' || k === 'wake') {
     // the dark round the first light
     const on = t >= 2 * B,
       g = x.createRadialGradient(640, 420, 60, 640, 420, on ? 720 : 560);
-    g.addColorStop(0, on ? '#0b0a2200' : '#0b0a22b8');
-    g.addColorStop(1, on ? '#0b0a22aa' : '#0b0a22');
+    // the second time it is almost morning already
+    g.addColorStop(0, on ? '#0b0a2200' : k === 'wake' ? '#0b0a2266' : '#0b0a22b8');
+    g.addColorStop(1, on ? '#0b0a22aa' : k === 'wake' ? '#0b0a22dd' : '#0b0a22');
     x.fillStyle = g;
     x.fillRect(-OVER, -OVER, W + 2 * OVER, H + 2 * OVER);
     fill(INK, 1 - t / 0.5);
     flash(0.55, 2.6, 2 * B, '#ffe9b0');
-  } else if (DASH[k]) streaks(0.6, 26, DASH[k]), flash(k === 'alleyrun' ? 0 : 0.36, 3.6);
+  } else if (DASH[k]) streaks(0.6, 26, DASH[k]), flash(0.36, 3.6);
   else if (k === 'nose') flash(0.4, 2.4, 0, '#ffe9b0');
   else if (k === 'roof') {
     if (t < TITLE.roof) rays(760, 330, CREAM, 0.3, 34, 470, 0.025);
     else rays(640, 330, CREAM, 0.42, 30, 560, 0.03), flash(0.7, 2.6, TITLE.roof);
   } else if (BURST.test(k)) rays(640, 360, CREAM, 0.26, 30, 560, 0.02), flash(0.36, 3.6);
-  else if (HITS[k]) {
+  else if (o.hits && k !== 'rip') {
     // the hit itself is in the battle. Here only the picture jumps with it
-    const u = t - HITS[k];
-    if (u >= 0 && u < 0.32) rays(640, 360, CREAM, 0.55 * (1 - u / 0.32), 34, 560, 0.026), flash(0.42, 3.4, HITS[k]);
+    for (const [at, hard] of o.hits) {
+      const u = t - at;
+      if (u >= 0 && u < 0.32) rays(640, 360, CREAM, 0.55 * hard * (1 - u / 0.32), 34, 560, 0.026), flash(0.4 * hard, 3.4, at);
+    }
   } else if (k === 'sig') {
     if (t < 0.12) fill(INK, 0.6 - t * 3);
     rays(640, 330, t % 0.17 < 0.085 ? BUTTER : CREAM, 0.42, 36, 520, 0.034);
     flash(0.6, 3, 0.1);
-  } else if (k === 'loss') {
-    x.strokeStyle = '#dfeaff';
-    for (let i = 0; i < 190; i++) {
-      const X = ran(-300, W + 400),
-        Y = ran(-120, H + 60),
-        l = ran(30, 95);
-      x.globalAlpha = ran(0.3, 0.68);
-      x.lineWidth = [1, 2, 2, 3][i % 4];
-      x.beginPath();
-      x.moveTo(X, Y);
-      x.lineTo(X - l * 0.22, Y + l);
-      x.stroke();
-    }
-    x.globalAlpha = 1;
   } else if (k === 'sun') {
-    if (t > 6 * B) rays(560, 330, CREAM, 0.34, 32, 480, 0.024);
-    flash(0.25, 1.6, 6 * B);
+    if (t > 1.5 * B) rays(640, 330, CREAM, 0.26 * min(1, t / B - 1.5), 32, 520, 0.024);
   } else if (LOOK.test(k)) flash(0.36, 3.6);
   else if (k === 'rip') {
     if (t < B) rays(640, 380, INK, 0.3 * min(1, t / B), 30, 560, 0.03);
     else t < 1.6 * B && rays(700, 380, CREAM, 0.5, 36, 560, 0.028), flash(0.6, 4, B);
-  } else if (k === 'face') streaks(0.24, 14, -0.1), flash(0.5, 4);
-  else if (k === 'all') {
+  } else if (k === 'all') {
     const q = dice(55441);
     for (let i = 0; i < 230; i++) {
       const X = -300 + q() * (W + 600),
@@ -127,5 +114,22 @@ export function paint(x, k, t, o = {}) {
     }
     flash(0.4, 2.6);
     if (t >= TITLE.all) flash(0.6, 2.6, TITLE.all);
-  } else if (k === 'home') fill('#fff6e0', max(0.55 - t * 1.4, (t - 4 * B + 0.24) / 0.2));
+  }
+  if (storm) {
+    // lightning, once, behind whoever waits there
+    if (k === 'l1') flash(0.6, 2.2, 2 * B, '#dfe6ff');
+    x.strokeStyle = '#dfeaff';
+    for (let i = 0; i < 190; i++) {
+      const X = ran(-300, W + 400),
+        Y = ran(-120, H + 60),
+        l = ran(30, 95);
+      x.globalAlpha = ran(0.3, 0.68);
+      x.lineWidth = [1, 2, 2, 3][i % 4];
+      x.beginPath();
+      x.moveTo(X, Y);
+      x.lineTo(X - l * 0.22, Y + l);
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+  }
 }
