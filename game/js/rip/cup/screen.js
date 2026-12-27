@@ -150,7 +150,7 @@ export default (app) => {
     if (m) for (const [i, s] of setup(on.settler.cup, m.id).seats.entries()) poses(app, s, i); // drawn now, while nobody is waiting
     foot.replaceChildren(
       btn('.hot.big', 'Battle', () => meet(m)),
-      btn('.txt', 'Parts', () => app.go('bench', { id: on.ripper, from: 'cup' })),
+      btn('.txt', 'Parts', () => app.go('bench', { id: on.ripper, back: ['cup', { go: true, at: app.place?.name, ...where }] })),
       btn('.txt', 'Leave', () => P.back()),
     );
     P.start(foot.firstChild);

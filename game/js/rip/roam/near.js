@@ -78,15 +78,13 @@ export const KEEP = 0.12,
 /** doors that are in the home. The other ones everybody knows (shop, cup, online, home) are in the alley */
 const INDOORS = new Set(['alley', 'bench', 'box']);
 /**
- * The place to enter. o: what app.go was given. last: { at, door } where you were, and the door you went through there, if it was one.
- * A door leads back to where you used it, in any place. Opened from the menu, box and bench are at home and the others in the alley, but
- * somebody who is travelling stays where they are
+ * The place to enter. o: what app.go was given. last: { at } where you were. Whatever page you come from, you are back where you were: a page
+ * opened from the menu never moves you to the shop, the box or the cup. Only somebody who has not been anywhere yet begins at that door
  */
 export function whereTo(o, last) {
   if (o.at) return o.at;
-  if (!o.door || (last.at && last.door === o.door)) return last.at || 'home'; // the home is where the player begins
-  if (last.at && last.at !== 'alley' && last.at !== 'home') return last.at;
-  return INDOORS.has(o.door) ? 'home' : 'alley';
+  if (last.at) return last.at;
+  return !o.door || INDOORS.has(o.door) ? 'home' : 'alley'; // the home is where the player begins
 }
 /** You came out of this door, looking away from it. It speaks again once you are away from it, or have turned round to it */
 export function awake(me, d) {

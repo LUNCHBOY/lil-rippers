@@ -52,7 +52,7 @@ export default (app) => {
     bubble,
     head,
     polish,
-    from = 'hub',
+    back = null, // [screen, opts]: the page that opened it
     sayT = 0,
     wide = 0; // of what it says, in pixels
   const mouse = new THREE.Vector2(),
@@ -119,7 +119,7 @@ export default (app) => {
       fit = btn('Fit', () => take(), '.hot'),
       up = btn('', () => upgrade(), '.hot.up'),
       act = el('div.go'),
-      shop = btn('Shop', () => (play('pick'), app.go('shop'))),
+      shop = btn('Shop', () => (play('pick'), app.go('shop', { back: ['bench', { id: r.id, slot, back }] }))),
       cost = el('span.cost'),
       name = el('p.what2'),
       face = (s, id, dark) => pic(partThumb(app.R, s, id, 120, { dark, paint: s === 'cord' ? undefined : s === 'core' ? undefined : r.paint })); // prettier-ignore
@@ -409,9 +409,9 @@ export default (app) => {
       S = save();
       r = S.data.rippers.find((q) => q.id === (o.id || S.data.active)) || S.data.rippers[0];
       if (!r) return app.go('start');
-      from = o.from || 'hub';
+      back = o.back || [o.from || 'hub', { door: 'box', id: r.id }];
       if (o.slot) isLook(o.slot) ? ((look = o.slot), (o.tab = 'paint')) : (slot = o.slot);
-      P = shell(app, 'bench', { back: () => app.go(from, { door: 'box', id: r.id }) });
+      P = shell(app, 'bench', { back: () => app.go(...back) });
       const [p, l, f, sh] = tall() ? TALL : VIEW;
       P.eye.to(p, l, f, true, sh);
       const q = app.square;

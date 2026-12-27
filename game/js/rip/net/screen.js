@@ -705,7 +705,7 @@ export default (app) => {
   const toBox = () => {
     play('pick');
     on.room.set({ ready: false });
-    app.go('box');
+    app.go('box', { back: ['online', { at: app.place?.name }] });
   };
   // ---- a cup that is on: the painted board
   let foot = null,

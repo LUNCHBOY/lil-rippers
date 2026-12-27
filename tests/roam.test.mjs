@@ -51,10 +51,10 @@ for (const r of [1.35, 1.45, 1.6]) {
   const none = { at: null, door: null };
   assert.equal(whereTo({}, none), 'home', 'the game begins at home');
   assert.equal(whereTo({ door: 'box' }, none), 'home');
-  assert.equal(whereTo({ door: 'cup' }, { at: 'home', door: null }), 'alley');
+  assert.equal(whereTo({ door: 'cup' }, none), 'alley');
+  for (const at of ['home', 'alley', 'mexico'])
+    for (const door of ['shop', 'box', 'cup', 'online']) assert.equal(whereTo({ door }, { at }), at, 'no page moves you');
   assert.equal(whereTo({ at: 'home', door: 'shop' }, none), 'home', 'who says where is right');
-  assert.equal(whereTo({ door: 'shop' }, { at: 'mexico', door: 'shop' }), 'mexico', 'back to where you used it');
-  assert.equal(whereTo({ door: 'box' }, { at: 'mexico', door: null }), 'mexico', 'the menu does not end a journey');
   assert.equal(whereTo({}, { at: 'mexico', door: null }), 'mexico');
 }
 // ---- past people

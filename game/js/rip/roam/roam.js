@@ -2,8 +2,9 @@
 //
 //   app.go('roam', { at: 'alley', door })      in front of that door, looking out of it
 //   app.go('roam', { at, stand: { x, y, z, yaw } })     exactly there (after a battle)
-//   app.go('roam', { door })                            the same, and the door knows where it is: what the other screens say when they are left
-//   app.go('roam')                                      where you last were: in front of the door you went through, or where you stood
+//   app.go('roam')                                      where you last were: in front of the door you went through, or exactly where you stood
+//   app.go('roam', { door })                            the same: what the other screens say when they are left. The door counts only when you
+//                                                       have not been anywhere yet. Nobody is moved because of a page they looked at
 //   app.go('roam', { at, beside: { x, y, z, yaw } })     next to somebody, facing them (net: mates.js)
 //   app.screen.me   { x, y, z, yaw, vx, vz, move, person, way }     you, small and plain. Walker (walker.js) draws one of these
 //
@@ -60,7 +61,7 @@ const WORDS = {
   };
 /** the list of friends is ui's */
 const openFriends = () => import('../ui/friends.js').then((m) => m.openFriends).catch(() => null);
-/** where you were, for as long as the page is open */
+/** where you were, for as long as the page is open. stand: { x, y, z, yaw, view: [yaw, pitch] } */
 export const last = { at: null, door: null, stand: null };
 /** the places whose paints and people are ready */
 const seen = new WeakSet();
@@ -154,9 +155,9 @@ export default (app) => {
       if (!wipe.on && !app.hold) await wipe.shut(app);
       else wipe.cover();
       if (dead) return;
-      // the bench says it comes from the box, whoever opened it
-      const came = o.door === 'box' && last.door === 'bench' ? 'bench' : o.door,
-        at = whereTo({ at: o.at, door: came }, last);
+      // a door that is only named by the page you come from does not move you
+      const came = o.at || !last.at ? o.door : null,
+        at = whereTo(o, last);
       if (app.place?.name !== at)
         try {
           await app.visit(at, o.spot);
@@ -221,10 +222,14 @@ export default (app) => {
           place.spots.main;
       body.put(spot.x, spot.y ?? app.phys.ground(spot.x, 1.5, spot.z, 0, 'crew'), spot.z, spot.yaw || 0);
       if (door) shy = id;
+      // exactly where you stood: then the picture is the one you left, too
+      const was = same && last.stand,
+        kept = was && Math.hypot(spot.x - was.x, spot.z - was.z) < 0.05 && was.view;
       last.at = place.name;
       last.door = last.stand = null;
       const me = body.me;
-      view.yaw = openView(me.yaw, (a) => app.phys.ray(me.x, me.y + 1.2, me.z, Math.sin(a), 0, Math.cos(a), 12, 0, 0.1, 'view')); // prettier-ignore
+      if (kept) [view.yaw, view.pitch] = kept;
+      else view.yaw = openView(me.yaw, (a) => app.phys.ray(me.x, me.y + 1.2, me.z, Math.sin(a), 0, Math.cos(a), 12, 0, 0.1, 'view')); // prettier-ignore
       app.focus.visible = true;
       place.secrets?.enter(screen);
       if ((CITIES.includes(place.name) || place.name === 'alley') && !place.guest)
@@ -337,7 +342,7 @@ export default (app) => {
       S.hold = null;
       S.place.secrets?.leave();
       const me = S.body.me;
-      last.stand = { x: me.x, y: me.y, z: me.z, yaw: me.yaw };
+      last.stand = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, view: [S.view.yaw, S.view.pitch] };
       const m = S.menu;
       S.menu = null;
       m?.close();

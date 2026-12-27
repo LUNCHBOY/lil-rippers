@@ -1,6 +1,6 @@
 // Top Shelf, the shop: a room, somebody happy in it, five shelves of parts and, behind them, a wall of looks. Screen 'shop'.
 //
-//   app.go('shop', { slot, id, back: 'hub' })     opens at a shelf or a part. back: the screen the door leads to
+//   app.go('shop', { slot, id, back: ['bench', { id }] })     opens at a shelf or a part. back: the page that opened it. Without one you walk on
 import { clamp } from '../../util.js';
 import { shell, legend, calm } from '../ui/shell.js';
 import { el, btn, from, purse, esc } from '../ui/parts.js';
@@ -705,7 +705,7 @@ export default (app) => {
       focus(kept);
     });
   }
-  function go(where) {
+  function go([where, o]) {
     if (mode === 'out') return;
     mode = 'out';
     busy = true;
@@ -714,7 +714,7 @@ export default (app) => {
     pom.act('bye', say('bye'));
     glide(VIEW.door, 1.35);
     later(1.25, () => P.root.classList.add('shut'));
-    later(1.5, () => app.go(where, { door: 'shop' }));
+    later(1.5, () => app.go(where, o));
   }
   const mouse = (e) => {
     mx = (e.clientX / innerWidth) * 2 - 1;
@@ -750,7 +750,7 @@ export default (app) => {
           if (mode === 'after') return end();
           if (mode === 'name') return;
           if (ui.card.contains(document.activeElement)) return focus(cur);
-          go(o.back || 'hub');
+          go(o.back || ['hub', { door: 'shop' }]);
         },
       });
       P.eye.update = () => {}; // this room has a camera of its own

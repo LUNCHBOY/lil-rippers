@@ -43,7 +43,8 @@ export default (app) => {
     t = 0,
     wells = [],
     host,
-    sheet;
+    sheet,
+    back; // [screen, opts]: the page that opened it. Without one you walk on
   const V = new THREE.Vector3(),
     W = new THREE.Vector3();
   const empty = () => wells.forEach((w) => w.m?.dispose());
@@ -66,7 +67,7 @@ export default (app) => {
       if (r) w.b.append(might(strengthOf(r)));
       w.b.onfocus = w.b.onpointerenter = () => look(k);
       w.b.onclick = () => (
-        look(k), r ? P.focus(sheet.querySelector('button')) : app.go(list.length ? 'shop' : 'start')
+        look(k), r ? P.focus(sheet.querySelector('button')) : list.length ? shop() : app.go('start')
       );
       return w;
     });
@@ -75,6 +76,7 @@ export default (app) => {
     look(i, true);
     return wells[i].b;
   }
+  const shop = () => app.go('shop', { back: ['box', { back }] });
   function look(k, quiet) {
     if (k === at) return;
     at = k;
@@ -89,7 +91,7 @@ export default (app) => {
           'div.go',
           {},
           list.length
-            ? btn('Shop', () => (play('pick'), app.go('shop')), '.hot')
+            ? btn('Shop', () => (play('pick'), shop()), '.hot')
             : btn('Start', () => (play('pick'), app.go('start')), '.hot'),
         ),
       );
@@ -106,7 +108,7 @@ export default (app) => {
         use.disabled = true;
         P.focus(bench);
       }),
-      bench = btn('Bench', () => (play('pick'), app.go('bench', { id: r.id, from: 'box' })), '.hot');
+      bench = btn('Bench', () => (play('pick'), app.go('bench', { id: r.id, back: ['box', { id: r.id, back }] })), '.hot');
     use.disabled = on;
     sheet.replaceChildren(
       headline(r.name),
@@ -134,11 +136,12 @@ export default (app) => {
     }
   }
   return {
-    enter({ id } = {}) {
+    enter({ id, back: to } = {}) {
+      back = to;
       S = save();
       list = [...S.data.rippers];
       trays = Math.max(1, Math.ceil((list.length + 1) / PER));
-      P = shell(app, 'box', { back: () => app.go('hub', { door: 'box' }) });
+      P = shell(app, 'box', { back: () => app.go(...(back || ['hub', { door: 'box' }])) });
       booth = new Booth(app);
       const got = Object.keys(S.data.achievements || {}),
         // none of those that are still a secret; the crests of the Riplords that were beaten come after them
