@@ -21,7 +21,7 @@ import { Duel } from './duel.js';
 import { paint, BEAT, TITLE } from './fx.js';
 
 /** the song was written for this film, bar by bar: the rain, the breath before the cord and the last chord are in it already */
-const SONG = { file: 'opening', loud: 0.64 };
+const SONG = { file: 'opening-song', loud: 0.64 };
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
 const ALONE = /^(nose|alleyrun|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|slide|loss|sun|friends|face)$/,
   /** nothing under your feet at all */
