@@ -50,7 +50,7 @@ define('ripMove', 'Lil Ripper: moving', {
   top: [8.5, 3, 12, 'Fastest anything goes', 'm/s'],
 }, O); // prettier-ignore
 define('ripSpin', 'Lil Ripper: spin and balance', {
-  life: [150, 5, 400, 'Spins this long by itself', 's'],
+  life: [60, 5, 400, 'Spins this long by itself', 's'],
   run: [0.0008, 0, 0.02, 'Cost of speed'],
   scrub: [0.12, 0, 1, 'Spin lost while the crown drags', '/s'],
   lean: [0.006, 0, 0.05, 'Cost of leaning', '/s'],
