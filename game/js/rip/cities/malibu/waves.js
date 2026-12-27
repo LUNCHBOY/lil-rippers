@@ -27,7 +27,7 @@ const { sin, exp, max, min } = Math,
     to[i + 3] = step(0.58, 0.8, f + 0.2 * sin(x * 0.075 + n * 3.1));
     return to;
   };
-export { shallows, step, fract, ROLL, big, bend, wave };
+export { AHEAD, shallows, step, fract, ROLL, big, bend, wave };
 export function high(x, z, t) {
   let y = SHORE.sea;
   const lee = step(0, 13, x + 19 + 0.6 * max(0, -28 - z));

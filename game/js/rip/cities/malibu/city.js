@@ -26,6 +26,7 @@ import './rocks.js';
 import './rocky.js';
 import './secrets.js';
 import './shack.js';
+import './prone.js';
 import './surfers.js';
 import './boards.js';
 import './surf.js';
