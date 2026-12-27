@@ -88,8 +88,7 @@ export const HEADS = {
       // a tuft that no comb has ever beaten
       for (const [x, a, L] of [[-0.1, 0.45, 0.4], [0.02, 0.05, 0.56], [0.13, -0.42, 0.38]]) s.tube([[x, 0.74, 0.02], [x - sin(a) * L * 0.5, 0.78 + cos(a) * L * 0.62, -0.06], [x - sin(a * 1.4) * L, 0.78 + cos(a * 1.4) * L, -0.28]], (t) => 0.14 * (1 - t) + 0.025, S.fur, 7); // prettier-ignore
       s.both(() => {
-        // the corners of its beak go up, and rosy cheeks
-        stroke(s, f, [[0.2, -0.2], [0.31, -0.21], [0.42, -0.09]], 0.032, S.pupil); // prettier-ignore
+        // rosy cheeks. No drawn smile beside the beak: two dark curves there look like the closed eyes of a second face
         mark(s, f, [0.7, -0.14, 0.72], [0.14, 0.09], 0, S.pink, { out: ROUND, lift: 0.02 });
         if (bare) return;
         // wings folded like a coat collar
