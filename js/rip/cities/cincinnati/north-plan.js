@@ -47,8 +47,9 @@ export const EDGE = [
   [23.5, -56.9],
   [22, -56.9],
   [22, -49.4],
-  [15.1, -48.6],
-  [15.1, -35],
+  // on the boardwalk's side of its rail: at the foot of it, down with the cats, one could not move at all
+  [14.6, -48.6],
+  [14.6, -35],
   [21.5, -33],
   [21.5, -26.5],
   [17.2, -25],
