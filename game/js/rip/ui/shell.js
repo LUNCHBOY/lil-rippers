@@ -283,7 +283,8 @@ export function letters(P, input) {
     // that was the last letter of a code, and the page has gone on
     if (!input.isConnected && node.isConnected) P.close();
   };
-  const out = el('b.said'),
+  const digits = input.inputMode === 'numeric',
+    out = el('b.said'),
     say = () => {
       out.textContent = input.value || ' ';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -293,11 +294,11 @@ export function letters(P, input) {
       'div.letters',
       {},
       out,
-      el('div.abc', {}, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÑÉ’-'].map((c) => b(c, () => put(input.value && !/ $/.test(input.value) ? c.toLowerCase() : c)))), // prettier-ignore
+      el('div.abc', {}, [...(digits ? '1234567890' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZÑÉ’-')].map((c) => b(c, () => put(input.value && !/ $/.test(input.value) ? c.toLowerCase() : c)))), // prettier-ignore
       el(
         'div.row',
         {},
-        b('Space', () => put(' ')),
+        digits ? '' : b('Space', () => put(' ')),
         b('Rub out', () => ((input.value = input.value.slice(0, -1)), say())),
         b('Done', () => P.close(), '.hot'),
       ),
