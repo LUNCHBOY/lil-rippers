@@ -252,8 +252,8 @@ export const RIPLORD = {
     },
   },
   look: {
-    face: { shape: 'square', cheeks: 0.55, chub: 0.35, jowl: 0.4, long: 0.05, rest: 'kind', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1.05, browY: 0.3, nose: 'broad', noseSize: 0.6, mouth: 'wide', lashes: 0.2, blush: 0.65, creases: 0.4, brow: '#847681', glasses: { shape: 'square', color: '#4a3f43' } }, // prettier-ignore
-    hair: { style: 'comb', color: '#d8d0d8', color2: '#ffffff' },
+    face: { shape: 'square', cheeks: 0.55, chub: 0.35, jowl: 0.4, long: 0.05, rest: 'kind', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1.05, browY: 0.3, nose: 'broad', noseSize: 0.6, mouth: 'wide', lashes: 0.2, blush: 0.65, creases: 0.4, brow: '#573321', glasses: { shape: 'square', color: '#4a3f43' } }, // prettier-ignore
+    hair: { style: 'comb', color: '#67381f', color2: '#a16840' },
     body: { skin: SKIN.light, height: 1.83, weight: 0.8, shoulders: 0.8, age: 66 },
     wear: {
       hat: null,
