@@ -96,6 +96,10 @@ export default (app) => {
     asked = 0,
     waits = 0,
     still = 0,
+    tries = 0, // how often a film that stood still was helped on
+    calls = 0,
+    blind = false,
+    down = null, // the buttons of the controllers that were held in the last picture
     gone = false,
     held = false,
     replay = false,
@@ -404,8 +408,12 @@ export default (app) => {
     if (e?.type === 'keydown') {
       if (e.repeat || /^(Shift|Control|Alt|Meta|Tab|F\d+)/.test(e.key)) return;
       e.preventDefault();
+      e = { type: 'keydown', sure: /^(Escape|Enter)$/.test(e.key) };
     }
-    if (asked > 0 && e?.type !== 'pointerdown') return on();
+    // leaving takes a press that means it: Skip was there to be seen, and it is a key or button one says yes or away with. A controller in a bag, a
+    // trigger that trembles or a hand resting on the keys must not end the film
+    if (asked > 0 && asked < 2.6 && e?.sure) return on();
+    if (asked > 0 && e?.type !== 'pointerdown') return;
     asked = 3;
     skip.hidden = false;
   }
@@ -414,9 +422,15 @@ export default (app) => {
     ((S.data.settings ||= {}).learned ||= {}).opening = 1;
     S.touch?.();
   }
+  /** it goes on. A browser may refuse or break this off for a moment, for example when it saves power: then it is asked again, and nobody is sent away */
+  function roll() {
+    if (gone || held || !vid || vid.ended || calls > performance.now()) return;
+    calls = performance.now() + 500;
+    vid.play().catch((e) => gone || console.warn('the film waits:', e.message));
+  }
   /** a new picture of the film */
   const came = (_, m) => {
-    if (gone || !vid) return;
+    if (gone || blind || !vid) return;
     frame = Math.round(m.mediaTime * tracks.fps);
     vid.requestVideoFrameCallback(came);
   };
@@ -429,7 +443,8 @@ export default (app) => {
       next = o.next || 'home';
       replay = !!o.replay;
       poses();
-      skip = btn('Skip', on, '.skip', { hidden: true });
+      // it may appear right under a hand that is clicking: only a click on what one could see counts
+      skip = btn('Skip', () => asked < 2.6 && on(), '.skip', { hidden: true });
       bar = el('i');
       fx = el('canvas');
       root = el('div.opening', {}, el('div.film', {}, fx), el('div.wait', { hidden: true }, bar), skip);
@@ -495,15 +510,15 @@ export default (app) => {
       held = !!o.hold;
       learned();
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(came);
-      if (!held) await v.play().catch((e) => (console.warn(e.message), on()));
+      roll();
     },
     update(dt) {
       if (gone) return;
       if ((asked -= dt) <= 0) skip.hidden = true;
-      if (app.pads().some((p) => p.buttons.some((b) => b.pressed))) {
-        if (!self.pad) ask({ type: 'pad' });
-        self.pad = true;
-      } else self.pad = false;
+      // A, B and the two in the middle. What was held when the film began does not count
+      const push = app.pads().flatMap((p) => [0, 1, 8, 9].map((i) => !!p.buttons[i]?.pressed));
+      if (down && push.some((b, i) => b && !down[i])) ask({ type: 'pad', sure: true });
+      down = push;
       if (gone) return;
       if (!vid) {
         // it says so only when it takes a while
@@ -513,12 +528,18 @@ export default (app) => {
         return;
       }
       root.children[1].hidden = true;
-      if (!vid.requestVideoFrameCallback) frame = Math.floor(vid.currentTime * tracks.fps + 0.01);
+      if (blind || !vid.requestVideoFrameCallback) frame = Math.floor(vid.currentTime * tracks.fps + 0.01);
       // a film that has stopped, for whatever reason, must not keep anybody here
       if (frame === drawn && !vid.paused && !document.hidden) still += dt;
       else still = 0;
-      if (still > 6) return on();
-      if (vid.paused && !vid.ended && !held && !document.hidden) vid.play().catch(on);
+      if (still > 3) {
+        if (++tries > 6) return console.warn('the film stands still at', vid.currentTime), on();
+        still = 0;
+        // it runs, but does not tell of its pictures: then its clock says which one it is. Otherwise a small step gets it going
+        if (Math.abs(vid.currentTime * tracks.fps - frame) > 30) blind = true;
+        else vid.currentTime += 0.02;
+      }
+      if (vid.paused && !document.hidden) roll();
       fit();
       if (frame < 0 || frame === drawn) return;
       self.show(frame);
