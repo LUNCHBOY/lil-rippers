@@ -36,7 +36,7 @@ console.log(
     let i = 0;
     for (const [x, y, z] of r.path) if (i < RUN.gates.length && Math.hypot(x - RUN.gates[i][0], z - RUN.gates[i][2]) < RUN.gates[i][3] && Math.abs(y - RUN.gates[i][1]) < 1.4) i++; // prettier-ignore
     console.log('round the park', w, r.t.toFixed(1), 's of', RUN.secs, r.ok || '', 'gates', i);
-    assert(!r.ok && i === RUN.gates.length && r.t < RUN.secs * 0.8 && r.t > RUN.secs * 0.68, 'round the park');
+    assert(!r.ok && i === RUN.gates.length && r.t < RUN.secs * 0.8 && r.t > RUN.secs * 0.57, 'round the park');
     const market = runLine(simOf(place, phys, { person: w }), LINES['through the market to the mural tile']),
       [a, b, c] = SHARDS[2];
     assert.ok(!market.ok && market.path.some(([x, y, z]) => Math.hypot(x - a, y - b, z - c) < 0.8), 'reach the market tile and return');

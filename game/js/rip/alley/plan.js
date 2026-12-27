@@ -180,7 +180,7 @@ export const HIDDEN = {
   // up the lantern maker's delivery crate. Finish across the lane on the shed.
   'alley.run': {
     from: [1.6, 0, 16.9, 2.45],
-    secs: 12.5,
+    secs: 15.5,
     gates: [
       [2.9, 2.95, 14.3, 1.2, 0.3], [2.1, 3.1, 8.9, 1.15, 0], [5.6, 2.8, 5.0, 1.2, 1.05],
       [7.45, 2.9, 3.45, 1.1, 0], [5.3, 0, -0.25, 1.3, -2.2], [2.28, 1.95, -2.6, 1.05, 0],

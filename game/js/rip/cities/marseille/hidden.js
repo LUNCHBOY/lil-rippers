@@ -7,7 +7,7 @@ export const MAST = { at: [SHIP.x + 0.9, 6.35, SHIP.z], r: 0.9 };
 /** from the south quay over boats, jetty and raft to the town hall. [x, y, z, how near, yaw] */
 export const RUN = {
   from: [-0.6, 0, 15.2, PI],
-  secs: 11.5,
+  secs: 14.5,
   high: 1.25,
   goal: 'Leap across the harbour',
   tips: [
