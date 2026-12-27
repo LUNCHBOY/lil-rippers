@@ -5,7 +5,7 @@ export default async ({ page, shot, wait }) => {
   await page.play('start');
   await page.run(0.5);
   await wait(1500);
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < (await page.eval("document.querySelectorAll('.names button').length")); i++) {
     await page.eval(`document.querySelectorAll('.names button')[${i}].focus()`);
     await wait(120);
     await page.run(0.9);
