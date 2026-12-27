@@ -185,6 +185,11 @@ export default (app) => {
     s.offs.push(still(() => S === s && !s.halt && s.hands.live && halt(s)));
     fresh(s);
     if (s.fx.entrance) s.cam.shot('wide', of(s, own(s)), true), s.hud.show(false);
+    // o.sweep: a hall worth seeing. First a look round it from high up. Any button ends it
+    s.sweep = o.sweep && !s.fx.calm ? 2.7 : 0;
+    s.cam.grand = !!o.sweep;
+    if (s.sweep && s.fx.entrance) s.fx.entrance.wait = true;
+    if (s.sweep) s.cam.shot('hall', {}, true), s.hud.show(false), app.place?.heard?.({ type: 'come' });
     return (S = s); // only now: a match that is half built must never be played
   }
   /** who came to watch: on the far side, smaller ones in front of taller ones */
@@ -244,6 +249,7 @@ export default (app) => {
     if (e.first === false) return;
     // the crown on the floor is drawn from the state, all the time (grind.js)
     if (!(e.type === 'scrape' && e.floor)) s.fx.on(e);
+    app.place?.heard?.(e); // a hall full of people answers
     const [P, Q] = e.seat >= 0 ? [s.people[e.seat], s.people[1 - e.seat]] : [];
     switch (e.type) {
       case 'rip':
@@ -521,7 +527,7 @@ export default (app) => {
       cut('joy', d.lost);
       s.people[d.lost].sorry();
     }
-    if (at(4.1)) cut('all', d.won);
+    if (at(4.1)) cut(s.o.sweep ? 'hall' : 'all', d.won), app.place?.heard?.({ type: 'won' });
     if (s.ended && (d.joy >= 6 || d.skip) && !s.wait) {
       s.wait = 0.45; // the picture first, then the paper
       s.people[you].turn(null, true);
@@ -756,12 +762,18 @@ export default (app) => {
     s.dt = dt;
     const b = s.session.battle,
       held = s.halt && !s.session.online,
-      coming = !!s.fx.entrance?.on, // a Riplord comes in, and the battle waits
+      sweeping = s.sweep > 0,
+      coming = sweeping || !!s.fx.entrance?.on, // a Riplord comes in, and the battle waits
       stopped = held || coming;
     if (s.done?.joy > 0.5 && !s.card?.root.isConnected && s.hands.any()) s.done.skip = true;
     if (s.hands.paused()) s.halt ? s.shut() : halt(s);
     if (s.halt) haltPad(s);
-    if (coming) {
+    if (sweeping) {
+      if (!held) s.sweep -= dt;
+      if (s.hands.any() && s.sweep < 2.4) s.sweep = 0;
+      if (s.sweep <= 0 && s.fx.entrance) s.fx.entrance.wait = false;
+      if (s.sweep <= 0) s.fx.entrance?.on ? s.cam.shot('wide', of(s, own(s)), true) : (s.cam.shot('launch', of(s, own(s)), true), s.hud.show(true));
+    } else if (coming) {
       const any = s.hands.any();
       if (!held) s.fx.entrance.update(dt, any);
       if (!s.fx.entrance.on) s.cam.shot('launch', of(s, own(s)), false, 1.6), s.hud.show(true);

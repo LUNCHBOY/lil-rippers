@@ -192,6 +192,10 @@ export class BattleCam {
         w.fov = 48;
         break;
       }
+      case 'hall':
+        // a great hall from high up, once round and down: who came, and how many
+        set(-64 + t * 21, 7.3 - t * 0.75, 6.1 - t * 1.25, 0, 1.7 - t * 0.25, 0, 66 - t * 4);
+        break;
       case 'all':
         // everybody at once
         set(-14 + t * 5, 3.05 - t * 0.08, 1.5, this.side * -0.35, 0.95, 0, 58);
@@ -236,9 +240,9 @@ export class BattleCam {
           q.h - 0.18 * e, // low over the edge
           // nearer to us it goes down in the picture quickly: look there sooner
           mx * (mx * this.side > 0 ? max(k, 0.7) : k) + (this.e.x - mx) * e * 0.4 + (v.x - mx) * c,
-          0.53 + (this.wild ? 0.2 - 0.1 * creep : 0) - 0.12 * e, // home: the top edge just over the heads across the bowl
+          0.53 + (this.wild ? 0.2 - 0.1 * creep : 0) - 0.12 * e + (this.grand ? 0.13 : 0), // home: the top edge just over the heads across the bowl
           mz * k + (this.e.z - mz) * e * 0.4 + (v.z - mz) * c,
-          q.fov + (this.wild ? 10 - 6 * creep : 0),
+          q.fov + (this.wild ? 10 - 6 * creep : 0) + (this.grand ? 5 : 0), // grand: a hall full of people belongs in the picture
         );
       }
     }

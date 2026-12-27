@@ -91,7 +91,7 @@ void main(){ float d=length((v-uAt)*vec2(uAsp,1.))-uR,w=fwidth(d)+1e-5; o=vec4(u
       b = fx.battle,
       s = stageOf(b),
       lord = fx.entrance, // a Riplord comes: the same dark, and an edge in the colour of their region that stays
-      on = s === 1 || s === 2 || !!lord?.on,
+      on = s === 1 || s === 2 || (!!lord?.on && !lord.wait), // wait: first a look round the hall, with all its lights on
       soft = !fx.bright;
     this.now = s;
     this.since = s === 3 ? this.since + dt : 0;
