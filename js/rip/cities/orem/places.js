@@ -6,7 +6,7 @@ export const MITTEN = [BROOK[0] - 14.95, 0.07, WEST - 4.75];
 export const SCARVES = [2, 4, 6, 9, 11]; // which benches
 export const RUN = {
   from: [-59.4, 0, WEST, PI / 2],
-  secs: 18.5,
+  secs: 21.5,
   goal: 'Race to the east store',
   tips: [
     'Cross the stream on the low bridge',

@@ -140,7 +140,7 @@ export const HIDDEN = {
       [-8.6, -22.8, 1.35, -13.5], [4.1, -22.65, 1.35, -13.5], [15.6, -19.1, 1.4], [24.8, -16.4, 1.4],
       [29.4, -5.0, 1.4], [28.8, 6.0, 1.4], [27.0, 18.6, 1.4], [15.6, 12.0, 1.3, 0.88], [5.6, 5.0, 1.5],
     ],
-    secs: 26.5,
+    secs: 29.5,
     goal: 'Beat the rain back to the lookout',
     tips: [
       'Follow the bluff trail', 'Stay left for the stairs', 'Take the first flight down',

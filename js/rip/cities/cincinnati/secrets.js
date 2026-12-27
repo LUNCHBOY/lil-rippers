@@ -10,7 +10,7 @@ export const TICKETS = [
 ];
 export const RUN = {
   from: [-2.2, 0, 10.8, PI],
-  secs: 24,
+  secs: 27,
   words: 'Run the Zoo Express',
   goal: 'Race through the brass hoops',
   gates: [

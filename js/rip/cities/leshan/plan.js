@@ -198,7 +198,7 @@ export const CLIMB = { at: OLD_TOP, r: 1.0 };
 /** down the Nine Turns: a gate on every landing, and the last one where one looks up */
 export const RUN = {
   from: [TURN.xb + TURN.land / 2, Y.t, -4.8, PI],
-  secs: 16.5,
+  secs: 19.5,
   gates: [
     [TURN.xb + TURN.land / 2, Y.t, laneZ(TURN.n - 1) - 0.32, 0.85, 0],
     ...Array.from({ length: TURN.n - 1 }, (_, i) => {

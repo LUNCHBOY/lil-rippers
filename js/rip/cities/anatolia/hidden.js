@@ -6,7 +6,7 @@ export const PEAK = { at: TOP, r: 0.95 };
 /** from the doors down to the garden, the way the horses take in the morning. [x, y, z, how near, yaw] */
 export const RUN = {
   from: [-9.2, Y.c, 10.6, PI / 2],
-  secs: 10.5,
+  secs: 13.5,
   gates: [
     [-4.6, Y.c, 10.3, 1.1, PI / 2],
     [3.6, Y.c, 10.0, 1.1, PI / 2],

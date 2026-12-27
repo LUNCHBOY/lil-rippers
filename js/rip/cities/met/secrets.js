@@ -13,7 +13,7 @@ export const PLACES = {
   whistle: [-7.4, U, -36.45],
   run: {
     from: [-10.8, U, 10.5, -PI / 2],
-    secs: 39,
+    secs: 42,
     goal: 'Stay upstairs and clear every wreath',
     recoverBelow: 2.3,
     // Every wreath sits over a firm place to land. The last number is the

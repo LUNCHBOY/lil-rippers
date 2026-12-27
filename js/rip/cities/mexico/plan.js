@@ -59,7 +59,7 @@ export const SHARDS = [[-6.25, 0.705, -24.4, 0.6], [-2.8, 3.425, -12.6, 1.1], [-
 /** once round the square without the street: where one starts, and the gates: x, y, z, how near, which way one runs, how wide */
 export const RUN = {
   from: [0.9, 0, 15.7, -1.834],
-  secs: 16.5, // a clean run takes 12–13 seconds, with time for one recovery
+  secs: 19.5, // a clean run takes 12–13 seconds, with time for one recovery
   gates: [
     [-3.85, 2.3, 14.0, 1.3, PI],
     [-6.3, 4.1, 10.2, 1.3, -2.36],
