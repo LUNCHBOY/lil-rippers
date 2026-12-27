@@ -57,17 +57,6 @@ export const TOUR_HEADS = {
       // and the hair of somebody who got up two seconds ago
       for (const [x, a, L] of [[-0.12, 0.42, 0.5], [0.02, 0.02, 0.66], [0.15, -0.5, 0.48]]) s.tube([[x, 0.76, -0.08], [x - sin(a) * L * 0.55, 0.76 + cos(a) * L * 0.6, -0.14], [x - sin(a * 1.5) * L, 0.76 + cos(a * 1.5) * L, -0.3]], (t) => 0.13 * (1 - t) + 0.02, S.mark, 6); // prettier-ignore
       s.both(() => {
-        stroke(
-          s,
-          f,
-          [
-            [0.2, -0.14],
-            [0.32, -0.14],
-            [0.42, -0.02],
-          ],
-          0.032,
-          S.pupil,
-        );
         mark(s, f, [0.68, -0.14, 0.72], [0.13, 0.085], 0, S.pink, { out: ROUND, lift: 0.02 });
         if (bare) return;
         // two narrow wings, up: it is never quite down
@@ -143,7 +132,7 @@ export const TOUR_HEADS = {
       s.ball(0.045, 0.022, 0.03, S.pale, 7, 4);
       s.pop();
       s.pop();
-      stroke(s, g, [[-0.42, -0.18], [-0.32, -0.31], [-0.14, -0.33], [0, -0.23], [0.14, -0.33], [0.32, -0.31], [0.42, -0.18]], 0.028, S.mark); // prettier-ignore
+      stroke(s, g, [[-0.24, -0.22], [-0.17, -0.31], [-0.07, -0.33], [0, -0.24], [0.07, -0.33], [0.17, -0.31], [0.24, -0.22]], 0.03, S.mark); // prettier-ignore
       s.both(() => {
         // whiskers like the bow of a present, and ears one forgets
         for (const [y, b] of [[-0.12, 0.2], [-0.22, 0.0], [-0.31, -0.2]]) s.tube(smooth([[0.36, y, 0.88], [0.7, y + b * 0.5 + 0.05, 0.84], [1.06, y + b * 1.3 - 0.04, 0.66]], 2), (t) => 0.026 * (1 - t * 0.55), S.white, 4); // prettier-ignore
@@ -209,17 +198,6 @@ export const TOUR_HEADS = {
       s.pop();
       s.pop();
       s.both(() => {
-        stroke(
-          s,
-          f,
-          [
-            [0.42, -0.12],
-            [0.54, -0.08],
-            [0.6, 0.04],
-          ],
-          0.034,
-          S.mark,
-        );
         mark(s, f, [0.72, 0.1, 0.62], [0.11, 0.075], 0, S.pink, { out: ROUND, lift: 0.02 });
         if (bare) return;
         const w = melt(0.1, egg(0.84, -0.36, -0.2, 0.32, 0.42, 0.72), rod([0.9, -0.22, -0.6], [0.74, 0.0, -1.14], 0.24, 0.04)); // prettier-ignore

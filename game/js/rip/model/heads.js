@@ -38,8 +38,8 @@ export const HEADS = {
       s.push(T().move(0, -0.16, 0.91).turn('x', -0.2));
       s.ball(0.115, 0.075, 0.07, S.pink, 10, 6);
       s.pop();
-      // a smile that goes up further on one side
-      stroke(s, chops, [[-0.37, -0.25], [-0.27, -0.39], [-0.1, -0.41], [0, -0.32], [0.1, -0.42], [0.29, -0.39], [0.41, -0.19]], 0.03, S.mark); // prettier-ignore
+      // a smile that goes up further on one side. Small, close under the nose: as wide as the eyes its two halves look like the closed eyes of a second face
+      stroke(s, chops, [[-0.25, -0.29], [-0.18, -0.38], [-0.07, -0.4], [0, -0.31], [0.07, -0.4], [0.18, -0.38], [0.25, -0.24]], 0.03, S.mark); // prettier-ignore
       mark(s, f, [0, 0.8, 0.62], [0.085, 0.27], 0, S.mark, { out: DROP });
       s.both(() => mark(s, f, [0.26, 0.78, 0.6], [0.07, 0.2], -0.18, S.mark, { out: DROP }));
       s.both(() => {
@@ -194,7 +194,7 @@ export const HEADS = {
       s.push(T().move(-0.16, -0.5, 0.9).turn('z', -0.1).turn('x', PI / 2 + 0.12)); // prettier-ignore
       s.plate(curve([[-0.15, -0.14], [0.15, -0.14], [0.17, 0.16], [0, 0.33], [-0.17, 0.16]], 4), { y0: -0.03, y1: 0.05, b: 0.03, bl: 0.02, top: S.pink, side: S.pink, edge: S.pink }); // prettier-ignore
       s.pop();
-      stroke(s, chops, [[-0.5, -0.22], [-0.38, -0.38], [-0.16, -0.38], [0, -0.22], [0.16, -0.38], [0.38, -0.38], [0.5, -0.22]], 0.03, S.mark); // prettier-ignore
+      stroke(s, chops, [[-0.44, -0.22], [-0.34, -0.34], [-0.17, -0.41], [0, -0.42], [0.17, -0.41], [0.34, -0.34], [0.44, -0.22]], 0.03, S.mark); // prettier-ignore
       for (const y of [0.52, 0.66]) stroke(s, f, arc(0, y - 0.22, 0.3, PI * 0.72, PI * 0.28, 7, 0.22), 0.026, S.mark);
       eyes(s, f, [0.42, 0.22, 0.86], [0.27, 0.29], { lid: S.mark, lidR: S.fur, bulge: 0.08 });
     },

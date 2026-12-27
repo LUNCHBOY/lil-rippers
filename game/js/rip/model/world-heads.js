@@ -68,7 +68,7 @@ export const WORLD_HEADS = {
         }
         blush(s, f, [0.78, -0.24, 0.62], [0.16, 0.11]);
       });
-      stroke(s, g, [[-0.36, -0.2], [-0.27, -0.33], [-0.12, -0.35], [0, -0.27], [0.12, -0.35], [0.27, -0.33], [0.36, -0.2]], 0.03, S.pupil); // prettier-ignore
+      stroke(s, g, [[-0.25, -0.24], [-0.18, -0.33], [-0.07, -0.35], [0, -0.26], [0.07, -0.35], [0.18, -0.33], [0.25, -0.24]], 0.03, S.pupil); // prettier-ignore
       // the front teeth, always a little in the way
       s.push(T().move(0, -0.32, 0.93).turn('x', -0.16));
       upright(s, poly([[-0.12, 0.05], [-0.13, -0.19, 0.05], [-0.01, -0.2, 0.04], [0, -0.15], [0.01, -0.2, 0.04], [0.13, -0.19, 0.05], [0.12, 0.05]], 0.6), S.white, { y0: -0.05, y1: 0.045 }); // prettier-ignore
@@ -171,11 +171,12 @@ export const WORLD_HEADS = {
         upright(s, curve([[-0.1, 0], [-0.21, 0.2], [-0.12, 0.4], [0.08, 0.42], [0.21, 0.22], [0.1, 0]], 3), S.fur, { y0: -0.08, y1: 0.06 }); // prettier-ignore
         upright(s, curve([[-0.05, 0.08], [-0.12, 0.2], [-0.06, 0.32], [0.05, 0.33], [0.12, 0.21], [0.05, 0.08]], 3), S.pink, { y0: 0, y1: 0.08, b: 0.01, bl: 0 }); // prettier-ignore
         s.pop();
-        mark(s, f, [0.46, 0.4, 0.46], [0.13, 0.08], 0.35, S.mark, { from: [0, -0.2, 0.55], out: ROUND, lift: 0.014 });
+        // nostrils close together at the tip. Under the eyes they were a second pair of eyes, closed
+        mark(s, f, [0.2, 0.2, 1], [0.07, 0.05], 0.5, S.mark, { from: [0, -0.2, 0.55], out: ROUND, lift: 0.014 });
         blush(s, f, [0.94, 0.05, 0.2], [0.17, 0.12], { from: [0, -0.2, 0.45] });
       });
       // and the other half
-      stroke(s, f, [[-1.02, -0.14], [-0.92, -0.35], [-0.56, -0.47], [-0.2, -0.46], [0, -0.41], [0.2, -0.46], [0.56, -0.47], [0.92, -0.35], [1.02, -0.14]], 0.042, S.pupil); // prettier-ignore
+      stroke(s, f, [[-1.02, -0.14], [-0.92, -0.32], [-0.56, -0.44], [-0.2, -0.49], [0, -0.5], [0.2, -0.49], [0.56, -0.44], [0.92, -0.32], [1.02, -0.14]], 0.042, S.pupil); // prettier-ignore
       eyes(s, f, [0.2, 0.08, 1], [0.26, 0.28], { from: [0.35, 0.5, 0.04] });
       // tells it everything
       s.push(
@@ -233,7 +234,7 @@ export const WORLD_HEADS = {
       if (!bare) s.net(q, BOX(1.02, -0.9, -0.1, -0.98, 0.78), h * 1.1, S.mark);
       // striped where others have a nose
       mark(s, f, [0, 0.0, 0.9], [0.17, 0.19], 0, S.pale, { out: ROUND, lift: 0.024, bulge: 0.05 });
-      for (const [y, w] of [[0.12, 0.09], [0.03, 0.12], [-0.06, 0.1]]) stroke(s, f, [[-w, y], [0, y - 0.03], [w, y]], 0.02, S.mark, { out: 0.07 }); // prettier-ignore
+      for (const [y, w] of [[0.12, 0.09], [0.03, 0.12], [-0.06, 0.1]]) stroke(s, f, [[-w, y], [0, y], [w, y]], 0.02, S.mark, { out: 0.07 }); // prettier-ignore
       // three rubies on the forehead: it was born with them
       for (const [x, y, r] of [[0, 0.4, 0.1], [-0.16, 0.56, 0.08], [0.16, 0.56, 0.08]]) {
         s.push(T().move(...skinAt(f, [0, 0, 0], [x, y, 0.62])));
@@ -297,7 +298,7 @@ export const WORLD_HEADS = {
       s.net(g, BOX(0.68, -0.65, 0.2, 0.25, 1.15), h * 0.8, S.pale);
       // the nose of somebody who smells rain
       nose(s, [0, -0.02, 0.96], [0.2, 0.13, 0.1]);
-      stroke(s, g, [[-0.44, -0.16], [-0.33, -0.31], [-0.14, -0.33], [0, -0.23], [0.14, -0.33], [0.33, -0.31], [0.44, -0.16]], 0.03, S.pupil); // prettier-ignore
+      stroke(s, g, [[-0.25, -0.22], [-0.18, -0.31], [-0.07, -0.33], [0, -0.24], [0.07, -0.33], [0.18, -0.31], [0.25, -0.22]], 0.032, S.pupil); // prettier-ignore
       s.both(() => {
         s.push(T().move(0.72, 0.42, -0.1).turn('z', -0.95));
         upright(s, curve([[-0.13, 0], [-0.16, 0.12], [0, 0.22], [0.16, 0.12], [0.13, 0]], 3), S.fur, { y0: -0.07, y1: 0.05 }); // prettier-ignore
