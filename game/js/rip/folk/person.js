@@ -115,7 +115,7 @@ export class Person extends Walker {
       if (this.back < 0.2)
         for (const k of ['footL', 'footR']) o[C[k].fwd] += ((this.seat > 0.5 ? 0.24 : 0.45) - this.back) * 100;
     }
-    ask.look = this.lookK * (EYES[this.what] ?? 1);
+    ask.look = this.lookK * (this.turns ? 1 : (EYES[this.what] ?? 1));
     // a bent head hides a kind face. They bend their backs, and the eyes do the rest
     if (this.face !== 'sleepy' && o[C.head.down] > this.bent)
       o[C.head.down] = this.bent + (o[C.head.down] - this.bent) * 0.3;

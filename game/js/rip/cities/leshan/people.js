@@ -2,7 +2,7 @@
 //
 //   LOCALS   the five to battle, easiest first      HERO   carries tiles up the Nine Turns: comes to the bowl when three of them are beaten
 //   RIPLORD  Shen Wei, a novice monk who serves tea              FOLK   how they spend the morning, with six more who live here or came to look
-// Whoever prays is left alone: they have no battle, and while they hold the incense nobody can speak to them.
+// Whoever prays has no battle. Spoken to they hold the incense still, and answer.
 const SKIN = { light: '#f6d6b4', sand: '#efc49c', warm: '#dfab80', tan: '#cd9468', brown: '#b97f56' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */

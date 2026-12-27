@@ -44,6 +44,8 @@ const { hypot, atan2, sin, cos, min, max, exp, abs, floor, PI } = Math,
   NEAR = 0.62, // nobody stands or walks closer to you than that
   REACH = 1.9, // so near you can talk to them
   HELD = 0.35, // so much whoever you talk with is ahead of the others (near.js, meant)
+  MISSED = 20, // seconds
+  CHEWED = 4, // so far into acts.js, slurp, they sit up between two mouthfuls
   ASIDE = 14, // out of the picture and so far away: they are looked after only now and then
   NAP = 0.2, // seconds between two of those times
   PAGE = 1.6, // so long after their line the Riplord opens the journal
@@ -401,13 +403,17 @@ export default class Folk {
   }
   /** one of them: where, what, and what they look at */
   one(p, dt, you, shake) {
-    const held = this.talking?.p === p || p.react > 0 || (this.talking && p.where?.stop?.mate === this.talking.p.id && p.what === 'chat'); // prettier-ignore
-    const o = this.whereOf(p);
+    const o = this.whereOf(p),
+      // you were away with them for a whole battle: the one at the bowl went on without them
+      missed = o.act === 'duel' && p.behind > MISSED,
+      // whoever is at the bowl answers over their shoulder, and the battle goes on
+      fights = o.act === 'duel' && !o.walk && !missed && !this.place.hero && !this.place.friends,
+      held = (this.talking?.p === p && !fights) || p.react > 0 || (this.talking && p.where?.stop?.mate === this.talking.p.id && p.what === 'chat'); // prettier-ignore
     // held up, and quick about the rest of it afterwards
     if (held || p.stuck) p.behind += dt;
     else if (p.behind > 0) {
       if (!p.seen && p.far > 9) (p.behind = 0), (p.new = true);
-      else p.behind = max(0, p.behind - dt * (o.walk ? 0.3 : o.act === 'duel' ? 0 : 2.2));
+      else p.behind = max(0, p.behind - dt * (o.walk ? 0.3 : o.act === 'duel' && !missed ? 0 : 2.2));
     }
     const d = hypot(p.s.x - you.x, p.s.z - you.z),
       talking = this.talking?.p === p,
@@ -438,7 +444,7 @@ export default class Folk {
     // turned to you while you talk, as far as what they sit on allows
     const free = !o.place.seat || up,
       face = p.react > 0 && p.turned && d > 4 ? p.turned : you,
-      want = (talking || p.react > 0) && free && !o.walk ? wrap(atan2(face.x - p.s.x, face.z - p.s.z) - yaw) : 0;
+      want = ((talking && !fights) || p.react > 0) && free && !o.walk ? wrap(atan2(face.x - p.s.x, face.z - p.s.z) - yaw) : 0;
     p.turn += wrap(want - p.turn) * min(1, dt * 6);
     yaw += p.turn;
     let nx = x + p.ox + p.px,
@@ -455,7 +461,7 @@ export default class Folk {
     // what they do
     // the hero of a city is at the bowl: whoever was about to play there steps back and watches
     p.yields = (this.place.hero || this.place.friends) && o.act === 'duel';
-    let act = o.walk ? null : p.yields ? 'watch' : o.act,
+    let act = o.walk ? null : p.yields ? 'watch' : missed ? 'idle' : o.act,
       time = o.t;
     if (p.react > 0) {
       p.reactT += dt;
@@ -464,7 +470,12 @@ export default class Folk {
       time = p.reactT;
       if (p.reactT > 0.5 && !p.said) (p.said = true), this.slip.say(p, [lineOf(p.me, p.won ? 'won' : 'lost', this.now | 0)], 3); // prettier-ignore
       if (p.react <= 0) p.said = false;
-    } else if (talking) {
+    } else if (talking && act === 'slurp') {
+      // the bowl stays in their hands, and nothing goes into the mouth
+      time = CHEWED / (0.93 + 0.016 * p.n);
+    } else if (talking && act === 'incense') {
+      time = 0; // the sticks are still
+    } else if (talking && !fights) {
       if (o.place.seat) act = o.act === 'cane' || o.act === 'mind' ? o.act : 'sit';
       else if (!HOLDS[o.act] && o.act !== 'keep') act = 'idle';
       if (o.walk) act = 'idle';
@@ -493,7 +504,8 @@ export default class Folk {
     // the eyes: you, or whom they talk to
     const mate = act === 'chat' && this.by[o.stop?.mate];
     p.look = null;
-    if (talking || p.react > 0 || p.greet > 0 || (d < 3.6 && !BUSY.has(act))) p.look = this.eye;
+    p.turns = talking && (!fights || p.talkT > 0); // they look up from what they do
+    if ((talking && p.turns) || p.react > 0 || p.greet > 0 || (d < 3.6 && !BUSY.has(act))) p.look = this.eye;
     else if (mate) p.look = mate.top((p.mateEye ||= new THREE.Vector3())).setY(p.mateEye.y - 0.14);
     // whoever knows you says hello, once, one after the other
     this.wait -= dt / this.people.length;
@@ -693,8 +705,6 @@ export default class Folk {
       least = Infinity;
     for (const p of this.people) {
       if (abs(p.s.y - (player.y || 0)) > 1 || p.react > 0) continue;
-      // not in the middle of a battle, and not with a mouth full of noodles
-      if (p.what === 'slurp' || p.what === 'incense' || (p.what === 'duel' && !(p.duel === 'won' || p.duel === 'lost'))) continue;
       const held = stays && t.p === p,
         was = this.aim === p;
       let f = meant(player, look, p.s.x, p.s.z, REACH, held ? 1.3 : was ? 1.1 : 1);
