@@ -29,6 +29,7 @@ import { TOP, TIERS, tierAt, isRow, levelOf, prize, toImprove } from '../parts/s
 import { WAYS, through, wayOf } from './regions.js';
 import { ACHIEVEMENTS, BIG, comeback } from './achievements.js';
 import { DREAMS } from './dreams.js';
+import { benchOf } from './regions.js';
 import { CUPS } from '../cup/cups.js';
 import { REGIONS } from '../tour/cities.js';
 import { beatRiplord, blankTour, tidyTour } from '../tour/state.js';
@@ -539,7 +540,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
   save.wear = (r, slot, id) => ({ ...r, [slot]: id, ...(GEAR[slot] && { steps: { ...r.steps, [slot]: data.steps[slot][id] || 0 } }) }); // prettier-ignore
   /** a copy with one more improvement there */
   save.better = (r, slot) => ({ ...r, steps: { ...r.steps, [slot]: (r.steps?.[slot] || 0) + 1 } });
-  /** how far a part has been improved, and what stops the next time: '' nothing, 'missing' 'top' 'coins' */
+  /** how far a part has been improved, and what stops the next time: '' nothing, 'missing' 'top' 'region' 'coins' */
   save.step = (slot, id) => {
     const p = GEAR[slot] && part(slot, id);
     if (!p) return { step: 0, of: 0, level: 0, price: 0, why: 'missing' };
@@ -563,6 +564,22 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     }
     const { step, level } = save.step(slot, id);
     return { ok: !why, why, step, level };
+  };
+  // Coins are not enough: the bench upgrades to a rarity once enough regions are finished. `why` is then 'region' and `line` says what to do.
+  // What has been improved already stays as it is
+  const priced = save.step;
+  save.step = (slot, id) => {
+    const q = priced(slot, id);
+    if (q.why && q.why !== 'coins') return q;
+    const { open, line } = benchOf(q.level + 1, data);
+    return open ? q : { ...q, why: 'region', line };
+  };
+  /** the best rarity the bench has begun to upgrade to since somebody last asked, or 0. It is told once */
+  save.benchNews = () => {
+    const l = TIERS.map((_, i) => i).filter((i) => i && !data.told['bench.' + i] && benchOf(i, data).open);
+    for (const i of l) data.told['bench.' + i] = 1;
+    if (l.length) save.touch('news');
+    return l.at(-1) || 0;
   };
   /** what has opened since somebody last asked, and is not yours. It is told once */
   save.news = () => {

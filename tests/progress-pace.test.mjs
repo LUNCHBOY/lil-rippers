@@ -356,7 +356,8 @@ if (!process.argv.includes('--look'))
     // Adding new regions grows the catalogue. Keep the original 60-hour
     // target for casual players and check full runs for the other two.
     near('60 h, without the Riplords', name === 'casual' ? 31 : REST - 2, REST);
-    near('looks 2 h', 1, 4);
+    // The bench opens with the regions, so what used to go into early upgrades buys looks and parts instead (keen: 3.3 looks and 13.8 things before).
+    near('looks 2 h', 1, 5);
     near('secrets 10 h', 8, 30);
-    near('bought in the first 2 h', 8, 14);
+    near('bought in the first 2 h', 8, 18);
   }

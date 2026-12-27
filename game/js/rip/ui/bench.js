@@ -153,6 +153,12 @@ export default (app) => {
       }
       const want = q && !shut ? [up, cost] : q ? [cost] : [fit],
         had = act.contains(document.activeElement) && document.activeElement;
+      // not yet, however many coins there are: what has to be done first stands above the button
+      act.classList.toggle('wait', q?.why === 'region');
+      if (q?.why === 'region') {
+        up.classList.add('poor');
+        cost.replaceChildren(el('b', {}, q.line));
+      }
       if (want.some((b, i) => act.children[i] !== b) || act.children.length !== want.length + 1) {
         act.replaceChildren(...want, shop);
         if (had && P.root.isConnected) P.focus(had.isConnected ? had : cards.find((c) => c.dataset.id === now) || shop); // whoever goes on pressing after the last step must not end up in the shop

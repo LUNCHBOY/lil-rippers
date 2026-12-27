@@ -329,6 +329,8 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 .pg.bench .go .cost{display:inline-flex;align-items:center;font-size:1.15rem}.pg.bench .go .cost b{font-weight:800}.pg.bench .go .cost.no{animation:lr-no .3s}@keyframes lr-no{25%{transform:translateX(-.5rem)}50%{transform:translateX(.4rem)}75%{transform:translateX(-.2rem)}}
 .pg.make.bench .t-parts .go{gap:1.5rem;flex-wrap:nowrap}.pg.bench .go .cost .purse{position:static;padding:0;color:var(--ink);font-size:1.15rem;white-space:nowrap}.pg.bench .go .cost .purse::before,.pg.bench .go .cost .purse::after{display:none}.pg.bench .go .up{white-space:nowrap}
 .pg.bench .go .poor{opacity:.6}
+/* not open yet: what has to be done stands on a line of its own above the buttons */
+.pg.make.bench .t-parts .go.wait{flex-wrap:wrap;row-gap:.5rem}.pg.bench .go.wait .cost{order:-1;flex:1 0 100%}
 .pg .well .might{position:absolute;right:4%;bottom:2%;font-size:1.05rem}
 /* the two of them, large, side by side: yours warm, theirs dark */
 .sheet.ready .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 .2rem;text-align:center}

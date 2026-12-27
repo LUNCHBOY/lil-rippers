@@ -3,10 +3,11 @@
 //
 //   isThrough(data, id)     a city with its stamp, the alley when three of its people are beaten
 //   through(data)           number of completed regions
+//   benchOf(level, data)    { have, need, line, open }: what has to be finished before the bench upgrades to that rarity
 //   wayOf(part, data)       { region, by, have, need, line, open } or null: nothing has to be done for it
 import { beatRiplord } from '../tour/state.js';
 import { part } from '../parts/catalogue.js';
-import { NEED, REGIONS } from '../parts/strength.js';
+import { NEED, REGIONS, TIERS } from '../parts/strength.js';
 import { SECRETS, pastCredit } from '../secrets/index.js';
 
 const city = (data, id) => data.tour?.cities?.[id],
@@ -38,3 +39,13 @@ export function wayOf(p, data) {
 }
 /** every part that something of a region opens */
 export const WAYS = Object.freeze(REGIONS.flatMap((r) => Object.values(r.parts).flat().map(([slot, id]) => part(slot, id)))); // prettier-ignore
+/** The bench upgrades to a rarity once the first region that sells it is finished: 1, 3, 5 and 9 regions (TIERS). New parts come first, the
+ *  upgrade after them. The first of these is always the alley, no other region is open before it, so it says what to do there */
+export function benchOf(level, data) {
+  const need = TIERS[level]?.regions || 0,
+    done = through(data),
+    first = need === 1 && !done,
+    of = first ? NEED.people : need,
+    have = Math.min(of, first ? beaten(data, 'alley') : done);
+  return { have, need: of, line: first ? `Beat ${of} people in the alley (${have} of ${of})` : `Finish ${of} regions (${have} of ${of})`, open: done >= need };
+}

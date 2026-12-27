@@ -3,6 +3,7 @@
 //   foundCard(app, [slot, id])       "Now at Top Shelf: Night Cap", with its picture, for three seconds. Several come one after the other. While there is
 //                                    a battle, a page or the stroke between two places they wait
 //   opened(app)                      the same for all parts of regions that have opened since it was last asked
+//                                    and "Now at the bench: Rare upgrades" when that has opened
 //   k = tally(app, { n, have })      so many of so many        k.count(n)
 //   k = tally(app, { secs, best })   the clock of a course or a game        k.time(s, late)   k.score(n)
 //       k.end(won)   says how it was and goes    k.close()   goes at once.     A new one takes the place of the old one
@@ -13,6 +14,7 @@ import { PAY } from '../progress/save.js';
 import { lookList } from './logic.js';
 import { isLook, itemPic } from './looks.js';
 import { part, save } from './deps.js';
+import { TIERS } from '../parts/strength.js';
 const STAYS = 3000,
   GOES = 260,
   LATE = 6000, // a picture that is not there by then never comes: only the words
@@ -63,6 +65,7 @@ function look(app) {
         el('p', {}, el('small', {}, p.city ? 'Now at the stand' : 'Now at Top Shelf'), el('b', {}, p.name), p.secret ? el('small', {}, `+${PAY.secret} coins`) : ''),
       );
       edge().append(node);
+      if (item[2]) node.querySelector('p').replaceChildren(el('small', {}, 'Now at the bench'), el('b', {}, `${item[2]} upgrades`));
       host.classList.remove('off');
       card = { item, node, till: t + STAYS };
       pic = null;
@@ -74,6 +77,10 @@ const wake = (app) => (beat ||= setInterval(look, 150, app));
 /** the better parts that a battle or a secret has just opened, one card for each. The save tells each of them once */
 export function opened(app) {
   for (const p of save(app).news?.() || []) foundCard(app, [p.slot, p.id]);
+  // and the rarity the bench upgrades to from now on, with the crown one wears
+  const tier = TIERS[save(app).benchNews?.()],
+    crown = save(app).active?.()?.crown;
+  if (tier?.regions && crown) foundCard(app, ['crown', crown, tier.label]);
 }
 export function foundCard(app, item) {
   if (!Array.isArray(item) || !item[1]) return;

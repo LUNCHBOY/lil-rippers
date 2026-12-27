@@ -118,7 +118,11 @@ for (const [place, q] of Object.entries(RIPLORDS)) {
   assert.deepEqual([s.data.stats.spent - spent, bought.core, bought.crown, bought.name, bought.weight, bought.tip, bought.bond], [2000, q.core, q.crown, core.ripper, 'washer', 'marble', 0]); // prettier-ignore
   assert.deepEqual([bought.paint.a, bought.paint.b, bought.paint.c], [core.paint.a, core.paint.b, core.paint.c]);
   // the crown is a crown like all the others: another one can wear it, it can be improved, and it is still there tomorrow
+  // (the bench upgrades it once enough regions are finished: for this one line, all of them are)
+  const been = s.data.tour.cities;
+  s.data.tour.cities = { alley: { beat: { a: 1, b: 1, c: 1 } }, ...Object.fromEntries(CITIES.map((id) => [id, { beat: { [id + '-riplord']: 1 } }])) };
   assert.ok(s.fit(mine.id, 'crown', q.crown, { swap: true }).ok && s.improve('crown', q.crown).ok === crown.step < 9);
+  s.data.tour.cities = been;
   assert.deepEqual([mine.crown, bought.crown, s.owned('crown', q.crown)], [q.crown, 'trio', 1]);
   const kept = tidy(JSON.parse(JSON.stringify(s.data)));
   assert.deepEqual([kept.rippers, kept.owned, kept.steps], [s.data.rippers, s.data.owned, s.data.steps]);

@@ -101,18 +101,50 @@ const begin = () => {
 {
   for (const slot of GEAR) {
     const fresh = begin(), id = fresh.active()[slot];
+    // a rarity opens at the bench when 1, 3, 5 and 9 regions are finished, and not one sooner, whatever one can pay
+    const l = ['alley', ...CITIES];
     for (let level = 1; level <= TOP; level++) {
+      while (fresh.through() < TIERS[level].regions) {
+        fresh.data.coins = 1e5;
+        const kept = JSON.stringify(fresh.data);
+        assert.equal(fresh.step(slot, id).why, 'region', `${slot} ${level} after ${fresh.through()}`);
+        assert.equal(fresh.improve(slot, id).ok, false);
+        assert.equal(JSON.stringify(fresh.data), kept); // nothing taken, nothing changed
+        pass(fresh, l.shift());
+      }
       fresh.data.coins = toImprove(level);
       assert.equal(fresh.improve(slot, id).ok, true, slot);
       assert.equal(fresh.data.coins, 0);
     }
     assert.equal(fresh.step(slot, id).why, 'top');
-    assert.equal(fresh.through(), 0);
+    assert.equal(fresh.through(), 9);
+  }
+  // what the bench says, and that it is told once when it opens
+  {
+    const n = begin(),
+      q = () => n.step('crown', 'trio'),
+      beat = (k) => (n.data.prized['alley.n' + k] = 1);
+    n.data.coins = 0; // the region comes first, then the price
+    assert.deepEqual([q().why, q().line, n.benchNews()], ['region', 'Beat 3 people in the alley (0 of 3)', 0]);
+    beat(1), beat(2);
+    assert.equal(q().line, 'Beat 3 people in the alley (2 of 3)');
+    beat(3);
+    assert.deepEqual([q().why, q().line, n.benchNews(), n.benchNews()], ['coins', undefined, 1, 0]);
+    n.data.coins = 1e5;
+    n.improve('crown', 'trio');
+    assert.deepEqual([q().why, q().line], ['region', 'Finish 3 regions (1 of 3)']);
+    // whoever had improved more before there was a gate keeps it, and is told only the best of what is open
+    n.data.steps.crown.trio = 3;
+    assert.equal(tidy(JSON.parse(JSON.stringify(n.data))).steps.crown.trio, 3);
+    for (const id of CITIES.slice(0, 4)) pass(n, id);
+    assert.deepEqual([n.benchNews(), n.benchNews()], [3, 0]);
+    assert.equal(tidy(JSON.parse(JSON.stringify(n.data))).told['bench.3'], 1);
   }
   const s = begin(),
     r = s.active(),
     ask = () => s.step('crown', 'trio');
   assert.equal(s.through(), 0);
+  pass(s, 'alley');
   assert.deepEqual(ask(), { step: 0, of: TOP, level: 0, price: toImprove(1), why: '' });
   s.data.coins = toImprove(1) - 1;
   assert.equal(ask().why, 'coins');
@@ -122,7 +154,7 @@ const begin = () => {
   const what = strengthOf(s.better(r, 'crown'));
   assert.deepEqual(s.improve('crown', 'trio'), { ok: true, why: '', step: 1, level: 1 });
   assert.deepEqual([strengthOf(r), what, s.data.coins, r.steps.crown], [168, 168, 1e5 - toImprove(1), 1]);
-  assert.equal(ask().why, '');
+  assert.equal(ask().why, 'region');
   // it is the kind of part that is better, wherever it is worn, and it waits while something else is worn
   s.buy('core', 'crab');
   assert.equal(s.data.rippers[1].steps.crown, 1);
@@ -135,10 +167,8 @@ const begin = () => {
   assert.equal(s.step('crown', 'saw').why, 'missing');
   assert.deepEqual([s.step('core', 'cat').why, s.step('cord', 'zip').why, s.improve('crown', 'boss_alley').ok, s.improve('__proto__', 'x').ok], ['missing', 'missing', false, false]); // prettier-ignore
   // to the very end, and no further. A favourite from the first day is as strong as the newest one
-  while (s.improve('crown', 'trio').ok);
-  assert.equal(s.through(), 0);
-  pass(s, 'alley');
   for (const id of CITIES) pass(s, id);
+  while (s.improve('crown', 'trio').ok);
   assert.equal(s.through(), REGIONS.length);
   assert.deepEqual([ask().step, ask().level, ask().why, ask().price], [TOP, TOP, 'top', 0]);
   assert.equal(strengthOf(s.wear(r, 'crown', 'trio')), strengthOf(s.wear(r, 'crown', partsOf(REGIONS.at(-1).id).find((p) => p.slot === 'crown').id))); // prettier-ignore
