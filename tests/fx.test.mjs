@@ -144,10 +144,10 @@ const make = () => {
     { STRIKE, CUT } = await import('../game/js/rip/fx/strike.js'),
     { ENTER } = await import('../game/js/rip/fx/letters.js'),
     { voices } = await import('../game/js/rip/fx/voices.js'),
-    { slices } = await import('../game/js/rip/fx/samples.js'),
+    { slices, detail } = await import('../game/js/rip/fx/samples.js'),
     { SIGNATURE } = await import('../game/js/rip/sim/moves.js'),
     wild = await import('../game/js/rip/fx/wild.js'),
-    known = new Set([...Object.keys(slices), 'contact', 'punch', 'smashHit', 'launcher', 'foot', 'pass', 'button']);
+    known = new Set([...Object.keys(slices), ...Object.keys(detail), 'contact', 'punch', 'smashHit', 'launcher', 'foot', 'pass', 'button']);
   for (const id of IDS.core) {
     if (!SIGNATURE[id]) continue;
     assert(CUT[id] !== undefined && STRIKE[id], id + ' has no way through the paper');

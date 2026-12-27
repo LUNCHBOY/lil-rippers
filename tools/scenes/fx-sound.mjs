@@ -9,16 +9,21 @@ export default async ({ page, log }) => {
       { SHOUTS } = await import('/js/rip/sim/rules.js');
     const RATE = 32000;
     const take = async (secs, f) => {
-      const A = new OfflineAudioContext(2, RATE * secs, RATE),
+      const A = new OfflineAudioContext(2, RATE * secs + 4096, RATE),
         a = P.build(A),
         b = new S.BattleSound(() => a);
       await a.ready;
+      // Let the compressor settle before measuring very short transients.
+      const pause = A.suspend(4096 / RATE);
+      const result = A.startRendering();
+      await pause;
       f(b, a);
-      return await A.startRendering();
+      await A.resume();
+      return await result;
     };
     const measure = (name, buf) => {
-      const L = buf.getChannelData(0),
-        R = buf.getChannelData(1),
+      const L = buf.getChannelData(0).subarray(4096),
+        R = buf.getChannelData(1).subarray(4096),
         n = L.length,
         m = new Float32Array(n);
       let peak = 0,
@@ -89,7 +94,7 @@ export default async ({ page, log }) => {
     add('push, early', 1, (b) => b.shove(0.1, 0));
     add('push, in time', 1, (b) => b.shove(1, 0));
     add('unlock', 2, (b) => b.unlock(0.9, 0));
-    add('last spin', 1.5, (b) => b.last());
+    for (let i = 1; i <= 3; i++) add('lock slam ' + i, 1.5, (b) => b.slam(i, 0));
     for (const n of ['dealt', 'took', 'cool', 'edge', 'saved', 'spent', 'lock', 'sudden'])
       add('face ' + n, 1.2, (b) => b.face(n, 0));
     add('sudden death', 2, (b) => b.sudden());
@@ -133,5 +138,7 @@ export default async ({ page, log }) => {
     return out;
   });
   log('sound                 peak   loud   secs  centre  low%');
+  const failures = rows.filter((r) => r.length !== 7 || r[6] || +r[1] >= 0 || +r[1] <= -80);
+  if (failures.length) throw Error(JSON.stringify(failures));
   for (const r of rows) log(r[0].padEnd(20) + r.slice(1, 3).map((v) => String(v).padStart(7)).join('') + String(r[3]).padStart(7) + String(r[4]).padStart(8) + String(r[5]).padStart(6) + (r[6] ? '  BAD' : '')); // prettier-ignore
 };

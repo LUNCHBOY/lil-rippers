@@ -13,8 +13,8 @@ const calls = {
   ],
   gull: [
     ['bird', 0.95, 1.12],
-    ['pass', 0.76, 0.96, 0.14],
-    ['moth', 0.56, 0.85, 0.27],
+    ['pass', 0.49, 0.96, 0.14],
+    ['moth', 0.4, 0.85, 0.27],
   ],
   puffer: [
     ['puffer', 0.87, 1.14],
@@ -93,7 +93,7 @@ const calls = {
     ['snap', 0.8, 1.3, 0.3],
   ],
   raccoon: [
-    ['crab', 0.7, 1.35],
+    ['teeth', 0.81, 1.35],
     ['steel', 0.7, 0.8, 0.1],
     ['smash', 0.45, 1.4, 0.3],
   ],
@@ -108,7 +108,7 @@ const calls = {
     ['chime', 0.4, 1.8, 0.28],
   ],
   goat: [
-    ['whinny', 0.6, 1.5],
+    ['goat', 0.89, 1.15],
     ['knock', 0.9, 1.1, 0.08],
     ['slam', 0.7, 1.1, 0.32],
   ],
@@ -118,12 +118,12 @@ const calls = {
     ['puffer', 0.6, 1.4, 0.3],
   ],
   dragon: [
-    ['axolotl', 0.8, 1.2],
+    ['tiger', 0.97, 0.69],
     ['pop', 0.7, 1.5, 0.05],
     ['fire', 0.7, 1.7, 0.26],
   ],
   marmot: [
-    ['bird', 0.95, 1.7],
+    ['bird', 0.78, 1.12],
     ['rub', 0.6, 1.2, 0.1],
     ['thud', 0.6, 1.3, 0.32],
   ],
@@ -143,17 +143,17 @@ const calls = {
     ['puffer', 0.8, 0.5, 0.3],
   ],
   elephant: [
-    ['whinny', 0.8, 0.62],
+    ['trumpet', 0.83, 1.09],
     ['splash', 0.6, 1.2, 0.14],
     ['thud', 0.9, 0.6, 0.32],
   ],
   cicada: [
-    ['bee', 0.6, 1.9],
+    ['bee', 0.83, 1.9],
     ['rattle', 0.5, 1.8, 0.06],
     ['chime', 0.45, 1.6, 0.28],
   ],
   sardine: [
-    ['drip', 1, 1.3],
+    ['drip', 0.68, 1.3],
     ['water', 0.6, 1.5, 0.06],
     ['splash', 0.6, 1.5, 0.28],
   ],
@@ -179,12 +179,12 @@ const calls = {
   ],
   // a chirp, a purr, and the keys
   cougar: [
-    ['cat', 0.55, 1.42],
+    ['tiger', 0.83, 1.58],
     ['purr', 0.9, 1.3, 0.08],
     ['coin', 0.5, 1.15, 0.3],
   ],
   garibaldi: [
-    ['bip2', 0.8, 1.2],
+    ['cap', 0.87, 1.2],
     ['water', 0.7, 1, 0.06],
     ['leaves', 0.6, 0.8, 0.28],
   ],
@@ -216,7 +216,7 @@ const calls = {
   heron: [
     ['beak', 0.7, 0.7],
     ['wind', 0.4, 0.8, 0.05],
-    ['swipe2', 0.8, 1.3, 0.32],
+    ['swipe2', 0.48, 1.3, 0.32],
   ],
   faience: [
     ['glass', 0.6, 0.8],
@@ -239,7 +239,7 @@ const calls = {
     ['shine', 0.61, 1.12, 0.23],
   ],
   tiger: [
-    ['cat', 0.9, 0.58],
+    ['tiger', 1, 0.84],
     ['wind', 0.68, 0.74, 0.12],
     ['punch', 0.54, 0.78, 0.33],
   ],
@@ -250,7 +250,7 @@ const calls = {
     ['chime', 0.5, 1.25, 0.3],
   ],
   griffin: [
-    ['beak', 0.8, 0.85],
+    ['hawk', 0.68, 0.82],
     ['wind', 0.6, 0.9, 0.06],
     ['shine', 0.7, 0.8, 0.3],
   ],
@@ -259,9 +259,17 @@ export function voices(k, core, signature) {
   if (!k) return;
   const layers = calls[core];
   if (!layers) return;
-  if (!signature && core === 'axolotl') k.sample('bip', 0.65, 1.35, 0.034);
+  if (!signature && core === 'axolotl') k.sample('cap', 0.68, 1.35, 0.034);
   if (!signature && core === 'pelican') k.sample('beak', 0.82, 1.12, 0.108);
-  if (!signature && core === 'crab') k.sample('steel', 0.55, 1.38, 0.045);
+  if (!signature && core === 'crab') k.sample('tap', 0.72, 1.38, 0.045);
+  // Short attacks that otherwise disappear under a snare.
+  if (!signature) {
+    if (core === 'sardine') k.sample('splash', 0.69, 1.69, 0.018, 0.26);
+    if (core === 'pheasant') k.sample('moth', 0.79, 1.32, 0.025, 0.47);
+    if (core === 'heron') k.sample('wind', 0.6, 0.89, 0.048, 0.35);
+    if (core === 'faience') k.sample('cap', 0.59, 0.88, 0.018);
+    if (core === 'snail') k.sample('pop', 0.74, 0.8, 0.065);
+  }
   const pitch = 0.967 + Math.random() * 0.066;
   for (const [name, gain, speed, delay] of layers.slice(0, signature ? 3 : 1))
     k.sample(name, gain, speed * pitch, delay, signature ? 1.38 : 0.62);

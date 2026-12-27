@@ -8,15 +8,15 @@ const vary = () => 0.94 + Math.random() * 0.12;
 /** five notes that go with everything */
 const step = (n) => [1, 1.125, 1.25, 1.5, 1.6667, 2][Math.max(1, Math.min(6, n)) - 1];
 const buttons = {
-  tick: (k) => k.sample('tick', 0.21, 1.25 * vary(), 0, 0.09).sample('button', 0.12, 1.6, 0, 0.07),
-  pick: (k) => k.sample('snap', 0.2, 1.18, 0, 0.12).sample('bip', 0.31, 1.1).sample('bip2', 0.18, 1.47, 0.048),
-  back: (k) => k.sample('bip2', 0.24, 1.19).sample('bip', 0.2, 0.88, 0.046),
-  coin: (k) => k.sample('coin', 0.26, vary() * 1.3),
-  buy: (k) => k.sample('equip', 0.36).sample('coin', 0.36, 1, 0.08),
+  tick: (k) => k.sample('tick', 0.18, 1.16 * vary(), 0, 0.09).sample('cap', 0.135, 1.5, 0, 0.088),
+  pick: (k) => k.sample('snap', 0.18, 1.08, 0, 0.1).sample('cap', 0.245, 1).sample('cap', 0.18, 1.5, 0.053),
+  back: (k) => k.sample('cap', 0.195, 1.125).sample('cap', 0.19, 0.75, 0.055),
+  coin: (k) => k.sample('coin', 0.16, vary(), 0, 0.24).sample('halo', 0.175, 1.333),
+  buy: (k) => k.sample('equip', 0.3).sample('coin', 0.22, 1, 0.08).sample('halo', 0.24, 1.333, 0.12),
   deny: (k) => k.sample('deny', 0.24, 0.7, 0, 0.21).sample('guard', 0.28, 0.9),
   open: (k) => k.sample('open', 0.25, 1.6).sample('prize', 0.18, 1.45, 0.11),
-  equip: (k) => k.sample('equip', 0.42, vary()).sample('thud', 0.24, 1.45, 0.06),
-  name: (k) => k.sample('shine', 0.16, 1.5).sample('sparkle', 0.29, 1.13, 0.18),
+  equip: (k) => k.sample('equip', 0.31, 0.92 * vary()).sample('tap', 0.29, 0.81, 0.06),
+  name: (k) => k.sample('shine', 0.14, 1.3).sample('cap', 0.22, 1.25).sample('halo', 0.25, 1, 0.13),
   polish: (k) => k.sample('polish', 0.21, vary() * 1.7),
   // ---- out in the world. Soft: one hears them often
   // a secret: something opens, and shines for a moment
@@ -24,16 +24,16 @@ const buttons = {
     k.sample('open', 0.16, 1.5).sample('chime', 0.2, 1.33, 0.06, 1.3).sample('sparkle', 0.17, 1.2, 0.2, 1.1),
   // one of five: n is which. Each is a step higher, and with the last one the little tune is whole
   piece: (k, { n = 1 }) => {
-    k.sample('bip2', 0.24, step(n)).sample('drip', 0.16, 1.1 * step(n), 0.01);
-    if (n >= 5) k.sample('bip2', 0.2, step(6), 0.11).sample('chime', 0.12, 1.5, 0.16, 0.9);
+    k.sample('cap', 0.29, step(n)).sample('drip', 0.16, 1.1 * step(n), 0.01);
+    if (n >= 5) k.sample('halo', 0.26, 1.333, 0.11).sample('chime', 0.12, 1.5, 0.16, 0.9);
   },
   // a course: on your marks, a gate (n: how many you have), all of them, too late
   ready: (k) => k.sample('knock', 0.2, 1.5, 0, 0.16).sample('bip', 0.2, 1, 0.13),
-  gate: (k, { n = 1 }) => k.sample('swipe', 0.12, 1.3).sample('bip', 0.24, step(1 + ((n - 1) % 6)), 0.02),
-  finish: (k) => k.sample('swipe2', 0.16, 1).sample('bip2', 0.22, step(1), 0.02).sample('bip2', 0.22, step(3), 0.11).sample('bip2', 0.25, step(5), 0.2), // prettier-ignore
+  gate: (k, { n = 1 }) => k.sample('whoosh', 0.145, 1.63).sample('cap', 0.24, step(1 + ((n - 1) % 6)), 0.02),
+  finish: (k) => k.sample('whoosh', 0.18, 1.18).sample('cap', 0.22, step(1), 0.02).sample('cap', 0.22, step(3), 0.11).sample('halo', 0.25, step(5) / 1.5, 0.2), // prettier-ignore
   late: (k) => k.sample('bip', 0.17, 0.84).sample('bip', 0.15, 0.7, 0.12).sample('soft', 0.12, 0.9, 0.12),
   // a small game won
-  won: (k) => k.sample('coin', 0.18, 1.2).sample('bip2', 0.22, step(3), 0.05).sample('bip2', 0.22, step(5), 0.14).sample('fans', 0.07, 1.2, 0.16, 1), // prettier-ignore
+  won: (k) => k.sample('coin', 0.18, 1.2).sample('cap', 0.22, step(3), 0.05).sample('cap', 0.22, step(5), 0.14).sample('fans', 0.07, 1.2, 0.16, 1), // prettier-ignore
   // on to a bench, a boat, a swing, and off again
   step: (k) => k.sample('wood', 0.16, 1.2 * vary(), 0, 0.3).sample('soft', 0.2, vary()),
 };
@@ -77,7 +77,12 @@ const tricks = {
   echo: 'knock',
 };
 export function trick(id, k) {
-  k?.sample('pass', 0.55, 1.26).sample(tricks[id] || 'prize', 1, 1, 0.075);
+  // The movement leads, but the identifying layer should be the loudest part.
+  k?.sample('whoosh', 0.52, 1.47, 0, 0.19).sample(tricks[id] || 'prize', 1, 1, 0.042);
+  if (id === 'swap') k?.sample('tap', 0.81, 0.95, 0.09).sample('tap', 0.64, 1.48, 0.17);
+  if (id === 'volley') k?.sample('tap', 0.73, 1.22, 0.07).sample('tap', 0.67, 1, 0.2);
+  if (id === 'freeze') k?.sample('halo', 0.59, 1.5, 0.09);
+  if (id === 'wall') k?.sample('bowl', 0.69, 1.2, 0.05);
   // skids, and snaps round
   if (id === 'corner') k?.sample('snap', 1, 1.1, 0.34);
   // the same knock again, from further off each time
@@ -112,36 +117,44 @@ export class BattleSound {
     return this.take(vol, pan)?.sample(name, 1, rate, 0, length);
   }
   scrape(f, pan) {
-    this.cue('scrape', 0.09 + 0.16 * clamp(f), pan, vary(), 0.09, 0.18);
+    const now = this.from()?.A.currentTime;
+    if (now == null || now - this.t.scrape < 0.11) return;
+    this.t.scrape = now;
+    this.take(0.1 + 0.14 * clamp(f), pan)?.sample('scrape', 1, vary(), 0, 0.155, 0.14 + 0.48 * Math.random());
   }
   hit(size, { pan = 0, metal = 1, chain = 1, mine = 0, firm = false } = {}) {
     const speed = vary() * (1 + 0.105 * mine + 0.024 * Math.min(6, chain - 1));
     const k = this.cue(
       ['', 'contact', 'punch', 'smashHit'][size],
-      [0, 0.43, 0.59, 0.77][size],
+      [0, 0.43, 0.62, 0.63][size],
       pan,
       speed,
       size === 1 ? 0.058 : 0.042,
     );
     if (!k) return;
     // The leading edge identifies material. A short lower layer gives incoming hits more weight.
-    if (size > 1 || firm) k.sample(firm ? 'guard' : 'thud', mine < 0 ? 0.68 : 0.42, speed * 0.91, 0.007, 0.28);
-    if (metal > 0) k.sample('ring', 0.14 * metal, speed * 1.19, 0.008, size === 3 ? 0.42 : 0.12);
-    if (chain >= 3 && mine >= 0) k.sample('bip2', 0.22, 1 + 0.08 * Math.min(chain, 7), 0.036, 0.13);
+    const steel = clamp(metal / 2);
+    k.sample('tap', (size === 1 ? 0.79 : 0.54) - 0.3 * steel, speed, 0.003);
+    if (firm) k.sample('guard', 0.7, speed * 0.89, 0.006, 0.24);
+    if (size > 1) k.sample('bowl', mine < 0 ? 0.72 : 0.48, speed * (size === 3 ? 0.83 : 1.22), 0.009);
+    if (steel) k.sample('ring', 0.38 * steel, speed * 0.94, 0.008, size === 3 ? 0.37 : 0.14);
+    if (chain >= 3 && mine >= 0) k.sample('cap', 0.31, step(chain - 2), 0.036, 0.18);
     if (size === 3) this.under(0.16);
   }
   rattle(pan) {
-    this.cue('rattle', 0.26, pan, vary(), 0.26);
+    this.cue('rattle', 0.29, pan, vary(), 0.26)?.sample('teeth', 0.75, 0.81, 0.014);
   }
   lock(pan, secs) {
     this.cue('lock', 0.48, pan, 0.9, 0, secs);
   }
   /** in the lock: one, two, three, each higher and harder */
   slam(i, pan) {
-    this.cue('contact', 0.2 + 0.1 * i, pan, 0.8 + 0.2 * i)?.sample('ring', 0.1 * i, 0.9 + 0.2 * i, 0, 0.2);
+    this.cue('contact', 0.27 + 0.1 * i, pan, 0.8 + 0.2 * i)
+      ?.sample('tap', 0.86, 0.75 + 0.19 * i)
+      .sample('ring', 0.14 * i, 0.9 + 0.2 * i, 0, 0.2);
   }
   shove(f, pan) {
-    this.cue('guard', 0.24 + 0.4 * f, pan, 1 + f * 0.32);
+    this.cue('guard', 0.28 + 0.43 * f, pan, 1 + f * 0.32)?.sample('tap', 0.89, 0.74 + f * 0.41);
   }
   unlock(f, pan) {
     this.cue('hit', 0.35 + 0.32 * f, pan)?.sample('dash', 0.55);
@@ -155,13 +168,13 @@ export class BattleSound {
   }
   face(feel, pan) {
     const accent = {
-      dealt: 'snap',
+      dealt: 'tap',
       took: 'thud',
       cool: 'coin',
       edge: 'slide',
       saved: 'shine',
       spent: 'back',
-      lock: 'tick',
+      lock: 'teeth',
       sudden: 'rush',
     };
     this.cue(accent[feel] || 'tick', 0.18, pan, 1.25, 0, 0.3);
@@ -170,13 +183,15 @@ export class BattleSound {
     this.cue('shell', 0.28 + 0.3 * clamp(f), pan, vary(), 0.085)?.sample('light', 0.8);
   }
   dash(pan) {
-    this.cue('pass', 0.265, pan, vary(), 0.09)?.sample('guard', 0.33, 1.58, 0, 0.1);
+    this.cue('whoosh', 0.39, pan, 1.29 * vary(), 0.09, 0.27)
+      ?.sample('teeth', 0.46, 1.4, 0, 0.089).sample('guard', 0.44, 1.58, 0, 0.1);
   }
   guard(perfect, pan) {
     if (perfect) {
-      this.cue('parry', 0.58, pan, 1.12, 0.09)?.sample('steel2', 0.85, 1.05).sample('bell', 0.55, 1.23, 0.09);
+      this.cue('block', 0.61, pan, 1, 0.09)
+        ?.sample('steel2', 0.51, 0.91).sample('halo', 0.63, 1.333, 0.076);
       this.under(0.23);
-    } else this.cue('guard', 0.5, pan, vary(), 0.055)?.sample('contact', 0.59, 0.87, 0.009);
+    } else this.cue('guard', 0.55, pan, vary(), 0.055)?.sample('tap', 0.75, 0.75, 0.008);
   }
   raise(pan) {
     this.cue('equip', 0.26, pan, 1.45);
@@ -223,12 +238,14 @@ export class BattleSound {
     trick(id, this.take(0.45));
   }
   count(n) {
-    this.cue('knock', 0.55, 0, n > 1 ? 1 : 1.32, 0, 0.22)?.sample('tick', 0.7);
+    this.cue('knock', 0.48, 0, n > 1 ? 1 : 1.32, 0, 0.18)
+      ?.sample('cap', 0.85, n > 1 ? 0.75 : 1, 0, 0.21);
   }
   rip(power, perfect) {
     const k = this.cue('launcher', 0.39 + 0.19 * power, 0, 1 + 0.35 * power, 0.052);
-    k?.sample('pass', 0.47, 1.17, 0.095).sample('snap', 0.76, 1.15, 0.214);
-    if (perfect) k?.sample('bell', 0.72, 1.24, 0.18);
+    k?.sample('teeth', 0.68, 0.94 + power * 0.32)
+      .sample('pass', 0.39, 1.17, 0.095).sample('snap', 0.72, 1.15, 0.214);
+    if (perfect) k?.sample('block', 0.75, 0.8, 0.17).sample('halo', 0.48, 1, 0.24);
   }
   land(pan, f = 1) {
     this.cue('thud', 0.32 + 0.25 * clamp(f), pan, vary())
@@ -244,8 +261,12 @@ export class BattleSound {
     this.crowd(0.85, how === 'spent' ? 'aww' : 'ooh');
   }
   won(yes) {
-    if (yes) this.cue('sparkle', 0.38)?.sample('coin', 0.78, 1, 0.18).sample('fans', 0.89, 1.05, 0.28);
-    else this.cue('back', 0.33, 0, 0.6)?.sample('shell', 1, 0.62, 0.38);
+    if (yes) {
+      this.cue('sparkle', 0.24, 0, 1.09, 0, 0.65)
+        ?.sample('cap', 1.33, 1).sample('cap', 1.25, 1.25, 0.087)
+        .sample('halo', 1.36, 1, 0.17).sample('halo', 1.5, 1.333, 0.32)
+        .sample('fans', 1.13, 1.05, 0.28, 2.3);
+    } else this.cue('back', 0.29, 0, 0.68)?.sample('tap', 1, 0.71, 0.28).sample('cap', 0.97, 0.5, 0.39);
   }
   under(secs) {
     this.low = Math.max(this.low, secs);
@@ -258,15 +279,18 @@ export class BattleSound {
     if (!this.want || !a) return;
     a.battle = this;
     this.owner = a;
-    if (this.hum || !a.samples.spin) return;
+    if (this.hum || !a.samples.bearing) return;
+    this.spins = a.A.createGain();
+    this.spins.connect(a.effects);
+    this.spinLevel = 1;
     this.hum = [0, 1].map((i) => {
       const src = a.A.createBufferSource(),
         g = a.A.createGain(),
         p = a.A.createStereoPanner();
-      src.buffer = a.samples.spin;
+      src.buffer = a.samples.bearing;
       src.loop = true;
       g.gain.value = 0;
-      src.connect(g).connect(p).connect(a.effects);
+      src.connect(g).connect(p).connect(this.spins);
       src.start(0, i * 0.45);
       return { src, g, p };
     });
@@ -278,7 +302,13 @@ export class BattleSound {
     this.vol = fx.T.sound;
     this.low = Math.max(0, this.low - dt);
     const hush = fx.hush || (fx.night.now === 3 && fx.night.since < 0.9);
-    this.intensity = fx.T.music * 2 * (hush ? 0 : this.low || fx.stop > 3 ? 0.34 : 1);
+    this.focus = !!(this.low || fx.stop > 3);
+    const spinLevel = hush ? 0 : this.focus ? 0.51 : 1.14;
+    if (this.spins && this.spinLevel !== spinLevel) {
+      this.spinLevel = spinLevel;
+      this.spins.gain.setTargetAtTime(spinLevel, this.owner.A.currentTime, 0.04);
+    }
+    this.intensity = fx.T.music * 2 * (hush ? 0 : this.focus ? 0.53 : 1);
     if (phase === PHASE.END) this.owner.battle = null;
     mix(this.owner);
     this.hum?.forEach(({ src, g, p }, i) => {
@@ -297,6 +327,7 @@ export class BattleSound {
       a.battle = null;
       mix(a);
     }
+    this.spins = null;
     for (const h of this.hum || []) {
       h.g.gain.setTargetAtTime(0, a.A.currentTime, 0.03);
       h.src.stop(a.A.currentTime + 0.18);
