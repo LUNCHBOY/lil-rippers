@@ -21,7 +21,9 @@ for (const room of ROOMS)
       for (const seat of [0, 1])
         for (const tall of [0.85, 1.98])
           for (const n of ['launch', 'person', 'joy', 'all', 'end', 'finish']) {
-            c.shot(n, { seat, tall, step: tall < 1.3 ? 0.4 : 0, x: 1.2, z: seat ? 1 : -1 }, true);
+            // the battle says who is there: the two who played
+            const all = n === 'all' ? [-STAND, STAND].map((z) => ({ x: 0, z, r: 0.5, lo: 0, hi: tall * 1.2 })) : undefined;
+            c.shot(n, { seat, tall, step: tall < 1.3 ? 0.4 : 0, x: 1.2, z: seat ? 1 : -1, all }, true);
             const at = n === 'finish' ? { x: 1.2, z: seat ? 1 : -1 } : still;
             for (let i = 0; i < 200; i++) (c.update(1 / 60, seat ? still : at, seat ? at : still), inside());
             if (n === 'person') {
@@ -112,4 +114,27 @@ for (const room of ROOMS)
           c.update(1 / 60, still, still);
           assert(!c.shift.x && !c.shift.y, 'the picture slides back');
         }
+// the two who played side by side beside the card, their friends behind them: whole, and never through a lens that pulls them out of shape
+let widest = 0;
+for (const room of ROOMS)
+  for (const me of [0, 1])
+    for (const [aspect, w, pals] of [[16 / 9, 0.587, true], [21 / 9, 0.7, true], [4 / 3, 0.484, false], [844 / 390, 0.374, false]]) {
+      const c = new BattleCam({ place: { x: 0, y: 0.04, z: 0, yaw: 0 }, room, me, aspect }),
+        q = c.lineup(me),
+        still = { x: 0, z: 0 },
+        one = (right, back, r, hi) => ({ x: q.x + q.rx * right - q.cx * back, z: q.z + q.rz * right - q.cz * back, r, lo: 0, hi }),
+        all = [one(-0.46, 0, 0.6, 2.4), one(0.46, 0, 0.6, 2.4), one(0, -0.42, 0.28, 0.6)];
+      if (pals) all.push(one(-0.98, 0.62, 0.6, 2.3), one(0.98, 0.62, 0.6, 2.3));
+      c.paper = { w, h: 1 };
+      c.shot('end', { seat: me, tall: 1.7, step: 0, all, group: true }, true);
+      for (let i = 0; i < 120; i++) c.update(1 / 60, still, still);
+      widest = Math.max(widest, c.fov);
+      for (const p of all)
+        for (const y of [p.lo, p.hi]) {
+          const [x, u] = c.see(p.x, y, p.z);
+          assert(x > -1 && x < 2 * w - 1 && Math.abs(u) < 1, `line-up, window ${aspect.toFixed(2)}: ${x.toFixed(2)} ${u.toFixed(2)}`);
+        }
+    }
+assert(widest < 60, `line-up through too wide a lens: ${widest}`);
+console.log('line-up lens', widest.toFixed(0));
 console.log('furthest from the middle', worst.toFixed(2), 'smallest in a lock', small.toFixed(2));

@@ -43,6 +43,8 @@ const RAD = Math.PI / 180,
   clamp = (v, a = 0, b = 1) => min(b, max(a, v)),
   E = BOWL.r,
   KEYS = ['az', 'r', 'h', 'tx', 'ty', 'tz', 'fov'];
+const LINE = 0.86, // from where the group beside the card is seen: past the bowl
+  FULL = { w: 1, h: 1 };
 /** a lens that sees k times as much */
 const wider = (fov, k) => min(84, (2 * Math.atan(Math.tan((fov * RAD) / 2) * k)) / RAD);
 export class BattleCam {
@@ -84,6 +86,13 @@ export class BattleCam {
     this.st = 0;
     this.hz = hz;
     if (cut) this.fresh = true;
+  }
+  /** where the group beside the card stands: its middle x z, c: from there towards the camera, r: to the right in the picture. One long, both */
+  lineup(seat) {
+    const mine = seat ? 1 : -1,
+      cx = this.side * sin(LINE),
+      cz = -mine * cos(LINE);
+    return { x: 0, z: mine * STAND, cx, cz, rx: cz, rz: -cx };
   }
   hit(size, seat, even, x = 0, z = 0) {
     const h = this.h;
@@ -198,7 +207,8 @@ export class BattleCam {
         break;
       case 'all':
         // everybody at once
-        set(-14 + t * 5, 3.05 - t * 0.08, 1.5, this.side * -0.35, 0.95, 0, 58);
+        // from as far back as the room allows: a wide lens from close by pulls the bowl and whoever stands at the edge out of shape
+        set(-6 + t * 2, 4 - t * 0.05, 1.75, 0, 0.85, 0, 36);
         break;
       case 'person':
       case 'end': {
@@ -207,8 +217,8 @@ export class BattleCam {
           size = clamp((o.tall || 1.7) / 1.7, 0.62, 1.12),
           end = this.name === 'end',
           many = end && o.group,
-          d = many ? 3.2 : (end ? 1.95 : 2.2) * size, // from the person
-          to = many ? 0.86 : 0.5,
+          d = many ? 4 : (end ? 1.95 : 2.2) * size, // from the person
+          to = many ? LINE : 0.5,
           z = mine * (STAND - d * cos(to)),
           x = this.side * d * sin(to);
         w.az = Math.atan2(z * own, x * this.side) / RAD + (end ? sin(t * 0.25) * 2 : t * 0.8);
@@ -217,7 +227,7 @@ export class BattleCam {
         w.tx = 0;
         w.ty = many ? 1 : tall - (o.tall || 1.7) * 0.24;
         w.tz = mine * STAND;
-        w.fov = many ? 28 : end ? 38 : 47; // room for the hands of somebody who jumps
+        w.fov = many ? 24 : end ? 38 : 47; // room for the hands of somebody who jumps
         break;
       }
       case 'wide':
@@ -276,6 +286,7 @@ export class BattleCam {
     this.lens = 1;
     this.shift.x = this.shift.y = 0;
     if (this.name === 'end' && this.o.all) this.frame(this.o.all);
+    else if (this.name === 'all' && this.o.all) this.frame(this.o.all, FULL);
     if (this.name === 'battle' || this.name === 'wide' || this.name === 'lock' || this.name === 'sudden')
       this.hold(a, b);
     else if (this.name === 'finish') {
@@ -306,9 +317,8 @@ export class BattleCam {
     }
   }
   /** everybody in `all` into the part of the window that the card leaves free, in its middle, as big as they fit. Never closer than the picture wants */
-  frame(all) {
-    const { w, h } = this.paper,
-      { pos: p, at: t } = this,
+  frame(all, { w, h } = this.paper) {
+    const { pos: p, at: t } = this,
       least = T.ripcam.least,
       a = this.now.az * RAD,
       ex = this.side * this.now.r * cos(a), // the camera, in the bowl's coordinates
