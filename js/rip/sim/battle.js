@@ -15,7 +15,7 @@ import { T, kitOf } from './rules.js';
 import { NONE } from './input.js';
 import { shapeOf } from '../arena/shape.js';
 import { stepBody, jump, lead } from './body.js';
-import { touch, blow, strike, wound, contact } from './clash.js';
+import { touch, blow, strike, wound, contact, hitStop } from './clash.js';
 import { M, moveOf, shoutOf, numberOf, isBig, lender, strengthOf, heldBy } from './moves.js';
 import { sqrt, max, min, round, clamp, hash, cos, sin, abs } from '../../sim/dmath.js';
 export { SIZE, PHASE, BTN };
@@ -141,7 +141,6 @@ export class Battle {
     y.held = m ? heldBy(m, yours) : 0;
     y.dashW = y.dashT = y.guardT = 0;
     this.end(y, 'rush');
-    this.stop(4, 0, x.seat);
     wound(this, y, x.seat, T.ripHit.glancing, 'grab');
     this.emit(x, 'scrape', { x: (x.x + y.x) / 2, y: x.y + 0.09, z: (x.z + y.z) / 2, force: 1 });
   }
@@ -339,7 +338,11 @@ export class Battle {
     if (g.sudden === T.ripSudden.breath + 1) this.tearOff();
     for (let i = 0; i < 2; i++) this.hands(i, i ? ib : ia);
     for (let i = 0; i < 2 && !g.freeze; i++) this.moves(i, i ? ib : ia);
-    if (g.freeze) return; // a move has just begun: nothing else happens in this tick
+    if (g.freeze) {
+      // A move can land a knockout here. Start the finish on the same tick as the hit.
+      if (!g.freezeBy) this.judge();
+      return;
+    }
     if (g.lock) return this.grind(ia, ib);
     this.onPatches();
     this.roll(ia, ib);
@@ -733,7 +736,7 @@ export class Battle {
     g.clash = T.ripHit.gap;
     g.blow = 3;
     g.quiet = 0;
-    this.stop(12, 0, won.seat);
+    this.stop(hitStop(k * hp * 100), 0, won.seat);
     this.emit(won, 'unlock', { force: f, x: g.lockX, z: g.lockZ, nx: nx * s, nz: nz * s });
     this.judge();
   }
@@ -896,7 +899,6 @@ export class Battle {
     g.how = lost.gone;
     this.emit(lost, 'finish', { how, sudden: g.sudden ? 1 : 0 });
     this.emit(won, 'point', { points: worth, total: g['p' + won.seat] });
-    g.freeze = 0;
     this.stop(14, 0, won.seat);
     this.go(PHASE.POINT);
   }

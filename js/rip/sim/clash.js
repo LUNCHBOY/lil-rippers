@@ -50,6 +50,14 @@ export function harm(s) {
         ? lerp(H.solid, H.heavy, k)
         : H.heavy + H.heavyTo * min(1, s - 3);
 }
+// One impact, in HP at the same precision as the damage number. Never add up chip ticks.
+export function hitStop(hp) {
+  const H = T.ripHit,
+    extra = round(hp * 10) / 10 - H.stopFrom;
+  if (extra < 0) return 0;
+  const tier = floor(extra / max(1, H.stopEvery));
+  return clamp(round(H.stopBase + tier * H.stopStep), 0, 18); // 0.3 s at 60 Hz
+}
 /**
  * Health is points: a blow takes as many, whoever it hits, 1 = 100 of them. `whole` is what is left of one's own, 1 .. 0, and the heavy have more
  * points in it: kit.hp. This is health lost without a hit: a sting, a thorn, a fire, the wall. Told as `hurt`, k: of its own, hp: points. Only direct blade contact
@@ -62,6 +70,7 @@ export function wound(B, r, by, k, why) {
   if (k <= 0 || !r.alive) return 0;
   r.whole -= k;
   if (contact && !r.whole) r.gone = 3;
+  if (why === 'wall') B.stop(hitStop(k * hp * 100), 0, by);
   B.emit(r, 'hurt', { by, k, hp: k * hp * 100, why });
   return k * hp;
 }
@@ -191,7 +200,8 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   if (steal && size > 1 && x.whole > 0) x.whole = min(1, x.whole + steal / hx);
   // the stop, the chain, the heat
   const force = clamp(size === 1 ? 0.1 + 0.15 * s : size === 2 ? 0.1 + 0.2 * s : 0.75 + 0.25 * max(0, s - 3));
-  B.stop(size === 3 ? H.stop3 : size === 2 ? H.stop2 : H.stop1, 0, x.seat);
+  // Use the larger individual loss after defense. Two small losses are still a light contact.
+  B.stop(hitStop(max(ly, lx) * 100), 0, x.seat);
   g.chain = g.chainT > 0 ? g.chain + 1 : 1;
   g.chainT = 75;
   g.quiet = 0;

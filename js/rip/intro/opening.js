@@ -23,8 +23,8 @@ import { carried, lie, poses } from './poses.js';
 import { Duel } from './duel.js';
 import { paint, BEAT, TITLE } from './fx.js';
 
-/** the song of the 27 bars before (opening-song), laid out again by its own bars for these 36, until there is one written for them */
-const SONG = { file: 'opening-36', loud: 0.64 };
+/** two songs, both made for these 36 bars. Each time one of them is drawn. As loud as each other in the end (they come at -10.7 and -11.2 LUFS) */
+const SONGS = [{ file: 'opening-36a', loud: 0.31 }, { file: 'opening-36b', loud: 0.33 }]; // prettier-ignore
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
 const ALONE = /^(nose|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|l7|l9|night|sun|friends|close)$/,
   /** nothing under your feet at all */
@@ -323,29 +323,34 @@ export default (app) => {
     M.opening?.src?.stop();
     M.opening = null;
     M.mix = (place, battle) => Object.getPrototypeOf(M).mix.call(M, place, null, 0);
-    const r = await fetch(new URL(`../../../audio/${SONG.file}.mp3`, import.meta.url));
-    if (!r.ok) throw Error(SONG.file + ': ' + r.status);
+    const { file, loud } = SONGS[Math.floor(Math.random() * SONGS.length)];
+    const r = await fetch(new URL(`../../../audio/${file}.mp3`, import.meta.url));
+    if (!r.ok) throw Error(file + ': ' + r.status);
     const buffer = await A.A.decodeAudioData(await r.arrayBuffer());
     if (gone) return;
     const gain = A.A.createGain();
     gain.gain.value = 0;
     gain.connect(A.out);
-    song = { buffer, gain, src: null, from: 0, level: -1 };
+    song = { file, loud, buffer, gain, src: null, fade: null, from: 0, level: -1, starts: 0 };
   }
   function play(t) {
     if (!song || A.A.state !== 'running') return;
     const now = A.A.currentTime;
     // the film leads. The song starts with it, and again at the right place should the two ever come apart. A film takes a moment to get
-    // going, so in the first second, where the song is as good as silent, it is put right to the picture
+    // going, so in the first second it is put right to the picture. One slides into the other, or it would click
     if (!song.src || Math.abs(now - song.from - t) > (t < 0.9 ? 0.02 : 0.09)) {
-      song.src?.stop();
+      if (song.src) song.fade.gain.setTargetAtTime(0, now, 0.012), song.src.stop(now + 0.08);
+      song.fade = A.A.createGain();
+      song.fade.gain.setValueAtTime(song.starts++ ? 0 : 1, now);
+      song.fade.gain.setTargetAtTime(1, now, 0.012);
+      song.fade.connect(song.gain);
       song.src = A.A.createBufferSource();
       song.src.buffer = song.buffer;
-      song.src.connect(song.gain);
+      song.src.connect(song.fade);
       song.src.start(0, Math.min(t + (A.A.outputLatency || 0), song.buffer.duration - 0.1)); // so that it is heard on time
       song.from = now - t;
     }
-    const level = (set().music ?? 1) * SONG.loud;
+    const level = (set().music ?? 1) * song.loud;
     if (level !== song.level) song.gain.gain.setTargetAtTime((song.level = level), now, 0.004);
   }
   function noise(s, t) {

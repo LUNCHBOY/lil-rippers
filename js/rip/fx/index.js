@@ -400,9 +400,10 @@ export class BattleFX {
         k[v] += (-k[p] * 420 - k[v] * 21) * h;
         k[p] += k[v] * h;
       }
-      k.buzz *= Math.exp(-h * 9);
       k.z = damp(k.z, 0, 7, h);
     }
+    // Let the vibration settle during long impacts while the push waits for release.
+    k.buzz *= Math.exp(-h * 9);
     const n = Math.floor(this.t * 60) % 2 ? 1 : -1,
       z = this.stopBy ? 0 : k.buzz;
     s.x = k.x + z * n * 0.7;
