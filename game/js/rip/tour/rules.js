@@ -9,6 +9,8 @@
 //   T.why(id)       -> { line, n, need } what a shut one waits for, or null
 //   T.tickets       tickets in your pocket           T.full     all stamps           T.crests    regions whose Riplord is beaten
 //   T.go(id)        -> { ok, why, first }            you travel there. The first time that takes a ticket
+//   T.next(id)      -> where the journey goes on once the page of `id` is complete: the next region without a stamp, then the first one that was
+//                      left out, 'home' for the alley. null: every page is complete
 //   T.home()        you are back in the alley
 //   T.meet(city, who)     you have talked with them
 //   T.seat(city, who)     what they sit down with, as strong as their region: { ..seat, strength, region }. Better every time you have beaten them
@@ -84,6 +86,11 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
       tour().at = id;
       save.touch('tour');
       return { ok: true, why: '', first };
+    },
+    next(id) {
+      const i = CITIES.indexOf(id),
+        left = CITIES.filter((c) => c !== id && !stamped(c) && ['open', 'ticket'].includes(T.status(c)));
+      return left.find((c) => CITIES.indexOf(c) > i) || left[0] || (id !== 'alley' && !beatRiplord(own('alley'), 'alley') ? 'home' : null); // prettier-ignore
     },
     home() {
       if (!tour().at) return;

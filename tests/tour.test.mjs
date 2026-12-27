@@ -197,6 +197,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
     real = save.gift;
   save.gift = undefined; // first a save that cannot take them
   T.beat('alley', 'alley-riplord');
+  assert.equal(T.next('alley'), CITIES[0]);
   CITIES.forEach((id, i) => {
     assert.equal(T.go(id).ok, true, id);
     for (let k = 1; k <= NEED; k++) T.after(fight(`${id}-${k}`));
@@ -208,6 +209,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
     assert.equal(T.page(id).riplord, 'ready');
     const win = T.after(fight(id + '-riplord'));
     assert.deepEqual([win.full, win.stamp, win.tickets], [i === CITIES.length - 1, true, i === CITIES.length - 1 ? 0 : 1]);
+    assert.equal(T.next(id), CITIES[i + 1] || null, 'the journey goes on by itself');
   });
   assert.deepEqual([T.full, T.stamps, T.tickets], [true, CITIES, 0]);
   // Only crests can arrive without a purchase, even when restoring missing rewards.

@@ -88,6 +88,11 @@ export default (app) => {
     if (dead || B) return;
     play('open');
     B = m.passport(app, P, {
+      // from a complete page straight to the next region, as from the map. When it cannot be built you are back where you stood
+      travel(id) {
+        M = { busy: true, stay: () => home(back), leave() {} };
+        go(id, null);
+      },
       page,
       crest,
       coins,

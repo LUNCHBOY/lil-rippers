@@ -31,9 +31,11 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
     S = save(app),
     yours = (id) => !!S.owned('core', id),
     PAGES = ['me', ...REGIONS, 'creatures'],
+    options = arguments[2],
     word = { me: 'Stamps', creatures: 'Creatures' };
   let at = PAGES.includes(page) ? page : 'me',
     stop = null,
+    off = false, // on the way to the next region
     late = [];
   const pages = el('div.tpages'),
     tabs = el('div.ttabs', { role: 'tablist' }),
@@ -62,7 +64,22 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
     late.forEach(clearTimeout);
     late = [];
   }
+  /** a complete page leads on: its button takes you to the next region (travel, from screen.js). Back still leaves you where you are */
+  function leads(go) {
+    const { travel } = options,
+      next = pressed && travel && T.next(at);
+    if (!next) return go;
+    go.textContent = next === 'home' ? 'Back to the alley' : `On to ${PLACE[next].name}`;
+    go.onclick = () => {
+      if (off) return;
+      off = true;
+      play('pick');
+      travel(next);
+    };
+    return go;
+  }
   const quit = () => {
+    if (off) return;
     P.close();
     clear();
     done?.();
@@ -163,7 +180,7 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
         // above what they paid: their Lil Ripper, which one can buy from now on
         hero ? el('span.b', {}, headOf(app, hero.id, true, 256), el('b.nm.slab', {}, `${hero.name} in the shop`)) : el('span.b', {}, ...(theirs && !yours(theirs.id) ? [headOf(app, theirs.id, true, 256), el('b.nm.slab.new', {}, `${theirs.ripper} in the shop`)] : []), el('b.nm.slab', {}, coins > PAY.page ? `+${coins} coins · Dragon in the shop` : coins ? `+${coins} coins` : 'Their crest is yours')), // prettier-ignore
         n ? el('span.t', {}, from(ticket()), el('b.nm.slab', {}, n > 1 ? `${n} tickets` : 'A ticket')) : '',
-        go,
+        leads(go),
       );
     for (const q of late) q?.classList.add('wait');
     book.classList.add('event');
