@@ -57,8 +57,8 @@ vec3 rlEye(vec3 fur) {
   // on dark fur in a light colour, or there would be no eyes at all
   lash = mix(white, lash, step(.1, dot(fur, vec3(.21, .72, .07))));
   float w = clamp((uEye.x + uEye.z * .5 - .82) * 9., 0., 1.);
-  vec3 s = mix(fur, lash, rlA(max(abs(e.y - uEye2.z * (.28 - .75 * e.x * e.x)) - .135, abs(e.x) - .82)));
-  if (uEye2.z < -.9) s = mix(fur, lash, rlA(max(abs(abs(e.y) - .62 * (e.x + .62)) * .85 - .17, abs(e.x + .02) - .74)));
+  vec3 s = mix(fur, lash, rlA(max(abs(e.y - uEye2.z * (.26 - .75 * e.x * e.x)) - .1, abs(e.x) - .74)));
+  if (uEye2.z < -.9) s = mix(fur, lash, rlA(max(abs(abs(e.y) - .6 * (e.x + .5)) * .85 - .115, abs(e.x + .02) - .6)));
   return mix(c, s, step(.5, w));
 }
 vec3 rlColour() {
@@ -82,7 +82,7 @@ uniform float uBelly;
 vec4 rlBelly() {
   float r = length(rlP.xz) / ${RIPPER.r.toFixed(3)};
   vec3 c = mix(${BELLY[0]}, ${BELLY[1]}, max(rlA(abs(r - .8) - .1), rlA(r - .42)));
-  return vec4(c, rlA(.45 - rlDown) * step(rlP.y, .085) * uBelly);
+  return vec4(c, rlA(.45 - rlDown) * step(rlP.y, .085) * step(rlS.y, 6.5) * uBelly);
 }
 // ---- the finish (finishes.js): uFinA a colour that lies over the paint, and how much of it. uFinB how much it turns with the angle, and how much
 // light comes from inside. uShine: a picture of where light and shade lie, seen from above, you at its lower edge. Never over the creature
@@ -231,7 +231,8 @@ function material(u, sweep, worn = sweep) {
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT + '#include <common>').replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-rlS = look.xy; rlU = look.zw; rlP = position; rlDown = -normal.y; rlR = mat3(modelMatrix) * vec3(position.x, 0., position.z) / (${RIPPER.r.toFixed(3)} * length(modelMatrix[1].xyz));` +
+rlS = look.xy; rlU = look.zw; rlP = position; rlDown = -normal.y; rlR = mat3(modelMatrix) * vec3(position.x, 0., position.z) / (${RIPPER.r.toFixed(3)} * length(modelMatrix[1].xyz));
+if (abs(look.y - 6.) < .5 && uOpen > .5) transformed = vec3(0.); // the smile of a shut mouth, while it is open` +
         (sweep
           ? `
 { // every stroke has a nose: the rim falls back behind it
@@ -241,6 +242,7 @@ rlS = look.xy; rlU = look.zw; rlP = position; rlDown = -normal.y; rlR = mat3(mod
           : '') +
         (worn ? CUT : ''),
     );
+    s.vertexShader = 'uniform float uOpen;\n' + s.vertexShader;
     if (worn) s.vertexShader = 'uniform vec3 uCut[5];\n' + s.vertexShader;
     if (sweep) s.vertexShader = 'uniform vec4 uSweep;\n' + s.vertexShader;
     s.fragmentShader = s.fragmentShader
@@ -277,6 +279,7 @@ export class Skin {
       uEye: { value: V4(0.12, 0.1, 0, 1) }, // lid, how it leans, lower lid, pupil
       uEye2: { value: V4(0, 0, 1, 0) }, // look x y, which way a shut eye bends, dizzy
       uBelly: { value: 1 }, // the target on whatever looks at the floor: 1 on a toy, 0 on a creature that stands
+      uOpen: { value: 0 }, // 1 while the mouth is open
       uPupil: { value: V4(0.5, 0.62, 0.3, 0) }, // wide, high, its light, ring
       uSweep: { value: V4(0, 3, 0.07, 0) },
     };

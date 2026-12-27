@@ -75,7 +75,7 @@ export const DEED_BODIES = {
     },
     mouthAt: [0, -0.42, 0.78],
     mouth(s) {
-      shout(s, HEADS.hedgehog.skull(), this.mouthAt, 0.36, 0.22, { from: [0, -0.2, 0.3], way: [0, -0.24, 0.6], lift: 0.05, tongue: S.pink }); // prettier-ignore
+      shout(s, HEADS.hedgehog.skull(), this.mouthAt, 0.28, 0.19, { from: [0, -0.2, 0.5], way: [0, -0.26, 0.5], lift: 0.075, tongue: S.pink }); // prettier-ignore
     },
   },
   raccoon: {

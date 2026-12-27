@@ -9,7 +9,8 @@ export const thin =
   (x, y, z) =>
     f(x, y, z0 + (z - z0) * k) / (1 + (k - 1) * 0.5);
 export const ROUND = circle(1, 22);
-/** a drawn line on a skin, given from the front: points [x, y] */
+/** a drawn line on a skin, given from the front: points [x, y]. It is the smile of a shut mouth, and gone as soon as the mouth opens (skin.js): both at
+ *  once are a heap of black lines. smile: false for every other line */
 export function stroke(s, f, pts, w, slot, o = {}) {
   const line = smooth(
     pts.map(([x, y]) => [x, y, 0]),
@@ -41,6 +42,7 @@ export function stroke(s, f, pts, w, slot, o = {}) {
     (t) => w * (o.even ? 1 : 0.35 + 0.65 * sin(PI * Math.min(1, Math.max(0, t * 0.94 + 0.03)))),
     slot,
     o.sides || 6,
+    { flag: o.smile === false ? 0 : FLAG.smile },
   );
 }
 export const arc = (x0, y0, r, a, b, n = 9, ry = r) =>

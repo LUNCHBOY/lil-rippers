@@ -6,7 +6,7 @@
 const { PI, sin, cos, abs, min, max, hypot, sqrt } = Math;
 export const TAU = PI * 2;
 /** what is drawn on a face: nothing, the paint pattern, an eye, a border between two colours */
-export const FLAG = { plain: 0, pattern: 1, eye: 2, eyeR: 3, two: 4, stick: 5 };
+export const FLAG = { plain: 0, pattern: 1, eye: 2, eyeR: 3, two: 4, stick: 5, smile: 6, mouth: 7 };
 
 /** a place and a turn, chained like a canvas: T().move(..).turn('y', a).scale(..) */
 class Turn {
@@ -290,7 +290,14 @@ export class Soup {
     f(-1);
     return this.pop();
   }
+  /** what is drawn in here belongs to a shut mouth: it is gone while the mouth is open */
+  shut(draw) {
+    this.tag = FLAG.smile;
+    draw();
+    this.tag = 0;
+  }
   tri(a, b, c, slot = 0, flag = 0, uv = null, nn = null) {
+    flag ||= this.tag || 0;
     const t = this.now;
     let p = [t.at(a), t.at(b), t.at(c)],
       n = nn && nn.map((q) => t.way(q));
@@ -402,7 +409,7 @@ export class Soup {
         const A = rings[i],
           B = rings[(i + 1) % n],
           k = (j + 1) % sides;
-        this.quad(A[j], A[k], B[k], B[j], pick(i, j));
+        this.quad(A[j], A[k], B[k], B[j], pick(i, j), o.flag);
       }
     if (!loop)
       for (const [q, w] of [
@@ -411,8 +418,8 @@ export class Soup {
       ]) {
         const c = q.reduce((s, p) => mad(s, p, 1 / sides), [0, 0, 0]);
         for (let j = 0; j < sides; j++)
-          if (w > 0) this.tri(c, q[j], q[(j + 1) % sides], pick(w > 0 ? n - 1 : 0, j));
-          else this.tri(c, q[(j + 1) % sides], q[j], pick(0, j));
+          if (w > 0) this.tri(c, q[j], q[(j + 1) % sides], pick(w > 0 ? n - 1 : 0, j), o.flag);
+          else this.tri(c, q[(j + 1) % sides], q[j], pick(0, j), o.flag);
       }
     return this;
   }

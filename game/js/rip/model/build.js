@@ -1,6 +1,6 @@
 // From drawings to meshes. Every part is modelled once, the first time somebody asks, and then shared by everyone who wears it.
 import { THREE } from '../../render.js';
-import { Soup, T } from './geo.js';
+import { Soup, T, FLAG } from './geo.js';
 import { GEAR } from './gear.js';
 import { HEADS, SEAT } from './heads.js';
 import { BODIES } from './bodies.js';
@@ -97,6 +97,7 @@ export const mouthGeometry = (id) =>
       at = t.at(B.mouthAt);
     s.push(T().move(-at[0], -at[1], -at[2]));
     s.push(T().move(0, y, 0).turn('x', -back).scale(k).move(...B.mouthAt)); // prettier-ignore
+    s.tag = FLAG.mouth;
     B.mouth(s, 0.13);
     s.pop();
     s.pop();

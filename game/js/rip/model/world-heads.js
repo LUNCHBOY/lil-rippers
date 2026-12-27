@@ -234,7 +234,7 @@ export const WORLD_HEADS = {
       if (!bare) s.net(q, BOX(1.02, -0.9, -0.1, -0.98, 0.78), h * 1.1, S.mark);
       // striped where others have a nose
       mark(s, f, [0, 0.0, 0.9], [0.17, 0.19], 0, S.pale, { out: ROUND, lift: 0.024, bulge: 0.05 });
-      for (const [y, w] of [[0.12, 0.09], [0.03, 0.12], [-0.06, 0.1]]) stroke(s, f, [[-w, y], [0, y], [w, y]], 0.02, S.mark, { out: 0.07 }); // prettier-ignore
+      for (const [y, w] of [[0.12, 0.09], [0.03, 0.12], [-0.06, 0.1]]) stroke(s, f, [[-w, y], [0, y], [w, y]], 0.02, S.mark, { out: 0.07, smile: false }); // prettier-ignore
       // three rubies on the forehead: it was born with them
       for (const [x, y, r] of [[0, 0.4, 0.1], [-0.16, 0.56, 0.08], [0.16, 0.56, 0.08]]) {
         s.push(T().move(...skinAt(f, [0, 0, 0], [x, y, 0.62])));

@@ -83,7 +83,7 @@ export const BOSS_HEADS = {
         mark(s, f, [0.15, -0.09, 1.1], [0.05, 0.035], 0.5, S.mark, { lift: 0.012 });
       });
       // a brow in folds, for it takes everything to heart
-      for (const [y, w] of [[0.62, 0.17], [0.72, 0.23]]) stroke(s, f, [[-w, y - 0.03], [-w * 0.5, y + 0.03], [0, y - 0.01], [w * 0.5, y + 0.03], [w, y - 0.03]], 0.026, S.mark); // prettier-ignore
+      for (const [y, w] of [[0.62, 0.17], [0.72, 0.23]]) stroke(s, f, [[-w, y - 0.03], [-w * 0.5, y + 0.03], [0, y - 0.01], [w * 0.5, y + 0.03], [w, y - 0.03]], 0.026, S.mark, { smile: false }); // prettier-ignore
       // all the hair it has
       for (const [x, a, L] of [[-0.08, 0.35, 0.34], [0.0, -0.05, 0.46], [0.08, -0.5, 0.36]]) s.tube([[x, 0.76, 0], [x - sin(a) * L * 0.6, 0.76 + cos(a) * L * 0.6, 0.0], [x - sin(a * 1.6) * L, 0.76 + cos(a * 1.4) * L, -0.04]], (t) => 0.05 * (1 - t) + 0.014, S.mark, 5); // prettier-ignore
       nose(s, -0.1, 1.24, 0.13);
@@ -201,7 +201,7 @@ export const BOSS_HEADS = {
       stroke(s, g, [[-0.34, -0.22], [-0.27, -0.33], [-0.14, -0.39], [0, -0.41], [0.14, -0.39], [0.27, -0.33], [0.34, -0.22]], 0.03, S.pale); // prettier-ignore
       // warm work, guarding
       s.push(T().move(e * 0.13, -0.38, 1.22).turn('x', 0.35).turn('z', e * 0.1));
-      upright(s, curve([[-0.11, 0.04], [-0.13, -0.18], [-0.08, -0.34], [0.03, -0.37], [0.12, -0.26], [0.12, 0.04]], 3), S.x2, { y0: -0.02, y1: 0.05, lift: (x) => abs(x) * 0.2 }); // prettier-ignore
+      s.shut(() => upright(s, curve([[-0.11, 0.04], [-0.13, -0.18], [-0.08, -0.34], [0.03, -0.37], [0.12, -0.26], [0.12, 0.04]], 3), S.x2, { y0: -0.02, y1: 0.05, lift: (x) => abs(x) * 0.2 })); // prettier-ignore
       s.pop();
       eyes(s, f, [0.4, 0.17, 0.8], [0.27, 0.31], {});
       if (!bare) {
@@ -314,7 +314,7 @@ export const BOSS_HEADS = {
       for (const q of [1, -1]) {
         const ys = [-0.1, -0.23, -0.27, -0.28, -0.29],
           line = [0.42, 0.66, 0.9, 1.14, 1.36].map((z, i) => [side(q, z, ys[i]) + q * 0.004, ys[i], z]);
-        s.tube(smooth([...line, tip(q * 0.27, -0.295), tip(q * 0.14, -0.3), tip(0, -0.3)], 2), (t) => 0.036 * min(1, 0.35 + t * 3), S.pupil, 6); // prettier-ignore
+        s.shut(() => s.tube(smooth([...line, tip(q * 0.27, -0.295), tip(q * 0.14, -0.3), tip(0, -0.3)], 2), (t) => 0.036 * min(1, 0.35 + t * 3), S.pupil, 6)); // prettier-ignore
         // small round teeth that never quite fit in
         for (const [z, k] of [[0.72, 0.8], [0.94, 1.1], [1.2, 0.85], [1.42, 1.1]]) { // prettier-ignore
           s.push(T().move(side(q, z, -0.24) + q * 0.02, -0.25, z).turn('z', q * 0.12).scale(k));

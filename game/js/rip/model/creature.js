@@ -268,6 +268,7 @@ export function creature(R, id = 'cat', o = {}) {
       if (B.jaw) mouth.rotation.x = m * 0.62;
       else {
         mouth.visible = m > 0.06;
+        u.uOpen.value = +mouth.visible;
         mouth.scale.set(0.72 + 0.28 * m, max(0.05, m), 0.9 + 0.1 * m);
       }
       // ---- the face

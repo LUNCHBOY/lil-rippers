@@ -54,7 +54,7 @@ const horn = (s, a, b, r) => {
   s.tube(wind, (t) => 0.036 * (1 - t * 0.62), S.x3, 5);
 };
 /** a seam of gold where it was broken: a crooked line on the skin */
-export const seam = (s, f, pts, w = 0.034, o = {}) => stroke(s, f, pts, w, S.x1, o);
+export const seam = (s, f, pts, w = 0.034, o = {}) => stroke(s, f, pts, w, S.x1, { ...o, smile: false });
 /** the fine brush of a restorer: a red handle, a gold neck, hair dipped in gold. Along +y, its hair up */
 export const brush = (s) => {
   s.tube([[0, -0.62, 0], [0, -0.1, 0], [0, 0.26, 0]], (t) => 0.03 + 0.035 * sin(PI * min(1, 0.15 + t * 0.8)), S.x3, 8); // prettier-ignore
