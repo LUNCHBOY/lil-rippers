@@ -267,12 +267,13 @@ export function merge(base, mine, theirs, path = '') {
     if (path.startsWith('/bits/')) return mine | theirs;
     if (path.startsWith('/bests/')) return better(path.slice(7), mine, theirs);
     if (
-      /^\/achievements\/|^\/finds\/|^\/told\/|^\/prized\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish|paid|ticket|found)$/.test(
+      /^\/achievements\/|^\/finds\/|^\/told\/|^\/prized\/|^\/owned\/(pattern|sticker|finish|trail|topper)\/|^\/deeds\/done\/|\/firsts\/|\/(best\w*|done|polish|paid)$/.test(
         path,
       )
     )
       return Math.max(mine, theirs);
     if (path === '/stats/streak') return mine;
+    if (/^\/tour\/.*\/(ticket|found)$/.test(path)) return Math.max(mine, theirs);
     return Math.max(0, theirs + mine - (typeof base === 'number' ? base : 0));
   }
   if (Array.isArray(mine) && Array.isArray(theirs)) {
