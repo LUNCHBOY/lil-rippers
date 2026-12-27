@@ -1,7 +1,7 @@
 // The gangway leaves the shore between the driftwood and the otter's kelp.
 // All the boardwalk furniture is measured up from the top of the planks.
 import { PIER as P, WHEEL as W, WALK as V, STAIRS, FISH, GANG, INLETS, CITY_Z } from './pier-plan.js';
-import { floorOn, rect, disc, cloth, cable } from '../kit/draw.js';
+import { floorOn, rect, disc, cloth, cable, inside, shelf, goods } from '../kit/draw.js';
 import { awning } from '../kit/build.js';
 import { bench, crate, pot, bulbs } from '../kit/things.js';
 import { sign } from './signs.js';
@@ -220,7 +220,6 @@ function aquarium(o) {
       o.rod([x, 5.08, -47.94], [x + d * 2.78, 3.45, -47.94], 0.107, paint(pearl));
     }
     o.box([x, 1.25, -48.34], [4.16, 2.5, 0.15], paint('#133e5a'));
-    for (let i = -3; i <= 3; i++) o.box([x + 0.63 * i, 1.25, -48.24], [0.069, 2.5, 0.072], paint('#c7ede6'));
   }
   sign(o, 'aquarium', -0.8, 3.26, -47.98, 8.8, { board: navy });
   sign(o, 'wharf', -3.52, 4.19, -48.23, 1.88, { board: navy });
@@ -258,9 +257,14 @@ export function salmon(o, color = red) {
   }
 }
 function market(o, key, color) {
-  o.box([0, 1.38, -0.86], [4.72, 2.76, 1.72], paint(color, { s: 'wood' }));
-  o.box([0, 1.49, 0.018], [4.27, 1.45, 0.05], paint(navy));
+  // open to the front: whoever sells stands in there under the lamps
+  o.box([0, 1.38, -1.66], [4.72, 2.76, 0.12], paint(color, { s: 'wood' }));
+  for (const x of [-2.3, 2.3]) o.box([x, 1.38, -0.83], [0.12, 2.76, 1.66], paint(color, { s: 'wood' }));
+  inside(o, -2.24, 2.24, 2.76, 1.58, '#f0b272', { floor: '#8a5a44' });
+  for (const [y, what] of [[1.32, { fish: 'jtjb', flower: 'vjvb', fruit: 'jjbj' }], [1.86, { fish: 'bbtj', flower: 'jvvj', fruit: 'jbjt' }]]) // prettier-ignore
+    shelf(o, -2, 2, y, -1.5, 0.26), goods(o, -1.9, 1.9, y, -1.36, what[key], { k: 1.25, seed: y * 9 + key.length });
   o.box([0, 0.44, 0.36], [4.65, 0.88, 0.74], paint(cedar, { s: 'wood' }));
+  for (let i = -5; i <= 5; i++) o.box([i * 0.42, 0.44, 0.735], [0.045, 0.82, 0.02], paint('#8a4f3f'));
   o.box([0, 0.89, 0.37], [4.8, 0.1, 0.88], paint(pearl, { s: 'wood' }));
   for (const x of [-2.2, 2.2]) o.box([x, 1.4, 0.11], [0.12, 2.8, 0.12], paint(pearl, { s: 'wood' }));
   awning(o, -2.56, 2.56, 2.82, 0.34, 1.4, [color, pearl], { w: 0.5 });
@@ -330,39 +334,6 @@ function compass(o) {
   }
   paintAt(disc(0, 0, 0.36), navy, 0.061);
   paintAt(disc(0, 0, 0.25), gold, 0.066);
-}
-// Brick and painted window bays on Alaskan Way frame the city side.
-// These sit beyond the east railing of the promenade.
-function alaskanWay(o) {
-  for (const [x, w, count, c] of [
-    [-32, 10.6, 4, '#966254'],
-    [-22.3, 7.6, 3, '#d3a77a'],
-    [-14.98, 6.3, 2, '#b77552'],
-    [-4.6, 7.4, 5, '#b4785b'],
-    [3.05, 7.7, 4, '#9c543d'],
-    [20.4, 9, 4, '#c08264'],
-    [29.24, 8.46, 7, '#8a594d'],
-    [39, 11, 5, '#cda382'],
-  ]) {
-    const h = count * 2.93,
-      n = Math.floor(w / 1.6),
-      z = -27.54 + 0.025 * Math.sin(x);
-    o.box([x, h * 0.5 - 1.7, z], [w, h + 3.4, 3.98], paint(c));
-    o.box([x, h, z], [w + 0.15, 0.42, 4.32], paint('#c7bca1'));
-    o.box([x + 0.31 * w, h + 0.47, z], [w * 0.23, 0.67, 1.28], paint('#8d9aa1'));
-    for (const side of [-1, 1]) {
-      o.box([x + side * (w * 0.5 - 0.15), h * 0.5, z + side * 2.126], [0.23, h, 0.18], paint(dark));
-      for (let j = 0; j < count; j++) {
-        const y = 1.61 + j * 2.93;
-        o.box([x, y - 1.14, z + side * 2.04], [w - 0.21, 0.129, 0.125], paint('#d1b195'));
-        for (let k = 0; k < n; k++) {
-          const u = x + ((k + 0.5) / n - 0.5) * w;
-          o.box([u, y, z + side * 2.044], [1.1, 1.61, 0.062], paint((j * 3 + k) % 7 ? '#386278' : '#ffc169'));
-          o.box([u, y + 0.36, z + side * 2.101], [1.18, 0.066, 0.07], paint('#a9ccca'));
-        }
-      }
-    }
-  }
 }
 // Pier 58's jellyfish play space. Climb the stepped rope net up to
 // the basket, then look back through the ribs toward Elliott Bay.
@@ -499,7 +470,6 @@ export function pier(out) {
     }
     o.in(-12.88, 0, -35.55, 0, jellyfish);
     o.in(-12.88, 0, -35.55, PI, (q) => sign(q, 'play', 0, 2.56, 1.55, 2.42, { board: teal }));
-    alaskanWay(o);
     supports(o);
     overlook(o);
   });

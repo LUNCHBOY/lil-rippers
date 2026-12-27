@@ -34,5 +34,18 @@ export const SIGNS = {
   lake: plaque('SWAN LAKE', 'TRUMPETER SWANS', '#21607a', 3.14),
   den: plaque('RED PANDAS', null, '#a03d32', 2.7),
   garden: plaque('ZOO BLOOMS', null, pine, 2.85),
+  // behind the Elephant House
+  west: plaque('PENGUINS & FLAMINGOS', 'THIS WAY', '#26678a', 4.6),
+  east: plaque('BIG CATS & CAROUSEL', 'THIS WAY', '#b2502f', 4.6),
+  penguins: plaque('PENGUIN COVE', 'FEEDING ALL DAY', '#28577f', 3.6),
+  cats: plaque('CAT CANYON', 'SOFT PAWS, BIG TEETH', '#8f3a34', 3.6),
+  glass: plaque('BUTTERFLY HOUSE', 'PLEASE CLOSE THE DOOR', '#256a5a', 4.8),
+  flamingos: plaque('FLAMINGO LAGOON', null, '#b8476c', 4),
+  chili: plaque('CHILI & CONEYS', 'OVER SPAGHETTI, OF COURSE', '#a03d32', 4.8),
+  ices: plaque('BLACK RASPBERRY', null, '#5d3568', 3.6),
+  carousel: plaque('CAROUSEL', null, '#b03837', 2.9),
+  herd: plaque('ELEPHANT YARD', 'THE LITTLE ONE SPLASHES', '#25375c', 3.8),
+  play: plaque('CUB CLIMB', null, '#1c7a6c', 2.7),
+  meerkats: plaque('MEERKATS', null, '#a0602c', 2.7),
 };
 export const sign = signer(SIGNS);

@@ -1,4 +1,5 @@
 import { spot, paths } from '../kit/plan.js';
+import { STANDS as NORTH, ways } from './north-plan.js';
 const { PI } = Math;
 export const BOWL = { x: 0, y: 0, z: 0, yaw: PI / 2 };
 export const SPAWN = { x: 0.3, y: 0, z: 14.3, yaw: PI };
@@ -34,7 +35,9 @@ export const STANDS = [
   spot('shade', 'look', -6, -7.8, 2.6),
   spot('bells', 'look', -2.4, -11.65, 3.05),
   spot('east', 'look', 7.8, -10.9, 1.7),
+  ...NORTH,
 ];
+const more = ways(16);
 export const PATHS = paths(
   [
     [0, 14],
@@ -53,6 +56,7 @@ export const PATHS = paths(
     [-11, -4],
     [7, 4],
     [-7, 4],
+    ...more.points,
   ],
   [
     [0, 1],
@@ -78,5 +82,6 @@ export const PATHS = paths(
     [15, 8],
     [14, 2],
     [15, 2],
+    ...more.links,
   ],
 );

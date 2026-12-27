@@ -2,6 +2,8 @@
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the harbour: comes to the bowl when three of them are beaten
 //   RIPLORD  Zohra Benali, behind her fish          FOLK   how they spend the morning, with five more who only live here
+import { withMore } from '../kit/soul.js';
+import { more } from './more.js';
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54', dark: '#96613f' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -315,7 +317,7 @@ export const OTHERS = [
     },
   },
 ];
-export const FOLK = {
+export const FOLK = withMore({
   spot: 'main',
   bowl: true,
   cast: [],
@@ -399,4 +401,4 @@ export const FOLK = {
     'marseille-giulia': [['Mimosa for the kitchen table?'], ['The bent ones are for you.']],
     'marseille-malik': [['Stairs again. My legs know.'], ['A letter for the gull?']],
   },
-};
+}, more(SKIN));

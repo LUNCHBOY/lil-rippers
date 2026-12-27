@@ -123,6 +123,20 @@ export class Day {
         for (let j = 0; j < n; j++) if (D[i][k] + D[k][j] < D[i][j]) (D[i][j] = D[i][k] + D[k][j]), (N[i][j] = N[i][k]);
     this.routes = new Map();
   }
+  /** does any way on foot lead from one spot to the other? A place may have a far shore that only a boat goes to */
+  joined(a, b) {
+    const P = this.paths.points,
+      by = (p) => {
+        let best = 1e9,
+          at = 0;
+        P.forEach((q, i) => {
+          const d = hypot(q[0] - p.x, q[2] - p.z) + Math.abs(q[1] - (p.y || 0)) * 5;
+          if (d < best) (best = d), (at = i);
+        });
+        return at;
+      };
+    return this.D[by(a)][by(b)] < 1e8;
+  }
   /** nothing in the way, and not through the bowl */
   clear(a, b, wide) {
     const w = this.bowl;

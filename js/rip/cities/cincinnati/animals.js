@@ -7,8 +7,8 @@ const dark = '#38223b',
   ochre = '#ffbd52',
   spot = '#ad5031',
   pink = '#e9957a';
-const mat = (c, seg = 9) => ({ c, s: null, m: 'wall', seg, rings: 6 });
-function oval(o, x, y, z, w, h, d, c, n = 12) {
+export const mat = (c, seg = 9) => ({ c, s: null, m: 'wall', seg, rings: 6 });
+export function oval(o, x, y, z, w, h, d, c, n = 12) {
   // A smooth profile with independent fore and aft girth.
   const point = (i, j) => {
     const u = PI * (j / 8 - 0.5),
@@ -140,11 +140,11 @@ function redPanda(o) {
 }
 export function habitat(o) {
   const rnd = dice(18);
-  floorOn(o, rect(-23, -10.5, -13.48, 3), '#3fa9b6', 0.12);
-  floorOn(o, rect(13.61, -14, 23, 5), '#dca355', 0.09);
+  floorOn(o, rect(-23, -9.55, -13.48, 3), '#3fa9b6', 0.12);
+  floorOn(o, rect(13.61, -8.05, 23, 5), '#dca355', 0.09);
   for (let i = 0; i < 19; i++) {
     const x = -14.4 - rnd() * 7,
-      z = 2 - rnd() * 11.8;
+      z = 2 - rnd() * 10.9;
     floorOn(o, disc(x, z, 0.23 + rnd() * 0.5, 9, 0.039), '#98e4db', 0.129 + i * 0.0009);
   }
   for (const s of [-1, 1]) {
@@ -164,17 +164,34 @@ export function habitat(o) {
       bush(o, x - 0.14, 2.2, z, 1.32, { c: i % 3 ? '#438550' : '#92af4c' });
     }
     for (const z of [-14.6, 3.7])
-      for (let i = 0; i < 8; i++)
-        bush(o, s * (14.8 + i * 0.98), 0.83, z + rnd(), 1.15, { c: i % 2 ? '#537837' : '#458e56' });
-    o.in(s * 13.84, 0, -5, (-s * PI) / 2, (q) => {
-      for (let i = -5; i <= 5; i++) {
-        const x = i * 1.94;
+      for (let i = 0; i < 8; i++) {
+        const x = s * (14.8 + i * 0.98),
+          d = rnd();
+        // to the north the walks go through between the two
+        if (z > 0 || i > 3) bush(o, x, 0.83, z + d, 1.15, { c: i % 2 ? '#537837' : '#458e56' });
+      }
+    // the rail along the plaza, and round the corner where the walk begins
+    const end = s < 0 ? -9.6 : -8.1,
+      half = (4.81 - end) / 2;
+    o.in(s * 15.62, 0, end, 0, (q) => {
+      for (let i = -1; i <= 1; i++) {
+        beam(q, [i * 1.7 - 0.082, 0, -0.1], [i * 1.7 + 0.082, 1.09, 0.1], '#674038');
+        beam(q, [i * 1.7 - 0.104, 1.03, -0.12], [i * 1.7 + 0.104, 1.14, 0.12], '#efad57');
+      }
+      for (const h of [0.26, 0.61, 0.97])
+        beam(q, [-1.78, h, -0.04], [1.78, h + 0.082, 0.058], h === 0.97 ? '#b96937' : '#354859');
+    });
+    for (let i = 0; i < 4; i++)
+      bush(o, s * (18.2 + i), 0.7, end - 0.7 - rnd() * 0.5, 1.1, { c: i % 2 ? '#537837' : '#458e56' });
+    o.in(s * 13.84, 0, 4.81 - half, (-s * PI) / 2, (q) => {
+      for (let i = -4; i <= 4; i++) {
+        const x = (i * half) / 4;
         beam(q, [x - 0.082, 0, -0.1], [x + 0.082, 1.09, 0.1], '#674038');
         beam(q, [x - 0.104, 1.03, -0.12], [x + 0.104, 1.14, 0.12], '#efad57');
       }
       for (const h of [0.26, 0.61, 0.97])
-        beam(q, [-9.81, h, -0.04], [9.81, h + 0.082, 0.058], h === 0.97 ? '#b96937' : '#354859');
-      if (s < 0) sign(q, 'cove', 3.4, 1.28, 0.13, 2.78, { board: dark });
+        beam(q, [-half, h, -0.04], [half, h + 0.082, 0.058], h === 0.97 ? '#b96937' : '#354859');
+      if (s < 0) sign(q, 'cove', 5.35, 1.28, 0.13, 2.78, { board: dark });
     });
   }
   for (const [x, z, r] of [
@@ -243,7 +260,7 @@ export function wildlife(L) {
   const feed = feedingStation(L);
   const herd = [
     [15.35, -6.03, -1.87, 1.03],
-    [17.03, -9.29, -0.94, 0.74],
+    [18.9, -5.3, -1.94, 0.74],
     [17.8, -1.08, -1.45, 0.96],
   ];
   for (const [i, [x, z, a, size]] of herd.entries()) {

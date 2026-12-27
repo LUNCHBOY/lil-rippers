@@ -4,6 +4,8 @@
 //   RIPLORD  comes when everything else here is done (docs/notes/folk.md)
 //   FOLK     how they spend the morning, with three more who only live here (place.folk)
 import { BOSS_PAINT } from '../../model/boss-coats.js';
+import { withMore } from '../kit/soul.js';
+import { more } from './more.js';
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -292,7 +294,7 @@ export const OTHERS = [
     },
   },
 ];
-export const FOLK = {
+export const FOLK = withMore({
   spot: 'main',
   bowl: true,
   cast: [],
@@ -362,4 +364,4 @@ export const FOLK = {
     'mexico-5': [['The shade is free, dear.'], ['I saw that move.']],
     'mexico-vale': [['I want the pink one!'], ['Look, a dog!']],
   },
-};
+}, more(SKIN));

@@ -35,9 +35,12 @@ export class Gather {
     this.spots = this.rows(free);
     this.give(lord, this.put(stand.x, stand.y ?? w.y ?? 0, stand.z, own?.yaw), now, 0.4, here);
     // the baby stays with whoever minds her, and they stay where they are
-    const come = day.people.filter((id) => id !== lord && id !== BABY && id !== day.minder),
-      where = {};
-    for (const id of come) where[id] = { ...day.where(id, now, {}) };
+    const where = {},
+      come = day.people.filter((id) => {
+        if (id === lord || id === BABY || id === day.minder) return false;
+        // who is across the water stays there: no way on foot leads here
+        return day.joined((where[id] = { ...day.where(id, now, {}) }), w);
+      });
     come.sort((a, b) => !!small(b) - !!small(a) || dice(day.seed, 800, day.people.indexOf(a)) - dice(day.seed, 800, day.people.indexOf(b)));
     const left = [...this.spots];
     come.forEach((id, i) => {

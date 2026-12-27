@@ -318,7 +318,7 @@ function needle(out, a, k) {
 function waterfront(out) {
   const r=dice(52);
   out.box([0,SEA+.29,-157],[192,2.28,53.86],GL('#4b626c'));
-  out.box([0,SEA+1.53,-138],[176,.25,15.55],GL('#9f8468'));
+  out.box([0,SEA+1.2,-138],[176,.25,15.55],GL('#9f8468'));
   for (const side of [1,-1]) {
     for(let i=0;i<5;i++){
       const x=side*(44+i*9.6), w=5.4+r()*2.2,d=9+r()*10;
@@ -336,7 +336,9 @@ function waterfront(out) {
     // Belltown on the north end, and warehouses toward the stadiums.
     for(let i=0;i<12;i++){
       const x=side*(7+i*7.4),h=r.in(3.4,8.2)*(side<0?1.28:1);
-      out.box([x,SEA+h*.5+1.46,-144+r()], [7.33,h,6.24],GL(r.of(['#928a88','#bd9281','#986c60','#a6a89a'])));
+      const z=-144+r(), c=r.of(['#928a88','#bd9281','#986c60','#a6a89a']);
+      // in the middle stand the houses of Alaskan Way (street.js)
+      if(i>6)out.box([x,SEA+h*.5+1.13,z], [7.33,h,6.24],GL(c));
     }
     for(let i=0;i<18;i++){
       const x=side*(87+i*6.6),z=-142-i*3;

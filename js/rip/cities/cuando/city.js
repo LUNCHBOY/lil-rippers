@@ -17,6 +17,7 @@ import './grain.js';
 import './ground.js';
 import './herd.js';
 import './look.js';
+import './more.js';
 import './near.js';
 import './people.js';
 import './places.js';
@@ -34,6 +35,7 @@ import '../kit/pets.js';
 import '../kit/plan.js';
 import '../kit/shine.js';
 import '../kit/signs.js';
+import '../kit/soul.js';
 import '../kit/sound.js';
 import '../kit/things.js';
 /** the graphics driver needs its time for the programs of land and water. It works on them beside us while everything else is being built */

@@ -16,10 +16,10 @@ const { sin, cos } = Math,
     word(x, name, W * (d > 0 ? 0.42 : 0.58), H * 0.52, H * 0.62, CREAM, { max: W * 0.66 });
     arrow(x, W * (d > 0 ? 0.88 : 0.12), H * 0.5, H * 0.3, BUTTER, d);
   } }); // prettier-ignore
-const board = (name, c = RED, w = 3.2, h = 0.6) => ({
+const board = (name, c = RED, w = 3.2, h = 0.6, k = 158) => ({
   w,
   h,
-  k: 185,
+  k,
   draw(x, W, H) {
     fill(x, W, H, c);
     border(x, W, H, CREAM, 4);
@@ -45,6 +45,18 @@ export const SIGNS = {
   play: board('PIER 58', '#156278', 2.7, .62),
   wharf: board('PIER 59', '#1c5683', 2.8, 0.7),
   north: board('PIER 62', '#186e72', 3.3, 0.96),
+  // along the street, on the kitchens and the stands
+  curios: board('CURIOS & SHELLS', '#8f4f3e', 4.2, 0.6, 116),
+  chowder: board('CHOWDER HOUSE', '#3f6f78', 4.2, 0.6, 116),
+  press: board('MORNING TIDE', '#b02836', 4.2, 0.6, 116),
+  books: board('RAINY DAY BOOKS', '#7a3f48', 4.2, 0.6, 116),
+  loaf: board('WARM BREAD', '#2f5f63', 3.6, 0.6, 116),
+  tram: board('WATERFRONT TRAM', '#2f7a52', 4.2, 0.6, 116),
+  clam: board('CLAMS & CHIPS', '#206886', 3.6, 0.6, 116),
+  donut: board('HOT DONUTS', '#7a4f9a', 3.4, 0.6, 116),
+  tickets: board('TICKETS', '#b02836', 2.4, 0.6, 116),
+  bikes: board('BORROW A BIKE', '#187778', 3.4, 0.6, 116),
+  honey: board('HONEY', '#a8661e', 2.2, 0.6, 116),
   toMarket: board('↑  PIKE PLACE MARKET', '#b02836', 5.3, 0.72),
 
   // over the board where you arrive
