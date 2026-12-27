@@ -132,6 +132,7 @@ function wool(L, near) {
       o.tube([[0.16, 0.06, 0.08], [0.32, 0.014, 0.12], [0.5, 0.014, -0.04], [0.72, 0.014, 0.08], [0.95, 0.014, -0.02]], 0.012, W(c, { seg: 4 })); // prettier-ignore
     },
     got: () => rows(),
+    lost: () => rows(),
   });
   const R = YARN.map((c, i) => {
       const g = L.put((o) => {

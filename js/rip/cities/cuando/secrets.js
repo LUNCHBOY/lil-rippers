@@ -29,9 +29,11 @@ export function hidden(L, { H, F }) {
     draw: tracks,
     got(i, node, now) {
       const f = (flags[i] ||= L.put(flag, Q['cuando.grass'].at[i].slice(0, 3).map((v, k) => v + [0.42, 0, 0.3][k]), 0.4 * i)); // prettier-ignore
+      f.visible = true;
       f.userData.t = now ? 0 : 9;
       if (now) L.play(['rumble', 'snort', 'leap', 'slide', 'snort'][i], Q['cuando.grass'].at[i], 12, 0.7);
     },
+    lost: (i) => flags[i] && (flags[i].visible = false),
   });
   L.each((dt) => {
     for (const f of flags) {

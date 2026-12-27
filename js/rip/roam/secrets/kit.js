@@ -99,8 +99,9 @@ export class Secrets {
       },
     });
   }
-  /** five of something. Walk through them, or reach for them when they have `words` */
-  gather(id, { at, r = 0.9, draw, node, got, keep = false, words }) {
+  /** five of something. Walk through them, or reach for them when they have `words`. got(i, node, now): it is taken. lost(i, node): it lies there
+   *  again. A place outlives the game that is played in it: whoever erases everything and begins again finds all five, without loading the page */
+  gather(id, { at, r = 0.9, draw, node, got, lost, keep = false, words }) {
     known(id, 'gather');
     const L = this,
       had = L.store.bits(id),
@@ -117,6 +118,7 @@ export class Secrets {
       if (q.gone) return;
       q.gone = true;
       q.t = 0;
+      if (q.g) q.rest ||= [q.g.position.clone(), q.g.rotation.clone(), q.g.scale.clone()]; // before it hops
       const { have, n, first, item } = L.store.bit(id, q.i, items.length);
       got?.(q.i, q.g, true);
       tally?.close();
@@ -128,14 +130,38 @@ export class Secrets {
       if (first) L.show(q.p, item);
       else L.sound('piece', { n: have }), L.moment.small(q.p);
     };
+    const offer = (q) => (q.touch ||= L.offer(`${id}.${q.i}`, words, q.p, r + 0.3, () => take(q)));
     for (const q of items) {
       if (q.gone && q.g && !keep) q.g.visible = false;
       if (q.gone && q.g) got?.(q.i, q.g, false);
-      if (words && !q.gone) q.touch = L.offer(`${id}.${q.i}`, words, q.p, r + 0.3, () => take(q));
+      if (words && !q.gone) offer(q);
     }
+    // the save says which are taken, always: it can become another one while the place stands (erased, brought back, another tab, a friend's city)
+    const agree = () => {
+      const mask = L.store.bits(id);
+      for (const q of items) {
+        const is = !!(mask & (1 << q.i));
+        if (is === q.gone) continue;
+        q.gone = is;
+        q.t = 1;
+        if (is) {
+          if (q.g && !keep) q.g.visible = false;
+          if (q.g) got?.(q.i, q.g, false);
+          continue;
+        }
+        if (q.g) {
+          if (q.rest) q.g.position.copy(q.rest[0]), q.g.rotation.copy(q.rest[1]), q.g.scale.copy(q.rest[2]);
+          q.g.visible = true;
+        }
+        lost?.(q.i, q.g);
+        if (words) offer(q);
+      }
+    };
     L.list.push({
       id,
+      items,
       step(dt, me) {
+        agree();
         for (let i = 0; i < items.length; i++) {
           const q = items[i];
           // things that are made late, as in the house
