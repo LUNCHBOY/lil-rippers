@@ -63,7 +63,7 @@ assert.deepEqual(bad, {});
 console.log(`home: ${met.size} different people, ${battles} battles, ${(watched / battles).toFixed(1)} round the bowl, ${worst.toFixed(2)} m to the nearest thing`); // prettier-ignore
 // ---- family practice matches the active build, even after switching back to a starter.
 {
-  const { atHome } = await import('../game/js/rip/cup/rivals.js'),
+  const { atHome, practice } = await import('../game/js/rip/cup/rivals.js'),
     { specOf, strengthOf } = await import('../game/js/rip/parts/catalogue.js'),
     { TOP } = await import('../game/js/rip/parts/strength.js'),
     { CAST } = await import('../game/js/cast/index.js'),
@@ -78,13 +78,19 @@ console.log(`home: ${met.size} different people, ${battles} battles, ${(watched 
   assert(homeTown('p02', 10).easy);
   for (const { id } of CAST) {
     const starter = atHome(id, blank());
-    assert(starter.skill <= 0.1 && starter.gentle >= 0.5 && starter.soft > 0);
+    assert(starter.skill <= 0.1 && starter.gentle >= 0.5 && starter.dozy >= 0.3 && starter.soft > 0);
     assert.equal(starter.ripper.tip, blank().tip);
     for (const mine of builds) {
       const q = atHome(id, mine);
-      assert.deepEqual(q, { ...starter, strength: strengthOf(mine) });
+      assert.deepEqual(q, { ...starter, ...practice(strengthOf(mine)) });
       assert.equal(strengthOf(q.ripper, q), strengthOf(mine));
       assert.equal(total(specOf(q.ripper, q)), total(specOf(mine)), id);
     }
+  }
+  // they get better as you grow stronger, never worse
+  for (let at = 100; at < 400; at += 10) {
+    const a = practice(at),
+      b = practice(at + 10);
+    assert(b.skill >= a.skill && b.gentle <= a.gentle && b.dozy <= a.dozy && a.skill <= 0.3);
   }
 }

@@ -40,7 +40,7 @@ import { RipperMesh, part, creature } from '../model/ripper.js';
 import { BattleFX } from '../fx/index.js';
 import { play as sound } from '../fx/sound.js';
 import { Bot } from '../cup/bot.js';
-import { forFun } from '../cup/rivals.js';
+import { forFun, practice } from '../cup/rivals.js';
 /** yours is always the warm one */
 export const MINE = '#f2552c',
   THEIRS = '#3f4bd1';
@@ -78,7 +78,7 @@ export default (app) => {
           // one of the cast goes by their id, as everywhere. Anybody else comes whole
           who = whole(s.person || CAST[i * 7].id),
           person = CAST.includes(who) ? who.id : who;
-        return { person, ripper: s.ripper || (i === me && app.save?.active?.()) || SAMPLES[i], cord: s.cord || 'string', name: s.name || who.name, skill: s.skill, style: s.style, gentle: s.gentle, soft: s.soft, strength: s.strength, region: s.region }; // prettier-ignore
+        return { person, ripper: s.ripper || (i === me && app.save?.active?.()) || SAMPLES[i], cord: s.cord || 'string', name: s.name || who.name, skill: s.skill, style: s.style, gentle: s.gentle, dozy: s.dozy, soft: s.soft, strength: s.strength, region: s.region }; // prettier-ignore
       }),
       colours = left ? [THEIRS, MINE] : [MINE, THEIRS],
       seed = o.seed ?? o.session?.battle.seed ?? 1 + Math.floor(Math.random() * 1e9);
@@ -87,7 +87,7 @@ export default (app) => {
     // "Again" reuses their seat after bond rewards may have raised your strength.
     if (!session && !o.cup && me >= 0 && seats[1 - me].region === 'home') {
       const family = seats[1 - me];
-      family.strength = power(seats[me]) || family.strength;
+      Object.assign(family, practice(power(seats[me]) || family.strength));
     }
     if (lesson)
       session = new Local({ seed: 3, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), arena: 'round', me: [me], bots: { [1 - me]: lesson } }); // prettier-ignore
@@ -98,7 +98,7 @@ export default (app) => {
           // for fun: as good as suits whoever plays (cup/rivals.js)
           const q = { skill: seats[i].skill ?? o.skill ?? 0.45 },
             f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand, power(seats[i]) - power(seats[me])); // prettier-ignore
-          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), style: seats[i].style || o.style }); // prettier-ignore
+          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), dozy: seats[i].dozy, style: seats[i].style || o.style }); // prettier-ignore
         }
       session = new Local({ seed, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore
     }

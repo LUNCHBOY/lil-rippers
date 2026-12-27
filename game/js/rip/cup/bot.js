@@ -1,10 +1,11 @@
 // The computer player. It has the same buttons as a person, and a person's limits: it sees the other one a little late, guesses where it is
 // by now, lets go of the cord early or late, aims a few degrees off, falls for a bait, and now and then thinks of something else.
 //
-//   const bot = new Bot({ seat, seed, skill, style, gentle })      skill 0..1: how soon it sees, how exact its hands are, how well it judges.
+//   const bot = new Bot({ seat, seed, skill, style, gentle, dozy })      skill 0..1: how soon it sees, how exact its hands are, how well it judges.
 //                                                               It never gets a better Lil Ripper, more spin or a look at your buttons
 //                                                               gentle 0..1: plays like a child who has fun: holds the stick too long, blocks too early, runs
 //                                                               past you, does not see that you are helpless, and attacks all the same
+//                                                               dozy 0..1: so many of its seconds it only watches, hands off
 // The fight is a guess for every approach (docs/BATTLE.md 00), so that is how it plays: when they fly apart it makes ONE plan for the next clash,
 // HOLD LATE BLOCK DASH ROUND or BAIT, by its style and skill. What it sees on the way, a moment late, may change its mind.
 //
@@ -136,13 +137,14 @@ function wayOut(S, x, z, nx, nz) {
 // one line of memory. First what could be seen in that tick, then what it is up to
 const [TICK, OX, OZ, OVX, OVZ, RUN, GUARD, SOFT, WHOLE, ROUNDS, CLOCK, BEAT, PLAN, DASHAT, GUARDAT, CALM, SIDE, SIDEWAY, UP, ASK, HOT, PRESS, BLOCKS, SEEN, OFTEN, TURN, WIDE] = Array(27).keys(); // prettier-ignore
 export class Bot {
-  constructor({ seat = 1, seed = 1, skill = 0.5, style = 'rusher', gentle = 0 } = {}) {
+  constructor({ seat = 1, seed = 1, skill = 0.5, style = 'rusher', gentle = 0, dozy = 0 } = {}) {
     Object.assign(this, {
       seat,
       seed: seed | 0,
       skill: clamp(skill),
       style,
       gentle,
+      dozy,
     });
     this.want = STYLE[style] || STYLE.rusher;
     this.rows = new Float64Array(KEEP * WIDE);
@@ -200,6 +202,7 @@ export class Bot {
     if (battle.phase !== PHASE.FIGHT || !me.alive) return o;
     if (battle.bag.lock) return this.lock(battle, me, it, o);
     if (!battle.freeze) rows[at + CLOCK]++;
+    if (this.dozy && this.dice(Math.floor(t / 60), 777) < this.dozy) return o;
     const clock = rows[at + CLOCK],
       // sudden death: ticks since they tore off again, or 0. In the breath before it everybody only holds on
       last = battle.bag.sudden ? battle.bag.sudden - T.ripSudden.breath || -1 : 0,

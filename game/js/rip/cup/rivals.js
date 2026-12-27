@@ -123,17 +123,23 @@ export function casual(id) {
   if (skill < HARD) q.ripper.bond = Math.min(q.ripper.bond, 30);
   return q;
 }
-/** The family practises at your current strength. Each keeps their own core, style and gentle play. */
+// How well the family plays goes by the strength on their tag. With a new Lil Ripper they are new to it too: slow, clumsy, and half the time they only
+// watch. They learn as you grow stronger, up to somebody decent by the last regions
+const NEW = 160,
+  GROWN = 320;
+export function practice(strength) {
+  const k = Math.min(1, Math.max(0, (strength - NEW) / (GROWN - NEW)));
+  return { strength, skill: 0.3 * k, gentle: 0.6 - 0.3 * k, dozy: 0.5 * (1 - k) };
+}
+/** The family practises at your current strength. Each keeps their own core and style. */
 export function atHome(id, mine) {
   const q = casual(id),
     { crown, weight, tip } = blank();
   return {
     ...q,
     ripper: { ...q.ripper, crown, weight, tip, bond: 0 },
-    skill: 0.1,
-    gentle: 0.6,
     soft: 1,
-    strength: parts.strengthOf?.(mine) ?? strengthAt('home').at,
+    ...practice(parts.strengthOf?.(mine) ?? strengthAt('home').at),
     region: 'home',
   };
 }
