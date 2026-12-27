@@ -182,7 +182,9 @@ function elephantYard(o) {
 function round(o) {
   const { x, z, out, y } = ROUND;
   o.lathe([x, 0, z], [[out - 0.05, 0], [out - 0.05, 0.12, amber], [out - 0.25, 0.12, wine], [out - 0.25, y - 0.05, wine], [0, y - 0.05, wood]], mat(wine, 40)); // prettier-ignore
-  o.hard({ t: 'cyl', c: o.P(x, 2.6, z), r: out - 0.08, h: 2.6 }, { s: 'wood' });
+  // nobody walks in, but it is hollow: whoever rides has the camera in there with them
+  o.hard({ t: 'cyl', c: o.P(x, 2.6, z), r: 1.15, h: 2.6 }, { s: 'wood' });
+  for (let i = 0; i < 24; i++) o.in(x, 0, z, (i * PI) / 12, (q) => q.hardBox([0, 2.6, out - 0.12], [1.16, 5.2, 0.14], { s: 'wood' }));
   for (let i = 0; i < 40; i++) {
     // open towards the ticket booth, where one gets on
     if (i === 9 || i === 10) continue;

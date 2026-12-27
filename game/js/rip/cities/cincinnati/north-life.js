@@ -185,7 +185,6 @@ function carousel(L) {
     at: gate,
     yaw: PI / 2,
     r: 2.35,
-    far: 0.9,
     words: 'Ride the carousel',
     leave: 'Hop off',
     pose: 'basket',
@@ -193,13 +192,16 @@ function carousel(L) {
     on(s) {
       s.t = 0;
       from = a = round(a / step) * step;
+      // behind your shoulder from the start, and from then on it turns with you
+      const v = L.secrets.screen?.view;
+      if (v) (v.yaw = PI / 2 + 0.1), (v.pitch = -0.1), v.snap();
       bell();
     },
     step(s, h, dt) {
       s.t += dt * (h.sprint ? 1.5 : 1);
-      const k = min(1, s.t / 27);
-      // three times round, slowly at both ends
-      const d = 6 * PI * (k - (0.8 * sin(2 * PI * k)) / (2 * PI));
+      const k = min(1, s.t / 34);
+      // twice round, slowly at both ends
+      const d = 4 * PI * (k - (0.8 * sin(2 * PI * k)) / (2 * PI));
       a = from + d;
       s.x = x + r * sin(d);
       s.z = z + r * cos(d);
