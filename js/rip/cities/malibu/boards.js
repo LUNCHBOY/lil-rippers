@@ -2,8 +2,10 @@
 import { C } from './look.js';
 import { board } from './beach.js';
 import { spray } from './animals.js';
-import { DOCKS, GOAL, ashore, launch, needsAir, target, rideWave } from './surf.js';
-const { sin, cos, atan2, PI, abs, min, max, hypot, exp } = Math;
+import { AHEAD } from './waves.js';
+import './prone.js';
+import { DOCKS, GOAL, LINE, ashore, launch, rideWave } from './surf.js';
+const { sin, cos, atan2, PI, min, max, hypot, exp } = Math;
 
 const COLOURS = [
   [C.lemon, C.red, C.white],
@@ -112,15 +114,20 @@ function star(o, air) {
 }
 
 const controls = {
-  keys: 'A / D to carve · W to pump · Space to jump',
-  touch: 'Drag to carve · Push up to pump · Tap Jump',
-  pad: 'Left stick to carve and pump · A to jump',
+  paddle: { keys: 'W A S D to paddle', touch: 'Drag to paddle', pad: 'Left stick to paddle' },
+  catch: { keys: 'S or Space to take it', touch: 'Drag down or tap Jump to take it', pad: 'Pull down or press A to take it' },
+  ride: {
+    keys: 'A / D to go left or right · W up, S down the wave · Space to jump',
+    touch: 'Drag where you want to go · Tap Jump',
+    pad: 'Left stick where you want to go · A to jump',
+  },
 };
 const shortest = (a) => atan2(sin(a), cos(a));
 
 export function boards(L, S) {
   const kit = L.secrets,
-    stars = [false, true].map((air) => L.put((o) => star(o, air))),
+    // the next star, the one after it, and the one with wings
+    stars = [false, false, true, true].map((air) => L.put((o) => star(o, air))),
     tail = L.put(wake),
     splash = L.put(spray),
     all = [...stars, tail, splash],
@@ -128,6 +135,8 @@ export function boards(L, S) {
     soundAt = [0, 0, 0];
   let card,
     pin,
+    said = null, // how the last wave went, until the next one
+    stroke = 0,
     best = 0;
   const hide = () => {
     for (const g of all) g.visible = false;
@@ -135,6 +144,10 @@ export function boards(L, S) {
   hide();
   for (const [i, dock] of DOCKS.entries()) {
     const home = ashore(dock);
+    const pose = (s) => {
+      const what = s.up ? 'surf' : 'prone';
+      if (r.doing?.what !== what) r.doing = kit.screen.body.act(what, { with: s.with });
+    };
     const r = L.ride('malibu.board' + i, {
       at: dock.slice(0, 3),
       yaw: dock[3],
@@ -142,9 +155,9 @@ export function boards(L, S) {
       leave: 'Go ashore',
       r: 2.23,
       pose: 'surf',
-      far: 2.05,
+      far: 1.7,
       seats: [[0, 0.068, 0]],
-      with: { lean: 0, low: 0.32, trim: 0 },
+      with: { lean: 0, low: 0.32, trim: 0, power: 0 },
       draw: (o) => longboard(o, COLOURS[i]),
       idle(s) {
         s.y = max(dock[1], S.high(s.x, s.z, L.t + 40) + 0.054);
@@ -154,81 +167,93 @@ export function boards(L, S) {
       on(s) {
         const { view } = kit.screen;
         view.yaw = PI;
-        view.pitch = -0.26;
-        launch(s, L.t + 40);
+        view.pitch = -0.31;
+        launch(s);
+        pose(s);
+        said = null;
         L.play('fall', dock, 19, 0.85);
-        card = kit.tally({ title: 'Zuma Surf', goal: 'Catch the next swell', best: best ? best + ' / ' + GOAL : '' });
+        card = kit.tally({ title: 'Zuma Surf', goal: 'Paddle out past the white water', best: best ? best + (best > 1 ? ' stars' : ' star') : '' });
       },
       step(s, h, dt) {
         const t = L.t + 40 + dt,
-          before = s.hits,
-          tricks = s.tricks,
-          was = s.phase,
+          { hits, tricks, phase: was, cut } = s,
           jumped = s.air > 0;
-        if (rideWave(s, h, dt, t, dock) === false) {
-          const won = s.hits === GOAL;
-          best = max(best, s.hits);
-          card.end(won, won ? 'Clean sweep!' : s.hits + ' stars · Catch another wave', best + ' / ' + GOAL);
+        if (rideWave(s, h, dt, t) === false) {
+          card.close();
           card = null;
           return false;
         }
-        // Let the camera follow the wave. Steering swings the board under the
-        // rider, never the entire horizon back and forth on every cutback.
-        const view = kit.screen.view;
+        pose(s);
+        // It looks out to sea all the time, a little ahead of you on a wave: whichever way you push, that is the way you go.
+        const view = kit.screen.view,
+          riding = s.phase === 'ride',
+          paddling = s.phase === 'paddle';
         r.turned = s.yaw;
-        view.yaw += shortest(s.look - view.yaw) * (1 - exp(-8 * dt));
-        view.pitch += (-0.26 - view.pitch) * (1 - exp(-6 * dt));
+        // near the sand there are flags and nets behind you
+        view.far = !paddling ? 3 : s.z > -17 ? 0.6 : 1.7;
+        view.yaw += shortest(PI - (riding ? 0.095 * s.vx : 0) - view.yaw) * (1 - exp(-2.6 * dt));
+        view.pitch += ((paddling ? -0.31 : -0.14) - view.pitch) * (1 - exp(-2.6 * dt));
         soundAt[0] = s.x;
         soundAt[1] = s.y;
         soundAt[2] = s.z;
+        if (paddling && s.with.power > 0.3 && (stroke -= dt * s.with.power) < 0) (stroke = 0.5), L.play('arm', soundAt, 23, 0.9);
+        if (was === 'paddle' && s.phase === 'turn') L.play('fall', soundAt, 20, 0.7), (said = null);
         if (!jumped && s.air) L.play('arm', soundAt, 23, 1.35);
         if (jumped && !s.air) L.play('fall', soundAt, 20, 1.2);
-        if (was === 'glide' && s.phase === 'launch') best = max(best, before);
+        if (!cut && s.cut) L.play('fall', soundAt, 18, 0.45);
         if (s.tricks > tricks) kit.sound('gate', { n: s.tricks });
-        if (s.hits > before) {
+        if (s.hits > hits) {
           kit.sound(s.hits === GOAL ? 'won' : 'gate', { n: s.hits });
           kit.moment.small([s.x, s.y + 0.7, s.z]);
           kit.screen.parts?.hands?.rumble?.(0.18, 0.3, 95);
         }
-        const high = needsAir(s),
-          done = s.hits === GOAL;
-        card.score(s.hits + ' / ' + GOAL + (s.tricks ? '  +' + s.tricks + (s.tricks === 1 ? ' spin' : ' spins') : ''));
-        card.controls(controls[h.device] || controls.keys);
+        if (was === 'ride' && paddling) {
+          best = max(best, hits);
+          said = hits >= GOAL ? 'What a wave! Paddle out for another' : hits ? hits + (hits === 1 ? ' star' : ' stars') + '. Paddle out for another wave' : 'Paddle out for another wave'; // prettier-ignore
+        }
+        card.score(paddling && !said ? '' : s.hits + (s.hits > GOAL ? ' stars' : ' / ' + GOAL) + (s.tricks ? '  +' + s.tricks + (s.tricks === 1 ? ' spin' : ' spins') : ''));
+        const how = controls[s.ready ? 'catch' : paddling ? 'paddle' : 'ride'];
+        card.controls(how[h.device] || how.keys);
+        const next = s.stars[0];
         card.goal(
-          s.phase === 'launch'
-            ? 'Catch the swell and collect five stars'
-            : s.phase === 'glide'
-              ? 'Jump to catch another wave'
-              : done
-                ? 'Clean sweep! Turn and jump for a spin'
-                : high
-                  ? 'Jump for the winged star'
-                  : 'Carve through the gold star',
+          s.ready
+            ? 'This one! Turn to the beach'
+            : paddling
+              ? s.z < LINE
+                ? s.due < 9
+                  ? 'Here comes a wave'
+                  : 'Good spot. Wait for a wave'
+                : said || 'Paddle out past the white water'
+              : !next
+                ? 'Up you get!'
+                : s.hits >= GOAL
+                  ? 'You got them all! Jump off the top for a spin'
+                  : next.air
+                    ? 'Jump for the winged star'
+                    : 'Ride through the stars',
         );
-        const riding = s.phase === 'ride',
-          marked = riding && !done;
-        for (const [j, g] of stars.entries()) g.visible = marked && j === +high;
-        if (marked) {
-          const x = target(s),
-            z = S.crest(x, s.k, t, crest)[0] + 0.14,
-            y = S.high(x, z, t) + (high ? 2.25 : 1.12) + 0.087 * sin(t * 5),
-            g = stars[+high];
-          g.position.set(x, y, z);
-          g.rotation.set(-0.06, PI + 0.3 * sin(3 * t), 0.15 * sin(4.1 * t));
-          // When the target lies outside the camera, point along the wave.
+        // the two next stars, each at its own height on the face
+        const seen = [0, 0];
+        for (const g of stars) g.visible = false;
+        s.stars.forEach((q, j) => {
+          const g = stars[(q.air ? 2 : 0) + seen[+q.air]++],
+            [c, h] = S.crest(q.x, s.k, t, crest),
+            z = c + q.u * AHEAD(h),
+            y = S.high(q.x, z, t) + (q.air ? 2.35 : 1.0) + 0.06 * sin(t * 5 + j);
+          g.visible = true;
+          g.position.set(q.x, y, z);
+          g.rotation.set(-0.06, 0.3 * sin(3 * t + j), 0.15 * sin(4.1 * t + j));
+          g.scale.setScalar(j ? 0.7 : 1.1);
+          if (j) return;
           const cam = kit.app.cam,
-            v = (pin ||= cam.position.clone()).set(x, y + 0.7, z).project(cam);
-          const side = v.x < -0.91 ? 'left' : v.x > 0.91 ? 'right' : '';
-          card.mark(
-            side ? (side === 'left' ? 5 : 95) : 50 + 50 * v.x,
-            side ? 46 : max(16, min(75, 50 - 50 * v.y)),
-            s.hits + 1,
-            side,
-          );
-        } else card.mark(-100, -100, '', '');
+            v = (pin ||= cam.position.clone()).set(q.x, y + 0.7, z).project(cam),
+            side = v.x < -0.91 ? 'left' : v.x > 0.91 ? 'right' : '';
+          card.mark(side ? (side === 'left' ? 5 : 95) : 50 + 50 * v.x, side ? 46 : max(16, min(75, 50 - 50 * v.y)), s.hits + 1, side); // prettier-ignore
+        });
+        if (!next) card.mark(-100, -100, '', '');
         const speed = hypot(s.vx, s.vz);
-        L.hold('swell', soundAt, 27, s.air ? 0.1 : min(1, 0.22 + speed * 0.14));
-        tail.visible = !s.air && speed > 0.42;
+        L.hold('swell', soundAt, 27, s.air ? 0.1 : paddling ? 0.12 : min(1, 0.22 + speed * 0.14));
+        tail.visible = !paddling && !s.air && speed > 0.42;
         if (tail.visible) {
           const x = s.x - sin(s.yaw) * 1.02,
             z = s.z - cos(s.yaw) * 1.02,
@@ -238,13 +263,18 @@ export function boards(L, S) {
           const k = min(1.2, 0.56 + 0.1 * speed);
           tail.scale.set(k, k * (0.65 + 0.13 * sin(31 * t)), k);
         }
-        splash.visible = s.land > 0;
+        // a landing, or water thrown up by a hard turn
+        const throws = s.land > 0 ? sin((PI * s.land) / 0.24) * 1.5 : s.cut > 0 ? sin((PI * s.cut) / 0.42) * 1.15 : 0;
+        splash.visible = throws > 0.02;
         if (splash.visible) {
-          splash.position.set(s.x, s.y - 0.17, s.z);
-          splash.scale.setScalar(1.55 * sin((PI * s.land) / 0.22) + 0.01);
+          const back = s.land > 0 ? 0 : 0.9,
+            [x, z] = [s.x - sin(s.yaw) * back, s.z - cos(s.yaw) * back];
+          splash.position.set(x, S.high(x, z, t) - 0.12, z);
+          splash.scale.setScalar(throws);
         }
       },
-      off: () => home,
+      // on a wave nobody gets off, and nothing is written over the board
+      off: (s) => (s.phase === 'ride' || s.phase === 'turn' ? null : home),
       done(s) {
         hide();
         card?.close();
@@ -256,6 +286,17 @@ export function boards(L, S) {
           view.pitch = -0.13;
           view.snap();
         }
+      },
+    });
+    // A friend's board only says where it is. Towards the beach and sideways at once: they stand on a wave. Out to sea: they lie down.
+    let stands = false;
+    Object.defineProperty(r, 'pose', {
+      get() {
+        if (!r.by) return r.on && !r.s.up ? 'prone' : 'surf';
+        const { vx = 0, vz = 0 } = r.by;
+        if (vz > 0.4 && Math.abs(vx) > 1) stands = true;
+        else if (vz < -0.4) stands = false;
+        return stands ? 'surf' : 'prone';
       },
     });
   }
