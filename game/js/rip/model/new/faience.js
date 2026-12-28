@@ -1,24 +1,24 @@
 // The little blue hippo from the museum, drawn again in the people's style. Four thousand years old, and somebody dusts it every morning. All of it
 // is one calm piece, as it came out of the oven: round, smooth, feet together. The river it stood in is painted on it with a wide brush, and its
-// eyes are drawn as they drew eyes there, with a line that runs out to the temples. It wears a broad collar. Big shape: the smallest of them all,
-// a pebble with two ears. The flower was picked this morning.
-import { T, melt, egg, both, twin, poly, curve } from '../geo.js';
+// eyes are drawn as they drew eyes there, with a line that runs out to the temples. Big shape: the smallest of them all, a pebble with two ears
+// and a lotus on its belly. The flower was picked this morning.
+import { T, melt, egg, both, poly, curve } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
-import { shout } from '../limbs.js';
+import { shout, toes } from '../limbs.js';
 import { bloom } from '../met-heads.js';
 import { inkEyes, brows, blush, bone } from '../ink.js';
-import { sheet } from './sealion.js';
-const { min, max, abs, sin, cos, PI, hypot } = Math;
+const { PI, hypot } = Math;
 const skull = () => melt(0.34, egg(0, 0.26, -0.1, 0.76, 0.6, 0.64), egg(0, -0.3, 0.32, 0.88, 0.48, 0.62)),
-  trunk = () => melt(0.3, egg(0, 0.72, 0, 0.62, 0.58, 0.56), egg(0, 1.24, 0, 0.44, 0.4, 0.4));
+  trunk = () => melt(0.32, egg(0, 0.8, 0.03, 0.69, 0.56, 0.62), egg(0, 1.28, 0, 0.5, 0.42, 0.44));
 const FROM = [0, -0.3, 0.3];
 /** one petal, in one stroke of the brush */
 const PETAL = curve([[0, 1], [0.62, 0.3], [0.5, -0.5], [0, -1], [-0.5, -0.5], [-0.62, 0.3]], 3);
 /** a lotus as they painted it: three petals, two leaves under them, a stem. k: how large */
 const lotus = (s, f, from, way, k, o = {}) => {
+  const flat = hypot(way[0], way[2]); // the drawing goes sideways, whichever side it is on
   for (const [x, y, a, l, w] of [[0, 0.5, 0, 0.5, 0.24], [-0.36, 0.38, 0.62, 0.46, 0.2], [0.36, 0.38, -0.62, 0.46, 0.2], [-0.6, 0.06, 1.25, 0.4, 0.15], [0.6, 0.06, -1.25, 0.4, 0.15]]) // prettier-ignore
-    s.decal(f, { from: [from[0] + x * k, from[1] + y * k, from[2]], way, out: PETAL, size: [w * k, l * k], spin: a, slot: S.x1, lift: 0.014, rings: 2, wrap: true, ...o });
+    s.decal(f, { from: [from[0] + (x * k * way[2]) / flat, from[1] + y * k, from[2] - (x * k * way[0]) / flat], way, out: PETAL, size: [w * k, l * k], spin: a, slot: S.x1, lift: 0.014, rings: 2, wrap: true, ...o });
 };
 /** the painted line from the outer corner of the eye to the temple: broad where it leaves the eye */
 const TAIL = poly([[-1, 0.9, 0.1], [-0.1, 0.5, 0.5], [1, 0.75], [-0.1, -0.45, 0.5], [-1, -0.9, 0.1]]);
@@ -53,7 +53,6 @@ export const FAIENCE = {
       s.push(T().scale(e, 1, 1).move(0.74, 0.56, 0.06).turn('z', -0.8).turn('x', 0.4).scale(1.05));
       bloom(s);
       s.pop();
-      if (!bare) collar(s, (x, y, z) => egg(0, -0.8, 0, 0.98, 0.3, 0.94)(x, y, z), true);
     },
   },
   seat: [0.053, 0.135, 0.34],
@@ -63,24 +62,26 @@ export const FAIENCE = {
   body: {
     size: 0.084,
     head: [0, 2.02, 0.04],
-    armAt: [0.42, 1.24, 0.06],
+    armAt: [0.5, 1.2, 0.08],
     foreAt: [0.0, -0.26, 0],
-    legAt: [0.27, 0.42, 0.04],
-    tailAt: [0, 0.6, -0.5],
+    legAt: [0.33, 0.42, 0.04],
+    tailAt: [0, 0.66, -0.56],
     body(s, h) {
       const f = trunk();
-      s.net(f, [-0.8, 0.1, -0.7, 0.8, 1.7, 0.7], h * 1.0, S.fur);
-      lotus(s, f, [0, 0.64, 0], [0, 0, 1], 0.56);
-      for (const e of [-1, 1]) lotus(s, f, [0, 0.6, 0], [e * 0.9, 0, -0.42], 0.5);
-      collar(s, f);
+      s.net(f, [-0.9, 0.0, -0.75, 0.9, 1.75, 0.8], h * 1.0, S.fur);
+      // painted all round with what grows where it stands
+      lotus(s, f, [0, 0.66, 0], [0, 0, 1], 0.6);
+      for (const e of [-1, 1]) lotus(s, f, [0, 0.66, 0], [e * 0.9, 0, -0.42], 0.54);
     },
-    arm: (s, h) => s.net(bone([[0, 0, 0], [0.0, -0.26, 0]], [0.17, 0.15]), [-0.35, -0.5, -0.35, 0.35, 0.3, 0.35], h * 0.85, S.fur),
+    arm: (s, h) => s.net(bone([[0, 0, 0], [0.0, -0.26, 0]], [0.2, 0.17]), [-0.35, -0.5, -0.35, 0.35, 0.3, 0.35], h * 0.85, S.fur),
     fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.24, 0.02]], [0.15, 0.16]), [-0.3, -0.5, -0.3, 0.3, 0.25, 0.3], h * 0.85, S.fur);
+      s.net(bone([[0, 0, 0], [0, -0.24, 0.02]], [0.17, 0.19]), [-0.35, -0.55, -0.35, 0.35, 0.25, 0.35], h * 0.85, S.fur);
     },
     leg(s, h) {
-      s.net(both(0.04, melt(0.1, rod2(0.24, 0.2), egg(0, -0.32, 0.06, 0.24, 0.16, 0.26)), (x, y) => -0.42 - y), [-0.4, -0.55, -0.4, 0.4, 0.4, 0.45], h, S.fur);
+      s.net(both(0.04, melt(0.1, bone([[0, 0.04, 0], [0, -0.26, 0]], [0.27, 0.23]), egg(0, -0.26, 0.08, 0.27, 0.2, 0.3)), (x, y) => -0.42 - y), [-0.45, -0.55, -0.4, 0.45, 0.4, 0.5], h, S.fur); // prettier-ignore
+      toes(s, 0, -0.2, 0.36, 1.35, S.x1);
     },
+    tail: (s) => s.tube([[0, 0, 0.1], [0.05, -0.05, -0.12], [0.16, 0.03, -0.24]], (t) => 0.09 - 0.03 * t, S.mark, 7),
     mouthAt: [0, -0.42, 0.98],
     mouth(s) {
       shout(s, skull(), this.mouthAt, 0.46, 0.24, { from: FROM, way: [0, -0.14, 0.6], lift: 0.035, tongue: S.pink });
@@ -93,15 +94,3 @@ export const FAIENCE = {
     attack: { aRx: -1.2, aLx: -1.2, aRz: 0.7, aLz: 0.7, lean: 0.34, nod: -0.3, twist: 0.1, turn: 0 },
   },
 };
-function rod2(a, b) {
-  return bone([[0, 0.04, 0], [0, -0.26, 0]], [a, b]);
-}
-/** a broad collar: rows, one round the other, the last one of drops */
-function collar(s, f, toy) {
-  const V = [0, 0.3, 0.42, 0.72, 1],
-    [y0, y1] = toy ? [-0.8, -0.56] : [0.98, 1.5];
-  sheet(s, f, (u, v) => {
-    const a = u * PI * 2;
-    return [[0, y0 + (y1 - y0) * V[Math.round(v * 4)] - 0.08 * cos(a), 0], [sin(a), 0, cos(a)]];
-  }, 24, 4, (i, j) => [i % 2 ? S.c : S.x1, S.cream, S.c, S.x3][j], { loop: true, lift: (u, v) => 0.09 - 0.04 * v }); // prettier-ignore
-}

@@ -4,9 +4,9 @@ import { T, poly, curve, melt, both, egg, twin, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, scarf, bone, cut } from '../ink.js';
-import { sheet, band } from './panda.js';
-const { hypot, min, max } = Math;
+import { inkEyes, brows, blush, blade, bone, cut } from '../ink.js';
+import { sheet } from './panda.js';
+const { hypot, min, max, abs, atan2 } = Math;
 const skull = () => melt(0.24, egg(0, 0.12, -0.04, 0.92, 0.66, 0.7), twin(egg(0.46, -0.22, 0.12, 0.52, 0.4, 0.5))),
   chops = () => melt(0.1, egg(0, -0.29, 0.62, 0.36, 0.2, 0.26), egg(0, -0.2, 0.78, 0.17, 0.12, 0.16)),
   /** from the cheek: white from the nose, under the eye and out. Straight below, one step above */
@@ -24,7 +24,9 @@ const tail = (s, p, n, k, fine) => {
     s.tube(p.slice(a, b), (t) => (i < n - 1 ? r0 + (r1 - r0) * min(1, t * 1.7) - r1 * 0.35 * max(0, t - 0.75) : r0 * 1.15 * (1 - t ** 2.4) + 0.012), i % 2 ? S.x1 : i === n - 1 ? S.mark : S.fur, fine ? 11 : 7, { flat: 0.92 }); // prettier-ignore
   }
 };
-const trunk = () => melt(0.24, egg(0, 1.16, 0, 0.5, 0.44, 0.42), egg(0, 1.68, 0.02, 0.34, 0.42, 0.3));
+const trunk = () => melt(0.28, egg(0, 1.18, 0.04, 0.58, 0.52, 0.5), egg(0, 1.72, 0.02, 0.42, 0.44, 0.37));
+/** dark from here down, as if it had walked through ink: the border runs up to a point. at: where on the limb that is, 0 in front, plus outside */
+const dipped = (y0, tall, at) => (x, y, z) => y0 - y + tall * max(0, 1 - abs(atan2(x, z) - at) / 1.4);
 export const REDPANDA = {
   head: {
     // half asleep, or half awake
@@ -56,7 +58,8 @@ export const REDPANDA = {
       brows(s, f, [0.33, 0.6, 0.76], [0.14, 0.12], -0.1, S.pale, { out: BROW, rings: 2 });
       inkEyes(s, f, [0.4, 0.09, 0.84], [0.25, 0.29], { n: bare ? 30 : 22 });
       if (bare) return;
-      scarf(s, [0, -0.68, 0], [0.82, 0.8], 0.14, 0.02);
+      // the shoulders under it
+      s.net(egg(0, -0.72, 0.02, 0.68, 0.42, 0.66), BOX(0.75, -1.05, -0.3, -0.75, 0.75), h * 1.6, S.fur);
       // in the toy the tail has to go somewhere: over the rim, once round the corner and up
       s.push(T().turn('x', REDPANDA.seat[2]));
       tail(s, smooth([[-0.4, -0.6, -0.6], [-1.05, -0.4, -0.5], [-1.5, -0.34, 0.0], [-1.6, -0.26, 0.6], [-1.3, -0.12, 1.08], [-0.9, 0.12, 1.3]], 4), 7, 0.74, false); // prettier-ignore
@@ -70,26 +73,20 @@ export const REDPANDA = {
   body: {
     size: 0.077,
     head: [0, 2.64, 0.08],
-    armAt: [0.36, 1.84, 0.02],
+    armAt: [0.42, 1.84, 0.02],
     foreAt: [0.02, -0.46, 0],
-    legAt: [0.24, 0.98, 0],
+    legAt: [0.27, 0.98, 0],
     tailAt: [0, 1.0, -0.3],
     body(s, h) {
       const f = trunk();
-      s.net(f, [-0.7, 0.55, -0.6, 0.7, 2.2, 0.6], h * 0.95, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.27 - hypot(x * 1.05, (y - 1.36) * 0.52))]); // prettier-ignore
-      // a bag across the chest: one broad strap, and room for one leaf
-      band(s, f, [0, 1.52, 0], [0.62, 0.8, 0], 0.045, 2.6, S.c, { out: 0.03 });
-      s.push(T().move(0.4, 1.02, 0.4).turn('y', 0.5).turn('z', 0.2));
-      sheet(s, poly([[-0.26, 0.2, 0.05], [-0.28, -0.24, 0.12], [0.28, -0.24, 0.12], [0.26, 0.2, 0.05]], 0.5), S.c, { y0: -0.1, y1: 0.12, b: 0.04 }); // prettier-ignore
-      sheet(s, poly([[-0.29, 0.24, 0.05], [-0.29, 0.0], [0, -0.08], [0.29, 0.0], [0.29, 0.24, 0.05]], 0.5), S.cL, { y0: 0.06, y1: 0.16, b: 0.02 }); // prettier-ignore
-      s.pop();
+      s.net(f, [-0.8, 0.5, -0.65, 0.8, 2.3, 0.75], h * 0.95, S.fur, [S.pale, (x, y, z) => 0.36 - hypot(x, (y - 1.32) * 0.6) - 2 * max(0, 0.15 - z)]);
     },
-    arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.46, 0]], [0.16, 0.12]), [-0.3, -0.7, -0.3, 0.3, 0.25, 0.3], h * 0.75, S.fur, [S.mark, (x, y) => -0.3 - y]), // prettier-ignore
+    arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.46, 0]], [0.18, 0.13]), [-0.3, -0.7, -0.3, 0.35, 0.3, 0.3], h * 0.75, S.fur, [S.mark, dipped(-0.36, 0.3, 1.2)]), // prettier-ignore
     fore(s, h) {
       s.net(melt(0.08, bone([[0, 0, 0], [0, -0.38, 0.02]], [0.115, 0.15]), egg(0, -0.5, 0.03, 0.2, 0.19, 0.17), egg(-0.12, -0.44, 0.14, 0.08, 0.1, 0.09)), [-0.35, -0.8, -0.3, 0.35, 0.2, 0.35], h * 0.8, S.mark); // prettier-ignore
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.04, -0.4, 0.04], [0.02, -0.8, -0.03]], [0.27, 0.18, 0.13]), [-0.35, -1.05, -0.35, 0.35, 0.35, 0.35], h * 0.8, S.mark); // prettier-ignore
+      s.net(bone([[0, 0, 0], [0.04, -0.4, 0.04], [0.02, -0.8, -0.03]], [0.3, 0.19, 0.14]), [-0.4, -1.05, -0.4, 0.4, 0.4, 0.4], h * 0.85, S.fur, [S.mark, dipped(-0.3, 0.52, 0.8)]); // prettier-ignore
       s.net(both(0.03, melt(0.08, egg(0.02, -0.84, 0.06, 0.23, 0.18, 0.26), egg(0.05, -0.86, 0.28, 0.28, 0.19, 0.24)), (x, y) => -0.97 - y), [-0.35, -1.1, -0.35, 0.45, -0.55, 0.65], h * 0.8, S.mark); // prettier-ignore
     },
     tail: (s) => tail(s, smooth([[0, 0, 0.1], [0.36, -0.3, -0.28], [0.92, -0.38, -0.46], [1.46, -0.04, -0.46], [1.68, 0.52, -0.4], [1.66, 1.08, -0.34], [1.86, 1.56, -0.28], [2.24, 1.7, -0.24]], 4), 7, 1, true), // prettier-ignore
@@ -100,7 +97,7 @@ export const REDPANDA = {
   },
   own: {
     // one paw up as if there were a branch, looking at something behind you that is not there
-    idle: { roll: 0.1, tip: 0.2, twist: 0.06, turn: 0.12, nod: -0.12, aLz: 0.62, aLx: 0.2, fLx: -0.25, fLz: -0.3, aRz: 0.92, aRx: -0.4, fRz: 0.8, fRx: -0.3, legL: -0.12, legR: 0.1 }, // prettier-ignore
+    idle: { roll: 0.1, tip: 0.2, twist: 0.06, turn: 0.12, nod: -0.12, aLz: 0.62, aLx: 0.2, fLx: -0.25, fLz: -0.3, aRz: 0.92, aRx: -0.4, fRz: 0.8, fRx: -0.3, up: 0.012, legL: 0.05, legR: 0 }, // prettier-ignore
     happy: { aLz: 1.35, aRz: 1.35, fLz: 0.7, fRz: 0.7, aLx: -0.45, aRx: -0.45 },
   },
 };

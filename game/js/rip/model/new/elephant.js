@@ -1,13 +1,11 @@
 // The elephant, drawn again in the people's style. Careful feet, and it remembers you. Ears like two sheets of paper that somebody has folded and
 // opened again; one of them has a dog-ear, at the page where you met. The trunk says hello before the rest of it does. Big shape: the ears.
-// It wears dungarees, because of the pockets.
-import { T, melt, egg, both, twin, rod, poly, smooth, circle } from '../geo.js';
+import { T, melt, egg, both, twin, rod, poly, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, scarf, bone, cloth } from '../ink.js';
-import { sheet } from './sealion.js';
-const { min, max, abs, sin, cos, PI, hypot } = Math;
+import { inkEyes, brows, blush, blade, bone } from '../ink.js';
+const { max, abs, sin, cos, PI, hypot } = Math;
 const skull = () => melt(0.22, egg(0, 0.2, -0.08, 0.78, 0.7, 0.7), twin(egg(0.34, -0.28, 0.2, 0.42, 0.36, 0.42)), rod([0, 0.06, 0.4], [0, -0.12, 0.64], 0.34, 0.3));
 /** a sheet of paper, its root at 0. Straight above, a belly outside */
 const EAR = [[-0.05, 0.36, 0.05], [0.34, 0.86, 0.08], [1.04, 0.98, 0.12], [1.36, 0.42, 0.25], [1.26, -0.26, 0.2], [0.86, -0.86, 0.1], [0.4, -0.66, 0.1], [0.0, -0.22, 0.05]],
@@ -22,7 +20,8 @@ const bend = (x, z) => -0.2 * max(0, x - 0.55) + 0.16 * max(0, z - 0.1 - 0.35 * 
 const under = (j, side, e, w) => abs((((j + 0.5) / side - (e > 0 ? 0.75 : 0.25) + 1.5) % 1) - 0.5) < w;
 /** short, soft, and always a little touched */
 const BROW = poly([[-1, -0.1, 0.4], [-0.7, 0.9, 0.4], [0.3, 0.55, 0.5], [1, -0.55, 0.3], [0.2, -0.5, 0.3], [-0.7, -0.7, 0.3]]);
-const TRUNK = () => melt(0.28, egg(0, 1.05, 0, 0.6, 0.54, 0.54), egg(0, 1.56, 0, 0.47, 0.4, 0.4));
+/** a pear that sways when it walks */
+const body = () => melt(0.38, egg(0, 1.12, 0.03, 0.76, 0.62, 0.66), egg(0, 1.64, 0, 0.5, 0.42, 0.42));
 export const ELEPHANT = {
   head: {
     pupil: [0.42, 0.64, 2.3, 3],
@@ -60,7 +59,6 @@ export const ELEPHANT = {
       inkEyes(s, f, [0.44, 0.24, 0.74], [0.27, 0.3], bare ? {} : { n: 22 });
       // one lock. It was combed this morning
       blade(s, [[0.0, 0.8, 0.06], [0.06, 1.0, 0.1], [0.24, 1.1, 0.16]], 0.1, S.mark, 0.6, [0, 0, 1], false);
-      if (!bare) scarf(s, [0, -0.68, 0], [0.84, 0.8], 0.16, 0.02);
     },
   },
   seat: [0.051, 0.132, 0.34],
@@ -72,26 +70,10 @@ export const ELEPHANT = {
     head: [0, 2.42, 0.06],
     armAt: [0.48, 1.62, 0.05],
     foreAt: [0.02, -0.4, 0],
-    legAt: [0.3, 0.86, 0],
+    legAt: [0.33, 0.86, 0.02],
     tailAt: [0, 0.9, -0.5],
     body(s, h) {
-      const f = TRUNK();
-      s.net(f, [-0.8, 0.4, -0.7, 0.8, 2.1, 0.65], h * 1.0, S.fur);
-      // dungarees: wide, up to under the arms, a bib and two straps
-      cloth(s, [[0.5, 0.5, 0.4, 0, S.c], [0.7, 0.62, 0.55, 0, S.c], [0.98, 0.67, 0.62, 0, S.c], [1.2, 0.59, 0.55, 0, S.c]], 20, 0.06, S.cD);
-      sheet(s, f, (u, v) => [[(u - 0.5) * (0.92 - 0.24 * v), 1.1 + 0.5 * v, 0], [(u - 0.5) * 0.5, 0, 1]], 6, 3, () => S.c, { lift: (u, v) => 0.11 - 0.03 * v, n: S.cD }); // prettier-ignore
-      s.both(() => {
-        sheet(s, f, (u, v) => {
-          const a = u * PI;
-          return [[0.26 + (v - 0.5) * 0.15, 1.42, 0], [0, sin(a), cos(a)]];
-        }, 9, 1, () => S.cD, { lift: 0.08 }); // prettier-ignore
-        s.push(T().move(0.26, 1.5, 0.5).turn('x', PI / 2 - 0.2));
-        s.plate(circle(0.085, 12), { y0: -0.02, y1: 0.06, b: 0.02, top: S.cream, side: S.cream });
-        s.pop();
-      });
-      // the big pocket, for everything it keeps
-      const o = (x, y, z) => f(x, y, z) - 0.09;
-      s.decal(o, { from: [0, 1.28, 0], way: [0, 0, 1], out: poly([[-0.23, 0.13], [-0.23, -0.1, 0.06], [0, -0.2, 0.04], [0.23, -0.1, 0.06], [0.23, 0.13]]), slot: S.cD, lift: 0.03, rings: 3 }); // prettier-ignore
+      s.net(body(), [-0.95, 0.35, -0.8, 0.95, 2.2, 0.85], h * 1.0, S.fur, [S.pale, (x, y, z) => 0.54 - hypot(x * 1.08, (y - 1.18) * 0.82) - 2 * max(0, 0.2 - z)]);
     },
     arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.4, 0]], [0.19, 0.14]), [-0.35, -0.65, -0.35, 0.35, 0.3, 0.35], h * 0.8, S.fur),
     fore(s, h) {
@@ -99,11 +81,10 @@ export const ELEPHANT = {
       nails(s, -0.42, 0.19, 0.85);
     },
     leg(s, h) {
-      // trouser legs like two buckets, turned up once
-      s.net(both(0.03, (x, y, z) => (hypot(x - 0.02, z) - (0.27 - 0.14 * y)) * 0.96, (x, y) => max(-0.6 - y, y - 0.1)), [-0.5, -0.75, -0.5, 0.5, 0.25, 0.5], h * 1.0, S.c, [S.cL, (x, y) => -0.4 - y]); // prettier-ignore
-      s.net(both(0.03, rod([0.02, -0.4, 0], [0.02, -0.7, 0.03], 0.24, 0.27), (x, y) => -0.85 - y), [-0.45, -1.0, -0.45, 0.45, -0.2, 0.5], h, S.fur);
+      // four of these would hold up a bridge. It walks on tiptoe with them
+      s.net(both(0.04, rod([0, 0.06, 0], [0.02, -0.7, 0.03], 0.29, 0.28), (x, y) => -0.85 - y), [-0.5, -1.0, -0.5, 0.5, 0.5, 0.5], h, S.fur);
       s.push(T().move(0.02, 0, 0.03));
-      nails(s, -0.78, 0.26, 1);
+      nails(s, -0.68, 0.275, 1.25);
       s.pop();
     },
     tail(s) {
@@ -117,8 +98,8 @@ export const ELEPHANT = {
     },
   },
   own: {
-    // a little pigeon-toed, one hand on the pocket: is that you? It is you!
-    idle: { roll: -0.05, tip: 0.12, turn: 0.12, nod: 0.04, twist: -0.04, aLz: 0.42, aLx: -0.1, fLz: -0.2, fLx: -0.3, aRz: 0.55, aRx: -0.35, fRz: -1.0, fRx: -0.5, legL: 0.05, legR: -0.12 }, // prettier-ignore
+    // a little pigeon-toed, one hand on its belly: is that you? It is you!
+    idle: { up: 0.004, roll: -0.04, tip: 0.12, turn: 0.12, nod: 0.04, twist: -0.04, aLz: 0.42, aLx: -0.1, fLz: -0.2, fLx: -0.3, aRz: 0.71, aRx: -0.82, fRz: -1.01, fRx: -0.35, legL: 0.05, legR: -0.12 }, // prettier-ignore
     happy: { aLz: 1.5, aRz: 1.5, nod: -0.26 },
     attack: { aRx: -1.5, aLx: -1.2, aRz: 0.3, aLz: 0.4, twist: 0.1, turn: 0, lean: 0.3, nod: -0.36, legL: 0.5, legR: -0.5 },
   },

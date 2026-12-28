@@ -1,5 +1,5 @@
 // The giraffe, drawn again in the people's style. It sees everything first and tells you gently. Big shape: the neck, and at the end of it a small
-// kind face that looks down to you. A neck like that needs three metres of scarf, and somebody has knitted them.
+// kind face that looks down to you. Under it a small round belly, for the leaves have to go somewhere.
 import { T, melt, egg, twin, rod, curve, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, ROUND, mark } from '../face.js';
@@ -66,10 +66,8 @@ export const GIRAFFE = {
       s.pop();
       if (bare) return;
       // in the toy it has a neck too, or it would not be one
-      const n = rod([0, 0.5, 0.02], [0, -1.0, -0.28], 0.33, 0.44);
-      s.net(n, BOX(0.6, -0.98, 0.95, -0.85, 0.5), h * 1.05, S.fur, [S.mark, spots(up(-0.9, 0.1, 3, 4, 0.4, (y) => -0.14 + 0.15 * y), 0.05)]);
-      // and the scarf round it, as wide as the ring
-      wrap(s, [[-0.17, 0.44, -0.01], [-0.32, 0.55, -0.03], [-0.47, 0.65, -0.05]], 0.165, 18, true);
+      const n = rod([0, 0.5, 0.02], [0, -0.95, -0.1], 0.33, 0.54);
+      s.net(n, BOX(0.7, -1.05, 0.95, -0.85, 0.6), h * 1.05, S.fur, [S.mark, spots(up(-0.9, 0.1, 4, 4, 0.42, (y) => -0.03 + 0.07 * y), 0.06)]);
     },
   },
   seat: [0.073, 0.122, 0.3],
@@ -81,26 +79,24 @@ export const GIRAFFE = {
     head: [0, 3.62, 0.3],
     armAt: [0.42, 1.62, 0.04],
     foreAt: [0.02, -0.52, 0],
-    legAt: [0.24, 0.92, 0],
+    legAt: [0.27, 0.92, 0],
     tailAt: [0, 1.0, -0.4],
     body(s, h) {
-      const f = melt(0.3, egg(0, 1.22, 0, 0.56, 0.56, 0.48), rod([0, 1.5, 0], [0, 3.72, 0.26], 0.4, 0.3));
-      const at = [...up(2.0, 3.7, 5, 4, 0.36, (y) => (y - 1.5) * 0.12), ...up(0.95, 1.5, 2, 4, 0.55)];
-      s.net(f, [-0.7, 0.55, -0.65, 0.7, 4.05, 0.7], h * 0.95, S.fur, [S.mark, (x, y, z) => min(spots(at, 0.055)(x, y, z), z > 0 ? hypot(x * 0.9, (y - 1.12) * 0.72) - 0.4 : 1)]); // prettier-ignore
-      s.decal(f, { from: [0, 1.15, 0], way: [0, 0, 1], out: ROUND, size: [0.3, 0.38], slot: S.pale, lift: 0.014, rings: 3 });
-      wrap(s, [[1.84, 0.5, 0.05], [2.1, 0.47, 0.08], [2.34, 0.44, 0.1]], 0.17, 22);
-      // both ends of it: one in front, one that flies
-      end(s, [[0.2, 1.9, 0.5], [0.26, 1.6, 0.66], [0.3, 1.24, 0.64], [0.3, 0.92, 0.6]], [0, 0, 1]);
-      end(s, [[-0.2, 1.96, -0.4], [-0.6, 1.86, -0.6], [-1.0, 1.9, -0.66], [-1.34, 1.72, -0.66]], [0, 0, 1]);
+      const f = melt(0.34, egg(0, 1.2, 0.03, 0.62, 0.58, 0.55), rod([0, 1.62, 0], [0, 3.72, 0.26], 0.42, 0.3));
+      const at = [...up(1.95, 3.7, 5, 4, 0.38, (y) => (y - 1.6) * 0.12), ...up(0.9, 1.45, 2, 5, 0.6)];
+      // a pale belly, and the patches stay clear of it
+      const tum = (x, y) => hypot(x, (y - 1.18) * 0.74);
+      s.net(f, [-0.8, 0.5, -0.7, 0.8, 4.05, 0.75], h * 0.95, S.fur, [S.mark, (x, y, z) => min(spots(at, 0.055)(x, y, z), z > 0 ? tum(x, y) - 0.46 : 1)]);
+      s.decal(f, { from: [0, 1.18, 0], way: [0, 0, 1], out: ROUND, size: [0.36, 0.5], slot: S.pale, lift: 0.014, rings: 4 });
     },
-    arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.52, 0]], [0.18, 0.125]), [-0.35, -0.75, -0.35, 0.35, 0.3, 0.35], h * 0.85, S.fur),
+    arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.52, 0]], [0.2, 0.125]), [-0.35, -0.75, -0.35, 0.35, 0.35, 0.35], h * 0.85, S.fur, [S.mark, spots(up(-0.42, 0.02, 2, 3, 0.18), 0.05)]), // prettier-ignore
     fore(s, h) {
       s.net(bone([[0, 0, 0], [0, -0.42, 0.02]], [0.125, 0.15]), [-0.3, -0.65, -0.3, 0.3, 0.2, 0.3], h * 0.85, S.fur);
       hoof(s, [0, -0.44, 0.02], 0.85);
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.03, -0.36, 0.04], [0.02, -0.72, -0.02]], [0.25, 0.15, 0.12]), [-0.4, -0.9, -0.35, 0.4, 0.35, 0.35], h * 0.9, S.fur);
-      hoof(s, [0.03, -0.64, 0.05], 1.15);
+      s.net(bone([[0, 0, 0], [0.03, -0.36, 0.04], [0.02, -0.72, -0.02]], [0.28, 0.16, 0.13]), [-0.4, -0.9, -0.4, 0.4, 0.4, 0.4], h * 0.9, S.fur, [S.mark, spots(up(-0.36, 0.06, 2, 3, 0.24), 0.055)]); // prettier-ignore
+      hoof(s, [0.03, -0.57, 0.045], 1.12, 1.3);
     },
     tail(s) {
       s.tube(smooth([[0, 0, 0.1], [0.1, 0.02, -0.24], [0.42, -0.1, -0.4], [0.6, -0.44, -0.4]], 3), (t) => 0.09 - 0.03 * t, S.fur, 7);
@@ -121,25 +117,8 @@ export const GIRAFFE = {
     attack: { aLx: -1.35, aRx: -1.35, nod: 0.28 },
   },
 };
-/** a scarf, once round for each [y, how wide, z] */
-function wrap(s, rows, r, n, knit = false) {
-  rows.forEach(([y, w, z], k) =>
-    s.tube(
-      Array.from({ length: n }, (_, i) => {
-        const a = (i / n) * PI * 2;
-        return [sin(a) * w, y - 0.05 * cos(a) + 0.05 * sin(a) * (k % 2 ? -1 : 1), z + cos(a) * w];
-      }),
-      r,
-      (i, j) => (j > 3 && j < 7 ? S.cD : knit && (i + k * 2) % 6 < 2 ? S.cL : S.c),
-      9,
-      { loop: true, flat: 0.9 },
-    ),
-  );
-}
-/** the end of a scarf: flat, one broad stripe, cut straight */
-const end = (s, pts, up) => s.tube(smooth(pts, 3), (t) => 0.17 + 0.07 * t, (i) => (i > 5 && i < 8 ? S.cL : S.c), 6, { flat: 0.28, up, half: true }); // prettier-ignore
-function hoof(s, at, k) {
-  s.push(T().move(...at).scale(k));
+function hoof(s, at, k, tall = 1) {
+  s.push(T().move(...at).scale(k, k * tall, k));
   s.lathe([[0, -0.24, S.x2], [0.2, -0.24, S.x2], [0.21, -0.18, S.x2], [0.15, 0.02, S.x2], [0, 0.03, S.x2]], 11);
   s.pop();
 }

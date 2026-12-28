@@ -1,11 +1,11 @@
-// The colibri, drawn again in the people's style. It has been up for three days and it feels great. A sweatband, socks that slid down on the
-// first lap, and a needle of a beak so long that it hangs to one side. Big shape: the needle, and wings that are three feathers and a blur.
+// The colibri, drawn again in the people's style. It has been up for three days and it feels great. A throat that catches the light, a chest
+// like a drum, and a needle of a beak so long that it hangs to one side. Big shape: the needle, and wings that are three feathers and a blur.
 // It also keeps what all the birds of this folder are made with: feather, loft, bill.
-import { T, melt, egg, both, poly, unit } from '../geo.js';
+import { T, melt, egg } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
 import { inkEyes, brows, BROWS, blush, blade, cut, bone } from '../ink.js';
-const { sin, cos, PI, max, min, abs, hypot } = Math;
+const { sin, cos, max, min, abs, hypot } = Math;
 /** a feather: one half in the light, one in the shade. tip: [from where, 0..1, its colour] */
 export const feather = (s, pts, r, fine, light = S.fur, dark = S.mark, { flat = 0.3, up = [0, 0, 1], tip } = {}) => {
   const n = (pts.length - 1) * (fine ? 4 : 3);
@@ -35,21 +35,6 @@ export const bill = (s, n, { at, wide, high, low, top, side, inside = S.pupil, r
   });
   loft(s, rings, low ? (i, j) => (j < 2 ? inside : j === 2 || j === 5 ? side : top) : (i, j) => (j > 3 ? inside : j === 1 || j === 2 ? top : side)); // prettier-ignore
 };
-/** a band that lies on a head. at: its middle, up: which way it looks, r: half as thick, tall: how much taller than thick */
-export const band = (s, f, at, up, r, tall, slot, n = 26) => {
-  const u = unit(up),
-    x = unit([u[1], -u[0], 0]),
-    z = [x[1] * u[2] - x[2] * u[1], x[2] * u[0] - x[0] * u[2], x[0] * u[1] - x[1] * u[0]],
-    ring = Array.from({ length: n }, (_, i) => {
-      const a = (i / n) * PI * 2,
-        d = x.map((v, k) => v * cos(a) + z[k] * sin(a));
-      let t = 1.8;
-      for (let k = 0; k < 40; k++) t -= f(...at.map((v, q) => v + d[q] * t)) * 0.7;
-      return at.map((v, q) => v + d[q] * t);
-    });
-  s.tube(ring, r, slot, 8, { loop: true, up: u, flat: tall });
-};
-
 const skull = () => melt(0.26, egg(0, 0.1, -0.02, 0.84, 0.78, 0.76), egg(0, -0.4, 0.02, 0.62, 0.42, 0.62));
 const HINGE = [0, -0.14, 0.66];
 /** the needle. It hangs a little, and to one side: e */
@@ -63,6 +48,8 @@ const needle = (e, low) => ({
   inside: low ? S.pink : S.pupil,
   hollow: 0.004,
 });
+/** its throat begins under the beak, and here is where it ends on the chest */
+const CHEST = [[-1, 1], [-0.84, -0.1], [-0.56, 0.2], [-0.36, -0.55], [-0.2, -0.3], [0, -1], [0.2, -0.3], [0.36, -0.55], [0.56, 0.2], [0.84, -0.1], [1, 1]]; // prettier-ignore
 const CHEEK = [[-1, 0.1, 0.1], [-0.4, 0.75, 0.3], [0.5, 0.6, 0.3], [1.15, 0.95], [0.95, -0.2, 0.2], [0.2, -0.85, 0.4], [-0.7, -0.6, 0.3]]; // prettier-ignore
 export const COLIBRI = {
   head: {
@@ -72,21 +59,17 @@ export const COLIBRI = {
     draw(s, h, bare = false, open = false) {
       const f = skull(),
         e = bare ? 1 : -1;
-      s.net(f, BOX(1.05, -0.95, 1, -0.95, 0.9), h * (bare ? 0.95 : 1.08), S.fur, [S.x2, (x, y, z) => min(3 * (z + 0.05), -0.3 - y + 0.12 * abs(x))]); // prettier-ignore
+      s.net(f, BOX(1.05, -0.95, 1, -0.95, 0.9), h * (bare ? 0.95 : 1.08), S.fur, [S.x2, (x, y, z) => min(3 * z, -0.13 - 0.62 * abs(x) - y, 0.54 - abs(x))]); // prettier-ignore
       s.both(() => {
-        // the throat runs out into two points, like a collar turned up
-        feather(s, [[0.34, -0.5, 0.42], [0.78, -0.5, 0.26], [1.24, -0.24, -0.02]], 0.23, bare, S.x3, S.x2, { flat: 0.4 });
-        if (bare) feather(s, [[0.3, -0.62, 0.38], [0.66, -0.76, 0.2], [0.98, -0.74, 0]], 0.18, bare, S.x3, S.x2, { flat: 0.4 });
+        // one feather behind each cheek, swept up by all that speed
+        feather(s, [[0.5, -0.3, 0.16], [0.86, -0.28, 0.0], [1.18, -0.02, -0.2]], 0.19, bare, S.fur, S.mark, { flat: 0.4 });
         s.decal(f, { way: [0.62, -0.2, 0.66], size: [0.3, 0.17], out: cut(CHEEK, 0.3), slot: S.pale, lift: 0.014, rings: 3 });
       });
-      // and in front into three more, one over the other: it catches the light with every one of them
-      if (bare) for (const [x, w, L] of [[-0.24, 0.2, 0.3], [0.24, 0.2, 0.3], [0, 0.23, 0.46]]) feather(s, [[x * 0.8, -0.5, 0.42], [x * 1.1, -0.74, 0.5], [x * 1.2, -0.74 - L, 0.4]], w, bare, S.x3, S.x2, { flat: 0.34 }); // prettier-ignore
       // hair that slept standing up
       for (const [a, L, w] of [[0.95, 0.62, 0.13], [0.3, 0.92, 0.17], [-0.35, 0.7, 0.15], [-1.0, 0.44, 0.12]]) { // prettier-ignore
         const q = a * e;
         feather(s, [[-sin(q) * 0.08, 0.66, -0.34], [-sin(q) * L * 0.6, 0.66 + cos(q) * L * 0.62, -0.42], [-sin(q * 1.35) * L * 1.1, 0.66 + cos(q * 1.2) * L, -0.56]], w, bare, S.fur, S.mark, { flat: 0.45 }); // prettier-ignore
       }
-      band(s, f, [0, 0.5, -0.06], [0, 0.9, -0.4], 0.07, 1.9, (i, j) => (j === 3 || j === 4 ? S.cD : S.c), bare ? 28 : 22);
       bill(s, bare ? 10 : 8, needle(e, false));
       if (!bare && !open) bill(s, 7, needle(e, true));
       blush(s, f, [0.68, -0.2, 0.66], [0.17, 0.09], { snout: true, spin: 0.2, on: S.pale });
@@ -100,28 +83,34 @@ export const COLIBRI = {
   factory: { a: '#e8447a', b: '#fff1d6', c: '#ffcf3f' },
   body: {
     size: 0.08,
-    head: [0, 1.98, 0.08],
-    armAt: [0.3, 1.36, -0.08],
-    legAt: [0.15, 0.7, 0.04],
-    tailAt: [0, 0.72, -0.24],
+    head: [0, 2.04, 0.08],
+    armAt: [0.36, 1.34, -0.06],
+    legAt: [0.18, 0.62, 0.06],
+    tailAt: [0, 0.6, -0.26],
     // it never sits: its wings hum, whatever the rest of it is doing
     float: 0.3,
     hum: 0.3,
     body(s, h) {
-      const f = melt(0.2, egg(0, 1.22, 0.02, 0.38, 0.4, 0.36), bone([[0, 1.0, 0], [0, 0.62, -0.14]], [0.32, 0.17]));
-      s.net(f, [-0.55, 0.35, -0.5, 0.55, 1.75, 0.5], h * 0.85, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.26 - hypot(x * 1.1, (y - 1.0) * 0.55))]); // prettier-ignore
+      // all chest, and then it is already tail
+      const f = melt(0.24, egg(0, 1.16, 0.06, 0.48, 0.46, 0.46), bone([[0, 0.9, 0], [0, 0.56, -0.18]], [0.36, 0.2]));
+      s.net(f, [-0.7, 0.2, -0.6, 0.7, 1.8, 0.7], h * 0.85, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.33 - hypot(x * 0.95, (y - 0.94) * 0.62))]); // prettier-ignore
+      // the throat runs out on it in points
+      s.decal(f, { from: [0, 1.22, 0.06], way: [0, 0, 1], size: [0.42, 0.3], out: cut(CHEST, 0.2), slot: S.x2, lift: 0.014, rings: 4, wrap: true });
     },
     arm(s) {
+      s.push(T().move(0.0, -0.04, 0.02));
+      s.ball(0.17, 0.21, 0.15, S.fur, 14, 9);
+      s.pop();
       // one wing, and where it was a moment ago, and where it will be
       feather(s, [[0, 0.02, 0], [-0.3, -0.62, -0.05], [-0.62, -1.02, -0.02]], 0.2, true, S.pale, S.pale, { flat: 0.22 });
       feather(s, [[0, 0.04, 0.02], [-0.02, -0.8, 0.0], [-0.12, -1.42, 0.06]], 0.23, true, S.fur, S.fur, { flat: 0.22 });
       feather(s, [[0, 0.06, 0.05], [0.26, -0.86, 0.06], [0.44, -1.72, 0.14]], 0.25, true, S.mark, S.mark, { flat: 0.22 });
     },
     leg(s, h) {
-      s.tube([[0, 0.1, 0], [0, -0.12, 0.02], [0, -0.34, 0.03]], 0.05, S.x1, 7); // prettier-ignore
-      // a sock that gave up on the first lap
-      s.lathe([[0.05, -0.38, S.cD], [0.13, -0.36, S.c], [0.15, -0.28, S.cD], [0.125, -0.25, S.c], [0.16, -0.17, S.cream], [0.14, -0.1, S.cD], [0.06, -0.1, S.cD]], 12); // prettier-ignore
-      s.net(both(0.03, egg(0.01, -0.42, 0.12, 0.13, 0.11, 0.24), (x, y) => -0.5 - y), [-0.25, -0.6, -0.2, 0.25, -0.25, 0.42], h * 0.75, S.c); // prettier-ignore
+      // a tuft for a thigh, and feet it has hardly ever used
+      s.net(melt(0.04, egg(0, -0.02, 0, 0.15, 0.17, 0.15), bone([[0, -0.1, 0], [0, -0.24, 0.02]], [0.09, 0.04])), [-0.25, -0.4, -0.25, 0.25, 0.25, 0.25], h * 0.6, S.fur);
+      s.tube([[0, -0.14, 0.01], [0, -0.3, 0.02], [0, -0.44, 0.03]], 0.05, S.x1, 7); // prettier-ignore
+      for (const [x, z] of [[-0.17, 0.2], [0.02, 0.27], [0.2, 0.19], [0.0, -0.15]]) s.tube([[0, -0.42, 0.03], [x * 0.6, -0.45, 0.03 + z * 0.65], [x, -0.54, 0.03 + z]], (t) => 0.056 - 0.02 * t, S.x1, 6); // prettier-ignore
     },
     tail(s) {
       feather(s, [[0, 0.06, 0.06], [-0.16, -0.26, -0.18], [-0.36, -0.66, -0.3]], 0.13, true);

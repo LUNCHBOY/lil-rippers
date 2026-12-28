@@ -1,11 +1,11 @@
 // The pelican, drawn again in the people's style. It carries everything: your lunch, its own lunch, the things you forgot on the beach. A bald
-// dome, a mullet combed by the sea, brows that have seen every harbour, dungarees, and under its bill a bag. Big shape: the bag.
+// dome, a mullet combed by the sea, brows that have seen every harbour, a belly like a barrel, and under its bill a bag. Big shape: the bag.
 import { Soup, T, melt, egg, both, rod, poly, unit } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
-import { inkEyes, brows, blush, bone, cloth } from '../ink.js';
+import { inkEyes, brows, blush, bone } from '../ink.js';
 import { feather, bill } from './colibri.js';
-const { sin, PI, max, min, abs } = Math;
+const { sin, PI, max, min, abs, hypot } = Math;
 const skull = () => melt(0.24, egg(0, 0.38, -0.08, 0.68, 0.62, 0.64), egg(0, -0.42, -0.22, 0.58, 0.5, 0.52));
 /** the edge where bill and bag meet. It goes up at both ends: that is its smile */
 const EDGE = (t) => 0.06 - 0.2 * sin(PI * min(1, t)) - 0.12 * t,
@@ -77,10 +77,9 @@ export const PELICAN = {
       brows(s, f, [0.35, 0.96, 0.56], [0.17, 0.085], -0.44, S.mark, { rings: 2, out: BROOM });
       inkEyes(s, f, [0.335, 0.565, 0.72], [0.28, 0.325], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
       if (bare) return;
-      // two shoulders and the straps over them
+      // two shoulders
       s.both(() => {
         s.net(melt(0.1, egg(0.8, -0.5, -0.16, 0.34, 0.34, 0.56), rod([0.86, -0.4, -0.5], [0.8, -0.3, -0.98], 0.24, 0.04)), [0.35, -0.9, -1.1, 1.25, 0, 0.5], h * 1.1, S.fur); // prettier-ignore
-        s.tube([[0.66, -0.78, 0.5], [0.7, -0.34, 0.36], [0.72, -0.1, -0.06], [0.7, -0.22, -0.5], [0.66, -0.6, -0.7]], 0.17, S.c, 6, { flat: 0.36, up: [0, 0.4, 1] }); // prettier-ignore
       });
     },
   },
@@ -93,21 +92,12 @@ export const PELICAN = {
     head: [0, 2.42, 0.02],
     armAt: [0.52, 1.66, -0.02],
     foreAt: [0.08, -0.42, 0],
-    legAt: [0.31, 0.66, 0],
+    legAt: [0.31, 0.65, 0],
     tailAt: [0, 1.0, -0.76],
     body(s, h) {
-      const f = melt(0.3, egg(0, 1.0, 0, 0.66, 0.54, 0.58), egg(0, 1.62, -0.06, 0.46, 0.5, 0.42));
-      s.net(f, [-0.85, 0.4, -0.75, 0.85, 2.2, 0.75], h * 1.1, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.36 - abs(x))]);
-      // dungarees, wide as a barrel. The bib is a straight sheet
-      s.net(both(0.05, (x, y, z) => f(x, y, z) - 0.06, (x, y) => y - 1.2 - 0.1 * abs(x)), [-0.95, 0.3, -0.85, 0.95, 1.45, 0.85], h * 1.1, S.c);
-      const front = (x, y, z) => f(x, y, z) - 0.05;
-      s.decal(front, { from: [0, 1.42, 0], way: [0, 0, 1], size: [0.42, 0.3], out: poly([[-1, -1], [1, -1], [0.82, 1, 0.12], [-0.82, 1, 0.12]]), slot: S.c, lift: 0.03, rings: 3 }); // prettier-ignore
-      s.both(() => {
-        s.tube([[0.26, 1.6, 0.42], [0.34, 1.86, 0.32], [0.38, 1.98, 0.02], [0.3, 1.8, -0.36], [0.16, 1.24, -0.64]], 0.1, S.c, 6, { flat: 0.4, up: [0, 0.4, 1] }); // prettier-ignore
-        s.push(T().move(0.28, 1.62, 0.46));
-        s.ball(0.075, 0.075, 0.05, S.gold, 10, 6);
-        s.pop();
-      });
+      // a barrel that is never quite empty, teal behind and pale in front
+      const f = melt(0.32, egg(0, 0.98, 0.04, 0.72, 0.6, 0.66), egg(0, 1.62, -0.06, 0.47, 0.5, 0.42));
+      s.net(f, [-0.95, 0.25, -0.85, 0.95, 2.25, 0.95], h * 1.05, S.fur, [S.pale, (x, y, z) => 0.74 - hypot(x * 1.34, (y - 1.06) * (y > 1.06 ? 0.62 : 1.22)) - max(0, 0.24 - z) * 2]); // prettier-ignore
     },
     arm: (s, h) => s.net(bone([[0, 0.02, 0], [0.08, -0.42, 0]], [0.2, 0.15]), [-0.3, -0.7, -0.3, 0.4, 0.3, 0.3], h * 0.8, S.fur),
     fore(s, h) {
@@ -117,12 +107,12 @@ export const PELICAN = {
       feather(s, [[0.0, -0.08, 0.04], [0.04, -0.5, 0.06], [0.02, -0.86, 0.12]], 0.21, true, S.mark, S.mark, { flat: 0.4 });
       feather(s, [[-0.08, -0.08, 0.06], [-0.16, -0.36, 0.08], [-0.24, -0.62, 0.14]], 0.18, true, S.mark, S.mark, { flat: 0.4 });
     },
-    leg(s) {
-      // one trouser leg, rolled up, and a foot that never needed a boat
-      s.lathe([[0.1, -0.22, S.cL], [0.31, -0.22, S.cL], [0.31, -0.08, S.cL], [0.29, -0.07, S.c], [0.36, 0.26, S.c], [0.1, 0.36, S.c]], 14); // prettier-ignore
-      s.tube([[0, -0.16, 0], [0.01, -0.36, 0.02], [0, -0.52, 0]], 0.075, S.x2, 8); // prettier-ignore
-      s.push(T().move(0.02, -0.6, 0.02).turn('y', 0.2));
-      s.plate(poly([[-0.1, 0.16, 0.06], [-0.4, -0.5, 0.05], [-0.16, -0.44, 0.04], [0, -0.64, 0.05], [0.16, -0.44, 0.04], [0.4, -0.5, 0.05], [0.1, 0.16, 0.06]]), { y0: 0, y1: 0.13, b: 0.04, top: S.x2, side: S.x2, edge: S.x2 }); // prettier-ignore
+    leg(s, h) {
+      // a short feathered thigh, and a foot that never needed a boat
+      s.net(bone([[0, 0.06, 0], [0.01, -0.16, 0.02]], [0.25, 0.12]), [-0.4, -0.4, -0.4, 0.4, 0.4, 0.4], h, S.fur);
+      s.tube([[0.01, -0.14, 0.02], [0.01, -0.36, 0.02], [0, -0.57, 0]], 0.08, S.x2, 8); // prettier-ignore
+      s.push(T().move(0.02, -0.65, 0.02).turn('y', 0.2));
+      s.plate(poly([[-0.1, 0.16, 0.06], [-0.4, -0.5, 0.05], [-0.16, -0.44, 0.04], [0, -0.64, 0.05], [0.16, -0.44, 0.04], [0.4, -0.5, 0.05], [0.1, 0.16, 0.06]]), { y0: 0, y1: 0.17, b: 0.05, top: S.x2, side: S.x2, edge: S.x2 }); // prettier-ignore
       s.pop();
     },
     tail(s) {
@@ -143,7 +133,7 @@ export const PELICAN = {
   },
   own: {
     // leans back against the weight of it all, one wing on its hip, the other holds the bag from below
-    idle: { lean: -0.08, roll: -0.02, tip: 0.1, turn: 0.12, twist: 0.1, nod: 0.02, aLz: 0.55, aLx: -0.55, fLx: -1.1, fLz: -0.5, aRz: 0.75, aRx: 0.2, fRz: -1.3, fRx: -0.4, legL: -0.12, legR: 0.06 }, // prettier-ignore
+    idle: { up: 0.028, lean: -0.08, roll: -0.02, tip: 0.1, turn: 0.12, twist: 0.1, nod: 0.02, aLz: 0.55, aLx: -0.55, fLx: -1.1, fLz: -0.5, aRz: 0.75, aRx: 0.2, fRz: -1.3, fRx: -0.4, legL: -0.12, legR: 0.06 }, // prettier-ignore
     happy: { aLz: 2.1, aRz: 2.1, fLz: 0.2, fRz: 0.2 },
     angry: { aLz: 0.7, aRz: 0.7, aLx: 0.5, aRx: 0.5, lean: 0.14, mouth: 0.3 },
     attack: { aLz: 1.9, aRz: 1.9, aLx: 0.5, aRx: 0.5, fLx: 0, fRx: 0, lean: 0.4, nod: -0.36, twist: 0, turn: 0, up: 0.4, legL: -0.5, legR: -0.7 }, // prettier-ignore

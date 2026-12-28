@@ -1,10 +1,10 @@
 // The crab, drawn again in the people's style. Three rounds, never been hit: nobody gets past that claw. Big shape: a wide low shell with two eyes
-// on stalks, and one claw as large as all the rest of it, worn like a boxer's glove. The other one is for holding a drink.
+// on stalks, and one claw as large as all the rest of it, held up like a boxer's glove. The other one is for holding a drink.
 import { T, melt, egg, twin, both, rod, curve } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, BROWS, blush, blade, bone, cloth } from '../ink.js';
+import { inkEyes, brows, BROWS, blush, blade, bone } from '../ink.js';
 import { wave, arms, I } from '../poses.js';
 const { hypot, abs, max, min, PI } = Math;
 /** flat on top, full below, and wider than it is high */
@@ -29,8 +29,6 @@ const claw = (s, k, h) => {
   s.net(CLAW, [-0.85, -0.12, -0.45, 0.85, 1.66, 0.45], h / k, S.x2, [S.pale, TIPS]);
   s.pop();
 };
-/** what it wears round the wrist of the large one: a fat cuff with a light band */
-const cuff = (s, r, n) => s.lathe([[0, -0.2, S.cD], [r * 1.0, -0.2, S.c], [r * 1.16, -0.13, S.c], [r * 1.12, 0.0, S.cL], [r * 1.08, 0.1, S.c], [r * 1.02, 0.2, S.c], [0, 0.24, S.c]], n); // prettier-ignore
 export const CRAB = {
   head: {
     pupil: [0.48, 0.72, 1.9, 3],
@@ -56,10 +54,10 @@ export const CRAB = {
       // a smile, and one end of it is a good deal happier than the other
       stroke(s, f, [[-0.37, -0.2], [-0.28, -0.27], [-0.14, -0.33], [0.03, -0.35], [0.19, -0.29], [0.31, -0.17], [0.36, -0.03]].map(([x, y]) => [x * e0, y]), 0.05, S.pupil, { out: 0.012 }); // prettier-ignore
       if (bare) return;
-      // up on the rim: the large one, and the small one beside it
+      // up on the rim: the large one on its arm, and the small one beside it
+      s.tube([[e0 * 0.8, -0.34, 0.12], [e0 * 1.14, -0.42, 0.24], [e0 * 1.4, -0.3, 0.34]], 0.21, S.fur, 8);
       s.push(T().move(e0 * 1.36, -0.42, 0.34).turn('y', e0 * 0.1).turn('z', e0 * -0.42).turn('x', 0.16).scale(-e0, 1, 1));
       claw(s, 0.9, h * 0.72);
-      cuff(s, 0.36, 12);
       s.pop();
       s.push(T().move(e0 * -1.14, -0.36, 0.42).turn('z', e0 * 0.5).turn('x', 0.3).scale(e0, 1, 1));
       claw(s, 0.44, h * 0.6);
@@ -78,9 +76,10 @@ export const CRAB = {
     legAt: [0.33, 0.94, 0],
     /** the large claw is on one side only, so it is a part of its own */
     tailAt: [1.02, 1.74, 0.12],
-    body(s) {
-      // boxing shorts: high waist, light band
-      cloth(s, [[0.8, 0.68, 0.5, 0, S.c], [1.14, 0.6, 0.46, 0, S.cream], [1.32, 0.62, 0.48, 0, S.cream]], 18, 0.07, S.cD);
+    body(s, h) {
+      // under the shell: a pale belly in two folds, the lower one narrower
+      const f = melt(0.07, egg(0, 1.24, 0, 0.86, 0.3, 0.6), egg(0, 0.98, 0.03, 0.56, 0.28, 0.47));
+      s.net(f, [-1.0, 0.5, -0.7, 1.0, 1.7, 0.75], h * 0.85, S.fur, [S.pale, (x, y, z) => z - 0.04 + 0.12 * abs(x)]);
       // and the legs that it does not need for boxing
       s.both(() => {
         blade(s, [[0.5, 1.3, -0.1], [1.02, 1.24, -0.12], [1.3, 0.86, -0.12], [1.36, 0.3, -0.1]], 0.16, (i) => (i > 7 ? S.mark : S.fur), 0.8, [0, 0, 1]);
@@ -95,17 +94,13 @@ export const CRAB = {
       s.pop();
     },
     leg(s, h) {
-      s.push(T().turn('z', 0.1));
-      s.tube([[0, 0.1, 0], [0.02, -0.14, 0], [0.04, -0.36, 0]], (t) => 0.3 + 0.07 * t, (i, j) => (j === 0 ? S.cream : S.c), 12, { up: [1, 0, 0], half: true }); // prettier-ignore
-      s.pop();
-      blade(s, [[0.02, -0.2, 0], [0.08, -0.5, 0.04], [0.1, -0.9, 0]], 0.2, (i) => (i > 5 ? S.mark : S.fur), 0.9, [0, 0, 1]);
-      void h;
+      s.net(bone([[-0.04, 0.06, 0], [0.05, -0.26, 0.02]], [0.26, 0.19]), [-0.4, -0.5, -0.35, 0.35, 0.4, 0.35], h, S.fur);
+      blade(s, [[0.04, -0.14, 0.02], [0.1, -0.5, 0.05], [0.1, -0.94, 0]], 0.21, (i) => (i > 5 ? S.mark : S.fur), 0.9, [0, 0, 1]);
     },
     tail(s, h) {
       s.push(T().turn('z', -0.5));
-      s.net(bone([[-0.06, -0.06, 0], [0.12, 0.3, 0.04]], [0.25, 0.23]), [-0.35, -0.35, -0.3, 0.4, 0.6, 0.3], h, S.fur);
+      s.net(bone([[-0.06, -0.06, 0], [0.12, 0.3, 0.04], [0.1, 0.56, 0.04]], [0.26, 0.24, 0.2]), [-0.35, -0.35, -0.3, 0.4, 0.8, 0.3], h, S.fur);
       s.push(T().move(0.14, 0.42, 0.04).turn('z', 0.42).scale(-1, 1, 1));
-      cuff(s, 0.4, 20);
       s.push(T().move(0, 0.06, 0));
       claw(s, 0.98, h * 0.8);
       s.pop();
@@ -122,7 +117,7 @@ export const CRAB = {
 const HELD = { aLz: 2.76, aLx: 0, fLz: 0, fLx: 0 };
 CRAB.own = {
   // the bell has gone and it is still standing: glove up, the other one on its hip
-  idle: { roll: -0.13, tip: 0.1, twist: -0.2, turn: 0.16, nod: -0.06, ...HELD, aRz: 0.75, aRx: -0.1, fRz: -1.3, fRx: -0.3, legL: 0.1, legR: -0.26 }, // prettier-ignore
+  idle: { up: -0.004, roll: -0.048, tip: 0.06, twist: -0.2, turn: 0.16, nod: -0.06, ...HELD, aRz: 0.75, aRx: -0.1, fRz: -1.3, fRx: -0.3, legL: 0.08, legR: -0.1 }, // prettier-ignore
   happy: { ...HELD, aLx: -0.05, aRz: 1.9, fRz: 0.7, tail: 0.1 },
   angry: { ...HELD, aLx: 0.25, tail: -0.5, aRz: 0.9, aRx: -0.9, fRz: 0.7, fRx: -0.9, lean: 0.1 },
   attack: { ...HELD, aLx: 1, tail: -2.0, aRz: 1.3, aRx: 0.4, fRz: 1.0, twist: -0.4, turn: 0.2, lean: 0.24 },

@@ -1,11 +1,11 @@
 // The bulldog, drawn again in the people's style. The strongest one in the street, and the softest. Big shape: a wide flat head, all jaw,
-// shoulders wider than the jaw, and hardly any legs. The joke is the underbite: one tooth stands up from below, over the lip. It carries everybody's shopping, in a work vest that somebody cut the sleeves off.
-import { T, melt, egg, twin, both, rod, slab, poly, curve } from '../geo.js';
+// shoulders wider than the jaw, and hardly any legs. The joke is the underbite: one tooth stands up from below, over the lip. It carries everybody's shopping, and one gold tag.
+import { T, melt, egg, twin, both, rod, slab, poly, curve, circle } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
-import { shout } from '../limbs.js';
-import { inkEyes, brows, BROWS, blush, blade, scarf, bone, cloth } from '../ink.js';
-const { PI, sin, cos, min, abs, sign } = Math;
+import { shout, toes } from '../limbs.js';
+import { inkEyes, brows, BROWS, blush, blade, bone } from '../ink.js';
+const { PI, min, max, abs, hypot } = Math;
 const skull = () =>
     both(0.16, melt(0.2, egg(0, 0.12, -0.08, 0.98, 0.72, 0.66), twin(egg(0.56, -0.32, 0, 0.52, 0.42, 0.56))), (x, y, z) => (y - 0.66 - 0.16 * z) * 0.98),
   // two heavy lips that hang down from right under the nose, cut off straight below and at the side
@@ -37,6 +37,11 @@ const tooth = (s, x, y, z, k = 1) => {
   s.plate(poly([[-0.12, -0.08], [0.12, -0.08], [0.11, 0.235, 0.07], [-0.11, 0.235, 0.07]]), { y0: -0.03, y1: 0.0, b: 0, top: S.x1, side: S.x1 }); // prettier-ignore
   s.plate(poly([[-0.095, -0.08], [0.095, -0.08], [0.085, 0.21, 0.055], [-0.085, 0.21, 0.055]]), { y0: -0.02, y1: 0.06, b: 0.02, top: S.white, side: S.white, edge: S.white }); // prettier-ignore
   s.pop();
+};
+/** on the skin of its chest, at this height */
+const tagAt = (f, y, z = 1.5) => {
+  for (let i = 0; i < 40; i++) z -= f(0, y, z) * 0.7;
+  return [0, y, z + 0.03];
 };
 export const BULLDOG = {
   head: {
@@ -76,8 +81,6 @@ export const BULLDOG = {
       });
       brows(s, f, [0.54, 0.61, 0.62], [0.19, 0.085], -0.36, S.pupil, { out: BROWS.heavy, rings: 2 });
       inkEyes(s, f, [0.55, 0.2, 0.62], [0.215, 0.25], { lid: S.mark, lidR: S.fur, n: bare ? 26 : 22 });
-      // in the toy: the collar of the vest
-      if (!bare) scarf(s, [0, -0.7, 0], [0.84, 0.82], 0.17, 0.02);
     },
   },
   seat: [0.054, 0.13, 0.4],
@@ -91,26 +94,25 @@ export const BULLDOG = {
     legAt: [0.25, 0.76, 0],
     tailAt: [0, 0.8, -0.3],
     body(s, h) {
-      const f = melt(0.45, egg(0, 1.54, 0, 0.88, 0.46, 0.48), egg(0, 0.88, -0.02, 0.36, 0.32, 0.32));
-      s.net(f, [-0.95, 0.4, -0.65, 0.95, 2.1, 0.65], h * 1.0, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.4 - Math.hypot(x * 1.0, (y - 1.34) * 0.68))]); // prettier-ignore
-      cloth(s, [[0.88, 0.8, 0.6, 0.34, S.c], [1.06, 0.85, 0.61, 0.32, S.cream], [1.22, 0.89, 0.62, 0.3, S.c], [1.74, 1.02, 0.62, 0.28, S.c], [2.02, 0.7, 0.52, 0.36, S.c]], 20, 0.06, S.cD); // prettier-ignore
-      // a pocket, for whatever somebody lost
-      s.push(T().move(-0.63, 1.46, 0.56).turn('y', -0.37).turn('x', PI / 2));
-      s.plate(poly([[-0.16, -0.12, 0.04], [0.16, -0.12, 0.04], [0.16, 0.13], [-0.16, 0.13]]), { y0: -0.04, y1: 0.035, b: 0.015, top: S.cD, side: S.cD, edge: S.cD }); // prettier-ignore
+      // a chest like a barrel, and hardly anything under it
+      const f = melt(0.4, egg(0, 1.52, 0.04, 0.92, 0.52, 0.58), egg(0, 0.92, 0, 0.48, 0.4, 0.42));
+      s.net(f, [-1.05, 0.4, -0.7, 1.05, 2.15, 0.8], h * 1.05, S.fur, [S.pale, (x, y, z) => 0.54 - hypot(x * (1.5 - 0.42 * min(1, max(0, y - 0.7))), (y - 1.38) * 0.76) - max(0, 0.2 - z) * 2]); // prettier-ignore
+      // the gold tag, right under the chin
+      s.push(T().move(...tagAt(f, 1.62)).turn('x', PI / 2 - 0.12));
+      s.plate(circle(0.14, 18), { y0: -0.03, y1: 0.035, b: 0.015, bl: 0.015, top: S.gold, side: S.gold, edge: S.cream });
       s.pop();
-      cloth(s, [[1.86, 0.56, 0.46, 0.5, S.cD], [2.2, 0.76, 0.62, 0.8, S.cD]], 14, 0.07, S.cL);
     },
-    arm: (s, h) => s.net(bone([[0, 0, 0], [0.03, -0.22, 0], [0.02, -0.52, 0]], [0.3, 0.29, 0.18]), [-0.4, -0.8, -0.4, 0.4, 0.4, 0.4], h * 0.9, S.fur), // prettier-ignore
+    arm: (s, h) => s.net(bone([[-0.06, 0.0, 0], [0.03, -0.22, 0], [0.02, -0.52, 0]], [0.34, 0.3, 0.19]), [-0.5, -0.8, -0.45, 0.45, 0.45, 0.45], h * 0.95, S.fur), // prettier-ignore
     fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.44, 0.02]], [0.19, 0.25]), [-0.4, -0.75, -0.4, 0.4, 0.3, 0.4], h * 0.85, S.fur); // prettier-ignore
-      s.net(FIST, [-0.45, -1.0, -0.4, 0.45, -0.3, 0.45], h * 1.1, S.pale); // prettier-ignore
+      // the white runs from the fist up to a point
+      s.net(melt(0.06, bone([[0, 0, 0], [0, -0.44, 0.02]], [0.19, 0.23]), FIST), [-0.45, -1.0, -0.4, 0.45, 0.3, 0.45], h * 0.95, S.fur, [S.pale, (x, y) => max(-0.6 - y, -0.26 - y - 1.3 * abs(x)) * 0.6]); // prettier-ignore
       for (const x of [-0.08, 0.1]) s.decal(FIST, { from: [x, -0.8, 0], way: [0, 0, 1], size: [0.02, 0.085], out: TAPER_UP, slot: S.x3, lift: 0.012, rings: 1 });
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.13, -0.26, 0.03], [0.05, -0.54, -0.02]], [0.26, 0.2, 0.14]), [-0.4, -0.75, -0.4, 0.4, 0.35, 0.4], h * 0.9, S.fur); // prettier-ignore
-      s.net(both(0.03, melt(0.08, egg(0.05, -0.58, 0.04, 0.27, 0.2, 0.28), egg(0.08, -0.62, 0.26, 0.32, 0.2, 0.26)), (x, y) => -0.76 - y), [-0.4, -0.85, -0.4, 0.55, -0.3, 0.7], h * 0.86, S.pale); // prettier-ignore
+      const f = melt(0.07, bone([[0, 0, 0], [0.13, -0.26, 0.03], [0.05, -0.54, -0.02]], [0.3, 0.22, 0.15]), egg(0.05, -0.58, 0.03, 0.25, 0.2, 0.27), egg(0.08, -0.63, 0.2, 0.3, 0.19, 0.22), ...[-0.13, 0.08, 0.29].map((x) => egg(x, -0.65, x === 0.08 ? 0.42 : 0.36, 0.12, 0.14, 0.15))); // prettier-ignore
+      s.net(both(0.03, f, (x, y) => -0.76 - y), [-0.4, -0.85, -0.4, 0.55, 0.4, 0.7], h * 0.9, S.fur, [S.pale, (x, y) => max(-0.54 - y, -0.42 - y - 0.8 * abs(x - 0.06)) * 0.7]); // prettier-ignore
+      toes(s, 0.08, -0.62, 0.49, 1.4, S.x3);
     },
-    // hangs out under the hem
     tail(s) {
       blade(s, [[0, 0, 0.1], [0, -0.03, -0.2], [0.05, 0.14, -0.42], [0.16, 0.38, -0.44]], 0.14, S.mark, 0.8);
     },
@@ -124,7 +126,7 @@ export const BULLDOG = {
   },
   own: {
     // chest out, chin up, one arm shown to anybody who asks and to everybody who does not
-    idle: { roll: -0.05, lean: -0.05, nod: -0.06, tip: 0.12, turn: -0.1, aLz: 1.05, aLx: 0.2, fLz: -1.72, fLx: -0.2, aRz: 1.45, aRx: -0.15, fRz: 1.8, fRx: 0, legL: 0.05, legR: -0.12 }, // prettier-ignore
+    idle: { up: 0.006, roll: -0.04, lean: -0.05, nod: -0.06, tip: 0.12, turn: -0.1, aLz: 1.05, aLx: 0.2, fLz: -1.72, fLx: -0.2, aRz: 1.45, aRx: -0.15, fRz: 1.8, fRx: 0, legL: 0.01, legR: -0.1 }, // prettier-ignore
     attack: { aRx: -1.55, aLx: 0.7, lean: 0.42, nod: -0.36, ahead: 0.45 },
   },
 };

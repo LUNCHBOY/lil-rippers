@@ -1,9 +1,9 @@
 // The heron, drawn again in the people's style. The one from Seattle: up before the fog, never in a hurry, the rope of a tree climber round its
-// neck. All neck and legs. Big shape: one long line from the toes up to the end of its plume. Its wings hang on it like a good long coat.
+// neck. All neck and legs. Big shape: one long line from the toes up to the end of its plume, and wings that hang on it down to the knees.
 import { T, melt, egg, rod, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
-import { inkEyes, brows, BROWS, blush, bone, cloth } from '../ink.js';
+import { inkEyes, brows, BROWS, blush, bone } from '../ink.js';
 import { feather, bill } from './colibri.js';
 const { sin, cos, PI, max, min, abs, atan2 } = Math;
 const top = egg(0, 0.66, 0.0, 0.82, 0.68, 0.74),
@@ -72,7 +72,7 @@ export const HERON = {
         feather(s, [[0.4, -0.62, 0.3], [0.86, -0.34, 0.1], [1.16, 0.06, -0.34]], 0.36, bare, S.fur, S.fur, { flat: 0.4, tip: [0.62, S.mark] });
         feather(s, [[0.4, -0.66, 0.0], [0.86, -0.4, -0.4], [0.98, 0.0, -0.86]], 0.34, bare, S.fur, S.fur, { flat: 0.4, tip: [0.62, S.mark] });
       });
-      s.tube(Array.from({ length: 18 }, (_, i) => [sin((i / 18) * PI * 2) * 0.72, -0.74, -0.08 + cos((i / 18) * PI * 2) * 0.72]), 0.2, S.c, 6, { loop: true }); // prettier-ignore
+      s.net(egg(0, -0.92, -0.1, 0.9, 0.34, 0.86), BOX(1, -1.0, -0.5, -1.05, 0.85), h * 1.3, S.fur);
     },
   },
   seat: [0.053, 0.128, 0.24],
@@ -86,27 +86,31 @@ export const HERON = {
     legAt: [0.19, 1.4, 0],
     tailAt: [0, 1.6, -0.3],
     body(s, h) {
-      const f = melt(0.24, egg(0, 1.62, -0.06, 0.46, 0.48, 0.44), rod([0, 1.9, 0], [0, 2.4, 0.02], 0.32, 0.26));
-      s.net(f, [-0.6, 1.0, -0.65, 0.6, 2.75, 0.55], h * 0.95, S.c);
-      // a collar one could sleep in
-      cloth(s, [[2.12, 0.4, 0.4, 0, S.cD], [2.3, 0.46, 0.46, 0, S.cL], [2.5, 0.38, 0.38, 0, S.cL]], 18, 0.08, S.cD);
+      // an egg that leans back a little, and out of it the neck. Its breast is white from the throat to a point
+      const f = melt(0.3, egg(0, 1.68, -0.08, 0.5, 0.54, 0.52), rod([0, 1.95, 0.02], [0, 2.5, 0.0], 0.36, 0.25));
+      s.net(f, [-0.7, 0.95, -0.75, 0.7, 2.85, 0.65], h * 0.95, S.fur, [S.pale, (x, y, z) => (y - 1.36) * 0.34 - abs(x) - max(0, 0.1 - z) * (y > 2.3 ? 0 : 2)]); // prettier-ignore
       // the long thin feathers down its front
-      for (const [x, y, w] of [[-0.16, 1.5, 0.1], [0.17, 1.42, 0.1], [0, 1.1, 0.13]]) feather(s, [[x * 0.5, 2.24, 0.36], [x, 1.86, 0.5], [x * 1.3, y, 0.44]], w, true, S.pale, S.pale, { flat: 0.4 }); // prettier-ignore
+      for (const [x, y, w] of [[-0.2, 1.52, 0.12], [0.2, 1.44, 0.12], [0, 1.14, 0.15]]) feather(s, [[x * 0.5, 2.24, 0.34], [x, 1.88, 0.5], [x * 1.2, y, 0.46]], w, true, S.pale, S.pale, { flat: 0.4 }); // prettier-ignore
     },
     arm(s, h) {
       s.net(egg(0.02, -0.1, 0, 0.2, 0.3, 0.24), [-0.3, -0.5, -0.35, 0.35, 0.3, 0.35], h, S.fur);
-      // a long coat: straight outside, and three tips of ink below
-      feather(s, [[-0.02, 0.04, -0.12], [-0.1, -0.72, -0.18], [-0.12, -1.5, -0.12]], 0.26, true, S.fur, S.fur, { flat: 0.3, tip: [0.62, S.mark], up: [-0.5, 0, 1] }); // prettier-ignore
-      feather(s, [[0.02, 0.06, 0.0], [0.08, -0.7, 0.0], [0.08, -1.62, 0.06]], 0.3, true, S.fur, S.fur, { flat: 0.3, tip: [0.62, S.mark], up: [0.2, 0, 1] }); // prettier-ignore
-      feather(s, [[0.0, 0.06, 0.1], [0.06, -0.6, 0.2], [0.02, -1.32, 0.28]], 0.25, true, S.fur, S.fur, { flat: 0.3, tip: [0.62, S.mark], up: [0.5, 0, 1] }); // prettier-ignore
+      // wings that hang as if they had never been in a hurry: three long feathers of ink, and over each a shorter one in blue
+      for (const [pts, r, up] of [
+        [[[-0.02, 0.04, -0.12], [-0.1, -0.72, -0.18], [-0.12, -1.5, -0.12]], 0.25, [-0.5, 0, 1]],
+        [[[0.02, 0.06, 0.0], [0.08, -0.7, 0.0], [0.08, -1.62, 0.06]], 0.28, [0.2, 0, 1]],
+        [[[0.0, 0.06, 0.1], [0.06, -0.6, 0.2], [0.02, -1.32, 0.28]], 0.24, [0.5, 0, 1]],
+      ]) {
+        feather(s, pts, r, true, S.mark, S.mark, { flat: 0.24, up });
+        feather(s, pts.map((p) => [p[0], 0.06 + (p[1] - 0.06) * 0.74, p[2]]), r * 1.12, true, S.fur, S.fur, { flat: 0.42, up });
+      }
     },
     leg(s, h) {
       s.net(bone([[0, 0.05, 0], [0, -0.3, 0.02]], [0.2, 0.08]), [-0.3, -0.45, -0.3, 0.3, 0.35, 0.3], h * 0.8, S.fur);
-      s.tube([[0, -0.26, 0.02], [0, -0.62, -0.05], [0, -0.7, -0.05], [0, -1.24, 0]], (t, i) => [0.06, 0.06, 0.085, 0.055][i], S.x1, 7);
-      for (const a of [-0.6, 0, 0.6, PI]) s.tube([[0, -1.2, 0], [sin(a) * 0.22, -1.25, cos(a) * 0.22], [sin(a) * 0.46, -1.27, cos(a) * 0.46]].map(([x, y, z]) => (a === PI ? [x, y, z * 0.6] : [x, y, z])), (t) => 0.095 - 0.04 * t, S.x1, 6); // prettier-ignore
+      s.tube([[0, -0.26, 0.02], [0, -0.62, -0.05], [0, -0.7, -0.05], [0, -1.28, 0]], (t, i) => [0.06, 0.06, 0.085, 0.055][i], S.x1, 7);
+      for (const a of [-0.6, 0, 0.6, PI]) s.tube([[0, -1.24, 0], [sin(a) * 0.22, -1.27, cos(a) * 0.22], [sin(a) * 0.46, -1.31, cos(a) * 0.46]].map(([x, y, z]) => (a === PI ? [x, y, z * 0.6] : [x, y, z])), (t) => 0.115 - 0.04 * t, S.x1, 6); // prettier-ignore
     },
     tail(s) {
-      // the tails of the coat
+      // short and dark at the end: with legs like these nobody steers with the tail
       for (const x of [-0.2, 0.2]) feather(s, [[x * 0.4, 0.2, 0.1], [x, -0.2, -0.24], [x * 1.2, -0.86, -0.42]], 0.22, true, S.fur, S.fur, { tip: [0.6, S.mark] }); // prettier-ignore
     },
     jaw: 0.3,
@@ -118,8 +122,8 @@ export const HERON = {
     },
   },
   own: {
-    // it has been standing here since five. One knee a little up, the head to one side: take your time
-    idle: { aLz: 0.1, aRz: 0.1, aLx: 0.08, aRx: 0.05, fLx: 0, fRx: 0, fRz: 0, tip: 0.16, turn: 0.22, twist: -0.08, nod: 0.04, roll: 0, legL: -0.5, legR: 0.03 }, // prettier-ignore
+    // it has been standing here since five, the head to one side: take your time
+    idle: { aLz: 0.1, aRz: 0.1, aLx: 0.08, aRx: 0.05, fLx: 0, fRx: 0, fRz: 0, tip: 0.16, turn: 0.22, twist: -0.08, nod: 0.04, roll: 0, legL: -0.08, legR: 0.0 }, // prettier-ignore
     happy: { aLz: 2.1, aRz: 2.1 },
     angry: { aLz: 0.5, aRz: 0.5, lean: 0.12 },
     attack: { aLz: 1.9, aRz: 1.9, aLx: 0, aRx: 0, lean: 0.4, nod: -0.3, twist: 0, turn: 0, up: 0.5, legL: -0.7, legR: -0.9 }, // prettier-ignore

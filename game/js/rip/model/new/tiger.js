@@ -1,12 +1,12 @@
-// The keeper's tiger, drawn again in the people's style. The largest laugh in Cincinnati. Big shape: a face as wide as a drum, and a grand collar
-// of pointed flags. Its stripes are painted with one big brush, few and fat, and on its forehead somebody wrote: king.
-import { T, melt, egg, twin, both, rod, poly, curve, smooth } from '../geo.js';
+// The keeper's tiger, drawn again in the people's style. The largest laugh in Cincinnati. Big shape: a face as wide as a drum, on a chest that is
+// nearly as wide. Its stripes are painted with one big brush, few and fat, and on its forehead somebody wrote: king.
+import { T, melt, egg, twin, both, curve, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
 import { shout } from '../limbs.js';
 import { upright } from '../boss-heads.js';
 import { inkEyes, brows, blush, blade, bone, cut } from '../ink.js';
-const { sin, abs, min, max, PI, hypot } = Math;
+const { abs, min, max, hypot } = Math;
 const skull = () => melt(0.24, egg(0, 0.12, -0.08, 1.0, 0.72, 0.7), twin(egg(0.58, -0.26, 0.02, 0.56, 0.44, 0.52))),
   chops = (up = 0) => melt(0.12, twin(egg(0.25, -0.24 + up, 0.6, 0.33, 0.22, 0.28)), egg(0, -0.5 + up, 0.52, 0.42, 0.24, 0.26));
 /** the whole face sits this much higher, so that no collar hides the laugh */
@@ -21,16 +21,8 @@ const LIGHT = [[-0.24, -0.16, 0.16], [-0.24, 0.26, 0.14], [0.02, 0.44, 0.12], [0
 const BROW = curve([[-1, -0.1], [-0.8, 0.9], [-0.1, 1], [0.7, 0.35], [1.15, -0.8], [0.4, -0.25], [-0.3, -0.35], [-0.8, -0.75]], 3);
 /** and the laugh: a half moon */
 const LAUGH = curve([[-1, 0.75], [-0.5, 0.5], [0, 0.42], [0.5, 0.5], [1, 0.75], [0.82, -0.3], [0, -1], [-0.82, -0.3]], 4);
-/** flags round a neck, one paint and the shade of it by turns */
-const flags = (s, n, y, r, w, L, tilt, a0 = 0, dip = 0) => {
-  for (let i = 0; i < n; i++) {
-    const a = a0 + (i / n) * PI * 2,
-      c = i % 2 ? S.cD : S.c;
-    s.push(T().turn('y', a).move(0, y - (i % 2 ? 0.02 : 0) - dip * (0.5 + 0.5 * Math.cos(a)), r).turn('x', tilt + dip * (1 + Math.cos(a))));
-    s.plate([[-w, 0.12], [w, 0.12], [w * 1.12, -L * 0.6], [0, -L], [-w * 1.12, -L * 0.6]].reverse(), { y0: -0.03, y1: 0.035, b: 0.015, top: c, side: c, edge: i % 2 ? S.c : S.cL }); // prettier-ignore
-    s.pop();
-  }
-};
+/** stripes round a limb: broad outside, and they run out before they are round it. at: how high, w: how broad */
+const licks = (at, w) => [S.mark, (x, y, z) => max(...at.map((v) => w * min(1, 0.36 + x * 2.6 - abs(z) * 0.4) - abs(y - v + 0.4 * x)))];
 export const TIGER = {
   head: {
     pupil: [0.5, 0.7, 1.9, 3],
@@ -72,11 +64,6 @@ export const TIGER = {
       });
       brows(s, f, [0.5, 0.68 + up, 0.58], [0.2, 0.085], -0.2, S.pupil, { out: BROW, rings: 2 });
       inkEyes(s, (x, y2, z2) => f(x, y2, z2) - 0.03, [0.43, 0.14 + up, 0.82], [0.25, 0.26], { lid: S.pale, n: bare ? 26 : 22 });
-      if (bare) return;
-      s.push(T().move(0, -0.7, 0));
-      s.lathe([[0.7, -0.15, S.cD], [0.95, -0.15, S.cD], [0.94, 0.0, S.cD], [0.7, 0.1, S.cD]], 20);
-      s.pop();
-      flags(s, 11, -0.6, 0.76, 0.24, 0.5, 0.1, 0, 0.12);
     },
   },
   seat: [0.054, 0.134, 0.32],
@@ -90,31 +77,24 @@ export const TIGER = {
     legAt: [0.29, 0.74, 0],
     tailAt: [0, 0.86, -0.34],
     body(s, h) {
-      const f = melt(0.36, egg(0, 1.44, 0, 0.74, 0.48, 0.48), egg(0, 0.94, 0, 0.46, 0.42, 0.42));
-      s.net(f, [-0.95, 0.4, -0.65, 0.95, 2.1, 0.65], h, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.38 - hypot(x * 1.0, (y - 1.2) * 0.62))]); // prettier-ignore
+      const f = melt(0.36, egg(0, 1.46, 0, 0.74, 0.5, 0.5), egg(0, 0.94, 0.02, 0.54, 0.46, 0.48));
+      s.net(f, [-0.95, 0.35, -0.7, 0.95, 2.15, 0.75], h, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.42 - hypot(x * (1 + 0.5 * max(0, y - 1.3)), (y - 1.24) * 0.56))]); // prettier-ignore
+      // from the flanks they all run in towards the belly, and down its back they go straight across
       s.both(() => {
-        for (const [y, a] of [[0.3, 0.2], [-0.18, -0.15]]) s.decal(f, { from: [0, 1.2, 0], way: [0.85, y, 0.35], size: [0.26, 0.11], spin: a, out: SWEEP, slot: S.mark, lift: 0.02, rings: 3 }); // prettier-ignore
+        for (const [y, a, w] of [[0.42, 0.3, 0.3], [0.04, 0.08, 0.3], [-0.42, -0.16, 0.24]]) s.decal(f, { from: [0, 1.22, 0], way: [0.95, y, 0.3], size: [w, 0.12], spin: a, out: SWEEP, slot: S.mark, lift: 0.02, rings: 3 }); // prettier-ignore
       });
-      // the grand collar
-      flags(s, 9, 1.98, 0.36, 0.25, 0.78, 0.86);
-      s.push(T().move(0, 1.98, 0));
-      s.lathe([[0.3, -0.05, S.cD], [0.48, -0.05, S.cD], [0.5, 0.06, S.cL], [0.42, 0.13, S.cL], [0.3, 0.13, S.cL]], 18);
-      s.pop();
-      s.push(T().move(0, 1.72, 0.66).turn('x', PI / 2 - 0.4));
-      s.lathe([[0, -0.05, S.x2], [0.17, -0.05, S.x2], [0.18, 0.02, S.x2], [0.15, 0.06, S.x3], [0.1, 0.06, S.x2], [0, 0.09, S.x2]], 14);
-      s.pop();
+      for (const [y, w] of [[1.72, 0.34], [1.4, 0.4], [1.08, 0.3]]) s.decal(f, { from: [0, y, 0], way: [0, 0, -1], size: [w, 0.1], out: BAR, slot: S.mark, lift: 0.02, rings: 2 }); // prettier-ignore
     },
-    arm(s, h) {
-      const f = bone([[0, 0, 0], [0.05, -0.2, 0], [0.04, -0.46, 0]], [0.26, 0.24, 0.17]);
-      s.net(f, [-0.4, -0.75, -0.4, 0.45, 0.35, 0.4], h * 0.9, S.fur, [S.mark, (x, y) => max(0.075 - 0.12 * max(0, -x) - abs(y + 0.08 + 0.3 * x), 0.07 - abs(y + 0.38 + 0.3 * x))]); // prettier-ignore
-    },
+    arm: (s, h) => s.net(bone([[0, 0, 0], [0.05, -0.2, 0], [0.04, -0.46, 0]], [0.26, 0.24, 0.17]), [-0.4, -0.75, -0.4, 0.45, 0.35, 0.4], h * 0.9, S.fur, licks([-0.02, -0.34], 0.12)), // prettier-ignore
     fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.38, 0.02]], [0.18, 0.21]), [-0.4, -0.7, -0.4, 0.4, 0.3, 0.4], h * 0.9, S.fur, [S.mark, (x, y) => 0.07 - abs(y + 0.18 + 0.2 * x)]); // prettier-ignore
-      s.net(melt(0.05, egg(0, -0.5, 0.03, 0.26, 0.22, 0.22), ...[-0.13, 0.13].map((x) => egg(x, -0.6, 0.08, 0.14, 0.14, 0.16)), egg(-0.2, -0.5, 0.18, 0.09, 0.12, 0.1)), [-0.45, -0.9, -0.35, 0.45, -0.2, 0.45], h * 0.8, S.pale); // prettier-ignore
+      s.net(bone([[0, 0, 0], [0, -0.38, 0.02]], [0.18, 0.21]), [-0.4, -0.7, -0.4, 0.4, 0.3, 0.4], h * 0.9, S.fur, licks([-0.2], 0.12));
+      // paws as orange as the rest of it, only the toes are dipped in cream
+      s.net(melt(0.05, egg(0, -0.5, 0.03, 0.26, 0.22, 0.22), ...[-0.13, 0.13].map((x) => egg(x, -0.6, 0.08, 0.14, 0.14, 0.16)), egg(-0.2, -0.5, 0.18, 0.09, 0.12, 0.1)), [-0.45, -0.9, -0.35, 0.45, -0.2, 0.45], h * 0.8, S.fur, [S.pale, (x, y) => -0.52 - y - 0.3 * abs(x)]); // prettier-ignore
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.08, -0.26, 0.04], [0.05, -0.54, -0.02]], [0.29, 0.22, 0.16]), [-0.45, -0.8, -0.4, 0.45, 0.35, 0.4], h * 0.9, S.fur, [S.mark, (x, y) => 0.075 - abs(y + 0.3 + 0.25 * x)]); // prettier-ignore
-      s.net(both(0.03, melt(0.08, egg(0.04, -0.58, 0.05, 0.25, 0.19, 0.28), egg(0.07, -0.61, 0.28, 0.31, 0.19, 0.26)), (x, y) => -0.74 - y), [-0.4, -0.84, -0.4, 0.55, -0.3, 0.7], h * 0.85, S.pale); // prettier-ignore
+      s.net(bone([[0, 0, 0], [0.08, -0.26, 0.04], [0.05, -0.54, -0.02]], [0.3, 0.23, 0.17]), [-0.45, -0.8, -0.4, 0.45, 0.35, 0.4], h * 0.9, S.fur, licks([-0.08, -0.36], 0.12)); // prettier-ignore
+      s.net(both(0.03, melt(0.08, egg(0.04, -0.58, 0.05, 0.25, 0.19, 0.28), egg(0.07, -0.61, 0.28, 0.31, 0.19, 0.26)), (x, y) => -0.72 - y), [-0.4, -0.84, -0.4, 0.55, -0.3, 0.7], h * 0.85, S.fur, [S.pale, (x, y, z) => z - 0.14 - 0.55 * abs(x - 0.07)]); // prettier-ignore
+      for (const x of [-0.04, 0.17]) s.tube([[x, -0.48, 0.47], [x, -0.57, 0.54], [x, -0.69, 0.535]], (t) => 0.028 * (1 - t * 0.5), S.mark, 5);
     },
     tail(s) {
       const p = smooth([[0, 0, 0.1], [0.3, -0.2, -0.3], [0.86, -0.14, -0.5], [1.14, 0.3, -0.48], [1.02, 0.8, -0.4], [1.2, 1.24, -0.36], [1.5, 1.34, -0.3]], 4); // prettier-ignore

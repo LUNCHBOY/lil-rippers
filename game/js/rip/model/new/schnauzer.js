@@ -1,11 +1,11 @@
-// The schnauzer, drawn again in the people's style. Somebody's grandfather, on his way to see who was at the door, in the jacket he has had since 1984.
+// The schnauzer, drawn again in the people's style. Somebody's grandfather, on his way to see who was at the door.
 // Big shape: a square head, brows like two gulls, a moustache like a third one, and a beard cut off straight. The brows say what it thinks.
-import { T, FLAG, melt, egg, both, slab, rod, poly, curve } from '../geo.js';
+import { T, FLAG, melt, egg, both, slab, rod, curve } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark } from '../face.js';
-import { shout } from '../limbs.js';
-import { inkEyes, blush, blade, bone, cloth } from '../ink.js';
-const { abs, hypot, PI } = Math;
+import { shout, ring } from '../limbs.js';
+import { inkEyes, blush, blade, bone } from '../ink.js';
+const { abs, hypot, max, atan2 } = Math;
 const skull = () => melt(0.2, slab(0, 0.13, -0.06, 0.74, 0.64, 0.68, 0.46), slab(0, -0.24, 0.6, 0.34, 0.24, 0.44, 0.2)),
   beard = () => melt(0.1, egg(0, -0.5, 0.7, 0.44, 0.3, 0.32), egg(0, -0.3, 0.9, 0.3, 0.2, 0.2));
 /** what is drawn in here goes up and down with the mood, and its end at the nose more than the other: as brows() does it, for hair that stands off */
@@ -19,6 +19,8 @@ const acts = (s, draw) => {
     t[5] = [0, 1, 2].map((i) => [((abs(t[i][0]) / k - 0.55) / 0.5) * 1.5, 0]);
   }
 };
+/** pale from here down, like long hair that was never cut: the border runs up to a point. at: where on the limb that is, 0 in front, plus outside */
+const combed = (y0, tall, at) => (x, y, z) => y0 - y + tall * max(0, 1 - abs(atan2(x, z) - at) / 1.3);
 export const SCHNAUZER = {
   head: {
     pupil: [0.52, 0.7, 2, 3],
@@ -53,17 +55,12 @@ export const SCHNAUZER = {
         mark(s, beard(), [0, -0.47, 0.96], [0.12, 0.06], 0, S.x2, { out: open, lift: 0.066, from: [0, -0.1, 0.2] });
       });
       inkEyes(s, f, [0.36, 0.25, 0.82], [0.215, 0.24], { n: bare ? 26 : 22 });
-      // the collar of the jacket, zipped up
-      if (bare) return;
-      s.push(T().move(0, -0.66, 0));
-      s.lathe([[0.8, -0.2, S.c], [0.94, -0.18, S.c], [0.97, 0.0, S.c], [0.96, 0.08, S.cream], [0.93, 0.17, S.c], [0.8, 0.22, S.c], [0.7, 0.1, S.cD]], 20);
-      s.pop();
     },
   },
   seat: [0.056, 0.132, 0.34],
   hat: [0, 0.82, -0.1, 0.86, 0.06, 0],
   coat: ['#a5a3bd', '#fff1d6', '#4f4a6e', '#ff6f7d', '#ffffff', '#2a1838', '#2f2744', '#ff6f7d', '#dccbbd'],
-  factory: { a: '#f2552c', b: '#fff1d6', c: '#1f8f7a' },
+  factory: { a: '#f2552c', b: '#fff1d6', c: '#3f4bd1' },
   body: {
     size: 0.082,
     head: [0, 2.5, 0.16],
@@ -72,24 +69,21 @@ export const SCHNAUZER = {
     legAt: [0.24, 0.68, 0],
     tailAt: [0, 0.98, -0.4],
     body(s, h) {
-      s.net(melt(0.2, egg(0, 0.86, 0, 0.42, 0.34, 0.38), rod([0, 1.6, 0], [0, 2.1, 0.06], 0.22, 0.2)), [-0.6, 0.4, -0.55, 0.6, 2.4, 0.55], h * 1.1, S.fur); // prettier-ignore
-      // shut to the chin. There is a stomach in it that was not there in 1984
-      const f = melt(0.3, egg(0, 1.14, 0.06, 0.6, 0.44, 0.54), egg(0, 1.62, 0, 0.5, 0.4, 0.4));
-      s.net(both(0.05, f, (x, y) => 0.88 - y), [-0.8, 0.7, -0.7, 0.8, 2.15, 0.8], h, S.c, [S.cream, (x, y, z) => (z < 0 ? -1 : 0.035 - abs(x))]); // prettier-ignore
-      s.lathe([[0.4, 0.78, S.cD], [0.52, 0.78, S.cD], [0.56, 0.86, S.cD], [0.54, 0.95, S.cD], [0.44, 0.96, S.cD]], 18);
-      cloth(s, [[1.86, 0.44, 0.38, 0.1, S.c], [2.04, 0.42, 0.38, 0.12, S.cream], [2.1, 0.42, 0.38, 0.14, S.c], [2.24, 0.43, 0.4, 0.2, S.c]], 14, 0.06, S.cD); // prettier-ignore
+      // a barrel on two legs, all grey, with the dark saddle down its back. There is a stomach in it that was not there in 1984
+      const f = melt(0.3, egg(0, 1.04, 0.07, 0.62, 0.52, 0.56), egg(0, 1.56, 0.02, 0.52, 0.42, 0.44), rod([0, 1.7, 0], [0, 2.1, 0.06], 0.36, 0.3));
+      s.net(f, [-0.85, 0.4, -0.7, 0.85, 2.45, 0.8], h * 0.95, S.fur, [S.mark, (x, y, z) => -0.2 - z - 0.1 * abs(x)]);
+      s.push(T().move(0, 1.9, 0.04).turn('x', 0.12));
+      ring(s, 0, 0.45, 0.09, S.c, S.cL, S.cD);
+      s.pop();
     },
-    // three stripes would be somebody else's. This one has one
-    arm(s, h) {
-      s.net(bone([[0, 0, 0], [0.03, -0.44, 0]], [0.21, 0.17]), [-0.35, -0.7, -0.35, 0.35, 0.3, 0.35], h * 0.9, S.c, [S.cream, (x, y, z) => (x < 0 ? -1 : 0.05 - abs(z))]); // prettier-ignore
-    },
+    arm: (s, h) => s.net(bone([[0, 0, 0], [0.03, -0.44, 0]], [0.22, 0.16]), [-0.35, -0.75, -0.35, 0.4, 0.35, 0.35], h * 0.9, S.fur),
     fore(s, h) {
-      s.net(both(0.03, bone([[0, 0, 0], [0, -0.36, 0.02]], [0.17, 0.18]), (x, y) => -0.32 - y), [-0.35, -0.5, -0.35, 0.35, 0.25, 0.35], h * 0.9, S.c, [S.cream, (x, y, z) => (x < 0 ? -1 : 0.05 - abs(z))]); // prettier-ignore
-      s.net(melt(0.06, egg(0, -0.46, 0.04, 0.21, 0.19, 0.2), egg(-0.12, -0.44, 0.18, 0.09, 0.12, 0.1)), [-0.35, -0.75, -0.3, 0.35, -0.2, 0.4], h * 0.8, S.pale); // prettier-ignore
+      const f = melt(0.08, bone([[0, 0, 0], [0, -0.32, 0.02]], [0.16, 0.18]), egg(0, -0.45, 0.04, 0.24, 0.21, 0.23), egg(-0.13, -0.42, 0.2, 0.09, 0.12, 0.1));
+      s.net(f, [-0.4, -0.8, -0.35, 0.4, 0.25, 0.45], h * 0.8, S.fur, [S.pale, combed(-0.26, 0.24, 1.2)]);
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.04, -0.3, 0.02]], [0.23, 0.17]), [-0.35, -0.55, -0.35, 0.35, 0.3, 0.35], h, S.fur);
-      s.net(both(0.03, melt(0.08, rod([0.03, -0.3, 0.0], [0.04, -0.54, 0.02], 0.19, 0.25), egg(0.05, -0.56, 0.24, 0.28, 0.18, 0.26)), (x, y) => -0.68 - y), [-0.4, -0.78, -0.4, 0.5, -0.05, 0.65], h * 0.9, S.pale); // prettier-ignore
+      const f = melt(0.09, bone([[0, 0, 0], [0.04, -0.34, 0.02]], [0.27, 0.19]), rod([0.03, -0.34, 0.0], [0.04, -0.54, 0.02], 0.19, 0.25), egg(0.05, -0.56, 0.24, 0.28, 0.18, 0.26));
+      s.net(both(0.03, f, (x, y) => -0.68 - y), [-0.45, -0.78, -0.45, 0.5, 0.4, 0.65], h * 0.95, S.fur, [S.pale, combed(-0.36, 0.32, 0.7)]);
     },
     tail: (s) => blade(s, [[0, -0.1, 0.14], [0, 0.1, -0.14], [0.02, 0.44, -0.24], [0.06, 0.74, -0.16]], 0.15, S.mark, 0.9),
     mouthAt: [0, -0.5, 0.98],
@@ -99,7 +93,7 @@ export const SCHNAUZER = {
   },
   own: {
     // stomach out, both hands behind the back: what was that?
-    idle: { roll: 0.02, lean: -0.12, nod: 0.05, tip: 0.11, turn: 0.16, aLz: 0.42, aLx: 0.75, fLz: -1.1, fLx: 0.15, aRz: 0.42, aRx: 0.75, fRz: -1.1, fRx: 0.15, legL: -0.06, legR: 0.1 }, // prettier-ignore
+    idle: { roll: 0.02, lean: -0.12, nod: 0.05, tip: 0.11, turn: 0.16, aLz: 0.42, aLx: 0.75, fLz: -1.1, fLx: 0.15, aRz: 0.42, aRx: 0.75, fRz: -1.1, fRx: 0.15, legL: -0.06, legR: 0.02 }, // prettier-ignore
     happy: { aLz: 1.6, aRz: 1.6, fLz: 1.0, fRz: 1.0, tail: 0.5 },
     attack: { aRx: -1.7, aLx: -1.5, aRz: 0.35, aLz: 0.35, lean: 0.36, nod: -0.34, twist: 0, turn: 0, ahead: 0.42 },
   },

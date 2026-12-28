@@ -1,11 +1,11 @@
-// The garibaldi, drawn again in the people's style. The first one in the water and the last one out, sun cream on its nose, its wetsuit rolled
-// down to the hips. Big shape: a quiff like a breaking wave, and fins so long that it wears them as a cape.
-import { T, melt, egg, both, curve, cross, unit, dot, circle } from '../geo.js';
+// The garibaldi, drawn again in the people's style. The first one in the water and the last one out, sun cream on its nose. A fish from
+// top to toe. Big shape: a quiff like a breaking wave, and a forked tail with the same blue edge.
+import { melt, egg, both, curve, cross, unit, dot, circle } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, scarf, bone } from '../ink.js';
-const { hypot, min } = Math;
+import { inkEyes, brows, blush, blade, bone } from '../ink.js';
+const { hypot, sin, cos, min } = Math;
 /** a fin, folded like paper: through rays of points, each from its root to its tip, all equally many. The fields between them are a and b in turn, the
  *  outer edge is a band of its own (rim) and hangs through between two rays (web: how far, 1 = straight). d: how thick, pleat: how deep the folds */
 export const pleat = (s, rays, { a, b = a, rim = a, web = 0.88, d = 0.018, pleat: deep = 0.03, band = 1 } = {}) => {
@@ -98,7 +98,7 @@ export const GARIBALDI = {
           ray([0.64, -0.28, 0.14], [1.1, -0.18 + up, 0.32], [1.5, -0.48 + up, 0.5], 3, 0.82),
         ], { a: S.fur, b: S.mark, rim: S.x1, web: 0.8, d: 0.03, pleat: 0.05 }); // prettier-ignore
       });
-      scarf(s, [0, -0.7, 0], [0.82, 0.8], 0.17, 0.03, S.b, S.bD);
+      s.net(egg(0, -0.96, -0.04, 0.94, 0.4, 0.88), BOX(1.05, -1.2, -0.45, -1, 0.95), h * 1.2, S.fur, [S.pale, (x, y, z) => min(z * 2, 0.36 - Math.abs(x))]);
     },
   },
   seat: [0.053, 0.131, 0.36],
@@ -108,21 +108,14 @@ export const GARIBALDI = {
     head: [0, 2.6, 0.08],
     armAt: [0.42, 1.82, 0.02],
     foreAt: [0.03, -0.44, 0],
-    legAt: [0.21, 1.05, 0],
-    tailAt: [0, 1.86, -0.26],
+    legAt: [0.25, 0.86, 0],
+    tailAt: [0, 1.06, -0.24],
     body(s, h) {
-      const f = melt(0.2, egg(0, 1.66, 0, 0.46, 0.44, 0.34), egg(0, 1.14, 0, 0.36, 0.34, 0.31));
-      s.net(f, [-0.65, 0.7, -0.5, 0.65, 2.2, 0.55], h * 0.85, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.27 - hypot(x * 0.9, (y - 1.62) * 0.6))]); // prettier-ignore
-      // the wetsuit, rolled down: from the hips it belongs to the sea, above to the sun
-      const suit = (x, y, z) => f(x, min(y, 1.2), z) - 0.05;
-      s.net(both(0.03, suit, (x, y) => y - 1.26), [-0.6, 0.65, -0.55, 0.6, 1.36, 0.55], h * 0.85, S.b);
-      scarf(s, [0, 1.3, 0], [0.4, 0.35], 0.1, 0.07, S.bL, S.bD);
-      // its sleeves, tied in front
-      s.push(T().move(0.05, 1.22, 0.4));
-      s.ball(0.12, 0.1, 0.09, S.bD, 10, 6);
-      s.pop();
-      blade(s, [[0.05, 1.24, 0.4], [0.24, 1.08, 0.48], [0.28, 0.74, 0.46]], 0.12, S.b, 0.35, [0, 0, 1]);
-      blade(s, [[0.05, 1.24, 0.4], [-0.1, 1.04, 0.5], [-0.24, 0.84, 0.46]], 0.11, S.bL, 0.35, [0, 0, 1]);
+      // a round fish that has got up: one belly from the chin to the legs
+      const f = melt(0.26, egg(0, 1.24, 0, 0.54, 0.52, 0.45), egg(0, 1.8, 0, 0.42, 0.42, 0.34));
+      s.net(f, [-0.7, 0.55, -0.6, 0.7, 2.3, 0.6], h * 0.9, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.38 - hypot(x * 0.95, (y - 1.42) * 0.5))]); // prettier-ignore
+      // the quiff goes on down its back
+      pleat(s, [[2.06, -0.24, 0.34], [1.86, -0.28, 0.46], [1.62, -0.32, 0.52], [1.38, -0.38, 0.46], [1.16, -0.38, 0.3]].map(([y, z, L]) => ray([0, y, z], [0, y + 0.02, z - L * 0.6], [0, y - 0.16, z - L])), { a: S.fur, b: S.mark, rim: S.x1, web: 0.8, d: 0.03, pleat: 0.03 }); // prettier-ignore
     },
     arm: (s, h) => s.net(bone([[0, 0, 0], [0.03, -0.44, 0]], [0.17, 0.11]), [-0.3, -0.65, -0.3, 0.3, 0.27, 0.3], h * 0.75, S.fur), // prettier-ignore
     fore(s, h) {
@@ -138,25 +131,17 @@ export const GARIBALDI = {
       ], { a: S.fur, b: S.mark, rim: S.x1, web: 0.8 }); // prettier-ignore
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.03, -0.36, 0.04], [0.02, -0.7, -0.03]], [0.24, 0.17, 0.14]), [-0.35, -0.9, -0.35, 0.35, 0.3, 0.35], h * 0.85, S.b);
-      s.tube([[0.02, -0.66, -0.03], [0.02, -0.78, -0.03]], 0.175, S.c, 12);
-      s.tube([[0.02, -0.74, -0.03], [0.02, -0.92, 0.0]], 0.1, S.fur, 8);
-      // swim fins, grown on
-      s.push(T().move(0.04, -0.97, -0.02).turn('y', 0.16).scale(1.25));
-      s.push(T().move(0, 0.06, 0.1));
-      s.ball(0.17, 0.13, 0.25, S.fur, 14, 8);
-      s.pop();
-      for (const [x, z, r] of [[-0.24, 0.5, 0.11], [0.24, 0.5, 0.11], [0, 0.64, 0.13]]) blade(s, [[x * 0.3, 0.07, 0.12], [x * 0.75, 0.08, z * 0.7], [x * 1.25, 0.03, z]], r, S.x1, 0.75, [0, 1, 0], false); // prettier-ignore
-      s.pop();
+      s.net(melt(0.08, bone([[0, 0, 0], [0.02, -0.34, 0.03], [0.02, -0.72, 0]], [0.25, 0.16, 0.1]), both(0.03, egg(0.03, -0.72, 0.1, 0.17, 0.18, 0.26), (x, y) => -0.85 - y)), [-0.4, -0.95, -0.35, 0.4, 0.35, 0.45], h * 0.8, S.fur); // prettier-ignore
+      // its feet are fins, spread out in front, their tips turned up a little
+      pleat(s, [-0.7, -0.34, 0.02, 0.38, 0.74].map((a, i) => ray([0.03 + sin(a) * 0.12, -0.52, 0.06], [0.03 + sin(a) * 0.36, -0.62, 0.1 + cos(a) * 0.32], [0.03 + sin(a) * 0.76, -0.68, 0.1 + cos(a) * (i % 2 ? 0.62 : 0.7)], 3, 0.74)), { a: S.fur, b: S.mark, rim: S.x1, web: 0.8, d: 0.05, pleat: 0.03 }); // prettier-ignore
     },
     tail(s) {
-      // the cape: nine rays from the shoulders to the ground
-      const n = 9;
-      pleat(s, Array.from({ length: n }, (_, i) => {
-        const t = (i / (n - 1)) * 2 - 1,
-          long = 1.62 - 0.3 * (1 - Math.abs(t)) ** 0.8 + (i % 2 ? 0 : 0.06);
-        return ray([t * 0.3, 0.06 - 0.05 * t * t, 0.02], [t * 0.86, -0.7, -0.34], [t * 1.4 + 0.1, -long, -0.36 - 0.2 * (1 - t * t)], 5, 0.86);
-      }), { a: S.fur, b: S.mark, rim: S.x1, web: 0.7, d: 0.025, pleat: 0.07 }); // prettier-ignore
+      // a strong root, and a fork of two points
+      s.tube([[0, 0.08, 0.2], [0.2, -0.12, -0.14], [0.52, -0.22, -0.36], [0.86, -0.1, -0.46]], (t) => 0.3 - 0.17 * t, S.fur, 9); // prettier-ignore
+      pleat(s, [[1.2, 1.1], [0.88, 0.98], [0.54, 0.74], [0.2, 0.58], [-0.14, 0.66], [-0.46, 0.8], [-0.74, 0.86]].map(([a, L]) => {
+        const at = (r, z) => [0.78 + cos(a) * r, -0.1 + sin(a) * r, z];
+        return ray(at(0.1, -0.46), at(L * 0.6, -0.5), at(L, -0.44), 4, 0.84);
+      }), { a: S.fur, b: S.mark, rim: S.x1, web: 0.78, d: 0.03, pleat: 0.05 }); // prettier-ignore
     },
     mouthAt: [0, -0.47, 0.74],
     mouth(s) {
@@ -165,9 +150,9 @@ export const GARIBALDI = {
   },
   own: {
     // chest out, chin up, one hand on its hip and with the other it shows you all of the bay
-    idle: { roll: 0.08, lean: -0.05, tip: -0.12, twist: -0.16, turn: 0.24, nod: -0.08, aLz: 1.15, aLx: -0.2, fLz: 0.35, fLx: -0.3, aRz: 0.95, aRx: 0.15, fRz: -1.65, fRx: -0.3, legL: -0.2, legR: 0.1 }, // prettier-ignore
+    idle: { roll: 0.065, lean: -0.05, tip: -0.12, twist: -0.16, turn: 0.24, nod: -0.08, aLz: 1.15, aLx: -0.2, fLz: 0.35, fLx: -0.3, aRz: 0.95, aRx: 0.15, fRz: -1.65, fRx: -0.3, legL: -0.05, legR: -0.02 }, // prettier-ignore
     happy: { aLz: 2.0, aRz: 2.0, fLz: 0.4, fRz: 0.4, up: 0.1 },
     angry: { aLz: 0.8, aRz: 0.8, fLz: -1.3, fRz: -1.3, lean: 0.1 },
-    attack: { aLz: 1.6, aRz: 1.6, aLx: 0.5, aRx: 0.5, lean: 0.36, nod: -0.28, up: 0.3, twist: 0, turn: 0, legL: 0.6, legR: 0.2, tail: -0.9 }, // prettier-ignore
+    attack: { aLz: 1.6, aRz: 1.6, aLx: 0.5, aRx: 0.5, lean: 0.36, nod: -0.28, up: 0.3, twist: 0, turn: 0, legL: 0.6, legR: 0.2, tail: -0.4 }, // prettier-ignore
   },
 };

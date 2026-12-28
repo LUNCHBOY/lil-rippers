@@ -1,27 +1,17 @@
-// The shepherd dog of Anatolia, drawn again in the people's style. As large as a hill, and lambs sleep on it. Big shape: the hill: one coat from the
-// shoulders to the ground, torn into locks at the hem, and a square dark face on top. Somebody with clay on the hand has patted it on the head.
-import { T, melt, egg, twin, both, rod, curve, slab, smooth } from '../geo.js';
+// The shepherd dog of Anatolia, drawn again in the people's style. As large as a hill, and lambs sleep on it. Big shape: the hill: a deep chest
+// on four short pillars, a mane at the shoulders, and a square dark face on top. Somebody with clay on the hand has patted it on the head.
+import { T, melt, egg, twin, both, rod, curve, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
-import { shout } from '../limbs.js';
+import { shout, toes } from '../limbs.js';
 import { hand } from '../boss-heads.js';
-import { BOSS_DANCE } from '../boss-dances.js';
 import { inkEyes, brows, blush, blade, bone } from '../ink.js';
-const { sin, cos, abs, min, max, PI, hypot } = Math;
+const { sin, min, PI, hypot, abs } = Math;
 const skull = () => melt(0.24, egg(0, 0.18, -0.08, 0.94, 0.72, 0.74), twin(egg(0.46, -0.24, -0.02, 0.56, 0.46, 0.54)), rod([0, 0, 0.4], [0, -0.16, 0.8], 0.42, 0.38)), // prettier-ignore
   /** a muzzle like a loaf, with lips that hang */
   chops = () => melt(0.1, twin(rod([0.2, -0.16, 0.96], [0.36, -0.42, 0.84], 0.27, 0.25)), egg(0, -0.1, 1.0, 0.3, 0.2, 0.26), egg(0, -0.52, 0.76, 0.28, 0.16, 0.28)); // prettier-ignore
 /** soft, short and high: it is glad about everybody */
 const SOFT = curve([[-1, 0.1], [-0.7, 0.95], [0.1, 0.9], [0.9, 0.0], [0.95, -0.7], [0.2, -0.45], [-0.6, -0.6]], 3);
-/** locks round a coat, tips down */
-const locks = (s, n, y, [rx, rz], out, L, r, c, a0 = 0, fine = true) => {
-  for (let i = 0; i < n; i++) {
-    const a = a0 + (i / n) * PI * 2,
-      k = i % 3 === 1 ? 1.12 : i % 3 === 2 ? 0.9 : 1,
-      at = (q, dy, side = 0) => [sin(a + side) * (rx + q), y + dy, cos(a + side) * (rz + q)];
-    blade(s, [at(-0.08, 0.1), at(out * 0.7, -L * 0.45 * k), at(out, -L * k, 0.07)], r, c, 0.45, [sin(a), 0.2, cos(a)], fine);
-  }
-};
 export const KANGAL = {
   head: {
     pupil: [0.49, 0.72, 1.9, 3],
@@ -51,7 +41,7 @@ export const KANGAL = {
       // somebody at the wheel has said well done
       hand(s, f, [e * 0.03, 0.88, 0.55], e * 0.2, 0.85);
       if (bare) return;
-      ruff(s, -0.62, 0.86, 1);
+      ruff(s, -0.62, 0.86, true);
       // the tail, rolled up as it should be
       s.push(T().scale(-e, 1, 1));
       s.tube(smooth([[0.3, -0.4, -0.72], [1.0, -0.2, -0.98], [1.66, 0.26, -0.92], [1.91, 0.9, -0.8], [1.72, 1.36, -0.7], [1.38, 1.26, -0.64], [1.4, 0.94, -0.62]], 3), (t) => 0.13 + 0.17 * sin(PI * min(1, t * 0.95 + 0.05)), (i, j) => (i + (j % 2) > 14 ? S.mark : S.pale), 8); // prettier-ignore
@@ -64,31 +54,31 @@ export const KANGAL = {
   body: {
     size: 0.088,
     head: [0, 2.44, 0.26],
-    armAt: [0.8, 1.6, 0.14],
+    armAt: [0.7, 1.52, 0.12],
     foreAt: [0.02, -0.44, 0],
-    legAt: [0.36, 0.5, 0.04],
-    tailAt: [0, 1.0, -0.66],
+    legAt: [0.37, 0.66, 0.02],
+    tailAt: [0, 0.98, -0.5],
     body(s, h) {
-      // the hill
-      const f = melt(0.3, egg(0, 1.5, 0, 0.86, 0.5, 0.56), egg(0, 0.86, 0, 0.98, 0.6, 0.72));
-      s.net(both(0.08, f, (x, y) => 0.42 - y), [-1.15, 0.2, -0.95, 1.15, 2.15, 0.95], h * 1.45, S.fur);
-      locks(s, 11, 0.72, [0.9, 0.66], 0.16, 0.5, 0.3, S.fur, 0.2);
-      // over the shoulders a second coat, as light as a sheep: a shepherd's cape
-      s.net(both(0.06, melt(0.3, egg(0, 1.56, 0.0, 0.94, 0.52, 0.62), egg(0, 1.2, 0, 0.9, 0.5, 0.66)), (x, y) => 1.34 - y), [-1.1, 1.1, -0.9, 1.1, 2.15, 0.9], h * 1.35, S.pale); // prettier-ignore
-      locks(s, 9, 1.42, [0.86, 0.6], 0.16, 0.52, 0.36, S.pale, 0.0, false);
-      ruff(s, 1.8, 0.62, 0);
+      // the hill, brushed smooth
+      const f = melt(0.32, egg(0, 1.5, 0.05, 0.74, 0.6, 0.62), egg(0, 0.94, 0, 0.7, 0.54, 0.56));
+      s.net(f, [-1, 0.25, -0.8, 1, 2.25, 0.85], h * 1.2, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.5 - hypot(x * 0.95, (y - 1.12) * 0.66))]); // prettier-ignore
+      // a strong mane, only where the neck meets the shoulders
+      s.both(() => {
+        blade(s, [[0.5, 1.7, 0.02], [0.86, 1.62, 0.04], [1.07, 1.24, 0.08]], 0.27, S.fur, 0.6, [0, 0.4, 1]);
+        blade(s, [[0.34, 1.76, -0.3], [0.7, 1.62, -0.44], [0.9, 1.18, -0.44]], 0.28, S.fur, 0.6, [0, 0.4, 1], false);
+      });
+      blade(s, [[0, 1.78, -0.36], [0, 1.6, -0.6], [0, 1.18, -0.74]], 0.34, S.fur, 0.6, [0, 0.4, 1], false);
+      s.push(T().scale(1.08, 1, 1));
+      ruff(s, 1.82, 0.63);
+      s.pop();
     },
-    // the cape goes over the shoulders too
-    arm(s, h) {
-      s.net(bone([[0, 0, 0], [0.04, -0.22, 0], [0.02, -0.48, 0]], [0.28, 0.27, 0.2]), [-0.4, -0.8, -0.4, 0.45, 0.35, 0.4], h * 0.95, S.fur, [S.pale, (x, y) => y + 0.16]); // prettier-ignore
-      for (const a of [0.1, 1.3, 2.5]) blade(s, [[sin(a) * 0.2, 0.06, cos(a) * 0.2], [sin(a) * 0.3, -0.16, cos(a) * 0.3], [sin(a) * 0.33, -0.44, cos(a) * 0.33]], 0.21, S.pale, 0.35, [sin(a), 0, cos(a)], false); // prettier-ignore
-    },
+    arm: (s, h) => s.net(bone([[-0.04, 0.02, 0], [0.04, -0.22, 0], [0.02, -0.48, 0]], [0.29, 0.26, 0.19]), [-0.45, -0.8, -0.4, 0.45, 0.4, 0.4], h * 0.95, S.fur), // prettier-ignore
     fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.34, 0.02]], [0.2, 0.23]), [-0.4, -0.7, -0.4, 0.4, 0.3, 0.4], h * 0.95, S.fur); // prettier-ignore
-      s.net(melt(0.05, egg(0, -0.44, 0.03, 0.28, 0.22, 0.24), ...[-0.14, 0.14].map((x) => egg(x, -0.54, 0.1, 0.15, 0.14, 0.17))), [-0.45, -0.85, -0.35, 0.45, -0.15, 0.45], h * 0.85, S.pale); // prettier-ignore
+      s.net(melt(0.05, bone([[0, 0, 0], [0, -0.34, 0.02]], [0.195, 0.22]), egg(0, -0.44, 0.03, 0.27, 0.22, 0.24), ...[-0.15, 0, 0.15].map((x) => egg(x, -0.57, 0.1, 0.1, 0.13, 0.15))), [-0.45, -0.85, -0.4, 0.45, 0.3, 0.45], h * 0.9, S.fur, [S.pale, (x, y, z) => -0.44 - y + 0.8 * z - 0.5 * abs(x)]); // prettier-ignore
     },
     leg(s, h) {
-      s.net(both(0.03, melt(0.1, rod([0, 0, 0], [0.02, -0.3, 0], 0.28, 0.25), egg(0.04, -0.38, 0.26, 0.34, 0.2, 0.3)), (x, y) => -0.5 - y), [-0.45, -0.6, -0.45, 0.55, 0.35, 0.7], h, S.pale); // prettier-ignore
+      s.net(both(0.03, melt(0.1, rod([0, 0, 0], [0.02, -0.5, 0], 0.32, 0.24), egg(0.04, -0.47, 0.22, 0.33, 0.27, 0.32)), (x, y) => -0.66 - y), [-0.45, -0.76, -0.45, 0.5, 0.4, 0.7], h, S.fur, [S.pale, (x, y, z) => z - 0.16 - 0.6 * (y + 0.5) - 0.5 * abs(x - 0.04)]); // prettier-ignore
+      toes(s, 0.04, -0.45, 0.505, 1.5);
     },
     tail(s) {
       s.tube(smooth([[0, -0.1, 0.2], [0.1, 0.0, -0.2], [0.5, 0.36, -0.5], [0.98, 0.86, -0.5], [1.1, 1.36, -0.4], [0.78, 1.62, -0.34], [0.5, 1.36, -0.3], [0.66, 1.1, -0.28]], 4), (t) => 0.14 + 0.18 * sin(PI * min(1, t * 0.95 + 0.05)), (i, j) => (i + (j % 2) > 21 ? S.mark : S.pale), 10); // prettier-ignore
@@ -104,26 +94,20 @@ export const KANGAL = {
     happy: { aLz: 1.3, aRz: 1.3 },
     attack: { aRx: -1.6, aRz: 0.5, aLx: -1.0, aLz: 0.6, lean: 0.38, nod: -0.32, ahead: 0.35 },
   },
-  // the old dance. Only the back is thicker now, with all that coat, so it lies a little higher
-  dance(b, p, o) {
-    BOSS_DANCE.kangal(b, p, o);
-    if (o.flip) o.up -= o.flip * 0.24;
-  },
 };
-/** the collar it has on at work: iron once, because of the wolves. Now it is cloth with big blunt buttons, because of the sheep, and a bell */
+/** the collar it has on at work. Iron, because of the wolves, and blunt, because of the sheep */
 function ruff(s, y, r, toy) {
-  s.push(T().move(0, y, 0.04).turn('x', 0.12));
-  // in the toy its cloth is always green, or the ring swallows it and the buttons hang in the air
-  if (toy) s.lathe([[r - 0.12, -0.16, S.cD], [r + 0.08, -0.16, S.cD], [r + 0.15, -0.06, S.x3], [r + 0.14, 0.14, S.x3], [r + 0.02, 0.22, S.x3], [r - 0.14, 0.2, S.x3]], 20); // prettier-ignore
-  else s.lathe([[r - 0.12, -0.16, S.cD], [r + 0.08, -0.16, S.cD], [r + 0.13, -0.06, S.c], [r + 0.12, 0.12, S.cL], [r + 0.04, 0.18, S.c], [r - 0.12, 0.18, S.c]], 22); // prettier-ignore
+  s.push(T().move(0, y, 0.05).turn('x', toy ? 0.12 : 0.3));
+  s.lathe([[r - 0.12, -0.14, S.bD], [r + 0.06, -0.14, S.aD], [r + 0.11, -0.08, S.a], [r + 0.1, 0.09, S.aL], [r + 0.04, 0.14, S.a], [r - 0.12, 0.14, S.a]], 22); // prettier-ignore
   for (let i = -3; i <= 3; i++)
     if (i) {
       s.push(T().turn('y', i * 0.5).move(0, 0, r + 0.1).turn('x', PI / 2)); // prettier-ignore
       s.lathe([[0.11, 0, S.cream], [0.09, 0.1, S.cream], [0.05, 0.15, S.cream], [0, 0.16, S.cream]], 8);
       s.pop();
     }
-  s.push(T().turn('y', toy ? 0.42 : -0.12).move(0, -0.12, r + (toy ? 0.12 : 0.2)));
-  s.lathe([[0, -0.2, S.mark], [0.17, -0.2, S.gold], [0.15, -0.08, S.gold], [0.1, 0.08, S.gold], [0, 0.12, S.gold]], 12);
+  // and the tag, round and green
+  s.push(T().turn('y', toy ? 0.42 : 0).move(0, -0.1, r + (toy ? 0.14 : 0.18)));
+  s.ball(0.13, 0.13, 0.1, S.x3, 14, 8);
   s.pop();
   s.pop();
 }
