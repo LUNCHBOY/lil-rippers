@@ -145,6 +145,12 @@ export const SIGNS = {
   mind: { w: 0.66, h: 0.2, k: 240, draw(x, W, H) {
     word(x, 'Stay on the trail', W / 2, H * 0.52, H * 0.44, INK, { max: W * 0.92 });
   } },
+  nest: { w: 0.62, h: 0.42, k: 240, draw(x, W, H) {
+    fill(x, W, H, CREAM);
+    word(x, 'Quiet, please', W / 2, H * 0.26, H * 0.24, TEAL, { max: W * 0.88 });
+    word(x, 'Three eggs live here', W / 2, H * 0.52, H * 0.14, INK, { max: W * 0.88 });
+    for (let i = 0; i < 3; i++) oval(x, W * (0.4 + i * 0.1), H * 0.79, H * 0.07, H * 0.095, BUTTER);
+  } },
   coast: { w: 1.15, h: 1.1, k: 240, draw(x, W, H) {
     plate(x, W, H, CREAM, 0.05, TEAL);
     word(x, 'Pacific Coast Hwy', W / 2, H * 0.14, H * 0.15, TEAL, { max: W * 0.8 });

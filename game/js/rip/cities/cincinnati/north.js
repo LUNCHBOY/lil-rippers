@@ -206,6 +206,7 @@ function round(o) {
   });
   for (const s of [-1, 1]) {
     bed(o, s * 9.9, -39.6, 1.05, 1.9, 4 + s);
+    bed(o, s * 9.9, -44.9, 1.05, 1.9, 7 + s);
     lampPost(o, s * 9.9, -37.1, { c: '#235550', h: 3.5, arms: 3 });
     bench(o, s * 5.6, -49.3, 0);
   }
@@ -501,7 +502,7 @@ function food(o) {
   // what lies behind it is hedge
   hedge(o, [[21.7, -50.2], [21.7, -55.4]], 0.95, 0.6, '#3f7f4c'); // prettier-ignore
   hedge(o, [[21.7, -64.7], [21.7, -71.8]], 0.95, 0.6, '#3f7f4c'); // prettier-ignore
-  const cols = [['#f2552c', chalk], ['#28847c', chalk], ['#ffbf52', '#f68199'], ['#3f7fc4', chalk]]; // prettier-ignore
+  const cols = [['#f2552c', chalk], ['#28847c', chalk], ['#ffbf52', '#f68199'], ['#3f7fc4', chalk], ['#b9508a', chalk]]; // prettier-ignore
   TABLES.forEach(([x, z], i) => {
     table(o, x, z, { r: 0.44, c: chalk, foot: pine });
     chair(o, x - 0.78, z, PI / 2, { c: cols[i][0] });
@@ -600,7 +601,7 @@ function topiary(o) {
 /** the strip behind the butterfly house, and what closes the gardens off on all sides */
 function borders(o) {
   const r = dice(52);
-  for (const [x, z, a, b, k] of [[-2.6, -75.1, 1.7, 0.7, 3], [6.9, -75, 1.3, 0.75, 8]]) bed(o, x, z, a, b, k); // prettier-ignore
+  for (const [x, z, a, b, k] of [[5.6, -55.6, 1.5, 0.95, 4], [-2.6, -75.1, 1.7, 0.7, 3], [3.2, -75.1, 1.7, 0.7, 6], [6.9, -75, 1.3, 0.75, 8]]) bed(o, x, z, a, b, k); // prettier-ignore
   bench(o, 0.3, -75.3, 0);
   for (const s of [-1, 1]) lampPost(o, s * 3.5, -56.4, { c: '#235550', h: 3.4 });
   lampPost(o, -8.7, -75.5, { c: '#235550', h: 3.4 }), lampPost(o, 7.9, -72.2, { c: '#235550', h: 3.4 });

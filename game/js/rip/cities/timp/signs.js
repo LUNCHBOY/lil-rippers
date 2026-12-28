@@ -81,6 +81,11 @@ export const SIGNS = {
     plate(x, W, H, PINE, 0.2, GOLD, 0.06);
     word(x, 'Ranger', W / 2, H * 0.52, H * 0.58, CREAM, { max: W * 0.8 });
   } },
+  marsh: { w: 0.8, h: 0.3, k: 240, draw(x, W, H) {
+    plank(x, W, H);
+    word(x, 'Golden,', W / 2, H * 0.3, H * 0.34, GOLD, { max: W * 0.84 });
+    word(x, 'not black', W / 2, H * 0.69, H * 0.34, CREAM, { max: W * 0.84 });
+  } },
   'to-lake': way('Emerald Lake', '', -1),
   'to-summit': way('Summit', 'yes, up', -1, RED),
   'to-camp': way('Camp', 'down', 1, PINE),

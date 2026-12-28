@@ -262,7 +262,7 @@ export const THINGS = {
       // the bench under the leaves: the best seat in the alley
       out.box([-1.4, 0.375, -d + 0.9], [1.5, 0.055, 0.4], { m: 'wall', c: C.red, s: 'wood' });
       for (const x of [-2.0, -0.8]) out.box([x, 0.18, -d + 0.9], [0.07, 0.36, 0.32], { m: 'wall', c, s: 'wood', d: 1 });
-      for (const [x, z, k, q] of [[2.6, -0.45, 1.0, 'geranium'], [-2.62, -0.5, 1.0, 'tin']]) planter(out, x, z, k, q); // prettier-ignore
+      for (const [x, z, k, q] of [[2.6, -0.45, 1.0, 'geranium'], [2.62, -0.9, 0.85, 'tin'], [2.6, -1.35, 0.95, 'fern'], [-2.62, -0.5, 1.0, 'tin'], [-2.6, -1.0, 0.9, 'geranium']]) planter(out, x, z, k, q); // prettier-ignore
       lantern(out, -0.35, 2.28, -d + 1.75, { c: '#ffe7b8', k: 0.9 });
       lantern(out, -2.75, 2.28, -d + 1.75, { c: C.red, k: 0.9 });
       pool(out, -1.5, 0.012, -d + 1.5, 1.35, 0.9, { a: 0.34 });
@@ -637,7 +637,7 @@ export const THINGS = {
         out.poly(disc(x, z, 0.44, 16).map(([a, b]) => [a, 0.61, b]).reverse(), W({ c }));
         board(x - 0.22, 0.71, z, 0.19, 0.06, 1.05, C.pale);
       }
-      for (const [x, z, kind] of [[-2.4, -10.85, 'bamboo'], [-8.5, -4.2, 'geranium'], [-11.8, 7, 'fern'], [-8.2, 4, 'bamboo'], [-4.85, -3.8, 'fern']]) planter(out, x, z, 1.25, kind);
+      for (const [x, z, kind] of [[-2.4, -10.85, 'bamboo'], [-7, -10.8, 'fern'], [-8.5, -4.2, 'geranium'], [-11.8, 7, 'fern'], [-7.7, 9, 'tin'], [-8.2, 4, 'bamboo'], [-7, 3.8, 'bamboo'], [-4.85, -3.8, 'fern']]) planter(out, x, z, 1.25, kind);
       bicycle(out, -8.2, 6.25, { yaw: PI / 2, c: C.mint, lean: 0.05 });
     },
   },
@@ -670,7 +670,7 @@ export const THINGS = {
       for (const z of [-4.85, -3.95])
         out.box([1.62, 0.17, z], [0.32, 0.34, 0.08], { m: 'wall', c: C.wood, s: 'wood', d: 1 });
       out.ball([-1.1, 0.13, -7.6], 0.13, W({ c: C.red, seg: 12, rings: 8 }));
-      for (const [x, z, k, q] of [[-1.3, -6.6, 1.5, 'fern'], [-0.2, -4.6, 1.3, 'fern'], [1.85, -2.6, 1.4, 'bamboo']]) planter(out, x, z, k, q, q === 'fern' ? -0.3 * k : 0); // prettier-ignore
+      for (const [x, z, k, q] of [[-1.3, -6.6, 1.5, 'fern'], [-0.2, -4.6, 1.3, 'fern'], [1.9, -7.6, 1.3, 'fern'], [1.85, -2.6, 1.4, 'bamboo'], [-1.4, -10.4, 1.3, 'fern']]) planter(out, x, z, k, q, q === 'fern' ? -0.3 * k : 0); // prettier-ignore
       // the lantern hangs from a bamboo pole, out of the way of those who jump off the wall
       out.rod([1.2, 0, -1.4], [1.2, 2.5, -1.45], 0.035, { m: 'wall', c: '#a9a355', s: 'wood', seg: 8, d: 1 });
       out.rod([1.2, 2.41, -1.3], [1.2, 2.36, -2.5], 0.024, W({ c: '#bdb868', seg: 8 }));
