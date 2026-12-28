@@ -57,10 +57,6 @@ export const SIGNS = {
     plate(x, W, H, CLAY, 0.14, CREAM, 0.05);
     put(x, 'Çömlekçi', W / 2, H * 0.52, H * 0.58, CREAM, { max: W * 0.82 });
   } },
-  ekmek: { w: 0.8, h: 0.3, k: 240, draw(x, W, H) {
-    plate(x, W, H, SAFFRON, 0.16, INK, 0.05);
-    put(x, 'Taze ekmek', W / 2, H * 0.52, H * 0.42, INK, { max: W * 0.84 });
-  } },
   cay: { w: 0.52, h: 0.62, k: 240, draw(x, W, H) {
     plate(x, W, H, CREAM, 0.12, MADDER, 0.04);
     // the glass everybody here drinks it from

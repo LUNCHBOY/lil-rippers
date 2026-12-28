@@ -2,10 +2,9 @@
 // the living room of everybody who surfs: open backs, a board being waxed, suits hung up to dry, a tap for sandy feet, and today's waves as a picture.
 import { HUE, tone, dice, beam, rect, disc, floorOn, cloth } from '../kit/draw.js';
 import { railing } from '../kit/build.js';
-import { crate } from '../kit/things.js';
 import { C } from './look.js';
 import { TOP, WALL, IN, REAR } from './plan.js';
-import { boardUp, trestles } from './beach.js';
+import { trestles } from './beach.js';
 import { car } from './cars.js';
 import { POST, POST2, POST3, bar } from './hut.js';
 import { sandals, suit } from './left.js';
@@ -24,21 +23,16 @@ const bay = (k) => 7.6 + BAY * k,
   DEEP = [C.blue, C.navy, C.white];
 /** noses to the sea, k: which bay */
 const ROW = [
-  [-9, 'wagon', '#8fb8a4', {}],
-  [-7, 'pickup', '#5f8fb8', { boards: [[-0.2, 2.6, RED]] }],
   [-6, 'sedan', '#e0b04a', {}],
   [-4, 'wagon', '#e8e4da', { wood: 1, boards: [[-0.38, 2.7, MINT], [0.3, 2.4, ROSE]] }],
-  [-2, 'sedan', '#3f6a8c', { boards: [[0.1, 2.5, SUN]] }],
   [-1, 'pickup', '#d8533f', { bed: 1 }],
   [3, 'wagon', '#2f9a94', { wood: 1, gate: 1, boards: [[-0.42, 2.8, SUN], [0.2, 2.5, RED]] }],
 ]; // prettier-ignore
 /** across the lane. way 1: they have driven in, -1: they have backed in */
 const REST = [
   [-8, 'sedan', '#c9ccd0', 1, {}],
-  [-6, 'wagon', '#6f3f4a', -1, { boards: [[0, 2.6, MINT]] }],
   [-5, 'sedan', '#8fb8a4', 1, {}],
   [-1, 'pickup', '#e8e4da', -1, {}],
-  [0, 'sedan', '#a9a4b4', 1, { boards: [[0.15, 2.4, ROSE]] }],
   [1, 'wagon', '#d8533f', -1, { wood: 1, boards: [[-0.35, 2.7, DEEP], [0.32, 2.5, SUN]] }],
   [3, 'sedan', '#e8d9a8', 1, { boards: [[-0.1, 2.6, RED]] }],
 ]; // prettier-ignore
@@ -143,7 +137,6 @@ export function living(out) {
   // the board that is being waxed, and what one needs for it
   trestles(out, 10.45, 20.75, 2.5, [C.butter, HUE.red, C.white], { y, hard: 0.36 });
   out.box([11.05, y + 0.86, 20.68], [0.13, 0.05, 0.09], W('#fbeef0', { yaw: 0.4 })); // prettier-ignore
-  crate(out, 9.2, 21.45, 0.4, 0.34, 0.4, { c: '#a5705a', y });
   // ---- the open wagon: a crate of oranges, a blanket, fins, a flask, a second suit
   out.in(16.0, TOP, FRONT, PI / 2, (q) => {
     const f = 0.57;
@@ -174,13 +167,4 @@ export function living(out) {
     q.span([-0.5, 0.5, 0.03], [0.5, 0.54, 0.15], W(C.wood));
     for (let i = 0; i < 4; i++) q.box([-0.3 + i * 0.13, 0.56, 0.09], [0.08, 0.03, 0.025], W([C.white, HUE.butter, '#7fd0e6', '#ff9f8a'][i]));
   });
-  // boards that lean on the low wall and wait
-  [[0.67, 2.2, SUN, 0.1], [1.31, 1.95, ROSE, -0.08]].forEach(([x, l, k, r]) => boardUp(out, x, TOP, WALL + 0.62, 0, l, k, { lean: 0.16, sunk: 0, roll: r, s: 'board' })); // prettier-ignore
-  // ---- the quiet end: a chair that looks at the sea over the wall, an old blanket
-  out.in(-17.6, y, 16.6, PI, (q) => {
-    for (const s of [-0.26, 0.26]) q.rod([s, 0, 0.26], [s, 0.82, -0.3], 0.017, W(POST3, { seg: 5 })), q.rod([s, 0, -0.28], [s, 0.46, 0.26], 0.017, W(POST3, { seg: 5 })); // prettier-ignore
-    const L = [[0.44, 0.26], [0.33, 0], [0.42, -0.14], [0.82, -0.3]];
-    for (let i = 0; i < 3; i++) q.poly([[-0.25, ...L[i]], [0.25, ...L[i]], [0.25, ...L[i + 1]], [-0.25, ...L[i + 1]]], W(C.teal, { two: 1, back: C.teal2 })); // prettier-ignore
-  });
-  crate(out, -18.35, 16.5, 0.36, 0.34, 0.36, { c: '#c98a4c', y });
 }

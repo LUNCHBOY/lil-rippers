@@ -26,11 +26,9 @@ const { G } = P,
 const grass = (out) => {
   const r = dice(23);
   for (const [cx, cz, a, b, n] of [
-    [17.8, -7.6, 3.4, 3.8, 26],
-    [15.4, -11.4, 1.8, 1.6, 7],
+    [17.8, -7.6, 3.4, 3.8, 16],
     [-11.6, 12.9, 1.7, 1.2, 9],
     [-18, 12.2, 2.0, 1.8, 10],
-    [4.3, 14.0, 1.4, 0.6, 6],
     [18.2, 9.2, 2.0, 1.4, 11],
   ])
     // prettier-ignore
@@ -100,7 +98,6 @@ export const CITY = {
     piece('truck', [18.4, sandAt(18.4, -11.0), -11.0], 172, (out) =>
       car(out, { c: '#ffce3a', kind: 'pickup', c2: '#ffd95e', lights: 1 }),
     ),
-    all('pole', (out) => B.pole(out, [-2.5, -7.6], [-8.7, -10.6, 4.0])),
     all('cars', Q.parked),
     all('palms', X.palms),
     all('cypresses', (out) => (X.cypresses(out), X.carpets(out))),
@@ -114,17 +111,12 @@ export const CITY = {
     all('pools', N.pools),
     all('hollow', hollow),
     all('seat on the roof', seat),
-    all('roof top', N.roofTop),
-    all('nest', N.nest),
     all('bicycles', N.lot),
     all('grove', N.grove, { cell: 'far' }),
     all('logs', K.logs),
     piece('shelter', [-9.3, 0, 2.3], 98, K.shelter),
-    piece('serpent', [-10.6, 0, -2.6], 24, K.serpent),
-    piece('drying', [-12.2, 0, 0.4], 62, K.drying),
     piece('castle', [-1.7, sandAt(-1.7, -7.8), -7.8], 14, K.castle),
     piece('dory', [13.0, 0, -1.9], 63, (out) => K.dory(out)),
-    all('families', K.families),
     all('kelp', K.kelp),
     all('headland', R.headland),
     all('ledge', R.ledge),

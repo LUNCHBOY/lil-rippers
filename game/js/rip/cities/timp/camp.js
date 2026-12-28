@@ -1,9 +1,8 @@
 // The camp in the aspens, where one arrives: the fire with its logs, the ranger's tent, two small ones, the stand, the locker for the food, the
 // board with the map. Pure, runs in node. Every draw of a thing stands in its own space and looks to +z.
 import { tone, dice } from '../../../map/shape.js';
-import { beam, flat, rect, disc, cloth, lit, inside, shelf, goods, counter, pool, steam, washing, HUE } from '../kit/draw.js';
+import { beam, flat, rect, disc, cloth, lit, inside, shelf, goods, counter, pool, steam, HUE } from '../kit/draw.js';
 import { bulbs, crate } from '../kit/things.js';
-import { flags } from './lake.js';
 import { sign } from './signs.js';
 import { log, rock, pebbles, grass, aside } from './nature.js';
 import { AT } from './plan.js';
@@ -118,12 +117,6 @@ export function fireside(out) {
   seat(out, x - 2.1, z - 0.3, PI / 2 - 0.12, 1.7);
   seat(out, x + 0.3, z + 2.15, 0.1, 1.9);
   seat(out, x - 1.55, z + 1.6, -0.82, 1.2);
-  // sticks for the marshmallows lean on a stump, and the bag is open
-  out.lathe([x + 1.9, 0, z + 1.35], [[0.24, 0], [0.21, 0.08], [0.2, 0.4], [0.2, 0.42, '#e9bd85'], [0, 0.42, '#e9bd85']], { m: 'wall', c: '#8a5a42', s: 'log', seg: 9 }); // prettier-ignore
-  out.lathe([x + 1.86, 0.42, z + 1.34], [[0.09, 0], [0.12, 0.05], [0.11, 0.18], [0.13, 0.24, '#e8447a'], [0.1, 0.22, '#fff8ee'], [0, 0.2, '#fff8ee']], W('#ff9ab8', { seg: 8 })); // prettier-ignore
-  for (let i = 0; i < 5; i++) out.ball([x + 1.86 + cos(i * 2.4) * 0.06, 0.65 + (i % 2) * 0.03, z + 1.34 + sin(i * 2.4) * 0.06], 0.035, T('#fffaf0', { seg: 6, rings: 4 })); // prettier-ignore
-  for (let i = 0; i < 4; i++) out.rod([x + 1.62 - i * 0.05, 0.0, z + 1.1 + i * 0.07], [x + 1.84 + i * 0.03, 1.15 + (i % 2) * 0.12, z + 1.3 + i * 0.03], 0.012, T('#a9764c', { seg: 4 })); // prettier-ignore
-  out.in(x + 2.25, 0, z + 1.75, -2.2, (q) => { q.rod([0, 0, 0], [0, 0.72, 0], 0.03, W('#7a4c3a', { seg: 5 })); sign(q, 'marsh', 0, 0.82, 0.03, 0.62, { board: '#5f3a30', t: 0.025, edge: 0.012, roll: 0.05 }); }); // prettier-ignore
   // mugs on the logs, a guitar against one, a blanket over another
   for (const [a, b, c] of [[x - 2.12, z - 0.95, '#3f86c8'], [x + 0.95, z + 2.1, '#d9402f']]) out.lathe([a, 0.45, b], [[0.04, 0], [0.045, 0.09], [0.036, 0.09, '#5a3040'], [0, 0.075]], T(c, { seg: 8 })); // prettier-ignore
   out.poly([[x - 0.42, 0.462, z + 1.96], [x - 0.42, 0.462, z + 2.38], [x + 0.12, 0.462, z + 2.36], [x + 0.12, 0.462, z + 1.94]], T('#d9402f', { two: 1 })); // prettier-ignore
@@ -243,19 +236,12 @@ export function hammock(out, a, b, c = '#e8447a', c2 = '#ffd56b') {
 const abs2 = (v) => v * v * 4;
 /** the small things between them */
 export function around(out) {
-  // wood for tonight, a stump and the axe in it
+  // wood for tonight
   for (let j = 0; j < 4; j++) for (let i = 0; i < 6 - j; i++) out.in(28.6 + i * 0.27 + j * 0.135, 0.13 + j * 0.23, 16.9, 0, (q) => { const c = ['#9a6a4c', '#86583f', '#ab7852'][(i + j * 2) % 3]; q.rod([0, 0, 0], [0, 0, -0.8], 0.13, W(c, { seg: 7, open: 1 })); q.poly(disc(0, 0, 0.13, 7).map(([x, y]) => [x, y, 0]), W('#e9bd85')); flat(q, disc(0.01, 0.01, 0.06, 6), 0.004, '#c98f58'); }); // prettier-ignore
   out.hardBox([29.28, 0.24, 16.5], [1.62, 0.48, 0.82], { s: 'log' });
   out.hardBox([29.28, 0.7, 16.5], [0.9, 0.48, 0.82], { s: 'log' });
-  out.lathe([31.6, 0, 16.6], [[0.3, 0], [0.26, 0.1], [0.25, 0.46], [0.24, 0.48, '#e9bd85'], [0, 0.48, '#e9bd85']], { m: 'wall', c: '#8a5a42', s: 'log', seg: 10 }); // prettier-ignore
-  out.rod([31.62, 0.52, 16.6], [31.98, 1.02, 16.72], 0.02, W('#c98a4c', { seg: 5 }));
-  out.box([31.63, 0.55, 16.6], [0.2, 0.09, 0.03], { m: 'metal', c: '#b9b6cc', s: null, roll: 0.9 });
-  // somebody's washing: socks, mostly not in pairs
-  washing(out, [22.9, 2.0, 4.4], [24.6, 1.95, 9.9 - 3.4], 'kktkk', ['#e8447a', '#ffd56b', '#8fd0cc', '#d9402f', '#6a4fcf']);
   // lights from tree to tree: they were on all night
-  bulbs(out, [27.6, 3.3, 14.6], [34.3, 3.0, 15.5], 0.7, 11, ['#fff0bf', '#ffd27a']);
   bulbs(out, [38.2, 3.0, 15.4], [43.6, 3.2, 12.4], 0.6, 9, ['#fff0bf', '#ffd27a']);
-  flags(out, [28.1, 3.3, 1.75], [24.7, 3.2, 5.85], 0.5, 9); // the only flags on the mountain
   // packs against a log
   for (const [x, z, c, k] of [[33.4, 11.6, '#3f7a72', 0.3], [33.95, 11.85, '#f07a3a', -0.2]])
     out.in(x, 0, z, 2.6 + k, (q) => {

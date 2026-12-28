@@ -288,7 +288,7 @@ export const FRONTS = {
     frame(out, 0.35, 1.1, 1.85, 1.95, 0, 0.07, c, { d: 0.09 });
     // steps of planters under the window: old tins, a wash bowl
     out.span([0.3, 0, 0.06], [1.95, 0.3, 0.26], { m: 'wall', c: C.pale, s: 'wood' });
-    for (const [x, z, k, q, y] of [[0.48, 0.16, 0.7, 'tin', 0.3], [0.86, 0.17, 0.62, 'geranium', 0.3], [1.24, 0.16, 0.72, 'fern', 0.3], [1.66, 0.16, 0.66, 'tin', 0.3], [0.62, 0.42, 0.72, 'fern'], [1.05, 0.44, 0.8, 'geranium'], [1.5, 0.42, 0.7, 'tin'], [-0.18, 0.24, 0.95, 'fern']]) planter(out, x, z, k, q, y); // prettier-ignore
+    for (const [x, z, k, q, y] of [[0.48, 0.16, 0.7, 'tin', 0.3], [1.06, 0.17, 0.66, 'geranium', 0.3], [1.66, 0.16, 0.66, 'tin', 0.3], [-0.18, 0.24, 0.95, 'fern']]) planter(out, x, z, k, q, y); // prettier-ignore
     meter(out, 2.05, 1.6);
     globe(out, -0.2, 2.1, 0.17, 0.1);
     pool(out, -0.9, 0.012, 0.7, 1.2, 0.6, { a: 0.3 });
@@ -358,7 +358,7 @@ export const FRONTS = {
     // a tap, a tin bucket, a hose rolled up
     out.span([2.2, 0, 0.0], [2.55, 0.55, 0.22], { m: 'wall', c: C.stone, s: 'stone' });
     out.rod([2.37, 0.62, 0.05], [2.37, 0.62, 0.2], 0.022, { m: 'wall', c: '#7b7fa8', s: null });
-    for (const [x, k, q] of [[-2.5, 1.05, 'fern'], [-2.08, 0.85, 'geranium'], [0.0, 1.0, 'tin'], [0.42, 0.8, 'fern']]) planter(out, x, 0.28, k, q); // prettier-ignore
+    for (const [x, k, q] of [[-2.5, 1.05, 'fern'], [0.42, 0.8, 'fern']]) planter(out, x, 0.28, k, q); // prettier-ignore
     sign(out, 'poster2', -0.02, 1.62, 0.066, 0.44, { board: C.cream, t: 0.012, edge: 0.025 });
   },
   // ---------- the old storehouse: a big white wall is allowed to be a big white wall ----------
@@ -454,7 +454,6 @@ export const FRONTS = {
     noren(out, 0.62, 1.95, 2.24, 0.5, 0.14, { n: 3, c: '#6a72b8' });
     planter(out, 0.35, 0.36, 1.0, 'bamboo');
     planter(out, -2.05, 0.3, 0.85, 'fern');
-    planter(out, -1.65, 0.28, 0.7, 'geranium');
     pool(out, 1.28, 0.012, 0.6, 0.95, 0.55, { a: 0.3 });
   },
   latticeUp(out, w, h, it, low) {
@@ -542,7 +541,6 @@ export const FRONTS = {
     beam(out, [-0.08, h + 0.7, 0.01], [0.08, h + 1.65, 0.06], c);
     sign(out, 'yu2', 0, h + 0.34, 0.1, 0.62, { board: C.butter, t: 0.04, edge: 0.03 });
     planter(out, 3.6, 0.42, 1.2, 'bamboo');
-    planter(out, 3.1, 0.36, 0.85, 'fern');
     pool(out, 0, 0.012, 1.55, 2.6, 1.1, { a: 0.42 });
   },
 };

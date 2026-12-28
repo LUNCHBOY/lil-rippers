@@ -93,7 +93,6 @@ export function workshop(out, [w, , d]) {
   // a rug worn thin where one stands
   floorOn(out, disc(-0.2, -1.5, 0.62, 18, 0.4), '#7a3f4a', 0.022),
     floorOn(out, disc(-0.2, -1.5, 0.5, 18, 0.3), '#a85a50', 0.028);
-  D.wet(out, 1.95, 0.7, -0.3);
   for (const x of [-0.75, 1.05]) out.rod([x, 2.95, -2.6], [x, 2.55, -2.6], 0.01, { m: 'thin', c: HUE.plum, s: null, seg: 3, open: 1 }), out.lathe([x, 2.4, -2.6], [[0.16, 0], [0.06, 0.12], [0.02, 0.17], [0, 0.17]], W('#e8a030', { seg: 12, two: 1, back: '#fff0c0' })), out.ball([x, 2.42, -2.6], 0.045, { m: 'glow', c: '#fffbe0', s: null, seg: 8, rings: 5 }); // prettier-ignore
   beam(out, [a - 0.1, 2.78, -1.4], [b + 0.1, 2.95, -1.24], WOOD),
     beam(out, [a - 0.1, 2.78, -2.9], [b + 0.1, 2.95, -2.74], WOOD);
