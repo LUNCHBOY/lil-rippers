@@ -175,10 +175,10 @@ export function glass(out, [x0, y0, x1, y1, rise = 0], z, o = {}) {
       const a = q ? x1 : x0,
         k = q ? -1 : 1,
         L = [[a, y0], [a + k * w * 0.16, y0], [a + k * w * 0.24, y0 + h * 0.4], [a + k * w * 0.42, s], [a, s]]; // prettier-ignore
-      out.poly((q ? L.reverse() : L).map(([x, y]) => [x, y, z + 0.004]), { ...m, c: o.curtain }); // prettier-ignore
+      out.poly((q ? L.reverse() : L).map(([x, y]) => [x, y, z + 0.008]), { ...m, c: o.curtain }); // prettier-ignore
     }
   // the sky leans across the upper panes, always the same way, so that a street of windows is calm
-  if (!o.glow && o.sky !== 0) out.poly([[x0 + w * 0.12, y0 + h * 0.42, z + 0.008], [x0 + w * 0.5, y0 + h * 0.42, z + 0.008], [x0 + w * 0.88, s - 0.02, z + 0.008], [x0 + w * 0.5, s - 0.02, z + 0.008]], { ...m, c: o.sky || '#9cc3d8' }); // prettier-ignore
+  if (!o.glow && o.sky !== 0) out.poly([[x0 + w * 0.12, y0 + h * 0.42, z + 0.012], [x0 + w * 0.5, y0 + h * 0.42, z + 0.012], [x0 + w * 0.88, s - 0.02, z + 0.012], [x0 + w * 0.5, s - 0.02, z + 0.012]], { ...m, c: o.sky || '#9cc3d8' }); // prettier-ignore
   const nx = o.nx ?? 2,
     ny = o.ny ?? 3;
   for (let i = 0; i <= nx; i++) {

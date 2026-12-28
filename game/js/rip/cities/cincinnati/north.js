@@ -47,7 +47,7 @@ function floors(o) {
     for (const x of [a + 0.28, b - 0.28]) floorOn(o, rect(x - 0.09, -25.3, x + 0.09, -10), '#bd684c', 0.026);
     // along the elephants
     const [c, d] = s < 0 ? [-12.62, -YARD.x - 0.1] : [YARD.x + 0.1, 12.62];
-    paving(o, c, -32.32, d, -23.6, { half: 1, w: 0.97, l: 0.61, y: 0.004, gap: 0.012, cs: brick, joint: '#bb8166' });
+    paving(o, c, -32.3, d, -23.6, { half: 1, w: 0.97, l: 0.61, y: 0.004, gap: 0.012, cs: brick, joint: '#bb8166' });
   }
   // round the carousel
   paving(o, -15.1, -49.8, 15.1, -32.3, { half: 1, w: 0.97, l: 0.7, y: 0.005, gap: 0.012, cs: brick, joint: '#bb8166' });
@@ -68,8 +68,8 @@ function floors(o) {
   paving(o, 8.3, -71.38, 21.9, -49.84, { check: 1, w: 0.85, y: 0.004, gap: 0.016, cs: [terra[0], '#efc79a'], joint: '#b06a4c' }); // prettier-ignore
   paving(o, -8.2, -76, 13, HALL.z1 - 0.4, { half: 1, w: 0.76, l: 0.55, y: 0.004, gap: 0.014, cs: slate, joint: '#9b8f86' });
   // sand under the climbing blocks, clipped lawn by the green animals
-  blob(o, 17.4, -29.6, 4.1, 3.2, '#e9c98d', 0.008, 2);
-  blob(o, -17.6, -29.6, 4, 3.2, '#8fb757', 0.008, 4);
+  blob(o, 17.4, -29.6, 4.1, 3.2, '#e9c98d', 0.014, 2);
+  blob(o, -17.6, -29.6, 4, 3.2, '#8fb757', 0.014, 4);
 }
 /** the other three sides of the Elephant House: nobody saw them before */
 function backs(o) {
@@ -108,7 +108,7 @@ function backs(o) {
       q.in(s * 1.34, 0, 0.1, s * 1.05, (p) => {
         const [a, b] = s < 0 ? [0, 1.2] : [-1.2, 0];
         beam(p, [a, 0.06, -0.05], [b, 2.5, 0.05], jade);
-        for (const y of [0.35, 1.2, 2.1]) beam(p, [a, y, -0.075], [b, y + 0.16, 0.075], amber);
+        for (const y of [0.35, 1.2, 2.1]) beam(p, [a - 0.012, y, -0.075], [b + 0.012, y + 0.16, 0.075], amber);
       });
     for (let i = -14; i <= 14; i++)
       flat(q, [[i * 0.78, 4.88], [i * 0.78 + 0.26, 5.015], [i * 0.78, 5.16], [i * 0.78 - 0.26, 5.015]], 0.011, i % 2 ? wine : pine); // prettier-ignore
@@ -222,7 +222,7 @@ function penguins(o) {
       rock(q, -21.6 + r() * 0.9, 0, -47.6 + i * 1.72, 1.1 + r() * 0.3, 1.1 + r() * 0.8, i % 2 ? '#f4f6f6' : '#d3e0ea', i + 20);
     // the beach where they stand, in three steps
     for (const [d, y, c] of [[0, 0.62, '#d7e2ea'], [0.75, 0.92, '#e8eff3'], [1.5, 1.24, '#f7f9f8']]) // prettier-ignore
-      q.span([-22.4, 0, -46.9 + d * 0.7], [-18.6 - d, y, -35.2 - d * 0.6], { ...mat(c), cap: c });
+      q.span([-22.4 + d * 0.04, 0, -46.9 + d * 0.7], [-18.6 - d, y, -35.2 - d * 0.6], { ...mat(c), cap: c });
     // the water in front of them stands behind glass, up to one's chest
     q.span([-18.6, 0, -47.2], [-15.52, 0.78, -34.9], { ...mat('#2f8fb8'), cap: '#57bdd2', skip: 'y' });
     for (let i = 0; i < 26; i++)

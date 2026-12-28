@@ -2,11 +2,12 @@
 // in exactly the same tones, so the outline says 'leaves' and the inside stays quiet. From far off only the clumps are left.
 //
 //   const g = plant([{ kind: 'bush', at: [2, 0, 5], size: [1.8, 1.2, 1.4], color: '#7f9a3c', seed: 3 }, ...])
-//   kind: 'bush' | 'tree' | 'pine' | 'grass' | 'vine'
+//   kind: 'bush' | 'tree' | 'pine' | 'grass' | 'vine' | 'clump'
 //   bush   size [w, h, d]
 //   tree   size [crown width, whole height, crown depth], trunk: '#6d4a3a'
 //   pine   size [w, h, d]
 //   grass  size [w, blade height, d] covers a patch; n tufts (default: by area)
+//   clump  r: one round mass of that radius, for pots and borders; flat, taper, rag, bloom: the colour of its flowers (map/shape.js leaves())
 //   vine   size [w, h, thickness] hangs flat on a wall that faces `yaw` (degrees); at = middle of its foot
 //   all    far: 1 for plants nobody walks up to (a quarter of the triangles)
 //          color, color2 with share 0..1 (flowers, dry leaves), dab: size of one dab in metres, seed
@@ -16,6 +17,7 @@ import { L, LUT_N, NEAR_N, FAR_N, OVER_N, OVER_FAR, dabTex } from './light.js';
 import { LIGHT } from './glsl.js';
 import { dice } from './brush.js';
 import { hex, toHex } from './palette.js';
+import { clumpOf, inside } from '../map/plants.js';
 
 const TOP = /* glsl */ `
 attribute vec4 iPos, iRot, iNor, iCol; attribute vec2 iTip;
@@ -124,10 +126,12 @@ class Bed {
     this.col.push(...c, open);
     this.tip.push(cell, blade);
   }
-  /** a solid lump, a little uneven. mid: the heart of the whole plant. Its light follows the plant more than the lump */
-  lump(c, rad, color, r, mid = c, far = false) {
-    const p = icoPos(far ? 1 : 2),
-      s = r() * 9;
+  /** a solid lump, a little uneven. mid: the heart of the whole plant. Its light follows the plant more than the lump.
+   * others: the lumps it is stuck into. What lies inside one of those is never seen and is left out, about a third of a bush */
+  lump(c, rad, color, r, mid = c, far = false, others = []) {
+    const p = icoPos(far || Math.max(...rad) < 0.34 ? 1 : 2),
+      s = r() * 9,
+      near = others.filter(([e]) => e !== c);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
         y = p.getY(i),
@@ -137,6 +141,7 @@ class Bed {
       this.P.push(...q);
       this.N.push(...lean([x / rad[0], y / rad[1], z / rad[2]], q, mid));
       this.C.push(...color, 0.5 + 0.5 * y);
+      if (i % 3 === 2 && near.some((l) => inside(l, [this.P.slice(-9, -6), this.P.slice(-6, -3), this.P.slice(-3)]))) (this.P.length -= 9), (this.N.length -= 9), (this.C.length -= 12); // prettier-ignore
     }
   }
   /** a tapering limb */
@@ -175,7 +180,7 @@ const pick = (o, r) => (o.color2 && r() < (o.share ?? 0.3) ? hex(o.color2) : hex
 function crown(b, o, lumps, dab, r, mid) {
   const main = hex(o.color || '#7f9a3c');
   for (const [c, q] of lumps) {
-    b.lump(c, q, main, r, mid, o.far);
+    b.lump(c, q, main, r, mid, o.far, lumps);
     const area = 4 * Math.PI * ((q[0] * q[1] + q[1] * q[2] + q[0] * q[2]) / 3),
       n = Math.max(8, Math.round((area / (dab * dab)) * 0.62 * (o.thick || 1)));
     for (let i = 0; i < n; i++) {
@@ -196,10 +201,22 @@ function crown(b, o, lumps, dab, r, mid) {
         ]),
         face = rim ? side : d.map((v) => v + w() * 0.5),
         up = rim ? [d[0] + w() * 0.9, d[1] + w() * 0.9 - 0.25, d[2] + w() * 0.9] : [d[0] + w(), -0.6, d[2] + w()];
+      if (o.bloom && y > -0.45 && r() < (o.share ?? 0.4)) {
+        // a blossom stays as big as a hand: a large bush has more of them, not larger ones
+        const B = Math.min(dab, 0.13);
+        for (let k = dab > 0.19 ? 3 : 1; k > 0; k--) {
+          const u = k > 1 ? unit(d.map((v) => v + (w() * dab * 2.4) / Math.max(...q))) : d,
+            e = c.map((v, j) => v + u[j] * q[j] * (1 + (B * 0.12) / q[j]));
+          b.dab(e, B * (0.75 + r() * 0.35), u.map((v) => v + w() * 0.3), [w(), 1, w()], lean(u.map((v, j) => v / q[j]), e, mid), 0.5, hex(o.bloom), 0.6 + 0.4 * y, 2); // prettier-ignore
+        }
+        continue;
+      }
       b.dab(p, dab * (0.8 + r() * 0.45), face, up, lean(d.map((v, j) => v / q[j]), p, mid), r(), pick(o, r), 0.5 + 0.5 * y, r() < 0.7 ? 0 : 1); // prettier-ignore
     }
   }
 }
+/** the leaves of a clump grow with it. On hills nobody walks up to they are as large as on the trees there, or a wood would be 60 thousand specks */
+const dabOf = ({ r, far }) => Math.max(0.06, Math.min(far ? 1 : r > 2 ? 0.55 : 0.32, 0.075 + 0.24 * r));
 const GROW = {
   bush(b, o, r) {
     const [w, h, d] = o.size || [1.4, 1, 1.2],
@@ -214,6 +231,10 @@ const GROW = {
       L_.push([[x + Math.cos(a) * q * w * 0.5, y + hh * 0.86, z + Math.sin(a) * q * d * 0.5], [w * 0.36 * s * 1.3, hh, d * 0.36 * s * 1.3]]); // prettier-ignore
     }
     crown(b, o, L_, o.dab || 0.17 + 0.09 * Math.min(w, h, 2), r, [x, y + h * 0.2, z]);
+  },
+  clump(b, o, r) {
+    const [x, y, z] = o.at;
+    crown(b, o, clumpOf(o), o.dab || dabOf(o), r, [x, y - o.r * 0.3 * (o.flat || 1), z]);
   },
   tree(b, o, r) {
     const [w, H, d] = o.size || [3.2, 5, 3],

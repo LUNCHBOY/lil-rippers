@@ -27,7 +27,7 @@ export function loft(put, r) {
     for (let i = 0; i < 6; i++) B(o, [w + 0.07 + i * 0.115, 2.5, Z - 0.04], [w + 0.12 + i * 0.115, 2.8, Z - 0.02], i % 2 ? '#4b4350' : W); // prettier-ignore
     // the ladder and its two black handles
     for (const s of [w + 0.02, b - 0.16]) B(o, [s, 0, Z + 0.02], [s + 0.06, y, Z + 0.09], W);
-    for (let i = 1; i < 6; i++) B(o, [w + 0.05, i * 0.29, Z + 0.02], [b - 0.12, i * 0.29 + 0.035, Z + 0.12], tone(W, -0.03));
+    for (let i = 1; i < 6; i++) B(o, [w + 0.05, i * 0.29, Z + 0.026], [b - 0.12, i * 0.29 + 0.035, Z + 0.12], tone(W, -0.03));
     for (const s of [w - 0.04, b - 0.05]) bent(o, [[s, y + 0.12, Z + 0.03], [s, y + 0.12, Z + 0.1], [s, y + 0.6, Z + 0.1], [s, y + 0.6, Z + 0.03]], 0.012, BLACK); // prettier-ignore
     // up there: a mattress, a pillow, a night light. Below: a corner to read in
     rbox(o, [(a + w) / 2, y + 0.08, z + 0.56], [w - a - 0.3, 0.16, 1.0], 0.05, { c: '#fff8ec', s: null });

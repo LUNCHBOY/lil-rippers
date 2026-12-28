@@ -12,7 +12,7 @@ export function harbour(o) {
     const x = r() * 160 - 80,
       z = r() * 160 - 80,
       lamp = r() < 0.34;
-    floorOn(o, rect(x, z, x + 0.5 + r() * (lamp ? 2 : 3), z + 0.07 + r() * (lamp ? 0.3 : 0.19)), lamp ? r.of([...NEON, '#ffd98a', '#ffd98a']) : r.of(['#2c4a9c', '#3f63b8', '#14205a']), -1.09, lamp ? { m: 'glow' } : undefined); // prettier-ignore
+    floorOn(o, rect(x, z, x + 0.5 + r() * (lamp ? 2 : 3), z + 0.07 + r() * (lamp ? 0.3 : 0.19)), lamp ? r.of([...NEON, '#ffd98a', '#ffd98a']) : r.of(['#2c4a9c', '#3f63b8', '#14205a']), -1.09 + (i % 24) * 0.005, lamp ? { m: 'glow' } : undefined); // prettier-ignore
   }
   // A double steel bow over the ferry channel, with a suspended road.
   o.in(-48, 0, 4, Math.PI / 2, (q) => {
@@ -32,7 +32,7 @@ export function harbour(o) {
       }
     }
     q.box([0, 8.5, 0], [155, 1.4, 9], paint(ink));
-    q.box([0, 9.35, 0], [155, 0.32, 9.3], glow('#ffc65a'));
+    q.box([0, 9.35, 0], [154.7, 0.32, 9.3], glow('#ffc65a'));
   });
   // Glass towers and the needle on the far bank.
   for (let i = 0; i < 44; i++) {

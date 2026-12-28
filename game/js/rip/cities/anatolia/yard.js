@@ -174,7 +174,7 @@ export function fountain(out) {
   flat(out, A(1.1, 0), 0.028, C.indigo, { m: 'wall' });
   flat(out, A(0.96, 0), 0.034, '#3c2a52', { m: 'wall' });
   // tiles in the arch: sea and cream, a red heart in each
-  for (let j = 0; j < 4; j++) for (let i = -1; i < 2; i++) { const x = i * 0.31, y = 0.58 + j * 0.27; if (j === 3 && i) continue; for (const [s, c] of [[0.14, C.sea], [0.095, C.lime], [0.045, C.madder]]) flat(out, [[x - s, y], [x, y - s], [x + s, y], [x, y + s]], 0.037 + (0.14 - s) * 0.03, c, { m: 'mark' }); } // prettier-ignore
+  for (let j = 0; j < 4; j++) for (let i = -1; i < 2; i++) { const x = i * 0.31, y = 0.58 + j * 0.27; if (j === 3 && i) continue; for (const [s, c] of [[0.14, C.sea], [0.095, C.lime], [0.045, C.madder]]) flat(out, [[x - s, y], [x, y - s], [x + s, y], [x, y + s]], 0.038 + (0.14 - s) * 0.09, c, { m: 'mark' }); } // prettier-ignore
   // the basin, water in it
   out.box([0, 0.22, 0.32], [1.36, 0.44, 0.62], W(C.blocks[1], { skip: 'yY' }));
   for (const [x, z, a, b] of [[0, 0.58, 1.44, 0.12], [-0.65, 0.32, 0.14, 0.62], [0.65, 0.32, 0.14, 0.62]]) out.box([x, 0.46, z], [a, 0.09, b], W(tone(C.stone, 0.3))); // prettier-ignore

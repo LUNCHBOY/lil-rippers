@@ -36,11 +36,11 @@ export function masonry(out, a, b, c, o = {}) {
     out.in(...mid, turn, (q) => {
       for (let j = 0; j < n; j++) {
         const y = a[1] + j * h;
-        if (j) flat(q, rect(-L / 2, y - 0.012, L / 2, y + 0.012), 0.003, tone(c, -0.2));
+        if (j) flat(q, rect(-L / 2, y - 0.012, L / 2, y + 0.012), 0.0035, tone(c, -0.2));
         for (let x = -L / 2 - (j % 2 ? 0.55 : 0); x < L / 2 - 0.05; ) {
           const w = 0.85 + r() * 0.6, p = max(-L / 2, x), e = min(L / 2, x + w), t = r(); // prettier-ignore
-          if (t < 0.24) flat(q, rect(p, y + 0.012, e, y + h - 0.012), 0.002, tone(c, t < 0.12 ? 0.16 : -0.09));
-          if (e < L / 2 - 0.05) flat(q, rect(e - 0.01, y, e + 0.01, y + h), 0.003, tone(c, -0.2));
+          if (t < 0.24) flat(q, rect(p, y + 0.012, e, y + h - 0.012), 0.0015, tone(c, t < 0.12 ? 0.16 : -0.09));
+          if (e < L / 2 - 0.05) flat(q, rect(e - 0.01, y, e + 0.01, y + h), 0.0035, tone(c, -0.2));
           x += w;
         }
       }

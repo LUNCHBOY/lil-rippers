@@ -215,9 +215,13 @@ export function planes(out) {
       );
       o.hard({ t: 'cyl', c: o.P(0, 1.5, 0), r: r, h: 1.5 }, { s: 'wood' });
       const q = dice(i + 3);
-      for (let k = 0; k < 15; k++) {
-        const a = q() * 6.28, y = 0.25 + q() * 2.2, w = 0.28 + q() * 0.2, h = 0.13 + q() * 0.16, R = r * 1.035 * (y < 0.6 ? 1.06 : 1); // prettier-ignore
-        o.poly(arc(0, 0, 1, 0, 2 * PI, 8).slice(0, -1).map(([u, v]) => [sin(a + u * w) * R, y + v * h, cos(a + u * w) * R]), Q(['#ece2c4', '#9f9a78', '#b8a884', '#f4ecd2'][k % 4], { two: 1 })); // prettier-ignore
+      // the patches lie round the trunk like the bark itself: each one in upright strips that follow its curve
+      const S = [[0, 1.45], [0.18, 1.12], [0.6, 1], [1.7, 0.93], [2.6, 1.05]], // prettier-ignore
+        rad = (y) => { const j = S.findIndex((s, n) => n && y <= s[0]), [p, e] = [S[j - 1], S[j]]; return r * (p[1] + ((e[1] - p[1]) * (y - p[0])) / (e[0] - p[0])) + 0.012; }; // prettier-ignore
+      for (let k = 0; k < 13; k++) {
+        const a = k * 2.4 + q() * 0.5, y = 0.7 + ((k * 0.618) % 1) * 1.6, w = 0.26 + q() * 0.2, h = 0.12 + q() * 0.15, n = 6, c = ['#e6dabb', '#a9a184', '#b9aa88', '#ded0ac'][k % 4]; // prettier-ignore
+        const edge = (i, s) => { const u = (i / n) * 2 - 1, v = y + s * h * sqrt(Math.max(0.06, 1 - u * u)) * (1 + 0.18 * sin(i * 2.3 + k)) + u * h * 0.25; return [sin(a + u * w) * rad(v), v, cos(a + u * w) * rad(v)]; }; // prettier-ignore
+        for (let i = 0; i < n; i++) o.poly([edge(i, -1), edge(i + 1, -1), edge(i + 1, 1), edge(i, 1)], Q(c));
       }
       for (const [a, l] of [[0.4, 1.5], [2.5, 1.6], [4.5, 1.4]]) o.hose([[0, 2.6, 0], [sin(a) * l * 0.42, 3.4, cos(a) * l * 0.42], [sin(a) * l, 4.6, cos(a) * l]], [r * 0.66, r * 0.42, r * 0.22], Q('#cdbd9c', { seg: 8 })); // prettier-ignore
       // a ring of earth and iron at its foot

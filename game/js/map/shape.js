@@ -101,6 +101,13 @@ const cutUp = (p) => {
   return { tri: [...tri, ...left], m };
 };
 
+/** how many corners a round thing needs so that nobody sees one: its outline is never further than a few millimetres from the true circle.
+ * What was given with six corners or fewer is meant to have corners, and so is what is far away or drawn flat */
+const round = (n, r, least, most) => {
+  if (n < least || r < 0.05) return n;
+  const off = 0.0035 + 0.004 * r;
+  return max(n, min(most, floor(PI / Math.acos(1 - min(0.5, off / r)))));
+};
 export class Out {
   constructor(item) {
     this.item = item;
@@ -652,7 +659,8 @@ export class Out {
   /** something round: rings of [radius, height] from the bottom up, standing at c. Closed where the radius is 0 */
   lathe(c, rings, o = {}) {
     o = this.o(o);
-    const n = o.seg || 14,
+    const few = o.seg || 14,
+      n = o.flat || o.far || this.zone === 'far' || this.item.cell === 'far' ? few : round(few, max(...rings.map((q) => q[0])), 7, 40),
       g = this.mesh(o),
       up = o.tilt || null, // a turn [yaw, pitch, roll] for things that lean
       r = up && turn(up),
@@ -718,7 +726,7 @@ export class Out {
       this.hard({ t: 'cyl', c: this.P(c[0], c[1] + (y0 + y1) / 2, c[2]), r: R, h: (y1 - y0) / 2 }, o);
       return this;
     }
-    const e = min(n, o.hardSeg || 10),
+    const e = min(few, o.hardSeg || 10), // the ball does not care
       v = [],
       ix = [],
       grow = 1 / sqrt(cos(PI / e)); // a coarser ring for the ball: half outside, half inside the drawn one
@@ -763,7 +771,7 @@ export class Out {
       w = cross(u, v),
       c = lin(o.c),
       r2 = o.r2 ?? r,
-      n = o.seg,
+      n = o.far || this.zone === 'far' || this.item.cell === 'far' ? o.seg : round(o.seg, max(r, r2), 6, 24),
       id = [];
     for (let i = 0; i <= n; i++) {
       const s = sin((i / n) * TAU),
@@ -878,10 +886,11 @@ export class Out {
   /** a ball. stripes: colours that go round it */
   ball(c, r, o = {}) {
     o = this.o(o);
-    const n = o.seg || 16,
-      k = o.rings || 9,
-      g = this.mesh(o),
-      S = o.stripes;
+    const S = o.stripes,
+      few = o.seg || 16,
+      n = S || o.far || this.zone === 'far' || this.item.cell === 'far' ? few : round(few, r, 7, 26),
+      k = max(o.rings || 9, n > few ? floor(n * 0.55) : 0),
+      g = this.mesh(o);
     for (let i = 0; i < n; i++) {
       const cc = lin(S ? S[floor((i / n) * S.length)] : o.c);
       for (let j = 0; j < k; j++) {
@@ -903,9 +912,19 @@ export class Out {
     this.hard({ t: 'ball', c: this.P(...c), r, h: [r, r, r] }, o);
     return this;
   }
-  /** a lump of leaves: a soft round mass with ragged tufts at the edge */
+  /** a lump of leaves. Where it stands still it is a painted plant like the trees (paint/foliage.js), so that all the green in the game is one
+   * hand. Things that move, moss without tufts and anything not made of leaves are modelled: a soft round mass with ragged tufts at the edge */
   leaves(c, r, o = {}) {
     o = this.o({ m: 'leaf', c: '#5b7340', ...o });
+    if ((o.m === 'leaf' || o.m === 'thin') && (o.tufts !== 0 || o.dabs) && r > 0.07 && !this.item.moves) {
+      const at = this.P(...c),
+        far = o.far || this.item.cell === 'far' || this.zone === 'far';
+      this.plants.push({ kind: 'clump', at, r, flat: o.flat || 1, taper: o.taper || 0, rag: o.rag || 0, color: o.c, color2: typeof o.top === 'string' ? o.top : tone(o.c, 0.14), share: o.bloom ? 0.42 : 0.3, bloom: o.bloom, quiet: o.m === 'thin', far: far ? 1 : undefined, seed: 1 + (floor(abs((o.seed || 1) * 7.3 + at[0] * 31.7 + at[1] * 17.1 + at[2] * 53.9)) % 9973) }); // prettier-ignore
+      if (o.s === null || far) return this;
+      const rad = (r + (o.dabs ? 0.022 : 0)) * min(1, o.flat || 1);
+      this.hard({ t: 'ball', c: at, r: rad, h: [rad, rad, rad] }, o);
+      return this;
+    }
     const R = dice((o.seed || 1) + c[0] * 3.1 + c[1] * 1.7 + c[2] * 5.3),
       g = this.mesh(o),
       flat = o.flat || 1,

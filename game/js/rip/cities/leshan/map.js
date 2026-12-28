@@ -36,7 +36,7 @@ export const CITY = {
     all('feet', V.feet, { cell: 'feet' }), all('turns', V.turns, { cell: 'west' }), all('tunnel', V.tunnel, { cell: 'gal' }), all('gallery', V.gallery, { cell: 'gal' }), all('old road', V.old, { cell: 'gal' }),
     all('top', T.ground, { cell: 'top' }), all('west terrace', T.west, { cell: 'top' }), all('east terrace', T.eastTop, { cell: 'top' }), all('temple', T.court, { cell: 'temple' }),
     ...['quay', 'bridge', 'tea', 'courtyard', 'lane', 'houses', 'pier', 'boats'].map((k) => all(k, G[k], { cell: k === 'bridge' ? 'gal' : k === 'tea' || k === 'courtyard' ? 'tea' : 'village' })),
-    treeAt('old tree', 40, -1, 10.5, 10, '#3f6f44', '#7f9c44', { y: P.Y.q, seed: 4 }),
+    treeAt('old tree', 40, -1, 10.5, 10, '#3f6f44', '#7f9c44', { y: P.Y.q, seed: 11 }),
     treeAt('ginkgo', P.TREE.x, P.TREE.z, 8.6, 10.5, C.gold, C.gold2, { y: P.Y.c, seed: 8 }),
     all('bed', F.bed, { cell: 'bed', surf: 'river' }),
     all('woods', F.woods, { cell: 'woods' }),

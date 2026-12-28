@@ -172,12 +172,8 @@ function overlook(o) {
     for (const u of [-4.48, -1.31]) bench(q, u, -34.2, PI, { c: cedar, c2: navy });
     for (const u of [-4.72, 0.8, 11.44]) {
       q.box([u, 0.23, -39.31], [2.98, 0.46, 0.72], paint('#a76d52', { s: 'wood' }));
-      for (let j = -6; j <= 6; j++)
-        q.ball(
-          [u + j * 0.2, 0.48, -39.31],
-          0.31 + 0.1 * sin(j * u),
-          paint(j % 3 ? '#557a4e' : '#93b362', { seg: 6, rings: 4 }),
-        );
+      for (let j = -4; j <= 4; j++)
+        q.leaves([u + j * 0.31, 0.5, -39.31], 0.29 + 0.06 * sin(j * u), { c: j % 3 ? '#557a4e' : '#7f9f56', top: '#93b362', bloom: [red, gold, pearl][(j + 4) % 3], dabs: 5, s: null, seed: j + u }); // prettier-ignore
     }
     q.rod([scope, 0, -39.22], [scope, 1.36, -39.22], 0.105, paint(navy));
     for (const k of [-1, 1]) {

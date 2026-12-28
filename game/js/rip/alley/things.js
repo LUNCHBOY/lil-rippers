@@ -748,7 +748,7 @@ export const THINGS = {
           if (Math.abs(x) < ix && Math.abs(z) < iz) continue;
           if (r() < 0.3) {
             const k = r.in(2.4, 3.6);
-            out.ball([x, k * 0.9, z], k, { ...o(r() < 0.7 ? '#6f8a45' : '#8d8a48'), seg: 8, rings: 5 });
+            out.leaves([x, k * 0.9, z], k, { c: r() < 0.7 ? '#6f8a45' : '#8d8a48', s: null, seed: i + R });
             continue;
           }
           const w = r.in(8, 11) / 2,

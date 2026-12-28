@@ -312,7 +312,7 @@ export function buildMap(doc) {
     for (const o of outs) {
       if (o.zone === 'far' || (o.item.cell === 'far' && doc.id !== 'orem')) continue;
       for (const q of o.plants) {
-        if (q.far && doc.id !== 'cuando') continue;
+        if (q.quiet || (q.far && doc.id !== 'cuando')) continue;
         const k = Math.floor(q.at[0] / shadowChunk) + ',' + Math.floor(q.at[2] / shadowChunk),
           b = beds.get(k) || beds.set(k, { p: [], i: [] }).get(k),
           { lumps, limbs } = limbsOf(q),
@@ -322,7 +322,7 @@ export function buildMap(doc) {
             for (const c of i) b.i.push(c + n);
           };
         for (const l of lumps) {
-          const { v, i } = lumpMesh(l, q.far);
+          const { v, i } = lumpMesh(l, q.far || q.kind === 'clump', lumps); // the shadow of a pot plant needs no more
           add(v, i);
         }
         for (const [a, c, r0, r1] of limbs) {
@@ -379,7 +379,7 @@ export function buildMap(doc) {
   };
   /** one piece as a group of its own, for things that move */
   const model = (item) => {
-    const o = make({ at: [0, 0, 0], ...item }),
+    const o = make({ at: [0, 0, 0], ...item, moves: 1 }),
       g = new THREE.Group();
     for (const k of Object.keys(o.geo)) {
       if (k.endsWith('pic')) continue;

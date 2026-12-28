@@ -70,7 +70,7 @@ export function worksThings(out) {
     const z = 0.1, y0 = 0.72; void Z; // prettier-ignore
     o.span([-0.62, y0 - 0.06, z], [0.62, y0 + 1.06, z + 0.26], W(GOLD, { s: 'wood' }));
     flat(o, rect(-0.54, y0 + 0.02, 0.54, y0 + 0.98), z + 0.264, '#8fd0e8'), flat(o, rect(-0.54, y0 + 0.02, 0.54, y0 + 0.4), z + 0.268, '#5fb87a'), flat(o, disc(0.3, y0 + 0.78, 0.1, 12), z + 0.268, '#ffe08a'), mot(o, 'horse', 0.02, y0 + 0.2, 0.52, z + 0.272, ['#fff1d6', '#e86a5a', '#4a2f5a']); // prettier-ignore
-    flat(o, [[-0.54, y0 + 0.02], [-0.12, y0 + 0.02], [0.02, y0 + 0.4], [-0.1, y0 + 0.62], [0.06, y0 + 0.98], [-0.54, y0 + 0.98]], z + 0.284, '#7a5648'), flat(o, disc(-0.34, y0 + 0.5, 0.13, 10), z + 0.288, '#8a6552'); // prettier-ignore
+    flat(o, [[-0.54, y0 + 0.02], [-0.12, y0 + 0.02], [0.02, y0 + 0.4], [-0.1, y0 + 0.62], [0.06, y0 + 0.98], [-0.54, y0 + 0.98]], z + 0.3, '#7a5648'), flat(o, disc(-0.34, y0 + 0.5, 0.13, 10), z + 0.305, '#8a6552'); // prettier-ignore
   });
   // ---- walls: jars of colour, tools on hooks, the plan of the griffin
   onWall(out, 'works', 'e', (q, a, b, X) => {

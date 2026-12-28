@@ -67,7 +67,7 @@ export function rug(out, x, z, yaw, w, l, cols) {
   const [c, s] = [cos(yaw), sin(yaw)],
     P = (Q) => Q.map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]),
     F = (Q, k, y) => floorOn(out, P(Q), k, y);
-  F(rect(-w / 2, -l / 2, w / 2, l / 2), cols[0], 0.01);
+  F(rect(-w / 2, -l / 2, w / 2, l / 2), cols[0], 0.0125);
   // a border of four strips, and what is woven into the middle: one layer over the ground colour, not five
   for (const s of [-1, 1]) F(rect(min(s * (w / 2 - 0.1), s * (w / 2 - 0.16)), -l / 2 + 0.1, max(s * (w / 2 - 0.1), s * (w / 2 - 0.16)), l / 2 - 0.1), cols[1], 0.016), F(rect(-w / 2 + 0.16, min(s * (l / 2 - 0.1), s * (l / 2 - 0.16)), w / 2 - 0.16, max(s * (l / 2 - 0.1), s * (l / 2 - 0.16))), cols[1], 0.016); // prettier-ignore
   const n = max(2, round(l / 0.55));

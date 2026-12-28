@@ -93,7 +93,7 @@ export function valley(out) {
     const x = -36 + i * 3.1 + r() * 1.4,
       z = -26 - 4 * sin(i * 0.5) - (i % 2) * 2 + i * 0.35,
       h = 7.5 + r() * 4;
-    out.lathe([x, LOW, z], [[0.12, 0], [0.75, h * 0.2], [0.9, h * 0.45], [0.55, h * 0.78], [0, h]], { m: 'thin', c: i % 3 ? C.poplar : '#d8c060', s: null, seg: 7 }); // prettier-ignore
+    out.rod([x, LOW, z], [x, LOW + h * 0.3, z], 0.12, { m: 'thin', c: '#a08468', s: null, seg: 5, open: 1 }), out.leaves([x, LOW + h * 0.55, z], 0.92, { c: i % 3 ? C.poplar : '#d8c060', flat: (h * 0.5) / 0.92, taper: 0.55, s: null, seed: i }); // prettier-ignore
   }
 }
 export const rims = (out) => {

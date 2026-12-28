@@ -97,7 +97,7 @@ export function furnish() {
       put = (f, at, rot = 0, o = {}) => {
         if (o.live) {
           // it moves: made round its own origin, in a group of its own (house.rooms[id].live[name])
-          const out = new Out({ id: `${id} ${o.live}`, at: [0, 0, 0], surf: 'wood' });
+          const out = new Out({ id: `${id} ${o.live}`, at: [0, 0, 0], surf: 'wood', moves: 1 });
           f(out, o);
           live.push({
             name: o.live,

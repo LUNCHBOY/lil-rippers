@@ -56,16 +56,14 @@ function gate(out, i) {
   for (let k = 0; k < 9; k++) {
     const [x, y] = at((k - 4) / 4.7),
       l = 0.1 + 0.09 * ((k * 5 + i) % 3),
-      D = [
-        [0, 0.075],
-        [0.035, 0.0],
-        [0.032, -0.035],
-        [0, -0.055],
-        [-0.032, -0.035],
-        [-0.035, 0.0],
-      ]; // a drop
+      // a drop of sea glass: round below, drawn out to a point above, a lighter side and a glint
+      D = [[0, 0.08], ...Array.from({ length: 13 }, (_, n) => { const t = 0.45 + (n / 12) * (2 * PI - 0.9); return [sin(t) * 0.036, cos(t) * 0.036 - 0.016]; })], // prettier-ignore
+      M = D.filter(([u]) => u <= 0.001).map(([u, v]) => [u * 0.98, v]),
+      G = [[0.008, 0.012], [0.02, 0.004], [0.022, -0.016], [0.012, -0.008]]; // prettier-ignore
     out.rod([x, y, 0], [x, y - l, 0], 0.004, W(C.rope, { seg: 3, open: 1 }));
-    for (const s of [1, -1]) out.poly((s > 0 ? [...D].reverse() : D).map(([u, v]) => [x + u, y - l - 0.07 + v, 0.004 * s]), W(k % 3 ? '#8fd0ee' : '#fff1d6')); // prettier-ignore
+    const c = k % 3 ? '#8fd0ee' : '#fff1d6';
+    for (const [L, e, col] of [[D, 0.004, c], [M, 0.007, k % 3 ? '#6fb4dc' : '#f0d9b4'], [G, 0.01, '#ffffff']])
+      for (const s of [1, -1]) out.poly((s > 0 ? [...L].reverse() : L).map(([u, v]) => [x + u, y - l - 0.07 + v, e * s]), W(col, { two: 1 })); // prettier-ignore
   }
 }
 /** five kinds, each in its own small ring */

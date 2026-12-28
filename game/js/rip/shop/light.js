@@ -22,7 +22,7 @@ export function shopLight(R, at, box, lamp, look = EVENING) {
   const was = { ...SKY, sun: SKY.sun.clone() },
     rich = R.rich,
     dome = R.dome.mesh.visible,
-    room = [L.uRoomA, L.uRoomB, L.uRoomL].map((u) => u.value.toArray());
+    room = [L.uRoomA, L.uRoomB, L.uRoomL, L.uRoomC].map((u) => u.value.toArray());
   const { sun, rich: r, ...o } = look,
     [a, e] = sun.map((v) => v * DEG);
   Object.assign(SKY, o);
@@ -42,7 +42,7 @@ export function shopLight(R, at, box, lamp, look = EVENING) {
     SKY.sun.copy(s);
     R.rich = rich;
     R.dome.mesh.visible = dome;
-    lampRoom({ from: room[0], to: room[1], at: room[2] });
+    lampRoom({ from: room[0], to: room[1], at: room[2], fill: room[3] });
     relight();
     R.shadows.again();
   };
