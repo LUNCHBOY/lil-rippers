@@ -175,6 +175,7 @@ export function assemble(S, given) {
     // a shaved beard is one flat shape a step darker than the skin
     shadow =
       beard &&
+      beard.style !== 'sideburns' &&
       rgb(
         blendHex(tone.base, beard.color || look.hair.color, beard.amount ?? (beard.style === 'shadow' ? 0.16 : 0.34)),
       );
@@ -237,7 +238,7 @@ export function assemble(S, given) {
         q = WHITE;
       } else if (pr) {
         // without a drawing a panel is the cloth it lies on, pocket and strings too
-        q = col[a] || col.main;
+        q = col[a] || (p.name.endsWith('-in') && col.tee) || col.main;
         if (art) {
           const back = a === 'back',
             u = (p.P[i * 3] - pr[0]) / (pr[1] - pr[0]),
@@ -308,7 +309,7 @@ export function assemble(S, given) {
               ? h2
               : a === 'mid'
                 ? half
-                : a === 'root'
+                : a === 'root' || a === 'crownroot'
                   ? rgb(look.hair.root || look.hair.color)
                   : (dyed && dyed[a]) || h1,
       k = a === 'tie' ? 0 : t;
@@ -328,7 +329,7 @@ export function assemble(S, given) {
         squash?.(P, i);
         form(P, i);
       },
-      drop: hat && get(hat.piece)?.meta?.press?.crown !== false && ((p, i) => p.parts[p.A[i]] === 'crown'),
+      drop: hat && get(hat.piece)?.meta?.press?.crown !== false && ((p, i) => p.parts[p.A[i]].startsWith('crown')),
     });
   for (const e of extra) if (e.hair) for (const n of e.pieces) tress.add(get(n), strand);
   return {

@@ -162,7 +162,7 @@ export class Top {
   }
 }
 const album = new Map();
-const copy = (c) => {
+export const copy = (c) => {
   const d = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height });
   d.getContext('2d').drawImage(c, 0, 0);
   return d;

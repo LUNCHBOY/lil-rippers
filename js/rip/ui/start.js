@@ -3,11 +3,11 @@ import { THREE } from '../../render.js';
 import { el, btn, from } from './parts.js';
 import { homeSheet } from './home.js';
 import { shell, tall, calm } from './shell.js';
-import { Person, Top, Booth, faces } from './people.js';
+import { Person, Top, Booth, faces, copy } from './people.js';
 import { painter } from './painter.js';
 import { SHOUTS } from './logic.js';
 import { part, play, save, creature, rivals, RipperMesh } from './deps.js';
-import { LINE, SIGS, personOf } from '../../cast/index.js';
+import { LINE, FAMILIES, SIGS, personOf } from '../../cast/index.js';
 import { shout, deep, callout } from '../../ui/shout.js';
 import { capsule } from '../../ui/shapes.js';
 import { trick } from '../fx/sound.js';
@@ -93,13 +93,13 @@ export default (app) => {
   function who() {
     clear();
     view('who', true);
-    const at0 = Math.max(0, LINE.findIndex((p) => p === me.who)); // prettier-ignore
-    let at = -1,
+    let at = null, // who stands there
+      tab = Math.max(0, FAMILIES.findIndex((f) => f.cast.includes(me.who))), // prettier-ignore
       late = 0;
     const big = el('div.big', { 'aria-hidden': 'true' }),
       what = el('p.what'),
       // more than fit at once: the list scrolls, and an arrow says where there are more
-      list = el('ol.names' + (LINE.length > 16 ? '.long' : ''), { 'aria-label': 'Players', onscroll: () => ends() }),
+      list = el('ol.names.long', { 'aria-label': 'Players', onscroll: () => ends() }),
       arrow = (way, d) =>
         el('span.more.' + way, {
           'aria-hidden': 'true',
@@ -114,21 +114,34 @@ export default (app) => {
         for (const e of [list, up]) e.classList.toggle('above', above);
         for (const e of [list, down]) e.classList.toggle('below', below);
       },
-      rows = LINE.map((p, i) => {
+      row = (p) => {
         const b = el(
           'button',
           { type: 'button', style: { '--c': p.colour, '--d': deep(p.colour) } },
           el('span.face', {}, from(capsule([p.colour, deep(p.colour)]))),
           el('span.nm', {}, p.name),
         );
-        b.onfocus = () => look(i);
-        b.onpointerdown = () => (b.was = at === i);
-        b.onclick = (e) => (e.detail && !b.was ? look(i) : pick());
-        list.append(el('li', {}, b));
-        return b;
-      });
+        b.onfocus = () => look(p);
+        b.onpointerdown = () => (b.was = at === p);
+        b.onclick = (e) => (e.detail && !b.was ? look(p) : pick());
+        return [p, b];
+      },
+      // a family each: Lorelie and Lou have a row in every one of them
+      rows = FAMILIES.map((f) => new Map(f.cast.map(row))),
+      tabs = FAMILIES.map((f, i) => btn(f.label, () => family(i), '', { role: 'tab', 'aria-selected': 'false' })),
+      family = (i, p = me.who) => {
+        if (going) return;
+        tab = i;
+        tabs.forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+        list.replaceChildren(...[...rows[i].values()].map((b) => el('li', {}, b)));
+        list.scrollTop = 0;
+        look(rows[i].has(p) ? p : FAMILIES[i].cast[0]);
+        mark();
+        ends();
+      },
+      mark = () => rows[tab].forEach((b, p) => b.setAttribute('aria-current', String(p === at)));
     const stand = (p) => {
-      if (step !== 'who' || LINE[at] !== p) return;
+      if (step !== 'who' || at !== p) return;
       if (now) now.root.visible = now.held.root.visible = false;
       now = folk.get(p.id);
       if (!now) folk.set(p.id, (now = new Person(app, p, 'show').hold(new RipperMesh(app.R, theirs(p)))));
@@ -137,14 +150,12 @@ export default (app) => {
       turn = 0.5;
       swing = 0;
     };
-    function look(i) {
-      if (i === at) return;
-      if (at >= 0) play('tick');
-      at = i;
-      const p = LINE[i];
-      me.who = p;
+    function look(p) {
+      if (p === at) return;
+      if (at) play('tick');
+      me.who = at = p;
       booth.tint(p.colour);
-      rows.forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      mark();
       big.innerHTML = shout(p.name, { color: p.colour, deep: deep(p.colour) });
       what.innerHTML = `<b>${SIGS[p.sig]}</b>${SHOUTS[p.sig] || ''}`;
       P.root.style.setProperty('--c', p.colour);
@@ -156,7 +167,7 @@ export default (app) => {
     }
     function pick() {
       if (going) return;
-      if (now?.who !== LINE[at]) stand(LINE[at]);
+      if (now?.who !== at) stand(at);
       const p = me.who;
       going = 1.5;
       view('picked');
@@ -168,18 +179,22 @@ export default (app) => {
       say = callout(SIGS[p.sig], p.colour, { secs: 1.25, host: app.ui });
       self.after = () => core();
     }
+    step = 'who'; // whoever is looked at first may stand up at once
+    family(tab);
     show(
       'who',
-      el('div.fill', {}, glass(), list, up, down, el('div.tag', {}, big, what), el('div.go', {}, btn('Pick', pick, '.hot.big'))),
-      rows[at0],
+      el('div.fill', {}, glass(), el('div.ftabs', { role: 'tablist', 'aria-label': 'Families' }, tabs), list, up, down, el('div.tag', {}, big, what), el('div.go', {}, btn('Pick', pick, '.hot.big'))),
+      rows[tab].get(me.who),
       () => app.go('title'),
     );
-    look(at0);
+    rows[tab].get(at).scrollIntoView({ block: 'nearest' });
     ends();
     faces(app, LINE, (p, c) => {
-      const f = rows[LINE.indexOf(p)]?.querySelector('.face');
-      f?.classList.add('drawn');
-      f?.replaceChildren(c);
+      for (const r of rows) {
+        const f = r.get(p)?.querySelector('.face');
+        f?.classList.add('drawn');
+        f?.replaceChildren(copy(c));
+      }
     });
   }
 

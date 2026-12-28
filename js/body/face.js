@@ -7,6 +7,7 @@
 // Every shape is a strip: a row of columns, each with a few points from top to bottom. The number of points never changes, so an
 // expression only moves them. The strips are listed back to front and painted in that order.
 import { INDEX, settle } from '../anim/skeleton.js';
+import { eyeCurves, eyeExtras, ownEyes } from './eyes.js';
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
   mix = (a, b, t) => a + (b - a) * t,
   smooth = (a, b, v) => ((v = clamp((v - a) / (b - a))), v * v * (3 - 2 * v));
@@ -325,6 +326,65 @@ export const EYES = {
   round: { w: 1.22, h: 0.9, sq: 2, white: 1, slant: 0.04, lid: 0.8, wing: 0.7 },
   // a fold of the upper lid lies over the eye
   hooded: { w: 1.14, h: 0.7, sq: 2.1, white: 0.95, slant: -0.1, lid: 1.05, wing: 0.1, hood: 1 },
+  // From here on the upper lid is a bow with a highest point of its own, not a nearly straight edge across the dark: that bow is what
+  // tells one pair of eyes from another. peak: where it is highest, -1 inner corner, 1 outer. bow: how far it falls from there to
+  // the corners. turn: both lids tipped, outer corner up (+) or down (-). arch: in a smile the lower lid becomes a bow as well, this
+  // high. fan: short lashes at the outer corner
+  upswept: { w: 1.1, h: 0.8, sq: 2, white: 0.9, lid: 1.2, wing: 1.4, up: 0.12, peak: 0.25, bow: 0.6, turn: 0.17 },
+  snug: { w: 0.92, h: 0.68, sq: 2.1, white: 1, lid: 0.9, wing: 0.1, up: 0.1, peak: -0.15, bow: 0.55, turn: -0.03 },
+  drooping: { w: 1, h: 0.8, sq: 2, white: 1, lid: 0.85, wing: 0.2, arch: 0.24, peak: -0.25, bow: 0.75, turn: -0.22 },
+  slim: { w: 1.2, h: 0.74, sq: 2, white: 0.85, lid: 0.95, wing: 0.3, arch: 0.18, peak: -0.1, bow: 0.55, turn: -0.06 },
+  rainbow: { w: 1.12, h: 0.92, sq: 2, white: 0.7, lid: 0.9, wing: 0.2, arch: 0.38, peak: 0, bow: 0.9, turn: -0.04 },
+  domed: { w: 1.04, h: 0.84, sq: 2, white: 0.9, lid: 1.15, wing: 0.9, up: 0.1, peak: 0.1, bow: 0.75, turn: 0.06 },
+  level: { w: 1.04, h: 0.64, sq: 2.1, white: 1, lid: 1, wing: 0.1, up: 0.12, peak: 0.2, bow: 0.45, turn: 0 },
+  open: {
+    w: 1.18,
+    h: 0.88,
+    sq: 2,
+    white: 1.1,
+    lid: 0.95,
+    wing: 0.8,
+    up: 0.04,
+    peak: 0,
+    bow: 0.75,
+    turn: 0.08,
+    fan: 0.95,
+  },
+  inset: { w: 1.06, h: 0.72, sq: 2.1, white: 1, lid: 1.05, wing: 0.3, up: 0.1, peak: -0.3, bow: 0.6, turn: 0.08 },
+  swept: {
+    w: 1.2,
+    h: 0.78,
+    sq: 2,
+    white: 0.8,
+    lid: 1.15,
+    wing: 1.1,
+    up: 0.1,
+    peak: 0.2,
+    bow: 0.65,
+    turn: 0.07,
+    fan: 0.75,
+  },
+  bead: { w: 0.88, h: 0.72, sq: 2, white: 0.8, lid: 0.75, wing: 0, up: 0.16, peak: 0, bow: 0.75, turn: -0.1 },
+  // p01 to p08
+  upright: { w: 1, h: 1, sq: 2, white: 0.75, lid: 1, wing: 1, up: 0.06, peak: -0.1, bow: 0.5, turn: 0.04 },
+  still: { w: 1.2, h: 0.9, sq: 2, white: 1, lid: 0.8, wing: 0.7, up: 0.05, peak: 0.1, bow: 0.4, turn: 0.05 },
+  leaf: { w: 1.12, h: 0.86, sq: 2, white: 1.05, lid: 1.05, wing: 1.5, up: 0.1, peak: 0.2, bow: 0.65, turn: 0.13 },
+  pip: { w: 0.8, h: 0.76, sq: 2.1, white: 0, lid: 0.8, wing: 0.2, up: 0.12, peak: 0, bow: 0.6, turn: -0.04 },
+  // p09 to p16
+  // the outer half of the lid hangs a little, where a fold lay over it
+  folded: { w: 1.14, h: 0.72, sq: 2.1, white: 0.95, lid: 1.05, wing: 0.1, up: 0.1, peak: -0.35, bow: 0.5, turn: -0.1 },
+  // long and calm
+  mellow: { w: 1.12, h: 0.73, sq: 2, white: 0.95, lid: 0.95, wing: 0.6, peak: -0.05, bow: 0.6, turn: -0.05, up: 0.14 },
+  // round, for behind glasses
+  moon: { w: 1.22, h: 0.9, sq: 2, white: 1, lid: 0.85, wing: 0.7, up: 0.05, peak: 0.05, bow: 0.7, turn: 0.02 },
+  // tall ovals, the lid only just bowed
+  oblong: { w: 1, h: 1, sq: 2, white: 0.75, lid: 1, wing: 1, up: 0.08, peak: -0.2, bow: 0.4, turn: -0.04 },
+  // the flick leads, and the lid climbs towards it
+  winged: { w: 1.12, h: 0.86, sq: 2, white: 1.05, lid: 1.05, wing: 1.5, up: 0.12, peak: 0.3, bow: 0.6, turn: 0.14 },
+  // long and dark, level
+  warm: { w: 1.12, h: 0.84, sq: 2, white: 1.05, lid: 1.05, wing: 1, up: 0.12, peak: 0.12, bow: 0.6, turn: 0.02 },
+  // the lower lid laughs first
+  merry: { w: 1.04, h: 0.735, sq: 2.05, white: 1.1, lid: 1, wing: 1, arch: 0.22, peak: 0.05, bow: 0.7, turn: -0.02 },
 };
 export const BROWS = {
   soft: { w: 1, t: 1, bend: 0.35, tilt: 0.05, taper: 0.4 },
@@ -333,6 +393,13 @@ export const BROWS = {
   bar: { w: 1.16, t: 1.35, bend: 0.12, tilt: 0.02, taper: 1.3 },
   arch: { w: 1.1, t: 0.85, bend: 0.75, tilt: 0.02, taper: 0.7 },
   thin: { w: 1, t: 0.62, bend: 0.7, tilt: 0.1, taper: 0.35 },
+  // with a highest point of their own (peak: -1 inner end, 1 outer end), where the ones above are an even bow
+  wing: { w: 1.16, t: 0.85, bend: 0.75, tilt: 0.06, taper: 0.5, peak: 0.4 },
+  corner: { w: 1.14, t: 0.95, bend: 0.9, tilt: 0.04, taper: 0.45, peak: 0.3 },
+  roof: { w: 1.1, t: 1.05, bend: 0.4, tilt: 0.03, taper: 0.7, peak: 0.35 },
+  slope: { w: 1.08, t: 0.95, bend: 0.5, tilt: -0.03, taper: 0.6, peak: -0.25 },
+  long: { w: 1.26, t: 1, bend: 0.25, tilt: 0.02, taper: 0.7, peak: 0.3 },
+  bold: { w: 1.14, t: 1.35, bend: 0.45, tilt: 0.06, taper: 0.8, peak: 0.4 },
 };
 export const MOUTHS = {
   plain: { w: 1, lip: 0.6 },
@@ -340,7 +407,7 @@ export const MOUTHS = {
   small: { w: 0.82, lip: 0.8 },
   full: { w: 0.95, lip: 1.4 },
 };
-const EX = 0.0405, // the middle of an eye
+export const EX = 0.0405, // the middle of an eye
   EY = 1.4685,
   RX = 0.0136, // the dark oval
   RY = 0.0232,
@@ -558,6 +625,7 @@ export class Face {
     this.b = BROWS[look.brows] || BROWS.soft;
     this.m = MOUTHS[look.mouth] || MOUTHS.plain;
     this.layout();
+    this.own = ownEyes(this);
     this.redraw();
   }
   set(name, amount = 1) {
@@ -626,7 +694,9 @@ export class Face {
       if (f.shadow) add('lid' + q, 16, 3, f.shadow);
       add('white' + q, 28, 3, '#fff6ee', 0.0006);
       add('eye' + q, 30, 3, f.eye || ink, 0.0008);
+      if (f.pupil) add('pupil' + q, 18, 3, ink, 0.0009);
       add('lash' + q, 32, 2, ink, 0.001);
+      if (this.e.fan) for (const i of [0, 1]) add('fan' + i + q, 6, 2, ink, 0.0011);
       add('crease' + q, 10, 2, s.line, 0.0006);
       add('brow' + q, 14, 3, f.brow || ink, 0.0014);
     }
@@ -742,6 +812,9 @@ export class Face {
   area(id, fx, top, bot, lift) {
     const q = this.by[id];
     if (!q) return;
+    // eyes with a cut of their own bring their own curves (eyes.js)
+    const own = this.own && eyeCurves(this, id);
+    if (own) [fx, top, bot] = own;
     for (let c = 0; c < q.n; c++) {
       const u = c / (q.n - 1),
         x = fx(u),
@@ -749,11 +822,14 @@ export class Face {
         b = Math.min(a, bot(u, x));
       for (let r = 0; r < q.m; r++) this.put(q, c, r, x, mix(a, b, r / (q.m - 1)), lift ? lift(u, r / (q.m - 1)) : 0);
     }
+    if (own) eyeExtras(this, id);
   }
   /** a brush stroke through (x(u), y(u)) with width w(u), cut square to its direction */
   stroke(id, fx, fy, fw, lift) {
     const q = this.by[id];
     if (!q) return;
+    const own = this.own && eyeCurves(this, id);
+    if (own) [fx, fy, fw] = own;
     for (let c = 0; c < q.n; c++) {
       const u = c / (q.n - 1),
         e = 0.02,
@@ -769,6 +845,7 @@ export class Face {
         this.put(q, c, r, fx(u) - (dy / l) * k, fy(u) + (dx / l) * k, lift ? lift(u, r / (q.m - 1)) : 0);
       }
     }
+    if (own) eyeExtras(this, id);
   }
   blob(id, cx, cy, rx, ry, turn = 0) {
     const q = this.by[id];
