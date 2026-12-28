@@ -76,7 +76,10 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg .fill,.pg .glass{position:absolute;inset:0}
 .pg .glass{cursor:grab;touch-action:none}.pg .glass:active{cursor:grabbing}
 .pg.start h2{margin:0;font:400 min(3.4rem,10vw)/1 var(--split);color:var(--cream)}
-/* who: two columns, a portrait and a name. Up to sixteen all at once, more of them (.long) scroll */
+/* who: two columns, a portrait and a name. Family tabs above; what does not fit (.long) scrolls */
+.pg.who .ftabs{position:absolute;z-index:3;left:clamp(1rem,2.4vw,3.4rem);top:1.2vh;display:flex;gap:.7rem;margin-left:-.4rem}
+.pg.who .ftabs button{--s:none;min-height:2.5rem;padding:.3rem .8rem .4rem;font-size:1.25rem;color:var(--cream)}
+.pg.who .ftabs button:is(:hover,:focus-visible){--s:var(--slab-butter);color:var(--ink)}.pg.who .ftabs button[aria-selected=true]{--s:var(--slab-mint);color:var(--ink);transform:rotate(-2deg)}
 .pg.who .names{position:absolute;left:clamp(1rem,2.4vw,3.4rem);top:2.4vh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78vh/8 - 1.5vh),6rem);gap:1.5vh 1.2rem;margin:0;padding:.6rem;list-style:none}
 .pg.who .names button{--s:var(--slab-ink);display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:center;gap:.15rem;width:100%;min-height:0;height:100%;padding:0 .2rem;font-size:1.05rem;color:var(--cream)}
 .pg.who .names button::before{inset:.35rem -.9rem .35rem -.1rem}.pg.who .names button::after{inset:.75rem -1.1rem 0 .2rem}
@@ -87,11 +90,11 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg.who .more{display:none}
 @media(min-aspect-ratio:1/1){
   /* the slabs reach past their buttons: room for them inside, taken back outside */
-  .pg.who .names.long{--rows:6.6;--room:80vh;top:1vh;margin-left:-1.4rem;padding:1.4rem 2.4rem 1.4rem 2rem;max-height:var(--room);box-sizing:border-box;grid-auto-rows:calc((var(--room) - 1.4rem)/var(--rows) - 1.5vh);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding:calc(var(--room)/var(--rows)) 0;touch-action:pan-y;--a:0rem;--b:0rem;-webkit-mask:linear-gradient(#0000,#000 var(--a),#000 calc(100% - var(--b)),#0000);mask:linear-gradient(#0000,#000 var(--a),#000 calc(100% - var(--b)),#0000)}
+  .pg.who .names.long{--rows:8.5;--room:calc(80vh - 2.6rem);top:calc(1vh + 2.6rem);margin-left:-1.4rem;padding:1.4rem 2.4rem 1.4rem 2rem;max-height:var(--room);box-sizing:border-box;grid-auto-rows:calc((var(--room) - 1.4rem)/var(--rows) - 1.5vh);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding:calc(var(--room)/var(--rows)) 0;touch-action:pan-y;--a:0rem;--b:0rem;-webkit-mask:linear-gradient(#0000,#000 var(--a),#000 calc(100% - var(--b)),#0000);mask:linear-gradient(#0000,#000 var(--a),#000 calc(100% - var(--b)),#0000)}
   .pg.who .names.long::-webkit-scrollbar{display:none}
   .pg.who .names.long.above{--a:3rem}.pg.who .names.long.below{--b:3rem}
   .pg.who .more:is(.above,.below){display:block;position:absolute;z-index:2;left:calc(clamp(1rem,2.4vw,3.4rem) + 9.6rem);width:2.8rem;padding:.4rem;cursor:pointer}
-  .pg.who .more.up{top:.2vh}.pg.who .more.down{top:calc(81vh - 1.9rem)}
+  .pg.who .more.up{top:calc(.2vh + 2.8rem)}.pg.who .more.down{top:calc(81vh - 1.9rem)}
   .pg.who .more svg{display:block;width:100%;overflow:visible}.pg.who .more path{fill:none;stroke:var(--butter);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 .12rem 0 var(--ink))}
 }
 .pg.who .go{position:absolute;left:clamp(1rem,2.4vw,3.4rem);bottom:2.6vh}
@@ -100,7 +103,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg.who .what{--s:var(--slab-ink);position:relative;isolation:isolate;margin:0;padding:.55rem 1.7rem .65rem 1.2rem;color:var(--cream);font-size:1.15rem;font-weight:700}
 .pg.who .what::before{content:'';position:absolute;z-index:-1;inset:0 -1.35em 0 -.25em;border:0 solid transparent;border-image:var(--s) 0 64 0 30 fill/0 2.9em 0 1.3em stretch}
 .pg.who .what b{margin-right:.8rem;font:400 1.35rem/1 var(--show);color:var(--butter)}
-.pg.start.done :is(.names,.more,.tag,.go){opacity:0;transition:opacity .15s}
+.pg.start.done :is(.ftabs,.names,.more,.tag,.go){opacity:0;transition:opacity .15s}
 /* core: three across, the whole third is the button */
 .pg.core h2{position:absolute;left:var(--gx);top:var(--gy)}
 .pg .three{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);padding:0 4vw}
@@ -181,6 +184,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg .shine{position:absolute;left:50%;bottom:8vh;width:min(22rem,40vw);height:1.3rem;margin-left:calc(max(-11rem,-20vw) - 21vw);background:var(--ink);clip-path:polygon(0 14%,99.5% 0,100% 86%,.5% 100%);pointer-events:none}
 .pg .shine i{display:block;height:100%;width:0;background:linear-gradient(180deg,var(--butter) 0 58%,#f0a93c 58%);transition:width .12s}
 @media(max-aspect-ratio:1/1){
+  .pg.who .ftabs{left:0;right:0;top:auto;bottom:calc(6.4rem + 34vh);justify-content:center;margin:0}
   .pg.who .names{left:0;right:0;top:auto;bottom:6.4rem;grid-template-columns:repeat(8,max-content);justify-content:space-around;grid-auto-rows:max-content;gap:.6rem 0;padding:0 .8rem;max-height:34vh;overflow:hidden auto}
   .pg.who .names .nm{display:none}.pg.who .names button{display:block;width:max-content;height:auto}.pg.who .names button::before,.pg.who .names button::after{display:none}
   .pg.who .tag{right:auto;left:50%;bottom:auto;top:1rem;transform:translateX(-50%);justify-items:center;gap:.6rem}
@@ -230,7 +234,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 }
 /* the box shows the shape of it, the bench has the figures */
 .pg.box .stats .num{display:none}.pg.box .stats{grid-template-columns:max-content minmax(0,1fr)}
-@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.who .names{grid-auto-rows:calc((93vh - 6.4rem)/8 - .7vh);gap:.7vh 1.2rem}.pg.who .names.long{--rows:5.6;--room:calc(97vh - 5.4rem)}.pg.who .more.down{top:calc(98vh - 7.3rem)}}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.who .names{grid-auto-rows:calc((93vh - 6.4rem)/8 - .7vh);gap:.7vh 1.2rem}.pg.who .names.long{--rows:4.6;--room:calc(97vh - 8rem)}.pg.who .more.down{top:calc(98vh - 7.3rem)}}
 /* the menu over a screen that goes on: the picture stays, one flat shape behind the words */
 .pg.hub.over::before{content:'';position:absolute;z-index:-1;inset:0;background:#1e1b45b8;clip-path:polygon(0 0,min(27rem,60vw) 0,min(23rem,52vw) 100%,0 100%)}
 .pg.hub.over::before{clip-path:polygon(0 0,min(37rem,66vw) 0,min(33rem,59vw) 100%,0 100%)}

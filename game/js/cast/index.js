@@ -37,6 +37,13 @@ import p26 from './p26.js';
 export const CAST = [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15, p16, p17, p18, luke, p19, p20, p21, p22, p23, p24, p25, p26]; // prettier-ignore
 /** everybody by name: the order on a screen. Saved games, the net and the street go by id and the order of CAST */
 export const LINE = [...CAST].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+/** the family tabs where you pick yourself, everybody by name. Lorelie (p10) and Lou (p09) are in all of them */
+const some = (...list) => LINE.filter((p) => list.includes(p));
+export const FAMILIES = [
+  { id: 'andrus', label: 'Andrus', cast: some(...CAST.slice(0, 16)) },
+  { id: 'fuller', label: 'Fuller', cast: some(p17, p18, luke, p19, p20, p21, p09, p10) },
+  { id: 'sanford', label: 'Sanford', cast: some(p22, p23, p24, p25, p26, p09, p10) },
+];
 /** the person this save made for itself (mine.js), or null. main.js sets it with every street, the maker when they change */
 export let mine = null;
 export const setMine = (p) => (mine = p);
