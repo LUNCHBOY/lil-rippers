@@ -16,6 +16,7 @@ import { el, btn, from } from '../ui/parts.js';
 import { logo } from '../ui/logo.js';
 import { calm } from '../ui/shell.js';
 import { creature, rivals, save } from '../ui/deps.js';
+import { FLAG } from '../model/geo.js';
 import { paint as cloth } from '../../paint.js';
 import { fetchFilm, film } from './film.js';
 import { firstFoe, played, tutorial } from './first.js';
@@ -164,6 +165,32 @@ export default (app) => {
   }
 
   // ---- you
+  /** the point between its eyes, as its head sees it: they sit at another height on every Lil Ripper */
+  function eyesOf(c) {
+    const sum = new THREE.Vector3();
+    let n = 0;
+    c.head.updateWorldMatrix(true, true);
+    c.head.traverse((o) => {
+      const { look, position: at } = o.geometry?.attributes || {};
+      for (let i = 0; look && i < look.count; i++)
+        if (look.getY(i) === FLAG.eye || look.getY(i) === FLAG.eyeR) sum.add(c.head.worldToLocal(V.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld))), n++;
+    });
+    return sum.divideScalar(n || 1);
+  }
+  /** close-ups are filmed for a cat. low, high: its eyes stay between these two heights in the picture, -1 is the bottom and 1 the top. Moved up
+   *  or down for that and never made smaller: what comes at you has to grow */
+  function inView({ c, eyes }, low, high, half) {
+    const cam = app.cam;
+    cam.updateMatrixWorld(true);
+    c.root.updateMatrixWorld(true);
+    cam.worldToLocal(c.head.localToWorld(V.copy(eyes)));
+    const now = V.y / (-V.z * half),
+      want = Math.max(low, Math.min(high, now));
+    if (want === now) return;
+    // how far up in the world is that much higher in the picture. The camera leans, so up is also a little nearer or further
+    const m = cam.matrixWorld.elements;
+    c.root.position.y += (-want * half * V.z - V.y) / (m[5] + want * half * m[9]);
+  }
   function make() {
     const S = save(),
       who = personOf(S.data.who),
@@ -180,7 +207,7 @@ export default (app) => {
       // filmed with a slim cat: whoever is much wider (the crab is three times that) would stand in front of you
       const body = new THREE.Box3().setFromObject(c.root).getSize(V),
         wide = body.x / c.root.scale.x;
-      two.push({ p, c, broad: body.x > body.y * 1.05, slim: Math.min(1, WIDEST / wide), for: -1, left: 0 });
+      two.push({ p, c, eyes: eyesOf(c), broad: body.x > body.y * 1.05, slim: Math.min(1, WIDEST / wide), for: -1, left: 0 });
     }
     const foe = firstFoe(S.data);
     duel = new Duel(app, who, rip, { person: foe, ripper: rivals.atHome(foe, rip).ripper });
@@ -313,6 +340,9 @@ export default (app) => {
     cam.quaternion.fromArray(c, 3);
     const half = Math.tan((c[7] * Math.PI) / 360) * Math.min(1, WIDE / a) * (h / H);
     R.setLens((Math.atan(half) * 360) / Math.PI, 0);
+    if (s.k === 'eyes') inView(q, -0.2, 1, half);
+    // it comes up from below, and only at the top its eyes could leave the picture
+    if (s.k === 'sig') inView(q, -9, 0.52, half);
     const o = !q ? duel.root.position : s.h ? q.p.s : q.c.root.position;
     app.focus.position.set(o.x, o.y + 0.3, o.z);
   }

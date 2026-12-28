@@ -17,6 +17,8 @@
 The battles are real ones. `F.duel` in `kit.mjs` opens the battle screen at a certain moment of a certain fight (a seed and two bots) and hides both tops
 and you. Everything the battle tells them is written into the tracks, and `game/js/rip/intro/duel.js` tells it to yours, live. If the rules of battle
 change, a seed gives another fight: look for a new one before filming again. The finished film does not care.
+Or film the same fights again with the rules they were made with, in the copy only: `git checkout 5c6fb57 -- game/js/rip/sim`. That was done on
+28 December 2026, and every hit fell on the same picture as before.
 
 The Hall of Rippers (`sailport`) has to be in the copy you film on.
 
