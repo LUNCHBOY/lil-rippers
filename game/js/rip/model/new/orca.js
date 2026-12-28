@@ -1,23 +1,25 @@
-// The orca, drawn again in the people's style. Neat, kind, and very sure of itself. The white that everybody takes for its eyes is where its eyes
-// are: two large sheets of white paper, cut to a point, and in each of them one eye. Big shape: the fin, as tall as the rest of it. It wears a
-// happi coat, pressed, and over one ear the salmon, which was the fashion one summer.
+// The orca, drawn again in the people's style. Neat, kind, very sure of itself, and glad to see you. Its eyes are on the dark, wide open, and the
+// white that everybody takes for its eyes is what it is on the real one: a small leaf behind them. Big shape: the fin, as tall as the rest of it.
+// It wears a happi coat, pressed, and over one ear the salmon, which was the fashion one summer.
 import { T, melt, egg, both, rod, poly, curve, circle } from '../geo.js';
 import { S } from '../colours.js';
-import { BOX, stroke } from '../face.js';
+import { BOX } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, scarf, cloth, cut } from '../ink.js';
+import { inkEyes, brows, blush, blade, scarf, cloth } from '../ink.js';
 const { min, max, abs, sin, cos, sign, PI } = Math;
-const skull = () => melt(0.26, egg(0, 0.08, -0.1, 0.94, 0.8, 0.84), egg(0, -0.18, 0.5, 0.62, 0.42, 0.5)),
-  over = (f, d) => (x, y, z) => f(x, y, z) - d;
-/** seen from the middle of an eye: the one light plane, blunt at the nose and sharp behind */
-const PATCH = [[-0.17, -0.06, 0.12], [-0.13, 0.17, 0.12], [0.16, 0.28, 0.26], [0.84, 0.0, 0.08], [0.5, -0.2, 0.3], [0.14, -0.27, 0.2], [-0.08, -0.24, 0.14]];
+const skull = () => melt(0.26, egg(0, 0.08, -0.1, 0.94, 0.8, 0.84), egg(0, -0.18, 0.5, 0.62, 0.42, 0.5));
+/** the leaf behind the eye, round towards the face */
+const PATCH = curve([[-1, -0.05], [-0.55, 0.8], [0.3, 0.72], [1, 0], [0.35, -0.72], [-0.55, -0.85]], 4),
+  /** a smile that has just opened, and the tongue in it */
+  SMILE = curve([[-1, 0.95], [-0.5, 0.52], [0, 0.4], [0.5, 0.52], [1, 0.95], [0.78, -0.05], [0.35, -0.75], [-0.35, -0.75], [-0.78, -0.05]], 3),
+  TONGUE = curve([[-0.45, -0.32], [0, -0.12], [0.45, -0.32], [0.24, -0.68], [-0.24, -0.68]], 3);
 /** a brow like a ruler, one end cut at a slant */
 const BROW = poly([[-1, -0.55, 0.2], [-0.86, 0.75, 0.2], [0.72, 0.7, 0.1], [1.05, -0.5]]);
-/** the fin: straight in front, a sweep behind, and the tip leans a little */
-const FIN = (L) => [[-0.36 * L, -0.1], [-0.22 * L, L * 0.5, 0.5], [0.05 * L, L, 0.03], [0.14 * L, L * 0.95, 0.04], [0.09 * L, L * 0.55, 0.6], [0.24 * L, -0.1]];
+/** the fin: a broad foot, a sweep behind, and a round tip that has had enough of standing up */
+const FIN = (L) => curve([[-0.44, -0.08], [-0.33, 0.28], [-0.14, 0.66], [0.1, 0.94], [0.27, 1.0], [0.31, 0.91], [0.2, 0.7], [0.15, 0.44], [0.22, 0.18], [0.42, -0.08]].map(([x, y]) => [x * L, y * L]), 3); // prettier-ignore
 const fin = (s, L, t = 0.1) => {
   s.push(T().turn('x', PI / 2));
-  s.plate(poly(FIN(L), 0.3), { y0: -t, y1: t, b: 0.05, bl: 0.05, top: S.fur, side: S.mark, edge: S.mark });
+  s.plate(FIN(L), { y0: -t, y1: t, b: 0.05, bl: 0.05, top: S.fur, side: S.mark, edge: S.mark });
   s.pop();
 };
 /** worn like a cap, over one side: a fish cut out of two sheets of paper, its face shut for good. Along x, its head at -x */
@@ -50,27 +52,30 @@ const band = (s, rows, e, w, t, slot, dark) => {
 };
 export const ORCA = {
   head: {
-    pupil: [0.47, 0.8, 1.9, 3],
-    rest: [0.05, -0.1],
+    pupil: [0.46, 0.7, 2.4, 3],
+    rest: [0, -0.06],
     skull,
     draw(s, h, bare = false) {
       const f = skull();
       // the border between dark and white is its smile
-      s.net(f, BOX(1.1, -0.9, 0.98, -1.05, 1.1), h * (bare ? 0.9 : 1.05), S.fur, [S.pale, (x, y, z) => min(1.6 * (z + 0.1), 0.3 * x * x - 0.36 - y)]); // prettier-ignore
-      const at = [0.39, 0.14, 0.86];
+      s.net(f, BOX(1.1, -0.9, 0.98, -1.05, 1.1), h * (bare ? 0.9 : 1.05), S.fur, [S.pale, (x, y, z) => min(1.6 * (z + 0.1), 0.6 * x * x - 0.2 - y)]); // prettier-ignore
       s.both(() => {
-        s.decal(f, { way: at, out: cut(PATCH, bare ? 0.12 : 0.2), slot: S.x3, lift: bare ? 0.02 : 0.035, rings: bare ? 4 : 3, wrap: true });
+        s.decal(f, { way: [0.8, 0.46, 0.4], out: PATCH, size: [0.2, 0.13], spin: -0.5, slot: S.pale, lift: bare ? 0.02 : 0.03, rings: 3, wrap: true });
         if (bare) return;
         // both arms on the rim
         blade(s, [[0.6, -0.5, 0.06], [1.02, -0.36, 0.2], [1.4, -0.12, 0.26], [1.66, 0.24, 0.2]], 0.3, S.fur, 0.42, [0, 1, 0.9], false);
       });
-      blush(s, f, [0.56, -0.42, 0.66], [0.17, 0.08], { snout: true, spin: 0.2, on: S.pale });
-      stroke(s, f, [[-0.3, -0.33], [-0.12, -0.37], [0.08, -0.37], [0.28, -0.32], [0.42, -0.22], [0.49, -0.11]], 0.036, S.mark);
-      brows(s, f, [0.34, 0.72, 0.62], [0.18, 0.062], -0.34, S.x3, { out: BROW, rings: 2 });
-      inkEyes(s, over(f, bare ? 0.03 : 0.05), at, [0.25, 0.27], { lid: S.x3, ...(bare ? {} : { n: 22 }) });
+      blush(s, f, [0.7, -0.12, 0.62], [0.16, 0.085], { snout: true, spin: 0.2, on: S.pale });
+      s.shut(() => {
+        const o = { way: [0, -0.14, 0.76], size: [0.36, 0.17], wrap: true };
+        s.decal(f, { ...o, out: SMILE, slot: S.pupil, lift: 0.02, rings: 3 });
+        s.decal(f, { ...o, out: TONGUE, slot: S.pink, lift: 0.036, rings: 2 });
+      });
+      brows(s, f, [0.33, 0.86, 0.5], [0.13, 0.055], -0.3, S.x3, { out: BROW, rings: 2 });
+      inkEyes(s, f, [0.4, 0.3, 0.8], [0.3, 0.32], bare ? {} : { n: 22 });
       // the fin comes first, wherever it goes
       s.push(T().move(0, 0.4, -0.46).turn('y', bare ? -0.5 : -0.4).turn('x', 0.1));
-      fin(s, 1.75);
+      fin(s, 1.6);
       s.pop();
       if (!bare) {
         scarf(s, [0, -0.68, 0], [0.84, 0.8], 0.16, 0.02);
@@ -80,7 +85,7 @@ export const ORCA = {
       s.pop();
     },
   },
-  seat: [0.053, 0.139, 0.3],
+  seat: [0.053, 0.139, 0.42],
   hat: [0, 0.82, 0.02, 0.8, 0.04, 0],
   coat: ['#2f3f88', '#fffaf0', '#1f2352', '#ff6f7d', '#ffffff', '#2a1838', '#ff7a5e', '#ffd2b0', '#cddcfb'],
   factory: { a: '#3f4bd1', b: '#fff1d6', c: '#f2552c' },
@@ -110,9 +115,9 @@ export const ORCA = {
       // it stands on its tail, half of it on each side, like the ends of a moustache
       blade(s, [[-0.1, 0.06, -0.02], [0.24, 0.0, 0.16], [0.62, -0.02, 0.24], [0.96, 0.1, 0.12]], 0.24, S.fur, 0.42, [0, 1, 0]);
     },
-    mouthAt: [0, -0.36, 0.92],
+    mouthAt: [0, -0.24, 0.98],
     mouth(s) {
-      shout(s, skull(), this.mouthAt, 0.4, 0.21, { from: [0, -0.1, 0.2], way: [0, -0.36, 0.76], lift: 0.035, tongue: S.pink });
+      shout(s, skull(), this.mouthAt, 0.4, 0.23, { from: [0, -0.1, 0.2], way: [0, -0.22, 0.78], lift: 0.035, tongue: S.pink });
     },
   },
   own: {
