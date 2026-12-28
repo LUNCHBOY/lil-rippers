@@ -1,11 +1,11 @@
 // The garibaldi, drawn again in the people's style. The first one in the water and the last one out, sun cream on its nose, its wetsuit rolled
 // down to the hips. Big shape: a quiff like a breaking wave, and fins so long that it wears them as a cape.
-import { T, melt, egg, both, poly, curve, smooth, cross, unit, dot, circle } from '../geo.js';
+import { T, melt, egg, both, curve, cross, unit, dot, circle } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, scarf, bone, fold } from '../ink.js';
-const { hypot, max, min, sin, cos, PI } = Math;
+import { inkEyes, brows, blush, blade, scarf, bone } from '../ink.js';
+const { hypot, min } = Math;
 /** a fin, folded like paper: through rays of points, each from its root to its tip, all equally many. The fields between them are a and b in turn, the
  *  outer edge is a band of its own (rim) and hangs through between two rays (web: how far, 1 = straight). d: how thick, pleat: how deep the folds */
 export const pleat = (s, rays, { a, b = a, rim = a, web = 0.88, d = 0.018, pleat: deep = 0.03, band = 1 } = {}) => {
@@ -49,8 +49,8 @@ export const ray = (a, b, c, k = 3, edge = 0.86) => {
   return [...Array.from({ length: k }, (_, i) => at((i / (k - 1)) * edge)), at(1)];
 };
 const skull = () => melt(0.24, egg(0, 0.12, -0.1, 0.84, 0.82, 0.78), egg(0, -0.3, 0.16, 0.72, 0.44, 0.6));
-const LONG = curve([[-1, -0.5], [-0.75, 0.45], [-0.1, 0.95], [0.6, 0.75], [1.15, -0.1], [0.5, 0.05], [-0.1, 0.05], [-0.6, -0.55]], 3), // prettier-ignore
-  CREAM = poly([[-1, -0.5, 0.2], [-0.35, -0.95, 0.3], [0.5, -0.7, 0.3], [1, -1, 0.2], [0.92, 0.7, 0.2], [0.2, 0.95, 0.3], [-0.5, 0.75, 0.3], [-0.95, 0.9, 0.2]], 0.5); // prettier-ignore
+const ARCH = curve([[-1, -0.55], [-0.7, 0.35], [-0.1, 0.95], [0.5, 0.7], [1.05, -0.5], [0.5, -0.05], [-0.1, 0.15], [-0.6, -0.3]], 3), // prettier-ignore
+  CREAM = curve([[-1, -0.2], [-0.7, -0.85], [-0.25, -0.6], [0.2, -1.05], [0.6, -0.55], [1.05, -0.5], [0.85, 0.2], [0.95, 0.75], [0.35, 0.7], [0, 1], [-0.45, 0.65], [-0.95, 0.75]], 2); // prettier-ignore
 /** the quiff: seven rays that all go over to one side, like a wave just before it falls */
 const quiff = (s, e, k) =>
   pleat(
@@ -68,8 +68,8 @@ const quiff = (s, e, k) =>
   );
 export const GARIBALDI = {
   head: {
-    pupil: [0.46, 0.66, 1.9, 2],
-    rest: [0.14, -0.16],
+    pupil: [0.5, 0.64, 1.9, 2],
+    rest: [-0.05, -0.03],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -78,15 +78,15 @@ export const GARIBALDI = {
       quiff(s, e, bare ? 4 : 3);
       // the blue of its young days
       for (const [x, y, k] of [[-0.86, 0.36, 0.085], [-0.92, 0.12, 0.065], [-0.95, -0.08, 0.05]]) mark(s, f, [x * e, y, 0.3], [k, k], 0, S.x1, { out: circle(1, 12), lift: 0.014, rings: 1 }); // prettier-ignore
-      // it is out all day, so: sun cream, straight across the nose. The blush looks out on both sides
+      // it is out all day, so: a dab of sun cream on the nose, not rubbed in
       blush(s, f, [0.64, -0.12, 0.7], [0.24, 0.12], { snout: true, spin: 0.05 });
-      mark(s, f, [0, -0.17, 1], [0.33, 0.075], 0.04 * e, S.white, { out: CREAM, lift: 0.03, rings: 3, wrap: true });
+      mark(s, f, [0, -0.06, 1], [0.15, 0.085], 0.12 * e, S.white, { out: CREAM, lift: 0.03, rings: 2 });
       // one long line, higher on one side, and a lip to go with it
       const lip = [[-0.3, -0.36], [-0.18, -0.44], [0.0, -0.46], [0.18, -0.4], [0.34, -0.26]].map(([x, y]) => [x * e, y]); // prettier-ignore
       s.shut(() => stroke(s, f, lip.map(([x, y]) => [x * 0.94, y - 0.06]), 0.1, S.x2, { sides: 8 })); // prettier-ignore
       stroke(s, f, lip, 0.042, S.pupil, { out: 0.045 });
-      brows(s, f, [0.42, 0.61, 0.74], [0.25, 0.085], -0.2, S.x1, { out: LONG, rings: 2 });
-      inkEyes(s, f, [0.42, 0.21, 0.8], [0.29, 0.3], bare ? {} : { n: 22 });
+      brows(s, f, [0.45, 0.74, 0.68], [0.24, 0.1], -0.1, S.x1, { out: ARCH, rings: 2 });
+      inkEyes(s, f, [0.44, 0.2, 0.8], [0.33, 0.36], bare ? {} : { n: 22 });
       if (bare) return;
       // what does not fit in hangs over the rim
       s.both((q) => {
@@ -142,7 +142,7 @@ export const GARIBALDI = {
       s.tube([[0.02, -0.66, -0.03], [0.02, -0.78, -0.03]], 0.175, S.c, 12);
       s.tube([[0.02, -0.74, -0.03], [0.02, -0.92, 0.0]], 0.1, S.fur, 8);
       // swim fins, grown on
-      s.push(T().move(0.04, -0.98, 0).turn('y', 0.16));
+      s.push(T().move(0.04, -0.97, -0.02).turn('y', 0.16).scale(1.25));
       s.push(T().move(0, 0.06, 0.1));
       s.ball(0.17, 0.13, 0.25, S.fur, 14, 8);
       s.pop();

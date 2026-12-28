@@ -1,20 +1,37 @@
 // The sardine, drawn again in the people's style. One metre ninety, it says, and it once shut a whole harbour on its own. Big shape: a tall narrow head
 // with a chin that arrives first, an oilskin like a bell under it, and it stands on its tail. The rope with the float is a souvenir.
-import { T, melt, egg, rod, poly, curve, circle, smooth, TAU } from '../geo.js';
+import { T, melt, egg, rod, curve, circle, smooth, TAU } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark, stroke } from '../face.js';
 import { shout } from '../limbs.js';
 import { inkEyes, brows, blush, blade, bone } from '../ink.js';
 import { pleat, ray } from './garibaldi.js';
-const { sin, cos, PI, abs, max, min, hypot } = Math;
+const { sin, cos, abs, max } = Math;
 /** a bullet with a chin */
 const skull = () => melt(0.2, rod([0, -0.5, -0.1], [0, 0.52, -0.04], 0.72, 0.6), egg(0, 0.0, 0.34, 0.52, 0.5, 0.42), egg(0, -0.44, 0.46, 0.64, 0.3, 0.54)), // prettier-ignore
-  BAR = poly([[-1, -0.7, 0.3], [-0.95, 0.6, 0.3], [0.6, 0.95, 0.3], [1.1, 0.1, 0.1], [0.5, -0.35, 0.2]], 0.6),
+  BOW = curve([[-1, -0.6], [-0.65, 0.4], [0, 0.95], [0.6, 0.5], [1.05, -0.6], [0.5, -0.1], [0, 0.2], [-0.5, -0.1]], 3), // prettier-ignore
   GILL = curve([[0.1, 1], [0.7, 0.35], [0.72, -0.35], [0.05, -1], [0.22, -0.4], [0.24, 0.35]], 3);
-/** where the blue ends: straight cuts, and one point that comes down between the eyes */
+/** where the blue ends: two soft scallops, one behind each eye, down to its middle, so that the white has blue to stand against */
 const cap = (x, y, z) => {
   const a = abs(x);
-  return y - 0.52 - max(0, 0.16 - a) * -1.5 - 0.1 * a + max(0, 0.1 - z) * 0.9;
+  return y - 0.54 + 0.41 * max(0, 1 - (abs(a - 0.31) / 0.4) ** 2.6) + max(0, 0.1 - z) * 0.9;
+};
+/** what is drawn in here takes the colour of the coat it lies on, cut along the same line */
+const onCoat = (s, draw) => {
+  const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+  s.tri = function (a, b, c, slot, flag, uv) {
+    const P = [a, b, c].map((p, i) => ({ p, u: uv[i], d: cap(...p) }));
+    for (const [e, colour] of [[1, S.fur], [-1, S.pale]]) {
+      const q = P.flatMap((v, i) => {
+        const w = P[(i + 1) % 3],
+          t = v.d / (v.d - w.d);
+        return [...(v.d * e >= 0 ? [v] : []), ...(v.d * w.d < 0 ? [{ p: mix(v.p, w.p, t), u: mix(v.u, w.u, t) }] : [])];
+      });
+      for (let i = 2; i < q.length; i++) Object.getPrototypeOf(s).tri.call(s, q[0].p, q[i - 1].p, q[i].p, colour, flag, [q[0].u, q[i - 1].u, q[i].u]);
+    }
+  };
+  draw();
+  delete s.tri;
 };
 /** rope of two strands, and what hangs on it */
 const rope = (s, pts, r, loop, sides = 7) => s.tube(pts, (t, i) => r * (0.94 + 0.1 * (i % 2)), (i, j) => ((i + j) % 4 < 2 ? S.x1 : S.x3), sides, { loop, up: [0, 1, 0.01] }); // prettier-ignore
@@ -22,7 +39,7 @@ const float = (s, n) => s.lathe([[0, -0.3, S.x2], [0.12, -0.28, S.x2], [0.21, -0
 export const SARDINE = {
   head: {
     pupil: [0.43, 0.8, 1.9, 3],
-    rest: [0.12, -0.05],
+    rest: [0, -0.02],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -38,11 +55,11 @@ export const SARDINE = {
         pleat(s, [[0.5, 0.62], [0.05, 0.8], [-0.4, 0.74]].map(([a, L]) => ray([0.62, -0.3 + a * 0.2, 0.02], [0.7 + cos(a) * L * 0.5, -0.24 + sin(a) * L * 0.6, 0.1], [0.66 + cos(a) * L, -0.28 + sin(a) * L, 0], 3, 0.8)), { a: S.fur, b: S.mark, rim: S.mark, web: 0.76, d: 0.03, pleat: 0.05 }); // prettier-ignore
       });
       blush(s, f, [0.5, -0.12, 0.8], [0.19, 0.09], { snout: true, spin: 0.1, on: S.pale });
-      // one straight line across a chin that has stopped ships, and a hook at the end of it
-      stroke(s, f, [[-0.34, -0.3], [-0.16, -0.32], [0.08, -0.31], [0.28, -0.26], [0.4, -0.15], [0.42, -0.07]].map(([x, y]) => [x * e, y]), 0.04, S.pupil, { out: 0.012, even: false }); // prettier-ignore
+      // a small smile on a chin that has stopped ships
+      stroke(s, f, [[-0.2, -0.3], [-0.1, -0.36], [0.03, -0.37], [0.15, -0.32], [0.24, -0.22]].map(([x, y]) => [x * e, y]), 0.04, S.pupil, { out: 0.012, even: false }); // prettier-ignore
       if (bare) for (const [y, r] of [[0.16, 0.1], [-0.12, 0.09], [-0.38, 0.075]]) s.both(() => mark(s, f, [0.95, y, 0.0], [r * 0.9, r], 0, S.mark, { out: circle(1, 12), lift: 0.012, rings: 1 })); // prettier-ignore
-      brows(s, f, [0.27, 0.66, 0.66], [0.19, 0.075], -0.12, S.pupil, { out: BAR, rings: 2 });
-      inkEyes(s, f, [0.29, 0.18, 0.9], [0.235, 0.32], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
+      brows(s, f, [0.38, 0.78, 0.62], [0.17, 0.07], -0.12, S.pupil, { out: BOW, rings: 2 });
+      onCoat(s, () => inkEyes(s, f, [0.36, 0.18, 0.9], [0.27, 0.35], bare ? {} : { n: 22 }));
       if (bare) return;
       // the rest of it did not fit in
       const p = smooth([[e * 0.2, -0.4, -0.7], [e * 0.62, 0.1, -0.98], [e * 0.98, 0.62, -0.9]], 3);
