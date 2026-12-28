@@ -6,7 +6,7 @@ import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
 import { beach } from '../tour-heads.js';
-import { inkEyes, brows, BROWS, blush, blade, scarf, bone } from '../ink.js';
+import { inkEyes, brows, blush, blade, scarf, bone } from '../ink.js';
 const { sin, cos, PI, hypot } = Math;
 /** cloth laid on a skin: a net of nu by nv pieces. at(u, v) -> [from, way]: which way to look for the skin. slot(i, j): the colour of a piece */
 export function sheet(s, f, at, nu, nv, slot, { lift = 0.05, sink = 0.07, loop = false, n: turn = null } = {}) {
@@ -50,6 +50,8 @@ export function sheet(s, f, at, nu, nv, slot, { lift = 0.05, sink = 0.07, loop =
 const skull = () => melt(0.24, egg(0, 0.16, -0.16, 0.74, 0.7, 0.8), egg(0, -0.26, 0.14, 0.64, 0.42, 0.62), egg(0, -0.2, 0.46, 0.26, 0.2, 0.36)),
   chops = () => melt(0.08, twin(egg(0.2, -0.2, 0.74, 0.29, 0.22, 0.28)), egg(0, -0.4, 0.58, 0.24, 0.16, 0.24)),
   trunk = () => melt(0.24, egg(0, 0.56, -0.18, 0.44, 0.46, 0.46), egg(0, 1.42, 0.1, 0.62, 0.56, 0.52), rod([0, 1.6, 0.06], [0, 2.3, 0.06], 0.38, 0.3)); // prettier-ignore
+/** a short fat dab, straight and paler than the fur: dark and curved it would be a second shut eye when it blinks */
+const BROW = poly([[-1, -0.75, 0.6], [-1, 0.7, 0.6], [1, 0.9, 0.7], [1, -0.85, 0.7]], 0.4);
 /** first prize. For what? For everything. Its face to +z */
 function rosette(s, tails = true) {
   const star = Array.from({ length: 20 }, (_, i) => [cos((i / 20) * PI * 2) * (i % 2 ? 0.2 : 0.26), sin((i / 20) * PI * 2) * (i % 2 ? 0.2 : 0.26)]);
@@ -88,7 +90,7 @@ export const SEALION = {
       blush(s, f, [0.6, -0.1, 0.62], [0.2, 0.11], { snout: true, spin: 0.14 });
       // half a smile: you may clap now
       stroke(s, m, [[-0.06, -0.43], [0.04, -0.44], [0.15, -0.39], [0.25, -0.29], [0.31, -0.17]], 0.04, S.mark);
-      brows(s, f, [0.36, 0.76, 0.58], [0.18, 0.085], -0.28, S.mark, { out: BROWS.thin, rings: 2 });
+      brows(s, f, [0.35, 0.79, 0.6], [0.115, 0.066], -0.26, S.x3, { out: BROW, rings: 2, lift: 0.066 });
       inkEyes(s, f, [0.37, 0.24, 0.84], [0.31, 0.33], bare ? {} : { n: 22 });
       if (!bare) {
         scarf(s, [0, -0.66, 0], [0.82, 0.8], 0.17, 0.04);
@@ -105,7 +107,7 @@ export const SEALION = {
   },
   seat: [0.055, 0.13, 0.36],
   hat: [0, 0.8, -0.1, 0.88, 0.08, 0],
-  coat: ['#6f8fc4', '#eef0f4', '#33336e', '#ff6f7d', '#ffffff', '#2a1838', '#ffc94d', '#f2552c'],
+  coat: ['#6f8fc4', '#eef0f4', '#33336e', '#ff6f7d', '#ffffff', '#2a1838', '#ffc94d', '#f2552c', '#bcd6f7'],
   factory: { a: '#3f4bd1', b: '#fff1d6', c: '#ffc233' },
   body: {
     size: 0.08,

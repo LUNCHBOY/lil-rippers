@@ -19,9 +19,8 @@ const skull = () => melt(0.26, egg(0, 0.1, -0.04, 0.88, 0.7, 0.72), twin(egg(0.4
       return Array.from({ length: n }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
     });
   },
-  /** seen from in front, from the middle of an eye: the mask, and the one light plane an eye sits on */
+  /** seen from in front, from the middle of an eye: the mask. An eye lies right on it */
   MASK = [[-0.52, -0.16], [-0.44, 0.1, 0.1], [-0.1, 0.35, 0.2], [0.24, 0.29, 0.15], [0.62, -0.08], [0.3, -0.29, 0.1], [-0.08, -0.42, 0.2]],
-  HOLE = [[-0.22, -0.16, 0.15], [-0.21, 0.17, 0.12], [0.0, 0.25, 0.1], [0.28, 0.13, 0.03], [0.16, -0.24, 0.16], [-0.06, -0.27, 0.14]],
   /** a thick dab of cream, blunt at the nose, one torn end outside */
   BROW = curve([[-1, -0.1], [-0.8, 0.8], [-0.1, 0.95], [0.55, 0.5], [1.1, -0.5], [0.3, -0.62], [-0.6, -0.85]], 3);
 /** pink icing that ran a little, and what was strewn on it */
@@ -40,8 +39,8 @@ function donut(s, R, r, n) {
 const trunk = () => melt(0.22, egg(0, 1.2, -0.01, 0.42, 0.4, 0.36), egg(0, 1.66, 0.02, 0.33, 0.42, 0.29));
 export const RACCOON = {
   head: {
-    pupil: [0.47, 0.74, 1.8, 3],
-    rest: [0.09, -0.06],
+    pupil: [0.45, 0.78, 1.9, 3],
+    rest: [0.03, -0.06],
     skull,
     chops,
     draw(s, h, bare = false) {
@@ -63,10 +62,7 @@ export const RACCOON = {
         // the cheeks: two sheets of torn paper, one fur, one light. In the toy the ring hides that one
         blade(s, [[0.5, -0.12, 0.16], [1.0, -0.24, 0.1], [1.44, -0.3, -0.04]], 0.32, S.fur, 0.6, [0, 0, 1], bare);
         if (bare) blade(s, [[0.42, -0.4, 0.14], [0.88, -0.64, 0.1], [1.2, -0.76, -0.02]], 0.28, S.pale, 0.6, [0, 0, 1]);
-        const at = [0.42, 0.05, 0.84],
-          aside = -0.045 * e0 * e; // both eyes look at the doughnut
-        s.decal(f, { way: at, out: cut(MASK, bare ? 0.13 : 0.2), slot: S.mark, lift: bare ? 0.02 : 0.03, rings: bare ? 4 : 3 });
-        s.decal(f, { way: at, out: cut(HOLE.map(([x, y, q]) => [x + aside, y, q]), 0.16), slot: S.white, lift: bare ? 0.032 : 0.05, rings: 2 }); // prettier-ignore
+        s.decal(f, { way: [0.42, 0.05, 0.84], out: cut(MASK, bare ? 0.13 : 0.2), slot: S.mark, lift: bare ? 0.02 : 0.03, rings: bare ? 4 : 3 });
       });
       s.push(T().move(0, -0.18, 0.89).turn('x', -0.3));
       s.ball(0.13, 0.085, 0.08, S.pupil, 12, 7);
@@ -74,7 +70,7 @@ export const RACCOON = {
       blush(s, f, [0.72, -0.5, 0.6], [0.2, 0.085], { snout: true, spin: 0.08 });
       grin(s, m, [0, -0.36, 0.72], [0.27, 0.14], { from: [0, 0, 0.1], lift: 0.018 });
       brows(s, f, [0.38, 0.72, 0.71], [0.19, 0.095], -0.3, S.pale, { out: BROW, rings: 2 });
-      inkEyes(s, over(f, bare ? 0.034 : 0.052), [0.42, 0.05, 0.84], [0.22, 0.28], { lid: S.white, ...(bare ? {} : { n: 22 }) });
+      inkEyes(s, over(f, bare ? 0.034 : 0.052), [0.42, 0.06, 0.84], [0.26, 0.29], { lid: S.mark, ...(bare ? {} : { n: 22 }) });
       // for later
       s.push(T().move(e0 * (bare ? 0.86 : 0.82), bare ? 0.81 : 0.77, 0.12).turn('z', e0 * -0.4).turn('x', 1.0));
       donut(s, 0.36, 0.185, bare ? 26 : 18);

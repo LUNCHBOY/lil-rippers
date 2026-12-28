@@ -59,7 +59,7 @@ export const XOLO = {
     },
   },
   seat: [0.054, 0.13, 0.34],
-  coat: ['#5d5f8a', '#b3abd0', '#3d3c66', '#ff6f7d', '#ffffff', '#2a1838', '#ee4b86', '#ffe3c4', '#ff9a1f'],
+  coat: ['#50527c', '#b3abd0', '#3d3c66', '#ff6f7d', '#ffffff', '#2a1838', '#ee4b86', '#ffe3c4', '#ff9a1f'],
   factory: { a: '#ff9012', b: '#ffd034', c: '#ee4b86' },
   body: {
     size: 0.068,

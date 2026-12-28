@@ -71,11 +71,12 @@ vec3 rlEye(vec3 fur) {  vec2 e = rlU; float side = rlS.y > 2.5 ? -1. : 1.;
   if (uPupil.w > 1.5) c = rlInk(fur, e, side);
   // shut: a happy arc, a sleepy one, or squeezed: > <
   // on dark fur in a light colour, or there would be no eyes at all
-  lash = mix(white, lash, step(.1, dot(fur, vec3(.21, .72, .07))));
+  float pale = step(.1, dot(fur, vec3(.21, .72, .07)));
+  lash = mix(white, lash, pale);
   float w = clamp((uEye.x + uEye.z * .5 - .82) * 9., 0., 1.);
   vec3 s = mix(fur, lash, rlA(max(abs(e.y - uEye2.z * (.26 - .75 * e.x * e.x)) - .1, abs(e.x) - .74)));
   if (uEye2.z < -.9) s = mix(fur, lash, rlA(max(abs(abs(e.y) - .6 * (e.x + .5)) * .85 - .115, abs(e.x + .02) - .6)));
-  else if (uPupil.w > 1.5) { float q = e.x + .06; s = mix(fur, dark, rlA(max(abs(e.y - uEye2.z * (.24 - .8 * q * q)) - .15 * (1. - .75 * q * q), abs(q) - .8))); } // a thick stroke, thin at both ends
+  else if (uPupil.w > 1.5) { float q = e.x + .06; s = mix(fur, mix(white, dark, pale), rlA(max(abs(e.y - uEye2.z * (.24 - .8 * q * q)) - .15 * (1. - .75 * q * q), abs(q) - .8))); } // a thick stroke, thin at both ends
   return mix(c, s, step(.5, w));
 }
 float rlHole = 0.; // where an eye or a blush has nothing to show the fur itself is seen, so neither has an edge

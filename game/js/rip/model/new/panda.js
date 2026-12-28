@@ -32,10 +32,8 @@ export const band = (s, f, c, n, k, flat, slot, o = {}) => {
 export const over = (f, d) => (x, y, z) => f(x, y, z) - d;
 const skull = () => melt(0.26, egg(0, 0.06, -0.04, 1.04, 0.7, 0.74), twin(egg(0.62, -0.28, 0.1, 0.56, 0.42, 0.52))),
   chops = () => melt(0.12, egg(0, -0.27, 0.66, 0.36, 0.22, 0.26), egg(0, -0.18, 0.76, 0.2, 0.14, 0.16)),
-  /** from the middle of an eye: the patch hangs down outside. The white of the eye sets the pupil off from it */
+  /** from the middle of an eye: the patch hangs down outside. The eye lies right on it, white at the sides only, and a shut lid is the patch */
   PATCH = [[-0.27, 0.06, 0.18], [-0.16, 0.38, 0.18], [0.16, 0.38, 0.22], [0.4, 0.0, 0.22], [0.48, -0.42, 0.16], [0.22, -0.47, 0.2], [-0.2, -0.24, 0.18]], // prettier-ignore
-  /** close round the eye. It has to be there: the skin leaves out whatever has the colour of the lid, and a shut eye needs something light to be seen on */
-  MOON = [[-0.17, 0.11, 0.1], [0.01, 0.23, 0.15], [0.21, 0.13, 0.12], [0.23, -0.1, 0.14], [0.04, -0.23, 0.17], [-0.16, -0.12, 0.13]], // prettier-ignore
   /** the corner of the neckerchief that hangs down in front */
   CORNER = [[-0.62, 0.34, 0.1], [0.62, 0.34, 0.1], [0.04, -0.44, 0.12]],
   /** a bean, thicker at the nose */
@@ -53,8 +51,8 @@ const bamboo = (s, a, b, bare) => {
 const trunk = () => melt(0.34, egg(0, 0.84, 0.02, 1.0, 0.8, 0.82), egg(0, 1.52, -0.02, 0.74, 0.46, 0.54));
 export const PANDA = {
   head: {
-    pupil: [0.48, 0.74, 1.9, 3],
-    rest: [0.04, -0.24],
+    pupil: [0.46, 0.78, 2.1, 3],
+    rest: [0, -0.1],
     skull,
     chops,
     draw(s, h, bare = false) {
@@ -70,7 +68,6 @@ export const PANDA = {
         s.pop();
         const at = [0.45, 0.04, 0.8];
         s.decal(f, { way: at, out: cut(PATCH, bare ? 0.13 : 0.2), slot: S.mark, lift: bare ? 0.026 : 0.034, rings: bare ? 5 : 3 });
-        s.decal(f, { way: at, out: cut(MOON, 0.15), slot: S.white, lift: bare ? 0.038 : 0.054, rings: 2 });
       });
       s.push(T().move(0, -0.12, 0.89).turn('x', -0.3));
       s.ball(0.17, 0.1, 0.08, S.pupil, bare ? 14 : 10, 7);
@@ -82,7 +79,7 @@ export const PANDA = {
         s.decal(m, { way: [0, -0.375, 0.8], size: [0.07, 0.04], out: curve([[-1, -0.4], [0, 1], [1, -0.4], [0, -1]], 3), slot: S.pink, lift: 0.028, rings: 1 }); // prettier-ignore
       });
       brows(s, f, [0.4, 0.75, 0.6], [0.13, 0.066], -0.42, S.mark, { out: BROW, rings: 2 });
-      inkEyes(s, over(f, bare ? 0.04 : 0.056), [0.45, 0.04, 0.8], [0.23, 0.255], { lid: S.white, n: bare ? 30 : 22 });
+      inkEyes(s, over(f, bare ? 0.04 : 0.056), [0.45, 0.04, 0.8], [0.27, 0.3], { lid: S.mark, n: bare ? 30 : 22 });
       s.push(T().scale(e0, 1, 1));
       bamboo(s, [1.02, -0.06, 0.42], [1.36, 1.12, -0.3], bare);
       s.pop();

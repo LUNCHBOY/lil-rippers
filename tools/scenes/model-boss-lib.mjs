@@ -26,7 +26,7 @@ export const bosses = async (page) => {
     // and the drawings the game shows on top of them again (model/new), or the pictures would be of the old ones
     const { over } = await at('new/index');
     for (const [all, what] of [[H.HEADS, 'head'], [H.SEAT, 'seat'], [L.C.COATS, 'coat'], [L.C.FACTORY.core, 'factory'], [B.BODIES, 'body'], [D.OWN, 'own'], [D.DANCE, 'dance']]) over(all, what); // prettier-ignore
-    L.WEAR = { fox: ['feather', 'needle'], xolo: ['halo', 'marble'], cougar: ['brick', 'flat'], garibaldi: ['halo', 'marble'], kangal: ['cog', 'rubber'], elk: ['washer', 'cone'], pheasant: ['feather', 'needle'], crocodile: ['washer', 'flat'], rascasse: ['cog', 'cone'], heron: ['feather', 'needle'] }; // prettier-ignore
+    L.WEAR = { fox: ['feather', 'needle'], xolo: ['halo', 'marble'], cougar: ['brick', 'flat'], garibaldi: ['halo', 'marble'], kangal: ['cog', 'rubber'], elk: ['washer', 'cone'], pheasant: ['feather', 'needle'], crocodile: ['washer', 'flat'], rascasse: ['cog', 'cone'], heron: ['feather', 'needle'], griffin: ['drum', 'rubber'], tiger: ['drum', 'rubber'] }; // prettier-ignore
     // the paint of the rules (parts/riplords.js) where there is one, or the one I would give it: old = true
     const { BOSS_CORES } = await import('/js/rip/parts/riplords.js').catch(() => ({ BOSS_CORES: {} }));
     L.boss = (id, old = false) => ({ ...L.W.blank(), core: id, crown: L.CROWN[id], weight: L.WEAR[id][0], tip: L.WEAR[id][1], paint: (!old && BOSS_CORES[id]?.paint) || L.PAINT[id] }); // prettier-ignore
