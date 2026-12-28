@@ -1,12 +1,12 @@
-// The hedgehog, drawn again in the people's style. Woke up like this. Spikes like a haircut that won, a quilted jacket that lost, and an
-// apple it has not noticed yet. Big shape: the burst of spikes, all of it blown to one side.
-import { T, melt, egg, twin, both, poly, rod, curve } from '../geo.js';
+// The hedgehog, drawn again in the people's style. Woke up like this: spikes like a haircut that won, a round belly, and an apple it has not
+// noticed yet. Big shape: the burst of spikes, all of it blown to one side.
+import { T, melt, egg, twin, both, rod, curve } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
 import { inkEyes, brows, BROWS, blush, blade, bone } from '../ink.js';
 import { apple } from '../deed-heads.js';
-const { sin, cos, PI, max, hypot, abs } = Math;
+const { sin, cos, PI, max, hypot } = Math;
 const skull = () => melt(0.2, egg(0, -0.02, 0.06, 0.8, 0.66, 0.68), twin(egg(0.4, -0.26, 0.2, 0.42, 0.34, 0.46)), rod([0, -0.22, 0.45], [0, -0.17, 0.82], 0.29, 0.13)),
   /** the hair, down to the forehead */
   scalp = () => egg(0, 0.17, -0.28, 0.92, 0.82, 0.76);
@@ -58,7 +58,6 @@ export const HEDGEHOG = {
       s.push(T().move(e0 * 0.98, 1.06, -0.2).turn('z', -e0 * 0.5).scale(0.95));
       apple(s);
       s.pop();
-      if (!bare) roll(s, -0.75, 0.82, 0.78, 0.2, 18, 7);
     },
   },
   seat: [0.053, 0.13, 0.38],
@@ -70,21 +69,18 @@ export const HEDGEHOG = {
     head: [0, 2.36, 0.1],
     armAt: [0.56, 1.56, 0.06],
     foreAt: [0.02, -0.34, 0],
-    legAt: [0.24, 0.6, 0],
+    legAt: [0.24, 0.581, 0],
     body(s, h) {
-      const f = melt(0.05, egg(0, 1.68, 0.02, 0.52, 0.24, 0.48), egg(0, 1.36, 0.03, 0.66, 0.25, 0.6), egg(0, 1.02, 0.03, 0.72, 0.25, 0.64), egg(0, 0.72, 0.02, 0.66, 0.2, 0.6)); // prettier-ignore
-      s.net(f, [-0.9, 0.4, -0.8, 0.9, 2.0, 0.85], h * 0.9, S.c, [S.cD, (x, y) => 0.7 - y]);
-      roll(s, 1.92, 0.44, 0.42, 0.19, 24, 9);
-      // the zip, and the place where it was stronger than the jacket
-      s.tube([[0, 1.86, 0.62], [0, 1.68, 0.54], [0, 1.36, 0.66], [0, 1.02, 0.7], [0, 0.74, 0.64]], 0.055, S.cL, 6, { flat: 0.5, up: [0, 0, 1] });
-      s.decal(egg(0, 1.18, 0.03, 0.735, 0.86, 0.68), { from: [0, 1.46, 0], way: [-0.3, 0, 0.5], out: poly([[-1, -0.42, 0.2], [1, -0.42, 0.2], [1, 0.42, 0.2], [-1, 0.42, 0.2]]), size: [0.2, 0.2], spin: 0.5, slot: S.pale, lift: 0.03, rings: 3 }); // prettier-ignore
-      // it never had a chance
-      for (const [x, y, L] of [[-0.5, 1.5, 0.5], [0.5, 1.5, 0.5], [-0.62, 1.06, 0.46], [0.62, 1.06, 0.46], [0, 1.3, 0.5]]) spike(s, [[x * 0.6, y, -0.3], [x * 1.15, y + 0.04, -0.62], [x * 1.6, y + 0.02, -0.7 - L * 0.4]], 0.15, false); // prettier-ignore
+      const f = melt(0.26, egg(0, 0.98, 0.04, 0.6, 0.54, 0.54), egg(0, 1.56, 0.02, 0.42, 0.42, 0.38));
+      s.net(f, [-0.8, 0.3, -0.7, 0.8, 2.05, 0.75], h * 0.9, S.fur, [S.pale, (x, y, z) => 0.5 - hypot(x * 1.25, (y - 1.06) * 0.82) - max(0, 0.2 - z) * 2]); // prettier-ignore
+      // the hair goes on down its back like a cloak, and a row of it stands out on each side
+      s.net(egg(0, 1.2, -0.2, 0.6, 0.7, 0.46), [-0.8, 0.3, -0.85, 0.8, 2.05, 0.4], h * 1.1, S.mark);
+      for (const [x, y, L, r] of [[0.42, 1.62, 0.44, 0.17], [0.52, 1.28, 0.52, 0.19], [0.5, 0.92, 0.46, 0.18]]) for (const e of [-1, 1]) spike(s, [[x * 0.6 * e, y, -0.26], [(x + L * 0.42) * e, y - 0.02, -0.34], [(x + L) * e, y - 0.16, -0.4]], r, true); // prettier-ignore
+      for (const [x, y, L] of [[-0.26, 1.5, 0.42], [0.26, 1.5, 0.42], [0, 1.2, 0.5], [-0.3, 0.86, 0.4], [0.3, 0.86, 0.4]]) spike(s, [[x * 0.6, y, -0.3], [x * 1.1, y, -0.66], [x * 1.4, y - 0.12, -0.66 - L * 0.7]], 0.17, false); // prettier-ignore
     },
-    arm: (s, h) => s.net(melt(0.04, egg(0, -0.04, 0, 0.26, 0.2, 0.25), egg(0.02, -0.28, 0, 0.23, 0.17, 0.22)), [-0.35, -0.6, -0.35, 0.35, 0.3, 0.35], h * 0.85, S.c), // prettier-ignore
+    arm: (s, h) => s.net(bone([[-0.02, 0.04, 0], [0.02, -0.34, 0]], [0.2, 0.14]), [-0.35, -0.6, -0.35, 0.35, 0.3, 0.35], h * 0.85, S.fur),
     fore(s, h) {
-      s.net(melt(0.04, egg(0, -0.04, 0, 0.22, 0.17, 0.21), egg(0, -0.26, 0, 0.21, 0.15, 0.2)), [-0.35, -0.55, -0.35, 0.35, 0.3, 0.35], h * 0.85, S.c, [S.cD, (x, y) => -0.34 - y]); // prettier-ignore
-      s.net(melt(0.05, egg(0, -0.46, 0.02, 0.15, 0.14, 0.14), rod([-0.04, -0.42, 0.06], [-0.1, -0.48, 0.18], 0.07, 0.06)), [-0.3, -0.7, -0.25, 0.3, -0.25, 0.35], h * 0.7, S.fur); // prettier-ignore
+      s.net(melt(0.05, bone([[0, 0, 0], [0, -0.3, 0.02]], [0.14, 0.12]), egg(0, -0.44, 0.03, 0.17, 0.16, 0.16), rod([-0.04, -0.4, 0.06], [-0.12, -0.47, 0.2], 0.075, 0.065)), [-0.35, -0.7, -0.3, 0.35, 0.25, 0.4], h * 0.75, S.fur); // prettier-ignore
     },
     leg(s, h) {
       s.net(bone([[0, 0.05, 0], [0.02, -0.4, 0]], [0.2, 0.14]), [-0.35, -0.65, -0.3, 0.35, 0.35, 0.3], h * 0.8, S.fur);
@@ -96,13 +92,8 @@ export const HEDGEHOG = {
     },
   },
   own: {
-    // hands where the pockets would be, chin in the collar, one hip out: five more minutes
-    idle: { roll: 0.1, tip: -0.22, twist: -0.18, turn: 0.24, nod: 0.05, aLz: 0.5, aRz: 0.5, aLx: 0.1, aRx: 0.1, fLz: -1.0, fRz: -1.0, fLx: -0.75, fRx: -0.75, legL: -0.18, legR: 0.08 }, // prettier-ignore
+    // hands on its belly, one hip out: five more minutes
+    idle: { up: 0.018, roll: 0.1, tip: -0.22, twist: -0.18, turn: 0.24, nod: 0.05, aLz: 0.5, aRz: 0.5, aLx: 0.1, aRx: 0.1, fLz: -1.0, fRz: -1.0, fLx: -0.75, fRx: -0.75, legL: -0.18, legR: 0.08 }, // prettier-ignore
     attack: { lean: 0.4, nod: -0.34, twist: 0.1, turn: 0, aRx: -1.3, aLx: -1.3, aLz: 0.6, aRz: 0.6 },
   },
 };
-/** the collar: one more roll of the jacket */
-function roll(s, y, rx, rz, r, n, sides) {
-  const ring = Array.from({ length: n }, (_, i) => [sin((i / n) * PI * 2) * rx, y - 0.06 * cos((i / n) * PI * 2), cos((i / n) * PI * 2) * rz]);
-  s.tube(ring, r, (i, j) => (j > sides * 0.3 && j < sides * 0.7 ? S.cD : S.c), sides, { loop: true });
-}

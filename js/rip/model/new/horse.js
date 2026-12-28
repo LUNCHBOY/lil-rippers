@@ -1,11 +1,12 @@
 // The horse, drawn again in the people's style. There is always wind where it stands, and it stands where the wind is good for its hair. Big shape:
-// a long face that hangs straight down, and over it one blond wave that belongs to a pop star. A souvenir jacket with pale sleeves, from the harbour.
-import { T, melt, egg, both, rod, slab, poly, curve } from '../geo.js';
+// a long face that hangs straight down, and over it one blond wave that belongs to a pop star. Under it a proud chest,
+// and white feathers of hair over its hooves.
+import { T, melt, egg, rod, slab, poly, curve } from '../geo.js';
 import { S } from '../colours.js';
-import { BOX, DROP, ROUND, mark } from '../face.js';
+import { BOX, DROP, mark } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, scarf, bone, cut } from '../ink.js';
-const { hypot, abs, max, min } = Math;
+import { inkEyes, brows, blush, blade, bone, cut } from '../ink.js';
+const { hypot, abs, max, min, sin, cos } = Math;
 const skull = () => melt(0.2, egg(0, 0.3, -0.12, 0.7, 0.6, 0.62), rod([0, 0.2, 0.16], [0, -0.34, 0.5], 0.5, 0.36)),
   /** the end of the long nose: a box with round corners */
   chops = () => melt(0.1, slab(0, -0.5, 0.62, 0.43, 0.27, 0.36, 0.24), egg(0, -0.78, 0.56, 0.27, 0.16, 0.26)),
@@ -54,7 +55,6 @@ export const HORSE = {
       hair(s, [[0, 0.6, -0.5], [0.4, 0.78, -0.72], [0.9, 0.74, -0.74], [1.44, 0.94, -0.7]], 0.3, bare, 0.5);
       hair(s, [[0, 0.24, -0.6], [0.5, 0.3, -0.76], [1.0, 0.18, -0.74], [1.5, 0.3, -0.66]], 0.3, bare, 0.5);
       if (bare) hair(s, [[0, -0.14, -0.5], [0.44, -0.2, -0.64], [0.86, -0.36, -0.6], [1.26, -0.3, -0.54]], 0.26, bare, 0.5);
-      if (!bare) scarf(s, [0, -0.68, -0.06], [0.84, 0.8], 0.17, 0.02);
     },
   },
   seat: [0.054, 0.138, 0.4],
@@ -64,41 +64,30 @@ export const HORSE = {
   body: {
     size: 0.071,
     head: [0, 3.0, 0.14],
-    armAt: [0.47, 2.08, 0.0],
+    armAt: [0.5, 2.06, 0.02],
     foreAt: [0.03, -0.5, 0],
-    legAt: [0.22, 1.24, 0],
+    legAt: [0.24, 1.241, 0],
     tailAt: [0, 1.36, -0.3],
     body(s, h) {
-      s.net(melt(0.2, egg(0, 1.32, 0, 0.42, 0.34, 0.34), rod([0, 1.9, 0], [0, 2.6, 0.06], 0.3, 0.32)), [-0.6, 0.9, -0.5, 0.6, 2.85, 0.6], h, S.fur);
-      // the jacket: short, wide in the shoulders, a ribbed hem
-      const f = melt(0.25, egg(0, 1.78, 0, 0.56, 0.5, 0.42), slab(0, 1.52, 0, 0.5, 0.3, 0.4, 0.2));
-      s.net(both(0.05, f, (x, y) => max(1.3 - y, y - 2.2)), [-0.75, 1.15, -0.6, 0.75, 2.35, 0.6], h * 0.9, S.c, [S.cD, (x, y) => 1.44 - y]);
-      // pale shirt in the opening, and the zip that stopped half way
-      s.decal(f, { from: [0, 1.86, 0], way: [0, 0.05, 1], out: cut([[-0.85, 1], [0.85, 1], [0.1, -1], [-0.1, -1]], 0.4), size: [0.24, 0.3], slot: S.white, lift: 0.02, rings: 2 });
-      s.tube([[0, 1.56, 0.45], [0, 1.44, 0.45], [0, 1.32, 0.44]], 0.022, S.cL, 5);
-      // a patch on the chest
-      s.decal(f, { from: [0, 1.76, 0], way: [0.62, 0, 1], out: ROUND, size: [0.1, 0.1], slot: S.x1, lift: 0.025, rings: 2 });
-      s.both(() => {
-        // collar, two broad ends
-        blade(s, [[0.0, 2.22, -0.32], [0.34, 2.22, -0.12], [0.36, 2.12, 0.2], [0.14, 1.82, 0.5]], 0.15, S.cD, 0.45, [0, 1, 0]);
-      });
+      // a deep chest, a round belly low down, and a neck it can be proud of
+      const f = melt(0.3, egg(0, 1.38, 0.02, 0.56, 0.47, 0.48), egg(0, 1.94, 0.07, 0.52, 0.42, 0.45), rod([0, 2.05, 0.02], [0, 2.62, 0.08], 0.36, 0.32)); // prettier-ignore
+      s.net(f, [-0.75, 0.75, -0.65, 0.75, 2.9, 0.75], h * 0.95, S.fur, [S.pale, (x, y, z) => 0.62 - hypot(x * 1.62, (y - 1.42) * (y > 1.42 ? 0.72 : 1.25)) - max(0, 0.22 - z) * 2]); // prettier-ignore
     },
-    arm(s, h) {
-      s.net(bone([[0, 0, 0], [0.04, -0.28, 0], [0.03, -0.52, 0]], [0.18, 0.19, 0.15]), [-0.35, -0.75, -0.35, 0.35, 0.3, 0.35], h * 0.8, S.cream);
-      // one stripe down the sleeve
-      s.tube([[0.08, 0.16, 0], [0.19, 0.02, 0], [0.23, -0.28, 0], [0.18, -0.54, 0]], 0.07, S.c, 6, { flat: 0.35, up: [1, 0, 0] });
-    },
+    arm: (s, h) => s.net(bone([[-0.02, 0.02, 0], [0.04, -0.26, 0], [0.03, -0.52, 0]], [0.2, 0.18, 0.13]), [-0.4, -0.75, -0.35, 0.35, 0.35, 0.35], h * 0.8, S.fur), // prettier-ignore
     fore(s, h) {
-      s.net(bone([[0, 0.0, 0], [0, -0.32, 0.02]], [0.155, 0.17]), [-0.35, -0.6, -0.35, 0.35, 0.25, 0.35], h * 0.8, S.cream);
-      s.lathe([[0.1, -0.5, S.cD], [0.19, -0.5, S.cD], [0.215, -0.44, S.cD], [0.215, -0.34, S.cD], [0.1, -0.28, S.cD]], 14);
+      // white from the wrist down, and it runs up the outside to a point
+      s.net(bone([[0, 0.0, 0], [0, -0.36, 0.02]], [0.13, 0.155]), [-0.35, -0.6, -0.35, 0.35, 0.25, 0.35], h * 0.75, S.fur, [S.white, (x, y, z) => -0.3 - y + POINT(x, z) * 0.26]); // prettier-ignore
       HOOF(s, -0.46, 0.02, 0.92);
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.03, -0.46, 0.05], [0.02, -0.98, -0.04]], [0.25, 0.15, 0.11]), [-0.4, -1.15, -0.35, 0.4, 0.3, 0.35], h * 0.8, S.fur);
-      // long hair over the hoof, like flared trousers
-      s.tube([[0.03, -0.6, 0.0], [0.03, -0.8, 0.0], [0.04, -1.0, 0.04]], (t) => 0.13 + 0.17 * t * t, S.white, 10);
+      s.net(bone([[-0.02, 0.02, 0], [0.03, -0.46, 0.05], [0.03, -0.92, -0.02]], [0.29, 0.17, 0.14]), [-0.45, -1.15, -0.4, 0.45, 0.4, 0.4], h * 0.8, S.fur, [S.white, (x, y, z) => -0.72 - y + POINT(x, z) * 0.3]); // prettier-ignore
+      // long hair that falls over the hoof
+      for (const [a, L] of [[-2.3, 0.05], [-1.2, 0], [-0.15, -0.09], [0.95, 0.02], [2.1, 0.05]]) {
+        const [p, q] = [sin(a + 0.35), cos(a + 0.35)];
+        blade(s, [[0.03 + p * 0.06, -0.72, q * 0.06], [0.03 + p * 0.2, -0.92, 0.04 + q * 0.2], [0.04 + p * 0.32, -1.02 - L, 0.07 + q * 0.36]], 0.17, S.white, 0.5, [p, 0.3, q], false); // prettier-ignore
+      }
       s.push(T().move(0.04, -0.95, 0.07).scale(1.5, 1.22, 1.75));
-      HOOF(s, 0, 0, 0.92, 1);
+      HOOF(s, 0, 0, 0.92);
       s.pop();
     },
     tail(s) {
@@ -111,11 +100,15 @@ export const HORSE = {
     },
   },
   own: {
-    // hip out, one hoof at its hair, the other one in the pocket. Somebody is taking a picture, surely
-    idle: { roll: 0.1, tip: -0.16, twist: -0.12, turn: 0.04, nod: -0.02, aLz: 0.55, aLx: 0.1, fLz: -0.9, fLx: -0.3, aRz: 2.1, aRx: -0.45, fRz: 1.5, fRx: -0.2, legL: -0.2, legR: 0.06 }, // prettier-ignore
+    // hip out, one hoof at its hair, the other one on its hip. Somebody is taking a picture, surely
+    idle: { up: 0.028, roll: 0.07, tip: -0.16, twist: -0.12, turn: 0.04, nod: -0.02, aLz: 0.55, aLx: 0.1, fLz: -0.9, fLx: -0.3, aRz: 2.1, aRx: -0.45, fRz: 1.5, fRx: -0.2, legL: -0.2, legR: 0.06 }, // prettier-ignore
     attack: { aRx: -1.9, aLx: -1.4, aRz: 0.3, aLz: 0.3, fRx: -0.6, fLx: -0.6, lean: -0.12, nod: 0.02, twist: 0.1, turn: 0, up: 0.45, legL: -0.5, legR: 0.4 }, // prettier-ignore
   },
 };
+/** where the white on its legs runs up to a point: 1 there, in front and a little outside */
+function POINT(x, z) {
+  return max(0, sin(0.5) * x + cos(0.5) * z) / (hypot(x, z) || 1);
+}
 /** a hoof, its top at y: a cut cone, broad below */
 function HOOF(s, y, z, k = 1) {
   s.push(T().move(0, y, z).scale(k));

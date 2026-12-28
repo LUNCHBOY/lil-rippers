@@ -1,10 +1,10 @@
 // The unicorn out of the tapestry, drawn again in the people's style. It has been standing in a garden for five hundred years and still likes it.
-// Big shape: a horn, and one long mane that falls like a river down one side. It took the garden along: a wide coat, green, with flowers.
+// Big shape: a horn, and one long mane that falls like a river down one side. The flowers in it are from the garden.
 import { T, TAU, melt, egg, rod, smooth, slope } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, DROP, mark, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, BROWS, blush, blade, bone, cloth, scarf } from '../ink.js';
+import { inkEyes, brows, BROWS, blush, blade } from '../ink.js';
 const { PI, sin, cos, hypot, max } = Math;
 /** a fine face: a round forehead, a slim nose with a soft end */
 const skull = () => melt(0.2, egg(0, 0.24, -0.1, 0.72, 0.6, 0.62), egg(0, -0.1, 0.12, 0.56, 0.42, 0.52), rod([0, -0.08, 0.3], [0, -0.36, 0.66], 0.34, 0.26)),
@@ -98,12 +98,10 @@ export const UNICORN = {
       hair(s, [[0, 0.66, -0.3], [-0.5, 0.9, -0.2], [-0.98, 0.56, -0.1], [-1.08, 0.0, -0.06], [-1.0, -0.5, 0.0], [-1.3, bare ? -1.16 : -0.8, 0.12]], 0.34, bare);
       hair(s, [[0, 0.5, -0.5], [-0.6, 0.5, -0.52], [-1.2, 0.2, -0.4], [-1.3, -0.3, -0.3], [-1.62, -0.66, -0.16]], 0.3, bare);
       if (bare) hair(s, [[-0.2, 0.1, -0.56], [-0.8, -0.2, -0.5], [-0.9, -0.8, -0.3], [-0.72, -1.3, -0.1], [-0.86, -1.8, 0.1]], 0.32, bare);
+      // in the toy one sees the neck it stands on
+      if (!bare) s.net(rod([0, -0.1, -0.1], [0, -0.95, -0.02], 0.4, 0.62), BOX(0.75, -1.05, 0.3, -0.75, 0.75), h * 1.5, S.fur);
       flower(s, T().move(-0.74, 0.76, 0.52).turn('y', -0.5).turn('x', -0.3), 0.23);
       if (bare) flower(s, T().move(-1.14, 0.08, 0.16).turn('y', -0.4), 0.17, S.white);
-      if (!bare) {
-        scarf(s, [0, -0.72, 0], [0.84, 0.82], 0.18, 0.02);
-        s.tube(Array.from({ length: 14 }, (_, i) => [sin((i / 14) * TAU) * 0.56, -0.72, cos((i / 14) * TAU) * 0.56]), 0.12, S.x2, 6, { loop: true });
-      }
     },
   },
   seat: [0.054, 0.136, 0.36],
@@ -113,19 +111,14 @@ export const UNICORN = {
   body: {
     size: 0.066,
     head: [0, 3.0, 0.12],
-    armAt: [0.42, 2.06, 0.02],
+    armAt: [0.4, 1.98, 0.04],
     foreAt: [0.02, -0.5, 0],
-    legAt: [0.18, 1.2, 0],
+    legAt: [0.24, 1.2, 0],
     tailAt: [0, 1.2, -0.4],
     body(s, h) {
-      s.net(melt(0.24, egg(0, 1.36, 0, 0.42, 0.42, 0.36), egg(0, 1.84, 0.02, 0.38, 0.4, 0.31), rod([0, 1.9, 0.02], [0, 2.64, 0.06], 0.27, 0.27)), [-0.6, 0.85, -0.5, 0.6, 2.95, 0.6], h * 0.9, S.fur); // prettier-ignore
-      // the garden
-      const rows = [[0.66, 0.92, 0.76, 0.5, S.c], [0.8, 0.88, 0.73, 0.48, S.c], [1.4, 0.66, 0.56, 0.42, S.c], [1.95, 0.55, 0.45, 0.4, S.c], [2.2, 0.38, 0.36, 0.4, S.c]]; // prettier-ignore
-      cloth(s, rows, 22, 0.06, S.cD);
-      s.both(() => s.tube([[0.4, 0.68, 0.68], [0.3, 1.4, 0.53], [0.24, 1.94, 0.43], [0.18, 2.2, 0.32], [0.24, 2.36, 0.0]], (t) => 0.075, S.cL, 6, { flat: 0.45, up: [0, 0, 1] }));
-      flower(s, T().move(0.62, 0.98, 0.52).turn('y', 0.75).turn('x', -0.15), 0.19, S.x1);
-      flower(s, T().move(-0.56, 1.3, 0.44).turn('y', -0.75).turn('x', -0.15), 0.15, S.white);
-      flower(s, T().move(-0.74, 0.86, 0.46).turn('y', -0.85).turn('x', -0.15), 0.17, S.x2);
+      // a chest carried like a flag, a small round belly, and the neck of a swan
+      const f = melt(0.28, egg(0, 1.32, 0.0, 0.52, 0.46, 0.46), egg(0, 1.82, 0.08, 0.44, 0.42, 0.4), rod([0, 1.96, 0.04], [0, 2.66, 0.06], 0.3, 0.25));
+      s.net(f, [-0.7, 0.75, -0.6, 0.7, 2.95, 0.7], h * 0.9, S.fur); // prettier-ignore
       // the collar in the picture, and its golden buckle
       s.push(T().move(0, 2.42, 0.05).turn('x', 0.12));
       s.lathe([[0.26, -0.08, S.x2], [0.34, -0.08, S.x2], [0.35, 0.08, S.x2], [0.26, 0.09, S.x2]], 18);
@@ -134,16 +127,14 @@ export const UNICORN = {
       s.ball(0.12, 0.13, 0.06, S.x3, 10, 6);
       s.pop();
     },
-    arm: (s) => s.tube([[-0.06, 0.1, 0], [0, -0.1, 0], [0.03, -0.34, 0], [0.02, -0.54, 0]], (t, i) => [0.15, 0.19, 0.2, 0.2][i], S.c, 10),
+    arm: (s, h) => s.net(rod([-0.02, 0.0, 0], [0.02, -0.5, 0], 0.18, 0.13), [-0.35, -0.75, -0.35, 0.35, 0.3, 0.35], h * 0.8, S.fur),
     fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.48, 0.02]], [0.12, 0.1]), [-0.25, -0.65, -0.25, 0.25, 0.2, 0.25], h * 0.8, S.fur);
-      // a sleeve that is wide at the hand, and hangs
-      s.tube([[0, 0.06, 0], [0, -0.12, 0], [0, -0.3, -0.03], [0, -0.36, -0.03]], (t, i) => [0.19, 0.21, 0.29, 0.3][i], (i) => (i > 2 ? S.cD : i > 1 ? S.cL : S.c), 10);
+      s.net(rod([0, 0, 0], [0, -0.48, 0.02], 0.12, 0.105), [-0.25, -0.7, -0.25, 0.25, 0.2, 0.25], h * 0.8, S.fur);
       hoof(s, [0, -0.52, 0.02], 0.78);
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.02, -0.44, 0.05], [0.02, -0.98, -0.03]], [0.22, 0.14, 0.095]), [-0.35, -1.15, -0.35, 0.35, 0.3, 0.35], h * 0.8, S.fur);
-      hoof(s, [0.02, -0.94, 0.02], 1.08);
+      s.net(melt(0.08, rod([0, 0.02, 0], [0.01, -0.42, 0.05], 0.29, 0.135), rod([0.01, -0.42, 0.05], [0.02, -0.9, 0.0], 0.135, 0.1)), [-0.45, -1.15, -0.4, 0.45, 0.4, 0.4], h * 0.8, S.fur); // prettier-ignore
+      hoof(s, [0.02, -0.88, 0.02], 1.08, 1.24);
     },
     tail(s) {
       // a lion's, with a tuft: nobody ever told the weavers otherwise
@@ -162,8 +153,8 @@ export const UNICORN = {
   },
 };
 /** small, golden, its top at `at` */
-function hoof(s, at, k) {
-  s.push(T().move(...at).scale(k));
+function hoof(s, at, k, tall = 1) {
+  s.push(T().move(...at).scale(k, k * tall, k));
   s.lathe([[0, -0.24, S.x3], [0.19, -0.24, S.x3], [0.2, -0.18, S.x3], [0.13, 0.04, S.x3], [0, 0.05, S.x3]], 11);
   s.pop();
 }

@@ -1,11 +1,11 @@
 // The elk, a Riplord, drawn again in the people's style. An old king who likes visitors. Big shape: the crown it grew itself, two sheets cut out of
-// paper with snow on every point, and a mantle down to the ground. Behind one ear the pencil, for the book on the summit.
-import { T, melt, egg, both, rod, poly } from '../geo.js';
+// paper with snow on every point, and the long dark mane down its chest. Behind one ear the pencil, for the book on the summit.
+import { T, melt, egg, rod, poly } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, bone, cloth, cut } from '../ink.js';
-const { hypot, PI, min, abs, sin, cos } = Math;
+import { inkEyes, brows, blush, blade, bone } from '../ink.js';
+const { hypot, PI, min, max, abs } = Math;
 /** a wedge that comes towards you, with the nose at its end */
 const skull = () => melt(0.2, egg(0, 0.22, -0.1, 0.7, 0.56, 0.6), egg(0, 0.14, 0.16, 0.62, 0.42, 0.5), rod([0, 0.0, 0.3], [0, -0.2, 0.86], 0.4, 0.27)),
   /** toy: seen from above, so there the chin comes further forward, or nobody would see it smile */
@@ -66,10 +66,8 @@ export const ELK = {
       s.push(T().move(0.74, 0.54, 0.06).turn('z', -1.05).turn('x', 0.3));
       pencil(s);
       s.pop();
-      if (!bare) {
-        // the ruff in the blue of the mantle, low: white belongs to the whiskers alone
-        collar(s, -0.94, 0.74, 0.72, 0.26, 10, false, S.c);
-      }
+      // the mane goes on down its neck
+      if (!bare) s.net(egg(0, -0.98, -0.06, 0.92, 0.4, 0.86), BOX(1.05, -1.3, -0.5, -1, 0.95), h * 1.2, S.mark);
     },
   },
   seat: [0.053, 0.136, 0.32],
@@ -83,23 +81,23 @@ export const ELK = {
     legAt: [0.25, 1.0, 0],
     tailAt: [0, 1.32, -0.42],
     body(s, h) {
-      s.net(melt(0.26, egg(0, 1.3, 0, 0.5, 0.52, 0.42), egg(0, 1.78, 0.02, 0.56, 0.44, 0.4), rod([0, 1.9, 0.04], [0, 2.7, 0.16], 0.34, 0.32)), [-0.75, 0.6, -0.6, 0.75, 3.05, 0.7], h, S.fur, [S.mark, (x, y) => y - 1.86 + 0.5 * abs(x)]); // prettier-ignore
-      // the mantle: to the ground behind, open in front
-      cloth(s, [[0.06, 1.5, 1.06, 0.86, S.cD], [0.3, 1.4, 1.0, 0.84, S.c], [1.0, 1.06, 0.78, 0.82, S.c], [1.7, 0.8, 0.6, 0.82, S.c], [2.16, 0.6, 0.48, 0.8, S.c], [2.3, 0.4, 0.36, 0.7, S.c]], 24, 0.07, S.cL); // prettier-ignore
-      collar(s, 2.16, 0.66, 0.5, 0.36, 11, true);
-      // held by one golden button
-      s.push(T().move(0, 1.72, 0.74).turn('x', PI / 2 - 0.2));
-      s.lathe([[0.19, -0.05, S.x3], [0.19, 0.03, S.x3], [0.12, 0.08, S.x3], [0, 0.08, S.x3]], 10);
-      s.pop();
+      const f = melt(0.3, egg(0, 1.28, -0.02, 0.52, 0.48, 0.46), egg(0, 1.8, 0.03, 0.55, 0.5, 0.46), rod([0, 1.9, 0.04], [0, 2.7, 0.16], 0.4, 0.34));
+      s.net(f, [-0.75, 0.6, -0.65, 0.75, 3.1, 0.7], h, S.fur, [S.mark, (x, y, z) => y - 1.2 - 1.3 * abs(x) - 1.2 * max(0, 0.1 - z)]); // prettier-ignore
+      // the mane, combed down: two locks on each side, and the longest one in the middle
+      s.both(() => {
+        blade(s, [[0.3, 2.2, 0.26], [0.5, 1.96, 0.42], [0.52, 1.56, 0.46]], 0.24, S.mark, 0.5, [0.4, 0.2, 1]);
+        blade(s, [[0.12, 2.1, 0.36], [0.26, 1.78, 0.54], [0.25, 1.3, 0.54]], 0.24, S.mark, 0.45, [0.2, 0.2, 1]);
+      });
+      blade(s, [[0, 2.0, 0.4], [0, 1.6, 0.6], [0.02, 1.0, 0.54]], 0.25, S.mark, 0.45, [0, 0.2, 1]);
     },
-    arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.5, 0]], [0.19, 0.13]), [-0.35, -0.75, -0.35, 0.35, 0.35, 0.35], h * 0.85, S.fur),
+    arm: (s, h) => s.net(bone([[-0.03, 0.02, 0], [0.02, -0.5, 0]], [0.22, 0.13]), [-0.4, -0.75, -0.35, 0.35, 0.35, 0.35], h * 0.85, S.fur),
     fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.4, 0.02]], [0.13, 0.14]), [-0.3, -0.65, -0.3, 0.3, 0.2, 0.3], h * 0.85, S.fur, [S.mark, (x, y) => -0.16 - y]);
+      s.net(bone([[0, 0, 0], [0, -0.4, 0.02]], [0.13, 0.14]), [-0.3, -0.65, -0.3, 0.3, 0.2, 0.3], h * 0.85, S.fur, [S.mark, (x, y, z) => -0.33 - y + 1.1 * (x + z)]);
       cloven(s, [0, -0.46, 0.02], 0.85);
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.03, -0.4, 0.05], [0.02, -0.8, -0.03]], [0.26, 0.15, 0.11]), [-0.4, -1.0, -0.35, 0.4, 0.35, 0.35], h * 0.85, S.fur, [S.mark, (x, y) => -0.34 - y]);
-      cloven(s, [0.02, -0.76, 0.03], 1.1);
+      s.net(bone([[0, 0, 0], [0.03, -0.4, 0.05], [0.02, -0.8, -0.03]], [0.29, 0.155, 0.11]), [-0.4, -1.0, -0.4, 0.4, 0.4, 0.4], h * 0.85, S.fur, [S.mark, (x, y, z) => -0.24 - y - 2 * abs(x - 0.03) + 0.4 * z]);
+      cloven(s, [0.02, -0.76, 0.03], 1.1, 0.12);
     },
     tail: (s) => blade(s, [[0, 0, 0.1], [0, 0.04, -0.12], [0, -0.16, -0.26]], 0.16, S.pale, 0.7),
     mouthAt: [0, -0.4, 0.98],
@@ -109,25 +107,17 @@ export const ELK = {
   },
   own: {
     // come in, come in: one arm wide open, the other one on its heart
-    idle: { roll: -0.03, lean: -0.03, tip: 0.1, twist: -0.06, turn: 0.12, nod: 0.02, aLz: 0.95, aLx: -0.55, fLz: 0.35, fLx: -0.5, aRz: 0.3, aRx: -0.5, fRz: -0.6, fRx: -1.35, legL: -0.08, legR: 0.05 }, // prettier-ignore
+    idle: { up: 0.025, roll: -0.03, lean: -0.03, tip: 0.1, twist: -0.06, turn: 0.12, nod: 0.02, aLz: 0.95, aLx: -0.55, fLz: 0.35, fLx: -0.5, aRz: 0.3, aRx: -0.5, fRz: -0.6, fRx: -1.35, legL: -0.08, legR: 0.05 }, // prettier-ignore
     happy: { aLz: 1.5, aRz: 1.5, aLx: -0.4, aRx: -0.4, fLz: 0.5, fRz: 0.5 },
     attack: { lean: 0.4, nod: 0.04, ahead: 0.3, aLx: 0.7, aRx: 0.7, aLz: 0.3, aRz: 0.3, twist: 0, turn: 0, legL: 0.7, legR: -0.6 }, // prettier-ignore
   },
 };
-/** a collar of winter fur: points all round, one over the other */
-function collar(s, y, rx, rz, r, n, fine, slot = S.white) {
-  for (let i = 0; i < n; i++) {
-    const a = ((i + 0.5) / n) * PI * 2,
-      [x, z] = [sin(a), cos(a)];
-    blade(s, [[x * rx * 0.75, y + 0.12, z * rz * 0.75], [x * (rx + 0.2), y - 0.02, z * (rz + 0.2)], [x * (rx + 0.36), y - 0.34, z * (rz + 0.3)]], r, slot, 0.5, [x, 0.6, z], fine && i % 2 === 0); // prettier-ignore
-  }
-}
-/** a hoof in two halves, its top at `at` */
-function cloven(s, at, k) {
+/** a hoof in two halves, its ankle at `at`. top: how far it comes up the leg */
+function cloven(s, at, k, top = 0.03) {
   s.push(T().move(...at).scale(k));
   for (const e of [-1, 1]) {
     s.push(T().move(e * 0.085, 0, 0.02).turn('y', e * 0.14));
-    s.plate(poly([[-0.075, 0.13, 0.05], [0.075, 0.13, 0.05], [0.1, -0.12, 0.05], [0.04, -0.25, 0.03], [-0.06, -0.22, 0.03], [-0.09, -0.1]]), { y0: -0.23, y1: 0.03, b: 0.045, h: 0.14, top: S.pupil, side: S.pupil, edge: S.pupil }); // prettier-ignore
+    s.plate(poly([[-0.075, 0.13, 0.05], [0.075, 0.13, 0.05], [0.1, -0.12, 0.05], [0.04, -0.25, 0.03], [-0.06, -0.22, 0.03], [-0.09, -0.1]]), { y0: -0.23, y1: top, b: 0.045, h: 0.14, top: S.pupil, side: S.pupil, edge: S.pupil }); // prettier-ignore
     s.pop();
   }
   s.pop();

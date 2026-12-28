@@ -1,12 +1,12 @@
-// The bee, drawn again in the people's style. Foreman of everything: dungarees, big gloves, no time, and a flower on one feeler that nobody
+// The bee, drawn again in the people's style. Foreman of everything: a belly like a barrel, no time, and a flower on one feeler that nobody
 // has dared to mention. Big shape: a ball with two balls on stalks, and fists on its hips.
-import { T, melt, egg, twin, both, carve, poly, curve, rod } from '../geo.js';
+import { T, melt, egg, twin, both, poly, curve, rod } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, blush, blade, scarf, bone } from '../ink.js';
+import { inkEyes, blush, blade, bone } from '../ink.js';
 import { FLAG, smooth } from '../geo.js';
-const { sin, cos, PI, abs, max, min } = Math,
+const { sin, cos, PI, abs, max } = Math,
   TAU = PI * 2;
 const skull = () => melt(0.22, egg(0, 0.04, -0.02, 0.94, 0.8, 0.82), twin(egg(0.44, -0.28, 0.2, 0.44, 0.36, 0.5)));
 const sheet = (s, out, slot, z0, z1, o = {}) => {
@@ -62,14 +62,6 @@ export const BEE = {
       });
       stroke(s, f, [[-0.22, -0.3], [-0.14, -0.38], [0, -0.42], [0.18, -0.38], [0.36, -0.22]], 0.042, S.pupil, { out: 0.02 });
       inkEyes(s, f, [0.28, 0.17, 0.88], [0.26, 0.36], bare ? {} : { n: 22 });
-      if (bare) return;
-      // the bib and the straps come up out of the core
-      scarf(s, [0, -0.7, 0], [0.84, 0.82], 0.15, 0.03);
-      for (const x of [-0.4, 0.4]) {
-        s.push(T().move(x, -0.64, 0.84).turn('y', x * 1.2).turn('x', -0.7));
-        s.ball(0.12, 0.12, 0.06, S.x1, 10, 5);
-        s.pop();
-      }
     },
   },
   seat: [0.054, 0.13, 0.4],
@@ -87,37 +79,16 @@ export const BEE = {
     float: 0.16,
     hum: 0.4,
     body(s, h) {
-      const f = melt(0.24, egg(0, 1.06, 0, 0.62, 0.54, 0.56), egg(0, 1.52, 0.02, 0.44, 0.4, 0.4));
-      s.net(f, [-0.8, 0.4, -0.75, 0.8, 2.05, 0.75], h, S.fur, [S.mark, (x, y) => 0.12 - abs(y - 1.52)]);
-      // dungarees, cut for somebody with fewer curves
-      const loose = (x, y, z) => f(x, y, z) - 0.07 - 0.06 * max(0, 1.1 - y),
-        bib = (x, y, z) => min(y - 1.2, max(abs(x) - 0.36 + 0.12 * (y - 1.2), y - 1.66, 0.12 - z));
-      s.net(both(0.025, loose, bib), [-0.9, 0.35, -0.85, 0.9, 1.8, 0.9], h * 0.95, S.c);
-      const on = (d) => (x, y, z) => loose(x, y, z) - d;
-      // a pocket for the pencil it keeps losing
-      s.decal(on(0), { from: [0, 1.38, 0], way: [0, 0, 1], out: poly([[-0.2, 0.14], [-0.2, -0.08, 0.02], [0, -0.2, 0.05], [0.2, -0.08, 0.02], [0.2, 0.14]]), slot: S.cL, lift: 0.03, rings: 2 }); // prettier-ignore
-      s.both((e) => {
-        // one strap does its work. The other one has gone home
-        if (e > 0) s.tube(smooth([[0.27, 1.56, 0.44], [0.34, 1.76, 0.36], [0.36, 1.92, 0.08], [0.32, 1.78, -0.3], [0.26, 1.3, -0.56]], 3), 0.105, S.cD, 6, { flat: 0.35, up: [0, 0, 1] }); // prettier-ignore
-        else s.tube(smooth([[0.27, 1.58, 0.45], [0.42, 1.46, 0.52], [0.56, 1.22, 0.6], [0.6, 0.94, 0.62]], 3), 0.105, S.cD, 6, { flat: 0.35, up: [0, 0, 1] }); // prettier-ignore
-        s.push(T().move(0.27, 1.56, 0.51).turn('x', -0.15));
-        s.ball(0.095, 0.095, 0.045, S.x1, 12, 6);
-        s.pop();
-      });
+      // a barrel with two hoops, and they lean back the way it was filled
+      const f = melt(0.24, egg(0, 1.02, 0, 0.68, 0.58, 0.62), egg(0, 1.54, 0.02, 0.46, 0.4, 0.42));
+      s.net(f, [-0.85, 0.3, -0.8, 0.85, 2.05, 0.8], h * 0.95, S.fur, [S.mark, (x, y, z) => { const t = y + z * 0.14; return max(0.12 - abs(t - 1.46), 0.12 - abs(t - 0.87)); }]); // prettier-ignore
     },
-    arm: (s, h) => s.net(bone([[0, 0, 0], [0.03, -0.42, 0]], [0.18, 0.13]), [-0.35, -0.65, -0.3, 0.35, 0.3, 0.3], h * 0.75, S.fur, [S.mark, (x, y) => -0.2 - y]), // prettier-ignore
-    fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.3, 0]], [0.145, 0.14]), [-0.3, -0.5, -0.3, 0.3, 0.25, 0.3], h * 0.75, S.mark);
-      // gloves: a cuff that stands off, a fist and a thumb
-      s.push(T().move(0, -0.3, 0).turn('x', PI));
-      s.lathe([[0.1, -0.08, S.x1], [0.2, -0.1, S.x1], [0.17, 0.08, S.x1], [0.1, 0.1, S.x1]], 12);
-      s.pop();
-      s.net(melt(0.05, egg(0, -0.52, 0.03, 0.23, 0.21, 0.2), rod([0.02, -0.46, 0.14], [-0.13, -0.58, 0.26], 0.09, 0.08)), [-0.35, -0.85, -0.3, 0.35, -0.2, 0.45], h * 0.75, S.x1); // prettier-ignore
-    },
+    arm: (s, h) => s.net(bone([[-0.02, 0, 0], [0.03, -0.42, 0]], [0.15, 0.11]), [-0.35, -0.65, -0.3, 0.35, 0.3, 0.3], h * 0.75, S.mark),
+    fore: (s, h) => s.net(melt(0.05, bone([[0, 0, 0], [0, -0.32, 0]], [0.112, 0.1]), egg(0, -0.46, 0.03, 0.19, 0.17, 0.17), rod([0.02, -0.42, 0.12], [-0.12, -0.5, 0.22], 0.075, 0.065)), [-0.35, -0.75, -0.3, 0.35, 0.25, 0.4], h * 0.72, S.mark), // prettier-ignore
     leg(s, h) {
-      // wide trousers, rolled up over boots
-      s.net(both(0.03, bone([[0, 0.02, 0], [0.04, -0.36, 0]], [0.3, 0.25]), (x, y) => -0.36 - y), [-0.45, -0.55, -0.4, 0.45, 0.4, 0.4], h * 0.9, S.c, [S.cL, (x, y) => -0.22 - y]); // prettier-ignore
-      s.net(both(0.03, melt(0.08, rod([0.04, -0.3, 0], [0.04, -0.55, 0], 0.17, 0.18), egg(0.06, -0.56, 0.16, 0.25, 0.2, 0.32)), (x, y) => -0.7 - y), [-0.35, -0.85, -0.35, 0.45, 0, 0.6], h * 0.8, S.x1); // prettier-ignore
+      s.net(bone([[0, 0.02, 0], [0.04, -0.44, 0]], [0.18, 0.11]), [-0.35, -0.65, -0.35, 0.35, 0.3, 0.35], h * 0.8, S.mark);
+      // it has stood in pollen, up to the ankles
+      s.net(both(0.04, melt(0.05, egg(0.05, -0.53, 0.04, 0.21, 0.19, 0.24), egg(-0.05, -0.58, 0.25, 0.13, 0.14, 0.17), egg(0.17, -0.58, 0.23, 0.13, 0.14, 0.17)), (x, y) => -0.7 - y), [-0.3, -0.85, -0.3, 0.4, -0.25, 0.5], h * 0.8, S.x1);
     },
     tail: (s) => blade(s, [[0, 0.02, 0.12], [0, -0.04, -0.2], [0, 0.08, -0.5]], 0.17, S.mark, 0.9, [0, 1, 0]),
     wing(s) {
@@ -132,7 +103,7 @@ export const BEE = {
   },
   own: {
     // both fists on its hips, leaning in: and who told you to stand there?
-    idle: { lean: 0.07, roll: 0.05, tip: -0.12, twist: -0.1, turn: 0.16, nod: -0.08, aLz: 0.92, aLx: 0.1, fLz: -1.65, fLx: -0.15, aRz: 0.92, aRx: 0.1, fRz: -1.65, fRx: -0.15, legL: -0.2, legR: 0.14 }, // prettier-ignore
+    idle: { lean: 0.07, roll: 0.05, tip: -0.12, twist: -0.1, turn: 0.16, nod: -0.08, aLz: 0.95, aLx: 0.05, fLz: -1.42, fLx: -0.45, aRz: 0.95, aRx: 0.05, fRz: -1.42, fRx: -0.45, legL: -0.2, legR: 0.14 }, // prettier-ignore
     attack: { up: 0.4, aRx: -1.5, aLx: -1.5, aRz: 0.4, aLz: 0.4, twist: 0, turn: 0, lean: 0.34, nod: -0.3, legL: 0.5, legR: 0.7 }, // prettier-ignore
   },
 };

@@ -1,12 +1,12 @@
-// The snail, drawn again in the people's style. On the road since spring, and it can still see where it started. Its house on its back like
-// a rucksack for a very long walk. Big shape: the great round shell, and two eyes on stalks in front of it.
+// The snail, drawn again in the people's style. On the road since spring, and it can still see where it started. Its house has grown
+// on its back, for a very long walk. Big shape: the great round shell, and two eyes on stalks in front of it.
 import { T, TAU, melt, egg, twin, both, curve, rod, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { blush, scarf } from '../ink.js';
+import { blush } from '../ink.js';
 import { FLAG, circle } from '../geo.js';
-const { sin, cos, PI, min, max, hypot } = Math;
+const { sin, cos, PI, min, max } = Math;
 const skull = () => melt(0.26, egg(0, -0.02, 0.06, 0.78, 0.58, 0.62), twin(egg(0.46, -0.26, 0.18, 0.46, 0.34, 0.48)));
 /** the shell, its spiral to you: one thick roll that gets thin, in bold wedges of two colours. And a chimney: it is
  *  a house, after all */
@@ -64,10 +64,9 @@ export const SNAIL = {
       s.push(T().move(0.1, 0.36, -0.72).turn('x', -0.3).scale(0.98));
       house(s, false);
       s.pop();
-      // the straps, as far as one can see them
-      scarf(s, [0, -0.7, 0], [0.84, 0.82], 0.15, 0.03);
-      s.push(T().move(0, -0.68, 0.96).turn('x', -0.6));
-      s.box(0.3, 0.24, 0.1, 0.03, S.x2);
+      // a neck, as far as one can see it
+      s.push(T().move(0, -0.76, 0.02));
+      s.ball(0.62, 0.4, 0.56, S.pale, 14, 6);
       s.pop();
     },
   },
@@ -81,17 +80,11 @@ export const SNAIL = {
     armAt: [0.42, 1.38, 0.3],
     foreAt: [0.02, -0.3, 0],
     body(s, h) {
-      // one foot, wide in front, and it takes its time with it
-      const f = both(0.04, melt(0.26, rod([0, 1.7, 0.22], [0, 0.8, 0.12], 0.33, 0.44), egg(0, 0.2, 0.3, 0.72, 0.24, 0.6), rod([0, 0.18, -0.3], [0.2, 0.08, -1.2], 0.36, 0.06)), (x, y) => 0.02 - y); // prettier-ignore
-      s.net(f, [-0.95, -0.1, -1.4, 0.95, 2.1, 1.1], h * 1.05, S.fur, [S.pale, (x, y, z) => min(2 * (z - 0.1), 0.27 + 0.42 * max(0, 0.7 - y) ** 2 - Math.abs(x))]); // prettier-ignore
-      s.push(T().move(-0.72, 1.66, -0.78).turn('y', -0.1).turn('z', 0.16).scale(1.3));
+      // one foot, wide in front, and it takes its time with it. Behind, a hump goes into the house: it has grown there
+      const f = both(0.04, melt(0.28, rod([0, 1.72, 0.24], [0, 1.1, 0.16], 0.33, 0.45), rod([0, 1.1, 0.16], [0, 0.6, 0.12], 0.45, 0.4), egg(0, 0.2, 0.3, 0.76, 0.25, 0.66), rod([0, 0.18, -0.3], [0.24, 0.08, -1.3], 0.38, 0.05), rod([-0.04, 1.2, -0.02], [-0.34, 1.34, -0.42], 0.36, 0.34)), (x, y) => 0.02 - y); // prettier-ignore
+      s.net(f, [-1, -0.1, -1.5, 1, 2.15, 1.2], h * 1.05, S.fur, [S.pale, (x, y, z) => min(2 * (z - 0.1), 0.3 + 0.5 * max(0, 0.7 - y) ** 2 + 0.07 * sin(max(0, min(1, (y - 0.6) / 1.1)) * PI) - Math.abs(x))]); // prettier-ignore
+      s.push(T().move(-0.7, 1.66, -0.74).turn('y', -0.1).turn('z', 0.16).scale(1.3));
       house(s, true);
-      s.pop();
-      // the straps of the house
-      s.both(() => s.tube(smooth([[0.3, 1.5, -0.3], [0.34, 1.82, 0.02], [0.33, 1.72, 0.42], [0.39, 1.34, 0.56], [0.46, 1.08, 0.3], [0.38, 1.0, -0.1]], 4), 0.13, S.c, 8, { flat: 0.4, up: [0, 0, 1] })); // prettier-ignore
-      s.tube([[-0.34, 1.36, 0.58], [0, 1.33, 0.66], [0.34, 1.36, 0.58]], 0.065, S.cD, 6, { flat: 0.6, up: [0, 0, 1] });
-      s.push(T().move(0, 1.33, 0.7));
-      s.box(0.2, 0.17, 0.09, 0.02, S.x2);
       s.pop();
     },
     arm: (s, h) => s.net(rod([0, 0, 0], [0.02, -0.3, 0], 0.17, 0.13), [-0.3, -0.6, -0.3, 0.3, 0.3, 0.3], h * 0.8, S.fur),
@@ -102,7 +95,7 @@ export const SNAIL = {
     },
   },
   own: {
-    // thumbs under the straps, leaning back against its house: we will get there
+    // hands on its chest, leaning back against its house: we will get there
     idle: { lean: -0.06, roll: 0.05, tip: -0.12, turn: -0.04, twist: -0.06, nod: -0.04, aLz: 0.55, aRz: 0.55, aLx: -0.35, aRx: -0.35, fLz: -1.0, fRz: -1.0, fLx: -2.15, fRx: -2.15 }, // prettier-ignore
     happy: { aLz: 1.4, aRz: 1.4 },
     // chin up and straight at you: determined, never sly

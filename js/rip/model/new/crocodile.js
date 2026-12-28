@@ -1,9 +1,9 @@
-// The crocodile of the Cuando, a Riplord, drawn again in the people's style. It builds boats, it wears the long coat of somebody whom the river
-// asks for advice, and a wood shaving that it has decided is a haircut. Big shape: a snout as long as a boat, and a coat down to the ground.
-import { T, TAU, melt, egg, twin, both, rod, curve, poly, smooth } from '../geo.js';
+// The crocodile of the Cuando, a Riplord, drawn again in the people's style. It builds boats, the river asks it for advice, and it has a wood
+// shaving that it has decided is a haircut. Big shape: a snout as long as a boat, and a body like a pear that nobody has ever pushed over.
+import { T, TAU, melt, egg, twin, both, rod, curve, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark } from '../face.js';
-import { inkEyes, brows, blush, blade, bone, cloth } from '../ink.js';
+import { inkEyes, brows, blush, blade, bone } from '../ink.js';
 const { hypot, abs, max, min, sin, cos, PI } = Math;
 /** to: how far its snout points to one side. In the toy one looks down on it, and a snout that points at you is none */
 const Z0 = 0.2,
@@ -108,8 +108,8 @@ export const CROCODILE = {
         });
       s.tube([[e * -0.12, 0.3, -0.22], [e * -0.04, 0.46, -0.21], ...curl], (t) => 0.24 - 0.09 * t, (i, j) => (j === 1 || j === 2 ? S.x2 : S.x1), 6, { flat: 0.14, up: [1, 0, 0] });
       if (bare) return;
-      // the collar of the coat, and the tail that looks round the other side
-      cloth(s, [[-1.0, 0.8, 0.74, 0.1, S.c], [-0.62, 0.96, 0.86, 0.3, S.cream]], 14, 0.12, S.cD);
+      // its shoulders, and the tail that looks round the other side
+      s.net(egg(0, -0.94, -0.12, 0.88, 0.36, 0.84), BOX(1, -1.0, -0.5, -1.05, 0.8), h * 1.3, S.fur);
       s.push(T().scale(-e, 1, 1));
       const p = smooth([[0.2, -0.5, -0.6], [0.8, -0.36, -0.9], [1.26, 0.06, -0.9], [1.4, 0.6, -0.76], [1.24, 1.12, -0.6]], 4),
         r = (t) => 0.34 * (1 - t) ** 0.8 + 0.03;
@@ -128,44 +128,39 @@ export const CROCODILE = {
     legAt: [0.28, 0.56, 0.06],
     tailAt: [0, 0.62, -0.44],
     body(s, h) {
-      const f = melt(0.3, egg(0, 1.06, 0.04, 0.56, 0.62, 0.52), egg(0, 1.7, 0.0, 0.46, 0.5, 0.38));
-      s.net(f, [-0.75, 0.35, -0.65, 0.75, 2.3, 0.75], h * 1.05, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.42 - hypot(x, (y - 1.4) * 0.3))]);
-      // the coat: straight down from the shoulders, wide at the hem, never buttoned
-      cloth(s, [[0.24, 0.96, 0.82, 0.62, S.x2], [0.4, 0.94, 0.8, 0.6, S.c], [1.1, 0.78, 0.66, 0.5, S.c], [1.8, 0.7, 0.54, 0.44, S.c], [2.04, 0.46, 0.42, 0.62, S.c]], 24, 0.06, S.cD);
+      // a pear of a body, heavy and low, and all its front a sandbank
+      const f = melt(0.36, egg(0, 1.0, 0.06, 0.72, 0.66, 0.64), egg(0, 1.78, 0.0, 0.52, 0.5, 0.42));
+      s.net(f, [-0.95, 0.25, -0.75, 0.95, 2.35, 0.9], h * 1.08, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.5 - hypot(x * (1 + 0.16 * max(0, y - 1)), max(0, abs(y - 1.4) - 0.36) * 0.9))]); // prettier-ignore
+      // lines across the belly
+      const skin = (x, y) => { let z = 1.2; for (let i = 0; i < 40; i++) z -= f(x, y, z) * 0.6; return [x, y, z]; }; // prettier-ignore
+      for (const [y, w] of [[1.78, 0.34], [1.54, 0.4], [1.28, 0.44], [1.02, 0.44], [0.76, 0.36]]) s.tube(smooth([-1, -0.5, 0, 0.5, 1].map((x) => skin(x * w, y - 0.06 * (1 - x * x))), 3), (t) => 0.03 * sin(PI * (t * 0.9 + 0.05)) + 0.005, S.x2, 6); // prettier-ignore
+      // the rope a boat is tied to: twice over the shoulder
+      for (const [d, r] of [[0, 0.077], [0.14, 0.072]]) {
+        const pts = Array.from({ length: 34 }, (_, i) => {
+          const a = (i / 34) * TAU,
+            w = [cos(a) * 0.8 + sin(a) * 0.5, sin(a) * 0.86 - cos(a) * 0.12],
+            y = (k) => 1.32 + w[0] * k * 0.7 + d;
+          let k = 1.4;
+          for (let j = 0; j < 40; j++) k -= f(w[0] * k * 0.8, y(k), w[1] * k * 0.8) * 0.6;
+          return [w[0] * k * 0.8 * 1.03, y(k), w[1] * k * 0.8 * 1.05];
+        });
+        s.tube(pts, r, (i) => (i % 3 === 2 ? S.x1 : S.x2), 7, { loop: true });
+      }
+      // the comb of its tail begins at the neck, in two rows
       s.both(() => {
-        // its lapels: one broad pale band from the neck to the hem
-        s.tube(smooth([[0.2, 2.16, 0.12], [0.34, 1.98, 0.42], [0.36, 1.6, 0.6], [0.42, 1.0, 0.72], [0.55, 0.26, 0.82]], 3), 0.13, S.cream, 6, { flat: 0.35, up: [0.3, 0, 1] });
+        for (const [x, y, z, L] of [[0.42, 1.98, -0.16, 0.2], [0.5, 1.66, -0.2, 0.24], [0.62, 1.32, -0.2, 0.26], [0.68, 0.98, -0.2, 0.26], [0.6, 0.66, -0.2, 0.22]]) blade(s, [[x - 0.12, y - 0.04, z + 0.04], [x + L * 0.4, y + 0.02, z - 0.06], [x + L, y + 0.12, z - 0.14]], 0.15, S.mark, 0.5, [0, 0, 1], false); // prettier-ignore
       });
-      // a collar that stands
-      cloth(s, [[1.94, 0.44, 0.42, 0.7, S.c], [2.3, 0.7, 0.62, 1.0, S.c]], 14, 0.07, S.cream);
-      // the rope a boat is tied to, twice round the middle, and its knot
-      for (const [y, r] of [[1.2, 0.095], [1.03, 0.095]]) {
-        const n = 34,
-          k = 0.78 - (y - 1.1) * 0.12;
-        s.tube(Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; const pw = (v) => Math.sign(v) * abs(v) ** 0.8; return [pw(sin(a)) * k, y - 0.05 * cos(a), pw(cos(a)) * k * 0.92]; }), r, (i) => (i % 3 === 2 ? S.x3 : S.x2), 7, { loop: true }); // prettier-ignore
-      }
-      s.push(T().move(0.2, 1.08, 0.76));
-      s.ball(0.17, 0.15, 0.13, S.x2, 12, 8);
-      s.pop();
-      for (const [x, y] of [[0.36, 0.62], [0.14, 0.48]]) {
-        s.tube([[0.2, 1.06, 0.78], [0.2 + (x - 0.2) * 0.7, 0.84, 0.86], [x, y, 0.88]], 0.06, S.x2, 6);
-        s.push(T().move(x, y - 0.1, 0.88));
-        s.lathe([[0, -0.12, S.x3], [0.11, -0.12, S.x3], [0.05, 0.08, S.x2], [0.075, 0.12, S.x2], [0, 0.16, S.x2]], 8);
-        s.pop();
-      }
     },
-    // wide sleeves, their inside in another colour
-    arm: (s, h) => s.net(both(0.03, bone([[0, 0, 0], [0.06, -0.5, 0]], [0.22, 0.3]), (x, y) => -0.42 - y), [-0.45, -0.6, -0.45, 0.5, 0.35, 0.45], h * 0.9, S.c), // prettier-ignore
+    arm: (s, h) => s.net(bone([[0, 0.02, 0], [0.06, -0.2, 0], [0.03, -0.44, 0]], [0.25, 0.23, 0.17]), [-0.4, -0.7, -0.4, 0.45, 0.35, 0.4], h * 0.95, S.fur), // prettier-ignore
     fore(s, h) {
-      s.ball(0.29, 0.29, 0.29, S.c, 14, 9);
-      s.lathe([[0.2, -0.26, S.cD], [0.4, -0.34, S.x2], [0.42, -0.2, S.x2], [0.39, -0.19, S.c], [0.28, 0.06, S.c], [0.1, 0.12, S.c]], 18);
-      s.net(bone([[0, -0.2, 0], [0, -0.52, 0.02]], [0.13, 0.15]), [-0.3, -0.75, -0.3, 0.3, 0, 0.3], h * 0.8, S.fur);
-      const hand = melt(0.05, egg(0, -0.6, 0.03, 0.18, 0.16, 0.13), ...[-0.55, 0, 0.55].map((a) => rod([sin(a) * 0.1, -0.62, 0.03], [sin(a) * 0.32, -0.62 - cos(a) * 0.26, 0.06], 0.085, 0.07)), rod([-0.06, -0.58, 0.05], [-0.2, -0.62, 0.22], 0.08, 0.065)); // prettier-ignore
-      s.net(hand, [-0.4, -1.0, -0.25, 0.4, -0.35, 0.4], h * 0.85, S.fur);
+      const hand = melt(0.05, egg(0, -0.58, 0.03, 0.18, 0.16, 0.13), ...[-0.55, 0, 0.55].map((a) => rod([sin(a) * 0.1, -0.6, 0.03], [sin(a) * 0.32, -0.6 - cos(a) * 0.26, 0.06], 0.085, 0.07)), rod([-0.06, -0.56, 0.05], [-0.2, -0.6, 0.22], 0.08, 0.065)); // prettier-ignore
+      s.net(melt(0.06, bone([[0, 0, 0], [0.01, -0.2, 0], [0, -0.48, 0.02]], [0.17, 0.18, 0.12]), hand), [-0.4, -1.0, -0.3, 0.4, 0.3, 0.4], h * 0.85, S.fur); // prettier-ignore
+      // two plates on the outside of it
+      for (const y of [-0.06, -0.28]) blade(s, [[0.1, y + 0.1, -0.04], [0.23, y, -0.06], [0.29, y - 0.14, -0.08]], 0.1, S.mark, 0.6, [0, 0, 1], false);
     },
     leg(s, h) {
-      s.net(both(0.04, melt(0.1, rod([0, 0.1, 0], [0.03, -0.3, 0], 0.26, 0.22), egg(0.05, -0.38, 0.16, 0.28, 0.18, 0.36)), (x, y) => -0.5 - y), [-0.4, -0.6, -0.4, 0.5, 0.45, 0.65], h, S.fur); // prettier-ignore
-      for (const a of [-0.5, 0, 0.5]) blade(s, [[0.05 + sin(a) * 0.2, -0.4, 0.2 + cos(a) * 0.2], [0.05 + sin(a) * 0.32, -0.42, 0.2 + cos(a) * 0.36], [0.05 + sin(a) * 0.38, -0.47, 0.2 + cos(a) * 0.44]], 0.085, S.pale, 0.9, [0, 1, 0], false); // prettier-ignore
+      s.net(both(0.04, melt(0.1, rod([-0.02, 0.1, 0], [0.04, -0.3, 0.02], 0.31, 0.24), egg(0.06, -0.42, 0.18, 0.3, 0.21, 0.38)), (x, y) => -0.555 - y), [-0.45, -0.67, -0.45, 0.55, 0.5, 0.7], h, S.fur); // prettier-ignore
+      for (const a of [-0.5, 0, 0.5]) blade(s, [[0.06 + sin(a) * 0.2, -0.42, 0.22 + cos(a) * 0.2], [0.06 + sin(a) * 0.32, -0.45, 0.22 + cos(a) * 0.36], [0.06 + sin(a) * 0.38, -0.5, 0.22 + cos(a) * 0.44]], 0.1, S.pale, 0.9, [0, 1, 0], false); // prettier-ignore
     },
     tail(s) {
       const p = smooth([[0, 0.06, 0.2], [-0.1, -0.12, -0.4], [-0.5, -0.24, -0.86], [-1.04, -0.14, -0.96], [-1.42, 0.24, -0.8], [-1.5, 0.66, -0.66]], 4),
@@ -204,7 +199,7 @@ export const CROCODILE = {
     },
   },
   own: {
-    // one hand on the rope, the other one open: that is a good question. Let us look at the river first
+    // one hand on its belly, the other one open: that is a good question. Let us look at the river first
     idle: { lean: -0.05, nod: 0.04, turn: 0.42, tip: -0.06, twist: -0.1, roll: 0.02, aLz: 0.62, aLx: -0.35, fLx: -0.9, fLz: 0.55, aRz: 0.85, aRx: -0.45, fRx: -0.75, fRz: -1.2 }, // prettier-ignore
     happy: { aLz: 1.4, aRz: 1.4, nod: -0.1 },
     attack: { lean: 0.32, nod: -0.24, ahead: 0.4, twist: 0, turn: 0, aRx: -1.1, aLx: -1.1, aRz: 0.9, aLz: 0.9 },

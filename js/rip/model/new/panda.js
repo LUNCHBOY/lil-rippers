@@ -1,11 +1,11 @@
 // The panda, drawn again in the people's style. It sits. It will get up, but not because you are in a hurry. Big shape: a mountain with two
 // half moons for ears and two feet put out in front. The joke stays: the bamboo behind the ear, where a carpenter keeps the pencil.
-import { T, poly, curve, melt, both, egg, rod, twin, dot, cross, unit } from '../geo.js';
+import { T, poly, curve, melt, both, egg, rod, twin, cross, unit } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, bone, cut, scarf } from '../ink.js';
-const { PI, sin, cos, abs, hypot } = Math;
+import { inkEyes, brows, blush, bone, cut } from '../ink.js';
+const { PI, sin, cos, abs, min, max, hypot } = Math;
 /** a flat sheet that stands up with its broad side to you, drawn as seen from in front. Used by the others of this group too */
 export const sheet = (s, out, slot, o = {}) => {
   s.push(T().turn('x', PI / 2));
@@ -34,8 +34,6 @@ const skull = () => melt(0.26, egg(0, 0.06, -0.04, 1.04, 0.7, 0.74), twin(egg(0.
   chops = () => melt(0.12, egg(0, -0.27, 0.66, 0.36, 0.22, 0.26), egg(0, -0.18, 0.76, 0.2, 0.14, 0.16)),
   /** from the middle of an eye: the patch hangs down outside. The eye lies right on it, white at the sides only, and a shut lid is the patch */
   PATCH = [[-0.27, 0.06, 0.18], [-0.16, 0.38, 0.18], [0.16, 0.38, 0.22], [0.4, 0.0, 0.22], [0.48, -0.42, 0.16], [0.22, -0.47, 0.2], [-0.2, -0.24, 0.18]], // prettier-ignore
-  /** the corner of the neckerchief that hangs down in front */
-  CORNER = [[-0.62, 0.34, 0.1], [0.62, 0.34, 0.1], [0.04, -0.44, 0.12]],
   /** a bean, thicker at the nose */
   BROW = curve([[-1, 0.1], [-0.75, 0.9], [0, 0.85], [0.8, 0.6], [1, -0.1], [0.7, -0.75], [0, -0.7], [-0.75, -0.75]], 3); // prettier-ignore
 const bamboo = (s, a, b, bare) => {
@@ -48,7 +46,8 @@ const bamboo = (s, a, b, bare) => {
     s.pop();
   }
 };
-const trunk = () => melt(0.34, egg(0, 0.84, 0.02, 1.0, 0.8, 0.82), egg(0, 1.52, -0.02, 0.74, 0.46, 0.54));
+/** a mountain: all of the weight is at the bottom, where it is of use */
+const trunk = () => melt(0.42, egg(0, 0.82, 0.05, 1.06, 0.8, 0.88), egg(0, 1.5, -0.02, 0.74, 0.5, 0.56));
 export const PANDA = {
   head: {
     pupil: [0.46, 0.78, 2.1, 3],
@@ -83,7 +82,6 @@ export const PANDA = {
       s.push(T().scale(e0, 1, 1));
       bamboo(s, [1.02, -0.06, 0.42], [1.36, 1.12, -0.3], bare);
       s.pop();
-      if (!bare) scarf(s, [0, -0.7, 0], [0.92, 0.84], 0.15, 0.03);
     },
   },
   seat: [0.053, 0.13, 0.4],
@@ -98,12 +96,8 @@ export const PANDA = {
     legAt: [0.52, 0.44, 0.3],
     body(s, h) {
       const f = trunk();
-      s.net(f, [-1.2, -0.05, -0.95, 1.2, 2.1, 1.0], h * 1.15, S.fur, [S.mark, (x, y, z) => y - 1.36 + (z > 0 ? -0.2 * z : 0) + 0.1 * abs(x)]); // prettier-ignore
-      // a neckerchief, tied at the back: a roll and a corner on its chest, with a light hem
-      scarf(s, [0, 1.66, 0], [0.7, 0.68], 0.14, 0.12);
-      const at = { from: [0, 1.3, 0], way: [0, 0, 1] };
-      s.decal(f, { ...at, out: cut(CORNER, 0.14), slot: S.cL, lift: 0.04, rings: 4 });
-      s.decal(f, { ...at, out: cut(CORNER.map(([x, y, q]) => [x * 0.8, y * 0.8 + 0.06, q]), 0.14), slot: S.c, lift: 0.058, rings: 4 });
+      // the black of its arms goes on over its shoulders and across its back. In front there is only belly
+      s.net(f, [-1.25, -0.1, -0.95, 1.25, 2.15, 1.05], h * 1.1, S.fur, [S.mark, (x, y, z) => max(0.4 - hypot(abs(x) - 0.8, (y - 1.5) * 0.9, z * 0.7), min(y - 1.12 - 0.42 * max(0, 1 - (x / 0.85) ** 2), -0.1 - z))]); // prettier-ignore
     },
     arm: (s, h) => s.net(bone([[0, 0, 0], [0.04, -0.46, 0]], [0.3, 0.24]), [-0.45, -0.85, -0.45, 0.45, 0.45, 0.45], h, S.mark), // prettier-ignore
     fore: (s, h) => s.net(melt(0.1, bone([[0, 0, 0], [0, -0.34, 0.02]], [0.24, 0.25]), egg(-0.12, -0.36, 0.2, 0.1, 0.11, 0.12)), [-0.45, -0.75, -0.4, 0.45, 0.4, 0.45], h, S.mark), // prettier-ignore
@@ -123,9 +117,9 @@ export const PANDA = {
   },
   own: {
     // sits, leans on one arm, the other paw on what it had for lunch
-    idle: { up: -0.1, lean: -0.1, roll: -0.05, tip: 0.13, turn: -0.1, nod: 0.08, legL: -1.5, legR: -1.42, aLz: 0.62, aLx: 0.3, fLz: 0.1, aRz: 0.42, aRx: -0.55, fRz: -0.95, fRx: -0.75 }, // prettier-ignore
-    happy: { aLz: 1.7, aRz: 1.7, fLz: 0.5, fRz: 0.5 },
-    angry: { aLz: 0.5, aRz: 0.5, lean: 0.1, fat: 0.03 },
-    attack: { aRx: -1.4, aLx: -1.4, aRz: 0.5, aLz: 0.5, twist: 0, turn: 0, lean: 0.3, nod: -0.26, legL: 0.3, legR: -0.4 },
+    idle: { up: -0.123, lean: -0.1, roll: -0.05, tip: 0.13, turn: -0.1, nod: 0.08, legL: -1.5, legR: -1.42, aLz: 0.62, aLx: 0.3, fLz: 0.1, aRz: 0.42, aRx: -0.55, fRz: -0.95, fRx: -0.75 }, // prettier-ignore
+    happy: { up: 0.24, aLz: 1.7, aRz: 1.7, fLz: 0.5, fRz: 0.5 },
+    angry: { up: 0.27, aLz: 0.5, aRz: 0.5, lean: 0.1, fat: 0.03 },
+    attack: { up: 0.31, aRx: -1.4, aLx: -1.4, aRz: 0.5, aLz: 0.5, twist: 0, turn: 0, lean: 0.3, nod: -0.26, legL: 0.3, legR: -0.4 },
   },
 };

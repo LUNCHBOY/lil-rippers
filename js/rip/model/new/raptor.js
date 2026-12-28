@@ -1,10 +1,10 @@
 // The raptor, drawn again in the people's style. It carries messages across the city and is there before they are. Everything on it leans
 // forwards or flies backwards. Big shape: one long line from the nose over the back to the tip of the tail, and four orange feathers on top.
-import { T, melt, egg, twin, both, rod, curve, poly, smooth } from '../geo.js';
+import { T, melt, egg, twin, both, rod, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark } from '../face.js';
 import { inkEyes, brows, BROWS, blush, blade, bone, cut } from '../ink.js';
-const { hypot, abs, max, min, sin, cos, PI } = Math;
+const { hypot, abs, max, min, sin, cos } = Math;
 /** its eyes look straight ahead, each from a dome of its own */
 const EYE = [0.4, 0.24, 0.3],
   skull = () => melt(0.18, egg(0, 0.18, -0.14, 0.8, 0.62, 0.72), rod([0, -0.08, 0.2], [0, -0.19, 1.22], 0.5, 0.27), twin(egg(...EYE, 0.33, 0.35, 0.36))),
@@ -15,6 +15,8 @@ const EYE = [0.4, 0.24, 0.3],
   below = (z0) => (x, y, z) => max(y - lip(z), z0 - z),
   /** a stripe like a gust of wind round the eye: it begins blunt and ends behind the head */
   GUST = [[-0.25, 0.0, 0.14], [-0.18, 0.3, 0.16], [0.16, 0.34, 0.14], [0.78, 0.5], [0.48, 0.18, 0.04], [0.74, 0.06], [0.24, -0.28, 0.16], [-0.14, -0.3, 0.16]], // prettier-ignore
+  /** a stripe: blunt at the back, and it runs out to the front */
+  DART = [[-1, -0.3], [0.3, 0.75, 0.3], [1, 0.55, 0.3], [1, -0.6, 0.3], [0.2, -0.65, 0.3]],
   /** a feather: one half in the light, one in the shade */
   feather = (s, pts, r, fine, light = S.x1, dark = S.x3, up = [0, 0, 1]) => blade(s, pts, r, (i, j) => (j < (fine ? 4 : 3) ? dark : light), 0.32, up, fine); // prettier-ignore
 export const RAPTOR = {
@@ -54,12 +56,9 @@ export const RAPTOR = {
         s.tube(smooth(line, 3), (t) => 0.036 * min(1, 0.3 + 5 * min(t, 1 - t)), S.pupil, 6);
       }
       brows(s, f, [0.18, 0.88, 0.7], [0.23, 0.11], -0.36, S.x1, { from: EYE, out: BROWS.tuft, rings: 2, lift: 0.06 });
+      // in the toy its neck comes up out of the ring
+      if (!bare) s.net(melt(0.2, egg(0, -0.95, -0.02, 0.66, 0.4, 0.62), rod([0, -0.8, -0.04], [0, -0.3, -0.06], 0.42, 0.4)), [-0.8, -0.95, -0.8, 0.8, 0.1, 0.8], h * 1.25, S.fur, [S.pale, (x, y, z) => 0.8 * z - 0.02 - abs(x)]); // prettier-ignore
       inkEyes(s, (x, y, z) => f(x, y, z) - (bare ? 0.024 : 0.036), [0.22, 0.04, 1], [0.26, 0.29], { from: EYE, lid: S.pale, ...(bare ? {} : { n: 22 }) });
-      if (bare) return;
-      // one clean collar, the light edge up
-      s.push(T().move(0, -0.8, 0).turn('x', 0.1).move(0, 0.9, 0));
-      s.lathe([[0.72, -1.02, S.cD], [0.93, -1.02, S.c], [0.98, -0.72, S.cL], [0.97, -0.6, S.cL], [0.88, -0.57, S.cD], [0.8, -0.72, S.cD]], 24);
-      s.pop();
     },
   },
   seat: [0.053, 0.13, 0.44],
@@ -74,30 +73,17 @@ export const RAPTOR = {
     legAt: [0.3, 1.24, -0.12],
     tailAt: [0, 1.24, -0.44],
     body(s, h) {
-      const f = melt(0.3, egg(0, 1.24, -0.12, 0.46, 0.42, 0.52), egg(0, 1.62, 0.18, 0.4, 0.42, 0.38), rod([0, 1.8, 0.24], [0, 2.36, 0.36], 0.27, 0.24));
-      s.net(f, [-0.7, 0.7, -0.8, 0.7, 2.7, 0.9], h * 0.95, S.fur, [S.pale, (x, y, z) => 0.72 * z + 0.12 - hypot(x * 1.15, (y - 1.6) * 0.24)]);
-      // the strap from one shoulder to the other hip, and the bag that rides behind
-      const n = 24,
-        line = Array.from({ length: n }, (_, i) => {
-          const a = (i / n) * PI * 2,
-            d = [cos(a) * 0.82, cos(a) * 0.6, sin(a)];
-          let k = 1.2;
-          for (let q = 0; q < 40; q++) k -= f(d[0] * k, 1.6 + d[1] * k, 0.1 + d[2] * k) * 0.6;
-          return d.map((v, q) => v * (k + 0.03) + [0, 1.6, 0.1][q]);
-        });
-      s.tube(line, 0.12, S.c, 6, { loop: true, flat: 0.35, up: [0, 0, 1] });
-      // the collar one sees of it in the toy
-      s.push(T().move(0, 2.06, 0.3).turn('x', 0.2));
-      s.lathe([[0.2, -0.1, S.cD], [0.34, -0.1, S.c], [0.36, 0.04, S.cL], [0.35, 0.1, S.cL], [0.22, 0.1, S.cD]], 18);
-      s.pop();
-      s.push(T().move(-0.5, 1.12, -0.28).turn('y', -1.2).turn('z', 0.1).turn('x', PI / 2));
-      s.plate(poly([[-0.42, -0.3, 0.1], [0.42, -0.3, 0.1], [0.46, 0.26, 0.05], [-0.46, 0.26, 0.05]]), { y0: -0.02, y1: 0.24, b: 0.05, bl: 0.02, top: S.c, side: S.cD, edge: S.c }); // prettier-ignore
-      s.plate(poly([[-0.48, 0.0, 0.05], [0.1, -0.12], [0.48, 0.0, 0.05], [0.48, 0.3, 0.05], [-0.48, 0.3, 0.05]]), { y0: 0.2, y1: 0.29, b: 0.03, top: S.cL, side: S.cL, edge: S.cL }); // prettier-ignore
-      s.pop();
+      // a runner's chest, and a small belly after all the breakfasts on the way
+      const f = melt(0.3, egg(0, 1.24, -0.12, 0.47, 0.44, 0.54), egg(0, 1.62, 0.18, 0.42, 0.42, 0.4), rod([0, 1.8, 0.24], [0, 2.36, 0.36], 0.28, 0.25));
+      s.net(f, [-0.7, 0.7, -0.8, 0.7, 2.7, 0.9], h * 0.9, S.fur, [S.pale, (x, y, z) => 0.72 * z + 0.08 - hypot(x * 1.12, (y - 1.56) * 0.24)]);
+      // the stripes of its tail begin on its back, each one a gust
+      s.both(() => {
+        for (const [y, z, L] of [[1.62, 0.0, 0.2], [1.36, -0.1, 0.24], [1.08, -0.16, 0.2]]) s.decal(f, { from: [0, y, z], way: [1, 0.2, -0.1], size: [L, 0.075], spin: 0.35, out: cut(DART, 0.3), slot: S.mark, lift: 0.012, rings: 3, wrap: true }); // prettier-ignore
+      });
     },
     arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.36, 0]], [0.14, 0.09]), [-0.3, -0.55, -0.3, 0.3, 0.25, 0.3], h * 0.7, S.fur),
     fore(s, h) {
-      // a sleeve of feathers, and tiny hands with very large plans
+      // feathers under the arm, and tiny hands with very large plans
       feather(s, [[0, 0.02, 0], [0.16, -0.24, -0.1], [0.42, -0.5, -0.2]], 0.16, true, S.mark, S.fur, [0, 1, 0.3]);
       feather(s, [[0, -0.12, 0], [0.12, -0.36, -0.08], [0.3, -0.66, -0.14]], 0.14, true, S.mark, S.fur, [0, 1, 0.3]);
       s.net(bone([[0, 0, 0], [0, -0.34, 0.02]], [0.09, 0.08]), [-0.2, -0.5, -0.2, 0.2, 0.15, 0.2], h * 0.65, S.fur);
@@ -105,8 +91,9 @@ export const RAPTOR = {
     },
     leg(s, h) {
       // a runner: all thigh, then a shin like a spring
-      s.net(melt(0.08, egg(0.03, -0.1, 0.04, 0.26, 0.4, 0.36), bone([[0.04, -0.3, 0.14], [0.04, -0.62, -0.16], [0.04, -1.04, 0.02]], [0.2, 0.1, 0.085])), [-0.4, -1.2, -0.5, 0.45, 0.45, 0.6], h * 0.8, S.fur); // prettier-ignore
-      for (const [a, L] of [[-0.4, 0.42], [0.06, 0.5], [0.52, 0.42]]) blade(s, [[0.04, -1.04, -0.08], [0.04 + sin(a) * L * 0.6, -1.02, cos(a) * L * 0.6], [0.04 + sin(a) * L * 1.2, -1.08, cos(a) * L * 1.25]], 0.15, S.x1, 0.75, [0, 1, 0]); // prettier-ignore
+      s.net(melt(0.08, egg(0.03, -0.1, 0.04, 0.26, 0.4, 0.36), bone([[0.04, -0.3, 0.14], [0.04, -0.62, -0.16], [0.04, -1.1, 0.0]], [0.2, 0.1, 0.085])), [-0.4, -1.3, -0.5, 0.45, 0.45, 0.6], h * 0.8, S.fur); // prettier-ignore
+      // three long toes, wide apart: it is all grip
+      for (const [a, L] of [[-0.62, 0.36], [0.04, 0.46], [0.7, 0.36]]) blade(s, [[0.04 - sin(a) * 0.06, -1.13, -0.1], [0.04 + sin(a) * L * 0.6, -1.1, cos(a) * L * 0.6], [0.04 + sin(a) * L * 1.25, -1.17, cos(a) * L * 1.25]], 0.14, S.x1, 0.9, [0, 1, 0]); // prettier-ignore
     },
     tail(s) {
       // as long as all the rest of it: that is what holds it up
@@ -137,7 +124,7 @@ export const RAPTOR = {
   },
   own: {
     // on the blocks. It has been on them since this morning
-    idle: { lean: 0.05, nod: -0.1, twist: -0.12, tip: -0.1, turn: 0.26, roll: 0.03, aLz: 0.35, aLx: -1.0, fLx: -1.1, fLz: 0.1, aRz: 0.5, aRx: 0.6, fRx: -1.2, fRz: 0, legL: -0.36, legR: 0.24, tail: 0.1 }, // prettier-ignore
+    idle: { up: -0.01, lean: 0.05, nod: -0.1, twist: -0.12, tip: -0.1, turn: 0.26, roll: 0.03, aLz: 0.35, aLx: -1.0, fLx: -1.1, fLz: 0.1, aRz: 0.5, aRx: 0.6, fRx: -1.2, fRz: 0, legL: -0.14, legR: 0.12, tail: 0.1 }, // prettier-ignore
     happy: { aLz: 1.3, aRz: 1.3, aLx: -0.8, aRx: -0.8, fLz: 0.6, fRz: 0.6 },
     angry: { aLx: -0.9, aRx: -0.9, lean: 0.24, nod: -0.16, tail: 0.3 },
     attack: { aLx: -1.4, aRx: -1.4, aRz: 0.6, aLz: 0.6, fLx: -0.3, fRx: -0.3, lean: 0.42, nod: -0.36, twist: 0.1, turn: 0, up: 0.35, legL: 0.9, legR: -0.9 }, // prettier-ignore

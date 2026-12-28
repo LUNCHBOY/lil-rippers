@@ -1,10 +1,10 @@
 // The raccoon, drawn again in the people's style. It has no idea how that doughnut got there. A mask cut out of one sheet of paper that runs out
-// into the cheeks, a work vest with room for more, both paws up: who, me? Big shape: the doughnut on the ear and the torn cheeks.
-import { T, TAU, poly, curve, melt, both, carve, egg, rod, twin, smooth } from '../geo.js';
+// into the cheeks, a belly with room for more, both paws up: who, me? Big shape: the doughnut on the ear and the torn cheeks.
+import { T, TAU, poly, curve, melt, both, egg, rod, twin, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
-import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, grin, blade, scarf, bone } from '../ink.js';
+import { shout, toes } from '../limbs.js';
+import { inkEyes, brows, blush, grin, blade, bone } from '../ink.js';
 const { PI, sin, cos, abs, max, min, hypot } = Math;
 const skull = () => melt(0.26, egg(0, 0.1, -0.04, 0.88, 0.7, 0.72), twin(egg(0.42, -0.24, 0.1, 0.5, 0.4, 0.5))),
   chops = () => melt(0.1, egg(0, -0.31, 0.6, 0.38, 0.2, 0.26), egg(0, -0.22, 0.76, 0.2, 0.13, 0.16), egg(0, -0.46, 0.55, 0.22, 0.15, 0.2)), // prettier-ignore
@@ -36,7 +36,6 @@ function donut(s, R, r, n) {
     s.pop();
   }
 }
-const trunk = () => melt(0.22, egg(0, 1.2, -0.01, 0.42, 0.4, 0.36), egg(0, 1.66, 0.02, 0.33, 0.42, 0.29));
 export const RACCOON = {
   head: {
     pupil: [0.45, 0.78, 1.9, 3],
@@ -75,7 +74,6 @@ export const RACCOON = {
       s.push(T().move(e0 * (bare ? 0.86 : 0.82), bare ? 0.81 : 0.77, 0.12).turn('z', e0 * -0.4).turn('x', 1.0));
       donut(s, 0.36, 0.185, bare ? 26 : 18);
       s.pop();
-      if (!bare) scarf(s, [0, -0.66, 0], [0.82, 0.8], 0.15, 0.04);
     },
   },
   seat: [0.053, 0.13, 0.4],
@@ -85,37 +83,25 @@ export const RACCOON = {
   body: {
     size: 0.076,
     head: [0, 2.66, 0.08],
-    armAt: [0.36, 1.82, 0.02],
+    armAt: [0.39, 1.76, 0.02],
     foreAt: [0.02, -0.46, 0],
     legAt: [0.21, 1.0, 0],
     tailAt: [0, 1.06, -0.28],
     body(s, h) {
-      const f = trunk();
-      s.net(f, [-0.6, 0.7, -0.5, 0.6, 2.2, 0.5], h * 1.1, S.fur, [S.pale, (x, y, z) => (z < 0 ? -1 : 0.25 - hypot(x * 1.1, (y - 1.4) * 0.52))]); // prettier-ignore
-      // the vest: stands off at the hem, open in front, a dark border all along the edge
-      const wide = (y) => 0.1 + 0.2 * max(0, y - 1.5),
-        cloth = (x, y, z) => f(x, max(1.14, y), z) - 0.075 - 0.13 * max(0, 1.75 - y),
-        gap = (x, y, z) => max(abs(x) - wide(y), -z),
-        vest = carve(0.02, both(0.15, cloth, (x, y) => max(1.0 - y, y - 2.04)), gap);
-      s.net(vest, [-0.8, 0.9, -0.7, 0.8, 2.2, 0.75], h, S.c, [S.cD, (x, y, z) => max(z > 0 ? 0.1 - (abs(x) - wide(y)) : -1, 1.12 - y)]); // prettier-ignore
-      s.both(() => {
-        // a pocket with a flap. There is still room in it
-        s.decal(cloth, { from: [0, 1.36, 0], way: [0.36, 0, 0.4], out: poly([[-0.15, 0.13], [-0.15, -0.16, 0.05], [0.15, -0.16, 0.05], [0.15, 0.13]]), slot: S.cL, lift: 0.05, rings: 3 }); // prettier-ignore
-        s.decal(cloth, { from: [0, 1.47, 0], way: [0.36, 0, 0.4], out: poly([[-0.18, 0.07], [-0.18, -0.04, 0.03], [0.18, -0.08, 0.03], [0.18, 0.07]]), slot: S.cD, lift: 0.08, rings: 2 }); // prettier-ignore
-        // a collar that stands
-        blade(s, [[0.02, 2.0, -0.3], [0.3, 2.06, -0.12], [0.36, 2.0, 0.16], [0.22, 1.74, 0.42]], 0.15, S.cL, 0.4, [0, 1, 0]);
-      });
+      // one round pear: that is where all the others went
+      const f = melt(0.26, egg(0, 1.18, 0.05, 0.62, 0.52, 0.56), egg(0, 1.72, 0.02, 0.38, 0.44, 0.33));
+      s.net(f, [-0.8, 0.5, -0.65, 0.8, 2.25, 0.75], h * 0.9, S.fur, [S.pale, (x, y, z) => 0.46 - hypot(x * 1.12, (y - 1.24) * 0.74) - max(0, 0.18 - z) * 2]); // prettier-ignore
     },
-    arm: (s, h) => s.net(bone([[0, 0, 0], [0.02, -0.46, 0]], [0.15, 0.1]), [-0.3, -0.7, -0.3, 0.3, 0.25, 0.3], h * 0.7, S.fur), // prettier-ignore
+    arm: (s, h) => s.net(bone([[-0.04, 0.03, 0], [0.02, -0.46, 0]], [0.18, 0.11]), [-0.35, -0.7, -0.3, 0.3, 0.3, 0.3], h * 0.75, S.fur), // prettier-ignore
     fore(s, h) {
-      s.net(bone([[0, 0, 0], [0, -0.38, 0.02]], [0.1, 0.13]), [-0.3, -0.6, -0.3, 0.3, 0.2, 0.3], h * 0.7, S.fur); // prettier-ignore
-      // paws like gloves: three fat fingers and a thumb, spread
-      const paw = melt(0.05, egg(0, -0.48, 0.03, 0.18, 0.17, 0.13), ...[-0.5, 0, 0.5].map((a) => rod([sin(a) * 0.12, -0.5, 0.03], [sin(a) * 0.42, -0.52 - cos(a) * 0.29, 0.06], 0.085, 0.07)), rod([0, -0.46, 0.05], [-0.06, -0.52, 0.26], 0.08, 0.065)); // prettier-ignore
-      s.net(paw, [-0.4, -0.95, -0.25, 0.4, -0.2, 0.45], h * 0.7, S.mark);
+      // three fat fingers and a thumb, spread. The dark of the paw runs up the arm to a point
+      const f = melt(0.05, bone([[0, 0, 0], [0, -0.38, 0.02]], [0.11, 0.12]), egg(0, -0.48, 0.03, 0.17, 0.17, 0.13), ...[-0.5, 0, 0.5].map((a) => rod([sin(a) * 0.12, -0.5, 0.03], [sin(a) * 0.42, -0.52 - cos(a) * 0.29, 0.06], 0.085, 0.07)), rod([0, -0.46, 0.05], [-0.06, -0.52, 0.26], 0.08, 0.065)); // prettier-ignore
+      s.net(f, [-0.4, -0.95, -0.3, 0.4, 0.2, 0.45], h * 0.72, S.fur, [S.mark, (x, y) => max(-0.36 - y, 0.0 - y - 2.6 * abs(x)) * 0.5]);
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.03, -0.4, 0.04], [0.02, -0.82, -0.04]], [0.24, 0.15, 0.11]), [-0.35, -1.1, -0.35, 0.35, 0.3, 0.35], h * 0.75, S.fur); // prettier-ignore
-      s.net(both(0.03, melt(0.08, egg(0.02, -0.86, 0.06, 0.22, 0.18, 0.26), egg(0.05, -0.88, 0.3, 0.28, 0.18, 0.24)), (x, y) => -0.99 - y), [-0.35, -1.1, -0.35, 0.45, -0.6, 0.65], h * 0.75, S.mark); // prettier-ignore
+      const f = melt(0.07, bone([[-0.02, 0.02, 0], [0.03, -0.4, 0.04], [0.02, -0.82, -0.04]], [0.27, 0.17, 0.12]), egg(0.02, -0.86, 0.04, 0.2, 0.18, 0.24), egg(0.05, -0.89, 0.22, 0.24, 0.17, 0.2), ...[-0.13, 0.05, 0.23].map((x) => egg(x, -0.91, x === 0.05 ? 0.42 : 0.36, 0.1, 0.12, 0.14))); // prettier-ignore
+      s.net(both(0.03, f, (x, y) => -0.99 - y), [-0.4, -1.1, -0.35, 0.45, 0.35, 0.65], h * 0.78, S.fur, [S.mark, (x, y) => max(-0.74 - y, -0.54 - y - 1.4 * abs(x - 0.02)) * 0.7]); // prettier-ignore
+      toes(s, 0.05, -0.89, 0.485, 1.2, S.fur);
     },
     tail(s) {
       // sheaves of fur, one stuck in the other: broad bands with an edge that shows from far away
@@ -130,8 +116,8 @@ export const RACCOON = {
     },
   },
   own: {
-    // who, me? One paw up, the other one on the pocket, and the proof is hanging on its ear
-    idle: { roll: 0.12, tip: -0.18, twist: -0.12, turn: 0.2, nod: -0.08, aLz: 0.72, aLx: -0.15, fLz: 1.3, fLx: -0.3, aRz: 1.0, aRx: -0.5, fRz: -1.0, fRx: -1.6, legL: -0.16, legR: 0.08 }, // prettier-ignore
+    // who, me? One paw up, the other one on its belly, and the proof is hanging on its ear
+    idle: { up: 0.004, roll: 0.06, tip: -0.135, twist: -0.12, turn: 0.2, nod: -0.08, aLz: 0.72, aLx: -0.15, fLz: 1.3, fLx: -0.3, aRz: 1.0, aRx: -0.5, fRz: -1.0, fRx: -1.6, legL: -0.14, legR: 0.03 }, // prettier-ignore
     happy: { aLz: 1.45, aRz: 1.45, fLz: 0.5, fRz: 0.5 },
     attack: { aRx: -1.6, aLx: -1.4, aRz: 0.6, aLz: 0.7, twist: 0.14, turn: -0.1, lean: 0.34, up: 0.25 },
   },

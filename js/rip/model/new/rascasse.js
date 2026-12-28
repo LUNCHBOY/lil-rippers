@@ -4,9 +4,9 @@ import { T, melt, egg, both, twin, poly, curve, rod } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, blade, bone, cloth, cut } from '../ink.js';
+import { inkEyes, brows, blush, blade, bone, cut } from '../ink.js';
 import { pleat, ray } from './garibaldi.js';
-const { sin, cos, PI, abs, max, min, hypot } = Math;
+const { sin, cos, PI, hypot } = Math;
 /** a rock: a flat forehead, a ledge over the eyes, and a jaw that is wider than all of it */
 const skull = () =>
   melt(
@@ -46,9 +46,8 @@ const crown = (s, e, fine) => {
   s.pop();
 };
 const trunk = () => melt(0.3, egg(0, 1.06, 0.02, 0.76, 0.6, 0.6), egg(0, 1.5, -0.02, 0.62, 0.42, 0.46));
-/** the towel that everybody has round the neck at the market */
-const towel = (s, y, rx, rz, r, n) =>
-  s.tube(Array.from({ length: n }, (_, i) => { const a = (i / n) * PI * 2; return [sin(a) * rx, y - 0.05 * cos(a), cos(a) * rz]; }), (t, i) => r * (0.9 + 0.14 * (i % 2)), (i) => (i % 4 === 3 ? S.c : S.cream), 7, { loop: true }); // prettier-ignore
+/** one stripe of the belly: broad in the middle, a point at both ends */
+const STRIPE = cut([[0, 1], [-0.75, 0.45, 0.3], [-1, 0, 0.3], [-0.7, -0.5, 0.3], [0, -1], [0.7, -0.5, 0.3], [1, 0, 0.3], [0.75, 0.45, 0.3]], 0.3); // prettier-ignore
 export const RASCASSE = {
   head: {
     pupil: [0.5, 0.7, 1.9, 3],
@@ -66,8 +65,8 @@ export const RASCASSE = {
         // light patches round the eyes, and one dark stripe that goes out from each
         s.decal(f, { way: [0.37, 0.08, 0.84], size: [0.38, 0.34], out: cut(PATCH.map(([x, y]) => [x, y]), 0.4), slot: S.pale, lift: bare ? 0.034 : 0.045, rings: 5 });
         blade(s, [[0.7, 0.12, 0.62], [0.94, 0.2, 0.34], [1.06, 0.34, 0.06]], 0.11, S.mark, 0.35, [1, 0, 0.6], bare);
-        // a beard of three, cut like paper
-        for (const [x, y, z, L, w] of bare ? [[0.21, -0.62, 0.64, 0.46, 0.19], [0.62, -0.58, 0.5, 0.36, 0.17]] : [[0.3, -0.6, 0.66, 0.24, 0.12], [0.74, -0.52, 0.46, 0.22, 0.12]]) blade(s, [[x, y, z], [x * 1.05, y - L * 0.5, z + 0.08], [x * 1.2, y - L, z + 0.1]], w, S.mark, 0.4, [0, 0, 1], false); // prettier-ignore
+        // little flags along the jaw, cut like paper
+        for (const [x, y, z, L, w] of bare ? [[0.26, -0.62, 0.64, 0.36, 0.13], [0.7, -0.54, 0.46, 0.32, 0.13]] : [[0.3, -0.6, 0.66, 0.24, 0.12], [0.74, -0.52, 0.46, 0.22, 0.12]]) blade(s, [[x, y, z], [x * 1.05, y - L * 0.5, z + 0.08], [x * 1.2, y - L, z + 0.1]], w, S.mark, 0.4, [0, 0, 1], false); // prettier-ignore
       });
       blush(s, f, [0.98, -0.16, 0.6], [0.14, 0.1], { snout: true, spin: 0.1 });
       // the widest mouth of the morning market
@@ -82,7 +81,6 @@ export const RASCASSE = {
       s.push(T().move(e * 0.88, 1.0, 0.08).turn('z', e * -0.26).scale(1.12));
       slate(s);
       s.pop();
-      if (!bare) towel(s, -0.72, 0.86, 0.84, 0.16, 20);
     },
   },
   seat: [0.052, 0.13, 0.36],
@@ -96,14 +94,13 @@ export const RASCASSE = {
     tailAt: [0, 0.9, -0.52],
     body(s, h) {
       const f = trunk();
-      s.net(f, [-0.95, 0.35, -0.75, 0.95, 2.0, 0.8], h * 1.05, S.fur);
-      // the apron: straight, stiff, too long, three broad stripes
-      const cloth3 = (x, y, z) => f(x, max(1.0, y), z) - 0.05 - 0.06 * max(0, 1.2 - y),
-        half = (y) => (y > 1.3 ? 0.62 - (y - 1.3) * 0.5 : 0.72);
-      s.net(both(0.03, cloth3, (x, y, z) => max(0.5 - y, y - 1.72, -z - 0.1, abs(x) - half(y))), [-0.9, 0.4, -0.25, 0.9, 1.85, 0.95], h * 0.95, S.c, [S.cream, (x) => 0.075 - abs(abs(x) - 0.3)]); // prettier-ignore
-      s.tube(Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * PI * 2; return [sin(a) * 0.8, 1.16, 0.02 + cos(a) * 0.645]; }), 0.075, S.cL, 6, { loop: true, up: [0, 0, 1], flat: 0.6 }); // prettier-ignore
-      towel(s, 1.84, 0.56, 0.46, 0.13, 22);
-      blade(s, [[0.3, 1.82, 0.4], [0.42, 1.6, 0.62], [0.4, 1.26, 0.72]], 0.15, S.cream, 0.35, [0, 0, 1]);
+      s.net(f, [-0.95, 0.35, -0.75, 0.95, 2.0, 0.8], h * 0.98, S.fur, [S.x2, (x, y, z) => (z < 0 ? -1 : 0.58 - hypot(x, (y - 1.2) * 0.8))]); // prettier-ignore
+      // the stripes of its belly, all of them on their way to one point
+      for (const [a, w, l, y] of [[0, 0.075, 0.54, 0.08], [0.4, 0.075, 0.5, 0.1], [-0.4, 0.075, 0.5, 0.1], [0.8, 0.065, 0.36, 0.14], [-0.8, 0.065, 0.36, 0.14]]) s.decal(f, { from: [0, 1.06 + y, 0], way: [sin(a), 0, cos(a)], size: [w, l], spin: -a * 0.22, out: STRIPE, slot: S.x3, lift: 0.016, rings: 3 }); // prettier-ignore
+      // and spines down its sides, banded like those on its head
+      s.both(() => {
+        for (const [x, y, L] of [[0.6, 1.5, 0.42], [0.68, 1.16, 0.5], [0.6, 0.82, 0.42]]) blade(s, [[x - 0.08, y, -0.14], [x + L * 0.5, y + 0.06, -0.24], [x + L, y + 0.2, -0.3]], 0.1, (j) => (j > 1 && j < 4 ? S.x2 : S.mark), 0.7, [0, 0, 1], false); // prettier-ignore
+      });
     },
     arm: (s, h) => s.net(bone([[0, 0, 0], [0.04, -0.38, 0]], [0.24, 0.17]), [-0.35, -0.7, -0.35, 0.35, 0.35, 0.35], h * 0.9, S.fur), // prettier-ignore
     fore(s, h) {
@@ -114,13 +111,9 @@ export const RASCASSE = {
       for (const [a, L] of q) blade(s, [[sin(a) * 0.1, -0.26, 0.04], [sin(a) * L * 0.6, -0.3 - cos(a) * L * 0.6, 0.08], [sin(a) * L * 1.16, -0.3 - cos(a) * L * 1.16, 0.05]], 0.07, S.mark, 0.7, [0, 0, 1], false); // prettier-ignore
     },
     leg(s, h) {
-      s.net(bone([[0, 0, 0], [0.04, -0.26, 0.02]], [0.27, 0.18]), [-0.4, -0.55, -0.4, 0.4, 0.35, 0.4], h, S.fur);
-      // rubber boots, white as everybody's on the quay
-      const boot = melt(0.1, bone([[0.04, -0.28, -0.02], [0.05, -0.56, 0]], [0.23, 0.2]), egg(0.07, -0.58, 0.2, 0.26, 0.2, 0.34));
-      s.net(both(0.02, boot, (x, y) => max(-0.66 - y, y + 0.24)), [-0.4, -0.8, -0.4, 0.45, -0.15, 0.7], h * 0.85, S.white);
-      s.push(T().move(0.06, 0, 0));
-      s.plate(poly([[-0.2, 0.24, 0.14], [-0.28, -0.3, 0.2], [-0.16, -0.58, 0.16], [0.18, -0.58, 0.16], [0.3, -0.3, 0.2], [0.2, 0.24, 0.14]], 0.6), { y0: -0.72, y1: -0.62, b: 0.02, top: S.c, side: S.c, edge: S.c }); // prettier-ignore
-      s.pop();
+      // short, and at the end of it three broad toes. It has always walked, and never seen why not
+      const foot = melt(0.08, bone([[0, 0, 0], [0.04, -0.3, 0.02], [0.05, -0.6, 0]], [0.3, 0.2, 0.16]), ...[-0.6, 0, 0.6].map((a) => rod([0.05, -0.66, 0.02], [0.05 + sin(a) * 0.36, -0.69, cos(a) * 0.42], 0.15, 0.1))); // prettier-ignore
+      s.net(both(0.03, foot, (x, y) => -0.76 - y), [-0.45, -0.84, -0.4, 0.55, 0.4, 0.62], h, S.fur);
     },
     tail(s) {
       s.tube([[0, 0, 0.16], [-0.12, 0, -0.16], [-0.3, 0.06, -0.3]], (t) => 0.27 - 0.13 * t, S.fur, 9);
@@ -132,8 +125,8 @@ export const RASCASSE = {
     },
   },
   own: {
-    // one hand on the apron, the other one out: ladies, gentlemen, look at this
-    idle: { roll: 0.07, tip: -0.09, twist: -0.12, turn: 0.18, nod: -0.05, aLz: 1.5, aLx: -0.35, fLz: 0.6, fLx: -0.3, aRz: 0.85, aRx: 0.15, fRz: -1.5, fRx: -0.35, legL: -0.12, legR: 0.08 }, // prettier-ignore
+    // one hand on its hip, the other one out: ladies, gentlemen, look at this
+    idle: { roll: 0.045, tip: -0.09, twist: -0.12, turn: 0.18, nod: -0.05, aLz: 1.5, aLx: -0.35, fLz: 0.6, fLx: -0.3, aRz: 0.85, aRx: 0.15, fRz: -1.5, fRx: -0.35, legL: -0.05, legR: 0.0 }, // prettier-ignore
     happy: { aLz: 1.9, aRz: 1.9, fLz: 0.5, fRz: 0.5 },
     angry: { aLz: 0.8, aRz: 0.8, fLz: -1.4, fRz: -1.4, fLx: -0.3, fRx: -0.3, lean: 0.1 },
     attack: { aLz: 1.7, aRz: 1.7, fLz: 0.4, fRz: 0.4, lean: 0.24, nod: -0.2, up: 0.3, twist: 0, turn: 0, legL: 0.4, legR: -0.4 },

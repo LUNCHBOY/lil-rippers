@@ -1,9 +1,9 @@
 // What a ripper in the people's style is drawn with: ink eyes, brows that act, a band of blush, a grin that is one shape, locks of fur cut like
-// paper, and clothes. A head asks for the ink eyes and the soft light with the fourth number of `pupil`: [wide, high, white, 2], or 3: without the flick. Runs in node.
+// paper. A head asks for the ink eyes and the soft light with the fourth number of `pupil`: [wide, high, white, 2], or 3: without the flick. Runs in node.
 import { T, FLAG, poly, curve, circle, smooth, rod, slope } from './geo.js';
 import { S } from './colours.js';
 import { eyes, mark } from './face.js';
-const { sin, cos, min, max, PI, hypot, abs, sign } = Math;
+const { sin, cos, min, max, PI, hypot } = Math;
 /** two eyes. way: where the one on their left is. size: of the field an eye is drawn in, the dark of it is `pupil` times that */
 export const inkEyes = (s, f, way, size, o = {}) => eyes(s, f, way, size, { bulge: 0.02, n: 30, ...o });
 /** short, fat, thick towards the nose, thin outside. They move with the mood by themselves. spin: minus lifts the end at the nose, plus lowers it: that looks mean */
@@ -52,63 +52,20 @@ export function grin(s, f, way, [w, t], o = {}) {
     if (o.tongue) s.decal(f, { from, way: [way[0], way[1] - t * 0.6, way[2]], size: [w * 0.42, t * 0.26], out: circle(1, 16), slot: S.pink, lift: lift + 0.016, rings: 2, wrap: o.wrap }); // prettier-ignore
   });
 }
-/** a lock of fur or a feather, cut like paper: broad at the root, one clean point, straight on one side and round on the other.
- *  Melt it into the skull: lock([..root], [..tip], how thick, how far it bows) is a shape like any other */
-export const lock = (a, b, r, bow = [0, 0, 0]) => {
-  const m = a.map((v, i) => v + (b[i] - v) * 0.55 + bow[i]),
-    f = rod(a, m, r, r * 0.62),
-    g = rod(m, b, r * 0.62, 0.012);
-  return (x, y, z) => min(f(x, y, z), g(x, y, z));
-};
 /** the same as a thing of its own, in another colour, laid on. flat: how much thinner than wide. fine: false in the toy, where every triangle counts */
 export const blade = (s, pts, r, slot, flat = 0.45, up, fine = true) =>
   s.tube(smooth(pts, fine ? 4 : 3), (t) => r * (t < 0.3 ? 0.62 + 0.38 * sin((t / 0.3) * PI * 0.5) : (1 - ((t - 0.3) / 0.7) ** 1.7) * 0.985 + 0.015), slot, fine ? 8 : 6, { flat, up }); // prettier-ignore
-/** a scarf or a neckerchief round a neck: a fat roll that sits lower in front. at: its middle, r: how wide, [x z], thick, dip */
-export function scarf(s, at, [rx, rz], thick, dip, slot = S.c, dark = S.cD) {
-  const n = 22,
-    ring = Array.from({ length: n }, (_, i) => {
-      const a = (i / n) * PI * 2;
-      return [at[0] + sin(a) * rx, at[1] - dip * (0.5 + 0.5 * Math.cos(a)), at[2] + Math.cos(a) * rz];
-    });
-  s.tube(ring, (t, i) => thick * (0.86 + 0.2 * sin(i * 1.7) ** 2), (i, j) => (j > 3 && j < 7 ? dark : slot), 9, { loop: true, flat: 1.25 }); // prettier-ignore
-}
 /** a limb that tapers and bends as if it had a bone: thick at a, thin at the joint b, full again at the end c */
 export const bone = (pts, r) => {
   const f = pts.slice(1).map((p, i) => rod(pts[i], p, r[i], r[i + 1]));
   return (x, y, z) => f.reduce((d, q) => min(d, q(x, y, z)), Infinity);
 };
-/** a fold: a drawn dark wedge on cloth, never a wrinkle */
-export const fold = (s, f, way, size, spin, slot, o = {}) => mark(s, f, way, size, spin, slot, { lift: 0.008, ...o });
 /** straight through to the skin from in front: where to put something on a shape */
 export const onSkin = (f, [x, y], z = 2) => {
   for (let i = 0; i < 60; i++) z -= f(x, y, z) * 0.6;
   const n = slope(f, [x, y, z], 0.02);
   return { at: [x, y, z], out: [n[0], n[1], n[2]], T: () => T().move(x, y, z).turn('y', Math.atan2(n[0], n[2])).turn('x', -Math.asin(n[1] / hypot(n[0], n[1], n[2]))) }; // prettier-ignore
 };
-/** cloth that stands off the body, open in front. rows from below: [y, half width, half depth, half the opening in radians, colour of what comes
- *  above it]. Boxy: nearer to a square than to a circle */
-export function cloth(s, rows, n, t, dark) {
-  s.g++;
-  const pow = (v) => sign(v) * abs(v) ** 0.72,
-    at = ([y, rx, rz, a0], i, k) => {
-      const a = a0 + ((PI * 2 - a0 * 2) * i) / n;
-      return [pow(sin(a)) * (rx - k), y, pow(cos(a)) * (rz - k)];
-    };
-  for (let j = 0; j + 1 < rows.length; j++) {
-    const [p, q] = [rows[j], rows[j + 1]];
-    for (let i = 0; i < n; i++) {
-      s.quad(at(p, i, 0), at(p, i + 1, 0), at(q, i + 1, 0), at(q, i, 0), p[4]);
-      s.quad(at(p, i + 1, t), at(p, i, t), at(q, i, t), at(q, i + 1, t), dark);
-    }
-    s.quad(at(p, 0, t), at(p, 0, 0), at(q, 0, 0), at(q, 0, t), dark);
-    s.quad(at(p, n, 0), at(p, n, t), at(q, n, t), at(q, n, 0), dark);
-  }
-  const [p, q] = [rows[0], rows[rows.length - 1]];
-  for (let i = 0; i < n; i++) {
-    s.quad(at(p, i, t), at(p, i + 1, t), at(p, i + 1, 0), at(p, i, 0), dark);
-    s.quad(at(q, i, 0), at(q, i + 1, 0), at(q, i + 1, t), at(q, i, t), dark);
-  }
-}
 /** an outline with points added along its long sides, so that a large flat plane follows a round head. c: as for poly */
 export const cut = (c, step = 0.12) => {
   const p = poly(c, 0.6);
