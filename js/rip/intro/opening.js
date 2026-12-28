@@ -50,7 +50,7 @@ const SOUNDS = {
   sphinx: [[0, 'swipe', 0.4, 1]], toe: [[0, 'whoosh', 0.5, 0.75]], giraffe: [[0, 'pop', 0.6, 1]], friends: [[2.5 * BEAT, 'sparkle', 0.6, 1]],
   riv: [[0, 'slam2', 0.6, 1], [BEAT, 'slam2', 0.6, 1.08], [2 * BEAT, 'slam2', 0.7, 1.16]],
   pull0: [[0.485, 'rip', 0.9, 1], [0.485, 'whoosh', 0.5, 1]], ana: [[0, 'steel', 0.3, 1.2]],
-  l1: [[0, 'water', 0.5, 1], [2 * BEAT, 'heavy', 0.7, 0.5]], l3: [[0, 'water', 0.4, 0.9]], l5: [[0.27, 'scrape', 0.6, 0.8]], l7: [[0, 'water', 0.5, 0.9]], l8: [[0, 'water', 0.4, 1], [2.75 * BEAT, 'thud', 0.6, 0.9]], l9: [[0, 'water', 0.5, 1], [4 * BEAT, 'water', 0.35, 0.9]],
+  l1: [[2 * BEAT, 'heavy', 0.7, 0.5]], l5: [[0.27, 'scrape', 0.6, 0.8]], l8: [[2.75 * BEAT, 'thud', 0.6, 0.9]],
   wake: [[2 * BEAT, 'sparkle', 0.4, 0.9]], sun: [[1.1 * BEAT, 'whoosh', 0.4, 1]],
   rip: [[BEAT, 'rip', 0.9, 1], [BEAT, 'blast', 0.6, 1]],
   charge: [[0, 'rush', 0.5, 1.1]],
