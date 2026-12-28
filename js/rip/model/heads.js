@@ -1,13 +1,14 @@
 // The eight who live in the cores. A head is about 2 wide (1 to each side), its middle at 0, looking along +z. The same head sits in the
 // core and on the creature's own body, only finer. Soft forms are melted together and skinned; marks are laid on the skin afterwards.
 import { T, TAU, FLAG, poly, curve, circle, smooth, melt, carve, both, egg, rod, twin, slope } from './geo.js';
-import { S } from './colours.js';
+import { S, COATS, FACTORY } from './colours.js';
 import { BOX, ROUND, DROP, TAPER, leaf, thin, stroke, arc, eyes, mark } from './face.js';
 import { TOUR_HEADS, TOUR_SEAT } from './tour-heads.js';
 import { DEED_HEADS, DEED_SEAT } from './deed-heads.js';
 import { WORLD_HEADS, WORLD_SEAT } from './world-heads.js';
 import { BOSS_HEADS, BOSS_SEAT } from './boss-heads.js';
 import { SCHNAUZER } from './schnauzer.js';
+import { over } from './new/index.js';
 const { PI, sin, cos, abs, max, min } = Math;
 export const HEADS = {
   cat: {
@@ -327,6 +328,9 @@ export const HEADS = {
   },
 };
 Object.assign(HEADS, TOUR_HEADS, DEED_HEADS, WORLD_HEADS, BOSS_HEADS, { schnauzer: SCHNAUZER.head });
+over(HEADS, 'head');
+over(COATS, 'coat');
+over(FACTORY.core, 'factory');
 /** how a head sits in the core: size in metres, how high, how far it leans back to look up at you */
 export const SEAT = {
   cat: [0.054, 0.126, 0.42],
@@ -339,3 +343,4 @@ export const SEAT = {
   octopus: [0.049, 0.126, 0.36],
 };
 Object.assign(SEAT, TOUR_SEAT, DEED_SEAT, WORLD_SEAT, BOSS_SEAT, { schnauzer: SCHNAUZER.seat });
+over(SEAT, 'seat');

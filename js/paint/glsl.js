@@ -414,7 +414,12 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
   // sun from behind draws a thin warm line along the silhouette; out of the sun, a quiet cool one
   if (uKind2.w > 0.) c = mix(c, mix(uRimC, base, .25), rbAA(ed - .70) * rbThin(.05 / turn) * lit * back * uKind2.w * .85);
 #if defined(K_PEOPLE) && !defined(K_SKIN) && !defined(K_HAIR) && !defined(K_OWN)
-  c = mix(c, mix(base * 1.25, uButter, .5), rbAA(ed - .72) * rbThin(.04 / turn) * lit * rbAA(ndl - .3)); // the sunward outline is one thin slab of butter
+  #ifdef K_ALONE
+  float brink = .86; // something small has flat places seen from low down: there the slab would be a streak across a snout
+  #else
+  float brink = .72;
+  #endif
+  c = mix(c, mix(base * 1.25, uButter, .5), rbAA(ed - brink) * rbThin(.04 / turn) * lit * rbAA(ndl - .3)); // the sunward outline is one thin slab of butter
 #endif
 #if defined(K_PEOPLE) && (!defined(K_OWN) || defined(K_SKIN))
   c = mix(c, mix(S * 1.35, uSkyMid * (.25 + S), .25), rbAA(ed - .80) * rbThin(.02 / turn) * (1. - lit) * .5);

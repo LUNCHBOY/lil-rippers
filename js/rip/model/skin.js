@@ -34,8 +34,23 @@ vec3 rlPattern(vec3 a, vec3 b, vec3 c, vec2 p) {
   vec3 m = smoothstep(vec3(.36), vec3(.64), texture(uDrawn, vec2(.5 + .5 * p.x, .5 - .5 * p.y)).rgb) * uPattern;
   return mix(mix(mix(a, uPal[${S.aD}], m.b), b, m.r), c, m.g);
 }
-vec3 rlEye(vec3 fur) {
-  vec2 e = rlU; float side = rlS.y > 2.5 ? -1. : 1.;
+// An eye in ink, as the people have them (body/eyes.js): a tall solid dark oval right on the fur, white on both sides, more of it outside, a heavy
+// upper lid that ends in a flick. No ball, no sparkle. e.x goes outwards on both sides. uPupil: wide, high, how much white, 2 with a flick or 3 without
+vec3 rlInk(vec3 fur, vec2 e, float side) {
+  vec3 white = uPal[${S.white}], dark = uPal[${S.pupil}];
+  vec2 r = uPupil.xy, m = vec2(-.12, -.06), g = e - m - vec2(uEye2.x * side * .5, uEye2.y * .4);
+  float off = r.x * .12 * uPupil.z, wide = r.x * (1. + .2 * uPupil.z); // the white: its middle, half its width
+  float flick = step(uPupil.w, 2.5), X = (e.x - m.x - off) / (wide * 1.12), xc = clamp(X, -.93, mix(.95, .74, flick));
+  float arch = m.y + r.y * 1.03 * sqrt(1. - xc * xc), lid = m.y + r.y * (1.06 - 2.1 * max(uEye.x, 0.)) + uEye.y * (e.x + .1);
+  float edge = min(arch, lid) + max(0., X - .74) * r.x * .5 * flick, low = m.y - r.y * (1.1 - 1.15 * uEye.z) - .4 * e.x * e.x * uEye.z;
+  vec3 c = mix(fur, white, rlA(length((e - m - vec2(off, -.01)) / vec2(wide * 1.02, r.y * .97)) - 1.));
+  c = mix(c, dark, rlA(length(g / (r * min(uEye.w, 1.04))) - 1.));
+  if (uEye2.w > .5) { float q = length(e - m) * 3.4 - atan(e.y - m.y, e.x - m.x) / 6.2832; c = mix(fur, dark, rlA(max(abs(fract(q) - .5) - .23, length((e - m) / (r * 1.25)) - 1.))); }
+  c = mix(c, fur, rlA(edge - e.y)); c = mix(c, fur, rlA(e.y - low));
+  float t = .15 * smoothstep(-.8, .1, X) * (1. - smoothstep(mix(.45, .8, flick), mix(1., 1.42, flick), X));
+  return mix(c, dark, rlA(max(abs(e.y - edge - t * .25) - t * .5, -1. - X)) * step(uEye2.w, .5) * step(.004, t));
+}
+vec3 rlEye(vec3 fur) {  vec2 e = rlU; float side = rlS.y > 2.5 ? -1. : 1.;
   vec3 white = uPal[${S.white}], dark = uPal[${S.pupil}], lash = mix(dark, uPal[${S.mark}], .25);
   vec2 g = e - vec2(uEye2.x * side - .06, uEye2.y);
   float pd = length(g / (uPupil.xy * uEye.w)) - 1.;
@@ -46,21 +61,25 @@ vec3 rlEye(vec3 fur) {
   // and a small one across from it
   h = g - vec2(.4 * side, -.46) * uPupil.xy * uEye.w;
   c = mix(c, vec3(1., .96, .86), rlA(length(h / (uPupil.xy * uPupil.z * .5)) - 1.));
-  if (uPupil.w > .5) c = mix(c, uPal[${S.x1}], rlA(abs(length(g / (uPupil.xy * uEye.w)) - .78) - .055) * step(g.y, .05));
+  if (abs(uPupil.w - 1.) < .5) c = mix(c, uPal[${S.x1}], rlA(abs(length(g / (uPupil.xy * uEye.w)) - .78) - .055) * step(g.y, .05));
   // dizzy: a ring in a ring
-  if (uEye2.w > .5) { float q = length(e) * 3.2 - atan(e.y, e.x) / 6.2832; c = mix(uPupil.w > .5 ? uPal[${S.cream}] : white, dark, rlA(abs(fract(q) - .5) - .2)); }
+  if (uEye2.w > .5) { float q = length(e) * 3.2 - atan(e.y, e.x) / 6.2832; c = mix(abs(uPupil.w - 1.) < .5 ? uPal[${S.cream}] : white, dark, rlA(abs(fract(q) - .5) - .2)); }
   float top = 1.08 - 2.16 * uEye.x + uEye.y * (e.x + .1) - .1 * e.x * e.x, low = -1.08 + 1.1 * uEye.z - .35 * e.x * e.x * uEye.z;
   float lid = rlA(top - e.y);
   c = mix(c, lash, rlA(top - .17 - e.y)); c = mix(c, fur, lid);
   c = mix(c, fur, rlA(e.y - low));
+  if (uPupil.w > 1.5) c = rlInk(fur, e, side);
   // shut: a happy arc, a sleepy one, or squeezed: > <
   // on dark fur in a light colour, or there would be no eyes at all
-  lash = mix(white, lash, step(.1, dot(fur, vec3(.21, .72, .07))));
+  float pale = step(.1, dot(fur, vec3(.21, .72, .07)));
+  lash = mix(white, lash, pale);
   float w = clamp((uEye.x + uEye.z * .5 - .82) * 9., 0., 1.);
   vec3 s = mix(fur, lash, rlA(max(abs(e.y - uEye2.z * (.26 - .75 * e.x * e.x)) - .1, abs(e.x) - .74)));
   if (uEye2.z < -.9) s = mix(fur, lash, rlA(max(abs(abs(e.y) - .6 * (e.x + .5)) * .85 - .115, abs(e.x + .02) - .6)));
+  else if (uPupil.w > 1.5) { float q = e.x + .06; s = mix(fur, mix(white, dark, pale), rlA(max(abs(e.y - uEye2.z * (.24 - .8 * q * q)) - .15 * (1. - .75 * q * q), abs(q) - .8))); } // a thick stroke, thin at both ends
   return mix(c, s, step(.5, w));
 }
+float rlHole = 0.; // where an eye or a blush has nothing to show the fur itself is seen, so neither has an edge
 vec3 rlColour() {
   int i = int(rlS.x + .5), k = int(rlS.y + .5);
   vec3 c = uPal[i];
@@ -76,8 +95,9 @@ vec3 rlColour() {
     float on = (k == 1 || k == 5) && max(abs(sp.x), abs(sp.y)) < 1. ? 1. : 0.;
     c = mix(c, st, smoothstep(.35, .65, m.r) * on);
   }
-  if (k == 2 || k == 3) c = rlEye(c);
+  if (k == 2 || k == 3) { vec3 q = rlEye(c); rlHole = step(distance(q, c), .004); c = q; }
   if (k == 4) c = mix(c, uPal[int(rlU.y + .5)], rlA(-rlU.x));
+  if (k == 9) { float q = 1. - smoothstep(.38, .97, length(rlU)); rlHole = step(q, .01); c = mix(c, uPal[${S.pink}], q); } // blush runs out into the fur
   return c;
 }
 // the belly: whatever looks at the floor, on every Lil Ripper the same, whoever painted it. Rings like a target, and bright even in its own shade:
@@ -223,22 +243,24 @@ export const STICK_AT = {
 /** the crown has a material of its own: pieces break out of its rim. uCut: which way, and how far out the break is */
 const CUT = /* glsl */ `
 for (int i = 0; i < 5; i++) transformed.xz -= uCut[i].xy * max(0., dot(position.xz, uCut[i].xy) - uCut[i].z);`;
-function material(u, sweep, worn = sweep) {
+function material(u, sweep, worn = sweep, fur = false) {
   const m = painted({
-      kind: 'prop',
-      gloss: 0.12,
-      rim: 0.6,
+      // fur and skin take the light as people do: one soft border, a slab of butter on the sunny edge, and nothing that shines like plastic
+      kind: fur ? 'cloth' : 'prop',
+      gloss: fur ? 0 : 0.12,
+      rim: fur ? 0.9 : 0.6,
       alone: true,
       side: sweep ? THREE.DoubleSide : THREE.FrontSide,
     }),
-    key = sweep ? 'rip-sweep' : worn ? 'rip-worn' : 'rip-skin';
+    key = sweep ? 'rip-sweep' : worn ? 'rip-worn' : fur ? 'rip-fur' : 'rip-skin';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT + '#include <common>').replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
 rlS = look.xy; rlU = look.zw; rlP = position; rlDown = -normal.y; rlR = mat3(modelMatrix) * vec3(position.x, 0., position.z) / (${RIPPER.r.toFixed(3)} * length(modelMatrix[1].xyz));
-if (abs(look.y - 6.) < .5 && uOpen > .5) transformed = vec3(0.); // the smile of a shut mouth, while it is open` +
+if (abs(look.y - 6.) < .5 && uOpen > .5) transformed = vec3(0.); // the smile of a shut mouth, while it is open
+if (abs(look.y - 8.) < .5) transformed.y += uBrow.x - uBrow.y * look.z; // a brow: up and down, and its end at the nose higher than the other` +
         (sweep
           ? `
 { // every stroke has a nose: the rim falls back behind it
@@ -248,14 +270,14 @@ if (abs(look.y - 6.) < .5 && uOpen > .5) transformed = vec3(0.); // the smile of
           : '') +
         (worn ? CUT : ''),
     );
-    s.vertexShader = 'uniform float uOpen;\n' + s.vertexShader;
+    s.vertexShader = 'uniform float uOpen; uniform vec2 uBrow;\n' + s.vertexShader;
     if (worn) s.vertexShader = 'uniform vec3 uCut[5];\n' + s.vertexShader;
     if (sweep) s.vertexShader = 'uniform vec4 uSweep;\n' + s.vertexShader;
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', (sweep ? '#define SWEEP\n' : '') + '#include <common>\n' + FRAG)
       .replace(
         '#include <color_fragment>',
-        `diffuseColor.rgb = rlCoat(${sweep ? 'rlSweep()' : 'rlColour()'});${worn ? ' diffuseColor.rgb = rlRaw(diffuseColor.rgb);' : ''}`,
+        `diffuseColor.rgb = rlCoat(${sweep ? 'rlSweep()' : 'rlColour()'});${worn ? ' diffuseColor.rgb = rlRaw(diffuseColor.rgb);' : ''}${fur ? ' if (rlHole > .5) discard;' : ''}`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -287,6 +309,7 @@ export class Skin {
       uEye2: { value: V4(0, 0, 1, 0) }, // look x y, which way a shut eye bends, dizzy
       uBelly: { value: 1 }, // the target on whatever looks at the floor: 1 on a toy, 0 on a creature that stands
       uOpen: { value: 0 }, // 1 while the mouth is open
+      uBrow: { value: V2() }, // how much higher, and how much higher at the nose, in metres (ink.js, browOf)
       uPupil: { value: V4(0.5, 0.62, 0.3, 0) }, // wide, high, its light, ring
       uSweep: { value: V4(0, 3, 0.07, 0) },
     };
@@ -297,6 +320,10 @@ export class Skin {
   }
   get solid() {
     return this._solid;
+  }
+  /** what a creature is covered with: head is its entry of HEADS. Those with eyes in ink take the light as people do */
+  fur(head) {
+    return head?.pupil[3] > 1.5 ? (this._fur ||= material(this.u, false, false, true)) : this._solid;
   }
   get worn() {
     return (this._worn ||= material(this.u, false, true));
@@ -335,6 +362,7 @@ export class Skin {
   }
   free() {
     this._worn?.dispose();
+    this._fur?.dispose();
     this._solid?.dispose();
     this._sweep?.dispose();
   }

@@ -101,7 +101,7 @@ export const mouthGeometry = (id) =>
     B.mouth(s, 0.13);
     s.pop();
     s.pop();
-    return { geometry: toGeometry(s.finish(45)), at, jaw: !!B.jaw };
+    return { geometry: toGeometry(s.finish(45)), at, jaw: B.jaw === true ? 0.62 : B.jaw || 0 };
   });
 /** one of the two arms that fly out when it loses its balance: hanging down from the shoulder at 0,0,0. e: 1 or -1, which side */
 export const armGeometry = (id, e) =>

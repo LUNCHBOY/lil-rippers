@@ -17,6 +17,7 @@ import { TOPS } from './toppers.js';
 import { Skin } from './skin.js';
 import { KEYS, N, I, POSE, EYES, SHUT, POP, arms } from './poses.js';
 import { OWN, DANCE } from './dances.js';
+import { browOf } from './ink.js';
 const { sin, cos, abs, max, min, exp, PI } = Math,
   kept = new Map(),
   FINE = 0.095;
@@ -63,7 +64,7 @@ export function creature(R, id = 'cat', o = {}) {
     },
     mesh = (parent, k) => {
       if (!G[k]) return null;
-      const m = new THREE.Mesh(G[k], skin.solid);
+      const m = new THREE.Mesh(G[k], skin.fur(HEADS[id]));
       m.castShadow = true;
       parent.add(m);
       return m;
@@ -265,7 +266,7 @@ export function creature(R, id = 'cat', o = {}) {
         tail.rotation.set(-p[I.tail] * 0.5, sin(t * w) * (angry ? 0.2 : 0.26), sin(t * w - 0.9) * 0.1);
       }
       const m = max(0, min(1.15, p[I.mouth] * (name === 'attack' ? 0.94 + 0.06 * sin(t * 24) : 1)));
-      if (B.jaw) mouth.rotation.x = m * 0.62;
+      if (B.jaw) mouth.rotation.x = m * (B.jaw === true ? 0.62 : B.jaw);
       else {
         mouth.visible = m > 0.06;
         u.uOpen.value = +mouth.visible;
@@ -286,6 +287,7 @@ export function creature(R, id = 'cat', o = {}) {
             : eye[i] +
               (E[i] + (i < 2 && !shut && feel !== 'wide' ? H.rest[i] * (feel === 'smug' ? 0.4 : 1) : 0) - eye[i]) * q;
       u.uEye.value.set(eye[0] + (1.02 - eye[0]) * blink, eye[1] * (1 - blink), eye[2], eye[3]);
+      browOf(u, eye, U);
       gaze[0] += (gaze[2] - gaze[0]) * q * 0.6;
       gaze[1] += (gaze[3] - gaze[1]) * q * 0.6;
       u.uEye2.value.set(
