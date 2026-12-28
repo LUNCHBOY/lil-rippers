@@ -529,6 +529,21 @@ export class Face {
   redraw() {
     this.dirty = true;
   }
+  /** has anything moved far enough to be seen since it was last drawn? rough: how far that is. From some metres away it may be more */
+  moved() {
+    const { was, now, rough = 0.004 } = this;
+    let far = was?.f !== this.f || Math.max(Math.abs(was.gx - this.gx), Math.abs(was.gy - this.gy), Math.abs(was.shut - this.shut), Math.abs(was.say - this.say)) > rough; // prettier-ignore
+    if (!far) for (const k of KEYS) if (Math.abs(was.now[k] - now[k]) > rough) far = true;
+    if (!far) return false;
+    const w = (this.was ||= { now: {} });
+    w.f = this.f;
+    for (const k of KEYS) w.now[k] = now[k];
+    w.gx = this.gx;
+    w.gy = this.gy;
+    w.shut = this.shut;
+    w.say = this.say;
+    return true;
+  }
   layout() {
     // [id, columns, rows, colour, how far off the skin]
     const f = this.f,
@@ -703,7 +718,7 @@ export class Face {
   }
   /** work the shapes out again if anything changed. Returns true if P must be uploaded */
   update() {
-    if (!this.dirty) return false;
+    if (!this.dirty || !this.moved()) return false;
     this.dirty = false;
     const f = this.f,
       o = this.now,

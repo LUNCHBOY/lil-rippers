@@ -53,6 +53,8 @@ class Rig extends THREE.Skeleton {
     this.before = before;
   }
   update() {
+    if (this.still && !this.behind) return;
+    this.behind = false;
     this.before();
     for (const { matrixWorld, h, parent, child, was } of this.half) {
       share(turn, child.quaternion.toArray(turn), h, was);
@@ -218,6 +220,18 @@ export function makeBody(look = {}) {
   const rig = new Rig(bones, () => {
     if (F?.update()) parts.face.geometry.attributes.position.needsUpdate = true;
   });
+  rig.still = false; // the pose is the one of the picture before: all of the body moves as one piece
+  rig.behind = true; // the bones have moved since the last time they were handed to the graphics card
+  const plain = THREE.Object3D.prototype.updateMatrixWorld;
+  // Between two poses only the place of a body changes. Then no bone is worked out again: each mesh keeps what the bones were for the
+  // place it had (bindMatrixInverse), and is moved with all of it. The picture is the same to the last bit that can be seen
+  root.updateMatrixWorld = function (force) {
+    if (!rig.still || rig.behind) return (rig.behind = true), plain.call(this, force);
+    this.updateMatrix();
+    this.matrixWorldNeedsUpdate = false;
+    this.parent ? this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix) : this.matrixWorld.copy(this.matrix);
+    for (const c of this.children) if (c !== bones.root) c.isSkinnedMesh ? plain.call(c, true) : c.updateMatrixWorld(true);
+  };
   const empty = new THREE.BufferGeometry(),
     parts = {},
     I = new THREE.Matrix4();
@@ -255,6 +269,7 @@ export function makeBody(look = {}) {
   const body = {
     root,
     bones,
+    rig,
     look: fill(look),
     /** where each bone is at rest, [x, y, z] in the order of BONES, before scaling. Only for somebody with other proportions */
     rest: undefined,
@@ -271,6 +286,7 @@ export function makeBody(look = {}) {
         const p = b.parent && rest[INDEX[b.parent]];
         bones.list[i].position.set(...rest[i].map((v, k) => v - (p ? p[k] : 0)));
       });
+      rig.behind = true;
       rig.boneInverses = own ? undo(rest) : restInverse;
       // the face is drawn where the head is on the shared body
       parts.face.bindMatrix.makeTranslation(0, -(own?.drop || 0), 0);
@@ -289,6 +305,10 @@ export function makeBody(look = {}) {
       parts.face.visible = true;
     },
     face: {
+      /** what is smaller than this in a face is not drawn anew (face.js, moved) */
+      set rough(v) {
+        if (F) F.rough = v;
+      },
       set(name, amount = 1) {
         if (said.mood[0] === name && said.mood[1] === amount) return;
         said.mood = [name, amount];
