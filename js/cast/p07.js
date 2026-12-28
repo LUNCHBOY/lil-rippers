@@ -5,7 +5,9 @@ export default {
   look: {
     face: {
       shape: 'round',
-      cheeks: 0.7,
+      cheeks: -0.6,
+      chub: 0.8,
+      chin: 0.3,
       long: -0.03,
       rest: 'smile',
       eyes: 'upright',
