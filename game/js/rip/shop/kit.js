@@ -8,7 +8,8 @@ import { paint } from '../../paint.js';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const E = new THREE.Euler(),
   Q = new THREE.Quaternion(),
-  ONE = V(1, 1, 1);
+  ONE = V(1, 1, 1),
+  matCache = new Map();
 export const place = (at = [0, 0, 0], rot = [0, 0, 0], s = 1) =>
   new THREE.Matrix4().compose(
     V(...at),
@@ -142,7 +143,17 @@ export class Build {
   }
   /** o: as for paint(), and shadow: false for things that throw none */
   mesh({ shadow = true, ...o } = {}) {
-    const m = new THREE.Mesh(this.geometry(), paint({ vertexColors: true, kind: 'prop', gloss: 0, rim: 0.4, ...o }));
+    let mat;
+    // goods.js Capsule mutates color/side on its two { gloss: 0.6 } halves; cache all immutable shared prop materials
+    if (!o.map && !o.color && o.gloss !== 0.6) {
+      const key = JSON.stringify(o);
+      mat = matCache.get(key);
+      if (!mat) {
+        mat = paint({ vertexColors: true, kind: 'prop', gloss: 0, rim: 0.4, ...o });
+        matCache.set(key, mat);
+      }
+    } else mat = paint({ vertexColors: true, kind: 'prop', gloss: 0, rim: 0.4, ...o });
+    const m = new THREE.Mesh(this.geometry(), mat);
     m.castShadow = shadow;
     m.receiveShadow = true;
     return m;

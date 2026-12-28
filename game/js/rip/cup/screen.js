@@ -89,7 +89,7 @@ export default (app) => {
           from(trophy(c.id, { dark: !open })),
           el('b', {}, c.name),
           open ? el('span.pay', { html: coin() }, `${c.coins[3]}`) : el('span.pay', {}, `Win ${cupOf(c.needs).name}`),
-          goes ? el('span.tag.go', {}, 'Go on') : had?.wins ? el('span.tag', {}, had.wins > 1 ? `Won ${had.wins}` : 'Won') : null, // prettier-ignore
+          goes ? el('span.tag.go', {}, 'Resume') : had?.wins ? el('span.tag', {}, had.wins > 1 ? `Won ${had.wins}` : 'Won') : null, // prettier-ignore
         );
       });
     fill(
@@ -156,20 +156,13 @@ export default (app) => {
     P.start(foot.firstChild);
   }
   // ---- face to face, then the battle
-  const records = (s) => {
-    const d = S.data;
-    const wins = (S.of?.(on.ripper) || s.ripper).wins;
-    if (s.human === ME) return wins ? `${wins} won` : 'New';
-    const n = d.met?.[s.person];
-    return n ? `Beaten ${n}` : 'First time';
-  };
   async function meet(m) {
     if (!m) return;
     play('pick');
     const q = setup(on.settler.cup, m.id),
       me = q.seats[0].human === ME ? 0 : 1,
       title = `${cupOf(on.id).name} · ${ROUNDS[m.round]}`,
-      V = versus(app, { seats: q.seats, title, records: q.seats.map(records), n: m.seed, arena: q.arena });
+      V = versus(app, { seats: q.seats, title, arena: q.arena });
     fill(V.root);
     back = () => V.go();
     P.on = { alt: V.go };
@@ -228,7 +221,7 @@ export default (app) => {
       bonus = got.total ?? got.coins,
       coins = bonus ? el('span.pay.slab', { html: coin() }, `+${bonus}`) : el('span.new.slab', {}, 'Win a round for a bonus'),
       opens = got.opens?.length ? el('span.new.slab', {}, `${cupOf(got.opens[0]).name} open`) : null,
-      parts = got.unlocked?.length ? el('span.new.slab', {}, `New in the shop: ${got.unlocked[0].name}`) : null,
+      parts = got.unlocked?.length ? el('span.new.slab', {}, `Shop · ${got.unlocked[0].name}`) : null,
       leave = () => ((on = null), app.go('hub', { door: 'cup' }));
     back = leave;
     if (at === 3) {

@@ -28,6 +28,7 @@ const TAU = Math.PI * 2,
   SKIP = 0.2; // the button that began the battle does not end this
 /** what shines round the bowl, by place: [drawing, light, shade] */
 const ROUND = {
+  sailport: ['lantern', P.butter, P.pink],
   alley: ['lantern', P.butter, P.vermilion],
   mexico: ['candle', P.butter, P.pink],
   orem: ['snow', P.white, P.sky],
@@ -100,7 +101,7 @@ export class Entrance {
     fx.crowd(1);
     fx.sound.key = '';
     this.stack([
-      say('Riplord', 0.3, 0.078, { colour: P.butter, under: P.ink, enter: 'stamp', wait: 0.16, life: life - 0.26 }),
+      say(o.place === 'sailport' ? 'Champion' : 'Riplord', 0.3, 0.078, { colour: P.butter, under: P.ink, enter: 'stamp', wait: 0.16, life: life - 0.26 }),
       say(o.name || who?.name || '', 0.5, 0.13, { colour: P.white, under: mix(c, P.ink, 0.6), wait: 0.3, life: life - 0.26, quick: 0.55 }), // prettier-ignore
       say(o.region || '', 0.7, 0.064, { colour: P.butter, under: P.ink, enter: 'stamp', wait: 0.42, life: life - 0.5 }),
     ]);

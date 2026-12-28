@@ -132,8 +132,9 @@ export default (app) => {
     });
     box.append(...heads);
     const redraw = () => {
-      const p = part(slot, now),
-        mine = worn(slot),
+      const { line, ...p } = part(slot, now);
+      name.title = line || '';
+      const mine = worn(slot),
         by =
           now !== mine && slot !== 'cord' && S.free?.(slot, now) < 1
             ? S.data.rippers.find((q) => q[slot] === now)
@@ -479,7 +480,7 @@ export default (app) => {
       title();
       show(o.tab || 'parts', 'in');
       feel({ happy: 'happy', lost: 'sleepy', hungry: 'fierce' }[since()], 2.2);
-      say(any(core().lines?.[since()]), 3);
+
       if (o.rub) start();
     },
     update(dt) {

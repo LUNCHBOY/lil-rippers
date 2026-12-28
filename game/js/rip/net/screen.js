@@ -37,13 +37,13 @@ const KEEP = 'rip-room', // in this tab only: which room, and what proves that w
   ASKED = 'rip-asked', // in this tab only: the room of the link somebody came with, who has to make a Lil Ripper first
   btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button', onclick, ...o }, text),
   WHY = {
-    server: 'No game server here.',
-    code: 'No room with that code.',
+    server: 'Server unavailable',
+    code: 'Room not found',
     busy: 'Too many tries. Wait a minute.',
     far: 'Could not reach them.',
-    version: 'New version. Load the page again.',
-    older: 'Theirs is an old version. They must load the page again.',
-    broken: 'That did not work.',
+    version: 'Update available. Reload.',
+    older: 'Other player needs to reload.',
+    broken: 'Connection failed',
     full: 'The room is full.',
     kicked: 'The host took you out.',
     lost: 'Connection lost.',
@@ -55,25 +55,25 @@ const KEEP = 'rip-room', // in this tab only: which room, and what proves that w
     left: (n) => `${n} left`,
     kicked: (n) => `${n} is out`,
     bot: (n) => `A computer plays for ${n}`,
-    hostgone: () => 'The host is gone. One moment',
+    hostgone: () => 'Changing host…',
     newhost: (n) => `${n} is the host now`,
     youhost: () => 'You are the host now',
-    again: () => 'That did not match. Once more',
-    version: () => 'Somebody has another version',
+    again: () => 'Resyncing…',
+    version: () => 'Version mismatch',
     slow: () => 'You were away too long',
   },
   // what happens to a question. Nothing is said about our own: that can be read where we have pressed
   DARES = {
     ask: (n) => `${n} wants to battle`,
     yes: (n) => `${n} says yes`,
-    wait: (n) => `${n} is busy, and sees it afterwards`,
+    wait: (n) => `${n} is busy`,
     late: (n) => `No answer from ${n}`,
-    no: (n) => `Not now, says ${n}`,
-    cup: () => 'Not while the cup is on',
+    no: (n) => `${n} declined`,
+    cup: () => 'Cup in progress',
   },
   // screens of the game, as the others read them
   DOES = { shop: 'shop', box: 'box', bench: 'bench', online: 'online', cup: 'cup' },
-  NOFIT = { late: 'Too late. You keep what you have on', out: 'You are out', part: 'That does not fit there', owned: 'That part is not yours', busy: 'One at a time' }, // prettier-ignore
+  NOFIT = { late: 'Time’s up. Gear unchanged.', out: 'Eliminated', part: 'That does not fit there', owned: 'That part is not yours', busy: 'One at a time' }, // prettier-ignore
   WORD = Object.fromEntries([...SLOTS, CORD].map((s) => [s.id, s.name]));
 // ---------- the room we are in. It outlives the page ----------
 let on = null; // { room, app, said, saidAt, page, over }
@@ -415,9 +415,9 @@ export default (app) => {
         why === 'version'
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
           : el('div.nchoices', { role: 'group', 'aria-label': 'Host a room' },
-              option('world', 'Open World', 'Explore together and challenge friends', 'world'),
-              option('cup', 'Tournament', 'Compete in an eight-player bracket', 'tournament'),
-              option('duel', 'Duel', 'Battle head-to-head', 'open')),
+              option('world', 'Open World', 'Free roam', 'world'),
+              option('cup', 'Tournament', '8 players', 'tournament'),
+              option('duel', 'Duel', '1 vs 1', 'open')),
         el('div.njoin', {},
           el('h3', { role: 'status' }, busy === 'join' ? 'Joining…' : 'Join by code'),
           el('div.ntype' + (busy === 'join' ? '.seek' : ''), {}, code)),
@@ -550,7 +550,7 @@ export default (app) => {
       if (w === 'ready' && late) hint(`Waiting for ${nameOf(late)}`);
     } else if (room.upNext.includes(room.id)) {
       l.push(yes(room));
-    } else hint(cup ? 'You are out' : 'You are in line');
+    } else hint(cup ? 'Eliminated' : 'Queued');
     return l;
   }
   const later = () => {
@@ -589,7 +589,7 @@ export default (app) => {
       room.shared ? el('div.ninvite', {}, el('h3', {}, 'Server lobby'),
         el('p', { role: 'status' }, said || 'Anyone who selects Join Server can play here.')) :
       el('div.ninvite', {}, el('h3', {}, 'Invite friends'), code,
-        el('p', { role: 'status' }, said || 'Share this code or link. Friends join you in the world.')),
+        el('p', { role: 'status' }, said || '')),
       btn('.hot.big.nenter', 'Enter World', enter, { data: { k: 'walk' } }),
       !room.shared && room.hosting && el('div.nswitch', {}, 'Switch to',
         ['cup', 'duel'].map(mode => btn('.txt', mode === 'cup' ? 'Tournament' : 'Duel',
@@ -625,7 +625,7 @@ export default (app) => {
       Z = two[1] ? ground(who(two[1].person), A) : '#3b3186';
     const side = (p, i) => {
       const cls = 'div.nside' + (i ? '.right' : '');
-      if (!p) return el(cls + '.none', {}, el('i.nhole', {}, '?'), el('p.nlab', {}, el('b.slab', {}, duel ? 'Computer' : 'Up to eight'))); // prettier-ignore
+      if (!p) return el(cls + '.none', {}, el('i.nhole', {}, '?'), el('p.nlab', {}, el('b.slab', {}, duel ? 'Computer' : '8 max'))); // prettier-ignore
       return el(cls + (p.here ? '' : '.away'), {}, portrait(p.person, i), top(p.ripper, 512, 'ntop'), el('p.nlab', {}, el('b.slab', {}, p.ripper.name), el('span.slab', {}, nameOf(p)))); // prettier-ignore
     };
     const line = d.line.map((i) => room.who(i)).filter(Boolean),
@@ -654,22 +654,22 @@ export default (app) => {
     const how = !room.hosting
       ? el('p.nmode', {}, duel ? (d.duel === 'stay' ? 'Winner stays' : 'Duel') : cupOf(d.cupId).name)
       : [
-          chips('What to play', [['world', 'Open World'], ['cup', 'Tournament'], ['duel', 'Duel']], d.mode, (mode) => room.choose({ mode })),
+          chips('Mode', [['world', 'Open World'], ['cup', 'Tournament'], ['duel', 'Duel']], d.mode, (mode) => room.choose({ mode })),
           duel
-            ? chips('Who battles', [['stay', 'Winner stays'], ['pick', 'Pick two']], d.duel, (q) => room.choose({ duel: q, pick: room.upNext })) // prettier-ignore
-            : chips('Which cup', CUPS.map((c) => [c.id, c.name, S.cupOpen ? !S.cupOpen(c.id) : false]), d.cupId, (q) => room.choose({ cup: q })), // prettier-ignore
+            ? chips('Players', [['stay', 'Winner stays'], ['pick', 'Pick two']], d.duel, (q) => room.choose({ duel: q, pick: room.upNext })) // prettier-ignore
+            : chips('Cup', CUPS.map((c) => [c.id, c.name, S.cupOpen ? !S.cupOpen(c.id) : false]), d.cupId, (q) => room.choose({ cup: q })), // prettier-ignore
         ]; // prettier-ignore
     const free = Array.from({ length: Math.max(0, 8 - row.length) }, () => el('li', {}, el('div.nt.free', {}, el('span.nface')))); // prettier-ignore
     // what the next battle is on, for everybody to see before it starts. The host can press it
     const g = NAMES[room.arena],
-      land = [copy(bowl(app.R, room.arena, 320)), el('b', {}, g.name), el('small', {}, g.line)],
+      land = [copy(bowl(app.R, room.arena, 320)), el('b', {}, g.name)],
       pick = room.hosting && duel && !room.playing;
     const picture = room.code ? scanButton(large) : null;
     const box = el(
       'div.nbox',
       {},
       duel ? el('div.nvs', { html: shout('VS') }) : el('div.ntrophy', {}, from(trophy(d.cupId))),
-      pick ? btn('.nland', land, grounds, { data: { k: 'land' }, 'aria-label': `Battle on ${g.name}. Change it` }) : el('div.nland', {}, land), // prettier-ignore
+      pick ? btn('.nland', land, grounds, { data: { k: 'land' }, 'aria-label': `Change arena · ${g.name}` }) : el('div.nland', {}, land), // prettier-ignore
       el('div.ncode', {}, el('span.code', { role: 'img', 'aria-label': `Code ${room.code}` }, [...(room.code || '')].map((c) => el('i.on', {}, c))), el('p.naddr'), btn('.nlink', 'Copy link', link, { hidden: true, data: { k: 'link' } })), // prettier-ignore
       picture,
       said ? el('p.nsaid.slab', { role: 'status' }, said) : null,
@@ -707,7 +707,7 @@ export default (app) => {
     play('pick');
     try {
       await navigator.clipboard.writeText(url);
-      on.said = HERE.test(new URL(url).hostname) ? 'Only for this computer' : 'Copied';
+      on.said = HERE.test(new URL(url).hostname) ? 'This device only' : 'Copied';
       on.saidAt = performance.now();
       return draw();
     } catch {}
@@ -883,7 +883,7 @@ export default (app) => {
       info.replaceChildren(slot === 'cord' ? '' : stats(statsOf(S.wear(r, slot, look), FAIR), look === w[slot] ? null : statsOf(r, FAIR))); // prettier-ignore
     }
     n.append(
-      el('div.nwhere', {}, copy(bowl(app.R, room.arena, 320)), el('span', {}, el('b', {}, g.name), el('small', {}, g.line)), el('b.ntime', { role: 'timer', data: { left: '' } })), // prettier-ignore
+      el('div.nwhere', {}, copy(bowl(app.R, room.arena, 320)), el('span', {}, el('b', {}, g.name)), el('b.ntime', { role: 'timer', data: { left: '' } })), // prettier-ignore
       el('div.slots', { role: 'radiogroup', 'aria-label': 'Part' }, heads),
       rack,
       words,
@@ -935,7 +935,7 @@ export default (app) => {
       const now = [...room.upNext];
       for (const i of [0, 1])
         if (now[i] !== p.id)
-          l.push([i ? 'To the right' : 'To the left', () => room.choose({ duel: 'pick', pick: now[1 - i] === p.id ? [now[1], now[0]] : now.map((q, k) => (k === i ? p.id : q)) })]); // prettier-ignore
+          l.push([i ? 'Right' : 'Left', () => room.choose({ duel: 'pick', pick: now[1 - i] === p.id ? [now[1], now[0]] : now.map((q, k) => (k === i ? p.id : q)) })]); // prettier-ignore
     }
     if (p.id !== room.id) l.push(['Remove', () => room.kick(p.id)]);
     l.push(['Close', null, '.txt']);

@@ -15,7 +15,12 @@ import { C, STAND, pose, mixPose, mirror, Clip } from '../../anim/pose.js';
 import { clapGap } from '../../anim/ask.js';
 import * as K from './poses.js';
 import { DOINGS, DOING_BUSY, DOING_EYES, DOING_HOLDS, DOING_PACE, DOING_WORK } from './doings.js';
-const { sin, cos, abs, max, min, PI } = Math;
+const { sin, cos, abs, max, min, PI } = Math,
+  FOOT_C = [C.footL, C.footR],
+  ARMS_C = [C.L, C.R],
+  SIGNS = [1, -1],
+  LEAN_FWD = [C.hips.fwd, C.footL.fwd, C.footR.fwd],
+  ARM_IDX = [...Object.values(C.L), ...Object.values(C.R)];
 class Film {
   constructor(clip, holds) {
     this.clip = clip;
@@ -70,7 +75,7 @@ const // for whoever asks for a pose alone
     if (u <= 0 || u >= 1) return;
     const y = 4 * u * (1 - u) * h;
     o[C.hips.up] += y;
-    for (const f of ['footL', 'footR']) (o[C[f].up] += y), (o[C[f].heel] += y * 2);
+    for (let i = 0; i < 2; i++) (o[FOOT_C[i].up] += y), (o[FOOT_C[i].heel] += y * 2);
   },
   tmp = new Float64Array(STAND.length);
 // ---- where hands rest
@@ -86,7 +91,8 @@ const both = (at, x, y, z) => (ask) => (ask.hand('L', at + 'L', x, y, z), ask.ha
   },
   /** on the edge of the seat, left and right of the knees: for legs that do not reach the ground */
   EDGE = (ask) => {
-    for (const s of [1, -1]) {
+    for (let i = 0; i < 2; i++) {
+      const s = SIGNS[i];
       ask.hand(s > 0 ? 'L' : 'R', 'hips', 0.2 * s, -0.045, 0.13);
       ask.palm(s > 0 ? 'L' : 'R', 0, -1, 0, 0.25 * s, 0, 1);
     }
@@ -117,7 +123,7 @@ function lean(o, t, p, ask) {
   if (!(p.wall > 0)) return;
   ask.balance = 0;
   const far = -((p.wall - 0.085) / ((p.tall || 1.68) / 1.68)) * 100 - K.LEAN[C.hips.fwd];
-  for (const f of ['hips', 'footL', 'footR']) o[C[f].fwd] += far;
+  for (let i = 0; i < 3; i++) o[LEAN_FWD[i]] += far;
 }
 // ---- round the bowl. Everybody has a way of their own to stand there, and one to be glad
 const SMALL_SINK = on(K.SINK, { hips: { down: 8 } }),
@@ -146,11 +152,10 @@ const SMALL_SINK = on(K.SINK, { hips: { down: 8 } }),
 function clap(o, t, k, ask) {
   if (k <= 0) return;
   const open = clapGap(t * 3.6) * 10;
-  for (const a of ['L', 'R'])
-    for (const i in C[a]) {
-      const j = C[a][i];
-      o[j] += (K.CLAP1[j] + (K.CLAP0[j] - K.CLAP1[j]) * open - o[j]) * k;
-    }
+  for (let i = 0; i < ARM_IDX.length; i++) {
+    const j = ARM_IDX[i];
+    o[j] += (K.CLAP1[j] + (K.CLAP0[j] - K.CLAP1[j]) * open - o[j]) * k;
+  }
   if (k < 0.5) return;
   ask.clap(t, 1, 0.09, 0.3, 3.6);
 }
@@ -168,7 +173,10 @@ function hail(o, p, ask, arms) {
   }
   clip.sample(tmp, u);
   if (arms) {
-    for (const a of ['L', 'R']) for (const i in C[a]) o[C[a][i]] += (tmp[C[a][i]] - o[C[a][i]]) * k;
+    for (let i = 0; i < ARM_IDX.length; i++) {
+      const j = ARM_IDX[i];
+      o[j] += (tmp[j] - o[j]) * k;
+    }
     o[C.chest.bend] -= 5 * k;
     return;
   }
@@ -318,7 +326,7 @@ export const ACTS = {
     // and has to laugh
     if (now(t, HIDE, 4.3, 5.5)) {
       const s = up(t % HIDE.end, 4.3, 5.5) * sin(t * 30) * 2.2;
-      for (const a of ['L', 'R']) o[C[a].shrug] += s;
+      for (let i = 0; i < 2; i++) o[ARMS_C[i].shrug] += s;
       o[C.chest.bend] += s * 0.6;
     }
     return now(t, HIDE, 2.2, 4) ? 'wow' : 'grin';
@@ -516,28 +524,19 @@ export const ACTS = {
     // two pushes on top of the rim, and it runs. Meanwhile his hands are on his knees, and when it is out they go back to it. The wheel stands
     // on the ground, whatever he does (props.js)
     const q = (p.tall || 1.68) / 1.68,
-      z = 0.5 - (p.back ?? 0.45),
+      back = p.back ?? 0.45,
+      z = 0.5 - back,
       u = t % MEND.end,
-      // between the knee and the rim, in a small arch
-      go = (side, k, x, y, zz) => {
-        const s = side === 'L' ? 1 : -1;
-        ask.hand(
-          side,
-          'body',
-          0.18 * s * (1 - k) + x * k,
-          0.575 * (1 - k) + y * k + 0.16 * k * (1 - k),
-          (0.29 - (p.back ?? 0.45)) * (1 - k) + zz * k,
-        );
-      },
       still = max(1 - soft(1, 1.35, u), soft(6.9, 7.3, u));
-    go('R', still, -0.02 / q, 0.54 / q, (z - 0.2) / q);
+    mendHand(ask, back, 'R', still, -0.02 / q, 0.54 / q, (z - 0.2) / q);
     let a = -0.32,
       k = u < PUSH.at[0] ? 1 : soft(6.9, 7.3, u);
-    for (const at of PUSH.at) {
+    for (let i = 0; i < PUSH.at.length; i++) {
+      const at = PUSH.at[i];
       if (u > at - 0.8) k = max(k, up(u, at - 0.8, at + 0.42, 0.37));
       if (u < at + 0.45) a += 0.5 * soft(at - 0.33, at + 0.05, u);
     }
-    go('L', k, 0.015, (0.335 + 0.29 * cos(a)) / q, (z + 0.29 * sin(a)) / q);
+    mendHand(ask, back, 'L', k, 0.015, (0.335 + 0.29 * cos(a)) / q, (z + 0.29 * sin(a)) / q);
     return now(t, MEND, 4.2, 6.8) ? 'wow' : 'happy';
   },
   // hands folded before the apron, a bow now and then
@@ -564,9 +563,10 @@ export const ACTS = {
       c = up(u, 1.4, 3.2, 0.2);
     o.set(STAND);
     o[C.hips.tilt] = 4;
-    for (const f of ['footL', 'footR']) (o[C[f].fwd] = 70), (o[C[f].out] = 17), (o[C[f].up] = 21), (o[C[f].heel] = -38);
-    for (const a of ['L', 'R'])
-      (o[C[a].fwd] = 28 + c * (14 + 22 * abs(sin(t * 7)))), (o[C[a].out] = 22), (o[C[a].elbow] = 40);
+    for (let i = 0; i < 2; i++)
+      (o[FOOT_C[i].fwd] = 70), (o[FOOT_C[i].out] = 17), (o[FOOT_C[i].up] = 21), (o[FOOT_C[i].heel] = -38);
+    for (let i = 0; i < 2; i++)
+      (o[ARMS_C[i].fwd] = 28 + c * (14 + 22 * abs(sin(t * 7)))), (o[ARMS_C[i].out] = 22), (o[ARMS_C[i].elbow] = 40);
     o[C.head.down] = 8 - c * 6;
     o[C.head.tilt] = up(u, 4, 6, 0.4) * 9;
     return c > 0.3 ? 'grin' : 'happy';
@@ -575,8 +575,8 @@ export const ACTS = {
     const u = t % 5,
       c = up(u, 0.8, 2.6, 0.2);
     o.set(STAND);
-    for (const a of ['L', 'R'])
-      (o[C[a].fwd] = 26 + c * 34), (o[C[a].out] = 24 + c * 14 * abs(sin(t * 8))), (o[C[a].elbow] = 40);
+    for (let i = 0; i < 2; i++)
+      (o[ARMS_C[i].fwd] = 26 + c * 34), (o[ARMS_C[i].out] = 24 + c * 14 * abs(sin(t * 8))), (o[ARMS_C[i].elbow] = 40);
     o[C.hips.up] -= 1 + c * abs(sin(t * 7)) * 2.5;
     o[C.head.tilt] = up(u, 3.2, 4.8, 0.4) * 8;
     return c > 0.4 ? 'grin' : 'wow';
@@ -587,11 +587,12 @@ export const ACTS = {
       k = up(u, 0.5, 3.8, 0.35),
       j = up(u, 1.2, 3.2, 0.2);
     o.set(STAND);
-    for (const a of ['L', 'R']) {
-      o[C[a].fwd] = 24 + k * 108;
-      o[C[a].out] = 22;
-      o[C[a].elbow] = 34;
-      o[C[a].curl] = 0.2 + 0.5 * j * abs(sin(t * 6));
+    for (let i = 0; i < 2; i++) {
+      const a = ARMS_C[i];
+      o[a.fwd] = 24 + k * 108;
+      o[a.out] = 22;
+      o[a.elbow] = 34;
+      o[a.curl] = 0.2 + 0.5 * j * abs(sin(t * 6));
     }
     o[C.head.down] = -14 * k;
     o[C.hips.up] -= 2 * j * abs(sin(t * 6));
@@ -623,6 +624,16 @@ export const ACTS = {
 const HID = on(K.KNEES, { hips: { down: 20, tilt: 24 }, head: { down: 0 } }),
   HIDE = film([[HID, 1.9, 0.45, KNEES], [on(HID, { hips: { down: 9, left: 9, lean: -5, tilt: 14, fwd: -8 }, chest: { lean: 17, bend: 6 }, head: { tilt: 10, down: 0, turn: 8 } }), 1.5, 0.2], [on(HID, { hips: { down: 23 }, chest: { bend: 19 } }), 1.2, 0.5]]), // prettier-ignore
   bites = (u) => (u > 1 && u < 1.7) || (u > 4.4 && u < 5.1);
+function mendHand(ask, back, side, k, x, y, zz) {
+  const s = side === 'L' ? 1 : -1;
+  ask.hand(
+    side,
+    'body',
+    0.18 * s * (1 - k) + x * k,
+    0.575 * (1 - k) + y * k + 0.16 * k * (1 - k),
+    (0.29 - back) * (1 - k) + zz * k,
+  );
+}
 function joy(o, t, p, ask) {
   JOY.sample(o, t, ask);
   hop(o, (t - 0.2) / 0.34, 14);

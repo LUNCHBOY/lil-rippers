@@ -7,7 +7,7 @@ import { el, from } from '../../ui/el.js';
 import { calm, hands, legend, tall } from '../ui/shell.js';
 import { play, strengthAt, strengthOf } from '../ui/deps.js';
 import { against, might, own } from '../ui/strength.js';
-import { CITIES, HOME, PLACE } from './cities.js';
+import { CITIES, FINAL, HOME, PLACE } from './cities.js';
 import { CLOUDS, W, H, aCloud, spot, world } from './world.js';
 import { card } from './cards.js';
 import { pencil, picture } from './draw.js';
@@ -19,6 +19,7 @@ import { PLACES } from '../screens.js';
 import { fetchAhead, know } from '../needs.js';
 /** where the middle of each postcard is, in the map's units, and how it lies */
 const AT = {
+    [FINAL]: [607, 736, -2],
     home: [590, 150, -2.5],
     marseille: [138, 150, -3],
     anatolia: [380, 150, 2.5],
@@ -52,7 +53,7 @@ export async function map(app, P, { to, go, book }) {
   const T = tour(app),
     here = () => (T.at && PLACE[T.at] ? T.at : 'home'),
     at = (id) => spot((PLACE[id] || HOME).at).map((v, i) => v + (APART[id]?.[i] || 0)),
-    ids = [...CITIES, 'home'];
+    ids = [...CITIES, FINAL, 'home'];
   /** how strong your Lil Ripper is */
   const mine = strengthOf(app.save?.active?.());
   let sel = '',
@@ -143,27 +144,31 @@ export async function map(app, P, { to, go, book }) {
     const s = state(id),
       b = cards[id],
       q = PLACE[id] || HOME,
-      c = PLACE[id] && T.city(id);
+      c = id !== FINAL && PLACE[id] && T.city(id);
     b.className = `bare tcard ${s}${c?.stamp ? ' done' : ''}${id === 'home' ? ' small' : ''}${b === document.activeElement ? ' on' : ''}`; // prettier-ignore
     const pic = el('span.pic', {}, from(card(id)));
     if (s !== 'open') pic.append(el('span.pen', {}, from(pencil(card(id)))));
     const w = PLACE[id] && T.why(id);
     b.replaceChildren(pic, el('b.nm', {}, q.name));
     // how strong they are there, and beside it, when it is the one you are looking at, how strong you are
-    const at = strengthAt(id).at,
+    const at = id === FINAL ? T.finals.strength : strengthAt(id).at,
       how = against(mine, at);
     b.append(
       el('span.pow', {}, might(at, how.cls)),
-      el('span.you', {}, own(app), how.word ? el('b', {}, how.word) : ''),
+      el('span.you', {}, own(app)),
     );
     if (s === 'soon') b.append(el('small', {}, 'Soon'));
-    else if (s === 'shut') b.append(el('small', {}, w.need > 1 ? `${w.line}: ${w.n} of ${w.need}` : w.line));
+    else if (s === 'shut') b.append(el('small', {}, w.need > 1 ? `${w.line} ${w.n}/${w.need}` : w.line));
     else if (s === 'ticket') b.append(el('span.tk', {}, from(ticket())));
+    if (id === FINAL && s === 'open') {
+      const { titles, round, size } = T.finals;
+      b.append(el('small.halltag', {}, titles && !round ? 'World Champion Ripper' : `${round}/${size}`));
+    }
     if (c?.open) {
       if (c.stamp) b.append(el('span.st', {}, from(stamp(id))));
       else b.append(dots(c));
     }
-    b.setAttribute('aria-label', [q.name, `Strength ${at}`, how.word, s === 'soon' ? 'Soon' : s === 'shut' ? w.line : s === 'ticket' ? 'Use a ticket' : c?.stamp ? 'Stamped' : c ? `${c.left} to beat` : ''].filter(Boolean).join(', ')); // prettier-ignore
+    b.setAttribute('aria-label', [q.name, `Strength ${at}`, how.word, s === 'soon' ? 'Soon' : s === 'shut' ? w.line : s === 'ticket' ? 'Use a ticket' : c?.stamp ? 'Stamped' : id === FINAL ? 'Hall of Rippers' : c ? `${c.left} to beat` : ''].filter(Boolean).join(', ')); // prettier-ignore
   }
   let soon = 0;
   /** the files of that place, before anybody has said Go. later: only when the card is looked at for a moment, a mouse passes over many */
@@ -325,7 +330,7 @@ export async function map(app, P, { to, go, book }) {
   fit();
   P.root.classList.add('unfold');
   const flat = setTimeout(() => fold.classList.add('flat'), calm() ? 0 : 1150);
-  const first = PLACE[to] || to === 'home' ? to : ids.find((id) => T.status(id) === 'ticket') || (here() === 'home' ? 'mexico' : here()); // prettier-ignore
+  const first = PLACE[to] || to === 'home' ? to : T.finals.open && !T.finals.titles ? FINAL : ids.find((id) => T.status(id) === 'ticket') || (here() === 'home' ? 'mexico' : here()); // prettier-ignore
   P.start(cards[first]);
   pick(first);
   return {

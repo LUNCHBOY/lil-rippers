@@ -80,13 +80,13 @@ export const placeName = (id) => (id === 'home' ? 'At home' : region(id)?.name |
 /** what a person's own move does in the bowl, in a few words (rip/sim/moves.js) */
 export const SHOUTS = {
   swap: 'Trade places',
-  freeze: 'Stop the other one dead',
-  steer: 'Go exactly where you point',
-  giant: 'Grow, for a while',
-  rewind: 'Back four seconds',
-  volley: 'Kick it, wherever it is',
-  ghost: 'Nothing can touch you',
-  roller: 'Hold on to the wall',
+  freeze: 'Freeze rival',
+  steer: 'Precise steering',
+  giant: 'Grow larger',
+  rewind: 'Rewind 4s',
+  volley: 'Ranged kick',
+  ghost: 'Invincible',
+  roller: 'Wall grip',
   pinball: 'Three bumpers',
   zip: 'Fly straight at it',
   bubble: 'The other one floats',
@@ -106,9 +106,9 @@ export const CONTROLS = [
 ];
 /** what is wrong with the save, in a few words, or ''. A save that could not be read is only told once by save.js, so we remember it */
 export const TROUBLE = {
-  broken: 'Your save could not be read. It was put aside.',
-  newer: 'A newer game is open in another tab. This one does not save.',
-  full: 'No room to save. Your progress will be lost.',
+  broken: 'Unreadable save backed up.',
+  newer: 'Saving paused. Use your newer tab.',
+  full: 'Storage full. Progress won’t save.',
 };
 let broke = false;
 export function trouble(save) {

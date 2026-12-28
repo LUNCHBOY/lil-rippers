@@ -175,7 +175,29 @@ const POSES = {
 };
 const _m = new THREE.Matrix4(),
   _v = V(),
-  _q = Q();
+  _q = Q(),
+  _e0 = new THREE.Euler(0, 0, 0, 'YXZ'),
+  _v0 = V(),
+  _v1 = V(),
+  _v2 = V(),
+  _v3 = V(),
+  _v4 = V(),
+  _v5 = V(),
+  _v6 = V(),
+  _q0 = Q(),
+  _q1 = Q(),
+  _q2 = Q(),
+  _q3 = Q(),
+  _qId = Q(),
+  LID_NAMES = ['lidL', 'lidR'],
+  EYE_NAMES = ['eyeL', 'eyeR'],
+  FOLD_NAMES = ['foldL', 'foldR'],
+  BROW_NAMES = ['browL', 'browR'],
+  EAR_NAMES = ['earL', 'earR'],
+  EAR2_NAMES = ['earL2', 'earR2'],
+  EAR_K = [0.11, 0.2],
+  TAIL_NAMES = ['tail', 'tail2', 'tail3', 'tail4'],
+  TAIL_NEXT = ['tail2', 'tail3', 'tail4', 'end'];
 export class DogBody {
   constructor(id) {
     const d = shapes[id],
@@ -257,6 +279,7 @@ export class DogBody {
         reach: b.distanceTo(a) + k.distanceTo(b),
         front: n[0] === 'F',
         s: Math.sign(p.x),
+        names: [n + 'a', n + 'b', n + 'c', n + 'd'],
       };
     }
     this.H = J.FLa.y; /* leg length, the yardstick for speed and poses */
@@ -343,8 +366,9 @@ export class DogBody {
       P = POSES[this.pose];
     let moving = 0;
     for (const n of LEGS) moving += this.feet[n].u < 1 ? 1 : 0;
-    LEGS.forEach((n, i) => {
-      const f = this.feet[n],
+    for (let i = 0; i < 4; i++) {
+      const n = LEGS[i],
+        f = this.feet[n],
         l = this.leg[n],
         air = this.airOf?.[n] || P.air?.[n];
       f.aw = damp(f.aw, air ? 1 : 0, 9, dt);
@@ -357,7 +381,7 @@ export class DogBody {
         (f.air.x = damp(f.air.x, _v.x, 14, dt)),
           (f.air.y = damp(f.air.y, _v.y, 14, dt)),
           (f.air.z = damp(f.air.z, _v.z, 14, dt));
-        if (this.pose === 'belly') return;
+        if (this.pose === 'belly') continue;
       } else if (f.aw < 0.02) this.toLocal(_v.copy(f.at), f.air);
       if (go) {
         const p = (this.ph + this.off[i]) % 1,
@@ -400,7 +424,7 @@ export class DogBody {
               (deep ? 1.5 : 1) +
             Math.max(0, f.g - f.from.y) * Math.sin(Math.PI * u) * 0.6;
         }
-        return;
+        continue;
       }
       /* standing: a paw that is no longer where it should be takes a small step, one or two at a time */
       const h = this.toWorld(this.home(n, _v));
@@ -425,30 +449,41 @@ export class DogBody {
         if (f.u === 1) (f.idle = false), this.onstep?.(f.at, l, this.yaw);
       }
       f.free = true;
-    });
+    }
   }
   bone(n, p, q, k = 1) {
     const i = this.i[n];
     this.b[i].matrix.compose(p, q, _v.setScalar((HEAD.has(n) ? this.c.head || 1 : 1) * k));
     return i;
   }
+  _at(n, hs, hd, q, o) {
+    return o.copy(this.J[n]).sub(this.J.head).multiplyScalar(hs).applyQuaternion(q).add(hd);
+  }
+  _seg(name, r0, r1, p0, p1, bodyQ) {
+    const u = (this._u ||= V()).copy(r1).sub(r0).normalize().applyQuaternion(bodyQ),
+      w = (this._w ||= V()).copy(p1).sub(p0).normalize();
+    this.bone(name, p0, _q.setFromUnitVectors(u, w).multiply(bodyQ));
+  }
   /** the lids come down like real ones, about the line between the corners of the eye, and the eye gets flat behind their edge */
-  lids(u, at, q) {
+  lids(u, hs, hd, q) {
     const { r, out, roll, edge } = this.eye,
       flat = smooth(0.45, 1, u),
-      k = u < 0.01 ? 1e-3 : 1;
-    for (const [e, s] of [
-      ['L', 1],
-      ['R', -1],
-    ]) {
-      const i = this.bone('lid' + e, at('lid' + e), q),
-        c = Math.cos(roll),
-        ax = V(Math.cos(out) * c, -Math.sin(roll) * s, -Math.sin(out) * s * c),
+      k = u < 0.01 ? 1e-3 : 1,
+      c = Math.cos(roll),
+      sr = Math.sin(roll),
+      co = Math.cos(out),
+      so = Math.sin(out);
+    for (let ei = 0; ei < 2; ei++) {
+      const s = ei ? -1 : 1,
+        i = this.bone(LID_NAMES[ei], this._at(LID_NAMES[ei], hs, hd, q, _v3), q),
+        ax = _v2.set(co * c, -sr * s, -so * s * c),
         m = this.b[i].matrix;
       m.multiply(_m.makeScale(r[0] * k, r[1] * k, r[2] * k * (1 - 0.35 * flat)))
         .multiply(_m.makeRotationAxis(ax, edge - lerp(1.25, edge, u)))
         .multiply(_m.makeScale(1 / r[0], 1 / r[1], 1 / r[2]));
-      this.b[this.bone('eye' + e, at('eye' + e), q)].matrix.multiply(_m.makeScale(1, 1 - 0.95 * flat, 1 - 0.6 * flat));
+      this.b[this.bone(EYE_NAMES[ei], this._at(EYE_NAMES[ei], hs, hd, q, _v3), q)].matrix.multiply(
+        _m.makeScale(1, 1 - 0.95 * flat, 1 - 0.6 * flat),
+      );
     }
   }
   limb(n, hipP, bodyQ, restBody) {
@@ -495,19 +530,15 @@ export class DogBody {
       .addScaledVector(pole, L.a * Math.sqrt(1 - ca * ca));
     /* folded in a gallop: the knee and the elbow stay down at the belly, they do not come up through the flank */
     b.y -= Math.max(0, b.y - a.y + L.a * (fr ? 0.7 : 0.62)) * (this.fly || 0);
-    const seg = (name, r0, r1, p0, p1) => {
-      const u = (this._u ||= V()).copy(r1).sub(r0).normalize().applyQuaternion(bodyQ),
-        w = (this._w ||= V()).copy(p1).sub(p0).normalize();
-      this.bone(name, p0, _q.setFromUnitVectors(u, w).multiply(bodyQ));
-    };
-    seg(n + 'a', J[n + 'a'], J[n + 'b'], a, b);
-    seg(n + 'b', J[n + 'b'], J[n + 'c'], b, c);
-    seg(n + 'c', J[n + 'c'], J[n + 'd'], c, d);
+    const [na, nb, nc, nd] = L.names;
+    this._seg(na, J[na], J[nb], a, b, bodyQ);
+    this._seg(nb, J[nb], J[nc], b, c, bodyQ);
+    this._seg(nc, J[nc], J[nd], c, d, bodyQ);
     const toe = (this._e ||= Q()).setFromAxisAngle(
       X,
       sw * (fr ? 1.25 : 0.9) + f.aw * 0.9 + (f.stance && this.go > 0.5 ? clamp(-(rel - home) - 0.35, 0, 0.5) * 0.7 : 0),
     );
-    this.bone(n + 'd', d, toe);
+    this.bone(nd, d, toe);
     /* how far this leg falls short: the body comes down to it */
     return f.stance && f.aw < 0.1 ? D : 0;
   }
@@ -571,14 +602,14 @@ export class DogBody {
       flex = fl * 0.3 * lope,
       sh = this.shake > 0 ? Math.sin(this.t * 47) * 0.42 * smooth(0, 0.25, this.shake) : 0,
       roll = Math.sin(w) * 0.035 * go * (1 - fl) + (this.lean || 0);
-    const E = new THREE.Euler(0, 0, 0, 'YXZ'),
+    const E = _e0,
       hq = (this._hq ||= Q()).setFromEuler(
         E.set(pit - flex - (this.pose === 'sit' || this.pose === 'scratch' ? 0.12 : 0), -bend, sh * 0.9 + roll),
       ),
       cq = (this._cq ||= Q()).setFromEuler(E.set(pit + flex * 0.8, bend * 0.6, sh - roll * 0.5)),
       wq = (this._wq ||= Q()).slerpQuaternions(hq, cq, 0.5),
       wp = (this._wp ||= V()).copy(J.waist).sub(J.chest).applyQuaternion(cq).add(cp);
-    const w2 = V().copy(J.waist).sub(J.hips).applyQuaternion(hq).add(hp);
+    const w2 = _v0.copy(J.waist).sub(J.hips).applyQuaternion(hq).add(hp);
     wp.lerp(w2, 0.5);
     wp.y += fl * H * 0.07 * -lope + B.arch * H;
     this.bone('root', wp, wq);
@@ -616,8 +647,7 @@ export class DogBody {
     );
     this.bone('neck', np, nq);
     this.bone('head', hd, q);
-    const hs = this.c.head || 1,
-      at = (n, o = V()) => o.copy(J[n]).sub(J.head).multiplyScalar(hs).applyQuaternion(q).add(hd);
+    const hs = this.c.head || 1;
     this.headAt = hd;
     this.headQ = q;
     /* the mouth was modelled a little open */
@@ -628,18 +658,19 @@ export class DogBody {
           this.mouth || 0,
         ),
       ),
-      jq = Q()
+      jq = _q0
         .setFromAxisAngle(X, lerp(this.c.shut ?? -0.13, this.c.gape || 0.42, open))
-        .premultiply(q);
-    this.bone('jaw', at('jaw'), jq);
+        .premultiply(q),
+      jawAt = this._at('jaw', hs, hd, q, _v0);
+    this.bone('jaw', jawAt, jq);
     const tg = clamp(B.tongue) * clamp(open * 3),
-      tp = V().copy(J.tongue).sub(J.jaw).multiplyScalar(hs).applyQuaternion(jq).add(at('jaw'));
+      tp = _v1.copy(J.tongue).sub(J.jaw).multiplyScalar(hs).applyQuaternion(jq).add(jawAt);
     /* it slides out over the lip */
     tp.add(_v.set(0, -0.006 + 0.002 * tg, -0.022 + 0.056 * tg).applyQuaternion(jq));
     this.bone(
       'tongue',
       tp,
-      Q()
+      _q1
         .setFromAxisAngle(X, 0.1 + tg * 0.6 + Math.sin(this.t * 13) * 0.06 * tg)
         .premultiply(jq),
     );
@@ -653,60 +684,64 @@ export class DogBody {
     );
     const u = this.shut,
       lid = u * 2.3 + this.gaze[1] * 0.12;
-    this.lids(u, at, q);
-    for (const n of ['foldL', 'foldR'])
-      this.bone(
-        n,
-        at(n),
-        Q()
-          .setFromAxisAngle(X, (this.c.lidUp || 0) + (lid / 2.3) * ((this.c.lidShut || 2.3) - (this.c.lidUp || 0)))
-          .premultiply(q),
-        /* what shows of the lid of an open eye sinks away under the one that closes */
-        Math.max(1e-3, 1 - smooth(0.02, 0.3, u)),
-      );
+    this.lids(u, hs, hd, q);
+    const foldAng = (this.c.lidUp || 0) + (lid / 2.3) * ((this.c.lidShut || 2.3) - (this.c.lidUp || 0)),
+      foldK = Math.max(1e-3, 1 - smooth(0.02, 0.3, u));
+    _q1.setFromAxisAngle(X, foldAng).premultiply(q);
+    for (let fi = 0; fi < 2; fi++) {
+      const n = FOLD_NAMES[fi];
+      this.bone(n, this._at(n, hs, hd, q, _v0), _q1, foldK);
+    }
     /* brows: up when it listens, sad when it is sorry */
     if (this.i.browL !== undefined) {
       this.brow = damp(this.brow || 0, clamp(B.ear, -1, 1) * 0.8 + this.gaze[1] * -0.5, 9, dt);
-      for (const n of ['browL', 'browR'])
+      const browOff = Math.abs(this.brow) * 0.0035 - lid * (this.c.lidSlide ?? 0.0012),
+        browRot = Math.max(0, -this.brow) * 0.22;
+      for (let bi = 0; bi < 2; bi++) {
+        const n = BROW_NAMES[bi];
         this.bone(
           n,
-          at(n).add(_v.set(0, Math.abs(this.brow) * 0.0035 - lid * (this.c.lidSlide ?? 0.0012), 0).applyQuaternion(q)),
-          Q()
-            .setFromAxisAngle(Z, (n === 'browL' ? -1 : 1) * Math.max(0, -this.brow) * 0.22)
-            .premultiply(q),
+          this._at(n, hs, hd, q, _v0).add(_v.set(0, browOff, 0).applyQuaternion(q)),
+          _q1.setFromAxisAngle(Z, (bi ? 1 : -1) * browRot).premultiply(q),
         );
+      }
     }
     // ---------- ears and tail on springs ----------
-    const hw = this.toWorld(V().copy(hd)),
-      vel = V().copy(hw).sub(this.last).divideScalar(Math.max(dt, 1e-3));
+    const invDt = 1 / Math.max(dt, 1e-3),
+      hw = this.toWorld(_v0.copy(hd)),
+      vel = _v1.copy(hw).sub(this.last).multiplyScalar(invDt);
     this.last.copy(hw);
     if (vel.length() > 12) vel.set(0, 0, 0);
     this.acc
       .lerp(
-        V()
+        _v2
           .copy(vel)
-          .sub(this.lv || vel)
-          .divideScalar(Math.max(dt, 1e-3)),
+          .sub(this._hasLv ? this.lv : vel)
+          .multiplyScalar(invDt),
         0.35,
       )
       .clampLength(0, 60);
-    this.lv = vel;
+    (this.lv ||= V()).copy(vel);
+    this._hasLv = true;
     const s = Math.sin(this.yaw),
       c = Math.cos(this.yaw),
-      al = V(this.acc.x * c - this.acc.z * s, this.acc.y, this.acc.x * s + this.acc.z * c),
+      al = _v3.set(this.acc.x * c - this.acc.z * s, this.acc.y, this.acc.x * s + this.acc.z * c),
       fv = this.v,
       up = this.c.ears !== 'drop',
       st = up ? 260 : 60,
       dm = up ? 17 : 8,
       /* which way is down for the head: long ears hang there, whatever the head does */
-      dn = V(-Math.sin(B.roll), -Math.cos(B.roll), 0).applyQuaternion(_q.copy(q).invert()),
-      plumb = Math.max(0.3, -dn.y);
-    this.ears.forEach((e, i) => {
-      const sg = i ? -1 : 1;
+      dn = _v4.set(-Math.sin(B.roll), -Math.cos(B.roll), 0).applyQuaternion(_q.copy(q).invert()),
+      plumb = Math.max(0.3, -dn.y),
+      earDamp = Math.exp(-dm * dt);
+    for (let i = 0; i < 2; i++) {
+      const e = this.ears[i],
+        sg = i ? -1 : 1,
+        n = EAR_NAMES[i];
       let out = 0;
       if (!up) {
         const l = 0.2 * hs,
-          r = at(i ? 'earR' : 'earL');
+          r = this._at(n, hs, hd, q, _v5);
         out = dn.y > -0.2 ? 1 : clamp(sg * Math.atan2(dn.x, plumb), -0.04, 0.9);
         /* never into the ground: there they spread to the sides. And never into the shoulders */
         if (B.roll < 0.3) out = Math.max(out, Math.acos(clamp((r.y - this.gz[1] - 0.01) / l, 0.2, 1)));
@@ -726,21 +761,20 @@ export class DogBody {
         gx = up ? 0.35 : 1.5;
       e.vx += ((tx - e.x) * st + clamp(up ? al.y * 0.5 - al.z : al.z, -50, 50) * gx + sh * 60) * dt;
       e.vz += ((tz - e.z) * st + clamp(up ? al.x : -al.x + al.y * sg * 0.7, -50, 50) * gx * sg * sg - sh * 130) * dt;
-      e.vx *= Math.exp(-dm * dt);
-      e.vz *= Math.exp(-dm * dt);
+      e.vx *= earDamp;
+      e.vz *= earDamp;
       e.x = clamp(e.x + e.vx * dt, -1.2, 1.2);
       e.z = clamp(e.z + e.vz * dt, -1.1, 1.1);
-      const n = i ? 'earR' : 'earL',
-        q1 = Q()
-          .setFromEuler(E.set(e.x * 0.6, 0, e.z * 0.6))
-          .premultiply(q),
-        p1 = at(n);
+      const q1 = _q1.setFromEuler(E.set(e.x * 0.6, 0, e.z * 0.6)).premultiply(q),
+        p1 = this._at(n, hs, hd, q, _v5);
       this.bone(n, p1, q1);
       if (!up) {
         /* how deep the middle and the tip of the ear are in the shoulders: that far it is held off them */
         let deep = 0;
-        for (const k of [0.11, 0.2]) {
-          const t = V(k * 0.17 * sg, -k, 0)
+        for (let ki = 0; ki < 2; ki++) {
+          const k = EAR_K[ki],
+            t = _v6
+              .set(k * 0.17 * sg, -k, 0)
               .multiplyScalar(hs)
               .applyQuaternion(q1)
               .add(p1),
@@ -751,40 +785,36 @@ export class DogBody {
         }
         e.push = damp(e.push || 0, clamp(((e.push || 0) + deep * 4) * (deep > 0 ? 1 : 0.9), 0, 1), 14, dt);
       }
+      const n2 = EAR2_NAMES[i],
+        tipK = this.c.tip ?? 0.7;
       this.bone(
-        n + '2',
-        V()
-          .copy(J[n + '2'])
-          .sub(J[n])
-          .multiplyScalar(hs)
-          .applyQuaternion(q1)
-          .add(p1),
-        Q()
-          .setFromEuler(E.set(e.x * (this.c.tip ?? 0.7), 0, e.z * (this.c.tip ?? 0.7)))
-          .multiply(q1),
+        n2,
+        _v6.copy(J[n2]).sub(J[n]).multiplyScalar(hs).applyQuaternion(q1).add(p1),
+        _q2.setFromEuler(E.set(e.x * tipK, 0, e.z * tipK)).multiply(q1),
       );
-    });
+    }
     this.wt = (this.wt || 0) + dt * B.wf * TAU;
-    let tq = Q().copy(hq),
-      tpz = V().copy(J.tail).sub(J.hips).applyQuaternion(hq).add(hp);
-    ['tail', 'tail2', 'tail3', 'tail4'].forEach((n, i) => {
-      const e = this.tl[i],
-        ty = Math.sin(this.wt - i * 0.75) * B.wag * (up ? 0.5 : 0.36),
-        tx = (B.tail > 0 ? B.tail * 0.16 : B.tail * -0.55 * -1) * (up ? 0.4 : 1) - clamp(fv / 6) * 0.22;
+    const tq = _q1.copy(hq),
+      tpz = _v5.copy(J.tail).sub(J.hips).applyQuaternion(hq).add(hp),
+      tailDy = Math.exp(-13 * dt),
+      tailDx = Math.exp(-11 * dt),
+      tailTx = (B.tail > 0 ? B.tail * 0.16 : B.tail * -0.55 * -1) * (up ? 0.4 : 1) - clamp(fv / 6) * 0.22;
+    for (let i = 0; i < 4; i++) {
+      const n = TAIL_NAMES[i],
+        nx = TAIL_NEXT[i],
+        e = this.tl[i],
+        ty = Math.sin(this.wt - i * 0.75) * B.wag * (up ? 0.5 : 0.36);
       e.vy += ((ty - e.y) * 190 - al.x * 0.35) * dt;
-      e.vx += ((tx - e.x) * 120 + al.y * 0.25) * dt;
-      e.vy *= Math.exp(-13 * dt);
-      e.vx *= Math.exp(-11 * dt);
+      e.vx += ((tailTx - e.x) * 120 + al.y * 0.25) * dt;
+      e.vy *= tailDy;
+      e.vx *= tailDx;
       e.x = clamp(e.x + e.vx * dt, -0.9, 0.9);
       e.y = clamp(e.y + e.vy * dt, -0.8, 0.8);
-      tq = Q()
-        .setFromEuler(E.set(e.x, 0, 0))
-        .premultiply(Q().setFromAxisAngle(Y, e.y))
-        .premultiply(tq);
+      _q2.setFromEuler(E.set(e.x, 0, 0)).premultiply(_q3.setFromAxisAngle(Y, e.y)).premultiply(tq);
+      tq.copy(_q2);
       this.bone(n, tpz, tq);
-      const nx = ['tail2', 'tail3', 'tail4', 'end'][i];
-      tpz = V().copy(J[nx]).sub(J[n]).applyQuaternion(tq).add(tpz);
-    });
+      tpz.add(_v6.copy(J[nx]).sub(J[n]).applyQuaternion(tq));
+    }
     // ---------- legs ----------
     let nf = 0,
       nh = 0;
@@ -815,13 +845,13 @@ export class DogBody {
   headPoint(x, y, z, o = V()) {
     o.set(x, y, z)
       .multiplyScalar(this.c.head || 1)
-      .applyQuaternion(this.headQ || Q())
+      .applyQuaternion(this.headQ || _qId)
       .add(this.headAt || this.J.head);
     return o.applyMatrix4(this.flip.matrixWorld);
   }
   /** which way the head is turned, in the world */
   headTurn(o) {
-    return this.flip.getWorldQuaternion(o).multiply(this.headQ || Q());
+    return this.flip.getWorldQuaternion(o).multiply(this.headQ || _qId);
   }
   dispose() {
     this.root.removeFromParent();

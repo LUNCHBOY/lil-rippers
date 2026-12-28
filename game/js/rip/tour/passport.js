@@ -111,6 +111,7 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
         el('div.owner', {}, f, r ? el('span.mine', {}, thumb(app.R, r, 320)) : ''),
         el('b.nm.sign', {}, r?.name || who.name),
         el('p.count', {}, `${T.stamps.length} of ${CITIES.length} stamps`),
+        T.finals.open && el('b.honour', {}, T.finals.titles ? 'World Champion Ripper' : 'Sailport'),
       ),
       el('div.tpage.nine', {}, ...places),
       [{ who, to: f, known: true }],
@@ -207,6 +208,11 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
       play('open');
       for (const q of late) q?.classList.remove('wait');
       P.focus(go);
+      if (all) {
+        node.querySelector('.tall').replaceChildren(from(shout('Sailport unlocked', 'big')));
+        go.textContent = 'Map';
+        go.onclick = () => app.go('tour', { to: 'sailport' });
+      }
     });
     if (n || coins) later(base + (quick ? 200 : 1050), () => play('coin'));
   }

@@ -134,10 +134,12 @@ export class Take {
     this.t = a.A.currentTime;
     this.bus = a.A.createGain();
     this.bus.gain.value = vol;
-    const p = a.A.createStereoPanner();
-    p.pan.value = clamp(pan, -1, 1);
-    this.bus.connect(p).connect(a.effects);
+    this.pan = a.A.createStereoPanner();
+    this.pan.pan.value = clamp(pan, -1, 1);
+    this.bus.connect(this.pan).connect(a.effects);
     this.src = [];
+    this.live = 0;
+    this.done = false;
   }
   /** skip: so many seconds of it are left out in front */
   sample(name, gain = 1, rate = 1, delay = 0, length = Infinity, skip = 0) {
@@ -162,6 +164,26 @@ export class Take {
     g.gain.setValueAtTime(gain, Math.max(at, end - Math.min(0.035, (end - at) * 0.28)));
     g.gain.linearRampToValueAtTime(0, end);
     n.connect(g).connect(this.bus);
+    this.live++;
+    this.done = false;
+    n.onended = () => {
+      try {
+        n.disconnect();
+      } catch {}
+      try {
+        g.disconnect();
+      } catch {}
+      if (--this.live <= 0) {
+        this.done = true;
+        this.src.length = 0;
+        try {
+          this.bus.disconnect();
+        } catch {}
+        try {
+          this.pan.disconnect();
+        } catch {}
+      }
+    };
     n.start(at, q.from + skip);
     n.stop(end);
     this.src.push(n);
@@ -172,6 +194,19 @@ export class Take {
     this.stopped = true;
     const t = this.a.A.currentTime;
     this.bus.gain.setTargetAtTime(0, t, soft);
-    for (const n of this.src) n.stop(t + 6 * soft);
+    for (const n of this.src) {
+      try {
+        n.stop(t + 6 * soft);
+      } catch {}
+    }
+    if (this.live <= 0) {
+      this.done = true;
+      try {
+        this.bus.disconnect();
+      } catch {}
+      try {
+        this.pan.disconnect();
+      } catch {}
+    }
   }
 }

@@ -22,6 +22,9 @@ export const city =
       L = new Life(map, app, { ...C, hide, life, colours });
     visual.name = C.id;
     visual.add(layer.group, L.group);
+    visual.matrixAutoUpdate = false;
+    visual.updateMatrix();
+    visual.updateMatrixWorld(true);
     R.scene.add(visual);
     let last = -1,
       clock = 0,
@@ -85,7 +88,23 @@ export const city =
         if (mine()) lampRoom(), LIGHT.uRoomC.value.copy(was);
         layer.drop();
         L.drop();
-        for (const m of visual.children) if (m.isMesh) m.material.dispose();
+        map.dispose?.();
+        const done = new Set();
+        visual.traverse((m) => {
+          if (!m.isMesh) return;
+          m.geometry?.dispose();
+          if (m.isInstancedMesh) m.dispose();
+          // foliage.js shares module-level singleton materials and dabTex for 'leaves' and 'boughs'
+          if (m.name === 'leaves' || m.name === 'boughs') return;
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const mat of mats) {
+            if (!mat || done.has(mat)) continue;
+            done.add(mat);
+            if (mat.map?.isCanvasTexture) mat.map.dispose();
+            mat.dispose();
+          }
+          m.customDepthMaterial?.dispose?.();
+        });
       },
     };
   };

@@ -27,7 +27,7 @@ export function openReady(app, P, o = {}) {
     tips = el('div.rack', { role: 'radiogroup', 'aria-label': 'Tip' }),
     show = () => {
       const n = NAMES[plan.arena];
-      land.replaceChildren(pic(ground(app.R, plan.arena, 512)), el('h2', {}, n.name), el('p', {}, n.line));
+      land.replaceChildren(pic(ground(app.R, plan.arena, 512)), el('h2', {}, n.name));
     },
     flip = (n) => {
       plan.arena = ARENAS[(ARENAS.indexOf(plan.arena) + n + ARENAS.length) % ARENAS.length];
@@ -37,7 +37,7 @@ export function openReady(app, P, o = {}) {
     },
     words = (id) => {
       const p = part('tip', id);
-      tip.replaceChildren(el('b', {}, p.name), ' ', p.line);
+      tip.replaceChildren(el('b', {}, p.name));
     },
     // only what is free: taking one from another Lil Ripper is for the bench
     all = PARTS.tip.filter((p) => p.id === r.tip || S.free('tip', p.id) > 0).map((p) => {
@@ -77,7 +77,6 @@ export function openReady(app, P, o = {}) {
           el('b', {}, s.ripper.name),
           el('small', {}, s.name),
         ),
-        how.word ? el('p.over', {}, how.word) : '',
       ),
       el('div.where', {}, btn('‹', () => flip(-1), '', { 'aria-label': 'Before' }), land, btn('›', () => flip(1), '', { 'aria-label': 'Next' })), // prettier-ignore
       tips,

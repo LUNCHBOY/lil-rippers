@@ -7,7 +7,9 @@
 import { pose, Clip, C, STAND } from '../../anim/pose.js';
 const { min, max, sin, PI } = Math,
   clamp = (v, a = 0, b = 1) => min(b, max(a, v)),
-  soft = (t) => ((t = clamp(t)), t * t * (3 - 2 * t));
+  soft = (t) => ((t = clamp(t)), t * t * (3 - 2 * t)),
+  FEET = [C.footL, C.footR],
+  RES = { up: 0, turn: 0, face: 'joy', clap: null };
 // ---- arms
 const fist = { curl: 1, point: 1, thumb: 0.7 },
   flat = { curl: 0.04, point: 0, thumb: 0 },
@@ -67,7 +69,8 @@ const cheer = ({
       for (const [a, b, n] of spins) turn += soft((t - a) / (b - a)) * n * PI * 2;
       if (up) {
         o[C.hips.up] += up;
-        for (const f of [C.footL, C.footR]) {
+        for (let i = 0; i < 2; i++) {
+          const f = FEET[i];
           o[f.up] += up;
           o[f.heel] += min(50, up * 2.2);
         }
@@ -77,7 +80,11 @@ const cheer = ({
       // seconds since the palms first met, or null
       let clap = null;
       for (const [a, b, c] of claps) if (t >= a && t < b) clap = t - c;
-      return { up, turn, face: mood, clap };
+      RES.up = up;
+      RES.turn = turn;
+      RES.face = mood;
+      RES.clap = clap;
+      return RES;
     },
   };
 };

@@ -66,16 +66,40 @@ export function sheet(out, S, U, V, o = {}) {
     // a line of the grid that nearly meets a hole would make splinters
     const L = cut([...U.filter((u) => !X.some((x) => abs(x - u) < (o.near ?? 0.03))), ...X], 1e-4);
     // where a hole begins and ends, the strip beside it needs the same corners, or the sky shows through
-    const rows = (u) => [...V, ...H.filter((q) => abs(abs(u - q.uc) - q.du) < 2e-4).flatMap((q) => [q.v0, topOf(q, u)])].sort((x, y) => x - y).filter((v, i, l) => !i || v - l[i - 1] > 1e-3); // prettier-ignore
+    const rows = (u) => {
+      let extra = null;
+      for (let h = 0; h < H.length; h++) {
+        const q = H[h];
+        if (abs(abs(u - q.uc) - q.du) < 2e-4) {
+          if (!extra) extra = [...V];
+          extra.push(q.v0, topOf(q, u));
+        }
+      }
+      if (!extra) return V;
+      return extra.sort((x, y) => x - y).filter((v, i, l) => !i || v - l[i - 1] > 1e-3);
+    };
+    const R = L.map(rows);
     for (let i = 0; i < L.length - 1; i++) {
       const a = L[i],
         b = L[i + 1],
-        m = (a + b) / 2;
+        m = (a + b) / 2,
+        Ra = R[i],
+        Rb = R[i + 1];
       let la = V[0],
         lb = V[0];
       const fill = (ha, hb) => {
-        const A = [la, ...rows(a).filter((v) => v > la + 1e-3 && v < ha - 1e-3), ha],
-          B = [lb, ...rows(b).filter((v) => v > lb + 1e-3 && v < hb - 1e-3), hb];
+        const A = [la],
+          B = [lb];
+        for (let k = 0; k < Ra.length; k++) {
+          const v = Ra[k];
+          if (v > la + 1e-3 && v < ha - 1e-3) A.push(v);
+        }
+        A.push(ha);
+        for (let k = 0; k < Rb.length; k++) {
+          const v = Rb[k];
+          if (v > lb + 1e-3 && v < hb - 1e-3) B.push(v);
+        }
+        B.push(hb);
         for (let p = 0, q = 0; p < A.length - 1 || q < B.length - 1; ) {
           const up = A[p + 1] ?? 1e9,
             uq = B[q + 1] ?? 1e9;
@@ -103,36 +127,100 @@ export function sheet(out, S, U, V, o = {}) {
               q++;
         }
       };
-      for (const q of H.filter((q) => abs(q.uc - m) < q.du).sort((x, y) => x.v0 - y.v0)) {
-        if (q.v0 > V[0] + 1e-3) fill(q.v0, q.v0);
-        la = topOf(q, a);
-        lb = topOf(q, b);
+      if (H.length) {
+        const hit = H.filter((q) => abs(q.uc - m) < q.du);
+        if (hit.length > 1) hit.sort((x, y) => x.v0 - y.v0);
+        for (let h = 0; h < hit.length; h++) {
+          const q = hit[h];
+          if (q.v0 > V[0] + 1e-3) fill(q.v0, q.v0);
+          la = topOf(q, a);
+          lb = topOf(q, b);
+        }
       }
       fill(V.at(-1), V.at(-1));
     }
   };
   const g = out.mesh(out.o({ m: 'wall', ...o, c: '#ffffff' })),
-    normal = (u, v, m, w) => {
-      const du = u < m ? 1e-3 : -1e-3,
-        dv = v < w ? 1e-3 : -1e-3,
-        p = S(u, v),
-        q = S(u, v, 1), // the light does not see the swing of the layers: it would break into splinters
-        a = S(u + du, v, 1),
-        b = S(u, v + dv, 1),
-        x = [0, 1, 2].map((k) => (a[k] - q[k]) / du),
-        y = [0, 1, 2].map((k) => (b[k] - q[k]) / dv),
-        n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]],
-        l = hypot(...n) || 1;
-      return [p, n.map((k) => (k / l) * (o.back ? -1 : 1))];
+    GP = g.p,
+    GN = g.n,
+    GC = g.c,
+    GI = g.i,
+    f = out.f,
+    fc = f.c,
+    fs = f.s,
+    fx = f.x,
+    fy = f.y,
+    fz = f.z,
+    flip = o.back ? -1 : 1,
+    cache = new Map(),
+    getUV = (u, v) => {
+      let col = cache.get(u);
+      if (!col) cache.set(u, (col = new Map()));
+      let e = col.get(v);
+      if (!e) {
+        const p = S(u, v),
+          q = S(u, v, 1);
+        e = {
+          px: fx + p[0] * fc + p[2] * fs,
+          py: fy + p[1],
+          pz: fz - p[0] * fs + p[2] * fc,
+          qx: q[0],
+          qy: q[1],
+          qz: q[2],
+          dp: null,
+          dm: null,
+          vp: null,
+          vm: null,
+        };
+        col.set(v, e);
+      }
+      return e;
     };
   cells(U, V, H, (P, m) => {
-    const w = P.reduce((a, p) => a + p[1], 0) / P.length,
-      c = lin(o.c(m, w)),
-      e = P.map(([u, v]) => {
-        const [p, n] = normal(u, v, m, w);
-        return out.vert(g, out.P(...p), out.N(...n), c);
-      });
-    for (let i = 1; i < e.length - 1; i++) o.back ? g.i.push(e[0], e[i + 1], e[i]) : g.i.push(e[0], e[i], e[i + 1]);
+    const nP = P.length;
+    let w = 0;
+    for (let i = 0; i < nP; i++) w += P[i][1];
+    w /= nP;
+    const c = lin(o.c(m, w)),
+      cr = c[0],
+      cg = c[1],
+      cb = c[2],
+      base = GP.length / 3;
+    for (let i = 0; i < nP; i++) {
+      const u = P[i][0],
+        v = P[i][1],
+        e = getUV(u, v),
+        posU = u < m,
+        posV = v < w;
+      let dx = posU ? e.dp : e.dm;
+      if (!dx) {
+        const du = posU ? 1e-3 : -1e-3,
+          a = S(u + du, v, 1);
+        dx = [(a[0] - e.qx) / du, (a[1] - e.qy) / du, (a[2] - e.qz) / du];
+        if (posU) e.dp = dx;
+        else e.dm = dx;
+      }
+      let dy = posV ? e.vp : e.vm;
+      if (!dy) {
+        const dv = posV ? 1e-3 : -1e-3,
+          b = S(u, v + dv, 1);
+        dy = [(b[0] - e.qx) / dv, (b[1] - e.qy) / dv, (b[2] - e.qz) / dv];
+        if (posV) e.vp = dy;
+        else e.vm = dy;
+      }
+      const nx0 = dx[1] * dy[2] - dx[2] * dy[1],
+        ny0 = dx[2] * dy[0] - dx[0] * dy[2],
+        nz0 = dx[0] * dy[1] - dx[1] * dy[0],
+        inv = flip / (sqrt(nx0 * nx0 + ny0 * ny0 + nz0 * nz0) || 1),
+        lx = nx0 * inv,
+        ly = ny0 * inv,
+        lz = nz0 * inv;
+      GP.push(e.px, e.py, e.pz);
+      GN.push(lx * fc + lz * fs, ly, -lx * fs + lz * fc);
+      GC.push(cr, cg, cb);
+    }
+    for (let i = 1; i < nP - 1; i++)
+      o.back ? GI.push(base, base + i + 1, base + i) : GI.push(base, base + i, base + i + 1);
   });
   for (const q of H) hole(out, S, q);
   if (o.hard) {

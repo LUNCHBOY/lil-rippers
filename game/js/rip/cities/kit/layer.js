@@ -260,11 +260,21 @@ function falls(list) {
 export function dress(outs, { signs = {}, falls: fall = [] } = {}) {
   const group = new THREE.Group(),
     all = (k) => outs.flatMap((o) => o[k] || []),
-    add = (L, f) => L.length && group.add(f(L));
+    add = (L, f) => {
+      if (!L.length) return;
+      const m = f(L);
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      group.add(m);
+    };
   group.name = 'cloth, lamps, steam';
+  group.matrixAutoUpdate = false;
+  group.updateMatrix();
   // always there: place.js hangs its clock on it
   const cloth = cloths([...all('soft'), { P: [[0, -9, 0], [0.1, -9, 0], [0.1, -9.1, 0], [0, -9.1, 0]], c: '#ffffff', amp: 0, ph: 0, n: [1, 1] }], signs); // prettier-ignore
   cloth.frustumCulled = false;
+  cloth.matrixAutoUpdate = false;
+  cloth.updateMatrix();
   group.add(cloth);
   add(all('lamps'), lamps);
   add(all('pools'), pools);
@@ -280,7 +290,13 @@ export function dress(outs, { signs = {}, falls: fall = [] } = {}) {
       WIND.uGust.value = 0.55 + 0.35 * Math.sin(t * 0.23) + 0.25 * Math.sin(t * 0.61 + 1);
     },
     drop() {
-      for (const m of group.children) m.material.map?.dispose(), m.material.dispose(), m.customDepthMaterial?.dispose();
+      for (const m of group.children) {
+        m.geometry?.dispose();
+        if (m.isInstancedMesh) m.dispose();
+        m.material.map?.dispose();
+        m.material.dispose();
+        m.customDepthMaterial?.dispose();
+      }
     },
   };
 }

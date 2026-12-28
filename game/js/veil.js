@@ -138,16 +138,37 @@ let posts = [];
  */
 export function veil(renderer, scene, l, things = [], find = () => null) {
   gl = renderer;
-  for (const k of posts) for (const q of k.parts || []) q.show(false);
+  for (const k of posts) for (const q of k.parts || []) q.dispose();
   unveil(); // whoever was fading in the last place
   posts = [...l, ...things];
   for (const k of things) k.parts = [];
-  const map = new Map();
+  const map = new Map(),
+    allBox = new THREE.Box3(),
+    pBox = new THREE.Box3(),
+    tmpV = new THREE.Vector3();
   for (const k of l) {
     k.parts = [];
     k.r2 = (k.r + 0.06) ** 2;
     const [a, b] = k.ends,
-      n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / FAR) + 1,
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      dz = b[2] - a[2],
+      l2 = dx * dx + dy * dy + dz * dz || 1;
+    k._dx = dx;
+    k._dy = dy;
+    k._dz = dz;
+    k._l2 = l2;
+    k._e = 0.35 / Math.sqrt(l2);
+    const pad = k.r + 0.45;
+    k._loX = Math.min(a[0], b[0]) - pad;
+    k._hiX = Math.max(a[0], b[0]) + pad;
+    k._loY = Math.min(a[1], b[1]) - pad;
+    k._hiY = Math.max(a[1], b[1]) + pad;
+    k._loZ = Math.min(a[2], b[2]) - pad;
+    k._hiZ = Math.max(a[2], b[2]) + pad;
+    allBox.expandByPoint(tmpV.set(k._loX, k._loY, k._loZ));
+    allBox.expandByPoint(tmpV.set(k._hiX, k._hiY, k._hiZ));
+    const n = Math.ceil(Math.hypot(dx, dz) / FAR) + 1,
       e = k.r + 0.1;
     for (let i = 0; i <= n; i++)
       for (const [ex, ez] of [
@@ -156,13 +177,19 @@ export function veil(renderer, scene, l, things = [], find = () => null) {
         [e, -e],
         [e, e],
       ]) {
-        const x = a[0] + ((b[0] - a[0]) * i) / n + ex,
-          z = a[2] + ((b[2] - a[2]) * i) / n + ez,
+        const x = a[0] + (dx * i) / n + ex,
+          z = a[2] + (dz * i) / n + ez,
           c = `${Math.floor(x / FAR)},${Math.floor(z / FAR)}`;
         if (!map.has(c)) map.set(c, new Set());
         map.get(c).add(k);
       }
   }
+  for (const t of things) {
+    const r = t.R + 0.8;
+    allBox.expandByPoint(tmpV.set(t.x - r, t.y - r, t.z - r));
+    allBox.expandByPoint(tmpV.set(t.x + r, t.y + r, t.z + r));
+  }
+  if (!l.length && !things.length) return l;
   // small numbers as keys: this is asked a million times
   const near = new Map([...map].map(([c, s]) => [key(...c.split(',').map(Number)), [...s]])),
     users = new Map(),
@@ -181,6 +208,11 @@ export function veil(renderer, scene, l, things = [], find = () => null) {
       W = o.geometry.attributes.iPos,
       reach = LEAFY.test(o.name) ? 0.5 : 0.12; // leaves stand out round what a ball hits
     if (W) {
+      if (!things.length) continue;
+      if (o.geometry.boundingBox) {
+        pBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+        if (!pBox.intersectsBox(allBox)) continue;
+      }
       // the leaves of the painted plants: one card, drawn at many places
       const got = new Map();
       for (let i = 0; i < W.count; i++) {
@@ -191,6 +223,34 @@ export function veil(renderer, scene, l, things = [], find = () => null) {
       continue;
     }
     if (!P || o.geometry.drawRange.count <= 0) continue; // below zero: only casts shadows (map/build.js), and shadows stay
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    pBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (!pBox.intersectsBox(allBox)) continue;
+    const bx0 = pBox.min.x,
+      by0 = pBox.min.y,
+      bz0 = pBox.min.z,
+      bx1 = pBox.max.x,
+      by1 = pBox.max.y,
+      bz1 = pBox.max.z;
+    let hasPost = false;
+    for (let i = 0; i < l.length; i++) {
+      const k = l[i];
+      if (k._hiX >= bx0 && k._loX <= bx1 && k._hiY >= by0 && k._loY <= by1 && k._hiZ >= bz0 && k._loZ <= bz1) {
+        hasPost = true;
+        break;
+      }
+    }
+    let hasLoose = false;
+    const lr = reach + 0.5;
+    for (let i = 0; i < things.length; i++) {
+      const t = things[i],
+        tr = t.R + lr;
+      if (t.x + tr >= bx0 && t.x - tr <= bx1 && t.y + tr >= by0 && t.y - tr <= by1 && t.z + tr >= bz0 && t.z - tr <= bz1) {
+        hasLoose = true;
+        break;
+      }
+    }
+    if (!hasPost && !hasLoose) continue;
     const I = o.geometry.index?.array,
       n = I ? I.length : P.count,
       M = o.matrixWorld,
@@ -198,19 +258,58 @@ export function veil(renderer, scene, l, things = [], find = () => null) {
       xyz = new Float32Array(9);
     for (let t = 0; t + 2 < n; t += 3) {
       v.fromBufferAttribute(P, I ? I[t] : t).applyMatrix4(M);
-      const c = near.get(key(Math.floor(v.x / FAR), Math.floor(v.z / FAR))),
-        x = find(v.x, v.y, v.z, reach);
+      const vx = v.x,
+        vy = v.y,
+        vz = v.z,
+        c = hasPost ? near.get(key(Math.floor(vx / FAR), Math.floor(vz / FAR))) : undefined,
+        x = hasLoose ? find(vx, vy, vz, reach) : null;
       if (!c && !x) continue;
-      const p = c?.filter((k) => inside(k, [v.x, v.y, v.z], 0));
-      if (!x && !p.length) continue;
-      for (let j = 0; j < 3; j++) {
-        if (j) v.fromBufferAttribute(P, I ? I[t + j] : t + j).applyMatrix4(M);
-        xyz[j * 3] = v.x, xyz[j * 3 + 1] = v.y, xyz[j * 3 + 2] = v.z; // prettier-ignore
+      let hit = null,
+        loaded = false;
+      if (c) {
+        for (let ci = 0; ci < c.length; ci++) {
+          const k = c[ci];
+          if (!inside(k, vx, vy, vz)) continue;
+          if (!loaded) {
+            xyz[0] = vx;
+            xyz[1] = vy;
+            xyz[2] = vz;
+            v.fromBufferAttribute(P, I ? I[t + 1] : t + 1).applyMatrix4(M);
+            xyz[3] = v.x;
+            xyz[4] = v.y;
+            xyz[5] = v.z;
+            v.fromBufferAttribute(P, I ? I[t + 2] : t + 2).applyMatrix4(M);
+            xyz[6] = v.x;
+            xyz[7] = v.y;
+            xyz[8] = v.z;
+            loaded = true;
+          }
+          if (inside(k, xyz[3], xyz[4], xyz[5]) && inside(k, xyz[6], xyz[7], xyz[8])) {
+            hit = k;
+            break;
+          }
+        }
       }
-      const k = p?.find((k) => inside(k, xyz, 3) && inside(k, xyz, 6)) || (x && whose(find, xyz, reach));
-      if (k) {
-        if (!got.has(k)) got.set(k, []);
-        got.get(k).push(t);
+      if (!hit && x) {
+        if (!loaded) {
+          xyz[0] = vx;
+          xyz[1] = vy;
+          xyz[2] = vz;
+          v.fromBufferAttribute(P, I ? I[t + 1] : t + 1).applyMatrix4(M);
+          xyz[3] = v.x;
+          xyz[4] = v.y;
+          xyz[5] = v.z;
+          v.fromBufferAttribute(P, I ? I[t + 2] : t + 2).applyMatrix4(M);
+          xyz[6] = v.x;
+          xyz[7] = v.y;
+          xyz[8] = v.z;
+        }
+        hit = whose(find, xyz, reach);
+      }
+      if (hit) {
+        let list = got.get(hit);
+        if (!list) got.set(hit, (list = []));
+        list.push(t);
       }
     }
     if (!got.size) continue;
@@ -226,20 +325,21 @@ export function veil(renderer, scene, l, things = [], find = () => null) {
   return l;
 }
 const key = (x, z) => (x + 5000) * 10000 + z + 5000;
-/** is the corner at p[i] on this post? It may go on a little at either end */
-function inside(k, p, i) {
-  const [a, b] = k.ends,
-    dx = b[0] - a[0],
-    dy = b[1] - a[1],
-    dz = b[2] - a[2],
-    x = p[i] - a[0],
-    y = p[i + 1] - a[1],
-    z = p[i + 2] - a[2],
-    l2 = dx * dx + dy * dy + dz * dz || 1,
-    t = (x * dx + y * dy + z * dz) / l2,
-    e = 0.35 / Math.sqrt(l2);
-  if (t < -e || t > 1 + e) return false;
-  return (x - dx * t) ** 2 + (y - dy * t) ** 2 + (z - dz * t) ** 2 < k.r2;
+/** is the corner at (px, py, pz) on this post? It may go on a little at either end */
+function inside(k, px, py, pz) {
+  const a = k.ends[0],
+    dx = k._dx,
+    dy = k._dy,
+    dz = k._dz,
+    x = px - a[0],
+    y = py - a[1],
+    z = pz - a[2],
+    t = (x * dx + y * dy + z * dz) / k._l2;
+  if (t < -k._e || t > 1 + k._e) return false;
+  const ex = x - dx * t,
+    ey = y - dy * t,
+    ez = z - dz * t;
+  return ex * ex + ey * ey + ez * ez < k.r2;
 }
 const LEAFY = /leaf|leaves|boughs/;
 /** a mesh with a piece of another one in it */
@@ -297,6 +397,16 @@ class Part {
     }
     I.needsUpdate = true;
   }
+  dispose() {
+    this.show(false);
+    if (this.mesh) {
+      const g = this.mesh.geometry;
+      // detach borrowed vertex attributes so persistent places keep their GPU buffers
+      for (const name of Object.keys(g.attributes)) g.deleteAttribute(name);
+      g.dispose();
+      this.mesh = null;
+    }
+  }
 }
 /** the leaves of one plant, out of a bed of them (paint/foliage.js). In the bed they shrink to nothing meanwhile */
 class Leaves {
@@ -342,6 +452,17 @@ class Leaves {
       a.addUpdateRange(s * 4, n * 4);
     }
     a.needsUpdate = true;
+  }
+  dispose() {
+    this.show(false);
+    if (this.mesh) {
+      const g = this.mesh.geometry;
+      for (const [name, a] of Object.entries(g.attributes))
+        if (!a.isInstancedBufferAttribute) g.deleteAttribute(name);
+      g.setIndex(null);
+      g.dispose();
+      this.mesh = null;
+    }
   }
 }
 /** l: from veils() in camrig.js and covers() in loose.js, w: how far gone */

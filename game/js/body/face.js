@@ -451,7 +451,144 @@ export class Relief {
   }
 }
 const NORMAL = [0, 0, 0],
-  SLOPE = [0, 0, 0];
+  SLOPE = [0, 0, 0],
+  D_STATIC = 1,
+  D_BLUSH = 2,
+  D_EYES = 4,
+  D_GAZE = 8,
+  D_MOUTH = 16,
+  D_ALL = 31,
+  SIDES = [
+    ['l', 1],
+    ['r', -1],
+  ],
+  FRECKLES = [
+    [0.03, 1.437],
+    [0.04, 1.431],
+    [0.05, 1.438],
+    [0.035, 1.425],
+    [0.046, 1.424],
+    [0.057, 1.43],
+  ],
+  CROWS = [
+    ['crow', 0.002, 0.35],
+    ['crowb', -0.0075, -0.25],
+  ],
+  X = (u) => -1 + 2 * u,
+  V = (u, a) => -1 + 2 * (a + (1 - 2 * a) * u),
+  oval = (v, n) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), n)), 1 / n),
+  cupid = (v) => 1 - 0.3 * Math.exp((-v * v) / 0.012) + 0.12 * Math.exp(-((Math.abs(v) - 0.24) ** 2) / 0.02);
+
+// Scratch scalars shared by module-level face curve evaluators (zero per-frame closures)
+let _o, _f, _e, _b, _m;
+let _red, _s, _cx, _rx, _ry, _wx, _ox, _k, _z, _cheek, _gx, _gy, _tk, _out, _ang, _bw, _bend, _byy, _browSize;
+let _mw, _open, _mcx, _vis, _round, _y0, _full, _th, _ck, _x1, _y1, _deep, _cdy, _ca;
+
+const _blushFx = (u) => {
+    const x = X(u);
+    return (0.5 * x + 0.5 * x * x * x) * 0.087;
+  },
+  _blushMid = (v) => 1.4395 - 0.0085 * smooth(0.05, 0.75, Math.abs(v)) + 0.004 * _o.low,
+  _blushFat = (v) =>
+    _red * (0.0095 + 0.0075 * smooth(0.12, 0.6, Math.abs(v))) * Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 3.2)),
+  _blushTop = (u, x) => _blushMid(x / 0.087) + _blushFat(x / 0.087),
+  _blushBot = (u, x) => _blushMid(x / 0.087) - _blushFat(x / 0.087);
+
+const _slant = (v) => (_e.slant - _o.tilt * 0.62 * (v > 0 ? 1 : 0.95)) * v * _rx,
+  _lidY = (v) => EY + _ry * (2 * _k - 1) - 0.0035 * v * v + _slant(v),
+  _base = (v) =>
+    EY -
+    _ry * mix(1, _e.up ? 0.6 : 0.1, _cheek) * oval(v, _e.sq) +
+    (_e.up || 0) * _ry * (1 - v * v) * smooth(0.15, 0.4, _o.mc),
+  _shutY = (v) => EY - _ry * 0.24 + (_o.arc * (1 - v * v) - 0.45 * _o.arc) * _ry * 0.72 + _slant(v) * 0.4,
+  _lo = (v) => mix(_shutY(v), _base(v), _z),
+  _up = (v) => Math.max(_lo(v), mix(_shutY(v), Math.min(_lidY(v), EY + _ry * oval(v, _e.sq)), _z)),
+  _lx = (u) => mix(-1.04, _out, u),
+  _ly = (v) => (v <= 0.9 ? _up(clamp(v, -1, 0.9)) : _up(0.9) + (v - 0.9) * _rx * mix(0.25, 0.62, _z)),
+  _lidFx = (u) => _s * (_cx + X(u) * _wx * 1.05),
+  _lidFy = (u) => _up(X(u) * 0.9) + 0.0035,
+  _lidFw = (u) => 0.009 * Math.sin(Math.PI * mix(0.05, 0.95, u)) * (0.4 + 0.6 * _z),
+  _whiteFx = (u) => _s * (_cx + _ox + X(u) * _wx),
+  _whiteTop = (u) => _up(X(u)) - 0.0004,
+  _whiteBot = (u) => mix(_shutY(X(u)), EY + (_base(X(u)) - EY) * 0.93, _z),
+  _eyeFx = (u) => _s * (_cx + clamp(_gx + X(u) * _rx, _ox - _wx, _ox + _wx)),
+  _eyeTop = (u) => {
+    const v = X(u),
+      w = clamp((_gx + v * _rx - _ox) / _wx, -1, 1);
+    return Math.min(_up(w), Math.max(_lo(w), EY + _gy + _ry * 1.02 * oval(v, _e.sq)));
+  },
+  _eyeBot = (u) => {
+    const v = X(u),
+      w = clamp((_gx + v * _rx - _ox) / _wx, -1, 1);
+    return Math.min(
+      _up(w),
+      Math.max(_lo(w) - 0.0006, EY + _gy - _ry * mix(1.02, _e.up ? 0.6 : 0.1, _cheek) * oval(v, _e.sq)),
+    );
+  },
+  _lashFx = (u) => _s * (_cx + _ox + _lx(u) * _wx),
+  _lashFy = (u) => _ly(_lx(u)) + _tk * 0.3,
+  _lashFw = (u) => _tk * smooth(0, 0.3, u) * (0.55 + 0.45 * smooth(0.2, 0.62, u)) * (1 - smooth(0.74, 1, u) * 0.97),
+  _lashLift = (u, r) => (1 - r) * 0.0008,
+  _creaseFx = (u) => _s * (_cx + _ox + mix(-0.55, 1.0, u) * _wx),
+  _creaseFy = (u) => _up(mix(-0.5, 0.8, u)) + 0.0075 + 0.001 * Math.sin(Math.PI * u),
+  _creaseFw = (u) =>
+    Math.sin(Math.PI * u) * (_e.hood ? 0.0021 * _z : 0.0013 * smooth(0.72, 0.5, _k) * smooth(0.08, 0.3, _k)),
+  _browFx = (u) => _s * (_cx + 0.0025 + X(u) * _bw),
+  _browFy = (u) => _byy + _ang * X(u) * _bw + _bend * (1 - X(u) ** 2) - 0.002 * smooth(0.55, 1, u),
+  _browFw = (u) =>
+    0.0092 * _b.t * _browSize * mix(1, _b.taper * 0.4, smooth(0.3, 1, u)) * (0.62 + 0.38 * smooth(0, 0.16, u));
+
+const _corner = (v) => _o.mc * 0.0088 * Math.pow(Math.abs(v), 1.8) * (1 + _o.skew * 0.8 * v) - _o.mc * 0.0035,
+  _mEase = (v) =>
+    _o.teeth > 1.5
+      ? Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 7)), 0.5)
+      : mix(Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 1.9)), 0.8), Math.sqrt(Math.max(0, 1 - v * v)), _round),
+  _upper = (v) => _y0 + _corner(v) + _open * _mEase(v) * (0.0085 * _round + 0.002),
+  _lower = (v) => _y0 + _corner(v) - _open * _mEase(v) * (_o.teeth > 1.5 ? 0.02 : mix(0.0225, 0.0165, _round)),
+  _lipupFx = (u) => _mcx + V(u, 0.03) * _mw,
+  _lipupTop = (u) => {
+    const v = V(u, 0.03);
+    return _upper(v) + 0.0046 * _full * cupid(v) * Math.pow(Math.max(0, 1 - Math.abs(v) ** 1.6), 0.8);
+  },
+  _lipupBot = (u) => _upper(V(u, 0.03)) - 0.0004,
+  _lipFx = (u) => _mcx + V(u, 0.04) * _mw,
+  _lipTop = (u) => _lower(V(u, 0.04)) + 0.001 * _vis,
+  _lipBot = (u) =>
+    _lower(V(u, 0.04)) -
+    Math.max(_vis, _full ? 0.94 : 0) *
+      (0.0042 * _m.lip + 0.0008 + 0.0036 * _full) *
+      Math.pow(Math.sin(Math.PI * mix(0.04, 0.96, u)), 0.7) *
+      (1 - 0.5 * (_o.teeth > 1.5)),
+  _holeFx = (u) => _mcx + X(u) * _mw,
+  _holeTop = (u) => _upper(X(u)),
+  _holeBot = (u) => (_vis ? _lower(X(u)) : _upper(X(u))),
+  _tongueFx = (u) => _mcx + V(u, 0.17) * _mw,
+  _tongueTop = (u) => {
+    const v = V(u, 0.17);
+    return _o.tg ? mix(_lower(v), _upper(v), 0.42 * Math.sin(Math.PI * u) ** 0.6 * _o.tg) : _lower(v);
+  },
+  _tongueBot = (u) => _lower(V(u, 0.17)) + 0.0002,
+  _teethFx = (u) => _mcx + V(u, 0.045) * _mw,
+  _teethTop = (u) => _upper(V(u, 0.045)) - 0.0004 * _vis,
+  _teethBot = (u) => mix(_upper(V(u, 0.045)), _lower(V(u, 0.045)), _th * _vis * 0.97),
+  _gapFx = (u) => _mcx + V(u, 0.1) * _mw,
+  _gapFy = (u) => mix(_upper(V(u, 0.1)), _lower(V(u, 0.1)), 0.52),
+  _gapFw = () => (_o.teeth > 1.5 ? 0.0014 * _vis : 0),
+  _lineFx = (u) => _mcx + X(mix(-0.04, 1.04, u)) * _mw,
+  _lineFy = (u) => _upper(X(mix(-0.04, 1.04, u))) + 0.0003,
+  _lineFw = (u) => mix(0.0054, 0.0028, _vis) * (0.3 + 0.7 * Math.pow(Math.sin(Math.PI * mix(0.04, 0.96, u)), 0.7)),
+  _foldFx = (u) => _s * (mix(0.0185, _x1, smooth(0, 0.85, u)) + 0.002 * Math.sin(Math.PI * u)),
+  _foldFy = (u) => mix(1.4245, _y1, u),
+  _foldFw = (u) => 0.0026 * _ck * Math.sin(Math.PI * mix(0.12, 0.97, u)),
+  _crowFx = (u) => _s * ((_f.gap ?? 1) * EX + 0.0255 + 0.0085 * u),
+  _crowFy = (u) => EY - 0.002 + _cdy + _ca * 0.0085 * u,
+  _crowFw = (u) => 0.0018 * _ck * clamp(_o.low * 3) * Math.sin(Math.PI * mix(0.15, 0.97, u)),
+  _dimpleFx = (u) => _mcx + _mw * 1.05 + 0.0028 * Math.sin(Math.PI * u),
+  _dimpleFy = (u) => _upper(1) + mix(0.0062, -0.0042, u),
+  _dimpleFw = (u) => 0.0024 * Math.sin(Math.PI * u) * _deep,
+  _underFx = (u) => _mcx + mix(-0.0075, 0.0075, u),
+  _underFy = (u) => _lower(0) - 0.0105 - 0.0008 * Math.sin(Math.PI * u) + 0.002 * _vis,
+  _underFw = (u) => 0.0021 * Math.sin(Math.PI * u) * (1 - 0.8 * _vis);
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 /** a colour between two, k 0..1, as '#rrggbb' */
 export const blendHex = (a, b, k) =>
@@ -495,38 +632,50 @@ export class Face {
     const m = MOODS[name] || MOODS.neutral,
       r = this.rest,
       own = !name || name === 'neutral' || !MOODS[name];
-    for (const k of KEYS) this.now[k] = own ? r[k] : mix(r[k], m[k] ?? REST[k], amount);
-    this.redraw();
+    for (let i = 0; i < KEYS.length; i++) {
+      const k = KEYS[i];
+      this.now[k] = own ? r[k] : mix(r[k], m[k] ?? REST[k], amount);
+    }
+    this.mask |= D_BLUSH | D_EYES | D_MOUTH;
+    this.dirty = true;
   }
   /** a mix of several at once: { happy: .6, wow: .4 } */
   blend(o) {
-    for (const k of KEYS) {
-      const r = this.rest[k];
+    for (let i = 0; i < KEYS.length; i++) {
+      const k = KEYS[i],
+        r = this.rest[k];
       let v = r;
       for (const n in o) if (n !== 'neutral') v += ((MOODS[n]?.[k] ?? REST[k]) - r) * o[n];
       this.now[k] = v;
     }
-    this.redraw();
+    this.mask |= D_BLUSH | D_EYES | D_MOUTH;
+    this.dirty = true;
   }
   look(x, y) {
+    x = clamp(x, -1, 1);
+    y = clamp(y, -1, 1);
     if (Math.abs(x - this.gx) + Math.abs(y - this.gy) < 0.004) return;
-    this.gx = clamp(x, -1, 1);
-    this.gy = clamp(y, -1, 1);
-    this.redraw();
+    this.gx = x;
+    this.gy = y;
+    this.mask |= D_GAZE;
+    this.dirty = true;
   }
   blink(k) {
     k = clamp(k);
     if (k === this.shut) return;
     this.shut = k;
-    this.redraw();
+    this.mask |= D_EYES;
+    this.dirty = true;
   }
   talk(k) {
     k = clamp(k);
     if (Math.abs(k - this.say) < 0.004) return;
     this.say = k;
-    this.redraw();
+    this.mask |= D_MOUTH;
+    this.dirty = true;
   }
   redraw() {
+    this.mask = D_ALL;
     this.dirty = true;
   }
   /** has anything moved far enough to be seen since it was last drawn? rough: how far that is. From some metres away it may be more */
@@ -630,6 +779,18 @@ export class Face {
           i += 6;
         }
     }
+    this.blushEnd = this.by.blush.at + this.by.blush.n * this.by.blush.m;
+    this.eyesStart = (this.by.lidl || this.by.whitel).at;
+    this.eyesEnd = this.by.browr.at + this.by.browr.n * this.by.browr.m;
+    this.mouthStart = (this.by.lipup || this.by.lip).at;
+    this.mouthEnd = this.by.under.at + this.by.under.n * this.by.under.m;
+    this.eyeL = this.by.eyel;
+    this.eyeR = this.by.eyer;
+    this.uploadRanges = new Int32Array(8);
+    this.uploadCount = 0;
+    this.lastRed = NaN;
+    this.lastLow = NaN;
+    this.mask = D_ALL;
     this.fresh = true;
   }
   /** put one point of a strip on the skin */
@@ -720,297 +881,212 @@ export class Face {
   update() {
     if (!this.dirty || !this.moved()) return false;
     this.dirty = false;
+    const mask = this.mask;
+    this.mask = 0;
     const f = this.f,
       o = this.now,
-      X = (u) => mix(-1, 1, u);
+      init = !!(mask & D_STATIC);
+    _f = f;
+    _o = o;
+    let blushDone = false;
     // ---- blush: one soft band over the nose and both cheeks, highest on the nose. Its rim fades into the skin (see layout)
-    const red = clamp(o.red * (f.blush ?? 1), 0, 1.3),
-      reach = 0.087,
-      mid = (v) => 1.4395 - 0.0085 * smooth(0.05, 0.75, Math.abs(v)) + 0.004 * o.low,
-      fat = (v) =>
-        red * (0.0095 + 0.0075 * smooth(0.12, 0.6, Math.abs(v))) * Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 3.2));
-    this.area(
-      'blush',
-      (u) => (0.5 * X(u) + 0.5 * X(u) ** 3) * reach,
-      (u, x) => mid(x / reach) + fat(x / reach),
-      (u, x) => mid(x / reach) - fat(x / reach),
-    );
-    // the ball of the nose: a small pink dot with a touch of light, nothing more
-    const [nw, nh, ny] = TIPS[f.nose] || TIPS.button;
-    this.blob('nose', 0, ny, nw, nh);
-    this.stroke(
-      'noselit',
-      (u) => mix(0.05, 0.66, u) * nw,
-      (u) => ny + nh * 0.6 - 0.0016 * u * u,
-      (u) => 0.0024 * Math.sin(Math.PI * u),
-    );
-    // a ring through the middle of the nose, hanging just under the tip
-    if (f.ring)
+    if (mask & (D_STATIC | D_BLUSH)) {
+      const red = clamp(o.red * (f.blush ?? 1), 0, 1.3);
+      if (init || red !== this.lastRed || o.low !== this.lastLow) {
+        this.lastRed = red;
+        this.lastLow = o.low;
+        _red = red;
+        this.area('blush', _blushFx, _blushTop, _blushBot);
+        blushDone = true;
+      }
+    }
+    // ---- static facial features: built once at init/restyle, never touched on blink/gaze/talk/mood
+    if (init) {
+      const [nw, nh, ny] = TIPS[f.nose] || TIPS.button;
+      this.blob('nose', 0, ny, nw, nh);
       this.stroke(
-        'ring',
-        (u) => -Math.cos(Math.PI * u) * 0.0046,
-        (u) => ny - nh * 0.78 - Math.sin(Math.PI * u) * 0.0058,
-        () => 0.0021,
+        'noselit',
+        (u) => mix(0.05, 0.66, u) * nw,
+        (u) => ny + nh * 0.6 - 0.0016 * u * u,
+        (u) => 0.0024 * Math.sin(Math.PI * u),
       );
-    for (const [q, s] of [
-      ['l', 1],
-      ['r', -1],
-    ]) {
-      const e = this.e,
-        size = f.eyeSize ?? 1,
-        rx = RX * e.w * size,
-        ry = RY * e.h * size,
-        cx = EX * (f.gap ?? 1),
-        k = clamp(o.open * (f.lid ?? 1) * (1 + (s > 0 ? 0.13 : -0.16) * o.one) * (1 - this.shut), 0, 1.3),
-        z = smooth(0.02, 0.26, k),
-        cheek = clamp(o.low * (1 + (s > 0 ? -0.3 : 0.4) * o.one), -0.2, 0.8),
-        // the whole eye: a little wider than the dark, more on the outside and below
-        wx = rx * (1.12 + 0.3 * e.white),
-        ox = 0.06 * rx,
-        oval = (v, n) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), n)), 1 / n),
-        slant = (v) => (e.slant - o.tilt * 0.62 * (v > 0 ? 1 : 0.95)) * v * rx,
-        lidY = (v) => EY + ry * (2 * k - 1) - 0.0035 * v * v + slant(v),
-        base = (v) =>
-          EY -
-          ry * mix(1, e.up ? 0.6 : 0.1, cheek) * oval(v, e.sq) +
-          (e.up || 0) * ry * (1 - v * v) * smooth(0.15, 0.4, o.mc),
-        shutY = (v) => EY - ry * 0.24 + (o.arc * (1 - v * v) - 0.45 * o.arc) * ry * 0.72 + slant(v) * 0.4,
-        lo = (v) => mix(shutY(v), base(v), z),
-        up = (v) => Math.max(lo(v), mix(shutY(v), Math.min(lidY(v), EY + ry * oval(v, e.sq)), z));
-      if (f.freckles)
-        for (let i = 0; i < 6; i++) {
-          const [a, b] = [
-            [0.03, 1.437],
-            [0.04, 1.431],
-            [0.05, 1.438],
-            [0.035, 1.425],
-            [0.046, 1.424],
-            [0.057, 1.43],
-          ][i];
-          this.blob('freck' + i + q, s * a, b, 0.0013, 0.0012);
-        }
-      if (f.shadow)
+      if (f.ring)
         this.stroke(
-          'lid' + q,
-          (u) => s * (cx + X(u) * wx * 1.05),
-          (u) => up(X(u) * 0.9) + 0.0035,
-          (u) => 0.009 * Math.sin(Math.PI * mix(0.05, 0.95, u)) * (0.4 + 0.6 * z),
+          'ring',
+          (u) => -Math.cos(Math.PI * u) * 0.0046,
+          (u) => ny - nh * 0.78 - Math.sin(Math.PI * u) * 0.0058,
+          () => 0.0021,
         );
-      this.area(
-        'white' + q,
-        (u) => s * (cx + ox + X(u) * wx),
-        (u) => up(X(u)) - 0.0004,
-        (u) => mix(shutY(X(u)), EY + (base(X(u)) - EY) * 0.93, z),
-      );
-      // the dark: slides inside the white when they look aside
-      const gx = this.gx * s * rx * 0.34 - rx * 0.1,
-        gy = this.gy * ry * 0.12;
-      this.area(
-        'eye' + q,
-        (u) => s * (cx + clamp(gx + X(u) * rx, ox - wx, ox + wx)),
-        (u) => {
-          const v = X(u),
-            w = clamp((gx + v * rx - ox) / wx, -1, 1);
-          return Math.min(up(w), Math.max(lo(w), EY + gy + ry * 1.02 * oval(v, e.sq)));
-        },
-        (u) => {
-          const v = X(u),
-            w = clamp((gx + v * rx - ox) / wx, -1, 1);
-          return Math.min(
-            up(w),
-            Math.max(lo(w) - 0.0006, EY + gy - ry * mix(1.02, e.up ? 0.6 : 0.1, cheek) * oval(v, e.sq)),
-          );
-        },
-      );
-      // the lid: heavy, thickest past the middle, ending in a flick
-      const tk = 0.0098 * e.lid * (f.lashes ?? 1),
-        out = 1.02 + 0.42 * e.wing * (f.wing ?? 1),
-        lx = (u) => mix(-1.04, out, u),
-        ly = (v) => (v <= 0.9 ? up(clamp(v, -1, 0.9)) : up(0.9) + (v - 0.9) * rx * mix(0.25, 0.62, z)),
-        // over the top of a fully open oval the line follows the oval's shoulder
-        crown = (v) => ly(v) + tk * 0.3;
-      this.stroke(
-        'lash' + q,
-        (u) => s * (cx + ox + lx(u) * wx),
-        (u) => crown(lx(u)),
-        (u) => tk * smooth(0, 0.3, u) * (0.55 + 0.45 * smooth(0.2, 0.62, u)) * (1 - smooth(0.74, 1, u) * 0.97),
-        (u, r) => (1 - r) * 0.0008,
-      );
-      // one short fold above the lid, only when it hangs
-      this.stroke(
-        'crease' + q,
-        (u) => s * (cx + ox + mix(-0.55, 1.0, u) * wx),
-        (u) => up(mix(-0.5, 0.8, u)) + 0.0075 + 0.001 * Math.sin(Math.PI * u),
-        (u) => Math.sin(Math.PI * u) * (e.hood ? 0.0021 * z : 0.0013 * smooth(0.72, 0.5, k) * smooth(0.08, 0.3, k)),
-      );
-      // brows
-      const b = this.b,
-        ang = b.tilt - o.ba * 0.52 + (s > 0 ? 0.16 : -0.05) * o.one,
-        lift = o.by * 0.0078 + (s > 0 ? 0.0066 : -0.003) * o.one - this.shut * 0.001,
-        bw = 0.0195 * b.w,
-        bend = (b.bend + o.bc) * 0.0055,
-        byy = EY + RY + 0.0155 + lift + (f.browY ?? 0) * 0.006;
-      this.stroke(
-        'brow' + q,
-        (u) => s * (cx + 0.0025 + X(u) * bw),
-        (u) => byy + ang * X(u) * bw + bend * (1 - X(u) ** 2) - 0.002 * smooth(0.55, 1, u),
-        (u) =>
-          0.0092 *
-          b.t *
-          (f.browSize ?? 1) *
-          mix(1, b.taper * 0.4, smooth(0.3, 1, u)) *
-          (0.62 + 0.38 * smooth(0, 0.16, u)),
-      );
-    }
-    this.mouth(o);
-    (f.moles || []).forEach(([x, y, r = 0.0016], i) => this.blob('mole' + i, x, y, r, r));
-    if (f.plaster) {
-      // stuck on their right cheekbone, a bit crooked
-      const px = -0.0625,
-        py = 1.4215,
-        co = Math.cos(-0.32),
-        si = Math.sin(-0.32),
-        rect = (id, w, h, r, dx = 0, dy = 0) => {
-          const q = this.by[id];
-          for (let c = 0; c < q.n; c++) {
-            const a = X(c / (q.n - 1)),
-              e = Math.max(0, Math.abs(a) * w - (w - r)) / r,
-              hh = h - r + r * Math.sqrt(Math.max(0, 1 - e * e));
-            for (let i = 0; i < q.m; i++) {
-              const x = a * w + dx,
-                y = (1 - (2 * i) / (q.m - 1)) * hh + dy;
-              this.put(q, c, i, px + x * co - y * si, py + x * si + y * co);
+      if (f.freckles)
+        for (let si = 0; si < 2; si++) {
+          const q = SIDES[si][0],
+            s = SIDES[si][1];
+          for (let i = 0; i < 6; i++) this.blob('freck' + i + q, s * FRECKLES[i][0], FRECKLES[i][1], 0.0013, 0.0012);
+        }
+      if (f.moles) for (let i = 0; i < f.moles.length; i++) {
+        const ml = f.moles[i],
+          r = ml[2] ?? 0.0016;
+        this.blob('mole' + i, ml[0], ml[1], r, r);
+      }
+      if (f.plaster) {
+        const px = -0.0625,
+          py = 1.4215,
+          co = Math.cos(-0.32),
+          si = Math.sin(-0.32),
+          rect = (id, w, h, r, dx = 0, dy = 0) => {
+            const q = this.by[id];
+            for (let c = 0; c < q.n; c++) {
+              const a = X(c / (q.n - 1)),
+                e = Math.max(0, Math.abs(a) * w - (w - r)) / r,
+                hh = h - r + r * Math.sqrt(Math.max(0, 1 - e * e));
+              for (let i = 0; i < q.m; i++) {
+                const x = a * w + dx,
+                  y = (1 - (2 * i) / (q.m - 1)) * hh + dy;
+                this.put(q, c, i, px + x * co - y * si, py + x * si + y * co);
+              }
             }
-          }
-        };
-      rect('plasterdark', 0.0193, 0.0077, 0.0055, 0.0004, -0.0011);
-      rect('plaster', 0.0188, 0.0075, 0.0055);
-      rect('pad', 0.0062, 0.0073, 0.0004);
-      rect('holes', 0.0001, 0.0001, 0.0001);
+          };
+        rect('plasterdark', 0.0193, 0.0077, 0.0055, 0.0004, -0.0011);
+        rect('plaster', 0.0188, 0.0075, 0.0055);
+        rect('pad', 0.0062, 0.0073, 0.0004);
+        rect('holes', 0.0001, 0.0001, 0.0001);
+      }
     }
-    return true;
+    const fullEyes = !!(mask & (D_STATIC | D_EYES)),
+      gazeOnly = !fullEyes && !!(mask & D_GAZE);
+    if (fullEyes || gazeOnly) {
+      const e = this.e,
+        b = this.b,
+        size = f.eyeSize ?? 1;
+      _e = e;
+      _b = b;
+      _rx = RX * e.w * size;
+      _ry = RY * e.h * size;
+      _cx = EX * (f.gap ?? 1);
+      _wx = _rx * (1.12 + 0.3 * e.white);
+      _ox = 0.06 * _rx;
+      _tk = 0.0098 * e.lid * (f.lashes ?? 1);
+      _out = 1.02 + 0.42 * e.wing * (f.wing ?? 1);
+      _bw = 0.0195 * b.w;
+      _bend = (b.bend + o.bc) * 0.0055;
+      _browSize = f.browSize ?? 1;
+      _gy = this.gy * _ry * 0.12;
+      for (let si = 0; si < 2; si++) {
+        const q = SIDES[si][0],
+          s = SIDES[si][1];
+        _s = s;
+        _k = clamp(o.open * (f.lid ?? 1) * (1 + (s > 0 ? 0.13 : -0.16) * o.one) * (1 - this.shut), 0, 1.3);
+        _z = smooth(0.02, 0.26, _k);
+        _cheek = clamp(o.low * (1 + (s > 0 ? -0.3 : 0.4) * o.one), -0.2, 0.8);
+        _gx = this.gx * s * _rx * 0.34 - _rx * 0.1;
+        if (fullEyes) {
+          if (f.shadow) this.stroke('lid' + q, _lidFx, _lidFy, _lidFw);
+          this.area('white' + q, _whiteFx, _whiteTop, _whiteBot);
+        }
+        this.area('eye' + q, _eyeFx, _eyeTop, _eyeBot);
+        if (fullEyes) {
+          this.stroke('lash' + q, _lashFx, _lashFy, _lashFw, _lashLift);
+          this.stroke('crease' + q, _creaseFx, _creaseFy, _creaseFw);
+          _ang = b.tilt - o.ba * 0.52 + (s > 0 ? 0.16 : -0.05) * o.one;
+          _byy =
+            EY +
+            RY +
+            0.0155 +
+            (o.by * 0.0078 + (s > 0 ? 0.0066 : -0.003) * o.one - this.shut * 0.001) +
+            (f.browY ?? 0) * 0.006;
+          this.stroke('brow' + q, _browFx, _browFy, _browFw);
+        }
+      }
+    }
+    const mouthDone = !!(mask & (D_STATIC | D_MOUTH));
+    if (mouthDone) this.mouth(o);
+    // Record minimal GPU upload ranges (in float elements)
+    const ur = this.uploadRanges;
+    let uc = 0;
+    if (init) {
+      ur[0] = 0;
+      ur[1] = this.count * 3;
+      uc = 1;
+    } else {
+      if (blushDone) {
+        ur[uc * 2] = 0;
+        ur[uc * 2 + 1] = this.blushEnd * 3;
+        uc++;
+      }
+      if (fullEyes && mouthDone) {
+        ur[uc * 2] = this.eyesStart * 3;
+        ur[uc * 2 + 1] = (this.mouthEnd - this.eyesStart) * 3;
+        uc++;
+      } else if (fullEyes) {
+        ur[uc * 2] = this.eyesStart * 3;
+        ur[uc * 2 + 1] = (this.eyesEnd - this.eyesStart) * 3;
+        uc++;
+      } else if (gazeOnly) {
+        ur[uc * 2] = this.eyeL.at * 3;
+        ur[uc * 2 + 1] = this.eyeL.n * this.eyeL.m * 3;
+        uc++;
+        ur[uc * 2] = this.eyeR.at * 3;
+        ur[uc * 2 + 1] = this.eyeR.n * this.eyeR.m * 3;
+        uc++;
+        if (mouthDone) {
+          ur[uc * 2] = this.mouthStart * 3;
+          ur[uc * 2 + 1] = (this.mouthEnd - this.mouthStart) * 3;
+          uc++;
+        }
+      } else if (mouthDone) {
+        ur[uc * 2] = this.mouthStart * 3;
+        ur[uc * 2 + 1] = (this.mouthEnd - this.mouthStart) * 3;
+        uc++;
+      }
+    }
+    this.uploadCount = uc;
+    return uc > 0;
   }
   mouth(o) {
     const m = this.m,
       f = this.f,
-      say = this.say,
-      w = 0.0205 * m.w * (f.mouthW ?? 1) * o.mw * (1 - 0.32 * o.mr) * (1 - 0.14 * say),
-      open = o.mo + say * 0.6 * (1 - 0.5 * o.mo),
-      X = (u) => mix(-1, 1, u),
-      side = (v) => 1 + o.skew * 0.8 * v, // + : the corner on their left climbs
-      cx = o.mx * 0.011,
-      x = (u) => cx + X(u) * w,
-      vis = smooth(0.02, 0.12, open),
-      // the smile line: flat in the middle, corners hooked up
-      corner = (v) => o.mc * 0.0088 * Math.pow(Math.abs(v), 1.8) * side(v) - o.mc * 0.0035,
-      round = clamp(o.mr),
-      // a wedge: deepest a little off centre, straight sides running to sharp corners
-      wedge = (v) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 1.9)), 0.8),
-      ball = (v) => Math.sqrt(Math.max(0, 1 - v * v)),
-      box = (v) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 7)), 0.5),
-      ease = (v) => (o.teeth > 1.5 ? box(v) : mix(wedge(v), ball(v), round)),
-      y0 = MY + (f.mouthY || 0) * 0.005 + o.my * 0.004 + 0.0045 * vis,
-      upper = (v) => y0 + corner(v) + open * ease(v) * (0.0085 * round + 0.002),
-      lower = (v) => y0 + corner(v) - open * ease(v) * (o.teeth > 1.5 ? 0.02 : mix(0.0225, 0.0165, round)),
-      V = (u, a) => X(mix(a, 1 - a, u));
-    const full = f.lips || 0,
-      cupid = (v) => 1 - 0.3 * Math.exp((-v * v) / 0.012) + 0.12 * Math.exp(-((Math.abs(v) - 0.24) ** 2) / 0.02);
-    this.area(
-      'lipup',
-      (u) => cx + V(u, 0.03) * w,
-      (u) => {
-        const v = V(u, 0.03);
-        return upper(v) + 0.0046 * full * cupid(v) * Math.pow(Math.max(0, 1 - Math.abs(v) ** 1.6), 0.8);
-      },
-      (u) => upper(V(u, 0.03)) - 0.0004,
-    );
+      say = this.say;
+    _o = o;
+    _f = f;
+    _m = m;
+    _mw = 0.0205 * m.w * (f.mouthW ?? 1) * o.mw * (1 - 0.32 * o.mr) * (1 - 0.14 * say);
+    _open = o.mo + say * 0.6 * (1 - 0.5 * o.mo);
+    _mcx = o.mx * 0.011;
+    _vis = smooth(0.02, 0.12, _open);
+    _round = clamp(o.mr);
+    _y0 = MY + (f.mouthY || 0) * 0.005 + o.my * 0.004 + 0.0045 * _vis;
+    _full = f.lips || 0;
+    this.area('lipup', _lipupFx, _lipupTop, _lipupBot);
     // the red under edge of an open mouth, or a soft lower lip when shut
-    this.area(
-      'lip',
-      (u) => cx + V(u, 0.04) * w,
-      (u) => lower(V(u, 0.04)) + 0.001 * vis,
-      (u) =>
-        lower(V(u, 0.04)) -
-        Math.max(vis, full ? 0.94 : 0) *
-          (0.0042 * m.lip + 0.0008 + 0.0036 * full) *
-          Math.pow(Math.sin(Math.PI * mix(0.04, 0.96, u)), 0.7) *
-          (1 - 0.5 * (o.teeth > 1.5)),
-    );
-    this.area(
-      'hole',
-      x,
-      (u) => upper(X(u)),
-      (u) => (vis ? lower(X(u)) : upper(X(u))),
-    );
-    this.area(
-      'tongue',
-      (u) => cx + V(u, 0.17) * w,
-      (u) => {
-        const v = V(u, 0.17);
-        return o.tg ? mix(lower(v), upper(v), 0.42 * Math.sin(Math.PI * u) ** 0.6 * o.tg) : lower(v);
-      },
-      (u) => lower(V(u, 0.17)) + 0.0002,
-    );
-    const th = clamp(o.teeth + say * 0.3 * (o.teeth < 0.5));
-    this.area(
-      'teeth',
-      (u) => cx + V(u, 0.045) * w,
-      (u) => upper(V(u, 0.045)) - 0.0004 * vis,
-      (u) => mix(upper(V(u, 0.045)), lower(V(u, 0.045)), th * vis * 0.97),
-    );
-    this.stroke(
-      'gap',
-      (u) => cx + V(u, 0.1) * w,
-      (u) => mix(upper(V(u, 0.1)), lower(V(u, 0.1)), 0.52),
-      () => (o.teeth > 1.5 ? 0.0014 * vis : 0),
-    );
+    this.area('lip', _lipFx, _lipTop, _lipBot);
+    this.area('hole', _holeFx, _holeTop, _holeBot);
+    this.area('tongue', _tongueFx, _tongueTop, _tongueBot);
+    _th = clamp(o.teeth + say * 0.3 * (o.teeth < 0.5));
+    this.area('teeth', _teethFx, _teethTop, _teethBot);
+    this.stroke('gap', _gapFx, _gapFy, _gapFw);
     // the line of the mouth, running a little past the corners
-    this.stroke(
-      'line',
-      (u) => cx + X(mix(-0.04, 1.04, u)) * w,
-      (u) => upper(X(mix(-0.04, 1.04, u))) + 0.0003,
-      (u) => mix(0.0054, 0.0028, vis) * (0.3 + 0.7 * Math.pow(Math.sin(Math.PI * mix(0.04, 0.96, u)), 0.7)),
-    );
+    this.stroke('line', _lineFx, _lineFy, _lineFw);
     // smile lines from the nose past the corners of the mouth, and two short ones by each eye
-    if (f.creases)
-      for (const [q, s] of [
-        ['l', 1],
-        ['r', -1],
-      ]) {
-        const k = f.creases * mix(0.55, 1, smooth(0.3, 0.9, o.mc)),
-          x1 = Math.max(0.035, w + 0.0055),
-          y1 = y0 + o.mc * 0.006 - 0.004;
-        this.stroke(
-          'fold' + q,
-          (u) => s * (mix(0.0185, x1, smooth(0, 0.85, u)) + 0.002 * Math.sin(Math.PI * u)),
-          (u) => mix(1.4245, y1, u),
-          (u) => 0.0026 * k * Math.sin(Math.PI * mix(0.12, 0.97, u)),
-        );
-        for (const [id, dy, a] of [
-          ['crow', 0.002, 0.35],
-          ['crowb', -0.0075, -0.25],
-        ])
-          this.stroke(
-            id + q,
-            (u) => s * ((f.gap ?? 1) * EX + 0.0255 + 0.0085 * u),
-            (u) => EY - 0.002 + dy + a * 0.0085 * u,
-            (u) => 0.0018 * k * clamp(o.low * 3) * Math.sin(Math.PI * mix(0.15, 0.97, u)),
-          );
+    if (f.creases) {
+      _ck = f.creases * mix(0.55, 1, smooth(0.3, 0.9, o.mc));
+      _x1 = Math.max(0.035, _mw + 0.0055);
+      _y1 = _y0 + o.mc * 0.006 - 0.004;
+      for (let si = 0; si < 2; si++) {
+        const q = SIDES[si][0];
+        _s = SIDES[si][1];
+        this.stroke('fold' + q, _foldFx, _foldFy, _foldFw);
+        for (let ci = 0; ci < 2; ci++) {
+          const cr = CROWS[ci];
+          _cdy = cr[1];
+          _ca = cr[2];
+          this.stroke(cr[0] + q, _crowFx, _crowFy, _crowFw);
+        }
       }
+    }
     // a short hook where the smile folds the cheek
-    const deep = smooth(0.35, 0.7, o.mc) * clamp(0.4 + 0.5 * o.skew) * (1 - vis);
-    this.stroke(
-      'dimple',
-      (u) => cx + w * 1.05 + 0.0028 * Math.sin(Math.PI * u),
-      (u) => upper(1) + mix(0.0062, -0.0042, u),
-      (u) => 0.0024 * Math.sin(Math.PI * u) * deep,
-    );
-    this.stroke(
-      'under',
-      (u) => cx + mix(-0.0075, 0.0075, u),
-      (u) => lower(0) - 0.0105 - 0.0008 * Math.sin(Math.PI * u) + 0.002 * vis,
-      (u) => 0.0021 * Math.sin(Math.PI * u) * (1 - 0.8 * vis),
-    );
+    _deep = smooth(0.35, 0.7, o.mc) * clamp(0.4 + 0.5 * o.skew) * (1 - _vis);
+    this.stroke('dimple', _dimpleFx, _dimpleFy, _dimpleFw);
+    this.stroke('under', _underFx, _underFy, _underFw);
   }
 }
 /** every point of a face follows the head bone */

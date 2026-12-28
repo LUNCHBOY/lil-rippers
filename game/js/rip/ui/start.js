@@ -44,6 +44,7 @@ export default (app) => {
     top = null,
     pal = null, // its creature, cheering
     going = 0,
+    opening,
     next = 'home',
     say = null;
   const me = { who: null, core: 'schnauzer', ripper: null, named: false };
@@ -329,6 +330,8 @@ export default (app) => {
   function keep() {
     if (going) return;
     const S = save();
+    // Decode during the naming celebration. Only the first Ripper gets an opening.
+    if (!S.data.rippers.length) opening = parts()?.music.prepareOpening();
     S.first(me.who.id, me.ripper);
     // somebody new: the tutorial battle, the house, the journal and the way out come again. Starting over keeps the settings, and these are in them
     for (const k of ['lesson', 'battle', 'house', 'journal', 'door']) delete S.data.settings.learned?.[k];
@@ -414,6 +417,10 @@ export default (app) => {
         say = null;
         const f = self.after;
         self.after = null;
+        if (opening) {
+          parts()?.music.playOpening(opening);
+          opening = null;
+        }
         f?.();
       }
     },

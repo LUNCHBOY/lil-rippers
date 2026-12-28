@@ -51,6 +51,8 @@
 .tcard:is(.shut,.soon) .nm{background:#7d73a8;color:#fffaf0}.tcard:is(.shut,.soon).on .nm{background:#e9dcf4;color:var(--ink)}
 .tcard small{visibility:hidden;position:absolute;right:-.5em;top:-.7em;padding:.24em .7em .32em;font:400 1.6em/1.1 var(--show);background:#fff1d6;color:var(--ink);transform:rotate(3deg);clip-path:polygon(2% 0,100% 7%,98% 100%,0 92%);white-space:nowrap}
 .tcard.on small{visibility:visible}
+.tpage .honour{font:400 1.85em/1.2 var(--show);color:#14648a}
+.tcard .halltag{visibility:visible;background:#ffd56b;color:#1e1b45}
 .tcard .tk{position:absolute;right:-2em;top:-2.4em;width:10.5em;animation:ttk 1.6s ease-in-out infinite}.tkt{display:block;width:100%;height:auto;overflow:visible}
 @keyframes ttk{0%,60%,100%{transform:rotate(9deg)}70%{transform:rotate(3deg) scale(1.08)}80%{transform:rotate(13deg) scale(1.08)}90%{transform:rotate(6deg)}}
 .tcard .st{position:absolute;right:-1.5em;top:-3em;width:12em;transform:rotate(12deg)}.ink{display:block;width:100%;height:auto;overflow:visible}
@@ -97,11 +99,45 @@
 .up .legend{display:none}
 .up .tsay{grid-column:1/4;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 1rem}
 .up .tsay .nm{font-size:2rem;line-height:1}.up .tsay p{grid-row:2;margin:.2rem 0 0;font-size:1.05rem;color:#d9ccf5}.up .tsay button{grid-row:1/3;grid-column:2;margin-right:1.5rem}
-.up .tstrip{grid-column:1/4;display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin-bottom:.7rem}
+.up .tstrip{grid-column:1/4;display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem;margin-bottom:.7rem}
 .up .tstrip button{min-height:0;padding:0;aspect-ratio:3/2;border:.2rem solid #fffaf0;overflow:hidden;opacity:.8;transition:transform .2s var(--in)}
 .tstrip button::before,.tstrip button::after{display:none}.tstrip button.on{opacity:1;border-color:var(--butter);transform:translateY(-.3rem) scale(1.08)}
 .up .tbook svg{width:3.8rem;height:4.75rem;margin-top:-1rem}
 
+/* The championship placard, with all the crests in match order */
+.pg.worldfinal{display:grid;place-items:center;background:#141133a8;font-size:min(2.35vh,1.52vw);color:var(--cream)}
+.hbill{width:59em;text-align:center;position:relative;isolation:isolate}
+.hbill header{position:relative;z-index:1;transform:rotate(-2deg);margin-bottom:.45em}
+.hbill header div{font-size:1.08em;letter-spacing:.12em;color:var(--butter)}
+.hbill h1,.hbill h2,.htrack{margin:0}
+.hbill h1{font:400 3.25em/1.12 var(--show);text-shadow:.07em .09em 0 var(--ink)}
+.hbout{background:var(--cream);color:var(--ink);display:flex;align-items:stretch;text-align:left;height:17em;border:.45em solid var(--ink);box-shadow:.45em .52em 0 #100c32a8;overflow:hidden}
+.hart{position:relative;width:35%;background:repeating-conic-gradient(from 5deg at 48% 72%,#ffffff25 0deg 9deg,transparent 9deg 19deg),var(--hue);clip-path:polygon(0 0,100% 0,91% 100%,0 100%)}
+.hface,.hspin,.hart svg.trophy{position:absolute;width:17em;bottom:-.45em;left:-1.2em}
+.hart canvas{width:100%;display:block;filter:drop-shadow(.2em .25em 0 #17143c69)}
+.hspin{width:9.3em;left:10.4em;bottom:-.46em;transform:rotate(10deg)}
+.hart svg.trophy{width:8.8em;bottom:.5em;left:10.2em;transform:rotate(9deg)}
+.champ .hspin{left:-1.2em;width:7.8em}
+.champ h1{color:var(--butter)}
+.hinfo{display:flex;flex-direction:column;justify-content:center;padding-left:.8em;flex:1;min-width:0}
+.hbill h2{font-size:2.46em;line-height:1.16;margin:.12em 0}
+.hkit{color:#b13242;font-size:1.38em}
+.harena{display:flex;flex-direction:column;align-items:center;justify-content:center;width:11.65em;margin-right:.7em;color:#116272}
+.harena canvas{width:100%;height:auto;filter:drop-shadow(0 .26em 0 #27153026)}
+.harena b{font-size:1.25em;margin-top:-.85em}
+.hbill.champ{width:51em}
+.champ .hart{width:42%}
+.htrack{display:flex;list-style:none;padding:1.22em .1em;justify-content:space-between}
+.htrack li{display:grid;place-items:center;background:#ede3df;position:relative;width:3.45em;height:3.45em;border:.2em solid var(--ink);border-radius:50%;box-shadow:0 .24em var(--ink)}
+.htrack li svg{width:86%;height:86%;opacity:.55}
+.htrack .now,.htrack .won{background:#fffaf0;border-color:var(--mint)}
+.htrack .now svg,.htrack .won svg{opacity:1}
+.htrack li.now{border-color:var(--butter);transform:scale(1.18)}
+.htrack b{position:absolute;bottom:-.38em;right:-.33em;border-radius:50%;background:var(--ink);width:1.57em;line-height:1.57em;font-size:1.1em}
+.htrack .won b{background:#0c645e}
+.hbill footer{display:flex;gap:3.4em;justify-content:center;margin:.65em 0 .9em}
+.hbill button{font-size:1.46em;min-height:2.2em;padding:.54em 1.32em}
+.hconfetti{position:absolute;top:-2em;width:.5em;height:1.2em;pointer-events:none}
 /* the journey: the postcard is the whole picture */
 .tarrive{position:fixed;z-index:40;inset:0;overflow:hidden;display:grid;place-items:center;font-size:min(calc(100vw/80),calc(100vh/45));--k:1}
 .tarrive>*{grid-area:1/1}

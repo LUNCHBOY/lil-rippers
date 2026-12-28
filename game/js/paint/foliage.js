@@ -85,7 +85,9 @@ const X = new THREE.Vector3(),
   Y = new THREE.Vector3(),
   Z = new THREE.Vector3(),
   M = new THREE.Matrix4(),
-  Q = new THREE.Quaternion();
+  Q = new THREE.Quaternion(),
+  ICOS = [];
+const icoPos = (d) => (ICOS[d] ||= new THREE.IcosahedronGeometry(1, d).attributes.position);
 /** which way a spot on a clump faces, for the light: half its own lump, half the whole plant */
 const unit = (v) => {
   const l = Math.hypot(...v) || 1;
@@ -124,8 +126,7 @@ class Bed {
   }
   /** a solid lump, a little uneven. mid: the heart of the whole plant. Its light follows the plant more than the lump */
   lump(c, rad, color, r, mid = c, far = false) {
-    const g = new THREE.IcosahedronGeometry(1, far ? 1 : 2),
-      p = g.attributes.position,
+    const p = icoPos(far ? 1 : 2),
       s = r() * 9;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
@@ -137,7 +138,6 @@ class Bed {
       this.N.push(...lean([x / rad[0], y / rad[1], z / rad[2]], q, mid));
       this.C.push(...color, 0.5 + 0.5 * y);
     }
-    g.dispose();
   }
   /** a tapering limb */
   limb(a, b, ra, rb, color) {

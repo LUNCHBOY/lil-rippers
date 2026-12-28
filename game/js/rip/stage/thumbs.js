@@ -57,6 +57,8 @@ export class Thumbs {
     const of = (v) => this.all.find((q) => q.verb === v)?.node;
     this.root = el('div.thumbs', { 'aria-hidden': 'true' }, this.stick, el('div.up', {}, of('shout'), this.heat?.root, of('special'), of('main')), of('guard')); // prettier-ignore
     this.stale = true;
+    this.bx = this.by = this.nx = this.ny = NaN;
+    this.gdx = this.gdy = '';
     this.resize = () => (this.stale = true);
     addEventListener('resize', this.resize);
   }
@@ -121,14 +123,29 @@ export class Thumbs {
     const f = hands.thumb;
     if (!this.home) return;
     if (!f) {
-      if (this.held) (this.held = false), (this.base.style.transform = this.nub.style.transform = ''), this.stick.classList.remove('down'); // prettier-ignore
+      if (this.held) {
+        this.held = false;
+        this.bx = this.by = this.nx = this.ny = NaN;
+        this.base.style.transform = this.nub.style.transform = '';
+        this.stick.classList.remove('down');
+      }
       return;
     }
     if (!this.held) (this.held = true), this.stick.classList.add('down');
     const x = f.x - this.home.x,
-      y = f.y - this.home.y;
-    this.base.style.transform = `translate(${x}px,${y}px)`;
-    this.nub.style.transform = `translate(${x + f.dx}px,${y - f.dy}px)`;
+      y = f.y - this.home.y,
+      nx = x + f.dx,
+      ny = y - f.dy;
+    if (x !== this.bx || y !== this.by) {
+      this.bx = x;
+      this.by = y;
+      this.base.style.transform = `translate(${x}px,${y}px)`;
+    }
+    if (nx !== this.nx || ny !== this.ny) {
+      this.nx = nx;
+      this.ny = ny;
+      this.nub.style.transform = `translate(${nx}px,${ny}px)`;
+    }
   }
   /** the lesson points at one of them, '' none. x, y: which way to push, on the glass */
   glow(verb, x = 0, y = 0) {
@@ -138,8 +155,10 @@ export class Thumbs {
       this.stick.classList.toggle('glow', verb === 'lean');
     }
     if (verb !== 'lean') return;
-    this.stick.style.setProperty('--dx', (x * 38).toFixed(0) + 'px');
-    this.stick.style.setProperty('--dy', (y * 38).toFixed(0) + 'px');
+    const dx = (x * 38).toFixed(0) + 'px',
+      dy = (y * 38).toFixed(0) + 'px';
+    if (dx !== this.gdx) this.stick.style.setProperty('--dx', (this.gdx = dx));
+    if (dy !== this.gdy) this.stick.style.setProperty('--dy', (this.gdy = dy));
   }
   dispose() {
     removeEventListener('resize', this.resize);

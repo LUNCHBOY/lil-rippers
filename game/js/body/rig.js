@@ -98,8 +98,14 @@ export function share(o, [x, y, z, w], h, was) {
   }
   let c = w < 0 ? -1 : 1;
   if (was) {
-    if (was.q && c * (x * was.q[0] + y * was.q[1] + z * was.q[2] + w * was.q[3]) < 0 && c * w < 0.57) c = -c;
-    was.q = [x * c, y * c, z * c, w * c];
+    const q = was.q;
+    if (q) {
+      if (c * (x * q[0] + y * q[1] + z * q[2] + w * q[3]) < 0 && c * w < 0.57) c = -c;
+      q[0] = x * c;
+      q[1] = y * c;
+      q[2] = z * c;
+      q[3] = w * c;
+    } else was.q = [x * c, y * c, z * c, w * c];
   }
   const n = Math.hypot(x, y, z),
     g = Math.atan2(n, w * c) * h.k,

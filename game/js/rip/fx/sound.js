@@ -97,10 +97,18 @@ export class BattleSound {
     this.key = '';
     this.vol = this.intensity = 1;
     this.low = 0;
+    this.lastMixInt = -1;
+    this.lastMixBattle = undefined;
+  }
+  prune() {
+    let w = 0;
+    for (let i = 0; i < this.takes.length; i++) if (!this.takes[i].done) this.takes[w++] = this.takes[i];
+    this.takes.length = w;
   }
   take(vol, pan = 0) {
     const a = this.from();
     if (!a) return null;
+    if (this.takes.length >= 16) this.prune();
     const k = new Take(a, vol * this.vol, pan);
     k.key = this.key;
     this.takes.push(k);
@@ -109,6 +117,7 @@ export class BattleSound {
   }
   drop(key) {
     for (const k of this.takes) if (k.key === key) k.stop();
+    this.prune();
   }
   cue(name, vol, pan = 0, rate = 1, gap = 0, length = Infinity) {
     const a = this.from();
@@ -292,7 +301,7 @@ export class BattleSound {
       g.gain.value = 0;
       src.connect(g).connect(p).connect(this.spins);
       src.start(0, i * 0.45);
-      return { src, g, p };
+      return { src, g, p, gv: 0, rv: 1, pv: 0 };
     });
   }
   update(dt, fx) {
@@ -310,18 +319,41 @@ export class BattleSound {
     }
     this.intensity = fx.T.music * 2 * (hush ? 0 : this.focus ? 0.53 : 1);
     if (phase === PHASE.END) this.owner.battle = null;
-    mix(this.owner);
-    this.hum?.forEach(({ src, g, p }, i) => {
-      const n = fx.now[i],
-        t = this.owner.A.currentTime;
-      const on = n.alive && phase >= PHASE.RIP && phase < PHASE.END && n.spin > 0.02 && !fx.hush && (n.s.ripped ?? 1);
-      g.gain.setTargetAtTime(on ? this.vol * (0.037 + 0.066 * clamp(n.spin)) : 0, t, 0.055);
-      src.playbackRate.setTargetAtTime((0.55 + 0.61 * clamp(n.spin) + 0.18 * clamp(n.v / 6)) * (i ? 1.05 : 1), t, 0.06);
-      p.pan.setTargetAtTime(fx.pan(n), t, 0.05);
-    });
+    if (this.owner !== parts() || this.owner.battle !== this.lastMixBattle || this.intensity !== this.lastMixInt) {
+      this.lastMixBattle = this.owner.battle;
+      this.lastMixInt = this.intensity;
+      mix(this.owner);
+    }
+    if (this.hum) {
+      const t = this.owner.A.currentTime;
+      for (let i = 0; i < 2; i++) {
+        const h = this.hum[i],
+          n = fx.now[i];
+        const on = n.alive && phase >= PHASE.RIP && phase < PHASE.END && n.spin > 0.02 && !fx.hush && (n.s.ripped ?? 1);
+        const gv = on ? this.vol * (0.037 + 0.066 * clamp(n.spin)) : 0;
+        if (Math.abs(gv - h.gv) > 0.004 || (gv === 0 && h.gv !== 0)) {
+          h.gv = gv;
+          h.g.gain.setTargetAtTime(gv, t, 0.055);
+        }
+        if (on) {
+          const rv = (0.55 + 0.61 * clamp(n.spin) + 0.18 * clamp(n.v / 6)) * (i ? 1.05 : 1);
+          if (Math.abs(rv - h.rv) > 0.004) {
+            h.rv = rv;
+            h.src.playbackRate.setTargetAtTime(rv, t, 0.06);
+          }
+          const pv = fx.pan(n);
+          if (Math.abs(pv - h.pv) > 0.004) {
+            h.pv = pv;
+            h.p.pan.setTargetAtTime(pv, t, 0.05);
+          }
+        }
+      }
+    }
   }
   stop() {
     this.want = false;
+    this.lastMixInt = -1;
+    this.lastMixBattle = undefined;
     const a = this.owner;
     if (a?.battle === this) {
       a.battle = null;
@@ -330,8 +362,20 @@ export class BattleSound {
     this.spins = null;
     for (const h of this.hum || []) {
       h.g.gain.setTargetAtTime(0, a.A.currentTime, 0.03);
+      h.src.onended = () => {
+        try {
+          h.src.disconnect();
+        } catch {}
+        try {
+          h.g.disconnect();
+        } catch {}
+        try {
+          h.p.disconnect();
+        } catch {}
+      };
       h.src.stop(a.A.currentTime + 0.18);
     }
+    this.prune();
     this.hum = this.owner = null;
   }
 }

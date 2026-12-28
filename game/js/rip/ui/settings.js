@@ -27,8 +27,8 @@ function startOver(P) {
     node = el(
       'div.sheet.ask',
       { role: 'alertdialog', 'aria-label': 'Start over' },
-      el('h2', {}, 'Start over?'),
-      el('p', {}, 'All your Lil Rippers and coins are erased.'),
+      el('h2', {}, 'Erase save?'),
+      el('p', {}, 'Delete all Rippers, coins and progress?'),
       el(
         'div.go',
         {},

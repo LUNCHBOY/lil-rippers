@@ -46,7 +46,20 @@ export default (app) => {
     sheet,
     back; // [screen, opts]: the page that opened it. Without one you walk on
   const V = new THREE.Vector3(),
-    W = new THREE.Vector3();
+    W = new THREE.Vector3(),
+    OUT = new THREE.Vector3();
+  let dirty = true,
+    pw = 0,
+    ph = 0,
+    pcx = NaN,
+    pcy = NaN,
+    pcz = NaN,
+    pqx = NaN,
+    pqy = NaN,
+    pqz = NaN,
+    pqw = NaN,
+    pfov = NaN,
+    pasp = NaN;
   const empty = () => wells.forEach((w) => w.m?.dispose());
   function fill(n, i = 0) {
     empty();
@@ -112,7 +125,7 @@ export default (app) => {
     use.disabled = on;
     sheet.replaceChildren(
       headline(r.name),
-      el('div.line', {}, bond(r.bond), el('span.record', { 'aria-label': `${r.wins} won, ${r.losses} lost` }, el('b', {}, `${r.wins}/${r.wins + r.losses}`), ' won')), // prettier-ignore
+      el('div.line', {}, bond(r.bond), (r.wins || r.losses) ? el('span.record', { 'aria-label': `${r.wins} won, ${r.losses} lost` }, el('b', {}, `${r.wins}/${r.wins + r.losses}`), ' won') : ''), // prettier-ignore
       gauge(r),
       moveList(r),
       dreamLine(r) || '',
@@ -121,18 +134,32 @@ export default (app) => {
   }
   /** the buttons lie exactly over the places in the foam */
   function place() {
+    const c = app.cam;
+    dirty = false;
+    pw = innerWidth;
+    ph = innerHeight;
+    pcx = c.position.x;
+    pcy = c.position.y;
+    pcz = c.position.z;
+    pqx = c.quaternion.x;
+    pqy = c.quaternion.y;
+    pqz = c.quaternion.z;
+    pqw = c.quaternion.w;
+    pfov = c.fov;
+    pasp = c.aspect;
     const s = kase.root.position;
     for (const { p, b } of wells) {
       const q = app.R.project(
           V.copy(p)
             .add(s)
             .setY(s.y + kase.top + 0.05),
+          OUT,
         ),
         x = q.x,
         y = q.y,
-        e = app.R.project(W.copy(p).add(s).setY(s.y + kase.top + 0.05).setX(s.x + p.x + 0.165)), // prettier-ignore
-        r = Math.abs(e.x - x) * innerWidth;
-      b.style.cssText = `left:${(x * innerWidth).toFixed(1)}px;top:${(y * innerHeight).toFixed(1)}px;width:${(r * 2).toFixed(1)}px;height:${(r * 1.7).toFixed(1)}px`;
+        e = app.R.project(W.copy(p).add(s).setY(s.y + kase.top + 0.05).setX(s.x + p.x + 0.165), OUT), // prettier-ignore
+        r = Math.abs(e.x - x) * pw;
+      b.style.cssText = `left:${(x * pw).toFixed(1)}px;top:${(y * ph).toFixed(1)}px;width:${(r * 2).toFixed(1)}px;height:${(r * 1.7).toFixed(1)}px`;
     }
   }
   return {
@@ -188,7 +215,22 @@ export default (app) => {
         w.m.pose({ angle: w.a, spin: 0 });
         w.m.update(dt);
       });
-      place();
+      const c = app.cam;
+      if (
+        dirty ||
+        pw !== innerWidth ||
+        ph !== innerHeight ||
+        pcx !== c.position.x ||
+        pcy !== c.position.y ||
+        pcz !== c.position.z ||
+        pqx !== c.quaternion.x ||
+        pqy !== c.quaternion.y ||
+        pqz !== c.quaternion.z ||
+        pqw !== c.quaternion.w ||
+        pfov !== c.fov ||
+        pasp !== c.aspect
+      )
+        place();
     },
     leave() {
       P?.leave();

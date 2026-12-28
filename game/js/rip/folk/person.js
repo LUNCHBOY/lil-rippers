@@ -34,8 +34,10 @@ const JOINED = 3.6,
   /** and from here on with fewer triangles: nobody can tell any more */
   SMALL = 17,
   TINY = 42;
-const HEAD = INDEX.head;
-let made = 0;
+const HEAD = INDEX.head,
+  FOOT_FWD = [C.footL.fwd, C.footR.fwd];
+let made = 0,
+  sewnAt = -1;
 export class Person extends Walker {
   constructor(R, who, phys) {
     super({ id: who.id, look: who.look, moves: who.moves, hand: who.hand }, phys); // with a kind face: see bodyFor
@@ -112,8 +114,11 @@ export class Person extends Walker {
       ask.sit(this.seat, this.back);
       // the poses are made for a seat behind the feet. Where that is not so the feet go ahead
       // (at a high stool only half as far: there is a counter)
-      if (this.back < 0.2)
-        for (const k of ['footL', 'footR']) o[C[k].fwd] += ((this.seat > 0.5 ? 0.24 : 0.45) - this.back) * 100;
+      if (this.back < 0.2) {
+        const add = ((this.seat > 0.5 ? 0.24 : 0.45) - this.back) * 100;
+        o[FOOT_FWD[0]] += add;
+        o[FOOT_FWD[1]] += add;
+      }
     }
     ask.look = this.lookK * (this.turns ? 1 : (EYES[this.what] ?? 1));
     // a bent head hides a kind face. They bend their backs, and the eyes do the rest
@@ -223,8 +228,11 @@ export class Person extends Walker {
   dress(purse) {
     if (this.gone) return; // the camera sees through them just now (veil.js)
     if (!this.one) {
-      if (purse?.sewn || !this.join()) return;
+      const now = purse ? 0 : performance.now();
+      if (purse ? purse.sewn : now - sewnAt < 8) return;
+      if (!this.join()) return;
       if (purse) purse.sewn = true;
+      else sewnAt = now;
     }
     const was = this.one.now,
       far = this.far + (was === 'off' || was === 'shadow' ? 0 : 0.4);

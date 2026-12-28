@@ -30,7 +30,8 @@ export function make(raw, i = 0) {
   if (it.aim === 0) out.more.push(...out.col.splice(0));
   for (const c of [...out.col, ...out.more]) {
     c.of = it.id;
-    if (LOOSE.has(raw.kind) || raw.loose) c.loose = it.id;
+    if (out.zone === 'far') c.loose = 'far';
+    else if (LOOSE.has(raw.kind) || raw.loose) c.loose = it.id;
     if (raw.kind === 'trees') c.loose = null; // woods on the hills
   }
   return out;
@@ -122,9 +123,17 @@ export function placeOf(doc, outs) {
   for (const o of outs) {
     place.dyn.push(...o.pics);
     if (doc.solid && o.zone !== 'far') continue;
+    const isFar = o.zone === 'far' || (o.item.cell === 'far' && doc.id !== 'orem');
     // an open bin comes first: that is how "into the trash can" finds it
-    for (const c of o.col) (c.t === 'cup' ? place.col.unshift.bind(place.col) : place.col.push.bind(place.col))(c);
-    place.more.push(...o.more);
+    for (const c of o.col) {
+      if (isFar) c.loose = 'far';
+      if (c.t === 'cup') place.col.unshift(c);
+      else place.col.push(c);
+    }
+    for (const c of o.more) {
+      if (isFar) c.loose = 'far';
+      place.more.push(c);
+    }
   }
   Object.defineProperty(place, 'mesh', {
     get() {

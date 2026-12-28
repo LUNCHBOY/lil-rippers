@@ -39,6 +39,14 @@ export const VERT = /* glsl */ `
   #endif
 }
 `;
+const FEW = /* glsl */ `// Smooth 4-tap cubic B-spline shadow filter (three texels wide): used on phones, and on desktop for soft contact & distant shadows
+float rbPcf4(sampler2DShadow t, vec3 c, float n) {
+  vec2 uv = c.xy * n, b = floor(uv + .5), f = uv + .5 - b; b = (b - .5) / n;
+  vec2 w0 = 3. - 2. * f, w1 = 1. + 2. * f, o0 = ((2. - f) / w0 - 1.) / n, o1 = (f / w1 + 1.) / n;
+  return (w0.x * w0.y * texture(t, vec3(b + o0, c.z)) + w1.x * w0.y * texture(t, vec3(b + vec2(o1.x, o0.y), c.z))
+    + w0.x * w1.y * texture(t, vec3(b + vec2(o0.x, o1.y), c.z)) + w1.x * w1.y * texture(t, vec3(b + o1, c.z))) / 16.;
+}
+`;
 const WIDE = /* glsl */ `// A wide, perfectly smooth shadow filter (seven texels, sixteen taps, after Castano's one for The Witness). Cut at the middle it gives a
 // clean outline with every hole, wire and splinter smaller than the filter rounded away
 float rbPcf(sampler2DShadow t, vec3 c, float n) {
@@ -49,34 +57,26 @@ float rbPcf(sampler2DShadow t, vec3 c, float n) {
   for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) o += wx[x] * wy[y] * texture(t, vec3(b + vec2(ox[x], oy[y]), c.z));
   return o / 2704.;
 }
-`,
-  FEW = /* glsl */ `// The same with four taps, for phones: three texels wide
-float rbPcf(sampler2DShadow t, vec3 c, float n) {
-  vec2 uv = c.xy * n, b = floor(uv + .5), f = uv + .5 - b; b = (b - .5) / n;
-  vec2 w0 = 3. - 2. * f, w1 = 1. + 2. * f, o0 = ((2. - f) / w0 - 1.) / n, o1 = (f / w1 + 1.) / n;
-  return (w0.x * w0.y * texture(t, vec3(b + o0, c.z)) + w1.x * w0.y * texture(t, vec3(b + vec2(o1.x, o0.y), c.z))
-    + w0.x * w1.y * texture(t, vec3(b + vec2(o0.x, o1.y), c.z)) + w1.x * w1.y * texture(t, vec3(b + o1, c.z))) / 16.;
-}
 `;
 /** everything a surface can ask the light for. Shared by paint(), the leaves and anything else that wants to match */
 export const LIGHT = /* glsl */ `
-uniform sampler2D uStroke; uniform sampler3D uShade; uniform sampler2DShadow uNear, uFar, uOver;
+uniform sampler3D uShade; uniform sampler2DShadow uNear, uFar, uOver;
 uniform mat4 uNearM, uFarM, uOverM;
-uniform vec3 uSunDir, uLit, uHalf, uRimC, uBounce, uHazeA, uHazeB, uHazeSun, uSkyHi, uSkyMid, uSkyLo, uDim, uLampC, uRoomA, uRoomB, uRoomC, uRoomL; uniform vec4 uThrow;
+uniform vec3 uSunDir, uSunSide, uSunSky, uSlabU, uSlabV, uLit, uHalf, uRimC, uBounce, uHazeA, uHazeB, uHazeSun, uSkyHi, uSkyMid, uSkyLo, uDim, uLampC, uRoomA, uRoomB, uRoomC, uRoomL; uniform vec4 uThrow;
 uniform vec4 uEdge;   // terminator place, terminator wobble, shadow wobble (m), contact strength
 uniform vec4 uBrush;  // stroke size, smallest stroke on screen, colour drift, highlight size
 uniform vec4 uFog;    // start (m), quiet distance, far distance, most
 uniform vec4 uShBox;  // near texel (m), far texel (m), soft radius (m), overhead span (m)
 uniform float uClock;
 vec3 rbShade(vec3 c) { return texture(uShade, sqrt(clamp(c, 0., 1.)) * (float(LUT_N) - 1.) / float(LUT_N) + .5 / float(LUT_N)).rgb; }
-${EASY ? FEW : WIDE}// 0 in shadow .. 1 in the sun. Near you the outline is precise; further off it comes from a coarser picture, so it gets simpler, not finer
+${FEW}${EASY ? '#define rbPcf rbPcf4\n' : WIDE}// 0 in shadow .. 1 in the sun. Near you the outline is precise; further off it comes from a coarser picture, so it gets simpler, not finer
 float rbSun(vec3 p, vec3 n) {
   float s = sqrt(max(0., 1. - pow(dot(n, uSunDir), 2.))), d = length(p - cameraPosition);
   vec3 c = (uNearM * vec4(p + n * (.012 + uShBox.x * 4.2 * s), 1.)).xyz, e = abs(c - .5) * 2.;
-  float k = (1. - smoothstep(.86, .97, max(e.x, e.y))) * (1. - smoothstep(11., 17., d)), v = 1.;
+  float k = (1. - smoothstep(.86, .97, max(e.x, e.y))) * (1. - smoothstep(14.5, 16.5, d)), v = 1.;
   if (k < 1.) {
     vec3 f = (uFarM * vec4(p + n * (.02 + uShBox.y * 4.2 * s), 1.)).xyz, g = abs(f - .5) * 2.; float m = max(max(g.x, g.y), g.z);
-    if (m < .99) v = mix(rbPcf(uFar, vec3(f.xy, f.z - .1 / 420.), float(FAR_N)), 1., smoothstep(.9, .99, m));
+    if (m < .99) v = mix(rbPcf4(uFar, vec3(f.xy, f.z - .1 / 420.), float(FAR_N)), 1., smoothstep(.9, .99, m));
   }
   if (k > 0. && e.z < 1.) v = mix(v, rbPcf(uNear, vec3(c.xy, c.z - .03 / 120.), float(NEAR_N)), k);
   return v;
@@ -85,8 +85,10 @@ float rbSun(vec3 p, vec3 n) {
 float rbOver(vec3 p, vec3 n) {
   vec4 c = uOverM * vec4(p, 1.); vec2 e = abs(c.xy - .5) * 2.; float m = max(e.x, e.y);
   if (m > .96 || c.z > 1. || c.z < 0.) return 0.;
-  float o = rbPcf(uOver, vec3(c.xy, c.z - .9 / OVER_FAR), float(OVER_N)) - rbPcf(uOver, vec3(c.xy, c.z - .07 / OVER_FAR), float(OVER_N));
-  return clamp(o, 0., 1.) * (1. - smoothstep(.8, .96, m));
+  float hi = rbPcf4(uOver, vec3(c.xy, c.z - .07 / OVER_FAR), float(OVER_N));
+  if (hi >= .999) return 0.;
+  float lo = rbPcf4(uOver, vec3(c.xy, c.z - .9 / OVER_FAR), float(OVER_N));
+  return clamp(lo - hi, 0., 1.) * (1. - smoothstep(.8, .96, m));
 }
 // distance: first a colour loses its voice, then it becomes air
 vec3 rbHaze(vec3 c, vec3 p) {
@@ -101,8 +103,7 @@ vec3 rbHaze(vec3 c, vec3 p) {
 export const BRUSH = /* glsl */ `
 // a slab of light: a leaning, square-ended patch around the sun's reflection. k: size
 float rbSlab(vec3 r, float k, float j) {
-  vec3 u = normalize(vec3(uSunDir.z, .12, -uSunDir.x)), v = cross(uSunDir, u);
-  float a = dot(r, u) / k, b = dot(r, v) / k + a * .22;
+  float a = dot(r, uSlabU) / k, b = dot(r, uSlabV) / k + a * .22;
   return dot(r, uSunDir) > .3 ? 1. - max(abs(a) * .62, abs(b) * 1.75) + j : -1.;
 }
 // every border in the game: one clean step, one pixel wide
@@ -285,15 +286,18 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
   L = mix(L, L * vec3(.96, .90, .97) + uSkyMid * mx * .085, sky);
   L = mix(L, L * vec3(1., .74, 1.) + vec3(.02, .0, .13) * mx, sky * min(uKind2.x * 1.3, 1.)); // a shiny top goes pink: a bonnet is never the colour of its door
   // out of the light: planes still differ, by the sky above and the warm ground below
-  float up = N.y * .5 + .5, side = dot(N, normalize(vec3(-uSunDir.z, .3, uSunDir.x)));
+  float side = dot(N, uSunSide);
 #ifdef K_SKIN
   vec3 D = S * vec3(.80, .60, .76);
-#else
+#elif defined(K_WET)
   vec3 D = rbShade(S);
+#else
+  vec3 D = S;
+  if (lit < 1.) D = rbShade(S);
 #endif
   S *= .92 + .13 * side * (1. - turns);
   // even out of the sun there are two values: what sees the bright half of the sky, and what does not
-  float sk = dot(N, normalize(vec3(uSunDir.x * .55 - uSunDir.z * .35, .62, uSunDir.z * .55 + uSunDir.x * .35)));
+  float sk = dot(N, uSunSky);
 #ifdef K_PEOPLE
   float half2 = clamp((sk - .02) * 3. + .5, 0., 1.); // two tones, melting into each other: a hard border here turns folds into spots
 #else
@@ -365,7 +369,7 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
 #if !defined(K_METAL) && !defined(K_GLASS)
   rbDark = 1. - lit;
 #endif
-  { // one room with a lamp in it: inside that box, what the sun does not reach is lit warm, in two flat tones
+  if (uRoomA.y <= uRoomB.y) { // one room with a lamp in it: inside that box, what the sun does not reach is lit warm, in two flat tones
   vec3 in3 = step(uRoomA, P) * step(P, uRoomB); float room = in3.x * in3.y * in3.z;
 #ifdef K_SKIN
   float dusk = .84; // a face under a lamp keeps its own colour
@@ -387,11 +391,10 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
   c = mix(c, mix(base * 2.2 + .10, uRimC, .28), rbAA(ring - .35) * calm * uKind2.x * mix(.45, 1., lit) * step(-.1, N.y + .3));
 #else
   // lines along an edge are drawn only where they are wide enough to be lines
-  float gs = uKind2.x; // gloss
-  c = mix(c, uRimC * 1.06, rbAA(rbSlab(R, .34 * uBrush.w * uKind2.z, 0.)) * gs * lit * smoothstep(-.4, 1.2, bend * 2.) * calm);
+  if (uKind2.x > 0.) c = mix(c, uRimC * 1.06, rbAA(rbSlab(R, .34 * uBrush.w * uKind2.z, 0.)) * uKind2.x * lit * smoothstep(-.4, 1.2, bend * 2.) * calm);
 #endif
   // sun from behind draws a thin warm line along the silhouette; out of the sun, a quiet cool one
-  c = mix(c, mix(uRimC, base, .25), rbAA(ed - .70) * rbThin(.05 / turn) * lit * back * uKind2.w * .85);
+  if (uKind2.w > 0.) c = mix(c, mix(uRimC, base, .25), rbAA(ed - .70) * rbThin(.05 / turn) * lit * back * uKind2.w * .85);
 #if defined(K_PEOPLE) && !defined(K_SKIN) && !defined(K_HAIR) && !defined(K_OWN)
   c = mix(c, mix(base * 1.25, uButter, .5), rbAA(ed - .72) * rbThin(.04 / turn) * lit * rbAA(ndl - .3)); // the sunward outline is one thin slab of butter
 #endif

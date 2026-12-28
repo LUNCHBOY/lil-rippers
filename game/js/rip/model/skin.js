@@ -24,7 +24,7 @@ flat varying vec2 rlS; varying vec2 rlU; varying vec3 rlP; varying float rlDown;
 // So points are thrown away at the very end (rlGone). Pictures are read at the top level, never in an if. tools/scenes/model-battle.mjs asks
 const FRAG = /* glsl */ `
 flat varying vec2 rlS; varying vec2 rlU; varying vec3 rlP; varying float rlDown; varying vec3 rlR;
-uniform vec3 uPal[${SLOT_N}]; uniform vec4 uFlash; uniform float uPattern; uniform vec4 uStick; uniform vec2 uStick2; uniform sampler2D uSticker, uDrawn, uShine;
+uniform vec3 uPal[${SLOT_N}]; uniform vec4 uFlash; uniform float uPattern, uHasShine; uniform vec4 uStick; uniform vec2 uStick2; uniform sampler2D uSticker, uDrawn, uShine;
 uniform vec4 uFinA; uniform vec2 uFinB;
 uniform vec4 uEye, uEye2; uniform vec4 uPupil;
 uniform vec4 uSweep; uniform vec3 uCut[5];
@@ -65,13 +65,17 @@ vec3 rlColour() {
   int i = int(rlS.x + .5), k = int(rlS.y + .5);
   vec3 c = uPal[i];
   vec2 p = vec2(rlP.x, -rlP.z) / ${RIPPER.r.toFixed(3)};
-  vec2 sp = p - uStick.xy; sp = vec2(sp.x * uStick.z + sp.y * uStick.w, sp.x * uStick.w - sp.y * uStick.z) * uStick2.x;
-  vec3 pat = rlPattern(c, i == ${S.b} ? uPal[${S.a}] : uPal[${S.b}], uPal[${S.c}], p);
-  c = mix(c, pat, k == 1 ? 1. : 0.);
-  vec4 m = texture(uSticker, clamp(sp * .5 + .5, 0., 1.));
-  vec3 st = mix(uPal[${S.cream}], uPal[${S.c}], smoothstep(.35, .65, m.g)); st = mix(st, uPal[${S.ink}], smoothstep(.35, .65, m.b));
-  float on = (k == 1 || k == 5) && uStick2.y >= 0. && max(abs(sp.x), abs(sp.y)) < 1. ? 1. : 0.;
-  c = mix(c, st, smoothstep(.35, .65, m.r) * on);
+  if (uPattern > .5) {
+    vec3 pat = rlPattern(c, i == ${S.b} ? uPal[${S.a}] : uPal[${S.b}], uPal[${S.c}], p);
+    c = mix(c, pat, k == 1 ? 1. : 0.);
+  }
+  if (uStick2.y >= 0.) {
+    vec2 sp = p - uStick.xy; sp = vec2(sp.x * uStick.z + sp.y * uStick.w, sp.x * uStick.w - sp.y * uStick.z) * uStick2.x;
+    vec4 m = texture(uSticker, clamp(sp * .5 + .5, 0., 1.));
+    vec3 st = mix(uPal[${S.cream}], uPal[${S.c}], smoothstep(.35, .65, m.g)); st = mix(st, uPal[${S.ink}], smoothstep(.35, .65, m.b));
+    float on = (k == 1 || k == 5) && max(abs(sp.x), abs(sp.y)) < 1. ? 1. : 0.;
+    c = mix(c, st, smoothstep(.35, .65, m.r) * on);
+  }
   if (k == 2 || k == 3) c = rlEye(c);
   if (k == 4) c = mix(c, uPal[int(rlU.y + .5)], rlA(-rlU.x));
   return c;
@@ -102,8 +106,10 @@ vec3 rlShine(vec3 c, vec3 own, vec3 n, vec3 v) {
   vec2 f = normalize(v.xz + vec2(1e-4, 0.)), p = vec2(q.x * f.y - q.y * f.x, -dot(q, f));
   vec3 m = smoothstep(vec3(.3), vec3(.7), texture(uShine, vec2(.5 + .48 * p.x, .5 - .48 * p.y)).rgb);
   vec3 o = mix(c, max(c, own * vec3(.86, 1., .92) * 1.05), uFinB.y);
-  vec3 pearl = .5 + .5 * cos(6.28318 * (p.x * .9 + p.y * .5 + vec3(0., .30, .58)));
-  o = mix(o, o * .55 + pearl * .5, uFinB.x);
+  if (uFinB.x > 0.) {
+    vec3 pearl = .5 + .5 * cos(6.28318 * (p.x * .9 + p.y * .5 + vec3(0., .30, .58)));
+    o = mix(o, o * .55 + pearl * .5, uFinB.x);
+  }
   o = mix(o, c * .62, m.b);
   o = mix(o, mix(own * 1.5 + .06, white, .3), m.r);
   return mix(c, mix(o, white, m.g), rlToy());
@@ -135,7 +141,7 @@ vec3 rlSweep() {
 `;
 /** one drawing as a texture. Each is made when somebody first wears it; those nobody has worn for longest are let go. draw(x, px) */
 const sheets = new Map(),
-  KEEP = 24;
+  KEEP = 48;
 function sheet(key, px, draw) {
   let t = sheets.get(key);
   if (!t) {
@@ -183,7 +189,7 @@ const sticker = (id) =>
 const pattern = (id) => {
   const f = FORMULA[id];
   if (!f)
-    return sheet('p' + id, 1024, (x, px) => drawPattern(x, id, px, { a: '#000', b: '#f00', c: '#0f0', d: '#00f' }));
+    return sheet('p' + id, 512, (x, px) => drawPattern(x, id, px, { a: '#000', b: '#f00', c: '#0f0', d: '#00f' }));
   return sheet('p' + id, 512, (x, px) => {
     const im = x.createImageData(px, px),
       e = 2 / px,
@@ -253,7 +259,7 @@ if (abs(look.y - 6.) < .5 && uOpen > .5) transformed = vec3(0.); // the smile of
       )
       .replace(
         '#include <opaque_fragment>',
-        '#include <opaque_fragment>\ngl_FragColor.rgb = rlShine(gl_FragColor.rgb, diffuseColor.rgb, rbN, cameraPosition - rbVw);\nvec4 rlB = rlBelly(); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(rlB.rgb, gl_FragColor.rgb * rlB.rgb, .15), rlB.a);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uFlash.rgb, uFlash.a);' +
+        '#include <opaque_fragment>\nif (uHasShine > .5) gl_FragColor.rgb = rlShine(gl_FragColor.rgb, diffuseColor.rgb, rbN, cameraPosition - rbVw);\nvec4 rlB = rlBelly(); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(rlB.rgb, gl_FragColor.rgb * rlB.rgb, .15), rlB.a);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uFlash.rgb, uFlash.a);' +
           (sweep ? '\nif (rlGone > .5) discard;' : ''),
       );
   };
@@ -269,13 +275,14 @@ export class Skin {
       uCut: { value: Array.from({ length: 5 }, () => new THREE.Vector3(1, 0, 9)) },
       uFlash: { value: V4(1, 1, 1, 0) },
       uPattern: { value: 0 },
+      uHasShine: { value: 0 },
       uStick: { value: V4(0, 0, 1, 0) },
       uStick2: { value: V2(4, -1) },
       uSticker: { value: sticker('none') },
       uDrawn: { value: sticker('none') },
       uFinA: { value: V4() },
       uFinB: { value: V2() },
-      uShine: { value: shine('clay') },
+      uShine: { value: sticker('none') },
       uEye: { value: V4(0.12, 0.1, 0, 1) }, // lid, how it leans, lower lid, pupil
       uEye2: { value: V4(0, 0, 1, 0) }, // look x y, which way a shut eye bends, dizzy
       uBelly: { value: 1 }, // the target on whatever looks at the floor: 1 on a toy, 0 on a creature that stands
@@ -283,10 +290,19 @@ export class Skin {
       uPupil: { value: V4(0.5, 0.62, 0.3, 0) }, // wide, high, its light, ring
       uSweep: { value: V4(0, 3, 0.07, 0) },
     };
-    this.solid = material(this.u, false);
-    this.worn = material(this.u, false, true);
-    this.sweep = material(this.u, true);
+    this._solid = material(this.u, false);
+    this._worn = null;
+    this._sweep = null;
     this.set(paint, core);
+  }
+  get solid() {
+    return this._solid;
+  }
+  get worn() {
+    return (this._worn ||= material(this.u, false, true));
+  }
+  get sweep() {
+    return (this._sweep ||= material(this.u, true));
   }
   /** paint: { a, b, c, pattern, sticker, finish, topper }, crown: where the sticker goes */
   set(paint, core, crown = 'trio') {
@@ -304,10 +320,13 @@ export class Skin {
     this.u.uStick.value.set(x, -out, Math.cos(a), Math.sin(a));
     this.u.uStick2.value.set(1 / k, ART[paint.sticker] ? 0 : -1);
     if (ART[paint.sticker]) this.u.uSticker.value = sticker(paint.sticker);
-    const f = FINISHES[paint.finish] ? paint.finish : 'clay';
-    this.u.uFinA.value.set(...FINISHES[f].over);
-    this.u.uFinB.value.set(...FINISHES[f].more);
-    this.u.uShine.value = shine(f);
+    const f = FINISHES[paint.finish] ? paint.finish : 'clay',
+      fin = FINISHES[f],
+      hasShine = fin.shine || fin.more[0] > 0 || fin.more[1] > 0 ? 1 : 0;
+    this.u.uFinA.value.set(...fin.over);
+    this.u.uFinB.value.set(...fin.more);
+    this.u.uHasShine.value = hasShine;
+    if (hasShine) this.u.uShine.value = shine(f);
   }
   dispose() {
     if (last === this) return;
@@ -315,8 +334,8 @@ export class Skin {
     last = this;
   }
   free() {
-    this.worn.dispose();
-    this.solid.dispose();
-    this.sweep.dispose();
+    this._worn?.dispose();
+    this._solid?.dispose();
+    this._sweep?.dispose();
   }
 }

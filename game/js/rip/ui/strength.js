@@ -44,4 +44,4 @@ export function beside(app, seat) {
 }
 /** in cups and against friends: everybody is brought to the same strength. The one line that says so */
 export const equal = () =>
-  el('p.equal', {}, might(strengthOf(null, { fair: true }), 'even'), 'Everybody is equally strong here');
+  el('p.equal', {}, might(strengthOf(null, { fair: true }), 'even'), 'Equal strength');

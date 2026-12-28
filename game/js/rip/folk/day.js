@@ -31,14 +31,29 @@ const WAIT = {
 };
 /** stands that are not for them: a city's hero, its Riplord beside the bowl, the dogs */
 const APART = /^(hero|riplord|dog.*)$/;
+const BABY_SPOTS = [
+    [0.62, -0.42],
+    [0.95, 0.02],
+    [0.62, 0.5],
+  ],
+  BABY_ACTS = ['plop', 'babble', 'reach'];
+function alongAt(pts, d, k) {
+  let i = 1;
+  while (i < pts.length - 1 && pts[i][3] < d) i++;
+  const a = pts[i - 1],
+    b = pts[i],
+    u = b[3] > a[3] ? (d - a[3]) / (b[3] - a[3]) : 0;
+  return a[k] + (b[k] - a[k]) * max(0, min(1, u));
+}
 /** a number 0..1 for a question. The same on every computer */
 export function dice(seed, a, b = 0) {
   let h = (seed ^ 0x9e3779b9) | 0;
-  for (const v of [a, b]) {
-    h = Math.imul(h ^ (v | 0), 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-    h ^= h >>> 16;
-  }
+  h = Math.imul(h ^ (a | 0), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  h ^= h >>> 16;
+  h = Math.imul(h ^ (b | 0), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
 const { BABY } = ALLEY,
@@ -138,9 +153,14 @@ export class Day {
   }
   /** where somebody stands who has just got up */
   front(p) {
+    if (p._front && this.places[p.id] === p) return p._front;
     // a chair at a table is left to the side. side, ahead: metres
-    const [side, k] = p.seat ? this.h.front?.[p.id] || this.h.front?.[p.tag] || [0, 0.45] : [0, 0];
-    return [p.x + sin(p.yaw) * k + cos(p.yaw) * side, p.y || 0, p.z + cos(p.yaw) * k - sin(p.yaw) * side];
+    const f = p.seat ? this.h.front?.[p.id] || this.h.front?.[p.tag] : null,
+      side = f ? f[0] : 0,
+      k = p.seat ? (f ? f[1] : 0.45) : 0,
+      out = [p.x + sin(p.yaw) * k + cos(p.yaw) * side, p.y || 0, p.z + cos(p.yaw) * k - sin(p.yaw) * side];
+    if (this.places[p.id] === p) p._front = out;
+    return out;
   }
   /** does something stand before this seat, so that they come to it from the side? */
   aside(p) {
@@ -495,19 +515,17 @@ export class Day {
   /** a point so far along a way, and which way it goes there */
   along({ pts, len }, d, o) {
     d = max(0, min(len, d));
-    const at = (d, k) => {
-      let i = 1;
-      while (i < pts.length - 1 && pts[i][3] < d) i++;
-      const [a, b] = [pts[i - 1], pts[i]],
-        u = b[3] > a[3] ? (d - a[3]) / (b[3] - a[3]) : 0;
-      return a[k] + (b[k] - a[k]) * max(0, min(1, u));
-    };
-    o.x = at(d, 0);
-    o.y = at(d, 1);
-    o.z = at(d, 2);
+    let i = 1;
+    while (i < pts.length - 1 && pts[i][3] < d) i++;
+    const p0 = pts[i - 1],
+      p1 = pts[i],
+      u = max(0, min(1, p1[3] > p0[3] ? (d - p0[3]) / (p1[3] - p0[3]) : 0));
+    o.x = p0[0] + (p1[0] - p0[0]) * u;
+    o.y = p0[1] + (p1[1] - p0[1]) * u;
+    o.z = p0[2] + (p1[2] - p0[2]) * u;
     const a = max(0, min(d - 0.12, len - 0.5)),
       b = min(len, a + 0.5);
-    if (b - a > 0.02) o.yaw = atan2(at(b, 0) - at(a, 0), at(b, 2) - at(a, 2));
+    if (b - a > 0.02) o.yaw = atan2(alongAt(pts, b, 0) - alongAt(pts, a, 0), alongAt(pts, b, 2) - alongAt(pts, a, 2));
     return o;
   }
   /** she is never further than two steps from whoever looks after her: toddles between three spots in front of their knees */
@@ -517,33 +535,37 @@ export class Day {
       GO = 2.6,
       n = floor(time / (STAY + GO)),
       u = time - n * (STAY + GO),
-      spot = (i) => {
-        const k = floor(dice(this.seed, 700, ((i % 64) + 64) % 64) * 3);
-        return [[0.62, -0.42], [0.95, 0.02], [0.62, 0.5]][(k + i) % 3]; // prettier-ignore
-      },
-      world = ([f, s]) => [p.x + sin(p.yaw) * f + cos(p.yaw) * s, p.z + cos(p.yaw) * f - sin(p.yaw) * s],
-      a = world(spot(n)),
-      b = world(spot(n + 1)),
-      far = hypot(b[0] - a[0], b[1] - a[1]),
+      sn = sin(p.yaw),
+      cs = cos(p.yaw),
+      n0 = ((n % 64) + 64) % 64,
+      n1 = (((n + 1) % 64) + 64) % 64,
+      s0 = BABY_SPOTS[(floor(dice(this.seed, 700, n0) * 3) + n) % 3],
+      s1 = BABY_SPOTS[(floor(dice(this.seed, 700, n1) * 3) + n + 1) % 3],
+      ax = p.x + sn * s0[0] + cs * s0[1],
+      az = p.z + cs * s0[0] - sn * s0[1],
+      bx = p.x + sn * s1[0] + cs * s1[1],
+      bz = p.z + cs * s1[0] - sn * s1[1],
+      far = hypot(bx - ax, bz - az),
       k = far < 0.05 ? 0 : max(0, (u - STAY) / GO),
       e = k * k * (3 - 2 * k);
     o.place = p;
     o.y = p.y || 0;
-    o.x = a[0] + (b[0] - a[0]) * e;
-    o.z = a[1] + (b[1] - a[1]) * e;
+    o.x = ax + (bx - ax) * e;
+    o.z = az + (bz - az) * e;
     o.walk = k > 0;
     o.run = false;
     o.speed = o.walk ? (far / GO) * 6 * k * (1 - k) : 0;
     o.t = o.walk ? u - STAY : u;
     o.left = o.walk ? STAY + GO - u : STAY - u;
     // sits and plays every other time, and otherwise stands and looks at the battle or at her person
-    const kind = floor(dice(this.seed, 710, ((n % 64) + 64) % 64) * 3);
-    o.act = o.walk ? 'walk' : ['plop', 'babble', 'reach'][kind];
-    const w = this.bowl || { x: p.x + sin(p.yaw), z: p.z + cos(p.yaw) },
-      look = (q, i) => (floor(dice(this.seed, 710, ((i % 64) + 64) % 64) * 3) === 2 ? atan2(p.x - q[0], p.z - q[1]) : atan2(w.x - q[0], w.z - q[1])), // prettier-ignore
-      y0 = look(a, n),
-      y1 = look(b, n + 1),
-      go = atan2(b[0] - a[0], b[1] - a[1]);
+    const kind = floor(dice(this.seed, 710, n0) * 3);
+    o.act = o.walk ? 'walk' : BABY_ACTS[kind];
+    const wx = this.bowl ? this.bowl.x : p.x + sn,
+      wz = this.bowl ? this.bowl.z : p.z + cs,
+      y0 = kind === 2 ? atan2(p.x - ax, p.z - az) : atan2(wx - ax, wz - az),
+      kind1 = floor(dice(this.seed, 710, n1) * 3),
+      y1 = kind1 === 2 ? atan2(p.x - bx, p.z - bz) : atan2(wx - bx, wz - bz),
+      go = atan2(bx - ax, bz - az);
     o.yaw = !o.walk ? y0 : k < 0.3 ? y0 + wrap(go - y0) * (k / 0.3) : k > 0.75 ? go + wrap(y1 - go) * ((k - 0.75) / 0.25) : go; // prettier-ignore
     return o;
   }

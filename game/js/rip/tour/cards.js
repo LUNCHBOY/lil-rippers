@@ -375,3 +375,49 @@ function home() {
 export const CARDS = { mexico, orem, malibu, anatolia, timp, leshan, cuando, marseille, seattle, met, cincinnati, home };
 const made = {};
 export const card = (id) => (made[id] ||= svg(CW, CH, CARDS[id]()));
+
+// The southern harbour on the night of the championship: coloured light on the Hall, fireworks, a lit bridge.
+function sailport() {
+  const ink = '#1a1f4d', gold = '#ffc64a', white = '#fff6dc',
+    NEON = ['#ff4f9a', '#ffc64a', '#37d6c8', '#45a6ff', '#a97bff'],
+    // a firework: rays with a gap in the middle, a dot at each end
+    burst = (x, y, r, c, n = 12) =>
+      Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2, u = Math.cos(a), v = Math.sin(a);
+        return [line(c, 3, `M${(x + u * r * 0.4).toFixed(1)} ${(y + v * r * 0.4).toFixed(1)}L${(x + u * r * 0.8).toFixed(1)} ${(y + v * r * 0.8).toFixed(1)}`), ball(c, +(x + u * r).toFixed(1), +(y + v * r).toFixed(1), 2.4, 2.4)]; // prettier-ignore
+      });
+  return [
+    rect('#2a2270', 0, 0, CW, CH), path('#43308c', 'M0 96L480 48V210H0Z'), path('#6a3f9e', 'M0 158L480 118V210H0Z'),
+    ball('#4a3f98', 60, 46, 30), ball(white, 60, 46, 19),
+    // beams of light from behind the Hall
+    poly('#5d49ad', 214, 170, 150, 0, 186, 0), poly('#3f62b4', 284, 170, 262, 0, 300, 0), poly('#8a4aa8', 356, 170, 404, 0, 446, 0),
+    burst(236, 44, 36, '#ff7db4', 14), burst(338, 34, 25, gold), burst(436, 72, 28, '#5fe3d6'),
+    // the houses, with their windows lit
+    ...[100, 128, 78, 96, 118, 68, 96, 110, 70, 100, 86, 59, 106].map((y, i) => [
+      rect(i % 2 ? '#28296b' : '#33307a', i * 39, y + 19, 42, 144),
+      [0, 1, 2, 3, 4, 5].map((k) => ((i * 5 + k * 3) % 4 ? rect(['#ffd98a', '#8fd6ff', '#ffb36b'][(i + k) % 3], i * 39 + 8 + (k % 2) * 15, y + 29 + (k >> 1) * 16, 8, 8) : '')),
+    ]),
+    rect('#1d3f8a', 0, 205, CW, 115), path('#2b62ab', 'M0 224L480 240L0 256ZM480 266L120 283L480 292Z'),
+    // the bridge and its string of bulbs
+    line(ink, 11, 'M-28 153Q91 -80 238 155M-8 155H247'),
+    Array.from({ length: 10 }, (_, i) => line(ink, 4, `M${i * 24} 156V${39 + (i * 24 - 102) ** 2 / 152}`)),
+    Array.from({ length: 11 }, (_, i) => { const t = 0.1 + i * 0.08, q = 1 - t; return ball(NEON[i % 5], +(-28 * q * q + 182 * q * t + 238 * t * t).toFixed(1), +(153 * q * q - 160 * q * t + 155 * t * t - 6).toFixed(1), 3.4, 3.4); }), // prettier-ignore
+    [8, 192].map((x) => rect(ink, x, 99, 26, 110)),
+    ball('#142a66', 277, 250, 183, 22),
+    path(ink, 'M90 159H454L421 238Q274 282 127 238Z'),
+    path(gold, 'M94 178Q276 240 450 178L444 193Q276 254 102 193Z'),
+    ball('#ff7db4', 272, 157, 183, 41), ball(ink, 272, 151, 164, 28),
+    // the sails, each in a light of its own
+    [0, 1, 2, 3, 4].map((i) => put(105 + i * 64, 153 + 17 * Math.sin(i * 0.8), 0, 1,
+      path(['#ff8fc0', '#ffd77a', '#7fe8dc', '#8cc8ff', '#c7a6ff'][i], 'M-15 0Q-9 -56 68 -94Q43 -49 69 0Z'),
+      path(['#d9569a', '#f09a4a', '#2fa9b4', '#4a7fe0', '#8259d6'][i], 'M6 0Q26 -62 68 -94Q43 -49 69 0Z'))),
+    rect(ink, 195, 160, 150, 34, 9), poly(gold, 242, 166, 256, 175, 269, 161, 284, 175, 298, 166, 293, 188, 247, 188),
+    // the ferry, and the lights on the water
+    path(white, 'M12 253H129L110 274H35Z'), rect('#ff9a4a', 33, 228, 74, 25), [0, 1, 2].map((i) => rect('#fff0b0', 40 + i * 21, 235, 15, 11)),
+    line('#ff7db4', 5, 'M150 286H214M300 304H352'), line(gold, 5, 'M12 290H69M236 294H292'), line('#5fe3d6', 5, 'M94 302H160M372 288H440'),
+    // lanterns in front of it all
+    line(ink, 2.5, 'M0 8Q240 44 480 4'),
+    [0, 1, 2, 3, 4, 5, 6].map((i) => { const x = 40 + i * 67, q = x / 480, y = 8 * (1 - q) ** 2 + 88 * q * (1 - q) + 4 * q * q; return [line(ink, 2, `M${x} ${y.toFixed(1)}v7`), ball(NEON[(i * 2) % 5], x, +(y + 16).toFixed(1), 10, 11)]; }), // prettier-ignore
+  ];
+}
+CARDS.sailport = sailport;

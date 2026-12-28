@@ -2,6 +2,7 @@
 // between light and shadow, no lines.
 //   trophy('alley') -> SVG string, 240 x 290.     trophy(id, { dark: true })     not won yet, not open yet: only the shape
 const LOOK = {
+  world: { m: ['#ffde63', '#ffad29', '#cb6628', '#fffde7'], f: ['#14648a', '#202555', '#ffde63'], t: ['#16bcb5', '#14648a', '#ef4752', '#a8286a'], ears: 2 },
   //         metal lit, metal shade, deepest, shine | foot, foot shade, plate | the little top: crown, its shade, middle
   alley: { m: ['#ffd56b', '#f7a63f', '#d1662f', '#fff6da'], f: ['#f2552c', '#c22a4a', '#fff1d6'], t: ['#3f4bd1', '#2f2c9c', '#e8447a', '#b02a66'], ears: 0 }, // prettier-ignore
   harbour: { m: ['#dcefff', '#a9a8ee', '#6f62c9', '#ffffff'], f: ['#3f4bd1', '#2a2690', '#ffd56b'], t: ['#f2552c', '#c22a4a', '#ffd56b', '#f7a63f'], ears: 1 }, // prettier-ignore

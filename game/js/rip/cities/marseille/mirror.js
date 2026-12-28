@@ -185,18 +185,38 @@ export function mirror(draws, sides) {
   q.setAttribute('position', new THREE.Float32BufferAttribute([X0, H, Z0, X1, H, Z0, X1, H, Z1, X0, H, Z1], 3));
   q.setIndex([0, 1, 2, 0, 2, 3]);
   group.name = 'mirror';
-  for (const m of [top, things]) (m.frustumCulled = m.castShadow = m.receiveShadow = false), group.add(m);
+  group.matrixAutoUpdate = false;
+  group.updateMatrix();
+  for (const m of [top, things]) {
+    m.frustumCulled = m.castShadow = m.receiveShadow = false;
+    m.matrixAutoUpdate = false;
+    m.updateMatrix();
+    group.add(m);
+  }
   things.renderOrder = 1;
   let wait = 0;
+  /** scan only visible non-place, non-bone branches for 'joined' SkinnedMeshes */
+  const scan = (node, skipRoot) => {
+    if (!node.visible || node === skipRoot || node.isBone || node.isLight || node.isCamera || node.isSprite) return;
+    if (node.isSkinnedMesh) {
+      if (node.name === 'joined' && !node.userData.mirrored) {
+        const e = node.matrixWorld.elements,
+          d = hypot(e[12] - ROOF.x, (e[14] - ROOF.z) * 0.6);
+        if (d < 9) near.push([d, node]);
+      }
+      return;
+    }
+    if (node.isMesh) return;
+    const ch = node.children;
+    for (let i = 0; i < ch.length; i++) scan(ch[i], skipRoot);
+  };
   /** the joined skins of people that stand near the roof, the nearest first */
   const look = (scene) => {
+    if (!scene) return;
     near.length = 0;
-    scene.traverseVisible((m) => {
-      if (!m.isSkinnedMesh || m.name !== 'joined' || m.userData.mirrored) return;
-      const e = m.matrixWorld.elements,
-        d = hypot(e[12] - ROOF.x, (e[14] - ROOF.z) * 0.6);
-      if (d < 9) near.push([d, m]);
-    });
+    const placeRoot = group.parent?.parent || group;
+    const topKids = scene.children;
+    for (let i = 0; i < topKids.length; i++) scan(topKids[i], placeRoot);
     near.sort((a, b) => a[0] - b[0]);
     for (let i = 0; i < MANY; i++) {
       const src = near[i]?.[1];

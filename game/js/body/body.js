@@ -38,11 +38,12 @@ const q0 = new THREE.Quaternion(),
   own = [0, 0, 0, 1],
   one = new THREE.Vector3(1, 1, 1),
   local = new THREE.Matrix4();
-/** the shared skeleton plus the half-way bones, which are worked out here from the real ones each time it is drawn */
+  /** the shared skeleton plus the half-way bones, which are worked out here from the real ones each time it is drawn */
 class Rig extends THREE.Skeleton {
   constructor(bones, before) {
     const half = HELPERS.map((h) => ({
       matrixWorld: new THREE.Matrix4(),
+      local: new THREE.Matrix4(),
       h,
       parent: bones.by[h.parent],
       child: bones.by[h.child],
@@ -50,18 +51,53 @@ class Rig extends THREE.Skeleton {
     }));
     super([...bones.list, ...half], restInverse);
     this.half = half;
+    this.rootBone = bones.root;
     this.before = before;
+    this.dirty = true;
+    this._boot = 2;
+    this.managed = false;
+    this.lastM = new Float32Array(16);
+    this.lastM[0] = NaN;
   }
   update() {
     if (this.still && !this.behind) return;
     this.behind = false;
     this.before();
-    for (const { matrixWorld, h, parent, child, was } of this.half) {
-      share(turn, child.quaternion.toArray(turn), h, was);
-      if (h.level) level(turn, parent.quaternion.toArray(own), h.level);
-      q0.fromArray(turn);
-      matrixWorld.multiplyMatrices(parent.matrixWorld, local.compose(child.position, q0, one));
+    const e = this.rootBone.matrixWorld.elements,
+      lm = this.lastM;
+    const moved =
+      e[12] !== lm[12] ||
+      e[13] !== lm[13] ||
+      e[14] !== lm[14] ||
+      e[0] !== lm[0] ||
+      e[1] !== lm[1] ||
+      e[2] !== lm[2] ||
+      e[4] !== lm[4] ||
+      e[5] !== lm[5] ||
+      e[6] !== lm[6] ||
+      e[8] !== lm[8] ||
+      e[9] !== lm[9] ||
+      e[10] !== lm[10];
+    const full = !this.managed || this.dirty || this._boot > 0 || !this.boneTexture;
+    if (!full && !moved) return;
+    if (this._boot > 0) this._boot--;
+    this.dirty = false;
+    if (full) {
+      for (let i = 0; i < this.half.length; i++) {
+        const hb = this.half[i],
+          { matrixWorld, local: loc, h, parent, child, was } = hb;
+        share(turn, child.quaternion.toArray(turn), h, was);
+        if (h.level) level(turn, parent.quaternion.toArray(own), h.level);
+        q0.fromArray(turn);
+        matrixWorld.multiplyMatrices(parent.matrixWorld, loc.compose(child.position, q0, one));
+      }
+    } else {
+      for (let i = 0; i < this.half.length; i++) {
+        const hb = this.half[i];
+        hb.matrixWorld.multiplyMatrices(hb.parent.matrixWorld, hb.local);
+      }
     }
+    lm.set(e);
     super.update();
   }
 }
@@ -218,7 +254,34 @@ export function makeBody(look = {}) {
   root.name = 'person';
   root.add(bones.root);
   const rig = new Rig(bones, () => {
-    if (F?.update()) parts.face.geometry.attributes.position.needsUpdate = true;
+    if (parts.face.visible && F?.update()) {
+      const attr = parts.face.geometry.attributes.position;
+      if (attr.addUpdateRange && F.uploadCount) {
+        const rs = attr.updateRanges;
+        if (rs && rs.length > 0) {
+          let lo = rs[0].start,
+            hi = lo + rs[0].count;
+          for (let i = 1; i < rs.length; i++) {
+            const s = rs[i].start,
+              e = s + rs[i].count;
+            if (s < lo) lo = s;
+            if (e > hi) hi = e;
+          }
+          for (let i = 0; i < F.uploadCount; i++) {
+            const s = F.uploadRanges[i * 2],
+              e = s + F.uploadRanges[i * 2 + 1];
+            if (s < lo) lo = s;
+            if (e > hi) hi = e;
+          }
+          attr.clearUpdateRanges();
+          attr.addUpdateRange(lo, hi - lo);
+        } else {
+          for (let i = 0; i < F.uploadCount; i++)
+            attr.addUpdateRange(F.uploadRanges[i * 2], F.uploadRanges[i * 2 + 1]);
+        }
+      }
+      attr.needsUpdate = true;
+    }
   });
   rig.still = false; // the pose is the one of the picture before: all of the body moves as one piece
   rig.behind = true; // the bones have moved since the last time they were handed to the graphics card
@@ -288,6 +351,8 @@ export function makeBody(look = {}) {
       });
       rig.behind = true;
       rig.boneInverses = own ? undo(rest) : restInverse;
+      rig.dirty = true;
+      rig._boot = 2;
       // the face is drawn where the head is on the shared body
       parts.face.bindMatrix.makeTranslation(0, -(own?.drop || 0), 0);
       if (!store || gone) return;
@@ -320,7 +385,8 @@ export function makeBody(look = {}) {
         F?.blend(o);
       },
       look(x, y) {
-        said.gaze = [x, y];
+        said.gaze[0] = x;
+        said.gaze[1] = y;
         F?.look(x, y);
       },
       blink(k) {

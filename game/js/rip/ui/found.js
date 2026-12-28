@@ -1,6 +1,6 @@
 // Two quiet things at the left edge while you walk about. Nothing here can be pressed, and nothing here waits for anybody.
 //
-//   foundCard(app, [slot, id])       "Now at Top Shelf: Night Cap", with its picture, for three seconds. Several come one after the other. While there is
+//   foundCard(app, [slot, id])       "Top Shelf: Night Cap", with its picture, for three seconds. Several come one after the other. While there is
 //                                    a battle, a page or the stroke between two places they wait
 //   opened(app)                      the same for all parts of regions that have opened since it was last asked
 //                                    and "Now at the bench: Rare upgrades" when that has opened
@@ -196,7 +196,7 @@ function challenge(app, { title, goal, tip, secs, best }) {
       if (over || last === v) return;
       last = v;
       clock.hidden = false;
-      put(time, v + 's');
+      put(time, v);
       clock.classList.toggle('late', !!late);
     },
     score(value) {
@@ -223,7 +223,7 @@ function challenge(app, { title, goal, tip, secs, best }) {
       observer?.disconnect();
       marker?.remove();
       node.classList.add(won ? 'won' : 'lost');
-      put(aim, result || (won ? 'You did it!' : 'Try again'));
+      put(aim, result || (won ? 'Complete' : 'Retry'));
       if (finalBest) put(record, (best && best !== finalBest ? 'New best ' : 'Best ') + finalBest);
       if (won) put(note, '');
       put(controls, '');

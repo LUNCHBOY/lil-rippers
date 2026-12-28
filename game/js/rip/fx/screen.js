@@ -42,7 +42,8 @@ class Mask {
   }
   draw() {
     const r = this.R.r,
-      { width, height } = this.R.rt,
+      width = this.R.W || this.R.rt.width,
+      height = this.R.H || this.R.rt.height,
       was = r.getClearColor(this.clear).getHex(),
       alpha = r.getClearAlpha(),
       shadows = r.shadowMap.needsUpdate,
@@ -102,10 +103,17 @@ export class Screen {
       R.ripRender = R.render;
       R.render = function (dt, ball) {
         const s = this.ripScreen,
-          moved = s?.left > 0 ? s.aside() : null;
-        this.ripRender(dt, ball);
-        s?.draw();
-        moved?.position.copy(s.home);
+          impact = s?.left > 0,
+          moved = impact ? s.aside() : null;
+        if (impact) this.skipPost = true;
+        try {
+          this.ripRender(dt, ball);
+          if (impact) this.skipPost = false;
+          s?.draw();
+        } finally {
+          if (impact) this.skipPost = false;
+          moved?.position.copy(s.home);
+        }
       };
     }
     R.ripScreen = this;

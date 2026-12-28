@@ -185,53 +185,407 @@ export class Out {
     return g.p.length / 3 - 1;
   }
   /** a flat shape in world space, corners turning left as you look at it. n: its normal, if you know better */
-  face(pts, o, nn = null) {
+  face(pts, o, nn = null, preCut = null) {
     const g = this.mesh(o),
-      cut = cutUp(pts),
-      m = nn || cut.m || unit(cross(sub(pts[1], pts[0]), sub(pts[pts.length - 1], pts[0]))),
-      c = lin(o.c),
+      n = pts.length,
       a = g.p.length / 3,
-      n = pts.length;
-    for (let i = 0; i < n; i++) this.vert(g, pts[i], m, o.cs ? lin(o.cs[i]) : c);
-    for (const i of cut.tri) g.i.push(a + i);
+      P = g.p,
+      N = g.n,
+      C = g.c,
+      I = g.i;
+    let mx, my, mz, tri;
+    if (preCut) {
+      tri = preCut.tri;
+      if (nn) (mx = nn[0]), (my = nn[1]), (mz = nn[2]);
+      else if (preCut.m) (mx = preCut.m[0]), (my = preCut.m[1]), (mz = preCut.m[2]);
+      else {
+        const p0 = pts[0],
+          p1 = pts[1],
+          pL = pts[n - 1],
+          ux = p1[0] - p0[0],
+          uy = p1[1] - p0[1],
+          uz = p1[2] - p0[2],
+          vx = pL[0] - p0[0],
+          vy = pL[1] - p0[1],
+          vz = pL[2] - p0[2],
+          nx = uy * vz - uz * vy,
+          ny = uz * vx - ux * vz,
+          nz = ux * vy - uy * vx,
+          l = sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        mx = nx / l;
+        my = ny / l;
+        mz = nz / l;
+      }
+    } else if (n === 3) {
+      if (nn) (mx = nn[0]), (my = nn[1]), (mz = nn[2]);
+      else {
+        const p0 = pts[0],
+          p1 = pts[1],
+          p2 = pts[2],
+          ux = p1[0] - p0[0],
+          uy = p1[1] - p0[1],
+          uz = p1[2] - p0[2],
+          vx = p2[0] - p0[0],
+          vy = p2[1] - p0[1],
+          vz = p2[2] - p0[2],
+          nx = uy * vz - uz * vy,
+          ny = uz * vx - ux * vz,
+          nz = ux * vy - uy * vx,
+          l = sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        mx = nx / l;
+        my = ny / l;
+        mz = nz / l;
+      }
+      const c = o.cs ? null : lin(o.c);
+      for (let i = 0; i < 3; i++) {
+        const w = pts[i],
+          cc = c || lin(o.cs[i]);
+        P.push(w[0], w[1], w[2]);
+        N.push(mx, my, mz);
+        C.push(cc[0], cc[1], cc[2]);
+      }
+      I.push(a, a + 1, a + 2);
+      return;
+    } else if (n === 4) {
+      const p0 = pts[0],
+        p1 = pts[1],
+        p2 = pts[2],
+        p3 = pts[3],
+        e1x = p1[0] - p0[0],
+        e1y = p1[1] - p0[1],
+        e1z = p1[2] - p0[2],
+        e2x = p2[0] - p0[0],
+        e2y = p2[1] - p0[1],
+        e2z = p2[2] - p0[2],
+        e3x = p3[0] - p0[0],
+        e3y = p3[1] - p0[1],
+        e3z = p3[2] - p0[2],
+        n1x = e1y * e2z - e1z * e2y,
+        n1y = e1z * e2x - e1x * e2z,
+        n1z = e1x * e2y - e1y * e2x,
+        n2x = e2y * e3z - e2z * e3y,
+        n2y = e2z * e3x - e2x * e3z,
+        n2z = e2x * e3y - e2y * e3x,
+        sx = n1x + n2x,
+        sy = n1y + n2y,
+        sz = n1z + n2z,
+        sl = sqrt(sx * sx + sy * sy + sz * sz) || 1,
+        umx = sx / sl,
+        umy = sy / sl,
+        umz = sz / sl;
+      if (n1x * umx + n1y * umy + n1z * umz >= -1e-3 && n2x * umx + n2y * umy + n2z * umz >= -1e-3) {
+        if (nn) (mx = nn[0]), (my = nn[1]), (mz = nn[2]);
+        else {
+          const nx = e1y * e3z - e1z * e3y,
+            ny = e1z * e3x - e1x * e3z,
+            nz = e1x * e3y - e1y * e3x,
+            l = sqrt(nx * nx + ny * ny + nz * nz) || 1;
+          mx = nx / l;
+          my = ny / l;
+          mz = nz / l;
+        }
+        const c = o.cs ? null : lin(o.c);
+        for (let i = 0; i < 4; i++) {
+          const w = pts[i],
+            cc = c || lin(o.cs[i]);
+          P.push(w[0], w[1], w[2]);
+          N.push(mx, my, mz);
+          C.push(cc[0], cc[1], cc[2]);
+        }
+        I.push(a, a + 1, a + 2, a, a + 2, a + 3);
+        return;
+      }
+      const cut = cutUp(pts);
+      tri = cut.tri;
+      if (nn) (mx = nn[0]), (my = nn[1]), (mz = nn[2]);
+      else if (cut.m) (mx = cut.m[0]), (my = cut.m[1]), (mz = cut.m[2]);
+      else {
+        const nx = e1y * e3z - e1z * e3y,
+          ny = e1z * e3x - e1x * e3z,
+          nz = e1x * e3y - e1y * e3x,
+          l = sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        mx = nx / l;
+        my = ny / l;
+        mz = nz / l;
+      }
+    } else {
+      const cut = cutUp(pts);
+      tri = cut.tri;
+      if (nn) (mx = nn[0]), (my = nn[1]), (mz = nn[2]);
+      else if (cut.m) (mx = cut.m[0]), (my = cut.m[1]), (mz = cut.m[2]);
+      else {
+        const p0 = pts[0],
+          p1 = pts[1],
+          pL = pts[n - 1],
+          ux = p1[0] - p0[0],
+          uy = p1[1] - p0[1],
+          uz = p1[2] - p0[2],
+          vx = pL[0] - p0[0],
+          vy = pL[1] - p0[1],
+          vz = pL[2] - p0[2],
+          nx = uy * vz - uz * vy,
+          ny = uz * vx - ux * vz,
+          nz = ux * vy - uy * vx,
+          l = sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        mx = nx / l;
+        my = ny / l;
+        mz = nz / l;
+      }
+    }
+    const c = o.cs ? null : lin(o.c);
+    for (let i = 0; i < n; i++) {
+      const w = pts[i],
+        cc = c || lin(o.cs[i]);
+      P.push(w[0], w[1], w[2]);
+      N.push(mx, my, mz);
+      C.push(cc[0], cc[1], cc[2]);
+    }
+    for (let i = 0; i < tri.length; i++) I.push(a + tri[i]);
   }
   /** a flat shape: drawn on its front, solid as a thin skin. two: drawn on both sides. lit: the back gets the light of the front */
   poly(pts, o = {}) {
     o = this.o(o);
-    const w = pts.map((p) => this.P(...p));
-    this.face(w, o);
-    if (o.two)
-      this.face(
-        // the same first corner, so a bent sheet is cut into the same triangles on both sides
-        [w[0], ...w.slice(1).reverse()],
-        { ...o, c: o.back || o.c, cs: o.cs && [o.cs[0], ...o.cs.slice(1).reverse()] },
-        o.lit && unit(cross(sub(w[1], w[0]), sub(w.at(-1), w[0]))),
-      );
-    if (o.s !== null) this.skin(pts, cutUp(pts).tri, o);
+    const n = pts.length,
+      f = this.f,
+      fc = f.c,
+      fs = f.s,
+      fx = f.x,
+      fy = f.y,
+      fz = f.z,
+      w = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = pts[i];
+      w[i] = [fx + p[0] * fc + p[2] * fs, fy + p[1], fz - p[0] * fs + p[2] * fc];
+    }
+    const g = this.mesh(o),
+      P = g.p,
+      N = g.n,
+      C = g.c,
+      I = g.i;
+    // compute triangulation and normal once; reuse for front face, o.two back face, and skin collider
+    let tri, mx, my, mz;
+    if (n === 3) {
+      tri = [0, 1, 2];
+    } else if (n === 4) {
+      const p0 = w[0],
+        p1 = w[1],
+        p2 = w[2],
+        p3 = w[3],
+        e1x = p1[0] - p0[0],
+        e1y = p1[1] - p0[1],
+        e1z = p1[2] - p0[2],
+        e2x = p2[0] - p0[0],
+        e2y = p2[1] - p0[1],
+        e2z = p2[2] - p0[2],
+        e3x = p3[0] - p0[0],
+        e3y = p3[1] - p0[1],
+        e3z = p3[2] - p0[2],
+        n1x = e1y * e2z - e1z * e2y,
+        n1y = e1z * e2x - e1x * e2z,
+        n1z = e1x * e2y - e1y * e2x,
+        n2x = e2y * e3z - e2z * e3y,
+        n2y = e2z * e3x - e2x * e3z,
+        n2z = e2x * e3y - e2y * e3x,
+        sx = n1x + n2x,
+        sy = n1y + n2y,
+        sz = n1z + n2z,
+        sl = sqrt(sx * sx + sy * sy + sz * sz) || 1,
+        umx = sx / sl,
+        umy = sy / sl,
+        umz = sz / sl;
+      if (n1x * umx + n1y * umy + n1z * umz >= -1e-3 && n2x * umx + n2y * umy + n2z * umz >= -1e-3) {
+        tri = [0, 1, 2, 0, 2, 3];
+      } else {
+        const cut = cutUp(w);
+        tri = cut.tri;
+        if (cut.m) (mx = cut.m[0]), (my = cut.m[1]), (mz = cut.m[2]);
+      }
+    } else {
+      const cut = cutUp(w);
+      tri = cut.tri;
+      if (cut.m) (mx = cut.m[0]), (my = cut.m[1]), (mz = cut.m[2]);
+    }
+    if (mx === undefined) {
+      const p0 = w[0],
+        p1 = w[1],
+        pL = w[n - 1],
+        ux = p1[0] - p0[0],
+        uy = p1[1] - p0[1],
+        uz = p1[2] - p0[2],
+        vx = pL[0] - p0[0],
+        vy = pL[1] - p0[1],
+        vz = pL[2] - p0[2],
+        nx = uy * vz - uz * vy,
+        ny = uz * vx - ux * vz,
+        nz = ux * vy - uy * vx,
+        l = sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      mx = nx / l;
+      my = ny / l;
+      mz = nz / l;
+    }
+    const a = P.length / 3,
+      cs = o.cs,
+      fc0 = cs ? null : lin(o.c);
+    for (let i = 0; i < n; i++) {
+      const p = w[i],
+        cc = fc0 || lin(cs[i]);
+      P.push(p[0], p[1], p[2]);
+      N.push(mx, my, mz);
+      C.push(cc[0], cc[1], cc[2]);
+    }
+    for (let i = 0; i < tri.length; i++) I.push(a + tri[i]);
+    if (o.two) {
+      const b = P.length / 3,
+        bmx = o.lit ? mx : -mx,
+        bmy = o.lit ? my : -my,
+        bmz = o.lit ? mz : -mz,
+        bc0 = cs ? null : lin(o.back || o.c);
+      for (let i = 0; i < n; i++) {
+        const p = w[i],
+          cc = bc0 || lin(cs[i]);
+        P.push(p[0], p[1], p[2]);
+        N.push(bmx, bmy, bmz);
+        C.push(cc[0], cc[1], cc[2]);
+      }
+      for (let i = 0; i < tri.length; i += 3) I.push(b + tri[i], b + tri[i + 2], b + tri[i + 1]);
+    }
+    if (o.s !== null) this.skin(pts, tri, o);
     return this;
   }
   /** skip: faces not to draw, by letter: X right, x left, Y top, y bottom, Z front, z back. cap: another colour for the top */
   box(c, size, o = {}) {
     o = this.o(o);
-    const [hx, hy, hz] = size.map((v) => abs(v) / 2),
-      r = turn([o.yaw || 0, o.pitch || 0, o.roll || 0]),
-      at = (x, y, z) => {
-        x *= hx;
-        y *= hy;
-        z *= hz;
-        return this.P(
-          c[0] + r[0] * x + r[3] * y + r[6] * z,
-          c[1] + r[1] * x + r[4] * y + r[7] * z,
-          c[2] + r[2] * x + r[5] * y + r[8] * z,
-        );
-      };
-    for (const [k, ...q] of FACES)
-      if (!o.skip?.includes(k))
-        this.face(
-          q.map((v) => at(...v)),
-          k === 'Y' && o.cap ? { ...o, c: o.cap } : o,
-        );
-    this.hardBox(c, [hx * 2, hy * 2, hz * 2], o);
+    const hx = abs(size[0]) / 2,
+      hy = abs(size[1]) / 2,
+      hz = abs(size[2]) / 2,
+      f = this.f,
+      fc = f.c,
+      fs = f.s,
+      yaw = o.yaw || 0,
+      pitch = o.pitch || 0,
+      roll = o.roll || 0;
+    let exx, exy, exz, eyx, eyy, eyz, ezx, ezy, ezz;
+    if (yaw || pitch || roll) {
+      const r = turn([yaw, pitch, roll]);
+      exx = r[0] * fc + r[2] * fs;
+      exy = r[1];
+      exz = -r[0] * fs + r[2] * fc;
+      eyx = r[3] * fc + r[5] * fs;
+      eyy = r[4];
+      eyz = -r[3] * fs + r[5] * fc;
+      ezx = r[6] * fc + r[8] * fs;
+      ezy = r[7];
+      ezz = -r[6] * fs + r[8] * fc;
+    } else {
+      exx = fc;
+      exy = 0;
+      exz = -fs;
+      eyx = 0;
+      eyy = 1;
+      eyz = 0;
+      ezx = fs;
+      ezy = 0;
+      ezz = fc;
+    }
+    const cx = f.x + c[0] * fc + c[2] * fs,
+      cy = f.y + c[1],
+      cz = f.z - c[0] * fs + c[2] * fc,
+      ax = exx * hx,
+      ay = exy * hx,
+      az = exz * hx,
+      bx = eyx * hy,
+      by = eyy * hy,
+      bz = eyz * hy,
+      dx = ezx * hz,
+      dy = ezy * hz,
+      dz = ezz * hz,
+      g = this.mesh(o),
+      P = g.p,
+      N = g.n,
+      C = g.c,
+      I = g.i,
+      skip = o.skip,
+      col = lin(o.c),
+      cr = col[0],
+      cg = col[1],
+      cb = col[2];
+    let v = P.length / 3;
+    if (!skip || !skip.includes('X')) {
+      P.push(
+        cx + ax - bx + dx, cy + ay - by + dy, cz + az - bz + dz,
+        cx + ax - bx - dx, cy + ay - by - dy, cz + az - bz - dz,
+        cx + ax + bx - dx, cy + ay + by - dy, cz + az + bz - dz,
+        cx + ax + bx + dx, cy + ay + by + dy, cz + az + bz + dz,
+      );
+      N.push(exx, exy, exz, exx, exy, exz, exx, exy, exz, exx, exy, exz);
+      C.push(cr, cg, cb, cr, cg, cb, cr, cg, cb, cr, cg, cb);
+      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      v += 4;
+    }
+    if (!skip || !skip.includes('x')) {
+      P.push(
+        cx - ax - bx - dx, cy - ay - by - dy, cz - az - bz - dz,
+        cx - ax - bx + dx, cy - ay - by + dy, cz - az - bz + dz,
+        cx - ax + bx + dx, cy - ay + by + dy, cz - az + bz + dz,
+        cx - ax + bx - dx, cy - ay + by - dy, cz - az + bz - dz,
+      );
+      N.push(-exx, -exy, -exz, -exx, -exy, -exz, -exx, -exy, -exz, -exx, -exy, -exz);
+      C.push(cr, cg, cb, cr, cg, cb, cr, cg, cb, cr, cg, cb);
+      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      v += 4;
+    }
+    if (!skip || !skip.includes('Y')) {
+      const yc = o.cap ? lin(o.cap) : col,
+        yr = yc[0],
+        yg = yc[1],
+        yb = yc[2];
+      P.push(
+        cx - ax + bx + dx, cy - ay + by + dy, cz - az + bz + dz,
+        cx + ax + bx + dx, cy + ay + by + dy, cz + az + bz + dz,
+        cx + ax + bx - dx, cy + ay + by - dy, cz + az + bz - dz,
+        cx - ax + bx - dx, cy - ay + by - dy, cz - az + bz - dz,
+      );
+      N.push(eyx, eyy, eyz, eyx, eyy, eyz, eyx, eyy, eyz, eyx, eyy, eyz);
+      C.push(yr, yg, yb, yr, yg, yb, yr, yg, yb, yr, yg, yb);
+      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      v += 4;
+    }
+    if (!skip || !skip.includes('y')) {
+      P.push(
+        cx - ax - bx - dx, cy - ay - by - dy, cz - az - bz - dz,
+        cx + ax - bx - dx, cy + ay - by - dy, cz + az - bz - dz,
+        cx + ax - bx + dx, cy + ay - by + dy, cz + az - bz + dz,
+        cx - ax - bx + dx, cy - ay - by + dy, cz - az - bz + dz,
+      );
+      N.push(-eyx, -eyy, -eyz, -eyx, -eyy, -eyz, -eyx, -eyy, -eyz, -eyx, -eyy, -eyz);
+      C.push(cr, cg, cb, cr, cg, cb, cr, cg, cb, cr, cg, cb);
+      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      v += 4;
+    }
+    if (!skip || !skip.includes('Z')) {
+      P.push(
+        cx - ax - bx + dx, cy - ay - by + dy, cz - az - bz + dz,
+        cx + ax - bx + dx, cy + ay - by + dy, cz + az - bz + dz,
+        cx + ax + bx + dx, cy + ay + by + dy, cz + az + bz + dz,
+        cx - ax + bx + dx, cy - ay + by + dy, cz - az + bz + dz,
+      );
+      N.push(ezx, ezy, ezz, ezx, ezy, ezz, ezx, ezy, ezz, ezx, ezy, ezz);
+      C.push(cr, cg, cb, cr, cg, cb, cr, cg, cb, cr, cg, cb);
+      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      v += 4;
+    }
+    if (!skip || !skip.includes('z')) {
+      P.push(
+        cx + ax - bx - dx, cy + ay - by - dy, cz + az - bz - dz,
+        cx - ax - bx - dx, cy - ay - by - dy, cz - az - bz - dz,
+        cx - ax + bx - dx, cy - ay + by - dy, cz - az + bz - dz,
+        cx + ax + bx - dx, cy + ay + by - dy, cz + az + bz - dz,
+      );
+      N.push(-ezx, -ezy, -ezz, -ezx, -ezy, -ezz, -ezx, -ezy, -ezz, -ezx, -ezy, -ezz);
+      C.push(cr, cg, cb, cr, cg, cb, cr, cg, cb, cr, cg, cb);
+      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    }
+    if (o.s !== null) this.hard({ t: 'box', c: [cx, cy, cz], h: [hx, hy, hz], r: [f.a + yaw, pitch, roll] }, o);
     return this;
   }
   /** a box from two corners */
@@ -644,56 +998,38 @@ export class Out {
       for (let k = 1; k < 4; k++) g.i.push(q[0], q[k], q[k + 1]);
     }
     // the ball meets the ragged edge, not the smooth mass under it
-    const soft = o.dabs ? 0.022 : 0;
-    if (flat === 1 && r < 0.9)
-      this.hard({ t: 'ball', c: this.P(...c), r: r + soft, h: [r + soft, r + soft, r + soft] }, o);
-    else if (o.s !== null) {
-      const v = [],
-        ix = [];
-      for (let b = 0; b <= k; b++)
-        for (let a = 0; a < n; a++) {
-          const l = r * bump[b === 0 || b === k ? b : a * (k + 1) + b] + soft,
-            e = (b / k) * PI,
-            t = (a / n) * TAU;
-          v.push([
-            c[0] + sin(e) * sin(t) * l * slim(cos(e)),
-            c[1] + cos(e) * l * flat,
-            c[2] + sin(e) * cos(t) * l * slim(cos(e)),
-          ]);
-        }
-      for (let j = 0; j < k; j++)
-        for (let i = 0; i < n; i++)
-          ix.push(
-            (j + 1) * n + i,
-            (j + 1) * n + ((i + 1) % n),
-            j * n + ((i + 1) % n),
-            (j + 1) * n + i,
-            j * n + ((i + 1) % n),
-            j * n + i,
-          );
-      this.skin(v, ix, o);
-    }
+    if (o.s === null || o.far || this.item.cell === 'far' || this.zone === 'far') return this;
+    const soft = o.dabs ? 0.022 : 0,
+      rad = (r + soft) * min(1, flat);
+    this.hard({ t: 'ball', c: this.P(...c), r: rad, h: [rad, rad, rad] }, o);
     return this;
   }
   /** a painted plant. o: { kind: 'bush' | 'tree' | 'pine', at, size, color, color2, share, seed, dab }. A ball hits its lumps and its boughs */
   plant(o) {
-    const w = { ...o, at: this.P(...(o.at || [0, 0, 0])), seed: o.seed ?? 1 },
-      { lumps, limbs } = limbsOf(w),
-      f = this.f;
+    const w = { ...o, at: this.P(...(o.at || [0, 0, 0])), seed: o.seed ?? 1 };
     this.plants.push(w);
-    this.f = { c: 1, s: 0, a: 0, x: 0, y: 0, z: 0 };
-    for (const l of lumps) {
-      const { v, i } = lumpMesh(l, o.far);
-      this.skin(v, i, { d: 1, m: 'leaf' });
+    if (o.far || o.s === null || this.def.s === null || this.item.cell === 'far' || this.zone === 'far') return this;
+    const { lumps, limbs } = limbsOf(w),
+      leafOpt = this.o({ d: 1, m: 'leaf', ...(o.s !== undefined ? { s: o.s } : null) }),
+      limbOpt = this.o({ d: 1, ...(o.s !== undefined ? { s: o.s } : null) });
+    for (const [c, q] of lumps) {
+      const r = Math.cbrt(q[0] * q[1] * q[2]) * 0.946;
+      this.hard({ t: 'ball', c, r, h: [r, r, r] }, leafOpt);
     }
     for (const [a, b, r0, r1] of limbs) {
       const r = (r0 + r1) / 2;
       this.hard(
-        { t: 'rod', a, b, r, c: a.map((v, q) => (v + b[q]) / 2), h: a.map((v, q) => abs(v - b[q]) / 2 + r) },
-        this.o({ d: 1 }),
+        {
+          t: 'rod',
+          a,
+          b,
+          r,
+          c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+          h: [abs(a[0] - b[0]) / 2 + r, abs(a[1] - b[1]) / 2 + r, abs(a[2] - b[2]) / 2 + r],
+        },
+        limbOpt,
       );
     }
-    this.f = f;
     return this;
   }
   /** a sheet with real waves in it: tin on a roof, cloth on a line. a: a corner, u: along the waves' row, v: along the waves. All [x, y, z] */

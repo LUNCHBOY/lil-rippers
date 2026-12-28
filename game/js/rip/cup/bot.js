@@ -48,6 +48,8 @@ const HOLD = 1, // the stick in, all the way. Too long, and the crown scrapes
 // big move instead of spending it at half. ride: the ring it likes to run on in between, as a share of the bowl. run: how hard it leans into that
 //          HOLD LATE BLOCK DASH ROUND BAIT
 const STYLE = {
+  // Lord Ripper opens with a guard, counters, then circles out to set up a dash.
+  sovereign: { weak: [0, 36, 28, 22, 8, 6], good: [0, 36, 28, 22, 8, 6], turns: [BLOCK, LATE, ROUND, DASH], block: 0.84, dare: 16, save: 1, ride: 0.32 },
   pusher: { weak: [22, 38, 18, 22, 0, 0], good: [22, 38, 10, 30, 0, 0], block: 0.25, dare: 20, save: 0.2, ride: 0.3 },
   rusher: { weak: [15, 40, 20, 25, 0, 0], good: [12, 38, 6, 38, 6, 0], block: 0.25, dare: 4, save: 0, ride: 0.36 },
   waiter: { weak: [20, 45, 35, 0, 0, 0], good: [0, 42, 36, 6, 2, 14], block: 0.9, dare: 95, save: 1, ride: 0.1 },

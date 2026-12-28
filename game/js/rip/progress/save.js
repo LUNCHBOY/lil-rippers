@@ -7,6 +7,7 @@
 //                    getting stronger: the table at the end of docs/PROGRESSION.md
 //   save.on(f)       f(data, what) after every change, also when another tab made it ('tab'). Returns off()
 //   Everything below returns something plain. { ok: false, why } when it could not be done, never an error.
+import { recordFinal } from '../tour/championship.js';
 import { learnt } from '../cup/rivals.js';
 import { BOND, IDS, LOOK_IDS, blank, bondLevel } from '../words.js';
 import { secret, pastFind } from '../secrets/index.js';
@@ -265,6 +266,7 @@ export function merge(base, mine, theirs, path = '') {
   if (path === '/deeds/cup') return mine;
   if (path.startsWith('/settings') && path !== '/settings') return mine;
   if (typeof mine === 'number' && typeof theirs === 'number') {
+    if (path === '/tour/finals') return Math.max(mine, theirs);
     if (path.startsWith('/bits/')) return mine | theirs;
     if (path.startsWith('/bests/')) return better(path.slice(7), mine, theirs);
     if (
@@ -955,6 +957,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     if (dream) n += LOVE.dream;
     love(mine, n);
     const got = award(r);
+    if (won && own.finals !== undefined) recordFinal(data.tour, own);
     save.touch('battle');
     return { coins, total: coins + sum(got) + (dream?.reward || 0), lines, bond: bondOf(mine, from), strength: { from: was, to: strengthOf(mine) }, ...got, dream }; // prettier-ignore
   };

@@ -30,11 +30,33 @@ class Studio {
     const rt = (type) => new THREE.WebGLRenderTarget(PX, PX, { type, samples: 4 });
     this.col = rt(THREE.HalfFloatType);
     this.on = rt(THREE.UnsignedByteType);
+    this.reset();
+  }
+  reset() {
+    this.lastC = null;
+    this.lastTurn = this.lastRoll = this.lastPitch = this.lastStep = NaN;
   }
   /** turn: radians away from us, up: metres it has jumped, roll */
-  shoot(c, turn, roll, pitch) {
+  shoot(c, turn, roll, pitch, stepKey = NaN) {
+    if (
+      !Number.isNaN(stepKey) &&
+      c === this.lastC &&
+      stepKey === this.lastStep &&
+      Math.abs(turn - this.lastTurn) < 1e-4 &&
+      Math.abs(roll - this.lastRoll) < 1e-4 &&
+      Math.abs(pitch - this.lastPitch) < 1e-4
+    )
+      return;
+    this.lastC = c;
+    this.lastTurn = turn;
+    this.lastRoll = roll;
+    this.lastPitch = pitch;
+    this.lastStep = stepKey;
     const r = this.R.r,
-      old = [r.getRenderTarget(), r.getClearAlpha(), r.shadowMap.needsUpdate, r.autoClear],
+      oldTarget = r.getRenderTarget(),
+      oldAlpha = r.getClearAlpha(),
+      oldShadows = r.shadowMap.needsUpdate,
+      oldAuto = r.autoClear,
       was = r.getClearColor(COL).getHex(),
       from = Math.atan2(G.sun.value.x, G.sun.value.z) + 0.6,
       far = 1.55;
@@ -47,21 +69,20 @@ class Studio {
     r.setClearColor(0, 0);
     r.shadowMap.needsUpdate = false;
     r.autoClear = false;
-    for (const [t, m] of [
-      [this.col, null],
-      [this.on, this.mask],
-    ]) {
-      this.scene.overrideMaterial = m;
-      r.setRenderTarget(t);
-      r.clear();
-      r.render(this.scene, this.cam);
-    }
+    this.scene.overrideMaterial = null;
+    r.setRenderTarget(this.col);
+    r.clear();
+    r.render(this.scene, this.cam);
+    this.scene.overrideMaterial = this.mask;
+    r.setRenderTarget(this.on);
+    r.clear();
+    r.render(this.scene, this.cam);
     this.scene.overrideMaterial = null;
     c.root.removeFromParent();
-    r.setRenderTarget(old[0]);
-    r.setClearColor(was, old[1]);
-    r.shadowMap.needsUpdate = old[2];
-    r.autoClear = old[3];
+    r.setRenderTarget(oldTarget);
+    r.setClearColor(was, oldAlpha);
+    r.shadowMap.needsUpdate = oldShadows;
+    r.autoClear = oldAuto;
   }
   dispose() {
     this.col.dispose();
@@ -120,6 +141,7 @@ export class Cuts {
     const pet = this.beasts[s];
     pet?.act?.('happy');
     for (let i = 0; i < 20; i++) pet?.update(1 / 60);
+    this.studio.reset();
     a.id = id;
     f.uRich.value = rich ? 1 : 0;
     f.uA.value = flat(c.main);
@@ -239,12 +261,17 @@ export class Cuts {
       beat = Math.floor(low * 5) / 5,
       shiver = beat > 0.5 && !hit ? (Math.floor(t * 28) % 2 ? 0.02 : -0.02) : 0;
     c.update(dt);
-    this.studio.shoot(
-      c,
-      lerp(-0.35, -0.95, beat) + 0.95 * h2,
-      lerp(0.3, 0.14, wind) + 0.2 * beat - 0.62 * h2 + shiver,
-      lerp(0, -0.42, beat) + 0.95 * h2,
-    );
+    if (wind > 0 && off < 1) {
+      const smooth = (wind > 0 && wind < 1) || (hit > 0 && hit < 1),
+        stepKey = smooth ? Math.floor(t * 30) : Math.floor(t * 14);
+      this.studio.shoot(
+        c,
+        lerp(-0.35, -0.95, beat) + 0.95 * h2,
+        lerp(0.3, 0.14, wind) + 0.2 * beat - 0.62 * h2 + shiver,
+        lerp(0, -0.42, beat) + 0.95 * h2,
+        stepKey,
+      );
+    }
     const z = H * lerp(0.35, 0.55, back(wind)) * (1 - 0.12 * beat) * (1 + 0.95 * h2),
       x = 0.5 + a.side * (lerp(0.66, 0.235, back(wind)) + 0.03 * beat - 0.17 * h2 - 0.95 * off * off);
     f.uBox.value.set(W * x, H * (0.55 - 0.045 * beat + 0.03 * h2 + 0.1 * off), wind > 0 && off < 1 ? z : 0);
@@ -293,6 +320,7 @@ export class Cuts {
         } catch (e) {
           console.error(e);
         }
+    this.studio.reset();
   }
   dispose() {
     this.stop();

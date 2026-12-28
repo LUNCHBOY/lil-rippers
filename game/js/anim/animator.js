@@ -71,7 +71,15 @@ define('anim', 'Animation', {
   look: [1, 0, 1.4, 'Turning the head to look'],
   fidget: [1, 0, 3, 'Fidgeting while waiting'],
 });
-const { hips: H, chest: B, head: K } = C;
+const { hips: H, chest: B, head: K } = C,
+  ARMS_C = [C.L, C.R],
+  FEET_C = [C.footL, C.footR],
+  HIPS_FEET = [H, C.footL, C.footR],
+  ROLL_WRAP = [H.tilt, K.down, C.footL.heel, C.footR.heel],
+  ARMS_S = [
+    [C.L, 1],
+    [C.R, -1],
+  ];
 /** degrees behind the plumb line: so far an arm swings back freely, and at most that much more */
 const BACK = 42,
   MORE = 18;
@@ -86,7 +94,11 @@ const A = new Float64Array(NC),
   c = v3(),
   qa = q4(),
   qb = q4(),
-  out = v3();
+  out = v3(),
+  pS0 = v3(),
+  pA = v3(),
+  pD = v3(),
+  pZ = v3();
 /** what a pose says about hips and feet in centimetres */
 const LEGWORK = [H.left, H.up, H.fwd, ...[C.footL, C.footR].flatMap((F) => [F.fwd, F.out, F.up])];
 /** a number of a pose changes its speed by no more than this in one tick by itself: 11 degrees, 3 centimetres, 0.13 of a fist */
@@ -427,13 +439,22 @@ export class Animator {
     const F = this.feet;
     if (F.lastY !== undefined) F.lastY += dy;
     for (const f of F.both) {
-      for (const v of [f.p, f.a, f.old, f.path]) go(v);
-      for (const v of [f.v, f.c, f.cv, f.pv]) turn(v);
+      go(f.p);
+      go(f.a);
+      go(f.old);
+      go(f.path);
+      turn(f.v);
+      turn(f.c);
+      turn(f.cv);
+      turn(f.pv);
       f.y0 += dy;
       f.yaw += by;
       f.ay += by;
-      if (tips && f.st === PLANT && this.ctx_) f.p[1] = this.fit.plain ? this.ctx_.ground(f.p[0], this.y, f.p[2]) : this.fit.ground(f.p[0], this.y, f.p[2]);
-      if (tips) F.slope(f, this.m);
+      if (tips) {
+        f._gx = f._sx = NaN;
+        if (f.st === PLANT && this.ctx_) f.p[1] = this.fit.plain ? this.ctx_.ground(f.p[0], this.y, f.p[2]) : this.fit.ground(f.p[0], this.y, f.p[2]);
+        F.slope(f, this.m);
+      }
     }
   }
   feeling(name) {
@@ -585,7 +606,8 @@ export class Animator {
     if (leap > 1) this.g.leap(leap);
     if (this.own) this.own.steps(this.g, this.rig.body.leg, Math.max(1, leap), this.gv);
     m.ground = ctx.ground || flat;
-    m.slopes = !!ctx.ground;
+    m.phys = ctx.phys;
+    m.slopes = !!ctx.ground && !ctx.flat;
     m.quick = 0;
     this.modeOf(dt, p);
     this.feet.begin(dt, m);
@@ -670,7 +692,7 @@ export class Animator {
     if (M !== was) {
       this.modeAt = 0;
       if (was === MOVE.ROLL)
-        for (const i of [H.tilt, K.down, C.footL.heel, C.footR.heel]) if (this.last[i] > 180) this.last[i] -= 360;
+        for (const i of ROLL_WRAP) if (this.last[i] > 180) this.last[i] -= 360;
       if (was === MOVE.ROLL) for (const f of this.feet.both) if (f.pitch > 180) f.pitch -= 360;
     }
     this.modeAt = (this.modeAt || 0) + dt;
@@ -711,7 +733,7 @@ export class Animator {
       o[B.bend] += s.slouch * 0.6;
       o[H.up] -= s.low || 0;
       o[H.tilt] += (s.tilt || 0) * ease(0.2, 1.2, this.g.k);
-      for (const P of [C.L, C.R]) {
+      for (const P of ARMS_C) {
         o[P.out] += s.out || 0;
         o[P.elbow] = Math.max(6, o[P.elbow] + (s.elbow || 0) * (1 - 0.6 * ease(0.4, 1.4, this.g.k))); // runners all bend them
         if (s.hang) o[P.elbow] = lerp(o[P.elbow], 16, s.hang); // nearly all
@@ -723,7 +745,7 @@ export class Animator {
       // would land on the seat of the trousers. The body leans, so that counts too
       const lean = o[H.tilt] + o[B.bend],
         run_ = 0.6 + 0.4 * ease(0.3, 1.3, this.g.k);
-      for (const P of [C.L, C.R]) {
+      for (const P of ARMS_C) {
         const far = lean - o[P.fwd] - BACK,
           // and the further back, the further out beside the body
           aside = ease(-BACK, 10, far) * run_;
@@ -746,7 +768,7 @@ export class Animator {
       if (ctx.ready && !m.back) {
         // running with one eye on the ball: up on the toes, arms quieter
         o[H.up] -= 1.5;
-        for (const h of [C.L, C.R]) {
+        for (const h of ARMS_C) {
           o[h.fwd] = lerp(o[h.fwd], 12, 0.3);
           o[h.out] += 5;
         }
@@ -834,7 +856,7 @@ export class Animator {
   /** feet a little off the floor while the body goes round on them, so that they go round with it */
   onToes(A) {
     const w = ease(2, 5, Math.abs(this.m.spin));
-    for (const F of [C.footL, C.footR]) A[F.up] = Math.max(A[F.up], (w * 2.2) / this.rig.body.step);
+    for (const F of FEET_C) A[F.up] = Math.max(A[F.up], (w * 2.2) / this.rig.body.step);
   }
   modeU(p) {
     return p.dur > 0 ? p.modeT / p.dur : this.modeAt / 0.5;
@@ -927,10 +949,7 @@ export class Animator {
     const far = ease(-7, -13, p.vy) * ease(1, 3, high);
     if (far > 0) {
       layer(o, F.flail, far);
-      for (const [h, k] of [
-        [C.L, 1],
-        [C.R, -1],
-      ]) {
+      for (const [h, k] of ARMS_S) {
         o[h.fwd] += Math.sin(this.t * 13 * k) * 40 * far;
         o[h.elbow] += Math.cos(this.t * 13) * 20 * far;
       }
@@ -1050,7 +1069,8 @@ export class Animator {
     this.shown = this.actKey();
     if (q?.kind === 'wind') {
       const w = Math.pow(q.power, q.back || q.lob ? 0.9 : 1.05),
-        [a0, a1] = q.back ? [L.BACK0, L.BACK1] : q.lob ? [L.LOB0, L.LOB1] : [L.WIND0, L.WIND1];
+        a0 = q.back ? L.BACK0 : q.lob ? L.LOB0 : L.WIND0,
+        a1 = q.back ? L.BACK1 : q.lob ? L.LOB1 : L.WIND1;
       if (this.sig) mixPose(A, this.sig.easy || this.sig.hold, this.sig.hold, w);
       else mixPose(A, a0, a1, w);
       // alive while held: breath, and the strain of a full wind-up
@@ -1069,11 +1089,8 @@ export class Animator {
         whip = Math.min(0.034, q.lead * 0.5),
         t =
           q.t >= -whip ? q.t * (0.034 / whip) ** (q.t < 0) : -0.034 - ((-q.t - whip) / (q.lead - whip)) * (T_ - 0.034),
-        [a0, a1] = q.back
-          ? [L.BACK_THROW0, L.BACK_THROW1]
-          : q.lob
-            ? [L.LOB_THROW0, L.LOB_THROW1]
-            : [L.THROW0, L.THROW1];
+        a0 = q.back ? L.BACK_THROW0 : q.lob ? L.LOB_THROW0 : L.THROW0,
+        a1 = q.back ? L.BACK_THROW1 : q.lob ? L.LOB_THROW1 : L.THROW1;
       if (q.sig) {
         q.sig.go.sample(A, t);
         if (q.sig.soft) {
@@ -1104,7 +1121,7 @@ export class Animator {
       // the hands snap shut where the ball should have been, and stay there for a moment
       const t = q.t,
         w = 1 - ease(0.16, 0.5, t);
-      for (const S of [C.L, C.R]) {
+      for (const S of ARMS_C) {
         const k = ease(0, 0.05, t) * w;
         o[S.curl] = lerp(o[S.curl], 0.8, k);
         o[S.point] = lerp(o[S.point], 0.75, k);
@@ -1124,7 +1141,7 @@ export class Animator {
           u = clamp((q.t - t0) / (t1 - t0)),
           up = 4 * u * (1 - u) * h;
         A[H.up] += up;
-        for (const F of [C.footL, C.footR]) {
+        for (const F of FEET_C) {
           A[F.up] += up;
           A[F.heel] += up * 2.4;
         }
@@ -1311,7 +1328,7 @@ export class Animator {
           const u = clamp((t - 0.17) / 0.32),
             up = 4 * u * (1 - u) * E.hop * q.easy;
           o[H.up] += up;
-          for (const F of [C.footL, C.footR]) {
+          for (const F of FEET_C) {
             o[F.up] += up;
             o[F.heel] += up * 2.6;
           }
@@ -1696,7 +1713,7 @@ export class Animator {
     o[H.left] += this.shift[0] * 100;
     o[H.up] += this.shift[1] * 100;
     o[H.fwd] += this.shift[2] * 100;
-    for (const q of [H, C.footL, C.footR]) {
+    for (const q of HIPS_FEET) {
       o[q.up] += this.hung[0] * 100;
       o[q.fwd] += this.hung[1] * 100;
     }
@@ -2038,19 +2055,19 @@ export class Animator {
     this.rig.arm(r, o);
     r.near = near;
     this.rig.handAt(b, r);
-    const S0 = see(v3(), this.rig.wp[r.a]);
+    const S0 = see(pS0, this.rig.wp[r.a]);
     see(b, b);
     see(c, this.rel);
     if (q.kind === 'wind') cpy(G, b);
     else if (before) {
-      const S = (q.from ||= see(v3(), add(v3(), H, this.held))),
+      const S = (q.from ||= see(v3(), add(pA, H, this.held))),
         u = clamp(1 + q.t / q.lead),
         v = Math.pow(u, 1.5);
       if (q.lob) {
         // a pendulum: from behind, down past the hip and up in front. All of the way is shared out, most of it to the end
-        const A_ = sub(v3(), S, S0),
-          D = set(v3(), -0.12, -1, 0.15),
-          Z = sub(v3(), c, S0),
+        const A_ = sub(pA, S, S0),
+          D = set(pD, -0.12, -1, 0.15),
+          Z = sub(pZ, c, S0),
           a1 = angle(A_, D),
           a2 = angle(D, Z),
           go = (a1 + a2) * (u < 2 / 3 ? 0.36 * Math.pow(u * 1.5, 1.2) : lerp(0.36, 1, u * 3 - 2)),
@@ -2207,16 +2224,18 @@ export class Animator {
     l.w = r.w = this.clapW = damp(this.clapW || 0, on, 14, dt);
     this.clapT = t_;
     if (dust) return;
-    for (const g of [l, r]) flatten(o, g.P, this.clapW);
-    for (const g of [l, r]) (g.w2 = this.clapW * this.clapW), palmTo(g.turn, g, FACING[g.s > 0 ? 0 : 1]);
+    for (const g of this.rig.arms) flatten(o, g.P, this.clapW);
+    for (const g of this.rig.arms) (g.w2 = this.clapW * this.clapW), palmTo(g.turn, g, FACING[g.s > 0 ? 0 : 1]);
   }
   hands(dt, view, ctx) {
     this.dt_ = dt;
     const p = view.p,
       o = this.pose,
-      [l, r] = this.rig.arms,
+      arms = this.rig.arms,
+      l = arms[0],
+      r = arms[1],
       q = this.act;
-    for (const g of [l, r]) {
+    for (const g of arms) {
       g.w = 0;
       g.w2 = 0;
       g.round = false;
@@ -2287,7 +2306,7 @@ export class Animator {
     this.hangBy(l, r, ctx, big, dt);
     // hands meet the floor, they do not go through it
     if (this.now === 'roll' || this.now === 'stand' || this.now === 'duck')
-      for (const g of [l, r]) {
+      for (const g of arms) {
         this.rig.handAt(a, g, 'palm', 0);
         if (a[1] > 0.035 || g.w > 0.5) continue;
         set(g.goal, a[0], 0.035, a[2]);
@@ -2394,7 +2413,7 @@ export class Animator {
       }
     }
     const h_ = this.habit && L.HABITS[this.habit.name].touch ? L.HABITS[this.habit.name].clip.end : 0;
-    for (const g of [l, r]) {
+    for (const g of this.rig.arms) {
       const t_ = (g.s > 0 ? L_ : R_) || null,
         t = this.stubby && (t_ === 'nape' || t_ === 'head') ? null : t_,
         k = g.s > 0 ? 0 : 1;
@@ -2427,14 +2446,13 @@ export class Animator {
     }
   }
   parkourHands(l, r, p, ctx) {
-    const n = this.now,
-      gy = (x, y, z) => (ctx.ground ? ctx.ground(x, y, z) : p.gy);
+    const n = this.now;
     if (n !== 'mantle' && n !== 'hang') this.onto = 0;
     if (n === 'vault') {
       const w = this.gripW(p),
         v = this.vault;
       if (w <= 0) return;
-      for (const g of [l, r]) {
+      for (const g of this.rig.arms) {
         if (!v.kong && (g === l) === v.right) continue;
         const e = this.edge(p, ctx, g.s * (v.kong ? 0.17 : 0.13));
         this.toBody(g.goal, e[0], e[1], e[2]);
@@ -2447,7 +2465,7 @@ export class Animator {
       if (w <= 0) return;
       const on = n === 'hang' && ctx.edge;
       if (on) this.shimmy(p, on);
-      for (const g of [l, r]) {
+      for (const g of this.rig.arms) {
         if (on) this.onEdge(g, on);
         else {
           const e = this.edge(p, ctx, g.s * 0.19, n === 'hang');
@@ -2462,7 +2480,7 @@ export class Animator {
         w = ease(0.05, 0.22, this.modeAt);
       set(a, -0.42, 0, -0.42);
       this.toWorld(b, a);
-      set(g.goal, a[0], gy(b[0], this.y, b[2]) - this.y + 0.02, a[2]);
+      set(g.goal, a[0], (ctx.ground ? ctx.ground(b[0], this.y, b[2]) : p.gy) - this.y + 0.02, a[2]);
       this.lay(g, w);
     } else if (n === 'wall') {
       const right = this.air.wallSide < 0,
@@ -2585,8 +2603,18 @@ export class Animator {
   }
   // ---- the ball in the hand ------------------------------------------------------------------------------------------------
   carryBall(dt, ctx) {
-    const [l, r] = this.rig.arms,
-      q = this.toss;
+    const q = this.toss;
+    if (
+      !ctx.hold &&
+      !this.got &&
+      !(q.h > 1e-4) &&
+      Math.abs(this.bo[0]) + Math.abs(this.bo[1]) + Math.abs(this.bo[2]) <= 1e-4
+    ) {
+      q.t = -1;
+      q.h = 0;
+      return;
+    }
+    const [l, r] = this.rig.arms;
     this.rig.handAt(a, r, 'grip', this.rig.ballR);
     if (this.carry < 1) {
       this.rig.handAt(b, l, 'grip', this.rig.ballR);

@@ -23,6 +23,8 @@ const obj = (v) => (v !== null && typeof v === 'object' && !Array.isArray(v) ? v
 export function tidyTour(raw) {
   const s = obj(raw),
     d = blankTour();
+  // Total matches won at the Hall, including earlier title runs.
+  if (num(s.finals, 1e6)) d.finals = num(s.finals, 1e6);
   each(s.cities, 40, (id, c) => {
     if (!c || typeof c !== 'object' || Array.isArray(c)) return;
     const q = (d.cities[id] = blankCity());

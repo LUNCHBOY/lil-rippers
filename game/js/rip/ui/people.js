@@ -39,7 +39,7 @@ function figure(R, p, pose) {
   const f = new Figure(R, { ...p, look }, pose),
     { face } = f.body,
     blend = face.blend.bind(face);
-  const own = look.face.stache ? KIND.laugh : look.face.eyes === 'hooded' ? KIND.awake : KIND.rest;
+  const own = p.portraitMood || (look.face.stache ? KIND.laugh : look.face.eyes === 'hooded' ? KIND.awake : KIND.rest);
   face.set = (name) => blend(KIND[name] || own);
   face.set('neutral');
   return f;

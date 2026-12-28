@@ -418,6 +418,7 @@ export default (app) => {
       result = s.tally.result(session.battle, seats, {
         online: !!session.online,
         arena: session.battle.arena,
+        ...(o.finals !== undefined ? { finals: o.finals } : {}),
         ...(o.cup ? { cup: o.cup } : {}),
       });
     if (!T.ripTeach.reasons) result.why = null;

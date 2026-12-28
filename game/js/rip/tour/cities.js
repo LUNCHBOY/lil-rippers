@@ -5,8 +5,8 @@
 //               at        [longitude, latitude]                arena   the ground of its bowl, see words.js
 //               find hero the two creatures                    colour  of its page and its ink
 //   STANDS      the ids whose place is finished. The others are pencil drawings that say "Soon"
-import { CITIES } from '../screens.js';
-export { CITIES };
+import { CITIES, FINAL } from '../screens.js';
+export { CITIES, FINAL };
 export const PLACE = {
   mexico: { name: 'Mexico City', line: 'Roma & Condesa', hello: '¡Hola!', own: 'Ciudad de México', at: [-99.17, 19.41], arena: 'hill', find: 'axolotl', clue: 'Somebody smiles in the water', hero: 'colibri', colour: '#e8447a' }, // prettier-ignore
   orem: { name: 'Orem', line: 'University Mall, 2000s', hello: 'Hi there!', own: 'Orem, Utah', at: [-111.68, 40.27], arena: 'track', find: 'bee', clue: 'Something hums in a hollow log', hero: 'raptor', colour: '#3f4bd1' }, // prettier-ignore
@@ -19,6 +19,10 @@ export const PLACE = {
   seattle: { name: 'Seattle', line: 'Bainbridge & Seattle', hello: 'Hey there!', own: 'Seattle, Washington', at: [-122.34, 47.61], arena: 'track', find: 'otter', clue: 'Somebody naps on their back in the kelp', hero: 'orca', colour: '#2f7d5a' }, // prettier-ignore
   cincinnati: { name:'Cincinnati Zoo', line:'Zoo Blooms in Ohio', hello:'Come on in!', own:'Cincinnati, Ohio', at:[-84.51,39.14], arena:'hill', find:'redpanda', clue:'A striped tail curls over a crate by the train', hero:'giraffe', colour:'#167967' }, // prettier-ignore
   met: { name: 'New York', line: 'The Met Fifth Avenue', hello: 'Come on in!', own: 'New York, New York', at: [-73.96, 40.78], arena: 'gaps', find: 'faience', clue: 'Blue as the river, and it does not blink', hero: 'unicorn', colour: '#b3782a' }, // prettier-ignore
+};
+PLACE[FINAL] = {
+  name: 'Sailport', line: 'Hall of Rippers', hello: 'G’day!', own: 'Sailport, Australia',
+  at: [151.21, -33.86], colour: '#126988', arena: 'round',
 };
 /** where the alley is */
 export const HOME = { name: 'Home', at: [136, 35.5] };

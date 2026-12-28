@@ -49,9 +49,9 @@ export function land(app, id, { line = true, tip = '' } = {}) {
   const n = NAMES[id],
     called = (t) => part('tip', t).name,
     good = LIKES[id].includes(tip)
-      ? `Your ${called(tip)} loves it here`
-      : `Good here: ${LIKES[id].map(called).join(', ')}`;
-  return el('div.cland', {}, copy(bowl(app.R, id, 320)), el('b', {}, n.name), line && el('small', {}, n.line), line && el('em', {}, good)); // prettier-ignore
+      ? `${called(tip)} bonus`
+      : `Best tips · ${LIKES[id].map(called).join(', ')}`;
+  return el('div.cland', {}, copy(bowl(app.R, id, 320)), el('b', {}, n.name), line && el('em', {}, good)); // prettier-ignore
 }
 /** a name in one or two lines, whichever can be bigger */
 const two = (t) => {

@@ -103,19 +103,20 @@ export function wild({ ring, play }) {
   const still = (a, dt) => (a.v = damp(a.v, 0, 4, dt));
   /** the head turns to a point, as far as it goes */
   const look = (a, x, z, dt, k = 3) => (a.ny = damp(a.ny, max(-1.1, min(1.1, wrap(atan2(x - a.x, z - a.z) - a.yaw))), k, dt)); // prettier-ignore
-  const step = (a, dt, float) => {
-    a.x += sin(a.yaw) * a.v * dt;
-    a.z += cos(a.yaw) * a.v * dt;
+  const step = (a, dt, float, moveDt = dt) => {
+    a.x += sin(a.yaw) * a.v * moveDt;
+    a.z += cos(a.yaw) * a.v * moveDt;
     const leg = a.g.leg * a.k,
       s = min(a.g.swing, 0.07 + (a.v / leg) * 0.34);
     a.sw = damp(a.sw, a.v > 0.03 ? s : 0, 6, dt);
-    a.ph += ((a.v * PI) / (2 * leg * max(0.09, a.sw))) * dt;
+    a.ph += ((a.v * PI) / (2 * leg * max(0.09, a.sw))) * moveDt;
     if (!float) {
       // over uneven ground with all four
       const l = 0.5 * a.k * (a.kind === 'elephant' ? 1.8 : 0.9),
         f = landAt(a.x + sin(a.yaw) * l, a.z + cos(a.yaw) * l),
         b = landAt(a.x - sin(a.yaw) * l, a.z - cos(a.yaw) * l);
-      a.y = damp(a.y, (f + b) / 2, 12, dt);
+      a.gy = (f + b) / 2;
+      a.y = damp(a.y, a.gy, 12, dt);
       a.pitch = damp(a.pitch, atan2(f - b, 2 * l) * 0.7, 6, dt);
       // whoever wades leaves rings
       if (deepAt(a.x, a.z) > 0.04 && a.v > 0.2 && (a.wet = (a.wet || 0) + a.v * dt) > 0.55 * a.k + 0.25) (a.wet = 0), ring(a.x + some(-0.2, 0.2), a.z + some(-0.2, 0.2), (a.kind === 'elephant' ? 1.5 : 0.7) * a.k * some(0.8, 1.2), 1.7); // prettier-ignore
@@ -316,7 +317,7 @@ export function wild({ ring, play }) {
     yard: () => [some(-68.4, -65.2), some(-1.8, 2.2)],
     boat: (a) => [a.hx, a.hz],
   };
-  const graze = (a, dt, me) => {
+  const graze = (a, dt, me, moveDt = dt) => {
     const d = me ? hypot(me.x - a.x, me.z - a.z) : 99,
       tame = a.zone === 'yard' || a.zone === 'boat',
       big = a.kind === 'giraffe',
@@ -378,7 +379,7 @@ export function wild({ ring, play }) {
     a.tail = 0.55 * sin(a.age * 5 + a.i) * (sin(a.age * 0.6 + a.i) > 0.2 ? 1 : 0.15);
     const y = a.y;
     if (a.zone === 'boat') return void ((a.y = y), (a.sw = 0));
-    step(a, dt);
+    step(a, dt, false, moveDt);
     // bounds: over the ground when it runs
     a.hop = a.act === 'run' && a.kind !== 'giraffe' ? 0.2 * a.k * min(1, a.v / 4) * abs(sin(a.ph)) : 0;
   };
@@ -512,8 +513,13 @@ export function wild({ ring, play }) {
   };
   const seat = (h) => (h.kind === 'elephant' ? 2.36 : 1.5) * h.k - 0.02;
   // ---- everybody, every picture
-  const near = [];
-  let done = false;
+  const near = [],
+    FAR2 = 35 * 35;
+  let done = false,
+    frame = 0,
+    eyeX = 0,
+    eyeZ = 0,
+    hasEye = false;
   H.mesh.userData.all = A;
   const H2 = {
     mesh: H.mesh,
@@ -529,18 +535,49 @@ export function wild({ ring, play }) {
     way: T,
     tick(dt, me, riding) {
       done = false;
+      frame++;
       dt = min(dt, 0.05);
       for (const a of A) a.age += dt;
       elephants(dt, me);
       hippos(dt, me, riding);
-      for (const l of [LA, LB, Z, GI, GO]) for (const a of l) graze(a, dt, me);
-      // they do not stand in one another
-      for (const l of [LA, LB, Z, GO])
+      const refX = me ? me.x : hasEye ? eyeX : 0,
+        refZ = me ? me.z : hasEye ? eyeZ : 0,
+        hasRef = !!me || hasEye;
+      for (const l of [LA, LB, Z, GI, GO])
+        for (const a of l) {
+          const far = hasRef && (a.x - refX) ** 2 + (a.z - refZ) ** 2 > FAR2;
+          if (far) {
+            a.acc = (a.acc || 0) + dt;
+            if (((frame + a.i) & 3) !== 0) {
+              if (a.v > 0.001 && a.zone !== 'boat') {
+                a.x += sin(a.yaw) * a.v * dt;
+                a.z += cos(a.yaw) * a.v * dt;
+                a.ph += ((a.v * PI) / (2 * a.g.leg * a.k * max(0.09, a.sw))) * dt;
+                if (a.act === 'run' && a.kind !== 'giraffe')
+                  a.hop = 0.2 * a.k * min(1, a.v / 4) * abs(sin(a.ph));
+              }
+              continue;
+            }
+            graze(a, a.acc, me, dt);
+            a.acc = 0;
+          } else {
+            const stepDt = (a.acc || 0) + dt;
+            a.acc = 0;
+            graze(a, stepDt, me, dt);
+          }
+        }
+      // they do not stand in one another (distant herds throttled to every 4th frame)
+      for (const l of [LA, LB, Z, GO]) {
+        const a0 = l[0],
+          far = hasRef && a0 && (a0.x - refX) ** 2 + (a0.z - refZ) ** 2 > FAR2;
+        if (far && (frame & 3) !== 0) continue;
+        const sdt = far ? dt * 4 : dt;
         for (let i = 0; i < l.length; i++)
           for (let j = i + 1; j < l.length; j++) {
             const a = l[i], b = l[j], dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1, w = (a.g.r + b.g.r) * 1.5 * a.k - d; // prettier-ignore
-            if (w > 0) { const f = (min(w, 0.4) / d) * 1.4 * dt; (a.x -= dx * f), (a.z -= dz * f), (b.x += dx * f), (b.z += dz * f); } // prettier-ignore
+            if (w > 0) { const f = (min(w, 0.4) / d) * 1.4 * sdt; (a.x -= dx * f), (a.z -= dz * f), (b.x += dx * f), (b.z += dz * f); } // prettier-ignore
           }
+      }
       croc(dt, me);
       birds(dt, me);
       stops.length = near.length = 0;
@@ -573,10 +610,11 @@ export function wild({ ring, play }) {
           two = a.kind === 'elephant' || a.kind === 'hippo' || a.kind === 'croc';
         a.r1 ||= { x: 0, y: 0, z: 0, r: rr };
         a.r2 ||= { x: 0, y: 0, z: 0, r: rr * 0.85 };
-        const f = two ? 0.85 * a.k : 0;
+        const f = two ? 0.85 * a.k : 0,
+          gy = a.gy !== undefined && hasRef && (a.x - refX) ** 2 + (a.z - refZ) ** 2 > FAR2 ? a.gy : (a.gy = landAt(a.x, a.z));
         ((a.r1.x = a.x + sin(a.yaw) * f * 1.2),
           (a.r1.z = a.z + cos(a.yaw) * f * 1.2),
-          (a.r1.y = max(a.y, landAt(a.x, a.z))));
+          (a.r1.y = max(a.y, gy)));
         ((a.r2.x = a.x - sin(a.yaw) * f), (a.r2.z = a.z - cos(a.yaw) * f), (a.r2.y = a.r1.y));
         if (under || a.act === 'swim' || a.act === 'float') continue;
         near.push(a.r1);
@@ -594,7 +632,12 @@ export function wild({ ring, play }) {
       const l = screen?.folk?.solid || screen?.parts?.solid;
       if (l && !done) ((done = true), H2.solid(l));
     },
-    look: H.look,
+    look(x, z, k) {
+      eyeX = x;
+      eyeZ = z;
+      hasEye = true;
+      return H.look(x, z, k);
+    },
     drop: H.drop,
     tris: H.tris,
   };

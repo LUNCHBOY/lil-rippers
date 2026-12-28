@@ -61,6 +61,7 @@ export function loose(phys) {
   const l = [],
     whole = new Map();
   for (const k of phys.cols) {
+    if (k.loose === 'far' || k.far) continue;
     if (!k.loose && NAMES.test(k.s)) k.loose = k.s;
     if (!k.loose) continue;
     k.thin = k.fades = true;

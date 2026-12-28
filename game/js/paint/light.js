@@ -1,7 +1,7 @@
 // The one light everything is painted in, as uniforms shared by every material, refreshed once a frame from tuning.js.
 import * as THREE from 'three';
 import { T, define, onTune } from '../tuning.js';
-import { strokeTexture, dabTexture } from './brush.js';
+import { dabTexture } from './brush.js';
 import { hex, table, repair } from './palette.js';
 import { SIZE } from './ease.js';
 
@@ -86,9 +86,8 @@ export const SKY = {
   depth: 1,
   hue: 1,
 };
-let stroke, dabs, lut, baked;
+let dabs, lut, baked;
 export const L = {
-  uStroke: { get value() { return (stroke ||= strokeTexture()); } }, // prettier-ignore
   uShade: { get value() { return (lut ||= bake()); } }, // prettier-ignore
   uNear: U(null),
   uFar: U(null),
@@ -97,6 +96,10 @@ export const L = {
   uFarM: U(new THREE.Matrix4()),
   uOverM: U(new THREE.Matrix4()),
   uSunDir: U(new THREE.Vector3(0, 1, 0)),
+  uSunSide: U(new THREE.Vector3(0, 0.3, 1).normalize()),
+  uSunSky: U(new THREE.Vector3(0, 1, 0)),
+  uSlabU: U(new THREE.Vector3(0, 0.12, -1).normalize()),
+  uSlabV: U(new THREE.Vector3(1, 0, 0)),
   uLit: U(new THREE.Vector3(1, 1, 1)),
   uHalf: U(new THREE.Vector3(1, 0.96, 0.95)),
   uLampC: U(new THREE.Vector3(1, 1, 1)),
@@ -187,6 +190,10 @@ export function refresh(time, sunOut) {
     if (v.y < 0.08) v.setY(0.08);
   }
   v.normalize();
+  L.uSunSide.value.set(-v.z, 0.3, v.x).normalize();
+  L.uSunSky.value.set(v.x * 0.55 - v.z * 0.35, 0.62, v.z * 0.55 + v.x * 0.35).normalize();
+  L.uSlabU.value.set(v.z, 0.12, -v.x).normalize();
+  L.uSlabV.value.crossVectors(v, L.uSlabU.value);
   sunOut?.copy(v);
   L.uLit.value.copy(c3(l.lit)).multiply(c3(SKY.lit));
   L.uHalf.value.set(1, 0.95, 0.95).multiply(tmp.copy(c3(SKY.lit)).addScalar(1).multiplyScalar(0.5));

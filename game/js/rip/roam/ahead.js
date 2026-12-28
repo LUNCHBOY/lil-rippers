@@ -10,7 +10,9 @@
 // Hide the roots meanwhile, or the next picture asks for all of them after all.
 import { Turning } from './mine.js';
 import { save } from '../ui/deps.js';
-const LONGEST = 9000;
+import { DESTINATIONS } from '../screens.js';
+const LONGEST = 9000,
+  CITY_KEY = new RegExp(`\\b(?:${DESTINATIONS.join('|')})\\b`);
 /** the shaders of one thing alone, not of what hangs below it. It only asks for them: nobody waits here */
 const ask = (R, o) => {
   const one = { traverse: (f) => f(o), traverseVisible() {} },
@@ -34,9 +36,12 @@ function paints(root) {
 }
 const held = new WeakSet();
 let keeping = 0;
-export function keep(R) {
+export function keep(R, app) {
   const hold = () => {
-    for (const p of R.r.info.programs) if (!held.has(p) && !/Shader/.test(p.type)) held.add(p), p.usedTimes++;
+    if (document.hidden) return;
+    if (DESTINATIONS.includes((app || globalThis.rip)?.place?.name)) return;
+    for (const p of R.r.info.programs)
+      if (!held.has(p) && !/Shader/.test(p.type) && !CITY_KEY.test(p.cacheKey || '')) held.add(p), p.usedTimes++;
   };
   hold();
   keeping ||= setInterval(hold, 400);
@@ -66,7 +71,7 @@ function steady(app) {
 let begun = null;
 export const begin = (app) =>
   (begun ||= (async () => {
-    keep(app.R);
+    keep(app.R, app);
     steady(app);
     // Load the battle code with this tab's parts and save modules, before a
     // later deploy can change what the first battle imports. Never delay Play.
@@ -86,12 +91,12 @@ export const begin = (app) =>
 /** one small thing in every third picture, for as long as the title is there */
 function little(app, place) {
   const todo = paints(place.group).map((o) => () => ask(app.R, o));
+  if (!todo.length) return;
   let n = 0;
   const go = () => {
-    if (app.ready && (app.name !== 'title' || app.place === place)) return;
-    requestAnimationFrame(go);
-    if (!app.ready || ++n < 40 || n % 3) return;
-    todo.shift()?.();
+    if (!todo.length || (app.ready && (app.name !== 'title' || app.place === place))) return;
+    if (app.ready && !document.hidden && ++n >= 40 && n % 3 === 0) todo.shift()?.();
+    if (todo.length) requestAnimationFrame(go);
   };
   requestAnimationFrame(go);
 }

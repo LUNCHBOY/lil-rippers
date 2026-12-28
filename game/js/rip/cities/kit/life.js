@@ -28,6 +28,8 @@ export class Life {
   constructor(map, app, city) {
     this.group = new THREE.Group();
     this.group.name = 'life';
+    this.group.matrixAutoUpdate = false;
+    this.group.updateMatrix();
     this.map = map;
     this.app = app;
     this.city = city;
@@ -242,7 +244,7 @@ export class Life {
       mesh.instanceMatrix.needsUpdate = true;
       flap.needsUpdate = true;
     });
-    this.done.push(() => (m.dispose(), mesh.dispose()));
+    this.done.push(() => (g.dispose(), m.dispose(), mesh.dispose()));
     return { birds: B, mesh };
   }
   sky({ n = 5, r = 34, y = 19, at: [cx, cz] = [0, 0], c = '#5d5a8a', size = 1.5, speed = 0.11 } = {}) {
@@ -271,7 +273,7 @@ export class Life {
     m.frustumCulled = false;
     this.group.add(m);
     this.each((dt, t) => (T.value = t));
-    this.done.push(() => m.material.dispose());
+    this.done.push(() => (g.dispose(), m.material.dispose()));
     return m;
   }
   update(dt, eye) {
@@ -285,6 +287,7 @@ export class Life {
   drop() {
     this.sounds.drop();
     this.bowl.dispose();
+    this.secrets?.moment?.drop?.();
     for (const f of this.done) f();
   }
 }

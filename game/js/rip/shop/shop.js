@@ -363,7 +363,10 @@ export default (app) => {
       );
     }
     ui.card.className = 'ware' + (st === 'locked' ? ' shut' : '') + (isLook(p) ? ' look' : '');
-    ui.card.replaceChildren(...n.filter(Boolean));
+    // Keep flavour text on the item. The card shows the purchase and any unlock condition.
+    const description = n.find((node) => node?.matches?.('p:not([class])'));
+    ui.card.title = description?.textContent || '';
+    ui.card.replaceChildren(...n.filter(node => node && node !== description));
     wide = ui.card.offsetWidth;
   }
 
@@ -566,8 +569,8 @@ export default (app) => {
     P.root.classList.remove('quiet');
     P.root.classList.add('only');
     const mine = S.active(),
-      on = btn('Keep looking', end, '.hot.big'),
-      off = btn('Take it off', () => {
+      on = btn('Browse', end, '.hot.big'),
+      off = btn('Remove', () => {
         S.paint(mine.id, { ...S.active().paint, [p.slot]: undone });
         play('back');
         end();
@@ -582,8 +585,8 @@ export default (app) => {
     P.root.classList.add('only');
     const mine = S.active(),
       cord = p.slot === 'cord',
-      a = btn(cord ? 'Use it now' : 'Fit now', () => use(p), '.hot.big'),
-      b = btn('Keep looking', end);
+      a = btn(cord ? 'Use now' : 'Fit now', () => use(p), '.hot.big'),
+      b = btn('Browse', end);
     ui.card.className = 'ware bought';
     ui.card.replaceChildren(
       el('p.on', {}, 'Yours'),
@@ -610,7 +613,7 @@ export default (app) => {
     show.bump(7);
     caps.burst();
     pom.act('clap', say('fit'));
-    ui.card.replaceChildren(el('p.on', {}, 'Fitted'), el('h2', {}, S.active().name), gauge(S.active()), el('div.do', {}, btn('Keep looking', end, '.hot'))); // prettier-ignore
+    ui.card.replaceChildren(el('p.on', {}, 'Fitted'), el('h2', {}, S.active().name), gauge(S.active()), el('div.do', {}, btn('Browse', end, '.hot'))); // prettier-ignore
     ui.card.querySelector('button').focus();
   }
   /** somebody new. It has a name already, change it or not */
@@ -628,8 +631,8 @@ export default (app) => {
         show.bump(6);
         caps.burst();
         pom.act('clap', `${n}!`);
-        const take = btn('Take along', () => (S.use?.(ripper.id), play('equip'), end()), '.hot.big');
-        ui.card.replaceChildren(el('p.on', {}, 'New'), el('h2', {}, n), gauge(ripper), el('div.do', {}, take, btn('To the box', end))); // prettier-ignore
+        const take = btn('Equip', () => (S.use?.(ripper.id), play('equip'), end()), '.hot.big');
+        ui.card.replaceChildren(el('p.on', {}, 'New'), el('h2', {}, n), gauge(ripper), el('div.do', {}, take, btn('Box', end))); // prettier-ignore
         take.focus();
       };
     i.onkeydown = (e) => {

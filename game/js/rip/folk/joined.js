@@ -175,6 +175,7 @@ function coarse({ g, skin, face }, whole) {
   }
   return new THREE.BufferAttribute(new Uint32Array(out), 1);
 }
+import * as shadows from '../../paint/shadows.js';
 export class Joined {
   constructor(body) {
     this.body = body;
@@ -216,7 +217,13 @@ export class Joined {
     this.now = how;
     const rough = this.rough[how],
       far = how === 'body' || how === 'all' || !!rough;
-    m.visible = how !== 'off';
+    if (how === 'shadow') {
+      if (shadows.shadowProxy) shadows.shadowProxy(m, true);
+      else m.visible = true;
+    } else {
+      shadows.shadowProxy?.(m, false);
+      m.visible = how !== 'off';
+    }
     m.userData.veil = !far; // a shadow does not turn see-through with them
     m.material = far ? this.paint : ghost;
     if (m.geometry.index !== (rough || this.fine)) m.geometry.setIndex(rough || this.fine);
@@ -225,6 +232,7 @@ export class Joined {
     for (const w of this.worn) w.visible = !far;
   }
   dispose() {
+    shadows.shadowProxy?.(this.mesh, false);
     this.mesh.geometry.dispose();
     this.mesh.removeFromParent();
   }

@@ -52,8 +52,8 @@
 .chole.me .cface,.chole.best .cface{box-shadow:0 0 0 .3em var(--cream),0 0 0 .65em var(--hot)}
 .chole.best .cface{box-shadow:0 0 0 .3em var(--cream),0 0 0 .75em var(--butter2)}
 /* who you meet next */
-.chole.next.full:not(.me) .cface,.ccard.next:not(.me) .cface{animation:cnext 1.5s ease-in-out infinite}
-@keyframes cnext{50%{box-shadow:0 0 0 .28em var(--cream),0 0 0 .62em var(--hot)}}
+.chole.next.full:not(.me) .cface::after,.ccard.next:not(.me) .cface::after{content:'';position:absolute;z-index:-1;inset:0;border-radius:50%;box-shadow:0 0 0 .28em var(--cream),0 0 0 .62em var(--hot);pointer-events:none;will-change:transform,opacity;animation:cnext 1.5s ease-in-out infinite}
+@keyframes cnext{0%,100%{transform:scale(.82);opacity:0}50%{transform:scale(1);opacity:1}}
 .cupb .busy .cthumb{animation:cbusy .5s linear infinite}@keyframes cbusy{25%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}}
 
 /* results */

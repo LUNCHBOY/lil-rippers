@@ -103,12 +103,14 @@ const THINGS = {
   // two thin irons to turn the cakes, one in each hand
   irons: {
     two: (...l) => l.forEach((b) => b.cyl(0.011, 0.011, 0.1, WOOD, [0, 0, 0], { rot: [PI / 2, 0, 0], n: 8 }).cyl(0.004, 0.002, 0.19, '#c9c4d2', [0, 0, 0.14], { rot: [PI / 2, 0, 0], n: 6 })), // prettier-ignore
-    set: (m, h) =>
-      m.userData.bones.forEach((b, i) => {
+    set: (m, h) => {
+      const bones = m.userData.bones;
+      for (let i = 0; i < bones.length; i++) {
         const at = i ? h.R : h.L;
         // up by the face they point up, and never at it
-        lies(b, at, h.yaw, 0.005, 0.02, 0.55 - 1.9 * min(1, max(0, (at.y - h.y) / h.size - 1.25) * 4), (i ? -0.2 : 0.2) * h.m); // prettier-ignore
-      }),
+        lies(bones[i], at, h.yaw, 0.005, 0.02, 0.55 - 1.9 * min(1, max(0, (at.y - h.y) / h.size - 1.25) * 4), (i ? -0.2 : 0.2) * h.m); // prettier-ignore
+      }
+    },
   },
   // a broom of twigs: from the upper hand past the lower one to the ground
   broom: {
@@ -194,6 +196,7 @@ export class Held {
       tip: 0,
     };
     this.k = 0; // 0..1: how much of it is there. Things grow into a hand and shrink out of it
+    this._toyPose = { angle: 0, spin: 1, tilt: 0.05, tiltX: 0, tiltZ: 0 };
   }
   take(name) {
     if (name === this.name) return;
@@ -282,8 +285,12 @@ export class Held {
         up = u < 1 ? 4 * u * (1 - u) : 0;
       g.position.set(h.R.x + sin(h.yaw) * 0.02, h.R.y + 0.03 + up * 0.34, h.R.z + cos(h.yaw) * 0.02);
       g.scale.setScalar(0.5);
-      const toy = g.userData.toy;
-      toy.pose({ angle: t * 19, spin: 1, tilt: 0.05, tiltX: sin(t * 3) * 0.05, tiltZ: cos(t * 3) * 0.05 });
+      const toy = g.userData.toy,
+        tp = this._toyPose;
+      tp.angle = t * 19;
+      tp.tiltX = sin(t * 3) * 0.05;
+      tp.tiltZ = cos(t * 3) * 0.05;
+      toy.pose(tp);
       toy.mood('happy');
       toy.update(dt);
     } else if (this.shown === 'cord') {

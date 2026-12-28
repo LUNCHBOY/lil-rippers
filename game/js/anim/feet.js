@@ -49,6 +49,19 @@ const foot = (s, off) => ({
   slid: 0, // how far it moved while planted: for the tests, always 0
   since: 9, // seconds in this state
   quick: 0,
+  _gx: NaN,
+  _gy: NaN,
+  _gz: NaN,
+  _g: 0,
+  _gf: null,
+  _gp: null,
+  _sx: NaN,
+  _sy: NaN,
+  _sz: NaN,
+  _sf: null,
+  _sp: null,
+  _gnx: 0,
+  _gnz: 0,
 });
 export class Feet {
   constructor() {
@@ -64,11 +77,31 @@ export class Feet {
     this.rest = 9;
     this.fall = 0;
   }
+  /** cached ground height query for stationary/repeated foot probes */
+  groundAt(f, m, x, y, z) {
+    if (
+      f._gf === m.ground &&
+      f._gp === m.phys &&
+      Math.abs(x - f._gx) <= 1e-4 &&
+      Math.abs(y - f._gy) <= 1e-4 &&
+      Math.abs(z - f._gz) <= 1e-4
+    )
+      return f._g;
+    const g = m.ground(x, y, z);
+    f._gf = m.ground;
+    f._gp = m.phys;
+    f._gx = x;
+    f._gy = y;
+    f._gz = z;
+    f._g = g;
+    return g;
+  }
   /** forget everything, stand at home */
   reset(m) {
     for (const f of this.both) {
+      f._gx = f._sx = NaN;
       this.home(f, m, f.p);
-      f.p[1] = m.ground(f.p[0], m.y, f.p[2]);
+      f.p[1] = this.groundAt(f, m, f.p[0], m.y, f.p[2]);
       f.st = PLANT;
       f.yaw = this.homeYaw(f, m);
       f.pitch = 0;
@@ -98,16 +131,35 @@ export class Feet {
     let nx = 0,
       nz = 0;
     if (m.slopes) {
-      const e = 0.09,
-        [x, , z] = f.p,
-        h = m.ground(x, m.y, z),
-        a = m.ground(x + e, m.y, z),
-        b = m.ground(x, m.y, z + e),
-        c = m.ground(x - e, m.y, z),
-        d = m.ground(x, m.y, z - e);
-      // the edge of a step is not a slope
-      if (Math.abs(a - h) < 0.07 && Math.abs(c - h) < 0.07) nx = (c - a) / (2 * e);
-      if (Math.abs(b - h) < 0.07 && Math.abs(d - h) < 0.07) nz = (d - b) / (2 * e);
+      const x = f.p[0],
+        z = f.p[2];
+      if (
+        f._sf === m.ground &&
+        f._sp === m.phys &&
+        Math.abs(x - f._sx) <= 1e-4 &&
+        Math.abs(m.y - f._sy) <= 1e-4 &&
+        Math.abs(z - f._sz) <= 1e-4
+      ) {
+        nx = f._gnx;
+        nz = f._gnz;
+      } else {
+        const e = 0.09,
+          h = m.ground(x, m.y, z),
+          a = m.ground(x + e, m.y, z),
+          b = m.ground(x, m.y, z + e),
+          c = m.ground(x - e, m.y, z),
+          d = m.ground(x, m.y, z - e);
+        // the edge of a step is not a slope
+        if (Math.abs(a - h) < 0.07 && Math.abs(c - h) < 0.07) nx = (c - a) / (2 * e);
+        if (Math.abs(b - h) < 0.07 && Math.abs(d - h) < 0.07) nz = (d - b) / (2 * e);
+        f._sf = m.ground;
+        f._sp = m.phys;
+        f._sx = x;
+        f._sy = m.y;
+        f._sz = z;
+        f._gnx = nx;
+        f._gnz = nz;
+      }
     }
     f.tx = clamp(nx, -0.6, 0.6);
     f.tz = clamp(nz, -0.6, 0.6);
@@ -120,7 +172,7 @@ export class Feet {
     f.leave = false;
     f.st = PLANT;
     f.since = 0;
-    f.p[1] = m.ground(f.p[0], Math.max(m.y, f.p[1] - 0.1), f.p[2]);
+    f.p[1] = this.groundAt(f, m, f.p[0], Math.max(m.y, f.p[1] - 0.1), f.p[2]);
     if (Math.abs(f.p[1] - m.y) > 0.5) f.p[1] = m.y;
     set(f.v, 0, 0, 0);
     set(f.c, 0, 0, 0);
@@ -146,7 +198,7 @@ export class Feet {
   /** begin a swing u0 of the way through */
   swing(f, m, u0) {
     f.leave = false;
-    f.y0 = f.st === PLANT ? f.p[1] : m.ground(f.p[0], m.y, f.p[2]);
+    f.y0 = f.st === PLANT ? f.p[1] : this.groundAt(f, m, f.p[0], m.y, f.p[2]);
     f.off0 = f.st === PLANT && u0 < (1.6 * this.dph) / (1 - m.g.duty) + 0.01;
     f.st = SWING;
     f.since = 0;
@@ -463,7 +515,7 @@ export class Feet {
       o[2] += m.halt.z;
     }
     if (m.slopes)
-      for (let i = 0; i < 3 && Math.abs(m.ground(o[0], m.y, o[2]) - m.y) > 0.27; i++) {
+      for (let i = 0; i < 3 && Math.abs(this.groundAt(f, m, o[0], m.y, o[2]) - m.y) > 0.27; i++) {
         o[0] = m.x + (o[0] - m.x) * 0.62;
         o[2] = m.z + (o[2] - m.z) * 0.62;
       }
@@ -476,7 +528,7 @@ export class Feet {
     if (w.up > (f.st === STEP ? 0.03 : 0.012)) return this.posed(f, m, dt, true);
     if (f.st === POSE) {
       // coming down. Right above the ground it simply stands
-      const h = f.p[1] - m.ground(f.p[0], m.y, f.p[2]);
+      const h = f.p[1] - this.groundAt(f, m, f.p[0], m.y, f.p[2]);
       if (h < 0.045) this.plant(f, m);
       else this.step(f, m, clamp(h * 0.6, 0.07, 0.16), 0);
     }
@@ -521,7 +573,7 @@ export class Feet {
       u3 = u2 * u,
       e = 3 * u2 - 2 * u3,
       k = (u3 - 2 * u2 + u) * f.T * 0.6; // keeps the speed it began with
-    let gy = m.ground(set2[0], m.y, set2[2]);
+    let gy = this.groundAt(f, m, set2[0], m.y, set2[2]);
     if (Math.abs(gy - m.y) > 0.5) gy = m.y;
     const arc = Math.sin(Math.PI * Math.pow(u, 0.85)) ** 1.6; // off the ground softly: a leg that is nearly straight makes much of every centimetre
     f.p[0] = f.a[0] + (set2[0] - f.a[0]) * e + f.cv[0] * k;
@@ -579,7 +631,7 @@ export class Feet {
     f.p[0] += f.c[0];
     f.p[1] += f.c[1];
     f.p[2] += f.c[2];
-    if (near || m.floor) f.p[1] = Math.max(f.p[1], m.ground(f.p[0], m.y, f.p[2]));
+    if (near || m.floor) f.p[1] = Math.max(f.p[1], this.groundAt(f, m, f.p[0], m.y, f.p[2]));
     f.pitch = w.heel + f.cp;
     f.yaw = this.homeYaw(f, m) + f.cyaw;
   }

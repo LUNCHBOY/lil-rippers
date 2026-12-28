@@ -22,10 +22,18 @@ for (let i = 0; i < 256; i++) {
   const c = i / 255;
   LIN[i] = Math.round((c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * 65535);
 }
+let noiseCache = null;
 export const G = {
   // shared uniforms
   time: { value: 0 },
-  noise: { value: null },
+  noise: {
+    get value() {
+      return (noiseCache ||= noiseTex());
+    },
+    set value(v) {
+      noiseCache = v;
+    },
+  },
   sun: { value: new THREE.Vector3(0, 1, 0) },
   sunCol: { value: new THREE.Color(1, 0.94, 0.84) },
   /* what has been done to the snow on the ground: see tracks.js */
@@ -151,18 +159,21 @@ define(
     touch: [0.85, 0, 1, 'Dark line where forms overlap'],
     bloom: [0.5, 0, 2, 'Glow on highlights'],
     vignette: [0.22, 0, 1, 'Darker corners'],
-    sharp: [1.2, 0.6, 1.6, 'Picture size (1 = screen)'],
+    sharp: [1.0, 0.6, 1.6, 'Picture size (1 = screen)'],
   },
   { note: 'After everything is drawn.' },
 );
 /** points of the screen for one of the page. The picture always has every one of them: a slow computer never gets a coarser one */
-const density = () => devicePixelRatio || 1;
+const density = () => (EASY ? Math.min(devicePixelRatio || 1, 2) : devicePixelRatio || 1);
+const gradeN = { sat: 1, contrast: 0, lift: 0, exposure: 1, bloom: 0.5, vignette: 0, streaks: 0, impact: 0 };
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     const r = (this.r = new THREE.WebGLRenderer({
       canvas,
       antialias: false,
+      alpha: false,
+      depth: false,
       powerPreference: 'high-performance',
       stencil: false,
     }));
@@ -177,7 +188,7 @@ export class Renderer {
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 1200);
     this.pace = EASY ? new Pace() : null; // on a phone: how many pictures a second
     this.lens = { fov: 62, fish: 0.35 };
-    G.noise.value = noiseTex();
+    this.skipPost = false;
     const hf = THREE.HalfFloatType,
       opt = { type: hf, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: SIZE.samples(density()), depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
@@ -233,6 +244,7 @@ export class Renderer {
       uInk: col(),
       uTint: col(),
       uMid: f(new THREE.Vector2()),
+      uScale: f(1),
     });
     this.u = this.fin.uniforms;
     this.smooth = m(smoothF, { tA: f(this.last.texture), uPx: f(new THREE.Vector2()) });
@@ -270,6 +282,7 @@ export class Renderer {
     this.stale = false;
     this.rt.samples = SIZE.samples(d);
     this.rt.setSize(Math.round(this.W * k), Math.round(this.H * k));
+    this.u.uScale.value = this.rt.width / this.W;
     this.last.setSize(this.W, this.H);
     this.smooth.uniforms.uPx.value.set(1 / this.W, 1 / this.H);
     this.b1.setSize(this.W >> 3 || 1, this.H >> 3 || 1);
@@ -311,23 +324,23 @@ export class Renderer {
   grade(dt) {
     const u = this.u,
       q = T.grade,
-      n = {
-        sat: q.sat,
-        contrast: q.contrast,
-        lift: q.lift - this.rich,
-        exposure: 1,
-        bloom: q.bloom,
-        vignette: q.vignette,
-        streaks: 0,
-        impact: 0,
-      };
+      n = gradeN;
+    n.sat = q.sat;
+    n.contrast = q.contrast;
+    n.lift = q.lift - this.rich;
+    n.exposure = 1;
+    n.bloom = q.bloom;
+    n.vignette = q.vignette;
+    n.streaks = 0;
+    n.impact = 0;
     let tint = 0;
     u.uTint.value.set(1, 1, 1);
     for (let i = this.grades.length - 1; i >= 0; i--) {
       const g = this.grades[i];
       g.t += dt;
       const k = g.t < g.in ? g.t / Math.max(g.in, 1e-3) : 1 - (g.t - g.in - g.hold) / Math.max(g.out, 1e-3),
-        a = Math.min(1, k) * Math.min(1, k) * (3 - 2 * Math.min(1, k));
+        m = Math.min(1, k),
+        a = m * m * (3 - 2 * m);
       if (k <= 0) {
         this.grades.splice(i, 1);
         continue;
@@ -335,8 +348,11 @@ export class Renderer {
       if (g.sat !== undefined) n.sat *= 1 + (g.sat - 1) * a;
       if (g.exposure !== undefined) n.exposure *= 1 + (g.exposure - 1) * a;
       if (g.bloom !== undefined) n.bloom *= 1 + (g.bloom - 1) * a;
-      for (const f of ['contrast', 'lift']) if (g[f] !== undefined) n[f] += g[f] * a;
-      for (const f of ['vignette', 'streaks', 'impact']) if (g[f]) n[f] = Math.max(n[f], g[f] * a);
+      if (g.contrast !== undefined) n.contrast += g.contrast * a;
+      if (g.lift !== undefined) n.lift += g.lift * a;
+      if (g.vignette) n.vignette = Math.max(n.vignette, g.vignette * a);
+      if (g.streaks) n.streaks = Math.max(n.streaks, g.streaks * a);
+      if (g.impact) n.impact = Math.max(n.impact, g.impact * a);
       if (g.tint) {
         tint = Math.max(tint, a);
         V3.set(...hex(g.tint));
@@ -363,9 +379,17 @@ export class Renderer {
     this.midway = true;
     this.satWas = u.uSat.value;
     u.uSat.value *= n.sat;
-    const key = [q.contrast, q.sat, q.ink, q.lift - this.rich].join();
-    if (key !== this.inkKey) {
-      this.inkKey = key;
+    const lift = q.lift - this.rich;
+    if (
+      q.contrast !== this.inkContrast ||
+      q.sat !== this.inkSat ||
+      q.ink !== this.inkColor ||
+      lift !== this.inkLift
+    ) {
+      this.inkContrast = q.contrast;
+      this.inkSat = q.sat;
+      this.inkColor = q.ink;
+      this.inkLift = lift;
       u.uInk.value.set(...srgb(q.ink));
       for (const [h, c] of this.inks) this.mix(h, c);
     }
@@ -443,11 +467,16 @@ export class Renderer {
     refresh(G.time.value, G.sun.value);
     this.grade(dt);
     u.uCam.value.set(1 / cam.near, 1 / cam.near - 1 / cam.far, Math.tan((cam.fov * Math.PI) / 360), T.grade.touch);
-    this.shadows.update(this.at.copy(ball ? ball.position : cam.position), cam);
-    r.shadowMap.needsUpdate = true;
+    const dirty = this.shadows.update(this.at.copy(ball ? ball.position : cam.position), cam);
+    r.shadowMap.needsUpdate = dirty.length > 0;
     r.setRenderTarget(this.rt);
     r.render(this.scene, cam);
     this.shadows.show();
+    if (this.skipPost) {
+      u.uSat.value = this.satWas;
+      if (dt > 0 && dt < 0.2 && document.visibilityState === 'visible') this.pace?.took(dt);
+      return;
+    }
     const q = this.quad,
       B = this.blur.uniforms;
     q.material = this.blur;
@@ -671,6 +700,7 @@ export async function loadPlace(R, id, look = '', onProgress = () => {}) {
     g.add(o);
   }
   if (d.cards) growTwigs(d.cards, g);
+  g.userData.staticPlace = true;
   R.scene.add(g);
   d.group = g;
   return d;

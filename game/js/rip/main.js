@@ -18,7 +18,7 @@ import { THREE, Renderer, loadTextures, texturesReady } from '../render.js';
 import { Physics } from '../physics.js';
 import { install } from '../ui/shapes.js';
 import { bodyReady } from '../body/body.js';
-import { SCREENS, PLACES, CITIES, AT } from './screens.js';
+import { SCREENS, PLACES, DESTINATIONS, AT } from './screens.js';
 import { BOWL } from './words.js';
 import { mix } from './fx/speaker.js';
 import { idle } from './lean.js';
@@ -62,7 +62,20 @@ const forget = async (id) => {
   const p = await q.catch(() => null);
   if (!p || app.place === p) return;
   p.drop?.();
-  p.group.traverse((o) => o.geometry?.dispose());
+  const mats = new Set();
+  p.group.traverse((o) => {
+    o.geometry?.dispose();
+    const ms = o.material;
+    if (!ms) return;
+    if (Array.isArray(ms)) {
+      for (const m of ms) if (m) mats.add(m);
+    } else mats.add(ms);
+  });
+  for (const m of mats) {
+    if (m.isShaderMaterial) continue;
+    if (m.map?.isCanvasTexture) m.map.dispose();
+    m.dispose?.();
+  }
   p.group.removeFromParent();
 };
 /** builds a place without showing it, so that it is there when somebody goes. A failed load is forgotten, so that it can be tried again */
@@ -85,7 +98,7 @@ app.visit = async (id, spot = 'main', unseen = false) => {
     p.group.visible = !unseen;
     R.setSky(p.sky);
     // home and alley stay, and the city you are in. Another city is let go
-    for (const o of CITIES) if (o !== id && places[o] && places[id] && CITIES.includes(id)) forget(o);
+    for (const o of DESTINATIONS) if (o !== id && places[o] && places[id] && DESTINATIONS.includes(id)) forget(o);
   } else if (!unseen) p.group.visible = true;
   const c = p.spots[spot] || p.spots.main;
   app.room = c.room || p.room;
@@ -131,31 +144,60 @@ addEventListener('keydown', (e) => app.keys.add(e.code));
 addEventListener('keyup', (e) => app.keys.delete(e.code));
 for (const t of ['blur', 'visibilitychange']) addEventListener(t, () => app.keys.clear());
 // A phone that comes back to the game may tell of its new size too early, or not at all. So look, and tell everybody who waits for it
-let glass = '';
+let lastW = 0,
+  lastH = 0,
+  lastD = 0;
 const measure = () => {
-  const now = `${innerWidth} ${innerHeight} ${devicePixelRatio}`;
-  if (glass && now !== glass) dispatchEvent(new Event('resize'));
-  glass = now;
+  const w = innerWidth,
+    h = innerHeight,
+    d = devicePixelRatio;
+  if (lastW && (w !== lastW || h !== lastH || d !== lastD)) dispatchEvent(new Event('resize'));
+  lastW = w;
+  lastH = h;
+  lastD = d;
 };
+const opaque = () => {
+  if (!app.screen) return false;
+  const pg = app.ui.firstElementChild;
+  if (!pg) return false;
+  if (app.name === 'tour') return pg.classList.contains('ttable');
+  const inner = pg.firstElementChild;
+  if (!inner) return false;
+  if (app.name === 'cup') return inner.classList.contains('cupb') && !inner.classList.contains('off');
+  if (app.name === 'online') return inner.classList.contains('nroom');
+  return false;
+};
+const tickLoops = [];
 app.step = (dt) => {
   measure();
   mix();
   try {
     app.screen?.update?.(dt);
-    for (const f of [...loops]) f(dt);
+    tickLoops.length = 0;
+    for (const f of loops) tickLoops.push(f);
+    for (let i = 0; i < tickLoops.length; i++) {
+      const f = tickLoops[i];
+      if (loops.has(f)) f(dt);
+    }
+    tickLoops.length = 0;
   } catch (e) {
     // once per message: a broken frame must not flood the console, and must be seen by the tests
     if (app.err !== e.message) console.error(e);
     app.err = e.message;
   }
-  R.render(dt, app.focus);
+  if (!document.hidden && !opaque()) R.render(dt, app.focus);
 };
 let last = 0;
 const frame = (t) => {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (t - last) / 1000);
+  if (document.hidden || app.hold) {
+    last = t;
+    return;
+  }
+  if (last && t - last < 15.2) return;
+  const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60;
   last = t;
-  if (!app.hold) app.step(dt);
+  app.step(dt);
 };
 try {
   load(0.05, 'Paint');

@@ -48,6 +48,31 @@ const lamp = (n, half, far) => {
   l.matrixAutoUpdate = true;
   return l;
 };
+const SHADOW_LAYER = 1;
+/** register or unregister a shadow-only proxy mesh: layer 1 renders in near/over shadow passes only, never in the main pass or far shadow */
+export function shadowProxy(mesh, active) {
+  if (!mesh) return;
+  if (active) {
+    mesh.layers.set(SHADOW_LAYER);
+    mesh.visible = true;
+  } else {
+    mesh.layers.set(0);
+    mesh.visible = false;
+  }
+}
+const cleanStatic = new WeakMap();
+function hasSkinned(o) {
+  if (!o.visible || o.isLight || o.isCamera) return false;
+  if (o.isSkinnedMesh) return true;
+  const ch = o.children;
+  for (let i = 0, n = ch.length; i < n; i++) {
+    const c = ch[i];
+    if (!c.visible) continue;
+    if (c.isSkinnedMesh) return true;
+    if (c.children.length && hasSkinned(c)) return true;
+  }
+  return false;
+}
 const R = new THREE.Vector3(),
   U = new THREE.Vector3(),
   C = new THREE.Vector3(),
@@ -61,6 +86,9 @@ export class Shadows {
     this.sun = lamp(NEAR_N, NEAR, 120);
     this.farSun = lamp(FAR_N, FAR, 420);
     this.over = lamp(OVER_N, OVER, OVER_FAR + 0.1);
+    // near and over shadow cameras also draw layer-1 shadow-only proxies; main camera & farSun stay on layer 0
+    this.sun.shadow.camera.layers.enable(SHADOW_LAYER);
+    this.over.shadow.camera.layers.enable(SHADOW_LAYER);
     this.all = [this.sun, this.farSun, this.over];
     L.uNear.value = this.sun.shadow.map.depthTexture;
     L.uFar.value = this.farSun.shadow.map.depthTexture;
@@ -86,13 +114,21 @@ export class Shadows {
       back.apply(this.over.shadow, q);
     };
     this.hidden = [];
+    this.dirty = [];
   }
+  beforeShadows() {}
+  afterShadows() {}
   hide() {
-    for (const o of this.scene.children) {
-      if (!o.visible) continue;
-      let person = false;
-      o.traverse((q) => (person ||= q.isSkinnedMesh));
-      if (person) this.hidden.push(o);
+    const ch = this.scene.children,
+      walk = THREE.Object3D.prototype.updateMatrixWorld;
+    for (let i = 0, n = ch.length; i < n; i++) {
+      const o = ch[i];
+      if (!o.visible || o.isLight || o.isCamera || o.name === 'sky') continue;
+      if (o.isMesh && !o.isSkinnedMesh && !o.children.length) continue;
+      const isStaticPlace = o.userData?.staticPlace || o.updateMatrixWorld !== walk;
+      if (isStaticPlace && cleanStatic.get(o) === o.children.length) continue;
+      if (hasSkinned(o)) this.hidden.push(o);
+      else if (isStaticPlace) cleanStatic.set(o, o.children.length);
     }
     for (const o of this.hidden) o.visible = false;
   }
@@ -132,7 +168,7 @@ export class Shadows {
   attach() {
     for (const l of this.all) if (!l.parent) this.scene.add(l, l.target);
   }
-  /** at: the player. cam: looks where the picture is needed most */
+  /** at: the player. cam: looks where the picture is needed most. Returns the array of dirty shadow lights */
   update(at, cam) {
     this.attach();
     const d = L.uSunDir.value;
@@ -141,17 +177,31 @@ export class Shadows {
     this.mid ||= new THREE.Vector3();
     this.mid.set(at.x + (R.x / m) * 9, at.y, at.z + (R.z / m) * 9);
     const turn = EASY ? this.n++ % 4 : -1;
-    if (!this.taken || turn < 0 || turn % 2 === 0) this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
+    const dirty = this.dirty;
+    dirty.length = 0;
+    if (!this.taken || turn < 0 || turn % 2 === 0) {
+      this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
+      dirty.push(this.sun);
+    }
     const late = this.fresh > 0 && this.fresh-- % 8 === 1,
       far = late || this.farAt.distanceTo(at) > 24 || this.farDir.dot(d) < 0.99999;
-    // never all three in one frame: the one from above waits
-    const above = !this.taken || (!far && (EASY ? turn === 1 : this.n++ % 2 === 0));
-    if (above) this.aim(this.over, this.mid, UP, 40, (OVER * 2) / OVER_N);
+    // never all three in one frame: the one from above waits (every 4th frame when stationary, every 2nd when moving)
+    this.overAt ||= new THREE.Vector3(1e9, 0, 0);
+    const overMoved = this.overAt.distanceToSquared(this.mid) > 0.04,
+      overTick = this.n++,
+      above = !this.taken || (!far && (EASY ? turn === 1 : overTick % (overMoved ? 2 : 4) === 0));
+    if (above) {
+      this.overAt.copy(this.mid);
+      this.aim(this.over, this.mid, UP, 40, (OVER * 2) / OVER_N);
+      dirty.push(this.over);
+    }
     this.taken = true;
     if (far) {
       this.farAt.copy(at);
       this.farDir.copy(d);
       this.aim(this.farSun, at, d, 200, (this.far * 2) / FAR_N);
+      dirty.push(this.farSun);
     }
+    return dirty;
   }
 }

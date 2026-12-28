@@ -107,6 +107,19 @@ export class Moment {
     this.live = 0;
     for (const b of this.bits) b.t = 9;
   }
+  drop() {
+    this.clear();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.mesh.dispose();
+    this.mesh.removeFromParent();
+    this.top.geometry.dispose();
+    this.top.material.dispose();
+    this.top.removeFromParent();
+  }
+  dispose() {
+    this.drop();
+  }
 }
 /** a toy top as big as a fist, red and butter, in the paint of everything else */
 function small() {

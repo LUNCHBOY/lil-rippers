@@ -20,6 +20,8 @@ export class Actor {
     const look = o.look ?? id;
     this.id = id;
     this.body = makeBody(typeof look === 'string' ? { id: look } : look);
+    this.rig = this.body.rig || null;
+    if (this.rig) this.rig.managed = true;
     this.root = this.body.root;
     this.bones = this.body.bones.list;
     this.B = { ...this.body.bones.by };
@@ -92,10 +94,13 @@ export class Actor {
     this.b = { mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, grav: 1, r: 0.033 };
     this.v = { p: this.p, b: this.b, x: 0, y: 0, z: 0, bx: 0, by: 0, bz: 0 };
     this.lastReach = null;
+    this._ground = (x, y, z) => (this.phys ? this.phys.ground(x, y + 0.6, z, this.phys.now, 'crew') : this.gy);
     this.ctx = {
       alpha: 1,
-      ground: (x, y, z) => (this.phys ? this.phys.ground(x, y + 0.6, z, this.phys.now, 'crew') : this.gy),
+      ground: this._ground,
       near: (x, y, z) => (this.phys ? this.phys.near(x, y, z, this.phys.now, 'crew') : FAR),
+      phys: null,
+      flat: false,
       look: null,
       hold: true,
       ready: false,
@@ -242,8 +247,11 @@ export class Actor {
     c.busy = this.id === 'guard';
     c.mood = this.mood === 'shock' ? 'wow' : this.mood;
     c.spin = this.spinT > 0 ? (1 - ease(0, SPIN, this.spinT)) * TAU : 0;
+    c.phys = this.phys;
+    c.flat = !this.phys && c.ground === this._ground;
     const an = this.an;
     an.update(dt, v, c);
+    if (this.rig) this.rig.dirty = true;
     const at = an.place(this.at);
     this.speed = at.speed;
     this.root.position.set(at.x, at.y, at.z);
@@ -283,6 +291,7 @@ export class Actor {
     f.update?.(dt);
     let k = 16;
     for (const b of this.bones) b.quaternion.set(o[k++], o[k++], o[k++], o[k++]);
+    if (this.rig) this.rig.dirty = true;
     r.updateMatrixWorld(true);
   }
 }

@@ -93,7 +93,7 @@ export function regionPage(app, T, S, id) {
       seat = shown && T.seat(id, lord.id);
     if (lord && open) faces.push({ who: lord.who, to: bust, known: shown, px: 560 });
     else bust.append(from(MAN));
-    const line = state === 'beaten' ? lord.who.beaten : state === 'ready' ? lord.who.card?.line || lord.who.ready : open ? (page.left === 1 ? 'Only one thing here is still missing' : 'Knows everybody here, and everything. Do you?') : ''; // prettier-ignore
+    const line = open && !shown ? `${page.left} left` : ''; // prettier-ignore
     return el(
       'div.lord' + (state ? '.' + state : ''),
       {},
@@ -108,7 +108,7 @@ export function regionPage(app, T, S, id) {
     ); // prettier-ignore
   }
   const quiet = page.soon && !lord;
-  if (quiet) return [left, el('div.tpage.quiet', {}, from(KIND.find), el('p', {}, 'More to find here soon')), faces];
+  if (quiet) return [left, el('div.tpage.quiet', {}, from(KIND.find), el('p', {}, 'Coming soon')), faces];
   const right = el('div.tpage.hidden', {}, el('div.secs', {}, ...page.entries.filter((e) => e.kind === 'secret').map(secret)), best()); // prettier-ignore
   return [left, right, faces];
 }

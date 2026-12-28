@@ -201,6 +201,8 @@ export class House {
   constructor(R, rooms) {
     this.group = new THREE.Group();
     this.group.name = 'home';
+    this.group.matrixAutoUpdate = false;
+    this.group.updateMatrix();
     this.rooms = {};
     this.mats = {};
     this.seen = new Set();
@@ -210,6 +212,8 @@ export class House {
     for (const id in ROOMS) {
       const g = new THREE.Group();
       g.name = id;
+      g.matrixAutoUpdate = false;
+      g.updateMatrix();
       this.rooms[id] = { g, parts: rooms[id], done: false };
       this.group.add(g);
     }
@@ -235,6 +239,7 @@ export class House {
       this.build(g, l.name, [l.out], !l.calm);
       q.g.add(g);
     }
+    q.g.updateMatrixWorld(true);
     q.parts = null;
   }
   /** pieces of furniture as meshes in group g, one for each material */
@@ -249,6 +254,7 @@ export class House {
       const mesh = new THREE.Mesh(merge(l), this.mat(m));
       mesh.name = name + ' ' + m;
       mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
       mesh.castShadow = cast && !CALM[m];
       mesh.userData.cast = mesh.castShadow;
       mesh.receiveShadow = m !== 'glow';
@@ -261,12 +267,21 @@ export class House {
     if (soft.length) {
       const m = cloths(soft, this.mat('cloth'));
       m.receiveShadow = true;
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
       g.add(m);
     }
-    if (fire.length) g.add(flames(fire, this.mat('flame')));
+    if (fire.length) {
+      const m = flames(fire, this.mat('flame'));
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      g.add(m);
+    }
     if (green.length) {
       const p = plant(green, { chunk: 40 });
-      for (const m of p.children) m.castShadow = false;
+      p.matrixAutoUpdate = false;
+      p.updateMatrix();
+      for (const m of p.children) (m.castShadow = false), (m.matrixAutoUpdate = false), m.updateMatrix();
       g.add(p);
     }
   }

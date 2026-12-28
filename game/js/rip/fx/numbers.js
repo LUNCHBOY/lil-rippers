@@ -27,7 +27,7 @@ export class Numbers {
       const root = document.createElement('div');
       root.style.cssText = 'position:absolute;left:0;top:0;display:none;white-space:nowrap;will-change:transform';
       fx.letters.host.append(root);
-      return { root, on: false, parts: [], w: 0, h: 0, x: 0, y: 0, t: 0, life: LIFE, seat: 0, count: false };
+      return { root, on: false, parts: [], w: 0, h: 0, x: 0, y: 0, t: 0, life: LIFE, seat: 0, count: false, dirty: false, vis: '' };
     });
     this.disc = [0, 1].map(() => ({ x: 0, y: 0, r: 0, on: false }));
   }
@@ -38,6 +38,7 @@ export class Numbers {
   }
   off(q) {
     q.on = false;
+    q.dirty = false;
     q.parts.length = 0;
     q.root.style.display = 'none';
   }
@@ -73,9 +74,8 @@ export class Numbers {
     q.root.innerHTML = shout(q.text, [f[0], f[1], f[0], f[1], f[2], f[3]], { still: true });
     q.root.firstChild.style.fontSize = (innerHeight * q.size).toFixed(1) + 'px';
     q.root.style.display = 'block';
-    q.root.style.visibility = 'hidden';
-    q.w = q.root.offsetWidth / 2;
-    q.h = q.root.offsetHeight / 2;
+    if (q.vis !== 'hidden') q.root.style.visibility = q.vis = 'hidden';
+    q.dirty = true;
     q.seat = seat;
     q.count = count;
     q.on = true;
@@ -112,11 +112,19 @@ export class Numbers {
   }
   update(dt) {
     if (!this.all.some(on)) return;
+    // Batch all pending layout measurements before writing visibility/transforms to avoid reflow thrashing
+    for (const q of this.all) {
+      if (!q.on || !q.dirty) continue;
+      q.w = q.root.offsetWidth / 2;
+      q.h = q.root.offsetHeight / 2;
+      q.dirty = false;
+    }
     this.look();
-    const hide = this.fx.screen.left > 0;
+    const hide = this.fx.screen.left > 0,
+      vis = hide ? 'hidden' : '';
     for (const q of this.all) {
       if (!q.on) continue;
-      q.root.style.visibility = hide ? 'hidden' : '';
+      if (q.vis !== vis) q.root.style.visibility = q.vis = vis;
       if (hide) continue;
       q.t += dt;
       if (q.t >= q.life) {

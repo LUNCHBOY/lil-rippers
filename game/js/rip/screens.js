@@ -13,6 +13,7 @@ export const SCREENS = {
   bench: './ui/bench.js', // swap parts, paint, name: { id }
   shop: './shop/shop.js',
   battle: './stage/battle.js', // { session, seats: [{ person, blade, cord, name }, ..], me, onEnd(result) }
+  finals: './tour/finals.js', // the World Championship in Sailport
   cup: './cup/screen.js', // { cup: 'alley' }
   online: './net/screen.js',
   tour: './tour/screen.js', // the map of the world: { to: 'mexico' }. See docs/TOUR.md
@@ -20,10 +21,13 @@ export const SCREENS = {
 /** the cities of the World Tour, in the order they are printed on the map. Only one of them is kept in memory */
 export const CITIES = ['mexico', 'orem', 'malibu', 'anatolia', 'timp', 'leshan', 'cuando', 'marseille', 'seattle', 'met', 'cincinnati'];
 /** where you can be: modules with a default export (R, app) => place. See app.visit in main.js */
+// Sailport hosts the championship. Only the qualifying cities have local journal pages.
+export const FINAL = 'sailport';
+export const DESTINATIONS = [...CITIES, FINAL];
 export const PLACES = {
   home: './home/home.js',
   alley: './alley/alley.js',
-  ...Object.fromEntries(CITIES.map((id) => [id, `./cities/${id}/city.js`])),
+  ...Object.fromEntries(DESTINATIONS.map((id) => [id, `./cities/${id}/city.js`])),
 };
 /** screens that always happen in one place. The others stay where you are, or go where { at } says */
 export const AT = { title: 'home', start: 'home', opening: 'home', menu: 'home', box: 'home', bench: 'home' };

@@ -1,3 +1,6 @@
+import { FINAL } from '../screens.js';
+import { championship } from './championship.js';
+
 // The rules of the World Tour: tickets, who has been beaten, when the hero comes, stamps, creatures. Plain functions, run in node.
 // Discoveries and hero wins unlock creatures at Top Shelf. Riplord crests are cosmetic gifts.
 // Everything is worked out from the save's `tour` (state.js) and a few counts it has anyway, so nothing can ever disagree.
@@ -7,6 +10,7 @@
 //                      locals: [{ id, name, who: entry, met, beaten }]      hero: the same, and `here`: they are at the bowl
 //   T.status(id)    -> 'open' | 'ticket' (one is waiting for it) | 'shut' | 'soon' (its place is not finished)
 //   T.why(id)       -> { line, n, need } what a shut one waits for, or null
+//   T.finals        World Championship eligibility, wins and the current match
 //   T.tickets       tickets in your pocket           T.full     all stamps           T.crests    regions whose Riplord is beaten
 //   T.go(id)        -> { ok, why, first }            you travel there. The first time that takes a ticket
 //   T.next(id)      -> where the journey goes on once the page of `id` is complete: the next region without a stamp, then the first one that was
@@ -41,6 +45,9 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
     // one is always in the alley: its page needs no ticket
     here = (id) => own(id) || (id === 'alley' ? (tour().cities.alley = blankCity()) : null);
   const T = {
+    get finals() {
+      return championship(tour());
+    },
     get tickets() {
       if (TEST.all) return 0;
       // The Riplord is the final passport entry. Read the saved win even before the roster loads.
@@ -63,12 +70,17 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
       return tour().at;
     },
     status(id) {
+      if (id === FINAL) return T.finals.open ? 'open' : 'shut';
       if (!isCity(id) || !stands.has(id)) return 'soon';
       if (own(id) || TEST.all) return 'open';
       // the first ticket has a name on it
       return T.tickets && (id === FIRST || own(FIRST)) ? 'ticket' : 'shut';
     },
     why(id) {
+      if (id === FINAL) {
+        const { open, crests, required } = T.finals;
+        return open ? null : { line: 'Riplords', n: crests, need: required };
+      }
       if (T.status(id) !== 'shut') return null;
       const line = !own(FIRST)
         ? id === FIRST ? 'Beat the alley Riplord' : 'Mexico City first'
@@ -98,6 +110,13 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
       save.touch('tour');
     },
     city(id) {
+      if (id === FINAL) {
+        const { open, round, size, titles } = T.finals;
+        return {
+          id, open, been: own(id)?.been || 0, locals: [], hero: null, creatures: [], stamp: 0,
+          beaten: round, need: size, left: size - round, all: !!titles,
+        };
+      }
       const c = own(id),
         q = people(id) || { locals: [], hero: null },
         beat = c?.beat || {},
@@ -184,7 +203,7 @@ export function rules(save, people = () => null, { stands = STANDS, now = Date.n
     },
     find(id) {
       const c = own(id);
-      if (!c || c.found) return null;
+      if (!c || c.found || id === FINAL) return null;
       c.found = 1;
       save.touch('tour');
       return { creature: PLACE[id].find };

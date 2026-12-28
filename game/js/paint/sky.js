@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { dice, stroke } from './brush.js';
 import { SKY, L, relight } from './light.js';
+import { small } from './ease.js';
 
 /** sun: [compass degrees, height]. bands: from the horizon up, [height in degrees, colour]. Everything is optional: gold fills the gaps */
 export const SKIES = {
@@ -189,8 +190,8 @@ export const PLACE_SKY = {
   bangkok: 'night',
   chapel: 'inside',
 };
-const W = 4096,
-  H = 1024,
+const W = small(4096),
+  H = small(1024),
   LOW = -4,
   PX = W / 360; // pixels in a degree, both ways
 const mix = (a, b, k) => {
@@ -331,7 +332,7 @@ const vert =
   frag = /* glsl */ `uniform sampler2D uSky; varying vec3 vD;
 void main() { vec3 d = normalize(vD); float e = asin(clamp(d.y, -1., 1.)) * 57.29578, a = atan(d.x, d.z) / 6.2831853;
   vec2 g = vec2(fract(a), 0.); float v = (max(e, ${LOW}.) + ${-LOW}.) / ${90 - LOW}.;
-  vec2 dx = vec2(dFdx(d.x * d.z), dFdx(v)), dy = vec2(dFdy(d.x * d.z), dFdy(v)); float k = max(length(dFdx(d)), length(dFdy(d))) / 6.2832;
+  float k = max(length(dFdx(d)), length(dFdy(d))) / 6.2832;
   gl_FragColor = vec4(textureGrad(uSky, vec2(g.x, v), vec2(k, 0.), vec2(0., k * 4.)).rgb, 1.); }`;
 export class Sky {
   constructor() {

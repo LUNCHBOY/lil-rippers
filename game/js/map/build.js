@@ -10,6 +10,7 @@ import { drawn } from './pictures.js';
 import { plant } from '../paint/foliage.js';
 import { limbsOf, lumpMesh } from './plants.js';
 import { SKIES } from '../paint/sky.js';
+import { shadowProxy } from '../paint/shadows.js';
 const MARK = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 },
   // no shadow. thin: wires, flags, rails and poles, whose shadows would only be scribbles
   QUIET = { leaf: 1, water: 0.5, glow: 0, mark: 1, thin: 1 };
@@ -20,14 +21,18 @@ const lightly = (mesh, big) => {
   mesh.onBeforeShadow = (r, o, c, cam, g) => cam.right > 50 && g.setDrawRange(0, big);
   mesh.onAfterShadow = (r, o, c, cam, g) => g.setDrawRange(0, Infinity);
 };
-const SPLIT = /^near.(wall|metal|prop|leaf)$/;
+const SPLIT_MIN_TRIS = 22000,
+  SPLIT_CELL = 64;
 export function buildMap(doc) {
   const t0 = performance.now(),
     outs = doc.items.map(make),
     visual = new THREE.Group(),
     shade = shadeFor(doc),
-    batch = new Map(),
-    pics = new Map();
+    batch = new Map(), // baseKey -> Mesh[]
+    pics = new Map(),
+    isRoomCity = doc.id === 'met' || doc.id === 'orem';
+  visual.matrixAutoUpdate = false;
+  visual.updateMatrix();
   shade.fill(outs);
   const mats = new Map(),
     matOf = (k) => mats.get(k) || (mats.set(k, matFor(k)), mats.get(k));
@@ -59,62 +64,220 @@ export function buildMap(doc) {
     }
   };
   outs.forEach(airOf);
-  /** a piece's corners, large triangles first. g.big: how many corners those are */
-  const sorted = (g) => {
-    if (g.big !== undefined) return g;
-    const { p, i } = g,
-      big = [],
-      small = [];
-    for (let k = 0; k < i.length; k += 3) {
-      const [a, b, c] = [i[k] * 3, i[k + 1] * 3, i[k + 2] * 3],
-        ux = p[b] - p[a],
-        uy = p[b + 1] - p[a + 1],
-        uz = p[b + 2] - p[a + 2],
-        vx = p[c] - p[a],
-        vy = p[c + 1] - p[a + 1],
-        vz = p[c + 2] - p[a + 2],
-        A = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
-      (A > SPECK ? big : small).push(i[k], i[k + 1], i[k + 2]);
-    }
-    g.big = big.length;
-    g.i = big.concat(small);
-    return g;
+  /** explicit cell preserved for room-portal cities (met/orem) and far/sea batches */
+  const fixedCell = (o) => {
+    if (isRoomCity) return o.item.cell || (doc.id === 'orem' ? 'floor' : 'hall');
+    const c = o.item.cell;
+    return c === 'far' || c === 'sea' ? c : null;
   };
-  /** the heavy materials are kept in squares, so that what is behind you, and what the shadow pictures cannot see, is not drawn */
-  const cellOf = (o) =>
-    o.item.cell || Math.floor((o.item.at[0] + 21) / 24) + ',' + Math.floor((o.item.at[2] + 47) / 26);
-  /** put one batch together again from all the items that are in it */
+  const baseKeyOf = (o, k) => {
+    if (!k.startsWith('near|')) return k;
+    const c = fixedCell(o);
+    return c ? k + '|' + c : k;
+  };
+  const makeMesh = (name, geo, mat, cast, receive, m, bigCount) => {
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    mesh.castShadow = cast;
+    mesh.receiveShadow = receive;
+    if (m === 'mark') mesh.renderOrder = 1;
+    if (cast) lightly(mesh, bigCount);
+    visual.add(mesh);
+    return mesh;
+  };
+  /** put one batch together again from all the items that are in it, spatially splitting large near batches by triangle centroid */
   const merge = (k) => {
+    const prev = batch.get(k);
+    if (prev) {
+      for (const m of prev) visual.remove(m), m.geometry.dispose();
+      batch.delete(k);
+    }
+    const [zone, m, cell] = k.split('|'),
+      geoKey = zone + '|' + m,
+      L = [];
+    for (const o of outs) {
+      const g = o.geo[geoKey];
+      if (!g) continue;
+      if (zone === 'near') {
+        const fc = fixedCell(o);
+        if ((fc || undefined) !== cell) continue;
+      }
+      L.push(g);
+    }
     let nv = 0,
       ni = 0;
-    const [zone, m, cell] = k.split('|'),
-      L = outs
-        .filter((o) => !cell || cellOf(o) === cell)
-        .map((o) => o.geo[zone + '|' + m])
-        .filter(Boolean),
-      cast = zone === 'near' && (QUIET[m] === undefined || m === 'leaf');
-    let nb = 0;
-    if (cast) for (const g of L) nb += sorted(g).big;
     for (const g of L) (nv += g.p.length / 3), (ni += g.i.length);
-    let mesh = batch.get(k);
-    if (!nv) return mesh && (mesh.visible = false);
+    if (!nv || !ni) return;
+    const isFar = zone === 'far' || (cell === 'far' && doc.id !== 'orem'),
+      cast = !isFar && zone === 'near' && (QUIET[m] === undefined || m === 'leaf'),
+      receive = zone === 'near' && m !== 'glow' && m !== 'water',
+      mat = matOf(geoKey);
     const P = new Float32Array(nv * 3),
       N = new Float32Array(nv * 3),
       C = new Float32Array(nv * 3),
-      A = new Float32Array(nv),
-      I = new Uint32Array(ni);
-    let v = 0,
-      e = 0,
-      s = nb;
-    for (const g of L) {
-      P.set(g.p, v * 3);
-      N.set(g.n, v * 3);
-      C.set(g.c, v * 3);
-      A.set(g.a, v);
-      const nl = cast ? g.big : g.i.length;
-      for (let i = 0; i < nl; i++) I[e++] = g.i[i] + v;
-      for (let i = nl; i < g.i.length; i++) I[s++] = g.i[i] + v;
-      v += g.p.length / 3;
+      A = new Float32Array(nv);
+    let vOff = 0;
+    const offs = new Int32Array(L.length);
+    for (let li = 0; li < L.length; li++) {
+      const g = L[li];
+      offs[li] = vOff;
+      P.set(g.p, vOff * 3);
+      N.set(g.n, vOff * 3);
+      C.set(g.c, vOff * 3);
+      A.set(g.a, vOff);
+      vOff += g.p.length / 3;
+    }
+    const triCount = ni / 3,
+      trySplit = zone === 'near' && !cell && triCount > SPLIT_MIN_TRIS;
+    if (trySplit) {
+      let loX = Infinity,
+        hiX = -Infinity,
+        loZ = Infinity,
+        hiZ = -Infinity;
+      for (let i = 0; i < P.length; i += 3) {
+        const x = P[i],
+          z = P[i + 2];
+        if (x < loX) loX = x;
+        if (x > hiX) hiX = x;
+        if (z < loZ) loZ = z;
+        if (z > hiZ) hiZ = z;
+      }
+      const step = Math.max(SPLIT_CELL, Math.ceil(Math.max(hiX - loX, hiZ - loZ) / 3)),
+        cells = new Map();
+      for (let li = 0; li < L.length; li++) {
+        const g = L[li],
+          gi = g.i,
+          vo = offs[li];
+        for (let t = 0; t < gi.length; t += 3) {
+          const i0 = gi[t] + vo,
+            i1 = gi[t + 1] + vo,
+            i2 = gi[t + 2] + vo,
+            p0 = i0 * 3,
+            p1 = i1 * 3,
+            p2 = i2 * 3,
+            cx = (P[p0] + P[p1] + P[p2]) / 3,
+            cz = (P[p0 + 2] + P[p1 + 2] + P[p2 + 2]) / 3,
+            ck = Math.floor(cx / step) + ',' + Math.floor(cz / step);
+          let b = cells.get(ck);
+          if (!b) cells.set(ck, (b = { big: [], small: [] }));
+          if (cast) {
+            const ux = P[p1] - P[p0],
+              uy = P[p1 + 1] - P[p0 + 1],
+              uz = P[p1 + 2] - P[p0 + 2],
+              vx = P[p2] - P[p0],
+              vy = P[p2 + 1] - P[p0 + 1],
+              vz = P[p2 + 2] - P[p0 + 2],
+              area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+            (area > SPECK ? b.big : b.small).push(i0, i1, i2);
+          } else b.big.push(i0, i1, i2);
+        }
+      }
+      if (cells.size > 1) {
+        const seen = new Int32Array(nv),
+          remap = new Int32Array(nv),
+          made = [];
+        let stamp = 0,
+          idx = 0;
+        for (const [ck, b] of cells) {
+          stamp++;
+          const big = b.big,
+            small = b.small,
+            totalIdx = big.length + small.length;
+          let cnv = 0;
+          for (let i = 0; i < big.length; i++) {
+            const vi = big[i];
+            if (seen[vi] !== stamp) (seen[vi] = stamp), (remap[vi] = cnv++);
+          }
+          for (let i = 0; i < small.length; i++) {
+            const vi = small[i];
+            if (seen[vi] !== stamp) (seen[vi] = stamp), (remap[vi] = cnv++);
+          }
+          const CP = new Float32Array(cnv * 3),
+            CN = new Float32Array(cnv * 3),
+            CC = new Float32Array(cnv * 3),
+            CA = new Float32Array(cnv),
+            CI = new Uint32Array(totalIdx);
+          stamp++;
+          let e = 0;
+          const copyVert = (vi) => {
+            const lv = remap[vi];
+            if (seen[vi] !== stamp) {
+              seen[vi] = stamp;
+              const s3 = vi * 3,
+                d3 = lv * 3;
+              CP[d3] = P[s3];
+              CP[d3 + 1] = P[s3 + 1];
+              CP[d3 + 2] = P[s3 + 2];
+              CN[d3] = N[s3];
+              CN[d3 + 1] = N[s3 + 1];
+              CN[d3 + 2] = N[s3 + 2];
+              CC[d3] = C[s3];
+              CC[d3 + 1] = C[s3 + 1];
+              CC[d3 + 2] = C[s3 + 2];
+              CA[lv] = A[vi];
+            }
+            return lv;
+          };
+          for (let i = 0; i < big.length; i++) CI[e++] = copyVert(big[i]);
+          for (let i = 0; i < small.length; i++) CI[e++] = copyVert(small[i]);
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(CP, 3));
+          geo.setAttribute('normal', new THREE.BufferAttribute(CN, 3));
+          geo.setAttribute('color', new THREE.BufferAttribute(CC, 3));
+          geo.setAttribute('ao', new THREE.BufferAttribute(CA, 1));
+          geo.setIndex(new THREE.BufferAttribute(CI, 1));
+          // keep 'near|ground' on the first chunk so cities patching the shared ground material still find it
+          const name = k === 'near|ground' && idx === 0 ? k : k + '|' + ck;
+          idx++;
+          made.push(makeMesh(name, geo, mat, cast, receive, m, big.length));
+        }
+        batch.set(k, made);
+        return;
+      }
+    }
+    // single unsplit mesh for this batch
+    const I = new Uint32Array(ni);
+    let nb = 0;
+    if (cast) {
+      const big = [],
+        small = [];
+      for (let li = 0; li < L.length; li++) {
+        const g = L[li],
+          gi = g.i,
+          vo = offs[li];
+        for (let t = 0; t < gi.length; t += 3) {
+          const i0 = gi[t] + vo,
+            i1 = gi[t + 1] + vo,
+            i2 = gi[t + 2] + vo,
+            p0 = i0 * 3,
+            p1 = i1 * 3,
+            p2 = i2 * 3,
+            ux = P[p1] - P[p0],
+            uy = P[p1 + 1] - P[p0 + 1],
+            uz = P[p1 + 2] - P[p0 + 2],
+            vx = P[p2] - P[p0],
+            vy = P[p2 + 1] - P[p0 + 1],
+            vz = P[p2 + 2] - P[p0 + 2],
+            area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+          (area > SPECK ? big : small).push(i0, i1, i2);
+        }
+      }
+      nb = big.length;
+      for (let i = 0; i < nb; i++) I[i] = big[i];
+      for (let i = 0; i < small.length; i++) I[nb + i] = small[i];
+    } else {
+      let e = 0;
+      for (let li = 0; li < L.length; li++) {
+        const g = L[li],
+          gi = g.i,
+          vo = offs[li];
+        for (let i = 0; i < gi.length; i++) I[e++] = gi[i] + vo;
+      }
+      nb = ni;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
@@ -122,69 +285,68 @@ export function buildMap(doc) {
     geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
     geo.setAttribute('ao', new THREE.BufferAttribute(A, 1));
     geo.setIndex(new THREE.BufferAttribute(I, 1));
-    if (!mesh) {
-      mesh = new THREE.Mesh(geo, matOf(zone + '|' + m));
-      mesh.name = k;
-      mesh.matrixAutoUpdate = false;
-      mesh.castShadow = cast;
-      mesh.receiveShadow = zone === 'near' && m !== 'glow' && m !== 'water';
-      if (m === 'mark') mesh.renderOrder = 1;
-      batch.set(k, mesh);
-      visual.add(mesh);
-    } else {
-      mesh.geometry.dispose();
-      mesh.geometry = geo;
-      mesh.visible = true;
-    }
-    if (cast) lightly(mesh, nb);
+    batch.set(k, [makeMesh(k, geo, mat, cast, receive, m, nb)]);
   };
   const keys = (o) =>
     Object.keys(o.geo)
       .filter((k) => !k.endsWith('pic'))
-      .map((k) => (SPLIT.test(k) ? k + '|' + cellOf(o) : k));
+      .map((k) => baseKeyOf(o, k));
   for (const k of new Set(outs.flatMap(keys))) merge(k);
   /** the leaves: one bed for the whole town, in a few large squares */
   let green = null;
   const dark = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
   const grow = () => {
-    if (green) visual.remove(green), green.dispose();
+    if (green) {
+      for (const m of green.children) if (m.name === 'plant shadows') shadowProxy(m, false);
+      visual.remove(green);
+      green.dispose();
+    }
     const all = outs.flatMap((o) => o.plants);
-    visual.add((green = plant(all, { chunk: 26 })));
-    for (const m of green.children) m.castShadow = false;
-    // their shadows come from the same few plain lumps that a ball hits: a tenth of the triangles, and calmer edges
-    const beds = new Map();
-    for (const q of all) {
-      const k = Math.floor(q.at[0] / 26) + ',' + Math.floor(q.at[2] / 26),
-        b = beds.get(k) || beds.set(k, { p: [], i: [] }).get(k),
-        { lumps, limbs } = limbsOf(q),
-        add = (v, i) => {
-          const n = b.p.length / 3;
-          for (const c of v) b.p.push(...c);
-          for (const c of i) b.i.push(c + n);
-        };
-      for (const l of lumps) {
-        const { v, i } = lumpMesh(l, q.far);
-        add(v, i);
-      }
-      for (const [a, c, r0, r1] of limbs) {
-        const ring = (e, r) =>
-          [0, 1, 2, 3].map((j) => [e[0] + r * [1, 0, -1, 0][j], e[1], e[2] + r * [0, 1, 0, -1][j]]);
-        add(
-          [...ring(a, r0), ...ring(c, r1)],
-          [0, 1, 2, 3].flatMap((j) => [j, j + 4, (j + 1) % 4, (j + 1) % 4, j + 4, ((j + 1) % 4) + 4]),
-        );
+    visual.add((green = plant(all, { chunk: 48 })));
+    green.matrixAutoUpdate = false;
+    green.updateMatrix();
+    for (const m of green.children) (m.castShadow = false), (m.matrixAutoUpdate = false), m.updateMatrix();
+    // their shadows come from the same few plain lumps that a ball hits, consolidated into coarse beds (skipping far scenery)
+    const beds = new Map(),
+      shadowChunk = doc.id === 'cuando' ? 26 : 80;
+    for (const o of outs) {
+      if (o.zone === 'far' || (o.item.cell === 'far' && doc.id !== 'orem')) continue;
+      for (const q of o.plants) {
+        if (q.far && doc.id !== 'cuando') continue;
+        const k = Math.floor(q.at[0] / shadowChunk) + ',' + Math.floor(q.at[2] / shadowChunk),
+          b = beds.get(k) || beds.set(k, { p: [], i: [] }).get(k),
+          { lumps, limbs } = limbsOf(q),
+          add = (v, i) => {
+            const n = b.p.length / 3;
+            for (const c of v) b.p.push(...c);
+            for (const c of i) b.i.push(c + n);
+          };
+        for (const l of lumps) {
+          const { v, i } = lumpMesh(l, q.far);
+          add(v, i);
+        }
+        for (const [a, c, r0, r1] of limbs) {
+          const ring = (e, r) =>
+            [0, 1, 2, 3].map((j) => [e[0] + r * [1, 0, -1, 0][j], e[1], e[2] + r * [0, 1, 0, -1][j]]);
+          add(
+            [...ring(a, r0), ...ring(c, r1)],
+            [0, 1, 2, 3].flatMap((j) => [j, j + 4, (j + 1) % 4, (j + 1) % 4, j + 4, ((j + 1) % 4) + 4]),
+          );
+        }
       }
     }
     for (const b of beds.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
       g.setIndex(b.i);
-      g.setDrawRange(0, -1); // nothing for the eye, everything for the shadow pictures. Below zero: with 0 an empty draw is still sent
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
       const m = new THREE.Mesh(g, dark);
       m.name = 'plant shadows';
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
       m.castShadow = true;
-      m.onBeforeShadow = () => g.setDrawRange(0, Infinity);
-      m.onAfterShadow = () => g.setDrawRange(0, -1);
+      shadowProxy(m, true);
       green.add(m);
     }
   };
@@ -201,6 +363,8 @@ export function buildMap(doc) {
     q.receiveShadow = true;
     q.position.set(...d.o);
     q.rotation.y = d.yaw;
+    q.matrixAutoUpdate = false;
+    q.updateMatrix();
     q.renderOrder = 2;
     q.name = 'picture ' + d.name;
     return q;
@@ -227,8 +391,9 @@ export function buildMap(doc) {
       geo.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3));
       geo.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
       geo.setIndex(q.i);
+      geo.computeBoundingSphere();
       const m = new THREE.Mesh(geo, matOf(k));
-      m.castShadow = !/mark|thin/.test(k);
+      m.castShadow = !/mark|thin/.test(k) && (geo.boundingSphere?.radius ?? 1) >= 0.35;
       m.receiveShadow = true;
       if (k.endsWith('mark')) m.renderOrder = 1;
       g.add(m);
@@ -272,7 +437,9 @@ export function buildMap(doc) {
       doc.items.splice(i, 1);
       for (const k of keys(o)) merge(k);
       if (o.plants.length) grow();
-      for (const q of pics.get(o) || []) visual.remove(q);
+      for (const q of pics.get(o) || [])
+        visual.remove(q), q.material.map?.dispose(), q.material.dispose(), q.geometry.dispose();
+      pics.delete(o);
       place = placeOf(doc, outs);
     },
     /** the pictures, and everything that moves. Called by World once the fonts are there */
@@ -281,11 +448,26 @@ export function buildMap(doc) {
       outs.forEach(showPics);
       dress(world, doc, model);
     },
+    dispose() {
+      for (const list of batch.values()) for (const m of list) visual.remove(m), m.geometry.dispose();
+      batch.clear();
+      if (green) visual.remove(green), green.dispose(), (green = null);
+      dark.dispose();
+      for (const list of pics.values())
+        for (const q of list) visual.remove(q), q.material.map?.dispose(), q.material.dispose(), q.geometry.dispose();
+      pics.clear();
+      for (const m of mats.values()) m.dispose();
+      mats.clear();
+    },
   };
+  let tris = 0,
+    batches = 0;
+  for (const list of batch.values())
+    for (const m of list) (tris += m.geometry.index.count / 3), batches++;
   map.stats = {
     ms: performance.now() - t0,
-    triangles: [...batch.values()].reduce((a, m) => a + m.geometry.index.count / 3, 0),
-    batches: batch.size,
+    triangles: tris,
+    batches,
   };
   return map;
 }

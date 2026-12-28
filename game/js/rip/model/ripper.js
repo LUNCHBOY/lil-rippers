@@ -745,15 +745,37 @@ function flat(slot, id, px, { dark, paint }) {
   for (const [q, f, g] of [[C, c, mid], [P, '#fff1d6', low], [I, '#241d52', low]]) if (q) (x.fillStyle = dark ? g : f), x.fill(q); // prettier-ignore
   return cv;
 }
+let thumbPart = null;
 export const partThumb = (R, slot, id, px = 120, o = {}) =>
   copy(`${px} ${slot} ${id} ${o.dark ? 'dark' : Object.values(o.paint || {}).join()}`, () => {
     if (slot === 'sticker' || slot === 'pattern') return flat(slot, id, px, o);
-    const g = part(R, slot, id, o.paint),
-      [turn, tilt] = VIEW[slot],
+    if (!thumbPart) {
+      const g = new THREE.Group(),
+        skin = new Skin(PLAIN, 'cat'),
+        m = new THREE.Mesh(undefined, skin.solid);
+      m.castShadow = true;
+      g.add(m);
+      thumbPart = { g, skin, m };
+    }
+    const { g, skin, m } = thumbPart,
+      core = slot === 'core' ? id : 'cat',
+      look = LOOKS[slot],
+      p = look
+        ? { ...PLAIN, ...o.paint, pattern: 'plain', sticker: 'none', finish: 'clay', [slot]: id }
+        : o.paint || FACTORY[slot]?.[id] || blank().paint,
+      geo = look ? look(id) : partGeometry(slot, id),
+      b = geo.boundingBox;
+    skin.set(p, core, slot === 'crown' ? id : 'trio');
+    if (slot === 'core') {
+      const h = HEADS[id] || HEADS.cat;
+      skin.u.uPupil.value.set(...h.pupil);
+      skin.u.uEye.value.set(h.rest[0], h.rest[1], 0, 1);
+    }
+    m.geometry = geo;
+    m.position.set(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2);
+    const [turn, tilt] = VIEW[slot],
       pitch = tilt + (id === 'marigold' ? 0.5 : 0), // it lies on its back: its face looks up
       s = { crown: 0.156, weight: 0.133, core: 0.093, tip: 0.045, cord: 0.137, finish: 0.15, topper: 0.03 }[slot];
-    const view = slot === 'core' || slot === 'topper' ? fit(g, turn, pitch, s) : { middle: [0, 0, 0], radius: s },
-      c = shoot(R, g, { px, turn, pitch, ...view, dark: o.dark });
-    g.userData.dispose();
-    return c;
+    const view = slot === 'core' || slot === 'topper' ? fit(g, turn, pitch, s) : { middle: [0, 0, 0], radius: s };
+    return shoot(R, g, { px, turn, pitch, ...view, dark: o.dark });
   });

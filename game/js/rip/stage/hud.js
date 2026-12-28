@@ -244,7 +244,7 @@ export class Hud {
     if (title) this.root.append((this.title = el('p.ttl', {}, title)));
     // where they battle, once, before the first rip: its name and what the ground does
     if (ground)
-      this.root.append((this.ground = el('p.gnd', {}, el('b', {}, ground.name), el('span', {}, ground.line))));
+      this.root.append((this.ground = el('p.gnd', {}, el('b', {}, ground.name))));
     this.look = 0;
     this.said = '';
     this.shown = 0; // for how many pictures there was one in this fight

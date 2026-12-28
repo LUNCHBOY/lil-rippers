@@ -29,7 +29,9 @@ const { hypot, atan2, sin, cos, min, max, abs, PI, random } = Math,
   STROKE = 2.9, // seconds
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
   kept = {},
-  T = new THREE.Vector3();
+  T = new THREE.Vector3(),
+  RAYS = [-0.13, 0.13],
+  GOAL = [0, 0];
 EMOTES.folkStroke ||= { clip: { end: STROKE, sample: (o, t) => ACTS.stroke(o, t) }, face: 'happy' };
 /** a heart that comes up when they are stroked */
 function heart() {
@@ -102,7 +104,9 @@ export class Dogs {
         }
       }
     }
-    return [x, z];
+    GOAL[0] = x;
+    GOAL[1] = z;
+    return GOAL;
   }
   free(x, z) {
     return this.phys.near(x, 0.3, z, this.phys.now || 0, 'crew').d > 0.17;
@@ -115,8 +119,10 @@ export class Dogs {
     if (l < 0.05) return true;
     const u = max(0, min(1, ((w.x - x) * dx + (w.z - z) * dz) / (l * l)));
     if (hypot(x + dx * u - w.x, z + dz * u - w.z) < RING - 0.3) return false;
-    for (const s of [-0.13, 0.13])
+    for (let i = 0; i < 2; i++) {
+      const s = RAYS[i];
       if (this.phys.ray(x + (dz / l) * s, 0.24, z - (dx / l) * s, dx / l, 0, dz / l, l, this.phys.now || 0, 0, 'crew') < l - 0.02) return false; // prettier-ignore
+    }
     return true;
   }
   /** along the paths of the house, if it is not straight ahead */
@@ -156,7 +162,8 @@ export class Dogs {
     }
     this.float(dt, cam);
     // you walk off: enough of it
-    const p = this.list.find((d) => d.pet > 0.4);
+    let p = null;
+    for (let i = 0; i < this.list.length; i++) if (this.list[i].pet > 0.4) { p = this.list[i]; break; }
     if (p && hypot(you.vx || 0, you.vz || 0) > 0.6) {
       p.pet = 0.3;
       const an = this.body?.an;
@@ -253,19 +260,31 @@ export class Dogs {
         // round whoever stands in the way
         let ax = x / l,
           az = z / l;
-        const by = (o, r) => {
-          const ox = s.x - o.x,
-            oz = s.z - o.z,
+        if (l > 0.35) {
+          let ox = s.x - you.x,
+            oz = s.z - you.z,
             e = hypot(ox, oz);
-          if (e < r && e > 0.01 && l > 0.35) {
-            const k = (1 - e / r) * 1.7,
+          if (e < 0.85 && e > 0.01) {
+            const k = (1 - e / 0.85) * 1.7,
               side = ox * az - oz * ax >= 0 ? 1 : -1;
             ax += (ox / e) * k * 0.5 + az * side * k;
             az += (oz / e) * k * 0.5 - ax * side * k;
           }
-        };
-        by(you, 0.85);
-        for (const p of this.folk.people) if (!p.where?.place?.seat || p.where.walk) by(p.s, 0.75);
+          const people = this.folk.people;
+          for (let i = 0; i < people.length; i++) {
+            const p = people[i];
+            if (p.where?.place?.seat && !p.where.walk) continue;
+            ox = s.x - p.s.x;
+            oz = s.z - p.s.z;
+            e = hypot(ox, oz);
+            if (e < 0.75 && e > 0.01) {
+              const k = (1 - e / 0.75) * 1.7,
+                side = ox * az - oz * ax >= 0 ? 1 : -1;
+              ax += (ox / e) * k * 0.5 + az * side * k;
+              az += (oz / e) * k * 0.5 - ax * side * k;
+            }
+          }
+        }
         const off = wrap(atan2(ax, az) - s.yaw);
         s.yaw = wrap(s.yaw + max(-1, min(1, off * 1.6)) * min(1, dt * 5.5));
         want = (run ? 2.7 : 1.05) * max(0.12, cos(min(1.5, abs(off)))) * (last ? min(1, l / 0.5 + 0.2) : 1);
@@ -385,7 +404,8 @@ export class Dogs {
     this.voice(d, d.bold ? huff : whine, 0.3, this.folk.app.cam);
   }
   float(dt, cam) {
-    const d = this.list.find((q) => q.pet > 0);
+    let d = null;
+    for (let i = 0; i < this.list.length; i++) if (this.list[i].pet > 0) { d = this.list[i]; break; }
     if (d) {
       const n = min(3, ((STROKE - d.pet) / 0.7) | 0);
       if (n > d.hearts) {

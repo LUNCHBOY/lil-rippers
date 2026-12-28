@@ -32,7 +32,10 @@ const { sin, cos, abs, max, min, sqrt, hypot, exp, PI } = Math,
   /** the same with plain numbers instead of a pose: where hands go, in centimetres */
   track = (list) => loop(list.map(([v, ...l]) => [Object.assign(new Float64Array(N), v), ...l]), {}), // prettier-ignore
   P = new Float64Array(N),
-  P2 = new Float64Array(N);
+  P2 = new Float64Array(N),
+  SIGNS = [1, -1],
+  ARMS = ['L', 'R'],
+  LIES_IDX = [...Object.values(C.hips), ...Object.values(C.footL), ...Object.values(C.footR)];
 /** what one person is at just now. As a number it is 0: the watering can reads p.tip as one */
 export class Craft {
   constructor(what, t) {
@@ -108,7 +111,7 @@ function boat(o, t, p, ask) {
   o[C.chest.lean] += l * 11 + 1.6 * sin(t * 1.35);
   o[C.head.tilt] -= l * 6 + 0.9 * sin(t * 1.35 - 0.5);
   o[C.chest.bend] += 1.2 * sin(t * 0.9 + 1);
-  if (p.tall < 1.45) for (const s of [1, -1]) ask.hand(s > 0 ? 'L' : 'R', 'hips', 0.2 * s, -0.045, 0.13), ask.palm(s > 0 ? 'L' : 'R', 0, -1, 0, 0.25 * s, 0, 1); // prettier-ignore
+  if (p.tall < 1.45) for (let i = 0; i < 2; i++) { const s = SIGNS[i]; ask.hand(s > 0 ? 'L' : 'R', 'hips', 0.2 * s, -0.045, 0.13); ask.palm(s > 0 ? 'L' : 'R', 0, -1, 0, 0.25 * s, 0, 1); } // prettier-ignore
   else knee('L'), knee('R');
   return 'happy';
 }
@@ -123,19 +126,21 @@ function row(o, t, p, ask) {
     ph = (s.ph = ((s.ph || 0) + s.dt * (w.hz || 0.5)) % 1),
     c = pulled(ph),
     d = deep(ph),
-    v = [goes('l', clamp(w.l ?? 1, -1, 1), 5) * way, goes('r', clamp(w.r ?? 1, -1, 1), 5) * way],
-    all = (v[0] + v[1]) / 2;
+    vl = goes('l', clamp(w.l ?? 1, -1, 1), 5) * way,
+    vr = goes('r', clamp(w.r ?? 1, -1, 1), 5) * way,
+    all = (vl + vr) / 2;
   mixPose(o, ROW0, ROW1, 0.5 + (c - 0.5) * all);
-  o[C.chest.turn] += (c - 0.5) * (v[1] - v[0]) * 9 * s.m;
+  o[C.chest.turn] += (c - 0.5) * (vr - vl) * 9 * s.m;
   // whoever only looks after one oar, or none, still looks about
   o[C.head.turn] += 14 * sin(t * 0.37) * (1 - 0.5 * abs(all));
   s.oars ||= [{ a: [0, 0, 0], b: [0, 0, 0] }, { a: [0, 0, 0], b: [0, 0, 0] }]; // prettier-ignore
   for (let i = 0; i < 2; i++) {
     const side = i ? 'R' : 'L',
       sg = i ? -1 : 1,
-      k = abs(v[i]),
+      vi = i ? vr : vl,
+      k = abs(vi),
       // as far ahead and back as their own arms and back go
-      z = -back + (lerp(0.27, 0.4, big) - (c - 0.5) * v[i] * lerp(0.26, 0.46, big)) * s.q,
+      z = -back + (lerp(0.27, 0.4, big) - (c - 0.5) * vi * lerp(0.26, 0.46, big)) * s.q,
       blade = lerp(water + 0.17, water - 0.11, d * k),
       // (a small one cannot lift the hands that high: the blade goes in less deep)
       y = lock[1] + min(((lock[1] - blade) * INNER) / OUTER, lerp(0.05, 0.3, big)),
@@ -191,10 +196,12 @@ function paddle(o, t, p, ask) {
   o[C.chest.bend] += lerp(9, -1, c) * (0.4 + 0.6 * k);
   o[C.hips.up] -= 3 * d;
   o[C.head.turn] = b * 4;
-  const [low, high] = sd > 0 ? ['L', 'R'] : ['R', 'L'],
+  const low = sd > 0 ? 'L' : 'R',
+    high = sd > 0 ? 'R' : 'L',
     g = sd > 0 ? 1 : -1;
-  for (const side of ['L', 'R']) {
-    const top = soft(-0.9, 0.9, side === 'R' ? sd : -sd),
+  for (let i = 0; i < 2; i++) {
+    const side = ARMS[i],
+      top = soft(-0.9, 0.9, side === 'R' ? sd : -sd),
       A = C[mine(side)];
     o[A.fwd] += 32 * top;
     o[A.out] += 4 * top;
@@ -259,8 +266,9 @@ function sledge(o, t, p, ask) {
   o[C.hips.left] += l * 3 * s.m;
   o[C.head.tilt] -= l * 7 * s.m;
   o[C.chest.bend] += sin(t * 9) * 0.7; // the way is not smooth
-  for (const sg of [1, -1]) {
-    const side = sg > 0 ? 'L' : 'R';
+  for (let i = 0; i < 2; i++) {
+    const sg = SIGNS[i],
+      side = sg > 0 ? 'L' : 'R';
     room(side, 0.13 * sg + 0.05 * l, y, z - 0.04 * l * sg);
     roomPalm(side, -0.5 * sg, -0.85, 0, -0.1 * sg, 0, 1, 0.8);
   }
@@ -279,8 +287,9 @@ function slide(o, t, p, ask) {
   o[C.chest.bend] += sin(t * 8) * 0.7;
   const down = 1 - soft(0, 1, k);
   if (down > 0)
-    for (const sg of [1, -1]) {
-      const side = sg > 0 ? 'L' : 'R';
+    for (let i = 0; i < 2; i++) {
+      const sg = SIGNS[i],
+        side = sg > 0 ? 'L' : 'R';
       room(side, 0.2 * s.q * sg, lerp(0.09, 0.035, soft(0.6, 0.95, s.q)) * s.q, z, down);
       roomPalm(side, 0, -1, 0, 0.35 * sg, 0, 1, down);
     }
@@ -304,8 +313,18 @@ function basket(o, t, p, ask) {
   o[C.head.down] -= 14 * k;
   o[C.head.turn] *= 1 - k;
   o[C.chest.lean] += 5 * k * s.m;
-  for (const [a, f, u, e, g] of [[R, 78, 22, 78, { curl: 1, point: 1, thumb: 0.8 }], [L, 42, 24, 66, { curl: 0.55, point: 0.5, thumb: 0.4 }]]) // prettier-ignore
-    (o[a.fwd] = f), (o[a.out] = u), (o[a.elbow] = e), (o[a.curl] = g.curl), (o[a.point] = g.point), (o[a.thumb] = g.thumb); // prettier-ignore
+  o[R.fwd] = 78;
+  o[R.out] = 22;
+  o[R.elbow] = 78;
+  o[R.curl] = 1;
+  o[R.point] = 1;
+  o[R.thumb] = 0.8;
+  o[L.fwd] = 42;
+  o[L.out] = 24;
+  o[L.elbow] = 66;
+  o[L.curl] = 0.55;
+  o[L.point] = 0.5;
+  o[L.thumb] = 0.4;
   room('R', r[0], y, r[2]);
   // round the rope: thumb up, palm inwards
   roomPalm('R', 0.95, 0.05, 0.1, -0.05, 0.25, 0.95, 0.9);
@@ -486,8 +505,9 @@ function photo(o, t, p, ask) {
   o[C.chest.bend] -= v * 22 * k;
   // where the eyes are when the back goes back or forward
   const by = v * k;
-  for (const sg of [1, -1]) {
-    const side = sg > 0 ? 'L' : 'R';
+  for (let i = 0; i < 2; i++) {
+    const sg = SIGNS[i],
+      side = sg > 0 ? 'L' : 'R';
     hold(side, 0.066 * sg, y + 0.035 * by, z - 0.1 * by);
     ask.palm(side, -0.9 * sg, 0.15, -0.3, -0.25 * sg, 0.8, 0.6, 0.7);
   }
@@ -571,8 +591,9 @@ function potter(o, t, p, ask) {
     press = up(u, 6.5, 8.1, 0.45),
     y = b + (press > 0 ? lerp(max(0.1, h * 0.8), h + 0.03, press) : max(0.1, h * lerp(0.55, 0.85, soft(1.4, 4.6, u)))),
     tr = 0.0025 * sin(t * 11);
-  for (const sg of [1, -1]) {
-    const side = sg > 0 ? 'L' : 'R',
+  for (let i = 0; i < 2; i++) {
+    const sg = SIGNS[i],
+      side = sg > 0 ? 'L' : 'R',
       x = lerp(r + 0.012, 0.03, press) * sg + tr;
     hold(side, x, y + (sg > 0 ? 0 : 0.012), z + (sg > 0 ? 0.012 : -0.012));
     ask.palm(side, -sg * (1 - press), -press, 0, -0.1 * sg, -0.3 * (1 - press), 1, 0.85);
@@ -651,7 +672,7 @@ function book(o, t, p, ask) {
     z = lies ? ahead(p, 0.36) : 0.27,
     dx = on_ * (lerp(-0.045, 0.045, line < 0.85 ? line / 0.85 : (1 - line) / 0.15) + 0.004 * sin(t * 21));
   BOOK.sample(o, t);
-  if (lies) for (const k of ['hips', 'footL', 'footR']) for (const n in C[k]) o[C[k][n]] = AT[C[k][n]];
+  if (lies) for (let i = 0; i < LIES_IDX.length; i++) o[LIES_IDX[i]] = AT[LIES_IDX[i]];
   // the book lies on the left hand and arm, or on the table under it
   if (lies) hold('L', 0.13, y + 0.02, z - 0.03), ask.palm('L', 0, -1, 0, -0.35, 0, 0.9, 0.9);
   else hold('L', 0.03, y - 0.015, z), ask.palm('L', 0, 1, -0.1, -0.85, 0.05, 0.5, 0.9);
@@ -668,7 +689,10 @@ function knot(o, t, p, ask) {
   const s = begin(o, t, p, ask, 'knot'),
     u = t % TIES.end;
   TIEB.sample(o, (t / TIES.end) * TIEB.end);
-  for (const side of ['L', 'R']) for (const g in PINCH) o[C[side][g]] = PINCH[g];
+  for (let i = 0; i < 2; i++) {
+    const side = ARMS[i];
+    for (const g in PINCH) o[C[side][g]] = PINCH[g];
+  }
   follow(TIES, t, 0, 1.08, 0.33);
   ask.palm('L', -0.75, 0.25, -0.2, -0.45, 0.25, 0.85, 0.7);
   ask.palm('R', 0.75, 0.25, -0.2, 0.45, 0.25, 0.85, 0.7);
@@ -685,8 +709,9 @@ function incense(o, t, p, ask) {
   const s = begin(o, t, p, ask, 'incense');
   PRAY.sample(o, t);
   STICKS.sample(P2, t);
-  for (const sg of [1, -1]) {
-    const side = sg > 0 ? 'L' : 'R';
+  for (let i = 0; i < 2; i++) {
+    const sg = SIGNS[i],
+      side = sg > 0 ? 'L' : 'R';
     hold(side, 0.013 * sg, P2[1] / 100, P2[2] / 100);
     ask.palm(side, -sg, 0, 0, 0, 0.9, 0.42, 0.95);
   }

@@ -3,6 +3,9 @@
 //   const s = new Shade(body, look)    the body itself throws no shadow any more.   s.on(false): it does again.   s.dispose()
 import { THREE } from '../../render.js';
 import { BONES, INDEX } from '../../anim/skeleton.js';
+import * as shadows from '../../paint/shadows.js';
+let ghost = null;
+const BALL = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.7);
 const { cos, sin, PI } = Math,
   SIDES = 8,
   // each ring: [bone it goes with, dx, dy, dz from where that bone rests, how wide, how deep]
@@ -59,24 +62,28 @@ export class Shade {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
     g.setIndex(ix);
+    g.boundingSphere = BALL;
     this.parts = body.root.children.filter((m) => m.isSkinnedMesh);
-    // in the picture itself there is nothing to see of it
-    this.m = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
-    this.mesh = new THREE.SkinnedMesh(g, this.m);
+    // in the picture itself there is nothing to see of it (shadowProxy keeps it hidden in the main pass)
+    ghost ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+    this.mesh = new THREE.SkinnedMesh(g, ghost);
     this.mesh.name = 'shade';
     this.mesh.bind(this.parts[0].skeleton, new THREE.Matrix4());
-    this.mesh.frustumCulled = false;
+    this.mesh.boundingSphere = BALL;
+    this.mesh.computeBoundingSphere = () => {};
     this.mesh.castShadow = true;
     body.root.add(this.mesh);
     this.on(true);
   }
   on(yes) {
-    this.mesh.visible = yes;
-    for (const m of this.parts) m.castShadow = !yes && m.name !== 'face';
+    const active = !!yes;
+    if (shadows.shadowProxy) shadows.shadowProxy(this.mesh, active);
+    else this.mesh.visible = active;
+    for (const m of this.parts) m.castShadow = !active && m.name !== 'face';
   }
   dispose() {
+    shadows.shadowProxy?.(this.mesh, false);
     this.mesh.removeFromParent();
     this.g.dispose();
-    this.m.dispose();
   }
 }

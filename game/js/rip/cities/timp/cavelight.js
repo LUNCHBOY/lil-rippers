@@ -241,8 +241,8 @@ function still(L, T, eye, drop) {
     const main = r.getRenderTarget();
     if (busy || !cam.isPerspectiveCamera || !main || main !== L.app?.R?.rt) return;
     busy = true;
-    Q.set(main.width, main.height);
-    if (!rt) (rt = new THREE.WebGLRenderTarget(Q.x, Q.y, { type: THREE.HalfFloatType, samples: 2 })), drop.push(() => rt.dispose());
+    Q.set(Math.max(1, main.width >> 1), Math.max(1, main.height >> 1));
+    if (!rt) (rt = new THREE.WebGLRenderTarget(Q.x, Q.y, { type: THREE.HalfFloatType, samples: 0 })), drop.push(() => rt.dispose());
     if (rt.width !== Q.x || rt.height !== Q.y) rt.setSize(Q.x, Q.y);
     U.uMap.value = null;
     const flip = (v, y) => ((v.y = y - v.y), v);
@@ -252,9 +252,15 @@ function still(L, T, eye, drop) {
     C.projectionMatrix.copy(cam.projectionMatrix), C.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
     U.uVP.value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse);
     r.getViewport(old);
+    const smAuto = r.shadowMap.autoUpdate,
+      smNeeds = r.shadowMap.needsUpdate;
+    r.shadowMap.autoUpdate = false;
+    r.shadowMap.needsUpdate = false;
     m.visible = false;
     r.setRenderTarget(rt), r.clear(), r.render(scene, C);
     r.setRenderTarget(main);
+    r.shadowMap.autoUpdate = smAuto;
+    r.shadowMap.needsUpdate = smNeeds;
     m.visible = true;
     U.uMap.value = rt.texture;
     U.uOn.value = 1;

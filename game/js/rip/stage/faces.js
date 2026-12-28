@@ -47,7 +47,8 @@ export function friendly(look) {
   return { ...l, face: { ...f, browY: max(f.browY ?? 0, (f.browSize ?? 1) > 1.1 ? 0.1 : -0.15) } };
 }
 const BLOBS = 4,
-  RIM = 14;
+  RIM = 14,
+  EYE_BALL = new THREE.Sphere(new THREE.Vector3(0, 1.47, 0.09), 0.25);
 let born = 0;
 export class Face {
   far = false; // somebody who watches comes here only every second picture
@@ -66,7 +67,12 @@ export class Face {
       name = SHOW[name] ? name : 'neutral';
       if (name !== this.now) (this.now = name), this.show();
     };
-    f.blend = (o) => f.set(Object.keys(o).sort((a, b) => o[b] - o[a])[0]);
+    f.blend = (o) => {
+      let best,
+        top = -Infinity;
+      for (const k in o) if (o[k] > top) (top = o[k]), (best = k);
+      f.set(best);
+    };
     this.show();
     this.lights(light);
     this.n = born++;
@@ -110,10 +116,12 @@ export class Face {
     const g = (this.g = new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BLOBS * RIM * 3), 3).setUsage(THREE.DynamicDrawUsage)); // prettier-ignore
     g.setIndex(ix);
+    g.boundingSphere = EYE_BALL;
     this.face = this.body.root.getObjectByName('face');
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.renderOrder = 2;
-    this.mesh.frustumCulled = false;
+    this.mesh.boundingSphere = EYE_BALL;
+    this.mesh.computeBoundingSphere = () => {};
     this.mesh.matrixAutoUpdate = false;
     this.seen = -1;
     this.body.bones.list[INDEX.head].add(this.mesh);

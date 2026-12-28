@@ -16,8 +16,8 @@ export function doing({ doing: d, place, with: other, away }) {
   const at = PLACE(place);
   if (away) return 'Lost connection';
   if (d === 'battle') return `Battle${other ? ` with ${other}` : ''}${at ? `, ${at}` : ''}`;
-  const say = { shop: 'At Top Shelf', bench: 'At the bench', box: 'Looks into the box', tour: 'Looks at the map', cup: 'At the cup', menu: 'Has a rest', online: 'On the room page', watch: `Watches a battle${at ? `, ${at}` : ''}`, ride: `On a ride${at ? `, ${at}` : ''}` }[d]; // prettier-ignore
-  return say || (at ? `Walks about in ${at}` : 'Is here');
+  const say = { shop: 'At Top Shelf', bench: 'At the bench', box: 'Box', tour: 'Map', cup: 'At the cup', menu: 'Paused', online: 'Lobby', watch: `Spectating${at ? `, ${at}` : ''}`, ride: `On a ride${at ? `, ${at}` : ''}` }[d]; // prettier-ignore
+  return say || (at ? `${at}` : 'Here');
 }
 export function openFriends(app, { onClose, P: under, net = room } = {}) {
   const m = { open: true, close },
@@ -96,7 +96,7 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
           console.warn('no picture:', e.message);
         }
       }
-      put(r.ask, wants ? 'Yes, battle' : asked ? 'Asked' : 'Ask for a battle');
+      put(r.ask, wants ? 'Accept' : asked ? 'Sent' : 'Challenge');
       r.ask.setAttribute('aria-pressed', String(asked));
       r.ask.classList.toggle('hot', !asked);
       r.see.hidden = !f.watch;
@@ -110,7 +110,7 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
     const none = all.length === 0;
     node.classList.toggle('none', none);
     if (none)
-      list.replaceChildren(el('li.alone', {}, code ? 'Nobody else is here yet.' : 'Choose Open World to explore together, or join with a code.')); // prettier-ignore
+      list.replaceChildren(el('li.alone', {}, code ? 'Room empty' : 'Join Open World or enter a code.')); // prettier-ignore
     else list.querySelector('.alone')?.remove();
   }
   const online = btn(code ? `Room ${code}` : 'Play online', go(() => app.go('online')), code ? '' : '.hot'); // prettier-ignore

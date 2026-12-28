@@ -147,19 +147,26 @@ export function film(f, cls = '') {
     x = c.getContext('2d');
   let was = -1,
     t0 = 0,
-    seen = false;
+    seen = false,
+    missed = 0,
+    id = 0;
   const draw = (t) => {
+    id = 0;
     if (seen && !c.isConnected) return;
-    seen ||= c.isConnected;
-    t0 ||= t;
-    const i = f.done ? turn(Math.floor(((t - t0) / 1000) * f.fps), f.done, f.pong) : -1;
-    if (i !== was && i >= 0) {
-      was = i;
-      x.clearRect(0, 0, f.w, f.h);
-      x.drawImage(f.canvas, i * f.w, 0, f.w, f.h, 0, 0, f.w, f.h);
+    if (c.isConnected) seen = true;
+    else if (++missed > 60) return;
+    if (!document.hidden) {
+      t0 ||= t;
+      const i = f.done ? turn(Math.floor(((t - t0) / 1000) * f.fps), f.done, f.pong) : -1;
+      if (i !== was && i >= 0) {
+        was = i;
+        x.clearRect(0, 0, f.w, f.h);
+        x.drawImage(f.canvas, i * f.w, 0, f.w, f.h, 0, 0, f.w, f.h);
+      }
     }
-    if (f.n > 1 || f.done < f.n) requestAnimationFrame(draw);
+    if (f.n > 1 || f.done < f.n) id = requestAnimationFrame(draw);
   };
-  requestAnimationFrame(draw);
+  id = requestAnimationFrame(draw);
+  c.stop = () => id && (cancelAnimationFrame(id), (id = 0));
   return c;
 }

@@ -1,15 +1,13 @@
 // Two people, two Lil Rippers, face to face. Short: it goes on by itself, and any press goes on at once.
-//   const V = versus(app, { seats: [seatA, seatB], title, records: ['3 won', ...], n })      seats as in bracket.js
+//   const V = versus(app, { seats: [seatA, seatB], title })      seats as in bracket.js
 //   arena: its id, shown at the bottom between the two
 //   app.ui.append(V.root); await V.done;                 V.go() goes on now
 import { el, from } from '../../ui/el.js';
 import { deep, lines, shout } from '../../ui/shout.js';
 import { THREE } from '../../render.js';
 import { thumb, play } from '../ui/deps.js';
-import { equal } from '../ui/strength.js';
 import { reel, film, who } from './people.js';
 import { nameOf, land } from './board.js';
-import { says } from './rivals.js';
 /** it is spinning: two broad strokes round it */
 const SWEEP = `<svg class="vsweep" viewBox="-100 -60 200 120" aria-hidden="true"><g><path d="M-96 6C-88 40 -30 56 24 50L20 42C-30 46 -76 32 -84 2Z" fill="#fff1d6"/><path d="M95 -2C94 -30 50 -48 4 -48L8 -42C46 -40 80 -26 84 -2Z" fill="#fff1d6"/></g></svg>`;
 const C = (h) => new THREE.Color(h);
@@ -36,7 +34,7 @@ export function poses(app, seat, i) {
   // the hand that waves or calls is the outer one, or it would cover the face
   return reel(app.R, who(seat.person), { act: i || act === 'groove' ? act : act + 'L', n, fps, w: 840, h: 724, mid: 0.72, tall: 0.62, turn: i ? -0.42 : 0.42, start: 0.5 }); // prettier-ignore
 }
-export function versus(app, { seats, title = '', records = [], n = 0, arena = '', secs = 2.2 }) {
+export function versus(app, { seats, title = '', arena = '', secs = 2.2 }) {
   const P = seats.map((s) => who(s.person)),
     A = ground(P[0]),
     B = ground(P[1], A),
@@ -55,19 +53,17 @@ export function versus(app, { seats, title = '', records = [], n = 0, arena = ''
       c = s.ripper.paint.a;
     t.className = 'vtop';
     const body = film(poses(app, s, i), 'vman');
-    const hi = s.cpu ? says(s.person, 'cup', n) : '';
     return el(
       'div.vside' + (i ? '.right' : ''),
       {},
       body,
-      hi && el('p.vhi', {}, hi),
       from(SWEEP),
       t,
       el('div.vname', { style: { 'font-size': Math.min(3.5, 25 / Math.max(5, long)) + 'em' }, html: shout(s.ripper.name, { color: c, deep: deep(c) }) }), // prettier-ignore
-      el('p.vwho', {}, el('b', {}, nameOf(s)), records[i] && el('span', {}, records[i])),
+      el('p.vwho', {}, el('b', {}, nameOf(s))),
     );
   };
-  const root = el('section.cupb.versus', { 'aria-label': `${nameOf(seats[0])} and ${nameOf(seats[1])}` }, back, el('div.cbox', {}, side(0), side(1), el('div.vmid', { html: shout('VS') }), title && el('p.vtitle', {}, title), equal(), arena && land(app, arena, { line: false }))); // prettier-ignore
+  const root = el('section.cupb.versus', { 'aria-label': `${nameOf(seats[0])} and ${nameOf(seats[1])}` }, back, el('div.cbox', {}, side(0), side(1), el('div.vmid', { html: shout('VS') }), title && el('p.vtitle', {}, title), arena && land(app, arena, { line: false }))); // prettier-ignore
   let end,
     over = false;
   const done = new Promise((r) => (end = r)),

@@ -50,6 +50,7 @@ export class View {
     this.dt = 0;
     this.self = 0; // how much of you is gone
     this.mine = [];
+    this._self = { x: 0, y: 0, z: 0, tall: 0 };
     this.step = () => {
       const C = T.camera,
         { dist, high } = C;
@@ -79,7 +80,7 @@ export class View {
     this.rig.snap();
   }
   /** worn: more things that are part of you */
-  follow(dt, a, p, ...worn) {
+  follow(dt, a, p) {
     const { s, rig } = this,
       c = this.app.cam,
       ground = p.mode === MOVE.GROUND || p.mode === MOVE.SLIDE || p.mode === MOVE.LAND || p.mode === MOVE.ROLL;
@@ -122,11 +123,19 @@ export class View {
     this.app.R.setLens(clamp(o.fov, 30, 100), o.fish);
     this.clear(o, a, dt);
     // no room behind you and none above: then you are what is in the way, and you go too, with what you wear on the belt
-    const to = gone({ x: a.pos.x, y: a.pos.y, z: a.pos.z, tall: a.tall }, c.position, null, false);
+    const me = this._self;
+    me.x = a.pos.x;
+    me.y = a.pos.y;
+    me.z = a.pos.z;
+    me.tall = a.tall;
+    const to = gone(me, c.position, null, false);
     this.self = damp(this.self, to, to > this.self ? 26 : 9, dt);
     if (this.self < 0.004) this.self = 0;
-    this.mine = [a.root, ...worn];
-    for (const r of this.mine) fade(r, this.self);
+    const mine = this.mine;
+    mine.length = 0;
+    mine.push(a.root);
+    for (let i = 3; i < arguments.length; i++) mine.push(arguments[i]);
+    for (let i = 0; i < mine.length; i++) fade(mine[i], this.self);
     return o;
   }
   /** posts, plants and cloth between the camera and you turn see-through */

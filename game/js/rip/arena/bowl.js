@@ -71,13 +71,16 @@ class Sheet {
       }
     }
   }
-  mesh(m) {
+  geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setIndex(this.i);
-    const o = new THREE.Mesh(g, m);
+    return g;
+  }
+  mesh(m) {
+    const o = new THREE.Mesh(this.geometry(), m);
     o.castShadow = o.receiveShadow = true;
     return o;
   }
@@ -301,27 +304,54 @@ function outside(s, S, L, colours) {
     }
   }
 }
-const skin = () => paint({ vertexColors: true, kind: 'prop', brush: 0.4, gloss: 0, rim: 0, side: THREE.DoubleSide });
+let sharedSkin = null;
+const skin = () => {
+  if (!sharedSkin) {
+    sharedSkin = paint({ vertexColors: true, kind: 'prop', brush: 0.4, gloss: 0, rim: 0, side: THREE.DoubleSide });
+    sharedSkin.dispose = () => {};
+  }
+  return sharedSkin;
+};
+const geoCache = new Map(),
+  GEO_MAX = 8;
+function bowlGeo(S, L, colours) {
+  const key = `${S.id}|${colours[0]}|${colours[1]}`;
+  let g = geoCache.get(key);
+  if (g) {
+    geoCache.delete(key);
+    geoCache.set(key, g);
+    return g;
+  }
+  const s = new Sheet();
+  inside(s, S, L);
+  outside(s, S, L, colours);
+  g = s.geometry();
+  geoCache.set(key, g);
+  if (geoCache.size > GEO_MAX) {
+    const [k, old] = geoCache.entries().next().value;
+    geoCache.delete(k);
+    old.dispose();
+  }
+  return g;
+}
 export class Bowl {
   constructor({ arena = 'round', colours = ['#f2552c', '#3f4bd1'] } = {}) {
     const S = (this.shape = shapeOf(arena)),
-      L = LOOK[S.id],
-      s = new Sheet();
+      L = LOOK[S.id];
     this.arena = S.id;
     this.root = new THREE.Group();
     this.inside = new THREE.Group();
     this.inside.position.y = LIFT;
     this.lift = LIFT;
     this.root.add(this.inside);
-    inside(s, S, L);
-    outside(s, S, L, colours);
-    this.mesh = s.mesh(skin());
+    this.mesh = new THREE.Mesh(bowlGeo(S, L, colours), skin());
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.updateMatrix();
     this.inside.add(this.mesh);
   }
   dispose() {
     this.root.removeFromParent();
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
   }
 }
 /** a ring that lies on the surface. Middle at 0,0 */

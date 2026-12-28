@@ -27,7 +27,7 @@ const sum = ({ health, why }, colours, me) => {
   return el(
     'div.hits',
     {},
-    ['Health dealt', 'Health lost'].map(
+    ['Damage', 'Taken'].map(
       (t, i) =>
       el('p', { style: { '--c': colours[i ? 1 - me : me] } }, el('span', {}, t), el('b', {}, n[i]), el('u', {}, el('i', { style: { width: (100 * n[i]) / most + '%' } }))), // prettier-ignore
     ),
@@ -103,7 +103,7 @@ export class Card {
   }
   rewards(r) {
     const n = el('b.n', {}, '0'),
-      coins = el('div.line.coins', {}, from(coin()), n, el('small', {}, (r.lines || []).map((l) => el('span', {}, `${l.name} ${l.coins}`)))); // prettier-ignore
+      coins = el('div.line.coins', {}, from(coin()), n); // prettier-ignore
     this.body.append(coins);
     this.count(0.7, 0.8, 0, r.total ?? r.coins, (v) => (n.textContent = Math.round(v)), 'coin');
     let at = 1.5;
@@ -151,7 +151,7 @@ export class Card {
     if (r.dream) at = this.news(at, 'lilac', r.dream.line || 'Dream', 'Dream come true', r.dream.reward);
     for (const q of r.achievements || []) at = this.news(at, 'butter', q.name, q.line, q.reward);
     for (const q of r.unlocked || [])
-      at = this.news(at, 'cobalt', q.name, [slotName(q.slot), 'In the shop'].filter(Boolean).join('. '));
+      at = this.news(at, 'cobalt', q.name, [slotName(q.slot), 'Shop'].filter(Boolean).join('. '));
   }
   /** something opened: a slab that slams in. More than four become a number */
   news(at, role, name, line, money) {
