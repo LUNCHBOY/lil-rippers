@@ -9,6 +9,8 @@ import { inkEyes, brows, blush, blade, bone, cut } from '../ink.js';
 const { sin, abs, min, max, PI, hypot } = Math;
 const skull = () => melt(0.24, egg(0, 0.12, -0.08, 1.0, 0.72, 0.7), twin(egg(0.58, -0.26, 0.02, 0.56, 0.44, 0.52))),
   chops = (up = 0) => melt(0.12, twin(egg(0.25, -0.24 + up, 0.6, 0.33, 0.22, 0.28)), egg(0, -0.5 + up, 0.52, 0.42, 0.24, 0.26));
+/** the whole face sits this much higher, so that no collar hides the laugh */
+const UP = 0.08;
 /** one stroke of a wet brush: put down hard, lifted slowly */
 const SWEEP = cut([[-1, 0.0, 0.05], [-0.4, 0.62, 0.4], [0.5, 0.9, 0.3], [1, 0.55, 0.15], [0.95, -0.65, 0.2], [0.3, -0.75, 0.3]], 0.5);
 const BAR = cut([[-1, 0.1, 0.1], [-0.6, 0.75, 0.3], [0, 1, 0.3], [0.6, 0.75, 0.3], [1, 0.1, 0.1], [0.6, -0.35, 0.2], [0, -0.1, 0.3], [-0.6, -0.35, 0.2]], 0.5); // prettier-ignore
@@ -20,11 +22,11 @@ const BROW = curve([[-1, -0.1], [-0.8, 0.9], [-0.1, 1], [0.7, 0.35], [1.15, -0.8
 /** and the laugh: a half moon */
 const LAUGH = curve([[-1, 0.75], [-0.5, 0.5], [0, 0.42], [0.5, 0.5], [1, 0.75], [0.82, -0.3], [0, -1], [-0.82, -0.3]], 4);
 /** flags round a neck, one paint and the shade of it by turns */
-const flags = (s, n, y, r, w, L, tilt, a0 = 0) => {
+const flags = (s, n, y, r, w, L, tilt, a0 = 0, dip = 0) => {
   for (let i = 0; i < n; i++) {
     const a = a0 + (i / n) * PI * 2,
       c = i % 2 ? S.cD : S.c;
-    s.push(T().turn('y', a).move(0, y - (i % 2 ? 0.02 : 0), r).turn('x', tilt));
+    s.push(T().turn('y', a).move(0, y - (i % 2 ? 0.02 : 0) - dip * (0.5 + 0.5 * Math.cos(a)), r).turn('x', tilt + dip * (1 + Math.cos(a))));
     s.plate([[-w, 0.12], [w, 0.12], [w * 1.12, -L * 0.6], [0, -L], [-w * 1.12, -L * 0.6]].reverse(), { y0: -0.03, y1: 0.035, b: 0.015, top: c, side: c, edge: i % 2 ? S.c : S.cL }); // prettier-ignore
     s.pop();
   }
@@ -37,7 +39,7 @@ export const TIGER = {
     chops,
     draw(s, h, bare = false) {
       const f = skull(),
-        up = bare ? 0 : 0.08, // in the toy the ring would hide the laugh
+        up = UP,
         m = chops(up),
         fine = bare ? 0.14 : 0.24;
       s.net(f, BOX(1.25, -0.85, 0.92, -0.9, 0.8), h * (bare ? 1 : 1.12), S.fur, [S.pale, (x, y, z) => min(4 * z, -0.42 - y + 0.1 * abs(x))]);
@@ -74,7 +76,7 @@ export const TIGER = {
       s.push(T().move(0, -0.7, 0));
       s.lathe([[0.7, -0.15, S.cD], [0.95, -0.15, S.cD], [0.94, 0.0, S.cD], [0.7, 0.1, S.cD]], 20);
       s.pop();
-      flags(s, 11, -0.6, 0.76, 0.24, 0.52, 0.1);
+      flags(s, 11, -0.6, 0.76, 0.24, 0.5, 0.1, 0, 0.12);
     },
   },
   seat: [0.054, 0.134, 0.32],
@@ -118,9 +120,9 @@ export const TIGER = {
       const p = smooth([[0, 0, 0.1], [0.3, -0.2, -0.3], [0.86, -0.14, -0.5], [1.14, 0.3, -0.48], [1.02, 0.8, -0.4], [1.2, 1.24, -0.36], [1.5, 1.34, -0.3]], 4); // prettier-ignore
       s.tube(p, (t) => 0.13 + 0.05 * t - (t > 0.97 ? 0.1 : 0), (i) => (i > 20 || i % 6 > 3 ? S.mark : S.fur), 9);
     },
-    mouthAt: [0, -0.42, 0.8],
+    mouthAt: [0, -0.42 + UP, 0.8],
     mouth(s) {
-      shout(s, chops(), this.mouthAt, 0.38, 0.25, { from: [0, -0.2, 0.1], way: [0, -0.24, 0.7], lift: 0.045, tongue: S.pink });
+      shout(s, chops(UP), this.mouthAt, 0.36, 0.24, { from: [0, -0.2 + UP, 0.1], way: [0, -0.24, 0.7], lift: 0.065, tongue: S.pink });
     },
   },
   own: {
