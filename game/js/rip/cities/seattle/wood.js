@@ -53,14 +53,15 @@ export function deck(out) {
     '#4c3a44',
     -0.03,
   );
-  // A cedar plinth under the public bowl, with a narrow brass lip.
+  // A cedar step round the foot of the public bowl, with a narrow brass lip. Open in the middle and lower than the floor of the bowl (4 cm):
+  // what stands inside the bowl covers the battle. tools/arena-view.mjs looks for it.
   out.lathe(
     [0, 0, 0],
     [
-      [1.21, 0],
-      [1.21, 0.21],
-      [1.17, 0.24, '#cf9961'],
-      [0, 0.24],
+      [1.24, 0],
+      [1.24, 0.022, '#cf9961'],
+      [1.2, 0.032],
+      [0.95, 0.032],
     ],
     W(C.board4, { seg: 40 }),
   );
