@@ -7,6 +7,7 @@
 //
 // They go with their Lil Ripper, on the side away from the other one, and are pushed off anything they would cover: neither of the two
 // ever lies under one, and no two lie on each other. They wait while the held picture is on.
+// Every loss is there for its whole time. The next one never takes its place: it comes in beside the Lil Ripper, and the older ones move up.
 import { clear, deep, shout } from '../../ui/shout.js';
 import { clamp, lerp } from '../../util.js';
 import { RIPPER } from '../words.js';
@@ -15,19 +16,22 @@ import { lossText } from './health.js';
 const LIFE = 0.6,
   OUT = 0.09,
   LIGHT = 0.12, // these add up
+  GAP = 4, // pixels between two numbers of the same one
   A = new THREE.Vector3(),
-  B = new THREE.Vector3();
+  B = new THREE.Vector3(),
+  BIG = { x: 0, y: 0, w: 0, h: 0 };
 /** letter height for a loss, of the picture's height */
 export const high = (k) => (k < 0.17 ? lerp(0.05, 0.085, clamp((k - 0.04) / 0.13)) : lerp(0.085, 0.13, clamp((k - 0.17) / 0.17))); // prettier-ignore
 export class Numbers {
   constructor(fx) {
     this.fx = fx;
     this.battle = null;
-    this.all = Array.from({ length: 5 }, () => {
+    this.count = 0; // how many there have been: the order they came in
+    this.all = Array.from({ length: 10 }, () => {
       const root = document.createElement('div');
       root.style.cssText = 'position:absolute;left:0;top:0;display:none;white-space:nowrap;will-change:transform';
       fx.letters.host.append(root);
-      return { root, on: false, parts: [], w: 0, h: 0, x: 0, y: 0, t: 0, life: LIFE, seat: 0, count: false, dirty: false, vis: '' };
+      return { root, on: false, parts: [], w: 0, h: 0, x: 0, y: 0, t: 0, life: LIFE, seat: 0, count: false, dirty: false, vis: '', n: 0 };
     });
     this.disc = [0, 1].map(() => ({ x: 0, y: 0, r: 0, on: false }));
   }
@@ -44,10 +48,9 @@ export class Numbers {
   }
   lost(seat, k, key, { last = false, cause = '', hp } = {}) {
     if (!(k > 0)) return;
-    const old = this.all.find((n) => n.on && n.count && n.seat === seat);
-    const stack = old && old.cause === cause && old.t < 0.25 && k < LIGHT && old.sum < LIGHT * 2 && !last;
-    if (old && !stack) this.off(old);
-    const q = stack ? old : this.take();
+    // small ones of the same kind, one right after the other, are one number that grows. Anything else gets its own
+    const old = this.all.find((n) => n.on && n.count && n.seat === seat && n.cause === cause && n.t < 0.25);
+    const q = old && k < LIGHT && old.sum < LIGHT * 2 && !last ? old : this.take();
     q.cause = cause;
     q.parts.push([key, k, hp ?? k * (this.battle?.()?.kits[seat].hp || 100)]);
     this.show(q, seat, true, last);
@@ -62,7 +65,11 @@ export class Numbers {
   }
   show(q, seat, count, last = false) {
     const c = this.fx.col[seat].main,
-      fresh = !q.on;
+      fresh = !q.on,
+      { host } = this.fx.letters;
+    // a new battle on the same page has cleared it away, and no word has brought it back yet
+    if (!host.isConnected) this.fx.app.ui.append(host);
+    if (fresh) q.n = ++this.count;
     q.sum = q.parts.reduce((s, p) => s + p[1], 0);
     if (count) {
       const loss = q.parts.reduce((s, p) => s + p[2], 0);
@@ -122,6 +129,8 @@ export class Numbers {
     this.look();
     const hide = this.fx.screen.left > 0,
       vis = hide ? 'hidden' : '';
+    // the newest first: it has its place, and the older ones move up from there
+    this.all.sort(newest);
     for (const q of this.all) {
       if (!q.on) continue;
       if (q.vis !== vis) q.root.style.visibility = q.vis = vis;
@@ -134,6 +143,12 @@ export class Numbers {
       this.put(q, dt);
     }
   }
+  /** the room that the newer numbers of the same one take up below it */
+  under(q) {
+    let h = 0;
+    for (const o of this.all) if (o.on && o.count && o.seat === q.seat && o.n > q.n) h += o.h * 2 + GAP;
+    return h;
+  }
   put(q, dt) {
     const me = this.disc[q.seat],
       it = this.disc[1 - q.seat],
@@ -141,7 +156,8 @@ export class Numbers {
       rise = 1 - (1 - clamp(q.t / 0.18)) ** 3,
       // a number up and away from the other one, a word straight over it
       x = me.x + left * (q.count ? me.r * 0.55 + q.w * 0.75 : 0),
-      y = me.y - me.r * 0.75 - q.h * (0.7 + 0.5 * rise),
+      y = me.y - me.r * 0.75 - q.h * (0.7 + 0.5 * rise) - (q.count ? this.under(q) : 0),
+      word = this.fx.finish?.word, // how the round ended, in big letters
       k = q.placed ? 1 - Math.exp(-dt * 20) : 1;
     q.x += (x - q.x) * k;
     q.y += (y - q.y) * k;
@@ -149,6 +165,13 @@ export class Numbers {
     for (let n = 0; n < 4; n++) {
       for (const d of this.disc) if (d.on || d === me) push(q, d);
       for (const o of this.all) if (o !== q && o.on && o.placed) part(q, o);
+      if (word?.on && word.t >= 0) {
+        BIG.x = word.x * innerWidth;
+        BIG.y = word.y * innerHeight;
+        BIG.w = word.wide * innerWidth;
+        BIG.h = word.tall * innerHeight;
+        part(q, BIG);
+      }
       q.x = clamp(q.x, q.w + 8, innerWidth - q.w - 8);
       q.y = clamp(q.y, q.h + 8, innerHeight * 0.84 - q.h);
     }
@@ -158,6 +181,7 @@ export class Numbers {
   }
 }
 const on = (q) => q.on;
+const newest = (a, b) => b.n - a.n;
 /** out of a circle, the shortest way */
 function push(q, d) {
   const nx = clamp(d.x, q.x - q.w, q.x + q.w),
@@ -173,8 +197,16 @@ function push(q, d) {
 /** off another one, up or down or aside, whatever is nearer */
 function part(q, o) {
   const x = q.w + o.w + 4 - Math.abs(q.x - o.x),
-    y = (q.h + o.h) * 0.9 - Math.abs(q.y - o.y);
+    same = q.count && o.count && q.seat === o.seat,
+    y = same ? q.h + o.h + GAP - Math.abs(q.y - o.y) : (q.h + o.h) * 0.9 - Math.abs(q.y - o.y);
   if (x <= 0 || y <= 0) return;
+  // two of the same Lil Ripper: the older one makes room, upwards, and at the top of the picture towards its middle
+  if (same) {
+    if (q.n > o.n) return;
+    if (q.y - q.h > 9) q.y = Math.max(q.h + 8, o.y - q.h - o.h - GAP);
+    else q.x = o.x + (o.x < innerWidth / 2 ? 1 : -1) * (q.w + o.w + 4);
+    return;
+  }
   if (x < y) q.x += q.x < o.x ? -x : x;
   else q.y += q.y <= o.y ? -y : y;
 }

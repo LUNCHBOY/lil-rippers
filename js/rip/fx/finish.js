@@ -271,7 +271,7 @@ export class Finish {
     fx.zoom(0.08);
     fx.letters.say(FINISH.broke.name, {
       ...KO,
-      find: (w) => (fx.numbers.clear(), this.room(w, MIDDLE, 0.31, 0.12)),
+      find: (w) => this.room(w, MIDDLE, 0.31, 0.12), // the numbers move off it by themselves
       colour: c.main,
       enter: 'broke',
       quick: 0.75,
