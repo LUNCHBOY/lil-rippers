@@ -36,7 +36,7 @@ const steam = (s, x, y, z, k, m, fine) =>
 export const DUMPLING = {
   head: {
     // small and far apart, with a very large face between them
-    pupil: [0.5, 0.74, 1.9, 3],
+    pupil: [0.4, 0.7, 2.7, 3],
     rest: [0, -0.08],
     skull,
     draw(s, h, bare = false) {
@@ -54,8 +54,8 @@ export const DUMPLING = {
       blush(s, f, [0.7, -0.17, 0.7], [0.28, 0.13], { snout: true });
       // the smallest mouth of all
       stroke(s, f, [[-0.1, -0.08], [-0.06, -0.14], [0, -0.16], [0.06, -0.14], [0.1, -0.08]], 0.034, S.x2, { out: 0.006 }); // prettier-ignore
-      brows(s, f, [0.45, 0.44, 0.72], [0.115, 0.055], -0.36, S.x2, { out: BEAN, rings: 3, lift: bare ? 0.04 : 0.05, wrap: true });
-      inkEyes(s, f, [0.44, 0.09, 0.82], [0.2, 0.225], { n: bare ? 26 : 20 });
+      brows(s, f, [0.46, 0.5, 0.7], [0.115, 0.055], -0.36, S.x2, { out: BEAN, rings: 3, lift: bare ? 0.04 : 0.05, wrap: true });
+      inkEyes(s, f, [0.45, 0.1, 0.82], [0.27, 0.27], { n: bare ? 26 : 20 });
       steam(s, -0.74, bare ? 0.5 : 0.44, -0.12, bare ? 1 : 0.84, 1, bare);
       steam(s, 0.82, bare ? 0.62 : 0.52, -0.2, bare ? 1.1 : 0.86, -1, bare);
       if (!bare) basket(s, 0.98, -0.82, -0.46, false);

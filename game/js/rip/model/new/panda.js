@@ -4,7 +4,7 @@ import { T, poly, curve, melt, both, egg, rod, twin, dot, cross, unit } from '..
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
 import { shout } from '../limbs.js';
-import { inkEyes, brows, blush, bone, cut } from '../ink.js';
+import { inkEyes, brows, blush, bone, cut, scarf } from '../ink.js';
 const { PI, sin, cos, abs, hypot } = Math;
 /** a flat sheet that stands up with its broad side to you, drawn as seen from in front. Used by the others of this group too */
 export const sheet = (s, out, slot, o = {}) => {
@@ -36,6 +36,8 @@ const skull = () => melt(0.26, egg(0, 0.06, -0.04, 1.04, 0.7, 0.74), twin(egg(0.
   PATCH = [[-0.27, 0.06, 0.18], [-0.16, 0.38, 0.18], [0.16, 0.38, 0.22], [0.4, 0.0, 0.22], [0.48, -0.42, 0.16], [0.22, -0.47, 0.2], [-0.2, -0.24, 0.18]], // prettier-ignore
   /** close round the eye. It has to be there: the skin leaves out whatever has the colour of the lid, and a shut eye needs something light to be seen on */
   MOON = [[-0.17, 0.11, 0.1], [0.01, 0.23, 0.15], [0.21, 0.13, 0.12], [0.23, -0.1, 0.14], [0.04, -0.23, 0.17], [-0.16, -0.12, 0.13]], // prettier-ignore
+  /** the corner of the neckerchief that hangs down in front */
+  CORNER = [[-0.62, 0.34, 0.1], [0.62, 0.34, 0.1], [0.04, -0.44, 0.12]],
   /** a bean, thicker at the nose */
   BROW = curve([[-1, 0.1], [-0.75, 0.9], [0, 0.85], [0.8, 0.6], [1, -0.1], [0.7, -0.75], [0, -0.7], [-0.75, -0.75]], 3); // prettier-ignore
 const bamboo = (s, a, b, bare) => {
@@ -84,7 +86,7 @@ export const PANDA = {
       s.push(T().scale(e0, 1, 1));
       bamboo(s, [1.02, -0.06, 0.42], [1.36, 1.12, -0.3], bare);
       s.pop();
-      if (!bare) hat(s, -0.6, 0, 1.12, false);
+      if (!bare) scarf(s, [0, -0.7, 0], [0.92, 0.84], 0.15, 0.03);
     },
   },
   seat: [0.053, 0.13, 0.4],
@@ -100,19 +102,11 @@ export const PANDA = {
     body(s, h) {
       const f = trunk();
       s.net(f, [-1.2, -0.05, -0.95, 1.2, 2.1, 1.0], h * 1.15, S.fur, [S.mark, (x, y, z) => y - 1.36 + (z > 0 ? -0.2 * z : 0) + 0.1 * abs(x)]); // prettier-ignore
-      // the hat for the sun hangs on its back, on a cord
-      s.push(T().move(0, 1.62, -0.78).turn('x', -1.36).turn('z', 0.1));
-      hat(s, 0, 0, 1.38, true);
-      s.pop();
-      const n = [];
-      for (let i = 0; i <= 12; i++) {
-        const a = ((i / 12) * 2 - 1) * 2.3;
-        n.push([sin(a) * 0.62, 1.86 - 0.36 * (0.5 + 0.5 * cos(a)), cos(a) * 0.62]);
-      }
-      s.tube(n, 0.05, S.cL, 6);
-      s.push(T().move(0, 1.44, 0.66));
-      s.ball(0.11, 0.11, 0.09, S.c, 10, 7);
-      s.pop();
+      // a neckerchief, tied at the back: a roll and a corner on its chest, with a light hem
+      scarf(s, [0, 1.66, 0], [0.7, 0.68], 0.14, 0.12);
+      const at = { from: [0, 1.3, 0], way: [0, 0, 1] };
+      s.decal(f, { ...at, out: cut(CORNER, 0.14), slot: S.cL, lift: 0.04, rings: 4 });
+      s.decal(f, { ...at, out: cut(CORNER.map(([x, y, q]) => [x * 0.8, y * 0.8 + 0.06, q]), 0.14), slot: S.c, lift: 0.058, rings: 4 });
     },
     arm: (s, h) => s.net(bone([[0, 0, 0], [0.04, -0.46, 0]], [0.3, 0.24]), [-0.45, -0.85, -0.45, 0.45, 0.45, 0.45], h, S.mark), // prettier-ignore
     fore: (s, h) => s.net(melt(0.1, bone([[0, 0, 0], [0, -0.34, 0.02]], [0.24, 0.25]), egg(-0.12, -0.36, 0.2, 0.1, 0.11, 0.12)), [-0.45, -0.75, -0.4, 0.45, 0.4, 0.45], h, S.mark), // prettier-ignore
@@ -138,10 +132,3 @@ export const PANDA = {
     attack: { aRx: -1.4, aLx: -1.4, aRz: 0.5, aLz: 0.5, twist: 0, turn: 0, lean: 0.3, nod: -0.26, legL: 0.3, legR: -0.4 },
   },
 };
-/** a soft hat with a broad brim, upright, its brim at y. In the toy only the brim: a disc round its neck */
-function hat(s, y, z, r, whole) {
-  s.push(T().move(0, y, z));
-  if (whole) s.lathe([[r * 0.4, 0.1, S.cD], [r * 0.62, 0, S.c], [r * 0.72, -0.05, S.cD], [r * 0.78, -0.08, S.c], [r * 0.93, -0.14, S.cL], [r, -0.15, S.cL], [r * 1.03, -0.08, S.cL], [r * 0.97, -0.02, S.c], [r * 0.62, 0.1, S.cD], [r * 0.58, 0.2, S.c], [r * 0.5, 0.42, S.c], [r * 0.3, 0.5, S.c], [0, 0.52, S.c]], 26); // prettier-ignore
-  else s.lathe([[r * 0.7, -0.12, S.cD], [r, -0.14, S.cD], [r * 1.02, -0.07, S.cL], [r * 0.97, 0, S.c], [r * 0.7, 0.12, S.c], [r * 0.55, 0.16, S.cD]], 24); // prettier-ignore
-  s.pop();
-}
