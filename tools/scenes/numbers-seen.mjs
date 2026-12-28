@@ -40,7 +40,7 @@ export default async ({ page, log }) => {
         const R = s.session.battle.rippers;
         for (const j of [0, 1]) { if (R[j].whole < was[j]) fromSim[j] += was[j] - R[j].whole; was[j] = R[j].whole; }
         if (fx.screen.left > 0) fx.screen.left--; // no picture is drawn here, so count it down
-        const shown = N.all.filter((q) => q.on && q.t > 0.13 && q.root.style.visibility !== 'hidden').map((q) => q.root.getBoundingClientRect());
+        const shown = N.all.filter((q) => q.on && q.t > 0.13 && q.root.style.opacity !== '0').map((q) => q.root.getBoundingClientRect());
         if (shown.length > most) most = shown.length;
         for (let a = 0; a < shown.length; a++) for (let c = a + 1; c < shown.length; c++) {
           const p = shown[a], q = shown[c], x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
