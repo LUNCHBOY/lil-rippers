@@ -53,7 +53,7 @@ export default async ({ page, shot, wait, log }) => {
       'zoom',
       await page.eval('visualViewport.scale'),
     );
-    await press('Play');
+    await press('Play offline');
     await wait(1500);
     log('after Play:', await inside('rip.name'), 'fullscreen', await page.eval('!!document.fullscreenElement'));
     await shot('phone-who-up');

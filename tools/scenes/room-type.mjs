@@ -20,9 +20,9 @@ export default async ({ page, shot, wait, log }) => {
   const field = `document.querySelector('input[type=text]')`;
   const state = () => page.eval(`(() => { const i = ${field}; const r = i?.getBoundingClientRect(); return JSON.stringify({ value: i?.value, focus: document.activeElement?.tagName + '.' + document.activeElement?.className, over: r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.outerHTML.slice(0, 80) }); })()`); // prettier-ignore
   const until = async (what) => { for (let i = 0; i < 400 && !(await page.eval(`!!(${what})`)); i++) await page.run(0.1), await wait(60); }; // prettier-ignore
-  await until(b('Play'));
+  await until(b('Play offline'));
   await page.run(1.5);
-  await click(b('Play'));
+  await click(b('Play offline'));
   await until(b('Pick'));
   await click(b('Pick'));
   await until(b('Cat'));

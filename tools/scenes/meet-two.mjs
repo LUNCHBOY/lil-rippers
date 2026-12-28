@@ -1,5 +1,5 @@
 // Two whole games on a host that only has files, as on GitHub Pages: they find each other through public relays (js/net/meet.js) and battle.
-//   HOW=code (one opens a room, the other types the code) or HOW=world (both press Join Server)
+//   HOW=code (one opens a room, the other types the code) or HOW=world (both press Play)
 //   AT=http://127.0.0.1:24790/lil-rippers/  node tools/look.mjs tools/scenes/meet-two.mjs --url none
 export default async ({ page, shot, wait, log }) => {
   await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });

@@ -41,7 +41,7 @@ export default async ({ page, wait, log }) => {
   await page.eval(`rip.save.data.settings.learned = { lesson: 1, house: 1, journal: 1 }, void rip.go('title')`);
   await until(`document.querySelector('.menu .hot')`);
   await wait(300);
-  await page.eval(`document.querySelector('.menu .hot').click()`);
+  await page.eval(`[...document.querySelectorAll('.menu button')].find((b) => b.textContent.trim() === 'Play offline').click()`);
   await skip();
   await until(`rip.name === 'hub' && rip.screen?.me`);
   await wait(2500);

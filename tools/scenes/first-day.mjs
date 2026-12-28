@@ -4,7 +4,7 @@
 //   START=new     an empty browser (default)
 //   START=over    a save that knows everything already, then Settings, Start over: all of it has to come again
 //   START=door    only the end: back from the journal, the word about the front door, and out of it
-//   START=back    left in the middle of the tutorial battle, and the page opened again: Play leads back into it
+//   START=back    left in the middle of the tutorial battle, and the page opened again: Play offline leads back into it
 //   FILM=full     the opening to its end instead of Skip, and the run stops when the tutorial battle is there
 //   PRACTICE=skip Skip in the practice     JOURNAL=later   not now, on the last page of the welcome     LEAVE=1  Leave in the pause of the battle
 import assert from 'node:assert/strict';
@@ -94,13 +94,13 @@ export default async ({ page, shot, wait, log }) => {
 
   if (E.START === 'door') {
     await page.eval(`(async () => { const { blank } = await import('./js/rip/words.js'); rip.save.first('p02', { ...blank(), name: 'Pickle' }); rip.save.data.settings.learned = { opening: 1, lesson: 1, battle: 1, house: 1, journal: 1, door: 0 }; rip.save.touch(); await rip.go('title'); })()`); // prettier-ignore
-    await click(named('Play', '.menu button').replace("=== 'Play'", "!== '' && b.matches('.hot')"));
+    await click(named('Play offline', '.menu button'));
     return leave();
   }
   // ---- who you are
   await until(`rip.name === 'title'`);
   trace.length = 0;
-  await click(named('Play', '.menu button'));
+  await click(named('Play offline', '.menu button'));
   await click(named('Pick'));
   await click(`document.querySelector('.three .one')`);
   await click(named('Next'));
@@ -125,9 +125,9 @@ export default async ({ page, shot, wait, log }) => {
     await page.eval('rip.save.flush?.(), void 0');
     await page.goto('/');
     await page.until('window.rip?.ready', 60000);
-    await click(`document.querySelector('.menu .hot')`);
+    await click(named('Play offline', '.menu button'));
     await until(`rip.name === 'battle' && rip.screen?.now?.lesson`);
-    log('opened again: Play leads back into the tutorial battle');
+    log('opened again: Play offline leads back into the tutorial battle');
   }
   if (E.PRACTICE === 'skip') await click(`document.querySelector('.bt .skip')`);
   let q = await fight((q) => !q.practice, 100);

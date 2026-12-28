@@ -1,4 +1,4 @@
-// The first thing you see: a few people with their Lil Rippers, the name of the game, Play, Online, Settings.
+// The first thing you see: a few people with their Lil Rippers, the name of the game, Play (on the server, with everybody), Play offline, Settings.
 import { el, btn, from, pic } from './parts.js';
 import { logo } from './logo.js';
 import { shell, tall, calm } from './shell.js';
@@ -56,7 +56,10 @@ export default (app) => {
       P = shell(app, 'title');
       const S = save(),
         mine = S.active?.(),
-        go = () => {
+        // on the server, with everybody. Somebody new is asked who they are first, and comes there after the tutorial
+        together = () => (play('pick'), fill(true), app.go('online', { shared: true })),
+        // alone, on this device
+        offline = () => {
           play('pick');
           fill(true);
           if (!S.data.rippers.length) return app.go('start');
@@ -66,7 +69,7 @@ export default (app) => {
           wipe.cover('#fff6e0');
           return tutorial(app);
         },
-        first = btn('Play', go, '.hot.big');
+        first = btn('Play', together, '.hot.big');
       if (mine && !seen(S.data)) fetchFilm().catch((e) => console.warn(e.message));
       if (mine) first.append(el('span.yours', {}, pic(thumb(app.R, mine, 192)), el('span.nm.slab', {}, mine.name)));
       P.root.append(
@@ -82,7 +85,10 @@ export default (app) => {
           S.data.settings.past ? '' : btn('Played before?', () => (play('pick'), openPast(P))),
         ),
       );
-      // under the two ways to play with others
+      // Play joins the server itself, so playing alone stands where Join Server was. Swapped here and not in the list above: those lines are being
+      // edited in the live folder as well, and the two would not merge
+      first.nextSibling.replaceWith(btn('Play offline', offline));
+      // under the ways to play
       first.parentNode.children[2].after(btn('Invite friends', () => (play('pick'), P.open(scan(invite(''), { back: () => P.back() })))));
       if (said) P.root.append(el('p.gone', { role: 'status' }, said));
       P.start(first);

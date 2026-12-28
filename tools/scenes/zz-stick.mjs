@@ -20,7 +20,7 @@ export default async ({ page, shot, wait, log }) => {
   await wait(1000);
   if (up) { await shot('turn'); await T('touchStart', [195, 420]); await wait(60); await T('touchEnd'); await wait(400); log('note gone', await I(`!document.querySelector('#turn')`)); }
   await press('.sheet.home .hot');
-  await press('Play');
+  await press('Play offline');
   await press('Pick');
   await press('.one');
   await press('Next'); await press('Next');
