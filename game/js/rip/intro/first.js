@@ -31,7 +31,7 @@ export async function tutorial(app, { next = 'home' } = {}) {
     again: false,
     seats: [
       { person: d.who, ripper: S.active(), cord: d.cord || 'string', name: personOf(d.who).name },
-      { ...rivals.atHome(foe, S.active()), name: personOf(foe).name },
+      { ...rivals.tutor(foe, S.active()), name: personOf(foe).name },
     ],
     me: 0,
     onEnd: on,

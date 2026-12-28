@@ -63,7 +63,7 @@ assert.deepEqual(bad, {});
 console.log(`home: ${met.size} different people, ${battles} battles, ${(watched / battles).toFixed(1)} round the bowl, ${worst.toFixed(2)} m to the nearest thing`); // prettier-ignore
 // ---- family practice matches the active build, even after switching back to a starter.
 {
-  const { atHome, practice } = await import('../game/js/rip/cup/rivals.js'),
+  const { atHome, practice, tutor } = await import('../game/js/rip/cup/rivals.js'),
     { specOf, strengthOf } = await import('../game/js/rip/parts/catalogue.js'),
     { TOP } = await import('../game/js/rip/parts/strength.js'),
     { CAST } = await import('../game/js/cast/index.js'),
@@ -86,6 +86,12 @@ console.log(`home: ${met.size} different people, ${battles} battles, ${(watched 
       assert.equal(strengthOf(q.ripper, q), strengthOf(mine));
       assert.equal(total(specOf(q.ripper, q)), total(specOf(mine)), id);
     }
+  }
+  // the one in the tutorial is weaker than all of them, however strong you are. battle.js would level whoever has the region home
+  for (const mine of builds) {
+    const q = tutor('p04', mine);
+    assert(q.skill === 0 && q.dozy > practice(0).dozy && q.region !== 'home' && q.soft);
+    assert(strengthOf(q.ripper, q) < strengthOf(blank()) - 40);
   }
   // they get better as you grow stronger, never worse
   for (let at = 100; at < 400; at += 10) {

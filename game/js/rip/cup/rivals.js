@@ -176,6 +176,9 @@ export function atHome(id, mine) {
     region: 'home',
   };
 }
+/** The very first battle. Weak on purpose, whoever plays and however strong their Lil Ripper is: one that is easy to push about, in hands that mostly
+ *  only watch. No region: then the battle does not bring them up to your strength either */
+export const tutor = (id, mine) => ({ ...atHome(id, mine), strength: 100, skill: 0, gentle: 1, dozy: 0.85, region: undefined });
 /** from here on somebody is known to be hard, and stays so for whoever wants that */
 export const HARD = 0.54;
 const WIN = 12, // a win makes the next one this much harder
