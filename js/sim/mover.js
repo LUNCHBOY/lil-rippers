@@ -10,7 +10,7 @@
 // The rules of parkour, one line each, so a player can learn them:
 //   VAULT    push at something low (T.parkour.vaultHigh) and thin: over it, keeping your speed
 //   MANTLE   push at something low and deep, or jump or sprint at anything within reach: up onto it. Too thin to stand on: over it
-//   WALLRUN  in the air after a jump, moving along a wall and leaning into it
+//   WALLRUN  jump into a wall and keep running: along it, whichever way you were going. Only straight at it there is none
 //   WALLJUMP jump while on a wall, or just after leaving it
 //   SLIDE    press slide while running. Jump out of it and you keep the speed
 //   HANG     in the air, pushing at an edge you cannot stand on: hold it. Along it, up where there is room, jump off, slide lets go
@@ -76,6 +76,7 @@ define(
     settle: [0.035, 0.005, 0.2, 'Smoothing over steps', 's'],
     stride: [0.085, 0, 0.3, 'How far ahead stairs are averaged', 's'],
     turn: [15, 1, 40, 'Turn the body', '/s'],
+    turnMax: [13, 2, 60, 'and never faster than', 'rad/s'],
     hard: [8.6, 2, 30, 'A hard landing falls faster than', 'm/s'],
     landT: [0.24, 0, 1, 'Time to recover from a hard landing', 's'],
     rollT: [0.46, 0.1, 1.5, 'Time a roll takes', 's'],
@@ -106,11 +107,14 @@ define(
     mantleT: [0.15, 0.02, 1, 'Mantle: shortest', 's'],
     mantleUp: [0.2, 0, 1, 'Mantle: longer per metre', 's/m'],
     wallSpeed: [6.9, 2, 14, 'Wall run speed', 'm/s'],
-    wallMin: [3.6, 0, 10, 'Slowest wall run', 'm/s'],
+    wallMin: [1.6, 0, 10, 'Slowest along a wall to run on it', 'm/s'],
+    wallPick: [26, 1, 100, 'Pick up speed on a wall', 'm/s2'],
     wallTime: [1.05, 0.1, 4, 'Longest wall run', 's'],
-    wallLift: [1.7, 0, 6, 'Rise at the start of a wall run', 'm/s'],
+    wallLift: [2.5, 0, 6, 'Rise at the start of a wall run', 'm/s'],
     wallFall: [5.2, 0, 25, 'Gravity on a wall', 'm/s2'],
-    wallLean: [0.14, 0, 0.9, 'How much you must lean into it'],
+    wallLean: [0.1, 0, 0.9, 'How much you must push into it'],
+    wallFlat: [0.96, 0.5, 1, 'Straighter at it than this is no wall run'],
+    wallGap: [0.1, 0, 0.5, 'Runs on past a gap in the wall this long', 's'],
     wallOut: [4.4, 0, 12, 'Wall jump: away', 'm/s'],
     wallUp: [5.9, 0, 12, 'Wall jump: up', 'm/s'],
     wallFree: [0.3, 0, 1, 'Wall jump: time before you can steer back', 's'],
@@ -279,9 +283,11 @@ function collide(ph, t, p, lift, foot) {
     hi = max(lo, lerp(M.height, M.lowHeight, p.low) - r),
     N = max(1, Math.ceil((hi - lo) / 0.42));
   let left = 0,
-    budget = 0.19; // the furthest one tick may push you, so nothing ever flings anybody. Moving things may
+    // the furthest one tick may push you, so nothing ever flings anybody: whoever stands is moved gently. Moving things may
+    budget = min(0.19, 0.045 + hypot2(p.vx, p.vz) * 0.024);
   const rise = (foot ? p.gy : p.y) + lift + 0.08; // up to here one simply steps
   B.n = B.head = B.moved = 0;
+  const s0 = hypot2(p.vx, p.vz);
   for (let it = 0; it < 6; it++) {
     let pen = 1e-5,
       nx = 0,
@@ -341,6 +347,13 @@ function collide(ph, t, p, lift, foot) {
         p.vz -= v * nz;
       }
     }
+  // brushing past a post or the corner of a house costs little speed, running straight into it all of it
+  const s1 = hypot2(p.vx, p.vz);
+  if (B.n && !B.moved && s0 > 2 && s1 > 0.5 * s0 && s1 < s0) {
+    const k = lerp(1, sqrt(s0 / s1), smooth(0.5, 0.8, s1 / s0));
+    p.vx *= k;
+    p.vz *= k;
+  }
   return left;
 }
 /** people keep a little apart, softly, so nobody can be shut in by a friend */
@@ -455,6 +468,8 @@ const ED = 7,
 const MOST = 45; // so often a search may ask the world in one tick, once it has an edge
 /** seek(), as rarely as it can be done: only with something near, and a long search goes on in the next tick */
 function search(sim, p) {
+  F.soon = false;
+  F.stop = 9;
   if (p.rest > 0) {
     p.rest--;
     return false;
@@ -462,8 +477,6 @@ function search(sim, p) {
   const s = max(0, p.vx * Q.dx + p.vz * Q.dz),
     far = Q.near + 0.05 + s * Q.ahead;
   asked = 0;
-  F.soon = false;
-  F.stop = 9;
   if (!p.nth && !close(sim, p, far)) return false;
   const r = seek(sim, p, far);
   p.nth = r ? F.id : 0; // (found, but they have to push a little longer: then it is there at once)
@@ -662,7 +675,10 @@ function offer(sim, p, y, x, z, nx, nz, fy, q, id) {
     const row = k < 2 ? k : k < 18 ? (k - 2) >> 3 : ((k - 18) / 9 + 2) | 0,
       what = row === 4 ? 0 : row > 1 ? row : (row === 0) === high ? 1 : 0;
     if (F.id < p.nth || (what === 0 && (fat || !may)) || (thin && (what === 1 || what === 2))) continue;
-    if (what === 3 && !(Q.hang && h > 1.3)) continue;
+    if (what === 3 && !(Q.hang && h > 1.3)) {
+      if (Q.air && !p.holdT && p.vy >= 2.5) F.soon = true; // on the way up: the hands take it in a moment
+      continue;
+    }
     // (squarely: nobody who runs along a railing means to go over it and down)
     if (row === 4 && (!F.deepAir || sq < 0.7)) break;
     const n = k < 2 ? 0 : k < 18 ? ((k - 2) & 7) + 1 : k % 9,
@@ -734,9 +750,9 @@ function past(sim, p, sq, high, brave) {
     F.deepAir = true;
     return false;
   }
-  // down to the ground if it is close under the top, otherwise it ends in the air, and the rest is falling
-  const down = G.is === 1 && top - G.y < 0.8,
-    y = down ? G.y : max(G.is === 1 ? G.y : -1e9, top - 0.75);
+  // down to the ground if it is close under the top, otherwise it ends in the air as soon as they are past it, and the rest is falling
+  const down = G.is === 1 && top - G.y < 0.58,
+    y = down ? G.y : max(G.is === 1 ? G.y : -1e9, top - .55);
   if (!room(ph, t, cx, y, cz, M.height, M.radius - 0.01)) return false;
   F.how = high ? UPOVER : OVER;
   F.air = !down;
@@ -878,7 +894,7 @@ function grasp(sim) {
 // ---------- the way of a climb ----------
 // Up in front of the edge, then in. It is worked out once, before it begins, and looked at with the whole body: what is found free is what
 // is gone. o: where the body is at u, 0..1
-const way = { x: 0, y: 0, z: 0 };
+const way = { x: 0, y: 0, z: 0, up: 1, in: 0 }; // up: the share of the time in which it rises. in: from there on it goes in over the edge
 /** half under the edge already? Then for this share of the time they come out from under it first */
 const tucked = (ax, az, sx, sz, cx, cz) =>
   (sx - ax) * (cx - sx) + (sz - az) * (cz - sz) < -0.02 * hypot2(cx - sx, cz - sz) ? min(0.3, 1.2 * hypot2(sx - ax, sz - az)) : 0;
@@ -894,11 +910,15 @@ function wayAt(ax, ay, az, sx, sz, cx, cy, cz, u, o) {
     o.x = lerp(ax, sx, k);
     o.z = lerp(az, sz, k);
   } else {
-    const k = us < 1 ? lerp(smooth(us, 1, u), (u - us) / (1 - us), run) : 1; // (straight up: the end is the end)
+    // (they come out of it walking, and do not stop first)
+    const q = us < 1 ? (u - us) / (1 - us) : 1,
+      k = lerp((q * q * (3 - q)) / 2, q, run);
     o.x = lerp(sx, cx, k);
     o.z = lerp(sz, cz, k);
   }
   o.y = lerp(ay, cy, smooth(u0, uy, u));
+  o.up = uy;
+  o.in = us;
   return o;
 }
 /** is the whole way up to (cx, cy, cz) free, for the legs, the chest and the head? */
@@ -996,8 +1016,10 @@ function wallJump(sim, p, wx, wz, mag) {
     az = p.vz - n * nz;
   const along = (wx * ax + wz * az) / (hypot2(ax, az) || 1);
   if (mag > 0.3 && along < -0.3) ax = az = 0; // jumping back the way you came
-  p.vx = ax + nx * P.wallOut + wx * mag * 0.8;
-  p.vz = az + nz * P.wallOut + wz * mag * 0.8;
+  // (whoever pushes away from it goes far, whoever still pushes on along it only comes clear of it)
+  const out = P.wallOut * (mag > 0.3 ? lerp(0.68, 1.05, clamp(0.5 + wx * nx + wz * nz)) : 1);
+  p.vx = ax + nx * out + wx * mag * 0.8;
+  p.vz = az + nz * out + wz * mag * 0.8;
   p.vy = P.wallUp;
   p.jumpBuf = p.coyote = p.wallC = 0;
   p.wallN = 1;
@@ -1040,6 +1062,7 @@ function climb(sim, p, s) {
   p.out = F.out;
   p.bent = F.bent;
   p.tuck = how === UPOVER ? 2 : F.low;
+  p.cv = max(0, p.vy);
   if (thin) crossing(p, s, high);
   else {
     const sx = F.bx + F.nx * F.out,
@@ -1073,6 +1096,37 @@ function climb(sim, p, s) {
     end: [F.cx, F.cy, F.cz],
   });
 }
+/** a climb, and its first step in the same tick: they come into it at the speed they had, and nobody stands still for a moment */
+function begin(sim, p, i, s, wx, wz, mag, dt) {
+  const vx = p.vx + p.mvx,
+    vz = p.vz + p.mvz;
+  p.cvx = p.cvz = 0;
+  climb(sim, p, s);
+  p.modeT = dt;
+  if (p.mode === MOVE.HANG) return hanging(sim, p, wx, wz, mag, dt);
+  climbing(sim, p, i, wx, wz, mag, dt);
+  if (p.mode !== MOVE.VAULT && p.mode !== MOVE.MANTLE) return;
+  p.cvx = vx - p.vx;
+  p.cvz = vz - p.vz;
+  carried(p, dt);
+  p.vx = vx;
+  p.vz = vz;
+}
+/** what they had more of speed runs out in the first moment of a climb. Never into the face of the thing */
+const FADE = 0.13;
+function carried(p, t) {
+  const T1 = min(FADE, p.dur * 0.6),
+    q = t / T1;
+  if (q >= 1 || !(p.cvx || p.cvz)) return;
+  const k = t * (1 - q) * (1 - q);
+  let x = p.cvx * k,
+    z = p.cvz * k;
+  const d = (p.x + x - p.bx) * p.wx + (p.z + z - p.bz) * p.wz,
+    least = min(0.27, (p.x - p.bx) * p.wx + (p.z - p.bz) * p.wz);
+  if (p.mode === MOVE.MANTLE && d < least) (x += (least - d) * p.wx), (z += (least - d) * p.wz);
+  p.x += x;
+  p.z += z;
+}
 /** over the edge b, from a to c. high: how far the edge is above the feet */
 function crossing(p, s, high) {
   const dist = hypot2(p.cx - p.ax, p.cz - p.az),
@@ -1081,7 +1135,7 @@ function crossing(p, s, high) {
     // never so quick that the body is thrown upwards: from standing one goes up first and then over
     t1 = max((dist * ub) / v, 0.09 + 0.09 * max(0, high)),
     // and nobody is pulled down on the other side
-    t2 = max((dist * (1 - ub)) / v, (0.12 * sqrt(max(0, p.by - 0.28 - p.cy))) / (1 - p.out));
+    t2 = max((dist * (1 - ub)) / v, (.2 * sqrt(max(0, p.by - 0.28 - p.cy))) / (1 - p.out));
   p.dur = t1 + t2;
   p.cu = t1 / p.dur;
   p.carry = v;
@@ -1107,9 +1161,13 @@ function climbing(sim, p, i, wx, wz, mag, dt) {
     // up first, then in: the body never passes through the ledge
     wayAt(p.ax, p.ay, p.az, p.bx + p.wx * p.out, p.bz + p.wz * p.out, p.cx, p.cy, p.cz, u, way);
     p.x = way.x;
-    p.y = way.y;
+    // whoever comes up in a jump goes on rising, and does not stop first
+    const T1 = max(1e-3, way.up * p.dur),
+      q = min(1, u / way.up);
+    p.y = min(max(way.y, p.cy), way.y + clamp(p.cv, 0, (2 * max(0, p.cy - p.ay)) / T1) * T1 * q * (1 - q) * (1 - q));
     p.z = way.z;
   }
+  carried(p, p.modeT);
   p.vx = (p.x - ox) / dt;
   p.vy = (p.y - oy) / dt;
   p.vz = (p.z - oz) / dt;
@@ -1117,6 +1175,7 @@ function climbing(sim, p, i, wx, wz, mag, dt) {
   p.low = damp(p.low, thin ? 0.55 : p.tuck === 1 ? 1 : 0.3, 14, dt);
   if (p.bent) p.low = max(p.low, min(1, (p.y + M_HEAD - p.by) / (T.move.height - T.move.lowHeight)));
   if (u < 1) return;
+  const rest = max(0, p.modeT - p.dur); // the end came in the middle of the tick: what is left of it they go on
   p.x = p.cx;
   p.y = p.cy;
   p.z = p.cz;
@@ -1129,6 +1188,7 @@ function climbing(sim, p, i, wx, wz, mag, dt) {
     p.cy = p.ey;
     p.cz = p.ez;
     p.out = 0.3;
+    p.cvx = p.cvz = 0;
     crossing(p, p.carry, PERCH);
     sim.emit(p, 'vault', { x: p.bx, y: p.by, z: p.bz, nx: p.wx, ny: 0, nz: p.wz, high: PERCH, dur: p.dur, end: [p.cx, p.cy, p.cz] }); // prettier-ignore
     return;
@@ -1139,13 +1199,20 @@ function climbing(sim, p, i, wx, wz, mag, dt) {
     const l = hypot2(p.cx - p.ax, p.cz - p.az) || 1;
     p.vx = ((p.cx - p.ax) / l) * p.carry;
     p.vz = ((p.cz - p.az) / l) * p.carry;
+    // and falling as fast as they just were: the fall goes on, it does not begin again
+    overAt(p.ay, p.by, p.cy, 0.94, p.cu, p.out, way);
+    p.vy = min(0, (p.cy - way.y) / (0.06 * p.dur));
   } else {
     // (whoever pulls back does not turn round in no time)
     const on = mag > 0.3 && wx * p.wx + wz * p.wz < -0.2,
-      k = on ? 0.85 : mag > 0.3 ? 0.4 : 0.15;
-    p.vx = (on ? wx : -p.wx) * p.carry * k;
-    p.vz = (on ? wz : -p.wz) * p.carry * k;
+      k = on ? p.carry : p.carry * (mag > 0.3 ? 0.4 : 0.15),
+      // (whoever pushes along the edge comes out of it curving that way)
+      side = !on && mag > 0.3 ? (wz * p.wx - wx * p.wz) * p.carry * 0.6 : 0;
+    p.vx = (on ? wx : -p.wx) * k - p.wz * side;
+    p.vz = (on ? wz : -p.wz) * k + p.wx * side;
   }
+  p.x += p.vx * rest;
+  p.z += p.vz * rest;
   p.jumps = p.wallN = p.tuck = p.out = 0;
   drop(sim.phys, sim.t, p.x, p.y + 0.4, p.z, 1, PR);
   if (G.is === 1 && p.y - G.y < 0.3) {
@@ -1153,7 +1220,7 @@ function climbing(sim, p, i, wx, wz, mag, dt) {
     p.gy = G.y;
     to(p, MOVE.GROUND);
   } else {
-    p.vy = max(p.vy, -3);
+    p.vy = max(p.vy, thin ? -6.5 : -3);
     p.air = 0;
     p.from = p.y;
     p.coyote = T.move.coyote; // a jump at the end of a vault always works
@@ -1171,7 +1238,19 @@ function wallAt(ph, t, p, ux, uz) {
   W.nz = h.nz;
   W.d = h.d;
   const like = (q) => q.d < r + 0.1 && q.nx * W.nx + q.nz * W.nz > 0.9;
-  return like(by(ph, p.x, p.y + 1.45, p.z, t)) && like(by(ph, p.x + ux * 0.35, p.y + 0.95, p.z + uz * 0.35, t));
+  return like(by(ph, p.x, p.y + 1.45, p.z, t)) && ((!ux && !uz) || like(by(ph, p.x + ux * 0.35, p.y + 0.95, p.z + uz * 0.35, t)));
+}
+/** does the wall found last go on along (tx, tz), far enough to be worth it? again: they are on it, does it begin again behind a gap? */
+function goes(ph, t, p, tx, tz, again) {
+  if (again) {
+    const h = by(ph, p.x + tx * 0.9, p.y + 0.95, p.z + tz * 0.9, t);
+    return h.d < T.move.radius + 0.12 && h.nx * p.wx + h.nz * p.wz > 0.9;
+  }
+  for (const q of [0.4, 0.9, 1.4]) {
+    const h = by(ph, p.x + tx * q, p.y + 0.95, p.z + tz * q, t);
+    if (h.d > W.d + 0.1 || h.nx * W.nx + h.nz * W.nz < 0.8) return false;
+  }
+  return true;
 }
 
 // ---------- hanging ----------
@@ -1392,6 +1471,7 @@ function above(sim, p, from, most) {
 export const canUp = (sim, p) => p.mode === MOVE.HANG && above(sim, p, 0, 1e9) > 0;
 /** from hanging to standing on the edge: above() has found out how */
 function pullUp(sim, p) {
+  p.cvx = p.cvz = 0;
   p.hold = p.holdT = p.nth = 0;
   climb(sim, p, 0);
 }
@@ -1464,6 +1544,7 @@ export function movePlayer(sim, p, i, dt) {
         abs(h.ny) < 0.2 &&
         !h.m &&
         !(p.vy < 0 && p.y - p.gy < 0.5) &&
+        wx * h.nx + wz * h.nz > -0.2 && // (who pushes at it wants to run on it or get up it, and is not thrown back)
         !(p.wallN && h.nx * p.wx + h.nz * p.wz > 0.7)
       ) {
         p.wx = h.nx;
@@ -1486,7 +1567,7 @@ export function movePlayer(sim, p, i, dt) {
       if (s > 0.1) {
         p.vx *= k;
         p.vz *= k;
-        if (mag) bend(p, wx, wz, 3 * dt);
+        if (mag) bend(p, wx, wz, 6 * dt);
       }
       if (p.modeT >= M.rollT) to(p, MOVE.GROUND);
     } else {
@@ -1546,8 +1627,8 @@ export function movePlayer(sim, p, i, dt) {
           p.vx = p.vz = 0;
         } else if (search(sim, p) && (F.how === OVER || !p.wind) && !catching(sim, p)) {
           press = F.d < Q.near ? p.press + dt : 0;
-          if (-(p.vx * F.nx + p.vz * F.nz) > P.speed || press > P.press) {
-            climb(sim, p, s);
+          if ((s > P.speed && -(p.vx * F.nx + p.vz * F.nz) > 1) || press > P.press) {
+            begin(sim, p, i, s, wx, wz, mag, dt);
             return turn(sim, p, dt, face);
           }
           // for that moment nobody slips off along it, or round its corner
@@ -1582,7 +1663,7 @@ export function movePlayer(sim, p, i, dt) {
           y = p.y + p.vy * q - (g * q * q) / 2;
         // and nobody pulls up out of a hard fall when the ground is right there
         if ((F.how === HOLD ? !lands(sim, p) : y < F.by + 0.04 && !(F.h > P.vaultHigh && p.vy < -M.hard && p.y - p.gy < 1.2)) && !catching(sim, p)) { // prettier-ignore
-          climb(sim, p, F.how === OVER ? max(s, P.vaultPace) : s);
+          begin(sim, p, i, F.how === OVER ? max(s, P.vaultPace) : s, wx, wz, mag, dt);
           return turn(sim, p, dt, face);
         }
       }
@@ -1595,11 +1676,13 @@ export function movePlayer(sim, p, i, dt) {
       if (
         p.mode === MOVE.AIR &&
         s > P.wallMin &&
+        !F.soon && // (an edge that comes within reach is what they mean)
+        F.stop === 9 &&
         !p.wallT &&
         p.jumps > 0 &&
         p.vy > -6 &&
         p.y - p.gy > 0.35 &&
-        wallAt(ph, t, p, p.vx / s, p.vz / s)
+        wallAt(ph, t, p, 0, 0)
       ) {
         const lean = -(wx * W.nx + wz * W.nz),
           same = p.wallN && W.nx * p.wx + W.nz * p.wz > 0.7,
@@ -1609,17 +1692,17 @@ export function movePlayer(sim, p, i, dt) {
         if (
           !same &&
           lean > P.wallLean &&
-          lean < 0.88 &&
-          abs(v) > P.wallMin * 0.8 &&
+          lean < (abs(v) > 1.9 ? P.wallFlat : 0.8) && // (slowly and nearly straight at it they want up)
+          abs(v) > P.wallMin &&
           (wx * tx + wz * tz) * v > 0 &&
+          goes(ph, t, p, v < 0 ? -tx : tx, v < 0 ? -tz : tz) &&
           !catching(sim, p)
         ) {
-          const sp = max(abs(v), P.wallSpeed) * (v < 0 ? -1 : 1);
+          // it takes over the way they fly, and bends it: nothing changes from one moment to the next
           p.wx = W.nx;
           p.wz = W.nz;
-          p.vx = tx * sp;
-          p.vz = tz * sp;
-          p.vy = clamp(p.vy * 0.5, 0, 1) + P.wallLift;
+          p.carry = max(abs(v), P.wallSpeed);
+          p.press = 0;
           p.wallN = 1;
           to(p, MOVE.WALLRUN);
           sim.emit(
@@ -1643,21 +1726,33 @@ export function movePlayer(sim, p, i, dt) {
     s = hypot2(p.vx, p.vz);
     const ux = p.vx / (s || 1),
       uz = p.vz / (s || 1),
-      on = s > 2 && wallAt(ph, t, p, ux, uz) && W.nx * p.wx + W.nz * p.wz > 0.8;
-    if (!on || p.modeT > P.wallTime || mag < 0.3 || wx * p.wx + wz * p.wz > 0.5 || wx * ux + wz * uz < -0.2) {
+      on = s > 1 && wallAt(ph, t, p, ux, uz) && W.nx * p.wx + W.nz * p.wz > 0.8;
+    // a drainpipe, a window: over that they simply run on
+    p.press = on ? 0 : goes(ph, t, p, ux, uz, true) ? p.press + dt : 1; // (where the wall ends they are off it at once)
+    if (p.press > P.wallGap || s < 1 || p.modeT > P.wallTime || mag < 0.3 || wx * p.wx + wz * p.wz > 0.5 || wx * ux + wz * uz < -0.2) {
       p.wallC = P.wallLate;
       p.wallT = 0.25;
+      p.press = 0;
       p.jumps = 2;
       to(p, MOVE.AIR);
     } else {
       // follow the wall round gentle bends, held a hair away from it
-      p.wx = W.nx;
-      p.wz = W.nz;
-      const n = p.vx * W.nx + p.vz * W.nz,
-        hold = (M.radius + 0.02 - W.d) * 12;
-      p.vx += (hold - n) * W.nx;
-      p.vz += (hold - n) * W.nz;
-      p.vy -= P.wallFall * dt;
+      if (on) {
+        p.wx = W.nx;
+        p.wz = W.nz;
+      }
+      const n = p.vx * p.wx + p.vz * p.wz,
+        hold = on ? (M.radius + 0.02 - W.d) * 12 : 0,
+        k = 1 - exp(-22 * dt),
+        ax = p.vx - n * p.wx,
+        az = p.vz - n * p.wz,
+        a = hypot2(ax, az) || 1,
+        // up to speed along it, the rest of the way they came with fades
+        v = a + clamp(p.carry - a, -P.wallPick * dt, P.wallPick * dt),
+        m = n + (hold - n) * k;
+      p.vx = (ax / a) * v + p.wx * m;
+      p.vz = (az / a) * v + p.wz * m;
+      p.vy += (P.wallLift - P.wallFall * p.modeT - p.vy) * (1 - exp(-13 * dt));
       p.air += dt;
     }
   }
@@ -1779,7 +1874,7 @@ export function movePlayer(sim, p, i, dt) {
   )
     p.low = was; // no room to stand up yet
   footfall(sim, p, dt);
-  turn(sim, p, dt, face);
+  turn(sim, p, dt, face, wx * mag, wz * mag);
 }
 /** turn the velocity towards (wx, wz) by at most `a`, keeping its size */
 function bend(p, wx, wz, a) {
@@ -2034,7 +2129,7 @@ function footfall(sim, p, dt) {
   );
 }
 /** which way the body faces: where you aim, else the ball if it is close, else the way you go */
-function turn(sim, p, dt, face) {
+function turn(sim, p, dt, face, wx = 0, wz = 0) {
   const b = sim.balls[p.slot],
     v = hypot2(p.vx, p.vz),
     fly = b.mode === BALL.FLY || b.mode === BALL.LOOSE,
@@ -2044,8 +2139,16 @@ function turn(sim, p, dt, face) {
   let f = null;
   if (p.wind || p.thr || face) f = p.look;
   else if (p.mode === MOVE.HANG) f = atan2(-p.wx, -p.wz);
+  else if (p.mode === MOVE.MANTLE) f = atan2(-p.wx, -p.wz);
   else if (busy) f = atan2(p.cx - p.ax, p.cz - p.az);
   else if (fly && (v < 1.5 || dx * dx + dz * dz < 2.25)) f = atan2(dx, dz);
-  else if (v > 0.6) f = atan2(p.vx, p.vz);
-  if (f !== null) p.yaw += angleDiff(p.yaw, f) * (1 - exp(-T.move.turn * dt));
+  else {
+    // The way they go and the way they push, together: along a wall they look where they want to, and not to and fro. Just after a kick
+    // off a wall only the way they go
+    const k = p.mode === MOVE.WALLRUN || p.mode === MOVE.SLIDE || p.mode === MOVE.ROLL ? 0 : 4 * (p.wallN ? 1 - min(1, p.wallT / T.parkour.wallFree) : 1),
+      x = p.vx + wx * k,
+      z = p.vz + wz * k;
+    if (hypot2(x, z) > 0.6) f = atan2(x, z);
+  }
+  if (f !== null) p.yaw += clamp(angleDiff(p.yaw, f) * (1 - exp(-T.move.turn * dt)), -T.move.turnMax * dt, T.move.turnMax * dt);
 }
