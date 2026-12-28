@@ -29,9 +29,10 @@ export class Numbers {
     this.count = 0; // how many there have been: the order they came in
     this.all = Array.from({ length: 10 }, () => {
       const root = document.createElement('div');
-      root.style.cssText = 'position:absolute;left:0;top:0;display:none;white-space:nowrap;will-change:transform';
+      // always there, and only seen or not: Safari has had bugs where a layer that is taken out and put back is not painted again
+      root.style.cssText = 'position:absolute;left:0;top:0;opacity:0;white-space:nowrap;will-change:transform,opacity';
       fx.letters.host.append(root);
-      return { root, on: false, parts: [], w: 0, h: 0, x: 0, y: 0, t: 0, life: LIFE, seat: 0, count: false, dirty: false, vis: '', n: 0 };
+      return { root, on: false, parts: [], w: 0, h: 0, x: 0, y: 0, t: 0, life: LIFE, seat: 0, count: false, dirty: false, seen: false, n: 0 };
     });
     this.disc = [0, 1].map(() => ({ x: 0, y: 0, r: 0, on: false }));
   }
@@ -44,7 +45,10 @@ export class Numbers {
     q.on = false;
     q.dirty = false;
     q.parts.length = 0;
-    q.root.style.display = 'none';
+    this.see(q, false);
+  }
+  see(q, on) {
+    if (q.seen !== on) q.root.style.opacity = (q.seen = on) ? 1 : 0;
   }
   lost(seat, k, key, { last = false, cause = '', hp } = {}) {
     if (!(k > 0)) return;
@@ -80,8 +84,7 @@ export class Numbers {
     const f = clear(c, deep(c)) || [c, c, '#1e1b45', '#1e1b45'];
     q.root.innerHTML = shout(q.text, [f[0], f[1], f[0], f[1], f[2], f[3]], { still: true });
     q.root.firstChild.style.fontSize = (innerHeight * q.size).toFixed(1) + 'px';
-    q.root.style.display = 'block';
-    if (q.vis !== 'hidden') q.root.style.visibility = q.vis = 'hidden';
+    this.see(q, false); // until it has its place
     q.dirty = true;
     q.seat = seat;
     q.count = count;
@@ -119,7 +122,7 @@ export class Numbers {
   }
   update(dt) {
     if (!this.all.some(on)) return;
-    // Batch all pending layout measurements before writing visibility/transforms to avoid reflow thrashing
+    // Batch all pending layout measurements before writing opacity/transforms to avoid reflow thrashing
     for (const q of this.all) {
       if (!q.on || !q.dirty) continue;
       q.w = q.root.offsetWidth / 2;
@@ -127,13 +130,12 @@ export class Numbers {
       q.dirty = false;
     }
     this.look();
-    const hide = this.fx.screen.left > 0,
-      vis = hide ? 'hidden' : '';
+    const hide = this.fx.screen.left > 0;
     // the newest first: it has its place, and the older ones move up from there
     this.all.sort(newest);
     for (const q of this.all) {
       if (!q.on) continue;
-      if (q.vis !== vis) q.root.style.visibility = q.vis = vis;
+      this.see(q, !hide);
       if (hide) continue;
       q.t += dt;
       if (q.t >= q.life) {
