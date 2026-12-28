@@ -1,7 +1,7 @@
 // What makes one go on into the corners: the shed's inside and back wall, the look-out on the ledge, the foot of the trail, the cove, the roof of
 // the hut, the dunes, the car park, and the dark trees behind the road that hold the picture together when you look back from the water.
 import { HUE, tone, dice, beam, flat, rect, disc, floorOn, blob } from '../kit/draw.js';
-import { bench, crate, bicycle } from '../kit/things.js';
+import { bench, crate, pot, bicycle } from '../kit/things.js';
 import { C } from './look.js';
 import { TOP, LEDGE, WALL, G } from './plan.js';
 import { sandAt } from './ground.js';
@@ -128,9 +128,13 @@ export function lookout(out) {
   bluffWalk(out, y);
   for (const [x, z, h] of [
     [-19.54, 3.14, 0.89],
+    [-19.52, -0.5, 0.72],
     [-16.86, -1.5, 0.96],
+    [-16.54, -2.2, 0.72],
     [-19.48, -3.75, 0.85],
+    [-19.97, -6.71, 0.77],
     [-16.17, -7.75, 0.84],
+    [-16.62, -7.92, 0.59],
   ]) {
     coreopsis(out, x, y, z, h, Math.floor(x * 31 + z * 7));
   }
@@ -142,6 +146,13 @@ export function lookout(out) {
   let h = y;
   for (const s of [0.3, 0.24, 0.19, 0.13, 0.08]) egg(out, -19.4 + r.in(-0.03, 0.03), h + s * 0.42, -7.2, s, s * 0.5, tone(C.rock2, r.in(-0.15, 0.2)), { rings: 4 }), (h += s * 0.82); // prettier-ignore
   blob(out, -19.35, -7.15, 0.5, 0.35, tone(C.rock3, -0.05), y + 0.024);
+  // a rug, a flask, half a sandwich: whoever was here is coming back
+  out.in(-20.04, y + 0.03, 1.17, 0.2, (q) => {
+    for (let i = 0; i < 6; i++) floorOn(q, rect(-0.75 + i * 0.25, -0.55, -0.5 + i * 0.25, 0.55), i % 2 ? HUE.cream : HUE.red, 0.01);
+    q.lathe([0.35, 0.01, -0.2], [[0.06, 0], [0.06, 0.26], [0.045, 0.28], [0.045, 0.36], [0, 0.36]], W(C.teal, { seg: 9 })), q.lathe([0.12, 0.01, -0.3], [[0.045, 0], [0.05, 0.07], [0, 0.06, '#8a5a3c']], W(HUE.butter, { seg: 9 })); // prettier-ignore
+    q.box([-0.3, 0.16, 0.15], [0.46, 0.3, 0.3], W('#c98a4c')), beam(q, [-0.55, 0.29, -0.02], [-0.05, 0.34, 0.32], '#e2b483');
+    q.prism([[-0.1, 0], [0.1, 0], [0.1, 0.09]], 0.3, 0.36, W('#f0c070'));
+  });
 }
 /** at the foot of the trail: which way, whose boots, something to sit on */
 export function trailhead(out) {
@@ -156,6 +167,14 @@ export function trailhead(out) {
     q.prism([[-0.55, 1.42], [0.48, 1.42], [0.66, 1.59], [0.48, 1.76], [-0.55, 1.76]], 0.05, 0.1, W(C.teal));
     sign(q, 'up', -0.04, 1.59, 0.104, 1.0);
     q.box([0.02, 1.16, 0.075], [0.72, 0.24, 0.04], W('#fbeed6', { roll: 0.06 })), sign(q, 'mind', 0.02, 1.16, 0.1, 0.66, { roll: 0.06 });
+  });
+  out.in(-13.3, 0, 12.2, PI + 0.1, (q) => {
+    bench(q, 0, 0, 0, { c: '#e0a06a', c2: POST2, w: 1.7 });
+    q.box([0, 0.85, -0.29], [1.8, 0.045, 0.23], W('#e0a06a'));
+    // a rucksack, a stick, boots with the socks in them
+    q.box([-0.5, 0.68, 0], [0.36, 0.48, 0.24], W(HUE.butter)), q.box([-0.5, 0.58, 0.15], [0.26, 0.24, 0.08], W('#e8a02a')), q.rod([-0.68, 0.98, 0], [-0.32, 0.98, 0], 0.075, W(C.teal, { seg: 7 })); // prettier-ignore
+    q.rod([0.62, 0, 0.3], [0.8, 1.35, -0.1], 0.02, W('#a5684c', { seg: 5 }));
+    for (const s of [0, 0.2]) q.box([0.2 + s, 0.07, 0.42], [0.11, 0.1, 0.28], W('#a0563c')), q.box([0.2 + s, 0.17, 0.33], [0.13, 0.18, 0.13], W('#b5684a')), q.box([0.2 + s, 0.28, 0.34], [0.09, 0.06, 0.1], W(HUE.cream)); // prettier-ignore
   });
 }
 /** five arms, a little raised in the middle */
@@ -197,7 +216,39 @@ export function pools(out) {
   // a bottle with a letter in it, green, lying where the last wave left it
   out.in(-16.9, sandAt(-16.9, -10.0) + 0.05, -10.0, 0.7, (q) => (q.rod([-0.12, 0, 0], [0.1, 0.02, 0], 0.052, W('#3f9a78', { seg: 8 })), q.rod([0.1, 0.02, 0], [0.22, 0.05, 0], 0.022, W('#3f9a78', { seg: 6 })), q.rod([0.22, 0.05, 0], [0.26, 0.06, 0], 0.02, W('#c98a5c', { seg: 6 })), q.rod([-0.08, 0.035, 0.03], [0.05, 0.045, 0.03], 0.03, W('#fff1d6', { seg: 6 })))); // prettier-ignore
 }
-/** along the wall of the car park: a bicycle */
+/** the roof of the hut: Bea's place between two lunches */
+export function roofTop(out) {
+  out.in(...G.at('hut', 0, 0), PI, (q) => {
+    const at = (z) => 2.72 + 0.42 * (1 - Math.abs(z + 1.45) / 1.85);
+    q.in(-0.6, at(-0.95), -0.95, 0, (p) => {
+      p.box([0, 0.03, 0], [1.5, 0.05, 0.62], W(HUE.butter)), p.box([-0.5, 0.09, 0], [0.4, 0.1, 0.44], W(HUE.pink));
+      for (const u of [-0.15, 0.25, 0.6]) p.box([u, 0.058, 0], [0.1, 0.012, 0.62], W(C.white));
+    });
+    for (const [x, c, l] of [[0.6, HUE.red, '#5f9a4c'], [0.95, C.teal, '#7fb45a']]) { pot(q, x, -0.72, { r: 0.13, h: 0.22, c, y: at(-0.72) }); for (let i = 0; i < 3; i++) q.ball([x + (i - 1) * 0.08, at(-0.72) + 0.3 + (i % 2) * 0.07, -0.72], 0.1, { m: 'leaf', c: l, s: null, seg: 6, rings: 4 }); } // prettier-ignore
+    q.lathe([0.28, at(-0.9), -0.9], [[0.04, 0], [0.045, 0.1], [0, 0.09, '#8a5a3c']], W(C.white, { seg: 9 }));
+  });
+}
+/** in the dunes: a rope round nothing much, until you look twice */
+export const NEST = [18.1, -5.6];
+export function nest(out) {
+  const [x, z] = NEST, y = (a, b) => sandAt(a, b), P = Array.from({ length: 6 }, (_, i) => [x + cos(i * 1.047) * 0.85, z + sin(i * 1.047) * 0.85]); // prettier-ignore
+  P.forEach(([a, b], i) => {
+    const [c, d] = P[(i + 1) % 6];
+    out.rod([a, y(a, b) - 0.1, b], [a, y(a, b) + 0.42, b], 0.022, W('#e2b483', { seg: 5 }));
+    out.rod([a, y(a, b) + 0.38, b], [c, y(c, d) + 0.38, d], 0.009, T(HUE.red));
+  });
+  const g = y(x, z);
+  out.lathe([x, g, z], [[0.26, 0], [0.22, 0.07], [0.14, 0.06], [0, 0.03, tone(C.sand3, -0.1)]], W(C.sand3, { seg: 10 }));
+  for (let i = 0; i < 3; i++) out.ball([x + cos(i * 2.1) * 0.06, g + 0.075, z + sin(i * 2.1) * 0.06], 0.042, W('#f3e3cf', { seg: 7, rings: 5 }));
+  out.in(x - 1.0, y(x - 1.0, z + 0.55), z + 0.55, -PI / 2 + 0.35, (q) => (q.rod([0, -0.1, -0.03], [0, 0.95, -0.03], 0.03, W('#c98a5c', { seg: 5 })), sign(q, 'nest', 0, 0.82, 0.0, 0.62, { board: C.white, t: 0.03, edge: 0.03 }))); // prettier-ignore
+}
+/** along the wall of the car park: two bicycles, bins that somebody has painted, a tap for sandy feet */
 export function lot(out) {
-  out.in(0, TOP, 0, 0, (q) => bicycle(q, -10.1, WALL + 0.62, { yaw: PI / 2, c: C.teal, lean: 0.12 }));
+  out.in(0, TOP, 0, 0, (q) => {
+    bicycle(q, -10.1, WALL + 0.62, { yaw: PI / 2, c: C.teal, lean: 0.12 }), bicycle(q, -8.4, WALL + 0.62, { yaw: PI / 2, c: HUE.red, lean: 0.12 });
+    [[5.95, C.teal], [3.35, HUE.pink]].forEach(([x, c], i) => {
+      q.lathe([x, 0, WALL + 0.68], [[0.25, 0], [0.27, 0.8], [0.3, 0.82], [0.3, 0.88], [0.24, 0.88], [0.22, 0.6], [0, 0.6, '#4a3f5c']], { m: 'wall', c, s: 'metal', seg: 12 }); // prettier-ignore
+      for (let k = 0; k < 7; k++) { const a = PI / 2 - 1.2 + k * 0.4 + PI, p = (e, h) => [x + cos(e) * 0.272, h, WALL + 0.68 - sin(e) * 0.272]; q.poly([p(a + 0.12, 0.3 + (k % 2) * 0.16), p(a - 0.12, 0.3 + (k % 2) * 0.16), p(a, 0.52 + (k % 2) * 0.16)], { m: 'mark', c: i ? HUE.butter : C.white, s: null, two: 1 }); } // prettier-ignore
+    });
+  });
 }

@@ -117,9 +117,9 @@ export function market(out) {
   });
   for (const s of [-1, 1]) {
     out.in(-40.4, 0, 6.6 * s, PI / 2, (o) => stairs(o, 2.1, 12, { rise: 0.2, go: 0.3, c: C.terra, rail: 'lr' }));
-    for (const [j, u] of [-29, -37.6].entries()) out.in(u, 0, 6.9 * s, s > 0 ? PI : 0, (o) => stall(o, j + (s > 0 ? 3 : 0)));
-    bench(out, -33.3, s * 9.6, s > 0 ? PI : 0, { w: 1.8, c: C.teal });
-    out.in(-47, M.terrace, 7.8 * s, 0, (o) => {
+    for (const [j, u] of [-29, -33.6, -37.6].entries()) out.in(u, 0, 6.9 * s, s > 0 ? PI : 0, (o) => stall(o, j + (s > 0 ? 3 : 0)));
+    for (const u of [-30.6, -37.7]) bench(out, u, s * 9.6, s > 0 ? PI : 0, { w: 1.8, c: C.teal });
+    for (const [u, v] of [[-45.2, 2.5], [-47, 7.8]]) out.in(u, M.terrace, v * s, 0, (o) => {
       pot(o, 0, 0, { r: 0.4, h: 0.6, c: C.blue });
       bush(o, 0, 1.02, 0, 0.56, { bloom: C.bougain, hard: 1 });
     });

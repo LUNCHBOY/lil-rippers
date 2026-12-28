@@ -69,9 +69,12 @@ export function stand(out) {
     boardUp(out, x, sandAt(x, z), z, -PI / 2, l, SETS[(i * 2 + 1) % 6], { lean: 0.13 });
   }
 }
-/** the lesson: three boards lie side by side with their noses to the sea */
+/** boards that stand in the sand and wait, in twos and threes, and the lesson: three lie side by side with their noses to the sea */
 export const LESSON = [7.7, 9.15, 10.6].map((x) => [x, -1.55]);
 export function waiting(out) {
+  for (const [i, x, z, yaw, l, lean, roll] of [
+    [2, 6.7, -3.15, 0.5, 2.4, -0.08, 0.06], [5, 7.1, -2.85, 0.15, 2.05, -0.1, -0.05], [4, 6.62, -2.6, 0.9, 1.8, -0.06, 0.1],
+  ]) { boardUp(out, x, sandAt(x, z), z, yaw, l, SETS[i], { lean, roll, s: null }), out.hardBox([x, sandAt(x, z) + l / 2, z], [0.42, l, 0.16], { s: 'board', yaw }); } // prettier-ignore
   LESSON.forEach(([x, z], i) => {
     const l = [1.9, 2.5, 2.4][i], a = [0.05, -0.04, 0.07][i], y = Math.max(sandAt(x, z - 0.9), sandAt(x, z + 0.9), sandAt(x, z)); // prettier-ignore
     board(out, l, (u, v, w) => [x + v * cos(a) - u * sin(a), y + 0.05 + w, z - u * cos(a) - v * sin(a)], [SETS[1], SETS[2], SETS[3]][i], { w: 0.28 }); // prettier-ignore
