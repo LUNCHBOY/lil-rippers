@@ -563,7 +563,8 @@ export default (app) => {
       c.root.visible = true;
       c.pop(s.rippers[d.won].root.getWorldPosition(V));
     }
-    if (at(2.3)) {
+    // not once somebody has skipped ahead: the picture beside the card is the last one
+    if (at(2.3) && !s.wait) {
       // whoever lost is not shown alone: they would stand in an empty picture
       cut('all', d.won);
       s.cam.o.all = everybody(s, d);

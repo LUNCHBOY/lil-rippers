@@ -75,6 +75,23 @@ for (const room of ROOMS)
           }
       }
     }
+// whoever stays on a picture for minutes sees it come to rest
+for (const name of ['launch', 'person', 'joy', 'all', 'end', 'finish', 'sudden', 'lock', 'hall']) {
+  const c = new BattleCam({ place: { x: 0, y: 0.04, z: 0, yaw: 0 }, room: ROOMS[0], me: 0 }),
+    q = { x: 0, z: 0 },
+    all = [-STAND, STAND].map((z) => ({ x: 0, z, r: 0.5, lo: 0, hi: 2 }));
+  c.shot(name, { seat: 0, tall: 1.7, x: 0.3, z: 0.3, nx: 0.6, nz: 0.8, all }, true);
+  let was;
+  for (let i = 0; i < 60 * 180; i++) {
+    c.update(1 / 60, q, q);
+    const d = ['x', 'y', 'z'].map((k) => c.at[k] - c.pos[k]),
+      l = Math.hypot(...d),
+      now = [...d.map((v) => v / l), ...['x', 'y', 'z'].map((k) => c.pos[k])];
+    // from one picture to the next, seconds after it was meant to be over
+    if (i > 60 * 20) for (const k in now) assert(Math.abs(now[k] - was[k]) < 1e-4, `${name} still moves after ${i / 60} s`);
+    was = now;
+  }
+}
 // beside the card: the winner, two friends and the creature, whole, in the part of the window that the paper leaves free. Every window, every room
 for (const room of ROOMS)
   for (const me of [0, 1])
