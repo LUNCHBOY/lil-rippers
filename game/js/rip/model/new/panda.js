@@ -126,7 +126,7 @@ export const PANDA = {
   },
   own: {
     // sits, leans on one arm, the other paw on what it had for lunch
-    idle: { up: -0.42, lean: -0.1, roll: -0.05, tip: 0.13, turn: -0.1, nod: 0.08, legL: -1.5, legR: -1.42, aLz: 0.62, aLx: 0.3, fLz: 0.1, aRz: 0.42, aRx: -0.55, fRz: -0.95, fRx: -0.75 }, // prettier-ignore
+    idle: { up: -0.1, lean: -0.1, roll: -0.05, tip: 0.13, turn: -0.1, nod: 0.08, legL: -1.5, legR: -1.42, aLz: 0.62, aLx: 0.3, fLz: 0.1, aRz: 0.42, aRx: -0.55, fRz: -0.95, fRx: -0.75 }, // prettier-ignore
     happy: { aLz: 1.7, aRz: 1.7, fLz: 0.5, fRz: 0.5 },
     angry: { aLz: 0.5, aRz: 0.5, lean: 0.1, fat: 0.03 },
     attack: { aRx: -1.4, aLx: -1.4, aRz: 0.5, aLz: 0.5, twist: 0, turn: 0, lean: 0.3, nod: -0.26, legL: 0.3, legR: -0.4 },

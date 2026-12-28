@@ -93,7 +93,7 @@ export const CHILI = {
   },
   own: {
     // come on! One fist on the hip, the other one up
-    idle: { roll: 0.1, tip: -0.18, turn: 0.12, nod: -0.05, twist: -0.1, aLz: 1.25, aLx: -0.2, fLz: 1.35, fLx: -0.2, aRz: 0.95, aRx: 0.15, fRz: -1.75, fRx: -0.2, legL: -0.22, legR: 0.12 }, // prettier-ignore
+    idle: { up: 0.09, roll: 0.1, tip: -0.18, turn: 0.12, nod: -0.05, twist: -0.1, aLz: 1.25, aLx: -0.2, fLz: 1.35, fLx: -0.2, aRz: 0.95, aRx: 0.15, fRz: -1.75, fRx: -0.2, legL: -0.22, legR: 0.12 }, // prettier-ignore
     happy: { aLz: 1.7, aRz: 1.7 },
     attack: { aRx: -1.6, aRz: 0.35, lean: 0.24, nod: -0.2 },
   },
