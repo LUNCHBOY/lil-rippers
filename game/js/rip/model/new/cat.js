@@ -12,7 +12,7 @@ export const CAT = {
   head: {
     // lids a little low, on the outside only: it has seen everything, and it liked most of it
     pupil: [0.5, 0.7, 1.15, 2],
-    rest: [0.09, -0.22],
+    rest: [0.07, -0.12],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -41,7 +41,7 @@ export const CAT = {
       blush(s, f, [0.62, -0.17, 0.72], [0.3, 0.125], { snout: true, spin: 0.08 });
       // the smile it always had, higher on one side. No wider than the nose is: wider, its halves are the shut eyes of a second face
       stroke(s, m, [[-0.25, -0.27], [-0.21, -0.35], [-0.12, -0.395], [-0.04, -0.37], [0, -0.3], [0.04, -0.37], [0.13, -0.39], [0.22, -0.33], [0.27, -0.23]], 0.03, S.mark); // prettier-ignore
-      brows(s, f, [0.38, 0.55, 0.8], [0.17, 0.056], -0.3, S.pupil, { rings: 2 });
+      brows(s, f, [0.38, 0.55, 0.8], [0.17, 0.056], 0, S.pupil, { rings: 2 });
       inkEyes(s, f, [0.38, 0.08, 0.86], [0.28, 0.32], bare ? {} : { n: 22 });
       if (!bare) scarf(s, [0, -0.66, 0], [0.82, 0.8], 0.17, 0.04);
     },

@@ -581,7 +581,7 @@ export class RipperMesh {
     k = clamp(k, 0, 1.15);
     m.visible = !this.gone && (this.jaw || k > 0.12);
     this.skin.u.uOpen.value = +(m.visible && !this.jaw);
-    if (this.jaw) m.rotation.x = k * 0.62;
+    if (this.jaw) m.rotation.x = k * this.jaw;
     else m.scale.setScalar(0.45 + 0.55 * k);
   }
   /** the parts in the air. Up there each one turns its best side to the camera, and comes down flat */

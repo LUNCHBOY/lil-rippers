@@ -266,7 +266,7 @@ export function creature(R, id = 'cat', o = {}) {
         tail.rotation.set(-p[I.tail] * 0.5, sin(t * w) * (angry ? 0.2 : 0.26), sin(t * w - 0.9) * 0.1);
       }
       const m = max(0, min(1.15, p[I.mouth] * (name === 'attack' ? 0.94 + 0.06 * sin(t * 24) : 1)));
-      if (B.jaw) mouth.rotation.x = m * 0.62;
+      if (B.jaw) mouth.rotation.x = m * (B.jaw === true ? 0.62 : B.jaw);
       else {
         mouth.visible = m > 0.06;
         u.uOpen.value = +mouth.visible;

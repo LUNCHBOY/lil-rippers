@@ -80,7 +80,7 @@ const mask = (x, y, z) => {
 const TORN = poly([[-1, -0.1, 0.15], [-0.85, 0.75, 0.2], [-0.1, 0.95, 0.3], [1.15, 0.3], [0.4, 0.05, 0.08], [0.85, -0.75], [-0.1, -0.35, 0.3]]); // prettier-ignore
 export const GULL = {
   head: {
-    pupil: [0.6, 0.7, 1.15, 3],
+    pupil: [0.47, 0.68, 1.9, 4],
     rest: [0.02, -0.1],
     skull,
     draw(s, h, bare = false, open = false) {
@@ -115,7 +115,7 @@ export const GULL = {
   },
   seat: [0.054, 0.13, 0.38],
   hat: [0, 0.8, 0.02, 0.92, 0.04, 0],
-  coat: ['#3d86ee', '#ffe0ba', '#2850b4', '#ff6f7d', '#fffaf0', '#2a1838', '#ffc23e', '#f58a4e', '#f5921f'],
+  coat: ['#3d86ee', '#ffcf98', '#2850b4', '#ff6f7d', '#ffffff', '#2a1838', '#ffc23e', '#f58a4e', '#f5921f'],
   factory: { a: '#f2552c', b: '#fff1d6', c: '#ffd56b' },
   body: {
     size: 0.068,
@@ -175,8 +175,8 @@ export const GULL = {
       feather(s, [[0, 0.1, 0.1], [-0.1, -0.12, -0.3], [-0.24, -0.2, -0.76]], 0.18, true, S.mark, S.mark);
       feather(s, [[0, 0.1, 0.1], [0.14, -0.1, -0.32], [0.36, -0.12, -0.8]], 0.18, true, S.mark, S.mark);
     },
-    /** its mouth is the lower half of the beak, which drops */
-    jaw: true,
+    /** its mouth is the lower half of the beak, which drops: this far (radians), as it is open already when it rests */
+    jaw: 0.3,
     mouthAt: HINGE,
     mouth(s, h) {
       s.push(T().move(0, -HINGE[1], -HINGE[2]));
