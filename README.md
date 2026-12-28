@@ -5,7 +5,7 @@ A browser game about battling tops. Build a Lil Ripper, name it, look after it, 
 - Rounds of a few seconds: steer against your own momentum, dash, block at the right moment, lock crowns, knock the other one out
 - Parts that all change how it handles, a bond that unlocks moves, a toy shop, cups filled up with computer players
 - A house and a Japanese alley to walk about in, and a tour: Mexico City, Orem, Malibu, Anatolia
-- Online with up to eight friends: walk about together, ask each other for a battle, or hold a cup
+- Online with up to twenty people: walk about together, ask each other for a battle, or hold a cup
 
 ## Play
 

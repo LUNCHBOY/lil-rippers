@@ -14,13 +14,13 @@ export function rooms(o = {}) {
     rooms: 50,
     own: 50, // open at once from one address
     letters: 4, // in a code. More when strangers can reach us
-    guests: 16,
-    mail: 80, // notes waiting for one person
+    guests: 500, // seats handed out at one table are four times this. Whoever comes back takes a new one
+    mail: 400, // notes waiting for one person
     note: 12000, // bytes in one request
     idle: 15 * 60e3,
     old: 6 * 3600e3,
     wait: 20000,
-    each: 240, // requests from one address in 10 seconds
+    each: 900, // requests from one address in 10 seconds
     guess: 10, // wrong codes from one address in a minute
     guesses: 40, // and from everybody together. A code is short, so this is what keeps strangers out
     from: (q) => q.socket.remoteAddress || '?', // who asks

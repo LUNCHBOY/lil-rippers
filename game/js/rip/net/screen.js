@@ -19,7 +19,7 @@ import { board, copy } from '../cup/board.js';
 import { CUPS, ROUNDS, cupOf } from '../cup/cups.js';
 import { seatOf, place } from '../cup/bracket.js';
 import { trophy } from '../cup/trophy.js';
-import { GEARS } from './room.js';
+import { GEARS, MOST } from './room.js';
 import { thumb as bowl } from '../arena/bowl.js';
 import { NAMES } from '../arena/names.js';
 import { server, openRoom, joinRoom, joinServer } from './connect.js';
@@ -598,7 +598,7 @@ export default (app) => {
     fill(el('section.nroom.at-door.at-world', {}, back(ground(who(me.person)), ''),
       el('div.nbox', {},
         el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')), el('i.nsheet'),
-        el('div.nparty', {}, el('h3', {}, 'Players  ' + here.length + ' / 8'), el('ul', {}, people)), panel)),
+        el('div.nparty', {}, el('h3', {}, 'Players  ' + here.length + ' / ' + MOST), el('ul' + (people.length > 8 ? '.many' : ''), {}, people)), panel)),
       'walk', 'link');
     paint(picture);
     if (said) later();
@@ -673,7 +673,7 @@ export default (app) => {
       el('div.ncode', {}, el('span.code', { role: 'img', 'aria-label': `Code ${room.code}` }, [...(room.code || '')].map((c) => el('i.on', {}, c))), el('p.naddr'), btn('.nlink', 'Copy link', link, { hidden: true, data: { k: 'link' } })), // prettier-ignore
       picture,
       said ? el('p.nsaid.slab', { role: 'status' }, said) : null,
-      el('ul.nline', {}, row.map(tile), free),
+      el('ul.nline' + (row.length > 8 ? '.many' : ''), {}, row.map(tile), free),
       el('div.nset', {}, how),
       equal(),
       el('div.ngo', {}, buttons()),

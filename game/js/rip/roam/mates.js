@@ -67,7 +67,7 @@ export class Mates {
     this.seen = {};
     this.news = el('p.mates-say', { role: 'status' });
     layer.append(this.news);
-    this.shade = new Shade(12);
+    this.shade = new Shade(24);
     app.scene.add(this.shade.mesh);
     this.purse = { left: 0, made: 0, cost: 0.4, sewn: false };
     this.bouts = new Bouts(app, place, room, () => app.screen?.folk);

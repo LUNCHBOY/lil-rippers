@@ -2,7 +2,7 @@
 // computer: every read checks its bounds and throws, and a bad packet is dropped whole by whoever called us.
 import { Writer, Reader, Bad } from '../../net/wire.js';
 export { Bad };
-export const PROTO = 6; // change this when anything here or in the room's messages changes meaning
+export const PROTO = 7; // change this when anything here or in the room's messages changes meaning
 export const KIND = { INPUT: 0x49, VIA: 0x56, WALK: 0x57, BOWL: 0x42 };
 export const RUN = 64; // most ticks in one packet
 const MASK = 63; // six buttons. The top bit says: the same again

@@ -14,15 +14,16 @@ const MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 export function relay(table, o = {}) {
   const L = {
     all: 200, // connections
-    each: 24, // from one address
-    new: 30, // that have not said yet who they are
+    each: 60, // from one address
+    shy: 24, // and of those that have not said yet who they are
+    new: 40, // the same, from everywhere
     air: 6e6, // bytes a second to everybody together: from here on fast messages are dropped, so that this home's line is not filled
     login: 5000, // ms to say who you are
     most: 32768 + 3, // bytes in one message
     full: 48e3, // bytes waiting for somebody slow: from here on fast messages are dropped
     burst: 2e6, // and here they are cut off
-    rate: { host: 900e3, guest: 200e3 }, // bytes a second
-    count: { host: 2500, guest: 400 }, // messages a second
+    rate: { host: 1500e3, guest: 200e3 }, // bytes a second
+    count: { host: 5000, guest: 800 }, // messages a second
     beat: 20000,
     ...o,
   };
@@ -70,6 +71,8 @@ export function relay(table, o = {}) {
     if (!r) return end(c, 1008);
     clearTimeout(c.late);
     Object.assign(c, { code: r.code, id: q.id, room: r, n: q.id === 'host' ? 0 : +q.id.slice(1) });
+    // a host who comes back to a full table says everything to everybody at once
+    if (!c.n) c.bytes = L.rate.host;
     const k = c.code + ' ' + c.id,
       was = seats.get(k);
     seats.set(k, c); // the same seat again, with its key: they lost their connection. The old one is dead
@@ -165,6 +168,7 @@ export function relay(table, o = {}) {
     if (q.headers.origin && from !== q.headers.host) return no('403 Forbidden');
     if ([...open].filter((c) => !c.id).length >= L.new) return no('503 Busy');
     if (open.size >= L.all || [...open].filter((c) => c.who === who).length >= L.each) return no('503 Busy');
+    if ([...open].filter((c) => !c.id && c.who === who).length >= L.shy) return no('503 Busy');
     const accept = createHash('sha1')
       .update(key + MAGIC)
       .digest('base64');
