@@ -25,6 +25,8 @@ import { NAMES } from '../arena/names.js';
 import { server, openRoom, joinRoom, joinServer } from './connect.js';
 import { putBout, EVERY } from './bout.js';
 import { OUT } from './where.js';
+import { HERE, invite } from './invite.js';
+import { scan, scanButton } from '../ui/scan.js';
 import { enter as befriend, goTo, wants } from './friends.js';
 import { townOf } from '../folk/town.js';
 import { wipe } from '../roam/wipe.js';
@@ -33,7 +35,6 @@ export { friends, onFriends, goTo, ask, asked, wants, watch } from './friends.js
 const FAIR = { fair: true };
 const KEEP = 'rip-room', // in this tab only: which room, and what proves that we are who we were
   ASKED = 'rip-asked', // in this tab only: the room of the link somebody came with, who has to make a Lil Ripper first
-  HERE = /^(localhost|127\.0\.0\.1|\[::1\])$/,
   btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button', onclick, ...o }, text),
   WHY = {
     server: 'No game server here.',
@@ -348,7 +349,7 @@ export default (app) => {
   let left = null; // { from, to }
   const fill = (node, ...first) => {
     const k = document.activeElement?.dataset?.k,
-      by = (n) => n && node.querySelector(`[data-k="${n}"]:not(:disabled)`);
+      by = (n) => n && node.querySelector(`[data-k="${n}"]:not(:disabled,[hidden])`);
     P.root.replaceChildren(node);
     const want = left && left.to === k ? left.from : k,
       e = by(want) || by(k) || first.map(by).find(Boolean);
@@ -366,6 +367,7 @@ export default (app) => {
   const top = (ripper, n, cls) => Object.assign(thumb(app.R, ripper, n), { className: cls });
   // ---- the door
   let busy = '',
+    came = false, // straight here by a friend's link, without typing anything
     why = '',
     typed = '',
     letters = location.protocol === 'https:' ? 5 : 4; // in a code of this server: more where strangers can reach it. It says so itself in a moment
@@ -454,6 +456,12 @@ export default (app) => {
       why = e.why || 'lost';
       keep(null);
       if (dead) return;
+      if (came && why === 'code') {
+        // by a link or a QR code, and that room is over: they never saw this page, so it is no place to leave them
+        address('');
+        return app.go('title', { said: 'That room is closed by now. Ask your friend for a new code, or just play.' });
+      }
+      came = false;
       play('deny');
       door();
     }
@@ -571,6 +579,7 @@ export default (app) => {
       el('span.code', { role: 'img', 'aria-label': 'Room code ' + room.code },
         [...(room.code || '')].map(c => el('i.on', {}, c))),
       btn('.nlink', 'Copy link', link, { data: { k: 'link' }, disabled: !room.code }));
+    const picture = room.shared || !room.code ? null : scanButton(large);
     const enter = () => {
       const out = here.find(p => p.id !== room.id && OUT.has(room.where(p.id)?.do));
       if (!out || !goTo(out.id)) walk();
@@ -585,11 +594,13 @@ export default (app) => {
       !room.shared && room.hosting && el('div.nswitch', {}, 'Switch to',
         ['cup', 'duel'].map(mode => btn('.txt', mode === 'cup' ? 'Tournament' : 'Duel',
           () => room.choose({ mode }), { disabled: room.playing, data: { k: 'c' + mode } }))));
+    if (picture) panel.querySelector('.ninvite').append(picture);
     fill(el('section.nroom.at-door.at-world', {}, back(ground(who(me.person)), ''),
       el('div.nbox', {},
         el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')), el('i.nsheet'),
         el('div.nparty', {}, el('h3', {}, 'Players  ' + here.length + ' / 8'), el('ul', {}, people)), panel)),
       'walk', 'link');
+    paint(picture);
     if (said) later();
   }
   function draw() {
@@ -598,6 +609,7 @@ export default (app) => {
     const { room } = on,
       d = room.doc,
       said = performance.now() - on.saidAt < 4000 ? on.said : '';
+    if (scanned && scanned.code !== room.code) scanned.shut(); // the room has a new code: the old one leads nowhere
     if (!room.who(room.id)) return;
     if (d.mode === 'world') return world(room, said);
     if (d.mode === 'cup' && d.cup && room.cup) return cup(said);
@@ -652,12 +664,14 @@ export default (app) => {
     const g = NAMES[room.arena],
       land = [copy(bowl(app.R, room.arena, 320)), el('b', {}, g.name), el('small', {}, g.line)],
       pick = room.hosting && duel && !room.playing;
+    const picture = room.code ? scanButton(large) : null;
     const box = el(
       'div.nbox',
       {},
       duel ? el('div.nvs', { html: shout('VS') }) : el('div.ntrophy', {}, from(trophy(d.cupId))),
       pick ? btn('.nland', land, grounds, { data: { k: 'land' }, 'aria-label': `Battle on ${g.name}. Change it` }) : el('div.nland', {}, land), // prettier-ignore
       el('div.ncode', {}, el('span.code', { role: 'img', 'aria-label': `Code ${room.code}` }, [...(room.code || '')].map((c) => el('i.on', {}, c))), el('p.naddr'), btn('.nlink', 'Copy link', link, { hidden: true, data: { k: 'link' } })), // prettier-ignore
+      picture,
       said ? el('p.nsaid.slab', { role: 'status' }, said) : null,
       el('ul.nline', {}, row.map(tile), free),
       el('div.nset', {}, how),
@@ -672,6 +686,9 @@ export default (app) => {
     );
     stops.push(faces(app, [...new Set(row.map((p) => who(p.person)))], (p, pic) => (spots.get(p.id) || []).forEach((e) => e.replaceChildren(copy(pic))))); // prettier-ignore
     pings();
+    // somebody stands on the right: the picture goes small beside the code, or it would lie on their face
+    if (picture && two[1]) box.querySelector('.ncode').append(picture);
+    paint(picture);
     server().then((s) => {
       const e = box.querySelector('.nlink');
       if (s?.lan?.length) box.querySelector('.naddr').textContent = s.lan[0].replace('http://', '');
@@ -685,9 +702,7 @@ export default (app) => {
   async function link() {
     const s = await server(),
       { room } = on,
-      here = HERE.test(location.hostname),
-      at = s?.at || (here && s?.lan?.[0]) || location.origin,
-      url = `${at}/?room=${room.code}`;
+      url = invite(room.code, s) || `${location.origin}/?room=${room.code}`;
     if (!room.code) return play('deny');
     play('pick');
     try {
@@ -701,6 +716,33 @@ export default (app) => {
       shut = sheet(n, i);
     i.onfocus = i.onclick = () => i.select();
     i.select();
+  }
+  /** the same link as a QR code beside the code. When only this computer could open it, there is none */
+  function paint(b) {
+    if (!b) return;
+    server().then((s) => {
+      const url = b.isConnected && on && invite(on.room.code, s);
+      if (!url) return;
+      b.show(url);
+      // the page was drawn again while it had the focus, and it was not there yet for fill() to give it back
+      if (left?.from === 'scan' && document.activeElement?.dataset?.k === left.to) (left = null), focus(b);
+    });
+  }
+  let scanned = null; // the large one is open: { code, shut }
+  function large(url) {
+    const code = on.room.code,
+      node = scan(url, { code, back: () => scanned.shut() }),
+      k = document.activeElement?.dataset?.k;
+    play('pick');
+    scanned = {
+      code,
+      shut() {
+        scanned = null;
+        P.close();
+        if (P.node === P.root && !P.root.contains(document.activeElement)) focus(P.root.querySelector(`[data-k="${k}"]:not(:disabled)`));
+      },
+    };
+    P.open(node, { back: scanned.shut });
   }
   const toBox = () => {
     play('pick');
@@ -931,6 +973,7 @@ export default (app) => {
       }
       const was = kept(),
         code = typeof o.code === 'string' && /^[a-z]{4,5}$/i.test(o.code) ? o.code.toUpperCase() : why ? '' : asked();
+      came = !!code && !o.shared;
       server().then((s) => {
         if (dead || !(s?.letters > 0) || s.letters === letters) return;
         letters = Math.min(5, s.letters);
