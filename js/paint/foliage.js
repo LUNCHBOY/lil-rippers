@@ -110,6 +110,7 @@ class Bed {
     this.P = [];
     this.N = [];
     this.C = [];
+    this.plain = { P: [], N: [], C: [] }; // the same boughs with fewer corners
   }
   /** face: which way the dab's flat side looks. up: where its tip points. open 0..1: 0 deep inside */
   dab(p, size, face, up, n, r, c, open, cell, blade = 0) {
@@ -129,8 +130,13 @@ class Bed {
   /** a solid lump, a little uneven. mid: the heart of the whole plant. Its light follows the plant more than the lump.
    * others: the lumps it is stuck into. What lies inside one of those is never seen and is left out, about a third of a bush */
   lump(c, rad, color, r, mid = c, far = false, others = []) {
-    const p = icoPos(far || Math.max(...rad) < 0.34 ? 1 : 2),
-      s = r() * 9,
+    const s = r() * 9,
+      fine = !far && Math.max(...rad) >= 0.34;
+    this.skin(this, fine ? 2 : 1, s, c, rad, color, mid, others);
+    this.skin(this.plain, 1, s, c, rad, color, mid, others); // the same for when it is far away
+  }
+  skin(to, detail, s, c, rad, color, mid, others) {
+    const p = icoPos(detail),
       near = others.filter(([e]) => e !== c);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
@@ -138,10 +144,10 @@ class Bed {
         z = p.getZ(i),
         k = 1 + 0.07 * Math.sin(x * 3.1 + s) * Math.cos(z * 2.7 - s) + 0.05 * Math.sin(y * 4 + s),
         q = [c[0] + x * rad[0] * k, c[1] + y * rad[1] * k, c[2] + z * rad[2] * k];
-      this.P.push(...q);
-      this.N.push(...lean([x / rad[0], y / rad[1], z / rad[2]], q, mid));
-      this.C.push(...color, 0.5 + 0.5 * y);
-      if (i % 3 === 2 && near.some((l) => inside(l, [this.P.slice(-9, -6), this.P.slice(-6, -3), this.P.slice(-3)]))) (this.P.length -= 9), (this.N.length -= 9), (this.C.length -= 12); // prettier-ignore
+      to.P.push(...q);
+      to.N.push(...lean([x / rad[0], y / rad[1], z / rad[2]], q, mid));
+      to.C.push(...color, 0.5 + 0.5 * y);
+      if (i % 3 === 2 && near.some((l) => inside(l, [to.P.slice(-9, -6), to.P.slice(-6, -3), to.P.slice(-3)]))) (to.P.length -= 9), (to.N.length -= 9), (to.C.length -= 12); // prettier-ignore
     }
   }
   /** a tapering limb */
@@ -169,9 +175,7 @@ class Bed {
       ]) {
         // prettier-ignore
         const [p, q] = at(e, r, k);
-        this.P.push(...p);
-        this.N.push(...q);
-        this.C.push(...color, 0.6);
+        for (const to of [this, this.plain]) to.P.push(...p), to.N.push(...q), to.C.push(...color, 0.6);
       }
   }
 }
@@ -384,9 +388,10 @@ export function plant(list, o = {}) {
     if (!beds.has(k)) beds.set(k, new Bed());
     GROW[q.kind || 'bush'](beds.get(k), q, dice((q.seed ?? i) * 131 + 17));
   });
-  return grown(beds);
+  return grown(beds, o.one);
 }
-function grown(beds) {
+const FINE = 40;
+function grown(beds, one) {
   const g = new THREE.Group(),
     [leaf, solid] = materials();
   for (const b of beds.values()) {
@@ -415,10 +420,18 @@ function grown(beds) {
     if (b.P.length) {
       const q = new THREE.BufferGeometry(),
         a = (n, v, s) => q.setAttribute(n, new THREE.BufferAttribute(new Float32Array(v), s));
-      a('position', b.P, 3);
-      a('normal', b.N, 3);
-      a('color', b.C, 4);
+      // both ways of drawing them lie in one geometry, first the fine one. From FINE metres on the plain one is drawn: there its corners are under a pixel
+      const n = b.P.length / 3,
+        less = !one && b.plain.P.length / 3 < n;
+      a('position', less ? b.P.concat(b.plain.P) : b.P, 3);
+      a('normal', less ? b.N.concat(b.plain.N) : b.N, 3);
+      a('color', less ? b.C.concat(b.plain.C) : b.C, 4);
       const m = new THREE.Mesh(q, solid);
+      if (less) {
+        const box = new THREE.Box3().setFromBufferAttribute(q.attributes.position);
+        q.setDrawRange(0, n);
+        m.onBeforeRender = (_, s, cam) => (box.distanceToPoint(X.setFromMatrixPosition(cam.matrixWorld)) > FINE ? q.setDrawRange(n, b.plain.P.length / 3) : q.setDrawRange(0, n)); // prettier-ignore
+      }
       m.castShadow = m.receiveShadow = true;
       m.name = 'boughs';
       g.add(m);

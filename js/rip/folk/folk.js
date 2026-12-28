@@ -75,6 +75,7 @@ export default class Folk {
     this.day = kept.days[place.name + this.me + (town.key || '')] ||= new Day({ seed: SEED, people: who.map((p) => p.id), seats: place.seats, stands: [...(place.stands?.length ? place.stands : SPARE), ...(town.stands || [])], paths: place.paths, bowl: at, habits: town, clear: town.tight && app.phys?.ray ? way(app.phys) : null }); // prettier-ignore
     this.root = new THREE.Group();
     this.root.name = 'folk';
+    this.root.matrixAutoUpdate = false; // it stays where it is. Otherwise three.js takes it as moved for every picture, and all who are hidden with it
     app.scene.add(this.root);
     this.people = [];
     this.by = {};

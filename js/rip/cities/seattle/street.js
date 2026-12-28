@@ -67,7 +67,7 @@ function house(o, [, w, n, c, trim, k], seed) {
   holes.forEach((h, i) => {
     const lit = r() < 0.2;
     if (k.win === 'bay' && i % m === (m >> 1)) return;
-    windowIn(o, h, { stone: trim, t: 0.13, d: 0.07, key: rise ? 1 : 0, depth: 0.2, nx: 2, ny: 2, c: trim, dark: i % 3 ? '#3f5878' : '#4a6a86', sky: '#8fb9cf', glow: lit ? '#ffcf78' : null, curtain: r() < 0.4 ? ['#f0d9c0', '#c98a6a', '#8fb0a8'][i % 3] : null }); // prettier-ignore
+    windowIn(o, h, { apart: 3, stone: trim, t: 0.13, d: 0.07, key: rise ? 1 : 0, depth: 0.2, nx: 2, ny: 2, c: trim, dark: i % 3 ? '#3f5878' : '#4a6a86', sky: '#8fb9cf', glow: lit ? '#ffcf78' : null, curtain: r() < 0.4 ? ['#f0d9c0', '#c98a6a', '#8fb0a8'][i % 3] : null }); // prettier-ignore
     // a box of flowers here and there
     if (r() < 0.22) {
       beam(o, [h[0], h[1] - 0.24, 0.06], [h[2], h[1] - 0.02, 0.32], '#8a4f3f');
@@ -87,7 +87,7 @@ function house(o, [, w, n, c, trim, k], seed) {
         beam(q, [-L / 2, y0, -0.05], [L / 2, y1, 0], trim);
         for (let j = 0; j < n; j++) {
           const y = 4.8 + j * 3.15;
-          glass(q, [-L / 2 + 0.1, y, L / 2 - 0.1, y + 1.85], 0.012, { nx: i === 1 ? 2 : 1, ny: 2, c: k.cols[0], dark: '#3f5878', sky: '#8fb9cf', glow: j === n - 1 ? '#ffcf78' : null }); // prettier-ignore
+          glass(q, [-L / 2 + 0.1, y, L / 2 - 0.1, y + 1.85], 0.012, { apart: 3, nx: i === 1 ? 2 : 1, ny: 2, c: k.cols[0], dark: '#3f5878', sky: '#8fb9cf', glow: j === n - 1 ? '#ffcf78' : null }); // prettier-ignore
           beam(q, [-L / 2, y - 0.3, 0], [L / 2, y - 0.12, 0.05], k.cols[0]);
         }
       });

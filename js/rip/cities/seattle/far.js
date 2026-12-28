@@ -12,22 +12,23 @@ const on = (r) => {
   const R = r > 880 ? 880 + (r - 880) * 0.11 : r,
     k = R / r;
   const q = (a, y, near = 0) => [sin(a * D) * (R - near), SEA + y * k + 16 * (1 - k), -cos(a * D) * (R - near)];
-  q.ring = r;
+  q.ring = R;
   return q;
 };
-/** what already stands on each circle: a shape that covers part of another one stands a step nearer, or the two would flicker */
+/** what already stands out there: a shape that covers part of another one stands a step nearer than that one, or the two would flicker. The further off,
+ * the wider the step: the graphics card tells two depths apart from r * r / 1.7 million metres on, which is 0.33 m at 750 m */
 const stood = new WeakMap(),
-  STEP = 0.22;
+  step = (r) => 0.05 + (2.3 * r * r) / 1.7e6;
 const before = (out, q, pts) => {
   if (!q.ring) return 0;
-  const rings = stood.get(out.root || out) || stood.set(out.root || out, new Map()).get(out.root || out),
-    list = rings.get(q.ring) || rings.set(q.ring, []).get(q.ring),
-    A = pts.map((p) => p[0]),
-    Y = pts.map((p) => p[1]),
-    b = [min(...A), max(...A), min(...Y), max(...Y), 0];
-  for (const o of list) if (o[0] < b[1] && o[1] > b[0] && o[2] < b[3] && o[3] > b[2] && o[4] >= b[4]) b[4] = o[4] + 1;
+  const list = stood.get(out.root || out) || stood.set(out.root || out, []).get(out.root || out),
+    at = q.to ? pts.map(q.to) : pts,
+    A = at.map((p) => p[0]),
+    Y = at.map((p) => p[1]),
+    b = [min(...A), max(...A), min(...Y), max(...Y), q.ring, q.ring];
+  for (const o of list) if (o[5] >= q.ring && o[0] < b[1] && o[1] > b[0] && o[2] < b[3] && o[3] > b[2]) b[4] = min(b[4], o[4] - step(q.ring));
   list.push(b);
-  return b[4] * STEP;
+  return q.ring - b[4];
 };
 /** 0 at both ends of the forest behind us, where the open water begins, 1 further in */
 const ends = (a, w = 16) => max(0, min(1, (a - 73) / w, (289 - a) / w));
@@ -463,8 +464,11 @@ function cranes(out) {
 /** the other side of the sound: long dark green islands, the mountains of the peninsula far behind them */
 export function islands(out) {
   const west = (r) => {
-    const q = on(r);
-    return (a, y) => q(180 + a, y * 3.3);
+    const q = on(r),
+      w = (a, y, near) => q(180 + a, y * 3.3, near);
+    w.ring = q.ring;
+    w.to = ([a, y]) => [180 + a, y * 3.3];
+    return w;
   };
   // The Olympic range appears over Bainbridge Island, due west. Break
   // the long ridge into blue planes and irregular snowfields.
@@ -566,16 +570,17 @@ export function mist(out) {
         q = (u, y, k = 0) => { const t = a * D + u / R; return [sin(t) * (R - k), y, -cos(t) * (R - k)]; }, // prettier-ignore
         h = r.in(26, 40),
         b = w * r.in(0.6, 1.25),
-        y0 = 3;
+        y0 = 3,
+        z = (i % 3) * 0.55; // neighbours reach into each other: never two of them equally far away
       // the sun comes through on the right: fewer and lower there
       const low = (abs(a - 116) < 9 ? 0.45 : 1) * (0.4 + 0.6 * ends(a, 14));
-      out.poly([q(-b, y0), q(b, y0), q(b * 0.3, h * low), q(-b * 0.3, h * low)], { ...GL(c), two: 1 });
+      out.poly([q(-b, y0, z), q(b, y0, z), q(b * 0.3, h * low, z), q(-b * 0.3, h * low, z)], { ...GL(c), two: 1 });
       const m = 9;
       for (let k = 0; k < m; k++) {
         const y = (0.24 + (0.72 * k) / m) * h * low,
           l = (1 - (k / m) * 0.75) * r.in(4.2, 6.4) * (R / 80),
           s = k % 2 ? 1 : -1,
-          e = 0.3 + (k % 3) * 0.12;
+          e = z + 0.08 + k * 0.05;
         out.poly([q(0, y + 2.6, e), q(s * l * 0.55, y + 0.6, e), q(s * l, y - 1.4, e), q(s * l * 0.62, y - 0.9, e), q(s * l * 0.3, y - 1.6, e), q(0, y - 0.2, e)], { ...GL(k % 3 ? c2 : c), two: 1 }); // prettier-ignore
       }
     }

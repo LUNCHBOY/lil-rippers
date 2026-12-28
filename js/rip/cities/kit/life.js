@@ -21,6 +21,8 @@ import { DOG, birdShape } from './pets.js';
 import { shine } from './shine.js';
 import { HUE } from './draw.js';
 import { Secrets, CALLS } from '../../roam/secrets/kit.js';
+import { calm } from '../../lean.js';
+import { herd } from './herd.js';
 const { sin, cos, atan2, hypot, max, min, exp, abs, PI, random } = Math,
   damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
@@ -55,6 +57,10 @@ export class Life {
     const S = (this.secrets = new Secrets({ app, name: city.id, group: this.group, touch: this.touches, model: (draw) => map.model({ kind: 'c.piece', draw }), play: (...a) => this.play(...a) })); // prettier-ignore
     for (const k of CALLS) this[k] = S[k].bind(S);
     city.life?.(this);
+    // equals are drawn together, and only what moves is worked out again
+    const H = herd(this.group);
+    this.done.push(H.drop);
+    calm(this.group, H.gather);
   }
   put(draw, at = [0, 0, 0], yaw = 0, o = {}) {
     const g = this.map.model({ kind: 'c.piece', draw, ...o });

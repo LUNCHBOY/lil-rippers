@@ -40,6 +40,7 @@ import '../kit/layer.js';
 import '../kit/life.js';
 import '../kit/pets.js';
 import '../kit/plan.js';
+import '../kit/herd.js';
 import '../kit/shine.js';
 import '../kit/signs.js';
 import '../kit/sound.js';
