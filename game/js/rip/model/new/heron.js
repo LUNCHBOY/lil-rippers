@@ -5,16 +5,22 @@ import { S } from '../colours.js';
 import { BOX } from '../face.js';
 import { inkEyes, brows, BROWS, blush, bone, cloth } from '../ink.js';
 import { feather, bill } from './colibri.js';
-const { sin, cos, PI, max, min, abs } = Math;
+const { sin, cos, PI, max, min, abs, atan2 } = Math;
 const top = egg(0, 0.66, 0.0, 0.82, 0.68, 0.74),
   skull = () => melt(0.3, top, rod([0, 0.3, -0.14], [0, -0.34, -0.3], 0.27, 0.2), rod([0, -0.34, -0.3], [0, -1.05, -0.12], 0.2, 0.29));
 /** the cap of ink: a point between the brows, and from there back to where the plume begins */
-const CAP = (x, y, z) => y - (1.0 + 0.62 * min(0.3, abs(x)) - 0.5 * max(0, abs(x) - 0.42) - 0.75 * max(0, 0.16 - z));
+const soft = (p, q, k) => min(p, q) - (max(0, k - abs(p - q)) ** 2 / k) * 0.25,
+  CAP = (x, y, z) => {
+    const over = y - (1.0 + 0.62 * min(0.3, abs(x)) - 0.5 * max(0, abs(x) - 0.42) - 0.75 * max(0, 0.16 - z)),
+      // behind the eye it comes down as far as the lower lid, and from there it runs back to the plume: the white has a dark neighbour there
+      behind = soft((atan2(abs(x), z) - 0.67 - 0.55 * max(0, y - 0.6)) * 0.7, y - 0.5, 0.14);
+    return -soft(-over, -behind, 0.16);
+  };
 const HINGE = [0, 0.4, 0.64],
   /** the spear: straight, long, and polite: it points past you */
   spear = (low) => ({
     at: (t) => [0, 0.41 + 0.05 * (1 - t) ** 5 - 0.1 * t, 0.64 + (low ? 1.42 : 1.5) * t],
-    wide: (t) => (low ? 0.14 : 0.19) * (1 - t) ** 0.85 + 0.008,
+    wide: (t) => (low ? 0.14 : 0.165) * (1 - t) ** 0.85 + 0.008,
     high: (t) => (low ? 0.1 : 0.2) * (1 - t) ** 0.8 + 0.008,
     low,
     top: low ? S.x2 : S.gold,
@@ -37,7 +43,7 @@ const rope = (s, r, y, e, n, sides, z = -0.14) => {
 };
 export const HERON = {
   head: {
-    pupil: [0.42, 0.62, 1.9, 2],
+    pupil: [0.4, 0.62, 2.7, 3],
     rest: [0.05, -0.12],
     skull,
     draw(s, h, bare = false, open = false) {
@@ -51,7 +57,14 @@ export const HERON = {
       if (!bare && !open) bill(s, 6, spear(true));
       blush(s, f, [0.72, 0.3, 0.46], [0.2, 0.12], { snout: true, spin: 0.1, from: [0, 0.1, 0], on: S.pale });
       brows(s, f, [0.36, 1.03, 0.62], [0.17, 0.075], -0.24, S.fur, { rings: 2, out: BROWS.thin });
-      inkEyes(s, f, [0.37, 0.71, 0.8], [0.33, 0.32], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
+      const n = s.f.length,
+        home = s.now.back();
+      inkEyes(s, f, [0.43, 0.72, 0.8], [0.365, 0.35], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
+      // what lies on the ink runs out into ink, not into the pale of the face: that left light specks at the end of the lashes
+      for (const t of s.f.slice(n)) {
+        const [a, b, c] = t.slice(0, 3).map((q) => home.at(q));
+        if (CAP(...a.map((v, i) => (v + b[i] + c[i]) / 3)) > 0) t[3] = S.mark;
+      }
       rope(s, bare ? 0.42 : 0.5, bare ? -0.72 : -0.42, e, bare ? 30 : 24, bare ? 8 : 6);
       if (bare) return;
       // its shoulders, drawn up: it is early
@@ -63,6 +76,8 @@ export const HERON = {
     },
   },
   seat: [0.053, 0.128, 0.24],
+  // high on a small round skull: the brim stays above the brows and the plume comes out behind it
+  hat: [0, 1.28, 0, 0.74, 0.14, 0],
   coat: ['#86a9d8', '#f6f3ea', '#263266', '#ff6f7d', '#ffffff', '#2a1838', '#ffa62b', '#ff6a2c', '#5fdcc0'],
   body: {
     size: 0.065,

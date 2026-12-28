@@ -1,6 +1,6 @@
 // The pelican, drawn again in the people's style. It carries everything: your lunch, its own lunch, the things you forgot on the beach. A bald
 // dome, a mullet combed by the sea, brows that have seen every harbour, dungarees, and under its bill a bag. Big shape: the bag.
-import { T, melt, egg, both, rod, poly } from '../geo.js';
+import { Soup, T, melt, egg, both, rod, poly, unit } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
 import { inkEyes, brows, blush, bone, cloth } from '../ink.js';
@@ -28,6 +28,22 @@ const sack = melt(0.2, egg(0, -0.52, 1.02, 0.6, 0.46, 0.74), egg(0, -0.3, 1.16, 
   deep = (z) => edge(z) - 0.11 * max(0, 1.6 - z),
   bag = () => both(0.02, sack, (x, y, z) => (y - deep(z)) * 0.92),
   inside = (x, y, z) => min(y - deep(z) + 0.05, -0.11 - sack(x, y, z));
+/** the bag as it is drawn. Its top is flat, and the paint puts a slab of light on whatever the sun reaches and the eye only grazes: from in front
+ *  that was all of the top at once, a pale strip. So towards the inside the top is lit as if it looked forward, like the front of the bag */
+const drawBag = (s, h) => {
+  const skin = new Soup(),
+    e = 0.01;
+  skin.net(bag(), [-0.75, -1.05, 0.2, 0.75, 0.25, 2.05], h, S.x2, [S.pupil, inside]);
+  s.g++;
+  for (const [a, b, c, slot, flag, uv] of skin.f) {
+    const look = [a, b, c].map(([x, y, z]) => {
+      const k = max(0, min(1, -sack(x, y, z) / 0.13)),
+        out = unit([sack(x + e, y, z) - sack(x - e, y, z), sack(x, y + e, z) - sack(x, y - e, z), sack(x, y, z + e) - sack(x, y, z - e)]);
+      return unit([out[0] * (1 - k), out[1] * (1 - k) + k * 0.3, out[2] * (1 - k) + k]);
+    });
+    s.tri(a, b, c, slot, flag, uv, look);
+  }
+};
 const FISH = poly([[-0.17, -0.2], [-0.08, 0.2, 0.1], [-0.46, 0.5, 0.1], [-0.5, 0.78], [-0.14, 0.68, 0.1], [0, 0.46], [0.14, 0.68, 0.1], [0.5, 0.78], [0.46, 0.5, 0.1], [0.08, 0.2, 0.1], [0.17, -0.2]], 0.5); // prettier-ignore
 /** lunch, still looking out */
 const lunch = (s, e, bare) => {
@@ -41,7 +57,7 @@ const face = (x, y, z) => min(2.2 * (z + 0.12 + 0.34 * (y - 0.4)), y + 0.42 + 0.
 export const PELICAN = {
   head: {
     pupil: [0.4, 0.66, 2.7, 3],
-    rest: [0.08, -0.1],
+    rest: [0, -0.06],
     skull,
     bag,
     draw(s, h, bare = false, open = false) {
@@ -56,7 +72,7 @@ export const PELICAN = {
       });
       bill(s, bare ? 12 : 9, LID);
       lunch(s, e, bare);
-      if (!bare && !open) s.net(bag(), [-0.75, -1.05, 0.2, 0.75, 0.25, 2.05], h * 0.95, S.x2, [S.pupil, inside]);
+      if (!bare && !open) drawBag(s, h * 0.95);
       blush(s, f, [0.62, 0.12, 0.6], [0.16, 0.085], { snout: true, spin: 0.1, on: S.pale });
       brows(s, f, [0.35, 0.96, 0.56], [0.17, 0.085], -0.44, S.mark, { rings: 2, out: BROOM });
       inkEyes(s, f, [0.335, 0.565, 0.72], [0.28, 0.325], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
@@ -117,7 +133,7 @@ export const PELICAN = {
     mouthAt: HINGE,
     mouth(s, h) {
       s.push(T().move(...HINGE.map((v) => -v)));
-      s.net(bag(), [-0.75, -1.05, 0.2, 0.75, 0.25, 2.05], h * (h > 0.1 ? 1.15 : 1.05), S.x2, [S.pupil, inside]);
+      drawBag(s, h * (h > 0.1 ? 1.15 : 1.05));
       // a tongue, small for such a room
       s.push(T().move(0, -0.2, 0.86).turn('x', 0.12));
       s.ball(0.2, 0.07, 0.34, S.pink, 12, 6);
