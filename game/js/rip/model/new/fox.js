@@ -44,7 +44,7 @@ const light = (s, at, k) => {
 export const FOX = {
   head: {
     pupil: [0.43, 0.76, 1.9, 2],
-    rest: [0.03, -0.26],
+    rest: [0, -0.08],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -62,8 +62,8 @@ export const FOX = {
       s.ball(0.115, 0.085, 0.085, S.pupil, 12, 7);
       s.pop();
       blush(s, f, [0.72, -0.12, 0.5], [0.2, 0.1], { snout: true, spin: 0.2, on: S.pale });
-      // one long line, all the way along the snout, and up on the side where the joke is
-      stroke(s, f, [[-0.42, -0.24], [-0.3, -0.36], [-0.14, -0.4], [0, -0.41], [0.15, -0.4], [0.34, -0.33], [0.49, -0.17], [0.54, -0.04]], 0.04, S.mark); // prettier-ignore
+      // one long line, all the way along the snout, and up on both sides: it is glad you came
+      stroke(s, f, [[-0.47, -0.15], [-0.42, -0.25], [-0.32, -0.34], [-0.16, -0.4], [0, -0.41], [0.16, -0.4], [0.32, -0.34], [0.42, -0.25], [0.47, -0.15]], 0.04, S.mark); // prettier-ignore
       brows(s, f, [0.36, 0.66, 0.7], [0.21, 0.09], -0.24, S.mark, { out: ARCH, rings: 2 });
       inkEyes(s, f, [0.37, 0.14, 0.82], [0.225, 0.3], { spin: 0.02, n: bare ? 28 : 22 });
       if (bare) return;

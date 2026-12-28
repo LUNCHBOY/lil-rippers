@@ -11,7 +11,7 @@ const { sin, cos, abs, min, max, PI, hypot } = Math;
 const skull = () => melt(0.24, egg(0, 0.18, -0.08, 0.94, 0.72, 0.74), twin(egg(0.46, -0.24, -0.02, 0.56, 0.46, 0.54)), rod([0, 0, 0.4], [0, -0.16, 0.8], 0.42, 0.38)), // prettier-ignore
   /** a muzzle like a loaf, with lips that hang */
   chops = () => melt(0.1, twin(rod([0.2, -0.16, 0.96], [0.36, -0.42, 0.84], 0.27, 0.25)), egg(0, -0.1, 1.0, 0.3, 0.2, 0.26), egg(0, -0.52, 0.76, 0.28, 0.16, 0.28)); // prettier-ignore
-/** soft, short, high at the nose: it worries about everybody */
+/** soft, short and high: it is glad about everybody */
 const SOFT = curve([[-1, 0.1], [-0.7, 0.95], [0.1, 0.9], [0.9, 0.0], [0.95, -0.7], [0.2, -0.45], [-0.6, -0.6]], 3);
 /** locks round a coat, tips down */
 const locks = (s, n, y, [rx, rz], out, L, r, c, a0 = 0, fine = true) => {
@@ -24,8 +24,8 @@ const locks = (s, n, y, [rx, rz], out, L, r, c, a0 = 0, fine = true) => {
 };
 export const KANGAL = {
   head: {
-    pupil: [0.45, 0.7, 1.8, 3],
-    rest: [0.08, -0.3],
+    pupil: [0.49, 0.72, 1.9, 3],
+    rest: [0, -0.08],
     skull,
     chops,
     draw(s, h, bare = false) {
@@ -46,20 +46,20 @@ export const KANGAL = {
       stroke(s, g, [[-0.42, -0.3], [-0.32, -0.42], [-0.16, -0.42], [0, -0.28], [0.16, -0.42], [0.32, -0.42], [0.42, -0.3]], 0.032, S.pale); // prettier-ignore
       // warm work, guarding
       s.shut(() => s.tube(smooth([[e * 0.14, -0.4, 1.0], [e * 0.16, -0.46, 1.2], [e * 0.18, -0.62, 1.27], [e * 0.2, -0.84, 1.22]], 2), (t) => (t > 0.95 ? 0.09 : 0.14), S.x2, 8, { flat: 0.32 })); // prettier-ignore
-      brows(s, f, [0.42, 0.72, 0.64], [0.16, 0.085], -0.4, S.mark, { out: SOFT, rings: 2 });
-      inkEyes(s, f, [0.43, 0.27, 0.8], [0.205, 0.255], { n: bare ? 26 : 22 });
+      brows(s, f, [0.52, 0.75, 0.64], [0.17, 0.08], -0.22, S.mark, { out: SOFT, rings: 2 });
+      inkEyes(s, f, [0.45, 0.31, 0.8], [0.255, 0.3], { n: bare ? 26 : 22 });
       // somebody at the wheel has said well done
       hand(s, f, [e * 0.03, 0.88, 0.55], e * 0.2, 0.85);
       if (bare) return;
       ruff(s, -0.62, 0.86, 1);
       // the tail, rolled up as it should be
       s.push(T().scale(-e, 1, 1));
-      s.tube(smooth([[0.3, -0.4, -0.72], [0.86, -0.16, -0.98], [1.34, 0.36, -0.9], [1.4, 1.0, -0.74], [1.04, 1.32, -0.6], [0.7, 1.06, -0.52], [0.84, 0.74, -0.5]], 3), (t) => 0.13 + 0.17 * sin(PI * min(1, t * 0.95 + 0.05)), (i, j) => (i + (j % 2) > 14 ? S.mark : S.pale), 8); // prettier-ignore
+      s.tube(smooth([[0.3, -0.4, -0.72], [1.0, -0.2, -0.98], [1.66, 0.26, -0.92], [1.91, 0.9, -0.8], [1.72, 1.36, -0.7], [1.38, 1.26, -0.64], [1.4, 0.94, -0.62]], 3), (t) => 0.13 + 0.17 * sin(PI * min(1, t * 0.95 + 0.05)), (i, j) => (i + (j % 2) > 14 ? S.mark : S.pale), 8); // prettier-ignore
       s.pop();
     },
   },
   seat: [0.055, 0.13, 0.36],
-  coat: ['#f0cf94', '#fff1d6', '#5b3c4d', '#ff6f7d', '#ffffff', '#2a1838', '#d0573a', '#ff6f86', '#6b4a58'],
+  coat: ['#f0cf94', '#fff1d6', '#5b3c4d', '#ff6f7d', '#ffffff', '#2a1838', '#d0573a', '#ff6f86', '#20a59a'],
   factory: { a: '#666a8c', b: '#c65a34', c: '#20a59a' },
   body: {
     size: 0.088,
@@ -113,7 +113,9 @@ export const KANGAL = {
 /** the collar it has on at work: iron once, because of the wolves. Now it is cloth with big blunt buttons, because of the sheep, and a bell */
 function ruff(s, y, r, toy) {
   s.push(T().move(0, y, 0.04).turn('x', 0.12));
-  s.lathe([[r - 0.12, -0.16, S.cD], [r + 0.08, -0.16, S.cD], [r + 0.13, -0.06, S.c], [r + 0.12, 0.12, S.cL], [r + 0.04, 0.18, S.c], [r - 0.12, 0.18, S.c]], toy ? 18 : 22); // prettier-ignore
+  // in the toy its cloth is always green, or the ring swallows it and the buttons hang in the air
+  if (toy) s.lathe([[r - 0.12, -0.16, S.cD], [r + 0.08, -0.16, S.cD], [r + 0.15, -0.06, S.x3], [r + 0.14, 0.14, S.x3], [r + 0.02, 0.22, S.x3], [r - 0.14, 0.2, S.x3]], 20); // prettier-ignore
+  else s.lathe([[r - 0.12, -0.16, S.cD], [r + 0.08, -0.16, S.cD], [r + 0.13, -0.06, S.c], [r + 0.12, 0.12, S.cL], [r + 0.04, 0.18, S.c], [r - 0.12, 0.18, S.c]], 22); // prettier-ignore
   for (let i = -3; i <= 3; i++)
     if (i) {
       s.push(T().turn('y', i * 0.5).move(0, 0, r + 0.1).turn('x', PI / 2)); // prettier-ignore
