@@ -11,7 +11,7 @@ const skull = () => melt(0.26, egg(0, 0.1, -0.04, 0.84, 0.7, 0.72), twin(egg(0.3
 export const CAT = {
   head: {
     // lids a little low, on the outside only: it has seen everything, and it liked most of it
-    pupil: [0.5, 0.7, 1.15, 2],
+    pupil: [0.44, 0.69, 1.9, 2],
     rest: [0.07, -0.12],
     skull,
     draw(s, h, bare = false) {
@@ -48,7 +48,7 @@ export const CAT = {
   },
   seat: [0.054, 0.13, 0.4],
   hat: [0, 0.76, -0.08, 0.92, 0.1, 0],
-  coat: ['#f5803a', '#fff1d6', '#c23f33', '#ff6f7d', '#fff6e0', '#2a1838', '#ffd56b', '#f2552c'],
+  coat: ['#f5803a', '#fff1d6', '#c23f33', '#ff6f7d', '#ffffff', '#2a1838', '#ffd56b', '#f2552c'],
   factory: { a: '#3f4bd1', b: '#fff1d6', c: '#3f4bd1' },
   body: {
     size: 0.076,

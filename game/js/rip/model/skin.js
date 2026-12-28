@@ -34,13 +34,13 @@ vec3 rlPattern(vec3 a, vec3 b, vec3 c, vec2 p) {
   vec3 m = smoothstep(vec3(.36), vec3(.64), texture(uDrawn, vec2(.5 + .5 * p.x, .5 - .5 * p.y)).rgb) * uPattern;
   return mix(mix(mix(a, uPal[${S.aD}], m.b), b, m.r), c, m.g);
 }
-// An eye in ink, as the people have them (body/eyes.js): a tall solid dark oval right on the fur, a sliver of white on its outer side, a heavy
-// upper lid that ends in a flick. No ball, no sparkle. e.x goes outwards on both sides. uPupil: wide, high, how much white, 2 with a flick, 3 without, 4 without and white on both sides
+// An eye in ink, as the people have them (body/eyes.js): a tall solid dark oval right on the fur, white on both sides, more of it outside, a heavy
+// upper lid that ends in a flick. No ball, no sparkle. e.x goes outwards on both sides. uPupil: wide, high, how much white, 2 with a flick or 3 without
 vec3 rlInk(vec3 fur, vec2 e, float side) {
   vec3 white = uPal[${S.white}], dark = uPal[${S.pupil}];
   vec2 r = uPupil.xy, m = vec2(-.12, -.06), g = e - m - vec2(uEye2.x * side * .5, uEye2.y * .4);
-  float both = step(3.5, uPupil.w), off = r.x * mix(.3, .12, both) * uPupil.z, wide = r.x * (1. + both * .2 * uPupil.z); // the white: its middle, half its width
-  float flick = step(uPupil.w, 2.5), X = (e.x - m.x - both * off) / (wide * 1.12), xc = clamp(X, -.93, mix(.95, .74, flick));
+  float off = r.x * .12 * uPupil.z, wide = r.x * (1. + .2 * uPupil.z); // the white: its middle, half its width
+  float flick = step(uPupil.w, 2.5), X = (e.x - m.x - off) / (wide * 1.12), xc = clamp(X, -.93, mix(.95, .74, flick));
   float arch = m.y + r.y * 1.03 * sqrt(1. - xc * xc), lid = m.y + r.y * (1.06 - 2.1 * max(uEye.x, 0.)) + uEye.y * (e.x + .1);
   float edge = min(arch, lid) + max(0., X - .74) * r.x * .5 * flick, low = m.y - r.y * (1.1 - 1.15 * uEye.z) - .4 * e.x * e.x * uEye.z;
   vec3 c = mix(fur, white, rlA(length((e - m - vec2(off, -.01)) / vec2(wide * 1.02, r.y * .97)) - 1.));

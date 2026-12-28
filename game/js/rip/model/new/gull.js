@@ -80,7 +80,7 @@ const mask = (x, y, z) => {
 const TORN = poly([[-1, -0.1, 0.15], [-0.85, 0.75, 0.2], [-0.1, 0.95, 0.3], [1.15, 0.3], [0.4, 0.05, 0.08], [0.85, -0.75], [-0.1, -0.35, 0.3]]); // prettier-ignore
 export const GULL = {
   head: {
-    pupil: [0.47, 0.68, 1.9, 4],
+    pupil: [0.47, 0.68, 1.9, 3],
     rest: [0.02, -0.1],
     skull,
     draw(s, h, bare = false, open = false) {

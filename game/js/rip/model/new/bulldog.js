@@ -40,7 +40,7 @@ const tooth = (s, x, y, z, k = 1) => {
 };
 export const BULLDOG = {
   head: {
-    pupil: [0.55, 0.72, 1.25, 3],
+    pupil: [0.47, 0.7, 1.9, 3],
     rest: [0.03, -0.1],
     skull,
     draw(s, h, bare = false) {
@@ -82,7 +82,7 @@ export const BULLDOG = {
   },
   seat: [0.054, 0.13, 0.4],
   hat: [0, 0.8, -0.08, 0.95, 0.08, 0],
-  coat: ['#f0bd86', '#fff1d6', '#b5623c', '#ff6f7d', '#fff6e0', '#2a1838', '#6b1c33', '#8a4034', '#d99258'],
+  coat: ['#f0bd86', '#fff1d6', '#b5623c', '#ff6f7d', '#ffffff', '#2a1838', '#6b1c33', '#8a4034', '#d99258'],
   body: {
     size: 0.086,
     head: [0, 2.56, 0.18],

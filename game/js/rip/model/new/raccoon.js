@@ -40,7 +40,7 @@ function donut(s, R, r, n) {
 const trunk = () => melt(0.22, egg(0, 1.2, -0.01, 0.42, 0.4, 0.36), egg(0, 1.66, 0.02, 0.33, 0.42, 0.29));
 export const RACCOON = {
   head: {
-    pupil: [0.56, 0.76, 1.1, 3],
+    pupil: [0.47, 0.74, 1.8, 3],
     rest: [0.09, -0.06],
     skull,
     chops,
@@ -84,7 +84,7 @@ export const RACCOON = {
   },
   seat: [0.053, 0.13, 0.4],
   hat: [0, 0.76, -0.08, 0.92, 0.1, 0],
-  coat: ['#aea5b4', '#fff1d6', '#43325f', '#ff6f7d', '#fffaf0', '#2a1838', '#e39a4e', '#ff5f9c', '#d5cadb'],
+  coat: ['#aea5b4', '#fff1d6', '#43325f', '#ff6f7d', '#ffffff', '#2a1838', '#e39a4e', '#ff5f9c', '#d5cadb'],
   factory: { a: '#ffc83d', b: '#fff1d6', c: '#ffc83d' },
   body: {
     size: 0.076,

@@ -62,7 +62,7 @@ const tentacle = (s, { line, up }, r0, r1, { sides = 10, cups = [], floor, roll 
 };
 export const OCTOPUS = {
   head: {
-    pupil: [0.62, 0.68, 1.2, 3],
+    pupil: [0.52, 0.66, 1.9, 3],
     rest: [0.02, -0.06],
     skull,
     draw(s, h, bare = false) {
@@ -92,7 +92,7 @@ export const OCTOPUS = {
   },
   seat: [0.049, 0.132, 0.36],
   hat: [0.38, 1.16, -0.15, 0.86, 0.04, 0.14],
-  coat: ['#f8659a', '#ffc6c6', '#8e2478', '#e6296a', '#fff6e0', '#2a1838', '#fff0d2', '#e6296a'],
+  coat: ['#f8659a', '#ffc6c6', '#8e2478', '#e6296a', '#ffffff', '#2a1838', '#fff0d2', '#e6296a'],
   factory: { a: '#8fe3cf', b: '#fff1d6', c: '#8fe3cf' },
   body: {
     size: 0.076,
