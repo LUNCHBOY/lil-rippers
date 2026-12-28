@@ -11,10 +11,10 @@ const { sin, cos, PI, min, max, exp, abs, atan2, hypot, sign } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, seg: 7, ...o });
 /** suit, its second colour, skin, hair, long hair, the board, how tall */
 const WHO = [
-  { suit: '#2b3154', two: HUE.red, skin: '#d99a6c', hair: '#4a3030', cols: [C.butter, HUE.red, HUE.red], k: 1 },
-  { suit: '#23545f', two: C.butter, skin: '#8f5a42', hair: '#2a2030', long: 1, cols: ['#fff6e4', C.teal, C.teal], k: 0.96 },
+  { suit: '#2b3154', two: HUE.red, skin: '#e6b48c', hair: '#4a3030', cols: [C.butter, HUE.red, HUE.red], k: 1 },
+  { suit: '#23545f', two: C.butter, skin: '#ecc09a', hair: '#8a5a34', long: 1, cols: ['#fff6e4', C.teal, C.teal], k: 0.96 },
   { suit: '#5a2f4a', two: '#ffb9a0', skin: '#f0c8a4', hair: '#d9a45a', long: 1, cols: [HUE.coral, C.white, C.white], k: 0.94 },
-  { suit: '#30343f', two: C.mint, skin: '#b9774f', hair: '#c9c2c8', cols: [C.mint, C.navy, C.navy], k: 1.02 },
+  { suit: '#30343f', two: C.mint, skin: '#e0aa82', hair: '#c9c2c8', cols: [C.mint, C.navy, C.navy], k: 1.02 },
   { suit: '#2f4a80', two: C.white, skin: '#e9b78f', hair: '#8a4a30', cols: ['#fff6e4', HUE.red, HUE.red], k: 0.82 },
   { suit: '#3a2f4e', two: '#7fd0e6', skin: '#6f4636', hair: '#201a2a', cols: ['#7fd0e6', C.white, C.white], k: 1 },
 ]; // prettier-ignore

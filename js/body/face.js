@@ -800,6 +800,8 @@ export class Face {
     p[0] = x;
     p[1] = y;
     p[2] = this.relief.z(x, y);
+    // a mouth is never under a beard: where there is one, lips and teeth lie on top of it
+    if (this.over && q.at >= this.mouthStart && q.at < this.mouthEnd) p[2] = Math.max(p[2], this.over(x, y));
     const n = this.normalAt(p[0], p[1], p[2]);
     this.warp?.(p);
     settle(p, 0, 1);

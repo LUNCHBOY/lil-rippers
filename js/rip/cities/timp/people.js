@@ -41,9 +41,9 @@ export const LOCALS = [
     spot: 'food-box',
     rival: { cord: 'zip', skill: 0.29, style: 'dancer', shout: 'p05', ripper: rip('timp-2', 'Backpack', 'tortoise trio brick wheel', ['#f07a3a', '#3f7a72', '#ffe2a0'], 'halves', 'bolt'), says: { hi: ['I slept on a root. Let us go!', 'Careful, it is packed heavy.'], won: ['Even without supper!'], lost: ['Ha! I packed the wrong tip.'] } }, // prettier-ignore
     look: {
-      face: { shape: 'long', cheeks: 0.3, rest: 'grin', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 0.95, nose: 'broad', noseSize: 0.4, mouth: 'wide', lashes: 0.5, blush: 0.42, brow: '#241820' }, // prettier-ignore
-      hair: { style: 'cloud', color: '#2a1c22', color2: '#5a3f3c' },
-      body: { skin: SKIN.brown, height: 1.82, weight: -0.3, shoulders: 0.2, age: 17 },
+      face: { shape: 'long', cheeks: 0.3, rest: 'grin', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 0.95, nose: 'soft', noseSize: 0.4, mouth: 'wide', lashes: 0.5, blush: 0.42, brow: '#4a2e22' }, // prettier-ignore
+      hair: { style: 'mop', color: '#5a3828', color2: '#8f6040' },
+      body: { skin: SKIN.light, height: 1.82, weight: -0.3, shoulders: 0.2, age: 17 },
       wear: {
         hat: null,
         top: { id: 'hoodie', colors: { main: '#ffc24a', trim: '#fff1d6', cord: '#fff1d6' }, print: 'none' },
@@ -214,7 +214,7 @@ export const OTHERS = [
     hand: 'left',
     moves: 'flowing',
     look: {
-      face: { shape: 'long', cheeks: 0.1, rest: 'easy', eyes: 'gentle', eyeSize: 0.96, brows: 'soft', browSize: 1, nose: 'broad', noseSize: 0.5, mouth: 'full', lashes: 0.4, blush: 0.4, brow: '#1f1518', stache: { color: '#241820' } }, // prettier-ignore
+      face: { shape: 'long', cheeks: 0.1, rest: 'easy', eyes: 'gentle', eyeSize: 0.96, brows: 'soft', browSize: 1, nose: 'straight', noseSize: 0.5, mouth: 'wide', lashes: 0.4, blush: 0.4, brow: '#1f1518', stache: { color: '#241820' } }, // prettier-ignore
       hair: { style: 'crew', color: '#241820', color2: '#4d3a40' },
       body: { skin: SKIN.dark, height: 1.84, weight: 0, shoulders: 0.3, age: 38 },
       wear: {
@@ -252,9 +252,9 @@ export const OTHERS = [
     hand: 'right',
     moves: 'eager',
     look: {
-      face: { shape: 'round', cheeks: 0.6, chub: 0.1, rest: 'grin', eyes: 'round', eyeSize: 1.02, brows: 'thick', browSize: 0.85, nose: 'child', mouth: 'wide', lashes: 0.5, blush: 0.7, brow: '#2a1d1c' }, // prettier-ignore
-      hair: { style: 'mop', color: '#33221f', color2: '#6f4f42' },
-      body: { skin: SKIN.warm, height: 1.4, weight: 0, shoulders: 0, age: 10, limbs: { leg: 0.97, arm: 0.97, hand: 0.95 } },
+      face: { shape: 'round', cheeks: 0.6, chub: 0.1, rest: 'grin', eyes: 'round', eyeSize: 1.02, brows: 'thick', browSize: 0.85, nose: 'child', mouth: 'wide', lashes: 0.5, blush: 0.7, brow: '#5e3c28' }, // prettier-ignore
+      hair: { style: 'mop', color: '#7a4e30', color2: '#b07c4c' },
+      body: { skin: SKIN.light, height: 1.4, weight: 0, shoulders: 0, age: 10, limbs: { leg: 0.97, arm: 0.97, hand: 0.95 } },
       wear: {
         hat: { id: 'woolly', colors: { main: '#e8447a', cuff: '#fff1d6' } },
         top: { id: 'shell', colors: { main: '#2f9f8a', trim: '#ffd56b', zip: '#fff1d6' } },
@@ -274,7 +274,7 @@ export const GUIDE = {
   look: {
     face: { shape: 'soft', cheeks: 0.5, rest: 'kind', eyes: 'gentle', eyeSize: 1.02, brows: 'soft', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'full', lashes: 0.6, blush: 0.55, creases: 0.3, brow: '#4a3230' }, // prettier-ignore
     hair: { style: 'bob', color: '#4a3230', color2: '#8a6458' },
-    body: { skin: SKIN.olive, height: 1.69, weight: 0.2, shoulders: 0.1, age: 47 },
+    body: { skin: SKIN.light, height: 1.69, weight: 0.2, shoulders: 0.1, age: 47 },
     wear: {
       hat: { id: 'woolly', colors: { main: '#e07a3a', cuff: '#ffe2a0' } },
       top: { id: 'rollneck', colors: { main: '#3f8f8a', trim: '#2f746f' } },

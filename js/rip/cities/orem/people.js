@@ -3,7 +3,7 @@
 //   LOCALS   the five to battle, easiest first      HERO   the best of the city: comes from the dig to the bowl when three of them are beaten
 //   RIPLORD  Gary Herbert in the workshop
 //   FOLK     how they spend the afternoon, with four more who are only here (place.folk)
-const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
+const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
@@ -117,7 +117,7 @@ export const LOCALS = [
     look: {
       face: { shape: 'square', cheeks: 0.9, chub: 0.7, jowl: 0.3, rest: 'grin', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1, nose: 'broad', noseSize: 0.6, mouth: 'wide', lashes: 0.4, blush: 0.5, brow: '#1f171c', beard: { style: 'short', color: '#241a20', amount: 0.55 } }, // prettier-ignore
       hair: { style: 'tot', color: '#241a20', color2: '#54414a' },
-      body: { skin: SKIN.deep, height: 1.87, weight: 1.7, shoulders: 1.0, neck: 0.4, age: 33 },
+      body: { skin: SKIN.brown, height: 1.87, weight: 1.7, shoulders: 1.0, neck: 0.4, age: 33 },
       wear: {
         hat: null,
         top: { id: 'checkshirt', colors: { main: '#fff1d6', pale: '#fff6e8', cream: '#fffaf0', apron: '#d8483f', trim: '#ffd56b' } }, // prettier-ignore
@@ -200,9 +200,9 @@ export const HERO = {
   spot: 'hero',
   rival: { cord: 'crank', skill: 0.48, style: 'leaper', shout: 'p10', ripper: rip('orem-hero', 'Old Claw', 'raptor hook gyro wheel', ['#c9743a', '#2f8f73', '#ffe6b0'], 'rays', 'bolt', 90), says: { hi: ['You woke her! She leaps.', 'No waiting. She leaps!'], won: ['Still the fastest here!'], lost: ['Now that is a find!'] } }, // prettier-ignore
   look: {
-    face: { shape: 'round', cheeks: 0.5, rest: 'grin', eyes: 'round', eyeSize: 1, brows: 'thick', browSize: 0.9, nose: 'soft', noseSize: 0.4, mouth: 'wide', lashes: 0.9, blush: 0.5, brow: '#2a1c1c' }, // prettier-ignore
-    hair: { style: 'cloud', color: '#3a2624', color2: '#7a4a38' },
-    body: { skin: SKIN.deep, height: 1.72, weight: 0.3, shoulders: 0.4, age: 25 },
+    face: { shape: 'round', cheeks: 0.5, rest: 'grin', eyes: 'round', eyeSize: 1, brows: 'thick', browSize: 0.9, nose: 'soft', noseSize: 0.4, mouth: 'wide', lashes: 0.9, blush: 0.5, brow: '#5e3a28' }, // prettier-ignore
+    hair: { style: 'cloud', color: '#7a4a30', color2: '#b07a4c' },
+    body: { skin: SKIN.light, height: 1.72, weight: 0.3, shoulders: 0.4, age: 25 },
     wear: {
       hat: null,
       top: { id: 'chore', colors: { main: '#6f8f5a', trim: '#5a7548', button: '#ffe6b0' } },
@@ -313,7 +313,7 @@ export const OTHERS = [
     hand: 'right',
     moves: 'flowing',
     look: {
-      face: { shape: 'soft', cheeks: 0.8, chub: 0.5, rest: 'warm', eyes: 'bean', eyeSize: 1, brows: 'arch', nose: 'broad', noseSize: 0.4, mouth: 'full', lashes: 0.9, blush: 0.5, brow: '#231820', creases: 0.15 }, // prettier-ignore
+      face: { shape: 'soft', cheeks: 0.8, chub: 0.5, rest: 'warm', eyes: 'bean', eyeSize: 1, brows: 'arch', nose: 'soft', noseSize: 0.4, mouth: 'full', lashes: 0.9, blush: 0.5, brow: '#231820', creases: 0.15 }, // prettier-ignore
       hair: { style: 'cloud', color: '#2c1f26', color2: '#5a4048' },
       body: { skin: SKIN.deep, height: 1.64, weight: 1.0, shoulders: 0.2, age: 47 },
       wear: {
@@ -483,7 +483,7 @@ export const OTHERS = [
         beard: { style: 'goatee', color: '#7a6c74', amount: 0.7 },
       },
       hair: { style: 'none', color: '#4a3f48', color2: '#7a6c74' },
-      body: { skin: SKIN.deep, height: 1.9, weight: -0.3, shoulders: 0.5, age: 55 },
+      body: { skin: SKIN.light, height: 1.9, weight: -0.3, shoulders: 0.5, age: 55 },
       wear: {
         hat: { id: 'flatcap', colors: { main: '#c94a3a' } },
         top: { id: 'chore', colors: { main: '#3f5fa8', trim: '#2f4a88', button: '#ffd56b' } },
@@ -541,13 +541,13 @@ export const OTHERS = [
         brows: 'arch',
         nose: 'soft',
         noseSize: 0.35,
-        mouth: 'full',
+        mouth: 'plain',
         lashes: 0.9,
         blush: 0.55,
-        brow: '#2c1c22',
+        brow: '#6a4030',
       },
-      hair: { style: 'braid', color: '#3a2228', color2: '#6a3a40', tie: '#8fe3cf' },
-      body: { skin: SKIN.deep, height: 1.63, weight: 0.4, shoulders: 0, age: 16 },
+      hair: { style: 'braid', color: '#8a5434', color2: '#c08a54', tie: '#8fe3cf' },
+      body: { skin: SKIN.light, height: 1.63, weight: 0.4, shoulders: 0, age: 16 },
       wear: {
         hat: { id: 'woolly', colors: { main: '#8fe3cf', cuff: '#fff1d6' } },
         top: { id: 'short', colors: { main: '#8a5fc0', trim: '#fff1d6' } },
@@ -583,9 +583,9 @@ export const OTHERS = [
     hand: 'left',
     moves: 'loose',
     look: {
-      face: { shape: 'oval', cheeks: 0.4, rest: 'easy', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'wide', lashes: 0.6, blush: 0.4, brow: '#1f171c', beard: { style: 'stubble', color: '#2a1e26', amount: 0.5 } }, // prettier-ignore
-      hair: { style: 'gust', color: '#1f171f', color2: '#4a3a4a' },
-      body: { skin: SKIN.brown, height: 1.77, weight: -0.2, shoulders: 0.3, age: 24 },
+      face: { shape: 'oval', cheeks: 0.4, rest: 'easy', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'wide', lashes: 0.6, blush: 0.4, brow: '#4a3026', beard: { style: 'stubble', color: '#4a3026', amount: 0.5 } }, // prettier-ignore
+      hair: { style: 'gust', color: '#4a3026', color2: '#7a5440' },
+      body: { skin: SKIN.light, height: 1.77, weight: -0.2, shoulders: 0.3, age: 24 },
       wear: {
         hat: {
           id: 'capback',
@@ -614,16 +614,16 @@ export const OTHERS = [
         eyeSize: 1,
         brows: 'thick',
         browSize: 0.95,
-        nose: 'broad',
+        nose: 'straight',
         noseSize: 0.4,
         mouth: 'wide',
         lashes: 0.6,
         blush: 0.5,
-        brow: '#1f171c',
+        brow: '#4a3024',
         glasses: { shape: 'square', color: '#e8447a' },
       },
-      hair: { style: 'bun', color: '#241a20', color2: '#54414a' },
-      body: { skin: SKIN.brown, height: 1.74, weight: 1.0, shoulders: 0.6, age: 20 },
+      hair: { style: 'bun', color: '#4a3024', color2: '#7a5238' },
+      body: { skin: SKIN.light, height: 1.74, weight: 1.0, shoulders: 0.6, age: 20 },
       wear: {
         hat: null,
         top: { id: 'rugby', colors: { main: '#2f8f73', stripe: '#fff1d6' } },

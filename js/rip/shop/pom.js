@@ -1,4 +1,4 @@
-// Pom keeps the shop. Round, warm, a sun visor far too large for indoors and hair in two big puffs.
+// Pom keeps the shop and builds half of what is in it. Pink hair in thick locks, goggles pushed up, a tank top, work gloves and a tool belt.
 //
 //   const p = new Pom(R);  scene.add(p.root);  p.root.position.set(..)
 //   p.act('gasp', 'Ooh!')        an act of poses.js. Its line is said at the right moment: p.onsay(text, seconds)
@@ -6,23 +6,62 @@
 //   p.held                       a Group between her hands: put a thing in it and she holds it
 //   p.update(dt)                 breath, blinks, glances, springs
 import { THREE } from '../../render.js';
-import { makeBody } from '../../body/body.js';
+import { makeBody, bodyReady } from '../../body/body.js';
+import { rgb } from '../../body/face.js';
+import { HELPERS } from '../../body/rig.js';
 import { paint } from '../../paint.js';
 import { Build, V, place } from './kit.js';
 import { POSES, ACTS, REST } from './poses.js';
 
 export const LOOK = {
-  face: { shape: 'round', cheeks: 1, chub: 0.9, chin: -0.2, jaw: -0.3, rest: 'smile', eyes: 'tall', eyeSize: 1.22, brows: 'arch', browSize: 1.25, nose: 'button', mouth: 'wide', mouthW: 0.95, lashes: 1.1, wing: 0.4, blush: 0.6, freckles: 1, brow: '#2b1a3a', glasses: { shape: 'round', colors: { main: '#ffd56b', glint: '#fff6e0' } } }, // prettier-ignore
-  hair: { style: 'crew', color: '#3a2358', color2: '#7a56a8' },
-  body: { skin: '#b0683f', height: 1.7, weight: 2, shoulders: 0.1, age: 44, head: 1.27 },
+  face: { shape: 'soft', cheeks: 0.15, chin: -0.25, rest: 'smile', eyes: 'tall', eyeSize: 1.12, eye: '#a39a2c', pupil: 0.55, brows: 'arch', browSize: 1.05, nose: 'button', mouth: 'wide', lashes: 1.1, wing: 0.4, blush: 0.55, brow: '#b8506e' }, // prettier-ignore
+  hair: { style: 'lowbun', color: '#f286a2', color2: '#ffb6c6' },
+  body: { skin: '#fcd3b8', height: 1.7, weight: 0.32, shoulders: 0.5, age: 24, head: 1.14 },
   wear: {
     hat: null,
-    top: { id: 'checkshirt', colors: { main: '#ffc94d', pale: '#ffe29a', cream: '#fff6e0', apron: '#3f4bd1', trim: '#fff1d6' } }, // prettier-ignore
-    bottom: { id: 'slacks', colors: { main: '#4a2747' } },
-    shoes: { id: 'ankleshoe' },
+    top: { id: 'tank', colors: { main: '#3d4360', trim: '#2f344c' } },
+    bottom: { id: 'cargo', colors: { main: '#3f5257', pocket: '#48605f', flap: '#55706c', button: '#d9a441', seam: '#2c3b40' } },
+    shoes: { id: 'boot' },
     extra: [],
   },
 };
+const PINK = ['#f286a2', '#ea7492', '#f99bb2'],
+  BRASS = '#d9a441',
+  DARK = '#5a4038',
+  GLOVE = '#4b4f68',
+  CUFF = '#8d8fa3';
+/** one thick lock of hair through points [x, y, z]: thin at the root, full towards the end, and the end is round */
+function lock(b, pts, r, c) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => V(...p))),
+    n = 32,
+    m = 14,
+    f = curve.computeFrenetFrames(n),
+    P = [],
+    I = [],
+    at = V();
+  for (let i = 0; i <= n; i++) {
+    const u = i / n,
+      tip = Math.max(0, (u - 0.86) / 0.14),
+      R = r * (0.62 + 0.38 * Math.sin(Math.min(1, u / 0.7) * Math.PI * 0.5)) * Math.sqrt(Math.max(0, 1 - tip * tip));
+    curve.getPointAt(u, at);
+    for (let k = 0; k < m; k++) {
+      const a = (k / m) * Math.PI * 2,
+        co = Math.cos(a) * R,
+        si = Math.sin(a) * R * 0.82;
+      P.push(at.x + f.normals[i].x * co + f.binormals[i].x * si, at.y + f.normals[i].y * co + f.binormals[i].y * si, at.z + f.normals[i].z * co + f.binormals[i].z * si); // prettier-ignore
+      if (i < n) {
+        const o = i * m + k,
+          q = i * m + ((k + 1) % m);
+        I.push(o, q, o + m, q, q + m, o + m);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  b.add(g, c);
+}
 const A = Math.SQRT1_2,
   RAD = Math.PI / 180,
   KEYS = Object.keys(REST),
@@ -104,67 +143,106 @@ export class Pom {
   }
   dress() {
     const h = new THREE.Group();
-    // hair: two puffs, each a few round lumps, so the outline is soft and not a ball
-    const hair = new Build(),
-      c = '#3a2358',
-      hi = '#8d74c9';
+    // hair: parted in the middle, a long lock down each side of the face, the rest tied up at the back and falling where it likes
+    const hair = new Build();
     for (const s of [-1, 1]) {
-      const o = [s * 0.122, 0.186, -0.045];
-      hair.ball(0.072, c, o, { n: 20 });
-      for (let i = 0; i < 11; i++) {
-        const y = 1 - ((i + 0.5) / 11) * 2,
-          r = Math.sqrt(1 - y * y),
-          a = i * 2.4;
-        hair.ball(0.036, i < 2 ? hi : c, [o[0] + Math.cos(a) * r * 0.055, o[1] + y * 0.055, o[2] + Math.sin(a) * r * 0.055], { n: 12 }); // prettier-ignore
-      }
-      hair.ring(0.03, 0.012, '#8fe3cf', [s * 0.078, 0.128, -0.03], { rot: [Math.PI / 2, 0, -s * 0.72], n: 18 });
+      lock(hair, [[s * 0.012, 0.222, 0.05], [s * 0.05, 0.2, 0.086], [s * 0.094, 0.13, 0.076], [s * 0.112, 0.04, 0.062], [s * 0.113, -0.06, 0.066], [s * 0.104, -0.155, 0.078]], 0.029, PINK[0]); // prettier-ignore
+      lock(hair, [[s * 0.03, 0.225, 0.02], [s * 0.088, 0.175, 0.036], [s * 0.117, 0.09, 0.022], [s * 0.121, 0.0, 0.012], [s * 0.117, -0.06, 0.012]], 0.024, PINK[1]); // prettier-ignore
     }
-    // the visor: a band round the head and a huge brim, tipped up so that the lamps light her face
-    const vis = new Build();
-    // a curved plate: u goes round the forehead, v out to the rim. Two skins, the lower one darker
-    const NU = 28,
-      NV = 6,
-      plate = (drop, flip) => {
-        const P = [],
-          I = [];
-        for (let j = 0; j <= NV; j++)
-          for (let i = 0; i <= NU; i++) {
-            const a = ((i / NU) * 2 - 1) * 1.72,
-              r = j / NV,
-              far = 0.18 * Math.pow(Math.max(0, Math.cos(a * 0.83)), 0.62),
-              R = 0.1 + far * r;
-            P.push(Math.sin(a) * R * (1 + 0.12 * r), -drop - 0.034 * Math.pow(Math.abs(Math.sin(a)), 2) * r - 0.02 * r * r, Math.cos(a) * R); // prettier-ignore
-          }
-        for (let j = 0; j < NV; j++)
-          for (let i = 0; i < NU; i++) {
-            const o = j * (NU + 1) + i,
-              q = o + NU + 1;
-            flip ? I.push(o, o + 1, q, o + 1, q + 1, q) : I.push(o, q, o + 1, o + 1, q, q + 1);
-          }
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-        g.setIndex(I);
-        g.computeVertexNormals();
-        return g;
-      },
-      up = place([0, 0.148, -0.006], [-0.5, 0, 0]);
-    vis.add(plate(0, false), '#ff6a45', up);
-    vis.add(plate(0.005, true), '#e2383f', up); // the lamps shine through it
-    const band = new THREE.CylinderGeometry(0.101, 0.103, 0.036, 40, 1, true);
-    vis.add(band, '#ffd56b', place([0, 0.14, -0.004], [-0.12, 0, 0], [0.98, 1, 1.02]));
-    const inner = new THREE.CylinderGeometry(0.101, 0.103, 0.036, 40, 1, true);
-    inner.index.array.reverse();
-    vis.add(inner, '#f7a63f', place([0, 0.14, -0.004], [-0.12, 0, 0], [0.97, 1, 1.01]));
-    // earrings
+    // [way it leaves the knot in degrees, 0 to her left and 90 up, how long, how far back, colour]
+    for (const [a, l, z, c] of [
+      [112, 0.12, -0.1, 1],
+      [82, 0.155, -0.075, 0],
+      [55, 0.18, -0.1, 2],
+      [30, 0.195, -0.07, 0],
+      [6, 0.2, -0.1, 1],
+      [-20, 0.19, -0.075, 2],
+      [-48, 0.18, -0.105, 0],
+      [150, 0.12, -0.09, 0],
+      [186, 0.12, -0.1, 2],
+    ]) {
+      const w = a * RAD,
+        [x, y] = [0.045, 0.15],
+        c0 = Math.cos(w),
+        s0 = Math.sin(w);
+      lock(hair, [[x, y, -0.085], [x + c0 * l * 0.45, y + s0 * l * 0.5, z - 0.02], [x + c0 * l * 0.85, y + s0 * l * 0.8 - 0.006, z - 0.012], [x + c0 * l * 1.08, y + s0 * l * 0.86 - 0.045, z]], 0.027, PINK[c]); // prettier-ignore
+    }
+    hair.ring(0.034, 0.013, '#3fb8a4', [0.04, 0.148, -0.088], { rot: [0.2, 0.5, 0], n: 18 });
+    // goggles, pushed up over the forehead: a strap, a brass bridge and two short scopes that look at the ceiling
+    const gog = new Build(),
+      strap = (r, flip) => {
+        const g = new THREE.CylinderGeometry(r, r * 1.02, 0.03, 40, 1, true);
+        if (flip) g.index.array.reverse();
+        gog.add(g, flip ? '#453029' : DARK, place([0, 0.158, -0.006], [-0.16, 0, 0], [1.02, 1, 1.05]));
+      };
+    strap(0.109);
+    strap(0.107, true);
+    gog.box([0.05, 0.02, 0.02], BRASS, [0, 0.176, 0.106], { r: 0.006, rot: [-0.5, 0, 0] });
     for (const s of [-1, 1])
-      vis.ring(0.021, 0.0055, '#ffd56b', [s * 0.099, -0.005, -0.004], { rot: [0, s * 0.5, 0], n: 20 });
-    this.visor = vis.mesh({ gloss: 0.5 });
-    const puffs = new THREE.Mesh(hair.geometry(), paint({ vertexColors: true, kind: 'hair', brush: 0, gloss: 0 }));
-    puffs.castShadow = puffs.receiveShadow = true;
-    this.puffs = puffs;
-    h.add(this.visor, puffs);
+      gog.in(place([s * 0.048, 0.176, 0.094], [0.42, 0, -s * 0.16]), (g) => {
+        g.cyl(0.038, 0.04, 0.026, BRASS, [0, 0, 0], { n: 26 });
+        g.ring(0.039, 0.006, '#b57f2e', [0, 0.013, 0], { rot: [Math.PI / 2, 0, 0], n: 26 });
+        g.cyl(0.026, 0.023, 0.05, '#6d5f5a', [0, 0.036, 0], { n: 22 });
+        g.ring(0.0255, 0.0045, BRASS, [0, 0.03, 0], { rot: [Math.PI / 2, 0, 0], n: 22 });
+        g.cyl(0.028, 0.029, 0.014, BRASS, [0, 0.066, 0], { n: 22 });
+        g.ball(0.024, '#8fe3cf', [0, 0.07, 0], { n: 18, s: [1, 0.4, 1] });
+        g.ball(0.007, '#e8452c', [s * 0.041, 0, 0.012], { n: 10 });
+      });
+    this.goggles = gog.mesh({ gloss: 0.5 });
+    const locks = new THREE.Mesh(hair.geometry(), paint({ vertexColors: true, kind: 'hair', brush: 0, gloss: 0 }));
+    locks.castShadow = locks.receiveShadow = true;
+    h.add(this.goggles, locks);
     this.b.head.add(h);
     this.hat = h;
+    this.belt();
+    this.gloves();
+    bodyReady.then(() => this.gloves());
+  }
+  /** a tool belt, and over it the sleeves of her overall, tied in a knot */
+  belt() {
+    const b = new Build(),
+      at = this.b.hips.getWorldPosition(V()),
+      up = (y) => y - at.y / this.body.size,
+      round = (y, rx, rz, r, c) =>
+        b.rope(Array.from({ length: 16 }, (_, i) => [Math.sin((i / 8) * Math.PI) * rx, up(y), Math.cos((i / 8) * Math.PI) * rz]), r, c, { closed: true, n: 48, m: 8 }); // prettier-ignore
+    round(1.075, 0.124, 0.108, 0.021, '#4a6166');
+    const g = new THREE.CylinderGeometry(1, 1.03, 0.042, 40, 1, true);
+    b.add(g, '#8a5a3c', place([0, up(1.028), 0.002], [0, 0, 0], [0.149, 1, 0.13]));
+    b.box([0.056, 0.05, 0.014], BRASS, [0.03, up(1.028), 0.131], { r: 0.006 });
+    b.box([0.034, 0.028, 0.016], '#8a5a3c', [0.03, up(1.028), 0.132], { r: 0.004 });
+    // the knot and its two ends
+    b.ball(0.027, '#526b70', [-0.02, up(1.075), 0.115], { n: 14, s: [1.1, 0.9, 0.8] });
+    for (const s of [-1, 1])
+      b.rope([[-0.02, up(1.07), 0.122], [-0.02 + s * 0.026, up(1.0), 0.145], [-0.02 + s * 0.036, up(0.9), 0.15]], 0.022, '#4a6166', { n: 12, m: 8 }); // prettier-ignore
+    // pouches: red screwdrivers on one side, a spanner on the other
+    b.box([0.075, 0.1, 0.045], DARK, [-0.125, up(0.975), 0.085], { r: 0.012, rot: [0, -0.75, 0] });
+    for (const i of [-1, 0, 1]) b.cyl(0.009, 0.009, 0.05, '#e8452c', [-0.125 + i * 0.017, up(1.04), 0.09 + i * 0.016], { n: 10 });
+    b.box([0.06, 0.08, 0.04], DARK, [0.135, up(0.985), 0.07], { r: 0.012, rot: [0, 0.85, 0] });
+    b.box([0.014, 0.08, 0.01], '#c9ccd6', [0.14, up(1.04), 0.075], { r: 0.004, rot: [0, 0.85, 0.12] });
+    this.b.hips.add(b.mesh({ kind: 'cloth', brush: 0 }));
+    // the cuffs of the gloves
+    for (const [s, k] of [['L', 1], ['R', -1]]) { // prettier-ignore
+      const c = new Build(),
+        w = this.b['hand' + s].position;
+      c.cyl(0.037, 0.044, 0.05, CUFF, [w.x * 0.88, w.y * 0.88, w.z * 0.88], { n: 20, rot: [0, 0, (k * Math.PI) / 4] });
+      this.b['forearm' + s].add(c.mesh({ kind: 'cloth', brush: 0 }));
+    }
+  }
+  /** her hands are the hands everybody has, in another colour */
+  gloves() {
+    const g = this.body.root.children.find((m) => m.name === 'skin')?.geometry,
+      { color: C, skinIndex: J, skinWeight: K } = g?.attributes || {};
+    if (!J) return;
+    const n = this.body.bones.list.length,
+      hand = new Set(this.body.bones.list.flatMap((b, i) => (/^(hand|thumb|index|fing)/.test(b.name) ? [i] : []))),
+      c = rgb(GLOVE);
+    HELPERS.forEach((h, i) => /^wr/.test(h.name) && hand.add(n + i));
+    for (let i = 0; i < J.count; i++) {
+      let w = 0;
+      for (let q = 0; q < 4; q++) if (hand.has(J.array[i * 4 + q])) w += K.array[i * 4 + q];
+      if (w > 0.08) C.setXYZ(i, ...c);
+    }
+    C.needsUpdate = true;
   }
   act(name, line) {
     if (!ACTS[name]) return 0;

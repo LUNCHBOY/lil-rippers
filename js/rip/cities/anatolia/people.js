@@ -3,7 +3,7 @@
 //   LOCALS   the five to battle, easiest first      HERO   the best of the valley: comes to the bowl when three of them are beaten
 //   FOLK     how they spend the first hour of the day, with three more who only live here, and three guests (place.folk)
 // skill and parts are plain on purpose: they are set at the end, when the rules of the battle stand.
-const SKIN = { light: '#f5d0b0', sand: '#ecbf98', olive: '#dfae82', warm: '#d49e72', tan: '#c98f64' },
+const SKIN = { light: '#f5d0b0', sand: '#f0c6a0', olive: '#e8b98f', warm: '#e3b084', tan: '#d6a074' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
     const [core, crown, weight, tip] = parts.split(' ');
@@ -82,9 +82,9 @@ export const LOCALS = [
     spot: 'pots-look',
     rival: { cord: 'crank', skill: 0.39, style: 'mirror', shout: 'p06', ripper: rip('anatolia-4', 'Testi', 'bulldog hammer cog marble', ['#c8724a', '#fff1d6', '#2c3f86'], 'stripes', 'eye', 20), says: { hi: ['I turn things all day.', 'Mind the wet pots!'], won: ['Steady hands. That is all.'], lost: ['Good spin! Want a job?'] } }, // prettier-ignore
     look: {
-      face: { shape: 'square', cheeks: 0.4, jaw: -0.1, rest: 'easy', eyes: 'gentle', eyeSize: 0.95, brows: 'thick', browSize: 0.95, nose: 'broad', noseSize: 0.4, mouth: 'plain', lashes: 0.4, blush: 0.44, brow: '#2a1a18', beard: { style: 'short', color: '#2e1f1e', amount: 0.9 } }, // prettier-ignore
+      face: { shape: 'square', cheeks: 0.4, jaw: -0.1, rest: 'easy', eyes: 'gentle', eyeSize: 0.95, brows: 'thick', browSize: 0.95, nose: 'straight', noseSize: 0.4, mouth: 'plain', lashes: 0.4, blush: 0.44, brow: '#2a1a18', beard: { style: 'short', color: '#2e1f1e', amount: 0.9 } }, // prettier-ignore
       hair: { style: 'cloud', color: '#2e1f1e', color2: '#5f4236' },
-      body: { skin: SKIN.tan, height: 1.79, weight: 1.0, shoulders: 1.0, neck: 0.2, age: 34 },
+      body: { skin: SKIN.olive, height: 1.79, weight: 1.0, shoulders: 1.0, neck: 0.2, age: 34 },
       wear: {
         hat: null,
         top: { id: 'checkshirt', colors: { main: '#7fa36a', pale: '#a9c296', cream: '#fff3e2', apron: '#b5714e', trim: '#6b8f58' } }, // prettier-ignore

@@ -1,7 +1,7 @@
 // People a long way down the beach: a few flat shapes each, nobody one could ever walk up to. They make the sand look as long as it is.
 import { dice, tone } from '../kit/draw.js';
 const { PI, sin, cos } = Math;
-const SKIN = ['#e9b78f', '#c98a60', '#8f5a42', '#f0c8a4', '#a9704e'],
+const SKIN = ['#ecbf98', '#f3cfae', '#e0aa82', '#f0c8a4', '#b57a54'],
   HAIR = ['#3a2a34', '#6b4636', '#2b2338', '#b98a52', '#8a8088'],
   WEAR = ['#e8543c', '#2f8fa0', '#ffc93f', '#f4efe2', '#3f5fa8', '#ec7f9a', '#5fae7f', '#f08a4a'];
 /** pose: 'stand' 'walk' 'sit' 'reach' (both arms up, at the net) 'wade' (to the knees in water) */

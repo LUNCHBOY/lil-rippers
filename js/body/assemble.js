@@ -318,9 +318,10 @@ export function assemble(S, given) {
   };
   const squash = hat && press(get(hat.piece)?.meta?.press);
   // beard and moustache are hair too, in their own colour
-  const cut = (n, o) => get(n) && tress.add(get(n), solid(rgb(o.color || look.hair.color)), { fix: form });
-  if (beard && !['stubble', 'shadow'].includes(beard.style))
-    cut(beard.style === 'goatee' ? 'goatee' : 'beard-' + beard.style, beard);
+  // They lie on the skin of the jaw, so whatever a broad neck does to it is done to them as well: a chin came out through its beard
+  const onSkin = (P, i) => (form(P, i), shape(P, i, look)),
+    cut = (n, o, p = get(n)) => p && tress.add(p, solid(rgb(o.color || look.hair.color)), { fix: onSkin });
+  if (beardOf(beard)) cut(beardOf(beard), beard, beardPiece(S, beardOf(beard)));
   if (face.stache) cut(face.stache.up ? 'stache-up' : 'stache', face.stache);
   if (hair.piece)
     tress.add(get(hair.piece), strand, {
@@ -354,12 +355,92 @@ function tuck(P, i, by) {
   P[i + 2] -= (z / l) * k;
   P[i + 1] -= by * (1 - clamp((1.4 - P[i + 1]) / 0.08));
 }
+/** the sculpted piece of a beard, or nothing for one that is only a shade on the skin */
+const beardOf = (b) =>
+  b && !['stubble', 'shadow'].includes(b.style) ? (b.style === 'goatee' ? 'goatee' : 'beard-' + b.style) : null;
+/**
+ * The goatee was sculpted as a block with a ledge right under the lip. Here it narrows towards the lip and lies down on the skin there,
+ * and is round at the bottom. The other beards are as they were sculpted
+ */
+const shaped = new WeakMap();
+function beardPiece(S, name) {
+  const p = S.pieces[name];
+  if (!p || name !== 'goatee') return p;
+  let q = shaped.get(p);
+  if (q) return q;
+  const P = p.P.slice();
+  for (let i = 0; i < P.length; i += 3) {
+    const [x, y, z] = [P[i], P[i + 1], P[i + 2]],
+      up = clamp((y - 1.35) / 0.024),
+      low = clamp((1.35 - y) / 0.024),
+      X = x * (1 - 0.5 * up * up * (3 - 2 * up)) * (1 - 0.12 * low * low);
+    P[i] = X;
+    if (z > 0.075 && y > 1.345) P[i + 2] = S.relief.z(X, y) + (z - S.relief.z(x, y)) * (1 - 0.45 * up);
+  }
+  shaped.set(p, (q = { ...p, P }));
+  return q;
+}
+/**
+ * How far a beard stands out in front of the face around the mouth: (x, y) -> z, in the shape everybody shares. The mouth is drawn on the
+ * skin and opens wider than the gap a beard leaves for it, so face.js asks here how far forward it has to be.
+ * One small table for each beard, a little wider and softer than the beard so that no edge of it shows through
+ */
+const X0 = -0.045,
+  Y0 = 1.345,
+  STEP = 0.0015,
+  NX = 61,
+  NY = 51,
+  fronts = new WeakMap();
+function front(p) {
+  let f = fronts.get(p);
+  if (f) return f;
+  let Z = new Float32Array(NX * NY);
+  const { P, F } = p;
+  for (let t = 0; t < F.length; t += 3) {
+    const [a, b, c] = [F[t] * 3, F[t + 1] * 3, F[t + 2] * 3],
+      i = (k) => (P[k] - X0) / STEP,
+      j = (k) => (P[k + 1] - Y0) / STEP,
+      d = (j(b) - j(c)) * (i(a) - i(c)) + (i(c) - i(b)) * (j(a) - j(c));
+    if (Math.abs(d) < 1e-9) continue;
+    const lo = (g, n) => Math.max(0, Math.ceil(Math.min(g(a), g(b), g(c), n))),
+      hi = (g, n) => Math.min(n - 1, Math.floor(Math.max(g(a), g(b), g(c), 0)));
+    for (let y = lo(j, NY); y <= hi(j, NY); y++)
+      for (let x = lo(i, NX); x <= hi(i, NX); x++) {
+        const u = ((j(b) - j(c)) * (x - i(c)) + (i(c) - i(b)) * (y - j(c))) / d,
+          v = ((j(c) - j(a)) * (x - i(c)) + (i(a) - i(c)) * (y - j(c))) / d;
+        if (u < -0.01 || v < -0.01 || u + v > 1.01) continue;
+        const z = u * P[a + 2] + v * P[b + 2] + (1 - u - v) * P[c + 2];
+        if (z > Z[y * NX + x]) Z[y * NX + x] = z;
+      }
+  }
+  // the highest within two steps
+  Z = Z.map((_, k) => {
+    let z = 0;
+    for (let y = Math.max(0, ((k / NX) | 0) - 2); y <= Math.min(NY - 1, ((k / NX) | 0) + 2); y++)
+      for (let x = Math.max(0, (k % NX) - 2); x <= Math.min(NX - 1, (k % NX) + 2); x++) z = Math.max(z, Z[y * NX + x]);
+    return z;
+  });
+  f = (x, y) => {
+    const i = Math.round((Math.abs(x) - X0) / STEP),
+      j = Math.round((y - Y0) / STEP);
+    return i < 0 || j < 0 || i >= NX || j >= NY ? 0 : Math.max(Z[j * NX + i], Z[j * NX + NX - 1 - i]);
+  };
+  fronts.set(p, f);
+  return f;
+}
 export function makeFace(S, look) {
   const f = look.face,
     g = figure(f),
     t = skinOf(look.skin),
     relief = S.relief.wearing(f.nose);
-  return new Face(relief, relief.normal.bind(relief), { lash: t.lash, ...f, brow: f.brow || look.hair.color }, t, (p) =>
-    mould(p, 0, g),
+  const face = new Face(
+    relief,
+    relief.normal.bind(relief),
+    { lash: t.lash, ...f, brow: f.brow || look.hair.color },
+    t,
+    (p) => mould(p, 0, g),
   );
+  const piece = beardOf(f.beard) && beardPiece(S, beardOf(f.beard));
+  if (piece) face.over = front(piece);
+  return face;
 }
