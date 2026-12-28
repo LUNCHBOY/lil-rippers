@@ -1,9 +1,10 @@
 // The camera that follows you, as plain maths: no three.js, no DOM, so it can be tested and measured in node.
 //
-// It is calm because of four rules:
+// It is calm because of five rules:
 //   the direction is exactly what the player's hand asked for: never smoothed, never turned for them;
 //   the place it hangs from follows the body with springs that already know its speed, so they neither lag nor catch up;
 //   up and down is slower than sideways, so stairs and jumps move the body in the picture and not the picture;
+//   when the body stops dead, ducks or lands, the camera does it over a moment, and it brakes before a wall instead of at it;
 //   feelers either side see a wall coming before it is in the way, so the camera is already closer when it arrives.
 //
 // Springs are exact solutions (Holden, "Spring-It-On"), so 30, 60 and 144 pictures a second look the same.
@@ -22,9 +23,14 @@ define('camera', 'Camera', {
   sprintFov: [4.5, 0, 20, 'Wider in a sprint', 'deg'],
   fish: [0.46, 0, 1, 'Fisheye'],
   aimFish: [0.3, 0, 1, 'Fisheye winding up'],
-  follow: [0.045, 0.005, 0.5, 'Follow sideways: half way in', 's'],
+  follow: [0.06, 0.005, 0.5, 'Follow sideways: half way in', 's'],
+  soften: [0.045, 0, 0.3, 'Takes over a new speed: half way in', 's'],
+  brake: [0.1, 0, 0.4, 'Slows down this long before a wall', 's'],
+  duck: [0.09, 0.005, 0.5, 'Down and up again when you duck: half way in', 's'],
   rise: [0.12, 0.01, 0.8, 'Follow up and down on foot', 's'],
   riseAir: [0.3, 0.01, 0.8, 'Follow up and down in the air', 's'],
+  fall: [0.8, 0.2, 3, 'Falling: comes along fully from here on', 'm'],
+  fallEase: [0.1, 0.01, 0.5, 'Falling: takes over the speed, half way in', 's'],
   lead: [0.05, 0, 0.3, 'Look ahead with speed', 's'],
   aimEase: [0.065, 0.005, 0.5, 'Closing in to aim: half way in', 's'],
   radius: [0.17, 0.05, 0.4, 'Keeps this far from walls', 'm'],
@@ -315,6 +321,11 @@ export class Rig {
     this.climb = new Spring();
     this.hill = new Spring();
     this.pz = new Spring();
+    this.qx = new Spring(); // the speed it follows with
+    this.qz = new Spring();
+    this.ground = new Spring(1); // 1: up and down as on foot, 0: as in a jump
+    this.low = new Spring();
+    this.fit = new Spring(1); // how much of the look ahead there is room for
     this.lx = new Spring();
     this.lz = new Spring();
     this.aim = new Spring();
@@ -396,20 +407,37 @@ export class Rig {
       this.pz.set(s.z);
       this.lx.set(0);
       this.lz.set(0);
+      this.qx.set(s.vx);
+      this.qz.set(s.vz);
+      this.ground.set(1);
+      this.low.set(s.low || 0);
     }
     if (dt > 0) {
-      this.px.to(s.x, C.follow, dt, s.vx);
-      this.pz.to(s.z, C.follow, dt, s.vz);
+      const v = Math.hypot(s.vx, s.vz) || 1,
+        // how far the body still gets before a wall, as seen from its chest: 1 is far enough, 0 is right in front of it
+        near = v * C.foresee + 0.1,
+        open =
+          v > 1
+            ? clamp((this.sweep(s.x, s.y + C.high * 0.8, s.z, s.vx / v, 0, s.vz / v, near, 0.2) - 0.1) / (near - 0.1))
+            : 1,
+        slow = Math.min(1, (open * C.foresee) / (C.brake || 1e-4));
+      this.qx.to(s.vx * slow, C.soften, dt);
+      this.qz.to(s.vz * slow, C.soften, dt);
+      this.px.to(s.x, C.follow, dt, this.qx.x);
+      this.pz.to(s.z, C.follow, dt, this.qz.x);
       // in a jump the picture mostly stays, unless you really go somewhere
       const e = Math.abs(s.y - this.py.x),
-        k = s.air ? smooth(0.6, 1.7, e) : 1;
+        fall = s.air && s.y < this.py.x && s.vy < 0, // below where you jumped from: it comes along sooner, or you fall out of the picture
+        k = clamp(this.ground.to(s.air ? (fall ? smooth(C.fall * 0.2, C.fall, e) : smooth(0.6, 1.7, e)) : 1, 0.05, dt));
       // on a stair the view learns how fast you climb, gently, so neither its first nor its last step is a jolt
-      this.climb.to(s.vy * k, 0.2, dt);
+      this.climb.to(s.vy * k, fall ? C.fallEase : 0.2, dt);
       this.py.to(s.y, lerp(C.riseAir, C.rise, k), dt, this.climb.x);
-      const v = Math.hypot(s.vx, s.vz) || 1,
-        l = Math.min(0.45, v * C.lead) / v;
-      this.lx.to(s.vx * l, 0.22, dt);
-      this.lz.to(s.vz * l, 0.22, dt);
+      this.low.to(s.low || 0, C.duck, dt);
+      // the look ahead is gone by the time you are at the wall
+      const l = (Math.min(0.45, v * C.lead) / v) * open,
+        half = lerp(0.08, 0.22, open);
+      this.lx.to(s.vx * l, half, dt);
+      this.lz.to(s.vz * l, half, dt);
       this.aim.to(s.aim ? 1 : 0, C.aimEase, dt);
     }
     const a = clamp(this.aim.x),
@@ -458,14 +486,25 @@ export class Rig {
     // 1. where it hangs from: the head, a little ahead when running, if there is room for that
     let lx = this.lx.x * (1 - a),
       lz = this.lz.x * (1 - a);
-    let Y = this.py.x + lerp(C.high, C.aimHigh, a) - (s.low || 0) * 0.28 * z0.up;
+    // ducking, it comes down over a moment, but never through what you duck under
+    const duck = 0.28 * z0.up,
+      under = ((s.low || 0) - this.low.x) * duck;
+    let Y = this.py.x + lerp(C.high, C.aimHigh, a) - (under > 0 ? s.low : this.low.x) * duck;
+    if (under > 0.005)
+      Y += Math.max(0, Math.min(under, this.sweep(this.px.x, Y, this.pz.x, 0, 1, 0, under + 0.1, R) - 0.1));
     const up = this.hill.x * C.dist * (1 - a);
     if (up > 0.01) Y += Math.max(0, Math.min(up, this.sweep(this.px.x, Y, this.pz.x, 0, 1, 0, up + 0.1, R) - 0.1));
     const ll = Math.hypot(lx, lz);
+    // it keeps well away from a wall, and gets there over a moment. Only right at the wall it stops at once
+    const fits = (r) =>
+      Math.min(1, Math.max(0, this.sweep(this.px.x, Y, this.pz.x, lx / ll, 0, lz / ll, ll + 0.05, r) - 0.05) / ll);
+    const fit = ll > 0.01 ? fits(R) : 1;
+    if (this.fresh) this.fit.set(fit);
+    else if (dt > 0) this.fit.to(fit, 0.06, dt);
     if (ll > 0.01) {
-      const q = Math.max(0, this.sweep(this.px.x, Y, this.pz.x, lx / ll, 0, lz / ll, ll + 0.05, R) - 0.05) / ll;
-      lx *= Math.min(1, q);
-      lz *= Math.min(1, q);
+      const q = this.fit.x > fit ? Math.min(this.fit.x, fits(0.06)) : this.fit.x;
+      lx *= q;
+      lz *= q;
     }
     const X = this.px.x + lx,
       Z = this.pz.x + lz,
@@ -484,7 +523,7 @@ export class Rig {
     // lower or higher than here: a roof you now look over is in the way once you are down there
     const q = C.foresee,
       v = Math.hypot(s.vx, s.vz),
-      tilt = v > 1 && !s.air ? clamp(this.climb.x / v, -1, 1) : 0,
+      tilt = v > 1 ? clamp((s.air ? this.py.v : this.climb.x) / v, -1, 1) : 0, // in a jump as fast as the picture itself goes up or down
       m = Math.hypot(1, tilt),
       d = v > 1 ? this.sweep(X, Y, Z, s.vx / v / m, tilt / m, s.vz / v / m, v * q * m, 0.3) / m : 0,
       nx = X + (s.vx / (v || 1)) * d,
@@ -544,7 +583,7 @@ export class Rig {
     let goalSide = over(this.hand);
     // something beside the way back may still cover half the picture: a gatepost, the corner of a house, a drum. Then the place nearby,
     // closer or over the other shoulder, from which you see past it. Not for what only flits by; back when it has been clear for a moment
-    if (this.past && this.past.hand !== this.hand) (this.past = this.hunt = null), (this.look = 0);
+    if (this.past && this.past.hand !== this.hand) ((this.past = this.hunt = null), (this.look = 0));
     if (!this.rooted && (this.fresh || (dt > 0 && ((this.look -= dt) <= 0 || this.hunt) && !(this.aimT > 0.2)))) {
       const F = [fx, sp, fz],
         O = [rx, 0, rz],
@@ -577,7 +616,7 @@ export class Rig {
         n++;
         if (c >= h.cost) continue;
         const v = c + hide(l, w, u, h.cost - c);
-        if (v < h.cost) (h.cost = v), (h.best = { k, up, hand: this.hand, l: m < 1 || most < want ? l : 1e9 });
+        if (v < h.cost) ((h.cost = v), (h.best = { k, up, hand: this.hand, l: m < 1 || most < want ? l : 1e9 }));
       }
       if (h.i >= TRY.length) {
         const best = h.best,
@@ -585,7 +624,7 @@ export class Rig {
           same = best && was ? best.k === was.k && best.up === was.up && Math.abs(best.l - was.l) < 0.15 : best === was;
         this.hunt = null;
         this.hid = same ? 0 : this.hid + 0.07;
-        if (this.fresh || this.hid > (was ? 0.3 : 0.08)) (this.past = best), (this.hid = 0);
+        if (this.fresh || this.hid > (was ? 0.3 : 0.08)) ((this.past = best), (this.hid = 0));
       }
     }
     if (this.fresh) this.lift.set(this.past?.up || 0);
@@ -631,13 +670,15 @@ export class Rig {
       // round a corner: while the camera itself is in open air and still sees past one side of you, it slides in within a few pictures.
       // Anything else is a wall between you two, and then it must be in front of it at once
       const l = this.len.x,
-        e = dt > 0 ? hard + (l - hard) * Math.exp(-dt / C.corner) : hard,
-        open = (k) => reach(X + rx * k, Z + rz * k, w, 0, 0.08) >= Math.min(l, want) - 0.05;
-      const soft =
-        l - hard > 0.1 &&
-        this.near(X + rx * w - fx * e, Y - sp * e, Z + rz * w - fz * e).d > R &&
-        (open(0.35) || open(-0.35));
-      this.len.x = soft ? e : hard;
+        clear = (e) => this.near(X + rx * w - fx * e, Y - sp * e, Z + rz * w - fz * e).d > R * 0.6,
+        open = (k, u = 0) => reach(X + rx * k, Z + rz * k, w, 0, 0.08, Y + u) >= Math.min(l, want) - 0.05;
+      let to = hard;
+      // or over the top of it: the edge of a roof you drop from
+      if (dt > 0 && l - hard > 0.1 && (open(0.35) || open(-0.35) || open(0, 0.35)))
+        // a little faster where it would touch something on the way
+        for (let i = 0, k = Math.exp(-dt / C.corner); i < 3 && to === hard; i++, k *= 0.75)
+          if (clear(hard + (l - hard) * k)) to = hard + (l - hard) * k;
+      this.len.x = to;
       this.len.v = Math.min(this.len.v, 0);
     }
     const L = Math.max(0.1, this.len.x),
