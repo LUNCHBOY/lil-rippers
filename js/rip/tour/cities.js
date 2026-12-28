@@ -24,6 +24,10 @@ PLACE[FINAL] = {
   name: 'Sailport', line: 'Hall of Rippers', hello: 'G’day!', own: 'Sailport, Australia',
   at: [151.21, -33.86], colour: '#126988', arena: 'round',
 };
+PLACE[FINAL] = {
+  name: 'Sailport', line: 'Hall of Rippers', hello: 'G’day!', own: 'Sailport, Australia',
+  at: [151.21, -33.86], colour: '#126988', arena: 'round',
+};
 /** where the alley is */
 export const HOME = { name: 'Home', at: [136, 35.5] };
 /** the first ticket is for this one */

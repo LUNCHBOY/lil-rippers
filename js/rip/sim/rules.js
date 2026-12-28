@@ -87,6 +87,9 @@ define('ripVerb', 'Lil Ripper: dash and guard', {
 define('ripHit', 'Lil Ripper: hits and health', {
   base: [0.65, 0, 2, 'How big a hit is: always'],
   per: [0.46, 0.05, 2, 'And for every m/s they meet at'],
+  grow: [0.074, 0, 0.3, 'Health it takes, for every m/s they meet at', '100 points'],
+  run: [0.3, 0, 2, 'Whoever is faster into it pays less: how much'],
+  runSoft: [1, 0.1, 5, 'So much speed is no advantage yet', 'm/s'],
   rush: [1.45, 0, 3, 'A rush in a move has its own strength', '×'],
   under: [0.3, 0, 1, 'What the underside does to the other one, of what the edge does'],
   firm: [0.22, 0.02, 2, 'What the hard edge still takes itself'],

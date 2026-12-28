@@ -37,7 +37,12 @@ function give(B, x) {
   if (kx.trait === 'chili') a *= 1 + kx.traitK * (1 - x.whole);
   return a;
 }
-/** what a hit of this strength takes */
+/** what two tops that meet take: twice as fast is twice as much, with no step in it. s: as in deal, before anything is cut off */
+export const crash = (s) => {
+  const H = T.ripHit;
+  return (H.grow * max(0, min(s, 4) - H.base)) / H.per;
+};
+/** what a blow of a move takes, by its strength */
 export function harm(s) {
   const H = T.ripHit,
     k = s - floor(min(s, 3.999));
@@ -144,11 +149,12 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
     hx = kx.hp / 100,
     hy = ky.hp / 100,
     less = (1 - share) / share; // what x pays of what y pays
+  const met = why === 'move' ? 0 : crash(s);
   s = clamp(s, 1, 4);
   // sudden death: the next big hit wins, and what counts as big gets less and less
   const ends = g.sudden && !y.guardT && s >= S.bar - S.less * ((g.sudden - S.breath) / 60),
     // A light, ordinary bump can tick the health counter down even on an even clash.
-    raw = harm(s) * cut,
+    raw = (why === 'move' ? harm(s) : met) * cut,
     h = why === '' && s < H.from ? max(raw, H.glancing) : raw,
     // how big it looks and feels is what it costs: two hard edges that cancel each other out are only a clink
     size = ends || h >= H.heavyFrom ? 3 : h >= H.solidFrom ? 2 : 1;
@@ -322,7 +328,9 @@ export function touch(B) {
       block = a.guardT && !b.guardT ? a : b.guardT && !a.guardT ? b : null,
       edge = (e) => H.under + (1 - H.under) * e, // what one with this side does to the other one
       soft = (e) => 1 + H.firm - e, // and what it takes itself
-      sway = pow(gb / ga, H.sway),
+      // whoever brings more of the speed into it comes out of it better: the player's own doing, next to the lean. v: only what goes at the other one
+      came = (v) => H.runSoft + max(0, v),
+      sway = pow(gb / ga, H.sway) * pow(came(-vb) / came(va), H.run),
       la = sway * edge(eb) * soft(ea),
       lb = edge(ea) * soft(eb);
     let q = 1 / (1 + pow(la / lb, H.clear)), // the share of b
