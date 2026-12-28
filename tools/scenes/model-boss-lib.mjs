@@ -23,6 +23,9 @@ export const bosses = async (page) => {
       ['boss-dances', (m) => (Object.assign(D.OWN, m.BOSS_OWN), Object.assign(D.DANCE, m.BOSS_DANCE))],
     ])
       await at(f).then(put, (e) => console.error(`${f}: ${e.message}`));
+    // and the drawings the game shows on top of them again (model/new), or the pictures would be of the old ones
+    const { over } = await at('new/index');
+    for (const [all, what] of [[H.HEADS, 'head'], [H.SEAT, 'seat'], [L.C.COATS, 'coat'], [L.C.FACTORY.core, 'factory'], [B.BODIES, 'body'], [D.OWN, 'own'], [D.DANCE, 'dance']]) over(all, what); // prettier-ignore
     L.WEAR = { fox: ['feather', 'needle'], xolo: ['halo', 'marble'], cougar: ['brick', 'flat'], garibaldi: ['halo', 'marble'], kangal: ['cog', 'rubber'], elk: ['washer', 'cone'], pheasant: ['feather', 'needle'], crocodile: ['washer', 'flat'], rascasse: ['cog', 'cone'], heron: ['feather', 'needle'] }; // prettier-ignore
     // the paint of the rules (parts/riplords.js) where there is one, or the one I would give it: old = true
     const { BOSS_CORES } = await import('/js/rip/parts/riplords.js').catch(() => ({ BOSS_CORES: {} }));
