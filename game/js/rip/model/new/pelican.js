@@ -40,7 +40,7 @@ const BROOM = poly([[-1, -0.55, 0.15], [-0.95, 0.5, 0.2], [-0.2, 1, 0.3], [0.7, 
 const face = (x, y, z) => min(2.2 * (z + 0.12 + 0.34 * (y - 0.4)), y + 0.42 + 0.35 * abs(x));
 export const PELICAN = {
   head: {
-    pupil: [0.46, 0.66, 1.9, 3],
+    pupil: [0.4, 0.66, 2.7, 3],
     rest: [0.08, -0.1],
     skull,
     bag,
@@ -59,7 +59,7 @@ export const PELICAN = {
       if (!bare && !open) s.net(bag(), [-0.75, -1.05, 0.2, 0.75, 0.25, 2.05], h * 0.95, S.x2, [S.pupil, inside]);
       blush(s, f, [0.62, 0.12, 0.6], [0.16, 0.085], { snout: true, spin: 0.1, on: S.pale });
       brows(s, f, [0.35, 0.96, 0.56], [0.17, 0.085], -0.44, S.mark, { rings: 2, out: BROOM });
-      inkEyes(s, f, [0.31, 0.55, 0.72], [0.25, 0.3], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
+      inkEyes(s, f, [0.335, 0.565, 0.72], [0.28, 0.325], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
       if (bare) return;
       // two shoulders and the straps over them
       s.both(() => {

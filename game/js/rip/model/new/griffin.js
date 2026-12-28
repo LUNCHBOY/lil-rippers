@@ -36,7 +36,7 @@ const seam = (s, f, pts, w = 0.05, o = {}) => stroke(s, f, pts, w, S.x1, { even:
 const CHISEL = poly([[-1, -0.4, 0.1], [-0.8, 0.5, 0.1], [0.05, 1, 0.15], [1.1, -0.35], [0.9, -0.75], [0, 0.05, 0.3], [-0.85, -0.65, 0.1]]); // prettier-ignore
 export const GRIFFIN = {
   head: {
-    pupil: [0.48, 0.62, 1.9, 3],
+    pupil: [0.41, 0.62, 2.7, 3],
     rest: [0.04, -0.08],
     skull,
     draw(s, h, bare = false, open = false) {
@@ -67,7 +67,7 @@ export const GRIFFIN = {
       });
       blush(s, f, [0.68, -0.16, 0.62], [0.2, 0.11], { snout: true, spin: 0.1, on: S.pale });
       brows(s, f, [0.44, 0.66, 0.66], [0.23, 0.1], -0.2, S.mark, { rings: 2, out: CHISEL });
-      inkEyes(s, f, [0.45, 0.2, 0.76], [0.3, 0.33], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
+      inkEyes(s, f, [0.48, 0.215, 0.76], [0.33, 0.36], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
       // one line of gold, from the crown down behind the brow, and out of the face
       s.push(T().scale(e, 1, 1));
       seam(s, f, [[-0.05, 0.86], [-0.2, 0.74], [-0.34, 0.8], [-0.62, 0.62], [-0.72, 0.42]], bare ? 0.045 : 0.05);
@@ -142,8 +142,8 @@ export const GRIFFIN = {
       s.push(T().move(...HINGE.map((v) => -v)));
       bill(s, 6, drawer);
       // the dark behind the tongue, or the face would show there like teeth
-      s.push(T().move(0, -0.16, 0.54));
-      s.ball(0.23, 0.1, 0.15, S.pupil, 12, 6);
+      s.push(T().move(0, -0.17, 0.56));
+      s.ball(0.28, 0.09, 0.2, S.pupil, 12, 6);
       s.pop();
       s.push(T().move(0, -0.19, 0.72).turn('x', 0.05));
       s.ball(0.14, 0.05, 0.16, S.pink, 10, 5);
