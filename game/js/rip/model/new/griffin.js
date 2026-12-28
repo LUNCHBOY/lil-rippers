@@ -53,11 +53,10 @@ export const GRIFFIN = {
           feather(s, [at(0.56, -0.02), at(0.56 + L * 0.55, -0.14, 0.05), at(0.56 + L, -0.34, 0.2)], 0.27, bare, i % 2 ? S.pale : S.fur, S.mark, { flat: 0.42 }); // prettier-ignore
         }
       });
-      // tall ears, cut from the same block. One of them came off once
-      s.both((q) => {
+      // tall ears, cut from the same block
+      s.both(() => {
         blade(s, [[0.42, 0.42, -0.1], [0.62, 0.9, -0.12], [0.78, 1.42, -0.2]], 0.27, S.fur, 0.34, [0, 0, 1], bare);
         blade(s, [[0.5, 0.62, 0.02], [0.64, 0.92, 0.0], [0.74, 1.24, -0.08]], 0.15, S.mark, 0.24, [0, 0, 1], bare);
-        if (q === e) s.tube([[0.34, 0.84, 0.0], [0.5, 0.94, 0.06], [0.6, 0.82, 0.06], [0.7, 0.96, 0.05], [0.86, 0.9, -0.08]], 0.05, S.x1, 6); // prettier-ignore
       });
       bill(s, bare ? 11 : 8, hook);
       if (!bare && !open) bill(s, 6, drawer);
@@ -68,9 +67,9 @@ export const GRIFFIN = {
       blush(s, f, [0.68, -0.16, 0.62], [0.2, 0.11], { snout: true, spin: 0.1, on: S.pale });
       brows(s, f, [0.44, 0.66, 0.66], [0.23, 0.1], -0.2, S.mark, { rings: 2, out: CHISEL });
       inkEyes(s, f, [0.48, 0.215, 0.76], [0.33, 0.36], { lid: S.pale, ...(bare ? {} : { n: 22 }) });
-      // one line of gold, from the crown down behind the brow, and out of the face
-      s.push(T().scale(e, 1, 1));
-      seam(s, f, [[-0.05, 0.86], [-0.2, 0.74], [-0.34, 0.8], [-0.62, 0.62], [-0.72, 0.42]], bare ? 0.045 : 0.05);
+      // one line of gold, down the back of the head. On the face it looked like more brows
+      s.push(T().turn('y', PI));
+      seam(s, (x, y, z) => f(-x, y, -z), [[0.1 * e, 0.66], [-0.16 * e, 0.5], [0.12 * e, 0.32], [-0.12 * e, 0.12], [0.06 * e, -0.1]], bare ? 0.045 : 0.05);
       s.pop();
       // behind its ear, where it is always looked for
       s.push(T().scale(e, 1, 1).move(-0.86, 0.46, 0.06).turn('z', 0.95).turn('x', 0.2).scale(1.25));

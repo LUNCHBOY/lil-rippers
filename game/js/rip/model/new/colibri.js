@@ -90,7 +90,7 @@ export const COLIBRI = {
       bill(s, bare ? 10 : 8, needle(e, false));
       if (!bare && !open) bill(s, 7, needle(e, true));
       blush(s, f, [0.68, -0.2, 0.66], [0.17, 0.09], { snout: true, spin: 0.2, on: S.pale });
-      brows(s, f, [0.36, 0.52, 0.76], [0.15, 0.08], -0.34, S.mark, { rings: 2, out: BROWS.tuft });
+      brows(s, f, [0.36, 0.52, 0.76], [0.15, 0.08], -0.34, S.gold, { rings: 2, out: BROWS.tuft });
       inkEyes(s, f, [0.4, 0.1, 0.82], [0.34, 0.345], bare ? {} : { n: 22 });
     },
   },

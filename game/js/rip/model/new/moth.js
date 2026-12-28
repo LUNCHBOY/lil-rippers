@@ -1,6 +1,6 @@
 // The moth, drawn again in the people's style. Too shy to look and too curious not to: the largest eyes of all, a collar of fur it can vanish
 // into, and a jumper two sizes too large. It has eaten a little of it. Big shape: the two feathers on its head and the eyes under them.
-import { T, melt, egg, twin, both, poly, curve, circle, smooth } from '../geo.js';
+import { T, melt, egg, twin, both, poly, curve, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX } from '../face.js';
 import { shout } from '../limbs.js';
@@ -43,15 +43,17 @@ const collar = (s, n, fine) => {
     blade(s, [at(0.42, -0.7), at(0.8 * k, -0.74, 0.05), at((fine ? 1.02 : 1.14) * k, -1.04, 0.16)], 0.32, S.pale, 0.55, [0, 1, 0], fine);
   }
 };
-/** an eye on a wing, drawn as its own are */
-const spot = (s, x, y, r, z) => {
-  sheet(s, circle(r, 20, x, y), S.x1, z - 0.06, z, { b: 0.01 });
-  sheet(s, circle(1, 18).map(([a, b]) => [x + a * r * 0.62, y + b * r * 0.78]), S.pupil, z - 0.05, z + 0.015, { b: 0.01 });
+/** one leaf of the pattern on a wing, a point at both ends: from a to b, half as wide as w. Never a ring or a dark middle: that is another pair of eyes */
+const leaf = (s, [ax, ay], [bx, by], w, slot, z) => {
+  const [dx, dy] = [bx - ax, by - ay],
+    l = hypot(dx, dy),
+    at = (t, k) => [ax + dx * t - (dy / l) * k * w, ay + dy * t + (dx / l) * k * w];
+  sheet(s, curve([at(0, 0), at(0.35, 0.7), at(0.68, 1), at(0.9, 0.55), at(1, 0), at(0.9, -0.55), at(0.68, -1), at(0.35, -0.7)], 3), slot, z - 0.05, z, { b: 0.01 }); // prettier-ignore
 };
 const HOLE = curve([[-0.9, -0.3], [-0.5, 0.75], [0.15, 0.95], [0.95, 0.35], [0.6, -0.7], [-0.25, -0.95]], 3); // prettier-ignore
 export const MOTH = {
   head: {
-    // as large as eyes get, and as round. The gold of its old rings is on its wings: they look at you too
+    // as large as eyes get, and as round. The gold of its old rings is on its wings, in leaves
     pupil: [0.59, 0.76, 1.9, 3],
     rest: [-0.02, -0.12],
     skull,
@@ -118,8 +120,12 @@ export const MOTH = {
       sheet(s, low, S.mark, -0.07, -0.01);
       sheet(s, up, S.x2, -0.03, 0.03);
       sheet(s, poly([[1.13, 0.0], [1.2, 0.06, 0.1], [1.72, 0.98, 0.02], [1.02, 1.0, 0.2], [1.24, 0.7, 0.2]], 0.4), S.fur, -0.02, 0.045);
-      spot(s, 0.88, 0.4, 0.23, 0.05);
-      spot(s, 0.78, -0.56, 0.18, 0.02);
+      // gold leaves that fan out from its back, like the feathers on its head
+      leaf(s, [0.4, 0.24], [1.0, 0.86], 0.105, S.x1, 0.05);
+      leaf(s, [0.44, 0.08], [1.12, 0.42], 0.11, S.x1, 0.05);
+      leaf(s, [0.48, -0.1], [1.04, 0.03], 0.075, S.x1, 0.05);
+      leaf(s, [0.36, -0.14], [1.0, -0.42], 0.09, S.x1, 0.02);
+      leaf(s, [0.34, -0.32], [0.84, -1.02], 0.1, S.x1, 0.02);
     },
     mouthAt: [0, -0.34, 0.68],
     mouth(s) {

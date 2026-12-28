@@ -44,8 +44,8 @@ export const SNAIL = {
         s.tube(smooth([[0.3, 0.2, 0.06], [0.42, 0.56, 0.12], [c[0] - 0.03, c[1] - 0.18, c[2] - 0.04]], bare ? 4 : 2), (t) => 0.25 - 0.09 * t, S.fur, bare ? 10 : 7); // prettier-ignore
         s.net(ball, [0.28, 0.45, -0.25, 1.25, 1.58, 0.7], h * (bare ? 0.75 : 0.8), S.fur);
         s.decal(ball, { from: c, way: [0.08, -0.1, 1], out: circle(1, bare ? 30 : 22), size: [0.345, 0.35], rings: 4, lift: 0.012, bulge: 0.02, slot: S.fur, flag: e > 0 ? FLAG.eye : FLAG.eyeR }); // prettier-ignore
-        // a soft brow on top of each
-        s.decal(ball, { from: c, way: [0.06, 1, 0.78], out: SOFT, size: [0.14, 0.058], spin: -0.14, slot: S.mark, lift: 0.032, sink: 0.09, rings: 3, flag: FLAG.brow }); // prettier-ignore
+        // a soft thin brow on top of each. It lies still on the round: a brow that moves goes straight up, and off the ball
+        s.decal(ball, { from: c, way: [0.06, 1, 0.7], out: SOFT, size: [0.145, 0.048], spin: -0.2, slot: S.mark, lift: 0.014, sink: 0.04, rings: 3 }); // prettier-ignore
       });
       blush(s, f, [0.62, -0.1, 0.62], [0.24, 0.11], { snout: true, spin: 0.1 });
       // one round line, and a daisy in the corner of it
