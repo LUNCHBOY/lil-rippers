@@ -48,4 +48,18 @@ export default async ({ page, log, wait }) => {
   });
   log(`${at}: ms a picture, by function`);
   for (const [k, v] of top(by, 22)) log(`  ${(v / N / 1000).toFixed(2).padStart(7)}  ${k}`);
+  // and with everything a function calls: which part of the game it is. Only our own functions
+  const self = new Map(), whole = new Map();
+  p.samples.forEach((s, i) => self.set(s, (self.get(s) || 0) + dt[i]));
+  const sum = (n, seen) => {
+    const k = name(n.callFrame), first = /[.]js:/.test(k) && !/build\/three/.test(k) && !seen.has(k);
+    if (first) seen.add(k);
+    let ms = self.get(n.id) || 0;
+    for (const c of n.children || []) ms += sum(id.get(c), seen);
+    if (first) seen.delete(k), whole.set(k, (whole.get(k) || 0) + ms);
+    return ms;
+  };
+  sum(p.nodes[0], new Set());
+  log(`${at}: with what they call`);
+  for (const [k, v] of top(whole, 40)) log(`  ${(v / N / 1000).toFixed(2).padStart(7)}  ${k}`);
 };
