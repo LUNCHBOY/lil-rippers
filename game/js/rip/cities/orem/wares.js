@@ -126,7 +126,8 @@ export function row(out, x0, x1, y, z, names, o = {}) {
     const n = N[i % N.length],
       s = k * r.in(0.9, 1.1),
       e = WARES[n][0] * s;
-    if (w + e > x1 - x0) break;
+    // a third of every shelf stays empty: one sees each thing, and not a pattern
+    if (w + e > (x1 - x0) * (L.length ? 0.64 : 1)) break;
     L.push([n, s, e]), (w += e);
   }
   // what is left over goes between them, unevenly

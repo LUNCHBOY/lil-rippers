@@ -2,7 +2,7 @@
 // lilies in which something smiles. Then the roofs themselves. In the measures of the whole place, not of a piece.
 import { HUE, beam, flat, floorOn, rect, disc, washing } from '../kit/draw.js';
 import { shell, doorIn, surround, stairs, wallWith } from '../kit/build.js';
-import { bench, bush, pot, chair, table, planter, stool, bunch } from '../kit/things.js';
+import { bench, bush, pot, chair, table, planter } from '../kit/things.js';
 import { C } from './look.js';
 import { G, PATIO as P, BASIN as B } from './plan.js';
 import { vine, crest } from './houses.js';
@@ -112,13 +112,10 @@ export function patio(out) {
   // pots, large and small, some of them old tins
   const at = (x, z, r, h, c, k, o) => bush(out, x, pot(out, x, z, { r, h, c }) + k * 0.7, z, k, { hard: 1, ...o });
   at(-15.6, -4.38, 0.3, 0.5, '#c4673f', 0.42, { c: C.leaf, tufts: 10, dabs: 9 });
-  at(-16.8, -4.45, 0.18, 0.34, '#3f6fc0', 0.24, { c: C.leaf2, bloom: HUE.red });
-  at(-15.65, -1.75, 0.2, 0.36, '#c4673f', 0.25, { c: C.leaf2, bloom: '#ffffff' });
   at(-21.75, 0.95, 0.24, 0.42, '#c4673f', 0.3, { c: C.leaf, bloom: '#ff9f3e' });
-  at(-21.75, -1.55, 0.2, 0.36, '#2f8583', 0.26, { c: C.leaf2, bloom: HUE.pink });
-  // a large pot in the corner between the basin and the end wall, a crate in the other one
+  // a large pot in the corner between the basin and the end wall
   at(-21.75, -4.3, 0.34, 0.55, '#3f6fc0', 0.44, { c: C.leaf2, bloom: '#ff9f3e' });
-  for (const [x, z, k] of [[-17.3, 3.7, 1], [-16.75, 3.65, 1.1], [-16.2, 3.7, 0.9], [-21.8, 3.6, 1.2]]) planter(out, x, z, k, 'geranium'); // prettier-ignore
+  planter(out, -16.75, 3.65, 1.1, 'geranium');
   // where the washing is done: a sink of stone with its ribbed board
   out.box([-20.4, 0.42, 3.62], [1.2, 0.84, 0.66], { m: 'wall', c: '#c9b0a8', s: 'stone' });
   out.box([-20.4, 0.86, 3.62], [1.28, 0.06, 0.72], W('#dcc8bc'));
@@ -166,14 +163,10 @@ export function roofs(out) {
   out.in(0, y, 0, 0, (o) => {
     chair(o, -13.6, 3.6, PI / 2, { c: '#e8705c' });
     table(o, -12.95, 4.25, { r: 0.28, h: 0.5, c: HUE.cream, square: 1 });
-    stool(o, -13.9, 2.5, '#2f8583');
     const q = (x, z, r, h, c, k, e) => bush(o, x, pot(o, x, z, { r, h, c }) + k * 0.7, z, k, { hard: 1, ...e });
     q(-11.75, 4.5, 0.2, 0.36, '#c4673f', 0.27, { bloom: HUE.red });
-    q(-11.75, 1.75, 0.2, 0.34, '#3f6fc0', 0.25, { bloom: '#ffffff', c: C.leaf2 });
     q(-14.7, -4.4, 0.26, 0.42, '#c4673f', 0.36, { c: C.leaf });
-    q(-13.7, -4.5, 0.2, 0.34, '#2f8583', 0.26, { bloom: HUE.pink });
     q(-11.8, -2.2, 0.22, 0.36, '#c4673f', 0.28, { bloom: '#ff9f3e', c: C.leaf2 });
-    for (let i = 0; i < 4; i++) bunch(o, -14.85, 0, -3.6 + i * 0.36, [HUE.red, '#ffd56b', '#8f86e8', '#ffffff'][i], { kind: ['daisy', 'big', 'ball', 'daisy'][i], h: 0.22, r: 0.12 }); // prettier-ignore
     // the tank
     o.lathe([-14.35, 0.35, 1.9], [[0.42, 0], [0.45, 0.1], [0.45, 0.75], [0.3, 0.95], [0.16, 0.97], [0.16, 1.05], [0, 1.07]], { m: 'wall', c: '#6f7fa8', s: null, seg: 18 }); // prettier-ignore
     o.box([-14.35, 0.17, 1.9], [0.95, 0.34, 0.95], W('#d98a6a'));
