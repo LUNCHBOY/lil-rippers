@@ -379,18 +379,19 @@ export default (app) => {
     N.say(seat, text, key, 0.07);
     for (const q of N.all) if (q.on && !q.count) q.life = 0.85;
   }
-  /** the number over the word, and side by side with the other one's: none touches another */
+  /** the numbers over the word, the newest one lowest, and side by side with the other one's: none touches another */
   function stack(all) {
     const w = all.find((q) => q.on && !q.count);
     if (!w) return;
     const at = (q) => (q.root.style.transform = q.root.style.transform.replace(/^translate\([^)]*\)/, `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`)); // prettier-ignore
-    for (const n of all) {
-      if (!n.on || !n.count) continue;
+    const mine = all.filter((n) => n.on && n.count && n.seat === w.seat).sort((a, b) => b.n - a.n),
+      need = mine.reduce((h, n) => h + n.h * 2 + 5, 8);
+    if (w.y - w.h < need) (w.y = need + w.h), at(w);
+    let foot = w.y - w.h;
+    for (const n of all.filter((n) => n.on && n.count && n.seat !== w.seat).concat(mine)) {
       if (n.seat === w.seat) {
-        const top = n.h + 8,
-          y = w.y - w.h - n.h - 5;
-        if (y < top) (w.y += top - y), at(w);
-        n.y = max(y, top);
+        n.y = foot - n.h - 5;
+        foot = n.y - n.h;
         n.x = clamp(n.x, w.x - w.w * 0.5, w.x + w.w * 0.5);
       } else {
         const x = w.w + n.w + 8 - abs(n.x - w.x);
