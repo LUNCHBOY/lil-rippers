@@ -4,7 +4,7 @@
 //   RIPLORD  Zohra Benali, behind her fish          FOLK   how they spend the morning, with five more who only live here
 import { withMore } from '../kit/soul.js';
 import { more } from './more.js';
-const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54', dark: '#96613f' },
+const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54', dark: '#96613f' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
@@ -93,7 +93,7 @@ export const LOCALS = [
     look: {
       face: { shape: 'square', cheeks: 0.3, jowl: 0.3, rest: 'warm', eyes: 'gentle', eyeSize: 0.94, brows: 'thick', browSize: 1.15, browY: 0.15, nose: 'hook', noseSize: 0.6, mouth: 'plain', lashes: 0.3, blush: 0.42, creases: 0.35, brow: '#3a2c30', stache: { color: '#5a4a50' }, glasses: { shape: 'square', color: '#a8455a' } }, // prettier-ignore
       hair: { style: 'comb', color: '#4a3c42', color2: '#a49ca4' },
-      body: { skin: SKIN.warm, height: 1.74, weight: 0.9, shoulders: 0.7, age: 52 },
+      body: { skin: SKIN.sand, height: 1.74, weight: 0.9, shoulders: 0.7, age: 52 },
       wear: {
         hat: null,
         top: { id: 'checkshirt', colors: { main: '#35a0d6', pale: '#a8d8ee', cream: '#fffaf0', apron: '#24306b', trim: '#35a0d6' } }, // prettier-ignore
@@ -136,7 +136,7 @@ export const LOCALS = [
     look: {
       face: { shape: 'long', cheeks: 0.2, jowl: 0.5, rest: 'warm', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1.05, browY: 0.2, nose: 'straight', noseSize: 0.55, mouth: 'wide', lashes: 0.3, blush: 0.42, creases: 0.55, brow: '#c4bcc2', beard: { style: 'short', color: '#e0dade', amount: 0.55 } }, // prettier-ignore
       hair: { style: 'crew', color: '#d2cad0', color2: '#ffffff' },
-      body: { skin: SKIN.brown, height: 1.78, weight: 0.5, shoulders: 1.1, age: 67 },
+      body: { skin: SKIN.warm, height: 1.78, weight: 0.5, shoulders: 1.1, age: 67 },
       wear: {
         hat: { id: 'flatcap', colors: { main: '#f4ead6', stripe: '#fff8ea', brim: '#dfcfb2' } },
         top: { id: 'short', colors: { main: '#1f8f8a', trim: '#fff4dd' }, print: 'none' },
@@ -267,7 +267,7 @@ export const OTHERS = [
     look: {
       face: { shape: 'round', cheeks: 1, chub: 0.4, long: -0.04, rest: 'smile', eyes: 'round', eyeSize: 1.02, gap: 1.05, brows: 'soft', browSize: 0.85, nose: 'child', mouth: 'wide', lashes: 0.9, blush: 0.55, brow: '#241a20' }, // prettier-ignore
       hair: { style: 'chop', color: '#2a1c22', color2: '#54404a' },
-      body: { skin: SKIN.deep, height: 1.2, weight: 0.1, shoulders: -0.3, age: 7, limbs: { leg: 0.93, arm: 0.95, hand: 0.95 } }, // prettier-ignore
+      body: { skin: SKIN.warm, height: 1.2, weight: 0.1, shoulders: -0.3, age: 7, limbs: { leg: 0.93, arm: 0.95, hand: 0.95 } }, // prettier-ignore
       wear: {
         hat: null,
         top: { id: 'short', colors: { main: '#ffc53a', trim: '#e8452c' }, print: 'none' },
@@ -304,7 +304,7 @@ export const OTHERS = [
     hand: 'right',
     moves: 'loose',
     look: {
-      face: { shape: 'long', jaw: 0.2, rest: 'grin', eyes: 'natural', eyeSize: 0.98, brows: 'soft', browSize: 1, nose: 'broad', noseSize: 0.4, mouth: 'wide', lashes: 0.5, blush: 0.4, brow: '#1f171c', beard: { style: 'short', color: '#241a20', amount: 0.4 } }, // prettier-ignore
+      face: { shape: 'long', jaw: 0.2, rest: 'grin', eyes: 'natural', eyeSize: 0.98, brows: 'soft', browSize: 1, nose: 'straight', noseSize: 0.4, mouth: 'wide', lashes: 0.5, blush: 0.4, brow: '#1f171c', beard: { style: 'short', color: '#241a20', amount: 0.4 } }, // prettier-ignore
       hair: { style: 'stubble', color: '#2a2026', color2: '#4d424a' },
       body: { skin: SKIN.dark, height: 1.83, weight: 0, shoulders: 0.7, age: 31 },
       wear: {

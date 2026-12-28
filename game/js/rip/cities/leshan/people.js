@@ -5,7 +5,7 @@
 // Whoever prays has no battle. Spoken to they hold the incense still, and answer.
 import { withMore } from '../kit/soul.js';
 import { more } from './more.js';
-const SKIN = { light: '#f6d6b4', sand: '#efc49c', warm: '#dfab80', tan: '#cd9468', brown: '#b97f56' },
+const SKIN = { light: '#f8dabb', sand: '#f3cda8', warm: '#ecbe96', tan: '#e2b088', brown: '#d6a077' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
@@ -236,7 +236,7 @@ export const OTHERS = [
     hand: 'right',
     moves: 'steady',
     look: {
-      face: { shape: 'square', cheeks: 0.6, chub: 0.2, rest: 'grin', eyes: 'natural', eyeSize: 0.96, brows: 'straight', browSize: 0.95, browY: 0.1, nose: 'broad', noseSize: 0.35, mouth: 'wide', lashes: 0.4, blush: 0.65, creases: 0.25, brow: '#2f242a' }, // prettier-ignore
+      face: { shape: 'square', cheeks: 0.6, chub: 0.2, rest: 'grin', eyes: 'natural', eyeSize: 0.96, brows: 'straight', browSize: 0.95, browY: 0.1, nose: 'soft', noseSize: 0.35, mouth: 'wide', lashes: 0.4, blush: 0.65, creases: 0.25, brow: '#2f242a' }, // prettier-ignore
       hair: { style: 'braid', color: '#2f242b', color2: '#5f4a52', tie: '#ffcf4a' },
       body: { skin: SKIN.brown, height: 1.6, weight: 0.8, shoulders: 0.5, age: 45 },
       wear: {

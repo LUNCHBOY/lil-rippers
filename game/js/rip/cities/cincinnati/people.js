@@ -1,5 +1,5 @@
 import { BOSS_PAINT } from '../../model/boss-coats.js';
-const skin = ['#c9885a', '#f0ba88', '#995d47', '#f6cfac', '#d99969'];
+const skin = ['#c9885a', '#f1c6a0', '#995d47', '#f8d6ba', '#d99969'];
 const make = (id, name, spot, height, age, hair, colour, shirt, trim, skinId, extra = []) => ({
   id: 'cincinnati-' + id,
   name,
@@ -176,16 +176,16 @@ Object.assign(RIPLORD, {
 RIPLORD.rival.ripper.paint = { ...BOSS_PAINT.tiger, finish: 'gloss', sticker: 'crest_cincinnati' };
 const visitors = [
   make('seller', 'Cal', 'seller', 1.74, 52, 'mop', '#4d3326', '#c4483a', '#ffce62', 1),
-  make('birder', 'Kit', 'watch-2', 1.53, 13, 'bun', '#422426', '#713c80', '#fc9abb', 4),
+  make('birder', 'Kit', 'watch-2', 1.53, 13, 'bun', '#6b4030', '#713c80', '#fc9abb', 1),
   make('scout', 'Will', 'sign', 1.36, 10, 'mop', '#bf6438', '#1c8173', '#fae158', 3),
   make('artist', 'Jules', 'shade', 1.72, 21, 'braid', '#392336', '#da4b5c', '#ffbb57', 0, ['sling']),
   // behind the Elephant House
-  make('penguins', 'Suki', 'penguin-talk', 1.63, 29, 'bun', '#241b2e', '#2a6f97', '#ffce46', 4, ['hipbag']),
+  make('penguins', 'Suki', 'penguin-talk', 1.63, 29, 'bun', '#241b2e', '#2a6f97', '#ffce46', 1, ['hipbag']),
   make('carousel', 'Opal', 'carousel', 1.58, 61, 'bun', '#d9cfc8', '#b03837', '#ffda74', 2),
   make('cook', 'Benny', 'kitchen', 1.78, 44, 'mop', '#2b2330', '#f0e3cf', '#c4483a', 0),
   make('ices', 'Fern', 'ices', 1.67, 24, 'braid', '#a5533a', '#5d3568', '#ffd9e4', 3),
   make('gardener', 'Hank', 'blooms', 1.76, 58, 'mop', '#8d8078', '#3e7a52', '#ffc356', 1, ['hipbag']),
-  make('photo', 'Lena', 'flamingos', 1.71, 26, 'bun', '#392539', '#e8779a', '#fff1ce', 0, ['sling']),
+  make('photo', 'Lena', 'flamingos', 1.71, 26, 'bun', '#8a4a30', '#e8779a', '#fff1ce', 3, ['sling']),
   make('climber', 'Theo', 'climb', 1.24, 8, 'mop', '#3b2132', '#28847c', '#ffe479', 2),
   make('dot', 'Dot', 'meerkats', 1.18, 7, 'braid', '#6b3324', '#ffb02e', '#ffffff', 1),
 ];

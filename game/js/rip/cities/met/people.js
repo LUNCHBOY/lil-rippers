@@ -4,7 +4,7 @@
 //   RIPLORD  Odessa Finch, chief curator, visiting the conservation workshop
 //   FOLK     how they spend the day, with everybody who is only here to look, to draw, to sweep, to sell a cake
 import { BOSS_PAINT } from '../../model/boss-coats.js';
-const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
+const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   boot = (main) => ({ id: 'boot', colors: { main, sole: '#fff1d6' } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -35,9 +35,9 @@ export const LOCALS = [
     spot: 'frieze-a',
     rival: { cord: 'string', skill: 0.37, style: 'rusher', shout: 'p07', ripper: rip('met-1', 'Mudpie', 'hippo ring washer flat', ['#2f9fd6', '#ffd56b', '#fff1d6'], 'dots', 'star'), says: { hi: ['Quick! Before we count heads!', 'I drew him. Look! Now play!'], won: ['Ha! I tell everybody!'], lost: ['Again! We have ten minutes!'] } }, // prettier-ignore
     look: {
-      face: { shape: 'round', cheeks: 1, chub: 0.4, rest: 'grin', eyes: 'round', eyeSize: 1.02, gap: 1.05, brows: 'soft', browSize: 0.85, nose: 'child', mouth: 'wide', lashes: 0.8, blush: 0.6, brow: '#2a1c1c' }, // prettier-ignore
-      hair: { style: 'bun', color: '#33211f', color2: '#6a4438' },
-      body: { skin: SKIN.deep, height: 1.28, weight: 0.1, shoulders: -0.2, age: 8, limbs: child },
+      face: { shape: 'round', cheeks: 1, chub: 0.4, rest: 'grin', eyes: 'round', eyeSize: 1.02, gap: 1.05, brows: 'soft', browSize: 0.85, nose: 'child', mouth: 'wide', lashes: 0.8, blush: 0.6, brow: '#6e4028' }, // prettier-ignore
+      hair: { style: 'bun', color: '#8a5232', color2: '#c08650' },
+      body: { skin: SKIN.light, height: 1.28, weight: 0.1, shoulders: -0.2, age: 8, limbs: child },
       wear: { hat: null, top: { id: 'breton', colors: { main: '#fff1d6', stripe: '#e8443f', trim: '#e8443f' } }, bottom: { id: 'dotted', colors: { main: '#2f6f88', dot: '#ffd56b' } }, shoes: boot('#e8443f'), extra: ['stocking'] }, // prettier-ignore
     },
     wears: ({ chest }) => kerchief(chest, ...yellow),
@@ -66,7 +66,7 @@ export const LOCALS = [
     spot: 'hippo-guard',
     rival: { cord: 'chain', skill: 0.5, style: 'wall', shout: 'p06', ripper: rip('met-3', 'Night Shift', 'bulldog rose brick wheel', ['#24386f', '#ffd98a', '#fff1d6'], 'halves', 'moon'), says: { hi: ['Closing time is far. Play?', 'He watches. So do I.'], won: ['Nothing gets past me.'], lost: ['Well done. He saw it too.'] } }, // prettier-ignore
     look: {
-      face: { shape: 'square', cheeks: 0.6, chub: 0.4, jowl: 0.4, rest: 'kind', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1, nose: 'broad', noseSize: 0.6, mouth: 'full', lashes: 0.3, blush: 0.4, creases: 0.35, brow: '#8a7f88', beard: { style: 'short', color: '#9a9098', amount: 0.7 } }, // prettier-ignore
+      face: { shape: 'square', cheeks: 0.6, chub: 0.4, jowl: 0.4, rest: 'kind', eyes: 'crescent', eyeSize: 0.95, brows: 'thick', browSize: 1, nose: 'soft', noseSize: 0.6, mouth: 'full', lashes: 0.3, blush: 0.4, creases: 0.35, brow: '#8a7f88', beard: { style: 'short', color: '#9a9098', amount: 0.7 } }, // prettier-ignore
       hair: { style: 'crop', color: '#8f858e', color2: '#c9c0c8' },
       body: { skin: SKIN.deep, height: 1.84, weight: 1.0, shoulders: 0.9, age: 58 },
       wear: { hat: null, top: { id: 'buttoned', colors: { main: '#2f3f7a', button: '#ffd56b', trim: '#24305f' } }, bottom: { id: 'slacks', colors: { main: '#24284f' } }, shoes: shoe('#3a2a38'), extra: [] }, // prettier-ignore
@@ -97,7 +97,7 @@ export const LOCALS = [
     spot: 'music-keep',
     rival: { cord: 'crank', skill: 0.62, style: 'mirror', shout: 'p08', ripper: rip('met-5', 'Second Verse', 'cicada trio drum rubber', ['#1f6b5a', '#ffd56b', '#fff1d6'], 'swirl', 'note'), says: { hi: ['Hear that? Bowls sing too.', 'I count us in. Three, four!'], won: ['And that was the refrain.'], lost: ['You kept better time.'] } }, // prettier-ignore
     look: {
-      face: { shape: 'oval', cheeks: 0.5, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'soft', browSize: 1, nose: 'broad', noseSize: 0.5, mouth: 'full', lashes: 0.4, blush: 0.4, creases: 0.15, brow: '#231a20', beard: { style: 'goatee', color: '#2a2026', amount: 0.6 } }, // prettier-ignore
+      face: { shape: 'oval', cheeks: 0.5, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'soft', browSize: 1, nose: 'straight', noseSize: 0.5, mouth: 'full', lashes: 0.4, blush: 0.4, creases: 0.15, brow: '#231a20', beard: { style: 'goatee', color: '#2a2026', amount: 0.6 } }, // prettier-ignore
       hair: { style: 'fuzz', color: '#2a2026', color2: '#5a4a54' },
       body: { skin: SKIN.deep, height: 1.8, weight: 0.3, shoulders: 0.4, age: 47 },
       wear: { hat: { id: 'flatcap', colors: { main: '#1f6b5a', stripe: '#2f8a72', brim: '#174f44' } }, top: { id: 'cardigan', colors: { main: '#e0a848', blouse: '#fff1dc', trim: '#b8842f' } }, bottom: { id: 'pleated', colors: { main: '#5a3a48', pocket: '#6a4656', seam: '#48303c' } }, shoes: shoe('#7a4338'), extra: [] }, // prettier-ignore
@@ -178,9 +178,9 @@ const G = (id, name, hand, moves, look, more) => ({ id: 'met-' + id, name, hand,
 export const OTHERS = [
   // the teacher counts heads. It is always one too many
   G('amara', 'Amara', 'right', 'flowing', {
-    face: { shape: 'soft', cheeks: 0.6, rest: 'smile', eyes: 'natural', eyeSize: 1, brows: 'arch', nose: 'soft', noseSize: 0.4, mouth: 'full', lashes: 0.9, blush: 0.5, brow: '#241a20' }, // prettier-ignore
-    hair: { style: 'full', color: '#33222a', color2: '#7a4a4a' },
-    body: { skin: SKIN.brown, height: 1.72, weight: 0.4, shoulders: 0.2, age: 36 },
+    face: { shape: 'soft', cheeks: 0.6, rest: 'smile', eyes: 'natural', eyeSize: 1, brows: 'arch', nose: 'soft', noseSize: 0.4, mouth: 'wide', lashes: 0.9, blush: 0.5, brow: '#54301f' }, // prettier-ignore
+    hair: { style: 'full', color: '#6a3f2e', color2: '#a06a48' },
+    body: { skin: SKIN.light, height: 1.72, weight: 0.4, shoulders: 0.2, age: 36 },
     wear: { hat: null, top: { id: 'rollneck', colors: { main: '#e0a33a', trim: '#c08428' } }, bottom: { id: 'longskirt', colors: { main: '#8a3f5a' } }, shoes: { id: 'boot' }, extra: ['sling'] }, // prettier-ignore
   }, { wears: ({ chest }) => kerchief(chest, ...yellow) }), // prettier-ignore
   G('arlo', 'Arlo', 'left', 'eager', {
@@ -199,13 +199,13 @@ export const OTHERS = [
   G('sunny', 'Sunny', 'right', 'eager', {
     face: { shape: 'round', cheeks: 1, chub: 0.55, long: -0.05, rest: 'grin', eyes: 'round', eyeSize: 1.04, gap: 1.06, brows: 'soft', browSize: 0.8, nose: 'child', mouth: 'wide', lashes: 0.8, blush: 0.62, brow: '#241820' }, // prettier-ignore
     hair: { style: 'tot', color: '#2a2030', color2: '#5a4a68' },
-    body: { skin: SKIN.warm, height: 1.05, weight: 0.3, shoulders: -0.3, age: 5, limbs: { leg: 0.9, arm: 0.94, hand: 0.95 } },
+    body: { skin: SKIN.sand, height: 1.05, weight: 0.3, shoulders: -0.3, age: 5, limbs: { leg: 0.9, arm: 0.94, hand: 0.95 } },
     wear: { hat: null, top: { id: 'jumper', colors: { main: '#ff8f3e', stripe: '#fff1d6', rib: '#ff8f3e', trim: '#ff8f3e' } }, bottom: { id: 'dotted', colors: { main: '#3f9fd6', dot: '#fff1d6' } }, shoes: boot('#ffd56b'), extra: ['stocking'] }, // prettier-ignore
   }), // prettier-ignore
   G('mae', 'Mae', 'right', 'flowing', {
     face: { shape: 'oval', cheeks: 0.5, rest: 'warm', eyes: 'bean', eyeSize: 1, brows: 'soft', nose: 'button', noseSize: 0.3, mouth: 'plain', lashes: 0.8, blush: 0.5, brow: '#2a2028' }, // prettier-ignore
     hair: { style: 'lob', color: '#2f2430', color2: '#6a5668' },
-    body: { skin: SKIN.warm, height: 1.64, weight: 0.2, shoulders: 0, age: 34 },
+    body: { skin: SKIN.sand, height: 1.64, weight: 0.2, shoulders: 0, age: 34 },
     wear: { hat: null, top: { id: 'blouse', colors: { main: '#2f9f8a', dot: '#fff1d6', apron: '#2f9f8a', pin: '#ffd56b', trim: '#26877a' } }, bottom: { id: 'jeans', colors: { main: '#4a6aa8' } }, shoes: shoe('#fff4e4'), extra: ['sling'] }, // prettier-ignore
   }), // prettier-ignore
   // comes every Friday since 1978, and sits by the water
@@ -243,9 +243,9 @@ export const OTHERS = [
   }), // prettier-ignore
   // knows which floor squeaks
   G('desmond', 'Desmond', 'right', 'steady', {
-    face: { shape: 'long', cheeks: 0.4, rest: 'kind', eyes: 'gentle', eyeSize: 0.95, brows: 'thick', browSize: 0.9, nose: 'broad', noseSize: 0.5, mouth: 'full', lashes: 0.3, blush: 0.4, creases: 0.4, brow: '#6a6068', beard: { style: 'stubble', color: '#8a8088', amount: 0.6 } }, // prettier-ignore
+    face: { shape: 'long', cheeks: 0.4, rest: 'kind', eyes: 'gentle', eyeSize: 0.95, brows: 'thick', browSize: 0.9, nose: 'long', noseSize: 0.5, mouth: 'plain', lashes: 0.3, blush: 0.4, creases: 0.4, brow: '#6a6068', beard: { style: 'stubble', color: '#8a8088', amount: 0.6 } }, // prettier-ignore
     hair: { style: 'fuzz', color: '#6a6068', color2: '#a89ea6' },
-    body: { skin: SKIN.deep, height: 1.78, weight: 0, shoulders: 0.3, age: 61 },
+    body: { skin: SKIN.light, height: 1.78, weight: 0, shoulders: 0.3, age: 61 },
     wear: { hat: { id: 'cap', colors: { main: '#e8a83a', brim: '#c98a28', logo: '#e8a83a', wave: '#e8a83a', button: '#c98a28', seam: '#a87020' } }, top: { id: 'chore', colors: { main: '#2f7f88', pocket: '#3a8f98', collar: '#246870', button: '#ffd56b', tee: '#fff1d6', seam: '#246870' } }, bottom: { id: 'worker', colors: { main: '#2f5f68', pocket: '#3a6f78', seam: '#244a52' } }, shoes: { id: 'boot' }, extra: [] }, // prettier-ignore
   }), // prettier-ignore
   G('imani', 'Imani', 'left', 'loose', {

@@ -5,7 +5,7 @@
 //   RIPLORD               the one to beat last in the alley: Tomoe, who makes the lanterns
 //   neighbour(id)         one of them, or undefined
 //   wears(b)              things the wardrobe does not have. b: { head, chest } two Builds (shop/kit.js) in the bones' own coordinates
-const SKIN = { light: '#f3c9a6', warm: '#ecbd94', sun: '#dfa679', child: '#f7cfae' },
+const SKIN = { light: '#f7d3b4', warm: '#f2c7a0', sun: '#e9b78f', child: '#f9d8ba' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } });
 /** a cloth twisted into a ring round the forehead, its knot over one ear */
 const band = (b, a, c) => {

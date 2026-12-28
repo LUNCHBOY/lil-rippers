@@ -3,7 +3,7 @@
 //   LOCALS   the five to battle, easiest first      HERO   the best of the trail: comes to the lookout when three of them are beaten
 //   RIPLORD  Duy Tran, at the foot of his cedar    FOLK   how they spend the morning, with four more who only like it here
 import { CROWD_FOLK, CROWD_DAY } from './crowd.js';
-const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54', dark: '#9a6446' },
+const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54', dark: '#9a6446' },
   boot = (main, sole = '#fff1d6') => ({ id: 'boot', colors: { main, sole } }),
   runner = (main, side, toe, heel) => ({ id: 'runner', colors: { main, side, toe, heel } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -110,7 +110,7 @@ export const LOCALS = [
     look: {
       face: { shape: 'oval', cheeks: 0.4, rest: 'grin', eyes: 'almond', eyeSize: 1, brows: 'arch', browSize: 0.95, nose: 'straight', noseSize: 0.25, mouth: 'wide', lashes: 0.9, blush: 0.65, brow: '#2a1e26' }, // prettier-ignore
       hair: { style: 'braid', color: '#33242c', color2: '#6b4a52', tie: '#ffd56b' },
-      body: { skin: SKIN.brown, height: 1.66, weight: -0.3, shoulders: 0.1, age: 31 },
+      body: { skin: SKIN.warm, height: 1.66, weight: -0.3, shoulders: 0.1, age: 31 },
       wear: {
         hat: { id: 'capback', colors: { main: '#ffd56b', brim: '#e8a83c', logo: '#ffd56b', button: '#e8447a', seam: '#e8a83c' } }, // prettier-ignore
         top: { id: 'wind', colors: { main: '#e8447a', band: '#ffd56b', rib: '#b82f60', zip: '#fff1d6', lapel: '#ffd56b', tee: '#fff1d6', collar: '#b82f60' } }, // prettier-ignore
@@ -129,9 +129,9 @@ export const LOCALS = [
     spot: 'glasses',
     rival: { cord: 'zip', skill: 0.53, style: 'mirror', shout: 'p03', ripper: rip('seattle-4', 'Murmur', 'gull hook halo flat', ['#3f6a9f', '#fff1d6', '#ffc83e'], 'scales', 'eye', 20), says: { hi: ['Shh. I saw what you do.', 'I look first. Then I hit.'], won: ['That one goes in the book.'], lost: ['Remarkable! Which kind are you?'] } }, // prettier-ignore
     look: {
-      face: { shape: 'long', cheeks: 0.3, rest: 'easy', eyes: 'natural', eyeSize: 1, brows: 'soft', browSize: 1, browY: 0.15, nose: 'long', noseSize: 0.35, mouth: 'small', lashes: 0.5, blush: 0.4, creases: 0.25, brow: '#241a1e', glasses: { shape: 'round', color: '#ffc83e' } }, // prettier-ignore
-      hair: { style: 'crew', color: '#2a2026', color2: '#574a56' },
-      body: { skin: SKIN.dark, height: 1.84, weight: -0.2, shoulders: 0.3, age: 47 },
+      face: { shape: 'long', cheeks: 0.3, rest: 'easy', eyes: 'natural', eyeSize: 1, brows: 'soft', browSize: 1, browY: 0.15, nose: 'long', noseSize: 0.35, mouth: 'small', lashes: 0.5, blush: 0.4, creases: 0.25, brow: '#4a3428', glasses: { shape: 'round', color: '#ffc83e' } }, // prettier-ignore
+      hair: { style: 'crew', color: '#5a4030', color2: '#8a6a50' },
+      body: { skin: SKIN.light, height: 1.84, weight: -0.2, shoulders: 0.3, age: 47 },
       wear: {
         hat: null,
         top: { id: 'chore', colors: { main: '#5f8a4c', trim: '#4a703c', button: '#ffe6b0' } },
@@ -270,7 +270,7 @@ export const OTHERS = [
     hand: 'right',
     moves: 'steady',
     look: {
-      face: { shape: 'square', cheeks: 0.5, jowl: 0.6, rest: 'kind', eyes: 'crescent', eyeSize: 0.94, brows: 'thick', browSize: 1, browY: 0.2, nose: 'broad', noseSize: 0.6, mouth: 'plain', lashes: 0.2, blush: 0.5, creases: 0.5, brow: '#cfc6c8', stache: { color: '#f0e8e4' } }, // prettier-ignore
+      face: { shape: 'square', cheeks: 0.5, jowl: 0.6, rest: 'kind', eyes: 'crescent', eyeSize: 0.94, brows: 'thick', browSize: 1, browY: 0.2, nose: 'soft', noseSize: 0.6, mouth: 'plain', lashes: 0.2, blush: 0.5, creases: 0.5, brow: '#cfc6c8', stache: { color: '#f0e8e4' } }, // prettier-ignore
       hair: { style: 'crew', color: '#cfc6c8', color2: '#ffffff' },
       body: { skin: SKIN.deep, height: 1.74, weight: 0.8, shoulders: 0.5, age: 72 },
       wear: {
@@ -289,9 +289,9 @@ export const OTHERS = [
     hand: 'right',
     moves: 'eager',
     look: {
-      face: { shape: 'oval', cheeks: 0.5, chub: 0.3, rest: 'smile', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 1, browY: 0.15, nose: 'straight', noseSize: 0.4, mouth: 'wide', lashes: 0.5, blush: 0.75, brow: '#231a20' }, // prettier-ignore
-      hair: { style: 'gust', color: '#2a2028', color2: '#584a58' },
-      body: { skin: SKIN.brown, height: 1.76, weight: 0.6, shoulders: 0.3, age: 27 },
+      face: { shape: 'oval', cheeks: 0.5, chub: 0.3, rest: 'smile', eyes: 'natural', eyeSize: 1, brows: 'thick', browSize: 1, browY: 0.15, nose: 'straight', noseSize: 0.4, mouth: 'wide', lashes: 0.5, blush: 0.75, brow: '#5a3a28' }, // prettier-ignore
+      hair: { style: 'gust', color: '#6a4630', color2: '#a07850' },
+      body: { skin: SKIN.light, height: 1.76, weight: 0.6, shoulders: 0.3, age: 27 },
       wear: {
         hat: null,
         top: { id: 'short', colors: { main: '#8fd0ee', trim: '#fff1d6' }, print: 'none' },
