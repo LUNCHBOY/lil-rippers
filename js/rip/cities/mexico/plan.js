@@ -88,12 +88,12 @@ const B = (i, t) => {
   const { x, z, yaw } = BENCHES[i];
   return [x + cos(yaw) * t, z - sin(yaw) * t, yaw];
 };
-/** tables of the café: x, z. One steps through between them */
-export const TABLES = [[9.3, -3.2], [9.35, 0.2], [9.3, 3.6]]; // prettier-ignore
+/** tables of the café: x, z, r of the parasol */
+export const TABLES = [[9.3, -3.4], [9.35, -0.9], [9.3, 1.5], [9.35, 3.75]]; // prettier-ignore
 const seat = (id, tag, x, z, yaw, h, y) => spot(id, tag, x, z, yaw, { h, y });
 export const SEATS = [
   ...BENCHES.flatMap((_, i) => [-0.38, 0.38].map((t, k) => seat(`park-${i + 1}${'ab'[k]}`, 'bench', ...B(i, t), 0.43))),
-  ...TABLES.flatMap(([x, z], i) => [seat(`cafe-${i + 1}a`, 'cafe', x, z - 0.72, 0, 0.45), seat(`cafe-${i + 1}b`, 'cafe', x, z + 0.72, PI, 0.45)]),
+  ...TABLES.slice(0, 3).flatMap(([x, z], i) => [seat(`cafe-${i + 1}a`, 'cafe', x, z - 0.72, 0, 0.45), seat(`cafe-${i + 1}b`, 'cafe', x, z + 0.72, PI, 0.45)]),
   seat('patio-bench', 'bench', -18.4, -4.2, 0, 0.43),
   seat('roof-chair', 'roof', -13.6, 3.6, PI / 2, 0.45, 3.5),
 ]; // prettier-ignore
@@ -134,7 +134,7 @@ export const STANDS = [
   G.stand('street-east', 'lean', 'ne', 1.05, 0.42),
   S('hopscotch', 'practise', 1.6, 13.4, PI),
   S('market-flowers', 'look', -29, -4, PI),
-  S('market-fruit', 'look', -37.6, 4, 0),
+  S('market-fruit', 'look', -35, 4, 0),
   S('market-music', 'idle', -39.3, 0.8, PI / 2),
   S('patio-sweep', 'sweep', -17.6, 1.2, -PI / 2),
   S('roof-look', 'roof', -11.75, 0.2, PI / 2, 3.5),

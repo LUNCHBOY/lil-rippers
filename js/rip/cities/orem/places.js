@@ -3,14 +3,14 @@ import { BROOK, WEST } from './plan.js';
 const { PI } = Math;
 export const HAT = [-3.1, 5.5, -4.6];
 export const MITTEN = [BROOK[0] - 14.95, 0.07, WEST - 4.75];
-export const SCARVES = [2, 3, 4, 6, 7]; // which benches
+export const SCARVES = [2, 4, 6, 9, 11]; // which benches
 export const RUN = {
   from: [-59.4, 0, WEST, PI / 2],
   secs: 21.5,
   goal: 'Race to the east store',
   tips: [
     'Cross the stream on the low bridge',
-    'Keep left down the hall',
+    'Keep left of the cart',
     'Cut right past the benches',
     'Take the turn into the main hall',
     'Watch for the stacked presents',

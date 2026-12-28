@@ -3,7 +3,7 @@ import { HUE, tone, dice, beam, flat, rect, disc, floorOn, blob, cloth, cable, h
 import { boardsOn } from '../kit/build.js';
 import { C } from './look.js';
 import { sandAt } from './ground.js';
-import { crate } from '../kit/things.js';
+import { crate, planter } from '../kit/things.js';
 import { sign } from './signs.js';
 import { POST, POST2, SEAGLASS, float } from './hut.js';
 const { PI, sin, cos, hypot, atan2, abs, round: near, max } = Math,
@@ -216,6 +216,12 @@ export function school(out) {
     });
   }
 }
+/** the tall old pole beside the tower, its wire, and the barrel for what people leave behind */
+export function pole(out, [x, z], [u, v, y]) {
+  out.rod([x, -0.3, z], [x, 6.6, z], 0.11, { m: 'wall', c: '#a9785a', s: 'post', r2: 0.09, seg: 8 });
+  cable(out, [x, 6.4, z], [u, y, v], 0.25, { c: '#6f6078', n: 8 });
+  out.lathe([x + 0.42, 0, z - 0.3], [[0.27, 0], [0.29, 0.02], [0.29, 0.3], [0.31, 0.33], [0.29, 0.36], [0.29, 0.62], [0.31, 0.65], [0.29, 0.68], [0.29, 0.92], [0.25, 0.92], [0.25, 0.8], [0, 0.8]], { m: 'wall', c: C.blue3, s: 'metal', seg: 14 }); // prettier-ignore
+}
 /** posts, a net, lines of blue tape pinned into the sand. The net hangs high enough to slide under */
 export function court(out, [w, , d]) {
   const a = w / 2,
@@ -317,7 +323,12 @@ export function masts(out) {
   // on the one before the cliff the board with who has won how often. Somebody has drawn themselves a crown
   out.in(F[0] + 0.02, 0, F[2], PI / 2, (q) => { q.box([0, 1.55, 0.16], [0.86, 1.06, 0.05], { m: 'wall', c: POST, s: 'wood', d: 1 }), sign(q, 'tally', 0, 1.55, 0.192, 0.76); }); // prettier-ignore
 }
-/** the crate beside the bowl, for the top one may spin */
+/** what those who watch have brought: a crate of drinks, cushions on the logs, a towel, small tops on a tray */
 export function round(out) {
+  for (const [x, z, c, a] of [[-5.78, 1.2, HUE.pink, 0.1], [-5.83, -0.9, HUE.butter, -0.15], [5.84, -2.6, C.teal, 0.12], [5.86, -3.2, HUE.red, -0.1]]) out.box([x, 0.51, z], [0.4, 0.09, 0.42], W(c, { yaw: a })); // prettier-ignore
   crate(out, -5.1, 3.4, 0.5, 0.36, 0.4, { c: '#a5705a', yaw: 0.4 });
+  for (let i = 0; i < 6; i++) out.lathe([-5.25 + (i % 3) * 0.14, 0.34, 3.32 + ((i / 3) | 0) * 0.15], [[0.035, 0], [0.035, 0.12], [0.014, 0.18], [0.014, 0.21], [0, 0.21]], W([HUE.red, '#ffc93f', '#4fa36a'][i % 3], { seg: 7 })); // prettier-ignore
+  crate(out, 5.1, 1.0, 0.44, 0.4, 0.44, { c: '#8f5a44', yaw: -0.25 }), out.box([5.1, 0.42, 1.0], [0.5, 0.03, 0.38], W('#fbeed6', { yaw: -0.25 }));
+  for (const [u, v, c, c2] of [[-0.13, -0.06, HUE.red, HUE.butter], [0.04, 0.08, C.teal, HUE.pink], [0.16, -0.07, HUE.butter, C.navy]]) out.lathe([5.1 + u, 0.435, 1.0 + v], [[0, 0], [0.018, 0.02], [0.065, 0.06, c], [0.065, 0.075], [0.035, 0.09, c2], [0.012, 0.095], [0.01, 0.13], [0, 0.13]], W(c, { seg: 10 })); // prettier-ignore
+  planter(out, 4.35, 5.05, 1.3, 'fern');
 }

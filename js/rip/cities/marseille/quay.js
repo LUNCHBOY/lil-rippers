@@ -529,9 +529,11 @@ export function quayThings(out) {
       chair(out, x + s * 0.72, z, s < 0 ? PI / 2 : -PI / 2, { h: 0.45, c: i ? C.wine : C.green2 });
     out.lathe([x - 0.1, 0.735, z + 0.08], [[0.03, 0], [0.035, 0.11, i ? '#9fe0b8' : '#ffb0a0'], [0.03, 0.12, '#ffffff'], [0, 0.12]], W('#ffffff', { seg: 8 })), out.box([x + 0.14, 0.745, z - 0.08], [0.09, 0.02, 0.09], W('#ffffff')), out.lathe([x + 0.14, 0.755, z - 0.08], [[0.025, 0], [0.035, 0.06], [0, 0.05]], W('#ffffff', { seg: 8 })); // prettier-ignore
   });
-  // where one arrives: a hand cart that has come from the boats, and the crate the cat has taken
+  // where one arrives: a hand cart that has come from the boats, crates with ice beside it, a rope somebody has laid down for a moment
   out.in(18.2, 0, 5.5, 0.55, cart);
-  crate(out, 18.55, -1.2, 0.74, 0.42, 0.56, { c: '#ffc53a', yaw: 0.3 });
+  crate(out, 17.75, -0.95, 0.8, 0.44, 0.6, { c: '#4f9fd0' }), crate(out, 18.55, -1.2, 0.74, 0.42, 0.56, { c: '#ffc53a', yaw: 0.3 }), crate(out, 17.8, -1.0, 0.72, 0.4, 0.54, { c: C.red, y: 0.44 }); // prettier-ignore
+  for (let i = 0; i < 4; i++)
+    floorOn(out, disc(16.9, 5.2, 0.3 - i * 0.06, 16), i % 2 ? '#d9b98a' : '#f0dcae', 0.02 + i * 0.012);
   easel(out, 16.75, -14.55, 0.1, 0.62, 0.92, C.wood, (o) => sign(o, 'ardoise', 0, 0.48, 0.02, 0.56));
   // lamps, benches, plants in tubs
   for (const [x, z] of [[6.1, -7.6], [6.1, 7.6], [-7.4, -10.0], [-18.4, -10.0], [-3.4, 14.3], [-14, 14.3]]) lampPost(out, x, z, { h: 3.5, c: C.iron, arms: 2, globe: '#fff6dc' }); // prettier-ignore
@@ -539,7 +541,11 @@ export function quayThings(out) {
   bench(out, 16.4, 15.9, PI, { w: 1.8, h: 0.43, c: C.wood2, c2: C.iron });
   for (const [x, z, c, c2, r] of [
     [21.9, -13.9, C.tile2, C.bougain, 0.36],
+    [2.5, -14.2, C.blue2, HUE.red, 0.3],
+    [-13.4, -14.4, C.tile2, '#ffb03e', 0.32],
     [-4.6, 16.4, C.tile2, C.bougain, 0.32],
+    [-12.4, 16.3, C.blue2, '#ffffff', 0.32],
+    [22.2, 8.3, C.tile2, '#ffb03e', 0.36],
     [22.0, 15.8, C.blue2, HUE.red, 0.34],
   ]) {
     // prettier-ignore
@@ -547,10 +553,13 @@ export function quayThings(out) {
     bush(out, x, y + r * 0.8, z, r * 1.25, { bloom: c2, c: C.leaf, tufts: 9, dabs: 8 }),
       bush(out, x + 0.1, y + r * 1.7, z - 0.05, r * 0.85, { bloom: c2, c: C.leaf2, tufts: 7, dabs: 6 });
   }
-  // a net and two crates along the water: things to jump over, and room between them
-  nets(out, 6.35, 0, 3.0, 0.62, '#3aa79c', 7);
-  crate(out, 6.4, 9.0, 0.8, 0.45, 0.6, { c: '#4f9fd0' }), crate(out, 20.6, 12.4, 1.2, 0.6, 1.2, { c: C.wood2 });
-  // an anchor older than everybody
+  // nets, buoys and crates along the water: things to jump over
+  nets(out, 6.35, 0, 3.0, 0.62, '#3aa79c', 7),
+    nets(out, -0.6, 0, -10.0, 0.55, '#e07a5a', 6, HUE.cream),
+    nets(out, -1.0, 0, 14.0, 0.55, '#3aa79c', 6);
+  for (const [x, z, w, h, d, c, y] of [[8.0, 10.0, 0, 0, 0, '', 0], [6.4, 9.0, 0.8, 0.45, 0.6, '#4f9fd0', 0], [6.45, 9.02, 0.75, 0.42, 0.55, '#ffc53a', 0.45], [6.3, 9.85, 0.7, 0.42, 0.5, '#1f9a92', 0], [20.6, 12.4, 1.2, 0.6, 1.2, C.wood2, 0], [3.6, -10.2, 0.7, 0.42, 0.55, '#ffc53a', 0], [1.4, 15.9, 0.8, 0.5, 0.7, C.wood2, 0]]) w && crate(out, x, z, w, h, d, { c, y }); // prettier-ignore
+  // three buoys lean on each other, an anchor older than everybody
+  for (const [x, z, c, k] of [[7.2, 14.4, '#ff7a3a', 1], [7.75, 14.7, '#ffc53a', 0.85], [7.4, 15.05, C.red, 0.9]]) out.lathe([x, 0, z], [[0.1, 0], [0.3 * k, 0.16], [0.33 * k, 0.34], [0.24 * k, 0.56], [0.07, 0.66], [0.06, 0.78], [0, 0.78]], { m: 'prop', c, s: 'wood', seg: 20, d: 1 }); // prettier-ignore
   out.in(19.6, 0, 14.6, 0.5, (o) => {
     o.box([0, 0.12, 0], [2.2, 0.24, 0.9], { m: 'wall', c: C.stone, cap: C.stone, s: 'stone' });
     o.rod([-0.9, 0.36, 0], [0.95, 0.5, 0], 0.075, { m: 'prop', c: C.iron, s: 'metal', seg: 8 }), o.rod([0.8, 0.3, -0.5], [0.8, 0.62, 0.5], 0.055, Q(C.iron)), o.tube([[-0.45, 0.9, 0], [-0.8, 0.66, 0], [-0.94, 0.38, 0], [-0.8, 0.3, 0.34], [-0.42, 0.28, 0.5]], 0.075, Q(C.iron)); // prettier-ignore
@@ -566,8 +575,8 @@ export function quayThings(out) {
       Q('#5a628f'),
     );
   });
-  // a bicycle by the wall
-  bicycle(out, 21.9, -6.6, 1.3, C.red);
+  // bicycles by the wall, scooters of children
+  bicycle(out, 21.9, -6.6, 1.3, C.red), bicycle(out, 14.0, 16.68, 0.04, '#35a0d6');
   // the painter's easel, looking over the water
   easel(out, 6.2, 11.75, PI / 2 + 0.25, 0.62, 0.52, C.wood2, (o) => (flat(o, rect(-0.27, 0.28, 0.27, 0.68), 0.004, '#fff8ea'), flat(o, rect(-0.25, 0.3, 0.25, 0.42), 0.007, '#35a0d6'), flat(o, rect(-0.25, 0.42, 0.25, 0.66), 0.007, '#bfe6f4'), flat(o, [[-0.2, 0.42], [-0.02, 0.42], [-0.11, 0.55]], 0.01, '#e8c79a'), flat(o, rect(-0.12, 0.54, -0.1, 0.6), 0.013, '#ffc53a'), [0.06, 0.13, 0.2].forEach((x, i) => (flat(o, rect(x, 0.4, x + 0.008, 0.6 - i * 0.03), 0.013, HUE.navy), flat(o, [[x - 0.03, 0.4], [x + 0.04, 0.4], [x + 0.025, 0.37], [x - 0.02, 0.37]], 0.013, [C.red, '#ffffff', '#ffc53a'][i]))))); // prettier-ignore
   // the landing stages of the ferry: a sign, a small roof, a rope with two posts

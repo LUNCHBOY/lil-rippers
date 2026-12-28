@@ -71,6 +71,7 @@ export function lane(out) {
   bench(out, -1.5, -24.85, 0, { w: 1.7, c: C.green2 });
   crate(out, -6.3, -24.5, 0.9, 0.7, 1.2, { c: '#c98a4c' });
   planter(out, 5.3, -24.95, 1.1, 'geranium');
+  bush(out, 6.35, pot(out, 6.35, -24.7, { r: 0.26, h: 0.45, c: '#3f6fc0' }) + 0.26, -24.7, 0.34, { c: C.leaf, bloom: HUE.pink, hard: 1 }); // prettier-ignore
   washing(out, [-3.0, 4.6, -21.5], [-1.2, 4.3, -25.1], 'tshk', [HUE.cream, '#5f86d0', HUE.pink, HUE.butter]);
 }
 /** a lamp over the painted wall */

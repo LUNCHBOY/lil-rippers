@@ -4,7 +4,7 @@ import { wallWith } from '../kit/build.js';
 import { C } from './look.js';
 import { sign } from './signs.js';
 import { rack, ware } from './wares.js';
-import { blade, necks, bag } from './doorstep.js';
+import { blade, necks, trolley, bag } from './doorstep.js';
 const { PI, cos, sin, max, round, abs } = Math,
   L = (out, pts, z, c) => lit.flat(out, pts, z, c),
   /** a plain wall with a foot and a line of cream under the ceiling. holes as in wallWith. Solid */
@@ -47,6 +47,7 @@ export const FRONTS = {
     for (const [i, [n, x]] of [['cover', -2.4], ['bear', -1.95], ['cover', -1.5], ['train', -0.9], ['lamp', -0.3], ['cover', 0.2]].entries()) ware(out, n, x, 0.5, -0.4, { k: 1.25, seed: i + 2, c: ['#e8443f', '#c98a5a', '#ffc24a', '#2f8f73', '#e8765a', '#3f6fd8'][i] }); // prettier-ignore
     for (const x of [-2.0, -0.8, 0.3, 2.6]) L(out, [[x - 0.14, 2.3], [x + 0.14, 2.3], [x + 0.06, 2.45], [x - 0.06, 2.45]], -0.5, '#2f9d6f'), L(out, disc(x, 2.29, 0.06, 8, 0.04), -0.495, '#fffbe0'); // prettier-ignore
     blade(out, 0.72, 'pile', '#24407f', { k: 1.1 }), necks(out, -1.9, 0.7, 4);
+    out.in(-2.9, 0, 0.42, 0, (q) => trolley(q, 5));
     sign(out, 'library', -0.6, 2.88, 0.03, 2.6);
   },
   /** the whole wall behind the tree house is painted: the valley from spring on the left to winter on the right. Plain: one can run along it */
