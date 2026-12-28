@@ -68,10 +68,11 @@ export const GIRAFFE = {
       // in the toy it has a neck too, or it would not be one
       const n = rod([0, 0.5, 0.02], [0, -1.0, -0.28], 0.33, 0.44);
       s.net(n, BOX(0.6, -0.98, 0.95, -0.85, 0.5), h * 1.05, S.fur, [S.mark, spots(up(-0.9, 0.1, 3, 4, 0.4, (y) => -0.14 + 0.15 * y), 0.05)]);
-      wrap(s, [[-0.62, 0.56, -0.14], [-0.76, 0.8, -0.06]], 0.19, 14);
+      // and the scarf round it, as wide as the ring
+      wrap(s, [[-0.17, 0.44, -0.01], [-0.32, 0.55, -0.03], [-0.47, 0.65, -0.05]], 0.165, 18, true);
     },
   },
-  seat: [0.054, 0.13, 0.3],
+  seat: [0.073, 0.122, 0.3],
   hat: [0, 1.06, -0.02, 0.62, 0.12, 0],
   coat: ['#ffc04a', '#fff0c4', '#c2562e', '#ff6f7d', '#ffffff', '#2a1838', '#e68740', '#6a3a29', '#5a2036'],
   factory: { a: '#ffd56b', b: '#f2552c', c: '#5cb8e6' },
@@ -121,7 +122,7 @@ export const GIRAFFE = {
   },
 };
 /** a scarf, once round for each [y, how wide, z] */
-function wrap(s, rows, r, n) {
+function wrap(s, rows, r, n, knit = false) {
   rows.forEach(([y, w, z], k) =>
     s.tube(
       Array.from({ length: n }, (_, i) => {
@@ -129,7 +130,7 @@ function wrap(s, rows, r, n) {
         return [sin(a) * w, y - 0.05 * cos(a) + 0.05 * sin(a) * (k % 2 ? -1 : 1), z + cos(a) * w];
       }),
       r,
-      (i, j) => (j > 3 && j < 7 ? S.cD : S.c),
+      (i, j) => (j > 3 && j < 7 ? S.cD : knit && (i + k * 2) % 6 < 2 ? S.cL : S.c),
       9,
       { loop: true, flat: 0.9 },
     ),

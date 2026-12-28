@@ -8,7 +8,8 @@ import { inkEyes, brows, blush, blade, bone, cloth, cut } from '../ink.js';
 const { hypot, PI, min, abs, sin, cos } = Math;
 /** a wedge that comes towards you, with the nose at its end */
 const skull = () => melt(0.2, egg(0, 0.22, -0.1, 0.7, 0.56, 0.6), egg(0, 0.14, 0.16, 0.62, 0.42, 0.5), rod([0, 0.0, 0.3], [0, -0.2, 0.86], 0.4, 0.27)),
-  chops = () => melt(0.12, egg(0, -0.34, 0.66, 0.36, 0.2, 0.36), egg(0, -0.5, 0.46, 0.3, 0.17, 0.26));
+  /** toy: seen from above, so there the chin comes further forward, or nobody would see it smile */
+  chops = (toy = false) => melt(0.12, egg(0, -0.34, 0.66, 0.36, 0.2, 0.36), toy ? egg(0, -0.55, 0.66, 0.36, 0.2, 0.32) : egg(0, -0.5, 0.46, 0.3, 0.17, 0.26));
 /** half of the crown, [x, up]: the beam goes out and up, and every branch ends in a point. Third number 9: a point, with snow */
 const HALF = [[0.13, -0.1], [0.24, 0.3, 0.2], [0.52, 0.52, 0.2], [1.3, 0.56, 9], [0.86, 0.84, 0.12], [1.02, 1.0, 0.2], [1.72, 1.2, 9], [1.16, 1.36, 0.12], [1.3, 2.06, 9], [0.84, 1.46, 0.1], [0.66, 1.92, 9], [0.56, 1.16, 0.1], [0.24, 1.5, 9], [0.27, 0.8, 0.1], [-0.1, 1.0, 9], [0.03, 0.42, 0.2], [-0.13, -0.1]]; // prettier-ignore
 function antler(s, k, out) {
@@ -28,13 +29,13 @@ const OLD = poly([[-1, -0.55, 0.2], [-0.8, 0.5, 0.3], [-0.1, 1, 0.4], [0.75, 0.4
 export const ELK = {
   head: {
     pupil: [0.45, 0.74, 2.5, 3],
-    rest: [0.09, -0.24],
+    rest: [0, -0.06],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
-        m = chops();
+        m = chops(!bare);
       s.net(f, BOX(0.95, -0.7, 0.95, -0.9, 1.25), h * (bare ? 0.9 : 1), S.fur, [S.pale, (x, y, z) => min(z * 2, 0.33 - hypot((abs(x) - 0.4) * 1.05, (y - 0.17) * 0.8))]);
-      s.net(m, BOX(0.55, -0.8, 0, 0.1, 1.15), h * (bare ? 0.7 : 0.85), S.fur, [S.pale, (x, y) => -0.45 - y]);
+      s.net(m, BOX(0.55, bare ? -0.8 : -0.9, 0, 0.1, 1.15), h * (bare ? 0.7 : 0.85), S.fur, [S.pale, (x, y) => (bare ? -0.45 : -0.34) - y]);
       // the nose: large, dark, right at the end
       s.push(T().move(0, -0.1, 1.03).turn('x', -0.45));
       s.ball(0.29, 0.16, 0.14, S.mark, 14, 9);
@@ -49,23 +50,25 @@ export const ELK = {
         blade(s, [[0.56, 0.3, -0.16], [0.9, 0.36, -0.14], [1.24, 0.24, -0.1], [1.5, 0.02, -0.04]], 0.23, S.fur, 0.36, [0, 0.2, 1], bare);
         blade(s, [[0.78, 0.33, -0.04], [1.02, 0.28, -0.03], [1.34, 0.1, -0.01]], 0.12, S.pale, 0.25, [0, 0.2, 1], false);
         // whiskers under the nose, turned up at the ends: brushed for the visit
-        blade(s, [[-0.02, -0.24, 1.02], [0.24, -0.36, 1.02], [0.52, -0.38, 0.88], [0.78, -0.2, 0.72]], 0.13, S.white, 0.6, [0, 0.2, 1], bare);
+        // in the toy you look at them from above: there they are slimmer and sit higher, so that the smile shows under them
+        blade(s, bare ? [[-0.02, -0.24, 1.02], [0.24, -0.36, 1.02], [0.52, -0.38, 0.88], [0.78, -0.2, 0.72]] : [[0.0, -0.2, 1.03], [0.2, -0.27, 1.05], [0.44, -0.27, 0.96], [0.66, -0.1, 0.82]], bare ? 0.13 : 0.12, S.white, 0.6, [0, 0.2, 1], bare);
         // cheeks and chin in the long dark mane, cut in points
         blade(s, [[0.46, -0.16, 0.1], [0.84, -0.36, 0.1], [1.08, -0.72, 0.1]], 0.28, S.mark, 0.6, [0, 0, 1], bare);
         blade(s, [[0.34, -0.3, 0.2], [0.56, -0.62, 0.24], [0.6, -0.98, 0.26]], 0.28, S.mark, 0.6, [0, 0, 1], bare);
         if (bare) blade(s, [[0.14, -0.4, 0.26], [0.2, -0.76, 0.36], [0.16, -1.14, 0.42]], 0.27, S.mark, 0.6, [0, 0, 1]);
       });
       blush(s, f, [0.56, -0.07, 0.6], [0.13, 0.08], { snout: true, spin: 0.1, on: S.pale });
-      stroke(s, m, [[-0.17, -0.44], [-0.09, -0.49], [0.0, -0.505], [0.09, -0.49], [0.17, -0.44]], 0.036, S.pupil);
+      if (bare) stroke(s, m, [[-0.17, -0.44], [-0.09, -0.49], [0.0, -0.505], [0.09, -0.49], [0.17, -0.44]], 0.036, S.pupil);
+      else stroke(s, m, [[-0.24, -0.47], [-0.13, -0.555], [0.0, -0.585], [0.13, -0.555], [0.24, -0.47]], 0.042, S.pupil);
       brows(s, f, [0.42, 0.64, 0.66], [0.23, 0.105], -0.3, S.mark, { out: OLD, rings: 2 });
-      inkEyes(s, f, [0.4, 0.17, 0.72], [0.23, 0.28], { lid: S.pale, n: bare ? 28 : 22 });
+      inkEyes(s, f, [0.4, 0.17, 0.72], [0.255, 0.31], { lid: S.pale, n: bare ? 28 : 22 });
       // to sign the book on the summit with
       s.push(T().move(0.74, 0.54, 0.06).turn('z', -1.05).turn('x', 0.3));
       pencil(s);
       s.pop();
       if (!bare) {
-        collar(s, -0.8, 0.86, 0.84, 0.32, 10, false);
-        s.both(() => blade(s, [[0.1, -0.7, 0.4], [0.24, -0.82, 0.88], [0.3, -1.02, 1.14]], 0.27, S.mark, 0.6, [0, 0.4, 1], false));
+        // the ruff in the blue of the mantle, low: white belongs to the whiskers alone
+        collar(s, -0.94, 0.74, 0.72, 0.26, 10, false, S.c);
       }
     },
   },
@@ -100,8 +103,8 @@ export const ELK = {
     },
     tail: (s) => blade(s, [[0, 0, 0.1], [0, 0.04, -0.12], [0, -0.16, -0.26]], 0.16, S.pale, 0.7),
     mouthAt: [0, -0.4, 0.98],
-    mouth(s) {
-      shout(s, chops(), this.mouthAt, 0.24, 0.19, { from: [0, -0.34, 0.5], way: [0, -0.2, 0.5], lift: 0.03, tongue: S.pink });
+    mouth(s, h) {
+      shout(s, chops(h > 0.1), this.mouthAt, 0.24, 0.19, { from: [0, -0.34, 0.5], way: [0, -0.2, 0.5], lift: 0.03, tongue: S.pink });
     },
   },
   own: {
@@ -112,11 +115,11 @@ export const ELK = {
   },
 };
 /** a collar of winter fur: points all round, one over the other */
-function collar(s, y, rx, rz, r, n, fine) {
+function collar(s, y, rx, rz, r, n, fine, slot = S.white) {
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.5) / n) * PI * 2,
       [x, z] = [sin(a), cos(a)];
-    blade(s, [[x * rx * 0.75, y + 0.12, z * rz * 0.75], [x * (rx + 0.2), y - 0.02, z * (rz + 0.2)], [x * (rx + 0.36), y - 0.34, z * (rz + 0.3)]], r, S.white, 0.5, [x, 0.6, z], fine && i % 2 === 0); // prettier-ignore
+    blade(s, [[x * rx * 0.75, y + 0.12, z * rz * 0.75], [x * (rx + 0.2), y - 0.02, z * (rz + 0.2)], [x * (rx + 0.36), y - 0.34, z * (rz + 0.3)]], r, slot, 0.5, [x, 0.6, z], fine && i % 2 === 0); // prettier-ignore
   }
 }
 /** a hoof in two halves, its top at `at` */

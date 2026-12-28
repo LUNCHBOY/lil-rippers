@@ -70,7 +70,7 @@ function lock(s, f, dirs, wide, e, fine) {
 export const UNICORN = {
   head: {
     pupil: [0.4, 0.7, 2.7, 2],
-    rest: [0.08, -0.14],
+    rest: [0, -0.1],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -107,7 +107,7 @@ export const UNICORN = {
     },
   },
   seat: [0.054, 0.136, 0.36],
-  hat: [0, 0.86, -0.2, 0.78, 0.2, 0],
+  hat: [0.04, 1.06, -0.36, 0.76, 0.3, 0.14],
   coat: ['#f9eff3', '#a04a80', '#efc4d4', '#ff7d9f', '#ffffff', '#2a1838', '#ffb3c4', '#d8385a', '#ffc23a'],
   factory: { a: '#2f8a63', b: '#fff1d6', c: '#2f8a63' },
   body: {
