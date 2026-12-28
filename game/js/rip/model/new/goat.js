@@ -1,6 +1,6 @@
 // The goat, drawn again in the people's style. It has made up its mind, whatever it was about. Big shape: two horns rolled up like snails, ears that
 // stick straight out, and a beard cut in points. Somebody's sock is still in its mouth, and it is not giving it back. Dungarees, one strap down.
-import { T, FLAG, melt, egg, both, poly, smooth } from '../geo.js';
+import { T, FLAG, melt, egg, both, poly, curve, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, DROP, mark, stroke } from '../face.js';
 import { shout } from '../limbs.js';
@@ -13,7 +13,9 @@ const skull = () => melt(0.24, egg(0, 0.26, -0.08, 0.84, 0.52, 0.62), egg(0, -0.
   /** the patch over one eye */
   patch = (e) => (x, y, z) => min(z * 2 + 0.6, 0.4 - hypot((x * e - 0.54) * 0.95, (y - 0.24) * 0.9)),
   /** thick, level, and torn at the end: no */
-  NO = poly([[-1, -0.6, 0.2], [-0.95, 0.75, 0.25], [0.2, 0.95, 0.3], [1.2, 0.5], [0.8, 0.0], [0.95, -0.75], [0.1, -0.6, 0.2]]);
+  NO = poly([[-1, -0.6, 0.2], [-0.95, 0.75, 0.25], [0.2, 0.95, 0.3], [1.2, 0.5], [0.8, 0.0], [0.95, -0.75], [0.1, -0.6, 0.2]]),
+  /** the other one goes up: go on, then, try it */
+  WELL = curve([[-1, -0.6], [-0.9, 0.35], [-0.2, 1], [0.6, 0.7], [1.1, -0.5], [0.45, -0.2], [-0.2, -0.05], [-0.65, -0.65]], 3);
 /** out of the corner of the mouth, over and down, with the foot of it dangling. Broad stripes */
 function sock(s, fine) {
   const line = smooth([[-0.14, 0.03, -0.12], [0.12, 0.04, 0.12], [0.4, 0.0, 0.24], [0.56, -0.24, 0.28], [0.58, -0.54, 0.28], [0.64, -0.74, 0.28], [0.86, -0.8, 0.28], [1.1, -0.72, 0.28]], fine ? 3 : 2), // prettier-ignore
@@ -23,7 +25,7 @@ function sock(s, fine) {
 export const GOAT = {
   head: {
     pupil: [0.52, 0.72, 1.9, 3],
-    rest: [0.12, -0.02],
+    rest: [0, -0.03],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -42,7 +44,7 @@ export const GOAT = {
         blade(s, [[0.84, 0.17, 0.03], [1.08, 0.14, 0.05], [1.42, 0, 0.05]], 0.11, S.pink, 0.25, [0, 0.3, 1], false);
         mark(s, m, [0.15, -0.16, 0.94], [0.036, 0.075], -0.7, S.pupil, { out: DROP, lift: 0.014, rings: 2 });
         const own = q === -e;
-        s.decal(f, { way: [0.5, 0.62, 0.6], out: NO, size: [0.22, 0.085], spin: -0.2, slot: own ? S.white : S.mark, lift: 0.042, sink: 0.085, rings: 2, flag: FLAG.brow }); // prettier-ignore
+        s.decal(f, { way: [0.5, own ? 0.8 : 0.66, 0.6], out: own ? WELL : NO, size: [0.22, own ? 0.11 : 0.08], spin: -0.2, slot: own ? S.white : S.mark, lift: 0.042, sink: 0.085, rings: 2, flag: FLAG.brow }); // prettier-ignore
       });
       // a fringe
       blade(s, [[-0.06, 0.7, 0.1], [0.0, 0.86, 0.36], [0.06, 0.62, 0.62]], 0.17, S.white, 0.5, [0, 0, 1], bare);
@@ -56,7 +58,7 @@ export const GOAT = {
       sock(s, bare);
       s.pop();
       s.pop();
-      inkEyes(s, f, [0.52, 0.22, 0.6], [0.23, 0.25], { lid: e > 0 ? S.fur : S.mark, lidR: e > 0 ? S.mark : S.fur, n: bare ? 28 : 22 });
+      inkEyes(s, f, [0.52, 0.2, 0.6], [0.235, 0.275], { lid: e > 0 ? S.fur : S.mark, lidR: e > 0 ? S.mark : S.fur, n: bare ? 28 : 22 });
       // in the toy: the bib of its dungarees, and the two buttons
       if (!bare) {
         scarf(s, [0, -0.7, 0], [0.8, 0.78], 0.2, 0.02);

@@ -1,11 +1,11 @@
 // The unicorn out of the tapestry, drawn again in the people's style. It has been standing in a garden for five hundred years and still likes it.
 // Big shape: a horn, and one long mane that falls like a river down one side. It took the garden along: a wide coat, green, with flowers.
-import { T, TAU, melt, egg, rod, smooth } from '../geo.js';
+import { T, TAU, melt, egg, rod, smooth, slope } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, DROP, mark, stroke } from '../face.js';
 import { shout } from '../limbs.js';
 import { inkEyes, brows, BROWS, blush, blade, bone, cloth, scarf } from '../ink.js';
-const { PI, sin, cos, hypot } = Math;
+const { PI, sin, cos, hypot, max } = Math;
 /** a fine face: a round forehead, a slim nose with a soft end */
 const skull = () => melt(0.2, egg(0, 0.24, -0.1, 0.72, 0.6, 0.62), egg(0, -0.1, 0.12, 0.56, 0.42, 0.52), rod([0, -0.08, 0.3], [0, -0.36, 0.66], 0.34, 0.26)),
   chops = () => egg(0, -0.4, 0.7, 0.33, 0.24, 0.27);
@@ -37,10 +37,40 @@ const flower = (s, t, k, slot = S.x2) => {
   s.pop();
 };
 const hair = (s, pts, r, fine, flip = false, flat = 0.5) => blade(s, pts, r, (i, j) => (j < (fine ? 4 : 3) !== flip ? S.pink : S.x1), flat, [0, 0, 1], fine);
+/** a lock that lies flat on the head f, under the eyes. dirs: where it runs, seen from the middle of the head. e: which side */
+function lock(s, f, dirs, wide, e, fine) {
+  s.g++;
+  const line = smooth(dirs, fine ? 4 : 3),
+    n = line.length - 1,
+    on = (d, lift) => {
+      const l = hypot(...d);
+      let t = 1.6;
+      for (let i = 0; i < 40; i++) t -= f(...d.map((v) => (v / l) * t)) * 0.7;
+      const p = d.map((v) => (v / l) * t),
+        g = slope(f, p, 0.02);
+      return p.map((v, i) => v + g[i] * lift);
+    },
+    rows = line.map((c, i) => {
+      const t = i / n,
+        a = line[max(0, i - 1)],
+        b = line[Math.min(n, i + 1)],
+        d = b.map((v, k) => v - a[k]),
+        x = [d[1] * c[2] - d[2] * c[1], d[2] * c[0] - d[0] * c[2], d[0] * c[1] - d[1] * c[0]],
+        w = (wide * (t < 0.4 ? 0.6 + 0.4 * sin((t / 0.4) * PI * 0.5) : 1 - ((t - 0.4) / 0.6) ** 2.2)) / hypot(...x),
+        at = (k, lift) => on(c.map((v, q) => v + x[q] * w * k), lift);
+      return [at(-1, -0.04), at(-1, 0.01), at(-0.35, 0.013), at(0.3, 0.013), at(1, 0.01), at(1, -0.04)];
+    });
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 5; j++) {
+      const [a, b, c, d] = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]],
+        slot = (e > 0 ? j > 1 : j < 3) ? S.pink : S.x1;
+      s.quad(a, b, c, d, slot);
+    }
+}
 export const UNICORN = {
   head: {
-    pupil: [0.42, 0.7, 2.5, 2],
-    rest: [0.15, -0.22],
+    pupil: [0.4, 0.7, 2.7, 2],
+    rest: [0.08, -0.14],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -52,10 +82,13 @@ export const UNICORN = {
         blade(s, [[0.56, 0.74, -0.06], [0.7, 0.92, -0.07], [0.88, 1.09, -0.1]], 0.11, S.pink, 0.25, [0, 0, 1], false);
         mark(s, m, [0.13, -0.3, 0.98], [0.035, 0.06], -0.5, S.pale, { out: DROP, lift: 0.014, rings: 2 });
       });
-      blush(s, f, [0.6, -0.16, 0.58], [0.2, 0.11], { snout: true, spin: 0.12 });
+      blush(s, f, [0.5, -0.19, 0.64], [0.16, 0.095], { snout: true, spin: 0.12 });
       stroke(s, m, [[-0.11, -0.44], [-0.04, -0.5], [0.05, -0.495], [0.14, -0.41]], 0.034, S.pale);
       brows(s, f, [0.4, 0.62, 0.64], [0.17, 0.08], -0.22, S.pale, { out: BROWS.thin, rings: 2 });
       inkEyes(s, f, [0.4, 0.16, 0.7], [0.27, 0.33], bare ? {} : { n: 22 });
+      // two locks from under the forelock, flat on the head like curtains, right behind the outer corners of the eyes: white fur, white eyes, and pink between them
+      lock(s, f, [[0.1, 1.0, 0.36], [0.4, 0.86, 0.44], [0.68, 0.5, 0.46], [0.74, 0.18, 0.49], [0.82, -0.06, 0.38], [0.94, -0.16, 0.16]], 0.2, 1, bare);
+      lock(s, f, [[-0.1, 1.0, 0.36], [-0.4, 0.86, 0.44], [-0.68, 0.5, 0.46], [-0.75, 0.16, 0.48], [-0.86, -0.16, 0.34], [-0.88, -0.5, 0.2], [-0.74, -0.8, 0.2]], 0.21, -1, bare);
       horn(s, [0, 0.66, 0.36], [0, 1.78, 0.86], 0.17, bare ? 16 : 10);
       // the beard of a goat, as the old weavers knew it
       if (bare) hair(s, [[0, -0.5, 0.6], [0.0, -0.76, 0.7], [-0.1, -1.0, 0.8], [-0.06, -1.16, 0.92]], 0.15, true, false, 0.7);
