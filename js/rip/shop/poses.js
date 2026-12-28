@@ -278,7 +278,7 @@ export const ACTS = {
     [1.7, 'chin', { f: 1.8, z: 0.8, mood: { happy: 0.7 } }],
   ],
   hush: [
-    [0, 'hush', { f: 2.6, z: 0.7, mood: { smug: 0.8 }, say: 0 }],
+    [0, 'hush', { f: 2.6, z: 0.7, mood: { smug: 0.3, happy: 0.55 }, say: 0 }],
     [1.6, 'lean', { f: 2, z: 0.7, mood: { happy: 0.6 } }],
   ],
   // the thing she kept: down, a little rummage, up with it
