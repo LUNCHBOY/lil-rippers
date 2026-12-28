@@ -1,10 +1,10 @@
 // The snail, drawn again in the people's style. On the road since spring, and it can still see where it started. Its house on its back like
 // a rucksack for a very long walk. Big shape: the great round shell, and two eyes on stalks in front of it.
-import { T, TAU, melt, egg, twin, both, rod, smooth } from '../geo.js';
+import { T, TAU, melt, egg, twin, both, curve, rod, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, stroke } from '../face.js';
 import { shout } from '../limbs.js';
-import { BROWS, blush, blade, scarf } from '../ink.js';
+import { blush, scarf } from '../ink.js';
 import { FLAG, circle } from '../geo.js';
 const { sin, cos, PI, min, max, hypot } = Math;
 const skull = () => melt(0.26, egg(0, -0.02, 0.06, 0.78, 0.58, 0.62), twin(egg(0.46, -0.26, 0.18, 0.46, 0.34, 0.48)));
@@ -24,12 +24,16 @@ function house(s, fine) {
   s.pop();
 }
 const EYE = (e) => (e > 0 ? [0.74, 1.08, 0.2] : [0.78, 0.94, 0.22]),
-  R = 0.36;
+  R = 0.39;
+/** a brow like a small soft cushion, both ends round */
+const SOFT = curve([[-1, -0.25], [-0.7, 0.6], [0, 1], [0.7, 0.6], [1, -0.25], [0.62, -0.75], [0, -0.4], [-0.62, -0.75]], 3);
+/** a daisy, six round petals */
+const DAISY = curve(Array.from({ length: 6 }, (_, i) => [[-0.5, 0.1], [-0.3, 0.2], [0, 0.24], [0.3, 0.2]].map(([t, r]) => [sin(((i + t) / 6) * TAU) * r, cos(((i + t) / 6) * TAU) * r])).flat(), 2); // prettier-ignore
 export const SNAIL = {
   head: {
-    // half shut: there is time
-    pupil: [0.52, 0.74, 1.9, 3],
-    rest: [0.07, -0.16],
+    // wide open and round, a little lower outside: it is glad to see you, and it has time
+    pupil: [0.5, 0.7, 1.9, 3],
+    rest: [-0.06, -0.1],
     skull,
     draw(s, h, bare = false) {
       const f = skull();
@@ -38,18 +42,23 @@ export const SNAIL = {
         const c = EYE(e),
           ball = egg(...c, R, R * 1.02, R * 0.94);
         s.tube(smooth([[0.3, 0.2, 0.06], [0.42, 0.56, 0.12], [c[0] - 0.03, c[1] - 0.18, c[2] - 0.04]], bare ? 4 : 2), (t) => 0.25 - 0.09 * t, S.fur, bare ? 10 : 7); // prettier-ignore
-        s.net(ball, [0.3, 0.45, -0.25, 1.2, 1.5, 0.65], h * (bare ? 0.8 : 0.9), S.fur);
-        s.decal(ball, { from: c, way: [-0.06, -0.14, 1], out: circle(1, bare ? 28 : 20), size: [0.29, 0.31], rings: 4, lift: 0.012, bulge: 0.02, slot: S.fur, flag: e > 0 ? FLAG.eye : FLAG.eyeR }); // prettier-ignore
-        // a lazy brow on top of each
-        s.decal(ball, { from: c, way: [0.0, 0.92, 0.72], out: BROWS.heavy, size: [0.18, 0.062], spin: -0.28, slot: S.mark, lift: 0.05, sink: 0.03, rings: 3, flag: FLAG.brow }); // prettier-ignore
+        s.net(ball, [0.28, 0.45, -0.25, 1.25, 1.58, 0.7], h * (bare ? 0.75 : 0.8), S.fur);
+        s.decal(ball, { from: c, way: [0.08, -0.1, 1], out: circle(1, bare ? 30 : 22), size: [0.345, 0.35], rings: 4, lift: 0.012, bulge: 0.02, slot: S.fur, flag: e > 0 ? FLAG.eye : FLAG.eyeR }); // prettier-ignore
+        // a soft brow on top of each
+        s.decal(ball, { from: c, way: [0.06, 1, 0.78], out: SOFT, size: [0.14, 0.058], spin: -0.14, slot: S.mark, lift: 0.032, sink: 0.09, rings: 3, flag: FLAG.brow }); // prettier-ignore
       });
       blush(s, f, [0.62, -0.1, 0.62], [0.24, 0.11], { snout: true, spin: 0.1 });
-      // one long line, and something to chew on
-      stroke(s, f, [[0.44, -0.24], [0.3, -0.31], [0.06, -0.36], [-0.2, -0.33], [-0.42, -0.22], [-0.52, -0.1]], 0.046, S.pupil, { out: 0.006 });
+      // one round line, and a daisy in the corner of it
+      stroke(s, f, [[0.42, -0.19], [0.31, -0.32], [0.12, -0.4], [-0.12, -0.4], [-0.31, -0.32], [-0.42, -0.19]], 0.046, S.pupil, { out: 0.006 });
       s.shut(() => {
-        // an ear of wheat, from three fields ago
-        s.tube(smooth([[0.34, -0.29, 0.58], [0.5, -0.36, 0.86], [0.78, -0.3, 1.02]], 2), 0.032, S.x2, 5);
-        blade(s, [[0.72, -0.32, 0.99], [0.98, -0.2, 1.08], [1.28, -0.16, 1.1]], 0.11, S.x2, 0.7, [0, 0, 1], bare);
+        // picked three fields ago
+        s.tube(smooth([[0.3, -0.33, 0.56], [0.46, -0.42, 0.84], [0.72, -0.4, 0.98]], 2), 0.034, S.mark, 5);
+        s.push(T().move(0.76, -0.38, 1.02).turn('y', 0.12).turn('x', PI / 2 - 0.1));
+        s.plate(DAISY, { y0: -0.03, y1: 0.03, b: 0.015, bl: 0.01, top: S.white, side: S.white, edge: S.white, low: S.white });
+        s.pop();
+        s.push(T().move(0.765, -0.375, 1.055));
+        s.ball(0.085, 0.085, 0.045, S.x2, 10, 5);
+        s.pop();
       });
       if (bare) return;
       s.push(T().move(0.1, 0.36, -0.72).turn('x', -0.3).scale(0.98));
@@ -94,8 +103,10 @@ export const SNAIL = {
   },
   own: {
     // thumbs under the straps, leaning back against its house: we will get there
-    idle: { lean: -0.06, roll: 0.06, tip: -0.16, turn: 0.16, twist: -0.12, nod: -0.04, aLz: 0.55, aRz: 0.55, aLx: -0.35, aRx: -0.35, fLz: -1.0, fRz: -1.0, fLx: -2.15, fRx: -2.15 }, // prettier-ignore
+    idle: { lean: -0.06, roll: 0.05, tip: -0.12, turn: -0.04, twist: -0.06, nod: -0.04, aLz: 0.55, aRz: 0.55, aLx: -0.35, aRx: -0.35, fLz: -1.0, fRz: -1.0, fLx: -2.15, fRx: -2.15 }, // prettier-ignore
     happy: { aLz: 1.4, aRz: 1.4 },
+    // chin up and straight at you: determined, never sly
+    angry: { turn: -0.24, nod: -0.12, tip: -0.06, lean: 0.12 },
     attack: { lean: 0.26, nod: -0.24, ahead: 0.5, twist: 0, turn: 0, aRx: -1.4, aLx: -1.2, aRz: 0.7, aLz: 0.7 },
   },
 };

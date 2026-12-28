@@ -35,9 +35,9 @@ export const CICADA = {
     draw(s, h, bare = false) {
       const f = skull();
       s.net(f, BOX(1.25, -0.8, 0.8, -0.8, 0.9), h * (bare ? 0.95 : 1.05), S.fur);
-      // striped where others have a nose: two bars, broad enough to count
+      // where others have a nose: a pale plate with two ridges in its own colour. Never dark: that is a second pair of shut eyes
       s.decal(f, { way: [0, -0.02, 0.8], size: [0.17, 0.2], out: curve([[-0.7, 0.9], [0.7, 0.9], [1, 0], [0.5, -1], [-0.5, -1], [-1, 0]], 3), slot: S.pale, lift: 0.03, bulge: 0.06, rings: 3 }); // prettier-ignore
-      for (const [y, w] of [[0.075, 0.12], [-0.045, 0.1]]) s.decal(f, { way: [0, y, 0.8], size: [w, 0.03], out: curve([[-1, 0], [0, 1], [1, 0], [0, -1]], 3), slot: S.mark, lift: 0.09, sink: 0.03, rings: 2 }); // prettier-ignore
+      for (const [y, w] of [[0.07, 0.125], [-0.06, 0.115]]) s.decal(f, { way: [0, y, 0.8], size: [w, 0.026], out: curve([[-1, 0], [-0.9, 0.9], [0.9, 0.9], [1, 0], [0.9, -0.9], [-0.9, -0.9]], 2), slot: S.x3, lift: 0.09, sink: 0.07, rings: 2 }); // prettier-ignore
       // three rubies on the forehead: it was born with them
       for (const [x, y, r] of [[0, 0.33, 0.115], [-0.17, 0.48, 0.08], [0.17, 0.48, 0.08]]) {
         s.push(onSkin(f, [x, y]).T());
@@ -58,7 +58,7 @@ export const CICADA = {
         s.decal(f, { way: [0, -0.4, 0.74], size: [0.3, 0.16], out: SONG, slot: S.pupil, lift: 0.02, rings: 3 });
         s.decal(f, { way: [0.02, -0.48, 0.74], size: [0.16, 0.065], out: curve([[-1, 0], [0, 0.9], [1, 0.2], [0.4, -0.9], [-0.5, -0.9]], 3), slot: S.pink, lift: 0.04, rings: 2 }); // prettier-ignore
       });
-      brows(s, f, [0.7, 0.64, 0.5], [0.15, 0.065], -0.3, S.mark, { out: ARCH, rings: 2, lift: 0.03, sink: 0.03 });
+      brows(s, f, [0.26, 0.95, 0.74], [0.12, 0.055], -0.16, S.mark, { from: [0.62, 0.17, 0.1], out: ARCH, rings: 2, lift: 0.03, sink: 0.03 });
       inkEyes(s, f, [0.32, 0.0, 1], [0.3, 0.33], { from: [0.62, 0.17, 0.1], spin: 0.22, ...(bare ? {} : { n: 22 }) });
       if (bare) return;
       // the strap, and the drum it hangs from
@@ -70,7 +70,7 @@ export const CICADA = {
   },
   seat: [0.052, 0.13, 0.36],
   hat: [0, 0.6, -0.12, 0.84, 0.14, 0],
-  coat: ['#3fae9f', '#eef6d6', '#24485c', '#ff7a8a', '#ffffff', '#2a1838', '#cdeff0', '#ee3f45', '#7f9a4a'],
+  coat: ['#3fae9f', '#eef6d6', '#24485c', '#ff7a8a', '#ffffff', '#2a1838', '#cdeff0', '#ee3f45', '#d2dcae'],
   factory: { a: '#f2552c', b: '#fff1d6', c: '#f2552c' },
   body: {
     size: 0.074,
