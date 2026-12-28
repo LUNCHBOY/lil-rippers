@@ -385,6 +385,8 @@ export const EYES = {
   warm: { w: 1.12, h: 0.84, sq: 2, white: 1.05, lid: 1.05, wing: 1, up: 0.12, peak: 0.12, bow: 0.6, turn: 0.02 },
   // the lower lid laughs first
   merry: { w: 1.04, h: 0.735, sq: 2.05, white: 1.1, lid: 1, wing: 1, arch: 0.22, peak: 0.05, bow: 0.7, turn: -0.02 },
+  // a long almond, the upper lid smooth and without a fold (the shopkeeper)
+  smooth: { w: 1.21, h: 0.745, sq: 2, white: 1.1, lid: 1.15, wing: 0.85, up: 0.13, peak: 0, bow: 0.45, turn: 0.08 },
 };
 export const BROWS = {
   soft: { w: 1, t: 1, bend: 0.35, tilt: 0.05, taper: 0.4 },
