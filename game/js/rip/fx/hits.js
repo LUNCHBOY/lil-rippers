@@ -142,13 +142,14 @@ export class Hits {
     }
     A.y = Math.max(A.y, floorAt(A.x, A.z) + 0.07);
     S.set(-N.z, 0, N.x);
-    if (last && fx.ended) return; // it is over already
     const cause = e.why === 'move' ? 'Special' : e.why === 'back' ? 'Counter' :
       e.why === 'dash' ? 'Dash' : size === 1 ? 'Glance' :
       e.at === 'under' ? 'Underside' : e.at === 'edge' ? 'Edge' : 'Side';
     fx.numbers.lost(to, hurt, key, { last, cause: turned ? 'Recoil' : cause, hp: turned ? e.backHp : e.hurtHp });
     fx.numbers.lost(by, back, key, { cause: turned || even ? cause : 'Recoil', hp: turned ? e.hurtHp : e.backHp });
     if (e.why === 'thorn') fx.numbers.say(by, 'Thorns', key, 0.045);
+    // it is over already. Its number is still shown: online the end can be guessed too early, and then this is the hit that really did it
+    if (last && fx.ended) return;
     if (last) return this.decide(A, N, by, key, chain);
     fx.sound.hit(size, {
       pan: fx.pan(A),
