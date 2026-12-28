@@ -134,6 +134,8 @@ export class Person extends Walker {
    *  picture as there is time for (purse.left). In between the whole body still moves on, so nobody stutters along */
   turnFor(purse) {
     this.waits = (this.waits || 0) + 1;
+    // in a crowd of friends somebody has looked already who needs it most (roam/mates.js)
+    if (purse?.crowd) return this.turn;
     // a face right before you in every picture, somebody else at arm's length at least in every second one
     if (!purse || this.far < 1.9 || (this.far < CLOSE && (purse.left >= 1 || this.waits > 1)))
       return purse && purse.left--, true;
@@ -183,6 +185,7 @@ export class Person extends Walker {
       this.face = 'happy';
     }
     this.at = a.look = this.look && this.lookK > 0.2 ? this.eye : null;
+    a.body.face.rough = this.far < CLOSE ? 0.004 : this.far < 6 ? 0.03 : 0.06;
     a.body.face.down = this.at ? 0 : WORK[this.what] || 0;
     this.mood = this.talkT > 0 ? 'happy' : this.face;
     this.due = this.turnFor(purse);
@@ -203,6 +206,8 @@ export class Person extends Walker {
     this.root.visible = !wait;
     if (wait) return;
     this.dress(purse);
+    // the same pose as before: one piece. Not with what is sewn onto a bone (off, shadow), nor while something else moves them
+    a.body.rig.still = !this.due && !!this.one && this.one.now !== 'off' && this.one.now !== 'shadow' && !this.doing;
     this.update(dt, s, cam);
     if (!this.due) return;
     a.body.face.bow((this.last[C.head.down] + this.last[C.chest.bend] * 0.35 - 3) / 13);

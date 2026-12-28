@@ -32,9 +32,13 @@ const SOON = 1 / 15, // seconds between two packets while we move
   NAMES = 16, // metres
   PULL = 1.6, // metres a second: so fast a boat goes when somebody pulls with all they have
   SPEND = 0.7, // ms a picture for new poses
+  CROWD = 4, // friends in the picture: with more of them the poses are shared out (share)
+  PART = 0.12, // so much of the time of a picture may go into all of their new poses together
+  LEAST = 9, // new poses a second for each of them, however slow the computer is
   { sin, cos, hypot, abs, max, min, PI } = Math,
   P = new THREE.Vector3(),
-  IDLE = { t: 0, seat: 0, back: 0 };
+  IDLE = { t: 0, seat: 0, back: 0 },
+  NEED = (a, b) => b.need - a.need;
 export function closed(app, id) {
   try {
     return CITIES.includes(id) && tour(app).status(id) !== 'open';
@@ -62,6 +66,9 @@ export class Mates {
     Object.assign(this, { app, place, layer, room, me });
     this.by = new Map(); // id -> { id, trail, s, w, tag, .. }
     this.list = []; // the same, to go through
+    this.queue = []; // who needs a new pose
+    this.pace = 1 / 60; // seconds between two pictures of late
+    this.owed = 0; // poses there is time for, and what was left of one
     this.extras = []; // bodies at the bowl that are nobody of the room
     this.wait = this.beat = this.first = 0;
     this.seen = {};
@@ -165,20 +172,52 @@ export class Mates {
     purse.sewn = false;
     this.shade.begin();
     // who sharply casts a shadow of their own: only the nearest one
-    this.near_ = null;
     // whoever steers a boat comes before whoever sits in it
     for (let i = 0; i < list.length; i++) if (room.where(list[i].id)?.seat !== 1) this.put(list[i], now, me);
     for (let i = 0; i < list.length; i++) if (room.where(list[i].id)?.seat === 1) this.put(list[i], now, me);
-    const n = list.length,
-      from = performance.now();
+    this.near_ = null;
+    for (let i = 0; i < list.length; i++) if (list[i].w && list[i].far < (this.near_ ? this.near_.far : 6)) this.near_ = list[i];
+    const n = list.length;
+    purse.crowd = this.share(dt);
     this.first = (this.first + 1) % (n || 1);
+    // in a crowd those without a new pose first: so we know what the poses alone cost
+    if (purse.crowd) for (let i = 0; i < n; i++) if (list[i].w && !list[i].w.turn) this.draw(list[i], dt, me, solid);
+    const from = performance.now();
     for (let i = 0; i < n; i++) {
       const m = list[(this.first + i) % n];
-      if (m.w) this.draw(m, dt, me, solid);
+      if (m.w && (!purse.crowd || m.w.turn)) this.draw(m, dt, me, solid);
     }
+    const took = performance.now() - from,
+      made = purse.made;
+    purse.crowd = false;
     for (let i = 0; i < this.extras.length; i++) this.draw(this.extras[i], dt, me, solid);
-    if (purse.made) purse.cost += (min(3, (performance.now() - from) / purse.made) - purse.cost) * 0.04;
+    if (made) purse.cost += (min(3, took / made) - purse.cost) * 0.04;
     this.shade.end();
+  }
+  /** Many friends in the picture: their new poses together get a part of its time. On a quick computer that is enough for everybody. On a slow one
+   *  they go to those who have waited the longest for how near they are, and the others move on as they are. false: they are few */
+  share(dt) {
+    const { list, purse, queue } = this;
+    queue.length = 0;
+    let seen = 0;
+    for (let i = 0; i < list.length; i++) {
+      const { w } = list[i];
+      if (!w) continue;
+      w.turn = false;
+      if (!w.seen) continue;
+      seen++;
+      const every = w.far < 1.9 ? 1 / 60 : w.far < 3 ? 1 / 40 : w.far < 7 ? 1 / 20 : w.far < 12 ? 1 / 16 : w.far < 25 ? 1 / 10 : 1 / 4;
+      // due when that is nearer to their time than the next picture is. Whoever has just come into the picture is not there yet: they come first
+      w.need = w.fresh ? 9 + w.waits : (w.late + dt * 1.5) / every / (w.what || hypot(w.s.vx, w.s.vz) > 0.2 ? 1 : 2.5);
+      if (w.need >= 1) queue.push(w);
+    }
+    if (seen <= CROWD) return false;
+    queue.sort(NEED);
+    // one hiccup changes nothing
+    this.pace += (dt - this.pace) * 0.05;
+    this.owed = (this.owed % 1) + max(1, seen * LEAST * this.pace, (PART * this.pace * 1000) / purse.cost);
+    for (let i = 0; i < queue.length && this.owed >= 1; i++) (queue[i].turn = true), this.owed--;
+    return true;
   }
   /** somebody has come, gone, changed, or begun something */
   refresh() {
@@ -327,7 +366,7 @@ export class Mates {
     m.look = (m.look ?? w.waits) - 1;
     if (m.look < 0) (m.look = 9), this.sight(m);
     w.hid = m.far > 7 && m.hidden;
-    w.sharp = m.far < 6 && !this.near_ && !!(this.near_ = m);
+    w.sharp = m === this.near_;
     w.draw(dt, app.cam, this.purse);
     if (!w.dark && w.far < 20 && !w.hid) this.shade.add(s.x, s.y, s.z, s.yaw, w.seat > 0 ? w.high : w.tall, w.tall);
     m.round.x = s.x;
