@@ -33,6 +33,16 @@
 .nroom:not(.at-door) .nlink:is(:hover,:focus-visible){background:var(--butter)}
 .nlink:is(:hover,:focus-visible),:is(.pad,.keys) .nlink:focus{background:var(--butter);box-shadow:0 0 0 .22em var(--butter)}
 .nask .nurl{width:min(30rem,80vw);font:700 1.05rem/1.3 var(--text)}
+/* the same link to scan. Pressing it makes it large */
+.nroom button.scanme{display:block;min-height:0;padding:0;background:#fff;box-shadow:.25em .3em 0 var(--ink);transform:none}.nroom .scanme[hidden]{display:none}
+.scanme::before,.scanme::after{display:none!important}
+.nroom .scanme:is(:hover,:focus-visible),:is(.pad,.keys) .nroom .scanme:focus{box-shadow:0 0 0 .4em var(--hot)}
+.nbox>.scanme{right:1.2em;top:1.2em;width:11em;height:11em}.nroom:has(.nbox>.scanme:not([hidden])) .nhole{right:1.9em}
+.nroom:not(.at-door) .ncode:has(.scanme:not([hidden])){grid-template-columns:auto auto auto}.nbox .ncode>.scanme{position:static;grid-column:3;grid-row:1/span 2;width:5.2em;height:5.2em}
+.nworld .ninvite:has(.scanme:not([hidden])){grid-template-columns:minmax(0,1fr) 14em;column-gap:1.6em}.nworld .ninvite>:not(.scanme){grid-column:1}
+.nworld .scanme{grid-column:2;grid-row:1/4;align-self:center;width:14em;height:14em}
+.nworld .ninvite:has(.scanme:not([hidden])) .ncode{flex-direction:column;align-items:flex-start;gap:.9em}
+.nworld:has(.scanme:not([hidden])){gap:2em}.nworld:has(.scanme:not([hidden])) .code i{font-size:2.2em}.nworld .nenter{flex:none}
 .ntrophy{left:40em;top:7em;width:8em;transform:translateX(-50%)}.ntrophy svg{display:block;width:100%;height:auto}
 /* what they battle on. The host's is a button */
 .nroom .nland{left:34em;top:17.6em;width:12em;min-height:0;padding:0;display:grid;justify-items:center;text-align:center;font-size:1em;line-height:1.2;color:var(--cream)}

@@ -7,6 +7,8 @@ import { openSettings } from './settings.js';
 import { openPast } from './past.js';
 import { fill } from './phone.js';
 import { homeSheet } from './home.js';
+import { scan } from './scan.js';
+import { invite } from '../net/invite.js';
 import { RipperMesh, play, save, thumb } from './deps.js';
 import { CAST, personOf } from '../../cast/index.js';
 import { blank, SAMPLES } from '../words.js';
@@ -48,8 +50,8 @@ export default (app) => {
   const turn = () => app.square.yaw - Math.PI / 2,
     spun = (x, z, a = turn()) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)];
   return {
-    /** at: 'home' or 'alley', see app.go */
-    enter() {
+    /** at: 'home' or 'alley', see app.go. said: one line for somebody who wanted to be somewhere else */
+    enter({ said = '' } = {}) {
       place = VIEWS[app.place?.name] ? app.place.name : 'home';
       P = shell(app, 'title');
       const S = save(),
@@ -80,6 +82,9 @@ export default (app) => {
           S.data.settings.past ? '' : btn('Played before?', () => (play('pick'), openPast(P))),
         ),
       );
+      // under the two ways to play with others
+      first.parentNode.children[2].after(btn('Invite friends', () => (play('pick'), P.open(scan(invite(''), { back: () => P.back() })))));
+      if (said) P.root.append(el('p.gone', { role: 'status' }, said));
       P.start(first);
       for (const c of crew(S)) {
         const p = new Person(app, c.who, c.pose).at(...spun(...c.at), c.yaw + turn());
