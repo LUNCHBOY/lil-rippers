@@ -87,7 +87,7 @@ const boomPose = (doc, carPose) => (t) => {
   return { x, y, z, yaw: smooth(clamp((6.5 - Math.abs(carPose(t).z - z)) / 3)) * 1.5, vx: 0, vy: 0, vz: 0 };
 };
 const cols = (item) => {
-  const o = make({ at: [0, 0, 0], ...item });
+  const o = make({ at: [0, 0, 0], ...item, moves: 1 });
   return [...o.col, ...o.more];
 };
 const flatten = (c) => {

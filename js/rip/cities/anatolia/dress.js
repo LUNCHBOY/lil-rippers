@@ -288,12 +288,23 @@ function doveHouse(out, h, i) {
 /** a sunflower. It looks at the path, whatever the sun does. yaw: a little to one side */
 function sunflower(out, x, y, z, h, yaw, r) {
   out.in(x, y, z, yaw, (q) => {
-    q.rod([0, 0, 0], [0.03, h, -0.03], 0.02, { m: 'thin', c: '#5f8a40', s: null, seg: 3 });
-    for (const [v, s] of [[0.35, 1], [0.55, -1], [0.72, 1]]) q.poly([[0.02, h * v, 0], [s * 0.16, h * v + 0.1, 0.07], [s * 0.32, h * v - 0.02, 0.05], [s * 0.16, h * v - 0.05, 0.08]], { m: 'thin', c: '#7fae4e', s: null, two: 1 }); // prettier-ignore
+    const T = (p, c) => q.poly(p, { m: 'thin', c, s: null, two: 1 });
+    q.rod([0, 0, 0], [0.03, h, -0.03], 0.018, { m: 'thin', c: '#5f8a40', s: null, seg: 6 });
+    // leaves like hearts, folded along the rib, so that each has a light half and a darker one
+    for (const [v, s, k] of [[0.3, 1, 1], [0.48, -1, 1.1], [0.66, 1, 0.8], [0.8, -1, 0.6]]) {
+      const L = (a, b, d) => [0.02 + s * a * k, h * v + b * k, d * k];
+      T([L(0, 0, 0), L(0.05, 0.075, 0.03), L(0.13, 0.095, 0.07), L(0.22, 0.05, 0.1), L(0.31, -0.06, 0.09), L(0.16, 0.005, 0.05)], '#86b352');
+      T([L(0, 0, 0), L(0.16, 0.005, 0.05), L(0.31, -0.06, 0.09), L(0.2, -0.075, 0.1), L(0.1, -0.06, 0.08), L(0.03, -0.04, 0.04)], '#6a9a45');
+    }
     const P = (a, k, t) => [0.03 + cos(a) * k * r, h + sin(a) * k * r * 0.94 + 0.02, 0.04 - sin(a) * k * r * 0.3 + t];
-    for (let i = 0; i < 11; i++) { const a = (i / 11) * 2 * PI; q.poly([P(a - 0.26, 0.5, 0), P(a - 0.13, 0.98, 0.0), P(a, 1.18, 0.03), P(a + 0.13, 0.98, 0), P(a + 0.26, 0.5, 0)], { m: 'thin', c: i % 2 ? '#fbc93c' : '#f2ad2e', s: null, two: 1 }); } // prettier-ignore
-    q.poly(Array.from({ length: 10 }, (_, i) => P((i / 10) * 2 * PI, 0.56, 0.02)), { m: 'mark', c: '#7a4a34', s: null, two: 1 }); // prettier-ignore
-    q.poly(Array.from({ length: 8 }, (_, i) => P((i / 8) * 2 * PI, 0.3, 0.03)), { m: 'mark', c: '#a5653c', s: null, two: 1 }); // prettier-ignore
+    // two rings of petals, the back one darker and turned by half a petal; every petal has a fold
+    for (const [n, k, t, c, d] of [[13, 1.2, -0.012, '#e8982c', '#d98526'], [13, 1.06, 0.004, '#ffcf45', '#f6b833']])
+      for (let i = 0; i < n; i++) {
+        const a = ((i + (t < 0 ? 0.5 : 0)) / n) * 2 * PI, b = 0.02 * sin(i * 5.1), tip = P(a + b, k + b, t + 0.03); // prettier-ignore
+        T([P(a, 0.45, t + 0.012), P(a - 0.16, 0.6, t), P(a - 0.19, k * 0.74, t), P(a - 0.1, k * 0.92, t + 0.012), tip], c);
+        T([P(a, 0.45, t + 0.012), tip, P(a + 0.1, k * 0.92, t + 0.012), P(a + 0.19, k * 0.74, t), P(a + 0.16, 0.6, t)], d);
+      }
+    for (const [k, t, c] of [[0.55, 0.026, '#6f4233'], [0.42, 0.034, '#8a5638'], [0.2, 0.042, '#b0743f']]) q.poly(Array.from({ length: 16 }, (_, i) => P((i / 16) * 2 * PI, k, t)), { m: 'mark', c, s: null, two: 1 }); // prettier-ignore
   });
 }
 export function garden(out) {

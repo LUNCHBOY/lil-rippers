@@ -289,7 +289,7 @@ export function stump(out, x, z, r, h, seed = 1, o = {}) {
   }
   const top = (k, v) => Array.from({ length: n * 2 }, (_, i) => P((i / n) * PI, r * k, v));
   out.poly(top(1, h), W(C.cut));
-  for (const [k, c] of [[0.76, tone(C.cut, -0.14)], [0.6, C.cut], [0.4, tone(C.cut, -0.12)], [0.24, C.cut]]) out.poly(top(k, h + 0.002 * (2 - k)), { m: 'mark', c, s: null }); // prettier-ignore
+  for (const [k, c] of [[0.76, tone(C.cut, -0.14)], [0.6, C.cut], [0.4, tone(C.cut, -0.12)], [0.24, C.cut]]) out.poly(top(k, h + 0.006 * (2 - k)), { m: 'mark', c, s: null }); // prettier-ignore
   out.hard({ t: 'cyl', c: out.P(x, y + h / 2, z), r, h: h / 2 }, { s: 'log' });
 }
 /** posts with arms where the way forks: [x, z, yaw, [[sign, roll], ..]] */

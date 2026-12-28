@@ -31,9 +31,8 @@ export const city =
       own = 0;
     // indoors: light from all sides, so that what turns away from the sun keeps its colour. The sun shines through a roof of `glow`
     const I = C.indoor,
-      was = LIGHT.uRoomC.value.clone(),
       mine = () => I && LIGHT.uRoomL.value.x === I.at[0] && LIGHT.uRoomL.value.z === I.at[2],
-      lamp = () => I && !mine() && (lampRoom(I), LIGHT.uRoomC.value.set(...I.fill));
+      lamp = () => I && !mine() && lampRoom(I);
     lamp();
     const move = (dt, eye) => (layer.tick(dt), L.update(dt, eye));
     // in a battle, or in a menu over the place, nobody calls update: the wind blows all the same
@@ -85,7 +84,7 @@ export const city =
       },
       /** main.js calls this when you have travelled on */
       drop() {
-        if (mine()) lampRoom(), LIGHT.uRoomC.value.copy(was);
+        if (mine()) lampRoom();
         layer.drop();
         L.drop();
         map.dispose?.();

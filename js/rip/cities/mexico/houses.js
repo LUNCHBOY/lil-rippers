@@ -232,8 +232,8 @@ export const HOUSES = {
     // a deep window: three steps of trays, all lit
     const q = (p, c) => out.poly(p, { m: 'glow', c, s: null });
     q([[win[0], win[1], z], [win[2], win[1], z], [win[2], win[3], z], [win[0], win[3], z]], '#ffd28a'); // prettier-ignore
-    q([[win[0], win[1], 0], [win[0], win[1], z], [win[0], win[3], z], [win[0], win[3], 0]], '#f0b264'); // prettier-ignore
-    q([[win[2], win[1], z], [win[2], win[1], 0], [win[2], win[3], 0], [win[2], win[3], z]], '#eaa85c'); // prettier-ignore
+    q([[win[0], win[1], -0.12], [win[0], win[1], z], [win[0], win[3], z], [win[0], win[3], -0.12]], '#f0b264'); // prettier-ignore
+    q([[win[2], win[1], z], [win[2], win[1], -0.12], [win[2], win[3], -0.12], [win[2], win[3], z]], '#eaa85c'); // prettier-ignore
     q([[win[0], win[3] - 0.01, z], [win[2], win[3] - 0.01, z], [win[2], win[3] - 0.01, 0], [win[0], win[3] - 0.01, 0]], '#e09a52'); // prettier-ignore
     q([[win[0], win[1] + 0.01, 0], [win[2], win[1] + 0.01, 0], [win[2], win[1] + 0.01, z], [win[0], win[1] + 0.01, z]], '#d98f4c'); // prettier-ignore
     const P = '#f58fae', V = '#fff3dc', K = '#8a4f3a', Y = '#ffd56b'; // prettier-ignore

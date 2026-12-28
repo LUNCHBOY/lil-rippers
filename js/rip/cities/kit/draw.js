@@ -67,18 +67,18 @@ export const lit = {
   /** something round, seen from the street */
   ball(out, x, y, z, r, c, ry = r) {
     lit.flat(out, disc(x, y, r, 12, ry), z, c);
-    lit.flat(out, disc(x - r * 0.25, y + ry * 0.3, r * 0.5, 8, ry * 0.45), z + 0.003, tone(c, 0.4));
+    lit.flat(out, disc(x - r * 0.25, y + ry * 0.3, r * 0.5, 8, ry * 0.45), z + 0.006, tone(c, 0.4));
   },
   jar(out, x, y, z, r, h, c, c2, lid = HUE.red) {
     lit.flat(out, [[x - r, y], [x + r, y], [x + r, y + h * 0.7], [x + r * 0.7, y + h * 0.84], [x - r * 0.7, y + h * 0.84], [x - r, y + h * 0.7]], z, '#ffe9c0'); // prettier-ignore
-    lit.flat(out, rect(x - r * 0.86, y + 0.012, x + r * 0.86, y + h * 0.58), z + 0.003, c);
-    for (let i = 0; i < 5; i++) lit.flat(out, disc(x + r * (((i * 0.45) % 1.3) - 0.62), y + h * (0.12 + ((i * 0.31) % 0.42)), r * 0.24, 7), z + 0.005, i % 2 ? c2 : tone(c, 0.35)); // prettier-ignore
-    lit.flat(out, rect(x - r * 0.8, y + h * 0.84, x + r * 0.8, y + h), z + 0.004, lid);
+    lit.flat(out, rect(x - r * 0.86, y + 0.012, x + r * 0.86, y + h * 0.58), z + 0.006, c);
+    for (let i = 0; i < 5; i++) lit.flat(out, disc(x + r * (((i * 0.45) % 1.3) - 0.62), y + h * (0.12 + ((i * 0.31) % 0.42)), r * 0.24, 9), z + 0.011 + i * 0.004, i % 2 ? c2 : tone(c, 0.35)); // prettier-ignore
+    lit.flat(out, rect(x - r * 0.8, y + h * 0.84, x + r * 0.8, y + h), z + 0.006, lid);
   },
   bottle(out, x, y, z, h, c, label = HUE.cream) {
     const r = h * 0.15;
     lit.flat(out, [[x - r, y], [x + r, y], [x + r, y + h * 0.58], [x + r * 0.36, y + h * 0.76], [x + r * 0.36, y + h], [x - r * 0.36, y + h], [x - r * 0.36, y + h * 0.76], [x - r, y + h * 0.58]], z, c); // prettier-ignore
-    lit.flat(out, rect(x - r, y + h * 0.18, x + r, y + h * 0.44), z + 0.003, label);
+    lit.flat(out, rect(x - r, y + h * 0.18, x + r, y + h * 0.44), z + 0.006, label);
   },
   /** books side by side from x0 to x1 */
   books(out, x0, x1, y, z, h, seed = 1, cols = TOYS) {
@@ -88,7 +88,7 @@ export const lit = {
         k = h * (0.72 + r() * 0.26),
         c = cols[floor(r() * cols.length)];
       lit.box(out, [x + w / 2, y, z], [w - 0.004, k, 0.12], c, { flat: 1 });
-      if (i % 3) lit.flat(out, rect(x + 0.006, y + k * 0.7, x + w - 0.01, y + k * 0.78), z + 0.062, tone(c, 0.5));
+      if (i % 3) lit.flat(out, rect(x + 0.006, y + k * 0.7, x + w - 0.01, y + k * 0.78), z + 0.066, tone(c, 0.5));
       x += w;
     }
   },
@@ -106,12 +106,13 @@ export const topPic = (out, x, y, z, r, c, c2) => {
 export const inside = (out, x0, x1, h, d, c, o = {}) => {
   const q = (p, k, col = c) => out.poly(p, { ...LIT, c: tone(col, k) }),
     z = -d + 0.012,
-    f = 0.004;
+    f = 0.004,
+    up = 0.01; // the floor lies over any paving that runs in under it
   q([[x0, 0, z], [x1, 0, z], [x1, h, z], [x0, h, z]], 0.12); // prettier-ignore
   q([[x0 + f, 0, 0], [x0 + f, 0, z], [x0 + f, h, z], [x0 + f, h, 0]], -0.06); // prettier-ignore
   q([[x1 - f, 0, z], [x1 - f, 0, 0], [x1 - f, h, 0], [x1 - f, h, z]], -0.12); // prettier-ignore
   q([[x0, h - f, z], [x1, h - f, z], [x1, h - f, 0], [x0, h - f, 0]], -0.18); // prettier-ignore
-  q([[x0, f, 0], [x1, f, 0], [x1, f, z], [x0, f, z]], -0.1, o.floor || c); // prettier-ignore
+  q([[x0, up, 0], [x1, up, 0], [x1, up, z], [x0, up, z]], -0.1, o.floor || c); // prettier-ignore
 };
 /** a board in lamplight, y: its upper side */
 export const shelf = (out, x0, x1, y, z, d = 0.2, c = '#b5663a') => lit.box(out, [(x0 + x1) / 2, y - 0.035, z + d / 2], [x1 - x0, 0.035, d], c); // prettier-ignore

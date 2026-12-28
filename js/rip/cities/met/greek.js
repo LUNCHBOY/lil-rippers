@@ -99,7 +99,7 @@ export function vase(out, x, y, z, h, kind, L, o = {}) {
 /** a small tree in a clay pot, its crown like a ball */
 function bay(out, x, z, y = 0, k = 1) {
   pot(out, x, z, { r: 0.3 * k, h: 0.46 * k, c: '#c9683e', y }), out.rod([x, y + 0.4 * k, z], [x, y + 1.3 * k, z], 0.04 * k, W('#7a4a3c', { seg: 6 })); // prettier-ignore
-  out.ball([x, y + 1.72 * k, z], 0.52 * k, W(OLIVE, { seg: 9, rings: 6 })), out.ball([x - 0.1 * k, y + 1.9 * k, z + 0.08 * k], 0.4 * k, W(tone(OLIVE, 0.2), { seg: 8, rings: 5 })); // prettier-ignore
+  out.leaves([x, y + 1.76 * k, z], 0.56 * k, { c: OLIVE, top: tone(OLIVE, 0.2), s: null, seed: x + z }); // prettier-ignore
 }
 export function courtThings(out) {
   const r = ROOMS.greek, { c } = COURT, y = U - SLAB, D = '#6d3a44'; // prettier-ignore

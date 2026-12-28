@@ -70,107 +70,41 @@ const canvas = (w, h) => {
   c.height = h;
   return [c, c.getContext('2d', { willReadFrequently: true })];
 };
-/** The field that breaks every painted edge. Tiles. One texel answers "which stroke am I part of?":
- *  R a number that is the same all over one stroke, G the same per hair of the brush, B as R for much bigger strokes, A dry speckle */
-export function strokeTexture(n = 512, seed = 7) {
-  const layer = (count, len, wide, spread, o = {}) => {
-    const [c, x] = canvas(n, n),
-      r = dice(seed + count);
-    x.fillStyle = '#808080';
-    x.fillRect(0, 0, n, n);
-    // values are dealt like cards, so every part of the range covers the same area
+/** Brushwork for walls and floors (paint/glsl.js K_BRUSHED), a tile of SHEET metres. Every stroke is flat: light, dark or none, so the shader can cut
+ *  its edge as sharp as any other. Strokes without a tone lie over the others and take bites out of them. n: points a side */
+export const SHEET = 6.4;
+export function brushSheet(n = 1024) {
+  const [c, x] = canvas(n, n),
+    r = dice(41),
+    m = n / SHEET;
+  x.fillStyle = '#808080';
+  x.fillRect(0, 0, n, n);
+  const lay = (count, len, wide) => {
     for (let i = 0; i < count; i++) {
-      const v = (i * 0.61803398875) % 1,
+      const v = [235, 128, 20, 128, 235, 20][i % 6],
         X = r() * n,
         Y = r() * n,
-        a = (r() + r() - 1) * spread + (o.lean || 0),
-        L = len * n * (0.65 + r() * 0.7),
-        W = wide * n * (0.6 + r() * 0.8),
-        s = (r() * 1e9) | 0,
-        R = L * 0.75;
+        L = len * m * (0.6 + r() * 0.8),
+        W = wide * m * (0.65 + r() * 0.7),
+        a = (r() + r() - 1) * 0.75 - 0.12,
+        s = (r() * 1e9) | 0;
       for (const dx of [-n, 0, n])
-        for (const dy of [-n, 0, n]) {
-          if (X + dx < -R || X + dx > n + R || Y + dy < -R || Y + dy > n + R) continue;
-          const q = dice(s),
-            g = Math.round(v * 255);
-          const h = dice(s + 1);
-          stroke(x, q, X + dx, Y + dy, L, W, a, {
-            dry: o.dry ?? 0.4,
-            ink: () => {
-              const k = o.hair ? Math.round(h() * 255) : g;
-              return `rgb(${k},${k},${k})`;
-            },
-          });
-        }
+        for (const dy of [-n, 0, n])
+          if (X + dx > -L && X + dx < n + L && Y + dy > -L && Y + dy < n + L)
+            stroke(x, dice(s), X + dx, Y + dy, L, W, a, { dry: 0.24, bend: 0.1, taper: 0.7, hairs: Math.max(5, Math.round(W / (m * 0.016))), ink: () => `rgb(${v},${v},${v})` }); // prettier-ignore
     }
-    return x.getImageData(0, 0, n, n).data;
   };
-  // the big field is mostly nothing (mid grey), with a few long strokes well apart. The lighter or darker, the sooner one shows
-  const accents = () => {
-    const [, x] = canvas(n, n),
-      r = dice(seed + 77),
-      put = [];
-    x.fillStyle = '#808080';
-    x.fillRect(0, 0, n, n);
-    for (let i = 0; i < 400 && put.length < 15; i++) {
-      const X = r(),
-        Y = r(),
-        gap = (a, b) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b));
-      if (put.some((q) => gap(q[0], X) * 0.62 + gap(q[1], Y) < 0.17)) continue;
-      const k = put.push([X, Y]),
-        s = (r() * 1e9) | 0,
-        big = k % 5 < 3,
-        g = k % 2 ? 255 - k * 3 : k * 3,
-        a = -0.22 + (r() - 0.5) * 0.7,
-        L = n * (big ? 0.3 + r() * 0.16 : 0.13),
-        W = n * (big ? 0.075 + r() * 0.045 : 0.035);
-      for (const dx of [-n, 0, n])
-        for (const dy of [-n, 0, n]) {
-          const q = dice(s),
-            o = { dry: 0.45, taper: 0.5, ink: () => `rgb(${g},${g},${g})` };
-          stroke(x, q, X * n + dx, Y * n + dy, L, W, a, o);
-          if (big) stroke(x, q, X * n + dx + L * 0.2, Y * n + dy + W * 0.8, L * 0.6, W * 0.8, a + 0.12, o);
-        }
-    }
-    return x.getImageData(0, 0, n, n).data;
-  };
-  const R = layer(420, 0.17, 0.052, 1.0),
-    G = layer(420, 0.17, 0.052, 1.0, { hair: 1 }),
-    B = accents();
-  const [, x] = canvas(n, n),
-    r = dice(seed + 5);
-  x.fillStyle = '#000';
-  x.fillRect(0, 0, n, n);
-  for (let i = 0; i < 2600; i++) {
-    const v = Math.round(255 * r() ** 0.5),
-      w = 1.2 + r() * 5,
-      X = r() * n,
-      Y = r() * n;
-    x.fillStyle = `rgb(${v},${v},${v})`;
-    for (const dx of [0, -n]) x.fillRect(X + dx, Y, w, 1 + r() * 1.6);
-  }
-  const A = x.getImageData(0, 0, n, n).data,
-    d = new Uint8Array(n * n * 4);
-  // stroke numbers are flattened to an even spread, so "the lower half" really is half of the wall
-  const cum = new Uint32Array(257);
-  for (let i = 0; i < R.length; i += 4) cum[R[i] + 1]++;
-  for (let i = 1; i < 257; i++) cum[i] += cum[i - 1];
-  for (let i = 0; i < n * n * 4; i += 4) {
-    d[i] = (255 * (cum[R[i]] + cum[R[i] + 1])) / (2 * cum[256]);
-    d[i + 1] = G[i];
-    d[i + 2] = B[i];
-    d[i + 3] = A[i];
-  }
-  const t = new THREE.DataTexture(d, n, n);
+  lay(66, 1.15, 0.27);
+  lay(84, 0.5, 0.1);
+  const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 4;
-  t.needsUpdate = true;
   return t;
 }
-/** Four dabs side by side, white on nothing: 0 a leaf, 1 two leaves, 2 a spray of three, 3 blades of grass */
+/** Four dabs side by side, white on nothing: 0 a leaf, 1 two leaves, 2 a blossom, 3 blades of grass */
 export function dabTexture(n = 256) {
   const [c, x] = canvas(n * 4, n),
     r = dice(91);
@@ -202,9 +136,14 @@ export function dabTexture(n = 256) {
     leaf(0.14, 0.1, 0.72, 0.24, 0.42);
   });
   cell(2, () => {
-    leaf(-0.2, 0.05, 0.7, 0.18, -0.62);
-    leaf(0, -0.03, 0.9, 0.2, 0);
-    leaf(0.2, 0.05, 0.7, 0.18, 0.62);
+    // a blossom: five round petals
+    x.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.2566 + 0.3;
+      x.beginPath();
+      x.ellipse(Math.cos(a) * n * 0.23, Math.sin(a) * n * 0.23, n * 0.23, n * 0.17, a, 0, 7);
+      x.fill();
+    }
   });
   cell(3, () => {
     x.fillStyle = '#fff';

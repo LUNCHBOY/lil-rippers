@@ -115,7 +115,7 @@ export class View {
     this.back = damp(this.back, this.far, 2.5, dt);
     const o = lend(this.near, this.step),
       cp = Math.cos(o.pitch);
-    c.near = 0.05;
+    c.near = this.lens(o);
     c.up.set(0, 1, 0);
     c.position.set(o.x, o.y, o.z);
     c.lookAt(o.x + Math.sin(o.yaw) * cp, o.y + Math.sin(o.pitch), o.z + Math.cos(o.yaw) * cp);
@@ -137,6 +137,13 @@ export class View {
     for (let i = 3; i < arguments.length; i++) mine.push(arguments[i]);
     for (let i = 0; i < mine.length; i++) fade(mine[i], this.self);
     return o;
+  }
+  /** how near the picture begins. The nearer, the coarser the depth far away, and hills and houses that stand close behind each other start to
+   * flicker. So only as near as something really is to the lens: up at once when the camera has room, down at once when it comes to a wall */
+  lens(o) {
+    const d = this.phys.near(o.x, o.y, o.z, this.phys.now || 0, 'view', true)?.d ?? 9,
+      n = this.app.cam.near;
+    return d > (n > 0.2 ? 0.62 : 0.8) ? 0.25 : d > (n > 0.09 ? 0.25 : 0.34) ? 0.1 : 0.05;
   }
   /** posts, plants and cloth between the camera and you turn see-through */
   clear(o, a, dt) {

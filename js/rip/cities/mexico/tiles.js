@@ -64,7 +64,7 @@ const cut = (p, x0, y0, x1, y1) => {
 };
 const area = (p) => p.reduce((s, a, i) => s + a[0] * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * a[1], 0) / 2;
 /** one tile, its middle at x, y, its face at z. m: which stuff. Each layer lies a little over the one before it */
-export function tile(out, i, j, x, y, z, m = 'mark', up = 0.0008) {
+export function tile(out, i, j, x, y, z, m = 'mark', up = 0.0016) {
   const g = 0.006,
     q = [i * S + g, j * S + g, (i + 1) * S - g, (j + 1) * S - g],
     F = (p, c, k) => out.poly(p.map(([u, v]) => [x + u - (i + 0.5) * S, y + v - (j + 0.5) * S, z + k]), { m, c, s: null }); // prettier-ignore

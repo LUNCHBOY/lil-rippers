@@ -123,7 +123,7 @@ export function street(out) {
     // sea wall, pavement, road, tracks, pavement
     const x0 = -64,
       x1 = 64;
-    o.span([x0, -5, -30.02], [x1, -0.36, -8], paint('#9b8f8c'));
+    o.span([x0, -5, -30.02], [x1, -0.4, -8], paint('#9b8f8c'));
     for (let x = x0 + 2; x < x1; x += 4) beam(o, [x - 0.2, -5, -30.2], [x + 0.2, -0.36, -30.02], '#8a7d7c');
     o.span([x0, -0.4, -30.02], [x1, 0.02, -8], paint('#c9b7a4', { m: 'ground' }));
     for (const [a, b, c] of [[-28.1, -22.4, '#6d6675'], [-28.32, -28.1, '#e6d8c2'], [-22.4, -22.18, '#e6d8c2']]) floorOn(o, rect(x0, a, x1, b), c, 0.035); // prettier-ignore

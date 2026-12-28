@@ -20,6 +20,6 @@ export function avenue(out) {
 }
 export function park(out) {
   out.span([45, -0.6, -300], [500, -0.06, 300], { m: 'ground', c: '#8fbf6a', s: null, skip: 'xXzZy' });
-  for (let i = 0; i < 26; i++) { const a = -1.25 + (i / 25) * 2.5, R = 30 + ((i * 11) % 5) * 5, x = 38 + cos(a) * R, z = sin(a) * R * 1.3; out.lathe([x, -0.05, z], [[0.4, 0], [0.35, 2], [2.6, 3], [3.2, 5.2], [2, 7.6], [0, 8.4]], { m: 'wall', c: ['#4f9a62', '#6fae5c', '#3f8262'][i % 3], s: null, seg: 9 }); } // prettier-ignore
+  for (let i = 0; i < 26; i++) { const a = -1.25 + (i / 25) * 2.5, R = 30 + ((i * 11) % 5) * 5, x = 38 + cos(a) * R, z = sin(a) * R * 1.3; out.rod([x, -0.05, z], [x, 3.4, z], 0.38, { m: 'wall', c: '#7a5a58', s: null, seg: 7, open: 1 }), out.leaves([x, 5.4, z], 3.2, { c: ['#4f9a62', '#6fae5c', '#3f8262'][i % 3], flat: 0.9, s: null, seed: i }); } // prettier-ignore
 }
 export { PI, STAIR };

@@ -11,8 +11,43 @@ const dice = (seed) => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 };
-/** o: { kind: 'bush' | 'tree', at, size, seed }. Gives { lumps: [[middle, radii]], limbs: [[from, to, radius, radius]] } */
+/** does a triangle lie well inside this lump? Lumps are uneven, so its skin does not count. Such triangles are never seen */
+export const inside = ([e, w], tri) => tri.every((p) => ((p[0] - e[0]) / w[0]) ** 2 + ((p[1] - e[1]) / w[1]) ** 2 + ((p[2] - e[2]) / w[2]) ** 2 < 0.66); // prettier-ignore
+/** a clump of leaves of a given size: one heart and a few smaller lumps leaning out of it, so its outline is a cloud and not a ball. A tall or
+ * pointed one is a few lumps on top of each other. paint/foliage.js draws exactly these. o: { at, r, flat, taper, rag, seed } */
+export function clumpOf(o) {
+  const q = dice(o.seed * 131 + 17),
+    { r, flat = 1, taper = 0, rag = 0 } = o,
+    [x, y, z] = o.at,
+    slim = (v) => 1 - taper * (v * 0.5 + 0.5),
+    lumps = [];
+  if (taper > 0.2 || flat > 1.4) {
+    const n = max(3, min(5, round(flat * 2.2)));
+    for (let i = 0; i < n; i++) {
+      const v = -0.62 + (1.3 * i) / (n - 1),
+        w = r * slim(v) * (flat > 1.4 ? sqrt(max(0.2, 1 - v * v * 0.8)) : 1 - 0.28 * v * v) * (0.94 + q() * 0.1),
+        h = ((r * flat) / n) * 1.45;
+      lumps.push([[x + (q() - 0.5) * r * 0.06, y + v * r * flat, z + (q() - 0.5) * r * 0.06], [w, h, w]]);
+    }
+    return lumps;
+  }
+  const few = r < 0.15 || (flat < 0.6 && r < 0.3) || o.far,
+    k = few ? 0.98 : 0.86;
+  lumps.push([[x, y, z], [r * k, r * k * flat, r * k]]);
+  if (few) return lumps;
+  const n = r < 0.4 ? 3 : 5,
+    t = q() * 6.283;
+  for (let i = 0; i < n; i++) {
+    const a = t + (i / n) * 6.283 + (q() - 0.5) * 0.7,
+      s = r * (0.5 + q() * 0.14 + rag * 0.3),
+      out = r * (0.5 + q() * 0.08 + rag * 0.5);
+    lumps.push([[x + cos(a) * out, y + r * flat * ((i % 2 ? 0.34 : -0.12) + (q() - 0.5) * 0.2), z + sin(a) * out], [s, s * (0.35 + 0.6 * min(flat, 1)), s]]); // prettier-ignore
+  }
+  return lumps;
+}
+/** o: { kind: 'bush' | 'tree' | 'clump', at, size, seed }. Gives { lumps: [[middle, radii]], limbs: [[from, to, radius, radius]] } */
 export function limbsOf(o) {
+  if (o.kind === 'clump') return { lumps: clumpOf(o), limbs: [] };
   const r = dice(o.seed * 131 + 17),
     [x, y, z] = o.at,
     lumps = [],
@@ -65,7 +100,7 @@ export function limbsOf(o) {
   return { lumps, limbs };
 }
 /** a lump as points and corners: what a ball feels, and what the tests look at in place of the dabs of paint */
-export function lumpMesh([c, q], far) {
+export function lumpMesh([c, q], far, others = []) {
   const [A, B] = far ? [7, 4] : [10, 6],
     v = [],
     i = [];
@@ -79,8 +114,7 @@ export function lumpMesh([c, q], far) {
     for (let a = 0; a < A; a++) {
       const n = (a + 1) % A,
         [p, r, s, t] = [b * A + a, b * A + n, (b + 1) * A + a, (b + 1) * A + n];
-      if (b % 2) i.push(s, r, p, s, t, r);
-      else i.push(s, t, p, t, r, p);
+      for (const f of b % 2 ? [[s, r, p], [s, t, r]] : [[s, t, p], [t, r, p]]) if (!others.some((l) => l[0] !== c && inside(l, f.map((j) => v[j])))) i.push(...f); // prettier-ignore
     }
   return { v, i };
 }

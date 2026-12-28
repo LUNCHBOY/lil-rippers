@@ -46,7 +46,7 @@ export function footbridge(out) {
     l = H.w,
     low = (z) => y - 0.2 - 0.34 * (z / l) ** 2,
     n = 8;
-  out.span([-w, y - 0.12, -l], [w, y, l], { m: 'ground', c: C.plaster2, s: 'deck', skip: 'zZxX' });
+  out.span([-w, y - 0.12, -l], [w, y + 0.004, l], { m: 'ground', c: C.plaster2, s: 'deck', skip: 'zZxX' });
   // its belly is an arch
   for (let i = 0; i < n; i++) {
     const [a, b] = [-l + (i * 2 * l) / n, -l + ((i + 1) * 2 * l) / n];
@@ -402,7 +402,7 @@ export function hang(out, kind, top) {
 const chair = (q, c, over) => {
   const d = tone(c, -0.14);
   q.span([-0.2, 0.41, -0.18], [0.2, 0.45, 0.2], W(tone(c, 0.1)));
-  for (const x of [-0.18, 0.18]) for (const z of [-0.17, 0.17]) q.span([x - 0.02, 0, z - 0.02], [x + 0.02, z < 0 ? 0.88 : 0.41, z + 0.02], W(d, { skip: 'yY' })); // prettier-ignore
+  for (const x of [-0.174, 0.174]) for (const z of [-0.17, 0.17]) q.span([x - 0.02, 0, z - 0.02], [x + 0.02, z < 0 ? 0.88 : 0.41, z + 0.02], W(d, { skip: 'yY' })); // prettier-ignore
   for (const y of [0.58, 0.76]) q.span([-0.2, y, -0.2], [0.2, y + 0.1, -0.16], W(c));
   q.hardBox([0, 0.22, 0], [0.4, 0.44, 0.4], { s: 'wood', d: 1 });
   if (!over) return;

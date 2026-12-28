@@ -132,7 +132,7 @@ export function caves(L) {
   // ---- the eye
   const base = {}, OF = ['uLit', 'uDim', 'uHalf', 'uRimC', 'uBounce'], // prettier-ignore
     DARK = { uLit: [0.86, 0.7, 0.5], uDim: [0.6, 0.5, 0.58], uHalf: [0.86, 0.72, 0.6], uRimC: [0.8, 0.56, 0.34], uBounce: [0.5, 0.42, 0.36] },
-    room = [0, 0, 0, 0], fill = LIGHT.uRoomC.value.clone(), F = new THREE.Frustum(), PV = new THREE.Matrix4(), B = MOUTHS.map((m) => new THREE.Box3(V3([m.x - 2, m.y - 0.6, m.z - 2]), V3([m.x + 2, m.y + 3.4, m.z + 2]))); // prettier-ignore
+    room = [0, 0, 0, 0], F = new THREE.Frustum(), PV = new THREE.Matrix4(), B = MOUTHS.map((m) => new THREE.Box3(V3([m.x - 2, m.y - 0.6, m.z - 2]), V3([m.x + 2, m.y + 3.4, m.z + 2]))); // prettier-ignore
   let dark = false, hidden = false, k = -1; // prettier-ignore
   const shown = new Map();
   // the cloth stays: in a battle and in a menu it is what keeps the place going (kit/place.js), and without it nobody would notice that the lens is out again
@@ -147,7 +147,7 @@ export function caves(L) {
   };
   const light = (q) => {
     if (q < 0.004) {
-      if (dark) (dark = false), relight(), lampRoom(), LIGHT.uRoomC.value.copy(fill);
+      if (dark) (dark = false), relight(), lampRoom();
       return;
     }
     if (!dark) for (const n of OF) base[n] = LIGHT[n].value.clone();

@@ -133,11 +133,11 @@ function bay(o, i) {
       const z = 10.5 + j * 1.28,
         y = 1.4 + j * 1.14;
       box(z, y / 2, z * width * 2.1, y, 1.35, j % 2 ? ink : blue);
-      box(z - 0.6, y - 0.04, z * width * 2, 0.08, 0.21, white);
+      box(z - 0.6, y - 0.032, z * width * 2, 0.08, 0.21, white);
     }
     box(9.87, 0.65, 2, 1.3, 0.15, ink);
     o.box([0, 1.26, 9.68], [1.97, 0.07, 0.18], glow('#ffc65a'));
-    for (const h of [0.45, 2.9, 4.6, 6.4, 7.35]) h === 4.6 || h === 2.9 ? o.box([0, h, 16.95], [3.39, 0.18, 0.42], glow(h === 4.6 ? '#ffc65a' : NEON[(i >> 1) % 6])) : box(16.95, h, 3.39, 0.18, 0.42, white); // prettier-ignore
+    for (const h of [0.45, 2.9, 4.6, 6.4, 7.35]) h === 4.6 || h === 2.9 ? o.box([0, h + (i % 2) * 0.008, 16.95], [3.39, 0.18, 0.42], glow(h === 4.6 ? '#ffc65a' : NEON[(i >> 1) % 6])) : box(16.95, h, 3.39, 0.18, 0.42, white); // prettier-ignore
     for (let j = 0; j < 3; j++) o.box([j - 1, 3.77, 16.87], [0.89, 1.33, 0.08], glow(j % 2 ? '#3a5fd0' : NEON[(i + j) % 6]));
     o.rod([-1.54, 0, 16.86], [-0.78, 7.7, 17.37], 0.18, paint(white, 'metal'));
     cloth(
@@ -292,7 +292,7 @@ export const stadium = [
     for (const s of [-1, 1]) {
       o.box([s * (x + 0.2), y, 0], [0.24, h + 0.3, w + 0.3], paint(ink, 'metal'));
       for (const k of [-1, 1]) {
-        o.box([s * (x - 0.17 * (k + 1)), y + (k * (h + 0.16)) / 2, 0], [0.2, 0.14, w + 0.4], glow('#ffc65a'));
+        o.box([s * (x - 0.17 * (k + 1)), y + (k * (h + 0.19)) / 2, 0], [0.2, 0.14, w + 0.4], glow('#ffc65a'));
         o.rod([s * (x + 0.1), y + h / 2, k * w * 0.36], [s * (x + 2.2), 7.6, k * w * 0.36], 0.05, paint(white, 'metal'));
       }
     }
@@ -302,6 +302,6 @@ export const stadium = [
     sign(o, 'hall', 0, 5.46, 0, 8.75);
     sign(o, 'finals', 0, 4.37, 0, 7.6);
     for (const x of [-4.65, 4.65]) o.box([x, 5, 0], [0.09, 2.4, 0.2], glow('#ffc65a'));
-    for (const y of [3.78, 6.22]) o.box([0, y, 0], [9.4, 0.08, 0.2], glow(y > 5 ? NEON[0] : NEON[4]));
+    for (const y of [3.78, 6.22]) o.box([0, y, 0], [9.4, 0.08, 0.22], glow(y > 5 ? NEON[0] : NEON[4]));
   }),
 ];

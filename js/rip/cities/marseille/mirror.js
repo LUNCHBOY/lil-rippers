@@ -151,7 +151,7 @@ const bowl = (out) => {
 function merged(list) {
   const P = [], Q = [], K = [], I = []; // prettier-ignore
   for (const [draw, at, rot] of list) {
-    const o = make({ id: 'm', kind: 'c.piece', at, rot, draw });
+    const o = make({ id: 'm', kind: 'c.piece', at, rot, draw, moves: 1 });
     for (const [k, g] of Object.entries(o.geo)) {
       if (/thin|mark/.test(k) && EASY) continue;
       const n = P.length / 3,

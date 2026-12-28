@@ -206,7 +206,7 @@ export function kites(out, [w, h, d]) {
   }
 }
 /** eight broad steps from the car park down to the sand, before them a landing that juts out: from there you see the whole beach */
-export const steps = (out, [w]) => (stairs(out, w, 8, { rise: TOP / 8, go: 0.29, c: C.wall, s: 'stone' }), out.span([-w / 2, 0, -3.14], [w / 2, TOP, -2.32], { m: 'wall', c: C.wall, cap: tone(C.wall, 0.18), s: 'stone', skip: 'y' })); // prettier-ignore
+export const steps = (out, [w]) => (stairs(out, w, 8, { rise: TOP / 8, go: 0.29, c: C.wall, s: 'stone' }), out.span([-w / 2, 0, -3.14], [w / 2, TOP + 0.004, -2.32], { m: 'wall', c: C.wall, cap: tone(C.wall, 0.18), s: 'stone', skip: 'y' })); // prettier-ignore
 /** a ramp of boards for wheels, at the eastern end */
 export function ramp(out) {
   const [x0, x1, z0, z1] = [14.75, 19.4, 13.0, 14.48];

@@ -154,7 +154,7 @@ function ochre(out, a, b, h = 2.7, holes = []) {
       const n = round(L / 0.42);
       for (let i = 0; i < n; i++) { const x = -L / 2 + ((i + 0.5) * L) / n; q.rod([x, h - 0.05, s * 0.47], [x, h + 0.27, 0], 0.05, { m: 'thin', c: C.tile2, s: null, seg: 4, open: 1 }); } // prettier-ignore
       // rain and the shade of leaves have left their marks on it
-      for (let i = 0; i < L / 1.6; i++) { const x = -L / 2 + 0.5 + hash(i, s + 2, L * 3) * (L - 1), k = 0.3 + 0.5 * hash(i, 3); q.poly((s > 0 ? (p) => p : (p) => p.reverse())([[x - k, 0.92, s * 0.176], [x + k, 0.92, s * 0.176], [x + k * 0.6, 1.2 + k * 0.8, s * 0.176], [x - k * 0.2, 1.1 + k * 1.3, s * 0.176]]), { m: 'mark', c: i % 2 ? '#c98a3c' : '#eab860', s: null }); } // prettier-ignore
+      for (let i = 0; i < L / 1.6; i++) { const x = -L / 2 + 0.5 + hash(i, s + 2, L * 3) * (L - 1), k = 0.3 + 0.5 * hash(i, 3); q.poly((s > 0 ? (p) => p : (p) => p.reverse())([[x - k, 0.92, s * (0.176 + (i % 4) * 0.004)], [x + k, 0.92, s * (0.176 + (i % 4) * 0.004)], [x + k * 0.6, 1.2 + k * 0.8, s * (0.176 + (i % 4) * 0.004)], [x - k * 0.2, 1.1 + k * 1.3, s * (0.176 + (i % 4) * 0.004)]]), { m: 'mark', c: i % 2 ? '#c98a3c' : '#eab860', s: null }); } // prettier-ignore
     }
     q.rod([-L / 2, h + 0.28, 0], [L / 2, h + 0.28, 0], 0.09, { m: 'wall', c: C.ridge, s: null, seg: 6 });
   });

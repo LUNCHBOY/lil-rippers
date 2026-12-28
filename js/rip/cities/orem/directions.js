@@ -38,7 +38,7 @@ export function start(o) {
         v = z - 0.7 + i * 0.14;
       floorOn(o, rect(u, v, u + 0.14, v + 0.14), (i + j) % 2 ? ink : ivory, 0.031);
     }
-  for (const s of [-1, 1]) floorOn(o, rect(x - 0.2, z + s * 0.69, x + 0.2, z + s * 0.75), brass, 0.032);
+  for (const s of [-1, 1]) floorOn(o, rect(x - 0.2, z + s * 0.69, x + 0.2, z + s * 0.75), brass, 0.037);
   for (const s of [-1, 1])
     floorOn(
       o,

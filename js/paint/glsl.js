@@ -3,6 +3,7 @@
 // strokes live on the object (in metres, in its rest pose), so they never slide; all borders are antialiased against the pixel.
 
 import { EASY } from './ease.js';
+import { SHEET } from './brush.js';
 export const VERT_PARS = /* glsl */ `
 attribute float ao;
 varying vec3 rbVp, rbVn, rbVw; varying float rbVo;
@@ -134,6 +135,10 @@ varying vec3 rbVp, rbVn, rbVw; varying float rbVo; uniform vec4 uKind; uniform v
 varying float rbTurn;
 #endif
 uniform vec2 uLamp;
+#ifdef K_BRUSHED
+uniform sampler2D uSheet; uniform float uStrokes;
+#define SHEET ${SHEET.toFixed(2)}
+#endif
 uniform vec3 uSkinA, uSkinB, uSkinC, uTouch, uButter; uniform float uSkinSun;
 // skin out of the sun is hot pink to coral, never brown. Only what is skin-coloured: eyes and teeth in the same picture are left alone
 vec3 rbSkin(vec3 b) {
@@ -209,6 +214,19 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
     float b = smoothstep(.0, .07, rbBlob(q) * .72 + rbBlob(q * 2.1 + 19.) * .28 - .56);
     tone = mix(tone, vec3(1.075, .985, .90), b * uKind.z * uBrush.z * (1. - smoothstep(.05, .25, length(fwidth(q)))));
   }
+#ifdef K_BRUSHED
+  { // the brush that filled the surface in: flat strokes a little lighter and warmer or darker and cooler than it, in groups with calm paint between.
+  // Only on what is flat: round a column the strokes would meet in a seam. Far away the sheet averages out to nothing by itself
+  vec3 w = abs(rbVn), gx = dFdx(rbVp), gy = dFdy(rbVp); bool up = w.y > w.x && w.y > w.z, si = w.x > w.z;
+  vec2 q = up ? rbVp.xz : si ? rbVp.zy : rbVp.xy, a = up ? gx.xz : si ? gx.zy : gx.xy, b = up ? gy.xz : si ? gy.zy : gy.xy;
+  float s = textureGrad(uSheet, q / SHEET, a / SHEET, b / SHEET).r, e = clamp(px * 90., .03, .6), most = uStrokes * uKind.w * (1. - smoothstep(.3, 1.2, bend)) * (1. - smoothstep(.05, .14, px));
+  most *= .25 + .75 * smoothstep(.34, .54, rbBlob(q * .31 + 11.));
+  // on white and grey a stroke is a smudge: hardly any there, and none on ceilings
+  float hi = max(base.r, max(base.g, base.b)), lo = min(base.r, min(base.g, base.b));
+  most *= mix(.22, 1., smoothstep(.08, .34, (hi - lo) / max(hi, .001))) * mix(1., .55, smoothstep(.55, .85, dot(base, vec3(.3, .55, .15)))) * step(-.7, rbVn.y);
+  tone *= mix(vec3(1.), vec3(1.10, 1.06, .985), clamp((s - .72) / e + .5, 0., 1.) * most) * mix(vec3(1.), vec3(.895, .885, .95), clamp((.28 - s) / e + .5, 0., 1.) * most);
+  }
+#endif
 #ifdef K_STUCCO
   vec2 st = rbStucco(P, rbVn, px); tone *= st.x > 0. ? mix(vec3(1.), vec3(1.13, 1.085, .98), st.x) : mix(vec3(1.), vec3(.885, .88, .955), -st.x); // light swipes warm, dark ones towards lilac
 #endif

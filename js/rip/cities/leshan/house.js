@@ -6,8 +6,8 @@ import { C } from './look.js';
 const { sin, cos, abs, max, min, PI, floor, round } = Math;
 /** a lattice window with somebody's lamp behind it, in a front at z. x: its middle, y: its foot */
 export function lattice(out, x, y, w, h, z, o = {}) {
-  flat(out, rect(x - w / 2 - 0.09, y - 0.09, x + w / 2 + 0.09, y + h + 0.09), z + 0.006, o.c || C.beam);
-  out.poly(rect(x - w / 2, y, x + w / 2, y + h).map((p) => [...p, z + 0.012]), { m: o.dark ? 'mark' : 'glow', c: o.dark ? C.deep : o.glow || '#eaa658', s: null }); // prettier-ignore
+  flat(out, rect(x - w / 2 - 0.09, y - 0.09, x + w / 2 + 0.09, y + h + 0.09), z + 0.009, o.c || C.beam);
+  out.poly(rect(x - w / 2, y, x + w / 2, y + h).map((p) => [...p, z + 0.014]), { m: o.dark ? 'mark' : 'glow', c: o.dark ? C.deep : o.glow || '#eaa658', s: null }); // prettier-ignore
   const n = max(2, round(w / 0.24)),
     m = max(2, round(h / 0.24));
   for (let i = 1; i < n; i++) flat(out, rect(x - w / 2 + (w * i) / n - 0.015, y, x - w / 2 + (w * i) / n + 0.015, y + h), z + 0.02, o.c || C.beam);
@@ -35,7 +35,7 @@ export function house(out, w, d, h, o = {}) {
       for (let i = 0; i <= n; i++) q.box([-a + (w * i) / n, h / 2, b], [0.16, h, 0.12], { ...F, c: C.beam, skip: 'yYz' });
       for (const y of [0.74, h * 0.62, h - 0.1]) q.box([0, y, b + 0.01], [w, 0.12, 0.1], { ...F, c: C.beam, skip: 'xXz' });
       // plaster never stays white
-      for (let i = 0; i < w; i++) { const x = -a + 0.4 + hash(i, s + 3, w * 5) * (w - 0.8); flat(q, [[x - 0.3, 0.82], [x + 0.34, 0.82], [x + 0.2, 1.15], [x - 0.12, 1.3]], b + 0.005, tone(wall, -0.12)); } // prettier-ignore
+      for (let i = 0; i < w; i++) { const x = -a + 0.4 + hash(i, s + 3, w * 5) * (w - 0.8); flat(q, [[x - 0.3, 0.82], [x + 0.34, 0.82], [x + 0.2, 1.15], [x - 0.12, 1.3]], b + 0.004, tone(wall, -0.12)); } // prettier-ignore
     });
     out.in(0, 0, 0, (s * PI) / 2, (q) => {
       flat(q, rect(-b, 0, b, 0.72), a + 0.004, o.foot || C.wood);
