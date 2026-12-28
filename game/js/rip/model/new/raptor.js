@@ -47,7 +47,10 @@ export const RAPTOR = {
       brows(s, f, [0.18, 0.88, 0.7], [0.23, 0.11], -0.36, S.x1, { from: EYE, out: BROWS.tuft, rings: 2, lift: 0.06 });
       inkEyes(s, (x, y, z) => f(x, y, z) - (bare ? 0.024 : 0.036), [0.22, 0.04, 1], [0.26, 0.29], { from: EYE, lid: S.pale, ...(bare ? {} : { n: 22 }) });
       if (bare) return;
-      strap(s, 0, -0.68, 0, 0.84, 0.8, 0.13);
+      // one clean collar, the light edge up
+      s.push(T().move(0, -0.8, 0).turn('x', 0.1).move(0, 0.9, 0));
+      s.lathe([[0.72, -1.02, S.cD], [0.93, -1.02, S.c], [0.98, -0.72, S.cL], [0.97, -0.6, S.cL], [0.88, -0.57, S.cD], [0.8, -0.72, S.cD]], 24);
+      s.pop();
     },
   },
   seat: [0.053, 0.13, 0.44],
@@ -55,14 +58,14 @@ export const RAPTOR = {
   coat: ['#4a67ea', '#ffe9c4', '#2a2f96', '#ff6f7d', '#ffffff', '#2a1838', '#ff8a2c', '#ffcf4a', '#f2552c'],
   factory: { a: '#f2552c', b: '#fff1d6', c: '#ffd56b' },
   body: {
-    size: 0.077,
-    head: [0, 2.62, 0.62],
+    size: 0.087,
+    head: [0, 2.68, 0.46],
     armAt: [0.34, 1.78, 0.34],
     foreAt: [0.02, -0.34, 0],
     legAt: [0.3, 1.24, -0.12],
     tailAt: [0, 1.24, -0.44],
     body(s, h) {
-      const f = melt(0.3, egg(0, 1.24, -0.12, 0.46, 0.42, 0.52), egg(0, 1.62, 0.18, 0.4, 0.42, 0.38), rod([0, 1.8, 0.3], [0, 2.3, 0.5], 0.27, 0.24));
+      const f = melt(0.3, egg(0, 1.24, -0.12, 0.46, 0.42, 0.52), egg(0, 1.62, 0.18, 0.4, 0.42, 0.38), rod([0, 1.8, 0.24], [0, 2.36, 0.36], 0.27, 0.24));
       s.net(f, [-0.7, 0.7, -0.8, 0.7, 2.7, 0.9], h * 0.95, S.fur, [S.pale, (x, y, z) => 0.72 * z + 0.12 - hypot(x * 1.15, (y - 1.6) * 0.24)]);
       // the strap from one shoulder to the other hip, and the bag that rides behind
       const n = 24,
@@ -74,6 +77,10 @@ export const RAPTOR = {
           return d.map((v, q) => v * (k + 0.03) + [0, 1.6, 0.1][q]);
         });
       s.tube(line, 0.12, S.c, 6, { loop: true, flat: 0.35, up: [0, 0, 1] });
+      // the collar one sees of it in the toy
+      s.push(T().move(0, 2.06, 0.3).turn('x', 0.2));
+      s.lathe([[0.2, -0.1, S.cD], [0.34, -0.1, S.c], [0.36, 0.04, S.cL], [0.35, 0.1, S.cL], [0.22, 0.1, S.cD]], 18);
+      s.pop();
       s.push(T().move(-0.5, 1.12, -0.28).turn('y', -1.2).turn('z', 0.1).turn('x', PI / 2));
       s.plate(poly([[-0.42, -0.3, 0.1], [0.42, -0.3, 0.1], [0.46, 0.26, 0.05], [-0.46, 0.26, 0.05]]), { y0: -0.02, y1: 0.24, b: 0.05, bl: 0.02, top: S.c, side: S.cD, edge: S.c }); // prettier-ignore
       s.plate(poly([[-0.48, 0.0, 0.05], [0.1, -0.12], [0.48, 0.0, 0.05], [0.48, 0.3, 0.05], [-0.48, 0.3, 0.05]]), { y0: 0.2, y1: 0.29, b: 0.03, top: S.cL, side: S.cL, edge: S.cL }); // prettier-ignore
@@ -94,11 +101,11 @@ export const RAPTOR = {
     },
     tail(s) {
       // as long as all the rest of it: that is what holds it up
-      const p = smooth([[0, 0, 0.3], [-0.12, -0.04, -0.24], [-0.5, 0.0, -0.74], [-1.0, 0.24, -1.0], [-1.48, 0.66, -1.06]], 4),
+      const p = smooth([[0, 0, 0.3], [-0.1, -0.06, -0.24], [-0.42, -0.02, -0.72], [-0.84, 0.36, -0.9], [-1.02, 0.94, -0.86]], 4),
         r = (t) => 0.38 * (1 - t) ** 0.75 + 0.05;
       s.tube(p, r, (i) => (i > 5 && (i - 6) % 4 < 1.5 ? S.mark : S.fur), 11);
       const e = p[p.length - 1];
-      for (const [x, y, z, q] of [[-0.3, 0.72, -0.1, 0.17], [-0.66, 0.5, -0.06, 0.2], [-0.74, 0.12, 0, 0.17]]) feather(s, [[e[0] + 0.12, e[1] - 0.1, e[2]], [e[0] + x * 0.55, e[1] + y * 0.45, e[2] + z * 0.5], [e[0] + x, e[1] + y, e[2] + z]], q, true); // prettier-ignore
+      for (const [x, y, z, q] of [[0.14, 0.7, -0.1, 0.17], [-0.24, 0.78, -0.06, 0.2], [-0.52, 0.5, 0, 0.17]]) feather(s, [[e[0] + 0.12, e[1] - 0.1, e[2]], [e[0] + x * 0.55, e[1] + y * 0.45, e[2] + z * 0.5], [e[0] + x, e[1] + y, e[2] + z]], q, true); // prettier-ignore
     },
     mouthAt: [0, -0.34, 1.12],
     mouth(s) {
@@ -107,18 +114,9 @@ export const RAPTOR = {
   },
   own: {
     // on the blocks. It has been on them since this morning
-    idle: { lean: 0.12, nod: -0.16, twist: -0.12, tip: -0.1, turn: 0.26, roll: 0.03, aLz: 0.35, aLx: -1.0, fLx: -1.1, fLz: 0.1, aRz: 0.5, aRx: 0.6, fRx: -1.2, fRz: 0, legL: -0.42, legR: 0.3, tail: 0.1 }, // prettier-ignore
+    idle: { lean: 0.05, nod: -0.1, twist: -0.12, tip: -0.1, turn: 0.26, roll: 0.03, aLz: 0.35, aLx: -1.0, fLx: -1.1, fLz: 0.1, aRz: 0.5, aRx: 0.6, fRx: -1.2, fRz: 0, legL: -0.36, legR: 0.24, tail: 0.1 }, // prettier-ignore
     happy: { aLz: 1.3, aRz: 1.3, aLx: -0.8, aRx: -0.8, fLz: 0.6, fRz: 0.6 },
     angry: { aLx: -0.9, aRx: -0.9, lean: 0.24, nod: -0.16, tail: 0.3 },
     attack: { aLx: -1.4, aRx: -1.4, aRz: 0.6, aLz: 0.6, fLx: -0.3, fRx: -0.3, lean: 0.42, nod: -0.36, twist: 0.1, turn: 0, up: 0.35, legL: 0.9, legR: -0.9 }, // prettier-ignore
   },
 };
-/** in the toy: the strap of its bag, round the shoulders at a slant, and its buckle */
-function strap(s, x, y, z, rx, rz, r) {
-  s.push(T().move(x, y, z).turn('z', 0.13));
-  s.tube(Array.from({ length: 20 }, (_, i) => [cos((i / 20) * PI * 2) * rx, 0, -sin((i / 20) * PI * 2) * rz]), r, S.c, 7, { loop: true, flat: 1.5 });
-  s.push(T().move(0.42, 0.02, rz * 0.92).turn('y', 0.5));
-  s.box(0.24, 0.34, 0.12, 0.03, S.cL);
-  s.pop();
-  s.pop();
-}

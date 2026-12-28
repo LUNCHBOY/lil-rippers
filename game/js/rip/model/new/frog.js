@@ -8,10 +8,10 @@ import { inkEyes, brows, blush, bone, cloth } from '../ink.js';
 const { hypot, abs, max, min, sin, cos, PI } = Math;
 /** the smile runs from one end of the head to the other, a little higher on its left */
 const smile = (x) => -0.3 + 0.17 * x * x + 0.05 * x,
-  skull = () => melt(0.16, egg(0, -0.12, 0, 1.2, 0.5, 0.82), twin(egg(0.55, 0.36, 0.16, 0.4, 0.5, 0.38))),
+  skull = () => melt(0.16, egg(0, -0.12, 0, 1.2, 0.5, 0.82), twin(egg(0.55, 0.38, 0.16, 0.45, 0.54, 0.41))),
   SPOT = curve([[-0.95, 0.1], [-0.5, 0.86], [0.35, 0.92], [0.98, 0.3], [0.72, -0.62], [-0.1, -0.9], [-0.8, -0.66]], 3), // prettier-ignore
-  /** a lazy brow: flat, blunt at the nose, thin outside */
-  BROW = curve([[-1, -0.3], [-0.9, 0.7], [-0.2, 0.9], [0.6, 0.55], [1.05, -0.5], [0.4, -0.35], [-0.4, -0.3]], 3), // prettier-ignore
+  /** a brow like a bean: short, soft, round at both ends */
+  BROW = curve([[-1, -0.1], [-0.75, 0.75], [0, 0.95], [0.75, 0.55], [1, -0.35], [0.6, -0.8], [0, -0.45], [-0.7, -0.7]], 3), // prettier-ignore
   SHINE = curve([[-1, -0.2], [-0.3, 0.75], [0.6, 0.7], [1, 0.1], [0.4, 0.15], [-0.3, 0]], 3);
 /** a finger or a toe with an orange pad on its end */
 const toe = (s, a, b, r, pad, fine) => {
@@ -22,8 +22,8 @@ const toe = (s, a, b, r, pad, fine) => {
 };
 export const FROG = {
   head: {
-    pupil: [0.5, 0.72, 1.9, 3],
-    rest: [0.1, -0.16],
+    pupil: [0.5, 0.68, 1.9, 3],
+    rest: [-0.02, -0.04],
     skull,
     draw(s, h, bare = false) {
       const f = skull(),
@@ -37,13 +37,13 @@ export const FROG = {
         s.pop();
         s.decal(c, { from: [1.06, -0.5, 0.22], way: [0.12, 0.62, 0.75], size: [0.24, 0.13], spin: -0.35, out: SHINE, slot: S.x3, lift: 0.014, rings: 2 }); // prettier-ignore
         mark(s, f, [0.13, 0.05, 0.8], [0.05, 0.03], 0.5, S.mark, { lift: 0.012, ...few });
-        if (e > 0) mark(s, f, [0.1, 0.75, 0.3], [0.2, 0.15], 0.3, S.mark, { from: [0.55, 0.36, 0], lift: 0.014, out: SPOT, ...few });
+        if (e > 0) mark(s, f, [0.75, 0.42, -0.1], [0.2, 0.15], 0.3, S.mark, { from: [0.55, 0.36, 0], lift: 0.014, out: SPOT, ...few });
         else mark(s, f, [0.86, 0.32, 0.1], [0.2, 0.15], -0.5, S.mark, { lift: 0.014, out: SPOT, ...few });
       });
       blush(s, f, [0.72, -0.04, 0.62], [0.2, 0.085], { snout: true, spin: 0.1 });
       stroke(s, f, [-1.06, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.06].map((x) => [x, smile(x) + (abs(x) > 1 ? 0.05 : 0)]), 0.05, S.pupil); // prettier-ignore
-      brows(s, f, [0.03, 0.72, 0.44], [0.2, 0.075], -0.34, S.pupil, { from: [0.55, 0.36, 0.16], out: BROW, rings: 2 });
-      inkEyes(s, f, [0.0, 0.02, 1], [0.35, 0.36], { from: [0.55, 0.36, 0.16], ...(bare ? {} : { n: 22 }) });
+      brows(s, f, [0.0, 0.8, 0.52], [0.18, 0.08], -0.24, S.mark, { from: [0.55, 0.36, 0.16], out: BROW, rings: 2 });
+      inkEyes(s, f, [0.0, 0.02, 1], [0.38, 0.37], { from: [0.55, 0.36, 0.16], ...(bare ? {} : { n: 22 }) });
       if (bare) return;
       // the collar of the track top, zipped up to the chin
       cloth(s, [[-1.05, 0.9, 0.84, 0.02, S.c], [-0.72, 0.98, 0.9, 0.05, S.cream], [-0.6, 1.0, 0.92, 0.06, S.c]], 16, 0.12, S.cD);
@@ -51,7 +51,7 @@ export const FROG = {
   },
   seat: [0.05, 0.13, 0.36],
   hat: [0, 0.72, -0.12, 0.9, 0.12, 0, 0.3],
-  coat: ['#52cf3e', '#fff3b0', '#1f8f4a', '#ff6f7d', '#ffffff', '#2a1838', '#ffb52e', '#ff7a38', '#ffe08a'],
+  coat: ['#52cf3e', '#fff3b0', '#177a44', '#ff6f7d', '#ffffff', '#2a1838', '#ffb52e', '#ff7a38', '#ffe08a'],
   factory: { a: '#ffc83d', b: '#fff1d6', c: '#e8447a' },
   body: {
     size: 0.091,

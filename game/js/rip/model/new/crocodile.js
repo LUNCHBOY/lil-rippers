@@ -3,14 +3,13 @@
 import { T, TAU, melt, egg, twin, both, rod, curve, poly, smooth } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark } from '../face.js';
-import { shout } from '../limbs.js';
 import { inkEyes, brows, blush, blade, bone, cloth } from '../ink.js';
 const { hypot, abs, max, min, sin, cos, PI } = Math;
 /** to: how far its snout points to one side. In the toy one looks down on it, and a snout that points at you is none */
 const Z0 = 0.2,
   Z1 = 1.62,
   skull = (to = 0) => {
-    const f = melt(0.2, egg(0, -0.06, -0.12, 0.92, 0.6, 0.7), rod([0, -0.14, Z0], [to, -0.2, 1.36], 0.56, 0.4), egg(to * 1.12, -0.16, 1.44, 0.44, 0.4, 0.34)),
+    const f = melt(0.2, egg(0, -0.06, -0.12, 0.92, 0.6, 0.7), rod([0, -0.13, Z0], [to, -0.2, 1.36], 0.56, 0.38), egg(to * 1.12, -0.2, 1.44, 0.44, 0.36, 0.34)),
       flat = (x, y, z) => f(x * 0.96, -0.18 + (y + 0.18) * 1.4, z) / 1.2;
     return melt(0.1, flat, twin(egg(0.4, 0.36, 0.1, 0.33, 0.34, 0.32)), twin2(to * 1.16, 0.17, egg(0, 0.04, 1.6, 0.14, 0.13, 0.15)));
   },
@@ -19,6 +18,10 @@ const Z0 = 0.2,
   mid = (to, z) => (to * max(0, z - Z0)) / (1.36 - Z0),
   /** how high the line of its mouth is: down from the cheek, along the boat, and up again at the bow */
   lip = (z) => -0.27 + 0.2 * max(0, 0.62 - z) ** 1.2 * 2 + 0.05 * sin(z * 3.2),
+  /** where its jaw hangs: just behind the corners of its mouth */
+  HINGE = [0, -0.15, 0.34],
+  /** all below the line of the mouth and before the hinge. Inside it is less than 0 */
+  below = (z0) => (x, y, z) => max(y - lip(z), z0 - z),
   BROW = curve([[-1, -0.35], [-0.95, 0.6], [-0.2, 1], [0.7, 0.8], [1.15, -0.1], [0.5, 0.0], [-0.2, -0.1]], 3);
 /** a ribbon of points from the corner of the mouth round the bow to the other corner, on the skin. d: how far out */
 const round = (f, to, n) => {
@@ -50,44 +53,51 @@ const round = (f, to, n) => {
 export const CROCODILE = {
   head: {
     pupil: [0.49, 0.66, 1.9, 2],
-    rest: [0.08, -0.14],
+    rest: [-0.01, -0.06],
     skull,
     draw(s, h, bare = false) {
       const e = bare ? 1 : -1,
         to = bare ? 0 : e * 0.8,
         f = skull(to),
         N = bare ? 44 : 30;
-      s.net(f, [-1.12 + min(0, to) * 0.6, -0.8, -0.9, 1.12 + max(0, to) * 0.6, 0.85, 1.95], h * (bare ? 0.95 : 1.05), S.fur, [S.pale, (x, y, z) => min(4 * (z - (bare ? 0.05 : 0.3)), lip(z) - y)]); // prettier-ignore
+      // all of it but the lower jaw, which is a part of its own (mouth). The roof of the mouth is dark
+      const low = below(HINGE[2]);
+      s.net(both(0.07, f, (x, y, z) => -low(x, y, z)), [-1.12 + min(0, to) * 0.6, -0.8, -0.9, 1.12 + max(0, to) * 0.6, 0.85, 1.95], h * (bare ? 0.92 : 0.68), S.fur, [S.pupil, (x, y, z) => -0.05 - f(x, y, z)]); // prettier-ignore
       // the mouth: one long line, and on it one row of blunt teeth, cut with the scissors out of one strip
       const line = round(f, to, N);
-      s.shut(() => {
+      {
         s.g++;
-        for (let i = bare ? 2 : 5; i < N - (bare ? 2 : 5); i++) {
+        for (let i = 2; i < N - 2; i++) {
           const [a, b] = [line[i], line[i + 1]],
-            low = (j) => (j % 4 === 0 ? 0.03 : j % 4 === 2 ? 0.15 : 0.125) * (j < 5 || j > N - 5 ? 0.6 : 1),
+            low = (j) => (j % 4 === 0 ? 0.04 : j % 4 === 2 ? 0.14 : 0.13) * (j < 5 || j > N - 5 ? 0.6 : 1),
             at = (p, d, y) => [p[0] + p[3] * d, p[1] + y, p[2] + p[4] * d],
             q = [at(a, 0.035, 0.0), at(a, 0.04, -low(i)), at(b, 0.04, -low(i + 1)), at(b, 0.035, 0.0)];
           s.quad(...q, S.white);
           s.quad(at(a, 0.04, -low(i)), at(a, -0.03, -low(i) + 0.01), at(b, -0.03, -low(i + 1) + 0.01), at(b, 0.04, -low(i + 1)), S.white);
+          s.quad(at(b, -0.02, 0), at(b, -0.03, -low(i + 1)), at(a, -0.03, -low(i)), at(a, -0.02, 0), S.white);
         }
-        s.tube(line.slice(bare ? 0 : 3, bare ? N + 1 : N - 2).map(([x, y, z, u, v]) => [x + u * 0.02, y + 0.012, z + v * 0.02]), (t) => 0.034 * min(1, 0.3 + 8 * min(t, 1 - t)), S.pupil, 6);
-      });
+        s.tube(line.slice(bare ? 0 : 1, bare ? N + 1 : N).map(([x, y, z, u, v]) => [x + u * 0.02, y + 0.012, z + v * 0.02]), (t) => 0.034 * min(1, 0.3 + 8 * min(t, 1 - t)), S.pupil, 6);
+      }
       s.both((q) => {
         blush(s, f, [0.8, -0.04, 0.42], [0.19, 0.085], { snout: false, wrap: false, spin: 0.1 });
       });
       for (const q of [1, -1]) {
-        s.push(T().move(mid(to, 1.62) + q * 0.17, 0.12, 1.68).turn('x', -0.5));
+        let up = 0.6;
+        for (let i = 0; i < 40; i++) up -= f(mid(to, 1.62) + q * 0.17, up, 1.64) * 0.6;
+        s.push(T().move(mid(to, 1.62) + q * 0.17, up - 0.025, 1.64).turn('x', 0.35));
         s.ball(0.07, 0.04, 0.05, S.pupil, 8, 5);
         s.pop();
         // plates on the back of its head and down its nose: three pairs, each smaller than the last
         for (const [x, y, z, r] of [[0.17, 0.155, 0.98, 0.1], [0.15, 0.115, 1.28, 0.08], [0.3, 0.3, -0.42, 0.17]]) {
-          s.push(T().move(mid(to, z) + q * x, y, z).turn('y', 0.3 * q));
+          let top = z < 0 ? y : 0.7;
+          if (z > 0) for (let i = 0; i < 40; i++) top -= f(mid(to, z) + q * x, top, z) * 0.6;
+          s.push(T().move(mid(to, z) + q * x, z < 0 ? y : top - 0.01, z).turn('y', 0.3 * q));
           s.ball(r, r * 0.62, r * 1.15, S.mark, 6, 4);
           s.pop();
         }
       }
-      brows(s, f, [0.03, 0.68, 0.5], [0.24, 0.1], -0.36, S.x1, { from: [0.4, 0.34, 0.1], out: BROW, rings: 2, lift: 0.05 });
-      inkEyes(s, f, [-0.02, 0.05, 1], [0.28, 0.27], { from: [0.4, 0.36, 0.1], ...(bare ? {} : { n: 22 }) });
+      brows(s, f, [0.03, 0.78, 0.44], [0.24, 0.1], -0.36, S.x1, { from: [0.4, 0.34, 0.1], out: BROW, rings: 2, lift: 0.05 });
+      inkEyes(s, f, [-0.02, 0.15, 1], [0.28, 0.27], { from: [0.4, 0.36, 0.1], ...(bare ? {} : { n: 22 }) });
       // where boats are built, shavings fly
       const n = bare ? 34 : 24,
         curl = Array.from({ length: n }, (_, i) => {
@@ -163,11 +173,34 @@ export const CROCODILE = {
       s.tube(p, r, S.fur, 10);
       comb(s, p, r, 5, 2, 0.2);
     },
-    mouthAt: [0, -0.32, 1.62],
+    /** the whole lower half of the boat: how far it drops (radians) */
+    jaw: 0.34,
+    mouthAt: HINGE,
     mouth(s, h) {
-      // in the toy (built coarser) the snout points to one side, and its mouth goes with it
-      const to = h > 0.11 ? -0.8 : 0;
-      shout(s, skull(to), this.mouthAt, 0.42, 0.2, { from: [mid(to, 1.1), -0.2, 1.1], way: [to * 0.4, -0.2, 0.6], lift: 0.06, tongue: S.pink });
+      // in the toy (built coarser) the snout points to one side, and its jaw with it
+      const toy = h > 0.1,
+        to = toy ? -0.8 : 0,
+        f = skull(to),
+        N = toy ? 14 : 18,
+        side = Math.atan2(to, 1.36 - Z0);
+      s.push(T().move(-HINGE[0], -HINGE[1], -HINGE[2]));
+      // a hair thinner than the head, so that its root stays inside when it drops
+      const low = below(HINGE[2] - 0.1),
+        box = [-1.1 + min(0, to) * 0.6, -0.8, 0.1, 1.1, 0.15, 1.95];
+      s.net(both(0.05, (x, y, z) => f(x, y, z) + 0.01, low), box, h * (toy ? 0.75 : 1.05), S.pale);
+      // what is dark lies on it as a sheet of its own: in two colours the toy would paint its chin like the underside of the top (rlBelly)
+      s.net(both(0.03, (x, y, z) => f(x, y, z) + 0.1, (x, y, z) => max(low(x, y, z) - 0.02, lip(z) - 0.12 - y)), box, h * (toy ? 0.75 : 1.05), S.pupil);
+      // a few blunt teeth behind its rim, and a tongue as long as a story
+      for (const [i, [x, y, z, u, v]] of round(f, to, N).entries()) {
+        if (i < 3 || i > N - 3 || i % 2 === 0) continue;
+        s.push(T().move(x - u * 0.1, y + 0.02, z - v * 0.1));
+        s.ball(0.06, 0.085, 0.06, S.white, 7, 5);
+        s.pop();
+      }
+      s.push(T().move(mid(to, 0.95), lip(0.95) + 0.0, 0.95).turn('y', side));
+      s.ball(0.2, 0.09, 0.42, S.pink, 12, 6);
+      s.pop();
+      s.pop();
     },
   },
   own: {
