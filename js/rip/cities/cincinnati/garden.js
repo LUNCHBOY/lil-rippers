@@ -198,14 +198,15 @@ export function garden(o) {
     '#fff2bf',
     0.025,
   );
-  // The brass pedestal sits inside the public bowl and supports its collision surface.
+  // A brass step round the foot of the public bowl. Open in the middle and lower than the floor of the bowl (4 cm):
+  // what stands inside the bowl covers the battle. tools/arena-view.mjs looks for it.
   o.lathe(
     [0, 0, 0],
     [
-      [1.22, 0],
-      [1.22, 0.255],
-      [1.16, 0.27],
-      [0, 0.27],
+      [1.24, 0],
+      [1.24, 0.026],
+      [1.21, 0.034],
+      [0.95, 0.034],
     ],
     { c: '#995746', m: 'wall', s: null, seg: 40 },
   );

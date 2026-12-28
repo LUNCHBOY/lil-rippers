@@ -45,6 +45,13 @@ const RAD = Math.PI / 180,
   KEYS = ['az', 'r', 'h', 'tx', 'ty', 'tz', 'fov'];
 const LINE = 0.86, // from where the group beside the card is seen: past the bowl
   FULL = { w: 1, h: 1 };
+/** every picture moves a little while it is on. For so many seconds as it is meant to be seen, then it comes to rest within about so many more:
+ * whoever stays longer, on the card above all, looks at a still picture. Without this the camera goes on until it is through the bowl */
+const REST = { joy: [2.5, 1], all: [4, 1.5], hall: [2.7, 0.6], sudden: [1.2, 0.3], lock: [1.2, 0.8] },
+  rest = (name, t) => {
+    const [a, b] = REST[name] || [4, 2];
+    return t < a ? t : a + b * (1 - Math.exp((a - t) / b));
+  };
 /** a lens that sees k times as much */
 const wider = (fov, k) => min(84, (2 * Math.atan(Math.tan((fov * RAD) / 2) * k)) / RAD);
 export class BattleCam {
@@ -115,7 +122,7 @@ export class BattleCam {
       q = T.ripcam,
       { own } = this,
       o = this.o,
-      t = this.st,
+      t = rest(this.name, this.st),
       set = (az, r, h, tx, ty, tz, fov) => {
         w.az = az;
         w.r = r;
