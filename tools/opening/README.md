@@ -29,5 +29,4 @@ you meet again: `down` is filmed just as `l4` was. What lies on the ground or is
 (`lie` and `carried` in `intro/poses.js`). The last shot ends where the camera of the first battle begins, with that opponent (`intro/first.js`), and
 its last picture stays until the battle is there. Move that camera and the cut no longer fits.
 
-There are two songs, `game/audio/opening-36a.mp3` and `opening-36b.mp3`, both to the same 36 bars. Each time one of them is drawn. Move a cut and
-neither lands on its hit any more.
+The song is `game/audio/opening-36a.mp3`, made to these 36 bars. Move a cut and it no longer lands on its hit.
