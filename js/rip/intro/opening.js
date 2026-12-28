@@ -24,8 +24,8 @@ import { carried, lie, poses } from './poses.js';
 import { Duel } from './duel.js';
 import { paint, BEAT, TITLE } from './fx.js';
 
-/** two songs, both made for these 36 bars. Each time one of them is drawn. As loud as each other in the end (they come at -10.7 and -11.2 LUFS) */
-const SONGS = [{ file: 'opening-36a', loud: 0.31 }, { file: 'opening-36b', loud: 0.33 }]; // prettier-ignore
+/** the song, made for these 36 bars, and how loud it is played (it comes at -10.7 LUFS) */
+const SONG = { file: 'opening-36a', loud: 0.31 };
 /** these are filmed for somebody 1.7 m tall, and nobody else is in them: small and tall players fill the picture just as well */
 const ALONE = /^(nose|alleyjump|roof|mexbus|surf|orca|balloon|sphinx|toe|giraffe|l7|l9|night|sun|friends|close)$/,
   /** nothing under your feet at all */
@@ -357,7 +357,7 @@ export default (app) => {
     M.opening?.src?.stop();
     M.opening = null;
     M.mix = (place, battle) => Object.getPrototypeOf(M).mix.call(M, place, null, 0);
-    const { file, loud } = SONGS[Math.floor(Math.random() * SONGS.length)];
+    const { file, loud } = SONG;
     const r = await fetch(new URL(`../../../audio/${file}.mp3`, import.meta.url));
     if (!r.ok) throw Error(file + ': ' + r.status);
     const buffer = await A.A.decodeAudioData(await r.arrayBuffer());
