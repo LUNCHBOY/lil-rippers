@@ -11,6 +11,7 @@ import { DEED_BODIES } from './deed-bodies.js';
 import { WORLD_BODIES } from './world-bodies.js';
 import { BOSS_BODIES } from './boss-bodies.js';
 import { SCHNAUZER } from './schnauzer.js';
+import { over } from './new/index.js';
 const { PI, cos, sin, abs, hypot } = Math;
 export const BODIES = {
   cat: {
@@ -338,3 +339,4 @@ export const BODIES = {
   },
 };
 Object.assign(BODIES, TOUR_BODIES, DEED_BODIES, WORLD_BODIES, BOSS_BODIES, { schnauzer: SCHNAUZER.body });
+over(BODIES, 'body');

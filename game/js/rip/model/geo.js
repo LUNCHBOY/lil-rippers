@@ -6,7 +6,7 @@
 const { PI, sin, cos, abs, min, max, hypot, sqrt } = Math;
 export const TAU = PI * 2;
 /** what is drawn on a face: nothing, the paint pattern, an eye, a border between two colours */
-export const FLAG = { plain: 0, pattern: 1, eye: 2, eyeR: 3, two: 4, stick: 5, smile: 6, mouth: 7 };
+export const FLAG = { plain: 0, pattern: 1, eye: 2, eyeR: 3, two: 4, stick: 5, smile: 6, mouth: 7, brow: 8, blush: 9 };
 
 /** a place and a turn, chained like a canvas: T().move(..).turn('y', a).scale(..) */
 class Turn {

@@ -28,7 +28,8 @@ import { blank } from '../words.js';
 import { partGeometry, coreGeometry, sweepGeometry, seatGeometry, mouthGeometry, armGeometry, topperGeometry, discGeometry, buttonGeometry } from './build.js'; // prettier-ignore
 import { Skin } from './skin.js';
 import { FACTORY } from './colours.js';
-import { HEADS } from './heads.js';
+import { HEADS, SEAT } from './heads.js';
+import { browOf } from './ink.js';
 import { TURNS, STROKES } from './gear.js';
 import { TOPS } from './toppers.js';
 import { drawPattern } from './drawn.js';
@@ -213,6 +214,8 @@ export class RipperMesh {
     const u = this.skin.u,
       h = HEADS[now.core] || HEADS.cat;
     u.uPupil.value.set(...h.pupil);
+    for (const m of [this.parts.core, this.mouth, ...this.arms]) m.material = this.skin.fur(h);
+    this.unit = (SEAT[now.core] || SEAT.cat)[0];
     this.rest = h.rest;
     this.strokes = STROKES[now.crown] || 3;
     this.turns = TURNS[now.crown] || 3;
@@ -520,6 +523,7 @@ export class RipperMesh {
             ? 1
             : 0;
     u.uEye.value.set(e[0] + (1.02 - e[0]) * blink, e[1] * (1 - blink), e[2], e[3]);
+    browOf(u, e, this.unit);
     const g = this.gaze;
     g[0] += (g[2] * 0.3 + sin(t * 0.7) * 0.05 - g[0]) * q;
     g[1] += (g[3] * 0.3 + sin(t * 0.53) * 0.04 - g[1]) * q;
@@ -643,7 +647,7 @@ export function part(R, slot, id, paint) {
     look = LOOKS[slot],
     skin = new Skin(look ? { ...PLAIN, ...paint, pattern: 'plain', sticker: 'none', finish: 'clay', [slot]: id } : paint || FACTORY[slot]?.[id] || blank().paint, core), // prettier-ignore
     geo = look ? look(id) : partGeometry(slot, id),
-    m = new THREE.Mesh(geo, skin.solid),
+    m = new THREE.Mesh(geo, slot === 'core' ? skin.fur(HEADS[id]) : skin.solid),
     b = geo.boundingBox;
   if (slot === 'crown') skin.set(paint || FACTORY[slot][id] || blank().paint, core, id);
   if (slot === 'sticker') skin.u.uStick.value.set(0, 0, 1, 0), (skin.u.uStick2.value.x = 1 / 0.72); // as large as the disc
@@ -772,6 +776,7 @@ export const partThumb = (R, slot, id, px = 120, o = {}) =>
       skin.u.uEye.value.set(h.rest[0], h.rest[1], 0, 1);
     }
     m.geometry = geo;
+    m.material = slot === 'core' ? skin.fur(HEADS[id]) : skin.solid;
     m.position.set(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2);
     const [turn, tilt] = VIEW[slot],
       pitch = tilt + (id === 'marigold' ? 0.5 : 0), // it lies on its back: its face looks up

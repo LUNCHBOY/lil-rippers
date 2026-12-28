@@ -273,7 +273,7 @@ try {
     },
     /** the game is up. screen: go there and wait for it. After this the clock only moves with page.run() */
     async play(screen, opts = {}) {
-      await page.until('window.rip?.ready');
+      await page.until('window.rip?.ready', 90e3);
       await page.eval('rip.hold = true');
       if (screen) await page.eval((n, o) => rip.go(n, o), screen, opts);
       await page.run(0.3);
