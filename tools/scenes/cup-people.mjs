@@ -1,4 +1,5 @@
 // The people of the cup, cut out, in every way they move
+import { CAST } from '../../game/js/cast/index.js';
 export default async ({ page, shot }) => {
   await page.play();
   const show = async (name, who, acts, o = {}) => {
@@ -24,11 +25,10 @@ export default async ({ page, shot }) => {
     await shot('people-' + name);
   };
   // every face as it is on the Versus card, three moments of its movement, and as the winner: nobody may look sly or cross
-  const all = Array.from({ length: 16 }, (_, i) => 'p' + String(i + 1).padStart(2, '0'));
-  for (const [n, part] of [
-    ['a', all.slice(0, 7)],
-    ['b', all.slice(7)],
-  ]) {
+  const all = process.env.WHO ? process.env.WHO.split(',') : CAST.map((p) => p.id); // at most 14 fit into one picture of pairs
+  for (let k = 0; k < all.length; k += 7) {
+    const n = 'abcdefgh'[k / 7],
+      part = all.slice(k, k + 7);
     await page.eval(async (ids) => {
       const { reel, who } = await import('/js/rip/cup/people.js'),
         { poses } = await import('/js/rip/cup/versus.js'),
@@ -90,7 +90,7 @@ export default async ({ page, shot }) => {
   if (process.env.FACES) return;
   await show(
     'all',
-    ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15', 'p16'],
+    all,
     ['', 'clap'],
     {},
   );

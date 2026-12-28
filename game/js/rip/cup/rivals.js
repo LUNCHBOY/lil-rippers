@@ -29,7 +29,7 @@ const CUP = { alley: 0, harbour: 1, summit: 2 },
 const bond = (cup, skill) => (cup || skill >= 0.12 ? BOND[cup] : 0);
 // how good they are when it is only for fun, easiest first. The first three teach by how they are: one leans in too long, one blocks too early, one
 // dashes all the time. It is theirs alone: whoever is strong in the alley is so every day
-const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p16: 0.22, p11: 0.24, p12: 0.26, p01: 0.3, p13: 0.32, p15: 0.34, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
+const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p16: 0.22, p11: 0.24, p17: 0.29, p18: 0.35, luke: 0.27, p19: 0.21, p20: 0.31, p21: 0.19, p22: 0.25, p23: 0.33, p24: 0.23, p25: 0.345, p26: 0.28, p12: 0.26, p01: 0.3, p13: 0.32, p15: 0.34, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
 const R = (id, core, name, style, skill, [a, b, c, pattern, sticker], gear, cord, hi, won, lost) => {
   const at = gear.map((g, i) => {
     const [crown, weight, tip] = g.split(' ');
@@ -93,6 +93,39 @@ export const RIVALS = [
   R('p16', 'cat', 'Yoo-hoo', 'mirror', [0.08, 0.36, 0.7], ['#ff8a2a', '#ffd83d', '#fff1d6', 'stripes', 'heart'],
     ['petal washer marble', 'ring cog rubber', 'hook gyro rubber'], 'string zip chain',
     ['Yoo-hoo! I block first.', 'I block. It comes back!'], ['Hear that? So good!'], ['Oh, well ripped!', 'You got me!']),
+  R('p17', 'cat', 'Spiky', 'rusher', [0.09, 0.35, 0.69], ['#1f7f92', '#efe5c8', '#1b2a4a', 'zigzag', 'bolt'],
+    ['trio washer flat', 'saw cog rubber', 'saw cog wheel'], 'string zip zip',
+    ['I come in quick, okay?', 'Blink and I dash!'], ['Ha! Got you.'], ['Quicker than me!', 'Okay, that was good.']),
+  R('p18', 'bulldog', 'Blazer', 'waiter', [0.11, 0.37, 0.72], ['#9b9d97', '#1b2438', '#fff1d6', 'argyle', 'crown'],
+    ['ring brick cone', 'ring brick marble', 'hammer gyro cone'], 'string chain crank',
+    ['I stay put. Your move.', 'Come to the middle.'], ['Solid battle.'], ['Good one. Shake on it?', 'You earned that.']),
+  R('luke', 'octopus', 'Drop It', 'mirror', [0.06, 0.33, 0.66], ['#cc2929', '#1f4258', '#fff1d6', 'target', 'note'],
+    ['petal washer rubber', 'hook cog rubber', 'hook gyro marble'], 'string chain zip',
+    ['I block on the beat.', 'Wait for the drop. I block!'], ['And that is the drop!'], ['Ooh, play that again!', 'Big hit, that.']),
+  R('p19', 'puffer', 'Party Tie', 'pusher', [0.05, 0.3, 0.63], ['#f6f7fa', '#e85874', '#1e1d24', 'spots', 'tulip'],
+    ['petal washer cone', 'petal brick marble', 'hammer brick cone'], 'string string chain',
+    ['I lean in. Sorry early!', 'Here I come, leaning!'], ['That made my day!'], ['Wow, you are good!', 'So fun. Again?']),
+  R('p20', 'chili', 'Curly Fry', 'dancer', [0.08, 0.36, 0.68], ['#c4833f', '#4f6e96', '#fff1d6', 'waves', 'flame'],
+    ['wing cog marble', 'wing cog wheel', 'saw feather wheel'], 'string zip zip',
+    ['Lap one. Then I turn in.', 'I ride the rim. Watch!'], ['Smooth ride.'], ['Aw, nice line!', 'You cut me right off.']),
+  R('p21', 'crab', 'Wheelie', 'rusher', [0.03, 0.29, 0.62], ['#a55bc0', '#1c1b22', '#a2d98a', 'rays', 'comet'],
+    ['trio washer marble', 'trio cog wheel', 'saw cog rubber'], 'string string zip',
+    ['Full speed. No brakes!', 'I just dash. A lot!'], ['Yesss! Rematch?'], ['No way! How?', 'Okay, teach me that.']),
+  R('p22', 'moth', 'Flip-Flop', 'dancer', [0.07, 0.34, 0.67], ['#8a8c74', '#2b2028', '#f2b8a0', 'meadow', 'sun'],
+    ['wing washer spring', 'wing feather flat', 'wing halo flat'], 'string string zip',
+    ['I float round the edge.', 'Easy does it. Round I go.'], ['That felt nice.'], ['Oh, lovely hit!', 'Did not see that.']),
+  R('p23', 'gull', 'Shades', 'waiter', [0.1, 0.38, 0.73], ['#1d66d8', '#222228', '#8ad4ff', 'halves', 'sun'],
+    ['ring washer cone', 'ring halo cone', 'hook halo needle'], 'string crank crank',
+    ['No rush. I let you come.', 'I wait, then I hit.'], ['Cool. Very cool.'], ['Good eye, my friend.', 'Did not see that coming.']),
+  R('p24', 'octopus', 'Honey Bun', 'mirror', [0.06, 0.32, 0.65], ['#e0ae4e', '#4a382c', '#fff1d6', 'drops', 'heart'],
+    ['petal washer cone', 'ring halo marble', 'bramble halo cone'], 'string string crank',
+    ['You first! I block.', 'I block, then I say hi.'], ['Aw, good battle!'], ['Hey, you are great!', 'That was sweet.']),
+  R('p25', 'bulldog', 'Big Splash', 'gambler', [0.12, 0.39, 0.74], ['#263868', '#f08a4a', '#8fe3cf', 'splash', 'star'],
+    ['petal cog flat', 'hammer cog wheel', 'bramble cog wheel'], 'string zip chain',
+    ['I save it up. Then boom!', 'One big dash. Ready?'], ['Boom! Loved it.'], ['Ha! Fair and square.', 'What a hit!']),
+  R('p26', 'chili', 'Cherry Pop', 'gambler', [0.07, 0.33, 0.66], ['#b82432', '#8cc4e8', '#fff1d6', 'dots', 'cherry'],
+    ['petal washer flat', 'saw cog spring', 'bramble halo spring'], 'string zip zip',
+    ['Quiet, quiet, then pop!', 'I dash when you blink.'], ['Pop! That is me.'], ['Hey, that was my trick!', 'So close! Again?']),
 ];
 export const rivalOf = (id) => RIVALS.find((r) => r.id === id) || null;
 export function rival(id, cup = 'alley') {

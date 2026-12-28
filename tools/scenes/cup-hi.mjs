@@ -1,7 +1,8 @@
 // What everybody says before a battle, in a cup. Prints what does not fit
+import { CAST } from '../../game/js/cast/index.js';
 export default async ({ page, shot }) => {
   await page.play();
-  const ids = Array.from({ length: 16 }, (_, i) => 'p' + String(i + 1).padStart(2, '0'));
+  const ids = CAST.map((p) => p.id);
   for (let i = 0; i < 16; i += 2)
     for (const n of [0, 1]) {
       const r = await page.eval(

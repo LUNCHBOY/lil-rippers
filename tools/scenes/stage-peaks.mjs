@@ -2,11 +2,12 @@
 // longer lens. Nobody ever looks evil: look at the brows.
 //   node tools/look.mjs tools/scenes/stage-peaks.mjs   -> previews/stage/peaks-1.jpg peaks-2.jpg
 //   WHO=p01,p02 (or n1 to n8: the neighbours)   HOW=joy|sorry   CELL=280   NAME=peaks   AT=alley
+import { CAST } from '../../game/js/cast/index.js';
 import fs from 'node:fs';
 import path from 'node:path';
 const E = process.env;
 export default async ({ page, log, size: [W, H] }) => {
-  const who = E.WHO ? E.WHO.split(',') : Array.from({ length: 16 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')),
+  const who = E.WHO ? E.WHO.split(',') : CAST.map((p) => p.id),
     c = +(E.CELL || 280),
     how = E.HOW || 'joy',
     name = E.NAME || (how === 'joy' ? 'peaks' : 'peaks-sorry');

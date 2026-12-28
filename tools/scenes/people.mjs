@@ -1,4 +1,4 @@
-// All sixteen Big Rippers as they are now, eight to a row: look here after bringing new people over from Risky Business
+// All Big Rippers as they are now, nine to a row: look here after bringing new people over from Risky Business
 import fs from 'node:fs';
 export default async ({ page, shot, log }) => {
   await page.play();
@@ -6,12 +6,12 @@ export default async ({ page, shot, log }) => {
     const { reel, who } = await import('/js/rip/cup/people.js'),
       { CAST } = await import('/js/cast/index.js'),
       d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;background:#7a4d86;display:grid;grid-template-columns:repeat(8,1fr);z-index:9';
+    d.style.cssText = 'position:fixed;inset:0;background:#7a4d86;display:grid;grid-template-columns:repeat(9,1fr);z-index:9';
     rip.ui.replaceChildren(d);
     for (const p of CAST) {
       const f = reel(rip.R, who(p.id), { act: 'idle', w: 360, h: 720, n: 1 });
       await f.ready;
-      f.canvas.style.cssText = 'height:50vh;width:100%;object-fit:contain;margin:auto';
+      f.canvas.style.cssText = 'height:33vh;width:100%;object-fit:contain;margin:auto';
       d.append(f.canvas);
     }
     return CAST.length;

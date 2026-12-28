@@ -19,7 +19,7 @@ import { PLACE, region } from '../game/js/rip/tour/cities.js';
 import { rules } from '../game/js/rip/tour/rules.js';
 
 const ORDER = ['home', ...REGIONS.map((r) => r.id)],
-  CASTS = ['p04', 'p10', 'p08', 'p06', 'p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p09', 'p07', 'p03'],
+  CASTS = ['p04', 'p10', 'p08', 'p06', 'p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p09', 'p07', 'p03', 'p17', 'p18', 'luke', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25', 'p26'], // prettier-ignore
   known = { alley: { locals: NEIGHBOURS, hero: null, riplord: RIPLORD } },
   shoutOf = (p) => p?.rival?.shout || p?.id || p;
 async function load(id) {

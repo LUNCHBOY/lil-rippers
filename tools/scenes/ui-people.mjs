@@ -1,4 +1,4 @@
-// All sixteen where you pick yourself, on the hub, and their portraits close by.  Clothes and hair must stay inside the picture
+// Everybody where you pick yourself, on the hub, and their portraits close by.  Clothes and hair must stay inside the picture
 export default async ({ page, shot, wait }) => {
   await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await page.play('title');
