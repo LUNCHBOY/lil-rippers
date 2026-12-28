@@ -115,7 +115,7 @@ export const GULL = {
   },
   seat: [0.054, 0.13, 0.38],
   hat: [0, 0.8, 0.02, 0.92, 0.04, 0],
-  coat: ['#3d86ee', '#ffcf98', '#2850b4', '#ff6f7d', '#ffffff', '#2a1838', '#ffc23e', '#f58a4e', '#f5921f'],
+  coat: ['#3d86ee', '#ffe0ba', '#2850b4', '#ff6f7d', '#ffffff', '#2a1838', '#ffc23e', '#f58a4e', '#f5921f'],
   factory: { a: '#f2552c', b: '#fff1d6', c: '#ffd56b' },
   body: {
     size: 0.068,
