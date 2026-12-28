@@ -67,6 +67,7 @@ button.nland:is(:hover,:focus-visible) b,:is(.pad,.keys) button.nland:focus b{ba
 @keyframes nin{from{transform:translateX(-3em);opacity:0}}
 /* everybody, in the order they battle */
 .nline{left:2em;right:2em;top:28.6em;display:grid;grid-template-columns:repeat(8,1fr);padding:0;list-style:none}
+.nline.many{grid-template-columns:repeat(10,1fr);row-gap:.2em}.nline.many .nt{font-size:.54em}.nline.many .nn{margin-top:.1em;max-width:7em;font-size:1.7em}.nline.many .np{display:none}
 .nt{position:relative;display:grid;justify-items:center;width:100%;min-height:0;padding:.5em 0 .3em;font-size:1em;color:var(--ink)}
 .nface{position:relative;display:grid;place-items:center;width:5.4em;height:5.4em;border-radius:50%;background:linear-gradient(174deg,var(--c,#0000) 0 56%,color-mix(in srgb,var(--c,#0000) 72%,#4a2060) 57%)}
 .nface b{font:400 2.4em/1 var(--show);color:var(--cream)}.nface canvas{position:absolute;left:-12%;bottom:0;width:124%;height:124%}
@@ -136,6 +137,7 @@ button.npress:is(:hover,:focus-visible) .nn,:is(.pad,.keys) button.npress:focus 
 .nroom .nparty{width:33em;left:.6em;bottom:1.5em;background:var(--ink);padding:1.2em 1.4em 1.4em;transform:rotate(-1deg);color:var(--cream)}
 .nparty h3{color:var(--butter)}
 .nparty ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:.8em 0 0;padding:0}
+.nparty ul.many{grid-template-columns:repeat(3,1fr);gap:.25em .4em}.nparty ul.many .nplayer{min-height:2em;padding:.15em .3em;font-size:1.25em}
 .nparty li{min-width:0}.nparty li.away{opacity:.6}
 .nparty .nplayer{display:flex;gap:.42em;align-items:center;width:100%;min-height:2.8em;color:var(--cream);font:700 1.42em/1.2 var(--text);padding:.3em .35em}
 .nparty .nplayer::before,.nparty .nplayer::after{display:none}

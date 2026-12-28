@@ -578,7 +578,7 @@ export class BattleSession {
       this.tell(this.moment('back'));
       return;
     }
-    if (this.watch.size >= 8) return;
+    if (this.watch.size >= 20) return;
     this.watch.set(who, this.sure);
     const m = this.moment('watch');
     m.logs = this.logs.map((l) => packRun(l.at, this.sure, this.sure - 1));

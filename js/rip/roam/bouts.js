@@ -121,7 +121,7 @@ export class Bouts {
   aside(n) {
     const c = this.at,
       y = c.y ?? 0;
-    for (const d of [3.8, 4.6, 5.6])
+    for (const d of n > 8 ? [5.6, 6.6] : [3.8, 4.6, 5.6])
       for (let i = 0; i < 8; i++) {
         const a = c.yaw + PI / 2 + ((n * 3 + i) % 8) * (PI / 4),
           p = free(this.app, c.x + sin(a) * d, y, c.z + cos(a) * d);

@@ -11,7 +11,7 @@
 import { RtcLink, Mail, hasRooms, canConnect, worsen } from '../../net/transport.js';
 import { Relay } from '../../net/relay.js';
 import { PHASE } from '../words.js';
-import { Room } from './room.js';
+import { Room, MOST } from './room.js';
 import { Way } from './way.js';
 import { written } from './print.js';
 const WAIT = 12000,
@@ -63,7 +63,7 @@ function door(room, mail) {
   mail.on = (from, m) => {
     const n = /^g(\d{1,5})$/.test(from) ? +from.slice(1) : 0,
       is = ways.get(n);
-    if (!n || (!(is && !is.over) && (m?.type !== 'offer' || [...ways.values()].filter((w) => !w.open).length >= 12)))
+    if (!n || (!(is && !is.over) && (m?.type !== 'offer' || [...ways.values()].filter((w) => !w.open).length >= MOST)))
       return;
     to(n).hear({ a: 1, m }); // only the first try comes by letter
   };

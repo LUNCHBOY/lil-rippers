@@ -1,4 +1,4 @@
-// A room of up to eight: who is here, what they play, who battles whom, who watches, and what happens when a connection or the host goes.
+// A room of up to twenty (MOST): who is here, what they play, who battles whom, who watches, and what happens when a connection or the host goes.
 // No drawing and no browser in here: screen.js shows it, tests run it.
 //
 //   const room = new Room({ host: true, me: { name, person, ripper, cord } })
@@ -25,7 +25,7 @@
 //   room.swap      null, or { round, go, left: seconds, parts }. go: it runs. It waits a little for whoever still looks at the end of their battle
 //   room.wear(id)  { crown, weight, tip, cord } of somebody in the cup, with what they have changed so far
 //   room.fit(slot, part)   asks the host. Yes: it is in the list, for everybody. No: note { what: 'nofit', why: late out part owned busy }
-import { check, checkSeat, isId as isPart, specOf } from '../parts/catalogue.js';
+import { check, checkSeat, isId as isPart, specOf, WORN } from '../parts/catalogue.js';
 import { Battle } from '../sim/battle.js';
 import { BK, RK, HK, MAXH } from '../sim/state.js';
 import { Bot } from '../cup/bot.js';
@@ -37,7 +37,8 @@ import { BattleSession } from './session.js';
 import { KIND } from './wire.js';
 import { cleanWhere, free, OUT } from './where.js';
 import { print } from './print.js';
-export const MOST = 8,
+export const MOST = 20,
+  BATTLES = MOST / 2, // at once, when everybody has found somebody
   MODES = ['duel', 'cup', 'world'],
   DUELS = ['stay', 'pick'],
   GEARS = ['crown', 'weight', 'tip', 'cord'],
@@ -46,6 +47,7 @@ export const MOST = 8,
 const BACK = 15000, // somebody who dropped out in a battle has this long. Then a computer player goes on for them
   SEAT = 90000, // and their place in the room is kept this long
   SILENT = 4000,
+  CROWD = 200, // ms between two lists while people come in one after the other
   LINGER = 12000, // the time to change parts waits this long for people who are not back from their battle
   PATIENT = 600000, // and so long for somebody who battles, or is in a shop
   LOAD = 45000; // a slow computer may need this long until its battle is on screen
@@ -63,8 +65,18 @@ const int = (v, a, b, d = a) => (Number.isInteger(v) && v >= a && v <= b ? v : d
   line = (s, most) => (typeof s === 'string' ? s.replace(/[^\x20-\x7e]/g, ' ').slice(0, most) : '');
 const geared = (g) => !!obj(g) && GEARS.every((s) => isPart(s, g[s])),
   gear = (g) => Object.fromEntries(GEARS.map((s) => [s, g[s]])),
-  /** which parts somebody owns. It is what their own computer says */
-  bag = (o) => Object.fromEntries(GEARS.map((s) => [s, [...new Set(list(o?.[s], 32).filter((p) => isPart(s, p)))]]));
+  /** which parts somebody owns. It is what their own computer says. In the list for everybody it is a short text, see thin() */
+  bag = (o) => {
+    const has = typeof o === 'string' && /^[0-9a-f]{1,16}(\.[0-9a-f]{1,16}){3}$/.test(o) ? o.split('.').map((h) => BigInt('0x' + h)) : null, // prettier-ignore
+      of = (s, k) => (has ? WORN[s].filter((_, i) => (has[k] >> BigInt(i)) & 1n).map((p) => p.id) : list(o?.[s], 64).filter((p) => isPart(s, p))); // prettier-ignore
+    return Object.fromEntries(GEARS.map((s, k) => [s, [...new Set(of(s, k))]]));
+  },
+  packed = (b) => GEARS.map((s) => WORN[s].slice(0, 64).reduce((n, p, i) => (b[s].includes(p.id) ? n | (1n << BigInt(i)) : n), 0n).toString(16)).join('.'); // prettier-ignore
+/** the list as it travels: what everybody owns is most of it, and with twenty people it would no longer fit into one message */
+export const thin = (d) => {
+  const f = (p) => ({ ...p, bag: packed(p.bag) });
+  return { ...d, people: d.people.map(f), cup: d.cup && { ...d.cup, humans: d.cup.humans.map(f) } };
+};
 const person = (o) => {
   const s = checkSeat(o);
   return s && { ...s, ready: o.ready === true, bag: bag(o.bag) };
@@ -135,7 +147,7 @@ const swapOf = (o) =>
 /** a list that names an arena or a part we do not have. We must not battle with another one instead: whoever gets this goes, and says why */
 export const strange = (o) =>
   (!!o?.arena && !ARENAS.includes(o.arena)) ||
-  list(o?.matches, 4).some((m) => obj(m) && !ARENAS.includes(m.arena)) ||
+  list(o?.matches, BATTLES).some((m) => obj(m) && !ARENAS.includes(m.arena)) ||
   list(o?.cup?.acts, 256).some((a) => a?.type === 'change' && !geared({ ...a.ripper, cord: a.cord })) ||
   Object.values(obj(o?.swap?.parts) || {}).some((g) => !geared(g));
 /** the whole list, checked */
@@ -167,7 +179,7 @@ export function cleanDoc(o) {
     pick: [0, 1].map((i) => int(o.pick?.[i], 0, 1e6)),
     line: list(o.line, MOST).filter(isId),
     people,
-    matches: list(o.matches, 4).map(match).filter(Boolean),
+    matches: list(o.matches, BATTLES).map(match).filter(Boolean),
     cup: o.cup ? cupOf(o.cup) : null,
     swap: o.swap ? swapOf(o.swap) : null,
     count: int(o.count, 0, 60000),
@@ -301,7 +313,7 @@ export class Room {
       if (this.hosting) {
         // somebody has no straight wire to somebody else: pass it on, with the name we know them by
         const to = this.wires.get(id);
-        if (!to || w.id < 1 || a.length > 600 || this.many(w, 'fast', 260)) return;
+        if (!to || w.id < 1 || a.length > 600 || this.many(w, 'fast', 40 * MOST)) return;
         const b = a.slice();
         (b[1] = w.id >> 16), (b[2] = w.id >> 8), (b[3] = w.id);
         to.l.send(b);
@@ -473,7 +485,9 @@ export class Room {
   hear(w, m) {
     if (this.over || m instanceof Uint8Array) return;
     w.at = this.clock();
-    if (this.many(w, 'sure', 90)) return void (w.l.close('too much'), this.closed(w));
+    // whoever comes into a full room arranges a wire with everybody in the same second, and the host passes all of it on
+    const via = m.t === 'via';
+    if (this.many(w, via ? 'notes' : 'sure', w === this.up ? 60 * MOST : via ? 40 * MOST : 90)) return void (w.l.close('too much'), this.closed(w));
     if (w === this.up) return this.fromHost(m, w);
     if (this.hosting) {
       if (w.id < 1) return m.t === 'hello' ? this.welcome(w, m) : undefined;
@@ -518,7 +532,13 @@ export class Room {
     const c = this.doc.cup;
     if (c && this.leftCup(id) && !this.playing) c.acts.push({ type: 'back', human: id });
     this.note(was ? 'back' : 'joined', id);
-    this.changed();
+    if (this.clock() - (this.toldAt ?? -1e9) > CROWD) return this.changed();
+    // many come at once: whoever is new sees everybody now, and the others hear of all the new ones together (hostTick)
+    this.doc.rev++;
+    this.timed();
+    w.l.tell({ t: 'room', doc: thin(this.doc) });
+    this.soon = true;
+    this.follow();
   }
   leftCup(id) {
     const l = this.doc.cup?.acts.filter((a) => a.human === id && (a.type === 'leave' || a.type === 'back')) || [];
@@ -548,15 +568,17 @@ export class Room {
     else if (m.t === 'result') this.report(id, m);
     else if (m.t === 'quit') this.replace(id);
     else if (m.t === 'bye') this.remove(id);
-    else if (m.t === 'via' && isId(m.to) && m.to !== id && obj(m.m) && !this.many(w, 'via', 60)) {
+    else if (m.t === 'via' && isId(m.to) && m.to !== id && obj(m.m) && !this.many(w, 'via', 16 * MOST)) {
       if (m.to !== this.id) this.wires.get(m.to)?.l.tell({ t: 'via', from: id, m: m.m });
     } else this.fromPeer(id, m);
   }
   /** host: tell everybody how things stand */
   changed() {
     this.doc.rev++;
+    this.toldAt = this.clock();
+    this.soon = false;
     this.timed();
-    const m = { t: 'room', doc: this.doc };
+    const m = { t: 'room', doc: thin(this.doc) };
     for (const w of this.wires.values()) w.l.tell(m);
     // whoever is next must be able to open the door to people who come back
     const d = this.deputy;
@@ -1253,10 +1275,11 @@ export class Room {
       this.say('pings');
       // the whole list again, for whoever has not got it: they may have missed that somebody else is the host now
       if ((this.pingN = (this.pingN || 0) + 1) % 4 === 0 && (this.timed(), true))
-        for (const w of this.wires.values()) if (w.has !== this.stamp) w.l.tell({ t: 'room', doc: this.doc });
+        for (const w of this.wires.values()) if (w.has !== this.stamp) w.l.tell({ t: 'room', doc: thin(this.doc) });
     }
     for (const [id, w] of [...this.wires])
       if (now - w.at > SILENT) this.wires.delete(id), w.l.close('silent'), this.away(id);
+    if (this.soon && now - this.toldAt > CROWD) this.changed();
     this.idles.set(this.id, this.idle);
     // who has been away from their battle for too long
     for (const m of this.doc.matches) {
