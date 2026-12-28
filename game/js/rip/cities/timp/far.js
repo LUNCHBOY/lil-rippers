@@ -76,7 +76,7 @@ export function massif(out) {
       wide = (d, s) => { const P = s > 0 ? [[0, 0.6], [9, 11], [24, 30], [130, 30]] : [[0, 0.6], [9, 9], [48, 40], [130, 40]], k = P.findIndex((p) => p[0] >= d) || 1, [a, b] = [P[k - 1], P[k]]; return a[1] + ((b[1] - a[1]) * (d - a[0])) / (b[0] - a[0]); }, // prettier-ignore
       cs = ['top', 'mid', 'line', 'warm', 'mid', 'low', 'line', 'top', 'warm', 'line'];
     for (let d = 0, n = 0; d < 34; n++) {
-      const kind = cs[n % cs.length], t = kind === 'line' ? 0.28 : 0.9 + 0.5 * abs(sin(n * 2.3 + z)), e = d + t, j = kind === 'line' ? 0.5 : 0, l = wide(e, -1) - j, r = wide(e, 1) - j; // prettier-ignore
+      const kind = cs[n % cs.length], t = kind === 'line' ? 0.28 : 0.9 + 0.5 * abs(sin(n * 2.3 + z)), e = min(34, d + t), j = kind === 'line' ? 0.5 : 0, l = wide(e, -1) - j, r = wide(e, 1) - j; // prettier-ignore
       // in four pieces, so that the beds do not look ruled
       for (let k = 0; k < 4; k++) { const [a, b] = [k / 4, (k + 1) / 4].map((u) => x - l + (l + r) * u); face(out, [[a, h - e, z], [b, h - e, z], [b, h - d, z], [a, h - d, z]], { m: 'glow', c: tone(mix(C.rock[kind], '#b7b2dc', 0.24), 0.07 * sin(n * 3.7 + k * 5.1 + z)), s: null, two: 1 }); } // prettier-ignore
       d = e;
@@ -108,7 +108,7 @@ export function valley(out) {
     ring = (x, z, a, b, n = 18, k = 0.08) => Array.from({ length: n }, (_, i) => { const t = (i / n) * 2 * PI; return [x + cos(t) * a * (1 + k * sin(3 * t + x)), z + sin(t) * b * (1 + k * sin(2 * t + z))]; }), // prettier-ignore
     lay = (P, c, y) => floorOn(out, P, c, DEEP + y, { m: 'glow' });
   lay([[-60, 780], [-60, -780], [-760, -780], [-760, 780]], '#b59a92', 0);
-  for (let i = 0; i < 46; i++) lay(ring(-q.in(105, 250), q.in(-230, 230), q.in(8, 22), q.in(8, 24), 5, 0.03), ['#cfae88', '#a59484', '#e0b48e', '#95888a', '#cf9e88'][i % 5], 0.1 + (i % 7) * 0.05); // prettier-ignore
+  for (let i = 0; i < 46; i++) lay(ring(-q.in(105, 250), q.in(-230, 230), q.in(8, 22), q.in(8, 24), 5, 0.03), ['#cfae88', '#a59484', '#e0b48e', '#95888a', '#cf9e88'][i % 5], 0.02 + i * 0.01); // prettier-ignore
   lay(ring(-330, 40, 92, 150, 30, 0.1), '#a8918f', 0.5);
   lay(ring(-330, 40, 86, 143, 30, 0.1), '#c98fb4', 0.7);
   lay(ring(-322, 60, 54, 96, 24, 0.12), '#f7a894', 0.9);
@@ -134,7 +134,7 @@ export function woods(out) {
   floorOn(out, [[E + 12, 780], [440, 780], [440, -780], [E + 12, -780]], '#7e7a58', low, { m: 'glow' });
   floorOn(out, [[440, 1300], [1400, 1300], [1400, -1300], [440, -1300]], '#b494c4', low, { m: 'glow' }); // behind the last hills it goes on, as blue as they are
   for (const s of [-1, 1]) floorOn(out, s > 0 ? [[-10, 780], [E + 12, 780], [E + 12, 32], [-10, 32]] : [[-10, -59], [E + 12, -59], [E + 12, -780], [-10, -780]], '#7e7a58', low, { m: 'glow' }); // prettier-ignore
-  for (let i = 0; i < 40; i++) { const x = b.in(62, 130), z = b.in(-120, 120), r = b.in(6, 15); floorOn(out, Array.from({ length: 9 }, (_, k) => [x + cos((k / 9) * 2 * PI) * r * (1 + 0.2 * sin(k * 2 + i)), z + sin((k / 9) * 2 * PI) * r]), ['#a39a4c', '#8f9a4e', '#6f8650', '#b8a24a'][i % 4], low + 0.05 + 0.02 * (i % 9), { m: 'glow' }); } // prettier-ignore
+  for (let i = 0; i < 40; i++) { const x = b.in(62, 130), z = b.in(-120, 120), r = b.in(6, 15); floorOn(out, Array.from({ length: 9 }, (_, k) => [x + cos((k / 9) * 2 * PI) * r * (1 + 0.2 * sin(k * 2 + i)), z + sin((k / 9) * 2 * PI) * r]), ['#a39a4c', '#8f9a4e', '#6f8650', '#b8a24a'][i % 4], low + 0.05 + 0.022 * i, { m: 'glow' }); } // prettier-ignore
   const L = [[430, 58, '#b494c4', 3], [300, 40, '#a089ae', 8], [205, 26, '#93858c', 1], [140, 15, '#86805e', 6], [92, 8, '#948650', 4]]; // prettier-ignore
   rows(out, L, { a0: -PI * 0.8, a1: PI * 0.8, x: 10 });
   // crowns in front of the nearest ones

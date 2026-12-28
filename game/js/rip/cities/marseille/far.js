@@ -58,11 +58,11 @@ function church(out) {
   out.in(CHURCH.x, CHURCH.y - 1.4, CHURCH.z, PI, (o) => {
     // the old fort it stands on, steps up to it
     o.prism([[-13, 0], [13, 0], [11.6, 6], [-11.6, 6]], -11, 8, W(S2)), o.box([0, 6.2, -1.5], [23.4, 0.5, 19.4], W(S)); // prettier-ignore
-    for (let i = 0; i < 9; i++) o.box([0, 0.35 + i * 0.68, 8 + (9 - i) * 0.55], [5, 0.7, 0.9], W(i % 2 ? S : S2));
+    for (let i = 0; i < 9; i++) o.box([0, 0.35 + i * 0.68, 8 + (9 - i) * 0.55], [5 - i * 0.16, 0.7, 0.9], W(i % 2 ? S : S2));
     for (const [x, y] of [[-7, 2.2], [7, 2.2], [-9.4, 2.4], [9.4, 2.4]]) flat(o, arc(x, y + 1, 0.8, 0, PI, 8).concat([[x - 0.8, y - 1], [x + 0.8, y - 1]]), 8.02, air('#7a6a90', k), { m: 'wall' }); // prettier-ignore
     // the nave with its stripes, the dome behind
     const nave = (x0, x1, y0, y1, z0, z1) => { const n = round((y1 - y0) / 0.8); for (let i = 0; i < n; i++) o.span([x0, y0 + ((y1 - y0) * i) / n, z0], [x1, y0 + ((y1 - y0) * (i + 1)) / n, z1], W(i % 3 === 1 ? G : S, { skip: i === n - 1 ? 'y' : 'yY' })); }; // prettier-ignore
-    nave(-4.6, 4.6, 6.4, 13.6, -9.5, 2.5), nave(-6.4, 6.4, 6.4, 11, -9.5, -3.5);
+    nave(-4.6, 4.6, 6.4, 13.6, -9.4, 2.5), nave(-6.4, 6.4, 6.4, 11, -9.5, -3.5);
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) o.in(s * 4.62, 0, -2.8 + i * 1.9, (s * PI) / 2, (q) => flat(q, arc(0, 10.6, 0.5, 0, PI, 8).concat([[-0.5, 8.6], [0.5, 8.6]]), 0.02, air('#5a6b9c', k), { m: 'wall' })); // prettier-ignore
     o.lathe([0, 13.4, -6.4], [[3.3, 0], [3.3, 1.8], [3.5, 1.9], [3.1, 3.2], [2.2, 4.4], [0.9, 5.1], [0.5, 5.2], [0.4, 6.2], [0, 6.6]], W(S, { seg: 18 })); // prettier-ignore
     // the tower in front

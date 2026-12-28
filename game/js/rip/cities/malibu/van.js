@@ -56,7 +56,7 @@ export function van(out, [l, h, w]) {
       }
       flat(q, rect(...(s > 0 ? [d1, 0.34, a - 0.12, 0.44] : [-a + 0.12, 0.34, a - 0.12, 0.44])), b + 0.005, tone(R, -0.3));
       for (const x of [a - 0.72, -a + 0.86]) {
-        flat(q, disc(X(x), 0.36, 0.44, 20).filter((p) => p[1] > 0.3), b + 0.006, POST3); // prettier-ignore
+        flat(q, disc(X(x), 0.36, 0.44, 20).filter((p) => p[1] > 0.3), b + 0.01, POST3); // prettier-ignore
         q.in(X(x), 0.33, b - 0.1, 0, (t) => t.lathe([0, 0, 0], [[0, 0.115], [0.19, 0.115], [0.2, 0.12], [0.31, 0.12], [0.33, 0.08], [0.33, -0.08]].reverse(), W('#2f2740', { seg: 16, tilt: [0, PI / 2, 0] }))); // prettier-ignore
         flat(q, disc(X(x), 0.33, 0.2, 16), b + 0.035, C.white), flat(q, disc(X(x), 0.33, 0.13, 14), b + 0.038, '#d8cfd0'), flat(q, disc(X(x), 0.33, 0.08, 12), b + 0.042, C.butter); // prettier-ignore
       }

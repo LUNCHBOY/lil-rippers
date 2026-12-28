@@ -79,6 +79,9 @@ export const PF = {
   bent: 0, // a climb under something low: the head stays down
   tuck: 0, // a climb: 1 it ends crouched, 2 it only goes up to the edge and then over
   out: 0, // a climb: how far from the edge the body goes up, in metres
+  cv: 0, // a climb: how fast they were rising when it began
+  cvx: 0, // and how much faster along the ground than its own way begins. That fades in a moment
+  cvz: 0,
   cu: 0, // a vault: how far through it the edge comes, 0..1
   ex: 0, // the edge the hands are on. Before going up and over: where one comes down
   ey: 0,

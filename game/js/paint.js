@@ -57,6 +57,8 @@ const KIND = {
   prop: { stroke: 1.15, edge: 0, drift: 0, cast: 0, gloss: 0.55, metal: 0, slab: 1, rim: 0.8 },
 };
 export const KINDS = [...Object.keys(KIND), 'glow'];
+/** walls and floors show the brush that filled them in. Not pictures, which have their own, and not the house front with its trowel */
+const brushed = (m) => (m.userData.kind === 'wall' || m.userData.kind === 'ground') && !m.map && !m.userData.stucco;
 const ONE = { ao: [1] },
   own = new WeakMap(),
   photos = new Map(); // photographs, and the one colour each of them becomes
@@ -74,7 +76,7 @@ function dress(m, s) {
     v = own.get(m) || { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector4() } },
     b = d.brush ?? 1;
   own.set(m, v);
-  v.a.value.set(d.stroke || k.stroke, d.clear ?? k.edge * b, (d.drift ?? k.drift) * Math.min(1, b), k.cast * b);
+  v.a.value.set(d.stroke || k.stroke, d.clear ?? k.edge * b, (d.drift ?? k.drift) * Math.min(1, b), (d.kind === 'ground' ? 0.75 : 1) * Math.min(1, b));
   v.b.value.set(
     d.gloss ?? k.gloss,
     d.wet ? (d.wet === true ? 0.55 : d.wet) : (d.metal ?? k.metal),
@@ -94,6 +96,7 @@ function dress(m, s) {
     d.alone && 'K_ALONE',
     d.own && 'K_OWN',
     d.stucco && 'K_STUCCO',
+    brushed(m) && 'K_BRUSHED',
   ]
     .filter(Boolean)
     .map((q) => `#define ${q}\n`);
@@ -213,7 +216,7 @@ for (const C of [
         const mark = own?.call(m) ?? mine.get(m)?.toString() ?? '';
         guess(m, mark);
         const d = m.userData;
-        return `paint ${d.kind} ${d.wet ? 'w' : ''}${d.crease ? 'c' : ''}${d.thin ? 't' : ''}${d.trim ? 'r' : ''}${d.own ? 'o' : ''}${d.turn ? 'n' : ''}${d.pale ? 'l' : ''}${d.alone ? 'a' : ''}${d.stucco ? 's' : ''} ${m.map && photos.has(m.map.userData.photo) ? 'p' : ''} ${mark}`;
+        return `paint ${d.kind} ${d.wet ? 'w' : ''}${d.crease ? 'c' : ''}${d.thin ? 't' : ''}${d.trim ? 'r' : ''}${d.own ? 'o' : ''}${d.turn ? 'n' : ''}${d.pale ? 'l' : ''}${d.alone ? 'a' : ''}${d.stucco ? 's' : ''}${brushed(m) ? 'b' : ''} ${m.map && photos.has(m.map.userData.photo) ? 'p' : ''} ${mark}`;
       };
     },
     set(f) {

@@ -165,8 +165,9 @@ export function mountains(out) {
   for (let i = 0; i < 70; i++) {
     const x = (r() - 0.5) * 190,
       y = 0.6 + r() * 2.6,
-      s = 0.2 + r() * 0.18;
-    G(out, [[x - s, y - s, -118], [x + s, y - s, -118], [x + s, y + s, -118], [x - s, y + s, -118]], i % 4 ? '#ffd56b' : '#fff1d6'); // prettier-ignore
+      s = 0.2 + r() * 0.18,
+      z = -118 + i * 0.03;
+    G(out, [[x - s, y - s, z], [x + s, y - s, z], [x + s, y + s, z], [x - s, y + s, z]], i % 4 ? '#ffd56b' : '#fff1d6'); // prettier-ignore
   }
   // snow on the ground, a swept road, cars
   G(out, [[-130, -0.05, -117], [130, -0.05, -117], [60, -0.05, 0.1], [-60, -0.05, 0.1]], '#f6eef4'); // prettier-ignore
@@ -216,15 +217,16 @@ export function south(out) {
   for (let i = 0; i < 60; i++) {
     const x = (r() - 0.5) * 200,
       y = 0.8 + r() * 2.2,
-      s = 0.18 + r() * 0.16;
-    G(out, [[x - s, y - s, 91], [x + s, y - s, 91], [x + s, y + s, 91], [x - s, y + s, 91]], i % 4 ? '#ffd56b' : '#fff1d6'); // prettier-ignore
+      s = 0.18 + r() * 0.16,
+      z = 91 - i * 0.03;
+    G(out, [[x - s, y - s, z], [x + s, y - s, z], [x + s, y + s, z], [x - s, y + s, z]], i % 4 ? '#ffd56b' : '#fff1d6'); // prettier-ignore
   }
   // houses of the town, low, with white roofs and a light on
   for (let i = -8; i < 9; i++) {
     const x = i * 9 + (r() - 0.5) * 4,
       w = 2.4 + r() * 1.6,
       h = 2 + r() * 1.1,
-      z = 70;
+      z = 70 + ((i + 8) % 3) * 0.5;
     G(out, [[x - w, 0, z], [x + w, 0, z], [x + w, h, z], [x - w, h, z]], r.of(['#b98a9a', '#c99a8a', '#9a86b0', '#d0a890'])); // prettier-ignore
     G(out, [[x - w - 0.4, h, z - 0.1], [x + w + 0.4, h, z - 0.1], [x, h + 1.7, z - 0.1]], '#eee8fa'), G(out, [[x - 0.4, 0.8, z - 0.2], [x + 0.4, 0.8, z - 0.2], [x + 0.4, 1.5, z - 0.2], [x - 0.4, 1.5, z - 0.2]], '#ffd56b'); // prettier-ignore
   }

@@ -28,7 +28,6 @@ export default async function loadHome(R, app) {
   house.make('living');
   house.build(group, 'garden', [garden()], false);
   R.scene.add(group);
-  const was = new THREE.Vector3();
   let lit = false,
     told = 0, // when somebody last called update
     own = 0,
@@ -43,11 +42,8 @@ export default async function loadHome(R, app) {
     if (cam !== R.cam) return;
     if (group.visible !== lit) {
       lit = group.visible;
-      if (lit) lampRoom(LAMP), was.copy(L.uRoomC.value), L.uRoomC.value.set(...FILL);
-      else {
-        L.uRoomC.value.copy(was);
-        if (L.uRoomL.value.x === LAMP.at[0] && L.uRoomL.value.z === LAMP.at[2]) lampRoom(); // unless somebody else has hung theirs
-      }
+      if (lit) lampRoom({ ...LAMP, fill: FILL });
+      else if (L.uRoomL.value.x === LAMP.at[0] && L.uRoomL.value.z === LAMP.at[2]) lampRoom(); // unless somebody else has hung theirs
     }
     if (!lit) return;
     house.look(cam);

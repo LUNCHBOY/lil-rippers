@@ -40,7 +40,7 @@ const villa = (out, x, z, w, d, c, o = {}) =>
     for (let i = 0; i < n; i++) {
       const k = i * 1.4,
         y = i * (h + 0.2);
-      q.span([-w / 2 + k, y, -d / 2], [w / 2 - k * 0.3, y + h, d / 2 - k], W(c, { skip: 'yz' }));
+      q.span([-w / 2 + k, y + (i ? 0 : 0.05), -d / 2], [w / 2 - k * 0.3, y + h, d / 2 - k], W(c, { skip: 'yz' }));
       beam(q, [-w / 2 + k - 0.4, y + h, -d / 2], [w / 2 - k * 0.3 + 0.4, y + h + 0.24, d / 2 - k + 0.9], C.white);
       flat(q, rect(-w / 2 + k + 0.5, y + 0.25, w / 2 - k * 0.3 - 0.5, y + h - 0.35), d / 2 - k + 0.02, '#5f9ab5');
       const L = w - k * 1.3 - 1;

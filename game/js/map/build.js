@@ -146,7 +146,9 @@ export function buildMap(doc) {
         if (z < loZ) loZ = z;
         if (z > hiZ) hiZ = z;
       }
-      const step = Math.max(SPLIT_CELL, Math.ceil(Math.max(hiX - loX, hiZ - loZ) / 3)),
+      // walls are most of a town and throw its shadows: in smaller squares, so that what is behind you is left out
+      const wall = m === 'wall',
+        step = Math.max(wall ? SPLIT_CELL / 2 : SPLIT_CELL, Math.ceil(Math.max(hiX - loX, hiZ - loZ) / (wall ? 6 : 3))),
         cells = new Map();
       for (let li = 0; li < L.length; li++) {
         const g = L[li],
@@ -302,17 +304,17 @@ export function buildMap(doc) {
       green.dispose();
     }
     const all = outs.flatMap((o) => o.plants);
-    visual.add((green = plant(all, { chunk: 48 })));
+    visual.add((green = plant(all, { chunk: 32, one: doc.id === 'cuando' })));
     green.matrixAutoUpdate = false;
     green.updateMatrix();
     for (const m of green.children) (m.castShadow = false), (m.matrixAutoUpdate = false), m.updateMatrix();
     // their shadows come from the same few plain lumps that a ball hits, consolidated into coarse beds (skipping far scenery)
     const beds = new Map(),
-      shadowChunk = doc.id === 'cuando' ? 26 : 80;
+      shadowChunk = 26; // the shadow picture round the player is 34 m wide: larger beds would be drawn for nothing
     for (const o of outs) {
       if (o.zone === 'far' || (o.item.cell === 'far' && doc.id !== 'orem')) continue;
       for (const q of o.plants) {
-        if (q.far && doc.id !== 'cuando') continue;
+        if (q.quiet || (q.far && doc.id !== 'cuando')) continue;
         const k = Math.floor(q.at[0] / shadowChunk) + ',' + Math.floor(q.at[2] / shadowChunk),
           b = beds.get(k) || beds.set(k, { p: [], i: [] }).get(k),
           { lumps, limbs } = limbsOf(q),
@@ -322,7 +324,7 @@ export function buildMap(doc) {
             for (const c of i) b.i.push(c + n);
           };
         for (const l of lumps) {
-          const { v, i } = lumpMesh(l, q.far);
+          const { v, i } = lumpMesh(l, q.far || q.kind === 'clump', lumps); // the shadow of a pot plant needs no more
           add(v, i);
         }
         for (const [a, c, r0, r1] of limbs) {
@@ -379,7 +381,7 @@ export function buildMap(doc) {
   };
   /** one piece as a group of its own, for things that move */
   const model = (item) => {
-    const o = make({ at: [0, 0, 0], ...item }),
+    const o = make({ at: [0, 0, 0], ...item, moves: 1 }),
       g = new THREE.Group();
     for (const k of Object.keys(o.geo)) {
       if (k.endsWith('pic')) continue;

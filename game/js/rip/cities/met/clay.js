@@ -101,7 +101,7 @@ export function mot(out, name, x, y, s, z, cols, o = {}) {
   MOT[name].forEach(([P, c], i) => {
     const L = P.map(([u, v]) => [x + u * s * f, y + v * s]),
       a = L.reduce((q, [u, v], k) => q + u * L[(k + 1) % L.length][1] - L[(k + 1) % L.length][0] * v, 0);
-    flat(out, a < 0 ? L.reverse() : L, z + i * (o.m ? 0.003 : 0.0012), cols[c] || cols[0], o.m ? { m: o.m } : undefined);
+    flat(out, a < 0 ? L.reverse() : L, z + i * (o.m ? 0.004 : 0.003), cols[c] || cols[0], o.m ? { m: o.m } : undefined);
   });
 }
 /** on something round that stands at c. R(y): its radius at a height over c */

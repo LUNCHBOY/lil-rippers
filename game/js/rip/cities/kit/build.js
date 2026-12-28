@@ -158,6 +158,7 @@ export function surround(out, [x0, y0, x1, y1, rise = 0], t, c, o = {}) {
 }
 /**
  * Glass by day, or with somebody's lamp behind it. Stands in a hole at z (minus its depth). o: nx, ny panes, bar: how wide the wood is, c wood
+ *   apart  how many times further apart its layers lie, for houses that are also seen from across a bay
  *   dark, sky   two calm tones: the room, and the sky in the glass      glow   a colour: lamplight instead of both      curtain   a colour
  */
 export function glass(out, [x0, y0, x1, y1, rise = 0], z, o = {}) {
@@ -166,30 +167,32 @@ export function glass(out, [x0, y0, x1, y1, rise = 0], z, o = {}) {
     s = y1 - rise,
     c = o.c || HUE.cream,
     t = o.bar || 0.05,
+    e4 = 0.004 * (o.apart || 1), // between two layers
+    B = 0.035 * (o.apart ? 1.5 : 1),
     m = o.glow ? { m: 'glow', s: null } : { m: 'mark', s: null },
     shape = rise ? [[x0, y0], [x1, y0], ...arc((x0 + x1) / 2, s, w / 2, 0, PI, 10, rise)] : rect(x0, y0, x1, y1); // prettier-ignore
   out.poly(shape.map(([x, y]) => [x, y, z]), { ...m, c: o.glow || o.dark || '#4c5a86' }); // prettier-ignore
-  if (o.glow) out.poly([[x0, y0, z + 0.004], [x1, y0, z + 0.004], [x1, y0 + h * 0.26, z + 0.004], [x0 + w * 0.4, y0 + h * 0.4, z + 0.004], [x0, y0 + h * 0.34, z + 0.004]], { ...m, c: tone(o.glow, -0.14) }); // prettier-ignore
+  if (o.glow) out.poly([[x0, y0, z + e4], [x1, y0, z + e4], [x1, y0 + h * 0.26, z + e4], [x0 + w * 0.4, y0 + h * 0.4, z + e4], [x0, y0 + h * 0.34, z + e4]], { ...m, c: tone(o.glow, -0.14) }); // prettier-ignore
   if (o.curtain)
     for (const q of [0, 1]) {
       const a = q ? x1 : x0,
         k = q ? -1 : 1,
         L = [[a, y0], [a + k * w * 0.16, y0], [a + k * w * 0.24, y0 + h * 0.4], [a + k * w * 0.42, s], [a, s]]; // prettier-ignore
-      out.poly((q ? L.reverse() : L).map(([x, y]) => [x, y, z + 0.004]), { ...m, c: o.curtain }); // prettier-ignore
+      out.poly((q ? L.reverse() : L).map(([x, y]) => [x, y, z + 2 * e4]), { ...m, c: o.curtain }); // prettier-ignore
     }
   // the sky leans across the upper panes, always the same way, so that a street of windows is calm
-  if (!o.glow && o.sky !== 0) out.poly([[x0 + w * 0.12, y0 + h * 0.42, z + 0.008], [x0 + w * 0.5, y0 + h * 0.42, z + 0.008], [x0 + w * 0.88, s - 0.02, z + 0.008], [x0 + w * 0.5, s - 0.02, z + 0.008]], { ...m, c: o.sky || '#9cc3d8' }); // prettier-ignore
+  if (!o.glow && o.sky !== 0) out.poly([[x0 + w * 0.12, y0 + h * 0.42, z + 3 * e4], [x0 + w * 0.5, y0 + h * 0.42, z + 3 * e4], [x0 + w * 0.88, s - 0.02, z + 3 * e4], [x0 + w * 0.5, s - 0.02, z + 3 * e4]], { ...m, c: o.sky || '#9cc3d8' }); // prettier-ignore
   const nx = o.nx ?? 2,
     ny = o.ny ?? 3;
   for (let i = 0; i <= nx; i++) {
     const e = i === 0 ? t / 2 : i === nx ? -t / 2 : 0,
       x = x0 + (w * i) / nx + e,
       y = rise ? s + rise * Math.sqrt(max(0, 1 - ((x - (x0 + x1) / 2) / (w / 2)) ** 2)) : y1;
-    beam(out, [x - t / 2, y0, z], [x + t / 2, y, z + 0.035], c, { skip: 'zYy', m: 'mark' });
+    beam(out, [x - t / 2, y0, z], [x + t / 2, y, z + B], c, { skip: 'zYy', m: 'mark' });
   }
   for (let i = 0; i <= ny; i++) {
     const y = y0 + ((s - y0) * i) / ny + (i === 0 ? t / 2 : i === ny && !rise ? -t / 2 : 0);
-    beam(out, [x0, y - t / 2, z], [x1, y + t / 2, z + 0.035], c, { skip: 'zXx', m: 'mark' });
+    beam(out, [x0, y - t / 2, z], [x1, y + t / 2, z + B], c, { skip: 'zXx', m: 'mark' });
   }
 }
 /** a whole window in one call: frame, glass, sill. hole: the same numbers the wall got. o: as surround and glass, stone: colour, t: its width */

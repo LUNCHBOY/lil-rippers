@@ -185,6 +185,9 @@ export class Renderer {
     r.info.autoReset = false;
     r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
+    // the scene itself never moves. three.js does not know that, and worked out everything in it again for every picture: people who are hidden with all
+    // their bones, every place one has been to. See rip/lean.js
+    this.scene.matrixAutoUpdate = false;
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 1200);
     this.pace = EASY ? new Pace() : null; // on a phone: how many pictures a second
     this.lens = { fov: 62, fish: 0.35 };

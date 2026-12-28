@@ -67,7 +67,7 @@ function house(o, [, w, n, c, trim, k], seed) {
   holes.forEach((h, i) => {
     const lit = r() < 0.2;
     if (k.win === 'bay' && i % m === (m >> 1)) return;
-    windowIn(o, h, { stone: trim, t: 0.13, d: 0.07, key: rise ? 1 : 0, depth: 0.2, nx: 2, ny: 2, c: trim, dark: i % 3 ? '#3f5878' : '#4a6a86', sky: '#8fb9cf', glow: lit ? '#ffcf78' : null, curtain: r() < 0.4 ? ['#f0d9c0', '#c98a6a', '#8fb0a8'][i % 3] : null }); // prettier-ignore
+    windowIn(o, h, { apart: 3, stone: trim, t: 0.13, d: 0.07, key: rise ? 1 : 0, depth: 0.2, nx: 2, ny: 2, c: trim, dark: i % 3 ? '#3f5878' : '#4a6a86', sky: '#8fb9cf', glow: lit ? '#ffcf78' : null, curtain: r() < 0.4 ? ['#f0d9c0', '#c98a6a', '#8fb0a8'][i % 3] : null }); // prettier-ignore
     // a box of flowers here and there
     if (r() < 0.22) {
       beam(o, [h[0], h[1] - 0.24, 0.06], [h[2], h[1] - 0.02, 0.32], '#8a4f3f');
@@ -87,7 +87,7 @@ function house(o, [, w, n, c, trim, k], seed) {
         beam(q, [-L / 2, y0, -0.05], [L / 2, y1, 0], trim);
         for (let j = 0; j < n; j++) {
           const y = 4.8 + j * 3.15;
-          glass(q, [-L / 2 + 0.1, y, L / 2 - 0.1, y + 1.85], 0.012, { nx: i === 1 ? 2 : 1, ny: 2, c: k.cols[0], dark: '#3f5878', sky: '#8fb9cf', glow: j === n - 1 ? '#ffcf78' : null }); // prettier-ignore
+          glass(q, [-L / 2 + 0.1, y, L / 2 - 0.1, y + 1.85], 0.012, { apart: 3, nx: i === 1 ? 2 : 1, ny: 2, c: k.cols[0], dark: '#3f5878', sky: '#8fb9cf', glow: j === n - 1 ? '#ffcf78' : null }); // prettier-ignore
           beam(q, [-L / 2, y - 0.3, 0], [L / 2, y - 0.12, 0.05], k.cols[0]);
         }
       });
@@ -123,7 +123,7 @@ export function street(out) {
     // sea wall, pavement, road, tracks, pavement
     const x0 = -64,
       x1 = 64;
-    o.span([x0, -5, -30.02], [x1, -0.36, -8], paint('#9b8f8c'));
+    o.span([x0, -5, -30.02], [x1, -0.4, -8], paint('#9b8f8c'));
     for (let x = x0 + 2; x < x1; x += 4) beam(o, [x - 0.2, -5, -30.2], [x + 0.2, -0.36, -30.02], '#8a7d7c');
     o.span([x0, -0.4, -30.02], [x1, 0.02, -8], paint('#c9b7a4', { m: 'ground' }));
     for (const [a, b, c] of [[-28.1, -22.4, '#6d6675'], [-28.32, -28.1, '#e6d8c2'], [-22.4, -22.18, '#e6d8c2']]) floorOn(o, rect(x0, a, x1, b), c, 0.035); // prettier-ignore

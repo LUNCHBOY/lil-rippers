@@ -158,7 +158,8 @@ function crown(out, at, y0, h, w, g, R) {
         [x, cy, z] = at(y);
       for (const s of [-1, 1]) {
         const l = w * (1 - u * 0.86) * R.in(0.8, 1.15) * s,
-          p = (q, v) => [x + sin(a) * q, cy + v, z + cos(a) * q],
+          e = ((i % 3) - 1) * 0.07, // one layer of boughs hangs before the next, never in the same plane
+          p = (q, v) => [x + sin(a) * q + cos(a) * e, cy + v, z + cos(a) * q - sin(a) * e],
           b = V.length,
           m = unit([sin(a) * s * 0.5, 0.8, cos(a) * s * 0.5]);
         V.push(

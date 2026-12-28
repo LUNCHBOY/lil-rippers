@@ -64,7 +64,7 @@ export function snowSide(out) {
   const q = dice(3);
   for (let i = 0; i < 46; i++) {
     const t = i / 46, k = Math.min(SNOW.length - 2, Math.floor(1 + t * (SNOW.length - 2))), f = 1 + t * (SNOW.length - 2) - k, a = SNOW[k], b = SNOW[k + 1], x = a[0] + (b[0] - a[0]) * f, y = a[2] + (b[2] - a[2]) * f, l = hypot(b[0] - a[0], b[2] - a[2]), e = [(b[0] - a[0]) / l, (b[2] - a[2]) / l], z = 17.5 + q.in(-2.2, 2.2), w = q.in(0.3, 0.8); // prettier-ignore
-    out.poly([[x, y + 0.012, z - w], [x + e[0] * 0.12, y + 0.012 + e[1] * 0.12, z], [x, y + 0.012, z + w], [x - e[0] * 0.05, y + 0.012 - e[1] * 0.05, z]], { m: 'mark', c: i % 3 ? '#c9cbee' : '#ffffff', s: null, two: 1 }); // prettier-ignore
+    out.poly([[x, y + 0.022, z - w], [x + e[0] * 0.12, y + 0.022 + e[1] * 0.12, z], [x, y + 0.022, z + w], [x - e[0] * 0.05, y + 0.022 - e[1] * 0.05, z]], { m: 'mark', c: i % 3 ? '#c9cbee' : '#ffffff', s: null, two: 1 }); // prettier-ignore
   }
   for (const [dz, w] of [[-0.7, 0.16], [-0.35, 0.12], [1.1, 0.2]]) for (let k = 1; k < SNOW.length - 1; k++) { const [a, b] = [SNOW[k], SNOW[k + 1]], z = (p) => p[1] + dz + 0.25 * sin(p[0] * 0.5 + dz * 3); out.poly([[a[0], a[2] + 0.01, z(a) + w], [b[0], b[2] + 0.01, z(b) + w], [b[0], b[2] + 0.01, z(b) - w], [a[0], a[2] + 0.01, z(a) - w]], { m: 'mark', c: '#cfd0f2', s: null, two: 1 }); } // prettier-ignore
 }

@@ -53,7 +53,7 @@ export function car(out, o = {}) {
       }
       if (!o.far) {
         flat(q, X([[R(lo) - 0.62, lo + 0.06], [R(lo) - 0.42, lo + 0.06], [R(hi) - 0.16, hi - 0.03], [R(hi) - 0.36, hi - 0.03]]), z + 0.004, SKY); // prettier-ignore
-        for (const x of k === 'pickup' ? [x0 + 0.02, x1 - 0.25] : [m, x1 - 0.2, x0 + 0.55]) flat(q, X(rect(x - 0.01, 0.4, x + 0.01, mid - 0.03)), b + 0.005, tone(c, -0.3)); // prettier-ignore
+        for (const x of k === 'pickup' ? [x0 + 0.02, x1 - 0.25] : [m, x1 - 0.2, x0 + 0.55]) flat(q, X(rect(x - 0.01, 0.4, x + 0.01, mid - 0.03)), b + 0.009, tone(c, -0.3)); // prettier-ignore
         beam(q, [-a + 0.1, 0.5, b], [a - 0.1, 0.55, b + 0.02], tone(c, -0.2));
       }
       for (const x of [a - 0.85, -a + 0.88])

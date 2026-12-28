@@ -1,9 +1,9 @@
 // The one light everything is painted in, as uniforms shared by every material, refreshed once a frame from tuning.js.
 import * as THREE from 'three';
 import { T, define, onTune } from '../tuning.js';
-import { dabTexture } from './brush.js';
+import { dabTexture, brushSheet } from './brush.js';
 import { hex, table, repair } from './palette.js';
-import { SIZE } from './ease.js';
+import { SIZE, small } from './ease.js';
 
 define(
   'light',
@@ -41,6 +41,7 @@ define(
   'Brush',
   {
     patch: [1, 0, 2, 'Second tone on walls and floors'],
+    strokes: [1, 0, 2, 'Brush strokes on walls and floors'],
     slabs: [1, 0, 3, 'Highlight size'],
     wind: [1, 0, 3, 'Wind in the leaves'],
   },
@@ -86,9 +87,10 @@ export const SKY = {
   depth: 1,
   hue: 1,
 };
-let dabs, lut, baked;
+let dabs, lut, baked, sheet;
 export const L = {
   uShade: { get value() { return (lut ||= bake()); } }, // prettier-ignore
+  uSheet: { get value() { return (sheet ||= brushSheet(small(1024))); } }, // prettier-ignore
   uNear: U(null),
   uFar: U(null),
   uOver: U(null),
@@ -106,7 +108,7 @@ export const L = {
   // one lit room: its corners, the lamp's colour and where it hangs. Empty until lampRoom() is called
   uRoomA: U(new THREE.Vector3(0, 1, 0)),
   uRoomB: U(new THREE.Vector3(0, 0, 0)),
-  uRoomC: U(new THREE.Vector3(1, 0.8, 0.55)),
+  uRoomC: U(new THREE.Vector3(1, 0.8, 0.55)), // LAMPLIGHT
   uRoomL: U(new THREE.Vector3()),
   uDim: U(new THREE.Vector3(1, 1, 1)),
   uThrow: U(new THREE.Vector4()), // light that comes back up from snow: its colour, and how much of it
@@ -131,6 +133,7 @@ export const L = {
   uButter: U(new THREE.Vector3()),
   uSkinSun: U(0),
   uLamp: U(new THREE.Vector2()),
+  uStrokes: U(1),
   uWind: U(new THREE.Vector4()),
 };
 export const dabTex = () => (dabs ||= dabTexture());
@@ -158,11 +161,14 @@ onTune((p) => {
   stale = true;
   if (p.startsWith('shade.') || p === 'light.depth' || p === 'light.hue') relut = true;
 });
-/** light one small room. o: { from, to, at } in metres, or nothing for none */
+/** light one small room. o: { from, to, at } in metres and fill, the colour of its light, or nothing for none. The colour always comes and goes with the
+ * lamp: put back by itself it once gave the museum the light of the living room, because that was where you came from */
+const LAMPLIGHT = [1, 0.8, 0.55];
 export function lampRoom(o) {
   L.uRoomA.value.set(...(o?.from || [0, 1, 0]));
   L.uRoomB.value.set(...(o?.to || [0, 0, 0]));
   L.uRoomL.value.set(...(o?.at || [0, 0, 0]));
+  L.uRoomC.value.set(...(o?.fill || LAMPLIGHT));
 }
 /** the sky changed */
 export const relight = () => (stale = true);
@@ -219,6 +225,7 @@ export function refresh(time, sunOut) {
   L.uSkinSun.value = T.skin.sun;
   L.uEdge.value.set(l.edge, 0, 0, l.contact);
   L.uBrush.value.set(1, 0, b.patch, b.slabs);
+  L.uStrokes.value = b.strokes;
   const k = Math.max(0.001, a.strength * SKY.haze);
   L.uFog.value.set(a.start, a.quiet / k, a.far / k, a.most);
   L.uLamp.value.set(SKY.lamps, SKY.open);

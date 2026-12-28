@@ -255,7 +255,7 @@ export function log(out, a, b, ra, rb, o = {}) {
       [0.5, o.ends || C.cut],
       [0.28, tone(o.ends || C.cut, -0.18)],
     ]) {
-      const e = q.map((p) => p.map((v, j) => m[j] + (v - m[j]) * k - d[j] * f * 0.004 * (1.4 - k)));
+      const e = q.map((p) => p.map((v, j) => m[j] + (v - m[j]) * k - d[j] * f * 0.01 * (1.4 - k)));
       out.poly(f > 0 ? e : e.reverse(), { m: 'mark', c, s: null });
     }
   }

@@ -11,10 +11,8 @@ const { PI, sin, cos, sqrt, max } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, seg: 4, open: 1, ...o });
 /** something round that is not a ball: wide r, high 2 h, its middle at y */
-const egg = (out, x, y, z, w, h, c, o = {}) => {
-  const n = o.rings || 5;
-  out.lathe([x, y, z], Array.from({ length: n + 1 }, (_, i) => { const a = (i / n - 0.5) * PI; return [max(0, cos(a)) * w, sin(a) * h]; }), { m: 'wall', c, s: null, seg: 7, ...o }); // prettier-ignore
-};
+const egg = (out, x, y, z, w, h, c) =>
+  out.leaves([x, y, z], w, { c, flat: h / w, s: null, seed: x * 3 + y * 7 });
 /** three stands of old trees between the road and the hills: the only big dark shapes behind the beach */
 export function grove(out) {
   const r = dice(64);
@@ -27,9 +25,9 @@ export function grove(out) {
         c = r.of(['#2f5c5a', '#28504f', '#3b6a58']),
         s = r.in(2.3, 3.4);
       if (i % 2) out.rod([x, TOP - 1, z - 0.5], [x + r.in(-0.4, 0.4), k * 0.7, z - 0.3], 0.2, W('#c9b0a0', { seg: 5, r2: 0.12 }));
-      egg(out, x, k * 0.62, z, s, k * 0.3, c, { m: 'leaf' });
-      egg(out, x + r.in(-0.9, 0.9), k * 0.85, z - 0.3, s * 0.7, k * 0.16, tone(c, 0.14), { m: 'leaf', rings: 4 });
-      egg(out, x + r.in(-0.8, 0.8), k * 0.33, z - 0.2, s * 1.05, k * 0.14, tone(c, -0.14), { m: 'leaf', rings: 4 });
+      egg(out, x, k * 0.62, z, s, k * 0.3, c);
+      egg(out, x + r.in(-0.9, 0.9), k * 0.85, z - 0.3, s * 0.7, k * 0.16, tone(c, 0.14));
+      egg(out, x + r.in(-0.8, 0.8), k * 0.33, z - 0.2, s * 1.05, k * 0.14, tone(c, -0.14));
     }
 }
 /** the back of the shed looks at the sea: rings, oars, pots for crabs, a net full of floats */
