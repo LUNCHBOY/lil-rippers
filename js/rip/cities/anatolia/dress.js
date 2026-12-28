@@ -1,6 +1,6 @@
 // Everything people have carried out on the terraces. In the measures of the whole place. Pure, runs in node.
-import { washing, dice, floorOn, tone, beam, flat, disc } from '../kit/draw.js';
-import { pot, bush, stool, crate, bulbs } from '../kit/things.js';
+import { dice, floorOn, tone, beam, flat, disc } from '../kit/draw.js';
+import { pot, bush } from '../kit/things.js';
 import { C } from './look.js';
 import { Y, DOVES, POT, NICHE as N } from './plan.js';
 import { rect } from './rock.js';
@@ -61,30 +61,13 @@ export function bowlSide(out) {
   out.in(8.62, 0, -1.35, -PI / 2, fountain);
   sofa(out, 8.46, 0, -4.7, -PI / 2, 2.6, 3);
   kilim(out, 7.35, -4.7, 1.4, 2.3, 0.04, 0.012, 4);
-  tray(out, 7.4, 0, -4.5, { r: 0.36 });
-  stripBench(out, -2.35, 0, 6.0, PI, 1.7, 0);
   out.in(6.9, 0, 5.95, PI - 0.06, simitCart);
-  jars(out, -7.1, 0, 6.1, [[0, 0, 1.15, CLAY], [0.62, 0.1, 0.8, SAND], [0.35, -0.5, 0.6, DARK]]); // prettier-ignore
-  jars(out, 1.95, 0, 5.85, [
-    [0, 0, 0.95, CLAY],
-    [-0.5, 0.12, 0.65, DARK],
-  ]);
-  pots(out, 0, [[5.25, 5.85, 0.26, 0.42, C.sea, '#e8503c'], [8.5, 0.62, 0.28, 0.45, CLAY, '#e8708a'], [8.45, -2.9, 0.22, 0.34, C.lime, '#f2b03d'], [-7.0, 1.2, 0.28, 0.44, C.sea, '#e8708a'], [-7.05, 0.45, 0.2, 0.3, CLAY, '#fff1d6'], [-6.95, 2.0, 0.22, 0.34, C.madder, '#f2b03d'], [0.6, -6.15, 0.24, 0.38, CLAY, '#e8503c'], [-2.8, -6.2, 0.24, 0.38, C.sea, '#f2b03d'], [-3.6, 5.95, 0.24, 0.4, C.lime, '#e8503c']]); // prettier-ignore
+  pots(out, 0, [[8.5, 0.62, 0.28, 0.45, CLAY, '#e8708a'], [-7.0, 1.2, 0.28, 0.44, C.sea, '#e8708a']]); // prettier-ignore
   // ---- overhead: lamps from the houses to the walnut and to a mast by the valley, wool that has just been dyed
   out.rod([5.35, 0, -6.25], [5.3, 4.9, -6.3], 0.08, W(C.wood, { seg: 6, r2: 0.055 }));
   out.hard({ t: 'cyl', c: out.P(5.33, 2.4, -6.27), r: 0.09, h: 2.4 }, { s: 'wood' });
   glassLine(out, [1.75, 4.95, 6.35], [-5.9, 4.7, -4.6], 0.5, [0.17, 0.23, 0.18, 0.26, 0.19], [RED, SEA, ALL]);
-  washing(out, [5.4, 4.95, 6.35], [5.3, 4.8, -6.3], 'tsthktst', [
-    C.cream,
-    C.sea,
-    '#e8a08a',
-    C.cream,
-    C.saffron,
-    '#8fb4d8',
-    C.madder,
-  ]);
   pepperLine(out, [-6.6, 2.39, 5.12], [-3.95, 2.39, 5.12], 8);
-  pepperLine(out, [-0.5, 2.39, 5.12], [0.8, 2.39, 5.12], 4);
   woolLine(out, [-7.35, 2.95, 1.9], [-7.25, 2.95, -3.0], [C.madder, C.saffron, C.indigo, C.sea, C.madder, C.rose, C.saffron, C.sea, C.indigo, C.madder]); // prettier-ignore
 }
 export function arrival(out) {
@@ -92,7 +75,6 @@ export function arrival(out) {
   // where the guests wait for their balloon: under strips of cloth, with the whole valley before them
   out.in(14.6, y, -4.3, 0, (q) => arbour(q, 4.4, 3.1, 2.5, { cloth: STRIPS, gaps: 0.2, seed: 4, vine: 1 }));
   sofa(out, 14.3, y, -6.15, 0, 4.4, 1);
-  sofa(out, 16.95, y, -4.2, -PI / 2, 2.9, 4);
   kilim(out, 14.6, -4.3, 3.6, 2.3, 0.03, y + 0.012, 4);
   tray(out, 14.5, y, -4.4, { r: 0.5, n: 4, pot: 1 });
   for (const [x, c] of [
@@ -107,7 +89,6 @@ export function arrival(out) {
     for (const [x, c, d] of [[-1.1, RED, 0.3], [0.1, SEA, 0.42], [1.2, ['#e8485a', '#ffb347', '#ffe08a'], 0.28]]) glassLamp(q, x, 2.75, 0, 0.17, c, d); // prettier-ignore
   });
   out.in(10.25, y, -0.42, 0.42, teaStall);
-  pepperLine(out, [6.95, y + 2.12, 6.75], [6.95, y + 2.12, 8.75], 6);
   glassLine(out, [9.35, y + 2.9, 5.35], [13.4, y + 2.75, 12.5], 0.42, [0.2, 0.15, 0.24, 0.16], [SEA, RED, ALL]);
   for (const [x, z, a, b, c, k] of [[13.6, 6.0, 1.3, 0.7, C.floor2, 1], [11.0, 7.6, 1.2, 0.6, C.slab[2], 2], [12.8, 1.4, 1.2, 0.6, C.floor2, 3], [15.4, 3.2, 0.9, 1.1, C.slab[1], 4]]) blob(out, x, z, a, b, c, y + 0.0095, k); // prettier-ignore
   // carpets on their way to the rooms
@@ -115,32 +96,13 @@ export function arrival(out) {
   // under the window of the stone house, a roof of poles over it
   out.in(5.66, y, 7.75, PI / 2, (q) => porch(q, 2.5, 1.55, 2.22, { posts: [-1.1, 1.1], rise: 0.34, seed: 9 }));
   sofa(out, 6.16, y, 7.75, PI / 2, 2.0, 2);
-  kilim(out, 7.35, 7.7, 1.3, 1.9, 0.04, y + 0.012, 0);
-  tray(out, 7.3, y, 7.75, { r: 0.34, n: 2 });
-  jars(out, 8.45, y, 7.1, [
-    [0, 0, 1.0, CLAY],
-    [0.1, 0.62, 0.7, SAND],
-  ]);
   // before the arches
-  jars(out, 11.6, y, 12.05, [
-    [0, 0, 1.0, CLAY],
-    [-0.55, 0.05, 0.66, DARK],
-    [0.1, -0.5, 0.5, SAND],
-  ]);
   jars(out, 16.6, y, 11.9, [
     [0, 0, 1.2, CLAY],
     [0.35, -0.75, 0.85, SAND],
     [-0.45, -0.5, 0.6, DARK],
   ]);
-  out.in(0, y, 0, 0, (q) => {
-    crate(q, 13.9, 11.95, 0.7, 0.4, 0.5, { fill: '#ef8a35', r: 0.1 });
-    for (const [x, z, c] of [[13.2, 0.35, C.sea], [14.5, -0.35, C.madder]]) stool(q, x, z, c, 0.42);
-  }); // prettier-ignore
-  tray(out, 13.8, y, 0.1, { r: 0.34, h: 0.5, n: 2 });
-  pumpkin(out, 8.0, y, 11.2, 0.27);
-  pumpkin(out, 8.5, y, 11.5, 0.2, '#f6b24a');
-  pumpkin(out, 7.95, y, 11.75, 0.18, '#e8703a');
-  pots(out, y, [[9.85, 0.98, 0.25, 0.42, C.sea, '#e8708a'], [17.0, 1.8, 0.28, 0.46, CLAY, '#e8503c'], [17.05, 0.9, 0.2, 0.34, C.lime, '#e8708a'], [17.0, 5.0, 0.26, 0.42, C.sea, '#f2b03d'], [6.3, 13.9, 0.27, 0.42, CLAY, '#e8708a'], [10.0, -6.2, 0.26, 0.4, CLAY, '#e8708a']]); // prettier-ignore
+  pots(out, y, [[17.0, 1.8, 0.28, 0.46, CLAY, '#e8503c'], [10.0, -6.2, 0.26, 0.4, CLAY, '#e8708a']]); // prettier-ignore
   // a kilim airs on the wall
   out.in(9.25, y, -4.4, -PI / 2, (q) => kilim(q, 0, 0, 1.5, 0.95, 0, 0.5, 3, { hang: 1 }));
   // which way is what: every board points where it says
@@ -157,7 +119,6 @@ export function arrival(out) {
     sign(q, 'balonlar', 0, 0.98, 0.0, 1.05, { board: C.wood2 });
     q.hardBox([0, 0.55, 0], [1.1, 1.1, 0.1], { s: 'wood' });
   });
-  bulbs(out, [5.7, 4.0, 10.75], [10.0, y + 2.75, 12.55], 0.35, 7);
 }
 export function breakfastSide(out) {
   const y = Y.b;
@@ -183,10 +144,6 @@ export function breakfastSide(out) {
     ])
       q.ball([x, 0.49, 0.74], 0.1, W(c, { seg: 7, rings: 5 }));
   });
-  jars(out, -8.3, y, 1.05, [
-    [0, 0, 0.7, CLAY],
-    [-0.1, -0.5, 0.5, SAND],
-  ]);
   out.in(-13.35, y, 2.6, PI / 2 + 0.35, (q) => {
     for (const s of [-1, 1]) q.poly([[s * 0.36, 0, 0.1], [s * 0.42, 0, 0.1], [s * 0.36, 1.32, -0.04], [s * 0.3, 1.32, -0.04]], W(C.wood2, { two: 1 })); // prettier-ignore
     q.rod([0, 0, -0.42], [0, 1.25, -0.06], 0.022, W(C.wood2, { seg: 4 }));
@@ -194,22 +151,15 @@ export function breakfastSide(out) {
       q.in(0, 0, s ? -0.02 : 0, s, (g) => sign(g, 'kahvalti', 0, 0.78, 0.05, 0.64, { board: C.wood2, t: 0.03 }));
     q.hardBox([0, 0.62, -0.1], [0.8, 1.24, 0.5], { s: 'wood' });
   });
-  // against the tall rock: cushions on the floor, a tray
-  sofa(out, -13.72, y, -3.1, PI / 2, 1.75, 4);
-  kilim(out, -12.75, -3.1, 1.2, 1.9, 0.06, y + 0.012, 2);
   // a vine has gone up beside the blue door and over it. A lamp on an iron arm
   vine(out, [[-14.35, y + 0.02, 0.12], [-14.2, y + 1.4, 0.16], [-14.0, y + 2.5, -0.1], [-13.95, y + 2.8, -1.1], [-14.05, y + 2.72, -2.3], [-14.2, y + 2.3, -3.4]], { seed: 41, from: 0.2, n: 24, k: 0.25, r: 0.06, yaw: PI / 2, grapes: 5 }); // prettier-ignore
   beam(out, [-14.6, y + 2.42, -3.72], [-13.45, y + 2.46, -3.68], C.iron, { m: 'thin' });
   glassLamp(out, -13.55, y + 2.42, -3.7, 0.17, RED, 0.16);
-  // fresh bread: one smells it anyway
-  out.rod([-8.32, y, 3.02], [-8.3, y + 1.95, 3.0], 0.045, W(C.wood, { seg: 5 }));
-  for (const s of [0, PI]) out.in(-8.36, y + 1.68, 2.98, -PI / 2 - 0.4 + s, (q) => sign(q, 'ekmek', 0, 0, 0.03, 0.8, { board: C.wood2, t: 0.03 })); // prettier-ignore
-  pots(out, y, [[-13.2, 4.45, 0.27, 0.42, C.sea, '#e8708a'], [-14.0, 4.5, 0.21, 0.34, CLAY, '#f2b03d'], [-14.25, -4.75, 0.22, 0.38, CLAY, '#e8503c']]); // prettier-ignore
+  pots(out, y, [[-13.2, 4.45, 0.27, 0.42, C.sea, '#e8708a']]); // prettier-ignore
 }
 export function upper(out) {
   const y = Y.c;
   // by the rail, with the best view of all
-  sofa(out, -9.35, y, 6.9, PI / 2 - 0.0, 2.2, 3);
   kilim(out, -5.9, 8.2, 3.0, 1.6, 0.03, y + 0.012, 0);
   for (const [x, a, k] of [[-6.9, 0.4, 0], [-6.0, -0.2, 2], [-5.0, 0.1, 4]]) out.in(x, y + 0.02, 7.55, PI + a, (q) => cushion(q, 0, 0, 0, 0.7, WOOL[k][0], WOOL[k][2], { lean: 0.15 })); // prettier-ignore
   tray(out, -5.7, y, 8.35, { r: 0.38, h: 0.3 });
@@ -222,13 +172,7 @@ export function upper(out) {
   // along the edge over the stand
   kilim(out, 3.5, 8.2, 2.9, 1.7, -0.04, y + 0.012, 1);
   sofa(out, 3.6, y, 7.15, 0, 2.6, 4);
-  tray(out, 3.5, y, 8.25, { r: 0.36, n: 2 });
-  for (const [x, k] of [[-6.05, 0], [-2.0, 4]]) out.in(x, y, 6.95, PI, (q) => kilim(q, 0, 0, 1.25, 1.35, 0, 0.95, k, { hang: 1 })); // prettier-ignore
-  jars(out, 4.8, y, 13.7, [
-    [0, 0, 1.0, CLAY],
-    [-0.6, 0.1, 0.7, SAND],
-    [-0.1, -0.6, 0.55, DARK],
-  ]);
+  out.in(-2.0, y, 6.95, PI, (q) => kilim(q, 0, 0, 1.25, 1.35, 0, 0.95, 4, { hang: 1 }));
   jars(out, -12.4, y, 13.4, [
     [0, 0, 1.1, CLAY],
     [0.6, 0.15, 0.7, DARK],
@@ -240,7 +184,7 @@ export function upper(out) {
   roll(out, -8.95, y + 0.15, 13.75, 1.3, 0.15, 3);
   roll(out, -8.9, y + 0.14, 13.45, 1.2, 0.14, 0);
   out.hardBox([-8.92, y + 0.14, 13.6], [1.3, 0.28, 0.58], { s: 'wool' });
-  pots(out, y, [[-7.95, 13.6, 0.27, 0.42, C.sea, '#e8708a'], [-8.4, 12.9, 0.2, 0.32, C.lime, '#f2b03d'], [-2.35, 13.75, 0.24, 0.38, CLAY, '#e8503c'], [4.95, 11.2, 0.26, 0.42, CLAY, '#e8708a']]); // prettier-ignore
+  pots(out, y, [[-2.35, 13.75, 0.24, 0.38, CLAY, '#e8503c']]); // prettier-ignore
 }
 /** on the round roof: somebody sleeps up here in summer */
 export function onRoof(out) {
@@ -248,10 +192,6 @@ export function onRoof(out) {
   kilim(out, 0.35, 0.65, 2.3, 1.5, 0.7, y + 0.012, 1);
   for (const [x, z, a, k] of [[1.35, 1.1, 0.9, 0], [0.55, 1.75, 0.35, 3], [-0.45, 1.75, -0.2, 2]]) out.in(x, y + 0.02, z, a, (q) => cushion(q, 0, 0, 0, 0.62, WOOL[k][0], WOOL[k][3], { lean: 0.15 })); // prettier-ignore
   tray(out, 0.2, y, 0.5, { r: 0.32, h: 0.28, n: 2, pot: 1 });
-  pots(out, y, [
-    [-1.7, 1.0, 0.22, 0.34, CLAY, '#e8708a'],
-    [1.95, -0.1, 0.2, 0.32, C.sea, '#f2b03d'],
-  ]);
 }
 /** a house for pigeons: laid stone, painted holes, a flat roof */
 function doveHouse(out, h, i) {
@@ -312,7 +252,7 @@ export function garden(out) {
     r = dice(5);
   DOVES.forEach(([x, z, h], i) => out.in(x, y, z, 0, (q) => doveHouse(q, h - y, i)));
   // what they eat, and what grows between them
-  for (const [x, z, k, c, o] of [[3.62, -10.12, 1.05, '#d8b482', 1], [3.15, -10.05, 0.9, '#c89a6a', 0], [-0.25, -10.02, 1.0, '#e0c090', 0], [-1.65, -10.0, 0.85, '#d8b482', 1]]) sack(out, x, y, z, k, c, o); // prettier-ignore
+  for (const [x, z, k, c, o] of [[3.62, -10.12, 1.05, '#d8b482', 1], [-1.65, -10.0, 0.85, '#d8b482', 1]]) sack(out, x, y, z, k, c, o); // prettier-ignore
   out.in(-2.05, y, -7.98, PI + 0.16, barrow);
   // the valley, as the children of the house have painted it
   out.in(-0.35, y + 1.22, -7.16, PI, (q) => {
@@ -358,11 +298,6 @@ export function garden(out) {
   out.in(m, y, -7.2, PI, front);
   // what dries in the first sun
   out.in(-7.95, y, -7.95, PI - 0.12, drying);
-  jars(out, -13.25, y, -8.15, [
-    [0, 0, 1.25, CLAY],
-    [-0.65, 0.3, 0.9, SAND],
-    [-0.35, -0.55, 0.55, DARK],
-  ]);
   stripBench(out, 5.4, y, -9.2, 0, 1.5, 2);
 }
 export { sin, cos, disc, dried, copper, brassLamp, teapot, tea, tone, N };

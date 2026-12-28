@@ -1,10 +1,9 @@
 // What fills the wide sand: logs the sea has brought, a fire ring with a shelter of driftwood, a castle, a rowing boat, places where families have
 // put their things down, a line of kelp that shows how far the last tide came.
-import { HUE, tone, dice, beam, floorOn, blob, rect, cloth, cable } from '../kit/draw.js';
+import { HUE, tone, dice, beam, floorOn, blob, rect } from '../kit/draw.js';
 import { crate } from '../kit/things.js';
 import { C } from './look.js';
 import { sandAt } from './ground.js';
-import { shadeOf, towel } from './left.js';
 import { lamp, float } from './hut.js';
 const { PI, sin, cos, hypot, atan2, max } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
@@ -28,7 +27,6 @@ export function logs(out) {
   log(out, [5.9, -3.6], [5.8, -0.4], 0.27, DRIFT[0]);
   // round the fire
   log(out, [-13.0, 4.3], [-13.3, 6.6], 0.25, DRIFT[2]);
-  log(out, [-11.9, 7.7], [-9.9, 7.4], 0.24, DRIFT[0]);
   const r = dice(4);
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * 2 * PI,
@@ -74,47 +72,6 @@ export function shelter(out) {
   lamp(out, -0.2, Y, 1.96 - 0.14, Z1 - 0.12, HUE.butter, 0.8);
   [[-1.35, 1.62, '#4f9f94', 0.12], [1.3, 1.72, '#3f8a98', 0.13]].forEach(([x, y, c, R]) => float(out, x, y, Z1, R, c, Y)); // prettier-ignore
   out.skin([[-1.95, 0, Z0 - 0.1], [1.95, 0, Z0 - 0.1], [1.95, Y + 0.12, Z1], [-1.95, Y + 0.12, Z1]], [0, 2, 1, 0, 3, 2], { s: 'wood' });
-}
-/** a sea serpent out of what the sea has brought: it dives through the sand, a hump of ribs, another, and looks up with a friendly face. Somebody lent it a hat */
-export function serpent(out) {
-  const K = ['#7f5a55', '#94706a', '#6a4850'],
-    r = dice(15),
-    hump = (x0, l, h, n) => {
-      const p = (t) => [x0 + l * t, h * sin(t * PI) - 0.12, 0.14 * sin(t * 5 + x0)],
-        R = 0.2 + 0.05 * h;
-      for (let i = 0; i < n; i++) out.rod(p(i / n), p((i + 1.12) / n), R * (i % 2 ? 1 : 0.9), W(K[i % 3], { r2: R * (i % 2 ? 0.9 : 1.02), seg: 7 })); // prettier-ignore
-      // fins of broken boards, bleached
-      for (let i = 1; i < n; i++) { const a = p(i / n), b = r.in(0.24, 0.38), t = (i / n - 0.5) * 1.5; out.poly([[a[0] - 0.13, a[1] + R * 0.8, a[2]], [a[0] + 0.13, a[1] + R * 0.8, a[2]], [a[0] + sin(t) * b + 0.05, a[1] + R + cos(t) * b, a[2] + 0.02]], W(i % 2 ? C.teal : '#e9d3a8', { two: 1 })); } // prettier-ignore
-      out.hardBox([x0 + l / 2, (h + 0.02) / 2, 0], [l * 0.46, h + 0.02, 0.4], { s: 'wood' });
-      blob(out, x0 + 0.05, 0, 0.42, 0.36, C.sand3, 0.02, x0), blob(out, x0 + l - 0.05, 0, 0.42, 0.36, C.sand3, 0.022, x0 + 2);
-    };
-  hump(-2.35, 1.15, 0.52, 5), hump(-0.75, 1.45, 0.78, 6);
-  // the neck, the head: a bucket for a snout, floats for eyes, a tongue of red cloth
-  const N = [[1.15, -0.1, 0], [1.2, 0.5, 0.05], [1.05, 1.05, 0.06], [1.2, 1.5, 0.02], [1.5, 1.62, 0]];
-  for (let i = 0; i < 4; i++) out.rod(N[i], N[i + 1], 0.24 - i * 0.02, W(K[(i + 1) % 3], { r2: 0.22 - i * 0.02, seg: 7 }));
-  for (let i = 1; i < 4; i++) out.poly([[N[i][0] - 0.16, N[i][1] - 0.12, 0], [N[i][0] - 0.16, N[i][1] + 0.16, 0], [N[i][0] - 0.48, N[i][1] + 0.12, 0.02]], W(i % 2 ? '#e9d3a8' : C.teal, { two: 1 })); // prettier-ignore
-  out.rod([1.42, 1.64, 0], [1.98, 1.5, 0], 0.24, W('#94706a', { r2: 0.17, seg: 8 })), out.rod([1.5, 1.44, 0], [1.9, 1.33, 0], 0.12, W('#6a4850', { r2: 0.09, seg: 7 })); // prettier-ignore
-  for (const s of [-1, 1]) out.ball([1.56, 1.84, s * 0.13], 0.095, W('#fff3e0', { seg: 8, rings: 6 })), out.ball([1.61, 1.86, s * 0.175], 0.046, W(C.navy, { seg: 7, rings: 5 })), out.ball([1.95, 1.58, s * 0.07], 0.026, W(C.navy, { seg: 6, rings: 4 })); // prettier-ignore
-  out.poly([[1.85, 1.42, -0.05], [1.85, 1.42, 0.05], [2.2, 1.2, 0.1], [2.1, 1.24, 0], [2.22, 1.16, -0.08]], W(HUE.red, { two: 1 }));
-  out.in(1.42, 1.86, 0, 0, (q) => q.lathe([0, 0, 0], [[0.36, 0], [0.34, 0.03], [0.19, 0.04, HUE.red], [0.19, 0.1, '#f0d59a'], [0.15, 0.2], [0, 0.22]], W('#f0d59a', { seg: 11 }))); // prettier-ignore
-  out.hardBox([1.2, 0.85, 0], [0.5, 1.7, 0.46], { s: 'wood' });
-}
-/** a rope between two forked posts, and on it what has been in the sea this morning */
-export function drying(out) {
-  for (const [x, l] of [[-2.1, -0.1], [2.1, 0.08]]) {
-    out.rod([x, -0.3, 0], [x + l, 1.95, 0], 0.07, { ...W('#5c3a44', { r2: 0.05, seg: 6 }), s: 'post' });
-    for (const s of [-1, 1]) out.rod([x + l * 0.9, 1.75, 0], [x + l + s * 0.14, 2.14, 0.03 * s], 0.04, W('#5c3a44', { r2: 0.024, seg: 5 }));
-  }
-  const at = cable(out, [-2.2, 1.97, 0], [2.18, 1.97, 0], 0.16, { c: '#6f4a4a', n: 8, r: 0.012 });
-  for (const [t, w, h, c, c2] of [[0.06, 0.8, 1.15, HUE.butter, HUE.red], [0.27, 0.52, 0.62, C.navy, C.navy], [0.42, 0.95, 1.3, C.teal, '#fbeed6'], [0.67, 0.4, 0.5, HUE.pink, HUE.pink], [0.79, 0.75, 1.0, '#fbeed6', HUE.cobalt]]) { // prettier-ignore
-    const n = 4, a = at(t), b = at(t + w / 4.4); // prettier-ignore
-    for (let i = 0; i < n; i++) {
-      const p = (k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, 0.02], u = p(i), v = p(i + 1); // prettier-ignore
-      cloth(out, [u, v, [v[0], v[1] - h, 0.05], [u[0], u[1] - h, 0.05]], i % 2 ? c2 : c, { amp: 0.06, ph: t * 9, n: [1, 3] });
-    }
-    for (const q of [a, b]) out.box([q[0], q[1] + 0.01, 0.02], [0.03, 0.09, 0.04], W('#e9b56c'));
-  }
-  out.lathe([2.6, 0, 0.35], [[0.24, 0], [0.3, 0.3], [0.27, 0.3], [0.2, 0.08], [0, 0.08]], W('#c98a4e', { seg: 10 })), out.box([2.6, 0.27, 0.35], [0.34, 0.14, 0.3], W(HUE.pink, { yaw: 0.5, roll: 0.15 })); // prettier-ignore
 }
 /** the castle: four towers, a keep, walls, a moat that the next wave will fill. Every top is one that somebody has turned out of a bucket */
 export function castle(out) {
@@ -180,18 +137,12 @@ export function dory(out, o = {}) {
   out.hardBox([-1.72, 0.31, 0], [0.08, 0.62, 0.8], { s: 'boat' });
   for (const [x, w] of [[-1.15, 0.58], [-0.1, 0.66], [0.95, 0.52]]) out.hardBox([x, 0.235, 0], [0.26, 0.47, w * 2], { s: 'boat' }); // prettier-ignore
 }
-/** a family's place by the water: they are in it */
-export function families(out) {
-  // beside the truck: the middle of the beach stays open towards the waves
-  shadeOf(out, 16.6, -7.7, [HUE.red, '#fbeed6'], 0.6, 2.2);
-  towel(out, 15.4, -7.4, -0.3, [C.blue2, C.white, HUE.red]), towel(out, 17.3, -6.7, 0.15, [HUE.mint, HUE.red, C.white]);
-}
 /** kelp the tide has left, in a loose line. Flat ribbons */
 export function kelp(out) {
   const r = dice(41),
     w = [0.012, 0.05, 0.06, 0.045, 0.008];
-  for (let i = 0; i < 26; i++) {
-    const x = -10 + i * 1.08 + r.in(-0.4, 0.4),
+  for (let i = 0; i < 9; i++) {
+    const x = -9 + i * 3.1 + r.in(-0.4, 0.4),
       z = -9.75 + 0.3 * sin(x * 0.5) + r.in(-0.3, 0.3),
       y = sandAt(x, z) + 0.05,
       c = r.of(['#8a7a3e', '#6f7a44', '#a98a48']),

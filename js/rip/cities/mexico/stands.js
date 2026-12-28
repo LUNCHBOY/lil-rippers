@@ -1,7 +1,7 @@
 // What stands about in the café quarter: flower stand, toy stand, sweet potato cart, the small bus, tables, books, the fence of plants at the
 // ends of the streets. Pure, runs in node. 0, 0, 0 is the middle of a thing on the ground, +z where you stand to look at it.
 import { HUE, beam, flat, floorOn, rect, disc, lit, cloth, holdOn, steam, tone, arc, pool, dice, topPic } from '../kit/draw.js'; // prettier-ignore
-import { table, chair, bush, pot, bunch, crate, easel, planter, bicycle, flower, stool, parasol } from '../kit/things.js'; // prettier-ignore
+import { table, chair, bush, pot, bunch, crate, easel, planter, bicycle, flower, stool } from '../kit/things.js'; // prettier-ignore
 import { C } from './look.js';
 import { G, TABLES, RUN } from './plan.js';
 import { sign } from './signs.js';
@@ -37,9 +37,7 @@ export function flores(out) {
   out.hardBox([0, 0.5, 0], [w - 0.1, 1.0, d - 0.1], { s: 'wood' });
   sign(out, 'flores', 0, h + 0.27, d / 2 - 0.05, 1.7, { board: C.green2, t: 0.04, edge: 0.04 });
   crate(out, -0.85, 0.15, 0.75, 0.45, 0.6, { y: h, c: '#b9703f' });
-  // more of them on the ground, and a tall crate to step on
-  bunch(out, -w / 2 - 0.42, 0, 0.2, '#ff9f3e', { kind: 'big', h: 0.34, r: 0.16, n: 14, k: 0.95 });
-  bunch(out, -w / 2 - 0.35, 0, -0.25, '#ffffff', { kind: 'spike', h: 0.4, r: 0.15, n: 9, up: 0.4 });
+  // a tall crate to step on
   crate(out, w / 2 + 0.68, 0.2, 0.8, 0.75, 0.75, { c: '#c98a4c' });
 }
 /** wooden tops, as they are sold here on every market: turned from one piece, painted in rings, with their cord */
@@ -308,8 +306,6 @@ export function tables(out) {
     );
     if (i % 2) flower(out, x - 0.12, y + 0.05, z + 0.12, 0.16, HUE.pink, 'big', { lean: 0.1 }), out.lathe([x - 0.12, y, z + 0.12], [[0.03, 0], [0.035, 0.06], [0.015, 0.1], [0, 0.1]], W(HUE.butter, { seg: 8 })); // prettier-ignore
   });
-  // two parasols where the awning does not reach
-  parasol(out, TABLES[1][0] - 0.05, TABLES[1][1] + 1.2, { r: 1.15, h: 2.2, cols: [HUE.cream, '#e8705c'] });
   for (const [z, b] of [
     [-4.55, HUE.red],
     [4.62, HUE.pink],
@@ -336,9 +332,6 @@ export function pavement(out) {
     sign(o, 'libros', 0, 0.42, 0.262, 0.85);
   });
   const stand = (id, r, o, f) => { const [x, , z] = G.at(id, r, o); f(x, z, (G[id].rot * PI) / 180); }; // prettier-ignore
-  stand('libros', 3.2, 0.32, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.24, h: 0.5, c: '#3f6fc0' }) + 0.3, z, 0.36, { c: C.leaf, tufts: 9, hard: 1 }),
-  );
   // the café writes on a board what there is today
   stand('cafe', -2.15, 2.2, (x, z, y) => easel(out, x, z, y + 0.3, 0.62, 0.98, '#7a4336', (q, at) => sign(q, 'cafemenu', 0, 0.53, at(0.12), 0.54))); // prettier-ignore
   // notes on the walls: a contest of tops in the park, somebody teaches the guitar, a cat is looking for a home
@@ -346,27 +339,9 @@ export function pavement(out) {
   wall('oeste', 1.93, (o) => sign(o, 'torneo', 0, 1.75, 0, 0.5));
   wall('ne', -1.0, (o) => (sign(o, 'gatito', -0.18, 1.7, 0, 0.3, { roll: 0.05 }), sign(o, 'guitarra', 0.2, 1.62, 0.002, 0.36, { roll: -0.04 }))); // prettier-ignore
   wall('nw', -0.4, (o) => sign(o, 'torneo', 0, 1.7, 0, 0.5, { roll: 0.02 }));
-  stand('pan', -2.35, 0.36, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.2, h: 0.4 }) + 0.2, z, 0.27, { bloom: HUE.pink, hard: 1 }),
-  );
-  stand('pelo', -0.6, 0.4, (x, z) => planter(out, x, z, 1.2, 'geranium'));
-  stand('tortillas', 2.0, 0.35, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.22, h: 0.42, c: '#3f6fc0' }) + 0.24, z, 0.28, { c: C.leaf2, hard: 1 }),
-  );
   stand('azul', 0.25, 0.3, (x, z) => planter(out, x, z, 1.1, 'geranium'));
-  stand('azul', -2.1, 0.3, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.24, h: 0.45, c: '#3f6fc0' }) + 0.28, z, 0.32, {
-      c: C.leaf,
-      bloom: '#ffffff',
-      hard: 1,
-    }),
-  );
-  // three stools and crates of fruit before the juice
+  // two stools before the juice
   for (const r of [-1.1, 1.1]) stand('jugos', r, 0.45, (x, z) => stool(out, x, z, r < 0 ? '#2f8583' : '#e8705c', 0.6));
-  stand('jugos', 1.62, 0.55, (x, z, y) =>
-    crate(out, x, z, 0.5, 0.34, 0.4, { yaw: y, fill: ['#ff9f2e', '#ffb04a'], r: 0.075 }),
-  );
-  bicycle(out, ...((p) => [p[0], p[2]])(G.at('azul', 1.15, 0.45)), { yaw: (G.azul.rot * PI) / 180, c: '#2f8583' });
   bicycle(out, 5.95, -15.9, { yaw: PI / 2, c: HUE.pink });
   // where the bus stops
   out.rod([3.15, 0, 18.1], [3.15, 2.3, 18.1], 0.03, { m: 'wall', c: C.iron, s: 'metal' });

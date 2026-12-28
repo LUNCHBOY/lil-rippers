@@ -8,11 +8,10 @@ export const HALL = { w: 16, z0: -58, z1: -71, h: 3.7, up: 3.1 };
 export const DECK = { x0: 11.7, x1: 14.9, z0: -46, z1: -38, y: 1.52 };
 export const HILL = { x: -6.5, z: -54.2, r: 1.75, h: 0.62 };
 export const TABLES = [
-  [13.3, -54],
-  [17.5, -54.6],
-  [13, -62.8],
-  [17.9, -65.2],
-  [13.4, -68.9],
+  [13.3, -53.6],
+  [18.2, -54.4],
+  [12.8, -62.8],
+  [18.2, -66.6],
 ];
 // Once round, with the house and the elephants cut out. The cut itself is a line and has no width
 export const EDGE = [
@@ -57,7 +56,7 @@ export const EDGE = [
   [13.45, -8.2],
   [13.45, 16.95],
 ];
-export const SEATS = TABLES.slice(0, 4).flatMap(([x, z], i) => [
+export const SEATS = TABLES.flatMap(([x, z], i) => [
   spot('table-' + i + 'w', 'table', x - 0.78, z, PI / 2, { h: 0.45 }),
   spot('table-' + i + 'e', 'table', x + 0.78, z, -PI / 2, { h: 0.45 }),
 ]);
