@@ -45,9 +45,11 @@ for (const [id, paint] of Object.entries(BOSS_PAINT)) {
   assert.equal(new Set(shades(paint).slice(0, 3)).size, 3);
 }
 if (!only) {
-  const { BOSS_HEADS, BOSS_SEAT, BOSSES } = await import('../game/js/rip/model/boss-heads.js'),
-    { BOSS_BODIES } = await import('../game/js/rip/model/boss-bodies.js'),
-    { BOSS_DANCE, BOSS_OWN } = await import('../game/js/rip/model/boss-dances.js'),
+  // from where the game takes them, so that whoever has been drawn again is weighed as he looks now
+  const { BOSSES } = await import('../game/js/rip/model/boss-heads.js'),
+    { HEADS, SEAT } = await import('../game/js/rip/model/heads.js'),
+    { BODIES } = await import('../game/js/rip/model/bodies.js'),
+    { DANCE, OWN } = await import('../game/js/rip/model/dances.js'),
     { N, EYES } = await import('../game/js/rip/model/poses.js');
   const weigh = (id, draw, crease = 50) => {
     const s = new Soup();
@@ -60,16 +62,16 @@ if (!only) {
   };
   assert.equal(BOSSES.length, 12);
   for (const id of BOSSES) {
-    const H = BOSS_HEADS[id],
-      B = BOSS_BODIES[id];
-    assert.ok(H && B && BOSS_SEAT[id] && BOSS_COATS[id] && BOSS_DANCE[id] && BOSS_OWN[id], `${id} is missing`);
+    const H = HEADS[id],
+      B = BODIES[id];
+    assert.ok(H && B && SEAT[id] && BOSS_COATS[id] && DANCE[id] && OWN[id], `${id} is missing`);
     // nobody looks mean: no lid ever goes down towards the nose
     assert.ok(H.rest[1] <= 0, `${id} frowns`);
     let still = null;
     for (let b = 0; b < 8; b += 0.05) {
       const p = new Float32Array(N),
         o = { yaw: 0, flip: 0, roll: 0, up: 0, aside: 0, squash: 0, face: 'happy' };
-      BOSS_DANCE[id](b, p, o);
+      DANCE[id](b, p, o);
       assert.ok(p.every(Number.isFinite) && EYES[o.face], `${id} trips at ${b}`);
       for (const k of ['yaw', 'flip', 'roll', 'up', 'aside', 'squash']) {
         assert.ok(Number.isFinite(o[k]), `${id} trips at ${b}: ${k}`);
@@ -82,7 +84,7 @@ if (!only) {
       still = o;
     }
     const head = weigh(id, (s) => H.draw(s, 0.16)),
-      k = BOSS_SEAT[id][0];
+      k = SEAT[id][0];
     let [w, hi] = [0, 0];
     for (let i = 0; i < head.position.length; i += 3) (w = Math.max(w, Math.abs(head.position[i]))), (hi = Math.max(hi, head.position[i + 1])); // prettier-ignore
     let figure = weigh(id, (s) => H.draw(s, 0.095, true)).count;
