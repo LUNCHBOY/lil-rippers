@@ -45,17 +45,19 @@ test('kept in the save', () => {
   const id = idOf({ name: 'Pip' });
   assert.deepEqual(tidy({ made: [id, id, 'nonsense', 3] }).made, [id]);
 });
-test('people from before the clothes were read are who they were', () => {
-  for (let i = 0; i < 50; i++) {
-    const o = clean({ ...roll(), name: 'Pip', cloth: 'plain', under: 'plain', topC: '#000000' }),
-      id = idOf(o),
-      dot = id.indexOf('.'),
-      old = id.slice(0, dot - 6) + id.slice(dot);
-    assert.ok(isMade(old));
-    assert.deepEqual(recipeOf(old), o);
-    assert.equal(entryOf(old).id, old);
-    assert.deepEqual(tidy({ made: [old] }).made, [old]);
-  }
+test('people from before are who they were', () => {
+  // how much the ids had less: before the clothes were read, and before each piece was found by itself
+  for (const less of [10, 4])
+    for (let i = 0; i < 40; i++) {
+      const o = clean({ ...roll(), name: 'Pip', extraCol: '#000000', ...(less > 4 && { cloth: 'plain', under: 'plain', topC: '#000000' }) }),
+        id = idOf(o),
+        dot = id.indexOf('.'),
+        old = id.slice(0, dot - less) + id.slice(dot);
+      assert.ok(isMade(old));
+      assert.deepEqual(recipeOf(old), o);
+      assert.equal(entryOf(old).id, old);
+      assert.deepEqual(tidy({ made: [old] }).made, [old]);
+    }
 });
 test('a photo of nothing we know still ends in clothes we have', () => {
   const n = Array.from({ length: 512 }, (_, i) => Math.sin(i * 7.7)),

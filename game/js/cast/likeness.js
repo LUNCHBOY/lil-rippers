@@ -462,7 +462,9 @@ export function measure(seen) {
   // legs and shoes, when the picture goes that far. They may be in a wider picture than the face
   const L = seen.low || seen,
     lp = L.pose,
-    there = (...l) => l.every((k) => lp?.[k]?.[2] > 0.6 && lp[k][1] < 0.985),
+    // knees may be just outside: most of the thigh is still in the picture
+    knee = (k) => k === 25 || k === 26,
+    there = (...l) => l.every((k) => lp?.[k]?.[2] > (knee(k) ? 0.35 : 0.6) && lp[k][1] < (knee(k) ? 1.06 : 0.985)),
     spot = (x, y) => {
       const i = Math.round(y) * L.w + Math.round(x);
       return x >= 0 && y >= 0 && x < L.w && y < L.h ? i : -1;
@@ -480,6 +482,15 @@ export function measure(seen) {
             if (i < 0) continue;
             if (L.mask[i] === CLOTH) leg[q][1]++, cloth.leg.push(paint(i));
             else if (L.mask[i] === BODY) leg[q][0]++;
+          }
+  // shorts so short that there is none of them on the thigh: their colour is just below the hips
+  if (!cloth.leg.length && leg.thigh[0] > 12)
+    for (const [a, b] of [[23, 25], [24, 26]]) // prettier-ignore
+      if (there(a, b))
+        for (let k = 0.06; k < 0.3; k += 0.02)
+          for (let d = -2; d <= 2; d++) {
+            const i = spot(mix(lp[a][0], lp[b][0], k) * L.w + d * wide1 * 0.05, mix(lp[a][1], lp[b][1], k) * L.h);
+            if (i >= 0 && L.mask[i] === CLOTH) cloth.leg.push(paint(i));
           }
   for (const [a, b] of [[29, 31], [30, 32]]) // prettier-ignore
     if (there(a, b, a - 2))
@@ -550,6 +561,8 @@ const lin = (pairs, v) => {
   blend = (a, b, k) => hex(num(a).map((v, i) => mix(v, num(b)[i], k)));
 /** skin by how bright it is beside something white in the same light. The two ends are the lightest and the deepest we have */
 const TONES = [[1.12, '#fbceb2'], [0.96, '#f9c6a6'], [0.92, '#f3bb96'], [0.88, '#d3a37f'], [0.79, '#bd8a66'], [0.67, '#98664a'], [0.54, '#74472f'], [0.42, '#553024']]; // prettier-ignore
+/** how close a second guess has to be, to be worth a question */
+const DOUBT = 1.5;
 export function likeness(seen) {
   const m = measure(seen),
     o = {},
@@ -664,66 +677,84 @@ export function likeness(seen) {
   o.shoulders = m.broad ? clamp((m.broad - 2.5) * 0.9, -0.2, 0.9) : 0.2;
   // ---- what they wear: their colours, on our street
   // cloth may be any colour, so the light is only partly taken out of it: a yellow shirt is not a white one in warm light
-  const WHITE = 0.35;
-  const all = colours([...m.cloth.side, ...m.cloth.mid], 4).filter((c) => c[3] > 0.08),
-    mids = colours(m.cloth.mid, 3),
+  const WHITE = 0.35,
+    paint = (c, sat = 1.25) => day(c, WHITE, sat),
     rich = (c) => Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)),
-    // half of it in the sun: the other half has the colour
-    sun = all[0] && all.find((c) => c[3] > 0.2 && rich(c) > rich(all[0]) + 25 && lum(all[0]) > 150 && lum(all[0]) - lum(c) > 0 && lum(all[0]) - lum(c) < 85),
-    a = all[0] ? day(sun || all[0], WHITE, 1.25) : null,
+    apartOf = (c, a, b) => hyp(...[0, 1, 2].map((i) => c[a][i] - c[b][i])),
+    /** the colours of a cloth, the most of it first. Half of it in the sun: the other half has the colour */
+    list = (px, n = 4) => {
+      const l = colours(px, n).filter((c) => c[3] > 0.08),
+        sun = l[0] && lum(l[0]) > 150 && l.find((c) => c[3] > 0.2 && rich(c) > rich(l[0]) + 25 && lum(l[0]) - lum(c) > 0 && lum(l[0]) - lum(c) < 85);
+      return sun ? [sun, ...l.filter((c) => c !== sun)] : l;
+    },
+    all = list([...m.cloth.side, ...m.cloth.mid]),
+    mids = list(m.cloth.mid, 3),
+    a = all[0] ? paint(all[0]) : null,
     seed = Math.round(num(o.skin)[1] + num(o.hairCol)[0] + (a ? num(a)[2] : 7) + m.face.long * 50),
     one = (l, k = 0) => l[(seed + k) % l.length];
   o.topA = a || one(CLOTHES)[1];
-  // a busy shirt in the middle and a calm cloth outside of it: a jacket over it, whatever the colours
+  // a busy shirt in the middle and a calm cloth outside of it is a jacket over it, whatever the colours
   const calmEdge = m.cloth.busyMid > 0.25 && m.cloth.busyEdge >= 0 && m.cloth.busyEdge < 0.4 * m.cloth.busyMid,
-    jacket = calmEdge || (mids[0] && a && far(day(mids[0], WHITE, 1.25), a) > 110);
+    jacket = calmEdge || (mids[0] && a && far(paint(mids[0]), a) > 110);
   // the piece itself. Whatever is not in the picture is one of ours, always the same for the same photo
   const C = Object.assign(m.cloth, { open: !!jacket, calmEdge, kid }),
-    seenAs = judge(seen.worn, C, kid),
-    g2 = ours(seenAs, C, kid);
-  o.top = g2.top || one(['tee', 'hoodie', 'sweat', 'short', 'pullover', 'wind', 'stadium']);
-  (o.cloth = g2.cloth), (o.under = g2.under), (o.print = g2.print);
+    seenAs = judge(seen.worn, C, kid);
   const apart = (from, d) => {
     const l = CLOTHES.filter(([, c]) => from.every((f) => far(c, f) > d));
     return one(l.length ? l : CLOTHES, 3)[1];
   };
-  o.topB = jacket ? day(mids[0], WHITE, 1.25) : all[1] && far(day(all[1], WHITE, 1.25), o.topA) > 90 ? day(all[1], WHITE, 1.25) : apart([o.topA], 170);
-  o.topC = NONE;
-  if (calmEdge && m.cloth.edge.length) o.topA = day(colours(m.cloth.edge, 3)[0], WHITE, 1.25);
-  if (g2.top) {
-    const under = o.under !== 'plain',
-      patterned = under || o.cloth !== 'plain',
-      open = OPEN.includes(o.top) || o.top === 'openknit';
+  /** the top, when it is this: the piece, its pattern, its colours */
+  const top = (j) => {
+    const g = ours(j, C, kid),
+      t = { top: g.top || one(['tee', 'hoodie', 'sweat', 'short', 'pullover', 'wind', 'stadium']), cloth: g.cloth, under: g.under, print: g.print, topA: o.topA, topC: NONE };
+    t.topB = jacket && mids[0] ? paint(mids[0]) : all[1] && far(paint(all[1]), t.topA) > 90 ? paint(all[1]) : apart([t.topA], 170);
+    if (calmEdge && m.cloth.edge.length) t.topA = paint(colours(m.cloth.edge, 3)[0]);
+    if (!g.top) return t;
+    const under = t.under !== 'plain',
+      open = OPEN.includes(t.top) || t.top === 'openknit';
     // one cloth is one colour, also at its collar and its hem. Under something open there is always another
-    if (!open && !['tee', 'dye'].includes(o.top)) o.topB = o.topA;
-    if (open && !jacket) o.topB = far(o.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38';
-    if (patterned) {
+    if (!open && !['tee', 'dye'].includes(t.top)) t.topB = t.topA;
+    if (open && !jacket) t.topB = far(t.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38';
+    if (under || t.cloth !== 'plain') {
       // its two colours: the largest, and what is furthest from it
-      const l = (under ? mids : jacket ? colours(m.cloth.side, 4) : all).filter((c) => c[3] > 0.06),
-        [p, q] = l.length > 1 ? [l[0], l.slice(1).reduce((b, c) => (hyp(...[0, 1, 2].map((i) => c[i] - l[0][i])) > hyp(...[0, 1, 2].map((i) => b[i] - l[0][i])) ? c : b))] : [l[0], null], // prettier-ignore
-        kind = under ? o.under : o.cloth;
+      const l = (under ? mids : jacket ? list(m.cloth.side) : all).filter((c) => c[3] > 0.06),
+        [p, q] = l.length > 1 ? [l[0], l.slice(1).reduce((b, c) => (apartOf([l[0], c], 0, 1) > apartOf([l[0], b], 0, 1) ? c : b))] : [l[0], null],
+        kind = under ? t.under : t.cloth;
       if (p) {
-        let ground = day(p, WHITE, 1.25),
-          ink = q ? day(q, WHITE, 1.35) : NONE;
+        let ground = paint(p),
+          ink = q ? paint(q, 1.35) : NONE;
         // checks are drawn on the lighter one
         if (q && (kind === 'check' || kind === 'plaid') && lum(num(ink)) > lum(num(ground))) [ground, ink] = [ink, ground];
         if (q && far(ground, ink) < 60) ink = NONE;
-        o[under ? 'topB' : 'topA'] = ground;
-        o.topC = ink;
-        if (!under && !open) o.topB = ground;
+        t[under ? 'topB' : 'topA'] = ground;
+        t.topC = ink;
+        if (!under && !open) t.topB = ground;
         // these have their stripes sewn in
-        if (kind === 'bands' && (o.top === 'jumper' || o.top === 'rugby')) (o.cloth = 'plain'), (o.topB = ink !== NONE ? ink : lum(num(ground)) > 150 ? '#2b2f6b' : '#fff1d6');
+        if (kind === 'bands' && (t.top === 'jumper' || t.top === 'rugby')) (t.cloth = 'plain'), (t.topB = ink !== NONE ? ink : lum(num(ground)) > 150 ? '#2b2f6b' : '#fff1d6'), (t.topC = NONE);
       }
     }
-  }
-  const legs = colours(m.cloth.leg, 2);
-  o.bottom = g2.bottom || one(['cargo', 'jeans', 'pleated', 'stack', 'taper', 'track', 'barrel'], 2);
-  o.botA = legs[0] ? day(legs[0], WHITE, 1.2) : apart([o.topA], 150);
-  o.botB = apart([o.botA], 120);
+    return t;
+  };
+  Object.assign(o, top(seenAs));
+  const g2 = ours(seenAs, C, kid),
+    legs = colours(m.cloth.leg, 2);
+  o.bottom = g2.bottom || one(['jeans', 'slim', 'plain', 'barrel', 'pleated'], 2);
+  // legs that are not in the picture: something quiet that goes with the top, nobody should wonder about them
+  o.botA = legs[0] ? paint(legs[0], 1.2) : quiet(o.topA, o.bottom, seed);
+  if (seenAs.top === 'dress') (o.botA = o.topA), (o.botB = o.topB);
+  else o.botB = blend(o.botA, lum(num(o.botA)) > 90 ? '#1e1b45' : '#fff1d6', 0.18);
   o.shoes = g2.shoes || one(['fat', 'runner', 'boot', 'moc'], 1);
   const shoe = colours(m.cloth.shoe, 2)[0];
-  o.shoeA = g2.shoes && shoe ? day(shoe, WHITE, 1.2) : lum(num(o.botA)) > 150 ? '#2f2b38' : '#fff4e4';
+  o.shoeA = g2.shoes && shoe ? paint(shoe, 1.2) : lum(num(o.botA)) > 150 ? '#2f2b38' : '#fff4e4';
   o.shoeB = apart([o.shoeA, o.botA], 120);
+  // when it was close: what else it may be. Different pieces only
+  const guesses = [],
+    [sure1] = seenAs.tops;
+  for (const [word, fits] of seenAs.tops) {
+    if (guesses.length > 2 || fits < sure1[1] - DOUBT) break;
+    const t = top({ ...seenAs, top: word });
+    if (!guesses.some((g) => g.top === t.top)) guesses.push(t);
+  }
   if (o.hat !== 'none' && g2.hat) o.hat = g2.hat;
   if (o.glasses !== 'none' && g2.glasses) o.glasses = g2.glasses;
   if (o.hat !== 'none') {
@@ -731,7 +762,12 @@ export function likeness(seen) {
     o.hatCol = c ? day(c, 0.5, 1.15) : apart([o.topA, o.hairCol], 120);
   }
   o.tipCol = o.lipCol = NONE;
-  return { recipe: clean(o), sure, measured: m };
+  return { recipe: clean(o), sure, guesses: guesses.length > 1 ? guesses : [] };
+}
+/** trousers nobody has seen, for a top: dark blue, grey, sand. jeans are blue */
+function quiet(top, bottom, seed) {
+  const l = (/jeans|slim|barrel/.test(bottom) ? ['#34466f', '#5b79a8', '#2b2f42'] : ['#2b2f42', '#8b8577', '#c9b592', '#565b6b']).filter((c) => far(c, top) > 75);
+  return l[seed % l.length] || '#2b2f42';
 }
 /** 0: small child, 1: grown up. By where the eyes sit and how wide the shoulders are; when in doubt grown up */
 function grown(m) {

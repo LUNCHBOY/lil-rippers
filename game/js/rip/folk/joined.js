@@ -8,7 +8,7 @@
 import { THREE } from '../../render.js';
 import { paint } from '../../paint.js';
 import { BONES, INDEX } from '../../anim/skeleton.js';
-const PARTS = ['skin', 'cloth', 'hair', 'face'],
+const PARTS = ['skin', 'cloth', 'hair', 'beard', 'face'],
   mats = new Map(),
   ball = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.7);
 let ghost = null;
@@ -43,7 +43,7 @@ export function ready(body) {
   const p = partsOf(body);
   return !!p.skin?.visible && !!p.face?.visible && p.skin.geometry.attributes.position?.count > 0;
 }
-/** everything as one geometry. The face comes last, so it can be left out */
+/** everything as one geometry. Beard and face come last, so they can be left out: they move together for longer than the rest */
 function join(body, parts) {
   const list = [],
     rest = body.rest || BONES.map((b) => b.at);
@@ -51,7 +51,9 @@ function join(body, parts) {
   // what is sewn onto a bone goes where that bone is at rest
   for (const b of body.bones.list)
     for (const m of b.children) if (m.isMesh) list.push({ k: 'worn', g: m.geometry, bone: INDEX[b.name], at: rest[INDEX[b.name]] }); // prettier-ignore
-  list.push({ k: 'face', g: parts.face.geometry, down: parts.face.bindMatrix.elements[13] });
+  const down = parts.face.bindMatrix.elements[13];
+  if (parts.beard?.visible) list.push({ k: 'beard', g: parts.beard.geometry, down });
+  list.push({ k: 'face', g: parts.face.geometry, down });
   let n = 0,
     t = 0;
   for (const { g } of list) (n += g.attributes.position.count), (t += g.index ? g.index.count : g.attributes.position.count); // prettier-ignore
@@ -66,11 +68,13 @@ function join(body, parts) {
   let v = 0,
     f = 0,
     noFace = 0,
+    bare = 0, // where the beard begins, if there is one
     skin = 0,
     face = 0;
   for (const { k, g, bone, at, down } of list) {
     const { position: p, normal: o, color: c, ao, skinIndex: j, skinWeight: w, uv } = g.attributes,
       m = p.count;
+    if (k === 'beard') bare = f;
     if (k === 'face') (noFace = f), (face = v);
     for (let i = 0; i < m; i++) {
       let x = p.getX(i),
@@ -85,7 +89,7 @@ function join(body, parts) {
         x += o.getX(i) * up;
         y += o.getY(i) * up + down;
         z += o.getZ(i) * up;
-      }
+      } else if (k === 'beard') y += down;
       const q = v + i;
       P[q * 3] = x;
       P[q * 3 + 1] = y;
@@ -129,7 +133,7 @@ function join(body, parts) {
   if (U) set('uv', U, 2);
   g.setIndex(new THREE.BufferAttribute(F, 1));
   g.boundingSphere = ball;
-  return { g, noFace, all: f, skin, face };
+  return { g, bare: bare || noFace, noFace, all: f, skin, face };
 }
 /** the same skin with fewer corners: all that lie in one little cube become one of them. Nothing new is stored but the list of triangles, and
  *  the bones move it as before. size: of the cube, in metres */
@@ -184,8 +188,8 @@ export class Joined {
     this.worn = [];
     for (const b of body.bones.list) for (const m of b.children) if (m.isMesh) this.worn.push(m);
     const whole = join(body, this.parts),
-      { g, noFace, all } = whole;
-    this.n = [noFace, all];
+      { g, bare, noFace, all } = whole;
+    this.n = { body: bare, shadow: noFace, all };
     this.fine = g.index;
     this.rough = { small: coarse(whole, 0.026), tiny: coarse(whole, 0.058) };
     this.paint = material(body.look.light ? 1 : 0, this.parts.cloth.material.map);
@@ -227,8 +231,8 @@ export class Joined {
     m.userData.veil = !far; // a shadow does not turn see-through with them
     m.material = far ? this.paint : ghost;
     if (m.geometry.index !== (rough || this.fine)) m.geometry.setIndex(rough || this.fine);
-    m.geometry.setDrawRange(0, rough ? Infinity : this.n[how === 'all' ? 1 : 0]);
-    for (const k of this.has) parts[k].visible = k === 'face' ? how !== 'all' && !rough : !far;
+    m.geometry.setDrawRange(0, rough ? Infinity : (this.n[how] ?? this.n.shadow));
+    for (const k of this.has) parts[k].visible = k === 'face' || k === 'beard' ? how !== 'all' && !rough : !far;
     for (const w of this.worn) w.visible = !far;
   }
   dispose() {
