@@ -292,6 +292,7 @@ async function battle(app, room, d) {
   if (on) on.over = (say, what) => ['bot', 'hostgone', 'youhost', 'newhost'].includes(what) && note(say);
 }
 // ---------- the page ----------
+let leads = ''; // where Back goes from the first page: 'title', otherwise to walking about. Out here because every visit makes the page anew
 export default (app) => {
   let P,
     B = null, // the board of a cup
@@ -325,7 +326,6 @@ export default (app) => {
   let busy = '',
     came = false, // straight here by a friend's link, without typing anything
     why = '',
-    leads = '', // where Back goes: 'title', otherwise to walking about
     typed = '',
     letters = location.protocol === 'https:' ? 5 : 4; // in a code of this server: more where strangers can reach it. It says so itself in a moment
   function door() {
