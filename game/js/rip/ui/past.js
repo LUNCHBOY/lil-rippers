@@ -1,7 +1,7 @@
 // Played before? The old address is gone, and the old saves with it. Here a player fills in what they had: who they were, their Lil Rippers, parts,
 // looks and places. progress/remember.js makes a save out of it. What they have now is filled in already, so nothing is lost.
 //
-//   openPast(P)      a sheet on top of the page P (title or Settings)
+//   openPast(P)      a sheet on top of the page P (Settings)
 // What was filled in is kept until the tab is closed, so a phone that loads the page again does not start over.
 import { el, btn, pic } from './parts.js';
 import { tabs } from '../../ui/nav.js';
@@ -119,7 +119,7 @@ export function openPast(P) {
         listMine();
         edit(r);
       }, 'button'), 'core', id)); // prettier-ignore
-    const node = el('div.sheet.sets.past.wide', {}, el('div.side', {}, el('h2', {}, 'Which one?'), el('div.tabs'), btn('Back', () => P.back(), '.hot')), el('div.page', {}, group('', kids))); // prettier-ignore
+    const node = el('div.sheet.sets.past.wide', {}, el('div.side', {}, el('h2', {}, 'Which one?'), el('div.tabs')), el('div.page', {}, group('', kids))); // prettier-ignore
     P.open(node, { focus: kids[0] });
     draw(node);
   };
@@ -286,7 +286,7 @@ export function openPast(P) {
         say,
         el('div.go', {}, yes, btn('Not yet', () => P.back())),
       ),
-      { focus: yes },
+      { focus: yes, word: '' },
     );
   };
   listMine();
@@ -296,9 +296,9 @@ export function openPast(P) {
     el(
       'div.side',
       {},
-      el('h2', {}, 'Played before?'),
+      el('h2', {}, 'Old progress'),
       tabList([['you', 'You'], ['rippers', 'Lil Rippers'], ['parts', 'Parts'], ['looks', 'Looks'], ['places', 'Places']]), // prettier-ignore
-      el('div.go', {}, btn('Done', done, '.hot'), btn('Back', () => P.back())),
+      el('div.go', {}, btn('Done', done, '.hot')),
     ),
     el('div.page', {}, you, mine, parts, looks, places),
   );

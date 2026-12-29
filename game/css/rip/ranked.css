@@ -1,7 +1,7 @@
 /* ranked (js/rip/net/ranked.js): the page lies on the same box as online play (net.css), 80 x 45 em that always fit the window */
 .at-ranked .nsheet{left:27.5em}
 .at-ranked .nyou{left:-7.5em}.at-ranked .nyou .ntop{left:18.5em;bottom:6.5em;width:14em}
-.at-ranked .rname{left:1.2em;bottom:1.1em;z-index:1}
+.at-ranked .rname{left:1.2em;bottom:5.6em;z-index:1}
 .rdoor{left:31em;top:1.5em;width:47.4em;height:42em;display:flex;flex-direction:column;gap:1.15em}
 .at-ranked .nhead{gap:1.4em}.at-ranked .nhead h2{font-size:3.4em}
 .rtime{margin:0 0 0 auto;text-align:right;font:700 1.35em/1.25 var(--text)}.rtime small{display:block;font-size:.9em}.rtime b{font:400 1.15em/1.2 var(--show)}
@@ -38,7 +38,7 @@
 .rside{display:flex;flex-direction:column;align-items:flex-start;gap:1.05em;padding-top:.3em}
 .rpower{display:flex;align-items:center;gap:.8em;font:700 1.3em/1.2 var(--text)}.rpower .might{font-size:1.35em}
 .rrec{margin:0;font:400 1.35em/1.2 var(--show)}
-.nroom .rside button.big{font-size:2em}
+.nroom .rside button.big{max-width:6.6em;font-size:1.75em}
 .nroom .rside button:not(.big){font-size:1.4em;min-height:2.6em}
 .rsay{margin:0;font:700 1.3em/1.35 var(--text)}.rsay.good{color:var(--good)}
 .rlook{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.1em .5em;font:400 1.45em/1.25 var(--show)}.rlook b{font-weight:400}.rclock,.rcount{font-variant-numeric:tabular-nums}
@@ -77,4 +77,4 @@ button.rsign::before,button.rsign::after{display:none}button.rsign:is(:hover,:fo
 @keyframes rcall{from{transform:translate(-50%,-6rem)}}
 .rsign.call p{white-space:nowrap}.rsign.call p:not(.legend){margin:0;font:700 1.1rem/1.25 var(--text)}.rsign.call p b{display:block;font:400 1.5rem/1.1 var(--show);color:var(--hot2)}
 .rsign.call button{white-space:nowrap}.rsign.call button.hot{font-size:1.35rem}.rsign.call i{font-style:normal;opacity:.8}
-.rsign .legend{display:flex;flex-wrap:nowrap;gap:.3rem 1rem;margin:0;font-weight:700;font-size:var(--t0)}:is(.mouse,.touch) .rsign .legend{display:none}
+.rsign kbd{--kb:var(--ink);--kf:var(--cream)}.rsign .legend{display:flex;flex-wrap:nowrap;gap:.3rem 1rem;margin:0;font-weight:700;font-size:var(--t0)}:is(.mouse,.touch) .rsign .legend{display:none}

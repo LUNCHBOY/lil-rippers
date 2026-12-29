@@ -3,7 +3,7 @@
 //
 //   stand(app, P, { city, done() })       P: the shell
 import { el } from '../../ui/el.js';
-import { btn, purse } from '../ui/parts.js';
+import { purse } from '../ui/parts.js';
 import { PARTS, part, partThumb, play, save, strengthOf } from '../ui/deps.js';
 import { badge, might } from '../ui/strength.js';
 import { isLook, itemPic } from '../ui/looks.js';
@@ -29,8 +29,7 @@ export function stand(app, P, { city, done, things }) {
     say = el('p.tline'),
     shelf = el('div.tshelf' + (things.length > 3 ? '.many' : '')),
     awn = el('div.tawn', { style: { '--c': q.colour } }, ...[...Array(9)].map(() => el('i'))),
-    back = btn('Back', () => P.back(), '.txt.tback'),
-    node = el('section.pg.tstand', { 'aria-label': `The stand in ${q.name}` }, awn, money, shelf, el('i.tcounter'), say, back); // prettier-ignore
+    node = el('section.pg.tstand', { 'aria-label': `The stand in ${q.name}` }, awn, money, shelf, el('i.tcounter'), say); // prettier-ignore
   const cards = things.map((p) => {
     const b = el('button.bare.tware', { type: 'button', onfocus: () => pick(p), onpointerenter: () => pick(p), onclick: () => buy(p) }, isLook(p.slot) ? itemPic(app.R, p.slot, p.id, { px: 320 }) : partThumb(app.R, p.slot, p.id, 320, { dark: shut(p) }), el('b.nm', {}, p.name), el('span.price')); // prettier-ignore
     shelf.append(b);
@@ -75,7 +74,7 @@ export function stand(app, P, { city, done, things }) {
     draw();
   }
   draw();
-  P.open(node, { back: () => (P.close(), done()), focus: cards[0]?.[1] || back });
+  P.open(node, { back: () => (P.close(), done()), focus: cards[0]?.[1] });
   if (cards[0]) pick(cards[0][0]);
   return { goods: things };
 }

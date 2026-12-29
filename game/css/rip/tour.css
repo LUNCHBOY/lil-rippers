@@ -80,9 +80,7 @@
 .unfold .ttop{animation:tshade .2s 1s backwards}
 
 /* under the map */
-.tfoot{position:absolute;left:var(--gx);right:var(--gx);bottom:.7rem;height:4rem;display:flex;align-items:center;gap:1.6rem;color:var(--cream);pointer-events:none}.tfoot>*{pointer-events:auto}
-.tfoot .legend{margin-left:auto;color:var(--cream)}.tfoot .tback{color:var(--cream)}.tfoot .tback:is(:hover,:focus-visible,:focus){color:var(--ink)}
-.touch .tfoot .legend{display:none}.touch .tfoot .tback{margin-left:auto}
+.tfoot{position:absolute;left:var(--gx);right:var(--gx);bottom:.7rem;height:4rem;display:flex;align-items:center;justify-content:flex-end;gap:1.6rem;color:var(--cream);pointer-events:none}.tfoot>*{pointer-events:auto}
 .tbook.bare{display:flex;align-items:flex-end;gap:.7rem;min-height:0;padding:0;font-size:1rem;color:var(--cream);--s:none;transition:transform .2s var(--in);transform-origin:20% 100%}
 .tbook::before,.tbook::after{display:none}.tbook svg{width:5.2rem;height:6.5rem;margin-top:-3rem;transform:rotate(-7deg)}
 .tbook .nm{font-size:1.35rem;padding:.3rem .7rem .4rem .5rem;margin-bottom:.4rem;background:var(--ink);clip-path:polygon(1.5% 8%,98% 0,100% 90%,0 100%)}
@@ -90,13 +88,13 @@
 .ttickets{display:flex;align-items:center;gap:.4rem;font-size:1.5rem}.ttickets .tkt{width:3.8rem;transform:rotate(-5deg)}
 .tsay,.tstrip{display:none}
 /* a phone lying down: the map goes under the foot, so nothing there may be bare letters */
-@media (max-height:520px) and (min-aspect-ratio:1/1){.tfoot .legend,.tbook .nm{display:none}.tfoot .tback{margin-left:auto;padding:.45rem 1.1rem;background:var(--ink);text-decoration:none;clip-path:polygon(1.5% 8%,98% 0,100% 90%,0 100%)}.tfoot .tback:is(:hover,:focus-visible,:focus){background:var(--butter)}.tbook svg{width:3.6rem;height:4.5rem;margin:0}}
+@media (max-height:520px) and (min-aspect-ratio:1/1){.tbook .nm{display:none}.tbook svg{width:3.6rem;height:4.5rem;margin:0}}
 .away .tfoot{opacity:0;transition:opacity .2s;pointer-events:none}
 
 /* upright: the map above, what it is about below */
 .up .tview{inset:0 0 17.5rem;overflow:clip}
 .up .tfoot{height:16.5rem;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr auto auto;gap:.5rem 1rem;align-items:center}
-.up .legend{display:none}
+.up .tbook{grid-column:3}
 .up .tsay{grid-column:1/4;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 1rem}
 .up .tsay .nm{font-size:2rem;line-height:1}.up .tsay p{grid-row:2;margin:.2rem 0 0;font-size:1.05rem;color:#d9ccf5}.up .tsay button{grid-row:1/3;grid-column:2;margin-right:1.5rem}
 .up .tstrip{grid-column:1/4;display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem;margin-bottom:.7rem}
@@ -156,10 +154,6 @@
 
 /* the passport: 1em is a unit, the open book is 84 x 46 */
 .pg.tpass{overflow:clip;display:grid;place-items:center;font-size:min(calc(100vw/95),calc(100vh/51));color:var(--ink);background:rgba(38,26,96,.72);animation:tshade .16s}
-/* Keep Back legible even where the book fills the screen. */
-.tpass .tback{position:absolute;color:var(--cream);z-index:4;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));min-width:64px;min-height:44px;padding:0 12px;background:var(--ink);border-radius:24px;box-shadow:inset 0 0 0 2px var(--cream);font-size:max(16px,1rem);text-align:center;text-decoration:none;touch-action:manipulation}
-.tpass .tback:is(:hover,:focus-visible,:focus){color:var(--ink);background:var(--butter)}
-.tpass .tback::before,.tpass .tback::after{display:none}
 @media(aspect-ratio > 1/1) and (max-height:600px){
 .pg.tpass{--rail:max(78px,calc(70px + env(safe-area-inset-left)));padding-left:var(--rail);font-size:min(calc((100vw - var(--rail))/94),calc(100dvh/51))}
 }
@@ -186,10 +180,10 @@
 :where(.tpass) .owner{position:relative;margin:2.4em 0 1.4em;height:22em}:where(.tpass) .face.big{width:21em;height:21em;background:linear-gradient(174deg,#8fe3cf 0 58%,#59bdbb 58.3%)}
 :where(.tpass) .owner .mine{position:absolute;left:18em;top:7em;width:16em;height:16em}:where(.tpass) .owner .mine canvas{display:block;width:100%;height:100%}
 .tpass .sign{display:block;font-size:2.6em;transform:rotate(-2deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:where(.tpass) .nine{display:grid;grid-template-columns:repeat(3,1fr);align-content:center;gap:1.5em .6em;padding:2em 2em}
+:where(.tpass) .nine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;gap:2.2em .3em;padding:2em 1em}
 :where(.tpass) .place.bare{position:relative;display:block;min-height:0;padding:0;font-size:1em;text-align:center;--s:none;transition:transform .2s var(--in)}:where(.tpass) .place::before,:where(.tpass) .place::after{display:none}
-:where(.tpass) .place .ink,:where(.tpass) .place .empty{width:10.8em;height:10.8em;margin:0 auto;transform:rotate(var(--r))}:where(.tpass) .place small{display:block;margin-top:.3em;font:400 1.55em/1 var(--show);color:#5b4a80;white-space:nowrap}
-:where(.tpass) .place .crest{position:absolute;right:.2em;top:6.6em;width:4.6em;height:4.6em;border-radius:50%;background:#fffaf0;transform:rotate(8deg)}:where(.tpass) .crest svg{display:block;width:100%;height:100%}
+:where(.tpass) .place .ink,:where(.tpass) .place .empty{width:9em;height:9em;margin:0 auto;transform:rotate(var(--r))}:where(.tpass) .place small{display:block;margin-top:.35em;font:400 1.22em/1.05 var(--show);color:#5b4a80}
+:where(.tpass) .place .crest{position:absolute;right:.1em;top:5.4em;width:4em;height:4em;border-radius:50%;background:#fffaf0;transform:rotate(8deg)}:where(.tpass) .crest svg{display:block;width:100%;height:100%}
 :where(.tpass) .place.bare:is(:hover,:focus,:focus-visible){--s:none;transform:scale(1.07)}:where(.tpass) .place:is(:hover,:focus) small{color:#d13048}
 /* a region, left: the place and who lives there */
 .tpage.city{padding:2.2em 3em 0}.tpage.city h2{font-size:3.4em}.tpage.city>p{margin:.35em 0 0;font-size:1.6em}
@@ -247,7 +241,7 @@
 .tnews .b canvas{display:block;width:17em;height:17em;margin:0 auto -1.8em}.tnews .nm.slab{display:block;padding:.4em 1.3em .5em .8em;font-size:2.4em;--s:var(--slab-ink);color:var(--cream);text-align:center}
 .tnews .t{display:flex;align-items:center;margin-left:auto}.tnews .t .tkt{width:10em;margin-right:-1.2em;z-index:1;transform:rotate(-7deg)}.tnews>button:nth-child(2){margin-left:auto}.tnews button.big{font-size:2.2em}.tnews.won{right:26%;padding:0 2em 0 5em;gap:2em}.tnews.won .b canvas{width:13em;height:13em;margin:0 auto -1.4em 3em}.tnews.won .nm.slab{width:max-content;font-size:1.8em}.tnews.won .nm.new{font-size:2.1em;margin-bottom:.15em}.tnews.won button{white-space:nowrap}
 .tall{position:absolute;z-index:7;left:0;right:0;top:.5em;text-align:center;font-size:7em;pointer-events:none;animation:tshade .1s,ttall .5s 2.8s ease-in forwards}@keyframes ttall{to{opacity:0;transform:translateY(-1em)}}
-.tpass:has(.event) .tback{display:none}
+
 
 /* the stand */
 .pg.tstand{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;background:linear-gradient(176deg,#5a2f62 0 60%,#4a2747 60.2%);font-size:min(calc(100vw/80),calc(100vh/45));color:var(--cream)}
@@ -259,7 +253,7 @@
 .tware .price{color:var(--ink);margin:.6em 0 1.2em;font:400 1.6em/1 var(--show)}.tware .purse{font-size:1em}
 .tware.on.bare{--s:none;color:var(--cream);transform:translateY(-1.2em) scale(1.05)}.tware.on .nm{background:var(--butter);color:var(--ink)}.tware.dear .price{opacity:.6}.tware.no{animation:tno .3s}.tware.got canvas{animation:tink .4s var(--in)}
 .tcounter{width:104%;height:16.5em;margin-top:-11em;background:linear-gradient(#f0a873 0 3.4em,#cf6f52 3.4em)}
-.tline{position:absolute;bottom:1.4em;margin:0;font:600 1.7em/1.2 var(--text);color:var(--ink)}.tstand .tback{position:absolute;left:var(--gx);bottom:.5rem;color:var(--ink)}
+.tline{position:absolute;bottom:1.4em;margin:0;font:600 1.7em/1.2 var(--text);color:var(--ink)}
 .tware .pic{display:block;width:15em;height:15em;margin-bottom:-.4em}.tware .pic>*{display:block;width:100%;height:100%;margin:0}
 .tshelf.many{display:grid;grid-template-columns:repeat(4,auto);gap:.4em 2.4em;justify-items:center;margin-top:1em}.many .tware :is(canvas,.pic){width:9em;height:9em}.many .tware .pic>*{width:100%;height:100%}.many .tware .nm{font-size:1.4em}.many .tware .price{font-size:1.3em;margin:.35em 0 .5em}
 .tshelf .none{font-size:2.6em;margin-bottom:.9em;color:var(--ink)}
