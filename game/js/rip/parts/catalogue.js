@@ -16,7 +16,7 @@
 // How a part feels (teeth, recoil, stealing, how a tip moves, the timing of a cord) is physics and lives in one place, KIND in sim/rules.js,
 // where it can be tuned while playing. The lines here must stay true to it.
 // The rest of it: new.js (five new places), riplords.js, looks.js.
-import { FINISHES, IDS, PATTERNS, STATS, STICKERS, TOPPERS, TRAILS, blank, bondLevel } from '../words.js';
+import { FINISHES, IDS, PATTERNS, RARITY, STATS, STICKERS, TOPPERS, TRAILS, blank, bondLevel } from '../words.js';
 import { CAST, SIGS, personOf } from '../../cast/index.js';
 import { entryOf } from '../../cast/made.js';
 import { NAME_MAX, cleanName } from '../../cast/names.js';
@@ -759,10 +759,12 @@ const FROM = {
     const { rarity, price } = TIERS[tierAt(step)];
     return { step, region, way, rarity, price, ...(step && { lock: 'way' }) };
   },
+  /** the weight and the tip a region has: the Lil Ripper of its Riplord comes with them, and with the Riplord's own crown */
+  best = (id) => Object.fromEntries(Object.values(TABLE.find((q) => q.id === id).parts).flat().filter(([slot]) => slot !== 'crown')),
   made = (slot, id, index, p) => {
     const from = place(slot, id, p);
     // Regions past the last listed step use the highest rarity.
-    if (from?.step) from.rarity ??= 'legendary';
+    if (from?.step) from.rarity ??= RARITY.at(-1);
     return Object.freeze({
       id,
       slot,
@@ -770,6 +772,7 @@ const FROM = {
       ...(slot === 'cord' ? { stats: st(0, 0, 0, 0) } : null),
       ...(p.ripper ? { names: [p.ripper] } : null),
       ...p,
+      ...(p.lord ? { brings: { ...best(p.place), ...p.brings } } : null),
       ...from,
       ...(p.paint ? { paint: { ...PLAIN, ...p.paint } } : null),
     });

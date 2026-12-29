@@ -69,6 +69,7 @@ export function hitStop(hp) {
  * can knock out here. Returns what it took, 1 = 100 points
  */
 export function wound(B, r, by, k, why) {
+  k -= soak(B, r, k);
   const hp = B.kits[r.seat].hp / 100;
   const contact = why === 'graze' || why === 'grab';
   k = min(k / hp, contact ? r.whole : r.whole - 0.01);
@@ -78,6 +79,16 @@ export function wound(B, r, by, k, why) {
   if (why === 'wall') B.stop(hitStop(k * hp * 100), 0, by);
   B.emit(r, 'hurt', { by, k, hp: k * hp * 100, why });
   return k * hp;
+}
+/** what the bubble round r takes of a loss, 1 = 100 points. With nothing left of it, it pops */
+export function soak(B, r, cost) {
+  if (!r.dome || !(cost > 0)) return 0;
+  const took = min(cost, r.domeK);
+  r.domeK -= took;
+  const pops = r.domeK < 0.001;
+  if (pops) B.end(r, 'dome');
+  B.emit(r, 'act', { id: pops ? 'pop' : 'soak', x: r.x, z: r.z, r: 0.3, nx: 0, nz: 1, hp: took * 100 });
+  return took;
 }
 /** a bubble takes it all, a shell nearly all. x, who ran into it, bounces off along n */
 function bounceOff(B, x, y, nx, nz, touching) {
@@ -176,8 +187,12 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
     ly = max(ly, H.glancing);
     if (share < H.even) lx = max(lx, H.glancing);
   }
+  // a bubble takes the damage. It is still thrown as far
+  const felt = max(ly, lx);
+  ly -= soak(B, y, ly);
+  lx -= soak(B, x, lx);
   if (ends) lx = min(lx, wx - 0.01);
-  if (wy - ly < H.crumbs) ly = max(ly, wy); // nobody goes on with nothing
+  if (ly && wy - ly < H.crumbs) ly = max(ly, wy); // nobody goes on with nothing
   if (lx && wx - lx < H.crumbs) lx = max(lx, wx);
   // both at once: the one with less left goes
   if (ly >= wy && lx >= wx) wy - ly <= wx - lx ? (lx = wx - 0.01) : (ly = wy - 0.01);
@@ -207,7 +222,7 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   // the stop, the chain, the heat
   const force = clamp(size === 1 ? 0.1 + 0.15 * s : size === 2 ? 0.1 + 0.2 * s : 0.75 + 0.25 * max(0, s - 3));
   // Use the larger individual loss after defense. Two small losses are still a light contact.
-  B.stop(hitStop(max(ly, lx) * 100), 0, x.seat);
+  B.stop(hitStop(max(ly, lx, felt) * 100), 0, x.seat);
   g.chain = g.chainT > 0 ? g.chain + 1 : 1;
   g.chainT = 75;
   g.quiet = 0;
@@ -285,15 +300,6 @@ export function touch(B) {
     return;
   }
   g.touching = 1;
-  for (const [x, y] of [[a, b], [b, a]]) {
-    // Bubble floats the opponent. Leave self-powered flight alone.
-    if (y.float && x.sh && B.kits[x.seat].shout === 'bubble') {
-      B.end(y, 'float');
-      y.ground = 1;
-      y.vy = 0;
-      y.y = B.land.y(y.x, y.z);
-    }
-  }
   for (const [x, y] of [[a, b], [b, a]]) // prettier-ignore
     if (x.grab && !y.guardT && !y.hold && !y.float) return B.grip(x, y);
   const px = (a.x + b.x) / 2,

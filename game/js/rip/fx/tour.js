@@ -42,11 +42,11 @@ export function first(id, { big, go, left, t }) {
   if (id === 'bee') m.a = P.butter;
 }
 /** a ring of light round somebody, with a glint: a bubble */
-function bubble(fx, size, c) {
+function bubble(fx, size, c, thick = 0.075) {
   const m = fx.air.put(K.DISC).col(P.white, c.pale);
   m.p.copy(A);
   m.look(size, 0, 1 + 0.05 * Math.sin(fx.t * 7));
-  m.k0 = 0.075;
+  m.k0 = thick;
   m.bias = 0.15;
   const g = fx.air.put(K.ARC).col(P.white);
   g.p.copy(A);
@@ -80,6 +80,8 @@ export function lasting(M, s, n, q) {
     c = fx.col[s],
     by = fx.col[1 - s];
   fx.pos(s, A);
+  // the bubble: the less is left of it, the thinner and the shakier it gets
+  if (q.dome > 0) bubble(fx, 0.31 + 0.02 * Math.sin(fx.t * (9 + 16 * (1 - clamp(q.domeK / 0.25)))) * (1 - clamp(q.domeK / 0.25)), c, 0.03 + 0.09 * clamp(q.domeK / 0.25));
   if (q.blub > 0) {
     const old = wild.skin(M.who(s));
     if (old && !M.intro[s]) face(M, old, 0.08, 0.3 * clamp(q.blub / 8), c);
@@ -158,6 +160,9 @@ export function flight(M, n, q, c) {
 /** [star, ring, how hard the camera feels it]. In metres. What happens again and again is only a small star */
 const ACT = {
   blub: [0.34, 0.5, 0.01],
+  soak: [0, 0.4, 0],
+  pop: [0.4, 0.62, 0.02],
+  warp: [0.24, 0.42, 0],
   secondlife: [0.4, 0.8, 0.03],
   peck: [0.13, 0, 0],
   sting: [0.12, 0, 0],
@@ -188,6 +193,11 @@ export function act(M, s, e, key) {
   if (ring) fx.hits.ring(x, z, ring, wet ? P.white : c.main, key, s, 0.32, 0.12);
   if (push) fx.kick(N.set(e.nx || 0, e.id === 'stomp' || wet ? -1 : 0, e.nz || 0), push, push * 8, push * 0.4);
   if (e.id === 'stomp' || wet || e.id === 'herd') fx.sound.land(fx.pan(A), 1);
+  // what the bubble took is told too, and that it is gone
+  if (e.id === 'soak' || e.id === 'pop') {
+    if (e.hp >= 1 || e.id === 'pop') fx.numbers.say(s, e.id === 'pop' ? 'Pop!' : `Blocked ${Math.round(e.hp)}`, key, 0.045);
+    if (e.id === 'pop') fx.sound.take(0.9, fx.pan(A))?.sample('puffer', 1, 1.5);
+  } else if (e.id === 'warp') fx.sound.take(0.7, fx.pan(A))?.sample('whoosh', 0.7, 1.5);
   if (e.id === 'stomp') {
     const m = fx.floor.spawn(K.SHAPE, 0.34, key, s).col(P.ink, P.ink, P.ink);
     m.cell = 'raptor';
