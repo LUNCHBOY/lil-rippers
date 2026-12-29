@@ -1,4 +1,4 @@
-// What a creature has on its head: 28 small things, each at most 400 triangles. They become part of the head's own shape (build.js), so they
+// What a creature has on its head: 32 small things, each at most 400 triangles. They become part of the head's own shape (build.js), so they
 // cost no draw and take part in no collision. No three here, tests weigh them in node.
 //
 //   TOPS[id] = { paint: [four colours of its own], draw(s) }    a head is about 2 wide in these units. y 0 is where it rests
@@ -411,8 +411,32 @@ export const TOPS = {
     },
   },
 };
+// ---- from a ranked season
+Object.assign(TOPS, {
+  goldcup: {
+    paint: ['#ffdc5e', '#f7ae35', '#e8443f', '#fff6e0'],
+    draw(s) {
+      s.lathe([[0.4, -0.12, C], [0.42, 0.06, C], [0.34, 0.1, C], [0.14, 0.13, B], [0.09, 0.3, A], [0.16, 0.38, B], [0.4, 0.52, A], [0.56, 0.78, A], [0.6, 1.12, A], [0.66, 1.16, D], [0.63, 1.22, D], [0.54, 1.18, B], [0.45, 0.8, B], [0, 0.62, B]], 11); // prettier-ignore
+      for (const e of [-1, 1]) s.tube([[e * 0.52, 1.04, 0], [e * 0.86, 1.06, 0], [e * 0.86, 0.74, 0], [e * 0.44, 0.58, 0]], 0.06, B, 5); // prettier-ignore
+    },
+  },
+  // it stands on the one bolt it throws
+  stormcloud: {
+    paint: ['#6d78b8', '#ffd23d', '#8f9ad6', '#f2962a'],
+    draw(s) {
+      for (const [x, y, z, r, c] of [[-0.42, 0.86, 0, 0.32, A], [0.42, 0.88, 0.02, 0.34, A], [0, 0.84, -0.06, 0.4, A], [-0.12, 1.14, 0, 0.36, C], [0.24, 1.1, -0.04, 0.3, C]]) ball(s, x, y, z, r, c, 7, 5, r * 0.88); // prettier-ignore
+      const l = [[0.16, 0.86], [-0.24, 0.32], [0, 0.34], [-0.14, -0.14], [0.3, 0.48], [0.06, 0.46], [0.36, 0.86]], // prettier-ignore
+        n = l.length,
+        p = (i, e) => [l[i % n][0], l[i % n][1], 0.12 + e * 0.07];
+      s.g++;
+      for (const e of [-1, 1])
+        for (const [a, b, c] of [[0, 1, 5], [1, 2, 5], [0, 5, 6], [2, 3, 4], [2, 4, 5]]) e > 0 ? s.tri(p(a, e), p(b, e), p(c, e), B) : s.tri(p(c, e), p(b, e), p(a, e), B); // prettier-ignore
+      for (let i = 0; i < n; i++) s.quad(p(i, 1), p(i, -1), p(i + 1, -1), p(i + 1, 1), D);
+    },
+  },
+});
 /** what stands on a narrow foot: between two eyes on stalks it goes down to the head itself (a seventh number in FIT, how much lower) */
-const SLIM = new Set(['flower', 'sprout', 'balloon', 'umbrella', 'marshmallow', 'mushroom', 'acorn']);
+const SLIM = new Set(['flower', 'sprout', 'balloon', 'umbrella', 'marshmallow', 'mushroom', 'acorn', 'goldcup', 'stormcloud']);
 /** where it rests on each head. Creatures with a place of their own say so in their file (WORLD_TOP) */
 export const FIT = {
   cat: [0, 0.78, -0.08, 0.95, 0.1, 0],

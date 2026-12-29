@@ -1,4 +1,6 @@
-// Ranked: the two leagues with their standings, looking for a battle, and what it has done to your rating.
+// Ranked: the two leagues with their standings, looking for a battle, what it has done to your rating, what the end of a season brings, and what
+// you have done so far (the tabs: Standings, Rewards, Profile. The two leagues above them choose for all three).
+//   home(app)            the game has just begun: has a season ended while we were away? Then a sign says so
 //   app.go('ranked')     app.go('ranked', { from: 'online' })  where Back leads (or 'title'). Without it: to walking about
 // Looking for somebody goes on while you walk about or battle for fun: then a small sign on top says so, and calls you (sign, below).
 // Everything that is known comes from ladder.js. Nothing is decided here.
@@ -9,7 +11,9 @@ import { play, save, strengthOf, thumb } from '../ui/deps.js';
 import { might } from '../ui/strength.js';
 import { reel, film, who } from '../cup/people.js';
 import { ground } from '../cup/versus.js';
-import { checkSeat } from '../parts/catalogue.js';
+import { checkSeat, part } from '../parts/catalogue.js';
+import { itemPic } from '../ui/looks.js';
+import { FIGHTS, PRIZES } from '../words.js';
 import { above, field } from './above.js';
 import { self, current } from './screen.js';
 import * as L from './ladder.js';
@@ -39,6 +43,12 @@ const btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button',
   };
 const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'),
   won = (p) => (p.w + p.l ? `${p.w} won, ${p.l} lost` : 'No battles yet');
+const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+  dates = (x, y) => (day(x) === day(y) ? day(x) : `${day(x)}–${new Date(x).getMonth() === new Date(y).getMonth() ? new Date(y).getDate() : day(y)}`),
+  and = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0] || ''),
+  many = (n) => ['no', 'one', 'two', 'three', 'four', 'five'][n] || n,
+  /** 'topper.goldcup' -> the look itself. The server may know some that this page does not */
+  look_ = (q) => part(...String(q).split('.'));
 /** a span of time as somebody would say it */
 export function span(ms) {
   const m = Math.floor(ms / 60000),
@@ -73,6 +83,19 @@ function begin(a) {
   setInterval(sign, 250);
   addEventListener('keydown', keys, true);
 }
+/** the game has begun. Whoever has played ranked gets what they have won in the meantime, and hears of it once */
+let late = null; // until when the sign about it stays: performance.now()
+export async function home(a) {
+  if (!L.known()) return;
+  const p = await L.profile();
+  if (!p) return;
+  L.claim(save(a), p);
+  const { all, looks } = L.news(save(a), p);
+  if (!all.length) return;
+  begin(a);
+  late = { until: performance.now() + 20000, n: all[0].n, won: looks.length > 0 };
+  sign();
+}
 let was = '',
   name = '';
 /** the tab says it too: whoever waits is often somewhere else */
@@ -102,14 +125,16 @@ function sign() {
   const q = L.now(),
     call = q.state === 'found',
     // in a battle nothing lies over it, unless it matters
-    on = !page && (call || (q.state === 'seek' && app.name !== 'battle')) && !document.querySelector('#load:not(.gone)');
+    calm = !page && app.name !== 'battle',
+    over = calm && q.state === 'idle' && late && performance.now() < late.until && ['title', 'hub', 'online'].includes(app.name),
+    on = ((!page && call) || (calm && q.state === 'seek') || over) && !document.querySelector('#load:not(.gone)');
   if (!on) {
     node?.remove();
     node = null;
     shows = '';
     return;
   }
-  const is = call ? 'found' + q.foe.id : 'seek';
+  const is = call ? 'found' + q.foe.id : over ? 'over' : 'seek';
   if (is !== shows) {
     node?.remove();
     shows = is;
@@ -118,9 +143,11 @@ function sign() {
           el('p', {}, el('b', {}, 'Found one!'), el('span', {}, `${q.foe.name}, ${q.foe.r}`)),
           btn('.hot', [el('span', {}, 'Battle '), el('i')], accept), btn('.txt', 'Not now', () => (play('back'), L.answer(false))),
           legend([['Y', 'View', 'Battle'], ['N', '', 'Not now']])) // prettier-ignore
-      : el('button.rsign.bare', { type: 'button', onclick: () => (play('pick'), app.go('ranked')), 'aria-label': 'Looking for a ranked battle' }, el('i.rspin'), el('b'));
+      : el('button.rsign.bare', { type: 'button', onclick: () => (play('pick'), app.go('ranked')), 'aria-label': over ? 'A ranked season is over' : 'Looking for a ranked battle' }, el('i.rspin'),
+          el('b', {}, over ? `Season ${late.n} is over. ${late.won ? 'You won something!' : 'See how you did'}` : ''));
     document.body.append(node);
   }
+  if (over) return;
   if (!call) return void (node.querySelector('b').textContent = `Looking ${clockOf(q.since)}`);
   node.querySelector('i').textContent = Math.max(0, Math.ceil((q.until - performance.now()) / 1000));
   // the small button on the left of a controller: nothing else uses it
@@ -159,7 +186,11 @@ export default (a) => {
     old = false, // it is off, and that is from before
     asked = false,
     league = 'even',
-    week = 'now',
+    tab = 'table', // table prizes me
+    week = 'now', // in the standings: now last
+    mine = null, // our own profile
+    again = true, // it has to be asked for
+    card = null, // a season has ended, and is just being told
     sig = '',
     timer = 0,
     stopTime = null,
@@ -174,6 +205,13 @@ export default (a) => {
     asked = true;
     old = !o;
     data = o || L.lastSeen();
+    if (!o) mine ||= L.lastProfile();
+    else if (again || !mine || mine.season.n !== o.season.n) {
+      const p = await L.profile();
+      if (dead) return;
+      if (p) (again = false), (mine = p), L.claim(S(), p);
+      else mine ||= L.lastProfile();
+    }
     draw();
     timer = setTimeout(load, 15000);
   }
@@ -203,6 +241,8 @@ export default (a) => {
   };
   // ---- the standings
   function table() {
+    if (tab === 'prizes') return prizes();
+    if (tab === 'me') return profile();
     const o = week === 'now' ? data : data?.last,
       b = o?.leagues[league],
       row = (r) => {
@@ -212,8 +252,6 @@ export default (a) => {
         const mine = b.you?.id === r.id;
         return el('li' + (mine ? '.me' : '') + (r.place < 4 ? '.p' + r.place : ''), {}, el('i', {}, r.place), top(s.ripper, 96, 'rtop'), el('span', {}, el('b', {}, s.name), el('small', {}, who(s.person).name === s.name ? s.ripper.name : `${who(s.person).name}, ${s.ripper.name}`)), el('u', {}, `${r.w}–${r.l}`), el('strong', {}, r.r)); // prettier-ignore
       };
-    const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      dates = (x, y) => (day(x) === day(y) ? day(x) : `${day(x)}–${new Date(x).getMonth() === new Date(y).getMonth() ? new Date(y).getDate() : day(y)}`);
     const said = !data
       ? asked ? 'The standings show up here once ranked is open.' : 'One moment…'
       : !b?.count
@@ -228,6 +266,91 @@ export default (a) => {
       said ? el('p.rnone', {}, said) : list,
       out ? el('ol.rboard.rown', {}, row(b.you)) : '',
     ]; // prettier-ignore
+  }
+  const TABS = [['table', 'Standings'], ['prizes', 'Rewards'], ['me', 'Profile']], // prettier-ignore
+    show = (id) => {
+      if (tab === id) return;
+      tab = id;
+      play('tick');
+      draw();
+    };
+  const tabs = () => el('div.rtabs', { role: 'tablist', 'aria-label': 'What to see' }, TABS.map(([id, t]) => btn('.nchip', t, () => show(id), { role: 'tab', 'aria-selected': String(tab === id), 'aria-pressed': String(tab === id), data: { k: 't' + id } }))); // prettier-ignore
+  // ---- what the end of a season brings in this league
+  const picOf = (p, px) => itemPic(a.R, p.slot, p.id, { px, paint: me().ripper.paint });
+  function prizes() {
+    const y = data?.leagues[league].you,
+      n = y ? y.w + y.l : 0,
+      more = FIGHTS - n,
+      due = y ? PRIZES[league].filter(([most]) => !most || y.place <= most).map(([, slot, id]) => part(slot, id).name) : [],
+      line = old || !y
+        ? `Battle ${many(FIGHTS)} times in a season and you’re in.`
+        : more > 0
+          ? `You’re ${nth(y.place)} right now. ${more === 1 ? 'One more battle' : many(more)[0].toUpperCase() + many(more).slice(1) + ' more battles'} and you’re in.`
+          : `You’re ${nth(y.place)} right now. That’d get you ${and(due)}.`; // prettier-ignore
+    return [
+      el('ul.rprizes', {}, PRIZES[league].map(([most, slot, id]) => {
+        const p = part(slot, id);
+        return el('li', {},
+          el('b.rfor', {}, most === 1 ? '1st place' : most ? 'Top ' + most : FIGHTS + ' battles'),
+          picOf(p, 256),
+          el('b', {}, p.name),
+          S().owned(slot, id) ? el('span.rhave', {}, 'Yours') : el('small', {}, slot[0].toUpperCase() + slot.slice(1)));
+      })),
+      el('p.rsay', {}, line, el('br'), 'You get it when the season ends, even if you’re away. It’s only for looks.'),
+    ]; // prettier-ignore
+  }
+  // ---- what we have done in this league so far
+  const RES = (q) => (q.how === 'none' ? ['.none', '–'] : q.win ? ['.won', 'Won'] : ['.lost', 'Lost']);
+  function profile() {
+    const p = mine?.leagues[league];
+    if (!p) return el('p.rnone', {}, asked ? 'Your battles show up here once ranked is open.' : 'One moment…');
+    const best = p.past.reduce((b, q) => (!b || q.place < b.place ? q : b), null),
+      stat = (what, v, more) => el('li', {}, el('small', {}, what), el('b', {}, v), el('small', {}, more || '')),
+      fight = (q) => {
+        const s = checkSeat(q.foe), // from other people's browsers, as everything here
+          [cls, word] = RES(q),
+          d = q.now - q.was,
+          when = new Date(q.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        return el('li', {}, el('i.rres' + cls, {}, word), s ? top(s.ripper, 96, 'rtop') : el('span'),
+          el('span', {}, el('b', {}, q.foe.name), el('small', {}, q.how === 'none' ? 'Didn’t count, ' + day(q.at) : q.how === 'left' ? `${q.win ? 'They' : 'You'} left, ${day(q.at)}` : when)),
+          el('strong', {}, q.how === 'none' ? '' : (d < 0 ? '−' : '+') + Math.abs(d)));
+      },
+      season = (q) => el('li' + (q.place < 4 ? '.p' + q.place : ''), {}, el('i', {}, q.place), el('span', {}, el('b', {}, 'Season ' + q.n), el('small', {}, dates(q.start, q.end - 1))),
+        el('span.rgot', {}, q.prizes.map(look_).filter(Boolean).map((x) => Object.assign(picOf(x, 64), { title: x.name }))), el('strong', {}, q.r)),
+      list = (cls, name, l, f, none) => el('div', {}, el('h3', {}, name), l.length ? el('ol.rboard' + cls, { tabIndex: 0, 'aria-label': name, data: { k: cls.slice(1) } }, l.map(f)) : el('p.rnone', {}, none)); // prettier-ignore
+    return [
+      el('ul.rstats', {},
+        stat('Right now', p.now ? nth(p.now.place) : '–', p.now ? `of ${p.now.count}, rated ${p.now.r}` : 'Not placed yet'),
+        stat('Best finish', best ? nth(best.place) : '–', best ? 'Season ' + best.n : 'No season yet'),
+        stat('Highest rating', p.top || '–', ''),
+        stat('Won and lost', `${p.w}–${p.l}`, p.w + p.l ? Math.round((100 * p.w) / (p.w + p.l)) + '% won' : '')),
+      el('div.rme', {},
+        list('.rfights', 'Battles', p.battles, fight, 'No battles yet.'),
+        list('.rpast', 'Past seasons', p.past, season, 'Your first one shows up when this season ends.')),
+    ]; // prettier-ignore
+  }
+  // ---- a season is over: where one came in, and what that has brought. Told once
+  function ending() {
+    if (card || sheet || !mine || L.now().state !== 'idle') return;
+    const { all, looks } = L.news(S(), mine);
+    if (!all.length) return;
+    late = null;
+    const got = looks.map(look_).filter(Boolean),
+      newest = all.filter((q) => q.n === all[0].n),
+      [first] = newest,
+      close = () => (L.tell(S(), all), (card = null), P.close()),
+      on = got.find((p) => p.slot === 'topper') || got[0],
+      wear = on && btn('.hot.big', 'Equip', () => (play('pick'), close(), a.go('bench', { slot: on.slot, back: ['ranked', { from: leads }] })), { data: { k: 'wear' } }),
+      ok = btn(on ? '.txt' : '.hot.big', on ? 'Later' : 'Go on', () => (play('back'), close()));
+    card = el('div.rfound.rseason', { role: 'dialog', 'aria-label': `Season ${first.n} is over`, style: { '--c': 'var(--butter)' } },
+      el('div.rfoe', {}, got.length ? got.slice(0, 6).map((p) => picOf(p, 320)) : el('div.rword', { html: shout(nth(Math.min(...newest.map((q) => q.place))), 'good') })),
+      el('div.rabout', {},
+        el('h3', {}, `Season ${first.n} is over!`),
+        newest.map((q) => el('p.rplace', {}, el('b', {}, nth(q.place)), ` in ${NAMES[q.league].name}, out of ${q.count}`)),
+        el('p', {}, got.length ? `You won ${and(got.map((p) => p.name))}.` : newest.some((q) => q.prizes.length) ? 'You’ve got all the prizes for that already.' : `Battle ${many(FIGHTS)} times in a season and you win something.`),
+        el('div.rgo', {}, wear, ok))); // prettier-ignore
+    play(got.length ? 'open' : 'coin');
+    P.open(el('div.nveil.rveil', {}, card), { focus: wear || ok, back: () => (play('back'), close()) });
   }
   // ---- what there is to do
   function side(q) {
@@ -257,11 +380,13 @@ export default (a) => {
     const q = L.now();
     if (q.state === 'over') return result(q);
     found(q);
-    const now = JSON.stringify([data?.leagues, data?.last?.n, data?.season.n, old, asked, league, week, q.state, q.others, q.older, q.why, q.league, self(a).name]);
+    ending();
+    const now = JSON.stringify([mine?.leagues, mine?.looks, data?.leagues, data?.last?.n, data?.season.n, old, asked, league, tab, week, q.state, q.others, q.older, q.why, q.league, self(a).name]);
     if (now === sig) return;
     sig = now;
     const seat = me(),
       k = document.activeElement?.dataset?.k,
+      wide = tab !== 'table',
       scroll = P.root.querySelector('.rboard')?.scrollTop || 0,
       box = el('div.nbox', {},
         el('div.nyou', {}, portrait(seat.person, 0), top(seat.ripper, 512, 'ntop')),
@@ -270,14 +395,15 @@ export default (a) => {
         el('div.rdoor', {},
           el('div.nhead', {}, el('h2', {}, 'Ranked'), el('p.rtime', {}, data && [el('small', {}, old ? 'Standings from' : 'New season in'), el('b.rleft')])),
           el('div.rleagues', { role: 'tablist', 'aria-label': 'League' }, L.LEAGUES.map(door)),
-          el('div.rmain', {}, el('div.rstand', {}, table()), el('div.rside', {}, side(q)))),
+          tabs(),
+          el('div.rmain' + (wide ? '.wide' : ''), {}, el('div.rstand', {}, table()), wide ? '' : el('div.rside', {}, side(q)))),
       ); // prettier-ignore
     P.root.replaceChildren(el('section.nroom.at-door.at-ranked', {}, field(ground(who(seat.person)), ''), box));
     const list = P.root.querySelector('.rboard');
     if (list) list.scrollTop = scroll;
     time();
-    if (sheet) return;
-    const to = P.root.querySelector(`[data-k="${k}"]:not(:disabled)`) || P.root.querySelector('[data-k=go]:not(:disabled),[data-k=walk]') || P.root.querySelector(`[data-k=${league}]`);
+    if (sheet || card) return;
+    const to = P.root.querySelector(`[data-k="${k}"]:not(:disabled)`) || P.root.querySelector('[data-k=go]:not(:disabled),[data-k=walk]') || (wide && P.root.querySelector(`[data-k=t${tab}]`)) || P.root.querySelector(`[data-k=${league}]`);
     // before the server has answered there is nothing to press yet, and what has the focus then keeps it
     if (asked || k) P.start(to);
   }
@@ -302,6 +428,7 @@ export default (a) => {
     const is = q.foe.id + q.yes;
     if (sheet === is) return;
     if (sheet) P.close();
+    if (card) (card = null), P.close(); // it is told later
     sheet = is;
     const foe = checkSeat(q.foe) || me(),
       yes = btn('.hot.big', ['Battle ', el('i.rcount')], () => (play('pick'), L.answer(true)), { data: { k: 'yes' } }),
@@ -321,6 +448,7 @@ export default (a) => {
   function result({ result: r, foe, league: l, duel }) {
     if (sig === 'result') return;
     sig = 'result';
+    again = true;
     if (sheet) (sheet = null), P.close();
     const seat = me(),
       other = duel.seats[1 - duel.me],
@@ -335,6 +463,7 @@ export default (a) => {
       moved = !r.from ? `You’re ${nth(r.to)} now` : r.to < r.from ? `Up from ${nth(r.from)} to ${nth(r.to)}` : r.to > r.from ? `Down from ${nth(r.from)} to ${nth(r.to)}` : `Still ${nth(r.to)}`,
       next = (f) => () => (play('pick'), L.done(), (sig = ''), f?.()); // prettier-ignore
     league = l;
+    tab = 'table';
     week = 'now';
     P.root.replaceChildren(
       el('section.nroom.at-door.at-ranked.at-result' + (counts && !r.win ? '.lost' : ''), {}, field(ground(who(seat.person)), ''),
@@ -364,7 +493,8 @@ export default (a) => {
       if (!S().data.rippers.length) return a.go('start', { next: 'ranked' });
       P = shell(a, 'ranked', { back: () => (L.done(), away()), inner: '' });
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
-      P.on = { page: (step) => (L.now().state !== 'over' && pick(L.LEAGUES[(L.LEAGUES.indexOf(league) + step + 2) % 2]), true) };
+      P.on = { page: (step) => (L.now().state !== 'over' && show(TABS[(TABS.findIndex(([id]) => id === tab) + step + 3) % 3][0]), true) };
+      P.tips = [['Q E', 'LB RB', 'Tabs']];
       if (o.from) leads = o.from;
       const last = S().data.settings.league;
       if (L.LEAGUES.includes(last)) league = last;
