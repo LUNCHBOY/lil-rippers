@@ -82,7 +82,7 @@ const { hips: H, chest: B, head: K } = C,
   ];
 /** degrees behind the plumb line: so far an arm swings back freely, and at most that much more */
 const BACK = 42,
-  MORE = 18;
+  MORE = 11;
 /** how fast each part gets over the past, compared with the hips: arms trail, hands trail more, that is overlap */
 const PACE = { hips: 1, chest: 0.92, head: 0.8, L: 0.86, R: 0.9, footL: 1.15, footR: 1.15 };
 const RATE = Float64Array.from(GROUP, (g) => PACE[g]);
@@ -198,6 +198,7 @@ export class Animator {
     this.from = 0; // where the last ball came from
     this.had = { x: 0, y: 0, z: 0 }; // the ball in the hand, to look at
     this.rel = v3(); // where the ball must leave from, in the world
+    this.atEase = 0; // 1: stands about on their travels, and does nothing
     this.drop = 0;
     this.x = this.y = this.z = this.face = 0;
     this.fresh = true;
@@ -752,12 +753,13 @@ export class Animator {
       // An upper arm never swings back to level: from behind one would look into the sleeve and see nothing but bare arm, and the hand
       // would land on the seat of the trousers. The body leans, so that counts too
       const lean = o[H.tilt] + o[B.bend],
+        most = MORE - 5 * this.young,
         run_ = 0.6 + 0.4 * ease(0.3, 1.3, this.g.k);
       for (const P of ARMS_C) {
         const far = lean - o[P.fwd] - BACK,
           // and the further back, the further out beside the body
           aside = ease(-BACK, 10, far) * run_;
-        if (far > 0) o[P.fwd] += far - MORE * Math.tanh(far / MORE);
+        if (far > 0) o[P.fwd] += far - most * Math.tanh(far / most);
         o[P.out] += 3 * aside;
         o[P.twist] -= 9 * aside;
         o[P.wrist] -= 10 * aside;
@@ -785,12 +787,11 @@ export class Animator {
     } else if (n === 'stand') {
       this.wait(o, dt, ctx, free);
       this.own?.sway(o, this, dt, free || ctx.hold);
-      if (this.idle.i === 9 && !free) {
-        // out and about there is one way to stand for everybody (rest.js): what they walk like is still to be seen in it
-        this.more(o, L.WALKS[this.who], 0.75);
-        this.more(o, L.STANDS[this.who], 1);
-        if (this.style.back) layer(o, L.IDLES.guard[0], 0.9, L.ARMS);
-      }
+      // out and about there is one way to stand for everybody (rest.js): what they walk like is still to be seen in it
+      this.atEase = this.idle.i === 9 ? damp(this.atEase, free ? 0 : 1, 9, dt) : 0;
+      this.more(o, L.WALKS[this.who], 0.75 * this.atEase);
+      this.more(o, L.STANDS[this.who], this.atEase);
+      if (this.style.back) layer(o, L.IDLES.guard[0], 0.9 * this.atEase, L.ARMS);
     } else if (n === 'air') this.flying(o, p);
     else if (n === 'slide') {
       if (this.own) this.own.slide(o, this.t);

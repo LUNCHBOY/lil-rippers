@@ -151,26 +151,29 @@ export class Balance {
     // over to the other leg in about a second
     this.vs += ((this.side - this.s) * 22 - this.vs * 8.6) * dt;
     this.s += this.vs * dt;
+    // whoever does nothing else stands on it with all their weight. Hands at work want a quieter back
     const k = this.st,
-      s = this.s * k;
-    o[H.lean] -= 8 * s;
-    o[H.turn] -= 6 * s;
-    o[B.lean] += 12.5 * s;
-    o[B.turn] += 9 * s;
-    o[K.tilt] -= 3.5 * s;
+      s = this.s * k,
+      e = an.atEase,
+      b = s * (1 + 0.32 * e);
+    o[H.lean] -= 6 * b;
+    o[H.turn] -= 5 * b;
+    o[B.lean] += 9.5 * b;
+    o[B.turn] += 7 * b;
+    o[K.tilt] -= 2.5 * b;
     for (let i = 0; i < 2; i++) {
       const W = m.want[i],
         free = clamp(i ? s : -s);
-      W.fwd += (0.06 * free - 0.02 * (k - free)) * an.rig.body.step;
-      W.out += 0.045 * free * an.rig.body.step;
-      W.turn += 20 * RAD * free;
-      W.heel += 11 * free;
-      // over the leg that stands the arm hangs, on the other side it has room to bend
-      if (an.act || an.idle.i !== 9 || an.style.back) continue;
+      W.fwd += (0.057 * free - 0.02 * (k - free)) * an.rig.body.step;
+      W.out += (0.022 + 0.023 * e) * free * an.rig.body.step;
+      W.turn += (17 + 3 * e) * RAD * free;
+      W.heel += (7 + 4 * e) * free;
+      // over the leg that stands the arm hangs, on the other side it bends and comes forward
+      if (an.style.back) continue;
       const P = i ? C.R : C.L;
-      o[P.fwd] += 6 * free - 7 * (k - free);
-      o[P.elbow] += 9 * free - 7 * (k - free);
-      o[P.out] += 5 * free - 2 * (k - free);
+      o[P.fwd] += 9 * free * e;
+      o[P.elbow] += 12 * free * e;
+      o[P.out] += (2 * k + 3 * free) * e;
     }
   }
   /** the shoulders go with an arm: towards what it reaches for, and away from one held high. In o, before the trunk is built */

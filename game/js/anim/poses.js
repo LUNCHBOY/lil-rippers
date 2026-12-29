@@ -1010,7 +1010,7 @@ export const STANDS = {
   dapper: more({ chest: { bend: -3 }, feet: { out: 1, turn: 12 } }),
 };
 /** and to the run of a child: a bird that is about to take off */
-export const CHILD = more({ hips: { tilt: -12 }, chest: { bend: -4 }, head: { down: -2 }, arms: { shrug: 5, fwd: -10, out: 24, twist: -4, elbow: 16, curl: 0.3, point: 0.35, thumb: 0.2 } }); // prettier-ignore
+export const CHILD = more({ hips: { tilt: -17 }, chest: { bend: -4 }, head: { down: -2 }, arms: { shrug: 5, fwd: 3, out: 24, twist: -4, elbow: 16, curl: 0.3, point: 0.35, thumb: 0.2 } }); // prettier-ignore
 /** `moves` of the first three people, from before anybody could choose, and of the twelve while their files do not say */
 export const WAYS = {
   you: 'springy',
@@ -2384,8 +2384,8 @@ export const BRAKE = pose({
   hips: { down: 17, fwd: -13, tilt: 12, turn: -16, lean: 3 },
   chest: { bend: 12, turn: 6, lean: -3 },
   head: { down: -4 },
-  L: { shrug: 6, fwd: -22, out: 46, twist: -10, elbow: 34, wrist: -22, curl: 0.1, point: 0, thumb: 0 },
-  R: { shrug: 5, fwd: 26, out: 44, twist: -8, elbow: 30, wrist: -20, curl: 0.1, point: 0, thumb: 0 },
+  L: { shrug: 6, fwd: -8, out: 46, twist: -10, elbow: 34, wrist: -22, curl: 0.1, point: 0, thumb: 0 },
+  R: { shrug: 5, fwd: 38, out: 44, twist: -8, elbow: 30, wrist: -20, curl: 0.1, point: 0, thumb: 0 },
   footL: { fwd: 34, out: 13, turn: 6, knee: 8 },
   footR: { fwd: -17, out: 13, turn: 26, heel: 26, knee: 14 },
 });

@@ -161,6 +161,7 @@ export class Going {
     o[H.tilt] += f * 0.4;
     o[H.fwd] += f * 0.32;
     o[B.bend] += f * 0.05;
+    if (f > 0 && an.now === 'go') (o[C.L.fwd] += f * 0.45), (o[C.R.fwd] += f * 0.45);
     // pushing off: down onto the leg that pushes, head first, and up into the stride. It begins with the very first step
     const w = this.burst * (1 - 0.7 * an.young) * ease(-0.03, 0.05, this.off) * (1 - ease(0.1, 0.42, this.off));
     if (w > 0) {
@@ -168,7 +169,11 @@ export class Going {
       o[H.tilt] += 15 * w;
       o[B.bend] += 5 * w;
       o[K.down] -= 5 * w;
-      for (const P of [C.L, C.R]) (o[P.out] += 12 * w), (o[P.elbow] += 14 * w);
+      for (const P of [C.L, C.R]) {
+        o[P.fwd] += 34 * w; // the back goes down between the arms
+        o[P.out] += 12 * w;
+        o[P.elbow] += 14 * w;
+      }
     }
   }
 }
