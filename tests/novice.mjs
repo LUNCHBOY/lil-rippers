@@ -69,9 +69,9 @@ const soft = (p) => forFun(casual(p), 0);
 const foes = [
   // what somebody who has just lost a few really meets
   ['new, easiest', ['p04', 'p10', 'p08', 'p06'].map(soft)],
-  ['new, middle', ['p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p17', 'p18', 'luke', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25', 'p26'].map(soft)],
+  ['new, middle', ['p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p17', 'p18', 'luke', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25', 'p26', 'lucien', 'shen', 'yiming', 'alex'].map(soft)],
   ['fun, easiest', ['p04', 'p10', 'p08', 'p06'].map(casual)],
-  ['fun, middle', ['p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p17', 'p18', 'luke', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25', 'p26'].map(casual)],
+  ['fun, middle', ['p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p17', 'p18', 'luke', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25', 'p26', 'lucien', 'shen', 'yiming', 'alex'].map(casual)],
   ['fun, hard', ['p09', 'p07', 'p03', 'p14'].map(casual)],
   ['First Cup, round 1', ['p10', 'p02', 'p04', 'p12'].map((p) => rival(p, 'alley')), 0.4],
 ].slice(0, +(process.env.COLS || 9));

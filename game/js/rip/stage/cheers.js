@@ -310,6 +310,47 @@ const jag = (k) =>
     footL: { out: 17, knee: k > 0 ? 6 : 18, heel: k > 0 ? 0 : 24 },
     footR: { out: 17, knee: k > 0 ? 18 : 6, heel: k > 0 ? 24 : 0 },
   });
+/** an apple, and a big bite of it. k 1: at the mouth */
+const bite = (k) =>
+  pose({
+    hips: { left: 3, down: 4 + 3 * k, lean: -3 },
+    chest: { bend: 4 * k },
+    head: { down: 8 * k - 4, tilt: 5 * k },
+    R: k ? { shrug: 8, push: 12, fwd: 66, out: 20, twist: 42, elbow: 134, palm: 10, wrist: 10, ...fist, curl: 0.6 } : { shrug: 6, push: 12, fwd: 72, out: 34, twist: 10, elbow: 76, palm: -10, wrist: 0, ...fist, curl: 0.6 },
+    L: hip,
+    feet: apart,
+  }); // prettier-ignore
+/** a hand to the brim of the cap, and a small nod under it */
+const brim = (k) =>
+  pose({
+    hips: { left: 4, down: 1 + 2 * k, lean: -4 },
+    chest: { bend: 2 + 7 * k, lean: 4 },
+    head: { down: -2 + 13 * k, tilt: 5 },
+    R: { shrug: 8, push: 8, fwd: 104, out: 44, twist: 18, elbow: 118, palm: 0, wrist: 6, ...open },
+    L: hip,
+    footL: { out: 10, turn: 10 },
+    footR: { out: 15, fwd: 5, turn: 24, knee: 8 },
+  });
+/** come here, all of you: the arms far open, and then closed round everybody */
+const gather = (k, s = 1) =>
+  pose({
+    hips: { left: 6 * s, down: 3 + 4 * k, lean: -6 * s },
+    chest: { bend: -9 + 14 * k, lean: 7 * s },
+    head: { down: -8 + 8 * k, tilt: 9 * s },
+    arms: k ? { shrug: 10, push: 16, fwd: 50, out: 12, twist: 56, elbow: 80, palm: 0, wrist: 0, ...open } : { ...wide, fwd: 48, out: 86, elbow: 16, ...open },
+    feet: apart,
+  }); // prettier-ignore
+/** everybody in the picture? One arm holds it far out and up, the face goes along. k: which arm */
+const selfie = (k, d = 0) =>
+  pose({
+    hips: { left: -8 * k, down: 4 + d, lean: 7 * k, tilt: -2 },
+    chest: { bend: -7, lean: -9 * k, turn: 14 * k },
+    head: { down: -13, turn: 14 * k, tilt: -13 * k },
+    [k > 0 ? 'L' : 'R']: { shrug: 10, push: 10, fwd: 104, out: 22, twist: 0, elbow: 6, palm: -40, wrist: -10, ...fist, curl: 0.6 },
+    [k > 0 ? 'R' : 'L']: hip,
+    footL: { out: 14, knee: k > 0 ? 14 : 4, heel: k > 0 ? 26 : 0, turn: 14 },
+    footR: { out: 14, knee: k > 0 ? 4 : 14, heel: k > 0 ? 0 : 26, turn: 14 },
+  });
 /** that way: one arm straight out in front, the other fist at the hip */
 const ahead = (d = 0) =>
   pose({
@@ -706,6 +747,48 @@ export const CHEERS = {
     claps: [[1.24, 1.7, 1.4]],
     face: [[0, 'glad'], [0.7, 'joy']], // prettier-ignore
   }),
+  // Lucien: two big bites, and what is in an apple comes straight out at the legs
+  lucien: cheer({
+    keys: [
+      [0, STAND, go], [0.16, bite(0)], [0.32, bite(1), hit], [0.5, bite(0)], [0.66, bite(1), hit], [0.84, sprint(1)], [0.95, sprint(-1)], [1.06, sprint(1)], [1.17, sprint(-1)], [1.28, sprint(1)], [1.39, sprint(-1)], // prettier-ignore
+      [1.56, ball], [1.76, star, hit], [2.0, land()], [2.18, ball], [2.38, star, hit], [2.62, land()], [2.84, bite(0)],
+    ], // prettier-ignore
+    from: 0.16,
+    hops: [[1.6, 1.96, 24], [2.22, 2.58, 26]], // prettier-ignore
+    spins: [[0.8, 1.5, 1]], // prettier-ignore
+    face: [[0, 'glad'], [0.8, 'joy']], // prettier-ignore
+  }),
+  // Shen: a hand to the cap, once to the left, once to the right. That would be all. Or is it?
+  shen: cheer({
+    keys: [
+      [0, STAND, go], [0.3, brim(0)], [0.62, brim(1), hit], [1.02, brim(0)], [1.34, folded], [1.86, folded], [2.06, crouch()], [2.26, jumpUp(), hit], [2.54, land()], // prettier-ignore
+      [2.8, peak(1), hit], [3.3, peak(1, 1)], [3.7, brim(0)],
+    ], // prettier-ignore
+    from: 0.3,
+    hops: [[2.1, 2.5, 14]], // prettier-ignore
+    face: [[0, 'glad'], [1.95, 'joy']], // prettier-ignore
+  }),
+  // Yiming: all of you, come here! And round everybody go the arms
+  yiming: cheer({
+    keys: [
+      [0, STAND, go], [0.24, gather(0), hit], [0.6, gather(0, -1)], [0.88, gather(1, -1), hit], [1.14, gather(1, 1)], [1.4, gather(1, -1)], // prettier-ignore
+      [1.64, clapUp(0)], [1.74, clapUp(1)], [1.86, clapUp(0)], [1.96, clapUp(1)], [2.08, clapUp(0)], [2.18, clapUp(1)], [2.32, clapUp(0)], [2.56, peak(-1), hit], [2.98, peak(-1, 1)], [3.24, gather(0)],
+    ], // prettier-ignore
+    from: 0.24,
+    claps: [[1.58, 2.26, 1.74]],
+    face: [[0, 'glad'], [0.5, 'joy']], // prettier-ignore
+  }),
+  // Alex: a picture from the left, one from the right, and one in the air
+  alex: cheer({
+    keys: [
+      [0, STAND, go], [0.22, selfie(1), hit], [0.46, selfie(1, 4)], [0.7, selfie(1)], [0.96, selfie(-1), hit], [1.2, selfie(-1, 4)], [1.44, selfie(-1)], [1.66, crouch()], // prettier-ignore
+      [1.88, jumpUp({ ...high, out: 40, ...open }), hit], [2.16, land(wide)], [2.36, twirl(1), hit], [2.8, peak(1), hit], [3.2, peak(1, 1)], [3.44, selfie(1)],
+    ], // prettier-ignore
+    from: 0.22,
+    hops: [[0.76, 0.94, 6], [1.7, 2.12, 28]], // prettier-ignore
+    spins: [[2.2, 2.74, 1]], // prettier-ignore
+    face: [[0, 'glad'], [0.9, 'joy']], // prettier-ignore
+  }),
 };
 // ---- and those who lost
 const oh = (k, sag = 0) =>
@@ -761,7 +844,7 @@ const LOSSES = [
   loss([[0, STAND, go], [0.12, plank(0), rest], [0.45, plank(0.3)], [0.9, plank(2.1)], [1.08, land({ ...wide, fwd: 50 }), hit]], 1.25, [[0, 'wow']], 'thumb'), // prettier-ignore
 ];
 /** nobody stamps who is not up to it. The children only shake their heads and laugh again. The baby sits down: people.js */
-const TAKES = { p02: 2, p03: 1, p04: 4, p05: 3, p08: 4, p09: 2, p11: 1, p12: 4, p13: 2, p15: 2, p16: 1, p18: 4, luke: 1, p19: 2, p20: 1, p22: 1, p23: 4, p24: 2, p25: 1 }; // prettier-ignore
+const TAKES = { p02: 2, p03: 1, p04: 4, p05: 3, p08: 4, p09: 2, p11: 1, p12: 4, p13: 2, p15: 2, p16: 1, p18: 4, luke: 1, p19: 2, p20: 1, p22: 1, p23: 4, p24: 2, p25: 1, shen: 1, alex: 2 }; // prettier-ignore
 export const lossOf = (id) => LOSSES[TAKES[id] ?? 0];
 /** round the bowl: up they go. Each a little different */
 export const FRIENDS = [

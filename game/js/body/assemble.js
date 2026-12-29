@@ -273,7 +273,8 @@ export function assemble(S, given) {
     const own = face.glasses,
       item = find('glasses', own.shape);
     cloth.add(get(item.piece), dress(item, { colors: { ...(own.color && { main: own.color }), ...own.colors } }), {
-      fix: form,
+      // thin: metres off the frame on every side, for a wire one
+      fix: own.thin ? (P, i, m) => (wire(P, m.N, i, own.thin), form(P, i)) : form,
     });
   }
   for (const e of extra)
@@ -342,6 +343,9 @@ export function assemble(S, given) {
     print: { top, look },
   };
 }
+const wire = (P, N, i, by) => {
+  for (let k = i; k < i + 3; k++) P[k] -= N[k] * by;
+};
 const WHITE = [1, 1, 1],
   solid = (q) => (a, t, p, i, c) => {
     for (let k = 0; k < 3; k++) c[k] = q[k] * (1 - t * 0.3);

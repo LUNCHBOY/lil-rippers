@@ -1,6 +1,7 @@
 // Full-garment prints, in millimetres on the same cutting board as the wardrobe.
 // One sheet per outfit. Leave a white gutter for shoes, hair and the joined body.
 import { arm } from './rig.js';
+import { word } from './prints.js';
 
 const W = 1120,
   shirt = 1370,
@@ -475,6 +476,33 @@ const fabrics = {
         const x = i * 66;
         path('#dea455', [x, 366, x, 416, x + 46, 416, x + 46, 387, x + 24, 387, x + 24, 366, x + 66, 366], 9);
       }
+    },
+  },
+  // Lucien. Cream raglan sleeves on a blue body, and two rows of felt letters.
+  raglan: {
+    back: true,
+    close: true,
+    top({ base, path, band, cuff }, back) {
+      base('#efe6d2');
+      path('#1f4fc0', [-64, 1330, 64, 1330, 88, 1255, 172, 1105, 262, 1010, 262, 700, -262, 700, -262, 1010, -172, 1105, -88, 1255]);
+      for (const s of both) path('#d6c9ae', [s * 66, 1330, s * 90, 1255, s * 174, 1105], 5);
+      // seen from behind, left and right change places
+      const pen = { poly: (color, p) => path(color, p.flatMap(([x, y]) => [back ? -x : x, y])) };
+      word(pen, '#ff6a1f', back ? 'LUCIEN' : 'NEW YORK', 0, back ? 1110 : 1118, back ? 56 : 50, { stretch: back ? 0.72 : 0.44, arch: 24, paper: '#1f4fc0' });
+      if (!back) word(pen, '#ff6a1f', 'RIPPERS', 0, 1030, 52, { stretch: 0.62, arch: 24, paper: '#1f4fc0' });
+      cuff('#e0d5bd', 415, 40);
+    },
+  },
+  // Yiming. Rows of white knots on black wool, worn open, with plain black cuffs.
+  pearls: {
+    back: true,
+    close: true,
+    top({ base, path, oval, cuff }, back) {
+      base('#1e1b22');
+      for (let y = 780, j = 0; y < 1340; y += 17, j++)
+        for (let x = -480 + (j % 2) * 9; x < 480; x += 18) oval('#f1e9dd', x, y, 6.6, 5.4);
+      if (!back) path('#1e1b22', [-70, 1340, 70, 1340, 92, 1150, 84, 700, -84, 700, -92, 1150]);
+      cuff('#1e1b22', 400, 70);
     },
   },
   // Calvin. Black tiger bars cut into a Cincinnati satin jacket.

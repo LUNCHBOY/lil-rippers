@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { walker, anOf, who, PEOPLE, BONES, INDEX as I } from './anim-puppet.mjs';
 import { open, unzip } from '../game/js/body/store.js';
 import { assemble } from '../game/js/body/assemble.js';
+import { fabricOf, panels } from '../game/js/body/fabrics.js';
 import { LOOKS, fill, find } from '../game/js/body/wardrobe.js';
 import { build, HELPERS, JOINTS, JOINT, level, share } from '../game/js/body/rig.js';
 const S = open(await unzip(fs.readFileSync(new URL('../game/data/body/people.bin', import.meta.url)))),
@@ -36,8 +37,10 @@ function dress(id) {
   a.M = new Float64Array(JOINTS * 12);
   // cloth is put together in this order: trousers, shoes, top, what belongs to the top
   let at = 0;
-  const range = (n) => {
-      const k = S.pieces[n]?.n || 0;
+  // a shirt painted differently on its back has a seam: its corners there are twice in the list
+  const sewn = fabricOf(look.top.fabric)?.back,
+    range = (n) => {
+      const k = (sewn && n === top.piece ? panels(S.pieces[n]) : S.pieces[n])?.n || 0;
       return [at, (at += k)];
     },
     legs = range(find('bottom', look.bottom.id).piece);

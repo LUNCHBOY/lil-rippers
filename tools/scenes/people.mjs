@@ -11,7 +11,7 @@ export default async ({ page, shot, log }) => {
     for (const p of CAST) {
       const f = reel(rip.R, who(p.id), { act: 'idle', w: 360, h: 720, n: 1 });
       await f.ready;
-      f.canvas.style.cssText = 'height:33vh;width:100%;object-fit:contain;margin:auto';
+      f.canvas.style.cssText = `height:${Math.floor(100 / Math.ceil(CAST.length / 9))}vh;width:100%;object-fit:contain;margin:auto`;
       d.append(f.canvas);
     }
     return CAST.length;

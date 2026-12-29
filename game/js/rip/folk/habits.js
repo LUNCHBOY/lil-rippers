@@ -84,6 +84,12 @@ export const ROUNDS = {
   p24: [['bench', 'sit', 48], ['sweets-look', 'peer', 26], ['watch', 'cheer', 36], ['deck-rail', 'idle', 30]], // prettier-ignore
   p25: [['corner', 'stretch', 32], ['hall-right', 'practise', 42], ['watch', 'cheer', 32], ['queue', 'eat', 32]], // prettier-ignore
   p26: [['shop-window', 'peer', 28], ['hall-right', 'practise', 36], ['deck-rail', 'idle', 30], ['watch', 'cheer', 34], ['bench', 'sit', 38]], // prettier-ignore
+  // Lucien: an apple first, then everything at a run
+  lucien: [['queue', 'eat', 30, { run: 1 }], ['shop-capsules', 'peer', 26, { run: 1 }], ['watch', 'cheer', 34, { run: 1 }], ['sweets-look', 'peer', 22]], // prettier-ignore
+  // Shen: the board from top to bottom, and then a good place to look on from
+  shen: [['board', 'read', 40], ['bench', 'sit', 54], ['watch', 'watch', 44], ['deck-rail', 'idle', 30]], // prettier-ignore
+  yiming: [['sweets-look', 'peer', 30], ['bench', 'sit', 46], ['watch', 'cheer', 36], ['tree', 'eatsit', 38]], // prettier-ignore
+  alex: [['deck-rail', 'idle', 30], ['watch', 'cheer', 38], ['shop-window', 'peer', 26], ['queue', 'eat', 34], ['lean', 'lean', 36]], // prettier-ignore
   // ---- the neighbours
   n1: [
     ['sweets-keeper', 'keep', 70],
@@ -137,6 +143,8 @@ export const PACE = {
   p03: [1.05, 2],
   p05: [1.45, 2.9],
   p07: [0.95, 2.1],
+  lucien: [0.95, 2.1],
+  shen: [0.9, 1.5],
   p08: [0.95, 1.8],
   p09: [0.85, 1.3],
   p10: [0.95, 1.6],

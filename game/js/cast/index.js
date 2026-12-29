@@ -35,13 +35,18 @@ import p23 from './p23.js';
 import p24 from './p24.js';
 import p25 from './p25.js';
 import p26 from './p26.js';
-export const CAST = [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15, p16, p17, p18, luke, p19, p20, p21, p22, p23, p24, p25, p26]; // prettier-ignore
+import lucien from './lucien.js';
+import shen from './shen.js';
+import yiming from './yiming.js';
+import alex from './alex.js';
+export const CAST = [p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15, p16, p17, p18, luke, p19, p20, p21, p22, p23, p24, p25, p26, lucien, shen, yiming, alex]; // prettier-ignore
 /** everybody by name: the order on a screen. Saved games, the net and the street go by id and the order of CAST */
 export const LINE = [...CAST].sort((a, b) => a.name.localeCompare(b.name, 'en'));
-/** the family tabs where you pick yourself, everybody by name. Lorelie (p10) and Lou (p09) are in all of them */
+/** the family tabs where you pick yourself, everybody by name. Some are in more than one: whoever belongs to two families has a row in both */
 const some = (...list) => LINE.filter((p) => list.includes(p));
 export const FAMILIES = [
   { id: 'andrus', label: 'Andrus', cast: some(...CAST.slice(0, 16)) },
+  { id: 'pang', label: 'Pang', cast: some(lucien, shen, yiming, alex, p03, p07, p14) },
   { id: 'fuller', label: 'Fuller', cast: some(p17, p18, luke, p19, p20, p21, p09, p10) },
   { id: 'sanford', label: 'Sanford', cast: some(p22, p23, p24, p25, p26, p09, p10) },
 ];

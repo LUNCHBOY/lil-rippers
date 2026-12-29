@@ -55,7 +55,21 @@ export function open(raw) {
     noses: r.noses && Object.fromEntries(Object.entries(r.noses).map(([k, t]) => [k, table(t)])),
   });
   for (const n of ['hand', 'hand~']) if (pieces[n]) twin(pieces[n]);
+  if (pieces.shorts) pieces.midshorts = shorten(pieces.shorts, 'midshorts', [pieces.body, pieces['body~']]);
   return { pieces, relief: new Relief(table(head.relief)) };
+}
+/** the knee shorts, cut off at the middle of the thigh. bodies: where the skin under them must know it, too */
+function shorten(p, name, bodies, from = 0.8, by = 0.36) {
+  const P = p.P.slice(),
+    cut = (y) => (y < from ? from - (from - y) * by : y);
+  let hem = 9;
+  for (let i = 1; i < P.length; i += 3) hem = Math.min(hem, (P[i] = cut(P[i])));
+  for (const b of bodies) {
+    if (!b?.hidden[p.name]) continue;
+    const on = (b.hidden[name] = b.hidden[p.name].slice());
+    for (let i = 0; i < b.n; i++) if (b.P[i * 3 + 1] < hem + 0.035) on[i >> 3] &= ~(1 << (i & 7));
+  }
+  return { ...p, name, P, J: null, K: null };
 }
 
 /** a piece sculpted for one side: add its mirror image */

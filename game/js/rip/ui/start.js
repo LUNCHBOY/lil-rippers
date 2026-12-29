@@ -146,7 +146,7 @@ export default (app) => {
         b.onclick = (e) => (e.detail && !b.was ? look(p) : pick());
         return [p, b];
       },
-      // a family each: Lorelie and Lou have a row in every one of them
+      // a family each: whoever belongs to two families has a row in both
       rows = TABS.map((f) => new Map(f.cast.map(row))),
       tabs = TABS.map((f, i) => btn(f.label, () => family(i), '', { role: 'tab', 'aria-selected': 'false' })),
       family = (i, p = me.who) => {

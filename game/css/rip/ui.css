@@ -77,8 +77,8 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .pg .glass{cursor:grab;touch-action:none}.pg .glass:active{cursor:grabbing}
 .pg.start h2{margin:0;font:400 min(3.4rem,10vw)/1 var(--split);color:var(--cream)}
 /* who: two columns, a portrait and a name. Family tabs above; what does not fit (.long) scrolls */
-.pg.who .ftabs{position:absolute;z-index:3;left:clamp(1rem,2.4vw,3.4rem);top:1.2vh;display:flex;gap:.7rem;margin-left:-.4rem}
-.pg.who .ftabs button{--s:none;min-height:2.5rem;padding:.3rem .8rem .4rem;font-size:1.25rem;color:var(--cream)}
+.pg.who .ftabs{position:absolute;z-index:3;left:clamp(1rem,2.4vw,3.4rem);top:1.2vh;display:flex;gap:.2rem;margin-left:-.4rem}
+.pg.who .ftabs button{--s:none;min-height:2.5rem;padding:.3rem 1.3rem .4rem .8rem;font-size:1.25rem;color:var(--cream)}
 .pg.who .ftabs button:is(:hover,:focus-visible){--s:var(--slab-butter);color:var(--ink)}.pg.who .ftabs button[aria-selected=true]{--s:var(--slab-mint);color:var(--ink);transform:rotate(-2deg)}
 .pg.who .names{position:absolute;left:clamp(1rem,2.4vw,3.4rem);top:2.4vh;display:grid;grid-template-columns:repeat(2,9.9rem);grid-auto-rows:clamp(3.2rem,calc(78vh/8 - 1.5vh),6rem);gap:1.5vh 1.2rem;margin:0;padding:.6rem;list-style:none}
 .pg.who .names button{--s:var(--slab-ink);display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:center;gap:.15rem;width:100%;min-height:0;height:100%;padding:0 .2rem;font-size:1.05rem;color:var(--cream)}
