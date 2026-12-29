@@ -214,7 +214,7 @@ export function strand(out) {
 }
 /** what ends this stretch of beach: posts with two ropes, behind them the dune where the grass has to grow */
 export function fence(out) {
-  const P = [[48.8, 14.4], [48.8, 12], [48.8, 9.4], [48.8, 6.8], [48.8, 4.2], [48.8, 1.6], [48.8, -1], [48.8, -3.6], [48.8, -6.2], [48.8, -8.8], [48.7, -10.6], [47.6, -12.8]]; // prettier-ignore
+  const P = [[48.8, 19.4], [48.8, 16.9], [48.8, 14.4], [48.8, 12], [48.8, 9.4], [48.8, 6.8], [48.8, 4.2], [48.8, 1.6], [48.8, -1], [48.8, -3.6], [48.8, -6.2], [48.8, -8.8], [48.7, -10.6], [47.6, -12.8]]; // prettier-ignore
   P.forEach(([x, z], i) => {
     const y = sandAt(x, z);
     out.rod([x, y - 0.3, z], [x + 0.03 * sin(i * 3), y + 0.98, z], 0.055, W(i % 2 ? '#a9866c' : '#b9967a', { seg: 7 }));
@@ -230,7 +230,7 @@ export function fence(out) {
 // bank positions define both the visible wetland and where walking slows down.
 // [center x, z, half width]
 export const CREEK = [
-  [24.6, 14.47, 1.48], [25.1, 11.7, 2.07], [25.4, 9.8, 2.21],
+  [24.1, 19.6, 1.1], [24.2, 17, 1.25], [24.6, 14.47, 1.48], [25.1, 11.7, 2.07], [25.4, 9.8, 2.21],
   [25.24, 8, 2.08], [24.7, 5.3, 1.72], [24.91, 4.23, 2.26],
   [25.72, 2.98, 3.34], [25.31, 1.65, 3.73], [24.85, .5, 3.58],
   [24.5, -.61, 3.04], [24.88, -1.79, 2.47], [25.63, -3.1, 2.1],

@@ -86,12 +86,14 @@ const LEGS = {
 /** legs, arms, what is different from that, and what it does all the while: rock, tap, twist, tiptoe, bounce */
 const st = (legs, L, R, more = {}, does = '') => {
   const w = LEGS[legs],
-    on = { L: ON.get(L), R: ON.get(R) };
+    on = { L: ON.get(L), R: ON.get(R) },
+    // the same with something on the back, where no hand has a place
+    laden = L === behind ? () => st(legs, hook, down, more, does) : L === holds ? () => st(legs, pocket, down, more, does) : null;
   L = { ...L, ...more.arms, ...more.L };
   R = { ...R, ...more.arms, ...more.R };
   const all = { ...w, L, R };
   for (const q of ['hips', 'chest', 'head', 'footL', 'footR']) all[q] = { ...w[q], ...more[q] };
-  return { p: pose(all), on, does };
+  return { p: pose(all), on, does, laden };
 };
 const flip = (s) => ({ p: mirrorTo(new Float64Array(NC), s.p), on: { L: s.on.R, R: s.on.L }, does: s.does });
 const back = (bend, more) => ({ chest: { bend }, ...more });
@@ -204,10 +206,15 @@ const CHILD = [
   st('close', open, open, { arms: { out: 24, elbow: 14 }, footL: { turn: 2, out: 9 }, footR: { turn: 2, out: 9 } }, 'swing'),
   st('shy', behind, behind, back(-3), 'tiptoe'),
 ];
+const DOWN = st('close', down, down, back(-2));
 const ALL = {};
-/** [as it is, mirrored] for each */
-const setOf = (who, young) =>
-  (ALL[who + young] ||= (young ? [CHILD[0], CHILD[1], ...REST[who].slice(1, 3)] : REST[who]).map((s) => [s, flip(s)]));
+/** [as it is, mirrored] for each. laden: they carry something on their back */
+const setOf = (who, young, laden) =>
+  (ALL[who + young + laden] ||= (young ? [CHILD[0], CHILD[1], ...REST[who].slice(1, 3)] : REST[who]).map((s, i) => {
+    // (the first of all has its arms down)
+    if (laden && s.laden) s = i ? s.laden() : DOWN;
+    return [s, flip(s)];
+  }));
 /** always the same number for the same person: from their measures, which nobody else has exactly */
 const from = (an) => {
   let h = 7;
@@ -217,8 +224,9 @@ const from = (an) => {
   return (h ^ (h >>> 15)) >>> 0;
 };
 const LONG = 1.45; // seconds from one pose to the next
-export function restful(an) {
-  const set = setOf(REST[an.who] ? an.who : 'springy', an.young > 0.5 ? 1 : 0),
+/** laden: there is a pack or something else on their back */
+export function restful(an, laden = false) {
+  const set = setOf(REST[an.who] ? an.who : 'springy', an.young > 0.5 ? 1 : 0, laden ? 1 : 0),
     n = from(an),
     side = n & 1, // the leg they like better
     slow = 0.8 + ((n >>> 3) % 5) * 0.12,
