@@ -14,7 +14,7 @@ const LOW = { size: 0.12, most: 0.34, turn: -3, life: 0.8 },
   WIDE = 0.15, // half of such a word, in shares of the picture's width
   TALL = 0.075, // and of its height
   // no health left: the one word that may stand in the middle. The loser is in pieces, so only the winner has to be kept clear
-  KO = { size: 0.19, most: 0.66, turn: -4, life: 0.68 },
+  KO = { size: 0.19, most: 0.66, turn: -4, life: 0.9 },
   MIDDLE = [
     [0.5, 0.4],
     [0.5, 0.3],

@@ -544,7 +544,7 @@ export class Battle {
         if (d < h.r && r.ground) {
           // it stays on the tip for a while, and drags
           this.fx(r, 'slick', 26);
-          this.fx(r, 'sap', 20, 0.015);
+          this.fx(r, 'sap', 20, 0.05);
         }
       } else if (h.kind === PATCH.FIRE) {
         if (d < h.r && r.ground) {
