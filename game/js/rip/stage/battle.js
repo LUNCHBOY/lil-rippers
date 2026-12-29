@@ -6,6 +6,7 @@
 //   onEnd       called once, with the result, when the card is put away. Without it: back to the hub
 //   lesson      true: the lesson first (lesson.js), false: never. Without it: when this is the first battle, on this computer only
 //   riplord     { place, region, name, colour, person }: a Riplord is the other one, and has an entrance (fx/entrance.js). seen: a short one
+//   forfeit     what leaving costs, a line under "Leave?"
 //   next        the word on the card's button when there is no "Again" (a cup). again: false takes "Again" away
 //
 // Each frame: hands -> session -> where the two are -> people, cues, effects -> camera -> HUD. Drawing never changes the battle.
@@ -596,7 +597,7 @@ export default (app) => {
     s.hands.live = false;
     s.halt = P;
     P.on = { start: shut };
-    P.root.append(...[el('h2', {}, s.session.online ? 'Still battling!' : 'Paused'), b('Resume', shut, '.hot'), s.lesson ? b('Skip practice', () => real(s)) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => learn(s)), b('Settings', () => openSettings(P, { you: false })), b('Leave', () => leave(s))].filter(Boolean)); // prettier-ignore
+    P.root.append(...[el('h2', {}, s.session.online ? 'Still battling!' : 'Paused'), s.o.forfeit && el('p.forfeit', {}, s.o.forfeit), b('Resume', shut, '.hot'), s.lesson ? b('Skip practice', () => real(s)) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => learn(s)), b('Settings', () => openSettings(P, { you: false })), b('Leave', () => leave(s))].filter(Boolean)); // prettier-ignore
     P.start();
   }
   /** the lesson, in the middle of a battle. Afterwards this round begins again, with the points as they were */

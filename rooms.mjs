@@ -6,7 +6,8 @@
 //   join { code }                   -> { code, id: 'g1', key }
 //   send { code, id, key, to, m }   -> {}            guests can only write to the host
 //   poll { code, id, key }          -> { mail: [{ from, m }] }    waits up to 20 s for something to arrive
-//   close { code, id, key }         -> {}            hello {} -> { rooms: true, lan: [addresses], relay, stun: [addresses], letters, at, rules }
+//   close { code, id, key }         -> {}            hello {} -> { rooms: true, lan: [addresses], relay, stun: [addresses], letters, at, rules, ranked }
+// more: other questions under /net/, those of ladder.mjs. ranked: there are some. pair(): a table for two whom the ladder has brought together
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: no accidental words, and nothing that looks like a number
 export function rooms(o = {}) {
@@ -35,7 +36,7 @@ export function rooms(o = {}) {
   const err = (status, error) => Object.assign(new Error(error), { status });
   const drop = (r) => {
     all.delete(r.code);
-    if (r === lobby) lobby = null;
+    for (const [v, q] of lobbies) if (q === r) lobbies.delete(v);
     for (const b of r.boxes.values()) b.wake?.();
   };
   const sweep = setInterval(() => {
@@ -69,31 +70,46 @@ export function rooms(o = {}) {
     r.used = now();
     return [r, x];
   };
-  // Allocate one shared lobby synchronously, even when two players arrive together.
-  let lobby;
+  // Allocate one shared lobby synchronously, even when two players arrive together. One for each version of the game: they cannot play with each other
+  const lobbies = new Map();
+  const open = (by) => {
+    let code;
+    do code = Array.from({ length: L.letters }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+    while (all.has(code));
+    const x = box();
+    all.set(code, { code, by, born: now(), used: now(), n: 0, boxes: new Map([['host', x]]) });
+    return { code, id: 'host', key: x.key };
+  };
+  const pair = () => {
+    if (all.size >= L.rooms) throw err(503, 'Too many rooms are open here.');
+    const host = open('ranked'),
+      r = all.get(host.code),
+      x = box();
+    r.boxes.set('g' + ++r.n, x);
+    return [host, { code: r.code, id: 'g1', key: x.key }];
+  };
   const does = {
+    ...L.more,
     lobby(b, who) {
+      const v = typeof b.v === 'string' ? b.v.slice(0, 24) : '',
+        lobby = lobbies.get(v);
       if (lobby && all.get(lobby.code) === lobby) {
         // Host polls last up to 20 seconds. Guest attempts must never keep an abandoned lobby alive.
         if (now() - lobby.lastHost < 55000) return does.join({ code: lobby.code }, who);
         drop(lobby);
       }
       const seat = does.host({}, who);
-      lobby = all.get(seat.code);
-      lobby.lastHost = now();
+      const r = all.get(seat.code);
+      r.lastHost = now();
+      lobbies.set(v, r);
       return seat;
     },
-    hello: (b, who, gone, q) => ({ rooms: true, lan: L.lan?.(q) || [], relay: L.relay === true, stun: L.stun || [], letters: L.letters, at: L.at || '', rules: L.rules?.() || '' }), // prettier-ignore
+    hello: (b, who, gone, q) => ({ rooms: true, lan: L.lan?.(q) || [], relay: L.relay === true, stun: L.stun || [], letters: L.letters, at: L.at || '', rules: L.rules?.() || '', ranked: !!L.more }), // prettier-ignore
     host(b, who) {
       if ([...all.values()].filter((r) => r.by === who.name).length >= L.own)
         throw err(429, 'Too many rooms are open.');
       if (all.size >= L.rooms) throw err(503, 'Too many rooms are open here.');
-      let code;
-      do code = Array.from({ length: L.letters }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-      while (all.has(code));
-      const x = box();
-      all.set(code, { code, by: who.name, born: now(), used: now(), n: 0, boxes: new Map([['host', x]]) });
-      return { code, id: 'host', key: x.key };
+      return open(who.name);
     },
     join(b, who) {
       let r;
@@ -126,7 +142,7 @@ export function rooms(o = {}) {
     },
     async poll(b, who, gone) {
       const [r, x] = mine(b);
-      if (r === lobby && b.id === 'host') r.lastHost = now();
+      if (r.lastHost && b.id === 'host') r.lastHost = now();
       x.wake?.(); // only one poll at a time
       if (!x.mail.length)
         await new Promise((ok) => {
@@ -197,5 +213,5 @@ export function rooms(o = {}) {
       return null;
     }
   };
-  return { handle, all, seat, stop: () => (clearInterval(sweep), [...all.values()].forEach(drop)) };
+  return { handle, all, seat, pair, stop: () => (clearInterval(sweep), [...all.values()].forEach(drop)) };
 }

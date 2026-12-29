@@ -6,6 +6,7 @@ A browser game about battling tops. Build a Lil Ripper, name it, look after it, 
 - Parts that all change how it handles, a bond that unlocks moves, a toy shop, cups filled up with computer players
 - A house and a Japanese alley to walk about in, and a tour: Mexico City, Orem, Malibu, Anatolia
 - Online with up to twenty people: walk about together, ask each other for a battle, or hold a cup
+- Ranked: the game finds you somebody close to your rating. Two leagues with their own standings, one at even strength and one at your Ripper's own, and a new season every week
 
 ## Play
 
@@ -19,7 +20,7 @@ git clone https://github.com/LUNCHBOY/lil-rippers.git
 node lil-rippers/serve.mjs
 ```
 
-Then open http://localhost:5190. `--lan` lets everybody in the same network join, `--friends` friends from outside through a tunnel of your own, `--all-cities` opens every city at once. three.js comes from a CDN, so the first start needs the internet.
+Then open http://localhost:5190. `--lan` lets everybody in the same network join, `--friends` friends from outside through a tunnel of your own, `--ranked` opens ranked play (`ladder.mjs`, which also has the length of a season), `--all-cities` opens every city at once. three.js comes from a CDN, so the first start needs the internet.
 
 ## Where things are
 

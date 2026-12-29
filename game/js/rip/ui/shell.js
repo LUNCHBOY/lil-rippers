@@ -54,6 +54,17 @@ const cap = (k, p) =>
       .join(''),
     hands === 'pad' ? 'pad' : 'keys',
   );
+const tipsOf = (l) => (l || []).map(([k, p, t]) => `<span>${cap(k, p)}${t}</span>`).join('');
+/** which key or button does it, as small pictures. what: [[keys, pad, word], ...]. On a page of shell() that is P.tips; this is for a note that lies over
+ *  everything. done(): it is gone */
+export function legend(what) {
+  const n = el('p.legend', { 'aria-hidden': 'true' }),
+    show = () => (n.innerHTML = tipsOf(what));
+  show();
+  heard.add(show);
+  n.done = () => heard.delete(show);
+  return n;
+}
 /** the one way back, and what else can be pressed. up(word, tips) draws it again when something about it has changed */
 function wayBack(go) {
   const b = el('button.goback', { type: 'button', onclick: go }),
@@ -69,7 +80,7 @@ function wayBack(go) {
       node.hidden = !word;
       b.setAttribute('aria-label', word || 'Back');
       b.innerHTML = (hands === 'touch' ? '<i>‹</i>' : cap('Esc', 'B')) + `<span>${word || ''}</span>`;
-      more.innerHTML = (tips || []).map(([k, p, t]) => `<span>${cap(k, p)}${t}</span>`).join('');
+      more.innerHTML = tipsOf(tips);
     },
   };
 }
