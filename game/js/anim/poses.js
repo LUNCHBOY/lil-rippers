@@ -987,6 +987,28 @@ export const WALKS = {
   // hands out a little to the sides, as if there was music
   breezy: more({ chest: { bend: -3 }, head: { down: -4 }, arms: { out: 14, twist: -10, elbow: 10, wrist: -24, curl: -0.15, point: -0.2 } }), // prettier-ignore
 };
+/** and, on top of most of that, to standing about */
+export const STANDS = {
+  flowing: more({ feet: { turn: 6 } }),
+  springy: more({ chest: { bend: -2 }, arms: { shrug: 1, out: 2, elbow: 6 }, feet: { out: 1 } }),
+  lazy: more({ hips: { down: 1 }, feet: { out: 1, turn: 8 } }),
+  // feet apart, ready for anything
+  eager: more({ hips: { down: 1.5 }, arms: { out: 4 }, feet: { out: 4, turn: -4, knee: 4 } }),
+  heavy: more({ hips: { tilt: -1 }, feet: { out: 5, turn: 8 } }),
+  // knees together
+  careful: more({ feet: { out: -2, turn: -6 } }),
+  showoff: more({ arms: { out: 4, elbow: 10 }, feet: { out: 5, turn: 8 } }),
+  dancer: more({ feet: { out: 2, turn: 14 } }),
+  // cannot keep the knees still
+  runner: more({ hips: { down: 2, tilt: 2 }, feet: { out: 3, turn: -5, knee: 7 } }),
+  loose: more({ hips: { down: 1.5 }, feet: { out: 3, turn: 4, knee: 3 } }),
+  steady: more({ feet: { out: 4, turn: 5 } }),
+  sneaky: more({ hips: { down: 2 }, feet: { out: -2, turn: -8, knee: 7 } }),
+  square: more({ feet: { out: 3, turn: -8 } }),
+  lanky: more({ hips: { down: 1 }, feet: { out: 2, turn: 10 } }),
+  breezy: more({ feet: { out: 1, turn: 8 } }),
+  dapper: more({ chest: { bend: -3 }, feet: { out: 1, turn: 12 } }),
+};
 /** and to the run of a child: a bird that is about to take off */
 export const CHILD = more({ hips: { tilt: -3 }, head: { down: -4 }, arms: { shrug: 5, fwd: -10, out: 34, twist: -14, elbow: -38, wrist: -16, curl: -0.4, point: -0.35, thumb: -0.4 } }); // prettier-ignore
 /** `moves` of the first three people, from before anybody could choose, and of the twelve while their files do not say */
@@ -2359,13 +2381,13 @@ export const AIR = {
 };
 /** pulling up out of a run, left foot ahead */
 export const BRAKE = pose({
-  hips: { down: 13, fwd: -9, tilt: 1, turn: -10, lean: 2 },
-  chest: { bend: 11, turn: -4 },
-  head: { down: -2 },
-  L: { shrug: 5, fwd: -8, out: 34, elbow: 40, wrist: -10, curl: 0.2, point: 0.1 },
-  R: { shrug: 5, fwd: 8, out: 32, elbow: 32, wrist: -8, curl: 0.2, point: 0.1 },
-  footL: { fwd: 26, out: 11, turn: 7, knee: 8 },
-  footR: { fwd: -14, out: 11, turn: 20, heel: 26, knee: 12 },
+  hips: { down: 17, fwd: -13, tilt: 12, turn: -16, lean: 3 },
+  chest: { bend: 12, turn: 6, lean: -3 },
+  head: { down: -4 },
+  L: { shrug: 6, fwd: -22, out: 46, twist: -10, elbow: 34, wrist: -22, curl: 0.1, point: 0, thumb: 0 },
+  R: { shrug: 5, fwd: 26, out: 44, twist: -8, elbow: 30, wrist: -20, curl: 0.1, point: 0, thumb: 0 },
+  footL: { fwd: 42, out: 13, turn: 6, knee: 8 },
+  footR: { fwd: -17, out: 13, turn: 26, heel: 26, knee: 14 },
 });
 /** down. How deep depends on how hard */
 export const LANDED = pose({

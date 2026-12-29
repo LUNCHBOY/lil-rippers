@@ -153,17 +153,17 @@ export class Balance {
     this.s += this.vs * dt;
     const k = this.st,
       s = this.s * k;
-    o[H.lean] -= 6 * s;
-    o[H.turn] -= 5 * s;
-    o[B.lean] += 9.5 * s;
-    o[B.turn] += 7 * s;
-    o[K.tilt] -= 2.5 * s;
+    o[H.lean] -= 8 * s;
+    o[H.turn] -= 6 * s;
+    o[B.lean] += 12.5 * s;
+    o[B.turn] += 9 * s;
+    o[K.tilt] -= 3.5 * s;
     for (let i = 0; i < 2; i++) {
       const W = m.want[i],
         free = clamp(i ? s : -s);
-      W.fwd += (0.055 * free - 0.02 * (k - free)) * an.rig.body.step;
-      W.out += 0.022 * free * an.rig.body.step;
-      W.turn += 17 * RAD * free;
+      W.fwd += (0.075 * free - 0.02 * (k - free)) * an.rig.body.step;
+      W.out += 0.045 * free * an.rig.body.step;
+      W.turn += 20 * RAD * free;
       W.heel += 7 * free;
     }
   }
@@ -241,7 +241,7 @@ export class Balance {
       sub(b, g.goal, a);
       const toe = ease(4, 34, f.pitch),
         l = Math.hypot(a[0], a[2]) || 1,
-        k = ((1 - toe) * (-foot[2] - 0.016 * r.body.foot)) / l;
+        k = ((1 - toe) * (-foot[2] - 0.052 * r.body.foot)) / l;
       set(this.mid[i], b[0] + a[0] * k, b[1], b[2] + a[2] * k);
     }
     if (feet) this.floor = this.fresh ? flat / feet : damp(this.floor, flat / feet, 14, dt);

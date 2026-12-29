@@ -719,9 +719,8 @@ export class Animator {
       n = this.now,
       act = this.act;
     // walking everybody has all of their own ways. Flat out the arms and the back have less room for them
-    const fast = 0.55 * ease(0.8, 2, this.g.k),
-      young = this.young;
-    S.bounce = s.bounce * X.bounce * (1 + 0.25 * young);
+    const fast = 0.55 * ease(0.8, 2, this.g.k);
+    S.bounce = s.bounce * X.bounce * (1 + 0.25 * this.young);
     S.sway = s.sway * X.sway;
     S.twist = lerp(s.twist, 1, fast);
     S.arms = lerp(s.arms, 1, fast) * X.arms * (m.back ? 0.45 : 1);
@@ -747,7 +746,7 @@ export class Animator {
         const run = ease(0.5, 1.3, this.g.k);
         this.more(o, L.RUNS[this.who], run);
         this.more(o, L.WALKS[this.who], (1 - run) * this.g.slow);
-        this.more(o, L.CHILD, young * ease(1, 2, this.g.k));
+        this.more(o, L.CHILD, this.young * ease(1, 2, this.g.k));
       }
       // An upper arm never swings back to level: from behind one would look into the sleeve and see nothing but bare arm, and the hand
       // would land on the seat of the trousers. The body leans, so that counts too
@@ -785,6 +784,12 @@ export class Animator {
     } else if (n === 'stand') {
       this.wait(o, dt, ctx, free);
       this.own?.sway(o, this, dt, free || ctx.hold);
+      if (this.idle.i === 9 && !free) {
+        // out and about there is one way to stand for everybody (rest.js): what they walk like is still to be seen in it
+        this.more(o, L.WALKS[this.who], 0.75);
+        this.more(o, L.STANDS[this.who], 1);
+        if (this.style.back) layer(o, L.IDLES.guard[0], 0.9, L.ARMS);
+      }
     } else if (n === 'air') this.flying(o, p);
     else if (n === 'slide') {
       if (this.own) this.own.slide(o, this.t);
@@ -833,7 +838,7 @@ export class Animator {
       if (this.braking > 0) A.set(L.BRAKE);
       else mirrorTo(A, L.BRAKE);
       if (ctx.hold) layer(A, o, 0.7, L.ARM_R);
-      layer(o, A, ease(0, 0.8, this.brake));
+      layer(o, A, ease(0, 0.8, this.brake) * (1 - 0.35 * this.young));
     } else if (this.brake > 0.02 && n === 'go' && !m.back) {
       this.braking = 0;
       layer(o, L.BRAKE, ease(0, 0.9, this.brake) * 0.8, BRAKING);
