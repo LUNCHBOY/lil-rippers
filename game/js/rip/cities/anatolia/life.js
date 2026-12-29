@@ -140,7 +140,7 @@ export function life(L) {
   // ---- what is hidden here, and the clay on the Riplord's wheel
   secrets(L);
   // ---- the large lamp in the room: push it, and its colours swing
-  const A = [(ROOM_IN.x0 + ROOM_IN.x1) / 2, ROOM_IN.h - 0.06, ROOM_IN.z0 + 2.35],
+  const A = [(ROOM_IN.x0 + ROOM_IN.x1) / 2, ROOM_IN.h - 0.06, ROOM_IN.z0 + 2.9],
     lamp = L.put((out) => glassLamp(out, 0, 0, 0, 0.27, ['#e8485a', '#4fc0bc', '#ffb347', '#6f7fe0'], 0.3), A),
     s = { a: 0, v: 0 },
     s2 = { a: 0, v: 0 };
@@ -172,7 +172,7 @@ export function life(L) {
     if (drops.visible) drops.scale.set(0.5 + wet * 2.2, 1 + wet, 0.5 + wet * 2.2), (drops.position.y = F[1] + 1.5 * wet - 2.6 * wet * wet); // prettier-ignore
   });
   // ---- the bell that calls everybody to breakfast: it hangs from the frame over the table
-  const B = [-11.25, Y.b + 2.2, -0.35],
+  const B = [-11.25, Y.b + 2.2, -1.45],
     bell = L.put((out) => { out.lathe([0, -0.25, 0], [[0.12, 0], [0.088, 0.07], [0.058, 0.17], [0, 0.2]], { m: 'metal', c: '#e2b04a', s: null, seg: 14 }); out.rod([0, -0.06, 0], [0, 0.1, 0], 0.012, { m: 'metal', c: '#c98a34', s: null }); out.ball([0, -0.26, 0], 0.03, { m: 'metal', c: '#c98a34', s: null, seg: 8, rings: 5 }); }, B), // prettier-ignore
     b = { a: 0, v: 0 };
   L.touch('bell', 'Ring for breakfast', [B[0], B[1] - 0.8, B[2]], 1.3, () => ((b.v = 7), L.play('meal', B, 24, 0.9)));
@@ -181,13 +181,13 @@ export function life(L) {
   const dog = L.dog({ at: [10.6, Y.d, 7.7], yaw: 0.9, c: '#ecd3a8', c2: '#fff4e2', c3: '#5a4048', collar: '#b8323f', lie: 1, k: 1.45 }); // prettier-ignore
   L.touch('dog', 'Stroke the dog', [10.6, Y.d + 0.45, 7.7], 1.4, () => ((dog.happy = 3), L.play('pant', [10.6, Y.d + 0.4, 7.7], 9, 1))); // prettier-ignore
   const calm = (draw) => { const n = L.group.children.length, a = draw(); L.group.children.slice(n).forEach((g) => g.traverse((m) => (m.castShadow = false))); return a; }; // prettier-ignore
-  const cat = calm(() => L.cat({ at: [-6.0, 0.41, -5.92], yaw: 0.5, c: '#f0a25a', c2: '#fff4e2', dark: '#c9713a', loaf: 1, collar: '#2f9aa0' })); // prettier-ignore
+  const cat = calm(() => L.cat({ at: [-6.92, 0.43, -5.35], yaw: 1.3, c: '#f0a25a', c2: '#fff4e2', dark: '#c9713a', loaf: 1, collar: '#2f9aa0' })); // prettier-ignore
   L.touch(
     'cat',
     'Stroke the cat',
-    [-6.0, 0.6, -5.7],
+    [-6.8, 0.6, -5.3],
     1.2,
-    () => ((cat.happy = 3), L.play('purr', [-6, 0.5, -5.9], 7, 1)),
+    () => ((cat.happy = 3), L.play('purr', [-6.9, 0.5, -5.3], 7, 1)),
   );
   const cat2 = calm(() =>
     L.cat({
@@ -203,7 +203,7 @@ export function life(L) {
   const near = (o, r) => L.each(() => { const e = L.me(); o.visible = !e || (e.x - o.position.x) ** 2 + (e.z - o.position.z) ** 2 < (o.visible ? r + 1 : r) ** 2; }); // prettier-ignore
   near(cat.m, 17), near(cat2.m, 17);
   // ---- pigeons: on the roofs of their houses, and on the bowl's terrace
-  DOVES.forEach(([x, z, y], i) => i % 2 || L.flock({ at: [x, z], r: 0.62, n: 4, y: y + 0.075, shy: 2.6, c: '#f3ead8', perch: [[-9.9, Y.b + 2.72, -1.2, 2.2, 1.6], [14.6, Y.d + 2.78, -4.3, 3.4, 1.2]] })); // prettier-ignore
+  DOVES.forEach(([x, z, y], i) => i % 2 || L.flock({ at: [x, z], r: 0.62, n: 4, y: y + 0.075, shy: 2.6, c: '#f3ead8', perch: [[-9.9, Y.b + 2.72, -2.5, 2.2, 1.6], [14.6, Y.d + 2.78, -4.3, 3.4, 1.2]] })); // prettier-ignore
   L.flock({ at: [4.7, -2.4], r: 0.9, n: 7, perch: [[3.4, Y.c + 0.5, 6.5, 2.6, 0.1], [0.0, 0.43, -6.62, 3.6, 0.1]] }); // prettier-ignore
   // ---- who lives under the vine
   const H = [HIDE.x + 0.1, Y.g + 0.005, HIDE.z - 0.2],
@@ -243,7 +243,7 @@ export function life(L) {
   L.hear([
     ...DOVES.map(([x, z, y]) => ({ kind: 'coo', at: [x, y, z], r: 9, vol: 0.7 })),
     { kind: 'coo', at: [4.7, 0.3, -2.4], r: 7, vol: 0.5 },
-    { kind: 'glass', at: [-9.9, Y.b + 0.9, -3], r: 9 },
+    { kind: 'glass', at: [-9.9, Y.b + 0.9, -3.55], r: 9 },
     { kind: 'glass', at: [14.5, Y.d + 0.5, -4.4], r: 7, vol: 0.7 },
     { kind: 'wind', at: [0, 3, 0], r: 160, vol: 0.8 },
     { kind: 'wind', at: [T2.x, 5.7, T2.z], r: 8, vol: 1.5 },
@@ -254,10 +254,10 @@ export function life(L) {
     { kind: 'swallows', at: [-14, 9, -4], r: 40 },
     { kind: 'far', at: [6, 6, -46], r: 110, first: 16 },
     { kind: 'cock', at: [16, -4, -44], r: 110, first: 7 },
-    { kind: 'chirp', at: [-2.6, 1.6, -12.9], r: 14, vol: 0.8 },
-    { kind: 'chirp', at: [7.2, 1.8, -12.4], r: 14, vol: 0.8 },
+    { kind: 'chirp', at: [-1.6, 1.6, -19], r: 14, vol: 0.8 },
+    { kind: 'chirp', at: [7.6, 1.8, -16.6], r: 14, vol: 0.8 },
     { kind: 'chirp', at: [-0.75, Y.c + 2.4, 12.8], r: 12, vol: 0.7 },
-    { kind: 'leaves', at: [16.4, Y.d + 2.4, -2.2], r: 11 },
-    { kind: 'leaves', at: [-8.2, 1.4, -13], r: 11 },
+    { kind: 'leaves', at: [16.5, Y.d + 2.4, 11.2], r: 11 },
+    { kind: 'leaves', at: [-10.6, 1.4, -18.4], r: 11 },
   ], MAKE); // prettier-ignore
 }
