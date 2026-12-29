@@ -3,7 +3,7 @@
 //   const p = new BigRipper({ person, seat, colour, launcher });  group.add(p.root)
 //   p.ready()  p.pull(k)  p.rip()  p.hit(k)  p.hurt(k)  p.near()  p.lock(on)
 //   p.joy()  p.sorry()            the round or the match is over: their own way to cheer, or to take it (cheers.js). It goes on until p.ready()
-//   p.turn(at, now)               all of them towards a point, the camera for example. p.calm(): the cheering is over, they stand there and shine
+//   p.turn(at, now)               all of them towards a point, the camera for example
 //   p.update(dt, me, them)        me, them: { x, y, z } the two Lil Rippers
 //   p.hand(out)                   where a Lil Ripper hangs before it is let go
 //   new Watcher({ person, x, z, crouch, colour, likes })     likes: the seat they are for
@@ -13,11 +13,12 @@
 // Everything is in the bowl's coordinates: the bodies stand in the bowl's own group. The moves are poses in the words of anim/pose.js,
 // mixed here from what happens, and handed to the engine's animator as one endless feeling: it does the weight, the feet and the breath.
 // Nothing here jumps: update() says where the body wants to be, the Flow takes it there, hips first, hands after them, a little too far and
-// back. So a reaction is only two or three poses and the second each of them begins (YES, OW ... and act()).
+// back. So a reaction is only two or three poses and the second each of them begins: acting.js has them all, several for everything that can
+// happen. deal() hands them out: whoever is next to somebody never does the same as they do, and the same person not the same thing twice.
 import { THREE } from '../../render.js';
 import { Actor } from '../../anim/actor.js';
 import { EMOTES, IDLES, WAYS } from '../../anim/poses.js';
-import { pose, mixPose, mirror, C, NC, GROUP, STAND as UPRIGHT } from '../../anim/pose.js';
+import { mixPose, C, NC, GROUP, STAND as UPRIGHT } from '../../anim/pose.js';
 import { sew } from '../folk/wears.js';
 import { whole, wayOf } from './who.js';
 import { heightOf } from '../../net/cast.js';
@@ -25,13 +26,12 @@ import { BOWL, STAND } from '../words.js';
 import { Face, friendly } from './faces.js';
 import { Shade } from './shade.js';
 import { crate } from '../arena/bowl.js';
-import { CHEERS, FRIENDS, hug, lossOf } from './cheers.js';
+import { CHEERS, FRIENDS, LANDS, hug, lossOf } from './cheers.js';
+import { AFTER, BRACE, CLAIM, COCK, DASH, DRIVE, FLINCH, FOLLOW, GASP, GRAB, HOLD, LEAPS, LOAD, NEAR, OW, PUSH, RIPPED, SET, SITS, STANDERS, STANDS, THROUGH, TIGHT, UPPER, WILD, YES } from './acting.js'; // prettier-ignore
 const { sin, cos, max, min, exp, hypot, atan2 } = Math,
   RAD = Math.PI / 180,
   clamp = (v, a = 0, b = 1) => min(b, max(a, v)),
   ease = (t) => ((t = clamp(t)), t * t * (3 - 2 * t));
-const grip = { curl: 0.92, point: 0.85, thumb: 0.6 },
-  fist = { curl: 1, point: 1, thumb: 0.7 };
 /** how a body gets from one pose to the next: a spring for every number. Hips lead, arms and fingers follow, feet never swing */
 const LAG = { hips: 1.06, chest: 1, head: 0.86, L: 0.84, R: 0.9, footL: 1.25, footR: 1.25 },
   RATE = Float64Array.from(GROUP, (g) => LAG[g] * 2 * Math.PI),
@@ -75,220 +75,22 @@ const step = (keys, t) => {
   for (const [at, q] of keys) if (t >= at) p = q;
   return p;
 };
-/** the launcher out over the edge in one hand, the other on the cord. It stays at this height until it is empty: only the body winds up */
-const SET = pose({
-  hips: { down: 8, fwd: 4, tilt: 12, turn: -14 },
-  chest: { bend: 8, turn: -10 },
-  L: { shrug: 2, push: 12, fwd: 65, out: 22, twist: 4, elbow: 36, palm: 24, wrist: 2, ...grip },
-  R: { shrug: 2, push: 10, fwd: 50, out: -6, twist: 40, elbow: 76, palm: 10, wrist: 0, ...grip },
-  footL: { out: 14, fwd: 20, turn: 4, knee: 8 },
-  footR: { out: 17, fwd: -18, turn: 36, knee: 12 },
-});
-/** drawn like a bow: the weight on the back leg, the elbow high behind, the cord tight */
-const TIGHT = pose({
-  hips: { down: 17, fwd: -11, tilt: 15, turn: -34, lean: -4 },
-  chest: { bend: 6, turn: -22, lean: -4 },
-  head: { tilt: 4 },
-  L: { shrug: 8, push: 16, fwd: 69, out: 61, twist: 0, elbow: 27, palm: 24, wrist: 4, ...grip },
-  R: { shrug: 12, push: -12, fwd: 14, out: 83, twist: 20, elbow: 118, palm: 0, wrist: 8, ...grip },
-  footL: { out: 14, fwd: 28, turn: 4, knee: 6, heel: -10 },
-  footR: { out: 18, fwd: -26, turn: 54, knee: 24 },
-});
-/** the pull: the hips go through onto the front leg, one line from the back toes to the launcher, the cord flies up behind */
-const RIPPED = pose({
-  hips: { down: 15, fwd: 15, tilt: 17, turn: -36, lean: 3 },
-  chest: { bend: 0, turn: -38, lean: -4 },
-  head: { down: -4, tilt: -4 },
-  L: { shrug: 6, push: 18, fwd: 64, out: 72, twist: 0, elbow: 12, palm: 24, wrist: -4, ...grip },
-  R: { shrug: 16, push: -18, fwd: -30, out: 97, twist: -6, elbow: 18, palm: 0, wrist: -14, ...grip },
-  footL: { out: 14, fwd: 28, turn: 4, knee: 14 },
-  footR: { out: 16, fwd: -32, turn: 34, heel: 48 },
-});
-/** and further still, while the arm swings out */
-const THROUGH = pose(
-  {
-    hips: { down: 13, fwd: 18, tilt: 20, turn: -40, lean: 4 },
-    chest: { bend: -3, turn: -44, lean: -6 },
-    L: { push: 14, fwd: 62, out: 74, elbow: 22 },
-    R: { shrug: 18, push: -20, fwd: -36, out: 112, elbow: 30, wrist: 10 },
-  },
-  RIPPED,
-);
-/** what is left of it */
-const AFTER = pose({
-  hips: { down: 11, fwd: 9, tilt: 14, turn: -14, lean: 2 },
-  chest: { bend: 9, turn: -8 },
-  L: { shrug: 2, push: 8, fwd: 38, out: 24, twist: 16, elbow: 70, palm: 16, ...grip },
-  R: { shrug: 4, push: -4, fwd: -8, out: 38, twist: 16, elbow: 84, ...grip },
-  footL: { out: 17, fwd: 22, turn: 8, knee: 14 },
-  footR: { out: 17, fwd: -18, turn: 30, knee: 8, heel: 24 },
-});
-/** three ways to follow a fight. Everybody has one of them. The hands stay with the body: out over the bowl they come into the picture alone */
-const FOLLOW = [
-  // fists up, on the toes
-  pose({
-    hips: { down: 9, fwd: 4, tilt: 14, turn: -8 },
-    chest: { bend: 11, turn: 4 },
-    L: { shrug: 4, push: 4, fwd: 24, out: 16, twist: 30, elbow: 112, palm: -10, ...fist },
-    R: { shrug: 4, push: 6, fwd: 34, out: 15, twist: 28, elbow: 124, palm: -10, ...fist },
-    footL: { out: 19, fwd: 13, turn: 10, knee: 12 },
-    footR: { out: 20, fwd: -14, turn: 28, knee: 10, heel: 22 },
-  }),
-  // bent over the bowl, one hand on the knee, the other on the hip
-  pose({
-    hips: { down: 17, fwd: -6, tilt: 30, turn: 6 },
-    chest: { bend: 12, turn: -6 },
-    R: { shrug: 6, push: 8, fwd: 34, out: 20, twist: 26, elbow: 26, palm: 30, wrist: -26, curl: 0.35, point: 0.25, thumb: 0.1 }, // prettier-ignore
-    L: { shrug: 4, push: -2, fwd: -16, out: 44, twist: 50, elbow: 92, palm: -10, wrist: 34, ...grip },
-    footL: { out: 21, fwd: -8, turn: 24, knee: 14 },
-    footR: { out: 21, fwd: 12, turn: 16, knee: 22 },
-  }),
-  // steering it with both hands, as if that helped
-  pose({
-    hips: { down: 11, fwd: 1, tilt: 15 },
-    chest: { bend: 9 },
-    arms: { shrug: 3, push: 6, fwd: 22, out: 18, twist: 12, elbow: 86, palm: -10, wrist: 0, ...fist },
-    footL: { out: 21, fwd: 7, turn: 16, knee: 14 },
-    footR: { out: 21, fwd: -7, turn: 24, knee: 14 },
-  }),
-];
-/** yes! the fist goes up beside the ear, and down into the ribs with all of the body */
-const YES = {
-  end: 0.56,
-  hz: 5,
-  keys: [
-    [
-      0,
-      pose({
-        hips: { down: 3, fwd: 2, tilt: 2, turn: 8 },
-        chest: { bend: -8, turn: 12 },
-        head: { down: -8 },
-        R: { shrug: 14, push: 4, fwd: 112, out: 34, twist: 0, elbow: 92, palm: -20, ...fist },
-        L: { shrug: 4, fwd: 14, out: 26, twist: 20, elbow: 100, ...fist },
-        footL: { out: 20, fwd: 10, turn: 12, knee: 8 },
-        footR: { out: 20, fwd: -10, turn: 28, knee: 8, heel: 26 },
-      }),
-    ],
-    [
-      0.12,
-      pose({
-        hips: { down: 20, fwd: 5, tilt: 16, turn: -14 },
-        chest: { bend: 14, turn: -14, lean: -5 },
-        head: { down: -12, tilt: -5 },
-        R: { shrug: 0, push: -12, fwd: -14, out: 26, twist: 6, elbow: 126, palm: -50, ...fist },
-        L: { shrug: 4, push: 4, fwd: 22, out: 30, twist: 20, elbow: 112, ...fist },
-        footL: { out: 23, fwd: 12, turn: 14, knee: 20 },
-        footR: { out: 23, fwd: -10, turn: 30, knee: 18 },
-      }),
-    ],
-  ],
-};
-/** ouch: thrown back onto the heel by it, shoulders at the ears, a hand to the head */
-const OW = {
-  end: 0.62,
-  hz: 4.6,
-  keys: [
-    [
-      0,
-      pose({
-        hips: { down: 5, fwd: -12, tilt: -4, turn: 6, lean: 4 },
-        chest: { bend: 1, turn: 4, lean: 8 },
-        head: { down: 4, tilt: 14 },
-        R: { shrug: 20, push: 0, fwd: 122, out: 64, twist: 3, elbow: 116, palm: 6, wrist: 12, curl: 0.3, point: 0.2, thumb: 0.1 }, // prettier-ignore
-        L: { shrug: 16, push: 8, fwd: 26, out: 24, twist: 34, elbow: 112, palm: -10, ...fist },
-        footL: { out: 15, fwd: 14, heel: -26, knee: 4 },
-        footR: { out: 18, fwd: -17, turn: 34, knee: 16 },
-      }),
-    ],
-    [
-      0.26,
-      pose({
-        hips: { down: 11, fwd: -9, tilt: 6, turn: 4, lean: 3 },
-        chest: { bend: 12, turn: 4, lean: 7 },
-        head: { down: 4, tilt: 13 },
-        R: { shrug: 16, push: 0, fwd: 122, out: 64, twist: 3, elbow: 116, palm: 6, wrist: 12, curl: 0.3, point: 0.2, thumb: 0.1 }, // prettier-ignore
-        L: { shrug: 13, push: 10, fwd: 26, out: 20, twist: 34, elbow: 114, palm: -10, ...fist },
-        footL: { out: 16, fwd: 12, knee: 8 },
-        footR: { out: 18, fwd: -15, turn: 34, knee: 16 },
-      }),
-    ],
-  ],
-};
-/** no no no no: on the toes, all of them pulls it back from the edge */
-const NEAR = {
-  end: 0.66,
-  hz: 4.6,
-  keys: [
-    [
-      0,
-      pose({
-        hips: { up: 2, fwd: 9, tilt: 7 },
-        chest: { bend: -4 },
-        head: { down: -4 },
-        L: { shrug: 16, push: 8, fwd: 36, out: 24, twist: 32, elbow: 124, palm: -10, ...fist },
-        R: { shrug: 16, push: 0, fwd: 122, out: 64, twist: 3, elbow: 116, palm: 6, wrist: 14, curl: 0.3, point: 0.2, thumb: 0.1 }, // prettier-ignore
-        footL: { out: 14, fwd: 6, turn: 10, heel: 34 },
-        footR: { out: 14, fwd: -6, turn: 22, heel: 38 },
-      }),
-    ],
-    [
-      0.34,
-      pose({
-        hips: { down: 15, fwd: 1, tilt: 17 },
-        chest: { bend: 11 },
-        L: { shrug: 14, push: 10, fwd: 32, out: 18, twist: 34, elbow: 124, palm: -10, ...fist },
-        R: { shrug: 14, push: 0, fwd: 122, out: 64, twist: 3, elbow: 116, palm: 6, wrist: 14, curl: 0.3, point: 0.2, thumb: 0.1 }, // prettier-ignore
-        footL: { out: 18, fwd: 8, turn: 12, knee: 18 },
-        footR: { out: 18, fwd: -8, turn: 26, knee: 18 },
-      }),
-    ],
-  ],
-};
-/** crown to crown: behind it, with everything, from the back foot */
-const PUSH = pose({
-  hips: { down: 23, fwd: 13, tilt: 28, turn: -10 },
-  chest: { bend: 12, turn: 2 },
-  L: { shrug: 16, push: 4, fwd: 18, out: 28, twist: 30, elbow: 118, palm: -10, ...fist },
-  R: { shrug: 18, push: 6, fwd: 30, out: 26, twist: 30, elbow: 124, palm: -10, ...fist },
-  footL: { out: 19, fwd: 27, turn: 8, knee: 18 },
-  footR: { out: 20, fwd: -32, turn: 28, knee: 6, heel: 40 },
-});
-/** ways to sit at the edge. on: where the hands lie. One knee up, the arm across it */
-const ONE = pose({
-    hips: { down: 47, fwd: -4, tilt: 12, turn: 8 },
-    chest: { bend: 12, turn: -6 },
-    L: { shrug: 5, push: 10, fwd: 48, out: 14, twist: 22, elbow: 40, palm: 40, wrist: 10, curl: 0.35, point: 0.25, thumb: 0.2 }, // prettier-ignore
-    R: { shrug: 2, push: 2, fwd: 14, out: 14, twist: 26, elbow: 52, palm: 40, curl: 0.35, point: 0.25, thumb: 0.2 },
-    footL: { out: 14, fwd: 24, turn: 12, knee: 14 },
-    footR: { out: 11, fwd: -36, turn: 6, knee: 6, heel: 72 },
-  }),
-  SITS = [
-    { at: ONE, on: { L: 'thighL', R: 'thighR' } },
-    { at: mirror(ONE), on: { L: 'thighL', R: 'thighR' } },
-    // on the heels, both hands on the knees
-    {
-      at: pose({
-        hips: { down: 66, fwd: -14, tilt: 13 },
-        chest: { bend: 10 },
-        arms: { shrug: 3, push: 6, fwd: 32, out: 14, twist: 24, elbow: 40, palm: 40, curl: 0.3, point: 0.22, thumb: 0.2 },
-        feet: { out: 12, fwd: -34, turn: 4, knee: 14, heel: 76 },
-      }),
-      on: { L: 'thighL', R: 'thighR' },
-    },
-  ];
-/** done, and glad about it: a hand on the hip, chin up */
-const PROUD = pose({
-  hips: { down: 2, tilt: 0, turn: -10, lean: 4 },
-  chest: { bend: -5, turn: 6, lean: -4 },
-  head: { down: -4, tilt: 6 },
-  R: { shrug: 2, push: -2, fwd: -16, out: 50, twist: 12, elbow: 96, palm: -40, wrist: -30, curl: 0.8, point: 0.7, thumb: 0.2 }, // prettier-ignore
-  L: { shrug: 4, push: 4, fwd: 30, out: 26, twist: 10, elbow: 118, palm: 10, ...grip },
-  footL: { out: 15, fwd: 8, turn: 14 },
-  footR: { out: 16, fwd: -6, turn: 30 },
-});
+/** everybody round a bowl right now */
+const crew = new Set(),
+  /** what somebody is doing, or about to do */
+  busy = (w) => [w.re?.r, w.tense, w.wildly, w.leaps, w.low, w.base];
+/** one of a list for them, the next one each time, but nothing that anybody else round this bowl is doing */
+function deal(who, list, at = who.n + who.turns++) {
+  const taken = new Set();
+  // whoever is only just being made is not at a bowl yet
+  for (const w of crew) if (w !== who && (!who.root.parent || w.root.parent === who.root.parent)) for (const r of busy(w)) taken.add(r);
+  for (let i = 0; i < list.length; i++) if (!taken.has(list[(at + i) % list.length])) return list[(at + i) % list.length];
+  return list[at % list.length];
+}
 export const stepFor = (h) => (h < 1.3 ? clamp(1.3 - h, 0.12, 0.42) : 0);
 let made = 0,
   first = 0; // how the one in seat 0 follows the fight
+const FEET = [C.footL, C.footR];
 /** what a hand can lie on: the bone, and from its joint outwards, up and ahead */
 const SPOT = { thighL: ['thighL', 0, -0.36, 0.075], thighR: ['thighR', 0, -0.36, 0.075], cheek: ['head', 0.105, 0.045, 0.05] };
 /** what both kinds of people share: a body that listens to one mixed pose */
@@ -296,6 +98,11 @@ class Somebody {
   constructor({ person, colour, flat, eye, light }) {
     const p = (this.person = whole(person));
     this.tall = heightOf(p);
+    this.small = clamp((1.45 - this.tall) / 0.3); // short arms beside a big head
+    this.n = [...p.id].reduce((a, c) => (a * 7 + c.charCodeAt(0)) % 9973, 3); // who they are, as a number
+    this.turns = 0;
+    this.air = 0; // how high a reaction has them off the floor, cm
+    crew.add(this);
     this.step = flat ? 0 : stepFor(this.tall);
     this.root = new THREE.Group();
     const a = (this.a = new Actor({ look: friendly(p.look), moves: WAYS[p.id] || p.moves, hand: p.hand, id: p.id }));
@@ -334,14 +141,19 @@ class Somebody {
   }
   show(o, ask) {
     o.set(this.o);
+    // no arm of a child goes straight up past the ear, there is all of that head. Highest it gets is with the elbow out and the hand over it
+    if (this.small)
+      for (const g of [C.L, C.R]) {
+        const k = this.small * clamp((o[g.fwd] - 100) / 18) * clamp((88 - o[g.elbow]) / 30);
+        (o[g.fwd] += (110 - o[g.fwd]) * k), (o[g.out] += (58 - o[g.out]) * k), (o[g.elbow] += (70 - o[g.elbow]) * k);
+        (o[g.push] += (14 - o[g.push]) * k), (o[g.twist] += (20 - o[g.twist]) * k), (o[g.shrug] = min(o[g.shrug], 20 - 10 * k));
+      }
     if (!ask) return;
     ask.key = 'p' + this.part; // a cheer begins, or ends: the engine carries the body over into it
     if (this.balance >= 0) ask.balance = this.balance;
     ask.stance = this.ease; // the weight goes from leg to leg here, by what happens in the bowl
-    if (this.act) {
-      if (this.clap !== null) ask.clap(this.clap, 1, 0.1, 0.3, 4.5);
-      return;
-    }
+    if (this.clap !== null) ask.clap(this.clap, 1, 0.1, 0.3, 4.5);
+    if (this.act || this.clap !== null) return;
     for (const g of ['L', 'R']) {
       const at = SPOT[this.on[g]];
       if (at && this.laid[g] > 0) ask.hand(g, at[0], g === 'L' ? at[1] : -at[1], at[2], at[3], this.laid[g]);
@@ -412,7 +224,8 @@ class Somebody {
   }
   perform(dt) {
     const o = this.o,
-      q = this.act.at(o, (this.at += dt));
+      q = this.act.at(o, (this.at += dt)),
+      up = q.up;
     this.off += (this.to - this.off) * (1 - exp(-6 * dt));
     this.spin(this.off + q.turn * this.a.an.fit.m);
     this.mood = q.face;
@@ -422,25 +235,43 @@ class Somebody {
     const far = q.face === 'joy' || q.face === 'glad' ? 0.1 : 0.32;
     this.chin = clamp(this.chin + (this.face.low - far) * dt * 260, 0, 34);
     o[C.head.down] -= this.chin;
-    this.flow.set(o); // whatever comes next goes on from here
+    o.set(this.flow.to(o, dt, this.act.hz));
+    this.rise(up);
     this.a.look.set(0, 0.6, 0);
     this.move(dt);
   }
-  /** something happened. k: how much, 0..1 */
-  react(r, k = 1) {
-    this.re = { r, t: 0, k: clamp(k) };
+  /** off the floor, both feet, so many centimetres */
+  rise(up) {
+    if (!(up > 0)) return;
+    this.o[C.hips.up] += up;
+    for (const f of FEET) (this.o[f.up] += up), (this.o[f.heel] += min(40, up * 2));
+  }
+  /** something happened: one of a list. k: how much, 0..1. wait: seconds until they have seen it */
+  react(list, k = 1, wait = 0) {
+    this.re = { r: deal(this, list), t: -wait, k: clamp(k) };
   }
   /** the reaction goes over what the body was doing. Returns how quickly to get there, 0: nothing is on */
   reacting(o, dt) {
     const q = this.re;
-    if (!q) return 0;
-    if ((q.t += dt) > q.r.end) return (this.re = null), 0;
-    const p = step(q.r.keys, q.t),
-      w = 0.7 + 0.3 * q.k;
+    if (!q || (q.t += dt) < 0) return 0;
+    const { r, t } = q;
+    if (t > r.end) return (this.re = null), 0;
+    const p = step(r.keys, t),
+      w = (0.7 + 0.3 * q.k) * (this.size ?? 1);
     if (p.half) for (const i of UPPER) o[i] += (p[i] - o[i]) * w;
     else for (let i = 0; i < NC; i++) o[i] += (p[i] - o[i]) * w;
-    this.on.L = this.on.R = q.r.on || null;
-    return q.r.hz;
+    this.lay(r.on);
+    if (t > r.clap) this.clap = t - r.clap - 0.12;
+    if (r.hop) {
+      const u = clamp((t - r.hop[0]) / (r.hop[1] - r.hop[0]));
+      this.air = 4 * u * (1 - u) * r.hop[2];
+    }
+    return r.hz;
+  }
+  /** where both hands lie: 'cheek', 'lap', or nowhere */
+  lay(on) {
+    this.on.L = on === 'lap' ? 'thighL' : on || null;
+    this.on.R = on === 'lap' ? 'thighR' : on || null;
   }
   /** one of the engine's own feelings: big, pump, bail, clap, wave, bow ... */
   feel(name, secs) {
@@ -486,6 +317,7 @@ class Somebody {
   }
   dispose() {
     delete EMOTES[this.name];
+    crew.delete(this);
     this.root.removeFromParent();
     this.launcher?.userData.dispose?.();
     this.cord?.geometry.dispose();
@@ -508,11 +340,14 @@ export class BigRipper extends Somebody {
     this.shade.on(false);
     this.seat = o.seat;
     this.put(0, o.seat ? STAND : -STAND, o.seat ? Math.PI : 0);
-    this.way = [...this.person.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 3;
+    this.way = this.n % FOLLOW.length;
     // never two of the same across the bowl
     if (!o.seat) first = this.way;
-    else if (this.way === first) this.way = (this.way + 1) % 3;
-    this.k = { pull: 0, lean: 0, deep: 0, lock: 0 };
+    else if (this.way === first) this.way = (this.way + 1) % FOLLOW.length;
+    this.k = { pull: 0, lean: 0, deep: 0, lock: 0, brace: 0 };
+    this.was = { x: 0, z: 0, d: 9, v: 0 }; // where theirs was, how far from the other one, how fast
+    this.rush = { t: 9, l: 0, f: 0 }; // a dash: seconds since, and which way, to their left and ahead
+    this.wary = 0; // for so long they keep their guard up
     this.side = 1; // which leg carries, and until when
     this.shift = 1;
     this.state = 'set';
@@ -535,13 +370,13 @@ export class BigRipper extends Somebody {
   }
   ready() {
     this.free = 0;
-    this.cam = null;
     this.to = this.off = 0;
     this.done();
     this.stool(true, true);
     this.locked = false;
     this.go('set');
-    this.k.pull = 0;
+    this.k.pull = this.k.brace = this.wary = 0;
+    this.rush.t = 9;
     this.flow.cold = true; // a new round, a new picture: there they stand
   }
   /** k: how far the cord is out, 0..1 */
@@ -551,24 +386,26 @@ export class BigRipper extends Somebody {
   rip() {
     if (this.state === 'set') this.go('rip');
   }
-  /** at: the camera, in the bowl's coordinates. They look at you, and stay so */
-  face(at) {
-    this.cam = at;
-  }
   hit(k) {
-    if (k > 0.45 && this.re?.r !== OW) this.react(YES, k);
+    if (k > 0.45 && this.re?.r.face !== 'ouch') this.react(YES, k);
   }
   hurt(k) {
     if (k > 0.35) this.react(OW, k * 1.2);
   }
   near() {
-    if (this.re?.r !== NEAR) this.react(NEAR);
+    if (!NEAR.includes(this.re?.r)) this.react(NEAR);
+  }
+  /** something is coming: they keep their guard up for so many seconds */
+  brace(secs) {
+    this.wary = max(this.wary, secs);
   }
   /** crown to crown: nobody breathes */
   lock(on) {
     this.locked = on;
   }
+  /** t: where it begins. Whoever is still on the way to their picture goes on: it stands a moment after we look at them */
   joy(t) {
+    if (this.state === 'won' && this.act && this.at < LANDS) return;
     this.go('won');
     this.play(CHEERS[wayOf(this.person)], t);
   }
@@ -578,10 +415,21 @@ export class BigRipper extends Somebody {
     if (this.a.an.own) return this.done(), this.feel('bail', 3.2);
     this.play(lossOf(wayOf(this.person)), t);
   }
-  calm() {
-    this.done();
-    this.spin(this.off);
-    this.st = 0;
+  /** what theirs is up to, by how it moves: does it shoot off, or is the other one coming for it? */
+  watch(dt, me, them) {
+    const w = this.was,
+      q = this.rush,
+      side = this.seat ? 1 : -1,
+      x = (me.x - w.x) / dt,
+      z = (me.z - w.z) / dt,
+      v = hypot(x, z),
+      d = hypot(me.x - them.x, me.z - them.z),
+      near = (d - w.d) / dt;
+    q.t += dt;
+    if (!this.re && q.t > 0.5 && d > 0.42 && v > 2.8 && v > w.v + 1.5) (q.t = 0), (q.l = ((-side * x) / v) * this.a.an.fit.m), (q.f = (-side * z) / v);
+    else if (near < -1.8 && d < 0.85 && q.t > 0.35) this.brace(0.2);
+    w.v += (v - w.v) * (1 - exp(-(d < 0.42 ? 30 : 7) * dt)); // thrown by a hit is no dash
+    (w.x = me.x), (w.z = me.z), (w.d = d);
   }
   update(dt, me, them) {
     this.t += dt;
@@ -591,77 +439,115 @@ export class BigRipper extends Somebody {
       o = this.want,
       s = this.state;
     k.lock += ((this.locked ? 1 : 0) - k.lock) * (1 - exp(-(this.locked ? 14 : 6) * dt));
-    on.L = on.R = null;
+    this.lay();
+    this.clap = null;
+    this.air = 0;
+    this.watch(dt, me, them);
     let mood = 'eager',
       hz = 3.2,
       much = 0.85;
     if (s === 'set') {
       k.pull += (this.pulled - k.pull) * (1 - exp(-22 * dt));
-      mixPose(o, SET, TIGHT, ease(k.pull));
+      // a little towards the bowl first, and then all the way back
+      if (k.pull < 0.18) mixPose(o, SET, COCK, ease(k.pull / 0.18));
+      else mixPose(o, COCK, TIGHT, ease((k.pull - 0.18) / 0.7));
       // it trembles when it is all the way out
-      const q = max(0, k.pull - 0.75) * 4;
-      if (k.pull > 0.55) mood = 'effort';
-      o[C.R.elbow] += sin(t * 47) * 1.6 * q;
-      o[C.chest.turn] += sin(t * 41) * 0.8 * q;
-      o[C.hips.up] += sin(t * 2.3) * 0.8 * (1 - k.pull);
+      const q = max(0, k.pull - 0.7) * 3.3,
+        still = 1 - k.pull;
+      if (k.pull > 0.5) mood = 'effort';
+      o[C.R.elbow] += sin(t * 47) * 2 * q;
+      o[C.chest.turn] += sin(t * 41) * 1.1 * q;
+      o[C.hips.left] += sin(t * 37) * 0.5 * q + sin(t * 1.9) * 3.5 * still;
+      o[C.chest.lean] -= sin(t * 1.9) * 5 * still;
+      o[C.hips.up] += sin(t * 3.8) * 1.4 * still;
+      this.grow(o);
       hz = 7;
-    } else if (s === 'rip' && st < 0.5) {
-      // out of the hips at once, a little further while the arm flies, and down again
-      o.set(st < 0.08 ? RIPPED : st < 0.28 ? THROUGH : AFTER);
-      hz = st < 0.08 ? 8 : st < 0.28 ? 5 : 3.2;
-      if (st < 0.45) mood = 'joy';
+    } else if (s === 'rip' && st < 0.6 && !this.re) {
+      // out of the hips at once, on with it while the arm flies, and down again
+      o.set(st < 0.09 ? RIPPED : st < 0.34 ? THROUGH[this.n % THROUGH.length] : AFTER);
+      this.grow(o);
+      hz = st < 0.09 ? 9 : st < 0.34 ? 5 : 3.4;
+      if (st < 0.5) mood = 'joy';
+      // it takes the small ones off their feet
+      const u = clamp((st - 0.05) / 0.26);
+      this.air = 4 * u * (1 - u) * 9 * this.small;
       k.pull = 0;
     } else {
-      const f = FOLLOW[this.way],
+      const F = FOLLOW[this.way],
         side = this.seat ? 1 : -1,
         // on their left is +: they lean the way it goes, more when it comes close
-        l = clamp(me.x * -side * 0.9, -1, 1) * a.an.fit.m,
+        l = clamp(me.x * -side * 1.1, -1, 1) * a.an.fit.m,
         d = clamp((me.z * -side + 0.3) / BOWL.r, -1, 1);
-      k.lean += (l - k.lean) * (1 - exp(-7 * dt));
-      k.deep += (d - k.deep) * (1 - exp(-4 * dt));
+      k.lean += (l - k.lean) * (1 - exp(-8 * dt));
+      k.deep += (d - k.deep) * (1 - exp(-5 * dt));
       // from one leg to the other, never on the beat
-      if ((this.shift -= dt) < 0) (this.side = -this.side), (this.shift = 0.9 + 0.9 * (0.5 + 0.5 * sin(t * 7.7 + this.way)));
+      if ((this.shift -= dt) < 0) (this.side = -this.side), (this.shift = 0.7 + 0.9 * (0.5 + 0.5 * sin(t * 7.7 + this.way)));
       const w = this.side,
-        bounce = Math.abs(sin(t * (5.2 + this.way * 0.5))) * 2.4 * (a.an.style.bounce ?? 1);
-      o.set(f);
-      o[C.hips.left] += k.lean * 9 + w * 4;
-      o[C.hips.lean] -= k.lean * 3 + w * 4;
-      o[C.chest.lean] += k.lean * 15 + w * 5;
-      o[C.chest.turn] += k.lean * 8;
-      o[C.head.tilt] += k.lean * 8;
-      o[w > 0 ? C.footR.heel : C.footL.heel] += 16;
+        [hips, chest] = F.lean,
+        beat = Math.abs(sin(t * F.beat)) * F.bounce * (a.an.style.bounce ?? 1);
+      o.set(F.at);
+      o[C.hips.left] += k.lean * hips + w * 4;
+      o[C.hips.lean] -= k.lean * 4 + w * 4;
+      o[C.chest.lean] += k.lean * chest + w * 5;
+      o[C.chest.turn] += k.lean * 10;
+      o[C.head.tilt] += k.lean * 11;
+      o[w > 0 ? C.footR.heel : C.footL.heel] += 18;
       // far away they come up on their toes to see it, close by they shrink back
-      o[C.hips.fwd] += k.deep * 6;
-      o[C.hips.tilt] += k.deep * 5;
-      o[C.hips.up] += k.deep * 3 + bounce - Math.abs(k.lean) * 2;
-      if (this.way === 1) on.R = 'thighR';
-      if (this.way === 2)
-        // at a wheel
-        for (const [g, q] of [[C.L, -1], [C.R, 1]]) (o[g.fwd] += 10 + q * k.lean * 17), (o[g.elbow] += q * k.lean * 5); // prettier-ignore
+      o[C.hips.fwd] += k.deep * 8;
+      o[C.hips.tilt] += k.deep * 6;
+      o[C.chest.bend] -= k.deep * 4;
+      o[C.hips.up] += k.deep * 4 + beat - Math.abs(k.lean) * 4;
+      for (const g of [C.L, C.R]) o[g.shrug] += beat * 0.9;
+      if (F.on) on.R = F.on.R;
+      if (F.wheel) for (const [g, q] of [[C.L, -1], [C.R, 1]]) (o[g.fwd] += q * k.lean * F.wheel), (o[g.elbow] += q * k.lean * F.wheel * 0.3); // prettier-ignore
       if (s === 'won' || s === 'lost') {
-        mixPose(o, o, this.cam && s === 'won' ? PROUD : UPRIGHT, this.cam ? ease(st * 2) : 0.55);
-        on.R = null;
+        mixPose(o, o, UPRIGHT, 0.55);
+        this.lay();
         mood = 'glad';
       } else {
+        // it shoots off, and they with it
+        const r = this.rush,
+          go = 1 - ease((r.t - 0.24) / 0.3);
+        if (go > 0.01) {
+          o[C.hips.fwd] += DASH.fwd * r.f * go;
+          o[C.hips.left] += DASH.left * r.l * go;
+          o[C.hips.up] -= DASH.down * go;
+          o[C.chest.bend] += DASH.bend * r.f * go;
+          o[C.chest.lean] += DASH.lean * r.l * go;
+          for (const g of [C.L, C.R]) (o[g.fwd] += DASH.arm * go), (o[g.elbow] += DASH.elbow * go), (o[g.shrug] += DASH.shrug * go);
+          if (go > 0.5) (hz = 6), (mood = 'joy'), this.lay();
+        }
+        k.brace += (((this.wary -= dt) > 0 ? 1 : 0) - k.brace) * (1 - exp(-(this.wary > 0 ? 22 : 7) * dt));
+        if (k.brace > 0.02) {
+          mixPose(o, o, BRACE, ease(k.brace) * 0.9);
+          if (k.brace > 0.3) (hz = 5), (mood = 'effort'), this.lay();
+        }
         if (k.lock > 0.02) {
-          // pushing it with the whole body
+          // pushing it with the whole body, one shoulder after the other
+          const q = sin(t * 6.3) * k.lock;
           mixPose(o, o, PUSH, ease(k.lock));
-          o[C.chest.turn] += sin(t * 43) * 1.8 * k.lock;
-          o[C.hips.left] += sin(t * 37) * 1 * k.lock;
-          on.R = null;
+          o[C.chest.turn] += sin(t * 43) * 2 * k.lock + q * 9;
+          o[C.hips.left] += sin(t * 37) * k.lock + q * 4;
+          o[C.hips.up] -= Math.abs(q) * 5;
+          this.lay();
           hz = 4.4;
         }
-        const q = this.re?.r;
         hz = this.reacting(o, dt) || hz;
-        if (this.re) (mood = q === YES ? 'joy' : q === OW ? 'ouch' : 'wow'), (much = q === OW ? 0.75 : 0.85);
+        if (this.re?.t > 0) (mood = this.re.r.face), (much = mood === 'ouch' ? 0.75 : 0.85);
       }
     }
-    this.eyes(o, this.cam || (s === 'set' ? P.set(them.x * 0.5, 0.3, them.z * 0.4) : me), much);
+    this.eyes(o, s === 'set' ? P.set(them.x * 0.5, 0.3, them.z * 0.4) : me, much);
     this.o.set(this.flow.to(o, dt, hz));
+    this.rise(this.air);
     this.mood = mood;
-    this.balance = (s === 'set' && k.pull > 0.02) || (s === 'rip' && st < 0.5) || k.lock > 0.02 ? 0 : -1;
+    this.balance = (s === 'set' && k.pull > 0.02) || (s === 'rip' && st < 0.6) || k.lock > 0.02 || this.air > 0 ? 0 : -1;
     this.move(dt);
     this.props();
+  }
+  /** a small body has to do more for the same thing: the hips and the back of it go further than those of the others */
+  grow(o) {
+    const k = this.small * 0.22;
+    if (k) for (const w of [C.hips.fwd, C.hips.tilt, C.hips.lean, C.chest.turn, C.chest.lean, C.chest.bend]) o[w] += (o[w] - SET[w]) * k;
   }
   props() {
     const s = this.state,
@@ -693,111 +579,9 @@ export class BigRipper extends Somebody {
     return out.copy(this.launcher.position).setY(this.launcher.position.y - 0.235);
   }
 }
-const UPPER = [C.chest, C.head, C.L, C.R].flatMap((g) => Object.values(g)),
-  /** what only the upper half does: the rest stays as it sits */
-  half = (words) => Object.assign(pose(words), { half: true });
-/** thrown back by it, one arm up in front, the other hand at the heart. The face stays free */
-const FLINCH = {
-  end: 0.5,
-  hz: 4.6,
-  back: 11,
-  keys: [
-    [
-      0,
-      half({
-        chest: { bend: -12, turn: 18, lean: -7 },
-        head: { down: -4, turn: 14, tilt: 13 },
-        L: { shrug: 20, push: 12, fwd: 66, out: 34, twist: 0, elbow: 96, palm: 50, wrist: -28, curl: 0.12, point: 0.06, thumb: 0 }, // prettier-ignore
-        R: { shrug: 18, push: 10, fwd: 28, out: 20, twist: 44, elbow: 128, palm: 10, curl: 0.4, point: 0.3, thumb: 0.2 },
-      }),
-    ],
-  ],
-};
-/** both hands at the cheeks: over the mouth they would hide the face */
-const GASP = {
-  end: 0.85,
-  hz: 4.4,
-  back: -2,
-  on: 'cheek',
-  keys: [
-    [
-      0,
-      half({
-        chest: { bend: -4 },
-        head: { down: -6 },
-        arms: { shrug: 14, push: 8, fwd: 85, out: 40, twist: -8, elbow: 136, palm: 30, wrist: -6, curl: 0.2, point: 0.12, thumb: 0.1 }, // prettier-ignore
-      }),
-    ],
-    [
-      0.22,
-      half({
-        chest: { bend: 12 },
-        head: { down: -5, tilt: 6 },
-        arms: { shrug: 14, push: 8, fwd: 95, out: 34, twist: -6, elbow: 135, palm: 30, wrist: -6, curl: 0.2, point: 0.12, thumb: 0.1 }, // prettier-ignore
-      }),
-    ],
-  ],
-};
-const UP = { shrug: 18, push: 0, fwd: 150, out: 28, twist: 0, elbow: 16, palm: -30, wrist: 0, ...fist },
-  NEXT = { shrug: 4, push: 6, fwd: 32, out: 20, twist: 28, elbow: 122, palm: -20, ...fist }; // the fist beside the chest, ready to go up
-/** a fist for theirs, twice */
-const CLAIM = {
-  end: 0.72,
-  hz: 4.6,
-  back: -3,
-  keys: [
-    [0, half({ chest: { bend: 8, turn: -10 }, head: { down: -4 }, R: NEXT, L: { ...NEXT, fwd: 14 } })],
-    [0.1, half({ chest: { bend: -9, turn: 10, lean: 6 }, head: { down: -10, tilt: 6 }, R: UP, L: { ...NEXT, fwd: 10 } })],
-    [0.32, half({ chest: { bend: 3, turn: 2 }, head: { down: -7 }, R: { ...UP, fwd: 96, elbow: 96 }, L: { ...NEXT, fwd: 14 } })], // prettier-ignore
-    [0.42, half({ chest: { bend: -8, turn: 10, lean: 6 }, head: { down: -10, tilt: 6 }, R: UP, L: { ...NEXT, fwd: 10 } })],
-  ],
-};
-/** both fists under the chin, all of it bent towards the bowl */
-const TENSE = half({
-  chest: { bend: 22 },
-  head: { down: -6 },
-  arms: { shrug: 17, push: 10, fwd: 44, out: 14, twist: 34, elbow: 130, palm: -10, ...fist },
-});
-/** off the floor: down into the knees, up with everything, and the knees take it again */
-const JUMP = { load: 0.26, push: 0.1, air: 0.38, land: 0.2, high: 17 },
-  LOAD = pose({
-    hips: { down: 24, tilt: 20, fwd: -5 },
-    chest: { bend: 16 },
-    head: { down: -8 },
-    arms: { shrug: 4, push: -10, fwd: -40, out: 24, twist: 10, elbow: 34, palm: 10, ...fist },
-    feet: { out: 17, turn: 16, knee: 18 },
-  }),
-  /** the feet are still down: up onto the toes, the arms already on their way */
-  DRIVE = pose({
-    hips: { down: 9, tilt: 10, fwd: 2 },
-    chest: { bend: 0 },
-    head: { down: -8 },
-    arms: { shrug: 8, push: 4, fwd: 52, out: 24, twist: 6, elbow: 74, palm: -10, ...fist },
-    feet: { out: 15, turn: 14, knee: 14, heel: 34 },
-  }),
-  AIR = pose({
-    hips: { up: 2, tilt: -6, fwd: 3 },
-    chest: { bend: -11 },
-    head: { down: -8 },
-    arms: { ...UP, curl: 0.2, point: 0.1, thumb: 0.1 },
-    feet: { out: 14, turn: 12, knee: 8, heel: 34 },
-  }),
-  LAND = pose({
-    hips: { down: 17, tilt: 11, fwd: -2 },
-    chest: { bend: 6 },
-    head: { down: -8 },
-    arms: { ...UP, fwd: 124, out: 40, elbow: 46 },
-    feet: { out: 20, turn: 18, knee: 18 },
-  }),
-  /** on their feet and beside themselves */
-  STANDS = pose({
-    hips: { down: 8, fwd: 1, tilt: 9 },
-    chest: { bend: 3 },
-    head: { down: -6 },
-    L: NEXT,
-    R: NEXT,
-    feet: { out: 18, turn: 18, knee: 12 },
-  });
+/** they jump: up in so many seconds, that long in the air, and so long until the knees have taken it */
+const JUMP = { push: 0.1, air: 0.38, land: 0.2 },
+  CALM = [1.08, 0.72, 0.96, 0.84, 1.04]; // not everybody makes much of it
 /** somebody on the other side of the bowl. They live through it as well: each at their own pace, for one of the two */
 export class Watcher extends Somebody {
   constructor(o) {
@@ -805,56 +589,67 @@ export class Watcher extends Somebody {
     this.shade = new Shade(this.a.body, this.person.look);
     this.face.far = true;
     this.put(o.x, o.z, atan2(-o.x, -o.z));
-    this.base = IDLES[this.a.an.who]?.[0] || UPRIGHT;
-    const n = [...this.person.id].reduce((a, c) => a * 7 + c.charCodeAt(0), 3);
-    // crouch: 1 one knee up, 2 the other one, or on the heels
-    this.low = !o.crouch ? null : SITS[o.crouch === 1 ? 0 : 1 + (n % 2)];
+    const n = this.n;
+    this.low = o.crouch ? deal(this, SITS) : null;
+    this.base = this.low ? null : deal(this, [IDLES[this.a.an.who]?.[0] || UPRIGHT, ...STANDERS], 0);
     if (this.low) this.a.pos.y = 0;
     this.pace = 4 + (n % 5); // how fast they turn to it
-    this.much = 0.75 + (n % 4) * 0.17; // and how much of themselves goes with it
+    this.much = 0.8 + (n % 4) * 0.17; // and how much of themselves goes with it
+    this.size = CALM[n % CALM.length];
     this.likes = o.likes ?? n % 2;
     this.acc = 0;
     this.odd = !!o.odd; // two of them in this picture, two in the next
     this.back = !!o.back; // in the second row: never one of those who run to the winner
     this.k = { lock: 0, grab: 0, hot: 0, lean: 0, deep: 0 };
     this.hop = -1; // seconds into a jump, or -1
+    this.soon = 0; // seconds until they jump
     this.more = 0;
-    this.side = 1;
-    this.shift = 1 + (n % 5) * 0.3;
+    this.side = n % 2 ? 1 : -1;
+    this.shift = 0.5 + (n % 7) * 0.3;
     this.mad = false;
     this.locked = false;
+    this.tense = this.wildly = this.leaps = null; // how they hold their breath, go wild, jump
     this.next = null; // the one beside them
     this.see = new THREE.Vector3(0, 0.2, 0);
   }
-  gasp(k) {
-    if (this.hop < 0) this.react(GASP, k);
+  /** it goes round the bowl like a wave: first those it happens in front of. And some are slower than others */
+  get late() {
+    const p = this.a.pos;
+    return clamp((hypot(this.see.x - p.x, this.see.z - p.z) - 0.8) * 0.17, 0, 0.24) + (this.n % 4) * 0.03;
   }
-  /** a heavy hit: back they go */
+  get jumps() {
+    return this.hop >= 0 || this.soon > 0;
+  }
+  gasp(k) {
+    if (!this.jumps) this.react(GASP, k, this.late);
+  }
+  /** a heavy hit: back they go, or closer */
   flinch(k) {
-    if (this.hop < 0) this.react(FLINCH, k);
+    if (!this.jumps) this.react(FLINCH, k, this.late);
     this.k.hot = min(1, this.k.hot + k * 0.5);
   }
   happy(k) {
-    if (this.hop < 0 && !this.re) this.react(CLAIM, k);
+    if (!this.jumps && !this.re) this.react(CLAIM, k, this.late);
     this.k.hot = min(1, this.k.hot + 0.2);
   }
-  /** hold on to whoever is next to you */
+  /** hold on to whoever is next to you: one of the two does */
   grab(k) {
-    if (this.next) this.k.grab = max(this.k.grab, k);
+    if (this.next && !(this.next.k.grab > 0.12)) this.k.grab = max(this.k.grab, k);
   }
   /** off the floor and down again */
   leap(more = 0) {
     this.more = more; // and that often again
-    this.hop = 0;
-    this.re = null;
-    this.k.grab = 0; // nobody jumps holding on to somebody
+    this.soon = 0.001 + this.late;
+    this.leaps = deal(this, LEAPS);
   }
   lock(on) {
     this.locked = on;
+    if (on) this.tense = deal(this, HOLD);
   }
   /** the next big hit wins: up on their feet, or a hand on whoever is beside them, and from here on nobody is quiet */
   wild(on) {
     this.mad = on;
+    this.wildly = on ? deal(this, WILD) : null;
     if (!on) return;
     this.k.hot = 1;
     this.re = null;
@@ -865,27 +660,28 @@ export class Watcher extends Somebody {
   }
   stand() {
     this.low = null;
+    this.base ||= UPRIGHT;
   }
   joy(i, t) {
     this.stand();
-    this.play(FRIENDS[i % FRIENDS.length], t);
+    this.play(FRIENDS[(i * 2 + (this.n % 2)) % FRIENDS.length], t);
   }
   hug(side, t) {
     this.stand();
-    this.play(hug(side * this.a.an.fit.m), t);
+    this.play(hug(side * this.a.an.fit.m, side > 0), t);
   }
   ready() {
     this.done();
     this.stool(true, true);
     this.hop = -1;
-    this.more = 0;
+    this.more = this.soon = 0;
     this.to = this.off = 0;
   }
   update(dt, a, b) {
     if (this.act) return this.perform(dt);
     this.acc += dt;
     // two of them in this picture, two in the next. Whoever is in the middle of something gets every one: half of them would stutter
-    if ((this.odd = !this.odd) && !this.re && this.hop < 0 && !this.mad) return;
+    if ((this.odd = !this.odd) && !this.re && !this.jumps && !this.mad) return;
     dt = min(0.1, this.acc);
     this.acc = 0;
     this.t += dt;
@@ -893,26 +689,27 @@ export class Watcher extends Somebody {
       o = this.want,
       p = this.a.pos,
       m = this.a.an.fit.m;
+    // nobody jumps holding on to somebody
+    if (this.soon > 0 && (this.soon -= dt) <= 0) (this.hop = 0), (this.re = null), (k.grab = 0);
     k.grab *= exp(-1.3 * dt);
     k.hot *= exp(-0.35 * dt);
     k.lock += ((this.locked ? 1 : 0) - k.lock) * (1 - exp(-(this.locked ? 10 : 5) * dt));
+    this.clap = null;
     const sits = this.low && !this.mad;
     let hz = 3;
     o.set(sits ? this.low.at : this.mad ? STANDS : this.base);
-    on.L = sits ? this.low.on.L : null;
-    on.R = sits ? this.low.on.R : null;
+    on.L = (sits && this.low.on.L) || null;
+    on.R = (sits && this.low.on.R) || null;
     if (this.mad) {
-      // fists in the air: one after the other, both together, or one of them all the time. Each to a beat of their own
-      const q = this.pace % 3,
-        b = t * (1.75 + this.pace * 0.07),
-        up = b % 1 < 0.45;
-      for (const [g, on] of [[C.L, q === 0 ? !up : q === 1 && up], [C.R, up]]) // prettier-ignore
-        if (on) for (const w in UP) o[g[w]] = UP[w];
-      o[C.hips.up] += up ? 5 : -3;
-      o[C.chest.bend] += up ? -7 : 5;
-      o[C.chest.lean] += q === 0 ? (up ? 7 : -7) : 0;
+      // each to a beat of their own
+      const w = this.wildly,
+        b = t * w.n,
+        up = b % 1 < 0.5,
+        q = w.keys[up ? 0 : 1][1];
+      for (const i of UPPER) o[i] = q[i];
+      o[C.hips.up] += up ? 5 : -5;
       hz = 3.8;
-      if (this.hop < 0 && b % (4 + q) < dt * 2) this.leap();
+      if (!this.jumps && b % (5 + (this.pace % 3)) < dt * w.n) this.leap();
     }
     // the eyes are on the one they are for, mostly
     const l = this.likes ? b : a,
@@ -939,21 +736,22 @@ export class Watcher extends Somebody {
     o[C.hips.up] += beat * (0.5 + k.hot * 2);
     o[C.L.shrug] += beat * k.hot * 5;
     o[C.R.shrug] += beat * k.hot * 5;
-    if (k.lock > 0.02) {
-      const y = ease(k.lock);
-      for (const i of UPPER) o[i] += (TENSE[i] - o[i]) * y;
+    if (k.lock > 0.02 && this.tense) {
+      const y = ease(k.lock),
+        q = this.tense.keys[0][1];
+      for (const i of UPPER) o[i] += (q[i] - o[i]) * y;
       o[C.chest.turn] += sin(t * 31) * 2 * k.lock;
-      on.L = on.R = null;
+      this.lay(k.lock > 0.5 && this.tense.on);
       hz = 4;
     }
     let much = 0.85;
-    const r = this.re?.r;
     hz = this.reacting(o, dt) || hz;
-    if (this.re) {
+    const re = this.re?.t > 0 ? this.re.r : null;
+    if (re) {
       const y = 0.7 + 0.3 * this.re.k;
-      o[C.hips.fwd] -= r.back * y;
-      o[C.hips.tilt] -= r.back * 1.1 * y;
-      if (r === FLINCH) much = 0.6;
+      o[C.hips.fwd] -= re.back * y;
+      o[C.hips.tilt] -= re.back * 1.1 * y;
+      if (re.face === 'ouch') much = 0.6;
     }
     if (k.grab > 0.12 && this.next && this.hop < 0) {
       // the arm on that side goes round them, and the head after it
@@ -962,30 +760,29 @@ export class Watcher extends Somebody {
         left = s * m > 0,
         A = left ? C.L : C.R;
       for (const w in GRAB) o[A[w]] = GRAB[w];
-      on[left ? 'L' : 'R'] = null;
+      on[left ? 'L' : 'R'] = this.clap = null;
       o[C.hips.left] += 7 * s * m;
       o[C.chest.lean] += 11 * s * m;
       o[C.head.tilt] += 12 * s * m;
       hz = max(hz, 4.5);
     }
-    let h = 0;
+    let up = 0;
     if (this.hop >= 0) {
-      const u = (this.hop += dt) - JUMP.load,
-        air = u / JUMP.air;
-      o.set(u < -JUMP.push ? LOAD : u < 0 ? DRIVE : air < 0.8 ? AIR : LAND);
-      if (air > 0 && air < 1) h = 4 * air * (1 - air) * JUMP.high;
+      const { load, high, air, land } = this.leaps,
+        u = (this.hop += dt) - load,
+        f = u / JUMP.air;
+      o.set(u < -JUMP.push ? LOAD : u < 0 ? DRIVE : f < 0.8 ? air : land);
+      if (f > 0 && f < 1) up = 4 * f * (1 - f) * high;
       hz = u < 0 ? 4.6 : 5;
-      on.L = on.R = null;
+      this.lay();
       if (u > JUMP.air + JUMP.land) (this.hop = -1), this.more > 0 && this.leap(this.more - 1);
     }
     this.eyes(o, see, much);
     this.o.set(this.flow.to(o, dt, hz));
     this.balance = sits || this.hop >= 0 ? 0 : -1;
     this.ease = this.low || this.mad || this.re || this.hop >= 0 ? 0 : -1;
-    if (h) for (const i of [C.hips.up, C.footL.up, C.footR.up]) this.o[i] += h;
-    this.mood =
-      this.hop >= 0 || this.mad ? 'joy' : this.re ? (r === FLINCH ? 'ouch' : r === GASP ? 'wow' : 'joy') : k.lock > 0.3 || k.hot > 0.75 ? 'eager' : 'glad'; // prettier-ignore
+    if (up) for (const i of [C.hips.up, C.footL.up, C.footR.up]) this.o[i] += up;
+    this.mood = this.hop >= 0 || this.mad ? 'joy' : re ? re.face : k.lock > 0.3 || k.hot > 0.75 ? 'eager' : 'glad';
     this.move(dt);
   }
 }
-const GRAB = { shrug: 8, push: 10, fwd: 42, out: 66, twist: 10, elbow: 34, palm: 20, curl: 0.5, point: 0.45 };
