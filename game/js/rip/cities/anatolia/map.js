@@ -41,7 +41,7 @@ const ROWS = [
   ])),
   rock('west rock', -21.6, 5.6, group([[0, 0, 2.9, 1.2, 12.5, { from: -45, to: 215, kind: 'neck', cap: 1.15, seed: 5, lean: [-0.8, 0], flat: [Y.b], holes: [hollow(100, 3.6), win(80, 5.6, { paint: C.lime })] }]])),
   rock('north west rock', -21.0, -10.2, group([
-    [0, 0, 3.4, -4, 7.6, { from: -20, to: 235, kind: 'loaf', seed: 7, lean: [-0.8, -0.6], tilt: [0.9, 90], flat: [Y.g], holes: [win(108, 0.4), hollow(92, 2.6, 0.6, 0.5), hollow(124, 3.2), hollow(100, 4.6, 0.28, 0.36)] }],
+    [0, 0, 3.4, -4, 7.6, { from: -20, to: 235, kind: 'loaf', seed: 7, lean: [-0.8, -0.6], tilt: [0.9, 90], flat: [Y.g], wash: [[112, 0.18, 1.4, 1.5]], holes: [win(108, 0.4, { paint: C.lime }), hollow(92, 2.6, 0.6, 0.5), win(126, 1.0, { paint: C.lime }), ...loft(112, 2.3, 4, 2), win(134, 3.4, { w: 0.5, h: 0.75 }), hollow(100, 4.6, 0.28, 0.36), hollow(122, -0.7, 0.5, 0.6)] }],
   ])),
   rock('back rock', -20.4, 14.6, group([[0, 0, 3.0, 3.6, 15.5, { from: -10, to: 230, kind: 'finger', seed: 11, lean: [-1.2, 0.8], tilt: [0.8, 100], holes: [win(116, 5.6), hollow(100, 8.2, 0.5, 0.4), hollow(120, 10.0)] }]])),
 ]; // prettier-ignore
@@ -95,11 +95,11 @@ export const CITY = {
     piece('hanging balloon', [P.HANG.x, P.HANG.y, P.HANG.z], 0, hanging),
     all('ropes', (o) => P.ROPES.forEach(([a, b]) => rope(o, a, b))),
     treeAt('walnut', -6.2, -5.7, 4.4, 9.3, '#5a8a40', '#94ae4c', { seed: 12 }),
-    // Leave headroom under both crowns along the vineyard wall and the final bend.
-    treeAt('apricot 1', -2.6, -12.9, 2.8, 6.4, '#7fa84a', '#b9c656', { y: Y.g, seed: 3 }),
-    treeAt('apricot 2', -8.2, -13.0, 2.8, 5.8, '#88ae4e', '#c4cc5c', { y: Y.g, seed: 6 }),
-    treeAt('mulberry', 7.2, -12.1, 3.4, 4.6, '#5f8c42', '#9db44e', { y: Y.g, seed: 9 }),
-    treeAt('olive', 16.4, -2.2, 2.6, 3.2, '#7d9a78', '#b4c08c', { y: Y.d, seed: 4 }),
+    // along the far wall of the garden
+    treeAt('apricot 1', -1.6, -19.0, 2.8, 6.4, '#7fa84a', '#b9c656', { y: Y.g, seed: 3 }),
+    treeAt('apricot 2', -10.6, -18.4, 2.8, 5.8, '#88ae4e', '#c4cc5c', { y: Y.g, seed: 6 }),
+    treeAt('mulberry', 7.6, -16.6, 3.4, 4.6, '#5f8c42', '#9db44e', { y: Y.g, seed: 9 }),
+    treeAt('olive', 16.5, 11.2, 2.6, 3.2, '#7d9a78', '#b4c08c', { y: Y.d, seed: 4 }),
     all('valley', valley, { cell: 'far', zone: 'far' }),
     all('far away', rims, { cell: 'far' }),
   ],

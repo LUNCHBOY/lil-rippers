@@ -70,7 +70,7 @@ export function hanging(out) {
   basket(out, 1.7, 1.3);
   out.hardBox([0, 0.36, 0], [1.7, 0.72, 1.3], { s: 'wood' });
   for (const s of [-1, 1]) {
-    out.box([s * 1.15, 0.7, 0.4], [1.0, 0.07, 0.5], W(C.wood2));
+    out.box([s * 1.15, 0.7, 0.39], [1.0, 0.07, 0.5], W(C.wood2));
     out.hardBox([s * 1.15, 0.64, 0.4], [1.0, 0.16, 0.5], { s: 'wood' });
     out.rod([s * 1.55, 0.68, 0.6], [s * 0.86, 0.15, 0.62], 0.03, W(C.wood, { seg: 5 }));
   }
