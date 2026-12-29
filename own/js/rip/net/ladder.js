@@ -2,6 +2,10 @@
 // ranked.js shows it. The other half is ladder.mjs, on the server. It decides who meets whom and who has won. This page never says so to anybody.
 //
 //   await standings()        what the server answers to `ranked`, or null when there is no such server just now. lastSeen(): the same from last time
+//   await profile()          our own battles, the seasons that are over and what they have brought, or null. lastProfile(): the same from last time
+//   claim(save, profile)     puts every look into the save that is not in it yet. Any number of times: it gives nothing twice
+//   news(save, profile)      the seasons that have ended and that nobody has been told about: { all, looks }. tell(save, all): now they have
+//   known()                  has somebody ever been to the ranked page in this browser?
 //   seek(league, seat)       look for a battle: 'even' or 'full'. seat: { person, name, ripper, cord }           stop()   not any more
 //   answer(yes)              somebody was found: do we want to?                   quit()   leave the battle. It is lost then
 //   now()                    { state, ... }, the same object until something changes. onLadder(f): it has. States:
@@ -24,6 +28,7 @@ import { print } from './print.js';
 export const LEAGUES = ['even', 'full'];
 const KEY = 'lil-rippers-ranked', // the secret that proves who we are. Not in the save: that one can be erased, and copied
   SEEN = 'lil-rippers-ranked-seen',
+  MINE = 'lil-rippers-ranked-me',
   EVERY = 900, // ms between two parcels for the server
   CUT = 200, // ticks in one piece, at most
   LOST = 75000; // the server has not answered for so long after a battle
@@ -69,6 +74,41 @@ export async function standings() {
   o.ends = performance.now() + o.season.left;
   store.set(SEEN, JSON.stringify({ ...o, at: Date.now() }));
   return o;
+}
+// ---------- our own ----------
+export const known = () => !!store.get(KEY);
+const whole = (o) => LEAGUES.every((l) => Array.isArray(o?.leagues?.[l]?.past) && Array.isArray(o.leagues[l].battles)) && Array.isArray(o.looks);
+export function lastProfile() {
+  try {
+    const o = JSON.parse(store.get(MINE));
+    return whole(o) ? o : null;
+  } catch {
+    return null;
+  }
+}
+export async function profile() {
+  const s = await hasRooms().catch(() => false);
+  if (!s?.ranked) return null;
+  // a server from before there were profiles does not know the question
+  const o = await post('profile', { key: key() }, AbortSignal.timeout(8000)).catch(() => null);
+  if (!whole(o)) return null;
+  const some = Object.fromEntries(LEAGUES.map((l) => [l, { ...o.leagues[l], battles: o.leagues[l].battles.slice(0, 12) }]));
+  store.set(MINE, JSON.stringify({ ...o, leagues: some }));
+  return o;
+}
+/** what the server says we have won. The save decides what of it is a look at all, and whether we have it: gift() */
+export const claim = (S, p) => p.looks.filter((q) => typeof q === 'string' && S.gift(...q.split('.')).ok);
+export function news(S, p) {
+  const is = (q) => !S.data.told['ranked.s' + q.n],
+    every = LEAGUES.flatMap((l) => p.leagues[l].past.map((q) => ({ ...q, league: l }))),
+    all = every.filter(is).sort((a, b) => b.n - a.n),
+    // looks from a season one has been told about are nothing new
+    had = new Set(every.filter((q) => !is(q)).flatMap((q) => q.prizes));
+  return { all, looks: [...new Set(all.flatMap((q) => q.prizes))].filter((q) => !had.has(q)) };
+}
+export function tell(S, all) {
+  for (const q of all) S.data.told['ranked.s' + q.n] = 1;
+  S.touch?.();
 }
 // ---------- what is going on ----------
 let is = { state: 'idle', why: '' };

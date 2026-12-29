@@ -85,9 +85,10 @@ export const STICKERS = [
   ...['sock', 'moon', 'fish', 'bread', 'pretzel', 'mitten', 'shell', 'tulip', 'pigeon', 'tent', 'lotus', 'hippo', 'boat', 'sardine', 'ferry', 'scarab'], // prettier-ignore
   ...Object.values(RIPLORDS).map((r) => r.crest),
   'engine', 'longneck', 'ripples', 'bluebell',
+  'balance', 'dumbbell',
 ];
 export const FINISHES = ['clay', 'gloss', 'metal', 'lacquer', 'glaze', 'pearl', 'wood', 'jade', 'brass', 'glass', 'gold']; // prettier-ignore
-export const TRAILS = ['none', 'sparks', 'stars', 'petals', 'paint', 'snow', 'bubbles', 'ribbon', 'leaves', 'mist', 'fireflies', 'spray', 'rain', 'notes']; // prettier-ignore
+export const TRAILS = ['none', 'sparks', 'stars', 'petals', 'paint', 'snow', 'bubbles', 'ribbon', 'leaves', 'mist', 'fireflies', 'spray', 'rain', 'notes', 'confetti', 'lightning']; // prettier-ignore
 export const TOPPERS = [
   ...['none', 'party', 'acorn', 'flower', 'chefhat', 'mushroom', 'sprout', 'crown'],
   ...[
@@ -104,7 +105,16 @@ export const TOPPERS = [
     'teaglass',
   ],
   ...['ranger', 'marshmallow', 'bamboohat', 'teapot', 'nest', 'camera', 'captain', 'sailboat', 'birdhouse', 'umbrella', 'laurel', 'knight'],
+  ...['goldcup', 'stormcloud'],
 ];
+/** What the end of a ranked season brings, in each league: [up to which place (0: any), slot, id]. Who comes first gets the others too. Never sold.
+ *  The server decides, with the same list (ladder.mjs) */
+export const PRIZES = {
+  even: [[1, 'topper', 'goldcup'], [3, 'trail', 'confetti'], [0, 'sticker', 'balance']],
+  full: [[1, 'topper', 'stormcloud'], [3, 'trail', 'lightning'], [0, 'sticker', 'dumbbell']],
+}; // prettier-ignore
+/** so many battles in a season and league, or there is nothing */
+export const FIGHTS = 3;
 /** the slots of paint, each with its ids */
 export const LOOK_IDS = { pattern: PATTERNS, sticker: STICKERS, finish: FINISHES, trail: TRAILS, topper: TOPPERS };
 /** bond points needed for each level, and what it opens */

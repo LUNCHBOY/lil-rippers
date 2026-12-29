@@ -230,6 +230,12 @@ try {
   app.ready = true;
   requestAnimationFrame(frame);
   load(1);
+  // has a ranked season ended while we were away? Only asked by whoever has been to Ranked in this browser: that has left a key there
+  let ranked = false;
+  try {
+    ranked = !!localStorage.getItem('lil-rippers-ranked');
+  } catch {}
+  if (ranked) setTimeout(() => import('./net/ranked.js').then((m) => m.home(app)).catch((e) => console.warn('ranked:', e.message)), 5000);
 } catch (e) {
   console.error(e);
   load(0.99, 'Error: ' + e.message);

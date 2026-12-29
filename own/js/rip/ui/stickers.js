@@ -249,6 +249,17 @@ export const ART = {
     i: L(7, [0, -36], [0, 82]) + A(0, -76, 44, 48, 132, 7) + two((s) => dot(s * 15, -66, 6) + A(s * 6, 20, 30, s > 0 ? -50 : 130, s > 0 ? 50 : 230, 5, 40)), // prettier-ignore
   },
 
+  // ---- from a ranked season: scales that hang level, and something heavy
+  balance: {
+    c: L(13, [0, -58], [0, 62]) + L(13, [-58, -46], [58, -46]) + E(0, -66, 15) + S([-44, 82, 1], [-30, 62], [0, 54], [30, 62], [44, 82, 1]) + two((s) => S([s * 58 - 33, 14, 1], [s * 58 + 33, 14, 1], [s * 58 + 18, 38], [s * 58 - 18, 38])), // prettier-ignore
+    i: two((s) => L(5, [s * 58, -44], [s * 58 - 25, 12]) + L(5, [s * 58, -44], [s * 58 + 25, 12])) + E(0, -46, 7),
+  },
+  dumbbell: {
+    c: [-1, 1].map((e) => L(33, [e * 40 - 17, -e * 19 - 36], [e * 40 + 17, -e * 19 + 36]) + L(22, [e * 67 - 11, -e * 31 - 23], [e * 67 + 11, -e * 31 + 23])).join(''), // prettier-ignore
+    p: [-1, 1].map((e) => L(8, [e * 40 - 21, -e * 19 - 28], [e * 40 - 12, -e * 19 - 8])).join(''),
+    i: L(15, [-23, 11], [23, -11]) + L(12, [-87, 41], [-80, 37]) + L(12, [87, -41], [80, -37]),
+  },
+
   // ---- the crests of the eleven Riplords, with the head of their Lil Ripper: theirs to give, nobody can buy one
   crest_alley: crest(
     Y([0, -24], [22, -34], [50, -68, 1], [56, -20], [44, 12], [18, 40], [0, 56]),
