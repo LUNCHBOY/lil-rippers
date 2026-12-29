@@ -1,11 +1,11 @@
 // Small fronts: a window one looks into, a door, a name. The shops with more to them are in shops.js. 0, 0, 0 is the middle of the front, +z the hall.
-import { HUE, tone, mix, beam, flat, rect, disc, lit, inside, shelf, goods, pool, arc, holdOn } from '../kit/draw.js';
+import { HUE, tone, mix, beam, rect, disc, lit, inside, arc, holdOn } from '../kit/draw.js';
 import { wallWith } from '../kit/build.js';
 import { C } from './look.js';
 import { sign } from './signs.js';
 import { rack, ware } from './wares.js';
-import { blade, necks, trolley, bag } from './doorstep.js';
-const { PI, cos, sin, max, round, abs } = Math,
+import { blade, necks } from './doorstep.js';
+const { sin, max, round } = Math,
   L = (out, pts, z, c) => lit.flat(out, pts, z, c),
   /** a plain wall with a foot and a line of cream under the ceiling. holes as in wallWith. Solid */
   plain = (out, w, h, holes = [], c = C.wall) => {
@@ -46,8 +46,7 @@ export const FRONTS = {
     // in the window: a train of books, a bear that reads, lamps over it
     for (const [i, [n, x]] of [['cover', -2.4], ['bear', -1.95], ['cover', -1.5], ['train', -0.9], ['lamp', -0.3], ['cover', 0.2]].entries()) ware(out, n, x, 0.5, -0.4, { k: 1.25, seed: i + 2, c: ['#e8443f', '#c98a5a', '#ffc24a', '#2f8f73', '#e8765a', '#3f6fd8'][i] }); // prettier-ignore
     for (const x of [-2.0, -0.8, 0.3, 2.6]) L(out, [[x - 0.14, 2.3], [x + 0.14, 2.3], [x + 0.06, 2.45], [x - 0.06, 2.45]], -0.5, '#2f9d6f'), L(out, disc(x, 2.29, 0.06, 8, 0.04), -0.495, '#fffbe0'); // prettier-ignore
-    blade(out, 0.72, 'pile', '#24407f', { k: 1.1 }), necks(out, -1.9, 0.7, 4);
-    out.in(-2.9, 0, 0.42, 0, (q) => trolley(q, 5));
+    necks(out, -1.9, 0.7, 4);
     sign(out, 'library', -0.6, 2.88, 0.03, 2.6);
   },
   /** the whole wall behind the tree house is painted: the valley from spring on the left to winter on the right. Plain: one can run along it */
@@ -135,7 +134,6 @@ export const FRONTS = {
     }
     for (const [n, x, c] of [['radio', -2.7, '#e8443f'], ['ballet', -2.15, '#ffb0c0'], ['ballet', -1.8, '#8fe3cf'], ['bear', -0.1, '#c98a5a'], ['ball', 0.35, '#3f8fe0']]) ware(out, n, x, 0.27, -0.6, { k: 1.3, c }); // prettier-ignore
     blade(out, 1.95, 'ballet', '#7a2a48', { k: 1.15 }), necks(out, -1.6, 0.9, 4);
-    bag(out, 1.8, 0.4, 0.3, '#8fe3cf', 0.95), bag(out, 3.2, 0.36, -0.4, '#8a5fc0', 0.8);
     sign(out, 'dance', -0.4, 2.88, 0.03, 2.4);
   },
 };

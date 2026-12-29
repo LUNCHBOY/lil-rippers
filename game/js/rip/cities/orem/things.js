@@ -291,19 +291,15 @@ export const blades = (out, y, n, l0, cols, r, q = 0.04) => {
     }
   }
 };
-/** a low tub: broad leaves that hang over */
-export function fern(out, i) {
-  blades(out, tub(out, 0.44, 0.58), 22, 0.21, [['#4f9a62', '#8fb864'], ['#3f8262', '#6fa86a'], ['#6f9f55', '#a8c46f']][i % 3], dice(i + 11), 0.2); // prettier-ignore
-}
 /** stars of paper in the halls: it is January, and nobody has the heart to take them down. x, y, z, size */
 export function winter(out) {
   for (const [x, y, z, k, c] of [
-    [-1.5, 4.5, 11.0, 0.42, '#ffffff'],
-    [1.3, 4.75, 12.4, 0.34, '#ffe08a'],
-    [0.2, 4.4, 14.2, 0.46, '#ffffff'],
-    [-1.2, 4.6, -10.6, 0.36, '#ffe08a'],
-    [1.4, 4.4, -11.8, 0.42, '#ffffff'],
-    [-0.3, 4.7, -13.4, 0.34, '#ffffff'],
+    [-2.4, 4.6, 12.6, 0.42, '#ffffff'],
+    [2.2, 4.75, 14.0, 0.34, '#ffe08a'],
+    [0.2, 4.5, 15.8, 0.46, '#ffffff'],
+    [-2.1, 4.6, -12.0, 0.36, '#ffe08a'],
+    [2.2, 4.5, -13.4, 0.42, '#ffffff'],
+    [-0.3, 4.7, -14.8, 0.34, '#ffffff'],
   ]) {
     // prettier-ignore
     out.rod([x, y + k, z], [x, 5.9, z], 0.008, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });
