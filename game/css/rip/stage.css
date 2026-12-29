@@ -258,7 +258,7 @@
   .bt .les b{font-size:1.26em}
 }
 /* a thumb has to find it */
-.bt.touch .skip{right:calc(var(--sr) + 8px);top:calc(var(--st) + 5.4rem);width:58px;height:48px;padding:0;display:grid;place-items:center;font-size:15px}
+.bt.touch .skip{right:auto;left:calc(var(--sl) + 8px);top:calc(var(--st) + 5.4rem);width:58px;height:48px;padding:0;display:grid;place-items:center;font-size:15px}
 /* under the health and the pause, whether they are there already or not: it never moves */
 .bt.touch .les{top:max(calc(var(--st) + 5.3rem),calc(var(--st) + 58px))}
 .bt.touch.lesson .heat2{visibility:hidden}
