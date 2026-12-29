@@ -1,9 +1,8 @@
-// What people here work with: the loom, the cart with carpets, sacks of grain, a barrow, the hen who thinks she is a pigeon. Pure, runs in node.
+// What people here work with: the loom, sacks of grain, the hen who thinks she is a pigeon. Pure, runs in node.
 import { flat, disc, tone, beam } from '../kit/draw.js';
 import { C } from './look.js';
 import { WOOL } from './wool.js';
 import { rect } from './rock.js';
-import { pumpkin } from './things.js';
 const { PI, sin, cos, round } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o });
@@ -23,18 +22,6 @@ export function roll(out, x, y, z, L, r, k) {
   out.rod([x - L / 2, y, z], [x + L / 2, y, z], r, T(b, { seg: 9 }));
   for (const [u, w, c] of [[-0.3, 0.09, f], [0.3, 0.09, f], [0, 0.05, p]]) out.rod([x + (u - w) * L, y, z], [x + (u + w) * L, y, z], r * 1.03, T(c, { seg: 9, open: 1 })); // prettier-ignore
   for (const s of [-1, 1]) for (const [e, c] of [[0.96, b], [0.7, C.cream], [0.46, f], [0.2, C.dark]]) out.in(x + s * (L / 2 + 0.003 + (1 - e) * 0.012), y, z, (s * PI) / 2, (q) => flat(q, disc(0, 0, r * e, 9), 0, c)); // prettier-ignore
-}
-/** a handcart full of carpets on its way to the guests */
-export function carpetCart(out) {
-  for (const z of [-0.47, 0.47]) wheel(out, -0.12, 0.42, z, 0.42);
-  out.box([0, 0.56, 0], [1.7, 0.09, 0.78], W(C.wood2));
-  for (const s of [-1, 1]) {
-    out.box([0, 0.74, s * 0.37], [1.7, 0.26, 0.05], T(C.board));
-    out.rod([0.8, 0.6, s * 0.3], [1.5, 0.42, s * 0.26], 0.03, T(C.wood, { seg: 5 }));
-    out.box([0.72, 0.28, s * 0.3], [0.06, 0.56, 0.06], W(C.wood, { skip: 'yY' }));
-  }
-  for (const [y, z, r, k, L] of [[0.77, -0.2, 0.16, 0, 1.75], [0.77, 0.16, 0.17, 3, 1.62], [1.05, -0.03, 0.17, 1, 1.86], [1.02, 0.29, 0.1, 4, 1.5]]) roll(out, 0.02 * k, y, z, L, r, k); // prettier-ignore
-  out.hardBox([0, 0.6, 0], [1.75, 1.2, 0.95], { s: 'wood' });
 }
 /** a loom with a carpet that is half done. Its front looks to +z */
 export function loom(out) {
@@ -86,19 +73,6 @@ export function sack(out, x, y, z, k, c = '#d8b482', open = 0) {
       T(C.madder, { seg: 7 }),
     );
   out.hard({ t: 'cyl', c: out.P(x, y + 0.25 * k, z), r: 0.25 * k, h: 0.25 * k }, { s: 'wool' });
-}
-/** a barrow with more pumpkins than it was made for */
-export function barrow(out) {
-  wheel(out, 0.62, 0.21, 0, 0.21);
-  for (const s of [-1, 1]) {
-    out.rod([0.62, 0.21, s * 0.09], [-0.95, 0.52, s * 0.3], 0.03, W(C.wood, { seg: 5 }));
-    out.rod([-0.35, 0.4, s * 0.23], [-0.42, 0, s * 0.25], 0.03, W(C.wood, { seg: 5 }));
-  }
-  const A = [[-0.45, 0.42, 0.25], [0.35, 0.3, 0.2], [0.55, 0.62, 0.28], [-0.6, 0.72, 0.34]]; // prettier-ignore
-  for (const s of [-1, 1]) out.poly(A.map(([x, y, z]) => [x, y, z * s]), W(C.teal2, { two: 1 })); // prettier-ignore
-  for (const [i, j] of [[0, 1], [1, 2], [3, 0]]) out.poly([A[i], A[j], [A[j][0], A[j][1], -A[j][2]], [A[i][0], A[i][1], -A[i][2]]], W(tone(C.teal2, -0.12), { two: 1 })); // prettier-ignore
-  for (const [x, y, z, r, c] of [[-0.3, 0.45, 0.1, 0.2, '#ef8a35'], [0.12, 0.42, -0.08, 0.22, '#f29a42'], [0.3, 0.5, 0.12, 0.14, '#d9702c'], [-0.1, 0.68, 0, 0.17, '#f6b24a']]) pumpkin(out, x, y, z, r, c); // prettier-ignore
-  out.hardBox([-0.05, 0.34, 0], [1.2, 0.68, 0.6], { s: 'wood' });
 }
 /** a hen. She sits in a hole of the pigeons and is sure that nobody has noticed */
 export function hen(out, c = '#fff1dc') {
