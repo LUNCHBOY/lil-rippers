@@ -40,8 +40,7 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
   const pages = el('div.tpages'),
     tabs = el('div.ttabs', { role: 'tablist' }),
     book = el('div.tbk', {}, el('i.cover'), tabs, pages),
-    back = el('button.txt.tback', { type: 'button', onclick: () => P.back() }, 'Back'),
-    node = el('section.pg.tpass', { 'aria-label': 'Passport' }, book, back);
+    node = el('section.pg.tpass', { 'aria-label': 'Journal' }, book);
   for (const id of PAGES)
     tabs.append(
       el(
@@ -107,7 +106,7 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
       el(
         'div.tpage.me',
         {},
-        el('h2', {}, 'Passport'),
+        el('h2', {}, 'Stamps'),
         el('div.owner', {}, f, r ? el('span.mine', {}, thumb(app.R, r, 320)) : ''),
         el('b.nm.sign', {}, r?.name || who.name),
         el('p.count', {}, `${T.stamps.length} of ${CITIES.length} stamps`),
@@ -174,7 +173,7 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
       hero = !pressed && entryOf(PLACE[id].hero),
       all = pressed && T.crests.length === REGIONS.length,
       theirs = pressed && part('core', RIPLORDS[id].core),
-      go = el('button.hot.big', { type: 'button', onclick: () => (play('pick'), quit()) }, 'Go on'),
+      go = el('button.hot.big', { type: 'button', onclick: () => (play('pick'), quit()) }, 'Continue'),
       news = el(
         'div.tnews' + (pressed ? '.won' : ''),
         {},
@@ -219,6 +218,7 @@ export function passport(app, P, { page = 'me', creature = false, crest: pressed
   show(at, true);
   P.open(node, {
     back: quit,
+    word: () => (book.classList.contains('event') ? '' : 'Back'),
     focus: tabs.querySelector(`[data-id="${at}"]`),
     on: { alt: () => creature || pressed || quit() },
   });

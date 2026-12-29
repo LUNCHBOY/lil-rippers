@@ -53,7 +53,7 @@ function guide(P, book, done) {
     P.focus(next);
   }
   if (!steps.length) return;
-  P.open(node, { back: end });
+  P.open(node, { back: end, word: '' });
   show(0);
 }
 /** the first page of a region that is ever open explains itself: this one, or the one a tab leads to. Scenes hold the clock: there only with `now` */

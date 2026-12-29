@@ -39,7 +39,7 @@ export default (app) => {
       if (dead) return;
       slept = app.place;
       if (slept) slept.group.visible = false;
-      P = shell(app, 'tour', { back: () => (M?.busy ? 0 : home(o.back)), over: true });
+      P = shell(app, 'tour', { back: () => (M?.busy ? 0 : home(o.back)), word: () => (M?.busy ? '' : 'Back'), over: true });
       P.root.classList.add('ttable');
       app.ui.replaceChildren(P.root);
       wipe.open(app);

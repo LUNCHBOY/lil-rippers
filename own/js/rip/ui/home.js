@@ -20,6 +20,6 @@ export function homeSheet(P) {
       code ? el('p', {}, 'Your room: ', el('b', {}, code)) : '',
       el('div.go', {}, ok),
     ),
-    { focus: ok },
+    { focus: ok, word: '' },
   );
 }

@@ -23,7 +23,7 @@ export const VIEWS = {
 export default (app) => {
   let P, you, top;
   const look = (id, now) => {
-    const [p, l, f] = VIEWS[tall() ? 'tall' : id];
+    const [p, l, f] = VIEWS[tall() ? 'tall' : id] || VIEWS.battle;
     P.eye.to(p, l, f, now);
   };
   return {

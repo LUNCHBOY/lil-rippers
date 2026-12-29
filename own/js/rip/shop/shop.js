@@ -2,7 +2,7 @@
 //
 //   app.go('shop', { slot, id, back: ['bench', { id }] })     opens at a shelf or a part. back: the page that opened it. Without one you walk on
 import { clamp } from '../../util.js';
-import { shell, legend, calm } from '../ui/shell.js';
+import { shell, calm } from '../ui/shell.js';
 import { el, btn, from, purse, esc } from '../ui/parts.js';
 import { coin } from '../../ui/shapes.js';
 import { gauge, badge } from '../ui/strength.js';
@@ -173,13 +173,12 @@ export default (app) => {
     // a wheel only turns up and down, the row lies on its side
     ui.row.addEventListener('wheel', (e) => (ui.row.scrollLeft += e.deltaY), { passive: true });
     ui.say = el('p.say', { 'aria-live': 'polite' });
-    ui.keys = legend([
+    P.tips = [
       ['Q E', 'LB RB', 'Shelf'],
       ['R', 'Y', 'Try'],
-      ['Esc', 'B', 'Leave'],
-    ]);
+    ];
     ui.dim = el('div.dim');
-    P.root.append(ui.dim, ui.card, el('div.tray', {}, ui.tabs, ui.row), ui.purse, ui.say, ui.keys);
+    P.root.append(ui.dim, ui.card, el('div.tray', {}, ui.tabs, ui.row), ui.purse, ui.say);
   }
   function coins() {
     const n = purse(d.coins);
@@ -316,7 +315,7 @@ export default (app) => {
     } else if (isLook(p)) {
       const on = mine?.paint?.[p.slot] === p.id,
         b = btn('', st === 'owned' ? () => wear(on ? BARE[p.slot] : p.id) : buy, '.hot.buy' + (st === 'coins' ? '.poor' : '')); // prettier-ignore
-      if (st === 'owned') b.textContent = on ? 'Take it off' : 'Put it on';
+      if (st === 'owned') b.textContent = on ? 'Take off' : 'Equip';
       else b.append(from(`<span>Buy</span>`), from(price(offer.price)));
       n.push(
         mine && el('p.on', {}, 'On ', el('b', {}, mine.name)),
@@ -353,7 +352,7 @@ export default (app) => {
           ),
         );
       const buyIt = btn('', buy, '.hot.buy' + (st === 'coins' ? '.poor' : ''));
-      if (st === 'owned') buyIt.textContent = d.cord === p.id ? 'In use' : 'Use it';
+      if (st === 'owned') buyIt.textContent = d.cord === p.id ? 'Equipped' : 'Equip';
       else buyIt.append(from(`<span>Buy</span>`), from(price(offer.price)));
       if (st === 'owned') buyIt.onclick = () => use();
       n.push(
@@ -569,8 +568,8 @@ export default (app) => {
     P.root.classList.remove('quiet');
     P.root.classList.add('only');
     const mine = S.active(),
-      on = btn('Browse', end, '.hot.big'),
-      off = btn('Remove', () => {
+      on = btn('Keep shopping', end, '.hot.big'),
+      off = btn('Take off', () => {
         S.paint(mine.id, { ...S.active().paint, [p.slot]: undone });
         play('back');
         end();
@@ -585,8 +584,8 @@ export default (app) => {
     P.root.classList.add('only');
     const mine = S.active(),
       cord = p.slot === 'cord',
-      a = btn(cord ? 'Use now' : 'Fit now', () => use(p), '.hot.big'),
-      b = btn('Browse', end);
+      a = btn('Equip now', () => use(p), '.hot.big'),
+      b = btn('Keep shopping', end);
     ui.card.className = 'ware bought';
     ui.card.replaceChildren(
       el('p.on', {}, 'Yours'),
@@ -613,7 +612,7 @@ export default (app) => {
     show.bump(7);
     caps.burst();
     pom.act('clap', say('fit'));
-    ui.card.replaceChildren(el('p.on', {}, 'Fitted'), el('h2', {}, S.active().name), gauge(S.active()), el('div.do', {}, btn('Browse', end, '.hot'))); // prettier-ignore
+    ui.card.replaceChildren(el('p.on', {}, 'Equipped'), el('h2', {}, S.active().name), gauge(S.active()), el('div.do', {}, btn('Keep shopping', end, '.hot'))); // prettier-ignore
     ui.card.querySelector('button').focus();
   }
   /** somebody new. It has a name already, change it or not */
@@ -755,6 +754,7 @@ export default (app) => {
           if (ui.card.contains(document.activeElement)) return focus(cur);
           go(o.back || ['hub', { door: 'shop' }]);
         },
+        word: () => (mode === 'look' && !busy ? 'Back' : ''),
       });
       P.eye.update = () => {}; // this room has a camera of its own
       P.on = { page: step, alt: tryOn };
@@ -879,7 +879,6 @@ export default (app) => {
     leave() {
       if (!keep) return;
       for (const [n, f] of off || []) removeEventListener(n, f);
-      ui.keys?.done?.();
       P?.leave();
       todo = [];
       if (room) {

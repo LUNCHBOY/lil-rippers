@@ -111,13 +111,13 @@ export default (app) => {
       return;
     }
     const on = r.id === S.data.active,
-      use = btn(on ? 'Active' : 'Make active', () => {
+      use = btn(on ? 'Equipped' : 'Equip', () => {
         if (r.id === S.data.active) return;
         S.use ? S.use(r.id) : ((S.data.active = r.id), S.touch());
         play('equip');
         wells[k].spin = 1.4;
         wells.forEach((w) => w.b.classList.toggle('on', w.r?.id === r.id));
-        use.textContent = 'Active';
+        use.textContent = 'Equipped';
         use.disabled = true;
         P.focus(bench);
       }),
