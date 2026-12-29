@@ -39,6 +39,7 @@ const btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button',
     stuck: 'The battle got stuck.',
     server: 'The server went away in the middle of it.',
     differs: 'Your two games didn’t agree on what happened.',
+    unchecked: 'The server couldn’t check who won.',
     disk: 'The server couldn’t save the result.',
   };
 const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'),
@@ -312,7 +313,7 @@ export default (a) => {
           d = q.now - q.was,
           when = new Date(q.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
         return el('li', {}, el('i.rres' + cls, {}, word), s ? top(s.ripper, 96, 'rtop') : el('span'),
-          el('span', {}, el('b', {}, q.foe.name), el('small', {}, q.how === 'none' ? 'Didn’t count, ' + day(q.at) : q.how === 'left' ? `${q.win ? 'They' : 'You'} left, ${day(q.at)}` : when)),
+          el('span', {}, el('b', {}, q.foe.name), el('small', {}, q.how === 'none' ? 'Didn’t count, ' + day(q.at) : q.how === 'left' ? `${q.win ? 'They' : 'You'} left, ${day(q.at)}` : q.how === 'lied' && q.win ? `They cheated, ${day(q.at)}` : when)),
           el('strong', {}, q.how === 'none' ? '' : (d < 0 ? '−' : '+') + Math.abs(d)));
       },
       season = (q) => el('li' + (q.place < 4 ? '.p' + q.place : ''), {}, el('i', {}, q.place), el('span', {}, el('b', {}, 'Season ' + q.n), el('small', {}, dates(q.start, q.end - 1))),
@@ -459,6 +460,8 @@ export default (a) => {
         ? `${NONE[r.why] || 'Something went wrong.'} Nobody’s rating changed.`
         : r.how === 'left'
           ? r.win ? `${other.name} left, so you win.` : 'You were gone, so this one’s a loss.'
+          : r.how === 'lied'
+            ? r.win ? `${other.name} got caught cheating, so you win.` : 'Your game told the server something else than it told the other player. That’s a loss.'
           : `${NAMES[l].name}, against ${other.name}`,
       moved = !r.from ? `You’re ${nth(r.to)} now` : r.to < r.from ? `Up from ${nth(r.from)} to ${nth(r.to)}` : r.to > r.from ? `Down from ${nth(r.from)} to ${nth(r.to)}` : `Still ${nth(r.to)}`,
       next = (f) => () => (play('pick'), L.done(), (sig = ''), f?.()); // prettier-ignore
