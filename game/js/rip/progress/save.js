@@ -31,13 +31,14 @@ import { isMade } from '../../cast/made.js';
 import { WAYS, through, wayOf } from './regions.js';
 import { ACHIEVEMENTS, BIG, comeback } from './achievements.js';
 import { DREAMS } from './dreams.js';
+import { SAVE } from '../edition.js';
 import { benchOf } from './regions.js';
 import { CUPS } from '../cup/cups.js';
 import { REGIONS } from '../tour/cities.js';
 import { beatRiplord, blankTour, tidyTour } from '../tour/state.js';
 import { DEEDS, blankDeeds, note, noteCup, tidyDeeds } from './deeds.js';
 
-export const KEY = 'lil-rippers',
+export const KEY = SAVE,
   VERSION = 2,
   WAIT = 400, // ms from a change until it is written
   MAX_RIPPERS = 60;

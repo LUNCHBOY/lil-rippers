@@ -4,8 +4,9 @@
 //   s.recipe   for cast/made.js       s.small   a canvas of the face, to compare       s.many   how many faces there were
 //   throws Unseen: .why 'file' (not a picture we can open), 'face' (nobody in it), 'load' (the reader did not arrive)
 //   warm()     fetches the reader ahead of time
-// The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 40 MB.
+// The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 40 MB. What they wear is read by wear.js, 24 MB more.
 import { likeness } from '../../cast/likeness.js';
+import { ready, wear } from './wear.js';
 const AT = new URL('../../../vision/', import.meta.url).href,
   LONG = 1280; // no picture is looked at larger than this
 export class Unseen extends Error {
@@ -23,6 +24,7 @@ async function load() {
   const face = await V.FaceLandmarker.createFromOptions(files, { ...base('face.bin'), numFaces: 5, outputFaceBlendshapes: true }),
     parts = await V.ImageSegmenter.createFromOptions(files, { ...base('parts.bin'), outputCategoryMask: true, outputConfidenceMasks: false }),
     pose = await V.PoseLandmarker.createFromOptions(files, { ...base('pose.bin'), numPoses: 1 });
+  await ready();
   return { face, parts, pose };
 }
 export const warm = () =>
@@ -96,6 +98,7 @@ export async function see(file, say = () => {}) {
   let at = nearest(all),
     S = size(all[at], c);
   await breathe();
+  let near = null;
   if (S < 190) {
     // closer, so that hair is more than a few dots. Whoever stands beside them stays outside, too
     const s = S / k,
@@ -103,13 +106,13 @@ export async function see(file, say = () => {}) {
       my = area[1] + (all[at][168].y * c.height) / k,
       x0 = Math.max(0, mx - 2.1 * s),
       y0 = Math.max(0, my - 1.9 * s),
-      near = [x0, y0, Math.min(W, mx + 2.1 * s) - x0, Math.min(H, my + 4.6 * s) - y0],
-      [d] = cut(pic, near),
+      close = [x0, y0, Math.min(W, mx + 2.1 * s) - x0, Math.min(H, my + 4.6 * s) - y0],
+      [d] = cut(pic, close),
       q = E.face.detect(d);
     if (q.faceLandmarks.length) {
       const i = nearest(q.faceLandmarks);
       // still the same one: about in the middle
-      if (Math.abs(q.faceLandmarks[i][168].x - 0.5) < 0.3) (c = d), (r = q), (all = q.faceLandmarks), (at = i), (S = size(all[i], d));
+      if (Math.abs(q.faceLandmarks[i][168].x - 0.5) < 0.3) (c = d), (r = q), (all = q.faceLandmarks), (at = i), (S = size(all[i], d)), (near = [s, mx, my, close]);
     }
     await breathe();
   }
@@ -121,6 +124,25 @@ export async function see(file, say = () => {}) {
     lm = all[at].map((p) => [p.x, p.y, p.z]),
     // the body that belongs to this face
     own = body.landmarks.find((p) => Math.hypot((p[0].x - lm[1][0]) * c.width, (p[0].y - lm[1][1]) * c.height) < S);
+  await breathe();
+  const lay = (p) => p?.map((q) => [q.x, q.y, q.visibility]);
+  let low = { c, pose: lay(own) };
+  if (near && near[3][1] + near[3][3] < H - near[0]) {
+    // the picture goes on below: once more, wide enough for legs and shoes
+    const [s, mx, my] = near,
+      x0 = Math.max(0, mx - 5 * s),
+      y0 = Math.max(0, my - 2 * s),
+      [d] = cut(pic, [x0, y0, Math.min(W, mx + 5 * s) - x0, Math.min(H, my + 13 * s) - y0]),
+      k = d.width / (Math.min(W, mx + 5 * s) - x0),
+      p = E.pose.detect(d).landmarks.find((p) => Math.hypot(p[0].x * d.width - (mx - x0) * k, p[0].y * d.height - (my - y0) * k) < 1.2 * s * k);
+    if (p) {
+      const g = E.parts.segment(d);
+      low = { c: d, pose: lay(p), w: d.width, h: d.height, n: 4, px: d.getContext('2d').getImageData(0, 0, d.width, d.height).data, mask: Uint8Array.from(g.categoryMask.getAsUint8Array()) };
+      g.close();
+    }
+    await breathe();
+  }
+  const worn = await wear(c, lm, mask, low);
   const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data,
     { recipe, sure } = likeness({
       w: c.width,
@@ -130,7 +152,9 @@ export async function see(file, say = () => {}) {
       mask,
       lm,
       bs: Object.fromEntries((r.faceBlendshapes[at]?.categories || []).map((q) => [q.categoryName, q.score])),
-      pose: own?.map((p) => [p.x, p.y, p.visibility]),
+      pose: lay(own),
+      low: low.px && low,
+      worn,
     });
   const X = ((lm[234][0] + lm[454][0]) / 2) * c.width,
     Y = lm[168][1] * c.height + S * 0.12,

@@ -11,11 +11,12 @@ import { el, btn } from '../ui/parts.js';
 import { play, save } from '../ui/deps.js';
 import { SHOUTS } from '../ui/logic.js';
 import { SIGS } from '../../cast/index.js';
-import { WARDROBE } from '../../body/wardrobe.js';
+import { WARDROBE, find } from '../../body/wardrobe.js';
+import { CLOTHS } from '../../body/cloth.js';
 import { Figure, piece } from '../../ui/figure.js';
 import { bodyReady } from '../../body/body.js';
 import { SKINS, HAIR_COLS, CLOTH, own, second } from '../../cast/mine.js';
-import { FIELDS, FIRST, NONE, SPECIALS, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
+import { BARE, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
 import { friendly } from '../stage/faces.js';
 import { copy } from '../ui/people.js';
 import { capsule } from '../../ui/shapes.js';
@@ -34,7 +35,7 @@ const PAGES = [
   ['hair', 'Hair', [['dots', 'hairCol', 'Colour', HAIR_COLS], ['pegs', 'hair', 'Cut'], ['dots', 'tipCol', 'Ends', TIPS], ['pegs', 'beard', 'Beard'], ['pegs', 'stache', 'Moustache'], ['dots', 'beardCol', 'Beard colour', BROWS]]],
   ['extras', 'Extras', [['pegs', 'glasses', 'Glasses'], ['dots', 'glassCol', 'Frame colour', FRAMES], ['pegs', 'hat', 'Hat'], ['dots', 'hatCol', 'Hat colour', CLOTH], ['pegs', 'extra', 'On top']]],
   ['body', 'Body', [['bar', 'height', 'Little', 'Tall'], ['bar', 'weight', 'Slim', 'Round'], ['bar', 'shoulders', 'Narrow', 'Broad'], ['words', 'manner', 'Moves', { springy: 'Springy', dancer: 'Like a dancer', calm: 'Calm', showoff: 'Showing off', runner: 'Ready to run', sturdy: 'Sturdy', loose: 'Loose', steady: 'Steady', quiet: 'Quiet', lanky: 'Lanky' }], ['words', 'hand', 'Hand', { right: 'Right hand', left: 'Left hand' }]]],
-  ['top', 'Top', [['dots', 'topA', 'Colour', CLOTH], ['dots', 'topB', 'Second colour', CLOTH], ['pegs', 'top', 'Style'], ['words', 'print', 'Picture on it', { 1: 'Yes', 0: 'No' }]]],
+  ['top', 'Top', [['dots', 'topA', 'Colour', CLOTH], ['dots', 'topB', 'Second colour', CLOTH], ['pegs', 'top', 'Style'], ['words', 'cloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['words', 'under', 'Pattern underneath', { plain: 'Plain', ...CLOTHS }], ['dots', 'topC', 'Pattern colour', CLOTH], ['words', 'print', 'Picture on it', { 0: 'None', 1: 'Its own', arch: 'Words', sun: 'Sun', crane: 'Rainbow', cat: 'Cat', beast: 'Beast', seer: 'Rock band', truck: 'Truck', bike: 'Mountain' }]]],
   ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style']]],
   ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['pegs', 'shoes', 'Style']]],
 ]; // prettier-ignore
@@ -83,7 +84,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
       pick = el('input', { type: 'file', accept: 'image/*', hidden: true, tabIndex: -1, onchange: () => pick.files[0] && take(pick.files[0]) }),
       up = btn('Upload a photo', () => (play('pick'), pick.click()), '.hot.big'),
       skip = btn('Skip', () => (play('pick'), change(roll(Math.random, { sig: me.sig, name: me.name }), true), look())),
-      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'New character'), el('p', {}, 'Upload a photo and it turns into a character. Best is one face, from the front, in good light.'), el('p.small', {}, 'The photo stays on this device.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
+      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Upload a photo to create your character (optional)'), el('p', {}, 'Best is if you upload a single face, from the front, with good lighting.'), el('p', {}, 'Your photo is not uploaded anywhere and no one ever has access to it. All work is done in the device.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
     pane.ondragover = (e) => e.preventDefault();
     pane.ondrop = (e) => (e.preventDefault(), e.dataTransfer.files[0] && take(e.dataTransfer.files[0]));
     const take = async (file) => {
@@ -123,6 +124,11 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     let marks = [];
     const mark = () => marks.forEach((f) => f());
     const put = (v) => (change(v), mark());
+    // what can be seen on this top at all
+    const SHOWS = {
+      under: (any) => me.cloth === 'plain' && OPEN.includes(me.top) && !BARE.includes(me.top) && (any || me.under !== 'plain'),
+      print: () => me.cloth === 'plain' && !!find('top', me.top).print && me.top !== 'pullover' && !(OPEN.includes(me.top) && me.under !== 'plain'),
+    };
     const ROW = {
       dots(k, name, list) {
         // what the photo said comes first, when it is none of ours
@@ -134,7 +140,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
           }),
           row = el('div.mk-dots', { role: 'radiogroup', 'aria-label': name }, b);
         // a colour nobody would see
-        const use = { topB: () => second('top', me.top), botB: () => second('bottom', me.bottom), glassCol: () => me.glasses !== 'none', hatCol: () => me.hat !== 'none', beardCol: () => me.beard + me.stache !== 'nonenone', tipCol: () => !['none', 'fuzz'].includes(me.hair) }[k]; // prettier-ignore
+        const use = { topC: () => me.cloth !== 'plain' || SHOWS.under(), topB: () => second('top', me.top), botB: () => second('bottom', me.bottom), glassCol: () => me.glasses !== 'none', hatCol: () => me.hat !== 'none', beardCol: () => me.beard + me.stache !== 'nonenone', tipCol: () => !['none', 'fuzz'].includes(me.hair) }[k]; // prettier-ignore
         const all = el('div.mk-row', {}, el('h3', {}, name), row);
         if (use) marks.push(() => (all.hidden = !use()));
         return all;
@@ -150,12 +156,16 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
         return el('label.mk-bar', {}, el('span', {}, a), r, el('span', {}, z));
       },
       words(k, name, list) {
-        return el('div.mk-row', {}, el('h3', {}, name), el('div.chips', { role: 'radiogroup', 'aria-label': name }, Object.entries(list).map(([v, t]) => {
-          const val = typeof FIELDS[k].first === 'number' ? +v : v,
+        const all = el('div.mk-row', {}, el('h3', {}, name), el('div.chips', { role: 'radiogroup', 'aria-label': name }, Object.entries(list).map(([v, t]) => {
+          const val = FIELDS[k].list.find((q) => String(q) === v),
             b = btn(t, () => put({ [k]: val }), '', { role: 'radio' });
           marks.push(() => b.setAttribute('aria-checked', String(me[k] === val)));
+          // most tops have their own picture or none
+          if (k === 'print' && typeof val === 'string') marks.push(() => (b.hidden = !PICTURED.includes(me.top)));
           return b;
         }))); // prettier-ignore
+        if (SHOWS[k]) marks.push(() => (all.hidden = !SHOWS[k](true)));
+        return all;
       },
       pegs(k, name) {
         const list = FIELDS[k].list;
