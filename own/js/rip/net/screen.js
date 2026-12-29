@@ -349,13 +349,13 @@ export default (app) => {
       S.touch?.();
       name.value = self(app).name;
     };
-    const option = (mode, title, line, key) =>
+    const option = (mode, title, line, key, go = () => open(mode)) =>
       btn('.nchoice.' + mode, [
         el('span.nsign', { 'aria-hidden': 'true', html:
-          mode === 'world' ? compassRose() : mode === 'cup' ? trophy('alley') : shout('VS', 'good', { still: true }) }),
+          mode === 'world' ? compassRose() : mode === 'cup' ? trophy('alley') : shout(mode === 'ranked' ? '1st' : 'VS', 'good', { still: true }) }),
         el('span', {}, el('b', {}, busy === mode ? 'Opening…' : title), el('small', {}, line)),
         el('i', { 'aria-hidden': 'true' }, '›'),
-      ], () => open(mode), { disabled: !!busy, data: { k: key }, 'aria-label': title });
+      ], go, { disabled: !!busy, data: { k: key }, 'aria-label': title });
     const box = el(
       'div.nbox',
       {},
@@ -370,8 +370,9 @@ export default (app) => {
           btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
         why === 'version'
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
-          : el('div.nchoices', { role: 'group', 'aria-label': 'Host a room' },
+          : el('div.nchoices', { role: 'group', 'aria-label': 'What to play' },
               option('world', 'Open World', 'Free roam', 'world'),
+              option('ranked', 'Ranked', 'Two leagues, new season every week', 'ranked', () => (play('pick'), app.go('ranked', { from: 'online' }))),
               option('cup', 'Tournament', '8 players', 'tournament'),
               option('duel', 'Duel', '1 vs 1', 'open')),
         el('div.njoin', {},

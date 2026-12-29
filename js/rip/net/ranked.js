@@ -1,5 +1,5 @@
 // Ranked: the two leagues with their standings, looking for a battle, and what it has done to your rating.
-//   app.go('ranked')     app.go('ranked', { from: 'title' })  where Back leads. Without it: to walking about
+//   app.go('ranked')     app.go('ranked', { from: 'online' })  where Back leads (or 'title'). Without it: to walking about
 // Looking for somebody goes on while you walk about or battle for fun: then a small sign on top says so, and calls you (sign, below).
 // Everything that is known comes from ladder.js. Nothing is decided here.
 import { el, from } from '../../ui/el.js';
@@ -357,7 +357,7 @@ export default (a) => {
       if (k >= 1) marks = null;
     };
   }
-  const away = (walk) => a.go(leads === 'title' && !walk ? 'title' : 'hub', { door: 'ranked' });
+  const away = (walk) => a.go(!walk && (leads === 'title' || leads === 'online') ? leads : 'hub', { door: 'ranked' });
   return {
     enter(o = {}) {
       begin(a);
