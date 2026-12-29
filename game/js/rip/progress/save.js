@@ -227,6 +227,7 @@ export function tidy(raw) {
   d.tour = tidyTour(s.tour);
   d.deeds = tidyDeeds(s.deeds);
   for (const k of COUNTS) d.stats[k] = whole(obj(s.stats)[k]);
+  if (obj(s.stats).hand < 0) d.stats.hand = Math.max(-24, Math.floor(num(-s.stats.hand)) * -1); // who lost a lot lately: cup/rivals.js
   d.stats.bestHit = num(obj(s.stats).bestHit, 1);
   d.stats.bestStreak = whole(obj(s.stats).bestStreak);
   each(s.settings, (k, v) => {

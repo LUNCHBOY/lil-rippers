@@ -99,7 +99,7 @@ export default (app) => {
           // for fun: as good as suits whoever plays (cup/rivals.js)
           const q = { skill: seats[i].skill ?? o.skill ?? 0.45 },
             f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand, power(seats[i]) - power(seats[me])); // prettier-ignore
-          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), dozy: seats[i].dozy, style: seats[i].style || o.style }); // prettier-ignore
+          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), dozy: seats[i].dozy ?? (f.dozy || 0), style: seats[i].style || o.style }); // prettier-ignore
         }
       session = new Local({ seed, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore
     }
