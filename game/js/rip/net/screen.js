@@ -292,6 +292,7 @@ async function battle(app, room, d) {
   if (on) on.over = (say, what) => ['bot', 'hostgone', 'youhost', 'newhost'].includes(what) && note(say);
 }
 // ---------- the page ----------
+let leads = ''; // where Back goes from the first page: 'title', otherwise to walking about. Out here because every visit makes the page anew
 export default (app) => {
   let P,
     B = null, // the board of a cup
@@ -349,13 +350,13 @@ export default (app) => {
       S.touch?.();
       name.value = self(app).name;
     };
-    const option = (mode, title, line, key) =>
+    const option = (mode, title, line, key, go = () => open(mode)) =>
       btn('.nchoice.' + mode, [
         el('span.nsign', { 'aria-hidden': 'true', html:
-          mode === 'world' ? compassRose() : mode === 'cup' ? trophy('alley') : shout('VS', 'good', { still: true }) }),
+          mode === 'world' ? compassRose() : mode === 'cup' ? trophy('alley') : shout(mode === 'ranked' ? '1st' : 'VS', 'good', { still: true }) }),
         el('span', {}, el('b', {}, busy === mode ? 'Opening…' : title), el('small', {}, line)),
         el('i', { 'aria-hidden': 'true' }, '›'),
-      ], () => open(mode), { disabled: !!busy, data: { k: key }, 'aria-label': title });
+      ], go, { disabled: !!busy, data: { k: key }, 'aria-label': title });
     const box = el(
       'div.nbox',
       {},
@@ -365,17 +366,16 @@ export default (app) => {
       el(
         'div.ndoor',
         {},
-        el('div.nhead', {}, el('h2', {}, 'Online'),
-          btn('.hot.nserver', busy === 'server' ? 'Joining…' : 'Join Server', shared, { disabled: !!busy, data: { k: 'server' } }),
-          btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
+        el('div.nhead', {}, el('h2', {}, 'Ranked & rooms')),
         why === 'version'
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
-          : el('div.nchoices', { role: 'group', 'aria-label': 'Host a room' },
+          : el('div.nchoices', { role: 'group', 'aria-label': 'What to play' },
               option('world', 'Open World', 'Free roam', 'world'),
+              option('ranked', 'Ranked', 'Two leagues, new season every week', 'ranked', () => (play('pick'), app.go('ranked', { from: 'online' }))),
               option('cup', 'Tournament', '8 players', 'tournament'),
               option('duel', 'Duel', '1 vs 1', 'open')),
         el('div.njoin', {},
-          el('h3', { role: 'status' }, busy === 'join' ? 'Joining…' : 'Join by code'),
+          el('h3', { role: 'status' }, busy === 'join' || busy === 'server' ? 'Joining…' : 'Join by code'),
           el('div.ntype' + (busy === 'join' ? '.seek' : ''), {}, code)),
         why ? el('p.nwhy', { role: 'alert' }, WHY[why] || WHY.lost) : null,
       ),
@@ -543,7 +543,7 @@ export default (app) => {
     const panel = el('div.ndoor.nworld', {},
       el('div.nhead', {}, el('h2', {}, 'Open World'), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })),
       room.shared ? el('div.ninvite', {}, el('h3', {}, 'Server lobby'),
-        el('p', { role: 'status' }, said || 'Anyone who selects Join Server can play here.')) :
+        el('p', { role: 'status' }, said || 'Anyone who presses Play can play here.')) :
       el('div.ninvite', {}, el('h3', {}, 'Invite friends'), code,
         el('p', { role: 'status' }, said || '')),
       btn('.hot.big.nenter', 'Enter World', enter, { data: { k: 'walk' } }),
@@ -687,7 +687,7 @@ export default (app) => {
   let scanned = null; // the large one is open: { code, shut }
   function large(url) {
     const code = on.room.code,
-      node = scan(url, { code, back: () => scanned.shut() }),
+      node = scan(url, { code }),
       k = document.activeElement?.dataset?.k;
     play('pick');
     scanned = {
@@ -698,7 +698,7 @@ export default (app) => {
         if (P.node === P.root && !P.root.contains(document.activeElement)) focus(P.root.querySelector(`[data-k="${k}"]:not(:disabled)`));
       },
     };
-    P.open(node, { back: scanned.shut });
+    P.open(node, { back: scanned.shut, word: 'Back' });
   }
   const toBox = () => {
     play('pick');
@@ -898,7 +898,7 @@ export default (app) => {
     ask(nameOf(p), l);
   }
   function away() {
-    if (!on) return app.go('hub', { door: 'online' });
+    if (!on) return app.go(leads === 'title' ? 'title' : 'hub', { door: 'online' });
     const bye = () => {
       const room = on?.room;
       on = null;
@@ -917,10 +917,11 @@ export default (app) => {
         if (/^[a-z]{4,5}$/i.test(o.code || '')) asked(o.code.toUpperCase());
         return app.go('start', { next: o.shared ? 'server' : 'online' });
       }
-      P = shell(app, 'online', { back: away });
+      P = shell(app, 'online', { back: away, word: () => (on ? '' : 'Back'), inner: '' });
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
       stopTime = app.each(time);
       why = o.why || '';
+      if (o.door !== 'ranked') leads = o.from || ''; // coming back from Ranked does not change it
       if (on) {
         on.page = page;
         on.over = null;

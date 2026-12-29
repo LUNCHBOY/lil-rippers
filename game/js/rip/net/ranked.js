@@ -1,5 +1,5 @@
 // Ranked: the two leagues with their standings, looking for a battle, and what it has done to your rating.
-//   app.go('ranked')     app.go('ranked', { from: 'title' })  where Back leads. Without it: to walking about
+//   app.go('ranked')     app.go('ranked', { from: 'online' })  where Back leads (or 'title'). Without it: to walking about
 // Looking for somebody goes on while you walk about or battle for fun: then a small sign on top says so, and calls you (sign, below).
 // Everything that is known comes from ladder.js. Nothing is decided here.
 import { el, from } from '../../ui/el.js';
@@ -138,7 +138,7 @@ async function battle({ duel: D, league }) {
     watchers: [],
     title: NAMES[league].name,
     next: 'Go on',
-    forfeit: 'Then you lose this one.',
+    forfeit: 'Leave now and you lose this one.',
     onEnd: back,
     onLeave: () => (D.quit(), back()),
   });
@@ -268,7 +268,7 @@ export default (a) => {
         el('i.nsheet'),
         el('p.nlab.rname', {}, el('b.slab', {}, seat.ripper.name), el('span.slab', {}, seat.name)),
         el('div.rdoor', {},
-          el('div.nhead', {}, el('h2', {}, 'Ranked'), el('p.rtime', {}, data && [el('small', {}, old ? 'Standings from' : 'New season in'), el('b.rleft')]), btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
+          el('div.nhead', {}, el('h2', {}, 'Ranked'), el('p.rtime', {}, data && [el('small', {}, old ? 'Standings from' : 'New season in'), el('b.rleft')])),
           el('div.rleagues', { role: 'tablist', 'aria-label': 'League' }, L.LEAGUES.map(door)),
           el('div.rmain', {}, el('div.rstand', {}, table()), el('div.rside', {}, side(q)))),
       ); // prettier-ignore
@@ -345,7 +345,7 @@ export default (a) => {
             el('div.rword', { html: shout(word, counts && r.win ? 'good' : 'bad') }),
             el('p.rline', {}, line),
             counts && el('div.rmove', {}, el('span.rnum', {}, n, el('small', {}, 'Your rating')), el('b.rdiff' + (r.d < 0 ? '.down' : ''), {}, (r.d < 0 ? '−' : '+') + Math.abs(r.d)), el('p', {}, moved)),
-            el('div.rgo', {}, btn('.hot.big', 'Find another', next(look), { data: { k: 'again' } }), btn('.txt', 'Standings', next(load), { data: { k: 'table' } }), btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } }))))), // prettier-ignore
+            el('div.rgo', {}, btn('.hot.big', 'Find another', next(look), { data: { k: 'again' } }), btn('.txt', 'Standings', next(load), { data: { k: 'table' } }))))), // prettier-ignore
     );
     P.start(P.root.querySelector('[data-k=again]'));
     if (!counts) return;
@@ -357,12 +357,12 @@ export default (a) => {
       if (k >= 1) marks = null;
     };
   }
-  const away = (walk) => a.go(leads === 'title' && !walk ? 'title' : 'hub', { door: 'ranked' });
+  const away = (walk) => a.go(!walk && (leads === 'title' || leads === 'online') ? leads : 'hub', { door: 'ranked' });
   return {
     enter(o = {}) {
       begin(a);
       if (!S().data.rippers.length) return a.go('start', { next: 'ranked' });
-      P = shell(a, 'ranked', { back: () => (L.done(), away()) });
+      P = shell(a, 'ranked', { back: () => (L.done(), away()), inner: '' });
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
       P.on = { page: (step) => (L.now().state !== 'over' && pick(L.LEAGUES[(L.LEAGUES.indexOf(league) + step + 2) % 2]), true) };
       if (o.from) leads = o.from;
