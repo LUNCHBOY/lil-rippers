@@ -1,11 +1,12 @@
-// The round park in the middle: the bowl on its stone island, water in a ring round it, four beds under jacarandas, the street round all that.
+// The round square in the middle: the bowl on its stone island, water in a ring round it, then nothing but a sun of two gravels, 5 m wide all round.
+// Jacarandas and the clock stand at its rim.
 // 0, 0, 0 is the bowl. Pure, runs in node.
-import { HUE, floorOn, blob, ring, rect, tone, dice } from '../kit/draw.js';
-import { paving, strip, kerb, circle, ground } from '../kit/ground.js';
-import { bench, lampPost, bush, hedge, flower } from '../kit/things.js';
+import { HUE, floorOn, blob, ring, rect, disc, tone, mix, dice } from '../kit/draw.js';
+import { paving, kerb, circle, ground } from '../kit/ground.js';
+import { bench } from '../kit/things.js';
 import { piece } from '../kit/build.js';
 import { C } from './look.js';
-import { WATER as Q, BED, BENCHES, STREET } from './plan.js';
+import { WATER as Q, TREE, BENCHES, SQUARE, LANE_Z } from './plan.js';
 const { PI, sin, cos, asin } = Math,
   p = (r, a, y) => (y === undefined ? [cos(a) * r, sin(a) * r] : [cos(a) * r, y, sin(a) * r]);
 /** the four stretches of water, each from a0 to a1 */
@@ -15,6 +16,8 @@ export const ARCS = [0, 1, 2, 3].map((i) => {
 });
 /** where water jumps: the middle of the channel */
 export const JETS = ARCS.flatMap(([a, b]) => [0.2, 0.5, 0.8].map((t) => p(3.475, a + (b - a) * t)));
+/** where the jacarandas stand: the fourth corner belongs to the clock */
+const PLACES = [5, 7, 3].map((k) => p(TREE.r, (k * PI) / 4));
 /** a low wall that follows a circle, r0 to r1, solid */
 const curb = (out, r0, r1, a0, a1, h, c, top, n) => {
   for (let i = 0; i < n; i++) {
@@ -128,11 +131,16 @@ export function park(out) {
       out.poly([0, 1, 2, 3].map((j) => [cos(a) * q + cos(t - j * 1.57) * (j % 2 ? 0.03 : 0.055), y + 0.012, sin(a) * q - sin(t - j * 1.57) * (j % 2 ? 0.03 : 0.055)]).reverse(), { m: 'mark', c: i % 3 ? C.jaca2 : C.jaca, s: null, two: 1 }); // prettier-ignore
     }
   });
-  // ---- red gravel to walk on, stone where the ways cross it
-  ring(out, 0, 0, 2.9, 7.1, C.gravel, L(1), { n: 48 });
-  for (let k = 0; k < 4; k++) out.in(0, 0, 0, (k * PI) / 2, (o) => flags(o, -0.86, 2.92, 0.86, 7.06, 2, { w: 0.86, l: 0.6, cs: [C.walk, C.walk, C.stone, C.walk2], seed: k + 3, gap: 0.03, joint: '#b98a78' })); // prettier-ignore
-  for (const [x, z, a, b, s] of [[-4.6, -2.2, 0.9, 0.4, 1], [3.0, 4.2, 1.1, 0.4, 3], [4.6, -2.3, 0.7, 0.35, 5], [-2.4, 4.4, 0.8, 0.35, 8]]) blob(out, x, z, a, b, tone(C.gravel, -0.08), L(2), s); // prettier-ignore
-  strip(out, circle(0, 0, 7.18, 48, 0, 6.2831), -0.12, 0.12, C.stone, { y: L(3.75) });
+  // ---- the sun goes on over the whole square in red gravel, and ends in a border of painted tiles
+  ring(out, 0, 0, 2.9, SQUARE, C.gravel, L(1), { n: 48 });
+  for (let i = 0; i < 24; i += 2) ring(out, 0, 0, 4.2, 8.3, tone(C.gravel, 0.17), L(2), { a0: (i * PI) / 12, a1: ((i + 1) * PI) / 12, n: 2 }); // prettier-ignore
+  ring(out, 0, 0, 8.3, SQUARE - 0.02, C.walk, L(3), { n: 48 });
+  for (let i = 0; i < 48; i++) {
+    const a = ((i + 0.5) * PI) / 24,
+      D = (l, w) => [p(8.78 - l, a), p(8.78, a + w / 8.78), p(8.78 + l, a), p(8.78, a - w / 8.78)];
+    floorOn(out, D(0.36, 0.42), i % 2 ? C.teal : '#e2843e', L(4));
+    floorOn(out, D(0.15, 0.18), HUE.cream, L(5));
+  }
   BENCHES.forEach(({ x, z, yaw }, i) => {
     const c = [C.green2, '#b5504a'][i % 2];
     bench(out, x, z, yaw, { w: 1.7, c });
@@ -142,37 +150,14 @@ export function park(out) {
     });
   });
 }
-/** one bed: k 0 to 3, its middle at 45, 135, 225, 315 degrees */
-export function bed(out, k) {
-  const a = PI / 4 + (k * PI) / 2,
-    r = dice(k * 5 + 2),
-    A = [a - BED.a, a + BED.a],
-    outer = circle(0, 0, BED.r1 - 0.07, 6, ...A),
-    inner = circle(0, 0, BED.r0 + 0.07, 6, ...A).reverse();
-  // as many corners as the kerb has: else earth looks out under it
-  ring(out, 0, 0, BED.r0 + 0.07, BED.r1 - 0.07, '#6d4444', 0.045, { a0: A[0], a1: A[1], n: 6 });
-  ring(out, 0, 0, BED.r0 + 0.1, BED.r1 - 0.1, '#7f9a4c', 0.062, { a0: A[0] + 0.02, a1: A[1] - 0.02, n: 6 });
-  // stone up to the strip round the island: no gravel in the crack
-  ring(out, 0, 0, BED.r1 - 0.1, BED.r1 + 0.03, C.stone, L(3), { a0: A[0], a1: A[1], n: 12 });
-  kerb(out, [...outer, ...inner], 0.14, 0.14, C.stone, { closed: 1 });
-  const intervals = k === 0 ? [[A[0] + 0.05, a - 0.2], [a + 0.2, A[1] - 0.05]] : [[A[0] + 0.05, A[1] - 0.05]];
-  for (const [u, v] of intervals)
-    hedge(out, circle(0, 0, BED.r1 - 0.26, k === 0 ? 2 : 5, u, v), 0.42, 0.3, C.leaf2);
-  // agapanthus, geraniums, marigold and white daisies in drifts
-  const K = [['#8f86e8', 'ball', 0.62], [HUE.red, 'daisy', 0.34], ['#ff9f3e', 'big', 0.3], ['#ffffff', 'daisy', 0.36]], // prettier-ignore
-    n = 34;
-  for (let i = 0; i < n; i++) {
-    const t = A[0] + 0.07 + ((A[1] - A[0] - 0.14) * (i + 0.5)) / n,
-      q = BED.r0 + 0.24 + r() * 0.5,
-      [c, kind, h] = K[((((i * 4) / n) | 0) + k) & 3];
-    if (k === 0 && Math.abs(t - a) < 0.21) continue;
-    flower(out, cos(t) * q, 0.05, sin(t) * q, h * (0.85 + r() * 0.3), c, kind, { k: kind === 'ball' ? 1.5 : 1.25 });
-    if (i % 3 === 0) bush(out, cos(t) * (q + 0.03), 0.12, sin(t) * (q + 0.03), 0.17, { c: i % 2 ? C.leaf : C.leaf2, tufts: 5, dabs: 4, seg: 6, rings: 4 }); // prettier-ignore
-  }
-  // a lamp at each end of the bed
-  if (k % 2 === 0) for (const t of A) lampPost(out, cos(t + (t < a ? 0.07 : -0.07)) * 5.98, sin(t + (t < a ? 0.07 : -0.07)) * 5.98, { h: 3.0, c: C.green2 }); // prettier-ignore
+/** where a tree stands: a ring of stone, dark earth, moss. Low enough to walk over */
+function well(out) {
+  const R = TREE.well;
+  kerb(out, circle(0, 0, R - 0.07, 12), 0.1, 0.16, C.stone, { closed: 1 });
+  floorOn(out, disc(0, 0, R - 0.05, 12), '#6d4444', 0.066);
+  blob(out, 0.05, 0, 0.5, 0.44, '#7f9a4c', 0.076, 2);
 }
-/** ring street, pavements, crossings, the two streets that lead away */
+/** pavements, and the streets that lead away */
 export function streets(out) {
   ground(out, { c: C.lava, x0: -130, x1: 130, z0: -130, z1: 130 });
   // cobbles, only hinted at: a darker stone here and there
@@ -188,137 +173,109 @@ export function streets(out) {
       lie.push([x, z, s]);
       floorOn(out, rect(x - s, z - s * 0.7, x + s, z + s * 0.7), c, L(1));
     };
-  for (let i = 0; i < 260; i++) {
-    const a = r() * 6.283, q = STREET.r0 + 0.15 + r() * 1.6, s = 0.09 + r() * 0.08, y = r() * 0.2; // prettier-ignore
-    const [x, z] = p(q, a);
-    if (Math.min(Math.abs(x), Math.abs(z)) < 1.4) continue;
-    stone(x, z, s, i % 3 ? C.lava2 : tone(C.lava, 0.12));
-  }
   for (let i = 0; i < 200; i++) {
-    const S = i % 5 < 3, x = (r() - 0.5) * (S ? 5.6 : 2.6) + (S ? 0 : i % 2 ? 4.75 : -4.75), z = S ? 10.4 + r() * 12 : -11.6 - r() * 8, s = 0.09 + r() * 0.08; // prettier-ignore
+    const S = i % 5 < 3, x = (r() - 0.5) * (S ? 8.6 : 2.6) + (S ? 1.3 : i % 2 ? 4.75 : -4.75), z = S ? 10.4 + r() * 12 : -11.6 - r() * 7.2, s = 0.09 + r() * 0.08; // prettier-ignore
     stone(x, z, s, i % 3 ? C.lava2 : tone(C.lava, 0.12));
   }
   // pavements round the square
-  const gapS = 0.405, gapN = 0.6; // prettier-ignore
+  const gapW = 0.405, gapE = 0.78, gapN = 0.6; // prettier-ignore
   const walk = (a0, a1, n) => {
-    ringTo(out, STREET.r1 + 0.1, 13.4, C.walk2, L(1), { a0, a1, n });
-    ringTo(out, STREET.r1 + 0.16, 10.5, 0, L(2), { a0, a1, n: n * 2, gap: 0.025, cs: (i) => [C.walk, C.walk, C.stone][(i * 2) % 3] }); // prettier-ignore
+    ringTo(out, SQUARE + 0.1, 13.4, C.walk2, L(1), { a0, a1, n });
+    ringTo(out, SQUARE + 0.16, 10.5, 0, L(2), { a0, a1, n: n * 2, gap: 0.025, cs: (i) => [C.walk, C.walk, C.stone][(i * 2) % 3] }); // prettier-ignore
     ringTo(out, 10.5, 12.2, 0, L(2), { a0, a1, n: n * 2, gap: 0.025, cs: (i) => [C.walk, tone(C.walk, 0.1), C.walk][i % 3] }); // prettier-ignore
-    kerb(out, circle(0, 0, STREET.r1 + 0.05, n, a0, a1), 0.05, 0.14, C.stone2, { s: null });
+    kerb(out, circle(0, 0, SQUARE + 0.05, n, a0, a1), 0.05, 0.14, C.stone2, { s: null });
   };
-  walk(-PI / 2 + gapN, PI / 2 - gapS, 24);
-  walk(PI / 2 + gapS, PI * 1.5 - gapN, 24);
+  walk(-PI / 2 + gapN, PI / 2 - gapE, 22);
+  walk(PI / 2 + gapW, PI * 1.5 - gapN, 24);
   // the street to the south and both to the north
+  const side = (x0, x1, z0, z1, o) => flags(out, x0, z0, x1, z1, 3, { w: 0.7, l: 0.7, joint: C.walk2, ...o });
+  side(-4.7, -3.3, 9.9, 23, { cs: [C.walk, C.walk, C.stone, C.walk2], seed: 3 });
+  side(5.9, 7.4, 9.9, 23, { cs: [C.walk, C.walk, C.stone, C.walk2], seed: 5 });
+  for (const [x, z] of [[-3.3, 9.6], [5.9, 8.2]]) kerb(out, [[x, z], [x, 23]], 0.05, 0.14, C.stone2, { s: null }); // prettier-ignore
   for (const s of [-1, 1]) {
-    const x = [s * 3.3, s * 4.7].sort((a, b) => a - b);
-    flags(out, x[0], 9.9, x[1], 23, 3, {
-      w: 0.7,
-      l: 0.7,
-      cs: [C.walk, C.walk, C.stone, C.walk2],
-      joint: C.walk2,
-      seed: 4 + s,
-    });
-    kerb(
-      out,
-      [
-        [s * 3.3, 9.6],
-        [s * 3.3, 23],
-      ],
-      0.05,
-      0.14,
-      C.stone2,
-      { s: null },
-    );
     const n = [s * 6.0, s * 7.0].sort((a, b) => a - b);
-    flags(out, n[0], -21.3, n[1], -8.9, 3, {
-      w: 0.5,
-      l: 0.6,
-      cs: [C.walk, C.walk2, C.walk],
-      joint: C.walk2,
-      seed: 6 + s,
-    });
-    kerb(
-      out,
-      [
-        [s * 5.95, -21.2],
-        [s * 5.95, -9.4],
-      ],
-      0.05,
-      0.12,
-      C.stone2,
-      { s: null },
-    );
+    side(n[0], n[1], LANE_Z + 0.1, -8.9, { w: 0.5, l: 0.6, cs: [C.walk, C.walk2, C.walk], seed: 6 + s });
+    kerb(out, [[s * 5.95, LANE_Z + 0.2], [s * 5.95, -9.4]], 0.05, 0.12, C.stone2, { s: null }); // prettier-ignore
   }
-  // where the ring meets a street the pavement and its kerb go round the corner without a gap
-  const turn = (g, r, up) => [sin(g) * r, up * cos(g) * r];
-  for (const s of [-1, 1])
-    for (const [g, up, e, more] of [
-      [
-        gapS,
-        1,
-        [3.3, 9.6],
-        [
-          [3.3, 9.95],
-          [4.2, 9.95],
-        ],
-      ],
-      [gapN, -1, [5.95, -9.4], [[6.05, -9.4]]],
-    ]) {
-      // prettier-ignore
-      const a = turn(g, STREET.r1 + 0.05, up), m = ([x, z]) => [s * x, z]; // prettier-ignore
-      const pts = [turn(g - 0.0004, STREET.r1 + 0.05, up), e, ...more, turn(g - 0.0004, 10.6, up)].map(m); // prettier-ignore
-      floorOn(out, pts, up > 0 ? C.walk : C.walk2, L(1));
-      kerb(out, [a, e].map(m), 0.05, 0.14, C.stone2, { s: null });
-    }
+  // where the round pavement meets a street it goes round the corner, and its kerb with it, without a gap
+  const north = [5.95, -9.4, [[6.05, -9.4]], 10.6];
+  for (const [s, g, up, x, z, more, r] of [
+    [-1, gapW, 1, 3.3, 9.6, [[3.3, 9.95], [4.2, 9.95]], 10.6],
+    [1, gapE, 1, 5.9, 8.2, [[5.9, 9.95], [7.35, 9.95], [7.35, 8.75]], 11.35],
+    [-1, gapN, -1, ...north],
+    [1, gapN, -1, ...north],
+  ]) {
+    // prettier-ignore
+    const turn = (g, r) => [sin(g) * r, up * cos(g) * r], m = ([x, z]) => [s * x, z]; // prettier-ignore
+    floorOn(out, [turn(g - 0.0004, SQUARE + 0.05), [x, z], ...more, turn(g - 0.0004, r)].map(m), up > 0 ? C.walk : C.walk2, L(1)); // prettier-ignore
+    kerb(out, [turn(g, SQUARE + 0.05), [x, z]].map(m), 0.05, 0.14, C.stone2, { s: null });
+  }
   // the pavement round the nose of the corner house
   const nose = (r0, r1, c, y, o) => ring(out, 0, -14.4, r0, r1, c, y, { a0: 0, a1: PI, n: 24, ...o });
   nose(0, 4.25, C.walk2, L(1));
   nose(3.05, 4.15, 0, L(2), { gap: 0.025, cs: (i) => (i % 2 ? C.walk : C.stone) });
   kerb(out, circle(0, -14.4, 4.28, 20, 0, PI), 0.05, 0.12, C.stone2, { s: null });
-  // crossings: white bars, worn by many feet
-  for (let k = 0; k < 4; k++) out.in(0, 0, 0, (k * PI) / 2, (o) => { for (let i = -3; i < 3; i++) floorOn(o, rect(i * 0.52 + 0.12, 7.45, i * 0.52 + 0.4, 9.2 - (k === 2 ? 0.1 : 0)), '#e9e2e6', L(2)); }); // prettier-ignore
   // jacaranda petals under the trees, a carpet with loose ends
   const petals = (x, z, R, n, seed) => {
     const q = dice(seed);
     for (let i = 0; i < n; i++) {
-      const a = q() * 6.283, l = R * Math.sqrt(q()) * (0.35 + 0.65 * q()), t = q() * 3, s = 0.045 + q() * 0.035; // prettier-ignore
-      out.poly([[1, 0], [0, 0.6], [-1, 0], [0, -0.6]].map(([u, v]) => [x + cos(a) * l + (u * cos(t) - v * sin(t)) * s, L(4.4) + (i % 3) * 0.003, z + sin(a) * l + (u * sin(t) + v * cos(t)) * s]), { m: 'ground', c: [C.jaca, C.jaca2, '#b79be4'][i % 3], s: null }); // prettier-ignore
+      const a = q() * 6.283, l = R * Math.sqrt(q()) * (0.35 + 0.65 * q()), t = q() * 3, s = 0.055 + q() * 0.045; // prettier-ignore
+      out.poly([[1, 0], [0, 0.6], [-1, 0], [0, -0.6]].map(([u, v]) => [x + cos(a) * l + (u * cos(t) - v * sin(t)) * s, L(6.1) + (i % 3) * 0.003, z + sin(a) * l + (u * sin(t) + v * cos(t)) * s]), { m: 'ground', c: [C.jaca, C.jaca2, '#b79be4'][i % 3], s: null }); // prettier-ignore
     }
   };
-  for (const [x, z, s] of [[-4.6, -4.6, 1], [4.6, -4.6, 2], [-4.6, 4.6, 3]]) petals(x, z, 4.6, 260, s), blob(out, x * 1.62, z * 1.62, 1.3, 0.8, '#a996c8', L(3), s); // prettier-ignore
+  // large drifts of them first, then the loose ones
+  for (const [i, [x, z]] of PLACES.entries()) {
+    blob(out, x * 0.92, z * 0.92, 2.3, 1.7, mix(C.gravel, C.jaca, 0.5), L(5.6), i + 1);
+    petals(x, z, 4.4, 170, i + 1);
+  }
 }
+/** a limb that bends and grows thinner: points and a radius for each */
+const limb = (out, pts, rr, c, seg) => out.hose(pts, rr, { m: 'wall', c, s: null, seg });
+/** n + 1 points from a to e, up first and then outwards */
+const rise = (a, e, n) => {
+  const m = [a[0] + (e[0] - a[0]) * 0.28, a[1] + (e[1] - a[1]) * 0.66, a[2] + (e[2] - a[2]) * 0.28];
+  return Array.from({ length: n + 1 }, (_, i) => [0, 1, 2].map((k) => ((t) => a[k] * (1 - t) ** 2 + m[k] * 2 * t * (1 - t) + e[k] * t * t)(i / n))); // prettier-ignore
+};
 /**
- * A jacaranda in flower, before its leaves come: a trunk that forks low, and clouds of lilac with sky between them.
+ * A jacaranda in flower, before its leaves come: a crooked trunk on wide roots that forks low, and clouds of lilac with sky between them.
  * w wide, h high. Its lowest cloud hangs over 4.6 m: the camera of a battle stays under it
  */
 export function jacaranda(out, w, h, seed = 1, o = {}) {
   const r = dice(seed),
-    bark = { m: 'wall', c: o.bark || '#7a5a6a', s: null, seg: 7 },
-    k = [(r() - 0.5) * 0.5, h * 0.27, (r() - 0.5) * 0.5],
+    bark = o.bark || '#86606a',
+    k = [(r() - 0.5) * 0.5, h * 0.25, (r() - 0.5) * 0.5],
+    b = [k[2] * 0.9, 0, -k[0] * 0.9], // it bends this way before it leans that way
     n = o.n || 6;
-  out.rod([0, -0.1, 0], [k[0] * 0.5, k[1] * 0.55, k[2] * 0.4], 0.17, { ...bark, s: 'palm', d: 1 });
-  out.rod([k[0] * 0.5, k[1] * 0.5, k[2] * 0.4], k, 0.145, { ...bark, s: 'palm', d: 1 });
+  const T = [[0, 0, -0.1, 0.42], [0, 0, 0.14, 0.3], [0.25, 0.5, 0.45, 0.225], [0.55, 1, 0.55, 0.195], [0.8, 0.6, 0.8, 0.19], [1, 0, 1, 0.21]]; // prettier-ignore
+  limb(out, T.map(([t, q, y], i) => [k[0] * t + b[0] * q, i < 2 ? y : k[1] * y, k[2] * t + b[2] * q]), T.map((q) => q[3]), bark, 9); // prettier-ignore
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.257 + r() * 0.5, l = 0.52 + r() * 0.16; // prettier-ignore
+    out.rod([cos(a) * l, -0.03, sin(a) * l], [cos(a) * 0.14, 0.5, sin(a) * 0.14], 0.045, { m: 'wall', c: i % 2 ? bark : tone(bark, 0.1), s: null, seg: 6, r2: 0.1, open: 1 }); // prettier-ignore
+  }
+  out.rod([0, -0.1, 0], k, 0.2, { m: 'wall', s: 'palm', d: 1, c: bark, seg: 3, open: 1 });
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + r() * 0.7 + seed,
       q = i === n - 1 ? 0.06 : (0.21 + 0.13 * r()) * w,
       y = i === n - 1 ? h * 0.8 : (o.low || 4.75) + (h - 1.85 - (o.low || 4.75)) * ((i * 0.37 + 0.1) % 1),
       s = w * (0.4 + 0.1 * r()),
       e = [cos(a) * q, y, sin(a) * q],
-      m = [k[0] + e[0] * 0.55, k[1] + (y - k[1]) * 0.48, k[2] + e[2] * 0.55];
-    out.tube([k, m, [e[0], y + 0.35, e[2]]], 0.062, bark);
-    out.plant({ kind: 'bush', at: e, size: [s, s * (o.fat || 0.52), s], color: o.c || C.jaca, color2: o.c2 || C.jaca2, share: 0.5, seed: seed * 7 + i, dab: o.dab || 0.46, far: o.far }); // prettier-ignore
+      up = [e[0], y + 0.3, e[2]],
+      B = rise([k[0], k[1] - 0.12, k[2]], up, 4);
+    limb(out, B, [0.13, 0.098, 0.074, 0.055, 0.03], i % 2 ? bark : tone(bark, 0.08), 6);
+    // a twig on the side, into the same cloud
+    const c = B[2], d = a + (i % 2 ? 1.2 : -1.2); // prettier-ignore
+    limb(out, rise(c, [e[0] + cos(d) * s * 0.36, y + 0.2, e[2] + sin(d) * s * 0.36], 2), [0.058, 0.036, 0.02], bark, 5);
+    out.plant({ kind: 'bush', at: e, size: [s, s * (o.fat || 0.56), s], color: o.c || C.jaca, color2: o.c2 || C.jaca2, share: 0.5, seed: seed * 7 + i, dab: o.dab || 0.46, far: o.far }); // prettier-ignore
   }
 }
-const jaca = (id, x, z, w, h, seed, o) =>
-  piece('jacaranda ' + id, [x, 0, z], 0, (out) => jacaranda(out, w, h, seed, o), { surf: 'wire' });
-const green = (id, x, z, w, h, seed) => piece('tree ' + id, [x, 0, z], 0, (out) => jacaranda(out, w, h, seed, { c: '#7fa04e', c2: '#a6bf5e', fat: 0.7, low: 3.7, bark: '#8a6a62', n: 5, far: 1 }), { surf: 'wire' }); // prettier-ignore
+const jaca = (id, [x, z], w, h, seed, o) =>
+    piece('jacaranda ' + id, [x, 0, z], 0, (out) => (well(out), jacaranda(out, w, h, seed, o)), { surf: 'wire' }),
+  green = (id, x, z, w, h, seed) => piece('tree ' + id, [x, 0, z], 0, (out) => (well(out), jacaranda(out, w, h, seed, { c: '#7fa04e', c2: '#a6bf5e', fat: 0.7, low: 3.7, bark: '#94705f', n: 5, far: 1 })), { surf: 'wire' }); // prettier-ignore
 export const TREES = [
-  jaca('nw', -4.55, -4.55, 5.6, 9.4, 3),
-  jaca('ne', 4.55, -4.55, 5.4, 9.0, 8),
-  jaca('sw', -4.55, 4.55, 5.0, 8.7, 12),
-  green('1', 2.95, 15.4, 4.4, 8.0, 5),
-  green('2', -2.95, 11.2, 4.0, 7.6, 9),
-  green('3', -4.9, -23.4, 4.6, 7.8, 21),
-  jaca('far', 4.9, -23.7, 5.2, 9.2, 22, { far: 1 }),
+  jaca('nw', PLACES[0], 5.8, 9.4, 3),
+  jaca('ne', PLACES[1], 5.6, 9.0, 8),
+  jaca('sw', PLACES[2], 5.4, 8.7, 12),
+  green('1', 5.0, 15.6, 4.4, 8.0, 5),
+  jaca('far', [4.9, -23.6], 5.2, 9.2, 22, { far: 1 }),
 ];
-export const FALLS = [[-4.55, -4.55, 7.2], [4.55, -4.55, 7], [-4.55, 4.55, 6.8]].map(([x, z, y]) => ({ at: [x, y, z], r: 2.6, n: 26, c: C.jaca, c2: C.jaca2, size: 0.05 })); // prettier-ignore
+export const FALLS = PLACES.map(([x, z]) => ({ at: [x, 7, z], r: 2.6, n: 26, c: C.jaca, c2: C.jaca2, size: 0.05 })); // prettier-ignore
