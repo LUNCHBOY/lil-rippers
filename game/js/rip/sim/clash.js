@@ -188,9 +188,10 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
     if (share < H.even) lx = max(lx, H.glancing);
   }
   // a bubble takes the damage. It is still thrown as far
-  const felt = max(ly, lx);
-  ly -= soak(B, y, ly);
-  lx -= soak(B, x, lx);
+  const sy = soak(B, y, ly),
+    sx = soak(B, x, lx);
+  ly -= sy;
+  lx -= sx;
   if (ends) lx = min(lx, wx - 0.01);
   if (ly && wy - ly < H.crumbs) ly = max(ly, wy); // nobody goes on with nothing
   if (lx && wx - lx < H.crumbs) lx = max(lx, wx);
@@ -222,7 +223,7 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   // the stop, the chain, the heat
   const force = clamp(size === 1 ? 0.1 + 0.15 * s : size === 2 ? 0.1 + 0.2 * s : 0.75 + 0.25 * max(0, s - 3));
   // Use the larger individual loss after defense. Two small losses are still a light contact.
-  B.stop(hitStop(max(ly, lx, felt) * 100), 0, x.seat);
+  B.stop(hitStop(max(ly + sy, lx + sx) * 100), 0, x.seat);
   g.chain = g.chainT > 0 ? g.chain + 1 : 1;
   g.chainT = 75;
   g.quiet = 0;
