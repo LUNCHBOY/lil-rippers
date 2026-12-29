@@ -11,6 +11,7 @@ import { find } from '../body/wardrobe.js';
 import { EYES, BROWS } from '../body/face.js';
 import { dye, SKINS, HAIR_COLS, CLOTH } from './mine.js';
 import { cleanName } from './names.js';
+import { CLOTHS } from '../body/cloth.js';
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const pick = (list, first = list[0]) => ({ kind: 'pick', list, first, n: 1 }),
@@ -68,20 +69,25 @@ export const FIELDS = {
   // ---- what they wear
   hat: pick(['none', 'cap', 'capback', 'fisher']),
   hatCol: colour('#2b4fd8'),
-  top: pick(['short', 'tee', 'hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'dye', 'bowl', 'stadium', 'jersey', 'racer', 'jumper', 'rugby', 'polo', 'close', 'sweat', 'oxford', 'pullover', 'knit', 'airy', 'tank']), // prettier-ignore
+  top: pick(['short', 'tee', 'hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'dye', 'bowl', 'stadium', 'jersey', 'racer', 'jumper', 'rugby', 'polo', 'close', 'sweat', 'oxford', 'pullover', 'knit', 'airy', 'tank', 'romper', 'rollneck', 'openknit', 'buttoned']), // prettier-ignore
   topA: colour('#f2552c'),
   topB: colour('#fff1d6'),
-  print: pick([1, 0]),
-  bottom: pick(['jeans', 'stack', 'cargo', 'pleated', 'sail', 'taper', 'track', 'flare', 'plain', 'crop', 'barrel', 'slim', 'turnup', 'chute', 'belted', 'charms', 'quilt', 'canvas', 'worker', 'panel', 'narrow', 'shorts', 'kneeskirt']), // prettier-ignore
+  print: pick([1, 0, 'arch', 'sun', 'crane', 'cat', 'beast', 'seer', 'truck', 'bike']), // 1: the one it comes with
+  bottom: pick(['jeans', 'stack', 'cargo', 'pleated', 'sail', 'taper', 'track', 'flare', 'plain', 'crop', 'barrel', 'slim', 'turnup', 'chute', 'belted', 'charms', 'quilt', 'canvas', 'worker', 'panel', 'narrow', 'shorts', 'kneeskirt', 'midshorts']), // prettier-ignore
   botA: colour('#3d4f9e'),
   botB: colour('#475bab'),
   shoes: pick(['fat', 'runner', 'boot', 'moc', 'sandal']),
   shoeA: colour('#fff4e4'),
   shoeB: colour('#f2552c'),
   extra: pick(['none', 'shades', 'pendant', 'locket', 'hipbag', 'sling', 'tie']),
+  // ---- since the clothes are read from the photo, too. Ids from before end here
+  cloth: pick(['plain', ...Object.keys(CLOTHS)]), // what the top is made of
+  under: pick(['plain', ...Object.keys(CLOTHS)]), // and the shirt under an open one
+  topC: colour('#000000'), // the colour of either pattern. Black: one that goes with it
 };
 const KEYS = Object.keys(FIELDS),
   LONG = KEYS.reduce((n, k) => n + FIELDS[k].n, 0),
+  OLD = [LONG - 6], // how long ids were before something was added: those people are as they always were
   isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v),
   own = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
 export const NONE = '#000000'; // in lipCol and tipCol
@@ -127,7 +133,7 @@ const MARK = 'me1',
     }
     return new TextDecoder().decode(new Uint8Array(l));
   },
-  SHAPE = new RegExp(`^${MARK}[\\w-]{${LONG}}\\.[\\w-]{0,90}$`);
+  SHAPE = new RegExp(`^${MARK}(?:${[LONG, ...OLD].map((n) => `[\\w-]{${n}}`).join('|')})\\.[\\w-]{0,90}$`);
 export function idOf(recipe) {
   const o = clean(recipe);
   let t = MARK;
@@ -142,16 +148,18 @@ export function idOf(recipe) {
 export const isMade = (id) => typeof id === 'string' && SHAPE.test(id);
 export function recipeOf(id) {
   if (!isMade(id)) return null;
-  const o = {};
+  const o = {},
+    end = id.indexOf('.');
   let i = MARK.length;
   for (const k of KEYS) {
+    if (i >= end) break;
     const f = FIELDS[k],
       q = [...id.slice(i, (i += f.n))].map((c) => ABC.indexOf(c));
     if (f.kind === 'pick') o[k] = f.list[q[0]];
     else if (f.kind === 'range') o[k] = value(f, q[0]);
     else o[k] = '#' + q.reduce((v, c) => v * 64 + c, 0).toString(16).padStart(6, '0');
   }
-  o.name = unpack(id.slice(i + 1));
+  o.name = unpack(id.slice(end + 1));
   return clean(o);
 }
 
@@ -174,7 +182,31 @@ function shown(o) {
   return life(best) > 55 ? best : '#f2552c';
 }
 /** a print has to stand out from the cloth it is on */
-const inks = (id, a) => find('top', id).inks?.map((v) => (far(v, a) < 70 ? (lum(a) > 0.55 ? '#1e1b45' : '#fff6ea') : v));
+const stand = (list, a, d = 70) => list?.map((v) => (far(v, a) < d ? (lum(a) > 0.55 ? '#1e1b45' : '#fff6ea') : v)),
+  inks = (id, a) => stand(find('top', id).inks, a);
+/** open over a shirt or a tee. On these three what is under them cannot be drawn on */
+export const OPEN = ['hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'bowl', 'stadium', 'racer'],
+  BARE = ['hoodie', 'shell', 'wind'];
+/** the colour a pattern has on its ground: the chosen one, or cream or ink */
+export const patterned = (o, ground) => (o.topC !== NONE ? o.topC : lum(ground) > 0.55 ? '#2b2f6b' : '#fff1d6');
+/** these have a front to put any picture on. The colours of a picture are those it has in the cast */
+export const PICTURED = ['short', 'tee', 'sweat'];
+const INKS = { arch: ['#1e1b45', '#f2552c', '#ffd56b'], sun: ['#e2432f', '#fff1d6', '#1e1b45'], crane: ['#ff8a3c', '#ffd56b', '#fff6ea'], cat: ['#e0262c', '#2a1a22', '#f4ecc0'], beast: ['#ef5a2a', '#2a52c8', '#f4f1f3', '#2a2433'], seer: ['#4a5478', '#d6333a', '#f0913f', '#f8d36a', '#7fa3dc', '#231d2c', '#efe6d6'], truck: ['#4e78b8', '#252936', '#4568a2'], bike: ['#b366c9', '#f4f1ea', '#d6d2dc'] }; // prettier-ignore
+function topOf(o) {
+  const t = { id: o.top, colors: dye('top', o.top, o.topA, o.topB), inks: inks(o.top, o.topA) };
+  if (!o.print || o.top === 'pullover') t.print = 'none';
+  else if (o.print !== 1) (t.print = PICTURED.includes(o.top) ? o.print : 'none'), (t.inks = stand(INKS[o.print], o.topA, 110));
+  if (o.cloth !== 'plain') {
+    t.fabric = `cloth:${o.cloth}:${o.topA}:${patterned(o, o.topA)}`;
+    t.print = 'none';
+    // a sewn-in stripe would lie across the pattern
+    if (['oxford', 'jumper', 'rugby', 'knit'].includes(o.top)) t.colors.stripe = o.topA;
+  } else if (o.under !== 'plain' && OPEN.includes(o.top) && !BARE.includes(o.top)) {
+    t.print = 'cloth-' + o.under;
+    t.inks = [patterned(o, o.topB), o.topB];
+  }
+  return t;
+}
 /** children: a larger head, shorter limbs, as the two in the cast have them */
 function growth(h) {
   const k = Math.max(0, Math.min(1, (1.5 - h) / 0.45));
@@ -212,8 +244,8 @@ function build(o, id) {
       body: { skin: o.skin, height: o.height, weight: o.weight, shoulders: o.shoulders, ...growth(o.height) },
       wear: {
         hat: o.hat === 'none' ? null : { id: o.hat, colors: capped(o.hat, o.hatCol) },
-        top: { id: o.top, colors: dye('top', o.top, o.topA, o.topB), inks: inks(o.top, o.topA), ...(!o.print || o.top === 'pullover' ? { print: 'none' } : {}) },
-        bottom: { id: o.bottom, colors: dye('bottom', o.bottom, o.botA, o.botB) },
+        top: topOf(o),
+        bottom: o.top === 'romper' ? { id: 'none', colors: {} } : { id: o.bottom, colors: dye('bottom', o.bottom, o.botA, o.botB) },
         shoes: { id: o.shoes, colors: dye('shoes', o.shoes, o.shoeA, o.shoeB) },
         extra: o.extra === 'none' ? [] : [{ id: o.extra }],
       },
@@ -236,7 +268,9 @@ export function entryOf(id) {
   if (known.has(id)) return known.get(id);
   const o = recipeOf(id);
   if (!o) return null;
-  const e = build(o, idOf(o)); // the id as we would write it, whatever came in
+  // the id as we would write it, whatever came in. One from before keeps its own: a save knows them by it
+  const now = idOf(o),
+    e = build(o, id.indexOf('.') < now.indexOf('.') ? id : now);
   if (known.size > 400) known.clear();
   known.set(id, e);
   known.set(e.id, e);
@@ -264,6 +298,10 @@ export function roll(rnd = Math.random, keep = {}) {
   if (rnd() < 0.75) o.hat = 'none';
   if (rnd() < 0.6) o.extra = 'none';
   if (rnd() < 0.8) o.freckles = 0;
+  if (rnd() < 0.7) o.cloth = 'plain';
+  if (rnd() < 0.5) o.under = 'plain';
+  o.topC = NONE;
+  if (o.top === 'romper') o.top = 'short'; // for the very small
   if (o.hair === 'none' || o.hair === 'fuzz') o.hair = one(['waves', 'mop', 'bob', 'gust']);
   o.creases = 0;
   const apart = (from, d) => one(CLOTH.filter(([, c]) => from.every((q) => far(c, q) > d)))[1];

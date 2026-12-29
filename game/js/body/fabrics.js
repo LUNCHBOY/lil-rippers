@@ -2,11 +2,31 @@
 // One sheet per outfit. Leave a white gutter for shoes, hair and the joined body.
 import { arm } from './rig.js';
 import { word } from './prints.js';
+import { CLOTHS, weave } from './cloth.js';
 
 const W = 1120,
   shirt = 1370,
   reverse = 2050;
-export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : null);
+export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : woven(name));
+// A pattern in two colours, 'cloth:check:#ffffff:#2450d8', for any top at all. Collars, cuffs, zips and buttons keep their own colour.
+const CLOTH = new Set(['main', 'pocket', 'placket', 'stripe', 'sheen', 'soft', 'belly', 'panel', 'seam', 'front', 'back']),
+  made = new Map();
+function woven(name) {
+  const [, kind, ground, ink] = /^cloth:(\w+):(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(name || '') || [];
+  if (!kind || !Object.hasOwn(CLOTHS, kind)) return null;
+  if (!made.has(name))
+    made.set(name, {
+      height: 1000, // down to the legs of a romper
+      low: 380,
+      covers: (area) => CLOTH.has(area),
+      top({ path, oval }) {
+        const mm = (v) => v * 1000,
+          pen = { poly: (c, p) => path(c, p.flat().map(mm)), disc: (c, x, y, r, v = r, turn = 0) => oval(c, mm(x), mm(y), mm(r), mm(v), turn) };
+        weave(kind, pen, ground, ink, [-0.5, 0.5, 0.38, 1.35]);
+      },
+    });
+  return made.get(name);
+}
 
 // Shirts with different artwork on the back need a seam. Only duplicate the
 // vertices shared across it. Never change the wardrobe's copy of the shirt.
@@ -87,7 +107,7 @@ export function drawFabric(g, fabric, w, h) {
     draw(brush(g), at === reverse);
     g.restore();
   };
-  panel(shirt, fabric.top, 710, 1350);
+  panel(shirt, fabric.top, fabric.low ?? 710, 1350);
   if (fabric.back) panel(reverse, fabric.top, 710, 1350);
   panel(fabric.height - 30, fabric.bottom, 30, 1010);
   return true;

@@ -1,0 +1,83 @@
+// What somebody in a photo wears, as numbers that can be compared with words (cast/garments.js). TinyCLIP by Microsoft, only the half that
+// looks at pictures, run by ONNX Runtime Web (both MIT, game/vision). Here on this device, like everything else in see.js.
+//   await ready()                    fetches it
+//   await wear(canvas, lm, mask, low)     512 numbers each: { cloth, whole } of the clothes alone and of the person down to the hips, and
+//                                          { head, legs, feet } of what else is there. low: { c, pose } of the wider picture the legs are in
+import * as ort from '../../../vision/run.js';
+const AT = new URL('../../../vision/', import.meta.url).href,
+  N = 224,
+  MEAN = [0.48145466, 0.4578275, 0.40821073],
+  DEV = [0.26862954, 0.26130258, 0.27577711],
+  CLOTH = 4;
+let on = null;
+async function load() {
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.wasmPaths = { mjs: AT + 'run-engine.js', wasm: AT + 'run-engine.wasm' };
+  const r = await fetch(AT + 'look.bin');
+  if (!r.ok) throw Error('look.bin ' + r.status);
+  return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'] });
+}
+export const ready = () =>
+  (on ||= load().catch((e) => {
+    on = null;
+    throw e;
+  }));
+/** a square of the picture. What lies outside of it is grey */
+function square(c, x, y, s) {
+  const k = document.createElement('canvas'),
+    g = k.getContext('2d', { willReadFrequently: true });
+  k.width = k.height = N;
+  g.fillStyle = '#7d766f';
+  g.fillRect(0, 0, N, N);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(c, x, y, s, s, 0, 0, N, N);
+  return k;
+}
+async function numbers(k) {
+  const px = k.getContext('2d').getImageData(0, 0, N, N).data,
+    f = new Float32Array(3 * N * N);
+  for (let i = 0; i < N * N; i++) for (let j = 0; j < 3; j++) f[j * N * N + i] = (px[4 * i + j] / 255 - MEAN[j]) / DEV[j];
+  const a = (await (await ready()).run({ pixel_values: new ort.Tensor('float32', f, [1, 3, N, N]) })).image_embeds.data,
+    n = Math.hypot(...a);
+  return Array.from(a, (v) => v / n);
+}
+export async function wear(c, lm, mask, low) {
+  const w = c.width,
+    h = c.height,
+    S = Math.hypot((lm[454][0] - lm[234][0]) * w, (lm[454][1] - lm[234][1]) * h),
+    X = ((lm[454][0] + lm[234][0]) / 2) * w,
+    chin = lm[152][1] * h,
+    b = [w, h, 0, 0];
+  let n = 0;
+  for (let y = Math.max(0, Math.round(chin - S * 0.1)); y < Math.min(h, chin + 3.2 * S); y += 3)
+    for (let x = Math.max(0, Math.round(X - 1.8 * S)); x < Math.min(w, X + 1.8 * S); x += 3)
+      if (mask[y * w + x] === CLOTH) n++, (b[0] = Math.min(b[0], x)), (b[1] = Math.min(b[1], y)), (b[2] = Math.max(b[2], x)), (b[3] = Math.max(b[3], y));
+  const s = Math.max(b[2] - b[0], b[3] - b[1], S),
+    top = Math.max(0, chin - 1.7 * S),
+    all = Math.max(s, b[3] - top),
+    into = (v, s, m) => (s >= m ? (m - s) / 2 : Math.min(m - s, Math.max(0, v))),
+    x = (b[0] + b[2]) / 2,
+    /** a square round some joints of the body, when they are all in the picture */
+    round = (joints, wide) => {
+      const p = joints.map((i) => low.pose?.[i]),
+        w = low.c.width,
+        h = low.c.height;
+      if (!p.every((q) => q?.[2] > 0.6 && q[1] < 1 && q[0] > 0 && q[0] < 1)) return null;
+      const X = p.map((q) => q[0] * w),
+        Y = p.map((q) => q[1] * h),
+        [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)],
+        s = Math.max(x1 - x0, y1 - y0) * (1 + wide);
+      return square(low.c, into((x0 + x1) / 2 - s / 2, s, w), into((y0 + y1) / 2 - s / 2, s, h), s);
+    },
+    legs = round([23, 24, 27, 28], 0.2) || round([23, 24, 25, 26], 0.2),
+    feet = round([27, 28, 31, 32], 0.6),
+    out = { head: await numbers(square(c, into(X - 1.15 * S, 2.3 * S, w), into(chin - 2.1 * S, 2.3 * S, h), 2.3 * S)) };
+  // sometimes there is hardly anything to see of it
+  if ((n * 9) / S / S > 0.25) {
+    out.cloth = await numbers(square(c, into(x - s / 2, s, w), into((b[1] + b[3]) / 2 - s / 2, s, h), s));
+    out.whole = await numbers(square(c, into(x - all / 2, all, w), into(top, all, h), all));
+  }
+  if (legs) out.legs = await numbers(legs);
+  if (feet) out.feet = await numbers(feet);
+  return out;
+}

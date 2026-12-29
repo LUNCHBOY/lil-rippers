@@ -233,7 +233,7 @@ export function assemble(S, given) {
       const pr = p.print?.[a];
       let q = col[item.areas?.[a] || a] || first;
       m.UV[k * 2] = m.UV[k * 2 + 1] = 0.004;
-      if (fabric && (p.name === top.piece || (fabric.skirt && p.name === bottom.piece))) {
+      if (fabric && (p.name === top.piece || (fabric.skirt && p.name === bottom.piece)) && (!fabric.covers || fabric.covers(item.areas?.[a] || a))) {
         fabricUV(fabric, m.UV, k, p, i, p.name === bottom.piece);
         q = WHITE;
       } else if (pr) {

@@ -6,10 +6,11 @@
 //   small(n)   a side of a picture that is made by itself: half of it on the light way
 //   Pace       finds what this phone can keep up, see below
 //   ease(r)    (render.js) from here on nothing beside the scene gets more than two samples, and drawings larger than a million points are halved
+import { SAVE } from '../rip/edition.js';
 import * as THREE from 'three';
 const chosen = () => {
   try {
-    return JSON.parse(localStorage.getItem('lil-rippers'))?.data?.settings?.picture;
+    return JSON.parse(localStorage.getItem(SAVE))?.data?.settings?.picture;
   } catch {
     return null;
   }
