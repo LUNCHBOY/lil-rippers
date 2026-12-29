@@ -132,6 +132,19 @@ const STILL = {
       x.stroke();
     }),
 };
+const PAPER = ['#f2552c', '#ffd56b', '#4fc3c9', '#fff1d6'];
+Object.assign(STILL, {
+  confetti: (x) =>
+    run(13, 0.1, (X, Y, t, s, i) => {
+      const r = 0.032 + 0.03 * t,
+        w = 0.45 + 0.55 * ((i * 0.37) % 1),
+        q = i * 1.9,
+        [c, d] = [Math.cos(q) * r, Math.sin(q) * r],
+        k = (i % 3) * 0.035 - 0.035;
+      blob(x, PAPER[i % 4], [[X - c - d * w, Y + k - d + c * w], [X + c - d * w, Y + k + d + c * w], [X + c + d * w, Y + k + d - c * w], [X - c + d * w, Y + k - d - c * w]]); // prettier-ignore
+    }),
+  lightning: (x) => run(4, 0.05, (X, Y, t, s, i) => drawn(x, 'bolt', X, Y + 0.03, 0.13 + 0.07 * t, (i % 3) * 0.3 - 0.2, '#fff1a8', '#f5b92e')), // prettier-ignore
+});
 export function drawTrail(ctx, id, size, { a = P.vermilion, b = P.cream } = {}) {
   if (typeof id !== 'string' || !Object.hasOwn(STILL, id)) return;
   ctx.save();

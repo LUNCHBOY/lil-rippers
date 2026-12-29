@@ -6,7 +6,7 @@
 //     pair() -> [seat, seat]    a table for two in rooms.mjs
 //     verify(job) -> Promise    plays the battle again (replay.mjs). null: it cannot, the players' game is not known here
 //     days, from     how long a season is, and when the first one began. See SEASON
-//   L.does           what rooms.mjs answers under /net/: ranked, seek, unseek, moves
+//   L.does           what rooms.mjs answers under /net/: ranked, profile, seek, unseek, moves
 //
 // Who somebody is: their browser has thrown dice for a long secret once and says it each time. Only a fingerprint of it is kept, and that is their
 // name here. Who has the secret has the rating, and nobody else can use it.
@@ -31,7 +31,19 @@ const SWING = 32, // at most so much changes hands in one battle
   GONE = 9000, // somebody who looks for a battle and does not ask any more
   KEPT = 600000, // a battle that is over can still be asked about
   ROWS = 20, // places everybody can see
+  SHOWN = 40, // battles of somebody that their profile shows, in each league. matches.log has all of them
+  WEEKS = 104, // seasons in it
   TICKS = 60 * 60 * 20;
+/** What the end of a season brings, for the eye alone: [up to which place (0: any), kind of look, its id]. Who comes first gets the others too.
+ *  The page has the same list (PRIZES in game/js/rip/words.js), the test compares them */
+export const PRIZES = {
+  even: [[1, 'topper', 'goldcup'], [3, 'trail', 'confetti'], [0, 'sticker', 'balance']],
+  full: [[1, 'topper', 'stormcloud'], [3, 'trail', 'lightning'], [0, 'sticker', 'dumbbell']],
+}; // prettier-ignore
+/** so many battles in that league and season, or there is nothing */
+export const FIGHTS = 3;
+export const prizesFor = (league, place, p) =>
+  p.w + p.l < FIGHTS ? [] : PRIZES[league].filter(([most]) => !most || place <= most).map(([, slot, id]) => slot + '.' + id);
 const err = (status, error) => Object.assign(new Error(error), { status }),
   int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b,
   obj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -80,29 +92,79 @@ export function ladder(o) {
   }
   S ||= { v: 1, season: { n: 1, start: +new Date(L.from), end: later(+new Date(L.from), L.days) }, leagues: blank(), last: null };
   /** written whole, next to the old one, then put in its place: a computer that goes off in the middle leaves one of the two */
-  const keep = () => {
-    const tmp = file + '.new',
+  const write = (to, o, before) => {
+    const tmp = to + '.new',
       f = fs.openSync(tmp, 'w');
     try {
-      fs.writeSync(f, JSON.stringify(S));
+      fs.writeSync(f, JSON.stringify(o));
       fs.fsyncSync(f);
     } finally {
       fs.closeSync(f);
     }
-    if (fs.existsSync(file)) fs.copyFileSync(file, file + '.before');
-    fs.renameSync(tmp, file);
+    if (before && fs.existsSync(to)) fs.copyFileSync(to, to + '.before');
+    fs.renameSync(tmp, to);
   };
+  const keep = () => write(file, S, true);
   const order = (a, b) => b[1].r - a[1].r || b[1].w - a[1].w || a[1].l - b[1].l || a[1].at - b[1].at,
     table = (league, of = S.leagues) => Object.entries(of[league]).sort(order);
+  // ---------- what somebody has done so far: from seasons/ and matches.log, read once at the start and carried on from there ----------
+  const lives = new Map(), // id -> { even: { top, past: [season ..], list: [battle ..] }, full }
+    life = (id) => {
+      if (!lives.has(id)) lives.set(id, Object.fromEntries(LEAGUES.map((l) => [l, { top: 0, past: [], list: [] }])));
+      return lives.get(id);
+    };
+  /** a season that is over, as its file has it. What it brought was written down at its end, so a new list of prizes takes nothing away */
+  function ended({ n, start, end, leagues }) {
+    for (const l of LEAGUES)
+      (leagues[l] || []).forEach((p, i, all) => {
+        const q = life(p.id)[l];
+        q.past.push({ n, start, end, place: i + 1, count: all.length, r: p.r, w: p.w, l: p.l, prizes: p.prizes || prizesFor(l, i + 1, p) });
+        q.top = Math.max(q.top, p.r);
+      });
+  }
+  /** a line of matches.log */
+  function fought(e) {
+    if (!LEAGUES.includes(e.league) || !Array.isArray(e.players)) return;
+    for (const [i, id] of e.players.entries()) {
+      const q = life(id)[e.league],
+        far = 1 - i;
+      q.list.push({ at: +new Date(e.at), season: e.season, how: e.how, why: e.why || '', win: e.winner === id, was: e.was?.[i] ?? 0, now: e.now?.[i] ?? 0,
+        foe: { id: e.players[far], name: e.names?.[far] || 'Somebody', ...e.who?.[far] }, mine: e.who?.[i]?.ripper?.name || '' }); // prettier-ignore
+      if (q.list.length > SHOWN) q.list.shift();
+      if (e.now) q.top = Math.max(q.top, e.now[i]);
+    }
+  }
+  function remember() {
+    const dir = path.join(L.dir, 'seasons'),
+      bad = (what, e) => L.log('ranked: could not read', what + ':', e.message);
+    for (const f of fs.readdirSync(dir).filter((q) => /^\d+\.json$/.test(q)).sort((a, b) => parseInt(a) - parseInt(b)))
+      try {
+        ended(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+      } catch (e) {
+        bad(f, e);
+      }
+    const log = path.join(L.dir, 'matches.log');
+    if (!fs.existsSync(log)) return;
+    let lost = 0;
+    for (const line of fs.readFileSync(log, 'utf8').split('\n'))
+      try {
+        if (line) fought(JSON.parse(line));
+      } catch {
+        lost++; // the computer went off while it was written
+      }
+    if (lost) L.log('ranked: lines of matches.log that cannot be read:', lost);
+  }
   /** is the season over? Then everybody's place in it is put away, and a new one begins with everybody at START. Also when nobody was here that day */
   function roll() {
     const t = now();
     if (t < S.season.end) return;
     const was = structuredClone(S),
       old = S.season;
+    let done = null;
     if (LEAGUES.some((l) => Object.keys(S.leagues[l]).length)) {
-      const all = Object.fromEntries(LEAGUES.map((l) => [l, table(l).map(([id, p]) => ({ id, ...p }))]));
-      fs.writeFileSync(path.join(L.dir, 'seasons', old.n + '.json'), JSON.stringify({ ...old, leagues: all }));
+      // before the new season is written: if the computer goes off in between, the same is done once more, with the same result
+      const all = Object.fromEntries(LEAGUES.map((l) => [l, table(l).map(([id, p], i) => ({ id, ...p, prizes: prizesFor(l, i + 1, p) }))]));
+      write(path.join(L.dir, 'seasons', old.n + '.json'), (done = { ...old, leagues: all }));
       S.last = { ...old, leagues: Object.fromEntries(LEAGUES.map((l) => [l, S.leagues[l]])) };
     }
     S.leagues = blank();
@@ -113,6 +175,7 @@ export function ladder(o) {
       S = was;
       throw e;
     }
+    if (done && ready) ended(done);
     L.log(`ranked: season ${old.n} is over, season ${S.season.n} has begun`);
   }
   // ---------- who ----------
@@ -215,8 +278,10 @@ export function ladder(o) {
     return m.over;
   };
   const note = (m, more) => {
+    const e = { at: new Date(now()).toISOString(), m: m.id, season: S.season.n, league: m.league, players: m.ids, names: m.seats.map((s) => s.name), who: m.seats.map(({ person, ripper }) => ({ person, ripper })), ...more }; // prettier-ignore
+    fought(e);
     try {
-      fs.appendFileSync(path.join(L.dir, 'matches.log'), JSON.stringify({ at: new Date(now()).toISOString(), m: m.id, season: S.season.n, league: m.league, players: m.ids, names: m.seats.map((s) => s.name), ...more }) + '\n'); // prettier-ignore
+      fs.appendFileSync(path.join(L.dir, 'matches.log'), JSON.stringify(e) + '\n');
     } catch (e) {
       L.log('ranked: matches.log:', e.message);
     }
@@ -318,6 +383,31 @@ export function ladder(o) {
         last: S.last && { n: S.last.n, start: S.last.start, end: S.last.end, leagues: one(S.last.leagues) },
       };
     },
+    /** what somebody has done, for themself: their battles, the seasons that are over, and every look those have brought. It is worked out anew each
+     *  time from what is kept, so nobody can miss a prize, however long they were away, and asking twice gives nothing twice: a look is had or not */
+    profile(b) {
+      roll();
+      const id = self(b),
+        q = lives.get(id) || life(id),
+        looks = new Set(),
+        leagues = {};
+      if (!q.even.list.length && !q.full.list.length && !q.even.past.length && !q.full.past.length) lives.delete(id); // only asked
+      for (const l of LEAGUES) {
+        const { past, list, top } = q[l],
+          p = S.leagues[l][id],
+          all = [...past, ...(p ? [p] : [])];
+        for (const s of past) for (const x of s.prizes) looks.add(x);
+        leagues[l] = {
+          now: p ? { place: placeOf(l, id), count: Object.keys(S.leagues[l]).length, r: p.r, w: p.w, l: p.l } : null,
+          top: Math.max(top, p?.r || 0),
+          w: all.reduce((n, s) => n + s.w, 0),
+          l: all.reduce((n, s) => n + s.l, 0),
+          past: past.slice(-WEEKS).reverse(),
+          battles: [...list].reverse(),
+        };
+      }
+      return { id, season: { ...S.season }, leagues, looks: [...looks] };
+    },
     /** look for a battle, and hear what has become of it. n: a number for this search. v: what they know already */
     async seek(b, who, gone) {
       const id = self(b),
@@ -416,8 +506,11 @@ export function ladder(o) {
       else judge(m);
     }
   };
+  let ready = false; // what has been so far is read after that
   roll();
   keep();
+  remember();
+  ready = true;
   const timer = setInterval(beat, 1000);
   timer.unref?.();
   return { does, beat, battles, seekers, stop: () => clearInterval(timer), get season() { return S.season; } }; // prettier-ignore
