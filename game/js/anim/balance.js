@@ -39,6 +39,7 @@ export class Balance {
   constructor() {
     this.k = this.legs = 0; // how much it counts now
     this.on = [1, 1]; // how much each foot carries
+    this.work = 0; // 1: the hands do something, and need the back where their work expects it
     this.goes = [1, 1]; // and where that is going: a weight gets up speed, it does not jump off a foot that lifts
     this.high = [0, 0]; // each ankle, as far as the hips care: a foot that lifts does not lift them
     this.mid = [v3(), v3()]; // the middle of each foot
@@ -233,6 +234,8 @@ export class Balance {
     if (this.k < 0.002 && this.legs < 0.002 && u <= 0) return;
     const step = r.body.step,
       foot = r.body.ankle;
+    const work = an.act || an.got ? 1 : 0;
+    this.work = this.fresh ? work : damp(this.work, work, 9, dt);
     // ---- what carries ----
     const jumps = F.both[0].st !== 0 && F.both[1].st !== 0;
     let flat = 0,
@@ -250,7 +253,7 @@ export class Balance {
       sub(b, g.goal, a);
       const toe = ease(4, 34, f.pitch),
         l = Math.hypot(a[0], a[2]) || 1,
-        k = ((1 - toe) * (-foot[2] - 0.052 * r.body.foot)) / l;
+        k = ((1 - toe) * (-foot[2] - lerp(0.052, 0.016, this.work) * r.body.foot)) / l;
       set(this.mid[i], b[0] + a[0] * k, b[1], b[2] + a[2] * k);
     }
     if (feet) this.floor = this.fresh ? flat / feet : damp(this.floor, flat / feet, 14, dt);
