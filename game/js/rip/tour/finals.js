@@ -33,6 +33,7 @@ const tactics = {
 
 export default (app) => {
   let P,
+    way = 'Back',
     dead = false;
   const T = tour(app),
     back = () => app.go('roam', { at: FINAL }),
@@ -85,7 +86,7 @@ export default (app) => {
       action = podium
         ? button('Back to the Hall', back, true)
         : button(lost ? 'Retry match' : final ? 'Play the finals' : 'Battle', () => battle(q, foe), true),
-      other = podium ? button('Defend title', () => board(q, foe, false, false)) : button('Back to Sailport', back),
+      other = podium && button('Defend title', () => board(q, foe, false, false)),
       track = el(
         'ol.htrack',
         { 'aria-label': 'Championship opponents' },
@@ -129,6 +130,7 @@ export default (app) => {
       track,
       el('footer', {}, other, action),
     );
+    way = podium ? '' : 'Back'; // the champion's own button leads there
     P.root.replaceChildren(main);
     photos(app, [person], (_, c) => face.replaceChildren(c), 512);
     // both of them on the big screens in the hall
@@ -166,12 +168,12 @@ export default (app) => {
       if (!T.finals.open) return app.go('tour', { to: FINAL });
       await Promise.all([styled(), ...REGIONS.map(load)]);
       if (dead) return;
-      P = shell(app, 'worldfinal', { back });
+      P = shell(app, 'worldfinal', { back, word: () => way });
       P.eye.to([1.5, 3.3, 7.5], [0, 2, 0], 58, true);
       const q = T.finals,
         foe = contender(T);
       if (!foe) {
-        P.root.append(el('div.hinfo', {}, 'Could not load this Riplord.', button('Back', back)));
+        P.root.append(el('div.hinfo', {}, 'Could not load this Riplord.'));
         return P.start();
       }
       board(q, foe, lost, q.titles > 0 && !q.round && !lost);

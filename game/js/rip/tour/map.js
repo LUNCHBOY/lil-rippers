@@ -4,7 +4,7 @@
 //   M.leave()
 // One unit is a hundred-and-sixtieth of the map's width: 1em in the style sheet. Where the map is larger than the window it moves with the focus.
 import { el, from } from '../../ui/el.js';
-import { calm, hands, legend, tall } from '../ui/shell.js';
+import { calm, hands, tall } from '../ui/shell.js';
 import { play, strengthAt, strengthOf } from '../ui/deps.js';
 import { against, might, own } from '../ui/strength.js';
 import { CITIES, FINAL, HOME, PLACE } from './cities.js';
@@ -112,15 +112,15 @@ export async function map(app, P, { to, go, book }) {
       const c = el('i.tcloud', { style: { left: x / 10 + 'em', top: y / 10 + 'em', fontSize: k + 'em', animationDelay: -i * 7 + 's' } }, from(aCloud())); // prettier-ignore
       fold.append(c);
     });
-  const passport = el('button.bare.tbook', { type: 'button', onclick: () => busy || book() }, from(BOOK), el('b.nm', {}, 'Passport')), // prettier-ignore
+  const passport = el('button.bare.tbook', { type: 'button', onclick: () => busy || book() }, from(BOOK), el('b.nm', {}, 'Journal')), // prettier-ignore
     say = el('div.tsay'),
     strip = el('div.tstrip'),
-    keys = legend([
-      ['Enter', 'A', 'Go'],
-      ['R', 'Y', 'Passport'],
-    ]),
     tk = el('span.ttickets');
-  foot.append(say, strip, passport, tk, keys, el('button.txt.tback', { type: 'button', onclick: () => P.back() }, 'Back')); // prettier-ignore
+  P.tips = [
+    ['Enter', 'A', 'Go'],
+    ['R', 'Y', 'Journal'],
+  ];
+  foot.append(say, strip, tk, passport);
   for (const id of ids) {
     const b = el('button.bare', { type: 'button', tabindex: -1, 'aria-label': (PLACE[id] || HOME).name, data: { id }, onclick: () => (play('tick'), cards[id].focus({ preventScroll: true }), pick(id)) }); // prettier-ignore
     b.append(from(state(id) === 'open' ? card(id) : pencil(card(id))));
@@ -353,7 +353,6 @@ export async function map(app, P, { to, go, book }) {
     leave() {
       gone = true;
       clearTimeout(flat);
-      keys.done();
       removeEventListener('pointermove', pull);
       removeEventListener('pointerup', drop);
       removeEventListener('pointercancel', drop);

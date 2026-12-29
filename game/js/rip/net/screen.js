@@ -410,8 +410,7 @@ export default (app) => {
         'div.ndoor',
         {},
         el('div.nhead', {}, el('h2', {}, 'Online'),
-          btn('.hot.nserver', busy === 'server' ? 'Joining…' : 'Join Server', shared, { disabled: !!busy, data: { k: 'server' } }),
-          btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
+          btn('.hot.nserver', busy === 'server' ? 'Joining…' : 'Join Server', shared, { disabled: !!busy, data: { k: 'server' } })),
         why === 'version'
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
           : el('div.nchoices', { role: 'group', 'aria-label': 'Host a room' },
@@ -731,7 +730,7 @@ export default (app) => {
   let scanned = null; // the large one is open: { code, shut }
   function large(url) {
     const code = on.room.code,
-      node = scan(url, { code, back: () => scanned.shut() }),
+      node = scan(url, { code }),
       k = document.activeElement?.dataset?.k;
     play('pick');
     scanned = {
@@ -742,7 +741,7 @@ export default (app) => {
         if (P.node === P.root && !P.root.contains(document.activeElement)) focus(P.root.querySelector(`[data-k="${k}"]:not(:disabled)`));
       },
     };
-    P.open(node, { back: scanned.shut });
+    P.open(node, { back: scanned.shut, word: 'Back' });
   }
   const toBox = () => {
     play('pick');
@@ -961,7 +960,7 @@ export default (app) => {
         if (/^[a-z]{4,5}$/i.test(o.code || '')) asked(o.code.toUpperCase());
         return app.go('start', { next: o.shared ? 'server' : 'online' });
       }
-      P = shell(app, 'online', { back: away });
+      P = shell(app, 'online', { back: away, word: () => (on ? '' : 'Back'), inner: '' });
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
       stopTime = app.each(time);
       why = o.why || '';

@@ -3,7 +3,10 @@
 //   const P = shell(app, 'hub', { back() {} })      puts a <div class="pg hub"> in app.ui. Call it in enter()
 //   P.root                                          fill it, then P.start(element to focus)
 //   P.open(node, { back })  P.close()               a page on top of it. What is under it sleeps
-//   P.on = { page(step), turn(radians), alt(), press(code) }     Q E and shoulder buttons, right stick, Y, any other key. Each may be missing
+//   The way back is drawn here, bottom left, for every page and sheet that has a `back`: nobody draws one of their own.
+//     word: what it says, 'Back' if missing, '' for none. It may be a function. "Back" loses nothing; "Leave" gives up a room or a battle
+//     P.tips = [[keys, pad, word], ...]             what else can be pressed on this page, beside it. inner: '' (no way back drawn on its sheets)
+//   P.on = { page(step), turn(radians), alt(), start() }     Q E and shoulder buttons, right stick, R or Y, Start. Each may be missing
 //   P.eye.to([x, y, z], [x, y, z], fov, now)        the camera glides there. Places are relative to app.square; it stays inside app.room
 import { THREE } from '../../render.js';
 import { move, page, stops } from '../../ui/nav.js';
@@ -42,28 +45,33 @@ export const calm = () => H.classList.contains('calm') || matchMedia('(prefers-r
 /** higher than wide, or as good as */
 export const tall = () => innerWidth < innerHeight * 1.05;
 
-/** which key or button does it, as small pictures. what: [[keys, pad, word], ...] */
-export function legend(what) {
-  const n = el('p.legend', { 'aria-hidden': 'true' }),
-    show = () => {
-      const pad = hands === 'pad';
-      n.innerHTML = what
-        .map(
-          ([k, p, t]) =>
-            `<span>${draw(
-              (pad ? p : k)
-                .split(' ')
-                .map((q) => `<kbd>${q}</kbd>`)
-                .join(''),
-              pad ? 'pad' : 'keys',
-            )}${t}</span>`,
-        ) // prettier-ignore
-        .join('');
-    };
-  show();
-  heard.add(show);
-  n.done = () => heard.delete(show);
-  return n;
+/** a key or a button as a small picture */
+const cap = (k, p) =>
+  draw(
+    (hands === 'pad' ? p : k)
+      .split(' ')
+      .map((q) => `<kbd>${q}</kbd>`)
+      .join(''),
+    hands === 'pad' ? 'pad' : 'keys',
+  );
+/** the one way back, and what else can be pressed. up(word, tips) draws it again when something about it has changed */
+function wayBack(go) {
+  const b = el('button.goback', { type: 'button', onclick: go }),
+    more = el('p.legend', { 'aria-hidden': 'true' }),
+    node = el('div.waybar', { hidden: true }, b, more);
+  let was = '';
+  return {
+    node,
+    up(word, tips) {
+      const now = [hands, word, tips?.join('|')].join();
+      if (now === was) return;
+      was = now;
+      node.hidden = !word;
+      b.setAttribute('aria-label', word || 'Back');
+      b.innerHTML = (hands === 'touch' ? '<i>‹</i>' : cap('Esc', 'B')) + `<span>${word || ''}</span>`;
+      more.innerHTML = (tips || []).map(([k, p, t]) => `<span>${cap(k, p)}${t}</span>`).join('');
+    },
+  };
 }
 
 let told = 0; // seconds a broken save has been on the picture
@@ -138,7 +146,7 @@ export function shell(app, name, o = {}) {
   dress();
   const root = el('div.pg.' + name),
     eye = new Eye(app),
-    layers = [{ node: root, back: o.back }],
+    layers = [{ node: root, back: o.back, word: o.word }],
     top = () => layers[layers.length - 1];
   if (o.over)
     app.ui.append(root); // over a screen that goes on: its page and its camera stay
@@ -146,6 +154,14 @@ export function shell(app, name, o = {}) {
   // these have no button that leads back, and a finger has no Escape
   const x = el('button.corner', { type: 'button', 'aria-label': 'Back', onclick: () => P.back(), html: '<svg viewBox="0 0 20 20"><path d="M3 3 17 17M17 3 3 17"/></svg>' }); // prettier-ignore
   if (/^(start|box|bench|shop)$/.test(name)) app.ui.append(x);
+  const bar = wayBack(() => P.back()),
+    drawBack = () => {
+      const { back, word = 'Back' } = top(),
+        w = back ? (typeof word === 'function' ? word() : word) : '';
+      top().node.classList.toggle('backed', !!w);
+      bar.up(w, layers.length < 2 ? P.tips : null);
+      if (bar.node.parentNode !== app.ui || bar.node.nextSibling) app.ui.append(bar.node); // above whatever was opened last
+    };
   const focus = (e) => {
     if (!e) return;
     e.focus({ preventScroll: true });
@@ -164,20 +180,22 @@ export function shell(app, name, o = {}) {
     get node() {
       return top().node;
     },
-    start: (e) => focus(e || stops(root)[0]),
+    start: (e) => (drawBack(), focus(e || stops(root)[0])),
     focus,
     open(node, q = {}) {
       const under = top();
       under.was = document.activeElement;
       under.node.inert = true;
-      layers.push({ node, back: q.back || (() => P.close()), on: q.on });
+      layers.push({ node, back: q.back || (() => P.close()), on: q.on, word: q.word ?? o.inner });
       app.ui.append(node);
+      drawBack();
       focus(q.focus || node.querySelector('[autofocus]') || stops(node)[0]);
     },
     close() {
       if (layers.length < 2) return;
       layers.pop().node.remove();
       top().node.inert = false;
+      drawBack();
       focus(top().was);
     },
     back() {
@@ -188,6 +206,7 @@ export function shell(app, name, o = {}) {
       removeEventListener('keydown', key);
       removeEventListener('click', write);
       x.remove();
+      bar.node.remove();
       stop();
       if (o.over) layers.forEach((l) => l.node.remove()), note.remove();
       heard.delete(o.hands);
@@ -254,6 +273,7 @@ export function shell(app, name, o = {}) {
       }
       if (hit(1)) P.back();
       if (hit(3)) call('alt');
+      if (hit(9)) call('start');
       if (hit(4) || hit(5)) {
         const s = hit(4) ? -1 : 1;
         call('page', s) || (page(top().node, s) && play('tick'));
@@ -262,6 +282,7 @@ export function shell(app, name, o = {}) {
       was = b;
       break;
     }
+    drawBack();
     if ((look -= dt) <= 0) {
       look = 1;
       let s = trouble(save());
@@ -304,5 +325,5 @@ export function letters(P, input) {
       ),
     );
   say();
-  P.open(node);
+  P.open(node, { word: '' }); // Done is the way back
 }

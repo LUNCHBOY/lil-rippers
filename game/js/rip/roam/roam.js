@@ -43,7 +43,7 @@ const WORDS = {
     shop: 'Shop',
     home: 'Home',
     cup: 'Cup',
-    online: 'Friends',
+    online: 'Online',
     alley: 'Out',
     bench: 'Bench',
     box: 'Box',
@@ -563,10 +563,12 @@ export default (app) => {
   }
   async function menu(friends) {
     if (doing === 'menu') return;
-    const sheet = (friends && (await openFriends())) || openMenu;
+    // without a room there is nobody to list: the menu then, at the way in
+    const alone = friends && !current?.(),
+      sheet = (friends && !alone && (await openFriends())) || openMenu;
     if (!S || doing === 'menu' || doing === 'going' || doing === 'off') return;
     // the door you stand at has the focus
-    lay(sheet, { door: wanted?.kind === 'door' ? wanted.id : undefined });
+    lay(sheet, { door: alone ? 'online' : wanted?.kind === 'door' ? wanted.id : undefined });
   }
   /** something is still to be said at home: the welcome, and after it (and the journal) that the journey begins at the front door */
   const due = () => {

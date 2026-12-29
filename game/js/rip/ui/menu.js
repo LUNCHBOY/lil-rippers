@@ -1,4 +1,4 @@
-// What you can do next. The hub shows it as a page. While you walk about it lies over the running screen:
+// What you can do next. It lies over the running screen while you walk about:
 //   const m = openMenu(app, { door, onClose })     m.open: true while it is there. Until then the screen below must not read keys or controller
 //   m.close()                                      Esc, B and Back do the same, and then call onClose
 // Whatever is chosen leaves the screen with app.go, as always.
@@ -7,6 +7,7 @@ import { shell } from './shell.js';
 import { openSettings } from './settings.js';
 import { openReady } from './ready.js';
 import { openFriends } from './friends.js';
+import { current } from '../net/screen.js';
 import { play, save, rivals } from './deps.js';
 import { CAST, personOf, others } from '../../cast/index.js';
 import { SAMPLES } from '../words.js';
@@ -34,7 +35,7 @@ export function journal(app, { page: want, guide } = {}) {
   return app.go('tour', { page, guide, back: at && { at, ...(me && { stand: { x: me.x, y: me.y, z: me.z, yaw: me.yaw } }) } });
 }
 /** fills the page P. look(id): one of them has the focus. Returns the buttons by id */
-export function choices(app, P, { look, more = [], battle } = {}) {
+export function choices(app, P, { look, battle } = {}) {
   const S = save(),
     mine = S.active(),
     nav = el('nav.menu'),
@@ -42,14 +43,14 @@ export function choices(app, P, { look, more = [], battle } = {}) {
   for (const [id, name, go, cls = ''] of [
     ['battle', 'Battle', () => openReady(app, P, battle), '.hot.big'],
     ['cup', 'Cup', () => app.go('cup')],
-    ['tour', 'Tour', () => app.go('tour')],
+    ['tour', 'Map', () => app.go('tour')],
+    ['journal', 'Journal', () => journal(app)],
     ['box', 'Box', () => app.go('box')],
     ['shop', 'Shop', () => app.go('shop')],
-    ['journal', 'Journal', () => journal(app)],
-    ['friends', 'Friends', () => openFriends(app, { P })],
-    ['online', 'Online', () => app.go('online')],
+    // in a room: who is there, and the room itself. Without one there is nobody to list: straight to where one gets in
+    ['online', 'Online', () => (current?.() ? openFriends(app, { P }) : app.go('online'))],
     ['settings', 'Settings', () => openSettings(P)],
-    ...more,
+    ['title', 'Title', () => app.go('title')],
   ]) {
     const b = (all[id] = btn(name, () => (play('pick'), go()), cls, { data: { id } }));
     b.onfocus = b.onpointerenter = () => look?.(id);
@@ -58,12 +59,8 @@ export function choices(app, P, { look, more = [], battle } = {}) {
   P.root.append(
     nav,
     purse(S.data.coins),
-    el(
-      'button.mine',
-      { type: 'button', onclick: () => (play('pick'), app.go('bench', { id: mine.id })), 'aria-label': `Bench: ${mine.name}` }, // prettier-ignore
-      el('b.nm.slab', {}, mine.name),
-      bond(mine.bond, false),
-    ),
+    // who is with you. Only to read: it goes to the bench from the box, or before a battle
+    el('div.mine.slab', {}, el('b.nm', {}, mine.name), bond(mine.bond, false)),
   );
   return all;
 }
@@ -81,13 +78,7 @@ export function openMenu(app, { door = 'battle', onClose } = {}) {
   const from = app.name,
     home = () => app.go(from), // after a battle you are back where you stood
     battle = { onEnd: home, onLeave: home };
-  const all = choices(app, P, {
-    battle,
-    more: [
-      ['title', 'Title', () => app.go('title')],
-      ['back', 'Back', () => P.back()],
-    ],
-  });
+  const all = choices(app, P, { battle });
   P.start(all[door] || all.battle);
   return m;
 }

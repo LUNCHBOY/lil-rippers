@@ -469,7 +469,7 @@ export default (app) => {
       swap = !!o.change && save().data.rippers.length > 0;
       if (swap) me.who = personOf(save().data.who);
       fetchFilm().catch((e) => console.warn(e.message)); // it follows when all of this is done, and should be there by then
-      P = shell(app, 'start', { back: () => !going && P.backTo?.() });
+      P = shell(app, 'start', { back: () => !going && P.backTo?.(), word: () => (!going && P.backTo ? 'Back' : '') });
       P.eye.k = 5;
       booth = new Booth(app);
       if (o.who) me.who = personOf(o.who);

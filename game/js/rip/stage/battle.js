@@ -17,6 +17,8 @@ import { whole, shoutOf } from './who.js';
 import { SIGS } from '../../cast/index.js';
 import { heightOf } from '../../net/cast.js';
 import { el } from '../../ui/el.js';
+import { shell } from '../ui/shell.js';
+import { openSettings } from '../ui/settings.js';
 import { BOWL, BTN, PHASE, RIPPER, SAMPLES, STAND } from '../words.js';
 import * as parts from '../parts/catalogue.js';
 import { Local } from '../sim/local.js';
@@ -582,22 +584,20 @@ export default (app) => {
   function halt(s) {
     if (s.halt || s.card) return;
     sound('back');
-    const shut = () => {
-        s.halt.remove();
+    // the same page as every other menu: arrows, controller and Escape come from there. Resume is its way back
+    const P = shell(app, 'halt', { over: true, back: () => shut(), word: '' }),
+      shut = () => {
+        P.leave();
         s.halt = null;
+        s.hands.paused(); // the Escape that closed it is not one that opens it
         s.hands.live = true;
       },
-      b = (t, f, c = '') => el('button' + c, { onclick: () => (sound('pick'), f()) }, t);
+      b = (t, f, c = '') => el('button' + c, { type: 'button', onclick: () => (sound('pick'), f()) }, t);
     s.hands.live = false;
-    s.shut = shut;
-    s.halt = el('div.halt', { role: 'dialog', 'aria-label': 'Paused' }, el('h2', {}, s.session.online ? 'Leave?' : 'Paused'), b('Go on', shut, '.hot'), s.lesson ? b('Skip practice', () => real(s)) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => learn(s)), b('Leave', () => leave(s))); // prettier-ignore
-    app.ui.append(s.halt);
-    s.halt.querySelector('button').focus();
-    s.halt.onkeydown = (e) => {
-      const f = [...s.halt.querySelectorAll('button')],
-        d = /Down|KeyS/.test(e.code) ? 1 : /Up|KeyW/.test(e.code) ? f.length - 1 : 0;
-      if (d) f[(f.indexOf(document.activeElement) + d) % f.length].focus();
-    };
+    s.halt = P;
+    P.on = { start: shut };
+    P.root.append(...[el('h2', {}, s.session.online ? 'Still battling!' : 'Paused'), b('Resume', shut, '.hot'), s.lesson ? b('Skip practice', () => real(s)) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => learn(s)), b('Settings', () => openSettings(P, { you: false })), b('Leave', () => leave(s))].filter(Boolean)); // prettier-ignore
+    P.start();
   }
   /** the lesson, in the middle of a battle. Afterwards this round begins again, with the points as they were */
   function learn(s) {
@@ -628,20 +628,10 @@ export default (app) => {
     if (s.o.onLeave) return s.o.onLeave();
     app.go('hub');
   }
-  /** a menu with a controller */
-  function haltPad(s) {
-    for (const g of app.pads()) {
-      const b = g.buttons.map((q) => q.pressed),
-        hit = (i) => b[i] && !(s.was || [])[i];
-      if (hit(12) || hit(13)) s.halt.onkeydown({ code: hit(12) ? 'ArrowUp' : 'ArrowDown' });
-      if (hit(0)) document.activeElement?.click?.();
-      s.was = b;
-      break;
-    }
-  }
   function close(s) {
     if (!s) return;
     app.cam.clearViewOffset();
+    s.halt?.leave();
     for (const f of s.offs) f();
     s.hands?.dispose();
     s.hud.dispose();
@@ -809,8 +799,7 @@ export default (app) => {
       coming = sweeping || !!s.fx.entrance?.on, // a Riplord comes in, and the battle waits
       stopped = held || coming;
     if (s.done?.joy > 0.5 && !s.card?.root.isConnected && s.hands.any()) s.done.skip = true;
-    if (s.hands.paused()) s.halt ? s.shut() : halt(s);
-    if (s.halt) haltPad(s);
+    if (s.hands.paused() && !s.halt) halt(s);
     if (sweeping) {
       if (!held) s.sweep -= dt;
       if (s.hands.any() && s.sweep < 2.4) s.sweep = 0;

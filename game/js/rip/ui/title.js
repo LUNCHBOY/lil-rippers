@@ -1,14 +1,12 @@
-// The first thing you see: a few people with their Lil Rippers, the name of the game, Play (on the server, with everybody), Play offline, Settings.
+// The first thing you see: a few people with their Lil Rippers, the name of the game, and four ways on: Play (on the server, with everybody),
+// Play offline, Online (rooms of your own, or a code), Settings.
 import { el, btn, from, pic } from './parts.js';
 import { logo } from './logo.js';
 import { shell, tall, calm } from './shell.js';
 import { Person, Top } from './people.js';
 import { openSettings } from './settings.js';
-import { openPast } from './past.js';
 import { fill } from './phone.js';
 import { homeSheet } from './home.js';
-import { scan } from './scan.js';
-import { invite } from '../net/invite.js';
 import { RipperMesh, play, save, thumb } from './deps.js';
 import { CAST, personOf } from '../../cast/index.js';
 import { blank, SAMPLES } from '../words.js';
@@ -78,18 +76,11 @@ export default (app) => {
           'nav.menu',
           {},
           first,
-          btn('Join Server', () => (play('pick'), app.go('online', { shared: true }))),
-          btn('Private rooms', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online' }))),
+          btn('Play offline', offline),
+          btn('Online', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online' }))),
           btn('Settings', () => (play('pick'), openSettings(P))),
-          // their old progress went with the old address: they fill it in themselves. Afterwards it is in Settings
-          S.data.settings.past ? '' : btn('Played before?', () => (play('pick'), openPast(P))),
         ),
       );
-      // Play joins the server itself, so playing alone stands where Join Server was. Swapped here and not in the list above: those lines are being
-      // edited in the live folder as well, and the two would not merge
-      first.nextSibling.replaceWith(btn('Play offline', offline));
-      // under the ways to play
-      first.parentNode.children[2].after(btn('Invite friends', () => (play('pick'), P.open(scan(invite(''), { back: () => P.back() })))));
       if (said) P.root.append(el('p.gone', { role: 'status' }, said));
       P.start(first);
       for (const c of crew(S)) {
