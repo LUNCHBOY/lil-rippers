@@ -54,12 +54,12 @@ export function stream(out) {
   const m = (w0 + w1) / 2;
   floorOn(out, rect(w0, z0, w1, z1), C.water, water);
   // where the water is quick it is light
-  for (const [x, z, l] of [[-0.6, -3.0, 0.9], [0.5, -2.3, 1.2], [-0.2, -1.6, 0.8], [0.8, 1.9, 1.1], [-0.7, 2.6, 0.9], [0.2, 3.7, 1.3], [-0.9, 4.6, 0.7]]) floorOn(out, [[m + x - 0.09, z - l / 2], [m + x + 0.02, z - l * 0.6], [m + x + 0.13, z + l / 2], [m + x, z + l * 0.62]], '#bfeaf0', water + 0.007); // prettier-ignore
+  for (const [x, z, l] of [[-0.6, -4.2, 0.9], [0.5, -3.4, 1.2], [-0.2, -2.3, 0.8], [0.8, 2.3, 1.1], [-0.7, 3.4, 0.9], [0.2, 4.7, 1.3], [-0.9, 5.9, 0.7]]) floorOn(out, [[m + x - 0.09, z - l / 2], [m + x + 0.02, z - l * 0.6], [m + x + 0.13, z + l / 2], [m + x, z + l * 0.62]], '#bfeaf0', water + 0.007); // prettier-ignore
   // rocks on both sides of the steps, and some in the water
   const R = [
-    [m - 1.68, -5.0, 0.79, 0.77, 1.82, 1], [m + 1.75, -5.05, 0.85, 0.75, 1.75, 2], [m - 1.65, -4.1, 0.62, 0.66, 1.25, 4],
-    [m + 1.65, -4.05, 0.6, 0.65, 1.0, 5], [m - 1.6, -3.3, 0.5, 0.55, 0.75, 6], [m + 1.6, -3.2, 0.5, 0.55, 0.62, 7], [m + 0.75, -2.5, 0.36, 0.3, 0.42, 8],
-    [m - 1.55, 2.0, 0.5, 0.6, 0.55, 9], [m + 1.6, 2.7, 0.55, 0.7, 0.62, 10], [m - 0.5, 3.1, 0.4, 0.36, 0.4, 11], [m + 0.6, 4.5, 0.5, 0.42, 0.46, 12], [m - 1.5, 4.7, 0.7, 0.6, 0.85, 13],
+    [m - 1.68, -6.4, 0.79, 0.77, 1.82, 1], [m + 1.75, -6.45, 0.85, 0.75, 1.75, 2], [m - 1.65, -5.5, 0.62, 0.66, 1.25, 4],
+    [m + 1.65, -5.45, 0.6, 0.65, 1.0, 5], [m - 1.6, -4.7, 0.5, 0.55, 0.75, 6], [m + 1.6, -4.6, 0.5, 0.55, 0.62, 7], [m + 0.75, -3.9, 0.36, 0.3, 0.42, 8],
+    [m - 1.55, 3, 0.5, 0.6, 0.55, 9], [m + 1.6, 3.7, 0.55, 0.7, 0.62, 10], [m - 0.5, 4.1, 0.4, 0.36, 0.4, 11], [m + 0.6, 5.9, 0.5, 0.42, 0.46, 12], [m - 1.5, 6.1, 0.7, 0.6, 0.85, 13],
   ], GREY = ['#a898ac', '#82758f', '#5a4d70'],
     MOSS = ['#7f9a5c', '#82758f', '#5a4d70']; // prettier-ignore
   for (const [x, z, a, b, h, s] of R) rock(out, x, bed, z, a, b, h, s, s % 3 ? GREY : MOSS);
@@ -113,17 +113,17 @@ export function stream(out) {
   for (const [k, r0] of [0.62, 0.95, 1.3].entries())
     for (let i = 0; i < 12; i++) {
       const [a, b] = [0.25 + (i / 12) * 2.64, 0.25 + ((i + 0.72) / 12) * 2.64],
-        P = (r, t) => [m + cos(t) * r * 1.02, water + 0.016, -3.3 + sin(t) * r * 0.8];
+        P = (r, t) => [m + cos(t) * r * 1.02, water + 0.016, -4.7 + sin(t) * r * 0.8];
       if ((i + k) % 4) glow([P(r0, a), P(r0, b), P(r0 + 0.07 - k * 0.012, b), P(r0 + 0.07 - k * 0.012, a)], '#d5eff2');
     }
 }
 /** the stones of the fall: height, how far out, half as wide · and the water over them */
-const STEP = [[2.12, -4.72, 1.0], [1.32, -4.15, 1.2], [0.55, -3.5, 1.35]]; // prettier-ignore
+const STEP = [[2.12, -6.12, 1.0], [1.32, -5.55, 1.2], [0.55, -4.9, 1.35]]; // prettier-ignore
 export const DROPS = [
   { y: 3.06, z: S.z0 + 0.5, back: S.z0 + 0.05, foot: 2.12, w: 0.86 },
-  { y: 2.12, z: -4.72, back: -5.05, foot: 1.32, w: 1.15 },
-  { y: 1.32, z: -4.15, back: -4.65, foot: 0.55, w: 1.5 },
-  { y: 0.55, z: -3.5, back: -4.05, foot: S.water, w: 1.75 },
+  { y: 2.12, z: -6.12, back: -6.45, foot: 1.32, w: 1.15 },
+  { y: 1.32, z: -5.55, back: -6.05, foot: 0.55, w: 1.5 },
+  { y: 0.55, z: -4.9, back: -5.45, foot: S.water, w: 1.75 },
 ];
 /** the bridge over it: heavy beams, crosses in the rails. It runs along x */
 export function bridge(out) {
