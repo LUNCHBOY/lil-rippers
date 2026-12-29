@@ -21,6 +21,13 @@ const SIZES = [
     [true, 'Full'],
     ['soft', 'Soft'],
   ];
+/** another character, or a new one. The others in a room know who you came as, so not in there */
+async function changeWho(P) {
+  const net = await import('../net/screen.js').catch(() => null);
+  if (!net?.current?.()) return window.rip.go('start', { change: true });
+  const ok = btn('OK', () => P.back(), '.hot');
+  P.open(el('div.sheet.ask', { role: 'alertdialog', 'aria-label': 'You are online' }, el('h2', {}, 'You’re online'), el('p', {}, 'Leave the others first, then you can change.'), el('div.go', {}, ok)), { focus: ok }); // prettier-ignore
+}
 /** asks once, then everything is gone */
 function startOver(P) {
   const keep = btn('Keep', () => P.back()),
@@ -92,6 +99,7 @@ export function openSettings(P) {
         flip('Camera shake', 'shake', true),
         flip('Less movement', 'calm', false),
         flip('Controls in battle', 'controls', true),
+        save().data.rippers.length ? row('Character', btn('Change', () => (play('pick'), changeWho(P)), '', { 'aria-label': 'Change your character, or make a new one' })) : '',
         // the film from the very beginning, with whoever you are and have now. It ends at home
         save().data.rippers.length ? row('Opening', btn('Watch', () => (play('pick'), window.rip.go('opening', { replay: true })), '', { 'aria-label': 'Watch the opening' })) : '', // prettier-ignore
         row('Old progress', btn('Fill in', () => (play('pick'), openPast(P)), '', { 'aria-label': 'Fill in your old progress' })),

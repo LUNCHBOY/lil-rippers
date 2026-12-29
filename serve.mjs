@@ -43,6 +43,7 @@ const types = {
   '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml',
   '.bin': 'application/octet-stream',
+  '.wasm': 'application/wasm',
 };
 /** the addresses of this computer at home. Nobody who comes from outside is told */
 const homes = (q) =>

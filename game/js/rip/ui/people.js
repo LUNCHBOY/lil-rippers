@@ -61,6 +61,13 @@ export class Person {
   get height() {
     return this.f.height;
   }
+  /** somebody else, or the same one with other hair: what stands there already is only dressed anew */
+  dress(p) {
+    this.who = p;
+    this.f.dress({ ...p, look: friendly(lookOf(p)) });
+    this.f.body.face.set('neutral');
+    return this;
+  }
   /** metres from app.square */
   at(x, z, yaw = 0) {
     const s = this.app.square;

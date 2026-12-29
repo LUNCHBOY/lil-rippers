@@ -1,0 +1,278 @@
+// Somebody made in the game: from a photo (likeness.js), by hand, or both. Everybody in the cast is a file; these are one short text, and the
+// text is their id. So whoever has the id has the whole person: a save, a room, a battle, and nobody has to be told anything else.
+//
+//   clean(o)       a whole recipe out of anything: what we know, inside its limits. The rest is as in FIRST
+//   idOf(recipe)   'me1' and about a hundred letters        recipeOf(id)   and back, or null
+//   entryOf(id)    somebody like cast/p01.js, with that id. Always the same object for the same id. null for anything else, also from a stranger
+//   isMade(id)
+//   roll(rnd)      anybody at all
+// Plain data: no three.js and no page, node can run it. FIELDS only ever grows at its end, or the ids people have already change their looks.
+import { find } from '../body/wardrobe.js';
+import { EYES, BROWS } from '../body/face.js';
+import { dye, SKINS, HAIR_COLS, CLOTH } from './mine.js';
+import { cleanName } from './names.js';
+
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const pick = (list, first = list[0]) => ({ kind: 'pick', list, first, n: 1 }),
+  /** 0 to 63 between the two */
+  range = (a, b, first) => ({ kind: 'range', a, b, first, n: 1 }),
+  colour = (first) => ({ kind: 'colour', first, n: 4 });
+export const SPECIALS = ['swap', 'freeze', 'steer', 'giant', 'rewind', 'volley', 'ghost', 'roller', 'pinball', 'zip', 'bubble', 'wall', 'portal', 'anchor', 'corner', 'echo']; // prettier-ignore
+/** whose way of walking, winning and losing they have */
+export const MANNERS = { springy: ['springy', 'p01'], dancer: ['dancer', 'p02'], calm: ['lazy', 'p03'], showoff: ['showoff', 'p04'], runner: ['runner', 'p05'], sturdy: ['heavy', 'p06'], loose: ['loose', 'p08'], steady: ['steady', 'p09'], quiet: ['sneaky', 'p11'], lanky: ['lanky', 'p15'] }; // prettier-ignore
+// the first: anim/poses.js WAYS
+export const FIELDS = {
+  sig: pick(SPECIALS),
+  hand: pick(['right', 'left']),
+  manner: pick(Object.keys(MANNERS)),
+  // ---- body
+  skin: colour('#f9c7a8'),
+  height: range(0.95, 2.0, 1.74),
+  weight: range(-0.35, 0.7, 0),
+  shoulders: range(-0.5, 2.6, 0.2),
+  // ---- face
+  shape: pick(['soft', 'oval', 'long', 'round', 'square', 'heart']),
+  long: range(-0.12, 0.12, 0),
+  wide: range(-0.05, 0.05, 0),
+  jaw: range(-0.7, 1, 0),
+  chin: range(-0.7, 0.8, 0),
+  cheeks: range(-0.7, 0.8, 0),
+  creases: range(0, 0.6, 0),
+  eyes: pick(['upright', 'tall', 'almond', 'bean', 'small', 'natural', 'gentle', 'deep', 'crescent', 'round', 'hooded', 'upswept', 'snug', 'drooping', 'slim', 'rainbow', 'domed', 'level', 'open', 'inset', 'swept', 'bead', 'still', 'leaf', 'pip', 'folded', 'mellow', 'moon', 'oblong', 'winged', 'warm', 'merry', 'smooth']), // prettier-ignore
+  eyeSize: range(0.8, 1.2, 1),
+  gap: range(0.92, 1.12, 1.02),
+  eyeCol: colour('#2a1912'),
+  lash: range(0, 1, 0.35),
+  brows: pick(['soft', 'thick', 'straight', 'bar', 'arch', 'thin', 'wing', 'corner', 'roof', 'slope', 'long', 'bold']),
+  browSize: range(0.7, 1.4, 1),
+  browY: range(-1.3, 0.5, -0.4),
+  browCol: colour('#4d2e20'),
+  nose: pick(['soft', 'button', 'long', 'straight', 'broad', 'hook', 'child']),
+  noseSize: range(0, 1, 0.45),
+  mouth: pick(['wide', 'plain', 'small', 'full']),
+  mouthW: range(0.8, 1.2, 1.06),
+  lips: range(0.2, 1.3, 0.6),
+  lipCol: colour('#000000'), // black: their own, as the skin has it
+  rest: pick(['smile', 'kind', 'warm', 'grin', 'level', 'smirk', 'easy']),
+  blush: range(0.2, 1.1, 0.7),
+  freckles: pick([0, 1]),
+  glasses: pick(['none', 'round', 'square', 'sunnies']),
+  glassCol: colour('#1f1a24'),
+  beard: pick(['none', 'shadow', 'stubble', 'short', 'full', 'goatee', 'sideburns']),
+  stache: pick(['none', 'down', 'up']),
+  beardCol: colour('#5a3b30'),
+  // ---- hair
+  hair: pick(['chop', 'waves', 'curtain', 'sleek', 'loose', 'drape', 'shag', 'bob', 'tot', 'gust', 'mop', 'comb', 'lob', 'flow', 'fuzz', 'ebb', 'fringe', 'honey', 'pixie', 'shortcrop', 'backflow', 'none']), // prettier-ignore
+  hairCol: colour('#4a3028'),
+  tipCol: colour('#000000'), // black: the ends are like the rest
+  // ---- what they wear
+  hat: pick(['none', 'cap', 'capback', 'fisher']),
+  hatCol: colour('#2b4fd8'),
+  top: pick(['short', 'tee', 'hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'dye', 'bowl', 'stadium', 'jersey', 'racer', 'jumper', 'rugby', 'polo', 'close', 'sweat', 'oxford', 'pullover', 'knit', 'airy', 'tank']), // prettier-ignore
+  topA: colour('#f2552c'),
+  topB: colour('#fff1d6'),
+  print: pick([1, 0]),
+  bottom: pick(['jeans', 'stack', 'cargo', 'pleated', 'sail', 'taper', 'track', 'flare', 'plain', 'crop', 'barrel', 'slim', 'turnup', 'chute', 'belted', 'charms', 'quilt', 'canvas', 'worker', 'panel', 'narrow', 'shorts', 'kneeskirt']), // prettier-ignore
+  botA: colour('#3d4f9e'),
+  botB: colour('#475bab'),
+  shoes: pick(['fat', 'runner', 'boot', 'moc', 'sandal']),
+  shoeA: colour('#fff4e4'),
+  shoeB: colour('#f2552c'),
+  extra: pick(['none', 'shades', 'pendant', 'locket', 'hipbag', 'sling', 'tie']),
+};
+const KEYS = Object.keys(FIELDS),
+  LONG = KEYS.reduce((n, k) => n + FIELDS[k].n, 0),
+  isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v),
+  own = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
+export const NONE = '#000000'; // in lipCol and tipCol
+export const FIRST = Object.freeze(Object.fromEntries(KEYS.map((k) => [k, FIELDS[k].first])));
+/** a number is one of 64 steps, so a recipe is the same before and after it has travelled */
+const snap = (f, v) => Math.round(((Math.min(f.b, Math.max(f.a, v)) - f.a) / (f.b - f.a)) * 63),
+  value = (f, i) => +(f.a + ((f.b - f.a) * i) / 63).toFixed(4);
+export function clean(o) {
+  if (!o || typeof o !== 'object') o = {};
+  const out = { name: [...cleanName(own(o, 'name'))].slice(0, 16).join('').trim() };
+  for (const k of KEYS) {
+    const f = FIELDS[k],
+      v = own(o, k);
+    if (f.kind === 'pick') out[k] = f.list.includes(v) ? v : f.first;
+    else if (f.kind === 'colour') out[k] = isHex(v) ? v.toLowerCase() : f.first;
+    else out[k] = value(f, snap(f, Number.isFinite(v) ? v : f.first));
+  }
+  return out;
+}
+const MARK = 'me1',
+  // a name may be in any language: its bytes, six bits at a time
+  pack = (s) => {
+    let t = '',
+      b = 0,
+      n = 0;
+    for (const v of new TextEncoder().encode(s)) {
+      b = (b << 8) | v;
+      n += 8;
+      while (n >= 6) (n -= 6), (t += ABC[(b >> n) & 63]);
+      b &= (1 << n) - 1;
+    }
+    return n ? t + ABC[(b << (6 - n)) & 63] : t;
+  },
+  unpack = (t) => {
+    const l = [];
+    let b = 0,
+      n = 0;
+    for (const c of t) {
+      b = (b << 6) | ABC.indexOf(c);
+      n += 6;
+      if (n >= 8) (n -= 8), l.push((b >> n) & 255);
+      b &= (1 << n) - 1;
+    }
+    return new TextDecoder().decode(new Uint8Array(l));
+  },
+  SHAPE = new RegExp(`^${MARK}[\\w-]{${LONG}}\\.[\\w-]{0,90}$`);
+export function idOf(recipe) {
+  const o = clean(recipe);
+  let t = MARK;
+  for (const k of KEYS) {
+    const f = FIELDS[k];
+    if (f.kind === 'pick') t += ABC[f.list.indexOf(o[k])];
+    else if (f.kind === 'range') t += ABC[snap(f, o[k])];
+    else for (let v = parseInt(o[k].slice(1), 16), i = 18; i >= 0; i -= 6) t += ABC[(v >> i) & 63];
+  }
+  return t + '.' + pack(o.name);
+}
+export const isMade = (id) => typeof id === 'string' && SHAPE.test(id);
+export function recipeOf(id) {
+  if (!isMade(id)) return null;
+  const o = {};
+  let i = MARK.length;
+  for (const k of KEYS) {
+    const f = FIELDS[k],
+      q = [...id.slice(i, (i += f.n))].map((c) => ABC.indexOf(c));
+    if (f.kind === 'pick') o[k] = f.list[q[0]];
+    else if (f.kind === 'range') o[k] = value(f, q[0]);
+    else o[k] = '#' + q.reduce((v, c) => v * 64 + c, 0).toString(16).padStart(6, '0');
+  }
+  o.name = unpack(id.slice(i + 1));
+  return clean(o);
+}
+
+// ---------- a recipe becomes somebody ----------
+const num = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+  hex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''), // prettier-ignore
+  lum = (h) => num(h).reduce((s, v, i) => s + (v / 255) * [0.3, 0.59, 0.11][i], 0),
+  blend = (a, b, k) => hex(num(a).map((v, i) => v + (num(b)[i] - v) * k)),
+  far = (a, b) => Math.hypot(...num(a).map((v, i) => v - num(b)[i]));
+/** the light strands: as far from the hair as they are in the cast, dark hair violet, light hair creamy */
+export const strands = (c) => (lum(c) < 0.16 ? blend(c, '#8b7a96', 0.36) : lum(c) > 0.62 ? blend(c, '#fffaf0', 0.55) : blend(c, num(c)[2] > num(c)[1] * 1.25 ? '#ffb4dc' : '#f0c48c', 0.34)); // prettier-ignore
+/** what stands out most of what they wear: their colour on every screen */
+function shown(o) {
+  const life = (h) => {
+    const n = num(h);
+    return (Math.max(...n) - Math.min(...n)) * (lum(h) > 0.8 || lum(h) < 0.12 ? 0.4 : 1);
+  };
+  const dyed = life(o.hairCol) > 120 ? [o.hairCol] : [],
+    best = [o.topA, ...dyed, o.hat !== 'none' ? o.hatCol : o.topA, o.topB, o.botA, o.shoeB].reduce((a, b) => (life(b) > life(a) + 20 ? b : a)); // prettier-ignore
+  return life(best) > 55 ? best : '#f2552c';
+}
+/** a print has to stand out from the cloth it is on */
+const inks = (id, a) => find('top', id).inks?.map((v) => (far(v, a) < 70 ? (lum(a) > 0.55 ? '#1e1b45' : '#fff6ea') : v));
+/** children: a larger head, shorter limbs, as the two in the cast have them */
+function growth(h) {
+  const k = Math.max(0, Math.min(1, (1.5 - h) / 0.45));
+  return k ? { age: Math.round(16 - 12 * k), limbs: { leg: 1 - 0.14 * k, arm: 1 - 0.08 * k, hand: 1 - 0.1 * k } } : null;
+}
+function build(o, id) {
+  const made = EYES[o.eyes],
+    light = lum(o.hairCol) > 0.6;
+  return {
+    id,
+    made: true,
+    name: o.name || 'You',
+    hand: o.hand,
+    look: {
+      face: {
+        shape: o.shape, long: o.long, wide: o.wide, jaw: o.jaw, chin: o.chin, cheeks: o.cheeks,
+        ...(o.creases > 0.05 && { creases: o.creases }),
+        ...(o.weight > 0.35 && { neck: (o.weight - 0.35) * 2 }),
+        eyes: o.eyes, eyeSize: o.eyeSize, gap: o.gap, eye: o.eyeCol, lid: made.bow ? 1.2 : 1.1, mild: 0.8,
+        lashes: 0.6 + 0.5 * o.lash, wing: 0.9 * o.lash * o.lash + 0.05,
+        brows: o.brows, browSize: o.browSize, browY: o.browY, brow: o.browCol,
+        nose: o.nose, noseSize: o.noseSize, mouth: o.mouth, mouthW: o.mouthW, lips: o.lips,
+        ...(o.lipCol !== NONE && { lipColor: o.lipCol }),
+        rest: o.rest, blush: o.blush,
+        ...(o.freckles && { freckles: 1 }),
+        ...(o.glasses !== 'none' && { glasses: o.glasses === 'sunnies' ? { shape: 'sunnies', colors: { main: o.glassCol } } : { shape: o.glasses, color: o.glassCol } }),
+        ...(o.beard !== 'none' && { beard: { style: o.beard, color: o.beardCol, ...(o.beard === 'shadow' && { amount: 0.13 }), ...(o.beard === 'stubble' && { amount: 0.26 }) } }),
+        ...(o.stache !== 'none' && { stache: { color: o.beardCol, ...(o.stache === 'up' && { up: 1 }) } }),
+      },
+      hair: {
+        style: o.hair, color: o.hairCol, color2: strands(o.hairCol),
+        ...(o.tipCol !== NONE && (o.hair === 'shag' ? { ends: o.tipCol } : { tip: o.tipCol })),
+        ...(['honey', 'pixie', 'shortcrop'].includes(o.hair) && { root: light ? blend(o.hairCol, '#5a3c22', 0.42) : blend(o.hairCol, '#b49a86', 0.25) }),
+      },
+      body: { skin: o.skin, height: o.height, weight: o.weight, shoulders: o.shoulders, ...growth(o.height) },
+      wear: {
+        hat: o.hat === 'none' ? null : { id: o.hat, colors: capped(o.hat, o.hatCol) },
+        top: { id: o.top, colors: dye('top', o.top, o.topA, o.topB), inks: inks(o.top, o.topA), ...(!o.print || o.top === 'pullover' ? { print: 'none' } : {}) },
+        bottom: { id: o.bottom, colors: dye('bottom', o.bottom, o.botA, o.botB) },
+        shoes: { id: o.shoes, colors: dye('shoes', o.shoes, o.shoeA, o.shoeB) },
+        extra: o.extra === 'none' ? [] : [{ id: o.extra }],
+      },
+    },
+    moves: MANNERS[o.manner][0],
+    way: MANNERS[o.manner][1],
+    stats: { arm: 6, aim: 6, hands: 6, speed: 6, jump: 6, spin: 6 },
+    sig: o.sig,
+    colour: shown(o),
+  }; // prettier-ignore
+}
+/** a hat in one colour, its badge in cream or ink */
+function capped(id, c) {
+  const dark = blend(c, '#1e1b45', 0.22),
+    mark = lum(c) > 0.6 ? '#2a1a2c' : '#fff6e6';
+  return id === 'fisher' ? { main: c, cuff: blend(c, '#fff6ea', 0.16), rib: dark, tag: mark } : { main: c, brim: dark, logo: mark, wave: c, button: dark, seam: blend(c, '#1e1b45', 0.36) }; // prettier-ignore
+}
+const known = new Map();
+export function entryOf(id) {
+  if (known.has(id)) return known.get(id);
+  const o = recipeOf(id);
+  if (!o) return null;
+  const e = build(o, idOf(o)); // the id as we would write it, whatever came in
+  if (known.size > 400) known.clear();
+  known.set(id, e);
+  known.set(e.id, e);
+  return e;
+}
+/** the same, for somebody who is still being made */
+export const preview = (recipe) => build(clean(recipe), 'me');
+export function roll(rnd = Math.random, keep = {}) {
+  const one = (l) => l[Math.floor(rnd() * l.length)],
+    o = {};
+  for (const k of KEYS) if (FIELDS[k].kind === 'pick') o[k] = one(FIELDS[k].list);
+    else if (FIELDS[k].kind === 'range') {
+      // near the middle more often than at the ends
+      const f = FIELDS[k];
+      o[k] = f.first + ((rnd() + rnd()) / 2 - 0.5) * (f.b - f.a) * 0.9;
+    }
+  o.height = 1.58 + rnd() * 0.32;
+  o.skin = one(SKINS)[1];
+  o.hairCol = one(rnd() < 0.75 ? HAIR_COLS.slice(0, 6) : HAIR_COLS)[1];
+  o.browCol = lum(o.hairCol) > 0.45 ? blend(o.hairCol, '#5a3c22', 0.5) : o.hairCol;
+  o.beardCol = o.browCol;
+  if (rnd() < 0.8) o.beard = 'none';
+  if (rnd() < 0.9) o.stache = 'none';
+  if (rnd() < 0.7) o.glasses = 'none';
+  if (rnd() < 0.75) o.hat = 'none';
+  if (rnd() < 0.6) o.extra = 'none';
+  if (rnd() < 0.8) o.freckles = 0;
+  if (o.hair === 'none' || o.hair === 'fuzz') o.hair = one(['waves', 'mop', 'bob', 'gust']);
+  o.creases = 0;
+  const apart = (from, d) => one(CLOTH.filter(([, c]) => from.every((q) => far(c, q) > d)))[1];
+  o.topA = one(CLOTH)[1];
+  o.topB = apart([o.topA], 170);
+  o.botA = apart([o.topA], 150);
+  o.botB = apart([o.botA], 120);
+  o.shoeA = one(['#fff4e4', '#2f2b38', '#6d5a44', '#c22a48', '#2b3a78']);
+  o.shoeB = apart([o.shoeA], 150);
+  o.hatCol = one(CLOTH)[1];
+  return clean({ ...o, ...keep });
+}

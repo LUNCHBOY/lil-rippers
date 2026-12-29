@@ -15,6 +15,8 @@ import { parts, Take } from '../fx/speaker.js';
 import { damp, clamp } from '../../util.js';
 import { blank } from '../words.js';
 import { fetchFilm } from '../intro/film.js';
+import { maker } from '../maker/maker.js';
+import { isMade } from '../../cast/made.js';
 
 const CORES = ['schnauzer', 'crab', 'gull'],
   X = [-0.8, 0, 0.8]; // where the three stand
@@ -28,6 +30,9 @@ const VIEWS = {
   core: [[0, 0.68, 2.25], [0, 0.2, 0], 34, 0],
   coreTall: [[0, 1.2, 3.7], [0, 0.1, 0], 62, 0],
   make: [[0, 0.44, 1.0], [0, 0.085, 0], 27, -0.42],
+  // somebody is being made: they stand on the left, all of them or only the head
+  whole: [[0, 1.05, 3.9], [0, 0.93, 0], 36, -0.42],
+  head: [[0, 1.5, 1.75], [0, 1.44, 0], 27, -0.44],
   makeTall: [[0, 0.6, 1.3], [0, -0.08, 0], 36, 0],
   go: [[0, 0.34, 1.02], [0, 0.2, 0], 36, 0],
 }; // prettier-ignore
@@ -46,10 +51,20 @@ export default (app) => {
     going = 0,
     opening,
     next = 'home',
+    swap = false, // somebody who has played already changes who they are
+    seen = '', // which view it is
+    M = null, // the maker while it is open (maker/maker.js)
     say = null;
   const me = { who: null, core: 'schnauzer', ripper: null, named: false };
   const view = (id, cut) => {
-    const [p, l, f, side] = VIEWS[(tall() && VIEWS[id + 'Tall'] && id + 'Tall') || id];
+    let [p, l, f, side] = VIEWS[(tall() && VIEWS[id + 'Tall'] && id + 'Tall') || id];
+    seen = id;
+    if (id === 'head' && now) {
+      // as high as this head is: a small child has theirs somewhere else
+      const y = now.f.by.head.getWorldPosition(new THREE.Vector3()).y - app.square.y + 0.02;
+      p = [p[0], y + 0.06, p[2]];
+      l = [l[0], y, l[2]];
+    }
     P.eye.to(p, l, f, cut, [side, 0]);
   };
   const show = (name, node, focus, back) => {
@@ -79,7 +94,7 @@ export default (app) => {
     });
   };
   const clear = () => {
-    now && (now.root.visible = now.held.root.visible = false);
+    if (now) (now.root.visible = false), now.held && (now.held.root.visible = false);
     now = null;
     for (const q of trio) q.top.dispose(), q.pet.dispose ? q.pet.dispose() : q.pet.root.removeFromParent();
     trio = [];
@@ -92,9 +107,14 @@ export default (app) => {
   // ---- who are you
   function who() {
     clear();
+    M?.leave();
+    M = null;
     view('who', true);
+    // whoever was made here has a tab of their own, in front
+    const own = (save().data.made || []).filter(isMade).map(personOf),
+      TABS = own.length ? [{ id: 'yours', label: 'Yours', cast: own }, ...FAMILIES] : FAMILIES;
     let at = null, // who stands there
-      tab = Math.max(0, FAMILIES.findIndex((f) => f.cast.includes(me.who))), // prettier-ignore
+      tab = Math.max(0, TABS.findIndex((f) => f.cast.includes(me.who))), // prettier-ignore
       late = 0;
     const big = el('div.big', { 'aria-hidden': 'true' }),
       what = el('p.what'),
@@ -127,15 +147,15 @@ export default (app) => {
         return [p, b];
       },
       // a family each: Lorelie and Lou have a row in every one of them
-      rows = FAMILIES.map((f) => new Map(f.cast.map(row))),
-      tabs = FAMILIES.map((f, i) => btn(f.label, () => family(i), '', { role: 'tab', 'aria-selected': 'false' })),
+      rows = TABS.map((f) => new Map(f.cast.map(row))),
+      tabs = TABS.map((f, i) => btn(f.label, () => family(i), '', { role: 'tab', 'aria-selected': 'false' })),
       family = (i, p = me.who) => {
         if (going) return;
         tab = i;
         tabs.forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
         list.replaceChildren(...[...rows[i].values()].map((b) => el('li', {}, b)));
         list.scrollTop = 0;
-        look(rows[i].has(p) ? p : FAMILIES[i].cast[0]);
+        look(rows[i].has(p) ? p : TABS[i].cast[0]);
         mark();
         ends();
       },
@@ -156,6 +176,11 @@ export default (app) => {
       me.who = at = p;
       booth.tint(p.colour);
       mark();
+      edit.hidden = drop.hidden = !p.made;
+      // whoever you are now stays
+      if (swap && p.id === save().data.who) drop.hidden = true;
+      sure = false;
+      drop.textContent = 'Remove';
       big.innerHTML = shout(p.name, { color: p.colour, deep: deep(p.colour) });
       what.innerHTML = `<b>${SIGS[p.sig]}</b>${SHOUTS[p.sig] || ''}`;
       P.root.style.setProperty('--c', p.colour);
@@ -177,25 +202,106 @@ export default (app) => {
       play('pick');
       if (parts()) trick(p.sig, new Take(parts(), 0.4));
       say = callout(SIGS[p.sig], p.colour, { secs: 1.25, host: app.ui });
-      self.after = () => core();
+      self.after = () => (swap ? become(p.id) : core());
     }
+    const edit = btn('Change', () => !going && (play('pick'), make(at.id)));
+    let sure = false;
+    const drop = btn('Remove', () => {
+      if (going) return;
+      if (!sure) return (sure = true), play('tick'), void (drop.textContent = 'Really remove?');
+      play('back');
+      save().dropMade(at.id);
+      folk.get(at.id)?.dispose();
+      folk.delete(at.id);
+      if (now && !folk.has(at.id)) now = null;
+      me.who = LINE[0];
+      who();
+    }, '.txt'); // prettier-ignore
     step = 'who'; // whoever is looked at first may stand up at once
     family(tab);
     show(
       'who',
-      el('div.fill', {}, glass(), el('div.ftabs', { role: 'tablist', 'aria-label': 'Families' }, tabs), list, up, down, el('div.tag', {}, big, what), el('div.go', {}, btn('Pick', pick, '.hot.big'))),
+      el('div.fill', {}, glass(), el('div.ftabs', { role: 'tablist', 'aria-label': 'Families' }, tabs), list, up, down, el('div.tag', {}, big, what, el('div.own', {}, edit, drop)), el('div.go', {}, btn('Pick', pick, '.hot.big'), btn('New character', () => !going && (play('pick'), make()), '.new'))),
       rows[tab].get(me.who),
-      () => app.go('title'),
+      () => (swap ? app.go('hub', { at: 'home' }) : app.go('title')),
     );
     rows[tab].get(at).scrollIntoView({ block: 'nearest' });
     ends();
-    faces(app, LINE, (p, c) => {
+    faces(app, [...own, ...LINE], (p, c) => {
       for (const r of rows) {
         const f = r.get(p)?.querySelector('.face');
         f?.classList.add('drawn');
         f?.replaceChildren(copy(c));
       }
     });
+  }
+
+  // ---- somebody new, or one of those changed
+  function make(from = '') {
+    clear();
+    let body = null, // the one on the floor while they are made
+      want = null,
+      wait = 0;
+    const stand = (p) => {
+      want = p;
+      wait = p ? (body ? 0.09 : 0.01) : 0;
+      if (!p && body) body.root.visible = false;
+    };
+    stand.move = (sig) => {
+      if (!body) return;
+      body.f.throwNow();
+      setTimeout(() => body && (body.f.thrown = null), 1400);
+      if (parts()) trick(sig, new Take(parts(), 0.4));
+    };
+    const end = () => {
+        M?.leave();
+        M = null;
+        now = null;
+        body?.dispose();
+        body = null;
+      },
+      m = maker({
+        app,
+        show,
+        view: (id) => view(id),
+        glass,
+        stand,
+        tint: (c) => booth.tint(c),
+        from,
+        back: () => (end(), who()),
+        done(id) {
+          end();
+          folk.get(from)?.dispose();
+          folk.delete(from);
+          me.who = personOf(id);
+          who();
+        },
+      });
+    M = {
+      leave: m.leave,
+      end,
+      update(dt) {
+        m.update(dt);
+        if (!want || (wait -= dt) > 0) return;
+        const p = want;
+        want = null;
+        // who is changed keeps standing there; only a new size or another way to stand needs a new one
+        const was = body;
+        if (was && was.who.look.body.height === p.look.body.height && was.who.hand === p.hand && was.who.moves === p.moves) was.dress(p);
+        else {
+          body = new Person(app, p, 'show').at(0, 0, 0);
+          was?.dispose();
+        }
+        body.root.visible = true;
+        now = body;
+        if (seen === 'head') body.update(0), body.root.updateWorldMatrix(true, true), view('head');
+      },
+    };
+  }
+  /** somebody who plays already: nothing else changes */
+  function become(id) {
+    save().first(id);
+    app.go('hub', { at: 'home' });
   }
 
   // ---- which one
@@ -360,6 +466,8 @@ export default (app) => {
     after: null,
     async enter(o = {}) {
       next = o.next || 'home';
+      swap = !!o.change && save().data.rippers.length > 0;
+      if (swap) me.who = personOf(save().data.who);
       fetchFilm().catch((e) => console.warn(e.message)); // it follows when all of this is done, and should be there by then
       P = shell(app, 'start', { back: () => !going && P.backTo?.() });
       P.eye.k = 5;
@@ -382,6 +490,7 @@ export default (app) => {
     },
     update(dt) {
       booth?.update(dt);
+      M?.update(dt);
       const T = (self.t = (self.t || 0) + dt);
       swing = Math.max(0, swing - dt);
       if (now) {
@@ -426,6 +535,8 @@ export default (app) => {
     },
     leave() {
       P?.leave();
+      M?.end();
+      M = null;
       clear();
       folk.forEach((p) => p.dispose());
       booth?.dispose();
