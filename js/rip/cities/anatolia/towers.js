@@ -5,7 +5,7 @@ import { tower, hat, awake, asleep, empty, door, HUE, tone, flat, rect, beam } f
 import { inside, shelf, lit } from '../kit/draw.js';
 import { railing } from '../kit/build.js';
 import { Y, T2, UP } from './plan.js';
-const { PI, sin, cos, max, round, hypot } = Math,
+const { PI, sin, cos, max, min, round, hypot } = Math,
   R = PI / 180;
 /** a part of a ring, solid, its upper side at y: a ledge cut out of the rock. a0, a1 degrees */
 export function ledge(out, r0, r1, a0, a1, y, t = 0.35, o = {}) {
@@ -119,8 +119,19 @@ export function roofed(out) {
     ledge(out, 2.3, 3.6, a, a + 5.2, h, 0.16, { c: i % 2 ? C.step : C.step2, even: 1 });
     const b = (a + 2.6) * R;
     out.poly([[sin(a * R) * 3.6, Y.c, cos(a * R) * 3.6], [sin((a + 5.1) * R) * 3.6, Y.c, cos((a + 5.1) * R) * 3.6], [sin((a + 5.1) * R) * 3.6, h - 0.1, cos((a + 5.1) * R) * 3.6], [sin(a * R) * 3.6, h - 0.1, cos(a * R) * 3.6]], { m: 'wall', c: C.layers[1], s: null }); // prettier-ignore
+    // laid stone along its foot, a lime line that climbs with the treads
+    for (const [r, lo, hi, c] of [[3.615, Y.c, min(h - 0.1, Y.c + 0.62), C.stone], [3.63, h - 0.34, h - 0.1, C.lime]]) if (hi > lo + 0.05) out.poly([[sin(a * R) * r, max(Y.c, lo), cos(a * R) * r], [sin((a + 5.1) * R) * r, max(Y.c, lo), cos((a + 5.1) * R) * r], [sin((a + 5.1) * R) * r, hi, cos((a + 5.1) * R) * r], [sin(a * R) * r, hi, cos(a * R) * r]], { m: 'mark', c: i % 2 && c === C.stone ? tone(c, -0.1) : c, s: null }); // prettier-ignore
     out.hardBox([sin(b) * 2.95, (h + Y.c) / 2, cos(b) * 2.95], [0.34, h - Y.c, 1.35], { yaw: b, s: 'rock' });
   }
+  // what is under them: a store with a blue door, a lamp in a niche, a carpet that airs
+  const on = (deg, y, draw) => out.in(sin(deg * R) * 3.66, y, cos(deg * R) * 3.66, deg * R, draw),
+    arch = (q, w, h, z, c) => flat(q, [[-w, 0], [w, 0], [w, h * 0.68], [w * 0.7, h * 0.89], [0, h], [-w * 0.7, h * 0.89], [-w, h * 0.68]], z, c, { m: 'mark' });
+  on(120, Y.c, (q) => {
+    arch(q, 0.62, 2.1, 0, C.lime), arch(q, 0.47, 1.94, 0.012, C.blue);
+    for (const x of [-0.24, 0, 0.24]) flat(q, rect(x - 0.012, 0.04, x + 0.012, 1.72), 0.024, tone(C.blue, -0.25), { m: 'mark' });
+    for (const y of [0.4, 1.3]) flat(q, rect(-0.45, y, 0.45, y + 0.11), 0.036, tone(C.blue, 0.2), { m: 'mark' });
+  });
+  on(101, Y.c + 1.02, (q) => { arch(q, 0.34, 0.72, 0, C.lime), arch(q, 0.24, 0.58, 0.012, C.dark), flat(q, [[-0.07, 0.06], [0.07, 0.06], [0.1, 0.2], [0, 0.36], [-0.1, 0.2]], 0.024, '#ffc05a', { m: 'glow' }); }); // prettier-ignore
   // the boards: from here one jumps over to the tall rock
   for (let i = 0; i < 6; i++) out.box([-0.95, y + 0.02, -2.0 - i * 0.27], [1.5 + 0.08 * sin(i * 3), 0.07, 0.25], { m: 'wall', c: i % 2 ? C.wood2 : C.pale, s: null }); // prettier-ignore
   out.hardBox([-0.95, y - 0.05, -2.6], [1.5, 0.21, 1.7], { s: 'wood' });

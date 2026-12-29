@@ -76,7 +76,7 @@ function rock(out) {
   // Big irregular strides, with an open landing beneath the climb for missed jumps.
   for (const [i, [x, z]] of [[31, 0.2], [33, -1.9], [33, -4.3], [33, -6.7], [33, -9.1]].entries()) {
     const height = (i + 1) * 1.2, y = foot + height;
-    out.box([x, foot + height / 2, z], [3, height, 2.38], { m: 'wall', c: C.layers[(i + 2) % 5], s: 'rock' });
+    out.box([x, foot + height / 2, z], [3, height, 2.38], { m: 'wall', c: C.layers[(i + 2) % 5], s: 'rock', skip: 'y' });
     out.box([x, y - 0.13, z], [3.05, 0.24, 2.42], { m: 'wall', c: C.layers[1], s: null });
     kilim(out, x, z, 1.4, 1.65, 0, y + 0.012, i % 2 ? 4 : 0);
   }
