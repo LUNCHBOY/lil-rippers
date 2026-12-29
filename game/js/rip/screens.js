@@ -16,6 +16,7 @@ export const SCREENS = {
   finals: './tour/finals.js', // the World Championship in Sailport
   cup: './cup/screen.js', // { cup: 'alley' }
   online: './net/screen.js',
+  ranked: './net/ranked.js', // the two leagues: standings, and looking for a battle
   tour: './tour/screen.js', // the map of the world: { to: 'mexico' }. See docs/TOUR.md
 };
 /** the cities of the World Tour, in the order they are printed on the map. Only one of them is kept in memory */

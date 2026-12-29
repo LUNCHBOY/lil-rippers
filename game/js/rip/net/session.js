@@ -509,6 +509,28 @@ export class BattleSession {
       }
     this.compare();
   }
+  /** what the other player has pressed, on another way than from them: in a ranked battle the server has it too. Only what we do not have yet counts */
+  told(run) {
+    if (this.closed || !this.ready || this.farSeat < 0) return;
+    const l = this.logs[this.farSeat];
+    try {
+      readRun(
+        run,
+        (t, i) => {
+          if (t !== l.to + 1 || t - this.cur >= M / 2) return;
+          set(l.at(t), i);
+          l.to = t;
+          this.begun = true;
+          this.net.heard = this.clock();
+          if (t < this.cur && !same(i, this.used[this.farSeat].at(t))) this.dirty = Math.min(this.dirty, t);
+        },
+        M,
+      );
+    } catch (e) {
+      this.stats.bad++;
+      this.lastBad = e.message;
+    }
+  }
   // ---------- do we still agree? ----------
   check() {
     const c = this.checks.length >= KEPT ? this.checks.shift() : { state: new Float64Array(this.size) };
