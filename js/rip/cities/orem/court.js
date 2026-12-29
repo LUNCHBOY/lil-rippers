@@ -38,8 +38,6 @@ export const COURT = {
     ),
       D.blade(out, 2.59, 'pile', '#24407f', { k: 1.2 }),
       D.necks(out, -1.6, 1.6, 4);
-    out.in(1.62, 0, 0.42, -0.06, (q) => D.trolley(q, 2));
-    D.bag(out, 0.72, 0.36, 0.4, '#2f8f73', 0.9);
   },
   tops(out, [w]) {
     front(out, w, { c: '#3440b8', c2: '#d8303f', sign: ['tops', 3.5], win: [[-2.35, -1.05, 0.5], [1.05, 2.35, 0.5]], light: '#ffc873', door: [-0.8, 0.8], d: 1.8 }); // prettier-ignore
@@ -54,7 +52,6 @@ export const COURT = {
     D.blade(out, 2.59, 'top', '#3440b8', { k: 1.25, c1: '#e8443f', c2: '#ffc24a', dy: -0.15 }),
       D.necks(out, -2.0, 2.0, 5);
     D.flags(out, -2.6, 2.6, 3.24, 0.4, ['#e8443f', '#ffc24a', '#fff1d6', '#2f9d8f'], 0.1);
-    D.crate(out, 1.72, 0.42, 0.62, 0.42, 0.46, { c: '#a8623f', fill: ['#e8443f', '#ffc24a', '#2f9d8f', '#e8447a', '#8fd0ee'], r: 0.085, yaw: 0.1 }); // prettier-ignore
   },
   shoes(out, [w]) {
     front(out, w, { c: '#1f5f78', c2: '#8a5338', sign: ['shoes', 2.4], win: [[-2.35, -0.75], [0.75, 2.35]], door: [-0.55, 0.55], light: '#f6c481', floor: '#7a4a48', d: 1.12 }); // prettier-ignore
@@ -76,16 +73,7 @@ export const COURT = {
       ],
       { seed: 6, sides: 0, k: 0.95 },
     ),
-      D.blade(out, 2.59, 'boot', '#1f5f78', { k: 1.1, c1: '#ffc24a' }),
       D.necks(out, -1.6, 1.6, 4);
-    // a bench to try them on, boxes all round it: somebody cannot make up their mind
-    out.in(1.62, 0, 0.62, 0, (q) => {
-      q.span([-0.62, 0.3, -0.19], [0.62, 0.42, 0.19], { m: 'wall', c: '#d8703f', cap: '#f0a060', s: 'wood' });
-      for (const x of [-0.5, 0.5]) q.span([x - 0.05, 0, -0.14], [x + 0.05, 0.3, 0.14], { m: 'wall', c: '#5a3a3a', s: null, skip: 'y' }); // prettier-ignore
-      for (const [x, y, z, c, a] of [[-0.35, 0.42, 0.02, '#e8443f', 0.2], [-0.33, 0.55, 0.0, '#ffc24a', -0.1], [0.42, 0, 0.42, '#2f9d8f', 0.3]]) q.box([x, y + 0.06, z], [0.32, 0.12, 0.2], { m: 'wall', c, s: null, yaw: a }), q.box([x, y + 0.115, z], [0.335, 0.03, 0.215], { m: 'wall', c: tone(c, 0.3), s: null, yaw: a }); // prettier-ignore
-      for (const [x, z, a, c] of [[0.18, 0.02, 0.3, '#e8447a'], [-0.2, 0.44, 1.2, '#e8447a']]) q.in(x, x > 0 ? 0.42 : 0, z, a, (g) => { g.span([-0.045, 0, -0.13], [0.045, 0.035, 0.14], { m: 'wall', c: '#fff6e4', s: null }), g.span([-0.042, 0.035, -0.13], [0.042, 0.14, -0.02], { m: 'wall', c, s: null }), g.span([-0.042, 0.035, -0.02], [0.042, 0.085, 0.13], { m: 'wall', c: tone(c, 0.15), s: null }); }); // prettier-ignore
-    });
-    D.bag(out, -1.05, 0.36, -0.2, '#ffc24a', 1), D.bag(out, -1.42, 0.42, 0.3, '#1f5f78', 0.8);
   },
   candles(out, [w]) {
     front(out, w, { c: '#3f2f68', c2: '#8a5338', sign: ['candles', 2.6], win: [[-2.35, 0.95, 0.5]], door: [1.35, 2.35], light: '#f0a058', floor: '#6a3444', d: 0.95 }); // prettier-ignore
@@ -104,20 +92,7 @@ export const COURT = {
     );
     // stars of wax, on threads
     for (const [i, x] of [-2.0, -1.35, -0.6, 0.05, 0.65].entries()) { const y = 2.2 + (i % 2) * 0.12; L(out, rect(x - 0.004, y, x + 0.004, 2.62), -0.42, '#ffd56b'); for (let k = 0; k < 5; k++) { const a = PI / 2 + k * 1.2566, q = 0.1; L(out, [[x, y], [x + cos(a - 0.5) * q * 0.45, y + sin(a - 0.5) * q * 0.45], [x + cos(a) * q, y + sin(a) * q], [x + cos(a + 0.5) * q * 0.45, y + sin(a + 0.5) * q * 0.45]], -0.41, i % 2 ? '#ffd56b' : '#ffe9b0'); } } // prettier-ignore
-    D.blade(out, 2.59, 'lantern', '#3f2f68', { k: 0.85, c1: '#e8443f', dy: -0.16 }), D.necks(out, -1.6, 1.4, 4);
-    // lanterns on the floor, in three sizes, all lit
-    for (const [x, z, k, c] of [
-      [-2.1, 0.34, 1, '#2f2a55'],
-      [-1.78, 0.42, 0.72, '#d8303f'],
-      [-1.52, 0.3, 0.5, '#2f2a55'],
-    ]) {
-      // prettier-ignore
-      out.span([x - 0.13 * k, 0, z - 0.13 * k], [x + 0.13 * k, 0.05 * k, z + 0.13 * k], { m: 'wall', c, s: null });
-      out.box([x, 0.27 * k, z], [0.2 * k, 0.42 * k, 0.2 * k], { m: 'glow', c: '#ffcf6a', s: null });
-      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.box([x + a * 0.11 * k, 0.27 * k, z + b * 0.11 * k], [0.025 * k, 0.46 * k, 0.025 * k], { m: 'wall', c, s: null }); // prettier-ignore
-      out.lathe([x, 0.48 * k, z], [[0.18 * k, 0], [0.06 * k, 0.13 * k], [0.03 * k, 0.2 * k], [0, 0.2 * k]], { m: 'wall', c, s: null, seg: 4, tilt: [PI / 4, 0, 0] }); // prettier-ignore
-      pool(out, x, 0.02, z + 0.1, 0.42 * k, 0.32 * k, { c: '#ffb84a', a: 0.4 });
-    }
+    D.necks(out, -1.6, 1.4, 4);
   },
   yarn(out, [w]) {
     front(out, w, { c: '#1f6350', c2: '#8a5338', sign: ['yarn', 2.2], win: [[-2.35, 0.95, 0.5]], door: [1.35, 2.35], light: AMBER, floor: '#7a4a40', d: 1.4 }); // prettier-ignore
@@ -136,19 +111,7 @@ export const COURT = {
     );
     // mittens on a line, as they dry
     for (let i = 0; i < 9; i++) { const x = -2.1 + i * 0.36, y = 2.5 - 0.1 * sin((i / 8) * PI); L(out, bar([x - 0.18, y + 0.02], [x + 0.18, y + 0.02], 0.01), -0.43, '#fff6e4'); if (i % 3 !== 1) L(out, [[x - 0.05, y - 0.05], [x - 0.045, y - 0.2], [x + 0.045, y - 0.2], [x + 0.05, y - 0.05], [x + 0.03, y + 0.02], [x - 0.03, y + 0.02]], -0.42, ['#e8443f', '#ffc24a', '#3f8fe0', '#e8447a'][i % 4]), L(out, rect(x - 0.05, y - 0.12, x + 0.05, y - 0.09), -0.415, '#fff6e4'); } // prettier-ignore
-    D.blade(out, 2.59, 'ball', '#1f6350', { k: 1.5, c1: '#e8443f', dy: -0.18 }), D.necks(out, -1.6, 1.4, 4);
-    for (const [x, z, r, L2] of [
-      [-1.98, 0.42, 0.3, ['#e8443f', '#ffc24a', '#e8447a', '#fff1d6']],
-      [-1.3, 0.36, 0.23, ['#3f8fe0', '#8fe3cf', '#8a5fc0']],
-    ]) {
-      // prettier-ignore
-      out.lathe([x, 0, z], [[r * 0.8, 0], [r, 0.26], [r * 1.05, 0.3, '#d9a468'], [r * 0.9, 0.3, '#6a4038'], [0, 0.26]], { m: 'wall', c: '#b97a48', s: null, seg: 14 }); // prettier-ignore
-      for (let i = 0; i < 9; i++) { const a = i * 2.4, q = r * 0.72 * Math.sqrt((i + 0.3) / 9); out.ball([x + cos(a) * q, 0.34 + (i < 3 ? 0.09 : 0), z + sin(a) * q], 0.095, { m: 'wall', c: L2[i % L2.length], s: null, seg: 10, rings: 7 }); } // prettier-ignore
-      out.hard({ t: 'cyl', c: out.P(x, 0.17, z), r, h: 0.17 }, { s: 'wood' });
-    }
-    // one ball has run away
-    out.ball([-0.62, 0.1, 0.74], 0.1, { m: 'wall', c: '#e8443f', s: null, seg: 10, rings: 7 });
-    for (let i = 0; i < 9; i++) { const P = (k) => [-1.75 + k * 0.125, 0.012, 0.66 + 0.1 * sin(k * 1.3)]; out.rod(P(i), P(i + 1), 0.009, { m: 'thin', c: '#e8443f', s: null, seg: 3, open: 1 }); } // prettier-ignore
+    D.necks(out, -1.6, 1.4, 4);
   },
   glasses(out, [w]) {
     front(out, w, { c: '#2f4a9f', c2: '#8a5338', sign: ['glasses', 2.3], win: [[-2.35, 0.95, 0.5]], door: [1.35, 2.35], light: '#f3cf98', floor: '#5a4a78', d: 1.3 }); // prettier-ignore
@@ -158,8 +121,7 @@ export const COURT = {
     for (const s of [-1, 1]) L(out, disc(-0.65 + s * 0.25, 0.95, 0.24, 18, 0.21), -0.44, '#e8443f'), L(out, disc(-0.65 + s * 0.25, 0.95, 0.19, 18, 0.16), -0.437, '#bfeaf4'), L(out, bar([-0.71 + s * 0.25, 0.88], [-0.6 + s * 0.25, 1.04], 0.035), -0.434, '#ffffff'); // prettier-ignore
     L(out, rect(-0.7, 0.94, -0.6, 0.99), -0.436, '#e8443f');
     for (const [x, y, c] of [[-1.9, 2.24, '#ffc24a'], [-0.65, 2.18, '#ffc24a'], [0.55, 2.24, '#ffc24a']]) drop(out, x, y, -0.4, c, 1.1); // prettier-ignore
-    D.blade(out, 2.59, 'specs', '#2f4a9f', { k: 1.45, c1: '#e8443f' }), D.necks(out, -1.6, 1.4, 4);
-    out.in(-1.75, 0, 0.36, 0, (q) => D.gumballs(q));
+    D.necks(out, -1.6, 1.4, 4);
   },
   violins(out, [w]) {
     front(out, w, { c: '#7a2a38', c2: '#c98a4a', sign: ['violins', 2.6], win: [[-2.35, 0.95, 0.5]], door: [1.35, 2.35], light: '#f4b468', floor: '#6a3434', d: 1.12 }); // prettier-ignore
@@ -179,7 +141,6 @@ export const COURT = {
       { seed: 3, wood: '#5a2f34' },
     );
     D.blade(out, 2.59, 'violin', '#7a2a38', { k: 0.84, c1: '#e8953f', dy: -0.26 }), D.necks(out, -1.6, 1.4, 4);
-    D.cello(out, -1.95, 0.32, 0.15), D.cello(out, -1.32, 0.34, -0.12, '#1f5f58');
   },
   records(out, [w]) {
     front(out, w, { c: '#e8a92f', c2: '#c93a2f', sign: ['records', 1.7, -0.6], win: [[-2.35, 0.8]], door: [1.15, 2.15], light: '#d9705a', floor: '#5a3468', d: 1.5 }); // prettier-ignore
@@ -192,8 +153,7 @@ export const COURT = {
     for (const [k, c] of [[0.24, '#2b2050'], [0.17, '#43386f'], [0.08, '#e8443f'], [0.015, '#fff6e4']]) L(out, disc(0.12, 0.9, k, 18, k * 0.9), -0.42 + (0.24 - k) * 0.05, c); // prettier-ignore
     L(out, bar([0.48, 1.06], [0.24, 0.86], 0.018), -0.4, '#fff1d6');
     for (const [x, y] of [[-2.0, 2.24], [-1.2, 2.16], [-0.4, 2.26], [0.4, 2.16]]) L(out, rect(x - 0.004, y + 0.14, x + 0.004, 2.62), -0.43, HUE.plum), L(out, disc(x, y, 0.15, 16), -0.42, '#2b2050'), L(out, disc(x, y, 0.06, 10), -0.417, ['#e8443f', '#ffc24a', '#2f9d8f'][abs(Math.round(x * 3)) % 3]); // prettier-ignore
-    D.blade(out, 2.59, 'radio', '#c93a2f', { k: 1.05, c1: '#ffc24a', c2: '#2f9d8f' }), D.necks(out, -1.6, 0.4, 3);
-    for (const [x, a] of [[-2.2, 0.06], [-1.58, -0.08]]) D.crate(out, x, 0.42, 0.56, 0.34, 0.46, { c: '#a8623f', yaw: a }), out.in(x, 0.34, 0.42, a, (q) => { for (let i = 0; i < 9; i++) q.box([0, 0.07, -0.18 + i * 0.045], [0.44, 0.24, 0.02], { m: 'wall', c: ['#e8443f', '#3f8fe0', '#ffc24a', '#fff1d6', '#2f9d8f', '#e8447a'][(i * 5 + (x < -2 ? 0 : 2)) % 6], s: null, pitch: -0.12 }); }); // prettier-ignore
+    D.necks(out, -1.6, 0.4, 3);
   },
   sweets(out, [w, , d]) {
     // one can walk in: jars to the ceiling, and it smells of cinnamon as far as the bridge
@@ -223,14 +183,14 @@ export const COURT = {
     }
     const K = ['#ff6a4a', '#ffd04a', '#5fd0b8', '#e8447a', '#a888e8', '#5fb8e8', '#f7943f', '#fff1d6', '#7fc06a'],
       wood = '#7a3048';
-    rack(out, a + 0.05, b - 0.05, -d + 0.03, [[1.0, 'jar jar bowl jar sticks jar bag'], [1.46, 'jar bowl jar jar canes bear'], [1.92, 'jar gumballs jar jar lollies'], [2.36, 'heartbox jar jar bowl jar']], { cols: K, wood, d: 0.3, seed: 3, k: 1.02 }); // prettier-ignore
+    rack(out, a + 0.05, b - 0.05, -d + 0.03, [[1.0, 'jar jar bowl jar sticks jar bag'], [1.46, 'jar bowl jar jar canes bear'], [1.92, 'jar gumballs jar jar canes'], [2.36, 'heartbox jar jar bowl jar']], { cols: K, wood, d: 0.3, seed: 3, k: 1.02 }); // prettier-ignore
     // the shelves are as solid as they look
     out.hardBox([(a + b) / 2, 1.3, -d + 0.17], [b - a, 2.6, 0.34], { s: 'wood' });
     for (const x of [a - 0.09 + 0.12, b + 0.09 - 0.12]) out.hardBox([x, 1.3, -2.25], [0.26, 2.6, 2.95], { s: 'wood' });
     // under them drawers, each with a brass pull
     for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) { const u = (b - a - 0.1) / 7, x = a + 0.05 + i * u, y = 0.12 + j * 0.4; L(out, rect(x + 0.015, y, x + u - 0.015, y + 0.37), -d + 0.34, tone(wood, 0.18)), L(out, rect(x + 0.05, y + 0.05, x + u - 0.05, y + 0.32), -d + 0.344, (i + j) % 3 ? '#c2406a' : '#d9587a'), L(out, disc(x + u / 2, y + 0.18, 0.026, 8), -d + 0.35, '#ffd56b'); } // prettier-ignore
     for (const s of [-1, 1])
-      out.in(s * (b + 0.09), 0, -2.2, (-s * PI) / 2, (q) => rack(q, -1.5, 1.4, 0.0, [[0.62, 'jar bag jar heartbox jar'], [1.06, 'bowl jar bear jar sticks'], [1.5, 'jar canes jar gumballs jar'], [1.96, 'jar jar lollies bowl jar']], { cols: K, wood, seed: s + 5 })); // prettier-ignore
+      out.in(s * (b + 0.09), 0, -2.2, (-s * PI) / 2, (q) => rack(q, -1.5, 1.4, 0.0, [[0.62, 'jar bag jar heartbox jar'], [1.06, 'bowl jar bear jar sticks'], [1.5, 'jar canes jar gumballs jar'], [1.96, 'jar jar canes bowl jar']], { cols: K, wood, seed: s + 5 })); // prettier-ignore
     // the table in the middle: towers, a cake, everything one may touch
     out.lathe([-0.5, 0, -1.9], [[0.55, 0], [0.5, 0.06], [0.2, 0.12], [0.16, 0.7], [0.66, 0.74], [0.66, 0.8], [0, 0.8, '#ffe0c8']], { m: 'wall', c: '#8a2f50', s: null, seg: 20 }); // prettier-ignore
     out.hard({ t: 'cyl', c: out.P(-0.5, 0.4, -1.9), r: 0.62, h: 0.4 }, { s: 'wood' });
@@ -247,15 +207,11 @@ export const COURT = {
     // a tower of sugar buns
     out.lathe([-0.5, 0.8, -1.86], [[0.03, 0], [0.03, 0.1], [0.24, 0.12], [0.24, 0.14], [0, 0.14]], { m: 'wall', c: '#fff1d6', s: null, seg: 14 }); // prettier-ignore
     for (const [n, r, y] of [[7, 0.17, 0.19], [5, 0.1, 0.28], [1, 0, 0.37]]) for (let i = 0; i < n; i++) out.ball([-0.5 + cos((i / n) * 6.28 + y) * r, 0.8 + y, -1.86 + sin((i / n) * 6.28 + y) * r], 0.062, { m: 'glow', c: K[(i * 2 + n) % 7], s: null, seg: 8, rings: 5 }); // prettier-ignore
-    // lamps of coloured glass inside, a sweet the size of a child outside
+    // lamps of coloured glass inside
     for (const [i, x] of [-1.95, -1.0, -0.05, 0.9].entries()) out.rod([x, 2.9, -1.2 - (i % 2) * 0.8], [x, 2.5, -1.2 - (i % 2) * 0.8], 0.01, { m: 'thin', c: HUE.plum, s: null, seg: 3, open: 1 }), out.lathe([x, 2.24, -1.2 - (i % 2) * 0.8], [[0.05, 0], [0.17, 0.08], [0.13, 0.22], [0.03, 0.27], [0, 0.27]], { m: 'glow', c: ['#ffd56b', '#ff8a6a', '#ffb0c8', '#ffe9a0'][i], s: null, seg: 12 }); // prettier-ignore
     D.blade(out, 2.59, 'lollies', '#7f1f48', { k: 0.78, dy: -0.2 }), D.necks(out, -1.7, 1.7, 4, 3.22);
-    out.lathe([2.36, 0, 0.42], [[0.2, 0], [0.26, 0.24], [0.2, 0.5], [0.22, 0.53], [0.18, 0.53, '#4a2030'], [0, 0.48]], { m: 'wall', c: '#a8623f', s: null, seg: 14 }); // prettier-ignore
-    for (const y of [0.1, 0.4]) out.lathe([2.36, y, 0.42], [[0.243, 0], [0.25, 0.05], [0.2, 0.05]], { m: 'metal', c: '#5a4a78', s: null, seg: 14 }); // prettier-ignore
-    for (let i = 0; i < 8; i++) { const t = i * 0.8, [u, v] = [cos(t), sin(t)], Q = (k, y) => [2.36 + u * k, y, 0.42 + v * k]; for (let j = 0; j < 6; j++) out.rod(Q(0.07 + j * 0.011, 0.45 + j * 0.075), Q(0.081 + j * 0.011, 0.525 + j * 0.075), 0.019, { m: 'thin', c: j % 2 ? '#e83a4a' : '#fff6e4', s: null, seg: 5, open: 1 }); out.rod(Q(0.136, 0.9), Q(0.2, 0.95), 0.019, { m: 'thin', c: '#fff6e4', s: null, seg: 5 }), out.rod(Q(0.2, 0.95), Q(0.24, 0.89), 0.019, { m: 'thin', c: '#e83a4a', s: null, seg: 5 }); } // prettier-ignore
-    out.hard({ t: 'cyl', c: out.P(2.36, 0.27, 0.42), r: 0.25, h: 0.27 }, { s: 'wood' });
   },
-  /** red rock to climb on. Flat enough to run along; what looks deep is painted. Ropes, mats, and somebody's rucksack */
+  /** red rock to climb on. Flat enough to run along; what looks deep is painted. Ropes and mats */
   climb(out, [w]) {
     const h = TOP,
       a = -w / 2,
@@ -294,7 +250,7 @@ export const COURT = {
     // the ledge above is the last hold: jump from the thick mat, hang on, pull up
     holdOn(out, a + 0.3, w / 2 - 0.3, H.low + 0.02, 0.55);
     sign(out, 'climb', 0, 2.94, 0.07, 3.0), D.necks(out, -1.7, 1.7, 4, 3.22);
-    // ropes from the top, with a knot at the end; mats; chalk in a bucket
+    // ropes from the top, with a knot at the end; mats
     for (const [x, c, e] of [
       [-1.62, '#ffc24a', 0.5],
       [1.9, '#5fd0b8', 0.32],
@@ -316,7 +272,6 @@ export const COURT = {
       out.box([-0.05, y, 0.45], [1.716, 0.024, 0.87], W('#ca591f'));
     }
     for (const s of [-1, 1]) out.rod([-0.05, 0.76, 0.888], [-0.05 + s * 0.26, 0.61, 0.888], 0.035, W(C.cream, { seg: 5 }));
-    out.in(-2.45, 0, 0.62, 0.5, (q) => D.pack(q, 0, 0, 0)), out.lathe([-2.42, 0, 0.22], [[0.09, 0], [0.13, 0.2], [0.11, 0.2, '#ffffff'], [0, 0.23]], { m: 'wall', c: '#e8443f', s: null, seg: 12 }); // prettier-ignore
   },
 };
 export { doll, face, holdOn };

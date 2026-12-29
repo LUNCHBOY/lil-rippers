@@ -3,7 +3,8 @@
 import { floorOn, rect, disc } from '../kit/draw.js';
 import { sign } from './signs.js';
 import { RUN } from './places.js';
-import { PENDANTS, STEELS } from './plan.js';
+import { PENDANTS, STEELS, FOODS } from './plan.js';
+const MID = (FOODS.z0 + FOODS.z1) / 2;
 
 const brass = '#efb95a',
   ink = '#302845',
@@ -67,7 +68,7 @@ export function dining(o) {
       }
   }
   for (const x of STEELS) {
-    const z = -20.5;
+    const z = MID;
     floorOn(o, disc(x, z, 0.98, 12), '#357267', 0.017);
     floorOn(o, disc(x, z, 0.88, 12), ivory, 0.02);
     floorOn(o, disc(x, z, 0.76, 12), '#357267', 0.023);
