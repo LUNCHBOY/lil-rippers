@@ -90,6 +90,8 @@ export default (app) => {
       first.nextSibling.replaceWith(btn('Play offline', offline));
       // under the ways to play
       first.parentNode.children[2].after(btn('Invite friends', () => (play('pick'), P.open(scan(invite(''), { back: () => P.back() })))));
+      // the two leagues, right under Play
+      first.after(btn('Ranked', () => (play('pick'), S.data.rippers.length ? app.go('ranked', { from: 'title' }) : app.go('start', { next: 'ranked' }))));
       if (said) P.root.append(el('p.gone', { role: 'status' }, said));
       P.start(first);
       for (const c of crew(S)) {

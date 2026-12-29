@@ -281,7 +281,7 @@ export function fromInvite(s) {
 // ---------- room codes, through serve.mjs ----------
 let base = ''; // our server lies somewhere else than this page: where. Else it is the one the page came from
 export const home = () => base || location.origin;
-const post = async (path, body, stop) => {
+export const post = async (path, body, stop) => {
   const r = await fetch(base + '/net/' + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
