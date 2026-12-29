@@ -39,7 +39,7 @@ function sheet(app, { onClose, told, name }) {
     );
     P.focus(go[0] || go);
   }
-  P.open(node, { back: done });
+  P.open(node, { back: done, word: '' });
   return { m, S, tell, done, show };
 }
 export function openWelcome(app, { onClose } = {}) {

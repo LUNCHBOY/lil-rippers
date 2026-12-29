@@ -1,5 +1,5 @@
 // Small pieces several pages use: the coins, bond, stats, a name on a slab.
-import { el, esc, from } from '../../ui/el.js';
+import { el, esc, from, oneLine } from '../../ui/el.js';
 import { capsule, coin } from '../../ui/shapes.js';
 import { BOND, STATS, bondLevel } from '../words.js';
 /** a number never goes over this (parts/strength.js): the length of a bar */
@@ -37,11 +37,5 @@ export const pic = (canvas, cls = 'pic') => {
 /** a name as a headline, in one line whatever it is: it gets smaller until it fits */
 export const headline = (name) => {
   const h = el('h2.long', {}, name);
-  requestAnimationFrame(() => {
-    if (!h.isConnected) return;
-    const wide = h.scrollWidth,
-      room = h.parentElement.clientWidth - ['paddingLeft', 'paddingRight'].reduce((n, k) => n + parseFloat(getComputedStyle(h.parentElement)[k]), 0); // prettier-ignore
-    if (wide > room) h.style.fontSize = `calc(3.2rem*${(room / wide).toFixed(3)})`;
-  });
-  return h;
+  return oneLine(h, () => h.parentElement.clientWidth - ['paddingLeft', 'paddingRight'].reduce((n, k) => n + parseFloat(getComputedStyle(h.parentElement)[k]), 0)); // prettier-ignore
 };

@@ -1,4 +1,4 @@
-// What a top leaves behind while it is fast: the twelve trails of the shop (paint.trail). Small flat pieces, few of them, gone in half a second.
+// What a top leaves behind while it is fast: the trails of the shop and of ranked seasons (paint.trail). Small flat pieces, few of them, gone in half a second.
 //
 //   Trails                       the battle's, both tops in one draw call: made by index.js
 //   t = trail(parent, { cam, scale, id, floor, a, b })     one top anywhere else (shop, bench). Positions are the parent's.
@@ -109,6 +109,9 @@ const plip = (m, a) => {
   m.k0 = 0.34 * (1 - a) + 0.02;
   m.alpha = end(a, 0.5);
 };
+const strike = (m, a) => {
+  m.size = m.x0 * (a < 0.12 ? 1.25 : 1) * end(a, 0.6);
+};
 // ---------- the pieces
 /** where it starts: so far out to its side, so high */
 const from = (T, k, life, side, up) => {
@@ -139,6 +142,12 @@ const lay = (m, r) => {
   m.p.y = o.floor(x, z) + 0.008 * o.k;
   return m.on_(N, r * o.k, r * o.k, AHEAD, o.r * 6);
 };
+const PAPER = [
+  ['#f2552c', '#c23a1e'],
+  ['#ffd56b', '#dd9a40'],
+  ['#4fc3c9', '#2f8f9c'],
+  ['#fff1d6', '#d8c6b4'],
+];
 const LEAF = [
   ['#d9793a', '#b3532f'],
   ['#c9a13f', '#93732f'],
@@ -291,6 +300,29 @@ export const TRAILS = {
       w.grow = 0.35;
       w.k0 = 0.3;
       w.move = plip;
+    },
+  },
+  // ---- from a ranked season
+  confetti: {
+    every: 0.05,
+    make(T) {
+      const c = PAPER[o.n % 4],
+        m = send(from(T, K.CHIP, 0.55, 0.09, 0.09), 0.2, 0.4 + 0.3 * o.r, 0.6 + 0.4 * o.r).col(c[0], c[1]);
+      m.x0 = (0.02 + 0.009 * o.r) * o.k;
+      m.look(m.x0 * 0.45, o.r * 6);
+      m.k0 = o.r * 6;
+      m.x1 = 13 * o.s;
+      m.move = flutter;
+    },
+  },
+  // each bolt is there at once, stands for a blink, and is gone from the top down
+  lightning: {
+    every: 0.13,
+    make(T) {
+      const m = from(T, K.SHAPE, 0.26, 0.085, 0.085).col('#fff1a8', '#f5b92e', '#f5b92e');
+      cell(m, 'bolt', 0.06 + 0.016 * o.r, (o.r - 0.5) * 0.8);
+      m.flipX = o.s;
+      m.move = strike;
     },
   },
 };

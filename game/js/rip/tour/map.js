@@ -4,7 +4,7 @@
 //   M.leave()
 // One unit is a hundred-and-sixtieth of the map's width: 1em in the style sheet. Where the map is larger than the window it moves with the focus.
 import { el, from } from '../../ui/el.js';
-import { calm, hands, legend, tall } from '../ui/shell.js';
+import { calm, hands, tall } from '../ui/shell.js';
 import { play, strengthAt, strengthOf } from '../ui/deps.js';
 import { against, might, own } from '../ui/strength.js';
 import { CITIES, FINAL, HOME, PLACE } from './cities.js';
@@ -112,15 +112,15 @@ export async function map(app, P, { to, go, book }) {
       const c = el('i.tcloud', { style: { left: x / 10 + 'em', top: y / 10 + 'em', fontSize: k + 'em', animationDelay: -i * 7 + 's' } }, from(aCloud())); // prettier-ignore
       fold.append(c);
     });
-  const passport = el('button.bare.tbook', { type: 'button', onclick: () => busy || book() }, from(BOOK), el('b.nm', {}, 'Passport')), // prettier-ignore
+  const passport = el('button.bare.tbook', { type: 'button', onclick: () => busy || book() }, from(BOOK), el('b.nm', {}, 'Journal')), // prettier-ignore
     say = el('div.tsay'),
     strip = el('div.tstrip'),
-    keys = legend([
-      ['Enter', 'A', 'Go'],
-      ['R', 'Y', 'Passport'],
-    ]),
     tk = el('span.ttickets');
-  foot.append(say, strip, passport, tk, keys, el('button.txt.tback', { type: 'button', onclick: () => P.back() }, 'Back')); // prettier-ignore
+  P.tips = [
+    ['Enter', 'A', 'Go'],
+    ['R', 'Y', 'Journal'],
+  ];
+  foot.append(say, strip, tk, passport);
   for (const id of ids) {
     const b = el('button.bare', { type: 'button', tabindex: -1, 'aria-label': (PLACE[id] || HOME).name, data: { id }, onclick: () => (play('tick'), cards[id].focus({ preventScroll: true }), pick(id)) }); // prettier-ignore
     b.append(from(state(id) === 'open' ? card(id) : pencil(card(id))));
@@ -161,8 +161,8 @@ export async function map(app, P, { to, go, book }) {
     else if (s === 'shut') b.append(el('small', {}, w.need > 1 ? `${w.line} ${w.n}/${w.need}` : w.line));
     else if (s === 'ticket') b.append(el('span.tk', {}, from(ticket())));
     if (id === FINAL && s === 'open') {
-      const { titles, round, size } = T.finals;
-      b.append(el('small.halltag', {}, titles && !round ? 'World Champion Ripper' : `${round}/${size}`));
+      const { open, crests, required, titles, round, size } = T.finals;
+      b.append(el('small.halltag', {}, !open ? `${crests}/${required} Riplords` : titles && !round ? 'World Champion Ripper' : `${round}/${size}`));
     }
     if (c?.open) {
       if (c.stamp) b.append(el('span.st', {}, from(stamp(id))));
@@ -330,7 +330,7 @@ export async function map(app, P, { to, go, book }) {
   fit();
   P.root.classList.add('unfold');
   const flat = setTimeout(() => fold.classList.add('flat'), calm() ? 0 : 1150);
-  const first = PLACE[to] || to === 'home' ? to : T.finals.open && !T.finals.titles ? FINAL : ids.find((id) => T.status(id) === 'ticket') || (here() === 'home' ? 'mexico' : here()); // prettier-ignore
+  const first = PLACE[to] || to === 'home' ? to : T.finals.open && !T.finals.titles ? FINAL : ids.find((id) => T.status(id) === 'ticket') || (here() !== 'home' ? here() : CITIES.includes(T.next('alley')) ? T.next('alley') : 'mexico'); // prettier-ignore
   P.start(cards[first]);
   pick(first);
   return {
@@ -353,7 +353,6 @@ export async function map(app, P, { to, go, book }) {
     leave() {
       gone = true;
       clearTimeout(flat);
-      keys.done();
       removeEventListener('pointermove', pull);
       removeEventListener('pointerup', drop);
       removeEventListener('pointercancel', drop);

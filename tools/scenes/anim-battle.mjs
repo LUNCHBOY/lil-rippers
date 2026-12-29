@@ -15,6 +15,7 @@ const DO = {
   near: { do: [[0, 'rip'], [1.6, 'near']], at: range(1.55, 2.6, 0.075) },
   lock: { do: [[0, 'rip'], [1.6, 'lock', true], [2.3, 'lock', false]], at: range(1.55, 2.9, 0.1) },
   joy: { do: [[0, 'rip'], [1.6, 'joy', 0.05]], at: range(1.6, 4.4, 0.2) },
+  won: { do: [[0, 'rip'], [1.6, 'joy', 0.05]], at: range(2.95, 5.85, 0.115) }, // the picture that stays, and once more
   sorry: { do: [[0, 'rip'], [1.6, 'sorry']], at: range(1.7, 7.7, 0.4) },
   card: { do: [[0, 'rip'], [1.6, 'sorry']], at: range(5.9, 8, 0.14) }, // what the loser does beside the paper
   sit: { kind: 'friend', do: [], ball: 1, at: range(0.6, 4.6, 0.3) },

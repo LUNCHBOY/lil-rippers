@@ -55,7 +55,7 @@ export default async ({ page, wait, log, shot }) => {
       await page.play('tour', { page: at, back: { at } });
       await wait(500);
       const pt = await page.eval(() => {
-        const b = document.querySelector('.tpass .tback'), r = b.getBoundingClientRect();
+        const b = document.querySelector('.goback'), r = b.getBoundingClientRect();
         const x = r.x + r.width / 2, y = r.y + r.height / 2;
         return r.width >= 44 && r.height >= 44 && document.elementFromPoint(x,y) === b && { x, y };
       });

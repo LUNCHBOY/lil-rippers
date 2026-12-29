@@ -16,7 +16,7 @@ const menu = () => (hands === 'touch' ? '<b>II</b>' : draw(`<kbd>${hands === 'pa
 const STEPS = [
   ['.six', 'right', 14, 'People', 'Talk to everyone here. If they have a top next to their face, beat them in a battle.'],
   ['.secs', 'left', 9, 'Secrets', 'Each secret you find unlocks something new in the shop.'],
-  ['.lord', 'left', 20, 'Riplord', 'Finish everything else on this page to battle the Riplord. Win to get a ticket to a new city, and their Lil Ripper comes to the shop.'],
+  ['.lord', 'left', 20, 'Riplord', 'Finish everything else on this page to battle the Riplord. Win and you get 750 coins, and their Lil Ripper comes to the shop.'],
   ['.ttabs', 'left', 14, 'Other places', () => `Each place has its own page. Start with the alley outside your house. Press ${menu()} and pick Journal to open this again.`], // prettier-ignore
 ];
 function guide(P, book, done) {
@@ -53,7 +53,7 @@ function guide(P, book, done) {
     P.focus(next);
   }
   if (!steps.length) return;
-  P.open(node, { back: end });
+  P.open(node, { back: end, word: '' });
   show(0);
 }
 /** the first page of a region that is ever open explains itself: this one, or the one a tab leads to. Scenes hold the clock: there only with `now` */

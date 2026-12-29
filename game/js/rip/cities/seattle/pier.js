@@ -134,7 +134,7 @@ function overlook(o) {
     const u = i * 0.26,
       h = 2.52 + sin(i * 0.19) * 0.78;
     for (const f of [-1, 1]) {
-      o.box([u, y - 0.24 - h / 2, -35 + f * 4.88], [0.14, h, 0.18], paint(i % 3 ? '#c58655' : '#e0a777'));
+      o.box([u, y - 0.25 - h / 2, -35 + f * 4.88], [0.14, h, 0.18], paint(i % 3 ? '#c58655' : '#e0a777'));
     }
   }
   for (let i = -9; i <= 9; i++) o.box([6.22, 2.94, -35 + i * 0.506], [0.17, 5.87, 0.091], paint('#d19765'));
@@ -325,11 +325,11 @@ function compass(o) {
     paintAt(disc(...at(a, 2.526), 0.056, 5), navy, 0.052);
     if (i % 4) continue;
     const tip = at(a, i % 8 ? 1.53 : 2.18);
-    paintAt([[0, 0], at(a - 0.44, 0.62), tip], i === 8 ? red : gold, 0.054);
-    paintAt([[0, 0], tip, at(a + 0.44, 0.62)], pearl, 0.054);
+    paintAt([[0, 0], at(a - 0.44, 0.62), tip], i === 8 ? red : gold, 0.055 + (i % 8 ? 0 : 0.008));
+    paintAt([[0, 0], tip, at(a + 0.44, 0.62)], pearl, 0.059 + (i % 8 ? 0 : 0.008));
   }
-  paintAt(disc(0, 0, 0.36), navy, 0.061);
-  paintAt(disc(0, 0, 0.25), gold, 0.066);
+  paintAt(disc(0, 0, 0.36), navy, 0.071);
+  paintAt(disc(0, 0, 0.25), gold, 0.076);
 }
 // Pier 58's jellyfish play space. Climb the stepped rope net up to
 // the basket, then look back through the ribs toward Elliott Bay.
