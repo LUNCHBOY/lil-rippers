@@ -201,7 +201,7 @@ if (process.argv.includes('--ranked') || process.env.RANKED) {
   // only then: whoever hands out nothing but the game has no need of these files
   const [{ ladder: make }, { replayer }] = await Promise.all([import('./ladder.mjs'), import('./replay.mjs')]),
     dir = path.resolve(process.env.RANKED || 'ranked');
-  ladder = make({ dir, pair: () => table.pair(), verify: replayer({ from: root, dir: path.join(dir, 'versions') }).verify, ...(+process.env.RANKED_DAYS > 0 && { days: +process.env.RANKED_DAYS }) }); // prettier-ignore
+  ladder = make({ dir, pair: () => table.pair(), ...replayer({ from: root, dir: path.join(dir, 'versions') }), ...(+process.env.RANKED_DAYS > 0 && { days: +process.env.RANKED_DAYS }) }); // prettier-ignore
 }
 const table = rooms({ lan: homes, relay: far || !!ladder, stun, from, at, rules, more: ladder?.does, ...(friends && { letters: 5, own: 8 }) }),
   bridge = far || ladder ? relay(table) : null;

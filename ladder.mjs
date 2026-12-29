@@ -1,22 +1,29 @@
 // Ranked play: who is looking for a battle, who battles whom, who has won, and where everybody stands. Two leagues that know nothing of each other:
 //   even   both Lil Rippers are brought to the same strength, as in a cup          full   both are as strong as they really are
 //
-//   const L = ladder({ dir, pair, verify })
+//   const L = ladder({ dir, pair, verify, knows })
 //     dir            where the standings are kept: state.json, seasons/<n>.json (every season that is over), matches.log (a line for each battle)
 //     pair() -> [seat, seat]    a table for two in rooms.mjs
 //     verify(job) -> Promise    plays the battle again (replay.mjs). null: it cannot, the players' game is not known here
+//     knows(print, seat) -> Promise    may somebody with this game and this Lil Ripper battle at all: 'ok', 'version', 'seat', 'server'
 //     days, from     how long a season is, and when the first one began. See SEASON
 //   L.does           what rooms.mjs answers under /net/: ranked, profile, seek, unseek, moves
 //
 // Who somebody is: their browser has thrown dice for a long secret once and says it each time. Only a fingerprint of it is kept, and that is their
 // name here. Who has the secret has the rating, and nobody else can use it.
 //
-// Who has won, nobody is asked. Both send what they have pressed while they battle, each of them only their own. At the end the battle is played
-// again here from both, and that decides. What the two say themselves has to be the same, or it does not count for anybody. Whoever leaves, or is not
-// heard of for SILENT, has lost. When the server stops in the middle, or anything else stays unclear, no rating changes.
+// Who has won, nobody is asked. The battle is played again here from what both have pressed, and that alone decides. What a page says about the end is
+// only a reason to look. So that nobody can tell the other player one thing and this server another:
+//   - a page signs every packet for the other one, with a key made for this battle, and plays with nothing that is not signed (press.mjs)
+//   - what somebody has pressed is taken from either of the two, from the other one with that signature. Keeping something to oneself helps nobody
+//   - once something is known here, it stays. Whoever has pressed two different things in the same tick has lost ('lied')
+//   - before anybody is told that they have lost, they have had the time to look at what is here, and to object with a signature
+// Whoever leaves, is not heard of for SILENT, or keeps the other one waiting for too long, has lost. If the battle was already decided by then, that
+// counts instead. What cannot be played again does not count. When the server stops in the middle, no rating changes.
 import { createHash, randomInt } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { keyOf, packRun, readRun, signed } from './press.mjs';
 /** THE ONE SETTING: days in a season. from: when the first one began, in the time of this computer. All later ones follow without a gap */
 export const SEASON = { days: 7, from: '2026-12-28T00:00:00' };
 export const LEAGUES = ['even', 'full'],
@@ -24,13 +31,19 @@ export const LEAGUES = ['even', 'full'],
 const SWING = 32, // at most so much changes hands in one battle
   ASK = 15000, // to say yes to somebody who was found
   SILENT = 20000, // so long somebody may be gone in a battle
-  STUCK = 30000, // both are there, and still nothing moves
+  PACE = 24 / 1000, // ticks a millisecond, of 60 / 1000. Whoever could go on and is slower than that keeps the other one waiting
+  BEHIND = 720, // so many ticks of that, half a minute of standing still, and they have left
+  AHEAD = 8, // so far a page goes on without knowing what the other one presses (BattleSession in game/js/rip/net/session.js: three more)
   NEVER = 60000, // the two have not found a way to each other
-  WORD = 8000, // the other one's word about the end is waited for so long
+  ANSWER = 2000, // after so long somebody has had the chance to ask for what the other one has pressed
+  OBJECT = 12000, // whoever has lost and is not there any more
+  TRIES = 5, // to play a battle again
+  SAY = 4, // so often the one who has lost has asked us since we know, and has not objected
   POLL = 5000,
   GONE = 9000, // somebody who looks for a battle and does not ask any more
   KEPT = 600000, // a battle that is over can still be asked about
   ROWS = 20, // places everybody can see
+  PIECE = 200, // ticks we put into one piece
   SHOWN = 40, // battles of somebody that their profile shows, in each league. matches.log has all of them
   WEEKS = 104, // seasons in it
   TICKS = 60 * 60 * 20;
@@ -66,7 +79,7 @@ const seatOf = (o) => {
   return { person: String(o.person || 'p01').slice(0, 600), name: words(o.name, 16) || 'Somebody', ripper: o.ripper, cord: String(o.cord || 'string').slice(0, 24) }; // prettier-ignore
 };
 export function ladder(o) {
-  const L = { days: SEASON.days, from: SEASON.from, now: Date.now, log: console.log, ask: ASK, silent: SILENT, verify: async () => null, ...o },
+  const L = { days: SEASON.days, from: SEASON.from, now: Date.now, log: console.log, ask: ASK, silent: SILENT, verify: async () => null, knows: async () => 'ok', ...o },
     now = () => L.now(),
     file = path.join(L.dir, 'state.json'),
     blank = () => Object.fromEntries(LEAGUES.map((l) => [l, {}]));
@@ -247,8 +260,11 @@ export function ladder(o) {
       return;
     }
     const t = now();
-    Object.assign(m, { state: 'on', n: 1 + (count % 65000), seed: randomInt(1, 2 ** 31 - 1), born: t, moved: t, wire: seats,
-      seats: m.t.map((q) => q.seat), side: m.t.map(() => ({ heard: t, have: 0, runs: [], end: null, size: 0 })) }); // prettier-ignore
+    Object.assign(m, { state: 'on', n: 1 + (count % 65000), seed: randomInt(1, 2 ** 31 - 1), born: t, wire: seats,
+      seats: m.t.map((q) => q.seat), keys: m.t.map((q) => q.key), seen: null, last: t,
+      // log: what they have pressed, a number for each tick. got: so much of the other one's log they have looked at. lag: ticks they are behind.
+      // given: so much of the other one's log they can have. known: [when, how much of it there was]
+      side: m.t.map(() => ({ heard: t, log: [], got: 0, end: 0, no: 0, lag: 0, asked: 0, given: 0, known: [], wrong: 0 })) }); // prettier-ignore
     battles.set(m.id, m);
     for (const q of m.t) wake(q);
   }
@@ -265,7 +281,7 @@ export function ladder(o) {
     const foe = m.t[1 - i],
       both = { ...base, foe: short(foe.id, league, foe.seat), you: short(t.id, league, t.seat) };
     if (m.state === 'ask') return { ...both, state: 'found', left: Math.max(0, m.until - now()), yes: m.yes[i], theirs: m.yes[1 - i] };
-    return { ...both, state: 'play', m: m.id, i, n: m.n, seed: m.seed, seats: m.seats, wire: m.wire[i] };
+    return { ...both, state: 'play', m: m.id, i, n: m.n, seed: m.seed, seats: m.seats, keys: m.t.map((q) => q.pub), wire: m.wire[i] };
   }
   // ---------- the battle ----------
   const over = (m, how, why = '') => {
@@ -273,7 +289,7 @@ export function ladder(o) {
     m.done = now();
     m.over = { how, why, winner: -1 };
     // what was pressed is of no use any more
-    for (const s of m.side) s.runs = [];
+    for (const s of m.side) s.log = [];
     for (const t of m.t) if (seekers.get(t.id) === t) seekers.delete(t.id);
     return m.over;
   };
@@ -287,12 +303,11 @@ export function ladder(o) {
     }
   };
   function none(m, why) {
-    const said = m.side.map((s) => s.end);
     over(m, 'none', why);
-    note(m, { how: 'none', why, said });
+    note(m, { how: 'none', why });
   }
   /** somebody has won, and both ratings change, on the disk first. If that does not work, nothing has changed */
-  function settle(m, w, how, seen) {
+  function settle(m, w, how) {
     try {
       roll();
     } catch (e) {
@@ -320,51 +335,83 @@ export function ladder(o) {
       return none(m, 'disk');
     }
     Object.assign(over(m, how), { winner: w, was, now: m.ids.map((id) => P[id].r), from, to: m.ids.map((id) => placeOf(m.league, id)), season: S.season.n }); // prettier-ignore
-    note(m, { how, winner: a, was, now: m.over.now, checked: !!seen });
+    note(m, { how, winner: a, was, now: m.over.now, checked: how === 'won' });
   }
-  /** one of them, or both, have come to the end */
-  async function check(m) {
-    const said = m.side.map((s) => s.end),
-      first = said[0] || said[1],
-      whole = m.side.every((s) => s.have >= first.tick);
+  /** what seat i has pressed, from whoever it comes. false: it is something else than what is here already */
+  function take(m, i, { from, at }) {
+    const s = m.side[i],
+      was = s.log.length;
+    if (from > was) return true; // something before it is missing: it comes again
+    for (const [k, v] of at.entries()) {
+      const t = from + k;
+      if (t < s.log.length) {
+        if (s.log[t] !== v) return false;
+      } else if (t < TICKS) s.log.push(v);
+    }
+    s.lag = Math.max(0, s.lag - (s.log.length - was));
+    return true;
+  }
+  /** play it again. If it has come to its end, that decides, whatever the reason was to look. Else: what then */
+  async function decide(m, then) {
+    if (m.side.some((s) => !s.log.length)) return then();
     m.state = 'check';
+    const job = { print: m.print, league: m.league, seats: m.seats, seed: m.seed, runs: m.side.map(({ log }) => {
+      const l = [];
+      for (let t = 0; t < log.length; t += PIECE) l.push(packRun(log, t, Math.min(log.length, t + PIECE) - 1));
+      return l;
+    }) }; // prettier-ignore
     let seen = null;
-    if (whole)
-      seen = await L.verify({ print: m.print, league: m.league, seats: m.seats, seed: m.seed, runs: m.side.map((s) => s.runs.map((r) => r.run)) }).catch((e) => (L.log('ranked: could not play it again:', e.message), null)); // prettier-ignore
+    // a computer that is busy for a while must not take a victory from anybody
+    for (let n = 0; n < TRIES && !seen; n++)
+      try {
+        if (n) await new Promise((ok) => setTimeout(ok, 1000 * n));
+        seen = await L.verify(job);
+        break;
+      } catch (e) {
+        L.log('ranked: could not play it again:', e.message);
+      }
     if (m.state !== 'check') return;
-    const like = (q) => !q || !seen || (q.winner === seen.winner && q.hash === seen.hash && q.tick === seen.tick);
-    if (seen?.broken) return none(m, 'differs');
-    if (said[0] && said[1] && (said[0].winner !== said[1].winner || said[0].hash !== said[1].hash)) return none(m, 'differs');
-    if (!said.every(like)) return none(m, 'differs');
-    if (seen) return settle(m, seen.winner, 'won', true);
-    if (said[0] && said[1]) return settle(m, first.winner, 'won', false);
-    // only one has said anything, and it cannot be played again. Who says that they have lost is believed. Else the other one is given their time
-    const who = said[0] ? 0 : 1;
-    if (first.winner !== who) return settle(m, first.winner, 'won', false);
     m.state = 'on';
-    m.alone = true;
+    m.last = now();
+    if (!seen || (seen.broken && seen.broken !== 'no end')) return none(m, 'unchecked');
+    if (seen.broken) return then();
+    m.seen = seen;
+    m.known = now();
+    judge(m);
   }
   function judge(m) {
     if (m.state !== 'on') return;
     const t = now(),
-      quiet = m.side.map((s) => t - s.heard),
-      gone = quiet.map((q) => q > L.silent),
-      ends = m.side.filter((s) => s.end);
-    if (ends.length === 2) return void check(m);
-    if (ends.length === 1 && !m.alone) {
-      const [s] = ends,
-        late = t - s.endAt > WORD;
-      if (late || gone.some(Boolean)) return void check(m);
+      dt = Math.min(2000, t - m.last), // this computer may have slept
+      [a, b] = m.side,
+      gone = m.side.map((s) => t - s.heard > L.silent);
+    m.last = t;
+    if (m.seen) {
+      // the one who has lost may still say: that is not what I was sent
+      const w = m.seen.winner,
+        s = m.side[1 - w];
+      if (s.got >= m.seen.tick || s.asked >= SAY || s.nod || t - Math.max(m.known, s.heard) > OBJECT) settle(m, w, 'won');
       return;
     }
-    if (gone[0] && gone[1]) return none(m, 'gone');
-    if (gone[0] || gone[1]) return settle(m, gone[0] ? 1 : 0, 'left');
-    if (m.alone) return t - ends[0].endAt > NEVER ? none(m, 'differs') : undefined;
-    const [a, b] = m.side.map((s) => s.have);
-    if (!Math.min(a, b)) return t - m.born > NEVER ? none(m, 'far') : undefined;
-    if (Math.min(a, b) !== m.least) return void ((m.least = Math.min(a, b)), (m.moved = t));
-    // each of them gets what the other one has pressed from here too (moves). So whoever is behind now is the one who does not go on
-    if (t - m.moved > STUCK) return Math.abs(a - b) > 3 ? settle(m, a < b ? 1 : 0, 'left') : none(m, 'stuck');
+    const least = Math.min(a.log.length, b.log.length),
+      told = m.side.filter((s) => s.end && least >= s.end);
+    if (told.length)
+      return void decide(m, () => {
+        // it goes on, then. Their page is wrong, or it lies
+        for (const s of told) (s.no = s.end), (s.end = 0);
+        L.log('ranked:', m.id, 'has not come to an end where a page says so');
+      });
+    if (gone[0] && gone[1]) return void decide(m, () => none(m, 'gone'));
+    if (gone[0] || gone[1]) return void decide(m, () => settle(m, gone[0] ? 1 : 0, 'left'));
+    if (!least) return t - m.born > NEVER ? none(m, 'far') : undefined;
+    // each of them gets what the other one has pressed from here too, so whoever could go on and does not is the one who holds it up
+    for (const [i, s] of m.side.entries()) {
+      const n = m.side[1 - i].log.length;
+      if (n > (s.known.at(-1)?.[1] ?? 0)) s.known.push([t, n]);
+      while (s.known.length && t - s.known[0][0] > ANSWER) s.given = Math.max(s.given, s.known.shift()[1]);
+      if (s.log.length < s.given + AHEAD) s.lag += dt * PACE;
+    }
+    if (Math.max(a.lag, b.lag) > BEHIND) return void decide(m, () => (Math.abs(a.lag - b.lag) < 60 ? none(m, 'stuck') : settle(m, a.lag > b.lag ? 1 : 0, 'left')));
   }
   const does = {
     /** the standings, for everybody. key: who asks, to find them in it */
@@ -422,11 +469,18 @@ export function ladder(o) {
       if (!t || t.n !== b.n) {
         if (b.v) return { state: 'out', why: 'late' }; // we have forgotten them: they were gone for too long, or the server is a new one
         if (typeof b.print !== 'string' || !/^[\w.-]{5,64}$/.test(b.print)) throw err(400, 'Which game?');
-        const seat = seatOf(b.seat);
+        const seat = seatOf(b.seat),
+          key = keyOf(b.pub);
+        if (!key) return { state: 'out', why: 'version' }; // a page from before anything was signed
+        // whoever comes with something no page can battle with would make the other one's page give up, and win
+        const may = await L.knows(b.print, seat);
+        if (may !== 'ok') return { state: 'out', why: may === 'server' ? 'server' : 'version' };
+        t = seekers.get(id);
+        if (t?.n === b.n || t?.m?.state === 'on') return { state: 'other' };
         if (t?.m?.state === 'ask') (t.m.no = t), (t.m.yes[t.i] = false), parted(t.m, 'no');
         if (t) drop(t);
         if (seekers.size > 500) throw err(503, 'Too many people.');
-        seekers.set(id, (t = { id, league, n: b.n, seat, print: b.print, t0: now(), seen: now(), polls: 0, wake: null, m: null, i: 0, v: 1, out: '' }));
+        seekers.set(id, (t = { id, league, n: b.n, seat, key, pub: b.pub, print: b.print, t0: now(), seen: now(), polls: 0, wake: null, m: null, i: 0, v: 1, out: '' }));
         match();
       }
       if (b.yes !== undefined && t.m?.state === 'ask') {
@@ -460,30 +514,43 @@ export function ladder(o) {
       if (t.m?.state !== 'on') drop(t);
       return {};
     },
-    /** during the battle, about once a second: what they have pressed since, and what they still need of the other one */
+    /** during the battle, about once a second. runs: what they have pressed. proof: packets of the other one, signed, where we do not have all of it
+     *  or something else. nod: the last packet of the other one. If it has the same end in it as we have, they have nothing to object. got: so much of our copy they have looked at. end: the tick in which it ended for them */
     moves(b) {
       const id = self(b),
         m = battles.get(b.m),
         i = m ? m.ids.indexOf(id) : -1;
       if (i < 0) throw err(404, 'There is no such battle.');
       const s = m.side[i],
-        q = m.side[1 - i];
+        q = m.side[1 - i],
+        t = now();
+      s.heard = t;
       if (m.state === 'on') {
-        s.heard = now();
-        for (const r of Array.isArray(b.runs) ? b.runs.slice(0, 12) : []) {
-          if (!obj(r) || r.from !== s.have) continue; // had it already, or something before it is missing: they send it again
-          if (!int(r.to, r.from, r.from + 255) || r.to > TICKS || typeof r.run !== 'string' || !/^[A-Za-z0-9+/]{4,1200}=*$/.test(r.run)) throw err(400, 'What was that?'); // prettier-ignore
-          s.runs.push({ from: r.from, to: r.to, run: r.run });
-          s.have = r.to + 1;
+        const runs = (Array.isArray(b.runs) ? b.runs.slice(0, 12) : []).map(readRun);
+        if (runs.some((r) => !r)) throw err(400, 'What was that?');
+        const had = q.log.length,
+          // a page only sends what it has checked itself. Whoever sends anything else some more times is not listened to any longer
+          all = s.wrong < 40 && Array.isArray(b.proof) ? b.proof.slice(0, 90).map((p) => signed(p, m.keys[1 - i], m.n)) : [],
+          proof = all.filter(Boolean);
+        s.wrong += all.length - proof.length;
+        // first what the other one has signed: who has lied is not who comes first
+        if (!proof.every((r) => take(m, 1 - i, r))) settle(m, i, 'lied');
+        else if (!runs.every((r) => take(m, i, r))) settle(m, 1 - i, 'lied');
+        if (m.state === 'on') {
+          if (q.log.length > had) q.heard = t; // they are there, only not for us
+          if (m.seen) s.asked++;
+          if (int(b.got, s.got + 1, q.log.length)) (s.got = b.got), (s.asked = 0);
+          const nod = m.seen && !q.nod && b.nod && signed(b.nod, m.keys[1 - i], m.n);
+          if (nod && nod.tick === m.seen.tick && nod.hash === m.seen.hash) q.nod = true;
+          if (int(b.end, 1, TICKS) && b.end !== s.no && !m.seen) s.end = b.end;
+          if (b.quit === true && !m.seen) decide(m, () => settle(m, 1 - i, 'left'));
+          else judge(m);
         }
-        const e = b.end;
-        if (!s.end && obj(e) && int(e.winner, 0, 1) && int(e.tick, 1, TICKS) && int(e.hash, 0, 2 ** 32 - 1) && s.have >= e.tick)
-          (s.end = { winner: e.winner, tick: e.tick, hash: e.hash }), (s.endAt = now());
-        if (b.quit === true && !s.end) settle(m, 1 - i, 'left');
-        else judge(m);
       }
-      const need = int(b.got, 0, TICKS) ? q.runs.filter((r) => r.to >= b.got).slice(0, 8) : [];
-      return { have: s.have, runs: need, quiet: now() - q.heard, silent: L.silent, over: m.over || null };
+      s.given = Math.max(s.given, int(b.got, 0, TICKS) ? Math.min(q.log.length, b.got + 8 * PIECE) : 0);
+      const need = [];
+      for (let f = int(b.got, 0, TICKS) ? b.got : 0; f < q.log.length && need.length < 8; f += PIECE) need.push(packRun(q.log, f, Math.min(q.log.length, f + PIECE) - 1));
+      return { have: s.log.length, theirs: q.log.length, runs: need, quiet: t - q.heard, silent: L.silent, over: m.over || null };
     },
   };
   // ---------- now and then ----------

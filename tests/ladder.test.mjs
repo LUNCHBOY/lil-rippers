@@ -6,10 +6,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { ladder, prizesFor, LEAGUES, PRIZES, FIGHTS, START, swing, reach } from '../ladder.mjs';
 import { replayer } from '../replay.mjs';
+import * as press from '../press.mjs';
 import { Battle } from '../game/js/rip/sim/battle.js';
 import { Bot } from '../game/js/rip/cup/bot.js';
 import { checkSeat, specOf } from '../game/js/rip/parts/catalogue.js';
-import { packRun, hashOf } from '../game/js/rip/net/wire.js';
+import { packRun, readRun, hashOf, toText } from '../game/js/rip/net/wire.js';
+import { BattleSession } from '../game/js/rip/net/session.js';
 import { print } from '../game/js/rip/net/print.js';
 import * as W_ from '../game/js/rip/words.js';
 import { SAMPLES, ARENAS, TO_WIN } from '../game/js/rip/words.js';
@@ -21,18 +23,20 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rip-ladder-')),
 let T = +new Date('2026-12-29T12:00:00'),
   checked = 0;
 const make = (o = {}) => {
-  const L = ladder({ dir, now: () => T, log: (...a) => said.push(a.join(' ')), pair: () => [{ code: 'BBBBB', id: 'host', key: 'a' }, { code: 'BBBBB', id: 'g1', key: 'b' }], verify: async (j) => (checked++, R.verify(j)), ...o }); // prettier-ignore
+  const L = ladder({ dir, now: () => T, log: (...a) => said.push(a.join(' ')), pair: () => [{ code: 'BBBBB', id: 'host', key: 'a' }, { code: 'BBBBB', id: 'g1', key: 'b' }], verify: async (j) => (checked++, R.verify(j)), knows: R.knows, ...o }); // prettier-ignore
   L.stop(); // the test looks after the time itself
   return L;
 };
 let L = make();
-const who = (n, ripper = SAMPLES[0]) => ({ key: String(n).repeat(32).slice(0, 32), seat: { person: 'p0' + n, name: 'Player ' + n, cord: 'string', ripper } }),
+const pairs = await Promise.all(Array.from({ length: 9 }, () => crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']))),
+  pubs = await Promise.all(pairs.map(async (p) => toText(new Uint8Array(await crypto.subtle.exportKey('raw', p.publicKey)))));
+const who = (n, ripper = SAMPLES[0]) => ({ pub: pubs[n], key: String(n).repeat(32).slice(0, 32), seat: { person: 'p0' + n, name: 'Player ' + n, cord: 'string', ripper } }),
   // the second one is much stronger, if anybody asks
   A = who(1),
   B = who(2, { ...SAMPLES[1], bond: 9000, steps: { crown: 5, weight: 5, tip: 5 } }),
   gone = () => {};
 let n = 1;
-const look = async (p, league, more = {}) => ((p.n = ++n), (p.league = league), (p.v = (await L.does.seek({ key: p.key, league, n: p.n, seat: p.seat, print: P, ...more }, null, gone)).v)), // prettier-ignore
+const look = async (p, league, more = {}) => ((p.n = ++n), (p.league = league), (p.v = (await L.does.seek({ key: p.key, league, n: p.n, seat: p.seat, pub: p.pub, print: P, ...more }, null, gone)).v)), // prettier-ignore
   see = async (p, more = {}) => {
     const a = await L.does.seek({ key: p.key, league: p.league, n: p.n, v: -1, ...more }, null, gone);
     return a;
@@ -63,8 +67,8 @@ const send = async (p, m, log, end) => {
     let a;
     for (let from = 0; from < log.length; ) {
       const runs = [];
-      for (; runs.length < 8 && from < log.length; from += 200) runs.push({ from, to: Math.min(log.length, from + 200) - 1, run: packRun((t) => log[t], from, Math.min(log.length, from + 200) - 1) }); // prettier-ignore
-      a = await L.does.moves({ key: p.key, m: m.m, runs, got: 0, ...(from >= log.length && end && { end }) });
+      for (; runs.length < 8 && from < log.length; from += 200) runs.push(packRun((t) => log[t], from, Math.min(log.length, from + 200) - 1));
+      a = await L.does.moves({ key: p.key, m: m.m, runs, got: 0, ...(from >= log.length && end && { end: end.tick }) });
     }
     return a;
   },
@@ -72,6 +76,7 @@ const send = async (p, m, log, end) => {
     for (let i = 0; i < 200; i++) {
       const { over: o } = await L.does.moves({ key: p.key, m: m.m, got: 0 });
       if (o) return o;
+      for (const q of [A, B]) await L.does.moves({ key: q.key, m: m.m, got: 0 }); // both are still there
       await new Promise((r) => setTimeout(r, 50));
     }
   },
@@ -108,33 +113,34 @@ try {
   o = await result(B, b);
   ok(o.how === 'won' && rate([A, B][f.winner], 'full').r === START + 16, 'full counts by itself: ' + JSON.stringify(o));
   ok(rate(W, 'even').r === START + 16, 'and even is as it was');
-  // somebody who fights in even with their real strength: it comes to another end here
+  // somebody who fights in even with their real strength: here it is another battle, and only this one counts
   [a, b] = await meet(A, B, 'even');
   f = fight(a, false);
-  end = { winner: f.winner, tick: f.tick, hash: f.hash };
-  await send(A, a, f.logs[0], end);
-  await send(B, b, f.logs[1], end);
-  o = await result(A, a);
-  ok(o.how === 'none', 'real strength does not count in even: ' + JSON.stringify(o));
-  // ---------- liars, and who leaves
-  [a, b] = await meet(A, B, 'even');
-  f = fight(a, true);
-  end = { winner: f.winner, tick: f.tick, hash: f.hash };
-  await send(A, a, f.logs[0], f.winner ? { ...end, winner: 0 } : end);
-  await send(B, b, f.logs[1], f.winner ? end : { ...end, winner: 1 });
-  o = await result(A, a);
-  ok(o.how === 'none' && rate(W, 'even').r === START + 16, 'who says they have won and has not, gets nothing');
-  [a, b] = await meet(A, B, 'even');
-  const lone = fight(a, true),
-    liar = 1 - lone.winner;
-  await send([A, B][liar], [a, b][liar], lone.logs[liar], { winner: liar, tick: lone.tick, hash: lone.hash });
-  T += 25000;
-  await L.does.moves({ key: [A, B][lone.winner].key, m: a.m });
-  L.beat();
-  ok((await L.does.moves({ key: A.key, m: a.m })).over?.how !== 'won', 'a word alone wins nothing');
-  T += 25000;
-  L.beat();
-  L.beat();
+  await send(A, a, f.logs[0], f);
+  await send(B, b, f.logs[1], f);
+  const real = await R.verify({ print: P, league: 'even', seats: a.seats, seed: a.seed, runs: f.logs.map((l) => Array.from({ length: Math.ceil(l.length / 200) }, (_, i) => packRun((t) => l[t], i * 200, Math.min(l.length, i * 200 + 200) - 1))) }); // prettier-ignore
+  await new Promise((ok) => setTimeout(ok, 1500));
+  o = (await L.does.moves({ key: A.key, m: a.m, got: 0 })).over || (await L.does.moves({ key: A.key, m: a.m, quit: true }), await result(A, a));
+  ok(real.broken === 'no end' ? o.how === 'left' : o.winner === real.winner, 'real strength does not count in even: ' + JSON.stringify([real, o]));
+  // everything else that somebody may lie about: ladder-cheat.test.mjs. Here what the pages and the server write, bit by bit
+  const mixed = Array.from({ length: 256 }, (_, t) => ({ b: (t >> 4) & 63, x: t % 9 ? 5 : (t % 255) - 127, z: t < 200 ? 0 : 127 })),
+    text = packRun((t) => mixed[t - 900], 900, 1155),
+    mine_ = press.readRun(text);
+  ok(mine_.from === 900 && mine_.at.length === 256 && press.packRun(Array(900).fill(0).concat(mine_.at), 900, 1155) === text, 'press.mjs writes as wire.js does');
+  readRun(text, (t, i) => ok(mine_.at[t - 900] === (i.b | ((i.x + 128) << 8) | ((i.z + 128) << 16)), 'and reads'), 256);
+  ok([undefined, '', 'AAAA', '!!', text.slice(0, -8), text + 'AAAA', 7].every((q) => press.readRun(q) === null), 'and nothing else');
+  let sent = null;
+  const page = new BattleSession({ id: 4711, own: true, kinds: ['me', 'far'], make: () => new Battle({ seed: 1, arena: ARENAS[0], specs: a.seats.map(checkSeat).map((q) => specOf(q.ripper, { person: q.person, cord: q.cord })), rules: { toWin: TO_WIN } }), send: (q) => (sent = q) }); // prettier-ignore
+  page.begun = true;
+  page.told((t) => t < 60 && { b: 0, x: 0, z: 0 });
+  for (let i = 0; i < 50; i++) page.advance(1 / 60, [{ b: i % 7 ? 0 : 1, x: i, z: -i }, null]);
+  const sign = async (q, k) => toText(new Uint8Array([...q, ...new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k.privateKey, q))])),
+    good = await sign(sent, pairs[1]),
+    key1 = press.keyOf(pubs[1]),
+    read = press.signed(good, key1, 4711);
+  ok(read?.from === 0 && read.at.length === page.cur && read.at.every((v, t) => v === (page.logs[0].at(t).b | ((page.logs[0].at(t).x + 128) << 8) | ((page.logs[0].at(t).z + 128) << 16))), 'a signed packet says what was pressed');
+  ok(read.tick === 30 && read.hash === page.checks.at(-1).hash, 'and what they made of it');
+  ok(!press.signed(good, press.keyOf(pubs[2]), 4711) && !press.signed(good, key1, 4712) && !press.signed(good.replace(/^.{40}/, (q) => [...q].reverse().join('')), key1, 4711), 'of somebody else, from another battle, or changed: worth nothing'); // prettier-ignore
   const before = rate(A, 'even').r;
   [a, b] = await meet(A, B, 'even');
   await L.does.moves({ key: A.key, m: a.m, quit: true });
@@ -168,7 +174,7 @@ try {
   ok((await see(A)).state === 'seek' && (await see(A)).others === 0, 'alone: goes on looking, and is told so');
   await look(B, 'full');
   ok((await see(A)).state === 'seek' && (await see(B)).state === 'seek', 'the leagues do not mix');
-  await look(B, 'even', { print: '7.other.page' });
+  await look(B, 'even', { print: P + '.older' });
   ok((await see(A)).state === 'seek' && (await see(A)).older, 'nor do versions, and that is said');
   T += 46000; // by now anybody will do
   await see(A);
@@ -198,6 +204,7 @@ try {
     quits = async (p, q, league) => {
       const [m] = await meet(p, q, league);
       await L.does.moves({ key: p.key, m: m.m, quit: true });
+      await result(p, m);
     };
   for (let i = 0; i < 3; i++) await quits(C, A, 'even');
   const mine = L.does.profile({ key: A.key });
@@ -232,6 +239,7 @@ try {
   [a, b] = await meet(A, B, 'even');
   T = r.season.end + 1000;
   await L.does.moves({ key: A.key, m: a.m, quit: true });
+  await result(A, a);
   r = L.does.ranked({ key: B.key });
   ok(r.season.n === 3 && r.leagues.even.you.r === START + 16 && r.last.n === 1, 'a battle over midnight counts for the new season');
   T += 3 * 7 * 864e5;
