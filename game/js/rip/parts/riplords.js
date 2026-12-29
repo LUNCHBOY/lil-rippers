@@ -151,7 +151,7 @@ export const BOSS_CORES = {
     line: 'Dressed like this on a weekday.',
     ...lord('leshan'),
     creature: 'golden pheasant',
-    stats: st(2, -2, 14, -14),
+    stats: st(4, -4, 8, -8),
     trait: say('longtail', 'Long tail', 'The rim hardly slows it.'),
     special: say('fan', 'Fan', 'Opens its tail. One has to look.'),
     signature: say('goldrain', 'Golden Rain', 'From above, feather by feather.'),
