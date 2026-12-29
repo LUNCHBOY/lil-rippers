@@ -88,9 +88,24 @@ export function judge(worn, m, kid = 1) {
     if (!m.open) add(s, 'suit', -1);
     if (m.open) add(s, 'ziphoodie openshirt suit denim rain bomber cardigan', 1.8), add(s, 'puffer varsity track', 0.8), add(s, 'turtleneck sweater sweatshirt hoodie polo tshirt', -1), add(s, 'shirt blouse dress tank', -2.5);
     else add(s, 'openshirt ziphoodie denim cardigan', -0.8);
+    // ---- what the garment itself says (garb.js)
+    const g = m.own;
+    if (g?.sure && g.open) add(s, OVER, 2), add(s, 'tshirt layered tiedye hoodie sweatshirt sweater turtleneck polo shirt blouse tank jersey dress romper', -2.5);
+    if (g?.sure && !g.open) {
+      if (!g.line) add(s, 'ziphoodie openshirt cardigan suit denim bomber', -2.5), add(s, 'varsity track rain trench', -1.5);
+      else add(s, 'track', 1.5), add(s, 'tshirt sweater sweatshirt hoodie turtleneck', -1.5);
+    }
+    // a hood or a high collar would hide this much neck
+    if (g?.deep > 8 && !g.open) add(s, 'hoodie turtleneck', -1.6), add(s, 'tshirt blouse', 0.8);
+    if (m.hood > 0.4) add(s, 'hoodie ziphoodie', 4), add(s, 'rain', 1.5);
     // ---- the pattern of it
     const c = pattern(worn.cloth, m.busy, m);
     out.cloth = best(c);
+    // it changes a lot, and in one direction only: stripes, whatever the picture looks like
+    if (g?.lost > 0.5 && g.mixed[0] > 0.2 && !g.open && m.busy > 0.2) {
+      if (g.stripes > 1.6) out.cloth = 'pins';
+      else if (g.stripes < 0.7) out.cloth = 'bands';
+    }
     if (out.cloth === 'plaid' || out.cloth === 'check') add(s, m.open ? 'openshirt' : 'shirt', 2.2), add(s, 'sweater tiedye polo rain leather', -1.5);
     if (out.cloth === 'flowers' || out.cloth === 'dots') add(s, 'shirt blouse dress', 0.8), add(s, 'tiedye', -3);
     if (out.cloth === 'pins') add(s, 'shirt', 1.5);
@@ -110,10 +125,13 @@ export function judge(worn, m, kid = 1) {
 export function pieceOf(word, m) {
   const long = m.fore >= 0 && m.fore < 0.3,
     bare = m.upper > 0.7,
-    short = m.upper > 0.13 || m.fore > 0.6;
+    short = m.upper > 0.13 || m.fore > 0.6,
+    shut = m.own?.sure && !m.own.open;
+  // a jacket that is closed: with its collar up, and its zip painted on
+  if (shut && ['bomber', 'track', 'rain', 'varsity'].includes(word)) return 'rollneck';
   return {
     tshirt: long ? 'sweat' : 'short', layered: 'tee', tiedye: 'dye', hoodie: m.open ? 'hoodie' : 'pullover', ziphoodie: 'hoodie', sweatshirt: 'sweat', sweater: 'jumper',
-    turtleneck: 'rollneck', cardigan: 'openknit', polo: long ? 'polo' : 'jersey', shirt: long ? 'buttoned' : 'oxford', openshirt: short ? 'bowl' : 'chore', blouse: 'airy',
+    turtleneck: 'rollneck', cardigan: 'openknit', polo: long ? 'polo' : 'jersey', shirt: long || !short ? 'buttoned' : 'oxford', openshirt: short ? 'bowl' : 'chore', blouse: 'airy',
     suit: 'chore', denim: 'denim', leather: 'leather', trench: 'chore', rain: 'shell', bomber: 'bomber', puffer: 'puffer', varsity: 'stadium', track: 'racer', tank: 'tank', jersey: 'jersey', dress: bare ? 'tank' : 'airy', romper: 'romper',
   }[word]; // prettier-ignore
 }
@@ -125,7 +143,7 @@ export function ours(j, m, kid = 1) {
     o.top = pieceOf(j.top, m);
     if (j.cloth !== 'plain') {
       // open over something: whichever of the two is the busy one
-      const under = m.calmEdge || (m.open && SHOWN.includes(o.top) && (m.busyMid > m.busySide * 1.3 || (j.top !== 'openshirt' && m.busyMid > 0.12)));
+      const under = m.own?.open ? m.own.mixed[1] > m.own.mixed[0] : m.calmEdge || (m.open && SHOWN.includes(o.top) && (m.busyMid > m.busySide * 1.3 || (j.top !== 'openshirt' && m.busyMid > 0.12)));
       if (m.calmEdge && !SHOWN.includes(o.top)) o.top = 'chore';
       if (under) o.under = j.cloth;
       else if (!['leather', 'denim', 'puffer', 'racer', 'bomber'].includes(o.top)) o.cloth = j.cloth;
