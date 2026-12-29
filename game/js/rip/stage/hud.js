@@ -135,10 +135,11 @@ class Side {
       off = b.phase < PHASE.FIGHT && !r.ripped,
       s = off ? 1 : Math.max(0, r.whole),
       Q = T.ripHud;
-    // a hit takes its piece at once. The piece stays white for a moment, then it runs out
-    if (s < this.now - 0.004) {
+    // a hit takes its piece at once. The piece stays white for a moment, then it runs out. A touch does not hold it up: one after the other, they
+    // would keep the white there for seconds, and it looks like health
+    if (this.now - s > 0.03) {
       this.wait = Q.wait;
-      if (this.now - s > 0.03) this.jolt(this.now - s);
+      this.jolt(this.now - s);
     }
     this.now = s;
     if (off || s >= this.was) this.was = s;

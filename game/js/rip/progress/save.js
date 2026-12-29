@@ -945,7 +945,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
         ['Perfect block', Math.min(P.guards, s.perfectGuards) * P.guard],
         ['Perfect rip', Math.min(5, s.perfectRips) * P.rip],
         ['Ring out', outs * P.finish],
-        ['Broken', broke * P.finish],
+        ['Knockout', broke * P.finish],
         ['Big hit', s.bestHit >= BIG ? P.big : 0],
         ['Full special', s.sigs ? P.move : 0],
         ['Comeback', back ? P.comeback : 0],
@@ -976,10 +976,14 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     const dream = wish(mine, { result: r, other, theirs: other && statsOf(other), outs, broke });
     if (dream) n += LOVE.dream;
     love(mine, n);
+    if (won && own.finals !== undefined) recordFinal(data.tour, own); // first: becoming champion is an achievement
     const got = award(r);
-    if (won && own.finals !== undefined) recordFinal(data.tour, own);
+    // its dream is told the moment it trusts you, and again when only that is missing to be family
+    const { dream: hope } = part('core', mine.core),
+      last = BOND[4].at - 1,
+      told = diary.dream.done ? null : from < BOND[2].at && mine.bond >= BOND[2].at ? { line: hope.line, last: false } : from < last && mine.bond === last ? { line: hope.line, last: true } : null; // prettier-ignore
     save.touch('battle');
-    return { coins, total: coins + sum(got) + (dream?.reward || 0), lines, bond: bondOf(mine, from), strength: { from: was, to: strengthOf(mine) }, ...got, dream }; // prettier-ignore
+    return { coins, total: coins + sum(got) + (dream?.reward || 0), lines, bond: bondOf(mine, from), strength: { from: was, to: strengthOf(mine) }, ...got, dream, told }; // prettier-ignore
   };
   /** When a cup is over for you. place: 0 out in round one, 1 out in the semi-final, 2 lost the final, 3 won. Rewards, and opens: ids of cups this opened */
   save.cup = (id, place, ripperId = data.active) => {

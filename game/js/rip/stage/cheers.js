@@ -797,8 +797,6 @@ const oh = (k, sag = 0) =>
   jelly = (k) =>
     // hanging: straight down from the shoulders, in front of the thighs and beside them, not between
     pose({ hips: { left: 5 * k, down: 9, tilt: 20, fwd: -7, lean: -5 * k }, chest: { bend: 26, lean: 7 * k }, head: { down: 16, tilt: 9 * k }, L: { shrug: -4, push: 6, fwd: 46 - 9 * k, out: 13, twist: -20, elbow: 20, ...open }, R: { shrug: -4, push: 6, fwd: 46 + 9 * k, out: 13, twist: -20, elbow: 20, ...open }, feet: { out: 13, turn: 8, knee: 8 } }), // prettier-ignore
-  sky = (k) =>
-    pose({ hips: { down: 9 + 4 * k, tilt: -9, fwd: 5 }, chest: { bend: -20 }, head: { down: -34, turn: 14 * k }, arms: { shrug: 9 + 8 * k, push: 0, fwd: 62 + 26 * k, out: 48, twist: -30, elbow: 78 - 34 * k, palm: -80, wrist: -20, ...open }, feet: { out: 14, knee: 20, heel: 24 } }), // prettier-ignore
   stamp = (k) =>
     pose({ hips: { down: 8, tilt: 10, lean: 6 * k }, chest: { bend: 12, turn: 8 * k }, head: { down: 12, turn: -10 * k }, arms: { shrug: 13, push: 2, fwd: -6, out: 19, elbow: 14, ...fist }, footL: { out: 13, up: k < 0 ? 20 : 0, fwd: k < 0 ? 9 : 0, knee: 10 }, footR: { out: 13, up: k > 0 ? 20 : 0, fwd: k > 0 ? 9 : 0, knee: 10 } }), // prettier-ignore
   plank = (k) =>
@@ -836,8 +834,8 @@ const LOSSES = [
   loss([[0, STAND, go], [0.16, oh(0), hit], [0.42, oh(-0.7, 0.15)], [0.76, oh(0.8, 0.45)], [1.12, oh(-0.6, 0.8)], [1.5, oh(0.2, 1)]], 1.55, [[0, 'wow'], [0.4, 'aw']], 'scratch'), // prettier-ignore
   // everything goes soft, arms and all, and swings
   loss([[0, STAND, go], [0.34, jelly(-1), hit], [0.72, jelly(1)], [1.1, jelly(-0.7)], [1.46, jelly(0.4)]], 1.6, [[0, 'aw']], 'thumb'), // prettier-ignore
-  // why! to the ceiling, nearly on their knees
-  loss([[0, STAND, go], [0.2, crouch()], [0.42, sky(0.6), hit], [0.6, sky(-0.6)], [0.78, sky(0.8)], [0.96, sky(-0.6)], [1.14, sky(0.6)]], 1.3, [[0, 'wow'], [0.4, 'aw']], 'shrug'), // prettier-ignore
+  // down it goes, and them with it, hands to the head. Never arms up: that is how one wins
+  loss([[0, STAND, go], [0.2, crouch()], [0.42, oh(0.5, 0.6), hit], [0.6, oh(-0.5, 0.7)], [0.78, oh(0.5, 0.8)], [0.96, crouch()], [1.14, oh(0, 1)]], 1.3, [[0, 'wow'], [0.4, 'aw']], 'shrug'), // prettier-ignore
   // a proper tantrum, six stamps long
   loss([[0, STAND, go], [0.13, stamp(1)], [0.26, stamp(-1)], [0.39, stamp(1)], [0.52, stamp(-1)], [0.65, stamp(1)], [0.78, stamp(-1)], [1.0, jelly(0)], [1.35, jelly(0.3)]], 1.4, [[0, 'aw']], 'scratch', { late: {} }), // prettier-ignore
   // stiff as a board, tips back, and just catches it

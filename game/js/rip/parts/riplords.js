@@ -231,7 +231,7 @@ export const BOSS_CORES = {
   },
   tiger: {
     name:'Tiger',ripper:'Sundown',line:'Very quiet until the second leap.',...lord('cincinnati'),creature:'tiger',stats:st(9,-6,4,-7),
-    trait:say('stalk','On the Hunt','Closes in faster when a rival wobbles.'),
+    trait:say('stalk','On the Hunt','Closes in faster when a rival is hurt.'),
     special:say('bound','Double Bound','Two leaps with a pause between.'),
     signature:say('prowl','Tall Grass','Vanishes, then springs out of cover.'),
     dream: { id: 'fast', line: 'One good leap: win in 20 seconds', need: 1 },
