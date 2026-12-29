@@ -2,6 +2,7 @@
 //   const stop = photos(app, [person], got, px)     got(person, canvas): a canvas of your own each time
 import { portrait } from '../../ui/figure.js';
 import { Person } from '../ui/people.js';
+import { sew } from '../folk/wears.js';
 const album = new Map(),
   SIZE = 300;
 const copy = (c) => {
@@ -21,7 +22,10 @@ export function photos(app, people, got, px = SIZE) {
     // the figure wants a colour of somebody, people of the cities have none
     const f = new Person(app, { colour: '#ff7a59', ...p }, 'cool');
     f.root.visible = true;
+    // hats, hair buns, scarves: what they wear out there they wear in the picture too
+    const sewn = sew(f.f.body, p.wears);
     const c = portrait(app.R, f.f, px);
+    for (const m of sewn) m.geometry.dispose();
     f.dispose();
     album.set(key(p), c);
     got(p, copy(c));
