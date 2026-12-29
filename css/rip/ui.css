@@ -412,3 +412,30 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 .pg :is(.tier,.gem).legendary{--tone:#ffab42}
 .pg .tier{display:inline-block;vertical-align:.1em;border-radius:.4em;font:400 .82rem/1.25 var(--show);padding:.15em .55em;margin:0 .45em .15em .15em;white-space:nowrap}
 .s-shop .pg .it .gem{position:absolute;top:.24em;left:.24em;width:.75em;height:.75em;transform:rotate(45deg);border-radius:.18em}
+/* ---- somebody new (maker/maker.js) ---- */
+.pg.who .go{display:flex;align-items:center;gap:1.5rem}.pg.who .go .new{--s:var(--slab-mint);color:var(--ink)}.pg.who .own{display:flex;align-items:center;gap:1.8rem;margin:-.4rem 1.6rem 0 0;pointer-events:auto}.pg.who .own:not(:has(>:not([hidden]))){display:none}.pg.who .own .txt{color:var(--cream)}
+.pg.maker .panel{width:min(46rem,58vw);padding-left:clamp(8rem,11.6vw,10.4rem);gap:.9rem;color:var(--ink)}
+.pg.maker p{margin:0;font-size:1.3rem;font-weight:700;max-width:26rem}.pg.maker p.small{font-size:1.05rem;opacity:.8}
+.pg.maker .mk-ask{justify-content:center;gap:1.3rem}.pg.maker .mk-ask .go{margin:.6rem 0 0 .4rem}
+.pg.maker .mk-say{min-height:1.4em;color:#a3203f}.pg.maker .busy .mk-say{color:inherit;animation:mk-wait 1.2s ease-in-out infinite alternate}@keyframes mk-wait{to{opacity:.45}}html.calm .pg.maker .busy .mk-say{animation:none}
+.pg.maker .mk-who{position:absolute;left:22vw;top:50%;transform:translate(-50%,-50%) rotate(-6deg);font:400 min(24rem,60vh)/1 var(--split);color:var(--cream)}.pg.maker .mk-who svg{display:none}
+.pg.maker .mk-photo{position:absolute;left:var(--gx);top:var(--gy);margin:0;padding:.45rem .45rem .5rem;background:var(--cream);transform:rotate(-3deg);box-shadow:.25rem .3rem 0 #1e1b4566;pointer-events:none}.pg.maker .mk-photo canvas{display:block;width:min(9.5rem,24vh);height:min(9.5rem,24vh)}
+.pg.maker .mk-tabs{display:flex;flex-wrap:wrap;gap:.25rem .5rem;margin-left:-.6rem}
+.pg.maker .mk-tabs button{--s:none;min-height:2.5rem;padding:.3rem .75rem .4rem;font-size:1.2rem;color:var(--ink)}.pg.maker .mk-tabs button:is(:hover,:focus-visible){--s:var(--slab-butter)}.pg.maker .mk-tabs button[aria-selected=true]{--s:var(--slab-ink);color:var(--cream);transform:rotate(-2deg)}
+.pg.maker .mk-body{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:.85rem;margin:0 -.8rem;padding:.6rem .8rem 1rem;scrollbar-width:thin;scrollbar-color:#1e1b4566 transparent}
+.pg.maker .mk-row[hidden]{display:none}.pg.maker .mk-row h3{margin:0 0 .35rem;font:400 1.15rem/1 var(--show)}
+.pg.maker .mk-dots{display:flex;flex-wrap:wrap;gap:.5rem}.pg.maker .mk-dots .dot{width:2.5rem;height:2.5rem;min-height:0;padding:0}
+.pg.maker .mk-dots .no{background:linear-gradient(135deg,var(--c) 46%,#c22a48 47% 53%,var(--c) 54%)!important}
+.pg.maker .mk-pegs{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.4rem}
+.pg.maker .peg{position:relative;height:5.6rem;min-height:0;padding:0;border-radius:1rem;background:#1e1b4514;overflow:hidden}.pg.maker .peg canvas{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
+.pg.maker :is([data-of=eyes],[data-of=brows]) .peg canvas{height:200%;bottom:-46%}.pg.maker :is([data-of=mouth],[data-of=nose],[data-of=rest],[data-of=beard],[data-of=stache],[data-of=freckles]) .peg canvas{height:175%;bottom:-16%}
+.pg.maker :is(.peg,.dot)::before,.pg.maker :is(.peg,.dot)::after{display:none}
+.pg.maker :is(.peg,.dot)[aria-checked=true]{box-shadow:0 0 0 .18rem var(--cream),0 0 0 .4rem var(--ink)}.pg.maker .peg[aria-checked=true]{background:var(--butter)}
+:is(.pad,.keys) .pg.maker :is(.peg,.dot):focus,.pg.maker :is(.peg,.dot):focus-visible{box-shadow:0 0 0 .18rem var(--cream),0 0 0 .45rem var(--hot)}
+.pg.maker .mk-bar{display:grid;grid-template-columns:7rem minmax(0,1fr) 7rem;gap:.8rem;align-items:center;font-size:1rem;font-weight:700}.pg.maker .mk-bar span:first-child{text-align:right}
+.pg.make.maker input[type=range]{accent-color:var(--hot);min-height:2.4rem!important;width:100%;margin:0}
+.pg.maker .chips{gap:.5rem 1.5rem;padding-left:.4rem}.pg.maker :is(.chips,.mk-sigs) button[aria-checked=true]{--s:var(--slab-ink);color:var(--cream)}
+.pg.maker .go{margin-top:.2rem;flex-wrap:nowrap;gap:1.6rem}.pg.maker .go button{white-space:nowrap}
+.pg.maker .mk-sigs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem 2rem;padding-left:.4rem}.pg.maker .mk-sigs button{font-size:1.2rem;min-height:2.7rem;padding:.4rem .8rem .5rem;text-align:left}
+.pg.maker .mk-line{min-height:2.6em}.pg.maker .mk-line b{font:400 1.5rem/1.1 var(--show);display:block}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.maker .panel{gap:.5rem;width:60vw;padding-left:9.4rem}.pg.maker .mk-sigs{grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem 1.5rem}.pg.maker .mk-line{min-height:0}.pg.maker .mk-line b{display:inline;margin-right:.6rem}.pg.maker .mk-tabs button{font-size:1.1rem;min-height:2.3rem;padding:.2rem .6rem .3rem}.pg.maker .mk-sigs button{min-height:2.4rem;font-size:1.1rem}.pg.maker .go{gap:1.2rem}.pg.maker .go .big{min-height:3.4rem;font-size:1.7rem}}

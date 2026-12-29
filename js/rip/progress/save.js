@@ -27,6 +27,7 @@ import {
   strengthOf,
 } from '../parts/catalogue.js';
 import { TOP, TIERS, tierAt, isRow, levelOf, prize, toImprove } from '../parts/strength.js';
+import { isMade } from '../../cast/made.js';
 import { WAYS, through, wayOf } from './regions.js';
 import { ACHIEVEMENTS, BIG, comeback } from './achievements.js';
 import { DREAMS } from './dreams.js';
@@ -71,9 +72,12 @@ const COUNTS = ['battles', 'wins', 'losses', 'hits', 'perfectGuards', 'perfectRi
   copy = (v) => JSON.parse(JSON.stringify(v)),
   BAD = /^(__proto__|constructor|prototype)$/;
 
+/** so many people of your own */
+const MADE = 24;
 /** an empty save */
 export const fresh = () => ({
   who: '',
+  made: [], // everybody made in this game, the newest first: ids of cast/made.js, and the whole person is in it
   coins: 0,
   rippers: [],
   active: '',
@@ -196,6 +200,7 @@ export function tidy(raw) {
     d.owned.core = {};
     for (const r of d.rippers) d.owned.core[r.core] = (d.owned.core[r.core] || 0) + 1;
   } else if (typeof s.who === 'string' && s.who) d.who = checkPerson(s.who);
+  d.made = [...new Set((Array.isArray(s.made) ? s.made : []).filter(isMade).map(checkPerson))].slice(0, MADE);
   // achievements, cups and people of another version stay: they cost nothing and somebody earned them
   const word = (k) => /^[\w-]{1,32}$/.test(k),
     each = (o, f, ok = word) => {
@@ -625,6 +630,19 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     save.touch('first');
     return save.active();
   };
+  /** somebody new in the drawer of those made here, or the same one changed (was: their id until now). The id, or '' */
+  save.keepMade = (id, was = '') => {
+    if (!isMade(id)) return '';
+    id = checkPerson(id);
+    data.made = [id, ...data.made.filter((q) => q !== id && q !== was)].slice(0, MADE);
+    if (was && data.who === was) data.who = id;
+    save.touch('made');
+    return id;
+  };
+  save.dropMade = (id) => {
+    data.made = data.made.filter((q) => q !== id);
+    save.touch('made');
+  };
   /** everything from the beginning, settings stay. The old game is put aside first */
   save.reset = () => {
     save.flush();
@@ -909,7 +927,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
       S.online++;
       if (won) S.onlineWins++;
     }
-    if (won && typeof they.person === 'string' && they.person === checkPerson(they.person)) data.met[they.person] = (data.met[they.person] || 0) + 1; // prettier-ignore
+    if (won && typeof they.person === 'string' && !isMade(they.person) && they.person === checkPerson(they.person)) data.met[they.person] = (data.met[they.person] || 0) + 1; // prettier-ignore
     diary.polish = 1;
     note(data, r, mine);
     // coins. The first time one beats somebody of a region it pays more, the further on the more

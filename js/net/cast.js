@@ -5,6 +5,7 @@
 //   [{ id, stats: { arm, aim, hands, speed, jump, spin }, sig, look: { body: { height } }, ... }]
 import { setPlayer, SIGS } from '../sim/signature.js';
 import { clean, person } from '../cast/mine.js';
+import { entryOf } from '../cast/made.js';
 const STATS = ['arm', 'aim', 'hands', 'speed', 'jump', 'spin'];
 let list = [];
 export function use(l) {
@@ -39,9 +40,9 @@ function made(id) {
   return c;
 }
 /** an id nobody knows gives the first character, on every computer alike */
-export const find = (id) => (id === 'me' && own) || made(id) || list.find((c) => c.id === id) || list[0] || null;
+export const find = (id) => (id === 'me' && own) || made(id) || list.find((c) => c.id === id) || entryOf(id) || list[0] || null;
 /** an id that somebody sent: only what we know, or nothing */
-export const known = (id) => made(id)?.id ?? (typeof id === 'string' && list.some((c) => c.id === id) ? id : '');
+export const known = (id) => (made(id) || entryOf(id))?.id ?? (typeof id === 'string' && list.some((c) => c.id === id) ? id : '');
 /** metres, from the same number the body is drawn with. It decides where the ball leaves the hand */
 export const heightOf = (c) => c.look?.body?.height ?? 1.74;
 /** this person now plays this character: their stats and their move, and an empty meter */

@@ -17,7 +17,10 @@
 // where it can be tuned while playing. The lines here must stay true to it.
 // The rest of it: new.js (five new places), riplords.js, looks.js.
 import { FINISHES, IDS, PATTERNS, STATS, STICKERS, TOPPERS, TRAILS, blank, bondLevel } from '../words.js';
-import { CAST, SIGS } from '../../cast/index.js';
+import { CAST, SIGS, personOf } from '../../cast/index.js';
+import { entryOf } from '../../cast/made.js';
+import { NAME_MAX, cleanName } from '../../cast/names.js';
+export { NAME_MAX, cleanName };
 import { KIND } from '../sim/rules.js';
 import { coreTier, deed, found, met, say, st } from './kinds.js';
 import { FAIR, TABLE, origin, TIERS, tierAt, reckon } from './strength.js';
@@ -821,30 +824,6 @@ export const strengthOf = (r, how) => sumOf(r, how).strength;
 export const statsOf = (r, how) => sumOf(r, how).stats;
 
 // ---- anything from outside
-// Letters of every script, emoji too. Out: control characters, marks that turn the writing round, half characters, and letters that are
-// there but cannot be seen. The two joiners stay, some scripts and emoji need them
-const OUT = /[\p{Cc}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\u2800]|(?![\u200c\u200d])\p{Cf}/gu,
-  parts =
-    typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-export const NAME_MAX = 16;
-/** a name as it may be kept: trimmed, at most 16 characters as a reader counts them. '' when nothing is left. Not escaped for HTML */
-export function cleanName(v) {
-  if (typeof v !== 'string') return '';
-  const s = v
-      .slice(0, 400)
-      .toWellFormed()
-      .replace(/[\t\n\r]/g, ' ')
-      .normalize('NFC')
-      .replace(OUT, '')
-      .replace(/(\p{M}{3})\p{M}+/gu, '$1') // letters with towers of marks on them
-      .replace(/\s+/gu, ' ')
-      .trim(),
-    all = parts ? Array.from(parts.segment(s), (g) => g.segment) : Array.from(s);
-  let o = '';
-  for (const g of all.slice(0, NAME_MAX)) if (o.length + g.length <= 64) o += g;
-  o = o.trim();
-  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(o) ? o : '';
-}
 const whole = (v, max) => (typeof v === 'number' && v > 0 ? Math.min(max, Math.floor(v)) : 0),
   hex = (v, d) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d),
   one = (all, v, d) => (typeof v === 'string' && all.includes(v) ? v : d),
@@ -888,7 +867,7 @@ export function check(r) {
     return null; // a proxy or a getter that throws
   }
 }
-export const checkPerson = (id) => (typeof id === 'string' && CAST.some((p) => p.id === id) ? id : CAST[0].id);
+export const checkPerson = (id) => (typeof id === 'string' && CAST.some((p) => p.id === id) ? id : (entryOf(id) || CAST[0]).id);
 /** a whole seat { person, ripper, cord, name } from the network, or null */
 export function checkSeat(s) {
   try {
@@ -899,7 +878,7 @@ export function checkSeat(s) {
       person,
       ripper,
       cord: one(IDS.cord, own(s, 'cord'), 'string'),
-      name: cleanName(own(s, 'name')) || CAST.find((p) => p.id === person).name,
+      name: cleanName(own(s, 'name')) || personOf(person).name,
     };
   } catch {
     return null;
@@ -927,7 +906,7 @@ export const SHOUTS = Object.freeze(Object.keys(SIGS));
 export function specOf(ripper, { person, cord, fair = false, strength = 0 } = {}) {
   const r = check(ripper) || check(blank()),
     at = (slot, id) => Math.max(0, IDS[slot].indexOf(id)),
-    sig = SHOUTS.includes(person) ? person : (CAST.find((p) => p.id === (person?.id ?? person)) || CAST[0]).sig;
+    sig = SHOUTS.includes(person) ? person : personOf(person?.id ?? person).sig;
   return {
     ...statsOf(r, { fair, strength }),
     crown: at('crown', r.crown),
