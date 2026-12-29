@@ -351,6 +351,27 @@ const selfie = (k, d = 0) =>
     footL: { out: 14, knee: k > 0 ? 14 : 4, heel: k > 0 ? 26 : 0, turn: 14 },
     footR: { out: 14, knee: k > 0 ? 4 : 14, heel: k > 0 ? 0 : 26, turn: 14 },
   });
+/** a ball bounced low beside the knee. k 1: the hand down with it. s: which hand */
+const dribble = (k, s = 1) =>
+  pose({
+    hips: { left: 5 * s, down: 13 + 2 * k, tilt: 12, turn: -8 * s },
+    chest: { bend: 7, lean: 6 * s, turn: 8 * s },
+    head: { down: -10, turn: 6 * s },
+    [s > 0 ? 'R' : 'L']: { shrug: 2, push: 8, fwd: 34 - 12 * k, out: 26, twist: 6, elbow: 74 - 50 * k, palm: -70, wrist: -16 + 40 * k, ...open },
+    [s > 0 ? 'L' : 'R']: { shrug: 4, push: 10, fwd: 38, out: 34, twist: 22, elbow: 78, palm: -20, ...open },
+    footL: { out: 17, fwd: 7 * s, turn: 12, knee: 14 },
+    footR: { out: 17, fwd: -7 * s, turn: 12, knee: 14 },
+  });
+/** the jump shot. k 0: the ball over the forehead, 1: gone, and the hand stays up there with a bent wrist */
+const shot = (k) =>
+  pose({
+    hips: { up: 3 * k, down: k ? 0 : 9, tilt: -3 },
+    chest: { bend: -6 },
+    head: { down: -13 },
+    R: k ? { ...high, fwd: 150, out: 14, elbow: 5, wrist: 58, ...open } : { shrug: 9, push: 10, fwd: 108, out: 16, twist: 6, elbow: 104, palm: 0, wrist: -44, ...open },
+    L: k ? { shrug: 7, push: 8, fwd: 116, out: 32, twist: 4, elbow: 36, palm: 0, ...open } : { shrug: 9, push: 12, fwd: 100, out: 26, twist: 16, elbow: 100, palm: 0, ...open },
+    feet: { out: 11, knee: k ? 4 : 12 },
+  }); // prettier-ignore
 /** that way: one arm straight out in front, the other fist at the hip */
 const ahead = (d = 0) =>
   pose({
@@ -789,6 +810,16 @@ export const CHEERS = {
     spins: [[2.2, 2.74, 1]], // prettier-ignore
     face: [[0, 'glad'], [0.9, 'joy']], // prettier-ignore
   }),
+  // Jason: two bounces on the right, two on the left, up for the jump shot. The hand stays up until it is in
+  jason: cheer({
+    keys: [
+      [0, STAND, go], [0.2, dribble(0)], [0.36, dribble(1), hit], [0.52, dribble(0)], [0.68, dribble(1), hit], [0.86, dribble(0, -1)], [1.02, dribble(1, -1), hit], [1.18, dribble(0, -1)], // prettier-ignore
+      [1.38, shot(0)], [1.6, shot(1), hit], [1.86, shot(1)], [2.24, shot(1)], [2.46, crouch()], [2.68, jumpUp(), hit], [2.96, land()], [3.18, peak(1), hit], [3.58, peak(1, 1)], [3.84, dribble(0)],
+    ], // prettier-ignore
+    from: 0.2,
+    hops: [[1.42, 1.84, 26], [2.5, 2.92, 22]], // prettier-ignore
+    face: [[0, 'glad'], [1.6, 'joy']], // prettier-ignore
+  }),
 };
 // ---- and those who lost
 const oh = (k, sag = 0) =>
@@ -842,7 +873,7 @@ const LOSSES = [
   loss([[0, STAND, go], [0.12, plank(0), rest], [0.45, plank(0.3)], [0.9, plank(2.1)], [1.08, land({ ...wide, fwd: 50 }), hit]], 1.25, [[0, 'wow']], 'thumb'), // prettier-ignore
 ];
 /** nobody stamps who is not up to it. The children only shake their heads and laugh again. The baby sits down: people.js */
-const TAKES = { p02: 2, p03: 1, p04: 4, p05: 3, p08: 4, p09: 2, p11: 1, p12: 4, p13: 2, p15: 2, p16: 1, p18: 4, luke: 1, p19: 2, p20: 1, p22: 1, p23: 4, p24: 2, p25: 1, shen: 1, alex: 2 }; // prettier-ignore
+const TAKES = { p02: 2, p03: 1, p04: 4, p05: 3, p08: 4, p09: 2, p11: 1, p12: 4, p13: 2, p15: 2, p16: 1, p18: 4, luke: 1, p19: 2, p20: 1, p22: 1, p23: 4, p24: 2, p25: 1, shen: 1, alex: 2, jason: 4 }; // prettier-ignore
 export const lossOf = (id) => LOSSES[TAKES[id] ?? 0];
 /** round the bowl: up they go. Each a little different */
 export const FRIENDS = [

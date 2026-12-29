@@ -1,6 +1,6 @@
 // The catalogue is whole and fair, and nothing from outside gets past check()
 import assert from 'node:assert/strict';
-import { IDS, LOOK_IDS, RARITY, RIPLORDS, SAMPLES, STATS, blank } from '../game/js/rip/words.js';
+import { IDS, LOOK_IDS, PRIZES, RARITY, RIPLORDS, SAMPLES, STATS, blank } from '../game/js/rip/words.js';
 import * as C from '../game/js/rip/parts/catalogue.js';
 import { ACHIEVEMENTS, wayTo } from '../game/js/rip/progress/achievements.js';
 import { DREAMS } from '../game/js/rip/progress/dreams.js';
@@ -139,7 +139,7 @@ for (const [place, q] of Object.entries(RIPLORDS)) {
 const looks = Object.values(LOOKS).flat();
 assert.deepEqual(
   Object.values(LOOKS).map((l) => l.length),
-  [31, 53, 11, 14, 31],
+  [31, 55, 11, 16, 33],
 );
 for (const slot in LOOKS) {
   assert.deepEqual(
@@ -151,10 +151,11 @@ for (const slot in LOOKS) {
 for (const p of looks) {
   assert.equal(part(p.slot, p.id), p);
   assert.ok(p.name.length <= 16 && p.line.length > 3 && p.line.length <= 50 && RARITY.includes(p.rarity), p.id);
-  // free, sold, or a crest
+  // free, sold, or given: a crest, or from a ranked season
   assert.equal(p.price === 0, !!(p.free || p.given), p.id);
   if (p.price) assert.ok(p.price >= 80 && p.price <= 900, p.id);
-  assert.equal(!!p.given, p.id.startsWith('crest_'), p.id);
+  assert.equal(!!p.given, p.id.startsWith('crest_') || p.lock === 'ranked', p.id);
+  if (p.lock === 'ranked') assert.ok(PRIZES[p.league].some(([most, slot, id]) => most === p.most && slot === p.slot && id === p.id) && wayTo(p, null).line.includes('Power'), p.id); // prettier-ignore
   assert.ok(!p.lock || p.given || ACHIEVEMENTS.some((a) => a.id === p.lock && a.opens.includes(p)), p.id);
 }
 // every secret opens something that is there, for sale, and opened by nothing else

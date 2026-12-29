@@ -30,7 +30,7 @@ const CUP = { alley: 0, harbour: 1, summit: 2 },
 const bond = (cup, skill) => (cup || skill >= 0.12 ? BOND[cup] : 0);
 // how good they are when it is only for fun, easiest first. The first three teach by how they are: one leans in too long, one blocks too early, one
 // dashes all the time. It is theirs alone: whoever is strong in the alley is so every day
-const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p16: 0.22, p11: 0.24, p17: 0.29, p18: 0.35, luke: 0.27, p19: 0.21, p20: 0.31, p21: 0.19, p22: 0.25, p23: 0.33, p24: 0.23, p25: 0.345, p26: 0.28, lucien: 0.215, yiming: 0.265, alex: 0.305, shen: 0.355, p12: 0.26, p01: 0.3, p13: 0.32, p15: 0.34, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
+const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p16: 0.22, p11: 0.24, p17: 0.29, p18: 0.35, luke: 0.27, p19: 0.21, p20: 0.31, p21: 0.19, p22: 0.25, p23: 0.33, p24: 0.23, p25: 0.345, p26: 0.28, lucien: 0.215, yiming: 0.265, alex: 0.305, shen: 0.355, jason: 0.285, p12: 0.26, p01: 0.3, p13: 0.32, p15: 0.34, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
 const R = (id, core, name, style, skill, [a, b, c, pattern, sticker], gear, cord, hi, won, lost) => {
   const at = gear.map((g, i) => {
     const [crown, weight, tip] = g.split(' ');
@@ -139,6 +139,9 @@ export const RIVALS = [
   R('alex', 'moth', 'Feather Boa', 'dancer', [0.08, 0.35, 0.69], ['#2f2b35', '#3a9c8c', '#fff1d6', 'waves', 'eye'],
     ['wing washer spring', 'wing feather flat', 'wing halo flat'], 'string string zip',
     ['Round the edge I go. Smile!', 'Catch me on the rim!'], ['Okay, photo time!'], ['Oh my gosh, so good!', 'Wait, how did you do that?']),
+  R('jason', 'crab', 'Buzzer Beater', 'pusher', [0.09, 0.35, 0.69], ['#ee6a1f', '#2350a8', '#fff1d6', 'halves', 'one'],
+    ['petal washer rubber', 'ring brick rubber', 'hammer brick wheel'], 'string chain chain',
+    ['I lean in and box you out.', 'My paint. I lean in!'], ['Nothing but net!'], ['Nice shot!', 'Okay, run it back?']),
 ];
 export const rivalOf = (id) => RIVALS.find((r) => r.id === id) || null;
 export function rival(id, cup = 'alley') {

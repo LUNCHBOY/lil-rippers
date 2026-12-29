@@ -216,7 +216,7 @@ for (const [core, live] of Object.entries(dreams)) {
   assert.ok(s.cup(c.id, 3).unlocked.some((p) => p.id === 'octopus'));
   assert.equal(s.cup('nope', 3).total, 0);
   assert.equal(s.cup(a.id, 9).total, 0);
-  const locks = [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()).filter((p) => p.lock && !['tour', 'riplord', 'way'].includes(p.lock)); // prettier-ignore
+  const locks = [PARTS, LOOKS].flatMap((o) => Object.values(o).flat()).filter((p) => p.lock && !['tour', 'riplord', 'way', 'ranked'].includes(p.lock)); // prettier-ignore
   assert.equal(ACHIEVEMENTS.flatMap((q) => q.opens).length, locks.length);
   assert.ok(!locks.some((p) => ['hello', 'regular'].includes(p.lock)), 'nothing is only for people online');
   for (const q of ACHIEVEMENTS)

@@ -4,9 +4,9 @@
 //     free       everybody has it from the start
 //     secret     the id of the secret that opens it for sale (secrets/). `place`: where that is
 //     lock       an achievement that opens it for sale
-//     given      a crest: from the Riplord of `place`, never sold
+//     given      never sold: a crest from the Riplord of `place`, or what a ranked season brings (lock 'ranked', `league`, `most`: up to which place)
 //   One of each is enough: it can be put on every Lil Ripper you have.
-import { LOOK_IDS, RIPLORDS } from '../words.js';
+import { LOOK_IDS, PRIZES, RIPLORDS } from '../words.js';
 import { openerOf } from '../secrets/index.js';
 
 const FREE = { pattern: 8, sticker: 9, finish: 1, trail: 1, topper: 1 };
@@ -98,6 +98,8 @@ const PATTERN = {
     bluebell: ['Blue Tulip', 'The only blue one in the bed.', 280],
     crest_cincinnati: ['Tiger Crest', 'From Calvin. Nobody can buy it.'],
     crest_met: ['Gold Crest', 'From Odessa. Nobody can buy it.'],
+    balance: ['In Balance', 'Won in Even Power. Nobody can buy it.'],
+    dumbbell: ['Dumbbell', 'Won in Full Power. Nobody can buy it.'],
   },
   FINISH = {
     clay: ['Clay', 'As it came out of the box.'],
@@ -127,6 +129,8 @@ const PATTERN = {
     spray: ['Spray', 'Tastes of salt.', 460],
     rain: ['Rain', 'Only a drizzle.', 480],
     notes: ['Notes', 'You will hum it all day.', 520],
+    confetti: ['Confetti', 'Won in Even Power. Nobody can buy it.'],
+    lightning: ['Lightning', 'Won in Full Power. Nobody can buy it.'],
   },
   TOPPER = {
     none: ['Bare head', 'Wind in the hair.'],
@@ -160,9 +164,12 @@ const PATTERN = {
     umbrella: ['Tiny Umbrella', 'It will rain. It always does.', 520],
     laurel: ['Laurel Wreath', 'For whoever got there first.', 520],
     knight: ['Tiny Helmet', 'For very small dragons.', 520],
+    goldcup: ['Golden Cup', 'Won in Even Power. Nobody can buy it.'],
+    stormcloud: ['Storm Cloud', 'Won in Full Power. Nobody can buy it.'],
   },
   FROM = { pattern: PATTERN, sticker: STICKER, finish: FINISH, trail: TRAIL, topper: TOPPER },
   CRESTS = Object.fromEntries(Object.entries(RIPLORDS).map(([place, r]) => [r.crest, place])),
+  WON = Object.fromEntries(Object.entries(PRIZES).flatMap(([league, l]) => l.map(([most, slot, id]) => [slot + '.' + id, { league, most }]))),
   /** up to this price it is that rare */
   rarity = (n) => (n <= 160 ? 'common' : n <= 320 ? 'uncommon' : n <= 520 ? 'rare' : n < 900 ? 'epic' : 'legendary');
 function made(slot, id, index) {
@@ -173,6 +180,8 @@ function made(slot, id, index) {
   if (id === 'gold') p.lock = 'anywhere';
   if (slot === 'sticker' && CRESTS[id])
     Object.assign(p, { rarity: 'legendary', given: true, lock: 'riplord', place: CRESTS[id] });
+  const won = WON[slot + '.' + id];
+  if (won) Object.assign(p, { rarity: 'legendary', given: true, lock: 'ranked', ...won });
   return Object.freeze(p);
 }
 export const LOOKS = Object.freeze(
