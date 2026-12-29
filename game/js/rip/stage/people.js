@@ -35,6 +35,7 @@ const { sin, cos, max, min, exp, hypot, atan2 } = Math,
 /** how a body gets from one pose to the next: a spring for every number. Hips lead, arms and fingers follow, feet never swing */
 const LAG = { hips: 1.06, chest: 1, head: 0.86, L: 0.84, R: 0.9, footL: 1.25, footR: 1.25 },
   RATE = Float64Array.from(GROUP, (g) => LAG[g] * 2 * Math.PI),
+  LEGS = GROUP.map((g) => g === 'hips' || g.startsWith('foot')),
   DAMP = Float64Array.from(GROUP, (g) => (g.startsWith('foot') ? 1 : g === 'head' ? 0.85 : 0.68));
 class Flow {
   constructor() {
@@ -50,14 +51,14 @@ class Flow {
     this.v.fill(0);
     this.cold = false;
   }
-  /** towards p. hz: how quickly, 3 is at ease, 8 a start */
-  to(p, dt, hz) {
+  /** towards p. hz: how quickly, 3 is at ease, 8 a start. legs: and what is below the belt, that is heavier */
+  to(p, dt, hz, legs = hz) {
     if (this.cold) this.set(p);
     const n = Math.ceil(dt * 120),
       h = dt / n,
       { x, v, g } = this;
     for (let i = 0; i < NC; i++) {
-      const w = RATE[i] * hz,
+      const w = RATE[i] * (LEGS[i] ? legs : hz),
         d = 2 * DAMP[i] * w,
         e = 1 - exp(-w * h);
       for (let k = 0; k < n; k++) {
@@ -155,10 +156,10 @@ class Somebody {
     if (this.clap !== null) ask.clap(this.clap, 1, 0.1, 0.3, 4.5);
     if (this.act || this.clap !== null) return;
     for (const g of ['L', 'R']) {
-      const at = SPOT[this.on[g]];
+      const at = SPOT[this.held[g]];
       if (at && this.laid[g] > 0) ask.hand(g, at[0], g === 'L' ? at[1] : -at[1], at[2], at[3], this.laid[g]);
       // the fingers go up beside the face, not across it
-      if (this.on[g] === 'cheek') ask.palm(g, g === 'L' ? -0.9 : 0.9, 0, -0.35, g === 'L' ? -0.12 : 0.12, 1, -0.1, clamp(this.laid[g] * 1.5, 0, 1));
+      if (this.held[g] === 'cheek') ask.palm(g, g === 'L' ? -0.9 : 0.9, 0, -0.35, g === 'L' ? -0.12 : 0.12, 1, -0.1, clamp(this.laid[g] * 1.5, 0, 1));
     }
   }
   put(x, z, yaw) {
@@ -244,7 +245,7 @@ class Somebody {
   rise(up) {
     if (!(up > 0)) return;
     this.o[C.hips.up] += up;
-    for (const f of FEET) (this.o[f.up] += up), (this.o[f.heel] += min(40, up * 2));
+    for (const f of FEET) (this.o[f.up] += up), (this.o[f.heel] = max(this.o[f.heel], min(66, this.o[f.heel] + up * 2)));
   }
   /** something happened: one of a list. k: how much, 0..1. wait: seconds until they have seen it */
   react(list, k = 1, wait = 0) {
@@ -304,7 +305,10 @@ class Somebody {
   move(dt) {
     const a = this.a;
     this.lift(dt);
-    for (const g of ['L', 'R']) (this.laid[g] = this.on[g] && this.on[g] === this.held[g] ? min(1, this.laid[g] + dt * 2.5) : -0.4), (this.held[g] = this.on[g]);
+    // a hand lets go of one place before it lies down on another
+    for (const g of ['L', 'R'])
+      if (this.on[g] === this.held[g]) this.laid[g] = this.on[g] ? min(1, this.laid[g] + dt * 2.5) : 0;
+      else if ((this.laid[g] = min(this.laid[g], 1) - dt * 8) <= 0) (this.held[g] = this.on[g]), (this.laid[g] = -0.3);
     if (this.free > 0) this.free -= dt;
     else if (a.an.act?.name !== this.name) {
       a.an.act = null;
@@ -445,6 +449,7 @@ export class BigRipper extends Somebody {
     this.watch(dt, me, them);
     let mood = 'eager',
       hz = 3.2,
+      legs = 0,
       much = 0.85;
     if (s === 'set') {
       k.pull += (this.pulled - k.pull) * (1 - exp(-22 * dt));
@@ -466,7 +471,8 @@ export class BigRipper extends Somebody {
       // out of the hips at once, on with it while the arm flies, and down again
       o.set(st < 0.09 ? RIPPED : st < 0.34 ? THROUGH[this.n % THROUGH.length] : AFTER);
       this.grow(o);
-      hz = st < 0.09 ? 9 : st < 0.34 ? 5 : 3.4;
+      hz = st < 0.09 ? 7.4 : st < 0.34 ? 5 : 3.4;
+      legs = 3.4;
       if (st < 0.5) mood = 'joy';
       // it takes the small ones off their feet
       const u = clamp((st - 0.05) / 0.26);
@@ -537,7 +543,7 @@ export class BigRipper extends Somebody {
       }
     }
     this.eyes(o, s === 'set' ? P.set(them.x * 0.5, 0.3, them.z * 0.4) : me, much);
-    this.o.set(this.flow.to(o, dt, hz));
+    this.o.set(this.flow.to(o, dt, hz, legs || hz));
     this.rise(this.air);
     this.mood = mood;
     this.balance = (s === 'set' && k.pull > 0.02) || (s === 'rip' && st < 0.6) || k.lock > 0.02 || this.air > 0 ? 0 : -1;
@@ -602,6 +608,7 @@ export class Watcher extends Somebody {
     this.back = !!o.back; // in the second row: never one of those who run to the winner
     this.k = { lock: 0, grab: 0, hot: 0, lean: 0, deep: 0 };
     this.hop = -1; // seconds into a jump, or -1
+    this.down = 0; // seconds until they are back on their knees after it
     this.soon = 0; // seconds until they jump
     this.more = 0;
     this.side = n % 2 ? 1 : -1;
@@ -696,7 +703,8 @@ export class Watcher extends Somebody {
     k.lock += ((this.locked ? 1 : 0) - k.lock) * (1 - exp(-(this.locked ? 10 : 5) * dt));
     this.clap = null;
     const sits = this.low && !this.mad;
-    let hz = 3;
+    let hz = 3,
+      legs = 0; // how quickly these go, if not like the rest
     o.set(sits ? this.low.at : this.mad ? STANDS : this.base);
     on.L = (sits && this.low.on.L) || null;
     on.R = (sits && this.low.on.R) || null;
@@ -769,16 +777,24 @@ export class Watcher extends Somebody {
     let up = 0;
     if (this.hop >= 0) {
       const { load, high, air, land } = this.leaps,
-        u = (this.hop += dt) - load,
+        // off the knees takes longer
+        u = (this.hop += dt) - load - (sits ? 0.16 : 0),
         f = u / JUMP.air;
       o.set(u < -JUMP.push ? LOAD : u < 0 ? DRIVE : f < 0.8 ? air : land);
       if (f > 0 && f < 1) up = 4 * f * (1 - f) * high;
       hz = u < 0 ? 4.6 : 5;
+      legs = sits ? 3 : hz;
+      this.down = 1;
       this.lay();
       if (u > JUMP.air + JUMP.land) (this.hop = -1), this.more > 0 && this.leap(this.more - 1);
     }
+    if (sits && this.hop < 0 && (this.down -= dt) > 0) {
+      // the feet go back first, and then the knees go down: the other way round these would flip over
+      legs = 2.6;
+      if (this.down > 0.55) o[C.hips.up] = max(o[C.hips.up], -24);
+    }
     this.eyes(o, see, much);
-    this.o.set(this.flow.to(o, dt, hz));
+    this.o.set(this.flow.to(o, dt, hz, legs || hz));
     this.balance = sits || this.hop >= 0 ? 0 : -1;
     this.ease = this.low || this.mad || this.re || this.hop >= 0 ? 0 : -1;
     if (up) for (const i of [C.hips.up, C.footL.up, C.footR.up]) this.o[i] += up;

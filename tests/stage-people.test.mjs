@@ -36,7 +36,7 @@ const code = fs.readFileSync(new URL('rip/stage/battle.js', js), 'utf8'),
   // how battle.js names the two at the bowl, and the four who watch
   bodies = all(
     /s\.people\[[^\]]+\]\.([\w.]+)\(/g,
-    /\b[PQ]\.(?!start\()(\w+)\(/g, // P is also the pause panel, and that one is started
+    /\b[PQ]\.(?!start\(|leave\()(\w+)\(/g, // P is also the pause panel, which starts and leaves
     /of s\.people\) p\.([\w.]+)\(/g,
     /s\.people\.forEach\(\(p\) => p\.([\w.]+)\(/g,
     /of \[\.\.\.s\.people, \.\.\.s\.crowd\]\) p\.(\w+)\(/g,

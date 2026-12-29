@@ -323,7 +323,7 @@ const lap = { shrug: 3, push: 6, fwd: 32, out: 14, twist: 24, elbow: 40, palm: 4
     footL: { out: 14, fwd: 24, turn: 12, knee: 14 },
     footR: { out: 11, fwd: -36, turn: 6, knee: 6, heel: 72 },
   }),
-  HEELS = { hips: { down: 66, fwd: -14, tilt: 13 }, feet: { out: 12, fwd: -34, turn: 4, knee: 14, heel: 76 } },
+  HEELS = { hips: { down: 58, fwd: -6, tilt: 13 }, feet: { out: 12, fwd: -34, turn: 4, knee: 14, heel: 76 } },
   /** up off the heels, on both knees: closer to it */
   KNEES = { hips: { down: 45, fwd: 2, tilt: 13 }, feet: { out: 13, fwd: -34, turn: 4, knee: 12, heel: 78 } };
 /** ways to sit at the edge. on: where the hands lie */
@@ -365,7 +365,7 @@ export const FLINCH = sides([
 /** will it, will it not? */
 export const GASP = sides([
   // both hands at the cheeks: over the mouth they would hide the face
-  { end: 0.95, hz: 4.4, back: -2, on: 'cheek', even: true, face: 'wow', keys: [[0, half({ chest: { bend: -4 }, head: { down: -6 }, arms: { shrug: 14, push: 8, fwd: 85, out: 40, twist: -8, elbow: 136, palm: 30, wrist: -6, ...open } })], [0.22, half({ chest: { bend: 12 }, head: { down: -5, tilt: 6 }, arms: { shrug: 14, push: 8, fwd: 95, out: 34, twist: -6, elbow: 135, palm: 30, wrist: -6, ...open } })]] },
+  { end: 0.95, hz: 3.6, back: -2, on: 'cheek', even: true, face: 'wow', keys: [[0, half({ chest: { bend: -4 }, head: { down: -6 }, arms: { shrug: 14, push: 8, fwd: 85, out: 40, twist: -8, elbow: 136, palm: 30, wrist: -6, ...open } })], [0.22, half({ chest: { bend: 12 }, head: { down: -5, tilt: 6 }, arms: { shrug: 14, push: 8, fwd: 95, out: 34, twist: -6, elbow: 135, palm: 30, wrist: -6, ...open } })]] },
   // stop! one hand out, the other at the heart
   { end: 0.9, back: -6, face: 'wow', keys: [[0, half({ chest: { bend: 3, turn: 12 }, head: { down: -6 }, R: { shrug: 12, push: 18, fwd: 74, out: 16, elbow: 14, palm: 50, wrist: -46, ...flat }, L: { shrug: 8, push: 10, fwd: 34, out: 12, twist: 50, elbow: 116, ...flat } })], [0.3, half({ chest: { bend: 12, turn: 14 }, head: { down: -8, tilt: 6 }, R: { shrug: 14, push: 18, fwd: 68, out: 14, elbow: 26, palm: 50, wrist: -40, ...flat }, L: { shrug: 10, push: 10, fwd: 34, out: 12, twist: 50, elbow: 116, ...flat } })]] },
   // as small as they can, and one look over the fingers
