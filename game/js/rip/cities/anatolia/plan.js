@@ -25,9 +25,9 @@ export const B = [-17.5, -7, -7.5, 5];
 export const CC = [-7.5, 6.6, 5.5, 14.5];
 export const CW = [-18, 5, -7.5, 14.5];
 export const D = [9, -7.2, 18, 13];
-export const GARDEN = [-17, -14.3, 9, -6.8];
+export const GARDEN = [-17, -20.3, 9, -6.8];
 /** the room inside the rock: x0, x1, its front and its back, how high */
-export const ROOM_IN = { x0: -5.7, x1: 1.0, z0: 7.15, z1: 12.3, h: 3.05, doors: [-0.35, -4.35], win: -2.35 };
+export const ROOM_IN = { x0: -5.7, x1: 1.0, z0: 7.15, z1: 13.6, h: 3.05, doors: [-0.35, -4.35], win: -2.35 };
 export const NICHE = { x: 3.55, w: 2.0, h: 2.35, d: 1.3 };
 /** the potter's cave under the breakfast terrace: opening and depth */
 export const POT = { x0: -13.6, x1: -9.2, d: 3.6, h: 2.6 };
@@ -50,13 +50,13 @@ export const ROPES = [
   ],
 ];
 /** houses for pigeons in the garden: [x, z, the height of its roof] */
-export const DOVES = [[6.6, -10.9, 1.25], [2.9, -11.3, 1.5], [-0.9, -11.2, 1.75], [-4.7, -10.8, 2.0]]; // prettier-ignore
+export const DOVES = [[6.8, -11.0, 1.25], [2.9, -12.9, 1.5], [-0.9, -13.1, 1.75], [-4.6, -11.5, 2.0]]; // prettier-ignore
 export const STAIR = {
-  ab: { at: [-7.5, 0, 4.2], rot: 90, n: 11, rise: 2.1 / 11, go: 3.1 / 11, w: 1.6 },
-  bc: { at: [-10.95, Y.b, 5], rot: 180, n: 11, rise: 2.1 / 11, go: 3.15 / 11, w: 1.5 },
+  ab: { at: [-7.5, 0, 3.9], rot: 90, n: 11, rise: 2.1 / 11, go: 3.1 / 11, w: 2.2 },
+  bc: { at: [-10.45, Y.b, 5], rot: 180, n: 11, rise: 2.1 / 11, go: 3.15 / 11, w: 2.5 },
   cd: { at: [10, Y.d, 9.8], rot: 90, n: 16, rise: 3.15 / 16, go: 4.5 / 16, w: 1.6, sides: 2 },
   da: { at: [7.5, 0, 3.1], rot: -90, n: 5, rise: 0.21, go: 0.3, w: 3.8 },
-  ag: { at: [2.1, Y.g, -7.65], rot: -90, n: 11, rise: 0.2, go: 0.3, w: 1.6, sides: 2 },
+  ag: { at: [2.1, Y.g, -7.87], rot: -90, n: 11, rise: 0.2, go: 0.3, w: 2.05, sides: 2 },
   gb: { at: [-15.9, Y.g, -13.1], rot: 180, n: 21, rise: 4.3 / 21, go: 0.3, w: 1.6, cut: 0.2, sides: 2 },
 };
 export const G = plan({
@@ -72,7 +72,7 @@ export const DOORS = {
   stand: { ...G.facing('niche', 0, 0.2), r: 1.2, name: 'Stand', go: ['tour', { stand: 'anatolia' }] },
 };
 export const STAND = { ...G.facing('niche', 0, 1.1, { turn: PI }) };
-export const HIDE = { x: 5.6, y: Y.g + 0.4, z: -12.6, r: 1.5, words: 'Look under the vine' };
+export const HIDE = { x: 5.6, y: Y.g + 0.4, z: -18.3, r: 1.5, words: 'Look under the vine' };
 export const HERO_AT = { x: -11.2, y: Y.g, z: -11.7, yaw: PI / 2 };
 const S = (id, tag, x, z, yaw, y) => spot(id, tag, x, z, yaw, { y });
 const seat = (id, tag, x, z, yaw, y, h = 0.42) => spot(id, tag, x, z, yaw, { h, y });
@@ -84,7 +84,7 @@ export const SEATS = [
   seat('wheel', 'wheel', -10.53, -7.75, -PI / 2, Y.g, 0.42),
   seat('bowl-sofa-2', 'sofa', 8.32, -4.6, -PI / 2, Y.a),
   seat('lamp-sofa', 'sofa', -4.9, 9.5, PI / 2, Y.a),
-  seat('breakfast-seat', 'table', -10.68, -3.9, PI / 2, Y.b, 0.47),
+  seat('breakfast-seat', 'table', -10.68, -3.0, PI / 2, Y.b, 0.47),
   seat('door-sofa', 'sofa', -0.35, 13.2, PI, Y.c),
   seat('view-sofa', 'sofa', 13.3, -6.02, 0, Y.d),
 ]; // prettier-ignore
@@ -104,12 +104,12 @@ export const STANDS = [
   S('view', 'look', 11.6, -5.9, PI, Y.d),
   S('breakfast-serve', 'work', -9.9, -6.12, 0, Y.b),
   S('terrace-look', 'look', -12.4, -5.9, PI, Y.b),
-  S('oven', 'work', -9.85, 1.75, 1.07, Y.b),
+  S('oven', 'work', -9.85, 0.95, 1.07, Y.b),
   S('rail', 'look', -2.0, 7.55, PI, Y.c),
   S('potter', 'work', -11.1, -8.5, 0, Y.g),
   S('pots-look', 'look', -8.3, -8.95, 0, Y.g),
   S('doves', 'work', 1.0, -9.55, PI - 0.2, Y.g),
-  S('vines', 'work', -6.4, -11.9, PI, Y.g),
+  S('vines', 'work', -6.4, -17.6, PI, Y.g),
 ];
 /** the two ends of a stair: one tread before it, and on its last tread */
 const ends = (k) => {
@@ -131,16 +131,17 @@ const P = [
   [-12.4, 1.2, Y.b], [-12.7, -5.85, Y.b], // 24, 25 breakfast
   [11.75, -2.3, Y.d], [11.4, -5.0, Y.d], [13.4, -2.1, Y.d], // 26 to 28 where the guests wait
   [-0.35, 4.9, 0], [-0.35, 8.2, 0], [-4.35, 8.2, 0], [-4.35, 5.5, 0], // 29 to 32 through the lamp room
-  [-6.6, -9.6, Y.g], // 33 before the vines
+  [-6.6, -9.8, Y.g], // 33 on the way to the potter
+  [5.2, -15.4, Y.g], [0.4, -16.4, Y.g], [-6.4, -16.2, Y.g], [-9.4, -12.4, Y.g], [1.3, -9.6, Y.g], [4.9, -11.0, Y.g], // 34 to 39 round behind the pigeon houses, along the vines
 ]; // prettier-ignore
 export const PATHS = paths(P, [
   [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3], [4, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 0],
-  [6, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 25], [25, 24], [24, 8], [0, 26], [26, 27], [26, 28], [4, 29], [3, 29], [29, 30], [30, 31], [31, 32], [32, 4], [19, 33], [33, 20],
+  [6, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 25], [25, 24], [24, 8], [0, 26], [26, 27], [26, 28], [4, 29], [3, 29], [29, 30], [30, 31], [31, 32], [32, 4], [19, 33], [33, 20], [18, 38], [38, 39], [39, 34], [34, 35], [35, 36], [36, 37], [37, 20], [37, 21],
 ]); // prettier-ignore
 // where a low wall marks it one may stand on that wall
 export const EDGE = [
-  [-17.0, -14.17], [8.87, -14.17], [8.87, -7.02], [17.77, -7.02], [17.77, 3.6],
+  [-17.0, -20.17], [8.87, -20.17], [8.87, -7.02], [17.77, -7.02], [17.77, 3.6],
   [25.63, 3.6], [25.63, -11.37], [50.37, -11.37], [50.37, 12.37], [25.63, 12.37], [25.63, 6.0],
   [17.77, 6.0], [17.77, 12.8], [16.1, 12.8], [16.1, 15.8], [9.4, 15.8], [9.4, 14.4], [5.7, 14.4], [5.4, 14.62], [-17.7, 14.62], [-17.7, 5.2], [-16.9, 4.7], [-16.9, 3.2], [-17.3, 2.4], [-17.3, -7.1],
 ]; // prettier-ignore
-export const BOX = { min: [-22, -2.4, -15], max: [51, 14, 18] };
+export const BOX = { min: [-22, -2.4, -21], max: [51, 14, 18] };

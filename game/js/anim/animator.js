@@ -199,6 +199,7 @@ export class Animator {
     this.had = { x: 0, y: 0, z: 0 }; // the ball in the hand, to look at
     this.rel = v3(); // where the ball must leave from, in the world
     this.atEase = 0; // 1: stands about on their travels, and does nothing
+    this.lays = null; // where their hands lie then: { L, R }, see TOUCH. null: as the idles say (rest.js)
     this.drop = 0;
     this.x = this.y = this.z = this.face = 0;
     this.fresh = true;
@@ -727,6 +728,7 @@ export class Animator {
     S.twist = lerp(s.twist, 1, fast);
     S.arms = lerp(s.arms, 1, fast) * X.arms * (m.back ? 0.45 : 1);
     const free = act || this.got || ctx.crouch > 0.03;
+    if (n !== 'stand') this.atEase = 0;
     if (n === 'go' || n === 'duck') {
       bodyAt(o, this.g, this.feet.arms, S, 1); // (going)
       if (n === 'duck' && !m.go) o.set(L.DUCK);
@@ -787,11 +789,8 @@ export class Animator {
     } else if (n === 'stand') {
       this.wait(o, dt, ctx, free);
       this.own?.sway(o, this, dt, free || ctx.hold);
-      // out and about there is one way to stand for everybody (rest.js): what they walk like is still to be seen in it
       this.atEase = this.idle.i === 9 ? damp(this.atEase, free ? 0 : 1, 9, dt) : 0;
-      this.more(o, L.WALKS[this.who], 0.75 * this.atEase);
-      this.more(o, L.STANDS[this.who], this.atEase);
-      if (this.style.back) layer(o, L.IDLES.guard[0], 0.9 * this.atEase, L.ARMS);
+      m.atEase = this.atEase; // nobody is in a hurry with a foot then
     } else if (n === 'air') this.flying(o, p);
     else if (n === 'slide') {
       if (this.own) this.own.slide(o, this.t);
@@ -1896,7 +1895,7 @@ export class Animator {
         if (l < least && l > 1e-3) for (let j = 0; j < 3; j++) g.goal[j] = r.wp[g.a][j] + ((g.goal[j] - r.wp[g.a][j]) * least) / l;
       }
     for (let i = 0; i < 2; i++) {
-      this.softKnee(r.legs[i], m.follow > 40 ? 1 : F.both[i].st === PLANT ? clamp(F.both[i].since / 0.07) : 0);
+      this.softKnee(r.legs[i], m.follow > 40 ? 1 : F.both[i].st === PLANT ? clamp((F.both[i].since + dt) / 0.07) : 0);
       r.leg(r.legs[i]);
       F.both[i].short = r.legs[i].err;
     }
@@ -1923,7 +1922,7 @@ export class Animator {
     }
     const e = to - k.a,
       most = 13 - 7 * this.easy, // radians per second it gets faster or slower by in a sixtieth
-      low = 0.025 - 0.017 * this.easy + 0.9 * (g.high || 0), // (as much as it is off the ground)
+      low = (0.025 - 0.017 * this.easy) * (1 - on) ** 2 + 0.9 * (g.high || 0), // (as much as it is off the ground)
       A_ = most * 60,
       want = Math.sign(e) * Math.min(Math.abs(e) / dt, Math.sqrt(2 * A_ * Math.abs(e)));
     k.v += clamp(want - k.v, -A_ * dt, A_ * dt);
@@ -2423,7 +2422,7 @@ export class Animator {
       hz = 16;
     } else if (!q && !this.got && this.now === 'stand' && this.key.startsWith('stand')) {
       const h = this.habit && L.HABITS[this.habit.name].touch,
-        T_ = L.TOUCH[this.who]?.[this.idle.i];
+        T_ = this.lays || L.TOUCH[this.who]?.[this.idle.i];
       if (h) {
         if ((this.habit.t > h.from && this.habit.t < h.to) || this.rests) L_ = h.L;
       } else if (T_) {
@@ -2432,6 +2431,9 @@ export class Animator {
         if (!this.ctx_.hold) R_ = T_.R;
       }
     }
+    // out and about a hand takes its time
+    const easy = !!this.lays && !q && !this.got && this.now === 'stand';
+    if (easy) hz = 4;
     const h_ = this.habit && L.HABITS[this.habit.name].touch ? L.HABITS[this.habit.name].clip.end : 0;
     for (const g of this.rig.arms) {
       const t_ = (g.s > 0 ? L_ : R_) || null,
@@ -2439,7 +2441,7 @@ export class Animator {
         k = g.s > 0 ? 0 : 1;
       if (t && t !== this.on[k] && this.onW[k] < 0.05) this.on[k] = t;
       const same = t && t === this.on[k];
-      this.onW[k] = damp(this.onW[k], same ? 1 : 0, same ? hz : 20, dt);
+      this.onW[k] = damp(this.onW[k], same ? 1 : 0, same ? hz : easy ? 5 : 20, dt);
       const w = ease(0, 1, this.onW[k]);
       if (w < 0.002) this.laid[k] = 0;
       if (w < 0.002 || g.w > 0) continue;

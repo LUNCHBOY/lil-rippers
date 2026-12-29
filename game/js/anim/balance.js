@@ -169,12 +169,6 @@ export class Balance {
       W.out += (0.022 + 0.023 * e) * free * an.rig.body.step;
       W.turn += (17 + 3 * e) * RAD * free;
       W.heel += (7 + 4 * e) * free;
-      // over the leg that stands the arm hangs, on the other side it bends and comes forward
-      if (an.style.back) continue;
-      const P = i ? C.R : C.L;
-      o[P.fwd] += 9 * free * e;
-      o[P.elbow] += 12 * free * e;
-      o[P.out] += (2 * k + 3 * free) * e;
     }
   }
   /** the shoulders go with an arm: towards what it reaches for, and away from one held high. In o, before the trunk is built */
