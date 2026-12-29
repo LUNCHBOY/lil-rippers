@@ -236,6 +236,9 @@ export function assemble(S, given) {
       if (fabric && (p.name === top.piece || (fabric.skirt && p.name === bottom.piece)) && (!fabric.covers || fabric.covers(item.areas?.[a] || a))) {
         fabricUV(fabric, m.UV, k, p, i, p.name === bottom.piece);
         q = WHITE;
+      } else if (fabric?.inner && p.name.endsWith('-in') && a === 'front') {
+        fabricUV(fabric, m.UV, k, p, i, false, true);
+        q = WHITE;
       } else if (pr) {
         // without a drawing a panel is the cloth it lies on, pocket and strings too
         q = col[a] || (p.name.endsWith('-in') && col.tee) || col.main;
