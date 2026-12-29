@@ -41,6 +41,7 @@ function misfits() {
       if (!x && !y) continue;
       if (c.textOverflow === 'ellipsis' && a.scrollWidth > a.clientWidth + 1) add('shortened', s);
       const rolls = /auto|scroll/.test(c.overflowY);
+      if (/auto|scroll/.test(c.overflowX) && a.scrollWidth > a.clientWidth + 1 && (q.right > b.right || q.left < b.left)) { gone = 'rolled'; break; } // a shelf you push sideways
       if (y && (q.bottom <= b.top + 2 || q.top >= b.bottom - 2)) { gone = rolls ? 'rolled' : 'hidden'; break; }
       if (y && !rolls) cut = Math.max(cut, b.top - q.top - q.height * 0.18, q.bottom - b.bottom - q.height * 0.18);
       if (y && rolls && (q.bottom > b.bottom || q.top < b.top)) gone = 'edge';
@@ -156,12 +157,14 @@ export default async ({ page, shot, wait, log }) => {
   await fits('bench-paint', () => click('Paint'), 0.5);
   await fits('bench-sticker', () => click('.t-paint .slot:nth-child(3)'), 0.4);
   await fits('bench-name', () => click('Name'), 0.5);
-  await fits('shop', () => page.play('shop'), 3);
+  await fits('shop', async () => (await page.play('shop'), await page.run(6)), 3); // Pom may be showing something new first: the shelves are away then
   await fits('shop-looks', () => click('.side'), 1.5);
   await fits('cup', () => page.play('cup'));
   await fits('cup-board', () => page.eval(() => { const b = document.querySelector('.ccup:not(.shut)'); b?.click(); return !!b; }), 3);
   await fits('online', () => page.play('online'));
   await fits('ranked', () => page.play('ranked'), 1, 2000);
+  await fits('ranked-rewards', () => click('Rewards'), 0.4, 900);
+  await fits('ranked-profile', () => click('Profile'), 0.4, 900);
   await fits('tour', () => page.play('tour'), 3, 2500);
   await fits('journal', () => page.play('tour', { page: 'alley' }), 2);
   await fits('passport', () => page.play('tour', { page: 'me' }), 2);
