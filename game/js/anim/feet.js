@@ -468,8 +468,10 @@ export class Feet {
     if (dt > 0) {
       // a heel gets up its speed and loses it, and never comes up faster than an ankle can
       const e = clamp(pitch + f.cp, -35, 115) - f.pitch,
-        A = 900 * 60,
-        to = Math.sign(e) * Math.min(Math.abs(e) / dt, Math.sqrt(2 * A * Math.abs(e)), 1500);
+        // and while the body whirls round, the ankle keeps still: it has the whole leg to follow
+        calm = 1 - 0.55 * ease(5, 12, Math.abs(m.spin)),
+        A = 900 * 60 * calm,
+        to = Math.sign(e) * Math.min(Math.abs(e) / dt, Math.sqrt(2 * A * Math.abs(e)), 1500 * calm);
       f.pitch += clamp(to, f.vp - A * dt, f.vp + A * dt) * dt;
     }
     const yaw = f.ay + wrap(m.face + m.hip + f.s * 0.09 - f.ay) * ease(0, 0.75, u),

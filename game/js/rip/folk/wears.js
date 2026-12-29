@@ -22,5 +22,7 @@ export function sew(body, wears) {
     body.bones.by[k].add(part);
     sewn.push(part);
   }
+  // something on their back: no hand has a place there (roam/rest.js)
+  sewn.laden = b.chest.P.some((v, i) => i % 3 === 2 && v < -0.14);
   return sewn;
 }
