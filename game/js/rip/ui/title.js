@@ -1,5 +1,5 @@
-// The first thing you see: a few people with their Lil Rippers, the name of the game, and five ways on: Play (on the server, with everybody),
-// Ranked (the two leagues), Play offline, Online (rooms of your own, or a code), Settings.
+// The first thing you see: a few people with their Lil Rippers, the name of the game, and four ways on: Play (on the server, with everybody),
+// Play offline, Online (ranked, rooms of your own, or a code), Settings.
 import { el, btn, from, pic } from './parts.js';
 import { logo } from './logo.js';
 import { shell, tall, calm } from './shell.js';
@@ -76,7 +76,6 @@ export default (app) => {
           'nav.menu',
           {},
           first,
-          btn('Ranked', () => (play('pick'), S.data.rippers.length ? app.go('ranked', { from: 'title' }) : app.go('start', { next: 'ranked' }))),
           btn('Play offline', offline),
           btn('Online', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online' }))),
           btn('Settings', () => (play('pick'), openSettings(P))),

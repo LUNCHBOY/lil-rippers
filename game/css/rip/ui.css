@@ -221,7 +221,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .sheet.scan button{font-size:1.5rem;padding:.6rem 1.6rem .68rem 1.3rem}
 .pg .gone{position:absolute;right:var(--gx);top:var(--gy);max-width:25rem;margin:0;padding:.7rem 1.2rem .8rem;background:var(--ink);color:var(--cream);font-weight:700;font-size:1.25rem;line-height:1.3;clip-path:polygon(.6% 4%,100% 0,99.2% 96%,0 100%)}
 /* little height: the small ones side by side, or Play would lie on the name of the game */
-@media(min-aspect-ratio:1/1){.pg.title .menu{grid-template-columns:auto auto;column-gap:2.6rem}.pg.title .menu .big{grid-column:1/-1}}
+@media(max-height:36rem) and (min-aspect-ratio:1/1){.pg.title .menu{grid-template-columns:auto auto;column-gap:2.6rem}.pg.title .menu .big{grid-column:1/-1}}
 /* the first time at home (welcome.js) */
 .sheet.hello{--pw:min(40rem,96vw);--paper:var(--paper-butter);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.2rem}
 .sheet.hello h2{margin:0}.sheet.hello p{margin:0;max-width:27rem;font-size:1.4rem;line-height:1.35;min-height:4.05em}
