@@ -538,6 +538,50 @@ export const PRINTS = {
       }
     },
   },
+  // four block letters standing on a basketball, their sides running down to it (Jason). inks: letters and ball, lines, sides
+  hoops: {
+    name: 'Basketball',
+    front(p, c) {
+      const X = 0.081, // half as wide as the block of letters
+        top = (x) => 0.084 - 0.008 * (x / X) ** 2, // bowed up a little
+        low = (x) => 0.022 + 0.022 * (1 - (x / X) ** 2), // and more so where the ball is
+        foot = (x) => [x * 0.74, low(x) - 0.018],
+        row = (f, n = 12) => Array.from({ length: n + 1 }, (_, i) => f(-X + (2 * X * i) / n)),
+        block = [...row((x) => [x, top(x)]), ...row((x) => foot(-x)).map(([x, y]) => [x, y])];
+      // blue behind everything, a little wider
+      stroke(p, c[1], [...block, block[0]], 0.0062);
+      p.poly(c[1], block);
+      const r = 0.05,
+        by = -0.034;
+      p.disc(c[1], 0, by, r + 0.0031);
+      // the light sides of the letters
+      [-0.75, -0.25, 0.25, 0.75].forEach((k) => {
+        const [a, b] = [(k - 0.17) * X, (k + 0.17) * X];
+        p.poly(c[2], [[a, low(a) - 0.0022], [b, low(b) - 0.0022], foot(b), foot(a)]); // prettier-ignore
+      });
+      // the letters, each corner between the upper and the lower edge of the block
+      const pen = {
+        poly: (q, v) => p.poly(q, v.map(([x, y]) => [x, low(x) + (y + 0.5) * (top(x) - low(x) - 0.003)])), // prettier-ignore
+      };
+      word(pen, c[0], 'RIPS', 0, 0, 1, { stretch: (X * 2 - 0.008) / 3.54, gap: 1.0, paper: c[1] });
+      // the ball and its seams, a little turned
+      p.disc(c[0], 0, by, r);
+      const [co, si] = [Math.cos(0.3), Math.sin(0.3)],
+        seam = (f) => {
+          const v = [];
+          for (let i = 0; i <= 20; i++) {
+            let [x, y] = f(i / 10 - 1);
+            const l = Math.hypot(x, y);
+            if (l > 0.985) [x, y] = [(x / l) * 0.985, (y / l) * 0.985];
+            v.push([(x * co - y * si) * r, by + (x * si + y * co) * r]);
+          }
+          stroke(p, c[1], v, 0.0025);
+        };
+      seam((t) => [t, 0.12 * (1 - t * t)]);
+      seam((t) => [0.16 * (1 - t * t), t]);
+      for (const s of [1, -1]) seam((t) => [s * (0.42 + 0.42 * t * t), t * 0.86]);
+    },
+  },
   // football: a zigzag tone on tone, a round badge, a number on the back. inks: zigzag, number, edge, ball, wave
   striker: {
     name: 'Number nine',

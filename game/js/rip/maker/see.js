@@ -2,11 +2,12 @@
 //
 //   const s = await see(file, (word) => {})     word: 'open', 'load', 'look'
 //   s.recipe   for cast/made.js       s.small   a canvas of the face, to compare       s.many   how many faces there were
-//   throws Unseen: .why 'file' (not a picture we can open), 'face' (nobody in it), 'load' (the reader did not arrive)
-//   warm()     fetches the reader ahead of time
+//   s.missed   when the clothes could not be read, why. The face still is
+//   throws Unseen: .why 'file' (not a picture we can open), 'face' (nobody in it), 'load' (the reader did not arrive), 'room' (it did, but this
+//   device cannot run it). .cause says more
 // The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 40 MB. What they wear is read by wear.js, 24 MB more.
 import { likeness } from '../../cast/likeness.js';
-import { ready, wear } from './wear.js';
+import { wear } from './wear.js';
 const AT = new URL('../../../vision/', import.meta.url).href,
   LONG = 1280; // no picture is looked at larger than this
 export class Unseen extends Error {
@@ -16,27 +17,40 @@ export class Unseen extends Error {
   }
 }
 const breathe = () => new Promise((r) => setTimeout(r, 30)); // a picture of the game in between
-let eyes = null;
-async function load() {
-  const V = await import(AT + 'vision.js'),
-    files = { wasmLoaderPath: AT + 'engine.js', wasmBinaryPath: AT + 'engine.wasm' },
-    base = (f) => ({ baseOptions: { modelAssetPath: AT + f, delegate: 'CPU' }, runningMode: 'IMAGE' });
-  const face = await V.FaceLandmarker.createFromOptions(files, { ...base('face.bin'), numFaces: 5, outputFaceBlendshapes: true }),
-    parts = await V.ImageSegmenter.createFromOptions(files, { ...base('parts.bin'), outputCategoryMask: true, outputConfidenceMasks: false }),
-    pose = await V.PoseLandmarker.createFromOptions(files, { ...base('pose.bin'), numPoses: 1 });
-  await ready();
-  return { face, parts, pose };
+// each of them takes a lot of memory, and a phone has little: there one is put away before the next one comes
+const SMALL = matchMedia('(pointer: coarse)').matches,
+  READERS = {
+    face: ['FaceLandmarker', { numFaces: 5, outputFaceBlendshapes: true }],
+    parts: ['ImageSegmenter', { outputCategoryMask: true, outputConfidenceMasks: false }],
+    pose: ['PoseLandmarker', { numPoses: 1 }],
+  },
+  out = {};
+async function make(name) {
+  const [kind, o] = READERS[name],
+    V = await import(AT + 'vision.js');
+  return V[kind].createFromOptions({ wasmLoaderPath: AT + 'engine.js', wasmBinaryPath: AT + 'engine.wasm' }, { baseOptions: { modelAssetPath: AT + name + '.bin', delegate: 'CPU' }, runningMode: 'IMAGE', ...o }); // prettier-ignore
 }
-export const warm = () =>
-  (eyes ||= load().catch((e) => {
-    eyes = null;
-    throw new Unseen('load', e);
+const reader = (name) =>
+  (out[name] ||= make(name).catch(async (e) => {
+    delete out[name];
+    // is it the connection, or this device?
+    const there = await fetch(AT + 'LICENSE.txt', { cache: 'no-store' }).then((r) => r.ok, () => false); // prettier-ignore
+    throw new Unseen(there ? 'room' : 'load', Error(`${name}: ${e?.message || e}`));
   }));
+async function away(name) {
+  const r = SMALL && (await out[name]);
+  if (!r) return;
+  delete out[name];
+  r.close();
+  await breathe();
+}
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 async function open(file) {
-  try {
-    return await createImageBitmap(file);
-  } catch {}
+  // all of a phone's photo at once is up to 200 MB. There the browser may keep it packed
+  if (!SMALL)
+    try {
+      return await createImageBitmap(file);
+    } catch {}
   const url = URL.createObjectURL(file);
   try {
     const i = new Image();
@@ -46,7 +60,7 @@ async function open(file) {
   } catch (e) {
     throw new Unseen('file', e);
   } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }
 /** a part of the picture, x y w h, as a canvas that is at most `most` long */
@@ -66,12 +80,12 @@ export async function see(file, say = () => {}) {
     H = pic.height;
   if (!W || !H) throw new Unseen('file');
   say('load');
-  const E = await warm();
+  const face = await reader('face');
   say('look');
   await breathe();
   let area = [0, 0, W, H],
     [c, k] = cut(pic, area),
-    r = E.face.detect(c),
+    r = face.detect(c),
     all = r.faceLandmarks;
   const many = all.length;
   if (!many) {
@@ -84,7 +98,7 @@ export async function see(file, say = () => {}) {
         for (let i = 0; i <= n; i++) {
           const q = [((1 - part) * i * W) / n, ((1 - part) * j * H) / n, part * W, part * H],
             [d, z] = cut(pic, q, 900),
-            f = E.face.detect(d);
+            f = face.detect(d);
           for (const l of f.faceLandmarks)
             if (size(l, d) / z > best) (best = size(l, d) / z), (area = q), (c = d), (k = z), (r = f), (all = f.faceLandmarks);
           await breathe();
@@ -108,7 +122,7 @@ export async function see(file, say = () => {}) {
       y0 = Math.max(0, my - 1.9 * s),
       close = [x0, y0, Math.min(W, mx + 2.1 * s) - x0, Math.min(H, my + 4.6 * s) - y0],
       [d] = cut(pic, close),
-      q = E.face.detect(d);
+      q = face.detect(d);
     if (q.faceLandmarks.length) {
       const i = nearest(q.faceLandmarks);
       // still the same one: about in the middle
@@ -116,11 +130,13 @@ export async function see(file, say = () => {}) {
     }
     await breathe();
   }
-  const seg = E.parts.segment(c),
-    mask = Uint8Array.from(seg.categoryMask.getAsUint8Array());
-  seg.close();
-  await breathe();
-  const body = E.pose.detect(c),
+  await away('face');
+  // without it, it is a little less sure of arms and legs
+  const pose = await reader('pose').catch((e) => {
+      console.warn(e);
+      return { detect: () => ({ landmarks: [] }) };
+    }),
+    body = pose.detect(c),
     lm = all[at].map((p) => [p.x, p.y, p.z]),
     // the body that belongs to this face
     own = body.landmarks.find((p) => Math.hypot((p[0].x - lm[1][0]) * c.width, (p[0].y - lm[1][1]) * c.height) < S);
@@ -134,15 +150,29 @@ export async function see(file, say = () => {}) {
       y0 = Math.max(0, my - 2 * s),
       [d] = cut(pic, [x0, y0, Math.min(W, mx + 5 * s) - x0, Math.min(H, my + 13 * s) - y0]),
       k = d.width / (Math.min(W, mx + 5 * s) - x0),
-      p = E.pose.detect(d).landmarks.find((p) => Math.hypot(p[0].x * d.width - (mx - x0) * k, p[0].y * d.height - (my - y0) * k) < 1.2 * s * k);
-    if (p) {
-      const g = E.parts.segment(d);
-      low = { c: d, pose: lay(p), w: d.width, h: d.height, n: 4, px: d.getContext('2d').getImageData(0, 0, d.width, d.height).data, mask: Uint8Array.from(g.categoryMask.getAsUint8Array()) };
-      g.close();
-    }
+      p = pose.detect(d).landmarks.find((p) => Math.hypot(p[0].x * d.width - (mx - x0) * k, p[0].y * d.height - (my - y0) * k) < 1.2 * s * k);
+    if (p) low = { c: d, pose: lay(p), w: d.width, h: d.height, n: 4, px: d.getContext('2d').getImageData(0, 0, d.width, d.height).data };
     await breathe();
   }
-  const worn = await wear(c, lm, mask, low);
+  await away('pose');
+  const parts = await reader('parts'),
+    split = (c) => {
+      const s = parts.segment(c),
+        m = Uint8Array.from(s.categoryMask.getAsUint8Array());
+      s.close();
+      return m;
+    },
+    mask = split(c);
+  await breathe();
+  if (low.px) low.mask = split(low.c);
+  await breathe();
+  await away('parts');
+  let missed = '';
+  const worn = await wear(c, lm, mask, low).catch((e) => {
+    console.warn(e);
+    missed = 'clothes: ' + (e?.message || e);
+    return null;
+  });
   const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data,
     { recipe, sure } = likeness({
       w: c.width,
@@ -164,5 +194,5 @@ export async function see(file, say = () => {}) {
     small = sheet(220, 220);
   small.getContext('2d').drawImage(c, x - h, y - h, 2 * h, 2 * h, 0, 0, 220, 220);
   pic.close?.();
-  return { recipe, sure, small, many };
+  return { recipe, sure, small, many, missed };
 }

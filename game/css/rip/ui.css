@@ -12,7 +12,16 @@
 .purse b{font-weight:400}
 .purse::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.8em 0 .9em stretch}
 .pg .bond{display:flex;align-items:center;gap:.22rem;--cs:1.35rem;font-weight:700}.pg .bond span{margin-left:.5rem}
-.pg .legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;margin:0;font-weight:700;font-size:var(--t0)}
+/* the one way back, bottom left on every page and sheet, and beside it what else can be pressed. shell.js draws it */
+.waybar{--gx:clamp(1.4rem,4.4vw,5rem);position:absolute;z-index:4;left:max(var(--gx),env(safe-area-inset-left));bottom:max(clamp(.5rem,1.9vh,1.2rem),env(safe-area-inset-bottom));display:flex;align-items:center;gap:1.9rem;pointer-events:none}
+.waybar[hidden],.touch .corner~.waybar{display:none}
+.waybar .goback{--s:var(--slab-ink);display:flex;align-items:center;min-height:2.7rem;margin-left:-.3rem;padding:.3rem 1.1rem .38rem .7rem;color:var(--cream);font-size:1.2rem;pointer-events:auto}
+.waybar .goback:is(:hover,:focus-visible){--s:var(--slab-butter);color:var(--ink)}
+.waybar .goback:is(:hover,:focus-visible) kbd{--kb:var(--ink);--kf:var(--cream)}
+.waybar .goback kbd{font-size:.78em}.waybar .goback i{margin:-.15em .35em 0 0;font:900 1.5em/1 var(--text)}
+.touch .waybar .goback{min-width:5.6rem;min-height:44px}
+.waybar .legend{display:flex;gap:1.3rem;margin:0;color:var(--cream);font-weight:700;font-size:1rem;text-shadow:0 .08em .2em var(--ink)}
+.mouse .waybar .legend,.touch .waybar .legend{display:none}
 
 /* the menus over the room */
 .pg .menu{position:absolute;left:var(--gx);bottom:var(--gy);display:grid;justify-items:start;gap:.5rem}
@@ -33,6 +42,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 
 /* hub */
 .hub .purse{position:absolute;right:var(--gx);top:var(--gy)}
+.hub.backed .menu{bottom:calc(var(--gy) + 2.9rem)}
 .hub .mine{position:absolute;right:var(--gx);bottom:var(--gy);--s:var(--slab-ink);display:grid;gap:.25rem;color:var(--cream);font-size:1.7rem;padding:.7rem 1.8rem .8rem 1.3rem}
 .hub .mine .nm::before{display:none}
 
@@ -48,11 +58,13 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .sheet .tabs button:is(:hover,:focus-visible){--s:var(--slab-butter)}
 .sheet .tabs button[aria-selected=true]{--s:var(--sec,var(--slab-mint));transform:rotate(-2deg) translateX(.5rem)}
 .sheet .page{min-height:0;overflow:hidden auto;padding:.2rem 1.8rem 1rem .6rem;scrollbar-gutter:stable}
-.sheet.sets{--paper:var(--paper-mint)}.sheet.sets:has([data-panel=controls]:not([hidden])){--paper:var(--paper-lilac);--sec:var(--slab-lilac)}
+.sheet.sets{--paper:var(--paper-mint)}
 .sets ul{list-style:none;margin:0;padding:0;max-width:52rem}
 .sets li{display:flex;justify-content:space-between;align-items:center;gap:1.4rem;padding:.6rem 0;box-shadow:0 .09rem 0 #1e1b4530}
 .sets li b{font:400 1.3rem/1.2 var(--show)}
-.sets li button{min-width:9.6rem;flex:none;font-size:1.25rem;min-height:3.7rem;margin-right:1.2rem}
+.sets li button{min-width:9.6rem;flex:none;font-size:1.25rem;min-height:3.2rem;margin-right:1.2rem}
+.sets .loud{display:flex;align-items:center;gap:1rem;margin-right:1.2rem;min-height:3.2rem}.sets .loud .pct{width:2.6em;font:400 1.25rem/1 var(--show);text-align:right}
+.sets input[type=range]{width:14rem;height:2.4rem;margin:0;accent-color:var(--hot);cursor:pointer}.sets input[type=range]:focus-visible,:is(.keys,.pad) .sets input[type=range]:focus{outline:.2rem solid var(--ink);outline-offset:.1rem;background:var(--butter)}
 .sets button[role=switch]{display:flex;align-items:center;gap:.6rem;padding-left:.8rem}
 .sets button[role=switch]::after{position:static;order:-1;z-index:auto;opacity:1;flex:none;width:2.9rem;height:2.9rem;margin:-.4rem 0;border:0;border-image:none;background:var(--cap-open) 50%/118% no-repeat}
 .sets button[role=switch][aria-checked=true]{--s:var(--slab-mint);justify-content:space-between}.sets button[role=switch][aria-checked=true]::after{order:1;background-image:var(--cap-shut)}
@@ -209,7 +221,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .sheet.scan button{font-size:1.5rem;padding:.6rem 1.6rem .68rem 1.3rem}
 .pg .gone{position:absolute;right:var(--gx);top:var(--gy);max-width:25rem;margin:0;padding:.7rem 1.2rem .8rem;background:var(--ink);color:var(--cream);font-weight:700;font-size:1.25rem;line-height:1.3;clip-path:polygon(.6% 4%,100% 0,99.2% 96%,0 100%)}
 /* little height: the small ones side by side, or Play would lie on the name of the game */
-@media(min-aspect-ratio:1/1){.pg.title .menu{grid-template-columns:auto auto;column-gap:2.6rem}.pg.title .menu .big{grid-column:1/-1}}
+@media(max-height:36rem) and (min-aspect-ratio:1/1){.pg.title .menu{grid-template-columns:auto auto;column-gap:2.6rem}.pg.title .menu .big{grid-column:1/-1}}
 /* the first time at home (welcome.js) */
 .sheet.hello{--pw:min(40rem,96vw);--paper:var(--paper-butter);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.2rem}
 .sheet.hello h2{margin:0}.sheet.hello p{margin:0;max-width:27rem;font-size:1.4rem;line-height:1.35;min-height:4.05em}
@@ -417,7 +429,7 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 .pg.maker .panel{width:min(46rem,58vw);padding-left:clamp(8rem,11.6vw,10.4rem);gap:.9rem;color:var(--ink)}
 .pg.maker p{margin:0;font-size:1.3rem;font-weight:700;max-width:26rem}.pg.maker p.small{font-size:1.05rem;opacity:.8}
 .pg.maker .mk-ask{justify-content:center;gap:1.3rem}.pg.maker .mk-ask .go{margin:.6rem 0 0 .4rem}.pg.maker .mk-ask h2{font-size:clamp(1.5rem,4.6vh,2.4rem);line-height:1.12;max-width:20ch;text-wrap:balance}
-.pg.maker .mk-say{min-height:1.4em;color:#a3203f}.pg.maker .busy .mk-say{color:inherit;animation:mk-wait 1.2s ease-in-out infinite alternate}@keyframes mk-wait{to{opacity:.45}}html.calm .pg.maker .busy .mk-say{animation:none}
+.pg.maker .mk-say{min-height:1.4em;color:#a3203f}.pg.maker .mk-say small{display:block;font-size:.72em;opacity:.75}.pg.maker .busy .mk-say{color:inherit;animation:mk-wait 1.2s ease-in-out infinite alternate}@keyframes mk-wait{to{opacity:.45}}html.calm .pg.maker .busy .mk-say{animation:none}
 .pg.maker .mk-who{position:absolute;left:22vw;top:50%;transform:translate(-50%,-50%) rotate(-6deg);font:400 min(24rem,60vh)/1 var(--split);color:var(--cream)}.pg.maker .mk-who svg{display:none}
 .pg.maker .mk-photo{position:absolute;left:var(--gx);top:var(--gy);margin:0;padding:.45rem .45rem .5rem;background:var(--cream);transform:rotate(-3deg);box-shadow:.25rem .3rem 0 #1e1b4566;pointer-events:none}.pg.maker .mk-photo canvas{display:block;width:min(9.5rem,24vh);height:min(9.5rem,24vh)}
 .pg.maker .mk-tabs{display:flex;flex-wrap:wrap;gap:.25rem .5rem;margin-left:-.6rem}
@@ -439,3 +451,10 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 .pg.maker .mk-sigs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem 2rem;padding-left:.4rem}.pg.maker .mk-sigs button{font-size:1.2rem;min-height:2.7rem;padding:.4rem .8rem .5rem;text-align:left}
 .pg.maker .mk-line{min-height:2.6em}.pg.maker .mk-line b{font:400 1.5rem/1.1 var(--show);display:block}
 @media(max-height:37rem) and (min-aspect-ratio:1/1){.pg.maker .panel{gap:.5rem;width:60vw;padding-left:9.4rem}.pg.maker .mk-sigs{grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem 1.5rem}.pg.maker .mk-line{min-height:0}.pg.maker .mk-line b{display:inline;margin-right:.6rem}.pg.maker .mk-tabs button{font-size:1.1rem;min-height:2.3rem;padding:.2rem .6rem .3rem}.pg.maker .mk-sigs button{min-height:2.4rem;font-size:1.1rem}.pg.maker .go{gap:1.2rem}.pg.maker .go .big{min-height:3.4rem;font-size:1.7rem}}
+/* room for the way back under a sheet. With little height it stands beside the buttons instead */
+.sheet.backed{padding-bottom:calc(clamp(.5rem,1.9vh,1.2rem) + 3.7rem)}
+.mouse .pg.who.backed .go,:is(.keys,.pad) .pg.who.backed .go{bottom:calc(clamp(.5rem,1.9vh,1.2rem) + 3.5rem)}
+/* the way back is under the tabs, the list beside them may go on to the edge */
+.sheet.wide.backed{padding-bottom:.9rem}
+.pg.bench.backed .rubit{bottom:calc(var(--gy) + 3.4rem)}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg~.waybar{bottom:max(.35rem,env(safe-area-inset-bottom))}.sheet.backed:not(.wide){padding-bottom:3.4rem}:is(.sheet.ready,.sheet.friends).backed{padding-bottom:.5rem}:is(.sheet.ready,.sheet.friends).backed .go{padding-left:7.6rem;min-height:48px}.sheet.scan.backed .card{width:min(76vh,44vw,35rem)}.pg.cup~.waybar{left:max(.5rem,env(safe-area-inset-left))}}

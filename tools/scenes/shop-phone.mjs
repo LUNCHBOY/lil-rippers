@@ -84,7 +84,7 @@ export default async ({ page, shot, wait, log }) => {
     await tap('Off');
     await tap('Buy', 3.6);
     await shot('flow-bought');
-    await tap('Fit now', 1.2);
+    await tap('Equip now', 1.2);
     await shot('flow-fitted');
     await tap('Keep looking', 1.2);
     await tap('Cores');

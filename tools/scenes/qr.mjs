@@ -16,10 +16,6 @@ export default async ({ page, shot, wait, log }) => {
   if (only.includes('title')) {
     await page.play('title');
     await look('title');
-    await press('Invite friends');
-    await look('title-large');
-    await page.key('Escape');
-    log('closed by Escape', await page.eval(`!document.querySelector('.scan') && document.activeElement.textContent`));
   }
   if (only.includes('gone')) {
     await page.play('title', { said: 'That room is closed by now. Ask your friend for a new code, or just play.' });

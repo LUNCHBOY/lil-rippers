@@ -10,6 +10,8 @@ import { play, thumb } from './deps.js';
 import { placeName } from './logic.js';
 import { personOf } from '../../cast/index.js';
 import * as room from '../net/screen.js';
+import { invite } from '../net/invite.js';
+import { scan } from './scan.js';
 const PLACE = (id) => (id === 'home' ? 'the house' : id === 'alley' ? 'the alley' : placeName(id));
 /** what somebody does, in one line */
 export function doing({ doing: d, place, with: other, away }) {
@@ -114,10 +116,9 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
     else list.querySelector('.alone')?.remove();
   }
   const online = btn(code ? `Room ${code}` : 'Play online', go(() => app.go('online')), code ? '' : '.hot'); // prettier-ignore
-  foot.append(
-    online,
-    btn('Back', () => (play('back'), close())),
-  );
+  // everybody who opens the game meets on the server, so its address is the invitation. A room shows its own code and picture on its page
+  const more = net.current?.()?.shared && btn('Invite friends', () => (play('pick'), P.open(scan(invite('')))));
+  foot.append(online, more || '');
   draw();
   const off = net.onFriends?.(draw);
   if (off) stops.push(off);
