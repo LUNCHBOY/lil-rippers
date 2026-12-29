@@ -591,6 +591,18 @@ const _corner = (v) => _o.mc * 0.0088 * Math.pow(Math.abs(v), 1.8) * (1 + _o.ske
   _underFx = (u) => _mcx + mix(-0.0075, 0.0075, u),
   _underFy = (u) => _lower(0) - 0.0105 - 0.0008 * Math.sin(Math.PI * u) + 0.002 * _vis,
   _underFw = (u) => 0.0021 * Math.sin(Math.PI * u) * (1 - 0.8 * _vis);
+/** the mouth just drawn, for what grows around it (whiskers.js) */
+const _gap = {
+  half: 0,
+  mid: 0,
+  round: 0,
+  up: _upper,
+  low: (v) => {
+    const u = (v / 0.92 + 1) / 2;
+    return _vis ? Math.min(_lower(v), u > 0 && u < 1 ? _lipBot(u) : 9) : _upper(v);
+  },
+  rise: (v) => _y0 - MY + _corner(v),
+};
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 /** a colour between two, k 0..1, as '#rrggbb' */
 export const blendHex = (a, b, k) =>
@@ -802,12 +814,11 @@ export class Face {
     p[0] = x;
     p[1] = y;
     p[2] = this.relief.z(x, y);
-    // a mouth is never under a beard: where there is one, lips and teeth lie on top of it
-    if (this.over && q.at >= this.mouthStart && q.at < this.mouthEnd) p[2] = Math.max(p[2], this.over(x, y));
     const n = this.normalAt(p[0], p[1], p[2]);
     this.warp?.(p);
     settle(p, 0, 1);
-    const o = q.off + lift;
+    // an open mouth is a wide flat shape on a rounded one: any closer and the skin comes through between the teeth
+    const o = q.off + lift + (q.at >= this.mouthStart && q.at < this.mouthEnd ? 0.0017 : 0);
     let m = n;
     if (this.steep) {
       // off the skin along its own slope: lifted only forwards, a band would sink into the sides of a small round nose
@@ -1091,6 +1102,13 @@ export class Face {
     _deep = smooth(0.35, 0.7, o.mc) * clamp(0.4 + 0.5 * o.skew) * (1 - _vis);
     this.stroke('dimple', _dimpleFx, _dimpleFy, _dimpleFw);
     this.stroke('under', _underFx, _underFy, _underFw);
+    if (this.whiskers) {
+      _gap.half = _mw;
+      _gap.mid = _mcx;
+      _gap.round = _round;
+      this.whiskers.fit(_gap);
+      this.combed = true;
+    }
   }
 }
 /** every point of a face follows the head bone */
