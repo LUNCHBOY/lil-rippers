@@ -20,6 +20,7 @@
 /* the standings, and what there is to do */
 .rmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 15.6em;gap:2em}.rmain.wide{grid-template-columns:minmax(0,1fr)}
 .rstand{min-height:0;display:flex;flex-direction:column;gap:.7em}
+.rtabs{display:flex;gap:1em}.nroom .rtabs .nchip{font-size:1.5em}.touch .nroom .rtabs .nchip{min-height:2.7em}.touch .rtabs{margin-block:-.5em}
 .rweeks{display:flex;align-items:center;gap:.4em}.rweeks span{margin-left:auto;font:700 1.12em/1.2 var(--text)}
 .nroom .rweeks .nchip{font-size:1.3em;white-space:nowrap}.touch .nroom .rweeks .nchip{min-height:3em}.touch .rweeks{margin-block:-.4em}.rweeks span{white-space:nowrap}
 .rboard{flex:1;min-height:0;margin:0;padding:0;list-style:none;overflow:hidden auto;touch-action:pan-y;outline:0}
@@ -98,3 +99,5 @@ button.rsign::before,button.rsign::after{display:none}button.rsign:is(:hover,:fo
 .rsign.call p{white-space:nowrap}.rsign.call p:not(.legend){margin:0;font:700 1.1rem/1.25 var(--text)}.rsign.call p b{display:block;font:400 1.5rem/1.1 var(--show);color:var(--hot2)}
 .rsign.call button{white-space:nowrap}.rsign.call button.hot{font-size:1.35rem}.rsign.call i{font-style:normal;opacity:.8}
 .rsign kbd{--kb:var(--ink);--kf:var(--cream)}.rsign .legend{display:flex;flex-wrap:nowrap;gap:.3rem 1rem;margin:0;font-weight:700;font-size:var(--t0)}:is(.mouse,.touch) .rsign .legend{display:none}
+/* the switch between two seasons is no tab: only a line under it */
+.nroom .rweeks .nchip[aria-pressed=true]{--s:none;text-decoration:underline .16em var(--hot);text-underline-offset:.25em}

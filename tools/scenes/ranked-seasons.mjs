@@ -71,19 +71,22 @@ export default async ({ page, shot, wait, log, size }) => {
   log('told', await page.eval(owned));
   for (const l of ['even', 'full'])
     for (const t of ['prizes', 'me']) {
-      await page.eval(`document.querySelector('[data-k=${l}]').click(); document.querySelector('[data-k=w${t}]').click()`);
+      await page.eval(`document.querySelector('[data-k=${l}]').click(); document.querySelector('[data-k=t${t}]').click()`);
       await wait(500);
       if (l === 'even' || t === 'prizes') await both('season-' + t + '-' + l);
       else log('full profile:', await page.eval(`document.querySelector('.rstand').innerText.replace(/\\s+/g, ' ')`));
     }
-  await page.eval(`document.querySelector('[data-k=wnow]').click()`);
+  await page.eval(`document.querySelector('[data-k=even]').click(); document.querySelector('[data-k=ttable]').click()`);
   await both('season-now');
+  await page.eval(`dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }))`);
+  await wait(300);
+  log('E leads to', await page.eval(`document.querySelector('.rtabs [aria-selected=true]').textContent`));
   // once more from the start: nothing is told or given twice
   await page.eval(`rip.go('title')`);
   await page.eval(`rip.go('ranked')`);
   await wait(3000);
   log('again: card', await page.eval(`!!document.querySelector('.rseason')`), await page.eval(owned));
-  await page.eval(`document.querySelector('[data-k=wme]').click()`);
+  await page.eval(`document.querySelector('[data-k=tme]').click()`);
   await page.eval(`rip.go('bench', { slot: 'sticker' })`);
   await wait(1500);
   await shot('season-bench');
