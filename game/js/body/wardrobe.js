@@ -153,6 +153,7 @@ export const WARDROBE = {
     { id: 'pixie', name: 'Short pixie, side-swept', piece: 'pixie' },
     { id: 'shortcrop', name: 'Short neat crop', piece: 'shortcrop' },
     { id: 'backflow', name: 'Wavy back flow', piece: 'backflow' },
+    { id: 'tousle', name: 'Tousled, one length', piece: 'tousle' },
     { id: 'none', name: 'Shaved' },
   ],
   // print: which drawing. inks: its colours. number, word: what it says
@@ -378,7 +379,7 @@ export const WARDROBE = {
       'sweat',
       'Cat sweatshirt',
       { main: '#5a4c55', band: '#d8292f', rib: '#514450', trim: '#514450' },
-      { print: 'cat', inks: ['#e0262c', '#2a1a22', '#f4ecc0'], options: { print: ['cat', 'none'] } },
+      { print: 'cat', inks: ['#e0262c', '#2a1a22', '#f4ecc0'], options: { print: ['cat', 'hoops', 'none'] } },
     ),
     item(
       'oxford',
@@ -661,6 +662,7 @@ export const HAIR = {
   pixie: { ear: 'out', texture: 'straight', length: 0.3 },
   shortcrop: { ear: 'out', texture: 'straight', length: 0.25 },
   backflow: { ear: 'out', texture: 'wavy', length: 0.55 },
+  tousle: { ear: 'out', texture: 'wavy', length: 0.3 },
 };
 const has = (list, id) => list?.find((i) => i.id === id);
 export const find = (slot, id) => has(WARDROBE[slot], id) || has(TOWN[slot], id) || WARDROBE[slot][0] || {};
