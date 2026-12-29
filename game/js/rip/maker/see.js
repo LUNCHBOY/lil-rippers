@@ -5,7 +5,7 @@
 //   s.missed   when the clothes could not be read, why. The face still is
 //   throws Unseen: .why 'file' (not a picture we can open), 'face' (nobody in it), 'load' (the reader did not arrive), 'room' (it did, but this
 //   device cannot run it). .cause says more
-// The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 40 MB. What they wear is read by wear.js, 24 MB more.
+// The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 27 MB on the way here. What they wear is read by wear.js, 11 MB more.
 import { likeness } from '../../cast/likeness.js';
 import { wear } from './wear.js';
 const AT = new URL('../../../vision/', import.meta.url).href,
@@ -73,7 +73,8 @@ function cut(pic, [x, y, w, h], most = LONG) {
   return [c, k];
 }
 const size = (l, c) => Math.hypot((l[454].x - l[234].x) * c.width, (l[454].y - l[234].y) * c.height);
-export async function see(file, say = () => {}) {
+/** everything there is to see, before anybody says what it means: { seen, small, many } */
+export async function look(file, say = () => {}) {
   say('open');
   const pic = await open(file),
     W = pic.width,
@@ -148,8 +149,9 @@ export async function see(file, say = () => {}) {
     const [s, mx, my] = near,
       x0 = Math.max(0, mx - 5 * s),
       y0 = Math.max(0, my - 2 * s),
-      [d] = cut(pic, [x0, y0, Math.min(W, mx + 5 * s) - x0, Math.min(H, my + 13 * s) - y0]),
-      k = d.width / (Math.min(W, mx + 5 * s) - x0),
+      q = [x0, y0, Math.min(W, mx + 5 * s) - x0, Math.min(H, my + 13 * s) - y0],
+      [d] = cut(pic, q),
+      k = d.width / q[2],
       p = pose.detect(d).landmarks.find((p) => Math.hypot(p[0].x * d.width - (mx - x0) * k, p[0].y * d.height - (my - y0) * k) < 1.2 * s * k);
     if (p) low = { c: d, pose: lay(p), w: d.width, h: d.height, n: 4, px: d.getContext('2d').getImageData(0, 0, d.width, d.height).data };
     await breathe();
@@ -174,7 +176,7 @@ export async function see(file, say = () => {}) {
     return null;
   });
   const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data,
-    { recipe, sure } = likeness({
+    seen = {
       w: c.width,
       h: c.height,
       px,
@@ -185,7 +187,7 @@ export async function see(file, say = () => {}) {
       pose: lay(own),
       low: low.px && low,
       worn,
-    });
+    };
   const X = ((lm[234][0] + lm[454][0]) / 2) * c.width,
     Y = lm[168][1] * c.height + S * 0.12,
     h = Math.min(S * 1.15, c.width / 2, c.height / 2),
@@ -194,5 +196,9 @@ export async function see(file, say = () => {}) {
     small = sheet(220, 220);
   small.getContext('2d').drawImage(c, x - h, y - h, 2 * h, 2 * h, 0, 0, 220, 220);
   pic.close?.();
-  return { recipe, sure, small, many, missed };
+  return { seen, small, many, missed };
+}
+export async function see(file, say) {
+  const { seen, ...more } = await look(file, say);
+  return { ...likeness(seen), ...more };
 }

@@ -438,6 +438,7 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 .pg.maker .mk-row[hidden]{display:none}.pg.maker .mk-row h3{margin:0 0 .35rem;font:400 1.15rem/1 var(--show)}
 .pg.maker .mk-dots{display:flex;flex-wrap:wrap;gap:.5rem}.pg.maker .mk-dots .dot{width:2.5rem;height:2.5rem;min-height:0;padding:0}
 .pg.maker .mk-dots .no{background:linear-gradient(135deg,var(--c) 46%,#c22a48 47% 53%,var(--c) 54%)!important}
+.pg.maker.guess .panel{justify-content:center;gap:1.2rem}.pg.maker.guess .mk-pegs{grid-template-columns:repeat(3,minmax(0,9rem));gap:.8rem}.pg.maker.guess .peg{height:min(12rem,36vh)}
 .pg.maker .mk-pegs{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.4rem}
 .pg.maker .peg{position:relative;height:5.6rem;min-height:0;padding:0;border-radius:1rem;background:#1e1b4514;overflow:hidden}.pg.maker .peg canvas{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
 .pg.maker :is([data-of=eyes],[data-of=brows]) .peg canvas{height:200%;bottom:-46%}.pg.maker :is([data-of=mouth],[data-of=nose],[data-of=rest],[data-of=beard],[data-of=stache],[data-of=freckles]) .peg canvas{height:175%;bottom:-16%}
