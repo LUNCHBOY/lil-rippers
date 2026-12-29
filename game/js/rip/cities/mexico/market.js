@@ -1,4 +1,4 @@
-// West of the tiled arch. A covered arcade, two rows of stalls round a kiosco,
+// West of the tiled arch. A wide square: stalls along both sides, their backs to the houses, a kiosco alone in the middle,
 // and a raised walk at the far end with a stair from either side of the square.
 import { HUE, flat, floorOn, cable, rect, disc, tone } from '../kit/draw.js';
 import { stairs, awning, railing } from '../kit/build.js';
@@ -78,8 +78,12 @@ function kiosco(o) {
 
 export function market(out) {
   const w = M.east - M.west, d = M.south - M.north, x = (M.east + M.west) / 2;
-  flags(out, M.west, M.north, M.east, M.south, 1, { w: 0.88, l: 0.88, check: 1, cs: ['#edbd8e', '#ebaf80'], joint: '#c38867', gap: 0.022 });
-  for (const z of [-3.8, -2.7, 2.7, 3.8]) floorOn(out, rect(-44, z, -26.2, z + 0.09), C.cream, 0.024);
+  flags(out, M.west, M.north, M.east, M.south, 1, { w: 1.76, l: 1.76, check: 1, cs: ['#edbd8e', '#ebaf80'], joint: '#c38867', gap: 0.03 });
+  // a large star on the floor, the kiosco on it
+  for (let i = 0; i < 16; i++) {
+    const a = (i * PI) / 8, q = (r, t) => [-35 + cos(a + t) * r, sin(a + t) * r]; // prettier-ignore
+    floorOn(out, [q(2.5, -0.22), q(i % 2 ? 4.3 : 6.4, 0), q(2.5, 0.22)], i % 2 ? C.cream : '#d98a5e', i % 2 ? 0.032 : 0.024);
+  }
   out.in(x, 0, M.north, 0, (o) => houses(o, w, 5, 0));
   out.in(x, 0, M.south, PI, (o) => houses(o, w, 5, 3));
   out.in(M.west, 0, 0, PI / 2, (o) => houses(o, d, 4, 1));
@@ -117,9 +121,9 @@ export function market(out) {
   });
   for (const s of [-1, 1]) {
     out.in(-40.4, 0, 6.6 * s, PI / 2, (o) => stairs(o, 2.1, 12, { rise: 0.2, go: 0.3, c: C.terra, rail: 'lr' }));
-    for (const [j, u] of [-29, -33.6, -37.6].entries()) out.in(u, 0, 6.9 * s, s > 0 ? PI : 0, (o) => stall(o, j + (s > 0 ? 3 : 0)));
-    for (const u of [-30.6, -37.7]) bench(out, u, s * 9.6, s > 0 ? PI : 0, { w: 1.8, c: C.teal });
-    for (const [u, v] of [[-45.2, 2.5], [-47, 7.8]]) out.in(u, M.terrace, v * s, 0, (o) => {
+    for (const [j, u] of [-29, -33.6, -37.6].entries()) out.in(u, 0, 10.68 * s, s > 0 ? PI : 0, (o) => stall(o, j + (s > 0 ? 3 : 0)));
+    bench(out, -22.95, s * 7.6, -PI / 2, { w: 2.2, c: C.teal });
+    out.in(-47, M.terrace, 7.8 * s, 0, (o) => {
       pot(o, 0, 0, { r: 0.4, h: 0.6, c: C.blue });
       bush(o, 0, 1.02, 0, 0.56, { bloom: C.bougain, hard: 1 });
     });

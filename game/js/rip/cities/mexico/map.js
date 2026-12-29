@@ -6,7 +6,7 @@ import { C, SKY } from './look.js';
 import * as P from './plan.js';
 import { HOUSES, deco } from './houses.js';
 import { radioTower } from './reloj.js';
-import { park, bed, streets, TREES, FALLS } from './park.js';
+import { park, streets, TREES, FALLS } from './park.js';
 import { FOLK } from './people.js';
 import * as S from './stands.js';
 import { LANE, lane } from './lane.js';
@@ -27,7 +27,7 @@ const beyond = (out) => {
       [-13.6, -22.5, 5, 6, 7.6, 90], [13.8, -23.5, 5, 6, 8.6, 90], [-10.5, -28.5, 7, 7, 6.2, 90], [10.6, -29.5, 7, 7, 6.6, 90], [0, -33, 9, 6, 10.5, 0], [-8, -38, 8, 6, 9, 0], [9, -39, 8, 6, 12, 0],
       [-19, -12.5, 8, 7, 8.4, 45], [19.5, -13, 8, 7, 8.2, 45], [-19, -20.5, 8, 7, 10.5, 45], [21, -22, 8, 7, 11, 45],
       [21, 4, 8, 8, 5.6, 0], [22, -6, 8, 8, 6.4, 0], [30, 9, 8, 8, 7, 0], [31, -3, 8, 8, 7.4, 0],
-      [16.5, 14, 7, 7, 5.6, 45], [9.6, 23.5, 7, 9, 7.4, 90], [-9.6, 24, 7, 9, 8.4, 90], [-15.5, 14.5, 8, 7, 9, 45], [0.5, 36, 10, 6, 8.8, 0], [9.6, 32, 7, 8, 9.4, 90], [-9.8, 32.5, 7, 8, 7, 90],
+      [17.4, 14, 7, 7, 5.6, 45], [12.3, 24.8, 7, 9, 7.4, 90], [-9.6, 24, 7, 9, 8.4, 90], [-15.5, 14.5, 8, 7, 9, 45], [0.5, 36, 10, 6, 8.8, 0], [11.6, 33, 7, 8, 9.4, 90], [-9.8, 32.5, 7, 8, 7, 90],
       [-30, 16, 7, 9, 7.6, 0], [-30, -16, 8, 8, 9.4, 0], [-43, 16, 8, 7, 9, 0], [-18.8, 9.5, 6, 7, 7.25, 0],
     ]; // prettier-ignore
   farHouses(out, H.map(([x, z, w, d, h, r], i) => [x, z, w, d, h, r, tone(K[(i * 4) % 9], 0.06), { trim: i % 3 ? C.stone : HUE.cream }])); // prettier-ignore
@@ -109,7 +109,6 @@ export const CITY = {
     all('streets', streets),
     all('park', park),
     at('reloj', radioTower),
-    ...[0, 1, 2, 3].map((k) => all('bed ' + k, (out) => bed(out, k))),
     ...Object.entries(HOUSES).map(([id, f]) => at(id, f)),
     at('deco', deco),
     ...Object.entries(LANE).map(([id, f]) => at(id, f)),
@@ -120,8 +119,9 @@ export const CITY = {
     at('bus', S.bus),
     all('tables', S.tables),
     all('pavement', S.pavement),
-    piece('avioncito', [1.6, 0, 13.0], 0, S.avioncito),
+    piece('avioncito', [3.6, 0, 13.5], 0, S.avioncito),
     all('crates', S.crates),
+    all('reja', S.reja),
     at('pan', S.breadbox, { id: 'breadbox' }),
     all('corner', corner),
     piece('panel', [P.WALL.x, P.WALL.y, P.WALL.z], (P.WALL.yaw * 180) / PI, panel),

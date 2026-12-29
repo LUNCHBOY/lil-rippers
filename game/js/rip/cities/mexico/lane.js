@@ -1,10 +1,11 @@
-// The small lane behind the ice cream shop. It joins both streets, so nobody runs into a dead end. A large painted wall, a long low wall with
-// bougainvillea, washing overhead, a trough of plants one jumps over. In the measures of the whole place.
+// The small lane behind the ice cream shop, 6 m wide. It joins both streets, so nobody runs into a dead end. A large painted wall, a long low
+// wall with bougainvillea, a bench between the two, washing overhead. In the measures of the whole place.
 import { HUE, beam, flat, rect, disc, washing, tone } from '../kit/draw.js';
 import { shell, surround, windowIn, doorIn, bands, awning } from '../kit/build.js';
 import { kerb } from '../kit/ground.js';
-import { bench, bush, pot, planter, crate } from '../kit/things.js';
+import { bench, crate } from '../kit/things.js';
 import { C } from './look.js';
+import { LANE_Z } from './plan.js';
 import { base, box, cornice, crest, grip, vine } from './houses.js';
 import { sign } from './signs.js';
 import { flags } from './park.js';
@@ -57,22 +58,18 @@ export const LANE = {
 };
 export function lane(out) {
   // flags across the whole lane, kerbs where the streets come in
-  flags(out, -7.2, -25.4, 7.2, -21.3, 1, { w: 0.8, l: 0.68, cs: [C.walk, C.walk2, C.stone, C.walk], joint: C.walk2, seed: 21, gap: 0.03 }); // prettier-ignore
-  for (const s of [-1, 1]) kerb(out, [[s * 3.1, -21.25], [s * 5.95, -21.25]], 0.05, 0.12, C.stone2, { s: null }); // prettier-ignore
+  flags(out, -7.2, -25.4, 7.2, LANE_Z + 0.1, 1, { w: 0.8, l: 0.68, cs: [C.walk, C.walk2, C.stone, C.walk], joint: C.walk2, seed: 21, gap: 0.03 }); // prettier-ignore
+  for (const s of [-1, 1]) kerb(out, [[s * 3.1, LANE_Z + 0.15], [s * 5.95, LANE_Z + 0.15]], 0.05, 0.12, C.stone2, { s: null }); // prettier-ignore
   // the painted wall on the back of the corner house
-  out.in(0, 0, -21.41, PI, (o) => {
+  out.in(0, 0, LANE_Z - 0.01, PI, (o) => {
     beam(o, [-3, 0, -0.02], [3, 0.55, 0.05], C.teal, { skip: 'z' });
     sign(o, 'mural', 0, 2.0, 0.012, 5.4);
     for (const x of [-1.6, 1.6]) pool2(o, x);
   });
-  // a trough one jumps over, benches, crates, pots
-  const y = pot(out, 0.2, -23.5, { square: [0.56, 1.7], h: 0.62, c: C.teal });
-  for (let i = 0; i < 4; i++) bush(out, 0.2, y + 0.06, -24.1 + i * 0.4, 0.2, { bloom: [HUE.red, '#ffffff'][i % 2], c: i % 2 ? C.leaf : C.leaf2 }); // prettier-ignore
-  bench(out, -1.5, -24.85, 0, { w: 1.7, c: C.green2 });
+  // somewhere to sit and look at it
+  bench(out, -1.5, -24.85, 0, { w: 2.1, c: C.green2 });
   crate(out, -6.3, -24.5, 0.9, 0.7, 1.2, { c: '#c98a4c' });
-  planter(out, 5.3, -24.95, 1.1, 'geranium');
-  bush(out, 6.35, pot(out, 6.35, -24.7, { r: 0.26, h: 0.45, c: '#3f6fc0' }) + 0.26, -24.7, 0.34, { c: C.leaf, bloom: HUE.pink, hard: 1 }); // prettier-ignore
-  washing(out, [-3.0, 4.6, -21.5], [-1.2, 4.3, -25.1], 'tshk', [HUE.cream, '#5f86d0', HUE.pink, HUE.butter]);
+  washing(out, [-3.0, 4.6, LANE_Z - 0.1], [-1.2, 4.3, -25.1], 'tshk', [HUE.cream, '#5f86d0', HUE.pink, HUE.butter]);
 }
 /** a lamp over the painted wall */
 const pool2 = (o, x) => {

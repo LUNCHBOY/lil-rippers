@@ -1,8 +1,8 @@
 // The fronts round the park, one function each: town houses of about 1910 in strong paint, one round corner house of about 1935.
 // 0, 0, 0 is the middle of the front on the ground, +z the street. Their windows are real holes, so the sun draws a shadow in each.
-import { HUE, beam, flat, rect, disc, lit, inside, shelf, goods, counter, pool, holdOn, cloth, steam, tone, arc, dice } from '../kit/draw.js'; // prettier-ignore
-import { shell, bands, surround, glass, windowIn, doorIn, balcony, awning, boardsOn, railing, wallWith } from '../kit/build.js'; // prettier-ignore
-import { bush, pot, bunch, table, planter } from '../kit/things.js';
+import { HUE, beam, flat, rect, disc, lit, inside, shelf, goods, counter, pool, holdOn, steam, tone, arc, dice } from '../kit/draw.js'; // prettier-ignore
+import { shell, bands, surround, glass, windowIn, doorIn, balcony, awning, railing, wallWith } from '../kit/build.js'; // prettier-ignore
+import { bush } from '../kit/things.js';
 import { C } from './look.js';
 import { sign } from './signs.js';
 import { L } from './park.js';
@@ -10,7 +10,7 @@ const { PI, cos, sin, round, abs, max } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
 /** the moulding under the roof, and the wall over it */
 const cornice = (out, w, y, c, z = 0) =>
-  bands(out, -w / 2, w / 2, [[y - 0.42, 0.1, 0.05, c], [y - 0.14, 0.12, 0.16, tone(c, 0.1)], [y - 0.02, 0.14, 0.26, c]], z); // prettier-ignore
+  bands(out, -w / 2 - 0.006, w / 2 + 0.006, [[y - 0.42, 0.1, 0.05, c], [y - 0.14, 0.12, 0.16, tone(c, 0.1)], [y - 0.02, 0.14, 0.26, c]], z); // prettier-ignore
 /** a base of dark stone along the foot, left out where the doors are. gaps: [[x0, x1], ..] */
 const base = (out, w, h, c, gaps = []) => {
   let x = -w / 2;
@@ -357,7 +357,7 @@ export const HOUSES = {
       open: 'flr',
       cap: C.stone,
     });
-    base(out, w, 0.5, C.lava, [[R[0], R[1]]]);
+    base(out, w, 0.5, C.lava, [[R[0] - 0.12, R[1] + 0.12]]);
     inside(out, R[0], R[1], R[2], R[3], '#f6dfb4', { floor: '#c98a6a' });
     // tiles on the wall behind
     for (let i = 1; i < 8; i++) lit.flat(out, rect(R[0] + i * 0.3875 - 0.008, 0.9, R[0] + i * 0.3875 + 0.008, 2.5), -1.38, '#e3c090'); // prettier-ignore
@@ -558,6 +558,7 @@ export function vine(out, L, seed = 1, o = {}) {
 export function deco(out) {
   const R = 3,
     zc = -3,
+    D = 5, // how far its two sides run back
     H = 9.8,
     N = 24,
     p = (a, r) => [sin(a) * r, zc + cos(a) * r],
@@ -573,19 +574,19 @@ export function deco(out) {
       if (o.sides !== 0)
         for (const s of [-1, 1]) {
           const a = [s * r, y0, zc],
-            b = [s * r, y0, zc - 7],
+            b = [s * r, y0, zc - D],
             e = s > 0 ? [a, b] : [b, a];
           out.poly([...e, [e[1][0], y1, e[1][2]], [e[0][0], y1, e[0][2]]], W(c, o));
-          if (o.top) beam(out, [s > 0 ? R - 0.02 : -r, y1 - 0.02, zc - 7], [s > 0 ? r : -R + 0.02, y1, zc], o.topC || tone(c, 0.2), { skip: s > 0 ? 'X' : 'x' }); // prettier-ignore
-          if (o.under) out.poly([[s * max(R, o.under), y0, zc], [s * r, y0, zc], [s * r, y0, zc - 7], [s * max(R, o.under), y0, zc - 7]], W(tone(c, -0.25), { two: 1 })); // prettier-ignore
+          if (o.top) beam(out, [s > 0 ? R - 0.02 : -r, y1 - 0.02, zc - D], [s > 0 ? r : -R + 0.02, y1, zc], o.topC || tone(c, 0.2), { skip: s > 0 ? 'X' : 'x' }); // prettier-ignore
+          if (o.under) out.poly([[s * max(R, o.under), y0, zc], [s * r, y0, zc], [s * r, y0, zc - D], [s * max(R, o.under), y0, zc - D]], W(tone(c, -0.25), { two: 1 })); // prettier-ignore
           // what sticks out ends at the lane behind
-          if ((o.top || o.under) && r > R) out.poly((s > 0 ? [[r, y0], [R, y0], [R, y1 - 0.02], [r, y1 - 0.02]] : [[-R, y0], [-r, y0], [-r, y1 - 0.02], [-R, y1 - 0.02]]).map(([x, y]) => [x, y, zc - 7]), W(tone(c, -0.1))); // prettier-ignore
+          if ((o.top || o.under) && r > R) out.poly((s > 0 ? [[r, y0], [R, y0], [R, y1 - 0.02], [r, y1 - 0.02]] : [[-R, y0], [-r, y0], [-r, y1 - 0.02], [-R, y1 - 0.02]]).map(([x, y]) => [x, y, zc - D]), W(tone(c, -0.1))); // prettier-ignore
         }
     },
     glassy = (i) => i > 2 && i < N - 3;
   // solid: the nose, its body, the canopy
   out.hard({ t: 'cyl', c: out.P(0, H / 2, zc), r: R, h: H / 2 }, { s: 'house' });
-  out.hardBox([0, H / 2, zc - 3.5], [R * 2, H, 7], { s: 'house' });
+  out.hardBox([0, H / 2, zc - D / 2], [R * 2, H, D], { s: 'house' });
   // ground floor: dark red tiles, the shop window goes round the nose
   band(0, 0.75, R + 0.03, '#a8494a', { top: R - 0.1 });
   band(0.75, 2.75, R, '#a8494a', { skip: (i) => i > 4 && i < N - 5 });
@@ -627,7 +628,7 @@ export function deco(out) {
   band(3.2, 3.42, R + 0.85, C.teal, { top: R - 0.02, under: R, topC: '#c9b8a8' });
   band(3.27, 3.32, R + 0.862, HUE.cream);
   out.hard({ t: 'cyl', c: out.P(0, 3.31, zc), r: R + 0.85, h: 0.11 }, { s: 'roof' });
-  for (const s of [-1, 1]) out.hardBox([s * (R + 0.42), 3.31, zc - 3.5], [0.86, 0.22, 7], { s: 'roof' });
+  for (const s of [-1, 1]) out.hardBox([s * (R + 0.42), 3.31, zc - D / 2], [0.86, 0.22, D], { s: 'roof' });
   out.in(0, 0, zc + R + 0.87, 0, (o) => holdOn(o, -1.2, 1.2, 3.42, 0.0));
   for (const s of [-0.75, 0.75]) out.in(sin(s) * (R + 0.87), 0, zc + cos(s) * (R + 0.87), s, (o) => holdOn(o, -0.9, 0.9, 3.42, 0)); // prettier-ignore
   for (const s of [-1, 1]) out.in(s * (R + 0.86), 0, zc - 1.2, (s * PI) / 2, (o) => holdOn(o, -1.1, 1.1, 3.42, 0));
@@ -650,9 +651,9 @@ export function deco(out) {
     for (const v of [0.5, 1.0]) band(y + v - 0.02, y + v + 0.02, R - 0.1, C.teal, { sides: 0, skip: (i) => !glassy(i) }); // prettier-ignore
     // the sides
     for (const s of [-1, 1])
-      out.in(s * R, 0, zc - 3.2, (s * PI) / 2, (o) => {
-        wallWith(o, s > 0 ? -3.2 : -3.8, y, s > 0 ? 3.8 : 3.2, y + 1.5, [-2.5, -0.3, 1.9].map((x) => [x - 0.6, y, x + 0.6, y + 1.5]), { c: C.deco, depth: 0.14 }); // prettier-ignore
-        for (const x of [-2.5, -0.3, 1.9]) glass(o, [x - 0.6, y, x + 0.6, y + 1.5], -0.125, { nx: 3, ny: 3, c: C.teal, bar: 0.04, dark: '#4a6f86' }); // prettier-ignore
+      out.in(s * R, 0, zc - D / 2, (s * PI) / 2, (o) => {
+        wallWith(o, -D / 2, y, D / 2, y + 1.5, [-1.2, 1.2].map((x) => [x - 0.6, y, x + 0.6, y + 1.5]), { c: C.deco, depth: 0.14 }); // prettier-ignore
+        for (const x of [-1.2, 1.2]) glass(o, [x - 0.6, y, x + 0.6, y + 1.5], -0.125, { nx: 3, ny: 3, c: C.teal, bar: 0.04, dark: '#4a6f86' }); // prettier-ignore
       });
   }
   band(8.72, H + 0.4, R, C.deco);
@@ -666,21 +667,21 @@ export function deco(out) {
     ],
     { m: 'ground', c: '#c9a893', s: null, seg: 24 },
   );
-  out.poly([[-R, H, zc], [R, H, zc], [R, H, zc - 7], [-R, H, zc - 7]], { m: 'ground', c: '#c9a893', s: null }); // prettier-ignore
+  out.poly([[-R, H, zc], [R, H, zc], [R, H, zc - D], [-R, H, zc - D]], { m: 'ground', c: '#c9a893', s: null }); // prettier-ignore
   // the low wall round the roof, from inside, and as something solid
-  const low = [[-R, zc - 7], ...Array.from({ length: N + 1 }, (_, i) => p(-PI / 2 + (i / N) * PI, R)), [R, zc - 7]]; // prettier-ignore
+  const low = [[-R, zc - D], ...Array.from({ length: N + 1 }, (_, i) => p(-PI / 2 + (i / N) * PI, R)), [R, zc - D]]; // prettier-ignore
   for (let i = 0; i < low.length; i++) {
     const [a, b] = [low[i], low[(i + 1) % low.length]],
       l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     out.in((a[0] + b[0]) / 2, H, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), (o) => {
       if (i < low.length - 1) o.poly([[l / 2, 0, -0.3], [-l / 2, 0, -0.3], [-l / 2, 0.5, -0.3], [l / 2, 0.5, -0.3]], W(tone(C.deco, -0.08))); // prettier-ignore
       const [u, v] = [i ? 0 : 0.3, i ? 0.3 : 0];
-      if (l > 6.5) o.poly([[u - l / 2, 0.5, 0], [l / 2 - v, 0.5, 0], [l / 2 - v, 0.5, -0.3], [u - l / 2, 0.5, -0.3]], W(tone(C.teal, 0.2))); // prettier-ignore
+      if (l > 4.5 && i < low.length - 1) o.poly([[u - l / 2, 0.5, 0], [l / 2 - v, 0.5, 0], [l / 2 - v, 0.5, -0.3], [u - l / 2, 0.5, -0.3]], W(tone(C.teal, 0.2))); // prettier-ignore
       o.hardBox([0, 0.25, -0.12], [l, 0.5, 0.36], { s: 'house', d: 1 });
     });
   }
   // its back, to the lane: plain, four windows. The painted wall (lane.js) hangs on it
-  out.in(0, 0, zc - 7, PI, (o) => {
+  out.in(0, 0, zc - D, PI, (o) => {
     const holes = [4.35, 7.0].flatMap((y) => [-1.5, 1.5].map((x) => [x - 0.6, y, x + 0.6, y + 1.5]));
     wallWith(o, -R, 0, R, H + 0.4, holes, { c: C.deco, depth: 0.14 });
     for (const q of holes) glass(o, q, -0.125, { nx: 3, ny: 3, c: C.teal, bar: 0.04, dark: '#4a6f86' });
