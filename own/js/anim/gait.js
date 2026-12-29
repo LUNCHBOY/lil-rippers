@@ -15,67 +15,90 @@ import { TAU, clamp, lerp } from './math.js';
 */
 const GAITS = [
   {
-    at: 1.35,
-    stride: 1.26,
+    // at ease: small quick steps, a knee that lifts a little too much
+    at: 1.2,
+    k: 0,
+    stride: 1.1,
     duty: 0.6,
-    lead: 0.41,
+    lead: 0.35,
     wide: 0.062,
-    land: -19,
-    off: 0.46,
-    peel: 64,
+    land: -14,
+    off: 0.4,
+    peel: 62,
     swing: [
-      [0.22, -0.27, 0.075, 62],
-      [0.46, 0.02, 0.05, 24],
-      [0.7, 0.36, 0.06, -8],
-      [0.88, 0.505, 0.035, -20],
+      [0.22, -0.22, 0.1, 66],
+      [0.46, 0.05, 0.095, 34],
+      [0.7, 0.32, 0.095, -8],
+      [0.88, 0.43, 0.05, -24],
     ],
   },
   {
-    at: 3,
-    stride: 2.1,
-    duty: 0.345,
-    lead: 0.395,
+    // somewhere to be: still a walk, one foot always on the ground
+    at: 2.35,
+    k: 0.5,
+    stride: 1.36,
+    duty: 0.56,
+    lead: 0.36,
     wide: 0.05,
-    land: -8,
+    land: -14,
     off: 0.36,
-    peel: 56,
+    peel: 58,
     swing: [
-      [0.22, -0.5, 0.2, 82],
-      [0.46, -0.12, 0.23, 58],
-      [0.7, 0.31, 0.16, 12],
-      [0.88, 0.47, 0.07, -8],
+      [0.22, -0.27, 0.155, 76],
+      [0.46, 0.04, 0.17, 42],
+      [0.7, 0.36, 0.15, -4],
+      [0.88, 0.46, 0.075, -26],
+    ],
+  },
+  {
+    at: 3.3,
+    k: 1,
+    stride: 2.05,
+    duty: 0.35,
+    lead: 0.33,
+    wide: 0.048,
+    land: -5,
+    off: 0.34,
+    peel: 60,
+    swing: [
+      [0.22, -0.46, 0.22, 86],
+      [0.46, -0.08, 0.27, 60],
+      [0.7, 0.31, 0.21, 12],
+      [0.88, 0.43, 0.09, -8],
     ],
   },
   {
     at: 6.2,
-    stride: 3.4,
-    duty: 0.218,
-    lead: 0.41,
-    wide: 0.04,
-    land: -2,
-    off: 0.3,
-    peel: 60,
+    k: 2,
+    stride: 3.36,
+    duty: 0.2,
+    lead: 0.34,
+    wide: 0.036,
+    land: 2,
+    off: 0.26,
+    peel: 64,
     swing: [
-      [0.2, -0.53, 0.295, 87],
-      [0.44, -0.15, 0.36, 72],
-      [0.68, 0.36, 0.32, 26],
-      [0.87, 0.54, 0.13, -2],
+      [0.2, -0.55, 0.31, 94],
+      [0.44, -0.13, 0.4, 76],
+      [0.68, 0.38, 0.37, 26],
+      [0.87, 0.5, 0.15, 0],
     ],
   },
   {
     at: 9.5,
-    stride: 4.3,
-    duty: 0.173,
-    lead: 0.4,
-    wide: 0.03,
-    land: 5,
-    off: 0.12,
-    peel: 64,
+    k: 3,
+    stride: 4.45,
+    duty: 0.157,
+    lead: 0.31,
+    wide: 0.026,
+    land: 8,
+    off: 0.1,
+    peel: 68,
     swing: [
-      [0.2, -0.55, 0.37, 97],
-      [0.43, -0.12, 0.465, 84],
-      [0.67, 0.4, 0.43, 34],
-      [0.87, 0.55, 0.17, 4],
+      [0.2, -0.58, 0.37, 98],
+      [0.43, -0.1, 0.46, 86],
+      [0.67, 0.4, 0.44, 34],
+      [0.87, 0.5, 0.2, 6],
     ],
   },
 ];
@@ -101,7 +124,9 @@ export function gaitAt(o, v) {
   o.peel *= lerp(0.6, 1, slow);
   o.duty = lerp(0.68, o.duty, slow);
   o.wide = lerp(0.085, o.wide, slow);
-  o.k = i + k; // 0 walk, 1 jog, 2 run, 3 sprint
+  o.k = lerp(a.k, b.k, k); // 0 a stroll, 0.5 a walk, 1 a jog, 2 a run, 3 a sprint
+  o.i = i;
+  o.t = k;
   o.slow = slow;
   shape(o, a, b, k, q);
   return o;
@@ -196,84 +221,102 @@ export function stanceAngle(g, q) {
 */
 const BODY = [
   {
-    // walk: the body is a pendulum over a stiff leg, highest halfway through the stance
-    up: [-2.0, 1.7, 0.31],
-    side: [2.4, 0.3],
-    hipTurn: [7, 0.5],
-    drop: [4.4, 0.17],
-    tilt: [3, 1.2, 0.05],
-    bend: [2, 1, 0.12],
-    ribs: [15, 0.54], // chest against hips
-    ribLean: [5.4, 0.18],
-    arm: [-2, 21, 0.53],
-    out: [10, 2],
+    // the body goes up over a stiff leg and drops onto the next one: highest halfway through the stance
+    up: [-1.6, 2.6, 0.3],
+    side: [3, 0.3],
+    hipTurn: [10, 0.5],
+    drop: [6.4, 0.17],
+    tilt: [3, 1.6, 0.05],
+    bend: [2, 1.6, 0.1],
+    ribs: [22, 0.54], // chest against hips
+    ribLean: [8, 0.18],
+    arm: [-2, 25, 0.53],
+    out: [11, 2],
     twist: [9, 5],
-    elbow: [20, 8, 0.6],
-    hand: [4, 9, 0.68],
-    shrug: [0, 0],
-    head: [0, 0.7, 0.35],
-    curl: 0.42,
+    elbow: [20, 13, 0.62],
+    hand: [4, 13, 0.7],
+    shrug: [0, 1.4],
+    head: [0, 1.6, 0.4],
+    curl: 0.36,
+  },
+  {
+    up: [-1.6, 4, 0.3],
+    side: [2.6, 0.28],
+    hipTurn: [13, 0.5],
+    drop: [7.4, 0.16],
+    tilt: [4.5, 2, 0.06],
+    bend: [1.5, 2.4, 0.1],
+    ribs: [29, 0.53],
+    ribLean: [8.4, 0.16],
+    arm: [-2, 33, 0.52],
+    out: [12, 3],
+    twist: [12, 7],
+    elbow: [25, 16, 0.61],
+    hand: [4, 15, 0.69],
+    shrug: [1, 2],
+    head: [0, 2, 0.38],
+    curl: 0.4,
   },
   {
     // jog: a bouncing ball, lowest halfway through the stance
-    up: [-5.2, 3.5, 0.42],
-    side: [1.5, 0.2],
-    hipTurn: [9, 0.49],
-    drop: [5, 0.12],
-    tilt: [8, 2, 0.12],
-    bend: [5, 2.6, 0.16],
-    ribs: [23, 0.52],
-    ribLean: [5.6, 0.13],
-    arm: [0, 28, 0.52],
-    out: [13, 3],
+    up: [-4.6, 5.2, 0.42],
+    side: [1.6, 0.2],
+    hipTurn: [11, 0.49],
+    drop: [6, 0.12],
+    tilt: [11, 2.6, 0.14],
+    bend: [6, 3.6, 0.17],
+    ribs: [28, 0.52],
+    ribLean: [7, 0.13],
+    arm: [2, 36, 0.52],
+    out: [14, 4],
     twist: [20, 10],
-    elbow: [80, 7, 0.56],
-    hand: [4, 10, 0.64],
-    shrug: [2, 2],
-    head: [0, 1.6, 0.22],
-    curl: 0.62,
+    elbow: [80, 12, 0.57],
+    hand: [4, 13, 0.65],
+    shrug: [2, 3],
+    head: [0, 2.6, 0.26],
+    curl: 0.6,
   },
   {
-    up: [-6.2, 3.7, 0.375],
+    up: [-5, 5.3, 0.37],
     side: [1.1, 0.13],
-    hipTurn: [12, 0.48],
-    drop: [5.6, 0.09],
-    tilt: [14, 2.6, 0.1],
-    bend: [7, 3, 0.13],
-    ribs: [32, 0.5],
-    ribLean: [6, 0.1],
-    arm: [6, 38, 0.5],
-    out: [13, 5],
+    hipTurn: [15, 0.48],
+    drop: [6.4, 0.09],
+    tilt: [19, 3, 0.1],
+    bend: [8, 4, 0.13],
+    ribs: [38, 0.5],
+    ribLean: [7, 0.1],
+    arm: [7, 47, 0.5],
+    out: [13, 6],
     twist: [22, 14],
-    elbow: [94, 9, 0.53],
-    hand: [2, 12, 0.61],
-    shrug: [4, 4],
-    head: [0, 1.6, 0.18],
+    elbow: [86, 14, 0.54],
+    hand: [2, 14, 0.62],
+    shrug: [4, 5],
+    head: [0, 2.4, 0.2],
     curl: 0.7,
   },
   {
-    up: [-6.6, 3.0, 0.36],
+    // flat out: one line from the toes that push to the crown of the head
+    up: [-5.6, 5.8, 0.345],
     side: [0.8, 0.1],
-    hipTurn: [14, 0.47],
-    drop: [5.6, 0.08],
-    tilt: [18, 2.6, 0.08],
-    bend: [8, 2.6, 0.1],
-    ribs: [36, 0.49],
-    ribLean: [6, 0.09],
-    arm: [10, 46, 0.49],
-    out: [12, 6],
+    hipTurn: [17, 0.47],
+    drop: [6.4, 0.08],
+    tilt: [28, 2.6, 0.08],
+    bend: [9, 3.4, 0.1],
+    ribs: [42, 0.49],
+    ribLean: [7, 0.09],
+    arm: [6, 50, 0.49],
+    out: [12, 7],
     twist: [18, 14],
-    elbow: [95, 11, 0.52],
-    hand: [0, 12, 0.59],
-    shrug: [5, 5],
-    head: [2, 1.2, 0.16],
-    curl: 0.35,
+    elbow: [80, 14, 0.53],
+    hand: [0, 14, 0.6],
+    shrug: [5, 6],
+    head: [2, 1.8, 0.18],
+    curl: 0.4,
   },
 ];
-const at = (k, n, j) => {
-  const i = Math.min(2, Math.floor(k));
-  return lerp(BODY[i][n][j], BODY[i + 1][n][j], k - i);
-};
+let I = 0,
+  U = 0;
+const at = (n, j) => lerp(BODY[I][n][j], BODY[I + 1][n][j], U);
 const once = (ph, when) => Math.cos(TAU * (ph - when)),
   twice = (ph, when) => Math.cos(2 * TAU * (ph - when));
 const { hips: H, chest: B, head: K } = C;
@@ -281,37 +324,35 @@ const { hips: H, chest: B, head: K } = C;
 export function bodyAt(o, g, ph, s, size = 1) {
   const k = g.k,
     z = g.slow * size;
+  I = g.i;
+  U = g.t;
   o.set(STAND);
-  o[H.up] = at(k, 'up', 0) * z + STAND[H.up] * (1 - z) + at(k, 'up', 1) * twice(ph, at(k, 'up', 2)) * z * s.bounce;
-  o[H.left] = at(k, 'side', 0) * once(ph, at(k, 'side', 1)) * s.sway;
+  o[H.up] = at('up', 0) * z + STAND[H.up] * (1 - z) + at('up', 1) * twice(ph, at('up', 2)) * z * s.bounce;
+  o[H.left] = at('side', 0) * once(ph, at('side', 1)) * s.sway;
   // the hip goes forward with the leg that reaches: left leg out in front at 0, so the hips are turned to the right then
-  o[H.turn] = at(k, 'hipTurn', 0) * once(ph, at(k, 'hipTurn', 1)) * z * s.twist;
-  o[H.lean] = -at(k, 'drop', 0) * once(ph, at(k, 'drop', 1)) * z * s.sway;
-  o[H.tilt] = at(k, 'tilt', 0) + at(k, 'tilt', 1) * twice(ph, at(k, 'tilt', 2)) * z;
-  o[B.bend] = at(k, 'bend', 0) + at(k, 'bend', 1) * twice(ph, at(k, 'bend', 2)) * z;
-  o[B.turn] = -at(k, 'ribs', 0) * once(ph, at(k, 'ribs', 1)) * z * s.twist;
-  o[B.lean] = at(k, 'ribLean', 0) * once(ph, at(k, 'ribLean', 1)) * z * s.sway;
-  o[K.down] = at(k, 'head', 0) + at(k, 'head', 1) * twice(ph, at(k, 'head', 2)) * z;
+  o[H.turn] = at('hipTurn', 0) * once(ph, at('hipTurn', 1)) * z * s.twist;
+  o[H.lean] = -at('drop', 0) * once(ph, at('drop', 1)) * z * s.sway;
+  o[H.tilt] = at('tilt', 0) + at('tilt', 1) * twice(ph, at('tilt', 2)) * z;
+  o[B.bend] = at('bend', 0) + at('bend', 1) * twice(ph, at('bend', 2)) * z;
+  o[B.turn] = -at('ribs', 0) * once(ph, at('ribs', 1)) * z * s.twist;
+  o[B.lean] = at('ribLean', 0) * once(ph, at('ribLean', 1)) * z * s.sway;
+  o[K.down] = at('head', 0) + at('head', 1) * twice(ph, at('head', 2)) * z;
   o[K.tilt] = -0.35 * o[H.lean];
   o[K.turn] = 0;
   for (let n = 0; n < 2; n++) {
     const P = n ? C.R : C.L,
       f = ph + n * 0.5,
-      sw = once(f, at(k, 'arm', 2)), // 1: this arm is furthest forward
+      sw = once(f, at('arm', 2)), // 1: this arm is furthest forward
       a = s.arms * z;
-    o[P.fwd] = at(k, 'arm', 0) * z + at(k, 'arm', 1) * sw * a;
-    o[P.out] = at(k, 'out', 0) - at(k, 'out', 1) * sw * a;
-    o[P.twist] = at(k, 'twist', 0) + at(k, 'twist', 1) * sw * a;
-    o[P.elbow] = at(k, 'elbow', 0) + at(k, 'elbow', 1) * once(f, at(k, 'elbow', 2)) * a;
-    o[P.wrist] = at(k, 'hand', 0) - at(k, 'hand', 1) * once(f, at(k, 'hand', 2)) * a;
-    o[P.shrug] = at(k, 'shrug', 0) - at(k, 'shrug', 1) * sw * a;
+    o[P.fwd] = at('arm', 0) * z + at('arm', 1) * sw * a;
+    o[P.out] = at('out', 0) - at('out', 1) * sw * a;
+    o[P.twist] = at('twist', 0) + at('twist', 1) * sw * a;
+    o[P.elbow] = at('elbow', 0) + at('elbow', 1) * once(f, at('elbow', 2)) * a;
+    o[P.wrist] = at('hand', 0) - at('hand', 1) * once(f, at('hand', 2)) * a;
+    o[P.shrug] = at('shrug', 0) - at('shrug', 1) * sw * a;
     o[P.push] = 7 * sw * a * Math.min(1, k * 0.6 + 0.3);
     o[P.palm] = 14 + 10 * Math.min(1, k);
-    const c = lerp(
-      BODY[Math.min(2, Math.floor(k))].curl,
-      BODY[Math.min(2, Math.floor(k)) + 1].curl,
-      k - Math.min(2, Math.floor(k)),
-    );
+    const c = lerp(BODY[I].curl, BODY[I + 1].curl, U);
     o[P.curl] = c;
     o[P.point] = c * 0.8;
     o[P.thumb] = c * 0.9;

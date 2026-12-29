@@ -230,7 +230,7 @@ export class Feet {
     const go = !m.free && m.go;
     // the first strides, and those up or down a stair, are short ones
     const few = m.early * (1 - 0.26 * ease(0.12, 0.45, this.rise || 0) - 0.12 * ease(0.12, 0.45, -this.fall));
-    if (few < 1) m.g.short(few);
+    if (few < 1) m.g.short(few), m.g.raise(lerp(1, m.early, 0.8)); // and a foot that has little time does not go up high
     // ---- does the body walk? ----
     if (go && !this.on) this.start(m);
     if (!go && this.on && !m.free) this.stop(m);
@@ -301,7 +301,7 @@ export class Feet {
       if (f.st === SWING || f.st === POSE)
         if (!q) this.step(f, m, clamp(0.26 * (1 - (f.u || 0)), 0.1, 0.24), 0.02);
         // the first foot is down before the body gets there, the other one comes after it
-        else if (f === first) this.step(f, m, clamp(q.t * 0.7, 0.075, 0.15), 0.04);
+        else if (f === first) this.step(f, m, Math.max(clamp(q.t * 0.7, 0.075, 0.15), (f.p[1] - m.y) * 0.24), 0.04);
         else this.step(f, m, clamp(q.t + 0.05, 0.15, 0.24), 0.05);
   }
   behind(f, m) {
@@ -508,7 +508,12 @@ export class Feet {
   }
   /** where this foot wants to stand, but not up on a ledge or down a hole: then closer to the body */
   footing(f, m, o) {
+    const w = m.want[f.s > 0 ? 0 : 1],
+      was = w.fwd;
+    // the foot that brakes goes all the way out at once: the pose is still on its way there
+    if (m.halt && f.s === m.brace && Math.abs(m.spin) < 2) w.fwd = Math.max(was, m.far);
     this.home(f, m, o);
+    w.fwd = was;
     // still pulling up: where that will be once the body has come to rest
     if (m.halt) {
       o[0] += m.halt.x;
@@ -558,7 +563,7 @@ export class Feet {
           m,
           m.quick ||
             (m.halt
-              ? clamp(m.halt.t * (o.st === PLANT ? 0.7 : 1) + (o.st === PLANT ? 0 : 0.05), 0.09, 0.2)
+              ? clamp(m.halt.t * (o.st === PLANT ? 0.7 : 1) + (o.st === PLANT ? 0 : 0.05), Math.max(0.09, d * 0.28), 0.2)
               : clamp(0.2 + d * 0.16, 0.2, 0.34) / (1 + Math.min(0.6, Math.abs(m.spin) * 0.16 + (m.hurry ? 0.3 : 0)))),
           clamp(0.025 + d * 0.13 + da * 0.02, 0.03, 0.12),
         );

@@ -39,6 +39,7 @@ export class Balance {
   constructor() {
     this.k = this.legs = 0; // how much it counts now
     this.on = [1, 1]; // how much each foot carries
+    this.work = 0; // 1: the hands do something, and need the back where their work expects it
     this.goes = [1, 1]; // and where that is going: a weight gets up speed, it does not jump off a foot that lifts
     this.high = [0, 0]; // each ankle, as far as the hips care: a foot that lifts does not lift them
     this.mid = [v3(), v3()]; // the middle of each foot
@@ -136,7 +137,7 @@ export class Balance {
         (Math.abs(o[L.up]) + Math.abs(o[Q.up])) / 2,
       auto = emote && !an.own && ask.balance < 0 && !(ask.seat > 0) ? 1 - clamp(odd) : 0,
       want = calm * (ask.stance >= 0 ? ask.stance : auto);
-    this.st = this.first ? want : damp(this.st, want, want > this.st ? 2.5 : 8, dt);
+    this.st = this.first ? want : damp(this.st, want, want > this.st ? 4 : 8, dt);
     if (this.first) {
       if (Math.abs(o[H.left]) > 1.2) this.side = Math.sign(o[H.left]);
       this.s = this.side;
@@ -151,20 +152,29 @@ export class Balance {
     // over to the other leg in about a second
     this.vs += ((this.side - this.s) * 22 - this.vs * 8.6) * dt;
     this.s += this.vs * dt;
+    // whoever does nothing else stands on it with all their weight. Hands at work want a quieter back
     const k = this.st,
-      s = this.s * k;
-    o[H.lean] -= 6 * s;
-    o[H.turn] -= 5 * s;
-    o[B.lean] += 9.5 * s;
-    o[B.turn] += 7 * s;
-    o[K.tilt] -= 2.5 * s;
+      s = this.s * k,
+      e = an.atEase,
+      b = s * (1 + 0.32 * e);
+    o[H.lean] -= 6 * b;
+    o[H.turn] -= 5 * b;
+    o[B.lean] += 9.5 * b;
+    o[B.turn] += 7 * b;
+    o[K.tilt] -= 2.5 * b;
     for (let i = 0; i < 2; i++) {
       const W = m.want[i],
         free = clamp(i ? s : -s);
-      W.fwd += (0.055 * free - 0.02 * (k - free)) * an.rig.body.step;
-      W.out += 0.022 * free * an.rig.body.step;
-      W.turn += 17 * RAD * free;
-      W.heel += 7 * free;
+      W.fwd += (0.057 * free - 0.02 * (k - free)) * an.rig.body.step;
+      W.out += (0.022 + 0.023 * e) * free * an.rig.body.step;
+      W.turn += (17 + 3 * e) * RAD * free;
+      W.heel += (7 + 4 * e) * free;
+      // over the leg that stands the arm hangs, on the other side it bends and comes forward
+      if (an.style.back) continue;
+      const P = i ? C.R : C.L;
+      o[P.fwd] += 9 * free * e;
+      o[P.elbow] += 12 * free * e;
+      o[P.out] += (2 * k + 3 * free) * e;
     }
   }
   /** the shoulders go with an arm: towards what it reaches for, and away from one held high. In o, before the trunk is built */
@@ -224,6 +234,8 @@ export class Balance {
     if (this.k < 0.002 && this.legs < 0.002 && u <= 0) return;
     const step = r.body.step,
       foot = r.body.ankle;
+    const work = an.act || an.got ? 1 : 0;
+    this.work = this.fresh ? work : damp(this.work, work, 9, dt);
     // ---- what carries ----
     const jumps = F.both[0].st !== 0 && F.both[1].st !== 0;
     let flat = 0,
@@ -241,7 +253,7 @@ export class Balance {
       sub(b, g.goal, a);
       const toe = ease(4, 34, f.pitch),
         l = Math.hypot(a[0], a[2]) || 1,
-        k = ((1 - toe) * (-foot[2] - 0.016 * r.body.foot)) / l;
+        k = ((1 - toe) * (-foot[2] - lerp(0.052, 0.016, this.work) * r.body.foot)) / l;
       set(this.mid[i], b[0] + a[0] * k, b[1], b[2] + a[2] * k);
     }
     if (feet) this.floor = this.fresh ? flat / feet : damp(this.floor, flat / feet, 14, dt);

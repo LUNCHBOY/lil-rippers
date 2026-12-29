@@ -13,7 +13,7 @@ import { clamp, damp, ease, lerp, wrap } from './math.js';
 import { MOVE } from '../sim/state.js';
 import { T } from '../tuning.js';
 import { C } from './pose.js';
-const { hips: H, chest: B } = C;
+const { hips: H, chest: B, head: K } = C;
 /** two numbers of a spring, to the left and ahead, while the body turns by d */
 const turned = (S, l, f, d) => {
   const c = Math.cos(d),
@@ -37,6 +37,8 @@ export class Going {
     this.dx = this.dz = 0; // the way it was going when that began
     this.since = 9; // seconds since that ended
     this.far = 9; // metres since it set off
+    this.off = 9; // and seconds
+    this.burst = 0; // how hard
     this.wayT = 0;
     this.slowing = false;
     this.brake = 0;
@@ -64,11 +66,17 @@ export class Going {
     turned(an.sLean, 1, 0, d);
     turned(an.sBody, 0, 2, d);
     if (p.mode !== MOVE.AIR) {
-      an.sLean.kick(0, af * (af * fwd < 0 ? 56 : 100) * X.lean * (an.own ? 0.5 : 1));
+      const slows = af * fwd < 0,
+        // whoever turns round leans into the new way at once. Whoever stops has feet that stand and a trunk that does not know it yet
+        over = slows && !(p.skid > 0) && !m.back;
+      an.sLean.kick(0, af * (over ? -34 : slows ? 56 : 100) * X.lean * (an.own ? 0.5 : 1));
       an.sLean.kick(1, al * 26 * X.lean);
-      if (af * fwd < 0) {
-        // stopping: the hips carry on for a moment
-        an.sBody.kick(2, -af * 6 * X.weight);
+      if (slows) {
+        if (over) {
+          // and the arms know it last
+          an.sArm.kick(0, -af * 60 * X.weight);
+          an.sArm.kick(3, -af * 60 * X.weight);
+        } else an.sBody.kick(2, -af * 6 * X.weight); // the hips carry on for a moment
         if (!this.on) an.brake = clamp((an.brake || 0) + Math.abs(af) * 0.26);
       }
     }
@@ -80,7 +88,7 @@ export class Going {
     // slower because it goes round a corner is not pulling up
     const cut = sv > 0.05 && Math.abs(ax * p.vz - az * p.vx) > 0.7 * Math.abs(ax * p.vx + az * p.vz);
     this.round = clamp((this.round || 0) + (cut ? dt : -dt) * 20);
-    const on = p.vx * this.dx + p.vz * this.dz;
+    let on = p.vx * this.dx + p.vz * this.dz;
     // at a walk it is over within a tick or two: then all there is to see is that it goes the other way now
     const flip =
       this.since > 0.3 && (an.feet.on || this.on) && !m.back && sv > 0.4 && p.vx * m.dx + p.vz * m.dz < -0.5 * sv;
@@ -93,6 +101,7 @@ export class Going {
       this.on = true;
       this.dx = flip ? m.dx : p.vx / sv;
       this.dz = flip ? m.dz : p.vz / sv;
+      on = p.vx * this.dx + p.vz * this.dz;
       this.up = 0;
       an.braking = 0;
     } else if (this.on) {
@@ -126,9 +135,11 @@ export class Going {
     if (!m.go) {
       m.back = false;
       an.hipTurn = damp(an.hipTurn, 0, 9, dt);
-      this.far = 0;
+      this.far = this.off = this.burst = 0;
     } else {
       this.far += sp * dt;
+      this.off += dt;
+      if (this.off < 0.15 && !m.back) this.burst = Math.max(this.burst, ease(1.5, 5, sv * size));
       if (this.wayT > 0.1) m.back = true;
       else if (Math.abs(way) < 1.6) m.back = false;
       const to = m.back ? wrap(way - Math.PI) : Math.abs(way) > 1.95 ? 0 : way;
@@ -146,9 +157,23 @@ export class Going {
   }
   /** the lean goes through the whole body, not only the back: the hips come along */
   lean(o, an) {
-    const f = clamp(an.sLean.x[0], -12, 22);
+    const f = clamp(an.sLean.x[0], -12, 22) * (1 - 0.6 * an.young);
     o[H.tilt] += f * 0.4;
     o[H.fwd] += f * 0.32;
     o[B.bend] += f * 0.05;
+    if (f > 0 && an.now === 'go') (o[C.L.fwd] += f * 0.45), (o[C.R.fwd] += f * 0.45);
+    // pushing off: down onto the leg that pushes, head first, and up into the stride. It begins with the very first step
+    const w = this.burst * (1 - 0.7 * an.young) * ease(-0.03, 0.05, this.off) * (1 - ease(0.1, 0.42, this.off));
+    if (w > 0) {
+      o[H.up] -= 7 * w;
+      o[H.tilt] += 15 * w;
+      o[B.bend] += 5 * w;
+      o[K.down] -= 5 * w;
+      for (const P of [C.L, C.R]) {
+        o[P.fwd] += 38 * w; // the back goes down between the arms
+        o[P.out] += 12 * w;
+        o[P.elbow] += 14 * w;
+      }
+    }
   }
 }
