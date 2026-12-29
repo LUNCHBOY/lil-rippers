@@ -7,7 +7,7 @@ export const ROOF = { at: [-9.9, 4.36, -8.6], r: 1.1 };
 /** Up the headland, over the arch, through the court and back under the arch. */
 export const RUN = {
   from: [-21.1, 0, 11.4, PI],
-  secs: 17.5,
+  secs: 18.3,
   slideAt: 6,
   goal: 'Race from the trail to the cove',
   tips: [
