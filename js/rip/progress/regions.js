@@ -39,7 +39,7 @@ export function wayOf(p, data) {
 }
 /** every part that something of a region opens */
 export const WAYS = Object.freeze(REGIONS.flatMap((r) => Object.values(r.parts).flat().map(([slot, id]) => part(slot, id)))); // prettier-ignore
-/** The bench upgrades to a rarity once the first region that sells it is finished: 1, 3, 5 and 9 regions (TIERS). New parts come first, the
+/** The bench upgrades to a rarity once the first region that sells it is finished: 1, 3, 5, 9 and 11 regions (TIERS). New parts come first, the
  *  upgrade after them. The first of these is always the alley, no other region is open before it, so it says what to do there */
 export function benchOf(level, data) {
   const need = TIERS[level]?.regions || 0,

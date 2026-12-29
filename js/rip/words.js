@@ -71,7 +71,7 @@ export const RIPLORDS = {
   met: { core: 'griffin', crown: 'boss_met', crest: 'crest_met' },
   cincinnati: { core: 'tiger', crown: 'boss_cincinnati', crest: 'crest_cincinnati' },
 };
-export const RARITY = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+export const RARITY = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
 // Looks: what is on `paint` besides the three colours. Only for the eye. The first of each list is what everybody has. LOOKS in
 // parts/catalogue.js says what they cost and which secret opens them
 export const PATTERNS = [
