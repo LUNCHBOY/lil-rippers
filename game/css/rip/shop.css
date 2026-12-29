@@ -15,7 +15,7 @@
 .s-shop .ware p{margin:.55rem 0 .7rem;line-height:1.3}
 .s-shop .ware .on{margin:.1rem 0 .5rem;font-size:1rem}.s-shop .ware .on b{font:400 1.05em/1 var(--show)}
 .s-shop .ware .tier{font-size:.9rem;margin-left:-.1rem}
-.s-shop .ware .stats{grid-template-columns:auto minmax(4rem,1fr) 3.6em;font-size:1rem;gap:.3rem .7rem}
+.s-shop .ware .stats{grid-template-columns:auto minmax(3rem,1fr) 4.4em;font-size:1rem;gap:.3rem .7rem}
 .s-shop .ware .stats .num{white-space:nowrap;font-size:1rem}
 .s-shop .ware .stats small{display:inline-block;min-width:1.7em;margin-left:.35em;font-size:.9em;color:transparent}
 .s-shop .ware .stats small.more{color:var(--good)}.s-shop .ware .stats small.fewer{color:var(--bad)}
@@ -146,3 +146,11 @@
 /* lower still: a small phone under the browser's bars */
 @media(max-height:20rem) and (min-aspect-ratio:1/1){
 .s-shop .pg.shop .ware:has(.moves)>p:not(.on,.need){display:none}}
+/* large text: the shelves and the coins share one line, so both are only as large as that allows */
+@media(min-aspect-ratio:1/1){
+.bigtext .s-shop .shelves{gap:.5rem}.bigtext .s-shop .shelves button{font-size:min(1.15rem,1.5vw);padding-inline:.6em}
+.bigtext .s-shop .shelves .side{margin-left:.5rem}
+.bigtext .s-shop .purse{font-size:min(1.7rem,2.6vw)}}
+@media(max-height:34rem) and (min-aspect-ratio:1/1){
+.bigtext .s-shop .pg.shop .shelves{gap:.4rem}.bigtext .s-shop .pg.shop .shelves button{font-size:min(1.1rem,2vw);padding:0 .5em}
+.bigtext .s-shop .pg.shop .purse{font-size:min(1.5rem,2.9vw)}}
