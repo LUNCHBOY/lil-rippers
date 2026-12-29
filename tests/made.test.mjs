@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FIRST, SPECIALS, clean, entryOf, idOf, isMade, recipeOf, roll } from '../game/js/cast/made.js';
 import { judge, ours } from '../game/js/cast/garments.js';
+import { H, MOST, S, W, pack, unpack } from '../game/js/body/garb.js';
 import { CAST, personOf } from '../game/js/cast/index.js';
 import { find } from '../game/js/net/cast.js';
 import { checkPerson, checkSeat, specOf, SHOUTS } from '../game/js/rip/parts/catalogue.js';
@@ -18,6 +19,20 @@ test('there and back', () => {
     assert.equal(entryOf(id).id, id);
   }
   assert.equal(recipeOf(idOf({ name: '你好' })).name, '你好');
+});
+test('a top out of a photo travels too', () => {
+  for (let i = 0; i < 100; i++) {
+    const body = new Uint8Array(W * H);
+    for (let k = 0; k < 4; k++) body.fill(k % 3, (i * 37 * k) % 1500, ((i * 37 * k) % 1500) + 40 * k);
+    const garb = pack({ cols: ['#112233', '#ff8800'], body, arm: new Array(S).fill(i % 3), open: i % 2 ? [2, 4, 5, 5.5, 6] : null, line: i % 5 ? null : { c: 1, a: 3, b: 40 }, neck: { deep: i % 12, wide: 4 }, inner: 1, crop: 0 }),
+      id = idOf({ ...roll(), name: '🙂🙂🙂🙂🙂🙂🙂🙂', cloth: 'plain', garb });
+    assert.ok(garb.length <= MOST && id.length < 600); // the server for ranked battles keeps no more of it
+    assert.equal(recipeOf(id).garb, garb);
+    assert.equal(find(id).id, id);
+    assert.deepEqual([...unpack(garb).body], [...body]);
+    assert.ok(entryOf(id).look.wear.top.fabric.includes(garb));
+  }
+  for (const v of ['A', '<b>', 'A'.repeat(MOST + 1), 7, {}]) assert.equal(clean({ garb: v }).garb, '');
 });
 test('from strangers', () => {
   const id = idOf(FIRST);
