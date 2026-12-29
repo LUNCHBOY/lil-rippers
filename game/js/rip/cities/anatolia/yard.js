@@ -237,7 +237,8 @@ export function teaStall(out) {
     porch(q, w + 0.5, d + 0.72, 0.2, { posts: [], rise: 0.4, seed: 8, solid: 0, c: C.board }),
   );
   for (let i = 0, n = 9, p = (w + 0.4) / n; i < n; i++) { const x = -w / 2 - 0.2 + i * p, y = h + 0.15; cloth(out, [[x, y, 0.5], [x + p, y, 0.5], [x + p * 0.8, y - 0.3, 0.52], [x + p * 0.2, y - 0.3, 0.52]], i % 2 ? C.cream : C.madder, { amp: 0.03, n: [1, 2], ph: i * 0.6 }); } // prettier-ignore
-  out.in(w / 2 + 0.17, 0, 0.2, 0.0, (q) => (beam(q, [-0.2, 1.98, -0.02], [0.42, 2.03, 0.03], C.iron, { m: 'thin' }), [0, PI].forEach((a) => q.in(0.14, 1.62, 0, a, (f) => sign(f, 'cay', 0, 0, 0.02, 0.5))), q.box([0.14, 1.62, 0], [0.54, 0.64, 0.03], W(C.wood2)))); // prettier-ignore
+  // over the roof: at head height it stood in the way of the eye
+  out.in(w / 2 + 0.17, 0, 0.2, 0.0, (q) => (beam(q, [-0.2, 2.2, -0.025], [-0.15, 3.42, 0.025], C.iron, { m: 'thin' }), beam(q, [-0.2, 3.37, -0.02], [0.42, 3.42, 0.03], C.iron, { m: 'thin' }), [0, PI].forEach((a) => q.in(0.14, 3.01, 0, a, (f) => sign(f, 'cay', 0, 0, 0.02, 0.5))), q.box([0.14, 3.01, 0], [0.54, 0.64, 0.03], W(C.wood2)))); // prettier-ignore
   copper(out, -w / 2 + 0.15, w / 2 - 0.15, 2.18, -0.1);
   pool(out, 0, 0.012, 0.95, 1.3, 0.7, { a: 0.32 });
   out.hardBox([0, 1.2, -d / 2], [w + 0.1, 2.4, d], { s: 'wood' });

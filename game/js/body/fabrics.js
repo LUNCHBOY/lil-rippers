@@ -3,11 +3,18 @@
 import { arm } from './rig.js';
 import { word } from './prints.js';
 import { CLOTHS, weave } from './cloth.js';
+import { garb } from './garb.js';
 
 const W = 1120,
   shirt = 1370,
-  reverse = 2050;
-export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : coat(name) || woven(name));
+  reverse = 2050,
+  within = 2730; // the shirt in an open coat that has a back of its own
+export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : coat(name) || woven(name) || photo(name));
+/** a top as it was in a photo (garb.js): 'garb:#the garment:what is on it:#the skin:#the shirt under it' */
+function photo(name) {
+  const [, ground, text, skin, under] = /^garb:(#[0-9a-f]{6}):([\w-]+):(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(name || '') || [];
+  return ground ? garb(ground, text, skin, under) : null;
+}
 // A pattern in two colours, 'cloth:check:#ffffff:#2450d8', for any top at all. Collars, cuffs, zips and buttons keep their own colour.
 const CLOTH = new Set(['main', 'pocket', 'placket', 'stripe', 'sheen', 'soft', 'belly', 'panel', 'seam', 'front', 'back']),
   made = new Map();
@@ -144,7 +151,7 @@ export function panels(p) {
 }
 
 export function fabricUV(fabric, uv, k, p, i, bottom, inner) {
-  const offset = inner ? reverse : bottom ? fabric.height - 30 : p.back?.[i] ? reverse : shirt;
+  const offset = inner ? (fabric.shirt ? within : reverse) : bottom ? fabric.height - 30 : p.back?.[i] ? reverse : shirt;
   uv[2 * k] = 0.5 + (p.P[i * 3] * 1000) / W;
   uv[2 * k + 1] = (offset - p.P[i * 3 + 1] * 1000) / fabric.height;
 }
@@ -190,6 +197,7 @@ export function drawFabric(g, fabric, w, h) {
   panel(shirt, fabric.top, fabric.low ?? 710, 1350);
   if (fabric.back) panel(reverse, fabric.top, 710, 1350);
   if (fabric.inner) panel(reverse, fabric.inner, 800, 1350);
+  if (fabric.shirt) panel(within, fabric.shirt, 740, 1350);
   panel(fabric.height - 30, fabric.bottom, 30, 1010);
   return true;
 }
@@ -229,7 +237,17 @@ function brush(g) {
   const cuff = (color, s, width) => {
     for (const side of [-1, 1]) path(color, [side * (s - 200), 700, side * (s + 300), 1200], width);
   };
-  return { band, path, oval, flower, diamond, cuff, base: (c) => band(c, 0, 1400) };
+  /** several outlines at once: one inside another is a hole */
+  const loops = (color, list) => {
+    g.beginPath();
+    for (const p of list) {
+      for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]);
+      g.closePath();
+    }
+    g.fillStyle = color;
+    g.fill('evenodd');
+  };
+  return { band, path, loops, oval, flower, diamond, cuff, base: (c) => band(c, 0, 1400) };
 }
 const cream = '#fff1cd',
   gold = '#ffbd33',

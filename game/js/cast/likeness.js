@@ -9,8 +9,9 @@
 // has it, never darker. Nothing here guesses whether somebody is a man or a woman, or how old they are: hair is hair and a beard is a beard.
 import { EYES } from '../body/face.js';
 import { CLOTH as CLOTHES } from './mine.js';
-import { FIELDS, OPEN, clean, NONE } from './made.js';
+import { COATS, FIELDS, OPEN, clean, NONE } from './made.js';
 import { judge, ours } from './garments.js';
+import { garb } from './garb.js';
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
   mix = (a, b, k) => a + (b - a) * k,
   ramp = (a, b, v) => clamp((v - a) / (b - a)),
@@ -251,7 +252,16 @@ export function measure(seen) {
     },
     ear = eye + 0.16,
     hairEar = [share(-0.75, -0.42, ear - 0.04, ear + 0.16, HAIR), share(0.42, 0.75, ear - 0.04, ear + 0.16, HAIR)],
-    hat = share(-0.32, 0.32, top - 0.3, top - 0.04, OTHER) + share(-0.32, 0.32, top - 0.3, top - 0.04, CLOTH);
+    hat = share(-0.32, 0.32, top - 0.3, top - 0.04, OTHER) + share(-0.32, 0.32, top - 0.3, top - 0.04, CLOTH),
+    // cloth on both sides of the face, up to the eyes: a hood
+    hood = Math.min(...[-0.7, 0.56].map((x) => share(x, x + 0.14, eye, lip, CLOTH) + share(x, x + 0.14, eye, lip, OTHER)));
+  // how wide all of them is in cloth, just under the shoulders
+  let across = 0;
+  for (let y = chin + 0.6; y < chin + 1.1; y += 0.1) {
+    let n = 0;
+    for (let x = -2.2; x <= 2.2; x += 0.04) if (cell(x, y) === CLOTH) n += 0.04;
+    across = Math.max(across, n);
+  }
 
   const hatPx = [];
   if (hat > 0.5)
@@ -538,10 +548,11 @@ export function measure(seen) {
       all: hairPx.all,
     },
     hat,
+    across,
     hatPx,
     glasses: { under, bridge: mid(bridge), calm: mid(calm) },
     beard: { ...beard, hair: hairOnJaw },
-    cloth: { ...cloth, busy: bn ? busy / bn : 0, busyMid: part.mid[1] / (part.mid[0] || 1), busySide: part.side[1] / (part.side[0] || 1), busyEdge: part.edge[0] > 60 ? part.edge[1] / part.edge[0] : -1, across: turns(1, 0), down: turns(0, 1), upper: bare([[11, 13], [12, 14]]), fore: bare([[13, 15], [14, 16]]), thigh: skinny(leg.thigh), shin: skinny(leg.shin) },
+    cloth: { ...cloth, hood, busy: bn ? busy / bn : 0, busyMid: part.mid[1] / (part.mid[0] || 1), busySide: part.side[1] / (part.side[0] || 1), busyEdge: part.edge[0] > 60 ? part.edge[1] / part.edge[0] : -1, across: turns(1, 0), down: turns(0, 1), upper: bare([[11, 13], [12, 14]]), fore: bare([[13, 15], [14, 16]]), thigh: skinny(leg.thigh), shin: skinny(leg.shin) },
     at: { chin, top, brow, eye, nose, lip },
   };
 }
@@ -604,7 +615,7 @@ export function likeness(seen) {
   const ear = Math.max(...H.ear),
     fringe = H.over > 0.45,
     kid = grown(m);
-  o.hat = m.hat > 0.5 ? 'cap' : 'none';
+  o.hat = m.hat > 0.5 && m.cloth.hood < 0.4 ? 'cap' : 'none';
   o.hair =
     m.hat > 0.5 && H.back < 0.12 ? 'mop'
     : H.n < 0.03 ? 'none'
@@ -694,10 +705,15 @@ export function likeness(seen) {
     one = (l, k = 0) => l[(seed + k) % l.length];
   o.topA = a || one(CLOTHES)[1];
   // a busy shirt in the middle and a calm cloth outside of it is a jacket over it, whatever the colours
+  // the garment itself, as it is in the photo
+  const own = garb(seen, paint),
+    sureOf = !!own?.sure;
   const calmEdge = m.cloth.busyMid > 0.25 && m.cloth.busyEdge >= 0 && m.cloth.busyEdge < 0.4 * m.cloth.busyMid,
-    jacket = calmEdge || (mids[0] && a && far(paint(mids[0]), a) > 110);
+    jacket = sureOf ? own.open || calmEdge : calmEdge || (mids[0] && a && far(paint(mids[0]), a) > 110);
   // the piece itself. Whatever is not in the picture is one of ours, always the same for the same photo
-  const C = Object.assign(m.cloth, { open: !!jacket, calmEdge, kid }),
+  if (own?.bareArms && own.reach < 0 && m.cloth.fore < 0) m.cloth.fore = 0.7;
+  if (own?.reach > 0.8) m.cloth.fore = Math.min(m.cloth.fore < 0 ? 1 : m.cloth.fore, 0.2);
+  const C = Object.assign(m.cloth, { open: !!jacket, calmEdge, kid, own }),
     seenAs = judge(seen.worn, C, kid);
   const apart = (from, d) => {
     const l = CLOTHES.filter(([, c]) => from.every((f) => far(c, f) > d));
@@ -706,15 +722,29 @@ export function likeness(seen) {
   /** the top, when it is this: the piece, its pattern, its colours */
   const top = (j) => {
     const g = ours(j, C, kid),
-      t = { top: g.top || one(['tee', 'hoodie', 'sweat', 'short', 'pullover', 'wind', 'stadium']), cloth: g.cloth, under: g.under, print: g.print, topA: o.topA, topC: NONE };
+      t = { top: g.top || one(['tee', 'hoodie', 'sweat', 'short', 'pullover', 'wind', 'stadium']), cloth: g.cloth, under: g.under, print: g.print, topA: o.topA, topC: NONE, garb: '' };
     t.topB = jacket && mids[0] ? paint(mids[0]) : all[1] && far(paint(all[1]), t.topA) > 90 ? paint(all[1]) : apart([t.topA], 170);
     if (calmEdge && m.cloth.edge.length) t.topA = paint(colours(m.cloth.edge, 3)[0]);
     if (!g.top) return t;
+    // stripes, a picture, a zip: painted as they are, wherever nothing we could weave comes closer
+    const coated = OPEN.includes(t.top);
+    if (own && !COATS.includes(t.top) && (own.open ? coated : true)) {
+      // a pattern that is large enough to be told as it is, or that is none
+      const large = (kind, k, busy) => (own.mixed[k] < 0.1 && ['dots', 'flowers'].includes(kind) ? true : own.lost > 0.5 ? own.mixed[k] < 0.2 && busy < 0.45 : own.mixed[k] > 0.1 ? own.faith[k] > (kind === 'bands' ? 0.72 : 0.88) : ['dots', 'flowers'].includes(kind) || busy < 0.13);
+      if (large(t.cloth, 0, C.busySide)) t.cloth = 'plain';
+      if (own.open ? large(t.under, 1, C.busyMid) : ['dots', 'flowers'].includes(t.under)) t.under = 'plain';
+      if (t.cloth === 'plain' && t.under === 'plain') {
+        t.garb = t.top === 'tank' && own.crop ? own.cropped : own.plain && own.deep < 8 ? '' : own.text;
+        if (sureOf) t.topA = own.ground;
+        t.print = 0;
+      }
+    }
     const under = t.under !== 'plain',
       open = OPEN.includes(t.top) || t.top === 'openknit';
     // one cloth is one colour, also at its collar and its hem. Under something open there is always another
     if (!open && !['tee', 'dye'].includes(t.top)) t.topB = t.topA;
-    if (open && !jacket) t.topB = far(t.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38';
+    if (open && !jacket) t.topB = sureOf ? blend(t.topA, '#1e1b45', 0.3) : far(t.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38';
+    if (open && own?.open && own.inner) t.topB = own.inner;
     if (under || t.cloth !== 'plain') {
       // its two colours: the largest, and what is furthest from it
       const l = (under ? mids : jacket ? list(m.cloth.side) : all).filter((c) => c[3] > 0.06),
@@ -726,6 +756,8 @@ export function likeness(seen) {
         // checks are drawn on the lighter one
         if (q && (kind === 'check' || kind === 'plaid') && lum(num(ink)) > lum(num(ground))) [ground, ink] = [ink, ground];
         if (q && far(ground, ink) < 60) ink = NONE;
+        const two = ['check', 'plaid'].includes(kind) && own?.pairs[under && own.open ? 1 : 0];
+        if (two) [ground, ink] = two;
         t[under ? 'topB' : 'topA'] = ground;
         t.topC = ink;
         if (!under && !open) t.topB = ground;
@@ -771,5 +803,5 @@ function quiet(top, bottom, seed) {
 }
 /** 0: small child, 1: grown up. By where the eyes sit and how wide the shoulders are; when in doubt grown up */
 function grown(m) {
-  return m.low > 0.315 && m.broad && m.broad < 1.5 ? clamp((m.broad - 1.2) / 0.6) : 1;
+  return m.low > 0.315 && m.broad && m.broad < 1.5 && m.across < 2.7 ? clamp((m.broad - 1.2) / 0.6) : 1;
 }

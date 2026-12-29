@@ -51,8 +51,8 @@ export const C = {
 /** the lamp room: what turns away from the door keeps its colour there. The lamp hangs in its middle */
 export const INDOOR = {
   from: [-5.75, -0.1, 7.05],
-  to: [1.05, 3.1, 12.35],
-  at: [-2.35, 2.5, 9.4],
+  to: [1.05, 3.1, 13.65],
+  at: [-2.35, 2.5, 10],
   fill: [1, 0.86, 0.72],
 };
 /** the sun has just come up in the north east, over the valley: from the bowl it stands to the right of the balloons */

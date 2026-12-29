@@ -65,6 +65,7 @@ export const EFFECTS = [
   'honey', // sticks to the floor
   'swarm', // stung again and again, this hard
   'wind', // blown away from the other one, m/s²
+  'dome', // a bubble round it that takes the damage: this much is left of it, 1 = 100 points. Then it pops
 ];
 export const RF = {
   x: 0,
@@ -144,9 +145,9 @@ for (const e of EFFECTS) {
 export const PAST = 9,
   PAST_GAP = 30;
 for (let i = 0; i < PAST; i++) for (const k of ['x', 'z', 's', 'w']) RF['q' + k + i] = 0;
-export const PATCH = { NONE: 0, INK: 1, FIRE: 2, LAMP: 3, BUMPER: 4, WALL: 5, HOLE: 6, HONEY: 7, HERD: 8, WATER: 9 };
-export const PATCHES = ['none', 'ink', 'fire', 'lamp', 'bumper', 'wall', 'hole', 'honey', 'herd', 'water'];
-/** own: 1 + the seat it belongs to. t: ticks left, of `life`. ex ez: a wall's direction to the other side, where a hole comes out, or how fast one of a herd runs, m/s */
+export const PATCH = { NONE: 0, INK: 1, FIRE: 2, LAMP: 3, BUMPER: 4, WALL: 5, HOLE: 6, HONEY: 7, HERD: 8, WATER: 9, GATE: 10 };
+export const PATCHES = ['none', 'ink', 'fire', 'lamp', 'bumper', 'wall', 'hole', 'honey', 'herd', 'water', 'gate'];
+/** own: 1 + the seat it belongs to. t: ticks left, of `life`. ex ez: a wall's direction to the other side, where a hole comes out, the other one of two gates, or how fast one of a herd runs, m/s */
 export const HF = { kind: 0, x: 0, z: 0, r: 0, t: 0, life: 0, own: 0, ex: 0, ez: 0 };
 export const MAXH = 14;
 export const BK = Object.keys(BAG),

@@ -13,5 +13,5 @@ export const found = (city, hint, legacyHint) => ({ ...coreTier('rare'), lock: '
 export const deed = (id) => ({ ...coreTier('epic'), lock: id });
 /** The crown of a Riplord. Never sold alone: it comes with their Lil Ripper, and can be worn by any other of yours from then on */
 export const boss = (place) => ({ price: 0, lock: 'riplord', boss: true, place });
-/** The Lil Ripper of a Riplord: for sale in Top Shelf once they are beaten, with the crown it battled in */
+/** The Lil Ripper of a Riplord: for sale in Top Shelf once they are beaten, with the crown it battled in. The best parts of its region are added in catalogue.js */
 export const lord = (place) => ({ ...coreTier('legendary'), lock: 'riplord', lord: true, place, brings: { crown: 'boss_' + place } });

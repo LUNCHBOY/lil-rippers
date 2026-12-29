@@ -3,7 +3,7 @@
 //   Pièces et réparations parts and repairs · Poissons du jour fish of the day · Quai de la Fraternité market quay · La Criée theatre in the old fish hall
 //   Boulangerie bakery · Navettes the boat-shaped biscuits of Marseille · Panisses fried chickpea cakes · Voilerie sail loft · Plongée diving
 //   Thé à la menthe mint tea · Fleurs flowers · Ferry-boat the little ferry, called so by everybody · Montée stair street · Baignade interdite no swimming
-//   On joue à l'ombre we play in the shade · Pain chaud hot bread · Fait maison home made · Bibliothèque library
+//   Pain chaud hot bread · Fait maison home made · Bibliothèque library
 import { word, bow, oval, poly, line, fill, plate, border, PIC, SERIF } from '../kit/signs.js';
 import { signer } from '../kit/draw.js';
 const INK = '#1f2a5c',
@@ -173,12 +173,6 @@ export const SIGNS = {
     word(x, 'Navettes', W / 2, H * 0.72, H * 0.27, '#a8502e', { max: W * 0.82 });
   } },
   platanes: { w: 2.5, h: 0.42, k: 210, draw: (x, W, H) => word(x, 'Café des Platanes', W / 2, H * 0.52, H * 0.82, CREAM, { side: '#1b5d59', fat: 0.05, max: W * 0.96 }) },
-  ombre: { w: 1.0, h: 0.56, k: 220, draw(x, W, H) {
-    plate(x, W, H, TEAL, 0.1, CREAM, 0.04);
-    word(x, 'Ici on joue', W * 0.5, H * 0.3, H * 0.24, CREAM, { max: W * 0.8 });
-    word(x, 'à l’ombre', W * 0.42, H * 0.64, H * 0.24, BUTTER, { max: W * 0.6 });
-    oval(x, W * 0.8, H * 0.68, H * 0.12, H * 0.12, '#dfe6ee'), oval(x, W * 0.88, H * 0.8, H * 0.05, H * 0.05, BUTTER);
-  } },
   fort: { w: 1.5, h: 0.32, k: 220, draw(x, W, H) {
     fill(x, W, H, DEEP);
     word(x, 'Fort Saint-Jean', W * 0.54, H * 0.52, H * 0.56, CREAM, { max: W * 0.74 });

@@ -635,6 +635,8 @@ export function steps(out, w, n, o = {}) {
     out.poly([[-w / 2, y - rise, z + e], [w / 2, y - rise, z - e], [w / 2, y, z - e - 0.02], [-w / 2, y, z + e - 0.02]], { m: 'wall', c: tone(c, -0.12), s: null }); // prettier-ignore
     out.poly([[-w / 2, y + 0.018, z + e - 0.02], [w / 2, y + 0.018, z - e - 0.02], [w / 2, y + 0.018, z - deep], [-w / 2, y + 0.018, z - deep]], { m: 'ground', c: tone(c, 0.12), s: null }); // prettier-ignore
     if (o.sides) for (const s of [-1, 1]) out.poly([[(s * w) / 2, o.sides === 2 ? 0 : max(0, y - rise * 2), z], [(s * w) / 2, o.sides === 2 ? 0 : max(0, y - rise * 2), z - go], [(s * w) / 2, y, z - go], [(s * w) / 2, y, z]].slice()[s > 0 ? 'slice' : 'reverse'](), { m: 'wall', c: C.layers[1], s: null }); // prettier-ignore
+    // seen from the side: a pale edge that climbs with the treads, and stone under it
+    if (o.sides === 2) for (const s of [-1, 1]) for (const [a, b, c] of [[y - 0.09, y, tone(C.step, 0.3)], [y - rise - 0.2, y - 0.09, C.stone]]) if (b > a && a >= 0) { const X = s * (w / 2 + 0.006), P = [[X, a, z], [X, a, z - go], [X, b, z - go], [X, b, z]]; out.poly(s > 0 ? P : P.reverse(), { m: 'mark', c, s: null }); } // prettier-ignore
     out.hardBox([0, y / 2, z - go / 2], [w, y, go], { s: 'rock' });
   }
 }

@@ -108,20 +108,21 @@ for (const [place, q] of Object.entries(RIPLORDS)) {
   const theirs = checkSeat({ person: 'p01', cord: 'zip', ripper: { ...blank(), name: core.ripper, core: q.core, crown: q.crown, paint: core.paint } }); // prettier-ignore
   assert.deepEqual([theirs.ripper.core, theirs.ripper.crown, theirs.ripper.name, theirs.ripper.paint], [q.core, q.crown, core.ripper, core.paint]); // prettier-ignore
   assert.equal(specOf(theirs.ripper).core, core.index);
-  // beaten: for sale, with its name, its colours and its crown on
+  // beaten: for sale, with its name, its colours, its crown on and the weight and the tip of its region
+  for (const s of ['weight', 'tip']) assert.equal(part(s, core.brings[s]).region, place);
   const way = wayTo(core, s.data);
   assert.deepEqual([way.line, way.place, core.price, core.rarity], ['Beat the Riplord there', place, 2000, 'legendary']);
   s.data.tour.cities[place] = { been: 1, beat: { [place + '-riplord']: 1 }, found: 0, done: 0 };
   assert.deepEqual([s.why('core', q.core), s.why('crown', q.crown), s.unlocked('crown', q.crown)], ['', 'unknown', false]);
   const { spent } = s.data.stats,
     { ripper: bought } = s.buy('core', q.core);
-  assert.deepEqual([s.data.stats.spent - spent, bought.core, bought.crown, bought.name, bought.weight, bought.tip, bought.bond], [2000, q.core, q.crown, core.ripper, 'washer', 'marble', 0]); // prettier-ignore
+  assert.deepEqual([s.data.stats.spent - spent, bought.core, bought.crown, bought.name, bought.weight, bought.tip, bought.bond], [2000, q.core, q.crown, core.ripper, core.brings.weight, core.brings.tip, 0]); // prettier-ignore
   assert.deepEqual([bought.paint.a, bought.paint.b, bought.paint.c], [core.paint.a, core.paint.b, core.paint.c]);
   // the crown is a crown like all the others: another one can wear it, it can be improved, and it is still there tomorrow
   // (the bench upgrades it once enough regions are finished: for this one line, all of them are)
   const been = s.data.tour.cities;
   s.data.tour.cities = { alley: { beat: { a: 1, b: 1, c: 1 } }, ...Object.fromEntries(CITIES.map((id) => [id, { beat: { [id + '-riplord']: 1 } }])) };
-  assert.ok(s.fit(mine.id, 'crown', q.crown, { swap: true }).ok && s.improve('crown', q.crown).ok === crown.step < 9);
+  assert.ok(s.fit(mine.id, 'crown', q.crown, { swap: true }).ok && s.improve('crown', q.crown).ok === crown.step < 11);
   s.data.tour.cities = been;
   assert.deepEqual([mine.crown, bought.crown, s.owned('crown', q.crown)], [q.crown, 'trio', 1]);
   const kept = tidy(JSON.parse(JSON.stringify(s.data)));

@@ -2,7 +2,7 @@
 // text is their id. So whoever has the id has the whole person: a save, a room, a battle, and nobody has to be told anything else.
 //
 //   clean(o)       a whole recipe out of anything: what we know, inside its limits. The rest is as in FIRST
-//   idOf(recipe)   'me1' and about a hundred letters        recipeOf(id)   and back, or null
+//   idOf(recipe)   'me1' and about a hundred letters, and up to 330 more for a top out of a photo        recipeOf(id)   and back, or null
 //   entryOf(id)    somebody like cast/p01.js, with that id. Always the same object for the same id. null for anything else, also from a stranger
 //   isMade(id)
 //   roll(rnd)      anybody at all
@@ -12,6 +12,7 @@ import { EYES, BROWS } from '../body/face.js';
 import { dye, SKINS, HAIR_COLS, CLOTH } from './mine.js';
 import { cleanName } from './names.js';
 import { CLOTHS } from '../body/cloth.js';
+import { unpack as garbOf, MOST as GARB } from '../body/garb.js';
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const pick = (list, first = list[0]) => ({ kind: 'pick', list, first, n: 1 }),
@@ -107,6 +108,9 @@ export function clean(o) {
     else if (f.kind === 'colour') out[k] = isHex(v) ? v.toLowerCase() : f.first;
     else out[k] = value(f, snap(f, Number.isFinite(v) ? v : f.first));
   }
+  // the top as it was in the photo, when it is from one: body/garb.js
+  const g = own(o, 'garb');
+  out.garb = g && garbOf(g) ? g : '';
   return out;
 }
 const MARK = 'me1',
@@ -135,7 +139,7 @@ const MARK = 'me1',
     }
     return new TextDecoder().decode(new Uint8Array(l));
   },
-  SHAPE = new RegExp(`^${MARK}(?:${[LONG, ...OLD].map((n) => `[\\w-]{${n}}`).join('|')})\\.[\\w-]{0,90}$`);
+  SHAPE = new RegExp(`^${MARK}(?:${[LONG, ...OLD].map((n) => `[\\w-]{${n}}`).join('|')})\\.[\\w-]{0,90}(?:\\.[\\w-]{16,${GARB}})?$`);
 export function idOf(recipe) {
   const o = clean(recipe);
   let t = MARK;
@@ -145,7 +149,7 @@ export function idOf(recipe) {
     else if (f.kind === 'range') t += ABC[snap(f, o[k])];
     else for (let v = parseInt(o[k].slice(1), 16), i = 18; i >= 0; i -= 6) t += ABC[(v >> i) & 63];
   }
-  return t + '.' + pack(o.name);
+  return t + '.' + pack(o.name) + (o.garb && '.' + o.garb);
 }
 export const isMade = (id) => typeof id === 'string' && SHAPE.test(id);
 export function recipeOf(id) {
@@ -161,7 +165,9 @@ export function recipeOf(id) {
     else if (f.kind === 'range') o[k] = value(f, q[0]);
     else o[k] = '#' + q.reduce((v, c) => v * 64 + c, 0).toString(16).padStart(6, '0');
   }
-  o.name = unpack(id.slice(end + 1));
+  const [, name, garb] = id.split('.');
+  o.name = unpack(name);
+  o.garb = garb;
   return clean(o);
 }
 
@@ -203,6 +209,11 @@ function topOf(o) {
   const t = { id: o.top, colors: dye('top', o.top, o.topA, o.topB), inks: inks(o.top, o.topA) };
   if (!o.print || o.top === 'pullover') t.print = 'none';
   else if (o.print !== 1) (t.print = PICTURED.includes(o.top) ? o.print : 'none'), (t.inks = stand(INKS[o.print], o.topA, 110));
+  if (o.garb && o.cloth === 'plain') {
+    t.fabric = `garb:${o.topA}:${o.garb}:${o.skin}:${o.topB}`;
+    t.print = 'none';
+    return t;
+  }
   const coat = COATS.includes(o.top);
   if (coat) (t.fabric = `coat:${o.top}:${o.topA}`), (t.print = 'none');
   if (coat && o.under !== 'plain' && !BARE.includes(o.top)) t.fabric += `:${o.under}:${o.topB}:${patterned(o, o.topB)}`;

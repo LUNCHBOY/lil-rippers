@@ -13,6 +13,7 @@ const DO = {
   hurt: { do: [[0, 'rip'], [1.6, 'hurt', 0.9]], at: range(1.55, 2.6, 0.075) },
   hit: { do: [[0, 'rip'], [1.6, 'hit', 0.9]], at: range(1.55, 2.6, 0.075) },
   near: { do: [[0, 'rip'], [1.6, 'near']], at: range(1.55, 2.6, 0.075) },
+  block: { do: [[0, 'rip'], [1.6, 'brace', 0.5]], at: range(1.55, 2.75, 0.1) }, // the shield is up
   lock: { do: [[0, 'rip'], [1.6, 'lock', true], [2.3, 'lock', false]], at: range(1.55, 2.9, 0.1) },
   joy: { do: [[0, 'rip'], [1.6, 'joy', 0.05]], at: range(1.6, 4.4, 0.2) },
   won: { do: [[0, 'rip'], [1.6, 'joy', 0.05]], at: range(2.95, 5.85, 0.115) }, // the picture that stays, and once more

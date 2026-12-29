@@ -1,14 +1,14 @@
 // The ground of the place and the faces of its steps: terraces, stairs cut into the stone, the room inside the rock. In the measures of the whole
 // place, not of a piece. Pure, runs in node.
-import { dice, floorOn, pool, holdOn, shelf, goods, inside, counter, steam } from '../kit/draw.js';
+import { dice, floorOn, pool } from '../kit/draw.js';
 import { wallWith } from '../kit/build.js';
 import { C } from './look.js';
-import { cliff, sheet, steps, awake, empty, door, HUE, tone, flat, rect, disc, lit, beam } from './rock.js';
+import { cliff, sheet, steps, awake, empty, HUE, tone, rect, lit } from './rock.js';
 import { kilim } from './wool.js';
 import { parapet, rail } from './stone.js';
 import { sign } from './signs.js';
 import { pottery } from './potter.js';
-import { glassLamp, brassLamp, sofa, tray } from './things.js';
+import { glassLamp, brassLamp, sofa } from './things.js';
 import { Y, A, B, CC, CW, D, GARDEN, ROOM_IN as I, NICHE as N, POT, STAIR } from './plan.js';
 const { PI, sin, cos, abs, min, max, hypot, sign: sgn } = Math;
 /** solid ground from corner to corner, its upper side at y */
@@ -47,28 +47,8 @@ const flags = (out, x0, z0, x1, z1, y, keep, o = {}) => {
       Q = R;
     }
     if (Q.length < 3) return;
-    const w = o.worn ? o.worn(x, z) : 0, // many feet: lighter, and all of one colour
-      c = tone(w > 0.35 ? C.slab[k % 3 ? 0 : 2] : C.slab[(b * 4) | 0], w > 0.35 ? 0.16 * w : 0),
-      lay = (R, c) => R.length > 2 && floorOn(out, R.map((p) => [p[0] + x, p[1] + z]), c, y + 0.006, { m: 'mark' }), // prettier-ignore
-      // what is on one side of a line through it: nx nz its direction, d how far out
-      side = (R, ex, ez, d) => { const O = []; R.forEach((p, m) => { const n = R[(m + 1) % R.length], e = p[0] * ex + p[1] * ez - d, f = n[0] * ex + n[1] * ez - d; if (e <= 0) O.push(p); if (e < 0 !== f < 0) O.push([p[0] + ((n[0] - p[0]) * e) / (e - f), p[1] + ((n[1] - p[1]) * e) / (e - f)]); }); return O; }, // prettier-ignore
-      t = (a * 97 + b * 31) % 1,
-      [ux, uz] = [cos(b * 6), sin(b * 6)];
-    if (!o.worn || t > 0.21 || w > 0.8) return lay(Q, c);
-    if (t < 0.03) return; // one is missing
-    if (t < 0.15) {
-      // broken long ago: two halves, or three, and one of them has sunk a little
-      const A = side(Q, ux, uz, -0.013), B = side(Q, -ux, -uz, -0.013); // prettier-ignore
-      lay(A, c);
-      if (t < 0.08) lay(side(B, -uz, ux, -0.012), tone(c, -0.12)), lay(side(B, uz, -ux, -0.012), c);
-      else lay(B, tone(c, -0.1));
-      return;
-    }
-    // mended with what there was: strips of brick, laid close
-    for (let i = -3; i < 3; i++) {
-      const S = side(side(Q, ux, uz, (i + 1) * 0.17 - 0.012), -ux, -uz, -i * 0.17 - 0.012);
-      for (let j = -2; j < 2; j++) { const e = (i & 1) * 0.16; lay(side(side(S, -uz, ux, (j + 1) * 0.34 + e - 0.012), uz, -ux, -j * 0.34 - e - 0.012), [C.blocks[1], '#b5654a', C.stone, '#c47a5a'][(i * 3 + j + 12) % 4]); } // prettier-ignore
-    }
+    const lay = (R, c) => R.length > 2 && floorOn(out, R.map((p) => [p[0] + x, p[1] + z]), c, y + 0.006, { m: 'mark' }); // prettier-ignore
+    lay(Q, C.slab[(b * 4) | 0]);
   });
 };
 /** near a way through these points: 1 on it, 0 from w on */
@@ -81,17 +61,24 @@ const along = (pts, w) => (x, z) => {
   return min(1, max(0, (w - d) * 1.6));
 };
 const ringOn = (out, r0, r1, c, y, n = 40) => { for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI, b = ((i + 0.94) / n) * 2 * PI; floorOn(out, [[cos(a) * r0, sin(a) * r0], [cos(b) * r0, sin(b) * r0], [cos(b) * r1, sin(b) * r1], [cos(a) * r1, sin(a) * r1]], typeof c === 'function' ? c(i) : c, y, { m: 'mark' }); } }; // prettier-ignore
+/** a star of eight points laid in the floor, every point folded into a light and a darker half, a turquoise line round it. r0: what stays free in its middle */
+const star = (out, x, z, R, y, r0 = 0) => {
+  for (const [k, h] of [[1, 0.003], [0.955, 0.0075]]) for (let i = 0; i < 16; i++) {
+    const a = (i * PI) / 8, p = (j) => { const l = R * k * (j % 2 ? 0.765 : 1), t = (j * PI) / 8; return [x + cos(t) * l, z + sin(t) * l]; }; // prettier-ignore
+    const P = [p(i), p(i + 1)], Q = r0 ? [[x + cos(a + PI / 8) * r0, z + sin(a + PI / 8) * r0], [x + cos(a) * r0, z + sin(a) * r0]] : [[x, z]]; // prettier-ignore
+    floorOn(out, [...P, ...Q].reverse(), k === 1 ? C.sea : i % 2 ? C.slab[0] : tone(C.slab[2], 0.1), y + h, { m: 'mark' });
+  }
+}; // prettier-ignore
 export function ground(out) {
   // the bowl's terrace, and the landing over the garden
   block(out, ...A, Y.a);
-  block(out, 5.4, -8.4, 7.1, -6.8, Y.a);
+  block(out, 5.4, -8.85, 7.1, -6.8, Y.a);
   plate(out, ...A, Y.a);
-  plate(out, 5.4, -8.45, 7.1, -6.8, Y.a);
-  const way = along([[8, 3.1], [5, 3.4], [2, 5.2], [-3, 5.3], [-7, 4.2]], 1.5), down = along([[4, 4], [5.4, -2], [6.25, -8.4]], 1.0), gate = along([[8.6, 3.1], [6.2, 3.0], [3.8, 2.1], [2.4, 1.2]], 1.25), room = along([[2.0, 2.6], [0.4, 4.2], [-0.35, 6.4]], 0.85); // prettier-ignore
-  flags(out, -7.3, -8.4, 8.7, 6.4, Y.a, (x, z) => { const d = hypot(x, z); return d < 2.75 ? 0 : max(way(x, z), down(x, z), d < 4.6 ? 1 : 0.62); }, { worn: (x, z) => max(gate(x, z), 0.75 * room(x, z)),
-    ends: (x, z) => { const E = [[1, 0, 8.95], [-1, 0, 7.45]]; if (z < -6.8) return [[1, 0, x > 5.4 && x < 7.1 ? 7.05 : -99], [-1, 0, -5.45], [0, -1, 8.4]]; if (x < 5.9 || x > 6.6) E.push([0, -1, 6.78]); return E; } }); // prettier-ignore
-  // the way everybody takes, from the gate to the bowl: the joints are full of dust there
-  for (const [x, z, r] of [[7.6, 3.05, 1.0], [6.2, 2.95, 0.95], [4.9, 2.6, 0.9], [3.8, 2.05, 0.85]]) floorOn(out, Array.from({ length: 12 }, (_, i) => { const t = -(i / 12) * 2 * PI; return [x + cos(t) * r * (1 + 0.1 * sin(3 * t + x)), z + sin(t) * r * 0.78 * (1 + 0.12 * sin(2 * t + z * 5))]; }), '#d2a88c', Y.a + 0.003, { m: 'mark' }); // prettier-ignore
+  plate(out, 5.4, -8.9, 7.1, -6.8, Y.a);
+  const way = along([[8, 3.1], [6, 4.6], [2, 5.6], [-3, 5.6], [-7, 4.2]], 1.2), down = along([[5.6, 1], [6.2, -2], [6.25, -8.9]], 1.0); // prettier-ignore
+  flags(out, -7.3, -8.85, 8.7, 6.4, Y.a, (x, z) => (hypot(x, z) < 5.3 ? 0 : max(way(x, z), down(x, z))), {
+    ends: (x, z) => { const E = [[1, 0, 8.95], [-1, 0, 7.45]]; if (z < -6.8) return [[1, 0, x > 5.4 && x < 7.1 ? 7.05 : -99], [-1, 0, -5.45], [0, -1, 8.85]]; if (x < 5.9 || x > 6.6) E.push([0, -1, 6.78]); return E; } }); // prettier-ignore
+  star(out, 0, 0, 5.2, Y.a, 1.7);
   // rings round the bowl, cut into the floor and filled with coloured stone
   ringOn(out, 2.5, 2.68, (i) => (i % 2 ? C.sea : C.lime), Y.a + 0.012, 48);
   ringOn(out, 1.75, 2.42, (i) => C.slab[(i * 7) % 4], Y.a + 0.012, 20);
@@ -103,13 +90,13 @@ export function ground(out) {
     out.hardBox([x, Y.g + POT.h / 2, -6.88], [0.34, POT.h, 0.5], { s: 'rock' }); // the sides of its opening
   // breakfast: the stair is cut out of it, the potter's cave lies under it
   block(out, B[0] - 2.5, B[1], POT.x0, B[3], Y.b); // on under the rock: nobody drops into the crack
-  block(out, POT.x1, B[1], -7.5, 3.4, Y.b);
-  block(out, POT.x0, B[1] + POT.d, POT.x1, 3.4, Y.b);
+  block(out, POT.x1, B[1], -7.5, 2.8, Y.b);
+  block(out, POT.x0, B[1] + POT.d, POT.x1, 2.8, Y.b);
   block(out, POT.x0, B[1], POT.x1, B[1] + POT.d, Y.b, Y.g + POT.h);
-  block(out, POT.x0, 3.4, -10.6, 5, Y.b);
+  block(out, POT.x0, 2.8, -10.6, 5, Y.b);
   // a floor with a corner cut out of it is laid in pieces
-  plate(out, B[0] - 3, B[1], -7.5, 3.4, Y.b);
-  plate(out, B[0] - 3, 3.4, -10.6, 5, Y.b);
+  plate(out, B[0] - 3, B[1], -7.5, 2.8, Y.b);
+  plate(out, B[0] - 3, 2.8, -10.6, 5, Y.b);
   flags(
     out,
     -16,
@@ -127,12 +114,13 @@ export function ground(out) {
       1.3,
     ),
     // the stair comes up through a corner of it
-    { seed: 8, ends: (x, z) => (z > 3.4 ? (x > -10.6 ? [[1, 0, -99]] : [[1, 0, -10.65]]) : [[1, 0, -7.55], ...(x > -10.9 ? [[0, 1, 3.35]] : [])]) }, // prettier-ignore
+    { seed: 8, ends: (x, z) => (z > 2.8 ? (x > -10.6 ? [[1, 0, -99]] : [[1, 0, -10.65]]) : [[1, 0, -7.55], ...(x > -10.9 ? [[0, 1, 2.75]] : [])]) }, // prettier-ignore
   );
   // the upper terrace: over the lamp room its floor is a roof
   block(out, CW[0], CW[1], -11.7, CW[3], Y.c);
-  block(out, -10.2, CW[1], -7.5, CW[3], Y.c);
-  block(out, -11.7, 8.15, -10.2, CW[3], Y.c);
+  block(out, -9.2, CW[1], -7.5, CW[3], Y.c);
+  block(out, -11.7, 8.15, -9.2, CW[3], Y.c);
+  block(out, -10.6, 5, -9.2, 8.15, Y.b);
   block(out, -7.5, 6.6, I.x0, CC[3], Y.c);
   block(out, I.x1, N.d + 6.6, 5.5, CC[3], Y.c);
   block(out, I.x1, 6.6, N.x - N.w / 2, N.d + 6.6, Y.c);
@@ -142,7 +130,7 @@ export function ground(out) {
   block(out, I.x0, 6.6, I.x1, I.z1, Y.c, I.h);
   block(out, CW[0], CW[3], 5.5, CW[3] + 0.8, Y.c); // under the wall behind it
   plate(out, -19, 5, -11.7, 8.15, Y.c);
-  plate(out, -10.2, 5, -7.5, 8.15, Y.c);
+  plate(out, -9.2, 5, -7.5, 8.15, Y.c);
   plate(out, -19, 8.15, -7.5, 14.5, Y.c);
   plate(out, -7.5, 6.6, 5.5, 14.5, Y.c);
   flags(
@@ -188,11 +176,18 @@ export function ground(out) {
     ),
     { seed: 14, ends: () => [[-1, 0, -9.05]] },
   );
+  star(out, 13.2, 4.2, 2.7, Y.d + 0.006);
+  for (const x of [-4.4, 1.2]) star(out, x, 10.4, 1.75, Y.c + 0.006);
   // the garden: earth, a trodden way
   block(out, GARDEN[0], GARDEN[1] - 0.6, GARDEN[2] + 0.6, GARDEN[3], Y.g);
-  out.hardBox([-18.0, 8.2, -10.75], [2.1, 21.5, 7.5], { s: 'rock' }); // beside the stair the rock begins: the edge of the place
+  out.hardBox([-18.0, 8.2, -13.75], [2.1, 21.5, 13.5], { s: 'rock' }); // beside the stair the rock begins: the edge of the place
   plate(out, ...GARDEN, Y.g, C.earth);
-  for (const q of [[[9, -8.5], [2.2, -8.5], [2.2, -6.86], [9, -6.8]], [[2.2, -8.5], [-1.5, -9.6], [-1.5, -6.9], [2.2, -6.86]], [[-1.5, -9.6], [-8, -9.3], [-8, -6.95], [-1.5, -6.9]], [[-8, -9.3], [-13, -8.8], [-13, -7], [-8, -6.95]], [[-13, -8.8], [-14.6, -10.2], [-17, -9], [-13, -7]], [[-14.6, -10.2], [-14.8, -14.3], [-17, -14.3], [-17, -9]]]) floorOn(out, q, '#e8c3ac', Y.g + 0.005, { m: 'mark' }); // prettier-ignore
+  // the way one treads, in one wide sweep round the pigeon houses, and a meadow where nobody walks
+  const lane = (L, w, c, y) => { for (let i = 1; i < L.length; i++) { const at = (k) => { const a = L[max(0, k - 1)], b = L[min(L.length - 1, k + 1)], l = hypot(b[0] - a[0], b[1] - a[1]), e = w * (1 + 0.14 * sin(k * 2.3)); return [(-(b[1] - a[1]) / l) * e, ((b[0] - a[0]) / l) * e]; }, [a, b, m, n] = [L[i - 1], L[i], at(i - 1), at(i)]; floorOn(out, [[a[0] - m[0], a[1] - m[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + m[0], a[1] + m[1]]], c, y, { m: 'mark' }); } }; // prettier-ignore
+  floorOn(out, Array.from({ length: 26 }, (_, i) => { const a = -(i / 26) * 2 * PI; return [-3.6 + cos(a) * 11.6 * (1 + 0.05 * sin(a * 5)), -15.2 + sin(a) * 4.4 * (1 + 0.09 * sin(a * 4 + 1))]; }), '#a9a05c', Y.g + 0.008, { m: 'mark' }); // prettier-ignore
+  floorOn(out, Array.from({ length: 22 }, (_, i) => { const a = -(i / 22) * 2 * PI; return [-2.2 + cos(a) * 9.2 * (1 + 0.06 * sin(a * 4)), -16.4 + sin(a) * 2.6 * (1 + 0.1 * sin(a * 3 + 2))]; }), '#bfb068', Y.g + 0.016, { m: 'mark' }); // prettier-ignore
+  lane([[9, -8.2], [2.2, -8.7], [-1.5, -8.9], [-6, -9.1], [-9, -9.0], [-13, -9.4], [-15.2, -11.6], [-15.9, -13.4]], 1.55, '#e8c3ac', Y.g + 0.024);
+  lane([[4.6, -8.9], [4.9, -11.4], [5.1, -13.8], [3.8, -15.8], [0.4, -16.6], [-3.4, -16.6], [-6.8, -15.9], [-8.9, -13.4], [-9.6, -10.0]], 0.95, '#dcb39a', Y.g + 0.032);
 }
 export function stairs(out) {
   for (const k in STAIR) {
@@ -226,27 +221,28 @@ export function faces(out) {
     })),
     ...[-3.0, -2.35, -1.7].map((x) => ({ at: [x, 6.6], y: 3.6, w: 0.22, h: 0.3, depth: 0.16, fill: empty })),
   ];
-  cliff(out, [[1.75, 6.6], [-7.5, 6.6], [-7.5, 5], [-10.2, 5]], { h: Y.c, amp: 0.34, folds: 2.15, holes, seed: 4 }); // prettier-ignore
+  cliff(out, [[1.75, 6.6], [-7.5, 6.6], [-7.5, 5], [-9.2, 5]], { h: Y.c, amp: 0.34, folds: 2.15, holes, seed: 4 }); // prettier-ignore
   // beside the stair up to it, and further west behind the breakfast
   cliff(out, [[-11.7, 5], [-18.5, 5]], { y0: Y.b, h: Y.c, amp: 0.2, seed: 2, holes: [{ at: 1.6, y: 2.75, w: 0.4, h: 0.55, depth: 0.2, fill: awake({ nx: 1, ny: 1 }) }] }); // prettier-ignore
-  cliff(out, [[-10.2, 5], [-10.2, 8.3]], { y0: Y.b, h: Y.c, amp: 0.08, round: 0.2, seed: 5, hard: 0 }); // prettier-ignore
+  cliff(out, [[-9.2, 5], [-10.7, 5]], { h: Y.b, amp: 0.05, round: 0.1, seed: 15, hard: 0 }); // under its first tread
+  cliff(out, [[-9.2, 5], [-9.2, 8.3]], { y0: Y.b, h: Y.c, amp: 0.08, round: 0.2, seed: 5, hard: 0 }); // prettier-ignore
   cliff(out, [[-11.7, 8.3], [-11.7, 5]], { y0: Y.b, h: Y.c, amp: 0.08, round: 0.2, seed: 6, hard: 0 }); // prettier-ignore
   // ---- under the breakfast
-  cliff(out, [[-7.5, 3.4], [-7.5, -7], [-13, -7], [-15.3, -7]], { y0: Y.g, h: Y.b, amp: 0.3, folds: 2.0, seed: 7,
+  cliff(out, [[-7.5, 2.8], [-7.5, -7], [-13, -7], [-15.3, -7]], { y0: Y.g, h: Y.b, amp: 0.3, folds: 2.0, seed: 7,
     holes: [
       { at: [(POT.x0 + POT.x1) / 2, -7], w: POT.x1 - POT.x0 - 0.7, h: POT.h - 0.15, rise: 1.1, depth: 0.35, open: 1, y: Y.g, fill: pottery },
       { at: [-7.5, -1.4], y: 0.62, w: 0.55, h: 0.75, depth: 0.3, paint: C.lime, t: 0.09, fill: awake({ c: C.blue }) },
       { at: [-7.5, 0.9], y: 0.62, w: 0.55, h: 0.75, depth: 0.3, paint: C.lime, t: 0.09, fill: awake({ c: C.blue }) },
     ] }); // prettier-ignore
-  cliff(out, [[-10.7, 3.4], [-7.5, 3.4]], { h: Y.b, amp: 0.08, round: 0.25, seed: 9, hard: 0 }); // prettier-ignore
+  cliff(out, [[-10.7, 2.8], [-7.5, 2.8]], { h: Y.b, amp: 0.08, round: 0.25, seed: 9, hard: 0 }); // prettier-ignore
   // ---- under the bowl's terrace, and round the arrival
-  cliff(out, [[9, -6.8], [7.1, -6.8], [7.1, -8.45], [5.4, -8.45]], { y0: Y.g, h: Y.a, amp: 0.12, round: 0.25, seed: 3, folds: 1.6 }); // prettier-ignore
+  cliff(out, [[9, -6.8], [7.1, -6.8], [7.1, -8.9], [5.4, -8.9]], { y0: Y.g, h: Y.a, amp: 0.12, round: 0.25, seed: 3, folds: 1.6 }); // prettier-ignore
   cliff(out, [[5.4, -6.85], [-8.7, -6.85]], { y0: Y.g, h: Y.a, amp: 0.22, round: 0.3, seed: 12 }); // prettier-ignore
   cliff(out, [[9, -6.7], [9, 1.2]], { h: Y.d, amp: 0.16, round: 0.3, seed: 8 }); // prettier-ignore
   cliff(out, [[9, -9.4], [9, -6.6]], { y0: Y.g, h: Y.d, amp: 0.1, round: 0.3, seed: 18 }); // prettier-ignore
   cliff(out, [[9, 5], [9, 6.6], [5.4, 6.6]], { h: Y.d, amp: 0.12, round: 0.3, seed: 10, folds: 1.4 }); // prettier-ignore
   cliff(out, [[19.4, 13], [19.4, -8.6], [9, -8.6]], { y0: -9, h: Y.d, amp: 0.7, folds: 3, round: 0.6, batter: 1.6, seed: 5, hard: 0 }); // prettier-ignore
-  cliff(out, [[10.8, -7], [10.8, -16.1], [-18.8, -16.1], [-19, -7]], { y0: -12, h: Y.g, amp: 0.8, folds: 3, round: 0.6, batter: 2, seed: 2, hard: 0 }); // prettier-ignore
+  cliff(out, [[10.8, -7], [10.8, -22.1], [-18.8, -22.1], [-19, -7]], { y0: -12, h: Y.g, amp: 0.8, folds: 3, round: 0.6, batter: 2, seed: 2, hard: 0 }); // prettier-ignore
 }
 /** low walls where one could fall, with gaps where one may: laid stone, and iron on the upper terrace */
 export function walls(out) {
@@ -270,15 +266,16 @@ export function walls(out) {
     }
   }
   p([[7.4, -6.6], [8.85, -6.6]], Y.a, 0.5, 9); // prettier-ignore
-  p([[-7.72, 3.15], [-7.72, 0.6]], Y.b, 0.5, 2); // prettier-ignore
+  p([[-7.72, 2.55], [-7.72, 0.6]], Y.b, 0.5, 2); // prettier-ignore
   p([[-7.72, -1.0], [-7.72, -5.4]], Y.b, 0.5, 4); // prettier-ignore
   p([[-9.2, -6.78], [-13.5, -6.78]], Y.b, 0.5, 13); // prettier-ignore
   p([[17.65, 12.9], [17.65, 6.35]], Y.d, 0.55, 6); // prettier-ignore
   p([[17.65, 3.25], [17.65, -6.9], [9.3, -6.9]], Y.d, 0.55, 6); // prettier-ignore
   p([[9.25, -6.6], [9.25, -2.4]], Y.d, 0.5, 11); // prettier-ignore
   p([[9.25, -1.2], [9.25, 1.05]], Y.d, 0.5, 12); // prettier-ignore
-  p([[8.7, -14.05], [-16.9, -14.05]], Y.g, 0.6, 14); // prettier-ignore
-  p([[8.75, -8.7], [8.75, -14.18]], Y.g, 0.62, 17); // prettier-ignore
+  p([[8.7, -20.05], [-16.9, -20.05]], Y.g, 0.5, 14); // prettier-ignore
+  p([[8.75, -9.1], [8.75, -20.18]], Y.g, 0.5, 17);
+  p([[-16.85, -19.87], [-16.85, -13.7]], Y.g, 0.5, 19); // prettier-ignore
   // behind the upper terrace, between the rocks
   for (const [a, b] of [[-18, -11.4], [-9.2, -7.4], [-1.4, 0.8]]) p([[a, 14.5], [b, 14.5]], Y.c, 0.5, 18 - a); // prettier-ignore
   rail(out, [[-7.4, 6.95], [-4.7, 6.95]], Y.c); // prettier-ignore
@@ -287,6 +284,7 @@ export function walls(out) {
 }
 /** boards on the rock */
 export function boards(out) {
+  out.in(-14.3, Y.b + 1.42, 4.8, PI, (q) => sign(q, 'kahvalti', 0, 0, 0, 0.72, { board: C.wood2, t: 0.05, edge: 0.03 }));
   out.in(-2.35, 2.39, 5.12, PI, (q) => sign(q, 'lambali', 0, 0, 0, 1.0, { board: C.wood2, t: 0.03, edge: 0.03 }));
 }
 /** the lamp room: a vault cut out of the rock, everything in it in lamplight */
@@ -347,11 +345,10 @@ export function room(out) {
   jamb(I.win + 0.5, d0 - 0.78);
   jamb(d0 + 0.78, x1);
   for (const d of I.doors) jamb(d - 0.78, d + 0.78, 2.42);
-  // ---- low sofas along the back and one side, wool on them
+  // ---- low sofas along the back and one side, the rest of the room is free, wool on them
   sofa(out, X, 0, z1 - 0.62, PI, a * 2 - 2.6, 0, { d: 0.9 });
   sofa(out, x0 + 0.66, 0, z0 + 2.75, PI / 2, 2.1, 2, { d: 0.85 });
-  sofa(out, x1 - 0.66, 0, z0 + 2.75, -PI / 2, 2.1, 3, { d: 0.85 });
-  kilim(out, X, z0 + 2.3, 3.4, 2.5, 0, 0.012, 0, { m: 'glow' });
+  kilim(out, X, z0 + 2.9, 3.6, 2.7, 0, 0.012, 0, { m: 'glow' });
   // three niches with a lamp in each
   for (const s of [-1, 0, 1])
     out.in(X + s * 1.65, 1.3, z1 - 0.26, PI, (q) => {
@@ -388,7 +385,6 @@ export function room(out) {
         HUE.cream,
       );
     });
-  tray(out, X, 0, z0 + 2.35, { r: 0.52, h: 0.38, n: 4, pot: 1 });
   const RED = ['#ff9a4e', '#e8485a', '#ffd062'], SEA = ['#4fc0bc', '#3f78d0', '#ffe08a'], ALL = ['#e8485a', '#4fc0bc', '#ffb347', '#6f7fe0']; // prettier-ignore
   for (const [x, d, k, c, l] of [[-1.7, 2.4, 0.2, RED, 0.35], [1.6, 2.1, 0.19, SEA, 0.42], [-0.8, 1.2, 0.16, SEA, 0.25], [0.85, 3.5, 0.17, RED, 0.5], [-2.3, 3.7, 0.15, ALL, 0.55]]) glassLamp(out, X + x, h - 0.06, z0 + d, k, c, l); // prettier-ignore
   brassLamp(out, X + 2.4, h - 0.06, z0 + 3.4, 0.17, 0.45);
