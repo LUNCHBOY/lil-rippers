@@ -3,7 +3,7 @@ import { hollow, seat } from './rocky.js';
 import { piece } from '../kit/build.js';
 import { C, SKY } from './look.js';
 import * as P from './plan.js';
-import { bed, sandAt, SHORE } from './ground.js';
+import { bed, sandAt, SHORE, SOUTH, WEST } from './ground.js';
 import * as R from './rocks.js';
 import * as B from './beach.js';
 import * as T from './town.js';
@@ -21,17 +21,18 @@ import { pointWalk, shallows } from './east.js';
 import { FOLK } from './people.js';
 const { G } = P,
   at = (id, draw, o) => piece(id, G[id].at, G[id].rot, (out) => draw(out, G[id].size), o),
-  all = (id, draw, o) => piece(id, [0, 0, 0], 0, draw, o);
+  all = (id, draw, o) => piece(id, [0, 0, 0], 0, draw, o),
+  // what is drawn in the numbers of the cliff, and of the car park
+  west = (id, draw, o) => piece(id, [WEST, 0, 0], 0, draw, o),
+  south = (id, draw, o) => piece(id, [0, 0, SOUTH], 0, draw, o);
 /** long grass on the dunes, thickest on their backs */
 const grass = (out) => {
   const r = dice(23);
   for (const [cx, cz, a, b, n] of [
-    [17.8, -7.6, 3.4, 3.8, 26],
-    [15.4, -11.4, 1.8, 1.6, 7],
-    [-11.6, 12.9, 1.7, 1.2, 9],
-    [-18, 12.2, 2.0, 1.8, 10],
-    [4.3, 14.0, 1.4, 0.6, 6],
-    [18.2, 9.2, 2.0, 1.4, 11],
+    [18.4, -7.6, 2.4, 3.6, 18],
+    [-4.8, 18.7, 2.2, 0.6, 10],
+    [-21, 12.4, 1.8, 1.4, 8],
+    [5.8, 18.8, 1.6, 0.5, 7],
   ])
     // prettier-ignore
     for (let i = 0; i < n; i++) {
@@ -74,24 +75,25 @@ export const CITY = {
     shed: { label: 'the boat shed', mat: 'planks', call: false },
   },
   items: [
-    all('sand', (out) => (bed(out, -28, 52, -26, 15), out.hardBox([-20.5, -0.55, 13.4], [4, 1, 3], { s: 'sand' }))), // the corner behind the palm has a firm floor
+    all('sand', (out) => (bed(out, -28, 52, -20, 20), out.hardBox([-23.5, -0.55, 16], [4, 1, 8], { s: 'sand' }))), // the corner behind the trail has a firm floor
     all('east point', pointWalk),
-    all('road', T.road),
+    south('road', T.road),
     at('steps', T.steps),
-    all('ramp', T.ramp),
-    all('rails', Q.rails),
-    all('living', Q.living),
-    all('lines', Q.lines),
-    all('waiting', Y.waiting),
+    south('ramp', T.ramp),
+    south('rails', Q.rails),
+    south('living', Q.living),
+    south('lines', Q.lines),
+    all('lesson', Y.lesson),
     all('stand', Y.stand),
     all('deck', B.deck),
+    all('drifts', B.drifts),
     all('surf school', B.school),
     all('masts', B.masts),
     all('round', B.round),
     at('tower', B.tower),
     at('court', B.court),
     at('hut', H.hut),
-    all('shade', H.shade),
+    south('shade', H.shade),
     at('van', van),
     at('shed', T.shed),
     piece('rack', [13.5, 0, 6.5], -48, T.rack),
@@ -100,41 +102,41 @@ export const CITY = {
     piece('truck', [18.4, sandAt(18.4, -11.0), -11.0], 172, (out) =>
       car(out, { c: '#ffce3a', kind: 'pickup', c2: '#ffd95e', lights: 1 }),
     ),
-    all('pole', (out) => B.pole(out, [-2.5, -7.6], [-8.7, -10.6, 4.0])),
-    all('cars', Q.parked),
+    all('pole', (out) => B.pole(out, [-5.5, -7.6], [-11.7, -10.6, 4.0])),
+    south('cars', Q.parked),
+    south('cars far off', (out) => Q.others(out, 30, 999), { cell: 'far' }),
     all('palms', X.palms),
-    all('cypresses', (out) => (X.cypresses(out), X.carpets(out))),
-    all('left', X.left),
-    all('lot', X.ground),
-    all('post', X.post),
-    all('mural', X.mural),
+    west('cypresses', (out) => (X.cypresses(out), X.carpets(out))),
+    all('things', X.things),
+    south('lot', X.ground),
+    south('post', X.post),
+    south('mural', X.mural),
     all('back of the shed', N.shedBack),
-    all('lookout', N.lookout),
-    all('trailhead', N.trailhead),
-    all('pools', N.pools),
+    west('lookout', N.lookout),
+    west('trailhead', N.trailhead),
+    west('pools', N.pools),
     all('hollow', hollow),
     all('seat on the roof', seat),
     all('roof top', N.roofTop),
     all('nest', N.nest),
-    all('bicycles', N.lot),
-    all('grove', N.grove, { cell: 'far' }),
+    south('bicycles', N.lot),
+    south('grove', N.grove, { cell: 'far' }),
     all('logs', K.logs),
-    piece('shelter', [-9.3, 0, 2.3], 98, K.shelter),
-    piece('serpent', [-10.6, 0, -2.6], 24, K.serpent),
-    piece('drying', [-12.2, 0, 0.4], 62, K.drying),
-    piece('castle', [-1.7, sandAt(-1.7, -7.8), -7.8], 14, K.castle),
+    piece('shelter', [-15.8, 0, 15.6], 150, K.shelter),
+    piece('serpent', [-13.4, sandAt(-13.4, -1.0), -1.0], 24, K.serpent),
+    piece('castle', [-4.7, sandAt(-4.7, -7.8), -7.8], 14, K.castle),
     piece('dory', [13.0, 0, -1.9], 63, (out) => K.dory(out)),
-    all('families', K.families),
     all('kelp', K.kelp),
-    all('headland', R.headland),
-    all('ledge', R.ledge),
-    all('cove', R.cove),
-    all('scrub', R.scrub),
+    west('headland', R.headland),
+    west('ledge', R.ledge),
+    west('cove', R.cove),
+    west('scrub', R.scrub),
     all('grass', grass),
     all('fence', F.fence),
-    all('point', (out) => (R.point(out), F.strand(out)), { cell: 'far' }),
+    west('point', (out) => (R.point(out), F.strand(out)), { cell: 'far' }),
     all('creek', F.creek),
-    all('bank', (out) => (F.bank(out), F.houses(out), F.along(out), T.poles(out), X.palmsFar(out)), { cell: 'far' }),
+    south('bank', (out) => (F.bank(out), F.houses(out), T.poles(out), X.palmsFar(out)), { cell: 'far' }),
+    all('along', F.along, { cell: 'far' }),
     all('far away', (out) => (F.mountains(out), F.sails(out)), { cell: 'far' }),
   ],
 };

@@ -25,7 +25,7 @@ export function person(out, x, y, z, yaw, pose, seed, k = 1) {
       q.rod([e * 0.17, y0 + 1.2 * h, 0], [e * (0.27 + 0.03 * cos(seed)), y0 + (1.2 + up) * h, e * s * -1.2 + (pose === 'reach' ? 0.16 : 0.03)], 0.04, W(skin)); // prettier-ignore
     }
     q.ball([0, y0 + 1.42 * h, 0.03], 0.115 * (h > 0.9 ? 1 : 1.12), { ...W(skin), seg: far ? 4 : 5, rings: far ? 3 : 4 });
-    q.ball([0, y0 + 1.46 * h, -0.015], 0.125 * (h > 0.9 ? 1 : 1.12), { ...W(r.of(HAIR)), seg: far ? 4 : 5, rings: 3 });
+    q.ball([0, y0 + 1.47 * h, -0.03], 0.138 * (h > 0.9 ? 1 : 1.12), { ...W(r.of(HAIR)), seg: far ? 4 : 5, rings: 3 });
   });
 }
 /** L: [x, z, yaw, pose]. at(x, z) how high the sand is there */

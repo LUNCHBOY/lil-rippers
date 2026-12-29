@@ -72,23 +72,23 @@ export function life(L, S) {
   const tower = G.at('tower', 0, 0, 4.6);
   L.hear([
     ...[-9, -3, 3, 9, 15].map((x) => ({ kind: 'shore', at: [x, 0, -12.5], r: 10, vol: 0.45 })),
-    { kind: 'shore', at: [-18, 0.5, -15.5], r: 8, vol: 0.7 },
+    { kind: 'shore', at: [-21, 0.5, -15.5], r: 8, vol: 0.7 },
     { kind: 'wind', at: [0, 2, -6], r: 160, vol: 0.6 },
-    { kind: 'wind', at: [-17, LEDGE + 1, -4], r: 9, vol: 1.2 },
+    { kind: 'wind', at: [-20, LEDGE + 1, -4], r: 9, vol: 1.2 },
     { kind: 'wind', at: tower, r: 5, vol: 1.2 },
     { kind: 'gulls', at: [9.6, 1, -9], r: 34 },
-    { kind: 'gulls', at: [-17, 3.2, -5], r: 34 },
+    { kind: 'gulls', at: [-20, 3.2, -5], r: 34 },
     { kind: 'gulls', at: [-4, 15, -14], r: 55 },
     { kind: 'flag', at: tower, r: 10 },
-    { kind: 'spoons', at: [0.8, 2, 8.4], r: 9, vol: 0.4 },
+    { kind: 'spoons', at: [0.8, 2, 13.4], r: 9, vol: 0.4 },
     { kind: 'grill', at: G.at('hut', 0, -0.6, 1), r: 6 },
-    { kind: 'door', at: [-6, TOP + 0.8, 18], r: 26 },
+    { kind: 'door', at: [-6, TOP + 0.8, 23], r: 26 },
     { kind: 'cups', at: G.at('hut', -0.4, 0.2, 1.1), r: 9 },
-    { kind: 'cups', at: [-2.3, 0.8, 7.1], r: 6, vol: 0.6 },
-    { kind: 'leaves', at: [18.7, 6, 11.7], r: 12 },
-    { kind: 'leaves', at: [-24, 9, -2], r: 18, vol: 0.8 },
-    { kind: 'chirp', at: [-23, 9, 5], r: 16, vol: 0.6 },
-    { kind: 'chirp', at: [14, 7, 34], r: 26, vol: 0.5 },
+    { kind: 'cups', at: [1.8, 0.8, 11.9], r: 6, vol: 0.6 },
+    { kind: 'leaves', at: [18.7, 6, 16.7], r: 12 },
+    { kind: 'leaves', at: [-27, 9, -2], r: 18, vol: 0.8 },
+    { kind: 'chirp', at: [-26, 9, 5], r: 16, vol: 0.6 },
+    { kind: 'chirp', at: [14, 7, 39], r: 26, vol: 0.5 },
   ], MAKE); // prettier-ignore
 }
 /** each breaker is heard where it falls over, then the water that runs up the sand before one, and between the rocks */
@@ -108,7 +108,7 @@ function surf(L, S) {
       const q = (f + 0.07) % 1;
       if (q < 0.2 && ran[k] > 0.5) {
         L.play('wash', [x, 0, -12.5], 20, 1);
-        L.play('gurgle', [-14, 0.2, -12], 11, 1);
+        L.play('gurgle', [-17, 0.2, -12], 11, 1);
       }
       ran[k] = q;
     }
@@ -119,21 +119,21 @@ function park(L) {
   let rub = 1,
     sits = null;
   L.each((dt) => {
-    if (!L.eye || L.eye.z < 4) return;
-    if (L.anyone(18.25, 15.95)) L.hold('shower', [18.25, TOP + 0.8, 14.9], 8);
+    if (!L.eye || L.eye.z < 9) return;
+    if (L.anyone(18.25, 20.95)) L.hold('shower', [18.25, TOP + 0.8, 19.9], 8);
     if ((rub -= dt) < 0) {
       rub = Math.random() < 0.25 ? some(2, 5) : some(0.75, 1);
-      if (L.anyone(10.3, 20.34)) L.play('wax', [10.45, TOP + 0.9, 20.75], 7);
+      if (L.anyone(7.5, 25.34)) L.play('wax', [7.65, TOP + 0.9, 25.75], 7);
     }
-    const s = L.anyone(16.42, 20.16);
-    if (s && sits === false) L.play('sit', [16.4, TOP + 0.6, 20.2], 9);
+    const s = L.anyone(16.42, 25.16);
+    if (s && sits === false) L.play('sit', [16.4, TOP + 0.6, 25.2], 9);
     sits = s;
   });
 }
 /** gulls, dolphins, the pelican, the telescope that finds them */
 function shore(L, S) {
   const gulls = L.flock({ at: [42, -10.5], r: 1.3, n: 7, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[38.5, 4.0, -4, 1.6, 0.6], [45, 4.1, -5, 3.5, 0.1], [46.9, 2.55, -1, 0.2, 3]] }); // prettier-ignore
-  L.flock({ at: [-17.0, -5.0], y: LEDGE, r: 0.9, n: 3, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[-22.4, 8.9, -5, 0.4, 5]] }); // prettier-ignore
+  L.flock({ at: [-20.0, -5.0], y: LEDGE, r: 0.9, n: 3, k: 1.35, c: '#e6e4ee', head: '#fffaf0', neck: '#fffaf0', beak: '#ffb03e', tips: '#4a4660', perch: [[-25.4, 8.9, -5, 0.4, 5]] }); // prettier-ignore
   L.sky({ n: 5, r: 26, y: 15, at: [-4, -14], c: '#fff8ea', size: 1.25, speed: 0.09 });
   // ---- dolphins far out: three behind each other in long bows. Whoever looks through the telescope calls them nearer
   const D = [0, 1, 2].map(() => L.put(dolphin)),
@@ -245,7 +245,7 @@ function shore(L, S) {
 }
 /** the pool behind the arch */
 function seal(L) {
-  const X = [-18.85, 0.1, -14.95],
+  const X = [-21.85, 0.1, -14.95],
     root = L.put(sealion, X, 0.62),
     f = [-1, 1].map((s) => { const m = L.put((out) => flipper(out, s), [s * 0.2, 0.3, 0.12]); root.add(m); return m; }), // prettier-ignore
     ring = ringOf(L, [X[0], 0.47, X[2]]);
@@ -285,10 +285,10 @@ function hands(L) {
   L.put((out) => (out.lathe([0, 0, 0], [[0.075, 0], [0.075, 0.012], [0.062, 0.03], [0.045, 0.06], [0, 0.075]], { m: 'metal', c: '#e2b04a', s: null, seg: 12 }), out.ball([0, 0.083, 0], 0.012, W('#33304f', { seg: 6, rings: 4 }))), B); // prettier-ignore
   L.touch('hut', 'Ring for Bea', G.at('hut', 0.9, 0.3, 1.1), 1.0, () => L.play('shopbell', B, 13, 1));
   // ---- spoons that hang in the shade
-  const chime = Array.from({ length: 6 }, (_, i) => ({ s: { a: 0, v: 0 }, m: L.put((out) => (out.rod([0, 0, 0], [0, -0.36, 0], 0.004, { m: 'thin', c: '#e9d3a8', s: null, seg: 3, open: 1 }), out.rod([0, -0.36, 0], [0, -0.55, 0], 0.009, W('#dfe6ea', { seg: 5 })), out.box([0, -0.585, 0], [0.036, 0.07, 0.012], W('#f3f6f8'))), [0.72 + (i % 3) * 0.08, 2.6 - (i % 2) * 0.04, 8.36 + ((i / 3) | 0) * 0.09]) })); // prettier-ignore
-  L.touch('spoons', 'Ring the spoons', [0.8, 1.6, 8.4], 1.1, () => {
+  const chime = Array.from({ length: 6 }, (_, i) => ({ s: { a: 0, v: 0 }, m: L.put((out) => (out.rod([0, 0, 0], [0, -0.36, 0], 0.004, { m: 'thin', c: '#e9d3a8', s: null, seg: 3, open: 1 }), out.rod([0, -0.36, 0], [0, -0.55, 0], 0.009, W('#dfe6ea', { seg: 5 })), out.box([0, -0.585, 0], [0.036, 0.07, 0.012], W('#f3f6f8'))), [0.72 + (i % 3) * 0.08, 2.6 - (i % 2) * 0.04, 13.36 + ((i / 3) | 0) * 0.09]) })); // prettier-ignore
+  L.touch('spoons', 'Ring the spoons', [0.8, 1.6, 13.4], 1.1, () => {
     chime.forEach((c, i) => (c.s.v = (i % 2 ? 1 : -1) * some(2.5, 4.5)));
-    L.play('spoons', [0.8, 2, 8.4], 9);
+    L.play('spoons', [0.8, 2, 13.4], 9);
   });
   L.each((dt, t) => chime.forEach((c, i) => (c.m.rotation.z = L.swing(c.s, dt, 34, 0.9) + 0.03 * sin(t * 1.4 + i))));
   // ---- the hammock under the tower
@@ -372,7 +372,7 @@ function hands(L) {
   // ---- the dog of the boat shed, the cat that has found out how to get onto the hut
   // nobody sees the cat from below, the sealion from the other end of the beach
   // on the open back of the pickup: from there it sees everybody who comes
-  const lies = [4.55, TOP + BED, 19.75],
+  const lies = [1.75, TOP + BED, 24.75],
     dog = L.dog({ at: lies, yaw: 0.5, c: '#e0a860', c2: '#fff1d6', c3: '#a5684c', collar: '#2f9fa0' });
   L.touch(
     'dog',

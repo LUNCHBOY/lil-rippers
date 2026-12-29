@@ -261,10 +261,8 @@ function porch(out, a, h) {
     out.rod([x, q, z], [x, q - l, z], 0.004, S('#c9a680', { seg: 3, open: 1 }));
     out.poly([[x, q - l + 0.01, z], [x - 0.035, q - l - 0.03, z], [x, q - l - 0.065, z], [x + 0.035, q - l - 0.03, z]], S(['#fff3e0', '#ffc9b0', '#e8a0a8', '#f4dcae'][i % 4], { two: 1 })); // prettier-ignore
   }
-  // stools at the counter, crates of lemons and melons, the water bowl of whoever's dog is here
+  // stools at the counter, the water bowl of whoever's dog is here
   for (const [x, c] of [[-2.0, HUE.red], [-1.15, C.butter], [0.62, HUE.red]]) stool(out, x, 0.62, c, 0.7);
-  crate(out, -2.72, 0.42, 0.42, 0.36, 0.5, { c: '#b5764c' }), crate(out, -2.7, 0.44, 0.4, 0.3, 0.46, { c: '#c98a4c', y: 0.36, yaw: 0.12 }); // prettier-ignore
-  for (let i = 0; i < 11; i++) out.ball([-2.85 + (i % 4) * 0.1, 0.69 + (i > 7 ? 0.06 : 0), 0.28 + (((i / 4) | 0) % 3) * 0.13], 0.055, W(i % 5 ? FRUIT.lemon : FRUIT.lime, { seg: 7, rings: 5 })); // prettier-ignore
   for (const [x, z, k] of [[1.28, 1.55, 1], [1.62, 1.72, 0.85], [1.46, 1.4, 0.8]]) {
     out.ball([x, 0.17 * k, z], 0.19 * k, W(FRUIT.rind, { seg: 12, rings: 8 }));
     for (let i = 0; i < 5; i++) { const t = i * 1.26; for (let j = 1; j < 5; j++) { const q = (f) => [x + sin(f) * cos(t) * 0.194 * k, 0.17 * k + cos(f) * 0.194 * k, z + sin(f) * sin(t) * 0.194 * k]; out.rod(q(j * 0.5), q(j * 0.5 + 0.5), 0.012, S('#8fc07a', { seg: 3, open: 1 })); } } // prettier-ignore
@@ -347,28 +345,19 @@ export function shade(out) {
   out.hardBox([0.1, H + 0.12, 7.15], [7.9, 0.12, 3.7], { s: 'deck' });
   for (const [z, yaw] of [[Z[0] - 0.42, PI], [Z[1] + 0.42, 0]]) out.in(0.1, 0, z, yaw, (q) => holdOn(q, -3.8, 3.8, top + 0.01, 0.02)); // prettier-ignore
   // lamps at different heights. The spoons that ring in the wind are in life.js
-  [[-2.6, 6.6, HUE.red], [-1.1, 7.6, HUE.butter], [1.9, 6.5, HUE.red], [2.9, 7.7, HUE.pink]].forEach(([x, z, c], i) => lamp(out, x, H, 2.06 + (i % 2) * 0.1, z, c, 1.05)); // prettier-ignore
-  // three tables, each with what somebody is having
-  for (const [x, z, c, k] of [[-2.3, 7.1, '#e8b27a', 0], [0.9, 7.45, C.teal, 1], [2.75, 6.7, '#e8b27a', 2]]) {
+  [[-2.4, 6.9, HUE.red], [2.7, 7.0, HUE.butter]].forEach(([x, z, c], i) => lamp(out, x, H, 2.06 + (i % 2) * 0.1, z, c, 1.05)); // prettier-ignore
+  // two tables, each with what somebody is having
+  for (const [x, z, c, k] of [[-2.45, 7.2, C.teal, 1], [2.75, 6.7, '#e8b27a', 2]]) {
     table(out, x, z, { r: 0.42, c, foot: POST });
-    if (k < 2) for (let i = 0; i < 3; i++) stool(out, x + sin(i * 2.1 + 0.6 + k) * 0.86, z + cos(i * 2.1 + 0.6 + k) * 0.86, [HUE.red, C.teal, C.butter][(i + k) % 3]); // prettier-ignore
+    if (k === 1) for (let i = 0; i < 3; i++) stool(out, x + sin(i * 2.1 + 0.6 + k) * 0.86, z + cos(i * 2.1 + 0.6 + k) * 0.86, [HUE.red, C.teal, C.butter][(i + k) % 3]); // prettier-ignore
     meal(out, x, 0.735, z, k);
   }
-  // a bench made of a plank and two crates, a cushion on it
-  crate(out, -3.1, 8.35, 0.4, 0.34, 0.4, { c: '#a5705a' }), crate(out, -1.7, 8.35, 0.4, 0.34, 0.4, { c: '#a5705a' });
-  out.box([-2.4, 0.38, 8.35], [2.0, 0.07, 0.4], { m: 'wall', c: '#d9b088', s: 'wood' });
-  out.box([-2.9, 0.45, 8.35], [0.5, 0.1, 0.36], W(HUE.pink, { yaw: 0.1 }));
   for (const [x, z] of [[-2.6, 6.7], [1.9, 6.6]]) pool(out, x, 0.03, z, 1.0, 0.7, { a: 0.3 });
 }
 function meal(out, x, y, z, k) {
   const plate = (u, v, c = C.white) => out.lathe([x + u, y, z + v], [[0.07, 0], [0.115, 0.018], [0.1, 0.018], [0, 0.01]], W(c, { seg: 12 })),
     cup = (u, v, c, straw) => { out.lathe([x + u, y, z + v], [[0.03, 0], [0.04, 0.12], [0.034, 0.11], [0, 0.1, straw]], W(c, { seg: 9 })); out.rod([x + u, y + 0.08, z + v], [x + u + 0.03, y + 0.2, z + v + 0.02], 0.006, S(HUE.red, { seg: 4 })); }; // prettier-ignore
-  if (k === 0) {
-    // two people, one of whom does not like tomatoes
-    plate(-0.18, 0.1), plate(0.19, -0.06, HUE.butter), cup(0.02, 0.24, '#d8f0ee', '#ffe06a'), cup(-0.02, -0.24, '#d8f0ee', '#ff8f98');
-    for (const [u, v, a] of [[-0.18, 0.1, 0.4], [0.19, -0.06, -0.6]]) out.in(x + u, y + 0.02, z + v, a, (q) => { q.prism([[-0.075, 0.0], [0.075, 0.0], [0.06, 0.05], [0, 0.072], [-0.06, 0.05]], -0.022, 0.022, W('#f0c070')); for (let i = 0; i < 4; i++) q.ball([-0.045 + i * 0.03, 0.058, 0], 0.017, W([HUE.red, '#6fa84a', '#fff0d6'][i % 3], { seg: 6, rings: 4 })); }); // prettier-ignore
-    for (let i = 0; i < 4; i++) out.ball([x - 0.27 + (i % 2) * 0.035, y + 0.028, z + 0.12 + ((i / 2) | 0) * 0.035], 0.016, W(HUE.red, { seg: 6, rings: 4 }));
-  } else if (k === 1) {
+  if (k === 1) {
     // half a melon, a book lying on its face, sunglasses
     plate(-0.1, -0.12, HUE.cream);
     for (let i = 0; i < 3; i++) out.in(x - 0.12 + i * 0.05, y + 0.02, z - 0.14 + i * 0.03, 0.3 * i, (q) => { q.prism([[-0.07, 0], [0.07, 0], [0, 0.12]], -0.012, 0.012, W(FRUIT.melon)); q.box([0, 0.004, 0], [0.15, 0.014, 0.03], W(FRUIT.rind)); }); // prettier-ignore
