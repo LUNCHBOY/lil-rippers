@@ -105,9 +105,11 @@ const folded = {
 export const SPOTS = {
   hip: ['hips', 0.148, 0.045, 0.012],
   pocket: ['hips', 0.152, -0.075, 0.05],
+  belt: ['hips', 0.128, 0.01, 0.085],
   head: ['head', 0.07, 0.165, 0.02],
   nape: ['head', 0.045, 0.02, -0.105],
   back: ['hips', -0.03, 0.09, -0.125],
+  held: ['hips', -0.08, 0.07, -0.145],
 };
 /** which hand rests where in each of the idles below. A hand with a ball in it has better things to do */
 export const TOUCH = {
@@ -986,28 +988,6 @@ export const WALKS = {
   lanky: more({ hips: { fwd: 2, tilt: -4 }, chest: { bend: 4 }, head: { down: -4 }, arms: { shrug: -3, out: 6, elbow: -8 } }), // prettier-ignore
   // hands out a little to the sides, as if there was music
   breezy: more({ chest: { bend: -3 }, head: { down: -4 }, arms: { out: 14, twist: -10, elbow: 10, wrist: -24, curl: -0.15, point: -0.2 } }), // prettier-ignore
-};
-/** and, on top of most of that, to standing about */
-export const STANDS = {
-  flowing: more({ feet: { turn: 6 } }),
-  springy: more({ chest: { bend: -2 }, arms: { shrug: 1, out: 2, elbow: 6 }, feet: { out: 1 } }),
-  lazy: more({ hips: { down: 1 }, feet: { out: 1, turn: 8 } }),
-  // feet apart, ready for anything
-  eager: more({ hips: { down: 1 }, arms: { out: 3, elbow: -16 }, feet: { out: 3, turn: -4, knee: 4 } }),
-  heavy: more({ hips: { tilt: -1 }, feet: { out: 5, turn: 8 } }),
-  // knees together
-  careful: more({ feet: { out: -2, turn: -6 } }),
-  showoff: more({ arms: { out: 4 }, feet: { out: 5, turn: 8 } }),
-  dancer: more({ feet: { out: 2, turn: 14 } }),
-  // cannot keep the knees still
-  runner: more({ hips: { down: 2, tilt: 2 }, feet: { out: 3, turn: -5, knee: 7 } }),
-  loose: more({ hips: { down: 1.5 }, feet: { out: 3, turn: 4, knee: 3 } }),
-  steady: more({ feet: { out: 4, turn: 5 } }),
-  sneaky: more({ hips: { down: 2 }, feet: { out: -2, turn: -8, knee: 7 } }),
-  square: more({ feet: { out: 3, turn: -8 } }),
-  lanky: more({ hips: { down: 1 }, feet: { out: 2, turn: 10 } }),
-  breezy: more({ feet: { out: 1, turn: 8 } }),
-  dapper: more({ chest: { bend: -3 }, feet: { out: 1, turn: 12 } }),
 };
 /** and to the run of a child: a bird that is about to take off */
 export const CHILD = more({ hips: { tilt: -20 }, chest: { bend: -6 }, head: { down: -2 }, arms: { shrug: 5, fwd: 3, out: 24, twist: -4, elbow: 16, curl: 0.3, point: 0.35, thumb: 0.2 } }); // prettier-ignore
