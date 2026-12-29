@@ -54,9 +54,9 @@ const BY = new Map(TABLE.map((r) => [r.id, r])),
 export const REGIONS = Object.freeze(TABLE.filter((r) => r.id === 'alley' || CITIES.includes(r.id)));
 export const TIERS = Object.freeze(RARITY.map((rarity, i) => Object.freeze({
   rarity, label: rarity[0].toUpperCase() + rarity.slice(1),
-  bonus: [0, 8, 16, 28, 40][i],
-  price: [100, 150, 350, 750, 1500][i],
-  regions: [0, 1, 3, 5, 9][i],
+  bonus: [0, 8, 16, 28, 40, 52][i],
+  price: [100, 150, 350, 750, 1500, 2500][i],
+  regions: [0, 1, 3, 5, 9, 11][i],
 })));
 export const TOP = TIERS.length - 1;
 export const tierAt = (step = 0) => TIERS.findLastIndex(t => t.regions <= step);

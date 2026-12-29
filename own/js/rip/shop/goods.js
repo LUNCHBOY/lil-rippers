@@ -176,7 +176,7 @@ export class Show {
   }
 }
 
-const SKIN = { common: ['#fff1d6', '#f7a63f'], uncommon: ['#8fe3cf', '#fff1d6'], rare: ['#3f4bd1', '#fff1d6'], epic: ['#e8447a', '#ffd56b'], legendary: ['#ffd56b', '#f2552c'] }, // prettier-ignore
+const SKIN = { common: ['#fff1d6', '#f7a63f'], uncommon: ['#8fe3cf', '#fff1d6'], rare: ['#3f4bd1', '#fff1d6'], epic: ['#e8447a', '#ffd56b'], legendary: ['#ffd56b', '#f2552c'], mythic: ['#ff5a7d', '#fff1d6'] }, // prettier-ignore
   N = 64,
   M = new THREE.Matrix4(),
   Q = new THREE.Quaternion(),

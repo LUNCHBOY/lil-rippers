@@ -8,7 +8,7 @@ import { strike, wound } from './clash.js';
 import { jump, DT } from './body.js';
 import * as wild from './wild.js';
 const TIMES = new Set(['hard', 'big', 'hot', 'quick', 'bite']),
-  RATES = new Set(['push', 'tow', 'feed', 'sap', 'ghost', 'life', 'swarm', 'wind']),
+  RATES = new Set(['push', 'tow', 'feed', 'sap', 'ghost', 'life', 'swarm', 'wind', 'dome']),
   LONG = new Set(['hold', 'rope', 'safe', 'blub', 'tuck', 'slow']);
 /** the pieces. a: whose move it is. o: the other one. k: how strong (1, or more at Family) */
 class Pieces {
@@ -566,14 +566,9 @@ export const SHOUT = {
     m.me('bite', 32, 1.45);
     m.me('hard', 32, 1.8);
   } },
-  // the other one floats, helpless. A touch pops it
-  bubble: { for: 100, at(m, t) {
-    if (t || m.o.ghost) return;
-    const w = m.way;
-    m.it('float', 18, 0.09);
-    m.o.vx = w.x * 0.15;
-    m.o.vz = w.z * 0.15;
-    m.me('bite', 100, 1.25);
+  // a bubble round itself. It takes so much damage, then it pops. Until then, or the end of the round, it stays
+  bubble: { for: 10, at(m, t) {
+    if (!t) m.me('dome', 36000, 0.25);
   } },
   // a springy wall in front of you. Only the other one bounces off it
   wall: { for: 10, at(m, t) {
@@ -582,23 +577,12 @@ export const SHOUT = {
       d = clamp(w.d * 0.5, 0.2, 0.34);
     m.patch(PATCH.WALL, m.a.x + w.x * d, m.a.z + w.z * d, 0.42, 420, w.x, w.z);
   } },
-  // falls into a hole and comes out at the rim
+  // two gates, across the bowl from each other, one of them where the stick points. In at one, out at the other, just as fast, whoever it is
   portal: { for: 10, at(m, t) {
-    if (t || m.o.ghost) return;
-    const w = m.way,
-      d = sqrt(m.o.x * m.o.x + m.o.z * m.o.z),
-      ex = d > 0.2 ? -m.o.x / d : w.x,
-      ez = d > 0.2 ? -m.o.z / d : w.z,
-      out = 0.87 * m.B.land.foot;
-    m.patch(PATCH.HOLE, m.o.x, m.o.z, 0.24, 70, ex * out, ez * out);
-    m.o.x = ex * out;
-    m.o.z = ez * out;
-    m.o.y = m.B.land.y(m.o.x, m.o.z) + 0.3;
-    m.o.ground = 0;
-    m.o.vy = 0;
-    m.o.vx = ex;
-    m.o.vz = ez;
-    m.daze(34);
+    if (t) return;
+    const w = m.stick,
+      far = 0.57 * m.B.land.foot;
+    m.patch(PATCH.GATE, w.x * far, w.z * far, 0.2, 720, -w.x * far, -w.z * far);
   } },
   // tied to the spot it is on
   anchor: { for: 10, at(m, t) {
