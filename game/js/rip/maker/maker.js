@@ -195,10 +195,14 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
         return all;
       },
       pegs(k, name) {
-        const list = FIELDS[k].list;
-        return el('div.mk-row', {}, el('h3', {}, name), el('div.mk-pegs', { role: 'radiogroup', 'aria-label': name, data: { of: k } }, list.map((v) => {
+        const list = FIELDS[k].list,
+          // the very one they wear in the photo comes first
+          own = k === 'top' && photo?.recipe.garb && Object.fromEntries(['top', 'topA', 'topB', 'topC', 'cloth', 'under', 'print', 'garb'].map((q) => [q, photo.recipe[q]])),
+          first = own && el('button.peg.bare', { type: 'button', role: 'radio', title: 'From the photo', 'aria-label': 'From the photo', onclick: () => put(own) });
+        if (own) marks.push(() => first.setAttribute('aria-checked', String(me.garb === own.garb))), todo.push({ k: 'guess', v: own, b: first });
+        return el('div.mk-row', {}, el('h3', {}, name), el('div.mk-pegs', { role: 'radiogroup', 'aria-label': name, data: { of: k } }, first || null, list.map((v) => {
           const b = el('button.peg.bare', { type: 'button', role: 'radio', title: called(k, v), 'aria-label': called(k, v), onclick: () => put(worn(k, v)) });
-          marks.push(() => b.setAttribute('aria-checked', String(me[k] === v)));
+          marks.push(() => b.setAttribute('aria-checked', String(me[k] === v && !(k === 'top' && me.garb))));
           todo.push({ k, v, b });
           return b;
         }))); // prettier-ignore
@@ -225,10 +229,10 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
   }
   /** a piece comes in its own colours only when it is somebody by chance; here it keeps the ones that were chosen */
   const worn = (k, v) => {
-    if (k !== 'top' && k !== 'bottom') return { [k]: v };
+    if (k !== 'top' && k !== 'bottom') return { [k]: v, ...(['cloth', 'under', 'print'].includes(k) && { garb: '' }) };
     const b = own(k, v)[1],
       key = k === 'top' ? 'topB' : 'botB';
-    return { [k]: v, ...(b && me[key] === (k === 'top' ? me.topA : me.botA) && { [key]: b }) };
+    return { [k]: v, ...(k === 'top' && { garb: '' }), ...(b && me[key] === (k === 'top' ? me.topA : me.botA) && { [key]: b }) };
   };
 
   // ---- the special
@@ -281,7 +285,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
   const shot = new Map(),
     PIC = 150,
     BIG = 260,
-    alike = (k, v) => ({ ...me, name: '', sig: 'swap', manner: 'springy', ...(k !== 'hat' && k !== 'hair' && { hat: 'none' }), ...(k === 'shape' && me.hair !== 'none' && { hair: 'comb' }), ...(k === 'hair' && { hat: 'none' }), ...(k === 'beard' && { stache: 'none' }), ...(k === 'eyes' && { glasses: 'none' }), ...(k === 'shoes' && { bottom: 'crop' }), ...(BODY[k] && { height: 1.74, weight: 0, shoulders: 0.2 }), ...(k === 'guess' ? v : { [k]: v }) }); // prettier-ignore
+    alike = (k, v) => ({ ...me, name: '', sig: 'swap', manner: 'springy', ...(k !== 'hat' && k !== 'hair' && { hat: 'none' }), ...(k === 'shape' && me.hair !== 'none' && { hair: 'comb' }), ...(k === 'hair' && { hat: 'none' }), ...(k === 'beard' && { stache: 'none' }), ...(k === 'eyes' && { glasses: 'none' }), ...(k === 'shoes' && { bottom: 'crop' }), ...(BODY[k] && { height: 1.74, weight: 0, shoulders: 0.2 }), ...(k === 'top' && { garb: '' }), ...(k === 'guess' ? v : { [k]: v }) }); // prettier-ignore
   function draw({ k, v, b }) {
     const q = alike(k, v),
       part = BODY[k] || (CLOSE.includes(k) ? 'shape' : 'head'),
