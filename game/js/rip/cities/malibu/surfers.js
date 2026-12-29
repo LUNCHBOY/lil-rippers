@@ -1,7 +1,7 @@
 // The people out there. They sit on their boards behind the breakers and wait. When a good one comes, one of them turns round, paddles, stands up and
 // rides along it, away from where it breaks. Sometimes they fall off. Then they paddle out again. All of it hangs on the breakers of sea.js: a rider is
 // always just before a crest that is really there. Few shapes, no shadows, one draw for each of them and two more for the arms while they paddle.
-import { HUE, tone, dice } from '../kit/draw.js';
+import { HUE, dice } from '../kit/draw.js';
 import { board } from './beach.js';
 import { spray } from './animals.js';
 import { C } from './look.js';
