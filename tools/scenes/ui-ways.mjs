@@ -59,7 +59,7 @@ export default async ({ page, shot, wait }) => {
     await page.key('Tab');
     await settle();
     await say('Tab without a room');
-    await click('Online');
+    await click('Ranked & rooms');
     await settle(1);
     await say(' Online');
     return;

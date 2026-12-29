@@ -43,7 +43,7 @@ const WORDS = {
     shop: 'Shop',
     home: 'Home',
     cup: 'Cup',
-    online: 'Online',
+    online: 'Ranked & rooms',
     alley: 'Out',
     bench: 'Bench',
     box: 'Box',

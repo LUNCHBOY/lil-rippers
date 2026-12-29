@@ -48,7 +48,7 @@ export function choices(app, P, { look, battle } = {}) {
     ['box', 'Box', () => app.go('box')],
     ['shop', 'Shop', () => app.go('shop')],
     // in a room: who is there, and the room itself. Without one there is nobody to list: straight to where one gets in
-    ['online', 'Online', () => (current?.() ? openFriends(app, { P }) : app.go('online'))],
+    ['online', current?.() ? 'Friends' : 'Ranked & rooms', () => (current?.() ? openFriends(app, { P }) : app.go('online'))],
     ['settings', 'Settings', () => openSettings(P)],
     ['title', 'Title', () => app.go('title')],
   ]) {

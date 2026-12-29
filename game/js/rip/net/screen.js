@@ -325,6 +325,7 @@ export default (app) => {
   let busy = '',
     came = false, // straight here by a friend's link, without typing anything
     why = '',
+    leads = '', // where Back goes: 'title', otherwise to walking about
     typed = '',
     letters = location.protocol === 'https:' ? 5 : 4; // in a code of this server: more where strangers can reach it. It says so itself in a moment
   function door() {
@@ -365,8 +366,7 @@ export default (app) => {
       el(
         'div.ndoor',
         {},
-        el('div.nhead', {}, el('h2', {}, 'Online'),
-          btn('.hot.nserver', busy === 'server' ? 'Joining…' : 'Join Server', shared, { disabled: !!busy, data: { k: 'server' } })),
+        el('div.nhead', {}, el('h2', {}, 'Ranked & rooms')),
         why === 'version'
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
           : el('div.nchoices', { role: 'group', 'aria-label': 'What to play' },
@@ -375,7 +375,7 @@ export default (app) => {
               option('cup', 'Tournament', '8 players', 'tournament'),
               option('duel', 'Duel', '1 vs 1', 'open')),
         el('div.njoin', {},
-          el('h3', { role: 'status' }, busy === 'join' ? 'Joining…' : 'Join by code'),
+          el('h3', { role: 'status' }, busy === 'join' || busy === 'server' ? 'Joining…' : 'Join by code'),
           el('div.ntype' + (busy === 'join' ? '.seek' : ''), {}, code)),
         why ? el('p.nwhy', { role: 'alert' }, WHY[why] || WHY.lost) : null,
       ),
@@ -543,7 +543,7 @@ export default (app) => {
     const panel = el('div.ndoor.nworld', {},
       el('div.nhead', {}, el('h2', {}, 'Open World'), btn('.txt', 'Leave', () => P.back(), { data: { k: 'leave' } })),
       room.shared ? el('div.ninvite', {}, el('h3', {}, 'Server lobby'),
-        el('p', { role: 'status' }, said || 'Anyone who selects Join Server can play here.')) :
+        el('p', { role: 'status' }, said || 'Anyone who presses Play can play here.')) :
       el('div.ninvite', {}, el('h3', {}, 'Invite friends'), code,
         el('p', { role: 'status' }, said || '')),
       btn('.hot.big.nenter', 'Enter World', enter, { data: { k: 'walk' } }),
@@ -898,7 +898,7 @@ export default (app) => {
     ask(nameOf(p), l);
   }
   function away() {
-    if (!on) return app.go('hub', { door: 'online' });
+    if (!on) return app.go(leads === 'title' ? 'title' : 'hub', { door: 'online' });
     const bye = () => {
       const room = on?.room;
       on = null;
@@ -921,6 +921,7 @@ export default (app) => {
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
       stopTime = app.each(time);
       why = o.why || '';
+      if (o.door !== 'ranked') leads = o.from || ''; // coming back from Ranked does not change it
       if (on) {
         on.page = page;
         on.over = null;
