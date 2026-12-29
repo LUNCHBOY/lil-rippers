@@ -63,21 +63,21 @@ export const facet = (x, z, k = 1, s = 0) => {
 export const FLOORS = [
   [0, 0, [[21.4, -9.6], [26, -10.8], [32, -12], [36, -16.6], [48, -16.6], [48, 19.5], [23, 19.5], [21.4, 13]]],
   [2, 0, [[16.6, -11], [16.6, 11.6], [13.6, 14], [7.4, 13.6], [6, 6], [6, -12.5], [8, -14.6], [11, -14.6]]],
-  [2, 1.2, [[8.4, -14.6], [10.6, -17.6]]],
-  [3, 1.6, [[9, 20.6], [4, 21.6]]],
+  [2, 2.0, [[8.4, -14.6], [10.6, -17.6]]],
+  [3, 2.7, [[9, 20.6], [4, 21.6]]],
   [4, 0, [[1.6, -11], [1.6, 13.6], [-0.4, 20.6], [-7, 20.6], [-14.4, 14], [-15, 0], [-14.6, -13], [-9, -14.4]]],
-  [5, 1.7, [[-5, -17.6], [-1, -19], [2.6, -19.8]]],
-  [6, 1.5, [[-4.6, -25.6], [-6.4, -26.1]]],
+  [5, 2.4, [[-5, -17.6], [-1, -19], [2.6, -19.8]]],
+  [6, 2.3, [[-4.6, -25.6], [-6.4, -26.1]]],
   [6, 1.6, [[-4.4, -27], [-3.4, -30.6], [-3.6, -32]]], // off the trail, past the goats, to the foot of the slope with the letter
   [10, 1.6, [[-7.2, -51.4], [-8.4, -52]]], // and where one stands over it
-  [7, 1.5, [[-13.4, -27.2], [-15, -27.1]]],
+  [7, 2.4, [[-13.4, -27.2], [-15, -27.1]]],
   [8, 0, [[-21, -22.6], [-21, -27.8], [-29, -28], [-31.4, -20], [-23.2, -19.4]]],
   [8, 1.3, [[-30.4, -21], [-30.6, -6], [-31, 4], [-30.4, 21]]], // the lower path on the west side of the ridge
   [6, 1.05, [[-17.2, -11.6], [-17.7, -7.2], [-17.5, -2.6]]], // two ledges in the great wall, green, with goats on them and no way up
   [7, 0.95, [[-19.4, 1.8], [-19.0, 6.2], [-19.6, 10.4]]],
-  [9, 1.7, [[-25.2, -12], [-25.4, -6.4]]],
+  [9, 2.5, [[-25.2, -12], [-25.4, -6.4]]],
   [10, 3.5, [[-26.2, 0.2], [-26, 1.6]]],
-  [9, 1.8, [[-25.6, 10.8], [-25.6, 20.4]]],
+  [9, 2.4, [[-25.6, 10.8], [-25.6, 20.4]]],
 ]; // prettier-ignore
 /** The slope with the white letter: a gully of scrub and loose rock behind the goats, off the trail, in a fold of the mountain. It begins gently in
  *  its own rubble, gets steep, and its sides wander. a: foot (x, z, y), d: which way it goes up, l: how far. letter.js says where the letter lies */
@@ -351,7 +351,9 @@ export function height(x, z, s = lerp(S, x, z), k = floor(s), f = lerp(FREE, x, 
   const [n, m] = snowAt(x, z);
   if (n < 1.6) press(n, m, 1.6);
   const t = trailAt(x, z);
-  if (t && t[0] < 2.3) press(t[0] - 0.8, t[1], 1.5);
+  // wide enough for two; beside the snow it stays narrow, the run down keeps its shape
+  const w0 = 0.8 + 0.45 * smooth((n - 0.6) / 1.4);
+  if (t && t[0] < w0 + 1.5) press(t[0] - w0, t[1], 1.5);
   // water only digs: where a face of rock falls away under the lip of a creek, nothing is filled up
   const [e, b] = wet(x, z),
     w = e < 0.24 && y > b ? smooth((e + 0.28) / 0.52) : 1;
