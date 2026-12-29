@@ -55,8 +55,8 @@ for (const r of REGIONS) {
   }
 }
 for (const c of PARTS.core) assert.equal(strengthOf({ ...blank(), core: c.id }), 160, c.id);
-assert.deepEqual(TIERS.map(t => t.price), [100, 150, 350, 750, 1500]);
-assert.deepEqual(TABLE.map(r => tierAt(r.step)), [0,1,1,2,2,3,3,3,3,4,4,4,4]);
+assert.deepEqual(TIERS.map(t => t.price), [100, 150, 350, 750, 1500, 2500]);
+assert.deepEqual(TABLE.map(r => tierAt(r.step)), [0,1,1,2,2,3,3,3,3,4,4,5,5]);
 for (let i = 1; i <= TOP; i++) {
   assert.equal(toImprove(i), priceOf(TIERS[i].regions));
   assert.ok(TIERS[i - 1].price + toImprove(i) > TIERS[i].price);
@@ -101,7 +101,7 @@ const begin = () => {
 {
   for (const slot of GEAR) {
     const fresh = begin(), id = fresh.active()[slot];
-    // a rarity opens at the bench when 1, 3, 5 and 9 regions are finished, and not one sooner, whatever one can pay
+    // a rarity opens at the bench when 1, 3, 5, 9 and 11 regions are finished, and not one sooner, whatever one can pay
     const l = ['alley', ...CITIES];
     for (let level = 1; level <= TOP; level++) {
       while (fresh.through() < TIERS[level].regions) {
@@ -117,7 +117,7 @@ const begin = () => {
       assert.equal(fresh.data.coins, 0);
     }
     assert.equal(fresh.step(slot, id).why, 'top');
-    assert.equal(fresh.through(), 9);
+    assert.equal(fresh.through(), 11);
   }
   // what the bench says, and that it is told once when it opens
   {
@@ -182,19 +182,19 @@ const begin = () => {
   assert.equal(migrated.steps.crown.trio, 3);
   assert.deepEqual(tidy(migrated).steps, migrated.steps);
   const before = s.data.stats.spent;
-  assert.equal(s.buy('crown', 'trio').part.rarity, 'legendary');
-  assert.equal(s.data.stats.spent - before, 1500);
+  assert.equal(s.buy('crown', 'trio').part.rarity, 'mythic');
+  assert.equal(s.data.stats.spent - before, 2500);
   d.steps = { crown: { trio: 500, saw: 3, nope: 2 }, weight: 'x' };
   d.rippers[0].steps = { crown: 90, weight: 90, tip: 90 };
   assert.deepEqual(tidy(d).steps, { crown: { trio: TOP }, weight: {}, tip: {} });
   assert.deepEqual(tidy(d).rippers[0].steps, { crown: TOP, weight: 0, tip: 0 });
-  assert.equal(strengthOf(check({ ...blank(), steps: { crown: 99, weight: 99, tip: 99 } })), 280);
+  assert.equal(strengthOf(check({ ...blank(), steps: { crown: 99, weight: 99, tip: 99 } })), 316);
   assert.equal(merge({ prized: {} }, { prized: { 'a.b': 1 } }, { prized: { 'a.b': 1 } }).prized['a.b'], 1);
 }
-// a new one of everything one has done: a little above three hundred
+// a new one of everything one has done: well above the last region, so that it lasts through the World Championship
 {
   const r = { ...blank(), bond: 150, steps: { crown: TOP, weight: TOP, tip: TOP } };
-  assert.equal(strengthOf(r), 304);
+  assert.equal(strengthOf(r), 340);
 }
 
 // ---- what opens the parts of a region: three people, two secrets, its Riplord. For sale, never given

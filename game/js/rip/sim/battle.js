@@ -15,7 +15,7 @@ import { T, kitOf } from './rules.js';
 import { NONE } from './input.js';
 import { shapeOf } from '../arena/shape.js';
 import { stepBody, jump, lead } from './body.js';
-import { touch, blow, strike, wound, contact, hitStop } from './clash.js';
+import { touch, blow, strike, wound, soak, contact, hitStop } from './clash.js';
 import { M, moveOf, shoutOf, numberOf, isBig, lender, strengthOf, heldBy } from './moves.js';
 import { sqrt, max, min, round, clamp, hash, cos, sin, abs } from '../../sim/dmath.js';
 export { SIZE, PHASE, BTN };
@@ -536,6 +536,10 @@ export class Battle {
       }
       const r = this.rippers[2 - h.own], // the other one: a patch never hurts its owner
         a = this.rippers[h.own - 1];
+      if (h.kind === PATCH.GATE) {
+        for (const q of this.rippers) this.gate(h, q);
+        continue;
+      }
       if (!r.alive || r.ghost || h.kind === PATCH.HOLE) continue;
       const x = r.x - h.x,
         z = r.z - h.z,
@@ -605,6 +609,27 @@ export class Battle {
         }
       }
     }
+  }
+  /** in at one gate, out at the other: the same way and just as fast. Whoever is held stays where it is */
+  gate(h, r) {
+    if (!r.alive || !r.ground || r.slips || r.stuck || r.hold || r.rope || r.gone) return;
+    const near = (x, z) => (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z) < h.r * h.r,
+      s = near(h.x, h.z) ? 1 : near(h.ex, h.ez) ? -1 : 0;
+    if (!s) return;
+    const v = sqrt(r.vx * r.vx + r.vz * r.vz),
+      // it comes out in front of the gate. One that stands still comes out towards the middle
+      x = s > 0 ? h.ex : h.x,
+      z = s > 0 ? h.ez : h.z,
+      d = sqrt(x * x + z * z) || 1,
+      nx = v > 0.05 ? r.vx / v : -x / d,
+      nz = v > 0.05 ? r.vz / v : -z / d,
+      out = h.r + 0.05;
+    this.emit(r, 'act', { id: 'warp', x: r.x, z: r.z, r: h.r, nx, nz });
+    r.x = x + nx * out;
+    r.z = z + nz * out;
+    r.y = this.land.y(r.x, r.z);
+    r.slips = 24;
+    this.emit(r, 'act', { id: 'warp', x: r.x, z: r.z, r: h.r, nx, nz });
   }
   /** bodies move, touch, and every effect gets one tick older */
   roll(ia, ib) {
@@ -724,8 +749,9 @@ export class Battle {
     won.vx = -nx * s * 0.8;
     won.vz = -nz * s * 0.8;
     const hp = this.kits[lost.seat].hp / 100;
-    let k = min(lost.whole, (L.hurt * f) / hp);
-    if ((lost.whole - k) * hp < T.ripHit.crumbs || g.sudden) k = lost.whole;
+    const cost = L.hurt * f;
+    let k = min(lost.whole, (cost - soak(this, lost, cost)) / hp);
+    if ((k && (lost.whole - k) * hp < T.ripHit.crumbs) || g.sudden) k = lost.whole;
     lost.whole -= k;
     lost.thrown = L.daze;
     if (lost.whole <= 0) lost.gone = 3;

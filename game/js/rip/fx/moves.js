@@ -183,7 +183,7 @@ export class Moves {
   shouted(q, n, o, c) {
     const { fx } = this,
       { s, key, what } = q,
-      on = { freeze: 1, volley: 1, bubble: 1, portal: 1, anchor: 1 }[what] ? 1 - s : s,
+      on = { freeze: 1, volley: 1, anchor: 1 }[what] ? 1 - s : s,
       at = on === s ? A : B,
       w = on === s ? n : o;
     const id = BADGE[what];
@@ -616,21 +616,7 @@ export class Moves {
       m.k0 = m.k1 = 1;
       this.sign('anchor', X, 0.07, 0.12 * clamp(q.rope / 10), by, 0, 0.2);
     }
-    // carried off in a bubble: only somebody else can do that to you
-    if (q.float > 0 && q.stun > 0) {
-      const m = fx.air.put(K.DISC).col(P.white, by.pale),
-        w = 1 + 0.05 * Math.sin(fx.t * 7);
-      m.p.copy(A);
-      m.look(0.27, 0, w);
-      m.k0 = 0.075;
-      m.bias = 0.15;
-      const g = fx.air.put(K.ARC).col(P.white);
-      g.p.copy(A);
-      g.look(0.2, 0.75);
-      g.k0 = 0.2;
-      g.k1 = 0.42;
-      g.bias = 0.2;
-    } else if (q.stun > 6 && !(q.hold > 0))
+    if (q.stun > 6 && !(q.hold > 0))
       // it sees stars
       for (let i = 0; i < 3; i++) {
         const a = fx.t * 6 + (i * TAU) / 3;
@@ -715,19 +701,26 @@ export class Moves {
       m.on_(N, p.r, 0.19 * grow);
       m.grow = 1;
       m.bias = 0.02;
-    } else if (p.kind === PATCH.HOLE) {
+    } else if (p.kind === PATCH.HOLE || p.kind === PATCH.GATE) {
       for (const [x, z, k] of [
         [p.x, p.z, 1],
-        [p.ex, p.ez, 0.8],
+        [p.ex, p.ez, p.kind === PATCH.GATE ? 1 : 0.8],
       ]) {
         const h = fx.floor.put(K.DISC).col(P.ink);
         h.p.set(x, 0.012, z);
         h.lie(p.r * 1.25 * k * grow);
         const w = fx.floor.put(K.SWIRL).col(c.main, c.deep);
         w.p.set(x, 0.014, z);
-        w.lie(p.r * 1.35 * k * grow, a * 9);
+        w.lie(p.r * 1.35 * k * grow, p.kind === PATCH.GATE ? fx.t * 5 : a * 9);
         w.k0 = 4;
         w.k1 = 1.2;
+        if (p.kind === PATCH.GATE) {
+          // a gate has a bright rim: where to go in has to be seen from the other side of the bowl
+          const q = fx.floor.put(K.DISC).col(P.white, c.pale);
+          q.p.set(x, 0.016, z);
+          q.lie(p.r * (1.42 + 0.05 * Math.sin(fx.t * 6)) * grow);
+          q.k0 = 0.13;
+        }
       }
     }
   }
