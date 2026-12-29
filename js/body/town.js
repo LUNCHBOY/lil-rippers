@@ -11,6 +11,8 @@ export const TOWN = {
       { more: ['blouse-neck'] },
     ),
     item('cardigan', { main: '#8a3fa0', blouse: '#fff1dc', trim: '#ef86b4' }, { more: ['scarf'] }),
+    // the same cardigan open over a round neck, without the scarf
+    { ...item('openknit', { main: '#1e1b22', blouse: '#1e1b22', trim: '#1a181e' }, { more: ['breton-neck'] }), piece: 'cardigan' },
     item('breton', { main: '#fff1dc', stripe: '#1f9d8f', trim: '#1f9d8f' }, { more: ['breton-neck'] }),
     item('pushed', { main: '#fff1dc', stripe: '#e2413a', trim: '#fff6ea' }, { more: ['pushed-collar'] }),
     item('rollneck', { main: '#24478a', trim: '#1d3a73' }, { more: ['rollneck-neck'] }),

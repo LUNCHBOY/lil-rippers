@@ -39,6 +39,16 @@ const G = {
     on: [[0, 1.6, 0, 8.4, 1.6, 10, 7.9, 10, 9.5, 8.4, 9.5, 1.6, 7.9, 0, 1.6, 0]],
     off: [[3.2, 2.6, 3.2, 7.4, 6.3, 7.4, 6.3, 2.6]],
   },
+  P: {
+    w: 9.4,
+    on: [[0, 0, 0, 10, 7.8, 10, 9.4, 8.4, 9.4, 4.9, 7.8, 3.3, 3.2, 3.3, 3.2, 0]],
+    off: [[3.2, 5.8, 3.2, 7.5, 6.2, 7.5, 6.2, 5.8]],
+  },
+  W: {
+    w: 13.6,
+    on: [[-0.2, 10, 3, 10, 4.1, 4.6, 5.4, 9, 8.2, 9, 9.5, 4.6, 10.6, 10, 13.8, 10, 11.4, 0, 8.2, 0, 6.8, 4.6, 5.4, 0, 2.2, 0]],
+  },
+  ' ': { w: 4, on: [] },
   C: {
     w: 9.2,
     on: [[0, 1.6, 0, 8.4, 1.6, 10, 9.2, 10, 9.2, 7.4, 3.2, 7.4, 3.2, 2.6, 9.2, 2.6, 9.2, 0, 1.6, 0]],
@@ -52,7 +62,7 @@ const G = {
   },
 };
 /** a word centred on x, y. h: height, stretch: how wide the letters run, arch: how far the middle rises, paper: colour of the holes */
-function word(p, color, text, x, y, h, { stretch = 1.1, gap = 1.1, arch = 0, paper = '#fff4e0' } = {}) {
+export function word(p, color, text, x, y, h, { stretch = 1.1, gap = 1.1, arch = 0, paper = '#fff4e0' } = {}) {
   const k = h / 10,
     total = [...text].reduce((a, c) => a + G[c].w, 0) + gap * (text.length - 1),
     // each corner climbs on its own, so the word bends like a printed arch

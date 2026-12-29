@@ -488,6 +488,7 @@ export const WARDROBE = {
     item('panel', 'Narrow trousers, glossy sides', { main: '#24222e', side: '#4e4d68', seam: '#3f3d54' }),
     item('narrow', 'Narrow trousers', { main: '#24232e', seam: '#34324a', crease: '#3d3b52' }),
     item('shorts', 'Knee shorts', { main: '#1f1e26', seam: '#32303c' }),
+    item('midshorts', 'Mid-thigh shorts', { main: '#1f1e26', seam: '#32303c' }),
     item('kneeskirt', 'Knee-length skirt', { main: '#1e1d24', seam: '#2e2c36' }),
   ],
   shoes: [

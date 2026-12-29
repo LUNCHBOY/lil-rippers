@@ -235,9 +235,9 @@ function* shoot(r, look, flip, wears) {
     body = makeBody(look),
     by = body.bones.by,
     size = body.size * body.look.head,
-    // Leave room for the Riplords' headwear and collars in the battle strip.
+    // Leave room for the Riplords' headwear and collars in the battle strip. close: nothing there that needs it.
     fabric = fabricOf(look.wear?.top?.fabric),
-    tall = (fabric?.showCollar ? 0.72 : fabric ? 0.56 : TALL) * size,
+    tall = (fabric?.showCollar ? 0.72 : fabric && !fabric.close ? 0.56 : TALL) * size,
     face = Math.atan2(G.sun.value.x, G.sun.value.z) - flip * SUN,
     far = 3.2 * size,
     own = OWN[body.look.face?.rest] || {},
