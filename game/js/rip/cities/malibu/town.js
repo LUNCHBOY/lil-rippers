@@ -1,7 +1,6 @@
 // The land side: the low wall, the car park right behind it, the highway, the hut, the van, the boat house, the bus stop, the stall with the kites.
-import { HUE, tone, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, floorOn, cloth, holdOn, topPic, pool } from '../kit/draw.js'; // prettier-ignore
-import { shell, awning, boardsOn, stairs, surround, railing } from '../kit/build.js';
-import { table, parasol, stool } from '../kit/things.js';
+import { HUE, tone, dice, beam, flat, rect, disc, counter, floorOn, cloth, holdOn, topPic } from '../kit/draw.js'; // prettier-ignore
+import { shell, boardsOn, stairs, surround, railing } from '../kit/build.js';
 import { C } from './look.js';
 import { TOP, WALL, IN, REAR } from './plan.js';
 import { board } from './beach.js';

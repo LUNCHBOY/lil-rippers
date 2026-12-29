@@ -2,7 +2,7 @@
 // you can, an arch with a way over it and a way through it, and behind the arch a cove with pools.
 import { tone, mix, dice, floorOn, holdOn } from '../kit/draw.js';
 import { C } from './look.js';
-import { sandAt } from './ground.js';
+import { westSand as sandAt } from './ground.js';
 import { LEDGE } from './plan.js';
 const { PI, sin, cos, hypot, atan2, max, min, floor, sqrt, abs } = Math;
 /** a number between 0 and 1 that belongs to a corner: whoever shares the corner gets the same one */
@@ -56,7 +56,7 @@ const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 /**
  * A wall of rock along L = [[x, z, top, foot], ..], left to right as you look at it. closed: it comes back to its beginning.
  * o: back(f, i) how far it leans back at a share of its height, tilt: the beds rise by so much for a metre along it, wet: so high it is dark from
- * the sea, hollow: how many hollows (0 to 1), rough: how uneven, lip: how far back the uppermost bed stands. Gives the ring of its upper and lower edge
+ * the sea, brow: its foot hangs over a hole and stands so far back, hollow: how many hollows (0 to 1), rough: how uneven, lip: how far back the uppermost bed stands. Gives the ring of its upper and lower edge
  */
 function wallOf(out, L, closed, o = {}) {
   const seed = o.seed || 1,
@@ -79,11 +79,12 @@ function wallOf(out, L, closed, o = {}) {
     const center = P.reduce((sum, p) => sum + p.x * 0.6 + p.z, 0) / n;
     for (const p of P) p.t = (p.x * 0.6 + p.z - center) * (o.tilt || 0);
   }
+  const under = (p, y) => o.brow !== undefined && y < p.y0 + 0.001;
   const pos = (i, y, off, j) => {
     const p = P[i],
       f = (y - p.y0) / max(0.01, p.h - p.y0),
-      // the upper edge is one line whatever bed it is cut from, or two neighbours leave a slit between them
-      q = p.b + off + (o.back ? o.back(f, i) : 0) + (at(i, y > p.h - 0.001 ? 99 : j, seed) - 0.5) * 0.13 * rough;
+      // the upper edge is one line whatever bed it is cut from, or two neighbours leave a slit between them. Over a hole (brow) the lower one too
+      q = p.b + off + (o.back ? o.back(f, i) : 0) + (at(i, y > p.h - 0.001 ? 99 : under(p, y) ? 98 : j, seed) - 0.5) * 0.13 * rough;
     return [p.x - p.nx * q, y, p.z - p.nz * q];
   };
   // a bed stands out for a few metres and then is lost again in the rock
@@ -105,12 +106,13 @@ function wallOf(out, L, closed, o = {}) {
         top = t0 && t1,
         F = t0 ? (o.lip ?? 0.05) : offAt(i, j),
         F2 = t1 ? (o.lip ?? 0.05) : offAt(k, j),
-        A = pos(i, a0, F, j), B = pos(k, a1, F2, j), D = pos(k, b1, F2, j), E = pos(i, b0, F, j); // prettier-ignore
+        edge = (c, y, f) => pos(c, y, under(P[c], y) ? o.brow : f, j),
+        A = edge(i, a0, F), B = edge(k, a1, F2), D = edge(k, b1, F2), E = edge(i, b0, F); // prettier-ignore
       foot[i] ||= [A, B];
       if (was) {
         // the step between two beds: pale where it looks up, dark where it hangs over
         const up = F + at(i, j, seed) * 0.13 > was[2] + at(i, was[3], seed) * 0.13;
-        bit(out, up ? [was[0], was[1], B, A] : [A, B, was[1], was[0]], up ? tone(C.rock4, 0.12) : tone(C.rock3, -0.55), { two: 1 }); // prettier-ignore
+        bit(out, up ? [was[0], was[1], B, A] : [A, B, was[1], was[0]], up ? (a0 < (o.wet ?? -9) + 0.2 ? tone(C.rock3, -0.2) : tone(C.rock4, 0.12)) : tone(C.rock3, -0.55), { two: 1 }); // prettier-ignore
       }
       was = [E, D, F, j];
       const dark = p.deep || q.deep ? [-0.5, -0.05, -0.24, 0.03, -0.08][floor(at(i >> 2, j, seed + 11) * 5)] : 0,
@@ -353,9 +355,8 @@ export function arch(out, a, b, w, H, [s0, s1, y]) {
     // what one sees: both sides as one ring, finer than what feet meet
     const T = [0];
     for (let s = 0; s < l - 0.01; ) T.push((s = min(l, s + (s >= s0 - 0.35 && s < s1 + 0.1 ? 0.3 : 0.62))));
-    const ring = [...T.map((s) => [s, w / 2 + 0.1, top(s), low(s)]), [l + 0.12, 0, top(l), -0.6], ...[...T].reverse().map((s) => [s, -w / 2 - 0.1, top(s), low(s)]), [-0.12, 0, top(0), -0.6]], // prettier-ignore
-      n = ring.length;
-    const { top: rim, foot } = wallOf(q, ring, true, { seed: 9, tilt: 0.12, lip: 0.06, wet: 0.75, hollow: 0.12, cracks: 0.16, rough: 0.7, back: (f, i) => (f < 0.28 ? -0.5 * (0.28 - f) : 0.1 * f) }); // prettier-ignore
+    const ring = [...T.map((s) => [s, w / 2 + 0.1, top(s), low(s)]), [l + 0.12, 0, top(l), -0.6], ...[...T].reverse().map((s) => [s, -w / 2 - 0.1, top(s), low(s)]), [-0.12, 0, top(0), -0.6]]; // prettier-ignore
+    const { top: rim, foot } = wallOf(q, ring, true, { seed: 9, tilt: 0.12, lip: 0.06, wet: 0.75, brow: 0.05, hollow: 0.12, cracks: 0.16, rough: 0.7, back: (f, i) => (f < 0.28 ? -0.5 * (0.28 - f) : 0.1 * f) }); // prettier-ignore
     // the way over it, and its ceiling
     rim.forEach(([a, b], i) => {
       const c = (p) => [p[0], top(max(0, min(l, p[0]))), 0];
@@ -364,12 +365,12 @@ export function arch(out, a, b, w, H, [s0, s1, y]) {
     for (let i = 0; i < T.length - 1; i++) {
       const [a, b] = [T[i], T[i + 1]];
       if (low(a) < -0.5 && low(b) < -0.5) continue;
-      bit(q, [[a, low(a) + 0.12, -0.35], [b, low(b) + 0.12, -0.35], [b, low(b) + 0.12, 0.4], [a, low(a) + 0.12, 0.4]], tone(C.rock3, -0.22 + 0.1 * at(i, 6)), { m: 'ground', two: 1 }); // prettier-ignore
+      bit(q, [[a, low(a) + 0.12, -0.7], [b, low(b) + 0.12, -0.7], [b, low(b) + 0.12, 0.7], [a, low(a) + 0.12, 0.7]], tone(C.rock3, -0.22 + 0.1 * at(i, 6)), { m: 'ground', two: 1 }); // prettier-ignore
     }
-    // from the lowest corners of both sides up to the middle of the ceiling: no light comes through
+    // from the lowest corners of both sides up through the ceiling: no light comes in between
     for (const f of foot) {
       if (!f || max(f[0][1], f[1][1]) < -0.4) continue;
-      const on = (p) => [max(0, min(l, p[0])), low(max(0, min(l, p[0]))) + 0.12, p[2] > 0 ? 0.4 : -0.35];
+      const on = (p) => [max(0, min(l, p[0])), low(max(0, min(l, p[0]))) + 0.18, p[2] > 0 ? 0.15 : -0.15];
       bit(q, [f[0], f[1], on(f[1]), on(f[0])], tone(C.rock3, f[0][2] > 0 ? 0.03 : 0.08), { m: 'ground', two: 1 });
     }
     solid(B[0][0], A[0][0], A[0][3], B[0][3]);
@@ -393,7 +394,7 @@ export function pool(out, x, y, z, a, b, seed = 1) {
 /** all of it. The far part of the headland runs out into the water */
 export function headland(out) {
   // low at the road, so that the hills look over it, highest over the ledge, low again at the water
-  const F = [[-20.9, 14.6, 3.0], [-21.3, 9, 4.6], [-21.7, 3, 8.8], [-22.2, -7, 8.8], [-21.9, -13, 7.0], [-22, -20, 4.6]], // prettier-ignore
+  const F = [[-20.9, 19.6, 2.4], [-20.9, 14.6, 3.0], [-21.3, 9, 4.6], [-21.7, 3, 8.8], [-22.2, -7, 8.8], [-21.9, -13, 7.0], [-22, -20, 4.6]], // prettier-ignore
     L = cut(F, 1.05).map(([x, z, h], i) => [x, z, h * (0.94 + 0.12 * at(i >> 1, 9)), -0.5]),
     { top, solid } = wallOf(out, L, false, { seed: 2, tilt: -0.035, rough: 2.1, cracks: 0.4, hollow: 0.13, wet: -0.2, back: (f, i) => f * f * 1.9 + (f > 0.55 ? 0.5 : 0) + 0.5 * sin(i * 0.5) }); // prettier-ignore
   // the grass above, and the land behind it
@@ -416,9 +417,11 @@ export function headland(out) {
     out.poly([[x0, 0.9, ez], [x1, 0.9, ez], [x1, y1, ez], [x0, y0, ez]], { m: 'wall', c, s: null });
   }
   solid([0, 0.3, 0.6, 1]);
+  // where it is low, by the road, its slope would let one walk up and round the car park
+  out.hardBox([-22.85, 1.6, 17.2], [3.4, 3.6, 5.4], { s: 'stone' });
   // hollows at its foot, and what has come down
   rubble(out, -20.6, 12.0, 1.1, 14, 1), rubble(out, -20.9, -10.6, 0.7, 10, 2), rubble(out, -15.2, 2.4, 1.0, 12, 3), rubble(out, -14.6, -5.6, 0.9, 13, 4); // prettier-ignore
-  rubble(out, -12.6, -8.0, 0.8, 9, 5), rubble(out, -12.2, -15.4, 1.0, 16, 6, { wet: 1 }), rubble(out, -16.6, -11.4, 0.7, 8, 7, { wet: 1 }), rubble(out, -15.9, 9.6, 0.8, 9, 8); // prettier-ignore
+  rubble(out, -12.6, -8.0, 0.8, 9, 5), rubble(out, -12.2, -15.4, 1.0, 16, 6, { wet: 1 }), rubble(out, -16.6, -9.1, 0.5, 6, 7, { wet: 1 }), rubble(out, -15.9, 9.6, 0.8, 9, 8); // prettier-ignore
 }
 export function point(out) {
   // The long sweep of Westward Beach ends at a dark volcanic promontory.
@@ -548,8 +551,6 @@ export function cove(out) {
   arch(out, [-14.6, -7.2], [-13.6, -16.4], 2.3, [LEDGE, 3.7, 4.2, 4.3, 3.7, 2.7], [2.4, 5.4, 2.75]);
   boulder(out, -13.2, -0.8, -18.1, [1.4, 1.5], 2.2, 31, { c: C.rock2, wet: 0.7 });
   boulder(out, -11.4, -0.5, -16.9, [0.8, 0.9], 1.0, 32, { wet: 0.6 });
-  // A low stepping stone just before the tide pools.
-  boulder(out, -18.48, -0.12, -11.05, [0.74, 0.58], 0.27, 34, { wet: 0.12 });
   // flat rock with pools in it
   block(out, [[-20.9, -16.2], [-17.2, -16.6], [-16.1, -14.4], [-17.0, -12.7], [-20.9, -12.9]].reverse(), 0.62, { y: -0.2, step: 0.8, wet: 0.3, seed: 6, hollow: 0, top: tone(C.rock2, 0.22) }); // prettier-ignore
   pool(out, -18.9, 0.428, -14.9, 1.15, 0.85, 2);
