@@ -5,6 +5,7 @@ import { BOND, IDS } from '../words.js';
 import { LOOKS, PARTS } from '../parts/catalogue.js';
 import { secret } from '../secrets/index.js';
 import { CITIES, PLACE } from '../tour/cities.js';
+import { championship } from '../tour/championship.js';
 import { DEEDS } from './deeds.js';
 import { wayOf } from './regions.js';
 
@@ -87,6 +88,7 @@ const LIST = [
   count('cup1', 'First Cup', 'Win the First Cup', 80, 1, (d) => +won(d, 'alley')),
   count('cup2', 'Big Cup', 'Win the Big Cup', 150, 1, (d) => +won(d, 'harbour')),
   count('cup3', 'Top Cup', 'Win the Top Cup', 300, 1, (d) => +won(d, 'summit')),
+  count('champion', 'World Champion Ripper', 'Win the World Championship', 3000, 1, (d) => championship(d.tour).titles),
   // online
   count('hello', 'Hello', 'Finish an online battle', 60, 1, (d) => d.stats.online),
   count('regular', 'Regular', 'Finish 10 online battles', 120, 10, (d) => d.stats.online),
@@ -111,6 +113,8 @@ export function wayTo(p, data) {
   }
   if (p?.lock === 'riplord')
     return { line: 'Beat the Riplord there', at: null, name: '', place: p.place, placeName: nameOf(p.place) };
+  if (p?.lock === 'ranked')
+    return { line: `${{ 1: 'Come first', 3: 'Come in the top 3' }[p.most] || 'Battle'} in ${p.league === 'even' ? 'Even' : 'Full'} Power`, at: null, name: '', place: '', placeName: '' }; // prettier-ignore
   const w = wayOf(p, data || {});
   if (w) return { line: w.line, at: w.need > 1 ? [w.have, w.need] : null, name: '', place: w.region, placeName: nameOf(w.region) }; // prettier-ignore
   const a = p?.lock && achievement(p.lock),

@@ -90,6 +90,7 @@ export const ROUNDS = {
   shen: [['board', 'read', 40], ['bench', 'sit', 54], ['watch', 'watch', 44], ['deck-rail', 'idle', 30]], // prettier-ignore
   yiming: [['sweets-look', 'peer', 30], ['bench', 'sit', 46], ['watch', 'cheer', 36], ['tree', 'eatsit', 38]], // prettier-ignore
   alex: [['deck-rail', 'idle', 30], ['watch', 'cheer', 38], ['shop-window', 'peer', 26], ['queue', 'eat', 34], ['lean', 'lean', 36]], // prettier-ignore
+  jason: [['watch', 'cheer', 38], ['sweets-look', 'peer', 26], ['hall-right', 'practise', 36], ['bench', 'sit', 42]], // prettier-ignore
   // ---- the neighbours
   n1: [
     ['sweets-keeper', 'keep', 70],

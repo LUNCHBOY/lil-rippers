@@ -151,7 +151,7 @@ export const BOSS_CORES = {
     line: 'Dressed like this on a weekday.',
     ...lord('leshan'),
     creature: 'golden pheasant',
-    stats: st(2, -2, 14, -14),
+    stats: st(4, -4, 8, -8),
     trait: say('longtail', 'Long tail', 'The rim hardly slows it.'),
     special: say('fan', 'Fan', 'Opens its tail. One has to look.'),
     signature: say('goldrain', 'Golden Rain', 'From above, feather by feather.'),
@@ -231,7 +231,7 @@ export const BOSS_CORES = {
   },
   tiger: {
     name:'Tiger',ripper:'Sundown',line:'Very quiet until the second leap.',...lord('cincinnati'),creature:'tiger',stats:st(9,-6,4,-7),
-    trait:say('stalk','On the Hunt','Closes in faster when a rival wobbles.'),
+    trait:say('stalk','On the Hunt','Closes in faster when a rival is hurt.'),
     special:say('bound','Double Bound','Two leaps with a pause between.'),
     signature:say('prowl','Tall Grass','Vanishes, then springs out of cover.'),
     dream: { id: 'fast', line: 'One good leap: win in 20 seconds', need: 1 },

@@ -26,7 +26,7 @@ void main(){ vec2 q=(v-uStar)*vec2(uAsp,1.); float r=length(q),a=atan(q.y,q.x)/6
  // and the two of them
  vec2 t=uAt+(v-uAt)/uNear,e=vec2(1./uAsp,1.); vec2 m=who(t),b=m,d=m; for(int k=0;k<16;k++){ float g=float(k)*.3927; vec2 z=vec2(cos(g),sin(g))*e; b=max(b,who(t+z*.0075)); d=max(d,who(t+z*.0045)); }
  c=mix(c,uInk,smoothstep(.4,.6,max(b.r,b.g))); c=mix(c,uOne,smoothstep(.4,.6,d.r)); c=mix(c,uTwo,smoothstep(.4,.6,d.g)*(1.-m.r));
- c=mix(c,mix(film(texture(tC,t).rgb),uLight,.6*step(.5,dot(m,uHit))),smoothstep(.4,.6,max(m.r,m.g))); o=vec4(c,1.); }`;
+ c=mix(c,mix(film(texture(tC,t).rgb),uLight,.3*step(.5,dot(m,uHit))),smoothstep(.4,.6,max(m.r,m.g))); o=vec4(c,1.); }`;
 /** where each of them is on the screen, one in red and one in green. Only drawn while the impact picture is on */
 class Mask {
   constructor(R, { rippers = [], cam }) {

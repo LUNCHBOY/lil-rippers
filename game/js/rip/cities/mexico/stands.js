@@ -1,7 +1,7 @@
-// What stands about in the café quarter: flower stand, toy stand, sweet potato cart, the small bus, tables, books, the fence of plants at the
-// ends of the streets. Pure, runs in node. 0, 0, 0 is the middle of a thing on the ground, +z where you stand to look at it.
+// What stands about in the café quarter: flower stand, toy stand, sweet potato cart, the small bus, tables, books. Pure, runs in node. 0, 0, 0 is the middle of a thing on the ground, +z where you stand to look at it.
 import { HUE, beam, flat, floorOn, rect, disc, lit, cloth, holdOn, steam, tone, arc, pool, dice, topPic } from '../kit/draw.js'; // prettier-ignore
-import { table, chair, bush, pot, bunch, crate, easel, planter, bicycle, flower, stool, parasol } from '../kit/things.js'; // prettier-ignore
+import { railing } from '../kit/build.js';
+import { table, chair, bunch, crate, flower } from '../kit/things.js';
 import { C } from './look.js';
 import { G, TABLES, RUN } from './plan.js';
 import { sign } from './signs.js';
@@ -37,9 +37,7 @@ export function flores(out) {
   out.hardBox([0, 0.5, 0], [w - 0.1, 1.0, d - 0.1], { s: 'wood' });
   sign(out, 'flores', 0, h + 0.27, d / 2 - 0.05, 1.7, { board: C.green2, t: 0.04, edge: 0.04 });
   crate(out, -0.85, 0.15, 0.75, 0.45, 0.6, { y: h, c: '#b9703f' });
-  // more of them on the ground, and a tall crate to step on
-  bunch(out, -w / 2 - 0.42, 0, 0.2, '#ff9f3e', { kind: 'big', h: 0.34, r: 0.16, n: 14, k: 0.95 });
-  bunch(out, -w / 2 - 0.35, 0, -0.25, '#ffffff', { kind: 'spike', h: 0.4, r: 0.15, n: 9, up: 0.4 });
+  // a tall crate to step on
   crate(out, w / 2 + 0.68, 0.2, 0.8, 0.75, 0.75, { c: '#c98a4c' });
 }
 /** wooden tops, as they are sold here on every market: turned from one piece, painted in rings, with their cord */
@@ -286,7 +284,7 @@ export function bus(out) {
 /** the tables of the café, with what people left on them */
 export function tables(out) {
   TABLES.forEach(([x, z], i) => {
-    table(out, x, z, { r: 0.36, c: [HUE.cream, '#8fc7b8', HUE.cream, '#f3b0a0'][i], foot: C.iron });
+    table(out, x, z, { r: 0.36, c: [HUE.cream, '#8fc7b8', '#f3b0a0'][i], foot: C.iron });
     chair(out, x, z - 0.72, 0, { c: ['#b5504a', C.green2][i % 2] });
     chair(out, x, z + 0.72, PI, { c: ['#b5504a', C.green2][i % 2] });
     const y = 0.735;
@@ -304,25 +302,14 @@ export function tables(out) {
     out.ball(
       [x + 0.14, y + 0.03, z - 0.12],
       0.06,
-      W(['#f58fae', '#fff1d6', '#8a4f3a', '#ffd56b'][i], { seg: 10, rings: 6 }),
+      W(['#f58fae', '#fff1d6', '#ffd56b'][i], { seg: 10, rings: 6 }),
     );
     if (i % 2) flower(out, x - 0.12, y + 0.05, z + 0.12, 0.16, HUE.pink, 'big', { lean: 0.1 }), out.lathe([x - 0.12, y, z + 0.12], [[0.03, 0], [0.035, 0.06], [0.015, 0.1], [0, 0.1]], W(HUE.butter, { seg: 8 })); // prettier-ignore
   });
-  // two parasols where the awning does not reach
-  parasol(out, TABLES[1][0] - 0.05, TABLES[1][1] + 1.2, { r: 1.15, h: 2.2, cols: [HUE.cream, '#e8705c'] });
-  for (const [z, b] of [
-    [-4.55, HUE.red],
-    [4.62, HUE.pink],
-  ]) {
-    // prettier-ignore
-    const y = pot(out, 10.12, z, { square: [0.9, 0.36], h: 0.45, c: C.green2 });
-    for (let i = 0; i < 3; i++)
-      bush(out, 9.82 + i * 0.3, y + 0.14, z, 0.22, { hard: 1, bloom: b, c: i % 2 ? C.leaf : C.leaf2 });
-  }
 }
 /** what stands along the fronts */
 export function pavement(out) {
-  const [bx, , bz] = G.at('libros', -1.7, 0.85),
+  const [bx, , bz] = G.at('libros', -0.65, 0.62),
     a = (G.libros.rot * PI) / 180;
   // a cart of old books, two trays of them, backs up
   out.in(bx, 0, bz, a, (o) => {
@@ -335,42 +322,15 @@ export function pavement(out) {
     o.hardBox([0, 0.45, 0], [1.7, 0.9, 0.62], { s: 'wood' });
     sign(o, 'libros', 0, 0.42, 0.262, 0.85);
   });
-  const stand = (id, r, o, f) => { const [x, , z] = G.at(id, r, o); f(x, z, (G[id].rot * PI) / 180); }; // prettier-ignore
-  stand('libros', 3.2, 0.32, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.24, h: 0.5, c: '#3f6fc0' }) + 0.3, z, 0.36, { c: C.leaf, tufts: 9, hard: 1 }),
-  );
-  // the café writes on a board what there is today
-  stand('cafe', -2.15, 2.2, (x, z, y) => easel(out, x, z, y + 0.3, 0.62, 0.98, '#7a4336', (q, at) => sign(q, 'cafemenu', 0, 0.53, at(0.12), 0.54))); // prettier-ignore
   // notes on the walls: a contest of tops in the park, somebody teaches the guitar, a cat is looking for a home
   const wall = (id, r, f) => out.in(...G.at(id, r, 0.02), (G[id].rot * PI) / 180, f);
+  wall('cafe', 4.62, (o) => sign(o, 'cafemenu', 0, 1.62, 0.02, 0.5, { board: '#7a4336', t: 0.03, edge: 0.03 }));
   wall('oeste', 1.93, (o) => sign(o, 'torneo', 0, 1.75, 0, 0.5));
   wall('ne', -1.0, (o) => (sign(o, 'gatito', -0.18, 1.7, 0, 0.3, { roll: 0.05 }), sign(o, 'guitarra', 0.2, 1.62, 0.002, 0.36, { roll: -0.04 }))); // prettier-ignore
   wall('nw', -0.4, (o) => sign(o, 'torneo', 0, 1.7, 0, 0.5, { roll: 0.02 }));
-  stand('pan', -2.35, 0.36, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.2, h: 0.4 }) + 0.2, z, 0.27, { bloom: HUE.pink, hard: 1 }),
-  );
-  stand('pelo', -0.6, 0.4, (x, z) => planter(out, x, z, 1.2, 'geranium'));
-  stand('tortillas', 2.0, 0.35, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.22, h: 0.42, c: '#3f6fc0' }) + 0.24, z, 0.28, { c: C.leaf2, hard: 1 }),
-  );
-  stand('azul', 0.25, 0.3, (x, z) => planter(out, x, z, 1.1, 'geranium'));
-  stand('azul', -2.1, 0.3, (x, z) =>
-    bush(out, x, pot(out, x, z, { r: 0.24, h: 0.45, c: '#3f6fc0' }) + 0.28, z, 0.32, {
-      c: C.leaf,
-      bloom: '#ffffff',
-      hard: 1,
-    }),
-  );
-  // three stools and crates of fruit before the juice
-  for (const r of [-1.1, 1.1]) stand('jugos', r, 0.45, (x, z) => stool(out, x, z, r < 0 ? '#2f8583' : '#e8705c', 0.6));
-  stand('jugos', 1.62, 0.55, (x, z, y) =>
-    crate(out, x, z, 0.5, 0.34, 0.4, { yaw: y, fill: ['#ff9f2e', '#ffb04a'], r: 0.075 }),
-  );
-  bicycle(out, ...((p) => [p[0], p[2]])(G.at('azul', 1.15, 0.45)), { yaw: (G.azul.rot * PI) / 180, c: '#2f8583' });
-  bicycle(out, 5.95, -15.9, { yaw: PI / 2, c: HUE.pink });
   // where the bus stops
-  out.rod([3.15, 0, 18.1], [3.15, 2.3, 18.1], 0.03, { m: 'wall', c: C.iron, s: 'metal' });
-  out.in(3.15, 0, 18.1, PI, (o) => sign(o, 'parada', 0, 2.15, 0.03, 0.46, { board: '#26548f', t: 0.02, edge: 0.01 }));
+  out.rod([3.55, 0, 18.4], [3.55, 2.3, 18.4], 0.03, { m: 'wall', c: C.iron, s: 'metal' });
+  out.in(3.55, 0, 18.4, PI, (o) => sign(o, 'parada', 0, 2.15, 0.03, 0.46, { board: '#26548f', t: 0.02, edge: 0.01 }));
 }
 /** a box of wood beside the bakery's door. Whoever comes late finds something in it. Its little door is in secrets.js */
 export function breadbox(out) {
@@ -425,6 +385,19 @@ export function avioncito(out) {
   const y = -6 * k + 0.05;
   for (let i = 0; i < 10; i++) { const [a, b] = [PI + (i / 10) * PI, PI + ((i + 1) / 10) * PI], r = 0.4; F([[cos(a) * r, y + sin(a) * r], [cos(b) * r, y + sin(b) * r], [cos(b) * (r - 0.03), y + sin(b) * (r - 0.03)], [cos(a) * (r - 0.03), y + sin(a) * (r - 0.03)]], '#ffffff'); } // prettier-ignore
 }
+/** where the street ends, on both sides of the bus: posts of stone and a tall iron fence. One sees the city go on behind it */
+export function reja(out) {
+  for (const [a, b] of [[-4.65, -2.85], [3.85, 7.35]]) {
+    const n = b - a > 2 ? [a + 0.19, (a + b) / 2, b - 0.19] : [a + 0.19, b - 0.19];
+    out.box([(a + b) / 2, 0.2, 20.62], [b - a, 0.4, 0.26], { m: 'wall', c: C.lava, cap: C.stone2, s: 'stone' });
+    for (const x of n) {
+      out.box([x, 1.35, 20.62], [0.32, 2.7, 0.32], { m: 'wall', c: C.stone, s: 'stone' });
+      out.box([x, 2.74, 20.62], [0.44, 0.1, 0.44], W(tone(C.stone, 0.2)));
+      out.ball([x, 2.93, 20.62], 0.15, W(C.stone, { seg: 12, rings: 8 }));
+    }
+    for (let i = 1; i < n.length; i++) railing(out, n[i - 1] + 0.16, n[i] - 0.16, 0.38, 20.62, { h: 1.95, c: C.iron, pitch: 0.17, rings: 1 }); // prettier-ignore
+  }
+}
 /** the bar that keeps cars out of the small street. x to the right, its hinge at x = 0. Children go under it, or over it */
 export function barrera(out) {
   const L = 2.15,
@@ -447,16 +420,10 @@ export function barrera(out) {
 export function crates(out) {
   // crates beside the toy stand: the step to its roof
   crate(out, -3.92, 16.45, 1.2, 0.75, 1.25, { c: '#c98a4c' });
-  // what came with the bus this morning, and what goes back with it: large crates at both its ends, like steps to its roof
+  // what came with the bus this morning: large crates at its end, like steps to its roof
   crate(out, -3.75, 19.45, 1.85, 1.15, 1.5, { c: '#c98a4c' });
   crate(out, -4.05, 19.55, 0.9, 0.34, 0.9, { y: 1.15, c: '#b9703f', fill: ['#ff9f2e', '#ffb04a'], r: 0.08 });
-  crate(out, 4.17, 19.45, 1.05, 0.95, 1.4, { c: '#b9703f' });
-  // behind them it is piled up higher: that way nobody goes on
-  crate(out, -3.75, 20.78, 1.8, 1.3, 1.0, { c: '#b9703f' });
-  crate(out, -3.8, 20.8, 1.6, 1.2, 0.9, { y: 1.3, c: '#c98a4c', fill: ['#c8d951', '#8fc04a'], r: 0.14 });
-  crate(out, 4.17, 20.78, 1.0, 1.3, 1.0, { c: '#c98a4c' });
-  crate(out, 4.2, 20.8, 0.92, 1.2, 0.9, { y: 1.3, c: '#b9703f', fill: ['#ff9f2e', '#ffb04a'], r: 0.14 });
-  for (const [x, z, yaw, c] of [[-2.9, -10.86, -0.69, C.pink], [7.6, -6.36, -PI / 4, C.blue]]) {
+  for (const [x, z, yaw, c] of [[-2.9, -10.86, -0.69, C.pink], [5.58, -8.38, -PI / 4, C.blue]]) {
     out.in(x, 0, z, yaw, (o) => {
       crate(o, 0, 0, 1.38, 0.85, 1.32, { s: null });
       crate(o, 0, -0.04, 1.28, 0.8, 1.24, { y: 0.85, c: '#b9703f', s: null });

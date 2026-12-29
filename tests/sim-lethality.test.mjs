@@ -13,7 +13,7 @@ function impact(strength, cut, why = '', share = 0.5) {
 }
 
 const close = (got, expected) => assert.ok(Math.abs(got - expected) < 1e-9, got + ' vs ' + expected);
-const bump = impact(1, T.ripHit.half);
+const bump = impact(1, 0.12);
 close(bump.hurtHp, 1);
 close(bump.backHp, 1);
 assert.equal(bump.size, 1);

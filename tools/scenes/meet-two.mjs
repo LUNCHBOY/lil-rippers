@@ -36,7 +36,7 @@ export default async ({ page, shot, wait, log }) => {
     who = `JSON.stringify({ code: room()?.code, host: room()?.hosting, shared: !!room()?.shared, people: room()?.doc.people.length, said: document.querySelector('.nwhy')?.textContent })`;
   try {
     if (process.env.HOW === 'world') {
-      const press = `document.querySelector('[data-k=server]').click()`;
+      const press = `rip.go('online', { shared: true })`;
       await page.eval(press);
       await B(press);
       await page.until(`window.room()?.doc.people.length === 2`, 45000);

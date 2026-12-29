@@ -112,8 +112,8 @@ export function seats() {
           yaw: a,
           size: 1.1 + r() * 0.35,
           body: r.of([red, white, gold, teal, c, c, ...NEON]),
-          skin: r.of(['#743e38', '#e99963', '#ffcb94', '#8a5143']),
-          hair: r.of([ink, '#532e48', gold, white, c]),
+          skin: r.of(['#ffd3a6', '#ffcb94', '#f6b98a', '#e99963', '#b9714f', '#743e38']),
+          hair: r.of([ink, '#532e48', '#7a4433', gold, white, c]),
           stick: r() < 0.42 ? 1 : 0,
           r: r(),
         });

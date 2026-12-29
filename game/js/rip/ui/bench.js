@@ -84,8 +84,7 @@ export default (app) => {
     wheel = might(strengthOf(r));
     head.replaceChildren(headline(r.name), el('div.sums', {}, wheel, bond(r.bond, false)));
     const can = S.canCare?.(r.id);
-    polish.textContent = can ? 'Polish' : 'Shiny';
-    polish.disabled = !can;
+    polish.hidden = !can; // it shines already
   }
 
   // ---- parts
@@ -116,7 +115,7 @@ export default (app) => {
     const box = el('div.slots', { role: 'radiogroup', 'aria-label': 'Part' }),
       shelf = el('div.rack'),
       info = el('div.info'),
-      fit = btn('Fit', () => take(), '.hot'),
+      fit = btn('Equip', () => take(), '.hot'),
       up = btn('', () => upgrade(), '.hot.up'),
       act = el('div.go'),
       shop = btn('Shop', () => (play('pick'), app.go('shop', { back: ['bench', { id: r.id, slot, back }] }))),
@@ -154,8 +153,6 @@ export default (app) => {
       }
       const want = q && !shut ? [up, cost] : q ? [cost] : [fit],
         had = act.contains(document.activeElement) && document.activeElement;
-      // not yet, however many coins there are: what has to be done first stands above the button
-      act.classList.toggle('wait', q?.why === 'region');
       if (q?.why === 'region') {
         up.classList.add('poor');
         cost.replaceChildren(el('b', {}, q.line));
@@ -164,7 +161,7 @@ export default (app) => {
         act.replaceChildren(...want, shop);
         if (had && P.root.isConnected) P.focus(had.isConnected ? had : cards.find((c) => c.dataset.id === now) || shop); // whoever goes on pressing after the last step must not end up in the shop
       }
-      fit.textContent = by ? 'Trade' : 'Fit';
+      fit.textContent = now === mine ? 'Equipped' : by ? 'Trade' : 'Equip';
       fit.disabled = now === mine;
       cards.forEach((c) => {
         c.setAttribute('aria-current', String(c.dataset.id === now));
@@ -377,7 +374,7 @@ export default (app) => {
   function done() {
     const got = S.care(r.id);
     r = S.data.rippers.find((k) => k.id === r.id);
-    title(); // first: it switches the button off, and stop() then finds another place for the focus
+    title(); // first: it takes the button away, and stop() then finds another place for the focus
     stop();
     m.flash?.(0.24, '#fff6e0');
     hop = 1;
@@ -395,7 +392,7 @@ export default (app) => {
     P.root.classList.remove('rubbing');
     P.close();
     if (tab === 'parts') show('parts');
-    if (polish.disabled) P.focus(page.first);
+    if (polish.hidden) P.focus(page.first);
   }
   /** a small star where it shines */
   function star() {
@@ -478,6 +475,7 @@ export default (app) => {
       P.root.append(glass, head, polish, panel, bubble);
       P.root.addEventListener('pointermove', at);
       title();
+      P.tips = [['Q E', 'LB RB', 'Tabs']];
       show(o.tab || 'parts', 'in');
       feel({ happy: 'happy', lost: 'sleepy', hungry: 'fierce' }[since()], 2.2);
 

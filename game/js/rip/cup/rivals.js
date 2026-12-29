@@ -4,8 +4,9 @@
 //   RIVALS                       [{ id, person, ripper, cord, skill, style, says, at: [×3] }]     as they are in the first cup: an entry can sit down
 //                                at a bowl as it is. `at` has all three cups
 //   casual(personId)            the same, ready for a seat, for a battle outside a cup: from very easy to hard, and with parts to match
-//   forFun(seat, hand, under)   the seat for a battle for fun: { ...seat, skill, gentle }, as good as suits whoever sits opposite, and never better
-//                                than they are. hand 0..100: how well that person has done lately. 0: new, meets somebody who lets them win
+//   forFun(seat, hand, under)   the seat for a battle for fun: { ...seat, skill, gentle, dozy }, as good as suits whoever sits opposite, and never better
+//                                than they are. hand -24..100: how well that person has done lately. 0: new, meets somebody who lets them win. Below: lost
+//                                on and on, and they stop to watch now and then
 //   learnt(hand, won)            the hand after one more battle: a win a little up, a loss further down. Nobody is ever told
 //   dressed(seat, arena)         the seat as it goes into that arena: another tip when theirs is a bad idea there. The same seat if nothing changes
 //   rivalOf(personId)            their entry, or null for somebody who is not in the cast
@@ -29,7 +30,7 @@ const CUP = { alley: 0, harbour: 1, summit: 2 },
 const bond = (cup, skill) => (cup || skill >= 0.12 ? BOND[cup] : 0);
 // how good they are when it is only for fun, easiest first. The first three teach by how they are: one leans in too long, one blocks too early, one
 // dashes all the time. It is theirs alone: whoever is strong in the alley is so every day
-const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p16: 0.22, p11: 0.24, p17: 0.29, p18: 0.35, luke: 0.27, p19: 0.21, p20: 0.31, p21: 0.19, p22: 0.25, p23: 0.33, p24: 0.23, p25: 0.345, p26: 0.28, lucien: 0.215, yiming: 0.265, alex: 0.305, shen: 0.355, p12: 0.26, p01: 0.3, p13: 0.32, p15: 0.34, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
+const CASUAL = { p04: 0.1, p10: 0.12, p08: 0.15, p06: 0.17, p02: 0.2, p16: 0.22, p11: 0.24, p17: 0.29, p18: 0.35, luke: 0.27, p19: 0.21, p20: 0.31, p21: 0.19, p22: 0.25, p23: 0.33, p24: 0.23, p25: 0.345, p26: 0.28, lucien: 0.215, yiming: 0.265, alex: 0.305, shen: 0.355, jason: 0.285, p12: 0.26, p01: 0.3, p13: 0.32, p15: 0.34, p05: 0.36, p09: 0.54, p07: 0.62, p03: 0.78, p14: 0.8 }; // prettier-ignore
 const R = (id, core, name, style, skill, [a, b, c, pattern, sticker], gear, cord, hi, won, lost) => {
   const at = gear.map((g, i) => {
     const [crown, weight, tip] = g.split(' ');
@@ -138,6 +139,9 @@ export const RIVALS = [
   R('alex', 'moth', 'Feather Boa', 'dancer', [0.08, 0.35, 0.69], ['#2f2b35', '#3a9c8c', '#fff1d6', 'waves', 'eye'],
     ['wing washer spring', 'wing feather flat', 'wing halo flat'], 'string string zip',
     ['Round the edge I go. Smile!', 'Catch me on the rim!'], ['Okay, photo time!'], ['Oh my gosh, so good!', 'Wait, how did you do that?']),
+  R('jason', 'crab', 'Buzzer Beater', 'pusher', [0.09, 0.35, 0.69], ['#ee6a1f', '#2350a8', '#fff1d6', 'halves', 'one'],
+    ['petal washer rubber', 'ring brick rubber', 'hammer brick wheel'], 'string chain chain',
+    ['I lean in and box you out.', 'My paint. I lean in!'], ['Nothing but net!'], ['Nice shot!', 'Okay, run it back?']),
 ];
 export const rivalOf = (id) => RIVALS.find((r) => r.id === id) || null;
 export function rival(id, cup = 'alley') {
@@ -195,8 +199,10 @@ export const tutor = (id, mine) => ({ ...atHome(id, mine), strength: 100, skill:
 export const HARD = 0.54;
 const WIN = 12, // a win makes the next one this much harder
   LOSS = 12, // and a loss this much easier. So it settles where half of them are won
-  PLAY = 40; // up to here they still play about
-export const learnt = (hand, won) => Math.min(100, Math.max(0, (hand || 0) + (won ? WIN : -LOSS)));
+  PLAY = 40, // up to here they still play about
+  LOW = -24, // two losses in a row below new: then they also stop to watch,
+  WATCH = 0.8; // this many of their seconds
+export const learnt = (hand, won) => Math.min(100, Math.max(LOW, (hand || 0) + (won ? WIN : -LOSS)));
 /** under: how much weaker the Lil Ripper opposite is. Up to OVER nothing changes, from FAR on nobody is kind any more: then it is strength that is missing */
 export function forFun(seat, hand = 0, under = 0) {
   const own = seat.skill ?? 0.2,
@@ -204,7 +210,7 @@ export function forFun(seat, hand = 0, under = 0) {
     kind = Math.min(1, Math.max(0, (FAR - (under || 0)) / (FAR - OVER)));
   if (own >= HARD) return { ...seat, skill: own, gentle: 0 };
   // first they play about less and less, then they get better, until they are themselves
-  return { ...seat, skill: own * (1 - 0.4 * kind * Math.min(1, 1 - (h - PLAY / 2) / (100 - PLAY / 2))), gentle: 0.7 * kind * Math.max(0, 1 - h / PLAY) * (1 - 1.1 * own) }; // prettier-ignore
+  return { ...seat, skill: own * (1 - 0.4 * kind * Math.min(1, 1 - (h - PLAY / 2) / (100 - PLAY / 2))), gentle: 0.7 * kind * Math.max(0, 1 - h / PLAY) * (1 - 1.1 * own), dozy: WATCH * kind * Math.min(1, Math.max(0, hand / LOW || 0)) }; // prettier-ignore
 }
 // whoever is hard says so, with a wink, so that everybody knows whom they choose
 const WINK = {

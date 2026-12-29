@@ -18,6 +18,8 @@ import { whole, shoutOf } from './who.js';
 import { SIGS } from '../../cast/index.js';
 import { heightOf } from '../../net/cast.js';
 import { el } from '../../ui/el.js';
+import { shell } from '../ui/shell.js';
+import { openSettings } from '../ui/settings.js';
 import { BOWL, BTN, PHASE, RIPPER, SAMPLES, STAND } from '../words.js';
 import * as parts from '../parts/catalogue.js';
 import { Local } from '../sim/local.js';
@@ -99,7 +101,7 @@ export default (app) => {
           // for fun: as good as suits whoever plays (cup/rivals.js)
           const q = { skill: seats[i].skill ?? o.skill ?? 0.45 },
             f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand, power(seats[i]) - power(seats[me])); // prettier-ignore
-          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), dozy: seats[i].dozy, style: seats[i].style || o.style }); // prettier-ignore
+          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), dozy: seats[i].dozy ?? (f.dozy || 0), style: seats[i].style || o.style }); // prettier-ignore
         }
       session = new Local({ seed, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore
     }
@@ -571,8 +573,8 @@ export default (app) => {
       s.cam.o.all = everybody(s, d);
       s.people[d.lost].sorry();
     }
-    if (at(4.1)) app.place?.heard?.({ type: 'won' });
-    if (s.ended && (d.joy >= 6 || d.skip) && !s.wait) s.wait = 0.45;
+    if (at(2.6)) app.place?.heard?.({ type: 'won' });
+    if (s.ended && (d.joy >= 4.2 || d.skip) && !s.wait) s.wait = 0.45;
     // room for the paper only when it is there: until then that half of the picture would be empty
     if (s.wait > 0 && s.wait <= dt) {
       s.cam.paper = s.card.free(app.ui);
@@ -583,22 +585,20 @@ export default (app) => {
   function halt(s) {
     if (s.halt || s.card) return;
     sound('back');
-    const shut = () => {
-        s.halt.remove();
+    // the same page as every other menu: arrows, controller and Escape come from there. Resume is its way back
+    const P = shell(app, 'halt', { over: true, back: () => shut(), word: '' }),
+      shut = () => {
+        P.leave();
         s.halt = null;
+        s.hands.paused(); // the Escape that closed it is not one that opens it
         s.hands.live = true;
       },
-      b = (t, f, c = '') => el('button' + c, { onclick: () => (sound('pick'), f()) }, t);
+      b = (t, f, c = '') => el('button' + c, { type: 'button', onclick: () => (sound('pick'), f()) }, t);
     s.hands.live = false;
-    s.shut = shut;
-    s.halt = el('div.halt', { role: 'dialog', 'aria-label': 'Paused' }, el('h2', {}, s.session.online ? 'Leave?' : 'Paused'), s.o.forfeit && el('p.forfeit', {}, s.o.forfeit), b('Go on', shut, '.hot'), s.lesson ? b('Skip practice', () => real(s)) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => learn(s)), b('Leave', () => leave(s))); // prettier-ignore
-    app.ui.append(s.halt);
-    s.halt.querySelector('button').focus();
-    s.halt.onkeydown = (e) => {
-      const f = [...s.halt.querySelectorAll('button')],
-        d = /Down|KeyS/.test(e.code) ? 1 : /Up|KeyW/.test(e.code) ? f.length - 1 : 0;
-      if (d) f[(f.indexOf(document.activeElement) + d) % f.length].focus();
-    };
+    s.halt = P;
+    P.on = { start: shut };
+    P.root.append(...[el('h2', {}, s.session.online ? 'Still battling!' : 'Paused'), s.o.forfeit && el('p.forfeit', {}, s.o.forfeit), b('Resume', shut, '.hot'), s.lesson ? b('Skip practice', () => real(s)) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => learn(s)), b('Settings', () => openSettings(P, { you: false })), b('Leave', () => leave(s))].filter(Boolean)); // prettier-ignore
+    P.start();
   }
   /** the lesson, in the middle of a battle. Afterwards this round begins again, with the points as they were */
   function learn(s) {
@@ -629,20 +629,10 @@ export default (app) => {
     if (s.o.onLeave) return s.o.onLeave();
     app.go('hub');
   }
-  /** a menu with a controller */
-  function haltPad(s) {
-    for (const g of app.pads()) {
-      const b = g.buttons.map((q) => q.pressed),
-        hit = (i) => b[i] && !(s.was || [])[i];
-      if (hit(12) || hit(13)) s.halt.onkeydown({ code: hit(12) ? 'ArrowUp' : 'ArrowDown' });
-      if (hit(0)) document.activeElement?.click?.();
-      s.was = b;
-      break;
-    }
-  }
   function close(s) {
     if (!s) return;
     app.cam.clearViewOffset();
+    s.halt?.leave();
     for (const f of s.offs) f();
     s.hands?.dispose();
     s.hud.dispose();
@@ -810,8 +800,7 @@ export default (app) => {
       coming = sweeping || !!s.fx.entrance?.on, // a Riplord comes in, and the battle waits
       stopped = held || coming;
     if (s.done?.joy > 0.5 && !s.card?.root.isConnected && s.hands.any()) s.done.skip = true;
-    if (s.hands.paused()) s.halt ? s.shut() : halt(s);
-    if (s.halt) haltPad(s);
+    if (s.hands.paused() && !s.halt) halt(s);
     if (sweeping) {
       if (!held) s.sweep -= dt;
       if (s.hands.any() && s.sweep < 2.4) s.sweep = 0;
