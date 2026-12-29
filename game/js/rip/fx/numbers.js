@@ -21,7 +21,7 @@ const LIFE = 0.6,
   B = new THREE.Vector3(),
   BIG = { x: 0, y: 0, w: 0, h: 0 };
 /** letter height for a loss, of the picture's height */
-export const high = (k) => (k < 0.17 ? lerp(0.05, 0.085, clamp((k - 0.04) / 0.13)) : lerp(0.085, 0.13, clamp((k - 0.17) / 0.17))); // prettier-ignore
+export const high = (k) => (k < 0.17 ? lerp(0.034, 0.085, clamp((k - 0.04) / 0.13)) : lerp(0.085, 0.13, clamp((k - 0.17) / 0.17))); // prettier-ignore
 export class Numbers {
   constructor(fx) {
     this.fx = fx;
@@ -53,7 +53,7 @@ export class Numbers {
   lost(seat, k, key, { last = false, cause = '', hp } = {}) {
     if (!(k > 0)) return;
     // small ones of the same kind, one right after the other, are one number that grows. Anything else gets its own
-    const old = this.all.find((n) => n.on && n.count && n.seat === seat && n.cause === cause && n.t < 0.25);
+    const old = this.all.find((n) => n.on && n.count && n.seat === seat && n.cause === cause && (n.t < 0.25 || cause === 'Glance'));
     const q = old && k < LIGHT && old.sum < LIGHT * 2 && !last ? old : this.take();
     q.cause = cause;
     q.parts.push([key, k, hp ?? k * (this.battle?.()?.kits[seat].hp || 100)]);
@@ -83,13 +83,14 @@ export class Numbers {
     // all of it in the one colour, light enough to stand out, on its dark edge
     const f = clear(c, deep(c)) || [c, c, '#1e1b45', '#1e1b45'];
     q.root.innerHTML = shout(q.text, [f[0], f[1], f[0], f[1], f[2], f[3]], { still: true });
-    q.root.firstChild.style.fontSize = (innerHeight * q.size).toFixed(1) + 'px';
+    q.root.firstChild.style.fontSize = Math.max(16, innerHeight * q.size).toFixed(1) + 'px';
     this.see(q, false); // until it has its place
     q.dirty = true;
     q.seat = seat;
     q.count = count;
     q.on = true;
     q.placed = !fresh && q.placed;
+    q.last = last;
     q.life = last ? 0.85 : LIFE;
     q.t = 0;
   }
@@ -164,7 +165,12 @@ export class Numbers {
     q.x += (x - q.x) * k;
     q.y += (y - q.y) * k;
     q.placed = true;
-    for (let n = 0; n < 4; n++) {
+    // the last one has one place, at the big word. Pushed off it, it would run right across the picture
+    if (q.last && word?.on && word.t >= 0) {
+      const side = word.y > 0.6 ? -1 : 1;
+      q.x = clamp(word.x * innerWidth, q.w + 8, innerWidth - q.w - 8);
+      q.y = word.y * innerHeight + side * (word.tall * innerHeight + q.h);
+    } else for (let n = 0; n < 4; n++) {
       for (const d of this.disc) if (d.on || d === me) push(q, d);
       for (const o of this.all) if (o !== q && o.on && o.placed) part(q, o);
       if (word?.on && word.t >= 0) {
