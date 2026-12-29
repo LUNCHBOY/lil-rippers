@@ -1,21 +1,11 @@
-// What people here work with: the loom, sacks of grain, the hen who thinks she is a pigeon. Pure, runs in node.
+// What people here work with: the loom, ladders, rolls of carpet, the hen who thinks she is a pigeon. Pure, runs in node.
 import { flat, disc, tone, beam } from '../kit/draw.js';
 import { C } from './look.js';
 import { WOOL } from './wool.js';
 import { rect } from './rock.js';
-const { PI, sin, cos, round } = Math,
+const { PI, round } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o });
-/** a wheel with spokes that stands along x, its middle at x, y, z */
-export function wheel(out, x, y, z, R, c = C.wood) {
-  const n = 12;
-  for (const s of [-1, 1])
-    out.in(x, y, z, s > 0 ? 0 : PI, (q) => {
-      for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI, b = ((i + 1) / n) * 2 * PI; q.poly([[a, 0.84], [a, 1], [b, 1], [b, 0.84]].map(([t, r]) => [cos(t) * r * R, sin(t) * r * R, 0.03]), T(i % 2 ? c : tone(c, 0.14))); } // prettier-ignore
-    });
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * PI; out.rod([x - cos(a) * R * 0.88, y - sin(a) * R * 0.88, z], [x + cos(a) * R * 0.88, y + sin(a) * R * 0.88, z], 0.018, T(c, { seg: 4, open: 1 })); } // prettier-ignore
-  out.ball([x, y, z], R * 0.17, T(tone(c, -0.1), { seg: 6, rings: 4 }));
-}
 /** a carpet rolled up: along x, L long. One sees its wool at both ends */
 export function roll(out, x, y, z, L, r, k) {
   const [f, b, p] = WOOL[k % WOOL.length];
@@ -58,21 +48,6 @@ export function loom(out) {
   for (const s of [-1, 1]) out.box([-0.1 + s * 0.34, 0.13, 0.66], [0.07, 0.26, 0.24], W(C.wood, { skip: 'yY' }));
   out.hardBox([0, h / 2, 0.03], [w + 0.2, h, 0.2], { s: 'wood' });
   out.hardBox([-0.1, 0.15, 0.66], [0.9, 0.3, 0.3], { s: 'wood' });
-}
-/** a sack of grain, open or tied up */
-export function sack(out, x, y, z, k, c = '#d8b482', open = 0) {
-  const P = open ? [[0.2, 0], [0.27, 0.12], [0.26, 0.36], [0.29, 0.44], [0.24, 0.47], [0.21, 0.42, '#e8b04a'], [0, 0.47, '#f2c468']] : [[0.2, 0], [0.28, 0.14], [0.24, 0.42], [0.07, 0.56], [0.12, 0.68], [0, 0.66]]; // prettier-ignore
-  out.lathe([x, y, z], P.map(([a, b, d]) => [a * k, b * k, ...(d ? [d] : [])]), W(c, { seg: 9 })); // prettier-ignore
-  if (!open)
-    out.lathe(
-      [x, y, z],
-      [
-        [0.085 * k, 0.53 * k],
-        [0.09 * k, 0.58 * k],
-      ],
-      T(C.madder, { seg: 7 }),
-    );
-  out.hard({ t: 'cyl', c: out.P(x, y + 0.25 * k, z), r: 0.25 * k, h: 0.25 * k }, { s: 'wool' });
 }
 /** a hen. She sits in a hole of the pigeons and is sure that nobody has noticed */
 export function hen(out, c = '#fff1dc') {
