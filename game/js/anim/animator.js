@@ -264,7 +264,8 @@ export class Animator {
     const g = this.rig.arms[0];
     this.stubby = g.l1 + g.l2 < 0.22 * this.headK;
     // 1: up to 1.24 m, 0: from 1.5 m on. Children move like children, whatever way to move is theirs
-    this.young = this.own ? 0 : 1 - ease(0.74, 0.9, this.fit.size);
+    this.small = 1 - ease(0.74, 0.9, this.fit.size);
+    this.young = this.own ? 0 : this.small; // the baby has its own ways
   }
   /** for sheets and tests: the next throw is this signature throw (an id), whatever the simulation says. null: ask the simulation again */
   ready(id) {
@@ -838,7 +839,7 @@ export class Animator {
       if (this.braking > 0) A.set(L.BRAKE);
       else mirrorTo(A, L.BRAKE);
       if (ctx.hold) layer(A, o, 0.7, L.ARM_R);
-      layer(o, A, ease(0, 0.8, this.brake) * (1 - 0.35 * this.young));
+      layer(o, A, ease(0, 0.8, this.brake) * (1 - 0.35 * this.small));
     } else if (this.brake > 0.02 && n === 'go' && !m.back) {
       this.braking = 0;
       layer(o, L.BRAKE, ease(0, 0.9, this.brake) * 0.8, BRAKING);
@@ -1743,6 +1744,7 @@ export class Animator {
       W.heel = o[P.heel];
       W.turn = o[P.turn] * RAD;
     }
+    m.far = (L.BRAKE[C.footL.fwd] / 100) * leg * (1 - 0.35 * this.small) + r.body.ahead;
     this.bal.begin(dt, this);
     F.update(dt, m);
     const s = Math.sin(this.face),

@@ -993,11 +993,11 @@ export const STANDS = {
   springy: more({ chest: { bend: -2 }, arms: { shrug: 1, out: 2, elbow: 6 }, feet: { out: 1 } }),
   lazy: more({ hips: { down: 1 }, feet: { out: 1, turn: 8 } }),
   // feet apart, ready for anything
-  eager: more({ hips: { down: 1.5 }, arms: { out: 4 }, feet: { out: 4, turn: -4, knee: 4 } }),
+  eager: more({ hips: { down: 1 }, arms: { out: 3, elbow: -16 }, feet: { out: 3, turn: -4, knee: 4 } }),
   heavy: more({ hips: { tilt: -1 }, feet: { out: 5, turn: 8 } }),
   // knees together
   careful: more({ feet: { out: -2, turn: -6 } }),
-  showoff: more({ arms: { out: 4, elbow: 10 }, feet: { out: 5, turn: 8 } }),
+  showoff: more({ arms: { out: 4 }, feet: { out: 5, turn: 8 } }),
   dancer: more({ feet: { out: 2, turn: 14 } }),
   // cannot keep the knees still
   runner: more({ hips: { down: 2, tilt: 2 }, feet: { out: 3, turn: -5, knee: 7 } }),
@@ -1010,7 +1010,7 @@ export const STANDS = {
   dapper: more({ chest: { bend: -3 }, feet: { out: 1, turn: 12 } }),
 };
 /** and to the run of a child: a bird that is about to take off */
-export const CHILD = more({ hips: { tilt: -3 }, head: { down: -4 }, arms: { shrug: 5, fwd: -10, out: 34, twist: -14, elbow: -38, wrist: -16, curl: -0.4, point: -0.35, thumb: -0.4 } }); // prettier-ignore
+export const CHILD = more({ hips: { tilt: -12 }, chest: { bend: -4 }, head: { down: -2 }, arms: { shrug: 5, fwd: -10, out: 24, twist: -4, elbow: 16, curl: 0.3, point: 0.35, thumb: 0.2 } }); // prettier-ignore
 /** `moves` of the first three people, from before anybody could choose, and of the twelve while their files do not say */
 export const WAYS = {
   you: 'springy',
@@ -2386,7 +2386,7 @@ export const BRAKE = pose({
   head: { down: -4 },
   L: { shrug: 6, fwd: -22, out: 46, twist: -10, elbow: 34, wrist: -22, curl: 0.1, point: 0, thumb: 0 },
   R: { shrug: 5, fwd: 26, out: 44, twist: -8, elbow: 30, wrist: -20, curl: 0.1, point: 0, thumb: 0 },
-  footL: { fwd: 42, out: 13, turn: 6, knee: 8 },
+  footL: { fwd: 34, out: 13, turn: 6, knee: 8 },
   footR: { fwd: -17, out: 13, turn: 26, heel: 26, knee: 14 },
 });
 /** down. How deep depends on how hard */

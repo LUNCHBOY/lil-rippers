@@ -136,7 +136,7 @@ export class Balance {
         (Math.abs(o[L.up]) + Math.abs(o[Q.up])) / 2,
       auto = emote && !an.own && ask.balance < 0 && !(ask.seat > 0) ? 1 - clamp(odd) : 0,
       want = calm * (ask.stance >= 0 ? ask.stance : auto);
-    this.st = this.first ? want : damp(this.st, want, want > this.st ? 2.5 : 8, dt);
+    this.st = this.first ? want : damp(this.st, want, want > this.st ? 4 : 8, dt);
     if (this.first) {
       if (Math.abs(o[H.left]) > 1.2) this.side = Math.sign(o[H.left]);
       this.s = this.side;
@@ -161,10 +161,16 @@ export class Balance {
     for (let i = 0; i < 2; i++) {
       const W = m.want[i],
         free = clamp(i ? s : -s);
-      W.fwd += (0.075 * free - 0.02 * (k - free)) * an.rig.body.step;
+      W.fwd += (0.06 * free - 0.02 * (k - free)) * an.rig.body.step;
       W.out += 0.045 * free * an.rig.body.step;
       W.turn += 20 * RAD * free;
-      W.heel += 7 * free;
+      W.heel += 11 * free;
+      // over the leg that stands the arm hangs, on the other side it has room to bend
+      if (an.act || an.idle.i !== 9 || an.style.back) continue;
+      const P = i ? C.R : C.L;
+      o[P.fwd] += 6 * free - 7 * (k - free);
+      o[P.elbow] += 9 * free - 7 * (k - free);
+      o[P.out] += 5 * free - 2 * (k - free);
     }
   }
   /** the shoulders go with an arm: towards what it reaches for, and away from one held high. In o, before the trunk is built */

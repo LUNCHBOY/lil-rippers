@@ -88,7 +88,7 @@ export class Going {
     // slower because it goes round a corner is not pulling up
     const cut = sv > 0.05 && Math.abs(ax * p.vz - az * p.vx) > 0.7 * Math.abs(ax * p.vx + az * p.vz);
     this.round = clamp((this.round || 0) + (cut ? dt : -dt) * 20);
-    const on = p.vx * this.dx + p.vz * this.dz;
+    let on = p.vx * this.dx + p.vz * this.dz;
     // at a walk it is over within a tick or two: then all there is to see is that it goes the other way now
     const flip =
       this.since > 0.3 && (an.feet.on || this.on) && !m.back && sv > 0.4 && p.vx * m.dx + p.vz * m.dz < -0.5 * sv;
@@ -101,6 +101,7 @@ export class Going {
       this.on = true;
       this.dx = flip ? m.dx : p.vx / sv;
       this.dz = flip ? m.dz : p.vz / sv;
+      on = p.vx * this.dx + p.vz * this.dz;
       this.up = 0;
       an.braking = 0;
     } else if (this.on) {
@@ -156,18 +157,18 @@ export class Going {
   }
   /** the lean goes through the whole body, not only the back: the hips come along */
   lean(o, an) {
-    const f = clamp(an.sLean.x[0], -12, 22);
+    const f = clamp(an.sLean.x[0], -12, 22) * (1 - 0.6 * an.young);
     o[H.tilt] += f * 0.4;
     o[H.fwd] += f * 0.32;
     o[B.bend] += f * 0.05;
     // pushing off: down onto the leg that pushes, head first, and up into the stride. It begins with the very first step
-    const w = this.burst * (1 - 0.5 * an.young) * ease(-0.03, 0.05, this.off) * (1 - ease(0.1, 0.42, this.off));
+    const w = this.burst * (1 - 0.7 * an.young) * ease(-0.03, 0.05, this.off) * (1 - ease(0.1, 0.42, this.off));
     if (w > 0) {
       o[H.up] -= 7 * w;
       o[H.tilt] += 15 * w;
       o[B.bend] += 5 * w;
       o[K.down] -= 5 * w;
-      for (const P of [C.L, C.R]) o[P.out] += 12 * w;
+      for (const P of [C.L, C.R]) (o[P.out] += 12 * w), (o[P.elbow] += 14 * w);
     }
   }
 }

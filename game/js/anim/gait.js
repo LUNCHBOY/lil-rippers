@@ -71,7 +71,7 @@ const GAITS = [
     at: 6.2,
     k: 2,
     stride: 3.36,
-    duty: 0.215,
+    duty: 0.2,
     lead: 0.34,
     wide: 0.036,
     land: 2,
@@ -88,7 +88,7 @@ const GAITS = [
     at: 9.5,
     k: 3,
     stride: 4.45,
-    duty: 0.168,
+    duty: 0.157,
     lead: 0.31,
     wide: 0.026,
     land: 8,
@@ -277,7 +277,7 @@ const BODY = [
     curl: 0.6,
   },
   {
-    up: [-5.4, 6, 0.37],
+    up: [-5, 5.3, 0.37],
     side: [1.1, 0.13],
     hipTurn: [15, 0.48],
     drop: [6.4, 0.09],
@@ -296,7 +296,7 @@ const BODY = [
   },
   {
     // flat out: one line from the toes that push to the crown of the head
-    up: [-6, 6.4, 0.345],
+    up: [-5.6, 5.8, 0.345],
     side: [0.8, 0.1],
     hipTurn: [17, 0.47],
     drop: [6.4, 0.08],
@@ -314,8 +314,6 @@ const BODY = [
     curl: 0.4,
   },
 ];
-/** how much longer it hangs at the top of a stride than it stays at the bottom */
-const HANG = 0.2;
 let I = 0,
   U = 0;
 const at = (n, j) => lerp(BODY[I][n][j], BODY[I + 1][n][j], U);
@@ -329,8 +327,7 @@ export function bodyAt(o, g, ph, s, size = 1) {
   I = g.i;
   U = g.t;
   o.set(STAND);
-  const c2 = twice(ph, at('up', 2));
-  o[H.up] = at('up', 0) * z + STAND[H.up] * (1 - z) + at('up', 1) * (c2 + HANG * (1 - 2 * c2 * c2)) * z * s.bounce;
+  o[H.up] = at('up', 0) * z + STAND[H.up] * (1 - z) + at('up', 1) * twice(ph, at('up', 2)) * z * s.bounce;
   o[H.left] = at('side', 0) * once(ph, at('side', 1)) * s.sway;
   // the hip goes forward with the leg that reaches: left leg out in front at 0, so the hips are turned to the right then
   o[H.turn] = at('hipTurn', 0) * once(ph, at('hipTurn', 1)) * z * s.twist;
