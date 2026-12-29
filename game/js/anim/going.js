@@ -170,7 +170,7 @@ export class Going {
       o[B.bend] += 5 * w;
       o[K.down] -= 5 * w;
       for (const P of [C.L, C.R]) {
-        o[P.fwd] += 34 * w; // the back goes down between the arms
+        o[P.fwd] += 38 * w; // the back goes down between the arms
         o[P.out] += 12 * w;
         o[P.elbow] += 14 * w;
       }

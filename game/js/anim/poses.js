@@ -930,7 +930,7 @@ export const RUNS = {
   // a little bent, hands ready
   sneaky: more({
     hips: { tilt: 6 },
-    chest: { bend: 9 },
+    chest: { bend: 4 },
     head: { down: -8 },
     arms: {
       shrug: 6,
@@ -1010,7 +1010,7 @@ export const STANDS = {
   dapper: more({ chest: { bend: -3 }, feet: { out: 1, turn: 12 } }),
 };
 /** and to the run of a child: a bird that is about to take off */
-export const CHILD = more({ hips: { tilt: -17 }, chest: { bend: -4 }, head: { down: -2 }, arms: { shrug: 5, fwd: 3, out: 24, twist: -4, elbow: 16, curl: 0.3, point: 0.35, thumb: 0.2 } }); // prettier-ignore
+export const CHILD = more({ hips: { tilt: -20 }, chest: { bend: -6 }, head: { down: -2 }, arms: { shrug: 5, fwd: 3, out: 24, twist: -4, elbow: 16, curl: 0.3, point: 0.35, thumb: 0.2 } }); // prettier-ignore
 /** `moves` of the first three people, from before anybody could choose, and of the twelve while their files do not say */
 export const WAYS = {
   you: 'springy',
