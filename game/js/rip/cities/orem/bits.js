@@ -1,4 +1,4 @@
-// What makes the corners worth a look: the footbridge, lamp posts, the board with the plan, wet boots by the door, the old basin with its coins,
+// What makes the corners worth a look: the footbridge, the board with the plan, wet boots by the door, the old basin with its coins,
 // the machines of the arcade, the trail of sugar. Pure, runs in node.
 import { HUE, tone, dice, beam, flat, rect, disc, lit, floorOn, ring, pool, holdOn } from '../kit/draw.js';
 import { C } from './look.js';
@@ -13,12 +13,12 @@ export const DECK2 = { y: 3.42, w: 1.0 };
  * clear below it and the last lid low enough to jump across to the bridge rail. */
 export function presents(out) {
   const boxes = [
-    [-18.35, -17.15, 0.42, '#27887d'],
-    [-17.15, -15.9, 1.22, '#d64152'],
-    [-15.9, -14.76, 2.28, '#467ac4'],
+    [-19.75, -18.55, 0.42, '#27887d'],
+    [-18.55, -17.3, 1.22, '#d64152'],
+    [-17.3, -16.16, 2.28, '#467ac4'],
   ];
   for (const [x0, x1, y, c] of boxes) {
-    const x = (x0 + x1) / 2, z = -2.59, w = x1 - x0;
+    const x = (x0 + x1) / 2, z = -3.99, w = x1 - x0;
     // The three parcels have separate lids and a small seam. The ribbon is
     // printed on each face, so it cannot intersect its neighbour at the corners.
     out.hardBox([x, y / 2, z], [w, y, 0.96], { s: 'wood' });
@@ -62,38 +62,6 @@ export function footbridge(out) {
     out.box([x, y + 0.885, 0], [0.145, 0.06, z * 2 + 0.07], W(C.wood));
     out.hardBox([x, y + 0.43, 0], [0.06, 0.9, z * 2], { s: 'metal' });
   }
-}
-/** a lamp of twisted dark metal: three stems wind round each other, each carries a glass */
-export function lampPost(out) {
-  const at = (k, t) => [cos(k * 2.1 + t * 4.2) * (0.13 - t * 0.02), t, sin(k * 2.1 + t * 4.2) * (0.13 - t * 0.02)];
-  out.lathe(
-    [0, 0, 0],
-    [
-      [0.3, 0],
-      [0.28, 0.08],
-      [0.17, 0.14],
-      [0, 0.14],
-    ],
-    W(C.plate, { seg: 12 }),
-  );
-  for (let k = 0; k < 3; k++) {
-    const h = 2.35 + k * 0.26;
-    for (let i = 0; i < 9; i++) out.rod(at(k, 0.1 + (i * h) / 9), at(k, 0.1 + ((i + 1) * h) / 9), 0.035, W(tone(C.plate, k * 0.08), { seg: 5, open: 1 })); // prettier-ignore
-    const p = at(k, 0.1 + h),
-      [x, y, z] = [cos(k * 2.1 + 1) * 0.24, 0.2 + h, sin(k * 2.1 + 1) * 0.24];
-    out.rod(p, [x, y, z], 0.03, W(C.plate, { seg: 5 }));
-    out.lathe(
-      [x, y, z],
-      [
-        [0.05, 0],
-        [0.1, 0.04],
-        [0.085, 0.4],
-        [0, 0.4],
-      ],
-      { m: 'glow', c: '#ffeec2', s: null, seg: 8 },
-    );
-  }
-  out.hard({ t: 'cyl', c: out.P(0, 1.3, 0), r: 0.17, h: 1.3 }, { s: 'metal' });
 }
 /** the plan of the mall in a frame of timber with a little roof of slats */
 export function board(out, id = 'plan') {
@@ -280,7 +248,7 @@ export function meal(out, i) {
       chair(q, wood, i % 3 === (s > 0 ? 1 : 0) ? ['#e8447a', '#2f74b5', '#5f9a6a'][i % 3] : null),
     );
   }
-  if (i === 3 || i === 5 || i === 16 || i === 19) {
+  if (i === 3 || i === 5) {
     const a = r.in(-0.4, 0.4);
     out.in(0.02, 0.75, -0.02, a, (q) => {
       q.span([-0.22, 0.005, -0.15], [0.22, 0.025, 0.15], W(['#e8765a', '#2f8f88', '#ffb347'][i % 3]));
@@ -382,7 +350,7 @@ export const HANG = {
 };
 Object.assign(HANG, {
   taco(F) {
-    for (let i = 0; i < 9; i++) F(disc(-0.24 + i * 0.06, 0.05 + 0.09 * sin((i + 1) * 0.31), 0.055, 7), ['#6fae5a', '#e8543f', '#ffd56b'][i % 3], 0); // prettier-ignore
+    for (let i = 0; i < 9; i++) F(disc(-0.24 + i * 0.06, 0.05 + 0.09 * sin((i + 1) * 0.31), 0.055, 7), ['#6fae5a', '#e8543f', '#ffd56b'][i % 3], (i % 2) * 0.5); // prettier-ignore
     for (const [x, a, b, c, k] of [[0, 0.36, 0.27, '#f2b84a', 1], [-0.03, 0.27, 0.19, '#ffcf70', 2]]) F(disc(x, -0.16, a, 18, b).filter(([, y]) => y >= -0.161), c, k); // prettier-ignore
   },
   pie(F) {

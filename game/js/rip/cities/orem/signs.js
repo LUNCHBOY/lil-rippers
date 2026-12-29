@@ -304,7 +304,6 @@ export const SIGNS = {
   icemenu: { w: 1.5, h: 0.7, k: 215, draw: menu('Scoops', [['Huckleberry', '#8a5fc0'], ['Honey', '#f7b04a'], ['Mint', '#8fe3cf']], '#fff1f4', PLUM, PINK) },
   nuts: { w: 1.7, h: 0.36, k: 250, draw: (x, W, H) => word(x, 'Hot nuts', W / 2, H * 0.5, H * 0.84, CREAM, { side: '#6a3424', fat: 0.05, max: W * 0.95 }) },
   caps: { w: 1.7, h: 0.36, k: 250, draw: (x, W, H) => word(x, 'Caps & hats', W / 2, H * 0.5, H * 0.8, CREAM, { side: '#24406f', fat: 0.05, max: W * 0.95 }) },
-  days: { w: 1.7, h: 0.36, k: 250, draw: (x, W, H) => word(x, 'Calendars', W / 2, H * 0.5, H * 0.8, INK, { side: '#ffc24a', fat: 0.05, max: W * 0.95 }) },
   back: { w: 1.1, h: 0.3, k: 280, draw: (x, W, H) => (fill(x, W, H, CREAM), word(x, 'Back soon', W / 2, H * 0.5, H * 0.66, RED, { max: W * 0.86, fat: 0.03 })) },
   // on the wall of the workshop: a brass plate, polished every week
   since: { w: 0.9, h: 0.42, k: 300, draw(x, W, H) {

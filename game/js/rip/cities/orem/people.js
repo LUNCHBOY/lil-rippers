@@ -754,7 +754,7 @@ export const FOLK = {
     'orem-marcos': [['Six bags. None are mine.'], ['Best chair in the valley.']],
     'orem-posy': [['His name is Kevin!'], ['Giddy up, Kevin!']],
     'orem-ines': [['One more ride. Then one more.']],
-    'orem-gus': [['Mind the wet bit.'], ['Nineteen mittens this week.']],
+    'orem-gus': [['Careful, I just made it shiny.'], ['Nineteen mittens this week.']],
     'orem-jae': [['Sour or sweet?'], ['We are only looking.']],
     'orem-lena': [['I saw a fish wave back!'], ['Hold my scarf?']],
     'orem-kai': [['Exam on Monday. Pizza now.']],
