@@ -12,7 +12,7 @@
 import { PHASE, TO_WIN, bondLevel } from '../words.js';
 import { whole, moveOf } from './who.js';
 import { part } from '../parts/catalogue.js';
-import { el } from '../../ui/el.js';
+import { el, oneLine } from '../../ui/el.js';
 import { draw } from '../../ui/glyphs.js';
 import { SHOW } from './input.js';
 import { Keys, glyph } from './keys.js';
@@ -109,7 +109,7 @@ class Side {
     this.root = el(
       'section.sd' + (right ? '.r' : '.l'),
       { style: { '--c': colour }, 'aria-label': `${r.name}, ${seat.name || who.name}` },
-      el('div.who', {}, el('b.nm', {}, r.name), el('small', {}, seat.name || who.name), el('span.pips', {}, this.pips)),
+      el('div.who', {}, oneLine(el('b.nm', {}, r.name)), el('small', {}, seat.name || who.name), el('span.pips', {}, this.pips)),
       (this.bar = el('div.hp', {}, this.lost, this.fill, el('span', {}, el('s', { html: HEART }), this.num))),
       // how fast it still spins. Empty: it falls over
       el('div.sp', {}, this.rest, el('s', { html: SPIN })),

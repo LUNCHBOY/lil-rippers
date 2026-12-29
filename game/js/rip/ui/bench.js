@@ -153,8 +153,6 @@ export default (app) => {
       }
       const want = q && !shut ? [up, cost] : q ? [cost] : [fit],
         had = act.contains(document.activeElement) && document.activeElement;
-      // not yet, however many coins there are: what has to be done first stands above the button
-      act.classList.toggle('wait', q?.why === 'region');
       if (q?.why === 'region') {
         up.classList.add('poor');
         cost.replaceChildren(el('b', {}, q.line));

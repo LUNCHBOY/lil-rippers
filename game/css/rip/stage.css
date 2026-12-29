@@ -5,7 +5,7 @@
 .bt .sd.l{left:clamp(.9rem,2.4vw,2.4rem);transform:rotate(1.4deg);transform-origin:0 100%}
 .bt .sd.r{right:clamp(.9rem,2.4vw,2.4rem);transform:rotate(-1.4deg);transform-origin:100% 100%}
 .bt .who{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .3rem;text-shadow:0 .07em 0 var(--ink),.05em 0 0 var(--ink),-.05em 0 0 var(--ink),0 -.05em 0 var(--ink)}
-.bt .nm{font:400 1.5rem/1 var(--show);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.bt .nm{--fs:1.5rem;font:400 calc(var(--fs)*var(--sq,1))/1 var(--show);white-space:nowrap;overflow:hidden;text-overflow:clip}
 .bt .who small{font:700 var(--t0)/1 var(--text);white-space:nowrap}
 .bt .r .who{flex-direction:row-reverse}
 .bt .pips{display:flex;gap:.24rem;margin-left:auto;align-self:center}
@@ -236,9 +236,10 @@
 .bt .gnd.on{opacity:1;transform:translate(-50%,0) rotate(-1.4deg)}
 .bt .gnd b{display:block;font:400 clamp(2.2rem,5vw,3.8rem)/1 var(--show);color:var(--butter);white-space:nowrap;text-shadow:0 .1em 0 var(--ink),.045em 0 0 var(--ink),-.045em 0 0 var(--ink),0 -.045em 0 var(--ink),.04em .04em 0 var(--ink),-.04em .04em 0 var(--ink),.04em -.04em 0 var(--ink),-.04em -.04em 0 var(--ink)}
 .bt .gnd span{font:700 var(--t1,1.05rem)/1.3 var(--text)}
-@media(max-aspect-ratio:1/1){.bt .sd{width:44vw}.bt .who small{display:none}.bt .nm{font-size:1.15rem}.bt-card{top:auto;width:100vw;padding:1.4rem}.bt-card::before{width:104vw;top:auto;height:66vh;background-color:var(--cream)}}
+@media(max-aspect-ratio:1/1){.bt .sd{width:44vw}.bt .who small{display:none}.bt .nm{--fs:1.15rem}.bt-card{top:auto;width:100vw;padding:1.4rem}.bt-card::before{width:104vw;top:auto;height:66vh;background-color:var(--cream)}}
 /* a telephone on its side: the names of the two Lil Rippers have the line to themselves */
-@media(max-width:1000px){.bt .who small{display:none}.bt .nm{font-size:1.2rem}}
+@media(max-width:1000px){.bt .who small{display:none}.bt .nm{--fs:1.2rem}}
+@media(max-width:1200px){.bigtext .bt .who small{display:none}}
 
 /* ---- a telephone: health in the upper corners, thumbs in the lower ones. Sizes in px, a thumb does not grow with the text */
 .bt{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
