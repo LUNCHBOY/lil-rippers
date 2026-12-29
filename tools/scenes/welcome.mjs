@@ -44,7 +44,7 @@ export default async ({ page, shot, wait, log }) => {
   await until('.tguide', false);
   assert.ok(await has('.tbk'), 'the journal stays open');
   await shot('journal');
-  await press('.tback');
+  await press('.goback');
   await until('.roam');
   if (free) {
     // back from the journal: the journey begins at the front door

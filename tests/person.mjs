@@ -11,7 +11,7 @@ import { hash } from '../game/js/sim/dmath.js';
 const args = process.argv.slice(3), N = +process.argv[2] || 24;
 for (const q of args) if (q.includes('=')) set(...((p) => [p[0], +p[1]])(q.split('=')));
 const ways = args.filter((q) => !q.includes('=')), LATE = 15;
-const fun = (ids, hand) => ids.map((p) => forFun(casual(p), hand)), easy = ['p04', 'p10', 'p08', 'p06'], mid = ['p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p17', 'p18', 'luke', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25', 'p26', 'lucien', 'shen', 'yiming', 'alex'];
+const fun = (ids, hand) => ids.map((p) => forFun(casual(p), hand)), easy = ['p04', 'p10', 'p08', 'p06'], mid = ['p02', 'p16', 'p11', 'p12', 'p01', 'p13', 'p15', 'p05', 'p17', 'p18', 'luke', 'p19', 'p20', 'p21', 'p22', 'p23', 'p24', 'p25', 'p26', 'lucien', 'shen', 'yiming', 'alex', 'jason'];
 const foes = {
   'fun easy, new': fun(easy, 0), 'fun middle, new': fun(mid, 0), 'fun easy, hand 50': fun(easy, 50), 'fun middle, hand 50': fun(mid, 50),
   'fun hard': fun(['p09', 'p07', 'p03', 'p14'], 0), 'First Cup': ['p10', 'p02', 'p04', 'p12'].map((p, i) => ({ ...rival(p, 'alley'), gentle: [0.6, 0.35, 0.2][i % 3] })),

@@ -1,4 +1,4 @@
-// A person: one skeleton, four skinned meshes (skin, cloth, hair, face) built from a look, which is plain JSON.
+// A person: one skeleton, four skinned meshes (skin, cloth, hair, face; a fifth, beard, on whoever has one) built from a look, which is plain JSON.
 //
 //   const b = makeBody(LOOKS.juno); scene.add(b.root);
 //   b.bones.by.head.rotation.y = .3; b.face.set('happy', .8); b.face.look(.5, 0); b.set({ ...b.look, hat: { id: 'cap' } });
@@ -217,7 +217,7 @@ function wear(look) {
     seed: 0,
     height: 0,
     face: Object.fromEntries(
-      ['shape', 'nose', 'noseSize', 'blush', 'beard', 'stache', 'glasses', ...PARTS].map((k) => [k, look.face[k]]),
+      ['shape', 'nose', 'noseSize', 'blush', 'beard', 'glasses', ...PARTS].map((k) => [k, look.face[k]]),
     ),
   });
   let o = outfits.get(key);
@@ -242,6 +242,16 @@ function drop(o) {
   for (const k in o.geo) o.geo[k]?.dispose();
   o.map?.dispose();
   if (o.map) o.cloth.dispose();
+}
+
+/** a mesh that follows the head and changes its shape: of the drawn face, of a beard */
+function onHead({ count: n, P, N, C, F }, AO) {
+  const J = new Uint8Array(n * 4),
+    K = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) (J[i * 4] = HEAD), (K[i * 4] = 1);
+  const g = geometry({ P, N, C, AO, J, K, F });
+  g.attributes.position.setUsage(THREE.DynamicDrawUsage);
+  return g;
 }
 
 export function makeBody(look = {}) {
@@ -281,6 +291,10 @@ export function makeBody(look = {}) {
         }
       }
       attr.needsUpdate = true;
+      if (F.combed) {
+        F.combed = false;
+        parts.beard.geometry.attributes.position.needsUpdate = true;
+      }
     }
   });
   rig.still = false; // the pose is the one of the picture before: all of the body moves as one piece
@@ -298,8 +312,8 @@ export function makeBody(look = {}) {
   const empty = new THREE.BufferGeometry(),
     parts = {},
     I = new THREE.Matrix4();
-  for (const k of ['skin', 'cloth', 'hair', 'face']) {
-    const m = (parts[k] = new THREE.SkinnedMesh(empty, materials()[k]));
+  for (const k of ['skin', 'cloth', 'hair', 'beard', 'face']) {
+    const m = (parts[k] = new THREE.SkinnedMesh(empty, materials()[k === 'beard' ? 'hair' : k]));
     m.name = k;
     m.visible = false;
     m.castShadow = k !== 'face';
@@ -316,12 +330,12 @@ export function makeBody(look = {}) {
     F = makeFace(store, l);
     recall();
     F.update();
-    const n = F.count,
-      J = new Uint8Array(n * 4),
-      K = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) (J[i * 4] = HEAD), (K[i * 4] = 1);
-    parts.face.geometry = geometry({ P: F.P, N: F.N, C: F.C, AO: new Float32Array(n).fill(1), J, K, F: F.F });
-    parts.face.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    parts.face.geometry = onHead(F, new Float32Array(F.count).fill(1));
+    // the beard is bent together with the mouth, so it is nobody else's either
+    if (parts.beard.geometry !== empty) parts.beard.geometry.dispose();
+    const w = F.whiskers;
+    parts.beard.geometry = w ? onHead(w, w.AO) : empty;
+    parts.beard.visible = !!w;
   }
   function recall() {
     Array.isArray(said.mood) ? F.set(...said.mood) : F.blend(said.mood);
@@ -354,7 +368,7 @@ export function makeBody(look = {}) {
       rig.dirty = true;
       rig._boot = 2;
       // the face is drawn where the head is on the shared body
-      parts.face.bindMatrix.makeTranslation(0, -(own?.drop || 0), 0);
+      for (const k of ['beard', 'face']) parts[k].bindMatrix.makeTranslation(0, -(own?.drop || 0), 0);
       if (!store || gone) return;
       const old = outfit;
       outfit = wear(body.look);
@@ -365,6 +379,7 @@ export function makeBody(look = {}) {
       }
       const mat = materials(body.look.light ? 1 : 0);
       for (const k of ['skin', 'hair', 'face']) parts[k].material = mat[k];
+      parts.beard.material = mat.hair;
       parts.cloth.material = outfit.cloth;
       drawFace(body.look);
       parts.face.visible = true;
@@ -403,6 +418,7 @@ export function makeBody(look = {}) {
       drop(outfit);
       outfit = null;
       parts.face.geometry.dispose();
+      if (parts.beard.geometry !== empty) parts.beard.geometry.dispose();
       rig.dispose();
       root.removeFromParent();
     },

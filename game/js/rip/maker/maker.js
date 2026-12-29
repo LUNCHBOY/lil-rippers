@@ -16,7 +16,7 @@ import { CLOTHS } from '../../body/cloth.js';
 import { Figure, piece } from '../../ui/figure.js';
 import { bodyReady } from '../../body/body.js';
 import { SKINS, HAIR_COLS, CLOTH, own, second } from '../../cast/mine.js';
-import { BARE, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
+import { BARE, COATS, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, TINTED, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
 import { friendly } from '../stage/faces.js';
 import { copy } from '../ui/people.js';
 import { capsule } from '../../ui/shapes.js';
@@ -33,7 +33,7 @@ const PAGES = [
   ['eyes', 'Eyes', [['dots', 'eyeCol', 'Colour', EYES], ['pegs', 'eyes', 'Shape'], ['bar', 'eyeSize', 'Small', 'Big'], ['bar', 'gap', 'Close', 'Apart'], ['bar', 'lash', 'Short lashes', 'Long lashes'], ['pegs', 'brows', 'Brows'], ['dots', 'browCol', 'Brow colour', BROWS], ['bar', 'browSize', 'Fine brows', 'Heavy brows'], ['bar', 'browY', 'Low', 'High']]],
   ['mouth', 'Mouth', [['pegs', 'mouth', 'Mouth'], ['pegs', 'rest', 'Look'], ['bar', 'mouthW', 'Narrow', 'Wide'], ['bar', 'lips', 'Thin lips', 'Full lips'], ['dots', 'lipCol', 'Lip colour', LIPS], ['pegs', 'nose', 'Nose'], ['bar', 'noseSize', 'Small nose', 'Big nose'], ['bar', 'blush', 'Pale', 'Rosy'], ['pegs', 'freckles', 'Freckles']]],
   ['hair', 'Hair', [['dots', 'hairCol', 'Colour', HAIR_COLS], ['pegs', 'hair', 'Cut'], ['dots', 'tipCol', 'Ends', TIPS], ['pegs', 'beard', 'Beard'], ['pegs', 'stache', 'Moustache'], ['dots', 'beardCol', 'Beard colour', BROWS]]],
-  ['extras', 'Extras', [['pegs', 'glasses', 'Glasses'], ['dots', 'glassCol', 'Frame colour', FRAMES], ['pegs', 'hat', 'Hat'], ['dots', 'hatCol', 'Hat colour', CLOTH], ['pegs', 'extra', 'On top']]],
+  ['extras', 'Extras', [['pegs', 'glasses', 'Glasses'], ['dots', 'glassCol', 'Frame colour', FRAMES], ['pegs', 'hat', 'Hat'], ['dots', 'hatCol', 'Hat colour', CLOTH], ['pegs', 'extra', 'On top'], ['dots', 'extraCol', 'Its colour', CLOTH]]],
   ['body', 'Body', [['bar', 'height', 'Little', 'Tall'], ['bar', 'weight', 'Slim', 'Round'], ['bar', 'shoulders', 'Narrow', 'Broad'], ['words', 'manner', 'Moves', { springy: 'Springy', dancer: 'Like a dancer', calm: 'Calm', showoff: 'Showing off', runner: 'Ready to run', sturdy: 'Sturdy', loose: 'Loose', steady: 'Steady', quiet: 'Quiet', lanky: 'Lanky' }], ['words', 'hand', 'Hand', { right: 'Right hand', left: 'Left hand' }]]],
   ['top', 'Top', [['dots', 'topA', 'Colour', CLOTH], ['dots', 'topB', 'Second colour', CLOTH], ['pegs', 'top', 'Style'], ['words', 'cloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['words', 'under', 'Pattern underneath', { plain: 'Plain', ...CLOTHS }], ['dots', 'topC', 'Pattern colour', CLOTH], ['words', 'print', 'Picture on it', { 0: 'None', 1: 'Its own', arch: 'Words', sun: 'Sun', crane: 'Rainbow', cat: 'Cat', beast: 'Beast', seer: 'Rock band', truck: 'Truck', bike: 'Mountain' }]]],
   ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style']]],
@@ -42,16 +42,17 @@ const PAGES = [
 const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled' },
   SLOT = { hat: 'hat', top: 'top', bottom: 'bottom', shoes: 'shoes', glasses: 'glasses', extra: 'extra', hair: 'hair' },
   called = (k, v) => NAMES[v] || WARDROBE[SLOT[k]]?.find((q) => q.id === v)?.name || String(v)[0].toUpperCase() + String(v).slice(1),
-  BODY = { top: 'top', bottom: 'bottom', shoes: 'shoes', extra: 'top' }, // what a picture shows. Everything else is a head
+  BODY = { guess: 'top', top: 'top', bottom: 'bottom', shoes: 'shoes', extra: 'top' }, // what a picture shows. Everything else is a head
   // seen straight from the front and close, or nobody could tell two noses apart
   CLOSE = ['shape', 'eyes', 'brows', 'mouth', 'rest', 'nose', 'freckles', 'beard', 'stache', 'glasses'],
   WORDS = {
     open: 'Opening it…',
     load: 'Getting ready to look. The first time takes a moment…',
-    look: 'Looking…',
+    look: 'Looking at the photo…',
     file: 'I can’t open that one. A JPG or PNG works best.',
     face: 'I can’t find a face in it. Try one where they look at the camera.',
-    load_: 'That didn’t load. Check your connection and try again.',
+    load_: 'The game couldn’t fetch what it needs to read photos. Check your connection and try again.',
+    room: 'This device couldn’t read the photo. Close other tabs and try again, or skip and pick everything yourself.',
     odd: 'Something went wrong with that one. Try another photo.',
   };
 
@@ -64,6 +65,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     ready = false,
     model = null,
     todo = [],
+    marks = [],
     late = 0;
   bodyReady.then((ok) => (ready = ok));
   const change = (v, quiet) => {
@@ -82,9 +84,9 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     stand(null);
     const line = el('p.mk-say', { role: 'status' }, note),
       pick = el('input', { type: 'file', accept: 'image/*', hidden: true, tabIndex: -1, onchange: () => pick.files[0] && take(pick.files[0]) }),
-      up = btn('Upload a photo', () => (play('pick'), pick.click()), '.hot.big'),
+      up = btn('Choose a photo', () => (play('pick'), pick.click()), '.hot.big'),
       skip = btn('Skip', () => (play('pick'), change(roll(Math.random, { sig: me.sig, name: me.name }), true), look())),
-      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Upload a photo to create your character (optional)'), el('p', {}, 'Best is if you upload a single face, from the front, with good lighting.'), el('p', {}, 'Your photo is not uploaded anywhere and no one ever has access to it. All work is done in the device.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
+      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Make a character from a photo'), el('p', {}, 'Best is one person, facing the camera, in good light.'), el('p', {}, 'The photo stays on your device. Nobody else can see it.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
     pane.ondragover = (e) => e.preventDefault();
     pane.ondrop = (e) => (e.preventDefault(), e.dataTransfer.files[0] && take(e.dataTransfer.files[0]));
     const take = async (file) => {
@@ -100,12 +102,15 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
         play('name');
         photo = s;
         change({ ...s.recipe, name: me.name, sig: me.sig }, true);
-        look();
+        if (s.guesses.length) guess();
+        else look();
       } catch (e) {
         if (!on()) return;
         if (!e.why) console.warn(e);
         play('deny');
         line.textContent = WORDS[e.why === 'load' ? 'load_' : e.why] || WORDS.odd;
+        // what exactly, small: somebody can send us a picture of it
+        if (!['file', 'face'].includes(e.why)) line.append(el('small', {}, String(e.cause?.message || e.message).slice(0, 90)));
         up.disabled = false;
         pane.classList.remove('busy');
         pick.value = '';
@@ -115,19 +120,41 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     show('make maker ask', el('div.fill', {}, el('div.mk-who', { 'aria-hidden': 'true' }, html(capsule(['#f2b632', '#f2552c'])), '?'), pane), up, back);
   }
 
+  // ---- it was close: which of these is it
+  function guess() {
+    view('whole');
+    marks = [];
+    todo = [];
+    const all = photo.guesses.map((v) => {
+        const b = el('button.peg.bare', { type: 'button', title: called('top', v.top), 'aria-label': called('top', v.top), onclick: () => pick(v) });
+        todo.push({ k: 'guess', v, b });
+        return b;
+      }),
+      pick = (v) => {
+        play('pick');
+        // that is what the photo says from now on
+        photo.recipe = { ...photo.recipe, ...v };
+        change(v, true);
+        look();
+      },
+      none = btn('None of these', () => (play('pick'), (page = 'top'), look()));
+    show('make maker guess', el('div.fill', {}, glass(), el('figure.mk-photo', { 'aria-label': 'Your photo' }, photo.small), el('div.panel', {}, el('h2', {}, 'Which top is closest?'), el('div.mk-pegs', {}, all), el('div.go', {}, none))), all[0], () => ask()); // prettier-ignore
+    stand(preview(me));
+  }
+
   // ---- whatever you like about them
   function look() {
     view('make');
     const body = el('div.mk-body'),
       tabs = PAGES.map(([id, t]) => btn(t, () => (play('tick'), open(id)), '', { role: 'tab', data: { tab: id } })),
       again = photo && btn('Like the photo', () => (change({ ...photo.recipe, name: me.name, sig: me.sig }), open(page)), '.txt');
-    let marks = [];
     const mark = () => marks.forEach((f) => f());
     const put = (v) => (change(v), mark());
     // what can be seen on this top at all
     const SHOWS = {
-      under: (any) => me.cloth === 'plain' && OPEN.includes(me.top) && !BARE.includes(me.top) && (any || me.under !== 'plain'),
-      print: () => me.cloth === 'plain' && !!find('top', me.top).print && me.top !== 'pullover' && !(OPEN.includes(me.top) && me.under !== 'plain'),
+      cloth: () => !COATS.includes(me.top),
+      under: (any) => (me.cloth === 'plain' || COATS.includes(me.top)) && OPEN.includes(me.top) && !BARE.includes(me.top) && (any || me.under !== 'plain'),
+      print: () => me.cloth === 'plain' && !COATS.includes(me.top) && !!find('top', me.top).print && me.top !== 'pullover' && !(OPEN.includes(me.top) && me.under !== 'plain'),
     };
     const ROW = {
       dots(k, name, list) {
@@ -140,7 +167,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
           }),
           row = el('div.mk-dots', { role: 'radiogroup', 'aria-label': name }, b);
         // a colour nobody would see
-        const use = { topC: () => me.cloth !== 'plain' || SHOWS.under(), topB: () => second('top', me.top), botB: () => second('bottom', me.bottom), glassCol: () => me.glasses !== 'none', hatCol: () => me.hat !== 'none', beardCol: () => me.beard + me.stache !== 'nonenone', tipCol: () => !['none', 'fuzz'].includes(me.hair) }[k]; // prettier-ignore
+        const use = { topC: () => (me.cloth !== 'plain' && SHOWS.cloth()) || SHOWS.under(), topB: () => second('top', me.top), botB: () => second('bottom', me.bottom), extraCol: () => !!TINTED[me.extra], glassCol: () => me.glasses !== 'none', hatCol: () => me.hat !== 'none', beardCol: () => me.beard + me.stache !== 'nonenone', tipCol: () => !['none', 'fuzz'].includes(me.hair) }[k]; // prettier-ignore
         const all = el('div.mk-row', {}, el('h3', {}, name), row);
         if (use) marks.push(() => (all.hidden = !use()));
         return all;
@@ -191,6 +218,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
       el('div.go', {}, btn('Next', () => (play('pick'), special()), '.hot.big'), btn('Surprise me', () => (change(roll(Math.random, { name: me.name, sig: me.sig })), open(page))), again)); // prettier-ignore
     const card = photo && el('figure.mk-photo', { 'aria-label': 'Your photo' }, photo.small);
     show('make maker look', el('div.fill', {}, glass(), card, paned), tabs[PAGES.findIndex((p) => p[0] === page)], () => (from && !photo ? back() : ask()));
+    if (photo?.missed) paned.querySelector('.go').before(el('p.mk-say', {}, 'On this device I could only read the colours of the clothes, so check what they wear.', el('small', {}, photo.missed.slice(0, 90))));
     if (photo?.many > 1) paned.querySelector('.go').before(el('p.mk-say', {}, 'There were several people in it. I took the one in front.'));
     open(page);
     stand(preview(me));
@@ -253,7 +281,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
   const shot = new Map(),
     PIC = 150,
     BIG = 260,
-    alike = (k, v) => ({ ...me, name: '', sig: 'swap', manner: 'springy', ...(k !== 'hat' && k !== 'hair' && { hat: 'none' }), ...(k === 'shape' && me.hair !== 'none' && { hair: 'comb' }), ...(k === 'hair' && { hat: 'none' }), ...(k === 'beard' && { stache: 'none' }), ...(k === 'eyes' && { glasses: 'none' }), ...(k === 'shoes' && { bottom: 'crop' }), ...(BODY[k] && { height: 1.74, weight: 0, shoulders: 0.2 }), [k]: v }); // prettier-ignore
+    alike = (k, v) => ({ ...me, name: '', sig: 'swap', manner: 'springy', ...(k !== 'hat' && k !== 'hair' && { hat: 'none' }), ...(k === 'shape' && me.hair !== 'none' && { hair: 'comb' }), ...(k === 'hair' && { hat: 'none' }), ...(k === 'beard' && { stache: 'none' }), ...(k === 'eyes' && { glasses: 'none' }), ...(k === 'shoes' && { bottom: 'crop' }), ...(BODY[k] && { height: 1.74, weight: 0, shoulders: 0.2 }), ...(k === 'guess' ? v : { [k]: v }) }); // prettier-ignore
   function draw({ k, v, b }) {
     const q = alike(k, v),
       part = BODY[k] || (CLOSE.includes(k) ? 'shape' : 'head'),

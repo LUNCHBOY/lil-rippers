@@ -80,8 +80,8 @@ export const ENTER = {
   ],
   // over the edge, far away, and back at you
   out: (i, n) => [[at(gone('translate(-3em,0) scale(.4)')), at(here('translate(-.7em,-1.1em) scale(.8)'), 0.55), at('scale(1.2,.8)', 0.8), at('')], 0.36, i * 0.022, 'ease-out'], // prettier-ignore
-  // in pieces, put together again
-  broke: (i) => [[at(gone(`translate(${((i * 5) % 7) - 3}em,${((i * 3) % 5) - 2.4}em) rotate(${i * 130}deg) scale(1.6)`)), at(here('scale(1.12)'), 0.7), at('')], 0.3, 0, 'ease-in'], // prettier-ignore
+  // in pieces, put together again. Close by: what they are about is right behind them
+  broke: (i) => [[at(gone(`translate(${(((i * 5) % 7) - 3) * 0.4}em,${(((i * 3) % 5) - 2.4) * 0.4}em) rotate(${i * 130}deg) scale(1.6)`)), at(here('scale(1.12)'), 0.7), at('')], 0.3, 0, 'ease-in'], // prettier-ignore
 };
 // the World Tour's eight come in like one of the others
 Object.assign(ENTER, { secondlife: ENTER.bubble, wings: ENTER.steer, swarm: ENTER.arms, stampede: ENTER.wall, balltrick: ENTER.pinball, splashdown: ENTER.dive, hundred: ENTER.anchor, herd: ENTER.headlong }); // prettier-ignore

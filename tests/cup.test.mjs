@@ -111,7 +111,10 @@ for (const id of ['alley', 'harbour', 'summit'])
     assert(sum(h) < was, 'easier with every loss');
     was = sum(h);
   }
-  assert.equal(learnt(h, false), 0);
+  // whoever keeps losing meets people who now and then only watch. Nobody else does, and somebody new neither
+  assert(much(0).every((q) => !q.dozy) && much(h).every((q) => q.dozy > 0));
+  assert.equal(learnt(learnt(h, false), false), learnt(-24, false));
+  assert(hard.every((q) => !forFun(q, -24).dozy));
   assert.equal(learnt(undefined, true), learnt(0, true)); // an old save
   assert.equal(forFun(casual('p10'), 30).ripper.name, casual('p10').ripper.name);
 }

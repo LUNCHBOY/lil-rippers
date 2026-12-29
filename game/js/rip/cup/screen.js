@@ -70,10 +70,12 @@ export default (app) => {
   let P,
     B = null, // the board, or the winners' picture
     dead = false,
+    way = 'Back', // what leads back says so, unless something is going on
     stop = null;
   const fill = (...n) => {
     B?.dispose?.();
     B = null;
+    way = 'Back';
     P.root.replaceChildren(...n);
   };
   // ---- which cup
@@ -93,7 +95,7 @@ export default (app) => {
         );
       });
     fill(
-      el('section.cupb.pickcup', {}, sheets('alley'), el('div.cbox', {}, el('h2', {}, 'Cup'), el('i.shelf'), el('div.three', {}, ...cards), equal(), btn('.txt.cback', 'Back', () => P.back()))), // prettier-ignore
+      el('section.cupb.pickcup', {}, sheets('alley'), el('div.cbox', {}, el('h2', {}, 'Cup'), el('i.shelf'), el('div.three', {}, ...cards), equal())), // prettier-ignore
     );
     P.on = {};
     back = () => app.go('hub', { door: 'cup' });
@@ -150,8 +152,7 @@ export default (app) => {
     if (m) for (const [i, s] of setup(on.settler.cup, m.id).seats.entries()) poses(app, s, i); // drawn now, while nobody is waiting
     foot.replaceChildren(
       btn('.hot.big', 'Battle', () => meet(m)),
-      btn('.txt', 'Parts', () => app.go('bench', { id: on.ripper, back: ['cup', { go: true, at: app.place?.name, ...where }] })),
-      btn('.txt', 'Leave', () => P.back()),
+      btn('.txt', 'Bench', () => app.go('bench', { id: on.ripper, back: ['cup', { go: true, at: app.place?.name, ...where }] })),
     );
     P.start(foot.firstChild);
   }
@@ -164,6 +165,7 @@ export default (app) => {
       title = `${cupOf(on.id).name} · ${ROUNDS[m.round]}`,
       V = versus(app, { seats: q.seats, title, arena: q.arena });
     fill(V.root);
+    way = '';
     back = () => V.go();
     P.on = { alt: V.go };
     const go = (e) => /Enter|Space/.test(e.code) && (e.preventDefault(), V.go());
@@ -230,6 +232,7 @@ export default (app) => {
       const f = el('div.cbtns', {}, el('div.got', {}, coins, opens || parts), btn('.hot.big', 'Done', leave)),
         w = win(app, cup, { me: ME, foot: f });
       fill(w.root);
+      way = '';
       B = w;
       play('coin');
       return P.start(f.querySelector('button'));
@@ -237,14 +240,13 @@ export default (app) => {
     foot.replaceChildren(
       el('div.got', {}, coins),
       btn('.hot.big', 'Again', () => ((on = null), start(id))),
-      btn('.txt', 'Leave', leave),
     );
     if (bonus) play('coin');
     P.start(foot.querySelector('button'));
   }
   return {
     enter(o = {}) {
-      P = shell(app, 'cup', { back: () => back?.() });
+      P = shell(app, 'cup', { back: () => back?.(), word: () => way });
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
       // from a battle, or from the bench: the board again, with whatever you have changed
       if ((o.go || o.door === 'box') && on) return refit(), path();

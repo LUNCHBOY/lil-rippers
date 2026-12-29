@@ -81,7 +81,7 @@ export function openReady(app, P, o = {}) {
       el('div.where', {}, btn('‹', () => flip(-1), '', { 'aria-label': 'Before' }), land, btn('›', () => flip(1), '', { 'aria-label': 'Next' })), // prettier-ignore
       tips,
       tip,
-      el('div.go', {}, start, btn('Bench', () => (play('pick'), app.go('bench', { id: r.id, slot: 'tip' }))), btn('Back', () => P.back())), // prettier-ignore
+      el('div.go', {}, start, btn('Bench', () => (play('pick'), app.go('bench', { id: r.id, slot: 'tip' })))), // prettier-ignore
     );
   show();
   words(r.tip);

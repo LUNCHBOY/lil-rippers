@@ -12,7 +12,7 @@
 import { PHASE, TO_WIN, bondLevel } from '../words.js';
 import { whole, moveOf } from './who.js';
 import { part } from '../parts/catalogue.js';
-import { el } from '../../ui/el.js';
+import { el, oneLine } from '../../ui/el.js';
 import { draw } from '../../ui/glyphs.js';
 import { SHOW } from './input.js';
 import { Keys, glyph } from './keys.js';
@@ -109,7 +109,7 @@ class Side {
     this.root = el(
       'section.sd' + (right ? '.r' : '.l'),
       { style: { '--c': colour }, 'aria-label': `${r.name}, ${seat.name || who.name}` },
-      el('div.who', {}, el('b.nm', {}, r.name), el('small', {}, seat.name || who.name), el('span.pips', {}, this.pips)),
+      el('div.who', {}, oneLine(el('b.nm', {}, r.name)), el('small', {}, seat.name || who.name), el('span.pips', {}, this.pips)),
       (this.bar = el('div.hp', {}, this.lost, this.fill, el('span', {}, el('s', { html: HEART }), this.num))),
       // how fast it still spins. Empty: it falls over
       el('div.sp', {}, this.rest, el('s', { html: SPIN })),
@@ -135,10 +135,11 @@ class Side {
       off = b.phase < PHASE.FIGHT && !r.ripped,
       s = off ? 1 : Math.max(0, r.whole),
       Q = T.ripHud;
-    // a hit takes its piece at once. The piece stays white for a moment, then it runs out
-    if (s < this.now - 0.004) {
+    // a hit takes its piece at once. The piece stays white for a moment, then it runs out. A touch does not hold it up: one after the other, they
+    // would keep the white there for seconds, and it looks like health
+    if (this.now - s > 0.03) {
       this.wait = Q.wait;
-      if (this.now - s > 0.03) this.jolt(this.now - s);
+      this.jolt(this.now - s);
     }
     this.now = s;
     if (off || s >= this.was) this.was = s;
