@@ -42,6 +42,7 @@ export function choices(app, P, { look, more = [], battle } = {}) {
   for (const [id, name, go, cls = ''] of [
     ['battle', 'Battle', () => openReady(app, P, battle), '.hot.big'],
     ['cup', 'Cup', () => app.go('cup')],
+    ['ranked', 'Ranked', () => app.go('ranked')],
     ['tour', 'Tour', () => app.go('tour')],
     ['box', 'Box', () => app.go('box')],
     ['shop', 'Shop', () => app.go('shop')],

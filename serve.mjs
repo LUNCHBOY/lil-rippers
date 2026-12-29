@@ -6,6 +6,7 @@
 //   --at=https://...        with it: the address of the tunnel, for the links that are copied on this computer
 //   --relay                 whoever gets no direct connection may play through this server (relay.mjs)
 //   --stun=stun:host:port   tells the players' browsers whom to ask what they look like from outside. That is somebody else's computer
+//   --ranked                 matchmaking and the two leagues (ladder.mjs). The standings are kept in the folder ranked, or where RANKED says
 //   --all-cities            for local testing only: every finished city of the World Tour is open, without tickets
 // On this computer nothing is ever kept by the browser. Everybody else keeps what they have, and asks each time whether it is still right.
 import http from 'node:http';
@@ -195,8 +196,15 @@ async function ahead(dir = real(root) || root, n = { files: 0, bytes: 0 }) {
 const MOST = 400e6,
   given = new Map();
 setInterval(() => given.clear(), 600e3).unref();
-const table = rooms({ lan: homes, relay: far, stun, from, at, rules, ...(friends && { letters: 5, own: 8 }) }),
-  bridge = far ? relay(table) : null;
+let ladder = null;
+if (process.argv.includes('--ranked') || process.env.RANKED) {
+  // only then: whoever hands out nothing but the game has no need of these files
+  const [{ ladder: make }, { replayer }] = await Promise.all([import('./ladder.mjs'), import('./replay.mjs')]),
+    dir = path.resolve(process.env.RANKED || 'ranked');
+  ladder = make({ dir, pair: () => table.pair(), verify: replayer({ from: root, dir: path.join(dir, 'versions') }).verify, ...(+process.env.RANKED_DAYS > 0 && { days: +process.env.RANKED_DAYS }) }); // prettier-ignore
+}
+const table = rooms({ lan: homes, relay: far || !!ladder, stun, from, at, rules, more: ladder?.does, ...(friends && { letters: 5, own: 8 }) }),
+  bridge = far || ladder ? relay(table) : null;
 const server = http.createServer((q, r) => {
   const no = (n) => (r.writeHead(n), r.end());
   if (q.url.startsWith('/net/')) return void table.handle(q, r);

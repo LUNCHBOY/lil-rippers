@@ -3,6 +3,7 @@
 //   await server()                    { rooms, lan: [addresses], relay, stun, letters, at } or false: there is no server that knows about rooms
 //   await openRoom(me)                a Room we host. room.code
 //   await joinRoom(code, me, token)   a Room somebody else hosts. Throws an Error with a `why`: code · busy · far · or what the host said
+//   between(seat, calm)               no room: only the way between two whom the server has brought together for a ranked battle (ladder.js)
 //
 // From GitHub Pages the server is a computer of ours somewhere else. When it is off, public relays introduce people (../../net/meet.js).
 // With our own server nothing outside is asked. Friends in other houses need the owner of the server to allow it there (serve.mjs --friends, --relay, --stun):
@@ -209,6 +210,78 @@ export async function joinRoom(code, me, token = '') {
   if (!(await server())) throw err('server');
   if (await stale()) throw err('version');
   return guestSeat(String(code).toUpperCase(), me, token);
+}
+/**
+ * Two at a table of the server, and nothing else: seat is what it gave us, calm() as in way.js. One of them calls (g1), the other one (host) answers.
+ * Straight first, through the server as well after a moment. When every way is gone both begin again, as long as it is wanted.
+ *   send(bytes) tell(message) onpacket onmessage      as with any link       tick()  about twenty times a second       end()       trip  ms
+ */
+export function between(seat, calm) {
+  const first = seat.id !== 'host',
+    mail = new Mail(seat.code, seat.id, seat.key),
+    line = { onpacket() {}, onmessage() {}, over: false, moves: 0 },
+    say = (m) => mail.send(first ? 'host' : 'g1', m);
+  let way = null,
+    relay = null,
+    k = 0, // which way this is, counted by the one who calls. Letters about another one are old
+    again = 0,
+    miss = 0;
+  const make = (n) => {
+    k = n;
+    const w = (way = new Way({ first, make: link, signal: (q) => say({ k: n, q }), calm }));
+    line.moves++;
+    w.onpacket = (a) => w === way && line.onpacket(a);
+    w.onmessage = (m) => w === way && line.onmessage(m);
+    w.onclose = () => {
+      if (w !== way || line.over) return;
+      if (first) again = performance.now() + 700;
+      else say({ k: n, again: 1 });
+    };
+  };
+  const dial = () => {
+    if (line.over) return;
+    const R = (relay = new Relay(mail));
+    R.onlink = (l) => ((miss = 0), way.over ? l.close() : way.add(l, true));
+    R.onend = () => relay === R && !line.over && setTimeout(dial, Math.min(5000, 400 * 2 ** miss++));
+  };
+  mail.on = (_, m) => {
+    if (line.over || !Number.isInteger(m?.k)) return;
+    if (first) return void (m.k === k && (m.again ? (again ||= performance.now()) : m.q && way.hear(m.q)));
+    if (m.k < k) return;
+    if (m.k > k) {
+      // they have begun again, and so do we: a new line to the server too, or it would think that we are still talking on the old one
+      const old = way;
+      make(m.k);
+      old.close();
+      relay?.end();
+    }
+    if (m.q) way.hear(m.q);
+  };
+  make(1);
+  const soon = setTimeout(dial, canConnect() ? HEAD : 0);
+  line.send = (a) => way.send(a);
+  line.tell = (m) => way.tell(m);
+  line.tick = () => {
+    if (again && performance.now() >= again) {
+      again = 0;
+      const old = way;
+      make(k + 1);
+      old.close();
+      relay?.end();
+    }
+    way.tick();
+  };
+  line.end = () => {
+    if (line.over) return;
+    line.over = true;
+    clearTimeout(soon);
+    way.close();
+    // what was said last still has to get there
+    setTimeout(() => (relay?.end(), mail.stop.abort()), 400);
+  };
+  Object.defineProperty(line, 'open', { get: () => way.open });
+  Object.defineProperty(line, 'far', { get: () => way.far });
+  return line;
 }
 async function guestSeat(code, me, token, seat) {
   const at = { code },

@@ -164,7 +164,7 @@ const opaque = () => {
   const inner = pg.firstElementChild;
   if (!inner) return false;
   if (app.name === 'cup') return inner.classList.contains('cupb') && !inner.classList.contains('off');
-  if (app.name === 'online') return inner.classList.contains('nroom');
+  if (app.name === 'online' || app.name === 'ranked') return inner.classList.contains('nroom');
   return false;
 };
 const tickLoops = [];
