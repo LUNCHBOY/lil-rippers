@@ -337,6 +337,7 @@ export default (app) => {
         break;
       case 'raise':
         s.up[e.seat] = 1;
+        s.people[e.seat].brace(0.5); // and whose it is braces with it
         break;
       case 'special':
       case 'sig':
