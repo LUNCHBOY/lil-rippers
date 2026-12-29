@@ -2,7 +2,7 @@
 // with two masts; the ferry; the raft where nets dry; jetties; and the floats that close the basin towards the sea. Pure, runs in node.
 // A boat lies along z with its bow to +z, 0 is the height of the quay, the water is at SEA.
 import { egg } from './egg.js';
-import { HUE, beam, flat, disc, rect, tone, arc, dice, floorOn, holdOn, cable, cloth, lit } from '../kit/draw.js';
+import { HUE, flat, disc, rect, tone, arc, dice, floorOn, holdOn, cable, cloth, lit } from '../kit/draw.js';
 import { wallWith } from '../kit/build.js';
 import { crate, pot } from '../kit/things.js';
 import { C } from './look.js';
