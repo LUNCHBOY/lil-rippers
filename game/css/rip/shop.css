@@ -6,7 +6,7 @@
 @keyframes shop-hop{40%{transform:translateY(-.4em) scale(1.12)}}
 
 /* the paper with everything about one part. It comes in from the left edge */
-.s-shop .ware{position:absolute;isolation:isolate;left:0;top:clamp(1rem,5vh,3rem);width:25.5rem;padding:1.4rem 5rem 1.5rem var(--gx);color:var(--ink);font-size:1.1rem;font-weight:600;transition:transform var(--slow) var(--in),opacity .12s}
+.s-shop .ware{position:absolute;isolation:isolate;left:0;top:clamp(1rem,5vh,3rem);box-sizing:border-box;width:calc(22rem + var(--gx));padding:1.4rem 5rem 1.5rem var(--gx);color:var(--ink);font-size:1.1rem;font-weight:600;transition:transform var(--slow) var(--in),opacity .12s}
 .s-shop .ware::before{content:'';position:absolute;z-index:-1;inset:-.4rem 0 -.6rem -1.2rem;background:var(--paper-hot) 0 0/100% 100% no-repeat}
 .s-shop .ware.shut::before{background-image:var(--paper-lilac)}
 .s-shop .ware.bought::before{background-image:var(--paper-mint)}
@@ -15,7 +15,7 @@
 .s-shop .ware p{margin:.55rem 0 .7rem;line-height:1.3}
 .s-shop .ware .on{margin:.1rem 0 .5rem;font-size:1rem}.s-shop .ware .on b{font:400 1.05em/1 var(--show)}
 .s-shop .ware .tier{font-size:.9rem;margin-left:-.1rem}
-.s-shop .ware .stats{grid-template-columns:auto minmax(4rem,1fr) 3.6em;font-size:1rem;gap:.3rem .7rem}
+.s-shop .ware .stats{grid-template-columns:auto minmax(2.2rem,1fr) 4.4em;font-size:1rem;gap:.3rem .7rem}.s-shop .ware .stats:not(:has(small)){grid-template-columns:auto minmax(2.2rem,1fr) 2em}
 .s-shop .ware .stats .num{white-space:nowrap;font-size:1rem}
 .s-shop .ware .stats small{display:inline-block;min-width:1.7em;margin-left:.35em;font-size:.9em;color:transparent}
 .s-shop .ware .stats small.more{color:var(--good)}.s-shop .ware .stats small.fewer{color:var(--bad)}
@@ -146,3 +146,13 @@
 /* lower still: a small phone under the browser's bars */
 @media(max-height:20rem) and (min-aspect-ratio:1/1){
 .s-shop .pg.shop .ware:has(.moves)>p:not(.on,.need){display:none}}
+/* large text: the shelves and the coins share one line, so both are only as large as that allows */
+@media(min-aspect-ratio:1/1){
+.bigtext .s-shop .shelves{gap:.5rem}.bigtext .s-shop .shelves button{font-size:min(1.15rem,1.5vw);padding-inline:.6em}
+.bigtext .s-shop .shelves .side{margin-left:.5rem}
+.bigtext .s-shop .purse{font-size:min(1.7rem,2.6vw)}}
+@media(max-height:34rem) and (min-aspect-ratio:1/1){
+/* with something new there are seven of them */
+.s-shop .pg.shop .shelves,.bigtext .s-shop .pg.shop .shelves{gap:.3rem}.s-shop .pg.shop .shelves button,.bigtext .s-shop .pg.shop .shelves button{font-size:min(1.1rem,1.8vw);padding:0 .35em}.s-shop .pg.shop .shelves .side{margin-left:.4rem}
+.bigtext .s-shop .pg.shop .purse{font-size:min(1.5rem,2.9vw)}}
+@media(max-width:1100px) and (min-height:34.01rem) and (min-aspect-ratio:1/1){.s-shop .shelves{gap:.5rem}.s-shop .shelves button{padding-inline:.4em}.s-shop .shelves .side{margin-left:.5rem}}

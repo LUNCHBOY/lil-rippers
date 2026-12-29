@@ -20,7 +20,7 @@ git clone https://github.com/LUNCHBOY/lil-rippers.git
 node lil-rippers/serve.mjs
 ```
 
-Then open http://localhost:5190. `--lan` lets everybody in the same network join, `--friends` friends from outside through a tunnel of your own, `--ranked` opens ranked play (`ladder.mjs`, which also has the length of a season), `--all-cities` opens every city at once. three.js comes from a CDN, so the first start needs the internet.
+Then open http://localhost:5190. `--lan` lets everybody in the same network join, `--friends` friends from outside through a tunnel of your own, `--ranked` opens ranked play (`ladder.mjs`, which also has the length of a season and says how cheating is kept out), `--all-cities` opens every city at once. three.js comes from a CDN, so the first start needs the internet.
 
 ## Where things are
 

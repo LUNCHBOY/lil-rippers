@@ -32,3 +32,25 @@ export const brief = (s) =>
   String(s)
     .replace(/,? and catch it$/i, '')
     .replace(/throw it behind (my|the) back/i, 'behind the back');
+/**
+ * Text that has to stay in one line: its letters get smaller until it fits, and again whenever its place changes (another window, larger text).
+ * The style sheet multiplies its font size by --sq. room: how wide it may be
+ */
+export function oneLine(node, room = () => node.clientWidth) {
+  let wide = -1;
+  const fit = () => {
+    if (!node.isConnected) return;
+    node.style.setProperty('--sq', 1);
+    const q = room() / node.scrollWidth;
+    if (q < 1) node.style.setProperty('--sq', Math.max(0.5, q * 0.99).toFixed(3));
+  };
+  requestAnimationFrame(() => {
+    if (!node.parentElement) return;
+    fit();
+    new ResizeObserver(([e]) => {
+      const w = e.contentRect.width;
+      if (w !== wide) (wide = w), requestAnimationFrame(fit);
+    }).observe(node.parentElement);
+  });
+  return node;
+}
