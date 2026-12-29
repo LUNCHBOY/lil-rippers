@@ -602,30 +602,30 @@ export const IDLES = {
  *   low: cm the hips are lower. wide: metres the feet are further apart. out, elbow: degrees more on both arms. back: walks with the
  *   hands behind the back. face: their face when nothing is going on
  * and at a run: lift: how high the feet are carried. tilt: degrees the hips lean forward more. hang: how far the arms hang instead of bending
- * The same name is a key of IDLES, TOUCH, SIMPLE and AWAIT, so a new way to move needs all five. RUNS is extra
+ * The same name is a key of IDLES, TOUCH, SIMPLE and AWAIT, so a new way to move needs all five. WALKS and RUNS are extra
  */
 export const STYLES = {
   flowing: {
-    bounce: 0.7,
+    bounce: 0.6,
     sway: 1.35,
     arms: 1.05,
     twist: 1.3,
     slouch: -6,
     chin: -4,
-    stride: 1.12,
+    stride: 1.16,
     poke: -0.01,
     light: 0.3,
     face: 'smug',
     lift: 0.85,
     out: 5,
   },
-  springy: { bounce: 1, sway: 1, arms: 1, twist: 1, slouch: 3, chin: 0, stride: 1, poke: 0.2, light: 1 },
+  springy: { bounce: 1.15, sway: 1, arms: 1, twist: 1, slouch: 3, chin: 0, stride: 1, poke: 0.2, light: 1 },
   lazy: {
-    bounce: 0.6,
-    sway: 1.8,
-    arms: 0.6,
+    bounce: 0.5,
+    sway: 1.6,
+    arms: 0.5,
     twist: 1.25,
-    slouch: 15,
+    slouch: 12,
     chin: -3,
     stride: 1.1,
     poke: 0.12,
@@ -637,26 +637,26 @@ export const STYLES = {
     tilt: -3,
   },
   eager: {
-    bounce: 1.35,
+    bounce: 1.4,
     sway: 0.8,
-    arms: 1.12,
+    arms: 1.2,
     twist: 0.9,
     slouch: -3,
     chin: -2,
-    stride: 0.88,
+    stride: 0.84,
     poke: 0.16,
     light: 1.7,
     face: 'happy',
-    lift: 1.12,
+    lift: 1.22,
   },
   heavy: {
-    bounce: 0.95,
-    sway: 1.6,
+    bounce: 0.9,
+    sway: 1.5,
     arms: 0.8,
     twist: 1.35,
     slouch: 1,
     chin: 4,
-    stride: 1,
+    stride: 0.96,
     poke: 0.02,
     light: 0.6,
     lift: 0.9,
@@ -665,33 +665,33 @@ export const STYLES = {
     out: 6,
   },
   careful: {
-    bounce: 0.8,
+    bounce: 0.85,
     sway: 0.55,
-    arms: 0.35,
+    arms: 0.45,
     twist: 0.7,
     slouch: 6,
     chin: 4,
-    stride: 0.82,
+    stride: 0.8,
     poke: 0.24,
     light: 0.7,
     lift: 0.75,
   },
   showoff: {
-    bounce: 1.18,
-    sway: 1.25,
+    bounce: 1.3,
+    sway: 1.2,
     arms: 1.45,
     twist: 1.4,
     slouch: -7,
     chin: -5,
-    stride: 1.04,
+    stride: 1,
     poke: 0.02,
     light: 0.6,
     face: 'grin',
-    lift: 1.18,
+    lift: 1.25,
   },
   dancer: {
-    bounce: 1.22,
-    sway: 1.9,
+    bounce: 1.3,
+    sway: 1.7,
     arms: 0.7,
     twist: 1.6,
     slouch: -4,
@@ -701,10 +701,10 @@ export const STYLES = {
     light: 1.3,
     wide: -0.02,
     face: 'happy',
-    lift: 1.12,
+    lift: 1.2,
   },
   runner: {
-    bounce: 1.1,
+    bounce: 1.15,
     sway: 0.7,
     arms: 1.35,
     twist: 1.1,
@@ -718,9 +718,9 @@ export const STYLES = {
     lift: 1.08,
   },
   loose: {
-    bounce: 1.12,
+    bounce: 1.25,
     sway: 1.45,
-    arms: 0.6,
+    arms: 0.8,
     twist: 1.2,
     slouch: 9,
     chin: -4,
@@ -734,13 +734,13 @@ export const STYLES = {
   },
   // slow and heavy: broad steps, the shoulders roll, the arms hang clear of a big chest
   steady: {
-    bounce: 0.85,
-    sway: 1.5,
-    arms: 0.55,
+    bounce: 0.7,
+    sway: 1.45,
+    arms: 0.7,
     twist: 0.9,
     slouch: 0,
     chin: 1,
-    stride: 0.92,
+    stride: 0.9,
     poke: 0.05,
     light: 0,
     wide: 0.035,
@@ -795,24 +795,40 @@ export const STYLES = {
   },
   // all legs: long easy strides with a bounce at the top of each, the arms swinging from loose shoulders
   lanky: {
-    bounce: 1.25,
+    bounce: 1.4,
     sway: 1.15,
     arms: 1.2,
     twist: 1.15,
     slouch: 8,
     chin: -3,
-    stride: 1.14,
+    stride: 1.18,
     poke: 0.22,
     light: 0.9,
     face: 'happy',
     low: 1,
-    lift: 1.15,
+    lift: 1.3,
     out: 3,
+  },
+  // seen it all and enjoys it still: a straight back, neat quick steps, at a stroll the hands behind the back
+  dapper: {
+    bounce: 0.75,
+    sway: 0.6,
+    arms: 0.75,
+    twist: 0.8,
+    slouch: -3,
+    chin: -1,
+    stride: 0.8,
+    poke: 0.05,
+    light: 0.4,
+    face: 'happy',
+    back: 1,
+    lift: 0.8,
+    tilt: -4,
   },
   // quick and sunny: upright, a swing in the step, always about to laugh
   breezy: {
-    bounce: 1.3,
-    sway: 1.5,
+    bounce: 1.4,
+    sway: 1.3,
     arms: 1.05,
     twist: 1.25,
     slouch: 1, // -3 in Risky Business: leaning back, the trousers came through her jumper at a walk (tests/body-cloth.test.mjs)
@@ -944,6 +960,35 @@ export const RUNS = {
     arms: { out: 16, twist: -12, elbow: -14, wrist: -20 },
   }),
 };
+/** and what each adds to the ordinary walk */
+export const WALKS = {
+  // hands low and open, turned a little outwards
+  flowing: more({ hips: { fwd: 1.5 }, chest: { bend: -3 }, arms: { shrug: -3, out: 7, twist: -14, elbow: -6, wrist: -20, curl: -0.2, point: -0.25 } }), // prettier-ignore
+  // hips first, the hands somewhere near the pockets
+  lazy: more({ hips: { fwd: 4, tilt: -7 }, chest: { bend: 3 }, head: { down: -3 }, arms: { shrug: 3, fwd: -8, out: 6, twist: 14, elbow: 26 } }), // prettier-ignore
+  // fists at the belt, ready to go
+  eager: more({ hips: { tilt: 2 }, head: { down: -4 }, arms: { shrug: 3, out: 7, elbow: 26, curl: 0.25, point: 0.2 } }),
+  // arms clear of the body, like carrying two buckets
+  heavy: more({ hips: { tilt: -3 }, arms: { shrug: 1, out: 11, twist: 10, elbow: 6, curl: 0.15 } }),
+  // small: elbows in, hands together before the belt
+  careful: more({ chest: { bend: 2 }, arms: { shrug: 3, push: 4, fwd: 12, out: -4, twist: 26, elbow: 40 } }),
+  // chest out, elbows out, here I am
+  showoff: more({ hips: { fwd: 2.5, tilt: -3 }, chest: { bend: -5 }, head: { down: -4 }, arms: { shrug: 2, push: -5, out: 13, twist: 8, elbow: 6, curl: 0.1 } }), // prettier-ignore
+  // hands turned up at the wrist
+  dancer: more({ chest: { bend: -4 }, head: { down: -3 }, arms: { out: 13, twist: -8, elbow: 8, palm: -14, wrist: -34, curl: -0.25, point: -0.3, thumb: -0.2 } }), // prettier-ignore
+  // leans into it already
+  runner: more({ hips: { fwd: 2, tilt: 5 }, chest: { bend: 1 }, head: { down: -5 }, arms: { elbow: -10, curl: 0.2 } }),
+  // everything hangs, and comes along later
+  loose: more({ hips: { fwd: 4, tilt: -7 }, chest: { bend: 7 }, head: { down: -4 }, arms: { shrug: -5, push: 4, fwd: 3, out: 3, elbow: -8 } }), // prettier-ignore
+  steady: more({ hips: { fwd: 1, tilt: -2 }, chest: { bend: -2 }, arms: { shrug: 1, out: 3, elbow: 4, curl: 0.1 } }),
+  // on tiptoe past somebody who sleeps
+  sneaky: more({ hips: { tilt: 7 }, chest: { bend: 5 }, head: { down: -8 }, arms: { shrug: 6, push: 5, fwd: 6, elbow: 14, wrist: 26 } }), // prettier-ignore
+  lanky: more({ hips: { fwd: 2, tilt: -4 }, chest: { bend: 4 }, head: { down: -4 }, arms: { shrug: -3, out: 6, elbow: -8 } }), // prettier-ignore
+  // hands out a little to the sides, as if there was music
+  breezy: more({ chest: { bend: -3 }, head: { down: -4 }, arms: { out: 14, twist: -10, elbow: 10, wrist: -24, curl: -0.15, point: -0.2 } }), // prettier-ignore
+};
+/** and to the run of a child: a bird that is about to take off */
+export const CHILD = more({ hips: { tilt: -3 }, head: { down: -4 }, arms: { shrug: 5, fwd: -10, out: 34, twist: -14, elbow: -38, wrist: -16, curl: -0.4, point: -0.35, thumb: -0.4 } }); // prettier-ignore
 /** `moves` of the first three people, from before anybody could choose, and of the twelve while their files do not say */
 export const WAYS = {
   you: 'springy',
@@ -965,6 +1010,19 @@ export const WAYS = {
   p14: 'tot',
   p15: 'lanky',
   p16: 'breezy',
+  p18: 'heavy',
+  p19: 'breezy',
+  p20: 'lanky',
+  p21: 'runner',
+  p22: 'flowing',
+  p24: 'dancer',
+  p25: 'showoff',
+  p26: 'eager',
+  luke: 'loose',
+  lucien: 'eager',
+  shen: 'dapper',
+  yiming: 'breezy',
+  alex: 'flowing',
 };
 /** the ball is up and you are after it: low, light, arms loose and ready */
 export const READY = pose({
@@ -3096,4 +3154,7 @@ export const HABITS = {
     left: 0,
   },
 };
+// the one who strolls stands and catches like somebody we know
+IDLES.dapper = IDLES.guard;
+for (const l of [TOUCH, SIMPLE, AWAIT]) l.dapper = l.steady;
 export { mirror };

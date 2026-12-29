@@ -263,6 +263,8 @@ export class Animator {
     // arms that do not get round their own head leave it alone
     const g = this.rig.arms[0];
     this.stubby = g.l1 + g.l2 < 0.22 * this.headK;
+    // 1: up to 1.24 m, 0: from 1.5 m on. Children move like children, whatever way to move is theirs
+    this.young = this.own ? 0 : 1 - ease(0.74, 0.9, this.fit.size);
   }
   /** for sheets and tests: the next throw is this signature throw (an id), whatever the simulation says. null: ask the simulation again */
   ready(id) {
@@ -599,7 +601,7 @@ export class Animator {
     const own = lerp(this.style.stride, 1, 0.5 * ease(2, 3, this.g.k)),
       st = T.anim.step * own * this.rig.body.leg * (m.back ? 0.72 : 1) * (1 - 0.25 * side);
     if (st !== 1) this.rescale(st);
-    if (this.style.lift) this.g.raise(lerp(1, this.style.lift, ease(0.3, 1.3, this.g.k)));
+    if (this.style.lift) this.g.raise(lerp(1, this.style.lift, 0.6 + 0.4 * ease(0.3, 1.3, this.g.k)));
     this.g.wide = Math.max(0.012, this.g.wide + (this.style.wide || 0));
     // short legs at this speed: longer leaps, not legs in a blur
     const leap = this.own ? this.gv / this.g.stride / this.own.strides : 1 + 0.42 * ease(9.5, 17, this.gv);
@@ -716,10 +718,13 @@ export class Animator {
       X = T.anim,
       n = this.now,
       act = this.act;
-    S.bounce = s.bounce * X.bounce;
+    // walking everybody has all of their own ways. Flat out the arms and the back have less room for them
+    const fast = 0.55 * ease(0.8, 2, this.g.k),
+      young = this.young;
+    S.bounce = s.bounce * X.bounce * (1 + 0.25 * young);
     S.sway = s.sway * X.sway;
-    S.twist = s.twist;
-    S.arms = s.arms * X.arms * (m.back ? 0.45 : 1);
+    S.twist = lerp(s.twist, 1, fast);
+    S.arms = lerp(s.arms, 1, fast) * X.arms * (m.back ? 0.45 : 1);
     const free = act || this.got || ctx.crouch > 0.03;
     if (n === 'go' || n === 'duck') {
       bodyAt(o, this.g, this.feet.arms, S, 1); // (going)
@@ -738,9 +743,12 @@ export class Animator {
         o[P.elbow] = Math.max(6, o[P.elbow] + (s.elbow || 0) * (1 - 0.6 * ease(0.4, 1.4, this.g.k))); // runners all bend them
         if (s.hang) o[P.elbow] = lerp(o[P.elbow], 16, s.hang); // nearly all
       }
-      const own = L.RUNS[this.who],
-        run = own && !m.back ? ease(0.3, 1.3, this.g.k) : 0;
-      if (run) for (let i = 0; i < NC; i++) o[i] += own[i] * run;
+      if (!m.back) {
+        const run = ease(0.5, 1.3, this.g.k);
+        this.more(o, L.RUNS[this.who], run);
+        this.more(o, L.WALKS[this.who], (1 - run) * this.g.slow);
+        this.more(o, L.CHILD, young * ease(1, 2, this.g.k));
+      }
       // An upper arm never swings back to level: from behind one would look into the sleeve and see nothing but bare arm, and the hand
       // would land on the seat of the trousers. The body leans, so that counts too
       const lean = o[H.tilt] + o[B.bend],
@@ -754,7 +762,7 @@ export class Animator {
         o[P.twist] -= 9 * aside;
         o[P.wrist] -= 10 * aside;
       }
-      if (s.back && this.g.k < 0.6) layer(o, L.IDLES.guard[0], 0.9, L.ARMS);
+      if (s.back) layer(o, L.IDLES.guard[0], 0.9 * (1 - ease(0.2, 0.5, this.g.k)), L.ARMS);
       if (ctx.hold) {
         // the hand with the ball swings less, and rides higher
         const k = 1 - ease(0.35, 1.2, this.g.k);
@@ -852,6 +860,10 @@ export class Animator {
         o[H.lean] += Math.sin(this.t * 0.7) * 2.4 * ctx.sad;
       }
     }
+  }
+  /** o and w times what a table of poses.js adds */
+  more(o, by, w) {
+    if (by && w > 0) for (let i = 0; i < NC; i++) o[i] += by[i] * w;
   }
   /** feet a little off the floor while the body goes round on them, so that they go round with it */
   onToes(A) {
