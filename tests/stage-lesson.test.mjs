@@ -93,6 +93,6 @@ for (const late of [0.25, 0.5, 0.9]) {
     time = all.map((q) => q.real).sort((a, b) => a - b),
     mid = (time[19] + time[20]) / 2;
   console.log(`${late} s late: ${mid.toFixed(0)} s, slowest ${time.at(-1).toFixed(0)} s`); // prettier-ignore
-  assert.ok(mid > 18, `too fast: ${mid}`);
+  assert.ok(mid > 16, `too fast: ${mid}`);
   assert.ok(mid < 25, `too long: ${mid}`);
 }

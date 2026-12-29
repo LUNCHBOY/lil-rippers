@@ -20,7 +20,9 @@ const MOST = 40, // battles in a region, then this player has had enough
 /** q: d how far, eta seconds until they meet as the eye sees it, me, drag: it has seen the sparks. -> [stick towards them, buttons] */
 const HANDS = {
   nothing: () => [0, 0],
-  mash: (q) => [1, q.t % 14 < 3 ? BTN.DASH : 0],
+  // any button, all the time, but the stick like everybody
+  mash: (q) => [q.drag ? 0 : 1, q.t % 14 < 3 ? (q.t % 28 < 14 ? BTN.DASH : BTN.GUARD) : 0],
+  dashes: (q) => [q.drag ? 0 : 1, q.t % 14 < 3 ? BTN.DASH : 0],
   letgo: (q) => [q.drag ? 0 : 1, 0],
   // what the first battle teaches: push, let go at the sparks, dash when near, block a dash that comes
   taught: (q) => [q.drag ? 0 : 1, q.run && q.d < 0.9 && q.t % 40 < 3 ? BTN.GUARD : q.d < 0.8 && q.d > 0.4 && !q.drag && q.luck < 0.5 && q.t % 20 < 3 ? BTN.DASH : 0],

@@ -423,7 +423,9 @@ function balance(B, r, k, ctl, push) {
     if (r.feed) r.whole = min(1, r.whole + r.feedK * DT);
     if (r.ground && t > S.scrape * 0.7) cost += S.drag * (t / S.scrape);
     cost += (S.scrub * r.scrape) / k.life;
-    r.spin = B.bag.sudden ? T.ripSudden.spin : clamp(r.spin - cost * DT); // in sudden death nobody runs down
+    B.bag.sudden && B.bag.sudden < T.ripSudden.stay * 60
+      ? (r.spin = T.ripSudden.spin) // in sudden death nobody runs down, unless nobody does anything for a long time
+      : (r.spin = clamp(r.spin - cost * (B.bag.sudden ? T.ripSudden.tire : 1) * DT));
   }
   if (r.scrape > 0.05 && B.bag.scrape === 0 && B.bag.phase === 2) {
     B.emit(r, 'scrape', { x: r.x, y: r.y, z: r.z, force: 0.25 + 0.6 * r.scrape, floor: 1 });
