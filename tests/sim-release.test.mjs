@@ -74,12 +74,17 @@ for (const arena of ARENAS) for (const pos of [0, 0.5, 1]) for (const level of [
   assert.equal(y.whole, was);
   assert.ok(b.events.some((e) => e.id === 'soak'));
 }
-// Two gates: in at one, out at the other, the same way, just as fast, in every arena and for both of them. Nobody goes back at once
+// Two gates: in at one, out at the other, the same way, just as fast, in every arena, only for whoever opened them. Nobody goes back at once
 for (const arena of ARENAS) for (const seat of [0, 1]) for (const end of [1, -1]) {
   const b = setup(arena, 0, 60, 'cat', 'cat'), far = 0.57 * b.land.foot, r = b.rippers[seat];
-  b.patch(0, PATCH.GATE, far, 0, 0.2, 420, -far, 0);
-  Object.assign(b.rippers[1 - seat], { x: 0, z: 0.5 * b.land.foot });
-  Object.assign(r, { x: far * end, z: 0, vx: 0.4, vz: 1.1, ground: 1 });
+  b.patch(seat, PATCH.GATE, far, 0, 0.2, 420, -far, 0);
+  const at = { x: far * end, z: 0, vx: 0.4, vz: 1.1, ground: 1 }, o = b.rippers[1 - seat];
+  Object.assign(r, { x: 0, z: 0.5 * b.land.foot });
+  Object.assign(o, at);
+  b.onPatches();
+  assert.equal(o.x, at.x, 'a gate of the other one');
+  Object.assign(o, { x: 0, z: 0.5 * b.land.foot });
+  Object.assign(r, at);
   b.onPatches();
   assert.ok(r.x * end < 0 && Math.hypot(r.x + far * end, r.z) < 0.3, `${arena} ${end}: not at the other gate`);
   assert.deepEqual([r.vx, r.vz], [0.4, 1.1]);

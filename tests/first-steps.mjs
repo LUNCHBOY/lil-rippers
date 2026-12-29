@@ -1,6 +1,6 @@
 // How do the first evenings go for somebody new? Simple hands with late eyes go the way a player goes: a few battles at home, then the alley, then the
 // first city, against the people who really stand there, with the kindness the game really shows whoever loses (forFun, learnt). Prints, checks nothing.
-//   node tests/first-steps.mjs [players 24] [hands=hold,letgo,mash,mix] [late=24] [core=schnauzer] [group.key=value ...]
+//   node tests/first-steps.mjs [players 24] [hands=letgo,mash,taught,mix] [late=24] [core=schnauzer] [group.key=value ...]
 // For each: battles won at home, then how many battles it takes to beat everybody of a region once (– : gave up after MOST), the longest run of losses.
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -20,7 +20,6 @@ const MOST = 40, // battles in a region, then this player has had enough
 /** q: d how far, eta seconds until they meet as the eye sees it, me, drag: it has seen the sparks. -> [stick towards them, buttons] */
 const HANDS = {
   nothing: () => [0, 0],
-  hold: () => [1, 0],
   mash: (q) => [1, q.t % 14 < 3 ? BTN.DASH : 0],
   letgo: (q) => [q.drag ? 0 : 1, 0],
   // what the first battle teaches: push, let go at the sparks, dash when near, block a dash that comes
@@ -52,8 +51,8 @@ function battle({ hand, late, me, foe, seed, arena, hot }) {
       i.x = Math.round((127 * dx * a) / d);
       i.z = Math.round((127 * dz * a) / d);
       const m = b.can(0, 2) ? 1 : b.can(0, 1) ? 1 : 0;
-      if (hand !== 'nothing' && hand !== 'hold' && m && t % 30 < 2) i.b |= BTN.SPECIAL;
-      if (hand !== 'nothing' && hand !== 'hold' && b.can(0, 3) && b.bag.fightT > 200 && t % 30 < 2) i.b |= BTN.SHOUT;
+      if (hand !== 'nothing' && m && t % 30 < 2) i.b |= BTN.SPECIAL;
+      if (hand !== 'nothing' && b.can(0, 3) && b.bag.fightT > 200 && t % 30 < 2) i.b |= BTN.SHOUT;
     }
     b.step([i, bot.think(b)]);
   }
@@ -97,7 +96,7 @@ if (!isMainThread) {
   for (const [k, v] of workerData.sets) set(k, v);
   parentPort.postMessage(workerData.list.map(player));
 } else {
-  const O = { hands: 'hold,mash,letgo,taught,mix', late: '24', core: 'schnauzer' }, sets = []; // prettier-ignore
+  const O = { hands: 'mash,letgo,taught,mix', late: '24', core: 'schnauzer' }, sets = []; // prettier-ignore
   let N = 24;
   for (const a of process.argv.slice(2)) {
     const [k, v] = a.split('=');

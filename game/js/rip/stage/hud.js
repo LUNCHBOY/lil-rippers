@@ -59,7 +59,7 @@ function instruction(l, b, device) {
       return ['guard', l.retry ? 'Try again' : 'Ready to block?', 'Wait for the shield to turn gold.'];
     case 'dash':
       if (r.dashCd && l.dashed >= 45) return ['', 'Dash recharging', mouse ? 'Point at your Ripper to steady it.' : 'Let go of the direction to steady up.'];
-      return ['dash', 'Dash into them', mouse ? 'Point at your rival and click.' : 'Tap once to dash straight at your rival.', 'now'];
+      return ['dash', 'Dash into them', mouse ? 'Point at your rival and click.' : 'Steer at your rival and tap.', 'now'];
     default: {
       if (l.grade === 'early') return ['', 'A little early', 'Next time, wait for the rings to meet.'];
       if (l.grade === 'late') return ['', 'A little late', 'Let go as soon as the rings meet.'];
