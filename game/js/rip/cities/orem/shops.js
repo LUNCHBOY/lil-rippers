@@ -1,13 +1,13 @@
 // The shops, one function each. 0, 0, 0 is the middle of the front on the floor, +z the hall. Behind the glass everything is in
 // lamplight: `lit` things in flat colours, which throw no shadow and cost little.
-import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, topPic, pool, arc, cloth, steam } from '../kit/draw.js'; // prettier-ignore
+import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, pool, arc, cloth, steam } from '../kit/draw.js'; // prettier-ignore
 import { wallWith } from '../kit/build.js';
 import { C } from './look.js';
 import { H } from './plan.js';
 import { sign } from './signs.js';
 import { ware, rack } from './wares.js';
 import './wares2.js';
-import { blade, necks, bag, parcels } from './doorstep.js';
+import { blade, necks } from './doorstep.js';
 const { PI, cos, sin, abs, max, min, round } = Math,
   TOP = H.low - 0.12, // where the plain wall begins
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -137,11 +137,6 @@ export const SHOPS = {
     for (const [x, c, e, h] of [[-2.0, '#2f7f78', '#ffd56b', 1.62], [-1.35, '#d8502f', '#fff1d6', 1.5], [-0.72, '#f2b84a', '#e8447a', 1.05]]) doll(out, x, -0.6 - h * 0.1, c, e, h); // prettier-ignore
     blade(out, -2.59, 'hat', '#8f2a4f', { k: 1.25, c1: '#ffc24a', c2: '#e8443f' }), necks(out, -1.9, 1.9, 5);
     poster(out, 1.85, '#2f5f78', 'mitts', '#e8443f');
-    parcels(out, 2.05, 0.4, 0.2, [
-      [0.46, 0.3, 0.36, '#d8a04a', '#8f2a4f', 0.1],
-      [0.34, 0.24, 0.28, '#2f7f78', '#ffd56b', -0.3],
-    ]);
-    bag(out, 1.42, 0.36, -0.3, '#8f2a4f', 0.95);
   },
   fish(out, [w]) {
     front(out, w, { c: '#1a5f78', c2: '#8a5338', sign: ['fish', 2.7], win: [[-1.45, 1.0, 0.55]], door: [1.35, 2.4], light: '#3f6fc0', floor: '#34508f', shine: '#8fd0ff', d: 1.5 }); // prettier-ignore
@@ -257,7 +252,7 @@ export const SHOPS = {
       lit.box(out, [x, 0.46, -0.9], [0.52, 0.12, 0.4], c);
       lit.box(out, [x, 0.6, -0.72], [0.46, 0.5, 0.08], c);
     }
-    blade(out, 2.88, 'plant', '#2a6a5c', { k: 1.25, c: '#ffc24a' }), necks(out, -1.9, 1.9, 5);
+    necks(out, -1.9, 1.9, 5);
     poster(out, -2.2, '#7a2a48', 'clock', '#ffc24a');
     rack(
       out,

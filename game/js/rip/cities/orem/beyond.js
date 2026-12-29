@@ -201,7 +201,7 @@ const outer = (out, x0, x1, z, h, c) => {
 };
 /**
  * before the south doors, both of them, seen from inside: a lot half full of cars under snow, tall lamps, firs, and behind the town the long ridge
- * in the light of a winter afternoon. 0, 0, 0 the middle of the doors at the crossing, +z away. The doors at the step lie at x -28.6, z -6.9
+ * in the light of a winter afternoon. 0, 0, 0 the middle of the doors at the crossing, +z away. The doors at the step lie at x -31.4, z -6.9
  */
 export function south(out) {
   out.in(0, 0, 14, PI, (q) => ridge(q));
@@ -231,8 +231,8 @@ export function south(out) {
     G(out, [[x - w - 0.4, h, z - 0.1], [x + w + 0.4, h, z - 0.1], [x, h + 1.7, z - 0.1]], '#eee8fa'), G(out, [[x - 0.4, 0.8, z - 0.2], [x + 0.4, 0.8, z - 0.2], [x + 0.4, 1.5, z - 0.2], [x - 0.4, 1.5, z - 0.2]], '#ffd56b'); // prettier-ignore
   }
   // snow, the ways swept from the doors to the lot, its rows
-  for (const [a, b, z] of [[-110, -31, -6.7], [-31, -4, -6.7], [-4, 4, 0.05], [4, 110, 0.05]]) G(out, [[a, -0.03, z], [b, -0.03, z], [b * 1.1, -0.03, 92], [a * 1.1, -0.03, 92]], '#f6eef4'); // prettier-ignore
-  G(out, [[-1.8, 0, 0.42], [1.8, 0, 0.42], [2.8, 0, 9], [-2.8, 0, 9]], '#e2d6e6'), G(out, [[-30.4, 0, -6.5], [-26.8, 0, -6.5], [-25.8, 0, 9], [-31.4, 0, 9]], '#e2d6e6'); // prettier-ignore
+  for (const [a, b, z] of [[-110, -31, -6.7], [-31, -5.4, -6.7], [-5.4, 5.4, 0.05], [5.4, 110, 0.05]]) G(out, [[a, -0.03, z], [b, -0.03, z], [b * 1.1, -0.03, 92], [a * 1.1, -0.03, 92]], '#f6eef4'); // prettier-ignore
+  G(out, [[-1.8, 0, 0.42], [1.8, 0, 0.42], [2.8, 0, 9], [-2.8, 0, 9]], '#e2d6e6'), G(out, [[-33.2, 0, -6.5], [-29.6, 0, -6.5], [-28.6, 0, 9], [-34.2, 0, 9]], '#e2d6e6'); // prettier-ignore
   for (const [a, b] of [[9, 15], [24, 30], [39, 45]]) G(out, [[-80, 0.01, a], [80, 0.01, a], [84, 0.01, b], [-84, 0.01, b]], '#c9bcd8'); // prettier-ignore
   const K = ['#d1566a', '#3f9a8f', '#f0b04a', '#3f6cc8', '#e9e2f6', '#a04a9a', '#5f8f6a', '#c9703f'];
   for (const z of [18.5, 21.5, 33.5])
@@ -243,10 +243,10 @@ export function south(out) {
       G(out, [[x + 2.64, 0.02, z - 1.4], [x + 2.76, 0.02, z - 1.4], [x + 2.76, 0.02, z + 1.2], [x + 2.64, 0.02, z + 1.2]], '#fffaf4'); // prettier-ignore
     }
   for (const x of [-43, -31, -19, -7, 5, 17]) lamp(out, x + 2.7, 20, 6), lamp(out, x - 2.6, 35, 6);
-  for (const x of [-3.6, 3.6, -32.2, -25]) lamp(out, x, x < -9 ? 1 : 6, 3.4);
+  for (const x of [-3.6, 3.6, -35, -27.8]) lamp(out, x, x < -9 ? 1 : 6, 3.4);
   for (const [x, z, h] of [[-9, 11, 5], [-6.8, 10.4, 3.6], [7.6, 10.6, 4.4], [10.4, 11.4, 6], [-38, 7, 6], [-35.6, 6, 4.2], [-21.6, 6.4, 5.2], [-19, 7.4, 3.8], [-16, 26, 6], [21, 27, 6.6], [-48, 28, 7]]) fir(out, x, z, h, C.fir, C.snow); // prettier-ignore
   // banks of snow beside the ways
-  for (const s of [-1, 1]) for (const [x, z, a] of [[0, 1, 1.8], [-28.6, -5.9, 1.9]]) G(out, [[x + s * a, 0, z], [x + s * (a + 4), 0, z], [x + s * (a + 4), 0.7, z], [x + s * (a + 1.2), 0.55, z], [x + s * (a + 0.2), 0.2, z]], C.snow); // prettier-ignore
+  for (const s of [-1, 1]) for (const [x, z, a] of [[0, 1, 1.8], [-31.4, -5.9, 1.9]]) G(out, [[x + s * a, 0, z], [x + s * (a + 4), 0, z], [x + s * (a + 4), 0.7, z], [x + s * (a + 1.2), 0.55, z], [x + s * (a + 0.2), 0.2, z]], C.snow); // prettier-ignore
 }
 /** the yard behind the two ways out to the north: snow, a wall, firs with the last sun behind them. The doors lie at x -k and k. +z away from them */
 export function yard(out, k) {
