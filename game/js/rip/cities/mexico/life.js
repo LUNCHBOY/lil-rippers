@@ -234,7 +234,7 @@ export function life(L) {
     ...J,
     { kind: 'jets', at: [BASIN.x, 0.6, BASIN.z], r: 6, vol: 0.7 },
     ...BENCHES.slice(1).map((b) => ({ kind: 'chirp', at: [b.x * 1.2, 7, b.z * 1.2], r: 16, vol: 0.8 })),
-    { kind: 'chirp', at: [3.9, 6, 15.4], r: 13, vol: 0.8 },
+    { kind: 'chirp', at: [5.0, 6, 15.6], r: 13, vol: 0.8 },
     { kind: 'coo', at: [-8, 1, 1.5], r: 9, vol: 0.7 },
     { kind: 'cups', at: [9.6, 1, 0], r: 9 },
     { kind: 'cups', at: [9.6, 1, -3], r: 8, vol: 0.8 },
