@@ -5,6 +5,7 @@ import { compassRose } from '../tour/compass.js';
 import { el, from } from '../../ui/el.js';
 import { shout } from '../../ui/shout.js';
 import { codeEntry, pingBars } from '../../ui/lobby.js';
+import { above, field as back } from './above.js';
 import { shell } from '../ui/shell.js';
 import { WORN, part, partThumb, play, save, statsOf, thumb } from '../ui/deps.js';
 import { equal } from '../ui/strength.js';
@@ -181,7 +182,7 @@ function dress(app, room) {
   if (r) for (const s of GEARS) if ((s === 'cord' ? S.data.cord : r[s]) !== g[s]) S.fit(r.id, s, g[s], { swap: true });
 }
 /** us, as the others get to see us */
-function self(app) {
+export function self(app) {
   const S = save(app),
     d = S.data,
     person = d.who || 'p01',
@@ -287,47 +288,8 @@ async function battle(app, room, d) {
   });
   if (walks) wipe.open(app);
   if (app.name !== 'battle' || room.game?.session !== d.session) return;
-  // on top of it: only what you need to know, and only then
-  const ping = el('span.netping'),
-    wait = el('p.netwait.slab', { role: 'status', hidden: true });
-  app.ui.append(ping, wait);
-  let bars = '',
-    text = '',
-    note = '',
-    until = 0,
-    was = -1,
-    still = 0, // for how long the battle has really stood still, seconds
-    t = 1;
-  if (on)
-    on.over = (say, what) => {
-      if (!['bot', 'hostgone', 'youhost', 'newhost'].includes(what)) return;
-      note = say;
-      until = performance.now() + 2600;
-    };
-  app.each((dt) => {
-    // our own page may have stood still, and a late packet is no reason to say anything
-    if (d.session.cur !== was) (was = d.session.cur), (still = 0);
-    else still += Math.min(dt, 0.05);
-    if ((t += dt) < 0.1) return;
-    t = 0;
-    const s = d.session,
-      far = d.me < 0 ? null : d.seats[1 - d.me],
-      ms = far && !far.bot ? Math.round(s.ping || 0) : 0,
-      b = ms < 70 ? '' : ms <= 120 ? 'mid' : String(Math.round(ms / 20));
-    if (b !== bars) {
-      bars = b;
-      ping.replaceChildren(...(b ? [pingBars(ms)] : []));
-    }
-    const w = s.waiting;
-    let q = performance.now() < until ? note : '';
-    if (still < 0.5);
-    else if (w) q = `Waiting for ${d.seats[w.seat].name || 'them'} ${Math.max(0, 15 - Math.floor(w.for))}`;
-    else if (!s.ready) q = 'One moment';
-    if (q === text) return;
-    text = q;
-    wait.hidden = !q;
-    if (q) wait.textContent = q;
-  });
+  const note = above(app, d);
+  if (on) on.over = (say, what) => ['bot', 'hostgone', 'youhost', 'newhost'].includes(what) && note(say);
 }
 // ---------- the page ----------
 export default (app) => {
@@ -356,12 +318,6 @@ export default (app) => {
     if (e) left = want && e.dataset.k !== want ? { from: want, to: e.dataset.k } : null;
     focus(e);
   };
-  /** two fields that lean, and one stroke between them. At the door only the left one */
-  const back = (a, b) =>
-    from(`<svg class="nback" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <path d="M-900 0H${b ? '905L735 900' : '2500V900'}H-900Z" fill="${a}"/><path d="M-900 0H250L-120 900H-900Z" fill="#1e1b45" opacity=".22"/><path d="M470 0H740L460 900H-10Z" fill="#fff1d6" opacity=".1"/>
-      ${b && `<path d="M905 0H2500V900H735Z" fill="${b}"/><path d="M1500 0H2500V900H1290Z" fill="#1e1b45" opacity=".22"/><path d="M1080 0H1290L1010 900H840Z" fill="#fff1d6" opacity=".1"/>
-      <path d="M893 -20L926 -20L752 920L712 920Z" fill="#fff1d6"/><path d="M926 -20L948 -20L786 920L752 920Z" fill="#f2552c"/>`}</svg>`); // prettier-ignore
   const paper = () => from(`<svg class="npaper" viewBox="0 0 1600 340" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 34L420 22L980 36L1610 8V340H-10Z" fill="#f2552c"/><path d="M-10 52L520 38L1010 52L1610 26V340H-10Z" fill="#fff1d6"/><path d="M900 340L1060 120L1610 84V340Z" fill="#fbe3cc"/></svg>`); // prettier-ignore
   const portrait = (person, i) => film(reel(app.R, who(person), { n: 1, w: 560, h: 634, mid: 0.72, tall: 0.62, turn: i ? -0.42 : 0.42, start: 0.8 }), 'nman'); // prettier-ignore
   const top = (ripper, n, cls) => Object.assign(thumb(app.R, ripper, n), { className: cls });
