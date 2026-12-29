@@ -2,6 +2,7 @@
 // Each gets a pen: poly(colour, [[x, y]...]), disc(colour, x, y, rx, ry = rx, turn = 0), and the panel's half width and height.
 import { lift } from '../anim/skeleton.js';
 import { build } from './rig.js';
+import { CLOTHS, weave } from './cloth.js';
 // Letters are solid blocks cut from card, on a grid 10 high. on: shapes to fill, off: holes, w: width
 const G = {
   R: {
@@ -267,8 +268,11 @@ function horse(p, X, Y, s, c) {
   stroke(p, c[1], at([[-0.13, 0.2], [-0.06, 0.225], [0.01, 0.195]]), 0.032 * s); // prettier-ignore
   stroke(p, c[1], at([[0.09, 0.03], [0.118, -0.03], [0.12, -0.1], [0.09, -0.17]]), 0.026 * s); // prettier-ignore
 }
+const cloth = (kind) => ({ name: CLOTHS[kind], front: (p, c, w, h) => weave(kind, p, c[1], c[0], [-w, w, -h, h]) });
 export const PRINTS = {
   none: { name: 'Plain' },
+  // cloth in two colours, for the shirt under an open jacket. inks: pattern, ground
+  ...Object.fromEntries(Object.keys(CLOTHS).map((k) => ['cloth-' + k, cloth(k)])),
   // a word arched over half a ball coming up. inks: letters, ball, wave
   arch: {
     name: 'Bounce',

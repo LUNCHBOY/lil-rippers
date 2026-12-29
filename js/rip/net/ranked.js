@@ -268,7 +268,7 @@ export default (a) => {
         el('i.nsheet'),
         el('p.nlab.rname', {}, el('b.slab', {}, seat.ripper.name), el('span.slab', {}, seat.name)),
         el('div.rdoor', {},
-          el('div.nhead', {}, el('h2', {}, 'Ranked'), el('p.rtime', {}, el('small', {}, old && data ? 'Standings from' : 'New season in'), el('b.rleft')), btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
+          el('div.nhead', {}, el('h2', {}, 'Ranked'), el('p.rtime', {}, data && [el('small', {}, old ? 'Standings from' : 'New season in'), el('b.rleft')]), btn('.txt', 'Back', () => P.back(), { data: { k: 'back' } })),
           el('div.rleagues', { role: 'tablist', 'aria-label': 'League' }, L.LEAGUES.map(door)),
           el('div.rmain', {}, el('div.rstand', {}, table()), el('div.rside', {}, side(q)))),
       ); // prettier-ignore

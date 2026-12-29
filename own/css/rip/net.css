@@ -1,0 +1,177 @@
+/* owned by the net agent. Every rule starts with .s-online or a class with that area's prefix (n...).
+   Everything is in em of one box of 80 x 45 (.nbox) that always fits the window, as in the cup */
+.nroom{position:absolute;inset:0;overflow:hidden;isolation:isolate;color:var(--ink);font-size:min(calc(100vw/80),calc(100vh/45))}
+.nbox{position:absolute;left:50%;top:50%;width:80em;height:45em;margin:-22.5em 0 0 -40em}
+.nbox>*{position:absolute;margin:0}
+.nback{position:absolute;inset:0;width:100%;height:100%}
+/* the paper along the bottom goes on to both edges of the window */
+.npaper{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(50% - 5.5em)}
+/* a code is a capsule for every letter, as in the other game */
+.nroom .code{position:relative;display:inline-flex;gap:.45em;font:400 1em/1 var(--show)}
+.nroom .code i{display:grid;place-items:center;width:1.62em;height:1.62em;border-radius:50%;font-style:normal;font-size:2.3em;color:var(--ink);background:linear-gradient(172deg,#fffaf0 0 48%,var(--cream) 48.5% 52%,var(--sand) 52.5%);box-shadow:inset 0 0 0 .08em var(--ink)}.nroom .code i[hidden]{display:none}
+.nroom .code i.on{background:linear-gradient(172deg,var(--butter) 0 66%,var(--butter2) 66.5%);box-shadow:none}
+.nroom .code input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:text}
+.nroom .code:has(input:focus) i.next{box-shadow:inset 0 0 0 .13em var(--hot)}.nroom .code:has(input:focus){outline:.2em solid var(--ink);outline-offset:.5em}
+/* the two who are next */
+.nside{left:0;top:0;width:40em;height:28.4em}.nside.right{left:40em}
+.nman{position:absolute;left:3.5em;bottom:-7.6em;height:32em;width:auto}.nside.right .nman{left:auto;right:3.5em}
+.nside .ntop{position:absolute;left:21em;bottom:1.2em;width:14em;height:auto}.nside.right .ntop{left:auto;right:21em}
+.nlab{position:absolute;left:2em;bottom:1.1em;margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:.25em;color:var(--cream)}.nside.right .nlab{left:auto;right:3em;align-items:flex-end}
+.nlab b{--s:var(--slab-ink);font:400 2.1em/1 var(--show);padding:.3em .9em .38em .6em;white-space:nowrap}.nlab span{--s:var(--slab-hot);margin-left:1.2em;padding:.25em 1.2em .3em .8em;font:700 1.35em/1.1 var(--text);color:var(--ink);white-space:nowrap}
+.nside.right .nlab span{margin:0 1.6em 0 0}
+.nside.away .nman,.nside.away .ntop{opacity:.35}
+.nhole{position:absolute;right:1.1em;bottom:.8em;width:1.8em;height:1.8em;display:grid;place-items:center;border-radius:50%;background:#1e1b4540;box-shadow:inset 0 0 0 .035em #fff1d666;color:#fff1d6aa;font:400 8em/1 var(--show)}
+.nvs{left:41.2em;top:9.6em;transform:translate(-50%,0)}.nvs .shout{font-size:6.2em}
+/* the code: what you read out to the others */
+.ncode{left:50%;top:1.5em;transform:translateX(-50%) rotate(var(--lean));display:grid;justify-items:center;gap:.5em}.ncode .code i{box-shadow:0 .1em 0 var(--ink)}
+.naddr{margin:0;padding:.2em .7em .28em;background:var(--ink);color:var(--cream);font:700 1.2em/1.2 var(--text)}.naddr:empty{display:none}
+.nroom button.nlink{position:relative;min-height:0;padding:.32em .9em .38em;background:var(--mint);color:var(--ink);font:400 1.25em/1.1 var(--show)}.nroom .nlink[hidden]{display:none}
+.nlink::before,.nlink::after{display:none!important}
+.nroom:not(.at-door) .ncode{grid-template-columns:auto auto;gap:.4em 1.2em;align-items:center;transform:translateX(-50%) rotate(-1deg)}
+.nroom:not(.at-door) .naddr{grid-column:1/-1;grid-row:2}
+.nroom:not(.at-door) button.nlink{font-size:1.55em;min-height:2.9em;padding:.5em .85em}
+.nroom:not(.at-door) .nlink:is(:hover,:focus-visible){background:var(--butter)}
+.nlink:is(:hover,:focus-visible),:is(.pad,.keys) .nlink:focus{background:var(--butter);box-shadow:0 0 0 .22em var(--butter)}
+.nask .nurl{width:min(30rem,80vw);font:700 1.05rem/1.3 var(--text)}
+/* the same link to scan. Pressing it makes it large */
+.nroom button.scanme{display:block;min-height:0;padding:0;background:#fff;box-shadow:.25em .3em 0 var(--ink);transform:none}.nroom .scanme[hidden]{display:none}
+.scanme::before,.scanme::after{display:none!important}
+.nroom .scanme:is(:hover,:focus-visible),:is(.pad,.keys) .nroom .scanme:focus{box-shadow:0 0 0 .4em var(--hot)}
+.nbox>.scanme{right:1.2em;top:1.2em;width:11em;height:11em}.nroom:has(.nbox>.scanme:not([hidden])) .nhole{right:1.9em}
+.nroom:not(.at-door) .ncode:has(.scanme:not([hidden])){grid-template-columns:auto auto auto}.nbox .ncode>.scanme{position:static;grid-column:3;grid-row:1/span 2;width:5.2em;height:5.2em}
+.nworld .ninvite:has(.scanme:not([hidden])){grid-template-columns:minmax(0,1fr) 14em;column-gap:1.6em}.nworld .ninvite>:not(.scanme){grid-column:1}
+.nworld .scanme{grid-column:2;grid-row:1/4;align-self:center;width:14em;height:14em}
+.nworld .ninvite:has(.scanme:not([hidden])) .ncode{flex-direction:column;align-items:flex-start;gap:.9em}
+.nworld:has(.scanme:not([hidden])){gap:2em}.nworld:has(.scanme:not([hidden])) .code i{font-size:2.2em}.nworld .nenter{flex:none}
+.ntrophy{left:40em;top:7em;width:8em;transform:translateX(-50%)}.ntrophy svg{display:block;width:100%;height:auto}
+/* what they battle on. The host's is a button */
+.nroom .nland{left:34em;top:17.6em;width:12em;min-height:0;padding:0;display:grid;justify-items:center;text-align:center;font-size:1em;line-height:1.2;color:var(--cream)}
+.nland::before,.nland::after{display:none!important}
+.nland canvas{width:9.4em;height:9.4em;margin:-1.7em 0 -1.9em}
+.nland b{position:relative;padding:.26em .6em .24em;background:var(--ink);font:400 1.35em/1.1 var(--show);white-space:nowrap;transform:rotate(-2deg)}
+.nland small{position:relative;color:var(--cream);margin-top:.15em;padding:.15em .5em .2em;background:var(--ink);font:700 1em/1.2 var(--text);white-space:nowrap}
+button.nland b{background:var(--mint);color:var(--ink)}.nroom button.nland:is(:hover,:focus-visible){transform:translateY(-.25em)}
+button.nland:is(:hover,:focus-visible) b,:is(.pad,.keys) button.nland:focus b{background:var(--butter);box-shadow:0 0 0 .22em var(--butter)}
+.nask.ngrounds{grid-template-columns:repeat(4,13.5em);gap:.6em 1em;justify-items:stretch;padding:2em 2.4em 1.8em;font-size:min(calc(100vw/80),calc(100vh/45))}
+.ngrounds h3{grid-column:1/-1;font-size:2em}
+.ngrounds .nground{min-height:0;padding:.5em .2em .7em;display:grid;justify-items:center;align-content:end;font-size:1em;line-height:1.2;text-align:center;color:var(--ink)}
+.nground::before,.nground::after{display:none!important}
+.nground canvas{width:10em;height:10em;margin:-1.4em 0 -1.7em}
+.nground b{position:relative;padding:.24em .6em .22em;font:400 1.35em/1.1 var(--show);white-space:nowrap}
+.nground small{margin-top:.35em;font:700 1.05em/1.2 var(--text)}
+.nground[aria-pressed=true] b{background:var(--mint)}
+.nground:is(:hover,:focus-visible) b,:is(.pad,.keys) .nground:focus b{background:var(--butter);box-shadow:0 0 0 .22em var(--butter)}
+.nany{display:grid;place-items:center;width:1.5em;height:1.5em;margin-bottom:.12em;border-radius:50%;background:var(--lilac);color:var(--cream);font:400 4.2em/1 var(--show)}
+.ngrounds .txt{align-self:end;justify-self:center;min-height:0;font-size:1.25em}
+.nsaid{--s:var(--slab-butter);left:2em;top:1.7em;padding:.5em 1.4em .6em .9em;font:400 1.35em/1.1 var(--show);animation:nin .2s cubic-bezier(.2,.9,.3,1)}
+@keyframes nin{from{transform:translateX(-3em);opacity:0}}
+/* everybody, in the order they battle */
+.nline{left:2em;right:2em;top:28.6em;display:grid;grid-template-columns:repeat(8,1fr);padding:0;list-style:none}
+.nline.many{grid-template-columns:repeat(10,1fr);row-gap:.2em}.nline.many .nt{font-size:.54em}.nline.many .nn{margin-top:.1em;max-width:7em;font-size:1.7em}.nline.many .np{display:none}
+.nt{position:relative;display:grid;justify-items:center;width:100%;min-height:0;padding:.5em 0 .3em;font-size:1em;color:var(--ink)}
+.nface{position:relative;display:grid;place-items:center;width:5.4em;height:5.4em;border-radius:50%;background:linear-gradient(174deg,var(--c,#0000) 0 56%,color-mix(in srgb,var(--c,#0000) 72%,#4a2060) 57%)}
+.nface b{font:400 2.4em/1 var(--show);color:var(--cream)}.nface canvas{position:absolute;left:-12%;bottom:0;width:124%;height:124%}
+.nt.next .nface{box-shadow:0 0 0 .22em var(--cream),0 0 0 .52em var(--hot)}
+.nt.free .nface{box-shadow:inset 0 0 0 .2em #1e1b4526;background:#1e1b450d}
+.nt .nmini{position:absolute;left:calc(50% + .5em);top:3.1em;width:4em;height:auto}
+.ncap{position:absolute;left:calc(50% - 3.7em);top:.2em;width:1.9em;height:1.9em;background:var(--cap-open) 50%/118% no-repeat}.ncap.on{background-image:var(--cap-shut)}
+.nn{margin-top:.45em;max-width:8.6em;overflow:hidden;text-overflow:ellipsis;font:400 1.15em/1.2 var(--show);white-space:nowrap}
+.np{min-height:1.2em}
+:is(.nroom,.netping) .ping{display:flex;align-items:flex-end;gap:.14rem;font-weight:600;font-size:var(--t0)}
+:is(.nroom,.netping) .ping i{width:.32rem;background:currentColor;opacity:.25;transform:skewX(-8deg)}:is(.nroom,.netping) .ping i.on{opacity:1}:is(.nroom,.netping) .ping i:nth-child(1){height:.45rem}:is(.nroom,.netping) .ping i:nth-child(2){height:.75rem}:is(.nroom,.netping) .ping i:nth-child(3){height:1.05rem}:is(.nroom,.netping) .ping span{margin-left:.35rem;white-space:nowrap}
+.nroom .ping{font-size:1em}.nroom .ping i{width:.34em}.nroom .ping i:nth-child(1){height:.45em}.nroom .ping i:nth-child(2){height:.75em}.nroom .ping i:nth-child(3){height:1.05em}
+.nroom .ping.bad{color:var(--bad)}
+.nwins{position:absolute;left:calc(50% - 3.7em);top:4.2em;min-width:1.5em;padding:.1em .3em .18em;background:var(--ink);color:var(--butter);font:400 1.1em/1.1 var(--show);text-align:center;transform:rotate(-6deg)}
+.nt.away>:is(.nface,.nmini,.nn){opacity:.4}
+button.npress::before,button.npress::after{display:none}button.npress:is(:hover,:focus){transform:translateY(-.25em)}
+button.npress:is(:hover,:focus-visible) .nn,:is(.pad,.keys) button.npress:focus .nn{background:var(--butter);box-shadow:0 0 0 .22em var(--butter)}
+/* what and how */
+.nset{left:2.6em;top:38.6em;display:grid;gap:.55em}
+.nchips{display:flex;gap:.5em 2.5em}.nroom .nchip{min-height:0;padding:.42em .8em .5em;font-size:1.2em}
+.nchip:not([aria-pressed=true]){--s:none;text-decoration:none}.nchip[aria-pressed=true]{--s:var(--slab-mint)}
+.nroom .nchip:disabled{color:#3b356699;--s:none}.nroom .nchip:disabled[aria-pressed=true]{--s:var(--slab-lilac)}
+.nmode{font:400 1.7em/1.3 var(--show)}
+.ngo{right:20em;top:38.4em;display:flex;flex-direction:row-reverse;align-items:center;gap:2.6em}
+.nroom button.big{font-size:2.3em;min-height:0;padding:.62em 1.5em .7em 1em}.nis{--s:var(--slab-mint)}
+.nhint{margin:0;font:700 1.3em/1.25 var(--text);white-space:nowrap}
+.nout{right:2.4em;top:39.2em;display:flex;gap:1.1em}.nroom button.txt{min-height:0;font-size:1.25em}
+/* the door: you, and a sheet of paper */
+.nyou{left:-3em;top:0;width:39em;height:45em}.nyou .nman{left:0;bottom:1.5em;height:43em}.nyou .ntop{position:absolute;left:20em;bottom:7em;width:17em;height:auto}
+.nsheet{left:37em;top:-60em;width:300em;height:165em;background:var(--cream);transform:skewX(-3deg);box-shadow:-.9em 0 0 var(--hot),-1.5em 0 0 var(--hot2)}
+.ndoor{left:40.5em;top:2.1em;width:37em;height:40.8em;display:flex;flex-direction:column;gap:1.45em;justify-content:center}
+.nhead,.njoin,.nswitch{display:flex;align-items:center;justify-content:space-between}
+.nhead button.nserver{font-size:1.7em;min-height:2.6em;padding:.45em 1.1em}
+.nhead h2{margin:0;font:400 3.8em/1.15 var(--split);transform:rotate(var(--lean));transform-origin:0 100%}
+.nhead button.txt,.nswitch button.txt{margin:0;font-size:1.55em;min-height:3em;padding:.45em .7em}
+.nhead .txt::before,.nhead .txt::after{right:-.6em}
+.nroom .nname{left:.9em;bottom:1.15em;display:flex;align-items:center;gap:.75em;padding:.55em .9em;background:var(--ink);color:var(--cream);font:700 1.5em/1.15 var(--text);transform:rotate(-1deg)}
+.nname input[data-k=name]{width:10.8em;min-height:0;padding:.48em .6em;font-size:1.12em}
+.nchoices{display:grid;gap:1em}
+.nchoices .nchoice{min-height:7em;display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:.6em;padding:.38em .6em .5em;font-size:1em;isolation:isolate}
+.nchoice::before,.nchoice::after{inset:0;transform:none;border:none;clip-path:polygon(1.6% 2%,98% 0,100% 55%,98.8% 96%,47% 100%,0 97%,.6% 48%)}
+.nchoice::before{background:var(--paper)}.nchoice::after{background:var(--ink);inset:.3em -.3em -.38em .3em;opacity:1}
+.nchoice.world{--paper:var(--mint)}.nchoice.cup{--paper:#c6b9f2}.nchoice.duel{--paper:#ffad81}
+.nsign{display:grid;place-items:center;justify-self:center;width:6em;height:5.9em}
+.nsign svg{display:block;width:100%;height:100%;max-height:5.9em}
+.nsign .shout{font-size:3.2em;transform:rotate(-7deg) translateY(-.08em)}
+.nchoice b{display:block;font:400 2.25em/1.12 var(--show)}
+.nchoice small{display:block;font:700 1.35em/1.25 var(--text);margin-top:.1em}
+.nchoice>i{font:900 3.4em/1 var(--text);text-align:center}
+.nchoice:is(:hover,:focus-visible),:is(.keys,.pad) .nchoice:focus{--paper:var(--ink);color:var(--cream);transform:translateX(.45em)}
+.nchoice:is(:hover,:focus-visible)::before,:is(.keys,.pad) .nchoice:focus::before{transform:none}
+.nchoice:is(:hover,:focus-visible)::after,:is(.keys,.pad) .nchoice:focus::after{background:var(--hot)}
+.njoin{border-top:.22em solid #201d4938;padding-top:1.35em;margin-top:.45em}
+.ndoor h3,.nparty h3{margin:0;font:400 1.7em/1.15 var(--show)}
+.ndoor .code i{font-size:2.45em}.ndoor .code{gap:.58em}
+.njoin .code input{min-height:4.9em;top:50%;transform:translateY(-50%);font-size:1em}
+.njoin .code:has(input:focus){outline-offset:.25em}
+.nworld{gap:2.8em}
+.nworld h2{font-size:3.7em}
+.ninvite{display:grid;gap:1.25em}
+.ninvite p{margin:0;max-width:23em;font:700 1.48em/1.35 var(--text)}
+.nworld .ncode{position:static;display:flex;align-items:center;justify-content:space-between;transform:none}
+.nworld button.nlink{min-height:2.9em;background:var(--mint);padding:.6em .85em;font-size:1.55em}
+.nworld .nlink:is(:hover,:focus-visible),:is(.keys,.pad) .nworld .nlink:focus{background:var(--butter)}
+.nworld button.nenter{font-size:2.5em;width:13em;text-align:center}
+.nswitch{justify-content:flex-start;gap:.45em;font:700 1.42em/1.25 var(--text)}.nswitch button.txt{font-size:1.1em}
+.nroom .nparty{width:33em;left:.6em;bottom:1.5em;background:var(--ink);padding:1.2em 1.4em 1.4em;transform:rotate(-1deg);color:var(--cream)}
+.nparty h3{color:var(--butter)}
+.nparty ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:.8em 0 0;padding:0}
+.nparty ul.many{grid-template-columns:repeat(3,1fr);gap:.25em .4em}.nparty ul.many .nplayer{min-height:2em;padding:.15em .3em;font-size:1.25em}
+.nparty li{min-width:0}.nparty li.away{opacity:.6}
+.nparty .nplayer{display:flex;gap:.42em;align-items:center;width:100%;min-height:2.8em;color:var(--cream);font:700 1.42em/1.2 var(--text);padding:.3em .35em}
+.nparty .nplayer::before,.nparty .nplayer::after{display:none}
+.nparty button.nplayer{background:#ffffff26}
+.nparty button.nplayer:is(:hover,:focus-visible){background:var(--butter);color:var(--ink)}
+.nplayer i{width:.9em;height:.9em;flex:none;border-radius:50%}
+.nplayer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nplayer b{font-size:.8em;color:var(--mint)}
+.nwhy{margin:-.55em 0 0;padding:.5em .9em .55em;background:var(--pink);font:700 1.3em/1.25 var(--text);clip-path:polygon(0 3%,99.5% 0,100% 95%,.5% 100%)}
+.ntype.seek i.on{animation:nseek 1s calc(var(--k,0)*.1s) infinite}.ntype.seek i:nth-child(2){--k:1}.ntype.seek i:nth-child(3){--k:2}.ntype.seek i:nth-child(4){--k:3}
+@keyframes nseek{0%,50%,100%{transform:none}25%{transform:translateY(-.22em)}}
+/* a question on top */
+.nveil{position:absolute;inset:0;display:grid;place-items:center;background:#1e1b4599}
+.nask{display:grid;justify-items:start;gap:.7rem;min-width:19rem;padding:1.6rem 2.4rem 1.7rem 2rem;background:var(--cream);transform:rotate(-1.5deg);clip-path:polygon(0 2%,99% 0,100% 98%,1% 100%)}
+.nask h3{margin:0 0 .4rem;font-size:1.7rem}
+.at-cup .nsaid{position:absolute;z-index:2;margin:0;left:50%;transform:translateX(-50%);animation:none}
+.nfoot .pay{--s:var(--slab-butter);padding:.4em 1em .5em .8em;font:400 1.6em/1 var(--show)}
+/* during a battle: nothing, unless something is wrong */
+.netping{position:absolute;right:1.4rem;top:1.2rem;color:var(--cream);pointer-events:none!important}
+.netwait{position:absolute;left:50%;bottom:calc(clamp(.8rem,3vh,1.8rem) + 2.9rem);margin:0;padding:.25rem .8rem .32rem;background:var(--ink);color:var(--cream);font:700 1rem/1.2 var(--text);transform:translateX(-50%);white-space:nowrap;pointer-events:none!important}
+.netwait.slab{--s:none}
+/* time to change parts between two rounds of a cup */
+.nfoot.nswap{gap:2.4em}
+.ntime{display:grid;place-items:center;min-width:1.9em;padding:.2em .3em .26em;background:var(--ink);color:var(--cream);font:400 2.2em/1 var(--show);transform:rotate(-3deg);font-variant-numeric:tabular-nums}
+.ntime.soon{background:var(--hot)}
+.nfit{width:min(40rem,94vw);max-height:94vh;box-sizing:border-box;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:.6rem;padding:1.1rem 2.2rem 1.3rem 2rem;overflow:hidden}
+.nwhere{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1rem}.nwhere canvas{width:6.4rem;height:6.4rem;margin:-1rem 0}
+.nwhere span{display:grid}.nwhere span b{font:400 1.7rem/1.1 var(--show)}.nwhere small{font:700 1.05rem/1.2 var(--text)}
+.pg .nfit .slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pg .nfit .rack{display:flex;overflow:auto hidden;min-height:0;max-height:none}.pg .nfit .rack .part{flex:none;width:4.4rem}
+.pg .nfit .what2{min-height:1.4em}.pg .nfit .info{min-height:9.4rem}
+.nfit .go{display:flex;align-items:center;gap:1.2rem}
+/* low screens: what the parts do goes beside them. The line about waiting goes over the hint, or it would reach the strips */
+@media(max-height:34rem){.netwait{bottom:.4rem;z-index:1}.nfit{width:min(54rem,96vw);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:'w w' 's i' 'r i' 'h i' 'g i';gap:.3rem 1.4rem;padding:.7rem 1.8rem .8rem 1.6rem;rotate:1deg}
+.nfit .nwhere{grid-area:w}.nfit .slots{grid-area:s}.nfit .rack{grid-area:r}.nfit .what2{grid-area:h}.pg .nfit .info{grid-area:i;min-height:0;align-self:center}.nfit .go{grid-area:g}.nwhere canvas{width:4.6rem;height:4.6rem;margin:-.8rem 0}.pg .nfit .rack .part{width:3.7rem}}
+/* strokes end before the next word */
+:is(.nout,.nfoot) button.txt::before,:is(.nout,.nfoot) button.txt::after{right:-.6em;border-image-width:0 1.9em 0 1.3em}.nroom button.big::after{right:-1.1em}.nfoot.nswap{gap:3.5em}

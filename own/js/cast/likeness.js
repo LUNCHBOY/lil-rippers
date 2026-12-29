@@ -1,0 +1,739 @@
+// From a photo to somebody in our style, the way the cast was made: measure what makes this face theirs, and say it with the pieces we have.
+// Plain numbers in, plain numbers out: no page, no three.js, so node can try it. The looking itself is js/rip/maker/see.js.
+//
+//   measure(seen)      seen: { w, h, px (RGBA or RGB bytes), n (bytes per pixel), mask, lm, bs, pose }     -> what is there, in shares of a face
+//   likeness(seen)     -> { recipe, sure }     a recipe for cast/made.js. sure: 0..1 for the parts that are a guess
+//
+// The rules are those the cast was drawn by (docs of Risky Business: CHARACTERS, eyes): flattering, never a caricature. Four points say what
+// an eye is like, the brow is the other half, hair is one big shape and two tones. Skin is drawn lighter and warmer than a photo in bad light
+// has it, never darker. Nothing here guesses whether somebody is a man or a woman, or how old they are: hair is hair and a beard is a beard.
+import { EYES } from '../body/face.js';
+import { CLOTH as CLOTHES } from './mine.js';
+import { FIELDS, OPEN, clean, NONE } from './made.js';
+import { judge, ours } from './garments.js';
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
+  mix = (a, b, k) => a + (b - a) * k,
+  ramp = (a, b, v) => clamp((v - a) / (b - a)),
+  hyp = Math.hypot,
+  hex = (a) => '#' + a.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''), // prettier-ignore
+  num = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+  lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
+  mid = (l, k = 0.5) => (l.length ? [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * k))] : 0);
+const EYE_RING = [
+    [33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7],
+    [263, 466, 388, 387, 386, 385, 384, 398, 362, 382, 381, 380, 374, 373, 390, 249],
+  ],
+  MOUTH_RING = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
+export const HAIR = 1,
+  BODY = 2,
+  FACE = 3,
+  CLOTH = 4,
+  OTHER = 5;
+/** hue 0..1, saturation, lightness: people talk about colours like this */
+export function hsl([r, g, b]) {
+  (r /= 255), (g /= 255), (b /= 255);
+  const M = Math.max(r, g, b),
+    m = Math.min(r, g, b),
+    l = (M + m) / 2,
+    d = M - m;
+  if (!d) return [0, 0, l];
+  const h = M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, d / (1 - Math.abs(2 * l - 1)), l];
+}
+export function rgbOf([h, s, l]) {
+  const f = (n) => {
+    const k = (n + h * 12) % 12;
+    return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+  };
+  return [f(0), f(8), f(4)];
+}
+/** the big colours in a heap of pixels: [[r, g, b, share]], the largest first. Always the same answer for the same pixels */
+export function colours(list, k = 4) {
+  if (!list.length) return [];
+  const by = [...list].sort((a, b) => lum(a) - lum(b));
+  let c = Array.from({ length: k }, (_, i) => by[Math.floor(((i + 0.5) / k) * by.length)].slice(0, 3));
+  let n = [];
+  for (let t = 0; t < 12; t++) {
+    const s = c.map(() => [0, 0, 0, 0]);
+    for (const p of list) {
+      let b = 0,
+        d = 1e9;
+      c.forEach((q, i) => {
+        const e = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+        if (e < d) (d = e), (b = i);
+      });
+      for (let i = 0; i < 3; i++) s[b][i] += p[i];
+      s[b][3]++;
+    }
+    n = s.map((q) => q[3]);
+    c = s.map((q, i) => (q[3] ? q.slice(0, 3).map((v) => v / q[3]) : c[i]));
+  }
+  // two that nobody could tell apart are one
+  const out = [];
+  for (const [i, q] of [...c.entries()].sort((a, b) => n[b[0]] - n[a[0]])) {
+    const near = out.find((o) => hyp(o[0] - q[0], o[1] - q[1], o[2] - q[2]) < 38);
+    if (near) near[3] += n[i] / list.length;
+    else if (n[i]) out.push([...q, n[i] / list.length]);
+  }
+  return out.sort((a, b) => b[3] - a[3]);
+}
+
+export function measure(seen) {
+  const { w, h, px, mask, lm } = seen,
+    n = seen.n || 4,
+    P = lm.map(([x, y, z]) => [x * w, y * h, z * w]);
+  // ---- the face's own directions, so that a turned or tilted head measures like a straight one
+  const sub = (a, b) => a.map((v, i) => v - b[i]),
+    dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0),
+    unit = (a) => {
+      const l = hyp(...a) || 1;
+      return a.map((v) => v / l);
+    },
+    X = unit(sub(P[454], P[234])),
+    down = sub(P[152], P[10]),
+    Y = unit(down.map((v, i) => v - X[i] * dot(down, X))),
+    C = P[168],
+    F = P.map((p) => {
+      const d = sub(p, C);
+      return [dot(d, X), dot(d, Y)];
+    }),
+    W = F[454][0] - F[234][0],
+    H = F[152][1] - F[10][1],
+    gap = (a, b) => hyp(F[a][0] - F[b][0], F[a][1] - F[b][1]) / W,
+    wide = (a, b) => Math.abs(F[a][0] - F[b][0]) / W;
+  // ---- and in the picture: from shares of a face (0,0 between the eyes, y down) to a pixel. Turned heads: the picture has the near half wide
+  const roll = Math.atan2(P[263][1] - P[33][1], P[263][0] - P[33][0]),
+    cs = Math.cos(roll),
+    sn = Math.sin(roll),
+    flat = hyp(P[454][0] - P[234][0], P[454][1] - P[234][1]),
+    S = Math.max(W, flat),
+    turned = clamp((P[1][0] - P[168][0]) * cs + (P[1][1] - P[168][1]) * sn, -S, S) / S,
+    // the middle of the head, not of the face: a head that looks aside has its face at one edge
+    M = [(P[234][0] + P[454][0]) / 2, (P[234][1] + P[454][1]) / 2],
+    at = (x, y) => [M[0] + (x * cs - y * sn) * S, M[1] + (x * sn + y * cs) * S],
+    pix = (x, y) => {
+      const i = Math.round(x),
+        j = Math.round(y);
+      if (i < 0 || j < 0 || i >= w || j >= h) return -1;
+      return j * w + i;
+    },
+    col = (i) => [px[i * n], px[i * n + 1], px[i * n + 2]],
+    // everything above, beside and below, once, on a grid of 1/60 of a face
+    G = [],
+    A = 60,
+    Y0 = -1.5,
+    Y1 = 3.6;
+  for (let y = Y0; y < Y1; y += 1 / A) {
+    const row = [];
+    for (let x = -1.8; x <= 1.8; x += 1 / A) {
+      const i = pix(...at(x, y));
+      row.push(i < 0 ? -1 : mask[i]);
+    }
+    G.push(row);
+  }
+  const rowAt = (y) => G[clamp(Math.round((y - Y0) * A), 0, G.length - 1)],
+    cell = (x, y) => rowAt(y)[clamp(Math.round((x + 1.8) * A), 0, 216)],
+    share = (x0, x1, y0, y1, k) => {
+      let a = 0,
+        t = 0;
+      for (let y = y0; y <= y1; y += 1 / A)
+        for (let x = x0; x <= x1; x += 1 / A) {
+          const v = cell(x, y);
+          if (v < 0) continue;
+          t++;
+          if (v === k) a++;
+        }
+      return t ? a / t : 0;
+    },
+    inFrame = (x0, x1, y) => {
+      let a = 0,
+        t = 0;
+      for (let x = x0; x <= x1; x += 1 / A, t++) if (cell(x, y) >= 0) a++;
+      return a / t;
+    };
+  // where things are on that grid
+  const own = (k) => {
+      const d = [P[k][0] - M[0], P[k][1] - M[1]];
+      return [(d[0] * cs + d[1] * sn) / S, (-d[0] * sn + d[1] * cs) / S];
+    },
+    chin = own(152)[1],
+    top = own(10)[1],
+    brow = (own(105)[1] + own(334)[1]) / 2,
+    eye = (own(159)[1] + own(386)[1]) / 2,
+    nose = own(2),
+    lip = own(0);
+  // ---- skin: the lit half of cheeks, forehead and nose. A photo has shadows, a drawing has its own
+  const skinAt = [];
+  for (const k of [50, 280, 205, 425, 151, 9, 5, 117, 346, 101, 330, 108, 337])
+    for (let a = -3; a <= 3; a++)
+      for (let b = -3; b <= 3; b++) {
+        const i = pix(P[k][0] + (a * S) / 110, P[k][1] + (b * S) / 110);
+        if (i >= 0 && mask[i] === FACE) skinAt.push(col(i));
+      }
+  skinAt.sort((a, b) => lum(a) - lum(b));
+  const lit = skinAt.slice(Math.floor(skinAt.length * 0.5), Math.floor(skinAt.length * 0.9)),
+    skin = [0, 1, 2].map((i) => mid(lit.map((c) => c[i]))),
+    all = [0, 1, 2].map((i) => mid(skinAt.map((c) => c[i])));
+  // ---- how bright is white in this light: teeth in a smile, or else the whites of the eyes and the brightest of the picture
+  const inside = (ring) => {
+      const p = ring.map((k) => P[k]),
+        l = [],
+        ys = p.map((q) => q[1]),
+        xs = p.map((q) => q[0]);
+      for (let y = Math.ceil(Math.min(...ys)); y < Math.max(...ys); y++)
+        for (let x = Math.ceil(Math.min(...xs)); x < Math.max(...xs); x++) {
+          let c = false;
+          for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+            if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+          const i = c ? pix(x, y) : -1;
+          if (i >= 0) l.push(col(i));
+        }
+      return l.sort((a, b) => lum(a) - lum(b));
+    },
+    mean = (l, a, b) => {
+      const q = l.slice(Math.floor(l.length * a), Math.max(Math.floor(l.length * b), Math.floor(l.length * a) + 1));
+      return [0, 1, 2].map((i) => q.reduce((t, c) => t + c[i], 0) / (q.length || 1));
+    },
+    whites = mean(EYE_RING.flatMap(inside).sort((a, b) => lum(a) - lum(b)), 0.8, 0.95),
+    teeth = mean(inside(MOUTH_RING), 0.7, 0.92),
+    any = [];
+  for (let i = 0; i < w * h; i += 7) any.push(col(i));
+  any.sort((a, b) => lum(a) - lum(b));
+  const scene = mean(any, 0.97, 0.995),
+    // the coloured ring of the eye: neither the dark middle nor the glint
+    irisPx = lm.length > 477 ? [[468, 469, 471], [473, 474, 476]].flatMap(([c, a, b]) => {
+      const r = hyp(P[a][0] - P[b][0], P[a][1] - P[b][1]) / 2,
+        l = [];
+      for (let y = -r * 0.2; y <= r * 0.8; y++) for (let x = -r; x <= r; x++) {
+        const d = hyp(x, y) / r,
+          i = d > 0.5 && d < 0.85 ? pix(P[c][0] + x, P[c][1] + y) : -1;
+        if (i >= 0) l.push(col(i));
+      }
+      return l;
+    }) : [];
+  irisPx.sort((a, b) => lum(a) - lum(b));
+  // ---- hair
+  const hairPx = { top: [], low: [], all: [] };
+  let low = -9,
+    rows = 0;
+  for (let y = Y0; y < Y1; y += 1 / A) {
+    let c = 0;
+    for (let x = -1.05; x <= 1.05; x += 1 / A)
+      if (cell(x, y) === HAIR) {
+        c++;
+        const i = pix(...at(x, y));
+        if (i >= 0) {
+          const q = col(i);
+          hairPx.all.push(q);
+          if (y < brow) hairPx.top.push(q);
+          else if (y > chin - 0.1) hairPx.low.push(q);
+        }
+      }
+    // a few loose strands are not the length of a haircut
+    if (c > A * 0.12) (low = y), rows++;
+  }
+  let crown = brow;
+  for (let y = brow; y > Y0; y -= 1 / A) {
+    let c = 0;
+    for (let x = -0.35; x <= 0.35; x += 1 / A) if (cell(x, y) === HAIR) c++;
+    if (c > A * 0.12) crown = y;
+  }
+  const cut = low > Y0 && inFrame(-0.8, 0.8, low + 0.08) < 0.6, // it goes on where the picture ends
+    side = (y) => {
+      const l = rowAt(y);
+      let a = 0,
+        b = 0;
+      for (let x = 0; x <= 216; x++) {
+        const q = x / A - 1.8;
+        if (l[x] === HAIR) q < 0 ? (a = Math.max(a, -q)) : (b = Math.max(b, q));
+      }
+      return [a, b];
+    },
+    ear = eye + 0.16,
+    hairEar = [share(-0.75, -0.42, ear - 0.04, ear + 0.16, HAIR), share(0.42, 0.75, ear - 0.04, ear + 0.16, HAIR)],
+    hat = share(-0.32, 0.32, top - 0.3, top - 0.04, OTHER) + share(-0.32, 0.32, top - 0.3, top - 0.04, CLOTH);
+
+  const hatPx = [];
+  if (hat > 0.5)
+    for (let y = top - 0.28; y < top; y += 1 / 40)
+      for (let x = -0.4; x < 0.4; x += 1 / 40) {
+        const i = pix(...at(x, y));
+        if (i >= 0 && (mask[i] === OTHER || mask[i] === CLOTH)) hatPx.push(col(i));
+      }
+  // waves: how often the direction of the strands changes. Straight hair is all one way
+  let coh = 0,
+    cn = 0;
+  const g = (i, o) => (i < o || i + o >= w * h ? 0 : lum(col(i + o)) - lum(col(i - o))),
+    step = Math.max(1, Math.round(S / 90));
+  for (let y = Y0; y < Math.min(Y1, chin + 1); y += 0.12)
+    for (let x = -0.95; x <= 0.95; x += 0.12) {
+      let xx = 0,
+        yy = 0,
+        xy = 0,
+        c = 0;
+      for (let a = -4; a <= 4; a++)
+        for (let b = -4; b <= 4; b++) {
+          const i = pix(...at(x + a * 0.013, y + b * 0.013));
+          if (i < 0 || mask[i] !== HAIR) continue;
+          const gx = g(i, step),
+            gy = g(i, step * w);
+          xx += gx * gx;
+          yy += gy * gy;
+          xy += gx * gy;
+          c++;
+        }
+      if (c < 60 || xx + yy < c * 18) continue;
+      coh += Math.sqrt((xx - yy) ** 2 + 4 * xy * xy) / (xx + yy);
+      cn++;
+    }
+  // ---- glasses: skin round the eyes is smooth, a frame is a hard line under both of them and one across the nose
+  const line = (x, y0, y1) => {
+      // the hardest step from light to dark on the way down
+      let m = 0;
+      const v = [];
+      for (let y = y0; y <= y1; y += 1 / 160) {
+        const i = pix(...at(x, y));
+        v.push(i < 0 ? 0 : lum(col(i)));
+      }
+      const k = 3;
+      for (let i = k; i + k < v.length; i++) m = Math.max(m, Math.min(v[i - k], v[i + k]) - v[i], (Math.max(v[i - k], v[i + k]) - v[i]) * 0.55);
+      return m;
+    },
+    under = [145, 374].map((k) => {
+      const [x, y] = own(k),
+        e = 0.03;
+      return mid([-2, -1, 0, 1, 2].map((q) => line(x + q * e, y + 0.045, y + 0.2)), 0.6);
+    }),
+    bridge = [-0.02, 0, 0.02].map((q) => line(own(168)[0] + q, own(168)[1] - 0.05, own(168)[1] + 0.12)),
+    calm = [205, 425].map((k) => line(own(k)[0], own(k)[1] - 0.05, own(k)[1] + 0.06));
+  // ---- beard: how much darker (or how much less like skin) lip, chin and jaw are than the cheeks beside them
+  const patch = (k, r, dx = 0, dy = 0) => {
+      const l = [],
+        [x, y] = own(k);
+      for (let a = -r; a <= r; a += 0.01)
+        for (let b = -r; b <= r; b += 0.01) {
+          const i = pix(...at(x + dx + a, y + dy + b));
+          if (i >= 0 && (mask[i] === FACE || mask[i] === HAIR)) l.push(col(i));
+        }
+      return l.length > 6 ? [0, 1, 2].map((i) => mid(l.map((c) => c[i]))) : null;
+    },
+    cheek = [patch(50, 0.04), patch(280, 0.04)],
+    // each side against its own cheek, so that a shadow on one side is no beard
+    diff = (p, side) => {
+      const c = side < 0 ? cheek[0] : side > 0 ? cheek[1] : cheek[0] && cheek[1] && cheek[0].map((v, i) => (v + cheek[1][i]) / 2);
+      if (!p || !c) return 0;
+      const s = (q) => (Math.max(...q) - Math.min(...q)) / (Math.max(...q) + 1);
+      return { dark: (lum(c) - lum(p)) / (lum(c) + 1), grey: s(c) - s(p), col: p };
+    },
+    beard = {
+      lip: diff(patch(164, 0.022), 0),
+      chin: diff(patch(199, 0.035), 0),
+      jawL: diff(patch(214, 0.035), -1),
+      jawR: diff(patch(434, 0.035), 1),
+    },
+    hairOnJaw = share(-0.24, 0.24, lip[1] + 0.12, chin - 0.02, HAIR);
+  // ---- brows: a landmark knows where they are, only the picture knows how heavy
+  const heavy = [
+      [70, 63, 105, 66, 107],
+      [300, 293, 334, 296, 336],
+    ].map((l) =>
+      mid(
+        l.slice(1, 4).map((k) => {
+          const [x, y] = own(k);
+          let a = 0;
+          const base = lum(all);
+          for (let q = -0.05; q <= 0.075; q += 0.005) {
+            const i = pix(...at(x, y + q));
+            if (i >= 0 && mask[i] !== HAIR) a += clamp((base * 0.86 - lum(col(i))) / (base * 0.45)) * 0.005;
+          }
+          return a;
+        }),
+      ),
+    ),
+    browPx = [];
+  for (const k of [105, 66, 334, 296, 52, 282]) {
+    const i = pix(...P[k]);
+    if (i >= 0) browPx.push(col(i));
+  }
+  browPx.sort((a, b) => lum(a) - lum(b));
+  // ---- the eye by its four points: corners, the highest of the upper lid, the lowest of the lower. In its own direction, the outer corner on the right
+  const lids = [
+      { out: 33, inn: 133, up: [246, 161, 160, 159, 158, 157, 173], lo: [7, 163, 144, 145, 153, 154, 155], s: -1 },
+      { out: 263, inn: 362, up: [466, 388, 387, 386, 385, 384, 398], lo: [249, 390, 373, 374, 380, 381, 382], s: 1 },
+    ].map((e) => {
+      const o = F[e.out],
+        i = F[e.inn],
+        len = hyp(o[0] - i[0], o[1] - i[1]),
+        turn = Math.atan2(i[1] - o[1], Math.abs(o[0] - i[0])),
+        off = (k) => {
+          const d = [(F[k][0] - i[0]) * e.s, F[k][1] - i[1]],
+            u = [(o[0] - i[0]) * e.s, o[1] - i[1]];
+          return [(d[0] * u[0] + d[1] * u[1]) / len / len, (-d[1] * u[0] + d[0] * u[1]) / len / len];
+        },
+        up = e.up.map(off),
+        lo = e.lo.map(off),
+        hi = up.reduce((a, b) => (b[1] > a[1] ? b : a));
+      return { len: len / W, turn, open: hi[1] - Math.min(...lo.map((q) => q[1])), peak: hi[0] * 2 - 1 };
+    }),
+    both = (k) => (lids[0][k] + lids[1][k]) / 2,
+    brows = [
+      { l: [55, 65, 52, 53, 46], s: -1, eye: 159 },
+      { l: [285, 295, 282, 283, 276], s: 1, eye: 386 },
+    ].map(({ l, s, eye }) => {
+      const p = l.map((k) => F[k]),
+        a = p[0],
+        b = p[4],
+        len = hyp(a[0] - b[0], a[1] - b[1]),
+        bow = p.map((q) => {
+          const t = (q[0] - a[0]) / (b[0] - a[0]);
+          return [t, (a[1] + (b[1] - a[1]) * t - q[1]) / len];
+        }),
+        hi = bow.reduce((m, q) => (q[1] > m[1] ? q : m));
+      return { len: len / W, tilt: Math.atan2(a[1] - b[1], (b[0] - a[0]) * s), bend: hi[1], peak: hi[0] * 2 - 1, up: (F[eye][1] - (p[1][1] + p[2][1] + p[3][1]) / 3) / W };
+    }),
+    pair = (k) => (brows[0][k] + brows[1][k]) / 2;
+  // ---- clothes: only what is under this face, not the neighbour's shirt
+  const cloth = { mid: [], side: [], edge: [], leg: [] };
+  for (let y = chin + 0.15; y < Math.min(Y1, chin + 1.9); y += 1 / 30)
+    for (let x = -1.15; x <= 1.15; x += 1 / 30)
+      if (cell(x, y) === CLOTH) {
+        const i = pix(...at(x, y));
+        if (i >= 0 && Math.abs(x) > 0.75) cloth.edge.push(col(i));
+        if (i >= 0) (Math.abs(x) < 0.2 ? cloth.mid : Math.abs(x) > 0.42 ? cloth.side : []).push(col(i));
+      }
+  // a pattern: neighbours that differ again and again
+  let busy = 0,
+    bn = 0;
+  const part = { mid: [0, 0], side: [0, 0], edge: [0, 0] };
+  /** how often the brightness turns, per face width: along x or along y */
+  const turns = (dx, dy, x0 = -0.75, x1 = 0.75) => {
+    let n = 0,
+      len = 0;
+    for (let a = 0; a < 40; a++) {
+      let last = null,
+        dir = 0;
+      for (let b = 0; b < 60; b++) {
+        const x = dx ? x0 + ((x1 - x0) * b) / 60 : x0 + ((x1 - x0) * a) / 40,
+          y = dy ? chin + 0.3 + b / 40 : chin + 0.3 + a / 28,
+          i = y < Y1 ? pix(...at(x, y)) : -1;
+        if (i < 0 || mask[i] !== CLOTH) {
+          last = null;
+          continue;
+        }
+        const v = lum(col(i));
+        if (last === null) (last = v), (dir = 0);
+        else if (Math.abs(v - last) > 22) {
+          const d = Math.sign(v - last);
+          if (d !== dir) n++, (dir = d);
+          last = v;
+        } else if (Math.sign(v - last) === dir) last = v;
+        len += dx ? (x1 - x0) / 60 : 1 / 40;
+      }
+    }
+    return len > 4 ? n / len : 0;
+  };
+  for (let y = chin + 0.35; y < chin + 1.6; y += 1 / 40) {
+    let was = null;
+    for (let x = -1.1; x <= 1.1; x += 1 / 40) {
+      const i = pix(...at(x, y)),
+        v = i >= 0 && mask[i] === CLOTH ? lum(col(i)) : null;
+      if (v !== null && was !== null) {
+        const d = Math.abs(v - was) > 26 ? 1 : 0,
+          q = Math.abs(x) < 0.2 ? part.mid : Math.abs(x) > 0.75 ? part.edge : Math.abs(x) > 0.42 ? part.side : [];
+        if (Math.abs(x) < 0.8) bn++, (busy += d);
+        q[0]++, (q[1] += d);
+      }
+      was = v;
+    }
+  }
+  const po = seen.pose,
+    /** how much of an arm is bare, between two joints. -1: not in the picture */
+    bare = (l) => {
+      let skin = 0,
+        all = 0;
+      for (const [a, b] of l)
+        if (po?.[a]?.[2] > 0.6 && po[b]?.[2] > 0.6)
+          for (let k = 0.25; k < 0.9; k += 0.03) {
+            const i = pix(mix(po[a][0], po[b][0], k) * w, mix(po[a][1], po[b][1], k) * h);
+            if (i >= 0 && (mask[i] === CLOTH || mask[i] === BODY)) all++, mask[i] === BODY && skin++;
+          }
+      return all > 7 ? skin / all : -1;
+    };
+  // legs and shoes, when the picture goes that far. They may be in a wider picture than the face
+  const L = seen.low || seen,
+    lp = L.pose,
+    there = (...l) => l.every((k) => lp?.[k]?.[2] > 0.6 && lp[k][1] < 0.985),
+    spot = (x, y) => {
+      const i = Math.round(y) * L.w + Math.round(x);
+      return x >= 0 && y >= 0 && x < L.w && y < L.h ? i : -1;
+    },
+    paint = (i) => [L.px[L.n * i], L.px[L.n * i + 1], L.px[L.n * i + 2]],
+    wide1 = there(23, 24) ? Math.max(6, hyp((lp[23][0] - lp[24][0]) * L.w, (lp[23][1] - lp[24][1]) * L.h)) : S * 0.8,
+    leg = { thigh: [0, 0], shin: [0, 0] };
+  cloth.shoe = [];
+  if (there(23, 25) || there(24, 26))
+    for (const [a, b, q] of [[23, 25, 'thigh'], [24, 26, 'thigh'], [25, 27, 'shin'], [26, 28, 'shin']]) // prettier-ignore
+      if (there(a, b))
+        for (let k = q === 'thigh' ? 0.3 : 0.15; k < 0.9; k += 0.04)
+          for (let d = -2; d <= 2; d++) {
+            const i = spot(mix(lp[a][0], lp[b][0], k) * L.w + d * wide1 * 0.05, mix(lp[a][1], lp[b][1], k) * L.h);
+            if (i < 0) continue;
+            if (L.mask[i] === CLOTH) leg[q][1]++, cloth.leg.push(paint(i));
+            else if (L.mask[i] === BODY) leg[q][0]++;
+          }
+  for (const [a, b] of [[29, 31], [30, 32]]) // prettier-ignore
+    if (there(a, b, a - 2))
+      for (let k = 0.1; k <= 1; k += 0.06)
+        for (let d = -3; d <= 1; d++) {
+          const i = spot(mix(lp[a][0], lp[b][0], k) * L.w, mix(lp[a][1], lp[b][1], k) * L.h + d * wide1 * 0.05);
+          if (i >= 0 && (L.mask[i] === CLOTH || L.mask[i] === OTHER)) cloth.shoe.push(paint(i));
+        }
+  const skinny = ([s, c]) => (s + c > 12 ? s / (s + c) : -1);
+  const [sideL, sideR] = side(ear);
+  return {
+    size: S,
+    turned,
+    face: {
+      long: H / W,
+      jaw: wide(172, 397),
+      chin: wide(149, 378),
+      low: wide(132, 361),
+      fore: wide(54, 284),
+    },
+    eyes: { len: both('len'), turn: both('turn'), open: both('open'), peak: both('peak'), gap: wide(133, 362) },
+    brows: { len: pair('len'), tilt: pair('tilt'), bend: pair('bend'), peak: pair('peak'), up: pair('up'), heavy: (heavy[0] + heavy[1]) / 2, col: browPx[1] || [60, 40, 35] },
+    nose: { wide: wide(129, 358), long: (F[2][1] - F[168][1]) / W },
+    mouth: { wide: wide(61, 291), up: gap(0, 13), low: gap(14, 17), open: gap(13, 14) },
+    smile: ((seen.bs?.mouthSmileLeft || 0) + (seen.bs?.mouthSmileRight || 0)) / 2,
+    skin,
+    white: { teeth, whites, scene, skin: mean(skinAt, 0.5, 0.9) },
+    iris: mean(irisPx, 0.3, 0.75),
+    // where the eyes sit between hairline and chin, and how wide the shoulders are in faces: both say how grown up somebody is
+    low: (eye - top) / (chin - top),
+    broad: po?.[11]?.[2] > 0.7 && po[12]?.[2] > 0.7 ? hyp((po[11][0] - po[12][0]) * w, (po[11][1] - po[12][1]) * h) / S : 0,
+    hair: {
+      n: hairPx.all.length / A / A,
+      low: low - chin, // 0: ends at the chin
+      cut,
+      high: top - crown, // over the forehead
+      side: (sideL + sideR) / 2,
+      ear: hairEar,
+      over: share(-0.3, 0.3, brow - 0.13, brow - 0.03, HAIR), // over the forehead, down to the brows
+      fore: share(-0.3, 0.3, top, brow - 0.03, HAIR),
+      back: share(-1, 1, chin + 0.05, chin + 0.5, HAIR),
+      straight: cn ? coh / cn : 0.6,
+      top: hairPx.top,
+      lower: hairPx.low,
+      all: hairPx.all,
+    },
+    hat,
+    hatPx,
+    glasses: { under, bridge: mid(bridge), calm: mid(calm) },
+    beard: { ...beard, hair: hairOnJaw },
+    cloth: { ...cloth, busy: bn ? busy / bn : 0, busyMid: part.mid[1] / (part.mid[0] || 1), busySide: part.side[1] / (part.side[0] || 1), busyEdge: part.edge[0] > 60 ? part.edge[1] / part.edge[0] : -1, across: turns(1, 0), down: turns(0, 1), upper: bare([[11, 13], [12, 14]]), fore: bare([[13, 15], [14, 16]]), thigh: skinny(leg.thigh), shin: skinny(leg.shin) },
+    at: { chin, top, brow, eye, nose, lip },
+  };
+}
+
+// ---------- and in our words ----------
+const lin = (pairs, v) => {
+    // between the two nearest of a list [[value, thing]], the values going down
+    if (v >= pairs[0][0]) return pairs[0][1];
+    for (let i = 1; i < pairs.length; i++)
+      if (v >= pairs[i][0]) {
+        const k = (v - pairs[i][0]) / (pairs[i - 1][0] - pairs[i][0]);
+        return hex(num(pairs[i][1]).map((c, j) => mix(c, num(pairs[i - 1][1])[j], k)));
+      }
+    return pairs[pairs.length - 1][1];
+  },
+  far = (a, b) => hyp(...num(a).map((v, i) => v - num(b)[i])),
+  blend = (a, b, k) => hex(num(a).map((v, i) => mix(v, num(b)[i], k)));
+/** skin by how bright it is beside something white in the same light. The two ends are the lightest and the deepest we have */
+const TONES = [[1.12, '#fbceb2'], [0.96, '#f9c6a6'], [0.92, '#f3bb96'], [0.88, '#d3a37f'], [0.79, '#bd8a66'], [0.67, '#98664a'], [0.54, '#74472f'], [0.42, '#553024']]; // prettier-ignore
+export function likeness(seen) {
+  const m = measure(seen),
+    o = {},
+    sure = {};
+  // ---- colours, in ordinary daylight
+  const W = m.white,
+    sk = lum(W.skin),
+    smiled = m.smile > 0.3 && m.mouth.open > 0.05 && lum(W.teeth) > sk * 0.7 && W.teeth[2] / W.teeth[0] > (W.skin[2] / W.skin[0]) * 0.98,
+    bright = smiled ? sk / lum(W.teeth) : Math.max((sk / lum(W.scene)) * 1.3, (sk / lum(W.whites)) * 0.65);
+  o.skin = lin(TONES, bright);
+  sure.skin = smiled ? 0.9 : 0.6;
+  sure.bright = bright;
+  const to = num(o.skin),
+    gain = m.skin.map((v, i) => clamp(to[i] / Math.max(20, v), 0.8, 2)),
+    day = (c, k = 0.6, sat = 1.2) => {
+      const lit = c.slice(0, 3).map((v, i) => v * gain[i] ** k),
+        over = Math.max(1, Math.max(...lit) / 252), // brighter than white is still the same colour
+        q = hsl(lit.map((v) => clamp(v / over, 0, 255)));
+      return hex(rgbOf([q[0], clamp(q[1] * (q[1] > 0.1 ? sat : 0.8), 0, 0.85), q[2]]));
+    };
+  // ---- hair: neither its shine nor its shadows
+  const H = m.hair,
+    by = [...H.all].sort((a, b) => lum(a) - lum(b)),
+    part = by.slice(Math.floor(by.length * 0.3), Math.floor(by.length * 0.78)),
+    raw = part.length ? [0, 1, 2].map((i) => part.reduce((s, c) => s + c[i], 0) / part.length) : [74, 48, 40];
+  let hair = day(raw, 0.55, 1.25);
+  const q = hsl(num(hair)),
+    dyed = q[1] > 0.38 && (q[0] > 0.88 || (q[0] > 0.2 && q[0] < 0.88) || (q[0] < 0.02 && q[1] > 0.5));
+  // lamplight turns pink into red
+  if (dyed) hair = hex(rgbOf([q[0] > 0.93 || q[0] < 0.02 ? (q[0] + 0.952) % 1 : q[0], Math.max(0.68, q[1]), clamp(q[2] + 0.08, 0.38, 0.62)]));
+  else if (q[2] < 0.24 && q[1] < 0.22) hair = blend(hair, '#2a1e27', 0.8);
+  else if (q[2] < 0.5 && q[1] < 0.24) hair = blend(hair, '#74492f', 0.6);
+  else if (q[2] < 0.13) hair = blend(hair, '#2c2026', 0.75);
+  // paint is a little deeper than a photo in the sun
+  if (!dyed && q[2] > 0.24 && q[2] < 0.6) hair = blend(hair, '#2a1512', 0.14);
+  if (H.side < 0.12 && lum(num(hair)) > 140) hair = blend(hair, '#e2dbd0', 0.65); // thin and light is white
+  o.hairCol = hair;
+  o.browCol = dyed ? '#4f2c33' : lum(num(hair)) > 115 ? blend(hair, '#5a3c22', 0.5) : blend(hair, '#3a2620', 0.25);
+  const ear = Math.max(...H.ear),
+    fringe = H.over > 0.45,
+    kid = grown(m);
+  o.hat = m.hat > 0.5 ? 'cap' : 'none';
+  o.hair =
+    m.hat > 0.5 && H.back < 0.12 ? 'mop'
+    : H.n < 0.03 ? 'none'
+    : H.n < 0.2 ? 'fuzz'
+    : H.back > 0.26 ? (fringe || H.over > 0.38 ? 'curtain' : H.straight > 0.745 && H.over < 0.1 ? 'sleek' : H.straight < 0.45 ? 'drape' : H.straight > 0.7 && H.over < 0.1 ? 'flow' : 'loose')
+    : H.back > 0.1 ? 'lob'
+    : ear > 0.35 ? (kid < 0.5 ? 'tot' : fringe ? 'shag' : H.straight < 0.5 ? 'waves' : 'bob')
+    : H.side < 0.12 && H.n < 0.9 ? 'ebb'
+    : fringe ? 'mop'
+    : H.straight > 0.62 ? 'comb'
+    : H.high > 0.4 ? 'gust' : 'chop'; // prettier-ignore
+  sure.hair = 0.7;
+  // ---- the shape of the face, with small steps to either side of it
+  const { long: L, jaw, chin } = m.face,
+    strong = chin > 0.466;
+  o.shape = kid < 0.5 ? 'round' : strong ? (L > 1.2 ? 'long' : 'square') : L < 1.13 ? 'round' : L < 1.2 ? (jaw < 0.77 ? 'heart' : 'soft') : 'oval'; // prettier-ignore
+  o.long = clamp((L - 1.2) * 0.35, -0.05, 0.06);
+  o.wide = clamp((1.2 - L) * 0.12, -0.02, 0.02);
+  o.jaw = clamp((jaw - 0.8) * 9, -0.45, 0.45);
+  o.chin = clamp((chin - 0.45) * 7, -0.4, 0.4);
+  o.cheeks = clamp((1.22 - L) * 1.4 + (0.45 - chin) * 5, -0.4, 0.5);
+  // ---- eyes: which of ours has its four points nearest to these. A smile closes them, and that is not their shape
+  const e = m.eyes,
+    turn = clamp((e.turn - 0.03) * 1.2, -0.16, 0.17),
+    peak = clamp(e.peak * 0.9, -0.35, 0.35),
+    open = clamp(0.62 + (e.open * (1 + 0.45 * m.smile) - 0.24) * 1.35, 0.62, 1);
+  let best = 1e9;
+  for (const id of FIELDS.eyes.list) {
+    const y = EYES[id],
+      d = ((y.turn ?? (y.slant || 0) * 0.6) - turn) ** 2 / 0.0036 + ((y.peak ?? 0) - peak) ** 2 / 0.05 + (y.h / y.w - open) ** 2 / 0.012 + (y.hood ? 1.5 : 0) + (y.bow ? 0 : 1); // prettier-ignore
+    if (d < best) (best = d), (o.eyes = id);
+  }
+  o.eyeSize = clamp(1 + (e.len - 0.195) * 3 + (1 - kid) * 0.06, 0.88, 1.12);
+  o.gap = clamp(1.02 + (e.gap - 0.265) * 2.2, 0.95, 1.1);
+  const ir = m.iris.map((v, i) => v * gain[i] ** 0.5);
+  o.eyeCol = ir[2] > ir[0] * 1.02 ? '#1f3a54' : ir[1] > ir[0] * 0.98 ? '#2c4636' : lum(ir) > 95 ? '#4a2c1a' : '#2a1912';
+  o.lash = 0.35;
+  // ---- brows
+  const b = m.brows;
+  o.brows = b.bend > 0.176 ? (b.heavy < 0.034 ? 'thin' : 'arch') : b.bend < 0.146 ? (b.heavy > 0.058 ? 'thick' : 'straight') : b.heavy > 0.058 ? 'thick' : 'soft'; // prettier-ignore
+  o.browSize = clamp(0.78 + b.heavy * 6, 0.78, 1.25);
+  o.browY = clamp((b.up - 0.113) * 24, -1.1, 0.3);
+  // ---- nose and mouth
+  const N = m.nose;
+  o.nose = kid < 0.5 ? 'child' : N.wide > 0.341 ? (N.long > 0.37 && N.wide < 0.359 ? 'long' : 'broad') : N.long > 0.36 ? 'straight' : N.long > 0.33 && strong ? 'long' : 'soft'; // prettier-ignore
+  o.noseSize = clamp((N.wide - 0.27) * 6 + (N.long - 0.34) * 3, 0.1, 0.9);
+  const Mw = m.mouth.wide / (1 + 0.25 * m.smile),
+    fat = m.mouth.up + m.mouth.low;
+  o.mouth = Mw < 0.35 && m.smile < 0.5 ? 'small' : Mw < 0.385 && m.smile < 0.5 ? 'plain' : 'wide';
+  o.mouthW = clamp(1.02 + (Mw - 0.385) * 1.6, 0.9, 1.12);
+  o.lips = clamp(0.4 + (fat - 0.09) * 10, 0.3, 1.2);
+  o.rest = m.smile > 0.8 && m.mouth.open > 0.07 ? 'grin' : m.smile > 0.45 ? 'smile' : m.smile > 0.15 ? 'warm' : 'easy';
+  o.blush = lum(num(o.skin)) < 130 ? 0.4 : 0.7;
+  // ---- glasses and beard
+  const g = m.glasses,
+    under = (g.under[0] + g.under[1]) / 2;
+  sure.glasses = clamp((under + g.bridge - 2 * g.calm) / 52);
+  o.glasses = sure.glasses > 0.5 ? 'round' : 'none';
+  o.glassCol = '#3a2a30';
+  const B = m.beard,
+    j = (B.jawL.dark + B.jawR.dark) / 2;
+  o.beard = kid < 0.6 ? 'none' : B.hair > 0.3 ? 'full' : B.hair > 0.14 ? 'short' : B.chin.grey > 0.11 && B.chin.dark > 0.1 ? 'goatee' : B.chin.grey > 0.055 && B.chin.dark > 0.3 && j > 0.25 ? 'stubble' : 'none'; // prettier-ignore
+  o.stache = kid > 0.6 && o.beard === 'none' && B.lip.dark > 0.36 && B.lip.grey > 0.045 ? 'down' : 'none';
+  // a beard has its own colour: grey under brown hair, brown under none
+  const bc = B.chin.col && o.beard === 'goatee' ? day(B.chin.col, 1, 0.8) : null;
+  o.beardCol = bc && hsl(num(bc))[1] < 0.3 ? blend(bc, '#e6dfdb', 0.85) : H.n < 0.03 ? '#5a3b30' : o.browCol;
+  sure.beard = 0.4;
+  // ---- body
+  o.height = kid > 0.6 ? 1.74 : mix(1.0, 1.5, clamp(kid / 0.6));
+  o.shoulders = m.broad ? clamp((m.broad - 2.5) * 0.9, -0.2, 0.9) : 0.2;
+  // ---- what they wear: their colours, on our street
+  // cloth may be any colour, so the light is only partly taken out of it: a yellow shirt is not a white one in warm light
+  const WHITE = 0.35;
+  const all = colours([...m.cloth.side, ...m.cloth.mid], 4).filter((c) => c[3] > 0.08),
+    mids = colours(m.cloth.mid, 3),
+    rich = (c) => Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)),
+    // half of it in the sun: the other half has the colour
+    sun = all[0] && all.find((c) => c[3] > 0.2 && rich(c) > rich(all[0]) + 25 && lum(all[0]) > 150 && lum(all[0]) - lum(c) > 0 && lum(all[0]) - lum(c) < 85),
+    a = all[0] ? day(sun || all[0], WHITE, 1.25) : null,
+    seed = Math.round(num(o.skin)[1] + num(o.hairCol)[0] + (a ? num(a)[2] : 7) + m.face.long * 50),
+    one = (l, k = 0) => l[(seed + k) % l.length];
+  o.topA = a || one(CLOTHES)[1];
+  // a busy shirt in the middle and a calm cloth outside of it: a jacket over it, whatever the colours
+  const calmEdge = m.cloth.busyMid > 0.25 && m.cloth.busyEdge >= 0 && m.cloth.busyEdge < 0.4 * m.cloth.busyMid,
+    jacket = calmEdge || (mids[0] && a && far(day(mids[0], WHITE, 1.25), a) > 110);
+  // the piece itself. Whatever is not in the picture is one of ours, always the same for the same photo
+  const C = Object.assign(m.cloth, { open: !!jacket, calmEdge, kid }),
+    seenAs = judge(seen.worn, C, kid),
+    g2 = ours(seenAs, C, kid);
+  o.top = g2.top || one(['tee', 'hoodie', 'sweat', 'short', 'pullover', 'wind', 'stadium']);
+  (o.cloth = g2.cloth), (o.under = g2.under), (o.print = g2.print);
+  const apart = (from, d) => {
+    const l = CLOTHES.filter(([, c]) => from.every((f) => far(c, f) > d));
+    return one(l.length ? l : CLOTHES, 3)[1];
+  };
+  o.topB = jacket ? day(mids[0], WHITE, 1.25) : all[1] && far(day(all[1], WHITE, 1.25), o.topA) > 90 ? day(all[1], WHITE, 1.25) : apart([o.topA], 170);
+  o.topC = NONE;
+  if (calmEdge && m.cloth.edge.length) o.topA = day(colours(m.cloth.edge, 3)[0], WHITE, 1.25);
+  if (g2.top) {
+    const under = o.under !== 'plain',
+      patterned = under || o.cloth !== 'plain',
+      open = OPEN.includes(o.top) || o.top === 'openknit';
+    // one cloth is one colour, also at its collar and its hem. Under something open there is always another
+    if (!open && !['tee', 'dye'].includes(o.top)) o.topB = o.topA;
+    if (open && !jacket) o.topB = far(o.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38';
+    if (patterned) {
+      // its two colours: the largest, and what is furthest from it
+      const l = (under ? mids : jacket ? colours(m.cloth.side, 4) : all).filter((c) => c[3] > 0.06),
+        [p, q] = l.length > 1 ? [l[0], l.slice(1).reduce((b, c) => (hyp(...[0, 1, 2].map((i) => c[i] - l[0][i])) > hyp(...[0, 1, 2].map((i) => b[i] - l[0][i])) ? c : b))] : [l[0], null], // prettier-ignore
+        kind = under ? o.under : o.cloth;
+      if (p) {
+        let ground = day(p, WHITE, 1.25),
+          ink = q ? day(q, WHITE, 1.35) : NONE;
+        // checks are drawn on the lighter one
+        if (q && (kind === 'check' || kind === 'plaid') && lum(num(ink)) > lum(num(ground))) [ground, ink] = [ink, ground];
+        if (q && far(ground, ink) < 60) ink = NONE;
+        o[under ? 'topB' : 'topA'] = ground;
+        o.topC = ink;
+        if (!under && !open) o.topB = ground;
+        // these have their stripes sewn in
+        if (kind === 'bands' && (o.top === 'jumper' || o.top === 'rugby')) (o.cloth = 'plain'), (o.topB = ink !== NONE ? ink : lum(num(ground)) > 150 ? '#2b2f6b' : '#fff1d6');
+      }
+    }
+  }
+  const legs = colours(m.cloth.leg, 2);
+  o.bottom = g2.bottom || one(['cargo', 'jeans', 'pleated', 'stack', 'taper', 'track', 'barrel'], 2);
+  o.botA = legs[0] ? day(legs[0], WHITE, 1.2) : apart([o.topA], 150);
+  o.botB = apart([o.botA], 120);
+  o.shoes = g2.shoes || one(['fat', 'runner', 'boot', 'moc'], 1);
+  const shoe = colours(m.cloth.shoe, 2)[0];
+  o.shoeA = g2.shoes && shoe ? day(shoe, WHITE, 1.2) : lum(num(o.botA)) > 150 ? '#2f2b38' : '#fff4e4';
+  o.shoeB = apart([o.shoeA, o.botA], 120);
+  if (o.hat !== 'none' && g2.hat) o.hat = g2.hat;
+  if (o.glasses !== 'none' && g2.glasses) o.glasses = g2.glasses;
+  if (o.hat !== 'none') {
+    const c = colours(m.hatPx, 3).sort((x, y) => hsl(y)[1] * y[3] - hsl(x)[1] * x[3])[0];
+    o.hatCol = c ? day(c, 0.5, 1.15) : apart([o.topA, o.hairCol], 120);
+  }
+  o.tipCol = o.lipCol = NONE;
+  return { recipe: clean(o), sure, measured: m };
+}
+/** 0: small child, 1: grown up. By where the eyes sit and how wide the shoulders are; when in doubt grown up */
+function grown(m) {
+  return m.low > 0.315 && m.broad && m.broad < 1.5 ? clamp((m.broad - 1.2) / 0.6) : 1;
+}

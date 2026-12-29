@@ -1,0 +1,301 @@
+// Somebody new: a photo or none, then whatever you like about them, their special and a name. A few pages of the first start (ui/start.js),
+// which lends its room, its camera and its pages.
+//
+//   maker({ app, show, view, glass, stand, tint, lit, back, done, from })
+//     show(name, node, focus, back)     as in start.js
+//     stand(person | null)              puts them on the floor, or changes what they look like. Not at once: whoever is quick skips a few
+//     from                              the id of somebody who was made before and is changed now, or ''
+//     done(id)                          kept already. '' when it was given up is back()
+//   -> { update(dt), leave() }
+import { el, btn } from '../ui/parts.js';
+import { play, save } from '../ui/deps.js';
+import { SHOUTS } from '../ui/logic.js';
+import { SIGS } from '../../cast/index.js';
+import { WARDROBE, find } from '../../body/wardrobe.js';
+import { CLOTHS } from '../../body/cloth.js';
+import { Figure, piece } from '../../ui/figure.js';
+import { bodyReady } from '../../body/body.js';
+import { SKINS, HAIR_COLS, CLOTH, own, second } from '../../cast/mine.js';
+import { BARE, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
+import { friendly } from '../stage/faces.js';
+import { copy } from '../ui/people.js';
+import { capsule } from '../../ui/shapes.js';
+import { from as html } from '../../ui/el.js';
+
+const EYES = [['Dark', '#2a1912'], ['Brown', '#5a3018'], ['Blue', '#1f3a54'], ['Green', '#2c4636'], ['Grey', '#3a4450']], // prettier-ignore
+  BROWS = [['Ink', '#241c26'], ['Dark brown', '#3a2620'], ['Brown', '#6e4630'], ['Light brown', '#a5806c'], ['Red', '#93452a'], ['White', '#d8cfc4']], // prettier-ignore
+  LIPS = [['Their own', NONE], ['Rose', '#e0707c'], ['Red', '#c8323f'], ['Berry', '#9b3a5c'], ['Coral', '#f08068']],
+  TIPS = [['Plain', NONE], ...HAIR_COLS],
+  FRAMES = [['Black', '#1f1a24'], ['Brown', '#5a3626'], ['Clear', '#ead9cc'], ['Gold', '#d8a64a'], ['Red', '#c22a48'], ['Blue', '#2b4fd8']]; // prettier-ignore
+// What is on each page. A list of pictures: ['pegs', field]. ['bar', field, word at the left, word at the right]. ['dots', field, name, colours]
+const PAGES = [
+  ['face', 'Face', [['dots', 'skin', 'Skin', SKINS], ['pegs', 'shape', 'Shape'], ['bar', 'long', 'Short', 'Long'], ['bar', 'jaw', 'Narrow jaw', 'Wide jaw'], ['bar', 'chin', 'Small chin', 'Big chin'], ['bar', 'cheeks', 'Slim cheeks', 'Full cheeks'], ['bar', 'creases', 'Smooth', 'Laugh lines']]],
+  ['eyes', 'Eyes', [['dots', 'eyeCol', 'Colour', EYES], ['pegs', 'eyes', 'Shape'], ['bar', 'eyeSize', 'Small', 'Big'], ['bar', 'gap', 'Close', 'Apart'], ['bar', 'lash', 'Short lashes', 'Long lashes'], ['pegs', 'brows', 'Brows'], ['dots', 'browCol', 'Brow colour', BROWS], ['bar', 'browSize', 'Fine brows', 'Heavy brows'], ['bar', 'browY', 'Low', 'High']]],
+  ['mouth', 'Mouth', [['pegs', 'mouth', 'Mouth'], ['pegs', 'rest', 'Look'], ['bar', 'mouthW', 'Narrow', 'Wide'], ['bar', 'lips', 'Thin lips', 'Full lips'], ['dots', 'lipCol', 'Lip colour', LIPS], ['pegs', 'nose', 'Nose'], ['bar', 'noseSize', 'Small nose', 'Big nose'], ['bar', 'blush', 'Pale', 'Rosy'], ['pegs', 'freckles', 'Freckles']]],
+  ['hair', 'Hair', [['dots', 'hairCol', 'Colour', HAIR_COLS], ['pegs', 'hair', 'Cut'], ['dots', 'tipCol', 'Ends', TIPS], ['pegs', 'beard', 'Beard'], ['pegs', 'stache', 'Moustache'], ['dots', 'beardCol', 'Beard colour', BROWS]]],
+  ['extras', 'Extras', [['pegs', 'glasses', 'Glasses'], ['dots', 'glassCol', 'Frame colour', FRAMES], ['pegs', 'hat', 'Hat'], ['dots', 'hatCol', 'Hat colour', CLOTH], ['pegs', 'extra', 'On top']]],
+  ['body', 'Body', [['bar', 'height', 'Little', 'Tall'], ['bar', 'weight', 'Slim', 'Round'], ['bar', 'shoulders', 'Narrow', 'Broad'], ['words', 'manner', 'Moves', { springy: 'Springy', dancer: 'Like a dancer', calm: 'Calm', showoff: 'Showing off', runner: 'Ready to run', sturdy: 'Sturdy', loose: 'Loose', steady: 'Steady', quiet: 'Quiet', lanky: 'Lanky' }], ['words', 'hand', 'Hand', { right: 'Right hand', left: 'Left hand' }]]],
+  ['top', 'Top', [['dots', 'topA', 'Colour', CLOTH], ['dots', 'topB', 'Second colour', CLOTH], ['pegs', 'top', 'Style'], ['words', 'cloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['words', 'under', 'Pattern underneath', { plain: 'Plain', ...CLOTHS }], ['dots', 'topC', 'Pattern colour', CLOTH], ['words', 'print', 'Picture on it', { 0: 'None', 1: 'Its own', arch: 'Words', sun: 'Sun', crane: 'Rainbow', cat: 'Cat', beast: 'Beast', seer: 'Rock band', truck: 'Truck', bike: 'Mountain' }]]],
+  ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style']]],
+  ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['pegs', 'shoes', 'Style']]],
+]; // prettier-ignore
+const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled' },
+  SLOT = { hat: 'hat', top: 'top', bottom: 'bottom', shoes: 'shoes', glasses: 'glasses', extra: 'extra', hair: 'hair' },
+  called = (k, v) => NAMES[v] || WARDROBE[SLOT[k]]?.find((q) => q.id === v)?.name || String(v)[0].toUpperCase() + String(v).slice(1),
+  BODY = { top: 'top', bottom: 'bottom', shoes: 'shoes', extra: 'top' }, // what a picture shows. Everything else is a head
+  // seen straight from the front and close, or nobody could tell two noses apart
+  CLOSE = ['shape', 'eyes', 'brows', 'mouth', 'rest', 'nose', 'freckles', 'beard', 'stache', 'glasses'],
+  WORDS = {
+    open: 'Opening it…',
+    load: 'Getting ready to look. The first time takes a moment…',
+    look: 'Looking…',
+    file: 'I can’t open that one. A JPG or PNG works best.',
+    face: 'I can’t find a face in it. Try one where they look at the camera.',
+    load_: 'That didn’t load. Check your connection and try again.',
+    odd: 'Something went wrong with that one. Try another photo.',
+  };
+
+export function maker({ app, show, view, glass, stand, tint, back, done, from = '' }) {
+  let me = from ? recipeOf(from) : clean(FIRST),
+    photo = null, // { small, recipe }
+    page = PAGES[0][0],
+    busy = 0, // which photo is being looked at
+    gone = false,
+    ready = false,
+    model = null,
+    todo = [],
+    late = 0;
+  bodyReady.then((ok) => (ready = ok));
+  const change = (v, quiet) => {
+    me = clean({ ...me, ...v });
+    if (!quiet) play('tick');
+    late = 0.35;
+    const p = preview(me);
+    tint(p.colour);
+    stand(p);
+  };
+
+  // ---- a photo, or none
+  function ask(note = '') {
+    busy++;
+    view('whole');
+    stand(null);
+    const line = el('p.mk-say', { role: 'status' }, note),
+      pick = el('input', { type: 'file', accept: 'image/*', hidden: true, tabIndex: -1, onchange: () => pick.files[0] && take(pick.files[0]) }),
+      up = btn('Upload a photo', () => (play('pick'), pick.click()), '.hot.big'),
+      skip = btn('Skip', () => (play('pick'), change(roll(Math.random, { sig: me.sig, name: me.name }), true), look())),
+      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Upload a photo to create your character (optional)'), el('p', {}, 'Best is if you upload a single face, from the front, with good lighting.'), el('p', {}, 'Your photo is not uploaded anywhere and no one ever has access to it. All work is done in the device.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
+    pane.ondragover = (e) => e.preventDefault();
+    pane.ondrop = (e) => (e.preventDefault(), e.dataTransfer.files[0] && take(e.dataTransfer.files[0]));
+    const take = async (file) => {
+      const n = ++busy,
+        on = () => !gone && n === busy;
+      up.disabled = true;
+      pane.classList.add('busy');
+      line.textContent = WORDS.open;
+      try {
+        const { see } = await import('./see.js'),
+          s = await see(file, (w) => on() && (line.textContent = WORDS[w]));
+        if (!on()) return;
+        play('name');
+        photo = s;
+        change({ ...s.recipe, name: me.name, sig: me.sig }, true);
+        look();
+      } catch (e) {
+        if (!on()) return;
+        if (!e.why) console.warn(e);
+        play('deny');
+        line.textContent = WORDS[e.why === 'load' ? 'load_' : e.why] || WORDS.odd;
+        up.disabled = false;
+        pane.classList.remove('busy');
+        pick.value = '';
+        up.focus({ preventScroll: true });
+      }
+    };
+    show('make maker ask', el('div.fill', {}, el('div.mk-who', { 'aria-hidden': 'true' }, html(capsule(['#f2b632', '#f2552c'])), '?'), pane), up, back);
+  }
+
+  // ---- whatever you like about them
+  function look() {
+    view('make');
+    const body = el('div.mk-body'),
+      tabs = PAGES.map(([id, t]) => btn(t, () => (play('tick'), open(id)), '', { role: 'tab', data: { tab: id } })),
+      again = photo && btn('Like the photo', () => (change({ ...photo.recipe, name: me.name, sig: me.sig }), open(page)), '.txt');
+    let marks = [];
+    const mark = () => marks.forEach((f) => f());
+    const put = (v) => (change(v), mark());
+    // what can be seen on this top at all
+    const SHOWS = {
+      under: (any) => me.cloth === 'plain' && OPEN.includes(me.top) && !BARE.includes(me.top) && (any || me.under !== 'plain'),
+      print: () => me.cloth === 'plain' && !!find('top', me.top).print && me.top !== 'pullover' && !(OPEN.includes(me.top) && me.under !== 'plain'),
+    };
+    const ROW = {
+      dots(k, name, list) {
+        // what the photo said comes first, when it is none of ours
+        const mine = [photo?.recipe[k], me[k]].filter((c, i, l) => c && c !== NONE && !list.some((q) => q[1] === c) && l.indexOf(c) === i),
+          b = [...mine.map((c) => [photo?.recipe[k] === c ? 'From the photo' : 'As it was', c]), ...list].map(([t, c]) => {
+            const d = el('button.dot.bare' + (c === NONE ? '.no' : ''), { type: 'button', role: 'radio', title: t, 'aria-label': `${name}: ${t}`, style: { '--c': c === NONE ? '#fff6ea' : c }, onclick: () => put({ [k]: c }) });
+            marks.push(() => d.setAttribute('aria-checked', String(me[k] === c)));
+            return d;
+          }),
+          row = el('div.mk-dots', { role: 'radiogroup', 'aria-label': name }, b);
+        // a colour nobody would see
+        const use = { topC: () => me.cloth !== 'plain' || SHOWS.under(), topB: () => second('top', me.top), botB: () => second('bottom', me.bottom), glassCol: () => me.glasses !== 'none', hatCol: () => me.hat !== 'none', beardCol: () => me.beard + me.stache !== 'nonenone', tipCol: () => !['none', 'fuzz'].includes(me.hair) }[k]; // prettier-ignore
+        const all = el('div.mk-row', {}, el('h3', {}, name), row);
+        if (use) marks.push(() => (all.hidden = !use()));
+        return all;
+      },
+      bar(k, a, z) {
+        const f = FIELDS[k],
+          r = el('input', { type: 'range', min: 0, max: 63, step: 1, 'aria-label': `${a} to ${z}` });
+        r.oninput = () => {
+          me = clean({ ...me, [k]: f.a + ((f.b - f.a) * r.value) / 63 });
+          change({}, true);
+        };
+        marks.push(() => (r.value = Math.round(((me[k] - f.a) / (f.b - f.a)) * 63)));
+        return el('label.mk-bar', {}, el('span', {}, a), r, el('span', {}, z));
+      },
+      words(k, name, list) {
+        const all = el('div.mk-row', {}, el('h3', {}, name), el('div.chips', { role: 'radiogroup', 'aria-label': name }, Object.entries(list).map(([v, t]) => {
+          const val = FIELDS[k].list.find((q) => String(q) === v),
+            b = btn(t, () => put({ [k]: val }), '', { role: 'radio' });
+          marks.push(() => b.setAttribute('aria-checked', String(me[k] === val)));
+          // most tops have their own picture or none
+          if (k === 'print' && typeof val === 'string') marks.push(() => (b.hidden = !PICTURED.includes(me.top)));
+          return b;
+        }))); // prettier-ignore
+        if (SHOWS[k]) marks.push(() => (all.hidden = !SHOWS[k](true)));
+        return all;
+      },
+      pegs(k, name) {
+        const list = FIELDS[k].list;
+        return el('div.mk-row', {}, el('h3', {}, name), el('div.mk-pegs', { role: 'radiogroup', 'aria-label': name, data: { of: k } }, list.map((v) => {
+          const b = el('button.peg.bare', { type: 'button', role: 'radio', title: called(k, v), 'aria-label': called(k, v), onclick: () => put(worn(k, v)) });
+          marks.push(() => b.setAttribute('aria-checked', String(me[k] === v)));
+          todo.push({ k, v, b });
+          return b;
+        }))); // prettier-ignore
+      },
+    };
+    function open(id) {
+      page = id;
+      marks = [];
+      todo = [];
+      tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+      body.replaceChildren(...PAGES.find((p) => p[0] === id)[2].map(([what, ...a]) => ROW[what](...a)));
+      body.scrollTop = 0;
+      view(BODY[id] || id === 'body' ? 'whole' : 'head');
+      mark();
+    }
+    const paned = el('div.panel.mk-look', {}, el('div.mk-tabs', { role: 'tablist', 'aria-label': 'What to change' }, tabs), body,
+      el('div.go', {}, btn('Next', () => (play('pick'), special()), '.hot.big'), btn('Surprise me', () => (change(roll(Math.random, { name: me.name, sig: me.sig })), open(page))), again)); // prettier-ignore
+    const card = photo && el('figure.mk-photo', { 'aria-label': 'Your photo' }, photo.small);
+    show('make maker look', el('div.fill', {}, glass(), card, paned), tabs[PAGES.findIndex((p) => p[0] === page)], () => (from && !photo ? back() : ask()));
+    if (photo?.many > 1) paned.querySelector('.go').before(el('p.mk-say', {}, 'There were several people in it. I took the one in front.'));
+    open(page);
+    stand(preview(me));
+  }
+  /** a piece comes in its own colours only when it is somebody by chance; here it keeps the ones that were chosen */
+  const worn = (k, v) => {
+    if (k !== 'top' && k !== 'bottom') return { [k]: v };
+    const b = own(k, v)[1],
+      key = k === 'top' ? 'topB' : 'botB';
+    return { [k]: v, ...(b && me[key] === (k === 'top' ? me.topA : me.botA) && { [key]: b }) };
+  };
+
+  // ---- the special
+  function special() {
+    view('whole');
+    todo = [];
+    const line = el('p.mk-line', { role: 'status' }),
+      all = SPECIALS.map((id) => {
+        const b = btn(SIGS[id], () => take(id), '', { role: 'radio', data: { sig: id } });
+        b.onfocus = () => document.body.matches('.keys,.pad') && me.sig !== id && take(id);
+        return b;
+      }),
+      say = () => {
+        all.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.sig === me.sig)));
+        line.replaceChildren(el('b', {}, SIGS[me.sig]), ' ', SHOUTS[me.sig] || '');
+      };
+    function take(id) {
+      me = clean({ ...me, sig: id });
+      play('tick');
+      say();
+      stand.move(id);
+    }
+    show('make maker special', el('div.fill', {}, glass(), el('div.panel', {}, el('h2', {}, 'Special'), el('div.mk-sigs', { role: 'radiogroup', 'aria-label': 'Special' }, all), line, el('div.go', {}, btn('Next', () => (play('pick'), name()), '.hot.big')))), all[SPECIALS.indexOf(me.sig)], look); // prettier-ignore
+    say();
+    stand(preview(me));
+  }
+
+  // ---- the name
+  function name() {
+    view('head');
+    const box = el('input', { type: 'text', maxLength: 16, value: me.name, placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }),
+      ok = btn('Done', () => keep(), '.hot.big');
+    box.oninput = () => {
+      me = clean({ ...me, name: box.value });
+      ok.disabled = !me.name;
+    };
+    box.onkeydown = (e) => {
+      if (e.key === 'Enter' && me.name) e.preventDefault(), keep();
+    };
+    ok.disabled = !me.name;
+    show('make maker name', el('div.fill', {}, glass(), el('div.panel', {}, el('h2', {}, 'Name'), box, el('div.go', {}, ok))), box, special); // prettier-ignore
+  }
+  function keep() {
+    const id = save().keepMade(idOf(me), from);
+    play('name');
+    done(id);
+  }
+
+  // ---- the little pictures: their own head with every haircut and every pair of eyes, one at a time while nothing else happens
+  const shot = new Map(),
+    PIC = 150,
+    BIG = 260,
+    alike = (k, v) => ({ ...me, name: '', sig: 'swap', manner: 'springy', ...(k !== 'hat' && k !== 'hair' && { hat: 'none' }), ...(k === 'shape' && me.hair !== 'none' && { hair: 'comb' }), ...(k === 'hair' && { hat: 'none' }), ...(k === 'beard' && { stache: 'none' }), ...(k === 'eyes' && { glasses: 'none' }), ...(k === 'shoes' && { bottom: 'crop' }), ...(BODY[k] && { height: 1.74, weight: 0, shoulders: 0.2 }), [k]: v }); // prettier-ignore
+  function draw({ k, v, b }) {
+    const q = alike(k, v),
+      part = BODY[k] || (CLOSE.includes(k) ? 'shape' : 'head'),
+      key = part + idOf(q);
+    let c = shot.get(key);
+    if (!c) {
+      const p = preview(q),
+        look = friendly(p.look);
+      if (model) model.dress({ ...p, look });
+      else model = new Figure(app.R, { ...p, look }, 'cool');
+      model.body.face.set('neutral');
+      c = piece(app.R, model, part, part === 'shape' ? BIG : PIC);
+      if (shot.size > 160) shot.delete(shot.keys().next().value);
+      shot.set(key, c);
+    }
+    b.replaceChildren(copy(c)); // the same picture may hang in two places
+  }
+  let was = '';
+  function update(dt) {
+    if ((late -= dt) > 0 || !ready || gone) return;
+    // they changed: every picture is of somebody they no longer are
+    const now = idOf({ ...me, name: '', sig: 'swap' });
+    if (now !== was) {
+      was = now;
+      for (const q of todo) q.done = false;
+    }
+    const next = todo.find((q) => !q.done && seen(q.b));
+    if (next) (next.done = true), draw(next);
+  }
+  /** only what can be seen: the rest when somebody scrolls there */
+  const seen = (b) => {
+    const r = b.getBoundingClientRect();
+    return r.height && r.top < innerHeight && r.bottom > 0;
+  };
+  from ? look() : ask();
+  return {
+    update,
+    leave() {
+      gone = true;
+      busy++;
+      model?.dispose();
+      shot.clear();
+    },
+  };
+}

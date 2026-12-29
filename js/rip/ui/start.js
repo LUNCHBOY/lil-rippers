@@ -17,6 +17,7 @@ import { blank } from '../words.js';
 import { fetchFilm } from '../intro/film.js';
 import { maker } from '../maker/maker.js';
 import { isMade } from '../../cast/made.js';
+import { CAST } from '../edition.js';
 
 const CORES = ['schnauzer', 'crab', 'gull'],
   X = [-0.8, 0, 0.8]; // where the three stand
@@ -105,14 +106,18 @@ export default (app) => {
   };
 
   // ---- who are you
+  const home = () => (swap ? app.go('hub', { at: 'home' }) : app.go('title')),
+    mine = () => (save().data.made || []).filter(isMade).map(personOf);
   function who() {
     clear();
     M?.leave();
     M = null;
-    view('who', true);
     // whoever was made here has a tab of their own, in front
-    const own = (save().data.made || []).filter(isMade).map(personOf),
-      TABS = own.length ? [{ id: 'yours', label: 'Yours', cast: own }, ...FAMILIES] : FAMILIES;
+    const own = mine(),
+      others = CAST ? FAMILIES : [], // edition.js
+      TABS = own.length ? [{ id: 'yours', label: 'Yours', cast: own }, ...others] : others;
+    if (!TABS.length) return make();
+    view('who', true);
     let at = null, // who stands there
       tab = Math.max(0, TABS.findIndex((f) => f.cast.includes(me.who))), // prettier-ignore
       late = 0;
@@ -214,20 +219,20 @@ export default (app) => {
       folk.get(at.id)?.dispose();
       folk.delete(at.id);
       if (now && !folk.has(at.id)) now = null;
-      me.who = LINE[0];
+      me.who = CAST ? LINE[0] : null;
       who();
     }, '.txt'); // prettier-ignore
     step = 'who'; // whoever is looked at first may stand up at once
     family(tab);
     show(
       'who',
-      el('div.fill', {}, glass(), el('div.ftabs', { role: 'tablist', 'aria-label': 'Families' }, tabs), list, up, down, el('div.tag', {}, big, what, el('div.own', {}, edit, drop)), el('div.go', {}, btn('Pick', pick, '.hot.big'), btn('New character', () => !going && (play('pick'), make()), '.new'))),
+      el('div.fill', {}, glass(), el('div.ftabs', { role: 'tablist', 'aria-label': 'Families', hidden: TABS.length < 2 }, tabs), list, up, down, el('div.tag', {}, big, what, el('div.own', {}, edit, drop)), el('div.go', {}, btn('Pick', pick, '.hot.big'), btn('New character', () => !going && (play('pick'), make()), '.new'))),
       rows[tab].get(me.who),
-      () => (swap ? app.go('hub', { at: 'home' }) : app.go('title')),
+      home,
     );
     rows[tab].get(at).scrollIntoView({ block: 'nearest' });
     ends();
-    faces(app, [...own, ...LINE], (p, c) => {
+    faces(app, CAST ? [...own, ...LINE] : own, (p, c) => {
       for (const r of rows) {
         const f = r.get(p)?.querySelector('.face');
         f?.classList.add('drawn');
@@ -268,7 +273,7 @@ export default (app) => {
         stand,
         tint: (c) => booth.tint(c),
         from,
-        back: () => (end(), who()),
+        back: () => (end(), CAST || mine().length ? who() : home()),
         done(id) {
           end();
           folk.get(from)?.dispose();

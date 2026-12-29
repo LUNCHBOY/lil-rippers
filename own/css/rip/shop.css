@@ -1,0 +1,153 @@
+/* owned by the shop agent. Every rule starts with .s-shop */
+.s-shop .shop{--tray:10.2rem}
+.s-shop .purse{position:absolute;right:var(--gx);bottom:7.5rem;font-size:1.7rem;transition:bottom var(--slow) var(--in)}
+.s-shop :is(.quiet,.only) .purse{bottom:4.6rem}
+.s-shop .purse.hop b{display:inline-block;animation:shop-hop .34s var(--in)}
+@keyframes shop-hop{40%{transform:translateY(-.4em) scale(1.12)}}
+
+/* the paper with everything about one part. It comes in from the left edge */
+.s-shop .ware{position:absolute;isolation:isolate;left:0;top:clamp(1rem,5vh,3rem);width:25.5rem;padding:1.4rem 5rem 1.5rem var(--gx);color:var(--ink);font-size:1.1rem;font-weight:600;transition:transform var(--slow) var(--in),opacity .12s}
+.s-shop .ware::before{content:'';position:absolute;z-index:-1;inset:-.4rem 0 -.6rem -1.2rem;background:var(--paper-hot) 0 0/100% 100% no-repeat}
+.s-shop .ware.shut::before{background-image:var(--paper-lilac)}
+.s-shop .ware.bought::before{background-image:var(--paper-mint)}
+.s-shop .ware h2{margin:0 0 .5rem;font:400 min(2.3rem,9vw)/1 var(--split)}
+.s-shop .ware h2.long{font-size:1.95rem}
+.s-shop .ware p{margin:.55rem 0 .7rem;line-height:1.3}
+.s-shop .ware .on{margin:.1rem 0 .5rem;font-size:1rem}.s-shop .ware .on b{font:400 1.05em/1 var(--show)}
+.s-shop .ware .tier{font-size:.9rem;margin-left:-.1rem}
+.s-shop .ware .stats{grid-template-columns:auto minmax(4rem,1fr) 3.6em;font-size:1rem;gap:.3rem .7rem}
+.s-shop .ware .stats .num{white-space:nowrap;font-size:1rem}
+.s-shop .ware .stats small{display:inline-block;min-width:1.7em;margin-left:.35em;font-size:.9em;color:transparent}
+.s-shop .ware .stats small.more{color:var(--good)}.s-shop .ware .stats small.fewer{color:var(--bad)}
+.s-shop .ware .pull .bar{height:1.1rem;--track:#1e1b4524}
+.s-shop .ware .moves{display:grid;grid-template-columns:auto 1fr;gap:.2rem .9rem;margin:0 0 .8rem;font-size:1rem}
+.s-shop .ware .moves dd{margin:0;font:400 1rem/1.35 var(--show)}
+.s-shop .ware .do{display:flex;align-items:center;gap:1.9rem;margin:1.1rem 0 0 .2rem}
+.s-shop .ware .buy{display:flex;align-items:center;gap:1rem;font-size:1.35rem;min-height:3.4rem;color:var(--ink)}
+.s-shop .ware .poor:not(:hover,:focus){--s:var(--slab-sand)}
+.s-shop .ware .need{position:absolute;margin:.45rem 0 0 .4rem;font-weight:700;color:var(--bad)}
+.s-shop .ware:has(.need){padding-bottom:2.7rem}
+.s-shop .ware.bought .do{flex-direction:column;align-items:flex-start;gap:.8rem}
+.s-shop .ware.bought input{font:400 1.8rem/1.1 var(--show);min-height:3.6rem}
+.s-shop .hushed .purse{opacity:0}
+.s-shop .ware .what{display:flex;align-items:center;gap:1rem;margin:.1rem 0 .2rem}.s-shop .ware .what .pic{flex:none;width:5.6rem;height:5.6rem}
+.s-shop .ware.shut h2.long{font-size:1.6rem}.s-shop .pg.shop .ware.shut p{max-width:15.5em}
+.s-shop .ware .how{font-size:1.1rem;line-height:1.3}
+.s-shop .ware .far{margin-right:.4rem;display:flex;align-items:center;gap:.9rem}.s-shop .ware .far .bar{flex:1;height:.9rem;--track:#1e1b4530}.s-shop .ware .far b{font:400 1rem/1 var(--show)}
+.s-shop .nope{animation:shop-no .3s linear}
+@keyframes shop-no{20%{translate:-.5rem 0}40%{translate:.45rem 0}60%{translate:-.3rem 0}80%{translate:.15rem 0}}
+
+/* the shelves of this side and what is on this one. Large what you can buy, small in two rows what is yours or still hidden */
+.s-shop .tray{position:absolute;left:0;right:0;bottom:0;height:var(--tray);padding:.2rem var(--gx) 0;isolation:isolate;transition:transform var(--slow) var(--in)}
+.s-shop .tray::before{content:'';position:absolute;z-index:-1;inset:1.9rem 0 0;background:var(--ink);clip-path:polygon(0 1.1rem,34% .35rem,71% .8rem,100% 0,100% 100%,0 100%)}
+.s-shop .shelves{display:flex;gap:1.15rem}
+.s-shop .shelves button{--s:var(--slab-ink);min-height:2.6rem;padding:.4rem .9rem .45rem;font-size:1.15rem;color:var(--cream)}
+.s-shop .shelves button[aria-selected=true]{--s:var(--slab-hot);color:var(--ink);transform:translateY(-.15rem) rotate(-2deg)}
+.s-shop .shelves button:hover{--s:var(--slab-butter);color:var(--ink)}
+.s-shop .shelves button.new i{display:none}
+.s-shop .shelves button.new::marker{content:''}
+.s-shop .shelves .new{box-shadow:none}
+.s-shop .shelves .new::after{opacity:1;z-index:1;inset:-.15rem -.5rem auto auto;width:.85rem;height:.85rem;border:0;border-image:none;border-radius:50%;background:var(--butter)}
+.s-shop .shelves .side{--s:var(--slab-mint);margin-left:1.2rem;color:var(--ink)}
+.s-shop .things{display:flex;gap:.45rem;margin:-.45rem calc(-1*var(--gx)) 0;padding:.8rem var(--gx) 0;overflow:auto hidden;scrollbar-width:none}
+.s-shop .rest{flex:none;display:grid;grid:repeat(2,3.13rem)/auto-flow 3.5rem;gap:.24rem .3rem}
+.s-shop .things>.it+.rest{margin-left:.7rem}
+.s-shop .things .rest .it{width:auto;height:auto;align-content:center}
+.s-shop .things .rest .pic{width:2.9rem;margin:0}
+.s-shop .rest u{position:absolute;right:.1rem;top:.15rem;width:.95rem;height:.95rem;background:var(--mint);clip-path:polygon(8% 52%,30% 38%,43% 58%,78% 10%,98% 26%,46% 92%)}
+.s-shop .things .it{--s:none;position:relative;flex:0 1 6.15rem;width:6.15rem;min-width:0;display:grid;justify-items:center;align-content:end;min-height:0;height:6.5rem;padding:0;color:var(--cream);text-align:center;transform:none}
+.s-shop .things .it::before{inset:.2rem .1rem .1rem;border:0;border-image:none;background:#34306f;clip-path:polygon(3% 6%,98% 0,100% 95%,0 100%);transform:none!important}
+.s-shop .things>.it{min-width:5rem}
+.s-shop .things .it::after{display:none}.s-shop .things .it.dark::before{background:#8a7cc4}
+.s-shop .things .pic{display:block;width:min(4.9rem,112%);height:auto;aspect-ratio:1;margin:.15rem auto -.25rem;transition:transform var(--quick) var(--in)}
+.s-shop .shop .pic :is(canvas,svg){display:block;width:100%;height:100%;margin:0}
+.s-shop :is(.dark,.what) .pic[class*=i-]{filter:brightness(.42)}
+.s-shop .things i{display:block;margin-bottom:.45rem;font:400 .95rem/1.1 var(--show)}.s-shop .things .it:not([aria-current=true]) i.poor{opacity:.6}
+.s-shop .things em{position:absolute;right:.1rem;top:.1rem;padding:.1rem .5rem .16rem;background:var(--butter);color:var(--ink);font:400 .85rem/1.2 var(--show);transform:rotate(4deg);clip-path:polygon(4% 8%,100% 0,96% 100%,0 92%)}
+.s-shop .things em.n{background:var(--mint)}
+.s-shop .things .it:is(:hover,:focus)::before{background:#5450b0}
+.s-shop .things .it[aria-current=true]::before{background:var(--butter)}
+.s-shop .things .it[aria-current=true]{color:var(--ink)!important}
+.s-shop .things>.it[aria-current=true] .pic{transform:translateY(-.45rem) scale(1.13) rotate(-4deg)}
+.s-shop .things .rest .it[aria-current=true] .pic{transform:scale(1.08) rotate(-4deg)}
+.s-shop .things .it:focus{transform:none!important;color:var(--cream)}
+.s-shop .legend{position:absolute;right:var(--gx);bottom:10.6rem;color:var(--cream);font-size:1rem}
+.mouse .s-shop .legend,.touch .s-shop .legend{display:none}
+
+/* she speaks */
+.s-shop .say{position:absolute;left:0;top:0;margin:0;pointer-events:none;white-space:pre}
+.s-shop .say{--b:var(--cream);width:max-content;padding:.7rem 1.5rem .8rem 1.4rem;font:400 1.35rem/1.15 var(--show);color:var(--ink);background:var(--cream);clip-path:polygon(0 52%,5% 40%,4% 5%,97% 0,100% 90%,6% 100%,5% 60%);opacity:0;scale:.6;transform-origin:0 50%;rotate:-2deg;transition:opacity .1s,scale .16s var(--in)}
+.s-shop .say.on{opacity:1;scale:1}
+
+/* while something happens there is nothing to press */
+.s-shop .quiet .ware{transform:translateX(-105%);opacity:0}
+.s-shop :is(.quiet,.only) .tray{transform:translateY(105%)}
+.s-shop :is(.quiet,.only) .legend{opacity:0}
+.s-shop .quiet :is(.ware,.tray){pointer-events:none}
+.s-shop .dim{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 46% 56%,#1e1b4500 0 24%,#1e1b45b8 58%,#1e1b45e6)}
+.s-shop .dim.on{opacity:1}
+/* the door */
+.s-shop .shop::after{content:'';position:absolute;inset:-2rem;z-index:9;background:var(--hot);clip-path:polygon(0 0,100% 0,96% 100%,0 100%);transform:translateX(-112%);pointer-events:none;transition:transform .42s cubic-bezier(.6,0,.3,1)}
+.s-shop .shop.shut::after{transform:none;transition:transform .24s cubic-bezier(.3,0,.6,1)}
+
+.bigtext .s-shop .legend{display:none}
+.bigtext .s-shop .ware{top:.5rem;zoom:.93}
+.bigtext .s-shop .ware:has(.moves){zoom:.86}
+.bigtext .s-shop .things>.it{width:5.1rem}.bigtext .s-shop .things>.it .pic{width:min(4.3rem,112%)}
+@media(max-aspect-ratio:1/1){
+.s-shop .ware{width:min(23.5rem,88vw);top:auto;bottom:calc(var(--tray) + .2rem)}
+.s-shop .purse{top:.8rem;bottom:auto;right:1.4rem;font-size:1.5rem}
+.s-shop :is(.quiet,.only) .purse{top:auto;bottom:1rem}
+.s-shop .tray{--gx:.8rem}.s-shop .shelves{gap:.5rem;overflow:auto hidden}.s-shop .shelves button{font-size:1rem;padding:.4rem .5rem}
+.s-shop .things>.it{flex:none;width:5.4rem}.s-shop .shelves .side{margin-left:0}
+.s-shop .legend{display:none}}
+
+/* little height: a phone on its side, with or without the browser's bars, or a low window. By height alone, whatever is in your hands.
+   The paper ends above the shelves, --f is its letters, everything to press is 44 px high. */
+@media(max-height:34rem) and (min-aspect-ratio:1/1){
+.s-shop .pg.shop{--row:clamp(3.2rem,17vh,5.6rem);--tray:calc(var(--row) + 50px);--f:calc(clamp(11px,3.15vh,16px)*min(var(--z),1.04));--gx:clamp(1.2rem,3.4vw,2.6rem)}
+.s-shop .pg.shop .ware{zoom:1;top:0;box-sizing:border-box;width:calc(24.2*var(--f) + var(--gx));padding:.55em 5.2em .35em var(--gx);font-size:var(--f);line-height:1.25}
+.s-shop .pg.shop .ware::before{inset:-.4rem 0 0 -1.2rem}
+.s-shop .pg.shop .ware h2{margin:0 0 .12em;font-size:1.85em;line-height:1}.s-shop .pg.shop .ware h2.long{font-size:1.4em;line-height:1.32}.s-shop .pg.shop .ware.shut h2.long{font-size:1.2em}
+.s-shop .pg.shop .ware .tier{position:absolute;right:5.4em;top:.75em;margin:0;font-size:.82em}
+.s-shop .pg.shop .ware p{margin:.1em 0 .3em;font-size:1em;line-height:1.25}
+.s-shop .pg.shop .ware .on{margin:0 0 .15em;font-size:1em}
+.s-shop .pg.shop .ware .moves{gap:0 .8em;margin:0 0 .3em;font-size:1em}.s-shop .pg.shop .ware .moves dd{font-size:1em;line-height:1.25}
+.s-shop .pg.shop .ware .stats{grid-template-columns:auto minmax(2rem,1fr) 4.6em;gap:.08em .6em;font-size:1em;line-height:1.2}
+.s-shop .pg.shop .ware .stats .num{font-size:1em;line-height:1.2;text-align:left}.s-shop .pg.shop .ware .stats .bar{height:.8em;align-self:center}
+.s-shop .pg.shop .ware .stats small{width:auto;min-width:0;margin-left:.35em;font-size:.88em}
+.s-shop .pg.shop .ware .do{gap:1.35em;margin:.25em 0 0 .2em}
+.s-shop .pg.shop .ware .do button{box-sizing:border-box;min-width:44px;height:44px;min-height:44px;padding:0 .7em;font-size:1.05em;display:flex;align-items:center}
+.s-shop .pg.shop .ware .do button::before{inset:3px -1.1em 3px -.25em}
+.s-shop .pg.shop .ware .do .buy{gap:.6em;font-size:1.2em}
+.s-shop .pg.shop .ware:has(.need){padding-bottom:.35em}
+.s-shop .pg.shop .ware .need{right:6em;bottom:calc(.35em + 22px);margin:0;width:min-content;transform:translateY(50%);font-size:.92em;line-height:1.1;text-align:right}
+.s-shop .pg.shop .ware.bought .do{flex-direction:row;align-items:center;gap:1.7em;margin-top:.6em}
+.s-shop .pg.shop .ware.bought input{box-sizing:border-box;width:100%;height:44px;min-height:44px;font-size:1.6em}
+.s-shop .pg.shop .tray{padding-top:0}.s-shop .pg.shop .tray::before{top:1.7rem}
+.s-shop .pg.shop .shelves{gap:.95rem}
+.s-shop .pg.shop .shelves button{box-sizing:border-box;min-width:44px;height:44px;min-height:44px;padding:0 .75rem;font-size:1.1rem}
+.s-shop .pg.shop .shelves button::before{inset:6px -1.35em 6px -.25em}
+.s-shop .pg.shop .things{gap:.4rem;margin:0 calc(-1*var(--gx));padding:0 var(--gx);touch-action:pan-x}
+.s-shop .pg.shop .rest{grid:var(--row)/auto-flow max(44px,calc(var(--row)*.8));gap:.3rem}
+.s-shop .pg.shop .things .rest .it{width:auto;min-width:0}
+.s-shop .pg.shop .things .rest .pic{width:min(calc(var(--row) - .9rem),96%);height:auto;margin:0}
+.s-shop .pg.shop .things>.it{box-sizing:border-box;flex:none;width:calc(var(--row)*1.02);min-width:44px;height:var(--row)}
+.s-shop .pg.shop .things>.it .pic{width:calc(var(--row) - 1.45rem);height:calc(var(--row) - 1.45rem);margin:.25rem auto -.1rem}.s-shop .pg.shop .things i{margin-bottom:.15rem}
+.s-shop .pg.shop .things .it[aria-current=true] .pic{transform:scale(1.08) rotate(-4deg)}
+.s-shop .pg.shop .ware .what{gap:.7em;margin:0}.s-shop .pg.shop .ware .what .pic{width:4.4em;height:4.4em}.s-shop .pg.shop .ware .what .tier{position:relative;right:auto;top:auto}
+.s-shop .pg.shop .purse{top:auto;right:var(--gx);bottom:calc(var(--row) + 8px);font-size:1.5rem;transition:bottom var(--slow) var(--in)}
+.s-shop .pg.shop:is(.quiet,.only) .purse{bottom:1rem}
+.s-shop .pg.shop .legend{display:none}
+.s-shop .pg.shop .say{font-size:1.2rem}
+.s-shop .pg.shop~.corner{display:grid;place-items:center;right:6px;top:6px;width:44px;height:44px}
+}
+/* a narrow phone: all seven tabs, New among them, stand beside the coins */
+@media(max-height:34rem) and (max-width:760px) and (min-aspect-ratio:1/1){
+.s-shop .pg.shop .shelves{gap:.4rem}.s-shop .pg.shop .shelves button{padding:0 .4rem;font-size:1.05rem}.s-shop .pg.shop .shelves button::before{inset:6px -.6em 6px -.2em}
+.s-shop .pg.shop .shelves .side{margin-left:.45rem}.s-shop .pg.shop .purse{font-size:1.35rem}}
+@media(max-height:34rem) and (max-width:600px) and (min-aspect-ratio:1/1){
+.s-shop .pg.shop .shelves{gap:.3rem}.s-shop .pg.shop .shelves button{padding:0 .3rem;font-size:.92rem}.s-shop .pg.shop .purse{font-size:1.15rem}}
+/* lower still: a small phone under the browser's bars */
+@media(max-height:20rem) and (min-aspect-ratio:1/1){
+.s-shop .pg.shop .ware:has(.moves)>p:not(.on,.need){display:none}}

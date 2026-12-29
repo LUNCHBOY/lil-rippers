@@ -1,0 +1,144 @@
+/* owned by the cup agent. Everything is in em of one box of 80 x 45 (.cbox) that always fits the window */
+.cupb{position:absolute;inset:0;overflow:hidden;isolation:isolate;color:var(--ink);font-size:min(calc(100vw/80),calc(100vh/45));--cc:var(--hot);--cd:var(--hot2)}
+.cupb.c-harbour{--cc:var(--cobalt);--cd:var(--cobalt2)}.cupb.c-summit{--cc:#8a4fe0;--cd:#5a2ba8}
+.cbox{position:absolute;left:50%;top:50%;width:80em;height:45em;margin:-22.5em 0 0 -40em}
+.cbox>*{position:absolute}.cupb p{margin:0}
+/* two sheets of paper that meet in the middle, each with its seam on the outside, on the cup's own colour */
+.cupb>.pl,.cupb>.pr,.cupb>.pp{position:absolute;z-index:-1;top:-1em;bottom:-1em}
+.cupb>.pl,.cupb>.pr{width:calc(60.3vw - 4.6em);background:0 0/100% 100% no-repeat}.cupb>.pl{right:calc(50% - 1px)}.cupb>.pr{left:calc(50% - 1px)}
+.cupb>.pp{left:50%;width:62em;margin-left:-29em;background:#fbe3cc;clip-path:polygon(12% 62%,58% 58%,94% 66%,100% 101%,0 101%)}
+.cupb{background:linear-gradient(97deg,var(--cc) 0 50%,var(--cd) 50%)}
+.cbox h2{left:50%;top:auto;margin:0;font:400 2.5em/1 var(--split);white-space:nowrap}
+
+/* faces */
+.cface{position:relative;display:grid;place-items:center;width:5.6em;height:5.6em;border-radius:50%;background:linear-gradient(174deg,var(--c) 0 56%,var(--d) 57%);flex:none}
+.cface canvas{position:absolute;left:-12%;bottom:0;width:124%;height:124%}
+.cface b{font:400 2.2em/1 var(--show);color:#fff8e8}
+.cthumb{display:block;flex:none}
+
+/* the eight */
+.ccard{display:flex;align-items:center;width:17.4em;height:6em;margin-top:-3em;isolation:isolate;transition:transform .24s var(--in)}
+.ccard::before{content:'';position:absolute;z-index:-1;left:1.6em;right:-1.9em;top:.55em;bottom:.5em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 2.7em 0 1.3em stretch}
+.ccard.right{flex-direction:row-reverse}.ccard.right::before{left:-1.9em;right:1.6em;transform:scaleX(-1)}
+.ccard .txt{flex:1;min-width:0;padding:0 .2em 0 .75em;color:var(--cream)}
+.ccard.right .txt{text-align:right;padding:0 .75em 0 .2em}
+.ccard .txt b{display:block;font:400 1.3em/1.02 var(--show);white-space:nowrap}.ccard .txt i{display:block;font-style:normal}
+.ccard .txt small{display:block;margin-top:.2em;font:600 1em/1.1 var(--text);color:#c9bdf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard .cthumb{width:4.9em;height:4.9em;margin:0 -.5em 0 -.4em}.ccard.right .cthumb{margin:0 -.4em 0 -.5em}
+.ccard.me::before{border-image-source:var(--slab-butter)}.ccard.me .txt{color:var(--ink)}.ccard.me small{color:var(--ink)}
+.ccard.out::before{border-image-source:var(--slab-lilac);opacity:.55}.ccard.out .txt,.ccard.out small{color:#4d4478}
+.ccard.out .cface,.ccard.out .cthumb,.chole.out>*{opacity:.42}
+.ccard.bump{transform:translateY(1em) rotate(2deg)}.ccard.bumpb{transform:translateY(-1em) rotate(-2deg)}
+
+/* the lines */
+.cupb .tree{left:0;top:0;width:80em;height:45em;overflow:visible}
+.cupb .tree path{fill:none;stroke-width:.62;stroke-linejoin:round;stroke-linecap:round}
+.cupb .tree .may path{stroke:#ecd0bb}
+.cupb .tree .edge path{stroke:var(--ink);stroke-width:1.02}.cupb .tree .edge path:not(.my){display:none}
+.cupb .tree .was path{stroke-dasharray:1;stroke-width:.62}
+.cupb .tree .go{stroke-dasharray:1;animation:cline .3s cubic-bezier(.5,0,.3,1) backwards}
+@keyframes cline{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+
+/* places further on */
+.chole{width:6em;height:6em;margin:-3em 0 0 -3em;border-radius:50%;background:#f3d9c4;box-shadow:inset 0 0 0 .42em #ecd0bb}
+.chole.fin{width:8em;height:8em;margin:-4em 0 0 -4em}
+.chole.full{background:none;box-shadow:none}
+.chole .cface{width:100%;height:100%}.chole .cthumb{position:absolute;right:-1.9em;bottom:-1.3em;width:4.3em;height:4.3em}
+.chole.fin .cthumb{width:5.4em;height:5.4em;right:-2em;bottom:-1.6em}
+.chole.pop>*{animation:cpop .28s .12s var(--in) backwards}
+@keyframes cpop{from{transform:scale(0) rotate(-24deg)}}
+.chole.bump{transform:translateY(.8em)}.chole.bumpb{transform:translateY(-.8em)}
+.chole{transition:transform .2s var(--in)}.chole.fin.bump{transform:translateX(1.4em)}.chole.fin.bumpb{transform:translateX(-1.4em)}
+.chole.me .cface,.chole.best .cface{box-shadow:0 0 0 .3em var(--cream),0 0 0 .65em var(--hot)}
+.chole.best .cface{box-shadow:0 0 0 .3em var(--cream),0 0 0 .75em var(--butter2)}
+/* who you meet next */
+.chole.next.full:not(.me) .cface::after,.ccard.next:not(.me) .cface::after{content:'';position:absolute;z-index:-1;inset:0;border-radius:50%;box-shadow:0 0 0 .28em var(--cream),0 0 0 .62em var(--hot);pointer-events:none;will-change:transform,opacity;animation:cnext 1.5s ease-in-out infinite}
+@keyframes cnext{0%,100%{transform:scale(.82);opacity:0}50%{transform:scale(1);opacity:1}}
+.cupb .busy .cthumb{animation:cbusy .5s linear infinite}@keyframes cbusy{25%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}}
+
+/* results */
+.cchip{font-size:1em;z-index:2;min-height:0;margin:-1em 0 0 -2em;width:4em;height:2em;padding:0;display:grid;place-items:center;color:var(--cream);text-align:center}
+.cchip,.cchip:disabled{--s:none;color:var(--cream)}
+.cchip b{position:relative;padding:.3em .62em .36em;font:400 1em/1 var(--show);background:var(--ink);transform:rotate(-3deg);clip-path:polygon(4% 6%,97% 0,100% 92%,0 100%);white-space:nowrap}
+button.cchip:is(:hover,:focus-visible,:focus):not(:disabled){--s:none;transform:none}button.cchip:is(:hover,:focus-visible,:focus):not(:disabled) b{background:var(--butter);color:var(--ink);transform:rotate(-3deg) scale(1.2)}
+.cchip::after{display:none}
+.cchip.pop b{animation:cchip .3s var(--in) backwards}@keyframes cchip{from{transform:scale(2.4) rotate(8deg);opacity:0}}
+.cbang{width:7em;height:7em;margin:-3.5em 0 0 -3.5em;z-index:3;animation:cbang .4s ease-out forwards;pointer-events:none}
+@keyframes cbang{0%{transform:scale(.2) rotate(-20deg)}55%{transform:scale(1.1);opacity:1}100%{transform:scale(1.25) rotate(8deg);opacity:0}}
+
+/* the middle */
+.ctrophy{left:40em;top:1em;width:14.4em;height:15em;margin-left:-7.2em}.trophy{display:block;width:100%;height:100%;overflow:visible}
+.cupb.won .ctrophy{animation:chop .7s var(--in)}@keyframes chop{30%{transform:translateY(-1.4em) rotate(-5deg)}60%{transform:none}80%{transform:translateY(-.4em) rotate(3deg)}}
+.cupb:not(.pickcup) .cbox>h2{left:1.9em;top:.85em;transform:rotate(var(--lean));transform-origin:0 100%}
+.cround{right:4.6em;top:2.3em;font:400 1.5em/1 var(--show);transform:rotate(var(--lean))}.cbox>.cround{right:3.4em;top:1.5em}
+.cfoot{left:40em;top:37.2em;width:26em;margin-left:-13em;display:grid;justify-items:center}
+.cbtns{display:flex;align-items:center;justify-content:center;gap:4.4em;font-size:1em}
+.cbtns button{font-size:1.15em;min-height:0}.cbtns button.big{font-size:2em;padding:.62em 1.7em .7em 1.1em}
+.cupb .got{display:flex;gap:1.4em;align-items:center}
+.cupb .pay{display:inline-flex;align-items:center;gap:.35em;font:400 1.5em/1 var(--show);white-space:nowrap}.cupb .pay .coin{width:1.3em;height:1.3em;vertical-align:0}
+.cupb .pay.slab,.cupb .new.slab{padding:.42em 1.2em .5em .6em;--s:var(--slab-ink);color:var(--cream)}.cupb .new.slab{--s:var(--slab-mint);color:var(--ink);font:400 1.2em/1.1 var(--show);white-space:nowrap}
+
+/* which cup */
+.pickcup .three{left:9em;right:9em;top:5.6em;height:34em;display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+.pickcup h2{left:6.4em;top:.9em;font-size:3em;transform:rotate(var(--lean))}
+.cbox>.cback{left:8.4em;top:35.4em;font-size:1.15em}
+.cupb .shelf{left:9.4em;right:9.4em;top:27.6em;height:1.9em;transform:rotate(-.5deg);background:linear-gradient(180deg,#f0a873 0 62%,#cf6f52 62%);clip-path:polygon(.4% 0,99.4% 8%,100% 100%,0 92%)}
+button.ccup{--s:none;display:grid;grid-template-rows:22.6em auto auto;justify-items:center;align-content:start;gap:0;height:34em;min-height:0;padding:0;font-size:1em;text-align:center}
+.ccup>svg{width:20em;height:22em;align-self:end;transform-origin:50% 100%;transition:transform .26s var(--in)}
+.ccup>b{position:relative;isolation:isolate;margin-top:2.05em;padding:.36em 1.3em .44em .9em;font:400 2em/1 var(--show);color:var(--ink);white-space:nowrap}
+.ccup>b::before{content:'';position:absolute;z-index:-1;inset:0 -.7em 0 -.1em;border:0 solid transparent;border-image:var(--slab-sand) 0 64 0 30 fill/0 1.9em 0 .9em stretch}
+.ccup:is(:hover,:focus,:focus-visible){--s:none!important;transform:none!important}
+.ccup::before,.ccup::after{display:none}
+.ccup:is(:hover,:focus)>svg{transform:translateY(-.5em) rotate(-4deg) scale(1.05)}.ccup:is(:hover,:focus)>b::before{border-image-source:var(--slab-butter)}
+.ccup.shut:is(:hover,:focus)>svg{transform:rotate(-2deg)}.ccup.shut>b::before{border-image-source:var(--slab-lilac);opacity:.7}
+.ccup .pay{margin-top:.55em;height:1.6em;font-size:1.45em}.ccup.shut .pay{font:600 1.25em/1.6 var(--text);height:1.94em}
+.ccup .tag{position:absolute;right:1.1em;top:15.4em;padding:.4em .8em .48em;font:400 1.3em/1 var(--show);background:var(--mint);transform:rotate(5deg);clip-path:polygon(3% 5%,98% 0,100% 94%,0 100%)}.ccup .tag.go{background:var(--hot)}
+
+/* face to face */
+.vback{position:absolute;inset:0;width:100%;height:100%}
+.versus{cursor:pointer;background:var(--ink)}
+.va,.vb,.vs{animation:vin .3s cubic-bezier(.16,1,.3,1) backwards}.va{--f:-900px}.vb{--f:900px}.vs{animation:vdrop .26s .16s cubic-bezier(.2,1,.4,1) backwards}
+@keyframes vin{from{transform:translateX(var(--f))}}@keyframes vdrop{from{transform:translate(180px,-1000px)}}
+.vside{left:0;top:0;width:40em;height:45em}.vside.right{left:40em}
+.vside>*{position:absolute}
+.vman{left:-8.2em;bottom:-1.8em;height:42em;width:48.7em;animation:vman .42s .06s cubic-bezier(.16,1,.3,1) backwards}
+.right .vman{left:auto;right:-8.2em;--g:14em}@keyframes vman{from{transform:translateX(var(--g,-14em));opacity:0}}
+.vtop,.vsweep{left:19.6em;top:18.6em}.right .vtop,.right .vsweep{left:2.2em}
+.vsweep{width:21em;height:13em;margin:4.1em 0 0 -1.4em;transform:rotate(-7deg)}.vsweep g{animation:vsweep .5s linear infinite}@keyframes vsweep{50%{transform:rotate(9deg) scale(1.03)}}
+.vtop{width:18.4em;height:18.4em;animation:vtop .32s .14s var(--in) backwards}
+@keyframes vtop{from{transform:translateY(-9em) rotate(-40deg) scale(.6);opacity:0}}
+.vname{left:2.4em;top:auto;bottom:1.95em;line-height:1;transform:rotate(-3deg);transform-origin:0 100%}.right .vname{left:auto;right:1.5em;transform-origin:100% 100%}
+.vname .shout{font-size:1em;text-align:left}.right .vname .shout{text-align:right}
+.vwho{display:flex;align-items:baseline;gap:.8em;left:2.6em;bottom:1.5em;padding:.4em 1.3em .5em .8em;color:var(--cream);font-size:1.15em;font-weight:600;isolation:isolate;transform:rotate(-3deg)}
+.vwho::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.7em 0 .8em stretch}
+.right .vwho{left:auto;right:3em}.vwho b{font:400 1.2em/1 var(--show)}
+.vhi{left:15.4em;top:.35em;white-space:nowrap;padding:.55em .9em .65em;font:400 1.35em/1.1 var(--show);background:var(--cream);transform:rotate(-3deg);clip-path:polygon(2% 6%,98% 0,100% 90%,30% 94%,14% 122%,15% 95%,0 97%);animation:vtop .24s .34s var(--in) backwards}
+.right .vhi{left:7em;top:.35em;clip-path:polygon(2% 6%,98% 0,100% 90%,86% 94%,88% 122%,70% 95%,0 97%)}
+.vmid{left:40.2em;top:11em;width:0;display:grid;place-items:center}.vmid .shout{font-size:7em}
+.vtitle{left:0;right:0;top:1.3em;font:400 1.35em/1 var(--show);color:var(--cream);text-align:left;padding-left:1.8em}
+.versus.off{opacity:0;transition:opacity .18s}
+
+/* won */
+.win{background:var(--cd)}.wrays{position:absolute;inset:0;width:100%;height:100%}.wrays path{fill:var(--cc)}
+.wrays g{animation:wrays 60s linear infinite}@keyframes wrays{to{transform:rotate(360deg)}}
+.wpaper{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.win .wfloor{left:-30em;right:-30em;top:35.6em;height:30em;background:var(--ink);transform:rotate(-2deg)}
+.wchamp{left:22.6em;bottom:3.6em;width:34.8em;height:37.8em}
+.wtrophy{left:33em;top:-.2em;width:14em;height:14.4em;animation:wdrop .5s .1s cubic-bezier(.3,0,.3,1.3) backwards}@keyframes wdrop{from{transform:translateY(-24em) rotate(-20deg)}}
+.wtop{width:15em;height:15em;left:42.6em;top:24.4em}
+.wclap .wman{display:block;height:22em;width:19.44em}.wclap.w0{left:52em;top:14.6em}.wclap.w1{left:5.6em;top:15.4em}.wclap.w2{left:62em;top:16em}
+.wname{left:2.2em;bottom:1.6em;line-height:1;transform:rotate(-3deg);transform-origin:0 100%}.wname .shout{font-size:1em;text-align:left}
+.win .wwho{left:3.4em;bottom:1.2em}
+.cbox>.wfoot{left:auto;right:2em;top:auto;bottom:2.4em;width:auto;margin:0}.wfoot .cbtns{gap:2em}
+/* the brush tail of a big button reaches past it */
+.cfoot:not(.wfoot) .cbtns>.txt{position:relative;top:.1em}
+.win .pay.slab{--s:var(--slab-butter);color:var(--ink)}.win .wwho{color:var(--ink)}.win .wwho::before{border-image-source:var(--slab-cream)}
+/* the arena of this round: under the final, and at the bottom of the Versus card */
+.cland{position:absolute;left:39em;bottom:1.5em;width:12em;margin-left:-6em;display:grid;justify-items:center;text-align:center;color:var(--cream)}
+.cland canvas{width:9.4em;height:9.4em;margin:-1.6em 0 -1.9em}
+.cland b{font:400 1.35em/1.1 var(--show);white-space:nowrap;background:var(--ink);padding:.28em .6em .22em;transform:rotate(-2deg);position:relative}
+.cwhere .cland b{background:none;padding:0;transform:none}
+.cwhere{left:0;top:0}
+.cwhere .cland{left:40em;top:26.9em;bottom:auto;color:var(--ink)}
+.cwhere .cland canvas{width:7.4em;height:7.4em;margin:-1.1em 0 -.9em}
+.cwhere .cland small,.cland em{font-size:1em;line-height:1.2;white-space:nowrap}.cland em{font-style:normal;font-weight:700;margin-top:.15em}

@@ -1,0 +1,14 @@
+/* the opening: what lies over the film. The film itself is on the canvas */
+.opening{position:absolute;inset:0;overflow:hidden;cursor:none}
+.opening .film{position:absolute;left:0;right:0;top:0;height:100%;overflow:hidden}
+.opening canvas{position:absolute;inset:0;width:100%;height:100%}
+.opening .name{position:absolute;display:grid;place-items:center;pointer-events:none;animation:op-slam .2s cubic-bezier(.3,0,.9,.6)}
+.opening .name .logo{position:static;width:100%;filter:drop-shadow(.5rem .6rem 0 #1e1b45aa)}
+.opening .name.roof{left:4%;top:8%;width:min(56%,96vh)}
+.opening .name.all{left:50%;bottom:1%;width:min(50%,80vh);translate:-50%}
+@keyframes op-slam{from{transform:scale(2.4)}}
+.opening .skip{position:absolute;right:clamp(2.6rem,6vw,6rem);bottom:clamp(1.1rem,4.4vh,3rem);cursor:pointer}
+.opening .wait{position:absolute;left:50%;top:50%;width:min(18rem,50vw);height:.5rem;translate:-50%;background:#fff1d633;transform:skewX(-20deg)}
+.opening .wait i{display:block;height:100%;background:#f2552c;transform-origin:0 50%}
+.calm .opening .name{animation:none}
+@media(max-aspect-ratio:1/1){.opening .name.roof{width:70%}.opening .name.all{width:62%}}

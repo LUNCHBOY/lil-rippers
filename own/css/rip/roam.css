@@ -1,0 +1,54 @@
+/* walking about: the hint, the news, the stroke between two places, thumbs. Owned by roam */
+#ui>.roam{position:absolute;inset:0;pointer-events:none}
+.roam>*{pointer-events:none}
+.roam.under{visibility:hidden}
+.roam .hint{position:absolute;left:50%;bottom:9vh;margin:0;display:flex;align-items:center;font:400 1.3rem/1 var(--show);color:var(--cream);opacity:0;transform:translate(-50%,.5rem);transition:opacity .16s,transform .2s var(--in);text-shadow:0 .06em 0 var(--ink),0 0 .5em #1e1b4599;white-space:nowrap}
+.roam .hint.on{opacity:1;transform:translate(-50%,0)}
+.roam .hint.tap.on{pointer-events:auto;touch-action:none;padding:.9rem 1.8rem;border-radius:2rem;background:#1e1b45c4;box-shadow:inset 0 0 0 2.5px var(--cream)}
+.roam .hint b{font-weight:400;letter-spacing:.01em}
+.roam .hint kbd{text-shadow:none}
+.roam .hint.active{font-size:clamp(16px,1.65vw,28px);max-width:76vw;white-space:normal;text-align:center;gap:.28em;line-height:1.14;text-shadow:none;background:#1e1b45ed;border-radius:2em;padding:.45em 1em .5em}
+.roam .hint.active.tap{max-width:51vw;font-size:clamp(15px,2vw,25px);padding:.75em 1.15em}
+@media(max-height:520px){.roam .hint.active{bottom:4vh}}
+
+.roam-wipe{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none}
+.roam-wipe svg{position:absolute;inset:-4% -10%;width:120%;height:108%;overflow:visible;will-change:transform}
+
+/* your Lil Ripper on the stroke. Only transforms: they go on while the page itself is busy */
+.roam-wipe .mine{position:absolute;left:50%;top:50%;width:20rem;margin:-10rem 0 0 -10rem;text-align:center;animation:roam-in 1.5s linear both;will-change:transform}
+.roam-wipe .win{width:15rem;height:15rem;margin:0 auto;overflow:hidden}
+.roam-wipe canvas{display:block;height:100%;width:100%;will-change:transform}
+.roam-wipe .turns{width:1600%;animation:roam-turn .8s steps(16) infinite}
+.roam-wipe .rocks{transform-origin:50% 92%;animation:roam-rock .7s ease-in-out infinite alternate}
+.roam-wipe .mine b{display:block;margin-top:-.6rem;font:400 2.6rem/1 var(--show);color:var(--cream);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+@keyframes roam-in{0%,48%{transform:scale(0)}60%{transform:scale(1.1) rotate(-3deg)}68%,100%{transform:none}}
+@keyframes roam-turn{to{transform:translateX(-100%)}}
+@keyframes roam-rock{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.calm .roam-wipe canvas{animation:none}
+
+.roam .thumbs{position:absolute;inset:0}
+/* the stick rests in its corner, and comes to the thumb */
+.roam .thumbs i{position:absolute;inset:auto;left:84px;bottom:84px;border-radius:50%;opacity:.45;transition:opacity .15s}
+.roam .thumbs.on i{left:0;bottom:auto;top:0}
+.roam .thumbs .base{width:116px;height:116px;margin:-58px;background:#1e1b4570;box-shadow:inset 0 0 0 3px var(--cream)}
+.roam .thumbs .nub{width:48px;height:48px;margin:-24px;background:var(--cream);box-shadow:0 0 0 3px var(--ink)}
+.roam .thumbs.on i{opacity:.9}
+.roam .thumbs button{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;width:74px;height:74px;min-height:0;padding:0;border-radius:50%;background:#1e1b45c4;color:var(--cream);box-shadow:inset 0 0 0 2.5px var(--cream);transform:none;font-size:15px}
+.roam .thumbs button::before,.roam .thumbs button::after{display:none}
+.roam .thumbs .jump{right:30px;bottom:34px;width:92px;height:92px}
+.roam .thumbs .slide{right:136px;bottom:26px}
+/* a small game: one button for everything, and nothing to slide */
+.roam .thumbs.game .slide{display:none}
+.roam .thumbs.game .jump{width:112px;height:112px;font-size:0;background:radial-gradient(circle,var(--cream) 0 24%,#1e1b45c4 25%)}
+.roam .thumbs .menu{right:22px;top:18px;width:48px;height:48px}
+
+/* coins and who is with you, only when they changed */
+.roam .news{position:absolute;right:clamp(1.4rem,4.4vw,5rem);top:clamp(1.1rem,4.4vh,3rem);display:grid;justify-items:end;gap:.7rem;opacity:0;transform:translateX(2rem);transition:opacity .2s,transform .3s var(--in)}
+.roam .mate{position:absolute;left:0;top:0;font:400 1.25rem/1 var(--show);color:var(--cream);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;white-space:nowrap;opacity:0;transition:opacity .2s;will-change:transform}
+.roam .mate.on{opacity:1}
+.roam .mates-say{position:absolute;left:50%;top:clamp(1.1rem,6vh,3.4rem);margin:0;font:400 1.4rem/1 var(--show);color:var(--cream);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;opacity:0;transform:translate(-50%,-.5rem);transition:opacity .2s,transform .2s;white-space:nowrap}
+.roam .mates-say.on{opacity:1;transform:translate(-50%,0)}
+.roam .news.on{opacity:1;transform:none}
+.roam .news .who{display:flex;align-items:center;gap:.5rem;font:400 1.3rem/1 var(--show);color:var(--cream);text-shadow:0 .06em 0 var(--ink),0 0 .5em #1e1b4599}
+.roam .news .who b{font-weight:400}
+.roam .news .pic{width:4.4rem;height:4.4rem}
