@@ -1,8 +1,8 @@
 // The way in for a friend who sits beside you: a QR code to scan, or to find again in a screenshot.
 //
 //   scanButton(open)            a small one, hidden until show(address). Pressing it calls open(address)
-//   scan(address, { code, back })   the large one, a sheet for P.open. code: of the room it leads to, none: it only opens the game
-import { el, btn, from } from './parts.js';
+//   scan(address, { code })     the large one, a sheet for P.open. code: of the room it leads to, none: it only opens the game
+import { el, from } from './parts.js';
 import { qrSvg } from './qr.js';
 const plain = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 export function scanButton(open) {
@@ -14,7 +14,7 @@ export function scanButton(open) {
   };
   return b;
 }
-export const scan = (url, { code = '', back }) =>
+export const scan = (url, { code = '' } = {}) =>
   el(
     'div.sheet.scan',
     { role: 'dialog', 'aria-label': 'Scan to play' },
@@ -27,6 +27,5 @@ export const scan = (url, { code = '', back }) =>
       code ? el('p.room', {}, 'Room ', el('b', {}, code)) : '',
       // it may break after a slash, and before what comes behind the ?
       el('p.addr', {}, ...plain(url).split(/(?<=\/)|(?=\?)/).flatMap((t) => [t, el('wbr')])), // prettier-ignore
-      btn('Close', back, '.hot'),
     ),
   );

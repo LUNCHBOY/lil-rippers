@@ -81,7 +81,6 @@ button.cchip:is(:hover,:focus-visible,:focus):not(:disabled){--s:none;transform:
 /* which cup */
 .pickcup .three{left:9em;right:9em;top:5.6em;height:34em;display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
 .pickcup h2{left:6.4em;top:.9em;font-size:3em;transform:rotate(var(--lean))}
-.cbox>.cback{left:8.4em;top:35.4em;font-size:1.15em}
 .cupb .shelf{left:9.4em;right:9.4em;top:27.6em;height:1.9em;transform:rotate(-.5deg);background:linear-gradient(180deg,#f0a873 0 62%,#cf6f52 62%);clip-path:polygon(.4% 0,99.4% 8%,100% 100%,0 92%)}
 button.ccup{--s:none;display:grid;grid-template-rows:22.6em auto auto;justify-items:center;align-content:start;gap:0;height:34em;min-height:0;padding:0;font-size:1em;text-align:center}
 .ccup>svg{width:20em;height:22em;align-self:end;transform-origin:50% 100%;transition:transform .26s var(--in)}
