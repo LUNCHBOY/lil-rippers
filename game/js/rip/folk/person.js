@@ -13,6 +13,7 @@ import { EMOTES } from '../../anim/poses.js';
 import { C, STAND } from '../../anim/pose.js';
 import { INDEX } from '../../anim/skeleton.js';
 import { Walker } from '../roam/walker.js';
+import { restful } from '../roam/rest.js';
 import { ACTS, HOLDS, EYES, WORK, PACE } from './acts.js';
 import { befriend } from './faces.js';
 import { sew } from './wears.js';
@@ -48,7 +49,7 @@ export class Person extends Walker {
     this.due = true;
     this.n = made++ % 10;
     befriend(this.actor.body);
-    sew(this.actor.body, who.wears);
+    if (sew(this.actor.body, who.wears)?.laden) restful(this.actor.an, true);
     const mine = seatOf(who);
     this.toy = mine?.ripper || who.toy;
     this.cord = mine?.cord || 'string';
