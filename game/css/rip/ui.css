@@ -457,4 +457,4 @@ body:has(.stats.edge .round) .townpips{visibility:hidden}
 /* the way back is under the tabs, the list beside them may go on to the edge */
 .sheet.wide.backed{padding-bottom:.9rem}
 .pg.bench.backed .rubit{bottom:calc(var(--gy) + 3.4rem)}
-@media(max-height:37rem) and (min-aspect-ratio:1/1){.waybar{bottom:max(.35rem,env(safe-area-inset-bottom))}.sheet.backed:not(.wide){padding-bottom:3.4rem}:is(.sheet.ready,.sheet.friends).backed{padding-bottom:.5rem}:is(.sheet.ready,.sheet.friends).backed .go{padding-left:7.6rem;min-height:48px}.sheet.scan.backed .card{width:min(76vh,44vw,35rem)}.pg.cup~.waybar{left:max(.5rem,env(safe-area-inset-left))}}
+@media(max-height:37rem) and (min-aspect-ratio:1/1){.pg~.waybar{bottom:max(.35rem,env(safe-area-inset-bottom))}.sheet.backed:not(.wide){padding-bottom:3.4rem}:is(.sheet.ready,.sheet.friends).backed{padding-bottom:.5rem}:is(.sheet.ready,.sheet.friends).backed .go{padding-left:7.6rem;min-height:48px}.sheet.scan.backed .card{width:min(76vh,44vw,35rem)}.pg.cup~.waybar{left:max(.5rem,env(safe-area-inset-left))}}

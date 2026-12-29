@@ -166,7 +166,7 @@ export default async ({ page, shot, wait, log }) => {
     for (let i = 0; i < 3; i++) await click(named('Next', '.gnote button'));
     await click(named('Got it', '.gnote button'));
     await until(`!document.querySelector('.tguide')`);
-    await click(`document.querySelector('.tback')`);
+    await click(`document.querySelector('.goback')`);
   }
 
   await leave();
