@@ -564,7 +564,8 @@ export class Feet {
           m.quick ||
             (m.halt
               ? clamp(m.halt.t * (o.st === PLANT ? 0.7 : 1) + (o.st === PLANT ? 0 : 0.05), Math.max(0.09, d * 0.28), 0.2)
-              : clamp(0.2 + d * 0.16, 0.2, 0.34) / (1 + Math.min(0.6, Math.abs(m.spin) * 0.16 + (m.hurry ? 0.3 : 0)))),
+              : (clamp(0.2 + d * 0.16, 0.2, 0.34) * (1 + 0.5 * (m.atEase || 0))) /
+                (1 + Math.min(0.6, Math.abs(m.spin) * 0.16 + (m.hurry ? 0.3 : 0)))),
           clamp(0.025 + d * 0.13 + da * 0.02, 0.03, 0.12),
         );
         // pulling up, the body takes it along from the start
