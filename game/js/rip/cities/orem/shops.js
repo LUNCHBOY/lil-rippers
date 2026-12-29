@@ -1,6 +1,6 @@
 // The shops, one function each. 0, 0, 0 is the middle of the front on the floor, +z the hall. Behind the glass everything is in
 // lamplight: `lit` things in flat colours, which throw no shadow and cost little.
-import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, topPic, pool, arc, cloth, steam } from '../kit/draw.js'; // prettier-ignore
+import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, goods, counter, pool, arc, cloth, steam } from '../kit/draw.js'; // prettier-ignore
 import { wallWith } from '../kit/build.js';
 import { C } from './look.js';
 import { H } from './plan.js';
