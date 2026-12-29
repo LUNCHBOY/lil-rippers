@@ -78,7 +78,7 @@ export default (app) => {
   function board(q, foe, lost, podium) {
     const mine = app.save.active(),
       r = region(q.id),
-      final = q.round + 2 >= q.size,
+      final = q.round + 1 >= q.size,
       badge = podium ? 'World Champion Ripper' : final ? 'World Final' : 'World Championship',
       person = podium ? personOf(app.save.data.who) : foe.person,
       face = el('div.hface'),
@@ -165,7 +165,16 @@ export default (app) => {
   return {
     async enter({ lost = false } = {}) {
       if (!app.save.active()) return app.go('start');
-      if (!T.finals.open) return app.go('tour', { to: FINAL });
+      if (!T.finals.open) {
+        // everybody may walk about in Sailport. The door says what it is waiting for
+        await styled();
+        if (dead) return;
+        const { crests, required } = T.finals;
+        P = shell(app, 'worldfinal', { back, word: () => way });
+        P.eye.to([1.5, 3.3, 7.5], [0, 2, 0], 58, true);
+        P.root.append(el('section.hbill.hshut', {}, el('header', {}, el('div.nm', {}, 'Sailport / Hall of Rippers'), el('h1', {}, 'World Championship')), el('p', {}, `Beat all ${required} Riplords and you’re in. You’ve got ${crests} so far.`))); // prettier-ignore
+        return P.start();
+      }
       await Promise.all([styled(), ...REGIONS.map(load)]);
       if (dead) return;
       P = shell(app, 'worldfinal', { back, word: () => way });

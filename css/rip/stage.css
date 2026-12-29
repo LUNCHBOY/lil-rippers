@@ -41,6 +41,7 @@
 .bt .hp b{font-weight:400}
 .bt .hp s{text-decoration:none;display:grid}
 .bt .hp svg{width:1.15rem;height:1.1rem;overflow:visible;fill:var(--cream);stroke:var(--ink);stroke-width:4;paint-order:stroke}
+.bt .low .hp>u{opacity:.45}
 .bt .low .hp>i{animation:bt-low .42s steps(2,jump-none) infinite}
 /* spin: thinner, under the health, the same colour for both. It flashes red when it is about to fall over */
 .bt .sp{position:relative;overflow:hidden;width:80%;height:1.15rem;margin-top:.22rem;background:var(--ink);clip-path:polygon(0 0,100% 5%,99% 100%,.7% 94%);isolation:isolate}
@@ -264,6 +265,8 @@
   .bt .les{max-width:calc(100vw - 152px)}
 }
 .bt.touch.faced :is(.sd,.stop,.skip,.t-shout,.t-special,.heat2,.hint){visibility:hidden}
+/* two faces, and one button that counts */
+.bt.faced:not(.touch) .keys::before,.bt.faced:not(.touch) .keys li:not(.k-dash){opacity:0}
 .bt.touch .skip::before,.bt.touch .skip::after{inset:7px 0!important}
 .bt.touch .mv{display:none}
 .bt .stop,.bt .thumbs{display:none}

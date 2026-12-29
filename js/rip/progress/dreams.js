@@ -24,7 +24,7 @@ const win = (f) => (d, q) => (!q.polish && q.result.won && f(q.result, q) ? d.n 
 export const DREAMS = {
   edge: (d, { outs }) => d.n + (outs || 0),
   slow: (d, { result, polish }) => (!polish && result.won && result.stats.dashes === 0 ? 1 : d.n),
-  chips: win(({ stats: s }) => s.seconds > 0 && s.seconds <= 15),
+  chips: win(({ stats: s }) => s.seconds > 0 && s.seconds <= 25),
   giant: (d, { result, polish, mine, theirs }) =>
     !polish && result.won && theirs && theirs.weight >= mine.weight * 2 ? 1 : d.n,
   cuddle: (d, { polish }) => d.n + (polish ? 1 : 0),

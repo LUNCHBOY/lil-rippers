@@ -103,7 +103,9 @@ export class Card {
   }
   rewards(r) {
     const n = el('b.n', {}, '0'),
-      coins = el('div.line.coins', {}, from(coin()), n); // prettier-ignore
+      // what brought the most, besides the battle itself
+      extra = (r.lines || []).slice(1).sort((a, b) => b.coins - a.coins).slice(0, 2),
+      coins = el('div.line.coins', {}, from(coin()), n, extra.length > 0 && el('small', {}, ...extra.map((l) => el('span', {}, `${l.name} +${l.coins}`)))); // prettier-ignore
     this.body.append(coins);
     this.count(0.7, 0.8, 0, r.total ?? r.coins, (v) => (n.textContent = Math.round(v)), 'coin');
     let at = 1.5;
@@ -149,6 +151,7 @@ export class Card {
       for (const o of [].concat(r.bond.opened || [])) at = this.news(at, 'mint', W[o] || String(o.name || o), 'Bond');
     }
     if (r.dream) at = this.news(at, 'lilac', r.dream.line || 'Dream', 'Dream come true', r.dream.reward);
+    if (r.told) at = this.news(at, 'lilac', r.told.line, r.told.last ? 'Make this dream come true and you’re family' : 'It told you its dream');
     for (const q of r.achievements || []) at = this.news(at, 'butter', q.name, q.line, q.reward);
     for (const q of r.unlocked || [])
       at = this.news(at, 'cobalt', q.name, [slotName(q.slot), 'Shop'].filter(Boolean).join('. '));
