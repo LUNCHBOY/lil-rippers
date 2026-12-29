@@ -485,7 +485,9 @@ const plus = (p, words, k = 1) => {
     return o;
   },
   /** it breathes, and goes from one side to the other a little: nobody who is happy is a statue */
-  LIVE = { hips: { left: 2.4, up: -1.8, lean: -2 }, chest: { bend: 3.5, lean: 4.5, turn: 3 }, head: { tilt: 4.5, down: -2 }, L: { shrug: 4, out: 4, elbow: 6 }, R: { shrug: 4, out: 4, elbow: -6 } },
+  LIVE = { hips: { left: 5, up: -3, lean: -4 }, chest: { bend: 5, lean: 9, turn: 7 }, head: { tilt: 10, down: -4 }, L: { shrug: 6, fwd: 5, out: 8, elbow: 14 }, R: { shrug: 6, fwd: -5, out: 8, elbow: -14 } },
+  /** between the two sides the knees give and the shoulders drop: they bounce on the beat. Not on one knee, nothing is left to give there */
+  BEAT = { hips: { up: -5, tilt: 3 }, chest: { bend: 5 }, head: { down: 5 }, L: { shrug: -8, fwd: -7, elbow: 15 }, R: { shrug: -8, fwd: -7, elbow: 15 }, footL: { knee: 5 }, footR: { knee: 5 } },
   /** down before it, and now and then once more in the middle of it */
   DIP = { hips: { up: -11, tilt: 9 }, chest: { bend: 11 }, L: { shrug: -9, fwd: -14, elbow: 26 }, R: { shrug: -9, fwd: -14, elbow: 26 }, footL: { knee: 9 }, footR: { knee: 9 } };
 /**
@@ -493,19 +495,20 @@ const plus = (p, words, k = 1) => {
  * and then the picture is there again. Without one they dip.  hop: how high they jump into it
  */
 const win = (gag, icon, { hop = 8, echo = [plus(icon, DIP)], hops = [], load, live = LIVE, ...more } = {}) => {
-  const a = plus(icon, live, 0.5),
-    b = plus(icon, live, -0.5),
+  const a = plus(icon, live, 1),
+    b = plus(icon, live, -1),
+    m = plus(icon, BEAT, icon[C.hips.up] < -30 ? 0.3 : 1),
     n = echo.length,
-    back = LANDS + 3.5 + n * 0.24;
+    back = LANDS + 2.08 + n * 0.24;
   return {
     icon,
     ...cheer({
       keys: [
         [0, STAND, { ease: 'go' }], ...gag, [LANDS - 0.26, load || crouch()], [LANDS, icon, { ease: 'hit' }], // prettier-ignore
-        [LANDS + 0.6, a], [LANDS + 1.3, b], [LANDS + 2, a], [LANDS + 2.7, b], [LANDS + 3.3, a], // prettier-ignore
-        ...echo.map((p, i) => [LANDS + 3.52 + i * 0.24, p]), [back + 0.22, icon, { ease: 'hit' }], [back + 0.82, a], // prettier-ignore
+        [LANDS + 0.26, m], [LANDS + 0.5, a], [LANDS + 0.72, m], [LANDS + 0.95, b], [LANDS + 1.17, m], [LANDS + 1.4, a], [LANDS + 1.62, m], [LANDS + 1.85, b], // prettier-ignore
+        ...echo.map((p, i) => [LANDS + 2.1 + i * 0.24, p]), [back + 0.22, icon, { ease: 'hit' }], [back + 0.47, m], [back + 0.72, a], // prettier-ignore
       ],
-      from: LANDS + 0.6,
+      from: LANDS + 0.5,
       hops: [...hops, ...(hop ? [[LANDS - 0.2, LANDS + 0.04, hop], [back - 0.02, back + 0.2, hop * 0.6]] : [])], // prettier-ignore
       late: {},
       ...more,
