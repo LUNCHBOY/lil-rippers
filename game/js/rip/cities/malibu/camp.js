@@ -1,10 +1,9 @@
 // What fills the wide sand: logs the sea has brought, a fire ring with a shelter of driftwood, a castle, a rowing boat, places where families have
 // put their things down, a line of kelp that shows how far the last tide came.
-import { HUE, tone, dice, beam, floorOn, blob, rect, cloth, cable } from '../kit/draw.js';
+import { HUE, tone, dice, beam, floorOn, blob } from '../kit/draw.js';
 import { crate } from '../kit/things.js';
 import { C } from './look.js';
 import { sandAt } from './ground.js';
-import { shadeOf, towel } from './left.js';
 import { lamp, float } from './hut.js';
 const { PI, sin, cos, hypot, atan2, max } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
@@ -27,17 +26,17 @@ export function logs(out) {
   log(out, [-5.75, 1.9], [-5.85, -1.7], 0.26, DRIFT[1]);
   log(out, [5.9, -3.6], [5.8, -0.4], 0.27, DRIFT[0]);
   // round the fire
-  log(out, [-13.0, 4.3], [-13.3, 6.6], 0.25, DRIFT[2]);
-  log(out, [-11.9, 7.7], [-9.9, 7.4], 0.24, DRIFT[0]);
+  log(out, [-14.5, 5.9], [-14.8, 8.4], 0.25, DRIFT[2]);
+  log(out, [-13.2, 9.6], [-11.0, 9.3], 0.24, DRIFT[0]);
   const r = dice(4);
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * 2 * PI,
       k = r.in(0.13, 0.19);
-    out.lathe([-11.2 + cos(a) * 0.72, 0, 5.4 + sin(a) * 0.72], [[k, -0.02], [k * 1.05, k * 0.7], [k * 0.6, k * 1.35], [0, k * 1.4]], W(tone(i % 2 ? '#b9a5b4' : '#cdb7b0', r.in(-0.1, 0.1)), { seg: 6, flat: 1, turn: r() * 6 })); // prettier-ignore
+    out.lathe([-12.4 + cos(a) * 0.72, 0, 7.0 + sin(a) * 0.72], [[k, -0.02], [k * 1.05, k * 0.7], [k * 0.6, k * 1.35], [0, k * 1.4]], W(tone(i % 2 ? '#b9a5b4' : '#cdb7b0', r.in(-0.1, 0.1)), { seg: 6, flat: 1, turn: r() * 6 })); // prettier-ignore
   }
-  blob(out, -11.2, 5.4, 0.6, 0.58, '#6f5a6a', 0.02, 2);
-  for (const [a, k] of [[0.4, 1], [1.5, 1], [2.6, 0.9]]) out.rod([-11.2 - cos(a) * 0.42 * k, 0.1, 5.4 - sin(a) * 0.42 * k], [-11.2 + cos(a) * 0.42 * k, 0.16, 5.4 + sin(a) * 0.42 * k], 0.055, W(tone(DRIFT[2], -0.35), { seg: 6 })); // prettier-ignore
-  out.hard({ t: 'cyl', c: out.P(-11.2, 0.1, 5.4), r: 0.86, h: 0.1 }, { s: 'stone' });
+  blob(out, -12.4, 7.0, 0.6, 0.58, '#6f5a6a', 0.02, 2);
+  for (const [a, k] of [[0.4, 1], [1.5, 1], [2.6, 0.9]]) out.rod([-12.4 - cos(a) * 0.42 * k, 0.1, 7.0 - sin(a) * 0.42 * k], [-12.4 + cos(a) * 0.42 * k, 0.16, 7.0 + sin(a) * 0.42 * k], 0.055, W(tone(DRIFT[2], -0.35), { seg: 6 })); // prettier-ignore
+  out.hard({ t: 'cyl', c: out.P(-12.4, 0.1, 7.0), r: 0.86, h: 0.1 }, { s: 'stone' });
 }
 /**
  * A place to be out of the wind: a long pole on two forked posts, driftwood leaned against it, old sails tied over the back. Somebody builds it anew
@@ -98,23 +97,6 @@ export function serpent(out) {
   out.poly([[1.85, 1.42, -0.05], [1.85, 1.42, 0.05], [2.2, 1.2, 0.1], [2.1, 1.24, 0], [2.22, 1.16, -0.08]], W(HUE.red, { two: 1 }));
   out.in(1.42, 1.86, 0, 0, (q) => q.lathe([0, 0, 0], [[0.36, 0], [0.34, 0.03], [0.19, 0.04, HUE.red], [0.19, 0.1, '#f0d59a'], [0.15, 0.2], [0, 0.22]], W('#f0d59a', { seg: 11 }))); // prettier-ignore
   out.hardBox([1.2, 0.85, 0], [0.5, 1.7, 0.46], { s: 'wood' });
-}
-/** a rope between two forked posts, and on it what has been in the sea this morning */
-export function drying(out) {
-  for (const [x, l] of [[-2.1, -0.1], [2.1, 0.08]]) {
-    out.rod([x, -0.3, 0], [x + l, 1.95, 0], 0.07, { ...W('#5c3a44', { r2: 0.05, seg: 6 }), s: 'post' });
-    for (const s of [-1, 1]) out.rod([x + l * 0.9, 1.75, 0], [x + l + s * 0.14, 2.14, 0.03 * s], 0.04, W('#5c3a44', { r2: 0.024, seg: 5 }));
-  }
-  const at = cable(out, [-2.2, 1.97, 0], [2.18, 1.97, 0], 0.16, { c: '#6f4a4a', n: 8, r: 0.012 });
-  for (const [t, w, h, c, c2] of [[0.06, 0.8, 1.15, HUE.butter, HUE.red], [0.27, 0.52, 0.62, C.navy, C.navy], [0.42, 0.95, 1.3, C.teal, '#fbeed6'], [0.67, 0.4, 0.5, HUE.pink, HUE.pink], [0.79, 0.75, 1.0, '#fbeed6', HUE.cobalt]]) { // prettier-ignore
-    const n = 4, a = at(t), b = at(t + w / 4.4); // prettier-ignore
-    for (let i = 0; i < n; i++) {
-      const p = (k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, 0.02], u = p(i), v = p(i + 1); // prettier-ignore
-      cloth(out, [u, v, [v[0], v[1] - h, 0.05], [u[0], u[1] - h, 0.05]], i % 2 ? c2 : c, { amp: 0.06, ph: t * 9, n: [1, 3] });
-    }
-    for (const q of [a, b]) out.box([q[0], q[1] + 0.01, 0.02], [0.03, 0.09, 0.04], W('#e9b56c'));
-  }
-  out.lathe([2.6, 0, 0.35], [[0.24, 0], [0.3, 0.3], [0.27, 0.3], [0.2, 0.08], [0, 0.08]], W('#c98a4e', { seg: 10 })), out.box([2.6, 0.27, 0.35], [0.34, 0.14, 0.3], W(HUE.pink, { yaw: 0.5, roll: 0.15 })); // prettier-ignore
 }
 /** the castle: four towers, a keep, walls, a moat that the next wave will fill. Every top is one that somebody has turned out of a bucket */
 export function castle(out) {
@@ -180,23 +162,18 @@ export function dory(out, o = {}) {
   out.hardBox([-1.72, 0.31, 0], [0.08, 0.62, 0.8], { s: 'boat' });
   for (const [x, w] of [[-1.15, 0.58], [-0.1, 0.66], [0.95, 0.52]]) out.hardBox([x, 0.235, 0], [0.26, 0.47, w * 2], { s: 'boat' }); // prettier-ignore
 }
-/** a family's place by the water: they are in it */
-export function families(out) {
-  // beside the truck: the middle of the beach stays open towards the waves
-  shadeOf(out, 16.6, -7.7, [HUE.red, '#fbeed6'], 0.6, 2.2);
-  towel(out, 15.4, -7.4, -0.3, [C.blue2, C.white, HUE.red]), towel(out, 17.3, -6.7, 0.15, [HUE.mint, HUE.red, C.white]);
-}
 /** kelp the tide has left, in a loose line. Flat ribbons */
 export function kelp(out) {
   const r = dice(41),
     w = [0.012, 0.05, 0.06, 0.045, 0.008];
   for (let i = 0; i < 26; i++) {
-    const x = -10 + i * 1.08 + r.in(-0.4, 0.4),
+    const x = -13 + i * 1.2 + r.in(-0.4, 0.4),
       z = -9.75 + 0.3 * sin(x * 0.5) + r.in(-0.3, 0.3),
       y = sandAt(x, z) + 0.05,
       c = r.of(['#8a7a3e', '#6f7a44', '#a98a48']),
       l = r.in(0.5, 1.2),
       a = r.in(-0.5, 0.5);
+    if (hypot(x + 3, z + 10) < 1.9) continue; // somebody digs there
     for (let k = 0; k < 2; k++) {
       const p = (t) => [x + (t - 0.5) * l * cos(a + k * 0.7), z + (t - 0.5) * l * sin(a + k * 0.7) + 0.09 * sin(t * 6 + i)]; // prettier-ignore
       for (let j = 0; j < 4; j++) {
