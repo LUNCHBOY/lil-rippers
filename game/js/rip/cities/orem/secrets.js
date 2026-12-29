@@ -69,9 +69,9 @@ export function hidden(L) {
     );
   lid.rotation.order = 'YXZ';
   let open = 0;
-  const pretzel = L.put((out) => (out.lathe([0, 0, 0], [[0.1, 0], [0.2, 0.02], [0.2, 0.03], [0, 0.03]], W('#fff1d6', { seg: 14 })), out.in(0, 0.06, 0.02, 0, (q) => twist(q, 0, 0.1, 0, 0.26, '#d98a45', { seg: 7 }))), [at[0] + 0.35, 1.0, at[2] + 0.12 * front]); // prettier-ignore
+  const pretzel = L.put((out) => (out.lathe([0, 0, 0], [[0.1, 0], [0.2, 0.02], [0.2, 0.03], [0, 0.03]], W('#fff1d6', { seg: 14 })), out.in(0, 0.06, 0.02, 0, (q) => twist(q, 0, 0.1, 0, 0.26, '#d98a45', { seg: 7 }))), [at[0] + 0.35 * front, 1.0, at[2] + 0.12 * front]); // prettier-ignore
   L.zones.things('east', lid, pretzel);
-  L.find('orem.pretzel', { at: [at[0] + 0.2, 1.05, at[2] + 0.75 * front], r: 1.25, words: 'Lift the cloth', act: () => ((open = 5), L.play('cups', at, 9, 0.7)) }); // prettier-ignore
+  L.find('orem.pretzel', { at: [at[0] + 0.2 * front, 1.05, at[2] + 0.75 * front], r: 1.25, words: 'Lift the cloth', act: () => ((open = 5), L.play('cups', at, 9, 0.7)) }); // prettier-ignore
   L.each((dt, t) => {
     open = max(0, open - dt);
     // it goes up, waits, and falls back over the pretzel
