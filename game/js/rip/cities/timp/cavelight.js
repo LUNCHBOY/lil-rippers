@@ -20,7 +20,9 @@ const NOISE = /* glsl */ `
 float h1(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float noise(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3. - 2. * f);
   return mix(mix(mix(h1(i), h1(i + vec3(1, 0, 0)), f.x), mix(h1(i + vec3(0, 1, 0)), h1(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h1(i + vec3(0, 0, 1)), h1(i + vec3(1, 0, 1)), f.x), mix(h1(i + vec3(0, 1, 1)), h1(i + 1.), f.x), f.y), f.z); }
-float cut(float k, float w) { return clamp(k / max(w, 1e-4) + .5, 0., 1.); }`;
+float cut(float k, float w) { return clamp(k / max(w, 1e-4) + .5, 0., 1.); }
+// one edge, as sharp as the picture allows, however slowly k changes
+float edge(float k) { return clamp(k / clamp(fwidth(k) * 1.3, .0015, .06) + .5, 0., 1.); }`;
 const VERT = /* glsl */ `
 attribute vec4 a, b; varying vec3 vP, vN, vA, vB; varying vec2 vK;
 void main() { vP = position; vN = normal; vA = a.rgb * a.rgb; vB = b.rgb * b.rgb; vK = vec2(a.a * 255. / 40., b.a); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
@@ -39,13 +41,12 @@ void main() {
   vec3 al = vA; float wet = 0.;
   if (kind == 0.) {
     // broken planes in it, and over them what the water has laid down: bands on the walls, a crust on the floor
-    vec3 F = normalize(cross(dFdx(vP), dFdy(vP))); N = normalize(mix(N, F, .45));
+    vec3 F = normalize(cross(dFdx(vP), dFdy(vP))); N = normalize(mix(N, F, .3));
     float n1 = noise(vP * .55 + 3.), n2 = noise(vP * 2.3), n3 = noise(vP * vec3(6.5, .9, 6.5)), wall = 1. - smoothstep(.55, .8, abs(N.y));
-    al = mix(vA, mix(vA, vB, .8), smoothstep(.0, .05 + px, n1 * .8 + n2 * .2 - .53));
-    al = mix(al, vB * .8, cut(n3 - .68, .04 + px * 2.) * wall * .45);
-    al = mix(al, min(vA * 1.22, vec3(.92, .86, .76)), cut(noise(vP * vec3(4.1, .6, 4.1) + 40.) - .7, .05 + px * 2.) * wall * .55);
-    float bed = abs(fract(vP.y * .9 + (n1 - .5) * .8) - .5); al = mix(al, vB * .78, cut(.03 * smoothstep(.45, .6, noise(vP * 1.1 + 20.)) - bed, px * 1.4) * wall * .4);
-    if (N.y > .6) { al = mix(al, vA * .9, .5); al = mix(al, vB * .8, cut(noise(vP * 2.9) - .7, .03 + px * 2.) * .4); wet = .5 * cut(n1 - .56, .05); }
+    al = mix(vA, mix(vA, vB, .8), edge(n1 * .85 + n2 * .15 - .53));
+    al = mix(al, vB * .8, edge(n3 - .8) * wall * .5);
+    al = mix(al, min(vA * 1.22, vec3(.92, .86, .76)), edge(noise(vP * vec3(2.6, .4, 2.6) + 40.) - .7) * wall * .55);
+    if (N.y > .6) { al = mix(al, vA * .9, .5); al = mix(al, vB * .85, edge(noise(vP * 1.3) - .72) * .45); wet = .5 * cut(n1 - .56, .05); }
     
   } else if (kind == 1.) { float n = noise(vP * vec3(4., 2.2, 4.)); al = mix(vA, vB, cut(sin(vP.y * 9. + n * 5.) * .5 - .1, .1 + px * 8.) * .55); wet = .7; }
   else if (kind == 2.) { float n = noise(vP * vec3(2.4, 1.2, 2.4)); al = mix(vA, vB, cut(sin((vP.y * 1.6 + vP.x + vP.z) * 7. + n * 6.) - .35, .3 + px * 9.) * .6); wet = .6; }
@@ -60,14 +61,14 @@ void main() {
   // daylight, as far as it gets round the corner
   float day = 0.;
   for (int i = 0; i < 2; i++) { vec3 d = uMouth[i].xyz - vP; float r = length(d), in0 = dot(vP - uMouth[i].xyz, -uWay[i]); day += smoothstep(8.5, .5, r) * clamp(dot(N, d / r) * .6 + .5, 0., 1.) * smoothstep(-2.5, .5, in0 + 2.) ; }
-  float w = .02 + px * .5, j = (noise(vP * 3.4 + 9.) - .5) * .1, x = 1. - exp(-1.15 * s); x += j * (.4 + x);
+  float j = (noise(vP * 1.5 + 9.) - .5) * .1, x = 1. - exp(-1.15 * s); x += j * (.4 + x);
   // four steps of lamplight
-  vec3 c = al * vec3(.42, .315, .37) + vec3(.010, .007, .014);
-  c = mix(c, al * vec3(.50, .355, .36), smoothstep(.10 - w, .10 + w + .05, x));
-  c = mix(c, al * vec3(.80, .57, .42), smoothstep(.27 - w, .27 + w + .05, x));
-  c = mix(c, al * vec3(1.08, .84, .56), smoothstep(.50 - w, .50 + w + .06, x));
-  c = mix(c, al * vec3(1.30, 1.10, .78) + .02, smoothstep(.74 - w, .74 + w + .06, x));
-  float dd = day + j; c = mix(c, max(c, al * vec3(.52, .56, .66)), smoothstep(.22 - w, .30 + w, dd)); c = mix(c, max(c, al * vec3(.86, .90, .96)), smoothstep(.55 - w, .63 + w, dd));
+  vec3 c = al * vec3(.21, .135, .27) + vec3(.012, .006, .024);
+  c = mix(c, al * vec3(.42, .26, .36), edge(x - .13));
+  c = mix(c, al * vec3(.80, .53, .40), edge(x - .31));
+  c = mix(c, al * vec3(1.10, .82, .52), edge(x - .55));
+  c = mix(c, al * vec3(1.32, 1.10, .74) + .02, edge(x - .79));
+  float dd = day + j; c = mix(c, max(c, al * vec3(.52, .56, .66)), edge(dd - .26)); c = mix(c, max(c, al * vec3(.86, .90, .96)), edge(dd - .59));
   // light goes into thin stone, and comes out of its edges
   if (kind == 1.) c += al * vec3(.62, .45, .34) * (1. - exp(-1.1 * thin));
   if (kind == 5.) { float g = 1. - exp(-1.25 * thin), rim = pow(1. - abs(dot(N, V)), 1.3); c = mix(c, al * vec3(1.22, .86, .54), g * .7) + vec3(1.05, .69, .27) * g * (rim * .8 + .16 * e); }
@@ -75,6 +76,8 @@ void main() {
   if (kind == 2.) { float g = 1. - exp(-.95 * thin), rim = pow(1. - max(dot(N, V), 0.), 1.6);
     c += al * vec3(1.25, .72, .34) * g * (.20 + .55 * rim) * (.35 + .75 * e) + vec3(.55, .26, .08) * g * g * rim * .5; }
   c += vec3(1., .82, .55) * step(.62, sp * wet) * .2 * (1. - step(.6, N.y));
+  // full colours: brown stone goes to gold in the light and to plum in the shade
+  c = max(mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.17), 0.);
   gl_FragColor = vec4(c * uEye, 1.);
   #include <colorspace_fragment>
 }`;
