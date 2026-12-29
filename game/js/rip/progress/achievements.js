@@ -111,6 +111,8 @@ export function wayTo(p, data) {
   }
   if (p?.lock === 'riplord')
     return { line: 'Beat the Riplord there', at: null, name: '', place: p.place, placeName: nameOf(p.place) };
+  if (p?.lock === 'ranked')
+    return { line: `${{ 1: 'Come first', 3: 'Come in the top 3' }[p.most] || 'Battle'} in ${p.league === 'even' ? 'Even' : 'Full'} Power`, at: null, name: '', place: '', placeName: '' }; // prettier-ignore
   const w = wayOf(p, data || {});
   if (w) return { line: w.line, at: w.need > 1 ? [w.have, w.need] : null, name: '', place: w.region, placeName: nameOf(w.region) }; // prettier-ignore
   const a = p?.lock && achievement(p.lock),

@@ -7,26 +7,106 @@ import { CLOTHS, weave } from './cloth.js';
 const W = 1120,
   shirt = 1370,
   reverse = 2050;
-export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : woven(name));
+export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : coat(name) || woven(name));
 // A pattern in two colours, 'cloth:check:#ffffff:#2450d8', for any top at all. Collars, cuffs, zips and buttons keep their own colour.
 const CLOTH = new Set(['main', 'pocket', 'placket', 'stripe', 'sheen', 'soft', 'belly', 'panel', 'seam', 'front', 'back']),
   made = new Map();
+const mm = (v) => v * 1000,
+  /** a pattern of cloth.js with this file's brush. box in metres */
+  weaver = (kind, ground, ink, box) => ({ path, oval }) => weave(kind, { poly: (c, p) => path(c, p.flat().map(mm)), disc: (c, x, y, r, v = r, turn = 0) => oval(c, mm(x), mm(y), mm(r), mm(v), turn) }, ground, ink, box); // prettier-ignore
 function woven(name) {
-  const [, kind, ground, ink] = /^cloth:(\w+):(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(name || '') || [];
+  const [, kind, ground, ink, dress] = /^cloth:(\w+):(#[0-9a-f]{6}):(#[0-9a-f]{6})(:dress)?$/i.exec(name || '') || [];
   if (!kind || !Object.hasOwn(CLOTHS, kind)) return null;
-  if (!made.has(name))
+  if (!made.has(name)) {
+    const draw = (box) => weaver(kind, ground, ink, box);
     made.set(name, {
-      height: 1000, // down to the legs of a romper
-      low: 380,
       covers: (area) => CLOTH.has(area),
-      top({ path, oval }) {
-        const mm = (v) => v * 1000,
-          pen = { poly: (c, p) => path(c, p.flat().map(mm)), disc: (c, x, y, r, v = r, turn = 0) => oval(c, mm(x), mm(y), mm(r), mm(v), turn) };
-        weave(kind, pen, ground, ink, [-0.5, 0.5, 0.38, 1.35]);
-      },
+      ...(dress
+        ? // the skirt is the same cloth
+          { height: 1720, skirt: () => {}, top: draw([-0.5, 0.5, 0.71, 1.35]), bottom: draw([-0.5, 0.5, 0.38, 1.0]) }
+        : // down to the legs of a romper
+          { height: 1000, low: 380, top: draw([-0.5, 0.5, 0.38, 1.35]) }),
     });
+  }
   return made.get(name);
 }
+
+// Cloth that is more than a colour: leather shines, denim has seams in thread, a puffer is quilted. 'coat:leather:#1d1a20', and with a pattern
+// on the shirt in it 'coat:leather:#1d1a20:check:#ffffff:#2450d8'
+const COATS = {
+  leather({ base, path, cuff }, c) {
+    const light = mix(c, '#fff2ea', 0.3),
+      soft = mix(c, '#fff2ea', 0.14),
+      deep = mix(c, '#08060c', 0.45);
+    base(c);
+    for (const s of both) {
+      // light along the shoulder and the sleeve, broken where it bends
+      path(soft, [s * 92, 1282, s * 168, 1252, s * 262, 1158, s * 236, 1150, s * 150, 1226, s * 96, 1254]);
+      path(light, [s * 120, 1266, s * 176, 1236, s * 216, 1194, s * 170, 1222]);
+      path(soft, [s * 286, 1130, s * 372, 1040, s * 356, 1036, s * 268, 1124]);
+      path(light, [s * 300, 1108, s * 344, 1062, s * 336, 1060, s * 292, 1100]);
+      // folds from the armpit, and a panel down the front
+      path(deep, [s * 150, 1120, s * 104, 1086, s * 142, 1102]);
+      path(deep, [s * 152, 1096, s * 98, 1050, s * 144, 1074]);
+      path(soft, [s * 62, 1190, s * 84, 1186, s * 96, 1000, s * 78, 960]);
+      path(light, [s * 70, 1160, s * 79, 1158, s * 85, 1050, s * 78, 1040]);
+      // a zipped pocket on the slant
+      path(deep, [s * 142, 1010, s * 82, 950], 13);
+      path('#c9ccd6', [s * 140, 1008, s * 84, 952], 4.5);
+      path(deep, [s * 60, 1230, s * 168, 1186], 4);
+    }
+    cuff(deep, 330, 6);
+  },
+  denim({ base, path, band, cuff, oval }, c) {
+    const light = mix(c, '#eef6ff', 0.26),
+      deep = mix(c, '#101a3a', 0.34),
+      thread = '#f0b45e',
+      seam = (p) => (path(deep, p, 7), path(thread, p, 2.6));
+    base(c);
+    for (const s of both) {
+      // worn where it rubs
+      path(light, [s * 108, 1268, s * 176, 1236, s * 224, 1186, s * 176, 1200, s * 116, 1236]);
+      path(light, [s * 290, 1120, s * 352, 1056, s * 336, 1050, s * 276, 1106]);
+      path(light, [s * 92, 1090, s * 128, 1084, s * 118, 940, s * 96, 930]);
+      // yoke, the two seams that run down to the hem, a flap on the chest
+      seam([s * 20, 1176, s * 172, 1176]);
+      seam([s * 62, 1140, s * 40, 900]);
+      seam([s * 136, 1140, s * 104, 900]);
+      path(light, [s * 56, 1176, s * 140, 1176, s * 140, 1146, s * 98, 1130, s * 56, 1146]);
+      seam([s * 56, 1172, s * 56, 1146, s * 98, 1130, s * 140, 1146, s * 140, 1172]);
+      oval('#e8c98a', s * 98, 1144, 5.5);
+    }
+    cuff(deep, 336, 7);
+    cuff(thread, 342, 2.6);
+    seam([-180, 906, 180, 906]);
+  },
+  puffer({ base, path, band, cuff }, c) {
+    const light = mix(c, '#f4f6ff', 0.13),
+      deep = mix(c, '#05060e', 0.34);
+    base(c);
+    for (let y = 890; y < 1250; y += 62) {
+      band(light, y + 34, 15, -172, 344);
+      band(deep, y - 3, 6, -190, 380);
+    }
+    // round the arms the seams go across them
+    for (const s of both) path(c, [s * 176, 1010, s * 128, 1160, s * 150, 1290, s * 470, 1000, s * 440, 820]);
+    for (let s = 70; s < 470; s += 64) cuff(light, s + 36, 15), cuff(deep, s, 6);
+  },
+};
+const drawn = new Map();
+function coat(name) {
+  const [, kind, colour, under, ground, ink] = /^coat:(\w+):(#[0-9a-f]{6})(?::(\w+):(#[0-9a-f]{6}):(#[0-9a-f]{6}))?$/i.exec(name || '') || [];
+  if (!kind || !Object.hasOwn(COATS, kind)) return null;
+  if (!drawn.has(name))
+    drawn.set(name, {
+      height: under ? 1260 : 700,
+      covers: (area) => ['main', 'sheen', 'line', 'seam'].includes(area),
+      top: (pen) => COATS[kind](pen, colour),
+      ...(Object.hasOwn(CLOTHS, under || '') && { inner: weaver(under, ground, ink, [-0.2, 0.2, 0.8, 1.35]) }),
+    });
+  return drawn.get(name);
+}
+const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join(''); // prettier-ignore
 
 // Shirts with different artwork on the back need a seam. Only duplicate the
 // vertices shared across it. Never change the wardrobe's copy of the shirt.
@@ -63,8 +143,8 @@ export function panels(p) {
   return cut;
 }
 
-export function fabricUV(fabric, uv, k, p, i, bottom) {
-  const offset = bottom ? fabric.height - 30 : p.back?.[i] ? reverse : shirt;
+export function fabricUV(fabric, uv, k, p, i, bottom, inner) {
+  const offset = inner ? reverse : bottom ? fabric.height - 30 : p.back?.[i] ? reverse : shirt;
   uv[2 * k] = 0.5 + (p.P[i * 3] * 1000) / W;
   uv[2 * k + 1] = (offset - p.P[i * 3 + 1] * 1000) / fabric.height;
 }
@@ -109,6 +189,7 @@ export function drawFabric(g, fabric, w, h) {
   };
   panel(shirt, fabric.top, fabric.low ?? 710, 1350);
   if (fabric.back) panel(reverse, fabric.top, 710, 1350);
+  if (fabric.inner) panel(reverse, fabric.inner, 800, 1350);
   panel(fabric.height - 30, fabric.bottom, 30, 1010);
   return true;
 }

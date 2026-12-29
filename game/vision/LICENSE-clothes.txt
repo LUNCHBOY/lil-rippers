@@ -1,6 +1,7 @@
 run.js, run-engine.js, run-engine.wasm: ONNX Runtime Web 1.31.1, https://github.com/microsoft/onnxruntime (its own notices are there)
 look.bin and game/js/cast/garment-words.js: TinyCLIP-ViT-8M-16-Text-3M-YFCC15M, https://github.com/microsoft/Cream/tree/main/TinyCLIP
 Changed here: of TinyCLIP only the half that looks at pictures is in look.bin, the other half was used once to make the words.
+And run-engine.js asks for at most 512 MB of memory, not 4 GB: phones refuse that.
 
 MIT License
 

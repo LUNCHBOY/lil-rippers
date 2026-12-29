@@ -55,10 +55,15 @@ export function open(raw) {
     noses: r.noses && Object.fromEntries(Object.entries(r.noses).map(([k, t]) => [k, table(t)])),
   });
   for (const n of ['hand', 'hand~']) if (pieces[n]) twin(pieces[n]);
-  if (pieces.shorts) pieces.midshorts = shorten(pieces.shorts, 'midshorts', [pieces.body, pieces['body~']]);
+  const skin = [pieces.body, pieces['body~']];
+  if (pieces.shorts) {
+    pieces.midshorts = shorten(pieces.shorts, 'midshorts', skin);
+    pieces.hotpants = shorten(pieces.shorts, 'hotpants', skin, 0.8, 0.27);
+  }
+  if (pieces.kneeskirt) pieces.miniskirt = shorten(pieces.kneeskirt, 'miniskirt', skin, 0.8, 0.5);
   return { pieces, relief: new Relief(table(head.relief)) };
 }
-/** the knee shorts, cut off at the middle of the thigh. bodies: where the skin under them must know it, too */
+/** knee shorts or a skirt, cut off higher up: what is below `from` keeps this much of its length. bodies: where the skin under them must know it, too */
 function shorten(p, name, bodies, from = 0.8, by = 0.36) {
   const P = p.P.slice(),
     cut = (y) => (y < from ? from - (from - y) * by : y);

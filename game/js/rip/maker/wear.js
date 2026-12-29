@@ -58,18 +58,18 @@ export async function wear(c, lm, mask, low) {
     into = (v, s, m) => (s >= m ? (m - s) / 2 : Math.min(m - s, Math.max(0, v))),
     x = (b[0] + b[2]) / 2,
     /** a square round some joints of the body, when they are all in the picture */
-    round = (joints, wide) => {
+    round = (joints, wide, sure = 0.6, low1 = 1) => {
       const p = joints.map((i) => low.pose?.[i]),
         w = low.c.width,
         h = low.c.height;
-      if (!p.every((q) => q?.[2] > 0.6 && q[1] < 1 && q[0] > 0 && q[0] < 1)) return null;
+      if (!p.every((q) => q?.[2] > sure && q[1] < low1 && q[0] > 0 && q[0] < 1)) return null;
       const X = p.map((q) => q[0] * w),
         Y = p.map((q) => q[1] * h),
         [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)],
         s = Math.max(x1 - x0, y1 - y0) * (1 + wide);
       return square(low.c, into((x0 + x1) / 2 - s / 2, s, w), into((y0 + y1) / 2 - s / 2, s, h), s);
     },
-    legs = round([23, 24, 27, 28], 0.2) || round([23, 24, 25, 26], 0.2),
+    legs = round([23, 24, 27, 28], 0.2) || round([23, 24, 25, 26], 0.2, 0.35, 1.06),
     feet = round([27, 28, 31, 32], 0.6),
     out = { head: await numbers(square(c, into(X - 1.15 * S, 2.3 * S, w), into(chin - 2.1 * S, 2.3 * S, h), 2.3 * S)) };
   // sometimes there is hardly anything to see of it

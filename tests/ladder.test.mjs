@@ -1,15 +1,17 @@
 // Ranked play on the server's side: who meets whom, that a battle is played again and decides, what a liar gets, seasons, and that nothing is lost
 // when the server starts again. The battles are real ones, between computer players. No browser and no network: tools/scenes/ranked.mjs has both.
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ladder, LEAGUES, START, swing, reach } from '../ladder.mjs';
+import { ladder, prizesFor, LEAGUES, PRIZES, FIGHTS, START, swing, reach } from '../ladder.mjs';
 import { replayer } from '../replay.mjs';
 import { Battle } from '../game/js/rip/sim/battle.js';
 import { Bot } from '../game/js/rip/cup/bot.js';
 import { checkSeat, specOf } from '../game/js/rip/parts/catalogue.js';
 import { packRun, hashOf } from '../game/js/rip/net/wire.js';
 import { print } from '../game/js/rip/net/print.js';
+import * as W_ from '../game/js/rip/words.js';
 import { SAMPLES, ARENAS, TO_WIN } from '../game/js/rip/words.js';
 import { ok, over } from './net-kit.mjs';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rip-ladder-')),
@@ -37,6 +39,7 @@ const look = async (p, league, more = {}) => ((p.n = ++n), (p.league = league), 
   },
   meet = async (a, b, league) => {
     await look(a, league);
+    T += 46000; // whoever has waited that long meets anybody, however far apart their ratings are by now
     await look(b, league);
     await see(a, { yes: true });
     await see(b, { yes: true });
@@ -75,6 +78,7 @@ const send = async (p, m, log, end) => {
   rate = (p, league) => L.does.ranked({ key: p.key }).leagues[league].you;
 try {
   // ---------- the sums
+  assert.deepEqual([W_.PRIZES, W_.FIGHTS], [PRIZES, FIGHTS], 'the page says what the server does');
   ok(swing(1000, 1000) === 16 && swing(1400, 1000) === 3 && swing(1000, 1400) === 29, 'the stronger one gains less');
   ok(reach(0) === 100 && reach(20000) === 300 && reach(60000) === Infinity, 'whoever waits meets more people');
   // ---------- even
@@ -166,6 +170,8 @@ try {
   ok((await see(A)).state === 'seek' && (await see(B)).state === 'seek', 'the leagues do not mix');
   await look(B, 'even', { print: '7.other.page' });
   ok((await see(A)).state === 'seek' && (await see(A)).older, 'nor do versions, and that is said');
+  T += 46000; // by now anybody will do
+  await see(A);
   await look(B, 'even');
   ok((await see(A)).state === 'found' && (await see(B)).foe.name === 'Player 1', 'found');
   await see(A, { yes: true });
@@ -187,7 +193,19 @@ try {
   L = make();
   ok(L.does.ranked({ key: A.key }).leagues.even.count === 2 && fs.readdirSync(dir).some((q) => q.includes('.broken-')), 'also when the file was damaged');
   // ---------- seasons
+  // a third one, who plays three battles in even and is away from then on. A has more, B too
+  const C = who(3),
+    quits = async (p, q, league) => {
+      const [m] = await meet(p, q, league);
+      await L.does.moves({ key: p.key, m: m.m, quit: true });
+    };
+  for (let i = 0; i < 3; i++) await quits(C, A, 'even');
+  const mine = L.does.profile({ key: A.key });
   let r = L.does.ranked({ key: A.key });
+  ok(mine.leagues.even.now.place === r.leagues.even.you.place && !mine.looks.length && !mine.leagues.even.past.length, 'before the end there is no prize');
+  ok(mine.leagues.even.battles.length === mine.leagues.even.w + mine.leagues.even.l + mine.leagues.even.battles.filter((q) => q.how === 'none').length, 'every battle is in the profile, also those that do not count');
+  ok(mine.leagues.even.battles[0].foe.name === 'Player 3' && checkSeat(mine.leagues.even.battles[0].foe) && mine.leagues.even.battles[0].win && mine.leagues.even.battles[0].now === r.leagues.even.you.r, 'the last one first, with who it was');
+  ok(mine.leagues.full.battles.length === 1, 'each league by itself');
   ok(r.season.n === 1 && r.season.days === 7 && new Date(r.season.end).getDay() === 1 && new Date(r.season.end).getHours() === 0, 'a season ends on Monday at midnight');
   const last = r.leagues.even.rows.map((q) => [q.id, q.r]);
   T = r.season.end - 1000;
@@ -196,14 +214,42 @@ try {
   r = L.does.ranked({ key: A.key });
   ok(r.season.n === 2 && LEAGUES.every((l) => !r.leagues[l].count && !r.leagues[l].you), 'a new season: everybody begins again, in both leagues');
   ok(JSON.stringify(r.last.leagues.even.rows.map((q) => [q.id, q.r])) === JSON.stringify(last) && r.last.leagues.even.you.place && r.last.leagues.full.count === 2, 'the last one can still be seen'); // prettier-ignore
-  ok(JSON.parse(fs.readFileSync(path.join(dir, 'seasons/1.json'))).leagues.even.length === 2, 'and is kept');
+  ok(JSON.parse(fs.readFileSync(path.join(dir, 'seasons/1.json'))).leagues.even.length === 3, 'and is kept');
+  // ---------- what it brings
+  const prof = (p) => L.does.profile({ key: p.key }),
+    ends = LEAGUES.map((l) => [l, [A, B, C].map((p) => prof(p).leagues[l].past[0])]);
+  for (const [l, all] of ends)
+    for (const [i, q] of all.entries()) {
+      const want = !q || q.w + q.l < FIGHTS ? 0 : q.place === 1 ? 3 : 2; // there are only three: all of them are in the top three
+      ok((q?.prizes.length || 0) === want && (q?.prizes || []).every((x) => PRIZES[l].some(([, s, id]) => s + '.' + id === x)), `${l}, player ${i + 1}: place ${q?.place}, ${q?.prizes}`);
+    }
+  ok(ends[1][1].filter((q) => q?.prizes.length).length === 0 && ends[0][1].every((q) => q.prizes.length), 'one battle in full is too few, and what is won in even is not won in full');
+  ok(prizesFor('full', 4, { w: 0, l: 3 }).join() === 'sticker.dumbbell' && prizesFor('full', 3, { w: 3, l: 0 }).length === 2 && !prizesFor('full', 1, { w: 2, l: 0 }).length, 'the sums of it');
+  const once = JSON.stringify([A, B, C].map(prof));
+  ok(JSON.stringify([A, B, C].map(prof)) === once, 'asking again changes nothing');
+  L = make();
+  ok(JSON.stringify([A, B, C].map(prof)) === once, 'nor does a new start');
   [a, b] = await meet(A, B, 'even');
   T = r.season.end + 1000;
   await L.does.moves({ key: A.key, m: a.m, quit: true });
   r = L.does.ranked({ key: B.key });
   ok(r.season.n === 3 && r.leagues.even.you.r === START + 16 && r.last.n === 1, 'a battle over midnight counts for the new season');
   T += 3 * 7 * 864e5;
+  const before3 = fs.readFileSync(path.join(dir, 'state.json'));
   L = make();
+  ok(prof(C).looks.length >= 2 && prof(C).leagues.even.past.length === 1 && prof(A).leagues.even.past.map((q) => q.n).join() === '3,1', 'who was away for weeks still has it');
+  // the computer goes off after the file of the season, before the new one has begun: once more, and still only once
+  fs.writeFileSync(path.join(dir, 'state.json'), before3);
+  L = make();
+  ok(prof(A).leagues.even.past.map((q) => q.n).join() === '3,1', 'a season ends once, also when the computer goes off in the middle');
+  // seasons that ended before there were prizes
+  const one = JSON.parse(fs.readFileSync(path.join(dir, 'seasons/1.json')));
+  for (const l of LEAGUES) for (const p of one.leagues[l]) delete p.prizes;
+  fs.writeFileSync(path.join(dir, 'seasons/1.json'), JSON.stringify(one));
+  fs.appendFileSync(path.join(dir, 'matches.log'), '{"at":"20');
+  L = make();
+  ok(prof(C).looks.length >= 2, 'nor is one lost that ended before there were prizes, or by half a line in the log');
+  ok(prof(who(8)).looks.length === 0 && prof(who(8)).leagues.even.top === 0, 'a stranger has nothing');
   r = L.does.ranked({});
   ok(r.season.n === 6 && r.season.start <= T && r.season.end > T && r.last.n === 3, 'the server was off for three weeks: the right season, and nothing lost');
   const short = path.join(dir, 'short');

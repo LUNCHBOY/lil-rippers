@@ -154,3 +154,4 @@
 @media(max-height:34rem) and (min-aspect-ratio:1/1){
 .bigtext .s-shop .pg.shop .shelves{gap:.4rem}.bigtext .s-shop .pg.shop .shelves button{font-size:min(1.1rem,2vw);padding:0 .5em}
 .bigtext .s-shop .pg.shop .purse{font-size:min(1.5rem,2.9vw)}}
+@media(max-width:1100px) and (min-height:34.01rem) and (min-aspect-ratio:1/1){.s-shop .shelves{gap:.6rem}.s-shop .shelves button{padding-inline:.7rem}.s-shop .shelves .side{margin-left:.5rem}}

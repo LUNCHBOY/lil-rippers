@@ -415,6 +415,25 @@ export const WARDROBE = {
       { more: ['airy-co'] },
     ),
     item('tank', 'Sleeveless tank top', { main: '#7b7c6e', trim: '#6d6e61' }),
+    // the shapes of jackets we have, in cloth that is drawn on them (fabrics.js 'coat:leather:#1d1a20')
+    item(
+      'leather',
+      'Leather jacket over a tee',
+      { main: '#1d1a20', sheen: '#1d1a20', rib: '#141217', lining: '#4a2a30', line: '#1d1a20', zip: '#c9ccd6', tee: '#fffaf2', collar: '#fffaf2' },
+      { piece: 'bomber', more: ['bomber-in', 'bomber-co'], options: { print: ['none'] } },
+    ),
+    item(
+      'denim',
+      'Denim jacket over a tee',
+      { main: '#5b86c0', pocket: '#6892cb', cuff: '#4f78b0', lining: '#b9d2ee', tee: '#f7f3ea', collar: '#fffaf0', lapel: '#6892cb', button: '#e8c98a' },
+      { piece: 'chore', more: ['chore-in', 'chore-co'], options: { print: ['none'] } },
+    ),
+    item(
+      'puffer',
+      'Puffer jacket',
+      { main: '#22242e', lapel: '#2c2f3b', zip: '#8d93a6', tee: '#e6d9c2', rib: '#d3c4a9', string: '#22242e', lining: '#3b3f50' },
+      { piece: 'shell', more: ['shell-in', 'shell-co', 'shell-bits'] },
+    ),
   ],
   bottom: [
     item('stack', 'Stacked wides', {
@@ -491,6 +510,8 @@ export const WARDROBE = {
     item('shorts', 'Knee shorts', { main: '#1f1e26', seam: '#32303c' }),
     item('midshorts', 'Mid-thigh shorts', { main: '#1f1e26', seam: '#32303c' }),
     item('kneeskirt', 'Knee-length skirt', { main: '#1e1d24', seam: '#2e2c36' }),
+    item('hotpants', 'Short shorts', { main: '#6f8fc4', seam: '#8aa6d6' }),
+    item('miniskirt', 'Short skirt', { main: '#1e1d24', seam: '#2e2c36' }),
   ],
   shoes: [
     item('fat', 'Fat skate shoes', {
@@ -583,6 +604,7 @@ export const WARDROBE = {
       { main: '#1e1d26', knot: '#1e1d26', flower: '#e85b74', petal: '#fff4ea' },
       { pieces: ['tie'] },
     ),
+    item('scarf', 'Scarf', { main: '#d9a441', trim: '#c08f36' }, { pieces: ['scarf'] }),
     item('badge', 'Name badge', { main: '#1c1b22', text: '#f4f1ea' }, { pieces: ['badge'] }),
   ],
   // the face is drawn, so its choices are numbers and names in look.face
