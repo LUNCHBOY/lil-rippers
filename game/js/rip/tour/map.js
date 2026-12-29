@@ -161,8 +161,8 @@ export async function map(app, P, { to, go, book }) {
     else if (s === 'shut') b.append(el('small', {}, w.need > 1 ? `${w.line} ${w.n}/${w.need}` : w.line));
     else if (s === 'ticket') b.append(el('span.tk', {}, from(ticket())));
     if (id === FINAL && s === 'open') {
-      const { titles, round, size } = T.finals;
-      b.append(el('small.halltag', {}, titles && !round ? 'World Champion Ripper' : `${round}/${size}`));
+      const { open, crests, required, titles, round, size } = T.finals;
+      b.append(el('small.halltag', {}, !open ? `${crests}/${required} Riplords` : titles && !round ? 'World Champion Ripper' : `${round}/${size}`));
     }
     if (c?.open) {
       if (c.stamp) b.append(el('span.st', {}, from(stamp(id))));
@@ -330,7 +330,7 @@ export async function map(app, P, { to, go, book }) {
   fit();
   P.root.classList.add('unfold');
   const flat = setTimeout(() => fold.classList.add('flat'), calm() ? 0 : 1150);
-  const first = PLACE[to] || to === 'home' ? to : T.finals.open && !T.finals.titles ? FINAL : ids.find((id) => T.status(id) === 'ticket') || (here() === 'home' ? 'mexico' : here()); // prettier-ignore
+  const first = PLACE[to] || to === 'home' ? to : T.finals.open && !T.finals.titles ? FINAL : ids.find((id) => T.status(id) === 'ticket') || (here() !== 'home' ? here() : CITIES.includes(T.next('alley')) ? T.next('alley') : 'mexico'); // prettier-ignore
   P.start(cards[first]);
   pick(first);
   return {

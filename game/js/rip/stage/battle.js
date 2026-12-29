@@ -101,7 +101,7 @@ export default (app) => {
           // for fun: as good as suits whoever plays (cup/rivals.js)
           const q = { skill: seats[i].skill ?? o.skill ?? 0.45 },
             f = me < 0 || seats[i].soft ? q : forFun(q, app.save?.data?.stats?.hand, power(seats[i]) - power(seats[me])); // prettier-ignore
-          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), dozy: seats[i].dozy, style: seats[i].style || o.style }); // prettier-ignore
+          bots[i] = new Bot({ seat: i, seed: seed + i, skill: f.skill, gentle: seats[i].gentle ?? (f.gentle || 0), dozy: seats[i].dozy ?? (f.dozy || 0), style: seats[i].style || o.style }); // prettier-ignore
         }
       session = new Local({ seed, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore
     }
@@ -337,6 +337,7 @@ export default (app) => {
         break;
       case 'raise':
         s.up[e.seat] = 1;
+        s.people[e.seat].brace(0.5); // and whose it is braces with it
         break;
       case 'special':
       case 'sig':
@@ -573,8 +574,8 @@ export default (app) => {
       s.cam.o.all = everybody(s, d);
       s.people[d.lost].sorry();
     }
-    if (at(4.1)) app.place?.heard?.({ type: 'won' });
-    if (s.ended && (d.joy >= 6 || d.skip) && !s.wait) s.wait = 0.45;
+    if (at(2.6)) app.place?.heard?.({ type: 'won' });
+    if (s.ended && (d.joy >= 4.2 || d.skip) && !s.wait) s.wait = 0.45;
     // room for the paper only when it is there: until then that half of the picture would be empty
     if (s.wait > 0 && s.wait <= dt) {
       s.cam.paper = s.card.free(app.ui);

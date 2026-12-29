@@ -4,8 +4,9 @@
 //   RIVALS                       [{ id, person, ripper, cord, skill, style, says, at: [×3] }]     as they are in the first cup: an entry can sit down
 //                                at a bowl as it is. `at` has all three cups
 //   casual(personId)            the same, ready for a seat, for a battle outside a cup: from very easy to hard, and with parts to match
-//   forFun(seat, hand, under)   the seat for a battle for fun: { ...seat, skill, gentle }, as good as suits whoever sits opposite, and never better
-//                                than they are. hand 0..100: how well that person has done lately. 0: new, meets somebody who lets them win
+//   forFun(seat, hand, under)   the seat for a battle for fun: { ...seat, skill, gentle, dozy }, as good as suits whoever sits opposite, and never better
+//                                than they are. hand -24..100: how well that person has done lately. 0: new, meets somebody who lets them win. Below: lost
+//                                on and on, and they stop to watch now and then
 //   learnt(hand, won)            the hand after one more battle: a win a little up, a loss further down. Nobody is ever told
 //   dressed(seat, arena)         the seat as it goes into that arena: another tip when theirs is a bad idea there. The same seat if nothing changes
 //   rivalOf(personId)            their entry, or null for somebody who is not in the cast
@@ -198,8 +199,10 @@ export const tutor = (id, mine) => ({ ...atHome(id, mine), strength: 100, skill:
 export const HARD = 0.54;
 const WIN = 12, // a win makes the next one this much harder
   LOSS = 12, // and a loss this much easier. So it settles where half of them are won
-  PLAY = 40; // up to here they still play about
-export const learnt = (hand, won) => Math.min(100, Math.max(0, (hand || 0) + (won ? WIN : -LOSS)));
+  PLAY = 40, // up to here they still play about
+  LOW = -24, // two losses in a row below new: then they also stop to watch,
+  WATCH = 0.8; // this many of their seconds
+export const learnt = (hand, won) => Math.min(100, Math.max(LOW, (hand || 0) + (won ? WIN : -LOSS)));
 /** under: how much weaker the Lil Ripper opposite is. Up to OVER nothing changes, from FAR on nobody is kind any more: then it is strength that is missing */
 export function forFun(seat, hand = 0, under = 0) {
   const own = seat.skill ?? 0.2,
@@ -207,7 +210,7 @@ export function forFun(seat, hand = 0, under = 0) {
     kind = Math.min(1, Math.max(0, (FAR - (under || 0)) / (FAR - OVER)));
   if (own >= HARD) return { ...seat, skill: own, gentle: 0 };
   // first they play about less and less, then they get better, until they are themselves
-  return { ...seat, skill: own * (1 - 0.4 * kind * Math.min(1, 1 - (h - PLAY / 2) / (100 - PLAY / 2))), gentle: 0.7 * kind * Math.max(0, 1 - h / PLAY) * (1 - 1.1 * own) }; // prettier-ignore
+  return { ...seat, skill: own * (1 - 0.4 * kind * Math.min(1, 1 - (h - PLAY / 2) / (100 - PLAY / 2))), gentle: 0.7 * kind * Math.max(0, 1 - h / PLAY) * (1 - 1.1 * own), dozy: WATCH * kind * Math.min(1, Math.max(0, hand / LOW || 0)) }; // prettier-ignore
 }
 // whoever is hard says so, with a wink, so that everybody knows whom they choose
 const WINK = {

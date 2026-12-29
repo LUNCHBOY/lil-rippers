@@ -54,7 +54,8 @@ export function hidden(L) {
     words: 'Take the scarf',
   }); // prettier-ignore
   // ---- the last pretzel, under the cloth of the cart that is closed
-  const at = G.closed.at,
+  const { at, rot } = G.closed,
+    front = cos((rot * PI) / 180), // which way it looks, north or south
     cloth = { a: 0, v: 0 },
     // it hangs from the back edge of the cart, so that it swings up like a lid
     lid = L.put(
@@ -63,12 +64,14 @@ export function hidden(L) {
         for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const [x0, x1, z0, z1] = [-w + (2 * w * i) / N, -w + (2 * w * (i + 1)) / N, (d * j) / K, (d * (j + 1)) / K], P = [[x0, H(x0, z0), z0], [x0, H(x0, z1), z1], [x1, H(x1, z1), z1], [x1, H(x1, z0), z0]]; out.poly(P, W((i + j) % 2 ? '#e8dccf' : '#5a7ac0', { two: 1 })); } // prettier-ignore
         for (let i = 0; i < N; i++) { const [x0, x1] = [-w + (2 * w * i) / N, -w + (2 * w * (i + 1)) / N], q = 0.05 * (i % 2); out.poly([[x0, H(x0, d), d], [x0, -0.2 - q, d + 0.02], [x1, -0.25 + q, d + 0.02], [x1, H(x1, d), d]], W(i % 2 ? '#e8dccf' : '#5a7ac0', { two: 1 })); } // prettier-ignore
       },
-      [at[0], 1.0, at[2] - 0.56],
+      [at[0], 1.0, at[2] - 0.56 * front],
+      (rot * PI) / 180,
     );
+  lid.rotation.order = 'YXZ';
   let open = 0;
-  const pretzel = L.put((out) => (out.lathe([0, 0, 0], [[0.1, 0], [0.2, 0.02], [0.2, 0.03], [0, 0.03]], W('#fff1d6', { seg: 14 })), out.in(0, 0.06, 0.02, 0, (q) => twist(q, 0, 0.1, 0, 0.26, '#d98a45', { seg: 7 }))), [at[0] + 0.35, 1.0, at[2] + 0.12]); // prettier-ignore
+  const pretzel = L.put((out) => (out.lathe([0, 0, 0], [[0.1, 0], [0.2, 0.02], [0.2, 0.03], [0, 0.03]], W('#fff1d6', { seg: 14 })), out.in(0, 0.06, 0.02, 0, (q) => twist(q, 0, 0.1, 0, 0.26, '#d98a45', { seg: 7 }))), [at[0] + 0.35, 1.0, at[2] + 0.12 * front]); // prettier-ignore
   L.zones.things('east', lid, pretzel);
-  L.find('orem.pretzel', { at: [at[0] + 0.2, 1.05, at[2] + 0.75], r: 1.25, words: 'Lift the cloth', act: () => ((open = 5), L.play('cups', at, 9, 0.7)) }); // prettier-ignore
+  L.find('orem.pretzel', { at: [at[0] + 0.2, 1.05, at[2] + 0.75 * front], r: 1.25, words: 'Lift the cloth', act: () => ((open = 5), L.play('cups', at, 9, 0.7)) }); // prettier-ignore
   L.each((dt, t) => {
     open = max(0, open - dt);
     // it goes up, waits, and falls back over the pretzel

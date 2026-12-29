@@ -38,7 +38,7 @@ function water(L) {
     for (let i = 0; i < 9; i++) put(m + (r() - 0.5) * D.w * 0.92, D.y - 0.05, D.z + 0.17 + r() * 0.03, D.foot, 0, 0.022 + r() * 0.02, 0.16 + r() * 0.16, r()); // prettier-ignore
     for (let i = 0; i < 9; i++) put(m + (r() - 0.5) * D.w, D.foot, D.z + 0.2, 0.1 + r() * 0.16, 1, 0.022 + r() * 0.016, 0, r()); // prettier-ignore
   }
-  for (let i = 0; i < 22; i++) put(m + (r() - 0.5) * 2.0, S.water + 0.014, -2.7, 5.3, 2, 0.03 + r() * 0.025, 0.3 + r() * 0.4, r()); // prettier-ignore
+  for (let i = 0; i < 22; i++) put(m + (r() - 0.5) * 2.0, S.water + 0.014, -4.1, 6.7, 2, 0.03 + r() * 0.025, 0.3 + r() * 0.4, r()); // prettier-ignore
   const g = new THREE.InstancedBufferGeometry(),
     T = { value: 0 };
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 0.6, 1, 0, -0.6, 1, 0], 3));
@@ -298,7 +298,7 @@ export function life(L) {
   });
   // ---- sparrows that have found their way in, and know the hours of the food court
   const mid = (FOODS.z0 + FOODS.z1) / 2;
-  L.flock({ at: [17.0, mid - 1.9], r: 0.8, n: 5, k: 0.62, c: '#b98a64', c2: '#f0dcc0', sound: 'chirp', perch: [[17.6, 3.98, mid - 0.1], [16.2, 3.98, mid + 0.1], [10.4, 3.98, mid]] }); // prettier-ignore
+  L.flock({ at: [18.4, mid - 1.9], r: 0.8, n: 5, k: 0.62, c: '#b98a64', c2: '#f0dcc0', sound: 'chirp', perch: [[19.05, 3.98, mid - 0.1], [17.65, 3.98, mid + 0.1], [11.8, 3.98, mid]] }); // prettier-ignore
   // ---- the end of the sugar
   const X = [HIDE.x + 0.47, 0.6, HIDE.z + 0.04],
     B = L.put(bee, X, -PI / 2),
@@ -356,21 +356,21 @@ export function life(L) {
   // ---- what you hear
   L.hear([
     { kind: 'murmur', at: [0, 2, 0], r: 160, vol: 0.9 },
-    { kind: 'murmur', at: [15, 1.5, 0], r: 14, vol: 1.3 },
-    { kind: 'arcade', at: [3.6, 1.2, -12.6], r: 9 },
-    { kind: 'violin', at: [6.3, 1.4, 9], r: 8 },
+    { kind: 'murmur', at: [16.4, 1.5, 0], r: 14, vol: 1.3 },
+    { kind: 'arcade', at: [5, 1.2, -14], r: 9 },
+    { kind: 'violin', at: [7.7, 1.4, 10.4], r: 8 },
     { kind: 'steamer', at: at('cocoa', 0, 0, 1.2), r: 9 },
-    { kind: 'doors', at: [0, 1.2, 17], r: 18 },
-    { kind: 'laugh', at: [-3, 2, -19], r: 16 },
-    { kind: 'trolley', at: [-6.8, 0.6, -20], r: 11 },
-    { kind: 'climb', at: [-11.7, 1.6, 3.4], r: 12 },
-    { kind: 'falls', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 4], r: 13, vol: 1 },
-    { kind: 'falls', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 2.5], r: 9, vol: 0.8 },
+    { kind: 'doors', at: [0, 1.2, 18.4], r: 18 },
+    { kind: 'laugh', at: [-4.4, 2, -21.8], r: 16 },
+    { kind: 'trolley', at: [-8.2, 0.6, -22.8], r: 11 },
+    { kind: 'climb', at: [-13.1, 1.6, 4.8], r: 12 },
+    { kind: 'falls', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 5.4], r: 13, vol: 1 },
+    { kind: 'falls', at: [BROOK[0] - 17.8, 0.4, BROOK[1] - 3.9], r: 9, vol: 0.8 },
     { kind: 'water', at: b, r: 5, vol: 0.5 },
     { kind: 'food', at: at('fry', 2, -0.6, 1), r: 12 },
     { kind: 'food', at: at('pizza', 0, -0.6, 1), r: 12, vol: 0.8 },
     { kind: 'cups', at: at('cocoa', 0, 0, 1.2), r: 7, vol: 0.7 },
-    { kind: 'chirp', at: [16.9, 4, mid], r: 10, vol: 0.5 },
+    { kind: 'chirp', at: [18.3, 4, mid], r: 10, vol: 0.5 },
     { kind: 'cups', at: at('bread', 0, 0, 1.2), r: 7, vol: 0.5 },
     { kind: 'shopbell', at: at('store2', 0, 0.4, 2.6), r: 11, vol: 0.4, wait: [30, 70] },
     { kind: 'shopbell', at: at('clocks', 0, 0, 1.8), r: 8, vol: 0.4, wait: [30, 60] },

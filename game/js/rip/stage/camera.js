@@ -153,7 +153,7 @@ export class BattleCam {
           cz = clamp(z + own * d * sin(az), -1.35, 1.35);
         w.az = Math.atan2(cz * own, cx * this.side) / RAD;
         w.r = max(0.5, hypot(cx, cz));
-        w.h = 0.62;
+        w.h = 0.62 + 1.2 * max(0, w.r - 1.6); // from outside the bowl it has to look over the rim
         w.tx = x;
         w.ty = 0.2;
         w.tz = z;

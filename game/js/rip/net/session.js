@@ -73,12 +73,14 @@ export class BattleSession {
    * make() -> Battle, always the same one. kinds: [kind, kind]. id: number of the match. boss: our state counts if two ever differ
    * send(bytes), tell(object): to the other player. feed(who, object): to somebody who watches. bot(seat, tick) -> { think(battle) }
    * ask(why): we need a whole state: somebody who watches or came back
+   * own: only what we work out ourselves counts, whatever the other one says about it: a ranked battle, where a server has the last word
+   * vet(from, inputs, n): do we take these from the other player? Before anything is done with them
    */
   constructor(o) {
     const nothing = () => {};
     Object.assign(
       this,
-      { id: 0, boss: false, send: nothing, tell: nothing, feed: nothing, ask: nothing, bot: null },
+      { id: 0, boss: false, own: false, vet: null, send: nothing, tell: nothing, feed: nothing, ask: nothing, bot: null },
       o,
     );
     this.online = true;
@@ -406,7 +408,7 @@ export class BattleSession {
     const q = this.sealed;
     if (!q || this.over || this.dirty < q.tick) return;
     const c = this.checks.find((k) => k.tick === q.tick);
-    if (this.farSeat >= 0 && !c?.same) {
+    if (this.farSeat >= 0 && !c?.same && !this.own) {
       // they left right after the last hit. Their inputs are all here, and they lead to nothing else
       const quiet = this.clock() - Math.max(q.at, this.net.heard);
       if (quiet < 3000 && !this.gone[this.farSeat]) return;
@@ -500,7 +502,7 @@ export class BattleSession {
     N.ack = Math.max(N.ack, ack);
     if (!this.begun) this.begun = true;
     if (at) this.hear(at, hash);
-    if (n && from <= l.to + 1 && from + n - 1 - l.to < M / 2)
+    if (n && from <= l.to + 1 && from + n - 1 - l.to < M / 2 && (!this.vet || this.vet(from, got, n)))
       for (let k = l.to + 1 - from; k < n; k++) {
         const t = from + k;
         set(l.at(t), got[k]);
@@ -509,26 +511,16 @@ export class BattleSession {
       }
     this.compare();
   }
-  /** what the other player has pressed, on another way than from them: in a ranked battle the server has it too. Only what we do not have yet counts */
-  told(run) {
+  /** what the other player has pressed, on another way than from them: in a ranked battle the server has it too. know(t) -> input, or nothing */
+  told(know) {
     if (this.closed || !this.ready || this.farSeat < 0) return;
     const l = this.logs[this.farSeat];
-    try {
-      readRun(
-        run,
-        (t, i) => {
-          if (t !== l.to + 1 || t - this.cur >= M / 2) return;
-          set(l.at(t), i);
-          l.to = t;
-          this.begun = true;
-          this.net.heard = this.clock();
-          if (t < this.cur && !same(i, this.used[this.farSeat].at(t))) this.dirty = Math.min(this.dirty, t);
-        },
-        M,
-      );
-    } catch (e) {
-      this.stats.bad++;
-      this.lastBad = e.message;
+    for (let t = l.to + 1, i; t - this.cur < M / 2 && (i = know(t)); t++) {
+      set(l.at(t), i);
+      l.to = t;
+      this.begun = true;
+      this.net.heard = this.clock();
+      if (t < this.cur && !same(i, this.used[this.farSeat].at(t))) this.dirty = Math.min(this.dirty, t);
     }
   }
   // ---------- do we still agree? ----------
@@ -552,7 +544,7 @@ export class BattleSession {
       if (c.hash === this.theirs.get(c.tick)) c.same = true;
       else bad ||= c;
     }
-    if (!bad || this.boss) return; // they will ask
+    if (!bad || this.boss || this.own) return; // they will ask
     if (this.feeds) return this.lost('differs');
     if (this.clock() - (this.asked ?? -1e9) < 700) return;
     this.asked = this.clock();
@@ -576,7 +568,7 @@ export class BattleSession {
   }
   /** a sure message of the other player, or of whoever we watch. Returns true if it was ours */
   message(m, who) {
-    if (this.closed) return false;
+    if (this.closed || this.own) return false;
     try {
       if (m.t === 'differ' && this.boss && this.farSeat >= 0) this.tell(this.moment('differ', m.tick | 0));
       else if (m.t === 'state' && (this.feeds || !this.ready || (m.why === 'differ' && !this.boss))) this.load(m);

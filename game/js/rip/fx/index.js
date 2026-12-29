@@ -373,7 +373,8 @@ export class BattleFX {
     this.finish.update(dt, bowl);
     this.cuts.update(dt);
     this.faces.update(dt);
-    this.letters.update(dt);
+    // by the clock on the wall too: slowed down with the last flight, the letters would tumble in front of it
+    this.letters.update(dt / clamp(session?.speed || 1, 0.2, 1));
     this.numbers.update(dt);
     // the strips are over the bowl: nothing in it trembles then
     let h = this.stopBy ? 0 : this.held,
