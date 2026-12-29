@@ -4,7 +4,6 @@ import { HUE, beam, flat, rect, disc, lit, inside, shelf, goods, counter, pool, 
 import { shell, bands, surround, glass, windowIn, doorIn, balcony, awning, boardsOn, railing, wallWith } from '../kit/build.js'; // prettier-ignore
 import { bush, pot, table, chair, crate, easel, planter, lampPost } from '../kit/things.js';
 import { C } from './look.js';
-import { G } from './plan.js';
 import { sign } from './signs.js';
 const { PI, cos, sin, round, abs, max, min } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),

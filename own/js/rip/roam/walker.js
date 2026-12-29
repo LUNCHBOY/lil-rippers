@@ -46,13 +46,15 @@ const FAR = 9,
   AWAY = 18,
   SIGHT = 45; // and from here on only their place changes
 export const entryOf = (who) => (typeof who === 'string' || !who ? personOf(who) : who);
+/** what is worn on the back, and leaves no place there for a hand */
+const ON_BACK = new Set(['backpack']);
 /** a body for somebody of the cast or somebody of our own, with nothing in their hands */
 export function bodyFor(who, phys) {
   const p = entryOf(who),
     a = new Actor({ look: p.look ? kindly(p.look) : p.id, id: p.id, moves: WAYS[p.id] || p.moves, hand: p.hand });
   befriend(a.body); // nobody here ever looks mean
   // the smallest has ways of its own to stand, and they are right
-  if (!a.an.own) restful(a.an);
+  if (!a.an.own) restful(a.an, !!a.body.look.extra?.some((e) => ON_BACK.has(e.id)));
   a.phys = phys;
   a.hold = 0;
   a.tall = heightOf(p);

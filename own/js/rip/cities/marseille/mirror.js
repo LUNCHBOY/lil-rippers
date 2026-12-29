@@ -89,7 +89,7 @@ const MAP = [-28, -15, 51, 32],
     for (const id of ['kiosk', 'papers', 'stall3']) put(G[id].at[0], G[id].at[2], G[id].rot, () => box(0, 0, G[id].size[0] + 0.2, G[id].size[2] + 0.4, id === 'papers' ? C.green2 : id === 'kiosk' ? '#f0dcbc' : '#ff9a5a')); // prettier-ignore
     box(24, 1.4, 2.5, 9.2, '#dfe8f2');
     for (const [a, b] of TABLES) put(a, b, 0, () => oval(0.75, 0.75, '#f3ede2'));
-    for (const [a, b, r, c1] of [[18.2, 5.5, 1.5, '#4f9fd0'], [18.1, -1.05, 1.3, '#ffc53a'], [6.35, 3.0, 1.2, '#3aa79c'], [6.4, 9.3, 1.1, '#ffc53a'], [5.7, -4.4, 0.45, C.iron], [5.7, 0.2, 0.45, C.iron], [5.7, 5.2, 0.45, C.iron], [5.7, 10.4, 0.45, C.iron], [7.4, 14.7, 1.1, '#ff7a3a']]) put(a, b, 0, () => oval(r, r, c1)); // prettier-ignore
+    for (const [a, b, r, c1] of [[5.7, -4.4, 0.45, C.iron], [5.7, 0.2, 0.45, C.iron], [5.7, 5.2, 0.45, C.iron], [5.7, 10.4, 0.45, C.iron]]) put(a, b, 0, () => oval(r, r, c1)); // prettier-ignore
     const t = new THREE.CanvasTexture(c);
     t.flipY = false;
     t.colorSpace = THREE.SRGBColorSpace;

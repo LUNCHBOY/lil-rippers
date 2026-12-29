@@ -178,8 +178,8 @@ function animals(L) {
     );
   };
   cat('cat net', { at: [-26.3, 0.44, -16.7], yaw: 1.2, c: '#f0924a', c2: '#fff1d6', loaf: 1 });
-  cat('cat fish', { at: [18.55, 0.42, -1.2], yaw: 0.9, c: '#fff1dc', c2: '#ffffff', dark: '#8f8aa8' });
-  cat('cat lane', { at: [7.9, UP, -23.5], yaw: 0.2, c: '#fff4e4', c2: '#ffffff', dark: '#e0a060', loaf: 1 });
+  cat('cat fish', { at: [14.9, 0, -2.9], yaw: 0.9, c: '#fff1dc', c2: '#ffffff', dark: '#8f8aa8' });
+  cat('cat lane', { at: [7.9, UP, -25.5], yaw: 0.2, c: '#fff4e4', c2: '#ffffff', dark: '#e0a060', loaf: 1 });
   // ---- the cicada on the first plane tree. It sings all morning. Come near and it stops; look closely and it flies one tree further
   const [hx, hz] = [HIDE.x - PLANES[0][0], HIDE.z - PLANES[0][1]].map((v) => (v / 0.57) * 0.325),
     at = [PLANES[0][0] + hx, HIDE.y + 0.25, PLANES[0][1] + hz],
