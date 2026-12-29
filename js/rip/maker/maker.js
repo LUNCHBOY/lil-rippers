@@ -48,10 +48,11 @@ const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled'
   WORDS = {
     open: 'Opening it…',
     load: 'Getting ready to look. The first time takes a moment…',
-    look: 'Looking…',
+    look: 'Looking at the photo…',
     file: 'I can’t open that one. A JPG or PNG works best.',
     face: 'I can’t find a face in it. Try one where they look at the camera.',
-    load_: 'That didn’t load. Check your connection and try again.',
+    load_: 'The game couldn’t fetch what it needs to read photos. Check your connection and try again.',
+    room: 'This device couldn’t read the photo. Close other tabs and try again, or skip and pick everything yourself.',
     odd: 'Something went wrong with that one. Try another photo.',
   };
 
@@ -82,9 +83,9 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     stand(null);
     const line = el('p.mk-say', { role: 'status' }, note),
       pick = el('input', { type: 'file', accept: 'image/*', hidden: true, tabIndex: -1, onchange: () => pick.files[0] && take(pick.files[0]) }),
-      up = btn('Upload a photo', () => (play('pick'), pick.click()), '.hot.big'),
+      up = btn('Choose a photo', () => (play('pick'), pick.click()), '.hot.big'),
       skip = btn('Skip', () => (play('pick'), change(roll(Math.random, { sig: me.sig, name: me.name }), true), look())),
-      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Upload a photo to create your character (optional)'), el('p', {}, 'Best is if you upload a single face, from the front, with good lighting.'), el('p', {}, 'Your photo is not uploaded anywhere and no one ever has access to it. All work is done in the device.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
+      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Make a character from a photo'), el('p', {}, 'Best is one person, facing the camera, in good light.'), el('p', {}, 'The photo stays on your device. Nobody else can see it.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
     pane.ondragover = (e) => e.preventDefault();
     pane.ondrop = (e) => (e.preventDefault(), e.dataTransfer.files[0] && take(e.dataTransfer.files[0]));
     const take = async (file) => {
@@ -106,6 +107,8 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
         if (!e.why) console.warn(e);
         play('deny');
         line.textContent = WORDS[e.why === 'load' ? 'load_' : e.why] || WORDS.odd;
+        // what exactly, small: somebody can send us a picture of it
+        if (!['file', 'face'].includes(e.why)) line.append(el('small', {}, String(e.cause?.message || e.message).slice(0, 90)));
         up.disabled = false;
         pane.classList.remove('busy');
         pick.value = '';
@@ -191,6 +194,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
       el('div.go', {}, btn('Next', () => (play('pick'), special()), '.hot.big'), btn('Surprise me', () => (change(roll(Math.random, { name: me.name, sig: me.sig })), open(page))), again)); // prettier-ignore
     const card = photo && el('figure.mk-photo', { 'aria-label': 'Your photo' }, photo.small);
     show('make maker look', el('div.fill', {}, glass(), card, paned), tabs[PAGES.findIndex((p) => p[0] === page)], () => (from && !photo ? back() : ask()));
+    if (photo?.missed) paned.querySelector('.go').before(el('p.mk-say', {}, 'On this device I could only read the colours of the clothes, so check what they wear.', el('small', {}, photo.missed.slice(0, 90))));
     if (photo?.many > 1) paned.querySelector('.go').before(el('p.mk-say', {}, 'There were several people in it. I took the one in front.'));
     open(page);
     stand(preview(me));
