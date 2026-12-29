@@ -200,7 +200,7 @@ export class Figure {
     this.root = this.body.root;
     this.by = this.body.bones.by;
     hair ||= paint({ vertexColors: true, kind: 'hair', brush: 0, gloss: 0 });
-    for (const m of this.root.children) if (m.name === 'hair') m.material = hair;
+    for (const m of this.root.children) if (m.name === 'hair' || m.name === 'beard') m.material = hair;
     this.rest = this.by.hips.position.clone();
     const [a, b] = [p.colour, tint(p.colour, 0.72, '#fff8e8')];
     this.ball = new BallMesh(R, {
