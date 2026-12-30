@@ -12,6 +12,8 @@ const { sin, cos, min, max } = Math,
   half = THREE.DataUtils.toHalfFloat;
 /** puddles: [x, z, half length, half width, turn] */
 export const PUDDLES = [[24.6, 24.0, 1.1, 0.6, 0.3], [19.2, 22.3, 0.8, 0.42, -0.4], [6.6, 20.5, 0.9, 0.45, 0.1], [-0.6, 18.5, 0.6, 0.34, -0.5], [-9.4, 15.7, 0.8, 0.5, 0.9], [-13.2, 7.4, 0.5, 0.7, 0.1], [-8.0, 2.6, 0.9, 0.5, 0.4], [-7.2, -4.6, 0.7, 0.36, 0.5], [-15.6, -5.3, 0.8, 0.4, 0], [28.6, 2.6, 0.45, 0.8, 0], [29.6, 12.4, 0.42, 0.8, 0.2], [5.9, 1.9, 0.9, 0.55, 0.8], [-13.6, 14.4, 1.0, 0.6, 0.7], [-2, -20.0, 2.2, 0.6, 0.1], [11, -20.9, 1.8, 0.5, -0.1], [-12, -21.4, 1.6, 0.55, 0.2]]; // prettier-ignore
+/** the beds of the bluff from the top: how high each begins, its colour */
+const BEDS = [[9, '#96705c'], [-2.0, '#ead2a6'], [-4.5, '#ab8c7c'], [-5.0, '#d8b498'], [-7.3, '#92767a'], [-7.7, '#dcc4a0'], [-9.9, '#c6a98c'], [-11.9, '#b8957c']];
 const N = [384, 320],
   FAR = 9.5;
 /** r: metres to the edge of the trail, below 0 on it. g: the depth of a puddle, above 0 inside. b: metres to the water of the creek. a: one of the level rounds */
@@ -116,7 +118,7 @@ const PAINT = /* glsl */ `
     // ---- the forest floor: needles, and moss in large soft-cornered sheets on them
     float b = n1 * .62 + n2 * .38;
     c = mix(${v3(C.duff)}, ${v3(C.duff2)}, sCut(n2 - .56, max(fwidth(n2), 1e-4) * 1.4));
-    float ms = b - .43 + .1 * smoothstep(3., 0., m.b) - .16 * smoothstep(.8, 0., m.r) + .1 * smoothstep(5., 9., m.r);
+    float ms = b - .43 + .1 * smoothstep(3., 0., m.b) - .16 * smoothstep(.8, 0., m.r) + .1 * smoothstep(5., 9., m.r) + .13 * smoothstep(.96, .84, up);
     float mw = max(fwidth(ms), 1e-4) * 1.4; // the edge is as sharp up close as further off
     c = mix(c, ${v3(C.moss3)}, sCut(ms + .035, mw));
     c = mix(c, ${v3(C.moss)}, sCut(ms, mw));
@@ -138,13 +140,23 @@ const PAINT = /* glsl */ `
       float w = step(.62, h) * (1. - smoothstep(.03, .05, px)) * sCut(star, px * 1.6);
       e = mix(e, y, w); c = mix(c, y, w * step(.84, h)); }
     c = mix(c, e, t);
-    // ---- the bluff: pale clay in beds, grass on what holds
-    float cliff = sCut(.7 - up + (n1 - .5) * .22, max(fwidth(up - n1 * .22), 1e-4) * 1.4) * step(sP.y, -.6) * step(p.y, 2.);
-    float bed = sP.y * .8 + sin(p.x * .22) * .35 + (n2 - .5) * .25; vec3 k0 = mix(${v3(C.clay)}, ${v3(C.clay2)}, sCut(sin(bed * 3.1) - .35, fwidth(bed) * 3.));
-    k0 = mix(k0, ${v3('#9a7a78')}, sCut(sin(bed * 1.3 + 2.) - .86, fwidth(bed) * 1.4));
+    // ---- the bluff: soil, sand, pink clay and blue clay in beds of unequal height. Rain has cut flutes into it and the beds bend down in them; grass hangs over the lip
+    float al = p.x + p.y * .55, dh = max(fwidth(sP.y), 1e-4) * .8, tuft = sNoise(vec2(al * 1.4, 6.));
+    float cliff = sCut(.7 - up + (n1 - .5) * .22 - .2 * tuft * smoothstep(-3.6, -.8, sP.y), max(fwidth(up - n1 * .22), 1e-4) * 1.4) * step(sP.y, -.6) * step(p.y, 2.);
+    float cut = sNoise(vec2(al * .6, sP.y * .06 + 4.)), deep = .16 + .16 * smoothstep(-1., -11., sP.y), h = sP.y + (n2 - .5) * .3 + (n3 - .5) * .08 + .4 * sin(al * .21) - .6 * smoothstep(deep + .12, deep - .05, cut);
+    vec3 k0 = ${v3(BEDS[0][1])};
+${BEDS.slice(1).map(([y, c], i) => `    { float q = ${y.toFixed(2)} - h, w = .1 + .5 * sNoise(vec2(al * .45, ${(i * 7 + 2).toFixed(1)}));
+      k0 = mix(k0, k0 * 1.13, sCut(q + .1, dh)); k0 = mix(k0, ${v3(c)}, sCut(q, dh)); k0 = mix(k0, ${v3(c)} * vec3(.72, .64, .74), sCut(q, dh) * sCut(w - q, dh));
+      k0 = mix(k0, ${v3(C.moss)}, sCut(q + .5 * sNoise(vec2(al * 2.1, 3.)), dh) * sCut(-q, dh) * sCut(sNoise(vec2(al * .4, ${(i * 5 + 31).toFixed(1)})) - .7, .02)); }`).join('\n')}
+    float cw = max(fwidth(cut), 1e-4) * 1.2; k0 = mix(k0, k0 * 1.12, sCut(deep + .05 - cut, cw)); k0 = mix(k0, k0 * vec3(.8, .73, .82), sCut(deep - cut, cw));
+    float rill = sNoise(vec2(al * 2.3, sP.y * .16 + 50.)), dab = sNoise(vec2(al * .5, h * 3.6)); k0 = mix(k0, k0 * vec3(.84, .78, .86), sCut(.12 + .16 * smoothstep(-6., -12., sP.y) - rill, max(fwidth(rill), 1e-4) * 1.2));
+    float dw = max(fwidth(dab), 1e-4) * 1.2; k0 = mix(k0, k0 * 1.1, sCut(dab - .8, dw)); k0 = mix(k0, k0 * vec3(.88, .82, .88), sCut(.17 - dab, dw));
     c = mix(c, k0, cliff);
-    // banks of earth and roots further in
-    float bank = sCut(.62 - up + (n2 - .5) * .1, max(fwidth(up - n2 * .1), 1e-4) * 1.4) * (1. - step(p.y, 2.)); c = mix(c, mix(${v3('#6b4a48')}, ${v3(C.moss3)}, sCut(n2 - .5, .04 + px)), bank * .9);
+    // banks of earth further in: the same flutes, paler where a layer comes out, moss that has slid down
+    float bank = sCut(.62 - up + (n2 - .5) * .1, max(fwidth(up - n2 * .1), 1e-4) * 1.4) * (1. - step(p.y, 2.)), lay = sP.y * 1.5 + n2 * 1.1 + .5 * sin(al * .5);
+    vec3 b0 = mix(${v3('#85604f')}, ${v3('#a98163')}, sCut(sin(lay * 2.1) - .55, max(fwidth(lay), 1e-4) * 2.4)); b0 = mix(b0, b0 * vec3(.74, .68, .8), sCut(.3 - cut, cw)); b0 = mix(b0, b0 * 1.14, sCut(dab - .74, dw));
+    c = mix(c, mix(c * vec3(.8, .74, .84), c * 1.13, step(.5, dab)), sCut(abs(dab - .5) - .27, dw) * sCut(.93 - up, .02) * (1. - t) * step(-8., sP.y));
+    c = mix(c, mix(b0, ${v3(C.moss3)}, sCut(n2 - .5, .04 + px)), bank * .94);
     // ---- the beach: pebbles, a line of weed, the wet strip where the sky lies
     float low = sCut(-12.75 - sP.y + (n2 - .5) * .5, px * .5) * step(p.y, -11.);
     if (low > 0.) {

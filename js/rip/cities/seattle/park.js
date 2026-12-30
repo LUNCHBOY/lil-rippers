@@ -4,6 +4,7 @@ import { shell, awning, bands } from '../kit/build.js';
 import { beam, dice, flat, floorOn, inside, goods, shelf, counter, rect, disc, steam, tone } from '../kit/draw.js';
 import { bicycle, bulbs, bush, chair, crate, flower, lampPost, parasol, table, treeAt } from '../kit/things.js';
 import { PIER, TABLES, WALK, downtown } from './pier-plan.js';
+import { arm, otter, rig } from './pier-art.js';
 import { sign } from './signs.js';
 const { PI, sin, cos } = Math;
 const cream = '#fff1d6',
@@ -49,12 +50,7 @@ function truck(o, name, c, c2, seed) {
   bands(o, -2.215, 2.215, [[0.38, 0.1, 0.03, c2], [0.52, 0.05, 0.03, cream]]);
   awning(o, -1.55, 1.95, 2.55, 0.36, 1.15, [c2, cream], { w: 0.35 });
   sign(o, name, 0.1, 3.18, -0.2, 3.7, { board: navy, t: 0.12 });
-  for (const x of [-1.5, 1.5])
-    for (const z of [0.02, -2.32]) o.rod([x, 0.32, z - 0.08], [x, 0.32, z + 0.08], 0.34, paint(navy, { seg: 14 })), o.rod([x, 0.32, z - 0.09], [x, 0.32, z + 0.09], 0.17, paint(cream, { seg: 10 })); // prettier-ignore
-  // the cab, with a lamp and a step
-  o.box([-2.75, 0.95, -1.15], [1.1, 1.5, 2.1], paint(c2, { s: 'metal' }));
-  o.poly([[-2.2, 2.5, -0.1], [-3.3, 1.7, -0.1], [-3.3, 1.7, -2.2], [-2.2, 2.5, -2.2]], paint('#a8d3e2', { two: 1 }));
-  for (const z of [-0.4, -1.9]) o.ball([-3.31, 0.95, z], 0.14, { m: 'glow', c: '#fff3c4', s: null, seg: 9, rings: 6 });
+  rig(o, name, c, c2);
   // what there is today
   o.in(-1.95, 0, 0.95, 0.25, (q) => {
     q.box([0, 0.55, 0], [0.62, 1.05, 0.06], paint('#33424e', { s: 'wood', pitch: -0.12 }));
@@ -201,16 +197,7 @@ function sea(o) {
       beam(q, [x0 - 0.16, y0 - 0.26, 0], [x1 + 0.16, y0 - 0.12, 0.3], teal);
     });
   }
-  // an otter in bronze at the door
-  o.in(5, 0, -46.9, -0.5, (q) => {
-    q.box([0, 0.2, 0], [0.9, 0.4, 0.7], paint('#8a7d7c', { s: 'stone' }));
-    const c = '#c98a4a';
-    q.hose([[-0.35, 0.5, 0], [0, 0.62, 0], [0.18, 0.95, 0], [0.2, 1.22, 0.02]], [0.13, 0.19, 0.16, 0.12], paint(c, { seg: 11 }));
-    q.hose([[-0.3, 0.48, 0], [-0.55, 0.44, 0.14], [-0.6, 0.46, 0.4]], [0.1, 0.07, 0.03], paint(c, { seg: 8 }));
-    q.ball([0.24, 1.36, 0.04], 0.16, paint(c, { seg: 12, rings: 8 })), q.ball([0.33, 1.32, 0.12], 0.09, paint(tone(c, 0.35), { seg: 10, rings: 6 })), q.ball([0.4, 1.35, 0.18], 0.03, paint(navy)); // prettier-ignore
-    for (const s of [-1, 1]) q.ball([0.2 + s * 0.02, 1.48, 0.04 + s * 0.11], 0.045, paint(c)), q.ball([0.34 + (s < 0 ? 0.05 : -0.04), 1.41, 0.12 - s * 0.075], 0.022, paint(navy)); // prettier-ignore
-    q.hard({ t: 'cyl', c: q.P(0, 0.9, 0), r: 0.3, h: 0.5 }, { s: 'metal' });
-  });
+  o.in(5, 0, -46.9, -0.3, otter); // at the door
 }
 /** made of rusty red steel by somebody who lives here: arms to sit on, a head to stand on */
 function octopus(o) {
@@ -220,20 +207,25 @@ function octopus(o) {
   o.in(x, 0, z, 0, (q) => {
     floorOn(q, disc(0, 0, 2.7, 40), '#2f8a9c', 0.014, { m: 'mark' });
     floorOn(q, disc(0, 0, 2.45, 40), '#7cc7cf', 0.018, { m: 'mark' });
-    q.lathe([0, 0.35, 0], [[0.8, 0], [0.78, 0.35], [0.62, 0.62], [0.86, 1.05], [0.98, 1.5], [0.82, 1.98], [0.46, 2.26], [0, 2.32]], paint(c, { seg: 18 })); // prettier-ignore
+    q.lathe([0, 0.35, 0], [[0.84, 0], [0.76, 0.3], [0.66, 0.5], [0.67, 0.68], [0.8, 0.92], [0.94, 1.2], [0.99, 1.5], [0.94, 1.78], [0.8, 2.02], [0.56, 2.21], [0.28, 2.31], [0, 2.34]], paint(c, { seg: 26 })); // prettier-ignore
     q.hard({ t: 'cyl', c: q.P(0, 1.3, 0), r: 0.86, h: 1.3 }, { s: 'metal' });
     for (const s of [-1, 1]) {
       q.ball([s * 0.42, 1.42, 0.78], 0.24, paint(cream, { seg: 14, rings: 9 }));
       q.ball([s * 0.42, 1.44, 0.93], 0.12, paint(navy, { seg: 10, rings: 7 }));
       q.ball([s * 0.42 + 0.04, 1.5, 1.03], 0.035, paint(cream));
     }
-    q.hose([[-0.3, 0.98, 0.7], [0, 0.87, 0.8], [0.3, 0.98, 0.7]], [0.045, 0.06, 0.045], paint(navy, { seg: 7 }));
+    arm(q, [[-0.36, 1.03, 0.76], [-0.16, 0.93, 0.79], [0.16, 0.93, 0.79], [0.36, 1.03, 0.76]], [0.02, 0.05, 0.05, 0.02], navy, 3, { seg: 7 });
+    // darker freckles over the head, the way they show when it is pleased
+    for (const [a, h, k] of [[0.5, 2.02, 0.17], [-0.7, 1.86, 0.14], [1.5, 1.7, 0.2], [2.5, 1.9, 0.16], [3.4, 1.5, 0.22], [4.4, 1.86, 0.17], [-1.6, 1.42, 0.13]]) { // prettier-ignore
+      const R = 0.99 * Math.sqrt(Math.max(0, 1 - ((h - 1.5) / 0.85) ** 2)) - 0.02;
+      q.lathe([sin(a) * R, 0.35 + h - 0.04, cos(a) * R], [[k, 0], [k * 0.8, 0.028], [0, 0.04]], paint('#c23f3a', { seg: 12, tilt: [a, PI / 2 - Math.max(0, (h - 1.5) * 1.35), 0] })); // prettier-ignore
+    }
     for (let i = 0; i < 8; i++) {
       const a = (i + 0.5) * (PI / 4),
         w = 0.35 * sin(i * 2.4),
         p = (r, y, t = 0) => [sin(a + t) * r, y, cos(a + t) * r],
         up = i % 3 === 0;
-      q.hose([p(0.55, 0.62), p(1.05, 0.44, w * 0.3), p(1.55, 0.3, w * 0.7), p(2, up ? 0.62 : 0.24, w), p(2.12, up ? 1.05 : 0.34, w * 1.35), p(1.86, up ? 1.22 : 0.52, w * 1.5)], [0.3, 0.27, 0.22, 0.17, 0.12, 0.05], { ...paint(c, { seg: 10 }), ref: [0, 1, 0] }); // prettier-ignore
+      arm(q, [p(0.5, 0.66), p(1.05, 0.44, w * 0.3), p(1.55, 0.3, w * 0.7), p(2, up ? 0.62 : 0.24, w), p(2.12, up ? 1.05 : 0.34, w * 1.35), p(1.86, up ? 1.22 : 0.52, w * 1.5)], [0.31, 0.28, 0.23, 0.17, 0.11, 0.02], c); // prettier-ignore
       for (let k = 0; k < 4; k++) q.ball(p(1.1 + k * 0.25, 0.62 - k * 0.09, w * (0.35 + k * 0.17)), 0.07 - k * 0.008, paint(c2, { seg: 8, rings: 5 }));
       q.hard({ t: 'rod', a: q.P(...p(0.6, 0.4)), b: q.P(...p(1.7, 0.22, w * 0.8)), r: 0.22, c: q.P(...p(1.15, 0.3, w * 0.5)), h: [0.8, 0.3, 0.8] }, { s: 'metal' }); // prettier-ignore
     }
