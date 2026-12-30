@@ -85,6 +85,8 @@ const BACK = 42,
   MORE = 11;
 /** how quickly the hips come round after the eyes, per second */
 const TURNS = 26;
+/** and how quickly their weight is thrown up onto something and caught again */
+const HEAVE = 45;
 /** how fast each part gets over the past, compared with the hips: arms trail, hands trail more, that is overlap */
 const PACE = { hips: 1, chest: 0.92, head: 0.8, L: 0.86, R: 0.9, footL: 1.15, footR: 1.15 };
 const RATE = Float64Array.from(GROUP, (g) => PACE[g]);
@@ -1061,6 +1063,22 @@ export class Animator {
     layer(o, A, q.grab);
     this.m.follow = Math.max(this.m.follow, 14 + 14 * q.grab);
   }
+  /** up onto something and off it again: the weight of the hips is thrown and caught, it is never simply somewhere else a moment later */
+  heave(o, dt) {
+    const q = (this.heave_ ||= { h: 0, v: 0, d: 0 }),
+      at = this.y * 100 + o[H.up];
+    if (this.now === 'vault' && dt > 0) {
+      const c = q.v + HEAVE * (q.h - at),
+        e = Math.exp(-HEAVE * dt);
+      q.d = (q.h - at + c * dt) * e;
+      q.v = (q.v - HEAVE * c * dt) * e;
+    } else {
+      q.d *= Math.exp(-14 * dt);
+      q.v = dt > 0 ? clamp((at + q.d - q.h) / dt, -600, 600) : 0;
+    }
+    q.h = at + q.d;
+    o[H.up] += q.d;
+  }
   vaulting(o, p, u) {
     if (this.modeAt < 0.02 || !this.vault) {
       // fast and square on: both hands. Otherwise one hand and a sideways swing, over whichever side the run comes from
@@ -1915,6 +1933,7 @@ export class Animator {
       this.hipLow = (low - r.body.hip) * 100;
       o[H.up] = Math.max(o[H.up], this.hipLow);
     }
+    if (!this.rig.baby) this.heave(o, dt);
     r.flow = Math.max(this.bal.k, this.bal.u);
     this.bal.follow(o);
     if (this.reach_.stoop > 0.01 && !m.free) (o[B.bend] += this.reach_.stoop), (o[K.down] -= this.reach_.stoop * 0.15);
@@ -2125,7 +2144,7 @@ export class Animator {
     }
     // where the body is still on the ground, or on it again, so are the feet
     const u = clamp(this.modeU(p));
-    return Math.max(0, need - f.p[1]) * ease(0, 0.12, u) * (1 - ease(0.93, 1, u));
+    return Math.max(0, need - f.p[1]) * ease(0, this.rig.baby ? 0.12 : 0.24, u) * (1 - ease(0.93, 1, u));
   }
   /** where the simulation will let go of the ball, `left` seconds from now, into this.rel */
   relAt(p, q, left) {
