@@ -277,7 +277,7 @@ export function meal(out, i) {
 }
 /** a lamp of enamel on a long wire over the tables. top: where the roof is */
 export function pendant(out, c, top) {
-  out.rod([0, 2.95, 0], [0, top, 0], 0.012, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });
+  out.rod([0, 2.95, 0], [0, top + 0.3, 0], 0.012, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });
   out.lathe(
     [0, 2.6, 0],
     [
@@ -363,7 +363,7 @@ Object.assign(HANG, {
 });
 export function hang(out, kind, top) {
   for (const s of [-1, 1]) {
-    out.rod([s * 0.2, 0.3, 0], [s * 0.2, top, 0], 0.012, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });
+    out.rod([s * 0.2, -0.05, 0], [s * 0.2, top + 0.06, 0], 0.012, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });
     HANG[kind]((pts, c, k) => face(out, pts.map(([x, y]) => [x * 1.25, y * 1.25, s * (0.035 + k * 0.012)]), [0, 0, s * 9], c)); // prettier-ignore
   }
 }

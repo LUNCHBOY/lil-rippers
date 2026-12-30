@@ -1,7 +1,7 @@
 // The rooms downstairs beside the living room: porch and entry, piano, stairs, dining, kitchen.
 import { LAND, STAIR, RISE, TREAD } from './plan.js';
 import { TURN } from './shell.js';
-import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, curtain, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
+import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, glass, wreath, garland, candle, potted, lantern, rug, spot, cushion, curtain, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
 const { PI, sin, cos } = Math;
 export const GOLD = '#c99a4a';
 const RED = '#c8402f',
@@ -646,7 +646,7 @@ export function kitchen(put, r) {
   put((o) => {
     counter(o, 0.86);
     B(o, [-0.38, 0.108, 0.6], [0.38, 0.84, 0.64], '#b9bcc6', { skip: 'z' });
-    B(o, [-0.3, 0.24, 0.64], [0.3, 0.6, 0.647], '#3a4152', { skip: 'z' });
+    glass(o, [-0.28, 0.26, 0.28, 0.58], 0.64, { floor: '#8a5a48' });
     grip(o, [-0.3, 0.68, 0.68], [0.3, 0.68, 0.68], 0.64);
     B(o, [-0.38, 0.91, 0.06], [0.38, 0.93, 0.58], '#3b3a46', { skip: 'y' });
     for (const [a, b] of [[-0.19, 0.19], [0.19, 0.19], [-0.19, 0.44], [0.19, 0.44]]) o.drum([a, 0.93, b], 0.085, 0.012, { ...Q, m: 'prop', c: '#55535f', seg: 16 }); // prettier-ignore
@@ -654,7 +654,10 @@ export function kitchen(put, r) {
     o.lathe([0.19, 0.942, 0.19], [[0.0, 0], [0.09, 0], [0.095, 0.1], [0.085, 0.13], [0.02, 0.15], [0, 0.18]], { ...Q, m: 'prop', c: '#d9574a', seg: 18 }); // prettier-ignore
     B(o, [-0.43, 0.92, 0], [0.43, 1.5, 0.015], '#c9d4cc');
     B(o, [-0.38, 1.46, 0], [0.38, 1.84, 0.4], '#b9bcc6');
-    B(o, [-0.33, 1.5, 0.4], [0.18, 1.8, 0.407], '#3a4152', { skip: 'z' });
+    glass(o, [-0.31, 1.52, 0.14, 1.78], 0.4, { rim: 0.022, at: 0.16 });
+    grip(o, [0.2, 1.53, 0.435], [0.2, 1.77, 0.435], 0.4, 0.009);
+    B(o, [0.24, 1.7, 0.4], [0.35, 1.76, 0.406], '#3a4152', { skip: 'z' });
+    for (let i = 0; i < 2; i++) o.rod([0.295, 1.63 - i * 0.075, 0.4], [0.295, 1.63 - i * 0.075, 0.415], 0.022, { ...Q, c: '#7c7a86', seg: 10 });
     o.in(0, 1.86, 0, 0, (q) => upper(q, 0.86, 0.594));
     hard(o, [-0.43, 1.46, 0], [0.43, 1.9, 0.4]);
   }, [4.44, 0, Z1], z1); // prettier-ignore
@@ -668,7 +671,7 @@ export function kitchen(put, r) {
     }
     for (const [y0, y1] of [[0.68, 1.28], [1.32, 1.9]]) { // prettier-ignore
       B(o, [-0.45, y0, 0.62], [0.45, y1, 0.65], '#b9bcc6', { skip: 'z' });
-      B(o, [-0.38, y0 + 0.07, 0.65], [0.38, y1 - 0.14, 0.657], '#3a4152', { skip: 'z' });
+      glass(o, [-0.35, y0 + 0.08, 0.35, y1 - 0.17], 0.65, { floor: '#8a5a48', at: y0 > 1 ? 0.6 : 0.2 });
       grip(o, [-0.37, y1 - 0.08, 0.69], [0.37, y1 - 0.08, 0.69], 0.65);
     }
     hard(o, [-0.55, 0, 0], [0.55, 2.6, 0.64]);

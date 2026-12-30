@@ -94,7 +94,7 @@ export function car(out, o = {}) {
   if (o.lights) beam(out, [0.0, top, -0.5], [0.24, top + 0.13, 0.5], '#e8452c');
   if (o.boards) {
     const m = (r0 + r1) / 2 - 0.05;
-    for (const x of [m - 0.55, m + 0.55]) beam(out, [x - 0.025, top + 0.05, -b + 0.16], [x + 0.025, top + 0.09, b - 0.16], '#3f3548');
+    for (const x of [m - 0.55, m + 0.55]) beam(out, [x - 0.03, top - 0.02, -b + 0.16], [x + 0.03, top + 0.13, b - 0.16], '#3f3548');
     o.boards.forEach(([z, l, k], i) => board(out, l, (u, v, e) => [u + m - 0.1 + i * 0.12, top + 0.135 + e + (i % 2) * 0.02, z - v], k));
   }
   if (o.far) return;

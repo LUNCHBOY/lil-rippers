@@ -36,6 +36,7 @@ const shop =
       d = o.d || 1.3,
       [p, q] = P.door;
     front(out, w, {
+      back: o.back[P.win.length % o.back.length] ? 0 : 1,
       c: o.c,
       c2: o.c2 || '#8a5338',
       sign: [id, o.sw],
@@ -220,7 +221,7 @@ export const STREET = {
       // a small country in each window: hills, a tunnel, snow, a village. The train that runs through it is in life.js
       for (const s of [-1, 1]) {
         const x0 = s < 0 ? -a + 0.32 : 0.8, w = a - 1.12, X = (u) => x0 + u * w;
-        lit.box(out, [X(0.5), 0.42, -0.62], [w, 0.24, 0.7], '#8a4a38'), L(out, rect(X(0), 0.62, X(1), 0.67), -0.262, '#e9f2ea');
+        lit.box(out, [X(0.5), 0.41, -0.62], [w, 0.25, 0.7], '#8a4a38'), L(out, rect(X(0), 0.62, X(1), 0.67), -0.262, '#e9f2ea');
         L(out, [[X(0), 0.66], [X(1), 0.66], [X(1), 1.0], [X(0.86), 1.16], [X(0.66), 0.92], [X(0.46), 1.34], [X(0.3), 1.1], [X(0.14), 1.24], [X(0), 0.98]], -0.92, '#8fa8c8'), L(out, [[X(0.36), 1.19], [X(0.41), 1.17], [X(0.46), 1.22], [X(0.53), 1.17], [X(0.46), 1.34]], -0.915, '#ffffff'), L(out, [[X(0.07), 1.12], [X(0.2), 1.18], [X(0.14), 1.24]], -0.915, '#ffffff'), L(out, [[X(0.8), 1.09], [X(0.92), 1.08], [X(0.86), 1.16]], -0.915, '#ffffff');
         L(out, [[X(0), 0.66], [X(1), 0.66], [X(1), 0.8], [X(0.75), 0.86], [X(0.5), 0.78], [X(0.2), 0.9], [X(0), 0.82]], -0.88, '#6f9a72');
         for (const [u, c] of [[0.3, '#e8765a'], [0.42, '#ffc24a'], [0.56, '#8f3f4f']]) { const x = X(u); L(out, rect(x - 0.08, 0.66, x + 0.08, 0.8), -0.8, c), L(out, [[x - 0.11, 0.8], [x + 0.11, 0.8], [x, 0.9]], -0.795, '#fff6f0'), L(out, rect(x - 0.025, 0.7, x + 0.025, 0.76), -0.794, '#fff3b0'); }
@@ -282,7 +283,7 @@ const cart = (o) => (out, [w, h, d]) => {
       flat(g, rect(-0.95, 2.02, 0.95, 2.42), z + 0.225, o.board || tone(o.c, -0.15));
     });
   }
-  for (const x of [-b + 0.06, b - 0.06]) for (const q of [-z + 0.06, z - 0.06]) out.rod([x, 0.98, q], [x, 2.05, q], 0.028, W(C.cream, { seg: 6 }));
+  for (const x of [-b + 0.06, b - 0.06]) for (const q of [-z + 0.06, z - 0.06]) out.rod([x, 0.98, q], [x, 2.05 + ((h - 2.05) * 0.26) / (z + 0.2), q], 0.028, W(C.cream, { seg: 6 }));
   const n = 9;
   for (let i = 0; i < n; i++) {
     const x0 = -b - 0.12 + ((w + 0.24) * i) / n, x1 = x0 + (w + 0.24) / n, c = i % 2 ? C.cream : o.stripe;
@@ -315,8 +316,8 @@ export const CARTS = {
   // caps and hats on pegs
   caps: cart({ sign: 'caps', c: '#2f5f9f', stripe: '#2f8f88', fill(out) {
     const K = ['#e8443f', '#ffc24a', '#2f8f88', '#e8447a', '#3f5fd8', '#fff1d6', '#8a5fc0', '#ff8a4a'];
-    for (let i = 0; i < 10; i++) { const x = -0.88 + (i % 5) * 0.44, z = i < 5 ? 0.3 : -0.3, c = K[(i * 3) % 8], s = z > 0 ? 1 : -1, h = 0.14 + (i % 2) * 0.16; out.rod([x, 0.98, z], [x, 0.98 + h, z], 0.02, W('#8a4a38', { seg: 5 })), out.lathe([x, 0.95 + h, z], [[0.135, 0], [0.135, 0.05], [0.1, 0.13], [0, 0.17]], W(c, { seg: 10 })), i % 3 ? out.poly([[x - 0.1, 0.96 + h, z + s * 0.09], [x + 0.1, 0.96 + h, z + s * 0.09], [x + 0.08, 0.945 + h, z + s * 0.24], [x - 0.08, 0.945 + h, z + s * 0.24]], W(tone(c, -0.25), { two: 1 })) : out.ball([x, 1.14 + h, z], 0.05, W('#fff6e4', { seg: 7, rings: 5 })); }
-    both(out, (q, s) => { for (let i = 0; i < 6; i++) ware(q, i % 2 ? 'hat' : 'cap', -0.85 + i * 0.34, 1.62, 0.42 + i * 0.002, { k: 0.9, c: K[(i + (s > 0 ? 0 : 3)) % 8], c2: K[(i + 4) % 8] }); });
+    for (let i = 0; i < 10; i++) { const x = -0.88 + (i % 5) * 0.44, z = i < 5 ? 0.3 : -0.3, c = K[(i * 3) % 8], s = z > 0 ? 1 : -1, h = 0.14 + (i % 2) * 0.16; out.rod([x, 0.98, z], [x, 1.11 + h, z], 0.02, W('#8a4a38', { seg: 5 })), out.lathe([x, 0.95 + h, z], [[0.135, 0], [0.135, 0.05], [0.1, 0.13], [0, 0.17]], W(c, { seg: 10 })), i % 3 ? out.poly([[x - 0.1, 0.96 + h, z + s * 0.09], [x + 0.1, 0.96 + h, z + s * 0.09], [x + 0.08, 0.945 + h, z + s * 0.24], [x - 0.08, 0.945 + h, z + s * 0.24]], W(tone(c, -0.25), { two: 1 })) : out.ball([x, 1.14 + h, z], 0.05, W('#fff6e4', { seg: 7, rings: 5 })); }
+    both(out, (q, s) => { q.box([0, 1.72, 0.45], [2.06, 0.04, 0.03], W('#8a4a38')); for (let i = 0; i < 6; i++) ware(q, i % 2 ? 'hat' : 'cap', -0.85 + i * 0.34, 1.62, 0.42 + i * 0.002, { k: 0.9, c: K[(i + (s > 0 ? 0 : 3)) % 8], c2: K[(i + 4) % 8] }); });
   } }),
   // somebody has gone to lunch. A cloth lies over everything; what is under it is in life.js
   closed: cart({ sign: 'back', c: '#5a4a8a', stripe: '#5a4a8a', board: '#5a4a8a', fill() {} }),

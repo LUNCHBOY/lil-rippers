@@ -1,7 +1,7 @@
 // The rooms upstairs: hall, den, craft room, bedroom, bath.
 import { F, NOOKS, SCREEN } from './plan.js';
 import { TURN, leaf } from './shell.js';
-import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
+import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, glass, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
 import { basin, bent, track, drapes, plush, GOLD } from './ground.js';
 import { dogBed } from './living.js';
 import { HIGH, SOCK, nightcap, ready } from './hidden.js';
@@ -690,8 +690,7 @@ export function bedroom(put, r) {
     for (const [x, h] of [[-0.18, 0.24], [-0.06, 0.36], [0.07, 0.3], [0.18, 0.22]]) (o.flames ||= []).push([...o.P(x, 0.18, 0.07), h]); // prettier-ignore
     B(o, [-0.62, 0, 0], [0.62, 0.035, 0.36], '#6a6f7c');
     B(o, [-0.66, 1.58, 0], [0.66, 2.34, 0.05], '#4b4654');
-    B(o, [-0.63, 1.61, 0.05], [0.63, 2.31, 0.057], '#2f3348', { skip: 'z' });
-    o.poly([[-0.4, 1.61, 0.064], [0.1, 1.61, 0.064], [0.45, 2.31, 0.064], [-0.05, 2.31, 0.064]], { ...Q, c: '#3b4058' });
+    glass(o, [-0.62, 1.63, 0.62, 2.3], 0.05, { c: '#2f3348', frame: '#3a3542', rim: 0.035, at: 0.2 });
     hard(o, [-0.9, 0, -0.5], [0.9, 2.85, 0.05], 'wall');
   }, [X1 - 0.58, 0, Z0 + 0.58], -45); // prettier-ignore
   // the wall with the door: a brown sofa, a tall pine chest, a mirror with a wavy edge
@@ -858,10 +857,18 @@ export function bath(put, r) {
     B(o, [-g, 0.1, -0.09], [g, 2.24, -0.08], '#f3efe6');
     for (let i = 1; i < 6; i++) B(o, [-g, 0.1 + i * 0.36, -0.08], [g, 0.106 + i * 0.36, -0.078], '#d9d3c8', { skip: 'xXyz' });
     o.in(-g, 0, 0, -0.16, (q) => {
-      B(q, [0, 0.1, 0], [g * 2 - 0.02, 2.2, 0.014], '#7fd0c4');
-      q.poly([[0.1, 0.5, 0.021], [0.6, 1.3, 0.021], [0.6, 1.75, 0.021], [0.1, 0.95, 0.021]], { ...Q, m: 'thin', c: '#a4e2d8', two: 1 }); // prettier-ignore
-      for (const y of [1.0, 1.22]) rod(q, [0.68, y, 0.014], [0.68, y, 0.07], 0.01, '#b5b8c0', 6);
-      rod(q, [0.68, 1.0, 0.07], [0.68, 1.22, 0.07], 0.012, '#b5b8c0', 7);
+      const e = g * 2 - 0.02, G = '#b5b8c0', flat = (P, z, c) => q.poly(P.map(([x, y]) => [x, y, z]), { ...Q, m: 'thin', c, two: 1 }); // prettier-ignore
+      B(q, [0.02, 0.12, 0], [e - 0.02, 2.18, 0.014], '#7fd0c4');
+      // its frame of pale metal, the hinges, the handle
+      for (const [x, c] of [[0, G], [e - 0.028, tone(G, 0.12)]]) B(q, [x, 0.1, -0.006], [x + 0.028, 2.2, 0.026], c); // prettier-ignore
+      for (const [y, c] of [[0.1, tone(G, 0.12)], [2.172, tone(G, -0.1)]]) B(q, [0.028, y, -0.006], [e - 0.028, y + 0.028, 0.026], c); // prettier-ignore
+      for (const y of [0.42, 1.8]) B(q, [-0.02, y, -0.012], [0.05, y + 0.1, 0.034], '#8f8d98');
+      // what lies in it: deeper towards the floor, where the tiles come closer, a broad soft light across, a narrow one beside it
+      flat([[0.028, 0.128], [e - 0.028, 0.128], [e - 0.028, 0.5], [0.3, 0.58], [0.028, 0.52]], 0.02, '#62b8b0'); // prettier-ignore
+      flat([[0.028, 0.86], [e - 0.028, 1.5], [e - 0.028, 1.96], [0.028, 1.32]], 0.02, '#a0e0d6');
+      flat([[0.028, 1.4], [e - 0.028, 2.04], [e - 0.028, 2.1], [0.028, 1.46]], 0.02, '#a0e0d6');
+      for (const y of [0.98, 1.3]) rod(q, [0.68, y, 0.014], [0.68, y, 0.07], 0.012, '#8f8d98', 6);
+      rod(q, [0.68, 0.95, 0.07], [0.68, 1.33, 0.07], 0.015, '#d3d5dc', 8);
     });
     hard(o, [-h - 0.1, 0, -0.6], [h + 0.1, r.h, 0.0], 'wall');
     hard(o, [-g, 0, 0], [g, 2.2, 0.12]);

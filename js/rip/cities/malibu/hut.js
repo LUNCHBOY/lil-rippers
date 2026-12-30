@@ -97,7 +97,9 @@ function kitchen(out, x0, x1, H, D) {
   lit.flat(out, rect(x0, 0.9, x1, 1.38), B, '#fbe3b0');
   for (let i = 0; i < 26; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) lit.flat(out, rect(x0 + i * 0.15, 0.92 + j * 0.15, x0 + i * 0.15 + 0.15, 1.07 + j * 0.15), B + 0.003, '#6fbcc0'); // prettier-ignore
   lit.box(out, [(x0 + x1) / 2, H - 0.17, B + 0.05], [x1 - x0, 0.17, 0.08], '#8f4a3c');
-  // the fridge with its drinks
+  // the fridge with its drinks. It and the bench are as solid as they look, for whoever jumps over the counter
+  out.hardBox([x0 + 0.4, 0.99, B + 0.25], [0.72, 1.98, 0.5], { s: 'metal' });
+  out.hardBox([(x0 + 0.76 + x1) / 2, 0.46, B + 0.23], [x1 - x0 - 0.76, 0.92, 0.46], { s: 'wood' }); // a little shallower than it is drawn: Bea needs room behind the counter
   lit.box(out, [x0 + 0.4, 0, B + 0.25], [0.72, 1.98, 0.5], '#2f7f8c');
   lit.flat(out, rect(x0 + 0.1, 0.28, x0 + 0.7, 1.78), B + 0.506, '#fff3cf');
   for (let j = 0; j < 4; j++) {
@@ -131,6 +133,7 @@ function kitchen(out, x0, x1, H, D) {
   lit.box(out, [(x0 + x1) / 2, H - 0.13, z], [x1 - x0 - 0.1, 0.035, 0.035], '#7a4538');
   const at = (i) => x0 + 0.3 + i * 0.37;
   for (const [i, r, c] of [[0, 0.13, '#c9673f'], [1, 0.1, '#8f93a8'], [5, 0.12, '#5a4a5f']]) lit.box(out, [at(i), H - 0.36, z], [0.022, 0.22, 0.02], c, { flat: 1 }), lit.flat(out, disc(at(i), H - 0.44, r, 14), z + 0.012, c), lit.flat(out, disc(at(i), H - 0.44, r * 0.74, 14), z + 0.016, tone(c, 0.3)); // prettier-ignore
+  lit.box(out, [at(2) - 0.02, H - 0.4, z], [0.01, 0.28, 0.01], '#c9a680', { flat: 1 }), lit.box(out, [at(3.2), H - 0.22, z], [0.01, 0.1, 0.01], '#c9a680', { flat: 1 });
   for (let i = 0; i < 7; i++) lit.flat(out, arc(at(2) - 0.02 + (i % 4) * 0.02, H - 0.36 - i * 0.02, 0.1, PI * 1.02, PI * 1.72, 5).concat(arc(at(2) - 0.02 + (i % 4) * 0.02, H - 0.31 - i * 0.02, 0.1, PI * 1.1, PI * 1.64, 5).reverse()), z + i * 0.006, i % 2 ? '#ffd23e' : '#f2b92e'); // prettier-ignore
   for (let i = 0; i < 12; i++) lit.flat(out, [[-0.012, 0.03], [-0.03, -0.01], [0, -0.1], [0.022, 0]].map(([u, v]) => [at(3.2) + (i % 3) * 0.035 - 0.03 + u, H - 0.2 - i * 0.035 + v]), z + (i % 2) * 0.008, i % 3 ? '#d13030' : '#f25538'); // prettier-ignore
   for (let i = 0; i < 6; i++) lit.ball(out, at(4.1) + (i % 2) * 0.05, H - 0.2 - i * 0.055, z + (i % 2) * 0.01, 0.042, i % 2 ? '#fff0d6' : '#e8c9b0');
@@ -237,7 +240,7 @@ function porch(out, a, h) {
   }
   holdOn(out, -a, a, y1 + 0.02, Z + 0.22);
   // lamps, with their light on the boards
-  for (const x of [-1.9, -0.65, 0.6]) lamp(out, x, y(0.75) - 0.05, 2.0, 0.78, C.teal);
+  for (const x of [-1.9, -0.65, 0.6]) lamp(out, x, y(0.78), 2.0, 0.78, C.teal);
   pool(out, -0.65, 0.032, 0.95, 2.1, 0.8, { a: 0.42 });
   // a floor of old boards, sand between them, a mat
   floorOn(out, rect(-a, 0.02, a, 2.6), POST2, 0.018);
@@ -346,7 +349,7 @@ export function shade(out) {
   out.hardBox([0.1, H + 0.12, 7.15], [7.9, 0.12, 3.7], { s: 'deck' });
   for (const [z, yaw] of [[Z[0] - 0.42, PI], [Z[1] + 0.42, 0]]) out.in(0.1, 0, z, yaw, (q) => holdOn(q, -3.8, 3.8, top + 0.01, 0.02)); // prettier-ignore
   // lamps at different heights. The spoons that ring in the wind are in life.js
-  [[-2.4, 6.9, HUE.red], [2.7, 7.0, HUE.butter]].forEach(([x, z, c], i) => lamp(out, x, H, 2.06 + (i % 2) * 0.1, z, c, 1.05)); // prettier-ignore
+  [[-2.4, 6.9, HUE.red], [2.7, 7.0, HUE.butter]].forEach(([x, z, c], i) => lamp(out, x, top, 2.06 + (i % 2) * 0.1, z, c, 1.05)); // prettier-ignore
   // two tables, each with what somebody is having
   for (const [x, z, c, k] of [[-2.45, 7.2, C.teal, 1], [2.75, 6.7, '#e8b27a', 2]]) {
     table(out, x, z, { r: 0.42, c, foot: POST });

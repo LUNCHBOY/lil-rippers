@@ -118,8 +118,8 @@ export const COURT = {
     rack(out, -2.5, 1.1, -1.25, [[0.98, 'specs head specs specs head'], [1.42, 'head specs specs head specs'], [1.86, 'specs specs head specs']], { seed: 1 }); // prettier-ignore
     step(out, [-2.3, -1.3, 0.58, -0.5], 'head head head', '#4a3a68', { seed: 2, k: 1.15 }), step(out, [0.0, 0.9, 0.58, -0.5], 'head head', '#4a3a68', { seed: 5, k: 1.2 }); // prettier-ignore
     // a very large pair, for somebody very large
-    for (const s of [-1, 1]) L(out, disc(-0.65 + s * 0.25, 0.95, 0.24, 18, 0.21), -0.44, '#e8443f'), L(out, disc(-0.65 + s * 0.25, 0.95, 0.19, 18, 0.16), -0.437, '#bfeaf4'), L(out, bar([-0.71 + s * 0.25, 0.88], [-0.6 + s * 0.25, 1.04], 0.035), -0.434, '#ffffff'); // prettier-ignore
-    L(out, rect(-0.7, 0.94, -0.6, 0.99), -0.436, '#e8443f');
+    for (const s of [-1, 1]) L(out, disc(-0.65 + s * 0.25, 0.69, 0.24, 18, 0.21), -0.44, '#e8443f'), L(out, disc(-0.65 + s * 0.25, 0.69, 0.19, 18, 0.16), -0.437, '#bfeaf4'), L(out, bar([-0.71 + s * 0.25, 0.62], [-0.6 + s * 0.25, 0.78], 0.035), -0.434, '#ffffff'); // prettier-ignore
+    L(out, rect(-0.7, 0.68, -0.6, 0.73), -0.436, '#e8443f');
     for (const [x, y, c] of [[-1.9, 2.24, '#ffc24a'], [-0.65, 2.18, '#ffc24a'], [0.55, 2.24, '#ffc24a']]) drop(out, x, y, -0.4, c, 1.1); // prettier-ignore
     D.necks(out, -1.6, 1.4, 4);
   },
@@ -178,7 +178,7 @@ export const COURT = {
       out.span([p, 2.46, 0], [q, 2.56, 0.24], { m: 'wall', c: '#7a3048', s: 'wood', skip: 'z' });
       L(out, rect(p, 0.9, q, 2.46), 0.012, '#f7b088');
       for (let i = 0; i < 2; i++) flat(out, rect(p + 0.05, 0.12 + i * 0.4, q - 0.05, 0.46 + i * 0.4), 0.246, i ? '#d9587a' : '#c2406a'), flat(out, disc((p + q) / 2, 0.3 + i * 0.4, 0.028, 8), 0.252, '#ffd56b'); // prettier-ignore
-      rack(out, p + 0.03, q - 0.03, 0.016, [[1.26, 'jar bowl'], [1.7, 'gumballs jar'], [2.12, 'jar canes']], { cols: ['#ff6a4a', '#ffd04a', '#5fd0b8', '#e8447a', '#a888e8'], wood: '#7a3048', d: 0.2, seed: 6 }); // prettier-ignore
+      rack(out, p + 0.03, q - 0.03, 0.016, [[1.26, 'jar bowl'], [1.7, 'gumballs jar'], [2.12, 'jar canes']], { cols: ['#ff6a4a', '#ffd04a', '#5fd0b8', '#e8447a', '#a888e8'], wood: '#7a3048', d: 0.2, seed: 6, foot: 0.9 }); // prettier-ignore
       out.hardBox([(p + q) / 2, 1.28, 0.12], [q - p, 2.56, 0.24], { s: 'wood' });
     }
     const K = ['#ff6a4a', '#ffd04a', '#5fd0b8', '#e8447a', '#a888e8', '#5fb8e8', '#f7943f', '#fff1d6', '#7fc06a'],
@@ -255,7 +255,7 @@ export const COURT = {
       [-1.62, '#ffc24a', 0.5],
       [1.9, '#5fd0b8', 0.32],
     ]) {
-      for (let i = 0; i < 8; i++) { const y = (k) => 2.6 - ((2.6 - e) * k) / 8, u = (k) => x + 0.03 * sin(k * 1.4); out.rod([u(i), y(i), 0.13], [u(i + 1), y(i + 1), 0.13], 0.016, { m: 'thin', c: tone(c, i % 2 ? 0 : -0.14), s: null, seg: 5, open: 1 }); } // prettier-ignore
+      for (let i = 0; i < 8; i++) { const y = (k) => 2.6 - ((2.6 - e) * k) / 8, u = (k) => x + 0.03 * sin(k * 1.4); i || out.rod([x, 2.6, 0], [x, 2.6, 0.15], 0.02, { m: 'wall', c: C.plate, s: null, seg: 5 }), out.rod([u(i), y(i), 0.13], [u(i + 1), y(i + 1), 0.13], 0.016, { m: 'thin', c: tone(c, i % 2 ? 0 : -0.14), s: null, seg: 5, open: 1 }); } // prettier-ignore
       out.ball([x, e, 0.13], 0.04, { m: 'thin', c, s: null, seg: 7, rings: 5 });
     }
     // Two adjoining crash pads and a stacked take-off block under the last

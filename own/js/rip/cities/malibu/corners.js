@@ -38,11 +38,11 @@ export function shedBack(out) {
     for (let i = 1; i < 12; i++) flat(q, rect(-a + (i * 2 * a) / 12 - 0.014, 0, -a + (i * 2 * a) / 12 + 0.014, 2.85), 0.006, '#5fa6bc');
     for (const [u, v, r, c] of [[-1.35, 1.75, 0.34, HUE.red], [-0.55, 1.95, 0.28, '#ffc93f']])
       for (let i = 0; i < 12; i++) {
-        const [s, t] = [(i / 12) * 2 * PI, ((i + 1) / 12) * 2 * PI], p = (k, e) => [u + cos(e) * k, v + sin(e) * k, 0.1 - 0.05 * (k !== r * 0.8)]; // prettier-ignore
+        const [s, t] = [(i / 12) * 2 * PI, ((i + 1) / 12) * 2 * PI], p = (k, e) => [u + cos(e) * k, v + sin(e) * k, 0.065 - 0.055 * (k !== r * 0.8)]; // prettier-ignore
         for (const [m, n] of [[r * 0.6, r * 0.8], [r * 0.8, r]]) q.poly([p(n, s), p(n, t), p(m, t), p(m, s)], W(i % 3 ? c : C.white));
       }
     // two oars crossed over a name nobody can read any more
-    for (const s of [-1, 1]) q.rod([1.0 - s * 0.62, 0.95, 0.07], [1.0 + s * 0.5, 2.35, 0.07], 0.028, W('#e2b483', { seg: 5 })), q.box([1.0 + s * 0.58, 2.46, 0.07], [0.17, 0.42, 0.035], W(s > 0 ? HUE.red : C.teal, { roll: -s * 0.68 })); // prettier-ignore
+    for (const s of [-1, 1]) q.rod([1.0 - s * 0.62, 0.95, 0.035], [1.0 + s * 0.5, 2.35, 0.035], 0.028, W('#e2b483', { seg: 5 })), q.box([1.0 + s * 0.58, 2.46, 0.035], [0.17, 0.42, 0.035], W(s > 0 ? HUE.red : C.teal, { roll: -s * 0.68 })); // prettier-ignore
     // pots for crabs, one on the other
     for (const [u, v, w] of [[-1.3, 0, 0.45], [-0.62, 0, 0.5], [-0.96, 0.4, 0.46]]) {
       q.span([u - 0.3, v, w - 0.22], [u + 0.3, v + 0.38, w + 0.22], { m: 'wall', c: '#7a5a5c', s: 'wood' });
@@ -51,7 +51,7 @@ export function shedBack(out) {
     }
     crate(q, 0.45, 0.45, 0.5, 0.42, 0.42, { c: '#c98a4c' });
     for (let i = 0; i < 3; i++) float(q, 0.33 + i * 0.13, 0.5 + (i % 2) * 0.06, 0.45, 0.1, SEAGLASS[i]);
-    for (let i = 0; i < 4; i++) q.lathe([1.3, 0.03 + i * 0.055, 0.5], [[0.2, 0], [0.27, 0.028], [0.2, 0.055]], W(tone('#e9c98a', (i % 2) * -0.14), { seg: 12 })); // prettier-ignore
+    for (let i = 0; i < 4; i++) q.lathe([1.3, i * 0.055, 0.5], [[0.2, 0], [0.27, 0.028], [0.2, 0.055]], W(tone('#e9c98a', (i % 2) * -0.14), { seg: 12 })); // prettier-ignore
   });
 }
 // The boardwalk below Point Dume's summit ends at a Pacific lookout.
