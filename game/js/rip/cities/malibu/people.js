@@ -201,9 +201,9 @@ export const RIPLORD = {
     says: { hi: ['Poppy keeps her reef. Come and visit.', 'Deep breath. And in!'], won: ['Nobody moves Poppy off her reef!', 'Grab your board. One more wave!'], lost: ['You let her dash past. That is the trick!', 'Ha! Even the reef has a new tide.'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'square', cheeks: 0.33, jaw: 0.55, jowl: 0.2, rest: 'grin', eyes: 'gentle', eyeSize: 1.02, brows: 'thick', browSize: 1.15, browY: 0.2, nose: 'broad', noseSize: 0.6, mouth: 'wide', blush: 0.5, freckles: 0.7, creases: 0.35, brow: '#8a5a34', beard: { style: 'short', color: '#c9a274', amount: 0.72 } }, // prettier-ignore
-    hair: { style: 'gust', color: '#d98a2e', color2: '#ffd277' },
-    body: { skin: '#e8b088', height: 1.84, weight: 0.5, shoulders: 1.6, neck: 0.3, age: 50 },
+    face: { shape: 'square', cheeks: 0.25, jaw: 0.75, jowl: 0.1, rest: 'grin', eyes: 'gentle', eyeSize: 0.94, brows: 'thick', browSize: 1.2, browY: 0.1, nose: 'broad', noseSize: 0.65, mouth: 'wide', blush: 0.35, freckles: 0.4, creases: 0.5, brow: '#4d4850', beard: { style: 'short', color: '#8e8986', amount: 0.7 } }, // prettier-ignore
+    hair: { style: 'tousle', color: '#cfcbc4', color2: '#ffffff' },
+    body: { skin: '#ecb48c', height: 1.84, weight: 0.5, shoulders: 1.6, neck: 0.3, age: 50 },
     wear: {
       hat: null,
       top: { id: 'bowl', fabric: 'breakers', colors: { main: '#fff1d6', panel: '#ff6a1a', cuff: '#ff6a1a', lapel: '#ff6a1a', tee: '#ffffff', collar: '#f3ece0' } },
