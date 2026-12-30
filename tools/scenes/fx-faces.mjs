@@ -34,7 +34,7 @@ export default async ({ page, log }) => {
       await page.eval(
         (feel, at) => {
           const f = faces;
-          f.room = () => 0.8;
+          f.room = () => ({ y: 0.8, n: 0 });
           f.covers = () => false;
           f.a = f.next = null;
           f.over.clear();

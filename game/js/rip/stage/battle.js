@@ -177,10 +177,10 @@ export default (app) => {
     s.fx = new BattleFX(app, { bowl: inside, rippers: s.rippers, seats, cam: s.cam, me, colours, people: s.people, riplord: !session.online && o.riplord, again: !!o.seen }); // prettier-ignore
     s.fx.numbers.battle = () => s.session.battle;
     s.grind = new Grind(s.fx, me);
-    // on a telephone the corners belong to the health and the buttons: there is no room for a whole face. Those of the moves and the lock stay
+    // while it is explained nobody's face cuts in. On a telephone they do as everywhere else, below the health (fx/faces.js)
     const { faces } = s.fx,
       ask = faces.ask;
-    faces.ask = (...q) => !taught(s) && innerWidth >= 900 && ask.apply(faces, q);
+    faces.ask = (...q) => !taught(s) && ask.apply(faces, q);
     s.eye = new THREE.Vector3(0, 1.4, 0); // the camera, in the bowl's coordinates
     const set = app.save?.data.settings || {},
       learned = (set.learned ||= {});
