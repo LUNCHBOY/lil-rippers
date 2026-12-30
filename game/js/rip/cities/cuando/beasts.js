@@ -450,7 +450,9 @@ void beast(inout vec3 p, inout vec3 n) {
 }
 `;
 /** in metres, through a lens of 55 degrees */
-const FAR = 19;
+const FAR = 19,
+  /** from here on nobody's shadow reaches the two shadow pictures round the player: 34 m wide, 9 m before the player, and the evening sun is low */
+  SHADE = 55;
 /** list: names of KINDS, one for each animal. Gives { mesh, rows: the numbers, kinds, look(x, z, k) }. mesh is what the eye sees, with one more below it
  *  that only throws the shadows. look: whoever is farther than FAR from x, z has the plain skin. k: see near.js */
 export function herd(list) {
@@ -486,17 +488,24 @@ export function herd(list) {
     I = new Uint32Array(size(0)),
     light = new Uint32Array(size(1)),
     plain = list.map(() => 0),
-    fill = (to, w) => {
-      let n = 0;
-      own.forEach((o, i) => {
-        const q = o[w ?? plain[i]];
+    close = list.map(() => true),
+    fill = (to, w, who = own.keys(), n = 0) => {
+      for (const i of who) {
+        const q = own[i][w ?? plain[i]];
         to.set(q, n);
         n += q.length;
-      });
+      }
+      return n;
+    },
+    /** those close by first, and how many corners that is */
+    shades = () => {
+      const [a, b] = [true, false].map((v) => [...own.keys()].filter((i) => close[i] === v)),
+        n = fill(light, 1, a);
+      fill(light, 1, b, n);
       return n;
     };
-  let want = fill(I);
-  fill(light, 1);
+  let want = fill(I),
+    cast = shades();
   g.setIndex(new THREE.BufferAttribute(I, 1));
   arrives(g.index, () => g.setDrawRange(0, want));
   const rows = new Float32Array(list.length * 5 * 4),
@@ -550,7 +559,7 @@ export function herd(list) {
   for (const k of ['position', 'normal', 'rig', 'piv', 'who']) G.setAttribute(k, g.attributes[k]);
   G.setIndex(new THREE.BufferAttribute(light, 1));
   G.setDrawRange(0, -1);
-  dark.onBeforeShadow = () => G.setDrawRange(0, Infinity);
+  dark.onBeforeShadow = (r, o, c, cam) => G.setDrawRange(0, cam.right > 50 ? Infinity : cast);
   dark.onAfterShadow = () => G.setDrawRange(0, -1);
   dark.customDepthMaterial = d;
   dark.name = 'shadows of the herd';
@@ -567,12 +576,17 @@ export function herd(list) {
     kinds,
     tris: I.length / 3,
     look(x, z, k) {
-      let news = false;
+      let news = false,
+        dark = false;
       for (let w = 0; w < list.length; w++) {
-        const d = hypot(rows[w * 20] - x, rows[w * 20 + 2] - z) * k,
+        const m = hypot(rows[w * 20] - x, rows[w * 20 + 2] - z),
+          near = m < SHADE,
+          d = m * k,
           p = d > FAR + (plain[w] ? -1.5 : 1.5) ? 1 : 0;
         if (p !== plain[w]) (plain[w] = p), (news = true);
+        if (near !== close[w]) (close[w] = near), (dark = true);
       }
+      if (dark) (cast = shades()), (G.index.needsUpdate = true);
       if (!news) return;
       want = fill(I);
       g.index.clearUpdateRanges();

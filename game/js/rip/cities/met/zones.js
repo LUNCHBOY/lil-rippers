@@ -2,6 +2,8 @@
 // Rooms and openings come from plan.js: a door that is added there is an opening here at once. zones(L) once, when the place is built.
 import { THREE } from '../../../render.js';
 import { ROOMS, DOORS, wallOf, T, U } from './plan.js';
+import { SKY } from './look.js';
+import { shade } from './shade.js';
 const { min, max } = Math,
   v = new THREE.Vector4(),
   M = new THREE.Matrix4(),
@@ -82,15 +84,51 @@ export function seen(cam, out = new Set(), near = new Set()) {
   for (const k in ROOMS) if (k !== me && ROOMS[k].x0 === ROOMS[me].x0 && ROOMS[k].z0 === ROOMS[me].z0) near.add(k);
   return out;
 }
+const [az, up] = SKY.sun.map((v) => (v * Math.PI) / 180),
+  sunAt = [Math.sin(az) * Math.cos(up), Math.sin(up), Math.cos(az) * Math.cos(up)],
+  shell = (o) => o.item.id.startsWith('room '),
+  shells = (outs) => outs.filter(shell).flatMap((o) => ['near|wall', 'near|ground', 'near|metal'].flatMap((k) => o.geo[k] || []));
+/**
+ * The shadow pictures only get what light reaches: the walls, and of the things in them what stands in the sun or under glass. A room next door
+ * that one does not see is only its walls for the eye as well. All of it is one list of corners in the right order, and a part of it for each picture
+ */
+function sparing(mesh, outs, order) {
+  const [zone, m, cell] = mesh.name.split('|'),
+    g = mesh.geometry,
+    I = g.index.array,
+    sort = [[], [], [], [], []]; // sun only, walls, both, from above only, neither
+  let at = 0;
+  const own = []; // the first corner that is no longer a wall's
+  for (const o of outs) {
+    const q = o.geo[zone + '|' + m];
+    if (!q || o.item.cell !== cell) continue;
+    own.push([at, shell(o)]);
+    at += q.p.length / 3;
+  }
+  if (at !== g.attributes.position.count) return console.warn('zones: ' + mesh.name + ' is not what it was');
+  const wall = (v) => own.findLast((e) => e[0] <= v)[1],
+    lit = order(g.attributes.position.array, I);
+  for (let t = 0; t < I.length; t += 3) sort[wall(I[t]) ? 1 : [4, 0, 3, 2][lit[t / 3]]].push(I[t], I[t + 1], I[t + 2]);
+  const [sun, walls, both, above] = sort.map((l) => l.length);
+  g.setIndex(new THREE.BufferAttribute(new I.constructor(sort.flat()), 1));
+  if (!(sun + walls + both + above)) return void (mesh.castShadow = false);
+  const all = () => g.setDrawRange(0, Infinity);
+  mesh.onBeforeShadow = (r, o, c, cam) => (cam.matrixWorldInverse.elements[6] > 0.999 ? g.setDrawRange(sun, walls + both + above) : g.setDrawRange(0, sun + walls + both)); // prettier-ignore
+  mesh.onBeforeRender = () => mesh.userData.bare && g.setDrawRange(sun, walls);
+  mesh.onAfterShadow = mesh.onAfterRender = all;
+}
 export function zones(L) {
   const { visual, outs } = L.map,
     parts = new Map(), // cell -> meshes
     put = (cell, m) => (parts.get(cell) || parts.set(cell, []).get(cell)).push(m);
+  let order = null;
   for (const mesh of [...visual.children]) {
     if (!mesh.isMesh) continue;
     const [zone, m, cell] = mesh.name.split('|');
     if (cell) {
       put(cell, mesh);
+      if (m === 'ground') mesh.castShadow = false; // a floor lies on its slab
+      if (mesh.castShadow && cell in ROOMS) sparing(mesh, outs, (order ||= shade(shells(outs), [sunAt, [0, 1, 0]])));
       continue;
     }
     if (zone !== 'near' || !['glow', 'thin', 'mark'].includes(m)) continue;
@@ -126,6 +164,12 @@ export function zones(L) {
     }
     visual.remove(mesh);
   }
+  // the plants are planted together, some of them in more than one room
+  const green = [];
+  visual.traverse((mesh) => {
+    const box = /^(leaves|boughs)$/.test(mesh.name) && (mesh.geometry.boundingBox || new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position));
+    if (box) green.push([mesh, new Set(outs.filter((o) => o.plants?.some((q) => box.distanceToPoint(P0.fromArray(q.at)) < 1.5)).map((o) => o.item.cell))]);
+  });
   const S = new Set(),
     N = new Set();
   let was = '';
@@ -138,7 +182,12 @@ export function zones(L) {
     if (now === was) return;
     was = now;
     for (const [cell, list] of parts)
-      for (const m of list) m.visible = !s || s.has(cell) || (N.has(cell) && m.name.includes('|wall|'));
+      for (const m of list) {
+        const next = !!s && !s.has(cell);
+        m.visible = !next || (N.has(cell) && m.name.includes('|wall|'));
+        m.userData.bare = next;
+      }
+    for (const [mesh, cells] of green) mesh.visible = !s || [...cells].some((k) => s.has(k));
   });
   /** a thing that moves: small ones throw no shadow, and none is drawn while its room is out of sight */
   const things = (cell, ...list) => {
