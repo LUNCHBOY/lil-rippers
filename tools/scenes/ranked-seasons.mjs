@@ -78,6 +78,11 @@ export default async ({ page, shot, wait, log, size }) => {
     }
   await page.eval(`document.querySelector('[data-k=even]').click(); document.querySelector('[data-k=ttable]').click()`);
   await both('season-now');
+  // somebody else's profile, and back to where we were
+  await page.eval(`document.querySelector('.rboard li:not(.me) .ropen').click()`);
+  await page.until(`document.querySelector('.at-guest .rstats')`, 15000);
+  await both('season-guest');
+  await page.eval(`document.querySelector('.goback').click()`);
   await page.eval(`dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }))`);
   await wait(300);
   log('E leads to', await page.eval(`document.querySelector('.rtabs [aria-selected=true]').textContent`));
