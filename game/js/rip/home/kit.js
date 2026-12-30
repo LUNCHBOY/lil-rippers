@@ -143,6 +143,10 @@ export function sofa(
     S([x, 0.68, 0.45], [bw, 0.42, 0.045], 0.02, { c: blanket[1], pitch: -0.17 });
     S([x + 0.03, 0.62, 0.0], [bw - 0.06, 0.5, 0.03], 0.012, { c: tone(blanket[1], -0.1) });
   }
+  // on short feet of dark wood
+  const feet = [[w / 2 - 0.1, 0.1], [w / 2 - 0.1, d - 0.1]].flatMap(([x, z]) => [[-x, z], [x, z]]); // prettier-ignore
+  if (chaise) for (const s of [-1, 1]) feet.push([chaise * (w / 2 - a - cw / 2) + s * (cw / 2 - 0.1), long - 0.12]);
+  for (const [x, z] of feet) o.lathe([x, 0, z], [[0.022, 0], [0.036, 0.1]], { ...Q, c: WOOD.dark, seg: 8 });
   for (const [x, q, yaw = 0, z = 0.6] of pillows) cushion(o, x, 0.53, z, q[0] === '#' ? q : '#ffffff', { yaw, pic: q[0] === '#' ? null : q }); // prettier-ignore
   hard(o, [-w / 2, 0, 0.02], [w / 2, 0.52, d], 'soft');
   hard(o, [-w / 2, 0.5, 0.02], [w / 2, 0.86, 0.3], 'soft');
@@ -192,6 +196,7 @@ export function chest(
     foot = 0.06,
     crown = 0,
     inset = 0.05,
+    sides = 1,
   } = {},
 ) {
   // prettier-ignore
@@ -218,6 +223,13 @@ export function chest(
     }
     y += e;
   }
+  // a panel in each side, as in its doors
+  if (sides && h > 0.7)
+    for (const s of [-1, 1])
+      for (const [a, b] of h > 1.5 ? [[foot + 0.07, h * 0.42], [h * 0.42 + 0.08, h - 0.08]] : [[foot + 0.07, h - 0.08]]) { // prettier-ignore
+        const P = [[a, d - 0.07], [a, 0.07], [b, 0.07], [b, d - 0.07]].map(([y, z]) => [s * (w / 2 + 0.006), y, z]);
+        o.poly(s > 0 ? P : P.reverse(), { ...Q, c: tone(c, 0.09) });
+      }
   hard(o, [-w / 2, 0, 0], [w / 2, tall(h + (crown ? 0.14 : 0.03)), d]);
 }
 /** a cabinet with glass in front and small treasures behind it */
@@ -255,8 +267,13 @@ export function small(o, x, y, z, what, e = dice(x * 9 + y * 5 + 3), k = 1) {
       { ...p, c: c2 },
     );
   } else if (what === 'jar') {
-    const r = 0.042 * k;
-    o.lathe([x, y, z], [[0, 0], [r, 0], [r * 1.05, r * 2], [r * 0.7, r * 2.5], [r * 0.7, r * 2.7], [0, r * 2.7]], { ...p, c }); // prettier-ignore
+    // thrown on a wheel: a round belly, a neck, a lip. Three of them, and the big ones have a band of another glaze
+    const r = 0.042 * k,
+      [a, b, l] = [[1.22, 1.25, 0.62], [1.05, 1.9, 0.7], [1.16, 0.8, 0.46]][round(abs(x * 31 + k * 7)) % 3], // how broad, how high the belly, the neck
+      P = [[0.62, 0], [0.96, b * 0.42], [a, b], [a * 0.93, b + 0.42], [l, 2.5], [l * 1.24, 2.8], [l * 0.9, 2.8], [l * 0.7, 2.4], [0, 2.3]]; // prettier-ignore
+    const big = k > 1.4;
+    o.lathe([x, y, z], (big ? P : [P[0], P[2], P[4], P[5], [0, 2.7]]).map((q) => q.map((v) => v * r)), { ...p, c, seg: big ? 18 : 10 }); // prettier-ignore
+    if (big) o.lathe([x, y, z], [[0.96, b * 0.42], [a, b]].map(([u, v]) => [(u + 0.05) * r, v * r]), { ...p, c: tone(c, 0.3), seg: 18 }); // prettier-ignore
   } else if (what === 'bowl') {
     const r = 0.06 * k;
     o.lathe([x, y, z], [[0, 0], [r * 0.5, 0], [r, r * 0.8], [r * 0.9, r * 0.8], [r * 0.4, r * 0.15], [0, r * 0.12]], { ...p, c }); // prettier-ignore
@@ -356,7 +373,7 @@ export function garland(o, P, { seed = 3, lights = 1, k = 1, lie = 0 } = {}) {
       for (let j = 0; j < L * 6; j++) {
         const t = (j + 0.5) / (L * 6),
           p = a.map((v, q) => v + (b[q] - v) * t);
-        o.ball([p[0], p[1] + e.in(-0.03, 0.05), p[2] + 0.075], 0.012, {
+        o.ball([p[0], p[1] + e.in(-0.03, 0.05), p[2] + 0.055], 0.012, {
           m: 'glow',
           s: null,
           c: '#ffe9a6',
