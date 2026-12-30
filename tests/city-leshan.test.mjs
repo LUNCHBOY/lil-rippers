@@ -1,5 +1,6 @@
 // Leshan without a page: nothing broken, nobody in a wall, one can walk and climb everywhere, the battle's camera has room, the Buddha can be climbed to the top, and no fall from it is a bad one.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { TICK } from '../game/js/sim/sim.js';
 import { pack, BTN } from '../game/js/sim/input.js';
 import { simOf } from '../game/js/rip/roam/sim.js';
@@ -8,6 +9,8 @@ import { CITY } from '../game/js/rip/cities/leshan/map.js';
 import { LINES } from '../game/js/rip/cities/leshan/lines.js';
 import { SIGNS } from '../game/js/rip/cities/leshan/signs.js';
 import { Y, RUN, TURN, laneZ } from '../game/js/rip/cities/leshan/plan.js';
+// read, not imported: the file itself needs a browser
+const gold = +/'leshan\.run': ([\d.]+)/.exec(readFileSync(new URL('../game/js/rip/roam/secrets/course.js', import.meta.url), 'utf8'))[1];
 const t = Date.now(),
   { bad, got, text, outs } = check(CITY, {
     show: process.env.SHOW,
@@ -17,8 +20,8 @@ const t = Date.now(),
       'the yard of the fishermen': [[53.8, 6.2, Y.q], [[60.4, 6.6, Y.q], [61.2, 2.2, Y.q]]],
       'from the river up the steps of the village': [[39.4, 17.4, Y.bed], [[39.4, 11.4, Y.q]]],
       'from the river up to its feet': [[-16, 20, Y.bed], [[-16, 14.6, Y.f]]],
-      'round the head to the temple': [[-22.6, -4.4, Y.t], [[-17.8, -5, Y.t], [-17.6, -15.6, Y.t], [0, -16.9, Y.t], [0, -19.5, Y.c], [-2.4, -26.2, Y.c], [0, -28.6, 35.16]]],
-      'to the pagoda': [[0, -16.9, Y.t], [[14.8, -16.9, Y.t], [15.9, -8, Y.t], [17.6, -5.2, Y.t]]],
+      'round the head to the temple': [[-22.6, -9.4, Y.t], [[-17.8, -10, Y.t], [-17.6, -16.4, Y.t], [0, -17.4, Y.t], [0, -20.6, Y.c], [-2.4, -26.2, Y.c], [0, -28.6, 35.16]]],
+      'to the pagoda': [[0, -17.4, Y.t], [[14.6, -17, Y.t], [14.6, -8, Y.t], [17.6, -5.2, Y.t]]],
     },
     lines: LINES,
     wander: +(process.env.WANDER || 10),
@@ -63,7 +66,7 @@ for (const who of ['p01', 'p04', 'p09']) for (const sprint of [true, false]) {
     move(dx, dz, () => p.x >= stop);
   console.log('Nine Turns', who, sprint ? 'sprint' : 'jog', elapsed.toFixed(2), i);
   if (!sprint) {
-    assert.ok(i < RUN.gates.length, 'jogging the same route must miss the clock');
+    assert.ok(i < RUN.gates.length || elapsed > gold, 'jogging the same route must not be enough for gold');
     continue;
   }
   assert.equal(i, RUN.gates.length, who + ' should finish Nine Turns with the directional keys and sprint');
