@@ -131,7 +131,11 @@ const place = (out, r, x, z, lie) => {
   beam(out, [x - 0.03, y, z - 0.03], [x + 0.03, y + 2.4, z + 0.03], C.white);
   floorOn(out, rect(x - 1.4, z + 0.3, x - 0.6, z + 2.1), r.of(KS), y + 0.03);
 };
-/** the beach goes on beyond Trancas, as far as one can see: towers, nets, parasols, people */
+/** draws nothing: for whoever only wants to know where people are */
+const NONE = new Proxy({}, { get: () => () => NONE });
+/** everybody down there, on the one side and on the other, see crowd.js */
+export const folkFar = () => [along(NONE), strand(NONE)];
+/** the beach goes on beyond Trancas, as far as one can see: towers, nets, parasols. Returns the people there */
 export function along(out) {
   for (const x of [62, 108, 170, 245]) post(out, x, 0, -5);
   const flat0 = () => 0,
@@ -150,7 +154,7 @@ export function along(out) {
   // along the water, and in it
   for (let i = 0; i < 9; i++) L.push([53 + i * 8.6 + r.in(-2, 2), -11.4 + r.in(-0.6, 0.4), (r() < 0.5 ? 1 : -1) * (PI / 2), 'walk']);
   for (let i = 0; i < 5; i++) L.push([55 + i * 11 + r.in(-3, 3), -16.5, r() * 6, 'wade']);
-  crowd(out, L, (x, z) => (z < -14 ? -0.15 : sandAt(x, z)));
+  return crowd(L, (x, z) => (z < -14 ? -0.15 : sandAt(x, z)));
 }
 /** foot of the rock and edge of the water, from the end of our beach to the point: [x, z] of both, y of the foot */
 const SHOREWARD = [
@@ -161,7 +165,7 @@ const SHOREWARD = [
   [[-51, -68], [-37, -71], 1.3],
   [[-48.5, -80], [-45, -77], 0.4],
 ];
-/** the strand under the point: over there the beach goes on, with a tower and people. Water and rocks lie between it and us */
+/** the strand under the point: over there the beach goes on, with a tower. Returns the people there. Water and rocks lie between it and us */
 export function strand(out) {
   const N = 6,
     P = [];
@@ -210,7 +214,7 @@ export function strand(out) {
     const [x, z] = add(2 + i * 1.7 + r(), 0.9);
     L.push([x, z, r() < 0.5 ? 0.6 : 3.7, i % 3 ? 'walk' : 'stand']);
   }
-  crowd(out, L, lie, 1.08);
+  return crowd(L, lie, 1.04);
 }
 /** what ends this stretch of beach: posts with two ropes, behind them the dune where the grass has to grow */
 export function fence(out) {
