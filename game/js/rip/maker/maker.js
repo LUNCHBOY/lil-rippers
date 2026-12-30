@@ -277,6 +277,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
   }
   function keep() {
     const id = save().keepMade(idOf(me), from);
+    if (!id) return play('deny'); // filled up in another tab meanwhile
     play('name');
     done(id);
   }
