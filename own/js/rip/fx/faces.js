@@ -23,7 +23,8 @@ const GAP = 2.5,
   OUT = 0.1,
   TURN = 0.13, // when the feeling breaks out
   HALF = 0.135, // of the picture's height
-  LONG = 0.72;
+  LONG = [0.72, 0.58], // how far it reaches in, and where a Lil Ripper is in the way of that. The face moves out with it
+  FACE = [0.35, 0.265];
 /** paint behind them: see FACE in strip.js. shake: how much they tremble */
 const HOW = {
   dealt: { style: 0, zoom: 0.16, shake: 0 },
@@ -119,20 +120,25 @@ export class Faces {
   begin(q) {
     const s = q.seat;
     if (!this.dress(this.m[0], s, q.feel)) return;
-    const y = this.room(s);
-    if (y < 0) return;
-    this.a = { s, feel: q.feel, key: q.key, t: 0, life: LIFE, y, turned: false };
+    const at = this.room(s);
+    if (!at) return;
+    this.a = { s, feel: q.feel, key: q.key, t: 0, life: LIFE, ...at, turned: false };
     this.last = this.fx.t;
     this.who = s;
     this.n++;
     this.fx.sound.face(q.feel, s === this.left ? -0.5 : 0.5);
   }
-  /** how high the strip can hang without touching a Lil Ripper, 0..1 from the bottom. -1: nowhere */
+  /** where the strip can hang without touching a Lil Ripper. y: 0..1 from the bottom, n: which of the lengths. null: nowhere */
   room(s) {
-    // yours comes in under the list of controls
-    const under = s === this.left ? this.under() : 0;
-    for (const y of under > 0 ? [under, under - 0.05] : [0.785, 0.85]) if (!this.covers(s, y)) return y;
-    return -1;
+    // yours comes in under the list of controls. On a phone the health is up there, on both sides
+    const under = s === this.left || this.phone() ? this.under() : 0;
+    for (const n of LONG.keys())
+      for (const y of under > 0 ? [under, under - 0.05] : [0.785, 0.85]) if (!this.covers(s, y, n)) return { y, n };
+    return null;
+  }
+  /** fingers play: health in the upper corners, thumbs in the lower ones */
+  phone() {
+    return !!this.fx.app.ui?.querySelector?.('.bt.touch');
   }
   /** the middle of a strip that hangs just below the controls, 0..1 from the bottom. 0: there are none (stage: --ctl, their lower edge) */
   under() {
@@ -141,10 +147,10 @@ export class Faces {
       y = v.endsWith('vh') ? parseFloat(v) / 100 : parseFloat(v) / innerHeight;
     return y > 0.12 ? Math.min(0.785, 1 - y - HALF * 1.42) : 0;
   }
-  covers(s, y) {
+  covers(s, y, n = 0) {
     const fx = this.fx,
       L = innerWidth / innerHeight,
-      wide = (LONG + 0.06) / L;
+      wide = (LONG[n] + 0.06) / L;
     for (let i = 0; i < 2; i++) {
       if (!fx.now[i].alive) continue;
       const p = fx.spot(fx.pos(i, A), A),
@@ -234,7 +240,7 @@ export class Faces {
     a.t += dt;
     if (busy || a.t >= a.life) return void (this.a = null);
     // a Lil Ripper comes this way: make room
-    if (a.t > IN && a.t < a.life - OUT && this.covers(a.s, a.y)) a.life = a.t + OUT;
+    if (a.t > IN && a.t < a.life - OUT && this.covers(a.s, a.y, a.n)) a.life = a.t + OUT;
     const t = a.t,
       still = fx.calm,
       side = a.s === this.left ? 0 : W,
@@ -247,20 +253,20 @@ export class Faces {
     if (on && !a.turned) {
       a.turned = true;
       f.uStyle.value = how.style;
-      if (!still) this.emote(a, side + d * H * 0.36, a.y * H, d, H);
+      if (!still) this.emote(a, side + d * H * (FACE[a.n] + 0.01), a.y * H, d, H);
     }
     m.visible = true;
     m.look();
     f.uC.value.set(side, a.y * H);
     f.uHalf.value = HALF * (on ? 1 + 0.06 * (1 - clamp((t - TURN) / 0.2)) : 0.94);
-    f.uIn.value = (a.keep ? 1 : in1) * LONG * (1 - out1 * out1) - 0.12 * out1;
+    f.uIn.value = (a.keep ? 1 : in1) * LONG[a.n] * (1 - out1 * out1) - 0.12 * out1;
     f.uLean.value = 0.5;
     f.uT.value = still ? 0 : t;
-    f.uFocus.value.set(0.36, 0.02);
+    f.uFocus.value.set(FACE[a.n] + 0.01, 0.02);
     f.uFlash.value = 0;
     f.uCell.value.set(...cell(a.feel, on ? 1 : 0));
     const z = H * HALF * 2 * 1.52 * (1 + (on ? how.zoom * snap + how.zoom * 0.25 * (t - TURN) : 0)),
-      x = side + d * H * (lerp(-0.4, 0.35, a.keep ? 1 : in1) - 0.75 * out1 * out1) + (on && !still ? how.shake * H * beat * (a.feel === 'took' ? 1 - clamp((t - TURN) / 0.3) : 1) : 0); // prettier-ignore
+      x = side + d * H * (lerp(-0.4, FACE[a.n], a.keep ? 1 : in1) - 0.75 * out1 * out1) + (on && !still ? how.shake * H * beat * (a.feel === 'took' ? 1 - clamp((t - TURN) / 0.3) : 1) : 0); // prettier-ignore
     f.uBox.value.set(x, a.y * H - HALF * H + z * 0.5 - H * 0.006, z);
   }
   /** what comics draw next to a face. x, y: its middle, in pixels */
