@@ -80,6 +80,18 @@ function eat(o) {
       inside(q, -0.6, 0.6, 2.05, 1, '#ffd38a');
       counter(q, -0.62, 0.62, -0.3, 0.14, 1, navy, c2);
       goods(q, -0.5, 0.5, 1.5, -0.8, 'tbo', { k: 1 });
+      // the three sides without a counter: a wave under a sun
+      for (const [u, v, a, w] of [[0, -1.4, PI, 1.7], [-0.85, -0.7, -PI / 2, 1.4], [0.85, -0.7, PI / 2, 1.4]])
+        q.in(u, 0, v, a, (p) => {
+          const l = w / 2 - 0.06,
+            wave = (y, k) => Array.from({ length: 9 }, (_, i) => [l - (2 * l * i) / 8, y + 0.09 * sin(i * 1.6 + k)]);
+          flat(p, disc(0.1, 1.5, 0.34, 16), 0.008, gold, { m: 'wall' });
+          flat(p, [[-l, 0.24], [l, 0.24], ...wave(1.22, 0)], 0.014, cream, { m: 'wall' });
+          flat(p, [[-l, 0.24], [l, 0.24], ...wave(0.92, 2)], 0.02, teal, { m: 'wall' });
+          beam(p, [-w / 2 - 0.03, 0, 0], [w / 2 + 0.03, 0.26, 0.05], navy);
+          beam(p, [-w / 2 - 0.08, 2.24, 0], [w / 2 + 0.08, 2.38, 0.08], navy);
+          for (const s of [-1, 1]) beam(p, [(s * w) / 2 - 0.05, 0.26, -0.04], [(s * w) / 2 + 0.05, 2.24, 0.04], cream);
+        });
       awning(q, -0.9, 0.9, 2.36, 0.3, 0.7, [c, cream], { w: 0.3 });
       sign(q, name, 0, 2.62, 0.02, 1.9, { board: navy });
     });

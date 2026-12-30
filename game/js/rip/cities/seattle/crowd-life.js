@@ -2,7 +2,8 @@
 import { PIER as P, WALK, waterfront, downtown } from './pier-plan.js';
 import { salmon, paint } from './pier.js';
 import { TANKS } from './park.js';
-import { streetLife } from './street.js';
+import { streetLife, RIDERS } from './street.js';
+import { people } from '../malibu/still.js';
 const { PI, sin, cos, min } = Math;
 /** Tess throws, Nico catches. Now and then by themselves, and whenever somebody asks for one */
 function flyingFish(L) {
@@ -60,7 +61,7 @@ function shoals(L) {
 }
 const proxy = (o) => ({ poly: (p, c) => o.poly(p, { ...c, m: 'glow' }), ball: (a, r, c) => o.ball(a, r, { ...c, m: 'glow' }) });
 export function crowdLife(L) {
-  flyingFish(L), shoals(L), streetLife(L);
+  flyingFish(L), shoals(L), people(L, RIDERS, streetLife(L));
   // a rod and a bucket beside Hana
   L.put((o) => {
     o.rod([0, 0, 0], [0.12, 2.5, 1.35], 0.022, paint('#ffb936', { r2: 0.01 }));

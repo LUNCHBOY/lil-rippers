@@ -162,20 +162,13 @@ function tram(o) {
   side(0.42, 0.62, navy), side(0.62, 1.5, '#2f7a52'), side(1.5, 1.6, gold);
   side(2.72, 3, cream), beam(o, [-L - 0.25, 3, -w - 0.12], [L + 0.25, 3.14, w + 0.12], '#b8473a');
   beam(o, [-L + 0.5, 3.14, -0.62], [L - 0.5, 3.46, 0.62], cream), beam(o, [-L + 0.3, 3.46, -0.78], [L - 0.3, 3.56, 0.78], '#b8473a');
-  // seen through the windows: light, seats, a few heads
+  // seen through the windows: light, and whoever rides along (RIDERS)
   beam(o, [-L + 0.12, 1.6, -0.5], [L - 0.12, 2.72, 0.5], '#ffd38a', { m: 'glow' });
   for (let i = 0; i <= 9; i++) {
     const x = -L + 0.1 + (i * (2 * L - 0.2)) / 9;
     for (const s of [-1, 1]) beam(o, [x - 0.07, 1.6, s * w - 0.05], [x + 0.07, 2.72, s * w + 0.05], '#2f7a52');
   }
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const x = -3.4 + i * 1.32 + (s > 0 ? 0.3 : 0);
-      if ((i * 3 + (s > 0 ? 1 : 0)) % 4 === 3) continue;
-      o.ball([x, 2.12, s * 0.66], 0.17, paint(['#d9a07a', '#8f5a44', '#f0c8a0'][i % 3], { rings: 6 }));
-      o.ball([x - 0.02, 2.2, s * 0.62], 0.18, paint(['#3b2a3a', '#a5502c', '#e8c264'][(i + 1) % 3], { rings: 6 }));
-      o.lathe([x, 1.55, s * 0.66], [[0.26, 0], [0.24, 0.3], [0.08, 0.46]], paint(['#e8447a', '#3f7fc4', '#ffb936', '#2f9fa0'][i % 4]));
-    }
     // both ends round off, with a lamp
     o.hose([[s * (L - 0.02), 0.9, 0], [s * (L + 0.5), 0.9, 0]], [1.05, 0.7], paint('#2f7a52', { seg: 14 }));
     for (const z of [-0.72, 0, 0.72]) o.poly([[s * (L + 0.02), 1.66, z - 0.3], [s * (L + 0.02), 1.66, z + 0.3], [s * (L + 0.02), 2.64, z + 0.3], [s * (L + 0.02), 2.64, z - 0.3]], paint('#7fb3cc', { two: 1 })); // prettier-ignore
@@ -185,6 +178,8 @@ function tram(o) {
   flat(o, disc(0, 1.06, 0.3, 16), w + 0.03, gold), flat(o, disc(0, 1.06, 0.22, 16), w + 0.034, '#2f7a52');
   o.in(0, 0, 0, PI, (q) => (flat(q, disc(0, 1.06, 0.3, 16), w + 0.03, gold), flat(q, disc(0, 1.06, 0.22, 16), w + 0.034, '#2f7a52')));
 }
+/** who stands in the tram, one looks at them through the windows: x, height of the floor, z, yaw, pose, size, which one */
+export const RIDERS = [[-3.3, 1, 0.4], [-1.9, 1, 2.6], [-0.4, -1, 1.2], [1.0, 1, 3.6], [2.2, -1, 0.2], [3.2, 1, 1.9]].map(([x, s, yaw], i) => [x, 0.64, s * 0.72, yaw, 'stand', 0.96 + (i % 3) * 0.03, i]); // prettier-ignore
 export function streetLife(L) {
   const [, z] = downtown(0, TRACK),
     g = L.put(tram, [-60, PIER.y + 0.05, z]);
@@ -209,4 +204,5 @@ export function streetLife(L) {
     g.position.x = x;
     g.position.y = PIER.y + 0.05 + 0.012 * Math.sin(t * 9) * Math.min(1, v);
   });
+  return g;
 }
