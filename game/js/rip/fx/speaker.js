@@ -1,11 +1,13 @@
 import { clamp } from '../../util.js';
+import { action, actionFallback } from './action.js';
 import { Score } from './music.js';
 import { slices, detail } from './samples.js';
 import { cut, only } from './bank.js';
 
 let live,
   vol = 1,
-  quiet = false;
+  quiet = false,
+  blurred = false;
 const settings = () => globalThis.rip?.save?.data?.settings;
 // Keep only the cut samples, shared across live playback and offline cue checks.
 let bankReady;
@@ -31,13 +33,13 @@ export function build(A) {
   limiter.attack.value = 0.003;
   effects.connect(out).connect(limiter).connect(A.destination);
   const a = { A, out, effects, limiter, previous: new Map(), samples: {}, music: new Score(A, out) };
-  // Load both in parallel. An older cached build or a failed detail request
+  // Load banks in parallel. An older cached build or a failed detail request
   // must still give every input, creature and continuous sound a voice.
   bankReady ||= Promise.all([
     loadSamples(A, 'effects', slices),
+    loadSamples(A, 'action', action).catch((error) => console.warn(error)),
     loadSamples(A, 'detail', detail).catch((error) => console.warn(error)),
-    loadSamples(A, 'ringout', { ringOut: [0, 1.48] }).catch((error) => console.warn(error)),
-  ]).then(([base, extra, out]) => {
+  ]).then(([base, replacements, extra]) => {
     const fallback = {
       goat: 'whinny', tiger: 'raptor', hawk: 'bird', trumpet: 'whinny',
       shellTap0: 'clack', shellTap1: 'clack2', shellTap2: 'clack3',
@@ -46,7 +48,8 @@ export function build(A) {
       bearing: 'spin', airBed: 'wind', scuffBed: 'rub',
     };
     for (const [name, source] of Object.entries(fallback)) base[name] = extra?.[name] ?? base[source];
-    base.ringOut = out?.ringOut ?? base.smash ?? base.dash;
+    Object.assign(base, replacements);
+    for (const [name, backup] of Object.entries(actionFallback)) base[name] ??= base[backup];
     return base;
   });
   a.ready = bankReady.then((samples) => {
@@ -66,21 +69,30 @@ export function mix(a = live) {
     a.loud = loud;
     a.effects.gain.setTargetAtTime(+loud, a.A.currentTime, 0.025);
   }
-  if (a === live) only(globalThis.rip?.place?.name);
+  if (a === live) {
+    only(globalThis.rip?.place?.name);
+    if (s?.master !== undefined) vol = clamp(s.master);
+    level();
+  }
   a.music.mix(globalThis.rip?.place?.name, a.battle, s?.music ?? 1);
 }
-const level = () => live?.out.gain.setTargetAtTime(quiet ? 0 : vol, live.A.currentTime, 0.04);
+const level = () => {
+  const off = quiet || (blurred && settings()?.muteBlur !== false);
+  live?.out.gain.setTargetAtTime(off ? 0 : vol, live.A.currentTime, 0.04);
+};
 export function open() {
   if (!live) {
     const C = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!C) return null;
     live = build(new C());
+    vol = clamp(settings()?.master ?? vol);
     mix();
     level();
   }
   if (live.A.state === 'suspended') live.A.resume().catch(console.warn);
   return live;
 }
+export const unlockAudio = open;
 export const parts = () => (live?.A.state === 'running' ? live : null);
 export const volume = (v) => {
   vol = clamp(v);
@@ -90,12 +102,24 @@ export const mute = (on) => {
   quiet = !!on;
   level();
 };
-if (globalThis.addEventListener)
+if (globalThis.addEventListener) {
   for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, open, { passive: true });
+  addEventListener('blur', () => {
+    blurred = true;
+    level();
+  });
+  addEventListener('focus', () => {
+    blurred = false;
+    level();
+  });
+}
 globalThis.document?.addEventListener('visibilitychange', () => {
   if (!live) return;
   if (document.hidden) live.A.suspend();
-  else live.A.resume();
+  else {
+    live.A.resume();
+    level();
+  }
 });
 
 // Variations are local to the speaker. Keep the same random choices out of the simulation.
@@ -150,7 +174,7 @@ export class Take {
     // 'cuando/paddle' lies in the file of its place, see bank.js
     if (name.includes('/')) q = cut(name);
     else if ((q = samples[choose(this.a, name)])) q = { buffer: q, from: 0, long: q.duration, k: 1 };
-    if (!q || this.stopped) return this;
+    if (!q || this.stopped || skip >= q.long || rate <= 0 || length <= 0) return this;
     gain *= q.k;
     const n = A.createBufferSource(),
       g = A.createGain();

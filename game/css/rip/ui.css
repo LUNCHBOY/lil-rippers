@@ -68,6 +68,9 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 .sets button[role=switch]{display:flex;align-items:center;gap:.6rem;padding-left:.8rem}
 .sets button[role=switch]::after{position:static;order:-1;z-index:auto;opacity:1;flex:none;width:2.9rem;height:2.9rem;margin:-.4rem 0;border:0;border-image:none;background:var(--cap-open) 50%/118% no-repeat}
 .sets button[role=switch][aria-checked=true]{--s:var(--slab-mint);justify-content:space-between}.sets button[role=switch][aria-checked=true]::after{order:1;background-image:var(--cap-shut)}
+.sets h3{margin:1.2rem 0 .45rem;font:400 1.4rem/1.1 var(--show)}
+.sets h3:first-child{margin-top:0}
+.sets .ctrl-note{margin:.45rem 0 .2rem;font-size:.98rem;opacity:.85}
 .sheet .controls{width:100%;max-width:52rem;border-collapse:collapse;font-size:1.2rem}
 .sheet .controls th{padding:.2rem 1rem .5rem 0;font:400 var(--t0)/1.2 var(--show);text-align:left}
 .sheet .controls td{padding:.5rem 1rem .5rem 0;border-top:.09rem solid #1e1b4530}

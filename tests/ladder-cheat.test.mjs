@@ -109,6 +109,7 @@ async function battle(name, o = {}) {
   const r = honest.over,
     row = L.does.ranked({ key: H.key }).leagues.full.you,
     foe = L.does.ranked({ key: C.key }).leagues.full.you;
+  L.close?.();
   console.log(`${name}: ${r ? `${r.how} ${r.why} ${r.how === 'none' ? '' : r.win ? 'H wins' : 'C wins'}` : 'NOTHING'}, ${((performance.now() - t0) / 1000).toFixed(0)} s, told ${ended ? Math.round(performance.now() - ended) + ' ms after the end' : 'before the end'}, H stood still ${honest.session.stats.stalled}`);
   return { r, H: row, C: foe, duels, truth: honest.session.winner === honest.me, ended };
 }
@@ -212,6 +213,7 @@ const flip = (runs) => runs.map((q) => {
       ok((await ask({ pub: 'BAAA' })) === 'version' && (await ask({ pub: toText(new Uint8Array(65).fill(4)) })) === 'version' && (await ask({ pub: undefined })) === 'version', 'no key');
       ok(!L.seekers.size, 'and none of them looks for a battle');
       L.stop();
+      L.close?.();
     },
     'cannot be played again': async (n) => {
       const q = await battle(n, { ladder: { verify: async () => null } });
@@ -225,5 +227,6 @@ for (const [ripper, name] of [[SAMPLES[0], 'C'], [STRONG, 'C'], [STRONG, 'H']]) 
 // not all in the same moment: the computer has other things to do, too
 await Promise.all(jobs.map(([k, f], i) => wait(i * 150).then(() => f(k)).catch((e) => ok(false, `${k}: ${e.message}`)))); // prettier-ignore
 if (said.length) console.log([...new Set(said)].slice(0, 20).join('\n'));
+await R.close?.();
 fs.rmSync(dir, { recursive: true, force: true });
 over();

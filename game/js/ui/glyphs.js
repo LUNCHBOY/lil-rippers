@@ -3,6 +3,7 @@
 //
 //   draw(html, device)     device: 'keys' | 'pad' | 'touch'.  For a pad, run pads.js inked() first: it knows which button is which
 //   key('Space')           one key as a string
+import { currentPadKind } from '../rip/ui/pad.js';
 const svg = (d, o = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${o}>${d}</svg>`,
   I = '#1e1b45',
   P = '#fff1d6',
@@ -24,7 +25,19 @@ const arm = { '▲': 0, '▶': 90, '▼': 180, '◀': 270 },
 const mouse = svg(
   `<rect x="4.6" y="1.4" width="14.8" height="21.2" rx="7.4" fill="${P}" stroke="${I}" stroke-width="1.5"/><path d="M11.4 2V10.4H5.2V8.8A7 7 0 0 1 11.4 2Z" fill="${O}"/><path d="M12 2V10.4M5 10.4H19" stroke="${I}" stroke-width="1.5"/>`,
 );
-const FACE = new Set(['A', 'B', 'X', 'Y', '+', '−']),
+const PS_SVG = {
+    A: svg(`<circle cx="12" cy="12" r="10.4" fill="${P}" stroke="${I}" stroke-width="1.6"/><path d="M7.8 7.8 16.2 16.2M16.2 7.8 7.8 16.2" stroke="${I}" stroke-width="2.6" stroke-linecap="round"/>`),
+    B: svg(`<circle cx="12" cy="12" r="10.4" fill="${P}" stroke="${I}" stroke-width="1.6"/><circle cx="12" cy="12" r="5" fill="none" stroke="${O}" stroke-width="2.6"/>`),
+    X: svg(`<circle cx="12" cy="12" r="10.4" fill="${P}" stroke="${I}" stroke-width="1.6"/><rect x="7.5" y="7.5" width="9" height="9" rx=".6" fill="none" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/>`),
+    Y: svg(`<circle cx="12" cy="12" r="10.4" fill="${P}" stroke="${I}" stroke-width="1.6"/><path d="M12 6.8 17.2 16H6.8Z" fill="none" stroke="${I}" stroke-width="2.4" stroke-linejoin="round"/>`),
+  },
+  PAD_MAP = {
+    xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', L: 'LB', LB: 'LB', R: 'RB', RB: 'RB', ZL: 'LT', LT: 'LT', ZR: 'RT', RT: 'RT', '+': 'Menu', Start: 'Menu', '−': 'View', View: 'View' },
+    ps: { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle', L: 'L1', LB: 'L1', R: 'R1', RB: 'R1', ZL: 'L2', LT: 'L2', ZR: 'R2', RT: 'R2', '+': 'Options', Start: 'Options', '−': 'Create', View: 'Create' },
+    nintendo: { A: 'B', B: 'A', X: 'Y', Y: 'X', L: 'L', LB: 'L', R: 'R', RB: 'R', ZL: 'ZL', LT: 'ZL', ZR: 'ZR', RT: 'ZR', '+': '+', Start: '+', '−': '−', View: '−' },
+  },
+  FACE = new Set(['A', 'B', 'X', 'Y']),
+  MENU_BTN = new Set(['+', 'Start', '−', 'View']),
   SHOULDER = new Set(['L', 'R', 'ZL', 'ZR', 'LB', 'RB', 'LT', 'RT']),
   // what a finger does, for the keys people know
   TOUCH = { Space: 'tap', Click: 'tap', 'W A S D': 'stick' };
@@ -38,8 +51,21 @@ export function key(k, device = 'keys', hold) {
   if (k in arm) return `<kbd class="pic">${cross(arm[k])}${sr(k)}</kbd>`;
   if (k === 'Left stick') return `<kbd class="pic">${stick('L')}${sr('Left stick')}</kbd>`;
   if (k === 'Right stick') return `<kbd class="pic">${stick('R')}${sr('Right stick')}</kbd>`;
-  if (device === 'pad' && FACE.has(k)) return `<kbd class="gp face">${k}</kbd>`;
-  if (device === 'pad' && SHOULDER.has(k)) return `<kbd class="gp sh">${k}</kbd>`;
+  if (device === 'pad') {
+    const kind = currentPadKind(),
+      map = PAD_MAP[kind] || PAD_MAP.xbox;
+    if (k.includes(' ')) {
+      const parts = k.split(/\s+/).filter(Boolean);
+      if (parts.length > 1 && parts.every((p) => p in map)) return parts.map((p) => key(p, 'pad')).join('');
+    }
+    if (FACE.has(k)) {
+      const label = map[k];
+      if (kind === 'ps') return `<kbd class="gp face ps">${PS_SVG[k]}${sr(label)}</kbd>`;
+      return `<kbd class="gp face">${label}</kbd>`;
+    }
+    if (SHOULDER.has(k)) return `<kbd class="gp sh">${map[k]}</kbd>`;
+    if (MENU_BTN.has(k)) return `<kbd class="gp${kind === 'nintendo' ? ' face' : ''}">${map[k]}</kbd>`;
+  }
   if (/^\S( \S)+$/.test(k))
     return `<kbd class="set">${k
       .split(' ')

@@ -22,15 +22,55 @@ import { SCREENS, PLACES, DESTINATIONS, AT } from './screens.js';
 import { BOWL } from './words.js';
 import { mix, parts as speaker } from './fx/speaker.js';
 import { idle } from './lean.js';
+import { activePads } from './ui/pad.js';
 const $ = (s) => document.querySelector(s),
-  q = new URLSearchParams(location.search);
+  q = new URLSearchParams(location.search),
+  allowDev = q.has('dev') || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 install();
-const R = new Renderer($('#c'));
-R.u.uExpo.value = 1.75;
+const reportError = (kind, e) => {
+  const msg = String(e?.message || e?.reason?.message || e?.reason || e || kind).slice(0, 400);
+  window.desktop?.logError?.(`${kind}: ${msg}`);
+};
+addEventListener('error', (e) => reportError('error', e.error || e.message));
+addEventListener('unhandledrejection', (e) => reportError('unhandledrejection', e.reason));
+const showBootError = (msg, quit) => {
+  const lp = $('#load p');
+  if (lp) {
+    lp.replaceChildren(document.createTextNode(msg + ' '));
+    const reload = document.createElement('a');
+    reload.href = '';
+    reload.textContent = 'Reload';
+    lp.appendChild(reload);
+    if (quit) {
+      lp.appendChild(document.createTextNode(' · '));
+      const qLink = document.createElement('a');
+      qLink.href = '#';
+      qLink.textContent = 'Quit';
+      qLink.addEventListener('click', (ev) => (ev.preventDefault(), quit()));
+      lp.appendChild(qLink);
+    }
+  }
+  $('#load')?.classList.remove('gone');
+};
+let R = null;
+try {
+  R = new Renderer($('#c'));
+} catch (e) {
+  console.warn('renderer init retry:', e?.message || e);
+  await new Promise((r) => setTimeout(r, 800));
+  try {
+    R = new Renderer($('#c'));
+  } catch (e2) {
+    console.error('renderer init failed:', e2);
+    reportError('webgl-init', e2);
+    showBootError('Graphics could not start. Please check your drivers and try again.', window.desktop?.quit);
+  }
+}
+if (R) R.u.uExpo.value = 1.75;
 export const app = (window.rip = {
   R,
-  scene: R.scene,
-  cam: R.cam,
+  scene: R?.scene || null,
+  cam: R?.cam || null,
   ui: $('#ui'),
   focus: { position: new THREE.Vector3(), visible: true },
   square: { x: 0, y: 0, z: 0, yaw: 0 },
@@ -38,9 +78,10 @@ export const app = (window.rip = {
   save: null,
   screen: null,
   name: '',
-  dev: q.has('dev') || q.has('screen'),
+  dev: allowDev && (q.has('dev') || q.has('screen')),
   hold: false, // tests: true stops the clock, then app.step(dt) moves it
-  pads: () => [...(navigator.getGamepads?.() || [])].filter(Boolean),
+  lastRafAt: 0,
+  pads: () => activePads(),
 });
 const load = (k, t) => {
   $('#load i').style.transform = `scaleX(${k})`;
@@ -71,9 +112,14 @@ const forget = async (id) => {
       for (const m of ms) if (m) mats.add(m);
     } else mats.add(ms);
   });
+  const lights = new Set();
   for (const m of mats) {
     if (m.isShaderMaterial) continue;
     if (m.map?.isCanvasTexture) m.map.dispose();
+    if (m.lightMap && !lights.has(m.lightMap)) {
+      lights.add(m.lightMap);
+      m.lightMap.dispose();
+    }
     m.dispose?.();
   }
   p.group.removeFromParent();
@@ -112,6 +158,7 @@ app.visit = async (id, spot = 'main', unseen = false) => {
   app.bowl.position.set(app.square.x, app.square.y, app.square.z);
   app.bowl.rotation.y = c.yaw;
   app.focus.position.set(app.square.x, app.square.y + 0.3, app.square.z);
+  steam?.updatePresence?.(app);
   return p;
 };
 app.go = async (name, opts = {}) => {
@@ -138,6 +185,7 @@ app.go = async (name, opts = {}) => {
     const s = m.default(app);
     app.screen = s;
     await s.enter?.(opts);
+    if (n === going) steam?.updatePresence?.(app);
   } catch (e) {
     if (n === going) speaker()?.music.expect(false), sheet(name, e);
   }
@@ -189,56 +237,80 @@ app.step = (dt) => {
   }
   if (!document.hidden && !opaque()) R.render(dt, app.focus);
 };
-let last = 0;
+let steam = null;
+const PACE = 1000 / 60;
+let prev = 0,
+  lastDraw = 0,
+  debt = 0;
 const frame = (t) => {
   requestAnimationFrame(frame);
+  app.lastRafAt = t;
   if (document.hidden || app.hold) {
-    last = t;
+    prev = t;
+    lastDraw = t;
+    debt = 0;
     return;
   }
-  if (last && t - last < 15.2) return;
-  const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60;
-  last = t;
+  const raw = prev ? t - prev : PACE;
+  prev = t;
+  if (raw > 250) {
+    debt = PACE;
+    lastDraw = 0;
+  } else {
+    debt += Math.max(0, raw);
+  }
+  if (debt + 0.5 < PACE) return;
+  const dt = lastDraw ? Math.min(0.05, Math.max(0, (t - lastDraw) / 1000)) : 1 / 60;
+  lastDraw = t;
+  debt -= PACE;
+  if (debt > PACE) debt = PACE;
   app.step(dt);
 };
-try {
-  load(0.05, 'Paint');
-  const [, , save] = await Promise.all([
-    loadTextures(),
-    document.fonts?.load('40px risky').catch(() => {}),
-    import('./progress/save.js').then((m) => m.open()).catch((e) => (console.warn('no save yet:', e.message), null)),
-  ]);
-  app.save = save;
-  load(0.3, 'Room');
-  app.bowl = new THREE.Group();
-  R.scene.add(app.bowl);
-  await app.visit('home');
-  load(0.75, 'People');
-  await Promise.all([texturesReady(), bodyReady]);
-  // /?room=BDKW: a link a friend sent. It opens that room
-  const code = (q.get('room') || '')
-    .toUpperCase()
-    .replace(/[^A-Z]/g, '')
-    .slice(0, 5);
-  if (code.length >= 4) await app.go('online', { code });
-  else await app.go(q.get('screen') || 'title', JSON.parse(q.get('opts') || '{}'));
-  load(0.95, 'Light');
-  // the alley and what walking about needs, while the loading picture is still up: the first Play must not wait for it
-  const ahead = import('./roam/ahead.js').then((m) => m.begin(app)).catch((e) => console.warn('not ahead:', e.message));
-  R.r.setRenderTarget(R.rt);
-  const paints = R.r.compileAsync(R.scene, R.cam).catch(() => {});
-  R.r.setRenderTarget(null);
-  await Promise.all([Promise.race([paints, new Promise((r) => setTimeout(r, 8000))]), ahead]);
-  app.ready = true;
-  requestAnimationFrame(frame);
-  load(1);
-  // has a ranked season ended while we were away? Only asked by whoever has been to Ranked in this browser: that has left a key there
-  let ranked = false;
+if (R)
   try {
-    ranked = !!localStorage.getItem('lil-rippers-ranked');
-  } catch {}
-  if (ranked) setTimeout(() => import('./net/ranked.js').then((m) => m.home(app)).catch((e) => console.warn('ranked:', e.message)), 5000);
-} catch (e) {
-  console.error(e);
-  load(0.99, 'Error: ' + e.message);
-}
+    load(0.05, 'Paint');
+    const [, , save] = await Promise.all([
+      loadTextures(),
+      document.fonts?.load('40px risky').catch(() => {}),
+      import('./progress/save.js').then((m) => m.open()).catch((e) => (console.warn('no save yet:', e.message), null)),
+    ]);
+    app.save = save;
+    import('./progress/steam.js')
+      .then((m) => ((steam = m), m.initSteam?.(app)))
+      .catch(() => {});
+    load(0.3, 'Room');
+    app.bowl = new THREE.Group();
+    R.scene.add(app.bowl);
+    await app.visit('home');
+    load(0.75, 'People');
+    await Promise.all([texturesReady(), bodyReady]);
+    // /?room=BDKW: a link a friend sent. It opens that room
+    const code = (q.get('room') || '')
+      .toUpperCase()
+      .replace(/[^A-Z]/g, '')
+      .slice(0, 5);
+    if (code.length >= 4) await app.go('online', { code });
+    else if (allowDev && q.get('screen')) await app.go(q.get('screen'), JSON.parse(q.get('opts') || '{}'));
+    else await app.go('title', {});
+    load(0.95, 'Light');
+    // the alley and what walking about needs, while the loading picture is still up: the first Play must not wait for it
+    const ahead = import('./roam/ahead.js').then((m) => m.begin(app)).catch((e) => console.warn('not ahead:', e.message));
+    R.r.setRenderTarget(R.rt);
+    const paints = R.r.compileAsync(R.scene, R.cam).catch(() => {});
+    R.r.setRenderTarget(null);
+    await Promise.all([Promise.race([paints, new Promise((r) => setTimeout(r, 8000))]), ahead]);
+    app.ready = true;
+    window.desktop?.onJoinRoom?.((roomCode) => app.go('online', { code: roomCode }));
+    requestAnimationFrame(frame);
+    load(1);
+    // has a ranked season ended while we were away? Only asked by whoever has been to Ranked in this browser: that has left a key there
+    let ranked = false;
+    try {
+      ranked = !!localStorage.getItem('lil-rippers-ranked');
+    } catch {}
+    if (ranked) setTimeout(() => import('./net/ranked.js').then((m) => m.home(app)).catch((e) => console.warn('ranked:', e.message)), 5000);
+  } catch (e) {
+    console.error(e);
+    reportError('boot', e);
+    load(0.99, 'Error: ' + e.message);
+  }

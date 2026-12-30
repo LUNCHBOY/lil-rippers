@@ -68,7 +68,7 @@ const canvas = (w, h) => {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  return [c, c.getContext('2d', { willReadFrequently: true })];
+  return [c, c.getContext('2d')];
 };
 /** Brushwork for walls and floors (paint/glsl.js K_BRUSHED), a tile of SHEET metres. Every stroke is flat: light, dark or none, so the shader can cut
  *  its edge as sharp as any other. Strokes without a tone lie over the others and take bites out of them. n: points a side */

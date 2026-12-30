@@ -312,6 +312,25 @@ export const OTHERS = [
       },
     },
   },
+  {
+    // watches the boats drift past from the upper fort terrace, sketching the masts
+    id: 'marseille-claire',
+    name: 'Claire',
+    hand: 'right',
+    moves: 'calm',
+    look: {
+      face: { shape: 'oval', cheeks: 0.4, rest: 'kind', eyes: 'gentle', eyeSize: 0.96, brows: 'soft', browSize: 0.9, nose: 'button', noseSize: 0.4, mouth: 'small', lashes: 0.6, blush: 0.5, brow: '#4a3228' }, // prettier-ignore
+      hair: { style: 'bob', color: '#5a3a2c', color2: '#8a624a' },
+      body: { skin: SKIN.light, height: 1.66, weight: 0.1, shoulders: 0.1, age: 38 },
+      wear: {
+        hat: null,
+        top: { id: 'cardigan', colors: { main: '#3f6fb8', blouse: '#fff6e8', trim: '#ffc53a' } },
+        bottom: { id: 'slacks', colors: { main: '#d8c2a0' } },
+        shoes: shoe('#4a3a44'),
+        extra: [],
+      },
+    },
+  },
 ];
 export const FOLK = withMore({
   spot: 'main',
@@ -368,6 +387,10 @@ export const FOLK = withMore({
       ['lane', 'idle', 20],
       ['bench-1b', 'sit', 60],
     ],
+    'marseille-claire': [
+      ['terrace', 'peer', 110],
+      ['terrace', 'idle', 50],
+    ],
   },
   chats: [
     ['marseille-5', 'marseille-malik', 'boules-look', 40],
@@ -384,7 +407,7 @@ export const FOLK = withMore({
     'marseille-giulia': [0.8, 1.2],
     'marseille-yasmine': [1.05, 2.4],
   },
-  skip: ['terrace', 'south-2'],
+  skip: ['south-2'],
   words: {
     'marseille-1': [['I caught a shoe once.'], ['Shh. They can hear you.']],
     'marseille-2': [['Hot navettes! Like little boats.'], ['One for the way.']],
@@ -396,5 +419,6 @@ export const FOLK = withMore({
     'marseille-yasmine': [['The sardine was THIS big!'], ['I hold the net.']],
     'marseille-giulia': [['Mimosa for the kitchen table?'], ['The bent ones are for you.']],
     'marseille-malik': [['Stairs again. My legs know.'], ['A letter for the gull?']],
+    'marseille-claire': [['Best view of the whole port up here.'], ['Count the sails with me.']],
   },
 }, more(SKIN));

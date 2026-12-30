@@ -6,6 +6,7 @@
 import { draw } from '../../ui/glyphs.js';
 import { el, esc } from '../../ui/el.js';
 import { SHOW } from './hands.js';
+import { currentPadKind } from '../ui/pad.js';
 /** after this many times nobody needs to be told */
 export const ENOUGH = { use: 6, run: 1, look: 1, jump: 2, sprint: 1, slide: 1, ripper: 2 };
 /** these can be pressed on the glass */
@@ -30,7 +31,7 @@ export class Hint {
   }
   /** with: what to show beside it, made by this.beside(with) only when it changes */
   show(what, text = '', device = 'keys', with_ = '', active = false) {
-    const key = what ? what + text + device + this.known(what) + with_ + active : '';
+    const key = what ? what + text + device + (device === 'pad' ? currentPadKind() : '') + this.known(what) + with_ + active : '';
     if (key === this.key) return;
     this.key = key;
     const w = this.word;

@@ -22,6 +22,7 @@ export class Local {
     this.held = [0, 0]; // buttons touched since the last tick: a quick tap between two ticks still counts
     this.now = [{ ...NONE }, { ...NONE }];
     this.count = 0;
+    this.history = [[], []];
   }
   on(f) {
     this.ears.add(f);
@@ -44,6 +45,13 @@ export class Local {
         i.z = from?.z || 0;
         this.held[s] = 0;
       }
+      for (let s = 0; s < 2; s++) {
+        const i = this.now[s],
+          b = i.b & 63,
+          x = Math.max(-127, Math.min(127, Math.round(i.x) || 0)),
+          z = Math.max(-127, Math.min(127, Math.round(i.z) || 0));
+        this.history[s].push(b | ((x + 128) << 8) | ((z + 128) << 16));
+      }
       this.battle.step(this.now);
       const list = this.battle.events.length ? [...this.battle.events] : null;
       if (list)
@@ -56,6 +64,17 @@ export class Local {
     if (n >= 8) this.acc = 0; // hopelessly behind: slow down rather than spiral
     this.alpha = Math.min(1, this.acc / TICK);
     return n;
+  }
+  packRuns(packRun) {
+    return this.history.map((h) => {
+      if (!h.length) return [];
+      const out = [];
+      for (let from = 0; from < h.length; from += 200) {
+        const to = Math.min(h.length, from + 200) - 1;
+        out.push(packRun((t) => ({ b: h[t] & 63, x: ((h[t] >> 8) & 255) - 128, z: ((h[t] >> 16) & 255) - 128 }), from, to));
+      }
+      return out;
+    });
   }
   view(seat) {
     return this.battle.views(this.alpha)[seat];

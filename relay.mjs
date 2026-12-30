@@ -22,9 +22,11 @@ export function relay(table, o = {}) {
     most: 32768 + 3, // bytes in one message
     full: 48e3, // bytes waiting for somebody slow: from here on fast messages are dropped
     burst: 2e6, // and here they are cut off
-    rate: { host: 1500e3, guest: 200e3 }, // bytes a second
+    rate: { host: 1500e3, guest: 350e3 }, // bytes a second
     count: { host: 5000, guest: 800 }, // messages a second
     beat: 20000,
+    allowedOrigin: null, // (origin, req) => boolean; null = strict same-origin
+    getAuthRoom: null, // (code) => AuthRoom | null for server-authoritative rooms
     ...o,
   };
   const air = { t: 0, n: 0 }; // what went out in this second
@@ -69,6 +71,11 @@ export function relay(table, o = {}) {
     } catch {}
     const r = q && typeof q === 'object' && table.seat(q);
     if (!r) return end(c, 1008);
+    // Monotonic term epoch validation prevents stale-host split-brain kick-wars
+    if (q.id === 'host' && Number.isInteger(q.term)) {
+      if (q.term < (r.term || 0)) return end(c, 4009);
+      if (q.term > (r.term || 0)) r.term = q.term;
+    }
     clearTimeout(c.late);
     Object.assign(c, { code: r.code, id: q.id, room: r, n: q.id === 'host' ? 0 : +q.id.slice(1) });
     // a host who comes back to a full table says everything to everybody at once
@@ -77,6 +84,37 @@ export function relay(table, o = {}) {
       was = seats.get(k);
     seats.set(k, c); // the same seat again, with its key: they lost their connection. The old one is dead
     if (was) bye(was), end(was, 1001);
+    const authRoom = r.serverAuth && L.getAuthRoom?.(r.code);
+    if (authRoom && c.id !== 'host') {
+      const adapter = {
+        ip: c.who,
+        sendJson(obj) {
+          const payload = Buffer.from(JSON.stringify(obj), 'utf8');
+          const out = Buffer.alloc(3 + payload.length);
+          out[0] = 2;
+          out[1] = c.n >> 8;
+          out[2] = c.n & 255;
+          payload.copy(out, 3);
+          put(c, 2, out);
+        },
+        sendFast(bytes) {
+          const out = Buffer.alloc(3 + bytes.length);
+          out[0] = 0;
+          out[1] = c.n >> 8;
+          out[2] = c.n & 255;
+          Buffer.from(bytes).copy(out, 3);
+          put(c, 2, out);
+        },
+        close(code = 1000) {
+          end(c, code);
+        },
+      };
+      c.authRoom = authRoom;
+      c.authAdapter = adapter;
+      authRoom.attach(c.n, adapter);
+      news(c, 3, c.n);
+      return;
+    }
     if (c.id === 'host') for (const g of guestsOf(c.code)) news(c, 3, g.n), news(g, 3, g.n);
     else if (seat(c.code, 'host')) news(seat(c.code, 'host'), 3, c.n), news(c, 3, c.n);
   }
@@ -102,8 +140,21 @@ export function relay(table, o = {}) {
     }
     c.room.used = Date.now();
     const n = a.readUInt16BE(1),
-      guest = host || (n > 0 && n !== c.n),
-      to = seat(c.code, guest ? 'g' + n : 'host');
+      guest = host || (n > 0 && n !== c.n);
+    // Authoritative server room: messages addressed to host (0 or self) go directly into AuthRoom
+    if (c.authRoom && !guest) {
+      const payload = a.subarray(3);
+      if (a[0] === 2) {
+        try {
+          const parsed = JSON.parse(payload.toString('utf8'));
+          c.authRoom.onJson(c.n, c.authAdapter, parsed);
+        } catch {}
+      } else {
+        c.authRoom.onBinary(c.n, c.authAdapter, payload);
+      }
+      return;
+    }
+    const to = seat(c.code, guest ? 'g' + n : 'host');
     if (!to || to.over) return void (!host && guest && a[0] && news(c, 4, n));
     if (!host) a.writeUInt16BE(c.n, 1); // whatever they wrote there
     if (!host && guest) c.met.add(n), to.met.add(c.n);
@@ -161,11 +212,17 @@ export function relay(table, o = {}) {
     if (!key || q.headers['sec-websocket-version'] !== '13' || !/websocket/i.test(q.headers.upgrade || ''))
       return no('400 Bad Request');
     // only our own pages
-    let from = '';
-    try {
-      from = new URL(q.headers.origin).host;
-    } catch {}
-    if (q.headers.origin && from !== q.headers.host) return no('403 Forbidden');
+    if (q.headers.origin) {
+      if (L.allowedOrigin) {
+        if (!L.allowedOrigin(q.headers.origin, q)) return no('403 Forbidden');
+      } else {
+        let from = '';
+        try {
+          from = new URL(q.headers.origin).host;
+        } catch {}
+        if (from !== q.headers.host) return no('403 Forbidden');
+      }
+    }
     if ([...open].filter((c) => !c.id).length >= L.new) return no('503 Busy');
     if (open.size >= L.all || [...open].filter((c) => c.who === who).length >= L.each) return no('503 Busy');
     if ([...open].filter((c) => !c.id && c.who === who).length >= L.shy) return no('503 Busy');
@@ -189,7 +246,7 @@ export function relay(table, o = {}) {
         met: new Set(),
         t: now,
         seen: now,
-        bytes: 1e5,
+        bytes: 3.5e5,
         many: 200,
       };
     open.add(c);
@@ -203,7 +260,8 @@ export function relay(table, o = {}) {
       const k = c.code + ' ' + c.id;
       if (!c.id || seats.get(k) !== c) return;
       seats.delete(k);
-      if (c.id === 'host') for (const g of guestsOf(c.code)) news(g, 4, g.n);
+      if (c.authRoom) c.authRoom.detach(c.n);
+      else if (c.id === 'host') for (const g of guestsOf(c.code)) news(g, 4, g.n);
       else news(seat(c.code, 'host'), 4, c.n), bye(c);
     });
   }

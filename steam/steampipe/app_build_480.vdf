@@ -1,0 +1,16 @@
+"AppBuild"
+{
+	"AppID" "480"
+	"Desc" "Lil Rippers Desktop Build"
+	"BuildOutput" "..\dist\steampipe-output"
+	"ContentRoot" "..\dist"
+	"SetLive" ""
+	"Preview" "0"
+	"Local" ""
+	"Depots"
+	{
+		"481" "depot_win64.vdf"
+		"482" "depot_linux64.vdf"
+		"483" "depot_macos.vdf"
+	}
+}

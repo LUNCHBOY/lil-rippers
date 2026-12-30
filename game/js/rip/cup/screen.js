@@ -7,6 +7,7 @@ import { el, from } from '../../ui/el.js';
 import { coin } from '../../ui/shapes.js';
 import { SAMPLES } from '../words.js';
 import { shell } from '../ui/shell.js';
+import { padPressed } from '../ui/pad.js';
 import { play, save } from '../ui/deps.js';
 import { equal } from '../ui/strength.js';
 import { Local } from '../sim/local.js';
@@ -170,7 +171,7 @@ export default (app) => {
     P.on = { alt: V.go };
     const go = (e) => /Enter|Space/.test(e.code) && (e.preventDefault(), V.go());
     addEventListener('keydown', go);
-    const pads = app.each(() => app.pads().some((g) => g.buttons[0]?.pressed && V.root.isConnected && time > 0.4) && V.go()); // prettier-ignore
+    const pads = app.each(() => app.pads().some((g) => padPressed(g, 0) && V.root.isConnected && time > 0.4) && V.go()); // prettier-ignore
     let time = 0;
     const tick = app.each((dt) => (time += dt));
     await V.done;

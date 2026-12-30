@@ -18,6 +18,7 @@ export function rooms(o = {}) {
     guests: 500, // seats handed out at one table are four times this. Whoever comes back takes a new one
     mail: 400, // notes waiting for one person
     note: 12000, // bytes in one request
+    routeLimits: { progress: 512 * 1024, moves: 64 * 1024 }, // per-route body size limits
     idle: 15 * 60e3,
     old: 6 * 3600e3,
     wait: 20000,
@@ -25,6 +26,9 @@ export function rooms(o = {}) {
     guess: 10, // wrong codes from one address in a minute
     guesses: 40, // and from everybody together. A code is short, so this is what keeps strangers out
     from: (q) => q.socket.remoteAddress || '?', // who asks
+    allowedOrigin: null, // (origin, req) => boolean; null = strict same-origin
+    lobbyHandler: null, // (body, who) => seat object for authoritative sharded lobbies
+    hostHandler: null, // (body, who) => seat object for authoritative private rooms
     ...o,
   };
   const all = new Map(),
@@ -72,13 +76,24 @@ export function rooms(o = {}) {
   };
   // Allocate one shared lobby synchronously, even when two players arrive together. One for each version of the game: they cannot play with each other
   const lobbies = new Map();
-  const open = (by) => {
+  const open = (by, { serverAuth = false } = {}) => {
     let code;
     do code = Array.from({ length: L.letters }, () => LETTERS[randomInt(LETTERS.length)]).join('');
     while (all.has(code));
     const x = box();
-    all.set(code, { code, by, born: now(), used: now(), n: 0, boxes: new Map([['host', x]]) });
+    all.set(code, { code, by, born: now(), used: now(), n: 0, term: 0, serverAuth, boxes: new Map([['host', x]]) });
     return { code, id: 'host', key: x.key };
+  };
+  const openServerRoom = () => open('server', { serverAuth: true });
+  const joinSeat = (code) => {
+    const r = all.get(String(code || '').toUpperCase());
+    if (!r) throw err(404, 'There is no room with that code.');
+    if (r.boxes.size > L.guests * 4) throw err(429, 'Too many people have tried this room.');
+    const id = 'g' + ++r.n,
+      x = box();
+    r.boxes.set(id, x);
+    r.used = now();
+    return { code: r.code, id, key: x.key, ...(r.serverAuth && { serverAuth: true }) };
   };
   const pair = () => {
     if (all.size >= L.rooms) throw err(503, 'Too many rooms are open here.');
@@ -91,6 +106,7 @@ export function rooms(o = {}) {
   const does = {
     ...L.more,
     lobby(b, who) {
+      if (L.lobbyHandler) return L.lobbyHandler(b, who);
       const v = typeof b.v === 'string' ? b.v.slice(0, 24) : '',
         lobby = lobbies.get(v);
       if (lobby && all.get(lobby.code) === lobby) {
@@ -106,6 +122,7 @@ export function rooms(o = {}) {
     },
     hello: (b, who, gone, q) => ({ rooms: true, lan: L.lan?.(q) || [], relay: L.relay === true, stun: L.stun || [], letters: L.letters, at: L.at || '', rules: L.rules?.() || '', ranked: !!L.more }), // prettier-ignore
     host(b, who) {
+      if (L.hostHandler) return L.hostHandler(b, who);
       if ([...all.values()].filter((r) => r.by === who.name).length >= L.own)
         throw err(429, 'Too many rooms are open.');
       if (all.size >= L.rooms) throw err(503, 'Too many rooms are open here.');
@@ -129,7 +146,7 @@ export function rooms(o = {}) {
         x = box();
       r.boxes.set(id, x);
       r.used = now();
-      return { code: r.code, id, key: x.key };
+      return { code: r.code, id, key: x.key, ...(r.serverAuth && { serverAuth: true }) };
     },
     send(b) {
       const [r] = mine(b),
@@ -142,6 +159,10 @@ export function rooms(o = {}) {
     },
     async poll(b, who, gone) {
       const [r, x] = mine(b);
+      if (b.id === 'host' && Number.isInteger(b.term)) {
+        if (b.term < (r.term || 0)) throw err(409, 'Stale host term.');
+        if (b.term > (r.term || 0)) r.term = b.term;
+      }
       if (r.lastHost && b.id === 'host') r.lastHost = now();
       x.wake?.(); // only one poll at a time
       if (!x.mail.length)
@@ -163,33 +184,57 @@ export function rooms(o = {}) {
   };
   /** answers a request under /net/ */
   async function handle(q, r) {
+    const corsHeaders = (q) => {
+      const from = q.headers.origin;
+      if (!from || !L.allowedOrigin) return {};
+      if (!L.allowedOrigin(from, q)) return {};
+      return {
+        'access-control-allow-origin': from,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'content-type, x-rip-client',
+        'access-control-max-age': '86400',
+        vary: 'origin',
+      };
+    };
     const answer = (status, o) => {
       if (r.headersSent || r.destroyed) return;
       r.writeHead(status, {
         'content-type': 'application/json',
         'cache-control': 'no-store',
         'x-content-type-options': 'nosniff',
+        ...corsHeaders(q),
       });
       r.end(JSON.stringify(o));
     };
     try {
+      if (q.method === 'OPTIONS') {
+        const ch = corsHeaders(q);
+        if (q.headers.origin && !Object.keys(ch).length) throw err(403, 'Not from this page.');
+        r.writeHead(204, { 'cache-control': 'no-store', ...ch });
+        return r.end();
+      }
       const what = q.url.slice(5).split('?')[0];
       if (q.method !== 'POST' || !Object.hasOwn(does, what)) throw err(404, 'No such thing.');
       // only our own pages may ask: other sites cannot send JSON here without the browser naming them
       if (!/^application\/json\b/.test(q.headers['content-type'] || '')) throw err(415, 'JSON only.');
       const from = q.headers.origin;
       if (from) {
-        let h = '';
-        try {
-          h = new URL(from).host;
-        } catch {}
-        if (h !== q.headers.host) throw err(403, 'Not from this page.');
+        if (L.allowedOrigin) {
+          if (!L.allowedOrigin(from, q)) throw err(403, 'Not from this page.');
+        } else {
+          let h = '';
+          try {
+            h = new URL(from).host;
+          } catch {}
+          if (h !== q.headers.host) throw err(403, 'Not from this page.');
+        }
       }
       const who = count(L.from(q));
+      const maxBytes = (L.routeLimits && Object.hasOwn(L.routeLimits, what) ? L.routeLimits[what] : L.note) || L.note;
       let n = 0;
       const l = [];
       for await (const c of q) {
-        if ((n += c.length) > L.note) throw err(413, 'Too long.');
+        if ((n += c.length) > maxBytes) throw err(413, 'Too long.');
         l.push(c);
       }
       let b;
@@ -213,5 +258,6 @@ export function rooms(o = {}) {
       return null;
     }
   };
-  return { handle, all, seat, pair, stop: () => (clearInterval(sweep), [...all.values()].forEach(drop)) };
+  const stop = () => (clearInterval(sweep), [...all.values()].forEach(drop));
+  return { handle, all, seat, pair, openServerRoom, joinSeat, stop, close: stop };
 }

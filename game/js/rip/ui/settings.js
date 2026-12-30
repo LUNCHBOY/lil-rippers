@@ -1,12 +1,16 @@
 // Settings, on top of the title, the menu while you walk, or a battle that waits. Kept in save.data.settings:
-//   text (1, 1.15, 1.3)   sound, music (0..1, 1 when missing)   shake (false: the camera keeps still)   calm (true: less movement)   flashes (true, 'soft')
+//   text (1, 1.15, 1.3)   master, sound, music (0..1, 1 when missing)   muteBlur (bool, true)   picture ('auto'|'full'|'light')
+//   windowMode ('fullscreen'|'borderless'|'windowed')   shake (false)   calm (true)   flashes (true, 'soft')
 import { el, btn } from './parts.js';
 import { tabs } from '../../ui/nav.js';
 import { draw } from '../../ui/glyphs.js';
 import { dress } from './shell.js';
 import { openPast } from './past.js';
-import { CONTROLS, trouble } from './logic.js';
+import { CONTROLS, ROAM_CONTROLS, trouble } from './logic.js';
 import { play, save } from './deps.js';
+import { volume } from '../fx/speaker.js';
+import { T } from '../../tuning.js';
+import { onPadKind, rumblePad, setRumbleEnabled } from './pad.js';
 const SIZES = [
     [1, 'Normal'],
     [1.15, 'Large'],
@@ -15,6 +19,16 @@ const SIZES = [
   FLASHES = [
     [true, 'Full'],
     ['soft', 'Soft'],
+  ],
+  PICTURES = [
+    ['auto', 'Auto'],
+    ['full', 'Full'],
+    ['light', 'Light'],
+  ],
+  WINDOWS = [
+    ['fullscreen', 'Fullscreen'],
+    ['borderless', 'Borderless'],
+    ['windowed', 'Windowed'],
   ];
 /** another character, or a new one. The others in a room know who you came as, so not in there */
 async function changeWho(P) {
@@ -44,27 +58,39 @@ function startOver(P) {
 export function openSettings(P, { you = true } = {}) {
   const S = (save().data.settings ||= {}),
     row = (name, b) => el('li', {}, el('b', {}, name), b),
-    choice = (name, key, list, first = 1) => {
+    choice = (name, key, list, first = 1, onChange) => {
       const now = () => Math.max(0, list.findIndex(([v]) => v === (S[key] ?? first))), // prettier-ignore
         b = btn(list[now()][1], () => {
           const n = list[(now() + 1) % list.length];
           S[key] = n[0];
           b.textContent = n[1];
+          onChange?.(n[0]);
           done();
         });
       b.setAttribute('aria-label', name);
       return row(name, b);
     },
-    loud = (name, key) => {
+    loud = (name, key, onChange) => {
       const n = el('span.pct'),
         i = el('input', { type: 'range', min: 0, max: 1, step: 0.1, value: S[key] ?? 1, 'aria-label': name }),
         show = () => (n.textContent = +i.value ? `${Math.round(i.value * 100)}` : 'Off');
-      i.oninput = () => ((S[key] = +i.value), show(), done());
+      i.oninput = () => ((S[key] = +i.value), onChange?.(+i.value), show(), done());
       show();
       return row(name, el('span.loud', {}, i, n));
     },
-    flip = (name, key, on) => {
-      const b = btn('', () => ((S[key] = !(S[key] ?? on)), show(), done()), '', { role: 'switch' }),
+    flip = (name, key, on, onChange) => {
+      const b = btn(
+          '',
+          () => {
+            const v = !(S[key] ?? on);
+            S[key] = v;
+            onChange?.(v);
+            show();
+            done();
+          },
+          '',
+          { role: 'switch' },
+        ),
         show = () => {
           const v = S[key] ?? on;
           b.setAttribute('aria-checked', String(v));
@@ -76,7 +102,26 @@ export function openSettings(P, { you = true } = {}) {
     },
     done = () => (save().touch?.(), dress(), play('tick'));
   const mine = you && save().data.rippers.length > 0;
-  const cell = (k, dev) => el('td', { html: draw(`<kbd>${k}</kbd>`, dev) });
+  const desktop = !!window.desktop?.isDesktop;
+  const padCells = [];
+  const cell = (k, dev) => {
+    const td = el('td', { html: draw(`<kbd>${k}</kbd>`, dev) });
+    if (dev === 'pad') padCells.push([td, k]);
+    return td;
+  };
+  const triggerNote = el('p.ctrl-note');
+  const drawPadCells = () => {
+    for (const [td, k] of padCells) td.innerHTML = draw(`<kbd>${k}</kbd>`, 'pad');
+    triggerNote.innerHTML = draw('Triggers <kbd>RT</kbd> / <kbd>LT</kbd> also match <kbd>A</kbd> / <kbd>B</kbd>.', 'pad');
+  };
+  drawPadCells();
+  const table = (list) =>
+    el(
+      'table.controls',
+      {},
+      el('thead', {}, el('tr', {}, el('th'), el('th', {}, 'Keyboard'), el('th', {}, 'Controller'))),
+      el('tbody', {}, ...list.map(([t, k, p]) => el('tr', {}, el('td', {}, t), cell(k, 'keys'), cell(p, 'pad')))),
+    );
   const node = el(
     'div.sheet.sets.wide',
     {},
@@ -96,12 +141,23 @@ export function openSettings(P, { you = true } = {}) {
       el(
         'ul',
         { data: { panel: 'game' } },
+        loud('Master', 'master', (v) => volume(v)),
         loud('Sound', 'sound'),
         loud('Music', 'music'),
+        flip('Mute in background', 'muteBlur', true),
+        desktop ? choice('Window', 'windowMode', WINDOWS, 'fullscreen', (v) => window.desktop?.setWindowMode?.(v)) : '',
+        choice('Picture', 'picture', PICTURES, 'auto'),
         choice('Text size', 'text', SIZES),
         choice('Flashes', 'flashes', FLASHES, true),
         flip('Camera shake', 'shake', true),
         flip('Less movement', 'calm', false),
+        flip('Vibration', 'rumble', true, (v) => {
+          setRumbleEnabled(v);
+          if (v) rumblePad(0.25, 0.35, 50);
+        }),
+        flip('Invert look', 'invert', false, (v) => {
+          if (T.look) T.look.invert = !!v;
+        }),
         flip('Controls in battle', 'controls', true),
         trouble(save()) ? el('p.trouble', {}, trouble(save())) : '',
       ),
@@ -111,17 +167,24 @@ export function openSettings(P, { you = true } = {}) {
         mine ? row('Character', btn('Change', () => (play('pick'), changeWho(P)), '', { 'aria-label': 'Change your character, or make a new one' })) : '',
         // the film from the very beginning, with whoever you are and have now. It ends at home
         mine ? row('Opening', btn('Watch', () => (play('pick'), window.rip.go('opening', { replay: true })), '', { 'aria-label': 'Watch the opening' })) : '', // prettier-ignore
-        row('Old progress', btn('Fill in', () => (play('pick'), openPast(P)), '', { 'aria-label': 'Fill in your old progress' })),
+        window.rip?.dev ? row('Old progress', btn('Fill in', () => (play('pick'), openPast(P)), '', { 'aria-label': 'Fill in your old progress' })) : '',
         mine && save().reset ? row('Start over', btn('Erase', () => (play('tick'), startOver(P)), '', { 'aria-label': 'Start over' })) : '', // prettier-ignore
       ) : '',
       el(
-        'table.controls',
+        'div',
         { data: { panel: 'controls' } },
-        el('thead', {}, el('tr', {}, el('th'), el('th', {}, 'Keyboard'), el('th', {}, 'Controller'))),
-        el('tbody', {}, ...CONTROLS.map(([t, k, p]) => el('tr', {}, el('td', {}, t), cell(k, 'keys'), cell(p, 'pad')))),
+        el('h3', {}, 'Battle'),
+        table(CONTROLS),
+        triggerNote,
+        el('h3', {}, 'Walking around'),
+        table(ROAM_CONTROLS),
       ),
     ),
   );
   P.open(node);
+  const offPad = onPadKind(() => {
+    if (!node.isConnected) return offPad();
+    drawPadCells();
+  });
   tabs(node, 'settings', 'game');
 }

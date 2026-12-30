@@ -16,6 +16,7 @@ import { part } from '../parts/catalogue.js';
 import { el, oneLine } from '../../ui/el.js';
 import { draw } from '../../ui/glyphs.js';
 import { SHOW } from './input.js';
+import { currentPadKind } from '../ui/pad.js';
 import { Keys, glyph } from './keys.js';
 import { Heat, SMALL, FULL } from './heat.js';
 import { Thumbs } from './thumbs.js';
@@ -126,7 +127,9 @@ class Side {
     if (this.mine) {
       // over the button, or in the list of keys, is where yours is read
       this.set('told', keyless, (v) => this.root.classList.toggle('told', v));
-      this.set('device', keyless ? '' : device, (d) => this.moves.forEach((m) => (m.k.innerHTML = d && key(m.id, d))));
+      this.set('device', keyless ? '' : device === 'pad' ? device + ':' + currentPadKind() : device, (d) =>
+        this.moves.forEach((m) => (m.k.innerHTML = d && key(m.id, device))),
+      );
     }
     const live = b.phase === PHASE.FIGHT;
     for (const m of this.moves) {
@@ -251,7 +254,7 @@ export class Hud {
     }
     this.les.classList.toggle('on', !!w);
     const { verb = '', state = '' } = w || {},
-      id = w && [w.name, w.line, w.tip, device, state, l.done].join();
+      id = w && [w.name, w.line, w.tip, device, device === 'pad' ? currentPadKind() : '', state, l.done].join();
     if (w && id !== this.lesId) {
       this.lesId = id;
       this.les.className = 'les on ' + state;
@@ -415,7 +418,7 @@ export class Hud {
     // one a fight, for as long as it takes to read, and then it is quiet
     if (b.phase < PHASE.FIGHT) this.shown = 0;
     else if (n && b.phase === PHASE.FIGHT && ++this.shown > 150) n = '';
-    const id = n && n + device;
+    const id = n && n + device + (device === 'pad' ? ':' + currentPadKind() : '');
     if (n === this.said && id === this.id) return;
     this.said = n;
     this.id = id;

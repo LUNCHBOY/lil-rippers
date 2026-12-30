@@ -1,0 +1,29 @@
+services:
+  lil-rippers-server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5190}:5190"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5190"
+      DATA_DIR: "/data"
+      DB_PATH: "/data/rip.db"
+      GAME_DIR: "/app/game"
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
+    volumes:
+      - rip_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5190/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  rip_data:

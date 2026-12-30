@@ -22,9 +22,11 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rip-ladder-')),
   P = print();
 let T = +new Date('2026-12-29T12:00:00'),
   checked = 0;
+const dbs = [];
 const make = (o = {}) => {
   const L = ladder({ dir, now: () => T, log: (...a) => said.push(a.join(' ')), pair: () => [{ code: 'BBBBB', id: 'host', key: 'a' }, { code: 'BBBBB', id: 'g1', key: 'b' }], verify: async (j) => (checked++, R.verify(j)), knows: R.knows, ...o }); // prettier-ignore
   L.stop(); // the test looks after the time itself
+  dbs.push(L);
   return L;
 };
 let L = make();
@@ -235,8 +237,9 @@ try {
   // C has climbed: that many real battles would take too long
   const lift = (id, p) => {
     const f = path.join(dir, 'state.json'), o = JSON.parse(fs.readFileSync(f)); // prettier-ignore
-    Object.assign(o.leagues.even[id], { p, best: Math.max(o.leagues.even[id].best, p) });
+    const entry = Object.assign(o.leagues.even[id], { p, best: Math.max(o.leagues.even[id].best, p) });
     fs.writeFileSync(f, JSON.stringify(o));
+    L.db.saveRating(o.season.n, 'even', id, entry);
     L = make();
   };
   const idC = L.does.ranked({ key: C.key }).id;
@@ -298,6 +301,8 @@ try {
   ok(r.season.end - r.season.start === 60000, 'the length is one number');
 } finally {
   if (said.length) console.log([...new Set(said)].slice(0, 12).join('\n'));
+  for (const x of dbs) x.close?.();
+  await R.close?.();
   fs.rmSync(dir, { recursive: true, force: true });
 }
 over();

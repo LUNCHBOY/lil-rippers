@@ -14,7 +14,7 @@ import { Relay } from '../../net/relay.js';
 import { PHASE } from '../words.js';
 import { Room, MOST } from './room.js';
 import { Way } from './way.js';
-import { written } from './print.js';
+import { written, print } from './print.js';
 const WAIT = 12000,
   HEAD = 2500, // ms the straight way has for itself
   LATE = 540, // ticks into a round, nine seconds: from there on it may be decided any moment
@@ -86,7 +86,10 @@ function door(room, mail) {
     const R = (room.relay = new Relay(mail));
     R.onlink = (l) => to(l.n).add(l, true);
     // the line to the server broke: people must be able to come back this way. If the letterbox is gone too, mail.onend finds a new one
-    R.onend = () => room.relay === R && !room.over && setTimeout(far, 1000);
+    R.onend = (code) => {
+      if (code === 4009) return; // stale host term epoch: never reconnect into split-brain kick-war
+      if (room.relay === R && !room.over) setTimeout(far, 1000);
+    };
   };
   far();
 }
@@ -106,8 +109,13 @@ async function reach(at, seat) {
       if (line.over || line.relay || !s?.relay) return;
       const R = (line.relay = new Relay(mail));
       R.onlink = (l) => ((line.miss = 0), way.over ? l.close() : way.add(l, true));
-      R.onend = () => {
+      R.onend = (code) => {
         if (line.relay === R) line.relay = null;
+        if (code === 4009) {
+          line.over = true;
+          if (!way.open) lost();
+          return;
+        }
         // the seat is ours as long as the table is there
         if (!line.over && ++line.miss < 8) setTimeout(dial, Math.min(20000, 500 * 2 ** line.miss));
         if (!way.open) lost();
@@ -188,16 +196,18 @@ function make(o, at) {
 export async function openRoom(me) {
   if (!(await server())) throw err('server');
   if (await stale()) throw err('version');
-  return hostSeat(me, await Mail.host().catch((e) => Promise.reject(said(e))));
+  const seat = await Mail.host({ v: print() }).catch((e) => Promise.reject(said(e)));
+  if (seat.serverAuth) return guestSeat(seat.code, me, '', seat);
+  return hostSeat(me, seat);
 }
 export async function joinServer(me, previous) {
   if (!(await server())) throw err('server');
   if (await stale()) throw err('version');
-  const seat = await Mail.lobby().catch((e) => Promise.reject(said(e)));
+  const seat = await Mail.lobby(print()).catch((e) => Promise.reject(said(e)));
   const token = previous?.code === seat.code ? previous.token : '';
-  const room = seat.id === 'host' ? hostSeat(me, seat) : await guestSeat(seat.code, me, token, seat);
+  const room = seat.serverAuth || seat.id !== 'host' ? await guestSeat(seat.code, me, token, seat) : hostSeat(me, seat);
   room.shared = true;
-  if (room.hosting) room.choose({ mode: 'world' });
+  if (room.hosting && !seat.serverAuth) room.choose({ mode: 'world' });
   return room;
 }
 function hostSeat(me, seat) {
@@ -288,7 +298,19 @@ async function guestSeat(code, me, token, seat) {
     line = (at.line = await reach(at, seat)),
     room = make({ me, token }, at);
   room.code = code;
+  if (seat?.serverAuth) room.doc.serverAuth = true;
   room.link(line.way);
+  if (typeof globalThis.addEventListener === 'function') {
+    const bye = () => room.leave();
+    globalThis.addEventListener('pagehide', bye, { once: true });
+    globalThis.addEventListener('beforeunload', bye, { once: true });
+    room.on((what) => {
+      if (what === 'end') {
+        globalThis.removeEventListener('pagehide', bye);
+        globalThis.removeEventListener('beforeunload', bye);
+      }
+    });
+  }
   return new Promise((ok, no) => {
     const t = setTimeout(() => room.finish('far'), 8000),
       stop = room.on((what, d) => {

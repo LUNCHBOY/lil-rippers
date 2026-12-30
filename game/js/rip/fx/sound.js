@@ -5,36 +5,29 @@ import { voices } from './voices.js';
 export { open, parts, volume, mute } from './speaker.js';
 
 const vary = () => 0.94 + Math.random() * 0.12;
-/** five notes that go with everything */
-const step = (n) => [1, 1.125, 1.25, 1.5, 1.6667, 2][Math.max(1, Math.min(6, n)) - 1];
+// Repeated inputs are dry and percussive. The rising ratchet conveys progress without a second melody.
+const step = (n) => 2 ** ([0, 2, 4, 7, 9, 12][Math.max(1, Math.min(6, n)) - 1] / 12);
 const buttons = {
-  tick: (k) => k.sample('tick', 0.18, 1.16 * vary(), 0, 0.09).sample('cap', 0.135, 1.5, 0, 0.088),
-  pick: (k) => k.sample('snap', 0.18, 1.08, 0, 0.1).sample('cap', 0.245, 1).sample('cap', 0.18, 1.5, 0.053),
-  back: (k) => k.sample('cap', 0.195, 1.125).sample('cap', 0.19, 0.75, 0.055),
-  coin: (k) => k.sample('coin', 0.16, vary(), 0, 0.24).sample('halo', 0.175, 1.333),
-  buy: (k) => k.sample('equip', 0.3).sample('coin', 0.22, 1, 0.08).sample('halo', 0.24, 1.333, 0.12),
-  deny: (k) => k.sample('deny', 0.24, 0.7, 0, 0.21).sample('guard', 0.28, 0.9),
-  open: (k) => k.sample('open', 0.25, 1.6).sample('prize', 0.18, 1.45, 0.11),
-  equip: (k) => k.sample('equip', 0.31, 0.92 * vary()).sample('tap', 0.29, 0.81, 0.06),
-  name: (k) => k.sample('shine', 0.14, 1.3).sample('cap', 0.22, 1.25).sample('halo', 0.25, 1, 0.13),
-  polish: (k) => k.sample('polish', 0.21, vary() * 1.7),
-  // ---- out in the world. Soft: one hears them often
-  // a secret: something opens, and shines for a moment
-  found: (k) =>
-    k.sample('open', 0.16, 1.5).sample('chime', 0.2, 1.33, 0.06, 1.3).sample('sparkle', 0.17, 1.2, 0.2, 1.1),
-  // one of five: n is which. Each is a step higher, and with the last one the little tune is whole
+  tick: (k) => k.sample('tick', 0.25, vary(), 0, 0.075),
+  pick: (k) => k.sample('pick', 0.29).sample('tap', 0.1, 1.34, 0.036),
+  back: (k) => k.sample('back', 0.29, 0.94),
+  coin: (k) => k.sample('coin', 0.28, 1.04),
+  buy: (k) => k.sample('equip', 0.32).sample('coin', 0.3, 1, 0.076).sample('sparkle', 0.15, 1.25, 0.1),
+  deny: (k) => k.sample('deny', 0.36),
+  open: (k) => k.sample('open', 0.31, 1.3),
+  equip: (k) => k.sample('equip', 0.37, vary()),
+  name: (k) => k.sample('pick', 0.25).sample('shine', 0.24, 1, 0.05),
+  polish: (k) => k.sample('polish', 0.21, vary() * 1.43),
+  found: (k) => k.sample('open', 0.25).sample('sparkle', 0.32, 0.85, 0.1),
   piece: (k, { n = 1 }) => {
-    k.sample('cap', 0.29, step(n)).sample('drip', 0.16, 1.1 * step(n), 0.01);
-    if (n >= 5) k.sample('halo', 0.26, 1.333, 0.11).sample('chime', 0.12, 1.5, 0.16, 0.9);
+    k.sample('pick', 0.32, step(n)).sample('coin', 0.21, step(n), 0.02);
+    if (n >= 5) k.sample('sparkle', 0.3, 1, 0.11);
   },
-  // a course: on your marks, a gate (n: how many you have), all of them, too late
-  ready: (k) => k.sample('knock', 0.2, 1.5, 0, 0.16).sample('bip', 0.2, 1, 0.13),
-  gate: (k, { n = 1 }) => k.sample('whoosh', 0.145, 1.63).sample('cap', 0.24, step(1 + ((n - 1) % 6)), 0.02),
-  finish: (k) => k.sample('whoosh', 0.18, 1.18).sample('cap', 0.22, step(1), 0.02).sample('cap', 0.22, step(3), 0.11).sample('halo', 0.25, step(5) / 1.5, 0.2), // prettier-ignore
-  late: (k) => k.sample('bip', 0.17, 0.84).sample('bip', 0.15, 0.7, 0.12).sample('soft', 0.12, 0.9, 0.12),
-  // a small game won
-  won: (k) => k.sample('coin', 0.18, 1.2).sample('cap', 0.22, step(3), 0.05).sample('cap', 0.22, step(5), 0.14).sample('fans', 0.07, 1.2, 0.16, 1), // prettier-ignore
-  // on to a bench, a boat, a swing, and off again
+  ready: (k) => k.sample('knock', 0.23, 1.32).sample('snap', 0.23, 1, 0.13),
+  gate: (k, { n = 1 }) => k.sample('whoosh', 0.17, 1.63).sample('tap', 0.31, step(1 + ((n - 1) % 6)), 0.02),
+  finish: (k) => k.sample('dash', 0.22).sample('equip', 0.29, 1.3, 0.09).sample('sparkle', 0.29, 1, 0.19),
+  late: (k) => k.sample('deny', 0.25, 0.76).sample('soft', 0.15, 0.85, 0.12),
+  won: (k) => k.sample('coin', 0.29).sample('prize', 0.24, 1.1, 0.1).sample('fans', 0.1, 1.05, 0.14, 1.4),
   step: (k) => k.sample('wood', 0.16, 1.2 * vary(), 0, 0.3).sample('soft', 0.2, vary()),
 };
 export const UI = Object.keys(buttons);
@@ -81,7 +74,7 @@ export function trick(id, k) {
   k?.sample('whoosh', 0.52, 1.47, 0, 0.19).sample(tricks[id] || 'prize', 1, 1, 0.042);
   if (id === 'swap') k?.sample('tap', 0.81, 0.95, 0.09).sample('tap', 0.64, 1.48, 0.17);
   if (id === 'volley') k?.sample('tap', 0.73, 1.22, 0.07).sample('tap', 0.67, 1, 0.2);
-  if (id === 'freeze') k?.sample('halo', 0.59, 1.5, 0.09);
+  if (id === 'freeze') k?.sample('shine', 0.58, 1.3, 0.09);
   if (id === 'wall') k?.sample('bowl', 0.69, 1.2, 0.05);
   // skids, and snaps round
   if (id === 'corner') k?.sample('snap', 1, 1.1, 0.34);
@@ -132,22 +125,22 @@ export class BattleSound {
     this.take(0.1 + 0.14 * clamp(f), pan)?.sample('scrape', 1, vary(), 0, 0.155, 0.14 + 0.48 * Math.random());
   }
   hit(size, { pan = 0, metal = 1, chain = 1, mine = 0, firm = false } = {}) {
-    const speed = vary() * (1 + 0.105 * mine + 0.024 * Math.min(6, chain - 1));
+    const speed = vary() * (1 + 0.105 * mine + 0.015 * Math.min(6, chain - 1));
     const k = this.cue(
       ['', 'contact', 'punch', 'smashHit'][size],
       [0, 0.43, 0.62, 0.63][size],
       pan,
       speed,
-      size === 1 ? 0.058 : 0.042,
+      size === 1 ? 0.064 : size === 3 ? 0.095 : 0.052,
     );
     if (!k) return;
     // The leading edge identifies material. A short lower layer gives incoming hits more weight.
     const steel = clamp(metal / 2);
     k.sample('tap', (size === 1 ? 0.79 : 0.54) - 0.3 * steel, speed, 0.003);
     if (firm) k.sample('guard', 0.7, speed * 0.89, 0.006, 0.24);
-    if (size > 1) k.sample('bowl', mine < 0 ? 0.72 : 0.48, speed * (size === 3 ? 0.83 : 1.22), 0.009);
-    if (steel) k.sample('ring', 0.38 * steel, speed * 0.94, 0.008, size === 3 ? 0.37 : 0.14);
-    if (chain >= 3 && mine >= 0) k.sample('cap', 0.31, step(chain - 2), 0.036, 0.18);
+    if (size > 1) k.sample('bowl', mine < 0 ? 0.58 : 0.39, speed * (size === 3 ? 0.83 : 1.22), 0.009);
+    if (steel) k.sample('ring', 0.25 * steel, speed * 0.94, 0.008, size === 3 ? 0.37 : 0.14);
+    if (chain >= 3 && mine >= 0) k.sample('snap', 0.36, step(chain - 2), 0.022, 0.12);
     if (size === 3) this.under(0.16);
   }
   rattle(pan) {
@@ -198,12 +191,12 @@ export class BattleSound {
   }
   dash(pan) {
     this.cue('whoosh', 0.39, pan, 1.29 * vary(), 0.09, 0.27)
-      ?.sample('teeth', 0.46, 1.4, 0, 0.089).sample('guard', 0.44, 1.58, 0, 0.1);
+      ?.sample('teeth', 0.35, 1.4, 0, 0.089).sample('dash', 0.46, 1.26, 0.008, 0.28);
   }
   guard(perfect, pan) {
     if (perfect) {
       this.cue('block', 0.61, pan, 1, 0.09)
-        ?.sample('steel2', 0.51, 0.91).sample('halo', 0.63, 1.333, 0.076);
+        ?.sample('steel2', 0.47, 0.91).sample('shine', 0.57, 1.2, 0.045);
       this.under(0.23);
     } else this.cue('guard', 0.55, pan, vary(), 0.055)?.sample('tap', 0.75, 0.75, 0.008);
   }
@@ -246,20 +239,20 @@ export class BattleSound {
     this.under(0.7);
   }
   strike() {
-    this.cue('smashHit', 0.65, 0, 1.09)?.sample('blast', 0.46, 1.39, 0.03);
+    this.cue('smashHit', 0.62, 0, 1.03, 0.09)?.sample('blast', 0.39, 1.26, 0.03);
   }
   shout(id) {
     trick(id, this.take(0.45));
   }
   count(n) {
     this.cue('knock', 0.48, 0, n > 1 ? 1 : 1.32, 0, 0.18)
-      ?.sample('cap', 0.85, n > 1 ? 0.75 : 1, 0, 0.21);
+      ?.sample('tap', 0.86, n > 1 ? 0.81 : 1.25, 0.008, 0.17);
   }
   rip(power, perfect) {
     const k = this.cue('launcher', 0.39 + 0.19 * power, 0, 1 + 0.35 * power, 0.052);
     k?.sample('teeth', 0.68, 0.94 + power * 0.32)
       .sample('pass', 0.39, 1.17, 0.095).sample('snap', 0.72, 1.15, 0.214);
-    if (perfect) k?.sample('block', 0.75, 0.8, 0.17).sample('halo', 0.48, 1, 0.24);
+    if (perfect) k?.sample('block', 0.75, 0.8, 0.17).sample('shine', 0.49, 1, 0.205);
   }
   land(pan, f = 1) {
     this.cue('thud', 0.32 + 0.25 * clamp(f), pan, vary())
@@ -276,11 +269,11 @@ export class BattleSound {
   }
   won(yes) {
     if (yes) {
-      this.cue('sparkle', 0.24, 0, 1.09, 0, 0.65)
-        ?.sample('cap', 1.33, 1).sample('cap', 1.25, 1.25, 0.087)
-        .sample('halo', 1.36, 1, 0.17).sample('halo', 1.5, 1.333, 0.32)
-        .sample('fans', 1.13, 1.05, 0.28, 2.3);
-    } else this.cue('back', 0.29, 0, 0.68)?.sample('tap', 1, 0.71, 0.28).sample('cap', 0.97, 0.5, 0.39);
+      this.cue('sparkle', 0.32, 0, 0.92)
+        ?.sample('rush', 0.67, 1.45)
+        .sample('equip', 0.88, 0.91, 0.12)
+        .sample('fans', 0.92, 1.03, 0.19, 2.3);
+    } else this.cue('back', 0.29, 0, 0.68)?.sample('tap', 1, 0.71, 0.28).sample('soft', 0.86, 0.72, 0.36);
   }
   under(secs) {
     this.low = Math.max(this.low, secs);
@@ -335,16 +328,16 @@ export class BattleSound {
         const h = this.hum[i],
           n = fx.now[i];
         const on = n.alive && phase >= PHASE.RIP && phase < PHASE.END && n.spin > 0.02 && !fx.hush && (n.s.ripped ?? 1);
-        const gv = on ? this.vol * (0.037 + 0.066 * clamp(n.spin)) : 0;
+        const gv = on ? this.vol * (0.033 + 0.055 * clamp(n.spin)) : 0;
         if (Math.abs(gv - h.gv) > 0.004 || (gv === 0 && h.gv !== 0)) {
           h.gv = gv;
           h.g.gain.setTargetAtTime(gv, t, 0.055);
         }
         if (on) {
-          const rv = (0.55 + 0.61 * clamp(n.spin) + 0.18 * clamp(n.v / 6)) * (i ? 1.05 : 1);
+          const rv = 0.67 + 0.45 * clamp(n.spin) + 0.11 * clamp(n.v / 6);
           if (Math.abs(rv - h.rv) > 0.004) {
             h.rv = rv;
-            h.src.playbackRate.setTargetAtTime(rv, t, 0.06);
+            h.src.playbackRate.setTargetAtTime(rv, t, 0.09);
           }
           const pv = fx.pan(n);
           if (Math.abs(pv - h.pv) > 0.004) {

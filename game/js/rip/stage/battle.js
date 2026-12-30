@@ -21,6 +21,7 @@ import { heightOf } from '../../net/cast.js';
 import { el } from '../../ui/el.js';
 import { shell } from '../ui/shell.js';
 import { openSettings } from '../ui/settings.js';
+import { padPressed } from '../ui/pad.js';
 import { BOWL, BTN, PHASE, RIPPER, SAMPLES, STAND } from '../words.js';
 import * as parts from '../parts/catalogue.js';
 import { Local } from '../sim/local.js';
@@ -45,6 +46,10 @@ import { BattleFX } from '../fx/index.js';
 import { play as sound } from '../fx/sound.js';
 import { Bot } from '../cup/bot.js';
 import { forFun, practice } from '../cup/rivals.js';
+import { packRun } from '../net/wire.js';
+import { print } from '../net/print.js';
+import { keepsReceipts, syncAccount } from '../net/ladder.js';
+import { isRegion } from '../tour/cities.js';
 /** yours is always the warm one */
 export const MINE = '#f2552c',
   THEIRS = '#3f4bd1';
@@ -107,6 +112,14 @@ export default (app) => {
     const theirs = me >= 0 && !session.online && session.bots?.[1 - me],
       lesson = o.teach && theirs ? (session.bots[1 - me] = new Lesson(me, theirs, { plan: planFor(session.battle.toWin), from: session.battle.round })) : null; // prettier-ignore
     const s = { o, lesson, me, left, seats, colours, session, ended: false, out: [1, 1], hung: [false, false], up: [0, 0], lead: 0, lx: 0, lz: 0, dt: 1 / 60, last: [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }] }; // prettier-ignore
+    // Capture pre-battle snapshots before save.battle(result) or T.after() mutates them.
+    s.seed = seed;
+    s.usedLesson = !!lesson;
+    s.hand = app.save?.data?.stats?.hand || 0;
+    const foePlace = o.riplord?.place || seats[1 - left]?.region || seats[1]?.region || '';
+    const foeId = o.riplord?.person?.id || seats[1]?.person?.id || (typeof seats[1]?.person === 'string' ? seats[1].person : '');
+    s.rematch = (foePlace && foeId && app.save?.data?.tour?.cities?.[foePlace]?.beat?.[foeId]) || 0;
+    s.initialSeat = me === 0 ? { person: shoutOf(whole(seats[0].person)), name: seats[0].name, cord: seats[0].cord, ripper: JSON.parse(JSON.stringify(seats[0].ripper)) } : null;
     s.land = session.battle.land; // the ground: rip/arena/shape.js
     s.bowl = new Bowl({ colours, arena: session.battle.arena });
     app.bowl.add(s.bowl.root);
@@ -434,6 +447,53 @@ export default (app) => {
       console.error(err);
     }
     result.rewards = rewards;
+    if (keepsReceipts() && !session.online && me === 0 && !s.usedLesson && result.won && s.initialSeat && typeof session.packRuns === 'function') {
+      let kind = '',
+        place = '',
+        foeId = '';
+      if (o.riplord?.place && isRegion(o.riplord.place)) {
+        kind = 'riplord';
+        place = o.riplord.place;
+        foeId = o.riplord.person?.id || `${place}-riplord`;
+      } else if (isRegion(seats[1]?.region) && seats[1]?.region !== 'home') {
+        kind = 'battle';
+        place = seats[1].region;
+        foeId = seats[1].person?.id || String(seats[1].person || '');
+      }
+      if (kind && place && foeId && app.save?.data?.settings) {
+        try {
+          const receipt = {
+            kind,
+            foeId,
+            place,
+            seed: s.seed,
+            arena: session.battle.arena,
+            print: print(),
+            hand: s.hand,
+            rematch: s.rematch,
+            seat: s.initialSeat,
+            runs: session.packRuns(packRun),
+          };
+          const keyOf = (r) => `${r.kind}:${r.place}:${r.foeId}:${r.seed}`;
+          const list = (app.save.data.settings.receipts ||= []);
+          const seen = new Set([keyOf(receipt)]);
+          const next = [];
+          for (const r of list) {
+            if (!r || typeof r !== 'object') continue;
+            const k = keyOf(r);
+            if (seen.has(k)) continue;
+            seen.add(k);
+            next.push(r);
+          }
+          next.push(receipt);
+          app.save.data.settings.receipts = next.slice(-32);
+          app.save.touch?.();
+          syncAccount(app.save).catch(() => {});
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    }
     app.save?.touch?.();
     const away = () => (o.onEnd ? o.onEnd(result) : app.go('hub')),
       again = !session.online && !o.cup && (!o.session || o.tally) && o.again !== false && me >= 0;
@@ -592,12 +652,13 @@ export default (app) => {
         P.leave();
         s.halt = null;
         s.hands.paused(); // the Escape that closed it is not one that opens it
+        s.hands.start = app.pads().some((g) => padPressed(g, 9)); // a held Start must not re-pause on the next frame
         s.hands.live = true;
       },
       b = (t, f, c = '') => el('button' + c, { type: 'button', onclick: () => (sound('pick'), f()) }, t);
     s.hands.live = false;
     s.halt = P;
-    P.on = { start: shut };
+    P.on = { start: () => P.node === P.root && shut() };
     P.root.append(...[el('h2', {}, s.session.online ? 'Still battling!' : 'Paused'), s.o.forfeit && el('p.forfeit', {}, s.o.forfeit), b('Resume', shut, '.hot'), taught(s) ? b('Skip practice', () => (shut(), skip(s))) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.bots?.[1 - s.me] && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => (shut(), learn(s))), b('Settings', () => openSettings(P, { you: false })), b('Leave', () => leave(s))].filter(Boolean)); // prettier-ignore
     P.start();
   }
@@ -607,6 +668,7 @@ export default (app) => {
   function learn(s) {
     const { session, me } = s,
       b = session.battle;
+    s.usedLesson = true;
     s.lesson?.free(b);
     b.setUp();
     b.go(PHASE.READY);

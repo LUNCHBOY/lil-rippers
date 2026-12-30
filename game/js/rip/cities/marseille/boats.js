@@ -365,10 +365,30 @@ export function ferry(out) {
   out.box([0, 2.26, 0], [w + 0.24, 0.12, 4.5], { m: 'prop', c: '#fff4dd', cap: '#fffaf0', s: null });
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) out.in(s * 0.74, 2.325, -1.4 + i * 1.4, 0, (o) => (floorOn(o, rect(-0.64, -0.62, 0.64, 0.62), '#2b3f86', 0.012), [-0.32, 0, 0.32].forEach((x) => floorOn(o, rect(x - 0.012, -0.62, x + 0.012, 0.62), '#6f93d8', 0.018)), floorOn(o, rect(-0.64, -0.012, 0.64, 0.012), '#6f93d8', 0.018))); // prettier-ignore
   for (const s of [-1, 1]) for (let i = 0; i < 11; i++) out.in(s * (b + 0.125), 2.2, -2.045 + i * 0.409, (s * PI) / 2, (o) => o.poly([[-0.2, 0.0], [-0.12, -0.14], [0.12, -0.14], [0.2, 0.0]].map(([x, y]) => [x, y, 0]), W(i % 2 ? '#fff4dd' : C.blue2, { two: 1 }))); // prettier-ignore
-  // the wheelhouse in the middle: the tiller is inside, a cushion, a thermos
+  // the wheelhouse in the middle: the tiller is inside, a cushion, a thermos, and a friendly helmsman
   out.box([0, 0.55, 0], [0.7, 1.1, 0.8], W(C.blue2, { m: 'prop', cap: C.wood2 }));
   out.drum([0.2, 1.1, 0.18], 0.05, 0.24, W(C.red, { m: 'prop', seg: 8 })),
     out.box([-0.12, 1.13, -0.1], [0.3, 0.05, 0.3], W('#ffc53a', { m: 'prop' }));
+  out.in(0, 0, -0.58, 0, (h) => {
+    for (const s of [-1, 1]) {
+      h.box([s * 0.1, 0.06, 0.04], [0.11, 0.11, 0.22], W('#4a3a44', { m: 'prop' }));
+      h.rod([s * 0.1, 0.12, 0], [s * 0.1, 0.78, 0], 0.075, W('#2f4a8f', { m: 'prop', seg: 8 }));
+      h.rod([s * 0.21, 1.24, 0], [s * 0.17, 1.08, 0.26], 0.052, W('#fff6e8', { m: 'prop', seg: 7 }));
+      h.ball([s * 0.17, 1.07, 0.29], 0.046, W('#f6d0b0', { m: 'prop', seg: 8, rings: 6 }));
+    }
+    egg(h, [0, 1.04, 0], [0.22, 0.3, 0.15], W('#fff6e8', { m: 'prop', seg: 10, rings: 7 }));
+    h.lathe([0, 1.27, 0], [[0.18, 0], [0.19, 0.07], [0.12, 0.09], [0, 0.09]], W('#2467c9', { m: 'prop', seg: 10 }));
+    h.drum([0, 1.33, 0], 0.052, 0.1, W('#f6d0b0', { m: 'prop', seg: 8 }));
+    h.ball([0, 1.54, 0.01], 0.135, W('#f6d0b0', { m: 'prop', seg: 12, rings: 8 }));
+    for (const s of [-1, 1]) {
+      h.ball([s * 0.048, 1.55, 0.125], 0.016, W('#242030', { m: 'prop', seg: 7, rings: 5 }));
+      h.ball([s * 0.082, 1.51, 0.105], 0.022, W('#f2a294', { m: 'prop', seg: 7, rings: 5 }));
+    }
+    h.box([0, 1.495, 0.13], [0.12, 0.028, 0.036], W('#ece4e0', { m: 'prop' }));
+    h.lathe([0, 1.6, 0], [[0.145, 0], [0.155, 0.05], [0.125, 0.11], [0, 0.13]], W('#24306b', { m: 'prop', seg: 12 }));
+    h.box([0, 1.605, 0.13], [0.18, 0.024, 0.12], W('#1a2350', { m: 'prop' }));
+    h.ball([0, 1.73, 0], 0.024, W('#ffc53a', { m: 'prop', seg: 8, rings: 5 }));
+  });
   for (const s of [-1, 1]) out.in(0, 0, 0, s > 0 ? 0 : PI, (o) => (o.box([0, 2.55, 2.22], [2.0, 0.4, 0.04], W(C.blue2, { m: 'prop' })), o.in(0, 0, a - 0.06, 0, (e) => { for (const x of [-0.62, 0.62]) e.rod([x, 0.1, 0], [x, 0.95, 0], 0.03, W('#ffffff', { m: 'prop', seg: 6 })); cable(e, [-0.62, 0.86, 0], [0.62, 0.86, 0], 0.09, '#e9d6b0', 0.018); }))); // prettier-ignore
   for (const s of [-1, 1]) for (const z of [-1.9, 1.9]) out.lathe([s * (b + 0.06), 0.02, z], [[0.02, -0.42], [0.11, -0.36], [0.11, -0.06], [0.02, 0]], W('#ff9a5a', { m: 'prop', seg: 8 })); // prettier-ignore
 }

@@ -8,6 +8,7 @@ import { el } from '../../ui/el.js';
 import { draw } from '../../ui/glyphs.js';
 import { T } from '../../tuning.js';
 import { SHOW } from './input.js';
+import { currentPadKind } from '../ui/pad.js';
 import { Heat, LOCK, SMALL } from './heat.js';
 const WORD = { aim: 'Aim', main: 'Pull', lean: 'Steer', dash: 'Dash', guard: 'Block', special: 'Special' }, // prettier-ignore
   BEFORE = ['aim', 'main'],
@@ -63,11 +64,13 @@ export class Keys {
   }
   update(b, hands) {
     const { device } = hands,
+      padKind = device === 'pad' ? currentPadKind() : '',
       touch = device === 'touch',
       early = b.phase <= PHASE.RIP && !b.rippers[this.me].ripped,
       r = b.rippers[this.me];
-    if (device !== this.device) {
+    if (device !== this.device || padKind !== this.padKind) {
       this.device = device;
+      this.padKind = padKind;
       if (!touch) for (const q of this.all) q.k.innerHTML = glyph(q.verb, device);
       this.root.hidden = touch;
       this.root.className = 'keys ' + device;

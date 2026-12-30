@@ -9,7 +9,9 @@
 //
 // There is one bowl. The first two who battle have it, and the next ones stand face to face near it until it is theirs.
 import { THREE } from '../../render.js';
-import { personOf } from '../../cast/index.js';
+import { CAST, personOf } from '../../cast/index.js';
+import { isMade } from '../../cast/made.js';
+const isPerson = (id) => typeof id === 'string' && (CAST.some((p) => p.id === id) || isMade(id));
 import { RipperMesh } from '../model/ripper.js';
 import { Bowl, LIFT } from '../arena/bowl.js';
 import { STAND, PHASE } from '../words.js';
@@ -93,7 +95,7 @@ export class Bouts {
     const f = this.folk();
     this.lent ||= new Map();
     if (this.lent.has(id)) return this.lent.get(id);
-    const who = f?.lend?.(id) || (id[0] === 'p' ? personOf(id) : null);
+    const who = f?.lend?.(id) || (isPerson(id) ? personOf(id) : null);
     if (who) this.lent.set(id, who);
     return who;
   }

@@ -277,12 +277,15 @@ if (abs(look.y - 8.) < .5) transformed.y += uBrow.x - uBrow.y * look.z; // a bro
       .replace('#include <common>', (sweep ? '#define SWEEP\n' : '') + '#include <common>\n' + FRAG)
       .replace(
         '#include <color_fragment>',
-        `diffuseColor.rgb = rlCoat(${sweep ? 'rlSweep()' : 'rlColour()'});${worn ? ' diffuseColor.rgb = rlRaw(diffuseColor.rgb);' : ''}${fur ? ' if (rlHole > .5) discard;' : ''}`,
+        `diffuseColor.rgb = rlCoat(${sweep ? 'rlSweep()' : 'rlColour()'});${worn ? ' diffuseColor.rgb = rlRaw(diffuseColor.rgb);' : ''}`,
       )
       .replace(
         '#include <opaque_fragment>',
-        '#include <opaque_fragment>\nif (uHasShine > .5) gl_FragColor.rgb = rlShine(gl_FragColor.rgb, diffuseColor.rgb, rbN, cameraPosition - rbVw);\nvec4 rlB = rlBelly(); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(rlB.rgb, gl_FragColor.rgb * rlB.rgb, .15), rlB.a);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uFlash.rgb, uFlash.a);' +
-          (sweep ? '\nif (rlGone > .5) discard;' : ''),
+        '#include <opaque_fragment>\nif (uHasShine > .5) gl_FragColor.rgb = rlShine(gl_FragColor.rgb, diffuseColor.rgb, rbN, cameraPosition - rbVw);\nvec4 rlB = rlBelly(); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(rlB.rgb, gl_FragColor.rgb * rlB.rgb, .15), rlB.a);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uFlash.rgb, uFlash.a);',
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        '#include <dithering_fragment>' + (sweep ? '\nif (rlGone > .5) discard;' : '') + (fur ? '\nif (rlHole > .5) discard;' : ''),
       );
   };
   m.customProgramCacheKey = () => key;
