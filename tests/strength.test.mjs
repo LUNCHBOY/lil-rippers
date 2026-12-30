@@ -93,7 +93,7 @@ for (const v of [NaN, -5, 1e9, '200', null, {}]) assert.ok(four(statsOf(SAMPLES[
 // ---- improving
 const begin = () => {
     const s = open(null, { now: () => 1 });
-    s.first('p01', { core: 'schnauzer' });
+    s.first('p01', { core: 'cat' });
     s.data.coins = 1e5;
     return s;
   },
@@ -156,7 +156,7 @@ const begin = () => {
   assert.deepEqual([strengthOf(r), what, s.data.coins, r.steps.crown], [168, 168, 1e5 - toImprove(1), 1]);
   assert.equal(ask().why, 'region');
   // it is the kind of part that is better, wherever it is worn, and it waits while something else is worn
-  s.buy('core', 'crab');
+  s.buy('core', 'gull');
   assert.equal(s.data.rippers[1].steps.crown, 1);
   s.buy('crown', 'ring');
   assert.deepEqual([s.wear(r, 'crown', 'ring').steps.crown, s.wear(s.wear(r, 'crown', 'ring'), 'crown', 'trio').steps.crown], [0, 1]); // prettier-ignore

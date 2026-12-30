@@ -10,7 +10,7 @@ const ALL = ['frog', 'hedgehog', 'raccoon', 'snail', 'bat', 'anywhere', 'dumplin
   NEW = ALL.filter((id) => id !== 'anywhere');
 const begin = () => {
     const s = open(null);
-    s.first('p03', { core: 'schnauzer' });
+    s.first('p03', { core: 'cat' });
     s.data.coins = 1e6;
     return s;
   },
@@ -30,34 +30,35 @@ const begin = () => {
 const does = {
   frog: [(s) => win(s, { cup: { id: 'alley', round: 2 } }, { saves: 2 }), (s) => (win(s, {}, { saves: 9 }), win(s, { cup: { id: 'alley', round: 1 } }, { saves: 9 }), lose(s, { cup: { id: 'alley', round: 2 } }, { saves: 9 }))],
   hedgehog: [(s) => win(s, {}, { perfectGuards: 3 }), (s) => (win(s, {}, { perfectGuards: 2 }), lose(s, {}, { perfectGuards: 5 }))],
-  raccoon: [(s) => cup(s, 'alley', ['cat', 'crab', 'gull']), (s) => cup(s, 'alley', ['cat', 'crab', 'cat'])],
+  raccoon: [(s) => cup(s, 'alley', ['cat', 'gull', 'frog']), (s) => cup(s, 'alley', ['cat', 'gull', 'cat'])],
   snail: [(s) => (win(s, { finishes: [{ ...out, sudden: 1 }, out] }), lose(s, { finishes: [{ ...spent, sudden: 1 }] }), win(s, { finishes: [{ ...out, sudden: 1 }, out] })), (s) => { for (let i = 0; i < 9; i++) win(s, { finishes: [{ ...out, seat: 1, sudden: 1 }, spent, out] }); for (let i = 0; i < 2; i++) win(s, { finishes: [{ ...out, sudden: 1 }, out] }); }],
   bat: [(s) => { for (let i = 0; i < 6; i++) win(s, { finishes: [out, { ...spent, sudden: 1 }] }); return win(s, { finishes: [out, { ...spent, sudden: 1 }] }); }, (s) => { for (let i = 0; i < 9; i++) win(s, { finishes: [{ ...out, sudden: 1 }, spent] }); }],
-  anywhere: [(s) => ARENAS.slice(3, 9).map((arena) => win(s, { arena, points: [3, 0] })).at(-1), (s) => { const b = s.buy('core', 'crab').ripper.id; ARENAS.slice(0, 10).forEach((arena, i) => (i === 5 && s.use(b), win(s, { arena, points: [3, 0] }))); win(s, { arena: 'moon', points: [3, 0] }); }],
+  anywhere: [(s) => ARENAS.slice(3, 9).map((arena) => win(s, { arena, points: [3, 0] })).at(-1), (s) => { const b = s.buy('core', 'gull').ripper.id; ARENAS.slice(0, 10).forEach((arena, i) => (i === 5 && s.use(b), win(s, { arena, points: [3, 0] }))); win(s, { arena: 'moon', points: [3, 0] }); }],
   dumpling: [(s) => cup(s, 'harbour', ['cat', 'cat', 'cat']), (s) => { cup(s, 'alley', ['cat', 'cat', 'cat']); for (let i = 0; i < 14; i++) lose(s); cup(s, 'harbour', ['cat', 'cat', 'cat']); }],
   dragon: [(s) => { s.data.tour.cities = Object.fromEntries(CITIES.map((c) => [c, { been: 1, beat: { [`${c}-riplord`]: 1 }, found: 0, done: 5 }])); for (let i = 0; i < 16; i++) lose(s); s.cup('alley', 3); s.cup('harbour', 3); return s.cup('summit', 3); }, (s) => { for (const id of CITIES) s.data.tour.cities[id] = { beat: { [`${id}-hero`]: 1 }, done: 5 }; for (const c of ['alley', 'harbour', 'summit']) s.cup(c, 3); }],
 }; // prettier-ignore
 assert.deepEqual(Object.keys(does), ALL);
 assert.deepEqual(DEEDS.map((q) => q.id), ALL); // prettier-ignore
 for (const id of NEW) {
+  const opens = DEEDS.find((q) => q.id === id).creature || id;
   const s = begin();
   does[id][1](s);
-  assert.ok(!s.data.deeds.done[id] && !s.owned('core', id), `${id}: nearly is not done`);
+  assert.ok(!s.data.deeds.done[id] && !s.owned('core', opens), `${id}: nearly is not done`);
   const t = begin(),
     r = does[id][0](t);
-  const p = part('core', id);
-  assert.equal(s.why('core', id), 'locked');
+  const p = part('core', opens);
+  assert.equal(s.why('core', opens), 'locked');
   assert.ok(r.achievements.some((a) => a.id === id) && r.unlocked.includes(p), id);
   assert.deepEqual(r.gifts, []);
   assert.equal(win(t).unlocked.includes(p), false, 'only announce the unlock once');
-  assert.equal(t.owned('core', id), 0);
+  assert.equal(t.owned('core', opens), 0);
   t.data.coins = p.price - 1;
-  assert.equal(t.buy('core', id).why, 'coins');
+  assert.equal(t.buy('core', opens).why, 'coins');
   t.data.coins++;
   const spent = t.data.stats.spent;
-  assert.equal(t.buy('core', id).ripper.core, id);
+  assert.equal(t.buy('core', opens).ripper.core, opens);
   assert.equal(t.data.stats.spent - spent, p.price);
-  assert.equal(t.owned('core', id), 1);
+  assert.equal(t.owned('core', opens), 1);
   assert.deepEqual(tidy(JSON.parse(JSON.stringify(t.data))), t.data);
 }
 {

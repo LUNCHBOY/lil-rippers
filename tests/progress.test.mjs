@@ -13,7 +13,7 @@ const shop = (init = {}) => {
   return s;
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
-  begin = (store, core = 'schnauzer') => {
+  begin = (store, core = 'cat') => {
     const s = open(store);
     s.first('p03', { core, name: ' Mochi ' });
     return s;
@@ -34,11 +34,11 @@ function sane({ data: d }) {
 {
   const s = open(shop());
   assert.equal(s.active(), null);
-  assert.equal(s.first({ id: 'p03' }, { core: 'octopus' }).core, 'schnauzer', 'only the three starters');
-  const b = begin(shop(), 'gull'),
+  assert.equal(s.first({ id: 'p03' }, { core: 'octopus' }).core, 'cat', 'only the three starters');
+  const b = begin(shop(), 'frog'),
     a = b.active();
-  assert.deepEqual([a.core, a.name, a.crown, b.data.who, b.data.coins], ['gull', 'Mochi', 'trio', 'p03', PAY.start]);
-  b.first('p07', { core: 'crab' });
+  assert.deepEqual([a.core, a.name, a.crown, b.data.who, b.data.coins], ['frog', 'Mochi', 'trio', 'p03', PAY.start]);
+  b.first('p07', { core: 'gull' });
   assert.deepEqual([b.data.rippers.length, b.data.who], [1, 'p07']);
   b.data.coins = part('crown', 'ring').price - 1;
   assert.deepEqual(b.buy('crown', 'ring'), { ok: false, why: 'coins' });
@@ -53,7 +53,7 @@ function sane({ data: d }) {
   b.data.coins = 1000;
   assert.ok(b.fit(a.id, 'crown', 'ring').ok);
   assert.equal(b.active().crown, 'ring');
-  const n = b.buy('core', 'crab');
+  const n = b.buy('core', 'gull');
   assert.ok(n.ripper.id !== a.id && n.ripper.crown === 'trio' && n.achievements.some((x) => x.id === 'two'));
   assert.equal(b.free('crown', 'trio'), 1);
   assert.deepEqual(b.fit(n.ripper.id, 'crown', 'ring'), { ok: false, why: 'used', by: a.id });
@@ -65,7 +65,7 @@ function sane({ data: d }) {
   b.paint(a.id, { a: '#ABCDEF', sticker: 'nope', evil: 1 });
   assert.deepEqual(
     [b.of(a.id).paint.a, b.of(a.id).paint.sticker, b.of(a.id).paint.evil],
-    ['#abcdef', 'heart', undefined],
+    ['#abcdef', 'none', undefined],
   );
   sane(b);
 }
@@ -150,7 +150,7 @@ const dreams = {
   faience: (s) => { for (const arena of ['round', 'hill', 'track', 'twin']) s.battle(won(s, { arena })); },
   unicorn: (s) => { for (let i = 0; i < 3; i++) s.battle(won(s, {}, { shouts: 0 })); },
 }; // prettier-ignore
-assert.deepEqual(Object.keys(dreams).sort(), PARTS.core.filter((p) => p.id !== 'goat' && p.lock !== p.id).map((p) => p.id).sort()); // prettier-ignore
+assert.deepEqual(Object.keys(dreams).sort(), PARTS.core.filter((p) => !['goat', 'frog'].includes(p.id) && p.lock !== p.id).map((p) => p.id).sort()); // prettier-ignore
 for (const [core, live] of Object.entries(dreams)) {
   const s = begin(shop());
   s.data.achievements = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, 1]));
@@ -159,7 +159,7 @@ for (const [core, live] of Object.entries(dreams)) {
   for (const id of CITIES) s.data.tour.cities[id] = { been: 0, found: 0, done: 0, beat: { [id + '-riplord']: 1 } };
   if (city) s.data.tour.cities[city] = { been: 1, found: 1, done: 0, beat: { [city + '-hero']: 1 } };
   s.data.tour.cities.alley = { been: 0, found: 0, done: 0, beat: { 'alley-riplord': 1 } };
-  if (core !== 'schnauzer') s.use(s.buy('core', core).ripper.id);
+  if (core !== 'cat') s.use(s.buy('core', core).ripper.id);
   const r = s.active();
   assert.equal(s.dream(r.id), null);
   r.bond = BOND[4].at - 1;
@@ -255,7 +255,7 @@ for (const [core, live] of Object.entries(dreams)) {
   assert.ok(s.flush() && s.trouble === '');
   assert.equal(open(st).data.coins, 777);
   const wall = open({ getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } }); // prettier-ignore
-  assert.ok(wall.first('p01', { core: 'crab' }) && !wall.flush() && !wall.kept);
+  assert.ok(wall.first('p01', { core: 'gull' }) && !wall.flush() && !wall.kept);
 }
 // ---- broken, odd and future data: the text is never lost
 {
@@ -338,7 +338,7 @@ for (const [core, live] of Object.entries(dreams)) {
     [0, 0.1, 1, b.data.coins],
   );
   // both fit the only ring, both get a new core
-  const n = a.buy('core', 'crab').ripper;
+  const n = a.buy('core', 'gull').ripper;
   a.flush();
   b.touch();
   b.flush();
@@ -349,8 +349,8 @@ for (const [core, live] of Object.entries(dreams)) {
   sane(b);
   assert.equal(b.data.rippers.filter((r) => r.crown === 'ring').length, 1);
   a.data.coins = b.data.coins = 2000;
-  a.buy('core', 'gull');
-  b.buy('core', 'gull');
+  a.buy('core', 'schnauzer');
+  b.buy('core', 'schnauzer');
   a.flush();
   b.flush();
   assert.equal(b.data.rippers.length, 4);
@@ -372,7 +372,7 @@ for (const [core, live] of Object.entries(dreams)) {
   globalThis.window = Object.assign(new EventTarget(), { localStorage: st });
   globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   const s = open();
-  s.first('p02', { core: 'crab', name: 'Clamps' });
+  s.first('p02', { core: 'gull', name: 'Clamps' });
   assert.equal(st.writes, 0);
   window.dispatchEvent(new Event('pagehide'));
   assert.equal(st.writes, 1);

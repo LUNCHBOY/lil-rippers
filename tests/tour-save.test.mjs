@@ -36,7 +36,7 @@ for (const raw of [null, 1, 'x', [], { cities: 5 }, { cities: [1] }, { cities: {
 {
   const S = store(),
     a = open(S);
-  a.first('p03', { core: 'schnauzer' });
+  a.first('p03', { core: 'cat' });
   a.data.tour.cities.mexico = { been: 1, beat: { x: 1, 'mexico-riplord': 1 }, found: 0, done: 1234567 };
   a.data.tour.at = 'mexico';
   a.touch();

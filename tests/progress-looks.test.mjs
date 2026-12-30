@@ -8,7 +8,7 @@ import { wayTo } from '../game/js/rip/progress/achievements.js';
 import { SECRETS } from '../game/js/rip/secrets/index.js';
 const begin = (store = null) => {
     const s = open(store, { now: () => 77 });
-    s.first('p03', { core: 'schnauzer' });
+    s.first('p03', { core: 'cat' });
     return s;
   },
   looks = Object.values(LOOKS).flat(),
@@ -60,19 +60,19 @@ const begin = (store = null) => {
   assert.ok(
     s.paint(r.id, { a: '#8fe3cf', pattern: 'dots', topper: 'kettle', finish: 'gold', sticker: 'crest_orem' }).ok,
   );
-  assert.deepEqual(r.paint, { ...blank().paint, ...part('core', 'schnauzer').paint, a: '#8fe3cf', pattern: 'dots' });
+  assert.deepEqual(r.paint, { ...blank().paint, ...part('core', 'cat').paint, a: '#8fe3cf', pattern: 'dots' });
   s.gift('topper', 'kettle');
   s.paint(r.id, { topper: 'kettle', trail: 'snow' });
   assert.deepEqual([r.paint.topper, r.paint.trail], ['kettle', 'none']);
-  s.data.coins = part('core', 'crab').price;
-  const two = s.buy('core', 'crab').ripper;
+  s.data.coins = part('core', 'gull').price;
+  const two = s.buy('core', 'gull').ripper;
   s.paint(two.id, { topper: 'kettle' });
   assert.equal(two.paint.topper, 'kettle', 'one is enough for all');
   same(s);
   // and nobody brings one along at the very beginning
   const q = open(null);
-  assert.equal(q.first('p01', { core: 'gull', paint: { ...blank().paint, sticker: 'crest_alley', topper: 'crown' } }).paint.topper, 'none'); // prettier-ignore
-  assert.equal(q.active().paint.sticker, part('core', 'gull').paint.sticker);
+  assert.equal(q.first('p01', { core: 'frog', paint: { ...blank().paint, sticker: 'crest_alley', topper: 'crown' } }).paint.topper, 'none'); // prettier-ignore
+  assert.equal(q.active().paint.sticker, part('core', 'frog').paint.sticker);
   // smuggled into the text of a save
   const d = JSON.parse(JSON.stringify(s.data));
   d.rippers[0].paint.finish = 'gold';
