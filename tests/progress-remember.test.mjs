@@ -32,7 +32,7 @@ test('somebody new gets what they say, and nothing is paid for it', () => {
 });
 test('what was won since stays, and the game before is kept', () => {
   const S = memory(), save = open(S);
-  save.first('p02', { core: 'crab', name: 'Newbie', paint: { a: '#8fe3cf' } });
+  save.first('p02', { core: 'gull', name: 'Newbie', paint: { a: '#8fe3cf' } });
   save.data.rippers[0].bond = 17;
   save.touch(); save.flush();
   const mine = JSON.parse(JSON.stringify(save.data)), a = ask(save.data);

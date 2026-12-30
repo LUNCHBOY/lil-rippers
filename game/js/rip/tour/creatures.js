@@ -13,8 +13,8 @@ const of = (from, l) => l.map(([id, name, line]) => ({ id, name, from, line })),
   // whoever lives in a city is met there, also when a great deed brought them once
   local = new Set(CITIES.flatMap((id) => [PLACE[id].find, PLACE[id].hero]));
 export const CREATURES = [
-  ...of('start', [['schnauzer', 'Schnauzer', 'One of the first three'], ['crab', 'Crab', 'One of the first three'], ['gull', 'Bluebird', 'One of the first three']]), // prettier-ignore
-  ...of('shop', ['cat', 'puffer', 'bulldog', 'moth', 'chili', 'octopus'].map((id) => [id, id[0].toUpperCase() + id.slice(1), 'In the toy shop'])), // prettier-ignore
+  ...of('start', [['cat', 'Cat', 'One of the first three'], ['frog', 'Frog', 'One of the first three'], ['gull', 'Bluebird', 'One of the first three']]), // prettier-ignore
+  ...of('shop', ['schnauzer', 'puffer', 'bulldog', 'moth', 'chili', 'octopus'].map((id) => [id, id[0].toUpperCase() + id.slice(1), 'In the toy shop'])), // prettier-ignore
   ...CITIES.flatMap((city) => {
     const { find, hero, name } = PLACE[city];
     return [
@@ -25,11 +25,10 @@ export const CREATURES = [
   // the words of a great deed are where the deed is
   ...of(
     'deed',
-    DEEDS.filter((d) => d.creature !== false && !local.has(d.id)).map((d) => [
-      d.id,
-      d.id[0].toUpperCase() + d.id.slice(1),
-      d.line,
-    ]),
+    DEEDS.filter((d) => d.creature !== false && !local.has(d.id)).map((d) => {
+      const id = d.creature || d.id;
+      return [id, part('core', id).name, d.line];
+    }),
   ),
   // whoever beats a Riplord can have one like theirs
   ...REGIONS.map((id) => ({ id: RIPLORDS[id].core, name: part('core', RIPLORDS[id].core).name, from: 'lord', ...(id !== 'alley' && { city: id }), line: `Beat the Riplord ${id === 'alley' ? 'of the alley' : 'in ' + PLACE[id].name}` })), // prettier-ignore
@@ -39,7 +38,7 @@ export const reachable = (c, stands = STANDS) =>
   IDS.core.includes(c.id) && (c.city ? stands.has(c.city) : c.id !== 'dragon' || CITIES.every((id) => stands.has(id)));
 /** how far one is with a great deed, where it counts: '2 of 7', or '' */
 export function sofar(id, data) {
-  const at = DEEDS.find((d) => d.id === id)?.at?.(data);
+  const at = DEEDS.find((d) => (d.creature ?? d.id) === id)?.at?.(data);
   return at ? `${at[0]} of ${at[1]}` : '';
 }
 export function entryOf(id) {

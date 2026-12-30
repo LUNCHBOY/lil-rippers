@@ -73,7 +73,7 @@ function battle(rand, chance, wins, save, more) {
 // grows the bond. First wins, achievements, dreams and starting cash stay out of the rate.
 function rate(wins) {
   const rand = rng(491), s = open(null, { random: rand, now: () => 1 });
-  s.first('p01', { core: 'schnauzer' });
+  s.first('p01', { core: 'cat' });
   const n = 3000;
   let coins = 0;
   for (let i = 0; i < n; i++) {
@@ -182,7 +182,7 @@ function player({ min, wins, on }, seed) {
           green = !cores.length && rand() < 0.3 && !save.data.deeds.done.dumpling && save.data.cups.alley?.wins && !save.data.rippers.some((r) => r.wins + r.losses < 8), // prettier-ignore
           any1 = (l) => (l.length ? any(l) : null);
         // every third thing is a look
-        wish = green ? part('core', 'crab') : looks.length && n > 6 && rand() < 0.34 ? any(looks) : cores.length && rand() < (has.size > 12 ? 0.6 : 0.34) ? cores[0] : near.length && rand() < 0.5 ? any(near) : rand() < 0.6 ? all[0] : any1(all); // prettier-ignore
+        wish = green ? part('core', 'gull') : looks.length && n > 6 && rand() < 0.34 ? any(looks) : cores.length && rand() < (has.size > 12 ? 0.6 : 0.34) ? cores[0] : near.length && rand() < 0.5 ? any(near) : rand() < 0.6 ? all[0] : any1(all); // prettier-ignore
         wish ||= any1(near) || any1(looks);
         // everything is there: a second one of something, for another Lil Ripper
         wish ||= any(PARTS.crown.concat(PARTS.weight, PARTS.tip).filter((p) => !p.city && save.unlocked(p.slot, p.id)));

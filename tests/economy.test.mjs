@@ -13,7 +13,7 @@ const storage = () => {
   const m = new Map();
   return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
 };
-function begin(store = null, core = 'schnauzer') {
+function begin(store = null, core = 'cat') {
   const s = open(store);
   s.first('p03', { core });
   return s;
@@ -123,8 +123,8 @@ test('the fifth piece pays, duplicate discoveries and parallel tabs do not pay t
 });
 
 test('each dream pays once, including dreams fulfilled by care', () => {
-  const s = begin(null, 'crab');
-  const win = () => ({ ...fight('p04'), stats: { dashes: 0 } });
+  const s = begin(null, 'gull');
+  const win = () => ({ ...fight('p04'), stats: { dashes: 0, seconds: 14 } });
   s.active().bond = 100;
   const r = s.battle(win());
   assert.equal(r.dream.reward, 100);

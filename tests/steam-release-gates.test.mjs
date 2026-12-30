@@ -76,7 +76,7 @@ ok(trackedLocal === '', `zero game/local/* files tracked in git (found: ${tracke
 // 5. Progression & Tour integrity
 ok(TEST.all === false, `TEST.all === false (got ${TEST.all})`);
 const freshSave = open(null);
-freshSave.first('p01', { core: 'schnauzer' });
+freshSave.first('p01', { core: 'cat' });
 const T = rules(freshSave, () => null, { stands: new Set(CITIES), ready: () => true });
 for (const city of ['orem', 'cincinnati', 'sailport']) {
   ok(T.status(city) === 'shut', `${city} starts "shut" on fresh save (got ${T.status(city)})`);

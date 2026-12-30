@@ -28,7 +28,7 @@ const { PARTS, statsOf } = C,
   GOODS = stocked(PARTS, C.LOOKS, STANDS);
 const start = () => {
   const s = open(null);
-  s.first('juno', { core: 'crab', name: 'Biscuit' });
+  s.first('juno', { core: 'gull', name: 'Biscuit' });
   return s;
 };
 const of = (slot, id) => PARTS[slot].find((p) => p.id === id);
@@ -111,7 +111,7 @@ test('what was shown is still known after saving and loading', () => {
       removeItem: (k) => m.delete(k),
     },
     s = open(store);
-  s.first('juno', { core: 'crab' });
+  s.first('juno', { core: 'gull' });
   const all = SLOTS.flatMap((k) => PARTS[k]);
   shown(s.data, all); // more than there will ever be news
   s.touch();

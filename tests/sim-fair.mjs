@@ -60,7 +60,7 @@ if (!isMainThread) {
       b = { ...a, [slot]: id };
       key = id;
     } else if (mode === 'start') {
-      a = { ...a, ...FIRST, core: pick(['schnauzer', 'crab', 'gull'], 60) };
+      a = { ...a, ...FIRST, core: pick(['cat', 'frog', 'gull'], 60) };
       b = { ...b, ...LEGEND, core: pick(['octopus', 'chili'], 61), tip: pick(['wheel', 'needle'], 62) };
       key = b.core + ' ' + b.tip;
     }
