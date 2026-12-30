@@ -1,6 +1,6 @@
 // The pose library: everything a body can be caught doing, except walking (gait.js). Words and units are explained in pose.js.
 // People throw with the right hand. All timings are seconds.
-import { pose, Clip, mask, mirror, mixPose, NC, STAND } from './pose.js';
+import { pose, raised, Clip, mask, mirror, mixPose, NC, STAND } from './pose.js';
 // ---------------------------------------------------------------- standing about
 /** weight thrown onto one leg: that hip out and up, the shoulders the other way, the other leg bent and loose. Left leg carries */
 const LEAN_L = {
@@ -110,6 +110,7 @@ export const SPOTS = {
   nape: ['head', 0.045, 0.02, -0.105],
   back: ['hips', -0.03, 0.09, -0.125],
   held: ['hips', -0.08, 0.07, -0.145],
+  cheek: ['head', 0.118, 0.032, 0.062],
 };
 /** which hand rests where in each of the idles below. A hand with a ball in it has better things to do */
 export const TOUCH = {
@@ -2722,7 +2723,7 @@ const pumpUp = pose({
   hips: { up: 0.5, left: 2, turn: 10, tilt: -4 },
   chest: { bend: -9, turn: 10, lean: 3 },
   head: { down: -7 },
-  R: { shrug: 8, push: 10, fwd: 112, out: 16, twist: 6, elbow: 86, palm: -60, ...fist },
+  R: { shrug: 8, push: 10, ...raised(40, 34, 62, 12), palm: -60, ...fist },
   L: { fwd: 28, out: 22, elbow: 74, twist: 12, ...fist },
   footL: { out: 14, fwd: 9, turn: 12 },
   footR: { out: 14, fwd: -9, turn: 24, heel: 20 },
@@ -2772,8 +2773,9 @@ const up2 = (k, l, lean = 0) =>
     hips: { up: k, lean, tilt: -3 },
     chest: { bend: -12, lean: lean * 0.7 },
     head: { down: -13, tilt: lean * 0.5 },
-    L: { shrug: 16, fwd: 128, out: 34 + l, twist: 0, elbow: 30 - lean * 2, ...fist },
-    R: { shrug: 16, fwd: 128, out: 34 + l, twist: 0, elbow: 30 + lean * 2, ...fist },
+    // well up and well out, soft in the elbows, and one a little higher than the other
+    L: { shrug: 8, ...raised(57 - l * 2 + lean, 64 + l, 24 - lean * 2, 14), ...fist },
+    R: { shrug: 8, ...raised(50 - l * 2 - lean, 70 + l, 32 + lean * 2, 14), ...fist },
     feet: { out: 17, turn: 14 },
   });
 const slump = pose({
@@ -2796,12 +2798,14 @@ const onHead = {
   point: 0.24,
   thumb: 0.1,
 };
-const despair = (t, l) =>
+/** the same for somebody with a big head and short arms: both hands on the cheeks */
+const onCheeks = { shrug: 9, push: 12, fwd: 62, out: 40, twist: -30, elbow: 135, palm: 0, wrist: -8, curl: 0.1, point: 0.06, thumb: 0.05 }; // prettier-ignore
+const despair = (t, l, arms = onHead) =>
   pose({
     hips: { down: 5, fwd: -3, turn: t * 0.5, tilt: 2 },
     chest: { bend: -7, turn: t, lean: l },
     head: { down: -10, turn: t * 1.4, tilt: l },
-    arms: onHead,
+    arms,
     footL: { out: 14, fwd: 5 },
     footR: { out: 14, fwd: -7 },
   });
@@ -2824,14 +2828,14 @@ const clapAt = (k, y) =>
     },
     feet: { out: 13 },
   });
-// upright beside the head, from the elbow: far out it would leave every picture. The rest of them sways the other way
-const waveAt = (k) =>
+// the upper arm goes up and stays there, the forearm waves from the elbow and the hand trails. The rest of them sways the other way
+const waveAt = (k, R) =>
   pose({
     hips: { left: 5 + k, down: 1, lean: -5 },
     chest: { bend: -3, turn: -4, lean: 9 - 2 * k },
     head: { tilt: 5 - 3 * k, down: -3 },
     L: { shrug: 1, fwd: 2, out: 11, elbow: 16, twist: 8, curl: 0.3, point: 0.2, thumb: 0.1 },
-    R: { shrug: 4, push: 0, fwd: 63, out: 56, twist: k * 15, elbow: 88 + k * 14, palm: 0, wrist: 0, side: -k * 16, curl: 0.05, point: 0.02, thumb: 0 }, // prettier-ignore
+    R: { shrug: 5, push: 0, ...(R || raised(36 + 3 * k, 72, 40 + 21 * k, 4)), palm: 0, wrist: 0, side: -k * 18, curl: 0.05, point: 0.02, thumb: 0 }, // prettier-ignore
     footL: { out: 9, turn: 10 },
     footR: { out: 18, fwd: 5, turn: 26, knee: 10, heel: 12 },
   });
@@ -2894,16 +2898,21 @@ const groove = (s) =>
     footR: { out: 15, heel: s > 0 ? 28 : 0, knee: 8 },
   });
 /** with the right hand, or the left one (waveL, comeonL): whoever is turned away from us does it with the hand further from their face */
-const waving = (hand) => ({
+const waves = (hand, arm = () => null) => ({
     clip: new Clip(
       [
-        [0, hand(waveAt(-1))],
-        [0.19, hand(waveAt(1))],
-        [0.38, hand(waveAt(-1))],
+        [0, hand(waveAt(-1, arm(-1)))],
+        [0.19, hand(waveAt(1, arm(1)))],
+        [0.38, hand(waveAt(-1, arm(-1)))],
       ],
       { loop: true, late: { head: 0.04 } },
     ),
     face: 'happy',
+  }),
+  // a baby's arm goes up no further than its cheek
+  waving = (hand) => ({
+    ...waves(hand),
+    tiny: waves(hand, (k) => ({ fwd: 63, out: 56, twist: k * 15, elbow: 88 + k * 14 })),
   }),
   calling = (hand) => ({
     clip: new Clip(
@@ -2918,6 +2927,22 @@ const waving = (hand) => ({
     ),
     face: 'happy',
   });
+const bailing = (arms, at) => ({
+  touch: { L: at, R: at, from: 0.1, to: 0.86 },
+  clip: new Clip(
+    [
+      [0, STAND],
+      [0.17, despair(0, 0, arms)],
+      [0.42, despair(-15, -4, arms)],
+      [0.68, despair(13, 4, arms)],
+      [0.9, despair(-5, 0, arms)],
+      [1.18, slump],
+      [5, slump],
+    ],
+    { late: { L: 0.02, head: 0.05 } },
+  ),
+  face: 'wince',
+});
 export const EMOTES = {
   pump: {
     touch: { L: 'hip', from: 0.6, to: 9 },
@@ -2965,22 +2990,7 @@ export const EMOTES = {
     hop: [0.2, 0.42, 14], // off the ground between these times, this many centimetres
     face: 'grin',
   },
-  bail: {
-    touch: { L: 'head', R: 'head', from: 0.1, to: 0.86 },
-    clip: new Clip(
-      [
-        [0, STAND],
-        [0.17, despair(0, 0)],
-        [0.42, despair(-15, -4)],
-        [0.68, despair(13, 4)],
-        [0.9, despair(-5, 0)],
-        [1.18, slump],
-        [5, slump],
-      ],
-      { late: { L: 0.02, head: 0.05 } },
-    ),
-    face: 'wince',
-  },
+  bail: { ...bailing(onHead, 'head'), little: bailing(onCheeks, 'cheek') },
   clap: {
     clip: new Clip(
       [
@@ -3090,7 +3100,7 @@ const reachUp = (lean, big) =>
       hips: { up: -0.3, tilt: -2, fwd: 2 },
       chest: { bend, lean: -2 },
       head: { down: -4 },
-      L: { shrug: 8, fwd: 12, out: 88, twist: -20, elbow, palm: 6, wrist: elbow > 40 ? 16 : -12, curl: 0.3 },
+      L: { shrug: 6, fwd: 8, out: 104, twist: elbow > 40 ? -62 : -30, elbow, palm: 6, wrist: elbow > 40 ? 16 : -12, curl: 0.3 },
       footL: { out: 14 },
       footR: { out: 13 },
     });
@@ -3113,7 +3123,7 @@ const stretching = (big) =>
   new Clip(
     [
       [0, STAND],
-      [0.3, armOut(74, -3)],
+      [0.3, armOut(58, -3)],
       [0.62, reachUp(0, big)],
       [1.2, reachUp(6, big)],
       [1.55, armOut(16, -4)],

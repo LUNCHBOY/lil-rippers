@@ -3,7 +3,7 @@
 import { dice, floorOn, pool } from '../kit/draw.js';
 import { wallWith } from '../kit/build.js';
 import { C } from './look.js';
-import { cliff, sheet, steps, awake, empty, HUE, tone, rect, lit } from './rock.js';
+import { cliff, dado, sheet, steps, awake, empty, HUE, tone, rect, disc, arc, flat, lit } from './rock.js';
 import { kilim } from './wool.js';
 import { parapet, rail } from './stone.js';
 import { sign } from './signs.js';
@@ -194,6 +194,23 @@ export function stairs(out) {
     const s = STAIR[k];
     out.in(...s.at, (s.rot * PI) / 180, (o) => steps(o, s.w, s.n, { ...s, seed: s.n + s.w }));
   }
+  // the long way up from the garden, and the long stair by the arrival
+  const g = STAIR.gb, d = STAIR.cd; // prettier-ignore
+  out.in(g.at[0] + g.w / 2, Y.g, g.at[2], PI / 2, (q) => under(q, [[-2.5, 0.42, 1.0, C.sea], [-3.95, 0.52, 1.75, '#c8724a'], [-5.5, 0.62, 2.55, 'wood']])); // prettier-ignore
+  out.in(d.at[0], Y.d, d.at[2] - d.w / 2, PI, (q) => under(q, [[1.95, 0.36, 0.8, '#c8724a'], [3.2, 0.48, 1.55, 'wood']])); // prettier-ignore
+}
+/** stores under a stair, seen from its side: painted arches that grow with it, a jar or cut wood in each. L: [x along the side, half its width, its height, what stands in it] */
+function under(out, L) {
+  const arch = (x, k, h, z, c, m) => flat(out, [[x - k, 0], [x + k, 0], ...arc(x, h - k * 0.9, k, 0, PI, 10, k * 0.9)], z, c, { m: m || 'mark' }); // prettier-ignore
+  for (const [x, k, h, what] of L) {
+    arch(x, k + 0.13, h + 0.14, 0.012, C.lime), arch(x, k, h, 0.018, '#5a2f4c');
+    flat(out, [[x - k, 0], [x + k * 0.55, 0], ...arc(x - k * 0.22, h - k * 1.05, k * 0.78, 0, PI, 8, k * 0.8)], 0.024, '#7a4152');
+    if (what === 'wood') for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - (j % 2); i++) { const r = k * 0.225, a = x + (i - (3 - (j % 2)) / 2) * r * 2.05, b = r * (1 + j * 1.8); flat(out, disc(a, b, r, 9), 0.03, C.wood2), flat(out, disc(a, b, r * 0.68, 8), 0.036, C.pale); } // prettier-ignore
+    else {
+      const j = (P, z, c) => flat(out, [...P.map(([u, v]) => [x + u * k, v * h * 0.62]), ...[...P].reverse().map(([u, v]) => [x - u * k, v * h * 0.62])], z, c);
+      j([[0.26, 0], [0.5, 0.28], [0.58, 0.55], [0.44, 0.8], [0.24, 0.9], [0.32, 1]], 0.03, what), j([[0.555, 0.45], [0.58, 0.55], [0.545, 0.64]], 0.036, C.lime); // prettier-ignore
+    }
+  }
 }
 /** the faces of the steps of the theatre */
 export function faces(out) {
@@ -228,12 +245,14 @@ export function faces(out) {
   cliff(out, [[-9.2, 5], [-9.2, 8.3]], { y0: Y.b, h: Y.c, amp: 0.08, round: 0.2, seed: 5, hard: 0 }); // prettier-ignore
   cliff(out, [[-11.7, 8.3], [-11.7, 5]], { y0: Y.b, h: Y.c, amp: 0.08, round: 0.2, seed: 6, hard: 0 }); // prettier-ignore
   // ---- under the breakfast
-  cliff(out, [[-7.5, 2.8], [-7.5, -7], [-13, -7], [-15.3, -7]], { y0: Y.g, h: Y.b, amp: 0.3, folds: 2.0, seed: 7,
+  const wall = cliff(out, [[-7.5, 2.8], [-7.5, -7], [-13, -7], [-15.3, -7]], {
+    see: Y.a + 0.8, y0: Y.g, h: Y.b, amp: 0.3, folds: 2.0, seed: 7,
     holes: [
       { at: [(POT.x0 + POT.x1) / 2, -7], w: POT.x1 - POT.x0 - 0.7, h: POT.h - 0.15, rise: 1.1, depth: 0.35, open: 1, y: Y.g, fill: pottery },
       { at: [-7.5, -1.4], y: 0.62, w: 0.55, h: 0.75, depth: 0.3, paint: C.lime, t: 0.09, fill: awake({ c: C.blue }) },
       { at: [-7.5, 0.9], y: 0.62, w: 0.55, h: 0.75, depth: 0.3, paint: C.lime, t: 0.09, fill: awake({ c: C.blue }) },
     ] }); // prettier-ignore
+  dado(out, (u, y, d) => { const [, , nx, nz] = wall.at(u), q = wall.S(u, y, 1); return [q[0] + nx * d, y, q[2] + nz * d]; }, 0.25, 9.0, Y.a, 0.52); // prettier-ignore
   cliff(out, [[-10.7, 2.8], [-7.5, 2.8]], { h: Y.b, amp: 0.08, round: 0.25, seed: 9, hard: 0 }); // prettier-ignore
   // ---- under the bowl's terrace, and round the arrival
   cliff(out, [[9, -6.8], [7.1, -6.8], [7.1, -8.9], [5.4, -8.9]], { y0: Y.g, h: Y.a, amp: 0.12, round: 0.25, seed: 3, folds: 1.6 }); // prettier-ignore
@@ -302,7 +321,8 @@ export function room(out) {
       return [X + q(cos(t)) * a * k, v, z0 + max(0, q(sin(t))) * b * (v < 1.7 ? 1 : 0.55 + 0.45 * k)];
     },
     wall = ['#e8926c', '#f4ad7c', '#ffc890', '#f0a074', '#d98264'];
-  sheet(out, S, Array.from({ length: 25 }, (_, i) => i / 24), [0, 0.5, 0.62, 1.2, 1.7, 2.1, 2.5, 2.8, h - 0.02], {
+  const V = [0, 0.5, 0.62, 1.2, 1.7, 2.1, 2.5, 2.8, h - 0.02];
+  sheet(out, S, Array.from({ length: 25 }, (_, i) => i / 24), V, {
     m: 'glow',
     c: (u, v) => { const s = u < 0.2 ? -0.1 : u > 0.8 ? 0.08 : 0; return tone(v < 0.5 ? wall[0] : v < 0.62 ? '#ffe0ae' : v < 1.7 ? wall[1] : v < 2.1 ? wall[2] : v < 2.5 ? wall[3] : wall[4], s); }, // prettier-ignore
     hard: { U: Array.from({ length: 13 }, (_, i) => i / 12), V: [0, 1.7], S },
@@ -325,6 +345,40 @@ export function room(out) {
     ],
     '#d98d66',
   );
+  // painted into the vault: a star over the middle, a tree on the bare side
+  const mid = [X, 1.4, z0 + b * 0.5],
+    // a point of the wall as it is drawn, in its flat pieces, d in front of it. On the bare side by z instead of u
+    on = (u, v, d) => {
+      const i = min(23, Math.floor(u * 24)), s = u * 24 - i, j = V.findLastIndex((w, k) => w <= v && k < V.length - 1), r = (v - V[j]) / (V[j + 1] - V[j]), // prettier-ignore
+        [A, B, C, D] = [S(i / 24, V[j]), S((i + 1) / 24, V[j]), S(i / 24, V[j + 1]), S((i + 1) / 24, V[j + 1])],
+        p = A.map((_, k) => (A[k] * (1 - s) + B[k] * s) * (1 - r) + (C[k] * (1 - s) + D[k] * s) * r),
+        e = mid.map((c, k) => c - p[k]), l = hypot(...e); // prettier-ignore
+      return p.map((c, k) => c + (e[k] / l) * d);
+    },
+    side = (z) => { let i = 0; while (i < 11 && S((i + 1) / 24, 1)[2] < z) i++; const a = S(i / 24, 1)[2]; return (i + (z - a) / (S((i + 1) / 24, 1)[2] - a)) / 24; }, // prettier-ignore
+    paint = (P, d, c) => G(P.map(([z, v]) => on(side(z), v, d)), c),
+    ink = '#a8483f',
+    star8 = (r, k = 0.62) => Array.from({ length: 16 }, (_, i) => { const a = (i * PI) / 8, l = i % 2 ? r * k : r; return [cos(a) * l, sin(a) * l]; }); // prettier-ignore
+  for (const [r, c, d] of [[1.12, '#f4ad7c', 0], [1.0, ink, 1], [0.86, '#ffe0ae', 2], [0.56, '#3f8f92', 3], [0.28, '#ffe0ae', 4], [0.16, '#ff9f3f', 5]]) G(([1, 2, 3].includes(d) ? star8(r) : disc(0, 0, r, 20)).map(([x, z]) => [X + x, h - 0.042 - d * 0.006, z0 + b * 0.47 + z]), c); // prettier-ignore
+  // the tree the house is named after, under an arch, in strips so that it follows the wall
+  const M = z0 + 2.75,
+    field = (k, d, c) => {
+      const top = (z) => 1.5 + 0.62 * k * max(0, 1 - ((z - M) / k) ** 2) ** 0.5;
+      for (let i = 0; i < 12; i++) {
+        const [p, q] = [M - k * cos((i * PI) / 12), M - k * cos(((i + 1) * PI) / 12)], L = [0.66, 1.2, 1.7, 2.1]; // prettier-ignore
+        for (let j = 0; j < 4; j++) {
+          const f = (z) => [min(top(z), L[j]), min(top(z), L[j + 1] ?? 9)], [a, b] = f(p), [e, g] = f(q); // prettier-ignore
+          if (b - a > 1e-3 || g - e > 1e-3) paint([[p, a], [q, e], ...(g - e > 1e-3 ? [[q, g]] : []), ...(b - a > 1e-3 ? [[p, b]] : [])], d, c); // prettier-ignore
+        }
+      }
+    };
+  field(1.3, 0.02, '#ffe0ae'), field(1.2, 0.03, '#d97b5e');
+  for (const [y, w, v] of [[0.68, 0.075, 1.2], [1.2, 0.055, 1.69]]) paint([[M - w, y], [M + w, y], [M + w - 0.02, v], [M - w + 0.02, v]], 0.04, '#7a3a44'); // prettier-ignore
+  for (const [a, y] of [[-0.78, 1.3], [0.78, 1.3], [-0.46, 1.66], [0.46, 1.66], [0, 1.9]]) {
+    if (a) paint(a < 0 ? [[M, y - 0.4], [M, y - 0.33], [M + a, y + 0.02], [M + a, y - 0.02]] : [[M, y - 0.4], [M + a, y - 0.02], [M + a, y + 0.02], [M, y - 0.33]], 0.04, '#7a3a44'); // prettier-ignore
+    for (const e of [-1, 1]) paint(disc(M + a * 0.55 + e * (a ? 0.1 : 0.2), y - 0.19 + e * (a ? 0.07 : 0), 0.13, 8, 0.055), 0.048, '#3f8f92');
+    paint(disc(M + a, y, 0.15, 12), 0.056, '#c23a40'), paint(disc(M + a, y - 0.01, 0.08, 9), 0.064, '#ffc860');
+  }
   // the front from inside, with the same holes
   out.in(X, 0, z0, 0, (q) => {
     const at = (x, w, y, k, r) => [x - X - w / 2, y, x - X + w / 2, k, r],

@@ -39,7 +39,11 @@ export const TOWN = {
     item('slacks', { main: '#2f6fae' }),
     item('dotted', { main: '#ffdcc8', dot: '#e8483a' }),
   ],
-  shoes: [item('ankleshoe', { main: '#3a2f3a', sole: '#fff4e4' })],
+  shoes: [
+    item('ankleshoe', { main: '#3a2f3a', sole: '#fff4e4' }),
+    // straight out of the sea
+    item('barefoot', {}, { piece: null }),
+  ],
   hat: [
     item('kerchief', { main: '#f4622f', dot: '#fff1d6' }),
     item('trucker', { main: '#e2413a', brim: '#fff1dc' }),

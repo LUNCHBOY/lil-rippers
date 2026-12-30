@@ -3,7 +3,7 @@
 //     name    what this part is called      verb   whose key stands before the line (keys.js), '' none
 //     state   '' | 'now' do it this moment | 'hot' stop it | 'good' it worked       own   what your own move is called
 import { PHASE } from '../words.js';
-export const NAME = { rip: 'Launch', steer: 'Steer', hit: 'Hit', spin: 'Spin', sparks: 'Sparks', block: 'Block', dash: 'Dash', aim: 'Aim', lock: 'Lock', own: 'Your move', end: 'Round 1' };
+export const NAME = { rip: 'Launch', steer: 'Steer', hit: 'Hit', spin: 'Spin', sparks: 'Sparks', block: 'Block', dash: 'Dash', aim: 'Aim', lock: 'Clash', own: 'Your move', end: 'Round 1' };
 const COUNT = ['', 'One round', 'Two rounds', 'Three rounds', 'Four rounds', 'Five rounds'];
 const GOOD = {
   hit: [
@@ -25,6 +25,7 @@ const GOOD = {
   ],
 };
 /** who tried and tried: the one thing to take along */
+const off = (l) => (Math.abs(l.pressed) / 60).toFixed(2) + ' s';
 const PASSED = { hit: 'Lean at them right as you meet.', block: 'Block just before they touch you.', dash: 'A shield sends your dash back. Wait it out.' };
 export function linesOf(l, b, device, own = '') {
   const say = (verb, line, tip, state = '') => ({ name: NAME[l.step] || '', verb, line, tip, state }),
@@ -55,9 +56,13 @@ export function linesOf(l, b, device, own = '') {
     return say('main', touch ? 'Hold anywhere' : 'Hold to pull the cord', 'Take your time.');
   }
   if (l.beat === 'end') return say('', 'Now finish the round!', 'Empty their health, knock them out or outlast their spin.', 'good');
+  if (l.locked && l.step === 'lock') {
+    if (l.pressed !== null) return l.pressed < 0 ? say('', 'Too early', 'That was your one press.') : null;
+    return l.flash ? say('dash', 'Now!', touch ? 'Tap Dash!' : 'Press Dash!', 'now') : say('', 'Wait for the flash', 'You both flash at once. You only get one press.');
+  }
   if (l.beat === 'rest' || !l.step || l.locked) return null;
   if (l.beat === 'good') {
-    if (l.step === 'lock') return l.won ? say('', 'Right on time!', 'That’s how you win a lock.', 'good') : say('', 'So that’s a lock', 'Dash on the third slam next time.');
+    if (l.step === 'lock') return l.won ? say('', 'You won the clash!', `Only ${off(l)} off the flash. Closer hits harder.`, 'good') : say('', 'So that’s a clash', 'Press Dash as close to the flash as you can.');
     if (l.step === 'spin') return say('', 'At zero, that’s a spin out', 'You fall over and lose the round, even with full health.');
     if (l.passed) return say('', 'Good to know', PASSED[l.step]);
     // it was no good one, but nobody has to try for ever
@@ -69,8 +74,8 @@ export function linesOf(l, b, device, own = '') {
     return l.step === 'hit'
       ? say('', 'Hits take health', 'Empty their bar and you win the round.')
       : l.step === 'spin'
-        ? say('', 'This bar is your spin', 'It runs down all round. Dashes and hits cost extra.')
-        : say('', 'Dash head on and you lock', 'They slam three times. Press Dash on the third.');
+        ? say('', 'This bar is your spin', 'It runs down all round. Dashes and blocks cost extra.')
+        : say('', 'Dash head on and you clash', 'Press Dash when you both flash. Closest press wins.');
   const again = l.done ? 'Once more, on your own' : '';
   switch (l.step) {
     case 'steer':
@@ -99,8 +104,13 @@ export function linesOf(l, b, device, own = '') {
       return say('', o.guardT || o.open ? 'Wait...' : 'Now watch their shield', 'Dash the moment it’s gone.');
     }
     case 'lock':
-      if (l.miss && l.wait) return say('', l.miss === 'none' ? 'No dash that time' : 'Not quite', 'Press Dash on the third slam.');
-      return say('dash', 'Dash right at them', 'Then press again on the third slam.', l.now ? 'now' : '');
+      if (l.miss && l.wait)
+        return l.miss === 'early'
+          ? say('', 'Too early', `You pressed ${off(l)} before the flash.`)
+          : l.miss === 'late'
+            ? say('', 'They were closer', `You pressed ${off(l)} after the flash.`)
+            : say('', 'You didn’t press', 'Press Dash the moment you both flash.');
+      return say('dash', 'Dash right at them', 'Then wait for the flash.', l.now ? 'now' : '');
     case 'own':
       return say('shout', own ? `Try ${own}!` : 'Try your own move!', 'Your own move, once every battle.', 'now');
   }
