@@ -296,7 +296,7 @@ export function assemble(S, given) {
     off = apart?.top;
   cloth.add(get(bottom.piece), dress(bottom, look.bottom), {
     under: [top.piece],
-    fix: cutFabric(fabric?.skirt, apart?.bottom),
+    fix: cutFabric(fabric?.skirt || fabric?.legsUnder?.(/skirt/.test(bottom.piece)), apart?.bottom),
     drop: apart?.under,
   });
   cloth.add(get(shoes.piece), dress(shoes, look.shoes), {
