@@ -16,6 +16,8 @@ import { lossText } from './health.js';
 const LIFE = 0.6,
   OUT = 0.09,
   LIGHT = 0.12, // these add up
+  WAIT = 12, // so many pictures they wait for the held one at most. It is four long, and counted down where it is drawn: if that is ever
+  // missed, no number would be seen again in the whole battle
   GAP = 4, // pixels between two numbers of the same one
   A = new THREE.Vector3(),
   B = new THREE.Vector3(),
@@ -26,6 +28,7 @@ export class Numbers {
   constructor(fx) {
     this.fx = fx;
     this.battle = null;
+    this.waited = 0; // for how many pictures the held one has been on
     this.count = 0; // how many there have been: the order they came in
     this.all = Array.from({ length: 10 }, () => {
       const root = document.createElement('div');
@@ -34,6 +37,7 @@ export class Numbers {
       fx.letters.host.append(root);
       return { root, on: false, parts: [], w: 0, h: 0, x: 0, y: 0, t: 0, life: LIFE, seat: 0, count: false, dirty: false, seen: false, n: 0 };
     });
+    this.strip = null; // { l, r, b }: what the tutorial says, in pixels (hud.js). Nothing goes up onto it, or it could not be read there
     this.disc = [0, 1].map(() => ({ x: 0, y: 0, r: 0, on: false }));
   }
   take() {
@@ -122,6 +126,8 @@ export class Numbers {
     }
   }
   update(dt) {
+    const held = this.fx.screen.left > 0;
+    this.waited = held ? this.waited + 1 : 0;
     if (!this.all.some(on)) return;
     // Batch all pending layout measurements before writing opacity/transforms to avoid reflow thrashing
     for (const q of this.all) {
@@ -131,7 +137,7 @@ export class Numbers {
       q.dirty = false;
     }
     this.look();
-    const hide = this.fx.screen.left > 0;
+    const hide = held && this.waited <= WAIT;
     // the newest first: it has its place, and the older ones move up from there
     this.all.sort(newest);
     for (const q of this.all) {
@@ -151,6 +157,11 @@ export class Numbers {
     let h = 0;
     for (const o of this.all) if (o.on && o.count && o.seat === q.seat && o.n > q.n) h += o.h * 2 + GAP;
     return h;
+  }
+  /** how far up it may go: to the top of the picture, or to the foot of the strip */
+  roof(q) {
+    const s = this.strip;
+    return s && q.x + q.w > s.l && q.x - q.w < s.r ? s.b : 0;
   }
   put(q, dt) {
     const me = this.disc[q.seat],
@@ -172,7 +183,7 @@ export class Numbers {
       q.y = word.y * innerHeight + side * (word.tall * innerHeight + q.h);
     } else for (let n = 0; n < 4; n++) {
       for (const d of this.disc) if (d.on || d === me) push(q, d);
-      for (const o of this.all) if (o !== q && o.on && o.placed) part(q, o);
+      for (const o of this.all) if (o !== q && o.on && o.placed) part(q, o, this.roof(q));
       if (word?.on && word.t >= 0) {
         BIG.x = word.x * innerWidth;
         BIG.y = word.y * innerHeight;
@@ -182,6 +193,12 @@ export class Numbers {
       }
       q.x = clamp(q.x, q.w + 8, innerWidth - q.w - 8);
       q.y = clamp(q.y, q.h + 8, innerHeight * 0.84 - q.h);
+      // under the strip there is no room above a Lil Ripper at the back of the bowl: beside it then, away from the other one
+      const top = this.roof(q) + q.h + 4;
+      if (q.y < top && top > q.h + 4) {
+        q.y = top;
+        if (me.on && Math.abs(q.y - me.y) < me.r + q.h && Math.abs(q.x - me.x) < me.r + q.w) q.x = me.x + left * (me.r + q.w + 4);
+      }
     }
     const a = q.t / 0.05,
       s = this.fx.calm ? 1 : a < 1 ? 0.4 + a : a < 2.6 ? lerp(1.4, 1, (a - 1) / 1.6) : clamp((q.life - q.t) / OUT);
@@ -203,7 +220,7 @@ function push(q, d) {
   q.y += (dy / l) * (d.r - l);
 }
 /** off another one, up or down or aside, whatever is nearer */
-function part(q, o) {
+function part(q, o, roof = 0) {
   const x = q.w + o.w + 4 - Math.abs(q.x - o.x),
     same = q.count && o.count && q.seat === o.seat,
     y = same ? q.h + o.h + GAP - Math.abs(q.y - o.y) : (q.h + o.h) * 0.9 - Math.abs(q.y - o.y);
@@ -211,7 +228,7 @@ function part(q, o) {
   // two of the same Lil Ripper: the older one makes room, upwards, and at the top of the picture towards its middle
   if (same) {
     if (q.n > o.n) return;
-    if (q.y - q.h > 9) q.y = Math.max(q.h + 8, o.y - q.h - o.h - GAP);
+    if (q.y - q.h > roof + 9) q.y = Math.max(roof + q.h + 8, o.y - q.h - o.h - GAP);
     else q.x = o.x + (o.x < innerWidth / 2 ? 1 : -1) * (q.w + o.w + 4);
     return;
   }

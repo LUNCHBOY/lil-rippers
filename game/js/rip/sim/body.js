@@ -195,7 +195,8 @@ export function stepBody(B, r, k, o, i, f) {
         const m = -Q.apart * (1 - g / Q.air);
         ax += (gx / g) * m;
         az += (gz / g) * m;
-      } else if (o.alive && !o.ghost && !r.thrown && !r.dashT && !r.dashW) {
+      } else if (o.alive && !o.ghost && !r.thrown && !r.dashT && !r.dashW && (!B.resting || r.stickX * r.stickX + r.stickZ * r.stickZ > 0.09)) {
+        // in the tutorial only for who steers: nobody who stands and reads is drawn into the other one
         const near = clamp(1.6 - g) + (since ? max(0, since - Q.calm) * Q.more : 0),
           m = M.meet * near * ctl,
           v = sqrt(r.vx * r.vx + r.vz * r.vz),
