@@ -38,11 +38,11 @@ const FULL = 127,
  * hands, theirs: what the two do. q: { t, r, o, gap, since } t: ticks, r: whoever it is, o: the other one, since: ticks since it was called, or -1
  */
 export const SCENES = {
-  // it comes at you with everything it has, and is where you were
+  // far apart, each on its own side for a moment, so that it can be seen who was where. Then the other way round, and across to it
   swap: {
-    me: [0.1, -0.8, 0, 0], it: [0, 0.75, 0, -1.2], when: 14, secs: 1.9,
-    hands: (q) => (q.since < 0 ? to(q, 0.1, -0.8, 0.5) : at(q, 1, 0.7)),
-    theirs: (q) => (q.since < 0 ? at(q) : NONE),
+    me: [0, -0.8, 0, -0.4], it: [0, 0.8, 0, 0.9], when: 28, secs: 2.2,
+    hands: (q) => (q.since < 0 ? way(0, -1) : q.since < 26 ? way(0, 1) : at(q, 1, 1)),
+    theirs: (q) => way(0, q.since < 0 ? 1 : -1),
   },
   freeze: {
     me: [-0.05, -0.8, 0, 0], it: [-0.55, 0.5, 1.6, 0], when: 16, secs: 2,
