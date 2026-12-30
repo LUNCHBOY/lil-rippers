@@ -26,6 +26,9 @@ export const NAMES = {
   full: { name: 'Full Power', line: 'Your Ripper’s own strength' },
 };
 const btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button', onclick, ...o }, text),
+  isDesktop = () => !!globalThis.window?.desktop?.isDesktop,
+  isSteam = () => !!globalThis.window?.desktop?.isSteam,
+  isSteamId64 = (id) => typeof id === 'string' && /^\d{17,20}$/.test(id.trim()),
   // why a search ended without a battle
   WHY = {
     no: '',
@@ -419,16 +422,23 @@ export default (a) => {
       const n = q.others || 0;
       l.push(
         el('p.rlook', { role: 'status' }, el('i.rspin'), el('b', {}, 'Looking'), el('b.rclock', {}, clockOf(q.since || performance.now()))),
-        el('p.rsay', {}, q.older ? 'Somebody’s looking too, but with another version of the game. Loading the page again might fix that.' : n ? `${n} more looking. Finding somebody about as good as you…` : 'Nobody else is looking right now. Go walk around, we’ll call you when somebody shows up.'), // prettier-ignore
+        el('p.rsay', {}, q.older ? (isDesktop() ? 'Somebody’s looking too, but with another version of the game. Quit to update.' : 'Somebody’s looking too, but with another version of the game. Loading the page again might fix that.') : n ? `${n} more looking. Finding somebody about as good as you…` : 'Nobody else is looking right now. Go walk around, we’ll call you when somebody shows up.'), // prettier-ignore
         btn('.hot', 'Walk around', () => (play('pick'), away(true)), { data: { k: 'walk' } }),
         btn('.txt', 'Stop looking', () => (play('back'), L.stop()), { data: { k: 'stop' } }),
       );
     } else if (q.state === 'play') l.push(el('p.rlook', { role: 'status' }, el('i.rspin'), el('b', {}, 'Checking the result…')));
     else {
       l.push(strength, el('p.rrec', {}, won(y)), btn('.hot.big', 'Find a battle', look, { disabled: old || !asked, data: { k: 'go' } }));
-      const why = old ? 'Ranked is closed right now. It opens again when the server is back on. Your points are safe.' : WHY[q.why];
+      const why = old
+        ? 'Ranked is closed right now. It opens again when the server is back on. Your points are safe.'
+        : q.why === 'version' && isDesktop()
+          ? 'You’ve got different versions of the game. Quit to update.'
+          : WHY[q.why];
       if (why) l.push(el('p.rsay', { role: 'status' }, why));
       else if (asked && data?.leagues[league].seeking) l.push(el('p.rsay.good', {}, 'Somebody’s looking right now!'));
+      if (q.why === 'version' && isDesktop()) {
+        l.push(btn('.hot', 'Quit to update', () => globalThis.window?.desktop?.quit?.(), { data: { k: 'quit' } }));
+      }
     }
     return l;
   }
@@ -442,6 +452,11 @@ export default (a) => {
       now = JSON.stringify([mine?.leagues, mine?.looks, data?.leagues, data?.last?.n, data?.season.n, old, asked, league, tab, week, q.state, q.others, q.older, q.why, q.league, self(a).name, guests.length, g && [g.id, g.no, g.p]]);
     if (now === sig) return;
     sig = now;
+    const guestSteamId = g?.p?.steamId || g?.seat?.steamId || '';
+    const steamProfileBtn =
+      g && isSteam() && isSteamId64(guestSteamId)
+        ? btn('.txt', 'Steam Profile', () => (play('pick'), globalThis.window?.desktop?.openProfile?.(guestSteamId)), { data: { k: 'sprofile' } })
+        : '';
     const seat = g?.seat || me(),
       { k, scroll } = jump || { k: document.activeElement?.dataset?.k, scroll: P.root.querySelector('.rboard')?.scrollTop || 0 },
       wide = !!g || tab === 'prizes' || tab === 'me',
@@ -450,7 +465,7 @@ export default (a) => {
         el('i.nsheet'),
         el('p.nlab.rname', {}, el('b.slab', {}, seat.ripper.name), el('span.slab', {}, seat.name)),
         el('div.rdoor', {},
-          el('div.nhead', {}, el('h2', {}, g ? seat.name : 'Ranked'), el('p.rtime', {}, data && [el('small', {}, old ? 'This is from' : 'New season in'), el('b.rleft')])),
+          el('div.nhead', {}, el('h2', {}, g ? seat.name : 'Ranked'), steamProfileBtn, el('p.rtime', {}, data && [el('small', {}, old ? 'This is from' : 'New season in'), el('b.rleft')])),
           el('div.rleagues', { role: 'tablist', 'aria-label': 'Even or Full Power' }, L.LEAGUES.map(door)),
           g ? '' : tabs(),
           el('div.rmain' + (wide ? '.wide' : ''), {}, el('div.rstand', {}, g ? profile() : table()), wide ? '' : el('div.rside', {}, side(q)))),

@@ -13,6 +13,8 @@ import * as room from '../net/screen.js';
 import { invite } from '../net/invite.js';
 import { scan } from './scan.js';
 const PLACE = (id) => (id === 'home' ? 'the house' : id === 'alley' ? 'the alley' : placeName(id));
+const isSteam = () => !!globalThis.window?.desktop?.isSteam;
+const isSteamId64 = (id) => typeof id === 'string' && /^\d{17,20}$/.test(id.trim());
 /** what somebody does, in one line */
 export function doing({ doing: d, place, with: other, away }) {
   const at = PLACE(place);
@@ -65,9 +67,14 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
       see = btn(
         'Watch',
         go(() => net.watch?.(f.id)),
+      ),
+      prof = btn(
+        'Profile',
+        go(() => globalThis.window?.desktop?.openProfile?.(f.steamId)),
       );
-    const li = el('li', {}, face, el('span.who2', {}, name, what), top, el('span.do', {}, to, see, ask)),
-      r = { li, face, top, name, what, to, ask, see, person: '', ripper: '' };
+    prof.hidden = !(isSteam() && isSteamId64(f.steamId));
+    const li = el('li', {}, face, el('span.who2', {}, name, what), top, el('span.do', {}, to, see, prof, ask)),
+      r = { li, face, top, name, what, to, ask, see, prof, person: '', ripper: '' };
     rows.set(f.id, r);
     return r;
   }
@@ -103,6 +110,7 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
       r.ask.classList.toggle('hot', !asked);
       r.see.hidden = !f.watch;
       r.to.hidden = !!f.watch || !!f.here;
+      r.prof.hidden = !(isSteam() && isSteamId64(f.steamId));
       r.li.classList.toggle('gone', !!f.away);
       r.to.disabled = !!f.away || f.locked;
       r.to.textContent = f.locked ? 'City locked' : 'Go to them';
@@ -118,7 +126,14 @@ export function openFriends(app, { onClose, P: under, net = room } = {}) {
   const online = btn(code ? `Room ${code}` : 'Play online', go(() => app.go('online')), code ? '' : '.hot'); // prettier-ignore
   // everybody who opens the game meets on the server, so its address is the invitation. A room shows its own code and picture on its page
   const more = net.current?.()?.shared && btn('Invite friends', () => (play('pick'), P.open(scan(invite('')))));
-  foot.append(online, more || '');
+  const steamBtns = isSteam()
+    ? [
+        btn('Invite Steam Friends', () => (play('pick'), globalThis.window?.desktop?.inviteFriends?.())),
+        btn('Steam Friends', () => (play('pick'), globalThis.window?.desktop?.openOverlay?.('friends'))),
+        btn('Recent Players', () => (play('pick'), globalThis.window?.desktop?.openOverlay?.('players'))),
+      ]
+    : [];
+  foot.append(online, more || '', ...steamBtns);
   draw();
   const off = net.onFriends?.(draw);
   if (off) stops.push(off);

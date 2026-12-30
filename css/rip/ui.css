@@ -222,6 +222,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 /* something is wrong with the save: one quiet line, never in the way */
 .trouble{position:absolute;z-index:3;left:50%;top:.7rem;transform:translateX(-50%);max-width:92vw;margin:0;padding:.4rem 1rem .5rem;background:var(--ink);color:var(--cream);font-weight:700;font-size:var(--t0);clip-path:polygon(.4% 6%,100% 0,99.5% 94%,0 100%);pointer-events:none}
 .sets .trouble{position:static;transform:none;width:max-content;max-width:100%;margin:.8rem 0}
+input+.trouble{position:static;transform:none;width:max-content;max-width:100%;margin:.6rem 0}
 .sheet.ask{--pw:min(38rem,96vw);--paper:var(--paper-butter);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.4rem}.sheet.ask p{margin:0;font-size:1.35rem;max-width:26rem}.sheet.ask .go{display:flex;gap:3.4rem}
 /* a QR code to scan (scan.js): the code itself stays plain, dark on white */
 :is(.pg,.sheet) .qr{display:block;width:100%;height:100%}

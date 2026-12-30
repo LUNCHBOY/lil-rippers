@@ -19,8 +19,8 @@
 import { FINISHES, IDS, PATTERNS, RARITY, STATS, STICKERS, TOPPERS, TRAILS, blank, bondLevel } from '../words.js';
 import { CAST, SIGS, personOf } from '../../cast/index.js';
 import { entryOf } from '../../cast/made.js';
-import { NAME_MAX, cleanName } from '../../cast/names.js';
-export { NAME_MAX, cleanName };
+import { NAME_MAX, cleanName, isOffensiveName } from '../../cast/names.js';
+export { NAME_MAX, cleanName, isOffensiveName };
 import { KIND } from '../sim/rules.js';
 import { coreTier, deed, found, met, say, st } from './kinds.js';
 import { FAIR, TABLE, origin, TIERS, tierAt, reckon } from './strength.js';

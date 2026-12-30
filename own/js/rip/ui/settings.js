@@ -103,6 +103,13 @@ export function openSettings(P, { you = true } = {}) {
     done = () => (save().touch?.(), dress(), play('tick'));
   const mine = you && save().data.rippers.length > 0;
   const desktop = !!window.desktop?.isDesktop;
+  const isSteam = !!window.desktop?.isSteam;
+  const verText = (() => {
+    const v = String(window.desktop?.version || '').trim();
+    const h = String(window.desktop?.rulesHash || '').trim().slice(0, 8);
+    if (v && h) return `${v} (${h})`;
+    return v || h || '—';
+  })();
   const padCells = [];
   const cell = (k, dev) => {
     const td = el('td', { html: draw(`<kbd>${k}</kbd>`, dev) });
@@ -159,6 +166,9 @@ export function openSettings(P, { you = true } = {}) {
           if (T.look) T.look.invert = !!v;
         }),
         flip('Controls in battle', 'controls', true),
+        desktop && isSteam ? row('Steam Achievements', btn('Open', () => (play('pick'), window.desktop?.openOverlay?.('achievements')), '', { 'aria-label': 'Open Steam Achievements overlay' })) : '',
+        desktop ? row('Diagnostics', btn('Open logs', () => (play('pick'), window.desktop?.openLogs?.()), '', { 'aria-label': 'Open logs folder' })) : '',
+        desktop ? row('Version', el('span.ver', {}, verText)) : '',
         trouble(save()) ? el('p.trouble', {}, trouble(save())) : '',
       ),
       you ? el(

@@ -105,6 +105,7 @@ button.npress:is(:hover,:focus-visible) .nn,:is(.pad,.keys) button.npress:focus 
 .nhead .txt::before,.nhead .txt::after{right:-.6em}
 .nroom .nname{left:.9em;bottom:3.9em;display:flex;align-items:center;gap:.75em;padding:.55em .9em;background:var(--ink);color:var(--cream);font:700 1.5em/1.15 var(--text);transform:rotate(-1deg)}
 .nname input[data-k=name]{width:10.8em;min-height:0;padding:.48em .6em;font-size:1.12em}
+.nroom .nname+.trouble{left:1.4em;top:auto;bottom:14.6em;transform:rotate(-1deg)}
 .ndoor .nhead h2{font-size:3.5em;white-space:nowrap}
 .nchoices{display:grid;gap:.95em}
 .nchoices .nchoice{min-height:5.6em;display:grid;grid-template-columns:6.4em 1fr 3em;align-items:center;gap:.6em;padding:.3em .6em .4em;font-size:1em;isolation:isolate}

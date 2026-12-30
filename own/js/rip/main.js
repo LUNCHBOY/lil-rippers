@@ -278,6 +278,17 @@ if (R)
     import('./progress/steam.js')
       .then((m) => ((steam = m), m.initSteam?.(app)))
       .catch(() => {});
+    if (window.desktop?.isSteam) {
+      app.steamId = window.desktop.steamId || '';
+      app.steamName = window.desktop.steamName || '';
+      window.desktop.onSteamPersona?.((info) => {
+        if (info?.steamId) app.steamId = info.steamId;
+        if (info?.steamName) app.steamName = info.steamName;
+      });
+      import('./net/ladder.js')
+        .then((m) => m.syncAccount?.(app.save))
+        .catch(() => {});
+    }
     load(0.3, 'Room');
     app.bowl = new THREE.Group();
     R.scene.add(app.bowl);
@@ -300,7 +311,19 @@ if (R)
     R.r.setRenderTarget(null);
     await Promise.all([Promise.race([paints, new Promise((r) => setTimeout(r, 8000))]), ahead]);
     app.ready = true;
-    window.desktop?.onJoinRoom?.((roomCode) => app.go('online', { code: roomCode }));
+    const joinFromSteam = (roomCode) => {
+      const clean = String(roomCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      if (!/^[A-Z0-9]{4,5}$/.test(clean)) return;
+      import('./net/screen.js')
+        .then((m) => {
+          const cur = m.current?.();
+          if (cur?.code === clean && app.name === 'online') return;
+          if (cur && cur.code !== clean) cur.leave?.();
+          app.go('online', { code: clean });
+        })
+        .catch(() => app.go('online', { code: clean }));
+    };
+    window.desktop?.onJoinRoom?.(joinFromSteam);
     requestAnimationFrame(frame);
     load(1);
     // has a ranked season ended while we were away? Only asked by whoever has been to Ranked in this browser: that has left a key there

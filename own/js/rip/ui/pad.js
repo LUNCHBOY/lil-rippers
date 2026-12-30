@@ -10,11 +10,20 @@ let activeIndex = null;
 let kind = 'xbox';
 let rumbleEnabled = true;
 const listeners = new Set();
+const activityListeners = new Set();
 
 function notify(next) {
   if (next === kind) return;
   kind = next;
   for (const fn of listeners) fn(kind);
+}
+
+function notifyActivity(pad) {
+  for (const fn of [...activityListeners]) {
+    try {
+      fn(pad);
+    } catch {}
+  }
 }
 
 /** Reject disconnected devices, tiny button/axis counts, and non-standard HID keyboard/mouse impostors. */
@@ -44,8 +53,12 @@ export function padKind(id) {
   return 'xbox';
 }
 
+function hasButtonInput(g) {
+  return g.buttons.some((_, i) => padPressed(g, i));
+}
+
 function hasLiveInput(g) {
-  if (g.buttons.some((_, i) => padPressed(g, i))) return true;
+  if (hasButtonInput(g)) return true;
   if (Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > 0.3) return true;
   if (Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.3) return true;
   return false;
@@ -62,6 +75,7 @@ export function activePads(raw) {
   if (live) {
     activeIndex = live.index;
     notify(padKind(live.id));
+    if (hasButtonInput(live)) notifyActivity(live);
   }
 
   valid.sort((a, b) => {
@@ -80,6 +94,7 @@ export function activePads(raw) {
 
 export const currentPadKind = () => kind;
 export const onPadKind = (fn) => (listeners.add(fn), () => listeners.delete(fn));
+export const onPadActivity = (fn) => (activityListeners.add(fn), () => activityListeners.delete(fn));
 export const setPadKindForTest = (k) => notify(k);
 export function resetPadsForTest() {
   activeIndex = null;

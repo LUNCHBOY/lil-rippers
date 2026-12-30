@@ -56,6 +56,7 @@ export class Hands {
     this.ripped = false;
     this.t = 0;
     this.esc = false;
+    this.used = false;
     this.lock = false; // the main button must be let go once before it means something new
     this.phase = -1;
     this.extra = { b: 0, x: 0, y: 0 };
@@ -66,7 +67,7 @@ export class Hands {
       el.addEventListener(t, f, o), this.off.push(() => el.removeEventListener(t, f, o))
     );
     on('keydown', (e) => {
-      if (!e.repeat) this.hot = true;
+      if (!e.repeat) this.hot = this.used = true;
       if (e.code === 'Escape' && !e.repeat) this.esc = true;
       const k = KEYS[e.code];
       if (k || /^Arrow|^Key[WASD]$/.test(e.code)) {
@@ -97,7 +98,7 @@ export class Hands {
       Object.assign(this.mouse, { x: e.clientX, y: e.clientY, at: this.t });
     });
     on('pointerdown', (e) => {
-      this.hot = true;
+      this.hot = this.used = true;
       if (this.live && e.pointerType !== 'mouse' && !e.target.closest?.('button')) return this.finger(e);
       const k = MOUSE[e.button];
       if (!this.live || e.pointerType !== 'mouse' || !k || e.target.closest?.('button')) return;
@@ -115,8 +116,19 @@ export class Hands {
     });
     on('contextmenu', (e) => this.live && e.preventDefault());
     const none = () => (this.mouse.down.clear(), this.fingers.clear());
-    on('blur', none);
-    on('visibilitychange', none, document);
+    on('blur', () => {
+      none();
+      if (this.live && !this.app.hold && (this.used || this.device === 'pad')) this.esc = true;
+    });
+    on('visibilitychange', () => {
+      none();
+      if (this.live && document.hidden && !this.app.hold) this.esc = true;
+    }, document);
+    const offOverlay = globalThis.window?.desktop?.onOverlayPause?.(() => {
+      none();
+      if (this.live) this.esc = true;
+    });
+    if (offOverlay) this.off.push(offOverlay);
     // nothing of what fingers do here is for the page: no scrolling, zooming, selecting, no menu, no swipe back from the edge
     const ours = (e) => this.live && !e.target.closest?.('button') && e.cancelable && e.preventDefault(),
       hard = { passive: false };
@@ -224,6 +236,7 @@ export class Hands {
         this.pads.add(i);
         this.tap.add(PAD[i]);
         this.device = 'pad';
+        this.used = true;
       } else if (!down) this.pads.delete(i);
     }
     return g;

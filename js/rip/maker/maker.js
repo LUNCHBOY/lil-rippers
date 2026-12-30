@@ -17,7 +17,7 @@ import { Figure, piece } from '../../ui/figure.js';
 import { bodyReady } from '../../body/body.js';
 import { SKINS, HAIR_COLS, CLOTH, own, second } from '../../cast/mine.js';
 import { BARE, COATS, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, TINTED, WOVEN, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
-import { NAME_MAX, cleanName } from '../../cast/names.js';
+import { NAME_MAX, cleanName, isOffensiveName } from '../../cast/names.js';
 import { friendly } from '../stage/faces.js';
 import { copy } from '../ui/people.js';
 import { capsule } from '../../ui/shapes.js';
@@ -269,11 +269,19 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
   function name() {
     view('head');
     const box = el('input', { type: 'text', maxLength: NAME_MAX, value: me.name, placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }),
+      warn = el('p.trouble', { role: 'alert', hidden: true }, 'Pick another name.'),
       ok = btn('Done', () => keep(), '.hot.big'),
       chips = el('div.chips', { role: 'group', 'aria-label': 'Suggested names' });
     let offset = Math.floor(Math.random() * PRESET_NAMES.length);
     const applyName = (val, focusDone = false) => {
+      if (isOffensiveName(val)) {
+        warn.hidden = false;
+        ok.disabled = true;
+        play('deny');
+        return;
+      }
       const cleaned = cleanName(val);
+      warn.hidden = true;
       box.value = cleaned;
       me = clean({ ...me, name: cleaned });
       ok.disabled = !me.name;
@@ -294,11 +302,17 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     };
     fillChips();
     box.oninput = () => {
-      me = clean({ ...me, name: box.value });
-      ok.disabled = !me.name;
+      const bad = isOffensiveName(box.value);
+      warn.hidden = !bad;
+      me = clean({ ...me, name: bad ? '' : box.value });
+      ok.disabled = bad || !me.name;
     };
     box.onkeydown = (e) => {
-      if (e.key === 'Enter' && me.name) e.preventDefault(), keep();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (isOffensiveName(box.value)) return (warn.hidden = false), (ok.disabled = true), play('deny');
+        if (me.name) keep();
+      }
     };
     if (window.desktop?.showGamepadTextInput && window.desktop?.isSteamDeck) {
       box.addEventListener('click', async () => {
@@ -308,10 +322,13 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
         } catch {}
       });
     }
-    ok.disabled = !me.name;
-    show('make maker name', el('div.fill', {}, glass(), el('div.panel', {}, el('h2', {}, 'Name'), box, chips, el('div.go', {}, ok))), box, special); // prettier-ignore
+    const initBad = isOffensiveName(box.value);
+    warn.hidden = !initBad;
+    ok.disabled = initBad || !me.name;
+    show('make maker name', el('div.fill', {}, glass(), el('div.panel', {}, el('h2', {}, 'Name'), box, warn, chips, el('div.go', {}, ok))), box, special); // prettier-ignore
   }
   function keep() {
+    if (!me.name || isOffensiveName(me.name)) return play('deny');
     const id = save().keepMade(idOf(me), from);
     if (!id) return play('deny'); // filled up in another tab meanwhile
     play('name');

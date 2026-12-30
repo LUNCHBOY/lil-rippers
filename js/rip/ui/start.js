@@ -18,6 +18,7 @@ import { fetchFilm } from '../intro/film.js';
 import { maker } from '../maker/maker.js';
 import { MADE } from '../progress/save.js';
 import { isMade } from '../../cast/made.js';
+import { isOffensiveName } from '../../cast/names.js';
 import { CAST } from '../edition.js';
 
 const CORES = ['schnauzer', 'crab', 'gull'],
@@ -427,7 +428,16 @@ export default (app) => {
     bench();
     view('make');
     const box = el('input', { type: 'text', maxLength: 16, value: me.named ? me.ripper.name : '', placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }), // prettier-ignore
-      ok = btn('Done', () => done(), '.hot.big'),
+      warn = el('p.trouble', { role: 'alert', hidden: true }, 'Pick another name.'),
+      submit = () => {
+        if (isOffensiveName(box.value)) {
+          warn.hidden = false;
+          ok.disabled = true;
+          return play('deny');
+        }
+        if (me.named) done();
+      },
+      ok = btn('Done', submit, '.hot.big'),
       all = part('core', me.core).names || ['Pickle', 'Biscuit', 'Contessa', 'Socks'],
       put = (n) => {
         box.value = n;
@@ -435,21 +445,28 @@ export default (app) => {
         play('tick');
       };
     box.oninput = () => {
-      me.named = !!box.value.trim();
-      ok.disabled = !me.named;
+      const bad = isOffensiveName(box.value);
+      warn.hidden = !bad;
+      me.named = !bad && !!box.value.trim();
+      ok.disabled = bad || !me.named;
       if (me.named) me.ripper.name = box.value.trim();
     };
     box.onkeydown = (e) => {
-      if (e.key === 'Enter' && me.named) e.preventDefault(), done(); // in braces: a handler that returns false swallows the letter
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submit();
+      }
     };
-    ok.disabled = !me.named;
+    const initBad = isOffensiveName(box.value);
+    warn.hidden = !initBad;
+    ok.disabled = initBad || !me.named;
     show(
       'make name',
       el(
         'div.fill',
         {},
         glass(),
-        el('div.panel', {}, el('h2', {}, 'Name'), box, el('div.chips', {}, all.slice(0, 6).map((n) => btn(n, () => put(n)))), el('div.go', {}, ok)), // prettier-ignore
+        el('div.panel', {}, el('h2', {}, 'Name'), box, warn, el('div.chips', {}, all.slice(0, 6).map((n) => btn(n, () => put(n)))), el('div.go', {}, ok)), // prettier-ignore
       ),
       box,
       paint,
