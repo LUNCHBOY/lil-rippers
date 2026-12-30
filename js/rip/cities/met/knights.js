@@ -240,10 +240,12 @@ export function cryptThings(out) {
       for (const z of [-28.4, -31, -33.6]) {
         flat(q, lancet(X(z), 0.75, 1.5, 3.0), 0.012, '#c98a6a', WL), flat(q, lancet(X(z), 0.86, 1.26, 2.78), 0.018, D, WL), flat(q, lancet(X(z), 0.9, 1.18, 2.68), 0.024, '#ffe9b8', { m: 'glow' }), flat(q, lancet(X(z), 0.9, 1.18, 2.68).map(([u, v]) => [u, min(v, 1.7)]), 0.028, '#ffd890', { m: 'glow' }); // prettier-ignore
         flat(q, rect(X(z) - 0.02, 0.9, X(z) + 0.02, 3.5), 0.034, D), [1.5, 2.2, 2.9].forEach((v) => flat(q, rect(X(z) - 0.58, v - 0.017, X(z) + 0.58, v + 0.017), 0.034, D)); // prettier-ignore
-        const k = s === 'w' ? 1 : -1, x = k * r.x0; // prettier-ignore
-        (out.pools ||= []).push({ P: [[x + k * 0.5, z - 0.6], [x + k * 0.5, z + 0.6], [x + k * 3.6, z + 1.3], [x + k * 3.6, z + 0.1]].map(([u, v]) => out.P(u, 0.022, v)), c: '#ffe0a0', a: 0.62 }); // prettier-ignore
       }
     });
+  for (const k of [-1, 1]) for (const z of [-28.4, -31, -33.6]) { // the panes themselves lie on the floor, warm, one by one
+    const P = (u, v) => [k * (r.x1 - 0.7 - u), z + v + u * 0.24]; // prettier-ignore
+    for (const [a, b] of [[0, 0.85], [1.0, 1.85], [2.0, 2.85]]) for (const v of [-0.56, 0.04]) (out.pools ||= []).push({ P: [P(a, v), P(a, v + 0.52), P(b, v + 0.52), P(b, v)].map(([m, n]) => out.P(m, 0.022, n)), c: '#ffb870', a: 0.62 }); // prettier-ignore
+  }
   // and light that comes in at the doors: warm from the stairs, coloured from the knights
   for (const s of [-1, 1]) (out.pools ||= []).push({ P: [[s * 5.5 - 1.2, r.z1], [s * 5.5 + 1.2, r.z1], [s * 5.5 + 0.7, r.z1 - 3.2], [s * 5.5 - 1.7, r.z1 - 3.2]].map(([u, v]) => out.P(u, 0.022, v)), c: '#ffe6b8', a: 0.6 }); // prettier-ignore
   [['#e85a9a', -1.3], ['#ffb83a', 0], ['#4f9fe8', 1.3]].forEach(([c, x]) => (out.pools ||= []).push({ P: [[x - 0.6, r.z0], [x + 0.6, r.z0], [x + 0.75, r.z0 + 2.6], [x - 0.45, r.z0 + 2.6]].map(([u, v]) => out.P(u, 0.022, v)), c, a: 0.5 })); // prettier-ignore
@@ -253,7 +255,6 @@ export function cryptThings(out) {
     floorOn(out, disc(x, z, 1.35, 24), '#7a3a4c', 0.0095), pool(out, x, 0.02, z, 1.6, 1.6, { c: '#ffb85e', a: 0.55 });
     void k;
   });
-  for (const s of [-1, 1]) for (const z of [-28.9, -33.1]) pool(out, s * 10.9, 0.021, z, 1.1, 0.9, { c: '#ffb45e', a: 0.25 });
   bench(out, -1.8, -31.2, PI / 2, 1.9, GOLD);
 }
 /** a crown for a giant, a tower as a box, a cup with a horse on its lid */

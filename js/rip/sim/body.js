@@ -183,6 +183,7 @@ export function stepBody(B, r, k, o, i, f) {
       ax += lx * a;
       az += lz * a;
     }
+    // the two draw each other a little, the nearer the more, but nobody who dashes or flies: a dash goes where it was aimed.
     // in sudden death there is air between them at first, so that a dash has a run-up
     const gx = f.tx - r.x,
       gz = f.tz - r.z,
@@ -192,6 +193,10 @@ export function stepBody(B, r, k, o, i, f) {
         since = B.bag.sudden ? (B.bag.sudden - Q.breath) / 60 : 0;
       if (since && since < Q.calm && g < Q.air && !r.dashT && !r.dashW && !o.dashT && !o.dashW) {
         const m = -Q.apart * (1 - g / Q.air);
+        ax += (gx / g) * m;
+        az += (gz / g) * m;
+      } else if (o.alive && !o.ghost && !r.thrown && !r.dashT && !r.dashW) {
+        const m = M.magnet * clamp(1.6 - g) * ctl;
         ax += (gx / g) * m;
         az += (gz / g) * m;
       }
