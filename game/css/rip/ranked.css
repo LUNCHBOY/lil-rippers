@@ -101,3 +101,9 @@ button.rsign::before,button.rsign::after{display:none}button.rsign:is(:hover,:fo
 .rsign kbd{--kb:var(--ink);--kf:var(--cream)}.rsign .legend{display:flex;flex-wrap:nowrap;gap:.3rem 1rem;margin:0;font-weight:700;font-size:var(--t0)}:is(.mouse,.touch) .rsign .legend{display:none}
 /* the switch between two seasons is no tab: only a line under it */
 .nroom .rweeks .nchip[aria-pressed=true]{--s:none;text-decoration:underline .16em var(--hot);text-underline-offset:.25em}
+/* whoever stands in a list can be opened: the button lies over the whole row */
+.rboard li{position:relative}
+.nroom button.ropen{position:absolute;inset:0;min-height:0;padding:0;transform:none;touch-action:pan-y}.ropen::before,.ropen::after{display:none}
+.nroom .ropen:is(:hover,:focus-visible),:is(.keys,.pad) .pg .ropen:focus{transform:none;box-shadow:inset 0 0 0 .22em var(--hot);background:#f0532d1c}
+.at-guest .nhead h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-guest .rstand{padding-top:.5em}

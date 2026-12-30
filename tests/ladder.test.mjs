@@ -213,6 +213,12 @@ try {
   ok(mine.leagues.even.battles.length === mine.leagues.even.w + mine.leagues.even.l + mine.leagues.even.battles.filter((q) => q.how === 'none').length, 'every battle is in the profile, also those that do not count');
   ok(mine.leagues.even.battles[0].foe.name === 'Player 3' && checkSeat(mine.leagues.even.battles[0].foe) && mine.leagues.even.battles[0].win && mine.leagues.even.battles[0].now === r.leagues.even.you.r, 'the last one first, with who it was');
   ok(mine.leagues.full.battles.length === 1, 'each league by itself');
+  // ---------- somebody else's
+  const theirs = L.does.profile({ id: mine.id }),
+    cut = (l) => l.battles.map((q) => [q.at, q.win, q.was, q.now, q.foe.id].join());
+  ok(LEAGUES.every((l) => cut(theirs.leagues[l]).join() === cut(mine.leagues[l]).join() && theirs.leagues[l].now?.place === mine.leagues[l].now?.place), 'everybody can see what somebody has done, by the id in the standings');
+  ok(!JSON.stringify(theirs).includes(A.key) && !theirs.looks && LEAGUES.every((l) => theirs.leagues[l].battles.every((q) => q.how !== 'lied' && !('why' in q))), 'without their key, and without who cheated');
+  for (const id of ['', 'nobody000000', '__proto__', 7, null, A.key]) assert.throws(() => L.does.profile({ key: C.key, id }), /Nobody/), ok(true, 'nobody is called ' + id);
   ok(r.season.n === 1 && r.season.days === 7 && new Date(r.season.end).getDay() === 1 && new Date(r.season.end).getHours() === 0, 'a season ends on Monday at midnight');
   const last = r.leagues.even.rows.map((q) => [q.id, q.r]);
   T = r.season.end - 1000;
