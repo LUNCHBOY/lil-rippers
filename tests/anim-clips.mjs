@@ -139,12 +139,12 @@ const BODIES = ['p15', 'p07', 'p09', 'p14'], // tall, small, wide, the baby
   FEEL = Object.keys(EMOTES).filter((n) => !n.startsWith('rip')); // (whoever stands at the bowl brings one of their own)
 for (const n of FEEL)
   for (const id of BODIES)
-    clip(`emote ${n} ${id}`, 'anim/poses.js', n === 'pump' || n === 'big' || n === 'bail' ? 3.2 : 2.4, () => walker(id), (p, t) => {
-      if (t > 0.3 && !p.did) p.actor.an.emote(n, EMOTES[n].clip.end), (p.did = 1);
+    clip(`feel ${n} ${id}`, 'anim/poses.js', n === 'pump' || n === 'big' || n === 'bail' ? 3.2 : 2.4, () => walker(id), (p, t) => {
+      if (t > 0.3 && !p.did) p.actor.an.emote(n, EMOTES[n].clip.loop ? 1.7 : EMOTES[n].clip.end), (p.did = 1);
     }); // prettier-ignore
 for (const [act, secs] of [['wave', 12], ['joy', 3], ['cheer', 12], ['watch', 12], ['stretch', 9], ['groove', 2.5], ['practise', 5.2], ['trick', 5], ['coach', 6], ['bravo', 3.5], ['chat', 14], ['idle', 16], ['keep', 14], ['peer', 12], ['hide', 6.5]]) // prettier-ignore
   for (const id of BODIES) {
-    if (id === 'p14' && !['wave', 'joy', 'cheer', 'watch', 'groove', 'idle'].includes(act)) continue;
+    if (id === 'p14' && !['wave', 'joy', 'groove'].includes(act)) continue;
     clip(`act ${act} ${id}`, FOLK, secs, () => {
       const p = person(id);
       p.act(act, { t: 0, seat: 0, left: 99, first: true });

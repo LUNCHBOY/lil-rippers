@@ -165,11 +165,55 @@ const a = v3(),
   q3 = q4(),
   q4_ = q4(),
   hd = v3();
+/** x, but the closer it comes to most the harder it gets, from `from` on */
+const gives = (x, from, most) => (x <= from ? x : from + (most - from) * Math.tanh((x - from) / (most - from)));
+const between = (a, b, t) => a + (b - a) * clamp(t),
+  sr = v3(),
+  sc = v3(),
+  sd = v3(),
+  sh_ = v3(),
+  sq = q4();
+/**
+ * What a shoulder does, whatever the pose says. d: where the upper arm points, h: the hinge of the elbow, both seen from the chest. Gives back
+ * how far the arm has to be turned about itself (about d, radians) to be somewhere a shoulder can have it.
+ *
+ * Counted from the way a hanging arm would be if it only swung there. Hanging and level there are about 90 degrees either way. From there on up
+ * the arm has to turn outwards as it rises: straight up the inside of the elbow looks at the head or behind it, never ahead, so a raised
+ * elbow always points forward or out. The last bit gives way softly
+ */
+function ease_(d, h, s) {
+  const x = d[0] * s,
+    y = d[1],
+    z = d[2],
+    flat = Math.sqrt(x * x + z * z),
+    up = Math.acos(clamp(-y, -1, 1)) / RAD,
+    t = flat < 1e-6 ? 0 : Math.atan2(x, z) / RAD, // 0 ahead, 90 to the side
+    // behind the back the numbers of both sides meet
+    way = lerp(45, t > 100 ? between(100, 45, (t - 100) / 80) : t < -45 ? between(-45, 45, (-45 - t) / 135) : t, clamp(flat / 0.15)),
+    lo = up < 90 ? between(-90, -60 - 0.39 * way, up / 90) : between(-60 - 0.39 * way, -30 - 2 * way, up / 90 - 1),
+    hi = up < 90 ? between(80, 90 - 0.22 * way, up / 90) : between(90 - 0.22 * way, 110 - 2 * way, up / 90 - 1);
+  // where a hanging elbow bends to, ahead, swung along with the arm
+  const w = 1 - y;
+  if (w > 0.02) {
+    const k = 1 / Math.sqrt(z * z + d[0] * d[0] + w * w);
+    set(sq, -z * k, 0, d[0] * k)[3] = w * k;
+    qrot(sr, sq, Z);
+  } else set(sr, 0, 0, -1);
+  cross(sc, h, d);
+  let by = Math.atan2(d[0] * (sr[1] * sc[2] - sr[2] * sc[1]) + d[1] * (sr[2] * sc[0] - sr[0] * sc[2]) + d[2] * (sr[0] * sc[1] - sr[1] * sc[0]), dot(sr, sc)) / RAD; // prettier-ignore
+  by *= s; // inwards is more
+  const mid = (lo + hi) / 2,
+    half = (hi - lo) / 2,
+    off = ((((by - mid) % 360) + 540) % 360) - 180,
+    is = Math.sign(off) * gives(Math.abs(off), half * 0.72, half);
+  return (is - off) * s * RAD;
+}
 const TRUNK = [I.hips, I.spine, I.chest, I.neck, I.head];
 export class Rig {
   /** body: what measure() says about them */
   constructor(body = BODY) {
     this.body = body;
+    this.baby = false; // round and soft: its shoulders have no ends of their own
     this.nod = 9; // how far the head may nod and tip against the chest, radians
     const { rest, off } = body;
     this.wq = BONES.map(() => q4()); // turns and places in body space
@@ -342,20 +386,26 @@ export class Rig {
   armPose(g, p) {
     const P = g.P,
       s = g.s,
-      raise = clamp((Math.max(Math.abs(p[P.fwd]) * 0.8, p[P.out]) - 45) / 110);
-    const sh = p[P.shrug] * RAD + raise * 0.42,
+      Q = this.wq[I.chest];
+    // direction and hinge of the upper arm, in the chest's space
+    qaxis(q1, 1, 0, 0, -p[P.fwd] * RAD);
+    qmul(q1, q1, qaxis(q2, 0, 0, 1, s * p[P.out] * RAD));
+    qmul(q1, q1, qaxis(q2, 0, 1, 0, -s * p[P.twist] * RAD));
+    qrot(d, q1, DOWN);
+    qrot(h, q1, set(a, -1, 0, 0));
+    if (!this.baby) qrot(h, qaxis(q2, d[0], d[1], d[2], ease_(d, h, s)), h);
+    // an arm that goes up begins in the shoulder blade: the collar bone rises with it, a third of the way, and the higher it is the less is left to shrug
+    const up = Math.acos(clamp(-d[1], -1, 1)) / RAD,
+      raise = this.baby ? clamp((Math.max(Math.abs(p[P.fwd]) * 0.8, p[P.out]) - 45) / 110) : clamp((up - 60) / 110),
+      sh = this.baby
+        ? p[P.shrug] * RAD + raise * 0.42
+        : p[P.shrug] * RAD * (1 - 0.6 * raise) + raise * raise * (3 - 2 * raise) * 0.5,
       pu = p[P.push] * RAD + clamp(p[P.fwd] / 90, -0.6, 1) * 0.16 * (1 - raise * 0.5);
     qaxis(q1, 0, 0, 1, s * sh);
     qmul(this.lq[g.clav], q1, qaxis(q2, 0, 1, 0, -s * pu));
     this.place(g.clav);
-    // direction and hinge of the upper arm, in the chest's space
-    const Q = this.wq[I.chest];
-    qaxis(q1, 1, 0, 0, -p[P.fwd] * RAD);
-    qmul(q1, q1, qaxis(q2, 0, 0, 1, s * p[P.out] * RAD));
-    qmul(q1, q1, qaxis(q2, 0, 1, 0, -s * p[P.twist] * RAD));
-    qmul(q1, Q, q1);
-    qrot(d, q1, DOWN);
-    qrot(h, q1, set(a, -1, 0, 0));
+    qrot(d, Q, d);
+    qrot(h, Q, h);
     cpy(g.d, d);
     cpy(g.h, h);
     qframe(q1, d, h);
@@ -431,7 +481,30 @@ export class Rig {
       qrot(hd, q2, g.h0);
     } else cpy(hd, g.h0);
     if (g.calm > 0 && g.h1) this.steady(g);
-    this.fore(g, this.reach(g, to, hd, 0.997, least), p);
+    let q = this.reach(g, to, hd, 0.997, least);
+    if (!this.baby) {
+      // the elbow may have come to point where no shoulder lets it: then the arm swings round the line to the hand until it does not
+      const by = this.wrung(g);
+      if (Math.abs(by) > 0.02) {
+        // a small swing first: how much does it help? With the hand close to the shoulder it may do nothing, or the opposite
+        const swing = (much) => {
+          sub(b, to, this.wp[g.a]);
+          norm(b);
+          qrot(hd, qaxis(q2, b[0], b[1], b[2], much), hd);
+          q = this.reach(g, to, hd, 0.997, least);
+        };
+        const try_ = clamp(by, -0.3, 0.3);
+        swing(try_);
+        const helps = (by - this.wrung(g)) / try_;
+        swing(clamp(by / Math.max(helps, 0.4), -1, 1) * clamp(helps / 0.4) - try_);
+      }
+    }
+    this.fore(g, q, p);
+  }
+  /** how far this upper arm is turned about itself beyond what a shoulder does, radians to put it right */
+  wrung(g) {
+    qinv(q2, this.wq[I.chest]);
+    return ease_(qrot(sd, q2, g.d), qrot(sh_, q2, g.h), g.s);
   }
   /**
    * Where the pose has the arm one way and the hand has to be the other way, the least turn between the two is a different one every

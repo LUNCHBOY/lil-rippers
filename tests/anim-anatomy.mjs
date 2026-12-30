@@ -41,8 +41,9 @@ const LIMIT = {
 };
 /** square corners that are meant: [clip, what about it] */
 const MEANT = [
-  [/^joy p04|^joy p18|flex/, 'shows the muscles of an arm: a flexed arm is square, that is what it is about'],
+  [/^joy (p04|p18|n1)$/, 'shows the muscles of an arm: a flexed arm is square, that is what it is about'],
   [/^joy p03/, 'the robot'],
+  [/^feel waveL? p14|^joy p14/, 'a baby waves beside its cheek: its arm goes no higher than that'],
 ];
 const a = v3(),
   b = v3(),
@@ -61,7 +62,8 @@ const a = v3(),
 export function range(x, y, z) {
   const up = acos(max(-1, min(1, -y))) * DEG,
     flat = hypot(x, z),
-    way = flat < 0.05 ? 45 : max(-45, min(100, atan2(x, z) * DEG)), // 0 ahead, 90 to the side
+    t = atan2(x, z) * DEG, // 0 ahead, 90 to the side
+    way = lerp(45, t > 100 ? lerp(100, 45, (t - 100) / 80) : t < -45 ? lerp(-45, 45, (-45 - t) / 135) : t, flat / 0.15),
     lo = up < 90 ? lerp(-90, -60 - 0.39 * way, up / 90) : lerp(-60 - 0.39 * way, -30 - 2 * way, (up - 90) / 90),
     hi = up < 90 ? lerp(80, 90 - 0.22 * way, up / 90) : lerp(90 - 0.22 * way, 110 - 2 * way, (up - 90) / 90);
   return [lo, hi];
