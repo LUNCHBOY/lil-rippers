@@ -31,6 +31,16 @@ function fit(set, pics) {
 }
 const best = (s) => Object.keys(s).reduce((a, b) => (s[b] > s[a] ? b : a)),
   add = (s, words, k) => words.split(' ').forEach((w) => (s[w] += k));
+/** how much of a child there is in the picture: about 14 for a small one, 7 for one at school, below 0 for nearly every adult. [head, whole] */
+export function young(worn) {
+  const of = (pic) => {
+    const s = fit('age', [[pic, 1]]);
+    return s.child - s.adult;
+  };
+  if (!worn?.head) return null;
+  const head = of(worn.head);
+  return [head, worn.whole ? of(worn.whole) : head];
+}
 /** what is worn over something else */
 const OVER = 'suit leather denim trench rain bomber puffer varsity track ziphoodie cardigan openshirt';
 /** what a cloth looks like. busy: how often it changes */
@@ -86,15 +96,19 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     if (m.thigh > 0.3) add(s, 'shorts', asked.legs ? 0.3 : 1);
     // only the thighs are in the picture, and they are covered
     if (m.shin < 0 && m.thigh >= 0 && m.thigh < 0.1) add(s, 'shorts', -2.5), add(s, 'skirt', -1);
+    // a bit of them above the knee, and it is covered: most likely trousers
+    if (m.partly && m.thigh < 0.3) add(s, 'shorts skirt', -2.5);
+    // how wide they are, the thighs do not tell
+    if (!(m.shin >= 0) && !(m.thigh > 0.3)) add(s, 'wide', m.partly ? -2.5 : -1.2), add(s, 'leggings', -1);
     if (m.shin > 0.55) add(s, 'shorts skirt', 3);
-    else if (m.shin >= 0 && m.shin < 0.25) add(s, 'shorts', -4), add(s, 'skirt', -1.5);
+    else if (m.shin >= 0 && m.shin < 0.25) add(s, 'shorts', -4), add(s, 'skirt', -2.4);
     // hardly anybody with a beard wears one, and a long shirt looks like one
     if (asked.beard) add(s, 'skirt', -4);
     out.legs = best(s);
     if (asked.legpat) out.legCloth = best(asked.legpat);
     if (asked.length) out.length = best(asked.length);
     // the same pattern from the shoulders down, and it may well be a dress: then it is one, not a top and trousers
-    if (asked.top?.dress > (asked.beard ? 0.8 : 0.25) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
+    if (asked.top?.dress > (asked.beard ? 0.8 : m.partly ? 0.6 : 0.25) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
     // the picture ends at the belt: that is the end of a patterned shirt, not trousers
     else if (out.legs !== 'skirt' && !(m.shin >= 0) && !(m.thigh > 0.3) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = null), (out.legCloth = 'plain'), (out.length = null);
   }
@@ -109,7 +123,7 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
       else if (arms.long > 0.75) m.upper = m.fore = 0.02;
     }
     // long sleeves, pushed up
-    if (arms?.long > 0.5 && m.upper >= 0 && m.upper < 0.08 && m.fore > 0.3) m.fore = 0.2;
+    if (arms?.long > 0.65 && m.upper >= 0 && m.upper < 0.08 && m.fore > 0.3) m.fore = 0.2;
     // only a forearm to be seen, and it looks like a sleeve: a cardigan nearly the colour of skin
     if (arms?.long > 0.75 && m.upper < 0 && m.fore > 0.3 && m.fore < 0.8) m.fore = -1;
     // a tee does not cover the arm down to the elbow. That is something longer, pushed up
@@ -140,7 +154,7 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     if (!asked.top) add(s, 'turtleneck blouse rain puffer', -0.7), add(s, 'hoodie', 0.5), add(s, 'jersey varsity', -1.2);
     else add(s, 'jersey', -1.2);
     add(s, 'romper', 0.5 - 10 * Math.min(1, kid / 0.35));
-    if (kid < 0.6) add(s, 'suit bomber dress blouse', -1.5);
+    if (kid < 0.6) add(s, 'suit bomber', -1.5);
     // the eye has seen for itself most of what these say
     const k = asked.top ? TRUST.rules : 1;
     if (!m.open) add(s, 'suit', -k);
