@@ -161,7 +161,10 @@ const giving = (x, [free, end]) => {
   },
   ASIDE = [0.3, 0.52],
   BEND = [0.85, 1.25],
-  INWARDS = [0.1, 0.32];
+  INWARDS = [0.1, 0.32],
+  TOES_UP = [0.6, 0.85],
+  TOES_DOWN = [1.05, 1.35],
+  EDGE = [0.35, 0.6];
 const a = v3(),
   b = v3(),
   c = v3(),
@@ -390,10 +393,32 @@ export class Rig {
     }
     qaxis(q2, 0, 1, 0, out);
     qrot(hd, q2, h);
-    const q = this.reach(g, g.goal, hd, 0.9985, 0.2 * Math.min(1, this.body.step));
-    this.turnTo(g.b, q);
+    const least = 0.2 * Math.min(1, this.body.step);
+    let bend = g.bend;
+    this.turnTo(g.b, this.reach(g, g.goal, hd, 0.9985, least));
+    // no foot folds up against its shin: from some point on the heel comes up instead, or down again, and the ball stays where it is.
+    // Nor does it tip over sideways: it goes onto its edge
+    for (let i = 0; i < 2 && !this.baby; i++) {
+      this.place(g.c);
+      qrot(a, qinv(q2, g.turn), sub(a, this.wp[g.b], this.wp[g.c]));
+      const tip = Math.atan2(a[2], a[1]),
+        side = Math.atan2(-a[0], Math.hypot(a[1], a[2])),
+        over = (tip - giving(tip, tip > 0 ? TOES_UP : TOES_DOWN)) * clamp((2.7 - Math.abs(tip)) / 0.8),
+        edge = side - giving(side, EDGE);
+      if (Math.abs(over) + Math.abs(edge) < 0.01) break;
+      // (on its heel only: then it is the heel that stays. Or the edge)
+      const lifts = () =>
+        Math.min(0, qrot(c, g.turn, set(c, 0, 0, -this.body.heel))[1]) - 0.035 * Math.abs(qrot(c, g.turn, set(c, 1, 0, 0))[1]);
+      sub(p1, g.goal, qrot(b, g.turn, this.body.ankle));
+      p1[1] += lifts();
+      qmul(g.turn, qmul(g.turn, g.turn, qaxis(q2, 1, 0, 0, over)), qaxis(q2, 0, 0, 1, edge));
+      p1[1] -= lifts();
+      add(g.goal, p1, qrot(b, g.turn, this.body.ankle));
+      bend = clamp(bend + over, 0, 1);
+      this.turnTo(g.b, this.reach(g, g.goal, hd, 0.9985, least));
+    }
     this.turnTo(g.c, g.turn);
-    qaxis(this.lq[g.toe], 1, 0, 0, -g.bend);
+    qaxis(this.lq[g.toe], 1, 0, 0, -bend);
     this.place(g.toe);
     g.err = dist(this.wp[g.c], g.goal);
   }
