@@ -140,7 +140,7 @@ function overlook(o) {
     o.box([u, t - 0.146, v], [3.6, 0.292, 0.42], paint(dusk, { s: 'stone', cap: '#d9caa8' }));
     o.poly([[u + 1.8, t - 0.292, v - 0.214], [u - 1.8, t - 0.292, v - 0.214], [u - 1.8, t, v - 0.214], [u + 1.8, t, v - 0.214]], paint('#d9caa8')); // prettier-ignore
     const g = 1.2 * Math.sqrt(Math.max(0, 1 - ((i - 5.6) / 4.6) ** 2));
-    if (i > 5 && g > 0.05) o.poly([[u - g, t - 0.292, v + 0.216], [u + g, t - 0.292, v + 0.216], [u + g, t - 0.04, v + 0.216], [u - g, t - 0.04, v + 0.216]], paint('#ffe79a')); // prettier-ignore
+    if (i > 5 && g > 0.05) o.poly([[u - g, t - 0.292, v + 0.216], [u + g, t - 0.292, v + 0.216], [u + g, t - 0.04, v + 0.216], [u - g, t - 0.04, v + 0.216]], { m: 'glow', c: '#ffeaa8', s: null }); // prettier-ignore
     o.box([u, t + 0.003, v - 0.162], [3.56, 0.008, 0.054], paint('#b28456'));
   }
   for (const side of [-1, 1]) {

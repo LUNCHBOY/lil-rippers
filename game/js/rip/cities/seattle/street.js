@@ -71,7 +71,7 @@ function house(o, [, w, n, c, trim, k], seed) {
     // a box of flowers here and there
     if (r() < 0.22) {
       beam(o, [h[0], h[1] - 0.24, 0.06], [h[2], h[1] - 0.02, 0.32], '#8a4f3f');
-      for (let j = 0; j < 4; j++) bush(o, h[0] + 0.15 + j * 0.28, h[1] + 0.05, 0.2, 0.17, { c: '#5f8f4a', bloom: ['#f2552c', '#ffd56b', '#e8447a'][(i + j) % 3], n: 5 }); // prettier-ignore
+      for (let j = 0; j < 4; j++) bush(o, h[0] + 0.15 + j * 0.28, h[1] + 0.05, 0.2, 0.17, { c: '#5f8f4a', bloom: ['#f2552c', '#ffd56b', '#e8447a'][(i + j) % 3] }); // prettier-ignore
     }
   });
   if (k.win === 'bay') {

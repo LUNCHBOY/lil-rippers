@@ -291,9 +291,9 @@ function stalls(o) {
     q.in(17.3, 0, -34.6, -PI / 2, (k) => {
       k.box([0, 0.45, 0], [2.2, 0.9, 0.7], paint(cedar, { s: 'wood' })), k.box([0, 0.93, 0], [2.4, 0.07, 0.9], paint(cream, { s: 'wood' }));
       goods(k, -1, 1, 0.965, 0.1, 'jvjojv', { k: 1.1, seed: 4 });
-      for (const x of [-1.1, 1.1]) k.box([x, 1.4, -0.3], [0.08, 2.8, 0.08], paint(navy));
-      k.in(0, 0, -0.26, 0, (a) => awning(a, -1.3, 1.3, 2.75, 0.3, 1.4, [gold, cream], { w: 0.4 }));
-      sign(k, 'honey', 0, 2.95, -0.262, 2.4, { board: navy });
+      for (const x of [-1.1, 1.1]) k.box([x, 1.4, 0], [0.08, 2.8, 0.08], paint(navy));
+      awning(k, -1.3, 1.3, 2.75, 0.3, 1.2, [gold, cream], { w: 0.4 });
+      sign(k, 'honey', 0, 2.95, 0.038, 2.4, { board: navy });
     });
     bulbs(q, [-0.7, 3.4, -35.4], [15.6, 3.4, -35.4], 0.5, 26, ['#fff0bf', '#ffd18a']);
     for (const x of [-0.7, 15.6]) q.box([x, 1.75, -35.4], [0.1, 3.5, 0.1], paint(navy, { s: 'metal' }));
