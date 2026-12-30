@@ -34,7 +34,7 @@ sprint: [{ hips: { up: 2, tilt: 20, turn: -14 }, chest: { bend: 10, turn: 22 }, 
   const { MORE, feelings, lie, carried } = await import('/js/rip/intro/poses.js'); feelings();
   for (const [k, [p, face]] of Object.entries({ ...P, ...MORE })) { const q = p instanceof Float64Array ? p : pose(p); ACTS['f_' + k] = (o) => (o.set(q), F.faces[k] || face); PACE['f_' + k] = 60; EYES['f_' + k] = 1; }
   { const q = mirror(pose(P.sprint[0])); ACTS.f_sprintB = (o) => (o.set(q), 'grin'); PACE.f_sprintB = PACE.f_sprint = 15; EYES.f_sprintB = 1; }
-  const F = (window.F = { THREE, PACE, DT: 1 / 60, T: 0, U: 0, mv: null, live: [], beasts: [], faces: {}, HOLDS, async lord(id) { return (await import(id === 'alley' ? '/js/rip/folk/neighbours.js' : `/js/rip/cities/${id}/people.js`)).RIPLORD; },
+  const F = (window.F = { THREE, PACE, DT: 1 / 60, T: 0, U: 0, mv: null, live: [], beasts: [], faces: {}, HOLDS, async lord(id) { const f = id === 'alley' ? '/js/rip/folk/neighbours.js' : `/js/rip/cities/${id}/people.js`; return { ...(await import(f)).RIPLORD, from: ['/was' + f, 'RIPLORD'] }; },
     async go(id) { if (rip.screen?.leave) rip.screen.leave(); await rip.visit(id); const w = console.warn; console.warn = () => {}; await rip.go('nobody', { at: id }); console.warn = w; F.clean(); },
     clean() { rip.ui.replaceChildren(); rip.bowl.visible = false; document.querySelectorAll('body > *').forEach((e) => { if (e.id !== 'c' && !e.contains(document.getElementById('c')) && e.tagName !== 'SCRIPT') e.style.display = 'none'; }); },
     who(w, act, x, y, z, yaw, look) { if (typeof w === 'string') w = personOf(w); const p = new Person(rip.R, w, rip.phys); rip.scene.add(p.root); p.go(x, y, z, yaw); p.act(act.startsWith('=') ? act.slice(1) : 'f_' + act, { t: 0.6, seat: 0, left: 9 }); if (look) p.look = look; F.live.push(p); p.kept = { x, y, z, yaw }; return p; },
@@ -49,9 +49,11 @@ sprint: [{ hips: { up: 2, tilt: 20, turn: -14 }, chest: { bend: 10, turn: 22 }, 
     // ---- a real battle: the screen of the game itself at a certain tick of a certain fight, without anything that is written on it. Seat 0 is the player:
     // they and both tops are only shadows in the film. Every single thing they are told is written down, and the game tells it to yours (js/rip/intro/duel.js)
     async duel({ at, foe, me = {}, foeAs = {}, seed, from, skill = [0.8, 0.7], pre = 16, both = 0, grim = 0 }) {
-      const { Local } = await import('/js/rip/sim/local.js'), { Bot } = await import('/js/rip/cup/bot.js'), parts = await import('/js/rip/parts/catalogue.js'), W = await import('/js/rip/words.js');
-      const mine = { ...W.blank(), core: 'cat', crown: 'trio', weight: 'washer', tip: 'marble', bond: 145, ...me }, Q = foe.rival, bot = (i) => new Bot({ seat: i, seed: seed + i, skill: skill[i], style: i ? Q.style : undefined });
-      const session = new Local({ seed, specs: [parts.specOf(mine, {}), parts.specOf({ ...Q.ripper, ...foeAs }, {})], me: [], arena: 'round', bots: { 0: bot(0), 1: bot(1) } }), b = session.battle;
+      const { Local } = await import('/was/js/rip/sim/local.js'), { Bot } = await import('/was/js/rip/cup/bot.js'), parts = await import('/was/js/rip/parts/catalogue.js'), O = foe.from ? (await import(foe.from[0] + ''))[foe.from[1]] : null, W = await import('/js/rip/words.js');
+      const mine = { ...W.blank(), core: 'cat', crown: 'trio', weight: 'washer', tip: 'marble', bond: 145, ...me }, Q = foe.rival, then = O ? (typeof O === 'function' ? O(foe.id) : O).rival : Q, bot = (i) => new Bot({ seat: i, seed: seed + i, skill: skill[i], style: i ? then.style : undefined });
+      const session = new Local({ seed, specs: [parts.specOf(mine, {}), parts.specOf({ ...then.ripper, ...foeAs }, {})], me: [], arena: 'round', bots: { 0: bot(0), 1: bot(1) } }), b = session.battle, { T: RULES } = await import('/was/js/rip/sim/rules.js').then((m) => (m.T ? m : import('/was/js/tuning.js')));
+      // the clash of then counted down to a beat, the one of today counts up to a flash: the flash falls on that beat
+      Object.defineProperty(b.bag, 'lockAt', { configurable: true, get() { return 2 * this.lock - RULES.ripLock.time + RULES.ripLock.beat; }, set() {} });
       F.where = ''; rip.bowl.visible = true;
       await rip.go('battle', { at, seats: [{ person: 'p04', ripper: mine, cord: 'string', name: 'You' }, { person: foe, ripper: Q.ripper, cord: Q.cord, name: '-' }], me: -1, session, lesson: false, watchers: at === 'home' || at === 'alley' ? [] : at === 'sailport' ? await Promise.all(['mexico', 'seattle', 'cuando', 'met'].map((c) => F.champ(c))) : (await import(`/js/rip/cities/${at}/people.js`)).LOCALS.filter((p) => p.id !== foe.id).slice(0, 4), onEnd() {} });
       const s = (F.bat = rip.screen.now), no = () => {};
@@ -81,12 +83,12 @@ sprint: [{ hips: { up: 2, tilt: 20, turn: -14 }, chest: { bend: 10, turn: 22 }, 
     },
     ghost2() { const s = F.bat; if (!s || F.see) return; const g = (F.air ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); for (const q of [s.people[0].root, F.both && s.people[1].root, s.rippers[0].root, s.rippers[1].root].filter(Boolean)) q.traverse((o) => { if (o.isMesh && o.material !== g) o.material = g; }); },
     async light() { const { SKY, L } = await import('/js/paint/light.js'), R = rip.R, s = { ...SKY, sun: SKY.sun.toArray() }; return { sky: s, room: ['uRoomA', 'uRoomB', 'uRoomC', 'uRoomL'].map((k) => L[k].value.toArray()), rich: R.rich, base: R.u.uBase.value, expo: R.u.uExpo.value }; },
-    async champ(id) { return (await import(`/js/rip/cities/${id}/people.js`)).HERO; },
+    async champ(id) { return { ...(await import(`/js/rip/cities/${id}/people.js`)).HERO, from: [`/was/js/rip/cities/${id}/people.js`, 'HERO'] }; },
     top(x, z, y) { const h = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0)).intersectObject(rip.place.group, true).find((q) => q.object.visible && q.object.isMesh); return h ? h.point.y : 0; },
     /** a seat on the back of a Lil Ripper that lies on its belly, y up along its body, in its own measure. side: off the middle of its back. Found once, then it goes along with every move */
     back(c, y, who, side = 0) { const body = c.root.children[0], seats = (c.seats ||= {}); c.root.updateMatrixWorld(true); if (!seats[who]) { const V = new THREE.Vector3(side, y + body.position.y, -1).applyMatrix4(c.root.matrixWorld), D = new THREE.Vector3(0, 0, 1).transformDirection(c.root.matrixWorld), h = new THREE.Raycaster(V, D).intersectObject(c.root, true).find((q) => q.object.visible); if (!h) return c.root.position.clone(); seats[who] = body.worldToLocal(h.point.clone()); } return body.localToWorld(seats[who].clone()); },
     /** nobody else on the water: the surfers of the place and their arms */
-    alone() { rip.place.group.traverse((o) => { if (/^surfer /.test(o.name) || o.userData.s) o.traverse((q) => q.layers.set(5)); }); },
+    alone() { rip.place.group.traverse((o) => { if (/^(board|shore) \d/.test(o.name)) for (const p of [o, o.userData.of?.w?.root]) p?.traverse((q) => q.layers.set(5)); }); },
     /** the lowest point of somebody, in the world */
     low(root) { const V = (F.V2 ||= new THREE.Vector3()); let y = 1e9; root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh || !o.geometry?.attributes.position) return; const n = o.geometry.attributes.position.count, st = Math.max(1, Math.floor(n / 900)); for (let i = 0; i < n; i += st) { o.getVertexPosition(i, V).applyMatrix4(o.matrixWorld); if (V.y < y) y = V.y; } }); return y; },
     /** how far its feet are over its own middle, at the lowest while it gets ready: so that it stands, and does not hang in the air. still: right now, no hopping */
