@@ -9,7 +9,7 @@ import { chequer, under } from './light.js';
 import { W, loft, mot, round, MOT } from './clay.js';
 import { plinth, label, bench, niche, cased, hanging, bag, slabs } from './stuff.js';
 import { catStatue } from './egypt.js';
-const { PI, sin, cos, abs, max, floor } = Math,
+const { PI, sin, cos, abs, max, floor, hypot } = Math,
   MARBLE = '#fff1dc',
   SHADE = '#d2b4c4',
   CLAY = '#dc7a3c', // the orange of the vases, and their black, which is a deep violet here
@@ -44,6 +44,17 @@ const HEAD = (o, k, x, y, z, c, hair, o2 = {}) => {
   loft(o, [[y + 0.048 * k, 0.018 * k, 0.018 * k, x, z + 0.054 * k], [y + 0.088 * k, 0.009 * k, 0.008 * k, x, z + 0.05 * k]], tone(c, 0.1));
   if (!o2.beard) flat(o, [[x - 0.014 * k, y + 0.037 * k], [x, y + 0.0335 * k], [x + 0.014 * k, y + 0.037 * k], [x, y + 0.0305 * k]], z + 0.0515 * k, ink); // prettier-ignore
 };
+/** a cloth over one shoulder, down across the chest to the other hip. It lies on the body: BODY says how wide and deep that is at each height */
+const BODY = [[0.5, 0.108, 0.085], [0.565, 0.086, 0.068], [0.68, 0.1, 0.075], [0.745, 0.1075, 0.07], [0.795, 0.085, 0.0575], [0.815, 0.046, 0.042]];
+function sash(q, k, c) {
+  const P = (t, s) => { // t: from the shoulder to the hip, s: across the cloth
+      const y = 0.808 - 0.29 * t + s * 0.03, i = max(1, BODY.findIndex((b) => b[0] >= y)), [A, B] = i > 0 && y <= 0.815 ? [BODY[i - 1], BODY[i]] : [BODY[4], BODY[5]], u = (y - A[0]) / (B[0] - A[0]), // prettier-ignore
+        a = (A[1] + (B[1] - A[1]) * u) * 1.1, b = (A[2] + (B[2] - A[2]) * u) * 1.12, x = Math.min(a * 0.96, max(-a * 0.96, 0.07 - 0.165 * t + s * (0.03 + 0.012 * t))); // prettier-ignore
+      return [x * k, y * k, (0.004 + b * Math.sqrt(1 - (x / a) ** 2)) * k];
+    },
+    n = 7;
+  for (let i = 0; i < n; i++) [[-1, 0], [0, 1]].forEach(([a, b], j) => face(q, [P(i / n, a), P(i / n, b), P((i + 1) / n, b), P((i + 1) / n, a)], [0, 0.7 * k, 9], j ? c : tone(c, -0.12))); // prettier-ignore
+}
 /** somebody of marble in a long robe, h high, looking along +z. arms: [side, elbow, hand] or [side, 'stump']. hold: what is in the hand */
 export function figure(out, x, y, z, yaw, h, o = {}) {
   const c = o.c || MARBLE, k = h; // prettier-ignore
@@ -51,15 +62,18 @@ export function figure(out, x, y, z, yaw, h, o = {}) {
     robe(q, [[0, 0.3, 0.26], [0.05, 0.27, 0.23, 0.005], [0.28, 0.23, 0.2, 0.012], [0.46, 0.225, 0.18, 0.012], [0.565, 0.17, 0.135, 0.004]].map((R) => R.map((v) => v * k)), c); // prettier-ignore
     loft(q, [[0.555, 0.18, 0.145, 0.004], [0.585, 0.175, 0.14, 0.004]].map((R) => R.map((v) => v * k)), tone(c, -0.24), { n: 14 });
     robe(q, [[0.585, 0.17, 0.135, 0.004], [0.68, 0.2, 0.15], [0.745, 0.215, 0.14], [0.795, 0.17, 0.115], [0.815, 0.09, 0.08]].map((R) => R.map((v) => v * k)), tone(c, 0.05), 12); // prettier-ignore
-    // a cloth over one shoulder, falling to the hip
-    if (o.sash) q.poly([[0.03, 0.81], [0.1, 0.8], [0.02, 0.6], [-0.1, 0.5], [-0.12, 0.56]].map(([u, v]) => [u * k, v * k, 0.092 * k]).reverse(), W(o.sash, { two: 1 })); // prettier-ignore
+    if (o.sash) sash(q, k, o.sash);
     HEAD(q, k, 0, 0.845 * k, 0.004 * k, c, o.hair || tone(c, -0.16), o);
     for (const [s, e, f] of o.arms || []) {
       const S = [s * 0.098 * k, 0.765 * k, 0]; // prettier-ignore
-      q.ball(S, 0.036 * k, W(tone(c, -0.04), { seg: 8, rings: 6 }));
-      if (e === 'stump') { q.rod(S, [s * 0.125 * k, 0.69 * k, 0.01 * k], 0.03 * k, W(tone(c, -0.08), { seg: 8, r2: 0.027 * k })); continue; } // prettier-ignore
-      const E = e.map((v) => v * k), F = f.map((v) => v * k); // prettier-ignore
-      q.rod(S, E, 0.031 * k, W(c, { seg: 8, r2: 0.024 * k })), q.rod(E, F, 0.024 * k, W(tone(c, 0.06), { seg: 8, r2: 0.017 * k })), q.ball(F, 0.022 * k, W(c, { seg: 7, rings: 5 })), q.ball(E, 0.0245 * k, W(c, { seg: 7, rings: 5 })); // prettier-ignore
+      const go = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), arm = e === 'stump' ? [s * 0.135 * k, 0.67 * k, 0.012 * k] : e.map((v) => v * k); // prettier-ignore
+      // a wide sleeve that comes out of the robe, then the arm
+      q.rod([s * 0.06 * k, 0.772 * k, 0], go(S, arm, 0.12), 0.034 * k, W(c, { seg: 12, r2: 0.041 * k })), q.rod(go(S, arm, 0.12), go(S, arm, 0.6), 0.041 * k, W(tone(c, -0.08), { seg: 12, r2: 0.045 * k })); // prettier-ignore
+      if (e === 'stump') { q.rod(S, arm, 0.03 * k, W(tone(c, -0.12), { seg: 12, r2: 0.027 * k })); continue; } // prettier-ignore
+      const F = f.map((v) => v * k), l = hypot(...F.map((v, i) => v - arm[i])), T = F.map((v, i) => v + ((v - arm[i]) / l) * 0.045 * k); // prettier-ignore
+      q.rod(S, arm, 0.031 * k, W(c, { seg: 12, r2: 0.025 * k })), q.ball(arm, 0.025 * k, W(c, { seg: 12, rings: 8 })), q.rod(arm, F, 0.025 * k, W(tone(c, 0.06), { seg: 12, r2: 0.015 * k }));
+      // the hand: a palm, fingers that taper, a thumb towards the middle
+      q.rod(go(arm, F, 0.96), go(F, T, 0.6), 0.015 * k, W(tone(c, 0.06), { seg: 10, r2: 0.02 * k })), q.rod(go(F, T, 0.6), go(F, T, 1.5), 0.02 * k, W(tone(c, 0.06), { seg: 10, r2: 0.009 * k })), q.rod(go(F, T, 0.2), [go(F, T, 0.8)[0] - s * 0.024 * k, ...go(F, T, 0.8).slice(1)], 0.009 * k, W(c, { seg: 7, r2: 0.006 * k })); // prettier-ignore
     }
     o.hold?.(q, k);
     q.hardBox([0, h / 2, 0], [0.24 * h, h, 0.22 * h], { s: 'stone' });
@@ -89,7 +103,7 @@ export function vase(out, x, y, z, h, kind, L, o = {}) {
   const col = (t) => (t < 0.09 ? BLACK : t < 0.13 ? CREAM : t < 0.2 ? A : t < 0.23 ? B : t < 0.68 ? A : t < 0.71 ? B : t < 0.74 ? CREAM : t < 0.95 ? (o.dark ? BLACK : A) : BLACK);
   out.lathe([x, y, z], T.map((t) => [f(t) * h, t * h, col(t)]).concat(small ? [[0, h * 0.97, BLACK]] : [[f(1) * h * 0.8, h, BLACK], [0, h * 0.93, BLACK]]), W(A, { seg })); // prettier-ignore
   const n = L.length, s = h * (o.s || 0.36), y0 = h * 0.27; // prettier-ignore
-  L.forEach((m, i) => round(out, m, [x, y, z], R, (o.a || 0) + (i / n) * 2 * PI, y0, s * (m === 'top' ? 0.8 : m === 'hippo' || m === 'boat' || m === 'dolphin' ? 0.72 : 1), [B, mix(A, B, 0.45), o.dark ? CREAM : A])); // prettier-ignore
+  L.forEach((m, i) => round(out, m, [x, y, z], R, (o.a || 0) + (i / n) * 2 * PI, y0, s * (m === 'top' ? 0.8 : m === 'hippo' || m === 'boat' || m === 'dolphin' ? 0.72 : 1), [B, mix(A, B, 0.45), o.dark ? CREAM : A], { small })); // prettier-ignore
   // two handles
   if (seg < 10) return;
   if (kind !== 'wide') for (const s1 of kind === 'jug' ? [1] : [-1, 1]) out.tube([[0.105, 0.86], [0.235, 0.9], [0.285, 0.78], [0.275, 0.6]].map(([u, v]) => { const a = (o.a || 0) + (s1 * PI) / 2; return [x + sin(a) * u * h, y + v * h, z + cos(a) * u * h]; }), 0.018 * h, W(BLACK, { seg: small ? 4 : 6 })); // prettier-ignore
@@ -155,8 +169,10 @@ export function courtThings(out) {
   // the far end: a wall of dark red with a procession, under the bridge a warm niche
   onWall(out, 'greek', 'w', (q, a, b, X) => {
     niche(q, 0, 0.9, 4.6, 2.3, 0.3, '#e09a50', (e, f, k) => { [[-1.7, 'tall', ['spinner', 'top', 'spinner'], 1.5], [-0.6, 'wide', ['hippo', 'goose', 'hippo'], 1.0], [0.55, 'jug', ['owl', 'cat', 'owl'], 1.2], [1.6, 'tall', ['horse', 'lion'], 1.7]].forEach(([x, n, L, h], i) => vase(e, x, f, k, h, n, L, { dark: i % 2 })); }, { frame: '#5a2f3c' }); // prettier-ignore
-    for (let i = 0; i < 9; i++) mot(q, ['horse', 'spinner', 'goose'][i % 3], -5.6 + i * 1.4, U + 1.35, 1.15, 0.02, [MARBLE, SHADE, '#9c4a48']);
-    q.span([-7, U + 1.18, 0], [7, U + 1.3, 0.07], W(MARBLE)), q.span([-7, U + 2.62, 0], [7, U + 2.74, 0.07], W(MARBLE));
+    // all along the gallery a painted frieze, from corner to corner: riders and runners of light clay on a dark band
+    flat(q, rect(-7.98, U + 1.24, 7.98, U + 2.68), 0.012, '#5a2f3c');
+    for (let i = 0; i < 11; i++) mot(q, ['horse', 'spinner', 'goose'][i % 3], -6.9 + i * 1.38, U + 1.33, 1.14, 0.018, i % 2 ? ['#f0a868', '#c9744a', '#33203e'] : [MARBLE, '#e8c8b0', '#33203e']);
+    q.span([-8, U + 1.2, 0], [8, U + 1.26, 0.06], W(MARBLE)), q.span([-8, U + 2.68, 0], [8, U + 2.8, 0.07], W(MARBLE));
     void X;
   });
   // upstairs: heads in a row look down into the court, runner and benches behind the low wall
