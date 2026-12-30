@@ -1,4 +1,5 @@
 import { city } from '../kit/place.js';
+import { onesided } from '../kit/onesided.js';
 import { real, SOUNDS, steady } from '../kit/sound.js';
 import { CITY } from './map.js';
 import { SIGNS } from './signs.js';
@@ -65,4 +66,9 @@ function life(L) {
     engine.position.x = x;
   });
 }
-export default city(CITY, { signs: SIGNS, life, colours: ['#eb4938', '#178866'] });
+const build = city(CITY, { signs: SIGNS, life, colours: ['#eb4938', '#178866'] });
+export default async (R, app) => {
+  const place = await build(R, app);
+  onesided(place.group, CITY.sky.sun);
+  return place;
+};

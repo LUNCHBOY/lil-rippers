@@ -174,16 +174,14 @@ export function floor(out) {
   }
   // a line of terracotta down the street, as such halls have: it leads one on
   for (const [x0, x1, z] of [[STEP.x1, -c, 0], [SHORE.x1, STEP.x0, WEST], [c, PORCH.x0, 0]]) for (const s of [-1, 1]) floorOn(out, rect(x0, z + s * 1.5 - 0.07, x1, z + s * 1.5 + 0.07), '#d8a488', 0.011); // prettier-ignore
-  // round the bowl: a flower with three petals, the lily of this valley, in rings of stone
-  ring(out, 0, 0, 0, 3.0, C.tile, 0.008, { n: 40 });
-  ring(out, 0, 0, 3.0, 3.24, '#5f9a6a', 0.01, { n: 40 });
-  ring(out, 0, 0, 3.24, 3.5, C.clay, 0.009, { n: 40 });
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * 2 * PI - PI / 2,
+  // round the bowl: a lily of this valley laid into stone, white petals and between them narrow green leaves
+  ring(out, 0, 0, 0, 3.0, '#cbd8b8', 0.008, { n: 40 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 2 * PI,
       q = (u, v) => [cos(a) * u - sin(a) * v, sin(a) * u + cos(a) * v],
-      P = (r, k) => [q(0.6, 0), q(1.4, k * 0.75), q(2.1, k), q(2.6, k * 0.6), q(r, 0), q(2.6, -k * 0.6), q(2.1, -k), q(1.4, -k * 0.75)]; // prettier-ignore
-    floorOn(out, P(2.92, 0.95), '#c9b6ea', 0.012);
-    floorOn(out, P(2.45, 0.46), C.butter, 0.015);
+      // one side in the light, the other a little darker
+      half = (k) => (i % 2 ? [[1, 0], [1.6, 0.13 * k], [2.1, 0.17 * k], [2.45, 0.11 * k], [2.72, 0]] : [[1, 0], [1.2, 0.36 * k], [1.7, 0.58 * k], [2.15, 0.6 * k], [2.55, 0.4 * k], [2.9, 0]]).map(([u, v]) => q(u, v)); // prettier-ignore
+    floorOn(out, half(1), i % 2 ? '#84b081' : C.tile, 0.012), floorOn(out, half(-1), i % 2 ? '#6fa074' : '#e6dccb', 0.012);
   }
   ring(out, 0, 0, 1.2, 1.46, '#8a5fa6', 0.018, { n: 32 });
   // A step of dark timber round the foot of the bowl. Open in the middle and lower than the floor of the bowl (4 cm):

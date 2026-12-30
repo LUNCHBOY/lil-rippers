@@ -9,7 +9,7 @@
 //   grass  size [w, blade height, d] covers a patch; n tufts (default: by area)
 //   clump  r: one round mass of that radius, for pots and borders; flat, taper, rag, bloom: the colour of its flowers (map/shape.js leaves())
 //   vine   size [w, h, thickness] hangs flat on a wall that faces `yaw` (degrees); at = middle of its foot
-//   all    far: 1 for plants nobody walks up to (a quarter of the triangles)
+//   all    foot: how high the earth lies that hides the lowest part. far: 1 for plants nobody walks up to (a quarter of the triangles)
 //          color, color2 with share 0..1 (flowers, dry leaves), dab: size of one dab in metres, seed
 //          tint: the colour of every other lump, for crowns whose own colour turns into one flat shape in the shade (blossom)
 // Things close together are put in one draw, 24 m squares (o.chunk). Returns a Group; g.dispose() frees it.
@@ -128,9 +128,11 @@ class Bed {
     this.N = [];
     this.C = [];
     this.plain = { P: [], N: [], C: [] }; // the same boughs with fewer corners
+    this.foot = -Infinity; // the earth the plant at hand stands in: what lies below it is left out
   }
   /** face: which way the dab's flat side looks. up: where its tip points. open 0..1: 0 deep inside */
   dab(p, size, face, up, n, r, c, open, cell, blade = 0) {
+    if (p[1] + size < this.foot) return;
     Z.set(...face).normalize();
     Y.set(...up);
     Y.addScaledVector(Z, -Y.dot(Z));
@@ -164,7 +166,7 @@ class Bed {
       to.P.push(...q);
       to.N.push(...lean([x / rad[0], y / rad[1], z / rad[2]], q, mid));
       to.C.push(...color, 0.5 + 0.5 * y + belly * 2);
-      if (i % 3 === 2 && near.some((l) => inside(l, [to.P.slice(-9, -6), to.P.slice(-6, -3), to.P.slice(-3)]))) (to.P.length -= 9), (to.N.length -= 9), (to.C.length -= 12); // prettier-ignore
+      if (i % 3 === 2 && (Math.max(to.P.at(-8), to.P.at(-5), to.P.at(-2)) < this.foot || near.some((l) => inside(l, [to.P.slice(-9, -6), to.P.slice(-6, -3), to.P.slice(-3)])))) (to.P.length -= 9), (to.N.length -= 9), (to.C.length -= 12); // prettier-ignore
     }
   }
   /** a tapering limb */
@@ -200,6 +202,7 @@ const pick = (o, r) => (o.color2 && r() < (o.share ?? 0.3) ? hex(o.color2) : hex
 /** a clump: a few smooth lumps, and leaves standing out round their rim. lumps: [[x, y, z], [rx, ry, rz]] */
 function crown(b, o, lumps, dab, r, mid, belly = []) {
   const main = hex(o.color || '#7f9a3c');
+  b.foot = o.foot ?? -Infinity;
   for (const [m, [c, q]] of lumps.entries()) {
     const low = belly[m] || 0;
     b.lump(c, q, o.tint && m % 2 ? hex(o.tint) : main, r, mid, o.far, lumps, low);

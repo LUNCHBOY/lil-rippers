@@ -130,19 +130,14 @@ export default (app) => {
       inside.add(e.mesh);
       return e;
     });
-    const light = (s.light = new THREE.MeshBasicMaterial({
-      color: app.R.ink('#fffdf6'),
-      side: THREE.DoubleSide,
-      fog: false,
-    })); // in everybody's eyes
     const cord = paint({ color: '#fff1d6', kind: 'cloth', brush: 0 });
     s.people = seats.map((q, seat) => {
-      const p = new BigRipper({ person: q.person, seat, colour: colours[seat], launcher: launcher(app, q.cord, colours[seat]), cord, eye: app.cam.position, light }); // prettier-ignore
+      const p = new BigRipper({ person: q.person, seat, colour: colours[seat], launcher: launcher(app, q.cord, colours[seat]), cord, eye: app.cam.position }); // prettier-ignore
       app.bowl.add(p.root);
       return p;
     });
     s.crowd = crowd(o, seats, seed, left ? -1 : 1).map((w, i) => {
-      const p = new Watcher({ ...w, odd: i % 2, eye: app.cam.position, light });
+      const p = new Watcher({ ...w, odd: i % 2, eye: app.cam.position });
       app.bowl.add(p.root);
       return p;
     });
@@ -651,7 +646,6 @@ export default (app) => {
     s.push.dispose();
     for (const e of [...s.edges, ...s.stars]) e.dispose();
     for (const p of [...s.people, ...s.crowd]) p.dispose();
-    s.light.dispose();
     for (const c of s.pets) c.dispose();
     for (const m of s.rippers) {
       m.root.removeFromParent();

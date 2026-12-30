@@ -52,18 +52,17 @@ export default async ({ page, log }) => {
     rip.scene.background = new THREE.Color('#efc592');
     window.actor = null;
     window.eye = new THREE.Vector3(0, 1.4, 4);
-    window.light = new THREE.MeshBasicMaterial({ color: rip.R.ink('#fffdf6'), side: THREE.DoubleSide, fog: false });
     window.cordOf = paint({ color: '#fff1d6', kind: 'cloth', brush: 0 });
     window.make = (kind, id, crouch) => {
       actor?.dispose();
       actor?.root.removeFromParent();
-      if (kind === 'friend') actor = new Watcher({ person: id, x: 0, z: -2, crouch, colour: '#f0b23e', eye, light });
+      if (kind === 'friend') actor = new Watcher({ person: id, x: 0, z: -2, crouch, colour: '#f0b23e', eye });
       else {
         const g = new THREE.Group(),
           own = part(rip.R, 'cord', 'string', { a: '#f2552c', b: '#fff1d6', c: '#1e1b45', pattern: 'plain', sticker: 'none' }); // prettier-ignore
         own.position.y = -0.055;
         g.add(own);
-        actor = new BigRipper({ person: id, seat: 0, colour: '#f2552c', launcher: g, cord: cordOf, eye, light });
+        actor = new BigRipper({ person: id, seat: 0, colour: '#f2552c', launcher: g, cord: cordOf, eye });
         actor.ready();
       }
       actor.odd = true;

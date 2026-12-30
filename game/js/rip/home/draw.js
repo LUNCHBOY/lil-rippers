@@ -62,7 +62,7 @@ const MATERIAL = {
   beam: () =>
     new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...MARK }), // prettier-ignore
   // lets a little through of what it lies on
-  veil: () => Object.assign(paint({ ...flat, kind: 'wall', brush: 0.4 }), { transparent: true, opacity: 0.8, depthWrite: false }, MARK), // prettier-ignore
+  veil: () => Object.assign(paint({ ...flat, kind: 'wall', brush: 0.4 }), { transparent: true, opacity: 0.3, depthWrite: false }, MARK), // prettier-ignore
   thin: () => paint({ ...flat, kind: 'wall', brush: 0.5 }),
   cloth,
   flame,
