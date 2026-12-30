@@ -56,12 +56,40 @@ const known = new WeakMap(); // trousers: { top: what to do }
 /**
  * tops: the pieces of a top, the one that counts first. bottom: a piece. Returns null when they fit, or the shirt goes into the
  * trousers; else { top, bottom }, each (P, i) => void, which moves one corner, and
- * under(p, i): this corner of the trousers is never seen
+ * under(p, i): this corner of the trousers is never seen. For a shirt worn inside it is { gone, sink }, see below
  */
 export function ease(tops, bottom) {
   if (!tops[0] || !bottom) return null;
   const mine = known.get(bottom) || known.set(bottom, {}).get(bottom);
   return (mine[tops[0].name] ??= work(tops, bottom) || 0) || null;
+}
+/**
+ * A shirt worn inside: nobody sees it below the waistband, and running pushed it out through the seat. So there it draws in, and a little
+ * further down it is left out. gone(p, i): this corner of the shirt is never seen, sink: (P, i) => void moves one
+ */
+function inside(bottom) {
+  const { P, n } = bottom,
+    band = new Float32Array(ROUND);
+  for (let i = 0; i < n * 3; i += 3) {
+    const a = Math.floor(at(P[i], P[i + 2]));
+    band[a] = Math.max(band[a], P[i + 1]);
+  }
+  // the lowest of it close by, and where no corner is, what is beside it
+  const low = band.map((_, a) => {
+      let m = 9;
+      for (let e = -2; e <= 2; e++) m = Math.min(m, band[(a + e + ROUND) % ROUND] || 9);
+      return m === 9 ? 0 : m;
+    }),
+    below = (P, i) => low[Math.floor(at(P[i], P[i + 2]))] - P[i + 1];
+  return {
+    gone: (p, i) => below(p.P, i * 3) > UNDER * STEP,
+    sink(P, i) {
+      if (Math.abs(P[i]) > 0.27) return;
+      const s = 1 - (DIVE * soft(below(P, i) / (UNDER * STEP))) / Math.max(Math.hypot(P[i], P[i + 2] - MIDDLE), 0.05);
+      P[i] *= s;
+      P[i + 2] = MIDDLE + (P[i + 2] - MIDDLE) * s;
+    },
+  };
 }
 function work(tops, bottom) {
   const hem = tops[0].bind.hem;
@@ -81,8 +109,9 @@ function work(tops, bottom) {
       if (legs[i] > shirt[i] + 0.002) out++;
       need[i] = Math.min(MOST, Math.max(0, legs[i] + AIR - shirt[i]));
     }
+  if (!all) return null;
   // nearly all of it outside: that is a shirt worn inside a skirt
-  if (!all || out > all * 0.75) return null;
+  if (out > all * 0.75) return inside(bottom);
   // the most in reach, less and less with the distance; then smooth
   const reach = new Float32Array(size);
   for (let h = 0; h < ROWS; h++)
