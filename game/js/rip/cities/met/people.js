@@ -147,13 +147,13 @@ export const RIPLORD = {
   },
   look: {
     face: { shape: 'long', cheeks: 0.3, jowl: 0.15, rest: 'grin', eyes: 'round', eyeSize: 1.0, brows: 'thin', browSize: 1.1, browY: 0.5, nose: 'hook', noseSize: 0.5, mouth: 'full', lashes: 1, blush: 0.6, creases: 0.6, brow: '#6a5a72', shadow: '#3f4bd1' }, // prettier-ignore
-    hair: { style: 'shortcrop', color: '#fff5e2', color2: '#ffffff' },
+    hair: { style: 'bob', color: '#f7f0ea', color2: '#ffffff' },
     body: { skin: '#fbdac4', height: 1.72, weight: -0.3, shoulders: 0.1, age: 71 },
     wear: {
       hat: null,
-      top: { id: 'close', fabric: 'curator', colors: { main: '#1b1524', trim: '#f7b52c' } },
-      bottom: { id: 'longskirt', colors: { main: '#1b1524' } },
-      shoes: { id: 'ankleshoe', colors: { main: '#f7b52c', sole: '#1b1524' } },
+      top: { id: 'chore', fabric: 'curator', colors: { main: '#1b1524', pocket: '#1b1524', cuff: '#f7b52c', lining: '#f7b52c', tee: '#fff5e2', collar: '#fff5e2', lapel: '#f7b52c', button: '#f7b52c' } },
+      bottom: { id: 'narrow', colors: { main: '#fff5e2', seam: '#d8c8ad', crease: '#e6d8c0' } },
+      shoes: { id: 'runner', colors: { main: '#f7b52c', toe: '#ffcf5e', heel: '#1b1524', side: '#fff5e2', tongue: '#ffe08a', sole: '#fff6e8', gum: '#1b1524', lace: '#1b1524', sock: '#2c5fd0' } },
       extra: [],
     },
   },
