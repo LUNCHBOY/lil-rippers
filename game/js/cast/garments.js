@@ -111,7 +111,7 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     // long sleeves, pushed up
     if (arms?.long > 0.5 && m.upper >= 0 && m.upper < 0.08 && m.fore > 0.3) m.fore = 0.2;
     // only a forearm to be seen, and it looks like a sleeve: a cardigan nearly the colour of skin
-    if (arms?.long > 0.6 && m.upper < 0 && m.fore > 0.3 && m.fore < 0.8) m.fore = -1;
+    if (arms?.long > 0.75 && m.upper < 0 && m.fore > 0.3 && m.fore < 0.8) m.fore = -1;
     // a tee does not cover the arm down to the elbow. That is something longer, pushed up
     const pushed = m.upper >= 0 && m.upper < 0.03 && m.fore > 0.3,
       bare = m.upper > 0.7,
