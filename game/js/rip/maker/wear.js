@@ -84,7 +84,19 @@ export async function wear(c, lm, mask, low) {
         s = Math.max(x1 - x0, y1 - y0) * (1 + wide);
       return square(low.c, into((x0 + x1) / 2 - s / 2, s, w), into((y0 + y1) / 2 - s / 2, s, h), s);
     },
-    legs = round([23, 24, 27, 28], 0.2) || round([23, 24, 25, 26], 0.2, 0.35, 1.06),
+    /** the knees are outside: from the hips to the end of the picture, when that is more than a belt */
+    partly = () => {
+      const [a, b] = [23, 24].map((i) => low.pose?.[i]),
+        w = low.c.width,
+        h = low.c.height;
+      if (!(a?.[2] > 0.6 && b?.[2] > 0.6)) return null;
+      const y = Math.min(a[1], b[1]) * h,
+        wide = Math.max(Math.abs(a[0] - b[0]) * w, S * 0.5);
+      if (h - y < wide * 0.45) return null;
+      const s = Math.max(h - y, wide * 1.7);
+      return square(low.c, into(((a[0] + b[0]) / 2) * w - s / 2, s, w), into(y - s * 0.04, s, h), s);
+    },
+    legs = round([23, 24, 27, 28], 0.2) || round([23, 24, 25, 26], 0.2, 0.35, 1.06) || partly(),
     feet = round([27, 28, 31, 32], 0.6),
     at = {},
     out = { at, head: await numbers(square(c, into(X - 1.15 * S, 2.3 * S, w), into(chin - 2.1 * S, 2.3 * S, h), 2.3 * S)) };

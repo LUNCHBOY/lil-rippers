@@ -10,7 +10,7 @@
 import { EYES } from '../body/face.js';
 import { CLOTH as CLOTHES } from './mine.js';
 import { COATS, FIELDS, OPEN, clean, NONE } from './made.js';
-import { judge, ours, pieceOf } from './garments.js';
+import { judge, ours, pieceOf, young } from './garments.js';
 import { ask, askHead } from './garment-ask.js';
 import { garb } from './garb.js';
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
@@ -470,6 +470,18 @@ export function measure(seen) {
           }
       return all > 7 ? skin / all : -1;
     };
+  // the sleeves: whatever is worn on top has that colour
+  cloth.arm = [];
+  for (const [a, b] of [
+    [11, 13],
+    [12, 14],
+  ])
+    // prettier-ignore
+    if (po?.[a]?.[2] > 0.6 && po[b]?.[2] > 0.15)
+      for (let k = 0.1; k < 0.9; k += 0.04) {
+        const i = pix(mix(po[a][0], po[b][0], k) * w, mix(po[a][1], po[b][1], k) * h);
+        if (i >= 0 && mask[i] === CLOTH) cloth.arm.push(col(i));
+      }
   // legs and shoes, when the picture goes that far. They may be in a wider picture than the face
   const L = seen.low || seen,
     lp = L.pose,
@@ -482,6 +494,8 @@ export function measure(seen) {
     },
     paint = (i) => [L.px[L.n * i], L.px[L.n * i + 1], L.px[L.n * i + 2]],
     wide1 = there(23, 24) ? Math.max(6, hyp((lp[23][0] - lp[24][0]) * L.w, (lp[23][1] - lp[24][1]) * L.h)) : S * 0.8,
+    part1 = [],
+    shirt = colours([...cloth.mid, ...cloth.side], 3).filter((c) => c[3] > 0.15),
     leg = { thigh: [0, 0], shin: [0, 0] };
   cloth.shoe = [];
   if (there(23, 25) || there(24, 26))
@@ -494,6 +508,46 @@ export function measure(seen) {
             if (L.mask[i] === CLOTH) leg[q][1]++, cloth.leg.push(paint(i));
             else if (L.mask[i] === BODY) leg[q][0]++;
           }
+  // the picture ends above the knees: whatever is to be seen below the hips, straight on from the body
+  if (!(there(23, 25) || there(24, 26)) && lp)
+    for (const [s, a, b] of [
+      [11, 23, 25],
+      [12, 24, 26],
+    ]) {
+      // prettier-ignore
+      if (!(lp[s]?.[2] > 0.6 && lp[a]?.[2] > 0.6 && lp[a][1] < 0.98)) continue;
+      const from = [lp[a][0] * L.w, lp[a][1] * L.h],
+        body = hyp(from[0] - lp[s][0] * L.w, from[1] - lp[s][1] * L.h),
+        // sitting people have their knees anywhere, and they are still expected about right
+        seen = lp[b]?.[2] > 0.2,
+        to = seen ? [lp[b][0] * L.w, lp[b][1] * L.h] : [from[0], from[1] + body * 0.85],
+        far = hyp(to[0] - from[0], to[1] - from[1]) || 1;
+      const under = Math.min(0.5, (body * 0.3) / far);
+      for (let k = 0.06; k < 1; k += 0.03)
+        for (let d = -2; d <= 2; d++) {
+          const i = spot(mix(from[0], to[0], k) + d * wide1 * 0.05, mix(from[1], to[1], k));
+          if (i < 0) continue;
+          // the end of a shirt has its colours: only another one is certain to be trousers
+          if (L.mask[i] === CLOTH && shirt.every((c) => hyp(...paint(i).map((v, q) => v - c[q])) > (k > under ? 42 : 60)))
+            part1.push(paint(i));
+          else if (L.mask[i] === BODY && k > under) leg.thigh[0]++;
+        }
+    }
+  if (part1.length > 14)
+    (cloth.leg.push(...part1),
+      (leg.thigh = [leg.thigh[0] > part1.length ? leg.thigh[0] : 0, part1.length]),
+      (cloth.partly = true));
+  else if (!cloth.leg.length && part1.length) leg.thigh = [0, 0];
+  // how much of it has the colours of the shirt: then it is the end of the shirt, or a dress. 0..1, -1 nothing to see
+  const all1 = colours([...cloth.mid, ...cloth.side], 5).filter((c) => c[3] > 0.05),
+    other = cloth.leg.filter((v) => all1.every((c) => hyp(...v.map((q, i) => q - c[i])) > 45));
+  cloth.same = cloth.leg.length ? 1 - other.length / cloth.leg.length : -1;
+  cloth.other = other;
+  // how much of the legs is in the picture, in lengths of the body from shoulder to hip. Little, when nobody can tell where the knees are
+  cloth.below = Math.max(
+    0,
+    ...[[11, 23, 25], [12, 24, 26]].map(([a, b, c]) => (lp?.[a]?.[2] > 0.6 && lp[b]?.[2] > 0.6 && lp[c]?.[2] > 0.42 ? ((1 - lp[b][1]) * L.h) / hyp((lp[a][0] - lp[b][0]) * L.w, (lp[a][1] - lp[b][1]) * L.h) : 0)), // prettier-ignore
+  );
   // shorts so short that there is none of them on the thigh: their colour is just below the hips
   if (!cloth.leg.length && leg.thigh[0] > 12)
     for (const [a, b] of [[23, 25], [24, 26]]) // prettier-ignore
@@ -605,7 +659,7 @@ function cutOf(H, head, hatted) {
     curly = head ? head.wave.curly > 0.5 : H.straight < 0.3,
     wavy = head ? head.wave.straight < 0.5 : H.straight < 0.5,
     fringe = head ? head.fringe.yes > 0.5 || (H.over > 0.45 && head.fringe.yes > 0.12) : H.over > 0.45;
-  if (hatted && kind !== 'long' && kind !== 'middle') return H.n < 0.12 ? 'fuzz' : kind === 'tied' ? 'lowbun' : curly ? 'mop' : 'crew';
+  if (hatted && kind !== 'long' && kind !== 'middle') return H.n < 0.12 ? 'fuzz' : kind === 'tied' ? 'pony' : curly ? 'mop' : 'crew';
   if (curly && H.n > 1.5 && !hatted) return 'cloud';
   return {
     bald: () => (H.n < 0.05 ? 'none' : H.n < 0.2 ? 'fuzz' : 'ebb'),
@@ -613,7 +667,7 @@ function cutOf(H, head, hatted) {
     short: () => (fringe ? 'fringe' : curly ? 'mop' : H.n < 0.35 ? 'crew' : H.high > 0.42 ? 'gust' : wavy ? 'waves' : 'tousle'),
     middle: () => (fringe ? 'bob' : wavy || curly ? 'tot' : 'lob'),
     long: () => (fringe ? 'curtain' : wavy || curly ? 'loose' : H.straight > 0.745 ? 'sleek' : 'flow'),
-    tied: () => (H.back > 0.06 ? 'braid' : H.high > 0.3 ? 'bun' : 'lowbun'),
+    tied: () => (H.back < 0.06 && H.high > 0.5 ? 'topknot' : 'pony'),
   }[kind]();
 }
 /** the player is asked which top it is, unless the first one is ahead by this much: then it was right 15 times out of 17 */
@@ -674,11 +728,11 @@ export function likeness(seen) {
   if (H.side < 0.12 && lum(num(hair)) > 140) hair = blend(hair, '#e2dbd0', 0.65); // thin and light is white
   o.hairCol = hair;
   o.browCol = dyed ? '#4f2c33' : lum(num(hair)) > 115 ? blend(hair, '#5a3c22', 0.5) : blend(hair, '#3a2620', 0.25);
-  const kid = grown(m),
+  const kid = grown(m, young(seen.worn)),
     // cloth above the forehead is a hat, unless it goes on down both cheeks. What kind of hat, the eye says
     on = Object.entries(head?.hat || {}).filter(([k]) => k !== 'none' && k !== 'hood').sort((a, b) => b[1] - a[1])[0],
     hooded = m.cloth.hood > 0.4 || (head && head.hat.hood > 0.3 && head.hat.hood > on[1] * 0.8),
-    hatted = !hooded && (m.hat > 0.5 ? !(head?.hat.none > 0.85) : on?.[1] > 0.7);
+    hatted = !hooded && (m.hat > 0.5 ? !(head?.hat.none > (H.n > 1.3 ? 0.5 : 0.85)) : on?.[1] > 0.7);
   o.hat = !hatted ? 'none' : { cap: 'cap', beanie: 'fisher', brim: 'flatcap', band: 'kerchief' }[on?.[0]] || 'cap';
   o.hair = cutOf(H, head, hatted);
   sure.hair = 0.7;
@@ -810,6 +864,11 @@ export function likeness(seen) {
     if (!open && !['tee', 'dye'].includes(t.top)) t.topB = t.topA;
     if (open && !jacket) t.topB = sureOf ? blend(t.topA, '#1e1b45', 0.3) : far(t.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38';
     if (open && own?.open && own.inner) t.topB = own.inner;
+    if (open && m.cloth.arm.length > 12) {
+      // somebody who stands sideways shows more of the shirt than of the jacket
+      const sleeves = paint(colours(m.cloth.arm, 2)[0]);
+      if (far(sleeves, t.topA) > far(sleeves, t.topB) + 60) (([t.topA, t.topB] = [sleeves, t.topA]), (t.garb = ''));
+    }
     if (under || t.cloth !== 'plain') {
       // its two colours: the largest, and what is furthest from it
       const l = (under ? mids : jacket ? list(m.cloth.side) : all).filter((c) => c[3] > 0.06),
@@ -905,6 +964,15 @@ function quiet(top, bottom, seed) {
   return l[seed % l.length] || '#2b2f42';
 }
 /** 0: small child, 1: grown up. By where the eyes sit and how wide the shoulders are; when in doubt grown up */
-function grown(m) {
+function grown(m, says) {
+  if (says) {
+    // the picture as a whole says it, and a short face and narrow shoulders have to agree: no adult wants to be a child in there
+    const [head, whole] = says,
+      sum = head + whole,
+      narrow = (b) => !m.broad || m.broad < b;
+    if (sum > 5.5 && head > 2 && m.face.long < 1.25 && narrow(1.8)) return clamp(0.55 - (sum - 5.5) * 0.05, 0.12, 0.55);
+    if (sum > 1.9 && head > 3.4 && m.face.long < 1.2 && m.broad && narrow(1.72)) return 0.58;
+    return 1;
+  }
   return m.low > 0.315 && m.broad && m.broad < 1.5 && m.across < 2.7 ? clamp((m.broad - 1.2) / 0.6) : 1;
 }
