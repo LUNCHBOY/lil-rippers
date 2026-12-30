@@ -184,35 +184,68 @@ export function onRoof(out) {
     [1.95, -0.1, 0.2, 0.32, C.sea, '#f2b03d'],
   ]);
 }
-/** a house for pigeons: laid stone, painted holes, a flat roof */
+/** an opening for a pigeon, white round it: they like it clean. A board to land on belongs under each row */
+const hole = (f, x, y, k = 1) => {
+  for (const [u, z, c] of [[0.045, 0.016, C.lime], [0, 0.022, C.dark]]) // prettier-ignore
+    flat(f, [[-0.12, 0], [0.12, 0], [0.12, 0.2], [0.08, 0.3], [0, 0.35], [-0.08, 0.3], [-0.12, 0.2]].map(([a, b]) => [x + a * k + (a && (a > 0 ? u : -u)), y + b * k + (b ? u : -u)]), z, c); // prettier-ignore
+};
+/** what the four of them wear over the stone: each family had its own hand. f: one side, h: its height */
+const DRESS = [
+  // two rows of three, and a row of diamonds
+  (f, h) => {
+    for (let k = 0; k < 6; k++) hole(f, ((k % 3) - 1) * 0.46, h * 0.5 + (k > 2 ? 0.62 : 0));
+    for (const y of [h * 0.5, h * 0.5 + 0.62]) beam(f, [-0.68, y - 0.1, 0], [0.68, y - 0.045, 0.09], C.wood2);
+    for (let k = 0; k < 6; k++) { const x = -0.55 + k * 0.22; flat(f, [[x, h - 0.27], [x + 0.08, h - 0.2], [x, h - 0.13], [x - 0.08, h - 0.2]], 0.024, k % 2 ? C.madder : C.sea); } // prettier-ignore
+  },
+  // white, with a red sun over one row
+  (f, h) => {
+    const y = h * 0.5 + 0.02,
+      R = (r, n, d = 0) => Array.from({ length: n }, (_, i) => [cos((i / n) * 2 * PI + d) * r * (i % 2 ? 0.72 : 1), y + 1.02 + sin((i / n) * 2 * PI + d) * r * (i % 2 ? 0.72 : 1)]);
+    flat(f, [[-0.85, y - 0.42], [-0.5, y - 0.36], [-0.1, y - 0.44], [0.4, y - 0.38], [0.85, y - 0.43], [0.85, h - 0.07], [-0.85, h - 0.07]], 0.009, C.lime); // prettier-ignore
+    flat(f, R(0.38, 24), 0.015, C.madder);
+    flat(f, disc(0, y + 1.02, 0.2, 14), 0.021, C.lime);
+    flat(f, disc(0, y + 1.02, 0.12, 12), 0.027, C.madder);
+    for (const x of [-0.5, 0, 0.5]) flat(f, disc(x, y + 0.14, 0.215, 14), 0.012, C.madder), hole(f, x, y, 0.92);
+    beam(f, [-0.76, y - 0.1, 0], [0.76, y - 0.045, 0.09], C.madder);
+  },
+  // a tall blue arch, three, two and one in it
+  (f, h) => {
+    const y = h * 0.44,
+      arch = (w, t) => [[-w, y - 0.16], [w, y - 0.16], [w, y + t * 0.55], [w * 0.8, y + t * 0.76], [w * 0.42, y + t * 0.92], [0, y + t], [-w * 0.42, y + t * 0.92], [-w * 0.8, y + t * 0.76], [-w, y + t * 0.55]]; // prettier-ignore
+    flat(f, arch(0.74, 1.94), 0.009, C.lime);
+    flat(f, arch(0.67, 1.85), 0.0125, C.sea);
+    for (const [x, j] of [[-0.42, 0], [0, 0], [0.42, 0], [-0.23, 1], [0.23, 1], [0, 2]]) hole(f, x, y + j * 0.55, 0.92);
+    for (const [w, j] of [[0.64, 0], [0.45, 1], [0.24, 2]]) beam(f, [-w, y + j * 0.55 - 0.1, 0], [w, y + j * 0.55 - 0.045, 0.09], C.lime);
+  },
+  // four large ones under a little roof of boards
+  (f, h) => {
+    const y = h * 0.5;
+    for (let k = 0; k < 4; k++) hole(f, k % 2 ? 0.34 : -0.34, y + (k > 1 ? 0.66 : 0), 1.3);
+    for (const b of [y, y + 0.66]) beam(f, [-0.62, b - 0.1, 0], [0.62, b - 0.045, 0.1], C.wood2);
+    for (let k = 0; k < 5; k++) { const [a, b] = [-0.75 + k * 0.3, -0.45 + k * 0.3]; f.poly([[a, h - 0.42, 0.4], [b - 0.02, h - 0.42 - (k % 2) * 0.03, 0.4], [b - 0.02, h - 0.16, 0], [a, h - 0.16, 0]], { m: 'wall', c: k % 2 ? C.teal : tone(C.teal, 0.14), s: null, two: 1 }); } // prettier-ignore
+    for (const x of [-0.66, 0.66]) f.rod([x, h - 0.44, 0.34], [x, h - 0.72, 0], 0.022, W(C.wood2, { s: null, seg: 5, open: 1 }));
+  },
+]; // prettier-ignore
+/** a house for pigeons: laid stone, painted, a flat roof */
 function doveHouse(out, h, i) {
   const w = 1.7;
-  out.box([0, h / 2, 0], [w, h, w], W(C.stone, { skip: 'yY' }));
+  out.box([0, h / 2, 0], [w, h, w], W([C.stone, C.stone2, C.stone, tone(C.stone, 0.2)][i], { skip: 'yY' }));
   out.hardBox([0, (h + 0.06) / 2, 0], [w + 0.16, h + 0.06, w + 0.16], { s: 'stone' });
-  out.box([0, h, 0], [w + 0.24, 0.14, w + 0.24], W(tone(C.stone, 0.3), { cap: C.floor }));
+  out.box([0, h, 0], [w + 0.24, 0.14, w + 0.24], W([tone(C.stone, 0.3), C.madder, C.lime, C.wood2][i], { cap: C.floor }));
+  const free = [[-0.6, h * 0.5 - 0.1, 0.6, h * 0.5 + 1.0], [-0.95, h * 0.5 - 0.42, 0.95, h], [-0.66, h * 0.44 - 0.16, 0.66, h * 0.44 + 1.95], [-0.42, h * 0.5 - 0.1, 0.42, h * 0.5 + 1.1]][i]; // prettier-ignore
   for (let s = 0; s < 4; s++)
     out.in(0, 0, 0, (s * PI) / 2, (q) => {
       q.in(0, 0, w / 2, 0, (f) => {
-        blocks(f, -w / 2, 0, w / 2, h - 0.08, [[-0.6, h * 0.5 - 0.1, 0.6, h * 0.5 + 1.0]], { seed: 3 + s + i * 5 });
-        // two rows of holes, white round each: pigeons like it clean. A board to land on
-        for (let j = 0; j < 2; j++) {
-          const y = h * 0.5 + j * 0.62;
-          for (let k = -1; k < 2; k++) {
-            const x = k * 0.46;
-            for (const [u, z, c] of [[0.045, 0.012, C.lime], [0, 0.02, C.dark]]) flat(f, [[x - 0.12 - u, y - u], [x + 0.12 + u, y - u], [x + 0.12 + u, y + 0.2], [x + 0.08 + u, y + 0.3 + u], [x, y + 0.35 + u], [x - 0.08 - u, y + 0.3 + u], [x - 0.12 - u, y + 0.2]], z, c, { m: u ? 'mark' : 'wall' }); // prettier-ignore
-          }
-          beam(f, [-0.68, y - 0.1, 0], [0.68, y - 0.045, 0.09], C.wood2);
-        }
+        blocks(f, -w / 2, 0, w / 2, h - 0.08, [free], { seed: 3 + s + i * 5 });
+        DRESS[i](f, h);
         if (s === 0) {
           // the side one walks past: where he goes in, a ladder for the high holes, one of the holes is not let to a pigeon
           hatch(f, i % 2 ? 0.4 : -0.42, 0.56, 1.02, [C.teal, C.madder, C.indigo, C.green][i]);
-          if (i % 2 === 0) ladder(f, 0.42, 0.1, h * 0.74);
+          if (i % 2 === 0) ladder(f, i ? 0.52 : 0.42, 0.1, h * (i ? 0.4 : 0.74));
           if (i === 1) sign(f, 'guvercinlik', -0.3, 1.32, 0.012, 0.92, { board: C.wood2, t: 0.03 });
-          if (i === 2) f.in(0.46, h * 0.5 - 0.045, 0.07, -0.3, (q) => hen(q));
+          if (i === 2) f.in(0.5, h * 0.44 - 0.045, 0.07, -0.3, (q) => hen(q));
         }
         if (i === 3 && s === 1) vine(f, [[-0.5, 0, 0.08], [-0.55, 1.2, 0.07], [-0.1, 2.0, 0.07], [0.5, 2.3, 0.07]], { seed: 9, from: 0.15, n: 16, k: 0.22, yaw: 0 }); // prettier-ignore
-        // a sign of ones own over them: a row of diamonds, painted
-        for (let k = 0; k < 6; k++) { const x = -0.55 + k * 0.22; flat(f, [[x, h - 0.27], [x + 0.08, h - 0.2], [x, h - 0.13], [x - 0.08, h - 0.2]], 0.024, k % 2 ? C.madder : C.sea); } // prettier-ignore
       });
     });
 }
