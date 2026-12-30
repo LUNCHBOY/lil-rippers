@@ -849,7 +849,10 @@ export class Animator {
     else if (n === 'vault' || n === 'mantle' || n === 'roll') {
       const u = clamp(this.modeU(p));
       if (n === 'vault') this.vaulting(o, p, u);
-      else if (n === 'mantle') L.MANTLE.sample(o, u);
+      else if (n === 'mantle') {
+        L.MANTLE.sample(o, u);
+        if (!this.rig.baby) for (const h of ARMS_C) o[h.shrug] *= 0.5; // the neck stays to be seen
+      }
       else (this.own?.ROLL || L.ROLL).sample(o, u);
       if (n !== 'roll') {
         // the hips are where the edge needs them, however the simulation gets from start to end
@@ -1066,7 +1069,10 @@ export class Animator {
     if (can) q.top = top;
     if (q.grab < 0.01) return;
     A.set(L.MANTLE_REACH);
-    for (const h of ARMS_C) A[h.fwd] = clamp(64 + (q.top - 0.8) * 90, 50, this.rig.baby ? 166 : 140);
+    for (const h of ARMS_C) {
+      A[h.fwd] = clamp(64 + (q.top - 0.8) * 90, 50, this.rig.baby ? 166 : 140);
+      if (!this.rig.baby) A[h.shrug] *= 0.5;
+    }
     layer(o, A, q.grab);
     this.m.follow = Math.max(this.m.follow, 14 + 14 * q.grab);
   }
@@ -2645,15 +2651,13 @@ export class Animator {
       s = Math.sin(this.face),
       k = Math.cos(this.face),
       near = this.ctx_.near;
-    let free = 0;
     for (let i = 0; i <= 4; i++) {
       const up = Math.min(REACH.up + 0.08 * i, Math.asin(clamp((this.air.top + 0.03 - S[1]) / L_, 0, 1))),
         out = REACH.out + 0.16 * i,
         flat = L_ * Math.cos(up);
       set(g.goal, S[0] + g.s * flat * Math.sin(out), S[1] + L_ * Math.sin(up), S[2] + flat * Math.cos(out));
       const [x, y, z] = g.goal;
-      free = near ? near(this.x + x * k + z * s, this.y + y, this.z - x * s + z * k).d : 1;
-      if (free > 0.03) break;
+      if (!near || near(this.x + x * k + z * s, this.y + y, this.z - x * s + z * k).d > 0.03) break;
     }
   }
   parkourHands(l, r, p, ctx) {
@@ -2697,7 +2701,7 @@ export class Animator {
       for (const g of this.rig.arms) {
         if (on) this.onEdge(g, on);
         else {
-          const e = this.edge(p, ctx, g.s * 0.19, n === 'hang');
+          const e = this.edge(p, ctx, g.s * this.wide(g), n === 'hang');
           this.toBody(g.goal, e[0], e[1], e[2]);
         }
         const k = this.air.grab > 0.02 && g.from ? 1 - ease(0, 0.12, this.modeAt) : 0; // on from where they were in the air
@@ -2727,6 +2731,10 @@ export class Animator {
         this.lay(r, w);
       }
     }
+  }
+  /** hands on an edge to climb over it: wider than the shoulders, so that the arms go round the head and not up beside it */
+  wide(g) {
+    return this.rig.baby ? 0.19 : Math.max(0.19, Math.abs(this.rig.wp[g.a][0]) + 0.5 * (g.l1 + g.l2));
   }
   /** palm down flat, fingers forward */
   lay(g, w) {
