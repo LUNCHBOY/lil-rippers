@@ -194,7 +194,7 @@ export function treetop({ head, clavL, hips, thighL, thighR }) {
   const [fern, slate, fire, steel] = ['#a9d43c', '#33527e', '#ff7f1f', '#d8dfec'];
   // two feathers a heron left him, in the cuff of the beanie
   for (const [h, l, c, w] of [[0.15, 0.15, '#22304f', 0.019], [0.1, 0.13, slate, 0.016]]) // prettier-ignore
-    head.lock([[-0.112, 0.115, 0.04], [-0.114, 0.14 + h * 0.3, 0.036], [-0.128 - l * 0.08, 0.14 + h * 0.75, 0.015], [-0.156 - l * 0.28, 0.14 + h * 1.05, -0.02], [-0.195 - l * 0.55, 0.14 + h * 1.2, -0.07]], [0.018, w * 1.1, w * 1.35, w * 1.1, 0.001], c, { flat: 0.2, face: [0.4, 0, 1], tip: '#fff6e8', from: 0.82, n: 20 }); // prettier-ignore
+    head.lock([[-0.078, 0.095, 0.045], [-0.1, 0.135 + h * 0.2, 0.04], [-0.122 - l * 0.08, 0.14 + h * 0.62, 0.018], [-0.15 - l * 0.24, 0.14 + h * 0.86, -0.018], [-0.18 - l * 0.45, 0.14 + h * 0.95, -0.06]], [0.005, 0.006, w * 1.05, w * 0.95, 0.001], c, { flat: 0.2, face: [0.4, 0, 1], tip: '#fff6e8', from: 0.82, n: 20 }); // prettier-ignore
   // hair out from under it
   for (let i = 0; i < 11; i++) {
     const a = mix(1.35, 2 * PI - 1.35, i / 10),

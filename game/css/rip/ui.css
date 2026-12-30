@@ -189,7 +189,7 @@ button:is(:hover,:focus) .yours .pic{transform:translateY(-.5rem) rotate(-7deg)}
 :is(.pg,.sheet) :is(.slot,.part)::before,:is(.pg,.sheet) :is(.slot,.part)::after{display:none}
 .pg .slot .pic{width:min(4.3rem,100%);aspect-ratio:1}.pg .slot{padding-bottom:.4rem;border-bottom:.3rem solid transparent}
 .pg .slot[aria-checked=true]{border-color:var(--hot)}
-.pg .rack{display:grid;grid-template-columns:repeat(4,minmax(0,5.2rem));gap:.5rem .7rem;align-content:start;min-height:5.2rem;max-height:16.7rem;overflow:auto;padding:.35rem;margin:-.35rem}
+.pg .rack{display:grid;grid-template-columns:repeat(4,minmax(0,5.2rem));grid-auto-rows:max-content;gap:.5rem .7rem;align-content:start;min-height:5.2rem;max-height:16.7rem;overflow:auto;padding:.35rem;margin:-.35rem}
 :is(.pg,.sheet) .part{width:100%;aspect-ratio:1;border-radius:1rem 1.3rem .9rem 1.2rem;background:#1e1b4512!important}
 :is(.pg,.sheet) .part .pic{width:92%;aspect-ratio:1}
 .pg .part.worn{background:#8fe3cf88!important}.pg .part[aria-current=true]{box-shadow:0 0 0 .2rem var(--ink)}
