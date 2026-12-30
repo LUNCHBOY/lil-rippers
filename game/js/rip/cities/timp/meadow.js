@@ -2,7 +2,7 @@
 // would rather climb, and a place to jump from.
 import { rock, drift, grass, log, pebbles } from './nature.js';
 import { post } from './camp.js';
-import { sign } from './signs.js';
+import { sign, behind } from './signs.js';
 import { H, TONGUE, onLine, level, cutAt } from './beds.js';
 import { TRAIL } from './plan.js';
 const { PI } = Math;
@@ -28,7 +28,8 @@ export function meadow(out) {
   // the board with the five kinds
   out.in(13.3, H[2], 2.6, -PI / 2 - 0.15, (q) => {
     for (const x of [-0.42, 0.42]) q.rod([x, -0.1, 0], [x, 1.02, 0], 0.035, { m: 'wall', c: '#7a4c3a', s: 'log', seg: 6 });
-    sign(q, 'kinds', 0, 1.12, 0.06, 1.05, { board: '#5f3a30', t: 0.04, edge: 0.025 });
+    const h = sign(q, 'kinds', 0, 1.12, 0.06, 1.05, { board: '#5f3a30', t: 0.04, edge: 0.025 });
+    behind(q, 'bloom', 0, 1.12, 0.06, 1.05, h);
   });
   post(out, 13.4, 11.4, H[2], 1.9, [['to-lake', PI + 0.4, 1.05], ['to-camp', -0.35, 1.05]]);
   // a place to jump from: it says so
