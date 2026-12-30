@@ -1,5 +1,5 @@
 // How to tell garments apart by what the picture reader sees (rip/maker/wear.js), learned from about 5200 street photos with every garment in
-// them named by people: Fashionpedia, https://fashionpedia.github.io, its labels are CC BY 4.0. None of the photos are here or in the game.
+// them named by people: Fashionpedia, https://fashionpedia.github.io, its labels are CC BY 4.0. No picture of theirs is here or in the game.
 // Read by garment-ask.js
 //   middle, steps, turn    from the 256 numbers of a place to the few that matter
 //   parts                  what is asked about the top, the legs, the head: a small net of two layers each

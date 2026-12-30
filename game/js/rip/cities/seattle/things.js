@@ -247,7 +247,7 @@ export function lookout(out) {
   });
   sign(out, 'out', 3.4, y(3.4, E) + 0.6, E + 0.14, 0.62, { board: '#2f7d6a', edge: 0.03, roll: -0.04 });
   // umbrellas that dry in the sun
-  umbrella(out, [5.55, y(5.5, -3.4) + 0.32, -2.9], 0.9, 1.1, '#ffc83e', '#fff1d6', 1.05), umbrella(out, [-4.15, y(-4.4, -5) + 0.3, -5.3], 2.6, 1.05, '#e8452c', '#ff8f5e', 1); // prettier-ignore
+  umbrella(out, [-4.15, y(-4.4, -5) + 0.3, -5.3], 2.6, 1.05, '#e8452c', '#ff8f5e', 1); // prettier-ignore
   for (const [x, c] of [
     [-2.2, 2],
     [-1.96, 4],
@@ -265,8 +265,6 @@ export function lookout(out) {
   bulbs(out, s1, [1.4, 5.0, 12.2], 0.5, 9),
     bulbs(out, [1.0, 5.0, 12.2], [-4.6, 4.6, 9.8], 0.4, 6),
     bulbs(out, [-5.0, 4.6, 9.4], [-9.0, 4.4, 8.6], 0.35, 4);
-  // boots somebody has put out to dry
-  for (const [x, z, a] of [[-6.62, 4.7, 0.5], [-6.5, 4.46, 0.9]]) out.in(x, y(x, z), z, a, (q) => { q.rod([0, 0.05, -0.04], [0, 0.3, -0.05], 0.055, W('#ffc83e', { seg: 8, r2: 0.065 })), q.ball([0, 0.05, 0.05], 0.06, W('#ffc83e', { seg: 8, rings: 5 })), q.box([0, 0.012, 0.01], [0.11, 0.024, 0.24], W(HUE.navy)); }); // prettier-ignore
   mug(out, [4.0, H(4.35, -3.7) + 0.45, -3.62], '#2f9fa0', 1);
 }
 const mug = (out, [x, y, z], c, hot) => {
@@ -354,27 +352,7 @@ export function beach(out) {
   steam(out, F[0], fy + 0.3, F[1], 0.35, 2.2), pool(out, F[0], fy + 0.05, F[1], 1.5, 1.3, { a: 0.3 });
   shelter(out, 3.6, -18.2);
   // stones on stones
-  for (const [x, z, n] of [[5.6, -21.0, 5], [6.2, -21.5, 3], [-6.2, -21.6, 4], [13.4, -20.6, 4]]) { let h = y(x, z); for (let i = 0; i < n; i++) { const k = 0.17 - i * 0.025; rock(out, x + 0.02 * sin(i * 2 + x), h + k * 0.2, z + 0.02 * cos(i * 3), [k * 1.25, k * 0.55, k], { seed: i + x, moss: 9, solid: 0, n: 6, c: [C.stone, '#b9b0b8', C.stone2][i % 3] }); h += k * 0.78; } } // prettier-ignore
-  // floats and a crab pot by the roots
-  for (const [i, [x, z]] of [[-26.0, -20.4], [-25.6, -21.0], [-26.5, -21.3]].entries()) out.ball([x, y(x, z) + 0.17, z], 0.19, W(['#ff7a3c', '#ffd56b', '#ff7a3c'][i], { seg: 11, rings: 7 })), out.rod([x, y(x, z) + 0.34, z], [x, y(x, z) + 0.42, z], 0.035, W(HUE.cream, { seg: 6 })); // prettier-ignore
-  out.in(-24.8, y(-24.8, -19.6), -19.6, 0.4, (q) => {
-    for (const h of [0.02, 0.2, 0.38])
-      q.lathe(
-        [0, h, 0],
-        [
-          [0.42, 0],
-          [0.42, 0.03],
-        ],
-        W(C.iron, { seg: 12, open: 1 }),
-      );
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI; q.rod([cos(a) * 0.42, 0.02, sin(a) * 0.42], [cos(a + 0.5) * 0.42, 0.4, sin(a + 0.5) * 0.42], 0.007, S('#5f9c8c', { seg: 3, open: 1 })), q.rod([cos(a) * 0.42, 0.4, sin(a) * 0.42], [0, 0.41, 0], 0.007, S('#5f9c8c', { seg: 3, open: 1 })); } // prettier-ignore
-    // A slatted lid sits on the metal crab pot.
-    for (let i = -2; i <= 2; i++) {
-      const d = Math.sqrt(0.4 * 0.4 - (0.15 * i) ** 2);
-      q.box([i * 0.15, 0.384, 0], [0.136, 0.032, d * 2], W(i % 2 ? C.board2 : C.board3));
-    }
-    q.hard({ t: 'cyl', c: q.P(0, 0.2, 0), r: 0.42, h: 0.2 }, { s: 'metal' });
-  });
+  for (const [x, z, n] of [[5.6, -21.0, 5], [6.2, -21.5, 3]]) { let h = y(x, z); for (let i = 0; i < n; i++) { const k = 0.17 - i * 0.025; rock(out, x + 0.02 * sin(i * 2 + x), h + k * 0.2, z + 0.02 * cos(i * 3), [k * 1.25, k * 0.55, k], { seed: i + x, moss: 9, solid: 0, n: 6, c: [C.stone, '#b9b0b8', C.stone2][i % 3] }); h += k * 0.78; } } // prettier-ignore
   rowboat(out);
 }
 /** the roof of drift against a big log: sticks side by side, room for two */
@@ -500,7 +478,7 @@ export function platform(out) {
     p = (t, l, y = 0) => [x + sin(t) * l, D + y, z + cos(t) * l];
   for (const [i, [t, l, c]] of [[-2.62, 2.5, '#8fbf4a'], [-2.42, 2.45, '#e8447a'], [-2.52, 2.9, '#4d5ae0']].entries()) out.in(...p(t, l, 0.17), t + 0.3 * i, (q) => { q.box([0, 0, 0], [0.26, 0.32, 0.24], W(c)); for (const s of [-1, 1]) q.box([s * 0.085, 0.205, 0.02], [0.24, 0.03, 0.34], W(C.cut, { roll: -s * 0.62 })); q.poly([[-0.13, 0.16, 0.121], [0.13, 0.16, 0.121], [0, 0.26, 0.121]], W(c)), flat(q, disc(0, 0.03, 0.045, 11), 0.123, C.crack); }); // prettier-ignore
   const T = p(-4.7, 2.6);
-  out.box([T[0], D + 0.2, T[2]], [0.5, 0.4, 0.4], { ...W(C.cedar3), yaw: -4.7, s: 'wood', cap: C.cut });
+  out.box([T[0], D + 0.215, T[2]], [0.5, 0.37, 0.4], { ...W(C.cedar3), yaw: -4.7, s: 'wood', cap: C.cut });
   out.rod([T[0], D + 0.4, T[2]], [T[0], D + 0.62, T[2]], 0.05, W('#2f7d6a', { seg: 9 })), out.rod([T[0], D + 0.62, T[2]], [T[0], D + 0.68, T[2]], 0.04, W(HUE.cream, { seg: 9 })), mug(out, [T[0] + 0.14, D + 0.4, T[2] + 0.08], '#ffc83e', 1); // prettier-ignore
   lantern(out, ...p(-4.0, 2.3, 2.2), { c: HUE.butter, k: 0.6 });
   const at = cable(out, p(-3.0, 2.2, 2.4), p(-4.9, 2.2, 2.3), 0.3, { c: C.rope });

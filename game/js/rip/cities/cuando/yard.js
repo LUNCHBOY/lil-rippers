@@ -1,10 +1,10 @@
 // Everything of the water: Inonge's yard under the old tree, the landing stage, the boats of planks and of one trunk, what fishing needs.
 import { HUE, tone, dice, beam, flat, pool, lantern, holdOn } from '../kit/draw.js';
-import { crate, stool, bulbs } from '../kit/things.js';
+import { stool, bulbs } from '../kit/things.js';
 import { C } from './look.js';
 import { JETTY } from './plan.js';
 import { landAt, WATER } from './ground.js';
-import { sign, post, basket, can, stormLamp, fish } from './camp.js';
+import { sign, post, basket, stormLamp, fish } from './camp.js';
 const { sin, cos, PI, max, min, abs } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o });
@@ -151,30 +151,25 @@ export function yard(out) {
   stool(out, 0.75, 0.35, C.sun, 0.4);
   sign(out, 'yard', -3.0, 1.88, -0.62, 1.5, { board: C.navy, t: 0.04, roll: 0.03 });
 }
-/** two old boats upside down in the grass, ready to be mended. In the space of the place */
+/** an old boat upside down in the grass, ready to be mended. In the space of the place */
 export function old(out) {
-  for (const [x, z, a, c, c2] of [
-    [7.6, -11.6, 0.5, C.coral, C.cream],
-    [5.9, -13.9, 1.1, C.blue, C.sun],
-  ]) {
-    // prettier-ignore
-    const n = 10;
-    out.in(x, 0, z, a, (o) => {
-      const w = (t) => 0.54 * (1 - abs(t) ** 2.6) ** 0.72,
-        h = (t) => 0.6 - 0.34 * abs(t) ** 3,
-        p = (t, s, k) => [
-          s * w(t) * [1.02, 0.94, 0.42, 0][k],
-          [0.1 + 0.02 * abs(t), 0.32, 0.55, 0.6][k] * (h(t) / 0.6),
-          t * 2.2,
-        ];
-      for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-        const u = -1 + (2 * i) / n, v = -1 + (2 * (i + 1)) / n, Q = [p(u, s, k), p(v, s, k), p(v, s, k + 1), p(u, s, k + 1)];
-        o.poly(s > 0 ? [Q[1], Q[0], Q[3], Q[2]] : Q, W([c2, c, tone(c, -0.2)][k]));
-      } // prettier-ignore
-      for (const q of [-1.2, 1.2]) o.rod([-0.6, 0.06, q], [0.6, 0.06, q], 0.06, W(C.bark, { seg: 7 }));
-      o.hardBox([0, 0.3, 0], [0.98, 0.6, 3.7], { s: 'wood' });
-    });
-  }
+  const n = 10,
+    c = C.coral;
+  out.in(7.6, 0, -11.6, 0.5, (o) => {
+    const w = (t) => 0.54 * (1 - abs(t) ** 2.6) ** 0.72,
+      h = (t) => 0.6 - 0.34 * abs(t) ** 3,
+      p = (t, s, k) => [s * w(t) * [1.02, 0.94, 0.42, 0][k], [0.1 + 0.02 * abs(t), 0.32, 0.55, 0.6][k] * (h(t) / 0.6), t * 2.2];
+    for (let i = 0; i < n; i++)
+      for (const s of [-1, 1])
+        for (let k = 0; k < 3; k++) {
+          const u = -1 + (2 * i) / n,
+            v = -1 + (2 * (i + 1)) / n,
+            Q = [p(u, s, k), p(v, s, k), p(v, s, k + 1), p(u, s, k + 1)];
+          o.poly(s > 0 ? [Q[1], Q[0], Q[3], Q[2]] : Q, W([C.cream, c, tone(c, -0.2)][k]));
+        }
+    for (const q of [-1.2, 1.2]) o.rod([-0.6, 0.06, q], [0.6, 0.06, q], 0.06, W(C.bark, { seg: 7 }));
+    o.hardBox([0, 0.3, 0], [0.98, 0.6, 3.7], { s: 'wood' });
+  });
 }
 /** the landing stage: poles, boards of every length, a rope, a lamp at its end, a net that hangs to dry. In the space of the place */
 export function jetty(out) {
@@ -203,21 +198,24 @@ export function jetty(out) {
   out.box([x0 + 1.05, 0.02, z], [0.5, 0.06, w * 0.9], W(C.plank2, { s: 'deck' }));
   stormLamp(out, x1 + 0.6, y + 1.3, z - w / 2 - 0.05, C.red, 1.2);
   stormLamp(out, x1 + 0.6, y + 1.3, z + w / 2 + 0.05, C.red, 1.2);
-  // what stands on it: a crate, a basket of bream, a bucket, a coil of rope
-  crate(out, x1 + 0.45, z + 0.62, 0.5, 0.34, 0.4, { y, c: C.teal });
+  // what stands on it: a basket of bream, a coil of rope
   basket(out, -4.4, y, z - 0.72, 0.21, 0.24, C.thatch3);
   for (let i = 0; i < 3; i++)
     fish(out, -4.4 + i * 0.03, y + 0.25 + i * 0.012, z - 0.72, i * 1.1, 0.34, i % 2 ? '#c0b28e' : '#9fb0a8');
   for (let i = 0; i < 4; i++) out.tube(Array.from({ length: 11 }, (_, j) => { const a = (j / 10) * 2 * PI; return [-2.6 + cos(a) * (0.2 - i * 0.02), y + 0.02 + i * 0.035, z + 0.72 + sin(a) * (0.2 - i * 0.02)]; }), 0.02, W(i % 2 ? C.straw : C.straw2)); // prettier-ignore
 }
-/** the board at the head of the landing, both languages. Piece of its own: front to the land */
+/** the board at the head of the landing: low, so that one looks over it at the river. Piece of its own: front to the land */
 export function board(out, name, c) {
-  for (const s of [-1, 1]) post(out, s * 0.72, 0, 1.9, { r: 0.05, c: C.pole2 });
-  sign(out, name, 0, 1.42, 0.05, 1.5, { board: c, t: 0.05, edge: 0.05 });
-  // a small roof of straw against the rain
-  beam(out, [-0.95, 1.9, -0.06], [0.95, 1.99, 0.07], C.pole2);
-  for (let i = 0; i < 5; i++) out.poly([[-0.9 + i * 0.36, 1.98, 0.02], [-0.54 + i * 0.36, 1.98, 0.02], [-0.72 + i * 0.36, 2.2, 0.0]], W(i % 2 ? C.thatch : C.thatch2, { two: 1 })); // prettier-ignore
-  out.hardBox([0, 1.0, 0], [1.6, 2.0, 0.12], { s: 'wood' });
+  for (const s of [-1, 1]) {
+    post(out, s * 0.6, 0, 1.0, { r: 0.06, c: C.pole2 });
+    out.lathe([s * 0.6, 1.0, 0], [[0.075, 0], [0.075, 0.07], [0, 0.09]], W(C.cream, { seg: 8 }));
+  }
+  sign(out, name, 0, 0.6, 0.05, 1.45, { board: c, t: 0.05, edge: 0.05 });
+  // its back has the river on it
+  out.in(0, 0, 0.046, PI, (o) => {
+    for (const [y, k] of [[0.3, C.cream], [0.52, C.sun], [0.74, C.cream]]) for (let i = 0; i < 6; i++) { const x = -0.72 + i * 0.24; flat(o, [[x, y], [x + 0.12, y + 0.09], [x + 0.12, y + 0.16], [x, y + 0.07]], 0, k), flat(o, [[x + 0.12, y + 0.09], [x + 0.24, y], [x + 0.24, y + 0.07], [x + 0.12, y + 0.16]], 0, k); } // prettier-ignore
+  });
+  out.hardBox([0, 0.5, 0.03], [1.55, 1.05, 0.16], { s: 'wood' });
 }
 /** nets over three poles, floats of bark on them, a heap below */
 export function nets(out) {
@@ -244,4 +242,4 @@ export function nets(out) {
     );
   out.hard({ t: 'cyl', c: out.P(1.1, 0.13, 0.75), r: 0.4, h: 0.13 }, { s: 'cloth' });
 }
-export { HUE, flat, pool, lantern, holdOn, bulbs, can, WATER, min };
+export { HUE, flat, pool, lantern, holdOn, bulbs, WATER, min };
