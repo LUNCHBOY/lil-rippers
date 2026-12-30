@@ -39,7 +39,7 @@ const [fast, slow] = meet(4, 0), [slow2, fast2] = meet(0, 4), [same, same2] = me
 assert.ok(slow > 2 * fast, `faster ${fast}, slower ${slow}`);
 close(slow, slow2), close(fast, fast2), close(same, same2);
 assert.equal(T.ripHit.flingPer, 31);
-assert.equal(T.ripHit.dizzy, 0.35);
+assert.equal(T.ripHit.dizzy, undefined); // a hit takes health, never spin
 
 // Each build must keep exactly the same combat stats against any opponent, in either seat.
 for (const strength of [160, 240, 264]) {
