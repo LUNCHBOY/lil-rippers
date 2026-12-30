@@ -25,7 +25,7 @@ export default async ({ page, log, shot, size: [W, H] }) => {
     say = () => page.eval(`JSON.stringify({ press: B().rippers[0].pushed-1, k: +B().bag.lockK.toFixed(2), theirs: B().rippers[1].whole })`);
   log('they flash after', await bite());
   for (const t of AT.split(',').map(Number)) log(t, await to(t), await say()), await shot('at' + t);
-  for (const [name, off] of [['early', -20], ['right', 12]]) {
+  for (const [name, off] of [['early', -4], ['right', 12]]) {
     await bite();
     await to(off);
     await page.eval(`(()=>{ window.tap=1; pic(); pic(); window.tap=0; pic(); })()`);

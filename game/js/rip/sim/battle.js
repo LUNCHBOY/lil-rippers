@@ -679,7 +679,7 @@ export class Battle {
     }
   }
   // the lock: two hard attacks met head on. At a moment nobody knows both flash, and whoever presses closest to it wins. One press each, too early
-  // counts like too late. Nothing else decides it
+  // counts like too late. Nothing else decides it. It always lasts as long, whenever they flash
   bite(nx, nz, x, z) {
     const g = this.bag;
     const L = T.ripLock;
@@ -718,7 +718,7 @@ export class Battle {
       best = min(off(a), off(b)),
       since = ++g.lock - g.lockAt, // ticks after the flash
       // nobody can come closer any more
-      done = since > min(best, L.wide),
+      done = since > best || g.lock >= L.time,
       won = off(a) === off(b) ? (hash(this.seed, g.round, g.lockAt) < 0.5 ? a : b) : off(a) < off(b) ? a : b;
     if (done) g.lockK = clamp(g.lockK + (won === a ? 5 : -5) * TICK, -1, 1);
     const v = clamp(g.lockK, -1, 1) * L.move,
@@ -742,7 +742,7 @@ export class Battle {
       r.leanX += ((r.seat ? ib.x : ia.x) / 127 - r.leanX) * 0.22;
       r.leanZ += ((r.seat ? ib.z : ia.z) / 127 - r.leanZ) * 0.22;
     }
-    if (since < min(best, L.wide) + L.after) return;
+    if (g.lock < L.time) return;
     g.lock = 0;
     const lost = won === a ? b : a,
       s = won === a ? 1 : -1,
