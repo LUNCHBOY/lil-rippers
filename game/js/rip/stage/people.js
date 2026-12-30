@@ -142,13 +142,6 @@ class Somebody {
   }
   show(o, ask) {
     o.set(this.o);
-    // no arm of a child goes straight up past the ear, there is all of that head. Highest it gets is with the elbow out and the hand over it
-    if (this.small)
-      for (const g of [C.L, C.R]) {
-        const k = this.small * clamp((o[g.fwd] - 100) / 18) * clamp((88 - o[g.elbow]) / 30);
-        (o[g.fwd] += (110 - o[g.fwd]) * k), (o[g.out] += (58 - o[g.out]) * k), (o[g.elbow] += (70 - o[g.elbow]) * k);
-        (o[g.push] += (14 - o[g.push]) * k), (o[g.twist] += (20 - o[g.twist]) * k), (o[g.shrug] = min(o[g.shrug], 20 - 10 * k));
-      }
     if (!ask) return;
     ask.key = 'p' + this.part; // a cheer begins, or ends: the engine carries the body over into it
     if (this.balance >= 0) ask.balance = this.balance;

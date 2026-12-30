@@ -256,11 +256,12 @@ const clapUp = (k) =>
     arms: { shrug: 9, push: 10, fwd: 88, out: k ? 2 : 30, twist: 18, elbow: 46, palm: 0, ...flat },
     feet: { out: 14, knee: 10 },
   });
+/** elbows at the sides, one forearm up and one level, everything at once and then nothing */
 const robot = (n) =>
   pose(
     [
-      { hips: { down: 3 }, L: { fwd: 0, out: 108, twist: -86, elbow: 74, ...flat }, R: { fwd: 0, out: 70, twist: 62, elbow: 78, ...flat }, head: { turn: 30 }, feet: { out: 18 } }, // prettier-ignore
-      { hips: { down: 9, lean: 6 }, L: { fwd: 0, out: 70, twist: 62, elbow: 78, ...flat }, R: { fwd: 0, out: 108, twist: -86, elbow: 74, ...flat }, head: { turn: -30, tilt: 10 }, feet: { out: 22, knee: 14 } }, // prettier-ignore
+      { hips: { down: 3 }, L: { shrug: 6, fwd: 34, out: 24, twist: -22, elbow: 124, palm: 60, ...flat }, R: { push: 6, fwd: 4, out: 34, twist: 56, elbow: 88, palm: 0, ...flat }, head: { turn: 30 }, feet: { out: 18 } }, // prettier-ignore
+      { hips: { down: 9, lean: 6 }, L: { push: 6, fwd: 4, out: 34, twist: 56, elbow: 88, palm: 0, ...flat }, R: { shrug: 6, fwd: 34, out: 24, twist: -22, elbow: 124, palm: 60, ...flat }, head: { turn: -30, tilt: 10 }, feet: { out: 22, knee: 14 } }, // prettier-ignore
       { hips: { down: 5, turn: 22 }, chest: { turn: 16 }, L: { ...high, elbow: 0, out: 10, ...flat }, R: { fwd: 80, out: 6, elbow: 0, ...flat }, head: { down: -8 }, feet: { out: 20 } }, // prettier-ignore
     ][n],
   );
@@ -523,7 +524,7 @@ const gun = { curl: 1, point: 0, thumb: 0 },
   /** that one, up there, is number one */
   first = pose({ hips: { left: 9, down: 1, lean: -9, tilt: -4 }, chest: { bend: -10, lean: 15, turn: 6 }, head: { down: -10, tilt: 8 }, R: { ...high, fwd: 158, out: 20, elbow: 3, ...one }, L: hip, footL: { out: 9, turn: 12 }, footR: { out: 27, fwd: 9, turn: 32, knee: 14, heel: 18 } }), // prettier-ignore
   /** as big as a house */
-  giant = pose({ hips: { down: 12, tilt: -4 }, chest: { bend: -9, lean: 5 }, head: { down: -10, tilt: 7 }, L: { shrug: 10, push: -4, fwd: 10, out: 106, twist: -84, elbow: 92, palm: -20, wrist: 28, ...fist }, R: { shrug: 9, push: -4, fwd: 10, out: 99, twist: -84, elbow: 99, palm: -20, wrist: 28, ...fist }, feet: { out: 30, turn: 26, knee: 22 } }), // prettier-ignore
+  giant = pose({ hips: { down: 12, tilt: -4 }, chest: { bend: -9, lean: 5 }, head: { down: -10, tilt: 7 }, L: { shrug: -6, push: -4, fwd: 6, out: 99, twist: -84, elbow: 80, palm: -20, wrist: 34, ...fist }, R: { shrug: -6, push: -4, fwd: 6, out: 92, twist: -84, elbow: 88, palm: -20, wrist: 34, ...fist }, feet: { out: 30, turn: 26, knee: 22 } }), // prettier-ignore
   /** comes in on the heels, arms out: safe! */
   slide = pose({ hips: { down: 23, fwd: -6, tilt: -9, turn: -22, lean: 5 }, chest: { bend: -12, turn: 8, lean: -7 }, head: { down: -14, tilt: -4 }, L: { ...wide, fwd: 30, out: 96, elbow: 4 }, R: { ...wide, fwd: 6, out: 104, elbow: 8 }, footL: { out: 20, fwd: 38, heel: -26, knee: 4 }, footR: { out: 19, fwd: -18, turn: 40, knee: 30, heel: 10 } }), // prettier-ignore
   /** ding, ding: a finger of each hand at whoever is looking */
