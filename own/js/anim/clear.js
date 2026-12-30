@@ -3,7 +3,7 @@
 //
 // First about the line from the shoulder to the hand: the elbow swings out, the hand stays exactly where it has to be. Whatever is left
 // moves the hand as well, around the outside. What was needed is remembered and forgotten slowly, so the arm does not flutter.
-import { v3, q4, set, sub, add, dot, len, norm, cross, qmul, qrot, qaxis, cpq, clamp } from './math.js';
+import { v3, q4, set, cpy, sub, add, dot, len, norm, cross, qmul, qrot, qaxis, cpq, clamp } from './math.js';
 import { BONE } from './rig.js';
 const c = v3(),
   u = v3(),
@@ -27,6 +27,7 @@ const HEAD = { mid: [0, 0.095, -0.012], side: 0.132, up: 0.15, down: 0.137, fron
   // below it, from the joint of the spine: belly and hips. And the thighs, round. These are soft, and hands lie on them
   BELLY = { side: 0.148, deep: 0.112, low: -0.17, high: 0.09 },
   THIGH = 0.078,
+  TURNED = 3, // what a radian too far in the shoulder costs an elbow, beside being in the head: a centimetre is 0.3
   PICK = 0.075, // the elbow turns by so much more in a tick than in the one before, radians
   OK = 0.002, // this deep is as good as outside
   THICK = { uparm: 0.066, forearm: 0.036, hand: 0.019 },
@@ -47,7 +48,7 @@ export const WEAR = {
 };
 export class Clear {
   constructor() {
-    this.old = [0, 0].map(() => ({ swing: 0, q: set4(q4()), stuck: 0, vs: 0, vq: 0, fresh: true }));
+    this.old = [0, 0].map(() => ({ swing: 0, q: set4(q4()), stuck: 0, home: 0, tried: false, d: v3(), h: v3(), vs: 0, vq: 0, fresh: true }));
     this.wear = null; // one of WEAR
     this.points = 4; // of each length of an arm, so many and one more are looked at
     this.off = false; // nobody can see it from there
@@ -56,7 +57,7 @@ export class Clear {
     this.h = v3();
   }
   forget() {
-    for (const o of this.old) (o.swing = o.stuck = o.vs = o.vq = 0), (o.fresh = true), set4(o.q);
+    for (const o of this.old) (o.swing = o.stuck = o.home = o.vs = o.vq = 0), (o.fresh = true), (o.tried = false), set4(o.q);
   }
   /** how deep a point (thickness t) is in the head. n: the way out. big: the size of the head */
   head(rig, p, t, big) {
@@ -370,7 +371,7 @@ export class Clear {
       sub(el, rig.wp[g.b], rig.wp[g.a]);
       const inside = (W) => {
         qrot(c, qmul(qt, o.q, qaxis(qs, ax, ay, az, W)), el);
-        return Math.max(0, 0.03 - dot(c, sd)) * 6;
+        return Math.max(0, 0.03 - dot(c, sd)) * 6 + (rig.baby ? 0 : Math.abs(rig.wrung(g, qt)) * TURNED);
       };
       let cost = d * 30 + inside(w),
         best = w;
@@ -419,9 +420,18 @@ export class Clear {
     const kq = back(Math.max(OK, d) + 1e-4, (k) => deep(w, k, true));
     slack(o.q, kq);
     // the arm would be clear without all this, but on the other side of something: then it goes there, quickly
-    const far = Math.abs(w) + 2 * Math.hypot(o.q[0], o.q[1], o.q[2]) > 0.05;
-    o.stuck = far && Math.max(kq, kw) > ease + 0.01 && deep(0, 0, true) <= OK ? o.stuck + dt : 0;
-    if (o.stuck > 0.1) {
+    const off = Math.abs(w) + 2 * Math.hypot(o.q[0], o.q[1], o.q[2]),
+      far = off > 0.05,
+      // or it is a long way from where it belongs, and there it would only have to lie on the body: then it tries once to come round to it
+      still = dot(o.d, g.d) > 0.9995 && dot(o.h, g.h) > 0.9995,
+      astray = !rig.baby && !o.tried && off > 0.6 && still;
+    cpy(o.d, g.d);
+    cpy(o.h, g.h);
+    if (!far) o.tried = false;
+    o.stuck = far && Math.max(kq, kw) > ease + 0.01 && deep(0, 0, true) <= (astray ? 0.06 : OK) ? o.stuck + dt : 0;
+    if (o.stuck > 0.1 && astray) (o.tried = true), (o.home = 0.12);
+    o.home = Math.max(0, o.home - dt);
+    if (o.stuck > 0.1 || o.home > 0) {
       const k = Math.exp(-22 * dt);
       slack(o.q, k);
       w *= k;

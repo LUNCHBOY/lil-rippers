@@ -671,7 +671,7 @@ function book(o, t, p, ask) {
     on_ = max(up(u, 0.1, 4.4, 0.2), up(u, 8.1, 10.7, 0.2)),
     line = (u * 0.62) % 1,
     y = lies ? (p.with?.bench ?? p.seat + 0.24) / s.q : 1.03,
-    z = lies ? ahead(p, 0.36) : 0.27,
+    z = lies ? ahead(p, 0.36) : 0.31,
     dx = on_ * (lerp(-0.045, 0.045, line < 0.85 ? line / 0.85 : (1 - line) / 0.15) + 0.004 * sin(t * 21));
   BOOK.sample(o, t);
   if (lies) for (let i = 0; i < LIES_IDX.length; i++) o[LIES_IDX[i]] = AT[LIES_IDX[i]];

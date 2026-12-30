@@ -97,14 +97,15 @@ export class Feet {
     return g;
   }
   /** forget everything, stand at home */
-  reset(m) {
+  /** heels: they stand as the pose has them, on their toes if need be */
+  reset(m, heels = false) {
     for (const f of this.both) {
       f._gx = f._sx = NaN;
       this.home(f, m, f.p);
       f.p[1] = this.groundAt(f, m, f.p[0], m.y, f.p[2]);
       f.st = PLANT;
       f.yaw = this.homeYaw(f, m);
-      f.pitch = 0;
+      f.pitch = heels ? m.want[f.s > 0 ? 0 : 1].heel : 0;
       set(f.v, 0, 0, 0);
       set(f.c, 0, 0, 0);
       set(f.cv, 0, 0, 0);
@@ -226,6 +227,7 @@ export class Feet {
    *    ground(x, y, z)    height of the ground
    */
   begin(dt, m) {
+    this.fresh = this.first;
     if (this.first) this.reset(m);
     const go = !m.free && m.go;
     // the first strides, and those up or down a stair, are short ones

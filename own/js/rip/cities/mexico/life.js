@@ -30,7 +30,8 @@ function jets(L) {
   for (let r = 0; r < R; r++)
     for (let i = 0; i <= N; i++)
       for (let k = 0; k < K; k++) {
-        P.push(i / N, k / K, r);
+        // most of the rings where it is drops
+        P.push(i < 10 ? i * 0.042 : 0.42 + ((i - 10) / (N - 10)) * 0.58, k / K, r);
         const [a, b] = [(r * (N + 1) + i) * K + k, (r * (N + 1) + i) * K + ((k + 1) % K)];
         if (i < N) I.push(a, b, a + K, b, b + K, a + K);
       }
@@ -48,8 +49,9 @@ function jets(L) {
         vec3 c = vec3(at.x, .25, at.y) + d * far * t + vec3(0., 4. * H * t * (1. - t), 0.);
         vec3 f = normalize(d * far + vec3(0., 4. * H * (1. - 2. * t), 0.)), n = normalize(cross(side, f));
         // thick at the spout, swelling as it runs; past the top it lets go and only drops are left
-        float run = t * 8. - uT * 2.6 + r * .37, bead = sin(fract(run) * 3.1416), torn = smoothstep(.42, .74, t);
-        float w = mix(.0165 + .004 * bead, .023 * smoothstep(.3, .9, bead), torn) * (1. - .55 * smoothstep(.85, 1., t)) * (.45 + .55 * min(1., uUp));
+        // a drop is round in front and thin behind, and they get smaller on the way down
+        float run = t * 12. - uT * 3.9 + r * .37, fall = fract(run), bead = sin(fall * 3.1416), torn = smoothstep(.42, .74, t);
+        float w = mix(.0165 + .004 * bead, .0165 * smoothstep(.1, .72, fall) * sqrt(max(0., 1. - pow(max(0., fall - .7) / .3, 2.))) * (1.25 - .75 * t), torn) * (.45 + .55 * min(1., uUp));
         float q = position.y * 6.2832; vN = cos(q) * n + sin(q) * side;
         gl_Position = projectionMatrix * viewMatrix * vec4(c + vN * w, 1.); }`,
     fragmentShader: `varying vec3 vN; void main() { float k = dot(normalize(vN), vec3(.36, .8, .48));

@@ -24,6 +24,7 @@ export const LANE = {
     grip(out, gate);
     flat(out, rect(...gate), -0.13, '#5f86b8', { m: 'wall' });
     for (let y = 0.2; y < 2.5; y += 0.2) beam(out, [gate[0], y, -0.13], [gate[2], y + 0.03, -0.1], '#4a6f9f');
+    sign(out, 'taller', (gate[0] + gate[2]) / 2, 2.95, 0.02, 2.7);
     bicicleta(out, (gate[0] + gate[2]) / 2, 0.32, 1.15, -0.09, HUE.cream);
     windowIn(out, win, { stone: C.stone, dark: '#5a5480', curtain: HUE.cream });
     up.forEach((q, i) => (windowIn(out, q, { stone: C.stone, t: 0.1, dark: '#5a5480', curtain: i % 2 ? 0 : HUE.cream }), i || box(out, (q[0] + q[2]) / 2, 3.36, 0.13, 0.8, HUE.red))); // prettier-ignore
@@ -72,7 +73,7 @@ export function lane(out) {
   // somewhere to sit and look at it
   bench(out, -1.5, -24.85, 0, { w: 2.1, c: C.green2 });
   huacal(out, -6.3, -24.5, 0.9, 0.7, 1.2, { c: '#c98a4c', brace: 1 });
-  washing(out, [-3.0, 4.6, LANE_Z - 0.1], [-1.2, 4.3, -25.1], 'tshk', [HUE.cream, '#5f86d0', HUE.pink, HUE.butter]);
+  washing(out, [-3.0, 4.6, LANE_Z], [-6.87, 4.35, -22.7], 'tshk', [HUE.cream, '#5f86d0', HUE.pink, HUE.butter]);
 }
 /** a lamp over the painted wall */
 const pool2 = (o, x) => {

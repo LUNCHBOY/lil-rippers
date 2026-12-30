@@ -55,7 +55,7 @@ export function bowlSide(out) {
   // ---- overhead: lamps from the houses to the walnut and to a mast by the valley, wool that has just been dyed
   out.rod([5.35, 0, -6.25], [5.3, 4.9, -6.3], 0.08, W(C.wood, { seg: 6, r2: 0.055 }));
   out.hard({ t: 'cyl', c: out.P(5.33, 2.4, -6.27), r: 0.09, h: 2.4 }, { s: 'wood' });
-  glassLine(out, [1.75, 4.95, 6.35], [-5.9, 4.7, -4.6], 0.5, [0.17, 0.23, 0.18, 0.26, 0.19], [RED, SEA, ALL]);
+  glassLine(out, [1.7, 4.68, 6.68], [-5.7, 5.05, -4.85], 0.5, [0.17, 0.23, 0.18, 0.26, 0.19], [RED, SEA, ALL]);
   washing(out, [5.4, 4.95, 6.35], [5.3, 4.8, -6.3], 'tsthktst', [
     C.cream,
     C.sea,
@@ -65,8 +65,8 @@ export function bowlSide(out) {
     '#8fb4d8',
     C.madder,
   ]);
-  pepperLine(out, [-6.6, 2.39, 5.12], [-3.95, 2.39, 5.12], 8);
-  pepperLine(out, [-0.5, 2.39, 5.12], [0.8, 2.39, 5.12], 4);
+  pepperLine(out, [-6.6, 2.52, 5.19], [-3.95, 2.52, 5.19], 8);
+  pepperLine(out, [-0.5, 2.52, 5.19], [0.8, 2.52, 5.19], 4);
   woolLine(out, [-7.35, 2.95, 1.9], [-7.25, 2.95, -3.0], [C.madder, C.saffron, C.indigo, C.sea, C.madder, C.rose, C.saffron, C.sea, C.indigo, C.madder]); // prettier-ignore
 }
 export function arrival(out) {
@@ -77,10 +77,10 @@ export function arrival(out) {
   kilim(out, 14.6, -4.3, 3.6, 2.3, 0.03, y + 0.012, 4);
   tray(out, 14.5, y, -4.4, { r: 0.5, n: 4, pot: 1 });
   for (const [x, c] of [
-    [13.3, RED],
-    [15.9, SEA],
+    [13.5, RED],
+    [15.7, SEA],
   ])
-    glassLamp(out, x, y + 2.5, -4.3, 0.17, c, 0.22);
+    glassLamp(out, x, y + 2.64, -4.3, 0.17, c, 0.3); // from a pole of the roof
   // the gate over the steps, tea to its right
   out.in(9.3, y, 3.1, PI / 2, (q) => {
     gate(q, 4.5, 2.75);
@@ -88,8 +88,8 @@ export function arrival(out) {
     for (const [x, c, d] of [[-1.1, RED, 0.3], [0.1, SEA, 0.42], [1.2, ['#e8485a', '#ffb347', '#ffe08a'], 0.28]]) glassLamp(q, x, 2.75, 0, 0.17, c, d); // prettier-ignore
   });
   out.in(10.25, y, -0.42, 0.42, teaStall);
-  pepperLine(out, [6.95, y + 2.12, 6.75], [6.95, y + 2.12, 8.75], 6);
-  glassLine(out, [9.35, y + 2.9, 5.35], [13.4, y + 2.75, 12.5], 0.42, [0.2, 0.15, 0.24, 0.16], [SEA, RED, ALL]);
+  pepperLine(out, [7.06, y + 2.22, 6.72], [7.06, y + 2.22, 8.78], 6);
+  glassLine(out, [9.35, y + 2.9, 5.35], [13.4, y + 2.75, 12.5], 0.42, [0, 0.15, 0.24, 0.16], [SEA, RED, ALL]); // none where the signpost stands
   // what a child has drawn with chalk, where there is room for it
   out.in(15.4, y, 0.9, -PI / 2 - 0.12, (q) => {
     const line = (a, b, w = 0.028) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = ((b[1] - a[1]) / l) * w, v = ((b[0] - a[0]) / l) * w; floorOn(q, [[a[0] - u, a[1] + v], [b[0] - u * 0.7, b[1] + v * 0.7], [b[0] + u, b[1] - v], [a[0] + u * 0.7, a[1] - v * 0.7]], '#fff1e4', 0.014, { m: 'mark' }); }; // prettier-ignore
@@ -126,7 +126,7 @@ export function breakfastSide(out) {
     breakfast(q, 2.9, 0.95);
     stripBench(q, 0, 0, 0.78, 0, 2.7, 3);
     stripBench(q, 0, 0, -0.78, 0, 2.7, 0);
-    for (const [x, c] of [[-1.1, SEA], [0, RED], [1.1, SEA]]) glassLamp(q, x, 2.45, 0, x ? 0.14 : 0.18, c, 0.25);
+    for (const [x, c] of [[-0.836, SEA], [0.279, RED], [1.393, SEA]]) glassLamp(q, x, 2.59, 0, c === RED ? 0.18 : 0.14, c, 0.35);
   }); // prettier-ignore
   // the oven of clay: bread comes out of it
   out.in(-8.75, y, 1.55, -PI / 2 - 0.5, (q) => {
@@ -144,11 +144,11 @@ export function breakfastSide(out) {
   });
   // a vine has gone up beside the blue door and over it. A lamp on an iron arm
   vine(out, [[-14.35, y + 0.02, 0.12], [-14.2, y + 1.4, 0.16], [-14.0, y + 2.5, -0.1], [-13.95, y + 2.8, -1.1], [-14.05, y + 2.72, -2.3], [-14.2, y + 2.3, -3.4]], { seed: 41, from: 0.2, n: 24, k: 0.25, r: 0.06, yaw: PI / 2, grapes: 5 }); // prettier-ignore
-  beam(out, [-14.6, y + 2.42, -3.72], [-13.45, y + 2.46, -3.68], C.iron, { m: 'thin' });
+  beam(out, [-14.9, y + 2.42, -3.72], [-13.45, y + 2.46, -3.68], C.iron, { m: 'thin' });
   glassLamp(out, -13.55, y + 2.42, -3.7, 0.17, RED, 0.16);
   // fresh bread: one smells it anyway
   out.rod([-8.32, y, 2.32], [-8.3, y + 1.95, 2.3], 0.045, W(C.wood, { seg: 5 }));
-  for (const s of [0, PI]) out.in(-8.36, y + 1.68, 2.28, -PI / 2 - 0.4 + s, (q) => sign(q, 'ekmek', 0, 0, 0.03, 0.8, { board: C.wood2, t: 0.03 })); // prettier-ignore
+  for (const s of [0, PI]) out.in(-8.305, y + 1.68, 2.305, -PI / 2 - 0.4 + s, (q) => sign(q, 'ekmek', 0, 0, 0.03, 0.8, { board: C.wood2, t: 0.03 })); // prettier-ignore
   pots(out, y, [[-14.25, -4.75, 0.22, 0.38, CLAY, '#e8503c']]);
 }
 export function upper(out) {
@@ -157,7 +157,7 @@ export function upper(out) {
   out.in(-0.75, y, 12.75, PI, (q) => arbour(q, 2.9, 1.9, 2.35, { cloth: STRIPS, gaps: 0.25, seed: 11, vine: 1 }));
   sofa(out, -0.75, y, 13.35, PI, 2.7, 0);
   kilim(out, -0.75, 12.2, 2.4, 1.3, 0, y + 0.02, 3);
-  glassLamp(out, -0.75, y + 2.35, 12.7, 0.17, RED, 0.2);
+  glassLamp(out, -0.46, y + 2.49, 12.7, 0.17, RED, 0.3);
   // along the edge over the stand, with the best view of all
   sofa(out, 3.6, y, 7.15, 0, 2.6, 4);
   out.in(-6.05, y, 6.95, PI, (q) => kilim(q, 0, 0, 1.25, 1.35, 0, 0.95, 0, { hang: 1 }));
@@ -207,7 +207,7 @@ function doveHouse(out, h, i) {
           // the side one walks past: where he goes in, a ladder for the high holes, one of the holes is not let to a pigeon
           hatch(f, i % 2 ? 0.4 : -0.42, 0.56, 1.02, [C.teal, C.madder, C.indigo, C.green][i]);
           if (i % 2 === 0) ladder(f, 0.42, 0.1, h * 0.74);
-          if (i === 1) sign(f, 'guvercinlik', -0.3, 1.32, 0.05, 0.92, { board: C.wood2, t: 0.03 });
+          if (i === 1) sign(f, 'guvercinlik', -0.3, 1.32, 0.012, 0.92, { board: C.wood2, t: 0.03 });
           if (i === 2) f.in(0.46, h * 0.5 - 0.045, 0.07, -0.3, (q) => hen(q));
         }
         if (i === 3 && s === 1) vine(f, [[-0.5, 0, 0.08], [-0.55, 1.2, 0.07], [-0.1, 2.0, 0.07], [0.5, 2.3, 0.07]], { seed: 9, from: 0.15, n: 16, k: 0.22, yaw: 0 }); // prettier-ignore
@@ -220,7 +220,7 @@ function doveHouse(out, h, i) {
 function sunflower(out, x, y, z, h, yaw, r) {
   out.in(x, y, z, yaw, (q) => {
     const T = (p, c) => q.poly(p, { m: 'thin', c, s: null, two: 1 });
-    q.rod([0, 0, 0], [0.03, h, -0.03], 0.018, { m: 'thin', c: '#5f8a40', s: null, seg: 6 });
+    q.rod([0, 0, 0], [0.03, h + 0.02, 0.03], 0.018, { m: 'thin', c: '#5f8a40', s: null, seg: 6 });
     // leaves like hearts, folded along the rib, so that each has a light half and a darker one
     for (const [v, s, k] of [[0.3, 1, 1], [0.48, -1, 1.1], [0.66, 1, 0.8], [0.8, -1, 0.6]]) {
       const L = (a, b, d) => [0.02 + s * a * k, h * v + b * k, d * k];
@@ -243,7 +243,7 @@ export function garden(out) {
     r = dice(5);
   DOVES.forEach(([x, z, h], i) => out.in(x, y, z, 0, (q) => doveHouse(q, h - y, i)));
   // the valley, as the children of the house have painted it
-  out.in(-0.35, y + 1.22, -7.16, PI, (q) => {
+  out.in(-0.35, y + 1.22, -7.1, PI, (q) => {
     sign(q, 'vadi', 0, 0, 0.05, 2.6, { board: C.wood2, t: 0.05, edge: 0.05 });
     q.hardBox([0, 0, 0.05], [2.7, 0.62, 0.12], { s: 'wood' });
   });

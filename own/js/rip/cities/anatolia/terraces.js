@@ -198,6 +198,7 @@ export function stairs(out) {
   const g = STAIR.gb, d = STAIR.cd; // prettier-ignore
   out.in(g.at[0] + g.w / 2, Y.g, g.at[2], PI / 2, (q) => under(q, [[-2.5, 0.42, 1.0, C.sea], [-3.95, 0.52, 1.75, '#c8724a'], [-5.5, 0.62, 2.55, 'wood']])); // prettier-ignore
   out.in(d.at[0], Y.d, d.at[2] - d.w / 2, PI, (q) => under(q, [[1.95, 0.36, 0.8, '#c8724a'], [3.2, 0.48, 1.55, 'wood']])); // prettier-ignore
+  out.in(d.at[0], Y.d, d.at[2] + d.w / 2, 0, (q) => under(q, [[-2.15, 0.44, 0.95, C.saffron], [-3.5, 0.52, 1.8, C.indigo]])); // prettier-ignore
 }
 /** stores under a stair, seen from its side: painted arches that grow with it, a jar or cut wood in each. L: [x along the side, half its width, its height, what stands in it] */
 function under(out, L) {
@@ -303,7 +304,7 @@ export function walls(out) {
 }
 /** boards on the rock */
 export function boards(out) {
-  out.in(-14.3, Y.b + 1.42, 4.8, PI, (q) => sign(q, 'kahvalti', 0, 0, 0, 0.72, { board: C.wood2, t: 0.05, edge: 0.03 }));
+  out.in(-14.3, Y.b + 1.42, 4.85, PI, (q) => sign(q, 'kahvalti', 0, 0, 0, 0.72, { board: C.wood2, t: 0.05, edge: 0.03 }));
   out.in(-2.35, 2.39, 5.12, PI, (q) => sign(q, 'lambali', 0, 0, 0, 1.0, { board: C.wood2, t: 0.03, edge: 0.03 }));
 }
 /** the lamp room: a vault cut out of the rock, everything in it in lamplight */
@@ -406,19 +407,7 @@ export function room(out) {
   // three niches with a lamp in each
   for (const s of [-1, 0, 1])
     out.in(X + s * 1.65, 1.3, z1 - 0.26, PI, (q) => {
-      lit.flat(
-        q,
-        [
-          ...rect(-0.36, 0, 0.36, 0.55).slice(0, 2),
-          [0.36, 0.45],
-          [0.25, 0.68],
-          [0, 0.78],
-          [-0.25, 0.68],
-          [-0.36, 0.45],
-        ],
-        0,
-        '#ffe6a8',
-      );
+      q.prism([[-0.36, 0], [0.36, 0], [0.36, 0.45], [0.25, 0.68], [0, 0.78], [-0.25, 0.68], [-0.36, 0.45]], -0.24, 0, { m: 'glow', c: '#ffe6a8', s: null }); // prettier-ignore
       lit.flat(
         q,
         [...rect(-0.3, 0, 0.3, 0.5).slice(0, 2), [0.3, 0.42], [0.2, 0.6], [0, 0.69], [-0.2, 0.6], [-0.3, 0.42]],
@@ -440,7 +429,7 @@ export function room(out) {
       );
     });
   const RED = ['#ff9a4e', '#e8485a', '#ffd062'], SEA = ['#4fc0bc', '#3f78d0', '#ffe08a'], ALL = ['#e8485a', '#4fc0bc', '#ffb347', '#6f7fe0']; // prettier-ignore
-  for (const [x, d, k, c, l] of [[-1.7, 2.4, 0.2, RED, 0.35], [1.6, 2.1, 0.19, SEA, 0.42], [-0.8, 1.2, 0.16, SEA, 0.25], [0.85, 3.5, 0.17, RED, 0.5], [-2.3, 3.7, 0.15, ALL, 0.55]]) glassLamp(out, X + x, h - 0.06, z0 + d, k, c, l); // prettier-ignore
+  for (const [x, d, k, c, l] of [[-1.7, 2.4, 0.2, RED, 0.35], [1.6, 2.1, 0.19, SEA, 0.42], [-0.8, 1.2, 0.16, SEA, 0.25], [0.85, 3.5, 0.17, RED, 0.5], [-2.3, 3.7, 0.15, ALL, 0.55]]) glassLamp(out, X + x, h - 0.02, z0 + d, k, c, l + 0.04); // prettier-ignore
   brassLamp(out, X + 2.4, h - 0.06, z0 + 3.4, 0.17, 0.45);
   for (const x of I.doors) pool(out, x, 0.02, 5.75, 1.1, 1.0, { a: 0.35 });
 }

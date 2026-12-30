@@ -78,8 +78,11 @@ const pans = {
 const tray = (out, x, y, z, w, kind, cols) => {
   lit.box(out, [x, y, z - 0.12], [w, 0.035, 0.34], '#f2e2c4');
   const r = 0.115,
-    n = Math.floor(w / (r * 2.06));
-  for (let j = 1; j >= 0; j--) for (let i = 0; i < n - (j ? 0 : 0); i++) pans[kind](out, x - w / 2 + ((i + 0.5 + (j ? 0.18 : -0.05)) * w) / n, y + 0.1 + j * 0.115, z + 0.05 - j * 0.12, r, cols[(i + j * 2) % cols.length]); // prettier-ignore
+    n = Math.floor(w / (r * 2.06)),
+    foot = { concha: 0.62, cuerno: 0.22, oreja: 0.48, dona: 0.62 }[kind] * r; // from the middle of one to what it lies on
+  // the row behind lies on a step
+  lit.box(out, [x, y + 0.03, z - 0.13], [w, 0.11, 0.11], '#e6cfa8');
+  for (let j = 1; j >= 0; j--) for (let i = 0; i < n - (j ? 0 : 0); i++) pans[kind](out, x - w / 2 + ((i + 0.5 + (j ? 0.18 : -0.05)) * w) / n, y + 0.033 + foot + j * 0.107, z + 0.055 - j * 0.12, r, cols[(i + j * 2) % cols.length]); // prettier-ignore
 };
 export const HOUSES = {
   // ---------- the green house: a long balcony over the whole front, which one can walk along ----------
@@ -159,6 +162,7 @@ export const HOUSES = {
     beam(out, [-w / 2 + 0.28, 3.5, 0], [w / 2 - 0.28, 3.57, 0.24], C.stone, { skip: 'z' });
     sign(out, 'libreria', -0.5, 3.19, 0.17, 2.7);
     ledge(out, -w / 2 + 0.02, w / 2 - 0.02, 3.62, 0.95);
+    out.box([3.0, 2.9, 0.18], [0.5, 0.09, 0.05], W(C.iron));
     sign(out, 'libreria2', 3.0, 2.45, 0.2, 0.86, { board: C.iron, t: 0.03, edge: 0 });
     up.forEach((q, i) => {
       windowIn(out, q, {
@@ -276,10 +280,21 @@ export const HOUSES = {
     base(out, w, 0.5, C.lava, [[0.46, 1.69]]);
     windowIn(out, win, { stone: HUE.cream, nx: 2, ny: 1, glow: '#ffdf9f', c: HUE.cream });
     lit.flat(out, rect(win[0], win[1], win[2], 1.36), -0.139, C.teal), lit.flat(out, rect(win[0], 1.36, win[2], 1.4), -0.138, HUE.cream);
-    lit.flat(out, rect(-1.0, 1.45, -0.15, 2.35), -0.137, '#8a4738');
-    // the chair, and the mirror behind it
-    lit.flat(out, rect(-0.95, 1.5, -0.2, 2.3), -0.135, '#cfe8ee');
-    for (const [q, c] of [[rect(-0.66, 1.42, -0.42, 1.56), '#c9323a'], [rect(-0.76, 0.98, -0.32, 1.42), HUE.red], [rect(-0.84, 0.86, -0.24, 0.99), '#c9323a'], [rect(-0.9, 1.08, -0.79, 1.14), '#d8dce8'], [rect(-0.29, 1.08, -0.18, 1.14), '#d8dce8'], [rect(-0.6, 0.75, -0.48, 0.87), '#d8dce8']]) lit.flat(out, q, -0.128, c); // prettier-ignore
+    lit.flat(out, rect(-1.24, 1.5, -0.2, 2.36), -0.135, '#8a4738');
+    // the mirror, and before it the chair from the side: he leans back in it all day long
+    lit.flat(out, rect(-1.19, 1.55, -0.25, 2.31), -0.131, '#cfe8ee');
+    lit.flat(out, [[-1.0, 1.55], [-0.74, 1.55], [-0.4, 2.31], [-0.66, 2.31]], -0.127, '#eaf7f6');
+    const steel = '#d8dce8';
+    for (const [i, [q, c]] of [
+      [rect(-0.79, 0.755, -0.41, 0.8), steel], // its foot
+      [rect(-0.65, 0.8, -0.55, 0.98), '#aeb6cc'],
+      [[[-0.1, 0.8], [-0.1, 0.84], [-0.24, 0.84], [-0.38, 1.06], [-0.43, 1.02], [-0.27, 0.8]], steel], // where the feet go
+      [[[-0.9, 0.97], [-0.36, 0.97], [-0.3, 1.04], [-0.36, 1.13], [-0.88, 1.13]], '#b92c36'],
+      [[[-0.92, 1.0], [-0.8, 1.02], [-0.92, 1.58], [-1.05, 1.62], [-1.1, 1.56]], HUE.red],
+      [[[-1.1, 1.66], [-0.95, 1.62], [-0.98, 1.78], [-1.09, 1.82], [-1.14, 1.76]], '#b92c36'], // for the head
+      [[[-0.84, 1.24], [-0.44, 1.24], [-0.4, 1.29], [-0.44, 1.33], [-0.86, 1.33]], '#fff1d6'], // for the arm
+      [rect(-0.5, 1.12, -0.46, 1.25), steel],
+    ].entries()) lit.flat(out, q, -0.122 + i * 0.005, c); // prettier-ignore
     shelf(out, -0.12, 0.22, 1.5, -0.135, 0.05);
     goods(out, -0.11, 0.24, 1.5, -0.12, 'v', { k: 0.8 });
     surround(out, door, 0.12, HUE.cream);
@@ -487,7 +502,7 @@ export const HOUSES = {
     out.poly([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -d], [-w / 2, h, -d]], { m: 'ground', c: '#c98a72', s: null }); // prettier-ignore
     for (const z of [-0.08, -d + 0.08]) out.box([0, h + 0.225, z], [w, 0.45, 0.16], { m: 'wall', c: C.rose, s: 'house', d: 1, skip: 'y' }), out.box([0, h + 0.47, z], [w + 0.04, 0.07, 0.24], W(C.stone)); // prettier-ignore
     for (const s of [-1, 1]) out.in(s * 0.951, 0, -d / 2, (-s * PI) / 2, (o) => azulejos(o, 0.3 - d / 2, d / 2 - 0.3, 0.1));
-    out.box([0, 2.35, -d / 2], [0.02, 0.5, 0.02], W(C.iron));
+    out.box([0, 2.5, -d / 2], [0.02, 0.82, 0.02], W(C.iron));
     out.ball([0, 2.1, -d / 2], 0.13, { m: 'glow', c: '#ffe6ad', s: null, seg: 10, rings: 7 });
     pool(out, 0, L(4.4), -d / 2, 0.8, 0.9, { a: 0.35 });
     vine(out, [[[-1.3, 2.6], [-1.25, 3.4], [-0.6, 3.75], [0.2, 3.8], [0.9, 3.7], [1.25, 3.3], [1.3, 2.7]]], 3, { r: 0.33 }); // prettier-ignore
@@ -507,6 +522,7 @@ export const HOUSES = {
     windowIn(out, win, { stone: C.stone, dark: '#5a5480', curtain: HUE.cream, nx: 3 });
     grille(out, win);
     up.forEach((q) => windowIn(out, q, { stone: C.stone, t: 0.12, dark: '#5a5480', curtain: HUE.cream }));
+    bands(out, -w / 2, w / 2, [[2.96, 0.13, 0.09, C.stone]]);
     cornice(out, w, h, C.stone);
     crest(out, -w / 2, w / 2, h + 0.535);
   },
@@ -721,6 +737,6 @@ export function deco(out) {
   out.ball([0, 12.65, zc + R - 0.3], 0.08, W(HUE.red, { seg: 8, rings: 6 }));
   pool(out, 0, L(4.4), zc + R + 0.75, 2.4, 0.8, { a: 0.3, c: '#ffd890' });
   // boards beside the door
-  out.in(sin(-0.95) * (R + 0.05), 0, zc + cos(-0.95) * (R + 0.05), -0.95, (o) => sign(o, 'nieves', 0.0, 1.75, 0.0, 0.62, { board: C.teal, t: 0.03, edge: 0.03 })); // prettier-ignore
+  out.in(sin(-0.95) * (R + 0.01), 0, zc + cos(-0.95) * (R + 0.01), -0.95, (o) => sign(o, 'nieves', 0.0, 1.75, 0.0, 0.62, { board: C.teal, t: 0.03, edge: 0.03 })); // prettier-ignore
 }
 export { base, box, cornice, grip, crest };

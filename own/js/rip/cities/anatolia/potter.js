@@ -132,17 +132,17 @@ export function pottery(q) {
     lit.flat(q, rect(x - 0.005, h - 0.1 - n * 0.16, x + 0.005, h), z - 0.004, '#6b3230');
     for (let i = 0; i < n; i++) lit.flat(q, [[-0.03, 0.09], [0.03, 0.09], [0.05, 0.04], [0.075, 0], [-0.075, 0], [-0.05, 0.04]].map(([a, b]) => [x + a, h - 0.25 - i * 0.16 + b]), z, [CLAY, WHITE, '#2a8f98', '#e3a24a'][(i + n) % 4]); // prettier-ignore
   }
-  brassLamp(q, 0.3, h - 0.04, -1.5, 0.2, 0.22);
-  glassLamp(q, -1.3, h - 0.04, -1.8, 0.16, ['#ffb347', '#e8485a', '#ffe08a'], 0.25);
-  glassLamp(q, 1.45, h - 0.04, -2.6, 0.14, ['#4fc0bc', '#3f78d0', '#ffe08a'], 0.2);
+  brassLamp(q, 0.3, h, -1.5, 0.2, 0.26);
+  glassLamp(q, -1.3, h, -1.8, 0.16, ['#ffb347', '#e8485a', '#ffe08a'], 0.29);
+  glassLamp(q, 1.45, h, -2.6, 0.14, ['#4fc0bc', '#3f78d0', '#ffe08a'], 0.24);
   pool(q, 0, 0.02, 0.5, 1.9, 1.0, { a: 0.4 });
 }
 /** before the cave: a roof of poles, clay, tools, what dries, what is for sale. Its back is the rock, +z is the garden */
 export function front(q) {
   porch(q, 4.9, 1.75, 2.45, { posts: [-2.2, 2.2], rise: 0.42, seed: 5 });
-  q.in(0, 2.48, 1.72, 0, (f) => sign(f, 'comlekci', 0, -0.22, 0.03, 1.5, { board: C.wood2, t: 0.04, edge: 0.03 }));
+  q.in(0, 2.48, 1.72, 0, (f) => sign(f, 'comlekci', 0, -0.22, -0.008, 1.5, { board: C.wood2, t: 0.04, edge: 0.03 }));
   // plates on the rock, both sides of the opening: what one sees first
-  for (const [i, [x, y, r]] of [[-2.28, 1.95, 0.2], [-2.3, 1.42, 0.24], [2.3, 1.9, 0.23], [2.26, 1.36, 0.19]].entries()) platePic((p, c, n) => flat(q, p, 0.2 + n * 0.005, c, { m: n ? 'mark' : 'wall' }), x, y, r, i + 1); // prettier-ignore
+  for (const [i, [x, y, r, z]] of [[-2.28, 1.95, 0.2, -0.04], [-2.3, 1.42, 0.24, -0.03], [2.3, 1.9, 0.23, 0.02], [2.26, 1.36, 0.19, 0.0]].entries()) platePic((p, c, n) => flat(q, p, z + n * 0.005, c, { m: n ? 'mark' : 'wall' }), x, y, r, i + 1); // prettier-ignore
   // pots nobody has fetched yet, one in the other
   for (const [x, z, k, n, c, b] of [[2.12, 0.42, 0.62, 'round', CLAY, WHITE], [1.62, 0.32, 0.42, 'jug', '#d98a5c', 0], [2.5, 0.75, 0.45, 'vase', '#35558f', C.saffron], [1.95, 0.88, 0.34, 'bowl', '#2a8f98', 0]]) potAt(q, -x, 0, z, k, n, c, b); // prettier-ignore
   q.hard({ t: 'cyl', c: q.P(-2.12, 0.24, 0.42), r: 0.36, h: 0.24 }, { s: 'clay' });
@@ -183,8 +183,8 @@ export function front(q) {
   // his tools on a leather strip, on the wall by the wheel
   beam(q, [-2.1, 1.0, 0.16], [-1.72, 1.05, 0.2], C.wood);
   for (let i = 0; i < 5; i++) { const x = -2.06 + i * 0.08; flat(q, [[x - 0.01, 1.0], [x + 0.01, 1.0], [x + 0.01, 0.82], [x - 0.01, 0.82]], 0.21, '#e0b070'); flat(q, [[x - 0.022, 0.83], [x + 0.022, 0.83], [x + 0.012, 0.73 - (i % 2) * 0.04], [x - 0.012, 0.73 - (i % 2) * 0.04]], 0.212, i % 2 ? '#c8ccd8' : '#7a4a3a'); } // prettier-ignore
-  pepperLine(q, [-2.15, 2.4, 1.5], [-0.85, 2.4, 1.5], 5, 0.06);
-  pepperLine(q, [0.85, 2.4, 1.5], [2.15, 2.4, 1.5], 5, 0.06);
+  pepperLine(q, [-2.15, 2.43, 1.59], [-0.85, 2.43, 1.59], 5, 0.06);
+  pepperLine(q, [0.85, 2.43, 1.59], [2.15, 2.43, 1.59], 5, 0.06);
 }
 /** boards on trestles: today's pots in the first sun, one of them has fallen over, a sparrow's worth of water in a bowl */
 export function drying(out) {
