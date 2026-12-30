@@ -5,7 +5,7 @@ import { stool } from '../kit/things.js';
 import { C } from './look.js';
 import { U, DECK, ROOMS } from './plan.js';
 import { onWall } from './shell.js';
-import { W, mot } from './clay.js';
+import { W, loft, mot } from './clay.js';
 import { bag, hanging } from './stuff.js';
 const { PI, sin, cos, min, max } = Math,
   R = ROOMS.kids,
@@ -20,13 +20,23 @@ const { PI, sin, cos, min, max } = Math,
   ALL = [RED, YEL, BLU, GRN, PNK, ORA];
 /** where things are that both halves need */
 export const AT = { disc: [-16.5, 20.0], water: [-10.2, 18.9], pipes: [13.2, 16.6], lights: [-19.2, -14.2], mobile: [-24.4, 5.7, 16.4] };
+/** a round cushion with a dent in its middle where the button is */
+const CUSHION = [[0.22, 0], [0.29, 0.025], [0.325, 0.08], [0.31, 0.14], [0.24, 0.185], [0.14, 0.205], [0.05, 0.19], [0.03, 0.175, CRM], [0, 0.18]];
 /** a rug or a field of colour on the floor: a soft blob */
-const blob = (out, x, z, a, b, c, y, seed = 1) => floorOn(out, Array.from({ length: 22 }, (_, i) => { const t = (i / 22) * 2 * PI, k = 1 + 0.09 * sin(t * 3 + seed) + 0.05 * sin(t * 5 + seed * 2); return [x + cos(t) * a * k, z + sin(t) * b * k]; }), c, y); // prettier-ignore
+const blob = (out, x, z, a, b, c, y, seed = 1) => floorOn(out, Array.from({ length: 40 }, (_, i) => { const t = (i / 40) * 2 * PI, k = 1 + 0.09 * sin(t * 3 + seed) + 0.05 * sin(t * 5 + seed * 2); return [x + cos(t) * a * k, z + sin(t) * b * k]; }), c, y); // prettier-ignore
 const block = (out, x, y, z, w, h, d, c, o = {}) => (out.span([x - w / 2, y, z - d / 2], [x + w / 2, y + h, z + d / 2], W(c, { cap: tone(c, 0.24), ...(y ? {} : { skip: 'y' }) })), o.free || out.hardBox([x, y + h / 2, z], [w, h, d], { s: 'wood' })); // prettier-ignore
-/** a big soft block with a picture on each side */
-function toy(out, x, y, z, w, h, d, c, names = []) {
-  block(out, x, y, z, w, h, d, c);
-  [[0, d, w], [PI / 2, w, d], [PI, d, w], [-PI / 2, w, d]].forEach(([a, deep, wide], i) => out.in(x, y, z, a, (q) => { const e = min(0.12, h * 0.16); flat(q, rect(-wide / 2 + e, e, wide / 2 - e, h - e), deep / 2 + 0.004, tone(c, 0.2)); const n = names[i % names.length], s = min(h, wide) * 0.62; n && mot(q, n, 0, (h - s) / 2, s, deep / 2 + 0.008, [CRM, tone(c, -0.3), DEEP]); })); // prettier-ignore
+/** a big block of foam in cloth: its edges give, and on each side a round field with a picture. A tall one is two on top of each other */
+function toy(out, x, y, z, w, h, d, c, names = [], c2) {
+  if (c2) {
+    const m = h * 0.52;
+    foam(out, x, y, z, w, m, d, c, names), foam(out, x, y + m, z, w - 0.06, h - m, d - 0.06, c2, [...names.slice(1), names[0]]);
+  } else foam(out, x, y, z, w, h, d, c, names);
+  out.hardBox([x, y + h / 2, z], [w, h, d], { s: 'wood' });
+}
+function foam(out, x, y, z, w, h, d, c, names) {
+  const e = min(0.09, h * 0.16), b = (0.1 / min(w, d)) * min(1, h); // prettier-ignore
+  loft(out, [[y, w - e, d - e, x, z, b, tone(c, -0.1)], [y + e * 0.7, w, d, x, z, b], [y + h - e * 0.7, w, d, x, z, b, tone(c, 0.12)], [y + h, w - e, d - e, x, z, b, tone(c, 0.24)]], c); // prettier-ignore
+  [[0, d, w], [PI / 2, w, d], [PI, d, w], [-PI / 2, w, d]].forEach(([a, deep, wide], i) => out.in(x, y, z, a, (q) => { const r = min(h, wide) * 0.42, n = names[i % names.length]; flat(q, disc(0, h / 2, r, 26), deep / 2 + 0.004, tone(c, 0.22)), n && mot(q, n, 0, h / 2 - r * 0.62, r * 1.24, deep / 2 + 0.008, [CRM, tone(c, -0.3), DEEP]); })); // prettier-ignore
 }
 export function kidsThings(out) {
   const d = R.z0 + DECK.d, x = DECK.slide; // prettier-ignore
@@ -45,7 +55,7 @@ export function kidsThings(out) {
   for (const q of [-1, 1]) out.in(x + q * 0.56, 0, 0, -PI / 2, (o) => { const F = (P, z, c) => flat(o, q < 0 ? P : P.map(([u, v]) => [u, v]), z, c, { m: 'wall', two: 1 }); F([[d, 0.01], [d + 6.35, 0.01], [d + 6.35, 0.16], [d, U - 0.12]], 0, '#ffb84a'); const k = q > 0 ? -1 : 1; F([[d, 0.01], [d + 5.6, 0.01], [d + 4.2, 0.62], [d + 2.6, 0.9], [d + 1.2, 1.5], [d, 1.3]], k * 0.006, '#5fb89a'), F([[d, 0.01], [d + 3.4, 0.01], [d + 2.0, 0.42], [d, 0.62]], k * 0.012, '#2f8f86'), F(disc(d + 1.05, 2.55, 0.42, 16), k * 0.006, '#fff1c0'), F(disc(d + 1.05, 2.55, 0.29, 14), k * 0.012, RED); }); // prettier-ignore
   for (let i = 0; i < 6; i++) { const h = U - ((i + 1) / 6) * (U - 0.25) - 0.12; if (h > 0.1) out.hardBox([x, h / 2, d + (i + 0.5) * 1.0667], [1.2, h, 1.0667], { s: 'wood' }); } // prettier-ignore
   // ---- big soft blocks: steps up to the deck, a castle in the corner
-  toy(out, -13.6, 0, d + 0.75, 1.5, 2.9, 1.3, BLU, ['goose', 'fish', 'cat']), toy(out, -13.6, 0, d + 2.15, 1.5, 1.5, 1.3, RED, ['horse', 'owl', 'star']), toy(out, -23.3, 0, d + 0.75, 1.3, 1.8, 1.3, GRN, ['hippo', 'lion', 'tree']); // prettier-ignore
+  toy(out, -13.6, 0, d + 0.75, 1.5, 2.9, 1.3, BLU, ['goose', 'fish', 'cat'], YEL), toy(out, -13.6, 0, d + 2.15, 1.5, 1.5, 1.3, RED, ['horse', 'owl', 'star']), toy(out, -23.3, 0, d + 0.75, 1.3, 1.8, 1.3, GRN, ['hippo', 'lion', 'tree']); // prettier-ignore
   toy(out, -30.2, 0, 14.0, 1.3, 1.3, 1.3, RED, ['cat', 'owl']), toy(out, -30.25, 1.3, 14.05, 1.0, 0.9, 1.0, YEL, ['sun', 'flower']), toy(out, -30.2, 0, 17.4, 1.3, 1.3, 1.3, BLU, ['fish', 'boat']), toy(out, -30.25, 1.3, 17.35, 1.0, 0.9, 1.0, GRN, ['tree', 'goose']); // prettier-ignore
   // the gate between the two towers, an arch a child walks through
   out.in(-30.2, 0, 15.7, PI / 2, (q) => { const N = 9, L = Array.from({ length: N + 1 }, (_, i) => [cos((i / N) * PI) * 0.62, 1.0 + sin((i / N) * PI) * 0.5]); for (let i = 0; i < N; i++) { const [a, b] = [L[i], L[i + 1]]; q.prism([[a[0], a[1]], [a[0], 1.72], [b[0], 1.72], [b[0], b[1]]], -0.42, 0.42, W(ORA)); } for (const s of [-1, 1]) q.span([s > 0 ? 0.62 : -1.04, 0, -0.42], [s > 0 ? 1.04 : -0.62, 1.72, 0.42], W(ORA, { skip: 'y' })); flat(q, disc(0, 1.6, 0.08, 10), 0.424, CRM); }); // prettier-ignore
@@ -58,17 +68,25 @@ export function kidsThings(out) {
   for (let i = 0; i < 12; i++) { const a = -29.3 + D() * 2.2, b = 14.6 + D() * 4.2; out.in(a, 0, b, D() * 3, (q) => (i % 3 ? q.span([-0.11, 0.006, -0.11], [0.11, 0.21, 0.11], W(ALL[i % 6], { cap: tone(ALL[i % 6], 0.25), skip: 'y' })) : q.prism([[-0.2, 0.006], [0.2, 0.006], [0, 0.22]], -0.09, 0.09, W(ALL[i % 6])))); } // prettier-ignore
   // ---- the tortoise everybody climbs on
   out.in(-26.0, 0, 18.5, 0.75, (q) => {
-    const seg = 12, L = [[1.12, 0.2], [1.1, 0.42], [0.92, 0.72], [0.55, 0.93], [0, 1.0]]; // prettier-ignore
-    for (let j = 0; j < 4; j++) for (let i = 0; i < seg; i++) { const P = (k, e) => { const a = ((k + 0) / seg) * 2 * PI; return [sin(a) * L[e][0], L[e][1], cos(a) * L[e][0] * 1.12]; }, A = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; q.poly(j === 3 ? A.slice(0, 3) : A, W(j === 0 ? '#e8a23c' : [GRN, '#58c29a', '#2a8f7a'][(i + j * 2) % 3], { s: null })); } // prettier-ignore
-    for (const [a, b] of [[-0.78, 0.8], [0.78, 0.8], [-0.78, -0.8], [0.78, -0.8]]) q.lathe([a, 0, b], [[0.27, 0], [0.25, 0.22], [0.2, 0.32]], W('#ffd98a', { seg: 9 }));
-    q.rod([0, 0.4, 1.1], [0, 0.66, 1.52], 0.21, W('#ffd98a', { seg: 9 })), q.ball([0, 0.8, 1.66], 0.33, W('#ffe2a0', { seg: 12, rings: 8 }));
+    // the shell is one smooth dome with an orange rim, and painted on it one plate in the middle and six round it
+    const dome = Array.from({ length: 8 }, (_, i) => [1.1 * cos((i / 7) * PI * 0.5), 0.4 + 0.6 * sin((i / 7) * PI * 0.5)]),
+      on = (a, e) => [sin(a) * cos(e) * 1.108, 0.4 + 0.607 * sin(e), cos(a) * cos(e) * 1.108], // prettier-ignore
+      plate = (a, e, r, c) => { // a patch that follows the dome: the middle, a ring half way, the edge
+        const P = (t, k) => { const m = 1 / (1 + 0.05 * cos(t * 6)), v = e + cos(t) * r * k * m; return on(a + (sin(t) * r * k * m) / max(0.35, cos(e)), v); }, N = 28; // prettier-ignore
+        for (let i = 0; i < N; i++) { const [t, u] = [(i / N) * 2 * PI, ((i + 1) / N) * 2 * PI]; q.poly([on(a, e), P(u, 0.55), P(t, 0.55)], W(c)), q.poly([P(t, 0.55), P(u, 0.55), P(u, 1), P(t, 1)], W(c)); } // prettier-ignore
+      };
+    q.lathe([0, 0, 0], [[0.98, 0.17], [1.12, 0.22], [1.15, 0.3], [1.13, 0.38], [1.08, 0.42]], W('#e8a23c', { seg: 30 })), q.lathe([0, 0, 0], dome, W('#2a8f7a', { seg: 30 }));
+    for (let i = 0; i < 6; i++) plate((i / 6) * 2 * PI, 0.5, 0.36, i % 2 ? '#4fb890' : '#6fcfa4');
+    { const N = 28, P = (i, r) => { const t = (i / N) * 2 * PI; return on(t, PI / 2 - r); }; for (let i = 0; i < N; i++) q.poly([on(0, PI / 2), P(i, 0.2), P(i + 1, 0.2)], W('#8fdcb0')), q.poly([P(i, 0.2), P(i, 0.4), P(i + 1, 0.4), P(i + 1, 0.2)], W('#8fdcb0')); } // prettier-ignore
+    for (const [a, b] of [[-0.78, 0.8], [0.78, 0.8], [-0.78, -0.8], [0.78, -0.8]]) q.lathe([a, 0, b], [[0.24, 0], [0.28, 0.04], [0.26, 0.2], [0.2, 0.32]], W('#ffd98a', { seg: 16 }));
+    q.rod([0, 0.36, 1.0], [0, 0.66, 1.52], 0.24, W('#ffd98a', { seg: 16, r2: 0.2 })), q.ball([0, 0.8, 1.66], 0.33, W('#ffe2a0', { seg: 20, rings: 13 }));
     for (const s of [-1, 1]) q.ball([s * 0.17, 0.88, 1.93], 0.05, W('#3a2648', { seg: 8, rings: 6 })), q.ball([s * 0.24, 0.74, 1.88], 0.055, W('#ffb59a', { seg: 7, rings: 5 })); // prettier-ignore
     q.tube([[-0.13, 0.72, 1.955], [-0.06, 0.675, 1.98], [0.06, 0.675, 1.98], [0.13, 0.72, 1.955]], 0.013, W('#b8553f', { seg: 4 }));
     q.hard({ t: 'cyl', c: q.P(0, 0.36, 0), r: 1.12, h: 0.36 }, { s: 'wood' }), q.hard({ t: 'cyl', c: q.P(0, 0.48, 0), r: 0.62, h: 0.48 }, { s: 'wood' }), q.hard({ t: 'cyl', c: q.P(0, 0.5, 1.6), r: 0.3, h: 0.5 }, { s: 'wood' }); // prettier-ignore
   });
   // ---- under the deck: a cave with cushions and books, and the wall of lights
   out.span([-24.4, 0.006, R.z0 + 0.05], [-21.5, 0.22, 11.2], W('#7a4f9a', { cap: '#9a6ab8', skip: 'y' })), out.hardBox([-22.95, 0.11, 10.12], [2.9, 0.22, 2.15], { s: 'wood' }); // prettier-ignore
-  [[-24.0, 9.6, RED], [-23.2, 9.5, YEL], [-22.3, 9.55, GRN], [-21.9, 10.4, PNK], [-23.9, 10.6, BLU]].forEach(([a, b, c], i) => out.in(a, 0.22, b, i * 0.7, (q) => q.lathe([0, 0, 0], [[0.2, 0], [0.31, 0.06], [0.31, 0.13], [0.18, 0.2], [0, 0.21]], W(c, { seg: 10 })))); // prettier-ignore
+  [[-24.0, 9.6, RED], [-23.2, 9.5, YEL], [-22.3, 9.55, GRN], [-21.9, 10.4, PNK], [-23.9, 10.6, BLU]].forEach(([a, b, c], i) => out.in(a, 0.22, b, i * 0.7, (q) => q.lathe([0, 0, 0], CUSHION, W(c, { seg: 22 })))); // prettier-ignore
   [[-23.0, 10.5, 0.4], [-22.5, 10.8, -0.5]].forEach(([a, b, k], i) => out.in(a, 0.226, b, k, (q) => { for (const s of [-1, 1]) q.poly([[0, 0.005, -0.15], [0, 0.005, 0.15], [s * 0.22, 0.05, 0.15], [s * 0.22, 0.05, -0.15]], W(CRM, { two: 1 })), q.poly([[s * 0.05, 0.022, -0.09], [s * 0.05, 0.022, 0.06], [s * 0.18, 0.05, 0.06], [s * 0.18, 0.05, -0.09]], { m: 'mark', c: ALL[i + (s > 0 ? 2 : 0)], s: null, two: 1 }); })); // prettier-ignore
   hanging(out, -23.0, 2.3, U - 0.42, 10.0, '#ffd98a', 1.2), pool(out, -23.0, 0.236, 10.1, 1.1, 0.9, { c: '#ffc46a', a: 0.6 });
   onWall(out, 'kids', 'n', (q, a, b, X) => {
@@ -77,6 +95,8 @@ export function kidsThings(out) {
     for (let i = 0; i < 12; i++) mot(q, 'star', X(-24.2 + ((i * 0.618) % 1) * 2.5), 1.75 + ((i * 0.37) % 1) * 0.95, 0.13 + (i % 3) * 0.05, 0.018, [YEL], { m: 'glow' });
     q.span([min(X(-24.2), X(-21.7)), 0.95, 0.01], [max(X(-24.2), X(-21.7)), 1.0, 0.26], W(YEL));
     for (let i = 0; i < 17; i++) { const u = X(-24.1) + (X(-21.8) - X(-24.1)) * (i / 16.5), h = 0.26 + ((i * 7) % 5) * 0.045; q.span([u - 0.05, 1.0, 0.04], [u + 0.05, 1.0 + h, 0.22], W(ALL[(i * 5) % 6], { skip: 'y' })); } // prettier-ignore
+    // the hills of the long walls run on here, between the openings
+    for (const [u, v] of [[R.x0, -28], [-14.0, -12.4], [-9.0, R.x1]]) { const [l, r] = [min(X(u), X(v)), max(X(u), X(v))], H = (y, h, p) => [[l, 0.2], [r, 0.2], ...Array.from({ length: 7 }, (_, i) => [r + ((l - r) * i) / 6, y + h * sin((r + ((l - r) * i) / 6) * 0.9 + p)])]; flat(q, H(1.35, 0.3, 1), 0.006, '#5fb89a'), flat(q, H(0.68, 0.16, 3), 0.01, '#2f8f86'); } // prettier-ignore
     // the board behind the lights
     const [l, r] = [min(X(AT.lights[0]), X(AT.lights[1])), max(X(AT.lights[0]), X(AT.lights[1]))]; // prettier-ignore
     q.span([l - 0.1, 0.4, 0.004], [r + 0.1, 2.3, 0.05], W('#2a1f4a')), flat(q, rect(l, 0.5, r, 2.2), 0.056, '#38295f');
@@ -120,8 +140,10 @@ export function kidsThings(out) {
       const n = 26, hill = (y, h, k, p) => [[a, 0.03], [b, 0.03], ...Array.from({ length: n + 1 }, (_, i) => [b + ((a - b) * i) / n, y + h * sin((i / n) * k * PI + p)])]; // prettier-ignore
       flat(q, hill(3.3, 0.7, 2.2, 0.4), 0.006, '#ffb05a'), flat(q, hill(2.3, 0.6, 2.8, 2), 0.01, '#f08a6a'), flat(q, hill(1.35, 0.4, 2.4, 4), 0.014, '#5fb89a'), flat(q, hill(0.62, 0.2, 3.4, 1), 0.018, '#2f8f86'); // prettier-ignore
       const s = side === 'w' ? 1 : -1, m = (a + b) / 2; // prettier-ignore
-      flat(q, disc(m + s * 3.6, 5.6, 0.85, 22), 0.006, '#fff1c0'), flat(q, disc(m + s * 3.6, 5.6, 0.62, 20), 0.01, ORA);
-      [['goose', -3.4, 5.4, 0.8], ['goose', -2.2, 5.8, 0.6], ['tree', -4.6, 2.6, 1.6], ['tree', 1.4, 3.3, 1.3], ['horse', 3.6, 1.7, 1.5], ['lion', -1.4, 1.4, 1.3]].forEach(([k, u, y, h], i) => mot(q, k, m + s * u, y, h, 0.024, k === 'tree' ? ['#2f9d7a', '#7a4a4a'] : k === 'goose' ? [CRM, '#ffd0a0', DEEP] : i > 4 ? [YEL, RED, DEEP] : [CRM, PNK, DEEP], { flip: s < 0 })); // prettier-ignore
+      flat(q, disc(m + s * 3.5, 5.3, 1.3, 40), 0.008, '#fff1c0'), flat(q, disc(m + s * 3.5, 5.3, 0.98, 36), 0.012, ORA);
+      // few and large: one animal, one tree, two geese on their way
+      const L = side === 'w' ? [['horse', 0.2, 1.5, 2.7]] : [['lion', 0.4, 2.15, 2.1]];
+      [...L, ['tree', -4.3, 1.9, 3.0], ['goose', -2.2, 5.4, 1.05], ['goose', -0.5, 6.0, 0.8]].forEach(([k, u, y, h]) => mot(q, k, m + s * u, y, h, 0.024, k === 'tree' ? ['#2f9d7a', '#7a4a4a'] : k === 'goose' ? [CRM, '#ffd0a0', DEEP] : k === 'lion' ? [CRM, '#ffd0a0', RED] : [CRM, '#f7b8b8', DEEP], { flip: s < 0 })); // prettier-ignore
       if (side === 'w') for (let i = 0; i < 4; i++) paper(q, m + 2.6 - i * 1.15, 0.72 + (i % 2) * 0.14, 0.8, 0.62, i + 11);
     });
   // ---- overhead: strings of drawings and flags from the deck to the windows
@@ -132,7 +154,7 @@ export function kidsThings(out) {
   }
   // ---- upstairs: a ship's wheel and a spyglass at the rail, soft seats, steps of colour from door to door
   out.lathe([-17.6, U, 11.35], [[0.28, 0], [0.24, 0.06], [0.07, 0.12], [0.06, 1.0], [0, 1.02]], W(BLU, { seg: 10 })), out.in(-17.6, U + 1.0, 11.52, 0, (q) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, b = ((i + 1) / 8) * 2 * PI; q.rod([0, 0, 0], [cos(a) * 0.46, sin(a) * 0.46, 0], 0.022, W(YEL, { seg: 5 })), q.rod([cos(a) * 0.34, sin(a) * 0.34, 0], [cos(b) * 0.34, sin(b) * 0.34, 0], 0.03, W(ORA, { seg: 6 })); } q.ball([0, 0, 0], 0.08, W(RED, { seg: 8, rings: 6 })); }), out.hard({ t: 'cyl', c: [-17.6, U + 0.6, 11.4], r: 0.3, h: 0.6 }, { s: 'wood' }); // prettier-ignore
-  [[-28.4, 9.75, PNK], [-29.5, 10.2, GRN], [-30.3, 11.2, BLU], [-29.3, 11.4, YEL]].forEach(([a, b, c]) => { out.lathe([a, U, b], [[0.36, 0], [0.5, 0.12], [0.48, 0.28], [0.3, 0.42], [0, 0.44]], W(c, { seg: 12 })), out.hard({ t: 'cyl', c: [a, U + 0.21, b], r: 0.46, h: 0.21 }, { s: 'cloth' }); }); // prettier-ignore
+  [[-28.4, 9.75, PNK], [-29.5, 10.2, GRN], [-30.3, 11.2, BLU], [-29.3, 11.4, YEL]].forEach(([a, b, c]) => { out.lathe([a, U, b], CUSHION.map(([r, y]) => [r * 1.55, y * 2.1]), W(c, { seg: 24 })), out.hard({ t: 'cyl', c: [a, U + 0.21, b], r: 0.46, h: 0.21 }, { s: 'cloth' }); }); // prettier-ignore
   for (let i = 0; i < 13; i++) { const u = -24.2 + i * 0.98; if (u > -13 || u < -24.4) continue; floorOn(out, disc(u, 10.72 + (i % 2 ? 0.16 : -0.16), 0.27, 14), ALL[i % 6], U + 0.005), floorOn(out, disc(u, 10.72 + (i % 2 ? 0.16 : -0.16), 0.18, 12), tone(ALL[i % 6], 0.35), U + 0.009); } // prettier-ignore
   // the pipes stand on a low red box along the east wall
   const [p0, p1] = AT.pipes; // prettier-ignore

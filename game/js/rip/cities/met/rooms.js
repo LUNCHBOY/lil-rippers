@@ -1,13 +1,13 @@
 // The rooms, one function each: walls, floor, ceiling, and the upper floor inside it. In world coordinates. Pure, runs in node.
-import { tone, floorOn, rect, ring } from '../kit/draw.js';
+import { tone, flat, floorOn, rect, ring } from '../kit/draw.js';
 import { C } from './look.js';
 import { DOORS, ROOMS, U, T, SLAB, BALCONY, DOMES, STAIR, COURT, COLUMNS, NILE, IRON, LEDGE, LOGGIA, DECK } from './plan.js';
-import { pillar, under, panels } from './light.js';
+import { pillar, under, panels, dado } from './light.js';
 import { place, walls, floor, ceiling, vault, domes, gallery, parapet, face, hold, onWall, W } from './shell.js';
 const { PI, hypot, atan2, max, min } = Math,
   /** a round post with a foot and a head */
   post = (out, x, z, y0, y1, r, c, s = 'stone') =>
-    out.lathe([x, y0, z], [[r * 1.45, 0], [r * 1.45, 0.16], [r * 1.1, 0.24], [r, 0.4], [r * 0.88, y1 - y0 - 0.34], [r * 1.3, y1 - y0 - 0.18], [r * 1.4, y1 - y0 - 0.14], [r * 1.4, y1 - y0]], { m: 'wall', c, s, seg: 12 }); // prettier-ignore
+    out.lathe([x, y0, z], [[r * 1.45, 0], [r * 1.45, 0.16], [r * 1.1, 0.24], [r, 0.4], [r * 0.88, y1 - y0 - 0.34], [r * 1.3, y1 - y0 - 0.18], [r * 1.4, y1 - y0 - 0.14], [r * 1.4, y1 - y0]], { m: 'wall', c, s, seg: 18 }); // prettier-ignore
 /** where the openings of a wall are, those one walks through on the ground */
 export const DOORS_OF = (k, s) => DOORS.filter((d) => (d[0] === k || d[1] === k) && d[5] < 1 && place(d, k) === s).map((d) => [d[3], d[4]]); // prettier-ignore
 export { post };
@@ -79,7 +79,16 @@ export function stairs(out) {
         d = c + go * n,
         L = [[[a, 0], [b, 0], [b, y(12) + 0.62], [a, 0.62]], [[b, 0], [c, 0], [c, y(12) + 0.62], [b, y(12) + 0.62]], [[c, 0], [d, 0], [d, y(24) + 0.6], [c, y(12) + 0.62]]]; // prettier-ignore
       for (const p of L) q.prism(p, s < 0 ? -w - 0.3 : w, s < 0 ? -w : w + 0.3, { m: 'wall', c: C.lime2, s: 'stone' });
+      // a rail of paler stone along the top, and below it, in the flank, a field of darker stone that climbs with it
+      for (const [p, e] of [[[a, 0.62], [b, y(12) + 0.62]], [[b, y(12) + 0.62], [c, y(12) + 0.62]], [[c, y(12) + 0.62], [d - 0.006, y(24) + 0.6]]]) q.prism([[p[0], p[1] - 0.13], [e[0], e[1] - 0.13], [e[0], e[1] + 0.012], [p[0], p[1] + 0.012]], (s < 0 ? -w - 0.3 : w) - 0.05, (s < 0 ? -w : w + 0.3) + 0.05, W('#f6e4c8')); // prettier-ignore
     });
+  for (const s of [-1, 1])
+    out.in(s * (w + 0.3), 0, 0, (s * PI) / 2, (q) => {
+      const a = -z - 0.1, e = -r.z0, u = (v) => a + ((v - 0.62) * go) / rise, P = (L, y, k) => { const G = L.map(([m, v]) => [s * m, v]); flat(q, s < 0 ? G.reverse() : G, y, k); }; // prettier-ignore
+      P([[a + 0.02, 0.01], [e, 0.01], [e, 0.2], [a + 0.02, 0.2]], 0.012, '#8a6470');
+      P([[a + 0.16, 0.26], [e, 0.26], [e, 0.86], [u(1.2), 0.86], [a + 0.16, 0.4]], 0.012, '#c9a08e');
+    });
+  for (const s of ['w', 'e']) dado(out, 'stairs', s, 1.0, DOORS_OF('stairs', s), '#c9a08e', '#f6e4c8');
   gallery(out, [r.x0, r.z0, r.x1, top], C.lime2, { s: [[-g, -w], [w, g]] }, { top: C.upper }); // prettier-ignore
   out.span([-w - 0.3, 0, r.z0], [w + 0.3, U - SLAB, top], { m: 'wall', c: C.lime2, s: 'stone', skip: 'yYZz' });
   for (const s of [-1, 1]) gallery(out, s < 0 ? [r.x0, top, -g, r.z1] : [g, top, r.x1, r.z1], C.lime2, { [s < 0 ? 'e' : 'w']: [top, r.z1] }, { top: C.upper, skip: 'zZ' }); // prettier-ignore
@@ -109,6 +118,8 @@ export function greek(out) {
     for (const x of [-22.8, -36.8]) hold(out, [x - 0.65, s * c], [x + 0.65, s * c], U, s < 0 ? 0 : PI);
     for (const x of COLUMNS) pillar(out, x, s * (c + 0.35), 0, U - SLAB, 0.36, [0.25, -s], ['#fff3df', '#e6c8c0', '#a87888']), post(out, x, s * (c + 0.45), U, r.h, 0.2, C.marble); // prettier-ignore
   }
+  // upstairs the walls stand on a darker field with a ledge, up to where the frieze of the far end begins
+  for (const s of ['n', 's', 'w']) dado(out, 'greek', s, U + 1.12, DOORS.filter((d) => (d[0] === 'greek' || d[1] === 'greek') && d[5] === U && place(d, 'greek') === s).map((d) => [d[3], d[4]]), '#7d3444', C.marble, U - 0.2); // prettier-ignore
   gallery(out, [r.x0, -c, r.x0 + 2.4, c], C.marble2, { e: [-c + 0.24, c - 0.24] }, { top: C.greek2, skip: 'zZ' });
   // beams under the glass: across from gallery to gallery, and one along the middle
   for (const x of [-26.35, -33.35, -40.35]) out.span([x - 0.4, BEAM - 0.35, -c - 0.9], [x + 0.4, BEAM, c + 0.9], { m: 'wall', c: C.greek2, cap: C.greek, s: 'deck' }); // prettier-ignore
