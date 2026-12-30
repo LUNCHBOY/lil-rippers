@@ -164,7 +164,7 @@ export class Lesson {
     this.long = this.leant ? 0 : this.long + 1;
     this.dashed++;
     this.open = o.open > 0;
-    // led by the hand, not by its stick: the bowl draws them together all the time, and here it has to wait for its turn
+    // led by the hand, not by its stick: the bowl pulls it down all the time, and here it has to wait for its turn
     const stick = (x, z) => ((i.x = max(-127, min(127, x))), (i.z = max(-127, min(127, z)))),
       slowly = (t) =>
         (this.held ||= min(1, max(1, t) / 60 / (this.miss ? Q.again : this.done ? Q.alone : Q.slow))),
@@ -262,8 +262,8 @@ export class Lesson {
         g.clash = max(g.clash, 3);
         this.held = 0;
         if (this.tell) {
-          // it leans at you first: you see it coming
-          stick((127 * x) / d, (127 * z) / d);
+          // it leans at you first: you see it coming. Not all the way: scraping would cut its dash short
+          stick((85 * x) / d, (85 * z) / d);
           if (--this.tell === 0) (i.b = BTN.DASH), this.tries++, (this.wait = Q.rest);
           else keep(0.85);
           return i;
