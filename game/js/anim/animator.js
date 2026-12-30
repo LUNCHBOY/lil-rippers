@@ -116,8 +116,16 @@ const HIPS_CHEST = mask({ hips: 1, chest: 1 }),
   BRAKING = mask({ hips: 0.8, chest: 0.5, L: 0.35, R: 0.35 }),
   WINDING = mask({ L: 1, R: 1, chest: 1, head: 1 }),
   LOW = mask({ hips: 1, chest: 1, footL: 1, footR: 1, L: 0.3, R: 0.3 });
-/** climbing: height of the hips over the edge, cm, by how far along */
-const CLIMB = (u) => (u < 0.45 ? lerp(-86, 24, ease(0, 0.45, u)) : lerp(24, 52, ease(0.45, 0.8, u)));
+/**
+ * climbing: height of the hips over the edge, cm, by how far along. From: where they were when it began. From below they hang for a moment,
+ * sag, and are pulled up. Whoever comes in high enough only goes on up
+ */
+const CLIMB = (u, from) =>
+  lerp(
+    u < 0.3 ? -90 - 5 * Math.sin((Math.PI * u) / 0.3) : u < 0.64 ? lerp(-90, 22, ease(0.3, 0.64, u)) : lerp(22, 52, ease(0.64, 0.84, u)),
+    lerp(clamp(from, -5, 40), 52, ease(0.1, 0.8, u)),
+    ease(-60, -10, from),
+  );
 const flat = (x, y) => y,
   ASK = {}; // a player, for the simulation's own sum of where the ball leaves
 const angle = (a, b) => Math.acos(clamp(dot(a, b) / (len(a) * len(b) || 1), -1, 1)),
@@ -638,6 +646,7 @@ export class Animator {
     m.follow = 17;
     this.landing.t += dt;
     let base = m.go ? 'go' : 'stand';
+    if (M !== MOVE.AIR && M !== MOVE.MANTLE && M !== MOVE.HANG) A_.grab = 0;
     if (M === MOVE.AIR) {
       if (was !== M) {
         // which leg pushes: the one on the ground, or the one further back
@@ -691,6 +700,7 @@ export class Animator {
       L_.v = Math.max(p.fall || 0, 0);
       L_.k = clamp((L_.v - 1) / 6, 0.12, 1);
       L_.hard = clamp((L_.v - 9) / 4);
+      if (M === MOVE.ROLL && !this.own) L_.k = L_.hard = 0; // the roll has taken all of it
       if (this.own && L_.hard > 0.3) (L_.hard = 0), this.emote('bail');
       if (m.go) this.landRunning();
     }
@@ -810,10 +820,17 @@ export class Animator {
         // the hips are where the edge needs them, however the simulation gets from start to end
         const e = this.edge(p, ctx, 0),
           high = (e[1] - this.y) * 100 - 92,
-          k = n === 'vault' ? bump(0.04, 0.3, 0.6, 0.95, u) : ease(0, 0.12, u) * (1 - ease(0.72, 1, u)),
-          want = n === 'vault' ? Math.max(o[H.up], high + 34) : high + CLIMB(u);
-        const was = o[H.up];
-        o[H.up] = lerp(was, clamp(want, -62, 55), k);
+          k = n === 'vault' ? bump(0.04, 0.3, 0.6, 0.95, u) : ease(0, 0.2, u) * (1 - ease(0.72, 1, u));
+        if (n === 'mantle' && this.modeAt < 0.02) this.climbs = (this.rig.wp[BONE.hips][1] - e[1] + this.y) * 100;
+        const was = o[H.up],
+          want = n === 'vault' ? clamp(Math.max(was, high + 26), -62, 55) : clamp(high + CLIMB(u, this.climbs), -120, 150);
+        o[H.up] = lerp(was, want, k);
+        if (n === 'mantle') {
+          // close to the wall: arms are short
+          this.toBody(a, e[0], e[1], e[2]);
+          const by = clamp((a[2] - 0.05) * 100 - 16, 0, 60) * ease(0, 0.18, u) * (1 - ease(0.55, 0.85, u)) * ease(0, -50, this.climbs);
+          for (const i of [H.fwd, C.footL.fwd, C.footR.fwd]) o[i] += by;
+        }
         // and the knees stay under them
         o[C.footL.up] += o[H.up] - was;
         o[C.footR.up] += o[H.up] - was;
@@ -848,8 +865,8 @@ export class Animator {
     const q = this.landing;
     if (q.t < 0.9 && !m.free) {
       const deep = q.k * T.anim.weight,
-        long = 0.26 + 0.2 * q.k + 0.36 * q.hard,
-        w = ease(0, 0.06 + 0.02 * q.k, q.t) * (1 - ease(0.1 + 0.12 * q.hard, long, q.t));
+        long = 0.26 + 0.2 * q.k + 0.14 * q.hard,
+        w = ease(0, 0.06 + 0.02 * q.k, q.t) * (1 - ease(0.1 + 0.04 * q.hard, long, q.t));
       if (w > 0) {
         mixPose(A, L.LANDED, L.LANDED_HARD, q.hard);
         const k = Math.min(1.15, deep * w * (m.go ? 0.75 : 1));
@@ -946,7 +963,10 @@ export class Animator {
     const q = this.air,
       M = T.move,
       up = p.vy / (q.jumped ? Math.max(q.v0, 2) : 5),
-      high = this.y - p.gy;
+      high = this.y - p.gy,
+      fast = Math.max(-p.vy, 0.1),
+      left = high / fast; // seconds to the ground, or a little less
+    q.down = p.vy < 0 ? (q.down || 0) + this.dt_ : 0;
     const F = this.own?.AIR || L.AIR,
       rise = q.wall ? L.KICK_R : q.leap ? F.leap : F.hop,
       top = q.leap ? F.float : F.tuck,
@@ -964,21 +984,51 @@ export class Animator {
       A.set(A2);
     }
     layer(o, A, a2);
-    const far = ease(-7, -13, p.vy) * ease(1, 3, high);
+    // the longer it goes down the more there is to do for arms and legs, until the ground is near
+    const far = ease(0.24, 0.55, q.down) * ease(0.07, 0.2, left);
     if (far > 0) {
+      const w = far * (0.6 + 0.4 * ease(0.6, 1.6, q.down)),
+        t = q.down * 15;
       layer(o, F.flail, far);
       for (const [h, k] of ARMS_S) {
-        o[h.fwd] += Math.sin(this.t * 13 * k) * 40 * far;
-        o[h.elbow] += Math.cos(this.t * 13) * 20 * far;
+        o[h.fwd] += Math.sin(t + k) * 66 * w;
+        o[h.out] += Math.cos(t + k) * 32 * w;
+        o[h.elbow] += Math.cos(t + k) * 20 * w;
       }
-      o[C.footL.fwd] += Math.sin(this.t * 10) * 14 * far;
-      o[C.footR.fwd] -= Math.sin(this.t * 10) * 14 * far;
+      for (const [P, k] of [[C.footL, 1], [C.footR, -1]]) {
+        o[P.fwd] += Math.sin(t * 0.8) * 30 * w * k;
+        o[P.up] += Math.cos(t * 0.8) * 17 * w * k;
+      }
+      o[H.lean] += Math.sin(t * 0.4) * 7 * w;
     }
+    // too fast to land on two feet: hands and head go down for the roll before the ground is there
+    const S = this.fit.size,
+      dive = this.speed * S > 2.5 && fast * S > 7.4 ? ease(0.24, 0.02, left) : 0;
+    if (dive > 0) {
+      (this.own?.ROLL || L.ROLL).sample(A, 0);
+      layer(o, A, 0.9 * dive);
+    }
+    this.reachUp(o, p, q);
     void M;
     // off again in the middle of the air, from a wall or the end of a vault: that is a new leap, going on from the old one
     if (q.t > 0.02 && p.vy > q.vy + 3) q.again = !q.again;
     q.vy = p.vy;
     this.cut(q.again ? 'air again' : 'air', q.t < 0.1 ? 4.6 : 4);
+  }
+  /** in the air in front of something that can be climbed: the hands go for its edge, the knees stay out of it */
+  reachUp(o, p, q) {
+    const S = this.fit.size,
+      d = (0.45 + this.speed * S * 0.08) / S,
+      // (felt for from 2.8 m up, and what comes back from there is the inside of something higher)
+      top = this.m.ground(this.x + Math.sin(this.face) * d, this.y + 2.2 / S, this.z + Math.cos(this.face) * d) - this.y,
+      can = !this.act && !this.ctx_.hold && top * S > 0.7 && top * S < 2.75 && p.vy > -6;
+    q.grab = damp(q.t < 0.03 ? 0 : q.grab || 0, can ? 1 : 0, 11, this.dt_);
+    if (can) q.top = top;
+    if (q.grab < 0.01) return;
+    A.set(L.MANTLE_REACH);
+    for (const h of ARMS_C) A[h.fwd] = clamp(64 + (q.top - 0.8) * 90, 50, 166);
+    layer(o, A, q.grab);
+    this.m.follow = Math.max(this.m.follow, 14 + 14 * q.grab);
   }
   vaulting(o, p, u) {
     if (this.modeAt < 0.02 || !this.vault) {
@@ -988,6 +1038,12 @@ export class Animator {
     }
     const v = this.vault;
     (v.kong ? L.VAULT.kong : L.VAULT.side).sample(o, u);
+    if (v.kong && this.own) {
+      // so short they have to be over it before their hands are
+      const w = bump(0, 0.3, 0.34, 0.6, u);
+      o[H.up] += 26 * w;
+      for (const F of FEET_C) (o[F.up] += 22 * w), (o[F.fwd] += 32 * w);
+    }
     if (!v.kong && v.right) {
       mirrorTo(A, o);
       o.set(A);
@@ -1012,7 +1068,7 @@ export class Animator {
     const d = clamp(ctx.near ? this.wallAt(p, ctx) : 0.33, 0.15, 0.6);
     this.wallD = d;
     // out from the wall at the head, in at the feet
-    o[H.lean] += -sd * 17;
+    o[H.lean] += -sd * 22;
     o[H.left] += sd * (d * 100 - 38);
     o[H.up] -= 5;
     o[B.lean] += -sd * -3;
@@ -1813,9 +1869,15 @@ export class Animator {
       g.out = damp(g.out, o[P.knee] * RAD * (m.go && !m.free ? 0.2 : 1), 14, dt);
     }
     if (this.now === 'vault') {
-      // knees only fold so far, and a knee that points at the sky looks broken: the hips stay well above the feet
-      const low = Math.max(r.legs[0].goal[1], r.legs[1].goal[1]) + 0.42 * r.body.step - r.body.hip;
-      this.hipLow = low * 100;
+      // knees only fold so far, and a knee that points at the sky looks broken: the hips stay well above feet that are under them. Feet
+      // swung out to a side or behind leave them room to come down
+      let low = 0;
+      for (const g of r.legs) {
+        const w = r.wp[g.a],
+          far = ((this.own ? 0 : 1 - 0.4 * this.small) * Math.hypot(g.goal[0] - w[0], g.goal[2] - w[2])) / r.body.step; // (short legs less)
+        low = Math.max(low, g.goal[1] + Math.sqrt(Math.max(0.42 * 0.42 - far * far, 0.01)) * r.body.step);
+      }
+      this.hipLow = (low - r.body.hip) * 100;
       o[H.up] = Math.max(o[H.up], this.hipLow);
     }
     r.flow = Math.max(this.bal.k, this.bal.u);
@@ -1853,6 +1915,7 @@ export class Animator {
     }
     // throwing on the run: the foot behind leaves the ground sooner, the hips do not dive for it
     need = clamp(need, 0, m.go && this.act?.kind === 'throw' && (this.act.lob || this.usual) ? 0.12 : 0.34);
+    if (this.own && m.go && this.modeAt < 0.2) need = Math.min(need, 0.14); // out of a vault: tiny legs do not fold flat
     // both feet down, two steps apart: the hips would sit down on the upper one. The lower one lets go in the next frame
     const step = F.L.p[1] - F.R.p[1];
     const apart = m.go && planted === 3 && need > 0.05 && r.wp[r.legs[step > 0 ? 0 : 1].a][1] - need - r.legs[step > 0 ? 0 : 1].goal[1] < 0.36 * r.body.step; // prettier-ignore
@@ -1897,6 +1960,7 @@ export class Animator {
     for (let i = 0; i < 2; i++) {
       this.softKnee(r.legs[i], m.follow > 40 ? 1 : F.both[i].st === PLANT ? clamp((F.both[i].since + dt) / 0.07) : 0);
       r.leg(r.legs[i]);
+      if (this.now === 'mantle') this.kneeOut(r.legs[i], p, ctx);
       F.both[i].short = r.legs[i].err;
     }
     void ctx;
@@ -1968,6 +2032,29 @@ export class Animator {
     set(a, d[0] * l, Math.max(d[1] * l, g.goal[1] - 0.02 - this.rig.wp[g.a][1]), d[2] * l);
     add(g.goal, this.rig.wp[g.a], a);
   }
+  /** a knee that would be in the wall being climbed goes out to its side instead */
+  kneeOut(g, p, ctx) {
+    const r = this.rig,
+      e = this.edge(p, ctx, 0),
+      K_ = r.wp[g.b],
+      A_ = r.wp[g.a];
+    this.toBody(a, e[0], e[1], e[2]);
+    const most = a[2] - 0.05 - 0.07;
+    let to = 0;
+    if (K_[1] < a[1] && K_[2] > most) {
+      // the knee goes round the line from hip to foot until it is just in front of the wall
+      sub(b, r.wp[g.c], A_);
+      sub(c, K_, A_);
+      const on = A_[2] + (b[2] * dot(b, c)) / (dot(b, b) || 1);
+      to = Math.acos(clamp((most - on) / Math.max(K_[2] - on, 1e-3), 0, 1)) * ease(0, 0.12, a[1] - K_[1]);
+    }
+    g.aside = damp(g.aside || 0, to, 22, this.dt_);
+    if (g.aside < 0.01) return;
+    const was = g.out;
+    g.out += g.aside;
+    r.leg(g);
+    g.out = was;
+  }
   /** metres a foot has to come back so that it is not in the wall in front */
   offWall(f) {
     const s = Math.sin(this.face),
@@ -1987,15 +2074,15 @@ export class Animator {
       dz = p.cz - p.az;
     const l = Math.hypot(dx, dz) || 1,
       S = this.fit.size,
-      room = 0.08 / S + 0.03 + 0.07 * Math.sin(clamp(f.pitch, 0, 90) * RAD);
+      room = 0.05 / S + 0.02 + 0.07 * Math.sin(clamp(f.pitch, 0, 90) * RAD);
     dx /= l;
     dz /= l;
     let need = -9;
     // from behind the heel to in front of the toes
-    for (let d = -0.62; d <= 0.6; d += 0.055) {
+    for (let d = -0.8; d <= 0.78; d += 0.065) {
       const far = Math.max(0, d > 0 ? d - 0.13 : -d - 0.2),
         y = this.m.ground(f.p[0] + dx * d, this.y + 0.9 / S, f.p[2] + dz * d);
-      need = Math.max(need, y + room - far * far * 5.5);
+      need = Math.max(need, y + room - far * far * 2.6);
     }
     // where the body is still on the ground, or on it again, so are the feet
     const u = clamp(this.modeU(p));
@@ -2171,16 +2258,20 @@ export class Animator {
   /** how firmly the hands are on the edge during a vault or a mantle, 0..1 */
   gripW(p) {
     const u = clamp(this.modeU(p));
-    return this.now === 'vault' ? bump(0.04, 0.3, 0.5, 0.72, u) : this.now === 'mantle' ? 1 - ease(0.6, 0.78, u) : 0;
+    return this.now === 'vault' ? bump(0, 0.34, 0.48, 0.7, u) : this.now === 'mantle' ? 1 - ease(0.6, 0.78, u) : 0;
   }
   /** weight on the hands: the shoulders come down until straight arms reach the edge, wherever the simulation has the body */
   leanOn(p, ctx, o) {
-    const w = this.gripW(p);
+    let w = this.gripW(p);
     if (w <= 0) return;
     const r = this.rig,
-      v = this.vault;
+      v = this.vault,
+      climbs = this.now === 'mantle';
+    if (climbs) w *= ease(0, 0.18, clamp(this.modeU(p)));
     for (let pass = 0; pass < 2; pass++) {
       let need = 0,
+        up = 9,
+        far = 0,
         edge = 0;
       for (const g of r.arms) {
         if (this.now === 'vault' && !v.kong && g.s < 0 !== v.right) continue;
@@ -2192,8 +2283,18 @@ export class Animator {
           L_ = (g.l1 + g.l2) * 0.97,
           x = a[0] - S[0],
           z = a[2] - S[2];
-        need = Math.max(need, S[1] - a[1] - 0.05 - Math.sqrt(Math.max(L_ * L_ - x * x - z * z, 0.03)));
+        const tall = Math.sqrt(Math.max(L_ * L_ - x * x - z * z, 0.03));
+        need = Math.max(need, S[1] - a[1] - 0.05 - tall);
+        up = Math.min(up, a[1] - S[1] - tall);
+        far = Math.max(far, Math.hypot(x, z) / L_);
         edge = a[1];
+      }
+      if (climbs) need *= ease(1.3, 0.8, far); // not down to an edge that is still ahead
+      if (climbs && pass === 0 && up > 0) {
+        // hanging: the hands are on the edge, so the body is as high as the arms are long
+        o[H.up] += up * 100 * w;
+        r.trunk(o);
+        return;
       }
       if (need < 0.005) return;
       if (pass === 0) {
@@ -2201,7 +2302,7 @@ export class Animator {
         const most =
           this.now === 'vault'
             ? Math.max(0, Math.min(r.wp[BONE.hips][1] - edge - 0.2, (o[H.up] - this.hipLow) / 100))
-            : 0.5;
+            : 0.22;
         o[H.up] -= Math.min(need, most) * 100 * w;
       } else if (this.now === 'vault' && !v.kong) {
         // one hand: the ribs tip over towards it, the hips stay out
@@ -2307,7 +2408,7 @@ export class Animator {
       thrown = q?.kind === 'throw' ? ease(-0.017, -0.004, q.t) * (1 - ease(0, 0.02, q.t)) : 0, // the hand has to be where the ball leaves
       flat = this.habit ? 0.03 : 0.012, // a scratching hand moves, so it stays further off
       holds = !!ctx.hold || (q?.kind === 'throw' && q.t < 0),
-      fixed = this.now === 'hang' || this.now === 'mantle' || this.now === 'vault';
+      fixed = this.now === 'hang' || this.now === 'mantle' || this.now === 'vault' || (this.now === 'air' && this.air.grab > 0.02);
     if (r.w > 0 && q?.kind !== 'throw') {
       if (!fixed && r.how === 'grip') this.roomFor(r);
       this.clear.outside(this.rig, r.goal, r.how === 'grip' ? this.rig.ballR : flat, big, -1);
@@ -2469,7 +2570,22 @@ export class Animator {
   }
   parkourHands(l, r, p, ctx) {
     const n = this.now;
-    if (n !== 'mantle' && n !== 'hang') this.onto = 0;
+    const near = n === 'air' && this.air.grab > 0.02 ? this.air.grab : 0;
+    if (n !== 'mantle' && n !== 'hang') this.onto = near;
+    else this.brush = 0;
+    if (near)
+      for (const g of this.rig.arms) {
+        // up towards the edge, past the head however big it is
+        const S = this.rig.wp[g.a],
+          L_ = 0.93 * (g.l1 + g.l2),
+          x = g.s * this.handSide(),
+          z = 0.24;
+        const room = Math.sqrt(Math.max(L_ * L_ - (x - S[0]) ** 2 - (z - S[2]) ** 2, 0.001));
+        set(g.goal, x, Math.min(this.air.top + 0.03, S[1] + room), z);
+        cpy(g.from ||= v3(), g.goal);
+        g.how = 'palm';
+        g.w = near * near * (3 - 2 * near);
+      }
     if (n === 'vault') {
       const w = this.gripW(p),
         v = this.vault;
@@ -2483,7 +2599,7 @@ export class Animator {
     } else if (n === 'mantle' || n === 'hang') {
       const u = n === 'hang' ? 0 : clamp(this.modeU(p)),
         // the hands take a moment to get to the edge, whether it is to hang from or to climb over at once
-        w = (this.onto = Math.min(1, (this.onto || 0) + this.dt_ / 0.16)) ** 2 * (3 - 2 * this.onto) * (1 - ease(0.6, 0.76, u));
+        w = (this.onto = Math.min(1, (this.onto || 0) + this.dt_ / (n === 'hang' ? 0.16 : 0.1))) ** 2 * (3 - 2 * this.onto) * (1 - ease(0.6, 0.76, u));
       if (w <= 0) return;
       const on = n === 'hang' && ctx.edge;
       if (on) this.shimmy(p, on);
@@ -2493,6 +2609,8 @@ export class Animator {
           const e = this.edge(p, ctx, g.s * 0.19, n === 'hang');
           this.toBody(g.goal, e[0], e[1], e[2]);
         }
+        const k = this.air.grab > 0.02 && g.from ? 1 - ease(0, 0.12, this.modeAt) : 0; // on from where they were in the air
+        for (let j = 0; k > 0 && j < 3; j++) g.goal[j] = lerp(g.goal[j], g.from[j], k);
         g.how = 'palm';
         if (on) this.lay(g, w);
         else g.w = w;
@@ -2504,14 +2622,15 @@ export class Animator {
       this.toWorld(b, a);
       set(g.goal, a[0], (ctx.ground ? ctx.ground(b[0], this.y, b[2]) : p.gy) - this.y + 0.02, a[2]);
       this.lay(g, w);
-    } else if (n === 'wall') {
-      const right = this.air.wallSide < 0,
-        g = right ? r : l;
-      set(g.goal, g.s * (this.wallD + 0.0), this.high(1.3) + 0.05 * Math.sin(this.t * 9), 0.24);
+    } else if (n === 'wall' || this.brush > 0.02) {
+      // the hand on the wall, and for a moment after it
+      this.brush = damp(this.brush || 0, n === 'wall' ? 0.85 : 0, n === 'wall' ? 20 : 13, this.dt_);
+      const g = this.air.wallSide < 0 ? r : l;
+      set(g.goal, g.s * this.wallD, this.high(1.3) + 0.05 * Math.sin(this.t * 9), 0.24);
       g.how = 'palm';
-      g.w = 0.85 * ease(0, 0.12, this.modeAt);
+      g.w = this.brush;
     } else if (this.landing.hard > 0 && this.landing.t < 0.6 && !this.m.free && !this.m.go) {
-      const w = this.landing.hard * bump(0.02, 0.09, 0.2, 0.42, this.landing.t);
+      const w = this.landing.hard * bump(0.03, 0.17, 0.2, 0.4, this.landing.t);
       if (w > 0) {
         set(r.goal, -0.2, 0.02, 0.36);
         this.lay(r, w);

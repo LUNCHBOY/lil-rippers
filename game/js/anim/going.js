@@ -59,6 +59,9 @@ export class Going {
       fwd = pv[0] * s + pv[2] * k,
       sv = Math.hypot(p.vx, p.vz),
       ground = p.mode === MOVE.GROUND && !(an.ctx_.crouch > 0.03);
+    // out of a roll and straight on: the first steps lose a little speed, nobody is pulling up
+    this.rolled = p.mode === MOVE.ROLL ? 0 : (this.rolled ?? 1) + dt;
+    const settled = this.rolled > 0.12;
     rv[0] = p.vx;
     rv[2] = p.vz;
     // ---- the lean, in the world
@@ -77,7 +80,7 @@ export class Going {
           an.sArm.kick(0, -af * 60 * X.weight);
           an.sArm.kick(3, -af * 60 * X.weight);
         } else an.sBody.kick(2, -af * 6 * X.weight); // the hips carry on for a moment
-        if (!this.on) an.brake = clamp((an.brake || 0) + Math.abs(af) * 0.26);
+        if (!this.on && settled) an.brake = clamp((an.brake || 0) + Math.abs(af) * 0.26);
       }
     }
     // ---- does it pull up?
@@ -96,7 +99,7 @@ export class Going {
       !this.on &&
       ground &&
       sp > 0.8 &&
-      (flip || (this.slowing && !cut && !this.round && this.dec > 13.6 && sv * size > 1.6))
+      (flip || (settled && this.slowing && !cut && !this.round && this.dec > 13.6 && sv * size > 1.6))
     ) {
       this.on = true;
       this.dx = flip ? m.dx : p.vx / sv;
