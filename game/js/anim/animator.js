@@ -1683,11 +1683,11 @@ export class Animator {
                 ? 1
                 : this.got && this.got.t > 0.3
                   ? 0.7
-                  : this.act?.kind === 'emote'
-                    ? this.ask.look >= 0
-                      ? this.ask.look
-                      : 0.45
-                    : 1
+                  : this.ask.look >= 0
+                    ? this.ask.look
+                    : this.act?.kind === 'emote'
+                      ? 0.45
+                      : 1
               : 0.55,
             9,
             dt,

@@ -74,7 +74,7 @@ export const FIELDS = {
   topA: colour('#f2552c'),
   topB: colour('#fff1d6'),
   print: pick([1, 0, 'arch', 'sun', 'crane', 'cat', 'beast', 'seer', 'truck', 'bike']), // 1: the one it comes with
-  bottom: pick(['jeans', 'stack', 'cargo', 'pleated', 'sail', 'taper', 'track', 'flare', 'plain', 'crop', 'barrel', 'slim', 'turnup', 'chute', 'belted', 'charms', 'quilt', 'canvas', 'worker', 'panel', 'narrow', 'shorts', 'kneeskirt', 'midshorts', 'hotpants', 'miniskirt']), // prettier-ignore
+  bottom: pick(['jeans', 'stack', 'cargo', 'pleated', 'sail', 'taper', 'track', 'flare', 'plain', 'crop', 'barrel', 'slim', 'turnup', 'chute', 'belted', 'charms', 'quilt', 'canvas', 'worker', 'panel', 'narrow', 'shorts', 'kneeskirt', 'midshorts', 'hotpants', 'miniskirt', 'longskirt']), // prettier-ignore
   botA: colour('#3d4f9e'),
   botB: colour('#475bab'),
   shoes: pick(['fat', 'runner', 'boot', 'moc', 'sandal']),
@@ -87,10 +87,14 @@ export const FIELDS = {
   topC: colour('#000000'), // the colour of either pattern. Black: one that goes with it
   // ---- since each piece is found by itself
   extraCol: colour('#000000'), // of a scarf or a tie. Black: the one it comes with
+  // ---- since trousers and shoes are read from the photo, too
+  botCloth: pick(['plain', ...Object.keys(CLOTHS)]),
+  botC: colour('#000000'), // the colour of that pattern
+  sole: colour('#000000'), // black: the one that goes with the shoe
 };
 const KEYS = Object.keys(FIELDS),
   LONG = KEYS.reduce((n, k) => n + FIELDS[k].n, 0),
-  OLD = [LONG - 10, LONG - 4], // how long ids were before something was added: those people are as they always were
+  OLD = [LONG - 19, LONG - 13, LONG - 9], // how long ids were before something was added: those people are as they always were
   isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v),
   own = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
 export const NONE = '#000000'; // in lipCol and tipCol
@@ -197,7 +201,7 @@ export const OPEN = ['hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'bow
   BARE = ['hoodie', 'shell', 'wind', 'puffer'];
 /** drawn in their own cloth: no other pattern on them */
 export const COATS = ['leather', 'denim', 'puffer'],
-  SKIRTS = ['kneeskirt', 'miniskirt'];
+  SKIRTS = ['kneeskirt', 'miniskirt', 'longskirt'];
 /** a top and a skirt of one colour are a dress, and its pattern goes all the way down */
 const dress = (o) => SKIRTS.includes(o.bottom) && o.botA === o.topA && !OPEN.includes(o.top);
 /** the colour a pattern has on its ground: the chosen one, or cream or ink */
@@ -205,6 +209,14 @@ export const patterned = (o, ground) => (o.topC !== NONE ? o.topC : lum(ground) 
 /** these have a front to put any picture on. The colours of a picture are those it has in the cast */
 export const PICTURED = ['short', 'tee', 'sweat'];
 const INKS = { arch: ['#1e1b45', '#f2552c', '#ffd56b'], sun: ['#e2432f', '#fff1d6', '#1e1b45'], crane: ['#ff8a3c', '#ffd56b', '#fff6ea'], cat: ['#e0262c', '#2a1a22', '#f4ecc0'], beast: ['#ef5a2a', '#2a52c8', '#f4f1f3', '#2a2433'], seer: ['#4a5478', '#d6333a', '#f0913f', '#f8d36a', '#7fa3dc', '#231d2c', '#efe6d6'], truck: ['#4e78b8', '#252936', '#4568a2'], bike: ['#b366c9', '#f4f1ea', '#d6d2dc'] }; // prettier-ignore
+/** a pattern on what is on the legs lies on the same sheet as the top. A picture on the front has a sheet of its own, and it came first */
+function outfit(o) {
+  const t = topOf(o);
+  if (o.botCloth === 'plain' || o.top === 'romper' || (!t.fabric && t.print !== 'none' && find('top', o.top).print)) return t;
+  t.print = 'none';
+  t.fabric = `${t.fabric || ''}|legs:${o.botCloth}:${o.botA}:${o.botC !== NONE ? o.botC : patterned({ topC: NONE }, o.botA)}`;
+  return t;
+}
 function topOf(o) {
   const t = { id: o.top, colors: dye('top', o.top, o.topA, o.topB), inks: inks(o.top, o.topA) };
   if (!o.print || o.top === 'pullover') t.print = 'none';
@@ -266,9 +278,9 @@ function build(o, id) {
       body: { skin: o.skin, height: o.height, weight: o.weight, shoulders: o.shoulders, ...growth(o.height) },
       wear: {
         hat: o.hat === 'none' ? null : { id: o.hat, colors: capped(o.hat, o.hatCol) },
-        top: topOf(o),
+        top: outfit(o),
         bottom: o.top === 'romper' ? { id: 'none', colors: {} } : { id: o.bottom, colors: dye('bottom', o.bottom, o.botA, o.botB) },
-        shoes: { id: o.shoes, colors: dye('shoes', o.shoes, o.shoeA, o.shoeB) },
+        shoes: { id: o.shoes, colors: { ...dye('shoes', o.shoes, o.shoeA, o.shoeB), ...(o.sole !== NONE && { sole: o.sole }) } },
         extra: o.extra === 'none' ? [] : [{ id: o.extra, ...(o.extraCol !== NONE && TINTED[o.extra] && { colors: TINTED[o.extra](o.extraCol) }) }],
       },
     },
@@ -324,7 +336,8 @@ export function roll(rnd = Math.random, keep = {}) {
   if (rnd() < 0.8) o.freckles = 0;
   if (rnd() < 0.7) o.cloth = 'plain';
   if (rnd() < 0.5) o.under = 'plain';
-  o.topC = NONE;
+  if (rnd() < 0.85) o.botCloth = 'plain';
+  o.topC = o.botC = o.sole = NONE;
   if (o.top === 'romper') o.top = 'short'; // for the very small
   if (o.hair === 'none' || o.hair === 'fuzz') o.hair = one(['waves', 'mop', 'bob', 'gust']);
   o.creases = 0;

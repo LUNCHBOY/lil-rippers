@@ -78,10 +78,10 @@ test('kept in the save', () => {
   assert.ok(!s.data.who && !s.data.rippers.length);
 });
 test('people from before are who they were', () => {
-  // how much the ids had less: before the clothes were read, and before each piece was found by itself
-  for (const less of [10, 4])
+  // how much the ids had less: before the clothes were read, before each piece was found by itself, and before trousers and shoes were
+  for (const less of [19, 13, 9])
     for (let i = 0; i < 40; i++) {
-      const o = clean({ ...roll(), name: 'Pip', extraCol: '#000000', ...(less > 4 && { cloth: 'plain', under: 'plain', topC: '#000000' }) }),
+      const o = clean({ ...roll(), name: 'Pip', botCloth: 'plain', botC: '#000000', sole: '#000000', ...(less > 9 && { extraCol: '#000000' }), ...(less > 13 && { cloth: 'plain', under: 'plain', topC: '#000000' }) }),
         id = idOf(o),
         dot = id.indexOf('.'),
         old = id.slice(0, dot - less) + id.slice(dot);
