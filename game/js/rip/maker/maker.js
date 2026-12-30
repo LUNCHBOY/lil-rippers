@@ -36,8 +36,8 @@ const PAGES = [
   ['extras', 'Extras', [['pegs', 'glasses', 'Glasses'], ['dots', 'glassCol', 'Frame colour', FRAMES], ['pegs', 'hat', 'Hat'], ['dots', 'hatCol', 'Hat colour', CLOTH], ['pegs', 'extra', 'On top'], ['dots', 'extraCol', 'Its colour', CLOTH]]],
   ['body', 'Body', [['bar', 'height', 'Little', 'Tall'], ['bar', 'weight', 'Slim', 'Round'], ['bar', 'shoulders', 'Narrow', 'Broad'], ['words', 'manner', 'Moves', { springy: 'Springy', dancer: 'Like a dancer', calm: 'Calm', showoff: 'Showing off', runner: 'Ready to run', sturdy: 'Sturdy', loose: 'Loose', steady: 'Steady', quiet: 'Quiet', lanky: 'Lanky' }], ['words', 'hand', 'Hand', { right: 'Right hand', left: 'Left hand' }]]],
   ['top', 'Top', [['dots', 'topA', 'Colour', CLOTH], ['dots', 'topB', 'Second colour', CLOTH], ['pegs', 'top', 'Style'], ['words', 'cloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['words', 'under', 'Pattern underneath', { plain: 'Plain', ...CLOTHS }], ['dots', 'topC', 'Pattern colour', CLOTH], ['words', 'print', 'Picture on it', { 0: 'None', 1: 'Its own', arch: 'Words', sun: 'Sun', crane: 'Rainbow', cat: 'Cat', beast: 'Beast', seer: 'Rock band', truck: 'Truck', bike: 'Mountain' }]]],
-  ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style']]],
-  ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['pegs', 'shoes', 'Style']]],
+  ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style'], ['words', 'botCloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['dots', 'botC', 'Pattern colour', CLOTH]]],
+  ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['dots', 'sole', 'Sole', [['Goes with it', NONE], ...CLOTH]], ['pegs', 'shoes', 'Style']]],
 ]; // prettier-ignore
 const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled' },
   SLOT = { hat: 'hat', top: 'top', bottom: 'bottom', shoes: 'shoes', glasses: 'glasses', extra: 'extra', hair: 'hair' },
@@ -167,7 +167,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
           }),
           row = el('div.mk-dots', { role: 'radiogroup', 'aria-label': name }, b);
         // a colour nobody would see
-        const use = { topC: () => (me.cloth !== 'plain' && SHOWS.cloth()) || SHOWS.under(), topB: () => second('top', me.top), botB: () => second('bottom', me.bottom), extraCol: () => !!TINTED[me.extra], glassCol: () => me.glasses !== 'none', hatCol: () => me.hat !== 'none', beardCol: () => me.beard + me.stache !== 'nonenone', tipCol: () => !['none', 'fuzz'].includes(me.hair) }[k]; // prettier-ignore
+        const use = { topC: () => (me.cloth !== 'plain' && SHOWS.cloth()) || SHOWS.under(), topB: () => second('top', me.top), botB: () => second('bottom', me.bottom), botC: () => me.botCloth !== 'plain' && me.top !== 'romper', extraCol: () => !!TINTED[me.extra], glassCol: () => me.glasses !== 'none', hatCol: () => me.hat !== 'none', beardCol: () => me.beard + me.stache !== 'nonenone', tipCol: () => !['none', 'fuzz'].includes(me.hair) }[k]; // prettier-ignore
         const all = el('div.mk-row', {}, el('h3', {}, name), row);
         if (use) marks.push(() => (all.hidden = !use()));
         return all;
