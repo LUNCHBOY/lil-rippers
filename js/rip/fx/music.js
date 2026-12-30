@@ -97,7 +97,7 @@ export class Music {
       return;
     }
     const { signal } = deck.controller;
-    const early = this.picked?.name === name ? this.picked.buffer : Promise.resolve();
+    const early = this.picked?.name === name ? this.unpack() : Promise.resolve();
     deck.ready = early
       .then((buffer) => buffer || this.load(name, signal))
       .then((buffer) => {
@@ -114,27 +114,40 @@ export class Music {
         this.fade();
       });
   }
-  /** a battle comes later: its track is drawn and loaded now, so that it can begin at once. Nothing is heard yet */
+  /** The track of the next battle is drawn and fetched beforehand, so that it can begin at once. It stays packed until then: unpacked it is
+   * more than ten times as big */
   prepareBattle() {
     if (this.picked || !this.volume) return;
-    const name = this.rotation.next();
-    this.picked = { name, buffer: this.load(name).catch((error) => console.warn('Music', name, error)) };
+    const name = this.rotation.next(),
+      bytes = this.cache.has(name) ? Promise.resolve() : this.bytes(name, { priority: 'low' });
+    this.picked = { name, bytes: bytes.catch((error) => console.warn('Music', name, error)) };
+  }
+  /** nothing, if it could not be fetched: then it is tried again */
+  unpack() {
+    const p = this.picked;
+    return (p.buffer ||= p.bytes.then((b) => b && this.A.decodeAudioData(b)).catch((error) => console.warn('Music', p.name, error)));
   }
   /** From now until the next battle is over there is only the music of that battle: the place stays silent, however long the battle or its
    * track take to load. wait: so many seconds until it begins, unless the battle is there sooner. on false: it does not come after all */
   expect(on = true, wait = 0) {
-    if (this.match) return;
+    if (this.match || !!this.sole === on) return;
     this.sole = on;
-    this.track = on ? (this.picked?.name ?? this.rotation.next()) : null;
+    this.track = on ? this.draw() : null;
     this.from = this.A.currentTime + wait;
-    if (on) return;
-    this.picked = null;
-    this.retire('fight');
+    if (!on) this.retire('fight');
+    else if (this.picked && !this.cache.has(this.track)) this.unpack();
+    this.fade(); // now: building the battle can hold up the next picture
+  }
+  draw() {
+    return this.picked?.name ?? this.rotation.next();
+  }
+  async bytes(name, o) {
+    const r = await fetch(new URL('../../../audio/' + name + '.mp3', import.meta.url), o);
+    if (!r.ok) throw Error(name + ': ' + r.status);
+    return r.arrayBuffer();
   }
   async load(name, signal) {
-    const r = await fetch(new URL('../../../audio/' + name + '.mp3', import.meta.url), { signal });
-    if (!r.ok) throw Error(name + ': ' + r.status);
-    return this.A.decodeAudioData(await r.arrayBuffer());
+    return this.A.decodeAudioData(await this.bytes(name, { signal }));
   }
   prepareOpening() {
     if (this.volume) return this.load('opening').catch((error) => console.warn('Music', error));
@@ -206,7 +219,7 @@ export class Music {
     if (value === 0 && deck === this.region) this.pauseRegion(deck);
   }
   fade() {
-    const silent = this.fight?.src || this.opening?.src || (this.sole && !this.fight?.failed);
+    const silent = this.fight?.src || this.opening?.src || ((this.sole || this.match) && !this.fight?.failed);
     this.level(this.region, silent ? 0 : 0.39 * this.volume);
     this.level(this.opening, 0.64 * this.volume);
     this.level(this.fight, 0.64 * this.volume * this.intensity);
@@ -226,11 +239,13 @@ export class Music {
       // the one that was expected keeps the track that is already playing for it
       if (!battle || !this.sole) {
         this.retire('fight');
-        this.track = battle ? this.rotation.next() : null;
+        this.track = battle ? this.draw() : null;
         this.sole = false;
-        this.picked = null;
+        if (!battle) this.picked = null;
       }
     }
+    // once the place has its own music, the next battle gets ready
+    if (!battle && !this.sole && this.region?.src) this.prepareBattle();
     if (volume && this.track && (battle || this.A.currentTime >= this.from)) this.select('fight', this.track);
     this.fade();
   }

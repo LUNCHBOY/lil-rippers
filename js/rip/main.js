@@ -20,7 +20,7 @@ import { install } from '../ui/shapes.js';
 import { bodyReady } from '../body/body.js';
 import { SCREENS, PLACES, DESTINATIONS, AT } from './screens.js';
 import { BOWL } from './words.js';
-import { mix } from './fx/speaker.js';
+import { mix, parts as speaker } from './fx/speaker.js';
 import { idle } from './lean.js';
 const $ = (s) => document.querySelector(s),
   q = new URLSearchParams(location.search);
@@ -121,6 +121,8 @@ app.go = async (name, opts = {}) => {
   } catch (e) {
     console.error(e);
   }
+  // on the way into a battle the music of the place is over, everywhere else it goes on
+  speaker()?.music.expect(name === 'battle');
   loops.clear();
   app.screen = null;
   app.ui.replaceChildren();
@@ -137,7 +139,7 @@ app.go = async (name, opts = {}) => {
     app.screen = s;
     await s.enter?.(opts);
   } catch (e) {
-    if (n === going) sheet(name, e);
+    if (n === going) speaker()?.music.expect(false), sheet(name, e);
   }
 };
 addEventListener('keydown', (e) => app.keys.add(e.code));
