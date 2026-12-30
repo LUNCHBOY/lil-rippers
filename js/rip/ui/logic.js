@@ -84,7 +84,7 @@ export const SHOUTS = {
   freeze: 'Freeze your rival solid for a free hit.',
   steer: 'Carve tight turns and hit from any angle.',
   giant: 'Grow huge and shove your rival around.',
-  rewind: 'Turn back time and undo the damage.',
+  rewind: 'Turn back time and undo damage.',
   volley: 'Punt your rival from across the bowl.',
   ghost: 'Haunt your rival and drain their health.',
   roller: 'Race along the wall without falling out.',
