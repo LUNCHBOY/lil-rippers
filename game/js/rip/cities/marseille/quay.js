@@ -145,12 +145,12 @@ export function roof(out) {
         [
           [0.24, 0],
           [0.24, 0.03],
-          [0.09, 0.05],
-          [0.085, h],
+          [0.07, 0.05],
+          [0.065, h],
         ],
-        { m: 'wall', c: '#e9eef5', s: 'metal', seg: 12, as: 'none' },
+        { m: 'wall', c: '#8b9dbb', s: 'metal', seg: 12, as: 'none' },
       );
-      out.hard({ t: 'cyl', c: out.P(s * px, h / 2, z), r: 0.1, h: h / 2 }, { s: 'metal' });
+      out.hard({ t: 'cyl', c: out.P(s * px, h / 2, z), r: 0.08, h: h / 2 }, { s: 'metal' });
     }
 }
 // ---------- fish ----------
@@ -370,6 +370,7 @@ export function stall3(out) {
   }
   parasol(out, 0, -0.6, { r: 1.9, h: 2.6, cols: [C.green2, '#fff4dd'], n: 10 });
   sign(out, 'fleurs', 0, 0.98, -0.32, 1.15, { board: C.green2, t: 0.04, edge: 0.04 });
+  for (const x of [-0.45, 0.45]) beam(out, [x - 0.025, 0, -0.36], [x + 0.025, 1.1, -0.322], C.green2);
 }
 // ---------- the stand with tops ----------
 const PAINT = [[C.red, HUE.butter, C.blue2], ['#35a0d6', HUE.cream, C.red], ['#ffc53a', C.blue2, HUE.cream], ['#1f9a92', HUE.cream, '#ffc53a'], [HUE.pink, HUE.butter, C.navy]]; // prettier-ignore

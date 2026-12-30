@@ -139,12 +139,12 @@ export const OLD = {
   l2: M({ c: C.rose, sh: C.cream, floors: [3.7], tall: 1.7, bays: 3, seed: 12, flowers: 0.4, holes: [R(-0.9, 0.7, 2.5, 1.75), R(1.35, 0, 1.2, 2.45)], low(out, w) {
     shopWindow(out, R(-0.9, 0.7, 2.5, 1.75), C.wood, { what: ['', 'ooo', 'sbs'], light: '#ffcb7a', cols: ['#e2a052', '#d08a3c', '#f0b968', '#c9743a'] });
     for (let i = 0; i < 9; i++) out.in(-1.95 + i * 0.26, 0.86, -0.1, 0.4, (o) => (lit.ball(o, 0, 0, 0, 0.09, i % 2 ? '#e8ab5c' : '#d9944a'), lit.flat(o, rect(-0.05, -0.01, 0.05, 0.01), 0.09, '#fff0d0')));
-    lit.flat(out, R(1.35, 0, 1.2, 2.45).length ? rect(0.75, 0, 1.95, 2.45) : [], -0.17, '#ffc878'), lit.flat(out, rect(0.75, 0, 1.95, 0.9), -0.165, '#c97f4c');
+    lit.flat(out, R(1.35, 0, 1.2, 2.45).length ? rect(0.75, 0, 1.95, 2.45) : [], -0.17, '#ffc878'), lit.flat(out, rect(0.75, 0, 1.95, 0.9), -0.165, '#c97f4c'), lit.box(out, [1.35, 0, -0.1], [0.92, 0.94, 0.12], '#a8643f'), lit.flat(out, rect(0.89, 0.62, 1.81, 0.72), -0.034, '#d9944a');
     for (let i = 0; i < 4; i++) out.in(1.05 + i * 0.2, 0.9, -0.1, 0, (o) => lit.box(o, [0, 0, 0], [0.07, 0.75, 0.06], ['#e2a052', '#d08a3c'][i % 2], { roll: 0.06 * (i - 1.5) }));
     surround(out, R(1.35, 0, 1.2, 2.45), 0.12, C.wood, { d: 0.08 }), fascia(out, -w / 2 + 0.2, w / 2 - 0.2, 2.72, C.wood, 0.58), sign(out, 'boulangerie', 0, 3.01, 0.13, 2.5);
     awning(out, -2.3, 0.45, 2.7, 0.36, 1.15, ['#c9743a', HUE.cream], { bar: 1, w: 0.4 }), pool(out, 1.35, 0.03, 0.8, 0.9, 0.7, { a: 0.28, c: '#ffc070' });
     // her table
-    out.span([-1.6, 0, 0.62], [0.1, 0.8, 1.18], { m: 'wall', c: '#5fa8c8', cap: HUE.cream, s: 'wood' }), cloth(out, [[-1.64, 0.82, 1.2], [0.14, 0.82, 1.2], [0.14, 0.42, 1.22], [-1.64, 0.42, 1.22]], '#fff4dd', { amp: 0.03, n: [6, 2] });
+    out.span([-1.6, 0, 0.62], [0.1, 0.8, 1.18], { m: 'wall', c: '#5fa8c8', cap: HUE.cream, s: 'wood' }), cloth(out, [[-1.64, 0.82, 1.2], [0.14, 0.82, 1.2], [0.14, 0.3, 1.22], [-1.64, 0.3, 1.22]], '#fff4dd', { amp: 0.03, n: [6, 2] });
     for (let i = 0; i < 14; i++) egg(out, [-1.45 + (i % 7) * 0.2, 0.84 + (i > 6 ? 0.05 : 0), 0.78 + (i > 6 ? 0.1 : 0) + (i % 2) * 0.12], [0.1, 0.045, 0.045], W(i % 3 ? '#e2a052' : '#d08a3c', { seg: 8, rings: 5, yaw: 0.3 }));
     sign(out, 'navettes', -0.75, 0.62, 1.235, 0.8);
   } }),
@@ -472,6 +472,10 @@ export function fort(out) {
   // breastworks: to the passage and over the stair one leans on them, towards the sea they stand high
   out.span([xl + 0.1, FORT, zt - 0.4], [x1, FORT + 0.92, zt], { m: 'wall', c: C.fort, cap: C.fort3, s: 'stone' });
   for (const [a, b] of [[zt - 0.4, BRIDGE.z + BRIDGE.w / 2], [BRIDGE.z - BRIDGE.w / 2, z0]]) out.span([x1 - 0.4, FORT, b], [x1, FORT + 0.92, a], { m: 'wall', c: C.fort, cap: C.fort3, s: 'stone' }); // prettier-ignore
+  // and their blocks, on the side one leans on
+  out.in(0, 0, zt - 0.4, PI, (o) => rubble(o, -x1 + 0.4, -xl - 0.1, FORT, FORT + 0.92, 0.012, C.fort2, 52, { k: 1.1 }));
+  out.in(0, 0, F.z1 - 0.4, PI, (o) => rubble(o, -xl, -x0, FORT, FORT + 0.92, 0.012, C.fort2, 53, { k: 1.1 }));
+  out.in(x1 - 0.4, 0, 0, -PI / 2, (o) => (rubble(o, BRIDGE.z + BRIDGE.w / 2, zt - 0.4, FORT, FORT + 0.92, 0.012, C.fort2, 54, { k: 1.1 }), rubble(o, z0, BRIDGE.z - BRIDGE.w / 2, FORT, FORT + 0.92, 0.012, C.fort2, 55, { k: 1.1 })));
   const H = FORT + 2.5;
   out.span([x0 - 0.8, FORT, z0 - 0.8], [x0, H, F.z1], { m: 'wall', c: C.fort, cap: C.fort3, s: 'stone' }), out.span([x0, FORT, z0 - 0.8], [x1, H, z0], { m: 'wall', c: C.fort, cap: C.fort3, s: 'stone' }); // prettier-ignore
   out.in(
@@ -612,7 +616,7 @@ export function terrace(out) {
     bench(o, -33.2, -20.4, PI / 2, { w: 1.7, h: 0.43, c: C.wood2, c2: C.iron });
     lampPost(o, -28.0, -16.6, { h: 3.2, c: C.iron, arms: 1, globe: '#fff6dc' });
     // the telescope looks over the harbour to the church on its hill
-    o.in(-31.6, 0, -12.2, 0.35, (q) => (q.drum([0, 0, 0], 0.09, 1.15, { m: 'prop', c: C.blue2, s: 'metal', seg: 10 }), q.rod([0, 1.26, -0.28], [0, 1.44, 0.34], 0.1, Q('#dfe8f2', { seg: 12 })), q.rod([0, 1.23, -0.38], [0, 1.26, -0.28], 0.06, Q(C.iron, { seg: 10 })), q.box([0, 0.02, 0], [0.46, 0.04, 0.46], Q(C.iron, { skip: 'y' })))); // prettier-ignore
+    o.in(-31.6, 0, -12.2, 0.35, (q) => (q.drum([0, 0, 0], 0.09, 1.25, { m: 'prop', c: C.blue2, s: 'metal', seg: 10 }), q.rod([0, 1.26, -0.28], [0, 1.44, 0.34], 0.1, Q('#dfe8f2', { seg: 12 })), q.rod([0, 1.23, -0.38], [0, 1.26, -0.28], 0.06, Q(C.iron, { seg: 10 })), q.box([0, 0.02, 0], [0.46, 0.04, 0.46], Q(C.iron, { skip: 'y' })))); // prettier-ignore
     out.in(-29.2, 0, -11.75, 0, (q) => q.in(0, 0, 0, PI, (e) => sign(e, 'vue', 0, 0.55, 0.03, 0.95)));
   });
 }
