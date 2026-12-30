@@ -62,7 +62,8 @@ export function open(raw) {
   }
   if (pieces.kneeskirt) {
     pieces.miniskirt = shorten(pieces.kneeskirt, 'miniskirt', skin, 0.8, 0.5);
-    pieces.longskirt = shorten(pieces.kneeskirt, 'longskirt', skin, 0.8, 1.9);
+    // not 'longskirt': that one was drawn for the townsfolk (town.js), and half of them would wear this instead
+    pieces.maxiskirt = shorten(pieces.kneeskirt, 'maxiskirt', skin, 0.8, 1.9);
   }
   return { pieces, relief: new Relief(table(head.relief)) };
 }
