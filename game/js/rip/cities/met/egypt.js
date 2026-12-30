@@ -2,6 +2,7 @@
 // The room itself (walls, roof, the slanting window, the galleries) is in rooms.js. World coordinates. Pure, runs in node.
 import { tone, rect, flat, disc, floorOn, dice, lit, HUE, mix, pool } from '../kit/draw.js';
 import { pot, crate, easel } from '../kit/things.js';
+import { palm as trunk, potPalm } from '../kit/palm.js';
 import { C } from './look.js';
 import { U, SLAB, NILE, STEP, ROOMS } from './plan.js';
 import { onWall, hold } from './shell.js';
@@ -370,17 +371,10 @@ export function hallThings(out) {
 /** a tiny carved man in a white skirt, and a cow */
 const man = (q, x, y, z, h, i) => { const c = ['#a85c3a', '#c07a4a', '#8f4f38'][i % 3]; loft(q, [[y, 0.1 * h, 0.12 * h, x, z], [y + 0.45 * h, 0.2 * h, 0.16 * h, x, z]], c, { top: 0 }), loft(q, [[y + 0.25 * h, 0.3 * h, 0.22 * h, x, z], [y + 0.5 * h, 0.2 * h, 0.16 * h, x, z]], '#fff6e6', { top: 0 }), loft(q, [[y + 0.5 * h, 0.2 * h, 0.14 * h, x, z], [y + 0.78 * h, 0.32 * h, 0.16 * h, x, z]], c), q.ball([x, y + 0.9 * h, z], 0.11 * h, W(c, { seg: 7, rings: 5 })), q.ball([x, y + 0.94 * h, z - 0.02 * h], 0.115 * h, W('#2f2440', { seg: 7, rings: 5 })), q.rod([x + 0.13 * h, y + 0.72 * h, z], [x + 0.12 * h, y + 0.5 * h, z + 0.22 * h], 0.03 * h, W(c, { seg: 4 })); }, // prettier-ignore
   cow = (q, x, y, z, l, c) => { loft(q, [[x - l * 0.4, l * 0.2, l * 0.26, 0, 0], [x + l * 0.3, l * 0.22, l * 0.3, 0, 0]].map(([a, w, d]) => [a, w, d, z, y + l * 0.42]).map((v) => v), c, { axis: 'z', foot: 1 }); }; // prettier-ignore
-/** a palm in a blue tub */
+/** a palm in a blue tub, as every museum has them */
 export function palm(out, x, z, y = 0, k = 1) {
-  const h = pot(out, x, z, { r: 0.3 * k, h: 0.46 * k, c: '#2f6f88', rim: GOLD, y, seg: 24 }),
-    top = h + 1.35 * k;
-  out.hard({ t: 'cyl', c: out.P(x, h + 0.62 * k, z), r: 0.08 * k, h: 0.62 * k }, { s: 'wood' });
-  for (let i = 0; i < 7; i++) out.lathe([x + 0.014 * i * k, h - 0.02 + i * 0.196 * k, z], [[(0.066 + 0.03 * (i < 1)) * k, 0], [0.078 * k, 0.1 * k], [0.092 * k, 0.185 * k], [0.06 * k, 0.21 * k]], W(i % 2 ? '#9a6440' : '#8f5a3a', { seg: 14 })); // prettier-ignore
-  for (let i = 0; i < 9; i++) {
-    const a = i * 0.7 + x, R = (0.85 + (i % 3) * 0.14) * k, up = (i % 3) * 0.2 * k, c = ['#4f9a62', '#3f8262', '#7fb45a'][i % 3], // prettier-ignore
-      P = (t, w) => [x + 0.08 * k + cos(a) * R * t - sin(a) * w * k, top + up * t + 0.55 * k * t * (1 - t) * 2 - 0.35 * k * t * t, z + sin(a) * R * t + cos(a) * w * k]; // prettier-ignore
-    for (let j = 0; j < 4; j++) { const [t, u] = [j / 4, (j + 1) / 4], w = [0.02, 0.13, 0.16, 0.11, 0.01]; out.poly([P(t, -w[j]), P(t, w[j]), P(u, w[j + 1]), P(u, -w[j + 1])], { m: 'wall', c: j % 2 ? tone(c, 0.1) : c, s: null, two: 1 }); } // prettier-ignore
-  }
+  const h = pot(out, x, z, { r: 0.3 * k, h: 0.46 * k, c: '#2f6f88', rim: GOLD, y, seg: 24 });
+  if (y) potPalm(out, x, h, z, 1.75 * k, { seed: x * 3 + z }); else trunk(out, x, h, z, 1.3 * k, { r: 0.08 * k, k: 1.05 * k, dry: 0, seed: x * 3 + z }); // prettier-ignore
 }
 /** the walls: dark teal below, where the small things shine out of it, a long painted wall in the south, cloths over it */
 function walls(out) {

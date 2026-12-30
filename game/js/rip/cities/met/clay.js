@@ -140,12 +140,12 @@ export function mot(out, name, x, y, s, z, cols, o = {}) {
     flat(out, a < 0 ? L.reverse() : L, z + i * (o.m ? 0.004 : 0.003), cols[c] || cols[0], o.m ? { m: o.m } : undefined);
   });
 }
-/** on something round that stands at c. R(y): its radius at a height over c */
+/** on something round that stands at c. R(y): its radius at a height over c. o.small: half the points, for things nobody sees up close */
 export function round(out, name, [x, y, z], R, a, y0, s, cols, o = {}) {
   const f = o.flip ? -1 : 1,
     r0 = R(y0 + s / 2);
   MOT[name].forEach(([P, c], i) => {
-    let L = P.map(([u, v]) => [(u * s * f) / r0, y0 + v * s]);
+    let L = (o.small && P.length > 16 ? P.filter((_, j) => j % 2 === 0) : P).map(([u, v]) => [(u * s * f) / r0, y0 + v * s]);
     if (L.reduce((q, [u, v], k) => q + u * L[(k + 1) % L.length][1] - L[(k + 1) % L.length][0] * v, 0) < 0) L = L.reverse(); // prettier-ignore
     // cut into narrow strips it follows the curve; these are small enough to go as they are
     const r = (v) => R(v) + 0.006 + i * 0.002 + r0 * 0.012;

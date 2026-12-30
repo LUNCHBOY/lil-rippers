@@ -80,7 +80,7 @@ export function stairs(out) {
         L = [[[a, 0], [b, 0], [b, y(12) + 0.62], [a, 0.62]], [[b, 0], [c, 0], [c, y(12) + 0.62], [b, y(12) + 0.62]], [[c, 0], [d, 0], [d, y(24) + 0.6], [c, y(12) + 0.62]]]; // prettier-ignore
       for (const p of L) q.prism(p, s < 0 ? -w - 0.3 : w, s < 0 ? -w : w + 0.3, { m: 'wall', c: C.lime2, s: 'stone' });
       // a rail of paler stone along the top, and below it, in the flank, a field of darker stone that climbs with it
-      for (const [p, e] of [[[a, 0.62], [b, y(12) + 0.62]], [[b, y(12) + 0.62], [c, y(12) + 0.62]], [[c, y(12) + 0.62], [d - 0.006, y(24) + 0.6]]]) q.prism([[p[0], p[1] - 0.13], [e[0], e[1] - 0.13], [e[0], e[1] + 0.012], [p[0], p[1] + 0.012]], (s < 0 ? -w - 0.3 : w) - 0.05, (s < 0 ? -w : w + 0.3) + 0.05, W('#f6e4c8')); // prettier-ignore
+      for (const [p, e] of [[[a - 0.006, 0.62], [b + 0.006, y(12) + 0.62]], [[b + 0.006, y(12) + 0.62], [c + 0.006, y(12) + 0.62]], [[c + 0.006, y(12) + 0.62], [d - 0.006, y(24) + 0.6]]]) q.prism([[p[0], p[1] - 0.13], [e[0], e[1] - 0.13], [e[0], e[1] + 0.012], [p[0], p[1] + 0.012]], (s < 0 ? -w - 0.3 : w) - 0.05, (s < 0 ? -w : w + 0.3) + 0.05, W('#f6e4c8')); // prettier-ignore
     });
   for (const s of [-1, 1])
     out.in(s * (w + 0.3), 0, 0, (s * PI) / 2, (q) => {

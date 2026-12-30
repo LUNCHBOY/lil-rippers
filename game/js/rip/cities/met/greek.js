@@ -103,7 +103,7 @@ export function vase(out, x, y, z, h, kind, L, o = {}) {
   const col = (t) => (t < 0.09 ? BLACK : t < 0.13 ? CREAM : t < 0.2 ? A : t < 0.23 ? B : t < 0.68 ? A : t < 0.71 ? B : t < 0.74 ? CREAM : t < 0.95 ? (o.dark ? BLACK : A) : BLACK);
   out.lathe([x, y, z], T.map((t) => [f(t) * h, t * h, col(t)]).concat(small ? [[0, h * 0.97, BLACK]] : [[f(1) * h * 0.8, h, BLACK], [0, h * 0.93, BLACK]]), W(A, { seg })); // prettier-ignore
   const n = L.length, s = h * (o.s || 0.36), y0 = h * 0.27; // prettier-ignore
-  L.forEach((m, i) => round(out, m, [x, y, z], R, (o.a || 0) + (i / n) * 2 * PI, y0, s * (m === 'top' ? 0.8 : m === 'hippo' || m === 'boat' || m === 'dolphin' ? 0.72 : 1), [B, mix(A, B, 0.45), o.dark ? CREAM : A])); // prettier-ignore
+  L.forEach((m, i) => round(out, m, [x, y, z], R, (o.a || 0) + (i / n) * 2 * PI, y0, s * (m === 'top' ? 0.8 : m === 'hippo' || m === 'boat' || m === 'dolphin' ? 0.72 : 1), [B, mix(A, B, 0.45), o.dark ? CREAM : A], { small })); // prettier-ignore
   // two handles
   if (seg < 10) return;
   if (kind !== 'wide') for (const s1 of kind === 'jug' ? [1] : [-1, 1]) out.tube([[0.105, 0.86], [0.235, 0.9], [0.285, 0.78], [0.275, 0.6]].map(([u, v]) => { const a = (o.a || 0) + (s1 * PI) / 2; return [x + sin(a) * u * h, y + v * h, z + cos(a) * u * h]; }), 0.018 * h, W(BLACK, { seg: small ? 4 : 6 })); // prettier-ignore
