@@ -27,12 +27,13 @@ export class Live {
       out: -1, // seconds since it left the bowl, while it still flies. -1: it does not
       wide: 1,
       low: 0, // until the next sparks of one that is nearly gone
+      rattle: 0, // and until it rattles again
       full: false,
     }));
   }
   clear() {
     this.ribbons.clear();
-    for (const s of this.s) (s.run = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = 0), (s.out = -1);
+    for (const s of this.s) (s.run = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = s.rattle = 0), (s.out = -1);
   }
   dash(seat, key) {
     const fx = this.fx,
@@ -265,10 +266,11 @@ export class Live {
     m.sd = noise(beat);
     m.bias = 0.02;
   }
-  /** hardly any health left: now and then it spits a few sparks and rattles. Quiet, and never at an even beat */
+  /** hardly any health left: now and then it spits a few sparks, never at an even beat. Only every few seconds one also hears it, softly: more than that grates */
   low(i, n, s, bowl) {
     if (n.whole >= 0.3 || n.whole <= 0 || !bowl || (this.fx.battle?.phase ?? 2) !== 2) return;
     s.low -= bowl;
+    s.rattle -= bowl;
     if (s.low > 0) return;
     const fx = this.fx,
       a = fx.rnd() * 6.283;
@@ -277,6 +279,8 @@ export class Live {
     A.x += Math.cos(a) * RIPPER.r * 0.8;
     A.z += Math.sin(a) * RIPPER.r * 0.8;
     fx.hits.sparks(A, Math.cos(a), Math.sin(a), 3, { a: P.butter, e: P.white, v: 1.3, fan: 0.5, up: 1.1, long: 0.06, wide: 0.008, life: 0.26, seat: i }); // prettier-ignore
+    if (s.rattle > 0) return;
+    s.rattle = 2.5 + 1.5 * fx.rnd();
     fx.sound.rattle(fx.pan(n));
   }
   /** running out: two short strokes at its sides, in turns */
