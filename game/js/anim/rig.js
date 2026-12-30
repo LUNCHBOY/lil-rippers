@@ -562,9 +562,10 @@ export class Rig {
     }
     this.fore(g, q, p);
   }
-  /** how far this upper arm is turned about itself beyond what a shoulder does, radians to put it right */
-  wrung(g) {
+  /** how far this upper arm is turned about itself beyond what a shoulder does, radians to put it right. by: and with this turn on top of it */
+  wrung(g, by) {
     qinv(q2, this.wq[I.chest]);
+    if (by) qmul(q2, q2, by);
     return ease_(qrot(sd, q2, g.d), qrot(sh_, q2, g.h), g.s);
   }
   /**
