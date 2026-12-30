@@ -1,7 +1,7 @@
 // Everything that stands still behind the Elephant House: walks, elephant yard, penguin rocks, the canyon of the big cats, the butterfly
 // house, the lagoon, places to eat and to climb. What moves there is in north-life.js.
 import { piece, shell, surround, awning, bands, stairs, railing } from '../kit/build.js';
-import { beam, dice, disc, floorOn, rect, ring, blob, lit, inside, shelf, goods, counter, flat, steam, holdOn } from '../kit/draw.js'; // prettier-ignore
+import { beam, dice, disc, floorOn, rect, ring, blob, lit, inside, shelf, goods, counter, flat, steam, holdOn, tone } from '../kit/draw.js'; // prettier-ignore
 import { bench, bush, chair, flower, hedge, lampPost, parasol, pot, table } from '../kit/things.js'; // prettier-ignore
 import { paving } from '../kit/ground.js';
 import { bed, tulip, petals, leaves, lights, thicket } from './garden.js';
@@ -256,6 +256,29 @@ function penguins(o) {
     for (const [z, c] of [[-39.9, 0], [-45.2, 1]]) bench(q, -11.9, z, -PI / 2, { back: 0, c: ['#3f8fb0', '#5aa9c2'][c] }); // prettier-ignore
   });
 }
+/** an arch the weather left standing: broken blocks, thick at the feet, with a bed of paler stone along its back. It runs along x */
+function rockArch(o) {
+  const n = 7,
+    d = [0.62, 0.55, 0.5, 0.46, 0.44, 0.48, 0.54, 0.62],
+    out = [1, 0.93, 1.03, 0.95, 1.04, 0.96, 1.02, 0.98],
+    at = (i, k) => {
+      const a = (i * PI) / n;
+      return [2.45 * k * out[i] * cos(a), 2.95 * (k > 0.8 ? k : k * 0.94) * out[i] * sin(a)];
+    };
+  for (let i = 0; i < n; i++) {
+    const t = [-0.08, 0.05, -0.02, 0.08, 0, -0.06, 0.04][i];
+    for (const [k0, k1, c] of [[0.56, 0.86, '#c4683f'], [0.86, 1, '#e08a54']]) {
+      const [p, q, u, v] = [at(i, k0), at(i, k1), at(i + 1, k1), at(i + 1, k0)],
+        m = mat(tone(c, t)),
+        [e, f] = [d[i] * (k1 === 1 ? 1.12 : 1), d[i + 1] * (k1 === 1 ? 1.12 : 1)];
+      o.poly([[...p, e], [...q, e], [...u, f], [...v, f]], m);
+      o.poly([[...v, -f], [...u, -f], [...q, -e], [...p, -e]], m);
+      if (k1 === 1) o.poly([[...q, e], [...q, -e], [...u, -f], [...u, f]], mat(tone(c, t + 0.08)));
+      else o.poly([[...p, -e], [...p, e], [...v, f], [...v, -f]], mat(tone(c, t - 0.1)));
+      if (k1 === 1) for (const s of [-1, 1]) o.poly(s > 0 ? [[...p, d[i]], [...p, e], [...v, f], [...v, d[i + 1]]] : [[...v, -d[i + 1]], [...v, -f], [...p, -e], [...p, -d[i]]], m); // prettier-ignore
+    }
+  }
+}
 function canyon(o) {
   const r = dice(23),
     { x0, x1, z0, z1, y } = DECK;
@@ -273,11 +296,19 @@ function canyon(o) {
   // the slab where the old one sleeps, and an arch to walk under
   o.span([20.2, 0, -41], [23, 0.95, -37.6], { ...mat('#b5573c'), cap: '#e08a54' });
   o.span([19.6, 0, -40.4], [21, 0.5, -38], { ...mat('#c4683f'), cap: '#e59a62' });
-  o.hose([[21.9, 0, -46.6], [21.6, 1.6, -46.4], [20.7, 2.5, -45.4], [19.6, 2.4, -44.4], [18.9, 1.4, -43.8], [18.8, 0, -43.7]], [0.7, 0.55, 0.5, 0.46, 0.5, 0.62], mat('#c4683f', 8)); // prettier-ignore
-  // water falls down the back
-  o.poly([[22.75, 2.9, -42.6], [22.75, 2.9, -43.7], [22.2, 0.05, -43.9], [22.2, 0.05, -42.4]], { ...mat('#7fd0de'), two: 1 });
-  o.poly([[22.72, 2.9, -42.95], [22.72, 2.9, -43.2], [22.15, 0.06, -43.3], [22.15, 0.06, -42.9]], { ...mat('#e9fbf8'), two: 1 }); // prettier-ignore
+  o.in(20.35, 0, -45.15, atan2(2.9, 3.1), (q) => rockArch(q));
+  // water comes over the edge, breaks on a ledge and falls on into the pool
+  for (const [x, z, k, h, i] of [[22.95, -41.75, 0.8, 3.1, 3], [22.95, -44.45, 0.85, 3.3, 5], [22.75, -43.1, 0.95, 1.15, 8]]) crag(o, x, 0, z, k, h, '#c4683f', i, '#e59a62'); // prettier-ignore
+  const fall = [[23.3, 3.02, 0.62], [22.62, 2.92, 0.6], [22.3, 2.05, 0.52], [22.1, 1.2, 0.58], [21.78, 1.08, 0.74], [21.62, 0.55, 0.7], [21.56, 0.06, 0.78]], // prettier-ignore
+    tint = ['#5fb9cc', '#8fd8e4', '#e9fbf8', '#a5e2e4', '#6cc4d4'],
+    edge = [-1, -0.62, -0.2, 0.14, 0.56, 1];
+  for (let j = 1; j < fall.length; j++)
+    for (let i = 0; i < 5; i++) {
+      const at = (r, e) => [fall[r][0] - 0.05 * sin(e * 5 + r), fall[r][1], -43.1 + fall[r][2] * (edge[e] + 0.07 * sin(e * 4 + r * 2.3))];
+      o.poly([at(j, i), at(j, i + 1), at(j - 1, i + 1), at(j - 1, i)], { ...mat(j === 4 ? '#e9fbf8' : tint[(i + (j > 4 ? 1 : 0)) % 5]), two: 1 });
+    }
   for (const [k, h, c] of [[1.15, 0.044, '#a5673f'], [1, 0.052, '#4fb0b4'], [0.7, 0.06, '#2f97a6']]) blob(o, 21.2, -43, 1.1 * k, 1.5 * k, c, h, 8); // prettier-ignore
+  for (let i = 0; i < 6; i++) floorOn(o, disc(21.38 - 0.1 * (i % 2), -43.75 + i * 0.26, 0.15 + 0.05 * (i % 3), 8), '#e9fbf8', 0.066 + i * 0.004);
   for (let i = 0; i < 26; i++) {
     const u = 15.8 + r() * 6,
       v = -47.6 + r() * 12.4;

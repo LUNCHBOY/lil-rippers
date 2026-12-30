@@ -297,6 +297,11 @@ export function deck(o) {
   for (let i = 0; i < 9; i++) beam(o, [1.38, y + 0.01, -3.07 - i * 0.82], [1.51, y + 1, -2.94 - i * 0.82], wine);
   for (let k of [0.47, 0.96]) beam(o, [1.35, y + k, -9.9], [1.56, y + k + 0.074, -2.83], amber);
   o.in(0, 0, -9.9, PI, (q) => holdOn(q, -1.51, 1.51, y, 0));
+  // from below one sees the boards too
+  for (let i = 0; i < 6; i++) {
+    const [a, b] = [-1.5 + i * 0.5, -1.01 + i * 0.5];
+    o.poly([[a, y - 0.366, -9.88], [b, y - 0.366, -9.88], [b, y - 0.366, -2.82], [a, y - 0.366, -2.82]], { m: 'wall', c: i % 2 ? '#e2ad68' : '#d49a58', s: null }); // prettier-ignore
+  }
   // joists under the boards, and a coat like a giraffe's along both edges
   for (let i = 0; i < 6; i++) beam(o, [-1.5, y - 0.48, -3.55 - i * 1.13], [1.5, y - 0.36, -3.4 - i * 1.13], '#7d4334');
   for (const s of [-1, 1]) o.in(s * 1.55, 0, -6.35, (s * PI) / 2, (q) => hide(q, -3.55, 3.55, y - 0.36, y - 0.02, 8, s + 3));
