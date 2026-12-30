@@ -1,7 +1,7 @@
 // Who is on the trail this morning. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the trail: comes to the lookout when three of them are beaten
-//   RIPLORD  Leif Halvorsen, at the foot of his cedar    FOLK   how they spend the morning, with four more who only like it here
+//   RIPLORD  Duy Tran, at the foot of his cedar    FOLK   how they spend the morning, with four more who only like it here
 import { CROWD_FOLK, CROWD_DAY } from './crowd.js';
 import { treetop } from '../../folk/lords.js';
 const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54', dark: '#9a6446' },
@@ -166,11 +166,11 @@ export const HERO = {
     },
   },
 };
-/** climbs the giant trees to look after them, where his great-grandfather came from Bergen to cut them down. Sleeps up there when it storms, and by
- *  now there are ferns growing on him */
+/** climbs the giant trees to look after them: checks their tops after a storm, hangs up the bird houses. Has been at it so long that there are
+ *  ferns growing on him */
 export const RIPLORD = {
   id: 'seattle-riplord',
-  name: 'Leif Halvorsen',
+  name: 'Duy Tran',
   hand: 'right',
   moves: 'flowing',
   spot: 'cedar-foot',
@@ -183,11 +183,11 @@ export const RIPLORD = {
   early: [
     'Four more trees before noon. You?',
     'This one is eight hundred. Hello, old one.',
-    'The fern on my shoulder? Moved in last spring.',
+    'The fern on my shoulder? It moved in last spring.',
   ],
   ready: 'On the ground, and wide awake.',
   beaten: 'You waited longer than a heron!',
-  card: { line: 'Half man, half forest' },
+  card: { line: 'He knows every tree by its top' },
   rival: {
     cord: 'crank',
     skill: 0.82,
@@ -205,9 +205,9 @@ export const RIPLORD = {
     says: { hi: ['We stand very still, he and I.', 'Take your time. We do.'], won: ['One slip is all he needs.'], lost: ['Lovely. You never once hurried.'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'long', cheeks: 0.2, jaw: 0.6, rest: 'grin', eyes: 'natural', eyeSize: 1.08, brows: 'bold', browSize: 1.1, browY: 0.15, nose: 'straight', noseSize: 0.65, mouth: 'wide', blush: 0.7, freckles: 0.4, brow: '#b9782c', beard: { style: 'full', color: '#e0a03c', amount: 1 } }, // prettier-ignore
-    hair: { style: 'backflow', color: '#e0a03c', color2: '#f7cf72' },
-    body: { skin: '#f6c9a6', height: 1.95, weight: 0.45, shoulders: 1.7, neck: 0.4, age: 31 },
+    face: { shape: 'long', cheeks: 0.23, jaw: 0.4, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'thick', browSize: 1.07, browY: 0.2, nose: 'broad', noseSize: 0.42, mouth: 'wide', blush: 0.4, brow: '#221b22', beard: { style: 'short', color: '#292231', amount: 0.84 } }, // prettier-ignore
+    hair: { style: 'chop', color: '#262030', color2: '#395469' },
+    body: { skin: SKIN.sand, height: 1.8, weight: 0, shoulders: 1.3, age: 25 },
     wear: {
       hat: null,
       top: { id: 'close', fabric: 'cedar', colors: { main: '#c4302b', trim: '#22304f' } },

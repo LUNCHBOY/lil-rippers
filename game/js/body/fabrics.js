@@ -528,7 +528,7 @@ const fabrics = {
       path('#ffbf2b', [-26, 916, -14, 899, 0, 895, 14, 899, 26, 916], 8);
     },
   },
-  // Leif. Lumberjack's flannel, worn by three before him.
+  // Duy. Lumberjack's flannel, worn by three before him.
   cedar: {
     back: true,
     top({ base, band, path, cuff }) {
@@ -595,7 +595,7 @@ const fabrics = {
       cuff('#1e1b22', 400, 70);
     },
   },
-  // Otto. A ringmaster's coat with the stripes of a tiger, and gold cord from button to button.
+  // Calvin. A ringmaster's coat with the stripes of a tiger, and gold cord from button to button.
   sundown: {
     back: true,
     top({ base, path, cuff, band, oval }, back) {

@@ -321,7 +321,7 @@ export function admiral({ head, chest, clavL, clavR, forearmL, forearmR }) {
   for (const [b, s] of [[forearmL, 1], [forearmR, -1]]) b.sleeve(s, () => { b.cyl(0.048, 0.062, 0.13, '#ffc31f', [0, -0.115, 0], { n: 18 }); b.ring(0.062, 0.01, '#f09a10', [0, -0.05, 0], { rot: [PI / 2, 0, 0], n: 18 }); }); // prettier-ignore
 }
 
-/** Leif Halvorsen: his great-grandfather came from Bergen to fell the big trees. He climbs them, and by now they grow on him */
+/** Duy Tran: he looks after the giant trees from the top down, stands as still as a heron up there, and by now they grow on him */
 export function treetop({ head, chest, clavL, clavR, shinL, shinR }) {
   const [moss, fern, slate, bark, fire] = ['#3f7d3a', '#a9d43c', '#33527e', '#5a3a2e', '#ff7f1f'];
   // The plumes of the heron, all on one side of a band of bark, as long as his arm
@@ -329,21 +329,13 @@ export function treetop({ head, chest, clavL, clavR, shinL, shinR }) {
   head.ball(0.026, fire, [-0.112, 0.138, 0.03], { n: 12, s: [0.5, 1, 1] });
   for (const [x, h, l, c, w] of [[0, 0.42, 0.5, '#22304f', 0.036], [0.02, 0.33, 0.44, slate, 0.032], [0.035, 0.23, 0.36, '#dfeaf2', 0.028]]) // prettier-ignore
     head.lock([[-0.108, 0.135, 0.03], [-0.135 - x, 0.135 + h * 0.55, 0.0], [-0.2 - x * 2, 0.12 + h, -0.12], [-0.31 - x * 3, 0.06 + h * 0.92, -0.12 - l * 0.4], [-0.4 - x * 3, h * 0.66, -0.12 - l * 0.55]], [0.012, w * 0.8, w, w * 0.7, 0.001], c, { flat: 0.24, face: [0.5, 0.2, 1], tip: fire, from: 0.86, n: 24 }); // prettier-ignore
-  // hair and beard that have not met scissors since he got the job
-  for (let i = 0; i < 15; i++) {
-    const a = mix(1.0, 2 * PI - 1.0, i / 14),
+  // hair that has not met scissors since he got the job, swept back like the neck feathers of the bird
+  for (let i = 0; i < 13; i++) {
+    const a = mix(1.35, 2 * PI - 1.35, i / 12),
       [x, z] = [sin(a), cos(a)],
-      q = dice(i + 9),
-      l = 0.75 + 0.5 * q;
-    head.lock([[x * 0.1, 0.12, z * 0.105 - 0.01], [x * 0.143, 0.03, z * 0.135 - 0.02], [x * 0.142, -0.06 * l, z * 0.15 - 0.02], [x * 0.18, -0.14 * l, z * 0.17 - 0.015], [x * 0.17, -0.235 * l, z * 0.16 - 0.01]], [0.034, 0.041, 0.036, 0.029, 0.001], i % 2 ? '#e0a03c' : '#f7cf72', { flat: 0.6 }); // prettier-ignore
+      l = 0.75 + 0.5 * dice(i + 9);
+    head.lock([[x * 0.1, 0.12, z * 0.105 - 0.01], [x * 0.128, 0.04, z * 0.135 - 0.025], [x * 0.125, -0.04 * l, z * 0.16 - 0.035], [x * 0.16, -0.12 * l, z * 0.2 - 0.05]], [0.034, 0.04, 0.032, 0.001], i % 3 ? '#262030' : slate, { flat: 0.6 }); // prettier-ignore
   }
-  // From the chin down it is one great wedge, ringed twice in copper. The mouth has the rest of the beard to itself
-  for (let i = 0; i < 9; i++) {
-    const x = ((i * 4) % 9) / 4 - 1,
-      l = 1 - 0.35 * abs(x);
-    head.lock([[x * 0.07, -0.022 + 0.02 * abs(x), 0.075 - 0.03 * abs(x)], [x * 0.082, -0.075, 0.102 - 0.02 * abs(x)], [x * 0.06, -0.075 - 0.095 * l, 0.125], [x * 0.03, -0.075 - 0.185 * l, 0.138]], [0.02, 0.03, 0.024, 0.001], i % 2 ? '#e0a03c' : '#f7cf72', { flat: 0.7 }); // prettier-ignore
-  }
-  head.cyl(0.034, 0.042, 0.022, fire, [0, -0.188, 0.133], { n: 14, rot: [0.1, 0, 0] });
   // the forest itself, in four layers of fronds, darker towards the ground, heron blue underneath
   const INK = [fern, '#6fae3a', moss, '#2a5f4a', slate];
   cloak(chest, (v, u, i, j) => (v > 0.965 ? '#dfeaf2' : INK[min(4, Math.floor(v * 5.2 + 0.45 * abs(((j % 4) - 2) / 2)))]), { open: 0.72, wide: [0.225, 0.43], deep: [0.14, 0.3], low: -0.5, back: 0.05, folds: 12, fold: 0.012, lining: slate, rows: 28, cols: 48, hem: (u) => -0.09 * abs(sin(u * PI * 12)) }); // prettier-ignore
@@ -414,16 +406,16 @@ export function griffin({ head, chest, forearmL, forearmR }) {
   for (const [b, s] of [[forearmL, 1], [forearmR, -1]]) b.sleeve(s, () => { b.cyl(0.043, 0.058, 0.15, gold, [0, -0.13, 0], { n: 18 }); for (const y of [-0.075, -0.19]) b.ring(y > -0.1 ? 0.058 : 0.046, 0.009, ivory, [0, y, 0], { rot: [PI / 2, 0, 0], n: 18 }); }); // prettier-ignore
 }
 
-/** Otto Baumgartner: eleven, and the whole zoo is his circus. His great-grandfather kept the tigers, and he has the hat to prove it */
-export function ringmaster({ head, chest, hips, clavL, clavR, forearmL, forearmR }) {
+/** Calvin Brooks: eleven, and the whole zoo is his circus. He found the hat in a trunk behind the tiger house, and it has not been off since */
+export function ringmaster({ head, chest, clavL, clavR, forearmL, forearmR }) {
   const [tiger, sun, ink, cream, red] = ['#ff7412', '#ffb52e', '#1d1524', '#fff1d2', '#d8203a'];
-  // a mane, not a haircut
-  for (let k = 0; k < 2; k++)
-    for (let i = 0; i < 13; i++) {
-      const a = mix(k ? 0.95 : 0.62, 2 * PI - (k ? 0.95 : 0.62), i / 12),
-        [x, z] = [sin(a), cos(a)],
-        l = 0.85 + 0.35 * dice(i + k * 20);
-      head.lock([[x * 0.095, 0.115 - k * 0.055, z * 0.1 - 0.012], [x * 0.15, 0.1 - k * 0.09, z * 0.14 - 0.02], [x * 0.215 * l, 0.12 - k * 0.15, z * 0.19 * l - 0.02]], [0.036, 0.048, 0.001], (i + k) % 2 ? tiger : sun, { flat: 0.66, tip: abs(i - 6) > 3 ? null : ink, from: 0.76 }); // prettier-ignore
+  // His curls come out from under the hat on every side: no hat could hold them all
+  for (let k = 0; k < 3; k++)
+    for (let i = 0; i < 15; i++) {
+      const a = mix(1.0, 2 * PI - 1.0, (i + (k % 2) / 2) / 14.5),
+        q = dice(i + k * 20),
+        out = [0.128, 0.142, 0.122][k] + q * 0.012;
+      head.ball(0.034 + q * 0.012, (i + k) % 3 ? '#211933' : '#3b2a4a', [sin(a) * out, 0.108 - k * 0.048 + (q - 0.5) * 0.016, cos(a) * out - 0.022], { n: 10 });
     }
   // The hat, far too big, with ears. It has slipped to one side since 1911
   head.turned([0.022, 0.158, -0.01], [-0.08, 0, -0.2], () => {
@@ -444,15 +436,9 @@ export function ringmaster({ head, chest, hips, clavL, clavR, forearmL, forearmR
     }
     bloom(head, [0, 0.035, 0.121], 0.034, [sun, cream], { rings: 2, petals: 8, core: red });
   });
-  // Tails: of a coat, and of a tiger
+  // Coat tails that nearly touch the ground
   const stripes = (v, u, i, j) => (v > 0.95 ? sun : (i + 2 * abs(((j / 2) | 0) % 6 - 3)) % 7 < 2 ? ink : tiger);
-  cloak(chest, stripes, { open: 1.95, neck: 0.1, high: 0.05, top: -0.02, wide: [0.155, 0.31], deep: [0.135, 0.33], low: -0.7, back: 0.05, folds: 2, fold: 0.02, lining: red, rows: 30, cols: 40, hem: (u) => 0.32 * max(0, 1 - abs(u - 0.5) * 7) }); // prettier-ignore
-  const T = [[0, -0.03, -0.13], [-0.05, -0.16, -0.3], [-0.2, -0.2, -0.42], [-0.36, -0.05, -0.4], [-0.36, 0.16, -0.34], [-0.26, 0.22, -0.32]];
-  hips.lock(T, [0.03, 0.036, 0.036, 0.036, 0.04, 0.012], tiger, { n: 30, tip: ink, from: 0.84 });
-  for (let i = 0; i < 5; i++) {
-    const p = T[i].map((v, k) => mix(v, T[i + 1][k], 0.55));
-    hips.ball(0.041, ink, p, { n: 10, s: [1, 0.5, 1], rot: [0.5, 0, i > 2 ? 0 : 1] });
-  }
+  cloak(chest, stripes, { open: 1.95, neck: 0.1, high: 0.05, top: -0.02, wide: [0.155, 0.36], deep: [0.135, 0.33], low: -0.84, back: 0.05, folds: 2, fold: 0.02, lining: red, rows: 30, cols: 40, hem: (u) => 0.32 * max(0, 1 - abs(u - 0.5) * 7) }); // prettier-ignore
   // gold on the shoulders, whether they can carry it or not
   for (const [b, s] of [[clavL, 1], [clavR, -1]]) { // prettier-ignore
     b.ball(0.098, sun, [s * 0.128, 0.022, -0.004], { n: 18, s: [1.05, 0.5, 1] });
