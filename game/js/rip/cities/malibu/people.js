@@ -202,13 +202,13 @@ export const RIPLORD = {
   },
   look: {
     face: { shape: 'square', cheeks: 0.33, jaw: 0.55, jowl: 0.2, rest: 'grin', eyes: 'gentle', eyeSize: 1.02, brows: 'thick', browSize: 1.15, browY: 0.2, nose: 'broad', noseSize: 0.6, mouth: 'wide', blush: 0.5, freckles: 0.7, creases: 0.35, brow: '#8a5a34', beard: { style: 'short', color: '#c9a274', amount: 0.72 } }, // prettier-ignore
-    hair: { style: 'gust', color: '#d98a2e', color2: '#ffd277', tip: '#fff6dc' },
+    hair: { style: 'gust', color: '#d98a2e', color2: '#ffd277' },
     body: { skin: '#e8b088', height: 1.84, weight: 0.5, shoulders: 1.6, neck: 0.3, age: 50 },
     wear: {
       hat: null,
-      top: { id: 'close', fabric: 'breakers', colors: { main: '#1257d6' } },
-      bottom: { id: 'panel', colors: { main: '#1257d6' } },
-      shoes: { id: 'bootie', colors: { main: '#10233a', sole: '#ff6a1a', cuff: '#1257d6' } },
+      top: { id: 'bowl', fabric: 'breakers', colors: { main: '#fff1d6', panel: '#ff6a1a', cuff: '#ff6a1a', lapel: '#ff6a1a', tee: '#ffffff', collar: '#f3ece0' } },
+      bottom: { id: 'panel', colors: { main: '#15233f', side: '#1257d6', seam: '#ff6a1a' } },
+      shoes: { id: 'sandal', colors: { main: '#7a4d34', strap: '#ff6a1a', sole: '#fff1d6' } },
       extra: [],
     },
   },

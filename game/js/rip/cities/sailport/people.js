@@ -1,3 +1,4 @@
+import { lordripper } from '../../folk/lords.js';
 const gold = '#ffbf33',
   ink = '#191e36',
   red = '#ef3536',
@@ -70,13 +71,11 @@ export const RIPLORD = {
     body: { skin: '#cd8860', height: 1.69, weight: -0.2, shoulders: 0.14, age: 17 },
     wear: {
       hat: { id: 'capback', colors: { main: red, brim: '#a51b36', logo: cream, button: cream, seam: '#c12a34' } },
-      top: {
-        id: 'wind',
-        colors: { main: ink, band: teal, rib: ink, zip: cream, lapel: teal, tee: cream, collar: red },
-      },
-      bottom: { id: 'crop', colors: { main: '#344565', pocket: '#3b5073', seam: ink } },
-      shoes: { id: 'runner', colors: { main: cream, side: red, toe: '#d5bca2', heel: teal } },
-      extra: ['sling'],
+      top: { id: 'bomber', fabric: 'sovereign', colors: { main: '#17131f', rib: red, lining: red, zip: '#ffd873', tee: cream, collar: cream } },
+      bottom: { id: 'sail', colors: { main: '#221c2e', pocket: '#2d2540', seam: gold } },
+      shoes: { id: 'runner', colors: { main: cream, side: red, toe: '#fff1d6', heel: gold, tongue: gold, sole: '#fff6e8', gum: red, lace: ink, sock: red } },
+      extra: [],
     },
   },
+  wears: lordripper,
 };
