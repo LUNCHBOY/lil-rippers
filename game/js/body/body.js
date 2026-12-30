@@ -87,10 +87,13 @@ class Rig extends THREE.Skeleton {
         const hb = this.half[i],
           { matrixWorld, local: loc, h, parent, child, was } = hb;
         turn[4] = 1;
+        turn[5] = 0;
         share(turn, child.quaternion.toArray(turn), h, was);
         if (h.level) level(turn, parent.quaternion.toArray(own), h.level);
         q0.fromArray(turn);
-        matrixWorld.multiplyMatrices(parent.matrixWorld, loc.compose(child.position, q0, one.setScalar(turn[4])));
+        loc.compose(child.position, q0, one.setScalar(turn[4]));
+        loc.elements[13] += turn[5];
+        matrixWorld.multiplyMatrices(parent.matrixWorld, loc);
       }
     } else {
       for (let i = 0; i < this.half.length; i++) {

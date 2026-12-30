@@ -425,7 +425,7 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
   #else
   float brink = .72;
   #endif
-  c = mix(c, mix(base * 1.25, uButter, .5), rbAA(ed - brink) * rbThin(.04 / turn) * smoothstep(3., 6., bend) * away * lit * rbAA(ndl - .3)); // the sunward outline is one thin slab of butter. Not on a flat fold seen edge on: there it is a broad stain
+  c = mix(c, mix(base * 1.25, uButter, mix(.12, .5, smoothstep(.03, .3, mx))), rbAA(ed - brink) * rbThin(.04 / turn) * smoothstep(3., 6., bend) * away * lit * rbAA(ndl - .3)); // the sunward outline is one thin slab of butter. Not on a flat fold seen edge on: there it is a broad stain
 #endif
 #if defined(K_PEOPLE) && (!defined(K_OWN) || defined(K_SKIN))
   c = mix(c, mix(S * 1.35, uSkyMid * (.25 + S), .25), rbAA(ed - .80) * rbThin(.02 / turn) * away * (1. - lit) * .5);

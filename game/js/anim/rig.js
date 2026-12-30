@@ -396,10 +396,10 @@ export class Rig {
     if (!this.baby) qrot(h, qaxis(q2, d[0], d[1], d[2], ease_(d, h, s)), h);
     // an arm that goes up begins in the shoulder blade: the collar bone rises with it, a third of the way, and the higher it is the less is left to shrug
     const up = Math.acos(clamp(-d[1], -1, 1)) / RAD,
-      raise = this.baby ? clamp((Math.max(Math.abs(p[P.fwd]) * 0.8, p[P.out]) - 45) / 110) : clamp((up - 60) / 110),
+      raise = this.baby ? clamp((Math.max(Math.abs(p[P.fwd]) * 0.8, p[P.out]) - 45) / 110) : clamp((up - 50) / 110),
       sh = this.baby
         ? p[P.shrug] * RAD + raise * 0.42
-        : p[P.shrug] * RAD * (1 - 0.6 * raise) + raise * raise * (3 - 2 * raise) * 0.5,
+        : p[P.shrug] * RAD * (1 - 0.6 * raise) + raise * raise * (3 - 2 * raise) * 0.68,
       pu = p[P.push] * RAD + clamp(p[P.fwd] / 90, -0.6, 1) * 0.16 * (1 - raise * 0.5);
     qaxis(q1, 0, 0, 1, s * sh);
     qmul(this.lq[g.clav], q1, qaxis(q2, 0, 1, 0, -s * pu));
