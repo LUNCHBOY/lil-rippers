@@ -3,7 +3,7 @@
 //   for (const q of clips) { const p = q.make(); each tick: q.each?.(p, t, DT); if (!q.o.own && !p.rides?.what) step(p, DT); }
 //
 // `clips` is what anim-jank always measured. `more` is the rest: every emote, act, cheer, throw and way of getting about, on a tall body, a small
-// one, a wide one and the baby.
+// one, a wide one and the baby. `every` is each single person on their feet: all their resting poses, both ways round, and what people do standing.
 import { person, walker, big, watcher, Doing, EMOTES, PEOPLE, DOINGS, SEATS } from './anim-puppet.mjs'; // prettier-ignore
 import { mixPose } from '../game/js/anim/pose.js';
 import { SIGNATURES, USUAL, SMALL } from '../game/js/anim/signatures.js';
@@ -14,7 +14,8 @@ const { min, max, abs, sin, cos, PI, atan2 } = Math,
   DT = 1 / 60;
 // ---- everything there is ---------------------------------------------------------------------------------------------------
 export const clips = [],
-  more = [];
+  more = [],
+  every = [];
 let list = clips;
 const clip = (name, file, secs, make, each, o = {}) => list.push({ name, file, secs, make, each, o });
 const FOLK = 'rip/folk/acts.js';
@@ -144,7 +145,7 @@ for (const n of FEEL)
     }); // prettier-ignore
 for (const [act, secs] of [['wave', 12], ['joy', 3], ['cheer', 12], ['watch', 12], ['stretch', 9], ['groove', 2.5], ['practise', 5.2], ['trick', 5], ['coach', 6], ['bravo', 3.5], ['chat', 14], ['idle', 16], ['keep', 14], ['peer', 12], ['hide', 6.5]]) // prettier-ignore
   for (const id of BODIES) {
-    if (id === 'p14' && !['wave', 'joy', 'groove'].includes(act)) continue;
+    if (id === 'p14' && !['joy', 'groove'].includes(act)) continue;
     clip(`act ${act} ${id}`, FOLK, secs, () => {
       const p = person(id);
       p.act(act, { t: 0, seat: 0, left: 99, first: true });
@@ -192,3 +193,19 @@ for (const [n, [col, f, y = 0]] of Object.entries(YARD))
       b.put(0, y, 0, 0);
       return b;
     }, (b, t, dt) => b.step(dt, { b: 0, mx: 0, mz: 0, yaw: 0, pitch: 0, ...f(t) }), { own: 1, goes: 1 }); // prettier-ignore
+// ---- each single person ----------------------------------------------------------------------------------------------------
+list = every;
+for (const { id } of PEOPLE) {
+  clip(`rests ${id}`, 'rip/roam/rest.js', 18, () => walker(id), (p, t) => {
+    const n = Math.floor(t / 2.2),
+      r = p.actor.an.about;
+    if (!r) return;
+    if (n !== p.did) r.go(((p.did = n) >> 1) % 4, n & 1);
+    r.long = 99; // no other one meanwhile
+  }); // prettier-ignore
+  if (id !== 'p14')
+    clip(`stands ${id}`, FOLK, 42, () => person(id), (p, t) => {
+      const n = min(6, Math.floor(t / 6));
+      p.act(['idle', 'keep', 'watch', 'peer', 'chat', 'cheer', 'wave'][n], { t: t - n * 6, seat: 0, left: 9, first: true });
+    }); // prettier-ignore
+}

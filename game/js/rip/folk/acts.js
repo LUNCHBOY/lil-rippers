@@ -100,6 +100,7 @@ function lean(o, t, p, ask) {
 // ---- round the bowl. Everybody has a way of their own to be glad
 const // the second hop with the arms still up
   UPSINK = on(K.ARMSUP, { hips: { down: 9 }, head: { down: -6 } }),
+  oh = (k) => once([[k, 0.75, 0.45], [K.FISTS, 0.1, 0.2], [on(K.FISTS, { hips: { down: 5 }, chest: { bend: 9 } }), 0.05, 0.2], [K.FISTS, 1]]), // prettier-ignore
   HAILS = [
     once([
       [K.SINK, 0.02, 0.24],
@@ -109,14 +110,15 @@ const // the second hop with the arms still up
       [K.FISTS, 1],
     ]), // up in the air, twice
     null, // claps
-    once([[K.HEAD, 0.75, 0.45], [K.FISTS, 0.1, 0.2], [on(K.FISTS, { hips: { down: 5 }, chest: { bend: 9 } }), 0.05, 0.2], [K.FISTS, 1]]), // prettier-ignore
+    oh(K.HEAD),
+    oh(K.CHEEKS), // a child
   ];
 /** something happened in the bowl. arms: only those, for whoever sits */
 export function hail(o, p, ask, arms) {
   if (!(p.stir > 0.01)) return;
   const u = max(0, p.stirAt || 0),
     k = min(1, p.stir * 1.3),
-    clip = HAILS[p.n % 3];
+    clip = HAILS[p.n % 3 === 2 && p.tall < 1.45 ? 3 : p.n % 3];
   if (!clip) {
     clap(o, u, k, ask);
     o[C.chest.bend] -= 3 * k;
@@ -286,7 +288,7 @@ const JOY = once([[K.SINK, 0.02, 0.24], [K.ARMSUP, 0.21, 0.22], [UPSINK, 0, 0.17
   // down on one knee
   DOWN = pose({ hips: { down: 42, tilt: 14, fwd: -4 }, chest: { bend: 22 }, head: { down: 4 }, L: { fwd: 34, out: 14, elbow: 74, twist: 34 }, R: { fwd: 66, out: 3, elbow: 16, twist: 6, curl: 0.12 }, footL: { fwd: 20, out: 9 }, footR: { fwd: -26, out: 9, heel: 52 } }), // prettier-ignore
   // the two at the bowl
-  LOSE = once([[K.HEAD, 0.9, 0.5], [on(K.HEAD, { chest: { bend: 6 }, head: { down: 8 } }), 0.2, 0.4], [K.CLAP0, 2, 0.6], [ON_R, 9]]),
+  [LOSE, LOSES] = [K.HEAD, K.CHEEKS].map((k) => once([[k, 0.9, 0.5], [on(k, { chest: { bend: 6 }, head: { down: 8 } }), 0.2, 0.4], [K.CLAP0, 2, 0.6], [ON_R, 9]])), // prettier-ignore
   SPIN = film([[K.KNEES, 2.6, 0.7, KNEES], [on(K.KNEES, { hips: { left: 5, tilt: 30 }, chest: { lean: 6 }, head: { tilt: 6 } }), 1.9, 0.6, KNEES], [on(K.FISTS, { hips: { down: 6 }, chest: { bend: 12 }, head: { down: 9 } }), 1.6, 0.6]]); // prettier-ignore
 const stands = (o) => (o.set(ON_R), 'happy');
 export const ACTS = {
@@ -463,7 +465,7 @@ export const ACTS = {
     } else if (s === 'won') return joy(o, u, p, ask);
     else if (s === 'lost') {
       // a laugh, hands on the head, and then they clap for the other one
-      LOSE.sample(o, u, ask);
+      (p.tall < 1.45 ? LOSES : LOSE).sample(o, u, ask);
       clap(o, u, up(u, 1.9, 4.2, 0.3), ask);
       return u < 0.8 ? 'wow' : 'happy';
     } else return stands(o);
