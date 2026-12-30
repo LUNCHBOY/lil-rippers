@@ -69,7 +69,7 @@ export function key() {
 export function lastSeen() {
   try {
     const o = JSON.parse(store.get(SEEN));
-    return o?.leagues?.even && o.leagues.full && o.season ? o : null;
+    return o?.v === 2 && o.leagues?.even && o.leagues.full && o.season ? o : null;
   } catch {
     return null;
   }
@@ -78,14 +78,14 @@ export async function standings() {
   const s = await hasRooms().catch(() => false);
   if (!s?.ranked) return null;
   const o = await post('ranked', { key: key() }, AbortSignal.timeout(8000)).catch(() => null);
-  if (!o?.leagues) return null;
+  if (o?.v !== 2 || !o.leagues) return null; // an old server has a list of ratings
   o.ends = performance.now() + o.season.left;
   store.set(SEEN, JSON.stringify({ ...o, at: Date.now() }));
   return o;
 }
 // ---------- our own ----------
 export const known = () => !!store.get(KEY);
-const both = (o) => LEAGUES.every((l) => Array.isArray(o?.leagues?.[l]?.past) && Array.isArray(o.leagues[l].battles)),
+const both = (o) => o?.v === 2 && LEAGUES.every((l) => Array.isArray(o?.leagues?.[l]?.past) && Array.isArray(o.leagues[l].battles)),
   whole = (o) => both(o) && Array.isArray(o.looks);
 export function lastProfile() {
   try {

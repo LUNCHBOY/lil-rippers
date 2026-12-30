@@ -4,7 +4,7 @@
 //     free       everybody has it from the start
 //     secret     the id of the secret that opens it for sale (secrets/). `place`: where that is
 //     lock       an achievement that opens it for sale
-//     given      never sold: a crest from the Riplord of `place`, or what a ranked season brings (lock 'ranked', `league`, `most`: up to which place)
+//     given      never sold: a crest from the Riplord of `place`, or what a ranked season brings (lock 'ranked', `league`, `least`: which of TIERS)
 //   One of each is enough: it can be put on every Lil Ripper you have.
 import { LOOK_IDS, PRIZES, RIPLORDS } from '../words.js';
 import { openerOf } from '../secrets/index.js';
@@ -169,7 +169,7 @@ const PATTERN = {
   },
   FROM = { pattern: PATTERN, sticker: STICKER, finish: FINISH, trail: TRAIL, topper: TOPPER },
   CRESTS = Object.fromEntries(Object.entries(RIPLORDS).map(([place, r]) => [r.crest, place])),
-  WON = Object.fromEntries(Object.entries(PRIZES).flatMap(([league, l]) => l.map(([most, slot, id]) => [slot + '.' + id, { league, most }]))),
+  WON = Object.fromEntries(Object.entries(PRIZES).flatMap(([league, l]) => l.map(([least, slot, id]) => [slot + '.' + id, { league, least }]))),
   /** up to this price it is that rare */
   rarity = (n) => (n <= 160 ? 'common' : n <= 320 ? 'uncommon' : n <= 520 ? 'rare' : n < 900 ? 'epic' : 'legendary');
 function made(slot, id, index) {

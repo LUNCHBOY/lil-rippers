@@ -1,4 +1,5 @@
-// Ranked play: who is looking for a battle, who battles whom, who has won, and where everybody stands. Two leagues that know nothing of each other:
+// Ranked play: who is looking for a battle, who battles whom, who has won, and where everybody stands. Two ways to play that know nothing of each other
+// (`league` in this file and in what is sent):
 //   even   both Lil Rippers are brought to the same strength, as in a cup          full   both are as strong as they really are
 //
 //   const L = ladder({ dir, pair, verify, knows })
@@ -9,8 +10,12 @@
 //     days, from     how long a season is, and when the first one began. See SEASON
 //   L.does           what rooms.mjs answers under /net/: ranked, profile, seek, unseek, moves
 //
+// Where somebody stands is their points, `p`: a hundred for each step of TIERS (Clay, Wood, ..), and from TOP on they are a Riplord. Only Riplords have a
+// numbered place. How good somebody is, `r`, decides whom they meet and how many points a battle is worth (step, below). It stays from season to season,
+// no page is ever told it, and a new season begins one step lower.
+//
 // Who somebody is: their browser has thrown dice for a long secret once and says it each time. Only a fingerprint of it is kept, and that is their
-// name here. Who has the secret has the rating, and nobody else can use it.
+// name here. Who has the secret has the points, and nobody else can use it.
 //
 // Who has won, nobody is asked. The battle is played again here from what both have pressed, and that alone decides. What a page says about the end is
 // only a reason to look. So that nobody can tell the other player one thing and this server another:
@@ -19,7 +24,7 @@
 //   - once something is known here, it stays. Whoever has pressed two different things in the same tick has lost ('lied')
 //   - before anybody is told that they have lost, they have had the time to look at what is here, and to object with a signature
 // Whoever leaves, is not heard of for SILENT, or keeps the other one waiting for too long, has lost. If the battle was already decided by then, that
-// counts instead. What cannot be played again does not count. When the server stops in the middle, no rating changes.
+// counts instead. What cannot be played again does not count. When the server stops in the middle, nobody's points change.
 import { createHash, randomInt } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,7 +32,10 @@ import { keyOf, packRun, readRun, signed } from './press.mjs';
 /** THE ONE SETTING: days in a season. from: when the first one began, in the time of this computer. All later ones follow without a gap */
 export const SEASON = { days: 7, from: '2026-12-28T00:00:00' };
 export const LEAGUES = ['even', 'full'],
-  START = 1000; // everybody's rating in a new season
+  START = 1000, // how good somebody is taken to be who is new
+  TIERS = 6, // the page has their names (TIERS in game/js/rip/words.js)
+  STEP = 100, // points for each
+  TOP = (TIERS - 1) * STEP; // from here on: Riplord
 const SWING = 32, // at most so much changes hands in one battle
   ASK = 15000, // to say yes to somebody who was found
   SILENT = 20000, // so long somebody may be gone in a battle
@@ -42,28 +50,43 @@ const SWING = 32, // at most so much changes hands in one battle
   POLL = 5000,
   GONE = 9000, // somebody who looks for a battle and does not ask any more
   KEPT = 600000, // a battle that is over can still be asked about
-  ROWS = 20, // places everybody can see
+  ROWS = 50, // Riplords everybody can see
   PIECE = 200, // ticks we put into one piece
   SHOWN = 40, // battles of somebody that their profile shows, in each league. matches.log has all of them
   WEEKS = 104, // seasons in it
   TICKS = 60 * 60 * 20;
-/** What the end of a season brings, for the eye alone: [up to which place (0: any), kind of look, its id]. Who comes first gets the others too.
+/** What the end of a season brings, for the eye alone: [which step somebody has to have reached in it, kind of look, its id]. Falling back later takes
+ *  nothing away.
  *  The page has the same list (PRIZES in game/js/rip/words.js), the test compares them */
 export const PRIZES = {
-  even: [[1, 'topper', 'goldcup'], [3, 'trail', 'confetti'], [0, 'sticker', 'balance']],
-  full: [[1, 'topper', 'stormcloud'], [3, 'trail', 'lightning'], [0, 'sticker', 'dumbbell']],
+  even: [[5, 'topper', 'goldcup'], [3, 'trail', 'confetti'], [0, 'sticker', 'balance']],
+  full: [[5, 'topper', 'stormcloud'], [3, 'trail', 'lightning'], [0, 'sticker', 'dumbbell']],
 }; // prettier-ignore
 /** so many battles in that league and season, or there is nothing */
 export const FIGHTS = 3;
-export const prizesFor = (league, place, p) =>
-  p.w + p.l < FIGHTS ? [] : PRIZES[league].filter(([most]) => !most || place <= most).map(([, slot, id]) => slot + '.' + id);
+export const tierOf = (p) => Math.min(TIERS - 1, Math.floor(p / STEP));
+export const prizesFor = (league, p) =>
+  p.w + p.l < FIGHTS ? [] : PRIZES[league].filter(([least]) => tierOf(p.best) >= least).map(([, slot, id]) => slot + '.' + id);
 const err = (status, error) => Object.assign(new Error(error), { status }),
   int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b,
   obj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 /** the chance of a against b */
 export const chance = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
 export const swing = (winner, loser) => Math.max(1, Math.round(SWING * (1 - chance(winner, loser))));
-/** so far apart two ratings may be for somebody who has looked for `ms`. After 45 seconds anybody will do */
+/** What a battle does to somebody's points. r: how good they are, foe: the other one. Whoever is better than where they stand goes up fast and falls
+ *  slowly, and the other way round, so that everybody comes to where they belong. At worst one falls to the bottom of a step first. From there a loss
+ *  leads into the one below, not far from its end */
+export function step(p, won, r, foe) {
+  const e = chance(r, foe),
+    due = Math.max(-10, Math.min(10, (r - (700 + 1.6 * Math.min(p, TOP + 200))) / 40)),
+    floor = Math.min(TOP, Math.floor(p / STEP) * STEP);
+  if (won) return p + Math.max(4, Math.min(30, Math.round(30 * (1 - e) + due)));
+  if (p === floor) return Math.max(0, floor - STEP / 4);
+  return Math.max(floor, p - Math.max(2, Math.min(26, Math.round(22 * e - due))));
+}
+/** where somebody begins a new season who had p at the end of their last one: a step lower */
+export const begins = (p) => Math.max(0, Math.min(p, TOP) - STEP);
+/** so far apart two may be in how good they are for somebody who has looked for `ms`. After 45 seconds anybody will do */
 export const reach = (ms) => (ms >= 45000 ? Infinity : 100 + ms / 100);
 /** whole days go by the calendar, so that a season begins at the same time of day in summer and winter */
 const later = (t, days) => {
@@ -104,6 +127,7 @@ export function ladder(o) {
     if (!S) throw new Error('The standings are damaged, and so is the copy. Look into ' + L.dir);
   }
   S ||= { v: 1, season: { n: 1, start: +new Date(L.from), end: later(+new Date(L.from), L.days) }, leagues: blank(), last: null };
+  S.rest ||= blank(); // who has played in an earlier season: id -> { r, p } from the last one they were in
   /** written whole, next to the old one, then put in its place: a computer that goes off in the middle leaves one of the two */
   const write = (to, o, before) => {
     const tmp = to + '.new',
@@ -118,10 +142,12 @@ export function ladder(o) {
     fs.renameSync(tmp, to);
   };
   const keep = () => write(file, S, true);
-  const order = (a, b) => b[1].r - a[1].r || b[1].w - a[1].w || a[1].l - b[1].l || a[1].at - b[1].at,
+  const order = (a, b) => (b[1].p || 0) - (a[1].p || 0) || b[1].w - a[1].w || a[1].l - b[1].l || a[1].at - b[1].at,
     table = (league, of = S.leagues) => Object.entries(of[league]).sort(order);
   // ---------- what somebody has done so far: from seasons/ and matches.log, read once at the start and carried on from there ----------
-  const lives = new Map(), // id -> { even: { top, past: [season ..], list: [battle ..] }, full }
+  /** points, and for a Riplord the place */
+  const stands = (p, i) => ({ p: p.p || 0, place: p.p >= TOP ? i + 1 : 0 }),
+    lives = new Map(), // id -> { even: { top, past: [season ..], list: [battle ..] }, full }
     blankLife = () => Object.fromEntries(LEAGUES.map((l) => [l, { top: 0, past: [], list: [] }])),
     life = (id) => {
       if (!lives.has(id)) lives.set(id, blankLife());
@@ -130,10 +156,10 @@ export function ladder(o) {
   /** a season that is over, as its file has it. What it brought was written down at its end, so a new list of prizes takes nothing away */
   function ended({ n, start, end, leagues }) {
     for (const l of LEAGUES)
-      (leagues[l] || []).forEach((p, i, all) => {
+      (leagues[l] || []).forEach((p, i) => {
         const q = life(p.id)[l];
-        q.past.push({ n, start, end, place: i + 1, count: all.length, r: p.r, w: p.w, l: p.l, prizes: p.prizes || prizesFor(l, i + 1, p) });
-        q.top = Math.max(q.top, p.r);
+        q.past.push({ n, start, end, ...stands(p, i), best: p.best || 0, w: p.w, l: p.l, prizes: p.prizes || prizesFor(l, { best: 0, ...p }) });
+        q.top = Math.max(q.top, p.best || 0);
       });
   }
   /** a line of matches.log */
@@ -168,7 +194,7 @@ export function ladder(o) {
       }
     if (lost) L.log('ranked: lines of matches.log that cannot be read:', lost);
   }
-  /** is the season over? Then everybody's place in it is put away, and a new one begins with everybody at START. Also when nobody was here that day */
+  /** is the season over? Then everybody's place in it is put away, and a new one begins with everybody a step lower. Also when nobody was here that day */
   function roll() {
     const t = now();
     if (t < S.season.end) return;
@@ -177,9 +203,10 @@ export function ladder(o) {
     let done = null;
     if (LEAGUES.some((l) => Object.keys(S.leagues[l]).length)) {
       // before the new season is written: if the computer goes off in between, the same is done once more, with the same result
-      const all = Object.fromEntries(LEAGUES.map((l) => [l, table(l).map(([id, p], i) => ({ id, ...p, prizes: prizesFor(l, i + 1, p) }))]));
+      const all = Object.fromEntries(LEAGUES.map((l) => [l, table(l).map(([id, p]) => ({ id, ...p, prizes: prizesFor(l, p) }))]));
       write(path.join(L.dir, 'seasons', old.n + '.json'), (done = { ...old, leagues: all }));
       S.last = { ...old, leagues: Object.fromEntries(LEAGUES.map((l) => [l, S.leagues[l]])) };
+      for (const l of LEAGUES) for (const [id, { r, p }] of Object.entries(S.leagues[l])) S.rest[l][id] = { r, p };
     }
     S.leagues = blank();
     while (t >= S.season.end) S.season = { n: S.season.n + 1, start: S.season.end, end: later(S.season.end, L.days) };
@@ -201,14 +228,32 @@ export function ladder(o) {
       if (!LEAGUES.includes(b.league)) throw err(400, 'No such league.');
       return b.league;
     },
-    of = (league, id) => S.leagues[league][id] || { r: START, w: 0, l: 0 },
-    placeOf = (league, id) => table(league).findIndex(([q]) => q === id) + 1,
-    row = ([id, p], i) => ({ id, place: i + 1, r: p.r, w: p.w, l: p.l, name: p.name, person: p.person, ripper: p.ripper }),
-    short = (id, league, seat) => ({ id, name: seat.name, person: seat.person, ripper: seat.ripper, ...of(league, id) });
+    /** r: how good. p: points. best: the most points this season. Whoever has not battled in it yet is where they will begin */
+    of = (league, id) => {
+      const is = S.leagues[league][id];
+      if (is) return { r: is.r, p: is.p || 0, best: is.best || 0, w: is.w, l: is.l };
+      const was = S.rest[league][id],
+        p = was ? begins(was.p || 0) : 0;
+      return { r: was?.r ?? START, p, best: p, w: 0, l: 0 };
+    },
+    /** 0: not a Riplord */
+    placeOf = (league, id, all) => {
+      const p = (all || S.leagues)[league][id];
+      return p?.p >= TOP ? table(league, all).findIndex(([q]) => q === id) + 1 : 0;
+    },
+    row = ([id, p], i) => ({ id, ...stands(p, i), w: p.w, l: p.l, name: p.name, person: p.person, ripper: p.ripper }),
+    open = (league, id) => {
+      const { r, ...p } = of(league, id);
+      return { ...p, place: placeOf(league, id) };
+    },
+    short = (id, league, seat) => ({ id, name: seat.name, person: seat.person, ripper: seat.ripper, ...open(league, id) });
+  /** the Riplords, and where we are ourselves, Riplord or not. In a season that is over: only if we were in it */
   const board = (all, league, id) => {
     const l = table(league, all),
-      at = l.findIndex(([q]) => q === id);
-    return { rows: l.slice(0, ROWS).map(row), count: l.length, you: at < 0 ? null : row(l[at], at) };
+      top = l.findIndex(([, p]) => !(p.p >= TOP)),
+      count = top < 0 ? l.length : top,
+      at = id ? l.findIndex(([q]) => q === id) : -1;
+    return { rows: l.slice(0, Math.min(ROWS, count)).map(row), count, you: at >= 0 ? { ...row(l[at], at), best: l[at][1].best || 0 } : id && all === S.leagues ? { id, ...open(league, id) } : null };
   };
   // ---------- looking for somebody ----------
   const seekers = new Map(), // who -> { id, league, n, seat, print, t0, seen, polls, wake, m, i, v, out }
@@ -307,7 +352,7 @@ export function ladder(o) {
     over(m, 'none', why);
     note(m, { how: 'none', why });
   }
-  /** somebody has won, and both ratings change, on the disk first. If that does not work, nothing has changed */
+  /** somebody has won, and both move, on the disk first. If that does not work, nothing has changed */
   function settle(m, w, how) {
     try {
       roll();
@@ -318,15 +363,18 @@ export function ladder(o) {
     const [a, b] = [m.ids[w], m.ids[1 - w]],
       P = S.leagues[m.league],
       old = [P[a], P[b]],
-      was = m.ids.map((id) => of(m.league, id).r),
+      had = m.ids.map((id) => of(m.league, id)),
+      rate = had.map((q) => q.r),
+      was = had.map((q) => q.p),
       from = m.ids.map((id) => placeOf(m.league, id)),
-      d = swing(was[w], was[1 - w]),
+      d = swing(rate[w], rate[1 - w]),
       t = now();
     for (const [i, id] of m.ids.entries()) {
       const { name, person, ripper } = m.seats[i],
-        p = of(m.league, id),
-        won = i === w;
-      P[id] = { r: Math.max(0, p.r + (won ? d : -d)), w: p.w + (won ? 1 : 0), l: p.l + (won ? 0 : 1), at: t, name, person, ripper };
+        p = had[i],
+        won = i === w,
+        to = step(p.p, won, p.r, rate[1 - i]);
+      P[id] = { r: Math.max(0, p.r + (won ? d : -d)), p: to, best: Math.max(p.best, to), w: p.w + (won ? 1 : 0), l: p.l + (won ? 0 : 1), at: t, name, person, ripper };
     }
     try {
       keep();
@@ -335,8 +383,8 @@ export function ladder(o) {
       L.log('ranked: a result could not be written:', e.message);
       return none(m, 'disk');
     }
-    Object.assign(over(m, how), { winner: w, was, now: m.ids.map((id) => P[id].r), from, to: m.ids.map((id) => placeOf(m.league, id)), season: S.season.n }); // prettier-ignore
-    note(m, { how, winner: a, was, now: m.over.now, checked: how === 'won' });
+    Object.assign(over(m, how), { winner: w, was, now: m.ids.map((id) => P[id].p), from, to: m.ids.map((id) => placeOf(m.league, id)), season: S.season.n }); // prettier-ignore
+    note(m, { how, winner: a, was, now: m.over.now, rate: m.ids.map((id) => P[id].r), checked: how === 'won' });
   }
   /** what seat i has pressed, from whoever it comes. false: it is something else than what is here already */
   function take(m, i, { from, at }) {
@@ -424,8 +472,8 @@ export function ladder(o) {
       const now_ = one(S.leagues);
       for (const l of LEAGUES) now_[l].seeking = free(l).filter((t) => t.id !== id).length;
       return {
+        v: 2, // 1: a list of ratings
         season: { n, start, end, left: end - now(), days: L.days },
-        start: START,
         id,
         leagues: now_,
         last: S.last && { n: S.last.n, start: S.last.start, end: S.last.end, leagues: one(S.last.leagues) },
@@ -446,18 +494,19 @@ export function ladder(o) {
       for (const l of LEAGUES) {
         const { past, list, top } = q[l],
           p = S.leagues[l][id],
-          all = [...past, ...(p ? [p] : [])];
+          all = [...past, ...(p ? [p] : [])],
+          is = open(l, id);
         for (const s of past) for (const x of s.prizes) looks.add(x);
         leagues[l] = {
-          now: p ? { place: placeOf(l, id), count: Object.keys(S.leagues[l]).length, r: p.r, w: p.w, l: p.l } : null,
-          top: Math.max(top, p?.r || 0),
+          now: is, // w + l 0: not one battle yet in this season
+          top: Math.max(top, is.best),
           w: all.reduce((n, s) => n + s.w, 0),
           l: all.reduce((n, s) => n + s.l, 0),
           past: past.slice(-WEEKS).reverse(),
           battles: (theirs ? list.map(({ why, how, mine, ...e }) => ({ ...e, how: how === 'lied' ? 'won' : how })) : [...list]).reverse(),
         };
       }
-      return { id, season: { ...S.season }, leagues, ...(!theirs && { looks: [...looks] }) };
+      return { v: 2, id, season: { ...S.season }, leagues, ...(!theirs && { looks: [...looks] }) };
     },
     /** look for a battle, and hear what has become of it. n: a number for this search. v: what they know already */
     async seek(b, who, gone) {

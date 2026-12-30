@@ -22,7 +22,7 @@
 //   m.mood(name)           '' by itself, or: calm fierce hurt spent sleepy dizzy happy.   m.look(x, y)   where it looks, -1..1
 //   m.idle(on)             standing still and looked at: it breathes, blinks, looks around (idle.js). off: back to you, softly
 //   m.facing               true: at speed the face turns to R.cam. A number: to that angle instead
-//   part(R, slot, id, paint)   thumb(R, ripper, px)   partThumb(R, slot, id, px, { dark, paint })   creature(R, coreId)
+//   part(R, slot, id, paint)   thumb(R, ripper, px)   shellThumb(the same, empty)   partThumb(R, slot, id, px, { dark, paint })   creature(R, coreId)
 //                          slot: a part's, or 'topper' 'finish' 'pattern' 'sticker'
 import { THREE } from '../../render.js';
 import { blank } from '../words.js';
@@ -710,6 +710,20 @@ export const thumb = (R, ripper, px = 160) =>
       return shoot(R, model.root, { px, turn: 0.42, pitch: 0.58, ...(TOPS[ripper.paint?.topper] ? fit(model.root, 0.42, 0.58, 0.166) : at) }); // prettier-ignore
     },
   );
+/** the toy alone, nobody sits in it: the signs of the ranked leagues (net/leagues.js) */
+export const shellThumb = (R, ripper, px = 160) =>
+  copy(`${px} shell ${ripper.crown} ${ripper.weight} ${ripper.tip} ${Object.values(ripper.paint || {}).join()}`, () => {
+    model ||= new RipperMesh(R, ripper);
+    model.sweep.visible = model.fresh = false;
+    model.set(ripper);
+    model.empty(true);
+    model.t = 1;
+    model.pose({ angle: 0, spin: 0 });
+    for (let i = 0; i < 12; i++) model.update(0.05);
+    const c = shoot(R, model.root, { px, turn: 0.42, pitch: 0.92, ...fit(model.root, 0.42, 0.92, 0.1) });
+    model.empty(false);
+    return c;
+  });
 const VIEW = { crown: [0.3, 0.82], core: [0.4, 0.36], weight: [0.3, 0.72], tip: [0.3, 0.12], cord: [-0.32, 0.12], topper: [0.42, 0.3], finish: [0.3, 0.85] }; // prettier-ignore
 /** where to look and how wide, so that gills, wings and balls are all in the picture */
 const fit = (g, turn, pitch, least) => {
