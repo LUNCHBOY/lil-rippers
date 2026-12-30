@@ -70,7 +70,7 @@ export const FIELDS = {
   // ---- what they wear
   hat: pick(['none', 'cap', 'capback', 'fisher', 'woolly', 'kerchief', 'trucker', 'flatcap']),
   hatCol: colour('#2b4fd8'),
-  top: pick(['short', 'tee', 'hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'dye', 'bowl', 'stadium', 'jersey', 'racer', 'jumper', 'rugby', 'polo', 'close', 'sweat', 'oxford', 'pullover', 'knit', 'airy', 'tank', 'romper', 'rollneck', 'openknit', 'buttoned', 'leather', 'denim', 'puffer']), // prettier-ignore
+  top: pick(['short', 'tee', 'hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'dye', 'bowl', 'stadium', 'jersey', 'racer', 'jumper', 'rugby', 'polo', 'close', 'sweat', 'oxford', 'pullover', 'knit', 'airy', 'tank', 'romper', 'rollneck', 'openknit', 'buttoned', 'leather', 'denim', 'puffer', 'vest', 'quilted']), // prettier-ignore
   topA: colour('#f2552c'),
   topB: colour('#fff1d6'),
   print: pick([1, 0, 'arch', 'sun', 'crane', 'cat', 'beast', 'seer', 'truck', 'bike']), // 1: the one it comes with
@@ -197,10 +197,10 @@ function shown(o) {
 const stand = (list, a, d = 70) => list?.map((v) => (far(v, a) < d ? (lum(a) > 0.55 ? '#1e1b45' : '#fff6ea') : v)),
   inks = (id, a) => stand(find('top', id).inks, a);
 /** open over a shirt or a tee. On these three what is under them cannot be drawn on */
-export const OPEN = ['hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'bowl', 'stadium', 'racer', 'leather', 'denim', 'puffer'],
-  BARE = ['hoodie', 'shell', 'wind', 'puffer'];
+export const OPEN = ['hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'bowl', 'stadium', 'racer', 'leather', 'denim', 'puffer', 'vest', 'quilted'],
+  BARE = ['hoodie', 'shell', 'wind', 'puffer', 'quilted'];
 /** drawn in their own cloth: no other pattern on them */
-export const COATS = ['leather', 'denim', 'puffer'],
+export const COATS = ['leather', 'denim', 'puffer', 'vest', 'quilted'],
   SKIRTS = ['kneeskirt', 'miniskirt', 'maxiskirt'];
 /** a top and a skirt of one colour are a dress, and its pattern goes all the way down */
 const dress = (o) => SKIRTS.includes(o.bottom) && o.botA === o.topA && !OPEN.includes(o.top);
@@ -227,7 +227,7 @@ function topOf(o) {
     return t;
   }
   const coat = COATS.includes(o.top);
-  if (coat) (t.fabric = `coat:${o.top}:${o.topA}`), (t.print = 'none');
+  if (coat) (t.fabric = `coat:${{ vest: 'denim', quilted: 'puffer' }[o.top] || o.top}:${o.topA}`), (t.print = 'none');
   if (coat && o.under !== 'plain' && !BARE.includes(o.top)) t.fabric += `:${o.under}:${o.topB}:${patterned(o, o.topB)}`;
   if (coat) return t;
   if (o.cloth !== 'plain') {
