@@ -249,9 +249,9 @@ function* shoot(r, look, flip, wears, temper) {
     body = makeBody(look),
     by = body.bones.by,
     size = body.size * body.look.head,
-    // Leave room for the Riplords' headwear and collars in the battle strip. close: nothing there that needs it.
+    // Leave room for the Riplords' headwear and collars in the battle strip. showCollar: down to the chest, or how many metres of them. close: nothing there that needs it.
     fabric = fabricOf(look.wear?.top?.fabric),
-    tall = (fabric?.showCollar ? 0.72 : fabric && !fabric.close ? 0.56 : TALL) * size,
+    tall = (fabric?.showCollar ? (fabric.showCollar === true ? 0.72 : fabric.showCollar) : fabric && !fabric.close ? 0.56 : TALL) * size,
     face = Math.atan2(G.sun.value.x, G.sun.value.z) - flip * SUN,
     far = 3.2 * size,
     own = OWN[body.look.face?.rest] || {},
@@ -277,7 +277,7 @@ function* shoot(r, look, flip, wears, temper) {
         scene.updateMatrixWorld(true);
         // where the eyes are while they look straight ahead: what the head does then is seen as moving
         by.head.getWorldPosition(at);
-        at.y += EYES[1] * size + tall * (fabric?.showCollar ? -0.13 : 0.03);
+        at.y += EYES[1] * size + tall * (fabric?.showCollar ? (fabric.showCollar === true ? -0.13 : -0.17) : 0.03);
         by.head.quaternion.multiply(turn.setFromEuler(angles.set(down * 0.6, flip * away, flip * over)));
         body.root.updateMatrixWorld(true);
         cam.fov = (Math.atan(tall / 2 / far) * 360) / Math.PI;
