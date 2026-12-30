@@ -37,6 +37,9 @@ define('camera', 'Camera', {
   easeIn: [0.075, 0.005, 0.5, 'Coming closer: half way in', 's'],
   easeOut: [0.2, 0.01, 1, 'Going back out: half way in', 's'],
   corner: [0.06, 0.005, 0.3, 'Sliding in round a corner', 's'],
+  over: [1.05, 0, 2, 'Rooted, with no room behind you: so much higher', 'm'],
+  overFrom: [1.25, 0.5, 2.5, 'That begins when it is nearer than', 'm'],
+  overAt: [0.6, 0, 1, 'And you are so far down in the picture', '×'],
   squeeze: [0.3, 0, 1, 'Past the shoulder when there is no room behind', 'm'],
   uphill: [0.4, 0, 1, 'Higher when going downhill, times the slope'],
   open: [1.7, 0, 2.6, 'A side with less room than this is a wall', 'm'],
@@ -249,22 +252,22 @@ function between(a, b, c, d) {
   s = clamp((B * t - D) / A);
   return { d: Math.hypot(...w.map((q, i) => q + u[i] * s - v[i] * t)), s, t };
 }
-const LINE = (o) => [
+const LINE = (o, top = 1.85) => [
   [o.x, o.y + 0.25, o.z],
-  [o.x, o.y + 1.85, o.z], // big hair
+  [o.x, o.y + top, o.z], // big hair
 ];
 /**
  * How far to fade somebody else, 0..1. Nobody is ever inside the lens: they go within 0.9 m of it and are gone by 0.4 m. Somebody
  * between the camera and you goes too. at, me: feet. tight: another picture than the player's own is being shown, perhaps of this very
  * person, so then only what touches the lens goes.
- * Without `me` only the distance counts
+ * Without `me` only the distance counts. tight 'in': only what the camera is inside of
  */
 export function gone(at, cam, me, tight) {
   const c = [cam.x, cam.y, cam.z],
-    [a, b] = LINE(at),
+    [a, b] = LINE(at, tight === 'in' ? Math.max(0.5, (at.tall || 1.83) + 0.02) : undefined),
     body = 0.2, // half as thick as a person
     d = between(c, c, a, b).d - body,
-    near = tight ? smooth(0.35, 0.15, d) : smooth(0.9, 0.4, d);
+    near = tight === 'in' ? smooth(0.22, 0.08, d) : tight ? smooth(0.35, 0.15, d) : smooth(0.9, 0.4, d);
   if (tight || !me) return near;
   const m = between(c, [me.x, me.y + 1.15, me.z], a, b);
   return Math.max(near, m.s < 0.9 ? smooth(0.5, 0.3, m.d) : 0);
@@ -341,6 +344,7 @@ export class Rig {
     this.roll = new Spring();
     this.tip = new Spring(); // the picture tilts up after something that would leave it at the top
     this.lift = new Spring(); // higher, to see over something
+    this.above = new Spring(); // 1: no room behind you, it looks down at you from over your head
     this.turn = new Spring(); // hands are read unevenly, so how fast the view turns is an average
     this.tipT = null;
     this.fresh = true;
@@ -568,7 +572,7 @@ export class Rig {
     }
     const over = (k) => k * clamp(this.sweep(X, Y, Z, rx * k, 0, rz * k, wide(k) + 0.05, R) - 0.05, 0, wide(k));
     // where the camera is, seen from the head, when it is l behind and w over the shoulder. Back against a wall: a little past the shoulder
-    // and up, where there is room, instead of into the back of the head. Rooted: only up, and whoever draws the body fades it
+    // and up, where there is room, instead of into the back of the head. Rooted: up over the head, see below
     const stand = (l, w) => {
       const near = smooth(1.1, 0.3, l),
         u = w * Math.min(1, l / (want * SLANT)) + (this.rooted ? 0 : this.hand * C.squeeze * near);
@@ -692,6 +696,12 @@ export class Rig {
       dy *= k;
       dz *= k;
     }
+    // rooted, with no room behind you: up over your head, as far as the ceiling lets it, and it looks down at you (below). Never into your head
+    const none = this.rooted ? smooth(C.overFrom, 0.45, Math.min(L, Math.hypot(dx, dy, dz))) : 0;
+    if (this.fresh) this.above.set(none);
+    else if (dt > 0) this.above.to(none, none > this.above.x ? 0.05 : 0.12, dt);
+    const above = clamp(this.above.x);
+    if (above > 0.001) dy += this.sweep(X + dx, Y + dy, Z + dz, 0, 1, 0, C.over * z0.up * above, R);
     o.x = X + dx;
     o.y = Y + dy;
     o.z = Z + dz;
@@ -722,6 +732,12 @@ export class Rig {
       this.tipT = u ? goal : null;
     }
     o.pitch = s.pitch + this.tip.x;
+    if (above > 0.001) {
+      // you stay in the picture, in its lower half
+      const down = Math.atan2(o.y - Y, Math.max(0.05, (X - o.x) * sy + (Z - o.z) * cy)),
+        low = Math.max(-1.35, (this.fovS.x * Math.PI * C.overAt) / 360 - down);
+      if (low < o.pitch) o.pitch = lerp(o.pitch, low, above);
+    }
     o.roll = this.roll.x;
     o.fov = this.fovS.x;
     o.fish = lerp(C.fish, C.aimFish, a);
