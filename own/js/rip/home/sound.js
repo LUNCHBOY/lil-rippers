@@ -16,13 +16,13 @@ const MAKE = {
   beads: (k) => k.sample('beads', 0.45),
   creak: (k) => k.sample('creak', 0.24),
   knock: (k) => k.sample('knock', 0.42),
-  answer: (k) => k.sample('knock', 0.31, 0.78).sample('chime', 0.24, 1.5, 0.48),
+  answer: (k) => k.sample('knock', 0.31, 0.78).sample('shine', 0.23, 1.15, 0.48),
   swish: (k) => k.sample('wind', 0.27, 1.4),
   squeak: (k) => k.sample('squeak', 0.19, 1.6),
   pop: (k) => k.sample('pop', 0.38, 1.4),
   plop: (k) => k.sample('soft', 0.42, 1.1).sample('pop', 0.3, 0.9, 0.03),
   flop: (k) => k.sample('soft', 0.3, 0.8),
-  stars: (k) => k.sample('chime', 0.26, 1.2).sample('sparkle', 0.24, 1, 0.15),
+  stars: (k) => k.sample('shine', 0.26, 1.2).sample('sparkle', 0.24, 1, 0.15),
 };
 const WAIT = { fire: [0.45, 1.1], tick: [1, 1], bird: [6, 15] };
 export class Sounds {
@@ -44,6 +44,8 @@ export class Sounds {
     const d = eye ? hypot(at[0] - eye.x, (at[1] - eye.y) * 1.6, at[2] - eye.z) : 0,
       v = max(0, 1 - d / reach) ** 1.6 * vol;
     if (v < 0.02) return;
+    if (kind === 'piano' && v > 0.12 && more?.length)
+      S.music.exhibit(Math.max(...more.map(([, b, l]) => b * 0.42 + 0.55 + 0.28 * l)));
     MAKE[kind](new Take(S, v, worldPan(at, eye)), more);
   }
 }

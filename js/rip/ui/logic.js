@@ -105,6 +105,18 @@ export const CONTROLS = [
   ['Special', 'E', 'X'],
   ['Your own move', 'F', 'R'],
 ];
+/** what the hands do while walking around: [what, keys, controller] */
+export const ROAM_CONTROLS = [
+  ['Move', 'W A S D', 'Left stick'],
+  ['Look', 'Click', 'Right stick'],
+  ['Jump', 'Space', 'A R'],
+  ['Sprint', 'Shift', 'ZL'],
+  ['Slide', 'Q', 'B'],
+  ['Talk, use', 'E', 'X'],
+  ['Your Ripper', 'F', 'Y'],
+  ['Friends', 'Tab', '−'],
+  ['Pause', 'Esc', '+'],
+];
 /** what is wrong with the save, in a few words, or ''. A save that could not be read is only told once by save.js, so we remember it */
 export const TROUBLE = {
   broken: 'Unreadable save backed up.',

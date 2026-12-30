@@ -5,7 +5,7 @@ const { hypot, random, max } = Math,
   r = (a, b) => a + (b - a) * random();
 /** one short sound each. k: a Take, see fx/speaker.js */
 const MAKE = {
-  chime: (k) => k.sample('chime', 0.14, r(0.85, 1.24)),
+  chime: (k) => k.sample('beads', 0.095, r(0.98, 1.02)).sample('shine', 0.063, 0.94, 0.08),
   fry: (k) => k.sample('fry', 0.11, r(0.94, 1.1), 0, 0.63),
   tops: (k) => k.sample('contact', 0.26, r(0.87, 1.18)).sample('hit', 0.14, 1.15, 0.17),
   insect: (k) => k.sample('insect', 0.063, r(0.9, 1.1)),
@@ -14,7 +14,7 @@ const MAKE = {
   capsule: (k) => k.sample('capsule', 0.43),
   purr: (k) => k.sample('purr', 0.19, 0.97),
 };
-const WAIT = { chime: [4, 11], fry: [0.5, 0.9], tops: [2.5, 7], insect: [0.9, 2.6], drip: [1.6, 3.4] };
+const WAIT = { chime: [8, 16], fry: [0.5, 0.9], tops: [2.5, 7], insect: [0.9, 2.6], drip: [1.6, 3.4] };
 export class Sounds {
   constructor(list) {
     this.list = list.map((q) => ({ ...q, wait: r(0.5, 3) }));

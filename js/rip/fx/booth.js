@@ -295,45 +295,74 @@ function* shoot(r, look, flip, wears, temper) {
     if (!done) sheet.dispose();
   }
 }
+const SHEET_CACHE = new Map(),
+  CACHE_MAX = 4;
+function cacheGet(id, r) {
+  const e = SHEET_CACHE.get(id);
+  if (!e || e.r !== r) return null;
+  SHEET_CACHE.delete(id);
+  SHEET_CACHE.set(id, e);
+  return e.sheet;
+}
+function cacheSet(id, sheet, r) {
+  const prev = SHEET_CACHE.get(id);
+  if (prev && prev.sheet !== sheet) prev.sheet.dispose();
+  SHEET_CACHE.delete(id);
+  SHEET_CACHE.set(id, { sheet, r });
+  while (SHEET_CACHE.size > CACHE_MAX) {
+    const [k, old] = SHEET_CACHE.entries().next().value;
+    SHEET_CACHE.delete(k);
+    old.sheet.dispose();
+  }
+}
 export class Booth {
   constructor(R) {
     this.R = R;
-    this.sheets = new Map();
     this.names = new WeakMap();
+    this.tempers = new WeakMap();
+    this.tNames = new WeakMap();
     this.job = null;
     this.open = false;
     bodyReady.then((ok) => (this.open = ok));
   }
-  id(look, flip) {
+  id(look, flip, temper) {
     let n = this.names.get(look);
     if (!n) this.names.set(look, (n = JSON.stringify(look)));
-    return flip + n;
+    const t = temper === undefined ? this.tempers.get(look) : temper;
+    let tn = '';
+    if (t) {
+      if (typeof t === 'object') {
+        tn = this.tNames.get(t);
+        if (!tn) this.tNames.set(t, (tn = JSON.stringify(t)));
+      } else tn = String(t);
+    }
+    return flip + n + tn;
   }
   step(list) {
     if (!this.open) return true;
+    const r = this.R?.r;
     for (const [look, flip, wears, temper] of list) {
-      const id = this.id(look, flip);
-      if (this.sheets.has(id)) continue;
+      if (look) temper ? this.tempers.set(look, temper) : this.tempers.delete(look);
+      const id = this.id(look, flip, temper);
+      if (cacheGet(id, r)) continue;
       if (this.job?.id !== id) {
         this.job?.it.return();
-        this.job = { id, it: shoot(this.R.r, look, flip, wears, temper) };
+        this.job = { id, it: shoot(r, look, flip, wears, temper) };
       }
       const q = this.job.it.next();
       if (q.done) {
         this.job = null;
-        this.sheets.set(id, q.value);
+        cacheSet(id, q.value, r);
       }
       return true;
     }
     return false;
   }
-  sheet(look, flip) {
-    return (look && this.sheets.get(this.id(look, flip))?.texture) || null;
+  sheet(look, flip, temper) {
+    return (look && cacheGet(this.id(look, flip, temper), this.R?.r)?.texture) || null;
   }
   dispose() {
     this.job?.it.return();
     this.job = null;
-    for (const s of this.sheets.values()) s.dispose();
-    this.sheets.clear();
   }
 }

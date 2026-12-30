@@ -13,7 +13,61 @@ const { min, max } = Math,
   GLASS = ['egypt', 'far east', [[ROOMS.egypt.x1, 0, ROOMS.egypt.z0], [ROOMS.egypt.x1, 0, ROOMS.egypt.z1], [ROOMS.egypt.x1 - 3.6, ROOMS.egypt.h, ROOMS.egypt.z1], [ROOMS.egypt.x1 - 3.6, ROOMS.egypt.h, ROOMS.egypt.z0]]], // prettier-ignore
   /** from, to, four corners */
   OPEN = [...DOORS.map((d) => { const [a, b, axis, u, w, y, h] = d, k = wallOf(d); return [a, b, [[u, y], [w, y], [w, h], [u, h]].map(([p, q]) => (axis === 'x' ? [p, q, k] : [k, q, p]))]; }), GLASS]; // prettier-ignore
-const far = (k) => k.startsWith('far');
+const far = (k) => k.startsWith('far'),
+  /** integer index per room name for zero-alloc bitmask traversal */
+  NAMES = [...Object.keys(ROOMS)],
+  ROOM_BIT = new Map(),
+  ROOM_IDX = new Map(),
+  register = (k) => {
+    if (!ROOM_IDX.has(k)) {
+      const i = ROOM_IDX.size;
+      ROOM_IDX.set(k, i);
+      ROOM_BIT.set(k, 1 << i);
+    }
+    return ROOM_IDX.get(k);
+  };
+for (const k of NAMES) register(k);
+for (const [p, q] of OPEN) (register(p), register(q));
+const ALL_NAMES = [...ROOM_IDX.keys()],
+  FAR_MASK = ALL_NAMES.reduce((m, k) => (far(k) ? m | ROOM_BIT.get(k) : m), 0),
+  EGYPT_BIT = ROOM_BIT.get('egypt') || 0,
+  FAR_SOUTH_BIT = ROOM_BIT.get('far south') || 0,
+  FAR_EAST_BIT = ROOM_BIT.get('far east') || 0,
+  /** precomputed doorway entries with constant AABBs [minX, maxX, minY, maxY, minZ, maxZ] */
+  PORTALS = OPEN.map(([p, q, P]) => {
+    let x0 = Infinity,
+      x1 = -Infinity,
+      y0 = Infinity,
+      y1 = -Infinity,
+      z0 = Infinity,
+      z1 = -Infinity;
+    for (const [px, py, pz] of P) {
+      if (px < x0) x0 = px;
+      if (px > x1) x1 = px;
+      if (py < y0) y0 = py;
+      if (py > y1) y1 = py;
+      if (pz < z0) z0 = pz;
+      if (pz > z1) z1 = pz;
+    }
+    const ai = ROOM_IDX.get(p),
+      bi = ROOM_IDX.get(q);
+    return {
+      ai,
+      bi,
+      aBit: 1 << ai,
+      bBit: 1 << bi,
+      P,
+      aabb: [x0, x1, y0, y1, z0, z1],
+    };
+  }),
+  /** room index -> neighbor indices sharing the same floor footprint (over/under) */
+  STACKED = ALL_NAMES.map((k) => {
+    const r = ROOMS[k];
+    if (!r) return [];
+    const out = [];
+    for (const o in ROOMS) if (o !== k && ROOMS[o].x0 === r.x0 && ROOMS[o].z0 === r.z0) out.push(ROOM_BIT.get(o));
+    return out;
+  });
 /** the room a point is in, half of the walls with it. '' outside */
 export const roomAt = (x, y, z) => {
   for (const k in ROOMS) {
@@ -33,14 +87,20 @@ export const roomAt = (x, y, z) => {
 /** the piece of the picture an opening covers, cut to what one saw it through. null: nothing of it */
 const through = (P, by) => {
   let a = 9, b = 9, c = -9, d = -9, behind = 0; // prettier-ignore
-  for (const [x, y, z] of P) {
-    v.set(x, y, z, 1).applyMatrix4(M);
+  for (let i = 0; i < P.length; i++) {
+    const o = P[i];
+    v.set(o[0], o[1], o[2], 1).applyMatrix4(M);
     // behind the eye the opening goes on past the edge of the picture. On the safe side: all of it
     if (v.w < 0.9) {
       behind++;
       continue;
     }
-    (a = min(a, v.x / v.w)), (b = min(b, v.y / v.w)), (c = max(c, v.x / v.w)), (d = max(d, v.y / v.w));
+    const vx = v.x / v.w,
+      vy = v.y / v.w;
+    if (vx < a) a = vx;
+    if (vy < b) b = vy;
+    if (vx > c) c = vx;
+    if (vy > d) d = vy;
   }
   if (behind === 4) return null;
   if (behind) return by;
@@ -48,40 +108,66 @@ const through = (P, by) => {
   (a = max(a - 0.03, by[0])), (b = max(b - 0.03, by[1])), (c = min(c + 0.03, by[2])), (d = min(d + 0.03, by[3]));
   return a < c && b < d ? [a, b, c, d] : null;
 };
-/** the rooms one sees with `cam`, into out; into near those next door, whose walls keep the sun out. null: outside, draw everything */
-export function seen(cam, out = new Set(), near = new Set()) {
-  out.clear(), near.clear();
+/** zero-alloc bitmask traversal returning [outMask, nearMask] or null when outside */
+export function seenMasks(cam) {
   const { x, y, z } = cam.position,
     me = roomAt(x, y, z);
   if (!me) return null;
+  const meIdx = ROOM_IDX.get(me),
+    meBit = 1 << meIdx;
   M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-  const go = (room, by, path) => {
-    out.add(room);
-    if (path.length > 6) return;
-    for (const [p, q, P] of OPEN) {
-      const next = p === room ? q : q === room ? p : '';
-      if (!next || path.includes(next)) continue;
-      const k = through(P, by);
-      if (k) go(next, k, [...path, next]);
+  let outMask = 0,
+    nearMask = 0;
+  const go = (idx, by, pathMask, depth) => {
+    outMask |= 1 << idx;
+    if (depth > 6) return;
+    for (let i = 0; i < PORTALS.length; i++) {
+      const e = PORTALS[i],
+        nextIdx = e.ai === idx ? e.bi : e.bi === idx ? e.ai : -1;
+      if (nextIdx < 0) continue;
+      const nextBit = 1 << nextIdx;
+      if (pathMask & nextBit) continue;
+      const k = through(e.P, by);
+      if (k) go(nextIdx, k, pathMask | nextBit, depth + 1);
     }
   };
-  go(me, ALL, [me]);
+  go(meIdx, ALL, meBit, 1);
   // standing in a doorway one sees past both of its sides, and on through the doors of the next room
-  for (const [p, q, P] of OPEN) {
-    const other = p === me ? q : q === me ? p : '';
-    if (!other) continue;
-    const off = (k, c) => max(min(...P.map((o) => o[k])) - c, c - max(...P.map((o) => o[k])), 0);
-    if (Math.hypot(off(0, x), off(1, y), off(2, z)) < 1.3) go(other, ALL, [me, other]);
+  for (let i = 0; i < PORTALS.length; i++) {
+    const e = PORTALS[i],
+      otherIdx = e.ai === meIdx ? e.bi : e.bi === meIdx ? e.ai : -1;
+    if (otherIdx < 0) continue;
+    const b = e.aabb,
+      dx = x < b[0] ? b[0] - x : x > b[1] ? x - b[1] : 0,
+      dy = y < b[2] ? b[2] - y : y > b[3] ? y - b[3] : 0,
+      dz = z < b[4] ? b[4] - z : z > b[5] ? z - b[5] : 0;
+    if (dx * dx + dy * dy + dz * dz < 1.69) go(otherIdx, ALL, meBit | (1 << otherIdx), 2);
   }
   // outside is one: through each window one can see the street, the park, and the house itself from outside
-  if (out.has('egypt') || out.has('far south')) out.add('far south').add('far east');
+  if (outMask & (EGYPT_BIT | FAR_SOUTH_BIT)) outMask |= FAR_SOUTH_BIT | FAR_EAST_BIT;
   // the walls next door: half of each door belongs to them, and they keep the sun out
-  for (const [p, q] of OPEN) {
-    if (out.has(p) && !far(q)) near.add(q);
-    if (out.has(q)) near.add(p);
+  for (let i = 0; i < PORTALS.length; i++) {
+    const e = PORTALS[i];
+    if ((outMask & e.aBit) && !(FAR_MASK & e.bBit)) nearMask |= e.bBit;
+    if (outMask & e.bBit) nearMask |= e.aBit;
   }
   // and the room over or under it
-  for (const k in ROOMS) if (k !== me && ROOMS[k].x0 === ROOMS[me].x0 && ROOMS[k].z0 === ROOMS[me].z0) near.add(k);
+  const st = STACKED[meIdx];
+  for (let i = 0; i < st.length; i++) nearMask |= st[i];
+  return [outMask, nearMask];
+}
+/** the rooms one sees with `cam`, into out; into near those next door, whose walls keep the sun out. null: outside, draw everything */
+export function seen(cam, out = new Set(), near = new Set()) {
+  out.clear(), near.clear();
+  const r = seenMasks(cam);
+  if (!r) return null;
+  const [outMask, nearMask] = r;
+  for (let i = 0; i < ALL_NAMES.length; i++) {
+    const bit = 1 << i,
+      k = ALL_NAMES[i];
+    if (outMask & bit) out.add(k);
+    if (nearMask & bit) near.add(k);
+  }
   return out;
 }
 const [az, up] = SKY.sun.map((v) => (v * Math.PI) / 180),
@@ -172,27 +258,50 @@ export function zones(L) {
   });
   const S = new Set(),
     N = new Set();
-  let was = '';
+  let prevOut = -2,
+    prevNear = -2;
+  const syncSets = () => {
+    S.clear(), N.clear();
+    if (prevOut < 0) return;
+    for (let i = 0; i < ALL_NAMES.length; i++) {
+      const bit = 1 << i,
+        k = ALL_NAMES[i];
+      if (prevOut & bit) S.add(k);
+      if (prevNear & bit) N.add(k);
+    }
+  };
   L.each(() => {
     const c = L.app?.cam;
     if (!c?.isCamera) return;
     c.updateMatrixWorld();
-    const s = L.zones.all ? null : seen(c, S, N),
-      now = s ? [...s].join() + '/' + [...N].join() : '*';
-    if (now === was) return;
-    was = now;
-    for (const [cell, list] of parts)
-      for (const m of list) {
-        const next = !!s && !s.has(cell);
-        m.visible = !next || (N.has(cell) && m.name.includes('|wall|'));
-        m.userData.bare = next;
+    const r = L.zones.all ? null : seenMasks(c),
+      om = r ? r[0] : -1,
+      nm = r ? r[1] : -1;
+    if (om === prevOut && nm === prevNear) return;
+    prevOut = om;
+    prevNear = nm;
+    syncSets();
+    for (const [cell, list] of parts) {
+      const bit = ROOM_BIT.get(cell) || 0,
+        vis = om < 0 || !!(om & bit);
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        m.visible = vis || (!!(nm & bit) && m.name.includes('|wall|'));
+        m.userData.bare = !vis;
       }
-    for (const [mesh, cells] of green) mesh.visible = !s || [...cells].some((k) => s.has(k));
+    }
+    for (const [mesh, cells] of green) mesh.visible = om < 0 || [...cells].some((k) => S.has(k));
   });
   /** a thing that moves: small ones throw no shadow, and none is drawn while its room is out of sight */
   const things = (cell, ...list) => {
     for (const g of list) g.traverse((m) => (m.castShadow = false)), put(cell, g);
-    was = '';
+    prevOut = prevNear = -2;
   };
-  L.zones = { parts, things, all: false, seen: () => was, has: (cell) => !was || was[0] === '*' || S.has(cell) };
+  L.zones = {
+    parts,
+    things,
+    all: false,
+    seen: () => (prevOut === -2 ? '' : prevOut < 0 ? '*' : [...S].join() + '/' + [...N].join()),
+    has: (cell) => prevOut === -2 || prevOut < 0 || S.has(cell),
+  };
 }

@@ -1,5 +1,5 @@
-// The first thing you see: a few people with their Lil Rippers, the name of the game, and four ways on: Play (on the server, with everybody),
-// Play offline, Ranked & rooms (ranked, a tournament, a duel, a room of your own or a code), Settings.
+// The first thing you see: a few people with their Lil Rippers, the name of the game, and the ways on: Play (on the server, with everybody),
+// Play offline, Ranked & rooms (ranked, a tournament, a duel, a room of your own or a code), Settings, and Quit in the Steam program.
 import { el, btn, from, pic } from './parts.js';
 import { logo } from './logo.js';
 import { shell, tall, calm } from './shell.js';
@@ -38,6 +38,37 @@ const VIEWS = {
   alley: { wide: [[-0.6, 0.7, 4.1], [0.2, 1.12, 0], 38], tall: [[0.4, 0.9, 4.4], [0.75, 0.95, 0], 60] },
 }; // prettier-ignore
 
+export function confirmQuit(P, { leaveRoom = false } = {}) {
+  if (!window.desktop?.isDesktop) return;
+  const stay = btn('Stay', () => P.back()),
+    go = btn(
+      'Quit',
+      async () => {
+        play('back');
+        try {
+          save().flush?.();
+        } catch {}
+        if (leaveRoom) {
+          try {
+            const net = await import('../net/screen.js');
+            net.current?.()?.leave?.();
+          } catch {}
+        }
+        window.desktop?.quit?.();
+      },
+      '.hot',
+    );
+  P.open(
+    el(
+      'div.sheet.ask',
+      { role: 'alertdialog', 'aria-label': 'Quit Lil Rippers?' },
+      el('h2', {}, 'Quit Lil Rippers?'),
+      el('div.go', {}, go, stay),
+    ),
+    { focus: stay, word: '' },
+  );
+}
+
 export default (app) => {
   let P,
     folk = [],
@@ -51,7 +82,8 @@ export default (app) => {
     /** at: 'home' or 'alley', see app.go. said: one line for somebody who wanted to be somewhere else */
     enter({ said = '' } = {}) {
       place = VIEWS[app.place?.name] ? app.place.name : 'home';
-      P = shell(app, 'title');
+      const desktop = !!window.desktop?.isDesktop;
+      P = shell(app, 'title', desktop ? { back: () => confirmQuit(P), word: '' } : {});
       const S = save(),
         mine = S.active?.(),
         // on the server, with everybody. Somebody new is asked who they are first, and comes there after the tutorial
@@ -67,6 +99,7 @@ export default (app) => {
           wipe.cover('#fff6e0');
           return tutorial(app);
         },
+        online = () => (play('pick'), fill(true), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online', from: 'title' })),
         first = btn('Play', together, '.hot.big');
       if (mine && !seen(S.data)) fetchFilm().catch((e) => console.warn(e.message));
       if (mine) first.append(el('span.yours', {}, pic(thumb(app.R, mine, 192)), el('span.nm.slab', {}, mine.name)));
@@ -77,8 +110,9 @@ export default (app) => {
           {},
           first,
           btn('Play offline', offline),
-          btn('Ranked & rooms', () => (play('pick'), app.go(S.data.rippers.length ? 'online' : 'start', { next: 'online', from: 'title' }))),
+          btn('Ranked & rooms', online),
           btn('Settings', () => (play('pick'), openSettings(P))),
+          desktop ? btn('Quit', () => (play('tick'), confirmQuit(P))) : '',
         ),
       );
       if (said) P.root.append(el('p.gone', { role: 'status' }, said));

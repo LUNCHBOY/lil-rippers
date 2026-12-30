@@ -81,10 +81,38 @@ const KEEP = 'rip-room', // in this tab only: which room, and what proves that w
 let on = null; // { room, app, said, saidAt, page, over }
 let heard = null; // who else wants to be told what is going on in the room: roam, while we walk
 /** a clock that also runs while nobody looks at this tab */
-let beat = null;
+let beat = null,
+  lastRafAt = performance.now(),
+  rafHandle = 0;
+function trackRaf() {
+  if (rafHandle || typeof requestAnimationFrame !== 'function') return;
+  const step = () => {
+    if (!beat) {
+      rafHandle = 0;
+      return;
+    }
+    lastRafAt = performance.now();
+    rafHandle = requestAnimationFrame(step);
+  };
+  rafHandle = requestAnimationFrame(step);
+}
+function stopClock() {
+  if (beat) {
+    beat.terminate();
+    beat = null;
+  }
+  if (rafHandle && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(rafHandle);
+    rafHandle = 0;
+  }
+}
 function clock() {
   if (beat) return;
-  beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); // prettier-ignore
+  const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }));
+  beat = new Worker(url);
+  URL.revokeObjectURL(url);
+  lastRafAt = performance.now();
+  trackRaf();
   let was = performance.now();
   beat.onmessage = () => {
     const t = performance.now(),
@@ -92,8 +120,9 @@ function clock() {
       room = on?.room;
     was = t;
     if (!room) return;
-    // the page is behind another one: the battle goes on, with nobody at the cord
-    if (document.hidden && room.game?.seat >= 0 && !on.app.hold) room.game.session.advance(dt, []);
+    // Hidden or overlay-throttled: advance BOTH fighters and spectators so matches never freeze
+    const throttled = document.hidden || t - lastRafAt > 65;
+    if (throttled && room.game && !on.app.hold) room.game.session.advance(dt, []);
     whereNow(on.app, room);
     show(on.app, room, dt);
     room.tick();
@@ -210,6 +239,7 @@ function live(app, room) {
     if (what === 'quiet') return queueMicrotask(() => on?.room === room && !room.game && app.name === 'battle' && home(app)); // prettier-ignore
     if (what === 'end') {
       on = null;
+      stopClock();
       befriend(null);
       keep(null);
       heard?.('The room is closed');
@@ -493,7 +523,7 @@ export default (app) => {
     for (const p of d.people) if (wants(p.id)) l.push(btn('.hot.big', `Yes, battle ${nameOf(p)}`, () => (play('pick'), room.dare(p.id)), { data: { k: 'yes' + p.id } })); // prettier-ignore
     if (room.playing) {
       const see = room.watchable;
-      for (const m of see.slice(0, 2))
+      for (const m of see)
         l.push(btn('.hot.big', see.length > 1 ? `Watch ${nameOf(m.seats[0])}` : 'Watch', () => (play('pick'), room.watch(m.id)), { data: { k: 'watch' + m.id } })); // prettier-ignore
       if (!l.length) hint('They are battling');
     } else if (room.swap) {
@@ -501,8 +531,8 @@ export default (app) => {
       l.push(el('b.ntime', { role: 'timer', data: { left: '' } }));
       if (room.upNext.includes(room.id)) l.push(yes(room), btn('.txt', 'Parts', parts, { data: { k: 'parts' } }));
       else hint('Next round soon');
-    } else if (room.hosting) {
-      const w = room.wait,
+    } else if (room.isCreator) {
+      const w = room.hosting ? room.wait : '',
         late = room.upNext.map((i) => room.who(i)).find((p) => p && p.id !== room.id && p.here && !p.ready);
       l.push(btn('.hot.big', won ? 'New cup' : cup ? 'Next round' : d.mode === 'cup' ? 'Start cup' : 'Start', () => (play('pick'), room.start() || play('deny')), { disabled: !!w, data: { k: 'go' } })); // prettier-ignore
       if (w === 'ready' && late) hint(`Waiting for ${nameOf(late)}`);
@@ -901,15 +931,16 @@ export default (app) => {
   }
   function away() {
     if (!on) return app.go(leads === 'title' ? 'title' : 'hub', { door: 'online' });
-    const bye = () => {
-      const room = on?.room;
-      on = null;
-      befriend(null);
-      keep(null);
-      address('');
-      room?.leave();
-      app.go('hub', { door: 'online' });
-    };
+      const bye = () => {
+        const room = on?.room;
+        on = null;
+        stopClock();
+        befriend(null);
+        keep(null);
+        address('');
+        room?.leave();
+        app.go('hub', { door: 'online' });
+      };
     ask('Leave the room?', [['Stay', null, '.hot'], ['Leave', bye]]); // prettier-ignore
   }
   return {

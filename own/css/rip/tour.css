@@ -169,8 +169,8 @@
 :where(.tpass) .leaf.on{left:50%;transform-origin:0 50%;animation:tleaf .3s ease-in forwards}:where(.tpass) .leaf.off{left:0;transform-origin:100% 50%;animation:tleafb .3s ease-in forwards}
 @keyframes tleaf{to{transform:rotateY(-92deg)}}@keyframes tleafb{to{transform:rotateY(92deg)}}
 /* as many as there are places: together never higher than the book */
-.ttabs{position:absolute;left:100%;top:.3em;height:45.6em;display:flex;flex-direction:column;gap:.32em}
-.ttabs button{flex:0 1 3.45em;min-height:0;width:5.6em;padding:.2em 1.2em .2em .8em;font-size:1em;background:var(--c);clip-path:polygon(0 0,94% 5%,100% 95%,0 100%);transition:transform .16s var(--in);transform:translateX(-.5em);--s:none}
+.ttabs{position:absolute;left:100%;top:.3em;height:45.4em;display:flex;flex-direction:column;gap:.24em}
+.ttabs button{flex:1 1 0;min-height:0;max-height:3.1em;width:5.6em;padding:.18em 1em .18em .7em;font-size:1em;background:var(--c);clip-path:polygon(0 0,94% 5%,100% 95%,0 100%);transition:transform .16s var(--in);transform:translateX(-.5em);--s:none}
 .ttabs button::before,.ttabs button::after{display:none}.ttabs button>svg{display:block;width:100%;height:100%}
 .ttabs button:is(:hover,:focus,:focus-visible){transform:translateX(0);--s:none;background:var(--c)}.ttabs button[aria-selected=true]{transform:translateX(0);width:7em;padding-left:1.4em}
 .ttabs button:focus-visible,:is(.pad,.keys) .ttabs button:focus{box-shadow:inset 0 -.4em 0 var(--butter)}
@@ -181,10 +181,10 @@
 :where(.tpass) .owner{position:relative;margin:2.4em 0 1.4em;height:22em}:where(.tpass) .face.big{width:21em;height:21em;background:linear-gradient(174deg,#8fe3cf 0 58%,#59bdbb 58.3%)}
 :where(.tpass) .owner .mine{position:absolute;left:18em;top:7em;width:16em;height:16em}:where(.tpass) .owner .mine canvas{display:block;width:100%;height:100%}
 .tpass .sign{display:block;font-size:2.6em;transform:rotate(-2deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:where(.tpass) .nine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;gap:2.2em .3em;padding:2em 1em}
+:where(.tpass) .nine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;gap:1.4em .4em;padding:1.8em 1.2em;box-sizing:border-box}
 :where(.tpass) .place.bare{position:relative;display:block;min-height:0;padding:0;font-size:1em;text-align:center;--s:none;transition:transform .2s var(--in)}:where(.tpass) .place::before,:where(.tpass) .place::after{display:none}
-:where(.tpass) .place .ink,:where(.tpass) .place .empty{width:9em;height:9em;margin:0 auto;transform:rotate(var(--r))}:where(.tpass) .place small{display:block;margin-top:.35em;font:400 1.22em/1.05 var(--show);color:#5b4a80}
-:where(.tpass) .place .crest{position:absolute;right:.1em;top:5.4em;width:4em;height:4em;border-radius:50%;background:#fffaf0;transform:rotate(8deg)}:where(.tpass) .crest svg{display:block;width:100%;height:100%}
+:where(.tpass) .place .ink,:where(.tpass) .place .empty{width:8.2em;height:8.2em;margin:0 auto;transform:rotate(var(--r))}:where(.tpass) .place small{display:block;margin-top:.3em;font:400 1.15em/1.08 var(--show);color:#5b4a80}
+:where(.tpass) .place .crest{position:absolute;right:.2em;top:4.8em;width:3.6em;height:3.6em;border-radius:50%;background:#fffaf0;transform:rotate(8deg)}:where(.tpass) .crest svg{display:block;width:100%;height:100%}
 :where(.tpass) .place.bare:is(:hover,:focus,:focus-visible){--s:none;transform:scale(1.07)}:where(.tpass) .place:is(:hover,:focus) small{color:#d13048}
 /* a region, left: the place and who lives there */
 .tpage.city{padding:2.2em 3em 0}.tpage.city h2{font-size:3.4em}.tpage.city>p{margin:.35em 0 0;font-size:1.6em}

@@ -30,6 +30,15 @@ export const ready = () =>
     on = null;
     throw e;
   }));
+/** gives the memory of both halves back; ready() fetches them again */
+export async function closeWear() {
+  const p = on;
+  on = null;
+  if (!p) return;
+  try {
+    for (const s of Object.values(await p)) await s?.release?.();
+  } catch {}
+}
 /** a square of the picture. What lies outside of it is grey */
 function square(c, x, y, s) {
   const k = document.createElement('canvas'),

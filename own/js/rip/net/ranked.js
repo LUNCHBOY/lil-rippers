@@ -8,6 +8,7 @@
 import { el, from } from '../../ui/el.js';
 import { shout } from '../../ui/shout.js';
 import { shell, legend } from '../ui/shell.js';
+import { padPressed } from '../ui/pad.js';
 import { play, save, strengthOf, thumb } from '../ui/deps.js';
 import { might } from '../ui/strength.js';
 import { reel, film, who } from '../cup/people.js';
@@ -155,7 +156,7 @@ function sign() {
   if (!call) return void (node.querySelector('b').textContent = `Looking ${clockOf(q.since)}`);
   node.querySelector('i').textContent = Math.max(0, Math.ceil((q.until - performance.now()) / 1000));
   // the small button on the left of a controller: nothing else uses it
-  const now = app.pads().map((g) => !!g.buttons[8]?.pressed);
+  const now = app.pads().map((g) => padPressed(g, 8));
   if (now.some((p, i) => p && !pads[i])) accept();
   pads = now;
 }
@@ -206,6 +207,7 @@ export default (a) => {
     me = () => checkSeat(self(a)) || self(a);
   async function load() {
     clearTimeout(timer);
+    L.syncAccount(S()).catch(() => null);
     const o = await L.standings();
     if (dead) return;
     asked = true;
@@ -256,8 +258,12 @@ export default (a) => {
     play('tick');
     draw();
   };
-  const look = () => {
+  const look = async () => {
     play('pick');
+    if (league === 'full' && S()?.data?.settings?.receipts?.length) {
+      await L.syncAccount(S()).catch(() => null);
+      if (dead) return;
+    }
     L.seek(league, me());
   };
   // ---- both leagues, side by side

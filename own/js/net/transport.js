@@ -280,11 +280,39 @@ export function fromInvite(s) {
 }
 // ---------- room codes, through serve.mjs ----------
 let base = ''; // our server lies somewhere else than this page: where. Else it is the one the page came from
-export const home = () => base || location.origin;
+const desktopOrigin = () => {
+  try {
+    const u = globalThis.window?.desktop?.serverUrl;
+    if (typeof u === 'string' && isValidServerOrigin(u)) return u.replace(/\/$/, '');
+  } catch {}
+  try {
+    const m = globalThis.document?.querySelector?.('meta[name=server]')?.content;
+    if (typeof m === 'string' && isValidServerOrigin(m)) return m.replace(/\/$/, '');
+  } catch {}
+  return '';
+};
+const isValidServerOrigin = (u) => {
+  if (typeof u !== 'string') return false;
+  try {
+    const parsed = new URL(u);
+    if (parsed.protocol === 'https:') return true;
+    if (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) return true;
+  } catch {}
+  return false;
+};
+const clientHeaders = () => {
+  const h = { 'content-type': 'application/json' };
+  try {
+    if (globalThis.window?.desktop?.isDesktop) h['x-rip-client'] = 'steam';
+  } catch {}
+  return h;
+};
+export const home = () => base || desktopOrigin() || location.origin;
 export const post = async (path, body, stop) => {
-  const r = await fetch(base + '/net/' + path, {
+  const target = base || desktopOrigin();
+  const r = await fetch(target + '/net/' + path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: clientHeaders(),
     body: JSON.stringify(body),
     signal: stop,
   });
@@ -310,6 +338,11 @@ async function away() {
     base = '';
     return null;
   };
+  const preferred = desktopOrigin();
+  if (preferred && !base) {
+    const j = await greet(preferred);
+    if (j) return j;
+  }
   if (base) {
     const j = await greet(base);
     if (j) return j;
@@ -322,9 +355,9 @@ async function away() {
         (j) => j?.at,
         () => null,
       );
-    if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(at) || tried.has(at)) continue;
+    if (!isValidServerOrigin(at) || tried.has(at)) continue;
     tried.add(at);
-    const j = await greet(at);
+    const j = await greet(at.replace(/\/$/, ''));
     if (j) return j;
   }
   awayAt = performance.now();
@@ -332,39 +365,63 @@ async function away() {
 }
 /** is there a server here that knows about rooms? */
 export const hasRooms = async () => {
+  const preferred = desktopOrigin();
+  if (preferred && !base) {
+    base = preferred;
+    try {
+      const j = await post('hello', {}, AbortSignal.timeout(5000));
+      if (j?.rooms === true) return (meet = null), j;
+    } catch {}
+    base = '';
+  }
   if (!files)
     try {
       const j = await post('hello', {});
       return j.rooms === true && j;
     } catch (e) {
-      // somebody answered who knows nothing about rooms. No answer at all is something else: our server is away
-      if (e.status !== 404 && e.status !== 405) return false;
+      // Non-HTTP origins (app://, file://) throw TypeError on relative fetch: fall through to remote discovery
+      const isNonHttp = e instanceof TypeError && !/^https?:/.test(globalThis.location?.protocol || '');
+      if (e.status !== 404 && e.status !== 405 && !isNonHttp) return false;
       files = true;
     }
   const j = await away();
   if (j) return (meet = null), j;
-  if (!canConnect()) return false;
+  // the Steam program only talks to our server. In a browser two people can still find each other without it
+  if (globalThis.window?.desktop?.isDesktop || !canConnect()) return false;
   meet ||= await import('./meet.js').catch((x) => (console.warn('net:', x.message), null));
   return !!meet && meet.hello();
 };
+const rulesMeta = () => {
+  try {
+    return globalThis.document?.querySelector?.('meta[name=rules]')?.content || '';
+  } catch {
+    return '';
+  }
+};
 /** a mailbox at the server: only used until two computers are connected */
 export class Mail {
-  constructor(code, id, key) {
+  constructor(code, id, key, serverAuth = false) {
     if (meet) return new meet.Post(code, id, key);
-    Object.assign(this, { code, id, key, stop: new AbortController(), on() {}, onend() {} });
+    Object.assign(this, { code, id, key, serverAuth: !!serverAuth, stop: new AbortController(), on() {}, onend() {} });
     this.loop();
   }
-  static async lobby() {
-    const j = await post('lobby', {});
-    return new Mail(j.code, j.id, j.key);
+  static async lobby(v = rulesMeta()) {
+    const body = typeof v === 'string' && v ? { v } : {};
+    const j = await post('lobby', body);
+    return new Mail(j.code, j.id, j.key, j.serverAuth);
   }
-  static async host() {
-    const j = await post('host', {});
-    return new Mail(j.code, 'host', j.key);
+  static async host(opts = {}) {
+    const body = opts && typeof opts === 'object' ? { ...opts } : {};
+    if (!body.v) {
+      const m = rulesMeta();
+      if (m) body.v = m;
+    }
+    const j = await post('host', body);
+    return new Mail(j.code, j.id || 'host', j.key, j.serverAuth);
   }
   static async join(code) {
     const j = await post('join', { code });
-    return new Mail(j.code, j.id, j.key);
+    return new Mail(j.code, j.id, j.key, j.serverAuth);
   }
   send(to, m) {
     return post('send', { code: this.code, id: this.id, key: this.key, to, m }).catch((e) =>
@@ -392,12 +449,13 @@ export class Mail {
 // without a server of ours the same three questions go to meet.js
 for (const what of ['lobby', 'host', 'join']) {
   const ask = Mail[what];
-  Mail[what] = (code) => (meet ? meet[what](code) : ask(code));
+  Mail[what] = (arg) => (meet ? meet[what](arg) : ask(arg));
 }
 // our server away from the page: one shared world for each version of the game
 const shared = Mail.lobby;
-Mail.lobby = async () => {
-  if (!base || meet) return shared();
-  const j = await post('lobby', { v: document.querySelector('meta[name=rules]')?.content || '' });
-  return new Mail(j.code, j.id, j.key);
+Mail.lobby = async (v) => {
+  if (!base || meet) return shared(v);
+  const ver = typeof v === 'string' && v ? v : rulesMeta();
+  const j = await post('lobby', ver ? { v: ver } : {});
+  return new Mail(j.code, j.id, j.key, j.serverAuth);
 };

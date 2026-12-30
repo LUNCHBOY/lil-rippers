@@ -15,15 +15,16 @@ const chosen = () => {
     return null;
   }
 };
-/** want: what was chosen, coarse: a finger, side: the shorter side of the screen in points */
-export const decide = (want, coarse, side) =>
-  want === 'light' ? true : want === 'full' ? false : coarse && side < 900;
+/** want: what was chosen, coarse: a finger, side: the shorter side of the screen in points, desktop: never treat touch PCs as mobile */
+export const decide = (want, coarse, side, desktop = false) =>
+  want === 'light' ? true : want === 'full' ? false : !desktop && coarse && side < 900;
 export const EASY =
   typeof window !== 'undefined' &&
   decide(
     chosen(),
     !!globalThis.matchMedia?.('(pointer:coarse)').matches,
     Math.min(globalThis.screen?.width, globalThis.screen?.height),
+    !!globalThis.window?.desktop?.isDesktop,
   );
 /** near, far, over: the shadows' pictures, in points a side. samples(d): the scene, on a screen with d points for one of the page. Four, because with two thin
  *  lines flicker when the view turns (tools/scenes/roam-calm.mjs); where the points are that small, two do, and a phone has the memory for them.

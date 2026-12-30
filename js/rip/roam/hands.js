@@ -21,6 +21,7 @@ import { BTN } from '../../sim/input.js';
 import { stick, stickTurn } from '../../controls.js';
 import { T } from '../../tuning.js';
 import { el } from '../../ui/el.js';
+import { padPressed, rumblePad } from '../ui/pad.js';
 /** what to show for each: [keyboard, controller], in the words of ui/glyphs.js */
 export const SHOW = { run: ['W A S D', 'Left stick'], look: ['Click', 'Right stick'], jump: ['Space', 'A'], sprint: ['Shift', 'ZL'], slide: ['Q', 'B'], use: ['E', 'X'], ripper: ['F', 'Y'], no: ['Q', 'B'], pause: ['Esc', '+'], up: ['Space', 'A'], let: ['Q', 'B'] }; // prettier-ignore
 const KEYS = {
@@ -136,6 +137,9 @@ export class Hands {
       if (was && !this.locked && this.live && !this.leaving) this.press('pause');
       this.leaving = false;
     }, document); // prettier-ignore
+    on('gamepaddisconnected', () => {
+      if (this.live && this.device === 'pad' && this.app.pads().length === 0) this.press('pause');
+    });
     this.thumbs(layer);
   }
   async lock() {
@@ -375,15 +379,21 @@ export class Hands {
       was = this.padWas;
     this.button = false;
     if (!g) return void (this.held = this.dash = false);
-    const on = (i) => !!g.buttons[i]?.pressed,
+    const on = (i) => padPressed(g, i),
       [lx = 0, ly = 0, rx = 0, ry = 0] = g.axes,
-      a = stick(lx, ly, T.look.runCurve),
       c = stick(rx, ry, T.look.lookCurve);
+    let a = stick(lx, ly, T.look.runCurve);
     if (this.held) {
-      if (g.buttons.some((q) => q.pressed)) return;
+      if (g.buttons.some((_, i) => on(i))) return;
       this.held = false;
     }
-    let any = a[0] || a[1] || c[0] || c[1];
+    const dpx = (on(15) ? 1 : 0) - (on(14) ? 1 : 0),
+      dpy = (on(13) ? 1 : 0) - (on(12) ? 1 : 0);
+    if (!a[0] && !a[1] && (dpx || dpy)) {
+      const inv = dpx && dpy ? Math.SQRT1_2 : 1;
+      a = [dpx * inv, dpy * inv];
+    }
+    let any = a[0] || a[1] || c[0] || c[1] || dpx || dpy;
     for (let i = 0; i < 12; i++) {
       const d = on(i);
       if (d) any = 1;
@@ -411,7 +421,7 @@ export class Hands {
   /** the controller trembles, if one is in your hands: strong and weak motor 0..1, milliseconds */
   rumble(a, b, ms) {
     if (this.device !== 'pad') return;
-    this.app.pads()[0]?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: a, weakMagnitude: b })?.catch?.(() => {}); // prettier-ignore
+    rumblePad(a, b, ms);
   }
   dispose() {
     this.live = false;

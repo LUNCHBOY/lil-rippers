@@ -217,14 +217,17 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
 #ifdef K_BRUSHED
   { // the brush that filled the surface in: flat strokes a little lighter and warmer or darker and cooler than it, in groups with calm paint between.
   // Only on what is flat: round a column the strokes would meet in a seam. Far away the sheet averages out to nothing by itself
-  vec3 w = abs(rbVn), gx = dFdx(rbVp), gy = dFdy(rbVp); bool up = w.y > w.x && w.y > w.z, si = w.x > w.z;
-  vec2 q = up ? rbVp.xz : si ? rbVp.zy : rbVp.xy, a = up ? gx.xz : si ? gx.zy : gx.xy, b = up ? gy.xz : si ? gy.zy : gy.xy;
-  float s = textureGrad(uSheet, q / SHEET, a / SHEET, b / SHEET).r, e = clamp(px * 90., .03, .6), most = uStrokes * uKind.w * (1. - smoothstep(.3, 1.2, bend)) * (1. - smoothstep(.05, .14, px));
-  most *= .25 + .75 * smoothstep(.34, .54, rbBlob(q * .31 + 11.));
-  // on white and grey a stroke is a smudge: hardly any there, and none on ceilings
-  float hi = max(base.r, max(base.g, base.b)), lo = min(base.r, min(base.g, base.b));
-  most *= mix(.22, 1., smoothstep(.08, .34, (hi - lo) / max(hi, .001))) * mix(1., .55, smoothstep(.55, .85, dot(base, vec3(.3, .55, .15)))) * step(-.7, rbVn.y);
-  tone *= mix(vec3(1.), vec3(1.10, 1.06, .985), clamp((s - .72) / e + .5, 0., 1.) * most) * mix(vec3(1.), vec3(.895, .885, .95), clamp((.28 - s) / e + .5, 0., 1.) * most);
+  float most = uStrokes * uKind.w * (1. - smoothstep(.3, 1.2, bend)) * (1. - smoothstep(.05, .14, px)) * step(-.7, rbVn.y);
+  if (most > .001) {
+    vec3 w = abs(rbVn), gx = dFdx(rbVp), gy = dFdy(rbVp); bool up = w.y > w.x && w.y > w.z, si = w.x > w.z;
+    vec2 q = up ? rbVp.xz : si ? rbVp.zy : rbVp.xy, a = up ? gx.xz : si ? gx.zy : gx.xy, b = up ? gy.xz : si ? gy.zy : gy.xy;
+    float s = textureGrad(uSheet, q / SHEET, a / SHEET, b / SHEET).r, e = clamp(px * 90., .03, .6);
+    most *= .25 + .75 * smoothstep(.34, .54, rbBlob(q * .31 + 11.));
+    // on white and grey a stroke is a smudge: hardly any there, and none on ceilings
+    float hi = max(base.r, max(base.g, base.b)), lo = min(base.r, min(base.g, base.b));
+    most *= mix(.22, 1., smoothstep(.08, .34, (hi - lo) / max(hi, .001))) * mix(1., .55, smoothstep(.55, .85, dot(base, vec3(.3, .55, .15))));
+    tone *= mix(vec3(1.), vec3(1.10, 1.06, .985), clamp((s - .72) / e + .5, 0., 1.) * most) * mix(vec3(1.), vec3(.895, .885, .95), clamp((.28 - s) / e + .5, 0., 1.) * most);
+  }
   }
 #endif
 #ifdef K_STUCCO

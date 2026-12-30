@@ -1,4 +1,4 @@
-import { CITIES } from '../screens.js';
+import { DESTINATIONS } from '../screens.js';
 
 export const battles = ['clash', 'relay', 'magnet', 'spark', 'turbo'];
 // A rematch comes in on the next downbeat, even when the last bout stopped halfway through a bar.
@@ -8,10 +8,7 @@ export function resumeAt(name, elapsed, duration) {
   return (tempos[name] ? Math.ceil(elapsed / bar) * bar : elapsed) % duration;
 }
 // Every city has a track of its own, audio/<id>.mp3; the house and the alley share one
-export const regionTrack = (place) => (CITIES.includes(place) ? place : 'cruise');
-
-// Offsets measured from the decoded region mixes. Leave the museum softer under playable exhibits.
-const trim = { cincinnati: 1.19, cuando: 1.11, leshan: 1.11, seattle: 1.11, marseille: 1.1, timp: 1.1 };
+export const regionTrack = (place) => (DESTINATIONS.includes(place) ? place : 'cruise');
 
 // A new match draws once. Keep the last draw out of the next bag's first slot.
 export class Rotation {
@@ -188,7 +185,7 @@ export class Music {
     this.positions.set(deck.name, this.A.currentTime - deck.origin);
     const src = deck.src,
       node = deck.node;
-    deck.gain.setTargetAtTime(0, this.A.currentTime, 0.09);
+    deck.gain.setTargetAtTime(0, this.A.currentTime, 0.045);
     src.onended = () => {
       try {
         src.disconnect();
@@ -213,7 +210,7 @@ export class Music {
     }
     // Preserve the first kick. Recover gradually after ducking under big hits.
     const attack = deck === this.fight ? (deck.started ? 18 / tempos[deck.name] : 0.006) : 0.18;
-    deck.gain.setTargetAtTime(value, this.A.currentTime, value > deck.level ? attack : 0.05);
+    deck.gain.setTargetAtTime(value, this.A.currentTime, value > deck.level ? attack : 0.032);
     if (value) deck.started = true;
     deck.level = value;
     if (value === 0 && deck === this.region) this.pauseRegion(deck);
@@ -259,9 +256,11 @@ export class Score extends Music {
     shelf.type = 'highshelf';
     shelf.frequency.value = 1550;
     shelf.gain.value = 0;
-    shelf.connect(out);
+    const backing = A.createGain();
+    shelf.connect(backing).connect(out);
     super(A, shelf);
     this.shelf = shelf.gain;
+    this.backing = backing.gain;
     this.until = 0;
   }
   select(slot, name) {
@@ -283,22 +282,31 @@ export class Score extends Music {
     if (deck && deck === this.region) {
       if (deck.src || deck.buffer) this.retire('previous');
       else if (this.previous) deck = this.previous;
-      value *= trim[deck.name] ?? 1;
     } else if (deck && deck === this.fight) value *= 0.54 / 0.64;
     super.level(deck, value);
   }
   exhibit(seconds) {
-    if (this.region?.name !== 'met' || this.fight) return;
+    if (!this.region?.src || this.fight || this.opening || !this.volume) return;
+    this.solo = this.region;
     const now = this.A.currentTime;
     this.until = Math.max(this.until, now + seconds);
     this.shelf.cancelScheduledValues(now);
+    // The piano, silimba, bells and gallery play independent melodies.
+    this.backing.cancelScheduledValues(now);
+    this.backing.setTargetAtTime(0.18, now, 0.035);
+    this.backing.setTargetAtTime(1, this.until, 0.36);
     this.shelf.setTargetAtTime(-9, now, 0.055);
     this.shelf.setTargetAtTime(0, this.until, 0.39);
   }
   fade() {
     const focus = !!(this.fight?.src && this.match?.focus);
-    if (this.focus !== focus || (this.until && (this.region?.name !== 'met' || this.fight || !this.volume))) {
+    if (this.focus !== focus || (this.until && (this.region !== this.solo || this.fight || this.opening || !this.volume))) {
       this.focus = focus;
+      if (this.solo) {
+        this.backing.cancelScheduledValues(this.A.currentTime);
+        this.backing.setTargetAtTime(1, this.A.currentTime, 0.025);
+        this.solo = null;
+      }
       this.until = 0;
       this.shelf.cancelScheduledValues(this.A.currentTime);
       this.shelf.setTargetAtTime(focus ? -6 : 0, this.A.currentTime, focus ? 0.024 : 0.14);

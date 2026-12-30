@@ -5,7 +5,7 @@ const { hypot, random, max, min } = Math,
 export { r as some };
 const cue = (name, gain, wait, rate = 1) => ({
   wait,
-  play: (k) => k.sample(name, gain, rate * r(0.91, 1.1)),
+  play: (k) => k.sample(name, gain, rate * (name.endsWith('bell') ? 1 : r(0.95, 1.05))),
 });
 export const SOUNDS = {
   tops: cue('hit', 0.23, [2.5, 7]),
@@ -93,7 +93,7 @@ export class Sounds {
         this.hold(q.kind, q.to ? nearest(eye, q.at, q.to) : q.at, eye, q.r, q.vol);
       }
     const now = S.A.currentTime,
-      calm = S.battle ? 0.52 : 1;
+      calm = S.battle ? 0.38 : 1;
     for (const [kind, v] of this.held) {
       const m = this.make[kind];
       this.held.set(kind, 0);
@@ -139,7 +139,11 @@ export class Sounds {
     const d = eye ? hypot(at[0] - eye.x, at[1] - eye.y, at[2] - eye.z) : 0,
       v = fall(d, reach) * vol * (S.battle ? 0.7 : 1); // the battle comes first
     if (v < 0.02) return;
-    if (this.place === 'met' && v > 0.18 && !this.make[kind].loop) S.music.exhibit(1.25);
+    const instrument =
+      (this.place === 'met' && !this.make[kind].loop) ||
+      (this.place === 'cuando' && kind.startsWith('bar')) ||
+      (this.place === 'leshan' && kind.startsWith('note'));
+    if (instrument && v > 0.18) S.music.exhibit(this.place === 'met' ? 1.65 : 1.1);
     const k = new Take(S, v, pan || worldPan(at, eye));
     this.make[kind].play(k, more);
     return k;

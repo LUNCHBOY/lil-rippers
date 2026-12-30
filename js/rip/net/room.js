@@ -152,7 +152,9 @@ export const strange = (o) =>
   Object.values(obj(o?.swap?.parts) || {}).some((g) => !geared(g));
 /** the whole list, checked */
 export function cleanDoc(o) {
-  if (!obj(o) || !isId(o.host)) return null;
+  if (!obj(o)) return null;
+  const serverAuth = o.serverAuth === true;
+  if (!serverAuth && !isId(o.host)) return null;
   const people = list(o.people, MOST)
     .map(
       (p) =>
@@ -166,11 +168,12 @@ export function cleanDoc(o) {
         },
     )
     .filter(Boolean);
-  if (!people.some((p) => p.id === o.host) || strange(o)) return null;
+  if ((!serverAuth && !people.some((p) => p.id === o.host)) || strange(o)) return null;
   return {
     term: int(o.term, 0, 1e6),
     rev: int(o.rev, 0, 1e9),
-    host: o.host,
+    host: serverAuth ? 0 : o.host,
+    ...(serverAuth && { serverAuth: true, creator: int(o.creator, 0, 1e6) }),
     mode: MODES.includes(o.mode) ? o.mode : 'duel',
     cupId: CUPS.some((c) => c.id === o.cupId) ? o.cupId : CUPS[0].id,
     duel: DUELS.includes(o.duel) ? o.duel : 'stay',
@@ -246,7 +249,10 @@ export class Room {
     return 1 + (parseInt(this.secret().slice(0, 7), 16) || 1);
   }
   get hosting() {
-    return this.id > 0 && this.doc.host === this.id;
+    return !this.doc.serverAuth && this.id > 0 && this.doc.host === this.id;
+  }
+  get isCreator() {
+    return this.hosting || (!!this.doc.serverAuth && this.id > 0 && this.doc.creator === this.id);
   }
   who(id) {
     return this.doc.people.find((p) => p.id === id);
@@ -617,6 +623,9 @@ export class Room {
     return !!this.doc.cup?.humans.some((h) => h.id === id);
   }
   kick(id) {
+    if (this.doc.serverAuth && this.isCreator && id !== this.id) {
+      return void this.up?.l.tell({ t: 'cmd', what: 'kick', id });
+    }
     if (!this.hosting || id === this.id) return;
     this.wires.get(id)?.l.tell({ t: 'no', why: 'kicked' });
     this.remove(id, 'kicked');
@@ -639,6 +648,13 @@ export class Room {
   }
   // what is played
   choose(o) {
+    if (this.doc.serverAuth) {
+      if (!this.isCreator || this.playing) return false;
+      if (o.mode || o.duel || o.pick || o.newCup) this.up?.l.tell({ t: 'cmd', what: 'mode', mode: o.mode, duel: o.duel, pick: o.pick, newCup: !!o.newCup });
+      if (o.cup) this.up?.l.tell({ t: 'cmd', what: 'cupKind', cup: o.cup });
+      if (typeof o.arena === 'string') this.up?.l.tell({ t: 'cmd', what: 'arena', arena: o.arena });
+      return true;
+    }
     if (!this.hosting || this.playing) return false;
     const d = this.doc;
     if (o.arena && !ARENAS.includes(o.arena)) return false; // nothing changes. Never another one in its place
@@ -688,6 +704,11 @@ export class Room {
   }
   /** force: the time is up, whoever is not ready goes as they are */
   start(force = false) {
+    if (this.doc.serverAuth) {
+      if (!this.isCreator || this.playing) return false;
+      this.up?.l.tell({ t: 'cmd', what: 'start', force: !!force });
+      return true;
+    }
     if (!this.hosting || (this.wait && !(force && this.wait === 'ready'))) return false;
     const d = this.doc,
       { seed } = d,
@@ -911,7 +932,14 @@ export class Room {
       this.token = line(m.token, 64);
       this.lost = null;
       this.fresh = true;
-      w.id = isId(m.host) ? m.host : 1;
+      if (m.serverAuth) {
+        this.doc.serverAuth = true;
+        this.doc.host = 0;
+        this.doc.creator = int(m.creator, 0, 1e6);
+        w.id = 0;
+      } else {
+        w.id = isId(m.host) ? m.host : 1;
+      }
       this.again();
       this.say('welcome');
     } else if (m.t === 'room') this.gotDoc(m.doc);
@@ -956,16 +984,17 @@ export class Room {
   get stamp() {
     return this.doc.term + '.' + this.doc.rev;
   }
-  /** straight wires to the other guests. The one with the lower number calls */
+  /** straight wires to the other guests. Symmetrically open passive Way links so relay works in 1 RTT even without WebRTC SDP */
   mesh() {
     if (!this.o.wire || this.hosting || !this.id) return;
     const now = this.clock();
     for (const p of this.doc.people) {
-      if (p.id === this.id || p.id === this.doc.host || !p.here || p.id < this.id || this.wires.has(p.id)) continue;
+      if (p.id === this.id || p.id === this.doc.host || !p.here || this.wires.has(p.id)) continue;
       const again = (this.tried ||= new Map()).get(p.id);
       if (again && now - again.at < 5000 * Math.min(6, again.n)) continue;
       this.tried.set(p.id, { at: now, n: (again?.n || 0) + 1 });
-      this.wire(p.id, true, ((this.wireN = ((this.wireN || 0) + 1) & 65535) << 4) | (this.id & 15));
+      const first = this.id < p.id;
+      this.wire(p.id, first, first ? ((this.wireN = ((this.wireN || 0) + 1) & 65535) << 4) | (this.id & 15) : 0);
     }
     for (const [id, w] of this.wires) if (!this.who(id)) this.wires.delete(id), w.l.close();
   }
@@ -982,7 +1011,9 @@ export class Room {
     if (m.t === 'sig') {
       if (!this.o.wire || this.hosting || JSON.stringify(m.m ?? 0).length > 9000) return;
       let w = this.wires.get(id);
-      if (!w || w.n !== m.n) {
+      if (w && w.n === 0 && id < this.id) {
+        w.n = m.n | 0; // adopt the caller's session id without dropping an open relay Way
+      } else if (!w || w.n !== m.n) {
         if (id > this.id) return; // an answer to a question we no longer ask
         this.wires.delete(id);
         w?.l.close();
@@ -1094,6 +1125,7 @@ export class Room {
       m = this.match(G.match),
       from = this.source(m);
     if (!from || (from === G.from && G.session.ready && !G.need)) return;
+    if (globalThis.document?.hidden && G.session.ready) return; // pause spectator look spam when hidden
     if (from === G.from && this.clock() - (G.askedAt ?? -1e9) < 1500) return;
     G.from = from;
     G.askedAt = this.clock();
@@ -1176,6 +1208,13 @@ export class Room {
   }
   // ---------- the day the host leaves ----------
   hostGone(why) {
+    if (this.doc.serverAuth) {
+      if (!this.over && !this.lost) {
+        this.lost = { why, at: this.clock() };
+        this.note('hostgone', 0);
+      }
+      return;
+    }
     if (this.over || this.hosting || !this.id) return void (!this.id && !this.over && this.finish('lost'));
     if (this.lost) return void (why === 'bye' && (this.lost.why = why));
     this.lost = { why, at: this.clock() };

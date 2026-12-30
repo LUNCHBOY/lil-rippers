@@ -8,6 +8,7 @@ import { shout } from '../../ui/shout.js';
 import { move } from '../../ui/nav.js';
 import { SLOTS, CORD } from '../words.js';
 import { might, rise } from '../ui/wheel.js';
+import { padPressed } from '../ui/pad.js';
 /** what a thing is called by its kind: a part, the cord, or how a Lil Ripper looks */
 const LOOKS = { pattern: 'Pattern', sticker: 'Sticker', finish: 'Finish', trail: 'Trail', topper: 'Topper' };
 const slotName = (id) => [...SLOTS, CORD].find((s) => s.id === id)?.name || LOOKS[id] || '';
@@ -38,8 +39,10 @@ export class Card {
   constructor({ result, rewards, seats, me, colours, again, done, next, sound = () => {} }) {
     this.t = 0;
     this.sound = sound;
+    this.done = done;
     this.jobs = [];
     this.was = [];
+    this.seeded = false;
     this.hold = {};
     const watch = me < 0,
       won = result.won,
@@ -186,14 +189,20 @@ export class Card {
       if (k >= 1) j.done = true;
     }
     for (const g of pads) {
-      const b = g.buttons.map((q) => q.pressed),
-        hit = (i) => b[i] && !this.was[i],
+      const b = g.buttons.map((_, i) => padPressed(g, i));
+      if (!this.seeded) {
+        this.seeded = true;
+        this.was = b;
+        break;
+      }
+      const hit = (i) => b[i] && !this.was[i],
         [x = 0, y = 0] = g.axes,
         d = b[13] || y > 0.55 ? 1 : b[12] || y < -0.55 ? -1 : 0,
         e = b[15] || x > 0.55 ? 1 : b[14] || x < -0.55 ? -1 : 0;
       if ((d || e) && !this.pushed) this.step(d ? 0 : e, d);
       this.pushed = d || e;
       if (hit(0)) document.activeElement?.click?.();
+      else if (hit(1)) this.pick(this.done);
       this.was = b;
       break;
     }

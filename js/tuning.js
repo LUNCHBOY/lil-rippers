@@ -57,8 +57,17 @@ export function apply(o, simOnly) {
     if (GROUPS[g] && (!simOnly || GROUPS[g].sim))
       for (const [k, v] of Object.entries(q)) if (GROUPS[g].fields[k]) set(g + '.' + k, v);
 }
+const allowTuningStorage = () => {
+  const loc = globalThis.location;
+  if (!loc) return true; // Node test runtime
+  if (/(?:^|[?&])dev(?:[=&]|$)/.test(loc.search || '')) return true;
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname || '');
+};
 let saved = null;
 try {
-  saved = JSON.parse(globalThis.localStorage?.getItem('risky-tuning') || 'null');
+  if (allowTuningStorage()) saved = JSON.parse(globalThis.localStorage?.getItem('risky-tuning') || 'null');
 } catch {}
-export const keep = () => globalThis.localStorage?.setItem('risky-tuning', JSON.stringify(changes()));
+export const keep = () => {
+  if (!allowTuningStorage()) return;
+  return globalThis.localStorage?.setItem('risky-tuning', JSON.stringify(changes()));
+};

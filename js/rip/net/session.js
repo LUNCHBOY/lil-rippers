@@ -32,7 +32,7 @@ define(
   'ripnet',
   'Online battle',
   {
-    guess: [8, 2, 12, 'Guess this far at full speed', 'ticks'],
+    guess: [12, 2, 16, 'Guess this far at full speed', 'ticks'],
     fade: [0.05, 0.01, 0.3, 'A correction fades within', 's'],
     snap: [0.9, 0.05, 3, 'A bigger correction jumps', 'm'],
     late: [18, 6, 90, 'Watchers see it this much later', 'ticks'],
@@ -40,7 +40,7 @@ define(
   { note: 'Only for this computer.' },
 );
 const M = 256, // inputs remembered: 4 seconds
-  S = 32, // states remembered
+  S = 64, // states remembered
   STOP = 3, // ticks past `guess` in which the clock slows down until it stands
   CHECK = 30, // ticks between two comparisons
   KEPT = 6, // compared states we still have
@@ -119,6 +119,8 @@ export class BattleSession {
     this.net = { seq: 0, got: -1, ack: -1, stamp: 0, stampAt: 0, rtt: 0, lead: 0, heard: this.clock() };
     this.gone = [false, false];
     this.idle = this.clock(); // when somebody last called advance()
+    this.delayBuf = []; // adaptive local input delay ring (0..3 ticks)
+    this.inputDelay = 0;
     this.stats = { rolls: 0, ticks: 0, depth: new Uint32Array(20), worst: 0, stalled: 0, out: 0, in: 0, bytes: 0, bad: 0, desync: 0,
       undone: 0, loudUndone: 0, heldFor: [], jumps: [], starts: [] }; // prettier-ignore
   }
@@ -144,7 +146,8 @@ export class BattleSession {
   /** dt: seconds. inputs: Map or array of seat -> { b, x, z } */
   advance(dt, inputs) {
     if (this.closed) return 0;
-    this.idle = this.clock();
+    // Only refresh idle watchdog when advancing at real-time pace
+    if (dt >= 0.008 && !this.over) this.idle = this.clock();
     if (this.me.length && inputs) {
       const i = inputs instanceof Map ? inputs.get(this.me[0]) : inputs[this.me[0]];
       // a press between two ticks, or while the clock stands still, must not get lost
@@ -230,10 +233,20 @@ export class BattleSession {
     this.play(t);
     return true;
   }
-  /** our own input counts at once, never a tick later, however long the way is: what the other one hears too late is put right over there */
+  /** adaptive input delay (0..3 ticks) computed from smoothed RTT when online */
+  targetDelay() {
+    if (!this.online || this.farSeat < 0 || this.feeds || !this.net.rtt) return 0;
+    return clamp(Math.floor(this.net.rtt / 65), 0, 3);
+  }
+  /** our own input counts at once when offline/low-ping, or with 0..3 ticks adaptive delay on high RTT */
   record(l, t) {
+    const delay = this.targetDelay();
+    this.inputDelay = delay;
     while (l.to < t) {
-      tidy(l.at(l.to + 1), this.held);
+      const cur = tidy({ b: 0, x: 0, z: 0 }, this.held);
+      this.delayBuf.push(cur);
+      const out = this.delayBuf.length > delay ? this.delayBuf.shift() : { b: 0, x: 0, z: 0 };
+      set(l.at(l.to + 1), out);
       l.to++;
       this.held.b = this.last || 0;
     }

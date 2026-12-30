@@ -7,6 +7,7 @@ import { shell } from './shell.js';
 import { openSettings } from './settings.js';
 import { openReady } from './ready.js';
 import { openFriends } from './friends.js';
+import { confirmQuit } from './title.js';
 import { current } from '../net/screen.js';
 import { play, save, rivals } from './deps.js';
 import { CAST, personOf, others } from '../../cast/index.js';
@@ -51,6 +52,7 @@ export function choices(app, P, { look, battle } = {}) {
     ['online', current?.() ? 'Friends' : 'Ranked & rooms', () => (current?.() ? openFriends(app, { P }) : app.go('online'))],
     ['settings', 'Settings', () => openSettings(P)],
     ['title', 'Title', () => app.go('title')],
+    ...(window.desktop?.isDesktop ? [['quit', 'Quit', () => confirmQuit(P, { leaveRoom: true })]] : []),
   ]) {
     const b = (all[id] = btn(name, () => (play('pick'), go()), cls, { data: { id } }));
     b.onfocus = b.onpointerenter = () => look?.(id);

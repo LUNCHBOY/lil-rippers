@@ -15,6 +15,7 @@ import { wipe } from '../roam/wipe.js';
 import { el, btn, from } from '../ui/parts.js';
 import { logo } from '../ui/logo.js';
 import { calm } from '../ui/shell.js';
+import { padPressed } from '../ui/pad.js';
 import { creature, rivals, save } from '../ui/deps.js';
 import { FLAG } from '../model/geo.js';
 import { paint as cloth } from '../../paint.js';
@@ -496,25 +497,97 @@ export default (app) => {
       R.dome.mesh.visible = false;
       make();
       const quiet = tune().catch((e) => console.warn('no song:', e.message));
+      const asset = (p) => new URL('../../../' + p, import.meta.url);
+      const readBlob = async (path, type) => {
+        const r = await fetch(asset(path));
+        if (!r.ok) throw Error(path + ': ' + r.status);
+        const all = +r.headers.get('content-length') || 3e7,
+          parts = [];
+        let n = 0;
+        if (!r.body?.getReader) parts.push(await r.arrayBuffer());
+        else
+          for (const q = r.body.getReader(); ; ) {
+            const { done, value } = await q.read();
+            if (done) break;
+            parts.push(value);
+            film.done = Math.min(0.99, (n += value.length) / all);
+          }
+        return new Blob(parts, { type });
+      };
+      const sources = window.desktop?.isDesktop
+        ? [['video/opening.webm', 'video/webm'], ['video/opening.mp4', 'video/mp4']]
+        : [['video/opening.mp4', 'video/mp4'], ['video/opening.webm', 'video/webm']];
+      let nextSrc = 0;
       try {
-        const got = await fetchFilm();
-        if (gone) return;
-        tracks = got.tracks;
-        url = URL.createObjectURL(got.blob);
+        if (window.desktop?.isDesktop) {
+          const t = await fetch(asset('data/opening.json')).then((r) => (r.ok ? r.json() : Promise.reject(Error('opening: ' + r.status))));
+          let blob = null;
+          while (nextSrc < sources.length && !blob) {
+            const [p, m] = sources[nextSrc++];
+            blob = await readBlob(p, m).catch(() => null);
+          }
+          if (!blob) throw Error('opening video missing');
+          if (gone) return;
+          tracks = t;
+          film.done = 1;
+          url = URL.createObjectURL(blob);
+        } else {
+          const got = await fetchFilm();
+          if (gone) return;
+          tracks = got.tracks;
+          url = URL.createObjectURL(got.blob);
+          nextSrc = 1;
+        }
       } catch (e) {
-        // without the film there is no opening. It will be asked for again another time
-        console.warn(e.message);
-        return on();
+        // fallback for web builds that only ship webm
+        if (!window.desktop?.isDesktop) {
+          try {
+            const [t, blob] = await Promise.all([
+              fetch(asset('data/opening.json')).then((r) => (r.ok ? r.json() : Promise.reject(Error('opening: ' + r.status)))),
+              readBlob('video/opening.webm', 'video/webm'),
+            ]);
+            if (gone) return;
+            tracks = t;
+            film.done = 1;
+            url = URL.createObjectURL(blob);
+            nextSrc = sources.length;
+          } catch {}
+        }
+        if (!url) {
+          // without the film there is no opening. It will be asked for again another time
+          console.warn(e.message);
+          return on();
+        }
       }
       await Promise.race([quiet, new Promise((r) => setTimeout(r, 4000))]);
       if (gone) return;
       const v = document.createElement('video');
       Object.assign(v, { muted: true, playsInline: true, preload: 'auto' });
+      const waitLoad = (u) => {
+        if (url && url !== u) URL.revokeObjectURL(url);
+        url = u;
+        v.src = u;
+        return new Promise((r) => {
+          const done = (ok) => (clearTimeout(timer), (v.onloadeddata = v.onerror = null), r(ok)),
+            timer = setTimeout(() => done(false), 8000);
+          v.onloadeddata = () => done(true);
+          v.onerror = () => done(false);
+        });
+      };
+      let loaded = await waitLoad(url);
+      while (!loaded && !gone && nextSrc < sources.length) {
+        const [p, m] = sources[nextSrc++];
+        const blob = await readBlob(p, m).catch(() => null);
+        if (!blob || gone) continue;
+        loaded = await waitLoad(URL.createObjectURL(blob));
+      }
+      if (gone) return;
+      if (!loaded || !v.videoWidth) {
+        console.warn('the film does not play:', v.error?.message);
+        return on();
+      }
       v.onerror = () => (console.warn('the film does not play:', v.error?.message), on());
       v.onended = on;
-      v.src = url;
-      await new Promise((r) => ((v.onloadeddata = r), setTimeout(r, 8000)));
-      if (gone) return;
       // three.js asks a video for its width as if it were a picture, and gets 0
       Object.assign(v, { width: v.videoWidth, height: v.videoHeight });
       tex.image = v;
@@ -548,7 +621,7 @@ export default (app) => {
       if (gone) return;
       if ((asked -= dt) <= 0) skip.hidden = true;
       // A, B and the two in the middle. What was held when the film began does not count
-      const push = app.pads().flatMap((p) => [0, 1, 8, 9].map((i) => !!p.buttons[i]?.pressed));
+      const push = app.pads().flatMap((p) => [0, 1, 8, 9].map((i) => padPressed(p, i)));
       if (down && push.some((b, i) => b && !down[i])) ask({ type: 'pad', sure: true });
       down = push;
       if (gone) return;

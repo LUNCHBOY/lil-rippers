@@ -13,6 +13,7 @@
 //   rumble(strong, light, ms)   in the controller, and in a telephone
 import { BTN, PHASE } from '../words.js';
 import { packInput } from '../sim/input.js';
+import { padPressed, rumblePad } from '../ui/pad.js';
 /** the same table the settings show (rip/ui/settings.js CONTROLS) */
 export const KEYS = {
   Space: 'main',
@@ -35,17 +36,14 @@ const NO = [0, 0],
 /** what to show for each verb: [keyboard, controller] in the words of ui/glyphs.js */
 export const SHOW = { main: ['Space', 'A'], guard: ['Shift', 'B'], special: ['E', 'X'], shout: ['F', 'R'], aim: ['W A S D', 'Left stick'], lean: ['W A S D', 'Left stick'] }; // prettier-ignore
 export function rumble(a, b, ms) {
-  try {
-    for (const p of navigator.getGamepads?.() || []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: a, weakMagnitude: b }); // prettier-ignore
-    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms * 0.3);
-  } catch {} // not every browser has one
+  rumblePad(a, b, ms);
 }
 export class Hands {
   constructor(app) {
     this.app = app;
     // what was in the hands on the way here, so that the first hint is already the right one
     const has = (c) => document.body.classList.contains(c);
-    this.device = has('pad') ? 'pad' : has('touch') || matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
+    this.device = has('pad') ? 'pad' : document.documentElement.classList.contains('phone') ? 'touch' : 'keys';
     this.tap = new Set(); // pressed since the last read, even if let go again already: a quick tap must count
     this.held = new Set();
     this.seen = { main: -9, guard: -9, special: -9, shout: -9, lean: -9 };
@@ -62,6 +60,7 @@ export class Hands {
     this.phase = -1;
     this.extra = { b: 0, x: 0, y: 0 };
     this.was = [];
+    this.plugged = this.app.pads().length > 0;
     this.off = [];
     const on = (t, f, el = window, o) => (
       el.addEventListener(t, f, o), this.off.push(() => el.removeEventListener(t, f, o))
@@ -82,7 +81,11 @@ export class Hands {
     // a controller has no events: looked at between the pictures too, so that the quickest tap is not missed
     const look = setInterval(() => this.plugged && this.pad(), 6);
     this.off.push(() => clearInterval(look));
-    on('gamepadconnected', () => (this.plugged = true));
+    on('gamepadconnected', () => (this.plugged = this.app.pads().length > 0));
+    on('gamepaddisconnected', () => {
+      this.plugged = this.app.pads().length > 0;
+      if (this.live && this.device === 'pad' && !this.plugged) this.esc = true;
+    });
     on('pointermove', (e) => {
       const f = this.fingers.get(e.pointerId);
       if (f) this.slide(f, e.clientX, e.clientY);
@@ -162,7 +165,7 @@ export class Hands {
   /** any button at all since the last look, not one that is still down from before */
   any() {
     let n = 0;
-    for (const g of this.app.pads()) for (const b of g.buttons) n += +b.pressed;
+    for (const g of this.app.pads()) for (let i = 0; i < g.buttons.length; i++) n += +padPressed(g, i);
     const yes = this.hot || n > (this.many ?? n);
     this.many = n;
     this.hot = false;
@@ -182,7 +185,7 @@ export class Hands {
     for (const g of this.app.pads()) {
       const [a = 0, b = 0] = g.axes,
         l = Math.hypot(a, b),
-        p = (i) => +!!g.buttons[i]?.pressed;
+        p = (i) => +padPressed(g, i);
       x = p(15) - p(14);
       y = p(12) - p(13);
       if (x || y) return (this.device = 'pad'), [x, y];
@@ -216,7 +219,7 @@ export class Hands {
     this.plugged = !!g;
     if (!g) return void this.pads.clear();
     for (const i in PAD) {
-      const down = !!g.buttons[i]?.pressed;
+      const down = padPressed(g, +i);
       if (down && !this.pads.has(i)) {
         this.pads.add(i);
         this.tap.add(PAD[i]);
@@ -245,7 +248,7 @@ export class Hands {
     if (ripped) this.fingers.delete('lost');
     const g = this.pad();
     if (g) {
-      const s = !!g.buttons[9]?.pressed;
+      const s = padPressed(g, 9);
       if (s && !this.start) this.esc = true;
       this.start = s;
     }

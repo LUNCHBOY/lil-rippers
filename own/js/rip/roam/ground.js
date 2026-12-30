@@ -137,8 +137,8 @@ export class Ground {
       n.sample(name, 1, rate * high * (0.93 + Math.random() * 0.14), 0, 0.25);
     }
     if (high < 0.9) n.sample('thud', 0.88, 0.92).sample('bowl', 0.43 * k, 1.12, 0.012);
-    if (high > 1.1) n.sample('wind', 0.55, 1.55);
-    if (high === 0.9) n.sample('slide', 1);
+    if (high > 1.1) n.sample('pass', 0.27, 1.35, 0, 0.17).sample('wind', 0.37, 1.47);
+    if (high === 0.9) n.sample('slide', 0.88).sample('whoosh', 0.46, 1.25, 0, 0.23);
   }
   step(foot, v = 0) {
     // two feet that come down together are one sound

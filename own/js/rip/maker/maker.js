@@ -17,6 +17,7 @@ import { Figure, piece } from '../../ui/figure.js';
 import { bodyReady } from '../../body/body.js';
 import { SKINS, HAIR_COLS, CLOTH, own, second } from '../../cast/mine.js';
 import { BARE, COATS, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, TINTED, WOVEN, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
+import { NAME_MAX, cleanName } from '../../cast/names.js';
 import { friendly } from '../stage/faces.js';
 import { copy } from '../ui/people.js';
 import { capsule } from '../../ui/shapes.js';
@@ -51,14 +52,16 @@ const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled'
     look: 'Looking at the photo…',
     file: 'I can’t open that one. A JPG or PNG works best.',
     face: 'I can’t find a face in it. Try one where they look at the camera.',
-    load_: 'The game couldn’t fetch what it needs to read photos. Check your connection and try again.',
+    load_: 'Photo reading couldn’t start on this device. Try again, or skip and pick everything yourself.',
     room: 'This device couldn’t read the photo. Close other tabs and try again, or skip and pick everything yourself.',
     odd: 'Something went wrong with that one. Try another photo.',
-  };
+  },
+  PRESET_NAMES = ['Kai', 'Mina', 'Leo', 'Nora', 'Toby', 'Zara', 'Sam', 'Hana', 'Nico', 'Ava', 'Jude', 'Mei', 'Eli', 'Sora', 'Rina', 'Omar', 'Lina', 'Max', 'Koa', 'Tessa', 'Remy', 'Yuki', 'Ben', 'Iris'];
 
 export function maker({ app, show, view, glass, stand, tint, back, done, from = '' }) {
   let me = from ? recipeOf(from) : clean(FIRST),
     photo = null, // { small, recipe }
+    photoUsed = false,
     page = PAGES[0][0],
     busy = 0, // which photo is being looked at
     gone = false,
@@ -96,6 +99,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
       pane.classList.add('busy');
       line.textContent = WORDS.open;
       try {
+        photoUsed = true;
         const { see } = await import('./see.js'),
           s = await see(file, (w) => on() && (line.textContent = WORDS[w]));
         if (!on()) return;
@@ -117,7 +121,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
         up.focus({ preventScroll: true });
       }
     };
-    show('make maker ask', el('div.fill', {}, el('div.mk-who', { 'aria-hidden': 'true' }, html(capsule(['#f2b632', '#f2552c'])), '?'), pane), up, back);
+    show('make maker ask', el('div.fill', {}, el('div.mk-who', { 'aria-hidden': 'true' }, html(capsule(['#f2b632', '#f2552c'])), '?'), pane), window.desktop?.isSteamDeck ? skip : up, back);
   }
 
   // ---- it was close: which of these is it
@@ -264,8 +268,31 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
   // ---- the name
   function name() {
     view('head');
-    const box = el('input', { type: 'text', maxLength: 16, value: me.name, placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }),
-      ok = btn('Done', () => keep(), '.hot.big');
+    const box = el('input', { type: 'text', maxLength: NAME_MAX, value: me.name, placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }),
+      ok = btn('Done', () => keep(), '.hot.big'),
+      chips = el('div.chips', { role: 'group', 'aria-label': 'Suggested names' });
+    let offset = Math.floor(Math.random() * PRESET_NAMES.length);
+    const applyName = (val, focusDone = false) => {
+      const cleaned = cleanName(val);
+      box.value = cleaned;
+      me = clean({ ...me, name: cleaned });
+      ok.disabled = !me.name;
+      if (focusDone && me.name) ok.focus({ preventScroll: true });
+    };
+    const fillChips = () => {
+      const picks = [];
+      for (let i = 0; i < 6; i++) picks.push(PRESET_NAMES[(offset + i) % PRESET_NAMES.length]);
+      chips.replaceChildren(
+        ...picks.map((n) => btn(n, () => (play('tick'), applyName(n, true)))),
+        btn('More', () => {
+          play('tick');
+          offset = (offset + 6) % PRESET_NAMES.length;
+          fillChips();
+          chips.firstChild?.focus?.({ preventScroll: true });
+        }),
+      );
+    };
+    fillChips();
     box.oninput = () => {
       me = clean({ ...me, name: box.value });
       ok.disabled = !me.name;
@@ -273,8 +300,16 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     box.onkeydown = (e) => {
       if (e.key === 'Enter' && me.name) e.preventDefault(), keep();
     };
+    if (window.desktop?.showGamepadTextInput && window.desktop?.isSteamDeck) {
+      box.addEventListener('click', async () => {
+        try {
+          const got = await window.desktop.showGamepadTextInput(box.value, NAME_MAX, 'Name');
+          if (typeof got === 'string' && got.trim()) applyName(got, true);
+        } catch {}
+      });
+    }
     ok.disabled = !me.name;
-    show('make maker name', el('div.fill', {}, glass(), el('div.panel', {}, el('h2', {}, 'Name'), box, el('div.go', {}, ok))), box, special); // prettier-ignore
+    show('make maker name', el('div.fill', {}, glass(), el('div.panel', {}, el('h2', {}, 'Name'), box, chips, el('div.go', {}, ok))), box, special); // prettier-ignore
   }
   function keep() {
     const id = save().keepMade(idOf(me), from);
@@ -330,6 +365,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
       busy++;
       model?.dispose();
       shot.clear();
+      if (photoUsed) import('./see.js').then((m) => m.closeVision?.()).catch(() => {});
     },
   };
 }

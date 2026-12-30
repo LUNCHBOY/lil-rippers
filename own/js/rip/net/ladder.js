@@ -64,6 +64,42 @@ export function key() {
   store.set(KEY, secret);
   return secret;
 }
+/** only the server of the Steam program checks battles that were won alone. In a browser nobody would ever fetch them, and the save would only grow */
+export const keepsReceipts = () => !!globalThis.window?.desktop?.isDesktop;
+/** a client sync helper: authenticates (attaching Steam ticket when on desktop) and flushes unsynced progression receipts */
+export async function syncAccount(save) {
+  if (!keepsReceipts()) return null;
+  const s = await hasRooms().catch(() => false);
+  if (!s?.rooms) return null;
+  let steamTicket = null;
+  let appId = 0;
+  try {
+    const desktop = globalThis.window?.desktop;
+    if (desktop?.getAuthTicket) {
+      const ticketObj = await desktop.getAuthTicket();
+      if (ticketObj?.ticket) steamTicket = ticketObj.ticket;
+      if (desktop.appId) appId = desktop.appId;
+    }
+  } catch {}
+  const auth = await post('auth', { key: key(), ...(steamTicket && { steamTicket, appId }) }, AbortSignal.timeout(8000)).catch(() => null);
+  let lastProgress = null;
+  for (let round = 0; round < 4; round++) {
+    const receipts = save?.data?.settings?.receipts;
+    if (!Array.isArray(receipts) || !receipts.length) break;
+    const batch = receipts.slice(0, 10);
+    const res = await post('progress', { key: key(), receipts: batch }, AbortSignal.timeout(15000)).catch(() => null);
+    lastProgress = res;
+    if (!Array.isArray(res?.results)) break;
+    const done = new Set();
+    res.results.forEach((x, idx) => {
+      if (x?.ok || x?.duplicate) done.add(idx);
+    });
+    if (!done.size) break;
+    save.data.settings.receipts = receipts.filter((_, idx) => idx >= batch.length || !done.has(idx));
+    save.touch?.();
+  }
+  return { auth, progress: lastProgress };
+}
 // ---------- the standings ----------
 /** what we saw last, for when the server is off: { at, ...}. Old, and shown as old */
 export function lastSeen() {
@@ -221,12 +257,40 @@ export function stop() {
 export const done = () => is.state === 'over' && idle();
 export const quit = () => is.state === 'play' && is.duel.quit();
 // ---------- the battle ----------
-/** a clock that also runs while nobody looks at this tab */
+/** a clock that also runs while nobody looks at this tab or when Steam overlay throttles rAF */
 let beat = null,
-  playing = null;
+  playing = null,
+  lastRafAt = performance.now(),
+  rafHandle = 0;
+function trackRaf() {
+  if (rafHandle || typeof requestAnimationFrame !== 'function') return;
+  const step = () => {
+    if (!beat) {
+      rafHandle = 0;
+      return;
+    }
+    lastRafAt = performance.now();
+    rafHandle = requestAnimationFrame(step);
+  };
+  rafHandle = requestAnimationFrame(step);
+}
+function stopClock() {
+  if (beat) {
+    beat.terminate();
+    beat = null;
+  }
+  if (rafHandle && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(rafHandle);
+    rafHandle = 0;
+  }
+}
 function clock() {
   if (beat || typeof Worker !== 'function') return;
-  beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); // prettier-ignore
+  const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }));
+  beat = new Worker(url);
+  URL.revokeObjectURL(url);
+  lastRafAt = performance.now();
+  trackRaf();
   beat.onmessage = () => playing?.tick();
 }
 /** an input as one number, and back */
@@ -320,8 +384,9 @@ export class Duel {
       dt = Math.min(0.25, (t - this.was) / 1000);
     this.was = t;
     this.line.tick();
-    // the page is behind another one: it goes on, with nobody at the cord
-    if (globalThis.document?.hidden && !this.away) s.advance(dt, []);
+    // hidden or overlay-throttled: keep battle advancing without stalling opponent
+    const throttled = globalThis.document?.hidden || (rafHandle && t - lastRafAt > 65);
+    if (throttled && !this.away) s.advance(dt, []);
     else if (t - s.idle > 100) s.pulse();
     const l = s.logs[this.me];
     // before the session forgets it. Nothing after the end interests anybody
@@ -402,7 +467,10 @@ export class Duel {
     const i = this.me,
       two = (l) => (Array.isArray(l) ? l[i] : 0);
     this.over = { how: o.how, why: o.why || '', win: o.winner === i, was: two(o.was), now: two(o.now), from: two(o.from), to: two(o.to), d: two(o.now) - two(o.was) }; // prettier-ignore
-    if (playing === this) playing = null;
+    if (playing === this) {
+      playing = null;
+      stopClock();
+    }
     this.line.end();
     this.onover?.(this.over);
     if (is.duel === this) be({ state: 'over', league: this.league, duel: this, result: this.over, foe: is.foe, you: is.you });

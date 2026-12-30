@@ -7,7 +7,7 @@
 //   device cannot run it). .cause says more
 // The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 27 MB on the way here. What they wear is read by wear.js, 14 MB more.
 import { likeness } from '../../cast/likeness.js';
-import { wear } from './wear.js';
+import { wear, closeWear } from './wear.js';
 const AT = new URL('../../../vision/', import.meta.url).href,
   LONG = 1280; // no picture is looked at larger than this
 export class Unseen extends Error {
@@ -234,7 +234,37 @@ export async function look(file, say = () => {}) {
   pic.close?.();
   return { seen, small, many, missed };
 }
+const IDLE_MS = 90_000;
+let idleTimer = null;
+function refreshIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    closeVision().catch(() => {});
+  }, IDLE_MS);
+  idleTimer.unref?.();
+}
+/** closes every loaded MediaPipe reader and the ONNX wear session to free WASM memory */
+export async function closeVision() {
+  clearTimeout(idleTimer);
+  idleTimer = null;
+  for (const name of Object.keys(out)) {
+    const p = out[name];
+    delete out[name];
+    try {
+      const r = await p;
+      await r?.close?.();
+    } catch {}
+  }
+  await closeWear();
+}
 export async function see(file, say) {
-  const { seen, ...more } = await look(file, say);
-  return { ...likeness(seen), ...more };
+  clearTimeout(idleTimer);
+  idleTimer = null;
+  try {
+    const { seen, ...more } = await look(file, say);
+    return { ...likeness(seen), ...more };
+  } finally {
+    refreshIdle();
+  }
 }
