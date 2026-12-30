@@ -122,14 +122,15 @@ export class View {
     if (o.roll) c.rotateZ(o.roll);
     this.app.R.setLens(clamp(o.fov, 30, 100), o.fish);
     this.clear(o, a, dt);
-    // no room behind you and none above: then you are what is in the way, and you go too, with what you wear on the belt
+    // no room behind you and none above, so that the camera is inside you: only then you go too, with what you wear on the belt. The rig
+    // does what it can to keep that from happening (camrig.js, above)
     const me = this._self;
     me.x = a.pos.x;
     me.y = a.pos.y;
     me.z = a.pos.z;
     me.tall = a.tall;
-    const to = gone(me, c.position, null, false);
-    this.self = damp(this.self, to, to > this.self ? 26 : 9, dt);
+    const to = gone(me, c.position, null, 'in');
+    this.self = damp(this.self, to, to > this.self ? 26 : 16, dt);
     if (this.self < 0.004) this.self = 0;
     const mine = this.mine;
     mine.length = 0;
