@@ -114,16 +114,72 @@ const COATS = {
     for (let s = 70; s < 470; s += 64) cuff(light, s + 36, 15), cuff(deep, s, 6);
   },
 };
+/** what a suit and a coat have in common: a crease of light, pockets with a flap, a row of buttons */
+function tailored({ path, oval, cuff }, c, { low, pocket, buttons, breast }, back) {
+  const light = mix(c, '#fff6ec', 0.13),
+    deep = mix(c, '#0a0814', 0.36);
+  for (const s of both) {
+    path(light, [s * 104, 1272, s * 172, 1238, s * 236, 1172, s * 206, 1172, s * 150, 1224, s * 104, 1250]);
+    path(deep, [s * 150, 1122, s * 108, 1084, s * 142, 1100]);
+    if (back) continue;
+    // the dart that makes a waist
+    path(deep, [s * 112, 1110, s * 108, 1010], 3.5);
+    path(light, [s * 98, pocket + 9, s * 146, pocket + 3, s * 146, pocket - 20, s * 98, pocket - 14]);
+    path(deep, [s * 96, pocket + 9, s * 148, pocket + 3], 5);
+    path(deep, [s * 98, pocket - 14, s * 146, pocket - 20], 3);
+  }
+  cuff(deep, 356, 4);
+  if (back) return path(deep, [0, 1270, 0, 700], 3.5);
+  // the lapels go on down to the first button
+  for (const s of both) path(light, [s * 30, 1130, s * 98, 1122, s * 88, 1086, s * 64, low, s * 30, low]), path(deep, [s * 98, 1122, s * 88, 1086, s * 64, low], 4);
+  if (breast) path('#fffaf2', [66, 1108, 74, 1122, 84, 1112, 94, 1120, 102, 1104]), path(deep, [62, 1106, 108, 1102], 5);
+  for (const y of buttons) oval(deep, 90, y, 8), oval(mix(c, '#fff0dc', 0.42), 90, y + 1, 5.4);
+}
+Object.assign(COATS, {
+  blazer: (pen, c, back) => tailored(pen, c, { low: 1006, pocket: 946, buttons: [992, 946], breast: true }, back),
+  overcoat: (pen, c, back) => tailored(pen, c, { low: 1030, pocket: 985, buttons: [1034, 984, 934, 890] }, back),
+});
+/** buttoned: below the chest the two edges of the front meet, the left one on top */
+const shut = (p, i) => {
+  const x = Math.abs(p[i]),
+    k = p[i + 2] < 0.02 ? 0 : Math.min(1, Math.max(0, (1.13 - p[i + 1]) / 0.1)) * Math.min(1, Math.max(0, (0.15 - x) / 0.07));
+  if (p[i] > 0) p[i + 2] += 0.005 * k;
+  p[i] -= Math.sign(p[i]) * 0.076 * k;
+};
+/** the widest trousers have to go under a coat: what it hides of them is narrower */
+const beneath = (skirt) => (p, i) => {
+  const k = 0.36 * Math.min(1, Math.max(0, (p[i + 1] - 0.4) / 0.14)),
+    mid = skirt ? 0 : Math.sign(p[i]) * 0.085;
+  if (Math.abs(p[i]) > Math.abs(mid)) p[i] += (mid - p[i]) * k * (skirt ? 0.7 : 1);
+  p[i + 2] *= 1 - k * (skirt ? 0.9 : 0.6);
+};
+/** a coat hangs down over the thighs, a suit follows the waist */
+const HANG = {
+  blazer: (p, i) => (shut(p, i), larger({ long: 0.065, boxy: 0, flare: 0.05, puff: 0 })(p, i)),
+  overcoat: (p, i) => {
+    // a step takes the thigh forward
+    if (Math.abs(p[i]) < 0.19 && p[i + 2] > 0) p[i + 2] += 0.03 * Math.min(1, Math.max(0, (1.0 - p[i + 1]) / 0.13));
+    larger({ long: 0.36, boxy: 0.14, flare: 0.34, puff: 0.12 })(p, i);
+  },
+};
 const drawn = new Map();
 function coat(name) {
-  const [, kind, colour, under, ground, ink] = /^coat:(\w+):(#[0-9a-f]{6})(?::(\w+):(#[0-9a-f]{6}):(#[0-9a-f]{6}))?$/i.exec(name || '') || [];
+  // 'coat:blazer~check~#ink:#colour': woven in a pattern
+  const [, kind, cloth, thread, colour, under, ground, ink] = /^coat:(\w+)(?:~(\w+)~(#[0-9a-f]{6}))?:(#[0-9a-f]{6})(?::(\w+):(#[0-9a-f]{6}):(#[0-9a-f]{6}))?$/i.exec(name || '') || [];
   if (!kind || !Object.hasOwn(COATS, kind)) return null;
   if (!drawn.has(name))
     drawn.set(name, {
-      height: under ? 1260 : 700,
+      height: Object.hasOwn(HANG, kind) ? 2060 : under ? 1260 : 700,
+      back: Object.hasOwn(HANG, kind),
       covers: (area) => ['main', 'sheen', 'line', 'seam'].includes(area),
-      top: (pen) => COATS[kind](pen, colour),
-      ...(Object.hasOwn(CLOTHS, under || '') && { inner: weaver(under, ground, ink, [-0.2, 0.2, 0.8, 1.35]) }),
+      top: (pen, back) => {
+        if (Object.hasOwn(HANG, kind)) pen.base(colour);
+        if (Object.hasOwn(CLOTHS, cloth || '')) weaver(cloth, colour, thread, [-0.5, 0.5, 0.7, 1.35])(pen);
+        COATS[kind](pen, colour, back);
+      },
+      ...(Object.hasOwn(HANG, kind) && { sleeves: HANG[kind] }),
+      ...(kind === 'overcoat' && { legsUnder: beneath }),
+      ...(Object.hasOwn(CLOTHS, under || '') && { [Object.hasOwn(HANG, kind) ? 'shirt' : 'inner']: weaver(under, ground, ink, [-0.2, 0.2, 0.74, 1.35]) }),
     });
   return drawn.get(name);
 }
