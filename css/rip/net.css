@@ -112,7 +112,7 @@ button.npress:is(:hover,:focus-visible) .nn,:is(.pad,.keys) button.npress:focus 
 .nchoice::before{background:var(--paper)}.nchoice::after{background:var(--ink);inset:.3em -.3em -.38em .3em;opacity:1}
 .nchoice.world{--paper:var(--mint)}.nchoice.cup{--paper:#c6b9f2}.nchoice.duel{--paper:#ffad81}.nchoice.ranked{--paper:var(--butter)}
 .nsign{display:grid;place-items:center;justify-self:center;width:5.4em;height:4.7em}
-.nsign svg{display:block;width:100%;height:100%;max-height:4.7em}
+.nsign :is(svg,canvas){display:block;width:100%;height:100%;max-height:4.7em;object-fit:contain}
 .nsign .shout{font-size:2.6em;transform:rotate(-7deg) translateY(-.08em)}
 .nchoice b{display:block;font:400 2.25em/1.12 var(--show)}
 .nchoice small{display:block;font:700 1.35em/1.25 var(--text);margin-top:.1em}
