@@ -11,6 +11,7 @@
 //   vine   size [w, h, thickness] hangs flat on a wall that faces `yaw` (degrees); at = middle of its foot
 //   all    far: 1 for plants nobody walks up to (a quarter of the triangles)
 //          color, color2 with share 0..1 (flowers, dry leaves), dab: size of one dab in metres, seed
+//          tint: the colour of every other lump, for crowns whose own colour turns into one flat shape in the shade (blossom)
 // Things close together are put in one draw, 24 m squares (o.chunk). Returns a Group; g.dispose() frees it.
 import * as THREE from 'three';
 import { L, LUT_N, NEAR_N, FAR_N, OVER_N, OVER_FAR, dabTex } from './light.js';
@@ -201,7 +202,7 @@ function crown(b, o, lumps, dab, r, mid, belly = []) {
   const main = hex(o.color || '#7f9a3c');
   for (const [m, [c, q]] of lumps.entries()) {
     const low = belly[m] || 0;
-    b.lump(c, q, main, r, mid, o.far, lumps, low);
+    b.lump(c, q, o.tint && m % 2 ? hex(o.tint) : main, r, mid, o.far, lumps, low);
     const area = 4 * Math.PI * ((q[0] * q[1] + q[1] * q[2] + q[0] * q[2]) / 3),
       n = Math.max(8, Math.round((area / (dab * dab)) * 0.62 * (o.thick || 1)));
     for (let i = 0; i < n; i++) {
