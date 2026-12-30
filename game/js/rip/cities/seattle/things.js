@@ -137,6 +137,15 @@ export function stand(out) {
   out.hardBox([0, h / 2, -d + 0.05], [w, h, 0.1], { s: 'wood' });
   for (const s of [-1, 1]) out.hardBox([s * (w / 2 - 0.05), h / 2, -d / 2 + 0.04], [0.14, h, d + 0.08], { s: 'wood' });
   for (const s of [-1, 1]) out.box([s * (w / 2 - 0.05), h / 2, 0.02], [0.14, h, 0.12], W(C.cedar2));
+  // on the side towards the trees somebody has painted an umbrella, as high as a child
+  out.in(x1, 0, -d / 2 - 0.04, PI / 2, (q) => {
+    const at = (a, r = 0.56) => [r * cos(a), 1.28 + r * sin(a)];
+    flat(q, rect(-0.022, 0.62, 0.022, 1.3), 0.012, '#6b3f42', { m: 'wall' });
+    flat(q, [[-0.16, 0.56], [0.022, 0.56], [0.022, 0.63], [-0.16, 0.63]], 0.012, '#6b3f42', { m: 'wall' });
+    flat(q, [[-0.16, 0.63], [-0.1, 0.63], [-0.1, 0.72], [-0.16, 0.72]], 0.012, '#6b3f42', { m: 'wall' });
+    for (let i = 0; i < 5; i++) { const [a, b] = [(PI * i) / 5, (PI * (i + 1)) / 5], m = (a + b) / 2; flat(q, [[0, 1.3], at(a), at(m, 0.585), at(b)], 0.018, i % 2 ? '#fff1d6' : '#e8452c', { m: 'wall' }); } // prettier-ignore
+    for (const [u, y] of [[-0.42, 0.9], [0.36, 1.02], [0.44, 0.7], [-0.3, 0.52]]) flat(q, [[u, y], [u + 0.045, y - 0.12], [u, y - 0.17], [u - 0.045, y - 0.12]].reverse(), 0.012, '#8fc7d6', { m: 'wall' }); // prettier-ignore
+  });
   counter(out, x0 + 0.12, x1 - 0.12, -0.34, 0.06, 0.98, '#2f7d6a', C.cut);
   // the front of the counter: boards, and a painted wave of the sound with one orca
   for (let i = 0; i < 9; i++)
@@ -355,13 +364,37 @@ export function beach(out) {
   for (const [x, z, n] of [[5.6, -21.0, 5], [6.2, -21.5, 3]]) { let h = y(x, z); for (let i = 0; i < n; i++) { const k = 0.17 - i * 0.025; rock(out, x + 0.02 * sin(i * 2 + x), h + k * 0.2, z + 0.02 * cos(i * 3), [k * 1.25, k * 0.55, k], { seed: i + x, moss: 9, solid: 0, n: 6, c: [C.stone, '#b9b0b8', C.stone2][i % 3] }); h += k * 0.78; } } // prettier-ignore
   rowboat(out);
 }
-/** the roof of drift against a big log: sticks side by side, room for two */
+/** half a log, split: flat on top at y, its bark below. From x0 to x1 along z */
+function halfLog(out, x0, x1, y, z, r) {
+  const n = 6,
+    at = (x, i, k = 1) => [x, y - 0.75 * r * k * sin((i / n) * PI), z + r * cos((i / n) * PI)];
+  for (let i = 0; i < n; i++) out.poly([at(x0, i), at(x0, i + 1), at(x1, i + 1), at(x1, i)], W([C.drift3, C.drift2, C.drift][i % 3]));
+  out.poly([[x0, y, z + r], [x1, y, z + r], [x1, y, z - r], [x0, y, z - r]], W('#dcb58c')); // prettier-ignore
+  for (const [a, b] of [[0.45, 0.3], [-0.25, -0.35]]) out.poly([[x0 + 0.1, y + 0.004, z + r * a], [x1 - 0.2, y + 0.004, z + r * a], [x1 - 0.5, y + 0.004, z + r * b], [x0 + 0.35, y + 0.004, z + r * b]], { m: 'mark', c: '#c3926c', s: null }); // prettier-ignore
+  for (const [x, s] of [[x0, -1], [x1, 1]]) { const P = Array.from({ length: n + 1 }, (_, i) => at(x, i)); out.poly(s > 0 ? P.reverse() : P, W(C.cut)); } // prettier-ignore
+}
+/** what children and storms have built on the beach: a trunk over two forked posts, split logs leaning on it, an old sail against the rain */
 function shelter(out, x, z) {
   const r = dice(21);
   out.in(x, H(x, z) - 0.05, z, PI + 0.1, (q) => {
-    for (const s of [-1, 1]) q.rod([s * 1.1, 0, 0.5], [s * 1.0, 1.55, 0.35], 0.07, W(C.drift, { seg: 6 })), q.hard({ t: 'cyl', c: q.P(s * 1.05, 0.7, 0.42), r: 0.08, h: 0.8 }, { s: 'log' }); // prettier-ignore
-    q.rod([-1.45, 1.52, 0.35], [1.4, 1.58, 0.35], 0.075, W(C.drift2, { seg: 6 }));
-    for (let i = 0; i < 17; i++) { const u = -1.3 + i * 0.162; q.rod([u + r.in(-0.05, 0.05), 0.02, -1.15 + r.in(-0.15, 0.1)], [u + r.in(-0.06, 0.06), 1.66 + r.in(0, 0.25), 0.45 + r.in(0, 0.2)], r.in(0.045, 0.075), W(r.of([C.drift, C.drift2, C.drift3, C.board3]), { seg: 5, r2: 0.035 })); } // prettier-ignore
+    // up the slope of the roof: t 0 on the pebbles, 1 at the ridge
+    const at = (u, t, k = 0) => [u, 0.02 + 1.6 * t + 0.72 * k, -1.15 + 1.5 * t - 0.69 * k],
+      wood = [C.drift, C.board3, C.drift2, '#cdb8aa'];
+    for (const s of [-1, 1]) {
+      q.hose([[s * 1.16, -0.1, 0.52], [s * 1.02, 0.7, 0.44], [s * 1.05, 1.36, 0.36]], [0.125, 0.1, 0.095], W(C.drift2, { seg: 8 })); // prettier-ignore
+      for (const [e, l] of [[-1, 0.38], [1, s > 0 ? 0.14 : 0.36]]) q.hose([[s * 1.05, 1.3, 0.36], [s * 1.05, 1.44, 0.36 + e * 0.12], [s * 1.07, 1.44 + l, 0.36 + e * 0.2]], [0.08, 0.06, 0.008], W(C.drift2, { seg: 6 })); // prettier-ignore
+      q.hard({ t: 'cyl', c: q.P(s * 1.05, 0.7, 0.42), r: 0.08, h: 0.8 }, { s: 'log' });
+    }
+    q.hose([[-1.78, 1.56, 0.4], [-0.9, 1.5, 0.35], [0.4, 1.53, 0.34], [1.72, 1.66, 0.38]], [0.075, 0.115, 0.11, 0.06], W(C.board3, { seg: 8 })); // prettier-ignore
+    // the roof: ten split logs side by side, each as the sea has left it
+    for (let i = 0; i < 10; i++) {
+      const u = -1.28 + i * 0.284,
+        [a, b] = [r.in(-0.05, 0.05), r.in(-0.05, 0.05)],
+        w = r.in(0.13, 0.16),
+        e = i < 5 ? r.in(1.12, 1.32) : 1.03;
+      q.hose([at(u + a, 0, 0.02), at(u + b * 1.4, 0.5, 0.06), at(u + b, e, 0.1)], [w, w * 0.94, w * 0.62], W(wood[(i * 3 + (i >> 2)) % 4], { seg: 7 })); // prettier-ignore
+      q.rod(at(u + b, e - 0.01, 0.1), at(u + b, e + 0.004, 0.1), w * 0.615, W(C.cut, { seg: 7 }));
+    }
     q.skin(
       [
         [-1.4, 0, -1.15],
@@ -372,29 +405,22 @@ function shelter(out, x, z) {
       [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2],
       { s: 'log' },
     );
-    q.box([0, 0.22, -0.32], [1.9, 0.1, 0.42], { ...W(C.board3), s: 'wood', cap: C.cream }), q.box([-0.75, 0.09, -0.32], [0.14, 0.18, 0.36], W(C.drift3)), q.box([0.75, 0.09, -0.32], [0.14, 0.18, 0.36], W(C.drift3)); // prettier-ignore
-    // shells on strings, a red blanket
-    for (let i = 0; i < 6; i++) { const u = -1.0 + i * 0.4, l = 0.24 + 0.1 * (i % 3); q.rod([u, 1.5, 0.38], [u, 1.5 - l, 0.38], 0.004, S(C.rope, { seg: 3, open: 1 })), q.ball([u, 1.48 - l, 0.38], 0.032, W(i % 2 ? '#fff1d6' : '#e8a0a0', { seg: 6, rings: 4 })); } // prettier-ignore
-    cloth(
-      q,
-      [
-        [0.2, 0.285, -0.12],
-        [0.85, 0.285, -0.12],
-        [0.86, 0.06, -0.08],
-        [0.2, 0.05, -0.08],
-      ],
-      '#e8452c',
-      { amp: 0.015, n: [3, 2] },
-    );
-    q.poly(
-      [
-        [0.2, 0.285, -0.5],
-        [0.2, 0.285, -0.12],
-        [0.85, 0.285, -0.12],
-        [0.85, 0.285, -0.5],
-      ],
-      W('#e8452c'),
-    );
+    // the sail over its right half and down in front, striped, tied with rope
+    const sail = (u, t) => t > 1 ? [0.02 + u * 1.42 + 0.05 * sin(t * 9), 1.86 - (t - 1) * (1.7 + 0.4 * sin(u * 3.1)), 0.66 + 0.2 * (t - 1) + 0.03 * sin(u * 11)] : at(0.02 + u * 1.42 + 0.06 * sin(t * 5), 0.16 + t * 0.9, 0.24 + 0.05 * t + 0.035 * sin(u * 9 + t * 4)); // prettier-ignore
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) { const P = [sail(i / 6, j / 4), sail(i / 6, (j + 1) / 4), sail((i + 1) / 6, (j + 1) / 4), sail((i + 1) / 6, j / 4)]; q.poly(P, { m: 'wall', s: null, two: 1, c: j % 2 ? '#2f7f86' : '#f6e2bd', back: j % 2 ? '#235f68' : '#d9b994' }); } // prettier-ignore
+    for (let i = 0; i < 6; i++) q.poly([[0, 1.13], [0, 1.2], [1, 1.2], [1, 1.13]].map(([a, t]) => sail((i + a) / 6, t).map((v, k) => v + (k === 2 ? 0.012 : 0))), W('#2f7f86')); // prettier-ignore
+    for (const [u, t, k] of [[0.02, 0.02, -0.25], [1, 0.02, 0.3], [1, 0.8, 0.42]]) q.rod(sail(u, t), at(0.02 + u * 1.42 + k, max(0.02, t * 0.9), 0.02), 0.012, S(C.rope, { seg: 4, open: 1 })); // prettier-ignore
+    // floats that have come ashore, on ropes from the end of the ridge
+    for (const [u, l, c, k] of [[-1.62, 0.42, '#f2622f', 1], [-1.42, 0.72, '#ffd56b', 0.8]]) { // prettier-ignore
+      q.rod([u, 1.56, 0.4], [u, 1.5 - l, 0.4], 0.011, S(C.rope, { seg: 4, open: 1 }));
+      q.lathe([u, 1.5 - l - 0.34 * k, 0.4], [[0, 0], [0.1 * k, 0.03 * k], [0.14 * k, 0.12 * k], [0.14 * k, 0.2 * k, C.cream], [0.1 * k, 0.3 * k, C.cream], [0.03 * k, 0.34 * k, c], [0, 0.36 * k]], W(c, { seg: 10 })); // prettier-ignore
+    }
+    // half a trunk to sit on, with a red blanket
+    halfLog(q, -0.95, 0.95, 0.27, -0.32, 0.23);
+    for (const s of [-1, 1]) rock(q, s * 0.66, 0.02, -0.32, [0.2, 0.13, 0.2], { seed: s + 9, solid: 0 });
+    q.poly([[0.2, 0.285, -0.52], [0.2, 0.285, -0.08], [0.85, 0.285, -0.08], [0.85, 0.285, -0.52]], W('#e8452c')); // prettier-ignore
+    q.poly([[0.32, 0.29, -0.52], [0.32, 0.29, -0.08], [0.4, 0.29, -0.08], [0.4, 0.29, -0.52]], { m: 'mark', c: C.cream, s: null }); // prettier-ignore
+    cloth(q, [[0.2, 0.285, -0.08], [0.85, 0.285, -0.08], [0.86, 0.06, -0.04], [0.2, 0.05, -0.04]], '#e8452c', { amp: 0.015, n: [3, 2] }); // prettier-ignore
   });
 }
 /** an old rowing boat, half full of rain and ferns: nobody has the heart to take it away */
