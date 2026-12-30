@@ -831,7 +831,7 @@ export function likeness(seen) {
   o.mouth = Mw < 0.35 && m.smile < 0.5 ? 'small' : Mw < 0.385 && m.smile < 0.5 ? 'plain' : 'wide';
   o.mouthW = clamp(1.02 + (Mw - 0.385) * 1.6, 0.9, 1.12);
   o.lips = clamp(0.4 + (fat - 0.09) * 10, 0.3, 1.2);
-  o.rest = m.smile > 0.8 && m.mouth.open > 0.07 ? 'grin' : m.smile > 0.45 ? 'smile' : m.smile > 0.15 ? 'warm' : 'easy';
+  o.rest = m.smile > 0.8 && m.mouth.open > 0.07 ? 'laugh' : m.smile > 0.45 ? (m.mouth.open > 0.02 ? 'teeth' : 'beam') : m.smile > 0.15 ? 'beam' : 'little';
   o.blush = lum(num(o.skin)) < 130 ? 0.4 : 0.7;
   // ---- glasses and beard
   const g = m.glasses,
