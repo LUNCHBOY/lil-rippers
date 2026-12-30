@@ -42,7 +42,7 @@ export function aside(x, z, r) {
       };
     for (const L of FREE) {
       const [d, i, u] = onLine(L, x, z), a = L[i], b = L[i + 1]; // prettier-ignore
-      away(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, d, r + 0.55);
+      away(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, d, r + (L === TRAIL ? 1.1 : 0.55));
     }
     for (const s of [...STANDS, HERO_AT]) away(s.x, s.z, hypot(s.x - x, s.z - z), r + 0.42);
   }
@@ -89,8 +89,8 @@ export function rock(out, x, z, w, h, d, o = {}) {
 /** a handful of small stones, only drawn */
 export function pebbles(out, x, z, r, n, o = {}) {
   const q = dice(x * 5 + z * 3 + n);
-  for (let i = 0; i < n; i++) {
-    const a = q() * TAU, l = r * Math.sqrt(q()), s = q.in(0.07, 0.2) * (o.k || 1), X = x + cos(a) * l, Z = z + sin(a) * l; // prettier-ignore
+  for (let i = 0; i < n * 0.4; i++) {
+    const a = q() * TAU, l = r * Math.sqrt(q()), s = q.in(0.12, 0.27) * (o.k || 1), X = x + cos(a) * l, Z = z + sin(a) * l; // prettier-ignore
     out.lathe([X, (o.y ?? ground(X, Z)) - 0.02, Z], [[s, 0], [s * 0.9, s * 0.55], [0, s * 0.75]], { m: 'thin', c: q.of([C.rock.low, C.rock.top, C.rock.warm, C.rock.talus]), s: null, seg: 5, flat: 1, turn: q() * 6 }); // prettier-ignore
   }
 }
@@ -206,7 +206,7 @@ export function drift(out, kind, x, z, a, b, n, o = {}) {
       l = q() ** 0.72,
       X = x + cos(t) * a * l,
       Z = z + sin(t) * b * l;
-    if ((o.keep && !o.keep(X, Z)) || steep(X, Z) > 0.75) continue;
+    if ((o.keep && !o.keep(X, Z)) || steep(X, Z) > 0.75 || onLine(TRAIL, X, Z)[0] < 1.3) continue;
     KINDS[kind](out, X, ground(X, Z), Z, q.in(lo, hi), q, o.k || 1);
   }
 }

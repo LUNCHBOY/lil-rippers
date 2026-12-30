@@ -219,7 +219,7 @@ export function life(L) {
     for (let i = 0; i < 6; i++) (stones[i].visible = i < pile && !far), (stones[i].position.y = C[1] + i * 0.138 + (i === pile - 1 ? 0.7 * max(0, 1 - laid * 4) ** 2 : 0)); // prettier-ignore
   });
   // ---- small birds that wait for crumbs, and jays by the lake
-  L.flock({ at: [36.4, 7.6], r: 0.9, n: 6, k: 0.8, c: '#7f9fd0', perch: [[36.2, 0.77, 5.4, 1.2, 0.4], [32.7, 0.4, 12.4, 1.6, 0.2]] }); // prettier-ignore
+  L.flock({ at: [36.4, 7.6], r: 0.9, n: 6, k: 0.8, c: '#7f9fd0', perch: [[40.9, 0.77, 15.0, 1.2, 0.4]] }); // prettier-ignore
   L.flock({ at: [-1.6, -9.4], r: 0.8, n: 5, y: H[4], k: 0.9, c: '#4f86c8', perch: [[-13.2, H[4] + 0.8, -13.2, 0.2, 0.2], [2.0, H[4] + 1.0, -9.6, 0.4, 0.3]] }); // prettier-ignore
   // ---- what one hears. High up it is the wind
   const head = [0, 0, 0],

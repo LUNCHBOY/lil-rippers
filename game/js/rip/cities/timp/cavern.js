@@ -12,14 +12,14 @@ export const KIND = { rock: 0, flow: 1, thin: 2, glow: 3, plain: 4, heart: 5, cl
 const beside = (x, z, a, room = 0.34) => {
   const u = sin(a), w = cos(a), y = floorAt(x, z) + 0.3; // prettier-ignore
   let r = 0;
-  while (r < 5 && air(x + u * (r + room), y, z + w * (r + room)) < 0) r += 0.1;
+  while (r < 7 && air(x + u * (r + room), y, z + w * (r + room)) < 0) r += 0.1;
   return [x + u * r, floorAt(x + u * r, z + w * r), z + w * r];
 };
 /** The lamps: low, beside the way, in a small cage. [x, y, z, how strong]. The seventh stands behind the heart */
 export const LAMPS = [
-  [5.6, -25.7, 0.6, 0.9], [2.9, -28.3, -1.0, 1.0], [0.9, -31.4, 2.0, 0.9], [-0.3, -34.6, -1.5, 0.8],
-  [-0.9, -37.4, 2.2, 0.75], [-1.9, -38.9, 1.7, 0.85], [-8.3, -46.9, -2.55, 1.5], [-2.0, -44.8, 1.6, 0.9],
-  [-9.4, -42.9, -1.5, 0.8], [-9.5, -37.6, 1.6, 0.85], [-8.4, -31.8, -1.5, 0.95], [-6.7, -27.6, 1.7, 0.95], [-5.6, -23.4, -1.6, 0.85], [-4.0, -19.2, 1.6, 0.8],
+  [5.6, -25.7, 0.6, 1.3], [2.9, -28.3, -1.0, 1.8], [0.9, -31.4, 2.0, 1.7], [-0.3, -34.6, -1.5, 1.2],
+  [-0.9, -37.4, 2.2, 1.4], [-1.9, -38.9, 1.7, 1.05], [-8.3, -46.9, -2.55, 1.5], [-2.0, -44.8, 1.6, 0.9],
+  [-9.4, -42.9, -1.5, 0.8], [-9.0, -37.6, 1.6, 1.25], [-8.4, -31.8, -1.5, 1.6], [-6.7, -27.6, 1.7, 1.6], [-5.6, -23.4, -1.6, 1.3], [-4.0, -19.2, 1.6, 1.1],
 ].map(([x, z, a, s]) => [...beside(x, z, a), s]); // prettier-ignore
 /** which part a thing belongs to */
 const partOf = (x, z) => (x < -1.5 && z > -30 ? 3 : x < -5 && z > -40.2 ? 3 : z < -39.8 ? 2 : z < -34.2 ? 1 : 0);
@@ -27,7 +27,7 @@ const partOf = (x, z) => (x < -1.5 && z > -30 ? 3 : x < -5 && z > -40.2 ? 3 : z 
 const LINES = [WALK, [[-2.1, -44.2], ...STONES, [-8.6, -46.3]]];
 const offWay = (x, z) => { let d = 99; for (const L of LINES) for (let i = 0; i < L.length - 1; i++) { const [a, b] = L[i], [c, e] = L[i + 1], dx = c - a, dz = e - b, t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = min(d, hypot(a + dx * t - x, b + dz * t - z)); } return d; }; // prettier-ignore
 /** stones that grow up from the floor, [x, z, radius, height]: they are solid, so the map knows them too */
-const GROWN = [[-2.5, -46.6, 0.3, 1.5], [-3.0, -47.3, 0.24, 0.9], [-4.6, -48.3, 0.3, 1.2], [-1.6, -43.6, 0.26, 1.1], [-2.0, -42.9, 0.17, 0.6], [-9.0, -47.5, 0.24, 0.7], [-6.6, -48.6, 0.34, 1.7], [-1.5, -44.6, 0.2, 0.7], [1.5, -29.6, 0.18, 0.6], [-6.0, -29.0, 0.16, 0.45], [-5.7, -27.0, 0.2, 0.8]]
+const GROWN = [[-3.6, -48.6, 0.34, 1.6], [-4.6, -48.9, 0.24, 0.9], [-1.0, -43.4, 0.3, 1.2], [3.9, -30.4, 0.3, 1.1], [-9.6, -28.4, 0.32, 1.3]]
   .filter(([x, z, r]) => air(x, floorAt(x, z) + 0.3, z) < 0.25 && offWay(x, z) > r + 0.7); // prettier-ignore
 export function cavern(out) {
   const { P, part, rock } = skin();
@@ -65,10 +65,10 @@ export function cavern(out) {
   // the frame somebody has put into the lower mouth: two posts, a beam, and a plank to stamp the snow off
   const m = MOUTHS[0], yaw = Math.atan2(m.out[0], m.out[1]), at = (b, a, y) => [m.x + m.out[0] * a + m.out[1] * b, m.y + y, m.z + m.out[1] * a - m.out[0] * b]; // prettier-ignore
   const W = { m: 'prop', s: 'wood', yaw };
-  out.box(at(-0.84, 1.02, 0.98), [0.17, 2.1, 0.17], { ...W, c: '#8a6248', roll: 0.03 });
-  out.box(at(0.84, 1.02, 0.98), [0.18, 2.1, 0.16], { ...W, c: '#7c5742', roll: -0.02 });
-  out.box(at(0, 1.03, 2.08), [2.1, 0.19, 0.21], { ...W, c: '#94694e', roll: 0.02 });
-  out.box(at(0, 1.0, -0.02), [1.5, 0.07, 0.26], { ...W, c: '#8a6248', s: null });
+  out.box(at(-1.12, 1.02, 1.1), [0.19, 2.34, 0.19], { ...W, c: '#8a6248', roll: 0.03 });
+  out.box(at(1.12, 1.02, 1.1), [0.2, 2.34, 0.18], { ...W, c: '#7c5742', roll: -0.02 });
+  out.box(at(0, 1.03, 2.34), [2.76, 0.22, 0.23], { ...W, c: '#94694e', roll: 0.02 });
+  out.box(at(0, 1.0, -0.02), [2.0, 0.07, 0.28], { ...W, c: '#8a6248', s: null });
 }
 // ---- what is drawn
 class Bag {
@@ -155,7 +155,7 @@ function icicle(bag, x, y, z, len, r, up, c, c2, seed, sides = 6) {
 /** Stone that has run down the walls of the first cleft for as long as there is water: it hangs there in folds like a heavy curtain, a hand before
  *  the rock, with a wavy hem that is thin enough for the light. k: which side */
 function* curtain(bag, k) {
-  const A = [5.0, -26.3], B = [2.7, -28.6], C = [0.7, -32.2], n = 120, m = 7, rows = []; // prettier-ignore
+  const A = [4.9, -26.2], B = [1.6, -28.2], C = [0.3, -32.0], n = 120, m = 7, rows = []; // prettier-ignore
   for (let i = 0; i <= n; i++) {
     const t = i / n, u = 1 - t, x = u * u * A[0] + 2 * u * t * B[0] + t * t * C[0], z = u * u * A[1] + 2 * u * t * B[1] + t * t * C[1], dx = u * (B[0] - A[0]) + t * (C[0] - B[0]), dz = u * (B[1] - A[1]) + t * (C[1] - B[1]), l = hypot(dx, dz), ox = (-dz / l) * k, oz = (dx / l) * k, s = t * 7.4, f = floorAt(x, z); // prettier-ignore
     // the hem goes up and down in great bows, and the folds are never the same width
@@ -163,7 +163,7 @@ function* curtain(bag, k) {
     rows.push(Array.from({ length: m + 1 }, (_, j) => {
       const v = j / m, y = top + (hem - top) * v; // prettier-ignore
       let e = 0.3;
-      while (e < 2.6 && air(x + ox * (e + 0.08), y, z + oz * (e + 0.08)) < 0) e += 0.08;
+      while (e < 4.5 && air(x + ox * (e + 0.08), y, z + oz * (e + 0.08)) < 0) e += 0.08;
       const o = e + 0.1 - 0.23 * smooth(v * 1.6) - 0.055 * fold * smooth(v * 2.2) + 0.05 * smooth((v - 0.8) / 0.2), sl = cos(ph) * 0.95 * smooth(v * 2.2), q = hypot(1, sl); // prettier-ignore
       return bag.put([x + ox * o, y, z + oz * o], [(-ox + (dx / l) * sl) / q, 0.12, (-oz + (dz / l) * sl) / q], '#ffd9a0', '#cf7a42', KIND.cloth, v);
     }));
@@ -193,12 +193,12 @@ export function* shapes() {
     for (const q of of.keys()) {
       if (++n0 % 150 === 0) yield;
       const [x, y, z] = P[q], n = M[q], h = y - floorAt(x, z), blasted = k === 3 && (z > -26 || (z < -33 && z > -40)) || (k === 0 && x > 6) || (z < -32.4 && z > -35.4 && x > -2); // prettier-ignore
-      if (n[1] < -0.72 && h > 2.4 && !blasted && r() < (k === 2 ? 0.3 : k === 1 ? 0.4 : 0.34)) {
-        const near = hypot(x - HEART.x, z - HEART.z) < 1.9, len = min(h - 2.35, (k === 2 ? 0.35 + 2.4 * r() ** 2.4 : 0.15 + 0.9 * r() ** 2)) * (near ? 0.25 : 1), [c, c2] = hueAt(x, z); // prettier-ignore
+      if (n[1] < -0.72 && h > 2.4 && !blasted && r() < (k === 2 ? 0.13 : k === 1 ? 0.16 : 0.1)) {
+        const near = hypot(x - HEART.x, z - HEART.z) < 1.9, len = min(h - 2.35, (k === 2 ? 0.45 + 2.4 * r() ** 2 : 0.3 + 1.1 * r() ** 1.6)) * (near ? 0.25 : 1), [c, c2] = hueAt(x, z); // prettier-ignore
         if (len > 0.1) icicle(bag, x + 0.2 * r(), y, z + 0.2 * r(), len + 0.12, 0.035 + 0.1 * len * (0.7 + 0.6 * r()), -1, k === 1 ? '#fbf5ea' : c, k === 1 ? '#e6d6d6' : c2, r() * 9); // prettier-ignore
       }
       // the crooked twigs: they grow as they like, up, down and round a corner
-      if (k === 1 && z > -39.6 && h > 0.8 && h < 3.2 && n[1] < 0.5 && r() < 0.85) {
+      if (k === 1 && z > -39.6 && h > 0.8 && h < 3.2 && n[1] < 0.5 && r() < 0.3) {
         for (let e = 0, m = 1 + floor(4 * r()); e < m; e++) {
           let d = [n[0] + (r() - 0.5) * 1.2, n[1] + (r() - 0.5) * 1.2, n[2] + (r() - 0.5) * 1.2], s = 0.022 + 0.034 * r(); // prettier-ignore
           const p = [[x + (r() - 0.5) * 0.3 - n[0] * 0.05, y + (r() - 0.5) * 0.3 - n[1] * 0.05, z + (r() - 0.5) * 0.3 - n[2] * 0.05]], w = 0.005 + 0.008 * r(), many = 5 + floor(5 * r()); // prettier-ignore
