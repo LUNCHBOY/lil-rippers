@@ -338,6 +338,7 @@ export function gallery(out) {
   for (const x of [20, 22.2]) red(out, x, y + 2.36, z1 - 0.4, 0.86);
   sit(out, Y.g, 22.2, 6.15, 0, { back: 0, w: 1.6, c: C.wood2 });
   sign(out, 'cliff', 19.4, y + 1.55, 6.12, 0.62, { board: C.beam });
+  for (const x of [19.17, 19.63]) out.box([x, y + 0.8, 6.1], [0.05, 1.62, 0.05], { m: 'wall', c: C.post, s: null, skip: 'y' });
   out.in(22.3, y + 2.06, 6.2, 0, (q) => hewn(q, 'spin', 1.72)); // one word as tall as whoever reads it
   for (const [x, k] of [[18.2, 0.5], [20.3, 0.36], [23.6, 0.5]]) fern(out, x, y + 0.02, 6.0, k, { nx: 0, nz: 1, seed: x });
   vines(out, 22.8, y + 4.6, 5.9, 0, 1, 2.2, 1.6, 6, 8);

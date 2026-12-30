@@ -99,7 +99,7 @@ export function bridge(out) {
     for (const s of [0, PI]) q.in(0, 0, 0, s, (t) => lattice(t, 0, 5.6, 1.8, 0.4, 0.86, { sill: 0 }));
     roof(q, 6.12, 4.3, 3.3, 1.05, 1.4, { lift: 0.5, row: 0.28 });
   });
-  for (const [x, s] of [[x0 - 0.12, -1], [x1 + 0.14, 1]]) out.in(x, 0, z, (s * PI) / 2, (q) => sign(q, 'bridge', 0, 4.18, 0.02, 1.5, { board: C.beam, t: 0.05 })); // prettier-ignore
+  for (const [x, s] of [[x0 - 0.12, -1], [x1 + 0.14, 1]]) out.in(x, 0, z, (s * PI) / 2, (q) => { beam(q, [-w / 2, 4.46, -0.1], [w / 2, 4.62, 0.05], C.post2), sign(q, 'bridge', 0, 4.18, 0.02, 1.5, { board: C.beam, t: 0.05 }); }); // prettier-ignore
   for (const x of [29.6, 33.5]) red(out, x, 4.3, z, 1.05);
   boulder(out, 27.6, Y.bed, 7.4, 0.9, 0.7, 0.9, 3, { moss: 1 });
   boulder(out, 31.4, Y.bed, 8.6, 1.1, 0.8, 0.75, 5, { moss: 1 });
@@ -211,7 +211,7 @@ function inside(q, a, d, h) {
   out2(q, 2.4, h);
   for (const [x, z] of [[-3.7, -2.2], [3.6, -2.3], [0, -3.4]]) {
     q.rod([x, h - 0.05, z], [x, 2.58, z], 0.008, { m: 'thin', c: C.iron, s: null, seg: 3, open: 1 });
-    q.lathe([x, 2.42, z], [[0.26, 0], [0.2, 0.1], [0.05, 0.2]], { m: 'wall', c: '#2f7a6c', s: null, seg: 10 });
+    q.lathe([x, 2.42, z], [[0.26, 0], [0.2, 0.1], [0.05, 0.2], [0, 0.2]], { m: 'wall', c: '#2f7a6c', s: null, seg: 10 });
     q.ball([x, 2.49, z], 0.09, { m: 'glow', c: '#ffe2a0', s: null, seg: 7 });
     pool(q, x, f + 0.02, z, 1.7, 1.4, { a: 0.42 });
   }
@@ -285,6 +285,7 @@ export function lane(out) {
     q.poly([[-1.6, 2.85, 0.1], [1.6, 2.85, 0.1], [1.6, 2.4, -1.1], [-1.6, 2.4, -1.1]], { m: 'wall', c: C.red, s: 'cloth', two: 1 });
     for (let i = 0; i < 8; i++) q.poly([[-1.6 + i * 0.4, 2.4, 1.41], [-1.2 + i * 0.4, 2.4, 1.41], [-1.4 + i * 0.4, 2.18, 1.41]].slice(0).reverse(), { m: 'wall', c: i % 2 ? C.gold : C.cream, s: null, two: 1 }); // prettier-ignore
     sign(q, 'tops', 0, 2.05, 1.06, 1.5, { board: C.beam, t: 0.04 });
+    for (const x of [-0.6, 0.6]) q.rod([x, 2.28, 1.08], [x, 2.52, 1.08], 0.012, { m: 'thin', c: C.pale2, s: null, seg: 4, open: 1 });
     // tops of wood, painted, on small dishes; and a string of them overhead
     const cs = [C.red, C.gold, C.jade, C.blue, C.cream, '#e8447a', '#f0a53c'];
     for (let i = 0; i < 13; i++) { const x = -1.12 + (i % 7) * 0.37 + (i > 6 ? 0.18 : 0), z = i > 6 ? 0.52 : 0.84; q.lathe([x, 0.92, z], [[0.012, 0], [0.03, 0.03], [0.1, 0.1], [0.105, 0.125], [0.05, 0.15], [0.016, 0.16], [0.014, 0.23], [0.001, 0.235]], { m: 'wall', c: cs[i % 7], s: null, seg: 9 }); q.lathe([x, 0.92, z], [[0.108, 0.104], [0.109, 0.122]], { m: 'thin', c: cs[(i + 3) % 7], s: null, seg: 9 }); } // prettier-ignore
@@ -348,7 +349,7 @@ export function houses(out) {
   rail(out, [[57.1, y + 0.34, 14.5], [63.7, y + 0.34, 14.5]], { h: 0.9, c: C.wood, c2: C.wood2 });
   out.in(63.4, y, -5.8, -PI / 2 + 0.1, (q) => house(q, 4.6, 4.0, 2.6, { door: 0.8, wins: [[-1.0, 0.92, 1.5, 1.1]], wall: '#fbe6bc', tile2: '#5a5674', foot: C.foot, glow: C.lamp })); // prettier-ignore
   // between them: washing, nets on poles, fish that dry in the sun, a hen coop
-  washing(out, [54.9, y + 2.7, 2.2], [57.4, y + 2.9, 7.4], 'tshkts');
+  washing(out, [55.2, y + 2.7, 1.22], [57.4, y + 2.86, 7.78], 'tshkts');
   net(out, 58.6, y, 1.05, 0, 2.6);
   // before the rock a white wall under its own small roof: two carp, and between them what they fight over
   out.in(65.15, y, 4.0, -PI / 2, (q) => {
