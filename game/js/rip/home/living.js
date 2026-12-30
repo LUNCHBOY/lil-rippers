@@ -196,7 +196,7 @@ export function living(put, r) {
     });
   }, [-2.95, 0, -2.92], 8); // prettier-ignore
   put(dogBed, [SPOTS.dog[0], 0, SPOTS.dog[1]]);
-  // while there is a battle: a plain pale round cloth over the little town. The bowl and the rippers are the clearest thing in the room
+  // while there is a battle: a thin pale round cloth over the little town. It keeps its colours, and the bowl stays the clearest thing in the room
   put((o) => {
     const ring = (a, b, c, y) => {
       for (let i = 0; i < 48; i++) {

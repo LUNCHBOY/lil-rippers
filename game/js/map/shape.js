@@ -919,7 +919,7 @@ export class Out {
     if ((o.m === 'leaf' || o.m === 'thin') && (o.tufts !== 0 || o.dabs) && r > 0.07 && !this.item.moves) {
       const at = this.P(...c),
         far = o.far || this.item.cell === 'far' || this.zone === 'far';
-      this.plants.push({ kind: 'clump', at, r, flat: o.flat || 1, taper: o.taper || 0, rag: o.rag || 0, color: o.c, color2: typeof o.top === 'string' ? o.top : tone(o.c, 0.14), share: o.share ?? (o.bloom ? 0.42 : 0.3), bloom: o.bloom, quiet: o.m === 'thin', far: far ? 1 : undefined, seed: 1 + (floor(abs((o.seed || 1) * 7.3 + at[0] * 31.7 + at[1] * 17.1 + at[2] * 53.9)) % 9973) }); // prettier-ignore
+      this.plants.push({ kind: 'clump', at, foot: o.foot === undefined ? undefined : at[1] - c[1] + o.foot, r, flat: o.flat || 1, taper: o.taper || 0, rag: o.rag || 0, color: o.c, color2: typeof o.top === 'string' ? o.top : tone(o.c, 0.14), share: o.share ?? (o.bloom ? 0.42 : 0.3), bloom: o.bloom, quiet: o.m === 'thin', far: far ? 1 : undefined, seed: 1 + (floor(abs((o.seed || 1) * 7.3 + at[0] * 31.7 + at[1] * 17.1 + at[2] * 53.9)) % 9973) }); // prettier-ignore
       if (o.s === null || far) return this;
       const rad = (r + (o.dabs ? 0.022 : 0)) * min(1, o.flat || 1);
       this.hard({ t: 'ball', c: at, r: rad, h: [rad, rad, rad] }, o);
