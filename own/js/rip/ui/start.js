@@ -35,6 +35,8 @@ const VIEWS = {
   make: [[0, 0.44, 1.0], [0, 0.085, 0], 27, -0.42],
   // somebody is being made: they stand on the left, all of them or only the head
   whole: [[0, 1.05, 3.9], [0, 0.93, 0], 36, -0.42],
+  // a special is played out in the bowl: all of it, from the side and from above
+  clip: [[0, 2.3, 3.95], [0, 0.12, 0], 40, -0.46],
   head: [[0, 1.5, 1.75], [0, 1.44, 0], 27, -0.44],
   makeTall: [[0, 0.6, 1.3], [0, -0.08, 0], 36, 0],
   go: [[0, 0.34, 1.02], [0, 0.2, 0], 36, 0],
@@ -277,12 +279,6 @@ export default (app) => {
       wait = p ? (body ? 0.09 : 0.01) : 0;
       if (!p && body) body.root.visible = false;
     };
-    stand.move = (sig) => {
-      if (!body) return;
-      body.f.throwNow();
-      setTimeout(() => body && (body.f.thrown = null), 1400);
-      if (parts()) trick(sig, new Take(parts(), 0.4));
-    };
     const end = () => {
         M?.leave();
         M = null;
@@ -297,6 +293,7 @@ export default (app) => {
         glass,
         stand,
         tint: (c) => booth.tint(c),
+        deep: (on) => (booth.g.position.z = app.square.z - (on ? 2.4 : 1.25)),
         from,
         back: () => (end(), CAST || mine().length ? who() : home()),
         done(id) {
