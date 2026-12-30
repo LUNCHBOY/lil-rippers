@@ -756,6 +756,7 @@ export default class Folk {
   }
   /** who sits down with you. The tour makes people you have beaten a little stronger (place.seat) */
   seat(p) {
+    if (!p.me) return null; // a dog: nobody to battle
     if (this.town.easy) return { ...atHome(p.id, this.app.save?.active?.()), name: p.me.name };
     return this.place.seat?.(p.id) || seatOf(p.me);
   }

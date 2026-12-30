@@ -114,7 +114,7 @@ export function cocoa(out, [w, h, d]) {
   }
   flat(out, rect(-0.62, 0.45, 0.62, 0.86), z + 0.006, C.butter);
   sign(out, 'cocoa', 0, 0.655, z + 0.012, 1.16);
-  for (const x of [a + 0.06, b - 0.06]) for (const q of [-z + 0.06, z - 0.06]) out.rod([x, 0.98, q], [x, 2.05, q], 0.028, W(C.cream, { seg: 6 })); // prettier-ignore
+  for (const x of [a + 0.06, b - 0.06]) for (const q of [-z + 0.06, z - 0.06]) out.rod([x, 0.98, q], [x, 2.05 + ((h - 2.05) * 0.26) / (z + 0.2), q], 0.028, W(C.cream, { seg: 6 })); // prettier-ignore
   // stripes over it
   const n = 9;
   for (let i = 0; i < n; i++) {
@@ -285,7 +285,7 @@ export function winter(out) {
     [-0.3, 4.7, -14.8, 0.34, '#ffffff'],
   ]) {
     // prettier-ignore
-    out.rod([x, y + k, z], [x, 5.9, z], 0.008, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });
+    out.rod([x, y + k, z], [x, 6.45, z], 0.008, { m: 'thin', c: C.plate, s: null, seg: 3, open: 1 });
     const n = 5,
       p = (i) => { const a = PI / 2 + (i * PI) / n, q = i % 2 ? k * 0.42 : k; return [x + cos(a) * q, y + sin(a) * q, z]; }; // prettier-ignore
     // folded: every ray has a light and a darker half, on both sides

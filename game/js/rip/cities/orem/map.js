@@ -64,12 +64,12 @@ export const CITY = {
     ...['court', 'step', 'brook', 'east', 'trees', 'food'].map((k) => all('rooms ' + k, (out) => A.rooms(out, k), k)),
     ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z], i) => one('post ' + i, x * POST.at, z * POST.at, 0, A.post)), // prettier-ignore
     // Each sign faces the approach from the court. The other face points home.
-    one('court entry', 0, 10.65, 0, o => rail(o, 'arrival', 'out', 5.85)),
+    one('court entry', 0, 10.65, 0, o => rail(o, 'arrival', 'out', 5.95)),
     one('north walk', 0, -10.6, 0, o => rail(o, 'northWalk', 'atrium', 5.85)),
-    one('east walk', 10.62, 0, -90, o => rail(o, 'eastWalk', 'atrium', 5.8)),
-    one('west walk', -10.62, 0, 90, o => rail(o, 'westWalk', 'atrium', 6.2)),
+    one('east walk', 10.62, 0, -90, o => rail(o, 'eastWalk', 'atrium', 5.9)),
+    one('west walk', -10.62, 0, 90, o => rail(o, 'westWalk', 'atrium', 6.3)),
     one('cafe entry', 5.6, -23.3, -90, o => rail(o, 'cafe', 'leftCourt', 6.2, 4.65)),
-    one('west arcade', -36.8, P.WEST, 90, o => rail(o, 'toRace', 'rightCourt', 6.05)),
+    one('west arcade', -36.72, P.WEST, 90, o => rail(o, 'toRace', 'rightCourt', 6.2)),
     all('cafe mosaic', dining, 'food'),
     all('starting line', start, 'brook'),
     all('beams', A.beams, 'court'),
@@ -84,7 +84,7 @@ export const CITY = {
     ...Object.entries(P.about(D, T)).map(([k, f]) => all('about ' + k, f, k)),
     // they end a little lower, where the wall begins
     ...Object.entries(FRONTS).map(([id, f]) => at(id, (out, [w]) => f(out, [w, H.low - 0.22]))),
-    ...P.STEELS.map((x) => piece('steel ' + x, [x, 0, (FOODS.z0 + FOODS.z1) / 2], 0, (out) => (A.steel(out), crown(out, [0, 1.0, 0], 1.0, { n: 14, cut: 4, dry: 0, seed: x, cols: ['#9cc468', '#74b062', '#549862', '#40805e'] })), { cell: 'food' })), // prettier-ignore
+    ...P.STEELS.map((x) => piece('steel ' + x, [x, 0, (FOODS.z0 + FOODS.z1) / 2], 0, (out) => (A.steel(out), crown(out, [0, 0.98, 0], 0.64, { n: 14, cut: 4, dry: 0, seed: x, cols: ['#9cc468', '#74b062', '#549862', '#40805e'] })), { cell: 'food' })), // prettier-ignore
     piece('stream', [BROOK[0], 0, BROOK[1]], 0, N.stream, { cell: 'brook' }),
     at('bridge', N.bridge),
     all('presents', B.presents, 'west'),

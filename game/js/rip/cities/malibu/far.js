@@ -257,8 +257,6 @@ export function creek(out) {
     [1.29, C.sand3, 0.013],
     [1.16, '#ba9a73', 0.02],
     [1, '#70a697', 0.027],
-    [0.84, '#538e86', 0.033],
-    [0.57, '#417c79', 0.038],
   ]) {
     const p = ([x, z, w], s) => [x + s * w * scale, z];
     for (let i = 1; i < CREEK.length; i++) {
@@ -266,6 +264,33 @@ export function creek(out) {
         b = CREEK[i];
       floorOn(out, [p(a, -1), p(a, 1), p(b, 1), p(b, -1)], c, y);
     }
+  }
+  // deeper water, its edge never straight: it wanders between the banks
+  const bed = (t) => {
+    const k = Math.min(floor(t), CREEK.length - 2);
+    return [0, 1, 2].map((j) => CREEK[k][j] + (CREEK[k + 1][j] - CREEK[k][j]) * (t - k));
+  };
+  for (const [scale, c, y, seed] of [
+    [0.84, '#5a9a90', 0.032, 0],
+    [0.6, '#46857f', 0.0365, 2.1],
+  ])
+    for (let i = 0, n = (CREEK.length - 1) * 5; i < n; i++) {
+      const p = (k, s) => {
+        const [x, z, w] = bed(k / 5);
+        return [x + s * w * scale * (1 + 0.13 * Math.sin(k * 1.35 + seed + s * 1.7) + 0.05 * Math.sin(k * 3.1 + seed)), z];
+      };
+      floorOn(out, [p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)], c, y);
+    }
+  // the sky in it: long soft shapes, lightest in their middle
+  for (let i = 0; i < 15; i++) {
+    const [x, z, w] = bed(((i + 0.5) / 15) * (CREEK.length - 1)),
+      l = w * r.in(0.34, 0.56),
+      u = x + r.in(-0.28, 0.28) * w;
+    for (const [k, c, y] of [
+      [1, '#6fb0ad', 0.0405],
+      [0.62, '#9fd0d6', 0.0435],
+    ])
+      floorOn(out, [...Array(12)].map((_, j) => { const a = (-j / 12) * 6.2832; return [u + Math.cos(a) * l * k, z + Math.sin(a) * (0.13 + 0.05 * (i % 3)) * k + 0.05 * Math.sin(a * 2 + i)]; }), c, y); // prettier-ignore
   }
   for (let i = 0; i < 114; i++) {
     const t = r.in(0, CREEK.length - 1.01),
@@ -309,7 +334,7 @@ export function creek(out) {
         [x + l * 0.12, z + 0.023 + l * 0.014],
       ],
       '#a2ccc1',
-      0.043,
+      0.0475,
     );
   }
   out.in(22.14, 0, -2.85, 2.9, (q) => {
