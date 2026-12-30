@@ -11,6 +11,7 @@ import { EYES } from '../body/face.js';
 import { CLOTH as CLOTHES } from './mine.js';
 import { COATS, FIELDS, OPEN, clean, NONE } from './made.js';
 import { judge, ours } from './garments.js';
+import { ask } from './garment-ask.js';
 import { garb } from './garb.js';
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
   mix = (a, b, k) => a + (b - a) * k,
@@ -502,13 +503,28 @@ export function measure(seen) {
             const i = spot(mix(lp[a][0], lp[b][0], k) * L.w + d * wide1 * 0.05, mix(lp[a][1], lp[b][1], k) * L.h);
             if (i >= 0 && L.mask[i] === CLOTH) cloth.leg.push(paint(i));
           }
+  cloth.sole = [];
+  let toes = 0;
   for (const [a, b] of [[29, 31], [30, 32]]) // prettier-ignore
-    if (there(a, b, a - 2))
+    if (there(a, b, a - 2)) {
+      const worn = (i) => i >= 0 && (L.mask[i] === CLOTH || L.mask[i] === OTHER);
+      // the last bit of it above the ground, where the shoe is seen from the side
+      if (Math.abs(lp[a][0] - lp[b][0]) * L.w > wide1 * 0.35)
+        for (let k = 0.2; k <= 0.9; k += 0.05) {
+          const x = mix(lp[a][0], lp[b][0], k) * L.w,
+            y = mix(lp[a][1], lp[b][1], k) * L.h;
+          let end = -1;
+          for (let d = -0.1; d < 0.3; d += 0.02) if (worn(spot(x, y + d * wide1))) end = d;
+          for (const up of [0.03, 0.05]) if (end > -0.1 && end < 0.26 && worn(spot(x, y + (end - up) * wide1))) cloth.sole.push(paint(spot(x, y + (end - up) * wide1)));
+        }
       for (let k = 0.1; k <= 1; k += 0.06)
         for (let d = -3; d <= 1; d++) {
           const i = spot(mix(lp[a][0], lp[b][0], k) * L.w, mix(lp[a][1], lp[b][1], k) * L.h + d * wide1 * 0.05);
-          if (i >= 0 && (L.mask[i] === CLOTH || L.mask[i] === OTHER)) cloth.shoe.push(paint(i));
+          if (worn(i)) cloth.shoe.push(paint(i));
+          else if (i >= 0 && L.mask[i] === BODY) toes++;
         }
+    }
+  cloth.toes = cloth.shoe.length + toes > 20 ? toes / (cloth.shoe.length + toes) : -1;
   const skinny = ([s, c]) => (s + c > 12 ? s / (s + c) : -1);
   const [sideL, sideR] = side(ear);
   return {
@@ -706,15 +722,17 @@ export function likeness(seen) {
   o.topA = a || one(CLOTHES)[1];
   // a busy shirt in the middle and a calm cloth outside of it is a jacket over it, whatever the colours
   // the garment itself, as it is in the photo
-  const own = garb(seen, paint),
+  const asked = ask(seen.worn),
+    coated = asked.open?.open ?? 0.5,
+    own = garb(seen, paint, coated),
     sureOf = !!own?.sure;
   const calmEdge = m.cloth.busyMid > 0.25 && m.cloth.busyEdge >= 0 && m.cloth.busyEdge < 0.4 * m.cloth.busyMid,
-    jacket = sureOf ? own.open || calmEdge : calmEdge || (mids[0] && a && far(paint(mids[0]), a) > 110);
+    jacket = sureOf ? own.open || calmEdge : calmEdge || (coated > 0.15 && mids[0] && a && far(paint(mids[0]), a) > (coated > 0.6 ? 70 : 110));
   // the piece itself. Whatever is not in the picture is one of ours, always the same for the same photo
   if (own?.bareArms && own.reach < 0 && m.cloth.fore < 0) m.cloth.fore = 0.7;
-  if (own?.reach > 0.8) m.cloth.fore = Math.min(m.cloth.fore < 0 ? 1 : m.cloth.fore, 0.2);
+  if (own?.reach > 0.8 && !(asked.sleeve?.long < 0.3)) m.cloth.fore = Math.min(m.cloth.fore < 0 ? 1 : m.cloth.fore, 0.2);
   const C = Object.assign(m.cloth, { open: !!jacket, calmEdge, kid, own }),
-    seenAs = judge(seen.worn, C, kid);
+    seenAs = judge(seen.worn, C, kid, asked);
   const apart = (from, d) => {
     const l = CLOTHES.filter(([, c]) => from.every((f) => far(c, f) > d));
     return one(l.length ? l : CLOTHES, 3)[1];
@@ -775,10 +793,28 @@ export function likeness(seen) {
   o.botA = legs[0] ? paint(legs[0], 1.2) : quiet(o.topA, o.bottom, seed);
   if (seenAs.top === 'dress') (o.botA = o.topA), (o.botB = o.topB);
   else o.botB = blend(o.botA, lum(num(o.botA)) > 90 ? '#1e1b45' : '#fff1d6', 0.18);
+  // a pattern on them: the most of it, and what is furthest from that
+  o.botCloth = 'plain';
+  if (legs[0] && g2.botCloth && seenAs.top !== 'dress') {
+    const l = colours(m.cloth.leg, 3).filter((c) => c[3] > 0.1),
+      ink = l.length > 1 && paint(l.slice(1).reduce((b, c) => (apartOf([l[0], c], 0, 1) > apartOf([l[0], b], 0, 1) ? c : b)), 1.35);
+    if (ink && far(ink, o.botA) > 45) (o.botCloth = g2.botCloth), (o.botC = ink);
+  }
   o.shoes = g2.shoes || one(['fat', 'runner', 'boot', 'moc'], 1);
-  const shoe = colours(m.cloth.shoe, 2)[0];
-  o.shoeA = g2.shoes && shoe ? paint(shoe, 1.2) : lum(num(o.botA)) > 150 ? '#2f2b38' : '#fff4e4';
-  o.shoeB = apart([o.shoeA, o.botA], 120);
+  const [shoe, ...more] = colours(m.cloth.shoe, 3);
+  o.sole = NONE;
+  if (g2.shoes && shoe) {
+    // their own colours, and a sole that is as light or as dark as theirs
+    o.shoeA = paint(shoe, 1.2);
+    const [under] = colours(m.cloth.sole, 2),
+      second = more.map((c) => (c[3] > 0.14 ? paint(c, 1.2) : o.shoeA)).find((c) => far(c, o.shoeA) > 75);
+    o.shoeB = second || blend(o.shoeA, lum(shoe) > 120 ? '#1e1b45' : '#fff1d6', 0.16);
+    if (under && m.cloth.sole.length > 7 && far(paint(under), o.shoeA) > 60) o.sole = lum(under) > 140 ? '#fff6e8' : paint(under);
+    else if (lum(shoe) < 85) o.sole = blend(o.shoeA, '#1e1b45', 0.25);
+  } else {
+    o.shoeA = lum(num(o.botA)) > 150 ? '#2f2b38' : '#fff4e4';
+    o.shoeB = apart([o.shoeA, o.botA], 120);
+  }
   // when it was close: what else it may be. Different pieces only
   const guesses = [],
     [sure1] = seenAs.tops;
@@ -788,6 +824,8 @@ export function likeness(seen) {
     if (!guesses.some((g) => g.top === t.top)) guesses.push(t);
   }
   if (o.hat !== 'none' && g2.hat) o.hat = g2.hat;
+  // glasses: both the eye and the lines round the eyes have to say so. A shadow has lines, a pair pushed up into the hair is seen
+  if (seenAs.wears !== null) o.glasses = seenAs.wears > 0.5 && sure.glasses > (seenAs.wears > 0.9 ? 0.35 : 0.5) ? 'round' : 'none';
   if (o.glasses !== 'none' && g2.glasses) o.glasses = g2.glasses;
   if (o.hat !== 'none') {
     const c = colours(m.hatPx, 3).sort((x, y) => hsl(y)[1] * y[3] - hsl(x)[1] * x[3])[0];
