@@ -58,7 +58,7 @@ export function linesOf(l, b, device, own = '') {
   if (l.beat === 'end') return say('', 'Now finish the round!', 'Empty their health, knock them out or outlast their spin.', 'good');
   if (l.locked && l.step === 'lock') {
     if (l.pressed !== null) return l.pressed < 0 ? say('', 'Too early', 'That was your one press.') : null;
-    return l.flash ? say('dash', 'Now!', touch ? 'Tap Dash!' : 'Press Dash!', 'now') : say('dash', 'Wait for the flash', 'You both flash at once. You only get one press.');
+    return l.flash ? say('dash', 'Now!', touch ? 'Tap Dash!' : 'Press Dash!', 'now') : say('', 'Wait for the flash', 'You both flash at once. You only get one press.');
   }
   if (l.beat === 'rest' || !l.step || l.locked) return null;
   if (l.beat === 'good') {
