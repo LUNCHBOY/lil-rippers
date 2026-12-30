@@ -174,6 +174,11 @@ export function makeBench(parts = []) {
   const spanner = group(0.29, 1.2, -0.585, PI / 2);
   add(slab(0.036, 0.2, 0.018, 0.01), steel, [0, 0, 0], [0, 0, 0], spanner);
   for (const s of [-1, 1]) add(new THREE.TorusGeometry(0.036, 0.016, 8, 20, s < 0 ? PI * 2 : PI * 1.5), steel, [0, 0.01, s * 0.12], [PI / 2, 0, s < 0 ? 0 : -PI * 0.25], spanner); // prettier-ignore
+  // what they hang on: a peg on each side of the handle, and one through the ring
+  for (const [px, py] of [[0.112, 1.268], [0.168, 1.268], [0.29, 1.331]]) {
+    add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.08, 10), cream, [px, py, -0.562], [PI / 2, 0, 0]);
+    add(new THREE.CylinderGeometry(0.015, 0.015, 0.008, 14), red, [px, py, -0.522], [PI / 2, 0, 0]);
+  } // prettier-ignore
   // the lamp: foot, two arms, a big shade over the table
   const foot = group(0.56, top, -0.32);
   add(new THREE.CylinderGeometry(0.075, 0.085, 0.03, 28), mint, [0, 0.015, 0], [0, 0, 0], foot);
