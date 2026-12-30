@@ -227,14 +227,19 @@ export function assemble(S, given) {
   });
   skin.add(get('nose-' + face.nose) || get('nose-button'), flesh, { fix: form });
   // a moccasin's sock is as narrow as the leg: with the foot bent the leg came through, so it ends where the sock begins
-  skin.add(part('body'), flesh, {
+  const trunk = part('body'),
+    moc = shoes.piece === 'moc',
+    dark = covered(trunk, over.map((n) => trunk.hidden[n]).filter(Boolean)),
+    // a top that covers shoulders and upper arms and is open in front at most: polo, blouse, shirt. Never a tank top
+    wide = (i) => Math.abs(trunk.P[i * 3]),
+    closed = dark && !dark.some((d, i) => !d && trunk.P[i * 3 + 1] > 1.1 && wide(i) > (trunk.P[i * 3 + 1] > 1.3 ? 0.08 : 0.13) && wide(i) < 0.27);
+  skin.add(trunk, flesh, {
     under: over,
-    ...(shoes.piece === 'moc' && {
-      drop: (p, i) => p.P[i * 3 + 1] < 0.186,
-      fix: (P, i, m) => {
-        if (P[i + 1] < 0.186) for (const q of [0, 2]) P[i + q] -= m.N[i + q] * 0.014;
-      },
-    }),
+    // under such a collar the skin ends beside the breastbone: further out a raised shoulder took it along and out over the cloth
+    drop: (p, i) => (moc && p.P[i * 3 + 1] < 0.186) || (closed && p.P[i * 3 + 1] > 1.15 && wide(i) > 0.085 && wide(i) < 0.2),
+    fix: (P, i, m) => {
+      if (moc && P[i + 1] < 0.186) for (const q of [0, 2]) P[i + q] -= m.N[i + q] * 0.014;
+    },
   });
   skin.add(part('hand'), flesh, { under: over });
   // ---- cloth: colours by area, drawings by panel
