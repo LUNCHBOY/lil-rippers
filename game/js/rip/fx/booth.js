@@ -1,10 +1,12 @@
-// The photo booth for faces that cut in: one person's own head, the one that kneels at the bowl, photographed in nine feelings.
+// The photo booth for faces that cut in: one person's own head, the one that kneels at the bowl, photographed in nine feelings, and a tenth
+// for the card with a Riplord's name.
 //
 //   const b = new Booth(R)
-//   b.step(list)            one small step towards having everybody in the list, [look, flip, wears?]. true: there is more to do
+//   b.step(list)            one small step towards having everybody in the list, [look, flip, wears?, temper?]. true: there is more to do
 //   b.sheet(look, flip)     their sheet: a texture of COLS x ROWS pictures, or null. flip 1 looks to the right, -1 to the left
 //   FEELS                   the feelings, in order. Each has two pictures: how it begins, and all of it. cell(feel, 0 | 1) -> [column, row]
 //
+// temper: a Riplord's own pictures (folk/tempers.js). Whatever is not in there is as with everybody else.
 // What each of them shows is kind: read the note over the expressions before changing one.
 //
 // Colours are kept the way throwfx/portrait.js keeps them (root of the light, halved), so the strips can finish them like the picture.
@@ -15,7 +17,7 @@ import { fabricOf } from '../../body/fabrics.js';
 import { MOODS } from '../../body/face.js';
 import { clamp } from '../../util.js';
 import { BONES, INDEX, settle } from '../../anim/skeleton.js';
-export const FEELS = ['dealt', 'took', 'cool', 'edge', 'saved', 'spent', 'lock', 'call', 'sudden'];
+export const FEELS = ['dealt', 'took', 'cool', 'edge', 'saved', 'spent', 'lock', 'call', 'sudden', 'card'];
 export const COLS = 4,
   ROWS = 5,
   WIDE = 1.6; // how much wider than high a picture is
@@ -78,6 +80,11 @@ const DO = {
     [{ wow: 0.9 }, 0, [0.4, 0], [0, 0, 0]],
     [{ ripAwake: 1 }, 0, [0.42, 0], [-0.07, 0, 0.05]],
   ],
+  // the card with their name
+  card: [
+    [{ wow: 0.7 }, 0, [0.3, 0], [0.12, 0, -0.03]],
+    [{ ripDealt: 1 }, 0, [0.25, 0.1], [-0.06, 0, 0.1]],
+  ],
   // a shout: a deep breath, and out with it
   call: [
     [{ ripBreath: 1 }, 1, [0, 0], [-0.03, 0, -0.04]],
@@ -90,6 +97,13 @@ const OWN = {
   deadpan: { dealt: { ripDealt: 0.6, ripCool: 0.15 }, took: { ripTook: 0.75 }, edge: { ripEdge: 0.7 }, saved: { ripSaved: 0.7 }, call: { ripCall: 0.75 }, sudden: { ripAwake: 0.7, ripCool: 0.1 } }, // prettier-ignore
 };
 const TURN = { lock: 0.62, took: 0.34, edge: 0.28, spent: 0.32, cool: 0.34, call: 0.36, sudden: 0.5 };
+/** one picture of somebody: their own, or the one everybody has. What a Riplord looks like when all goes well is the face of their card */
+function pose(f, k, own, temper) {
+  const p = temper?.[f]?.[k] || (f === 'cool' && k && temper?.card?.[1]);
+  if (p) return ((MOODS.ripOwn = p.face), { ...p, mood: { ripOwn: 1 }, turn: p.turn ?? TURN[f] ?? 0.4 });
+  const [mood, shut, gaze, head, tongue] = DO[f][k];
+  return { mood: (k && own[f]) || mood, shut, gaze, head, tongue, turn: TURN[f] ?? 0.4 };
+}
 const EYES = [0, 1.4685, 0.09];
 settle(EYES, 0, 1);
 EYES[1] -= BONES[INDEX.head].at[1];
@@ -225,7 +239,7 @@ const at = new THREE.Vector3(),
   turn = new THREE.Quaternion(),
   angles = new THREE.Euler();
 /** all pictures of one person, one more with every step */
-function* shoot(r, look, flip, wears) {
+function* shoot(r, look, flip, wears, temper) {
   const { scene, flat, u, cam, lens, mask, clear } = (studio ||= build()),
     rt = (type, w = W, h = H, samples = 4) =>
       new THREE.WebGLRenderTarget(w, h, { type, samples, depthBuffer: samples > 0 }),
@@ -235,9 +249,9 @@ function* shoot(r, look, flip, wears) {
     body = makeBody(look),
     by = body.bones.by,
     size = body.size * body.look.head,
-    // Leave room for the Riplords' headwear and collars in the battle strip. close: nothing there that needs it.
+    // Leave room for the Riplords' headwear and collars in the battle strip. showCollar: down to the chest, or how many metres of them. close: nothing there that needs it.
     fabric = fabricOf(look.wear?.top?.fabric),
-    tall = (fabric?.showCollar ? 0.72 : fabric && !fabric.close ? 0.56 : TALL) * size,
+    tall = (fabric?.showCollar ? (fabric.showCollar === true ? 0.72 : fabric.showCollar) : fabric && !fabric.close ? 0.56 : TALL) * size,
     face = Math.atan2(G.sun.value.x, G.sun.value.z) - flip * SUN,
     far = 3.2 * size,
     own = OWN[body.look.face?.rest] || {},
@@ -252,8 +266,9 @@ function* shoot(r, look, flip, wears) {
     for (const f of FEELS)
       for (let k = 0; k < 2; k++) {
         yield;
-        const [mood, shut, gaze, [down, away, over], tongue] = DO[f][k],
-          from = face - flip * (TURN[f] ?? 0.4),
+        const { mood, shut, gaze, head, tongue, turn: aside } = pose(f, k, own, temper),
+          [down, away, over] = head,
+          from = face - flip * aside,
           old = [r.getRenderTarget(), r.getClearAlpha(), r.shadowMap.needsUpdate, r.autoClear],
           was = r.getClearColor(clear).getHex();
         by.neck.quaternion.copy(rest[0]).multiply(turn.setFromEuler(angles.set(down * 0.5, 0, 0)));
@@ -262,7 +277,7 @@ function* shoot(r, look, flip, wears) {
         scene.updateMatrixWorld(true);
         // where the eyes are while they look straight ahead: what the head does then is seen as moving
         by.head.getWorldPosition(at);
-        at.y += EYES[1] * size + tall * (fabric?.showCollar ? -0.13 : 0.03);
+        at.y += EYES[1] * size + tall * (fabric?.showCollar ? (fabric.showCollar === true ? -0.13 : -0.17) : 0.03);
         by.head.quaternion.multiply(turn.setFromEuler(angles.set(down * 0.6, flip * away, flip * over)));
         body.root.updateMatrixWorld(true);
         cam.fov = (Math.atan(tall / 2 / far) * 360) / Math.PI;
@@ -270,7 +285,7 @@ function* shoot(r, look, flip, wears) {
         cam.up.set(0, 1, 0);
         cam.lookAt(at);
         cam.updateProjectionMatrix();
-        body.face.blend((k && own[f]) || mood);
+        body.face.blend(mood);
         body.face.look(flip * gaze[0], gaze[1]);
         lit.show(shut, flip, !!tongue);
         r.setClearColor(0, 0);
@@ -325,12 +340,12 @@ export class Booth {
   }
   step(list) {
     if (!this.open) return true;
-    for (const [look, flip, wears] of list) {
+    for (const [look, flip, wears, temper] of list) {
       const id = this.id(look, flip);
       if (this.sheets.has(id)) continue;
       if (this.job?.id !== id) {
         this.job?.it.return();
-        this.job = { id, it: shoot(this.R.r, look, flip, wears) };
+        this.job = { id, it: shoot(this.R.r, look, flip, wears, temper) };
       }
       const q = this.job.it.next();
       if (q.done) {

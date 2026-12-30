@@ -12,8 +12,9 @@ import { strip } from './strip.js';
 import { Marks, K } from './marks.js';
 import { Booth, cell } from './booth.js';
 import { stageOf, breath } from './night.js';
+import { temperOf } from '../folk/tempers.js';
 import { THREE } from '../../render.js';
-import { slam } from './clinch.js';
+import { apart, white } from './clinch.js';
 const GAP = 2.5,
   MOST = 3,
   BAR = [3.7, 4.2, 4.9], // how strong the first, the second and the third of a round have to be
@@ -44,7 +45,7 @@ export class Faces {
     this.booth = new Booth(fx.R);
     // yours always comes from the left, like your name
     this.left = fx.me === 1 ? 1 : 0;
-    this.list = people.map((p, s) => p && [p.look, s === this.left ? 1 : -1, p.look?.wear?.top?.fabric && p.wears]).filter(Boolean);
+    this.list = people.map((p, s) => p && [p.look, s === this.left ? 1 : -1, p.look?.wear?.top?.fabric && p.wears, temperOf(p)]).filter(Boolean);
     this.m = [strip(fx.R, 'face'), strip(fx.R, 'face')];
     this.over = new Marks({ cap: 24, now: 12, flat: true, order: 0.7 });
     fx.screen.top.add(...this.m, this.over.mesh);
@@ -169,8 +170,10 @@ export class Faces {
     this.fx.sound.face('sudden', 0);
   }
   // ---------- the lock
+  /** while it is explained the two in the bowl have the picture to themselves */
   lock(e, key) {
     this.leave();
+    if (this.fx.graded) return;
     if (this.a) this.a.life = this.a.t;
     if (this.fx.cuts.a) return;
     if (![0, 1].every((s) => this.dress(this.m[s], s, 'lock'))) return;
@@ -316,9 +319,9 @@ export class Faces {
     const still = fx.calm,
       in1 = still ? 1 : back(clamp(d.t / 0.1)),
       gone = clamp((d.t - d.out) / 0.12),
-      // the heads go with the blows of the two in the bowl: back, and in
-      C = fx.clinch,
-      apart = lock && d.won < 0 && !still && bag.lock ? slam(C.time - bag.lock, C.beat) : 0,
+      // the heads go with the two in the bowl, and flash with them
+      since = lock && d.won < 0 && bag.lock ? bag.lock - bag.lockAt : -1,
+      off = lock && d.won < 0 && !still && bag.lock ? apart(since) : 0,
       beat = Math.floor(d.t * 20) % 2 ? 1 : -1,
       s0 = this.left ? -1 : 1, // which way seat 0 pushes
       over = d.won < 0 ? 0 : clamp(d.w / 0.12);
@@ -347,14 +350,14 @@ export class Faces {
       f.uLean.value = dir * 0.3;
       f.uIn.value = long * in1 * (1 - gone * gone) - 0.1 * gone;
       f.uT.value = still ? 0 : d.t;
-      f.uFlash.value = 0;
+      f.uFlash.value = white(since) * (still ? 0.45 : 0.85);
       f.uFocus.value.set(L * 0.27, 0);
       f.uCell.value.set(...cell(won ? 'dealt' : lost ? 'took' : d.feel, d.won >= 0 || d.t > 0.12 ? 1 : 0));
       const z = H * half * 2 * 1.36 * (1.04 + 0.2 * p + (won ? 0.12 * over : 0)),
         x =
           Math.min(L * 0.28, long - 0.2) +
           0.05 * p -
-          0.085 * apart +
+          0.085 * off +
           (lock && d.won < 0 && !still ? 0.006 * beat * dir : 0);
       f.uBox.value.set(side + dir * H * (lerp(-0.5, x, in1) - 0.9 * gone * gone), y * H - half * H + z * 0.5 - H * 0.008, z); // prettier-ignore
     }

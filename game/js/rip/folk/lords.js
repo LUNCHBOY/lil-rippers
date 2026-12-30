@@ -66,15 +66,14 @@ export function luchadora({ head, chest, hips }) {
 }
 
 /** Claude: straight out of the water. The wetsuit is only half off, its sleeves tied round his middle */
-export function bigwave({ head, chest, hips, forearmR }) {
-  const [gold, bleach, foam, fish, blue] = ['#d98a2e', '#ffd277', '#fff6dc', '#ff6a1a', '#1257d6'];
-  // hair to the collar, white at the ends from thirty-six summers of salt
-  for (let i = 0; i < 13; i++) {
-    const a = mix(1.2, 2 * PI - 1.2, i / 12),
-      [x, z] = [sin(a), cos(a)],
-      l = 0.35 + 0.4 * dice(i + 3);
-    head.lock([[x * 0.098, 0.12, z * 0.1 - 0.01], [x * 0.126, 0.04, z * 0.128 - 0.02], [x * 0.128, -0.04 * l, z * 0.138 - 0.022], [x * 0.15, -0.1 * l, z * 0.15 - 0.02]], [0.034, 0.042, 0.03, 0.001], i % 2 ? gold : '#e39a38', { flat: 0.6, tip: bleach, from: 0.7 }); // prettier-ignore
-  }
+export function bigwave({ chest, hips, forearmR, toeL, toeR }) {
+  const [foam, fish, blue] = ['#fff6dc', '#ff6a1a', '#1257d6'];
+  // no shoes since 1989: five toes on each foot, the big one inside
+  for (const [b, s] of [[toeL, 1], [toeR, -1]]) // prettier-ignore
+    [[-0.027, 0.062, 0.0165], [-0.006, 0.064, 0.0125], [0.01, 0.058, 0.0115], [0.024, 0.049, 0.0105], [0.036, 0.037, 0.0095]].forEach(([x, z, r]) => {
+      b.ball(r, '#ecb48c', [s * x, r - 0.024, z], { n: 10, s: [0.92, 0.9, 1.35] });
+      b.ball(r * 0.6, '#ffdcc4', [s * x, r * 1.55 - 0.024, z + r * 0.72], { n: 8, s: [1, 0.45, 0.8], rot: [0.5, 0, 0] });
+    });
   // a tooth of the one that wanted his board
   chest.rope([[-0.09, 0.165, 0.02], [-0.066, 0.1, 0.108], [0, 0.055, 0.132], [0.066, 0.1, 0.108], [0.09, 0.165, 0.02]], 0.0055, '#2a1c22', { n: 26 }); // prettier-ignore
   chest.spike([0, 0.06, 0.138], [0, -1, 0.1], 0.062, 0.017, foam, 4);
@@ -87,15 +86,32 @@ export function bigwave({ head, chest, hips, forearmR }) {
   forearmR.sleeve(-1, () => { for (let i = 0; i < 3; i++) forearmR.ring(0.037, 0.0065, [fish, foam, '#1f8f86'][i], [0, -0.17 - i * 0.013, 0], { rot: [PI / 2, 0, 0], n: 16 }); }); // prettier-ignore
 }
 
-/** Yaman Taşkıran: a sheepskin collar as wide as a door, and round his neck the iron one his dog wears against wolves */
+/** a nazar, the blue glass eye that looks back at whoever looks at you with envy. r: how wide. It looks along +z, turned by rot */
+function nazar(b, at, r, rot = [0, 0, 0]) {
+  b.turned(at, rot, () => {
+    b.ball(r, '#1437c4', [0, 0, 0], { n: 26, s: [1, 1, 0.34] });
+    for (const [c, k, z] of [['#fffaf0', 0.72, 0.27], ['#4cc3f2', 0.49, 0.33], ['#141230', 0.26, 0.38]]) b.cyl(r * k, r * k, r * 0.1, c, [0, 0, r * z], { rot: [PI / 2, 0, 0], n: 24 }); // prettier-ignore
+    // light in the glass
+    b.ball(r * 0.09, '#ffffff', [-r * 0.13, r * 0.14, r * 0.43], { n: 8, s: [1, 1, 0.5] });
+  });
+}
+
+/** Yaman Taşkıran: a nazar as big as a fist on his chest, like a third eye that never blinks, one in his ear, and one over his whole back */
 export function shepherd({ head, chest }) {
+  const [glass, sky, milk, gold] = ['#1437c4', '#4cc3f2', '#fffaf0', '#ffb92e'];
   fleece(chest, ['#f6ead2', '#fff6e4', '#ead9b8'], { r: 0.142, y: 0.165, fat: 0.043, n: 19, rows: 2, open: 0.62 });
   for (const s of both) for (let i = 0; i < 4; i++) chest.ball(0.034 - i * 0.002, i % 2 ? '#f6ead2' : '#fff6e4', [s * (0.1 + i * 0.006), 0.075 - i * 0.048, 0.128 - i * 0.002], { n: 8, s: [0.9, 1, 0.7] }); // prettier-ignore
-  chain(chest, '#b9b8cc', { drop: 0.1, r: 0.019, thick: 0.0076, n: 19, z: 0.185, wide: 0.1 });
-  for (let i = -3; i <= 3; i++) chest.spike([i * 0.026, 0.062 + i * i * 0.0055, 0.184 - i * i * 0.0035], [i * 0.16, -1, 0.5], 0.056, 0.0125, '#e4e3f0', 8);
-  head.ring(0.017, 0.005, '#ffb92e', [-0.106, 0.004, 0.008], { rot: [0, -0.5, 0], n: 16 });
-  // A moustache one can hang a kettle on. What lies over the mouth moves with it (body/whiskers.js), these are its two ends
-  for (const s of both) head.lock([[s * 0.034, 0.014, 0.111], [s * 0.054, 0.012, 0.107], [s * 0.072, 0.021, 0.1], [s * 0.082, 0.04, 0.096], [s * 0.075, 0.053, 0.099]], [0.011, 0.013, 0.01, 0.006, 0.001], '#2a1d24', { flat: 0.8, n: 22 }); // prettier-ignore
+  // glass beads round his neck, and what hangs on them
+  for (let i = 0; i < 17; i++) {
+    const t = (i / 16) * 2 - 1,
+      u = 1 - t * t;
+    chest.ball(0.0125, [glass, milk, sky, milk][i % 4], [sin((t * PI) / 2) * 0.1, 0.172 - 0.018 * u ** 0.8, 0.02 + 0.132 * u ** 0.45], { n: 9 }); // prettier-ignore
+  }
+  chest.ring(0.012, 0.004, gold, [0, 0.14, 0.158], { n: 14 });
+  nazar(chest, [0, 0.076, 0.176], 0.06, [-0.22, 0, 0]);
+  // and one in his ear
+  head.ring(0.011, 0.0032, gold, [-0.099, 0.014, 0.01], { rot: [0, -0.5, 0], n: 12 });
+  nazar(head, [-0.101, -0.019, 0.014], 0.023, [0, -0.5, 0]);
 }
 
 /** Ruth Haskell: dressed for four thousand metres, also when she fetches the post. Glacier goggles, and her rope always with her */
@@ -263,23 +279,13 @@ export function ringmaster({ head, chest, hips }) {
   head.ball(0.012, night, [0, 0.196, -0.01], { n: 8, s: [1, 0.5, 1] });
 }
 
-/** Lord Ripper: he still wears the cap from his first cup. The crown came later, and sits on top of it, a little crooked */
+/** Lord Ripper: nothing on his head, because he has nothing left to prove. One lock of his hair is as gold as his Lil Ripper */
 export function lordripper({ head, chest, hips }) {
-  const [gold, pale, red] = ['#ffb52e', '#ffe08a', '#e62039'];
-  head.turned([0.012, 0.178, -0.012], [-0.1, 0, -0.2], () => {
-    head.weave(2, 40, (i, j) => {
-      const a = (j / 40) * 2 * PI,
-        up = i === 2 ? 0.044 + 0.036 * (1 - abs((((j + 4) % 8) - 4) / 4)) : i * 0.026,
-        r = 0.098 + up * 0.12;
-      return [sin(a) * r, up, cos(a) * r];
-    }, gold, { round: true, back: '#c97b16' }); // prettier-ignore
-    head.ring(0.1, 0.0085, pale, [0, 0.004, 0], { rot: [PI / 2, 0, 0], n: 36 });
-    for (let i = 0; i < 5; i++) {
-      const a = (i * 2 * PI) / 5;
-      head.ball(0.0115, pale, [sin(a) * 0.108, 0.084, cos(a) * 0.108], { n: 9 });
-      head.ball(0.012, red, [sin(a + 0.63) * 0.103, 0.028, cos(a + 0.63) * 0.103], { n: 9, s: [1, 1.2, 1] });
-    }
-  });
+  const [gold, red] = ['#ffb52e', '#e62039'];
+  for (const [x, w, c, l, o] of [[0.052, 0.0115, '#e8951c', 0.7, 0], [0.041, 0.0125, gold, 0.9, 0.002], [0.029, 0.0125, '#ffc64d', 1.08, 0.004], [0.017, 0.0095, gold, 0.85, 0.003]]) // prettier-ignore
+    head.lock([[x - 0.004, 0.214, 0.02], [x + 0.002, 0.206, 0.07], [x - 0.004, 0.176, 0.107 + o], [x - 0.018 * l, 0.176 - 0.032 * l, 0.118 + o], [x - 0.044 * l, 0.176 - 0.062 * l, 0.113 + o]], [0.001, w * 0.75, w, w * 0.75, 0.0004], c, { flat: 0.45, n: 20 }); // prettier-ignore
+  // two rings, tight round his ear
+  for (const y of [0.04, 0.058]) head.ring(0.0085, 0.0026, gold, [0.0985, y, -0.002], { rot: [PI / 2, 0, 0], n: 14 });
   // the chain is his launch cord. He takes it off to play
   chain(chest, gold, { drop: 0.14, r: 0.0165, thick: 0.0066, n: 21, z: 0.156, wide: 0.074 });
   chest.cyl(0.03, 0.03, 0.016, gold, [0, -0.008, 0.156], { rot: [PI / 2, 0, 0], n: 6 });

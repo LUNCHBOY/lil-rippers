@@ -153,14 +153,13 @@ export class BattleSound {
   rattle(pan) {
     this.cue('rattle', 0.29, pan, vary(), 0.26)?.sample('teeth', 0.75, 0.81, 0.014);
   }
-  lock(pan, secs) {
-    this.cue('lock', 0.48, pan, 0.9, 0, secs);
+  /** they grind for as long as it takes, always the same: nothing in it tells when the flash comes */
+  lock(pan) {
+    this.cue('lock', 0.34, pan, 0.9, 0.85);
   }
-  /** in the lock: one, two, three, each higher and harder */
-  slam(i, pan) {
-    this.cue('contact', 0.27 + 0.1 * i, pan, 0.8 + 0.2 * i)
-      ?.sample('tap', 0.86, 0.75 + 0.19 * i)
-      .sample('ring', 0.14 * i, 0.9 + 0.2 * i, 0, 0.2);
+  /** both flash: a crack and a bell, and nothing else in the fight sounds like it */
+  flash(pan) {
+    this.cue('contact', 0.6, pan, 1.45)?.sample('bell', 0.75, 1.75).sample('tap', 0.86, 1.4);
   }
   shove(f, pan) {
     this.cue('guard', 0.28 + 0.43 * f, pan, 1 + f * 0.32)?.sample('tap', 0.89, 0.74 + f * 0.41);

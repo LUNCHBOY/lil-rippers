@@ -5,7 +5,6 @@
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Battle } from '../game/js/rip/sim/battle.js';
-import { T } from '../game/js/rip/sim/rules.js';
 import { set } from '../game/js/tuning.js';
 import { Bot } from '../game/js/rip/cup/bot.js';
 import { specOf } from '../game/js/rip/parts/catalogue.js';
@@ -19,7 +18,7 @@ export const SKILLS = {
   react: 'blocks whatever comes in fast',
   exact: 'and blocks at the last moment, for a perfect one',
   bait: 'runs in, stops short of the block, then goes in',
-  lock: 'hits the third slam of a lock on the beat',
+  lock: 'presses right after the flash in a clash',
   drop: 'waits up on the slope and comes down with it',
   wait: 'stays off while the other one leans in, comes when it stands up',
   runup: 'swings out first, to come in faster',
@@ -41,7 +40,7 @@ function play(can, n, late) {
     const [me, o] = b.rippers, i = { b: 0, x: 0, z: 0 }, t = b.tick; // prettier-ignore
     past.push(KEYS.map((k) => o[k]));
     if (b.phase === PHASE.RIP) i.b = b.phaseT < b.beat + (hash(n, b.round, 5) - 0.5) * 20 ? BTN.RIP : 0;
-    else if (b.bag.lock) i.b = b.bag.lock < T.ripLock.time - T.ripLock.beat + (hash(n, b.round, 9) - 0.5) * (can.lock ? 6 : 24) ? BTN.DASH : 0;
+    else if (b.bag.lock) i.b = b.bag.lock - b.bag.lockAt > (can.lock ? 15 : 28) + (hash(n, b.round, 9) - 0.5) * (can.lock ? 6 : 24) ? BTN.DASH : 0;
     else if (b.phase === PHASE.FIGHT) {
       const it = Object.fromEntries(past[Math.max(0, past.length - 1 - late)].map((v, k) => [KEYS[k], v])),
         ahead = (0.7 * late) / 60,

@@ -1,5 +1,6 @@
 // The tutorial, played by hands of several kinds, in every arena: does everybody get through all of it, does it leave room to breathe, and is the
 // round it was in played to its end and counted? It is all one battle: nobody may be thrown out of it, and nothing begins again.
+//   PART=0/4 node tests/stage-lesson.test.mjs    only every fourth battle: four of these at once are done sooner
 //   TRACE=1 node tests/stage-lesson.test.mjs     what one of them goes through, with the seconds
 import assert from 'node:assert/strict';
 import { Lesson, PLAN, fit } from '../game/js/rip/stage/lesson.js';
@@ -55,7 +56,7 @@ function play({ seed = 3, late = 0.4, me = 0, arena = 'round', mouse = false, cl
       if (!l.live) {
         to(o.x, o.z, t % 50 < 22 ? 127 : 0);
         if (t % 70 < 3) at.b = BTN.DASH;
-      } else if (b.bag.lock) at.b = b.bag.lock <= T.ripLock.time - T.ripLock.beat - (clumsy && l.tries < 1 ? -20 : 0) && t % 2 ? BTN.DASH : 0;
+      } else if (b.bag.lock) at.b = !stubborn && (clumsy && l.tries < 1 ? b.bag.lock > 20 : b.bag.lock - b.bag.lockAt > late * 30) && t % 2 ? BTN.DASH : 0;
       else if (l.beat === 'do') {
         if (l.step === 'steer' && l.goal && go) to(l.goal.x, l.goal.z);
         // a push is a third of a second long, whoever does it
@@ -112,21 +113,25 @@ if (process.env.TRACE) {
 }
 const every = PLAN.flat();
 let n = 0;
+const [part0, parts] = (process.env.PART || '0/1').split('/').map(Number);
 const all = [];
 for (const arena of ARENAS)
   for (const me of [0, 1])
     for (const late of [0.2, 0.5, 0.9])
       for (const kind of [{}, { mouse: true }, { clumsy: true }, { stubborn: true }]) {
-        const q = play({ arena, me, late, seed: 100 + 17 * n, specs: pair(n++), ...kind });
+        const at = n++;
+        // by twelves: every part has all kinds of hands in it
+        if (((at / 12) | 0) % parts !== part0) continue;
+        const q = play({ arena, me, late, seed: 100 + 17 * at, specs: pair(at), ...kind });
         assert.deepEqual(q.steps, every, q.how);
         all.push({ ...q, stubborn: !!kind.stubborn });
       }
-const part = (q) => every.slice(0, 6).reduce((s, k) => s + (q.took[k] || 0), 0);
+const part = (q) => every.slice(0, PLAN[0].length).reduce((s, k) => s + (q.took[k] || 0), 0);
 for (const stubborn of [false, true]) {
   const t = all.filter((q) => q.stubborn === stubborn).map(part).sort((a, b) => a - b),
     mid = t[t.length >> 1];
   console.log(`${t.length} ${stubborn ? 'who do nothing right' : 'who try'}: the first round's part takes ${mid.toFixed(0)} s, ${t[0].toFixed(0)} to ${t.at(-1).toFixed(0)}`);
-  assert.ok(mid > 40 && t.at(-1) < (stubborn ? 150 : 110), 'about a minute, and nobody for ever');
+  assert.ok(mid > 40 && t.at(-1) < (stubborn ? 164 : 124), 'a good minute, and nobody for ever');
 }
 // all of it in one round, as How to play has it, and in a cup with two
 assert.deepEqual(play({ plan: fit(1) }).steps, every.filter((s) => s !== 'aim'));

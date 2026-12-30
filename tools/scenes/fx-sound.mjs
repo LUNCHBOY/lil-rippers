@@ -90,11 +90,11 @@ export default async ({ page, log }) => {
     add('solid, one stands firm', 1.5, (b) => b.hit(2, { firm: true }));
     for (const chain of [3, 5, 7]) add('solid, chain ' + chain, 1.5, (b) => b.hit(2, { chain }));
     add('rattle', 0.6, (b) => b.rattle(0));
-    add('lock', 1.5, (b) => b.lock(0, 0.6));
+    add('lock', 1.5, (b) => b.lock(0));
     add('push, early', 1, (b) => b.shove(0.1, 0));
     add('push, in time', 1, (b) => b.shove(1, 0));
     add('unlock', 2, (b) => b.unlock(0.9, 0));
-    for (let i = 1; i <= 3; i++) add('lock slam ' + i, 1.5, (b) => b.slam(i, 0));
+    add('lock flash', 1.5, (b) => b.flash(0));
     for (const n of ['dealt', 'took', 'cool', 'edge', 'saved', 'spent', 'lock', 'sudden'])
       add('face ' + n, 1.2, (b) => b.face(n, 0));
     add('sudden death', 2, (b) => b.sudden());

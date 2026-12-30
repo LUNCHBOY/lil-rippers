@@ -37,7 +37,7 @@ export default async ({ page, log, shot, size: [W, H] }) => {
         if(b.phase===1) s.hands.extra.b=n>70&&!r.ripped&&b.phaseT<b.beat?1:0;
         else if(b.phase===2){
           if(!l.live) { if(n%50<25) to(o.x,o.z,n%70<3?2:0); }
-          else if(b.bag.lock) s.hands.extra.b=b.bag.lock<16&&n%2?2:0;
+          else if(b.bag.lock) s.hands.extra.b=(l.tries?b.bag.lock-b.bag.lockAt>14:b.bag.lock>24)&&n%2?2:0;
           else if(l.beat==='do'){
             if(l.step==='steer'&&l.goal&&n>40) to(l.goal.x,l.goal.z);
             if(l.step==='hit'&&(l.now&&n>30||lean>0)) (lean=lean>0?lean-1:20),to(o.x,o.z);

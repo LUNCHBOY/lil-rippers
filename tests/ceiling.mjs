@@ -6,7 +6,6 @@
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Battle } from '../game/js/rip/sim/battle.js';
-import { T } from '../game/js/rip/sim/rules.js';
 import { set } from '../game/js/tuning.js';
 import { Bot } from '../game/js/rip/cup/bot.js';
 import { specOf } from '../game/js/rip/parts/catalogue.js';
@@ -57,7 +56,7 @@ function thinker(H, seat, c) {
   return (b, S, did) => {
     const t = b.tick;
     if (b.phase === PHASE.RIP) return { b: b.phaseT < b.beat ? BTN.RIP : 0, x: 0, z: 0 };
-    if (b.bag.lock) return { b: b.bag.lock < T.ripLock.time - T.ripLock.beat ? BTN.DASH : 0, x: 0, z: 0 };
+    if (b.bag.lock) return { b: b.bag.lock - b.bag.lockAt > 15 ? BTN.DASH : 0, x: 0, z: 0 };
     if (b.phase !== PHASE.FIGHT || b.freeze) return REST;
     if (t % EVERY === 0) {
       // what it saw a moment ago, and what must have become of it since: its own hands it knows, the other one goes on as it did

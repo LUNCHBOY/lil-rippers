@@ -45,7 +45,7 @@ for (const room of ROOMS)
           a = { x: q.x - q.nx * 0.12, z: q.z - q.nz * 0.12 },
           b = { x: q.x + q.nx * 0.12, z: q.z + q.nz * 0.12 };
         c.shot('lock', q, true);
-        for (let k = 0; k < 45; k++) (c.update(1 / 60, a, b), inside());
+        for (let k = 0; k < 190; k++) (c.update(1 / 60, a, b), inside());
         for (const o of c.where) {
           assert(o.x > 0.1 && o.x < 0.9 && o.y > 0.1 && o.y < 0.86, 'lock ' + JSON.stringify(o));
           small = Math.min(small, o.h);

@@ -63,7 +63,7 @@ function dress(id) {
   return a;
 }
 const L = new Float64Array(12),
-  t4 = [0, 0, 0, 1];
+  t4 = [0, 0, 0, 1, 1];
 function turn(q, x, y, z) {
   const [a, b, c, d] = q;
   L.set([1 - 2 * (b * b + c * c), 2 * (a * b - c * d), 2 * (a * c + b * d), x, 2 * (a * b + c * d), 1 - 2 * (a * a + c * c), 2 * (b * c - a * d), y, 2 * (a * c - b * d), 2 * (b * c + a * d), 1 - 2 * (a * a + b * b), z]); // prettier-ignore
@@ -86,9 +86,11 @@ function pose(a, bones) {
   a.hips = M[I.hips * 12 + 7];
   HELPERS.forEach((h, i) => {
     const c = bones[I[h.child]];
+    t4[4] = 1;
     share(t4, q4(c), h, a.was[i]);
     if (h.level) level(t4, q4(bones[I[h.parent]]), h.level);
     turn(t4, c.position.x, c.position.y, c.position.z);
+    for (const r of [0, 1, 2, 4, 5, 6, 8, 9, 10]) L[r] *= t4[4];
     onto(M, BONES.length + i, I[h.parent]);
   });
   for (let i = 0; i < JOINTS; i++)

@@ -270,7 +270,10 @@ export function assemble(S, given) {
   });
   cloth.add(get(shoes.piece), dress(shoes, look.shoes), { under: [bottom.piece] });
   const shirt = get(top.piece);
-  cloth.add(fabric?.back ? panels(shirt) : shirt, dress(top, look.top), { fix: cutFabric(fabric?.sleeves, off) });
+  cloth.add(fabric?.back ? panels(shirt) : shirt, dress(top, look.top), {
+    fix: cutFabric(fabric?.sleeves, apart?.sink || off),
+    drop: apart?.gone && ((p, i) => Math.abs(p.P[i * 3]) < 0.27 && apart.gone(p, i)),
+  });
   // a jacket: its collar, its buttons, the shirt in it
   for (const n of top.more || []) cloth.add(get(n), dress(top, look.top), { fix: off });
   if (hat) cloth.add(get(hat.piece), dress(hat, look.hat), { fix: form });

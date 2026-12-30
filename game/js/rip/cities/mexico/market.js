@@ -26,7 +26,11 @@ function houses(out, width, n, k) {
         flat(o, rect(x - 0.62, bottom, x + 0.62, y + 0.82), 0.18, door ? C.wood : '#3e4167');
         for (const a of [-1, 1]) {
           const m = x + a * 0.3;
-          flat(o, rect(m - 0.23, bottom + 0.15, m + 0.23, y + 0.71), 0.19, door ? C.wood2 : (i + k) % 2 ? '#fed993' : '#98b7c7');
+          const [q, u] = [bottom + 0.15, y + 0.71], g = (i + k) % 2 ? '#fed993' : '#98b7c7';
+          flat(o, rect(m - 0.23, q, m + 0.23, u), 0.19, door ? C.wood2 : g);
+          if (door) for (const [b, t] of [[q + 0.1, q + 0.95], [q + 1.08, u - 0.1]]) flat(o, rect(m - 0.15, b, m + 0.15, t), 0.196, tone(C.wood2, -0.2));
+          // the lintel's shadow on the pane, and a curtain drawn aside
+          else flat(o, rect(m - 0.23, u - 0.2, m + 0.23, u), 0.196, tone(g, -0.3)), flat(o, [[m + a * 0.23, q], [m + a * 0.05, q], [m - a * 0.02, q + 0.55], [m - a * 0.2, u - 0.2], [m + a * 0.23, u - 0.2]][a > 0 ? 'reverse' : 'slice'](), 0.202, (i + k) % 2 ? '#fff3d8' : '#d8e2e4');
         }
         if (!door) o.box([x, y - 0.84, 0.13], [1.65, 0.1, 0.28], trim(C.cream));
       }
