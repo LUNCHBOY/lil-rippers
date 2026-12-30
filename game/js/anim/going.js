@@ -148,7 +148,9 @@ export class Going {
       if (this.off < 0.15 && !m.back) this.burst = Math.max(this.burst, ease(1.5, 5, sv * size));
       if (this.wayT > 0.1) m.back = true;
       else if (Math.abs(way) < 1.6) m.back = false;
-      const to = m.back ? wrap(way - Math.PI) : Math.abs(way) > 1.95 ? 0 : way;
+      let to = m.back ? wrap(way - Math.PI) : Math.abs(way) > 1.95 ? 0 : way;
+      // on their way round already the hips do not hurry ahead of the rest
+      if (!an.rig.baby && to * m.spin > 0) to *= 1 - ease(2, 7, Math.abs(m.spin));
       an.hipTurn = damp(an.hipTurn, clamp(to, -1.25, 1.25) * 0.78, 11, dt);
     }
     m.hip = an.hipTurn;

@@ -83,6 +83,8 @@ const { hips: H, chest: B, head: K } = C,
 /** degrees behind the plumb line: so far an arm swings back freely, and at most that much more */
 const BACK = 42,
   MORE = 11;
+/** how quickly the hips come round after the eyes, per second */
+const TURNS = 26;
 /** how fast each part gets over the past, compared with the hips: arms trail, hands trail more, that is overlap */
 const PACE = { hips: 1, chest: 0.92, head: 0.8, L: 0.86, R: 0.9, footL: 1.15, footR: 1.15 };
 const RATE = Float64Array.from(GROUP, (g) => PACE[g]);
@@ -236,6 +238,9 @@ export class Animator {
     this.turnBack = new Springs(1, 3.4, 1);
     this.yawA = 0;
     this.yawB = 0;
+    this.turns = 0; // how fast the hips turn, radians per second
+    this.leads = 0; // how far eyes and chest are ahead of them
+    this.ahead = 0; // .. and how much of that is wanted
     this.carry = 1; // which hand has the ball: 1 right, 0 left
     this.sig = this.usual = null; // a throw of their own, if the next one is that
     this.gl = v3();
@@ -449,6 +454,7 @@ export class Animator {
     this.x = this.p0[0];
     this.y += dy;
     this.z = this.p0[2];
+    this.aboard = true;
     this.face = wrap(this.face + by);
     this.yawA += by;
     this.yawB += by;
@@ -549,6 +555,7 @@ export class Animator {
       this.feet.first = true;
       this.loose.reset();
       this.yawA = this.yawB = this.face = p.yaw;
+      this.turns = this.leads = 0;
       this.turnBack.snap(0, 0);
       this.speed = this.gv = 0;
       set(this.rv, p.vx, 0, p.vz);
@@ -581,7 +588,21 @@ export class Animator {
       yaw = this.yawB + tb + (ctx.spin || 0) + tw,
       was = this.face,
       d = wrap(yaw - this.face);
-    this.face = wrap(this.face + d * (1 - Math.exp(-(ctx.spin || tw ? 200 : 38) * dt)));
+    const whole = this.rig.baby || this.aboard;
+    this.aboard = false;
+    if (whole || ctx.spin || tw || Math.abs(tb) > 0.01 || m.free || p.mode !== MOVE.GROUND) {
+      this.face = wrap(this.face + d * (1 - Math.exp(-(ctx.spin || tw ? 200 : 38) * dt)));
+      this.turns = wrap(this.face - was) / dt;
+    } else {
+      // turning round goes through the body from the top: the eyes are there at once, the chest comes with them, the hips and the feet after
+      // that, and they get up their speed and lose it
+      const c = this.turns - TURNS * d,
+        e = Math.exp(-TURNS * dt);
+      this.face = wrap(yaw - (d - c * dt) * e);
+      this.turns = (this.turns - TURNS * c * dt) * e;
+    }
+    this.ahead = damp(this.ahead, whole || m.free ? 0 : 1, 20, dt);
+    this.leads = clamp(wrap(yaw - this.face), -1.4, 1.4) * this.ahead;
     m.spin = wrap(this.face - was) / dt;
     // how it really moves, from where it is drawn
     const vx = (view.x - this.p0[0]) / dt,
@@ -1810,6 +1831,8 @@ export class Animator {
     F.update(dt, m);
     const s = Math.sin(this.face),
       k = Math.cos(this.face);
+    o[B.turn] += (this.leads / RAD) * 0.42;
+    o[K.turn] += (this.leads / RAD) * 0.58;
     if (m.go && this.hipTurn) {
       // hips towards where we go, ribs back towards where we face
       o[H.turn] += this.hipTurn / RAD;

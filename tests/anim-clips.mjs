@@ -185,6 +185,10 @@ const wall = (z0, z1, h, x = 6, y = 0) => ({ t: 'box', c: [0, y + (h - y) / 2, (
     'running jump': [[], (t) => J(on, 0.7, 1, t)],
     slide: [[], (t) => (t > 0.8 && t < 1.5 ? { mz: 1, b: BTN.SPRINT | BTN.SLIDE } : on)],
     'off a roof': [[wall(3, -3, 3.4)], () => on, 3.4],
+    'run and back': [[], (t) => ({ mz: floor(t / 0.9) % 2 ? -1 : 1, b: BTN.SPRINT })],
+    'jog and back': [[], (t) => ({ mz: floor(t / 0.9) % 2 ? -1 : 1 })],
+    'walk and back': [[], (t) => ({ mz: floor(t / 0.9) % 2 ? -0.3 : 0.3 })],
+    'round corners': [[], (t) => [{ mz: 1 }, { mx: 1 }, { mz: -1 }, { mx: -1 }][floor(t / 0.6) % 4]],
   };
 for (const [n, [col, f, y = 0]] of Object.entries(YARD))
   for (const id of BODIES)
