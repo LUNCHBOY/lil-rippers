@@ -861,6 +861,8 @@ export function likeness(seen) {
         t.print = 0;
       }
     }
+    // leather, denim, down: their own drawing, but the colour it has in the photo and not that of the shirt in it
+    if (sureOf && own.open && COATS.includes(t.top)) t.topA = own.ground;
     const under = t.under !== 'plain',
       open = OPEN.includes(t.top) || t.top === 'openknit';
     // one cloth is one colour, also at its collar and its hem. Under something open there is always another
