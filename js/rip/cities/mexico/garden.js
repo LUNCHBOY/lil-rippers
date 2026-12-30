@@ -1,7 +1,8 @@
 // Two places one finds only by climbing. The roof of the green house, where somebody grows marigolds, tomatoes and beans; and behind the coral
 // wall of the lane the yard of a potter, with a kiln in it.
 import { HUE, beam, flat, rect, disc, cloth, holdOn, steam, tone, floorOn } from '../kit/draw.js';
-import { bush, pot, chair, stool, table, crate, bunch } from '../kit/things.js';
+import { bush, pot, chair, stool, table, bunch } from '../kit/things.js';
+import { huacal } from './paint.js';
 import { C } from './look.js';
 import { G, KILN } from './plan.js';
 import { crest } from './houses.js';
@@ -152,8 +153,8 @@ export function yard(out) {
     for (const x of [-3.13, -2.85, -2.57]) flat(o, rect(x - 0.012, 0.05, x + 0.012, 2.35), 0.016, '#264d43');
     o.ball([-2.45, 1.1, 0.05], 0.045, W('#e2b04a', { seg: 8, rings: 6 }));
     // crates and a barrel: the way back over the wall
-    crate(o, -0.75, 0.62, 1.25, 0.62, 1.2, { c: '#c98a4c' });
-    crate(o, 0.62, 0.62, 1.25, 1.24, 1.2, { c: '#b9703f' });
+    huacal(o, -0.75, 0.62, 1.25, 0.62, 1.2, { c: '#c98a4c', mark: 'lime' });
+    huacal(o, 0.62, 0.62, 1.25, 1.24, 1.2, { c: '#b9703f', brace: 1 });
     holdOn(o, -0.2, 1.5, 3.4, 0.02);
   });
   kiln(out);
