@@ -125,7 +125,7 @@ export function bed(o, x, z, a, b, seed) {
       q.rod(pt(i, 0.17), pt(i + 1, 0.17), 0.062, { m: 'wall', s: null, c: '#ffd59c', seg: 5, open: 1 });
     }
     for (let i = 0; i < 6; i++)
-      bush(q, a * 0.48 * cos(i * 1.047), 0.21, b * 0.42 * sin(i * 1.047), 0.17 + r() * 0.046, { c: leaves[i % 4] });
+      bush(q, a * 0.48 * cos(i * 1.047), 0.21, b * 0.42 * sin(i * 1.047), 0.17 + r() * 0.046, { c: leaves[i % 4], foot: 0.165 });
     // two rings of tulips, each in one colour
     for (let i = 0; i < 30; i++) {
       const out = i < 18,
@@ -235,8 +235,8 @@ export function garden(o) {
   ])
     bed(o, x, z, a, b, k);
   for (const s of [-1, 1]) {
-    for (let i = 0; i < (s > 0 ? 2 : 15); i++) bush(o, s * 14.38, 0.49, 5.32 + i * 0.845, 0.82, { c: leaves[i % 4] });
-    for (let i = 0; i < 7; i++) bush(o, s * (8.35 + i * 0.89), 0.65, s > 0 ? 20.6 : 18.14, 1.13, { c: leaves[i % 4] });
+    for (let i = 0; i < (s > 0 ? 2 : 15); i++) bush(o, s * 14.38, 0.49, 5.32 + i * 0.845, 0.82, { c: leaves[i % 4], foot: 0 });
+    for (let i = 0; i < 7; i++) bush(o, s * (8.35 + i * 0.89), 0.65, s > 0 ? 20.6 : 18.14, 1.13, { c: leaves[i % 4], foot: 0 });
   }
   for (const z of [5.7, -5.45]) pennants(o, [-5.78, 5.15, z], [5.78, 5.15, z]);
   lights(o, [-10.9, 4.34, -11.65], [-5.75, 4.22, -5.5], 0.77, 10);

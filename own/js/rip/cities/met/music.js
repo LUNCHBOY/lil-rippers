@@ -136,7 +136,7 @@ export function musicThings(out) {
   // 3. the far corners: gongs in the west, drums in the east
   y = stage(out, -11.6, -34.9, 2.4, 3.6, '#7a3a5a');
   out.in(-11.9, y, -34.4, PI / 2, (q) => {
-    for (const s of [-1, 1]) q.span([s * 0.98 - 0.06, 0, -0.07], [s * 0.98 + 0.06, 2.25, 0.07], W(RED)), q.span([s * 0.98 - 0.12, 0, -0.42], [s * 0.98 + 0.12, 0.1, 0.42], W(tone(RED, -0.25))); // prettier-ignore
+    for (const s of [-1, 1]) q.span([s * 0.98 - 0.06, 0, -0.07], [s * 0.98 + 0.06, 2.25, 0.07], W(RED, { skip: 'y' })), q.span([s * 0.98 - 0.12, 0, -0.42], [s * 0.98 + 0.12, 0.1, 0.42], W(tone(RED, -0.25), { skip: 'y' })); // prettier-ignore
     q.span([-1.25, 2.2, -0.08], [1.25, 2.34, 0.08], W(RED, { cap: tone(RED, 0.2) })), q.span([-1.35, 2.34, -0.12], [1.35, 2.4, 0.12], W(GOLD));
     q.hardBox([0, 1.2, 0], [2.2, 2.4, 0.3], { s: 'wood' });
   }); // prettier-ignore
