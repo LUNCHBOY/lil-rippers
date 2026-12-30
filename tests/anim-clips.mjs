@@ -180,6 +180,8 @@ const wall = (z0, z1, h, x = 6, y = 0) => ({ t: 'box', c: [0, y + (h - y) / 2, (
     crate: [[wall(5, 12, 1.2)], (t) => J(on, 0.55, 0.8, t)],
     'high edge': [[wall(5, 12, 2.3)], (t) => J(on, 0.5, 0.9, t)],
     'hang and up': [[wall(5, 12, 2.9)], (t) => J(t < 2 ? on : { mz: 1 }, t < 2 ? 0.5 : 2.4, t < 2 ? 0.95 : 2.8, t)],
+    // onto a bench with a wall behind it, and up and down there for want of anything to hold on to
+    'up at a wall': [[wall(3, 12, 0.86), wall(3.6, 12, 3.5)], (t) => J({ mz: t < 1.6 ? 1 : 0 }, 0.3, 0.7, t < 1.2 ? t : ((t - 1.2) % 0.9) + 0.2)],
     'along the wall': [[side], (t) => J(t < 0.25 ? { mz: 1, b: BTN.SPRINT } : { mz: 1, mx: -0.35, b: BTN.SPRINT }, 0.55, 1.6, t)],
     'jump on the spot': [[], (t) => J({}, 0.2, 0.4, t % 1.2)],
     'running jump': [[], (t) => J(on, 0.7, 1, t)],
@@ -191,7 +193,7 @@ const wall = (z0, z1, h, x = 6, y = 0) => ({ t: 'box', c: [0, y + (h - y) / 2, (
     'round corners': [[], (t) => [{ mz: 1 }, { mx: 1 }, { mz: -1 }, { mx: -1 }][floor(t / 0.6) % 4]],
   };
 for (const [n, [col, f, y = 0]] of Object.entries(YARD))
-  for (const id of BODIES)
+  for (const id of /wall$|edge|jump|hang/.test(n) ? [...BODIES, 'p01', 'p13', 'p18'] : BODIES)
     clip(`move ${n} ${id}`, 'anim/animator.js', 3.6, () => {
       const b = new Body(yard(col), PEOPLE.find((p) => p.id === id));
       b.put(0, y, 0, 0);

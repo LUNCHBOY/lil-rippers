@@ -151,7 +151,7 @@ const FULL = [K.WIND1, 0, 0.17],
   TOSS = { at: 3.72, up: 0.62, all: 6 },
   TRICK = film([[K.SHOW, 3.2, 0.35], [K.DIP, 0.05, 0.18], [K.TOSS, 0.4, 0.2], [K.DIP, 0.05, 0.45], [on(K.SHOW, { head: { down: 0, tilt: 8 } }), 0.7, 0.42]], { L: 0.05 }); // prettier-ignore
 // ---- moving about on the spot
-const OVER = pose({ hips: { up: 1 }, chest: { bend: -6 }, head: { down: -8 }, arms: { fwd: 168, out: 14, elbow: 22, twist: 20, curl: 0.3 }, feet: { out: 11 } }), // prettier-ignore
+const OVER = pose({ hips: { up: 1 }, chest: { bend: -6 }, head: { down: -8 }, arms: { fwd: 150, out: 34, elbow: 22, twist: 20, curl: 0.3 }, feet: { out: 11 } }), // prettier-ignore
   side = (s) => on(OVER, { hips: { left: -5 * s, lean: 3 * s }, chest: { lean: 20 * s }, head: { down: -2, tilt: -8 * s } }),
   STRETCH = film([[EVEN, 0.7, 0.8], [OVER, 0.9, 0.8], [side(1), 1.3, 1], [side(-1), 1.3, 0.8], [OVER, 0.2, 0.7], [on(ON_L, { chest: { bend: 4 }, arms: { shrug: 4 } }), 0.5, 0.3], [ON_L, 2, 0.7], [on(ON_R, { chest: { turn: 34 }, head: { turn: 30 } }), 0.8, 0.8], [on(ON_L, { chest: { turn: -34 }, head: { turn: -30 } }), 0.8, 0.7]]), // prettier-ignore
   LOW = pose({ hips: { down: 6 }, chest: { bend: 4 }, head: { down: 7 }, arms: { fwd: -10, out: 17, elbow: 92, twist: -6, curl: 0.7 }, feet: { out: 13 } }), // prettier-ignore
