@@ -350,6 +350,18 @@ function waterfront(out) {
         out.poly([[x,SEA+6,tip+.24],[edge,SEA+4.1,tip+.24],[edge,SEA+4.1,-130.6],[x,SEA+6,-130.6]],{...GL('#405465'),two:1});
       }
       for(let j=-1;j<=1;j++)out.box([x+j*1.54,SEA+2.54,tip],[1.2,2.2,.08],GL('#3e5269'));
+      if(i>1)continue;
+      // the nearest two on the side one sees from the deck: posts, high doors, a row of lit panes, skylights in the roof
+      const u=x-side*(w*.5+.03), n=5, l=(d-1)/n;
+      for(let k=0;k<=n;k++)out.box([u,SEA+2.6,z-d*.5+.5+k*l],[.16,2.8,.22],GL('#e3c39a'));
+      out.box([u,SEA+3.9,z],[.2,.24,d-.7],GL('#e3c39a')); out.box([u,SEA+1.34,z],[.2,.3,d-.7],GL('#3e4658'));
+      for(let k=0;k<n;k++){
+        const v=z-d*.5+.5+(k+.5)*l;
+        if(k%2){out.box([u,SEA+2.42,v],[.1,2,l*.7],GL('#4a3f50')); out.box([u,SEA+2.42,v],[.13,2.03,.08],GL('#e3c39a'));}
+        else for(const e of [-.24,.24])out.box([u,SEA+2.9,v+e*l],[.1,.9,l*.34],GL('#ffd98f'));
+        const R=(t,b)=>[x-side*w*.56*t,SEA+6.05-1.9*t,b];
+        if(k%2)out.poly([R(.25,v-l*.36),R(.62,v-l*.36),R(.62,v+l*.36),R(.25,v+l*.36)],{...GL('#8fb0bd'),two:1});
+      }
     }
     // Belltown on the north end, and warehouses toward the stadiums.
     for(let i=0;i<12;i++){
@@ -473,6 +485,7 @@ export function islands(out) {
   // The Olympic range appears over Bainbridge Island, due west. Break
   // the long ridge into blue planes and irregular snowfields.
   const peaks = [
+    [-68, 0],
     [-59, 41],
     [-47, 73],
     [-38, 95],
@@ -495,6 +508,7 @@ export function islands(out) {
     [35, 129],
     [41, 80],
     [58, 31],
+    [66, 0],
   ];
   ridge(out, west(1400), peaks, '#8faecc');
   for (let i = 1; i < peaks.length - 1; i++) {
@@ -535,7 +549,7 @@ export function islands(out) {
     ridge(
       out,
       west(r),
-      line(-61, 80, 150, (a) => y * (1 + 0.16 * sin(a * 0.28 + r) + 0.1 * sin(a * 0.81) + 0.046 * sin(a * 2.83))),
+      line(-61, 80, 150, (a) => y * min(1, (a + 61) / 13, (80 - a) / 13) ** 0.7 * (1 + 0.16 * sin(a * 0.28 + r) + 0.1 * sin(a * 0.81) + 0.046 * sin(a * 2.83))),
       c,
     );
   }

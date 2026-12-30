@@ -27,7 +27,7 @@ function wheel(o, side) {
     o.rod(pos(a, z, W.radius - 0.54), pos(a + step * 0.5, z), 0.056, paint(gold, { seg: 5, open: 1 }));
     o.rod(pos(b, z, W.radius - 0.54), pos(a + step * 0.5, z), 0.056, paint(gold, { seg: 5, open: 1 }));
     o.rod(pos(a, z, W.radius - 0.54), pos(b, z, 1.3), 0.024, paint(ivory, { seg: 4, open: 1 }));
-    o.ball(pos(a, z * 1.07), 0.156, { m: 'glow', c: gold, s: null, seg: 6, rings: 4 });
+    o.ball(pos(a, z * 1.07), 0.156, { m: 'glow', c: gold, s: null, seg: 9, rings: 6 });
     if (side < 0) o.rod(pos(a, -z), pos(a, z), 0.064, paint(navy));
   }
   o.rod([0, 0, z], [0, 0, z * 1.22], 1.11, paint(teal, { seg: 16 }));
@@ -35,76 +35,28 @@ function wheel(o, side) {
   o.rod([0, 0, z * 1.32], [0, 0, z * 1.36], 0.54, paint(hot, { seg: 16 }));
   if (side < 0) o.rod([0, 0, -1.34], [0, 0, 1.34], 0.22, paint(navy));
 }
-function car(o) {
-  // The white gondolas have a rounded roof and dark window frames.
-  o.lathe(
-    [0, 1.94, 0],
-    [
-      [0.87, 0],
-      [0.86, 0.09],
-      [0.65, 0.19],
-      [0.2, 0.26],
-      [0, 0.26],
-    ],
-    paint(ivory, { seg: 10 }),
-  );
-  for (const y of [0.86, 1.92])
-    o.lathe(
-      [0, y, 0],
-      [
-        [0.896, 0],
-        [0.896, 0.09],
-      ],
-      paint(navy, { seg: 10 }),
-    );
-  for (let i = 0; i < 6; i++) {
-    const a = (i * PI) / 3;
-    o.rod(
-      [sin(a) * 0.855, 0.89, cos(a) * 0.855],
-      [sin(a) * 0.855, 1.98, cos(a) * 0.855],
-      0.035,
-      paint(navy, { open: 1, seg: 4 }),
-    );
+const COATS = ['#e4574c', '#ffbf3d', '#3f97a6', '#7f6fc0'];
+/** a gondola: a round tub with a painted belt, six window posts, a domed roof in the same colour */
+function car(o, i = 0) {
+  const c = COATS[i % 4];
+  o.lathe([0, 1.94, 0], [[0.8, -0.03], [0.97, 0], [0.96, 0.07, c], [0.84, 0.2, c], [0.56, 0.32, c], [0.22, 0.39, c], [0.1, 0.4, gold], [0.08, 0.5, gold], [0, 0.52, gold]], paint(ivory, { seg: 16 })); // prettier-ignore
+  o.lathe([0, 1.84, 0], [[0.885, 0], [0.885, 0.11]], paint(navy, { seg: 16 }));
+  for (let k = 0; k < 6; k++) {
+    const a = (k * PI) / 3;
+    o.rod([sin(a) * 0.865, 0.9, cos(a) * 0.865], [sin(a) * 0.855, 1.92, cos(a) * 0.855], 0.035, paint(navy, { open: 1, seg: 5 })); // prettier-ignore
   }
-  o.lathe(
-    [0, 0, 0],
-    [
-      [0, -0.21],
-      [0.73, -0.21],
-      [0.91, 0.09],
-      [0.91, 0.43],
-      [0.92, 0.47, gold],
-      [0.81, 0.47],
-      [0.81, 0],
-      [0, 0],
-    ],
-    paint(hot, { seg: 10 }),
-  );
-  o.lathe(
-    [0, 0.88, 0],
-    [
-      [0.91, 0],
-      [0.91, 0.055],
-      [0.84, 0.055],
-      [0.84, 0],
-    ],
-    paint(ivory, { seg: 10 }),
-  );
-  for (let i = 0; i < 10; i++) {
-    const a = (i * PI) / 5;
-    o.rod(
-      [sin(a) * 0.865, 0.46, cos(a) * 0.865],
-      [sin(a) * 0.865, 0.88, cos(a) * 0.865],
-      0.026,
-      paint(navy, { seg: 4, open: 1 }),
-    );
+  o.lathe([0, 0, 0], [[0, -0.24], [0.42, -0.22], [0.72, -0.12], [0.88, 0.06], [0.91, 0.16], [0.93, 0.16, c], [0.93, 0.34, c], [0.91, 0.34], [0.91, 0.5], [0.94, 0.52, gold], [0.94, 0.57, gold], [0.82, 0.57, gold], [0.81, 0.5], [0.81, 0], [0, 0]], paint(hot, { seg: 16 })); // prettier-ignore
+  o.lathe([0, 0.86, 0], [[0.91, 0], [0.92, 0.04], [0.91, 0.075], [0.84, 0.075], [0.84, 0]], paint(ivory, { seg: 16 })); // prettier-ignore
+  for (let k = 0; k < 8; k++) {
+    const a = ((k + 0.5) * PI) / 4;
+    o.rod([sin(a) * 0.87, 0.55, cos(a) * 0.87], [sin(a) * 0.87, 0.88, cos(a) * 0.87], 0.026, paint(navy, { seg: 5, open: 1 })); // prettier-ignore
   }
   for (const side of [-1, 1]) {
     for (const k of [-1, 1]) {
-      o.rod([k * 0.67, 0.33, side * 0.55], [k * 0.64, 1.85, side * 0.85], 0.047, paint(navy, { seg: 6 }));
-      o.rod([k * 0.64, 1.85, side * 0.85], [0, W.pivot, side * 1.13], 0.047, paint(navy, { seg: 6 }));
+      o.rod([k * 0.67, 0.4, side * 0.62], [k * 0.64, 1.95, side * 0.88], 0.047, paint(navy, { seg: 6 }));
+      o.rod([k * 0.64, 1.95, side * 0.88], [0, W.pivot, side * 1.13], 0.047, paint(navy, { seg: 6 }));
     }
-    o.rod([0.55 * side, 0.43, 0.66], [0.55 * side, 1.72, 0.66], 0.035, paint(gold));
+    o.rod([0.55 * side, 0.5, 0.66], [0.55 * side, 1.9, 0.66], 0.035, paint(gold));
   }
 }
 export function skyWheel(L) {
@@ -117,15 +69,18 @@ export function skyWheel(L) {
             [s * 4.2, 0.43, 2.12 * side],
             [0, W.cab + W.radius + W.pivot, 1.44 * side],
             0.25,
-            paint(teal, { r2: 0.17 }),
+            paint(teal, { r2: 0.17, seg: 12 }),
           );
+          // a collar at the foot, two belts higher up
+          const on = (t) => [s * 4.2 * (1 - t), 0.43 + (W.cab + W.radius + W.pivot - 0.43) * t, (2.12 - 0.68 * t) * side];
+          for (const [a, b, r, c] of [[0.008, 0.03, 0.34, navy], [0.03, 0.045, 0.3, gold], [0.22, 0.25, 0.262, gold], [0.25, 0.33, 0.255, ivory]]) o.rod(on(a), on(b), r, paint(c, { seg: 12 })); // prettier-ignore
         }
       },
       [W.x, PIER.y, W.z],
     );
     return { side, ring, legs };
   });
-  const cars = Array.from({ length: W.n }, () => L.put(car, [W.x, floor, W.z]));
+  const cars = Array.from({ length: W.n }, (_, i) => L.put((o) => car(o, i), [W.x, floor, W.z]));
   let angle = 0;
   const bell = () => L.play('bell', [W.x, floor + 1, W.z], 19, 0.9);
   const ride = L.ride('seattle.wheel', {
