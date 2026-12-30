@@ -6,7 +6,9 @@ import { TOP, WALL, IN, REAR } from './plan.js';
 import { board } from './beach.js';
 import { sign } from './signs.js';
 import { workshop, painted } from './shack.js';
-const { PI, sin, cos, abs, max, hypot } = Math,
+import { postsOf, sleepers, swell } from './paintings.js';
+import { smooth } from '../kit/signs.js';
+const { PI, sin, cos, abs, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
 /** the low wall of pale concrete, the car park right behind it, the highway, its poles and wires */
 export function road(out) {
@@ -20,13 +22,12 @@ export function road(out) {
   const part = (x0, x1, hard = 1) => {
     out.span([x0, -0.4, WALL - 0.02], [x1, H, WALL + 0.24], { m: 'wall', c: C.wall, cap: tone(C.wall, 0.3), s: hard ? 'stone' : null, skip: 'y' }); // prettier-ignore
     // on the beach side a post stands where one painted slab ends and the next begins, never before a picture
-    const n = Math.max(1, Math.round((x1 - x0) / (hard ? 5.35 : 3.1)));
-    for (let i = 0; i <= n; i++) {
-      const x = x0 + ((x1 - x0) * i) / n;
+    for (const x of postsOf(x0, x1)) {
       beam(out, [x - 0.17, -0.3, WALL - 0.08], [x + 0.17, H + 0.07, WALL + 0.3], tone(C.wall, 0.14), { cap: tone(C.wall, 0.35), skip: 'y' }); // prettier-ignore
     }
   };
   part(-60, -20.95, 0), part(20.95, 88, 0);
+  swell(out, 20.95, 88);
   // nobody steps round the end of the rail, and east of it the same rail runs on along the top of the wall: too high to climb from the beach
   out.hardBox([-23, TOP + 0.5, WALL + 0.11], [4.1, 1.2, 0.26], { s: 'stone' });
   railing(out, 20.98, 50, H, WALL + 0.11, { c: C.teal, h: 1.1, pitch: 0.42, solid: 0 });
@@ -54,6 +55,7 @@ export function road(out) {
       q.box([x, 2.67, 0], [0.21, 0.06, 0.21], W(C.wood));
     }
     sign(q, 'zuma', 0, 2.12, 0.083, 3.04, { board: C.deck3, edge: 0.05, s: 'board' });
+    q.in(0, 0, 0, PI, (b) => sign(b, 'bye', 0, 2.12, 0.081, 3.04, { board: C.deck3, t: 0.04, edge: 0.05 }));
   });
   // Route 1 runs between the beach and the hills. Looking inland, northbound is left.
   out.in(8.35, TOP, 30.67, PI, (q) => {
@@ -128,27 +130,22 @@ export function shed(out, [w, h, d]) {
     };
     strip(1.55, 0.13, 0.4, '#3f9fc4', 0.004);
     whale(q, z + 0.008);
-    strip(0.62, 0.1, 2, '#1f6f9c', 0.022);
-    strip(0.3, 0.06, 1, '#195a86', 0.026);
+    strip(0.62, 0.1, 2, '#1f6f9c', 0.034);
+    strip(0.3, 0.06, 1, '#195a86', 0.039);
     flat(q, disc(-2.9, 2.5, 0.36, 20), z + 0.004, C.butter);
   });
+  out.in(a, 0, -d / 2, PI / 2, (q) => sign(q, 'kelp', 0, 1.43, 0.012, d - 0.04));
 }
 function whale(q, z) {
-  const N = 16,
-    X = (t) => -2.55 + 5.0 * t,
-    top = (t) => 1.12 + 0.92 * sin(PI * t ** 0.62) ** 0.8 * (1 - 0.25 * t) + 0.5 * t ** 5,
-    low = (t) => 1.12 - 0.52 * sin(PI * t ** 0.7) + 0.55 * t ** 3.4;
-  for (let i = 0; i < N; i++) {
-    const [s, t] = [max(i, 0.05) / N, (i + 1) / N];
-    flat(q, [[X(s), low(s)], [X(t), low(t)], [X(t), top(t)], [X(s), top(s)]], z, '#2b4a86');
-    if (t < 0.62) flat(q, [[X(s), low(s)], [X(t), low(t)], [X(t), low(t) + 0.34 * (1 - t / 0.66)], [X(s), low(s) + 0.34 * (1 - s / 0.66)]], z + 0.004, C.white); // prettier-ignore
-  }
-  // the tail, the fin, the eye, the breath
-  const T = [X(1), (top(1) + low(1)) / 2];
-  for (const s of [1, -1]) flat(q, s > 0 ? [[T[0] - 0.08, T[1] - 0.05], [T[0] + 0.5, T[1] + 0.25], [T[0] + 0.62, T[1] + 0.85], [T[0] + 0.15, T[1] + 0.5]] : [[T[0] - 0.1, T[1] + 0.1], [T[0] - 0.05, T[1] + 0.5], [T[0] - 0.62, T[1] + 0.8], [T[0] - 0.42, T[1] + 0.35]], z + 0.004, '#2b4a86'); // prettier-ignore
-  flat(q, [[-0.9, 1.0], [-0.55, 0.95], [-0.1, 0.45], [-0.35, 0.4]], z + 0.008, '#22396e');
-  flat(q, disc(-1.95, 1.32, 0.075, 12), z + 0.008, C.white), flat(q, disc(-1.95, 1.32, 0.045, 10), z + 0.012, C.navy);
-  for (const [x, y, r] of [[-1.35, 2.45, 0.1], [-1.6, 2.62, 0.13], [-1.05, 2.66, 0.12], [-1.32, 2.8, 0.09]]) flat(q, disc(x, y, r, 12), z + 0.004, C.white); // prettier-ignore
+  const S = (P, c, d) => flat(q, smooth(P, 6), z + d, c);
+  // the flukes first, then the body over their root, the pale throat, the fin
+  S([[2.2, 1.55], [2.75, 1.62], [3.3, 1.95], [3.42, 2.22], [2.95, 2.16], [2.66, 2.12], [2.62, 2.42], [2.36, 2.78], [2.12, 2.82], [2.12, 2.4], [2.24, 2.0]], '#22396e', 0); // prettier-ignore
+  S([[-2.72, 1.22], [-2.45, 0.78], [-1.5, 0.5], [-0.2, 0.5], [1.0, 0.82], [1.9, 1.26], [2.5, 1.74], [2.42, 1.98], [1.6, 1.8], [0.6, 1.96], [-0.6, 2.16], [-1.8, 2.08], [-2.5, 1.7]], '#2b4a86', 0.005); // prettier-ignore
+  S([[-2.7, 1.16], [-2.42, 0.8], [-1.5, 0.52], [-0.2, 0.52], [0.7, 0.74], [-0.3, 0.86], [-1.3, 0.98], [-2.1, 1.12]], C.white, 0.01);
+  for (const [a, b, l] of [[-2.1, 0.86, 1.5], [-1.9, 0.72, 1.7]]) flat(q, [[a, b], [a + l * 0.5, b - 0.09], [a + l, b - 0.03], [a + l * 0.5, b - 0.055]], z + 0.0145, '#c3cfe0'); // prettier-ignore
+  S([[-0.95, 1.02], [-0.5, 1.0], [-0.12, 0.62], [0.02, 0.24], [-0.22, 0.3], [-0.62, 0.62]], '#22396e', 0.018);
+  flat(q, disc(-1.95, 1.36, 0.075, 14), z + 0.01, C.white), flat(q, disc(-1.95, 1.36, 0.045, 12), z + 0.0145, C.navy);
+  for (const [x, y, r] of [[-1.35, 2.42, 0.1], [-1.6, 2.6, 0.13], [-1.05, 2.64, 0.12], [-1.32, 2.78, 0.09]]) flat(q, disc(x, y, r, 14), z + 0.004, C.white); // prettier-ignore
 }
 /** boards for hire in a rack beside the shed */
 export function rack(out) {
@@ -175,7 +172,8 @@ export function bus(out, [w, h, d]) {
   out.span([-a + 0.2, 0.42, -d + 0.25], [0.35, 0.5, -d + 0.68], { m: 'wall', c: C.deck, cap: C.deck3, s: 'wood' });
   for (const x of [-a + 0.35, 0.2]) beam(out, [x - 0.04, 0, -d + 0.3], [x + 0.04, 0.42, -d + 0.6], C.wood2);
   out.span([-a + 0.15, 0.7, -d + 0.16], [a - 0.15, 2.0, -d + 0.22], { m: 'wall', c: '#cfeaf0', s: 'stone' });
-  sign(out, 'coast', 0.95, 1.38, -d + 0.23, 1.15);
+  sign(out, 'coast', 0.95, 1.38, -d + 0.23, 1.1);
+  sign(out, 'bus', -0.6, 1.36, -d + 0.23, 1.86);
   // its back, which looks to the cars: the sea, the point and the sun, as big flat shapes
   out.in(0, 0, -d + 0.15, PI, (q) => {
     const l = a - 0.15;
@@ -194,6 +192,7 @@ export function kites(out, [w, h, d]) {
   for (let i = 0; i < 9; i++) cloth(out, [[-a - 0.2 + (i * (w + 0.4)) / 9, h, 0.5], [-a - 0.2 + ((i + 1) * (w + 0.4)) / 9, h, 0.5], [-a - 0.2 + ((i + 1) * (w + 0.4)) / 9, h - 0.24, 0.5], [-a - 0.2 + (i * (w + 0.4)) / 9, h - 0.24, 0.5]], i % 2 ? C.white : HUE.red, { amp: 0.04, ph: i * 0.6, n: [1, 2] }); // prettier-ignore
   out.span([-a, 0.84, -d - 0.02], [a, h + 0.2, -d + 0.03], { m: 'wall', c: '#e9b56c', s: 'wood' });
   flat(out, rect(-a + 0.03, 0.86, a - 0.03, h + 0.2), -d + 0.04, '#ffd891', { m: 'glow' });
+  out.in(0, 0, -d - 0.02, PI, (q) => sign(q, 'kite', 0, (h + 1.04) / 2, 0.006, w - 0.08));
   const K = [HUE.red, HUE.butter, C.teal, HUE.pink, HUE.cobalt];
   for (let i = 0; i < 5; i++) topPic(out, -0.95 + i * 0.47, 0.86, -0.2 - (i % 2) * 0.12, 0.15, K[i], K[(i + 2) % 5]);
   for (let i = 0; i < 4; i++) {
@@ -212,6 +211,9 @@ export function ramp(out) {
   out.poly([[x0, 0.02, z1], [x1, TOP, z1], [x1, TOP, z0], [x0, 0.02, z0]], { m: 'wall', c: C.deck, s: 'deck' });
   out.poly([[x0, -0.3, z0], [x1, -0.3, z0], [x1, TOP, z0], [x0, 0.02, z0]].reverse(), { m: 'wall', c: C.deck2, s: 'deck', two: 1 }); // prettier-ignore
   out.span([x1, 0, z0], [20.9, TOP, z1], { m: 'wall', c: C.deck2, cap: C.deck, s: 'deck' });
+  // held up by old logs, on the side of the beach and at its end
+  out.in(0, 0, z0, PI, (q) => sleepers(q, -20.9, -x0, (x) => Math.min(TOP, (TOP * (-x - x0)) / (x1 - x0)) - 0.03));
+  out.in(20.9, 0, 0, PI / 2, (q) => sleepers(q, -z1, -z0, () => TOP - 0.03, 1));
   for (let i = 1; i < 16; i++) {
     const x = x0 + ((x1 - x0) * i) / 16;
     out.box([x, 0.03 + ((TOP - 0.02) * i) / 16, (z0 + z1) / 2], [0.05, 0.02, z1 - z0 - 0.05], W(C.deck3, { roll: 0.13 }));

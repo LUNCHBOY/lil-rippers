@@ -1,6 +1,7 @@
 // Public geography, hand-painted local signs and fictional shops.
 import { word, plate, border, fill, oval, poly, line } from '../kit/signs.js';
 import { signer } from '../kit/draw.js';
+import { PICTURES } from './paintings.js';
 const INK = '#1e2b5e',
   CREAM = '#fff6e4',
   RED = '#e8452c',
@@ -8,6 +9,7 @@ const INK = '#1e2b5e',
   BUTTER = '#ffd56b';
 const tone2 = (c, j) => (j === 1 ? c : '#5f7890');
 export const SIGNS = {
+  ...PICTURES,
   zuma: { w: 3.65, h: 1.17, k: 205, draw(x, W, H) {
     fill(x, W, H, '#1b4a67');
     // The profile of Point Dume, with its flat-topped bluff and sea stacks.
