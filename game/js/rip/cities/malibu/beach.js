@@ -199,9 +199,9 @@ function under(out, a, b, h) {
   // two long red boards on pegs, cans on hooks, fins, a coil of rope
   out.hardBox([0.1, 0.77, b - 0.3], [2.6, 1.05, 0.1], { s: 'board' });
   for (const [y, k] of [[0.5, [C.red, C.white, C.white]], [1.04, [C.white, C.red, C.red]]]) out.in(0.1, y, b - 0.3, 0, (q) => board(q, 2.7, (u, v, w) => [u, v * 0.9, w], k)); // prettier-ignore
-  for (const x of [-0.7, 0.8]) out.rod([x, 0.1, b - 0.42], [x, h - 0.2, b - 0.42], 0.03, W('#5c3a44', { seg: 5 }));
+  for (const x of [-0.7, 0.8]) out.rod([x, 0.1, b - 0.37], [x, h - 0.2, b - 0.37], 0.035, W('#5c3a44', { seg: 5 }));
   for (let i = 0; i < 3; i++) out.lathe([a - 0.62, h - 0.82, -0.7 + i * 0.38], [[0, 0], [0.08, 0.03], [0.1, 0.12], [0.1, 0.44], [0.07, 0.53], [0, 0.56]], W(i === 1 ? '#ffc93f' : C.red, { seg: 9 })); // prettier-ignore
-  for (let i = 0; i < 4; i++) out.lathe([-a + 0.75, 0.04 + i * 0.05, 0.3], [[0.17, 0], [0.22, 0.025], [0.17, 0.05]], W(tone('#e9c98a', (i % 2) * -0.12), { seg: 12 })); // prettier-ignore
+  for (let i = 0; i < 4; i++) out.lathe([-a + 0.75, i * 0.05, 0.3], [[0.17, 0], [0.22, 0.025], [0.17, 0.05]], W(tone('#e9c98a', (i % 2) * -0.12), { seg: 12 })); // prettier-ignore
   out.box([-a + 0.8, 0.2, -0.55], [0.5, 0.4, 0.4], { m: 'wall', c: C.white, cap: '#fffaf0', s: 'wood' }), beam(out, [-a + 0.545, 0.17, -0.6], [-a + 0.555, 0.23, -0.5], C.red); // prettier-ignore
   out.in(-a + 0.545, 0.2, -0.55, -PI / 2, (q) => (flat(q, rect(-0.1, -0.03, 0.1, 0.03), 0.004, C.red), flat(q, rect(-0.03, -0.1, 0.03, 0.1), 0.006, C.red))); // prettier-ignore
 }
@@ -215,7 +215,7 @@ export function school(out) {
         const y = 2.73 - i * 0.48;
         cloth(q, [[0, y, 0], [s * 1.02, y - 0.15, -0.24], [s * 1.02, y - 0.27, -0.24], [0, y - 0.43, 0]], i ? C.lemon : C.red);
       }
-      if (s < 0) sign(q, 'surf', -0.23, 1.24, 0.08, 1.9, { board: C.white, edge: 0.057, s: 'board' });
+      if (s < 0) sign(q, 'surf', -0.23, 1.24, 0.045, 1.9, { board: C.white, edge: 0.057, s: 'board' });
     });
   }
 }
@@ -338,14 +338,17 @@ export function masts(out) {
     for (let i = 0; i < 6; i++) { const a = i * 1.05, k = r.in(0.12, 0.2); out.lathe([M[0] + cos(a) * 0.3, 0, M[2] + sin(a) * 0.3], [[k, -0.03], [k * 1.05, k * 0.4], [k * 0.7, k * 0.8], [0, k * 0.84]], W(tone('#a58d92', r.in(-0.25, 0.2)), { seg: 6, turn: a })); } // prettier-ignore
   }
   // six floats of old green glass in their nets, no two alike
-  const at = cable(out, E, F, 0.62, { c: '#6f4a4a', n: 10, r: 0.014 });
+  // the posts lean, and the rope and the fish are tied to where they really are up there
+  const on = ([x, y, z], l, t) => [x + l * sin(t * 3), y * t * 1.06, z + l * cos(t * 2.6) - l],
+    at = cable(out, on(E, 0.14, 0.94), on(F, -0.12, 0.94), 0.62, { c: '#6f4a4a', n: 10, r: 0.014 });
   [[0.13, 0.13, 0.12], [0.24, 0.1, 0.34], [0.41, 0.16, 0.14], [0.53, 0.1, 0.1], [0.69, 0.13, 0.36], [0.85, 0.11, 0.15]].forEach(([t, R, d], i) => { // prettier-ignore
     const p = at(t);
     float(out, p[0], p[1] - d - R, p[2], R, SEAGLASS[i % 4], p[1]);
   });
-  windfish(out, [E[0] - 0.05, 5.35, E[2] - 0.35], 1.25, 1.5, HUE.red, HUE.butter, 0.4);
+  const w = on(E, 0.14, 0.9);
+  windfish(out, [w[0] + 0.095, w[1] - 0.12, w[2] - 0.285], 1.25, 1.5, HUE.red, HUE.butter, 0.4);
   // on the one before the cliff the board with who has won how often. Somebody has drawn themselves a crown
-  out.in(F[0] + 0.02, 0, F[2], PI / 2, (q) => { q.box([0, 1.55, 0.16], [0.86, 1.06, 0.05], { m: 'wall', c: POST, s: 'wood', d: 1 }), sign(q, 'tally', 0, 1.55, 0.192, 0.76); }); // prettier-ignore
+  out.in(F[0] + 0.02, 0, F[2], PI / 2, (q) => { q.box([0, 1.55, 0.06], [0.86, 1.06, 0.1], { m: 'wall', c: POST, s: 'wood', d: 1 }), sign(q, 'tally', 0, 1.55, 0.117, 0.76); }); // prettier-ignore
 }
 /** what those who watch have brought: a crate of drinks, cushions on the logs */
 export function round(out) {

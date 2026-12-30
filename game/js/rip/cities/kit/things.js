@@ -13,7 +13,7 @@ export function table(out, x, z, o = {}) {
     c = o.c || HUE.cream,
     f = o.foot || HUE.iron;
   if (o.square) out.box([x, h - 0.02, z], [r * 2, 0.04, r * 2], W(c));
-  else out.lathe([x, h - 0.04, z], [[r - 0.02, 0], [r, 0.01], [r, 0.04], [0, 0.04, tone(c, 0.2)]], W(c, { seg: 18 })); // prettier-ignore
+  else out.lathe([x, h - 0.04, z], [[0, 0], [r - 0.02, 0], [r, 0.01], [r, 0.04], [0, 0.04, tone(c, 0.2)]], W(c, { seg: 18 })); // prettier-ignore
   out.lathe([x, 0, z], [[r * 0.6, 0], [r * 0.55, 0.03], [0.035, 0.07], [0.03, h - 0.04]], W(f, { seg: 10 })); // prettier-ignore
   out.hard({ t: 'cyl', c: out.P(x, h / 2, z), r, h: h / 2 }, { s: o.s || 'wood' });
 }
