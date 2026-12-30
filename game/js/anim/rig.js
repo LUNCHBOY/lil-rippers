@@ -154,6 +154,13 @@ const onto = (o, p, q) => {
   for (let i = 0; i < 4; i++) o[i] /= l;
   return o;
 };
+/** an angle that gives way: free as far as the first number, and never quite the second, radians */
+const giving = (x, [free, end]) => {
+    const over = Math.abs(x) - free;
+    return over > 0 ? Math.sign(x) * (free + (end - free) * Math.tanh(over / (end - free))) : x;
+  },
+  ASIDE = [0.3, 0.52],
+  BEND = [0.85, 1.25];
 const a = v3(),
   b = v3(),
   c = v3(),
@@ -440,16 +447,37 @@ export class Rig {
       this.turnTo(g.b, q);
       cpq(q1, q4_);
       this.turnTo(g.c, q1);
-      // a wrist only bends so far
-      const l = this.lq[g.c],
-        an = 2 * Math.acos(Math.min(1, Math.abs(l[3])));
-      if (an > 0.85) {
-        // the last bit gives way softly
-        set(q2, 0, 0, 0)[3] = 1;
-        qslerp(l, q2, l, lerp(1, (0.85 + 0.45 * Math.tanh((an - 0.85) / 0.45)) / an, g.w2));
-        this.place(g.c);
-      }
+      if (this.baby) this.soft(g);
+      else this.wrist(g);
     }
+  }
+  /** a baby's wrist: so far and no further, whichever way. The last bit gives way softly */
+  soft(g) {
+    const l = this.lq[g.c],
+      an = 2 * Math.acos(Math.min(1, Math.abs(l[3])));
+    if (an < 0.85) return;
+    set(q2, 0, 0, 0)[3] = 1;
+    qslerp(l, q2, l, lerp(1, (0.85 + 0.45 * Math.tanh((an - 0.85) / 0.45)) / an, g.w2));
+    this.place(g.c);
+  }
+  /** a wrist bends a good deal up and down, but hardly to the sides. What is turned about the length of the arm stays */
+  wrist(g) {
+    const l = this.lq[g.c],
+      t = Math.atan2(dot(l, g.f), l[3]);
+    cross(c, g.f, g.palm);
+    qaxis(q1, g.f[0], g.f[1], g.f[2], -2 * t);
+    qrot(a, q1, qrot(a, l, g.f));
+    const aside = Math.asin(clamp(dot(a, c), -1, 1)),
+      bend = Math.atan2(dot(a, g.palm), dot(a, g.f)),
+      s = lerp(aside, giving(aside, ASIDE), g.w2),
+      f = lerp(bend, giving(bend, BEND), g.w2);
+    if (Math.abs(s - aside) + Math.abs(f - bend) < 1e-3) return;
+    set(b, 0, 0, 0);
+    add(b, b, g.f, Math.cos(s) * Math.cos(f));
+    add(b, b, g.palm, Math.cos(s) * Math.sin(f));
+    add(b, b, c, Math.sin(s));
+    qmul(l, qaxis(q1, g.f[0], g.f[1], g.f[2], 2 * t), onto(q2, g.f, b));
+    this.place(g.c);
   }
   /** the point of the hand that is meant to be at the goal, in the hand's own space */
   handle(o, g, how = g.how, r = this.ballR) {
