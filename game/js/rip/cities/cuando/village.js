@@ -58,6 +58,8 @@ function clay(out, w, h, d, holes, o = {}) {
     (put(s > 0 ? w / 2 - t : -w / 2, 0, -d, s > 0 ? w / 2 : -w / 2 + t, h, -t),
       out.hardBox([s * (w / 2 - t / 2), h / 2, -d / 2 - t / 2], [t, h, d - t], { s: 'house' }));
   (put(-w / 2, 0, -d - 0.001, w / 2, h, -d + t), out.hardBox([0, h / 2, -d + t / 2], [w, h, t], { s: 'house' }));
+  // corners a hand has rounded
+  for (const s of [-1, 1]) for (const z of [-0.07, -d + 0.07]) out.rod([s * (w / 2 - 0.07), 0, z], [s * (w / 2 - 0.07), H, z], 0.115, W(b, { seg: 10 })), out.rod([s * (w / 2 - 0.07), H, z], [s * (w / 2 - 0.07), h, z], 0.115, W(c, { seg: 10, r2: 0.105 })); // prettier-ignore
   // sides and back are pictures: one big thing on each
   for (const [x, z, a, L, f] of [[w / 2, -d / 2, PI / 2, d, o.side], [-w / 2, -d / 2, -PI / 2, d, o.side], [0, -d - 0.001, PI, w, o.back]]) out.in(x, 0, z, a, (q) => f?.(q, L, H)); // prettier-ignore
   // the painted border: a band of triangles over the dark part, and patches where the clay shows
@@ -87,7 +89,7 @@ const bream = (q, L, H) => {
   points(q, L, H, C.sun, 0.2);
   flat(q, at([[-0.62, 0], [-0.98, -0.3], [-0.88, 0], [-0.98, 0.3]]), 0.008, C.coral);
   flat(q, at([[-0.3, 0.24], [0.2, 0.3], [-0.05, 0.46], [-0.42, 0.42]]), 0.008, C.coral);
-  flat(q, at([[-0.7, 0], [-0.4, -0.2], [0, -0.3], [0.4, -0.24], [0.72, -0.03], [0.72, 0.03], [0.4, 0.24], [0, 0.32], [-0.4, 0.22]]), 0.014, C.teal);
+  flat(q, at([[-0.72, 0], [-0.6, -0.1], [-0.4, -0.2], [-0.2, -0.27], [0, -0.3], [0.2, -0.29], [0.4, -0.235], [0.56, -0.155], [0.68, -0.07], [0.73, 0], [0.68, 0.07], [0.56, 0.155], [0.4, 0.24], [0.2, 0.3], [0, 0.32], [-0.2, 0.29], [-0.4, 0.22], [-0.6, 0.1]]), 0.014, C.teal);
   for (const [a, h] of [[-0.42, 0.15], [-0.18, 0.22], [0.06, 0.24]]) flat(q, at([[a, -h], [a + 0.1, 0], [a, h], [a - 0.04, 0]]), 0.02, C.sun); // prettier-ignore
   flat(q, disc(0.46 * k, y + 0.07 * k, 0.065 * k), 0.02, C.cream), flat(q, disc(0.48 * k, y + 0.07 * k, 0.034 * k), 0.026, C.navy);
 };
