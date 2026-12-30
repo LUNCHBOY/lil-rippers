@@ -99,7 +99,7 @@ function kitchen(out, x0, x1, H, D) {
   lit.box(out, [(x0 + x1) / 2, H - 0.17, B + 0.05], [x1 - x0, 0.17, 0.08], '#8f4a3c');
   // the fridge with its drinks. It and the bench are as solid as they look, for whoever jumps over the counter
   out.hardBox([x0 + 0.4, 0.99, B + 0.25], [0.72, 1.98, 0.5], { s: 'metal' });
-  out.hardBox([(x0 + 0.76 + x1) / 2, 0.46, B + 0.25], [x1 - x0 - 0.76, 0.92, 0.5], { s: 'wood' });
+  out.hardBox([(x0 + 0.76 + x1) / 2, 0.46, B + 0.23], [x1 - x0 - 0.76, 0.92, 0.46], { s: 'wood' }); // a little shallower than it is drawn: Bea needs room behind the counter
   lit.box(out, [x0 + 0.4, 0, B + 0.25], [0.72, 1.98, 0.5], '#2f7f8c');
   lit.flat(out, rect(x0 + 0.1, 0.28, x0 + 0.7, 1.78), B + 0.506, '#fff3cf');
   for (let j = 0; j < 4; j++) {
