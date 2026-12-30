@@ -170,6 +170,8 @@ export const SIGNS = {
     plate(x, W, H, '#26548f', 0.1, CREAM, 0.05);
     word(x, 'Calle Jacaranda', W / 2, H * 0.52, H * 0.42, CREAM, { max: W * 0.86 });
   } },
+  // painted straight onto the wall, over the bicycle on his shutter
+  taller: { w: 2.7, h: 0.5, k: 190, draw: (x, W, H) => word(x, 'Taller de bicis', W / 2, H * 0.5, H * 0.9, BLUE, { max: W * 0.96 }) },
   no12: { w: 0.2, h: 0.2, k: 220, draw: (x, W, H) => (plate(x, W, H, CREAM, 0.2, BLUE, 0.07), word(x, '12', W / 2, H * 0.52, H * 0.56, BLUE)) },
   no24: { w: 0.2, h: 0.2, k: 220, draw: (x, W, H) => (plate(x, W, H, CREAM, 0.2, BLUE, 0.07), word(x, '24', W / 2, H * 0.52, H * 0.56, BLUE)) },
   // the painted shutter in the western street: a hummingbird at a flower. It is what people here see every morning
