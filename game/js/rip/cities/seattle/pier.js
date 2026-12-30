@@ -1,9 +1,10 @@
 // The gangway leaves the shore between the driftwood and the otter's kelp.
 // All the boardwalk furniture is measured up from the top of the planks.
 import { PIER as P, WHEEL as W, WALK as V, STAIRS, FISH, GANG, INLETS, CITY_Z } from './pier-plan.js';
-import { floorOn, rect, disc, cloth, cable, inside, shelf, goods } from '../kit/draw.js';
+import { floorOn, rect, disc, cloth, cable, inside, shelf, goods, tone } from '../kit/draw.js';
 import { awning } from '../kit/build.js';
 import { bench, crate, bulbs } from '../kit/things.js';
+import { column, footing, mast, motif, ribWall, whaleWall } from './pier-art.js';
 import { sign } from './signs.js';
 const { PI, sin, cos } = Math;
 const navy = '#263954',
@@ -59,17 +60,7 @@ function lights(o, x, z, X, Z) {
     [x, z],
     [X, Z],
   ]) {
-    o.box([u, 2.05, v], [0.16, 4.1, 0.16], paint(navy, { s: 'metal' }));
-    o.lathe(
-      [u, 3.98, v],
-      [
-        [0.08, 0],
-        [0.22, 0.06],
-        [0.21, 0.33],
-        [0, 0.42],
-      ],
-      paint(gold),
-    );
+    mast(o, u, v);
   }
   const at = cable(o, [x, 3.9, z], [X, 3.9, Z], 0.55);
   for (let i = 0; i < 12; i++) {
@@ -124,7 +115,7 @@ function overlook(o) {
     [18.8, -31],
     [18.8, -39.2],
   ]) {
-    o.rod([u, 0, v], [u, y - 0.24, v], 0.34, paint('#c1bfae', { r2: 0.48, seg: 10 }));
+    column(o, u, v, y - 0.24, u + v);
     o.hard({ t: 'cyl', c: o.P(u, (y - 0.24) / 2, v), r: 0.39, h: (y - 0.24) / 2 }, { s: 'stone' });
   }
   // The wood ribs and deep blue glazing of the Ocean Pavilion below its roof garden.
@@ -137,6 +128,7 @@ function overlook(o) {
       o.box([u, y - 0.25 - h / 2, -35 + f * 4.88], [0.14, h, 0.18], paint(i % 3 ? '#c58655' : '#e0a777'));
     }
   }
+  o.in(-6.2, 0, -35, -PI / 2, (q) => ribWall(q, 9.6, y - 0.24));
   for (let i = -9; i <= 9; i++) o.box([6.22, 2.94, -35 + i * 0.506], [0.17, 5.87, 0.091], paint('#d19765'));
   o.in(0, 0, -40.05, PI, (q) => sign(q, 'ocean', 0, 3.55, 0, 6.6, { board: navy }));
   sign(o, 'walk', 10.8, y - 0.37, -29.92, 6.8, { board: teal });
@@ -153,6 +145,8 @@ function overlook(o) {
       o.rod([a, h - P.y - 0.25, v], [a, h - P.y + 0.97, v], 0.04, paint(navy));
     }
     o.rod([a, 1.13, z - 10.5], [a, y + 1.13, z], 0.063, paint(cedar));
+    const b = x + side * 1.81;
+    o.poly([[b, 0, z - 10.5], [b, 0.3, z - 10.5], [b, y + 0.02, z - 0.04], [b, y - 0.5, z - 0.04]], paint('#b9795a', { two: 1 })); // prettier-ignore
   }
   // The market faces the bay. Its vendors are above the aquarium, inland of the piers.
   o.in(0, y, 0, 0, (q) => {
@@ -187,6 +181,9 @@ function aquarium(o) {
   o.box([-0.8, 1.72, -51.58], [10.64, 3.44, 6.24], paint('#965049'));
   o.hardBox([-0.8, 1.72, -51.47], [10.64, 3.44, 6.5], { s: 'wood' });
   for (let j = -12; j <= 12; j++) o.box([-0.8 + j * 0.421, 1.72, -48.4], [0.057, 3.44, 0.06], paint('#c88061'));
+  o.in(-6.12, 0, -51.58, -PI / 2, (q) => whaleWall(q, 6.24, 3.44));
+  o.in(4.52, 0, -51.58, PI / 2, (q) => whaleWall(q, 6.24, 3.44));
+  o.in(-0.8, 0, -54.7, PI, (q) => whaleWall(q, 10.64, 3.44, 0));
   for (const x of [-3.52, 1.92]) {
     o.poly(
       [
@@ -211,9 +208,10 @@ function aquarium(o) {
         yaw: (d * PI) / 2,
         pitch: Math.atan2(1.63, 2.78),
       });
-      o.rod([x, 5.08, -47.94], [x + d * 2.78, 3.45, -47.94], 0.107, paint(pearl));
+      for (const v of [-47.94, -54.96]) o.rod([x, 5.08, v], [x + d * 2.78, 3.45, v], 0.107, paint(pearl));
     }
     o.box([x, 1.25, -48.34], [4.16, 2.5, 0.15], paint('#133e5a'));
+    o.poly([[x + 2.72, 3.4, -54.71], [x - 2.72, 3.4, -54.71], [x, 5.05, -54.71]], paint('#af594c')); // prettier-ignore
   }
   sign(o, 'aquarium', -0.8, 3.26, -47.98, 8.8, { board: navy });
   sign(o, 'wharf', -3.52, 4.19, -48.23, 1.88, { board: navy });
@@ -258,7 +256,9 @@ function market(o, key, color) {
   for (const [y, what] of [[1.32, { fish: 'jtjb', flower: 'vjvb', fruit: 'jjbj' }], [1.86, { fish: 'bbtj', flower: 'jvvj', fruit: 'jbjt' }]]) // prettier-ignore
     shelf(o, -2, 2, y, -1.5, 0.26), goods(o, -1.9, 1.9, y, -1.36, what[key], { k: 1.25, seed: y * 9 + key.length });
   o.box([0, 0.44, 0.36], [4.65, 0.88, 0.74], paint(cedar, { s: 'wood' }));
-  for (let i = -5; i <= 5; i++) o.box([i * 0.42, 0.44, 0.735], [0.045, 0.82, 0.02], paint('#8a4f3f'));
+  for (let i = -5; i <= 5; i++) if (i % 4) o.box([i * 0.42, 0.44, 0.735], [0.045, 0.82, 0.02], paint('#8a4f3f'));
+  o.span([-1.62, 0.08, 0.73], [1.62, 0.8, 0.752], paint(pearl)), o.span([-1.56, 0.13, 0.75], [1.56, 0.75, 0.758], paint(tone(color, -0.12)));
+  motif(o, key, 0, 0.43, 0.763);
   o.box([0, 0.89, 0.37], [4.8, 0.1, 0.88], paint(pearl, { s: 'wood' }));
   for (const x of [-2.2, 2.2]) o.box([x, 1.4, 0.11], [0.12, 2.8, 0.12], paint(pearl, { s: 'wood' }));
   awning(o, -2.56, 2.56, 2.82, 0.34, 1.4, [color, pearl], { w: 0.5 });
@@ -304,7 +304,7 @@ function supports(o) {
     for (const s of [-1, 1]) {
       const x = W.x + 4.2 * s,
         z = W.z + 2.12 * d;
-      o.box([x, 0.3, z], [1.2, 0.6, 1.04], paint(navy, { s: 'metal' }));
+      footing(o, x, z);
       // the leg leans in to the hub (sky-wheel.js): solid as far up as anybody gets
       const a = [W.x + 4.2 * s, 0.43, W.z + 2.12 * d], b = [W.x + 2.52 * s, 4.81, W.z + 1.85 * d]; // prettier-ignore
       o.hard({ t: 'rod', a: o.P(...a), b: o.P(...b), r: 0.24, c: o.P(W.x + 3.36 * s, 2.62, W.z + 1.985 * d), h: [1.1, 2.45, 0.4] }, { s: 'metal' });

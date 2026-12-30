@@ -234,3 +234,8 @@ export function log(out, a, b, r, o = {}) {
   });
 }
 export { min };
+/** something cut out of a board: P its outline, whichever way round, from depth a to depth b. Only drawn */
+export const cutout = (out, P, a, b, c) => {
+  const A = P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0); // prettier-ignore
+  out.prism(A > 0 ? P : [...P].reverse(), a, b, { m: 'wall', c, s: null });
+};
