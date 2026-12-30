@@ -211,7 +211,7 @@ define('ripHeat', 'Lil Ripper: heat and moves', {
 define('ripStat', 'Lil Ripper: what 50 points of a stat change', {
   power: [0.18, 0, 1, 'Power'],
   stamina: [0.45, 0, 1, 'Stamina'],
-  speed: [0.45, 0, 1, 'Speed: the stick against its momentum'],
+  speed: [0.45, 0, 1, 'Handling: the stick against its momentum'],
   weight: [0.28, 0, 1, 'Weight: momentum'],
   hp: [0.26, 0, 1, 'Weight: health'],
 }, O); // prettier-ignore
