@@ -1,5 +1,5 @@
 // Where the lumps and boughs of a painted plant are, so that a ball can hit them. paint/foliage.js draws the plant; this repeats its first
-// few throws of the dice, in the same order. If GROW.bush or GROW.tree changes there, change it here.
+// few throws of the dice, in the same order. If GROW.bush changes there, change it here. Clumps and trees are laid out here for both.
 const { sin, cos, min, max, sqrt, round, imul } = Math;
 /** the same dice as paint/brush.js, which the tests cannot load because it needs a browser */
 const dice = (seed) => {
@@ -45,6 +45,42 @@ export function clumpOf(o) {
   }
   return lumps;
 }
+/** a tree as one sees it from below too: a ring of lumps with air between them, each on a bough of its own that leaves the trunk under the leaves,
+ * and over the gap in the middle a smaller ring and a cap. low: how many are in the first ring. paint/foliage.js draws exactly these */
+export function treeOf(o) {
+  const r = dice(o.seed * 131 + 17),
+    [w, H, d] = o.size || [3.2, 5, 3],
+    [x, y, z] = o.at,
+    crownH = min(H * 0.68, w * 1.15),
+    top = y + H - crownH / 2,
+    tilt = [(r() - 0.5) * w * 0.14, (r() - 0.5) * d * 0.14],
+    t = max(0.07, H * 0.026),
+    foot = [x, y - 0.1, z],
+    fork = [x + tilt[0], top - crownH * 0.4, z + tilt[1]],
+    n = max(4, min(10, round(w * 1.9))),
+    low = n < 6 ? 3 : n < 8 ? 4 : 5,
+    turn = r() * 6.283,
+    lumps = [],
+    limbs = [[foot, fork, t * 1.5, t]];
+  for (let i = 0; i < n; i++) {
+    const first = i < low,
+      k = first ? low : n - low - 1, // how many share this ring
+      cap = i === n - 1,
+      a = turn + ((i - (first ? 0 : low - 0.5)) / max(k, 1)) * 6.283 + (r() - 0.5) * 0.5,
+      q = cap ? 0.03 : first ? 0.29 + r() * 0.03 : 0.16,
+      s = (cap ? 0.24 : first ? [0.25, 0.225, 0.205][low - 3] : 0.22) * (0.93 + r() * 0.14),
+      v = cap ? 0.27 : (first ? -0.25 : 0.05) + (r() - 0.5) * 0.14,
+      c = [x + tilt[0] + cos(a) * q * w, top + v * crownH, z + tilt[1] + sin(a) * q * d];
+    lumps.push([c, [w * s, crownH * (first ? 0.2 : 0.23), d * s]]);
+    if (cap) limbs.push([fork, c, t, t * 0.4]);
+    if (!first) continue;
+    const g = 0.84 + 0.03 * i,
+      from = foot.map((e, j) => e + (fork[j] - e) * g),
+      bend = from.map((e, j) => e + (c[j] - e) * (j === 1 ? 0.47 : 0.54));
+    limbs.push([from, bend, t * 0.72, t * 0.44], [bend, c, t * 0.44, t * 0.2]);
+  }
+  return { lumps, limbs, low, mid: [x, top - crownH * 0.2, z] };
+}
 /** o: { kind: 'bush' | 'tree' | 'clump', at, size, seed }. Gives { lumps: [[middle, radii]], limbs: [[from, to, radius, radius]] } */
 export function limbsOf(o) {
   if (o.kind === 'clump') return { lumps: clumpOf(o), limbs: [] };
@@ -66,23 +102,7 @@ export function limbsOf(o) {
       ]);
     }
   } else if (o.kind === 'tree') {
-    const [w, H, d] = o.size,
-      crownH = min(H * 0.68, w * 1.15),
-      top = y + H - crownH / 2,
-      lean = [(r() - 0.5) * w * 0.14, (r() - 0.5) * d * 0.14],
-      t = max(0.07, H * 0.026),
-      fork = [x + lean[0], y + H - crownH * 0.85, z + lean[1]],
-      n = max(4, min(10, round(w * 1.9)));
-    limbs.push([[x, y - 0.1, z], fork, t * 1.5, t]);
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.39996 + r(),
-        v = i / (n - 1),
-        q = sin(0.35 + v * 2.2) * 0.3,
-        s = 0.27 + r() * 0.09,
-        c = [x + lean[0] + cos(a) * q * w, top + (v - 0.5) * crownH * 0.62, z + lean[1] + sin(a) * q * d];
-      lumps.push([c, [w * s, crownH * s * 0.8, d * s]]);
-      if (i % 2 === 0) limbs.push([fork, c, t * 0.75, t * 0.3]);
-    }
+    return treeOf(o);
   } else {
     // a pine: skirts of boughs on a mast, without the few centimetres each skirt is off the middle
     const [w, H, d] = o.size,

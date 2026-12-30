@@ -1303,7 +1303,7 @@ export const STREET = {
         color2: it.color2 || '#6f7434',
         share: it.share ?? 0.16,
         seed: it.seed ?? 1,
-        dab: it.dab ?? (kind === 'bush' ? 0.3 + 0.1 * w : 0.34 + 0.12 * w),
+        dab: it.dab ?? (kind === 'bush' ? 0.3 + 0.1 * w : kind === 'tree' && !it.far ? 0.26 + 0.07 * w : 0.34 + 0.12 * w),
         trunk: '#5a3a42',
         thick: it.thick,
         far: it.far,

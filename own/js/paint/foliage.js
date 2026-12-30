@@ -17,15 +17,16 @@ import { L, LUT_N, NEAR_N, FAR_N, OVER_N, OVER_FAR, dabTex } from './light.js';
 import { LIGHT } from './glsl.js';
 import { dice } from './brush.js';
 import { hex, toHex } from './palette.js';
-import { clumpOf, inside } from '../map/plants.js';
+import { clumpOf, treeOf, inside } from '../map/plants.js';
 
 const TOP = /* glsl */ `
 attribute vec4 iPos, iRot, iNor, iCol; attribute vec2 iTip;
 uniform vec4 uWind; uniform float uPix;
 vec3 rq(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-// from: where it is looked at from. A leaf seen from its edge is a sliver and a leaf far away is a speck: both shrink into the clump
+// from: where it is looked at from. A leaf seen from its edge is a sliver and a leaf far away is a speck: both shrink into the clump.
+// So does one right before the eye: with a hedge at your back the picture is not three leaves
 vec3 dabAt(vec2 c, vec3 from) {
-  vec3 o = iPos.xyz, V = from - o; float d = length(V), k = iPos.w, big = k / max(d * uPix, 1e-5);
+  vec3 o = iPos.xyz, V = from - o; float d = length(V), k = iPos.w * smoothstep(.7, 1.9, d), big = k / max(d * uPix, 1e-5);
   k *= iTip.y > 0. ? smoothstep(4., 10., big) : smoothstep(8., 18., big) * smoothstep(.25, .5, abs(dot(rq(iRot, vec3(0., 0., 1.)), V / d)));
   vec3 p = rq(iRot, vec3(c.x, c.y, 0.) * k);
   float g = sin(uWind.y * 1.9 + o.x * .55 + o.z * .4) * .5 + sin(uWind.y * 3.1 + o.x * 1.7 + iNor.w * 6.) * .3 + .35;
@@ -40,13 +41,20 @@ const HEAD = `
 #define OVER_N ${OVER_N}
 #define OVER_FAR ${OVER_FAR}.
 ${LIGHT}
-// the light on a clump, the same for its body and for the leaves on it, so the two become one shape: sun, glancing sun, shade, deep shade
+// the light on a clump, the same for its body and for the leaves on it, so the two become one shape: sun, glancing sun, shade, deep shade.
+// open: 0 at the foot of a lump .. 1 on its top, and 2 more for each step of its belly (see bellies())
 vec3 leafTone(vec3 base, vec3 n, float open, vec3 p) {
+  float k = floor(open * .5 + .02); open -= k * 2.;
   float ndl = dot(n, uSunDir) * .8 + n.y * .22, sun = smoothstep(.35, .65, rbSun(p + n * .45, n)), under = n.y * .6 + open;
   vec3 S = rbShade(base), D = rbShade(S);
   S = mix(S, base * uThrow.rgb * .8, uThrow.w * .8); D = mix(D, base * uThrow.rgb * .45, uThrow.w * .8); // snow all round, see paint/glsl.js
   vec3 lit = base * uLit * mix(vec3(1.), vec3(1.14, 1.07, .86), CUT(ndl - .66));
-  return mix(mix(mix(S, D, .7), S, CUT(under - .42)) * uDim, lit, CUT(ndl - .24) * sun);
+  vec3 low = mix(S, D, .7);
+  if (k > .5) { // over your head: three flat tones, one step lighter where a lump turns to the bright side of the sky, and the sun comes through the highest leaves
+    vec3 through = mix(S, base * uLit * vec3(1.06, 1.02, .74), .42), A = mix(S, D, .7), B = mix(S, D, .15);
+    low = mix(k < 1.5 ? A : k < 2.5 ? B : through, k < 1.5 ? B : through, CUT(dot(n, normalize(vec3(uSunDir.x, -.45, uSunDir.z))) - .32 - .2 * abs(sin(dot(p, vec3(2.1, 1.1, -1.7))))));
+  }
+  return mix(mix(low, S, CUT(under - .42)) * uDim, lit, CUT(ndl - .24) * sun);
 }
 `;
 const vert = /* glsl */ `
@@ -97,8 +105,16 @@ const unit = (v) => {
 };
 const lean = (n, p, mid) => {
   const a = unit(n),
-    b = unit(p.map((v, j) => v - mid[j]));
-  return unit(a.map((v, j) => v * 0.5 + b[j] * 0.5));
+    b = unit(p.map((v, j) => v - mid[j])),
+    k = 0.5 + 0.3 * Math.max(0, -a[1]); // from below each lump is a shape of its own
+  return unit(a.map((v, j) => v * k + b[j] * (1 - k)));
+};
+/** how light the belly of each lump is, 1 to 3: the low ones in the middle are dark, the higher ones between them lighter, so a crown has a shape from below too */
+const bellies = (lumps) => {
+  const by = lumps.map((l, i) => i).sort((a, b) => lumps[a][0][1] - lumps[b][0][1]),
+    k = [];
+  by.forEach((i, j) => (k[i] = 1 + Math.min(2, Math.floor((j / lumps.length) * 3))));
+  return k;
 };
 class Bed {
   constructor() {
@@ -129,24 +145,24 @@ class Bed {
   }
   /** a solid lump, a little uneven. mid: the heart of the whole plant. Its light follows the plant more than the lump.
    * others: the lumps it is stuck into. What lies inside one of those is never seen and is left out, about a third of a bush */
-  lump(c, rad, color, r, mid = c, far = false, others = []) {
+  lump(c, rad, color, r, mid = c, far = false, others = [], belly = 0) {
     const s = r() * 9,
       fine = !far && Math.max(...rad) >= 0.34;
-    this.skin(this, fine ? 2 : 1, s, c, rad, color, mid, others);
-    this.skin(this.plain, 1, s, c, rad, color, mid, others); // the same for when it is far away
+    this.skin(this, fine ? 2 : 1, s, c, rad, color, mid, others, belly);
+    this.skin(this.plain, 1, s, c, rad, color, mid, others, belly); // the same for when it is far away
   }
-  skin(to, detail, s, c, rad, color, mid, others) {
+  skin(to, detail, s, c, rad, color, mid, others, belly) {
     const p = icoPos(detail),
       near = others.filter(([e]) => e !== c);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
         y = p.getY(i),
         z = p.getZ(i),
-        k = 1 + 0.07 * Math.sin(x * 3.1 + s) * Math.cos(z * 2.7 - s) + 0.05 * Math.sin(y * 4 + s),
+        k = 1 + 0.07 * Math.sin(x * 3.1 + s) * Math.cos(z * 2.7 - s) + 0.05 * Math.sin(y * 4 + s) + (belly ? 0.055 * Math.sin(x * 6.5 + z * 2 - s) * Math.sin(z * 6.5 - x * 2 + s) : 0), // a crown is a cloud and not a ball
         q = [c[0] + x * rad[0] * k, c[1] + y * rad[1] * k, c[2] + z * rad[2] * k];
       to.P.push(...q);
       to.N.push(...lean([x / rad[0], y / rad[1], z / rad[2]], q, mid));
-      to.C.push(...color, 0.5 + 0.5 * y);
+      to.C.push(...color, 0.5 + 0.5 * y + belly * 2);
       if (i % 3 === 2 && near.some((l) => inside(l, [to.P.slice(-9, -6), to.P.slice(-6, -3), to.P.slice(-3)]))) (to.P.length -= 9), (to.N.length -= 9), (to.C.length -= 12); // prettier-ignore
     }
   }
@@ -181,10 +197,11 @@ class Bed {
 }
 const pick = (o, r) => (o.color2 && r() < (o.share ?? 0.3) ? hex(o.color2) : hex(o.color || '#7f9a3c'));
 /** a clump: a few smooth lumps, and leaves standing out round their rim. lumps: [[x, y, z], [rx, ry, rz]] */
-function crown(b, o, lumps, dab, r, mid) {
+function crown(b, o, lumps, dab, r, mid, belly = []) {
   const main = hex(o.color || '#7f9a3c');
-  for (const [c, q] of lumps) {
-    b.lump(c, q, main, r, mid, o.far, lumps);
+  for (const [m, [c, q]] of lumps.entries()) {
+    const low = belly[m] || 0;
+    b.lump(c, q, main, r, mid, o.far, lumps, low);
     const area = 4 * Math.PI * ((q[0] * q[1] + q[1] * q[2] + q[0] * q[2]) / 3),
       n = Math.max(8, Math.round((area / (dab * dab)) * 0.62 * (o.thick || 1)));
     for (let i = 0; i < n; i++) {
@@ -215,7 +232,7 @@ function crown(b, o, lumps, dab, r, mid) {
         }
         continue;
       }
-      b.dab(p, dab * (0.8 + r() * 0.45), face, up, lean(d.map((v, j) => v / q[j]), p, mid), r(), pick(o, r), 0.5 + 0.5 * y, r() < 0.7 ? 0 : 1); // prettier-ignore
+      b.dab(p, dab * (0.8 + r() * 0.45), face, up, lean(d.map((v, j) => v / q[j]), p, mid), r(), pick(o, r), 0.5 + 0.5 * y + low * 2, r() < 0.7 ? 0 : 1); // prettier-ignore
     }
   }
 }
@@ -234,34 +251,34 @@ const GROW = {
         hh = h * (0.5 + 0.16 * r()) * (1 - q * 0.45);
       L_.push([[x + Math.cos(a) * q * w * 0.5, y + hh * 0.86, z + Math.sin(a) * q * d * 0.5], [w * 0.36 * s * 1.3, hh, d * 0.36 * s * 1.3]]); // prettier-ignore
     }
-    crown(b, o, L_, o.dab || 0.17 + 0.09 * Math.min(w, h, 2), r, [x, y + h * 0.2, z]);
+    crown(b, o, L_, o.dab || 0.17 + 0.09 * Math.min(w, h, 2), r, [x, y + h * 0.2, z], bellies(L_));
   },
   clump(b, o, r) {
     const [x, y, z] = o.at;
     crown(b, o, clumpOf(o), o.dab || dabOf(o), r, [x, y - o.r * 0.3 * (o.flat || 1), z]);
   },
   tree(b, o, r) {
-    const [w, H, d] = o.size || [3.2, 5, 3],
-      [x, y, z] = o.at,
-      bark = hex(o.trunk || '#6d4a3a'),
-      crownH = Math.min(H * 0.68, w * 1.15),
-      top = y + H - crownH / 2,
-      lean = [(r() - 0.5) * w * 0.14, (r() - 0.5) * d * 0.14],
-      t = Math.max(0.07, H * 0.026),
-      L_ = [];
-    const fork = [x + lean[0], y + H - crownH * 0.85, z + lean[1]];
-    b.limb([x, y - 0.1, z], fork, t * 1.5, t, bark);
-    const n = Math.max(4, Math.min(10, Math.round(w * 1.9)));
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.39996 + r(),
-        v = i / (n - 1),
-        q = Math.sin(0.35 + v * 2.2) * 0.3,
-        s = 0.27 + r() * 0.09,
-        c = [x + lean[0] + Math.cos(a) * q * w, top + (v - 0.5) * crownH * 0.62, z + lean[1] + Math.sin(a) * q * d];
-      L_.push([c, [w * s, crownH * s * 0.8, d * s]]);
-      if (i % 2 === 0) b.limb(fork, c, t * 0.75, t * 0.3, bark);
+    const { lumps, limbs, low, mid } = treeOf(o),
+      belly = lumps.map((_, i) => (i < low ? 1 + (i % 2) : 3)),
+      dab = o.dab || 0.2 + 0.045 * (o.size?.[0] ?? 3.2);
+    for (const l of limbs) b.limb(...l, hex(o.trunk || '#6d4a3a'));
+    crown(b, o, lumps, dab, r, mid, belly);
+    // where a bough goes into its leaves a few hang over it, or it looks sawn off there
+    for (let i = 0; i < low; i++) {
+      const [c, q] = lumps[i],
+        P = [limbs[1 + i * 2][0], limbs[1 + i * 2][1], c],
+        at = (t) => [0, 1, 2].map((j) => P[t | 0][j] + (P[(t | 0) + 1][j] - P[t | 0][j]) * (t % 1));
+      let t = 0;
+      while (t < 1.9 && at(t).reduce((s, v, j) => s + ((v - c[j]) / q[j]) ** 2, 0) > 1.02) t += 0.05;
+      const e = at(t),
+        way = unit(P[1].map((v, j) => v - P[0][j]));
+      for (let k = 0; k < 4; k++) {
+        const a = k * 1.57 + r(),
+          out = [Math.cos(a) * way[1], -0.35 - 0.3 * r(), Math.sin(a) * way[1]],
+          p = e.map((v, j) => v + out[j] * dab * 0.3);
+        b.dab(p, dab * (0.8 + r() * 0.3), [way[0] * 0.6 + out[0] * 0.5, -1, way[2] * 0.6 + out[2] * 0.5], [out[0], -0.2, out[2]], [0, -1, 0], 0.3 + r() * 0.6, hex(o.color), 0.1 + belly[i] * 2, 0); // prettier-ignore
+      }
     }
-    crown(b, o, L_, o.dab || 0.2 + 0.07 * w, r, [x, top - crownH * 0.2, z]);
   },
   pine(b, o, r) {
     // skirts of branches, each one shape, with a few fingers sticking out below
