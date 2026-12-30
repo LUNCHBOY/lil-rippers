@@ -11,6 +11,10 @@ const init = ipcRenderer.sendSync('rip:init') || {
   saves: {},
   display: { mode: 'windowed', width: 1280, height: 720 },
   pendingRoom: '',
+  version: '',
+  rulesHash: '',
+  steamId: '',
+  steamName: '',
 };
 
 const saveKey = init.saveKey || 'lil-rippers';
@@ -38,7 +42,13 @@ if (cache.has(saveKey)) {
 }
 
 const roomListeners = new Set();
+const personaListeners = new Set();
+const overlayPauseListeners = new Set();
 let pendingRoom = typeof init.pendingRoom === 'string' ? init.pendingRoom : '';
+let steamIdentity = {
+  steamId: String(init.steamId || ''),
+  steamName: String(init.steamName || ''),
+};
 
 ipcRenderer.on('rip:join-room', (_evt, code) => {
   const clean = String(code || '').trim().toUpperCase();
@@ -50,6 +60,28 @@ ipcRenderer.on('rip:join-room', (_evt, code) => {
   for (const cb of [...roomListeners]) {
     try {
       cb(clean);
+    } catch {}
+  }
+});
+
+ipcRenderer.on('rip:steam-persona', (_evt, payload) => {
+  if (!payload || typeof payload !== 'object') return;
+  steamIdentity = {
+    steamId: typeof payload.steamId === 'string' ? payload.steamId : steamIdentity.steamId,
+    steamName: typeof payload.steamName === 'string' ? payload.steamName : steamIdentity.steamName,
+  };
+  const snapshot = { ...steamIdentity };
+  for (const cb of [...personaListeners]) {
+    try {
+      cb(snapshot);
+    } catch {}
+  }
+});
+
+ipcRenderer.on('rip:overlay-pause', () => {
+  for (const cb of [...overlayPauseListeners]) {
+    try {
+      cb();
     } catch {}
   }
 });
@@ -129,6 +161,11 @@ const desktopApi = {
   isSteamDeck: !!init.isSteamDeck,
   appId: Number(init.appId) || 480,
   serverUrl: String(init.serverUrl || ''),
+  version: String(init.version || ''),
+  rulesHash: String(init.rulesHash || ''),
+  steamId: steamIdentity.steamId,
+  steamName: steamIdentity.steamName,
+  getSteamIdentity: () => ({ ...steamIdentity }),
   saveStore,
   flushSave: () => ipcRenderer.invoke('rip:save-flush'),
   getDisplay: () => ({ ...displayState }),
@@ -162,14 +199,32 @@ const desktopApi = {
   syncAchievements: (data) => {
     if (data && typeof data === 'object') ipcRenderer.send('rip:steam-sync-achievements', data);
   },
-  setRichPresence: (status, groupCode, groupSize) => {
+  setRichPresence: (status, groupCode, groupSize, connect) => {
     ipcRenderer.send('rip:steam-presence', {
       status: String(status || ''),
       groupCode: groupCode ? String(groupCode) : '',
       groupSize: Number.isFinite(Number(groupSize)) ? Number(groupSize) : 0,
+      connect: connect ? String(connect) : '',
     });
   },
+  syncLobby: (opts) => ipcRenderer.invoke('rip:steam-lobby-sync', opts && typeof opts === 'object' ? opts : {}),
+  leaveLobby: () => ipcRenderer.invoke('rip:steam-lobby-leave'),
+  inviteFriends: () => ipcRenderer.invoke('rip:steam-invite'),
+  openOverlay: (dialog) => ipcRenderer.invoke('rip:steam-overlay', String(dialog || '')),
+  openProfile: (steamId) => ipcRenderer.invoke('rip:steam-profile', String(steamId || '')),
+  syncStats: (stats) => ipcRenderer.invoke('rip:steam-stats', stats && typeof stats === 'object' ? stats : {}),
+  openLogs: () => ipcRenderer.invoke('rip:open-logs'),
   getAuthTicket: () => ipcRenderer.invoke('rip:steam-auth-ticket'),
+  onSteamPersona: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    personaListeners.add(cb);
+    return () => personaListeners.delete(cb);
+  },
+  onOverlayPause: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    overlayPauseListeners.add(cb);
+    return () => overlayPauseListeners.delete(cb);
+  },
   onJoinRoom: (cb) => {
     if (typeof cb !== 'function') return () => {};
     roomListeners.add(cb);

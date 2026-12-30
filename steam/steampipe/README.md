@@ -12,14 +12,14 @@ Rebuild and stage with `npm run stage` before packaging and uploading.
 ## 2. Launch Options (Steamworks Partner -> Installation -> General)
 - **Windows x64** (Depot `481`):
   - Executable: `Lil Rippers.exe`
-  - Arguments: *(none required; supports `+room <CODE>` and `--room=<CODE>` for friend invites)*
+  - Arguments: *(none required; supports `+connect_lobby <LOBBY_ID>`, `+room <CODE>`, and `--room=<CODE>` for friend invites)*
 - **Linux x64 / Steam Deck** (Depot `482`):
   - Executable: `Lil Rippers.AppImage` *(or unpacked binary in `linux-unpacked/lil-rippers-desktop`)*
   - Steam Deck: automatically detects `SteamDeck=1` / Gamescope and defaults to fullscreen.
 - **macOS Universal (arm64 + x64)** (Depot `483`):
   - Executable: `Lil Rippers.app/Contents/MacOS/Lil Rippers`
   - OS: `macOS`
-  - Arguments: *(none required; supports `+room <CODE>` and `--room=<CODE>` for friend invites)*
+  - Arguments: *(none required; supports `+connect_lobby <LOBBY_ID>`, `+room <CODE>`, and `--room=<CODE>` for friend invites)*
   - Code signing & Apple notarization env vars (when building signed macOS releases):
     - `CSC_LINK`: path or base64-encoded Developer ID Application `.p12` certificate
     - `CSC_KEY_PASSWORD`: password for the `.p12` certificate
@@ -36,7 +36,7 @@ The desktop runtime writes atomic saves to `<userData>/saves/<steamAccountId>/sa
 - Machine-local display preferences (`machine.json`) and logs (`logs/latest.log`) are excluded from Steam Cloud.
 - On startup, conflicting disk vs Cloud saves are merged using `mergeEnvelopes()` so no progress is lost and shared milestones are never double-paid.
 
-## 4. Rich Presence
+## 4. Rich Presence & Steam Lobbies
 Set this localization token in Partner Portal -> Installation -> Rich Presence:
 ```
 "lang"
@@ -50,12 +50,41 @@ Set this localization token in Partner Portal -> Installation -> Rich Presence:
   }
 }
 ```
+Keys set by the desktop runtime:
+- `steam_display`: `#Status` (cleared when empty)
+- `status`: one of the statuses below
+- `steam_player_group`: active 4–5 character room code (cleared when leaving a room)
+- `steam_player_group_size`: active player count `1`–`20` (cleared when leaving a room)
+- `connect`: `+room <CODE>` when inside a room (cleared when leaving a room)
+
 Statuses sent by the game:
 - `At Home`
 - `Exploring <Place>`
 - `Battling <Foe>`
 - `Ranked Match`
 - `In Room <CODE> (N/20)`
+
+### Steam Lobbies & Join Flow
+When hosting or joining an online room on Steam, the desktop runtime creates/updates a `FriendsOnly` Steam Lobby (`matchmaking.createLobby`) with:
+- `setJoinable(open)`
+- `mergeFullData({ room, mode, open, size })`
+
+Inviting friends opens `overlay.activateInviteDialog(lobbyId)` (falling back to `lobby.openInviteDialog()` or `overlay.activateDialog(Dialog.Friends)`). Accepting a Steam invite works both:
+- **In-game**: `SteamCallback.GameLobbyJoinRequested` joins the lobby, reads `lobby.getData('room')`, and routes the client into that room.
+- **Cold launch / second instance**: parses `+connect_lobby <LOBBY_ID>` (or `+room <CODE>` / `--room=<CODE>`), joins the lobby, and routes straight into the room.
+
+### Steam Stats (7 Integer Keys)
+Configure these integer stats in Partner Portal -> Stats & Achievements -> Stats (default `0`, Aggregated/Increment as desired):
+
+| Stat API Name | Source in Save | Description |
+| --- | --- | --- |
+| `STAT_BATTLES` | `stats.battles` | Total battles finished |
+| `STAT_WINS` | `stats.wins` | Total battles won |
+| `STAT_ONLINE_WINS` | `stats.onlineWins` | Total online battles won |
+| `STAT_RING_OUTS` | `stats.ringOuts` | Rounds won by ring out |
+| `STAT_PERFECT_GUARDS` | `stats.perfectGuards` | Total perfect blocks |
+| `STAT_BEST_STREAK` | `stats.bestStreak` | Best win streak |
+| `STAT_STAMPS` | count of `tour.cities[*].done > 0` | Passport city stamps earned |
 
 ## 5. Achievements (36 Total)
 Generated directly from `game/js/rip/progress/steam.js` (single source of truth matching `game/js/rip/progress/achievements.js`).

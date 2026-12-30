@@ -12,6 +12,7 @@ import { studs } from './studs.js';
 import { WORN, RipperMesh, part, partMesh, partThumb, play, save, strengthOf } from './deps.js'; // prettier-ignore
 import { TIERS } from '../parts/strength.js';
 import { CORD, SLOTS, bondLevel } from '../words.js';
+import { isOffensiveName } from '../../cast/names.js';
 import { clamp, damp } from '../../util.js';
 
 const VIEW = [[0, 1.2, 1.12], [0, 0.975, 0], 33, [-0.36, 0]],
@@ -290,21 +291,36 @@ export default (app) => {
   }
   function naming() {
     const box = el('input', { type: 'text', maxLength: 16, value: r.name, 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }), // prettier-ignore
+      warn = el('p.trouble', { role: 'alert', hidden: true }, 'Pick another name.'),
       ok = btn('Done', () => {
+        if (isOffensiveName(box.value)) {
+          warn.hidden = false;
+          ok.disabled = true;
+          return play('deny');
+        }
         const n = S.rename(r.id, box.value);
         r = S.data.rippers.find((k) => k.id === r.id);
         box.value = n || r.name;
+        warn.hidden = true;
         play('name');
         feel('happy');
         say(r.name + '!');
         title();
       }, '.hot'); // prettier-ignore
-    box.oninput = () => (ok.disabled = !box.value.trim());
+    box.oninput = () => {
+      const bad = isOffensiveName(box.value);
+      warn.hidden = !bad;
+      ok.disabled = bad || !box.value.trim();
+    };
     box.onkeydown = (e) => {
-      if (e.key === 'Enter' && !ok.disabled) e.preventDefault(), ok.click(); // in braces: a handler that returns false swallows the letter
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (isOffensiveName(box.value)) return (warn.hidden = false), (ok.disabled = true), play('deny');
+        if (!ok.disabled) ok.click();
+      }
     };
     const all = (core().names || []).slice(0, 6);
-    return { node: [box, el('div.chips', {}, all.map((n) => btn(n, () => ((box.value = n), box.oninput(), play('tick'))))), el('div.go', {}, ok)], first: box }; // prettier-ignore
+    return { node: [box, warn, el('div.chips', {}, all.map((n) => btn(n, () => ((box.value = n), box.oninput(), play('tick'))))), el('div.go', {}, ok)], first: box }; // prettier-ignore
   }
   const TABS = [
     ['parts', 'Parts', parts],

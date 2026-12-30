@@ -30,6 +30,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { keyOf, packRun, readRun, signed } from './press.mjs';
 import { openDb } from './server/db.mjs';
+import { isOffensiveName } from './game/js/cast/names.js';
 /** THE ONE SETTING: days in a season. from: when the first one began, in the time of this computer. All later ones follow without a gap */
 export const SEASON = { days: 7, from: '2026-12-28T00:00:00' };
 export const LEAGUES = ['even', 'full'],
@@ -271,7 +272,14 @@ export function ladder(o) {
       const p = (all || S.leagues)[league][id];
       return p?.p >= TOP ? table(league, all).findIndex(([q]) => q === id) + 1 : 0;
     },
-    row = ([id, p], i) => ({ id, ...stands(p, i), w: p.w, l: p.l, name: p.name, person: p.person, ripper: p.ripper }),
+    steamOf = (id) => {
+      const sid = db.getAccount?.(id)?.steam_id;
+      return typeof sid === 'string' && sid ? sid : '';
+    },
+    row = ([id, p], i) => {
+      const steamId = steamOf(id);
+      return { id, ...stands(p, i), w: p.w, l: p.l, name: p.name, person: p.person, ripper: p.ripper, ...(steamId && { steamId }) };
+    },
     open = (league, id) => {
       const { r, ...p } = of(league, id);
       return { ...p, place: placeOf(league, id) };
@@ -548,7 +556,8 @@ export function ladder(o) {
           battles: (theirs ? list.map(({ why, how, mine, ...e }) => ({ ...e, how: how === 'lied' ? 'won' : how })) : [...list]).reverse(),
         };
       }
-      return { v: 2, id, season: { ...S.season }, leagues, ...(!theirs && { looks: [...looks] }) };
+      const steamId = steamOf(id);
+      return { v: 2, id, ...(steamId && { steamId }), season: { ...S.season }, leagues, ...(!theirs && { looks: [...looks] }) };
     },
     /** look for a battle, and hear what has become of it. n: a number for this search. v: what they know already */
     async seek(b, who, gone) {
@@ -564,7 +573,33 @@ export function ladder(o) {
       if (!t || t.n !== b.n) {
         if (b.v) return { state: 'out', why: 'late' }; // we have forgotten them: they were gone for too long, or the server is a new one
         if (typeof b.print !== 'string' || !/^[\w.-]{5,64}$/.test(b.print)) throw err(400, 'Which game?');
+        const rawSeatName = typeof b.seat?.name === 'string' ? b.seat.name : '';
+        const rawRipperName = typeof b.seat?.ripper?.name === 'string' ? b.seat.ripper.name : '';
+        if (isOffensiveName(rawSeatName) || isOffensiveName(rawRipperName)) {
+          try {
+            db.audit('offensive_name', {
+              accountId: id,
+              ip: who?.name || null,
+              severity: 'warn',
+              details: { route: 'seek', field: isOffensiveName(rawSeatName) ? 'seat.name' : 'ripper.name' },
+              now: now(),
+            });
+          } catch {}
+          throw err(400, 'Pick another name.');
+        }
         let seat = seatOf(b.seat);
+        if (isOffensiveName(seat.name) || isOffensiveName(seat.ripper?.name)) {
+          try {
+            db.audit('offensive_name', {
+              accountId: id,
+              ip: who?.name || null,
+              severity: 'warn',
+              details: { route: 'seek', field: isOffensiveName(seat.name) ? 'seat.name' : 'ripper.name' },
+              now: now(),
+            });
+          } catch {}
+          throw err(400, 'Pick another name.');
+        }
         const key = keyOf(b.pub);
         if (!key) return { state: 'out', why: 'version' }; // a page from before anything was signed
         // whoever comes with something no page can battle with would make the other one's page give up, and win

@@ -19,6 +19,7 @@ export function rooms(o = {}) {
     mail: 400, // notes waiting for one person
     note: 12000, // bytes in one request
     routeLimits: { progress: 512 * 1024, moves: 64 * 1024 }, // per-route body size limits
+    routeRates: { progress: 20, auth: 30, host: 20, lobby: 80 }, // per-IP requests per 60 seconds
     idle: 15 * 60e3,
     old: 6 * 3600e3,
     wait: 20000,
@@ -30,6 +31,7 @@ export function rooms(o = {}) {
     lobbyHandler: null, // (body, who) => seat object for authoritative sharded lobbies
     hostHandler: null, // (body, who) => seat object for authoritative private rooms
     ...o,
+    routeRates: o.routeRates === null ? null : { progress: 20, auth: 30, host: 20, lobby: 80, ...(o.routeRates || {}) },
   };
   const all = new Map(),
     seen = new Map(),
@@ -46,20 +48,27 @@ export function rooms(o = {}) {
   const sweep = setInterval(() => {
     const t = now();
     for (const r of all.values()) if (t - r.used > L.idle || t - r.born > L.old) drop(r);
-    for (const [k, v] of seen) if (t - v.t > 60e3) seen.delete(k);
+    for (const [k, v] of seen) if (t - (v.last ?? v.t) > 60e3) seen.delete(k);
   }, 30e3);
   sweep.unref?.();
   const box = () => ({ key: key(), mail: [], wake: null });
-  const count = (who) => {
+  const count = (who, what = '') => {
     const t = now();
     let q = seen.get(who);
     if (!q) {
       if (seen.size > 5000) throw err(503, 'Too busy.');
-      seen.set(who, (q = { name: who, t, n: 0, bad: 0, badT: t }));
+      seen.set(who, (q = { name: who, t, last: t, n: 0, bad: 0, badT: t, routes: {} }));
     }
+    q.last = t;
     if (t - q.t > 10e3) (q.t = t), (q.n = 0);
     if (t - q.badT > 60e3) (q.badT = t), (q.bad = 0);
     if (++q.n > L.each) throw err(429, 'Too many requests. Wait a moment.');
+    const rLimit = what && L.routeRates && Object.hasOwn(L.routeRates, what) ? L.routeRates[what] : 0;
+    if (rLimit > 0) {
+      let rq = q.routes[what];
+      if (!rq || t - rq.t > 60e3) q.routes[what] = rq = { t, n: 0 };
+      if (++rq.n > rLimit) throw err(429, 'Too many requests. Wait a moment.');
+    }
     return q;
   };
   const room = (b) => {
@@ -77,9 +86,18 @@ export function rooms(o = {}) {
   // Allocate one shared lobby synchronously, even when two players arrive together. One for each version of the game: they cannot play with each other
   const lobbies = new Map();
   const open = (by, { serverAuth = false } = {}) => {
-    let code;
-    do code = Array.from({ length: L.letters }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-    while (all.has(code));
+    const space = LETTERS.length ** L.letters;
+    if (all.size >= space) throw err(503, 'Too many rooms are open here.');
+    const maxTries = Math.min(256, Math.max(32, space * 2));
+    let code = '';
+    for (let i = 0; i < maxTries; i++) {
+      const candidate = Array.from({ length: L.letters }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+      if (!all.has(candidate)) {
+        code = candidate;
+        break;
+      }
+    }
+    if (!code) throw err(503, 'Too many rooms are open here.');
     const x = box();
     all.set(code, { code, by, born: now(), used: now(), n: 0, term: 0, serverAuth, boxes: new Map([['host', x]]) });
     return { code, id: 'host', key: x.key };
@@ -122,10 +140,10 @@ export function rooms(o = {}) {
     },
     hello: (b, who, gone, q) => ({ rooms: true, lan: L.lan?.(q) || [], relay: L.relay === true, stun: L.stun || [], letters: L.letters, at: L.at || '', rules: L.rules?.() || '', ranked: !!L.more }), // prettier-ignore
     host(b, who) {
-      if (L.hostHandler) return L.hostHandler(b, who);
       if ([...all.values()].filter((r) => r.by === who.name).length >= L.own)
         throw err(429, 'Too many rooms are open.');
       if (all.size >= L.rooms) throw err(503, 'Too many rooms are open here.');
+      if (L.hostHandler) return L.hostHandler(b, who);
       return open(who.name);
     },
     join(b, who) {
@@ -229,7 +247,7 @@ export function rooms(o = {}) {
           if (h !== q.headers.host) throw err(403, 'Not from this page.');
         }
       }
-      const who = count(L.from(q));
+      const who = count(L.from(q), what);
       const maxBytes = (L.routeLimits && Object.hasOwn(L.routeLimits, what) ? L.routeLimits[what] : L.note) || L.note;
       let n = 0;
       const l = [];

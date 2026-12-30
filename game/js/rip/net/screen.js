@@ -13,7 +13,9 @@ import { pic, stats } from '../ui/parts.js';
 import { faces } from '../ui/people.js';
 import { personOf } from '../../cast/index.js';
 import { SAMPLES, ARENAS, SLOTS, CORD } from '../words.js';
+import * as catalogue from '../parts/catalogue.js';
 import { cleanName } from '../parts/catalogue.js';
+import { setOnlinePresence, clearOnlinePresence } from '../progress/steam.js';
 import { reel, film, who } from '../cup/people.js';
 import { ground } from '../cup/versus.js';
 import { board, copy } from '../cup/board.js';
@@ -35,6 +37,23 @@ import { wipe } from '../roam/wipe.js';
 export { friends, onFriends, goTo, ask, asked, wants, watch } from './friends.js';
 /** in a cup everybody is equally strong, so that is what the numbers say */
 const FAIR = { fair: true };
+const isDesktop = () => !!globalThis.window?.desktop?.isDesktop,
+  isSteam = () => !!globalThis.window?.desktop?.isSteam,
+  isSteamId64 = (id) => typeof id === 'string' && /^\d{17,20}$/.test(id.trim());
+function syncSteamRoom(room) {
+  if (!room?.code) {
+    clearOnlinePresence();
+    if (isSteam()) globalThis.window?.desktop?.leaveLobby?.()?.catch?.(() => {});
+    return;
+  }
+  const count = room.doc?.people?.filter((p) => p.here).length || 1;
+  setOnlinePresence(room.code, count);
+  if (isSteam() && !room.shared) {
+    globalThis.window?.desktop
+      ?.syncLobby?.({ room: room.code, mode: room.doc?.mode || '', open: !room.playing && count < MOST, size: count })
+      ?.catch?.(() => {});
+  }
+}
 const KEEP = 'rip-room', // in this tab only: which room, and what proves that we are who we were
   ASKED = 'rip-asked', // in this tab only: the room of the link somebody came with, who has to make a Lil Ripper first
   btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button', onclick, ...o }, text),
@@ -216,8 +235,10 @@ export function self(app) {
   const S = save(app),
     d = S.data,
     person = d.who || 'p01',
+    steamName = cleanName(globalThis.window?.desktop?.steamName || app?.steamName || ''),
+    steamId = String(globalThis.window?.desktop?.steamId || app?.steamId || '').trim(),
     bag = Object.fromEntries(GEARS.map((s) => [s, WORN[s].filter((p) => S.owned?.(s, p.id)).map((p) => p.id)]));
-  return { bag, name: cleanName(d.settings.netName || '') || personOf(person).name, person, ripper: S.active?.() || SAMPLES[0], cord: d.cord || 'string' }; // prettier-ignore
+  return { bag, name: cleanName(d.settings.netName || '') || steamName || personOf(person).name, person, ripper: S.active?.() || SAMPLES[0], cord: d.cord || 'string', ...(isSteamId64(steamId) ? { steamId } : {}) }; // prettier-ignore
 }
 function live(app, room) {
   on = { room, app, said: '', saidAt: -1e9, page: null };
@@ -226,11 +247,15 @@ function live(app, room) {
   room.o.spot = () => spot(app);
   befriend(room, app);
   keep(room);
+  syncSteamRoom(room);
   clock();
   room.on((what, d) => {
     if (on?.room !== room) return;
     if (what === 'note' && d.what === 'nofit') return on.page?.nofit(NOFIT[d.why] || NOFIT.part);
-    if (what === 'change') dress(app, room);
+    if (what === 'change') {
+      dress(app, room);
+      syncSteamRoom(room);
+    }
     if (what === 'note') return say(d.what === 'bot' && d.id === room.id ? 'slow' : d.what, d.name);
     if (what === 'where') return;
     if (what === 'dare') return dared(room, d);
@@ -242,6 +267,7 @@ function live(app, room) {
       stopClock();
       befriend(null);
       keep(null);
+      syncSteamRoom(null);
       heard?.('The room is closed');
       if (app.name === 'battle' || app.name === 'online') app.go('online', { why: d.why || 'lost' });
       return;
@@ -365,6 +391,7 @@ export default (app) => {
     let ready = false; // putting back what was typed must not send it off again
     const me = self(app),
       S = save(app),
+      nameAlert = el('p.trouble', { role: 'alert', hidden: true }),
       code = codeEntry({
         len: letters,
         onchange: (v) => ready && (typed = v),
@@ -377,7 +404,17 @@ export default (app) => {
     ready = true;
     code.input.disabled = name.disabled = !!busy;
     name.onchange = () => {
-      S.data.settings.netName = cleanName(name.value);
+      const raw = name.value.trim();
+      if (raw && catalogue.isOffensiveName?.(raw)) {
+        nameAlert.textContent = 'Pick another name.';
+        nameAlert.hidden = false;
+        play('deny');
+        name.value = self(app).name;
+        return;
+      }
+      nameAlert.textContent = '';
+      nameAlert.hidden = true;
+      S.data.settings.netName = cleanName(raw);
       S.touch?.();
       name.value = self(app).name;
     };
@@ -389,18 +426,28 @@ export default (app) => {
         el('span', {}, el('b', {}, busy === mode ? 'Opening…' : title), el('small', {}, line)),
         el('i', { 'aria-hidden': 'true' }, '›'),
       ], go, { disabled: !!busy, data: { k: key }, 'aria-label': title });
+    const whyText =
+      why === 'version' && isDesktop()
+        ? 'Update available. Quit to update.'
+        : why === 'older' && isDesktop()
+          ? 'Other player needs to update.'
+          : WHY[why] || WHY.lost;
+    const steamFriendsBtn = isSteam()
+      ? btn('.txt', 'Steam Friends', () => (play('pick'), window.desktop?.openOverlay?.('friends')), { data: { k: 'sfriends' } })
+      : null;
     const box = el(
       'div.nbox',
       {},
       el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')),
       el('i.nsheet'),
       el('label.nname', {}, 'Your name', name),
+      nameAlert,
       el(
         'div.ndoor',
         {},
-        el('div.nhead', {}, el('h2', {}, 'Ranked & rooms')),
+        el('div.nhead', {}, el('h2', {}, 'Ranked & rooms'), steamFriendsBtn),
         why === 'version'
-          ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
+          ? btn('.hot.big', isDesktop() ? 'Quit to update' : 'Load again', isDesktop() ? () => window.desktop?.quit?.() : again, { data: { k: 'again' } })
           : el('div.nchoices', { role: 'group', 'aria-label': 'What to play' },
               option('world', 'Open World', 'Free roam', 'world'),
               option('ranked', 'Ranked', 'New season every week', 'ranked', () => (play('pick'), app.go('ranked', { from: 'online' }))),
@@ -409,7 +456,7 @@ export default (app) => {
         el('div.njoin', {},
           el('h3', { role: 'status' }, busy === 'join' || busy === 'server' ? 'Joining…' : 'Join by code'),
           el('div.ntype' + (busy === 'join' ? '.seek' : ''), {}, code)),
-        why ? el('p.nwhy', { role: 'alert' }, WHY[why] || WHY.lost) : null,
+        why ? el('p.nwhy', { role: 'alert' }, whyText) : null,
       ),
     );
     fill(el('section.nroom.at-door', {}, back(ground(who(me.person)), ''), box),
@@ -563,10 +610,14 @@ export default (app) => {
           ? btn('.nplayer', label, () => asks ? room.dare(p.id) : choose(p), { data: { k: 'p' + p.id } })
           : el('div.nplayer', {}, label));
     });
+    const steamInvite = isSteam() && !room.shared && room.code
+      ? btn('.nlink', 'Invite Steam Friends', () => (play('pick'), window.desktop?.inviteFriends?.()), { data: { k: 'sinvite' } })
+      : null;
     const code = el('div.ncode', {},
       el('span.code', { role: 'img', 'aria-label': 'Room code ' + room.code },
         [...(room.code || '')].map(c => el('i.on', {}, c))),
-      btn('.nlink', 'Copy link', link, { data: { k: 'link' }, disabled: !room.code }));
+      btn('.nlink', isDesktop() ? 'Copy code' : 'Copy link', link, { data: { k: 'link' }, disabled: !room.code }),
+      steamInvite);
     const picture = room.shared || !room.code ? null : scanButton(large);
     const enter = () => {
       const out = here.find(p => p.id !== room.id && OUT.has(room.where(p.id)?.do));
@@ -589,6 +640,14 @@ export default (app) => {
         el('div.nparty', {}, el('h3', {}, 'Players  ' + here.length + ' / ' + MOST), el('ul' + (people.length > 8 ? '.many' : ''), {}, people)), panel)),
       'walk', 'link');
     paint(picture);
+    if (isDesktop() && !room.shared && room.code) {
+      server().then((s) => {
+        const b = panel.querySelector('[data-k="link"]');
+        if (!b) return;
+        const remote = invite(room.code, s);
+        b.textContent = /^https:\/\//i.test(remote || '') ? 'Copy link' : 'Copy code';
+      });
+    }
     if (said) later();
   }
   function draw() {
@@ -653,12 +712,15 @@ export default (app) => {
       land = [copy(bowl(app.R, room.arena, 320)), el('b', {}, g.name)],
       pick = room.hosting && duel && !room.playing;
     const picture = room.code ? scanButton(large) : null;
+    const steamInvite = isSteam() && !room.shared && room.code
+      ? btn('.nlink', 'Invite Steam Friends', () => (play('pick'), window.desktop?.inviteFriends?.()), { data: { k: 'sinvite' } })
+      : null;
     const box = el(
       'div.nbox',
       {},
       duel ? el('div.nvs', { html: shout('VS') }) : el('div.ntrophy', {}, from(trophy(d.cupId))),
       pick ? btn('.nland', land, grounds, { data: { k: 'land' }, 'aria-label': `Change arena · ${g.name}` }) : el('div.nland', {}, land), // prettier-ignore
-      el('div.ncode', {}, el('span.code', { role: 'img', 'aria-label': `Code ${room.code}` }, [...(room.code || '')].map((c) => el('i.on', {}, c))), el('p.naddr'), btn('.nlink', 'Copy link', link, { hidden: true, data: { k: 'link' } })), // prettier-ignore
+      el('div.ncode', {}, el('span.code', { role: 'img', 'aria-label': `Code ${room.code}` }, [...(room.code || '')].map((c) => el('i.on', {}, c))), el('p.naddr'), btn('.nlink', isDesktop() ? 'Copy code' : 'Copy link', link, { hidden: !isDesktop(), data: { k: 'link' } }), steamInvite), // prettier-ignore
       picture,
       said ? el('p.nsaid.slab', { role: 'status' }, said) : null,
       el('ul.nline' + (row.length > 8 ? '.many' : ''), {}, row.map(tile), free),
@@ -678,10 +740,17 @@ export default (app) => {
     if (picture && two[1]) box.querySelector('.ncode').append(picture);
     paint(picture);
     server().then((s) => {
-      const e = box.querySelector('.nlink');
+      const e = box.querySelector('[data-k="link"]');
       if (s?.lan?.length) box.querySelector('.naddr').textContent = s.lan[0].replace('http://', '');
-      // a link to this computer alone is of no use to anybody else
-      e.hidden = !s || (!s.relay && !s.at && !s.lan?.length && HERE.test(location.hostname));
+      const remoteUrl = invite(room.code, s);
+      const hasRemoteHttps = /^https:\/\//i.test(remoteUrl || '');
+      if (isDesktop()) {
+        e.textContent = hasRemoteHttps ? 'Copy link' : 'Copy code';
+        e.hidden = !room.code;
+      } else {
+        // a link to this computer alone is of no use to anybody else
+        e.hidden = !s || (!s.relay && !s.at && !s.lan?.length && HERE.test(location.hostname));
+      }
       if (k === 'link' && !e.hidden) focus(e);
     });
     if (said) later();
@@ -690,17 +759,19 @@ export default (app) => {
   async function link() {
     const s = await server(),
       { room } = on,
-      url = invite(room.code, s) || `${location.origin}/?room=${room.code}`;
+      remoteUrl = invite(room.code, s),
+      codeOnly = isDesktop() && !/^https:\/\//i.test(remoteUrl || ''),
+      url = codeOnly ? room.code : remoteUrl || `${location.origin}/?room=${room.code}`;
     if (!room.code) return play('deny');
     play('pick');
     try {
       await navigator.clipboard.writeText(url);
-      on.said = HERE.test(new URL(url).hostname) ? 'This device only' : 'Copied';
+      on.said = codeOnly ? 'Code copied' : HERE.test(new URL(url).hostname) ? 'This device only' : 'Copied';
       on.saidAt = performance.now();
       return draw();
     } catch {}
-    const i = el('input.nurl', { type: 'text', readOnly: true, value: url, 'aria-label': 'Link to this room' }),
-      n = el('div.nask', { role: 'dialog', 'aria-label': 'Link to this room' }, el('h3', {}, 'Copy this link'), i, btn('.txt', 'Close', () => shut())), // prettier-ignore
+    const i = el('input.nurl', { type: 'text', readOnly: true, value: url, 'aria-label': codeOnly ? 'Room code' : 'Link to this room' }),
+      n = el('div.nask', { role: 'dialog', 'aria-label': codeOnly ? 'Room code' : 'Link to this room' }, el('h3', {}, codeOnly ? 'Copy this code' : 'Copy this link'), i, btn('.txt', 'Close', () => shut())), // prettier-ignore
       shut = sheet(n, i);
     i.onfocus = i.onclick = () => i.select();
     i.select();
@@ -925,6 +996,7 @@ export default (app) => {
         if (now[i] !== p.id)
           l.push([i ? 'Right' : 'Left', () => room.choose({ duel: 'pick', pick: now[1 - i] === p.id ? [now[1], now[0]] : now.map((q, k) => (k === i ? p.id : q)) })]); // prettier-ignore
     }
+    if (isSteam() && isSteamId64(p?.steamId)) l.push(['Steam Profile', () => window.desktop?.openProfile?.(p.steamId)]);
     if (p.id !== room.id) l.push(['Remove', () => room.kick(p.id)]);
     l.push(['Close', null, '.txt']);
     ask(nameOf(p), l);
@@ -937,6 +1009,7 @@ export default (app) => {
         stopClock();
         befriend(null);
         keep(null);
+        syncSteamRoom(null);
         address('');
         room?.leave();
         app.go('hub', { door: 'online' });

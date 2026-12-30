@@ -8,6 +8,7 @@ import { coin } from '../../ui/shapes.js';
 import { gauge, badge } from '../ui/strength.js';
 import { region } from '../tour/cities.js';
 import { RARITY, blank } from '../words.js';
+import { isOffensiveName } from '../../cast/names.js';
 import { define, T } from '../../tuning.js';
 import {
   LOOKS,
@@ -621,8 +622,15 @@ export default (app) => {
     P.root.classList.remove('quiet');
     P.root.classList.add('only');
     const i = el('input', { type: 'text', maxLength: 14, value: ripper.name, 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }), // prettier-ignore
-      done = (go) => {
+      warn = el('p.trouble', { role: 'alert', hidden: true }, 'Pick another name.'),
+      ok = btn('OK', () => done(), '.hot.big'),
+      done = () => {
         if (mode !== 'name') return;
+        if (isOffensiveName(i.value)) {
+          warn.hidden = false;
+          ok.disabled = true;
+          return play('deny');
+        }
         const n = S.rename(ripper.id, i.value) || ripper.name;
         play('name');
         mode = 'after';
@@ -634,11 +642,19 @@ export default (app) => {
         ui.card.replaceChildren(el('p.on', {}, 'New'), el('h2', {}, n), gauge(ripper), el('div.do', {}, take, btn('Box', end))); // prettier-ignore
         take.focus();
       };
+    i.oninput = () => {
+      const bad = isOffensiveName(i.value);
+      warn.hidden = !bad;
+      ok.disabled = bad;
+    };
     i.onkeydown = (e) => {
-      if (e.key === 'Enter') e.preventDefault(), done(); // in braces: a handler that returns false swallows the letter
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        done();
+      }
     };
     ui.card.className = 'ware bought';
-    ui.card.replaceChildren(el('p.on', {}, 'A new ' + cur.name), el('h2', {}, 'Name'), i, el('div.do', {}, btn('OK', done, '.hot.big'))); // prettier-ignore
+    ui.card.replaceChildren(el('p.on', {}, 'A new ' + cur.name), el('h2', {}, 'Name'), i, warn, el('div.do', {}, ok)); // prettier-ignore
     i.focus();
     i.select();
   }

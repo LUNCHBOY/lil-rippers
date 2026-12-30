@@ -4,7 +4,7 @@
 // All room mutations go through validated creator `{ t: 'cmd', what, ... }` intents.
 // All battle results are deterministically verified server-side via replay.mjs before updating matches/cup/progression.
 import { randomBytes, randomInt } from 'node:crypto';
-import { checkSeat, check, isId as isPart } from '../game/js/rip/parts/catalogue.js';
+import { checkSeat, check, isId as isPart, isOffensiveName } from '../game/js/rip/parts/catalogue.js';
 import { CUPS } from '../game/js/rip/cup/cups.js';
 import { RIVALS, rival, dressed } from '../game/js/rip/cup/rivals.js';
 import * as bracket from '../game/js/rip/cup/bracket.js';
@@ -33,6 +33,7 @@ const DEFAULT_BACK_MS = 15000;
 const AUDIT_THROTTLE_MS = 5000;
 
 const obj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const err = (status, error) => Object.assign(new Error(error), { status });
 const int = (v, a, b, d = a) => (Number.isInteger(v) && v >= a && v <= b ? v : d);
 const secret = () => randomBytes(16).toString('hex');
 const dice = () => randomInt(1, 2 ** 31 - 1);
@@ -336,9 +337,28 @@ class AuthRoom {
     const p = this.who(pid);
     if (!p) return;
 
-    if (m.t === 'me') {
-      const q = personOf(m.me);
-      if (q) Object.assign(p, q);
+    if (m.t === 'me' || m.t === 'set') {
+      const payload = m.me || m;
+      const rawName = typeof payload?.name === 'string' ? payload.name : '';
+      const rawRipperName = typeof payload?.ripper?.name === 'string' ? payload.ripper.name : '';
+      if (isOffensiveName(rawName) || isOffensiveName(rawRipperName)) {
+        this.db?.audit('offensive_name', {
+          accountId: this.accounts.get(pid) || null,
+          ip: conn.ip || null,
+          severity: 'warn',
+          details: { code: this.code, msgType: m.t, field: isOffensiveName(rawName) ? 'name' : 'ripper.name' },
+          now: t,
+        });
+        conn.sendJson({ t: 'denied', why: 'name', message: 'Pick another name.' });
+        return;
+      }
+      const q = personOf(payload);
+      if (q) {
+        const verifiedSteamId = p.steamId;
+        Object.assign(p, q);
+        if (verifiedSteamId) p.steamId = verifiedSteamId;
+        else delete p.steamId;
+      }
       this.changed();
     } else if (m.t === 'cmd') {
       this.handleCmd(pid, m, conn.ip);
@@ -440,6 +460,25 @@ class AuthRoom {
   }
 
   welcome(seatN, conn, m) {
+    const rawName = typeof m.me?.name === 'string' ? m.me.name : '';
+    const rawRipperName = typeof m.me?.ripper?.name === 'string' ? m.me.ripper.name : '';
+    if (isOffensiveName(rawName) || isOffensiveName(rawRipperName)) {
+      let accId = null;
+      if (typeof m.key === 'string') {
+        try {
+          accId = accountIdOf(m.key);
+        } catch {}
+      }
+      this.db?.audit('offensive_name', {
+        accountId: accId,
+        ip: conn.ip || null,
+        severity: 'warn',
+        details: { code: this.code, msgType: 'hello', field: isOffensiveName(rawName) ? 'name' : 'ripper.name' },
+        now: this.now(),
+      });
+      conn.sendJson({ t: 'denied', why: 'name', message: 'Pick another name.' });
+      return;
+    }
     const me = personOf(m.me);
     if (!me) {
       conn.sendJson({ t: 'no', why: 'broken' });
@@ -472,11 +511,21 @@ class AuthRoom {
       try {
         const acc = accountIdOf(m.key);
         this.accounts.set(id, acc);
-        this.db?.ensureAccount(acc, { displayName: me.name, personId: me.person, now: this.now() });
+        const ensured = this.db?.ensureAccount(acc, { displayName: me.name, personId: me.person, now: this.now() });
+        const acctRow = this.db?.getAccount?.(acc) || ensured;
+        const verifiedSteamId = typeof acctRow?.steam_id === 'string' && acctRow.steam_id ? acctRow.steam_id : '';
+        const target = this.who(id);
+        if (target) {
+          if (verifiedSteamId) target.steamId = verifiedSteamId;
+          else delete target.steamId;
+        }
         if (!this.shared && !this.creatorAccountId && id === this.creatorSeatId) {
           this.creatorAccountId = acc;
         }
       } catch {}
+    } else {
+      const target = this.who(id);
+      if (target && !this.accounts.has(id)) delete target.steamId;
     }
 
     conn.playerId = id;
@@ -953,7 +1002,17 @@ class AuthRoom {
   }
 }
 
-export function authority({ db, verify, now = Date.now, log = console.log, table, backMs = DEFAULT_BACK_MS }) {
+export function authority({
+  db,
+  verify,
+  now = Date.now,
+  log = console.log,
+  table,
+  backMs = DEFAULT_BACK_MS,
+  maxVersionShards = 8,
+  maxRooms = 2000,
+  rulesVersion = () => '',
+}) {
   const byCode = new Map(); // code -> AuthRoom
   const shards = new Map(); // version -> AuthRoom[]
 
@@ -970,7 +1029,10 @@ export function authority({ db, verify, now = Date.now, log = console.log, table
     table?.all?.delete(room.code);
   };
 
-  const makeRoom = ({ version = '', shared = false, mode = 'world', creatorAccountId = null } = {}) => {
+  const makeRoom = ({ version = '', shared = false, mode = 'world', creatorAccountId = null, by = '' } = {}) => {
+    if (byCode.size >= maxRooms || (table?.all?.size ?? 0) >= maxRooms) {
+      throw err(503, 'Too many rooms are open here.');
+    }
     const seat = table.openServerRoom ? table.openServerRoom() : table.hostInternal();
     const room = new AuthRoom({
       code: seat.code,
@@ -988,6 +1050,7 @@ export function authority({ db, verify, now = Date.now, log = console.log, table
     byCode.set(room.code, room);
     const meta = table.all.get(room.code);
     if (meta) {
+      meta.by = by || 'server';
       meta.serverAuth = true;
       meta.shared = shared;
       meta.version = version;
@@ -1003,25 +1066,39 @@ export function authority({ db, verify, now = Date.now, log = console.log, table
   /** Allocate/join fullest non-full shared-world shard for `version`, spawning a new shard when full. */
   const joinLobbyShard = (version = '') => {
     const v = typeof version === 'string' ? version.slice(0, 32) : '';
+    const reqVersion = typeof rulesVersion === 'function' ? rulesVersion() : '';
+    if (reqVersion && v !== reqVersion) {
+      throw err(409, 'Version mismatch.');
+    }
     const list = (shards.get(v) || []).filter((r) => byCode.has(r.code));
     // Fill fullest shard < MOST so players naturally gather together
     const open = list
       .filter((r) => r.hereCount < MOST && r.doc.people.length < MOST * 2)
       .sort((a, b) => b.hereCount - a.hereCount);
-    const target = open[0] || makeRoom({ version: v, shared: true, mode: 'world' });
+    let target = open[0];
+    if (!target) {
+      const activeVersions = [...shards.entries()].filter(([, l]) => l.some((r) => byCode.has(r.code))).length;
+      if (!list.length && activeVersions >= maxVersionShards) {
+        throw err(429, 'Too many version shards.');
+      }
+      if (byCode.size >= maxRooms || (table?.all?.size ?? 0) >= maxRooms) {
+        throw err(503, 'Too many rooms are open here.');
+      }
+      target = makeRoom({ version: v, shared: true, mode: 'world' });
+    }
     const seat = table.joinSeat(target.code);
     return { ...seat, serverAuth: true, shared: true };
   };
 
   /** Create a private authoritative world/cup/duel room. */
-  const createPrivateRoom = ({ mode = 'duel', version = '', key = '' } = {}) => {
+  const createPrivateRoom = ({ mode = 'duel', version = '', key = '', by = '' } = {}) => {
     let creatorAccountId = null;
     if (key) {
       try {
         creatorAccountId = accountIdOf(key);
       } catch {}
     }
-    const target = makeRoom({ version: String(version || '').slice(0, 32), shared: false, mode, creatorAccountId });
+    const target = makeRoom({ version: String(version || '').slice(0, 32), shared: false, mode, creatorAccountId, by });
     const seat = table.joinSeat(target.code);
     return { ...seat, serverAuth: true, shared: false };
   };

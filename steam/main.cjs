@@ -4,27 +4,31 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { Readable } = require('node:stream');
-const { app, BrowserWindow, ipcMain, Menu, protocol, screen, session, systemPreferences } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, protocol, screen, session, shell, systemPreferences } = require('electron');
 const { createSaveHost, DEFAULT_SAVE_KEY } = require('./save-host.cjs');
 
 // Chromium flags must be applied before app.whenReady().
-app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-app.commandLine.appendSwitch('disable-renderer-backgrounding');
-app.commandLine.appendSwitch('disable-background-timer-throttling');
+if (app?.commandLine?.appendSwitch) {
+  app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
+  app.commandLine.appendSwitch('disable-background-timer-throttling');
+}
 
 // Register privileged scheme before app.whenReady().
-protocol.registerSchemesAsPrivileged([
-  {
-    scheme: 'app',
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      corsEnabled: true,
-      stream: true,
+if (protocol?.registerSchemesAsPrivileged) {
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: 'app',
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+        stream: true,
+      },
     },
-  },
-]);
+  ]);
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -51,6 +55,43 @@ const VALID_MODES = new Set(['fullscreen', 'borderless', 'windowed']);
 const MAX_LOG_BYTES = 1024 * 1024;
 const CLOSE_FLUSH_TIMEOUT_MS = 1500;
 const SMOKE_TEST = process.env.STEAM_SMOKE_TEST === '1';
+const STEAM_ID64_RE = /^\d{17,20}$/;
+const STAT_KEYS = new Set([
+  'STAT_BATTLES',
+  'STAT_WINS',
+  'STAT_ONLINE_WINS',
+  'STAT_RING_OUTS',
+  'STAT_PERFECT_GUARDS',
+  'STAT_BEST_STREAK',
+  'STAT_STAMPS',
+]);
+const OVERLAY_DIALOGS = Object.freeze({
+  friends: 0,
+  community: 1,
+  players: 2,
+  settings: 3,
+  group: 4,
+  stats: 5,
+  achievements: 6,
+});
+const STEAM_CALLBACK = Object.freeze({
+  PersonaStateChange: 0,
+  GameLobbyJoinRequested: 8,
+});
+const LOBBY_TYPE_FRIENDS_ONLY = 1;
+const CRASH_MAX_RELOADS = 2;
+const CRASH_WINDOW_MS = 60000;
+
+function readAppVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+    if (typeof pkg.version === 'string' && pkg.version) return pkg.version;
+  } catch {}
+  try {
+    if (typeof app?.getVersion === 'function') return app.getVersion();
+  } catch {}
+  return '';
+}
 
 function loadConfig() {
   const defaults = { appId: 480, serverUrl: '', title: 'Lil Rippers' };
@@ -97,6 +138,200 @@ function parseRoomCode(argv) {
     if (plus) return plus[1].toUpperCase();
   }
   return '';
+}
+
+function parseConnectLobby(argv) {
+  const args = Array.isArray(argv) ? argv : [];
+  for (let i = 0; i < args.length; i++) {
+    const a = String(args[i] || '');
+    if (a === '+connect_lobby' && i + 1 < args.length) {
+      const id = String(args[i + 1] || '').trim();
+      if (/^\d{1,25}$/.test(id)) return id;
+    }
+    const plus = /^\+connect_lobby=(\d{1,25})$/.exec(a);
+    if (plus) return plus[1];
+    const eq = /^--connect_lobby=(\d{1,25})$/.exec(a);
+    if (eq) return eq[1];
+  }
+  return '';
+}
+
+function isValidSteamId64(id) {
+  return typeof id === 'string' && STEAM_ID64_RE.test(id.trim());
+}
+
+function isAllowedOrigin(url) {
+  try {
+    const parsed = new URL(String(url || ''));
+    return parsed.protocol === 'app:' && parsed.hostname === 'game';
+  } catch {
+    return false;
+  }
+}
+
+function isDevToolsAllowed(appRef = app, env = process.env) {
+  return !appRef?.isPackaged || env?.ALLOW_DEVTOOLS === '1';
+}
+
+function sanitizeOverlayDialog(name) {
+  const key = String(name || '').trim().toLowerCase();
+  return Object.hasOwn(OVERLAY_DIALOGS, key) ? OVERLAY_DIALOGS[key] : null;
+}
+
+function sanitizeStats(input) {
+  const out = [];
+  if (!input || typeof input !== 'object') return out;
+  for (const [k, v] of Object.entries(input)) {
+    if (!STAT_KEYS.has(k)) continue;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) continue;
+    out.push([k, Math.min(2147483647, Math.floor(n))]);
+  }
+  return out;
+}
+
+function createCrashTracker({ max = CRASH_MAX_RELOADS, windowMs = CRASH_WINDOW_MS } = {}) {
+  const timestamps = [];
+  return {
+    record(now = Date.now()) {
+      while (timestamps.length && now - timestamps[0] > windowMs) {
+        timestamps.shift();
+      }
+      if (timestamps.length >= max) return { shouldReload: false, count: timestamps.length };
+      timestamps.push(now);
+      return { shouldReload: true, count: timestamps.length };
+    },
+    reset() {
+      timestamps.length = 0;
+    },
+  };
+}
+
+function getSteamIdentity(client) {
+  let steamId = '';
+  let steamName = '';
+  let accountId = 'default';
+  try {
+    const id = client?.localplayer?.getSteamId?.();
+    if (id?.steamId64 !== undefined) {
+      steamId = String(id.steamId64);
+      accountId = steamId;
+    } else if (id?.accountId !== undefined) {
+      accountId = String(id.accountId);
+    }
+  } catch {}
+  try {
+    const name = client?.localplayer?.getName?.();
+    if (typeof name === 'string') steamName = name;
+  } catch {}
+  return { steamId, steamName, accountId };
+}
+
+function registerSteamCallbacks(client, { onPersona, onLobbyJoinRequest, logError: log = () => {} } = {}) {
+  const handles = [];
+  if (!client?.callback?.register) return handles;
+  const sc = client.callback.SteamCallback || STEAM_CALLBACK;
+  const personaEvent = sc.PersonaStateChange ?? STEAM_CALLBACK.PersonaStateChange;
+  const lobbyJoinEvent = sc.GameLobbyJoinRequested ?? STEAM_CALLBACK.GameLobbyJoinRequested;
+
+  try {
+    const h = client.callback.register(personaEvent, (value) => {
+      try {
+        const identity = getSteamIdentity(client);
+        if (value?.steam_id !== undefined && identity.steamId && String(value.steam_id) !== identity.steamId) {
+          return;
+        }
+        onPersona?.({ steamId: identity.steamId, steamName: identity.steamName });
+      } catch (err) {
+        log('steam-persona', err?.message || err);
+      }
+    });
+    if (h) handles.push(h);
+  } catch (err) {
+    log('steam-callback', `PersonaStateChange: ${err?.message || err}`);
+  }
+
+  try {
+    const h = client.callback.register(lobbyJoinEvent, async (value) => {
+      try {
+        const rawLobbyId = value?.lobby_steam_id;
+        if (rawLobbyId === undefined || rawLobbyId === null) return;
+        await onLobbyJoinRequest?.(String(rawLobbyId));
+      } catch (err) {
+        log('steam-lobby-join', err?.message || err);
+      }
+    });
+    if (h) handles.push(h);
+  } catch (err) {
+    log('steam-callback', `GameLobbyJoinRequested: ${err?.message || err}`);
+  }
+
+  return handles;
+}
+
+function attachWindowLockdown(
+  win,
+  { allowDevTools = false, logError: log = () => {}, saveHost: host = null, dialog: dlg = dialog, onOverlayPause = () => {}, now = Date.now } = {},
+) {
+  const wc = win.webContents;
+  if (typeof wc.setWindowOpenHandler === 'function') {
+    wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+  }
+  wc.on('will-navigate', (event, url) => {
+    if (!isAllowedOrigin(url)) {
+      event.preventDefault();
+      log('nav-blocked', String(url || '').slice(0, 200));
+    }
+  });
+  wc.on('before-input-event', (event, input) => {
+    if (!input || input.type !== 'keyDown') return;
+    const key = String(input.key || '');
+    const lower = key.toLowerCase();
+    if (!allowDevTools) {
+      const isF12 = key === 'F12' || input.code === 'F12';
+      const isCtrlShiftI = !!input.control && !!input.shift && lower === 'i';
+      const isCmdOptI = !!input.meta && !!input.alt && lower === 'i';
+      if (isF12 || isCtrlShiftI || isCmdOptI) {
+        event.preventDefault();
+        return;
+      }
+    }
+    if (input.shift && lower === 'tab') {
+      // Do NOT preventDefault so the Steam Overlay still receives Shift+Tab.
+      try {
+        onOverlayPause();
+      } catch {}
+    }
+  });
+
+  const tracker = createCrashTracker();
+  wc.on('render-process-gone', (_evt, details) => {
+    log('render-process-gone', JSON.stringify(details));
+    try {
+      host?.flush?.();
+    } catch {}
+    if (details?.reason === 'clean-exit') return;
+    const verdict = tracker.record(now());
+    if (verdict.shouldReload) {
+      try {
+        if (!win.isDestroyed?.()) {
+          if (typeof wc.reload === 'function') wc.reload();
+          else if (typeof win.reload === 'function') win.reload();
+        }
+      } catch (err) {
+        log('render-reload', err?.message || err);
+      }
+    } else {
+      try {
+        dlg?.showErrorBox?.(
+          'Lil Rippers',
+          'The game stopped unexpectedly multiple times. Your progress was saved. Check the logs folder for details.',
+        );
+      } catch {}
+    }
+  });
+
+  return tracker;
 }
 
 function detectSteamDeck() {
@@ -242,51 +477,109 @@ function initSteam(appId, logError) {
     try {
       steamworks.electronEnableSteamOverlay?.();
     } catch {}
-    let accountId = 'default';
-    try {
-      const id = client.localplayer?.getSteamId?.();
-      if (id?.steamId64 !== undefined) accountId = String(id.steamId64);
-      else if (id?.accountId !== undefined) accountId = String(id.accountId);
-    } catch {}
-    logError('steam', `initialized appId=${appId} account=${accountId}`);
-    return { client, accountId };
+    const identity = getSteamIdentity(client);
+    logError('steam', `initialized appId=${appId} account=${identity.accountId}`);
+    return { client, ...identity };
   } catch (err) {
     logError('steam', `unavailable (degrading to offline): ${err?.message || err}`);
-    return { client: null, accountId: 'default' };
+    return { client: null, steamId: '', steamName: '', accountId: 'default' };
   }
 }
 
 const config = loadConfig();
 const gameRoot = resolveGameRoot();
 const isSteamDeck = detectSteamDeck();
+const appVersion = readAppVersion();
+const allowDevTools = isDevToolsAllowed(app, process.env);
+let cachedRulesHash = '';
 let pendingRoom = parseRoomCode(process.argv);
+let pendingLobbyId = parseConnectLobby(process.argv);
+let steamIdentity = { steamId: '', steamName: '', accountId: 'default' };
+let activeLobby = null;
+let activeLobbyRoom = '';
+let steamCallbackHandles = [];
 let mainWindow = null;
 let saveHost = null;
 let steamClient = null;
 let isSteam = false;
 let machineFile = '';
 let machinePrefs = null;
+let logDir = '';
 let logError = () => {};
 let isQuitting = false;
 let quitReadyResolve = null;
 
-// Single-instance lock (skip during automated smoke tests so parallel runs don't conflict).
-const gotLock = SMOKE_TEST ? true : app.requestSingleInstanceLock();
-if (!gotLock) {
-  app.quit();
-  process.exit(0);
+function leaveActiveLobby() {
+  if (!activeLobby) return;
+  try {
+    activeLobby.leave?.();
+  } catch (err) {
+    logError('steam-lobby-leave', err?.message || err);
+  }
+  activeLobby = null;
+  activeLobbyRoom = '';
 }
 
-app.on('second-instance', (_event, argv) => {
-  const code = parseRoomCode(argv);
-  if (mainWindow) {
+function sendJoinRoom(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,5}$/.test(clean)) return;
+  if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
-    if (code) mainWindow.webContents.send('rip:join-room', code);
-  } else if (code) {
-    pendingRoom = code;
+    mainWindow.webContents.send('rip:join-room', clean);
+  } else {
+    pendingRoom = clean;
   }
-});
+}
+
+async function joinSteamLobby(lobbyIdStr) {
+  if (!steamClient?.matchmaking?.joinLobby) return '';
+  const cleanId = String(lobbyIdStr || '').trim();
+  if (!/^\d{1,25}$/.test(cleanId)) return '';
+  try {
+    const lobby = await steamClient.matchmaking.joinLobby(BigInt(cleanId));
+    if (!lobby) return '';
+    if (activeLobby && String(activeLobby.id) !== String(lobby.id)) {
+      leaveActiveLobby();
+    }
+    activeLobby = lobby;
+    const rawRoom = lobby.getData?.('room') || '';
+    const roomCode = String(rawRoom).trim().toUpperCase();
+    if (/^[A-Z0-9]{4,5}$/.test(roomCode)) {
+      activeLobbyRoom = roomCode;
+      sendJoinRoom(roomCode);
+      return roomCode;
+    }
+  } catch (err) {
+    logError('steam-lobby-join', `${cleanId}: ${err?.message || err}`);
+  }
+  return '';
+}
+
+const isElectronRuntime = Boolean(app && typeof app.requestSingleInstanceLock === 'function');
+
+if (isElectronRuntime) {
+  // Single-instance lock (skip during automated smoke tests so parallel runs don't conflict).
+  const gotLock = SMOKE_TEST ? true : app.requestSingleInstanceLock();
+  if (!gotLock) {
+    app.quit();
+    process.exit(0);
+  }
+
+  app.on('second-instance', (_event, argv) => {
+    const code = parseRoomCode(argv);
+    const lobbyId = parseConnectLobby(argv);
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+    if (code) {
+      sendJoinRoom(code);
+    } else if (lobbyId) {
+      joinSteamLobby(lobbyId).catch(() => {});
+    }
+  });
+}
 
 function getDisplayState(win = mainWindow) {
   const bounds = win && !win.isDestroyed() ? win.getBounds() : { width: machinePrefs.width, height: machinePrefs.height };
@@ -327,7 +620,7 @@ function applyWindowMode(mode, win = mainWindow) {
 
 function registerProtocolHandler() {
   const rootReal = safeRealpath(gameRoot);
-  const rulesHash = computeRulesHash(rootReal);
+  const rulesHash = (cachedRulesHash = computeRulesHash(rootReal));
   const inside = (f) => f === rootReal || f.startsWith(rootReal + path.sep);
 
   protocol.handle('app', async (request) => {
@@ -467,6 +760,10 @@ function registerIpcHandlers() {
       saves: saveHost.getAll(),
       display: getDisplayState(),
       pendingRoom,
+      version: appVersion,
+      rulesHash: cachedRulesHash,
+      steamId: steamIdentity.steamId,
+      steamName: steamIdentity.steamName,
     };
     pendingRoom = '';
   });
@@ -521,24 +818,144 @@ function registerIpcHandlers() {
       const status = String(payload.status || '');
       steamClient.localplayer.setRichPresence('status', status);
       steamClient.localplayer.setRichPresence('steam_display', status ? '#Status' : '');
-      if (payload.groupCode) {
-        steamClient.localplayer.setRichPresence('steam_player_group', String(payload.groupCode));
+      const groupCode = String(payload.groupCode || '').trim();
+      const rawConnect = String(payload.connect || '').trim();
+      const connect = rawConnect || (groupCode ? `+room ${groupCode}` : '');
+      if (groupCode) {
+        steamClient.localplayer.setRichPresence('steam_player_group', groupCode);
         if (payload.groupSize > 0) {
           steamClient.localplayer.setRichPresence('steam_player_group_size', String(payload.groupSize));
+        } else {
+          steamClient.localplayer.setRichPresence('steam_player_group_size', '');
         }
       } else {
         steamClient.localplayer.setRichPresence('steam_player_group', '');
         steamClient.localplayer.setRichPresence('steam_player_group_size', '');
       }
+      steamClient.localplayer.setRichPresence('connect', connect);
     } catch (err) {
       logError('steam-presence', err?.message || err);
     }
   });
 
-  ipcMain.handle('rip:steam-auth-ticket', async () => {
-    if (!steamClient?.auth?.getSessionTicket) return null;
+  ipcMain.handle('rip:steam-lobby-sync', async (_event, payload) => {
+    if (!steamClient?.matchmaking?.createLobby || !payload) return null;
+    const room = String(payload.room || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    if (!/^[A-Z0-9]{4,5}$/.test(room)) return null;
     try {
-      const ticketObj = await steamClient.auth.getSessionTicket();
+      const maxMembers = Math.max(2, Math.min(20, Math.floor(Number(payload.size) || 20)));
+      if (!activeLobby || activeLobbyRoom !== room) {
+        if (activeLobby) leaveActiveLobby();
+        const lobbyType = steamClient.matchmaking.LobbyType?.FriendsOnly ?? LOBBY_TYPE_FRIENDS_ONLY;
+        activeLobby = await steamClient.matchmaking.createLobby(lobbyType, maxMembers);
+        activeLobbyRoom = room;
+      }
+      const isOpen = payload.open !== false;
+      activeLobby?.setJoinable?.(isOpen);
+      const data = {
+        room,
+        mode: String(payload.mode || '').slice(0, 32),
+        open: isOpen ? '1' : '0',
+        size: String(Math.max(1, Math.min(20, Math.floor(Number(payload.size) || 1)))),
+      };
+      if (typeof activeLobby?.mergeFullData === 'function') {
+        activeLobby.mergeFullData(data);
+      } else if (typeof activeLobby?.setData === 'function') {
+        for (const [k, v] of Object.entries(data)) activeLobby.setData(k, v);
+      }
+      return { lobbyId: activeLobby?.id !== undefined ? String(activeLobby.id) : '' };
+    } catch (err) {
+      logError('steam-lobby-sync', err?.message || err);
+      return null;
+    }
+  });
+
+  ipcMain.handle('rip:steam-lobby-leave', () => {
+    leaveActiveLobby();
+    return true;
+  });
+
+  ipcMain.handle('rip:steam-invite', () => {
+    try {
+      if (activeLobby?.id !== undefined && typeof steamClient?.overlay?.activateInviteDialog === 'function') {
+        steamClient.overlay.activateInviteDialog(BigInt(activeLobby.id));
+        return true;
+      }
+      if (typeof activeLobby?.openInviteDialog === 'function') {
+        activeLobby.openInviteDialog();
+        return true;
+      }
+      if (typeof steamClient?.overlay?.activateDialog === 'function') {
+        const friendsDialog = steamClient.overlay.Dialog?.Friends ?? OVERLAY_DIALOGS.friends;
+        steamClient.overlay.activateDialog(friendsDialog);
+        return true;
+      }
+    } catch (err) {
+      logError('steam-invite', err?.message || err);
+    }
+    return false;
+  });
+
+  ipcMain.handle('rip:steam-overlay', (_event, name) => {
+    const dialogId = sanitizeOverlayDialog(name);
+    if (dialogId === null || typeof steamClient?.overlay?.activateDialog !== 'function') return false;
+    try {
+      steamClient.overlay.activateDialog(dialogId);
+      return true;
+    } catch (err) {
+      logError('steam-overlay', `${name}: ${err?.message || err}`);
+      return false;
+    }
+  });
+
+  ipcMain.handle('rip:steam-profile', (_event, steamId) => {
+    const clean = String(steamId || '').trim();
+    if (!isValidSteamId64(clean) || typeof steamClient?.overlay?.activateToWebPage !== 'function') return false;
+    try {
+      steamClient.overlay.activateToWebPage(`https://steamcommunity.com/profiles/${clean}`);
+      return true;
+    } catch (err) {
+      logError('steam-profile', `${clean}: ${err?.message || err}`);
+      return false;
+    }
+  });
+
+  ipcMain.handle('rip:steam-stats', (_event, payload) => {
+    if (!steamClient?.stats?.setInt) return { ok: false, updated: 0 };
+    const entries = sanitizeStats(payload);
+    if (!entries.length) return { ok: true, updated: 0 };
+    let updated = 0;
+    try {
+      for (const [k, v] of entries) {
+        if (steamClient.stats.setInt(k, v) !== false) updated++;
+      }
+      if (updated > 0) steamClient.stats.store?.();
+      return { ok: true, updated };
+    } catch (err) {
+      logError('steam-stats', err?.message || err);
+      return { ok: false, updated };
+    }
+  });
+
+  ipcMain.handle('rip:open-logs', async () => {
+    if (!logDir) return '';
+    try {
+      fs.mkdirSync(logDir, { recursive: true });
+      return await shell.openPath(logDir);
+    } catch (err) {
+      logError('open-logs', err?.message || err);
+      return String(err?.message || err);
+    }
+  });
+
+  ipcMain.handle('rip:steam-auth-ticket', async () => {
+    const auth = steamClient?.auth;
+    if (!auth?.getAuthTicketForWebApi && !auth?.getSessionTicket) return null;
+    try {
+      const ticketObj =
+        typeof auth.getAuthTicketForWebApi === 'function'
+          ? await auth.getAuthTicketForWebApi('lilrippers')
+          : await auth.getSessionTicket();
       const bytes = ticketObj?.getBytes ? ticketObj.getBytes() : ticketObj;
       const hex = Buffer.isBuffer(bytes)
         ? bytes.toString('hex')
@@ -555,13 +972,18 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('rip:gamepad-text', async (_event, { existing = '', maxLen = 64, desc = '' } = {}) => {
-    if (!steamClient?.utils?.showFloatingGamepadTextInput) return null;
+    const utils = steamClient?.utils;
+    if (!utils?.showGamepadTextInput && !utils?.showFloatingGamepadTextInput) return null;
+    const limit = Math.max(1, Math.min(256, Math.floor(Number(maxLen) || 64)));
     try {
-      // Mode 0 = single line. If steamworks.js exposes the text promise/callback, return it cleanly.
-      const res = await steamClient.utils.showFloatingGamepadTextInput(0, 0, 0, 1280, 400);
-      return typeof res === 'string' ? res.slice(0, maxLen) : null;
+      if (typeof utils.showGamepadTextInput === 'function') {
+        const res = await utils.showGamepadTextInput(0, 0, String(desc || ''), limit, String(existing || ''));
+        return typeof res === 'string' ? res.slice(0, limit) : null;
+      }
+      const res = await utils.showFloatingGamepadTextInput(0, 0, 0, 1280, 400);
+      return typeof res === 'string' ? res.slice(0, limit) : null;
     } catch (err) {
-      logError('gamepad-text', `${desc} (${existing.length}): ${err?.message || err}`);
+      logError('gamepad-text', `${desc} (${String(existing || '').length}): ${err?.message || err}`);
       return null;
     }
   });
@@ -681,6 +1103,7 @@ function createWindow() {
       backgroundThrottling: false,
       contextIsolation: true,
       nodeIntegration: false,
+      devTools: allowDevTools,
       preload: path.join(__dirname, 'preload.cjs'),
     },
   });
@@ -711,6 +1134,7 @@ function createWindow() {
     if (isQuitting || SMOKE_TEST) return;
     event.preventDefault();
     isQuitting = true;
+    leaveActiveLobby();
     const readyPromise = new Promise((resolve) => {
       quitReadyResolve = resolve;
       try {
@@ -729,8 +1153,16 @@ function createWindow() {
     app.quit();
   });
 
-  win.webContents.on('render-process-gone', (_evt, details) => {
-    logError('render-process-gone', JSON.stringify(details));
+  attachWindowLockdown(win, {
+    allowDevTools,
+    logError,
+    saveHost,
+    dialog,
+    onOverlayPause: () => {
+      try {
+        if (!win.isDestroyed()) win.webContents.send('rip:overlay-pause');
+      } catch {}
+    },
   });
 
   const startUrl = pendingRoom
@@ -821,51 +1253,106 @@ async function runSmokeTest(win) {
   }
 }
 
-app.whenReady().then(async () => {
-  const userDataDir = app.getPath('userData');
-  logError = createLogger(userDataDir);
-  const loadedMachine = loadMachinePrefs(userDataDir);
-  machineFile = loadedMachine.file;
-  machinePrefs = loadedMachine.prefs;
-
-  const steam = initSteam(config.appId, logError);
-  steamClient = steam.client;
-  isSteam = !!steamClient;
-
-  const saveModulePath = path.join(gameRoot, 'js', 'rip', 'progress', 'save.js');
-  saveHost = createSaveHost({
-    baseDir: userDataDir,
-    accountId: steam.accountId,
-    steamClient,
-    saveKey: DEFAULT_SAVE_KEY,
-    saveModulePath,
-    logger: logError,
+if (isElectronRuntime) {
+  app.on('before-quit', () => {
+    leaveActiveLobby();
+    for (const h of steamCallbackHandles) {
+      try {
+        h?.disconnect?.();
+      } catch {}
+    }
+    steamCallbackHandles = [];
   });
 
-  if (isSteam) {
-    await saveHost.syncCloud().catch((err) => logError('steam-cloud', err?.message || err));
-  }
+  app.whenReady().then(async () => {
+    const userDataDir = app.getPath('userData');
+    logDir = path.join(userDataDir, 'logs');
+    logError = createLogger(userDataDir);
+    const loadedMachine = loadMachinePrefs(userDataDir);
+    machineFile = loadedMachine.file;
+    machinePrefs = loadedMachine.prefs;
 
-  setupApplicationMenu();
-  setupPermissionHandler();
-  registerProtocolHandler();
-  registerIpcHandlers();
-  mainWindow = createWindow();
+    const steam = initSteam(config.appId, logError);
+    steamClient = steam.client;
+    isSteam = !!steamClient;
+    steamIdentity = {
+      steamId: steam.steamId || '',
+      steamName: steam.steamName || '',
+      accountId: steam.accountId || 'default',
+    };
 
-  if (SMOKE_TEST) {
-    try {
-      await runSmokeTest(mainWindow);
-      console.log('STEAM_SMOKE_OK');
-      isQuitting = true;
-      app.exit(0);
-    } catch (err) {
-      console.error(`STEAM_SMOKE_FAILED: ${err?.message || err}`);
-      isQuitting = true;
-      app.exit(1);
+    const saveModulePath = path.join(gameRoot, 'js', 'rip', 'progress', 'save.js');
+    saveHost = createSaveHost({
+      baseDir: userDataDir,
+      accountId: steamIdentity.accountId,
+      steamClient,
+      saveKey: DEFAULT_SAVE_KEY,
+      saveModulePath,
+      logger: logError,
+    });
+
+    if (isSteam) {
+      await saveHost.syncCloud().catch((err) => logError('steam-cloud', err?.message || err));
+      steamCallbackHandles = registerSteamCallbacks(steamClient, {
+        logError,
+        onPersona: (info) => {
+          steamIdentity = { ...steamIdentity, steamId: info.steamId, steamName: info.steamName };
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            try {
+              mainWindow.webContents.send('rip:steam-persona', info);
+            } catch {}
+          }
+        },
+        onLobbyJoinRequest: (lobbyId) => joinSteamLobby(lobbyId),
+      });
     }
-  }
-});
 
-app.on('window-all-closed', () => {
-  app.quit();
-});
+    setupApplicationMenu();
+    setupPermissionHandler();
+    registerProtocolHandler();
+    registerIpcHandlers();
+    mainWindow = createWindow();
+
+    if (isSteam && pendingLobbyId) {
+      const lobbyId = pendingLobbyId;
+      pendingLobbyId = '';
+      joinSteamLobby(lobbyId).catch(() => {});
+    }
+
+    if (SMOKE_TEST) {
+      try {
+        await runSmokeTest(mainWindow);
+        console.log('STEAM_SMOKE_OK');
+        isQuitting = true;
+        app.exit(0);
+      } catch (err) {
+        console.error(`STEAM_SMOKE_FAILED: ${err?.message || err}`);
+        isQuitting = true;
+        app.exit(1);
+      }
+    }
+  });
+
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+}
+
+module.exports = {
+  STAT_KEYS,
+  OVERLAY_DIALOGS,
+  parseRoomCode,
+  parseConnectLobby,
+  isValidSteamId64,
+  isAllowedOrigin,
+  isDevToolsAllowed,
+  sanitizeOverlayDialog,
+  sanitizeStats,
+  toSteamAchievementId,
+  parseRangeHeader,
+  createCrashTracker,
+  readAppVersion,
+  getSteamIdentity,
+  registerSteamCallbacks,
+  attachWindowLockdown,
+};
