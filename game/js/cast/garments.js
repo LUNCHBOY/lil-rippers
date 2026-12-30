@@ -78,7 +78,7 @@ function taught(s, kinds, said, eye, words) {
   return out;
 }
 export function judge(worn, m, kid = 1, asked = ask(worn)) {
-  const out = { tops: [], top: null, cloth: 'plain', picture: null, legs: null, legCloth: 'plain', length: null, shoes: null, hat: null, glasses: null, wears: null };
+  const out = { tops: [], top: null, cloth: 'plain', picture: null, legs: null, legCloth: 'plain', length: null, mini: null, shoes: null, hat: null, glasses: null, wears: null };
   let one = 0;
   if (worn?.head) {
     const h = fit('hat', [[worn.head, 1]]),
@@ -113,7 +113,7 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     if (asked.legpat) out.legCloth = best(asked.legpat);
     // it was the pattern of the shirt, the trousers have other colours
     if (out.legCloth !== 'plain' && m.same >= 0 && m.same < 0.7 && m.other.length > 60 && best(asked.pattern) === out.legCloth) (out.legCloth = 'plain'), (m.leg = m.other);
-    if (asked.length) out.length = best(asked.length);
+    if (asked.length) (out.length = best(asked.length)), (out.mini = asked.length.mini);
     // the same pattern from the shoulders down, and it may well be a dress: then it is one, not a top and trousers
     if (asked.top?.dress > (asked.beard ? 0.8 : m.partly ? 0.6 : 0.25) && !(m.same >= 0 && m.same < 0.7) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
     // the picture ends at the belt: that is the end of a patterned shirt, not trousers
@@ -169,7 +169,8 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     // a second shirt with long sleeves under it would be seen
     if (arms) add(s, 'layered', arms.long > 0.5 ? 0 : -2.5);
     if (!asked.top) add(s, 'turtleneck blouse rain puffer', -0.7), add(s, 'hoodie', 0.5), add(s, 'jersey varsity', -1.2);
-    else add(s, 'jersey', -1.2);
+    // the eye knows many kinds of shirts and says suit and coat too rarely: 16 of 52 suits, counted on 510 photos
+    else add(s, 'jersey', -1.2), asked.zip?.zip < 0.42 && asked.hood?.hood < 0.1 && (add(s, 'suit', 1.2), add(s, 'trench rain', 0.6));
     add(s, 'romper', 0.5 - 10 * Math.min(1, kid / 0.35));
     if (kid < 0.6) add(s, 'suit bomber', -1.5);
     // the eye has seen for itself most of what these say
@@ -223,12 +224,12 @@ export function pieceOf(word, m) {
   if (shut && ['bomber', 'track', 'rain', 'varsity'].includes(word)) return 'rollneck';
   return {
     tshirt: long ? 'sweat' : 'short', layered: 'tee', tiedye: 'dye', hoodie: m.open ? 'hoodie' : 'pullover', ziphoodie: 'hoodie', sweatshirt: 'sweat', sweater: 'jumper',
-    turtleneck: 'rollneck', cardigan: 'openknit', polo: long ? 'polo' : 'jersey', shirt: long || !short ? 'buttoned' : 'oxford', openshirt: short ? 'bowl' : 'chore', blouse: 'airy',
-    suit: 'chore', denim: 'denim', leather: 'leather', trench: 'chore', rain: 'shell', bomber: 'bomber', puffer: 'puffer', varsity: 'stadium', track: 'racer', tank: 'tank', jersey: 'jersey', dress: bare ? 'tank' : 'airy', romper: 'romper', vest: 'vest',
+    turtleneck: 'rollneck', cardigan: 'openknit', polo: long ? 'polo' : 'jersey', shirt: long || !short ? 'buttoned' : 'oxford', openshirt: short ? 'bowl' : 'overshirt', blouse: 'airy',
+    suit: 'blazer', denim: 'denim', leather: 'leather', trench: 'overcoat', rain: 'shell', bomber: 'bomber', puffer: 'puffer', varsity: 'stadium', track: 'racer', tank: 'tank', jersey: 'jersey', dress: bare ? 'tank' : 'airy', romper: 'romper', vest: 'vest',
   }[word]; // prettier-ignore
 }
 /** an open one of these shows the pattern of the shirt in it */
-const SHOWN = ['chore', 'bomber', 'stadium', 'racer', 'bowl', 'leather', 'denim', 'vest'];
+const SHOWN = ['chore', 'bomber', 'stadium', 'racer', 'bowl', 'leather', 'denim', 'vest', 'blazer', 'overcoat', 'overshirt'];
 export function ours(j, m, kid = 1) {
   const o = { cloth: 'plain', under: 'plain', print: 0 };
   if (j.top) {
@@ -237,7 +238,7 @@ export function ours(j, m, kid = 1) {
     if (j.cloth !== 'plain') {
       // open over something: whichever of the two is the busy one
       const under = m.own?.open ? m.own.mixed[1] > m.own.mixed[0] : m.calmEdge || (m.open && SHOWN.includes(o.top) && (m.busyMid > m.busySide * 1.3 || (j.top !== 'openshirt' && m.busyMid > 0.12)));
-      if (m.calmEdge && !SHOWN.includes(o.top)) o.top = 'chore';
+      if (m.calmEdge && !SHOWN.includes(o.top)) o.top = 'overshirt';
       if (under) o.under = j.cloth;
       else if (!['leather', 'denim', 'puffer', 'racer', 'bomber', 'vest', 'quilted'].includes(o.top)) o.cloth = j.cloth;
       if (j.cloth === 'bands' && j.top === 'polo') o.top = 'rugby';
@@ -249,7 +250,7 @@ export function ours(j, m, kid = 1) {
   // how much of a thigh is bare says more about its length than how it looks, when that could be measured
   const far = m.thigh >= 0 ? (m.thigh > 0.5 ? 'mini' : m.thigh > 0.25 ? 'knee' : 'under') : j.length,
     dress = j.top === 'dress' || j.legs === 'skirt',
-    skirt = j.length === 'long' && !(m.thigh > 0.15) && !(m.shin > 0.6) ? 'maxiskirt' : (m.thigh >= 0 ? m.thigh > 0.3 : j.length === 'mini') ? 'miniskirt' : 'kneeskirt';
+    skirt = j.length === 'long' && !(m.thigh > 0.15) && !(m.shin > 0.6) ? 'maxiskirt' : (m.thigh >= 0 ? m.thigh + (j.mini || 0) > (j.mini === null ? 0.3 : 0.66) : j.length === 'mini') ? 'miniskirt' : 'kneeskirt';
   if (j.legs) o.bottom = { jeans: 'jeans', skinny: 'slim', suit: 'pleated', chinos: 'plain', cargo: 'cargo', sweatpants: 'taper', leggings: 'narrow', wide: 'sail', shorts: far === 'mini' ? 'hotpants' : far === 'knee' ? 'midshorts' : 'shorts', skirt }[j.legs]; // prettier-ignore
   if (j.legs && !dress) o.botCloth = { stripe: 'pins', check: 'check', flowers: 'flowers', dots: 'dots' }[j.legCloth];
   else if (j.legs === 'skirt') o.botCloth = { stripe: 'bands', check: 'check', flowers: 'flowers', dots: 'dots' }[j.legCloth];
