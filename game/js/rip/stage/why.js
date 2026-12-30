@@ -9,6 +9,7 @@
 /** what cost you: only what happened */
 export const LOST = {
   scraped: 'Scraping drained your spin',
+  ran: 'You ran out of spin',
   under: 'You showed your underside',
   side: 'They caught your side',
   first: 'They dashed in first',
@@ -29,6 +30,7 @@ export const LOST = {
 /** and what worked */
 export const WON = {
   back: 'Your block sent it back',
+  ran: 'They ran out of spin',
   under: 'You got their underside',
   side: 'You caught their side',
   first: 'You dashed in first',
@@ -166,7 +168,7 @@ export class Why {
       if (!mine) id = e.tick - this.gaveAt < SOON ? 'over' : '';
       else if (this.dash > this.tookAt && e.tick - this.dash < DASH) id = 'dashout';
       else id = e.tick - this.tookAt < SOON ? 'knocked' : 'ranout';
-    } else if (e.how === 'spent') id = !mine ? '' : this.drag > LONG ? 'scraped' : this.power < 0.6 ? 'rip' : '';
+    } else if (e.how === 'spent') id = !mine ? 'ran' : this.drag > LONG ? 'scraped' : this.power < 0.6 ? 'rip' : 'ran';
     // in sudden death the one hit counts, whatever was before
     else id = e.sudden ? (mine ? this.last : this.good) : most(this.now[side], mine ? this.got : this.gave);
     this.round = id ? { won: !mine, id, line: (mine ? LOST : WON)[id] } : null;
