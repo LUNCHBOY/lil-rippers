@@ -120,6 +120,7 @@ export class Lesson {
       g = b.bag,
       Q = T.ripLesson;
     this.keep(b);
+    b.resting = this.live; // first how to play, then what the ground is up to
     if (!this.live) return theirs;
     i.b = i.x = i.z = 0;
     this.now = false;
@@ -251,6 +252,8 @@ export class Lesson {
         if (o.dashW || o.dashT) {
           const t = (gap / max(T.ripVerb.dash * 0.9, c)) * 60;
           stick((127 * x) / d, (127 * z) / d);
+          // over a hump too: here a dash always arrives
+          if (o.dashT) lead((x / d) * T.ripVerb.dash * 0.9, (z / d) * T.ripVerb.dash * 0.9);
           if (t < Q.soon && c > 0) {
             this.now = !a.guardT && !a.guardCd;
             // what is left of the way takes as long as somebody needs who does it for the first time

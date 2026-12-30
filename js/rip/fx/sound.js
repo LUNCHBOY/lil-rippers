@@ -191,6 +191,12 @@ export class BattleSound {
   rim(f, pan) {
     this.cue('shell', 0.28 + 0.3 * clamp(f), pan, vary(), 0.085)?.sample('light', 0.8);
   }
+  /** what the ground does: a post rings, the volcano rumbles and throws */
+  floor(id, pan, f = 0.5) {
+    if (id === 'post') this.cue('bell', 0.3 + 0.3 * clamp(f), pan, 1.1 * vary(), 0.07, 0.4)?.sample('tap', 0.6, 1.2);
+    else if (id === 'pop') this.cue('blast', 0.4, pan, 1.2, 0.2)?.sample('fire', 0.5, 1.2, 0, 0.6).sample('whoosh', 0.4, 1.2);
+    else this.cue('rattle', 0.3, pan, 0.6, 0.2, 1.2);
+  }
   dash(pan) {
     this.cue('whoosh', 0.39, pan, 1.29 * vary(), 0.09, 0.27)
       ?.sample('teeth', 0.46, 1.4, 0, 0.089).sample('guard', 0.44, 1.58, 0, 0.1);

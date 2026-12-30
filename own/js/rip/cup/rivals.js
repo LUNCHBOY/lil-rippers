@@ -156,6 +156,12 @@ export const GROUND = {
   gaps: { not: ['spring'], take: 'cone' },
   track: { not: ['needle', 'spring', 'marble'], take: 'flat' },
   twin: { not: ['wheel', 'flat', 'needle'], take: 'marble' },
+  pins: { not: ['rubber', 'flat'], take: 'cone' },
+  moguls: { not: ['cone', 'wheel', 'rubber'], take: 'flat' },
+  table: { not: ['needle', 'cone'], take: 'flat' },
+  crater: { not: ['flat', 'marble'], take: 'cone' },
+  four: { not: ['rubber', 'wheel', 'flat'], take: 'cone' },
+  canoe: { not: ['spring', 'cone', 'needle'], take: 'marble' },
 };
 /** wrong (1..8): no idea yet. They come with a tip that does badly here, not all with the same one */
 export function dressed(seat, arena, wrong = 0) {

@@ -15,6 +15,7 @@ import { T, kitOf } from './rules.js';
 import { NONE } from './input.js';
 import { shapeOf } from '../arena/shape.js';
 import { stepBody, jump } from './body.js';
+import { floorActs, posts } from './floor.js';
 import { touch, blow, strike, wound, soak, contact, hitStop } from './clash.js';
 import { M, moveOf, shoutOf, numberOf, isBig, lender, strengthOf, heldBy } from './moves.js';
 import { sqrt, max, min, round, clamp, hash, cos, sin, abs } from '../../sim/dmath.js';
@@ -76,6 +77,10 @@ export class Battle {
   /** the tick of phase RIP on which to let go */
   get beat() {
     return 3 * this.count;
+  }
+  /** the clock of what the ground does. It rests while somebody is taught how to play (stage/lesson.js sets `resting`, never online) */
+  get floorT() {
+    return this.resting ? 0 : this.bag.fightT;
   }
   emit(r, type, o) {
     if (this.bag.phase === PHASE.END && type !== 'end') return; // what the loser still scrapes afterwards is no news
@@ -350,7 +355,9 @@ export class Battle {
     }
     if (g.lock) return this.grind(ia, ib);
     this.onPatches();
+    floorActs(this);
     this.roll(ia, ib);
+    posts(this);
     if (g.fightT % PAST_GAP === 0) for (const r of this.rippers) this.note(r);
     this.judge();
   }

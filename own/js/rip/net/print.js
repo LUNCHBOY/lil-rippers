@@ -1,5 +1,5 @@
 // Do two computers have the same game? A short fingerprint of everything that decides what happens in a battle: what the messages mean, the
-// numbers, the parts, the six arenas, and a few seconds of battle in each of them worked out here and now. If a browser calculated one bit differently it would show before
+// numbers, the parts, the arenas, and a few seconds of battle in each of them worked out here and now. If a browser calculated one bit differently it would show before
 // anybody battles, not in the middle. The place around the bowl decides nothing and is not in here.
 //
 //   print()   '4.<what it does>.<how it is written>'
@@ -26,7 +26,8 @@ export const written = () => {
 };
 /** an arena as everything asks it: how high, how steep, how open, how fast, where one lands. Every bit counts */
 export function ground(S) {
-  const n = [S.n, S.R, S.foot, S.top, ...[...S.spots, ...S.gaps, ...S.lows].flatMap((o) => Object.values(o))],
+  const nums = (o) => (typeof o === 'number' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(nums) : []),
+    n = [S.n, S.R, S.foot, S.top, ...nums(S.row), ...[...S.spots, ...S.gaps, ...S.lows].flatMap((o) => Object.values(o))],
     q = { gx: 0, gz: 0, ax: 0, az: 0 };
   for (let i = 0; i < G; i++)
     for (let j = 0; j < G; j++) {

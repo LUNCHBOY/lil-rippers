@@ -91,10 +91,10 @@ export const DEEDS = [
     id: 'anywhere',
     creature: false, // the finish `gold`
     name: 'Anywhere',
-    line: 'One Lil Ripper: 3 to 0 on all six grounds',
+    line: 'One Lil Ripper: 3 to 0 on six different grounds',
     reward: 100,
-    test: (d) => grounds(d) === ARENAS.length,
-    at: (d) => [grounds(d), ARENAS.length],
+    test: (d) => grounds(d) >= 6,
+    at: (d) => [Math.min(6, grounds(d)), 6],
   },
   {
     id: 'dumpling',
