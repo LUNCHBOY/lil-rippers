@@ -2,7 +2,7 @@
 // the edges of the ridge, the ledges of the goats, and the small tent out of the wind.
 import { tone, dice } from '../../../map/shape.js';
 import { beam, flat, rect, disc, pool } from '../kit/draw.js';
-import { sign } from './signs.js';
+import { sign, tin } from './signs.js';
 import { rock, cairn, pebbles, drift, grass } from './nature.js';
 import { post, dome } from './camp.js';
 import { AT } from './plan.js';
@@ -23,6 +23,8 @@ export function shelter(out) {
       if (open) plate(-w, 0, -0.5, 0.86, 0), plate(0.5, 0, w, 0.86, 1);
       else plate(-w, 0, 0, 0.86, a > 0 ? 1 : 2), plate(0, 0, w, 0.86, a > 0 ? 3 : 0);
       plate(-w, 1.72, w, 2.12, a > 0 ? 2 : 1);
+      // whoever kept it last has painted the mountain on it, on every side
+      for (const [x0, x1] of open ? [[-w + 0.1, -0.56], [0.56, w - 0.1]] : [[-w + 0.1, w - 0.1]]) tin(q, x0, x1, 0.1, 0.77, w + 0.034, 2 * w - 0.2);
       beam(q, [-w, 0.86, w - 0.06], [open ? -0.5 : w, 0.92, w + 0.06], '#aab2c9');
       if (open) beam(q, [0.5, 0.86, w - 0.06], [w, 0.92, w + 0.06], '#aab2c9');
       else q.box([0, 1.3, w], [0.06, 0.84, 0.05], W('#aab2c9', { s: 'metal' }));

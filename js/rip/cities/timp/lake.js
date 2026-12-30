@@ -3,7 +3,7 @@ import { tone, dice } from '../../../map/shape.js';
 import { beam, flat, rect, disc, cloth, lit, pool, steam, cable, floorOn, ring } from '../kit/draw.js';
 import { bulbs } from '../kit/things.js';
 import { sign } from './signs.js';
-import { log, rock, cairn, drift, grass } from './nature.js';
+import { log, rock, cairn, drift, grass, cutout } from './nature.js';
 import { post } from './camp.js';
 import { BOWL_AT } from './plan.js';
 import { H, LAKE } from './beds.js';
@@ -39,8 +39,10 @@ export function hut(out) {
         if (b - a < 0.08 || hole?.((a + b) / 2, y + t / 2, (b - a) / 2)) continue;
         const f = min(y + t - 0.018, up(a) - 0.02), g = min(y + t - 0.018, up(b) - 0.02), c = tone(q.of(STONE), q.in(-0.08, 0.1)), o = q.in(0.02, 0.055); // prettier-ignore
         if (f - e < 0.05 || g - e < 0.05) continue;
-        z.poly([[a, e + q.in(0, 0.03), o], [b, e, o], [b, g, o], [a + q.in(0, 0.03), f, o]], W(c));
-        z.poly([[a, f, o], [b, g, o], [b, g, 0], [a, f, 0]], W(tone(c, 0.3)));
+        // each one as the slope has given it: no corner is square
+        const [A, B] = [[a + q.in(0, 0.06), f - q.in(0, 0.05)], [b - q.in(0, 0.06), g - q.in(0, 0.05)]];
+        z.poly([[a + q.in(0, 0.05), e + q.in(0, 0.06), o], [b - q.in(0, 0.05), e + q.in(0, 0.05), o], [...B, o], [...A, o]], W(c));
+        z.poly([[...A, o], [...B, o], [B[0], B[1], 0], [A[0], A[1], 0]], W(tone(c, 0.3)));
       }
       y += t;
     }
@@ -56,6 +58,28 @@ export function hut(out) {
   stones(out, -w, w, h + rise, top, hole);
   for (const s of [-1, 1]) out.in(s * w, 0, -d / 2, (s * PI) / 2, (z) => (z.poly([[-d / 2, 0, 0], [d / 2, 0, 0], [d / 2, h, 0], [-d / 2, h, 0]], W(MORTAR)), stones(z, -d / 2, d / 2, h, () => h))); // prettier-ignore
   out.in(0, 0, -d, PI, (z) => (z.poly([[-w, 0, 0], [w, 0, 0], ...arch().slice(1, -1).map(([x, y]) => [x, y, 0])], W(MORTAR)), stones(z, -w, w, h + rise, top))); // prettier-ignore
+  // what the winter leaves here: skis on one side, a sledge on the other. And a window on the back that is shut until spring
+  out.in(w, 0, -d / 2, PI / 2, (z) => {
+    for (const s of [-1, 1]) {
+      const at = ([u, v]) => [s * (u * 0.93 + (v - 0.8) * 0.37), 0.86 + (v - 0.8) * 0.93 - u * 0.37], k = s > 0 ? 0.07 : 0.1, c = s > 0 ? '#d9402f' : '#ffd56b'; // prettier-ignore
+      cutout(z, [[-0.055, 0], [0.055, 0], [0.06, 1.42], [0.03, 1.56], [0, 1.62], [-0.03, 1.56], [-0.06, 1.42]].map(at), k, k + 0.024, c);
+      cutout(z, [[-0.05, 0.62], [0.05, 0.62], [0.05, 0.84], [-0.05, 0.84]].map(at), k + 0.024, k + 0.034, '#4a2a42');
+      flat(z, [[-0.057, 1.18], [0.057, 1.18], [0.058, 1.28], [-0.058, 1.28]].map(at)[s > 0 ? 'slice' : 'reverse'](), k + 0.03, '#fff1d6');
+    }
+  });
+  out.in(-w, 0, -d / 2, -PI / 2, (z) => {
+    for (let i = 0; i < 4; i++) cutout(z, rect(-0.62 + (i % 2) * 0.03, 0.62 + i * 0.17, 0.62 - (i % 3) * 0.02, 0.76 + i * 0.17), 0.09, 0.12, i % 2 ? '#d9402f' : '#e2553c');
+    for (const x of [-0.42, 0.42]) cutout(z, rect(x - 0.035, 0.56, x + 0.035, 1.32), 0.12, 0.145, '#e3aa6c');
+    for (const y of [0.5, 1.33]) cutout(z, [[-0.78, y], [0.6, y], [0.78, y + 0.05], [0.8, y + 0.11], [0.74, y + 0.1], [0.58, y + 0.05], [-0.78, y + 0.05]], 0.07, 0.16, '#c98448');
+  });
+  out.in(0, 0, -d, PI, (z) => {
+    cutout(z, [[-0.46, 0.92], [0.46, 0.92], [0.46, 1.82], [0.32, 2.03], [0, 2.12], [-0.32, 2.03], [-0.46, 1.82]], 0.05, 0.08, '#8a5638');
+    for (const s of [-1, 1]) {
+      cutout(z, [[s * 0.015, 1.0], [s * 0.38, 1.0], [s * 0.38, 1.8], [s * 0.27, 1.95], [s * 0.015, 2.03]], 0.08, 0.105, '#2f8f9a');
+      for (const y of [1.14, 1.68]) cutout(z, rect(Math.min(s * 0.05, s * 0.35), y, Math.max(s * 0.05, s * 0.35), y + 0.08), 0.105, 0.12, '#1f6f78');
+      flat(z, disc(s * 0.195, 1.47, 0.075, 4), 0.112, '#ffd56b');
+    }
+  });
   // the roof: eleven sheets, a rib across every so often
   const n = 11, R = w + 0.16, A = (i, k = 0) => { const a = (i / n) * (PI + 0.24) - 0.12; return [cos(a) * (R + k), h + 0.04 + sin(a) * (rise + 0.14 + k)]; }; // prettier-ignore
   for (let i = 0; i < n; i++) {

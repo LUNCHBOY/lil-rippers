@@ -120,9 +120,13 @@ if (vColor.r > 1.5) {
     float br = m.a - .62 + wob * 1.1; c = mix(c, mix(${v3(C.slab[0])}, ${v3(C.slab[1])}, sCut(b - .5, bw)), sCut(br, .04 + px) * (1. - sCut(on, tw)));
     // ---- snow, or in the gully the whitewash: worn, with the ground showing where the rain has run
     float in0 = sn + wob * .35;
+    if (p.y > 0. && sn > -.95) { // the summer has eaten into its sides: bays of all sizes
+      float q = sNoise(p * vec2(.5, .8) + 21.), r = sNoise(p * 1.7 + 11.);
+      in0 = sn - .62 * smoothstep(.35, .85, q) - .2 * (r - .3) + wob * .3;
+    }
     if (in0 > -.2) {
       if (p.y > 0.) { float s = sNoise(p * vec2(.35, 1.1) + 8.); vec3 w = mix(${v3(C.snow[0])}, ${v3(C.snow[1])}, sCut(s - .55, .02 + px * .4)); w = mix(w, ${v3(C.snow[2])}, sCut(.16 + .2 * n2 - in0, px));
-        c = mix(c, ${v3(C.snowCut)}, sCut(in0 + .1, px)); c = mix(c, w, sCut(in0, px)); }
+        c = mix(c, ${v3(C.snowCut)}, sCut(in0 + .02 + .06 * n2, px)); c = mix(c, w, sCut(in0 - .05 - .1 * n3, px)); }
       else { vec2 s = sStones(p * 2.7 + n3 * .4); float bare = n2 * .5 + n3 * .5; vec3 w = mix(${v3(C.wash[0])}, ${v3(C.wash[1])}, sCut(.13 - s.x, px * 2.5) * .9 + .1 * step(.6, s.y));
         float e1 = in0 - .5 * max(0., bare - .62) - .16 * sCut(.1 - s.x, px * 2.);
         c = mix(c, w, sCut(e1, px * 1.2) * mix(1., .35, sCut(bare - .74, .03 + px))); }
