@@ -42,6 +42,8 @@ export const C = {
   tile2: '#52577a',
   ridge: '#474a6c',
   lime: '#f3e4c8',
+  foot: '#dcb48c', // the boards round the foot of a house
+  lamp: '#ffc765',
   ochre: '#e0a044', // temple walls
   brick: '#b8604a',
   iron: '#33284c',

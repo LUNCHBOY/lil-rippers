@@ -645,13 +645,13 @@ export const THINGS = {
       out.lathe([0, 0, 0], [[0.13, 0], [0.095, h], [0, h + 0.02]], { m: 'wall', c, s: 'wood', seg: 9, as: 'cyl' }); // prettier-ignore
       for (const y of [h - 0.4, h - 0.95]) out.box([0, y, 0.09], [1.3, 0.09, 0.09], W({ c: tone(c, 0.1) }));
       for (const x of [-0.55, 0.55]) for (const y of [h - 0.4, h - 0.95]) out.lathe([x, y + 0.05, 0.09], [[0.03, 0], [0.045, 0.05], [0.02, 0.12], [0, 0.12]], W({ c: '#e6e2d8', seg: 7 })); // prettier-ignore
-      if (it.can) out.lathe([0.36, h - 2.4, 0], [[0, 0], [0.2, 0], [0.22, 0.08], [0.22, 0.68], [0.16, 0.76], [0, 0.76]], W({ c: '#8a93b5', seg: 12 })); // prettier-ignore
+      if (it.can) out.lathe([0.31, h - 2.4, 0], [[0, 0], [0.2, 0], [0.22, 0.08], [0.22, 0.68], [0.16, 0.76], [0, 0.76]], W({ c: '#8a93b5', seg: 12 })); // prettier-ignore
       // its own lamp, bent over the way
       out.tube(
         [
           [0, 4.55, 0.1],
           [0, 4.85, 0.35],
-          [0, 4.8, 0.75],
+          [0, 4.72, 0.78],
         ],
         0.025,
         W({ c: C.beam }),
@@ -665,7 +665,7 @@ export const THINGS = {
         ],
         W({ c: '#3f7f6c', seg: 12 }),
       );
-      out.ball([0, 4.6, 0.78], 0.085, { m: 'glow', c: '#fff0c0', s: null, seg: 10, rings: 6 });
+      out.ball([0, 4.65, 0.78], 0.085, { m: 'glow', c: '#fff0c0', s: null, seg: 10, rings: 6 });
       flat(out, rect(-0.1, 1.45, 0.1, 1.95), 0.128, C.butter);
       flat(out, rect(-0.1, 1.45, 0.1, 1.55), 0.13, C.indigo);
     },
@@ -738,7 +738,7 @@ export const THINGS = {
           const s = z < 0 ? 1 : -1, A = (a, b) => (s > 0 ? [a, b] : [-b, -a]), [p, q] = A(-1.45, 0.05); // prettier-ignore
           low(o, ...A(-1.79, -1.53)), low(o, ...A(0.13, 1.79));
           doors(o, p, q, 2.02, 0.02, { n: 2, c: C.wood, low: 0.55, nx: 2, ny: 3, glow: '#ffd890' });
-          noren(o, p, q, 2.2, 0.55, 0.16, { n: 3, c: z < 0 ? C.butter : C.red2, amp: 0.04 });
+          noren(o, p, q, 2.2, 0.55, 0.16, { n: 3, c: z < 0 ? C.butter : C.red2, amp: 0.04, peg: [2.22, 0.09] });
           MARKS.drop(o, s * 1.0, (1.05 + H) / 2 + 0.02, 0.012, min(0.72, (H - 1.05) / 2 - 0.12), C.cream, c);
           for (const u of A(-1.79, -1.49).concat(A(0.09, 1.79))) beam(o, [u - 0.07, 0, 0], [u + 0.07, H, 0.108], C.beam);
           beam(o, [-1.85, H - 0.16, 0], [1.85, H, 0.12], C.beam);
@@ -825,7 +825,7 @@ export const THINGS = {
       out.lathe([0, 0, 0], [[k(0), 0], [k(h * 0.62), h * 0.62], [k(h * 0.62), h * 0.62, C.cream], [k(h * 0.86), h * 0.86], [k(h * 0.86), h * 0.86, '#b06a60'], [k(h), h], [k(h) * 1.14, h, C.beam], [k(h) * 1.14, h + 0.2], [k(h) * 0.7, h + 0.2], [0, h - 0.2]], W({ c: '#b87468', seg: 18 })); // prettier-ignore
       out.hard({ t: 'cyl', c: out.P(0, h / 2, 0), r: r * 0.86, h: h / 2 }, { s: 'stone' });
       sign(out, 'yu2', 0, h * 0.74, k(h * 0.74) + 0.03, 1.0, { board: C.red, t: 0.03, edge: 0.05 });
-      for (let i = 0; i < 9; i++) out.rod([-0.16, 0.6 + i * 1.35, k(i * 1.35 + 0.6) + 0.05], [0.16, 0.6 + i * 1.35, k(i * 1.35 + 0.6) + 0.05], 0.02, W({ c: C.beam })); // prettier-ignore
+      for (let i = 0; i < 9; i++) out.rod([-0.16, 0.6 + i * 1.35, k(i * 1.35 + 0.6) + 0.01], [0.16, 0.6 + i * 1.35, k(i * 1.35 + 0.6) + 0.01], 0.02, W({ c: C.beam })); // prettier-ignore
       (out.steam ||= []).push([...out.P(0, h + 0.3, 0), 0.9, 6]);
     },
   },

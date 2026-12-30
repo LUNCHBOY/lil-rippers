@@ -51,7 +51,7 @@ export function house(out, w, d, h, o = {}) {
         for (const z of [-b * 0.5, 0, b * 0.5]) q.box([z, h + (rise * (1 - abs(z) / b)) / 2, a + 0.02], [0.13, rise * (1 - abs(z) / b), 0.08], { ...F, c: C.beam, skip: 'yYz' }); // prettier-ignore
         q.box([0, h + rise * 0.36, a + 0.02], [d * 0.62, 0.11, 0.08], { ...F, c: C.beam, skip: 'xXz' });
       }
-      if (o.side) lattice(q, 0, 1.15, 0.8, 0.8, a, { dark: s < 0 });
+      if (o.side) lattice(q, 0, 1.15, 0.8, 0.8, a, { dark: s < 0, glow: o.glow });
     });
   }
   if (o.door !== null) {
@@ -64,7 +64,7 @@ export function house(out, w, d, h, o = {}) {
     }
     out.box([x, 0.05, b + 0.22], [1.4, 0.1, 0.4], { m: 'wall', c: C.step, s: null });
   }
-  for (const [x, y, ww, hh, dark] of o.wins || []) lattice(out, x, y, ww, hh, b, { dark });
+  for (const [x, y, ww, hh, dark] of o.wins || []) lattice(out, x, y, ww, hh, b, { dark, glow: o.glow });
   if (o.stilts) {
     out.box([0, -0.12, 0], [w + 0.5, 0.24, d + 0.5], { m: 'wall', c: C.wood, s: 'wood' });
     const n = max(2, round(w / 2.2)),

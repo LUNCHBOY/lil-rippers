@@ -100,7 +100,8 @@ export function bicycle(out, x, z, o = {}) {
     rod([-0.08, 0.3], [0.36, 0.62], 0.025, c);
     rod([-0.18, 0.52], [0.35, 0.72], 0.02, c);
     rod([0.53, 0.33], [0.33, 0.95], 0.02, c); // fork
-    rod([0.33, 0.95], [0.3, 1.0], 0.014, M, -0.24, 0.24);
+    rod([0.33, 0.95], [0.3, 1.0], 0.016, M);
+    rod([0.3, 1.0], [0.3, 1.0], 0.014, M, -0.24, 0.24); // the bar
     for (const e of [-0.24, 0.24]) rod([0.3, 1.0], [0.18, 0.99], 0.021, N, e, e * 1.05);
     b.box(p(-0.27, 0.875), [0.25, 0.07, 0.16], { m: 'wall', c: '#7a4a3c', s: null });
     rod([-0.08, 0.3], [-0.08, 0.3], 0.03, M, -0.03, 0.085);
@@ -127,7 +128,7 @@ export function bicycle(out, x, z, o = {}) {
 /** a crate of lemonade: green bottles in a red box */
 export function bottles(out, x, z, yaw = 0) {
   out.in(x, 0, z, yaw, (o) => {
-    for (const y of [0, 0.3]) o.span([-0.24, y, -0.17], [0.24, y + 0.27, 0.17], { m: 'wall', c: y ? '#e0503a' : '#3f7fc0', s: 'wood' }); // prettier-ignore
+    for (const y of [0, 0.3]) o.span([-0.24, y, -0.17], [0.24, y ? 0.57 : 0.3, 0.17], { m: 'wall', c: y ? '#e0503a' : '#3f7fc0', s: 'wood' }); // prettier-ignore
     for (let i = 0; i < 6; i++) o.lathe([-0.16 + (i % 3) * 0.16, 0.5, i > 2 ? 0.08 : -0.08], [[0.045, 0], [0.045, 0.13], [0.02, 0.2], [0.024, 0.25], [0, 0.25, C.cream]], { m: 'wall', c: i % 2 ? '#8fd6c4' : '#a9e0e6', s: null, seg: 8 }); // prettier-ignore
   });
 }
