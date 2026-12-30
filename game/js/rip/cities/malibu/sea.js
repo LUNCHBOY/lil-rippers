@@ -168,11 +168,23 @@ export function beach() {
     },
     m = paint({ kind: 'ground', drift: 0, color: '#ffffff' });
   roll.minFilter = roll.magFilter = THREE.LinearFilter;
-  const tick = (t) => {
+  const _frustum = new THREE.Frustum(),
+    _pv = new THREE.Matrix4(),
+    oceanBox = new THREE.Box3(new THREE.Vector3(-620, -40, -760), new THREE.Vector3(620, 6, 20.4));
+  let uploaded = false;
+  const tick = (t, cam = null) => {
+    const c = cam || globalThis.window?.rip?.cam;
+    if (uploaded && c?.isCamera && c.projectionMatrix && c.matrixWorldInverse) {
+      _pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+      _frustum.setFromProjectionMatrix(_pv);
+      if (!_frustum.intersectsBox(oceanBox)) return false;
+    }
     U.uSea.value = t;
     strip(t, now);
     for (let i = 0; i < now.length; i++) bits[i] = THREE.DataUtils.toHalfFloat(now[i]);
     roll.needsUpdate = true;
+    uploaded = true;
+    return true;
   };
   tick(0);
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));

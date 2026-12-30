@@ -71,7 +71,30 @@ const COUNTS = ['battles', 'wins', 'losses', 'hits', 'perfectGuards', 'perfectRi
   obj = (v) => (v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {}),
   has = (o, k) => Object.hasOwn(o, k),
   copy = (v) => JSON.parse(JSON.stringify(v)),
-  BAD = /^(__proto__|constructor|prototype)$/;
+  BAD = /^(__proto__|constructor|prototype)$/,
+  isReceipt = (r) =>
+    r &&
+    typeof r === 'object' &&
+    !Array.isArray(r) &&
+    (r.kind === 'riplord' || r.kind === 'battle') &&
+    Number.isInteger(r.seed) &&
+    Array.isArray(r.runs) &&
+    r.runs.length === 2 &&
+    JSON.stringify(r).length <= 49152,
+  dedupeReceipts = (list) => {
+    const out = [],
+      seen = new Set();
+    for (let i = list.length - 1; i >= 0; i--) {
+      const r = list[i];
+      if (!isReceipt(r)) continue;
+      const k = `${r.kind}:${r.place}:${r.foeId}:${r.seed}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(copy(r));
+      if (out.length >= 32) break;
+    }
+    return out.reverse();
+  };
 
 /** so many people of your own fit */
 export const MADE = 24;
@@ -231,6 +254,10 @@ export function tidy(raw) {
   d.stats.bestHit = num(obj(s.stats).bestHit, 1);
   d.stats.bestStreak = whole(obj(s.stats).bestStreak);
   each(s.settings, (k, v) => {
+    if (k === 'receipts' && Array.isArray(v)) {
+      d.settings.receipts = dedupeReceipts(v);
+      return;
+    }
     if (typeof v === 'boolean' || Number.isFinite(v) || (typeof v === 'string' && v.length <= 200)) d.settings[k] = v;
     else if (v && typeof v === 'object' && JSON.stringify(v).length <= 4000) d.settings[k] = copy(v);
   });
@@ -271,6 +298,10 @@ export function merge(base, mine, theirs, path = '') {
   if (JSON.stringify(mine) === JSON.stringify(base)) return theirs;
   if (JSON.stringify(theirs) === JSON.stringify(base)) return mine;
   if (path === '/deeds/cup') return mine;
+  if (path === '/settings/receipts') {
+    const merged = [...(Array.isArray(theirs) ? theirs : []), ...(Array.isArray(mine) ? mine : [])];
+    return dedupeReceipts(merged);
+  }
   if (path.startsWith('/settings') && path !== '/settings') return mine;
   if (typeof mine === 'number' && typeof theirs === 'number') {
     if (path === '/tour/finals') return Math.max(mine, theirs);
@@ -347,11 +378,50 @@ function memory() {
 }
 const browser = () => {
   try {
-    return typeof window === 'undefined' ? null : window.localStorage; // asking alone can throw
+    if (typeof window === 'undefined') return null;
+    return window.desktop?.saveStore || window.localStorage; // asking alone can throw
   } catch {
     return null;
   }
 };
+
+/** Parse a serialized save envelope ({ v, at, by, data }) and migrate to VERSION, or null. */
+function parseEnvelope(text) {
+  try {
+    const q = JSON.parse(text);
+    if (!q || typeof q !== 'object' || !Number.isInteger(q.v) || q.v < 1 || !q.data || typeof q.data !== 'object')
+      return null;
+    let d = q.data;
+    for (let v = q.v; v < VERSION; v++) d = MOVES[v] ? MOVES[v](d) : d;
+    return {
+      v: q.v,
+      at: typeof q.at === 'number' && Number.isFinite(q.at) ? q.at : 0,
+      by: typeof q.by === 'string' ? q.by : '',
+      data: tidy(d),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Merge two raw save envelope JSON strings (e.g. disk vs Steam Cloud) without losing progress or double-paying milestones. */
+export function mergeEnvelopes(diskText, cloudText) {
+  const a = typeof diskText === 'string' ? parseEnvelope(diskText) : null;
+  const b = typeof cloudText === 'string' ? parseEnvelope(cloudText) : null;
+  if (!a && !b) return null;
+  if (!a) return JSON.stringify({ v: Math.max(VERSION, b.v), at: b.at, by: b.by || 'cloud', data: b.data });
+  if (!b) return JSON.stringify({ v: Math.max(VERSION, a.v), at: a.at, by: a.by || 'disk', data: a.data });
+  if (a.v > VERSION || b.v > VERSION) return a.v >= b.v ? diskText : cloudText;
+  if (diskText === cloudText || JSON.stringify(a.data) === JSON.stringify(b.data))
+    return (b.at || 0) > (a.at || 0) ? cloudText : diskText;
+  const data = tidy(merge(fresh(), a.data, b.data));
+  return JSON.stringify({
+    v: VERSION,
+    at: Math.max(a.at || 0, b.at || 0) || Date.now(),
+    by: a.by || b.by || 'merge',
+    data,
+  });
+}
 
 export function open(store = browser(), { now = Date.now, random = Math.random } = {}) {
   const S = store || memory(),
@@ -380,18 +450,7 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     return false;
   };
   /** the record in a text: { v, data } or null */
-  const parse = (text) => {
-    try {
-      const q = JSON.parse(text);
-      if (!q || typeof q !== 'object' || !Number.isInteger(q.v) || q.v < 1 || !q.data || typeof q.data !== 'object')
-        return null;
-      let d = q.data;
-      for (let v = q.v; v < VERSION; v++) d = MOVES[v] ? MOVES[v](d) : d;
-      return { v: q.v, data: tidy(d) };
-    } catch {
-      return null;
-    }
-  };
+  const parse = (text) => parseEnvelope(text);
   /** takes in what another tab wrote. Returns true when something changed here */
   const sync = () => {
     const text = get(KEY);

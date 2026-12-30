@@ -29,6 +29,7 @@ import { createHash, randomInt } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { keyOf, packRun, readRun, signed } from './press.mjs';
+import { openDb } from './server/db.mjs';
 /** THE ONE SETTING: days in a season. from: when the first one began, in the time of this computer. All later ones follow without a gap */
 export const SEASON = { days: 7, from: '2026-12-28T00:00:00' };
 export const LEAGUES = ['even', 'full'],
@@ -102,13 +103,15 @@ const seatOf = (o) => {
   return { person: String(o.person || 'p01').slice(0, 600), name: words(o.name, 16) || 'Somebody', ripper: o.ripper, cord: String(o.cord || 'string').slice(0, 24) }; // prettier-ignore
 };
 export function ladder(o) {
-  const L = { days: SEASON.days, from: SEASON.from, now: Date.now, log: console.log, ask: ASK, silent: SILENT, verify: async () => null, knows: async () => 'ok', ...o },
+  const L = { days: SEASON.days, from: SEASON.from, now: Date.now, log: console.log, ask: ASK, silent: SILENT, verify: async () => null, knows: async () => 'ok', validateSeat: null, onMatchVerified: null, db: null, ...o },
     now = () => L.now(),
     file = path.join(L.dir, 'state.json'),
     blank = () => Object.fromEntries(LEAGUES.map((l) => [l, {}]));
   if (!(L.days > 0)) throw new Error('A season needs a length in days');
-  // ---------- what is kept ----------
+  // ---------- what is kept (SQLite WAL primary + legacy JSON mirror/migration) ----------
   fs.mkdirSync(path.join(L.dir, 'seasons'), { recursive: true });
+  const ownsDb = !L.db;
+  const db = L.db || openDb(L.dbPath || path.join(L.dir, 'rip.db'));
   const read = (f) => {
     try {
       const s = JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -117,16 +120,27 @@ export function ladder(o) {
       return null;
     }
   };
-  let S = read(file);
-  if (!S && fs.existsSync(file)) {
+  let legacyState = read(file);
+  if (!legacyState && fs.existsSync(file)) {
     // never begin anew over something that was there
     const aside = file + '.broken-' + now();
     fs.renameSync(file, aside);
-    S = read(file + '.before');
-    L.log('ranked: the standings could not be read. They are now in', aside, S ? '- going on with the ones before' : '');
-    if (!S) throw new Error('The standings are damaged, and so is the copy. Look into ' + L.dir);
+    legacyState = read(file + '.before');
+    L.log('ranked: the standings could not be read. They are now in', aside, legacyState ? '- going on with the ones before' : '');
+    if (!legacyState && db.isEmpty()) throw new Error('The standings are damaged, and so is the copy. Look into ' + L.dir);
   }
-  S ||= { v: 1, season: { n: 1, start: +new Date(L.from), end: later(+new Date(L.from), L.days) }, leagues: blank(), last: null };
+  if (db.isEmpty()) {
+    db.migrateLegacy(L.dir, { readState: () => legacyState, prizesFor, log: L.log });
+  }
+  const loadFromDb = () => {
+    const season = db.getMeta('season');
+    if (!season || !int(season.n, 1, 1e6) || !(season.end > season.start)) return null;
+    const leagues = Object.fromEntries(LEAGUES.map((l) => [l, db.loadLeagueMap(season.n, l)]));
+    const last = db.getMeta('last', null);
+    const rest = db.getMeta('ladder_rest', null);
+    return { v: 1, season, leagues, last, rest: rest || blank() };
+  };
+  let S = loadFromDb() || legacyState || { v: 1, season: { n: 1, start: +new Date(L.from), end: later(+new Date(L.from), L.days) }, leagues: blank(), last: null };
   S.rest ||= blank(); // who has played in an earlier season: id -> { r, p } from the last one they were in
   /** written whole, next to the old one, then put in its place: a computer that goes off in the middle leaves one of the two */
   const write = (to, o, before) => {
@@ -141,7 +155,23 @@ export function ladder(o) {
     if (before && fs.existsSync(to)) fs.copyFileSync(to, to + '.before');
     fs.renameSync(tmp, to);
   };
-  const keep = () => write(file, S, true);
+  const syncDb = () => {
+    db.tx(() => {
+      db.setMeta('season', S.season);
+      db.setMeta('last', S.last || null);
+      db.setMeta('ladder_rest', S.rest || blank());
+      db.saveSeason(S.season, null);
+      for (const l of LEAGUES) {
+        for (const [id, entry] of Object.entries(S.leagues[l])) {
+          db.saveRating(S.season.n, l, id, entry);
+        }
+      }
+    });
+  };
+  const keep = () => {
+    syncDb();
+    write(file, S, true);
+  };
   const order = (a, b) => (b[1].p || 0) - (a[1].p || 0) || b[1].w - a[1].w || a[1].l - b[1].l || a[1].at - b[1].at,
     table = (league, of = S.leagues) => Object.entries(of[league]).sort(order);
   // ---------- what somebody has done so far: from seasons/ and matches.log, read once at the start and carried on from there ----------
@@ -175,24 +205,15 @@ export function ladder(o) {
     }
   }
   function remember() {
-    const dir = path.join(L.dir, 'seasons'),
-      bad = (what, e) => L.log('ranked: could not read', what + ':', e.message);
-    for (const f of fs.readdirSync(dir).filter((q) => /^\d+\.json$/.test(q)).sort((a, b) => parseInt(a) - parseInt(b)))
-      try {
-        ended(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
-      } catch (e) {
-        bad(f, e);
-      }
-    const log = path.join(L.dir, 'matches.log');
-    if (!fs.existsSync(log)) return;
-    let lost = 0;
-    for (const line of fs.readFileSync(log, 'utf8').split('\n'))
-      try {
-        if (line) fought(JSON.parse(line));
-      } catch {
-        lost++; // the computer went off while it was written
-      }
-    if (lost) L.log('ranked: lines of matches.log that cannot be read:', lost);
+    const sr = db.loadAllSeasonResults();
+    const bySeason = new Map();
+    for (const r of sr) {
+      let s = bySeason.get(r.n);
+      if (!s) bySeason.set(r.n, (s = { n: r.n, start: r.start, end: r.end, leagues: Object.fromEntries(LEAGUES.map((l) => [l, []])) }));
+      (s.leagues[r.league] ||= []).push({ id: r.id, r: r.r, p: r.p || 0, best: r.best || 0, w: r.w, l: r.l, prizes: r.prizes });
+    }
+    for (const s of [...bySeason.values()].sort((a, b) => a.n - b.n)) ended(s);
+    for (const m of db.loadAllMatches()) fought(m);
   }
   /** is the season over? Then everybody's place in it is put away, and a new one begins with everybody a step lower. Also when nobody was here that day */
   function roll() {
@@ -204,7 +225,16 @@ export function ladder(o) {
     if (LEAGUES.some((l) => Object.keys(S.leagues[l]).length)) {
       // before the new season is written: if the computer goes off in between, the same is done once more, with the same result
       const all = Object.fromEntries(LEAGUES.map((l) => [l, table(l).map(([id, p]) => ({ id, ...p, prizes: prizesFor(l, p) }))]));
-      write(path.join(L.dir, 'seasons', old.n + '.json'), (done = { ...old, leagues: all }));
+      done = { ...old, leagues: all };
+      db.tx(() => {
+        db.saveSeason(old, t);
+        for (const l of LEAGUES) {
+          all[l].forEach((row, i) => {
+            db.saveSeasonResult(old.n, l, { ...row, place: i + 1, count: all[l].length, start: old.start, end: old.end });
+          });
+        }
+      });
+      write(path.join(L.dir, 'seasons', old.n + '.json'), done);
       S.last = { ...old, leagues: Object.fromEntries(LEAGUES.map((l) => [l, S.leagues[l]])) };
       for (const l of LEAGUES) for (const [id, { r, p }] of Object.entries(S.leagues[l])) S.rest[l][id] = { r, p };
     }
@@ -343,9 +373,14 @@ export function ladder(o) {
     const e = { at: new Date(now()).toISOString(), m: m.id, season: S.season.n, league: m.league, players: m.ids, names: m.seats.map((s) => s.name), who: m.seats.map(({ person, ripper }) => ({ person, ripper })), ...more }; // prettier-ignore
     fought(e);
     try {
+      db.recordMatch({ ...e, mode: 'ranked' });
+    } catch (err) {
+      L.log('ranked: db.recordMatch:', err.message);
+    }
+    try {
       fs.appendFileSync(path.join(L.dir, 'matches.log'), JSON.stringify(e) + '\n');
-    } catch (e) {
-      L.log('ranked: matches.log:', e.message);
+    } catch (err) {
+      L.log('ranked: matches.log:', err.message);
     }
   };
   function none(m, why) {
@@ -385,6 +420,13 @@ export function ladder(o) {
     }
     Object.assign(over(m, how), { winner: w, was, now: m.ids.map((id) => P[id].p), from, to: m.ids.map((id) => placeOf(m.league, id)), season: S.season.n }); // prettier-ignore
     note(m, { how, winner: a, was, now: m.over.now, rate: m.ids.map((id) => P[id].r), checked: how === 'won' });
+    if (L.onMatchVerified && how === 'won') {
+      for (const [i, id] of m.ids.entries()) {
+        try {
+          L.onMatchVerified(id, { league: m.league, core: m.seats[i]?.ripper?.core || '', bondGain: i === w ? 6 : 2, now: t });
+        } catch {}
+      }
+    }
   }
   /** what seat i has pressed, from whoever it comes. false: it is something else than what is here already */
   function take(m, i, { from, at }) {
@@ -522,12 +564,18 @@ export function ladder(o) {
       if (!t || t.n !== b.n) {
         if (b.v) return { state: 'out', why: 'late' }; // we have forgotten them: they were gone for too long, or the server is a new one
         if (typeof b.print !== 'string' || !/^[\w.-]{5,64}$/.test(b.print)) throw err(400, 'Which game?');
-        const seat = seatOf(b.seat),
-          key = keyOf(b.pub);
+        let seat = seatOf(b.seat);
+        const key = keyOf(b.pub);
         if (!key) return { state: 'out', why: 'version' }; // a page from before anything was signed
         // whoever comes with something no page can battle with would make the other one's page give up, and win
         const may = await L.knows(b.print, seat);
         if (may !== 'ok') return { state: 'out', why: may === 'server' ? 'server' : 'version' };
+        // Full Power ranked anti-cheat: clamp loadout against verified SQLite progression ledger
+        if (league === 'full' && L.validateSeat) {
+          const checked = L.validateSeat(id, seat, { ip: who?.name || null, now: now() });
+          if (!checked?.seat) return { state: 'out', why: 'version' };
+          seat = checked.seat;
+        }
         t = seekers.get(id);
         if (t?.n === b.n || t?.m?.state === 'on') return { state: 'other' };
         if (t?.m?.state === 'ask') (t.m.no = t), (t.m.yes[t.i] = false), parted(t.m, 'no');
@@ -633,5 +681,5 @@ export function ladder(o) {
   ready = true;
   const timer = setInterval(beat, 1000);
   timer.unref?.();
-  return { does, beat, battles, seekers, stop: () => clearInterval(timer), get season() { return S.season; } }; // prettier-ignore
+  return { does, beat, battles, seekers, db, stop: () => clearInterval(timer), close: () => (clearInterval(timer), ownsDb && db.close()), get season() { return S.season; } }; // prettier-ignore
 }

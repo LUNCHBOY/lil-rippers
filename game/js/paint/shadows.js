@@ -77,7 +77,39 @@ const R = new THREE.Vector3(),
   U = new THREE.Vector3(),
   C = new THREE.Vector3(),
   Z = new THREE.Vector3(),
-  UP = new THREE.Vector3(0, 1, 0);
+  UP = new THREE.Vector3(0, 1, 0),
+  _f = new Float32Array(1),
+  _u = new Uint32Array(_f.buffer);
+const mixU = (h, v) => Math.imul(h ^ (v >>> 0), 16777619) >>> 0;
+const mixF = (h, x) => ((_f[0] = x), mixU(h, _u[0]));
+const mixM = (h, e, n = 16) => {
+  for (let i = 0; i < n; i++) h = mixF(h, e[i]);
+  return h;
+};
+/** hash all visible shadow-casters; returns -1 if any visible skinned mesh casts shadows (must always redraw) */
+function casterSig(o, h) {
+  if (!o.visible || o.isLight || o.isCamera || o.name === 'sky') return h;
+  if (o.castShadow) {
+    if (o.isSkinnedMesh) return -1;
+    if (o.isInstancedMesh) {
+      if (o.count > 0) {
+        h = mixU(mixU(h, o.id), o.count);
+        h = mixM(h, o.matrixWorld.elements);
+        if (o.count <= 32) h = mixM(h, o.instanceMatrix.array, o.count * 16);
+        else h = mixU(h, o.instanceMatrix.version);
+      }
+    } else if (o.isMesh) {
+      h = mixU(h, o.id);
+      h = mixM(h, o.matrixWorld.elements);
+    }
+  }
+  const ch = o.children;
+  for (let i = 0, n = ch.length; i < n; i++) {
+    h = casterSig(ch[i], h);
+    if (h < 0) return -1;
+  }
+  return h;
+}
 export class Shadows {
   constructor(scene) {
     const D = THREE.ShaderLib.depth; // done once: after that there is nothing left to replace
@@ -102,6 +134,11 @@ export class Shadows {
     this.farDir = new THREE.Vector3();
     this.far = FAR;
     this.fresh = 0;
+    this.nearValid = false;
+    this.nearSig = 0;
+    this.nearAt = new THREE.Vector3(1e9, 0, 0);
+    this.nearDir = new THREE.Vector3();
+    this.nearCam = new Float32Array(16);
     // people stay out of the far picture: it is kept for minutes, and they would leave their shadow behind
     const matrices = this.farSun.shadow.updateMatrices;
     this.farSun.shadow.updateMatrices = (...q) => {
@@ -141,6 +178,7 @@ export class Shadows {
   again() {
     this.fresh = 40;
     this.farAt.setX(1e9);
+    this.nearValid = false;
   }
   /** how far round the player the far picture goes, in metres. A wide town needs more, and its outlines get as much coarser */
   reach(half = FAR) {
@@ -180,8 +218,30 @@ export class Shadows {
     const dirty = this.dirty;
     dirty.length = 0;
     if (!this.taken || turn < 0 || turn % 2 === 0) {
-      this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
-      dirty.push(this.sun);
+      const ce = cam.matrixWorld.elements;
+      let camSame = this.nearValid;
+      if (camSame)
+        for (let i = 0; i < 16; i++)
+          if (this.nearCam[i] !== ce[i]) {
+            camSame = false;
+            break;
+          }
+      const sig = casterSig(this.scene, 2166136261);
+      const still =
+        camSame &&
+        sig >= 0 &&
+        sig === this.nearSig &&
+        this.nearAt.distanceToSquared(this.mid) < 1e-6 &&
+        this.nearDir.dot(d) >= 0.999999;
+      if (!still) {
+        this.nearValid = sig >= 0;
+        this.nearSig = sig;
+        this.nearAt.copy(this.mid);
+        this.nearDir.copy(d);
+        this.nearCam.set(ce);
+        this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
+        dirty.push(this.sun);
+      }
     }
     const late = this.fresh > 0 && this.fresh-- % 8 === 1,
       far = late || this.farAt.distanceTo(at) > 24 || this.farDir.dot(d) < 0.99999;

@@ -1,0 +1,12 @@
+"DepotBuildConfig"
+{
+	"DepotID" "483"
+	"ContentRoot" "..\dist"
+	"FileMapping"
+	{
+		"LocalPath" "mac-universal\Lil Rippers.app\*"
+		"DepotPath" "Lil Rippers.app"
+		"recursive" "1"
+	}
+	"FileExclusion" "*.pdb"
+}

@@ -1,4 +1,5 @@
 import { city } from '../kit/place.js';
+import { some, real } from '../kit/sound.js';
 import { CITY } from './map.js';
 import { championship } from '../../tour/championship.js';
 import { SIGNS, seats, bays, teal, gold, prizeSpot, prizeTop } from './hall.js';
@@ -33,12 +34,24 @@ const make = city(CITY, {
     flight(L);
     nightLights(L);
     hall = show(L, { seats: seats(), bays });
-    L.hear([
-      { kind: 'water', at: [0, 0, 36], r: 15 },
-      { kind: 'water', at: [-23, 0, 1], r: 11 },
-      { kind: 'water', at: [23, 0, -13], r: 14 },
-      { kind: 'tops', at: [0, 1, 0], r: 14 },
-    ]);
+    const harbourSound = {
+      gull: real('seattle/gull', -34, { wait: [5, 14], play: (k) => k.sample('gull', 0.1, some(0.92, 1.12)) }, { wait: [5, 14], wide: 0.06 }),
+      wave: real('seattle/pebble-wave', -34, { wait: [3, 8], play: (k) => k.sample('water', 0.08, some(1.0, 1.3)) }, { wait: [3, 8], wide: 0.05 }),
+      horn: real('seattle/ferry-horn', -32, { wait: [28, 55], play: (k) => k.sample('bell', 0.16, 0.72) }, { wait: [28, 55], wide: 0.03 }),
+    };
+    L.hear(
+      [
+        { kind: 'water', at: [0, 0, 36], r: 15 },
+        { kind: 'water', at: [-23, 0, 1], r: 11 },
+        { kind: 'water', at: [23, 0, -13], r: 14 },
+        { kind: 'wave', at: [0, 0, 34], r: 22, vol: 0.7 },
+        { kind: 'gull', at: [10, 8, 28], r: 36, vol: 0.65 },
+        { kind: 'horn', at: [0, 2, 42], r: 50, vol: 0.6 },
+        { kind: 'tops', at: [0, 1, 0], r: 14 },
+      ],
+      harbourSound,
+    );
+    L.sounds.place = 'seattle';
     const enter = () => L.app.go('finals', { at: CITY.id });
     L.touch('gate', 'World Championship', [0, 0.75, 16.5], 3.5, enter);
     L.touch('finals', 'World Championship', [0, 0.75, 0], 3.6, enter);

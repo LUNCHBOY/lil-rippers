@@ -18,9 +18,9 @@ export class Relay {
     this.onend = () => {};
     const ws = (this.ws = new WebSocket(at.replace(/^http/, 'ws') + '/net/relay'));
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => ws.send(JSON.stringify({ code, id, key }));
+    ws.onopen = () => ws.send(JSON.stringify({ code, id, key, ...(Number.isInteger(this.term) && { term: this.term }) }));
     ws.onmessage = (e) => e.data instanceof ArrayBuffer && this.hear(new Uint8Array(e.data));
-    ws.onclose = () => this.end();
+    ws.onclose = (e) => this.end(e?.code || 0);
   }
   hear(a) {
     if (a.length < 3 || a.length > MOST + 3) return;
@@ -53,12 +53,12 @@ export class Relay {
     o.set(a, 3);
     ws.send(o);
   }
-  end() {
+  end(code = 0) {
     if (this.done) return;
     this.done = true;
     for (const l of [...this.links.values()]) l.end('closed');
     this.ws.close();
-    this.onend();
+    this.onend(code);
   }
 }
 class RelayLink {

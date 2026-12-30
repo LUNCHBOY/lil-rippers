@@ -17,13 +17,18 @@ import { damp } from '../../util.js';
 import { apart } from './near.js';
 import { forget, MAY, simOf } from './sim.js';
 import { bodyFor, doingOf, liftOf, WAY } from './walker.js';
+import { Shade } from '../folk/shade.js';
 export class Body {
   constructor(app, person) {
     this.phys = app.phys;
     this.sim = simOf(app.place, app.phys, { person: person.id });
     this.session = new LocalSession(this.sim, 0);
     this.a = bodyFor(person, app.phys);
+    this.shade = new Shade(1);
+    this._quietMeshes = new WeakSet();
     app.scene.add(this.a.root);
+    app.scene.add(this.shade.mesh);
+    this.muteShadow();
     this.lift = 0;
     this.say = [null];
     this.input = { b: 0, mx: 0, mz: 0, yaw: 0, pitch: 0 };
@@ -87,6 +92,14 @@ export class Body {
     this.show(dt);
     return n;
   }
+  muteShadow() {
+    this.a.root.traverse((m) => {
+      if (m.isSkinnedMesh && !this._quietMeshes.has(m)) {
+        m.castShadow = false;
+        this._quietMeshes.add(m);
+      }
+    });
+  }
   /** where to draw it: between the last two ticks */
   show(dt) {
     const v = this.session.view(0),
@@ -113,6 +126,10 @@ export class Body {
       q.yaw = v.yaw;
       this.doing.update(dt, q);
     } else a.update(dt, p.gy);
+    this.muteShadow();
+    this.shade.begin();
+    this.shade.add(v.x, v.y + this.lift, v.z, v.yaw, a.tall || 1.7, a.tall || 1.7);
+    this.shade.end();
     me.x = v.x;
     me.y = v.y;
     me.z = v.z;
@@ -127,6 +144,8 @@ export class Body {
   dispose() {
     this.act(null);
     this.does?.dispose?.();
+    this.shade.mesh.removeFromParent();
+    this.shade.dispose();
     forget(this.sim);
     this.a.body.dispose();
   }

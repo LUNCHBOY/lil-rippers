@@ -1,0 +1,95 @@
+name: Steam Desktop Builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      strict_preflight:
+        description: 'Fail if appId is still Spacewar (480) or serverUrl is empty'
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win64
+            os: windows-latest
+            pack_cmd: npm run pack:win
+            smoke_cmd: npm run smoke
+            artifact_name: depot-win64
+            artifact_path: steam/dist/win-unpacked
+          - platform: macos-universal
+            os: macos-latest
+            pack_cmd: npm run pack:mac
+            smoke_cmd: npm run smoke
+            artifact_name: depot-macos
+            artifact_path: steam/dist/mac-universal/Lil Rippers.app
+          - platform: linux64
+            os: ubuntu-latest
+            pack_cmd: npm run dist:linux
+            smoke_cmd: xvfb-run -a npm run smoke
+            artifact_name: depot-linux64
+            artifact_path: steam/dist/linux-unpacked
+
+    defaults:
+      run:
+        working-directory: steam
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: steam/package-lock.json
+
+      - name: Install Linux runtime deps
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 libatspi2.0-0 libdrm2 libgbm1 libasound2t64 || sudo apt-get install -y xvfb libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 libatspi2.0-0 libdrm2 libgbm1 libasound2
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate icons & stage
+        run: npm run stage
+
+      - name: Run release preflight
+        run: |
+          if [ "${{ inputs.strict_preflight }}" = "true" ]; then
+            npm run preflight -- --strict
+          else
+            npm run preflight
+          fi
+        shell: bash
+
+      - name: Package desktop build
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: ${{ matrix.pack_cmd }}
+
+      - name: Run smoke test
+        env:
+          STEAM_SMOKE_TEST: '1'
+          NO_STEAM: '1'
+        run: ${{ matrix.smoke_cmd }}
+
+      - name: Upload Steam depot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_path }}
+          retention-days: 14

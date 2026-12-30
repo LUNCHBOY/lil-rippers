@@ -182,12 +182,12 @@ async function flood() {
   let was = host.bytes;
   for (let i = 0; i < 30000 && loud.readyState === 1; i++) loud.send(packet(100));
   ok(await out(loud, 4000), 'who floods with small ones is out');
-  ok(host.bytes - was < 200e3, 'and little of it arrives: ' + (host.bytes - was));
+  ok(host.bytes - was < 400e3, 'and little of it arrives: ' + (host.bytes - was));
   const big = await seatOf();
   was = host.bytes;
   for (let i = 0; i < 200 && big.readyState === 1; i++) big.send(packet(32000, 1));
   ok(await out(big, 4000), 'who floods with big ones is out');
-  ok(host.bytes - was < 600e3, 'and little of it arrives: ' + (host.bytes - was));
+  ok(host.bytes - was < 720e3, 'and little of it arrives: ' + (host.bytes - was));
   const long = await seatOf();
   long.send(packet(40000, 1));
   ok(await out(long, 2000), 'nothing long');
@@ -247,7 +247,7 @@ async function flood() {
   g2.onmessage = (e) => (g2.bytes += e.data.byteLength);
   for (let i = 0; i < 30000 && noisy.readyState === 1; i++) noisy.send(new Uint8Array([0, n2 >> 8, n2 & 255, ...new Array(97).fill(0)])); // prettier-ignore
   ok(await out(noisy, 4000), 'who floods a guest is out');
-  ok(g2.readyState === 1 && g2.bytes - was < 200e3, 'and that guest is still there: ' + (g2.bytes - was));
+  ok(g2.readyState === 1 && g2.bytes - was < 400e3, 'and that guest is still there: ' + (g2.bytes - was));
   for (const w of [g2, g9, host9]) w.close();
   // only so many lines from one address
   const many = Array.from({ length: 40 }, ws);

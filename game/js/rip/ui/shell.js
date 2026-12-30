@@ -14,13 +14,17 @@ import { draw } from '../../ui/glyphs.js';
 import { el } from '../../ui/el.js';
 import { damp } from '../../util.js';
 import { play, save } from './deps.js';
+import { unlockAudio } from '../fx/speaker.js';
 import { TROUBLE, trouble } from './logic.js';
 import { paper, phone } from './phone.js';
+import { currentPadKind, onPadKind, padPressed, setRumbleEnabled } from './pad.js';
+import { T } from '../../tuning.js';
 
 const H = document.documentElement;
 /** what is in your hands: 'mouse', 'keys', 'pad' or 'touch' */
 export let hands = 'keys';
 const heard = new Set();
+onPadKind(() => heard.forEach((f) => f()));
 function hold(k) {
   if (hands === k) return;
   hands = k;
@@ -40,6 +44,8 @@ export function dress() {
   H.style.setProperty('--z', s.text || 1);
   H.classList.toggle('bigtext', (s.text || 1) > 1);
   H.classList.toggle('calm', !!s.calm);
+  setRumbleEnabled(s.rumble !== false);
+  if (T.look) T.look.invert = !!s.invert;
 }
 export const calm = () => H.classList.contains('calm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 /** higher than wide, or as good as */
@@ -74,7 +80,7 @@ function wayBack(go) {
   return {
     node,
     up(word, tips) {
-      const now = [hands, word, tips?.join('|')].join();
+      const now = [hands, currentPadKind(), word, tips?.join('|')].join();
       if (now === was) return;
       was = now;
       node.hidden = !word;
@@ -141,6 +147,25 @@ class Eye {
 }
 
 const TYPING = (e) => e && (e.tagName === 'INPUT' ? !/range|checkbox|radio/.test(e.type) : e.tagName === 'TEXTAREA');
+const toggleFullscreen = () => {
+  if (window.desktop?.toggleFullscreen) return void window.desktop.toggleFullscreen();
+  if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
+  else document.documentElement.requestFullscreen?.().catch?.(() => {});
+};
+if (globalThis.addEventListener) {
+  addEventListener('keydown', (e) => {
+    if (e.repeat || TYPING(document.activeElement)) return;
+    if (
+      e.code === 'F11' ||
+      (e.altKey && (e.code === 'Enter' || e.key === 'Enter')) ||
+      (e.metaKey && e.key === 'Enter') ||
+      (e.metaKey && e.ctrlKey && e.code === 'KeyF')
+    ) {
+      e.preventDefault();
+      toggleFullscreen();
+    }
+  });
+}
 const DIR = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
@@ -228,7 +253,7 @@ export function shell(app, name, o = {}) {
   const key = (e) => {
     if (!root.isConnected) return removeEventListener('keydown', key);
     if (e.repeat && /Enter|Space/.test(e.code) && !TYPING(document.activeElement)) return e.preventDefault(); // held down it must not press what comes next
-    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#load:not(.gone)')) return;
+    if (e.code === 'F11' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#load:not(.gone)')) return;
     const typing = TYPING(document.activeElement);
     if (e.code !== 'Tab') hold('keys');
     if (e.code === 'Escape') return e.preventDefault(), e.repeat || P.back();
@@ -256,18 +281,19 @@ export function shell(app, name, o = {}) {
   // what is held down now was meant for the page before
   const held = app.pads()[0],
     far = (i) => Math.abs(held?.axes[i] || 0) > 0.55;
-  let was = held?.buttons.map((q) => q.pressed) || [],
+  let was = held?.buttons.map((_, i) => padPressed(held, i)) || [],
     stuck = far(0) || far(1) || was.slice(12, 16).some(Boolean),
     wait = 0,
     dir = '';
   const stop = app.each((dt) => {
     for (const g of app.pads()) {
-      const b = g.buttons.map((q) => q.pressed),
+      const b = g.buttons.map((_, i) => padPressed(g, i)),
         hit = (i) => b[i] && !was[i],
         [x = 0, y = 0, rx = 0] = g.axes,
         dx = b[14] || x < -0.55 ? -1 : b[15] || x > 0.55 ? 1 : 0,
         dy = b[12] || y < -0.55 ? -1 : b[13] || y > 0.55 ? 1 : 0;
       if (b.some(Boolean) || dx || dy || Math.abs(rx) > 0.3) hold('pad');
+      if (b.some((v, i) => v && !was[i])) unlockAudio();
       const d = dx || dy ? (Math.abs(x) > Math.abs(y) || b[14] || b[15] ? [dx, 0] : [0, dy]) : null;
       if (!d) (dir = ''), (stuck = false);
       else if (stuck);
@@ -308,28 +334,56 @@ export function shell(app, name, o = {}) {
 }
 /** typing with a controller or on a telephone: the letters on a sheet of paper */
 export function letters(P, input) {
-  const put = (t) => {
-    input.value = (input.value + t).slice(0, input.maxLength > 0 ? input.maxLength : 99);
-    say();
-    play('tick');
-    // that was the last letter of a code, and the page has gone on
-    if (!input.isConnected && node.isConnected) P.close();
-  };
+  let caps = null;
   const digits = input.inputMode === 'numeric',
     out = el('b.said'),
+    b = (t, f, cls = '', extra = {}) => el('button' + cls, { type: 'button', onclick: f, 'aria-label': t, ...extra }, t),
+    upper = () => (caps === null ? !input.value || / $/.test(input.value) : caps),
+    put = (t) => {
+      input.value = (input.value + t).slice(0, input.maxLength > 0 ? input.maxLength : 99);
+      say();
+      play('tick');
+      // that was the last letter of a code, and the page has gone on
+      if (!input.isConnected && node.isConnected) P.close();
+    },
+    keys = [...(digits ? '1234567890' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZÑÉ’-')].map((c) =>
+      b(c, () => put(digits ? c : upper() ? c : c.toLowerCase())),
+    ),
+    caseBtn = digits
+      ? ''
+      : b(
+          'Aa',
+          () => {
+            caps = caps === true ? false : true;
+            sync();
+            play('tick');
+          },
+          '',
+          { 'aria-pressed': 'false', 'aria-label': 'Toggle case' },
+        ),
+    sync = () => {
+      if (digits) return;
+      const u = upper();
+      keys.forEach((k) => {
+        const ch = k.getAttribute('aria-label');
+        if (ch !== '’' && ch !== '-') k.textContent = u ? ch : ch.toLowerCase();
+      });
+      caseBtn.setAttribute('aria-pressed', String(caps === true));
+    },
     say = () => {
       out.textContent = input.value || ' ';
+      sync();
       input.dispatchEvent(new Event('input', { bubbles: true }));
     },
-    b = (t, f, cls = '') => el('button' + cls, { type: 'button', onclick: f, 'aria-label': t }, t),
     node = el(
       'div.letters',
       {},
       out,
-      el('div.abc', {}, [...(digits ? '1234567890' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZÑÉ’-')].map((c) => b(c, () => put(input.value && !/ $/.test(input.value) ? c.toLowerCase() : c)))), // prettier-ignore
+      el('div.abc', {}, keys),
       el(
         'div.row',
         {},
+        caseBtn,
         digits ? '' : b('Space', () => put(' ')),
         b('Rub out', () => ((input.value = input.value.slice(0, -1)), say())),
         b('Done', () => P.close(), '.hot'),

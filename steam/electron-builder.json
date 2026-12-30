@@ -1,0 +1,65 @@
+{
+  "appId": "com.lilrippers.game",
+  "productName": "Lil Rippers",
+  "directories": {
+    "app": "app-stage",
+    "output": "dist"
+  },
+  "asar": true,
+  "asarUnpack": [
+    "**/node_modules/steamworks.js/**",
+    "game/video/**",
+    "game/vision/**/*.wasm"
+  ],
+  "files": [
+    "**/*"
+  ],
+  "win": {
+    "icon": "build/icon.ico",
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "artifactName": "${productName}-win-${arch}.${ext}"
+  },
+  "linux": {
+    "icon": "build/icon.png",
+    "target": [
+      {
+        "target": "AppImage",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "category": "Game",
+    "artifactName": "${productName}-linux-${arch}.${ext}"
+  },
+  "mac": {
+    "category": "public.app-category.games",
+    "icon": "build/icon.icns",
+    "hardenedRuntime": true,
+    "gatekeeperAssess": false,
+    "entitlements": "build/entitlements.mac.plist",
+    "entitlementsInherit": "build/entitlements.mac.plist",
+    "x64ArchFiles": "**/node_modules/steamworks.js/dist/**",
+    "extendInfo": {
+      "NSCameraUsageDescription": "Lil Rippers uses your camera only when you choose to create a character from a photo.",
+      "NSMicrophoneUsageDescription": "Lil Rippers accesses media devices only when taking a character photo.",
+      "NSHighResolutionCapable": true
+    },
+    "target": [
+      {
+        "target": "dir",
+        "arch": [
+          "universal"
+        ]
+      }
+    ],
+    "artifactName": "${productName}-mac-${arch}.${ext}"
+  }
+}

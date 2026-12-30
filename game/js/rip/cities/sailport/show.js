@@ -378,10 +378,12 @@ export function show(L, { seats, bays }) {
       // nobody has done anything for a while: the hall keeps itself warm
       if (T > next) jet(), (want = max(want, 0.6));
     };
+  const bounds = new THREE.Sphere(new THREE.Vector3(0, 4.5, 0), 18);
   all.forEach(([g, m, name, drop], i) => {
+    g.boundingSphere = bounds;
     const mesh = new (/telephones|sparks/.test(name) ? THREE.Points : THREE.Mesh)(g, new THREE.ShaderMaterial(m));
     mesh.name = name;
-    mesh.frustumCulled = false;
+    mesh.frustumCulled = true;
     mesh.castShadow = mesh.receiveShadow = false;
     mesh.renderOrder = m.transparent ? 3 : 0;
     if (!i) mesh.onBeforeRender = beat; // the one that is always drawn keeps the clock, in a battle as well

@@ -14,3 +14,9 @@ private
 # private pictures
 photos/
 ref/
+
+# Steam desktop build artifacts
+steam/node_modules/
+steam/dist/
+steam/app-stage/
+steam/steam_appid.txt
