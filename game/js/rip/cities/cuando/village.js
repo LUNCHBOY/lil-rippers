@@ -187,11 +187,14 @@ export function house(out) {
     ridge: 0.3,
     cols: [C.thatch2, C.straw2, C.thatch, C.thatch3],
   });
-  // the door stands open: dark, a lamp far inside
-  out.span([-0.5, 0.0, -1.4], [0.45, 1.95, -1.36], W('#3a2a48'));
+  // the door stands open: a dim room, a lamp on a cord, its light on the back wall and on a shelf
+  out.span([-0.5, 0.0, -1.4], [0.45, 1.95, -1.36], W('#4a3050'));
   for (const s of [-1, 1])
     out.span([s > 0 ? 0.43 : -0.5, 0, -1.355], [s > 0 ? 0.45 : -0.48, 1.95, -0.24], W('#4d3550'));
-  lit.flat(out, disc(0.08, 1.05, 0.07, 9, 0.09), -1.35, '#ffdf8e');
+  for (const [k, c] of [[0.44, '#5c3853'], [0.25, '#7d4a52']]) lit.flat(out, disc(0.02, 1.34, k, 14, k * 1.15), -1.355 + (0.44 - k) * 0.01, c); // prettier-ignore
+  lit.flat(out, [[0.01, 1.44], [0.03, 1.44], [0.03, 1.95], [0.01, 1.95]], -1.348, '#2a1c38'), lit.flat(out, disc(0.02, 1.38, 0.065, 10, 0.08), -1.346, '#ffe6a0'); // prettier-ignore
+  lit.flat(out, [[-0.46, 0.8], [0.41, 0.8], [0.41, 0.84], [-0.46, 0.84]], -1.346, '#7a4a44');
+  for (const [x, w, h, c] of [[-0.32, 0.05, 0.15, '#d9784a'], [-0.17, 0.07, 0.1, '#3f8f8c'], [0.28, 0.06, 0.18, '#c9a04c']]) lit.flat(out, [[x - w, 0.84], [x + w, 0.84], [x + w * 0.6, 0.84 + h], [x - w * 0.6, 0.84 + h]], -1.344, c); // prettier-ignore
   out.hardBox([0, 1.0, -0.6], [0.95, 2.0, 0.1], { s: 'house' });
   out.in(-0.5, 0, 0, -1.9, (o) => (o.box([0.46, 0.97, 0.03], [0.92, 1.9, 0.05], W(C.teal)), [0.4, 0.95, 1.5].forEach((y) => o.box([0.46, y, 0.062], [0.88, 0.09, 0.016], W(C.teal2))))); // prettier-ignore
   out.span([1.05, 0.95, -0.9], [1.75, 1.65, -0.86], W('#3a2a48'));
