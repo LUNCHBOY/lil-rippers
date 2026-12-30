@@ -13,7 +13,7 @@ export default async ({ page, shot, wait, log }) => {
   const t0 = Date.now(),
     trace = [],
     see = async () => {
-      const s = await page.eval(`JSON.stringify({ name: rip.name, at: rip.place?.name, sheet: document.querySelector('.sheet.hello:not(.tguide) h2')?.textContent || '', guide: !!document.querySelector('.tguide'), practice: !!rip.screen?.now?.lesson })`).then(JSON.parse), // prettier-ignore
+      const s = await page.eval(`JSON.stringify({ name: rip.name, at: rip.place?.name, sheet: document.querySelector('.sheet.hello:not(.tguide) h2')?.textContent || '', guide: !!document.querySelector('.tguide'), practice: !!rip.screen?.now?.lesson?.live })`).then(JSON.parse), // prettier-ignore
         w = [s.name, s.practice && 'practice', s.sheet, s.guide && 'explained'].filter(Boolean).join(':');
       if (trace.at(-1) !== w) trace.push(w), log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), w, '@' + s.at);
       return s;
@@ -39,7 +39,7 @@ export default async ({ page, shot, wait, log }) => {
         await page.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1, pointerType: 'mouse' }); // prettier-ignore
     },
     named = (t, q = 'button') => `[...document.querySelectorAll('${q}')].find((b) => b.textContent.trim() === '${t}' && b.getClientRects().length)`,
-    CODE = { KeyW: ['w', 87], KeyA: ['a', 65], KeyS: ['s', 83], KeyD: ['d', 68], KeyE: ['e', 69], Space: [' ', 32], ShiftLeft: ['Shift', 16], Escape: ['Escape', 27] }, // prettier-ignore
+    CODE = { KeyW: ['w', 87], KeyA: ['a', 65], KeyS: ['s', 83], KeyD: ['d', 68], KeyE: ['e', 69], Space: [' ', 32], ShiftLeft: ['Shift', 16], KeyF: ['f', 70], Escape: ['Escape', 27] }, // prettier-ignore
     held = new Set(),
     key = async (code, down) => {
       if (held.has(code) === down) return;
@@ -50,8 +50,8 @@ export default async ({ page, shot, wait, log }) => {
     rest = async () => { for (const k of [...held]) await key(k, false); }, // prettier-ignore
     /** what a player sees of the battle, and which keys lead to the other one */
     look = () => page.eval(`(() => { const s = rip.screen?.now; if (rip.name !== 'battle' || !s) return JSON.stringify({ gone: true });
-      const b = s.session.battle, r = b.rippers[s.me], o = b.rippers[1 - s.me], h = s.cam.heading, x = o.x - r.x, z = o.z - r.z, d = Math.hypot(x, z) || 1;
-      return JSON.stringify({ phase: b.phase, ripped: !!r.ripped, due: b.phaseT >= b.beat - 3, step: s.lesson?.step, said: !!s.lesson?.said, now: !!s.lesson?.now, practice: !!s.lesson, card: !!s.card?.root.isConnected, points: b.points, x: (-h.z * x + h.x * z) / d, y: (h.x * x + h.z * z) / d }); })()`).then(JSON.parse), // prettier-ignore
+      const b = s.session.battle, r = b.rippers[s.me], l = s.lesson?.live ? s.lesson : null, o = l?.goal || b.rippers[1 - s.me], h = s.cam.heading, x = o.x - r.x, z = o.z - r.z, d = Math.hypot(x, z) || 1;
+      return JSON.stringify({ phase: b.phase, ripped: !!r.ripped, due: b.phaseT >= b.beat - 3, step: l?.step, beat: l?.beat, hot: !!l?.hot, now: !!l?.now, lock: b.bag.lock, practice: !!l, same: (window.first ||= s.session) === s.session, round: b.round, card: !!s.card?.root.isConnected, points: b.points, x: (-h.z * x + h.x * z) / d, y: (h.x * x + h.z * z) / d }); })()`).then(JSON.parse), // prettier-ignore
     lean = async (q, on) => {
       for (const [k, v] of [['KeyD', q.x], ['KeyA', -q.x], ['KeyW', q.y], ['KeyS', -q.y]]) await key(k, on && v > 0.38); // prettier-ignore
     },
@@ -63,14 +63,17 @@ export default async ({ page, shot, wait, log }) => {
       for (const t = Date.now(); Date.now() - t < secs * 1000; await wait(16)) {
         q = await look();
         if (++n % 12 === 0) await see();
+        if (!q.gone) assert.ok(q.same, 'it is one battle from the first launch to the card');
         if (q.gone || done(q)) return await rest(), q;
         if (q.step && q.step !== told) (told = q.step), log('        practice:', told);
         if (q.phase === 1) await lean(q, false), await key('Space', !q.ripped && !q.due);
         else if (q.phase !== 2) await rest();
         else if (q.practice) {
-          await lean(q, !q.said && (q.step === 'push' ? q.now : q.step === 'hold' ? !q.now : q.step === 'dash'));
-          await key('ShiftLeft', q.step === 'guard' && q.now);
-          await key('Space', q.step === 'dash' && !q.said && n % 30 < 4);
+          const on = q.beat === 'do';
+          await lean(q, on && (q.step === 'hit' || q.step === 'dash' || q.step === 'lock' ? q.now : q.step === 'steer' || (q.step === 'sparks' && !q.hot)));
+          await key('ShiftLeft', on && q.step === 'block' && q.now);
+          await key('Space', q.lock ? q.lock < 15 : on && (q.step === 'dash' || q.step === 'lock') && q.now && n % 30 < 4);
+          await key('KeyF', on && q.step === 'own' && n % 60 < 4);
         } else await lean(q, true), await key('Space', n % 40 < 4);
       }
       await shot('stuck');
@@ -86,6 +89,7 @@ export default async ({ page, shot, wait, log }) => {
     // everything was told and played once
     await page.eval(`(async () => { const { blank } = await import('./js/rip/words.js'); rip.save.first('p02', { ...blank(), name: 'Old one' }); rip.save.data.settings.learned = { opening: 1, lesson: 1, house: 1, journal: 1 }; rip.save.touch(); await rip.go('title'); })()`); // prettier-ignore
     await click(named('Settings'));
+    await click(named('Profile', '.sheet button, .settings button, button, [role=tab]'));
     await click(named('Erase'));
     await click(named('Erase all'));
     await until(`rip.name === 'title' && !rip.save.data.rippers.length`);
@@ -113,7 +117,7 @@ export default async ({ page, shot, wait, log }) => {
   if (E.FILM === 'full') await until(`rip.name !== 'opening'`, 90);
   else await tap('Space'), await click(`document.querySelector('.opening .skip:not([hidden])')`);
 
-  // ---- the tutorial battle comes by itself, with the practice first
+  // ---- the tutorial battle comes by itself, and teaches
   await until(`rip.name !== 'opening' && rip.screen`, 20);
   await wait(300);
   assert.equal((await see()).name, 'battle', `after the opening comes the tutorial battle, not: ${trace.join(' > ')}`);
@@ -121,7 +125,7 @@ export default async ({ page, shot, wait, log }) => {
   await shot('2-practice');
   if (E.FILM === 'full') return log('ok, the opening to its end, then:', trace.join(' > '));
   if (E.START === 'back') {
-    await fight((q) => q.step === 'push', 30);
+    await fight((q) => q.step === 'hit', 30);
     await page.eval('rip.save.flush?.(), void 0');
     await page.goto('/');
     await page.until('window.rip?.ready', 60000);
@@ -130,8 +134,9 @@ export default async ({ page, shot, wait, log }) => {
     log('opened again: Play offline leads back into the tutorial battle');
   }
   if (E.PRACTICE === 'skip') await click(`document.querySelector('.bt .skip')`);
-  let q = await fight((q) => !q.practice, 100);
-  assert.equal((await see()).name, 'battle', 'after the practice comes the battle that counts');
+  let q = await fight((q) => !q.practice, 150);
+  assert.equal((await see()).name, 'battle', 'the round goes on, and it counts');
+  assert.equal(q.round, 1);
   await wait(900);
   await shot('3-battle');
   if (E.LEAVE) {
