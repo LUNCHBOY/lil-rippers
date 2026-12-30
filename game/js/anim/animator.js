@@ -732,6 +732,11 @@ export class Animator {
     }
     if (M !== was) {
       this.modeAt = 0;
+      if (was === MOVE.SLIDE && M === MOVE.GROUND && m.go && !this.own) {
+        // up out of a slide over the foot that was tucked under
+        this.feet.phase = (this.feet.R.off + 0.3) % 1;
+        this.feet.on = true;
+      }
       if (was === MOVE.ROLL)
         for (const i of ROLL_WRAP) if (this.last[i] > 180) this.last[i] -= 360;
       if (was === MOVE.ROLL) for (const f of this.feet.both) if (f.pitch > 180) f.pitch -= 360;
@@ -1976,8 +1981,10 @@ export class Animator {
         const g = r.legs[i],
           soft = 0.08 * r.body.step,
           top = r.wp[g.a][1] - 0.24 * r.body.step - soft,
-          over = g.goal[1] - top;
-        if (over > 0) g.goal[1] = top + soft * (1 - Math.exp(-over / soft));
+          over = g.goal[1] - top,
+          // just up out of a slide they are still down there, and it comes to that little by little
+          w = m.go && !this.own ? ease(0.02, 0.18, this.pace_.rolled) : 1;
+        if (over > 0) g.goal[1] = lerp(g.goal[1], top + soft * (1 - Math.exp(-over / soft)), w);
       }
     else if (this.now === 'slide')
       // the hips are down before the foot that is folded under: it goes down with them, or the knee turns over on its way

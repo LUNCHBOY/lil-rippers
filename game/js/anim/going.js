@@ -59,8 +59,8 @@ export class Going {
       fwd = pv[0] * s + pv[2] * k,
       sv = Math.hypot(p.vx, p.vz),
       ground = p.mode === MOVE.GROUND && !(an.ctx_.crouch > 0.03);
-    // out of a roll and straight on: the first steps lose a little speed, nobody is pulling up
-    this.rolled = p.mode === MOVE.ROLL ? 0 : (this.rolled ?? 1) + dt;
+    // out of a roll or a slide and straight on: the first steps lose a little speed, nobody is pulling up
+    this.rolled = p.mode === MOVE.ROLL || (p.mode === MOVE.SLIDE && !an.own) ? 0 : (this.rolled ?? 1) + dt;
     const settled = this.rolled > 0.12;
     rv[0] = p.vx;
     rv[2] = p.vz;
