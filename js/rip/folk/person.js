@@ -14,7 +14,8 @@ import { C, STAND } from '../../anim/pose.js';
 import { INDEX } from '../../anim/skeleton.js';
 import { Walker } from '../roam/walker.js';
 import { restful } from '../roam/rest.js';
-import { ACTS, HOLDS, EYES, WORK, PACE } from './acts.js';
+import { ACTS, HOLDS, EYES, WORK, PACE, hail } from './acts.js';
+import { Gestures } from './gestures.js';
 import { befriend } from './faces.js';
 import { sew } from './wears.js';
 import { Held } from './props.js';
@@ -27,6 +28,20 @@ const { sin, min, max, hypot, abs } = Math,
   RISE = 0.9;
 /** what is quick, and would look choppy */
 const BUSTLE = new Set(['duel', 'cheer', 'joy', 'bravo', 'groove', 'stretch']);
+/** they only stand there, each in their own way (roam/rest.js), and now and then the hands have something to do (gestures.js). What is
+ *  written behind it is how far they bend towards what they look at: back and head, in degrees */
+const STANDS = { idle: [0, 0], keep: [1, 0], chat: [2, 0], wave: [0, 0], peer: [5, 5], watch: [4, 8], cheer: [3, 5] },
+  /** so many seconds each of two who talk has their say, one after the other */
+  SAYS = [4.6, 3.1, 5.8, 2.6, 3.9, 5.2],
+  SAID = SAYS.reduce((a, b) => a + b),
+  /** where people bow when they sell something */
+  BOWS = /^(n\d|leshan)/;
+/** the one who began the chat: is it their turn? */
+const saying = (t) => {
+  let i = 0;
+  for (t %= SAID; t >= SAYS[i]; i++) t -= SAYS[i];
+  return i % 2 < 1;
+};
 /** whoever is this near gets a new pose in every picture */
 export const CLOSE = 3;
 /** from here on one mesh is all of them, and from there on their face does not move any more */
@@ -49,7 +64,14 @@ export class Person extends Walker {
     this.due = true;
     this.n = made++ % 10;
     befriend(this.actor.body);
-    if (sew(this.actor.body, who.wears)?.laden) restful(this.actor.an, true);
+    const { an } = this.actor;
+    if (sew(this.actor.body, who.wears)?.laden) restful(an, true);
+    this.hands = new Gestures();
+    this.uses = this.hands.uses;
+    this.bend = [0, 0];
+    this.lays = { L: null, R: null };
+    const wait = an.wait;
+    an.wait = (o, dt, ctx, busy) => (wait.call(an, o, dt, ctx, busy), this.stands && this.standing(o, dt, an));
     const mine = seatOf(who);
     this.toy = mine?.ripper || who.toy;
     this.cord = mine?.cord || 'string';
@@ -66,7 +88,8 @@ export class Person extends Walker {
     this.hid = false; // behind a house, seen from the camera
     this.look = null;
     this.lookK = 0;
-    this.talkT = 0;
+    this.talkT = -9;
+    this.stands = false;
     this.eye = new THREE.Vector3();
     this.last = Float64Array.from(STAND);
     // whoever sits has their feet on the floor, not on the edge of the counter before them
@@ -100,6 +123,41 @@ export class Person extends Walker {
   say(secs) {
     this.talkT = secs;
   }
+  /** what the hands do just now. talkT runs on below 0: they go on for a moment after the last word */
+  get busyWith() {
+    const w = this.what;
+    if (this.talkT > -1.4) return 'talk';
+    if (w === 'chat') return (this.tells = saying(this.t) === !!this.first) ? 'tells' : 'hears';
+    return w === 'keep' && BOWS.test(this.id) ? 'keepbow' : w === 'duel' ? 'watch' : w;
+  }
+  /** on top of how they stand: a little closer to what they look at, and the hands. o: the pose the animator has just now */
+  standing(o, dt, an) {
+    const { ask } = an,
+      { bend, lays, uses } = this,
+      to = STANDS[this.what] || STANDS.watch,
+      k = 1 - Math.exp(-4 * dt);
+    o[C.chest.bend] += bend[0] += (to[0] - bend[0]) * k;
+    o[C.head.down] += bend[1] += (to[1] - bend[1]) * k;
+    const cheers = this.stir > 0.01 && (this.what === 'watch' || this.what === 'cheer');
+    this.face = this.hands.update(o, dt, cheers ? 'hail' : this.busyWith, this, ask) || 'happy';
+    if (cheers) {
+      hail(o, this, ask);
+      uses.L = uses.R = 1;
+      if (this.stir > 0.25) this.face = 'grin';
+    }
+    // a hand that is needed does not stay in the pocket
+    lays.L = uses.L > 0.08 ? null : an.lays.L;
+    lays.R = uses.R > 0.08 ? null : an.lays.R;
+    an.lays = lays;
+    ask.look = this.lookK * (this.turns ? 1 : (EYES[this.what] ?? 1));
+    this.level(o);
+    this.last.set(o);
+  }
+  /** a bent head hides a kind face. They bend their backs, and the eyes do the rest */
+  level(o) {
+    if (this.face !== 'sleepy' && o[C.head.down] > this.bent)
+      o[C.head.down] = this.bent + (o[C.head.down] - this.bent) * 0.3;
+  }
   sample(o, ask) {
     // on their way up already: hands off whatever it was
     const rises = (this.rises = this.seat > 0 && this.goes && this.left < RISE),
@@ -111,6 +169,7 @@ export class Person extends Walker {
     if (!f) o.set(STAND);
     this.does.hz = PACE[ask.key] || PACE[what] || 3.2;
     // they are on their feet again before they go
+    if (what === 'sit') this.face = this.hands.update(o, this.step, this.busyWith, this, ask) || this.face;
     if (this.seat > 0 && !rises) {
       ask.sit(this.seat, this.back);
       // the poses are made for a seat behind the feet. Where that is not so the feet go ahead
@@ -122,9 +181,7 @@ export class Person extends Walker {
       }
     }
     ask.look = this.lookK * (this.turns ? 1 : (EYES[this.what] ?? 1));
-    // a bent head hides a kind face. They bend their backs, and the eyes do the rest
-    if (this.face !== 'sleepy' && o[C.head.down] > this.bent)
-      o[C.head.down] = this.bent + (o[C.head.down] - this.bent) * 0.3;
+    this.level(o);
     this.last.set(o);
   }
   /** the Walker asks how many pictures may pass between two poses. That is decided in draw() */
@@ -178,12 +235,16 @@ export class Person extends Walker {
     if (this.look) this.eye.copy(this.look);
     const an = a.an;
     an.far = this.far; // how much care a pose needs
-    if (this.what) {
+    this.stands = !(this.seat > 0) && (!!STANDS[this.what] || (this.what === 'duel' && (this.duel || 'wait') === 'wait'));
+    if (this.what && !this.stands) {
       if (an.act?.name !== this.name) (an.act = null), an.emote(this.name, 1e9);
     } else {
       if (an.act?.name === this.name) an.act = null;
-      this.last.set(STAND);
-      this.face = 'happy';
+      if (!this.stands) {
+        this.hands.drop();
+        this.last.set(STAND);
+        this.face = 'happy';
+      }
     }
     this.at = a.look = this.look && this.lookK > 0.2 ? this.eye : null;
     a.body.face.rough = this.far < CLOSE ? 0.004 : this.far < 6 ? 0.03 : 0.06;
@@ -196,6 +257,7 @@ export class Person extends Walker {
     }
     // the Walker counts 0.1 s at most between two poses. After a longer wait the way looked too long for that, and they broke into a run
     const gap = this.late + dt;
+    this.step = min(gap, 0.1);
     if (this.due && gap > 0.1 && !this.fresh) {
       // the animator measures in the body's own lengths, and in a mirror for those who are left-handed
       const { p0: v, fit } = this.actor.an,
