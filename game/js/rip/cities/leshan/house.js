@@ -7,11 +7,14 @@ const { sin, cos, abs, max, min, PI, floor, round } = Math;
 /** a lattice window with somebody's lamp behind it, in a front at z. x: its middle, y: its foot */
 export function lattice(out, x, y, w, h, z, o = {}) {
   flat(out, rect(x - w / 2 - 0.09, y - 0.09, x + w / 2 + 0.09, y + h + 0.09), z + 0.009, o.c || C.beam);
-  out.poly(rect(x - w / 2, y, x + w / 2, y + h).map((p) => [...p, z + 0.014]), { m: o.dark ? 'mark' : 'glow', c: o.dark ? C.deep : o.glow || '#eaa658', s: null }); // prettier-ignore
+  // the light stands well before the frame: seen from the side the frame would swallow it
+  out.poly(rect(x - w / 2, y, x + w / 2, y + h).map((p) => [...p, z + 0.035]), { m: o.dark ? 'mark' : 'glow', c: o.dark ? '#4a5a86' : o.glow || '#eaa658', s: null }); // prettier-ignore
+  // nobody at home: a curtain, half drawn
+  if (o.dark) flat(out, [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y + h * 0.5], [x + w * 0.2, y + h * 0.56], [x - w * 0.14, y + h * 0.5], [x - w / 2, y + h * 0.57]], z + 0.042, '#d8b79a'); // prettier-ignore
   const n = max(2, round(w / 0.24)),
     m = max(2, round(h / 0.24));
-  for (let i = 1; i < n; i++) flat(out, rect(x - w / 2 + (w * i) / n - 0.015, y, x - w / 2 + (w * i) / n + 0.015, y + h), z + 0.02, o.c || C.beam);
-  for (let i = 1; i < m; i++) flat(out, rect(x - w / 2, y + (h * i) / m - 0.015, x + w / 2, y + (h * i) / m + 0.015), z + 0.021, o.c || C.beam);
+  for (let i = 1; i < n; i++) flat(out, rect(x - w / 2 + (w * i) / n - 0.015, y, x - w / 2 + (w * i) / n + 0.015, y + h), z + 0.05, o.c || C.beam);
+  for (let i = 1; i < m; i++) flat(out, rect(x - w / 2, y + (h * i) / m - 0.015, x + w / 2, y + (h * i) / m + 0.015), z + 0.054, o.c || C.beam);
   if (o.sill !== 0) out.box([x, y - 0.12, z + 0.08], [w + 0.3, 0.06, 0.2], { m: 'wall', c: C.wood2, s: null });
 }
 /**
@@ -35,7 +38,8 @@ export function house(out, w, d, h, o = {}) {
       for (let i = 0; i <= n; i++) q.box([-a + (w * i) / n, h / 2, b], [0.16, h, 0.12], { ...F, c: C.beam, skip: 'yYz' });
       for (const y of [0.74, h * 0.62, h - 0.1]) q.box([0, y, b + 0.01], [w, 0.12, 0.1], { ...F, c: C.beam, skip: 'xXz' });
       // plaster never stays white
-      for (let i = 0; i < w; i++) { const x = -a + 0.4 + hash(i, s + 3, w * 5) * (w - 0.8); flat(q, [[x - 0.3, 0.82], [x + 0.34, 0.82], [x + 0.2, 1.15], [x - 0.12, 1.3]], b + 0.004, tone(wall, -0.12)); } // prettier-ignore
+      const E = (i) => 0.86 + 0.13 * hash(i, s + 3, w * 5) + 0.05 * sin(i * 1.7), k = max(3, round(w / 0.7)); // prettier-ignore
+      flat(q, [[-a, 0.75], [a, 0.75], ...Array.from({ length: k + 1 }, (_, i) => [a - (w * i) / k, E(i)])], b + 0.004, tone(wall, -0.1));
     });
     out.in(0, 0, 0, (s * PI) / 2, (q) => {
       flat(q, rect(-b, 0, b, 0.72), a + 0.004, o.foot || C.wood);

@@ -1,6 +1,6 @@
 // The fishing village and its tea house: quay, bridge, landing stage, houses, boats. The bowl stands in the court of the tea house.
 import { paving } from '../kit/ground.js';
-import { signer, flat, rect, floorOn, cable, cloth, steam, blob } from '../kit/draw.js';
+import { signer, flat, rect, floorOn, cable, cloth, steam, blob, disc, goods, shelf } from '../kit/draw.js';
 import { bench } from '../kit/things.js';
 import { fern, tuft, vines, boulder, hash } from './rock.js';
 import { rail, steps, boards, roof, stoneLamp, red, column, tone, mix, beam, pool, dice, sit } from './bits.js';
@@ -305,9 +305,12 @@ export function lane(out) {
   out.in(38.42, y, -7.6, 0.25, (q) => {
     house(q, 4.2, 2.6, 2.5, { door: null, wall: '#e7c58e', rise: 1.0, over: 0.5 });
     flat(q, rect(-1.75, 0.95, 1.75, 2.15), 1.312, C.beam);
-    q.poly(rect(-1.68, 1.0, 1.68, 2.1).map((p) => [...p, 1.318]), { m: 'glow', c: '#c8763e', s: null });
-    for (let i = 0; i < 9; i++) q.poly(rect(-1.5 + i * 0.36, 1.5, -1.5 + i * 0.36 + 0.2, 1.72 + 0.1 * (i % 3)).map((p) => [...p, 1.324]), { m: 'glow', c: [C.red, '#e8b04a', '#8fae5a', C.cream][i % 4], s: null }); // prettier-ignore
-    q.poly(rect(-1.68, 1.45, 1.68, 1.5).map((p) => [...p, 1.326]), { m: 'glow', c: '#7a4030', s: null });
+    // the kitchen behind: lamplight, a shelf with jars and stacked bowls, ladles on hooks
+    q.poly(rect(-1.68, 1.0, 1.68, 2.1).map((p) => [...p, 1.34]), { m: 'glow', c: '#c8763e', s: null });
+    q.poly([[-1.1, 1.0], [1.1, 1.0], [0.8, 1.7], [0.2, 1.98], [-0.5, 1.9], [-0.95, 1.6]].map((p) => [...p, 1.346]), { m: 'glow', c: '#dd9150', s: null }); // prettier-ignore
+    shelf(q, -1.68, 1.68, 1.62, 1.36, 0.1, '#7a4030');
+    goods(q, -1.6, 1.62, 1.62, 1.4, 'jjsvjjvs', { k: 1.1, cols: [C.red, '#fff1d6', C.blue, '#e8b04a', C.jade] });
+    for (let i = 0; i < 4; i++) { const x = -1.35 + i * 0.9; q.poly([[x - 0.012, 1.24], [x + 0.012, 1.24], [x + 0.012, 1.56], [x - 0.012, 1.56]].map((p) => [...p, 1.374]), { m: 'glow', c: '#6a3a30', s: null }), q.poly(disc(x, 1.2, 0.07, 10, 0.055).map((p) => [...p, 1.38]), { m: 'glow', c: '#f0c98a', s: null }); } // prettier-ignore
     q.span([-1.85, 0, 1.36], [1.85, 0.92, 1.86], { m: 'wall', c: C.brick, s: 'stone' });
     q.span([-1.95, 0.92, 1.32], [1.95, 0.98, 1.94], { m: 'wall', c: C.pale2, s: 'wood' });
     for (const [x, c] of [[-1.2, '#d8442a'], [-0.3, '#c8351f'], [0.6, '#e06a34']]) {
@@ -344,6 +347,22 @@ export function houses(out) {
   // between them: washing, nets on poles, fish that dry in the sun, a hen coop
   washing(out, [54.9, y + 2.7, 2.2], [57.4, y + 2.9, 7.4], 'tshkts');
   net(out, 58.6, y, 1.05, 0, 2.6);
+  // before the rock a white wall under its own small roof: two carp, and between them what they fight over
+  out.in(65.15, y, 4.0, -PI / 2, (q) => {
+    const W = { m: 'wall', s: null };
+    q.span([-2.1, 0, -1.2], [2.1, 2.34, 0.13], { ...W, c: C.lime, skip: 'yYz' });
+    q.hardBox([0, 1.35, -0.55], [4.3, 2.7, 1.5], { s: 'stone' });
+    q.span([-2.2, 0, -1.2], [2.2, 0.4, 0.21], { ...W, c: C.step2, skip: 'yz' });
+    q.span([-2.24, 0.36, -1.2], [2.24, 0.44, 0.25], { ...W, c: C.step, skip: 'z' });
+    sign(q, 'carps', 0, 1.38, 0.14, 3.86);
+    q.box([0, 2.36, 0.0], [4.36, 0.1, 0.42], { ...W, c: C.beam });
+    for (const s of [-1, 1]) q.poly((s > 0 ? (p) => p : (p) => p.reverse())([[-2.36, 2.38, s * 0.42], [2.36, 2.38, s * 0.42], [2.36, 2.74, 0], [-2.36, 2.74, 0]]), { ...W, c: C.tile2 }); // prettier-ignore
+    for (let i = 0; i < 12; i++) q.rod([-2.2 + i * 0.4, 2.42, 0.43], [-2.2 + i * 0.4, 2.77, 0], 0.055, { m: 'thin', c: C.tile, s: null, seg: 5, open: 1 });
+    q.rod([-2.42, 2.78, 0], [2.42, 2.78, 0], 0.085, { ...W, c: C.ridge, seg: 6 });
+    for (const s of [-1, 1]) q.poly((s > 0 ? (p) => p : (p) => p.reverse())([[s * 2.12, 2.4, 0.4], [s * 2.12, 2.4, -0.4], [s * 2.12, 2.74, 0]]), { ...W, c: C.lime }); // prettier-ignore
+  });
+  // light from the windows lies on the stones of the yard
+  for (const [x, z, a, b] of [[54.6, -4.3, 0.9, 1.1], [54.6, -0.5, 0.9, 1.1], [58.8, 7.2, 1.2, 0.8], [60.4, -4.6, 0.9, 0.9]]) pool(out, x, y + 0.028, z, a, b, { c: '#ffb45e', a: 0.3 }); // prettier-ignore
   out.in(65.0, y, 0.2, -PI / 2, (q) => {
     for (const s of [-1, 1]) q.rod([s * 1.2, 0, 0], [s * 1.2, 1.7, 0], 0.04, { m: 'wall', c: C.bamboo, s: 'wood', seg: 5 });
     for (const h of [1.0, 1.62]) {
@@ -365,7 +384,7 @@ export function houses(out) {
   bamboo(out, 56.4, y, -10.4, 2.4, 0.7, 20, 7.2, 11);
   bamboo(out, 44, y + 5.8, -13.4, 7, 1.6, 40, 7.0, 12);
   bamboo(out, 60, y + 5.8, -13.6, 6, 1.6, 34, 7.0, 13);
-  for (const [a, b, k] of [[53.0, -9.4, 0.8], [58, -9.8, 0.7], [65.4, 3.0, 0.7], [65.2, 8.6, 0.8], [36.6, -8.9, 0.8], [61.4, -9.4, 0.6]]) fern(out, a, y, b, k, { seed: a }); // prettier-ignore
+  for (const [a, b, k] of [[53.0, -9.4, 0.8], [58, -9.8, 0.7], [65.2, 8.6, 0.8], [36.6, -8.9, 0.8], [61.4, -9.4, 0.6]]) fern(out, a, y, b, k, { seed: a }); // prettier-ignore
 }
 /** a fishing net hung over poles to dry */
 function net(out, x, h0, z, yaw, w) {
