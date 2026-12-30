@@ -10,8 +10,8 @@
 import { EYES } from '../body/face.js';
 import { CLOTH as CLOTHES } from './mine.js';
 import { COATS, FIELDS, OPEN, clean, NONE } from './made.js';
-import { judge, ours } from './garments.js';
-import { ask } from './garment-ask.js';
+import { judge, ours, pieceOf } from './garments.js';
+import { ask, askHead } from './garment-ask.js';
 import { garb } from './garb.js';
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
   mix = (a, b, k) => a + (b - a) * k,
@@ -588,8 +588,38 @@ const lin = (pairs, v) => {
   blend = (a, b, k) => hex(num(a).map((v, i) => mix(v, num(b)[i], k)));
 /** skin by how bright it is beside something white in the same light. The two ends are the lightest and the deepest we have */
 const TONES = [[1.12, '#fbceb2'], [0.96, '#f9c6a6'], [0.92, '#f3bb96'], [0.88, '#d3a37f'], [0.79, '#bd8a66'], [0.67, '#98664a'], [0.54, '#74472f'], [0.42, '#553024']]; // prettier-ignore
-/** how close a second guess has to be, to be worth a question */
-const DOUBT = 1.5;
+const HUES = { light: 1.02, tan: 0.87, brown: 0.74, dark: 0.53 };
+/** a haircut: how long it is, by the trained eye and by where there is hair in the picture. Then the one of ours that is most like it */
+function cutOf(H, head, hatted) {
+  const ear = Math.max(...H.ear),
+    // how likely each length is, with this much of it below the chin or beside the ears
+    [bald, buzz, short, middle, long, tied] =
+      H.back > 0.26 ? [0, 0, 0.05, 0.16, 1, 0.12]
+      : H.back > 0.1 ? [0.02, 0.02, 0.2, 1, 0.8, 0.2]
+      : ear > 0.35 ? [0.05, 0.05, 0.5, 1, 0.4, 0.5]
+      : [0.8, 1, 1, 0.3, 0.12, 0.75], // prettier-ignore
+    few = H.n < 0.03 && !hatted ? [4, 1, 0.1, 0.1] : H.n < 0.2 && !hatted ? [2, 2, 0.5, 0.5] : H.n > 0.55 ? [0.2, 0.2, 1, 1] : [1, 1, 1, 1],
+    says = head?.hair || { bald: 0.4, buzz: 0.5, short: 1, middle: 1, long: 1, tied: 0.4 },
+    all = { bald: bald * few[0], buzz: buzz * few[1], short: short * few[2], middle, long, tied: tied * few[3] },
+    [kind] = Object.keys(all).reduce((b, k) => (all[k] * says[k] > b[1] ? [k, all[k] * says[k]] : b), ['short', 0]),
+    curly = head ? head.wave.curly > 0.5 : H.straight < 0.3,
+    wavy = head ? head.wave.straight < 0.5 : H.straight < 0.5,
+    fringe = head ? head.fringe.yes > 0.5 || (H.over > 0.45 && head.fringe.yes > 0.12) : H.over > 0.45;
+  if (hatted && kind !== 'long' && kind !== 'middle') return H.n < 0.12 ? 'fuzz' : kind === 'tied' ? 'lowbun' : curly ? 'mop' : 'crew';
+  if (curly && H.n > 1.5 && !hatted) return 'cloud';
+  return {
+    bald: () => (H.n < 0.05 ? 'none' : H.n < 0.2 ? 'fuzz' : 'ebb'),
+    buzz: () => (H.n < 0.15 ? 'fuzz' : 'crew'),
+    short: () => (fringe ? 'fringe' : curly ? 'mop' : H.n < 0.35 ? 'crew' : H.high > 0.42 ? 'gust' : wavy ? 'waves' : 'tousle'),
+    middle: () => (fringe ? 'bob' : wavy || curly ? 'tot' : 'lob'),
+    long: () => (fringe ? 'curtain' : wavy || curly ? 'loose' : H.straight > 0.745 ? 'sleek' : 'flow'),
+    tied: () => (H.back > 0.06 ? 'braid' : H.high > 0.3 ? 'bun' : 'lowbun'),
+  }[kind]();
+}
+/** the player is asked which top it is, unless the first one is ahead by this much: then it was right 15 times out of 17 */
+const DOUBT = 4;
+/** what looks nearly the same on a small person */
+const ALIKE = [['tshirt', 'layered', 'tiedye', 'jersey'], ['hoodie', 'ziphoodie'], ['sweatshirt', 'sweater'], ['bomber', 'track', 'varsity'], ['suit', 'trench']];
 export function likeness(seen) {
   const m = measure(seen),
     o = {},
@@ -598,7 +628,13 @@ export function likeness(seen) {
   const W = m.white,
     sk = lum(W.skin),
     smiled = m.smile > 0.3 && m.mouth.open > 0.05 && lum(W.teeth) > sk * 0.7 && W.teeth[2] / W.teeth[0] > (W.skin[2] / W.skin[0]) * 0.98,
-    bright = smiled ? sk / lum(W.teeth) : Math.max((sk / lum(W.scene)) * 1.3, (sk / lum(W.whites)) * 0.65);
+    beside = (sk / lum(W.scene)) * 1.3, // the brightest of the picture is white, more or less
+    // the whites of small or shaded eyes are darker than they should be: they never count for much more than the picture around them
+    lit = smiled ? sk / lum(W.teeth) : Math.max(beside, Math.min(beside + 0.25, (sk / lum(W.whites)) * 0.65)),
+    // how dark somebody is and how dark it is around them look the same in numbers. The trained eye can tell: it says about where, the light only how much within that
+    head = askHead(seen.worn),
+    about = head && Object.entries(head.skin).reduce((v, [k, p]) => v + p * HUES[k], 0),
+    bright = head ? clamp(lit, about - 0.06, about + 0.06) : lit;
   o.skin = lin(TONES, bright);
   sure.skin = smiled ? 0.9 : 0.6;
   sure.bright = bright;
@@ -616,33 +652,35 @@ export function likeness(seen) {
     part = by.slice(Math.floor(by.length * 0.3), Math.floor(by.length * 0.78)),
     raw = part.length ? [0, 1, 2].map((i) => part.reduce((s, c) => s + c[i], 0) / part.length) : [74, 48, 40];
   let hair = day(raw, 0.55, 1.25);
+  const vivid = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(1, ...c),
+    grey = H.n > 0.05 && vivid(raw) < 0.17 && vivid(m.skin) > 0.05 && lum(raw) > 85 && lum(raw) > sk * 0.5,
+    green = hsl(num(hair));
+  // under trees blond hair looks green
+  if (!grey && lum(raw) > 90 && green[0] > 0.16 && green[0] < 0.45 && vivid(raw) < 0.35) hair = hex(rgbOf([0.115, Math.max(0.34, green[1]), green[2]]));
   const q = hsl(num(hair)),
-    dyed = q[1] > 0.38 && (q[0] > 0.88 || (q[0] > 0.2 && q[0] < 0.88) || (q[0] < 0.02 && q[1] > 0.5));
+    // what is as dark as that, or hardly there, has no colour anybody could be sure of
+    dyed = !grey && H.n > 0.1 && lum(raw) > sk * 0.25 && q[1] > 0.38 && (q[0] > 0.88 || (q[0] > 0.2 && q[0] < 0.88) || (q[0] < 0.02 && q[1] > 0.5));
   // lamplight turns pink into red
   if (dyed) hair = hex(rgbOf([q[0] > 0.93 || q[0] < 0.02 ? (q[0] + 0.952) % 1 : q[0], Math.max(0.68, q[1]), clamp(q[2] + 0.08, 0.38, 0.62)]));
+  else if (grey) hair = hex(rgbOf([q[0], q[1] * 0.5, clamp(q[2] + 0.05, 0.42, 0.86)]));
+  else if (H.n < 0.05 && about < 0.8 && head) hair = '#2a1e27';
+  // black hair in the sun looks brown
+  else if (!dyed && head && about < 0.68 && lum(raw) < 105) hair = blend(hair, '#2a1e27', 0.8);
   else if (q[2] < 0.24 && q[1] < 0.22) hair = blend(hair, '#2a1e27', 0.8);
   else if (q[2] < 0.5 && q[1] < 0.24) hair = blend(hair, '#74492f', 0.6);
   else if (q[2] < 0.13) hair = blend(hair, '#2c2026', 0.75);
   // paint is a little deeper than a photo in the sun
-  if (!dyed && q[2] > 0.24 && q[2] < 0.6) hair = blend(hair, '#2a1512', 0.14);
+  if (!dyed && !grey && q[2] > 0.24 && q[2] < 0.6) hair = blend(hair, '#2a1512', 0.14);
   if (H.side < 0.12 && lum(num(hair)) > 140) hair = blend(hair, '#e2dbd0', 0.65); // thin and light is white
   o.hairCol = hair;
   o.browCol = dyed ? '#4f2c33' : lum(num(hair)) > 115 ? blend(hair, '#5a3c22', 0.5) : blend(hair, '#3a2620', 0.25);
-  const ear = Math.max(...H.ear),
-    fringe = H.over > 0.45,
-    kid = grown(m);
-  o.hat = m.hat > 0.5 && m.cloth.hood < 0.4 ? 'cap' : 'none';
-  o.hair =
-    m.hat > 0.5 && H.back < 0.12 ? 'mop'
-    : H.n < 0.03 ? 'none'
-    : H.n < 0.2 ? 'fuzz'
-    : H.back > 0.26 ? (fringe || H.over > 0.38 ? 'curtain' : H.straight > 0.745 && H.over < 0.1 ? 'sleek' : H.straight < 0.45 ? 'drape' : H.straight > 0.7 && H.over < 0.1 ? 'flow' : 'loose')
-    : H.back > 0.1 ? 'lob'
-    : ear > 0.35 ? (kid < 0.5 ? 'tot' : fringe ? 'shag' : H.straight < 0.5 ? 'waves' : 'bob')
-    : H.side < 0.12 && H.n < 0.9 ? 'ebb'
-    : fringe ? 'mop'
-    : H.straight > 0.62 ? 'comb'
-    : H.high > 0.4 ? 'gust' : 'chop'; // prettier-ignore
+  const kid = grown(m),
+    // cloth above the forehead is a hat, unless it goes on down both cheeks. What kind of hat, the eye says
+    on = Object.entries(head?.hat || {}).filter(([k]) => k !== 'none' && k !== 'hood').sort((a, b) => b[1] - a[1])[0],
+    hooded = m.cloth.hood > 0.4 || (head && head.hat.hood > 0.3 && head.hat.hood > on[1] * 0.8),
+    hatted = !hooded && (m.hat > 0.5 ? !(head?.hat.none > 0.85) : on?.[1] > 0.7);
+  o.hat = !hatted ? 'none' : { cap: 'cap', beanie: 'fisher', brim: 'flatcap', band: 'kerchief' }[on?.[0]] || 'cap';
+  o.hair = cutOf(H, head, hatted);
   sure.hair = 0.7;
   // ---- the shape of the face, with small steps to either side of it
   const { long: L, jaw, chin } = m.face,
@@ -693,11 +731,20 @@ export function likeness(seen) {
   o.glassCol = '#3a2a30';
   const B = m.beard,
     j = (B.jawL.dark + B.jawR.dark) / 2;
-  o.beard = kid < 0.6 ? 'none' : B.hair > 0.3 ? 'full' : B.hair > 0.14 ? 'short' : B.chin.grey > 0.11 && B.chin.dark > 0.1 ? 'goatee' : B.chin.grey > 0.055 && B.chin.dark > 0.3 && j > 0.25 ? 'stubble' : 'none'; // prettier-ignore
-  o.stache = kid > 0.6 && o.beard === 'none' && B.lip.dark > 0.36 && B.lip.grey > 0.045 ? 'down' : 'none';
+  o.stache = 'none';
+  if (head) {
+    let [k, p] = Object.entries(head.beard).sort((a, b) => b[1] - a[1])[0];
+    if (k === 'goatee' && head.beard.full > 0.3) k = 'full';
+    o.beard = kid < 0.6 || k === 'none' || head.beard.none > 0.4 || p < 0.35 ? 'none' : k;
+    // what grows on the lip only is no goatee
+    if (o.beard === 'goatee') (o.stache = 'down'), B.chin.dark < 0.08 && (o.beard = 'none');
+  } else {
+    o.beard = kid < 0.6 ? 'none' : B.hair > 0.3 ? 'full' : B.hair > 0.14 ? 'short' : B.chin.grey > 0.11 && B.chin.dark > 0.1 ? 'goatee' : B.chin.grey > 0.055 && B.chin.dark > 0.3 && j > 0.25 ? 'stubble' : 'none'; // prettier-ignore
+    if (kid > 0.6 && o.beard === 'none' && B.lip.dark > 0.36 && B.lip.grey > 0.045) o.stache = 'down';
+  }
   // a beard has its own colour: grey under brown hair, brown under none
-  const bc = B.chin.col && o.beard === 'goatee' ? day(B.chin.col, 1, 0.8) : null;
-  o.beardCol = bc && hsl(num(bc))[1] < 0.3 ? blend(bc, '#e6dfdb', 0.85) : H.n < 0.03 ? '#5a3b30' : o.browCol;
+  const bc = B.chin.col && ['goatee', 'full', 'short'].includes(o.beard) && (!head || (B.chin.grey > 0.2 && B.chin.dark < 0.1)) ? day(B.chin.col, 1, 0.8) : null;
+  o.beardCol = bc && (head || hsl(num(bc))[1] < 0.3) ? blend(bc, '#e6dfdb', 0.85) : grey ? blend(hair, '#4a4048', 0.2) : H.n < 0.03 ? '#5a3b30' : o.browCol;
   sure.beard = 0.4;
   // ---- body
   o.height = kid > 0.6 ? 1.74 : mix(1.0, 1.5, clamp(kid / 0.6));
@@ -732,7 +779,7 @@ export function likeness(seen) {
   if (own?.bareArms && own.reach < 0 && m.cloth.fore < 0) m.cloth.fore = 0.7;
   if (own?.reach > 0.8 && !(asked.sleeve?.long < 0.3)) m.cloth.fore = Math.min(m.cloth.fore < 0 ? 1 : m.cloth.fore, 0.2);
   const C = Object.assign(m.cloth, { open: !!jacket, calmEdge, kid, own }),
-    seenAs = judge(seen.worn, C, kid, asked);
+    seenAs = judge(seen.worn, C, kid, { ...asked, beard: ['full', 'goatee', 'short'].includes(o.beard) });
   const apart = (from, d) => {
     const l = CLOTHES.filter(([, c]) => from.every((f) => far(c, f) > d));
     return one(l.length ? l : CLOTHES, 3)[1];
@@ -815,21 +862,39 @@ export function likeness(seen) {
     o.shoeA = lum(num(o.botA)) > 150 ? '#2f2b38' : '#fff4e4';
     o.shoeB = apart([o.shoeA, o.botA], 120);
   }
-  // when it was close: what else it may be. Different pieces only
+  // what else it may be: the three best that are different pieces. A dress is a top with a skirt, and none without
   const guesses = [],
-    [sure1] = seenAs.tops;
-  for (const [word, fits] of seenAs.tops) {
-    if (guesses.length > 2 || fits < sure1[1] - DOUBT) break;
-    const t = top({ ...seenAs, top: word });
-    if (!guesses.some((g) => g.top === t.top)) guesses.push(t);
+    legsOf = (word) => {
+      if ((word === 'dress') === (seenAs.top === 'dress')) return null;
+      const g = ours({ ...seenAs, top: word, legs: word === 'dress' || seenAs.legs !== 'skirt' ? seenAs.legs : null }, C, kid);
+      if (word === 'dress') return (t) => ({ bottom: g.bottom, botA: t.topA, botB: t.topB, botCloth: 'plain' });
+      const bottom = g.bottom || one(['jeans', 'slim', 'plain', 'barrel', 'pleated'], 2);
+      return (t) => ({ bottom, botA: quiet(t.topA, bottom, seed), botCloth: 'plain' });
+    },
+    [first, second] = seenAs.tops.reduce((l, [word, fits]) => (l.some((q) => q[0] === pieceOf(word, C)) ? l : [...l, [pieceOf(word, C), fits]]), []),
+    // nobody can be sure of a dress whose skirt is not in the picture
+    unsure = first && second && (first[1] - second[1] < DOUBT || (seenAs.top === 'dress' && !seenAs.legs));
+  // three tees that hardly differ are no choice: one of a kind
+  const kinds = [];
+  for (const [word] of unsure ? seenAs.tops : []) {
+    if (guesses.length > 2) break;
+    const kind = ALIKE.find((l) => l.includes(word)) || word;
+    if (kinds.includes(kind)) continue;
+    const t = top({ ...seenAs, top: word }),
+      low = legsOf(word);
+    if (guesses.some((g) => g.top === t.top && !!g.dress === (word === 'dress'))) continue;
+    guesses.push({ ...t, ...low?.(t), dress: word === 'dress' });
+    kinds.push(kind);
   }
-  if (o.hat !== 'none' && g2.hat) o.hat = g2.hat;
+  for (const g of guesses) delete g.dress;
+  // a cap from the side has a brim like any other hat: here the words know better
+  if (o.hat === 'flatcap' && /cap/.test(g2.hat || '') && head.hat.cap > 0.2) o.hat = 'cap';
   // glasses: both the eye and the lines round the eyes have to say so. A shadow has lines, a pair pushed up into the hair is seen
   if (seenAs.wears !== null) o.glasses = seenAs.wears > 0.5 && sure.glasses > (seenAs.wears > 0.9 ? 0.35 : 0.5) ? 'round' : 'none';
   if (o.glasses !== 'none' && g2.glasses) o.glasses = g2.glasses;
   if (o.hat !== 'none') {
     const c = colours(m.hatPx, 3).sort((x, y) => hsl(y)[1] * y[3] - hsl(x)[1] * x[3])[0];
-    o.hatCol = c ? day(c, 0.5, 1.15) : apart([o.topA, o.hairCol], 120);
+    o.hatCol = c ? day(c, 0.35, 1.15) : '#2f2b38';
   }
   o.tipCol = o.lipCol = NONE;
   return { recipe: clean(o), sure, guesses: guesses.length > 1 ? guesses : [] };

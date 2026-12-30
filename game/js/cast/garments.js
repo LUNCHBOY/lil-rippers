@@ -88,11 +88,15 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     if (m.shin < 0 && m.thigh >= 0 && m.thigh < 0.1) add(s, 'shorts', -2.5), add(s, 'skirt', -1);
     if (m.shin > 0.55) add(s, 'shorts skirt', 3);
     else if (m.shin >= 0 && m.shin < 0.25) add(s, 'shorts', -4), add(s, 'skirt', -1.5);
+    // hardly anybody with a beard wears one, and a long shirt looks like one
+    if (asked.beard) add(s, 'skirt', -4);
     out.legs = best(s);
     if (asked.legpat) out.legCloth = best(asked.legpat);
     if (asked.length) out.length = best(asked.length);
     // the same pattern from the shoulders down, and it may well be a dress: then it is one, not a top and trousers
-    if (asked.top?.dress > 0.25 && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
+    if (asked.top?.dress > (asked.beard ? 0.8 : 0.25) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
+    // the picture ends at the belt: that is the end of a patterned shirt, not trousers
+    else if (out.legs !== 'skirt' && !(m.shin >= 0) && !(m.thigh > 0.3) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = null), (out.legCloth = 'plain'), (out.length = null);
   }
   if (worn?.cloth) {
     let s = fit('top', [[worn.cloth, 0.5], [worn.whole, 0.5]]); // prettier-ignore
@@ -106,8 +110,12 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     }
     // long sleeves, pushed up
     if (arms?.long > 0.5 && m.upper >= 0 && m.upper < 0.08 && m.fore > 0.3) m.fore = 0.2;
-    const bare = m.upper > 0.7,
-      short = !bare && (m.upper > 0.13 || m.fore > 0.6),
+    // only a forearm to be seen, and it looks like a sleeve: a cardigan nearly the colour of skin
+    if (arms?.long > 0.75 && m.upper < 0 && m.fore > 0.3 && m.fore < 0.8) m.fore = -1;
+    // a tee does not cover the arm down to the elbow. That is something longer, pushed up
+    const pushed = m.upper >= 0 && m.upper < 0.03 && m.fore > 0.3,
+      bare = m.upper > 0.7,
+      short = !bare && !pushed && (m.upper > 0.13 || m.fore > 0.6),
       long = m.fore >= 0 && m.fore < 0.3;
     // ---- the arms
     const n = asked.top ? TRUST.arms : 1;
@@ -117,10 +125,15 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     if (long) add(s, 'tshirt polo jersey', -1.8 * n), add(s, 'sweatshirt sweater hoodie shirt', 0.4 * n);
     // the upper arm all covered: sleeves of a tee end half way down
     if (m.upper >= 0 && m.upper < 0.06) add(s, 'tshirt polo jersey', -1.2);
+    if (pushed) add(s, 'sweatshirt hoodie sweater', 1.5), add(s, 'tshirt layered jersey', -0.6);
+    // ---- knitted: one colour, and yet it changes all the time, as much along as down
+    const even = m.across > 11 && m.down > 11 && Math.max(m.across, m.down) < 1.4 * Math.min(m.across, m.down);
+    if (m.own?.plain && even && m.busy > 0.3) add(s, 'sweater turtleneck cardigan', 2), add(s, 'puffer leather rain hoodie ziphoodie bomber track varsity tshirt', -1.5);
     // ---- what the words say too rarely or too often
     if (!asked.top) add(s, 'tshirt', 0.6), add(s, 'shirt', 1.6);
     // a dress has no trousers under it, and nobody can be sure of one without seeing where it ends
     add(s, 'dress', out.legs === 'skirt' ? 1 + one : out.legs === 'shorts' || (out.legs && m.thigh >= 0 && m.thigh < 0.15) ? (asked.top ? -5 : -9) : asked.top ? -1 : -2);
+    if (asked.beard) add(s, 'dress', -4);
     add(s, 'tiedye', -4.5);
     // a second shirt with long sleeves under it would be seen
     if (arms) add(s, 'layered', arms.long > 0.5 ? 0 : -2.5);
