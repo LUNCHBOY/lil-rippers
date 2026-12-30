@@ -269,7 +269,7 @@ export class BattleSound {
   finish(how) {
     const k = this.take(0.64);
     if (how === 'spent') k?.sample('drop', 0.79, 1.65);
-    else if (how === 'out') k?.sample('dash', 1, 0.8).sample('capsule', 1, 0.85, 0.42);
+    else if (how === 'out') k?.sample('ringOut', 1.16);
     else k?.sample('burst', 1.12, 0.95).sample('blast', 0.54, 1.26, 0.045).sample('steel', 0.5, 1.34, 0.26);
     this.under(0.58);
     this.crowd(0.85, how === 'spent' ? 'aww' : 'ooh');

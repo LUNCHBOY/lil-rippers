@@ -36,7 +36,8 @@ export function build(A) {
   bankReady ||= Promise.all([
     loadSamples(A, 'effects', slices),
     loadSamples(A, 'detail', detail).catch((error) => console.warn(error)),
-  ]).then(([base, extra]) => {
+    loadSamples(A, 'ringout', { ringOut: [0, 1.48] }).catch((error) => console.warn(error)),
+  ]).then(([base, extra, out]) => {
     const fallback = {
       goat: 'whinny', tiger: 'raptor', hawk: 'bird', trumpet: 'whinny',
       shellTap0: 'clack', shellTap1: 'clack2', shellTap2: 'clack3',
@@ -45,6 +46,7 @@ export function build(A) {
       bearing: 'spin', airBed: 'wind', scuffBed: 'rub',
     };
     for (const [name, source] of Object.entries(fallback)) base[name] = extra?.[name] ?? base[source];
+    base.ringOut = out?.ringOut ?? base.smash ?? base.dash;
     return base;
   });
   a.ready = bankReady.then((samples) => {
