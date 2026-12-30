@@ -4,6 +4,26 @@ import { paint } from '../../paint.js';
 import { RipperMesh, partMesh, creature } from './deps.js';
 import { Build, V, place } from './kit.js';
 
+/** what holds a part, so that nothing hangs in the air: a cone for rings, a cup for tips, a gallows for cords. y: how high its foot is over
+ * the board, h: how tall it is itself, k: how large the stand is. Cores stand on their own foot */
+export function holder(b, slot, y, h, k, at = [0, 0, 0]) {
+  const G = '#ffd56b',
+    D = '#4a2747',
+    [x, o, z] = at;
+  if (slot === 'crown' || slot === 'weight') {
+    b.cyl(0.12 * k, 0.03 * k, y, D, [x, o + y / 2, z], { n: 24 });
+    b.cyl(0.034 * k, 0.03 * k, 0.014 * k, G, [x, o + y - 0.004 * k, z], { n: 20 });
+  } else if (slot === 'tip') {
+    b.cyl(0.05 * k, 0.075 * k, y + 0.02 * k, D, [x, o + (y + 0.02 * k) / 2, z], { n: 24 });
+    b.cyl(0.054 * k, 0.054 * k, 0.012 * k, G, [x, o + y + 0.018 * k, z], { n: 24 });
+  } else if (slot === 'cord') {
+    const t = y + h + 0.012 * k,
+      p = -0.12 * k;
+    b.cyl(0.06 * k, 0.07 * k, 0.014 * k, D, [x + p, o + 0.007 * k, z - 0.02 * k], { n: 24 });
+    b.rope([[x + p, o, z - 0.02 * k], [x + p, o + t * 0.6, z - 0.02 * k], [x + p, o + t, z - 0.02 * k], [x + p * 0.5, o + t + 0.025 * k, z - 0.01 * k], [x, o + t, z]], 0.009 * k, G); // prettier-ignore
+  }
+}
+
 /** how large things are shown, metres across, on the shelf and on the counter; how far they lean back to show their top */
 const BIG = { crown: 0.42, core: 0.31, weight: 0.38, tip: 0.25, cord: 0.34 },
   SMALL = { crown: 0.27, core: 0.21, weight: 0.24, tip: 0.17, cord: 0.23 },
@@ -42,6 +62,21 @@ export class Stock {
     box.setFromObject(g);
     g.position.y -= box.min.y;
     at.add(g);
+    if (!at.userData.held) {
+      // it stays when the thing itself is lying on the counter
+      at.userData.held = true;
+      const b = new Build();
+      if (slot === 'cord') holder(b, slot, 0, box.max.y - box.min.y, 0.55);
+      else if (slot === 'tip') holder(b, slot, 0.012, 0, 0.6), (at.userData.up = 0.012);
+      else if (slot !== 'core') {
+        // rings lean on a rod and stand behind a lip
+        const h = box.max.y - box.min.y;
+        b.rope([[0, 0.004, -0.1], [0, h * 0.45, -0.03], [0, h * 0.56, 0]], 0.006, '#ffd56b', { m: 6 }); // prettier-ignore
+        b.box([0.11, 0.016, 0.012], '#4a2747', [0, 0.008, box.max.z + 0.004], { r: 0.003 });
+      }
+      if (slot !== 'core') at.add(b.mesh({ gloss: 0.2, shadow: false }));
+    }
+    g.position.y += at.userData.up || 0;
     this.all.set(key, { g, dark });
   }
   hide(slot, id, on) {
@@ -64,6 +99,7 @@ export class Show {
     this.spin = new THREE.Group();
     this.root.add(this.spin);
     room.root.add(this.root);
+    this.held = null; // what the thing on the plate stands on
     this.dark = paint({ color: '#43306b', kind: 'prop', gloss: 0, rim: 0.5, drift: 0 });
     this.from = V();
     this.k = 1; // the way from where it came from to where it belongs
@@ -84,6 +120,8 @@ export class Show {
     this.ripper?.dispose();
     this.pet?.dispose?.();
     if (this.g) bin(this.g);
+    if (this.held) this.held.removeFromParent(), this.held.geometry?.dispose();
+    this.held = null;
     this.ripper = this.pet = this.g = null;
     this.spin.clear();
   }
@@ -94,7 +132,17 @@ export class Show {
     this.g = g;
     this.spin.add(g);
     this.spin.rotation.set(LEAN[slot] * 0.5, 0, 0);
-    this.lift = Math.max(half, 0.1) + 0.035;
+    // rings turn round the top of their cone, a tip stands in its cup, a cord hangs, a core has a foot
+    const ring = slot === 'crown' || slot === 'weight',
+      foot = ring ? 0.125 : slot === 'tip' ? 0.04 : slot === 'cord' ? 0.03 : 0;
+    this.lift = ring ? foot : half + foot;
+    if (foot) {
+      const b = new Build();
+      holder(b, slot, foot, half * 2, 1);
+      this.held = b.mesh({ gloss: 0.2, alone: true });
+      this.held.position.copy(this.room.stand.position);
+      this.room.root.add(this.held);
+    }
     this.start(from);
   }
   /** no trail in the air. It is painted once more, or the last pieces would stay on the picture */
@@ -148,7 +196,7 @@ export class Show {
     this.angle += dt * this.rate;
     const e = 1 - (1 - this.k) ** 3,
       st = this.room.stand.position;
-    A.set(st.x, st.y + this.lift + (this.g ? Math.sin(t * 1.9) * 0.008 : 0), st.z);
+    A.set(st.x, st.y + this.lift, st.z);
     if (this.k < 1) {
       A.lerpVectors(this.from, A, e);
       A.y += Math.sin(e * Math.PI) * 0.16;

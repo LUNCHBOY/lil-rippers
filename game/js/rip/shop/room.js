@@ -440,6 +440,9 @@ export class Room {
     // bunting
     const line = (i) => [-x + (i / 14) * x * 2, 2.62 - Math.sin(((i % 7) / 7) * Math.PI) * 0.16, 0.78];
     b.rope(Array.from({ length: 15 }, (_, i) => line(i)), 0.005, '#fff1d6', { n: 60, m: 4 }); // prettier-ignore
+    // it is tied up: to a nail in each wall, and in the middle to the beam
+    b.rope([[0, 2.62, 0.78], [0, 2.67, 0.8], [0, 2.73, 0.84]], 0.005, '#fff1d6', { n: 8, m: 4 });
+    for (const [px, py, pz] of [[-x + 0.01, 2.62, 0.78], [0, 2.71, 0.835], [x - 0.01, 2.62, 0.78]]) b.ball(0.014, '#ffd56b', [px, py, pz], { n: 8 }); // prettier-ignore
     for (let i = 0; i < 28; i++) {
       const a = line(i / 2);
       b.cut([[-0.075, 0], [0.075, 0], [0, -0.17]], 0.004, TOYS[(i * 2) % 8], [a[0], a[1], a[2]], { rot: [0, 0, 0.06 * (i % 2 ? 1 : -1)] }); // prettier-ignore
@@ -530,6 +533,8 @@ export class Room {
       return s;
     };
     for (let i = 0; i < 11; i++) b.cut(leaf(0.5 + (i % 3) * 0.12, 0.13), 0.008, i % 2 ? '#2f7a55' : '#4a9a62', [-2.1, 0.24, 2.75], { rot: [0.35 + (i % 3) * 0.22, i * 2.4, 0] }); // prettier-ignore
+    b.box([0.09, 0.17, 0.02], '#fff1d6', [x - 0.09, 1.96, back + 0.76], { r: 0.008 });
+    b.rope([[x - 0.09, 1.96, back + 0.76], [x - 0.12, 1.92, back + 0.88], [x - 0.29, 1.93, back + 0.97], [x - 0.32, 2.05, back + 0.97]], 0.015, '#fff1d6'); // prettier-ignore
     g.add(b.mesh({ gloss: 0.15 }));
     const rug = new Build();
     for (const [
@@ -539,20 +544,10 @@ export class Room {
     ] of [[1.02, '#3a3478', 0.006], [0.88, '#ffd56b', 0.009], [0.8, '#e8447a', 0.012], [0.44, '#fff1d6', 0.015], [0.34, '#3f4bd1', 0.018]]) // prettier-ignore
       rug.cyl(q, q, 0.006, c, [0.25, y, 2.15], { n: 56, s: [1.15, 1, 0.8] });
     g.add(rug.mesh({ shadow: false, kind: 'ground', rim: 0, drift: 0 }));
-    // the fan, high on the right
+    // the fan, high on the right: an arm from the post carries it, and it turns on the end of that arm
     const base = new Build(),
       blades = new Build(),
       cage = new Build();
-    base.cyl(0.05, 0.05, 0.05, '#fff1d6', [0, 0, -0.16], { rot: [Math.PI / 2, 0, 0] });
-    base.rope(
-      [
-        [0, 0, -0.16],
-        [0, 0.03, -0.12],
-        [0, 0, -0.06],
-      ],
-      0.016,
-      '#fff1d6',
-    );
     base.cyl(0.05, 0.06, 0.11, '#8fe3cf', [0, 0, -0.03], { rot: [Math.PI / 2, 0, 0] });
     const petal = new THREE.Shape();
     petal.moveTo(0, 0.02);
@@ -643,20 +638,28 @@ export class Room {
     b.box([x * 2 - 0.3, 0.035, 0.36], WOOD2, [0, 0.95, z + 0.18]);
     // the rod the sheet hangs on
     b.cyl(0.014, 0.014, x * 2 - 0.3, '#ffd56b', [0, 2.225, z + 0.1], { rot: [0, 0, Math.PI / 2], n: 10 });
-    // left and right of the sheet: brushes, rolls of tape and ribbon, paint
+    // left and right of the sheet: ribbon on a rod, and under it brushes, each on its hook
     for (const s of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        const at = [s * (1.12 + i * 0.27), 1.95 - (i % 2) * 0.06, z + 0.07],
-          c = TOYS[(i * 2 + (s > 0 ? 3 : 0)) % 9];
-        b.cyl(0.095, 0.095, 0.09, c, at, { rot: [Math.PI / 2, 0, 0], n: 26 });
-        b.cyl(0.05, 0.05, 0.1, CREAM, at, { rot: [Math.PI / 2, 0, 0], n: 20 });
-        b.box([0.05, 0.2 + i * 0.05, 0.012], c, [at[0] + 0.07, at[1] - 0.12 - i * 0.025, z + 0.09], { r: 0.003 });
-      }
+      b.cyl(0.012, 0.012, 0.8, '#ffd56b', [s * 1.38, 1.98, z + 0.1], { rot: [0, 0, Math.PI / 2], n: 10 });
+      for (const q of [-1, 1]) b.box([0.03, 0.07, 0.11], '#8a4430', [s * 1.38 + q * 0.39, 1.98, z + 0.055], { r: 0.006 });
       for (let i = 0; i < 4; i++) {
-        const px = s * (1.08 + i * 0.2);
-        b.box([0.022, 0.3, 0.018], TOYS[(i * 3 + 1) % 9], [px, 1.44, z + 0.04], { r: 0.006 });
-        b.box([0.046, 0.05, 0.026], '#ffd56b', [px, 1.275, z + 0.04], { r: 0.004 });
-        b.box([0.06, 0.09, 0.028], i % 2 ? CREAM : TOYS[(i * 3 + 1) % 9], [px, 1.21, z + 0.04], { r: 0.012 });
+        const px = s * (1.11 + i * 0.18),
+          c = TOYS[(i * 2 + (s > 0 ? 3 : 0)) % 9],
+          r = 0.05 + ((i * 3) % 4) * 0.007,
+          low = 0.13 + ((i * 5) % 4) * 0.045;
+        b.cyl(r, r, 0.1, c, [px, 1.98, z + 0.1], { rot: [0, 0, Math.PI / 2], n: 24 });
+        for (const q of [-1, 1]) b.cyl(0.07, 0.07, 0.01, CREAM, [px + q * 0.055, 1.98, z + 0.1], { rot: [0, 0, Math.PI / 2], n: 24 }); // prettier-ignore
+        b.box([0.09, low, 0.005], c, [px, 1.98 - low / 2, z + 0.1 + r], { r: 0.001 });
+      }
+      b.box([0.78, 0.045, 0.02], '#8a4430', [s * 1.38, 1.62, z + 0.025], { r: 0.006 });
+      for (let i = 0; i < 4; i++) {
+        const px = s * (1.08 + i * 0.2),
+          c = TOYS[(i * 3 + 1) % 9];
+        b.cyl(0.006, 0.006, 0.06, '#ffd56b', [px, 1.62, z + 0.05], { rot: [Math.PI / 2, 0, 0], n: 8 });
+        b.ring(0.016, 0.004, '#4a2747', [px, 1.605, z + 0.055], { n: 14, m: 5 });
+        b.cyl(0.012, 0.016, 0.28, c, [px, 1.45, z + 0.055], { n: 12 });
+        b.cyl(0.024, 0.024, 0.05, '#ffd56b', [px, 1.29, z + 0.055], { n: 14 });
+        b.lathe([[0, 0], [0.012, 0.02], [0.03, 0.065], [0.024, 0.09]], i % 2 ? CREAM : c, [px, 1.18, z + 0.055], { n: 14 }); // prettier-ignore
       }
     }
     for (let i = 0; i < 17; i++) {
