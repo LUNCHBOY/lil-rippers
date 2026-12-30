@@ -75,21 +75,42 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
     late = 0;
   bodyReady.then((ok) => (ready = ok));
   // ---- the bowl in which a special is played out. Built when somebody gets that far
-  let clip = null, // on its way
-    playing = null, // and there
-    want = ''; // the special to be seen, '' for none
+  let playing = null,
+    getting = null, // its files are on their way
+    want = '', // the special to be seen, '' for none
+    tries = 0,
+    trouble = null; // says why there is none
+  /** its files. Under another name each time it is asked again: a browser remembers a file that did not come, and does not ask twice */
+  const files = () =>
+    (getting ||= import('./clip.js' + (tries ? '?' + tries : '')).catch((e) => {
+      getting = null;
+      if (gone || ++tries > 3) throw e;
+      return new Promise((ok) => setTimeout(ok, 500 * tries)).then(files);
+    }));
+  /** without it whoever is being made stands there, and never nobody */
+  const none = (e) => {
+    console.warn('no preview:', e);
+    playing?.dispose();
+    playing = null;
+    tries = 0;
+    if (gone || !want) return;
+    want = '';
+    deep(false);
+    view('whole');
+    stand(preview(me));
+    trouble?.(e);
+  };
   const demo = (sig) => {
     want = sig;
     deep(!!sig);
-    if (!sig) return void clip?.then((c) => want || c?.stop());
-    clip ||= import('./clip.js')
-      .then((m) => m.Clip.make(app, save().active?.()))
-      .catch((e) => (console.warn(e), null));
-    clip.then((c) => {
-      if (gone || sig !== want) return;
-      c?.play(sig);
-      playing = c;
-    });
+    if (!sig) return playing?.stop();
+    files()
+      .then((m) => {
+        if (gone || sig !== want) return;
+        playing ||= new m.Clip(app, save().active?.());
+        playing.play(sig);
+      })
+      .catch(none);
   };
   const change = (v, quiet) => {
     me = clean({ ...me, ...v });
@@ -169,7 +190,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
   // ---- whatever you like about them
   function look() {
     demo('');
-    import('./clip.js').catch(() => {}); // for the next page: there it is wanted at once
+    files().catch(() => {}); // for the next page: there it is wanted at once
     view('make');
     const body = el('div.mk-body'),
       tabs = PAGES.map(([id, t]) => btn(t, () => (play('tick'), open(id)), '', { role: 'tab', data: { tab: id } })),
@@ -283,8 +304,10 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       me = clean({ ...me, sig: id });
       play('tick');
       say();
+      if (!want) view('clip'), stand(null); // there was none a moment ago: once more
       demo(id);
     }
+    trouble = (e) => line.append(el('small', {}, ` The preview didn’t load. (${String(e?.message || e).slice(0, 90)})`));
     show('make maker special', el('div.fill', {}, el('div.panel', {}, el('h2', {}, 'Special'), el('div.mk-sigs', { role: 'radiogroup', 'aria-label': 'Special' }, all), line, el('div.go', {}, btn('Next', () => (play('pick'), name()), '.hot.big')))), all[SPECIALS.indexOf(me.sig)], look); // prettier-ignore
     say();
     if (want !== me.sig) demo(me.sig);
@@ -386,7 +409,12 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
   }
   let was = '';
   function update(dt) {
-    if (want) playing?.update(dt);
+    if (want && playing)
+      try {
+        playing.update(dt);
+      } catch (e) {
+        none(e);
+      }
     if ((late -= dt) > 0 || !ready || gone) return;
     // they changed: every picture is of somebody they no longer are
     const now = idOf({ ...me, name: '', sig: 'swap' });
@@ -409,7 +437,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       gone = true;
       busy++;
       want = '';
-      clip?.then((c) => c?.dispose());
+      playing?.dispose();
       deep(false);
       model?.dispose();
       shot.clear();
