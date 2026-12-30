@@ -31,7 +31,7 @@ export const city =
       own = 0;
     // indoors: light from all sides, so that what turns away from the sun keeps its colour. The sun shines through a roof of `glow`
     const I = C.indoor,
-      mine = () => I && LIGHT.uRoomL.value.x === I.at[0] && LIGHT.uRoomL.value.z === I.at[2],
+      mine = () => I && LIGHT.uRoomL.value.toArray().every((v, i) => v === I.at[i]), // all three: no lamp at all hangs at 0, 0, 0
       lamp = () => I && !mine() && lampRoom(I);
     lamp();
     const move = (dt, eye) => (layer.tick(dt), L.update(dt, eye));

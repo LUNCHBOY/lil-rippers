@@ -206,7 +206,7 @@ export function oldTree(out) {
     o.rod([-0.6, 0.93, -0.52], [0.6, 0.93, -0.52], 0.02, T(C.coral, { seg: 5 }));
   });
   const b = (x, y, z, s, h, col, col2, seed) => out.plant({ kind: 'bush', at: [x, y, z], size: [s, h, s], color: col, color2: col2, share: 0.35, seed, dab: 0.62, far: 1 }); // prettier-ignore
-  b(-6.7, 7.3, 3.9, 3.8, 2.1, C.leaf, C.leaf2, 3);
+  b(-4.7, 7.6, 0.9, 3.8, 2.1, C.leaf, C.leaf2, 3); // not further out: from there its shadow falls on the bowl
   b(-2.6, 7.8, 0.4, 5.2, 3.0, C.leaf, C.leaf2, 5);
   b(-3.6, 8.4, -3.4, 4.8, 2.6, C.leaf3, C.leaf, 7);
   b(0.4, 9.2, 0.6, 5.6, 3.2, C.leaf, C.leaf2, 9);
