@@ -5,6 +5,7 @@
 //   with sesame · Domates tomatoes · Açık open
 import { word, oval, poly, line, fill, plate, border, PIC, PLAIN } from '../kit/signs.js';
 import { signer } from '../kit/draw.js';
+import { PICTURES } from './mural.js';
 const INK = '#3a2348', CREAM = '#fff6e6', MADDER = '#b8323f', SEA = '#1f7f88', SAFFRON = '#f2b03d', INDIGO = '#2c3f86', CLAY = '#c0603c', GREEN = '#4d8f62', // prettier-ignore
   put = (x, t, a, b, s, c, o) => word(x, t, a, b, s, c, { face: PLAIN, weight: 700, ...o }),
   /** a row of small diamonds, our own border */
@@ -24,6 +25,7 @@ const nar = (x, a, b, s) => {
   for (let i = 0; i < 9; i++) { const t = i * 2.4, r = s * 0.075 * Math.sqrt(i) * 1.15; oval(x, a + s * 0.06 + Math.cos(t) * r, b + s * 0.02 + Math.sin(t) * r, s * 0.06, s * 0.07, i % 2 ? '#e8485a' : '#d13048', t); } // prettier-ignore
 };
 export const SIGNS = {
+  ...PICTURES,
   otel: { w: 2.3, h: 0.5, k: 240, draw(x, W, H) {
     plate(x, W, H, CREAM, 0.12, MADDER, 0.05);
     nar(x, W * 0.1, H * 0.56, H * 0.62);

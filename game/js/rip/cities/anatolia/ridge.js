@@ -1,9 +1,11 @@
 // Across the ravine the dyers follow the sun up the rock. Stone steps round the outside,
 // five footholds straight up the west face. Both ways end at the high drying line.
 import { RIDGE } from './plan.js';
+import { tone } from '../kit/draw.js';
 import { C } from './look.js';
 import { block, plate, flags } from './terraces.js';
-import { awake, cliff, empty, steps } from './rock.js';
+import { awake, cliff, steps } from './rock.js';
+import { mural } from './mural.js';
 import { parapet, rail } from './stone.js';
 import { kilim } from './wool.js';
 import { sofa, arbour, tray } from './things.js';
@@ -55,13 +57,15 @@ function rock(out) {
   face([[34.5, 12.5], [50.5, 12.5], [50.5, -11.5], [41.5, -11.5]], foot, tubs, 5);
   face([[50.5, -1.5], [50.5, -11.5], [41.5, -11.5]], tubs, middle, 17);
   face([[34.5, -11.5], [34.5, -1.5]], foot, roof, 6);
-  // Paired pigeon holes and the painted shutters of the dyers’ rooms.
-  face([[34.5, -1.5], [34.5, 12.5]], foot, tubs, 7, 0.1,
-    [1.8, 2.45, 3.1, 5.1, 5.75, 6.4].map((z, i) => ({ at: [34.5, z], y: 2.05 + (i % 2) * 0.16, w: 0.32, h: 0.45, depth: 0.24, fill: empty })));
-  face([[34.5, -1.5], [41.5, -1.5]], tubs, roof, 21, 0.06,
+  // The first thing one sees from the bridge: the painted wall, and over it the bright shutters of the dyers’ rooms.
+  mural(out, face([[34.5, -1.5], [34.5, 12.5]], foot, tubs, 7, 0.1), 'dovetree', 0.75, foot + 0.2, 7.4, 2.0);
+  const front = face([[34.5, -1.5], [41.5, -1.5]], tubs, roof, 21, 0.06,
     [C.blue, C.red, C.teal].map((c, i) => ({ at: [35.9 + i * 2, -1.5], y: 5.76, w: 0.95, h: 1.25, depth: 0.32, paint: C.lime, fill: awake({ c }) })));
+  mural(out, front, 'caravan', 0.4, tubs + 0.3, 6.2, 1.75);
   face([[41.5, -1.5], [50.5, -1.5]], tubs, middle, 8);
-  face([[41.5, -1.5], [41.5, -11.5]], middle, roof, 14);
+  mural(out, face([[41.5, -1.5], [41.5, -11.5]], middle, roof, 14), 'wheels', 0.45, middle + 0.35, 5.0, 1.7);
+  // a long carpet airs over the edge of the roof: that is where the climb ends
+  kilim(out, 34.36, -2.75, 1.9, 3.2, -PI / 2, roof, 1, { hang: 1, two: 1 });
   face([[41.5, -11.5], [34.5, -11.5]], foot, roof, 12);
 
   for (const [x, y, z, turn] of [[29.7, foot, 8.5, -1], [47.2, tubs, 3.3, 0], [46.3, middle, -8.5, 1]])
@@ -76,8 +80,13 @@ function rock(out) {
   // Big irregular strides, with an open landing beneath the climb for missed jumps.
   for (const [i, [x, z]] of [[31, 0.2], [33, -1.9], [33, -4.3], [33, -6.7], [33, -9.1]].entries()) {
     const height = (i + 1) * 1.2, y = foot + height;
-    out.box([x, foot + height / 2, z], [3, height, 2.38], { m: 'wall', c: C.layers[(i + 2) % 5], s: 'rock', skip: 'y' });
-    out.box([x, y - 0.13, z], [3.05, 0.24, 2.42], { m: 'wall', c: C.layers[1], s: null });
+    // each a piece of the same rock, washed round, with a worn slab on it
+    out.hardBox([x, foot + height / 2, z], [3, height, 2.38], { s: 'rock' });
+    const [a, b] = [1.5, 1.19];
+    cliff(out, [[x + a, z - b], [x - a, z - b], [x - a, z + b], [x + a, z + b]], { y0: foot, h: y - 0.1, amp: 0.05, folds: 1.5, round: 0.12, bend: 0, batter: 0.03, hard: 0, seed: 31 + i });
+    const S = [[-1.52, -1.16], [-1.44, 1.2], [-0.5, 1.23], [0.6, 1.18], [1.5, 1.2], [1.5, -1.19], [0.4, -1.22], [-0.7, -1.18]].map(([u, v]) => [x + u, z + v]); // prettier-ignore
+    out.poly(S.map(([u, v]) => [u, y, v]), { m: 'ground', c: C.step, s: null });
+    S.forEach(([u, v], j) => { const [m, n] = S[(j + 1) % 8]; out.poly([[u, y - 0.17, v], [m, y - 0.17, n], [m, y, n], [u, y, v]], { m: 'wall', c: j % 2 ? C.step2 : tone(C.step2, 0.12), s: null }); }); // prettier-ignore
     kilim(out, x, z, 1.4, 1.65, 0, y + 0.012, i % 2 ? 4 : 0);
   }
 }

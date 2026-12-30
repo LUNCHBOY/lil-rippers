@@ -219,8 +219,10 @@ export class Person extends Walker {
         side = abs(dx * e[0] + dy * e[1] + dz * e[2]),
         wide = Math.tan((cam.fov * RAD) / 2) * cam.aspect;
       this.far = hypot(dx, dy, dz);
+      // how steeply we look down on them, degrees
+      this.under = this.far < 8 ? Math.atan2(-dy - this.tall * 0.35, hypot(dx, dz)) / RAD : 0;
       this.seen = this.far < 3 || (!this.hid && ahead > -1.2 && side < max(0, ahead) * wide + 1.9);
-    } else (this.far = 0), (this.seen = true);
+    } else (this.far = this.under = 0), (this.seen = true);
     // out of the picture nobody is worked out at all: only the day goes on
     if (!this.seen) {
       this.root.visible = this.dark = false;
@@ -273,7 +275,8 @@ export class Person extends Walker {
     a.body.rig.still = !this.due && !!this.one && this.one.now !== 'off' && this.one.now !== 'shadow' && !this.doing;
     this.update(dt, s, cam);
     if (!this.due) return;
-    a.body.face.bow((this.last[C.head.down] + this.last[C.chest.bend] * 0.35 - 3) / 13);
+    // from above brows and lids run together into a glare just as they do when the head is bent
+    a.body.face.bow((this.last[C.head.down] + this.last[C.chest.bend] * 0.35 + max(0, this.under - 8) * 0.7 - 3) / 13);
     a.body.face.talk(this.talkT > 0 ? 0.25 + 0.75 * abs(sin(this.t * 15) * sin(this.t * 6.3 + 1)) : 0);
     // whoever sits takes it up when they sit, and puts it down before they rise
     const busy = this.what && this.far < 12 && !(this.seat > 0 && (an.bal.u < 0.85 || this.rises));
