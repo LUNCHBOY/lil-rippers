@@ -440,7 +440,7 @@ export function weather(out, T, k, o) {
     } else {
       // swallows live here: cups of mud, a small dark door in each
       if (v < v0 + 1.4 || !free(u, v, 0.35, 0.15)) continue;
-      for (let j = 0; j < 4; j++) { const p = at(u + ((j - 1.5) * 0.17) / k, v + (j % 2) * 0.09, 0.02), q = at(u + ((j - 1.5) * 0.17) / k, v + (j % 2) * 0.09 + 0.035, 0.112); out.ball(p, 0.095, { m: 'thin', c: j % 2 ? '#8a5a48' : '#9a6a52', s: null, seg: 7, rings: 5 }); out.ball(q, 0.03, { m: 'thin', c: C.dark, s: null, seg: 5, rings: 3 }); } // prettier-ignore
+      for (let j = 0; j < 4; j++) { const p = at(u + ((j - 1.5) * 0.17) / k, v + (j % 2) * 0.09, -0.03), q = at(u + ((j - 1.5) * 0.17) / k, v + (j % 2) * 0.09 + 0.035, 0.062); out.ball(p, 0.095, { m: 'thin', c: j % 2 ? '#8a5a48' : '#9a6a52', s: null, seg: 7, rings: 5 }); out.ball(q, 0.03, { m: 'thin', c: C.dark, s: null, seg: 5, rings: 3 }); } // prettier-ignore
     }
   }
 }
