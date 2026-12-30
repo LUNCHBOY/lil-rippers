@@ -35,12 +35,20 @@ function wheel(o, side) {
   o.rod([0, 0, z * 1.32], [0, 0, z * 1.36], 0.54, paint(hot, { seg: 16 }));
   if (side < 0) o.rod([0, 0, -1.34], [0, 0, 1.34], 0.22, paint(navy));
 }
-const COATS = ['#e4574c', '#ffbf3d', '#3f97a6', '#7f6fc0'];
+// two coats and no more: cars that look alike are drawn with one order
+const COATS = ['#e4574c', '#3f97a6'];
 /** a gondola: a round tub with a painted belt, six window posts, a domed roof in the same colour */
 function car(o, i = 0) {
-  const c = COATS[i % 4];
+  const c = COATS[i % 2];
   o.lathe([0, 1.94, 0], [[0.8, -0.03], [0.97, 0], [0.96, 0.07, c], [0.84, 0.2, c], [0.56, 0.32, c], [0.22, 0.39, c], [0.1, 0.4, gold], [0.08, 0.5, gold], [0, 0.52, gold]], paint(ivory, { seg: 16 })); // prettier-ignore
-  o.lathe([0, 1.84, 0], [[0.885, 0], [0.885, 0.11]], paint(navy, { seg: 16 }));
+  o.lathe(
+    [0, 1.84, 0],
+    [
+      [0.885, 0],
+      [0.885, 0.11],
+    ],
+    paint(navy, { seg: 16 }),
+  );
   for (let k = 0; k < 6; k++) {
     const a = (k * PI) / 3;
     o.rod([sin(a) * 0.865, 0.9, cos(a) * 0.865], [sin(a) * 0.855, 1.92, cos(a) * 0.855], 0.035, paint(navy, { open: 1, seg: 5 })); // prettier-ignore
@@ -65,19 +73,15 @@ export function skyWheel(L) {
     const legs = L.put(
       (o) => {
         for (const s of [-1, 1]) {
-          o.rod(
-            [s * 4.2, 0.43, 2.12 * side],
-            [0, W.cab + W.radius + W.pivot, 1.44 * side],
-            0.25,
-            paint(teal, { r2: 0.17, seg: 12 }),
-          );
+          o.rod([s * 4.2, 0.43, 2.12], [0, W.cab + W.radius + W.pivot, 1.44], 0.25, paint(teal, { r2: 0.17, seg: 12 }));
           // a collar at the foot, two belts higher up
-          const on = (t) => [s * 4.2 * (1 - t), 0.43 + (W.cab + W.radius + W.pivot - 0.43) * t, (2.12 - 0.68 * t) * side];
+          const on = (t) => [s * 4.2 * (1 - t), 0.43 + (W.cab + W.radius + W.pivot - 0.43) * t, 2.12 - 0.68 * t];
           for (const [a, b, r, c] of [[0.008, 0.03, 0.34, navy], [0.03, 0.045, 0.3, gold], [0.22, 0.25, 0.262, gold], [0.25, 0.33, 0.255, ivory]]) o.rod(on(a), on(b), r, paint(c, { seg: 12 })); // prettier-ignore
         }
       },
       [W.x, PIER.y, W.z],
     );
+    if (side < 0) legs.rotation.y = PI; // the same pair, turned round
     return { side, ring, legs };
   });
   const cars = Array.from({ length: W.n }, (_, i) => L.put((o) => car(o, i), [W.x, floor, W.z]));
