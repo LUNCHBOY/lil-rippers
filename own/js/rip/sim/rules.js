@@ -75,12 +75,12 @@ define('ripVerb', 'Lil Ripper: dash and guard', {
   heldMost: [30, 5, 60, 'Held by a move at most', 'ticks'],
   tear: [4, 0, 30, 'Every press of the one held shortens that by', 'ticks'],
   dashCd: [72, 10, 200, 'Dash again after', 'ticks'],
-  dashCost: [0.014, 0, 0.3, 'Spin for a dash, less with Stamina'],
+  dashCost: [0.02, 0, 0.3, 'Spin for a dash, less with Stamina'],
   guard: [18, 4, 60, 'A block is up for', 'ticks'],
   perfect: [8, 2, 20, 'And perfect in the first', 'ticks'],
   open: [42, 0, 90, 'When nothing came: without hands for', 'ticks'],
   brake: [8, 0, 30, 'It takes the speed', '1/s'],
-  guardCost: [0.014, 0, 0.3, 'Spin for a block, less with Stamina'],
+  guardCost: [0.02, 0, 0.3, 'Spin for a block, less with Stamina'],
   guardCd: [72, 10, 200, 'Block again after, from the press', 'ticks'],
 }, O); // prettier-ignore
 define('ripHit', 'Lil Ripper: hits and health', {
