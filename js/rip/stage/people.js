@@ -96,7 +96,7 @@ const FEET = [C.footL, C.footR];
 const SPOT = { thighL: ['thighL', 0, -0.36, 0.075], thighR: ['thighR', 0, -0.36, 0.075], cheek: ['head', 0.105, 0.045, 0.05] };
 /** what both kinds of people share: a body that listens to one mixed pose */
 class Somebody {
-  constructor({ person, colour, flat, eye, light }) {
+  constructor({ person, colour, flat, eye }) {
     const p = (this.person = whole(person));
     this.tall = heightOf(p);
     this.small = clamp((1.45 - this.tall) / 0.3); // short arms beside a big head
@@ -110,7 +110,7 @@ class Somebody {
     // hats and the like that the wardrobe does not have
     this.sewn = sew(a.body, p.wears);
     this.eye = eye; // the camera, in the world
-    this.face = new Face(a.body, p.look, light);
+    this.face = new Face(a.body, p.look);
     a.hold = 0;
     a.id = 'somebody'; // the engine keeps some habits for its own player
     this.root.add(a.root);
@@ -320,7 +320,6 @@ class Somebody {
     this.cord?.geometry.dispose();
     this.crate?.geometry.dispose();
     this.crate?.material.dispose();
-    this.face.dispose();
     this.shade?.dispose();
     for (const m of this.sewn) m.geometry.dispose();
     this.a.body.dispose();

@@ -2,16 +2,16 @@
 // whoever stands at the bowl are the same friendly person.
 //
 //   friendly(look) -> look        the same person, brows a little higher off the eyes. The look handed in is not touched
-//   const f = new Face(body, look, light)     from now on this body shows only what is in SHOW, whoever asks for it: the animator does, too
+//   const f = new Face(body, look)     from now on this body shows only what is in SHOW, whoever asks for it: the animator does, too
 //   f.see(eye)                    once a frame, eye: the camera in the world. A bent head pulls the brows down over the eyes, and the kindest face
 //                                 glares: the more we look down on it, the higher the brows go, their inner ends first
-//   f.dispose()
-import { THREE } from '../../render.js';
+//
+// The eyes are the flat dark ones of body/face.js, here as everywhere: no lights in them.
 import { MOODS } from '../../body/face.js';
 import { INDEX } from '../../anim/skeleton.js';
 import { kindly } from '../folk/faces.js';
 import '../fx/booth.js'; // brings MOODS.rip...
-const { min, max, abs, asin, cos, sin, sqrt } = Math,
+const { min, max, abs, asin, sqrt } = Math,
   clamp = (v) => min(1, max(0, v));
 // Close to people we see them from all sides and with the head bent, not from the best one as on a strip: brows a bit more open here, and even
 const open = (m) => ({ ...m, one: 0, tilt: max(m.tilt ?? 0, 0.26), ba: max(m.ba ?? 0, 0.5), by: max(m.by ?? 0, 0.75) }),
@@ -46,15 +46,12 @@ export function friendly(look) {
   // heavy brows need more room
   return { ...l, face: { ...f, browY: max(f.browY ?? 0, (f.browSize ?? 1) > 1.1 ? 0.1 : -0.15) } };
 }
-const BLOBS = 4,
-  RIM = 14,
-  EYE_BALL = new THREE.Sphere(new THREE.Vector3(0, 1.47, 0.09), 0.25);
 let born = 0;
 export class Face {
   far = false; // somebody who watches comes here only every second picture
   /** a face is drawn anew at most every third picture, and they take turns: to draw one takes most of a millisecond */
   static each = 3;
-  constructor(body, look, light) {
+  constructor(body, look) {
     const f = (this.f = body.face);
     this.body = body;
     this.much = look.face?.rest === 'deadpan' ? 0.75 : 1; // half of what the others show
@@ -74,10 +71,9 @@ export class Face {
       f.set(best);
     };
     this.show();
-    this.lights(light);
     this.n = born++;
-    // drawn here and not on the way to the screen, so that the lights are always those of the same eye
-    const rig = this.face.skeleton;
+    // drawn here, when see() says so, and not on the way to the screen
+    const rig = body.root.getObjectByName('face').skeleton;
     this.draw = rig.before;
     rig.before = () => {};
   }
@@ -103,63 +99,6 @@ export class Face {
     if (shut !== this.shut) (this.shut = shut), this.show();
     // drawn anew only when it can be seen
     if (abs(k - this.k) > 0.07 || (k === 0 && this.k > 0)) (this.k = k), this.show();
-    if (++this.n % (this.far ? min(2, Face.each) : Face.each) === 0) this.draw(), this.shine();
-  }
-  /** a big light and a small one in each eye. They sit in the corners of the drawn eye itself (the order of layout() in body/face.js) */
-  lights(material) {
-    const f = this.body.look.face,
-      lid = f.shadow ? 48 : 0,
-      eye = 803 + (f.ring ? 24 : 0) + (f.freckles ? 180 : 0) + lid + 84,
-      ix = [];
-    this.eyes = [eye, eye + 300 + lid]; // where the dark of the left and the right eye begins: 30 columns of 3
-    for (let k = 0; k < BLOBS; k++) for (let i = 1; i < RIM - 1; i++) ix.push(k * RIM, k * RIM + i, k * RIM + i + 1);
-    const g = (this.g = new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BLOBS * RIM * 3), 3).setUsage(THREE.DynamicDrawUsage)); // prettier-ignore
-    g.setIndex(ix);
-    g.boundingSphere = EYE_BALL;
-    this.face = this.body.root.getObjectByName('face');
-    this.mesh = new THREE.Mesh(g, material);
-    this.mesh.renderOrder = 2;
-    this.mesh.boundingSphere = EYE_BALL;
-    this.mesh.computeBoundingSphere = () => {};
-    this.mesh.matrixAutoUpdate = false;
-    this.seen = -1;
-    this.body.bones.list[INDEX.head].add(this.mesh);
-  }
-  shine() {
-    const at = this.face.geometry.attributes.position;
-    if (this.seen === at.version) return;
-    this.seen = at.version;
-    const P = at.array;
-    this.mesh.matrix.multiplyMatrices(this.face.skeleton.boneInverses[INDEX.head], this.face.bindMatrix);
-    for (let e = 0; e < 2; e++) {
-      const s = e ? -1 : 1,
-        at = this.eyes[e] * 3,
-        // how far the eye is open: its height in the middle against its width. A closed one has no light
-        k = clamp(((P[at + 127] - P[at + 133]) / (abs(P[at + 261] - P[at]) || 1) - 0.25) / 0.3);
-      this.blob(e * 2, P, this.eyes[e], 0.5 - 0.17 * s, 0.3, 0.17 * k, 0.15 * k);
-      this.blob(e * 2 + 1, P, this.eyes[e], 0.5 + 0.17 * s, 0.7, 0.08 * k, 0.075 * k);
-    }
-    this.g.attributes.position.needsUpdate = true;
-  }
-  blob(k, P, at, u, v, du, dv) {
-    const Q = this.g.attributes.position.array;
-    for (let i = 0; i < RIM; i++) {
-      const a = (i / RIM) * 6.2832,
-        c = min(28.99, max(0, (u + cos(a) * du) * 29)),
-        r = min(1.99, max(0, (v + sin(a) * dv) * 2)),
-        c0 = c | 0,
-        r0 = r | 0,
-        p = (at + c0 * 3 + r0) * 3;
-      for (let q = 0; q < 3; q++) {
-        const top = P[p + q] + (P[p + 9 + q] - P[p + q]) * (c - c0),
-          low = P[p + 3 + q] + (P[p + 12 + q] - P[p + 3 + q]) * (c - c0);
-        Q[(k * RIM + i) * 3 + q] = top + (low - top) * (r - r0) + (q === 2 ? 0.0016 : 0);
-      }
-    }
-  }
-  dispose() {
-    this.mesh.removeFromParent();
-    this.g.dispose();
+    if (++this.n % (this.far ? min(2, Face.each) : Face.each) === 0) this.draw();
   }
 }
