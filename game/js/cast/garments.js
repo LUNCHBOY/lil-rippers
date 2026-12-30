@@ -65,7 +65,7 @@ const KINDS = {
 const LEGS = { jeans: 'jeans', slim: 'skinny', straight: 'chinos suit', cargo: 'cargo', sweatpants: 'sweatpants', leggings: 'leggings', loose: 'wide', shorts: 'shorts', skirt: 'skirt' },
   CLOTH = { plain: 'plain', stripe: 'bands pins', check: 'check plaid', flowers: 'flowers', dots: 'dots', picture: 'picture' };
 /** how much the eye counts against the words */
-export const TRUST = { eye: 1.8, words: 0.5, cloth: 1.2, clothWords: 0.5, rules: 0.5, arms: 1, hood: 0.3, neck: 1, legs: 1.3, legWords: 0.5 };
+export const TRUST = { eye: 2.4, words: 0.8, cloth: 1.2, clothWords: 0.5, rules: 0.5, arms: 1, hood: 0.3, neck: 1, legs: 1.8, legWords: 0.8 };
 function taught(s, kinds, said, eye, words) {
   const all = Math.max(...Object.values(s)),
     out = {};
