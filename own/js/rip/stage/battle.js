@@ -1071,6 +1071,7 @@ export default (app) => {
     s.hud.update(b, s.hands, s.cam.quiet, stopped ? 0 : dt);
     // numbers and words of fx keep off the two Lil Rippers, and off these buttons too
     s.hud.keep(s.fx.numbers.disc);
+    s.fx.numbers.strip = s.lesson ? s.hud.strip : null;
     s.hud.faced(!!(s.fx.cuts.a || s.fx.faces.duel));
     for (let i = 0; i < 2; i++) s.cues.health(i, s.hud.health(i, HP), performance.now() / 1000);
     s.cues.from(s.eye.x, s.eye.z);

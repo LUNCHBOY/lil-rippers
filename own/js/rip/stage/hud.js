@@ -267,7 +267,17 @@ export class Hud {
       this.tip.textContent = w.tip;
       this.symbol.innerHTML = state === 'hot' ? '!' : l.step === 'block' ? SHIELD : ARROW;
       this.you.className = 'you ' + state;
+      this.lies = 0;
     }
+    // where it lies, measured only when it says something else or the picture has another size
+    const size = innerWidth + innerHeight * 1e4 + (this.edge || 0) * 1e-4;
+    if (w && this.lies !== size) {
+      this.lies = size;
+      const r = this.les.getBoundingClientRect(),
+        more = r.height * 0.3; // its paint goes past its letters
+      this.strip = { l: r.left - more, r: r.right + more, b: r.bottom };
+    }
+    if (!w) this.strip = null, (this.lies = 0);
     const a = where[this.me],
       o = l.goal && where.goal ? where.goal : where[1 - this.me],
       x = (o.x - a.x) * innerWidth,
