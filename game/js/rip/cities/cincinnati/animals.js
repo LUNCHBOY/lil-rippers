@@ -1,6 +1,6 @@
 import { sign } from './signs.js';
-import { floorOn, rect, ring, disc, beam, dice } from '../kit/draw.js';
-import { bush } from '../kit/things.js';
+import { floorOn, rect, ring, disc, beam, dice, tone } from '../kit/draw.js';
+import { thicket } from './garden.js';
 const { sin, cos, PI } = Math;
 const dark = '#38223b',
   cream = '#fff1ce',
@@ -8,6 +8,8 @@ const dark = '#38223b',
   spot = '#ad5031',
   pink = '#e9957a';
 export const mat = (c, seg = 9) => ({ c, s: null, m: 'wall', seg, rings: 6 });
+/** what swims, flies or is as small as a hand throws no shadow anybody would see: one order less for each */
+export const light = (g) => (g.traverse((m) => (m.castShadow = false)), g);
 export function oval(o, x, y, z, w, h, d, c, n = 12) {
   // A smooth profile with independent fore and aft girth.
   const point = (i, j) => {
@@ -24,6 +26,16 @@ export function oval(o, x, y, z, w, h, d, c, n = 12) {
       if (j) o.poly([a, b, e], mat(c));
       if (j < 7) o.poly([a, e, f], mat(c));
     }
+}
+/** a patch of colour on a round body. f(v, u): a spot on its skin, v up and u along. rv, ru: half its size. way: 1, or -1 where u runs backwards */
+function patch(o, f, v, u, rv, ru, seed, way, c = spot) {
+  const n = 7,
+    at = (i) => {
+      const a = ((i % n) * 2 * PI) / n,
+        k = 0.86 + 0.16 * sin(seed * 4.7 + (i % n) * 2.6);
+      return f(v + rv * k * cos(a), u + ru * k * sin(a));
+    };
+  for (let i = 0; i < n; i++) o.poly(way > 0 ? [f(v, u), at(i + 1), at(i)] : [f(v, u), at(i), at(i + 1)], mat(c));
 }
 function giraffe(o) {
   for (const s of [-1, 1]) {
@@ -54,8 +66,7 @@ function giraffe(o) {
       for (let i = 0; i < 5; i++) {
         const z = (i - 2) * 0.389 + 0.061 * sin(8 * j + i),
           y = 0.31 * (j - 1) + 0.06 * cos(i * 3);
-        const x = 0.59 * Math.sqrt(1 - (z / 1.21) ** 2 - (y / 0.685) ** 2);
-        oval(o, s * x * 0.962, 2.08 + y, z, 0.071, 0.113 + 0.048 * sin(i + j), 0.151, spot, 7);
+        patch(o, (v, u) => [s * 0.6 * Math.sqrt(Math.max(0.02, 1 - (u / 1.23) ** 2 - (v / 0.7) ** 2)), 2.08 + v, u], y, z, 0.15 + 0.02 * sin(i + j), 0.185, i + j * 5, -s); // prettier-ignore
       }
   o.rod([0, 2.39, -0.96], [0.12, 1.29, -1.35], 0.046, mat(spot));
   oval(o, 0.12, 1.26, -1.35, 0.09, 0.21, 0.1, dark);
@@ -76,8 +87,11 @@ function neck(o) {
   for (let i = 0; i < 8; i++) {
     const y = 0.19 + i * 0.283,
       r = 0.36 - i * 0.022;
-    for (const s of [-1, 1]) oval(o, s * r * 0.86, y, i % 2 ? 0.11 : -0.05, 0.09, 0.12, 0.115, spot, 7);
-    oval(o, 0, y, -r, 0.081, 0.24, 0.125, spot, 7);
+    const f = (v, a) => {
+      const e = v < 0.32 ? 0.43 - (v + 0.26) * 0.104 : 0.37 - (v - 0.32) * 0.105;
+      return [(e + 0.012) * sin(a), v, (e + 0.012) * cos(a)];
+    };
+    for (let k = 0; k < 3; k++) patch(o, f, y, PI + (k - 1) * 1.45 + (i % 2) * 0.5, 0.125, 0.135 / r, i * 3 + k, 1);
   }
 }
 function face(o) {
@@ -138,6 +152,30 @@ function redPanda(o) {
   oval(o, -0.15, 0.324, 0.38, 0.1, 0.063, 0.059, cream);
   o.ball([-0.15, 0.357, 0.431], 0.032, mat(coffee));
 }
+/** a block of rock with seven broken faces, each painted a little lighter or darker. ledge: the colour of the bed of paler stone that runs
+ * through it, at another height and slant in each block */
+export function crag(o, x, y, z, r, h, c, seed = 1, ledge = c) {
+  const u = dice(seed * 3.7 + 50 + x),
+    n = 7,
+    turn = u() * 6.28,
+    out = Array.from({ length: n }, () => 0.8 + u() * 0.32),
+    e = 0.34 + u() * 0.3,
+    lean = [0.05 + u() * 0.1, u() * 6.28],
+    lay = [[1, 0], [0.96, e], [0.9, e + 0.09], [0.7, 0.9], [0.46, 1]], // prettier-ignore
+    at = (j, i) => {
+      const a = turn + (i * 2 * PI) / n,
+        [k, v] = lay[j],
+        // the foot and the top lie level, between them the beds slant
+        w = j && v < 1 ? v + lean[0] * cos(a - lean[1]) + 0.05 * (out[(i * 3) % n] - 1) : v;
+      return [x + sin(a) * r * k * out[i % n], y + h * w, z + cos(a) * r * k * out[i % n]];
+    };
+  for (let i = 0; i < n; i++) {
+    const t = [-0.1, 0.05, -0.03, 0.09, 0, -0.07, 0.04][i];
+    for (let j = 1; j < lay.length; j++)
+      o.poly([at(j - 1, i), at(j - 1, i + 1), at(j, i + 1), at(j, i)], mat(tone(j === 2 ? ledge : c, j === 4 ? t + 0.08 : t)));
+    o.poly([at(4, i), at(4, i + 1), [x, y + h, z]], mat(tone(c, 0.1)));
+  }
+}
 export function habitat(o) {
   const rnd = dice(18);
   floorOn(o, rect(-23, -9.55, -13.48, 3), '#3fa9b6', 0.12);
@@ -148,27 +186,19 @@ export function habitat(o) {
     floorOn(o, disc(x, z, 0.23 + rnd() * 0.5, 9, 0.039), '#98e4db', 0.129 + i * 0.0009);
   }
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 14; i++) {
       const x = s * (21.7 + rnd() * 1.9),
-        z = -15 + i * 0.89;
-      o.lathe(
-        [x, 0, z],
-        [
-          [2.1, 0],
-          [1.74, 0.83],
-          [1.3, 1 + rnd() * 1.1],
-          [0, 2.43],
-        ],
-        mat(i % 2 ? '#94614b' : '#aa7b5a', 7),
-      );
-      bush(o, x - 0.14, 2.2, z, 1.32, { c: i % 3 ? '#438550' : '#92af4c' });
+        z = -14.8 + i * 1.54,
+        h = 1.5 + rnd() * 1.1;
+      crag(o, x, 0, z, 1.9 + rnd() * 0.4, h, i % 2 ? '#94614b' : '#aa7b5a', i + s * 20, '#c4986c');
+      thicket(o, x + s * 0.5, z, 1.75, 3.6 + rnd() * 0.5, i % 3 ? '#438550' : '#92af4c');
     }
     for (const z of [-14.6, 3.7])
-      for (let i = 0; i < 8; i++) {
-        const x = s * (14.8 + i * 0.98),
+      for (let i = 0; i < 6; i++) {
+        const x = s * (14.9 + i * 1.35),
           d = rnd();
         // to the north the walks go through between the two
-        if (z > 0 || i > 3) bush(o, x, 0.83, z + d, 1.15, { c: i % 2 ? '#537837' : '#458e56' });
+        if (z > 0 || i > 2) thicket(o, x, z + d, 1.2, 1.8 + 0.4 * d, i % 2 ? '#537837' : '#458e56');
       }
     // the rail along the plaza, and round the corner where the walk begins
     const end = s < 0 ? -9.6 : -8.1,
@@ -181,8 +211,7 @@ export function habitat(o) {
       for (const h of [0.26, 0.61, 0.97])
         beam(q, [-1.78, h, -0.04], [1.78, h + 0.082, 0.058], h === 0.97 ? '#b96937' : '#354859');
     });
-    for (let i = 0; i < 4; i++)
-      bush(o, s * (18.2 + i), 0.7, end - 0.7 - rnd() * 0.5, 1.1, { c: i % 2 ? '#537837' : '#458e56' });
+    for (let i = 0; i < 3; i++) thicket(o, s * (18.3 + i * 1.4), end - 0.8 - rnd() * 0.5, 1.2, 1.8, i % 2 ? '#537837' : '#458e56');
     o.in(s * 13.84, 0, 4.81 - half, (-s * PI) / 2, (q) => {
       for (let i = -4; i <= 4; i++) {
         const x = (i * half) / 4;
@@ -208,7 +237,7 @@ export function habitat(o) {
 // The feeder hangs on the upper rail. The leaves disappear into the muzzle at the bottom of the nod.
 function feedingStation(L) {
   const rail = [12.91, 3.92, -6.89];
-  L.put((o) => {
+  const tray = L.put((o) => {
     o.box([0, 0.032, 0], [0.51, 0.064, 0.84], mat('#723d32'));
     for (const s of [-1, 1]) {
       o.box([s * 0.236, 0.09, 0], [0.038, 0.12, 0.84], mat(ochre));
@@ -226,6 +255,7 @@ function feedingStation(L) {
       });
     }
   }, rail);
+  light(tray), light(leaves);
   let age = 6,
     shot;
   L.touch('lettuce', 'Feed the giraffe', [12.69, 3.81, -6.89], 1.64, () => {
@@ -285,7 +315,7 @@ export function wildlife(L) {
     [-16.4, -4.35, 1.17, 1],
     [-18.4, -7.6, 1.98, 0.72],
   ]) {
-    const g = L.put(hippo, [x, 0, z], a);
+    const g = light(L.put(hippo, [x, 0, z], a));
     g.scale.setScalar(k);
     L.each((dt, t) => {
       g.position.y =
