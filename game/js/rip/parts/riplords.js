@@ -5,18 +5,18 @@ import { BOSS_PAINT } from '../model/boss-coats.js'; // colours, chosen with the
 import { boss, lord, say, st } from './kinds.js';
 
 export const BOSS_CROWNS = {
-  boss_alley: { name: 'Folded Paper', line: 'Lantern paper over nine fine ribs.', ...boss('alley'), stats: st(-2, 6, 6, -10) },
-  boss_mexico: { name: 'Marigolds', line: 'A whole ring of them, picked at dawn.', ...boss('mexico'), stats: st(-4, 8, 0, -4) },
-  boss_orem: { name: 'Old Timber', line: 'Painted beams, iron plates. Built to last.', ...boss('orem'), stats: st(12, -8, -14, 10) },
-  boss_malibu: { name: 'Kelp', line: 'Bends with everything. Tears never.', ...boss('malibu'), stats: st(-6, 8, 4, -6) },
-  boss_anatolia: { name: 'Iron Collar', line: 'Worn by whoever looks after the flock.', ...boss('anatolia'), stats: st(6, 0, -10, 4) },
-  boss_timp: { name: 'Antlers', line: 'New ones every year, always bigger.', ...boss('timp'), stats: st(14, -6, -6, -2) },
-  boss_leshan: { name: 'Gold Feathers', line: 'A collar that opens like a fan.', ...boss('leshan'), stats: st(4, -4, 10, -10) },
-  boss_cuando: { name: 'Back Plates', line: 'Ridge behind ridge, dry in the sun.', ...boss('cuando'), stats: st(4, 2, -12, 6) },
-  boss_marseille: { name: 'Red Spines', line: 'Look, and keep your fingers off.', ...boss('marseille'), stats: st(8, -4, 0, -4) },
-  boss_seattle: { name: 'Sword Ferns', line: 'Wet, green and older than everybody.', ...boss('seattle'), stats: st(-4, 10, -4, -2) },
-  boss_cincinnati: { name:'Tiger Paw', line:'Three paws catch the rim.', ...boss('cincinnati'), stats:st(10,-8,6,-8) },
-  boss_met: { name: 'Mended Marble', line: 'Broken nine times. Better every time.', ...boss('met'), stats: st(2, 4, -8, 2) },
+  boss_alley: { name: 'Folded Paper', line: 'Toss your rival up with nine fine paper ribs.', ...boss('alley'), stats: st(-2, 6, 6, -10) },
+  boss_mexico: { name: 'Marigolds', line: 'Sip a little health with every good hit.', ...boss('mexico'), stats: st(-4, 8, 0, -4) },
+  boss_orem: { name: 'Old Timber', line: 'Crash in with heavy beams and iron plates.', ...boss('orem'), stats: st(12, -8, -14, 10) },
+  boss_malibu: { name: 'Kelp', line: 'Drink in health from every good hit.', ...boss('malibu'), stats: st(-6, 8, 4, -6) },
+  boss_anatolia: { name: 'Iron Collar', line: 'Punish every attack with a ring of iron spikes.', ...boss('anatolia'), stats: st(6, 0, -10, 4) },
+  boss_timp: { name: 'Antlers', line: 'Hoist your rival skyward on mighty antlers.', ...boss('timp'), stats: st(14, -6, -6, -2) },
+  boss_leshan: { name: 'Gold Feathers', line: 'Flash your golden fan and flick your rival up.', ...boss('leshan'), stats: st(4, -4, 10, -10) },
+  boss_cuando: { name: 'Back Plates', line: 'Wear a ridge of armor that bites back.', ...boss('cuando'), stats: st(4, 2, -12, 6) },
+  boss_marseille: { name: 'Red Spines', line: 'Dare your rival to touch your red spines.', ...boss('marseille'), stats: st(8, -4, 0, -4) },
+  boss_seattle: { name: 'Sword Ferns', line: 'Cushion hits with ferns and keep on spinning.', ...boss('seattle'), stats: st(-4, 10, -4, -2) },
+  boss_cincinnati: { name:'Tiger Paw', line:'Swat your rival with three tiger paws.', ...boss('cincinnati'), stats:st(10,-8,6,-8) },
+  boss_met: { name: 'Mended Marble', line: 'Patch your cracks with health from good hits.', ...boss('met'), stats: st(2, 4, -8, 2) },
 }; // prettier-ignore
 export const BOSS_CORES = {
   fox: {
