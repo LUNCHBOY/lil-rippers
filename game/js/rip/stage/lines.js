@@ -3,7 +3,7 @@
 //     name    what this part is called      verb   whose key stands before the line (keys.js), '' none
 //     state   '' | 'now' do it this moment | 'hot' stop it | 'good' it worked       own   what your own move is called
 import { PHASE } from '../words.js';
-export const NAME = { rip: 'Launch', steer: 'Steer', hit: 'Hit', sparks: 'Sparks', block: 'Block', dash: 'Dash', aim: 'Aim', lock: 'Lock', own: 'Your move', end: 'Round 1' };
+export const NAME = { rip: 'Launch', steer: 'Steer', hit: 'Hit', spin: 'Spin', sparks: 'Sparks', block: 'Block', dash: 'Dash', aim: 'Aim', lock: 'Lock', own: 'Your move', end: 'Round 1' };
 const COUNT = ['', 'One round', 'Two rounds', 'Three rounds', 'Four rounds', 'Five rounds'];
 const GOOD = {
   hit: [
@@ -41,9 +41,11 @@ export function linesOf(l, b, device, own = '') {
   if (l.launch) {
     if (b.phase < PHASE.RIP) return null;
     const r = b.rippers[l.me];
-    if (l.grade === 'early') return say('', 'A bit early', 'Next time, wait for the rings to meet.');
-    if (l.grade === 'late') return say('', 'A bit late', 'Let go as soon as the rings meet.');
-    if (l.grade) return say('', l.grade === 'perfect' ? 'Perfect launch!' : 'Good launch!', 'Better timing gives you more spin.', 'good');
+    const spin = l.start ? `You got ${Math.round(l.start * 100)}% spin.` : '';
+    if (l.grade === 'early') return say('', 'A bit early', `${spin} Wait until the rings meet.`.trim());
+    if (l.grade === 'late') return say('', 'A bit late', `${spin} Let go as the rings meet.`.trim());
+    if (l.grade === 'perfect') return say('', 'Perfect launch!', 'You start with full spin.', 'good');
+    if (l.grade) return say('', 'Good launch!', `${spin} Perfect timing fills it up.`.trim(), 'good');
     if (b.phase === PHASE.RIP && r.pull && b.beat - b.phaseT <= b.kits[l.me].cord.wide) return say('', 'Let go!', 'Now!', 'now');
     if (r.pull) return say('main', 'Keep holding', touch && l.step === 'aim' ? 'Drag to aim. Let go on gold.' : 'Let go when the ring turns gold.');
     if (l.step === 'aim')
@@ -52,10 +54,11 @@ export function linesOf(l, b, device, own = '') {
         : say('aim', 'Aim this one', mouse ? 'Point where you want to land, then hold.' : `Turn the arrow, then hold ${pad ? 'A' : 'Space'}.`);
     return say('main', touch ? 'Hold anywhere' : 'Hold to pull the cord', 'Take your time.');
   }
-  if (l.beat === 'end') return say('', 'Now finish the round!', 'Empty their health, or knock them out of the bowl.', 'good');
+  if (l.beat === 'end') return say('', 'Now finish the round!', 'Empty their health, knock them out or outlast their spin.', 'good');
   if (l.beat === 'rest' || !l.step || l.locked) return null;
   if (l.beat === 'good') {
     if (l.step === 'lock') return l.won ? say('', 'Right on time!', 'That’s how you win a lock.', 'good') : say('', 'So that’s a lock', 'Dash on the third slam next time.');
+    if (l.step === 'spin') return say('', 'At zero, that’s a spin out', 'You fall over and lose the round, even with full health.');
     if (l.passed) return say('', 'Good to know', PASSED[l.step]);
     // it was no good one, but nobody has to try for ever
     if (l.step === 'hit' && !l.clean) return say('', 'That’s a hit', 'A short lean, right as you meet, hits harder.', 'good');
@@ -65,8 +68,8 @@ export function linesOf(l, b, device, own = '') {
   if (l.beat === 'look')
     return l.step === 'hit'
       ? say('', 'Hits take health', 'Empty their bar and you win the round.')
-      : l.step === 'sparks'
-        ? say('', 'This bar is your spin', 'If it runs out, you fall over.')
+      : l.step === 'spin'
+        ? say('', 'This bar is your spin', 'It runs down all round. Dashes and hits cost extra.')
         : say('', 'Dash head on and you lock', 'They slam three times. Press Dash on the third.');
   const again = l.done ? 'Once more, on your own' : '';
   switch (l.step) {
@@ -77,9 +80,11 @@ export function linesOf(l, b, device, own = '') {
       if (l.miss === 'long') return say('lean', 'Ease off first', 'Give them room, then lean in just before you touch.');
       if (l.miss) return say('lean', 'They caught your side', 'Lean at them just before you touch.');
       return say('lean', again || 'Here they come', 'Lean at them when your arrow turns gold.');
+    case 'spin':
+      return l.low ? say('', 'They’re about to fall!', 'Low spin makes you wobble and hit softer.') : say('', 'Watch their spin', 'See what happens when it runs out.');
     case 'sparks':
-      if (l.hot) return say('', mouse ? 'Point at yourself!' : 'Sparks! Let go!', 'Scraping burns your spin and slows you down.', 'hot');
-      return say('lean', 'Now lean too long', 'Hold one direction and see what happens.');
+      if (l.hot) return say('', mouse ? 'Point at yourself!' : 'Sparks! Let go!', 'Scraping burns through your spin.', 'hot');
+      return say('lean', 'Now lean too long', 'Hold one direction and watch your spin.');
     case 'block':
       if (l.now || l.held) return say('guard', 'Block!', touch ? 'Tap it.' : 'Press it now.', 'now');
       if (l.miss === 'early') return say('guard', 'Too early', 'A missed block leaves you open. Wait for them.');
