@@ -3,7 +3,7 @@
 //   Pièces et réparations parts and repairs · Poissons du jour fish of the day · Quai de la Fraternité market quay · La Criée theatre in the old fish hall
 //   Boulangerie bakery · Navettes the boat-shaped biscuits of Marseille · Panisses fried chickpea cakes · Voilerie sail loft · Plongée diving
 //   Thé à la menthe mint tea · Fleurs flowers · Ferry-boat the little ferry, called so by everybody · Montée stair street · Baignade interdite no swimming
-//   Pain chaud hot bread · Fait maison home made · Bibliothèque library
+//   Savon de Marseille soap of Marseille · Les Calanques the white cliffs behind the town · Pain chaud hot bread · Fait maison home made · Bibliothèque library
 import { word, bow, oval, poly, line, fill, plate, border, PIC, SERIF } from '../kit/signs.js';
 import { signer } from '../kit/draw.js';
 const INK = '#1f2a5c',
@@ -187,6 +187,32 @@ export const SIGNS = {
     plate(x, W, H, CREAM, 0.05, DEEP, 0.03);
     fish(x, W / 2, H * 0.22, W * 0.5, BLUE, '#dfeaf4');
     ['1780 : la Sartine coule', 'à l’entrée du port.', 'Depuis, on raconte', 'que c’était une sardine.'].forEach((t, i) => word(x, t, W / 2, H * (0.45 + i * 0.13), H * 0.098, INK, { max: W * 0.86 }));
+  } },
+  // an old advertisement painted straight on a wall: the sun has eaten half of its colour
+  savon: { w: 3.3, h: 3.9, k: 120, draw(x, W, H) {
+    fill(x, W, H, '#c9c68c'), border(x, W, H, '#f6e8c4', H * 0.022);
+    word(x, 'Savon', W / 2, H * 0.17, H * 0.2, '#fbf0d2', { max: W * 0.8 });
+    const a = W * 0.3, b = H * 0.4, s = W * 0.4;
+    poly(x, [[a, b], [a + s, b], [a + s * 1.2, b - s * 0.2], [a + s * 0.24, b - s * 0.2]], '#eef0b4');
+    poly(x, [[a + s, b], [a + s * 1.2, b - s * 0.2], [a + s * 1.2, b + s * 0.76], [a + s, b + s]], '#75803f');
+    poly(x, [[a, b], [a + s, b], [a + s, b + s], [a, b + s]], '#a3ad58');
+    poly(x, [[a + s * 0.1, b + s * 0.1], [a + s * 0.9, b + s * 0.1], [a + s * 0.9, b + s * 0.9], [a + s * 0.1, b + s * 0.9]], '#8f9a4a');
+    word(x, '72 %', a + s / 2, b + s * 0.5, s * 0.36, '#eef0b4', { max: s * 0.7 });
+    word(x, 'de Marseille', W / 2, H * 0.865, H * 0.115, '#8a4a3c', { max: W * 0.8, face: SERIF, style: 'italic', weight: 700 });
+  } },
+  // the white cliffs behind the town, as on the posters of the railway
+  calanques: { w: 1.05, h: 1.55, k: 230, draw(x, W, H) {
+    fill(x, W, H, '#ffd98a'), oval(x, W * 0.7, H * 0.2, W * 0.13, W * 0.13, '#fff6dc');
+    poly(x, [[0, H * 0.3], [W * 0.2, H * 0.2], [W * 0.38, H * 0.34], [W * 0.5, H * 0.62], [0, H * 0.66]], '#f7ead6');
+    poly(x, [[W * 0.2, H * 0.2], [W * 0.38, H * 0.34], [W * 0.5, H * 0.62], [W * 0.24, H * 0.62], [W * 0.28, H * 0.4]], '#d9a9a0');
+    poly(x, [[W, H * 0.36], [W * 0.84, H * 0.33], [W * 0.7, H * 0.46], [W * 0.62, H * 0.62], [W, H * 0.66]], '#f7ead6');
+    poly(x, [[W * 0.84, H * 0.33], [W * 0.7, H * 0.46], [W * 0.62, H * 0.62], [W * 0.78, H * 0.62]], '#d9a9a0');
+    x.fillStyle = '#1f8fb4', x.fillRect(0, H * 0.58, W, H * 0.42);
+    waves(x, W, H * 0.7, H * 0.012, '#2467c9', 7);
+    poly(x, [[W * 0.42, H * 0.66], [W * 0.7, H * 0.66], [W * 0.64, H * 0.71], [W * 0.47, H * 0.71]], RED), poly(x, [[W * 0.55, H * 0.645], [W * 0.55, H * 0.43], [W * 0.7, H * 0.645]], CREAM);
+    x.fillStyle = DEEP, x.fillRect(0, H * 0.82, W, H * 0.18);
+    word(x, 'Les Calanques', W / 2, H * 0.912, H * 0.1, CREAM, { max: W * 0.86 });
+    border(x, W, H, CREAM, H * 0.02);
   } },
   // the painted wall in the lane: a sardine as long as the harbour is wide, between the two forts, and nobody gets past
   sardine: { w: 8.6, h: 3.4, k: 118, draw(x, W, H) {
