@@ -72,7 +72,7 @@ export function life(L, W0) {
       { kind: 'doves', at: [18.9, 5, 3.2], r: 20 },
       { kind: 'doves', at: [-63.6, 4, 1.4], r: 20 },
       { kind: 'crackle', at: [FIRE.x, 0.3, FIRE.z], r: 8 },
-      { kind: 'crackle', at: G.at('kitchen', -1.6, -1, 0.8), r: 7 },
+      { kind: 'crackle', at: G.at('kitchen', 1.05, -2.4, 0.4), r: 7 },
       { kind: 'reeds', at: [-9, 1, 14.5], r: 15 },
       { kind: 'reeds', at: [-3, 1, -21], r: 15 },
       ...[[24, -14], [23, 12], [6, 20], [-70, -8], [-68, 12]].map(([x, z]) => ({ kind: 'insects', at: [x, 0.3, z], r: 11 })), // prettier-ignore
@@ -109,7 +109,7 @@ export function life(L, W0) {
 function fire(L) {
   for (const [x, y, z, k] of [
     [FIRE.x, 0.06, FIRE.z, 1.15],
-    [...G.at('kitchen', -1.62, -1.05, 0.52), 0.55],
+    [...G.at('kitchen', 1.05, -2.36, 0.02), 0.5],
   ]) {
     // prettier-ignore
     const m = [0, 1, 2].map((i) => L.put((out) => flame(out, i), [x, y, z], i));
