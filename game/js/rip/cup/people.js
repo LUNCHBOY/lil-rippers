@@ -4,7 +4,7 @@
 //   reel(R, person, { act, n, fps, w, h, mid, tall, turn, start }) -> { w, h, n, fps, canvas }     cached. One frame is drawn per call of the
 //                                             renderer, so ask early: reel(...) returns at once and fills in. .ready is a promise
 //   film(reel, cls) -> <canvas> that plays it. It stops by itself when it leaves the page
-//     pong: it plays there and back.   act: an emote of anim/poses.js: pump big clap wave comeon bow groove, or '' for standing about
+//     act: an emote of anim/poses.js: pump big clap wave comeon bow groove, or '' for standing about
 //     mood: the face, cupGlad or cupJoy
 //     mid, tall: which part of them, in shares of their height: the middle and how much
 //     over: so many more rows of the picture above that part, for a hand that waves high. h counts them too
@@ -21,7 +21,7 @@ Object.assign(MOODS, {
   cupGlad: { open: 1.06, low: 0.06, tilt: 0.14, by: 0.95, ba: 0.3, bc: 0.5, one: 0, mw: 1.85, mc: 1.05, mo: 0.75, teeth: 0.7, tg: 0.4, skew: 0.05, mx: 0, red: 1.15 }, // prettier-ignore
   cupJoy: { open: 1.1, low: 0.08, tilt: 0.14, by: 1.2, ba: 0.32, bc: 0.55, one: 0, mw: 2, mc: 1.15, mo: 1.3, teeth: 0.4, tg: 0.8, skew: 0, mx: 0, red: 1.25 }, // prettier-ignore
 });
-const HIGH = 300; // metres over everything, where nothing throws a shadow on them
+export const HIGH = 300; // metres over everything, where nothing throws a shadow on them
 export function who(id) {
   if (!all().length) use(CAST);
   return find(id) || personOf(id);
@@ -143,7 +143,6 @@ async function work() {
   }
   busy = false;
 }
-const turn = (i, n, pong) => (pong && n > 2 ? ((i %= 2 * n - 2) < n ? i : 2 * n - 2 - i) : i % n);
 export function film(f, cls = '') {
   const c = Object.assign(document.createElement('canvas'), { width: f.w, height: f.h, className: cls }),
     x = c.getContext('2d');
@@ -159,7 +158,7 @@ export function film(f, cls = '') {
     else if (++missed > 60) return;
     if (!document.hidden) {
       t0 ||= t;
-      const i = f.done ? turn(Math.floor(((t - t0) / 1000) * f.fps), f.done, f.pong) : -1;
+      const i = f.done ? Math.floor(((t - t0) / 1000) * f.fps) % f.done : -1;
       if (i !== was && i >= 0) {
         was = i;
         x.clearRect(0, 0, f.w, f.h);
