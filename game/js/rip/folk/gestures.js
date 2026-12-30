@@ -7,7 +7,7 @@
 //
 // Each gesture is a short film of its own. Which one comes next, on which side and after how long is chance: never two people in time
 // with each other, and nobody does the same thing twice running. The feet stay where they are.
-import { C, NC, STAND, GROUP, pose, mirrorTo, Clip } from '../../anim/pose.js';
+import { C, NC, STAND, GROUP, pose, raised, mirrorTo, Clip } from '../../anim/pose.js';
 import { clapGap } from '../../anim/ask.js';
 import * as K from './poses.js';
 const { sin, abs, max, min, random, PI } = Math,
@@ -39,9 +39,10 @@ const toes = (o, k) => {
  * more: arms    'L' 'R' 'LR' or '': which of them have something to do in it. The rest of the pose counts as a difference from standing
  *       lay     { R: [at, x, y, z] }: what a hand touches. at 'thigh': the one on its own side
  *       also    (o, u, k, ask, p) => {}: whatever does not fit into poses. u: seconds since it began, k: how much of it is there, 0..1
+ *       little  the same for a child, where its short arms do not reach
  *       face    out: seconds back to how they stood
  */
-const bit = (list, { arms = 'R', lay = null, also = null, face = 'happy', out = 0.55 } = {}) => {
+const bit = (list, { arms = 'R', lay = null, also = null, face = 'happy', out = 0.55, little = null } = {}) => {
   const k = [];
   let t = 0;
   list.forEach(([words, held = 0, move = 0.35], i) => {
@@ -59,6 +60,7 @@ const bit = (list, { arms = 'R', lay = null, also = null, face = 'happy', out = 
     lay,
     also,
     face,
+    little,
   };
 };
 /** beside the thigh, clear of the body: a hand from behind the back or out of a pocket comes past here, and not straight through */
@@ -102,8 +104,11 @@ const nod = bit([[{ chest: { bend: 3 } }, 0.7, 0.2]], { arms: '', out: 0.3, also
 // ---------------------------------------------------------------- waiting
 const BROW = { shrug: 3, fwd: 76, out: 42, twist: 46, elbow: 126, palm: 30, wrist: 4, curl: 0.1, point: 0.05, thumb: 0.15 },
   brow = bit([[{ R: BROW, chest: { turn: 14, bend: 4 }, head: { turn: 26 } }, 0.7, 0.45], [{ R: BROW, chest: { turn: -12, bend: 4, lean: -4 }, head: { turn: -28 } }, 0.8, 1]], { lay: { R: ['head', -0.055, 0.075, 0.125] }, also: (o, u, k, ask) => ask.palm('R', 0, -1, 0.15, 0.9, 0, 0.35, k) }), // prettier-ignore
-  SCRATCH = { shrug: 4, fwd: 100, out: 74, twist: 28, elbow: 138, palm: -30, wrist: -20, curl: 0.4, point: 0.35, thumb: 0.2 },
-  scratch = bit([[{ R: SCRATCH, chest: { lean: 5, bend: 3 }, head: { tilt: 11, down: 6 } }, 1.1, 0.42]], { out: 0.9, lay: { R: ['head', -0.045, 0.02, -0.105] }, also: (o, u, k) => ((o[C.R.curl] += 0.3 * k * sin(u * 24)), (o[C.R.wrist] += 6 * k * sin(u * 24))) }), // prettier-ignore
+  // short arms do not get round a child's big head: a child scratches its cheek
+  CHEEK = { shrug: 3, fwd: 52, out: 34, twist: -14, elbow: 136, palm: -34, wrist: -6, curl: 0.45, point: 0.2, thumb: 0.2 },
+  scratches = bit([[{ R: CHEEK, chest: { lean: 4, bend: 3 }, head: { tilt: 11, down: 4 } }, 1.1, 0.42]], { out: 0.9, lay: { R: ['head', -0.088, -0.005, 0.082] }, also: (o, u, k) => ((o[C.R.point] += 0.3 * k * sin(u * 24)), (o[C.R.wrist] += 6 * k * sin(u * 24))) }), // prettier-ignore
+  SCRATCH = { shrug: 7, ...raised(38, 55, 138), palm: -30, wrist: -20, curl: 0.4, point: 0.35, thumb: 0.2 },
+  scratch = bit([[{ R: SCRATCH, chest: { lean: 5, bend: 3 }, head: { tilt: 11, down: 6 } }, 1.1, 0.42]], { out: 0.9, little: scratches, lay: { R: ['head', -0.055, 0.035, -0.105] }, also: (o, u, k) => ((o[C.R.curl] += 0.3 * k * sin(u * 24)), (o[C.R.wrist] += 6 * k * sin(u * 24))) }), // prettier-ignore
   TALL = { shrug: 14, fwd: 164, out: 16, twist: 20, elbow: 20, palm: 10, curl: 0.4, point: 0.35 },
   long = bit([[{ arms: { shrug: 5, fwd: 70, out: 30, twist: 10, elbow: 110, ...FIST }, chest: { bend: 4 } }, 0, 0.4], [{ arms: TALL, hips: { fwd: 3 }, chest: { bend: -10 }, head: { down: -8 } }, 0.7, 0.55], [{ arms: TALL, chest: { bend: -7, lean: 12 }, hips: { left: -3 }, head: { tilt: 5 } }, 0.4, 0.45]], { arms: 'LR', out: 0.8, also: (o, u, k) => toes(o, 0.5 * k * up(u, 0.6, 1.8, 0.3)) }), // prettier-ignore
   hum = bit([[{ R: { fwd: 14, out: 17, twist: 4, elbow: 78, palm: 0, wrist: 0, curl: 0.55, point: 0.3, thumb: 0.35 }, chest: { bend: 3 } }, 2.7, 0.35]], { also: (o, u, k) => { const s = sin(u * 6.6); o[C.chest.lean] += 5 * s * k; o[C.hips.left] -= 1.6 * s * k; o[C.head.tilt] -= 7 * s * k; o[C.head.down] += 5 * abs(s) * k; o[C.R.elbow] += 9 * s * k; o[C.R.wrist] += 12 * s * k; } }), // prettier-ignore
@@ -138,22 +143,30 @@ const DOWN = { hips: { down: 11, tilt: 19, fwd: -9 }, chest: { bend: 9 }, head: 
 const sways = bit([[{ hips: { tilt: 4 }, chest: { bend: 8 }, head: { down: 7 } }, 2.6, 0.4]], { arms: '', also: (o, u, k) => { const s = sin(u * 3.3); o[C.hips.left] += 3 * s * k; o[C.chest.lean] += 7 * s * k; o[C.head.turn] += 9 * s * k; o[C.head.tilt] += 5 * s * k; } }), // prettier-ignore
   yes = bit([[{ R: { shrug: 4, fwd: 62, out: 20, twist: 0, elbow: 104, ...FIST }, chest: { bend: -4 }, head: { down: -3 } }, 0.02, 0.24], [{ R: { fwd: 8, out: 14, twist: 4, elbow: 112, ...FIST }, hips: { down: 5 }, chest: { bend: 11, turn: 6 } }, 0.35, 0.14]], { face: 'grin' }), // prettier-ignore
   claps = bit([[{ arms: { fwd: 2, out: 11, twist: 12, elbow: 113, palm: -3, wrist: -8, ...OPEN }, chest: { bend: 4 } }, 1.5, 0.3]], { arms: 'LR', face: 'grin', also: (o, u, k, ask) => clap(o, u, up(u, 0.22, 1.85, 0.15), ask) }), // prettier-ignore
-  ohno = bit([[{ arms: { fwd: 104, out: 62, twist: 28, elbow: 136, palm: -38, wrist: -36, ...OPEN }, hips: { down: 3 }, chest: { bend: -5 }, head: { down: 2 } }, 0.9, 0.28]], { arms: 'LR', face: 'wow', lay: { L: ['head', 0.09, 0.12, 0.01], R: ['head', -0.09, 0.12, 0.01] } }), // prettier-ignore
+  // (a child: on its cheeks)
+  ohnos = bit([[{ arms: { fwd: 62, out: 40, twist: -30, elbow: 135, palm: -30, ...OPEN }, hips: { down: 3 }, chest: { bend: -5 }, head: { down: 2 } }, 0.9, 0.28]], { arms: 'LR', face: 'wow', lay: { L: ['head', 0.105, 0.01, 0.055], R: ['head', -0.105, 0.01, 0.055] } }), // prettier-ignore
+  ohno = bit([[{ arms: { fwd: 104, out: 62, twist: 28, elbow: 136, palm: -38, wrist: -36, ...OPEN }, hips: { down: 3 }, chest: { bend: -5 }, head: { down: 2 } }, 0.9, 0.28]], { arms: 'LR', face: 'wow', little: ohnos, lay: { L: ['head', 0.09, 0.12, 0.01], R: ['head', -0.09, 0.12, 0.01] } }), // prettier-ignore
   MOUTH = { shrug: 6, fwd: 66, out: 24, twist: 26, elbow: 128, palm: -18, wrist: 4, curl: 0.25, point: 0.15, thumb: 0.1 },
   shout = bit([[{ arms: MOUTH, chest: { bend: -5 }, head: { down: -3 } }, 0.15, 0.32], [{ arms: MOUTH, hips: { tilt: 5 }, chest: { bend: 10 }, head: { down: -5 } }, 0.8, 0.16]], { arms: 'LR', face: 'wow', lay: { L: ['head', 0.075, -0.045, 0.125], R: ['head', -0.075, -0.045, 0.125] } }), // prettier-ignore
   CROUCH = { hips: { down: 13, tilt: 12, fwd: -5 }, chest: { bend: 11 }, arms: { fwd: -40, out: 17, twist: -30, elbow: 120, palm: -20, ...FIST } },
-  HIGH = { chest: { bend: -8 }, head: { down: -7 }, arms: { shrug: 8, fwd: 150, out: 28, twist: 44, elbow: 28, palm: 31, ...FIST } }, // prettier-ignore
+  HIGH = { chest: { bend: -8 }, head: { down: -7 }, L: { shrug: 6, ...raised(52, 70, 22), palm: 31, ...FIST }, R: { shrug: 6, ...raised(44, 64, 34), palm: 31, ...FIST } }, // prettier-ignore
   hops = bit([[CROUCH, 0.02, 0.26], [HIGH, 0.3, 0.22], [{ ...HIGH, hips: { down: 10 } }, 0, 0.16], [HIGH, 0.75, 0.3]], { arms: 'LR', face: 'grin', also: (o, u) => (hop(o, (u - 0.36) / 0.34, 13), hop(o, (u - 0.92) / 0.33, 10)) }), // prettier-ignore
   SHAKE = { fwd: 24, out: 20, twist: -12, elbow: 118, palm: -30, ...FIST },
   jig = bit([[{ arms: SHAKE, chest: { bend: 5 }, head: { down: -4 } }, 1.9, 0.26]], { arms: 'LR', face: 'grin', also: (o, u, k) => { const s = sin(u * 12.6); hop(o, ((u * 2) % 1) * 1.6 - 0.3, 5 * k); o[C.L.fwd] += 13 * s * k; o[C.R.fwd] -= 13 * s * k; o[C.chest.turn] += 6 * s * k; o[C.chest.lean] += 3 * sin(u * 6.3) * k; } }), // prettier-ignore
-  whirl = bit([[{ R: { shrug: 10, fwd: 158, out: 22, twist: 10, elbow: 34, ...FIST }, chest: { bend: -6, lean: 5 }, head: { down: -6 } }, 1.5, 0.28]], { face: 'grin', also: (o, u, k) => { o[C.R.fwd] += 20 * sin(u * 14) * k; o[C.R.out] += 20 * Math.cos(u * 14) * k; hop(o, ((u * 1.7) % 1) * 1.5 - 0.25, 4 * k); } }); // prettier-ignore
+  // a fist drawing rings overhead: round a point up there, not to and fro in the three angles of a shoulder, or the elbow swings round with it
+  RING = raised(58, 66, 34),
+  round = (o, a, k) => {
+    const q = raised(58 + 13 * sin(a), 66 + 25 * Math.cos(a), 34);
+    for (const j in q) o[C.R[j]] += (q[j] - RING[j]) * k;
+  },
+  whirl = bit([[{ R: { shrug: 8, ...RING, ...FIST }, chest: { bend: -6, lean: 5 }, head: { down: -6 } }, 1.5, 0.28]], { face: 'grin', also: (o, u, k) => { round(o, u * 14, k); hop(o, ((u * 1.7) % 1) * 1.5 - 0.25, 4 * k); } }); // prettier-ignore
 // ---------------------------------------------------------------- hello
-const waves = (up_, out, elbow, by, hz, more = {}) =>
-    bit([[{ R: { shrug: 4, fwd: up_, out, twist: 5, elbow, palm: 22, ...OPEN }, chest: { lean: 5, bend: -2 }, head: { tilt: -7 }, ...more.pose }, more.held || 1.35, 0.3]], { face: 'grin', also: (o, u, k) => { const s = sin((u - 0.2) * hz * 2 * PI); o[C.R.elbow] += by * s * k; o[C.R.out] -= by * 0.25 * s * k; o[C.R.wrist] -= 9 * Math.cos((u - 0.2) * hz * 2 * PI) * k; o[C.chest.lean] += 1.5 * s * k; more.also?.(o, u, k); } }), // prettier-ignore
-  wide = waves(108, 64, 54, 24, 2),
-  high = waves(146, 34, 26, 26, 1.8, { also: (o, u, k) => toes(o, k * 0.8), pose: { chest: { lean: 8, bend: -6 }, head: { down: -4, tilt: -6 } } }), // prettier-ignore
-  small = waves(48, 34, 118, 15, 2.6, { held: 1.1, pose: { chest: { bend: 3 }, head: { tilt: -9 } } }),
-  arms2 = bit([[{ arms: { shrug: 8, fwd: 140, out: 42, twist: 10, elbow: 30, palm: 15, ...OPEN }, chest: { bend: -6 }, head: { down: -5 } }, 1.4, 0.3]], { arms: 'LR', face: 'grin', also: (o, u, k) => { const s = sin(u * 10.5) * k; for (const A of [C.L, C.R]) (o[A.out] += 22 * s), (o[A.elbow] -= 10 * s); toes(o, 0.6 * k * abs(sin(u * 5.2))); } }); // prettier-ignore
+const waves = (arm, by, hz, more = {}) =>
+    bit([[{ R: { shrug: 4, ...arm, palm: 22, ...OPEN }, chest: { lean: 5, bend: -2 }, head: { tilt: -7 }, ...more.pose }, more.held || 1.35, 0.3]], { face: 'grin', also: (o, u, k) => { const s = sin((u - 0.2) * hz * 2 * PI); o[C.R.elbow] += by * s * k; o[C.R.out] -= by * 0.25 * s * k; o[C.R.wrist] -= 9 * Math.cos((u - 0.2) * hz * 2 * PI) * k; o[C.chest.lean] += 1.5 * s * k; more.also?.(o, u, k); } }), // prettier-ignore
+  wide = waves(raised(34, 72, 44, 4), 22, 2),
+  high = waves(raised(50, 76, 28, 8), 24, 1.8, { also: (o, u, k) => toes(o, k * 0.8), pose: { chest: { lean: 8, bend: -6 }, head: { down: -4, tilt: -6 } } }), // prettier-ignore
+  small = waves({ fwd: 48, out: 34, twist: 5, elbow: 118 }, 15, 2.6, { held: 1.1, pose: { chest: { bend: 3 }, head: { tilt: -9 } } }),
+  arms2 = bit([[{ L: { shrug: 6, ...raised(50, 70, 20), palm: 15, ...OPEN }, R: { shrug: 6, ...raised(42, 76, 30), palm: 15, ...OPEN }, chest: { bend: -6 }, head: { down: -5 } }, 1.4, 0.3]], { arms: 'LR', face: 'grin', also: (o, u, k) => { const s = sin(u * 10.5) * k; for (const A of [C.L, C.R]) (o[A.out] += 14 * s), (o[A.elbow] -= 14 * s); toes(o, 0.6 * k * abs(sin(u * 5.2))); } }); // prettier-ignore
 /** nobody who cheers stands still in between: the hands stay up, and from one foot to the other it goes, up and down. k: how much of it */
 const READY = pose({ L: { fwd: 14, out: 17, twist: 6, elbow: 92, palm: -8, ...FIST }, R: { fwd: 22, out: 15, twist: 4, elbow: 84, palm: -8, ...FIST } }), // prettier-ignore
   bounces = (o, t, k) => {
@@ -238,7 +251,8 @@ export class Gestures {
       if (!set.all || this.t < this.at) return null;
       // never the same one twice running
       for (let i = (random() * set.all.length) | 0; !b || b === this.last; i++) b = set.all[i % set.all.length];
-      this.b = this.last = b;
+      this.last = b;
+      this.b = b = (p.tall < 1.45 && b.little) || b;
       this.of = what;
       this.w = 1;
       this.lead = this.tail = !low && rests(o, b, p) ? ROUND : 0;

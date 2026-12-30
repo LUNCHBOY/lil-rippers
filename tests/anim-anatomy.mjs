@@ -4,19 +4,21 @@
 //   node tests/anim-anatomy.mjs 1/4                a quarter of everything (about a minute each), the forty worst of it
 //   node tests/anim-anatomy.mjs 1/4 all            every clip of it                    node tests/anim-anatomy.mjs wave big     only clips with
 //   that in their name, with every fault and when it happens                           node tests/anim-anatomy.mjs raise        what goes up
+//   node tests/anim-anatomy.mjs everybody 1/3      how each single person stands: all their resting poses, and what people do on their feet
 //
 // Each fault is a measure against a limit: 1.0 is just allowed. What is meant to look like that stands in MEANT, with the reason. A measurement
 // and not a test: it never fails. What jerks, slides or floats is for anim-jank.mjs.
 import { step, anOf, INDEX as I, M } from './anim-puppet.mjs';
-import { clips, more } from './anim-clips.mjs';
+import { clips, more, every } from './anim-clips.mjs';
 const { v3, set, sub, cross, qrot, qinv, qmul, q4, len, dot } = M,
-  { max, min, abs, acos, asin, atan2, hypot, PI } = Math,
+  { max, min, abs, acos, asin, atan2, cos, sin, hypot, PI } = Math,
   DEG = 180 / PI,
   DT = 1 / 60;
 const LIMIT = {
   corner: [0.15, 's', 'square corner: upper arm level, elbow square, forearm upright or level'],
   turn: [12, '°', 'upper arm turned about itself further than a shoulder goes'],
   back: [60, '°', 'upper arm too far back'],
+  rear: [47, '°', 'standing with the upper arm behind the body'],
   across: [50, '°', 'upper arm too far across the chest'],
   girdle: [9, '°', 'arm up, but the shoulder stays down'],
   swing: [16, '°', 'elbow swings round in one tick'],
@@ -42,9 +44,10 @@ const LIMIT = {
 /** square corners that are meant: [clip, what about it] */
 const MEANT = [
   [/^joy (p04|p18|n1)$/, 'shows the muscles of an arm: a flexed arm is square, that is what it is about'],
-  [/^joy p03/, 'the robot'],
   [/^feel waveL? p14|^joy p14/, 'a baby waves beside its cheek: its arm goes no higher than that'],
 ];
+/** where an arm goes far behind the body because it swings, throws or pulls */
+const SWINGS = /^(throw|move|riding|battle|row|paddle|sledge|surf|feel|toss|boules|skip|basket) /;
 const a = v3(),
   b = v3(),
   d = v3(),
@@ -77,6 +80,7 @@ class Meter {
     this.t = 0;
     this.top = 0;
     this.arm = [{ held: 0 }, { held: 0 }];
+    this.calm = !o.goes && !SWINGS.test(name);
     this.meant = MEANT.find(([r]) => r.test(name))?.[1];
   }
   note(k, v, what = '') {
@@ -136,6 +140,7 @@ class Meter {
       if (flat > 0.2) {
         const back = d[2] < 0 ? sin_(-d[2]) : 0;
         this.note('back', lift < 70 ? back : back * lerp(1, 60 / 28, (lift - 70) / 30), n);
+        if (this.calm && this.an.now === 'stand') this.note('rear', back, n);
         if (d[0] < 0) this.note('across', sin_(-d[0]), n);
       }
       // ---- the collar bone: from its own end to the shoulder, against how it lies at rest
@@ -151,10 +156,10 @@ class Meter {
       }
       m.c = bent > 25 ? v3(...c) : null;
       m.d = v3(...d);
-      // ---- the square corner, against upright: that is what one sees
+      // ---- the square corner, against upright: that is what one sees. (A hand on the hip of somebody who leans over is none: to the chest that arm hangs)
       const y1 = sub(a, W[g.b], W[g.a])[1] / len(a),
         y2 = sub(a, W[g.c], W[g.b])[1] / len(a),
-        square = abs(sin_(y1)) < 20 && bent > 70 && bent < 110 && (abs(sin_(y2)) > 62 || abs(sin_(y2)) < 14);
+        square = abs(sin_(y1)) < 20 && abs(lift - 90) < 32 && bent > 70 && bent < 110 && (abs(sin_(y2)) > 62 || abs(sin_(y2)) < 14);
       m.held = max(0, m.held + (square ? dt : -dt / 2));
       if (!this.meant) this.note('corner', m.held, n);
       // ---- forearm and wrist
@@ -172,7 +177,10 @@ class Meter {
       const tw1 = atan2(dot(f, cross(c, h, a)), dot(h, a)) * DEG;
       this.note('palm', abs(norm(tw1 + norm(tw2))), n);
       // the hand's bend, without the turn
-      qrot(a, L, g.f);
+      const un = atan2(dot(L, g.f), L[3]);
+      q[3] = cos(un);
+      for (let j = 0; j < 3; j++) q[j] = -g.f[j] * sin(un);
+      qrot(a, q, qrot(a, L, g.f));
       this.note('wrist', acos(max(-1, min(1, dot(a, g.f)))) * DEG * (abs(dot(a, g.palm)) > abs(dot(a, g.thumbAx)) ? 1 : 0), n);
       this.note('side', abs(sin_(dot(a, cross(c, g.f, g.palm)))), n);
     }
@@ -245,11 +253,12 @@ const args = process.argv.slice(2),
   raise = args.includes('raise'),
   part = args.find((x) => /^\d\/\d+$/.test(x)),
   [k, of] = part ? part.split('/').map(Number) : [1, 1],
-  want = args.filter((x) => x !== 'all' && x !== 'raise' && x !== part),
+  each = args.includes('everybody'),
+  want = args.filter((x) => !['all', 'raise', 'everybody', part].includes(x)),
   T0 = performance.now(),
   out = [];
 // each part gets a bit of everything
-for (const [i, x] of [...clips, ...more].filter((x) => !want.length || want.some((w) => x.name.includes(w))).entries()) {
+for (const [i, x] of (each ? every : [...clips, ...more]).filter((x) => !want.length || want.some((w) => x.name.includes(w))).entries()) {
   if (i % of !== k - 1) continue;
   try {
     const p = x.make(),

@@ -20,7 +20,7 @@ const down = { shrug: 0, push: -2, fwd: -6, out: 9, twist: 14, elbow: 15, palm: 
   hook = { shrug: 3, push: 0, fwd: -14, out: 27, twist: 44, elbow: 70, palm: 10, wrist: 14, curl: 0.55, point: 0.5, thumb: 0 },
   hip = { shrug: 4, push: 4, fwd: -22, out: 42, twist: 56, elbow: 96, palm: -10, wrist: 42, curl: 0.5, point: 0.4, thumb: 0.2 },
   /** behind the back, one hand in the other */
-  behind = { shrug: 2, push: -8, fwd: -30, out: 15, twist: 50, elbow: 58, palm: 40, wrist: 10, curl: 0.45, point: 0.4, thumb: 0.3 },
+  behind = { shrug: 2, push: -6, fwd: -24, out: 26, twist: 85, elbow: 66, palm: 40, wrist: 10, curl: 0.45, point: 0.4, thumb: 0.3 },
   /** one arm behind the back, the hand on the other arm */
   holds = { ...behind, elbow: 62 },
   /** crossed before the chest */
