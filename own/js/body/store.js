@@ -60,10 +60,13 @@ export function open(raw) {
     pieces.midshorts = shorten(pieces.shorts, 'midshorts', skin);
     pieces.hotpants = shorten(pieces.shorts, 'hotpants', skin, 0.8, 0.27);
   }
-  if (pieces.kneeskirt) pieces.miniskirt = shorten(pieces.kneeskirt, 'miniskirt', skin, 0.8, 0.5);
+  if (pieces.kneeskirt) {
+    pieces.miniskirt = shorten(pieces.kneeskirt, 'miniskirt', skin, 0.8, 0.5);
+    pieces.longskirt = shorten(pieces.kneeskirt, 'longskirt', skin, 0.8, 1.9);
+  }
   return { pieces, relief: new Relief(table(head.relief)) };
 }
-/** knee shorts or a skirt, cut off higher up: what is below `from` keeps this much of its length. bodies: where the skin under them must know it, too */
+/** knee shorts or a skirt, cut off higher up or let down: what is below `from` keeps this much of its length. bodies: where the skin under them must know it, too */
 function shorten(p, name, bodies, from = 0.8, by = 0.36) {
   const P = p.P.slice(),
     cut = (y) => (y < from ? from - (from - y) * by : y);

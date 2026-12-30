@@ -9,7 +9,21 @@ const W = 1120,
   shirt = 1370,
   reverse = 2050,
   within = 2730; // the shirt in an open coat that has a back of its own
-export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : coat(name) || woven(name) || photo(name));
+export const fabricOf = (name) => (Object.hasOwn(fabrics, name) ? fabrics[name] : legs(name) || coat(name) || woven(name) || photo(name));
+// Trousers or a skirt in a pattern, with any top at all: '<the cloth of the top, or nothing>|legs:check:#ffffff:#2450d8'
+const LEGS = new Set(['main', 'pocket', 'flap', 'fade', 'cuff', 'side', 'left', 'patch']),
+  pairs = new Map();
+function legs(name) {
+  const at = name ? name.indexOf('|') : -1;
+  if (at < 0) return null;
+  if (!pairs.has(name)) {
+    const [, kind, ground, ink] = /^legs:(\w+):(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(name.slice(at + 1)) || [],
+      top = at ? fabricOf(name.slice(0, at)) : null;
+    if (pairs.size > 60) pairs.clear();
+    pairs.set(name, !kind || !Object.hasOwn(CLOTHS, kind) || top?.bottom ? top : { ...top, covers: top ? top.covers || (() => true) : () => false, height: (top?.height || 0) + 1040, legs: (area) => LEGS.has(area), bottom: weaver(kind, ground, ink, [-0.5, 0.5, 0.03, 1.01]) }); // prettier-ignore
+  }
+  return pairs.get(name);
+}
 /** a top as it was in a photo (garb.js): 'garb:#the garment:what is on it:#the skin:#the shirt under it' */
 function photo(name) {
   const [, ground, text, skin, under] = /^garb:(#[0-9a-f]{6}):([\w-]+):(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(name || '') || [];
@@ -30,7 +44,7 @@ function woven(name) {
       covers: (area) => CLOTH.has(area),
       ...(dress
         ? // the skirt is the same cloth
-          { height: 1720, skirt: () => {}, top: draw([-0.5, 0.5, 0.71, 1.35]), bottom: draw([-0.5, 0.5, 0.38, 1.0]) }
+          { height: 1720, skirt: () => {}, top: draw([-0.5, 0.5, 0.71, 1.35]), bottom: draw([-0.5, 0.5, 0.03, 1.0]) }
         : // down to the legs of a romper
           { height: 1000, low: 380, top: draw([-0.5, 0.5, 0.38, 1.35]) }),
     });

@@ -512,6 +512,7 @@ export const WARDROBE = {
     item('kneeskirt', 'Knee-length skirt', { main: '#1e1d24', seam: '#2e2c36' }),
     item('hotpants', 'Short shorts', { main: '#6f8fc4', seam: '#8aa6d6' }),
     item('miniskirt', 'Short skirt', { main: '#1e1d24', seam: '#2e2c36' }),
+    item('longskirt', 'Long skirt', { main: '#1e1d24', seam: '#2e2c36' }),
   ],
   shoes: [
     item('fat', 'Fat skate shoes', {

@@ -1,7 +1,7 @@
 // The very top somebody wears in a photo, as a few flat colours on the board all our clothes are cut from (body/rig.js): its stripes, its
 // picture, where it is open, what colour the sleeves are. likeness.js calls it, body/garb.js paints it.
 //
-//   garb(seen, tone)   null when there is too little of it to see, or { text (body/garb.js), ground: its colour, inner: that of the shirt under it,
+//   garb(seen, tone, coated)   coated: how sure it is that something is worn open over something else (garments.js), 0..1.  null when there is too little of it to see, or { text (body/garb.js), ground: its colour, inner: that of the shirt under it,
 //                      open, reach: how far the sleeves go, crop, .. }         tone(rgb): a colour of the photo as '#rrggbb' in our light
 import { W, H, S, N, MOST, bodyAt, armAt, pack } from '../body/garb.js';
 const SKIN = 2,
@@ -34,7 +34,7 @@ function shade(a, b, crisp = 0.5) {
 /** how different two cloths are: light and shade count less than colour */
 const apart = (a, b, k = 0.5) => hyp((a[0] - b[0]) * k, a[1] - b[1], a[2] - b[2]);
 
-export function garb(seen, tone = (c) => c, moved = 0, tries = 0, shut = false) {
+export function garb(seen, tone = (c) => c, coated = 0.5, moved = 0, tries = 0, shut = coated < 0.1) {
   const p = seen.pose,
     { w, h, px, n, mask, lm } = seen;
   const at = (i) => [p[i][0] * w, p[i][1] * h],
@@ -279,7 +279,7 @@ export function garb(seen, tone = (c) => c, moved = 0, tries = 0, shut = false) 
     }
     const l = at.filter((v) => v !== null).sort((a, b) => a - b),
       off = Math.round(l[Math.floor(l.length / 2)] || 0);
-    if (l.length > at.length * 0.55 && at.length > 9 && Math.abs(off) > 1 && l[Math.floor(l.length * 0.85)] - l[Math.floor(l.length * 0.15)] < 10) return garb(seen, tone, moved + off / 100, tries + 1);
+    if (l.length > at.length * 0.55 && at.length > 9 && Math.abs(off) > 1 && l[Math.floor(l.length * 0.85)] - l[Math.floor(l.length * 0.15)] < 10) return garb(seen, tone, coated, moved + off / 100, tries + 1);
   }
   const looked = gapAt.slice(6).filter(Boolean),
     wides = looked.map(([a, b]) => a + b).sort((a, b) => a - b),
@@ -343,7 +343,7 @@ export function garb(seen, tone = (c) => c, moved = 0, tries = 0, shut = false) 
       looked2 = rows2.filter((v) => v !== null),
       // stripes are not a coat: which of the two there is more of may change once or twice on the way down
       flips = [...Array(Math.max(0, Math.min(end, 40) - from))].map((_, j) => most(row(j + from))).filter((v) => v >= 0).map((v) => same(v, two)).filter((v, j, l) => j && v !== l[j - 1]).length;
-    if (one >= 0 && !same(two, one) && flips < 3 && of(one) + of(two) > sum * 0.82 && of(two) > sum * 0.15 && looked2.length > 11 && looked2.filter(Boolean).length > looked2.length * 0.75) {
+    if (one >= 0 && !same(two, one) && flips < 3 && of(one) + of(two) > sum * (coated > 0.6 ? 0.7 : 0.82) && of(two) > sum * 0.15 && looked2.length > 11 && looked2.filter(Boolean).length > looked2.length * (coated > 0.6 ? 0.45 : 0.75)) {
       const [coat, shirt] = arms1 >= 0 && same(arms1, two) ? [two, one] : [one, two];
       open = [3, 5, 6, 6.5, 7];
       flat = coat;
@@ -364,7 +364,7 @@ export function garb(seen, tone = (c) => c, moved = 0, tries = 0, shut = false) 
     unlike = within.filter((v) => !same(v, ground)),
     under = open ? most(unlike.length > within.length * 0.25 ? unlike : within) : ground;
   if (ground < 0) return null;
-  if (open && !isOpen && flat < 0 && same(ground, under)) return garb(seen, tone, 0, 0, true);
+  if (open && !isOpen && flat < 0 && same(ground, under)) return garb(seen, tone, coated, 0, 0, true);
   const real = (v, base) => (v < 0 || same(v, base) ? base : v),
     kept = new Uint8Array(W * H);
   // first what nobody can see: like the other side, or like the rest of its row
@@ -479,7 +479,7 @@ export function garb(seen, tone = (c) => c, moved = 0, tries = 0, shut = false) 
     mixed = [part(0), part(1)],
     faith = [told[0] / Math.max(1, told[1]), told[2] / Math.max(1, told[3])];
   // a shirt with something large on it is not open
-  if (open && flat < 0 && ((mixed[1] > 0.4 && mixed[0] > 0.3) || (!isOpen && faith[0] > 0.88))) return garb(seen, tone, 0, 0, true);
+  if (open && flat < 0 && ((mixed[1] > 0.4 && mixed[0] > 0.3) || (!isOpen && faith[0] > 0.88))) return garb(seen, tone, coated, 0, 0, true);
   const before = kept.filter((v, k) => v !== (inside(k % W, Math.floor(k / W)) ? base : ground)).length;
   // the two colours of a pattern: the liveliest there is, and what is furthest from it in brightness. The lighter one is the ground
   const pairOf = (q) => {

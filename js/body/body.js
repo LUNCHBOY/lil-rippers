@@ -309,7 +309,9 @@ export function makeBody(look = {}) {
     this.parent ? this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix) : this.matrixWorld.copy(this.matrix);
     for (const c of this.children) if (c !== bones.root) c.isSkinnedMesh ? plain.call(c, true) : c.updateMatrixWorld(true);
   };
-  const empty = new THREE.BufferGeometry(),
+  // nothing yet, but with normals: without them three builds another, flat kind of the paint, and whoever has hair of that paint loses it
+  const none = () => new THREE.Float32BufferAttribute([], 3),
+    empty = new THREE.BufferGeometry().setAttribute('position', none()).setAttribute('normal', none()),
     parts = {},
     I = new THREE.Matrix4();
   for (const k of ['skin', 'cloth', 'hair', 'beard', 'face']) {
