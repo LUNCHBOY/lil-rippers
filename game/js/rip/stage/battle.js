@@ -4,7 +4,8 @@
 //   session     rip/net's, or none: then it is this computer against a computer player (skill 0..1, style, seed)
 //   me          -1: only watching.   both seats may be bots
 //   onEnd       called once, with the result, when the card is put away. Without it: back to the hub
-//   lesson      true: the lesson first (lesson.js), false: never. Without it: when this is the first battle, on this computer only
+//   lesson      true: its first rounds teach (lesson.js), false: never. Without it: when this is the first battle, on this computer only. It is all one
+//               battle: what is taught goes on into the same round, and that round counts
 //   riplord     { place, region, name, colour, person }: a Riplord is the other one, and has an entrance (fx/entrance.js). seen: a short one
 //   forfeit     what leaving costs, a line under "Leave?"
 //   next        the word on the card's button when there is no "Again" (a cup). again: false takes "Again" away
@@ -38,7 +39,7 @@ import { Hands, rumble } from './input.js';
 import { Hud } from './hud.js';
 import { Card } from './card.js';
 import { Tally } from './tally.js';
-import { Lesson } from './lesson.js';
+import { Lesson, fit as planFor } from './lesson.js';
 import { RipperMesh, part, creature } from '../model/ripper.js';
 import { BattleFX } from '../fx/index.js';
 import { play as sound } from '../fx/sound.js';
@@ -85,15 +86,12 @@ export default (app) => {
       }),
       colours = left ? [THEIRS, MINE] : [MINE, THEIRS],
       seed = o.seed ?? o.session?.battle.seed ?? 1 + Math.floor(Math.random() * 1e9);
-    const lesson = o.practice ? new Lesson(me) : null;
     let session = o.session;
     // "Again" reuses their seat after bond rewards may have raised your strength.
     if (!session && !o.cup && me >= 0 && seats[1 - me].region === 'home') {
       const family = seats[1 - me];
       Object.assign(family, practice(power(seats[me]) || family.strength));
     }
-    if (lesson)
-      session = new Local({ seed: 3, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), arena: 'round', me: [me], bots: { [1 - me]: lesson } }); // prettier-ignore
     if (!session) {
       const bots = {};
       for (const i of [0, 1])
@@ -105,6 +103,9 @@ export default (app) => {
         }
       session = new Local({ seed, specs: seats.map((s) => parts.specOf(s.ripper, { ...s, person: shoutOf(whole(s.person)) })), rules: o.rules, arena: o.arena, me: me < 0 ? [] : [me], bots }); // prettier-ignore
     }
+    // it takes the other one by the hand (lesson.js). With nobody there to take, there is none
+    const theirs = me >= 0 && !session.online && session.bots?.[1 - me],
+      lesson = o.teach && theirs ? (session.bots[1 - me] = new Lesson(me, theirs, { plan: planFor(session.battle.toWin), from: session.battle.round })) : null; // prettier-ignore
     const s = { o, lesson, me, left, seats, colours, session, ended: false, out: [1, 1], hung: [false, false], up: [0, 0], lead: 0, lx: 0, lz: 0, dt: 1 / 60, last: [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }] }; // prettier-ignore
     s.land = session.battle.land; // the ground: rip/arena/shape.js
     s.bowl = new Bowl({ colours, arena: session.battle.arena });
@@ -165,18 +166,19 @@ export default (app) => {
       me,
       aspect: innerWidth / innerHeight,
     });
-    s.fx = new BattleFX(app, { bowl: inside, rippers: s.rippers, seats, cam: s.cam, me, colours, people: s.people, riplord: !lesson && !session.online && o.riplord, again: !!o.seen }); // prettier-ignore
+    s.fx = new BattleFX(app, { bowl: inside, rippers: s.rippers, seats, cam: s.cam, me, colours, people: s.people, riplord: !session.online && o.riplord, again: !!o.seen }); // prettier-ignore
     s.fx.numbers.battle = () => s.session.battle;
     s.grind = new Grind(s.fx, me);
     // on a telephone the corners belong to the health and the buttons: there is no room for a whole face. Those of the moves and the lock stay
     const { faces } = s.fx,
       ask = faces.ask;
-    faces.ask = (...q) => !lesson && innerWidth >= 900 && ask.apply(faces, q);
+    faces.ask = (...q) => !taught(s) && innerWidth >= 900 && ask.apply(faces, q);
     s.eye = new THREE.Vector3(0, 1.4, 0); // the camera, in the bowl's coordinates
     const set = app.save?.data.settings || {},
       learned = (set.learned ||= {});
-    s.hud = new Hud({ seats, left, colours, me, learned, title: lesson ? '' : o.title, ground: lesson ? null : NAMES[session.battle.arena], lesson, skip: () => real(s), keys: !lesson && set.controls !== false, calm: set.calm, pause: () => S && halt(S), own: (session.battle.kits || []).map((k) => SIGS[k.shout]) }); // prettier-ignore
+    s.hud = new Hud({ seats, left, colours, me, learned, title: lesson ? '' : o.title, ground: lesson ? null : NAMES[session.battle.arena], skip: () => skip(s), keys: set.controls !== false, calm: set.calm, pause: () => S && halt(S), own: (session.battle.kits || []).map((k) => SIGS[k.shout]) }); // prettier-ignore
     app.ui.replaceChildren(s.hud.root);
+    if (lesson) s.hud.begin(lesson);
     s.tally = o.tally || new Tally(me);
     s.inputs = [{ b: 0, x: 0, z: 0 }, { b: 0, x: 0, z: 0 }]; // prettier-ignore
     s.offs = [session.on((e, sure) => heard(s, e, sure))];
@@ -246,7 +248,8 @@ export default (app) => {
   }
   function heard(s, e, sure) {
     if (e.type === 'undo') return s.fx.undo(e.key);
-    if (sure !== false) s.tally.on(e, s.session.battle);
+    // what is only tried out is no part of how the battle went. One's own move is: it is gone
+    if (sure !== false && !(taught(s) && /^(hit|hurt|guard|rip|dash)$/.test(e.type))) s.tally.on(e, s.session.battle);
     s.lesson?.on(e);
     // sure ones come a second time: they have been drawn already
     if (e.first === false) return;
@@ -257,7 +260,6 @@ export default (app) => {
     switch (e.type) {
       case 'rip':
         P.rip();
-        if (s.lesson) s.fx.letters.hush(); // the practice strip already shows the grade
         if (e.seat === own(s)) s.off = 0.16; // one look at how it leaves the hand
         if (e.seat === s.me) {
           const g = e.grade || (e.perfect ? 'perfect' : 'good');
@@ -279,7 +281,7 @@ export default (app) => {
         if (e.even) s.people[by].hurt(e.force * 0.8);
         else s.people[by].hit(e.force);
         s.people[to].hurt(e.force);
-        if (!s.lesson) s.cam.hit(size, to, !!e.even, e.x, e.z);
+        if (!taught(s)) s.cam.hit(size, to, !!e.even, e.x, e.z);
         if (size > 1) react(s, by, e.even ? 'took' : 'dealt'), react(s, to, 'took');
         if (s.me >= 0) {
           // the hand feels which end of it you were on: a deep push for what you took, a short click for what you gave
@@ -451,7 +453,7 @@ export default (app) => {
         close(S);
         const q = [...seats];
         if (mine) q[me] = { ...q[me], ripper: mine };
-        open({ ...o, seen: true, seed: undefined, session: o.tally ? undefined : o.session, tally: undefined, seats: q });
+        open({ ...o, teach: false, seen: true, seed: undefined, session: o.tally ? undefined : o.session, tally: undefined, seats: q });
       }), // prettier-ignore
     });
   }
@@ -598,32 +600,35 @@ export default (app) => {
     s.hands.live = false;
     s.halt = P;
     P.on = { start: shut };
-    P.root.append(...[el('h2', {}, s.session.online ? 'Still battling!' : 'Paused'), s.o.forfeit && el('p.forfeit', {}, s.o.forfeit), b('Resume', shut, '.hot'), s.lesson ? b('Skip practice', () => real(s)) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => learn(s)), b('Settings', () => openSettings(P, { you: false })), b('Leave', () => leave(s))].filter(Boolean)); // prettier-ignore
+    P.root.append(...[el('h2', {}, s.session.online ? 'Still battling!' : 'Paused'), s.o.forfeit && el('p.forfeit', {}, s.o.forfeit), b('Resume', shut, '.hot'), taught(s) ? b('Skip practice', () => (shut(), skip(s))) : T.ripTeach.lesson > 0 && !s.session.online && s.me >= 0 && s.session.bots?.[1 - s.me] && s.session.battle.phase <= PHASE.FIGHT && b('How to play', () => (shut(), learn(s))), b('Settings', () => openSettings(P, { you: false })), b('Leave', () => leave(s))].filter(Boolean)); // prettier-ignore
     P.start();
   }
-  /** the lesson, in the middle of a battle. Afterwards this round begins again, with the points as they were */
+  /** something is being taught right now */
+  const taught = (s) => !!s.lesson?.live;
+  /** all of it, in the middle of a battle: this round begins again with it, the points stay as they were */
   function learn(s) {
-    const { o, session, tally, seats } = s;
-    close(s);
-    session.speed = 1;
-    open({ ...o, practice: true, then: { ...o, seen: true, seats, session, tally } });
+    const { session, me } = s,
+      b = session.battle;
+    s.lesson?.free(b);
+    b.setUp();
+    b.go(PHASE.READY);
+    b.keepOld();
+    s.lesson = session.bots[1 - me] = new Lesson(me, s.lesson?.bot || session.bots[1 - me], { plan: planFor(1), from: b.round });
+    s.hud.begin(s.lesson);
+    s.fx.on({ type: 'round', seat: -1, tick: b.bag.tick, key: 'learn' + b.bag.tick });
+    fresh(s);
+    s.tally.why.fresh();
   }
-  /** the lesson is over, or was skipped: now it counts */
-  function real(s) {
-    if (S !== s) return;
-    const q = s.o.then,
-      b = q.tally && q.session.battle;
+  /** enough of it: the round goes on from here */
+  function skip(s) {
+    if (S !== s || !taught(s)) return;
+    s.lesson.skip(s.session.battle);
+  }
+  /** the round is their own now: from here on it is written down, and nobody has to hear all that again */
+  function theirNow(s) {
+    s.tally.why.fresh();
     ((app.save?.data.settings || {}).learned ||= {}).lesson = 1;
     app.save?.touch?.();
-    close(s);
-    if (b) {
-      b.setUp();
-      b.go(PHASE.READY);
-      b.keepOld();
-      q.tally.why.fresh();
-    }
-    const next = open(q);
-    if (s.lesson.over) next.hud.root.classList.add('after-practice');
   }
   function leave(s) {
     s.session.leave?.();
@@ -693,15 +698,21 @@ export default (app) => {
     s.push.put(p, q, i.x / 127, i.z / 127, !on ? 0 : can(b, s.me, 'lean') ? 1 : 0.35, v.lean, s.best, v.scrape, performance.now() / 1000); // prettier-ignore
     s.hud.feel(!on ? '' : v.scrape > 0.06 ? 'hot' : s.best > 0.5 ? 'best' : '');
     // where the dash goes is for the battle to say
-    const to =
-      (T.ripTeach.mark || (s.lesson?.step === 'dash' && !s.lesson.said)) &&
+    const l = taught(s) && s.lesson,
+      dash = l && l.beat === 'do' && (l.step === 'dash' || l.step === 'lock'),
+      to =
+      (T.ripTeach.mark || dash) &&
       on &&
       !b.bag.lock &&
-      (s.lesson || hypot(i.x, i.z) > 40) &&
+      (dash || hypot(i.x, i.z) > 40) &&
       (b.freeze ? s.aim > 0 : can(b, s.me, 'dash')) &&
       b.way?.(s.me, i).at;
-    s.aim = to ? min(1, (s.aim || 0) + dt / 0.07) : max(0, (s.aim || 0) - dt / 0.07);
-    s.cues.mark(q.x, q.z, s.aim);
+    // the same corners round a place in the bowl: there you steer
+    const goal = l?.goal;
+    if (goal) s.goal = goal;
+    s.aim = to || goal ? min(1, (s.aim || 0) + dt / 0.07) : max(0, (s.aim || 0) - dt / 0.07);
+    if (!s.aim) s.goal = null;
+    s.cues.mark(s.goal ? s.goal.x : q.x, s.goal ? s.goal.z : q.z, s.aim);
   }
   /** 0..1: the two are about to meet, so each shows how it stands with all of its body */
   function near(b) {
@@ -747,7 +758,7 @@ export default (app) => {
       me = b.rippers[i],
       left = b.beat - b.phaseT,
       wide = b.kits[i].cord.wide,
-      come = min(1, b.phaseT / 14),
+      come = taught(s) && s.lesson.launch ? 1 : min(1, b.phaseT / 14), // it waits there for the pull
       in_ = abs(left) <= wide,
       r = (s.ringR = radius(b, left - s.session.alpha)),
       lit = in_ ? (me.pull > 0.92 ? 1 : 0.5) : 0;
@@ -829,10 +840,13 @@ export default (app) => {
       if (slow) s.slow -= dt;
       const rate = slow ? 0.28 : s.lesson ? s.lesson.pace(s.inputs[s.me], b) : 1;
       if (!s.session.online) s.session.speed = rate;
+      s.fx.graded = taught(s); // the strip says how the launch was
       if (s.me >= 0) s.tally.see(b);
       s.session.advance(dt, s.inputs);
       if (S !== s) return;
-      if (s.lesson?.over) return real(s), update(1e-4);
+      const teaches = taught(s);
+      if (s.taught && !teaches) theirNow(s);
+      s.taught = teaches;
       dt *= rate;
     }
     // while they fight, nobody looks at the folds in the shadow of the two who play
@@ -922,7 +936,7 @@ export default (app) => {
       }
     }
     if (pd) for (const w of s.crowd) w.update(pd, s.last[0], s.last[1]);
-    if (s.me >= 0 && !s.ended && b.phase >= PHASE.RIP) s.tally.frame(b.phase === PHASE.FIGHT && !stopped ? dt : 0, b.rippers[s.me].spin); // prettier-ignore
+    if (s.me >= 0 && !s.ended && !taught(s) && b.phase >= PHASE.RIP) s.tally.frame(b.phase === PHASE.FIGHT && !stopped ? dt : 0, b.rippers[s.me].spin); // prettier-ignore
     if (!held) s.fx.update(dt, s.session);
     if (s.word) say(s, s.word), (s.word = null);
     stack(s.fx.numbers.all);
@@ -953,7 +967,7 @@ export default (app) => {
     s.cam.aspect = innerWidth / innerHeight;
     s.cam.free = Math.max(0.55, 1 - (2 * (s.hud.thumbs?.side || 0)) / innerWidth); // the buttons for thumbs stand beside the bowl, not on it
     s.cam.quiet = !!(s.fx.cuts?.a || s.fx.faces?.a || s.fx.faces?.duel); // a face or a strip has the stage
-    s.cam.update(held ? 0 : dt, s.last[0], s.last[1], s.lesson ? null : s.fx.shake);
+    s.cam.update(held ? 0 : dt, s.last[0], s.last[1], taught(s) ? null : s.fx.shake);
     const c = app.cam,
       p = s.cam;
     c.near = 0.05;
@@ -981,14 +995,19 @@ export default (app) => {
     if (d?.joy !== undefined) for (const c of s.pets) c.root.visible && c.update(stopped ? 0 : dt);
     // how it went, once the word for it has been read, until the next rip
     if (s.me >= 0) {
-      const w = T.ripTeach.reasons && !s.lesson && b.phase >= PHASE.POINT ? s.tally.why.round : null;
+      const w = T.ripTeach.reasons && b.phase >= PHASE.POINT && !(s.lesson?.plan.length > 1 && !s.lesson.r) ? s.tally.why.round : null;
       s.told = d && w ? (s.told || 0) + (stopped ? 0 : dt) : b.phase === PHASE.READY ? s.told : 0;
       if (s.told > 0.55 && w) s.hud.why(w.line, w.won);
       else if (!s.told && b.phase !== PHASE.READY) s.hud.why('');
     }
-    if (s.lesson) s.hud.teach(s.lesson, b, s.hands.device, s.cam.where);
-    if (s.lesson?.step === 'dash' && s.lesson.said && s.lesson.said <= 18)
-      s.hud.root.style.setProperty('--veil', 1 - s.lesson.said / 18);
+    if (s.lesson?.goal) {
+      // where the place to steer to is on the glass
+      const { x, z } = s.lesson.goal,
+        [u, v] = s.cam.see(x, s.land.y(x, z) + s.bowl.lift, z);
+      s.cam.where.goal = { x: (u + 1) / 2, y: (1 - v) / 2, h: 0 };
+    }
+    // nothing is said over a big face
+    if (s.lesson) s.hud.teach(s.lesson, b, s.hands.device, s.cam.where, !stopped && !s.done?.match && !s.fx.cuts.a && !s.fx.faces.duel);
     s.hud.update(b, s.hands, s.cam.quiet, stopped ? 0 : dt);
     // numbers and words of fx keep off the two Lil Rippers, and off these buttons too
     s.hud.keep(s.fx.numbers.disc);
@@ -1010,7 +1029,7 @@ export default (app) => {
         mine = (o.me ?? 0) >= 0 && !o.session?.online,
         // whoever moves the clock by hand (tools) asks for it
         first = o.lesson ?? (T.ripTeach.lesson && !learned.lesson && !app.hold),
-        s = open(mine && first ? { ...o, practice: true, then: o } : o);
+        s = open({ ...o, teach: !!(mine && first) });
       app.focus.position.set(app.square.x, app.square.y + 0.3, app.square.z);
       update(1e-4);
       await s.fx.warm?.();
