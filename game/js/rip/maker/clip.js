@@ -1,8 +1,8 @@
 // The special, shown: a bowl on the floor where whoever is being made stood, and in it two Lil Rippers that play it out, over and over.
 // The bowl, the two and everything that flies about are those of a battle. What happens: scenes.js.
 //
-//   const c = await Clip.make(app, ripper)      ripper: theirs, or none yet
-//   c.play('freeze')                            from the top, and with its sound the first time
+//   const c = new Clip(app, ripper)      ripper: theirs, or none yet
+//   c.play('freeze')                     from the top, and with its sound the first time
 //   c.stop()   c.update(dt)   c.dispose()
 import { THREE } from '../../render.js';
 import { Bowl } from '../arena/bowl.js';
@@ -16,6 +16,7 @@ import { Scene } from './scenes.js';
 
 const COLOURS = ['#f2552c', '#3f4bd1'],
   POP = 0.2, // seconds in which the two come and go
+  LATE = 1.5, // seconds they wait for the effects at most. The bowl and the two are there at once: a phone may take long, and nobody looks at an empty floor
   FAIR = { person: 'p01', fair: true },
   SLOPE = { gx: 0, gz: 0 },
   { max, min } = Math;
@@ -36,11 +37,6 @@ class Effects extends BattleFX {
 }
 
 export class Clip {
-  static async make(app, ripper) {
-    const c = new Clip(app, ripper);
-    await c.fx.warm(false);
-    return c;
-  }
   constructor(app, ripper) {
     this.app = app;
     const seats = [ripper || SAMPLES[0], SAMPLES[1]].map((r) => ({ ripper: r }));
@@ -65,13 +61,20 @@ export class Clip {
       inside.add(s.root);
       return s;
     });
-    this.fx = new Effects(app, { bowl: inside, rippers: this.tops, seats, cam: app.cam, me: 0, colours: COLOURS });
+    this.marks = new THREE.Group(); // of the effects, not drawn before they are ready
+    this.marks.visible = false;
+    inside.add(this.marks);
+    this.fx = new Effects(app, { bowl: this.marks, rippers: this.tops, seats, cam: app.cam, me: 0, colours: COLOURS });
     // how strong yours is does not matter here, only what it looks like
     this.specs = { mine: specOf(SAMPLES[0], FAIR), theirs: specOf(SAMPLES[1], FAIR) };
     this.eye = new THREE.Vector3();
     this.hp = [0, 1].map(() => ({ now: 1, was: 1, low: false }));
     this.scene = null;
     this.n = 0;
+    this.gone = false;
+    const ready = () => !this.gone && (this.marks.visible = true);
+    this.fx.warm(false).then(ready, (e) => (console.warn('effects:', e), ready()));
+    setTimeout(ready, LATE * 1000);
   }
   play(sig, again = false) {
     this.sig = sig;
@@ -108,14 +111,15 @@ export class Clip {
   update(dt) {
     const s = this.scene;
     if (!s) return;
-    this.t += dt;
+    // a slow picture is no reason to miss how they come
+    this.t += min(dt, 0.05);
     const left = s.s.secs - s.t / 60,
       k = min(clamp(this.t / POP), clamp(left / POP)),
       pop = k * k * (3 - 2 * k),
       now = performance.now() / 1000,
       b = s.battle,
       { land } = b;
-    if (this.t > POP) s.advance(dt, (e) => this.heard(e));
+    if (this.t > POP && this.marks.visible) s.advance(dt, (e) => this.heard(e));
     this.root.updateWorldMatrix(true, false);
     this.bowl.inside.worldToLocal(this.eye.copy(this.app.cam.position));
     this.bowl.see(0, dt);
@@ -142,10 +146,11 @@ export class Clip {
       this.stars[i].put(m.root.position, this.eye, k < 1 ? 0 : v.helpless, now);
     });
     this.cues.from(this.eye.x, this.eye.z);
-    this.fx.update(dt, s);
+    if (this.marks.visible) this.fx.update(dt, s);
     if (s.over) this.play(this.sig, true);
   }
   dispose() {
+    this.gone = true;
     this.scene = null;
     this.fx.dispose();
     this.cues.dispose();
