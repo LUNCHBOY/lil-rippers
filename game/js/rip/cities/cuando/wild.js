@@ -3,6 +3,8 @@
 import { HUE, tone, dice, beam, holdOn, lantern } from '../kit/draw.js';
 import { C } from './look.js';
 import { PERCH } from './places.js';
+import { quilt } from './quilt.js';
+import { thorns } from './thorn.js';
 import { WATER, landAt, reedAt, reedBlocks, reedCore } from './ground.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2 } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -424,20 +426,26 @@ export function snag(out) {
   // reeds the last flood has left in its fork
   for (let i = 0; i < 9; i++) out.poly([[0.0, 2.0 + i * 0.01, 0.12], [0.1, 1.98, 0.13], [0.25 - i * 0.07, 1.62 - (i % 3) * 0.09, 0.22]], T(i % 2 ? C.straw2 : C.reed3, { two: 1 })); // prettier-ignore
 }
-/** a skin over f(u, v), drawn and solid from the same corners, each square in a tone of its own */
-export function crag(out, f, nu, nv, cs, s, seed = 3) {
-  const r = dice(seed),
-    V = [],
+/** a hill of clay over f(u, v): solid with few corners, nu by nv, drawn on the same shape with many. Ribs run down it, light where they come forward,
+ *  dark between them, and what was built last is pale. ribs: how many */
+function mound(out, f, nu, nv, ribs, turn = 0) {
+  const V = [],
     I = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) V.push(f(i / nu, j / nv));
   for (let j = 0; j < nv; j++)
     for (let i = 0; i < nu; i++) {
-      const [a, b, c, d] = [j * nu + i, j * nu + ((i + 1) % nu), (j + 1) * nu + ((i + 1) % nu), (j + 1) * nu + i],
-        k = r.of(cs);
-      (out.poly([V[a], V[b], V[c]], W(k)), out.poly([V[a], V[c], V[d]], W(tone(k, 0.04))));
+      const [a, b, c, d] = [j * nu + i, j * nu + ((i + 1) % nu), (j + 1) * nu + ((i + 1) % nu), (j + 1) * nu + i];
       I.push(a, b, c, a, c, d);
     }
-  if (s) out.skin(V, I, { s });
+  out.skin(V, I, { s: 'mound' });
+  const N = nu * 3,
+    M = nv * 2;
+  quilt(out, f, N, M, (i, j) => {
+    const a = (-(i + 0.5) / N) * 2 * PI,
+      v = (j + 0.5) / M,
+      k = sin(a * ribs + 1 + turn) + 0.45 * sin(a * 7 + v * 5) + 0.25 * sin(v * 9 + a * 2);
+    return tone(k > 0.55 ? '#cf9a72' : k > -0.5 ? '#bd8765' : '#a06a56', v > 0.86 ? 0.16 : v < 0.1 ? -0.1 : 0);
+  }); // prettier-ignore
 }
 /** a termite hill, taller than a man, with a step one can climb by. At 0, 0 */
 export function hill(out, R = 1.75, H = 3.3) {
@@ -452,7 +460,12 @@ export function hill(out, R = 1.75, H = 3.3) {
       sin(a) * R * p * k - 0.2 * v,
     ];
   };
-  crag(out, f, 13, 7, ['#c08a68', '#b57e60', '#c9966f', '#a8735a'], 'mound', 6);
+  mound(out, f, 13, 7, 3);
+  // doors of the termites, high up where the air goes out
+  for (const [u, v, k] of [[0.13, 0.62, 0.11], [0.3, 0.44, 0.13], [0.66, 0.7, 0.1], [0.86, 0.5, 0.12]]) {
+    const p = f(u, v), a = -u * 2 * PI, [x, z] = [cos(a), sin(a)]; // prettier-ignore
+    for (const [q, c] of [[1.45, '#dba57c'], [1, '#54333f']]) out.poly(Array.from({ length: 10 }, (_, i) => { const t = (i / 10) * 2 * PI, s = cos(t) * k * q * 0.8, h = sin(t) * k * q; return [p[0] + x * (0.05 - h * 0.34 + (q > 1 ? 0 : 0.012)) + z * s, p[1] + h, p[2] + z * (0.05 - h * 0.34 + (q > 1 ? 0 : 0.012)) - x * s]; }), W(c, { m: 'mark' })); // prettier-ignore
+  }
   // its flat top, where the cobra has sunned itself and now you may
   const top = Array.from({ length: 13 }, (_, i) => f(1 - i / 13, 1));
   out.poly(
@@ -466,7 +479,7 @@ export function hill(out, R = 1.75, H = 3.3) {
     [-0.9, -1.5, 1.2, 0.34],
   ]) {
     // prettier-ignore
-    crag(out, (u, v) => [x + cos(-u * 6.283) * r * (1 - v * 0.75) * (1 + 0.15 * sin(u * 19)), -0.05 + v * h, z + sin(-u * 6.283) * r * (1 - v * 0.75)], 8, 4, ['#b57e60', '#a8735a', '#c08a68'], 'mound', 9); // prettier-ignore
+    mound(out, (u, v) => [x + cos(-u * 6.283) * r * (1 - v * 0.75) * (1 + 0.15 * sin(u * 19)), -0.05 + v * h, z + sin(-u * 6.283) * r * (1 - v * 0.75)], 8, 4, 2, 1); // prettier-ignore
     out.poly(Array.from({ length: 8 }, (_, i) => [x + cos((-i / 8) * 6.283) * r * 0.25, h - 0.05, z + sin((-i / 8) * 6.283) * r * 0.25]), W('#c9966f')); // prettier-ignore
   }
 }
@@ -494,20 +507,7 @@ export function fence(out, pts, kind = 'thorn', seed = 5) {
         o.hardBox([L / 2, 0.55, 0.02], [L, 1.12, 0.16], { s: 'wood', d: 1 });
         return;
       }
-      const m = Math.round(L / 1.6),
-        along = [abs(cos(yaw)), abs(sin(yaw))].map((k) => 1.15 + 1.35 * k);
-      for (let j = 0; j < m; j++) {
-        const x = (L * (j + 0.5)) / m,
-          h = r.in(0.8, 1.15);
-        o.plant({ kind: 'bush', at: [x, -0.12, r.in(-0.08, 0.08)], size: [along[0], h, along[1]], color: ['#98945a', '#a89c5c', '#878a4c'][j % 3], color2: '#d0bd70', share: 0.4, seed: seed * 40 + i * 20 + j, dab: 0.3, far: 1 }); // prettier-ignore
-        // a long branch that would not lie down
-        const s = j % 2 ? 1 : -1,
-          p = [x + s * 0.3, h * 0.95, r.in(-0.1, 0.1)];
-        if (j % 3) continue;
-        o.rod([x - s * 0.5, 0.4, 0], p, 0.035, W(C.bark3, { r2: 0.024, seg: 5 }));
-        o.rod(p, [p[0] + s * 0.35, p[1] + 0.42, p[2]], 0.022, T(C.bark3, { r2: 0.005, seg: 4 }));
-        o.rod(p, [p[0] + s * 0.55, p[1] + 0.12, p[2] + 0.1], 0.018, T(C.bark3, { r2: 0.005, seg: 4 }));
-      }
+      thorns(o, L, seed * 4 + i, [abs(cos(yaw)), abs(sin(yaw))].map((k) => 1.15 + 1.35 * k));
       o.hardBox([L / 2, 0.6, 0], [L, 1.24, 0.95], { s: 'thorn' });
     });
   }

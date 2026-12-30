@@ -2,7 +2,7 @@
 import { F, NOOKS, SCREEN } from './plan.js';
 import { TURN, leaf } from './shell.js';
 import { B, Q, hard, WOOD, sofa, table, chest, shelves, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
-import { bent, track, drapes, plush, GOLD } from './ground.js';
+import { basin, bent, track, drapes, plush, GOLD } from './ground.js';
 import { dogBed } from './living.js';
 import { HIGH, SOCK, nightcap, ready } from './hidden.js';
 const { PI, sin, cos, atan2, hypot } = Math;
@@ -194,8 +194,10 @@ function nook(o, s, c, blanket, pat) {
   rbox(o, [-s * 0.02, 0.665, -0.55], [0.18, 0.1, 1.055], 0.04, { c: tone(blanket, 0.18), s: null });
   rbox(o, [s * 0.84, 0.73, -0.55], [0.4, 0.17, 0.7], 0.08, { c, s: null, puff: 0.3, roll: s * 0.2 });
   cushion(o, s * 0.5, 0.66, -0.72, '#ffffff', { k: 0.36, yaw: -s * 0.5, pic: pat });
-  // small lights along the top, inside
-  for (let i = 0; i < 12; i++) o.ball([-1.02 + i * 0.185, 1.66 - Math.abs(sin(i * 1.05)) * 0.07, -0.07], 0.014, { m: 'glow', s: null, c: '#ffe39a', seg: 6, rings: 4 }); // prettier-ignore
+  // small lights on a string along the top, inside
+  const at = (i) => [-1.02 + i * 0.185, 1.66 - Math.abs(sin(i * 1.05)) * 0.07, -0.07];
+  bent(o, [[-1.12, 1.71, -0.07], ...Array.from({ length: 12 }, (_, i) => at(i)), [1.12, 1.71, -0.07]], 0.004, '#a08a6a', 4); // prettier-ignore
+  for (let i = 0; i < 12; i++) o.ball(at(i), 0.014, { m: 'glow', s: null, c: '#ffe39a', seg: 6, rings: 4 }); // prettier-ignore
 }
 /** an old wooden ladder leaning on the wall, with weavings over it */
 function ladder(o) {
@@ -287,9 +289,10 @@ export function den(put, r) {
   }, [X0 + 2.3, 0, m], 0, { live: 'beam', calm: 1 }); // prettier-ignore
   put((o) => hung(o, 0.42, 1), [X0 + 2.3, 2.84, m + 0.75], 0, { live: 'brass', calm: 1 });
   put((o) => hung(o, 0.36, 0), [X0 + 2.3, 2.84, m - 0.15], 0, { live: 'lantern', calm: 1 });
-  put((o) => (rod(o, [0, 0, 0], [0, -0.24, 0], 0.003, '#f3ead6', 4), o.in(0, -0.46, 0, 0, (q) => star(q, 0.23))), [X1 - 0.94, 3.6, m + 0.12], 70, { live: 'star', calm: 1 }); // prettier-ignore
+  put((o) => (rod(o, [0, 0.05, 0], [0, -0.24, 0], 0.003, '#f3ead6', 4), o.in(0, -0.46, 0, 0, (q) => star(q, 0.23))), [X1 - 0.94, 3.6, m + 0.12], 70, { live: 'star', calm: 1 }); // prettier-ignore
   put((o) => {
     // beads and a pink tassel
+    rod(o, [0, 0, 0], [0, -0.38, 0], 0.004, '#a83a5a', 4);
     for (const [k, c] of [[-0.03, '#c4496a'], [0, '#a83a5a'], [0.03, '#d9674f']]) for (let i = 0; i < 9; i++) o.ball([k, -0.06 - i * 0.034, 0], 0.013, { ...Q, m: 'prop', c: i % 3 ? c : '#f2c14e', seg: 6, rings: 4 }); // prettier-ignore
     o.lathe([0, -0.5, 0], [[0.03, 0], [0.022, 0.08], [0.03, 0.12], [0, 0.14]], { m: 'soft', s: null, c: '#e2407a', seg: 9 });
   }, [X0 + 2.3, 2.84, m - 0.85], 0, { live: 'beads', calm: 1 }); // prettier-ignore
@@ -312,7 +315,7 @@ function rolls(o, a, b, y, z, seed) {
 const RAINBOW = ['#d9483a', '#e8703a', '#f0923e', '#f2b23e', '#f7d45e', '#b9cc5a', '#6fae5a', '#3f9a7c', '#3fa3a0', '#4c94c4', '#4c68b8', '#7a5a9a', '#b05aa0', '#e0709a']; // prettier-ignore
 /** one part of a Lil Ripper lying about: a ring with wings, a weight, a tip, a cap */
 function part(o, x, y, z, kind, c, k = 1) {
-  const R = 0.052 * k, p = { ...Q, m: 'prop', c, seg: k > 1.2 ? 14 : 9 }; // prettier-ignore
+  const R = 0.052 * k, p = { ...Q, m: 'prop', c, seg: k > 1.2 ? 24 : 9 }; // prettier-ignore
   if (kind === 'ring') {
     o.lathe([x, y, z], [[R * 0.55, 0], [R, 0], [R * 1.05, R * 0.25], [R * 0.9, R * 0.45], [R * 0.55, R * 0.45], [R * 0.55, 0]], p); // prettier-ignore
     for (let i = 0; i < 3; i++) o.in(x, y, z, i * 2.094 + 0.4, (q) => q.poly([[R * 0.8, R * 0.42, R * 0.5], [R * 1.5, R * 0.3, -R * 0.1], [R * 0.9, R * 0.42, -R * 0.5]], { ...p, c: tone(c, 0.16), two: 1 })); // prettier-ignore
@@ -330,7 +333,7 @@ function part(o, x, y, z, kind, c, k = 1) {
       ],
       p,
     );
-  else o.ball([x, y + R * 0.4, z], R * 0.62, { ...p, seg: k > 1.2 ? 12 : 8, rings: k > 1.2 ? 7 : 5 });
+  else o.ball([x, y + R * 0.4, z], R * 0.62, { ...p, seg: k > 1.2 ? 18 : 8, rings: k > 1.2 ? 11 : 5 });
 }
 /** a long table with everything on it that one needs. In the middle a Lil Ripper on a stand, half built */
 function workbench(o) {
@@ -409,7 +412,7 @@ export function craft(put, r) {
   put((o) => drapes(o, 1.5, -2.2, '#f6ead0', { tie: 0.34, thin: 1 }), [X1, 2.32, 7.2], x1);
   put((o) => {
     // the tops of the curtains, embroidered with a vine
-    const w = 0.84, z = 0.17, n = 14, y = (i) => -0.4 - (i % 2 ? 0.045 : 0); // prettier-ignore
+    const w = 0.84, z = 0.15, n = 14, y = (i) => -0.4 - (i % 2 ? 0.045 : 0); // prettier-ignore
     for (let i = 0; i < n; i++) {
       const a = -w + (i * 2 * w) / n, b = -w + ((i + 1) * 2 * w) / n, q = z + (i % 2 ? 0.018 : 0), p = z + (i % 2 ? 0 : 0.018); // prettier-ignore
       o.poly([[a, y(i), q], [b, y(i + 1), p], [b, 0.02, p], [a, 0.02, q]], { ...Q, m: 'thin', c: i % 2 ? '#f3e0b6' : '#ecd5a4', two: 1 }); // prettier-ignore
@@ -521,6 +524,7 @@ export function craft(put, r) {
   put((o) => {
     const w = 2.1, at = (t) => [-w + 2 * w * t, 2.56 - Math.abs(sin(t * PI * 3)) * 0.13, 0.05]; // prettier-ignore
     bent(o, Array.from({ length: 31 }, (_, i) => at(i / 30)), 0.005, '#c98f56', 4); // prettier-ignore
+    for (let i = 0; i < 4; i++) rod(o, [at(i / 3)[0], at(i / 3)[1], 0], at(i / 3), 0.009, '#c98f56', 6);
     for (let i = 0; i < 28; i++) {
       const p = at((i + 0.08) / 28), q = at((i + 0.92) / 28); // prettier-ignore
       o.poly([p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.2, 0.06], q], { ...Q, m: 'thin', c: RAINBOW[i % 14], two: 1 });
@@ -559,6 +563,7 @@ export function craft(put, r) {
     for (let i = 0; i < 4; i++) {
       const y = 1.98 - i * 0.29;
       o.rod([-0.92, y, 0.1], [0.92, y, 0.1], 0.012, { ...Q, c: '#d9b98a', seg: 6 });
+      for (const s of [-1, 1]) rod(o, [s * 0.91, y - 0.004, 0.04], [s * 0.91, y - 0.004, 0.125], 0.016, '#a8703e', 7);
       for (let k = 0; k < 2; k++) {
         const c = P[(i * 2 + k) % 7], a = k ? 0.05 : -0.84, b = k ? 0.84 : -0.05; // prettier-ignore
         o.rod([a, y, 0.1], [b, y, 0.1], 0.058, { ...Q, m: 'soft', c, seg: 14 });
@@ -650,7 +655,7 @@ export function bedroom(put, r) {
       B(o, [x - 0.02, 0.14, 0.05], [x + 0.02, 0.2, d - 0.05], c, { skip: 'zZ' });
     }
     B(o, [-w / 2 + 0.008, 0.38, 0.012], [w / 2 - 0.008, 0.44, d + 0.008], tone(c, 0.06));
-    B(o, [-w / 2, 0.8, 0.01], [w / 2, 0.9, 0.05], tone(c, 0.1));
+    B(o, [-w / 2 + 0.006, 0.8, 0.01], [w / 2 - 0.006, 0.9, 0.05], tone(c, 0.1));
     for (let i = 0; i < 6; i++) B(o, [-0.48 + i * 0.176, 0.44, 0.015], [-0.4 + i * 0.176, 0.8, 0.04], c);
     rbox(o, [0.3, 0.48, 0.24], [0.42, 0.08, 0.3], 0.03, { c: '#b9a6d3', s: null });
     hard(o, [-w / 2, 0, 0], [w / 2, 0.45, d]);
@@ -695,7 +700,7 @@ export function bedroom(put, r) {
     // a tall lamp with a wooden bowl that lights the ceiling
     o.drum([0, 0, 0], 0.13, 0.025, { ...Q, c: '#5d4a44', seg: 16 });
     rod(o, [0, 0, 0], [0, 1.56, 0], 0.014, '#5d4a44', 7);
-    o.lathe([0, 1.54, 0], [[0.03, 0], [0.12, 0.05], [0.21, 0.13], [0.2, 0.13]], { ...Q, m: 'prop', c: '#b8763e', seg: 18 });
+    o.lathe([0, 1.54, 0], [[0, 0], [0.03, 0], [0.12, 0.05], [0.21, 0.13], [0.2, 0.13]], { ...Q, m: 'prop', c: '#b8763e', seg: 18 });
     o.drum([0, 1.655, 0], 0.19, 0.006, { m: 'glow', s: null, c: '#ffeec4', seg: 18 });
     o.hard({ t: 'cyl', c: o.P(0, 0.8, 0), r: 0.06, h: 0.8 }, o.o({ s: 'metal' }));
   }, [X0 + 0.24, 0, Z0 + 3.37]); // prettier-ignore
@@ -745,20 +750,21 @@ export function dress(put, r) {
 function petals(o) {
   const c = '#4b4350';
   o.drum([0, -0.03, 0], 0.08, 0.03, { ...Q, c, seg: 16 });
-  rod(o, [0, 0, 0], [0, -0.36, 0], 0.006, c, 5);
+  rod(o, [0, 0, 0], [0, -0.5, 0], 0.006, c, 5);
+  o.drum([0, -0.37, 0], 0.058, 0.03, { ...Q, c, seg: 6 });
+  // each petal ends where the next begins: [half as wide, how high, how far out], folded a little along its middle
+  const P = [[0.03, -0.35, 0.052, 0], [0.076, -0.42, 0.132, 0.012], [0.101, -0.5, 0.175, 0.02], [0.098, -0.57, 0.17, 0.018], [0.075, -0.63, 0.13, 0.008]]; // prettier-ignore
   for (let i = 0; i < 6; i++)
     o.in(0, 0, 0, (i / 6) * PI * 2, (q) => {
-      const L = [[-0.05, -0.36, 0.05], [0.05, -0.36, 0.05], [0.115, -0.5, 0.17], [0.1, -0.6, 0.19], [0.0, -0.65, 0.185], [-0.1, -0.6, 0.19], [-0.115, -0.5, 0.17]]; // prettier-ignore
-      q.poly(L, { ...Q, m: 'glow', c: '#fdf0da', two: 1 });
-      bent(q, [...L.slice(1), L[0]], 0.006, c, 4);
-      const T = [
-        [-0.035, -0.34, 0.05],
-        [0.035, -0.34, 0.05],
-        [0.0, -0.22, 0.1],
-      ];
-      q.poly(T, { ...Q, m: 'glow', c: '#fdf0da', two: 1 });
-      bent(q, [...T, T[0]], 0.004, c, 4);
+      for (let j = 0; j < 4; j++) {
+        const [[w, y, z, f], [v, u, x, g]] = [P[j], P[j + 1]];
+        for (const s of [-1, 1]) q.poly([[0, y, z + f], [s * w, y, z], [s * v, u, x], [0, u, x + g]], { ...Q, m: 'glow', c: tone('#fbecd2', (s > 0 ? 0.25 : -0.02) - j * 0.02), two: 1 }); // prettier-ignore
+      }
+      bent(q, P.map(([w, y, z]) => [w * 1.05, y, z * 1.05]), 0.0055, c, 5); // prettier-ignore
+      const [w, y, z, f] = P[4];
+      q.poly([[-w, y, z], [w, y, z], [0, y - 0.05, z + f - 0.04]], { ...Q, m: 'glow', c: '#f3dcb8', two: 1 });
     });
+  o.ball([0, -0.55, 0], 0.075, { m: 'glow', s: null, c: '#fffbe6', seg: 12, rings: 8 });
 }
 /** a small yellow duck */
 export function duck(o, k = 1) {
@@ -781,9 +787,9 @@ function washstand(o, w) {
   } // prettier-ignore
   B(o, [-0.32, 0.1, 0.536], [0.32, 0.755, 0.556], tone(c, 0.08), { skip: 'z' });
   B(o, [-0.26, 0.16, 0.556], [0.26, 0.695, 0.563], tone(c, -0.04), { skip: 'z' });
-  B(o, [-h - 0.02, 0.8, 0], [h + 0.02, 0.86, 0.57], '#fffaf2');
+  for (const [a, b, e, f] of [[-h - 0.02, -0.25, 0, 0.57], [0.25, h + 0.02, 0, 0.57], [-0.25, 0.25, 0, 0.14], [-0.25, 0.25, 0.46, 0.57]]) B(o, [a, 0.8, e], [b, 0.86, f], '#fffaf2'); // prettier-ignore
+  basin(o, [-0.25, 0.25, 0.14, 0.46], 0.801, 0.86, '#e6eaec');
   B(o, [-h, 0.86, 0], [h, 0.98, 0.02], '#fffaf2');
-  B(o, [-0.25, 0.861, 0.14], [0.25, 0.867, 0.44], '#dfe3e6', { skip: 'xXyzZ' });
   bent(
     o,
     [
@@ -798,7 +804,8 @@ function washstand(o, w) {
   B(o, [-h + 0.02, 1.06, 0], [h - 0.02, 1.92, 0.014], '#e4e8ea');
   B(o, [-h + 0.04, 1.08, 0.014], [h - 0.04, 1.9, 0.021], '#c4dbe0', { skip: 'z' });
   for (const [x, k] of [[-h * 0.7, 0.16], [h * 0.1, 0.09]]) o.poly([[x, 1.08, 0.028], [x + k, 1.08, 0.028], [x + k + 0.3, 1.9, 0.028], [x + 0.3, 1.9, 0.028]], { ...Q, m: 'thin', c: '#d9eaec' }); // prettier-ignore
-  rod(o, [-0.36, 2.04, 0.07], [0.36, 2.04, 0.07], 0.012, '#b5b8c0', 7);
+  rod(o, [-0.36, 2.04, 0.09], [0.36, 2.04, 0.09], 0.012, '#b5b8c0', 7);
+  for (const s of [-1, 1]) rod(o, [s * 0.2, 2.04, 0], [s * 0.2, 2.04, 0.09], 0.009, '#b5b8c0', 6);
   for (let i = 0; i < 4; i++) o.lathe([-0.3 + i * 0.2, 1.9, 0.09], [[0.05, 0], [0.038, 0.13]], { ...Q, m: 'glow', c: '#ffe9b4', seg: 12 }); // prettier-ignore
   hard(o, [-h, 0, 0], [h, 0.88, 0.56]);
 }
@@ -836,6 +843,7 @@ export function bath(put, r) {
   put((o) => {
     // a tall stand with a plant
     o.drum([0, 0.86, 0], 0.16, 0.03, { ...Q, c: '#b0703c', seg: 18 });
+    for (let i = 0; i < 3; i++) rod(o, [cos(i * 2.094) * 0.1, 0, sin(i * 2.094) * 0.1], [cos(i * 2.094) * 0.1, 0.87, sin(i * 2.094) * 0.1], 0.015, '#8a5028', 7); // prettier-ignore
     for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) o.ball([cos(i * 2.094) * 0.1, 0.05 + j * 0.095, sin(i * 2.094) * 0.1], 0.026, { ...Q, m: 'soft', c: j % 2 ? '#a0602f' : '#b8763e', seg: 7, rings: 5 }); // prettier-ignore
     potted(o, 0, 0.89, 0, { r: 0.085, h: 0.14, c: '#fffaf0', l: 0.32, n: 16 });
     hard(o, [-0.13, 0, -0.13], [0.13, 0.9, 0.13]);

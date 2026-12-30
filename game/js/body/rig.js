@@ -14,6 +14,7 @@ const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v),
 // goes up with a raised arm, not out like a wing. turn: how much of the turning. So the sleeve takes the turning between shoulder and elbow.
 // pull: how much nearer to the shoulder the armpit is when the arm is up. A loose shirt is cut so low there that it is nearly as far from the
 // shoulder as the elbow: without this the whole side of it went up with the arm like a bat's wing, and only the forearm looked like an arm.
+// lift: metres it is pushed up when the arm points up: there the muscle over the joint bunches, and fills the corner between neck and arm.
 // level: how much of its parent's own turn it leaves out. The collar bone turns about the neck, and would swing a whole side of a jacket out
 export const HELPERS = ['L', 'R'].flatMap((s) => [
   {
@@ -25,6 +26,7 @@ export const HELPERS = ['L', 'R'].flatMap((s) => [
     turn: 0.1,
     most: 0.17,
     level: 1,
+    lift: 0.035,
   },
   {
     name: 'pt' + s,
@@ -98,6 +100,7 @@ export function share(o, [x, y, z, w], h, was) {
     o[2] = r * v + (e * c + p * b - q * a) * m;
     o[3] = e * v - (p * a + q * b + r * c) * m;
     if (h.pull) o[4] = 1 - h.pull * smooth(-0.55, 0.45, dy);
+    if (h.lift) o[5] = h.lift * smooth(0, 0.9, dy);
     return o;
   }
   if (h.twist) {
@@ -388,8 +391,9 @@ function spread(x, y, z, o) {
         s1 = smooth(0.93, 1.035, y),
         s2 = smooth(1.035, 1.155, y),
         yn = y + Math.max(0, z - 0.03) * (o.kind === 'skin' ? 1.4 : 0),
-        s3 = o.kind === 'skin' ? smooth(1.245, 1.31, yn) : smooth(1.255, 1.325, y) * (o.neck ?? 0.5),
+        nape = o.kind === 'skin' ? smooth(1.245, 1.31, yn) : smooth(1.255, 1.325, y) * (o.neck ?? 0.5),
         s4 = o.kind === 'skin' ? smooth(1.335, 1.395, yn) : 0,
+        s3 = nape * (1 - (o.kind === 'skin' ? smooth(0.062, 0.1, X) : smooth(0.045, 0.085, X)) * smooth(1.33, 1.3, y)), // the top of the shoulder goes with the shoulder, not with the neck
         cl = smooth(0.02, 0.095, X) * smooth(1.17, 1.27, y) * (1 - s3);
       W[hips] += u * (1 - s1);
       W[spine] += u * s1 * (1 - s2);
@@ -564,7 +568,7 @@ export function build({ limbs, sink = 0 }) {
     tube = (s) =>
       plump * (1.06 - 0.1 * smooth(0, end, s) - 0.1 * bell(s - 0.225, 0.02) - 0.34 * bell(s - end + 0.008, 0.026)),
     round = (s) =>
-      (1 + fat * smooth(0, 0.1, s) * smooth(end + 0.01, end - 0.07, s)) *
+      (1 + fat * smooth(0, 0.1, s) * smooth(end + 0.01, end - 0.2, s)) *
       mix(1, palm, smooth(end - 0.03, end + 0.02, s)),
     /** moves p, which belongs a to an arm, h to the head and otherwise to the trunk */
     go = (p, i, a, h, bare) => {

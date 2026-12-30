@@ -87,9 +87,10 @@ function pose(a, bones) {
   HELPERS.forEach((h, i) => {
     const c = bones[I[h.child]];
     t4[4] = 1;
+    t4[5] = 0;
     share(t4, q4(c), h, a.was[i]);
     if (h.level) level(t4, q4(bones[I[h.parent]]), h.level);
-    turn(t4, c.position.x, c.position.y, c.position.z);
+    turn(t4, c.position.x, c.position.y + t4[5], c.position.z);
     for (const r of [0, 1, 2, 4, 5, 6, 8, 9, 10]) L[r] *= t4[4];
     onto(M, BONES.length + i, I[h.parent]);
   });

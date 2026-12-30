@@ -3,6 +3,7 @@ import { HUE, tone, dice, beam, flat, pool, lantern, holdOn } from '../kit/draw.
 import { stool, bulbs } from '../kit/things.js';
 import { C } from './look.js';
 import { JETTY } from './plan.js';
+import { quilt } from './quilt.js';
 import { landAt, WATER } from './ground.js';
 import { sign, post, basket, stormLamp, fish } from './camp.js';
 const { sin, cos, PI, max, min, abs } = Math,
@@ -153,20 +154,17 @@ export function yard(out) {
 }
 /** an old boat upside down in the grass, ready to be mended. In the space of the place */
 export function old(out) {
-  const n = 10,
-    c = C.coral;
   out.in(7.6, 0, -11.6, 0.5, (o) => {
-    const w = (t) => 0.54 * (1 - abs(t) ** 2.6) ** 0.72,
+    // round over the keel, in bands from rim to rim: cream, a thin blue line, coral, and a patch where a hippo was in the way
+    const w = (t) => 0.54 * (1 - min(1, abs(t)) ** 2.6) ** 0.72 + 0.01,
       h = (t) => 0.6 - 0.34 * abs(t) ** 3,
-      p = (t, s, k) => [s * w(t) * [1.02, 0.94, 0.42, 0][k], [0.1 + 0.02 * abs(t), 0.32, 0.55, 0.6][k] * (h(t) / 0.6), t * 2.2];
-    for (let i = 0; i < n; i++)
-      for (const s of [-1, 1])
-        for (let k = 0; k < 3; k++) {
-          const u = -1 + (2 * i) / n,
-            v = -1 + (2 * (i + 1)) / n,
-            Q = [p(u, s, k), p(v, s, k), p(v, s, k + 1), p(u, s, k + 1)];
-          o.poly(s > 0 ? [Q[1], Q[0], Q[3], Q[2]] : Q, W([C.cream, c, tone(c, -0.2)][k]));
-        }
+      f = (u, v) => {
+        const t = -1 + 2 * u,
+          a = PI * v;
+        return [cos(a) * w(t), 0.1 + 0.02 * abs(t) + (h(t) - 0.1) * sin(a) ** 0.8, t * 2.2];
+      };
+    quilt(o, f, 20, 14, (i, j) => { const k = min(j, 13 - j); return k < 3 ? C.cream : k < 4 ? C.navy : i > 12 && i < 16 && j < 7 ? C.sun : k > 5 ? tone(C.coral, -0.16) : C.coral; }, { back: 0.5 }); // prettier-ignore
+    for (let i = 0; i < 8; i++) o.rod([0, h(-0.8 + i * 0.2), -1.76 + i * 0.44], [0, h(-0.6 + i * 0.2), -1.32 + i * 0.44], 0.026, W(C.plank2, { seg: 6 }));
     for (const q of [-1.2, 1.2]) o.rod([-0.6, 0.06, q], [0.6, 0.06, q], 0.06, W(C.bark, { seg: 7 }));
     o.hardBox([0, 0.3, 0], [0.98, 0.6, 3.7], { s: 'wood' });
   });

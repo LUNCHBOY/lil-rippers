@@ -7,6 +7,7 @@
 //     pong: it plays there and back.   act: an emote of anim/poses.js: pump big clap wave comeon bow groove, or '' for standing about
 //     mood: the face, cupGlad or cupJoy
 //     mid, tall: which part of them, in shares of their height: the middle and how much
+//     over: so many more rows of the picture above that part, for a hand that waves high. h counts them too
 import { THREE, G } from '../../render.js';
 import { newActor } from '../../anim/pick.js';
 import { bodyReady } from '../../body/body.js';
@@ -70,7 +71,7 @@ const reels = new Map(),
   queue = [];
 let busy = false;
 export function reel(R, person, o = {}) {
-  o = { act: '', n: 1, fps: 12, w: 480, h: 560, mid: 0.72, tall: 0.66, turn: 0, start: 0.6, mood: 'cupGlad', ...o };
+  o = { act: '', n: 1, fps: 12, w: 480, h: 560, mid: 0.72, tall: 0.66, turn: 0, start: 0.6, mood: 'cupGlad', over: 0, ...o };
   const key = JSON.stringify([person.id, person.id.startsWith('me') && person.look, o]);
   let f = reels.get(key);
   if (f) return f;
@@ -118,8 +119,9 @@ async function work() {
         see = f.tall * k,
         y = HIGH + tall * f.mid + (see - f.tall * tall) * 0.36,
         far = see / 2 / Math.tan((cam.fov * Math.PI) / 360);
-      cam.aspect = f.w / f.h;
-      cam.updateProjectionMatrix();
+      const part = f.h - f.over;
+      cam.aspect = f.w / part;
+      cam.setViewOffset(f.w, part, 0, -f.over, f.w, f.h);
       cam.position.set(Math.sin(from) * far, y + 0.04, Math.cos(from) * far);
       cam.lookAt(0, y, 0);
       tick(0.5);
