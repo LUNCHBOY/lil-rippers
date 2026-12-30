@@ -498,8 +498,10 @@ function photo(o, t, p, ask) {
     s = begin(o, t, p, ask, 'photo'),
     k = goes('up', clamp(w.up ?? up(t % 7, 1, 5.4, 0.5)), 9),
     v = goes('pitch', clamp(w.pitch ?? 0, -0.8, 0.8), 12),
-    y = lerp(1.13, 1.5, k),
-    z = lerp(0.27, 0.215, k);
+    an = p.actor?.an,
+    big = an && !an.rig.baby ? max(0, (an.skull || 1) - 1) : 0, // the eyes of a child: lower in its big head, and further out
+    y = lerp(1.13, 1.5 - 0.12 * big, k),
+    z = lerp(0.27, 0.215 + 0.12 * big, k);
   o.set(SNAP);
   o[C.head.down] += 9 * (1 - k) - v * 32 * k;
   o[C.chest.bend] -= v * 22 * k;

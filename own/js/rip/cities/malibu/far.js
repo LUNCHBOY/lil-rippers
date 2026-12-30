@@ -89,6 +89,11 @@ export function mountains(out) {
       w = r.in(1.6, 3.4),
       h = r.in(1.0, 1.8),
       q = (u, v) => [cos(a) * R - sin(a) * u, y + v, sin(a) * R + cos(a) * u];
+    // each in the green of its own garden, a row of glass towards the sea
+    const G = (u, v, e) => [cos(a) * (R + e) - sin(a) * u, y + v, sin(a) * (R + e) + cos(a) * u],
+      f = (P, e, c) => out.poly(P.map(([u, v]) => G(u, v, e)), { m: 'glow', c, s: null, two: 1 }); // prettier-ignore
+    f(Array.from({ length: 12 }, (_, j) => { const t = (j / 12) * 2 * PI, k = 1 + 0.16 * sin(j * 2.6 + i); return [(0.4 + 1.75 * cos(t) * k) * w, 0.1 + (1.15 * sin(t) * k * h) / 1.2]; }), 1.2 + (i % 7) * 0.25, i % 3 ? '#77824c' : '#6b7a4a'); // prettier-ignore
+    f([[-w * 0.8, h * 0.3], [w * 0.75, h * 0.3], [w * 0.75, h * 0.78], [-w * 0.8, h * 0.78]], -0.5, '#7d9fae');
     out.poly([q(-w, 0), q(w, 0), q(w, h), q(-w, h)], { m: 'glow', c: r.of(['#e9dcc8', '#dccab4', '#cfc4b8']), s: null, two: 1 });
     out.poly([q(-w * 1.1, h), q(w * 1.1, h), q(w * 0.7, h + 0.7), q(-w * 0.7, h + 0.7)], { m: 'glow', c: r.of(['#a8745f', '#9a8578']), s: null, two: 1 }); // prettier-ignore
   }
@@ -143,6 +148,10 @@ export function along(out) {
     L = [];
   [56, 69, 82].forEach((x, i) => (net(out, x, 0, 0.6), L.push(...players(x, 0.6, i))));
   // the next low house with its red-brown roof
+  out.in(0, 0, 9.4, PI, (q) => {
+    for (const [x, w] of [[-80.4, 2.2], [-77.2, 2.2], [-72.4, 2.8]]) flat(q, rect(x - 0.12, 0.8, x + w + 0.12, 2.2), 0.012, C.white), flat(q, rect(x, 0.9, x + w, 2.1), 0.03, '#5f9ab5'), flat(q, [[x + w * 0.3, 0.9], [x + w * 0.5, 0.9], [x + w * 0.75, 2.1], [x + w * 0.55, 2.1]], 0.045, '#a9d8e4'); // prettier-ignore
+    flat(q, rect(-74.3, 0, -73.2, 2.1), 0.012, C.teal);
+  });
   out.span([70, 0, 9.4], [82, 2.6, 13.6], W('#efe3cf')), out.poly([[69.4, 2.6, 9], [82.6, 2.6, 9], [82.6, 3.3, 11.5], [69.4, 3.3, 11.5]].reverse(), W(C.tile, { two: 1 })), out.poly([[69.4, 2.6, 14], [82.6, 2.6, 14], [82.6, 3.3, 11.5], [69.4, 3.3, 11.5]], W(C.tile, { two: 1 })); // prettier-ignore
   for (let i = 0; i < 20; i++) {
     const x = 54 + i * 6.9 + r.in(-1.5, 1.5),
@@ -282,14 +291,22 @@ export function creek(out) {
     [26.17, 0.31, 0.45],
     [25, -1.74, 0.34],
     [25.68, 11.32, 0.62],
+    [25.1, 13.2, 1.5],
+    [24.5, 9.3, 1.9],
+    [25.9, 8.4, 1.1],
+    [24.0, 2.7, 1.6],
+    [26.6, 1.0, 2.1],
+    [25.6, -0.9, 1.5],
+    [24.4, 16.2, 1.1],
+    [26.4, -6.9, 0.9],
   ]) {
     floorOn(
       out,
       [
         [x - l * 0.5, z],
-        [x, z - 0.032],
+        [x - l * 0.1, z - 0.032 - l * 0.012],
         [x + l * 0.5, z],
-        [x, z + 0.023],
+        [x + l * 0.12, z + 0.023 + l * 0.014],
       ],
       '#a2ccc1',
       0.043,

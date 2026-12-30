@@ -153,11 +153,11 @@ export function living(put, r) {
   }, [3.72, 0, -3.45]); // prettier-ignore
   // ---- the long wall with the carved panel
   put((o) => pew(o, { w: 3.5 }), [X0, 0, -0.55], x0);
-  put((o) => sofa(o, { w: 3.3, n: 3, pillows: [[-1.3, '#eec25a', 0.35], [-1.0, 'tartan', 0.1, 0.68], [1.02, '#3c3a45', -0.1], [1.28, 'tartan2', -0.4]] }), [X0 + 0.14, 0, -0.55], x0); // prettier-ignore
+  put((o) => sofa(o, { w: 3.3, n: 3, pillows: [[-1.3, '#eec25a', 0.35], [-1.0, 'tartan', 0.1, 0.68], [1.02, '#56607a', -0.1], [1.28, 'tartan2', -0.4]] }), [X0 + 0.14, 0, -0.55], x0); // prettier-ignore
   put((o) => {
     carved(o, 2.2, 0.95, 0.03, '#a8653c', { cols: 4 });
     wreath(o, 0.1, 0.5, 0.03, 0.31, { bow: RED });
-  }, [X0 + 0.03, 1.4, 0.55], x0); // prettier-ignore
+  }, [X0, 1.4, 0.55], x0); // prettier-ignore
   put((o) => {
     framed(o, 'top2', 0, 2.14, 0.46, 0.54, { c: GOLD, t: 0.05, mat: 0.07 });
     framed(o, 'frog', 0, 1.5, 0.44, 0.5, { c: GOLD, t: 0.05, mat: 0.07 });

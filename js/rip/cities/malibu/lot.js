@@ -7,7 +7,7 @@ import { TOP, WALL, IN, REAR } from './plan.js';
 import { trestles } from './beach.js';
 import { car } from './cars.js';
 import { POST, POST2, POST3, bar } from './hut.js';
-import { suit } from './left.js';
+import { battens, suit } from './left.js';
 import { sign } from './signs.js';
 const { PI, sin, max, min } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o });
@@ -166,6 +166,7 @@ export function living(out) {
     bar(q, [0, 0, -0.55], [0, 1.7, -0.08], 0.03, POST2);
     q.box([0, 1.2, 0.0], [1.3, 1.24, 0.05], { m: 'wall', c: POST, s: 'wood', pitch: -0.08 });
     sign(q, 'waves', 0, 1.2, 0.075, 1.2);
+    battens(q, 1.2, 1.04, 1.18);
     q.span([-0.5, 0.5, 0.03], [0.5, 0.54, 0.15], W(C.wood));
     for (let i = 0; i < 4; i++) q.box([-0.3 + i * 0.13, 0.56, 0.09], [0.08, 0.03, 0.025], W([C.white, HUE.butter, '#7fd0e6', '#ff9f8a'][i]));
   });

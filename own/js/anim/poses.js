@@ -2746,7 +2746,7 @@ const pumpHold = pose({
   footL: { out: 17, fwd: 10, turn: 14, knee: 12 },
   footR: { out: 17, fwd: -10, turn: 28, knee: 12 },
 });
-/** and then you know it: hip out, chin up, ball by the shoulder, elbow like a wing */
+/** and then you know it: hip out, chin up, the fist by the shoulder */
 const cocky = (k) =>
   pose({
     ...LEAN_R,
@@ -2756,15 +2756,12 @@ const cocky = (k) =>
     R: {
       shrug: 5,
       push: -4,
-      fwd: 24,
-      out: 66,
-      twist: -6,
-      elbow: 128,
+      fwd: 34,
+      out: 42,
+      twist: -20,
+      elbow: 116,
       palm: -40,
-      wrist: 14,
-      curl: 0.5,
-      point: 0.44,
-      thumb: 0.5,
+      ...fist,
     },
     L: onHip,
   });

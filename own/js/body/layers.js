@@ -169,6 +169,60 @@ function work(tops, bottom) {
   };
   return { top: move(0.5, 0), bottom: move(-0.5, DIVE), under };
 }
+const slimmed = new WeakMap(),
+  RING = 0.01; // metres down the arm
+/**
+ * Long sleeves were drawn as wide above the cuff as at the elbow: cloth that has slid down a hanging arm. On a raised arm that made a box of
+ * the forearm. They narrow evenly now, from below the elbow to the cuff. Returns null for a sleeve that ends near the elbow, or that is as
+ * wide at its end. down: [metres from the shoulder, metres across] of a place, as arm() in rig.js; elbow, wrist: metres from the shoulder
+ */
+export function slim(p, down, elbow, wrist) {
+  if (!p) return null;
+  if (slimmed.has(p)) return slimmed.get(p);
+  const from = elbow + 0.045, // a short sleeve worn over a long one reaches this far
+    on = (x, y) => {
+      const [s, n] = down(x, y);
+      return Math.abs(x) > 0.2 && Math.abs(n) < 0.11 && s > from && s < wrist + 0.05 ? [s, n] : null;
+    },
+    // how far the sleeve reaches at each place down the arm: [low, high, back, front]. near: rows of corners are two centimetres apart
+    measure = (near, rings = []) => {
+      for (let i = 0; i < p.n; i++) {
+        const a = on(p.P[i * 3], p.P[i * 3 + 1]);
+        for (let k = -near; a && k <= near; k++) {
+          const r = (rings[Math.round(a[0] / RING) + k] ||= [9, -9, 9, -9]),
+            z = p.P[i * 3 + 2];
+          r[0] = Math.min(r[0], a[1]);
+          r[1] = Math.max(r[1], a[1]);
+          r[2] = Math.min(r[2], z);
+          r[3] = Math.max(r[3], z);
+        }
+      }
+      return rings;
+    },
+    size = (r) => (r[1] - r[0] + r[3] - r[2]) / 2,
+    rings = measure(2),
+    close = measure(1),
+    end = (close.length - 2) * RING,
+    top = rings[Math.round(from / RING)] && size(rings[Math.round(from / RING)]),
+    cuff = Math.min(...close.slice(-6).filter(Boolean).map(size));
+  const last = Math.min(cuff * 1.15, 0.078); // the wrist inside is six centimetres
+  let fix = null;
+  if (top && end > elbow + 0.11 && cuff > 0.03 && cuff < top * 0.88)
+    fix = (P, i) => {
+      const a = on(P[i], P[i + 1]),
+        r = a && rings[Math.round(a[0] / RING)];
+      if (!r) return;
+      const t = Math.min(1, (a[0] - from) / (end - 0.03 - from)),
+        k = Math.min(1, (top + (last - top) * t) / size(r)),
+        n = (a[1] - (r[0] + r[1]) / 2) * (k - 1) * Math.SQRT1_2,
+        z = (r[2] + r[3]) / 2;
+      P[i] += Math.sign(P[i]) * n;
+      P[i + 1] += n;
+      P[i + 2] = z + (P[i + 2] - z) * k;
+    };
+  slimmed.set(p, fix);
+  return fix;
+}
 const mended = new WeakSet();
 /**
  * The first stripe of a striped sleeve lay half under the short sleeve over it and was cut into splinters there. Down to its lower edge

@@ -58,7 +58,11 @@ export function garden() {
   }
   for (let i = 0; i < 24; i++) {
     const P = card((i / 24) * PI * 2 + e.in(-0.1, 0.1), -0.5 - (i % 3) * 0.08), r = e.in(0.5, 0.95), c = tone('#a9bf9d', e.in(-0.04, 0.08)); // prettier-ignore
-    o.poly(Array.from({ length: 11 }, (_, j) => P(cos((j / 11) * PI * 2) * r, 0.25 + sin((j / 11) * PI * 2) * r * 0.85)), { ...G, c }); // prettier-ignore
+    // round heads of leaves, one beside the other, the light on their left sides
+    const head = (u, y, k, d, q) => o.poly(Array.from({ length: 24 }, (_, j) => { const a = (j / 24) * PI * 2, R = r * k * (0.9 + 0.1 * Math.abs(cos(a * 3))); return P(u * r + cos(a) * R, 0.25 + y * r + sin(a) * R * 0.85, d); }), { ...G, c: tone(c, q) }); // prettier-ignore
+    head(0, 0, 1, 0, 0);
+    head(-0.22, 0.3, 0.52, 0.05, 0.13);
+    head(0.4, -0.12, 0.42, 0.1, -0.07);
   }
   // grass round the house
   const F = 26, y = -0.12, c = '#cfdab8'; // prettier-ignore

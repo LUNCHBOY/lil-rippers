@@ -33,9 +33,9 @@ export function loft(put, r) {
     rbox(o, [(a + w) / 2, y + 0.08, z + 0.56], [w - a - 0.3, 0.16, 1.0], 0.05, { c: '#fff8ec', s: null });
     rbox(o, [(a + w) / 2 + 0.4, y + 0.14, z + 0.56], [1.4, 0.1, 1.02], 0.04, { c: '#5f7f9f', s: null });
     rbox(o, [a + 0.44, y + 0.23, z + 0.56], [0.42, 0.16, 0.66], 0.07, { c: '#e2b45c', s: null, puff: 0.3 });
-    o.ball([a + 0.24, y + 0.75, z + 0.1], 0.06, { m: 'glow', s: null, c: '#ffe39a', seg: 10, rings: 7 });
+    o.ball([a + 0.24, y + 0.75, z + 0.055], 0.06, { m: 'glow', s: null, c: '#ffe39a', seg: 10, rings: 7 });
     o.in(-2.35, 0, z + 0.62, 0, (q) => {
-      oval(q, [[0, 0.3, 0.3], [0.12, 0.42, 0.42], [0.28, 0.36, 0.36], [0.38, 0.18, 0.18], [0.4, 0, 0]], ['#d9483a', '#f0923e', '#f2c14e', '#5a9a62'], { m: 'soft', seg: 20 }); // prettier-ignore
+      oval(q, [[0, 0.29, 0.29], [0.05, 0.37, 0.37], [0.12, 0.415, 0.415], [0.19, 0.415, 0.415], [0.26, 0.375, 0.375], [0.32, 0.3, 0.3], [0.37, 0.19, 0.19], [0.395, 0.09, 0.09], [0.4, 0, 0]], ['#c93f34', '#d9483a', '#ea8436', '#f0923e', '#f2c14e', '#f5cc68', '#5a9a62', '#6fae76'], { m: 'soft', seg: 24 }); // prettier-ignore
       // up to the loft: on it nobody has room for the head
       q.hard({ t: 'cyl', c: q.P(0, 0.76, 0), r: 0.38, h: 0.76 }, q.o({ s: 'soft' }));
     });
@@ -43,6 +43,7 @@ export function loft(put, r) {
     for (let i = 0; i < 9; i++) B(o, [a + 0.12 + i * 0.4, y - 0.175, z], [a + 0.15 + i * 0.4, y - 0.158, Z - 0.05], '#c9a87c');
     const L = (t) => [a + 0.1 + t * (b - a - 0.2), y - 0.24 - Math.abs(sin(t * PI * 4)) * 0.12, z + 0.04];
     bent(o, Array.from({ length: 25 }, (_, i) => L(i / 24)), 0.004, '#6a5a50', 4); // prettier-ignore
+    for (let i = 0; i <= 4; i++) rod(o, [L(i / 4)[0], y - 0.2, z + 0.04], L(i / 4), 0.006, '#6a5a50', 5);
     for (let i = 0; i < 22; i++) { const p = L((i + 0.5) / 22); o.ball([p[0], p[1] - 0.02, p[2]], 0.02, { m: 'glow', s: null, c: ['#ffe39a', '#ffc98a', '#ffd9b0'][i % 3], seg: 7, rings: 5 }); } // prettier-ignore
     ['frog', 'top1', 'gull', 'moon'].forEach((k, i) => o.in(a + 0.55 + i * 0.75, 0, z, 0, (q) => framed(q, k, 0, 0.94 + (i % 2) * 0.05, 0.34, 0.42, { t: 0.03, c: SLATS[[1, 5, 7, 3][i]], mat: 0.04 }))); // prettier-ignore
     for (const [x, c] of [[-3.3, '#7fa9a4'], [-2.86, '#e2a47a'], [-1.9, '#b9a6d3']]) rbox(o, [x, 0.17, z + 0.26], [0.38, 0.34, 0.36], 0.03, { c, s: null }), B(o, [x - 0.07, 0.17, z + 0.441], [x + 0.07, 0.24, z + 0.447], '#fffaf0'); // prettier-ignore
@@ -125,7 +126,7 @@ export function mud(put, r) {
   // umbrellas, a mat
   put((o) => {
     o.lathe([0, 0, 0], [[0.11, 0], [0.13, 0.46], [0.115, 0.46], [0.1, 0.03]], { ...Q, m: 'prop', c: '#3f7f8f', seg: 16 });
-    for (const [a, c] of [[0.4, '#d9483a'], [2.6, '#f2c14e'], [4.5, '#7a5a9a']]) rod(o, [0, 0.05, 0], [cos(a) * 0.09, 0.74, sin(a) * 0.09], 0.026, c, 7), bent(o, [[cos(a) * 0.09, 0.74, sin(a) * 0.09], [cos(a) * 0.1, 0.86, sin(a) * 0.1], [cos(a) * 0.15, 0.89, sin(a) * 0.15], [cos(a) * 0.18, 0.84, sin(a) * 0.18]], 0.011, '#8d5638'); // prettier-ignore
+    for (const [a, c] of [[0.4, '#d9483a'], [2.6, '#f2c14e'], [4.5, '#7a5a9a']]) rod(o, [0, 0.03, 0], [cos(a) * 0.09, 0.74, sin(a) * 0.09], 0.026, c, 7), bent(o, [[cos(a) * 0.09, 0.74, sin(a) * 0.09], [cos(a) * 0.1, 0.86, sin(a) * 0.1], [cos(a) * 0.15, 0.89, sin(a) * 0.15], [cos(a) * 0.18, 0.84, sin(a) * 0.18]], 0.011, '#8d5638'); // prettier-ignore
     o.hard({ t: 'cyl', c: o.P(0, 0.3, 0), r: 0.13, h: 0.3 }, o.o({ s: 'metal' }));
   }, [X0 + 0.22, 0, Z1 - 0.22]); // prettier-ignore
   put((o) => {
@@ -140,8 +141,8 @@ export function mud(put, r) {
     }
     for (let i = 0; i < n; i++) {
       const q = (a, b, z, z2, c) => o.poly([[...b[i], z2], [...b[i + 1], z2], [...a[i + 1], z], [...a[i], z]], { ...Q, m: 'prop', c, two: 1 }); // prettier-ignore
-      q(up, i0, 0.02, 0.045, '#cf3a3c');
-      q(i1, lo, 0.045, 0.02, '#dd4a48');
+      q(up, i0, 0.004, 0.045, '#cf3a3c');
+      q(i1, lo, 0.045, 0.004, '#dd4a48');
       q(i0, i1, 0.03, 0.03, '#d3e4e6');
     }
   }, [X0, 1.58, 17.4], x0); // prettier-ignore
@@ -163,7 +164,12 @@ export function wash(put, r) {
     B(o, [-0.06, 0, 0.1], [-0.02, 0.127, w], tone(c, -0.12));
     B(o, [-0.03, 0.12, 0.108], [-0.022, 1.9, w - 0.008], '#6b7488');
     B(o, [-0.03, 1.9, 0.108], [-0.022, h, w - 0.008], '#565d70');
-    o.poly([[-0.038, 0.4, 0.3], [-0.038, 0.4, 0.55], [-0.038, 1.7, 0.95], [-0.038, 1.7, 0.7]], { ...Q, m: 'thin', c: '#8792a6', two: 1 }); // prettier-ignore
+    // through the glass one sees its tiles and the big round shower head
+    const see = (P, c, x = -0.036) => o.poly(P.map(([y, z]) => [x, y, z]), { ...Q, m: 'thin', c, two: 1 }); // prettier-ignore
+    for (let i = 1; i < 6; i++) see([[0.12 + i * 0.297, 0.14], [0.127 + i * 0.297, 0.14], [0.127 + i * 0.297, w - 0.04], [0.12 + i * 0.297, w - 0.04]], '#7a8398'); // prettier-ignore
+    for (let i = 1; i < 4; i++) see([[0.16, 0.14 + i * 0.235], [0.16, 0.147 + i * 0.235], [1.88, 0.147 + i * 0.235], [1.88, 0.14 + i * 0.235]], '#7a8398', -0.041); // prettier-ignore
+    see([[1.62, 0.3], [1.66, 0.3], [1.66, 0.62], [1.62, 0.62]], '#97a0b2', -0.046);
+    see([[1.52, 0.42], [1.52, 0.8], [1.56, 0.78], [1.6, 0.66], [1.62, 0.61], [1.6, 0.56], [1.56, 0.44]], '#a4adbd', -0.051);
     for (const [a, b] of [[[1.88, 0.1], [1.92, w]], [[0.12, 0.1], [1.9, 0.14]], [[0.12, w - 0.04], [1.9, w]], [[0.112, 0.1], [0.16, w]]]) B(o, [-0.05, ...a], [-0.02, ...b], '#d5d3cc'); // prettier-ignore
     rod(o, [-0.09, 0.95, w - 0.12], [-0.09, 1.2, w - 0.12], 0.011, '#d5d3cc', 7);
     hard(o, [-0.02, 0, 0], [X1 - sx, r.h, w + 0.12], 'wall');

@@ -6,11 +6,19 @@ const { PI, max } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   GLASS = '#4a6f88',
   SKY = '#a9d3e0';
+/** an outline whose corners a hand has taken off, r metres. only: which corners, all if left out */
+const soft = (P, r, only) =>
+  P.flatMap((b, i) => {
+    if (only && !only.includes(i)) return [b];
+    const [m, n] = [P.at(i - 1), P[(i + 1) % P.length]].map((a) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]), d = Math.min(r, l * 0.45); return [0, 1].map((k) => b[k] + ((a[k] - b[k]) * d) / l); }); // prettier-ignore
+    return [m, [0, 1].map((k) => 0.25 * m[k] + 0.5 * b[k] + 0.25 * n[k]), n];
+  });
 /** a wheel at x on the side that looks to +z */
 const wheel = (q, x, b, r = 0.32) => {
-  flat(q, disc(x, r + 0.03, r + 0.1, 12).filter((p) => p[1] > 0.24), b + 0.004, '#4a3a50');
-  q.in(x, r, b - 0.1, 0, (t) => t.lathe([0, 0, 0], [[r, -0.08], [r, 0.09], [r * 0.9, 0.12], [0, 0.11]], W('#3f3548', { seg: 10, tilt: [0, PI / 2, 0] }))); // prettier-ignore
-  flat(q, disc(x, r, r * 0.6, 10), b + 0.03, '#d5dce0');
+  flat(q, disc(x, r + 0.03, r + 0.1, 20).filter((p) => p[1] > 0.24), b + 0.004, '#4a3a50');
+  q.in(x, r, b - 0.1, 0, (t) => t.lathe([0, 0, 0], [[r, -0.08], [r, 0.09], [r * 0.9, 0.12], [0, 0.11]], W('#3f3548', { seg: 16, tilt: [0, PI / 2, 0] }))); // prettier-ignore
+  flat(q, disc(x, r, r * 0.62, 16), b + 0.03, '#d5dce0'), flat(q, disc(x, r, r * 0.44, 14), b + 0.034, '#9aa3b4');
+  for (let i = 0; i < 5; i++) { const a = i * 1.257 + x, p = (e, k) => [x + r * k * Math.cos(a + e), r + r * k * Math.sin(a + e)]; flat(q, [p(-0.5, 0.12), p(-0.13, 0.46), p(0.13, 0.46), p(0.5, 0.12)], b + 0.038, '#e6ebee'); } // prettier-ignore
 };
 /** o: c colour, kind: 'sedan' 'wagon' 'pickup', far: 1 fewer parts and not solid, lights: 1 a bar of lamps on the roof, wood: 1 planks along its sides,
  *  gate: 1 its back stands open (a wagon), boards: [[across, how long, colours], ..] on the roof */
@@ -29,8 +37,9 @@ export function car(out, o = {}) {
   if (o.gate) load(out, { a, b, mid, top, x0, r0, r1, x1, c, W });
   else if (o.bed) bed(out, { a, b, mid, top, x0, r0, r1, x1, c, W });
   else {
-    out.prism([[-a, 0.42], [-a + 0.1, 0.3], [a - 0.12, 0.3], [a, 0.44], [a - 0.03, mid - 0.2], [a - 0.25, mid - 0.09], [x1, mid], [-a + 0.05, mid]], -b, b, W(c)); // prettier-ignore
-    out.prism([[x0, mid], [x1, mid], [r1, top - 0.03], [r1 - 0.12, top], [r0 + 0.1, top], [r0, top - 0.04]], -b + 0.1, b - 0.1, W(o.c2 || tone(c, 0.12))); // prettier-ignore
+    const R = o.far ? (P) => P : soft;
+    out.prism(R([[-a, 0.42], [-a + 0.1, 0.3], [a - 0.12, 0.3], [a, 0.44], [a - 0.03, mid - 0.2], [a - 0.25, mid - 0.09], [x1, mid], [-a + 0.05, mid]], 0.1), -b, b, W(c)); // prettier-ignore
+    out.prism(R([[x0, mid], [x1, mid], [r1, top - 0.03], [r1 - 0.12, top], [r0 + 0.1, top], [r0, top - 0.04]], 0.06, [2, 3, 4, 5]), -b + 0.1, b - 0.1, W(o.c2 || tone(c, 0.12))); // prettier-ignore
   }
   for (const s of [1, -1])
     out.in(0, 0, 0, s > 0 ? 0 : PI, (q) => {
@@ -55,14 +64,20 @@ export function car(out, o = {}) {
         flat(q, X([[R(lo) - 0.62, lo + 0.06], [R(lo) - 0.42, lo + 0.06], [R(hi) - 0.16, hi - 0.03], [R(hi) - 0.36, hi - 0.03]]), z + 0.004, SKY); // prettier-ignore
         for (const x of k === 'pickup' ? [x0 + 0.02, x1 - 0.25] : [m, x1 - 0.2, x0 + 0.55]) flat(q, X(rect(x - 0.01, 0.4, x + 0.01, mid - 0.03)), b + 0.009, tone(c, -0.3)); // prettier-ignore
         beam(q, [-a + 0.1, 0.5, b], [a - 0.1, 0.55, b + 0.02], tone(c, -0.2));
+        const h = s * (k === 'pickup' ? x0 + 0.24 : m - 0.24); // the handle of a door
+        beam(q, [h - 0.08, mid - 0.16, b], [h + 0.08, mid - 0.13, b + 0.022], '#d5dce0');
       }
       for (const x of [a - 0.85, -a + 0.88])
-        if (o.far) flat(q, disc(s * x, 0.33, 0.38, 9).map(([u, v]) => [u, max(0.02, v)]), b + 0.02, '#3f3548'), flat(q, disc(s * x, 0.33, 0.18, 7), b + 0.03, '#d5dce0'); // prettier-ignore
+        if (o.far) flat(q, disc(s * x, 0.33, 0.38, 16).map(([u, v]) => [u, max(0.02, v)]), b + 0.02, '#3f3548'), flat(q, disc(s * x, 0.33, 0.21, 12), b + 0.03, '#d5dce0'); // prettier-ignore
         else wheel(q, s * x, b);
     });
   for (const [x, e, r] of [[a, 1, PI / 2], [-a, -1, -PI / 2]])
     out.in(x, 0, 0, r, (q) => {
       beam(q, [-b - 0.025, 0.32, -0.06], [b + 0.025, 0.5, 0.07], '#cfd8dc'); // wider than the body, or their sides lie in one plane
+      if (!o.far) {
+        if (e > 0) for (let i = 0; i < 4; i++) flat(q, rect(-0.4, 0.545 + i * 0.045, 0.4, 0.57 + i * 0.045), 0.012, i % 2 ? '#cfd8dc' : '#4a3a50'); // prettier-ignore
+        flat(q, rect(-0.2, 0.355, 0.2, 0.465), 0.076, '#fff3cf'), flat(q, rect(-0.14, 0.39, 0.14, 0.43), 0.081, '#33427a');
+      }
       for (const s of [-1, 1]) flat(q, e > 0 ? disc(s * 0.6, 0.64, 0.12, 12) : rect(s * 0.64 - 0.14, 0.58, s * 0.64 + 0.14, 0.72), 0.012, e > 0 ? '#fff3cf' : '#d8402f'); // prettier-ignore
     });
   // front and back window
@@ -103,7 +118,7 @@ export function car(out, o = {}) {
 export const BED = 0.66;
 /** a pickup whose back flap hangs down: one sees into it, and the dog sees out */
 function bed(out, { a, b, mid, top, x0, r0, r1, x1, c, W }) {
-  out.prism([[x0, 0.3], [a - 0.12, 0.3], [a, 0.44], [a - 0.03, mid - 0.2], [a - 0.25, mid - 0.09], [x1, mid], [x0, mid]], -b, b, W(c)); // prettier-ignore
+  out.prism(soft([[x0, 0.3], [a - 0.12, 0.3], [a, 0.44], [a - 0.03, mid - 0.2], [a - 0.25, mid - 0.09], [x1, mid], [x0, mid]], 0.1, [1, 2, 3, 4]), -b, b, W(c)); // prettier-ignore
   out.prism([[-a, 0.42], [-a + 0.1, 0.3], [x0, 0.3], [x0, BED], [-a, BED]], -b, b, W(c, { cap: tone(c, -0.45) }));
   out.prism([[x0, mid], [x1, mid], [r1, top - 0.03], [r1 - 0.12, top], [r0 + 0.1, top], [r0, top - 0.04]], -b + 0.1, b - 0.1, W(tone(c, 0.12))); // prettier-ignore
   for (const s of [-1, 1]) out.span([-a + 0.03, BED, s > 0 ? b - 0.09 : -b], [x0, mid, s > 0 ? b : -b + 0.09], W(c, { cap: tone(c, 0.25) }));
@@ -117,7 +132,7 @@ const GATE = -1.25;
 function load(out, { a, b, mid, top, x0, r0, r1, x1, c, W }) {
   const c2 = tone(c, 0.12),
     glow = (p, k) => out.poly(p, { m: 'glow', c: k, s: null });
-  out.prism([[GATE, 0.3], [a - 0.12, 0.3], [a, 0.44], [a - 0.03, mid - 0.2], [a - 0.25, mid - 0.09], [x1, mid], [GATE, mid]], -b, b, W(c)); // prettier-ignore
+  out.prism(soft([[GATE, 0.3], [a - 0.12, 0.3], [a, 0.44], [a - 0.03, mid - 0.2], [a - 0.25, mid - 0.09], [x1, mid], [GATE, mid]], 0.1, [1, 2, 3, 4]), -b, b, W(c)); // prettier-ignore
   out.prism([[-a, 0.42], [-a + 0.1, 0.3], [GATE, 0.3], [GATE, 0.56], [-a, 0.56]], -b, b, W(c));
   out.prism([[GATE, mid], [x1, mid], [r1, top - 0.03], [r1 - 0.12, top], [GATE, top]], -b + 0.1, b - 0.1, W(c2));
   for (const s of [-1, 1]) {

@@ -59,10 +59,10 @@ export function shelter(out) {
     out.rod(a, b, r.in(0.045, 0.075), W(r.of(K), { r2: 0.032, seg: 6 }));
   }
   // the cloths, patched; dark on their inner side
-  for (const [x0, x1, t0, t1, c, c2] of [[-1.95, -0.3, 0.0, 1.02, HUE.red, '#fbeed6'], [-0.42, 1.0, 0.06, 0.9, C.navy, C.navy], [0.85, 1.95, 0.0, 1.0, C.teal, '#fbeed6']]) // prettier-ignore
+  for (const [x0, x1, t0, t1, c, c2] of [[-1.95, -0.3, 0.0, 1.02, HUE.red, '#fbeed6'], [-0.42, 1.0, 0.06, 0.9, C.navy, '#2f5f8f'], [0.85, 1.95, 0.0, 1.0, C.teal, '#fbeed6']]) // prettier-ignore
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
       const u = x0 + ((x1 - x0) * i) / 4, v = x0 + ((x1 - x0) * (i + 1)) / 4, q = (j, k) => t0 + ((t1 - t0) * j) / 4 + (j === 4 ? 0.035 * (k % 2) : 0), c0 = i % 2 ? c2 : c, e = c === C.navy ? 0.15 : 0.11; // prettier-ignore
-      out.poly([P(v, q(j, i + 1), e), P(u, q(j, i), e), P(u, q(j + 1, i), e), P(v, q(j + 1, i + 1), e)], W(c0, { two: 1, back: tone(c0, -0.5) }));
+      out.poly([P(v, q(j, i + 1), e), P(u, q(j, i), e), P(u, q(j + 1, i), e), P(v, q(j + 1, i + 1), e)], W(c0, { two: 1, back: tone(c0, -0.26) }));
     } // prettier-ignore
   for (const [x, t, c] of [[0.1, 0.62, HUE.butter], [0.62, 0.36, HUE.pink]]) out.poly([P(x + 0.19, t - 0.08, 0.17), P(x - 0.17, t - 0.1, 0.17), P(x - 0.19, t + 0.09, 0.17), P(x + 0.16, t + 0.08, 0.17)], W(c, { two: 1 })); // prettier-ignore
   // inside: a rug, cushions, a tin with candles, a crate for a shelf; on the pole whatever was found with a hole in it

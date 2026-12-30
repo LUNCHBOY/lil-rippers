@@ -20,6 +20,7 @@ import './hut.js';
 import './left.js';
 import './look.js';
 import './lot.js';
+import './paintings.js';
 import './people.js';
 import './plan.js';
 import './rocks.js';

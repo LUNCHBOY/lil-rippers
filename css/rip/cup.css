@@ -100,7 +100,7 @@ button.ccup{--s:none;display:grid;grid-template-rows:22.6em auto auto;justify-it
 @keyframes vin{from{transform:translateX(var(--f))}}@keyframes vdrop{from{transform:translate(180px,-1000px)}}
 .vside{left:0;top:0;width:40em;height:45em}.vside.right{left:40em}
 .vside>*{position:absolute}
-.vman{left:-8.2em;bottom:-1.8em;height:42em;width:48.7em;animation:vman .42s .06s cubic-bezier(.16,1,.3,1) backwards}
+.vman{left:-8.2em;bottom:-1.8em;height:52em;width:48.7em;animation:vman .42s .06s cubic-bezier(.16,1,.3,1) backwards}
 .right .vman{left:auto;right:-8.2em;--g:14em}@keyframes vman{from{transform:translateX(var(--g,-14em));opacity:0}}
 .vtop,.vsweep{left:19.6em;top:18.6em}.right .vtop,.right .vsweep{left:2.2em}
 .vsweep{width:21em;height:13em;margin:4.1em 0 0 -1.4em;transform:rotate(-7deg)}.vsweep g{animation:vsweep .5s linear infinite}@keyframes vsweep{50%{transform:rotate(9deg) scale(1.03)}}
@@ -110,7 +110,7 @@ button.ccup{--s:none;display:grid;grid-template-rows:22.6em auto auto;justify-it
 .vname .shout{font-size:1em;text-align:left}.right .vname .shout{text-align:right}
 .vwho{display:flex;align-items:baseline;gap:.8em;left:2.6em;bottom:1.5em;padding:.4em 1.3em .5em .8em;color:var(--cream);font-size:1.15em;font-weight:600;isolation:isolate;transform:rotate(-3deg)}
 .vwho::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.7em 0 .8em stretch}
-.right .vwho{left:auto;right:3em}.vwho b{font:400 1.2em/1 var(--show)}
+.vside:not(.right) .vwho{left:14.2em}.right .vwho{left:auto;right:3em}.vwho b{font:400 1.2em/1 var(--show)}
 .vhi{left:15.4em;top:.35em;white-space:nowrap;padding:.55em .9em .65em;font:400 1.35em/1.1 var(--show);background:var(--cream);transform:rotate(-3deg);clip-path:polygon(2% 6%,98% 0,100% 90%,30% 94%,14% 122%,15% 95%,0 97%);animation:vtop .24s .34s var(--in) backwards}
 .right .vhi{left:7em;top:.35em;clip-path:polygon(2% 6%,98% 0,100% 90%,86% 94%,88% 122%,70% 95%,0 97%)}
 .vmid{left:40.2em;top:11em;width:0;display:grid;place-items:center}.vmid .shout{font-size:7em}
@@ -127,7 +127,7 @@ button.ccup{--s:none;display:grid;grid-template-rows:22.6em auto auto;justify-it
 .wtop{width:15em;height:15em;left:42.6em;top:24.4em}
 .wclap .wman{display:block;height:22em;width:19.44em}.wclap.w0{left:52em;top:14.6em}.wclap.w1{left:5.6em;top:15.4em}.wclap.w2{left:62em;top:16em}
 .wname{left:2.2em;bottom:1.6em;line-height:1;transform:rotate(-3deg);transform-origin:0 100%}.wname .shout{font-size:1em;text-align:left}
-.win .wwho{left:3.4em;bottom:1.2em}
+.win .wwho{left:14.6em;bottom:1.2em}
 .cbox>.wfoot{left:auto;right:2em;top:auto;bottom:2.4em;width:auto;margin:0}.wfoot .cbtns{gap:2em}
 /* the brush tail of a big button reaches past it */
 .cfoot:not(.wfoot) .cbtns>.txt{position:relative;top:.1em}

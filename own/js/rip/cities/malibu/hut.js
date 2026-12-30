@@ -201,6 +201,7 @@ export function hut(out, [w, h, d]) {
   lowRoof(out, w, h, d);
   // on the roof: the name with a row of bulbs, the chimney of the stove, a cooler nobody misses, a long board
   sign(out, 'hut', -0.2, h + 0.92, 0.1, 4.1, { board: POST, t: 0.08, edge: 0.09, s: 'wood' });
+  out.in(-0.2, h + 0.92, 0.1, PI, (q) => sign(q, 'noon', 0, 0, 0.006, 4.1));
   for (const x of [-1.9, 1.5]) bar(out, [x, h + 0.2, 0.05], [x, h + 1.3, 0.02], 0.045, POST), bar(out, [x, h + 0.8, 0], [x, h + 0.35, -0.75], 0.035, POST2); // prettier-ignore
   for (let i = 0; i < 15; i++) out.ball([-2.32 + i * 0.303, h + 1.4, 0.16], 0.045, { m: 'glow', c: i % 3 ? '#fff0bf' : '#ffd26b', s: null, seg: 7, rings: 5 }); // prettier-ignore
   out.lathe([-2.2, h + 0.2, -2.1], [[0.12, 0], [0.12, 0.75], [0.22, 0.78], [0.2, 0.84], [0.05, 1.0], [0, 1.0]], W('#8a7f92', { seg: 10 }));

@@ -91,6 +91,8 @@ export function tower(out, [w, h, d]) {
   // the deck
   out.span([-a, h - 0.1, -b], [a, h, b], { m: 'wall', c: P2, cap: '#d9d3c4', s: 'deck' });
   beam(out, [-a + 0.05, h - 0.26, -b + 0.05], [a - 0.05, h - 0.1, b - 0.05], T);
+  // joists under it, and rafters under the roof further down: one stands below both
+  for (let i = 0; i < 6; i++) { const x = -a + 0.34 + (i * (w - 0.68)) / 5; beam(out, [x - 0.045, h - 0.36, -b + 0.08], [x + 0.045, h - 0.26, b - 0.08], P2, { skip: 'Y' }); } // prettier-ignore
   for (let i = 1; i < 14; i++) floorOn(out, rect(-a, -b + (d * i) / 14 - 0.01, a, -b + (d * i) / 14 + 0.01), '#b9b5ab', h + 0.004); // prettier-ignore
   out.in(0, h, 0, 0, (o) => {
     const lean = 0.34, // how far the upper edge of the front window stands out
@@ -134,6 +136,7 @@ export function tower(out, [w, h, d]) {
     o.poly([[R[0], B + t, R[3]], [R[1], B + t, R[3]], [R[1], A + t, R[2]], [R[0], A + t, R[2]]], W('#dfe6e0'));
     o.poly([[R[0], A, R[2]], [R[1], A, R[2]], [R[1], B, R[3]], [R[0], B, R[3]]], W(P2));
     o.poly([[R[0], B, R[3]], [R[1], B, R[3]], [R[1], B + t, R[3]], [R[0], B + t, R[3]]], W(C.white));
+    for (let i = 0; i < 6; i++) o.box([R[0] + 0.12 + i * 0.6, (A + B) / 2 - 0.035, (R[2] + R[3]) / 2], [0.09, 0.08, hypot(R[3] - R[2], B - A) - 0.1], W(P, { pitch: -atan2(B - A, R[3] - R[2]) })); // prettier-ignore
     o.poly([[R[1], A, R[2]], [R[0], A, R[2]], [R[0], A + t, R[2]], [R[1], A + t, R[2]]], W(P));
     o.poly([[R[1], B, R[3]], [R[1], A, R[2]], [R[1], A + t, R[2]], [R[1], B + t, R[3]]], W(P2));
     o.poly([[R[0], A, R[2]], [R[0], B, R[3]], [R[0], B + t, R[3]], [R[0], A + t, R[2]]], W(P2));
