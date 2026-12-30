@@ -48,6 +48,62 @@ function pieceOf(S, name) {
   return q;
 }
 
+/**
+ * The two long ends of a moustache that is waxed and curled up (stache.curl: how long, 1 as drawn here). They hang on the hair over the lip, so they go where the corners
+ * of the mouth go: up and out with a smile, down with a stern look
+ */
+const CURL = [[0.022, 1.4065, 0.004], [0.036, 1.4, 0.007], [0.052, 1.3985, 0.009], [0.068, 1.408, 0.011], [0.079, 1.426, 0.014], [0.079, 1.445, 0.018], [0.069, 1.4535, 0.02]], // prettier-ignore
+  THICK = [0.007, 0.0095, 0.0098, 0.0085, 0.0065, 0.004, 0.0006],
+  AROUND = 8,
+  ALONG = 18;
+/** a value at u 0..1 along evenly spaced ones, without corners */
+const along = (list, u) => {
+  const t = u * (list.length - 1),
+    i = Math.min(list.length - 2, Math.floor(t)),
+    k = t - i,
+    g = (j) => list[Math.max(0, Math.min(list.length - 1, j))],
+    [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
+  return b + 0.5 * k * (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a)));
+};
+function curls(relief, long) {
+  const P = [],
+    N = [],
+    F = [],
+    us = [];
+  for (const s of [1, -1]) {
+    const v = P.length / 3,
+      at = (u) => {
+        const [x, y, out] = [0, 1, 2].map((q) => along(CURL.map((p) => p[q]), u)),
+          X = CURL[0][0] + (x - CURL[0][0]) * long,
+          Y = CURL[0][1] + (y - CURL[0][1]) * long;
+        // past the widest part of the face the skin falls away, and a waxed end does not
+        return [X, Y, relief.z(Math.min(X, 0.05), Y) + out];
+      };
+    for (let i = 0; i <= ALONG; i++) {
+      const u = i / ALONG,
+        c = at(u),
+        a = at(Math.max(0, u - 0.02)),
+        b = at(Math.min(1, u + 0.02)),
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+        across = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l],
+        r = Math.max(0.0005, along(THICK, u));
+      for (let j = 0; j < AROUND; j++) {
+        const w = (j / AROUND) * 2 * Math.PI,
+          [f, o] = [Math.cos(w), Math.sin(w)];
+        P.push(s * (c[0] + across[0] * f * r), c[1] + across[1] * f * r, c[2] + o * r * 0.8);
+        N.push(s * across[0] * f, across[1] * f, o);
+        us.push(u);
+        if (i === ALONG) continue;
+        const p = v + i * AROUND + j,
+          q = v + i * AROUND + ((j + 1) % AROUND);
+        F.push(...(s > 0 ? [p, p + AROUND, q, q, p + AROUND, q + AROUND] : [p, q, p + AROUND, q, q + AROUND, p + AROUND]));
+      }
+    }
+  }
+  const n = us.length;
+  return { n, P: new Float32Array(P), N: new Float32Array(N), F, T: new Uint8Array(n), AO: new Uint8Array(n).fill(255), us };
+}
+
 /** what grows around the mouth of this look, or null. relief: the front of that face. warp(p): the change of shape the head got */
 export function makeWhiskers(S, look, relief, warp) {
   const { beard, stache } = look.face,
@@ -57,6 +113,7 @@ export function makeWhiskers(S, look, relief, warp) {
   if (stache) {
     const n = stache.up ? 'stache-up' : 'stache';
     list.push([pieceOf(S, n), stache, GAPS[n]]);
+    if (stache.curl) list.push([curls(relief, stache.curl), stache, GAPS[n]]);
   }
   const all = list.filter(([p]) => p);
   return all.length ? new Whiskers(all, look, relief, warp) : null;
@@ -89,7 +146,7 @@ class Whiskers {
         this.AO[v + i] = p.AO[i] / 255;
       }
       for (let i = 0; i < p.F.length; i++) this.F[f + i] = v + p.F[i];
-      this.parts.push({ from: v, to: v + p.n, gap });
+      this.parts.push({ from: v, to: v + p.n, gap, us: p.us });
       v += p.n;
       f += p.F.length;
     }
@@ -102,9 +159,13 @@ class Whiskers {
     const { rest, P, relief, look } = this,
       // a round mouth ends steeply, and from one corner of the hair to the next is a straight line: look a little towards the middle too
       inn = mix(0.76, 0.68, round);
-    for (const { from, to, gap } of this.parts) {
+    for (const { from, to, gap, us } of this.parts) {
       const wide = Math.max(half + 0.0022, gap.w * 0.84),
         more = (wide - gap.w) * gap.spread;
+      if (us) {
+        this.wag(from, us, more, mid, up, rise);
+        continue;
+      }
       for (let i = from * 3; i < to * 3; i += 3) {
         const x = rest[i],
           y = rest[i + 1],
@@ -151,6 +212,29 @@ class Whiskers {
         shape(P, i, look);
         settle(P, i, 1);
       }
+    }
+  }
+  /** the curled ends: they begin where the hair over the lip ends, and turn about that spot, their tips the most */
+  wag(from, us, more, mid, up, rise) {
+    const { rest, P, look } = this,
+      [X, Y] = CURL[0];
+    for (let k = 0; k < us.length; k++) {
+      const i = (from + k) * 3,
+        s = rest[i] < 0 ? -1 : 1,
+        lift = rise(s),
+        // how much the corners pull: a smile lifts the tips (not into the eyes), a mouth that hangs lets them down
+        turn = Math.max(-0.62, Math.min(0.16, (lift - 0.003) * 62)) * smooth(0, 0.75, us[k]),
+        [c, n] = [Math.cos(turn), Math.sin(turn)],
+        x = Math.abs(rest[i]) - X,
+        y = rest[i + 1] - Y,
+        // an open mouth pushes it up where it lies over the lip
+        base = Math.max(Y + lift, up(s * 0.7) + 0.006);
+      P[i] = s * (X + (more * X) / 0.034 + x * c - y * n) + mid;
+      P[i + 1] = base + x * n + y * c;
+      P[i + 2] = rest[i + 2];
+      this.warp(P, i);
+      shape(P, i, look);
+      settle(P, i, 1);
     }
   }
 }
