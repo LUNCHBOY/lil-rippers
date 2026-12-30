@@ -6,7 +6,7 @@ import { parasol, bench, bush, lampPost } from '../kit/things.js';
 import { palm } from '../kit/palm.js';
 import { PALMS } from './plan.js';
 
-const { PI, sin, cos, abs } = Math;
+const { PI, sin, cos, abs, min, max } = Math;
 const LIT = ['#ffd98a', '#ffc36a', '#ffe9b8', '#8fd0ff', '#ff9ac0'];
 /** one tower of the far bank, its front to +z. kind: offices with rows of windows, flats with balconies, long bands, a crown of ribs, a round one */
 function tower(o, h, kind, i, r) {
@@ -124,6 +124,24 @@ export function harbour(o) {
   );
   for (const y of [43.5, 44.5, 45.5]) o.box([33, y, -45], [5.5, 0.45, 5.5], glow(y === 44.5 ? '#ffe7a8' : NEON[0]));
   o.ball([33, 54.2, -45], 0.5, glow('#ff5a5a', { seg: 8, rings: 5 }));
+  // far out the other shore: two lines of hills, a small town along the water, and on the last rock a lighthouse
+  const hills = (z, H, seed, c) => {
+      const top = (x) => H * (0.5 + 0.28 * sin(x * 0.034 + seed) + 0.16 * sin(x * 0.081 + seed * 2.3)) * min(1, max(0, 1.12 - (abs(x - 8) / 118) ** 4));
+      for (let i = 0; i < 40; i++) { const [a, b] = [-112 + i * 6, -106 + i * 6]; o.poly([[b, -1.1, z], [a, -1.1, z], [a, top(a), z], [b, top(b), z]], paint(c)); } // prettier-ignore
+      return top;
+    };
+  hills(158, 17, 1, '#54398f');
+  const near = hills(140, 9.5, 4, '#33307c');
+  for (let i = 0; i < 46; i++) {
+    const x = -88 + i * 4 + r() * 2.4, y = 0.1 + r() ** 2 * max(0, near(x) - 1.6), w = 0.5 + r() * 0.5, c = r.of(['#ffd98a', '#ffc36a', '#ffe9b8', '#ff9ac0']); // prettier-ignore
+    if (abs(x - 52) < 9) continue; // the rock is dark: only its lamp
+    o.poly([[x + w, y, 139.8], [x, y, 139.8], [x, y + 0.75, 139.8], [x + w, y + 0.75, 139.8]], glow(c));
+    if (y < 1.4) floorOn(o, rect(x, 116 - w * 9, x + w, 138), tone(c, -0.3), -0.96, glow(tone(c, -0.3))); // and its light in the water
+  }
+  o.lathe([52, 0, 134], [[9, -1.1], [7.4, 0.9], [4.6, 2.4], [1.4, 3.1], [0, 3.1]], { ...paint('#2a2566'), seg: 9 });
+  for (const [y, h, a, b, c] of [[3, 2.6, 1.15, 1.0, white], [5.6, 2.2, 1.0, 0.88, red], [7.8, 2.4, 0.88, 0.76, white]]) o.lathe([52, y, 134], [[a, 0], [b, h]], { ...paint(tone(c, -0.25)), seg: 10 }); // prettier-ignore
+  o.lathe([52, 10.2, 134], [[1.15, 0], [1.15, 0.3], [0.6, 0.3]], { ...paint(ink), seg: 10 }), o.lathe([52, 10.5, 134], [[0.66, 0], [0.66, 1.3]], glow('#fff3c4', { seg: 8 })), o.lathe([52, 11.8, 134], [[0.95, 0], [0, 1.0]], { ...paint(red), seg: 10 }); // prettier-ignore
+  floorOn(o, rect(51.2, 88, 52.8, 124), '#ffe7a8', -0.955, glow('#ffe7a8'));
   // They all came by boat, with a lamp at the masthead and lights down to the deck.
   for (let i = 0; i < 18; i++) {
     const x = i < 8 ? -30 - r() * 10 : 30 + r() * 13,
