@@ -29,7 +29,8 @@ const HEAD = { mid: [0, 0.095, -0.012], side: 0.132, up: 0.15, down: 0.137, fron
   THIGH = 0.078,
   PICK = 0.075, // the elbow turns by so much more in a tick than in the one before, radians
   OK = 0.002, // this deep is as good as outside
-  THICK = { uparm: 0.066, forearm: 0.036, hand: 0.019 };
+  THICK = { uparm: 0.066, forearm: 0.036, hand: 0.019 },
+  THIN = 0.02; // the upper arm beside a child's big head: better a little of the sleeve in the hair than arms that never get above the shoulder
 /** who wears wide sleeves or hair that stands out further than HEAD, by their way to move, measured on their bodies by
  * tools/anim/clear.mjs: how thick the upper arm and the forearm are, how far the hair stands out beside the jaw, and all round, metres */
 export const WEAR = {
@@ -50,6 +51,7 @@ export class Clear {
     this.wear = null; // one of WEAR
     this.points = 4; // of each length of an arm, so many and one more are looked at
     this.off = false; // nobody can see it from there
+    this.shy = false; // the arms keep well away from the head
     this.b = v3();
     this.h = v3();
   }
@@ -130,7 +132,7 @@ export class Clear {
     this.big = big;
     this.s = g.s;
     // each length of the arm: how thick, and how much of the clothes over it does not count, metres
-    THICKS[0] = Math.max(THICK.uparm + sleeve, this.wear?.[0] || 0);
+    THICKS[0] = Math.max((big > 1.2 && !this.shy ? THIN : THICK.uparm) + sleeve, this.wear?.[0] || 0);
     THICKS[1] = low + more;
     THICKS[2] = THICK.hand;
     THICKS[3] = 0.011;
