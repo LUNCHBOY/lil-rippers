@@ -74,10 +74,10 @@ export const FRONTS = {
       F([p(-1, 0.62), [x - 0.42, y - 0.75], [x, y]], '#ffffff', 0.024), F([[x - 0.5, y - 0.5], [x - 0.05, y - 1.0], [x, y]], '#ffffff', 0.025); // prettier-ignore
       F([[x - 0.05, y - 1.0], [x + 0.36, y - 0.6], [x, y]], '#dfe6fa', 0.024), F([[x + 0.3, y - 0.8], p(1, 0.5), [x, y]], '#dfe6fa', 0.025); // prettier-ignore
     }
-    // birds on their way, a balloon far off, and one cloud that is only a pencil line yet
+    // birds on their way, a balloon far off, and one more cloud, low over the first peak
     for (const [x, y, k] of [[-1.9, 6.6, 1], [-1.5, 6.45, 0.8], [-1.1, 6.62, 0.9], [-0.75, 6.4, 0.7], [-2.3, 6.42, 0.8]]) for (const e of [-1, 1]) F([[x, y], [x + e * 0.1 * k, y + 0.07 * k], [x + e * 0.2 * k, y + 0.03 * k], [x + e * 0.1 * k, y + 0.035 * k]], '#5f5a94', 0.03); // prettier-ignore
     F(disc(3.1, 6.45, 0.3, 14), '#e8765a', 0.03), F(disc(3.1, 6.45, 0.13, 12, 0.3), '#ffd56b', 0.034), F([[2.95, 6.2], [3.25, 6.2], [3.16, 6.02], [3.04, 6.02]], '#e8765a', 0.032), F(rect(3.03, 5.88, 3.17, 5.98), '#8a4f3e', 0.032); // prettier-ignore
-    for (const [u, v, r] of [[-5.75, 5.75, 0.3], [-5.3, 5.85, 0.4], [-4.82, 5.75, 0.28]]) { const O = disc(u, v, r, 14, r * 0.7), I = disc(u, v, r - 0.03, 14, r * 0.7 - 0.03); for (let i = 0; i < 14; i++) if (v < 0 || O[i][1] > 5.72) F([O[i], O[(i + 1) % 14], I[(i + 1) % 14], I[i]], '#7f86b8', 0.03); } // prettier-ignore
+    for (const [u, v, r] of [[-5.75, 5.75, 0.3], [-5.3, 5.85, 0.4], [-4.82, 5.75, 0.28]]) F(disc(u, v, r, 14, r * 0.7), '#ffffff', 0.03 + r * 0.01); // prettier-ignore
     // two rounds of hills, from blossom to snow
     const season = (cols, x) => { const q = ((x - a) / w) * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(q)); return mix(cols[i], cols[i + 1], Math.round((q - i) * 3) / 3); }; // prettier-ignore
     for (const [y0, h1, f1, cols, k] of [
