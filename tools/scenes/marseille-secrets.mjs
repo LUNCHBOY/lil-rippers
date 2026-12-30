@@ -125,7 +125,7 @@ export default async ({ page, shot, wait, log }) => {
       const [on, , y, z] = JSON.parse(q);
       ok('ferry', /on true/.test(r) && !on && z > 13 && Math.abs(y) < 0.1, r + ' · ' + q);
     },
-    // Zohra from her word to the crest. Only how the battle ends is set here
+    // Magali from her word to the crest. Only how the battle ends is set here
     async lord() {
       await page.eval(async () => {
         const { at } = await import('/js/rip/secrets/index.js'), I = await import('/js/rip/tour/index.js'), d = rip.save.data, c = d.tour.cities.marseille, q = await I.load('marseille'); // prettier-ignore
@@ -135,7 +135,7 @@ export default async ({ page, shot, wait, log }) => {
       log('state', await page.eval(() => rip.place.riplord?.state));
       await page.eval(() => M.put(16.6, 0, 5.0, -2.0));
       await page.run(5);
-      await shot('s-zohra-bowl');
+      await shot('s-magali-bowl');
       await page.eval(() => {
         const s = rip.screen,
           p = s.folk.of('marseille-riplord').s,
@@ -147,16 +147,16 @@ export default async ({ page, shot, wait, log }) => {
       await page.run(0.5);
       await page.eval(() => M.tap('KeyE'));
       await page.run(0.8);
-      await shot('s-zohra-ready');
+      await shot('s-magali-ready');
       log('hint', await page.eval(() => document.querySelector('.hint')?.textContent));
       await page.eval(() => M.tap('KeyE'));
       if (!(await till('the battle', `rip.name === 'battle' && !!rip.screen?.now`, 25))) return;
       await page.eval(`import('/js/rip/words.js').then((m) => (window.PH = m.PHASE))`);
       await page.run(1.5);
-      await shot('s-zohra-entrance');
+      await shot('s-magali-entrance');
       if (!(await till('the fight', `rip.screen.now.session.battle.phase === PH.FIGHT`, 30))) return;
       await page.run(1.5);
-      await shot('s-zohra-fight');
+      await shot('s-magali-fight');
       log(
         'against',
         await page.eval(() =>
@@ -171,9 +171,9 @@ export default async ({ page, shot, wait, log }) => {
       await page.eval(`${done}.click()`);
       if (!(await till('the journal', `rip.name === 'tour'`, 25))) return;
       for (let k = 0; k < 6; k++) await wait(350), await page.run(0.3);
-      await shot('s-zohra-crest');
+      await shot('s-magali-crest');
       const T = await page.eval(() => import('/js/rip/tour/index.js').then((m) => JSON.stringify([m.tour(rip).page('marseille').riplord, rip.save.data.tour.cities.marseille.beat['marseille-riplord']]))); // prettier-ignore
-      ok('Zohra', T.includes('beaten'), T);
+      ok('Magali', T.includes('beaten'), T);
       await come();
       ok('afterwards', (await page.eval(() => rip.place.riplord?.state)) === 'beaten');
     },
