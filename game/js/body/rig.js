@@ -12,6 +12,8 @@ const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v),
 // arm: which way the upper arm points at rest. An arm raised in front is turned about its own length by nearly half a circle as well. k: how
 // much of the way there the half-way bone goes, most: and no further than about this, radians and half of it: cloth at the side of the chest
 // goes up with a raised arm, not out like a wing. turn: how much of the turning. So the sleeve takes the turning between shoulder and elbow.
+// pull: how much nearer to the shoulder the armpit is when the arm is up. A loose shirt is cut so low there that it is nearly as far from the
+// shoulder as the elbow: without this the whole side of it went up with the arm like a bat's wing, and only the forearm looked like an arm.
 // level: how much of its parent's own turn it leaves out. The collar bone turns about the neck, and would swing a whole side of a jacket out
 export const HELPERS = ['L', 'R'].flatMap((s) => [
   {
@@ -23,6 +25,17 @@ export const HELPERS = ['L', 'R'].flatMap((s) => [
     turn: 0.1,
     most: 0.17,
     level: 1,
+  },
+  {
+    name: 'pt' + s,
+    parent: 'clav' + s,
+    child: 'uparm' + s,
+    k: 0.5,
+    arm: [s === 'L' ? S : -S, -S, 0],
+    turn: 0,
+    most: 0.17,
+    level: 1,
+    pull: 0.6,
   },
   { name: 'ua' + s, parent: 'clav' + s, child: 'uparm' + s, k: 1, arm: [s === 'L' ? S : -S, -S, 0], turn: 0.55 },
   { name: 'el' + s, parent: 'uparm' + s, child: 'forearm' + s, k: 0.5 },
@@ -36,7 +49,7 @@ HELPERS.push({ name: 'nk', parent: 'neck', child: 'head', k: 0.5 });
 /**
  * A share of the turn [x, y, z, w] of a joint, for the half-way bone h. A shoulder goes further round than half a circle: an arm raised in
  * front and laid back is turned about itself as well. There the short way round changes sides, and half of it would jump across the
- * shoulder. So was, if given, remembers which way round it was, and goes on that way for another 70 degrees
+ * shoulder. o[4], only for a bone with pull: the size it still has. So was, if given, remembers which way round it was, and goes on that way for another 70 degrees
  */
 export function share(o, [x, y, z, w], h, was) {
   if (h.arm) {
@@ -84,6 +97,7 @@ export function share(o, [x, y, z, w], h, was) {
     o[1] = q * v + (e * b + r * a - p * c) * m;
     o[2] = r * v + (e * c + p * b - q * a) * m;
     o[3] = e * v - (p * a + q * b + r * c) * m;
+    if (h.pull) o[4] = 1 - h.pull * smooth(-0.55, 0.45, dy);
     return o;
   }
   if (h.twist) {
@@ -136,7 +150,7 @@ export const JOINTS = BONES.length + HELPERS.length;
 export const JOINT = { ...INDEX, ...Object.fromEntries(HELPERS.map((h, i) => [h.name, BONES.length + i])) };
 const idx = {};
 for (const s of ['L', 'R'])
-  for (const n of 'clav uparm forearm hand thumb1 thumb2 index1 index2 fing1 fing2 thigh shin foot toe cuff sleeve sh ua el tw wr hp kn an'.split(
+  for (const n of 'clav uparm forearm hand thumb1 thumb2 index1 index2 fing1 fing2 thigh shin foot toe cuff sleeve sh pt ua el tw wr hp kn an'.split(
     ' ',
   ))
     (idx[n] ||= {})[s] = JOINT[n + s];
@@ -299,7 +313,9 @@ function spread(x, y, z, o) {
       const u = a,
         half = 1 - Math.abs(2 * u - 1),
         low = Math.max(0, 2 * u - 1);
-      W[idx.sh[sd]] = half;
+      const pit = smooth(0.08, 0.16, Math.hypot(X - ARM.x, y - ARM.y)) * smooth(ARM.y, ARM.y - 0.05, y);
+      W[idx.sh[sd]] = half * (1 - pit);
+      W[idx.pt[sd]] = half * pit;
       const el = smooth(ARM.elbow - 0.055, ARM.elbow + 0.055, s),
         eh = 1 - Math.abs(2 * el - 1),
         fo = Math.max(0, 2 * el - 1);
@@ -374,7 +390,7 @@ function spread(x, y, z, o) {
         yn = y + Math.max(0, z - 0.03) * (o.kind === 'skin' ? 1.4 : 0),
         s3 = o.kind === 'skin' ? smooth(1.245, 1.31, yn) : smooth(1.255, 1.325, y) * (o.neck ?? 0.5),
         s4 = o.kind === 'skin' ? smooth(1.335, 1.395, yn) : 0,
-        cl = smooth(0.02, 0.095, X) * smooth(1.085, 1.22, y) * (1 - s3);
+        cl = smooth(0.02, 0.095, X) * smooth(1.17, 1.27, y) * (1 - s3);
       W[hips] += u * (1 - s1);
       W[spine] += u * s1 * (1 - s2);
       const c = u * s1 * s2;
