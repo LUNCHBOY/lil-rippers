@@ -319,7 +319,9 @@ function spread(x, y, z, o) {
       const pit = smooth(0.08, 0.16, Math.hypot(X - ARM.x, y - ARM.y)) * smooth(ARM.y, ARM.y - 0.05, y);
       W[idx.sh[sd]] = half * (1 - pit);
       W[idx.pt[sd]] = half * pit;
-      const el = smooth(ARM.elbow - 0.055, ARM.elbow + 0.055, s),
+      // loose cloth takes a longer way round the elbow than the arm in it: bent over the same few centimetres it was torn into points
+      const bend = o.kind === 'cloth' ? 0.095 : 0.055,
+        el = smooth(ARM.elbow - bend, ARM.elbow + bend, s),
         eh = 1 - Math.abs(2 * el - 1),
         fo = Math.max(0, 2 * el - 1);
       const own = smooth(0.0, 0.2, s),
