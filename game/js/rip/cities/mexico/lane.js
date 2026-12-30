@@ -3,7 +3,8 @@
 import { HUE, beam, flat, rect, disc, washing, tone } from '../kit/draw.js';
 import { shell, surround, windowIn, doorIn, bands, awning } from '../kit/build.js';
 import { kerb } from '../kit/ground.js';
-import { bench, crate } from '../kit/things.js';
+import { bench } from '../kit/things.js';
+import { bicicleta, huacal, worn } from './paint.js';
 import { C } from './look.js';
 import { LANE_Z } from './plan.js';
 import { base, box, cornice, crest, grip, vine } from './houses.js';
@@ -23,6 +24,7 @@ export const LANE = {
     grip(out, gate);
     flat(out, rect(...gate), -0.13, '#5f86b8', { m: 'wall' });
     for (let y = 0.2; y < 2.5; y += 0.2) beam(out, [gate[0], y, -0.13], [gate[2], y + 0.03, -0.1], '#4a6f9f');
+    bicicleta(out, (gate[0] + gate[2]) / 2, 0.32, 1.15, -0.09, HUE.cream);
     windowIn(out, win, { stone: C.stone, dark: '#5a5480', curtain: HUE.cream });
     up.forEach((q, i) => (windowIn(out, q, { stone: C.stone, t: 0.1, dark: '#5a5480', curtain: i % 2 ? 0 : HUE.cream }), i || box(out, (q[0] + q[2]) / 2, 3.36, 0.13, 0.8, HUE.red))); // prettier-ignore
     cornice(out, w, h, C.stone);
@@ -51,6 +53,7 @@ export const LANE = {
     doorIn(out, door, { c: C.green2, glazed: 0, panels: 3, glow: '#ffd890' });
     bands(out, -w / 2, w / 2, [[h - 0.1, 0.12, 0.12, C.stone]]);
     vine(out, [[[-5.6, 0.1], [-5.5, 1.4], [-5.1, 2.5], [-4.2, 3.1], [-3.0, 3.3], [-1.9, 3.2]], [[-5.2, 2.4], [-5.9, 3.1]]], 8, { r: 0.34 }); // prettier-ignore
+    worn(out, -5.3, 1.0, 0.42, 1), worn(out, 5.3, 1.75, 0.5);
     // clay suns on the wall
     for (const [x, y, r, k] of [[-0.6, 2.1, 0.24, 0], [0.15, 1.75, 0.17, 1], [0.8, 2.2, 0.2, 2]]) flat(out, disc(x, y, r, 16), 0.02, [HUE.butter, '#59bdbb', HUE.cream][k]), flat(out, disc(x, y, r * 0.62, 14), 0.024, ['#e2843e', HUE.cream, '#3f6fc0'][k]), flat(out, disc(x, y, r * 0.3, 10), 0.028, [HUE.butter, '#e2843e', HUE.cream][k]); // prettier-ignore
     awning(out, 1.95, 3.75, 2.86, 0.3, 0.8, [HUE.cream, HUE.pink], { w: 0.36, v: 0.14, bar: 1 });
@@ -68,7 +71,7 @@ export function lane(out) {
   });
   // somewhere to sit and look at it
   bench(out, -1.5, -24.85, 0, { w: 2.1, c: C.green2 });
-  crate(out, -6.3, -24.5, 0.9, 0.7, 1.2, { c: '#c98a4c' });
+  huacal(out, -6.3, -24.5, 0.9, 0.7, 1.2, { c: '#c98a4c', brace: 1 });
   washing(out, [-3.0, 4.6, LANE_Z - 0.1], [-1.2, 4.3, -25.1], 'tshk', [HUE.cream, '#5f86d0', HUE.pink, HUE.butter]);
 }
 /** a lamp over the painted wall */

@@ -1,4 +1,4 @@
-// What moves and answers in the cafÃ© quarter: the water, a dog, a cat, pigeons, the whistle of the sweet potato cart, a wooden top to spin, and
+// What moves and answers in the café quarter: the water, a dog, a cat, pigeons, the whistle of the sweet potato cart, a wooden top to spin, and
 // whoever lives in the basin behind the arch.
 import { THREE } from '../../../render.js';
 import { HUE, flat } from '../kit/draw.js';
@@ -17,31 +17,43 @@ export const MAKE = {
   street: steady('mexico/street', -38, { wait: [5, 14], play: k => k.sample('rub', .055, some(.46, .66)) }),
   jets: steady('mexico/park-fountain', -37, SOUNDS.water),
 }; // prettier-ignore
-/** drops that jump out of the basin and fall back into it: one draw for all of them */
+/** Water that jumps out of the basin: five ropes of it at every spout, whole where they rise, torn into drops where they fall. One draw for all of them */
 function jets(L) {
-  const D = 13,
-    n = JETS.length * D,
-    g = new THREE.InstancedBufferGeometry(),
-    o = new THREE.SphereGeometry(0.034, 6, 4),
+  const R = 5, // ropes, rings along each, corners of a ring
+    N = 44,
+    K = 6,
     T = { value: 0 },
-    up = { value: 1 };
-  g.setAttribute('position', o.attributes.position);
-  g.setIndex(o.index);
-  g.setAttribute('at', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => {
-    const j = (i / 4) | 0, q = JETS[(j / D) | 0];
-    return [q[0], q[1], (j % D) / D, ((j * 7) % 11) / 11][i % 4];
-  }), 4)); // prettier-ignore
-  g.instanceCount = n;
+    up = { value: 1 },
+    g = new THREE.InstancedBufferGeometry(),
+    P = [],
+    I = [];
+  for (let r = 0; r < R; r++)
+    for (let i = 0; i <= N; i++)
+      for (let k = 0; k < K; k++) {
+        P.push(i / N, k / K, r);
+        const [a, b] = [(r * (N + 1) + i) * K + k, (r * (N + 1) + i) * K + ((k + 1) % K)];
+        if (i < N) I.push(a, b, a + K, b, b + K, a + K);
+      }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(I);
+  g.setAttribute('at', new THREE.InstancedBufferAttribute(Float32Array.from(JETS.flatMap(([x, z]) => [x, z])), 2));
+  g.instanceCount = JETS.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
     uniforms: { uT: T, uUp: up },
-    vertexShader: `uniform float uT, uUp; attribute vec4 at; varying float vK;
-      void main() { float s = .92 + .1 * sin(uT * 1.3 + at.x * 2.), t = fract(uT * .95 / s + at.z), h = uUp * s * .78;
-        float a = at.w * 6.283, y = 4. * h * t * (1. - t);
-        vec3 c = vec3(at.x + cos(a) * t * .17, .27 + y, at.y + sin(a) * t * .17);
-        vec3 p = c + position * vec3(1., 1. + .9 * abs(1. - 2. * t), 1.) * (.75 + .5 * at.w);
-        vK = normalize(position).y * .5 + .5;
-        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying float vK; void main() { gl_FragColor = vec4(mix(vec3(.42, .74, .84), vec3(.93, .985, 1.), vK), 1.);
+    vertexShader: `uniform float uT, uUp; attribute vec2 at; varying vec3 vN;
+      void main() { float t = position.x, r = position.z, a = r * 1.2566 + at.x * 3.1 + .12 * sin(uT * .8 + r);
+        float mid = step(3.5, r), s = .94 + .07 * sin(uT * 1.7 + at.y * 2. + r * 1.9), H = uUp * s * mix(.6, .84, mid), far = mix(.27, .09, mid);
+        vec3 d = vec3(cos(a), 0., sin(a)), side = vec3(-d.z, 0., d.x);
+        vec3 c = vec3(at.x, .25, at.y) + d * far * t + vec3(0., 4. * H * t * (1. - t), 0.);
+        vec3 f = normalize(d * far + vec3(0., 4. * H * (1. - 2. * t), 0.)), n = normalize(cross(side, f));
+        // thick at the spout, swelling as it runs; past the top it lets go and only drops are left
+        float run = t * 8. - uT * 2.6 + r * .37, bead = sin(fract(run) * 3.1416), torn = smoothstep(.42, .74, t);
+        float w = mix(.0165 + .004 * bead, .023 * smoothstep(.3, .9, bead), torn) * (1. - .55 * smoothstep(.85, 1., t)) * (.45 + .55 * min(1., uUp));
+        float q = position.y * 6.2832; vN = cos(q) * n + sin(q) * side;
+        gl_Position = projectionMatrix * viewMatrix * vec4(c + vN * w, 1.); }`,
+    fragmentShader: `varying vec3 vN; void main() { float k = dot(normalize(vN), vec3(.36, .8, .48));
+      gl_FragColor = vec4(k > .3 ? vec3(.95, .99, 1.) : k > -.35 ? vec3(.68, .88, .94) : vec3(.42, .72, .84), 1.);
       #include <colorspace_fragment>
     }`,
   })); // prettier-ignore
@@ -57,7 +69,7 @@ function jets(L) {
     const to = battle ? 0.22 : 1 + high * 1.1;
     up.value += (to - up.value) * (1 - exp(-3 * dt));
   });
-  L.done.push(() => (g.dispose(), o.dispose(), m.material.dispose()));
+  L.done.push(() => (g.dispose(), m.material.dispose()));
   return { jump: () => (high = 1) };
 }
 /** pale pink, six frilly gills, the smile. It is glad that somebody came */
