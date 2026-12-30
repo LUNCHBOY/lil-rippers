@@ -99,6 +99,8 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     let s = fit('legs', [[worn.legs, 1]]);
     if (asked.legs) s = taught(s, LEGS, asked.legs, TRUST.legs, TRUST.legWords);
     if (m.thigh > 0.3) add(s, 'shorts', asked.legs ? 0.3 : 1);
+    // the eye takes a very short skirt for shorts far more often than the other way round
+    if (asked.legs && !asked.beard && asked.length?.mini > 0.6) add(s, 'shorts', -0.9);
     // only the thighs are in the picture, and they are covered
     if (m.shin < 0 && m.thigh >= 0 && m.thigh < 0.1) add(s, 'shorts', -2.5), add(s, 'skirt', -1);
     // a bit of them above the knee, and it is covered: most likely trousers
