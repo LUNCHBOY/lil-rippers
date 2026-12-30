@@ -18,9 +18,7 @@ export async function tutorial(app, { next = 'home', ring = 0 } = {}) {
   const S = save(),
     d = S.data,
     foe = firstFoe(d),
-    music = speaker()?.music,
     on = () => {
-      music?.expect(false);
       ((d.settings ||= {}).learned ||= {}).battle = 1;
       S.touch?.();
       if (next === 'server') return app.go('online', { shared: true });
@@ -29,7 +27,7 @@ export async function tutorial(app, { next = 'home', ring = 0 } = {}) {
       return app.go('hub', { at: 'home', stand: app.place?.name === 'home' ? app.place.spawn : undefined });
     };
   // the way there, the practice and all rounds after it are one battle, and one music
-  music?.expect(true, ring);
+  speaker()?.music.expect(true, ring);
   await app.go('battle', {
     at: 'home',
     arena: 'round',
@@ -43,6 +41,5 @@ export async function tutorial(app, { next = 'home', ring = 0 } = {}) {
     onEnd: on,
     onLeave: on,
   });
-  if (app.name !== 'battle') music?.expect(false);
   wipe.open(app);
 }
