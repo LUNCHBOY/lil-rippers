@@ -4,7 +4,7 @@ import { PIER as P, WHEEL as W, WALK as V, STAIRS, FISH, GANG, INLETS, CITY_Z } 
 import { floorOn, rect, disc, cloth, cable, inside, shelf, goods, tone } from '../kit/draw.js';
 import { awning } from '../kit/build.js';
 import { bench, crate, bulbs } from '../kit/things.js';
-import { column, footing, mast, motif, ribWall, whaleWall } from './pier-art.js';
+import { board, column, footing, mast, motif, ribWall, whaleWall } from './pier-art.js';
 import { sign } from './signs.js';
 const { PI, sin, cos } = Math;
 const navy = '#263954',
@@ -130,12 +130,17 @@ function overlook(o) {
   }
   o.in(-6.2, 0, -35, -PI / 2, (q) => ribWall(q, 9.6, y - 0.24));
   for (let i = -9; i <= 9; i++) o.box([6.22, 2.94, -35 + i * 0.506], [0.17, 5.87, 0.091], paint('#d19765'));
-  o.in(0, 0, -40.05, PI, (q) => sign(q, 'ocean', 0, 3.55, 0, 6.6, { board: navy }));
-  sign(o, 'walk', 10.8, y - 0.37, -29.92, 6.8, { board: teal });
+  o.in(0, 0, -40.05, PI, (q) => sign(q, 'ocean', 0, 3.55, -0.09, 6.6, { board: navy }));
+  sign(o, 'walk', 10.8, y - 0.37, -29.998, 6.8, { board: teal });
   o.in(x, 0, z - 0.07, PI, (q) => sign(q, 'walk', 0, y - 0.34, 0, 5.52, { board: teal }));
-  for (const [u, v, h] of STAIRS) {
-    const t = h - P.y;
-    o.box([u, t - 0.146, v], [3.6, 0.292, 0.42], paint('#d9caa8', { s: 'stone' }));
+  // from behind, the steps are a picture: the evening sun goes down into the bay
+  for (const [i, [u, v, h]] of STAIRS.entries()) {
+    const t = h - P.y,
+      dusk = ['#2a6a80', '#2f8a8c', '#7cc7cf', '#ffe0a3', '#ffcb7d', '#ffb068', '#f98d5c', '#e87468', '#c9647c'][Math.min(8, (i * 0.55) | 0)];
+    o.box([u, t - 0.146, v], [3.6, 0.292, 0.42], paint(dusk, { s: 'stone', cap: '#d9caa8' }));
+    o.poly([[u + 1.8, t - 0.292, v - 0.214], [u - 1.8, t - 0.292, v - 0.214], [u - 1.8, t, v - 0.214], [u + 1.8, t, v - 0.214]], paint('#d9caa8')); // prettier-ignore
+    const g = 1.2 * Math.sqrt(Math.max(0, 1 - ((i - 5.6) / 4.6) ** 2));
+    if (i > 5 && g > 0.05) o.poly([[u - g, t - 0.292, v + 0.216], [u + g, t - 0.292, v + 0.216], [u + g, t - 0.04, v + 0.216], [u - g, t - 0.04, v + 0.216]], { m: 'glow', c: '#ffeaa8', s: null }); // prettier-ignore
     o.box([u, t + 0.003, v - 0.162], [3.56, 0.008, 0.054], paint('#b28456'));
   }
   for (const side of [-1, 1]) {
@@ -161,7 +166,7 @@ function overlook(o) {
     ])
       q.in(u, 0, -32.36, PI, (k) => market(k, key, c));
     q.in(7.44, 0, -31.8, PI, (k) => sign(k, 'market', 0, 4.57, 0, 9.8, { board: navy }));
-    for (const u of [3.88, 11]) q.box([u, 3.55, -31.62], [0.12, 1.34, 0.12], paint(navy));
+    for (const u of [3.88, 11]) q.box([u, 3.55, -31.738], [0.12, 1.34, 0.12], paint(navy));
     for (const u of [-3]) bench(q, u, -34.2, PI, { c: cedar, c2: navy });
     for (const u of [-4.72]) {
       q.box([u, 0.23, -39.31], [2.98, 0.46, 0.72], paint('#a76d52', { s: 'wood' }));
@@ -173,7 +178,7 @@ function overlook(o) {
       q.rod([scope + k * 0.126, 1.35, -38.96], [scope + k * 0.126, 1.32, -39.49], 0.103, paint(teal, { r2: 0.16 }));
       q.rod([scope + k * 0.126, 1.35, -38.92], [scope + k * 0.126, 1.35, -39.01], 0.091, paint(navy));
     }
-    sign(q, 'scope', scope, 0.73, -39.08, 1.43, { board: teal });
+    sign(q, 'scope', scope, 0.73, -39.118, 1.43, { board: teal });
   });
 }
 // Pier 59 is a timber freight shed with a steep gable and a long ridge.
@@ -252,6 +257,8 @@ function market(o, key, color) {
   // open to the front: whoever sells stands in there under the lamps
   o.box([0, 1.38, -1.66], [4.72, 2.76, 0.12], paint(color, { s: 'wood' }));
   for (const x of [-2.3, 2.3]) o.box([x, 1.38, -0.83], [0.12, 2.76, 1.66], paint(color, { s: 'wood' }));
+  // its ends: a panel with what is sold here, as large as it gets
+  for (const s of [-1, 1]) o.in(s * 2.362, 1.42, -0.83, (s * PI) / 2, (q) => board(q, key));
   inside(o, -2.24, 2.24, 2.76, 1.58, '#f0b272', { floor: '#8a5a44' });
   for (const [y, what] of [[1.32, { fish: 'jtjb', flower: 'vjvb', fruit: 'jjbj' }], [1.86, { fish: 'bbtj', flower: 'jvvj', fruit: 'jbjt' }]]) // prettier-ignore
     shelf(o, -2, 2, y, -1.5, 0.26), goods(o, -1.9, 1.9, y, -1.36, what[key], { k: 1.25, seed: y * 9 + key.length });
@@ -267,7 +274,7 @@ function market(o, key, color) {
   if (key === 'fish') {
     for (let j = 0; j < 3; j++) o.in(-1.38 + j * 1.32, 1.115, 0.38, 0.09 * (j - 1), (q) => salmon(q));
     for (let j = 0; j < 7; j++)
-      o.ball([-1.84 + j * 0.615, 1.94, 0.1], 0.117, paint(j % 2 ? gold : '#ff6f4d', { seg: 7, rings: 4 }));
+      o.ball([-1.84 + j * 0.615, 1.94, 0.1], 0.117, paint(j % 2 ? gold : '#ff6f4d', { seg: 7, rings: 4 })), o.rod([-1.84 + j * 0.615, 2.05, 0.1], [-1.84 + j * 0.615, 2.78, 0.1], 0.008, paint(navy, { m: 'thin', seg: 3, open: 1 })); // prettier-ignore
   } else if (key === 'flower') {
     for (let i = -2; i <= 2; i++) {
       o.lathe(
@@ -309,7 +316,7 @@ function supports(o) {
       const a = [W.x + 4.2 * s, 0.43, W.z + 2.12 * d], b = [W.x + 2.52 * s, 4.81, W.z + 1.85 * d]; // prettier-ignore
       o.hard({ t: 'rod', a: o.P(...a), b: o.P(...b), r: 0.24, c: o.P(W.x + 3.36 * s, 2.62, W.z + 1.985 * d), h: [1.1, 2.45, 0.4] }, { s: 'metal' });
     }
-  sign(o, 'ride', W.x, 3.14, W.z + 2.53, 4.46, { board: navy });
+  sign(o, 'ride', W.x, 3.14, W.z + 2.452, 4.46, { board: navy });
   for (const d of [-1, 1]) o.box([W.x + 2.21 * d, 1.68, W.z + 2.38], [0.143, 3.36, 0.14], paint(teal, { s: 'metal' }));
 }
 // Inlaid rose at the fork in the promenade. Its red needle faces north.
@@ -380,8 +387,8 @@ function jellyfish(o) {
 export function pier(out) {
   out.in(0, P.y, 0, 0, (o) => {
     gangway(o);
-    o.box([P.x, 0.75, P.front + 0.09], [3.98, 0.72, 0.15], paint(teal, { s: 'wood' }));
-    sign(o, 'toSeattle', P.x, 0.75, P.front + 0.18, 3.64, { board: navy });
+    o.box([P.x, 0.75, P.front + 0.05], [3.98, 0.72, 0.15], paint(teal, { s: 'wood' }));
+    sign(o, 'toSeattle', P.x, 0.75, P.front + 0.127, 3.64, { board: navy });
     for (const side of [-1, 1]) {
       const x = P.x + side * 1.82;
       floorOn(o, rect(x - 0.08, P.front, x + 0.08, P.land), teal, 0.018, { m: 'mark' });
@@ -401,8 +408,8 @@ export function pier(out) {
         for (const u of [-28.72, -25.28]) {
           o.box([u, 1.6, P.back + 0.1], [0.13, 3.2, 0.13], paint(teal, { s: 'metal' }));
         }
-        sign(o, 'colman', -27, 3, P.back + 0.2, 5.3, { board: navy });
-        o.in(-27, 0, P.back + 0.02, PI, (q) => sign(q, 'city', 0, 3, 0, 5.3, { board: navy }));
+        sign(o, 'colman', -27, 3, P.back + 0.167, 5.3, { board: navy });
+        o.in(-27, 0, P.back + 0.033, PI, (q) => sign(q, 'city', 0, 3, 0, 5.3, { board: navy }));
         o.box([-27, 0.75, P.back + 0.12], [3.66, 0.67, 0.15], paint(teal, { s: 'wood' }));
         sign(o, 'toIsland', -27, 0.75, P.back + 0.2, 3.6, { board: navy });
       } else rail(o, first + 0.1, P.back + 0.1, a - 0.1, P.back + 0.1);
@@ -416,9 +423,11 @@ export function pier(out) {
     for (const x of [P.left + 0.1, P.right - 0.1]) rail(o, x, P.front - 0.1, x, P.back + 0.1);
     aquarium(o);
     sign(o, 'reel', FISH.x + 1.9, 1.42, -54.8, 3.18, { board: teal });
-    sign(o, 'north', 28, 2.48, -47.8, 3.34, { board: teal });
+    sign(o, 'north', 28, 2.48, -47.828, 3.34, { board: teal });
+    o.in(28, 0, -47.992, PI, (q) => sign(q, 'north', 0, 2.48, 0, 3.34, { board: teal }));
     for (const u of [26.48, 29.52]) o.box([u, 1.25, -47.91], [0.13, 2.56, 0.16], paint(navy, { s: 'metal' }));
-    o.in(V.x, 0, -50.47, PI, (q) => sign(q, 'toMarket', 0, 2.5, 0, 4, { board: navy }));
+    o.in(V.x, 0, -50.417, PI, (q) => sign(q, 'toMarket', 0, 2.5, 0, 4, { board: navy }));
+    sign(o, 'scope', V.x, 2.5, -50.303, 3.3, { board: teal });
     for (const u of [V.x - 1.8, V.x + 1.8]) o.box([u, 1.26, -50.36], [0.13, 2.52, 0.11], paint(teal, { s: 'metal' }));
     for (const x of [-24.6, -8.8, 2.4, 27]) {
       bench(o, x, -41.38, PI, { c: teal, c2: navy });

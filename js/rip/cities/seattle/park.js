@@ -111,7 +111,7 @@ function stage(o) {
     }
   }
   o.hardBox([x, 1.9, z + 1.42], [6.1, 3.4, 0.2], { s: 'wood' });
-  for (let i = 0; i < 9; i++) o.ball([x - 2.7 + i * 0.675, 3.72, z - 1.5], 0.075, { m: 'glow', c: i % 2 ? '#ffd18a' : '#fff0bf', s: null, seg: 7, rings: 5 }); // prettier-ignore
+  for (let i = 0; i < 9; i++) o.ball([x - 2.7 + i * 0.675, 3.72, z - 1.5], 0.075, { m: 'glow', c: i % 2 ? '#ffd18a' : '#fff0bf', s: null, seg: 7, rings: 5 }), o.rod([x - 2.7 + i * 0.675, 3.78, z - 1.5], [x - 2.7 + i * 0.675, 4.07, z - 1.5], 0.012, paint(navy, { m: 'thin', seg: 4, open: 1 })); // prettier-ignore
   // an amplifier, a guitar case open for coins
   o.box([x + 1.5, 0.8, z + 0.2], [0.72, 0.7, 0.4], paint('#33304f', { s: 'wood' }));
   o.in(x + 1.5, 0.8, z - 0.01, PI, (q) => flat(q, disc(0, 0, 0.25, 14), 0.006, '#6a6590'));
@@ -214,7 +214,7 @@ function octopus(o) {
       q.ball([s * 0.42, 1.44, 0.93], 0.12, paint(navy, { seg: 10, rings: 7 }));
       q.ball([s * 0.42 + 0.04, 1.5, 1.03], 0.035, paint(cream));
     }
-    arm(q, [[-0.36, 1.03, 0.76], [-0.16, 0.93, 0.79], [0.16, 0.93, 0.79], [0.36, 1.03, 0.76]], [0.02, 0.05, 0.05, 0.02], navy, 3, { seg: 7 });
+    arm(q, [[-0.36, 1.03, 0.58], [-0.16, 0.93, 0.66], [0.16, 0.93, 0.66], [0.36, 1.03, 0.58]], [0.02, 0.05, 0.05, 0.02], navy, 3, { seg: 7 });
     // darker freckles over the head, the way they show when it is pleased
     for (const [a, h, k] of [[0.5, 2.02, 0.17], [-0.7, 1.86, 0.14], [1.5, 1.7, 0.2], [2.5, 1.9, 0.16], [3.4, 1.5, 0.22], [4.4, 1.86, 0.17], [-1.6, 1.42, 0.13]]) { // prettier-ignore
       const R = 0.99 * Math.sqrt(Math.max(0, 1 - ((h - 1.5) / 0.85) ** 2)) - 0.02;
@@ -291,9 +291,9 @@ function stalls(o) {
     q.in(17.3, 0, -34.6, -PI / 2, (k) => {
       k.box([0, 0.45, 0], [2.2, 0.9, 0.7], paint(cedar, { s: 'wood' })), k.box([0, 0.93, 0], [2.4, 0.07, 0.9], paint(cream, { s: 'wood' }));
       goods(k, -1, 1, 0.965, 0.1, 'jvjojv', { k: 1.1, seed: 4 });
-      for (const x of [-1.1, 1.1]) k.box([x, 1.4, -0.3], [0.08, 2.8, 0.08], paint(navy));
+      for (const x of [-1.1, 1.1]) k.box([x, 1.4, 0], [0.08, 2.8, 0.08], paint(navy));
       awning(k, -1.3, 1.3, 2.75, 0.3, 1.2, [gold, cream], { w: 0.4 });
-      sign(k, 'honey', 0, 3, -0.2, 2.4, { board: navy });
+      sign(k, 'honey', 0, 2.95, 0.038, 2.4, { board: navy });
     });
     bulbs(q, [-0.7, 3.4, -35.4], [15.6, 3.4, -35.4], 0.5, 26, ['#fff0bf', '#ffd18a']);
     for (const x of [-0.7, 15.6]) q.box([x, 1.75, -35.4], [0.1, 3.5, 0.1], paint(navy, { s: 'metal' }));
