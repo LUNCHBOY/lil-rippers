@@ -108,8 +108,8 @@ export const SPOTS = {
   belt: ['hips', 0.128, 0.01, 0.085],
   head: ['head', 0.07, 0.165, 0.02],
   nape: ['head', 0.045, 0.02, -0.105],
-  back: ['hips', -0.03, 0.09, -0.125],
-  held: ['hips', -0.08, 0.07, -0.145],
+  back: ['hips', -0.03, -0.055, -0.15],
+  held: ['hips', -0.12, -0.03, -0.14],
   cheek: ['head', 0.118, 0.032, 0.062],
 };
 /** which hand rests where in each of the idles below. A hand with a ball in it has better things to do */

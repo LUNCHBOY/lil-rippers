@@ -7,7 +7,7 @@
 //
 // Two measures. hold(): a hand on something that belongs to the body, in lengths of the 1.68 m body, so a child has it smaller. room(): a hand
 // on something that stands in the world, in metres, x to their real left: whoever is left-handed takes it with the hand that is on that side.
-import { C, STAND, pose, mixPose, Clip } from '../../anim/pose.js';
+import { C, STAND, pose, raised, mixPose, Clip } from '../../anim/pose.js';
 import * as K from './poses.js';
 const { sin, cos, abs, max, min, sqrt, hypot, exp, PI } = Math,
   N = STAND.length,
@@ -253,7 +253,7 @@ function surf(o, t, p, ask) {
 const SLED = pose({ hips: { tilt: 0 }, chest: { bend: 13 }, head: { down: -2 }, feet: { out: 11, fwd: 42, heel: -16, turn: 8 }, arms: { fwd: 34, out: 12, twist: 24, elbow: 50, ...FIST } }), // prettier-ignore
   BRAKES = on(SLED, { hips: { tilt: -16 }, chest: { bend: 4 }, head: { down: 2 }, feet: { out: 20, fwd: 50, heel: -34, turn: 14 } }), // prettier-ignore
   SEATED = pose({ hips: { tilt: -10 }, chest: { bend: 12 }, head: { down: 0 }, feet: { out: 9, fwd: 48, heel: -24, turn: 8 }, arms: { fwd: -12, out: 20, twist: 0, elbow: 14, palm: 40, curl: 0.12, point: 0.1, thumb: 0.2 } }), // prettier-ignore
-  WHEE = on(SEATED, { hips: { tilt: -13 }, chest: { bend: 2 }, head: { down: -5 }, arms: { fwd: 140, out: 34, twist: 30, elbow: 26, palm: 20 } }); // prettier-ignore
+  WHEE = on(SEATED, { hips: { tilt: -13 }, chest: { bend: 2 }, head: { down: -5 }, L: { ...raised(54, 66, 20), palm: 20 }, R: { ...raised(46, 72, 32), palm: 20 } }); // prettier-ignore
 function sledge(o, t, p, ask) {
   const w = p.with || NO,
     s = begin(o, t, p, ask, 'sledge'),

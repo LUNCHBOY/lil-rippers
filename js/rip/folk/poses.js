@@ -3,7 +3,7 @@
 //
 // Whoever sits does so 45 cm behind their feet: the feet stay where they stood in front of the seat. How high the seat is and how the legs
 // go with it is not in here: the rig sees to that (ask.sit in anim/ask.js).
-import { pose } from '../../anim/pose.js';
+import { pose, raised } from '../../anim/pose.js';
 export const PEEK = pose({
     feet: { out: 9.5, turn: 11 },
     hips: { tilt: 16, fwd: -6 },
@@ -185,7 +185,8 @@ export const PEEK = pose({
     hips: { up: 1 },
     chest: { bend: -7 },
     head: { down: -6 },
-    arms: { fwd: 149, out: 28, twist: 44, elbow: 30, palm: 31, wrist: 1, curl: 0.8, point: 0.8, thumb: 0.5 },
+    L: { shrug: 5, ...raised(52, 70, 22), palm: 31, wrist: 1, curl: 0.8, point: 0.8, thumb: 0.5 },
+    R: { shrug: 5, ...raised(44, 64, 36), palm: 31, wrist: 1, curl: 0.8, point: 0.8, thumb: 0.5 },
   }),
   SINK = pose({
     feet: { out: 9.5, turn: 11 },
@@ -206,6 +207,8 @@ export const PEEK = pose({
     chest: { bend: -4 },
     arms: { fwd: 104, out: 62, twist: 28, elbow: 136, palm: -38, wrist: -36, curl: 0.08, point: 0.05, thumb: 0.1 },
   }),
+  /** the same for a child, whose arms are too short for a head that big */
+  CHEEKS = pose({ arms: { fwd: 62, out: 40, twist: -30, elbow: 135, palm: -30, wrist: -8 } }, HEAD),
   STIR = pose({
     hips: { left: -4, lean: 2, turn: 3, tilt: 4, fwd: -2 },
     footL: { out: 11, fwd: 4, turn: 16, knee: 9 },
