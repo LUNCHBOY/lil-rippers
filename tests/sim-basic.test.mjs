@@ -147,7 +147,7 @@ for (let n = 0; n < 48; n++) {
 // whoever has not had a turn yet: everybody's moves are seen, and nobody's breaks a number
 for (let n = 0; n < IDS.core.length; n++) {
   const b = new Battle({ arena: ARENAS[n % ARENAS.length], seed: 300 + n, specs: [n, n + 1].map((c) => build({ level: 4, core: IDS.core[c % IDS.core.length] })), rules: { toWin: 9 } }); // prettier-ignore
-  for (let t = 0; t < 1700; t++) {
+  for (let t = 0; t < 3000; t++) {
     if (t > 200 && t % 70 === 0) for (const r of b.rippers) r.heat = t % 140 ? 1 : 0.6;
     b.step(
       [0, 1].map((s) => ({ ...noise(n, t, s), b: b.phase === PHASE.FIGHT ? (t % 14 < 2 ? BTN.SPECIAL : 0) : BTN.RIP })),
