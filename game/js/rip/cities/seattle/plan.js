@@ -24,7 +24,7 @@ export const LOGS = {
   nurse: { a: [-3.4, 1.35, 15.4], b: [6.9, 0.9, 17.2], r: [0.78, 0.6] },
 };
 /** the bridge over the creek: from, to [x, z], half its width, how high its boards lie at t 0..1 */
-export const BRIDGE = { a: [17.7, 21.7], b: [9.2, 20.0], w: 0.92, up: (t) => 0.5 * Math.sin(PI * t) + 0.46 };
+export const BRIDGE = { a: [17.7, 21.7], b: [9.2, 20.0], w: 1.45, up: (t) => 0.5 * Math.sin(PI * t) + 0.46 };
 /** where feet are: on the ground, or on the bridge */
 export const foot = (x, z) => {
   const { a, b, w, up } = BRIDGE,
@@ -100,7 +100,7 @@ const T = TRAIL,
   B = [top(FLIGHTS[1].a), FLIGHTS[1].b, ...at(T.beach), ...at(T.climb)],
   more = [[-3.2, 3.6], [0.2, 4.5], [3.6, 3.4], [4.6, -0.4], [2.1, -4.6], [-0.2, -4.6], [-3.6, -3.3], [7.6, 2.4], [-14.0, 14.8], [0.9, -18.6], [-3.4, 5.4]]; // prettier-ignore
 /** points of the paths: [x, z] on the ground, the two landings of the stairs with their own height */
-const P = [...A, [-31.3, -12.2, -7.2], ...B, ...more].map(([x, z, y]) => [x, z, y ?? foot(x, z)]),
+const P = [...A, [-31.4, -12.4, -7.2], ...B, ...more].map(([x, z, y]) => [x, z, y ?? foot(x, z)]),
   a = A.length,
   m = a + 1 + B.length,
   run = (i, n) => Array.from({ length: n - 1 }, (_, k) => [i + k, i + k + 1]),

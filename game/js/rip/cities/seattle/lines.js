@@ -59,6 +59,9 @@ export const SECRETS = {
   'seattle.tree': {
     way: [[-13.6, 16.2, 2.25], [...STEPS.map((s) => [s.x, s.z, s.y]), [CEDAR.x + 2.6, CEDAR.z - 1.9, CEDAR.deck]]],
   },
+  // a few steps from the trail and from the bowl
+  'seattle.ferns': { ways: { 1: [[-7.6, 17.2, 1.8], [[-8.6, 19, 1.8]]], 3: [[3.6, 3.4, 0], [[4.4, 5.6, 0.1], [4.2, 8.6, 0.96]]] } },
+  'seattle.ferry': { way: [[4.6, -0.4, 0], [[4.4, -2.9, 0]]] },
   // from the beach up the creek. Or down into it from the bridge
   'seattle.glass': { way: [[21.8, -17.6, -13.9], [[22, -14, -13.17], [21.6, -9.4, -11.6], [20.6, -4.4, -9.45], [20, -2.4, -7.6], [19.3, 0.3, -6.7], [18.2, 4.2, -5.75]]] }, // prettier-ignore
   'seattle.run': {

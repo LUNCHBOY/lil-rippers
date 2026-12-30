@@ -77,24 +77,25 @@ export function sortLooks(list, S, open = (id) => ready(secret(id)?.place)) {
 }
 /** where a secret is, for the end of its hint */
 export const placeName = (id) => (id === 'home' ? 'At home' : region(id)?.name || '');
-/** what a person's own move does in the bowl, in a few words (rip/sim/moves.js) */
+/** what a person's own move is for, in one sentence that makes you want to press it (rip/sim/moves.js). Like the moves in parts/: say what you do
+ *  to your rival. Never "it", "the other one", "only" */
 export const SHOUTS = {
-  swap: 'Trade places',
-  freeze: 'Freeze rival',
-  steer: 'Precise steering',
-  giant: 'Grow larger',
-  rewind: 'Rewind 4s',
-  volley: 'Ranged kick',
-  ghost: 'Invincible',
-  roller: 'Wall grip',
-  pinball: 'Three bumpers',
-  zip: 'Fly straight at it',
-  bubble: 'A bubble that takes the damage',
-  wall: 'A springy wall',
-  portal: 'Two gates, only for you',
-  anchor: 'Tie it to the spot',
-  corner: 'Turn sharp, hit from the side',
-  echo: 'Bounce again, off thin air',
+  swap: 'Switch places and leave your rival dizzy.',
+  freeze: 'Freeze your rival solid for a free hit.',
+  steer: 'Carve tight turns and hit from any angle.',
+  giant: 'Grow huge and shove your rival around.',
+  rewind: 'Turn back time and undo the damage.',
+  volley: 'Punt your rival from across the bowl.',
+  ghost: 'Haunt your rival and drain their health.',
+  roller: 'Race along the wall without falling out.',
+  pinball: 'Drop three bumpers and launch your rival.',
+  zip: 'Shoot straight at your rival like an arrow.',
+  bubble: 'Shrug off hits inside a giant bubble.',
+  wall: 'Bounce your rival off a springy wall.',
+  portal: 'Warp across the bowl for a surprise attack.',
+  anchor: 'Chain your rival down and close in.',
+  corner: 'Cut a sharp turn and ram their side.',
+  echo: 'Bounce off thin air and crash down hard.',
 };
 /** what the hands do in a battle: [what, keys, controller]. A mouse aims while you rip */
 export const CONTROLS = [

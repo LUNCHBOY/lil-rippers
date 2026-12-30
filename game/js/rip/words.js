@@ -107,13 +107,16 @@ export const TOPPERS = [
   ...['ranger', 'marshmallow', 'bamboohat', 'teapot', 'nest', 'camera', 'captain', 'sailboat', 'birdhouse', 'umbrella', 'laurel', 'knight'],
   ...['goldcup', 'stormcloud'],
 ];
-/** What the end of a ranked season brings, in each league: [up to which place (0: any), slot, id]. Who comes first gets the others too. Never sold.
+/** the leagues of ranked play, lowest first, and the points for each. What they look like: net/leagues.js */
+export const TIERS = ['Clay', 'Wood', 'Brass', 'Steel', 'Diamond', 'Riplord'],
+  STEP = 100;
+/** What the end of a ranked season brings, in Even and in Full Power: [which of TIERS one has to reach in it, slot, id]. Never sold.
  *  The server decides, with the same list (ladder.mjs) */
 export const PRIZES = {
-  even: [[1, 'topper', 'goldcup'], [3, 'trail', 'confetti'], [0, 'sticker', 'balance']],
-  full: [[1, 'topper', 'stormcloud'], [3, 'trail', 'lightning'], [0, 'sticker', 'dumbbell']],
+  even: [[5, 'topper', 'goldcup'], [3, 'trail', 'confetti'], [0, 'sticker', 'balance']],
+  full: [[5, 'topper', 'stormcloud'], [3, 'trail', 'lightning'], [0, 'sticker', 'dumbbell']],
 }; // prettier-ignore
-/** so many battles in a season and league, or there is nothing */
+/** so many battles in a season, in Even or in Full Power, or there is nothing */
 export const FIGHTS = 3;
 /** the slots of paint, each with its ids */
 export const LOOK_IDS = { pattern: PATTERNS, sticker: STICKERS, finish: FINISHES, trail: TRAILS, topper: TOPPERS };

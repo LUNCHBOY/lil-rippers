@@ -278,7 +278,7 @@ export const FOLK = withMore({
   gather: ['watch'],
   rounds: {
     'cuando-1': [['bait', 'peer', 80], ['watch-4', 'cheer', 50, { run: 1 }], ['bait', 'calm', 30]],
-    'cuando-2': [['carver', 'mend', 120], ['carver', 'idle', 30]],
+    'cuando-2': [['carver', 'plane', 120, { with: { bench: 0.79 } }], ['carver', 'idle', 30]],
     'cuando-3': [['cook', 'cook', 120], ['cook', 'keep', 50]],
     'cuando-4': [['maps', 'draw', 110], ['landing', 'peer', 30], ['watch-1', 'watch', 50]],
     'cuando-5': [['barwoman', 'keep', 90], ['barwoman', 'groove', 60]],

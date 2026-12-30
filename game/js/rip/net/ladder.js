@@ -3,6 +3,7 @@
 //
 //   await standings()        what the server answers to `ranked`, or null when there is no such server just now. lastSeen(): the same from last time
 //   await profile()          our own battles, the seasons that are over and what they have brought, or null. lastProfile(): the same from last time
+//   await profileOf(id)      somebody else's, by the id the standings have: the same without looks. null: we do not get it
 //   claim(save, profile)     puts every look into the save that is not in it yet. Any number of times: it gives nothing twice
 //   news(save, profile)      the seasons that have ended and that nobody has been told about: { all, looks }. tell(save, all): now they have
 //   known()                  has somebody ever been to the ranked page in this browser?
@@ -68,7 +69,7 @@ export function key() {
 export function lastSeen() {
   try {
     const o = JSON.parse(store.get(SEEN));
-    return o?.leagues?.even && o.leagues.full && o.season ? o : null;
+    return o?.v === 2 && o.leagues?.even && o.leagues.full && o.season ? o : null;
   } catch {
     return null;
   }
@@ -77,14 +78,15 @@ export async function standings() {
   const s = await hasRooms().catch(() => false);
   if (!s?.ranked) return null;
   const o = await post('ranked', { key: key() }, AbortSignal.timeout(8000)).catch(() => null);
-  if (!o?.leagues) return null;
+  if (o?.v !== 2 || !o.leagues) return null; // an old server has a list of ratings
   o.ends = performance.now() + o.season.left;
   store.set(SEEN, JSON.stringify({ ...o, at: Date.now() }));
   return o;
 }
 // ---------- our own ----------
 export const known = () => !!store.get(KEY);
-const whole = (o) => LEAGUES.every((l) => Array.isArray(o?.leagues?.[l]?.past) && Array.isArray(o.leagues[l].battles)) && Array.isArray(o.looks);
+const both = (o) => o?.v === 2 && LEAGUES.every((l) => Array.isArray(o?.leagues?.[l]?.past) && Array.isArray(o.leagues[l].battles)),
+  whole = (o) => both(o) && Array.isArray(o.looks);
 export function lastProfile() {
   try {
     const o = JSON.parse(store.get(MINE));
@@ -102,6 +104,13 @@ export async function profile() {
   const some = Object.fromEntries(LEAGUES.map((l) => [l, { ...o.leagues[l], battles: o.leagues[l].battles.slice(0, 12) }]));
   store.set(MINE, JSON.stringify({ ...o, leagues: some }));
   return o;
+}
+export async function profileOf(id) {
+  const s = await hasRooms().catch(() => false);
+  if (!s?.ranked) return null;
+  const o = await post('profile', { key: key(), id }, AbortSignal.timeout(8000)).catch(() => null);
+  // a server that only knows our own answers with that
+  return o?.id === id && both(o) ? o : null;
 }
 /** what the server says we have won. The save decides what of it is a look at all, and whether we have it: gift() */
 export const claim = (S, p) => p.looks.filter((q) => typeof q === 'string' && S.gift(...q.split('.')).ok);

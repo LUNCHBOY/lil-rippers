@@ -204,7 +204,7 @@ function shed(o, x0, x1) {
   for (const s of [-1, 1]) {
     const z = s * 1.3, wall = (y0, y1, t, c) => beam(o, [x0, y0, z - t], [x1, y1, z + t], c); // prettier-ignore
     wall(3.7, 5.05, 0.06, jade), wall(5.05, 5.17, 0.115, chalk), wall(6.56, up, 0.08, pine);
-    for (let i = 0; i <= n; i++) beam(o, [x0 + i * w - 0.07, 3.7, z - 0.1], [x0 + i * w + 0.07, up, z + 0.1], pine);
+    for (let i = 0; i <= n; i++) beam(o, [x0 + i * w - 0.07, 3.715, z - 0.1], [x0 + i * w + 0.07, up, z + 0.1], pine);
     for (let i = 0; i < n; i++) for (const k of [1, 2, 3]) beam(o, [x0 + (i + k / 4) * w - 0.03, 5.17, z - 0.04], [x0 + (i + k / 4) * w + 0.03, 6.56, z + 0.04], chalk); // prettier-ignore
     o.poly([[x0 - 0.2, up - 0.16, s * 1.62], [x1 + 0.2, up - 0.16, s * 1.62], [x1 + 0.2, top, 0], [x0 - 0.2, top, 0]], { m: 'wall', c: clay, s: null, two: 1 }); // prettier-ignore
     o.hardBox([(x0 + x1) / 2, (3.7 + up) / 2, z], [x1 - x0, up - 3.7, 0.2], { s: 'wood' });
@@ -242,7 +242,7 @@ export function train(o) {
         ],
         paint(ink),
       );
-    } else for (const a of [-1, 0, 1]) o.ball([x + a * 0.8, 1.13, 0], 0.2, paint(i === 1 ? '#f1ae78' : '#593646'));
+    }
   }
 }
 export function deck(o) {
@@ -258,7 +258,7 @@ export function deck(o) {
       o.box([s * 1.32, 1.29, z], [0.28, 2.58, 0.28], { m: 'wall', s: 'wood', c: pine });
       o.rod([s * 1.32, 1.6, z], [0, 2.62, z], 0.094, paint(pine, 6));
     }
-  for (let i = 0; i < 9; i++) beam(o, [1.38, y, -3.07 - i * 0.82], [1.51, y + 1, -2.94 - i * 0.82], wine);
+  for (let i = 0; i < 9; i++) beam(o, [1.38, y + 0.01, -3.07 - i * 0.82], [1.51, y + 1, -2.94 - i * 0.82], wine);
   for (let k of [0.47, 0.96]) beam(o, [1.35, y + k, -9.9], [1.56, y + k + 0.074, -2.83], amber);
   o.in(0, 0, -9.9, PI, (q) => holdOn(q, -1.51, 1.51, y, 0));
   for (let i = 0; i < 2; i++) {

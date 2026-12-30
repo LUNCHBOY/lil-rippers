@@ -7,6 +7,7 @@ import { swans } from './lake.js';
 import { train } from './buildings.js';
 import { secrets } from './secrets.js';
 import { north } from './north-life.js';
+import { people } from '../malibu/still.js';
 function life(L) {
   L.hear(
     [
@@ -54,6 +55,8 @@ function life(L) {
   swans(L);
   north(L);
   const engine = L.put(train, [-20, 4.36, 10.85]);
+  // two on the benches of every waggon, looking ahead
+  people(L, [1, 2, 3].flatMap((i) => [-0.85, 0.35].map((a, k) => [a - i * 3.18, 0.86, 0.12 - k * 0.24, Math.PI / 2, 'sit', 0.94, i + k * 2])), engine); // prettier-ignore
   let x = -16;
   L.each((dt) => {
     x += dt * 4.1;
