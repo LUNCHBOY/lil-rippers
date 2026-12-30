@@ -22,8 +22,10 @@ const SMALL = matchMedia('(pointer: coarse)').matches,
   READERS = {
     face: ['FaceLandmarker', { numFaces: 5, outputFaceBlendshapes: true }],
     parts: ['ImageSegmenter', { outputCategoryMask: true, outputConfidenceMasks: false }],
-    pose: ['PoseLandmarker', { numPoses: 1 }],
+    pose: ['PoseLandmarker', { numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5 }],
   },
+  // when nobody is found that way: more people, and surer of nobody
+  HARDER = { numPoses: 3, minPoseDetectionConfidence: 0.25, minPosePresenceConfidence: 0.25 },
   out = {};
 async function make(name) {
   const [kind, o] = READERS[name],
@@ -114,7 +116,7 @@ export async function look(file, say = () => {}) {
     S = size(all[at], c);
   await breathe();
   let near = null;
-  if (S < 190) {
+  if (S < 190 || area[2] < W) {
     // closer, so that hair is more than a few dots. Whoever stands beside them stays outside, too
     const s = S / k,
       mx = area[0] + (((all[at][234].x + all[at][454].x) / 2) * c.width) / k,
@@ -124,26 +126,50 @@ export async function look(file, say = () => {}) {
       close = [x0, y0, Math.min(W, mx + 2.1 * s) - x0, Math.min(H, my + 4.6 * s) - y0],
       [d] = cut(pic, close),
       q = face.detect(d);
-    if (q.faceLandmarks.length) {
-      const i = nearest(q.faceLandmarks);
-      // still the same one: about in the middle
-      if (Math.abs(q.faceLandmarks[i][168].x - 0.5) < 0.3) (c = d), (r = q), (all = q.faceLandmarks), (at = i), (S = size(all[i], d)), (near = [s, mx, my, close]);
+    const i = q.faceLandmarks.length ? nearest(q.faceLandmarks) : -1;
+    // still the same one: about in the middle
+    if (i >= 0 && Math.abs(q.faceLandmarks[i][168].x - 0.5) < 0.3) (r = q), (all = q.faceLandmarks), (at = i);
+    else {
+      // half of the face is covered, and this time it was not found: it is where it was
+      const w = c.width / k,
+        h = c.height / k;
+      all = [...all];
+      all[at] = all[at].map((p) => ({ x: (area[0] + p.x * w - x0) / close[2], y: (area[1] + p.y * h - y0) / close[3], z: (p.z * w) / close[2] }));
     }
+    (c = d), (S = size(all[at], d)), (near = [s, mx, my, close]);
     await breathe();
   }
   await away('face');
   // without it, it is a little less sure of arms and legs
   const pose = await reader('pose').catch((e) => {
       console.warn(e);
-      return { detect: () => ({ landmarks: [] }) };
+      return { detect: () => ({ landmarks: [] }), setOptions() {} };
     }),
-    body = pose.detect(c),
     lm = all[at].map((p) => [p.x, p.y, p.z]),
-    // the body that belongs to this face
-    own = body.landmarks.find((p) => Math.hypot((p[0].x - lm[1][0]) * c.width, (p[0].y - lm[1][1]) * c.height) < S);
-  await breathe();
-  const lay = (p) => p?.map((q) => [q.x, q.y, q.visibility]);
-  let low = { c, pose: lay(own) };
+    // from the nose to the chin and from the top of the forehead to the chin, in widths of the face
+    toChin = (a) => [((lm[152][0] - lm[a][0]) * c.width) / S, ((lm[152][1] - lm[a][1]) * c.height) / S],
+    chin = toChin(1),
+    tall = toChin(10),
+    /** the body that belongs to this face, x y s in pic. Nobody found, or somebody else: again with less around them, and again.
+     *  areas: how far to the sides and down, in faces. Joints come back as parts of w and h */
+    body = async (pic, [x, y, s], [w, h], areas) => {
+      for (const [n, [wide, long]] of areas.entries()) {
+        if (n < 2) await pose.setOptions(n ? HARDER : READERS.pose[1]);
+        const x0 = wide ? Math.max(0, x - wide * s) : 0,
+          y0 = wide ? Math.max(0, y - 1.8 * s) : 0,
+          // the first time as it is: a smaller copy has its joints a little elsewhere
+          [d, z] = wide ? cut(pic, [x0, y0, Math.min(w, x + wide * s) - x0, Math.min(h, y + long * s) - y0], 900) : [pic, 1],
+          off = (p) => Math.hypot(x0 + (p[0].x * d.width) / z - x, y0 + (p[0].y * d.height) / z - y),
+          [p] = pose.detect(d).landmarks.sort((a, b) => off(a) - off(b));
+        await breathe();
+        if (!p || off(p) > 0.75 * s) continue;
+        // the shoulders are below the chin, seen from this face. Otherwise it is a small body dreamt into a big face
+        const [u, v] = ['x', 'y'].map((k, q) => ((q ? y0 : x0) + (((p[11][k] + p[12][k]) / 2) * (q ? d.height : d.width)) / z - (q ? y : x)) / s - chin[q]);
+        if ((u * tall[0] + v * tall[1]) / (tall[0] ** 2 + tall[1] ** 2) > -0.25) return p.map((v) => [(x0 + (v.x * d.width) / z) / w, (y0 + (v.y * d.height) / z) / h, v.visibility]);
+      }
+    },
+    own = await body(c, [lm[1][0] * c.width, lm[1][1] * c.height, S], [c.width, c.height], [[0, 0], [0, 0], [2.6, 6], [1.8, 3.6], [4, 9]]); // prettier-ignore
+  let low = { c, pose: own };
   if (near && near[3][1] + near[3][3] < H - near[0]) {
     // the picture goes on below: once more, wide enough for legs and shoes
     const [s, mx, my] = near,
@@ -152,8 +178,11 @@ export async function look(file, say = () => {}) {
       q = [x0, y0, Math.min(W, mx + 5 * s) - x0, Math.min(H, my + 13 * s) - y0],
       [d] = cut(pic, q),
       k = d.width / q[2],
-      p = pose.detect(d).landmarks.find((p) => Math.hypot(p[0].x * d.width - (mx - x0) * k, p[0].y * d.height - (my - y0) * k) < 1.2 * s * k);
-    if (p) low = { c: d, pose: lay(p), w: d.width, h: d.height, n: 4, px: d.getContext('2d').getImageData(0, 0, d.width, d.height).data };
+      p = await body(d, [(mx - x0) * k, (my + 0.12 * s - y0) * k, s * k], [d.width, d.height], [[0, 0], [0, 0], [3, 11], [2, 8]]), // prettier-ignore
+      [u, v, uw, vh] = near[3],
+      // not found in there: where the closer look expected them. Whether anybody is there, the mask says (below)
+      by = p || own?.map(([a, b]) => [((u + a * uw - x0) * k) / d.width, ((v + b * vh - y0) * k) / d.height, 0.65]);
+    if (by) low = { c: d, guess: !p, pose: by, w: d.width, h: d.height, n: 4, px: d.getContext('2d').getImageData(0, 0, d.width, d.height).data };
     await breathe();
   }
   await away('pose');
@@ -167,6 +196,13 @@ export async function look(file, say = () => {}) {
     mask = split(c);
   await breathe();
   if (low.px) low.mask = split(low.c);
+  if (low.guess)
+    for (const q of low.pose)
+      if (
+        !(q[0] > 0 && q[0] < 1 && q[1] > 0 && q[1] < 1) ||
+        !low.mask[Math.floor(q[1] * low.h) * low.w + Math.floor(q[0] * low.w)]
+      )
+        q[2] = 0;
   await breathe();
   await away('parts');
   let missed = '';
@@ -184,7 +220,7 @@ export async function look(file, say = () => {}) {
       mask,
       lm,
       bs: Object.fromEntries((r.faceBlendshapes[at]?.categories || []).map((q) => [q.categoryName, q.score])),
-      pose: lay(own),
+      pose: own,
       low: low.px && low,
       worn,
     };

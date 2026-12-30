@@ -484,7 +484,7 @@ export class Rig {
     let q = this.reach(g, to, hd, 0.997, least);
     if (!this.baby) {
       // the elbow may have come to point where no shoulder lets it: then the arm swings round the line to the hand until it does not
-      const by = this.wrung(g);
+      const by = this.wrung(g) * clamp(g.w / 0.3); // (little by little, as the hand gets hold)
       if (Math.abs(by) > 0.02) {
         // a small swing first: how much does it help? With the hand close to the shoulder it may do nothing, or the opposite
         const swing = (much) => {
@@ -495,7 +495,7 @@ export class Rig {
         };
         const try_ = clamp(by, -0.3, 0.3);
         swing(try_);
-        const helps = (by - this.wrung(g)) / try_;
+        const helps = (by - this.wrung(g) * clamp(g.w / 0.3)) / try_;
         swing(clamp(by / Math.max(helps, 0.4), -1, 1) * clamp(helps / 0.4) - try_);
       }
     }

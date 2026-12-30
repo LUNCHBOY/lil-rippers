@@ -64,7 +64,7 @@ export const FIELDS = {
   stache: pick(['none', 'down', 'up']),
   beardCol: colour('#5a3b30'),
   // ---- hair
-  hair: pick(['chop', 'waves', 'curtain', 'sleek', 'loose', 'drape', 'shag', 'bob', 'tot', 'gust', 'mop', 'comb', 'lob', 'flow', 'fuzz', 'ebb', 'fringe', 'honey', 'pixie', 'shortcrop', 'backflow', 'none', 'tousle', 'crew', 'cloud', 'bun', 'lowbun', 'braid']), // prettier-ignore
+  hair: pick(['chop', 'waves', 'curtain', 'sleek', 'loose', 'drape', 'shag', 'bob', 'tot', 'gust', 'mop', 'comb', 'lob', 'flow', 'fuzz', 'ebb', 'fringe', 'honey', 'pixie', 'shortcrop', 'backflow', 'none', 'tousle', 'crew', 'cloud', 'bun', 'lowbun', 'braid', 'topknot', 'pony']), // prettier-ignore
   hairCol: colour('#4a3028'),
   tipCol: colour('#000000'), // black: the ends are like the rest
   // ---- what they wear
