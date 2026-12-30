@@ -113,7 +113,7 @@ export default async ({ page, shot }) => {
         el('button.hot.big', {}, 'Done'),
       );
       window.WW = win(rip, cupOf('alley', 'p02', 3), { me: 'me', foot: f });
-      rip.ui.replaceChildren(WW.root);
+      rip.ui.replaceChildren(el('div', {}, WW.root)); // in the shell, as in the game: then the room is not drawn over it
     });
     await page.run(3);
     await page.eval('wait(2.5)');
