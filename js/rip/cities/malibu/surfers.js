@@ -1,155 +1,146 @@
 // The people out there. They sit on their boards behind the breakers and wait. When a good one comes, one of them turns round, paddles, stands up and
 // rides along it, away from where it breaks. Sometimes they fall off. Then they paddle out again. All of it hangs on the breakers of sea.js: a rider is
-// always just before a crest that is really there. Few shapes, no shadows, one draw for each of them and two more for the arms while they paddle.
+// always just before a crest that is really there. They are people like everybody else here (folk/person.js), in wetsuits, and move as a player does
+// who surfs (folk/doings.js, prone.js). From far off they are one mesh with few triangles.
 import { HUE, dice } from '../kit/draw.js';
+import { Person } from '../../folk/person.js';
+import { paints } from '../../folk/joined.js';
+import { doingOf } from '../../roam/walker.js';
+import { wipe } from '../../roam/wipe.js';
 import { board } from './beach.js';
+import { people } from './still.js';
 import { spray } from './animals.js';
 import { C } from './look.js';
+import './prone.js';
 const { sin, cos, PI, min, max, exp, abs, atan2, hypot, sign } = Math,
   smooth = (a, b, v) => ((v = max(0, min(1, (v - a) / (b - a)))), v * v * (3 - 2 * v)),
-  turn = (a) => atan2(sin(a), cos(a)),
-  W = (c, o) => ({ m: 'wall', c, s: null, seg: 7, ...o });
-/** suit, its second colour, skin, hair, long hair, the board, how tall */
+  turn = (a) => atan2(sin(a), cos(a));
+/** somebody in a wetsuit. suit: the dark of it, two: the bright top, by which one knows them from the beach */
+const wet = (id, hand, moves, face, hair, body, suit, two, light) => ({
+  id: 'surf-' + id,
+  hand,
+  moves,
+  look: {
+    face: { shape: 'oval', cheeks: 0.35, rest: 'easy', eyes: 'natural', eyeSize: 1, brows: 'soft', browSize: 0.9, nose: 'button', noseSize: 0.35, mouth: 'plain', lashes: 0.6, blush: 0.5, brow: hair.color, ...face }, // prettier-ignore
+    hair,
+    body: { weight: 0, shoulders: 0.4, age: 27, ...body },
+    wear: {
+      hat: null,
+      top: { id: 'close', colors: { main: two, trim: suit, sheen: two, band: suit } },
+      bottom: { id: 'panel', colors: { main: suit, side: light, seam: suit } },
+      shoes: { id: 'bootie', colors: { main: suit, sole: light, cuff: two } },
+      extra: [],
+    },
+  },
+});
+/** who they are, and the colours of their boards */
 const WHO = [
-  { suit: '#2b3154', two: HUE.red, skin: '#e6b48c', hair: '#4a3030', cols: [C.butter, HUE.red, HUE.red], k: 1 },
-  { suit: '#23545f', two: C.butter, skin: '#ecc09a', hair: '#8a5a34', long: 1, cols: ['#fff6e4', C.teal, C.teal], k: 0.96 },
-  { suit: '#5a2f4a', two: '#ffb9a0', skin: '#f0c8a4', hair: '#d9a45a', long: 1, cols: [HUE.coral, C.white, C.white], k: 0.94 },
-  { suit: '#30343f', two: C.mint, skin: '#e0aa82', hair: '#c9c2c8', cols: [C.mint, C.navy, C.navy], k: 1.02 },
-  { suit: '#2f4a80', two: C.white, skin: '#e9b78f', hair: '#8a4a30', cols: ['#fff6e4', HUE.red, HUE.red], k: 0.82 },
-  { suit: '#3a2f4e', two: '#7fd0e6', skin: '#6f4636', hair: '#201a2a', cols: ['#7fd0e6', C.white, C.white], k: 1 },
+  { who: wet('ray', 'right', 'loose', { shape: 'long', rest: 'grin' }, { style: 'gust', color: '#4a3030', color2: '#7a5648' }, { skin: '#e2b088', height: 1.8 }, '#2b3154', HUE.red, '#46507e'), cols: [C.butter, HUE.red, HUE.red] },
+  { who: wet('gwen', 'left', 'flowing', { lashes: 1 }, { style: 'braid', color: '#8a5a34', color2: '#c08a54', tie: '#ffc93f' }, { skin: '#f0c49e', height: 1.7, shoulders: 0.2 }, '#23545f', C.butter, '#3f7f88'), cols: ['#fff6e4', C.teal, C.teal] },
+  { who: wet('sol', 'right', 'eager', { eyes: 'crescent', freckles: 1, lashes: 1 }, { style: 'lob', color: '#d9a45a', color2: '#f3cf8c' }, { skin: '#f6d0b0', height: 1.66, shoulders: 0.2, age: 22 }, '#3d2a4e', '#ea3f7c', '#84506e'), cols: [HUE.coral, C.white, C.white] },
+  { who: wet('walt', 'left', 'steady', { shape: 'square', brows: 'thick', rest: 'warm' }, { style: 'crew', color: '#c9c2c8', color2: '#efe9ee' }, { skin: '#dba57c', height: 1.82, weight: 0.3, age: 58 }, '#30343f', C.mint, '#4f5666'), cols: [C.mint, C.navy, C.navy] },
+  { who: wet('finn', 'right', 'eager', { shape: 'round', cheeks: 0.6, rest: 'grin' }, { style: 'mop', color: '#8a4a30', color2: '#b86f48' }, { skin: '#efc29b', height: 1.42, shoulders: 0, age: 12 }, '#2f4a80', C.white, '#4d6fae'), cols: ['#fff6e4', HUE.red, HUE.red], small: 1 },
+  { who: wet('zola', 'right', 'dancer', { eyes: 'almond', mouth: 'full', lashes: 1 }, { style: 'bun', color: '#201a2a', color2: '#4a3f58' }, { skin: '#8a5a44', height: 1.73, shoulders: 0.2, age: 31 }, '#3a2f4e', '#7fd0e6', '#5c4c7a'), cols: ['#7fd0e6', C.white, C.white] },
 ]; // prettier-ignore
+/** a board, lying along z with its nose ahead. Its deck is at 0 */
+const plank = (out, w) => board(out, w.small ? 2.05 : 2.4, (u, v, h) => [v, h - 0.035, u], w.cols, { w: 0.29, marks: [] });
+/** Bodies take 20 to 50 ms to make. As many as there is time for while the stroke of paint still covers the picture, the others one at a time, now and
+ *  then. later: what is still to be made */
+function maker(later) {
+  let wait = 0;
+  return (dt) => {
+    if (!later.length) return;
+    const t0 = performance.now();
+    if (wipe.on) while (later.length && performance.now() - t0 < 40) later.shift()();
+    else if ((wait -= dt) < 0) (wait = 0.7), later.shift()();
+  };
+}
+/** one of WHO, drawn by us and not by the town */
+function somebody(L, who) {
+  const w = new Person(L.app.R, who, null);
+  w.root.visible = false;
+  L.group.add(w.root);
+  w.join();
+  if (!wipe.on) paints(L.app.R, w.root);
+  L.done.push(() => w.dispose());
+  return w;
+}
+/** how many pictures may pass between two poses of somebody that far away */
+const RARE = (far) => (far < 14 ? 1 : far < 30 ? 2 : far < 60 ? 4 : 8);
+/** what Person.draw wants to know: we decide ourselves whose turn it is */
+const purse = { crowd: true, left: 9, made: 0, sewn: false };
+let beat = 0;
+const draw = (L, w, i, dt) => {
+  w.turn = !w.far || (beat + i) % RARE(w.far) === 0;
+  w.draw(dt, L.app.cam, purse);
+};
 /** where they wait: x, z. The first four are the ones who take waves in turn, one sees them from the steps */
 const LINE = [[4.1, -35.8], [15.3, -34.5], [-4.0, -29.2], [23.5, -28.8], [10.0, -36.1], [28.5, -31.0]]; // prettier-ignore
-/** one of them. The board lies along z, nose ahead, its deck at 0. pose: 'sit' 'lie' 'ride' */
-function surfer(out, pose, w) {
-  const { suit, two, skin, hair, k } = w,
-    l = 2.35 * (0.6 + 0.4 * k),
-    sit = pose === 'sit',
-    dip = (v) => (sit ? 0.09 * (v / l) * 2 : 0); // whoever sits at the back lifts the nose
-  board(out, l, (u, v, h) => [v, h - 0.035 + dip(u), u], w.cols, { w: 0.27, marks: [] });
-  const P = (x, y, z) => [x * k, y * k, z * k],
-    limb = (a, b, r, r2, c) => out.rod(P(...a), P(...b), r * k, W(c, { r2: r2 * k })),
-    ball = (a, r, c, o) => out.ball(P(...a), r * k, W(c, { seg: 9, rings: 6, ...o })),
-    /** at x, y, z, looking to a: 0 is ahead */
-    head = (x, y, z, a, up = 0) => {
-      const f = (s, h, d) => [x + cos(a) * s + sin(a) * d, y + h + up * d, z - sin(a) * s + cos(a) * d];
-      ball([x, y, z], 0.115, skin), ball(f(0, 0.035, -0.028), 0.124, hair);
-      if (w.long) ball(f(0, -0.07, -0.1), 0.08, hair), ball(f(0, -0.16, -0.12), 0.055, hair);
-      for (const s of [-1, 1]) ball(f(s * 0.042, 0.0, 0.106), 0.014, '#2a2036', { seg: 5, rings: 4 });
-    }; // prettier-ignore
-  if (sit) {
-    limb([0, 0.1, -0.22], [0, 0.42, -0.2], 0.125, 0.12, suit), limb([0, 0.42, -0.2], [0, 0.62, -0.16], 0.13, 0.1, two);
-    limb([0, 0.62, -0.16], [0, 0.74, -0.14], 0.05, 0.045, skin), head(0, 0.86, -0.12, 0);
-    for (const s of [-1, 1]) {
-      limb([s * 0.07, 0.12, -0.2], [s * 0.27, 0.06, 0.16], 0.085, 0.065, suit), limb([s * 0.27, 0.06, 0.16], [s * 0.3, -0.32, 0.1], 0.06, 0.05, suit); // prettier-ignore
-      limb([s * 0.14, 0.6, -0.16], [s * 0.24, 0.36, -0.06], 0.045, 0.04, two), limb([s * 0.24, 0.36, -0.06], [s * 0.2, 0.17, 0.14], 0.038, 0.032, skin), ball([s * 0.2, 0.16, 0.16], 0.042, skin); // prettier-ignore
-    }
-  } else if (pose === 'lie') {
-    limb([0, 0.13, -0.3], [0, 0.16, 0.02], 0.115, 0.115, suit), limb([0, 0.16, 0.02], [0, 0.27, 0.3], 0.12, 0.1, two);
-    limb([0, 0.28, 0.3], [0, 0.36, 0.4], 0.05, 0.045, skin), head(0, 0.44, 0.46, 0);
-    for (const s of [-1, 1]) limb([s * 0.07, 0.12, -0.3], [s * 0.09, 0.09, -0.74], 0.075, 0.055, suit), limb([s * 0.09, 0.09, -0.74], [s * 0.07, 0.09, -1.08], 0.052, 0.035, suit), ball([s * 0.07, 0.08, -1.13], 0.045, skin); // prettier-ignore
-  } else {
-    // across the board, knees bent, one arm ahead to where they are going, the other behind
-    const hip = [-0.12, 0.62, -0.03],
-      neck = [0.1, 1.08, 0.05];
-    for (const [z, kn, s] of [[0.42, 0.3, 1], [-0.42, -0.26, -1]]) {
-      limb([hip[0], hip[1], hip[2] + s * 0.07], [0.2, 0.42, kn], 0.088, 0.066, suit), limb([0.2, 0.42, kn], [0.0, 0.08, z], 0.062, 0.045, suit); // prettier-ignore
-      ball([0.05, 0.035, z], 0.052, skin), ball([-0.02, 0.035, z], 0.046, skin);
-    }
-    const mid = [0, 0.86, 0.01];
-    limb(hip, mid, 0.125, 0.118, suit), limb(mid, neck, 0.125, 0.1, two), limb(neck, [0.13, 1.18, 0.08], 0.05, 0.045, skin); // prettier-ignore
-    head(0.15, 1.29, 0.1, 0.35);
-    limb([0.1, 1.03, 0.15], [0.16, 0.98, 0.42], 0.047, 0.04, two), limb([0.16, 0.98, 0.42], [0.2, 1.06, 0.68], 0.038, 0.032, skin), ball([0.2, 1.07, 0.71], 0.042, skin); // prettier-ignore
-    limb([0.06, 1.03, -0.06], [-0.02, 1.02, -0.34], 0.047, 0.04, two), limb([-0.02, 1.02, -0.34], [0.02, 1.2, -0.56], 0.038, 0.032, skin), ball([0.02, 1.22, -0.58], 0.042, skin); // prettier-ignore
-  }
-}
-/** one of them on dry land, the board under the left arm, without legs: those swing */
-const HIP = 0.8;
-function walker(out, w) {
-  const { suit, two, skin, hair, k } = w,
-    P = (x, y, z) => [x * k, y * k, z * k],
-    limb = (a, b, r, r2, c) => out.rod(P(...a), P(...b), r * k, W(c, { r2: r2 * k })),
-    ball = (a, r, c, o) => out.ball(P(...a), r * k, W(c, { seg: 9, rings: 6, ...o }));
-  limb([0, 0.76, 0], [0, 1.02, 0.01], 0.125, 0.12, suit), limb([0, 1.02, 0.01], [0, 1.27, 0.0], 0.13, 0.11, two), limb([0, 1.27, 0], [0, 1.38, 0.01], 0.05, 0.045, skin); // prettier-ignore
-  ball([0, 1.5, 0.03], 0.115, skin), ball([0, 1.535, 0.0], 0.124, hair);
-  if (w.long) ball([0, 1.43, -0.08], 0.08, hair), ball([0, 1.34, -0.1], 0.055, hair);
-  for (const s of [-1, 1]) ball([s * 0.042, 1.5, 0.138], 0.014, '#2a2036', { seg: 5, rings: 4 });
-  limb([-0.15, 1.23, 0], [-0.21, 1.0, 0.03], 0.045, 0.04, two), limb([-0.21, 1.0, 0.03], [-0.2, 0.8, 0.13], 0.038, 0.032, skin), ball([-0.2, 0.78, 0.15], 0.042, skin); // prettier-ignore
-  limb([0.15, 1.23, 0], [0.33, 1.02, 0], 0.045, 0.04, two), limb([0.33, 1.02, 0], [0.34, 0.8, 0.05], 0.038, 0.032, skin), ball([0.34, 0.78, 0.05], 0.042, skin); // prettier-ignore
-  board(out, 2.2, (u, v, h) => [0.24 * k + h, 1.0 * k + v, 0.12 + u], w.cols, { w: 0.25, marks: [] });
-}
-const leg = (out, w) => {
-  const { suit, skin, k } = w;
-  out.rod([0, 0, 0], [0, -0.38 * k, 0.03 * k], 0.082 * k, W(suit, { r2: 0.06 * k }));
-  out.rod([0, -0.38 * k, 0.03 * k], [0, -0.74 * k, 0], 0.056 * k, W(suit, { r2: 0.04 * k }));
-  out.rod([0, -0.76 * k, -0.04 * k], [0, -0.77 * k, 0.12 * k], 0.04 * k, W(skin, { r2: 0.03 * k }));
-};
-/** two who carry their boards over the strand beyond the creek, to the water and back. Nobody gets nearer to them than the rope */
+/** two who stroll along the edge of the water with their boards, between the yellow truck and the first rock of the east point, and back */
 export function carriers(L, high) {
-  const all = [[1, 23.6, 0], [3, 25.4, 21]].map(([i, x, ph]) => {
-    const w = { ...WHO[i], k: 1 },
-      m = L.put((out) => walker(out, w)),
-      legs = [-1, 1].map((s) => {
-        const l = L.put((out) => leg(out, w));
-        m.add(l);
-        l.position.set(s * 0.08, HIP, 0);
-        return l;
-      });
-    m.traverse((o) => (o.castShadow = o.receiveShadow = false));
-    return { m, legs, x, ph };
-  }); // prettier-ignore
-  const FAR = 9, NEAR = -11.4, V = 1.15, WALK = (FAR - NEAR) / V, STAY = 6; // prettier-ignore
+  const WEST = 22.8, EAST = 32.4, V = 1.2, WALK = (EAST - WEST) / V, STAY = 9, // prettier-ignore
+    all = [[1, -10.9, 0], [3, -12.1, 13]].map(([i, z, ph]) => ({ z, ph, i, w: null, k: 0, b: L.put((out) => plank(out, WHO[i])), round: { x: 0, y: -99, z: 0, r: 0.3 } })), // prettier-ignore
+    rounds = all.map((p) => p.round),
+    make = maker(all.map((p) => () => (p.w = somebody(L, { ...WHO[p.i].who, id: 'surf-shore' + p.i }))));
+  for (const p of all) (p.b.visible = false), (p.b.name = 'shore ' + p.i), (p.b.userData.of = p);
   L.each((dt, now) => {
+    dt = min(dt, 0.1);
+    make(dt);
+    const folk = L.app.screen?.folk;
+    if (folk) folk.guests = rounds;
     for (const p of all) {
-      const T = 2 * (WALK + STAY), t = (now + p.ph) % T, out = t < WALK + STAY, u = out ? t : t - WALK - STAY, on = u < WALK, k = min(1, u / WALK), z = out ? FAR + (NEAR - FAR) * k : NEAR + (FAR - NEAR) * k; // prettier-ignore
-      const x = p.x + 0.7 * sin(z * 0.3), yaw = out ? PI : 0, a = on ? now * 5.6 + p.ph : 0; // prettier-ignore
-      // they turn round while they stand there
-      p.m.rotation.y = on ? yaw : yaw + PI * smooth(STAY - 1.6, STAY, u - WALK);
-      p.m.position.set(x, high(x, z) + (on ? 0.025 * abs(sin(a)) : 0), z);
-      p.legs.forEach((l, i) => (l.rotation.x = on ? 0.42 * sin(a + i * PI) : 0));
+      const { w, b, round } = p;
+      if (!w) continue;
+      const T = 2 * (WALK + STAY), t = (now + p.ph) % T, out = t < WALK + STAY, u = out ? t : t - WALK - STAY, on = u < WALK, k = min(1, u / WALK), x = out ? WEST + (EAST - WEST) * k : EAST + (WEST - EAST) * k; // prettier-ignore
+      const z = p.z + 0.35 * sin(x * 0.6), s = w.s, yaw = out ? PI / 2 : -PI / 2, vx = on ? (out ? V : -V) : 0; // prettier-ignore
+      s.x = round.x = x;
+      s.y = round.y = high(x, z);
+      s.z = round.z = z;
+      s.vx = vx;
+      s.vz = 0.21 * cos(x * 0.6) * vx;
+      // where they stop they look out to sea for a while, and turn round
+      const sea = out ? PI - yaw : -PI - yaw;
+      s.yaw = on ? atan2(s.vx, s.vz) : yaw + sea * smooth(0, 1.4, u - WALK) + sea * smooth(STAY - 1.6, STAY, u - WALK);
+      draw(L, w, p.i, dt);
+      // under the left arm while they walk. Where they stop it stands in the sand beside them
+      p.k += ((on ? 0 : 1) - p.k) * (1 - exp(-5 * dt));
+      const [a, c] = [sin(s.yaw), cos(s.yaw)], side = 0.27 + 0.33 * p.k, h = w.tall; // prettier-ignore
+      b.visible = w.root.visible;
+      b.position.set(x + c * side + a * 0.1, s.y + h * 0.5 * (1 - p.k) + 1.12 * p.k, z - a * side + c * 0.1);
+      b.rotation.set(-0.06 - 1.43 * p.k, s.yaw, -1.45 * (1 - p.k), 'YXZ');
     }
   });
 }
-/** the arm of somebody who paddles, from the shoulder: ahead and down into the water */
-const arm = (out, w) => {
-  const k = w.k;
-  out.rod([0, 0, 0], [0, -0.04 * k, 0.27 * k], 0.045 * k, W(w.two, { r2: 0.04 * k }));
-  out.rod([0, -0.04 * k, 0.27 * k], [0, -0.16 * k, 0.5 * k], 0.038 * k, W(w.skin, { r2: 0.03 * k }));
-  out.ball([0, -0.18 * k, 0.53 * k], 0.045 * k, W(w.skin, { seg: 7, rings: 5 }));
-};
+const FAR_OUT = [[0, 0, 3.0], [5.5, 1.8, 3.4], [9, -1, 2.8], [16, 0.7, 3.2]]; // x, z, yaw
+/** how far under the deck the feet hang of somebody who sits on a board */
+const DEEP = 0.44;
+/** low in the turns, higher in between */
+const s0 = (p) => 0.5 - 0.5 * cos(p.t * 1.25 + p.carve);
 /** L the place, S its sea */
 export function surfers(L, S) {
   const r = dice(191),
-    later = [],
     plain = (o) => (o.traverse((m) => ((m.castShadow = false), (m.receiveShadow = false))), o),
     X0 = -9,
     X1 = 29, // no farther along the beach than this
-    /** far out they are larger than life, one sees them from the car park, fifty metres away. Where people wade they are as large as those */
-    big = (z) => 1.12 + 0.6 * smooth(-17, -28, z),
-    END = -17.4, // and no nearer to the sand: people wade there
+    END = -17.4, // no nearer to the sand: people wade there
     all = WHO.map((w, i) => {
-      const g = { arms: [] },
-        make = (p) => plain((g[p] = L.put((out) => surfer(out, p, w)))).name = `surfer ${i} ${p}`; // the names are for tools/scenes
-      make('sit');
-      // they all sit when somebody arrives. The other poses are made after that, one now and then: all at once they held up the arrival
-      later.push(() => (make('lie'), (g.lie.visible = false)), () => (make('ride'), (g.ride.visible = false)));
-      later.push(() => {
-        g.arms = [-1, 1].map((s) => {
-          const a = plain(L.put((out) => arm(out, w)));
-          (a.userData.s = s), (a.visible = false);
-          return a;
-        });
-      });
-      const [x, z] = LINE[i];
-      return { g, w, i, at: [x, z], x, z, y: 0, yaw: PI, v: 0, is: 'wait', t: 0, k: 0, dir: 1, ph: r() * 9, hue: 0 };
+      const [x, z] = LINE[i],
+        b = plain(L.put((out) => plank(out, w)));
+      b.name = 'board ' + i;
+      b.visible = false;
+      return (b.userData.of = { w: null, do: null, b, i, at: [x, z], x, z, y: 0, yaw: PI, v: 0, is: 'wait', t: 0, k: 0, dir: 1, ph: r() * 9 }); // of: for tools/scenes
     }),
-    foam = L.put(spray),
-    far = L.put((out) => { for (const [x, z, i, a] of [[0, 0, 1, 3.0], [5.5, 1.8, 3, 3.4], [9, -1, 0, 2.8], [16, 0.7, 5, 3.2]]) out.in(x, 0.06 * sin(i * 3), z, a, (q) => surfer(q, 'sit', WHO[i])); }, [38, 0, -30]); // prettier-ignore
-  plain(foam), plain(far);
+    make = maker(all.map((p) => () => {
+      p.w = somebody(L, WHO[p.i].who);
+    })), // prettier-ignore
+    foam = plain(L.put(spray)),
+    // four more, too far out for anybody to reach
+    far = L.put((out) => FAR_OUT.forEach(([x, z, a], i) => out.in(x, 0.02, z, a, (q) => plank(q, WHO[(i * 2 + 1) % 6]))), [38, 0, -30]); // prettier-ignore
+  plain(far);
+  people(L, FAR_OUT.map(([x, z, a], i) => [x, 0.02, z, a, 'float', 1, i]), far); // prettier-ignore
   foam.visible = false;
   let next = 3, // seconds until somebody may start
-    turnOf = 0,
-    wait = 1; // seconds until the next pose is made
+    turnOf = 0;
   const crest = [],
     /** the breaker that will be good at this place when it gets there: its number, or -1 */
     good = (x, z, t) => {
@@ -172,14 +163,16 @@ export function surfers(L, S) {
   L.each((dt, now) => {
     const t = now + 40; // the clock of the sea, see life.js
     dt = min(dt, 0.06);
-    if (later.length && (wait -= dt) < 0) (wait = 0.15), later.shift()();
+    make(dt);
+    beat++;
+    purse.sewn = false;
     next -= dt;
     const rider = L.secrets.rides.get(L.me()?.ride);
-    if (next < 0 && !later.length) {
+    if (next < 0) {
       // whoever is next, and if the wave is not good where they sit, the one after them
       for (let j = 0; j < 4; j++) {
         const p = all[(turnOf + j) % 4],
-          k = p.is === 'wait' && p.t > 2 ? good(p.x, p.z, t) : -1;
+          k = p.do && p.is === 'wait' && p.t > 2 ? good(p.x, p.z, t) : -1;
         if (k < 0 || rider?.s.k === k) continue;
         p.k = k;
         // away from where it breaks first, as long as there is room
@@ -195,17 +188,20 @@ export function surfers(L, S) {
     }
     foam.visible = false;
     for (const p of all) {
+      if (!p.w || !(p.do ||= p.w.doing = doingOf(L.app.R, p.w.actor, p.w.root))) continue;
       p.t += dt;
-      const { g } = p;
       if (rider && p.k === rider.s.k && (p.is === 'catch' || p.is === 'ride') && abs(rider.s.x - p.x) < 10) to(p, 'down');
-      let show = 'lie',
+      let show = 'prone',
         pitch = 0,
         roll = 0,
         sink = 0,
-        stroke = 1;
+        stroke = 1,
+        low = 0.35,
+        off = 0, // how far beside the board they are
+        tips = 0; // how far the board has rolled over without them
       const [c, h, f] = S.crest(p.x, p.k, t, crest);
       if (p.is === 'wait') {
-        show = 'sit';
+        show = 'astride';
         // they drift a little and look out to sea, now and then at each other
         p.x += (p.at[0] + 0.5 * sin(now * 0.11 + p.ph) - p.x) * 0.4 * dt;
         p.z += (p.at[1] + 0.4 * sin(now * 0.13 + p.ph * 2) - p.z) * 0.4 * dt;
@@ -222,7 +218,8 @@ export function surfers(L, S) {
         if (c + 0.3 >= p.z && p.t > 1.2) (p.z = c + 0.3), h > 0.6 && to(p, 'ride');
         if (p.t > 9) to(p, 'out'); // it went by without them
       } else if (p.is === 'ride') {
-        show = p.t < 0.35 ? 'lie' : 'ride';
+        show = p.t < 0.35 ? 'prone' : 'surf';
+        low = 0.3 + 0.25 * s0(p) + 0.45 * (1 - smooth(0.4, 1.3, p.t));
         stroke = 0;
         const go = 2.9 * smooth(0, 1.6, p.t), s = sin(p.t * 1.25 + p.carve), end = p.x * p.dir > (p.dir > 0 ? X1 : -X0); // prettier-ignore
         p.x += p.dir * go * (1 + 0.22 * s) * dt;
@@ -232,28 +229,29 @@ export function surfers(L, S) {
         p.yaw += turn(atan2(p.dir * go + 0.01, vz) - p.yaw) * (1 - exp(-6 * dt));
         roll = -p.dir * (0.1 + 0.2 * cos(p.t * 1.25 + p.carve));
         pitch = 0.1;
-        if (p.t > 0.35 && p.t < 0.75) sink = 0.28 * (1 - (p.t - 0.35) / 0.4);
         foam.visible = true;
         foam.position.set(p.x - sin(p.yaw) * 1.15, S.high(p.x, p.z, t) - 0.12, p.z - cos(p.yaw) * 1.15);
         foam.scale.set(0.42, 0.34 + 0.12 * sin(now * 19) + 0.12 * abs(s), 0.42);
         if (p.t > p.falls) to(p, 'fall'), L.play('fall', [p.x, 0, p.z], 40, 0.6);
         else if (p.z > END || f > 0.9 || h < 0.4 || end) to(p, 'down');
       } else if (p.is === 'fall') {
-        // over the side with both arms up, and under. The board comes up first
-        show = p.t < 0.8 ? 'ride' : 'lie';
+        // over the side and under, while the board rolls over. It comes up first, and they climb on
+        const q = min(1, p.t / 0.7);
+        show = p.t < 1 ? 'surf' : 'prone';
         stroke = 0;
-        const q = min(1, p.t / 0.8);
-        if (p.t < 0.8) (roll = -p.dir * 1.9 * q * q), (sink = 0.85 * q * q), (p.x += p.dir * 1.4 * (1 - q) * dt);
-        else sink = 0.4 * (1 - smooth(0.9, 1.7, p.t));
+        low = 1;
+        roll = -p.dir * 0.55 * min(1, q * 1.5);
+        if (p.t < 1) (off = -p.dir * 1.15 * q), (sink = 2.1 * q * q), (tips = -p.dir * 2.6 * q * q);
+        else (off = -p.dir * 0.5 * (1 - smooth(1.5, 2, p.t))), (sink = 1.5 * (1 - smooth(1.1, 1.9, p.t))), (roll = 0), (tips = -p.dir * 2.6 * (1 - smooth(0.9, 1.4, p.t)));
         foam.visible = p.t < 1.3;
-        foam.position.set(p.x, S.high(p.x, p.z, t) - 0.1, p.z);
+        foam.position.set(p.x - p.dir * 0.6, S.high(p.x, p.z, t) - 0.1, p.z);
         foam.scale.set(1.2, 1.25 * sin(min(1, p.t / 1.3) * PI) + 0.01, 1.2);
         if (p.t > 2.2) (p.v = 0), to(p, 'out');
       } else if (p.is === 'down') {
         // back over the crest, and down on the board
-        show = p.t < 0.7 ? 'ride' : 'lie';
+        show = p.t < 0.7 ? 'surf' : 'prone';
         stroke = 0;
-        sink = p.t < 0.7 ? 0.3 * (p.t / 0.7) : 0;
+        low = 0.4 + 0.6 * smooth(0, 0.6, p.t);
         p.yaw += turn(PI - p.dir * 0.4 - p.yaw) * (1 - exp(-2.4 * dt));
         p.z -= 0.5 * dt;
         if (p.t > 1.2) (p.v = 0.4), to(p, 'out');
@@ -263,23 +261,27 @@ export function surfers(L, S) {
         if (paddle(p, side[0], side[1], 1.75, dt) && side === p.at) to(p, 'wait');
       }
       p.y = S.high(p.x, p.z, t);
-      if (show !== 'ride') pitch = max(-0.5, min(0.5, atan2(S.high(p.x, p.z, t) - S.high(p.x + sin(p.yaw) * 0.9, p.z + cos(p.yaw) * 0.9, t), 0.9))) * 0.8; // prettier-ignore
-      if (!g[show]) show = 'sit';
-      for (const s of ['sit', 'lie', 'ride']) if (g[s]) g[s].visible = s === show;
-      const o = g[show], B = big(p.z); // prettier-ignore
-      o.position.set(p.x, p.y + (show === 'ride' ? 0.16 : show === 'lie' ? 0.25 : 0.05) - sink, p.z);
-      o.rotation.set(pitch, p.yaw, roll, 'YXZ');
-      // whoever rides to the right of the picture and whoever rides to the left both show their chest to the beach
-      o.scale.set(show === 'ride' ? -p.dir * B : B, B, B);
-      for (const a of g.arms) {
-        a.visible = show === 'lie';
-        if (!a.visible) continue;
-        const s = a.userData.s, q = stroke ? now * 4.4 * stroke + p.ph + (s > 0 ? PI : 0) : 0.6; // prettier-ignore
-        a.scale.setScalar(B);
-        a.position.set(s * 0.15 * p.w.k, 0.25 * p.w.k, 0.28 * p.w.k).multiplyScalar(B).applyQuaternion(o.quaternion).add(o.position);
-        a.quaternion.copy(o.quaternion);
-        a.rotateX(q);
-      }
+      if (show !== 'surf') pitch = max(-0.5, min(0.5, atan2(S.high(p.x, p.z, t) - S.high(p.x + sin(p.yaw) * 0.9, p.z + cos(p.yaw) * 0.9, t), 0.9))) * 0.8; // prettier-ignore
+      const y = p.y + (show === 'surf' ? 0.14 : show === 'prone' ? 0.09 : 0.04),
+        { w, b } = p,
+        s = w.s,
+        [a, d] = [sin(p.yaw), cos(p.yaw)];
+      b.visible = true;
+      b.position.set(p.x, y, p.z);
+      b.rotation.set(pitch, p.yaw, tips || roll, 'YXZ');
+      // whoever sits has their legs in the water left and right of it
+      if (p.does !== show) p.do.start((p.does = show), show === 'astride' ? { seat: DEEP, back: 0.1 } : {});
+      p.do.with.lean = -roll * 2.4;
+      p.do.with.low = low;
+      p.do.with.power = stroke ? min(1, 0.55 * stroke) : 0;
+      s.x = p.x + d * off;
+      s.z = p.z - a * off;
+      s.y = y - sink - (show === 'astride' ? DEEP - 0.03 : 0);
+      s.yaw = p.yaw;
+      s.pitch = -pitch;
+      s.roll = roll;
+      w.hid = sink > 1.4;
+      draw(L, w, p.i, dt);
     }
     far.position.y = -0.05 + 0.1 * sin(now * 0.8);
   });

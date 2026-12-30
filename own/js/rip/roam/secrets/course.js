@@ -29,7 +29,7 @@ const PADDLE = { keys: 'W paddle · A / D steer · Shift for speed', pad: 'Left 
 // path instead of joining the gates, which would cut through walls and floors.
 const GOLD = {
   'alley.run': 10.2, 'mexico.run': 13.5, 'orem.run': 16.4, 'malibu.run': 12.4,
-  'anatolia.run': 8.5, 'leshan.run': 14.9, 'marseille.run': 9, 'seattle.run': 21.7,
+  'anatolia.run': 8.5, 'leshan.run': 17.5, 'marseille.run': 9, 'seattle.run': 21.7,
   'cincinnati.run': 13.5, 'met.run': 32, 'cuando.reeds': 31,
 };
 function paceTop(out) {

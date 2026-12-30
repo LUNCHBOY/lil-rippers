@@ -32,13 +32,13 @@ const lip = (out, P) => {
   }
 };
 export function west(out) {
-  const a = crag(out, [[-40, 17], [-34, 13.4], [-31, 13.8], [-26, 12.2], [-26, -9]], { y0: -1.4, y1: 43, back: leanW, seed: 3, amp: 1.5, w: 2.1, keep: (x, y, z) => x < -26.4 || y > 32.5 }), // prettier-ignore
-    b = crag(out, [[-26.4, 11.9], [-24.73, 11.3], [-24.73, 6.6]], { y0: -1.4, y1: Y.t, back: leanW, seed: 5, amp: 0.6, ends: 0.4 }),
-    p = crag(out, [[-14.78, 6.6], [-14.78, 11.0], [-13.4, 11.7], [-11.9, 11.2]], { y0: 0, y1: Y.t, back: leanW, seed: 8, amp: 0.46, w: 1.2, ends: 0.3 }), // prettier-ignore
+  const a = crag(out, [[-40, 17], [-34, 13.4], [-31, 13.8], [-26.6, 12.4], [-26.6, -9]], { y0: -1.4, y1: 43, back: leanW, seed: 3, amp: 1.5, w: 2.1, keep: (x, y, z) => x < -27 || y > 32.5 }), // prettier-ignore
+    b = crag(out, [[-27, 12.1], [-25.33, 11.7], [-25.33, 4.4]], { y0: -1.4, y1: Y.t, back: leanW, seed: 5, amp: 0.6, ends: 0.4 }),
+    p = crag(out, [[-13.78, 4.4], [-13.78, 11.4], [-13.0, 11.8], [-11.9, 11.2]], { y0: 0, y1: Y.t, back: leanW, seed: 8, amp: 0.46, w: 1.2, ends: 0.3 }), // prettier-ignore
     q = crag(out, [[-11.9, 11.2], [-11.4, 9.4], [-11.4, -15]], { y0: 0, y1: Y.t, back: leanW, seed: 9, amp: 0.7, w: 1.9, ends: 0.3, moss: 0.7 }); // prettier-ignore
   for (const f of [b, p, q]) lip(out, f.top);
-  turf(out, [[-26.8, 0.2], [-24.6, -0.6], [-24.6, -3], [-26.8, -3]], Y.t - 0.02);
-  turf(out, [[-14.6, -1.2], [-11.6, -1.2], [-11.6, -3], [-14.6, -3]], Y.t - 0.02);
+  turf(out, [[-27.4, -5.0], [-25.2, -5.6], [-25.2, -8], [-27.4, -8]], Y.t - 0.045);
+  turf(out, [[-13.7, -6.4], [-11.2, -6.4], [-11.2, -8], [-13.7, -8]], Y.t - 0.045);
   green(out, a, { u1: a.L - 21, y0: 5, y1: 40, n: 34, seed: 2 });
   green(out, b, { y0: 4, y1: 33, n: 10, seed: 4 });
   green(out, p, { u0: 4, y0: 6, y1: 33, n: 12, seed: 6 });
@@ -93,4 +93,6 @@ export function round(out) {
   green(out, g, { y0: 3, y1: 12, n: 12, seed: 22 });
   green(out, h, { y0: 3, y1: 7.5, n: 20, seed: 23 });
   green(out, e, { y0: 3, y1: 14, n: 20, seed: 24 });
+  // over the yard of the fishermen the wall is grown over
+  for (const [z, h, w, l] of [[-0.6, 8.6, 3.4, 4.6], [3.6, 6.4, 2.4, 3.2], [7.6, 9.4, 3.8, 5.4], [12.0, 7.0, 2.6, 3.4]]) vines(out, 65.7, h, z, -1, 0, w, l, 12, z), fern(out, 65.8, h - 0.1, z, 0.9, { nx: -1, nz: 0, seed: z }), tuft(out, 65.9, h, z + 0.8, 0.6, { n: 3, m: 'thin', dabs: 0, seed: z }); // prettier-ignore
 }

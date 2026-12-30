@@ -1,6 +1,7 @@
 // Lying on a surfboard, chest up, pulling through the water with one arm after the other. One more of the things a body can be told to do
 // (folk/doings.js): whoever brings this file along may say act('prone').
 //   with: { power 0..1 how hard, lean -1..1 to the side it turns }
+// And 'astride': sitting on it with a leg in the water on either side, waiting for a wave. The seat is the deck, the feet hang below it.
 import { C, pose } from '../../../anim/pose.js';
 import { DOINGS, DOING_PACE, DOING_EYES, DOING_BUSY } from '../../folk/doings.js';
 const { sin, cos, PI, max, min, exp } = Math,
@@ -34,3 +35,24 @@ DOINGS.prone = (o, t, p, ask) => {
 DOING_PACE.prone = 4;
 DOING_EYES.prone = 0;
 DOING_BUSY.push('prone');
+const ASTRIDE = pose({ hips: { tilt: -3 }, chest: { bend: 9 }, head: { down: -4 }, feet: { out: 30, turn: 20, fwd: 6, heel: -10 }, arms: { fwd: 26, out: 12, twist: 10, elbow: 42, palm: 20, curl: 0.3, point: 0.25, thumb: 0.2 } }); // prettier-ignore
+DOINGS.astride = (o, t, p, ask) => {
+  const n = p.n || 0,
+    u = t * (0.8 + 0.05 * n) + n * 2;
+  o.set(ASTRIDE);
+  // the swell goes through under them: the board tips, and the back stays upright
+  o[C.chest.bend] += 3 * sin(u * 1.1);
+  o[C.chest.lean] += 4 * sin(u * 0.83 + 1);
+  o[C.chest.turn] += 9 * sin(u * 0.31);
+  // out to sea, along the line of the others, and out to sea again
+  o[C.head.turn] += 38 * sin(u * 0.27 + n) * sin(u * 0.11 + 1);
+  o[C.footL.fwd] += 5 * sin(u * 1.4);
+  o[C.footR.fwd] += 5 * sin(u * 1.4 + 2);
+  ask.hand('L', 'thighL', 0, -0.26, 0.085);
+  ask.hand('R', 'thighR', 0, -0.26, 0.085);
+  ask.stance = 0;
+  ask.balance = 0;
+  return sin(u * 0.2) > 0.3 ? 'happy' : 'neutral';
+};
+DOING_PACE.astride = 2.4;
+DOING_EYES.astride = 0;

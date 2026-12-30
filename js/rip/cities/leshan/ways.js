@@ -2,7 +2,7 @@
 // old plank road.
 import { paving } from '../kit/ground.js';
 import { signer, cable, flat, rect, floorOn } from '../kit/draw.js';
-import { fern, tuft, vines, boulder, stone, LAYERS, hash, grid } from './rock.js';
+import { fern, tuft, vines, stone, LAYERS, hash, grid } from './rock.js';
 import { rail, steps, boards, roof, stoneLamp, red, column, tone, mix, beam, pool, sit } from './bits.js';
 import { C } from './look.js';
 import { SIGNS } from './signs.js';
@@ -84,7 +84,7 @@ export function feet(out) {
   floorOn(out, rect(x0, z1 - 0.34, x1, z1), tone(C.step, 0.1), y + 0.012);
   floorOn(out, rect(-11.4, -14, 11.4, 5.0), C.wet, y + 0.004);
   // where rain has stood, moss has come: along the walls and round the lotus
-  for (const [x, z, a, b] of [[-10.6, 6.4, 0.9, 1.6], [10.4, 10.6, 0.8, 1.4], [0, 5.9, 2.0, 0.6], [-14, 12.4, 1.6, 0.5], [-20, 9.9, 2.4, 0.4], [6, 5.8, 3.4, 0.35], [-6, 5.8, 3.4, 0.35]]) // prettier-ignore
+  for (const [x, z, a, b] of [[-10.6, 6.4, 0.9, 1.6], [10.4, 10.6, 0.8, 1.4], [0, 5.9, 2.0, 0.6], [-14, 12.4, 1.6, 0.5], [-20, 11.0, 2.4, 0.4], [6, 5.8, 3.4, 0.35], [-6, 5.8, 3.4, 0.35]]) // prettier-ignore
     floorOn(out, Array.from({ length: 11 }, (_, i) => { const t = (i / 11) * 2 * PI, k = 0.8 + 0.3 * hash(i, x * 3); return [x + cos(t) * a * k, z + sin(t) * b * k]; }), C.moss, y + 0.018); // prettier-ignore
   // a soft worn way across it, where everybody walks
   floorOn(out, [[11.4, 6.4], [11.4, 8.6], [6, 11.6], [-4, 12.9], [-13, 14.2], [-16.2, 12.8], [-16.6, 9.6], [-15.2, 9.6], [-15.2, 12.0], [-12.6, 12.8], [-4, 11.4], [5, 10.2]], tone(C.flag[2], 0.18), y + 0.0135); // prettier-ignore
@@ -98,16 +98,13 @@ export function feet(out) {
   // incense, flowers and fruit that people have brought: on a table to the side, not before the middle
   offering(out, -8.4, y, 8.2);
   stoneLamp(out, -10.4, y, 9.2, 1.15);
-  stoneLamp(out, 9.9, y, 10.9, 1.15);
   stoneLamp(out, -18.6, y, 14.4, 1);
   sit(out, Y.f, -21.6, 13.9, PI, { back: 0, w: 1.7, c: C.wood2 });
   sit(out, Y.f, 5.2, 14.4, PI, { back: 0, w: 1.7, c: C.wood2 });
   sit(out, Y.f, -5.6, 14.4, PI, { back: 0, w: 1.7, c: C.wood2 });
-  board(out, 'feet', 8.6, y, 12.9, 2.6, 1.5);
-  board(out, 'stairs', -12.9, y, 10.05, 0.3, 1.5);
-  boulder(out, -23.4, y, 11.2, 0.9, 0.7, 0.8, 4, { moss: 1 });
-  boulder(out, 10.2, y, 12.4, 0.7, 0.9, 0.7, 7, { moss: 1 });
-  for (const [x, z, k] of [[-11, 5.4, 0.7], [-11.1, 8.6, 0.6], [10.9, 4.6, 0.8], [10.8, 11.6, 0.8], [-24, 12.2, 0.8], [-22.6, 10.6, 0.5], [10.9, 13.6, 0.6], [-13.8, 11.9, 0.6]]) fern(out, x, y, z, k, { seed: x }); // prettier-ignore
+  board(out, 'feet', 10.5, y, 14.2, 2.75, 1.5);
+  board(out, 'stairs', -12.5, y, 12.35, 0.15, 1.5);
+  for (const [x, z, k] of [[-11, 5.4, 0.7], [-11.1, 8.6, 0.6], [10.9, 4.6, 0.8], [10.9, 11.4, 0.6], [-24.6, 11.4, 0.6]]) fern(out, x, y, z, k, { seed: x }); // prettier-ignore
 }
 /** a bronze burner on three feet with a few sticks of incense, a stand for candles, a bowl of oranges */
 export function offering(out, x, y, z) {
@@ -143,8 +140,8 @@ export function turns(out) {
     };
   // Gold and dark red stone at the turn onto each flight. Seen from the river, the pattern zigzags all the way down.
   for (let k = 0; k < n; k++) {
-    const dir = k % 2 ? -1 : 1, x = dir > 0 ? B - 0.74 : A + 0.74, y = laneY(k + 1), z = laneZ(k);
-    floorOn(out, rect(x - 0.56, z - 0.42, x + 0.56, z + 0.42), C.post, y + 0.019);
+    const dir = k % 2 ? -1 : 1, x = dir > 0 ? B - 1.0 : A + 1.0, y = laneY(k + 1), z = laneZ(k);
+    floorOn(out, rect(x - 0.72, z - 0.56, x + 0.72, z + 0.56), C.post, y + 0.019);
     for (const u of [-0.23, 0.18]) for (const v of [-1, 1])
       floorOn(out, [[u - 0.18, 0.31], [u + 0.03, 0.31], [u + 0.24, 0], [u + 0.03, 0]].map(([a, b]) => [x + dir * a, z + v * b]), C.gold2, y + 0.024);
   }
@@ -175,7 +172,7 @@ export function turns(out) {
     const x = (to + end) / 2, rail = { m: 'thin', c: C.post, s: null };
     for (const a of [to, end]) out.box([a, top + 1.57, s1 - 0.1], [0.07, 1.46, 0.13], rail);
     out.box([x, top + 2.29, s1 - 0.1], [land + 0.3, 0.08, 0.14], rail);
-    for (const d of [-0.82, -0.64, 0.64, 0.82]) out.box([x + d, top + 1.57, s1 - 0.1], [0.025, 1.46, 0.08], rail);
+    for (const d of [-land / 2 + 0.08, -land / 2 + 0.26, land / 2 - 0.26, land / 2 - 0.08]) out.box([x + d, top + 1.57, s1 - 0.1], [0.025, 1.46, 0.08], rail);
     out.hardBox([x, top + 1.56, s1 - 0.1], [land + 0.2, 1.52, 0.2], { s: 'wood' });
     // under a parapet: its own side of the wall below shows as a course of dressed stone
     // ---- what somebody made here: hollows in the rock, a lamp at each turn, ferns where water drips
@@ -202,10 +199,11 @@ export function turns(out) {
 }
 // ---------- the tunnel
 export function tunnel(out) {
-  const P = [[0.0, 0], [-0.12, 1.2], [0.1, 2.1], [0.62, 2.74], [1.4, 2.9], [2.05, 2.5], [2.5, 1.5], [2.5, 0]], // z from T.z0, y over the floor
+  const wide = T.z1 - T.z0,
+    P = [[0.0, 0], [-0.12, 1.2], [0.1, 2.1], [0.62, 2.74], [1.4, 2.9], [2.05, 2.5], [2.5, 1.5], [2.5, 0]].map(([z, y]) => [(z * wide) / 2.5, y]), // z from T.z0, y over the floor
     X = [11.35, 12.7, 14.1, 15.6, 16.8, 17.65],
     floor = (x) => (x < 12.9 ? Y.f : x > 14.4 ? Y.g : Y.f + ((x - 12.9) / 1.5) * (Y.g - Y.f)),
-    ring = (i) => P.map(([z, y], j) => { const mid = i > 0 && i < X.length - 1, e = mid && j && j < P.length - 1 ? 0.16 * (hash(i, j) - 0.35) : 0; return [X[i], floor(X[i]) + y * (1 + e * 0.5), T.z0 + 1.25 + (z - 1.25) * (1 + e)]; }), // prettier-ignore
+    ring = (i) => P.map(([z, y], j) => { const mid = i > 0 && i < X.length - 1, e = mid && j && j < P.length - 1 ? 0.16 * (hash(i, j) - 0.35) : 0; return [X[i], floor(X[i]) + y * (1 + e * 0.5), T.z0 + wide / 2 + (z - wide / 2) * (1 + e)]; }), // prettier-ignore
     R = X.map((_, i) => ring(i));
   for (let i = 0; i < X.length - 1; i++)
     for (let j = 0; j < P.length - 1; j++) {
@@ -219,18 +217,18 @@ export function tunnel(out) {
   for (const [i, s, top] of [[0, -1, Y.f + T.h + 1.0], [X.length - 1, 1, Y.g + T.h + 1.0]]) {
     const x = X[i] + s * 0.05,
       r = R[i],
-      O = [[T.z0 - 0.5, r[0][1]], [T.z0 - 0.5, r[1][1]], [T.z0 - 0.5, r[2][1] + 0.7], [T.z0 - 0.4, top], [T.z0 + 1.4, top], [T.z1 + 0.7, top], [T.z1 + 0.8, r[6][1]], [T.z1 + 0.7, r[7][1]]]; // prettier-ignore
+      O = [[T.z0 - 0.5, r[0][1]], [T.z0 - 0.5, r[1][1]], [T.z0 - 0.5, r[2][1] + 0.7], [T.z0 - 0.4, top], [T.z0 + wide * 0.56, top], [T.z1 + 0.7, top], [T.z1 + 0.8, r[6][1]], [T.z1 + 0.7, r[7][1]]]; // prettier-ignore
     for (let j = 0; j < P.length - 1; j++) {
-      const q = [[x, r[j][1], r[j][2]], [x + s * 0.12, O[j][1], O[j][0]], [x + s * 0.12, O[j + 1][1], O[j + 1][0]], [x, r[j + 1][1], r[j + 1][2]]]; // prettier-ignore
+      const q = [[X[i] - s * 0.03, r[j][1], r[j][2]], [x + s * 0.12, O[j][1], O[j][0]], [x + s * 0.12, O[j + 1][1], O[j + 1][0]], [X[i] - s * 0.03, r[j + 1][1], r[j + 1][2]]]; // prettier-ignore
       out.poly(s > 0 ? q : q.reverse(), { m: 'wall', c: [C.rock[1], C.step2, C.rock[3], C.rock[4]][j % 4], s: 'rock' });
     }
     // and solid beside the way: nobody slips in between the rock and the tunnel
     for (const [a, b] of [[T.z0 - 0.55, T.z0 - 0.13], [T.z1 + 0.13, T.z1 + 0.6]]) out.hardBox([x, r[0][1] + 1.8, (a + b) / 2], [0.4, 3.6, b - a], { s: 'rock' });
   }
   // the floor, three broad steps in it
-  out.poly([[11.3, Y.f + 0.0175, 8.6], [12.95, Y.f + 0.0175, 8.6], [12.95, Y.f + 0.0175, 5.9], [11.3, Y.f + 0.0175, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
-  steps(out, 12.9, 14.4, Y.f, Y.g, 5.9, 8.6, 3);
-  out.poly([[14.4, Y.g, 8.6], [17.7, Y.g, 8.6], [17.7, Y.g, 5.9], [14.4, Y.g, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
+  out.poly([[11.3, Y.f + 0.0175, T.z1 + 0.1], [12.95, Y.f + 0.0175, T.z1 + 0.1], [12.95, Y.f + 0.0175, 5.9], [11.3, Y.f + 0.0175, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
+  steps(out, 12.9, 14.4, Y.f, Y.g, 5.9, T.z1 + 0.1, 3);
+  out.poly([[14.4, Y.g, T.z1 + 0.1], [17.7, Y.g, T.z1 + 0.1], [17.7, Y.g, 5.9], [14.4, Y.g, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
   // one lamp in a hollow, half way
   out.box([15.3, Y.g + 1.5, 6.02], [0.34, 0.42, 0.12], { m: 'glow', c: '#ffb863', s: null });
   out.box([15.3, Y.g + 1.27, 6.06], [0.5, 0.06, 0.24], { m: 'thin', c: C.step2, s: null });
@@ -243,31 +241,31 @@ export function tunnel(out) {
 export function gallery(out) {
   const y = G.y,
     z0 = 5.7,
-    z1 = 8.4,
+    z1 = 9.7,
     x1 = 26.4;
-  boards(out, 17.6, y, 26.4, y, z0, z1, { along: 'x', w: 0.26, rag: 0.04, low: 0.003 });
+  boards(out, 17.6, y, 26.4, y, z0, z1, { along: 'x', w: 0.26, rag: 0.04, low: 0.003, turn: 0.01 });
   boards(out, 5.75, y, 0.5, y, 23.8, x1, { w: 0.26, rag: 0.04, low: 0.006 });
   for (let i = 0; i < 6; i++) {
     const x = 18.3 + i * 1.42;
-    beam(out, [x - 0.1, y - 0.32, 5.2], [x + 0.1, y - 0.07, 8.62], C.beam);
-    out.rod([x, y - 0.2, 8.1], [x, -0.7, 5.9], 0.075, { m: 'wall', c: C.wood, s: null, seg: 5, open: 1 });
+    beam(out, [x - 0.1, y - 0.32, 5.2], [x + 0.1, y - 0.07, z1 + 0.22], C.beam);
+    out.rod([x, y - 0.2, z1 - 0.3], [x, -0.7, 5.9], 0.075, { m: 'wall', c: C.wood, s: null, seg: 5, open: 1 });
   }
   for (let i = 0; i < 4; i++) {
     const z = 5.0 - i * 1.42;
     beam(out, [23.4, y - 0.32, z - 0.1], [26.6, y - 0.07, z + 0.1], C.beam);
     out.rod([26.0, y - 0.2, z], [24.0, -0.7, z], 0.075, { m: 'wall', c: C.wood, s: null, seg: 5, open: 1 });
   }
-  rail(out, [[17.8, y, 8.32], [26.3, y, 8.32], [26.3, y, BRIDGE.z + BRIDGE.w / 2 + 0.1]]);
+  rail(out, [[17.8, y, z1 - 0.08], [26.3, y, z1 - 0.08], [26.3, y, BRIDGE.z + BRIDGE.w / 2 + 0.1]]);
   // a small roof over the middle of it: whoever is caught by rain waits here
-  for (const x of [18.9, 21.1, 23.3]) column(out, x, y, 8.18, 2.55, 0.09);
-  beam(out, [18.5, y + 2.45, 8.1], [23.7, y + 2.6, 8.26], C.post);
+  for (const x of [18.9, 21.1, 23.3]) column(out, x, y, z1 - 0.22, 2.55, 0.09);
+  beam(out, [18.5, y + 2.45, z1 - 0.3], [23.7, y + 2.6, z1 - 0.14], C.post);
   out.in(21.1, 0, 7.1, 0, (q) => {
-    q.poly([[-3, y + 2.5, 1.75], [3, y + 2.5, 1.75], [3, y + 3.3, -1.5], [-3, y + 3.3, -1.5]], { m: 'wall', c: C.beam, s: null, two: 1 });
-    q.waves([-3, y + 3.36, -1.5], [6, 0, 0], [0, -0.8, 3.25], { pitch: 0.3, deep: 0.05, cols: [C.tile, C.tile2] });
-    q.skin([[-3, y + 2.56, 1.75], [3, y + 2.56, 1.75], [3, y + 3.36, -1.5], [-3, y + 3.36, -1.5]], [0, 1, 2, 0, 2, 3], { s: 'tile' });
-    for (let i = 0; i < 9; i++) q.rod([-2.8 + i * 0.7, y + 2.46, 1.7], [-2.8 + i * 0.7, y + 3.2, -1.3], 0.035, { m: 'thin', c: C.post, s: null, seg: 4, open: 1 }); // prettier-ignore
+    q.poly([[-3, y + 2.5, 3.05], [3, y + 2.5, 3.05], [3, y + 3.3, -1.5], [-3, y + 3.3, -1.5]], { m: 'wall', c: C.beam, s: null, two: 1 });
+    q.waves([-3, y + 3.36, -1.5], [6, 0, 0], [0, -0.8, 4.55], { pitch: 0.3, deep: 0.05, cols: [C.tile, C.tile2] });
+    q.skin([[-3, y + 2.56, 3.05], [3, y + 2.56, 3.05], [3, y + 3.36, -1.5], [-3, y + 3.36, -1.5]], [0, 1, 2, 0, 2, 3], { s: 'tile' });
+    for (let i = 0; i < 9; i++) q.rod([-2.8 + i * 0.7, y + 2.46, 3.0], [-2.8 + i * 0.7, y + 3.2, -1.3], 0.035, { m: 'thin', c: C.post, s: null, seg: 4, open: 1 }); // prettier-ignore
   });
-  for (const x of [20, 22.2]) red(out, x, y + 2.36, 8.0, 0.86);
+  for (const x of [20, 22.2]) red(out, x, y + 2.36, z1 - 0.4, 0.86);
   sit(out, Y.g, 22.2, 6.15, 0, { back: 0, w: 1.6, c: C.wood2 });
   sign(out, 'cliff', 19.4, y + 1.55, 6.12, 0.62, { board: C.beam });
   for (const [x, k] of [[18.2, 0.5], [20.3, 0.36], [23.6, 0.5]]) fern(out, x, y + 0.02, 6.0, k, { nx: 0, nz: 1, seed: x });

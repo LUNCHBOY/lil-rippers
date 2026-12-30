@@ -28,25 +28,24 @@ export function ground(out) {
   const y = Y.t,
     plate = (x0, z0, x1, z1, c = C.earth, h = y) => out.poly([[x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0]], { m: 'ground', c, s: 'earth' }); // prettier-ignore
   // earth, with moss coming in from every edge
-  plate(-27, -22, -11.2, -2.7, C.moss);
+  plate(-27.6, -22, -11.2, WEST.z1, C.moss);
   // as far as the rock under it goes
   out.poly([[11.2, 1.9], [13.6, 2.1], [17.3, -0.5], [17.6, -1.4], [24.2, -1.3], [24.2, -23], [11.2, -23]].map(([a, b]) => [a, y, b]), { m: 'ground', c: C.moss, s: 'earth' }); // prettier-ignore
-  plate(-11.3, -19, 11.3, -14.8, C.moss);
+  plate(-11.3, -20, 11.3, -14.8, C.moss);
   // paved ways: west, behind the head, east
-  paving(out, -24.6, -13.4, -14.7, -3.1, { w: 0.92, l: 0.92, a: 1, half: 1, joint: C.joint, gap: 0.03, y: y + 0.004, cs: C.flag, seed: 21 });
-  paving(out, -20, -18.4, 20.2, -15.4, { w: 0.98, l: 0.76, half: 1, joint: C.joint, gap: 0.03, y: y + 0.006, cs: C.flag, seed: 22 });
-  paving(out, -20, -15.4, -14.7, -13.4, { w: 0.92, l: 0.92, half: 1, joint: C.joint, gap: 0.03, y: y + 0.005, cs: C.flag, seed: 23 });
-  paving(out, 14.7, -15.4, 23.3, -2.4, { w: 0.92, l: 0.92, half: 1, joint: C.joint, gap: 0.03, y: y + 0.005, cs: C.flag, seed: 24 });
+  paving(out, -25.2, -15.4, -12.9, WEST.z1 - 0.05, { w: 0.92, l: 0.92, a: 1, half: 1, joint: C.joint, gap: 0.03, y: y + 0.004, cs: C.flag, seed: 21 });
+  paving(out, -20, -19.6, 20.2, -15.4, { w: 0.98, l: 0.76, half: 1, joint: C.joint, gap: 0.03, y: y + 0.006, cs: C.flag, seed: 22 });
+  paving(out, 12.9, -15.4, 23.3, -2.4, { w: 0.92, l: 0.92, half: 1, joint: C.joint, gap: 0.03, y: y + 0.005, cs: C.flag, seed: 24 });
   floorOn(out, [[20.2, -18.4], [24, -20.4], [24, -17], [21.5, -15.4], [20.2, -15.4]], C.step2, y + 0.007);
   // the edge of the cliff over the niche: rock, ferns, and the rail well back from it
   crag(out, [[-12, -14.9], [12, -14.9]], { y0: 0, y1: y, seed: 31, dip: 4, amp: 0.7, w: 1.9, moss: 0.8 });
-  rail(out, [[-14.5, y, -2.9], [-14.5, y, -15.1], [14.5, y, -15.1], [14.5, y, -1.6], [23.7, y, -1.6], [23.7, y, -15.8]], { h: 1.12, step: 1.9 });
-  rail(out, [[TURN.xb + TURN.land + 0.1, y, -2.85], [-14.5, y, -2.9]], { h: 1.12, step: 1.9 });
+  rail(out, [[-12.7, y, WEST.z1 - 0.2], [-12.7, y, -15.1], [12.7, y, -15.1], [12.7, y, -1.6], [23.7, y, -1.6], [23.7, y, -15.8]], { h: 1.12, step: 1.9 });
+  rail(out, [[TURN.xb + TURN.land + 0.1, y, WEST.z1 - 0.15], [-12.7, y, WEST.z1 - 0.2]], { h: 1.12, step: 1.9 });
   const r = dice(5);
   for (let i = 0; i < 30; i++) {
     const t = i / 30,
       side = i % 3,
-      [x, z] = side === 0 ? [-13 + r() * 1.1, -3 - t * 12] : side === 1 ? [13 - r() * 1.1, -2 - t * 13] : [-11 + t * 22, -14.95 - r() * 0.1]; // prettier-ignore
+      [x, z] = side === 0 ? [-12.4 + r() * 0.8, -8.2 - t * 6.8] : side === 1 ? [12.4 - r() * 0.8, -2 - t * 13] : [-11 + t * 22, -14.95 - r() * 0.1]; // prettier-ignore
     if (abs(x) < 7 && side === 2) fern(out, x, y, z, 0.35, { seed: i });
     else r() < 0.55 ? fern(out, x, y, z, 0.5 + 0.3 * r(), { seed: i }) : tuft(out, x, y, z, 0.35 + 0.25 * r(), { n: 2, dabs: 0, m: 'thin', seed: i }); // prettier-ignore
   }
@@ -54,7 +53,7 @@ export function ground(out) {
 export function west(out) {
   const y = Y.t;
   // a table with a game of xiangqi that has been going on since breakfast
-  out.in(-20.2, y, -7.4, 0.3, (q) => {
+  out.in(-21.7, y, -13.4, 0.3, (q) => {
     q.lathe([0, 0, 0], [[0.2, 0], [0.3, 0.08], [0.2, 0.2], [0.24, 0.6], [0.62, 0.68], [0.62, 0.77], [0.01, 0.78]], { m: 'wall', c: C.flag[0], s: null, seg: 14 }); // prettier-ignore
     q.hard({ t: 'cyl', c: q.P(0, 0.39, 0), r: 0.6, h: 0.39 }, { s: 'stone' });
     q.poly([[-0.36, 0.786, 0.4], [0.36, 0.786, 0.4], [0.36, 0.786, -0.4], [-0.36, 0.786, -0.4]], { m: 'thin', c: C.pale2, s: null });
@@ -63,32 +62,26 @@ export function west(out) {
     const p = dice(8);
     for (let i = 0; i < 15; i++) q.lathe([-0.33 + floor(p() * 9) * 0.0825, 0.792, (i % 2 ? 1 : -1) * (0.04 + floor(p() * 5) * 0.08)], [[0.036, 0], [0.036, 0.022], [0.001, 0.024]], { m: 'thin', c: i % 2 ? '#e8c088' : C.cream, s: null, seg: 7 }); // prettier-ignore
   });
-  for (const [a, b] of [[-18.95, -7.02], [-21.45, -7.78], [-20.5, -6.4], [-19.9, -8.4]]) { out.lathe([a, y, b], [[0.17, 0], [0.24, 0.12], [0.24, 0.32], [0.18, 0.44], [0.01, 0.45]], { m: 'wall', c: C.flag[2], s: null, seg: 9 }); out.hard({ t: 'cyl', c: out.P(a, y + 0.22, b), r: 0.23, h: 0.22 }, { s: 'stone' }); } // prettier-ignore
-  sit(out, y, -15.3, -7.2, PI / 2, { back: 0, w: 1.8, c: C.wood2 });
-  sit(out, y, -15.3, -11.4, PI / 2, { back: 0, w: 1.8, c: C.wood2 });
-  stoneLamp(out, -15.2, y, -3.6, 1.1);
-  stoneLamp(out, -21.6, y, -13.0, 1.1);
-  board(out, 'head', -16.6, y, -14.4, 0.5, 1.6);
-  tub(out, -23.6, y, -9.2, 1.1, C.blue, { bloom: C.gold2 });
-  tub(out, -24.65, y, -6.4, 1.1, '#7a4a3c', { bloom: C.gold2 });
-  board(out, 'stairs', -20.1, y, -3.35, PI, 1.5);
+  for (const [a, b] of [[-20.45, -13.02], [-22.95, -13.78]]) { out.lathe([a, y, b], [[0.17, 0], [0.24, 0.12], [0.24, 0.32], [0.18, 0.44], [0.01, 0.45]], { m: 'wall', c: C.flag[2], s: null, seg: 9 }); out.hard({ t: 'cyl', c: out.P(a, y + 0.22, b), r: 0.23, h: 0.22 }, { s: 'stone' }); } // prettier-ignore
+  sit(out, y, -13.4, -10.0, PI / 2, { back: 0, w: 1.8, c: C.wood2 });
+  stoneLamp(out, -25.0, y, -11.4, 1.1);
+  board(out, 'head', -14.0, y, -19.4, 0.35, 1.6);
+  board(out, 'stairs', -20.4, y, WEST.z1 - 0.45, PI, 1.5);
   // the bank that closes it: rock, and bamboo over it. Too high to get up from the wall of the temple
   crag(out, [[-27, -16.6], [-22.4, -19.2], [-13.3, -20.4]], { y0: y - 0.3, y1: y + 6.3, seed: 33, amp: 0.9, w: 1.4, moss: 0.8 });
   out.poly([[-30, y + 6.2, -17], [-22.4, y + 6.2, -19.4], [-13.2, y + 6.2, -20.6], [-13.2, y + 8.5, -40], [-34, y + 9.5, -40]], { m: 'ground', c: C.leaf, s: 'earth', two: 1 }); // prettier-ignore
   bamboo(out, -20, y + 6.4, -22.6, 5.6, 1.9, 34, 7.5, 3);
   bamboo(out, -24.4, y, -15.2, 1.1, 1.3, 12, 7, 4, { hard: 1 });
-  for (const [x, z, k] of [[-25.2, -11.4, 0.8], [-25.4, -6.8, 0.6], [-14.4, -19.8, 0.7], [-22.8, -17.6, 0.9], [-25.0, -3.4, 0.5]]) fern(out, x, y, z, k, { seed: z }); // prettier-ignore
+  for (const [x, z, k] of [[-25.6, -12.6, 0.8], [-22.8, -17.6, 0.9]]) fern(out, x, y, z, k, { seed: z }); // prettier-ignore
   leaves(out, -22.4, -14.8, 3, 1.8, y, '#c9b860', 26, 9);
 }
 export function eastTop(out) {
   const y = Y.t,
     { x, z, w } = PAGODA;
   pagoda(out, x, y, z, w);
-  stoneLamp(out, 15.4, y, -2.4, 1.1);
-  stoneLamp(out, 15.3, y, -19.3, 1.1);
-  sit(out, y, 16.9, -2.4, 0, { back: 0, w: 1.8, c: C.wood2 });
-  board(out, 'pagoda', 16.4, y, -4.4, -0.5, 1.3);
-  tub(out, 22.9, y, -3.0, 1.1, C.blue, { bloom: C.gold2 });
+  stoneLamp(out, 13.4, y, -2.4, 1.1);
+  sit(out, y, 17.6, -2.3, 0, { back: 0, w: 1.8, c: C.wood2 });
+  board(out, 'pagoda', 22.6, y, -6.0, -0.9, 1.3);
   crag(out, [[13.3, -20.4], [18.6, -20.9], [22.6, -21.4], [23.2, -24]], { y0: y - 0.3, y1: y + 6.3, seed: 35, amp: 0.9, w: 1.4, moss: 0.8 });
   out.poly([[13.2, y + 6.2, -20.6], [18.6, y + 6.2, -21.1], [22.6, y + 6.2, -21.6], [23.0, y + 6.2, -25], [23, y + 8, -40], [13.2, y + 8.5, -40]], { m: 'ground', c: C.leaf, s: 'earth', two: 1 }); // prettier-ignore
   bamboo(out, 18, y + 6.4, -23.6, 4.6, 1.7, 28, 7.2, 5);
@@ -101,7 +94,7 @@ export function eastTop(out) {
     for (let i = 0; i < 4; i++) q.poly([[-0.1 + i * 0.09, 0.4, 0], [0, 0.44, 0.1], [0.12 - i * 0.05, 0.4, 0.2], [0, 0.39, 0.1]], { m: 'thin', c: C.fern, s: null, two: 1 }); // prettier-ignore
   });
   boulder(out, 23.0, y, -16.7, 0.7, 0.6, 0.75, 9, { moss: 1 });
-  for (const [a, b, k] of [[14.9, -17.9, 0.6], [22.2, -20.6, 0.9], [16.8, -20.2, 0.8], [23.2, -13.0, 0.5], [15.0, -5.6, 0.4]]) fern(out, a, y, b, k, { seed: a }); // prettier-ignore
+  for (const [a, b, k] of [[22.2, -20.6, 0.9], [16.8, -20.2, 0.8]]) fern(out, a, y, b, k, { seed: a }); // prettier-ignore
 }
 /** a tower of brick with thirteen roofs close over each other, each a little narrower. Its corners look between the four winds: here it stands square */
 function pagoda(out, x, y, z, w) {
@@ -187,7 +180,7 @@ export function court(out) {
   out.in(0, 0, z1 - 0.15, 0, (q) => roof(q, y + 3.2, 5.8, 2.7, 1.2, 3.8, { lift: 0.5 }));
   // incense in the middle of the way, not before anybody's face
   offering(out, 0, y, -23.6);
-  for (const s of [-1, 1]) stoneLamp(out, s * 3.2, y, -20.4, 1.2);
+  for (const s of [-1, 1]) stoneLamp(out, s * 3.4, y, Q.z1 - 0.9, 1.2);
   // under the ginkgo: a ring of stone to sit on, prayer ribbons, and leaves everywhere
   for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * PI, b = ((i + 1) / 10) * 2 * PI, p = (r, t, h) => [TREE.x + cos(t) * r, y + h, TREE.z + sin(t) * r]; // prettier-ignore
     out.poly([p(1.75, b, 0), p(1.75, a, 0), p(1.75, a, 0.44), p(1.75, b, 0.44)], { m: 'wall', c: i % 3 ? C.step : C.step2, s: null }); // prettier-ignore
@@ -196,20 +189,14 @@ export function court(out) {
   out.lathe([TREE.x, y, TREE.z], [[1.38, 0.36], [0.5, 0.5], [0.01, 0.52]], { m: 'ground', c: C.gold, s: null, seg: 12 });
   out.hard({ t: 'cyl', c: out.P(TREE.x, y + 0.22, TREE.z), r: 1.78, h: 0.22 }, { s: 'stone' });
   leaves(out, TREE.x + 0.6, TREE.z + 0.4, 5.2, 4.6, y, C.gold, 120, 12);
-  leaves(out, -3, -19.6, 3, 1, y, C.gold, 14, 13);
+  leaves(out, -3, -20.8, 3, 0.8, y, C.gold, 14, 13);
   ribbons(out, TREE.x, y, TREE.z);
   pond(out);
-  // a broom, a bucket, a stack of new tiles against the wall: somebody looks after this place every day
-  out.rod([-12.4, y, -20.2], [-12.7, y + 1.5, -20.3], 0.02, { m: 'thin', c: C.bamboo, s: null });
-  out.lathe([-12.38, y, -20.18], [[0.2, 0], [0.12, 0.3], [0.03, 0.5]], { m: 'thin', c: C.pale2, s: null, seg: 7 });
-  out.lathe([-12.2, y, -21.2], [[0.16, 0], [0.2, 0.34], [0.17, 0.34], [0.14, 0.06]], { m: 'wall', c: C.wood2, s: null, seg: 10 });
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) out.box([12.3, y + 0.06 + j * 0.1, -20.4 - i * 0.36 + (j % 2) * 0.08], [0.42, 0.09, 0.32], { m: 'wall', c: j % 2 ? C.tile : C.tile2, s: null }); // prettier-ignore
-  out.hardBox([12.3, y + 0.17, -20.9], [0.5, 0.34, 1.6], { s: 'stone' });
   tub(out, -4.9, y, -27.4, 1.25, C.blue, { bloom: C.gold2 });
   tub(out, 4.9, y, -27.4, 1.25, C.blue, { bloom: C.gold2 });
   sit(out, y, 12.1, -24.2, -PI / 2, { back: 0, w: 1.8, c: C.wood2 });
   // earth between the wall and the rock: nobody drops in behind the wall
-  for (const [a, b, c, d, h] of [[-14.4, -36, -13, -18.9, 36.55], [13, -36, 14.4, -18.9, 36.55], [-14.4, -37.2, 14.4, -35.4, 37.25]]) out.poly([[a, h, d], [c, h, d], [c, h, b], [a, h, b]], { m: 'ground', c: C.moss, s: 'earth' }); // prettier-ignore
+  for (const [a, b, c, d, h] of [[-14.4, -36, -13, -20.1, 36.55], [13, -36, 14.4, -20.1, 36.55], [-14.4, -37.2, 14.4, -35.4, 37.25]]) out.poly([[a, h, d], [c, h, d], [c, h, b], [a, h, b]], { m: 'ground', c: C.moss, s: 'earth' }); // prettier-ignore
   // the court lies in a hollow of the hill: over the wall one sees rock and green, and that is where it ends
   const h = crag(out, [[-13.8, -20.3], [-13.8, -36.6], [13.8, -36.6], [13.8, -20.3]], { y0: Y.t - 0.6, y1: Y.t + 7.4, seed: 37, amp: 0.7, w: 2.1, moss: 0.9 }),
     g = dice(77);
