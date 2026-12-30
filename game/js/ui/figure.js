@@ -371,7 +371,7 @@ export function piece(R, f, part, size = 160) {
     f.update(0);
     f.root.rotation.y = from + (part === 'shoes' ? 0.7 : 0.38) * (f.left ? 1 : -1);
     f.root.updateWorldMatrix(true, true);
-    if (part === 'shape') {
+    if (part === 'shape' || part === 'mouth') {
       // like a passport picture: exactly from the front however they hold their head, with the sun on all of it
       const at = Math.atan2(G.sun.value.x, G.sun.value.z) + 0.1;
       WAY.set(0, 0, 1).applyQuaternion(f.by.head.getWorldQuaternion(TURN));
@@ -379,9 +379,9 @@ export function piece(R, f, part, size = 160) {
       f.root.updateWorldMatrix(true, true);
       f.by.head.getWorldQuaternion(TURN);
       f.by.head.getWorldPosition(AT);
-      AT.add(WAY.set(0, 0.062, 0).applyQuaternion(TURN));
+      AT.add(WAY.set(0, part === 'mouth' ? 0.05 : 0.062, 0).applyQuaternion(TURN));
       cam.up.set(0, 1, 0).applyQuaternion(TURN);
-      cam.position.copy(AT).add(WAY.set(0, 0, 1.12).applyQuaternion(TURN));
+      cam.position.copy(AT).add(WAY.set(0, 0, part === 'mouth' ? 0.62 : 1.12).applyQuaternion(TURN));
       return cam.lookAt(AT);
     }
     let far = 1.75,
