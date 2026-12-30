@@ -81,6 +81,7 @@ export const CITY = {
     all('stair things', O.stairThings),
     all('mural', O.mural),
     all('backs', O.backs),
+    all('sides', O.sides),
     all('planes', O.planes),
     ...O.crowns,
     all('square', O.square),

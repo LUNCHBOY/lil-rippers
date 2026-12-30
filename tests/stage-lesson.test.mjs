@@ -1,98 +1,138 @@
-// The lesson, played by hands of three kinds: does everybody get through, and how long does it take? Nobody may be thrown out of it.
+// The tutorial, played by hands of several kinds, in every arena: does everybody get through all of it, does it leave room to breathe, and is the
+// round it was in played to its end and counted? It is all one battle: nobody may be thrown out of it, and nothing begins again.
+//   TRACE=1 node tests/stage-lesson.test.mjs     what one of them goes through, with the seconds
 import assert from 'node:assert/strict';
-import { Lesson } from '../game/js/rip/stage/lesson.js';
+import { Lesson, PLAN, fit } from '../game/js/rip/stage/lesson.js';
+import { linesOf } from '../game/js/rip/stage/lines.js';
 import { Battle } from '../game/js/rip/sim/battle.js';
+import { Bot } from '../game/js/rip/cup/bot.js';
 import { specOf } from '../game/js/rip/parts/catalogue.js';
-import { BTN, PHASE, SAMPLES } from '../game/js/rip/words.js';
+import { ARENAS, BTN, PHASE, SAMPLES } from '../game/js/rip/words.js';
 import { T } from '../game/js/tuning.js';
 // it leans on the rules of the fight. While it is switched off they may change under it: FORCE=1 tries it all the same
 if (!T.ripTeach.lesson && !process.env.FORCE) console.log('switched off'), process.exit(0);
-const specs = SAMPLES.slice(0, 2).map((s) => specOf(s, { person: 'p01', cord: 'string' })),
-  hz = 60;
-// The launch waits for a pull. The release window follows the equipped cord.
-for (const me of [0, 1]) {
-  const b = new Battle({ seed: 3, specs, arena: 'round' }),
-    l = new Lesson(me),
-    idle = { b: 0, x: 0, z: 0 },
-    pull = { ...idle, b: BTN.RIP };
-  b.go(PHASE.RIP);
-  assert.equal(l.pace(idle, b), 0);
-  assert.equal(l.pace(pull, b), 1);
-  b.rippers[me].pull = 1;
-  b.bag.phaseT = b.beat - b.kits[me].cord.wide;
-  assert.ok(l.pace(pull, b) < 0.5);
-  assert.equal(l.pace(idle, b), 1);
-  b.bag.phaseT--;
-  assert.equal(l.pace(pull, b), 1);
-}
-/** late: seconds until the hand does what is asked. me: the seat */
-function play(seed, late, me, aimFirst = false) {
-  const b = new Battle({ seed, specs, arena: 'round' }),
-    l = new Lesson(me),
+const CORDS = ['string', 'zip', 'chain', 'crank'],
+  // heavy and light ones, and every cord: the first battle may be with any of them
+  pair = (n) => [0, 1].map((i) => specOf(SAMPLES[(n * (i + 1) + i) % SAMPLES.length], { person: 'p01', cord: CORDS[(n >> i) % 4] })),
+  hz = 60,
+  say = process.env.TRACE ? console.log : () => {};
+/** late: seconds until the hand does what is asked. mouse: it points at the other one all the time. clumsy: does the first try of everything wrong. stubborn: does nothing right, ever */
+function play({ seed = 3, late = 0.4, me = 0, arena = 'round', mouse = false, clumsy = false, stubborn = false, plan = PLAN, skip = 0, specs = pair(0), trace = say }) {
+  const b = new Battle({ seed, specs, arena }),
+    bot = new Bot({ seat: 1 - me, seed: seed + 1, skill: 0, gentle: 1, dozy: 0.85 }),
+    l = new Lesson(me, bot, { plan }),
     at = { b: 0, x: 0, z: 0 },
-    feedback = new Map();
+    i = [at, at],
+    steps = [],
+    points = [],
+    said = {},
+    took = {};
   let real = 0,
     asked = 0,
-    pushing = 0,
-    step = '';
-  for (let t = 0; t < hz * 240 && !l.over; t++) {
+    was = '',
+    word = '',
+    taught = 0,
+    rounds = 1,
+    lean = 0,
+    did = '';
+  for (let t = 0; t < hz * 400 && b.phase !== PHASE.END; t++) {
     const r = b.rippers[me],
       o = b.rippers[1 - me],
-      d = Math.hypot(o.x - r.x, o.z - r.z) || 1;
-    if (l.step + l.now !== step) (step = l.step + l.now), (asked = real);
-    const go = real - asked > late || pushing > 0;
+      to = (x, z, k = 127) => {
+        const d = Math.hypot(x - r.x, z - r.z) || 1;
+        at.x = Math.round((k * (x - r.x)) / d);
+        at.z = Math.round((k * (z - r.z)) / d);
+      };
+    const q = l.live ? `${l.r + 1} ${l.step} ${l.beat} ${l.done}${l.now ? ' now' : ''}` : '';
+    if (q !== was) (was = q), (asked = real);
+    const go = real - asked > late,
+      wrong = stubborn || (clumsy && !l.miss && l.done === 0 && l.tries < 2);
     at.b = at.x = at.z = 0;
-    if (b.phase === PHASE.RIP) at.b = b.phaseT < b.beat + (seed % 21) - 10 ? BTN.RIP : 0;
-    else if (go && l.step) {
-      // the push when it says so, the hold until it scrapes, and let go
-      const on = l.step === 'push' ? l.now || pushing > 0 : l.step === 'hold' ? !l.now : l.step === 'dash';
-      if (l.step === 'hold' && !l.now && l.hot) asked = Infinity;
-      // a push is a third of a second long, whoever does it
-      if (l.step === 'push') pushing = l.now && !pushing ? 20 : Math.max(0, pushing - 1);
-      if (on && !l.said) {
-        at.x = Math.round((127 * (o.x - r.x)) / d);
-        at.z = Math.round((127 * (o.z - r.z)) / d);
+    if (l.beat !== 'do') lean = 0;
+    if (b.phase === PHASE.RIP) at.b = real > 1 && b.phaseT < b.beat + (seed % 13) - 6 ? BTN.RIP : 0;
+    else if (b.phase === PHASE.FIGHT) {
+      if (mouse) to(o.x, o.z);
+      if (!l.live) {
+        to(o.x, o.z, t % 50 < 22 ? 127 : 0);
+        if (t % 70 < 3) at.b = BTN.DASH;
+      } else if (b.bag.lock) at.b = b.bag.lock <= T.ripLock.time - T.ripLock.beat - (clumsy && l.tries < 1 ? -20 : 0) && t % 2 ? BTN.DASH : 0;
+      else if (l.beat === 'do') {
+        if (l.step === 'steer' && l.goal && go) to(l.goal.x, l.goal.z);
+        // a push is a third of a second long, whoever does it
+        if (l.step === 'hit' && ((l.now && go && !wrong) || lean > 0)) (lean = lean > 0 ? lean - 1 : 20), to(o.x, o.z);
+        if (l.step === 'sparks') l.hot ? (at.x = at.z = 0) : go && to(o.x, o.z);
+        if (l.step === 'sparks' && l.hot && !go) to(o.x, o.z);
+        if (l.step === 'block') {
+          if (wrong && l.tell === 1 && did !== 'early') (at.b = BTN.GUARD), (did = 'early');
+          if (l.now && go && !stubborn) at.b = BTN.GUARD;
+        }
+        if (l.step === 'dash' && ((l.now && go && !(stubborn && l.done)) || ((stubborn || (clumsy && l.tries < 2)) && l.done === 1 && o.guardT))) to(o.x, o.z), (at.b = t % 8 < 3 ? BTN.DASH : 0);
+        if (l.step === 'lock' && l.now && go) to(o.x, o.z), (at.b = t % 8 < 3 ? BTN.DASH : 0);
+        if (l.step === 'own' && real - asked > 1.5) at.b = BTN.SHOUT;
       }
-      if (l.step === 'dash' && t % 24 < 3) at.b = BTN.DASH;
-      if (l.step === 'guard' && l.now) at.b = BTN.GUARD;
     }
-    // a hand is not quicker with letting go
-    else if (l.step === 'hold' && l.now) (at.x = Math.round((127 * (o.x - r.x)) / d)), (at.z = Math.round((127 * (o.z - r.z)) / d)); // prettier-ignore
-    // A mouse can be pointing at the target long enough to scrape before the click.
-    if (aimFirst && l.step === 'dash' && !l.said) {
-      at.x = Math.round((127 * (o.x - r.x)) / d);
-      at.z = Math.round((127 * (o.z - r.z)) / d);
-      if (real - asked < 2) at.b = 0;
-    }
-    if (l.step === 'guard' && l.tries === 1 && (o.dashW || o.dashT) && !b.freeze)
-      assert.equal(l.retry, false, 'no retry prompt before the first dash reaches you');
-    if (l.said) {
-      assert.equal(l.cue, false);
-      feedback.set(l.step, (feedback.get(l.step) || 0) + 1);
-    }
-    const i = [at, at];
-    const speed = l.pace(at, b);
-    assert.ok(speed > 0 && speed <= 1);
+    if (skip && l.live && real > skip) l.skip(b);
+    const live = l.live,
+      speed = l.pace(at, b);
+    assert.ok(speed > 0 && speed <= 1, 'time never stands still');
     i[1 - me] = l.think(b);
     b.step(i);
-    real += 1 / hz / speed;
-    for (const e of b.events) {
-      assert.ok(e.type !== 'finish' && e.type !== 'sudden', e.type);
-      l.on(e);
+    const dt = 1 / hz / speed;
+    real += dt;
+    if (l.live) {
+      taught += dt;
+      took[l.step || '-'] = (took[l.step || '-'] || 0) + dt;
+      if (steps.at(-1) !== l.step && l.step && l.step !== 'end') steps.push(l.step);
+      assert.ok(r.whole > 0.05 && o.whole > 0.05, 'nobody is out of health while they learn');
+      assert.ok(!b.bag.sudden && !b.bag.late, 'no clock');
     }
-    assert.ok(r.whole > 0.05 && o.whole > 0.05);
+    for (const e of b.events) {
+      if (live && l.live) assert.ok(e.type !== 'finish' && e.type !== 'sudden', `${e.type} in ${l.step} (${arena})`);
+      l.on(e);
+      if (e.type === 'point') points.push([b.round, e.seat]);
+      if (e.type === 'round') assert.equal(e.n, ++rounds);
+      if (/^(hit|guard|whiff|raise|lock|unlock|push|shout|point|finish|fight)$/.test(e.type)) trace(real.toFixed(1).padStart(6), '     ', e.type, e.seat, e.at || e.how || '');
+    }
+    const w = linesOf(l, b, mouse ? 'mouse' : 'keys', 'Echo'),
+      now = w ? w.line + ' / ' + w.tip : '';
+    if (now !== word) (word = now), trace(real.toFixed(1).padStart(6), (w?.name || '').padEnd(9), now, w?.state || '');
+    if (w && b.phase === PHASE.FIGHT) said[w.line] = (said[w.line] || 0) + dt;
   }
-  assert.ok(l.over, `stuck at ${l.step}, seed ${seed}, ${late} s late`);
-  assert.deepEqual([...feedback.keys()], ['push', 'hold', 'guard', 'dash']);
-  for (const [name, duration] of feedback) assert.ok(duration >= (name === 'dash' ? 2 : 1.4) * hz, name);
-  return { real };
+  const how = `${arena}, seat ${me}, seed ${seed}, ${late} s late${mouse ? ', mouse' : ''}${clumsy ? ', clumsy' : ''}${stubborn ? ', stubborn' : ''}`;
+  assert.equal(b.phase, PHASE.END, `stuck at ${l.step} ${l.beat}: ${how}`);
+  // every round that was played gave its point, the first one too
+  assert.equal(points.length, b.points[0] + b.points[1], how);
+  assert.equal(points[0][0], 1, how);
+  return { steps, taught, real, took, said, rounds: b.round, how };
 }
-for (const seat of [0, 1]) play(3, 0.5, seat, true);
-for (const late of [0.25, 0.5, 0.9]) {
-  const all = Array.from({ length: 40 }, (_, i) => play(100 + i * 13, late, i % 2)),
-    time = all.map((q) => q.real).sort((a, b) => a - b),
-    mid = (time[19] + time[20]) / 2;
-  console.log(`${late} s late: ${mid.toFixed(0)} s, slowest ${time.at(-1).toFixed(0)} s`); // prettier-ignore
-  assert.ok(mid > 18, `too fast: ${mid}`);
-  assert.ok(mid < 25, `too long: ${mid}`);
+if (process.env.TRACE) {
+  const q = play({ late: +(process.env.LATE || 0.5), clumsy: !!process.env.CLUMSY, stubborn: !!process.env.STUBBORN, mouse: !!process.env.MOUSE, arena: process.env.ARENA || 'round' });
+  console.log(q.took, q.taught.toFixed(0) + ' s of lesson,', q.rounds, 'rounds,', q.real.toFixed(0) + ' s in all');
+  process.exit(0);
+}
+const every = PLAN.flat();
+let n = 0;
+const all = [];
+for (const arena of ARENAS)
+  for (const me of [0, 1])
+    for (const late of [0.2, 0.5, 0.9])
+      for (const kind of [{}, { mouse: true }, { clumsy: true }, { stubborn: true }]) {
+        const q = play({ arena, me, late, seed: 100 + 17 * n, specs: pair(n++), ...kind });
+        assert.deepEqual(q.steps, every, q.how);
+        all.push({ ...q, stubborn: !!kind.stubborn });
+      }
+const part = (q) => every.slice(0, 6).reduce((s, k) => s + (q.took[k] || 0), 0);
+for (const stubborn of [false, true]) {
+  const t = all.filter((q) => q.stubborn === stubborn).map(part).sort((a, b) => a - b),
+    mid = t[t.length >> 1];
+  console.log(`${t.length} ${stubborn ? 'who do nothing right' : 'who try'}: the first round's part takes ${mid.toFixed(0)} s, ${t[0].toFixed(0)} to ${t.at(-1).toFixed(0)}`);
+  assert.ok(mid > 40 && t.at(-1) < (stubborn ? 150 : 110), 'about a minute, and nobody for ever');
+}
+// all of it in one round, as How to play has it, and in a cup with two
+assert.deepEqual(play({ plan: fit(1) }).steps, every.filter((s) => s !== 'aim'));
+assert.deepEqual(play({ plan: fit(2) }).steps, every);
+// skipped: the round goes on, and it stays quiet from then on
+{
+  const q = play({ skip: 12 });
+  assert.ok(q.steps.length < 4 && q.taught < 14, 'skipped');
 }

@@ -131,7 +131,11 @@ const place = (out, r, x, z, lie) => {
   beam(out, [x - 0.03, y, z - 0.03], [x + 0.03, y + 2.4, z + 0.03], C.white);
   floorOn(out, rect(x - 1.4, z + 0.3, x - 0.6, z + 2.1), r.of(KS), y + 0.03);
 };
-/** the beach goes on beyond Trancas, as far as one can see: towers, nets, parasols, people */
+/** draws nothing: for whoever only wants to know where people are */
+const NONE = new Proxy({}, { get: () => () => NONE });
+/** everybody down there, on the one side and on the other, see crowd.js */
+export const folkFar = () => [along(NONE), strand(NONE)];
+/** the beach goes on beyond Trancas, as far as one can see: towers, nets, parasols. Returns the people there */
 export function along(out) {
   for (const x of [62, 108, 170, 245]) post(out, x, 0, -5);
   const flat0 = () => 0,
@@ -150,7 +154,7 @@ export function along(out) {
   // along the water, and in it
   for (let i = 0; i < 9; i++) L.push([53 + i * 8.6 + r.in(-2, 2), -11.4 + r.in(-0.6, 0.4), (r() < 0.5 ? 1 : -1) * (PI / 2), 'walk']);
   for (let i = 0; i < 5; i++) L.push([55 + i * 11 + r.in(-3, 3), -16.5, r() * 6, 'wade']);
-  crowd(out, L, (x, z) => (z < -14 ? -0.15 : sandAt(x, z)));
+  return crowd(L, (x, z) => (z < -14 ? -0.15 : sandAt(x, z)));
 }
 /** foot of the rock and edge of the water, from the end of our beach to the point: [x, z] of both, y of the foot */
 const SHOREWARD = [
@@ -161,7 +165,7 @@ const SHOREWARD = [
   [[-51, -68], [-37, -71], 1.3],
   [[-48.5, -80], [-45, -77], 0.4],
 ];
-/** the strand under the point: over there the beach goes on, with a tower and people. Water and rocks lie between it and us */
+/** the strand under the point: over there the beach goes on, with a tower. Returns the people there. Water and rocks lie between it and us */
 export function strand(out) {
   const N = 6,
     P = [];
@@ -210,11 +214,11 @@ export function strand(out) {
     const [x, z] = add(2 + i * 1.7 + r(), 0.9);
     L.push([x, z, r() < 0.5 ? 0.6 : 3.7, i % 3 ? 'walk' : 'stand']);
   }
-  crowd(out, L, lie, 1.08);
+  return crowd(L, lie, 1.04);
 }
 /** what ends this stretch of beach: posts with two ropes, behind them the dune where the grass has to grow */
 export function fence(out) {
-  const P = [[48.8, 14.4], [48.8, 12], [48.8, 9.4], [48.8, 6.8], [48.8, 4.2], [48.8, 1.6], [48.8, -1], [48.8, -3.6], [48.8, -6.2], [48.8, -8.8], [48.7, -10.6], [47.6, -12.8]]; // prettier-ignore
+  const P = [[48.8, 19.4], [48.8, 16.9], [48.8, 14.4], [48.8, 12], [48.8, 9.4], [48.8, 6.8], [48.8, 4.2], [48.8, 1.6], [48.8, -1], [48.8, -3.6], [48.8, -6.2], [48.8, -8.8], [48.7, -10.6], [47.6, -12.8]]; // prettier-ignore
   P.forEach(([x, z], i) => {
     const y = sandAt(x, z);
     out.rod([x, y - 0.3, z], [x + 0.03 * sin(i * 3), y + 0.98, z], 0.055, W(i % 2 ? '#a9866c' : '#b9967a', { seg: 7 }));
@@ -230,7 +234,7 @@ export function fence(out) {
 // bank positions define both the visible wetland and where walking slows down.
 // [center x, z, half width]
 export const CREEK = [
-  [24.6, 14.47, 1.48], [25.1, 11.7, 2.07], [25.4, 9.8, 2.21],
+  [24.1, 19.6, 1.1], [24.2, 17, 1.25], [24.6, 14.47, 1.48], [25.1, 11.7, 2.07], [25.4, 9.8, 2.21],
   [25.24, 8, 2.08], [24.7, 5.3, 1.72], [24.91, 4.23, 2.26],
   [25.72, 2.98, 3.34], [25.31, 1.65, 3.73], [24.85, .5, 3.58],
   [24.5, -.61, 3.04], [24.88, -1.79, 2.47], [25.63, -3.1, 2.1],

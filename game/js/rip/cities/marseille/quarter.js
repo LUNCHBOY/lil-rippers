@@ -19,7 +19,7 @@ import {
   dice,
   blob,
 } from '../kit/draw.js';
-import { table, chair, bush, pot, bunch, crate, easel, bench, lampPost, flower, bicycle } from '../kit/things.js';
+import { table, chair, bush, bench, lampPost, flower } from '../kit/things.js';
 import { paving } from '../kit/ground.js';
 import { windowIn, surround, doorIn, awning, stairs, railing, boardsOn } from '../kit/build.js';
 import { C } from './look.js';
@@ -63,8 +63,8 @@ export function ground(out) {
   // cobbles: warm ones, laid in rows, a gutter of smooth stones in the middle of the lane
   const k = ['#dcb4a0', '#d3a896', '#e3c0aa', '#d8ae9c', '#e8c9b2'];
   out.in(0, UP, 0, 0, (q) => {
-    paving(q, 1.5, -24.2, 16.2, zs, { w: 0.62, l: 0.46, gap: 0.03, half: 1, cs: k, joint: 0 });
-    paving(q, -24.2, -24.4, -13.5, zs, { w: 0.62, l: 0.46, gap: 0.03, half: 1, cs: k, joint: 0 });
+    paving(q, 1.5, -26.2, 16.2, zs, { w: 0.62, l: 0.46, gap: 0.03, half: 1, cs: k, joint: 0 });
+    paving(q, -24.2, -26.2, -13.5, zs, { w: 0.62, l: 0.46, gap: 0.03, half: 1, cs: k, joint: 0 });
     const p = PITCH;
     paving(q, -13.5, -34, 1.5, zs, { w: 0.72, l: 0.52, gap: 0.03, half: 1, cs: k.map((c) => tone(c, 0.12)), joint: 0, keep: (x, z) => !(abs(x - p.x) < p.w / 2 + 0.1 && z > p.z0 && z < p.z1) }); // prettier-ignore
     // the sand they play on, with a low beam round it, trodden lighter in the middle
@@ -126,10 +126,10 @@ export const OLD = {
     fascia(out, -w / 2 + 0.2, w / 2 - 0.2, 2.72, C.green2, 0.55), sign(out, 'platanes', 0, 3.0, 0.13, 2.7), awning(out, -w / 2 + 0.3, w / 2 - 0.3, 2.7, 0.35, 1.3, [C.green2, HUE.cream], { bar: 1, w: 0.42 });
   } }),
   n3: plain({ c: C.sky, sh: C.blue2, floors: [3.3], tall: 1.5, bays: 2, seed: 8, door: door(-1.2, C.wine), win: [R(1.1, 0.95, 0.95, 1.45)], flowers: 0.6 }),
-  o1: plain({ c: C.rose, sh: C.blue, floors: [3.4, 5.2], tall: 1.3, bays: 2, seed: 3, door: door(1.1, C.green2), win: [R(-1.0, 0.95, 0.95, 1.4)], lamp: 1 }),
-  o2: plain({ c: C.cream, sh: C.green, floors: [3.4], tall: 1.5, bays: 2, seed: 5, door: door(-1.4, C.blue2), win: [R(1.1, 0.95, 0.95, 1.4)], lamp: 1, flowers: 0.4 }),
+  o1: plain({ c: C.rose, sh: C.blue, floors: [3.4, 5.2], tall: 1.3, bays: 2, seed: 3, door: door(0.95, C.green2), win: [R(-0.95, 0.95, 0.95, 1.4)], lamp: 1 }),
+  o2: plain({ c: C.cream, sh: C.green, floors: [3.4], tall: 1.5, bays: 2, seed: 5, door: door(-1.0, C.blue2), win: [R(0.95, 0.95, 0.95, 1.4)], lamp: 1, flowers: 0.4 }),
   // the two in the west carry the painted wall: she looks over the square
-  w1: M({ c: C.cream, sh: C.blue2, floors: [5.4], tall: 1.3, bays: 3, seed: 9, how: [1, 0, 1] }),
+  w1: M({ c: C.cream, sh: C.blue2, floors: [5.4], tall: 1.3, bays: 2, seed: 9, how: [1, 0] }),
   w2: M({ c: C.cream, sh: C.blue2, floors: [], foot: 0.5 }),
   a1: plain({ c: C.ochre, sh: C.green2, floors: [3.2], tall: 1.4, bays: 3, seed: 2, door: door(1.7, C.wine), win: [R(-1.6, 0.95, 0.95, 1.4), R(0.05, 0.95, 0.95, 1.4)], flowers: 0.6 }),
   a2: plain({ c: C.brick, sh: C.cream, floors: [3.5], tall: 1.6, bays: 2, seed: 7, door: door(-1.3, C.green2), win: [R(1.1, 0.95, 0.95, 1.4)], flowers: 0.5 }),
@@ -152,12 +152,12 @@ export const OLD = {
 }; // prettier-ignore
 /** the painted wall in the west of the square, and the plate that tells her story */
 export function mural(out) {
-  out.in(-13.5, UP, -28.9, PI / 2, (o) => {
-    sign(o, 'sardine', 0, 2.75, 0.05, 8.2);
-    flat(o, rect(-4.2, 1.0, 4.2, 1.1), 0.05, '#1c4a94', { m: 'wall' });
+  out.in(-13.5, UP, -30.05, PI / 2, (o) => {
+    sign(o, 'sardine', 0, 2.6, 0.05, 7.4);
+    flat(o, rect(-3.8, 1.0, 3.8, 1.1), 0.05, '#1c4a94', { m: 'wall' });
     sign(o, 'recit', 3.0, 1.72, 0.07, 0.98, { board: C.wood, t: 0.04, edge: 0.03 });
     // the pots of paint are still there
-    for (const [x, c] of [[-3.6, '#2467c9'], [-3.25, '#ffc53a'], [-3.42, C.red]]) o.lathe([x, 0, c === C.red ? 0.62 : 0.35], [[0.11, 0], [0.11, 0.24, '#dfe8f2'], [0.1, 0.24], [0, 0.2, c]], W('#dfe8f2', { seg: 10 })); // prettier-ignore
+    for (const [x, c] of [[-3.4, '#2467c9'], [-3.05, '#ffc53a'], [-3.22, C.red]]) o.lathe([x, 0, c === C.red ? 0.62 : 0.35], [[0.11, 0], [0.11, 0.24, '#dfe8f2'], [0.1, 0.24], [0, 0.2, c]], W('#dfe8f2', { seg: 10 })); // prettier-ignore
   });
 }
 /** what one sees of the backs of the houses on the quay: they stand on the south side of the lane and the alley, in the shade */
@@ -195,35 +195,50 @@ export function backs(out) {
     for (let i = 0; i < 16; i++) { const t = i / 15; o.leaves([-2.35 - sin(t * 5) * 0.45, 0.5 + t * 4.4, 0.16], 0.42 - t * 0.1, { m: 'thin', c: i % 3 ? C.bougain : C.leaf, s: null, tufts: 6, seg: 7, rings: 5, seed: i }); } // prettier-ignore
   });
 }
+/** the sides of the houses, where one walks along under them: windows, one in light, and a fish somebody painted when the sardine sold well */
+export function sides(out) {
+  const K = [C.blue, C.green, C.wine, C.blue2],
+    pane = (o, u, y, i, h = 1.4) => { const q = R(u, y, 0.95, h); windowIn(o, q, { stone: C.stone, t: 0.1, ny: 2, depth: -0.03, sill: 1, dark: '#41508a', glow: i % 3 ? 0 : '#ffcf86', curtain: i % 3 ? HUE.cream : 0 }), shutters(o, q, K[i % 4], 1); if (i % 2) sill(o, u, y, 0.17, 0.84, [HUE.red, C.bougain][(i >> 1) & 1]); }, // prettier-ignore
+    side = (x, z, yaw, L) => out.in(x, 0, z, yaw, (o) => L.forEach(([u, y], i) => pane(o, u, y, i + round(abs(x)))));
+  side(-1, -17.85, PI / 2, [[-1.5, 5.3], [1.5, 5.3]]);
+  side(2, -17.85, -PI / 2, [[-1.5, 5.1], [1.5, 5.1], [-1.5, 7.5], [1.5, 7.5]]);
+  side(13.2, -17.85, PI / 2, [[-1.5, 5.1], [1.5, 5.1], [-1.5, 7.5], [1.5, 7.5]]);
+  side(16.23, -17.85, -PI / 2, [[-1.5, 5.6], [1.5, 5.6]]);
+  side(-24.2, -17.85, -PI / 2, [[-1.5, 5.4], [1.5, 5.4], [-1.5, 7.8], [1.5, 7.8]]);
+  side(-12, 19.4, PI / 2, [[-1.2, 3.6], [1.2, 3.6]]);
+  out.in(-5, 0, 19.3, -PI / 2, (o) => {
+    const at = (u, v) => [u * 1.7, 3.6 + v * 1.7], ring = (k) => Array.from({ length: 22 }, (_, i) => { const t = (i / 22) * 2 * PI; return at(cos(t) * k - 0.12, sin(t) * 0.42 * k); }); // prettier-ignore
+    flat(o, rect(-2.1, 2.3, 2.1, 4.9), 0.03, '#f3dfc0', { m: 'wall' }), flat(o, rect(-2.0, 2.4, 2.0, 4.8), 0.036, '#4d8fc0', { m: 'wall' });
+    flat(o, [at(0.6, 0), at(1.12, 0.4), at(1.0, 0), at(1.12, -0.4)], 0.042, '#f0c25a', { m: 'wall' });
+    flat(o, ring(0.86), 0.048, '#f0c25a', { m: 'wall' }), flat(o, ring(0.86).filter(([, y]) => y <= 3.601), 0.054, '#f8e6bd', { m: 'wall' });
+    for (let i = 0; i < 4; i++) flat(o, arc(at(-0.2 + i * 0.2, 0)[0], 3.6, 0.5 - i * 0.07, -0.9, 0.9, 8).concat(arc(at(-0.2 + i * 0.2, 0)[0], 3.6, 0.44 - i * 0.07, 0.9, -0.9, 8)), 0.06, '#d9823c', { m: 'wall' }); // prettier-ignore
+    flat(o, disc(at(-0.68, 0.1)[0], at(-0.68, 0.1)[1], 0.13, 12), 0.06, '#ffffff', { m: 'wall' }), flat(o, disc(at(-0.68, 0.1)[0], at(-0.68, 0.1)[1], 0.07, 10), 0.066, C.navy, { m: 'wall' });
+  });
+} // prettier-ignore
 // ---------- the square ----------
 /** a plane tree: a thick pale trunk whose bark falls off in patches, three strong boughs. Its crown is a piece of its own */
 export function planes(out) {
   PLANES.forEach(([x, z], i) =>
     out.in(x, UP, z, i * 1.9, (o) => {
-      const r = 0.3 + (i % 2) * 0.03;
-      o.lathe(
-        [0, 0, 0],
-        [
-          [r * 1.45, 0],
-          [r * 1.12, 0.18],
-          [r, 0.6],
-          [r * 0.93, 1.7],
-          [r * 1.05, 2.6],
-          [r * 0.7, 2.95],
-        ],
-        Q('#cdbd9c', { seg: 13 }),
-      );
+      const r = 0.3 + (i % 2) * 0.03,
+        lean = i % 2 ? 0.13 : -0.11,
+        S = [[0, 1.5], [0.16, 1.2], [0.5, 1.03], [1.2, 0.86], [1.9, 0.82], [2.45, 0.98], [2.85, 1.22]], // how thick it is, foot to fork
+        off = (y) => lean * sin(y * 1.25), // it did not grow straight
+        rad = (y, a) => { const k = Math.max(1, S.findIndex((s) => y <= s[0])), [p, e] = [S[k - 1], S[k]], t = (y - p[0]) / (e[0] - p[0]); return r * (p[1] + (e[1] - p[1]) * t) * (1 + (y < 0.55 ? 0.2 * (0.55 - y) : 0.02) * 1.8 * cos(a * 5 + i)); }, // prettier-ignore
+        at = (a, y, d = 0) => [off(y) + sin(a) * (rad(y, a) + d), y, cos(a) * (rad(y, a) + d)],
+        n = 15;
+      for (let k = 0; k < S.length - 1; k++) for (let j = 0; j < n; j++) { const a = (j / n) * 2 * PI, b = ((j + 1) / n) * 2 * PI; o.poly([at(a, S[k][0]), at(b, S[k][0]), at(b, S[k + 1][0]), at(a, S[k + 1][0])], Q(j % 5 === 2 ? '#c3b290' : '#cdbd9c')); } // prettier-ignore
       o.hard({ t: 'cyl', c: o.P(0, 1.5, 0), r: r, h: 1.5 }, { s: 'wood' });
       const q = dice(i + 3);
       // the patches lie round the trunk like the bark itself: each one in upright strips that follow its curve
-      const S = [[0, 1.45], [0.18, 1.12], [0.6, 1], [1.7, 0.93], [2.6, 1.05]], // prettier-ignore
-        rad = (y) => { const j = S.findIndex((s, n) => n && y <= s[0]), [p, e] = [S[j - 1], S[j]]; return r * (p[1] + ((e[1] - p[1]) * (y - p[0])) / (e[0] - p[0])) + 0.012; }; // prettier-ignore
-      for (let k = 0; k < 13; k++) {
-        const a = k * 2.4 + q() * 0.5, y = 0.7 + ((k * 0.618) % 1) * 1.6, w = 0.26 + q() * 0.2, h = 0.12 + q() * 0.15, n = 6, c = ['#e6dabb', '#a9a184', '#b9aa88', '#ded0ac'][k % 4]; // prettier-ignore
-        const edge = (i, s) => { const u = (i / n) * 2 - 1, v = y + s * h * sqrt(Math.max(0.06, 1 - u * u)) * (1 + 0.18 * sin(i * 2.3 + k)) + u * h * 0.25; return [sin(a + u * w) * rad(v), v, cos(a + u * w) * rad(v)]; }; // prettier-ignore
-        for (let i = 0; i < n; i++) o.poly([edge(i, -1), edge(i + 1, -1), edge(i + 1, 1), edge(i, 1)], Q(c));
+      for (let k = 0; k < 11; k++) {
+        const a = k * 2.4 + q() * 0.5, y = 0.75 + ((k * 0.618) % 1) * 1.6, w = 0.3 + q() * 0.26, h = 0.14 + q() * 0.2, m = 6, c = ['#e6dabb', '#a9a184', '#b9aa88', '#ded0ac'][k % 4]; // prettier-ignore
+        const edge = (i, s) => { const u = (i / m) * 2 - 1, v = y + s * h * sqrt(Math.max(0.06, 1 - u * u)) * (1 + 0.18 * sin(i * 2.3 + k)) + u * h * 0.25; return at(a + u * w, v, 0.014); }; // prettier-ignore
+        for (let i = 0; i < m; i++) o.poly([edge(i, -1), edge(i + 1, -1), edge(i + 1, 1), edge(i, 1)], Q(c));
       }
-      for (const [a, l] of [[0.4, 1.5], [2.5, 1.6], [4.5, 1.4]]) o.hose([[0, 2.6, 0], [sin(a) * l * 0.42, 3.4, cos(a) * l * 0.42], [sin(a) * l, 4.6, cos(a) * l]], [r * 0.66, r * 0.42, r * 0.22], Q('#cdbd9c', { seg: 8 })); // prettier-ignore
+      // it forks early: three boughs, each with a kink and a lighter arm
+      const f = off(2.7);
+      for (const [a, l] of [[0.4, 1.5], [2.5, 1.6], [4.5, 1.4]]) o.hose([[f, 2.45, 0], [f + sin(a) * l * 0.3, 3.05, cos(a) * l * 0.3], [f + sin(a + 0.25) * l * 0.72, 3.7, cos(a + 0.25) * l * 0.72], [sin(a) * l, 4.7, cos(a) * l]], [r * 0.82, r * 0.62, r * 0.42, r * 0.2], Q('#cdbd9c', { seg: 9 })), o.hose([[f + sin(a) * l * 0.3, 3.0, cos(a) * l * 0.3], [sin(a - 0.6) * l * 0.8, 3.5, cos(a - 0.6) * l * 0.8], [sin(a - 0.7) * l * 1.1, 4.3, cos(a - 0.7) * l * 1.1]], [r * 0.4, r * 0.28, r * 0.13], Q('#d8caa8', { seg: 7 })); // prettier-ignore
       // a ring of earth and iron at its foot
       floorOn(o, disc(0, 0, 0.72, 18), '#a77a62', 0.02);
       for (let k = 0; k < 14; k++) { const t = (k / 14) * 2 * PI, e = (r, a) => [cos(a) * r, sin(a) * r]; floorOn(o, [e(0.7, t), e(0.8, t), e(0.8, t + 0.42), e(0.7, t + 0.42)], '#8b7f9c', 0.026); } // prettier-ignore
@@ -279,26 +294,17 @@ export function square(out) {
         W('#8fd0a8', { seg: 9 }),
       );
     }
-    lampPost(o, -8.9, -33.4, { h: 3.3, c: C.iron, arms: 1, globe: '#fff6dc' }),
-      lampPost(o, 0.9, -23.0, { h: 3.3, c: C.iron, arms: 1, globe: '#fff6dc' });
-    out.in(-0.75, 0, -33.3, 0.1, (q) =>
-      easel(q, 0, 0, 0, 0.9, 0.7, C.wood, (e) => sign(e, 'ombre', 0, 0.4, 0.12, 0.8)),
-    );
-    // plants before the doors, bicycles, crates of the café
+    lampPost(o, 0.85, -27.0, { h: 3.3, c: C.iron, arms: 1, globe: '#fff6dc' });
+    // plants before the doors
     for (const [x, z, c, c2, r] of [
       [-13.2, -33.7, C.blue, C.bougain, 0.27],
-      [-3.0, -33.5, C.tile2, HUE.red, 0.26],
-      [1.12, -33.1, C.tile2, '#ffb03e', 0.32],
-      [1.16, -25.4, C.blue, C.bougain, 0.3],
-      [-12.9, -23.0, C.tile2, HUE.red, 0.32],
     ]) {
       // prettier-ignore
       const y = tub(o, x, z, r, 0.46, c);
       bush(o, x, y + r * 0.8, z, r * 1.3, { bloom: c2, c: C.leaf, tufts: 9, dabs: 8 }),
         bush(o, x + 0.08, y + r * 1.8, z, r * 0.9, { bloom: c2, c: C.leaf2, tufts: 7, dabs: 6 });
     }
-    bicycle(o, 0.95, -30.6, 1.57, '#ffc53a');
-    out.in(1.47, 0, -23.2, -PI / 2, (q) => sign(q, 'lenche', 0, 2.5, 0.05, 0.8));
+    out.in(1.47, 0, -26.7, -PI / 2, (q) => sign(q, 'lenche', 0, 2.75, 0.05, 0.8));
   });
   // strings of paper flags from house to house
   const K = [C.red, '#ffc53a', '#ffffff', '#35a0d6', '#1f9a92'];
@@ -321,32 +327,25 @@ export function square(out) {
 export function lane(out) {
   const K = ['#ffffff', '#ff9f8a', '#8fd0ee', '#ffd56b', '#ffffff', '#9fe0d0', '#f7b0c8'];
   const w = (x, y, d, l, k = 0) =>
-    washing(out, [x, UP + y, -24.1], [x + d, UP + y + 0.15, -20.8], l, K.slice(k).concat(K));
+    washing(out, [x, UP + y, -26.1], [x + d, UP + y + 0.15, -20.8], l, K.slice(k).concat(K));
   w(3.6, 3.1, 0.3, 'tsk'), w(6.0, 3.7, -0.3, 'hst', 2), w(11.6, 3.2, 0.2, 'sts', 1), w(12.6, 4.0, 0, 'th', 3), w(-16.0, 3.2, 0.2, 'stk', 4), w(-20.4, 3.6, -0.2, 'hs', 1); // prettier-ignore
   out.in(0, UP, 0, 0, (o) => {
     for (const [x, z, c, c2, r] of [
-      [2.3, -23.75, C.blue, C.bougain, 0.27],
-      [5.95, -23.8, C.tile2, HUE.red, 0.26],
-      [11.5, -23.7, C.tile2, '#ffb03e', 0.3],
-      [12.6, -21.1, C.blue, HUE.pink, 0.26],
-      [15.75, -23.75, C.tile2, C.bougain, 0.3],
-      [-14.2, -24.0, C.blue, HUE.red, 0.27],
-      [-18.6, -24.0, C.tile2, C.bougain, 0.3],
-      [-17.0, -21.1, C.tile2, '#ffffff', 0.27],
-      [-23.7, -24.0, C.green, '#ffb03e', 0.27],
+      [5.95, -25.75, C.tile2, HUE.red, 0.26],
+      [15.7, -25.7, C.tile2, C.bougain, 0.3],
+      [-18.6, -25.75, C.tile2, C.bougain, 0.3],
     ]) {
       // prettier-ignore
       const y = tub(o, x, z, r, 0.42, c);
       bush(o, x, y + r * 0.8, z, r * 1.3, { bloom: c2, c: C.leaf, tufts: 8, dabs: 8 }),
         bush(o, x - 0.06, y + r * 1.8, z, r * 0.85, { bloom: c2, c: C.leaf2, tufts: 6, dabs: 6 });
     }
-    chair(o, 3.1, -23.6, 0.3, { h: 0.45, c: C.blue }), chair(o, -15.2, -23.75, -0.2, { h: 0.45, c: C.red });
-    crate(o, 11.0, -21.2, 0.7, 0.45, 0.6, { c: '#ffc53a' }),
-      crate(o, 11.0, -21.22, 0.62, 0.4, 0.52, { c: C.wood2, y: 0.45 });
     // five steps up to the bridge
     for (let i = 0; i < 5; i++) o.span([-24.2, 0, -23.95], [-22.5 - i * 0.34, (FORT - UP) * ((i + 1) / 5), -21.85], { m: 'wall', c: '#e3c2a8', cap: tone('#e9ceb2', i % 2 ? 0.05 : 0), s: 'stone', skip: 'y' }); // prettier-ignore
   });
-  out.in(-22.0, UP, -24.35, 0, (o) => sign(o, 'fort', 0, 2.35, 0.05, 1.45, { board: C.navy, t: 0.03, edge: 0.03 }));
+  // the wall over the passage, beside the bridge
+  out.span([-24.19, UP, -26.2], [-23.84, UP + 0.95, -23.95], { m: 'wall', c: C.fort, cap: C.fort3, s: 'stone', skip: 'y' });
+  out.in(-22.0, UP, -26.15, 0, (o) => sign(o, 'fort', 0, 2.35, 0.05, 1.45, { board: C.navy, t: 0.03, edge: 0.03 }));
 }
 // ---------- the bridge, and the passage under it ----------
 export function bridge(out) {
@@ -424,9 +423,7 @@ export function passage(out) {
     for (const [x, c] of [[-2.4, '#3aa79c'], [0.2, '#e07a5a'], [3.0, '#3aa79c']]) cloth(o, [[x - 0.9, 2.5, 0.08], [x + 0.9, 2.45, 0.08], [x + 0.6, 0.7, 0.18], [x - 0.7, 0.6, 0.18]], c, { amp: 0.06, n: [5, 4], ph: x }), [-0.8, -0.3, 0.2, 0.7].forEach((d, i) => o.ball([x + d, 2.45 - (i % 2) * 0.1, 0.13], 0.075, Q('#ffc53a', { seg: 8, rings: 6 }))); // prettier-ignore
     for (const x of [-1.1, 1.6]) lit.box(o, [x, 2.55, 0.16], [0.2, 0.28, 0.2], '#ffe0a0'), beam(o, [x - 0.13, 2.83, 0.03], [x + 0.13, 2.88, 0.29], C.iron), pool(o, x, 2.3, 0.03, 0.9, 1.0, { wall: 1, a: 0.3, c: '#ffc070' }); // prettier-ignore
   });
-  nets(out, -26.45, 0, -16.6, 0.5, '#e07a5a', 6, HUE.cream),
-    crate(out, -26.5, -24.6, 0.7, 0.5, 0.7, { c: '#ffc53a' }),
-    crate(out, -26.5, -24.6, 0.6, 0.45, 0.6, { c: '#4f9fd0', y: 0.5 });
+  nets(out, -26.45, 0, -16.6, 0.5, '#e07a5a', 6, HUE.cream);
 }
 // ---------- the fort ----------
 const merlons = (out, x0, x1, y, z, d, c, s = null) => {
@@ -561,7 +558,7 @@ export function towers(out) {
     for (let i = 0; i < 9; i++) { const a = i * 0.7; egg(o, [sin(a) * 4.9, -0.6, cos(a) * 4.4], [1.1 + (i % 3) * 0.3, 0.7, 0.9], W(tone('#e8dcc8', (i % 3) * -0.08), { seg: 8, rings: 6 })); } // prettier-ignore
   });
 }
-/** a garden up there: an olive, lavender, a bench, a telescope for the view, old cannonballs nobody needs any more with flowers between them */
+/** a garden up there: an olive, lavender, a bench, a telescope for the view */
 export function terrace(out) {
   out.in(0, FORT, 0, 0, (o) => {
     o.lathe(
@@ -592,7 +589,6 @@ export function terrace(out) {
     for (const [x, z, n] of [
       [-35.8, -14.6, 6],
       [-35.9, -21.4, 6],
-      [-28.1, -28.7, 5],
     ]) {
       // prettier-ignore
       o.box([x, 0.16, z], [0.7, 0.32, 1.7], { m: 'wall', c: C.fort3, cap: '#a77a62', s: 'stone' });
@@ -607,10 +603,8 @@ export function terrace(out) {
     bench(o, -33.2, -20.4, PI / 2, { w: 1.7, h: 0.43, c: C.wood2, c2: C.iron });
     lampPost(o, -28.0, -16.6, { h: 3.2, c: C.iron, arms: 1, globe: '#fff6dc' });
     // the telescope looks over the harbour to the church on its hill
-    o.in(-31.6, 0, -12.2, 0.35, (q) => (q.drum([0, 0, 0], 0.09, 1.15, { m: 'prop', c: C.blue2, s: 'metal', seg: 10 }), q.rod([0, 1.26, -0.28], [0, 1.44, 0.34], 0.1, Q('#dfe8f2', { seg: 12 })), q.rod([0, 1.23, -0.38], [0, 1.26, -0.28], 0.06, Q(C.iron, { seg: 10 })), q.box([0, 0.02, 0], [0.46, 0.04, 0.46], Q(C.iron)))); // prettier-ignore
+    o.in(-31.6, 0, -12.2, 0.35, (q) => (q.drum([0, 0, 0], 0.09, 1.15, { m: 'prop', c: C.blue2, s: 'metal', seg: 10 }), q.rod([0, 1.26, -0.28], [0, 1.44, 0.34], 0.1, Q('#dfe8f2', { seg: 12 })), q.rod([0, 1.23, -0.38], [0, 1.26, -0.28], 0.06, Q(C.iron, { seg: 10 })), q.box([0, 0.02, 0], [0.46, 0.04, 0.46], Q(C.iron, { skip: 'y' })))); // prettier-ignore
     out.in(-29.2, 0, -11.75, 0, (q) => q.in(0, 0, 0, PI, (e) => sign(e, 'vue', 0, 0.55, 0.03, 0.95)));
-    for (const [x, y, z] of [[0, 0, 0], [0.34, 0, 0.02], [0.17, 0, 0.3], [0.17, 0.27, 0.11]]) o.ball([-35.6 + x, 0.17 + y, -25.0 + z + 1.4], 0.17, Q('#5a628f', { seg: 11, rings: 8 })); // prettier-ignore
-    bunch(o, -35.1, 0, -23.2, '#ffc53a', { kind: 'daisy', n: 9, h: 0.24, r: 0.12 });
   });
 }
 export { hull, sqrt, holdOn, tiled };

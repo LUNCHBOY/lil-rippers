@@ -14,8 +14,8 @@ import { BAG, RF, HF, BK, RK, HK, SIZE, MAXH, EFFECTS, PATCH, PATCHES, PAST, PAS
 import { T, kitOf } from './rules.js';
 import { NONE } from './input.js';
 import { shapeOf } from '../arena/shape.js';
-import { stepBody, jump, lead } from './body.js';
-import { touch, blow, strike, wound, contact, hitStop } from './clash.js';
+import { stepBody, jump } from './body.js';
+import { touch, blow, strike, wound, soak, contact, hitStop } from './clash.js';
 import { M, moveOf, shoutOf, numberOf, isBig, lender, strengthOf, heldBy } from './moves.js';
 import { sqrt, max, min, round, clamp, hash, cos, sin, abs } from '../../sim/dmath.js';
 export { SIZE, PHASE, BTN };
@@ -88,6 +88,11 @@ export class Battle {
     g.freeze = ticks;
     g.freezeBy = by;
     g.freezeOf = seat;
+  }
+  /** a dash or a block takes spin, so doing them all the time is dangerous. Never the last of it: nobody ends their own round with a button */
+  spend(i, cost) {
+    const r = this.rippers[i];
+    r.spin = max(min(r.spin, 0.05), r.spin - cost / this.kits[i].life);
   }
   /** heat for something it did */
   warm(r, k) {
@@ -436,6 +441,7 @@ export class Battle {
         r.guardT = 1;
         r.guardB = r.dashT = 0;
         r.guardCd = round(V.guardCd);
+        this.spend(i, V.guardCost);
         this.emit(r, 'raise');
       } else r.guardB--;
     }
@@ -447,35 +453,21 @@ export class Battle {
         const steer = r.quick && r.quickK >= 2;
         r.dashW = steer ? 2 : V.dashWind;
         r.dashCd = round(steer ? V.dashCd * 0.5 : V.dashCd);
-        if (!steer) r.spin = max(0, r.spin - V.dashCost);
+        if (!steer) this.spend(i, V.dashCost);
         r.dashB = 0;
         this.emit(r, 'dash', { x: r.dx, z: r.dz });
       } else r.dashB--;
     }
   }
-  /**
-   * Where a dash would go that is pressed right now, one long. at 1: roughly at the other one, or no stick at all, so it is meant for the other one,
-   * goes where that one will be. It does not turn after it. at 0: the stick is clearly elsewhere, a free dash, to get away or round.
-   * One object for each seat, filled in anew. Changes nothing: the screen may ask too
-   */
+  /** where a dash goes that is pressed right now, one long: where the stick points. No stick: on, the way it is already going */
   way(i, input) {
     const r = this.rippers[i],
-      o = this.rippers[1 - i],
       w = ways[i],
       l = sqrt(input.x * input.x + input.z * input.z),
-      x = o.x - r.x,
-      z = o.z - r.z,
-      d = sqrt(x * x + z * z) || 1;
-    lead(r, o, w);
-    w.at = 1;
-    if (l > 30) {
-      const near = max((x * input.x + z * input.z) / d, w.x * input.x + w.z * input.z) / l;
-      if (near < T.ripVerb.dashWide || o.ghost) {
-        w.at = 0;
-        w.x = input.x / l;
-        w.z = input.z / l;
-      }
-    }
+      v = sqrt(r.vx * r.vx + r.vz * r.vz);
+    if (l > 127 * T.ripMove.dead) (w.x = input.x / l), (w.z = input.z / l);
+    else if (v > 0.02) (w.x = r.vx / v), (w.z = r.vz / v);
+    else (w.x = cos(r.angle)), (w.z = sin(r.angle));
     return w;
   }
   moves(i, input) {
@@ -536,6 +528,10 @@ export class Battle {
       }
       const r = this.rippers[2 - h.own], // the other one: a patch never hurts its owner
         a = this.rippers[h.own - 1];
+      if (h.kind === PATCH.GATE) {
+        this.gate(h, a); // only for whoever opened it
+        continue;
+      }
       if (!r.alive || r.ghost || h.kind === PATCH.HOLE) continue;
       const x = r.x - h.x,
         z = r.z - h.z,
@@ -605,6 +601,27 @@ export class Battle {
         }
       }
     }
+  }
+  /** in at one gate, out at the other: the same way and just as fast. Whoever is held stays where it is */
+  gate(h, r) {
+    if (!r.alive || !r.ground || r.slips || r.stuck || r.hold || r.rope || r.gone) return;
+    const near = (x, z) => (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z) < h.r * h.r,
+      s = near(h.x, h.z) ? 1 : near(h.ex, h.ez) ? -1 : 0;
+    if (!s) return;
+    const v = sqrt(r.vx * r.vx + r.vz * r.vz),
+      // it comes out in front of the gate. One that stands still comes out towards the middle
+      x = s > 0 ? h.ex : h.x,
+      z = s > 0 ? h.ez : h.z,
+      d = sqrt(x * x + z * z) || 1,
+      nx = v > 0.05 ? r.vx / v : -x / d,
+      nz = v > 0.05 ? r.vz / v : -z / d,
+      out = h.r + 0.05;
+    this.emit(r, 'act', { id: 'warp', x: r.x, z: r.z, r: h.r, nx, nz });
+    r.x = x + nx * out;
+    r.z = z + nz * out;
+    r.y = this.land.y(r.x, r.z);
+    r.slips = 24;
+    this.emit(r, 'act', { id: 'warp', x: r.x, z: r.z, r: h.r, nx, nz });
   }
   /** bodies move, touch, and every effect gets one tick older */
   roll(ia, ib) {
@@ -724,8 +741,9 @@ export class Battle {
     won.vx = -nx * s * 0.8;
     won.vz = -nz * s * 0.8;
     const hp = this.kits[lost.seat].hp / 100;
-    let k = min(lost.whole, (L.hurt * f) / hp);
-    if ((lost.whole - k) * hp < T.ripHit.crumbs || g.sudden) k = lost.whole;
+    const cost = L.hurt * f;
+    let k = min(lost.whole, (cost - soak(this, lost, cost)) / hp);
+    if ((k && (lost.whole - k) * hp < T.ripHit.crumbs) || g.sudden) k = lost.whole;
     lost.whole -= k;
     lost.thrown = L.daze;
     if (lost.whole <= 0) lost.gone = 3;

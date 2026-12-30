@@ -4,7 +4,7 @@ export const SLOTS = ['crown', 'core', 'weight', 'tip', 'cord'];
 /** what it looks like. Nothing of this changes a battle */
 export const LOOK_SLOTS = ['pattern', 'sticker', 'finish', 'trail', 'topper'];
 export const isLook = (p) => LOOK_SLOTS.includes(p?.slot);
-export const RARE = ['rare', 'epic', 'legendary'];
+export const RARE = ['rare', 'epic', 'legendary', 'mythic'];
 export const keyOf = (p) => p.slot + ' ' + p.id;
 
 /** what one part is to this player: 'locked', 'owned' (cords: one is enough), 'full', 'coins' or '' for: buy it */

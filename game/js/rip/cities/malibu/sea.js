@@ -129,9 +129,9 @@ export function beach() {
   const far = [30, 38, 50, 70, 100, 150, 230, 360, 620],
     X = [...far.map((v) => -v).reverse()],
     Z = [];
-  for (let x = -26; x <= 26.01; x += 0.8125) X.push(x);
+  for (let x = -29.25; x <= 26.01; x += 0.8125) X.push(x);
   X.push(...far);
-  for (let z = 15; z > -10; z -= 0.8) Z.push(z);
+  for (let z = 20.4; z > -10; z -= 0.8) Z.push(z);
   for (let z = -10; z > -30; z -= 0.4) Z.push(z);
   for (let z = -30; z > -52; z -= 0.8) Z.push(z);
   Z.push(-52, -58, -68, -85, -120, -200, -360, -760);

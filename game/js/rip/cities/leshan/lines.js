@@ -22,7 +22,7 @@ export const LINES = {
       [53.0, 9.4, Y.q],
       [43.0, 7.4, Y.q],
       [41.9, 4.0, Y.q],
-      [37.0, 2.4, Y.q],
+      [37.0, 2.6, Y.q],
       [31.3, B.z, bridgeY(31.3)],
       [26.4, B.z + 0.2, Y.g],
       [25.0, 5.6, Y.g],
@@ -35,10 +35,10 @@ export const LINES = {
   },
   // down the Nine Turns, all on one's feet
   'nine turns down': {
-    from: [-21.4, -5.4, Y.t],
+    from: [-21.8, -10.4, Y.t],
     by: [],
     go: [
-      [-23.4, -3.6, Y.t],
+      [-23.7, -8.6, Y.t],
       ...Array.from({ length: TURN.n }, (_, i) => {
         const k = TURN.n - 1 - i,
           e = k % 2 ? 1 : -1, // which way it goes down
@@ -47,7 +47,7 @@ export const LINES = {
         // at the end of a flight one lets the wall catch one, and turns
         return [[hi + e * -0.3, laneZ(k) - 0.1, laneY(k + 1)], [lo, laneZ(k) - 0.2, laneY(k)]]; // prettier-ignore
       }).flat(),
-      [-15.8, 11.6, Y.f],
+      [-15.2, 11.9, Y.f],
       [-12.2, 14, Y.f],
       [-7.6, 10, Y.f],
       [-3.8, 13.8, Y.f],

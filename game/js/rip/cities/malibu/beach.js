@@ -3,7 +3,7 @@ import { HUE, tone, dice, beam, flat, rect, disc, floorOn, blob, cloth, cable, h
 import { boardsOn } from '../kit/build.js';
 import { C } from './look.js';
 import { sandAt } from './ground.js';
-import { crate, planter } from '../kit/things.js';
+import { crate } from '../kit/things.js';
 import { sign } from './signs.js';
 import { POST, POST2, SEAGLASS, float } from './hut.js';
 const { PI, sin, cos, hypot, atan2, abs, round: near, max } = Math,
@@ -216,11 +216,10 @@ export function school(out) {
     });
   }
 }
-/** the tall old pole beside the tower, its wire, and the barrel for what people leave behind */
+/** the tall old pole beside the tower, its wire */
 export function pole(out, [x, z], [u, v, y]) {
   out.rod([x, -0.3, z], [x, 6.6, z], 0.11, { m: 'wall', c: '#a9785a', s: 'post', r2: 0.09, seg: 8 });
   cable(out, [x, 6.4, z], [u, y, v], 0.25, { c: '#6f6078', n: 8 });
-  out.lathe([x + 0.42, 0, z - 0.3], [[0.27, 0], [0.29, 0.02], [0.29, 0.3], [0.31, 0.33], [0.29, 0.36], [0.29, 0.62], [0.31, 0.65], [0.29, 0.68], [0.29, 0.92], [0.25, 0.92], [0.25, 0.8], [0, 0.8]], { m: 'wall', c: C.blue3, s: 'metal', seg: 14 }); // prettier-ignore
 }
 /** posts, a net, lines of blue tape pinned into the sand. The net hangs high enough to slide under */
 export function court(out, [w, , d]) {
@@ -254,6 +253,28 @@ export function court(out, [w, , d]) {
   for (let i = 1; i < 5; i++) t(z0, lo + ((hi - lo) * i) / 5, z1, lo + ((hi - lo) * i) / 5, 0.018, '#5f6f8f');
   out.hardBox([0, (lo + hi) / 2, 0], [0.06, hi - lo, z1 - z0], { s: 'net' });
 }
+/** what the wind from the sea draws on wide sand: long bows, their pale back to the water and their shade behind it */
+export function drifts(out) {
+  // the middle of each, how long, how wide, how far it turns
+  for (const [x, z, l, w, a] of [
+    [7.4, 11.4, 4.2, 0.8, 0.25], [7.6, 13.4, 3.6, 0.5, 0.3], [15.9, 12.6, 3.8, 0.6, -0.2], [-1.4, 8.3, 5.6, 0.7, -0.12], [-8.0, 7.8, 3.2, 0.5, 0.35],
+    [-8.4, 0.9, 4.4, 0.8, 0.3], [-9.6, 2.9, 3.0, 0.45, 0.2], [9.8, 1.7, 5.0, 0.75, -0.15], [0.6, -7.1, 4.6, 0.6, 0.08], [-16.8, 13.0, 3.2, 0.55, -0.3],
+    [33, 5.4, 6.0, 0.9, 0.2], [36.4, 14.2, 7.0, 0.9, -0.1], [28.6, 15.8, 4.4, 0.6, 0.15], [44, 15.4, 4.6, 0.7, 0.2],
+  ]) {
+    const n = 14,
+      p = (t, k, e) => {
+        // t from tip to tip, k across: 0 the side of the sea
+        const u = (t - 0.5) * l, v = -0.16 * l * (2 * t - 1) ** 2 + w * k * (1 - (2 * t - 1) ** 2) ** 0.8 * (0.8 + 0.2 * sin(t * 9 + x)), X = x + u * cos(a) + v * sin(a), Z = z - u * sin(a) + v * cos(a); // prettier-ignore
+        return [X, sandAt(X, Z) + e, Z];
+      };
+    for (const [k0, k1, c, e] of [[0, 1, C.sand2, 0.014], [-0.42, 0.04, '#fdf3df', 0.018]])
+      for (let i = 0; i < n; i++) {
+        const q = [p(i / n, k0, e), p(i / n, k1, e), p((i + 1) / n, k1, e), p((i + 1) / n, k0, e)];
+        // both tips are triangles
+        out.poly(i === 0 ? q.slice(1) : i === n - 1 ? q.slice(0, 3) : q, { m: 'ground', c, s: null });
+      }
+  } // prettier-ignore
+}
 /** old boards sunk level with the sand round the bowl, and a path of them to the steps */
 export function deck(out) {
   const r = dice(12),
@@ -271,9 +292,9 @@ export function deck(out) {
     plank(rect(-4.75 + e, z0, m - 0.01, z1)), plank(rect(m + 0.01, z0, 4.75 - e, z1));
   }
   // the path to the steps, in a slow bow
-  const A = [4.9, 3.6], B = [9.6, 5.6], D = [12.9, 11.4], // prettier-ignore
+  const A = [4.9, 3.6], B = [10.6, 6.0], D = [12.9, 16.4], // prettier-ignore
     at = (t) => [0, 1].map((k) => (1 - t) ** 2 * A[k] + 2 * t * (1 - t) * B[k] + t * t * D[k]);
-  for (let i = 0, m = 21; i < m; i++) {
+  for (let i = 0, m = 27; i < m; i++) {
     const [p, q] = [at(i / m), at((i + 0.82) / m)],
       l = hypot(q[0] - p[0], q[1] - p[1]),
       u = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l],
@@ -281,7 +302,7 @@ export function deck(out) {
     plank([[p[0] - u[0] * w, p[1] - u[1] * w], [q[0] - u[0] * w, q[1] - u[1] * w], [q[0] + u[0] * w, q[1] + u[1] * w], [p[0] + u[0] * w, p[1] + u[1] * w]], 0.016); // prettier-ignore
   }
   // sand has blown over its corners
-  for (const [x, z, a, b, s] of [[-4.6, 3.9, 1.0, 1.3, 1], [4.7, -3.7, 0.9, 1.5, 2], [-4.4, -4.6, 1.2, 0.7, 3], [3.6, 4.8, 1.3, 0.5, 4], [9.0, 7.3, 0.7, 0.4, 5], [11.6, 10.4, 0.4, 0.6, 6]]) blob(out, x, z, a, b, C.sand, 0.028, s); // prettier-ignore
+  for (const [x, z, a, b, s] of [[-4.6, 3.9, 1.0, 1.3, 1], [4.7, -3.7, 0.9, 1.5, 2], [-4.4, -4.6, 1.2, 0.7, 3], [3.6, 4.8, 1.3, 0.5, 4], [8.9, 6.6, 0.7, 0.4, 5], [12.3, 12.6, 0.4, 0.7, 6]]) blob(out, x, z, a, b, C.sand, 0.028, s); // prettier-ignore
 }
 /** a fish of cloth that the wind fills: it hangs by its mouth from p and swims away towards yaw */
 function windfish(out, p, yaw, l, c, c2, ph) {
@@ -323,12 +344,9 @@ export function masts(out) {
   // on the one before the cliff the board with who has won how often. Somebody has drawn themselves a crown
   out.in(F[0] + 0.02, 0, F[2], PI / 2, (q) => { q.box([0, 1.55, 0.16], [0.86, 1.06, 0.05], { m: 'wall', c: POST, s: 'wood', d: 1 }), sign(q, 'tally', 0, 1.55, 0.192, 0.76); }); // prettier-ignore
 }
-/** what those who watch have brought: a crate of drinks, cushions on the logs, a towel, small tops on a tray */
+/** what those who watch have brought: a crate of drinks, cushions on the logs */
 export function round(out) {
   for (const [x, z, c, a] of [[-5.78, 1.2, HUE.pink, 0.1], [-5.83, -0.9, HUE.butter, -0.15], [5.84, -2.6, C.teal, 0.12], [5.86, -3.2, HUE.red, -0.1]]) out.box([x, 0.51, z], [0.4, 0.09, 0.42], W(c, { yaw: a })); // prettier-ignore
   crate(out, -5.1, 3.4, 0.5, 0.36, 0.4, { c: '#a5705a', yaw: 0.4 });
   for (let i = 0; i < 6; i++) out.lathe([-5.25 + (i % 3) * 0.14, 0.34, 3.32 + ((i / 3) | 0) * 0.15], [[0.035, 0], [0.035, 0.12], [0.014, 0.18], [0.014, 0.21], [0, 0.21]], W([HUE.red, '#ffc93f', '#4fa36a'][i % 3], { seg: 7 })); // prettier-ignore
-  crate(out, 5.1, 1.0, 0.44, 0.4, 0.44, { c: '#8f5a44', yaw: -0.25 }), out.box([5.1, 0.42, 1.0], [0.5, 0.03, 0.38], W('#fbeed6', { yaw: -0.25 }));
-  for (const [u, v, c, c2] of [[-0.13, -0.06, HUE.red, HUE.butter], [0.04, 0.08, C.teal, HUE.pink], [0.16, -0.07, HUE.butter, C.navy]]) out.lathe([5.1 + u, 0.435, 1.0 + v], [[0, 0], [0.018, 0.02], [0.065, 0.06, c], [0.065, 0.075], [0.035, 0.09, c2], [0.012, 0.095], [0.01, 0.13], [0, 0.13]], W(c, { seg: 10 })); // prettier-ignore
-  planter(out, 4.35, 5.05, 1.3, 'fern');
 }

@@ -4,10 +4,10 @@ import { HUE, tone, dice, beam, flat, rect, disc, floorOn, blob } from '../kit/d
 import { bench, crate, pot, bicycle } from '../kit/things.js';
 import { C } from './look.js';
 import { TOP, LEDGE, WALL, G } from './plan.js';
-import { sandAt } from './ground.js';
+import { sandAt, westSand, WEST } from './ground.js';
 import { sign } from './signs.js';
 import { float, SEAGLASS, POST2 } from './hut.js';
-const { PI, sin, cos, sqrt, max } = Math,
+const { PI, sin, cos } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, seg: 4, open: 1, ...o });
 /** something round that is not a ball: wide r, high 2 h, its middle at y */
@@ -122,7 +122,8 @@ function coreopsis(out, x, y, z, h, seed) {
 }
 
 /** up on the ledge: a bench somebody carried up, a telescope for everybody, stones laid one on the other */
-export const SCOPE = [-18.45, LEDGE, -7.95];
+const EYE = [-18.45, LEDGE, -7.95];
+export const SCOPE = [EYE[0] + WEST, EYE[1], EYE[2]];
 export function lookout(out) {
   const y = LEDGE;
   bluffWalk(out, y);
@@ -140,7 +141,7 @@ export function lookout(out) {
   }
   out.in(0, y, 0, 0, (q) => bench(q, -17.7, -6.9, PI / 2 + 1.0, { c: '#d98a5a', c2: POST2 }));
   // the leg of the telescope: what turns on it is in life.js
-  const [x, , z] = SCOPE;
+  const [x, , z] = EYE;
   out.lathe([x, y, z], [[0.2, 0], [0.17, 0.05], [0.06, 0.1], [0.045, 1.05], [0.09, 1.1], [0, 1.12]], { m: 'wall', c: C.teal, s: 'post', seg: 10 });
   const r = dice(8);
   let h = y;
@@ -161,7 +162,7 @@ export function trailhead(out) {
     [-16.23, 11.19],
     [-15.88, 11.84],
   ])
-    coreopsis(out, x, sandAt(x, z), z, 0.74, Math.round(x * 21));
+    coreopsis(out, x, westSand(x, z), z, 0.74, Math.round(x * 21));
   out.in(-15.7, 0, 11.6, PI - 0.55, (q) => {
     q.rod([0, -0.3, 0], [0, 1.85, 0], 0.06, { ...W(POST2, { seg: 7 }), s: 'post' });
     q.prism([[-0.55, 1.42], [0.48, 1.42], [0.66, 1.59], [0.48, 1.76], [-0.55, 1.76]], 0.05, 0.1, W(C.teal));
@@ -214,7 +215,7 @@ export function pools(out) {
     floorOn(q, disc(0, 0.12, 0.75, 9, 0.3), C.sand3, 0.2);
   });
   // a bottle with a letter in it, green, lying where the last wave left it
-  out.in(-16.9, sandAt(-16.9, -10.0) + 0.05, -10.0, 0.7, (q) => (q.rod([-0.12, 0, 0], [0.1, 0.02, 0], 0.052, W('#3f9a78', { seg: 8 })), q.rod([0.1, 0.02, 0], [0.22, 0.05, 0], 0.022, W('#3f9a78', { seg: 6 })), q.rod([0.22, 0.05, 0], [0.26, 0.06, 0], 0.02, W('#c98a5c', { seg: 6 })), q.rod([-0.08, 0.035, 0.03], [0.05, 0.045, 0.03], 0.03, W('#fff1d6', { seg: 6 })))); // prettier-ignore
+  out.in(-16.9, westSand(-16.9, -10.0) + 0.05, -10.0, 0.7, (q) => (q.rod([-0.12, 0, 0], [0.1, 0.02, 0], 0.052, W('#3f9a78', { seg: 8 })), q.rod([0.1, 0.02, 0], [0.22, 0.05, 0], 0.022, W('#3f9a78', { seg: 6 })), q.rod([0.22, 0.05, 0], [0.26, 0.06, 0], 0.02, W('#c98a5c', { seg: 6 })), q.rod([-0.08, 0.035, 0.03], [0.05, 0.045, 0.03], 0.03, W('#fff1d6', { seg: 6 })))); // prettier-ignore
 }
 /** the roof of the hut: Bea's place between two lunches */
 export function roofTop(out) {
