@@ -44,6 +44,11 @@ const LIMIT = {
 /** square corners that are meant: [clip, what about it] */
 const MEANT = [
   [/^joy (p04|p18|n1)$/, 'shows the muscles of an arm: a flexed arm is square, that is what it is about'],
+  [/^watching p10/, 'shows the muscles of an arm, kneeling'],
+  [/^watching p08/, 'one forearm across: that is the way the top ought to go'],
+  [/^watching (p09|p14)/, 'an arm in front of the face, looking out under it'],
+  [/^sit n1/, 'a hand at the glasses'],
+  [/^(row|hook) p07/, 'the hands are on handles, which are where they are'],
   [/^feel waveL? p14|^joy p14/, 'a baby waves beside its cheek: its arm goes no higher than that'],
 ];
 /** where an arm goes far behind the body because it swings, throws or pulls */
