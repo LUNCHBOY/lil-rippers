@@ -87,23 +87,26 @@ export function grid(out, S, nu, nv, o = {}) {
     }
   out.skin(v, ix, { s: o.s || 'rock' });
 }
-/** the colour of the rock at a place on a face: u metres along it, y */
+/** the colour of the rock at a place on a face: u metres along it, y. One layer is one colour, and goes over into the next slowly, over many metres */
 export const stone = (u, y, k, seed = 1) => {
   if (k < 0) return C.seam;
   let c = C.rock[k];
-  const big = noise(u * 0.13 + seed * 7, y * 0.11, 3),
-    run = noise(u * 0.55 + seed * 3, y * 0.05, 5),
-    q = hash(round(u * 1.7), round(y), seed);
-  if (big > 0.66) c = mix(c, C.lichen[floor(q * 3)], 0.62); // where it is old and nobody has touched it
-  else if (big < 0.27) c = mix(c, C.fresh, 0.6);
-  if (run > 0.74) c = mix(c, C.stain, 0.6); // rain comes down here
-  else if (run < 0.2) c = mix(c, C.pale, 0.45);
-  return tone(c, (q - 0.5) * 0.09);
+  const big = noise(u * 0.09 + seed * 7, y * 0.08, 3),
+    run = noise(u * 0.16 + seed * 3, y * 0.05, 5);
+  if (big > 0.6) c = mix(c, C.lichen[1], min(0.34, (big - 0.6) * 1.5)); // where it is old and nobody has touched it
+  else if (big < 0.34) c = mix(c, C.fresh, min(0.6, (0.34 - big) * 3));
+  if (run < 0.4) c = mix(c, C.pale, min(0.4, (0.4 - run) * 1.6));
+  return tone(c, (hash(round(u * 0.3), round(y), seed) - 0.5) * 0.05);
 };
+/** the washed part of a layer: how far up it reaches at u, 0..1. One long line that runs on over every crack */
+export const washed = (u, j, seed) => 0.42 + 0.2 * sin(u * 0.62 + j * 2.1 + seed) + 0.1 * sin(u * 1.45 + j * 4.3);
+/** how much lighter or darker a layer is under that line */
+const WASH = [-0.13, 0.1, -0.1, 0.13];
 /**
  * o: y0, y1 · back(y): how far north the whole face has gone at that height (0): it leans · amp: how uneven (1) · w: metres between two cracks, about (1.7) · seed ·
  * top: its upper edge as it is solid
  * keep(x, y, z): false leaves a field out · moss: 0..1 · hard: 0 only drawn · s
+ * near: up to which height somebody stands before it and looks: up to there every layer has its long washed line (y0 + 7)
  */
 export function crag(out, pts, o = {}) {
   const { y0 = 0, y1 = 10, seed = 1, amp = 1, back = () => 0 } = o,
@@ -144,7 +147,8 @@ export function crag(out, pts, o = {}) {
       return [x + nx * d, y, z + nz * d - e];
     },
     m = o.m || 'wall',
-    top = o.moss ?? 0.45;
+    top = o.moss ?? 0.45,
+    near = o.near ?? y0 + 7;
   for (let j = 0; j < R.length; j++) {
     const [a, b, , k] = R[j];
     for (let i = 0; i < U.length - 1; i++) {
@@ -153,7 +157,16 @@ export function crag(out, pts, o = {}) {
         d1 = far(i + 1, j),
         p = [put(i, a, d0), put(i + 1, a, d1), put(i + 1, b, d1), put(i, b, d0)];
       if (o.keep && !o.keep(...[0, 1, 2].map((t) => (p[0][t] + p[2][t]) / 2))) continue;
-      out.poly(p, { m, c: (o.c || stone)(u, (a + b) / 2, k, seed), s: null });
+      const c = (o.c || stone)(u, (a + b) / 2, k, seed);
+      if (k < 0 || a > near) out.poly(p, { m, c, s: null });
+      else {
+        const on = (s, v) => { const l = 1 - s; return [0, 1, 2].map((e) => (p[0][e] * l + p[1][e] * s) * (1 - v) + (p[3][e] * l + p[2][e] * s) * v); }, // prettier-ignore
+          w0 = washed(U[i], j, seed),
+          w1 = washed(U[i + 1], j, seed),
+          w = (washed(u, j, seed) * 2 + w0 + w1) / 4;
+        out.poly([p[0], p[1], on(1, w1), on(0.5, w), on(0, w0)], { m, c: tone(c, WASH[(j + seed) % 4]), s: null });
+        out.poly([on(0, w0), on(0.5, w), on(1, w1), p[2], p[3]], { m, c, s: null });
+      }
       if (j === R.length - 1) continue;
       // the shelf between this layer and the next
       const g0 = far(i, j + 1),
@@ -194,7 +207,8 @@ export function crag(out, pts, o = {}) {
       }
     out.skin(v, ix, { s: o.s || 'rock' });
   }
-  return { L, top: U.map((_, i) => put(i, y1, max(...R.map((l, k) => (l[1] > y1 - 2.4 ? far(i, k) : -9))))), at: (u, y, d = 0.35) => { const [x, z, nx, nz] = at(u); return [x + nx * d * amp, y, z + nz * d * amp - back(y), nx, nz]; } }; // prettier-ignore
+  const edge = (i) => R.map(([a, b, , k], j) => ({ a, b, k, lo: put(i, a, far(i, j)), hi: put(i, b, far(i, j)) }));
+  return { L, first: edge(0), last: edge(U.length - 1), top: U.map((_, i) => put(i, y1, max(...R.map((l, k) => (l[1] > y1 - 2.4 ? far(i, k) : -9))))), at: (u, y, d = 0.35) => { const [x, z, nx, nz] = at(u); return [x + nx * d * amp, y, z + nz * d * amp - back(y), nx, nz]; } }; // prettier-ignore
 }
 /** a fern: long fronds that bow over, the way they grow from a crack. nx, nz: which way is out */
 export function fern(out, x, y, z, r, o = {}) {
@@ -223,23 +237,31 @@ export function tuft(out, x, y, z, r, o = {}) {
     out.leaves([x + cos(a) * r * 0.8 * (i ? 1 : 0), y + r * 0.2 * k, z + sin(a) * r * 0.8 * (i ? 1 : 0)], r * k, { m: o.m || 'leaf', c: o.c || (i ? C.leaf2 : C.leaf), top: C.leaf2, low: C.dark, flat: o.flat || 0.72, seg: 7, rings: 4, tufts: 6, rag: 0.22, dabs: o.dabs ?? 4, s: null, seed: i + r * 9 }); // prettier-ignore
   }
 }
-/** vines that hang over an edge: from x, y, z down along the face. nx, nz: out. n strings, l metres */
+/** the corner between two walls of crag(), drawn only: where a ends and b begins the layers run on round it */
+export function corner(out, a, b, seed = 1) {
+  for (const p of a.last) {
+    const q = b.first.find((e) => e.a === p.a && e.b === p.b);
+    if (q) out.poly([p.lo, q.lo, q.hi, p.hi], { m: 'wall', c: tone(stone(seed, (p.a + p.b) / 2, p.k, seed), 0.07), s: null });
+  }
+}
+/** vines that hang over an edge: from x, y, z down along the face. nx, nz: out. n strings, l metres. Each string is a braid of leaves, left and right by turns, large above and small at its tip */
 export function vines(out, x, y, z, nx, nz, w, l, n = 6, seed = 1) {
   const q = dice(seed + x * 1.3 + z);
   for (let i = 0; i < n; i++) {
     const t = ((i + 0.5) / n - 0.5) * w,
-      h = l * (0.45 + 0.55 * q()),
-      sx = nz * t,
-      sz = -nx * t,
-      k = max(3, round(h / 0.45));
+      h = l * (0.4 + 0.6 * q()),
+      k = max(3, round(h / 0.41)),
+      ph = q() * 6,
+      G = [[C.fern, C.leaf], [C.leaf, C.dark], [C.fern2, C.fern]][floor(q() * 3)]; // prettier-ignore
     for (let j = 0; j < k; j++) {
-      const v = (j / k) * h,
-        e = 0.12 + q() * 0.16,
-        g = 0.05 + q() * 0.12,
-        s = (q() - 0.5) * 0.22,
-        X = x + sx + nz * s + nx * g,
-        Z = z + sz - nx * s + nz * g;
-      out.poly([[X - nz * e, y - v, Z + nx * e], [X + nx * 0.05, y - v - e * 1.9, Z + nz * 0.05], [X + nz * e, y - v, Z - nx * e], [X + nx * 0.04, y - v + e * 0.7, Z + nz * 0.04]], { m: 'thin', c: [C.fern, C.leaf, C.fern2, C.leaf2][floor(q() * 4)], s: null, two: 1, lit: 1 }); // prettier-ignore
+      const v = j / k,
+        s = j % 2 ? 1 : -1,
+        e = (0.3 - 0.17 * v) * (0.85 + 0.4 * q()),
+        g = 0.05 + q() * 0.09,
+        m = t + 0.09 * sin(ph + v * 5) + s * e * 0.34,
+        a = s * (0.55 + 0.35 * q()),
+        P = (p, r, d) => { const b = m + p * cos(a) + r * sin(a); return [x + nz * b + nx * (g + d), y - v * h + r * cos(a) - p * sin(a), z - nx * b + nz * (g + d)]; }; // prettier-ignore
+      out.poly([P(0, 0.4 * e, 0), P(-0.62 * e, 0.1 * e, 0.03), P(0, -1.25 * e, 0.09), P(0.62 * e, 0.1 * e, 0.03)], { m: 'thin', c: G[s > 0 ? 0 : 1], s: null, two: 1, lit: 1 });
     }
   }
 }

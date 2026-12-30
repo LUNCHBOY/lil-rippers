@@ -2,7 +2,7 @@
 // old plank road.
 import { paving } from '../kit/ground.js';
 import { signer, cable, flat, rect, floorOn } from '../kit/draw.js';
-import { fern, tuft, vines, stone, LAYERS, hash, grid } from './rock.js';
+import { fern, tuft, vines, stone, washed, LAYERS, hash, grid } from './rock.js';
 import { rail, steps, boards, roof, stoneLamp, red, column, tone, mix, beam, pool, sit } from './bits.js';
 import { C } from './look.js';
 import { SIGNS } from './signs.js';
@@ -13,14 +13,22 @@ const { sin, cos, abs, max, min, PI, floor, round } = Math,
 function between(out, x0, x1, lo, hi, z, seed, o = {}) {
   const n = max(1, round((x1 - x0) / 1.05)),
     X = Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * (i + (i && i < n ? 0.4 * (hash(i, seed) - 0.5) : 0))) / n),
-    d = (i, k) => z - 0.02 - 0.16 * hash(i, k, seed);
+    y = (x, v) => max(lo(x), min(hi(x), v)),
+    field = (i, f, g, e, c) => {
+      const [a, b] = [X[i], X[i + 1]],
+        p = [[a, y(a, f(a))], [b, y(b, f(b))], [b, y(b, g(b))], [a, y(a, g(a))]]; // prettier-ignore
+      if (p[3][1] - p[0][1] + p[2][1] - p[1][1] > 0.03) out.poly(p.map(([x, h]) => [x, h, e]), { m: 'wall', c, s: null });
+    };
+  // one layer over the other, each as long as the wall and each a little further out or in, with its long washed line
   for (let i = 0; i < n; i++)
     LAYERS.forEach(([a, b, , k], j) => {
-      const y = (x, v) => max(lo(x), min(hi(x), v)),
-        p = [[X[i], y(X[i], a)], [X[i + 1], y(X[i + 1], a)], [X[i + 1], y(X[i + 1], b)], [X[i], y(X[i], b)]]; // prettier-ignore
-      if (p[3][1] - p[0][1] + p[2][1] - p[1][1] < 0.04) return;
-      const e = d(floor(i / 2), j);
-      out.poly(p.map(([x, h]) => [x, h, e]), { m: 'wall', c: stone(X[i] + seed * 3, (a + b) / 2, k, seed), s: null }); // prettier-ignore
+      if (b < min(lo(X[i]), lo(X[i + 1])) || a > max(hi(X[i]), hi(X[i + 1]))) return;
+      const e = z - 0.02 - (k < 0 ? 0.15 : 0.12 * hash(j, 3, seed)),
+        c = stone((X[i] + X[i + 1]) / 2 + seed * 3, (a + b) / 2, k, seed),
+        line = (x) => a + (b - a) * washed(x, j, seed);
+      if (k < 0) return field(i, () => a, () => b, e, c);
+      field(i, () => a, line, e, tone(c, j % 2 ? 0.1 : -0.13));
+      field(i, line, () => b, e, c);
     });
   // dark rock behind the stones: from above one looks in between them
   for (let i = 0; i < n; i++) if (hi(X[i]) - lo(X[i]) + hi(X[i + 1]) - lo(X[i + 1]) > 0.04) out.poly([[X[i], lo(X[i]) - 0.2, z - 0.21], [X[i + 1], lo(X[i + 1]) - 0.2, z - 0.21], [X[i + 1], hi(X[i + 1]), z - 0.21], [X[i], hi(X[i]), z - 0.21]], { m: 'wall', c: C.seam, s: null }); // prettier-ignore
@@ -45,7 +53,7 @@ function parapet(out, x0, x1, y, z, h = 0.86) {
     out.poly([q(a + 0.02, ya - 0.05, t / 2), q(b - 0.02, yb - 0.05, t / 2), q(b - 0.02, yb + h, t / 2), q(a + 0.02, ya + h, t / 2)], { m: 'wall', c, s: null }); // prettier-ignore
     for (const e of [t / 2 - 0.015, 0.015 - t / 2]) { const p = [q(a, ya - 0.05, e), q(b, yb - 0.05, e), q(b, yb + h, e), q(a, ya + h, e)]; out.poly(e > 0 ? p : p.reverse(), { m: 'wall', c: C.joint, s: null }); } // prettier-ignore
     out.poly([q(b - 0.02, yb - 0.05, -t / 2), q(a + 0.02, ya - 0.05, -t / 2), q(a + 0.02, ya + h, -t / 2), q(b - 0.02, yb + h, -t / 2)], { m: 'wall', c: tone(c, -0.08), s: null }); // prettier-ignore
-    out.poly([q(a, ya + h, t / 2 + 0.03), q(b, yb + h, t / 2 + 0.03), q(b, yb + h, -t / 2 - 0.03), q(a, ya + h, -t / 2 - 0.03)], { m: 'wall', c: hash(i, z) < 0.2 ? C.moss2 : tone(c, 0.22), s: null }); // prettier-ignore
+    out.poly([q(a, ya + h, t / 2 + 0.03), q(b, yb + h, t / 2 + 0.03), q(b, yb + h, -t / 2 - 0.03), q(a, ya + h, -t / 2 - 0.03)], { m: 'wall', c: tone(c, 0.22), s: null }); // prettier-ignore
     out.poly([q(a, ya + h - 0.09, t / 2 + 0.03), q(b, yb + h - 0.09, t / 2 + 0.03), q(b, yb + h, t / 2 + 0.03), q(a, ya + h, t / 2 + 0.03)], { m: 'thin', c: tone(c, 0.1), s: null }); // prettier-ignore
     out.poly([q(b, yb + h - 0.09, -t / 2 - 0.03), q(a, ya + h - 0.09, -t / 2 - 0.03), q(a, ya + h, -t / 2 - 0.03), q(b, yb + h, -t / 2 - 0.03)], { m: 'thin', c: tone(c, 0.1), s: null }); // prettier-ignore
   }
@@ -61,6 +69,34 @@ function shrine(out, x, y, z, k = 1) {
   flat(out, P.map(([a, b]) => [x + 0.05 * k + (a - x) * 0.86, y + (b - y) * 0.92]), z + 0.036, C.seam); // prettier-ignore
   // what is left of a small stupa
   flat(out, [[-0.17, 0.02], [0.17, 0.02], [0.14, 0.2], [0.09, 0.24], [0.11, 0.38], [0.04, 0.5], [0, 0.62], [-0.04, 0.5], [-0.11, 0.38], [-0.09, 0.24], [-0.14, 0.2]].map(([a, b]) => [x + a * k, y + b * k]), z + 0.042, C.rock[3]); // prettier-ignore
+}
+/** a face hewn smooth in the rock, standing out of it a little, and on it a picture w wide. 0, 0 is its middle */
+export function hewn(out, name, w) {
+  const F = [[-1.02, -0.9], [-0.2, -1.0], [0.92, -0.94], [1.08, -0.1], [1.0, 0.86], [0.1, 0.98], [-0.94, 0.92], [-1.1, 0.1]], // prettier-ignore
+    face = (k, z) => F.map(([a, b]) => [a * k * w * 0.6, b * k * w * 0.6, z]),
+    [a, b] = [face(1.2, -0.5), face(1, 0)]; // prettier-ignore
+  for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; out.poly([a[i], a[j], b[j], b[i]], { m: 'wall', c: tone(C.rock[1], i < 3 ? -0.2 : i > 3 && i < 7 ? 0.14 : 0), s: null }); } // prettier-ignore
+  out.poly(b, { m: 'wall', c: C.rock[2], s: null });
+  sign(out, name, 0, 0, 0.015, w);
+}
+/** a high rail over the drop, from x0 to x1: two posts, a small roof of tiles, a fret under it and carved corners. One looks out over the river through it */
+function lookout(out, x0, x1, y, z) {
+  const T = { m: 'thin', s: null },
+    x = (x0 + x1) / 2,
+    w = x1 - x0,
+    green = '#2f7a6c';
+  for (const a of [x0, x1]) out.box([a, y + 1.57, z], [0.1, 1.46, 0.12], { ...T, c: C.post }), out.box([a, y + 0.9, z], [0.16, 0.1, 0.17], { ...T, c: C.post2 }); // prettier-ignore
+  for (const [h, t] of [[2.27, 0.1], [1.93, 0.05], [1.3, 0.07]]) out.box([x, y + h, z], [w + (h > 2 ? 0.3 : 0), t, 0.09], { ...T, c: h > 2 ? C.post2 : C.post });
+  // the fret fills all of it, from beam to beam: gold panels, green between them
+  const n = 7;
+  for (let i = 0; i < n; i++) out.box([x0 + ((i + 0.5) * w) / n, y + 2.087, z], [w / n - 0.05, 0.27, i % 2 ? 0.05 : 0.035], { ...T, c: i % 2 ? C.gold : green });
+  for (const s of [-1, 1]) {
+    // a corner like a cloud
+    const e = s > 0 ? x0 + 0.05 : x1 - 0.05, P = [[0, 1.91], [0, 1.46], [0.07, 1.5], [0.09, 1.64], [0.2, 1.68], [0.24, 1.8], [0.4, 1.83], [0.42, 1.91]].map(([u, v]) => [e + s * u, y + v, z]); // prettier-ignore
+    out.poly(P, { ...T, c: green, two: 1 });
+    out.poly([[x - w / 2 - 0.24, y + 2.33, z + s * 0.2], [x + w / 2 + 0.24, y + 2.33, z + s * 0.2], [x + w / 2 + 0.24, y + 2.47, z], [x - w / 2 - 0.24, y + 2.47, z]], { ...T, c: s > 0 ? C.tile : C.tile2, two: 1 }); // prettier-ignore
+  }
+  out.rod([x - w / 2 - 0.27, y + 2.48, z], [x + w / 2 + 0.27, y + 2.48, z], 0.045, { ...T, c: C.ridge, seg: 5 });
 }
 // ---------- at the feet
 export function feet(out) {
@@ -169,17 +205,21 @@ export function turns(out) {
     const end = to + (even ? -land - 0.2 : land + 0.2), top = laneY(k + 1);
     parapet(out, to, end, f, s1 - 0.1);
     // A high open guard on the landing stops a sprint from auto-vaulting over the drop during a hairpin.
-    const x = (to + end) / 2, rail = { m: 'thin', c: C.post, s: null };
-    for (const a of [to, end]) out.box([a, top + 1.57, s1 - 0.1], [0.07, 1.46, 0.13], rail);
-    out.box([x, top + 2.29, s1 - 0.1], [land + 0.3, 0.08, 0.14], rail);
-    for (const d of [-land / 2 + 0.08, -land / 2 + 0.26, land / 2 - 0.26, land / 2 - 0.08]) out.box([x + d, top + 1.57, s1 - 0.1], [0.025, 1.46, 0.08], rail);
+    const x = (to + end) / 2;
+    lookout(out, min(to, end), max(to, end), top, s1 - 0.1);
     out.hardBox([x, top + 1.56, s1 - 0.1], [land + 0.2, 1.52, 0.2], { s: 'wood' });
     // under a parapet: its own side of the wall below shows as a course of dressed stone
     // ---- what somebody made here: hollows in the rock, a lamp at each turn, ferns where water drips
     const cx = even ? A - 1.6 : B + 1.6,
       room = g(cx) - f(cx);
-    if (room > 1.7) shrine(out, cx, f(cx) + 0.95, s0 + 0.0, 0.8);
-    if (k % 3 === 1) for (const e of [0, 1, 2]) shrine(out, (even ? A - 0.2 : B + 0.2) + (even ? 1 : -1) * (0.3 + e * 0.42), y + 1.1 + (e % 2) * 0.24, s0, 0.46); // prettier-ignore
+    // a round picture where one turns: a top, a carp, a lotus, a crane
+    const mx = even ? A + 0.72 : B - 0.72,
+      round = { 0: 'turn top', 2: 'turn carp', 3: 'turn lotus', 5: 'turn crane', 6: 'turn top', 8: 'turn carp' }[k];
+    if (round) sign(out, round, mx, y + (k === n - 1 ? 2.05 : 2.4), s0 + 0.012, 2.3);
+    else {
+      if (room > 1.7) shrine(out, cx, f(cx) + 0.95, s0 + 0.0, 0.8);
+      for (const e of [0, 1, 2]) shrine(out, (even ? A - 0.2 : B + 0.2) + (even ? 1 : -1) * (0.3 + e * 0.42), y + 1.1 + (e % 2) * 0.24, s0, 0.46); // prettier-ignore
+    }
     const lx = even ? xa - 0.25 : xb + 0.25;
     if (k) {
       red(out, lx + (even ? -0.3 : 0.3), y + 2.7, s0 + 0.42, 0.72);
@@ -188,7 +228,7 @@ export function turns(out) {
     for (let i = 0; i < 4; i++) {
       const x = xb + (xa - xb) * hash(i, k, 7),
         h = g(x) - f(x);
-      if (h > 1.2) hash(i, k, 8) < 0.6 ? fern(out, x, f(x) + h * (0.5 + 0.5 * hash(i, k)), s0 + 0.03, 0.4 + 0.3 * hash(k, i), { nx: 0, nz: 1, n: 5, seed: i }) : vines(out, x, g(x) - 0.05, s0 + 0.04, 0, 1, 1.1, h * 0.7, 4, i + k); // prettier-ignore
+      if (h > 1.2 && !(round && abs(x - mx) < 1.6)) hash(i, k, 8) < 0.6 ? fern(out, x, f(x) + h * (0.5 + 0.5 * hash(i, k)), s0 + 0.03, 0.4 + 0.3 * hash(k, i), { nx: 0, nz: 1, n: 5, seed: i }) : vines(out, x, g(x) - 0.05, s0 + 0.04, 0, 1, 1.1, h * 0.7, 4, i + k); // prettier-ignore
     }
     if (k > 1 && k % 2) tuft(out, B + 2 + hash(k) * 3, f(B + 2 + hash(k) * 3) + 0.1, s0 + 0.14, 0.26, { n: 2, m: 'thin', dabs: 0 });
   }
@@ -205,22 +245,48 @@ export function tunnel(out) {
     floor = (x) => (x < 12.9 ? Y.f : x > 14.4 ? Y.g : Y.f + ((x - 12.9) / 1.5) * (Y.g - Y.f)),
     ring = (i) => P.map(([z, y], j) => { const mid = i > 0 && i < X.length - 1, e = mid && j && j < P.length - 1 ? 0.16 * (hash(i, j) - 0.35) : 0; return [X[i], floor(X[i]) + y * (1 + e * 0.5), T.z0 + wide / 2 + (z - wide / 2) * (1 + e)]; }), // prettier-ignore
     R = X.map((_, i) => ring(i));
-  for (let i = 0; i < X.length - 1; i++)
-    for (let j = 0; j < P.length - 1; j++) {
-      const lit = i === 0 ? 0.42 : i === X.length - 2 ? 0.34 : 0,
-        c = mix(hash(i, j, 5) < 0.5 ? C.deep : '#5d2f42', C.rock[(i + j) % 5], lit + 0.12 * hash(j, i)),
-        q = [R[i][j], R[i][j + 1], R[i + 1][j + 1], R[i + 1][j]];
-      out.poly([...q].reverse(), { m: 'wall', c, s: null });
-      out.skin(q, [0, 1, 2, 0, 2, 3], { s: 'rock' });
+  // solid: from corner to corner
+  for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < P.length - 1; j++) out.skin([R[i][j], R[i][j + 1], R[i + 1][j + 1], R[i + 1][j]], [0, 1, 2, 0, 2, 3], { s: 'rock' }); // prettier-ignore
+  // drawn: a round vault through the same corners, hewn stroke beside stroke. u: along it, from 0 to 5, v: over it, from 0 to 7
+  const at = (u, v) => {
+      const i = min(X.length - 2, Math.floor(u)),
+        j = min(P.length - 2, Math.floor(v)),
+        f = v - j,
+        g = u - i,
+        q = (r, k) => (j === 0 || j === P.length - 2 ? r[j][k] * (1 - f) + r[j + 1][k] * f : r[j][k] + 0.5 * f * (r[j + 1][k] - r[j - 1][k] + f * (2 * r[j - 1][k] - 5 * r[j][k] + 4 * r[j + 1][k] - r[j + 2][k] + f * (3 * (r[j][k] - r[j + 1][k]) + r[j + 2][k] - r[j - 1][k])))); // prettier-ignore
+      return [0, 1, 2].map((k) => q(R[i], k) * (1 - g) + q(R[i + 1], k) * g);
+    },
+    V = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7],
+    lamp = [15.3, Y.g + 1.5, T.z0 + 0.1];
+  for (let i = 0; i < 10; i++)
+    for (let j = 0; j < V.length - 1; j++) {
+      const q = [at(i / 2, V[j]), at(i / 2, V[j + 1]), at((i + 1) / 2, V[j + 1]), at((i + 1) / 2, V[j])],
+        m = at((i + 0.5) / 2, (V[j] + V[j + 1]) / 2),
+        d = Math.hypot(...m.map((e, k) => e - lamp[k])), // warm round the lamp, light at both ends
+        g = max(0, 1 - d / 2.9),
+        c = mix(mix('#5d2f42', C.rock[2], [0.55, 0.26, 0.08, 0, 0, 0, 0, 0.06, 0.2, 0.42][i]), '#d8754a', g * g * 1.1 + g * 0.15);
+      out.poly(q.reverse(), { m: 'wall', c: tone(c, j % 2 ? 0.05 : -0.04), s: null });
     }
+  // on both sides the river runs along with whoever walks through, in old blue paint
+  for (const side of [0, 1]) {
+    const on = (u, h, l) => { const [x, yy, z] = at(u, side ? 7 - h / 1.5 : h / 1.2); return [x, yy, z + (side ? -l : l)]; }, // prettier-ignore
+      wave = (u) => 0.98 + 0.11 * sin(u * 3.1 + side * 2),
+      band = (f, g, l, c) => { for (let i = 0; i < 18; i++) { const [a, b] = [(i * 5) / 18, ((i + 1) * 5) / 18], p = [on(a, f(a), l), on(b, f(b), l), on(b, g(b), l), on(a, g(a), l)]; out.poly(side ? p.reverse() : p, { m: 'mark', c, s: null }); } }; // prettier-ignore
+    band((u) => 0.5 + 0.06 * sin(u * 2.3), wave, 0.012, '#2f6f7c');
+    band((u) => wave(u) - 0.2, (u) => wave(u) - 0.13, 0.018, '#5fa3a0');
+    band((u) => wave(u) - 0.045, (u) => wave(u) + 0.045, 0.018, '#f0d2a4');
+  }
   // its mouths: rock dressed smooth round them
   for (const [i, s, top] of [[0, -1, Y.f + T.h + 1.0], [X.length - 1, 1, Y.g + T.h + 1.0]]) {
     const x = X[i] + s * 0.05,
       r = R[i],
-      O = [[T.z0 - 0.5, r[0][1]], [T.z0 - 0.5, r[1][1]], [T.z0 - 0.5, r[2][1] + 0.7], [T.z0 - 0.4, top], [T.z0 + wide * 0.56, top], [T.z1 + 0.7, top], [T.z1 + 0.8, r[6][1]], [T.z1 + 0.7, r[7][1]]]; // prettier-ignore
-    for (let j = 0; j < P.length - 1; j++) {
-      const q = [[X[i] - s * 0.03, r[j][1], r[j][2]], [x + s * 0.12, O[j][1], O[j][0]], [x + s * 0.12, O[j + 1][1], O[j + 1][0]], [X[i] - s * 0.03, r[j + 1][1], r[j + 1][2]]]; // prettier-ignore
-      out.poly(s > 0 ? q : q.reverse(), { m: 'wall', c: [C.rock[1], C.step2, C.rock[3], C.rock[4]][j % 4], s: 'rock' });
+      E = [[T.z0 - 0.5, r[0][1]], [T.z0 - 0.5, r[1][1]], [T.z0 - 0.5, r[2][1] + 0.7], [T.z0 - 0.4, top], [T.z0 + wide * 0.56, top], [T.z1 + 0.7, top], [T.z1 + 0.8, r[6][1]], [T.z1 + 0.7, r[7][1]]]; // prettier-ignore
+    // wedge beside wedge, each cut to its place
+    const O = (j) => { const a = min(P.length - 2, Math.floor(j)), f = j - a; return [0, 1].map((k) => E[a][k] * (1 - f) + E[a + 1][k] * f); }; // prettier-ignore
+    for (let j = 0; j < V.length - 1; j++) {
+      const [a, b] = [at(i, V[j]), at(i, V[j + 1])], [e, g] = [O(V[j]), O(V[j + 1])]; // prettier-ignore
+      const q = [[X[i] - s * 0.03, a[1], a[2]], [x + s * 0.12, e[1], e[0]], [x + s * 0.12, g[1], g[0]], [X[i] - s * 0.03, b[1], b[2]]]; // prettier-ignore
+      out.poly(s > 0 ? q : q.reverse(), { m: 'wall', c: [C.step2, tone(C.rock[3], 0.06), tone(C.step2, -0.12)][j % 3], s: 'rock' });
     }
     // and solid beside the way: nobody slips in between the rock and the tunnel
     for (const [a, b] of [[T.z0 - 0.55, T.z0 - 0.13], [T.z1 + 0.13, T.z1 + 0.6]]) out.hardBox([x, r[0][1] + 1.8, (a + b) / 2], [0.4, 3.6, b - a], { s: 'rock' });
@@ -230,7 +296,11 @@ export function tunnel(out) {
   steps(out, 12.9, 14.4, Y.f, Y.g, 5.9, T.z1 + 0.1, 3);
   out.poly([[14.4, Y.g, T.z1 + 0.1], [17.7, Y.g, T.z1 + 0.1], [17.7, Y.g, 5.9], [14.4, Y.g, 5.9]], { m: 'ground', c: C.wet, s: 'rock' });
   // one lamp in a hollow, half way
-  out.box([15.3, Y.g + 1.5, 6.02], [0.34, 0.42, 0.12], { m: 'glow', c: '#ffb863', s: null });
+  // the lamp: a small arch in the wall, and in it a flame on a saucer
+  const niche = (k, l, c) => out.poly([[-0.2, -0.24], [0.2, -0.24], [0.2, 0.08], [0.13, 0.2], [0, 0.28], [-0.13, 0.2], [-0.2, 0.08]].map(([a, b]) => [15.3 + a * k, Y.g + 1.5 + b * k, 6.075 + l]), { m: 'glow', c, s: null }); // prettier-ignore
+  niche(1.35, 0, '#6b3340'), niche(1, 0.006, '#ffb863');
+  out.poly([[-0.05, -0.16], [0.05, -0.16], [0.06, -0.08], [0, 0.1], [-0.06, -0.08]].map(([a, b]) => [15.3 + a, Y.g + 1.5 + b, 6.09]), { m: 'glow', c: '#fff0c4', s: null }); // prettier-ignore
+  out.poly([[-0.09, -0.24], [0.09, -0.24], [0.13, -0.16], [-0.13, -0.16]].map(([a, b]) => [15.3 + a, Y.g + 1.5 + b, 6.095]), { m: 'glow', c: '#a34a3a', s: null }); // prettier-ignore
   out.box([15.3, Y.g + 1.27, 6.06], [0.5, 0.06, 0.24], { m: 'thin', c: C.step2, s: null });
   pool(out, 15.3, Y.g + 0.02, 7.0, 1.4, 1.0, { a: 0.4 });
   fern(out, 11.2, Y.f + 3.1, 6.3, 0.6, { nx: -1, nz: 0 });
@@ -268,6 +338,7 @@ export function gallery(out) {
   for (const x of [20, 22.2]) red(out, x, y + 2.36, z1 - 0.4, 0.86);
   sit(out, Y.g, 22.2, 6.15, 0, { back: 0, w: 1.6, c: C.wood2 });
   sign(out, 'cliff', 19.4, y + 1.55, 6.12, 0.62, { board: C.beam });
+  out.in(22.3, y + 2.06, 6.2, 0, (q) => hewn(q, 'spin', 1.72)); // one word as tall as whoever reads it
   for (const [x, k] of [[18.2, 0.5], [20.3, 0.36], [23.6, 0.5]]) fern(out, x, y + 0.02, 6.0, k, { nx: 0, nz: 1, seed: x });
   vines(out, 22.8, y + 4.6, 5.9, 0, 1, 2.2, 1.6, 6, 8);
   vines(out, 18.2, y + 5.4, 6.0, 0, 1, 1.4, 2.8, 5, 9);

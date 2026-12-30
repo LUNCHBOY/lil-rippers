@@ -8,6 +8,7 @@
 //   钵钵鸡 cold chicken on sticks in red oil, the dish of this town · 廊桥 covered bridge · 渔村 fishing village · 渡口 ferry · 班次 times · 小心地滑 mind the wet floor
 //   请勿攀爬 please do not climb
 import { word, plate, fill, line, oval, poly } from '../kit/signs.js';
+import { PICTURES } from './carve.js';
 const KAI = 'KaiTi,STKaiti,"Kaiti SC","AR PL UKai CN","Noto Serif CJK SC","Noto Serif SC",SimSun,serif',
   HEI = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Noto Sans SC",SimHei,sans-serif',
   { min, PI, sin, cos } = Math,
@@ -62,6 +63,7 @@ const note = (t, en, w, h, o = {}) => ({
   },
 });
 export const SIGNS = {
+  ...PICTURES,
   feet: note('佛脚平台', 'AT THE FEET', 1.5, 0.6),
   stairs: note('九曲栈道', 'NINE TURNS', 1.5, 0.6, { go: -1 }),
   head: note('佛头平台', 'BESIDE THE HEAD', 1.6, 0.6),
