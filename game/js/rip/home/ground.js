@@ -8,6 +8,14 @@ const RED = '#c8402f',
   BLACK = WOOD.black,
   { z0, z1, x0, x1 } = TURN;
 const leg = (o, a, b, r, c, seg = 7) => o.rod(a, b, r, { ...Q, c, seg });
+/** a handle of steel that stands off the door it belongs to (z) on two short pegs */
+function grip(o, a, b, z, r = 0.012) {
+  leg(o, a, b, r, '#8f8d98', 8);
+  for (const t of [0.08, 0.92]) {
+    const [x, y, d] = a.map((v, i) => v + (b[i] - v) * t);
+    leg(o, [x, y, z], [x, y, d], r * 0.8, '#7c7a86', 6);
+  }
+}
 /** a bent stick through points */
 export const bent = (o, P, r, c, seg = 6) => P.slice(1).forEach((p, i) => leg(o, P[i], p, r, c, seg));
 /** a rail on the ceiling with lamps, along x. hang: where the lamps look */
@@ -75,6 +83,7 @@ function arched(o, w, h, c = BLACK) {
 }
 /** the charm of blue glass in the strip of light over the door: rings one in the other. Hangs from 0 */
 function charm(o) {
+  leg(o, [0, 0, -0.02], [0, 0, 0.012], 0.008, '#a8824a', 6);
   leg(o, [0, 0, 0], [0, -0.05, 0], 0.003, '#f3ead6', 4);
   for (const [r, c, z] of [[0.11, '#2a52c4', 0], [0.064, '#fbfaf4', 0.01], [0.046, '#63bfe6', 0.013], [0.024, '#1f2b4c', 0.016]]) o.rod([0, -0.16, -0.006 - z], [0, -0.16, 0.006 + z], r, { m: 'prop', s: null, c, seg: 22 }); // prettier-ignore
 }
@@ -223,7 +232,8 @@ function piano(o) {
     B(o, [x - 0.0015, 0.7255, 0.42], [x + 0.0015, 0.7265, d - 0.02], '#b9b0a8', { skip: 'xXyzZ' });
     if (![0, 3].includes(i % 7)) B(o, [x - 0.011, 0.725, 0.42], [x + 0.011, 0.742, 0.51], '#38303c');
   }
-  // sheet of music, and the runner with its lace
+  // sheet of music on its ledge, and the runner with its lace
+  B(o, [-0.34, 0.905, 0.34], [0.34, 0.925, 0.43], tone(c, 0.14));
   o.in(0.0, 0.93, 0.37, 0, (q) => q.box([0, 0.13, 0.02], [0.34, 0.24, 0.008], { ...Q, c: '#fff6e2', pitch: -0.18 }));
   for (let i = 0; i < 4; i++) B(o, [-0.13, 0.98 + i * 0.045, 0.408 - i * 0.008], [0.13, 0.984 + i * 0.045, 0.41 - i * 0.008], '#8f8494'); // prettier-ignore
   B(o, [-w / 2 - 0.05, 1.342, 0.02], [w / 2 + 0.05, 1.35, 0.4], RED);
@@ -282,6 +292,8 @@ export function drapes(o, w, y0, c, { rod = BLACK, tie = 0.42, z = 0.12, amp = 0
   leg(o, [-w / 2 - 0.12, 0.03, z], [w / 2 + 0.12, 0.03, z], 0.014, rod, 8);
   for (const s of [-1, 1]) {
     o.ball([s * (w / 2 + 0.13), 0.03, z], 0.028, { ...Q, c: rod, seg: 9, rings: 6 });
+    leg(o, [s * (w / 2 + 0.09), 0.03, 0], [s * (w / 2 + 0.09), 0.03, z], 0.01, rod, 6);
+    B(o, [s * (w / 2 + 0.09) - 0.02, 0, 0], [s * (w / 2 + 0.09) + 0.02, 0.06, 0.01], rod);
     const a = [s * (w / 2 + 0.06), s * (w / 2 - w * tie * 0.9)].sort((p, q) => p - q);
     curtain(o, a[0], a[1], y0, 0.01, z, c, { folds: 5, amp, thin });
   }
@@ -360,11 +372,15 @@ export function chair(o, { arms = 0, c = BLACK } = {}) {
   const arch = (u) => 1.06 + 0.07 * (1 - u * u);
   for (let i = 0; i < 6; i++) {
     const a = -1 + i / 3, b = -1 + (i + 1) / 3; // prettier-ignore
-    leg(o, [a * (w - 0.015), arch(a), back(1.06)], [b * (w - 0.015), arch(b), back(1.06)], 0.021, c);
-    o.poly([[a * (w - 0.02), 0.6, back(0.6)], [b * (w - 0.02), 0.6, back(0.6)], [b * (w - 0.02), arch(b), back(1.06)], [a * (w - 0.02), arch(a), back(1.06)]], { ...Q, m: 'thin', c: '#c0a47c', two: 1 }); // prettier-ignore
+    leg(o, [a * (w - 0.015), arch(a), back(arch(a))], [b * (w - 0.015), arch(b), back(arch(b))], 0.021, c);
+    o.poly([[a * (w - 0.02), 0.6, back(0.6)], [b * (w - 0.02), 0.6, back(0.6)], [b * (w - 0.02), arch(b), back(arch(b))], [a * (w - 0.02), arch(a), back(arch(a))]], { ...Q, m: 'thin', c: '#c0a47c', two: 1 }); // prettier-ignore
   }
-  for (let i = 1; i < 7; i++) leg(o, [-w + 0.02 + ((w * 2 - 0.04) * i) / 7, 0.6, back(0.6) + 0.002], [-w + 0.02 + ((w * 2 - 0.04) * i) / 7, 1.1, back(1.08) + 0.002], 0.0035, '#6d5a4c', 4); // prettier-ignore
-  for (let i = 1; i < 7; i++) leg(o, [-w + 0.02, 0.6 + i * 0.066, back(0.6 + i * 0.066) + 0.002], [w - 0.02, 0.6 + i * 0.066, back(0.6 + i * 0.066) + 0.002], 0.0035, '#6d5a4c', 4); // prettier-ignore
+  // the weave: its middle lies in the cane, so that one sees it from both sides
+  for (let i = 1; i < 6; i++) {
+    const u = -1 + i / 3, x = u * (w - 0.02), y = 0.6 + i * 0.08; // prettier-ignore
+    leg(o, [x, 0.6, back(0.6)], [x, arch(u), back(arch(u))], 0.007, '#8a7056', 4);
+    leg(o, [-w + 0.02, y, back(y)], [w - 0.02, y, back(y)], 0.0075, '#8a7056', 4);
+  }
   leg(o, [-w, 0.6, back(0.6)], [w, 0.6, back(0.6)], 0.017, c);
   hard(o, [-w, 0, -d], [w, 0.5, d]);
   hard(o, [-w, 0.5, -d - 0.1], [w, 1.1, -d]);
@@ -390,6 +406,8 @@ function chandelier(o) {
       ],
       { ...Q, c: '#4d5870', seg: 14, two: 1 },
     );
+    o.drum([k * R, y + 0.246, s * R], 0.058, 0.006, { ...Q, c: '#5d6984', seg: 14 });
+    leg(o, [k * R, y + 0.14, s * R], [k * R, y + 0.246, s * R], 0.006, c, 5);
     o.ball([k * R, y + 0.13, s * R], 0.04, { m: 'glow', s: null, c: '#fff0bd', seg: 8, rings: 5 });
     P.push([k * 0.4, y - 0.02, s * 0.4], [cos(a + PI / 6) * 0.36, y - 0.11, sin(a + PI / 6) * 0.36]);
     curtain(o, k * 0.36 - 0.016, k * 0.36 + 0.016, y - 0.36, y - 0.05, s * 0.36, i % 2 ? RED : '#e2574a', { folds: 1, amp: 0.02 }); // prettier-ignore
@@ -410,6 +428,7 @@ function dresser(o, { w = 4.2 } = {}) {
     ],
     knob: '#f0e2c4',
     top: 0,
+    sides: 0,
   });
   B(o, [-w / 2 + 0.01, 0.955, 0], [w / 2 - 0.01, 2.62, 0.03], tone(c, 0.18));
   B(o, [-w / 2, 2.5, 0], [w / 2, 2.66, 0.36], c);
@@ -487,9 +506,26 @@ const beads = (o, x0, x1, y0, y1, z, c) => {
   const n = Math.round((x1 - x0) / 0.09);
   for (let i = 1; i < n; i++) B(o, [x0 + ((x1 - x0) * i) / n - 0.004, y0, z], [x0 + ((x1 - x0) * i) / n + 0.004, y1, z + 0.006], tone(c, -0.14), { skip: 'z' }); // prettier-ignore
 };
-function counter(o, w) {
-  chest(o, { w, d: 0.6, h: 0.86, c: MAPLE, rows: [[1.7, Math.round(w / 0.48), 'door'], [0.45, Math.round(w / 0.9)]], knob: '#6d6672', top: null }); // prettier-ignore
-  B(o, [-w / 2, 0.86, 0], [w / 2, 0.92, 0.64], TOP);
+function counter(o, w, sink) {
+  chest(o, { w, d: 0.6, h: 0.86, c: MAPLE, rows: [[1.7, Math.round(w / 0.48), 'door'], [0.45, Math.round(w / 0.9)]], knob: '#6d6672', top: null, sides: 0 }); // prettier-ignore
+  if (!sink) return B(o, [-w / 2, 0.86, 0], [w / 2, 0.92, 0.64], TOP);
+  const [a, b, e, f] = sink;
+  for (const [x0, x1, z0, z1] of [[-w / 2, a, 0, 0.64], [b, w / 2, 0, 0.64], [a, b, 0, e], [a, b, f, 0.64]]) B(o, [x0, 0.86, z0], [x1, 0.92, z1], TOP); // prettier-ignore
+  basin(o, sink, 0.861, 0.92, '#c3c7cf');
+}
+/** a square basin let into a worktop: a rim, four walls that slope, a floor with its drain. [x0, x1, z0, z1], from y0 up to y1 */
+export function basin(o, [a, b, e, f], y0, y1, c) {
+  const k = 0.05, r = 0.022, y = y1 + 0.007; // prettier-ignore
+  const ring = (g, v) => [[a - g, v, e - g], [a - g, v, f + g], [b + g, v, f + g], [b + g, v, e - g]]; // prettier-ignore
+  const [R, T, F] = [ring(r, y), ring(0, y), ring(-k, y0 + 0.004)];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    o.poly([R[i], R[j], T[j], T[i]], { ...Q, c: tone(c, 0.22) });
+    o.poly([R[j], R[i], [R[i][0], y1, R[i][2]], [R[j][0], y1, R[j][2]]], { ...Q, c: tone(c, -0.08) });
+    o.poly([T[i], T[j], F[j], F[i]], { ...Q, c: tone(c, [-0.06, -0.12, -0.2, -0.28][i]) });
+  }
+  o.poly(F, { ...Q, c: tone(c, -0.16) });
+  o.drum([(a + b) / 2, y0 + 0.004, (e + f) / 2], 0.03, 0.006, { ...Q, c: tone(c, -0.42), seg: 12 });
 }
 function upper(o, w, h, glass) {
   const n = Math.max(1, Math.round(w / 0.45)), W = w / n; // prettier-ignore
@@ -545,6 +581,8 @@ function wireLamp(o) {
     leg(o, [s * w, a, q * w], [q * -w, a, s * w], 0.007, c, 5);
     leg(o, [s * w * 0.8, b, q * w * 0.8], [q * -w * 0.8, b, s * w * 0.8], 0.007, c, 5);
   }
+  leg(o, [0, a + 0.12, 0], [0, a - 0.05, 0], 0.006, c, 5);
+  o.drum([0, a - 0.09, 0], 0.02, 0.05, { ...Q, c, seg: 8 });
   o.ball([0, a - 0.12, 0], 0.045, { m: 'glow', s: null, c: '#fff0bd', seg: 10, rings: 7 });
 }
 /** a bowl full of sweets */
@@ -562,17 +600,25 @@ export function kitchen(put, r) {
   put((o) => {
     B(o, [-0.45, 0, 0], [0.45, 2.55, 0.74], MAPLE);
     B(o, [-0.5, 2.55, 0], [0.5, 2.66, 0.8], tone(MAPLE, 0.1));
-    for (const [a, b] of [[0.02, 0.86], [0.88, 1.84]]) B(o, [-0.39, a, 0.74], [0.39, b, 0.79], '#c3c6cd', { skip: 'z' }); // prettier-ignore
-    for (const [a, b] of [[0.5, 0.82], [0.95, 1.5]]) leg(o, [-0.32, a, 0.82], [-0.32, b, 0.82], 0.012, '#8f8d98', 6); // prettier-ignore
+    B(o, [-0.4, 0.02, 0.74], [0.4, 1.86, 0.752], '#7c7f8c', { skip: 'z' });
+    for (const [a, b] of [[0.1, 0.86], [0.88, 1.84]]) rbox(o, [0, (a + b) / 2, 0.77], [0.78, b - a, 0.05], 0.02, { c: '#c9ccd3', s: null }); // prettier-ignore
+    for (let i = 0; i < 3; i++) B(o, [-0.36, 0.032 + i * 0.02, 0.752], [0.36, 0.04 + i * 0.02, 0.76], '#5d606d');
+    for (const [a, b] of [[0.5, 0.82], [0.95, 1.5]]) grip(o, [-0.32, a, 0.835], [-0.32, b, 0.835], 0.79);
+    // two pictures by the children under magnets
+    for (const [k, x, y, w, h, a, m] of [['house', 0.13, 1.5, 0.3, 0.38, 0.05, RED], ['crab', 0.04, 1.12, 0.22, 0.27, -0.07, '#f2c14e']]) { // prettier-ignore
+      const P = (u, v, z) => [x + u * cos(a) - v * sin(a), y + u * sin(a) + v * cos(a), z];
+      const quad = (u, v, z) => [P(-u, -v, z), P(u, -v, z), P(u, v, z), P(-u, v, z)];
+      o.poly(quad(w / 2, h / 2, 0.801), { ...Q, m: 'thin', c: '#fffaf0' });
+      pic(o, k, quad(w / 2 - 0.02, h / 2 - 0.02, 0.807));
+      o.rod(P(0, h / 2 - 0.02, 0.8), P(0, h / 2 - 0.02, 0.822), 0.018, { ...Q, m: 'prop', c: m, seg: 12 });
+    }
     B(o, [-0.39, 1.9, 0.74], [0.39, 2.5, 0.76], tone(MAPLE, 0.06), { skip: 'z' });
     o.in(0.45, 0, 0.37, PI / 2, (q) => beads(q, -0.37, 0.37, 0.05, 2.5, 0.012, tone(MAPLE, 0.04)));
     hard(o, [-0.45, 0, 0], [0.45, 2.6, 0.8]);
   }, [X1, 0, 10.2], x1); // prettier-ignore
   put((o) => {
-    counter(o, 2.62);
+    counter(o, 2.62, [-0.34, 0.34, 0.16, 0.5]);
     // sink with its tap, under the window
-    B(o, [-0.38, 0.91, 0.12], [0.38, 0.927, 0.52], '#d5d8dc', { skip: 'y' });
-    B(o, [-0.34, 0.92, 0.16], [0.34, 0.934, 0.48], '#a9aeb8', { skip: 'y' });
     bent(o, [[0, 0.92, 0.09], [0, 1.18, 0.09], [0, 1.25, 0.16], [0, 1.22, 0.25], [0, 1.15, 0.27]], 0.014, '#b5b8c0', 8); // prettier-ignore
     small(o, 0.72, 0.92, 0.25, 'jar', dice(2), 2);
     small(o, 0.92, 0.92, 0.22, 'jar', dice(5), 1.6);
@@ -601,7 +647,7 @@ export function kitchen(put, r) {
     counter(o, 0.86);
     B(o, [-0.38, 0.108, 0.6], [0.38, 0.84, 0.64], '#b9bcc6', { skip: 'z' });
     B(o, [-0.3, 0.24, 0.64], [0.3, 0.6, 0.647], '#3a4152', { skip: 'z' });
-    leg(o, [-0.3, 0.68, 0.68], [0.3, 0.68, 0.68], 0.012, '#8f8d98', 6);
+    grip(o, [-0.3, 0.68, 0.68], [0.3, 0.68, 0.68], 0.64);
     B(o, [-0.38, 0.91, 0.06], [0.38, 0.93, 0.58], '#3b3a46', { skip: 'y' });
     for (const [a, b] of [[-0.19, 0.19], [0.19, 0.19], [-0.19, 0.44], [0.19, 0.44]]) o.drum([a, 0.93, b], 0.085, 0.012, { ...Q, m: 'prop', c: '#55535f', seg: 16 }); // prettier-ignore
     for (let i = 0; i < 4; i++) o.rod([-0.24 + i * 0.16, 0.79, 0.64], [-0.24 + i * 0.16, 0.79, 0.67], 0.022, { ...Q, c: '#55535f', seg: 10 }); // prettier-ignore
@@ -623,7 +669,7 @@ export function kitchen(put, r) {
     for (const [y0, y1] of [[0.68, 1.28], [1.32, 1.9]]) { // prettier-ignore
       B(o, [-0.45, y0, 0.62], [0.45, y1, 0.65], '#b9bcc6', { skip: 'z' });
       B(o, [-0.38, y0 + 0.07, 0.65], [0.38, y1 - 0.14, 0.657], '#3a4152', { skip: 'z' });
-      leg(o, [-0.37, y1 - 0.08, 0.69], [0.37, y1 - 0.08, 0.69], 0.012, '#8f8d98', 6);
+      grip(o, [-0.37, y1 - 0.08, 0.69], [0.37, y1 - 0.08, 0.69], 0.65);
     }
     hard(o, [-0.55, 0, 0], [0.55, 2.6, 0.64]);
   }, [3.44, 0, Z1], z1); // prettier-ignore
