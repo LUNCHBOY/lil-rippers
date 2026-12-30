@@ -8,10 +8,12 @@
 //           up        how far the upper floor stands back
 //           roof      { kind: 'side' | 'front' | 'shed' | 'none', rise, over, ends }     side: the ridge runs along the street
 //           front, upper    names in FRONTS: what is built onto the ground floor and the upper wall
+//           sides           what its other walls look like, see dressSides() in sides.js
 //           wall, wood, tile, side    colours }
 import { tone } from '../../map/shape.js';
 import { C } from './look.js';
 import { FRONTS } from './fronts.js';
+import { dressSides } from './sides.js';
 const { PI, atan2, hypot, max, min, round } = Math;
 /** an edge hands can hold: from (x0, y, z) to (x1, y, z) in the piece's own space, in front of it +z. See sim/holds.js */
 export const holdOn = (out, x0, x1, y, z) => {
@@ -172,6 +174,7 @@ export const HOUSE = {
         });
       }
       if (R.kind !== 'none') out.in(0, 0, -up, 0, (z) => roof(z, w, d - up, h, { c: it.tile, wood: it.wood, ...R }));
+      dressSides(out, it, { w, h, d, low, up, roof: R });
       FRONTS[it.front]?.(out, w, low, it);
       if (it.upper) out.in(0, 0, -up, 0, (z) => FRONTS[it.upper]?.(z, w, h, it, low));
     },

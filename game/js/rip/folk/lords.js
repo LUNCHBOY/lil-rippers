@@ -409,13 +409,13 @@ export function griffin({ head, chest, forearmL, forearmR }) {
 /** Calvin Brooks: eleven, and the whole zoo is his circus. He found the hat in a trunk behind the tiger house, and it has not been off since */
 export function ringmaster({ head, chest, clavL, clavR, forearmL, forearmR }) {
   const [tiger, sun, ink, cream, red] = ['#ff7412', '#ffb52e', '#1d1524', '#fff1d2', '#d8203a'];
-  // His curls come out from under the hat on every side: no hat could hold them all
-  for (let k = 0; k < 3; k++)
-    for (let i = 0; i < 15; i++) {
-      const a = mix(1.0, 2 * PI - 1.0, (i + (k % 2) / 2) / 14.5),
-        q = dice(i + k * 20),
-        out = [0.128, 0.142, 0.122][k] + q * 0.012;
-      head.ball(0.034 + q * 0.012, (i + k) % 3 ? '#211933' : '#3b2a4a', [sin(a) * out, 0.108 - k * 0.048 + (q - 0.5) * 0.016, cos(a) * out - 0.022], { n: 10 });
+  // short tight curls, cut close over the ears
+  for (let k = 0; k < 5; k++)
+    for (let i = 0; i < 26; i++) {
+      const from = [0, 1.0, 1.3, 1.85, 2.1][k],
+        a = mix(from, 2 * PI - from, (i + (k % 2) / 2) / 25.5),
+        q = dice(i + k * 28);
+      head.ball(0.0165 + q * 0.004, i % 3 ? '#211933' : '#33264a', [sin(a) * (0.1 - k * 0.002), 0.134 - k * 0.022, cos(a) * 0.105 - 0.012 + k * 0.002], { n: 7 });
     }
   // The hat, far too big, with ears. It has slipped to one side since 1911
   head.turned([0.022, 0.158, -0.01], [-0.08, 0, -0.2], () => {
@@ -434,19 +434,18 @@ export function ringmaster({ head, chest, clavL, clavR, forearmL, forearmR }) {
       head.ball(0.056, tiger, [s * 0.108, 0.292, 0], { n: 16, s: [1, 1.05, 0.45] });
       head.ball(0.034, cream, [s * 0.108, 0.292, 0.014], { n: 14, s: [1, 1.05, 0.45] });
     }
-    bloom(head, [0, 0.035, 0.121], 0.034, [sun, cream], { rings: 2, petals: 8, core: red });
+    head.cut(Array.from({ length: 10 }, (_, i) => [sin((i * PI) / 5) * (i % 2 ? 0.02 : 0.045), cos((i * PI) / 5) * (i % 2 ? 0.02 : 0.045)]), 0.014, sun, [0, 0.036, 0.12]);
   });
   // Coat tails that nearly touch the ground
   const stripes = (v, u, i, j) => (v > 0.95 ? sun : (i + 2 * abs(((j / 2) | 0) % 6 - 3)) % 7 < 2 ? ink : tiger);
-  cloak(chest, stripes, { open: 1.95, neck: 0.1, high: 0.05, top: -0.02, wide: [0.155, 0.36], deep: [0.135, 0.33], low: -0.84, back: 0.05, folds: 2, fold: 0.02, lining: red, rows: 30, cols: 40, hem: (u) => 0.32 * max(0, 1 - abs(u - 0.5) * 7) }); // prettier-ignore
+  cloak(chest, stripes, { open: 1.95, neck: 0.1, high: 0.05, top: -0.02, wide: [0.165, 0.23], deep: [0.135, 0.27], low: -0.84, back: 0.05, folds: 2, fold: 0.02, lining: red, rows: 30, cols: 40, hem: (u) => 0.32 * max(0, 1 - abs(u - 0.5) * 7) }); // prettier-ignore
   // gold on the shoulders, whether they can carry it or not
   for (const [b, s] of [[clavL, 1], [clavR, -1]]) { // prettier-ignore
     b.ball(0.098, sun, [s * 0.128, 0.022, -0.004], { n: 18, s: [1.05, 0.5, 1] });
     b.ball(0.06, red, [s * 0.128, 0.052, -0.004], { n: 14, s: [1, 0.5, 1] });
     for (let i = 0; i < 14; i++) b.lock([[s * 0.128 + cos(i * 0.449) * 0.094, 0.012, sin(i * 0.449) * 0.09], [s * 0.13 + cos(i * 0.449) * 0.106, -0.03, sin(i * 0.449) * 0.1], [s * 0.13 + cos(i * 0.449) * 0.1, -0.066, sin(i * 0.449) * 0.095]], [0.011, 0.014, 0.009], i % 2 ? sun : '#f09a1c', { m: 5, n: 6 }); // prettier-ignore
   }
-  // a bow as wide as he is
-  for (const s of both) chest.lock([[s * 0.012, 0.125, 0.128], [s * 0.075, 0.15, 0.135], [s * 0.125, 0.125, 0.11]], [0.012, 0.045, 0.034], red, { flat: 0.45 });
-  chest.ball(0.026, sun, [0, 0.125, 0.14], { n: 12 });
+  // a black bow tie on a stiff collar
+  for (const s of both) chest.lock([[s * 0.006, 0.142, 0.118], [s * 0.03, 0.144, 0.122], [s * 0.05, 0.142, 0.112]], [0.008, 0.017, 0.02], ink, { flat: 0.5 }); // prettier-ignore
   for (const [b, s] of [[forearmL, 1], [forearmR, -1]]) b.sleeve(s, () => { b.cyl(0.05, 0.07, 0.085, red, [0, -0.13, 0], { n: 18 }); b.ring(0.07, 0.009, sun, [0, -0.088, 0], { rot: [PI / 2, 0, 0], n: 18 }); }); // prettier-ignore
 }
