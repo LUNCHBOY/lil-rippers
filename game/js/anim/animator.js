@@ -1907,9 +1907,11 @@ export class Animator {
     let need = 0;
     const planted = (F.L.st === PLANT ? 1 : 0) | (F.R.st === PLANT ? 2 : 0);
     if (planted) need = r.tooHigh(lerp(0.994, 0.9983, this.bal.legs), planted);
-    // a foot in the air can trail a little behind its place: the hips do not dive after it
+    // a foot in the air can trail a little behind its place: the hips do not dive after it. Least of all while they pull up out of a run:
+    // there it trails by more than short legs are long, and they ended in the splits
+    this.trails = damp(this.trails || 0, m.halt ? 1 : 0, m.halt ? 60 : 9, dt);
     if (!m.free) {
-      let more = r.tooHigh(1.0, 3 & ~planted) * (m.follow > 40 || this.own ? 0.1 : 0.8);
+      let more = r.tooHigh(1.0, 3 & ~planted) * (m.follow > 40 || this.own ? 0.1 : lerp(0.8, 0.12, this.trails));
       // nor onto the other foot, a step or two higher: that knee would turn over backwards
       if (m.go)
         for (const g of r.legs) more = Math.min(more, Math.max(0, r.wp[g.a][1] - g.goal[1] - 0.4 * r.body.step));
