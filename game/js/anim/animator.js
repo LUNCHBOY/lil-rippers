@@ -1096,10 +1096,16 @@ export class Animator {
     if (this.modeAt < 0.02 || !this.vault) {
       // fast and square on: both hands. Otherwise one hand and a sideways swing, over whichever side the run comes from
       const n = (this.vaults = (this.vaults || 0) + 1);
-      this.vault = { kong: this.speed * this.fit.size > 6.8 || n % 3 === 0, right: n % 2 === 0 };
+      // children are over it before their hands would be on it: they hop, knees up and arms out
+      const hop = !this.own && smallOf(p.tall ?? 1.74);
+      this.vault = { hop, kong: hop || this.speed * this.fit.size > 6.8 || n % 3 === 0, right: n % 2 === 0 };
     }
     const v = this.vault;
     (v.kong ? L.VAULT.kong : L.VAULT.side).sample(o, u);
+    if (v.hop) {
+      o[H.tilt] *= 0.6;
+      for (const h of ARMS_C) (o[h.fwd] = 34 - 20 * u), (o[h.out] = 66), (o[h.elbow] = 34), (o[h.wrist] = -10);
+    }
     if (v.kong && this.own) {
       // so short they have to be over it before their hands are
       const w = bump(0, 0.3, 0.34, 0.6, u);
@@ -2331,7 +2337,7 @@ export class Animator {
   /** how firmly the hands are on the edge during a vault or a mantle, 0..1 */
   gripW(p) {
     const u = clamp(this.modeU(p));
-    return this.now === 'vault' ? bump(0, 0.34, 0.48, 0.7, u) : this.now === 'mantle' ? 1 - ease(0.6, 0.78, u) : 0;
+    return this.now === 'vault' ? (this.vault?.hop ? 0 : bump(0, 0.34, 0.48, 0.7, u)) : this.now === 'mantle' ? 1 - ease(0.6, 0.78, u) : 0;
   }
   /** weight on the hands: the shoulders come down until straight arms reach the edge, wherever the simulation has the body */
   leanOn(p, ctx, o) {
