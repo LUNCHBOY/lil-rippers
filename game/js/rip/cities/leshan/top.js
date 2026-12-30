@@ -8,6 +8,7 @@ import { bamboo, pad, bloom, tub } from './grow.js';
 import { offering, board, parapet } from './ways.js';
 import { C } from './look.js';
 import { SIGNS } from './signs.js';
+import { golden } from './carve.js';
 import { Y, WEST, TOPEAST as EASTT, COURT as Q, HALL, PAGODA, POND, TREE, HIDE, TURN, laneZ } from './plan.js';
 const { sin, cos, abs, max, min, PI, floor, round } = Math,
   sign = signer(SIGNS),
@@ -297,7 +298,7 @@ function hall(out) {
     // the open middle: a dim warm room, a long table with lamps, flowers and fruit, and red cloth behind
     q.poly([[-1.75, 0.57, -0.58], [1.75, 0.57, -0.58], [1.75, 3.7, -0.58], [-1.75, 3.7, -0.58]], { m: 'glow', c: '#8a3b2c', s: null });
     for (let i = 0; i < 8; i++) q.poly([[-1.7 + i * 0.43, 0.9, -0.572], [-1.7 + i * 0.43 + 0.2, 0.9, -0.572], [-1.7 + i * 0.43 + 0.2, 3.7, -0.572], [-1.7 + i * 0.43, 3.7, -0.572]], { m: 'glow', c: '#a8492f', s: null }); // prettier-ignore
-    q.poly([[-0.9, 1.5, -0.566], [0.9, 1.5, -0.566], [0.7, 3.1, -0.566], [0, 3.45, -0.566], [-0.7, 3.1, -0.566]], { m: 'glow', c: '#e6a04a', s: null });
+    golden((P, l, c) => q.poly(P.map(([a, b]) => [a * 1.02, 1.42 + b, -0.56 + l * 0.006]), { m: 'glow', c, s: null }));
     q.span([-1.5, 0.56, -0.56], [1.5, 1.42, -0.12], { m: 'wall', c: C.red2, s: 'wood' });
     flat(q, rect(-1.4, 0.7, 1.4, 1.3), -0.112, C.gold);
     flat(q, rect(-1.34, 0.76, 1.34, 1.24), -0.106, C.red2);

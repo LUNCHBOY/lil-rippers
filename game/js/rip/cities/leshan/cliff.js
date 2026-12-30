@@ -1,8 +1,9 @@
 // The hill the Buddha sits in: the niche, the wall the Nine Turns climb, the nose of rock with the tunnel, the side over the stream, and what closes the
 // valley round the village. One wall of crag() after the other, from left to right as one looks at them.
-import { crag, fern, tuft, vines, boulder, hash, noise, grid, tone, mix } from './rock.js';
+import { crag, corner, fern, tuft, vines, boulder, hash, noise, grid, tone, mix } from './rock.js';
 import { C } from './look.js';
-import { Y, FEET, TUNNEL, EAST, WEST, TOPEAST, COURT, QUAY, TURN, laneY, laneZ } from './plan.js';
+import { hewn } from './ways.js';
+import { Y, FEET, BRIDGE, GALLERY as G, TUNNEL, EAST, WEST, TOPEAST, COURT, QUAY, TURN, laneY, laneZ } from './plan.js';
 const { max, min, sin, cos, PI, floor } = Math;
 export const leanW = (y) => max(0, y - Y.f) * (TURN.lane / TURN.rise),
   leanE = (y) => max(0, y - Y.f) * 0.215,
@@ -66,6 +67,9 @@ export function east(out) {
   const up = crag(out, [[11.4, 9.0], [13.6, 9.2], [17.4, 6.6], [17.7, 5.7]], { y0: HOLLOW, y1: Y.t, back: leanE, seed: 16, amp: 1.1, w: 1.5, ends: 0.2 }), // prettier-ignore
     m = crag(out, [[17.4, T.z0 - 0.35], [24, 5.8]], { y0: -1.4, y1: Y.t, back: leanE, seed: 17, amp: 0.9, w: 1.4, ends: 0.2 }),
     s = crag(out, [[24, 5.8], [24.5, -2], [24, -9], [24.6, -17], [24.1, -26]], { y0: -1.4, y1: Y.t, back: (y) => leanE(y) * 0.98, seed: 19, amp: 0.8, w: 1.7, ends: 0.2 }); // prettier-ignore
+  corner(out, up, m, 17), corner(out, m, s, 19);
+  // where the bridge ends: a crane before the sun, for everybody who comes over it
+  out.in(s.at(5.8 - BRIDGE.z, 3)[0] + 0.12, G.y + 1.74, BRIDGE.z, PI / 2, (q) => hewn(q, 'turn crane', 2.05));
   for (const f of [n2, n5, up, m, s]) lip(out, f.top);
   green(out, n0, { y0: 5, y1: 9.5, n: 4, seed: 12 });
   green(out, n5, { u0: 15, y0: 23, y1: 33, n: 8, seed: 12 });
@@ -83,6 +87,7 @@ export function round(out) {
     g = crag(out, [[38, -24.4], [36.8, -17], [36.2, -9.6]], { y0: -1.4, y1: 13, back: () => 0, seed: 22, amp: 0.9, w: 1.7 }),
     h = crag(out, [[36.2, -9.6], [42, -10.8], [50, -11.4], [58, -11.0], [66.6, -11.6]], { y0: 0, y1: 8, back: (y) => max(0, y - 1.5) * 0.35, seed: 23, amp: 1.0, w: 1.8 }), // prettier-ignore
     e = crag(out, [[66.4, -12.6], [66.0, -2], [66.8, 8], [66.2, 15], [70, 24], [72, 36]], { y0: -1.4, y1: 15, back: () => 0, seed: 24, amp: 1.4, w: 2.2 }); // prettier-ignore
+  corner(out, g, h, 23), corner(out, h, e, 24);
   // where the side of the stream and the back of the village meet: closed
   out.hardBox([36.5, 5, -9.95], [0.8, 13, 1.4], { s: 'rock' });
   crag(out, [[37.0, -10.0], [37.8, -17], [38.8, -24.4]], { y0: 2, y1: 13, seed: 25, amp: 0.8, w: 1.8, hard: 0 }); // its other side, as the village sees it
@@ -94,5 +99,5 @@ export function round(out) {
   green(out, h, { y0: 3, y1: 7.5, n: 20, seed: 23 });
   green(out, e, { y0: 3, y1: 14, n: 20, seed: 24 });
   // over the yard of the fishermen the wall is grown over
-  for (const [z, h, w, l] of [[-0.6, 8.6, 3.4, 4.6], [3.6, 6.4, 2.4, 3.2], [7.6, 9.4, 3.8, 5.4], [12.0, 7.0, 2.6, 3.4]]) vines(out, 65.7, h, z, -1, 0, w, l, 12, z), fern(out, 65.8, h - 0.1, z, 0.9, { nx: -1, nz: 0, seed: z }), tuft(out, 65.9, h, z + 0.8, 0.6, { n: 3, m: 'thin', dabs: 0, seed: z }); // prettier-ignore
+  for (const [z, h, w, l] of [[-0.6, 8.6, 3.4, 4.6], [3.6, 7.4, 2.4, 3.0], [7.6, 9.4, 3.8, 5.4], [12.0, 7.0, 2.6, 3.4]]) vines(out, 65.7, h, z, -1, 0, w, l, 12, z), fern(out, 65.8, h - 0.1, z, 0.9, { nx: -1, nz: 0, seed: z }), tuft(out, 65.9, h, z + 0.8, 0.6, { n: 3, m: 'thin', dabs: 0, seed: z }); // prettier-ignore
 }
