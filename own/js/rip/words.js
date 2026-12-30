@@ -14,7 +14,7 @@ export const CORD = { id: 'cord', name: 'Cord', line: 'How it launches' };
 export const STATS = [
   { id: 'power', name: 'Power', line: 'Hits harder' },
   { id: 'stamina', name: 'Stamina', line: 'Spins longer' },
-  { id: 'speed', name: 'Speed', line: 'Turns and starts faster' },
+  { id: 'speed', name: 'Handling', line: 'Turns and starts faster' },
   { id: 'weight', name: 'Weight', line: 'More health. Slower to turn' },
 ];
 // New ids go to the END of their list: shaders, the net and the simulation count places

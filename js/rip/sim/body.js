@@ -107,7 +107,7 @@ export function stepBody(B, r, k, o, i, f) {
         r.vz -= uz * q;
       }
       // the stick. At the lip it holds on harder when it leans back in: that is how a ring out is saved
-      // against the momentum it has, Speed helps: to brake, to turn, to get going. Once it runs that way it is no faster for it
+      // against the momentum it has, Handling (speed) helps: to brake, to turn, to get going. Once it runs that way it is no faster for it
       const fight = lerp(k.speed, 1, clamp((r.vx * lx + r.vz * lz) / M.going));
       let a =
         (M.lean *
