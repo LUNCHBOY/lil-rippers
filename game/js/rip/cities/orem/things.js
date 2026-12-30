@@ -2,8 +2,9 @@
 import { HUE, tone, dice, beam, flat, rect, disc, lit, inside, goods, shelf, counter, pool, arc, steam, holdOn, floorOn } from '../kit/draw.js'; // prettier-ignore
 import { awning } from '../kit/build.js';
 import { face } from './hall.js';
-import { spray } from './wild.js';
+import { potPalm } from '../kit/palm.js';
 import { C } from './look.js';
+import { pad } from './soft.js';
 import { BENCHES, CHAIRS } from './plan.js';
 import { sign } from './signs.js';
 import { ware } from './wares.js';
@@ -164,11 +165,14 @@ const armchair = (out, c = C.leather) => {
   const d = tone(c, -0.2),
     l = tone(c, 0.2);
   for (const s of [-1, 1]) {
-    out.span([s * 0.36 - 0.12, 0.08, -0.38], [s * 0.36 + 0.12, 0.6, 0.36], W(c, { skip: 'y' }));
-    out.rod([s * 0.36, 0.6, -0.392], [s * 0.36, 0.6, 0.38], 0.14, W(l, { seg: 8 }));
+    out.span([s * 0.36 - 0.115, 0.08, -0.38], [s * 0.36 + 0.115, 0.6, 0.36], W(c, { skip: 'y' }));
+    // the arm is rolled up like a letter: one sees its end from the front, a seam round it
+    out.rod([s * 0.37, 0.6, -0.392], [s * 0.37, 0.6, 0.38], 0.145, W(l, { seg: 16 }));
+    flat(out, disc(s * 0.37, 0.6, 0.112, 16), 0.386, c, { m: 'wall' }), flat(out, disc(s * 0.37, 0.6, 0.035, 10), 0.392, C.honey, { m: 'wall' }); // prettier-ignore
   }
   out.span([-0.25, 0.08, -0.3], [0.25, 0.3, 0.34], W(d, { skip: 'yxX' }));
-  out.span([-0.25, 0.3, -0.24], [0.25, 0.44, 0.38], W(l, { skip: 'yxX' }));
+  pad(out, [0, 0.385, 0.06], [0.5, 0.19, 0.68], 0.065, l, { m: 'wall' });
+  pad(out, [0, 0.72, -0.235], [0.62, 0.56, 0.19], 0.08, tone(c, 0.1), { m: 'wall', pitch: -0.16 });
   face(
     out,
     [
@@ -192,7 +196,7 @@ const armchair = (out, c = C.leather) => {
     d,
   );
   for (const s of [-1, 1]) face(out, [[s * 0.42, 0.3, -0.22], [s * 0.42, 0.08, -0.5], [s * 0.4, 0.98, -0.56], [s * 0.4, 0.98, -0.36]], [s * 9, 0.6, -0.4], d); // prettier-ignore
-  out.rod([-0.42, 0.97, -0.46], [0.42, 0.97, -0.46], 0.11, W(l, { seg: 8 }));
+  out.rod([-0.43, 0.97, -0.46], [0.43, 0.97, -0.46], 0.115, W(l, { seg: 16 }));
   for (const x of [-0.42, 0.42]) for (const z of [-0.44, 0.3]) out.box([x, 0.04, z], [0.07, 0.08, 0.07], W(C.plate));
   out.hardBox([0, 0.22, 0], [0.96, 0.44, 0.8], { s: 'cloth' });
   out.hardBox([0, 0.7, -0.44], [0.9, 0.6, 0.2], { s: 'cloth' });
@@ -250,30 +254,9 @@ const tub = (out, r = 0.5, h = 0.72) => {
   out.hard({ t: 'cyl', c: out.P(0, h / 2, 0), r: r * 1.03, h: h / 2 }, { s: 'metal' });
   return h - 0.05;
 };
-/** a tree under the roof: four thin stems, long leaves on hanging twigs, one sees through it. k 1: nearly four metres */
+/** a palm under the roof, on four thin stems: one sees through it. k 1: nearly four metres */
 export function fig(out, k = 1) {
-  const y = tub(out, 0.62, 0.8),
-    r = dice(k * 97 + 5),
-    turn = r() * 6;
-  for (let t = 0; t < 4; t++) {
-    const a = turn + t * 1.62,
-      P = [
-        [cos(a) * 0.13, y - 0.05, sin(a) * 0.13],
-        [cos(a + 0.4) * 0.2 * k, 1.75 * k, sin(a + 0.4) * 0.2 * k],
-        [cos(a + 0.2) * 0.5 * k, (2.75 + (t % 2) * 0.35) * k, sin(a + 0.2) * 0.5 * k],
-      ];
-    out.rod(P[0], P[1], 0.05, W('#9a7a62', { r2: 0.038, seg: 5 }));
-    out.rod(P[1], P[2], 0.038, W('#a98a70', { r2: 0.018, seg: 5 }));
-    for (let j = 0; j < 5; j++) {
-      const f = 0.1 + j * 0.22,
-        p = P[1].map((v, i) => v + (P[2][i] - v) * f),
-        b = a + (j % 2 ? 1 : -1) * (0.35 + j * 0.28),
-        l = (1.0 - 0.09 * j) * k;
-      spray(out, p, [p[0] + cos(b) * l, p[1] + (0.16 + j * 0.13) * k, p[2] + sin(b) * l], 9, 0.44 * k, ['#6f9f5c', '#4f8a5a', '#94b86a', '#3f7658'], r); // prettier-ignore
-    }
-  }
-  // something low round its foot
-  blades(out, y, 9, 0.19, ['#4f8a5a', '#94b86a'], r, 0.3);
+  potPalm(out, 0, tub(out, 0.62, 0.8), 0, 3.7 * k, { stems: 4, n: 6, cut: 5, k: 1.35 * k, seed: k * 97, solid: 0, cols: ['#9cc468', '#74b062', '#549862', '#40805e'] });
 }
 /** broad leaves that rise and hang over: n of them, l long, from a ring q wide */
 export const blades = (out, y, n, l0, cols, r, q = 0.04) => {

@@ -4,8 +4,9 @@ import { inside, lit, rect, disc, pool } from '../kit/draw.js';
 import { stones, rug } from './doorstep.js';
 import { LODGE } from './plan.js';
 import { C } from './look.js';
+import { pad } from './soft.js';
 
-const wall = (c) => ({ m: 'wall', s: null, c });
+const wall = (c, o) => ({ m: 'wall', s: null, c, ...o });
 
 function painting(out) {
   const paint = (pts, c, d) => lit.flat(out, pts, d, c);
@@ -71,10 +72,10 @@ function couch(o) {
   box([0, 0.18, 0], [1.97, 0.25, 0.76], '#71344a');
   box([0, 0.575, -0.344], [1.98, 0.89, 0.19], '#8e3940');
   for (const s of [-1, 1]) {
-    box([s * 0.436, 0.37, 0.058], [0.86, 0.18, 0.69], '#bf5b45');
-    box([s * 0.436, 0.74, -0.246], [0.855, 0.54, 0.16], '#ae493c');
+    pad(o, [s * 0.436, 0.38, 0.058], [0.86, 0.2, 0.7], 0.06, '#bf5b45', { m: 'wall' });
+    pad(o, [s * 0.436, 0.75, -0.235], [0.855, 0.56, 0.2], 0.07, '#ae493c', { m: 'wall', pitch: -0.1 });
     box([s * 0.93, 0.385, 0.015], [0.17, 0.535, 0.8], '#94403d');
-    o.rod([s * 0.925, 0.65, -0.38], [s * 0.925, 0.65, 0.41], 0.117, wall('#c46044'));
+    o.rod([s * 0.925, 0.65, -0.38], [s * 0.925, 0.65, 0.41], 0.125, wall('#c46044', { seg: 14 }));
     o.hardBox([s * 0.93, 0.38, 0], [0.16, 0.7, 0.78], { s: 'cloth' });
   }
   o.hardBox([0, 0.23, 0.01], [1.89, 0.46, 0.78], { s: 'cloth' });
