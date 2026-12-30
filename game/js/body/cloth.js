@@ -2,6 +2,8 @@
 // under an open jacket (prints.js, print 'bands' and so on, inks: [pattern, ground]). Plain data, large enough to read from across a street.
 //   weave(kind, pen, ground, ink, [x0, x1, y0, y1])     pen: poly(colour, [[x, y]...]), disc(colour, x, y, rx, ry, turn). Metres
 export const CLOTHS = { bands: 'Stripes', pins: 'Pinstripes', check: 'Check', plaid: 'Plaid', dots: 'Dots', flowers: 'Flowers' };
+/** and what else a shirt under a jacket can have */
+export const UNDER = { ...CLOTHS, tie: 'Tie' };
 const num = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
   half = (a, b, k = 0.5) => '#' + num(a).map((v, i) => Math.round(v + (num(b)[i] - v) * k).toString(16).padStart(2, '0')).join(''); // prettier-ignore
 /** every so far from the middle, so that a front is the same left and right */
@@ -31,6 +33,15 @@ export function weave(kind, p, ground, ink, [x0, x1, y0, y1]) {
       for (const x of X) down(thin, x + d / 2, 0.005);
       for (const y of Y) across(thin, y + d / 2, 0.005);
     }
+  }
+  if (kind === 'tie') {
+    const dark = half(ink, '#0a0814', 0.3),
+      fold = half(ground, '#8a86a8', 0.42);
+    // the collar, the blade, the knot
+    for (const s of [-1, 1]) p.poly(fold, [[s * 0.012, 1.232], [s * 0.052, 1.19], [s * 0.074, 1.262], [s * 0.066, 1.262], [s * 0.05, 1.204]]); // prettier-ignore
+    p.poly(ink, [[-0.013, 1.215], [0.013, 1.215], [0.034, 0.94], [0, 0.9], [-0.034, 0.94]]); // prettier-ignore
+    p.poly(dark, [[-0.013, 1.215], [0.013, 1.215], [0.016, 1.2], [-0.016, 1.197]]); // prettier-ignore
+    p.poly(ink, [[-0.023, 1.25], [0.023, 1.25], [0.014, 1.212], [-0.014, 1.212]]); // prettier-ignore
   }
   if (kind === 'dots') steps(y0, y1, 0.034).forEach((y, j) => steps(x0, x1, 0.046, j % 2 ? 0.023 : 0).forEach((x) => p.disc(ink, x, y, 0.0085)));
   if (kind === 'flowers')
