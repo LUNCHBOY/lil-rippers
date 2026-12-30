@@ -6,7 +6,8 @@
 //
 // Each fault is a measure against a limit: 1.0 is just allowed, 3.0 three times too much. A clip counts as bad as its worst fault, and a
 // little for the others. It is a measurement and not a test: it never fails.
-import { person, walker, big, watcher, step, anOf, C, INDEX as I, M, HOLDS, EMOTES, PEOPLE, DOINGS, SEATS, Doing } from './anim-puppet.mjs'; // prettier-ignore
+import { step, anOf, C, INDEX as I, M, HOLDS } from './anim-puppet.mjs';
+import { clips } from './anim-clips.mjs';
 const { v3, set, sub, add, qrot, qinv, qmul, q4, dist, len, dot } = M,
   { max, min, abs, hypot, acos, sin, cos, PI, atan2 } = Math,
   DEG = 180 / PI,
@@ -287,125 +288,6 @@ function outside(P, x, z) {
     far = max(far, hypot(x - u[0] - ex * t, z - u[1] - ez * t));
   }
   return far;
-}
-// ---- everything there is ---------------------------------------------------------------------------------------------------
-const clips = [],
-  clip = (name, file, secs, make, each, o = {}) => clips.push({ name, file, secs, make, each, o });
-const FOLK = 'rip/folk/acts.js';
-for (const [act, id, secs, seat, leans] of [
-  ['idle', 'p10', 8], ['lean', 'p03', 8, 0, 1], ['nodlean', 'p12', 5, 0, 1], ['peer', 'p04', 9], ['read', 'p13', 7], ['watch', 'p09', 8], ['cheer', 'n7', 8], ['hide', 'p11', 6.5], ['practise', 'p02', 5.2], ['stretch', 'p05', 12], ['groove', 'p02', 4.7], ['coach', 'p06', 6], ['trick', 'p13', 5], ['chat', 'p01', 9.2], ['eat', 'p04', 3.4], ['warm', 'p03', 7], ['wave', 'p08', 1.9], ['joy', 'p11', 3], ['bravo', 'p09', 3], // prettier-ignore
-  ['sit', 'p06', 8, 0.42], ['sit', 'p03', 8, 0.42], ['doze', 'p08', 11, 0.42], ['nod', 'p12', 5, 0.42], ['draw', 'p01', 7, 0.42], ['eatsit', 'p04', 3.4, 0.42], ['slurp', 'p12', 3.6, 0.6], ['mind', 'p10', 9, 0.42], ['mind', 'p02', 9, 0.42], ['play', 'p03', 11, 0.5], ['cane', 'n2', 8, 0.4], ['sit', 'p07', 5, 0.42], ['sit', 'n1', 5, 0.42], // prettier-ignore
-  ['sweep', 'n4', 14], ['water', 'n5', 7], ['fry', 'n3', 10], ['cook', 'n5', 4], ['tidy', 'n1', 7], ['mend', 'n6', 8, 0.3], ['keep', 'n1', 8], // prettier-ignore
-  ['cat', 'p07', 5], ['stroke', 'p05', 2.9], ['babble', 'p14', 3], ['reach', 'p14', 5], ['floor', 'p07', 5, 0.03, 1], ['plop', 'p14', 6, 0.02, 1], // prettier-ignore
-])
-  clip(`${act} ${id}`, FOLK, secs, () => {
-    const p = person(id);
-    p.act(act, { t: 0, seat: seat || 0, left: 9, first: true });
-    return p;
-  }, null, { seat: seat > 0.1 ? seat : 0, leans }); // prettier-ignore
-// rides, games, the work of the new places (rip/folk/doings.js): a grown body, a broad one, a child, and one that is left-handed
-const LEFT = PEOPLE.find((p) => p.hand === 'left')?.id || 'p04';
-for (const act of Object.keys(DOINGS))
-  for (const id of new Set(['p01', 'p06', 'p07', LEFT])) {
-    // work at a table is for the grown up
-    if (id === 'p07' && ['lantern', 'potter', 'plane', 'scale'].includes(act)) continue;
-    const [seat, back] = SEATS[act] || [0, 0.42],
-      leans = act === 'surf' || act === 'slide' || act === 'sledge';
-    clip(`${act} ${id}`, 'rip/folk/doings.js', 9, () => {
-      const p = person(id);
-      p.act(act, { t: 0, seat, back, left: 99 });
-      return p;
-    }, null, { seat: seat > 0.1 ? seat : 0, leans }); // prettier-ignore
-  }
-// the player's own body on something that moves, turns and tips: on, along, and off again
-for (const [act, id] of [['row', 'p01'], ['surf', 'p07'], ['paddle', 'p06'], ['sledge', LEFT], ['basket', 'p01']])
-  clip(`riding ${act} ${id}`, 'rip/folk/doing.js', 7, () => walker(id), (p, t) => {
-    const s = p.s,
-      d = (p.rides ||= new Doing({}, { actor: p.actor, root: p.root }));
-    if (t < 0.5 || t > 6) return void (d.stop(), (s.y = 0));
-    if (!d.what) d.start(act, { with: {} });
-    const u = t - 0.5;
-    s.yaw = 0.6 * u;
-    s.x = 4 * (1 - cos(0.6 * u));
-    s.z = 4 * sin(0.6 * u);
-    s.y = 0.1 * sin(u * 2) * max(0, min(1, 5.2 - u)) * (act === 'surf' ? 1 : 0.4);
-    d.update(DT, act === 'surf' ? { ...s, roll: 0.2 * sin(u) * max(0, min(1, 5.2 - u)), pitch: 0.12 * sin(u * 1.7) * max(0, min(1, 5.2 - u)) } : s);
-  }, { leans: 1, rides: 1 }); // prettier-ignore
-// from one thing to the next, and back
-for (const [id, x, y, sx, sy] of [['p06', null, 'sit', 0, 0.42], ['p06', 'sit', null, 0.42, 0], ['p03', 'idle', 'lean'], ['n4', 'keep', 'sweep'], ['n4', 'sweep', 'chat'], ['p07', 'idle', 'cat'], ['p08', 'doze', 'sit', 0.42, 0.42], ['p02', 'watch', 'joy'], ['p04', 'joy', 'idle'], ['p10', 'peer', 'wave'], ['p02', 'practise', 'groove'], ['n5', 'water', 'chat']]) // prettier-ignore
-  clip(`${x || 'stand'} > ${y || 'stand'} ${id}`, 'rip/folk/person.js', 4, () => person(id), (p, t) => {
-    const s = t < 2;
-    p.act(s ? x : y, { t: s ? t : t - 2, seat: (s ? sx : sy) || 0, left: s ? 2 - t : 9, first: true });
-  }, { seat: sx || sy || 0, sits: (t) => (sx && sy ? 1 : sx ? t < 1.9 : t > 3.6), leans: y === 'lean' || !!(sx || sy) }); // prettier-ignore
-for (const p of PEOPLE) clip(`standing ${p.id}`, 'anim/ + rip/roam/rest.js', 9, () => walker(p.id));
-// on their way
-const go = (name, id, secs, f, o = {}) => clip(`${name} ${id}`, 'anim/going, feet, gait', secs, () => walker(id), f, { goes: 1, ...o }); // prettier-ignore
-/** speed v towards way, the body turning after it as roam does */
-const move = (p, dt, v, way, quick = 14) => {
-  const s = p.s,
-    k = 1 - Math.exp(-quick * dt);
-  s.vx += (sin(way) * v - s.vx) * k;
-  s.vz += (cos(way) * v - s.vz) * k;
-  s.x += s.vx * dt;
-  s.z += s.vz * dt;
-  const d = atan2(sin(way - s.yaw), cos(way - s.yaw));
-  s.yaw += d * (1 - Math.exp(-11 * dt));
-};
-for (const id of ['p04', 'p07', 'p09', 'p14']) {
-  for (const v of [1.2, 2.6, 5, 7]) if (id === 'p04' || v === 1.2 || v === 5) go(`straight ${v} m/s`, id, 3, (p, t, dt) => move(p, dt, v, 0)); // prettier-ignore
-  go('start and stop', id, 5, (p, t, dt) => move(p, dt, t % 2.5 > 0.5 && t % 2.5 < 1.6 ? 5 : 0, 0));
-  go('run and turn round', id, 4, (p, t, dt) => move(p, dt, 5, floor(t / 1.3) % 2 ? PI : 0));
-  go('run a corner', id, 4, (p, t, dt) => move(p, dt, 5, (floor(t / 1) * PI) / 2));
-  go('walk and turn round', id, 4, (p, t, dt) => move(p, dt, 1.3, floor(t / 1.3) % 2 ? PI : 0));
-  go('turn on the spot', id, 5, (p, t, dt) => {
-    const w = floor(t / 1.2) * 1.7,
-      d = atan2(sin(w - p.s.yaw), cos(w - p.s.yaw));
-    p.s.yaw += Math.sign(d) * min(abs(d), 5 * dt);
-  });
-}
-// feelings
-for (const n of ['pump', 'big', 'bail', 'clap', 'wave', 'comeon', 'shrug', 'point', 'bow', 'groove'])
-  for (const id of ['p04', 'p07'])
-    clip(`emote ${n} ${id}`, 'anim/poses.js', 3.2, () => walker(id), (p, t) => {
-      if (t > 0.5 && !p.did) p.actor.an.emote(n, EMOTES[n].clip.end), (p.did = 1);
-    }); // prettier-ignore
-// at the bowl
-const ME = { x: 0, y: 0, z: 0 },
-  THEM = { x: 0, y: 0, z: 0 },
-  spin = (t) => {
-    ME.x = 0.5 * sin(t * 2.3);
-    ME.z = 0.5 * cos(t * 1.7);
-    THEM.x = -0.4 * sin(t * 1.9 + 1);
-    THEM.z = 0.45 * cos(t * 2.1 + 2);
-  };
-for (const id of ['p01', 'p02', 'p05', 'p07', 'p11', 'n3'])
-  clip(`battle ${id}`, 'rip/stage/people.js', 9, () => big(id), (p, t, dt) => {
-    spin(t);
-    p.pull(t > 1 && t < 2.2 ? (t - 1) / 1.1 : t < 1 ? 0 : 1);
-    if (t > 2.3 && !p.did) p.rip(), (p.did = 1);
-    if (t > 4 && p.did < 2) p.hit(0.8), (p.did = 2);
-    if (t > 5 && p.did < 3) p.hurt(0.9), (p.did = 3);
-    if (t > 6 && p.did < 4) p.near(), (p.did = 4);
-    if (t > 7 && p.did < 5) p.lock(true), (p.did = 5);
-    p.update(dt, ME, THEM);
-  }, { own: 1 }); // prettier-ignore
-for (const p of PEOPLE.slice(0, 13)) {
-  for (const w of ['joy', 'sorry']) clip(`${w} ${p.id}`, 'rip/stage/cheers.js', 6, () => big(p.id), (q, t, dt) => {
-    if (t > 0.6 && !q.did) q[w](), (q.did = 1);
-    q.update(dt, ME, THEM);
-  }, { own: 1 }); // prettier-ignore
-}
-for (const [id, low] of [['p03', 0], ['p08', 0], ['p12', 1], ['p10', 2], ['n8', 0]])
-  clip(`watching ${id}${['', ' squatting', ' kneeling'][low]}`, 'rip/stage/people.js', 8, () => watcher(id, low), (p, t, dt) => {
-    spin(t);
-    if (t > 2 && !p.did) p.gasp(1), (p.did = 1);
-    if (t > 3.2 && p.did < 2) p.flinch(1), (p.did = 2);
-    if (t > 4.4 && p.did < 3) p.happy(1), (p.did = 3);
-    if (t > 5.8 && p.did < 4) p.leap(), (p.did = 4);
-    p.update(dt, ME, THEM);
-  }, { own: 1 }); // prettier-ignore
-function floor(x) {
-  return Math.floor(x);
 }
 // ---- and off they go -------------------------------------------------------------------------------------------------------
 const args = process.argv.slice(2),
