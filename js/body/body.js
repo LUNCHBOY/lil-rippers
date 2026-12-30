@@ -34,7 +34,7 @@ const SHARED = BONES.map((b) => b.at),
     ),
   restInverse = undo(SHARED);
 const q0 = new THREE.Quaternion(),
-  turn = [0, 0, 0, 1],
+  turn = [0, 0, 0, 1, 1], // and how much of its size is left
   own = [0, 0, 0, 1],
   one = new THREE.Vector3(1, 1, 1),
   local = new THREE.Matrix4();
@@ -86,10 +86,11 @@ class Rig extends THREE.Skeleton {
       for (let i = 0; i < this.half.length; i++) {
         const hb = this.half[i],
           { matrixWorld, local: loc, h, parent, child, was } = hb;
+        turn[4] = 1;
         share(turn, child.quaternion.toArray(turn), h, was);
         if (h.level) level(turn, parent.quaternion.toArray(own), h.level);
         q0.fromArray(turn);
-        matrixWorld.multiplyMatrices(parent.matrixWorld, loc.compose(child.position, q0, one));
+        matrixWorld.multiplyMatrices(parent.matrixWorld, loc.compose(child.position, q0, one.setScalar(turn[4])));
       }
     } else {
       for (let i = 0; i < this.half.length; i++) {

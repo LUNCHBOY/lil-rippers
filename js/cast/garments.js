@@ -217,7 +217,7 @@ export function ours(j, m, kid = 1) {
   // how much of a thigh is bare says more about its length than how it looks, when that could be measured
   const far = m.thigh >= 0 ? (m.thigh > 0.5 ? 'mini' : m.thigh > 0.25 ? 'knee' : 'under') : j.length,
     dress = j.top === 'dress' || j.legs === 'skirt',
-    skirt = j.length === 'long' && !(m.thigh > 0.15) && !(m.shin > 0.6) ? 'longskirt' : (m.thigh >= 0 ? m.thigh > 0.3 : j.length === 'mini') ? 'miniskirt' : 'kneeskirt';
+    skirt = j.length === 'long' && !(m.thigh > 0.15) && !(m.shin > 0.6) ? 'maxiskirt' : (m.thigh >= 0 ? m.thigh > 0.3 : j.length === 'mini') ? 'miniskirt' : 'kneeskirt';
   if (j.legs) o.bottom = { jeans: 'jeans', skinny: 'slim', suit: 'pleated', chinos: 'plain', cargo: 'cargo', sweatpants: 'taper', leggings: 'narrow', wide: 'sail', shorts: far === 'mini' ? 'hotpants' : far === 'knee' ? 'midshorts' : 'shorts', skirt }[j.legs]; // prettier-ignore
   if (j.legs && !dress) o.botCloth = { stripe: 'pins', check: 'check', flowers: 'flowers', dots: 'dots' }[j.legCloth];
   else if (j.legs === 'skirt') o.botCloth = { stripe: 'bands', check: 'check', flowers: 'flowers', dots: 'dots' }[j.legCloth];
