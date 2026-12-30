@@ -6,9 +6,9 @@ import { smooth, clamp, round } from '../../sim/dmath.js';
 export { T };
 const O = { sim: true };
 define('ripMove', 'Lil Ripper: moving', {
-  g: [21, 2, 60, 'Gravity: how hard the ground pulls down its slope', 'm/s²'],
+  g: [10.5, 2, 60, 'Gravity: how hard the ground pulls down its slope', 'm/s²'],
   fall: [14, 5, 30, 'Falling', 'm/s²'],
-  lip: [6, 1, 30, 'The lip is this much steeper than it looks', '×'],
+  lip: [12, 1, 30, 'The lip is this much steeper than it looks', '×'],
   fresh: [3, 0, 6, 'Full of spin and whole, it holds on to the lip better by', '×'],
   lean: [11, 1, 40, 'The stick pushes', 'm/s²'],
   flung: [0.7, 0, 1, 'Just thrown, the stick still does', '×'],
