@@ -15,9 +15,10 @@
 // The same battle and the same seed give the same buttons, on every computer. What it remembers is kept by tick for the last KEEP ticks. So
 // when an online session goes back and plays some ticks again, asking again from there gives the right answers, and nothing has to be saved.
 import { define, T } from '../../tuning.js';
-import { hash, sqrt, sin, cos, min, max, clamp, lerp } from '../../sim/dmath.js';
+import { hash, sqrt, sin, cos, min, max, abs, clamp, lerp } from '../../sim/dmath.js';
 import { BTN, BOWL, PHASE, RIPPER } from '../words.js';
 import { lender } from '../sim/moves.js';
+import { pops } from '../arena/clock.js';
 define(
   'ripBot',
   'Computer player',
@@ -140,6 +141,31 @@ function wayOut(S, x, z, nx, nz) {
 }
 // one line of memory. First what could be seen in that tick, then what it is up to
 const [TICK, OX, OZ, OVX, OVZ, RUN, GUARD, SOFT, WHOLE, ROUNDS, CLOCK, BEAT, PLAN, DASHAT, GUARDAT, CALM, SIDE, SIDEWAY, UP, ASK, HOT, PRESS, BLOCKS, SEEN, OFTEN, TURN, WIDE] = Array(27).keys(); // prettier-ignore
+const POP = {},
+  STEP = { x: 0, z: 0 };
+/** what the ground asks of somebody who wants to go gx gz: out of a crater that is about to throw, round a post. In STEP; false: nothing */
+function footing(S, t, me, gx, gz) {
+  const d = sqrt(me.x * me.x + me.z * me.z) || 1e-6;
+  if (S.pop && d < S.pop.r + 0.06 && pops(S, t, POP).soon > 0.3) {
+    STEP.x = me.x / d;
+    STEP.z = me.z / d;
+    return true;
+  }
+  const g = sqrt(gx * gx + gz * gz);
+  if (S.pins && g > 0.2)
+    for (const p of S.pins.at) {
+      const x = p.x - me.x,
+        z = p.z - me.z,
+        far = (x * gx + z * gz) / g,
+        off = (z * gx - x * gz) / g; // on which side of the way it stands
+      if (far < 0.05 || far > 0.4 || abs(off) > S.pins.r + RIPPER.r) continue;
+      const k = off > 0 ? 1 : -1;
+      STEP.x = gx + gz * k;
+      STEP.z = gz - gx * k;
+      return true;
+    }
+  return false;
+}
 export class Bot {
   constructor({ seat = 1, seed = 1, skill = 0.5, style = 'rusher', gentle = 0, dozy = 0 } = {}) {
     Object.assign(this, {
@@ -450,6 +476,9 @@ export class Bot {
     // nor does it lean on somebody up there, from the inside out
     if (skill < 0.35 && !last && !open && !leaner && its > S.foot * 0.5 && mine < its && G(49) > skill * 6) much = 0;
     if (away && !open && !leaner && plan !== HOLD) much = min(much, 0.2);
+
+    // what the ground is up to. A beginner notices it now and then, and nobody while somebody is right in front of them
+    if (!last && !open && (eta > 0.25 || !leaner) && eye(51, 30) < 0.25 + 0.75 * skill && footing(S, battle.floorT, me, x, z)) (x = STEP.x), (z = STEP.z), (much = 1); // prettier-ignore
 
     if (W.steps === false || (clock < W.calm && !bold && !open)) rows[at + DASHAT] = 0;
     // ---- the buttons

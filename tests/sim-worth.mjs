@@ -1,5 +1,5 @@
 // What everything is worth: parts, stats, creatures, own moves. Simple hands (sim-hands.mjs), half of the matches both lean in late, half both mix,
-// all six arenas in turn. A measurement, checks nothing. Four at a time
+// all arenas in turn. A measurement, checks nothing. Four at a time
 //   node tests/sim-worth.mjs parts [rounds 12000]      real builds against each other: each part, over all and in each arena. creature: only its four stats
 //   node tests/sim-worth.mjs builds [rounds]           whole builds: the ten best and worst of all crowns x weights x tips, played again
 //   node tests/sim-worth.mjs stats [rounds]            25 more of one stat, and 25 moved from one to another, on real builds
@@ -54,7 +54,7 @@ if (!isMainThread) {
     }
     const swap = i & 1,
       way = hands || (i & 2 ? 'late' : 'mix'),
-      arena = ARENAS[Math.floor(r(5) * 6)],
+      arena = ARENAS[Math.floor(r(5) * ARENAS.length)],
       B = new Battle({ arena, seed: 1 + i + seed * 7919, specs: swap ? [sb, sa] : [sa, sb], rules: { toWin: 3 } }),
       p = [0, 1].map((s) => new Hand(way, s, i * 31 + s * 57 + 5, 15, mode === 'creatures')),
       how = {},

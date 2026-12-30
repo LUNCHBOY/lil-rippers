@@ -51,7 +51,7 @@ test('saved, loaded and played again: the same bits, with everything they do', (
       const specs = [core, other].map((c, k) =>
           build({ core: c, level: 4, shout: SHOUTS[(i + k * 3) % SHOUTS.length] }),
         ),
-        make = () => new Battle({ seed: i + 1, specs, arena: ARENAS[i % 6] }),
+        make = () => new Battle({ seed: i + 1, specs, arena: ARENAS[i % ARENAS.length] }),
         b = make(),
         c = make();
       while (b.phase !== PHASE.END && b.tick < 1500) {

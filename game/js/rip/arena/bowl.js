@@ -1,10 +1,12 @@
-// The six arenas to look at: homemade wooden things, built from staves and painted by hand. Inside they are calm, darker and duller than anything
+// The arenas to look at: homemade wooden things, built from staves and painted by hand. Inside they are calm, darker and duller than anything
 // that spins in them. Everything is made from shape.js, so what you see is what it rolls on.
 // How to read the ground: the darker the lower, one step of tone for each step up, and one pale line at every edge. Nothing else is on it.
 //
 //   const b = new Bowl({ arena: 'hill', colours: [seat 0, seat 1] });  parent.add(b.root)
 //   b.lift                 how far its middle stands off the floor. Everything of the simulation is drawn inside b.inside, which has that height
 //   b.shape                its shapeOf
+//   b.see(t, dt, rests)    what moves in it, t ticks into the fight (battle.floorT). rests: the posts are down in the floor
+//   b.hit(x, z)            the post there was hit
 //   ringOn(r0, r1, n, up, arena)   a flat ring that lies on the surface, for marks on the bowl
 //   sheetOn(arena, up)     the whole surface as one sheet, for marks drawn by a shader
 //   crate(h, colour)       a step for somebody small, made from the same wood
@@ -14,6 +16,7 @@ import { paint } from '../../paint.js';
 import { dice } from '../../ui/shapes.js';
 import { shoot } from '../model/booth.js';
 import { shapeOf, SHAPES, R } from './shape.js';
+import { pops } from './clock.js';
 import { LOOK } from './names.js';
 export const LIFT = 0.04;
 /** the middle of the painted circle: the ring of the rip closes onto it */
@@ -116,9 +119,19 @@ function layers(S, L) {
     circle = (c, r, w, ...only) => line(c, (x, z) => far(x, z) - r, w, ...only),
     out = [];
   L.levels.forEach((h, i) => out.push([L.tones[i + 1], (x, z) => S.y(x, z) - h]));
-  for (const [i, k] of [0, 0.45, 0.78].entries()) out.push([L.wall[i], (x, z) => far(x, z) - F - k * (R - F)]);
+  if (!S.row.hull) for (const [i, k] of [0, 0.45, 0.78].entries()) out.push([L.wall[i], (x, z) => far(x, z) - F - k * (R - F)]);
   // the circle of the rip: a step of tone, no more
   out.push(circle(L.thin, MARK, 0.016));
+  // where the ground changes: the brink of a step, the top of a ridge, a ring round every hump and hollow
+  const row = S.row;
+  for (const p of row.steps || []) out.push(circle(L.line, p.r + p.w * (p.h > 0 ? 0.8 : -0.8), 0.02));
+  if (row.ring) out.push(circle(L.line, row.ring.r, 0.02));
+  for (const p of row.mounds || []) out.push(line(L.line, (x, z) => hypot(x - p.x, z - p.z) - p.w * (p.h > 0 ? 0.5 : 0.82), 0.016));
+  // a canoe has a keel, and ribs across it
+  if (row.hull) {
+    out.push(line(L.line, (x) => x, 0.02, (x, z) => L.edge - S.y(x, z)));
+    for (const z0 of [-0.6, -0.3, 0.3, 0.6]) out.push(line(L.thin, (x, z) => z - z0, 0.03, (x, z) => L.edge - S.y(x, z)));
+  }
   if (Q) {
     // the lane is painted where it pushes. It ends where the track turns in, and there it points to the middle
     const lane = (x, z) => S.boost(x, z) - 1.1;
@@ -150,6 +163,9 @@ function layers(S, L) {
     out.push([L.door, door, past]);
     out.push(circle(L.line, F, 0.02, (x, z) => 0.01 - door(x, z)));
     out.push(line(L.line, door, 0.02, (x, z) => past(x, z) + 0.01));
+  } else if (row.hull) {
+    // no round floor here: the line goes where the sides begin, long and pointed
+    out.push(line(L.line, (x, z) => (S.y(x, z) - L.edge) / 0.35, 0.02));
   } else out.push(circle(L.line, F, 0.02));
   return out;
 }
@@ -304,6 +320,37 @@ function outside(s, S, L, colours) {
     }
   }
 }
+/** what stands in an arena or moves in it */
+function extras(b, S, L) {
+  if (S.pins)
+    b.posts = S.pins.at.map((p, i) => {
+      const s = new Sheet(),
+        r = S.pins.r,
+        h = S.pins.high + 0.03;
+      s.turned(0, 0, [[r * 1.25, 0], [r * 1.25, 0.018], [r * 0.8, 0.03], [r * 0.8, h * 0.55]], CREAM, 20); // prettier-ignore
+      s.turned(0, 0, [[r * 0.8, h * 0.5], [r * 1.05, h * 0.6], [r * 1.05, h * 0.86], [r * 0.7, h]], L.posts[i < 2 ? 0 : 1], 20); // prettier-ignore
+      s.turned(0, 0, [[r * 0.7, h], [0, h + 0.008]], CREAM, 20); // prettier-ignore
+      const m = s.mesh(skin());
+      m.foot = S.y(p.x, p.z) - 0.006;
+      m.position.set(p.x, m.foot, p.z);
+      m.up = 1;
+      m.hit = 0;
+      b.inside.add(m);
+      return m;
+    });
+  if (S.pop) {
+    // the lava: a plug that fills the bottom of the crater, and comes up when it throws
+    const s = new Sheet(),
+      r = S.pop.r,
+      y = (q) => S.y(q, 0) + 0.005;
+    s.turned(0, 0, [[r, y(r) - 0.06], [r, y(r)]], L.tones[2], 48); // prettier-ignore
+    for (const [a, c, k] of [[r, L.lava[0], 0.55], [r * 0.55, L.lava[1], 0]]) s.turned(0, 0, [[a, y(a)], [(a + r * k) / 2, y((a + r * k) / 2)], [r * k, y(r * k)]], c, 48); // prettier-ignore
+    b.plug = s.mesh(skin());
+    b.plug.castShadow = false;
+    b.inside.add(b.plug);
+  }
+}
+const POP = {};
 let sharedSkin = null;
 const skin = () => {
   if (!sharedSkin) {
@@ -349,8 +396,27 @@ export class Bowl {
     this.mesh.matrixAutoUpdate = false;
     this.mesh.updateMatrix();
     this.inside.add(this.mesh);
+    extras(this, S, L);
+  }
+  see(t, dt, rests = false) {
+    if (this.plug) {
+      pops(this.shape, t, POP);
+      this.plug.position.y = POP.up * 0.1 + 0.014 * POP.soon * abs(sin(t * 0.9));
+    }
+    for (const m of this.posts || []) {
+      m.up += (+!rests - m.up) * min(1, dt * 8);
+      m.position.y = m.foot - (1 - m.up) * 0.2;
+      m.hit = Math.max(0, m.hit - dt * 5);
+      const k = sin(m.hit * Math.PI) * 0.28;
+      m.scale.set(1 + k, 1 - k * 0.6, 1 + k);
+    }
+  }
+  hit(x, z) {
+    for (const m of this.posts || []) if (hypot(m.position.x - x, m.position.z - z) < 0.02) m.hit = 1;
   }
   dispose() {
+    for (const m of this.posts || []) m.geometry.dispose();
+    this.plug?.geometry.dispose();
     this.root.removeFromParent();
   }
 }

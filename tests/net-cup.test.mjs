@@ -91,8 +91,8 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
   const chance = seen();
   ok(new Set(chance).size === 1 && ARENAS.includes(chance[0]), `by chance, the same for all: ${chance}`);
   const rolled = new Set();
-  for (let i = 0; i < 80; i++) a.room.choose({ arena: '' }), rolled.add(a.room.arena), H.run(0.05);
-  ok(rolled.size === 6, `chance knows all six: ${[...rolled]}`);
+  for (let i = 0; i < 200; i++) a.room.choose({ arena: '' }), rolled.add(a.room.arena), H.run(0.05);
+  ok(rolled.size === ARENAS.length, `chance knows them all: ${[...rolled]}`);
   ok(b.room.choose({ arena: 'twin' }) === false, 'only the host picks');
   for (const arena of ['twin', 'gaps', '']) {
     a.room.choose({ arena });
@@ -112,7 +112,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
       f = s.moment('back'),
       at = [...readState(f.s, s.size)];
     ok(at[s.names.indexOf('arena')] === ARENAS.indexOf(told[0]), 'the arena is in the state');
-    at[s.names.indexOf('arena')] = (ARENAS.indexOf(told[0]) + 1) % 6;
+    at[s.names.indexOf('arena')] = (ARENAS.indexOf(told[0]) + 1) % ARENAS.length;
     let no = '';
     try {
       s.load({ ...f, s: packState(Float64Array.from(at)) });

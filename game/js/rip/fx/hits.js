@@ -268,6 +268,18 @@ export class Hits {
     fx.zoom(0.08);
     fx.crowd(0.8);
   }
+  /** what the ground of an arena did: a post, the volcano */
+  floor(e, key) {
+    const fx = this.fx;
+    A.set(e.x, 0.09, e.z);
+    const pan = fx.pan(A);
+    if (e.id !== 'post') return fx.sound.floor(e.id, pan);
+    const f = clamp(e.force / 4);
+    N.set(e.nx, 0, e.nz);
+    A.addScaledVector(N, 0.07);
+    fx.sound.floor('post', pan, f);
+    for (const k of [-1, 1]) this.sparks(A, N.x - N.z * k, N.z + N.x * k, Math.round(2 + f * 3), { v: 1 + f * 2, fan: 0.4, up: 0.7, long: 0.07, wide: 0.009, a: P.butter, life: 0.24, key, seat: e.seat }); // prettier-ignore
+  }
   rim(e, key, seat) {
     const fx = this.fx,
       f = clamp(e.force ?? 0.4);

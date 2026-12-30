@@ -288,6 +288,7 @@ export class BattleFX {
       this.numbers.lost(s, e.k ?? 0, key, { hp: e.hp, cause });
     } else if (e.type === 'scrape') this.hits.scrape(e, key);
     else if (e.type === 'rim') this.hits.rim(e, key, s);
+    else if (e.type === 'floor') this.hits.floor(e, key);
     else if (e.type === 'dash') this.live.dash(s, key);
     else if (e.type === 'guard') this.live.guard(s, !!e.perfect, key);
     else if (e.type === 'whiff') this.live.whiff(s, key);

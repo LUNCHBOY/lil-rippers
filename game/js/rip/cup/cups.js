@@ -14,7 +14,7 @@ export const CUPS = [
     id: 'harbour',
     name: 'Big Cup',
     needs: 'alley',
-    arenas: ['round', 'deep', 'hill', 'gaps', 'track'],
+    arenas: ['round', 'deep', 'hill', 'gaps', 'track', 'pins', 'moguls', 'four'],
     coins: [0, 50, 100, 200],
     colour: '#3f4bd1',
   },
@@ -22,7 +22,7 @@ export const CUPS = [
     id: 'summit',
     name: 'Top Cup',
     needs: 'harbour',
-    arenas: ['deep', 'hill', 'gaps', 'track', 'twin'],
+    arenas: ['deep', 'hill', 'gaps', 'track', 'twin', 'table', 'crater', 'four', 'canoe'],
     coins: [0, 75, 150, 300],
     colour: '#8a4fe0',
   },
@@ -35,6 +35,12 @@ export const LIKES = {
   gaps: ['rubber', 'cone'],
   track: ['flat', 'wheel'],
   twin: ['spring', 'marble'],
+  pins: ['needle', 'cone'],
+  moguls: ['flat', 'needle'],
+  table: ['flat', 'wheel'],
+  crater: ['cone', 'needle'],
+  four: ['cone', 'marble'],
+  canoe: ['marble', 'rubber'],
 };
 export const cupOf = (id) => CUPS.find((c) => c.id === id) || CUPS[0];
 export const ROUNDS = ['Round 1', 'Semi-final', 'Final'];

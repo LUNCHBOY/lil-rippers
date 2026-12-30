@@ -42,7 +42,7 @@ export const CITY = {
   id: 'orem',
   sky: SKY,
   indoor: INDOOR,
-  arena: 'track',
+  arena: 'pins',
   bowl: P.BOWL_AT,
   room: P.ROOM,
   box: P.BOX,

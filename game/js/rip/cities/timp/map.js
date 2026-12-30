@@ -41,7 +41,7 @@ const TREES = [
 export const CITY = {
   id: 'timp',
   sky: SKY,
-  arena: 'hill',
+  arena: 'moguls',
   bowl: P.BOWL_AT,
   room: P.ROOM,
   box: P.BOX,
