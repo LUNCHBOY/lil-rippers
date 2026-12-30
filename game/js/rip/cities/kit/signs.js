@@ -161,3 +161,9 @@ export function sheet(SIGNS, size = 2048) {
   }
   return { canvas: c, at };
 }
+/** a closed line without corners through these points, n steps from each to the next */
+export const smooth = (P, n = 7) =>
+  P.flatMap((b, i) => {
+    const [a, c, d] = [P.at(i - 1), P[(i + 1) % P.length], P[(i + 2) % P.length]];
+    return Array.from({ length: n }, (_, j) => { const t = j / n; return [0, 1].map((k) => b[k] + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k] + t * (3 * (b[k] - c[k]) + d[k] - a[k])))); }); // prettier-ignore
+  });

@@ -29,6 +29,7 @@ define('ripLesson', 'The first battle: the tutorial', {
   breath: [55, 0, 200, 'And then nothing at all', 'ticks'],
   end: [130, 30, 300, 'Before the round goes on', 'ticks'],
   grade: [170, 40, 300, 'How the first launch went, and what it did to the spin', 'ticks'],
+  theirs: [36, 10, 90, 'Clash: they press so long after the flash', 'ticks'],
   empty: [170, 60, 400, 'Spin: theirs runs out in', 'ticks'],
   reel: [170, 60, 400, 'And so long they reel, almost over', 'ticks'],
   slow: [2.6, 0, 6, 'The first time there is so long to do it', 's'],
@@ -143,18 +144,21 @@ export class Lesson {
       i.z = o.seat ? 90 : -90;
     }
     if (b.phase !== PHASE.FIGHT) return i;
+    // no clock
+    g.allT = min(g.allT, 60);
+    if (g.fightT > 360) g.fightT = 120;
     if (g.lock) {
-      // it leans in and does not press: whoever presses at the right moment wins
+      // it presses too, but takes its time: whoever is closer to the flash wins
       const s = this.me ? 1 : -1;
       i.x = 127 * g.lockNX * s;
       i.z = 127 * g.lockNZ * s;
-      this.rate = 0.6;
+      this.flash = g.lock >= g.lockAt;
+      i.b = g.lock - g.lockAt >= Q.theirs ? BTN.DASH : 0;
+      this.rate = 0.7;
       return i;
     }
     if (b.freeze) return i;
-    // no clock, nobody goes, nothing runs out
-    g.allT = min(g.allT, 60);
-    if (g.fightT > 360) g.fightT = 120;
+    // nobody goes, nothing runs out
     this.heat ||= b.rippers.map((r) => r.heat);
     for (const r of b.rippers) {
       // before the next try they get more of it back: a good block and a wall behind it take more than half
@@ -433,14 +437,16 @@ export class Lesson {
         else (this.wait = T.ripLesson.rest), this.missed(this.done ? 'open' : '');
         return;
       case 'lock':
-        if (e.type === 'lock') (this.locked = true), (this.answer = false), (this.pressed = -1);
-        else if (e.type === 'push' && e.seat === me) this.pressed = e.k;
+        if (e.type === 'hit') this.miss = '';
+        else if (e.type === 'lock') (this.locked = true), (this.answer = this.flash = false), (this.pressed = null);
+        else if (e.type === 'push' && e.seat === me) this.pressed = e.off;
         else if (e.type === 'unlock') {
           this.locked = false;
-          this.wait = T.ripLesson.rest;
+          this.wait = T.ripLesson.rest * 2.2; // what went wrong is there to be read
           this.tries++;
-          if (this.pressed > 0.2 || this.tries > 2) (this.won = this.pressed > 0.2), this.praise(1.8); // the big faces come first
-          else this.miss = this.pressed < 0 ? 'none' : 'time';
+          this.won = e.seat === me && this.pressed !== null;
+          if (this.won || this.tries > 2) this.praise(1.8);
+          else this.miss = this.pressed === null ? 'none' : this.pressed < 0 ? 'early' : 'late';
         }
         return;
       case 'own':

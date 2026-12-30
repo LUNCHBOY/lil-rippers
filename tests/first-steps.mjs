@@ -5,7 +5,6 @@
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Battle } from '../game/js/rip/sim/battle.js';
-import { T } from '../game/js/rip/sim/rules.js';
 import { set } from '../game/js/tuning.js';
 import { Bot } from '../game/js/rip/cup/bot.js';
 import { atHome, forFun, learnt } from '../game/js/rip/cup/rivals.js';
@@ -39,7 +38,7 @@ function battle({ hand, late, me, foe, seed, arena, hot }) {
     past.push([o.x, o.z, o.vx, o.vz, o.dashT || o.dashW]);
     const t = b.tick;
     if (b.phase === PHASE.RIP) i.b = b.phaseT < b.beat + (hash(seed, b.round, 5) + hash(seed, b.round, 6) - 1) * 40 ? BTN.RIP : 0;
-    else if (b.bag.lock) i.b = b.bag.lock < T.ripLock.time - T.ripLock.beat + (hash(seed, b.round, 9) - 0.5) * 16 ? BTN.DASH : 0;
+    else if (b.bag.lock) i.b = b.bag.lock - b.bag.lockAt > 24 + (hash(seed, b.round, 9) - 0.5) * 16 ? BTN.DASH : 0;
     else if (b.phase === PHASE.FIGHT) {
       if (r.scrape > 0.15 && t - drag > late + 45) drag = t;
       const [x, z, vx, vz, run] = past[Math.max(0, past.length - 1 - late)],

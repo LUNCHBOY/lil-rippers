@@ -52,7 +52,7 @@ export default async ({ page, shot, wait, log }) => {
     /** what a player sees of the battle, and which keys lead to the other one */
     look = () => page.eval(`(() => { const s = rip.screen?.now; if (rip.name !== 'battle' || !s) return JSON.stringify({ gone: true });
       const b = s.session.battle, r = b.rippers[s.me], l = s.lesson?.live ? s.lesson : null, o = l?.goal || b.rippers[1 - s.me], h = s.cam.heading, x = o.x - r.x, z = o.z - r.z, d = Math.hypot(x, z) || 1;
-      return JSON.stringify({ phase: b.phase, ripped: !!r.ripped, due: b.phaseT >= b.beat - 3, step: l?.step, beat: l?.beat, hot: !!l?.hot, now: !!l?.now, lock: b.bag.lock, practice: !!l, same: (window.first ||= s.session) === s.session, round: b.round, card: !!s.card?.root.isConnected, points: b.points, x: (-h.z * x + h.x * z) / d, y: (h.x * x + h.z * z) / d }); })()`).then(JSON.parse), // prettier-ignore
+      return JSON.stringify({ phase: b.phase, ripped: !!r.ripped, due: b.phaseT >= b.beat - 3, step: l?.step, beat: l?.beat, hot: !!l?.hot, now: !!l?.now, lock: b.bag.lock && (b.bag.lock - b.bag.lockAt > 10 ? 1 : 99), practice: !!l, same: (window.first ||= s.session) === s.session, round: b.round, card: !!s.card?.root.isConnected, points: b.points, x: (-h.z * x + h.x * z) / d, y: (h.x * x + h.z * z) / d }); })()`).then(JSON.parse), // prettier-ignore
     lean = async (q, on) => {
       for (const [k, v] of [['KeyD', q.x], ['KeyA', -q.x], ['KeyW', q.y], ['KeyS', -q.y]]) await key(k, on && v > 0.38); // prettier-ignore
     },

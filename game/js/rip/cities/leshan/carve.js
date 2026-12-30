@@ -1,7 +1,7 @@
 // What people have carved and painted on the rock of Leshan: a round picture at the turns of the stairs, the word on the cliff over the gallery, and the
 // carp on the wall of the fishermen. The paint is old: mineral blue, ochre, chalk, on the red of the stone. Pure, runs in node; only draw() needs a browser.
 import { tone } from '../kit/draw.js';
-import { fill, line, oval, poly, word } from '../kit/signs.js';
+import { fill, line, oval, poly, smooth, word } from '../kit/signs.js';
 import { C } from './look.js';
 const { PI, sin, cos } = Math,
   TEAL = '#3f8f92',
@@ -25,12 +25,6 @@ function cloud(x, a, b, s, c = CHALK) {
   poly(x, [[a - 1.1 * s, b + 0.3 * s], [a - 0.6 * s, b + 0.08 * s], [a + 0.6 * s, b + 0.1 * s], [a + 1.15 * s, b + 0.27 * s], [a + 0.4 * s, b + 0.26 * s]], c); // prettier-ignore
   line(x, N(12, (t) => [a - 0.2 * s + cos(t * 5) * 0.17 * s * (1 - t * 0.5), b - 0.1 * s + sin(t * 5) * 0.15 * s * (1 - t * 0.5)]), ROSE, s * 0.05);
 }
-/** a closed line without corners through these points */
-const round = (P, n = 7) =>
-  P.flatMap((b, i) => {
-    const [a, c, d] = [P.at(i - 1), P[(i + 1) % P.length], P[(i + 2) % P.length]];
-    return Array.from({ length: n }, (_, j) => { const t = j / n; return [0, 1].map((k) => b[k] + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k] + t * (3 * (b[k] - c[k]) + d[k] - a[k])))); }); // prettier-ignore
-  });
 /** a carp that leaps, s long, its head to the right and up. It smiles */
 export function carp(x, a, b, s, lean, c = '#e2553f', c2 = CHALK) {
   x.save(), x.translate(a, b), x.rotate(lean);
@@ -39,7 +33,7 @@ export function carp(x, a, b, s, lean, c = '#e2553f', c2 = CHALK) {
     P = (t, v) => { const [u, q] = mid(t); return [u * s, (-q + v * w(t)) * s]; }, // prettier-ignore
     [dark, fin] = [tone(c, -0.32), '#f0a64c'],
     // a fin: a soft leaf and three rays in it, from its root outwards
-    leaf = (pts, rays) => { poly(x, round(pts).map(([u, v]) => [u * s, v * s]), fin); for (const r of rays) line(x, r.map(([u, v]) => [u * s, v * s]), '#d9772f', s * 0.01); }; // prettier-ignore
+    leaf = (pts, rays) => { poly(x, smooth(pts).map(([u, v]) => [u * s, v * s]), fin); for (const r of rays) line(x, r.map(([u, v]) => [u * s, v * s]), '#d9772f', s * 0.01); }; // prettier-ignore
   leaf([[-0.44, 0.05], [-0.58, -0.05], [-0.72, -0.2], [-0.86, -0.22], [-0.79, -0.06], [-0.7, 0.05], [-0.8, 0.14], [-0.88, 0.3], [-0.72, 0.27], [-0.56, 0.15]], [[[-0.52, 0.03], [-0.66, -0.07], [-0.78, -0.16]], [[-0.52, 0.09], [-0.66, 0.15], [-0.78, 0.24]]]); // prettier-ignore
   leaf([[-0.26, -0.1], [-0.2, -0.22], [-0.04, -0.33], [0.1, -0.33], [0.12, -0.26], [0.24, -0.2], [0.1, -0.1]], [[[-0.12, -0.16], [-0.06, -0.28]], [[0.02, -0.18], [0.05, -0.28]]]); // prettier-ignore
   leaf([[-0.24, 0.04], [-0.34, 0.14], [-0.35, 0.25], [-0.22, 0.2], [-0.12, 0.08]], [[[-0.22, 0.08], [-0.29, 0.18]]]);

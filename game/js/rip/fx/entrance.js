@@ -139,7 +139,7 @@ export class Entrance {
     f.uOut.value = last && !still ? lerp(-L * 0.75, L * 0.75, gone * gone) : -9;
     f.uT.value = still ? 0 : t * 0.55;
     f.uFlash.value = 0;
-    f.uCell.value.set(...cell('dealt', on || still ? 1 : 0));
+    f.uCell.value.set(...cell('card', on || still ? 1 : 0));
     f.uNear.value = 1.16 + 0.16 * snap + (still ? 0 : 0.05 * t);
     f.uFocus.value.set(-L * 0.5 + 0.56, 0);
     f.uPan.value.set(0, -0.02);

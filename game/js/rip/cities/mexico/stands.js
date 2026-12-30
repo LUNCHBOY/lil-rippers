@@ -2,6 +2,7 @@
 import { HUE, beam, flat, floorOn, rect, disc, lit, cloth, holdOn, steam, tone, arc, pool, dice, topPic } from '../kit/draw.js'; // prettier-ignore
 import { railing } from '../kit/build.js';
 import { table, chair, bunch, crate, flower } from '../kit/things.js';
+import { huacal } from './paint.js';
 import { C } from './look.js';
 import { G, TABLES, RUN } from './plan.js';
 import { sign } from './signs.js';
@@ -36,9 +37,9 @@ export function flores(out) {
   }
   out.hardBox([0, 0.5, 0], [w - 0.1, 1.0, d - 0.1], { s: 'wood' });
   sign(out, 'flores', 0, h + 0.27, d / 2 - 0.05, 1.7, { board: C.green2, t: 0.04, edge: 0.04 });
-  crate(out, -0.85, 0.15, 0.75, 0.45, 0.6, { y: h, c: '#b9703f' });
+  huacal(out, -0.85, 0.15, 0.75, 0.45, 0.6, { y: h, c: '#b9703f' });
   // a tall crate to step on
-  crate(out, w / 2 + 0.68, 0.2, 0.8, 0.75, 0.75, { c: '#c98a4c' });
+  huacal(out, w / 2 + 0.68, 0.2, 0.8, 0.75, 0.75, { c: '#d0935a', mark: 'chile' });
 }
 /** wooden tops, as they are sold here on every market: turned from one piece, painted in rings, with their cord */
 export const trompo = (out, x, y, z, r, cs, o = {}) => {
@@ -419,20 +420,16 @@ export function barrera(out) {
  * back up after a missed jump between the balconies and the ice cream canopy. */
 export function crates(out) {
   // crates beside the toy stand: the step to its roof
-  crate(out, -3.92, 16.45, 1.2, 0.75, 1.25, { c: '#c98a4c' });
+  huacal(out, -3.92, 16.45, 1.2, 0.75, 1.25, { c: '#c98a4c', mark: 'lime' });
   // what came with the bus this morning: large crates at its end, like steps to its roof
-  crate(out, -3.75, 19.45, 1.85, 1.15, 1.5, { c: '#c98a4c' });
-  crate(out, -4.05, 19.55, 0.9, 0.34, 0.9, { y: 1.15, c: '#b9703f', fill: ['#ff9f2e', '#ffb04a'], r: 0.08 });
-  for (const [x, z, yaw, c] of [[-2.9, -10.86, -0.69, C.pink], [5.58, -8.38, -PI / 4, C.blue]]) {
+  huacal(out, -3.75, 19.45, 1.85, 1.15, 1.5, { c: '#c0814a', brace: 1, mark: 'orange' });
+  huacal(out, -4.05, 19.55, 0.9, 0.34, 0.9, { y: 1.15, c: '#5f9a92', fill: ['#ff9f2e', '#ffb04a'], r: 0.09 });
+  for (const [x, z, yaw, c, a, b] of [[-2.9, -10.86, -0.69, '#d9857a', 'orange', 'chile'], [5.58, -8.38, -PI / 4, '#5f9a92', 'chile', 'lime']]) {
     out.in(x, 0, z, yaw, (o) => {
-      crate(o, 0, 0, 1.38, 0.85, 1.32, { s: null });
-      crate(o, 0, -0.04, 1.28, 0.8, 1.24, { y: 0.85, c: '#b9703f', s: null });
+      huacal(o, 0, 0, 1.38, 0.85, 1.32, { s: null, brace: 1, mark: a });
+      huacal(o, 0, -0.04, 1.26, 0.8, 1.2, { y: 0.85, yaw: 0.05, c, s: null, mark: b });
       // One climbable surface. A separate lower lip lets an automatic vault go through the upper box.
       o.hardBox([0, 0.825, 0], [1.38, 1.65, 1.32], { s: 'wood' });
-      for (const y of [0.26, 1.16]) {
-        flat(o, rect(-0.32, y, 0.32, y + 0.22), y < 0.7 ? 0.664 : 0.584, HUE.cream);
-        flat(o, rect(-0.27, y + 0.04, 0.27, y + 0.18), y < 0.7 ? 0.666 : 0.586, c);
-      }
     });
   }
 }

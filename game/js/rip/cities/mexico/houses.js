@@ -4,6 +4,7 @@ import { HUE, beam, flat, rect, disc, lit, inside, shelf, goods, counter, pool, 
 import { shell, bands, surround, glass, windowIn, doorIn, balcony, awning, railing, wallWith } from '../kit/build.js'; // prettier-ignore
 import { bush } from '../kit/things.js';
 import { C } from './look.js';
+import { azulejos, paletas } from './paint.js';
 import { sign } from './signs.js';
 import { L } from './park.js';
 const { PI, cos, sin, round, abs, max } = Math,
@@ -274,6 +275,8 @@ export const HOUSES = {
     });
     base(out, w, 0.5, C.lava, [[0.46, 1.69]]);
     windowIn(out, win, { stone: HUE.cream, nx: 2, ny: 1, glow: '#ffdf9f', c: HUE.cream });
+    lit.flat(out, rect(win[0], win[1], win[2], 1.36), -0.139, C.teal), lit.flat(out, rect(win[0], 1.36, win[2], 1.4), -0.138, HUE.cream);
+    lit.flat(out, rect(-1.0, 1.45, -0.15, 2.35), -0.137, '#8a4738');
     // the chair, and the mirror behind it
     lit.flat(out, rect(-0.95, 1.5, -0.2, 2.3), -0.135, '#cfe8ee');
     for (const [q, c] of [[rect(-0.66, 1.42, -0.42, 1.56), '#c9323a'], [rect(-0.76, 0.98, -0.32, 1.42), HUE.red], [rect(-0.84, 0.86, -0.24, 0.99), '#c9323a'], [rect(-0.9, 1.08, -0.79, 1.14), '#d8dce8'], [rect(-0.29, 1.08, -0.18, 1.14), '#d8dce8'], [rect(-0.6, 0.75, -0.48, 0.87), '#d8dce8']]) lit.flat(out, q, -0.128, c); // prettier-ignore
@@ -363,18 +366,32 @@ export const HOUSES = {
     for (let i = 1; i < 8; i++) lit.flat(out, rect(R[0] + i * 0.3875 - 0.008, 0.9, R[0] + i * 0.3875 + 0.008, 2.5), -1.38, '#e3c090'); // prettier-ignore
     for (let j = 0; j < 4; j++) lit.flat(out, rect(R[0], 0.95 + j * 0.39, R[1], 0.966 + j * 0.39), -1.378, '#e3c090');
     // the machine: a drum and a belt, tortillas on it
-    lit.box(out, [-0.95, 0.9, -1.15], [1.0, 0.85, 0.3], '#a9b6c8');
-    lit.flat(out, disc(-1.12, 1.36, 0.24, 14), -0.99, '#7f8fae');
-    lit.flat(out, disc(-1.12, 1.36, 0.09, 10), -0.985, HUE.butter);
+    lit.flat(out, [[-1.5, 0.9], [-0.4, 0.9], [-0.4, 1.62], [-0.52, 1.74], [-1.38, 1.74], [-1.5, 1.62]], -1.0, '#5f9a92');
+    lit.flat(out, rect(-1.5, 1.5, -0.4, 1.56), -0.996, HUE.cream);
+    lit.flat(out, [[-1.2, 1.74], [-0.72, 1.74], [-0.55, 2.12], [-1.37, 2.12]], -1.0, '#b8c8d8'), lit.flat(out, arc(-0.96, 2.12, 0.36, 0, PI, 10, 0.16), -0.996, '#fbe9c4');
+    lit.flat(out, disc(-1.12, 1.24, 0.22, 18), -0.992, '#2f5f66'), lit.flat(out, disc(-1.12, 1.24, 0.17, 16), -0.988, '#8fc0b4');
+    for (let i = 0; i < 3; i++) { const a = i * 1.047, [u, v] = [cos(a), sin(a)]; lit.flat(out, [[0.17, 0.02], [-0.17, 0.02], [-0.17, -0.02], [0.17, -0.02]].map(([x, y]) => [-1.12 + x * u - y * v, 1.24 + x * v + y * u]).reverse(), -0.984 + i * 0.003, '#2f5f66'); } // prettier-ignore
+    lit.flat(out, disc(-1.12, 1.24, 0.06, 12), -0.974, HUE.butter);
+    // a picture of a cob on the tiles
+    lit.flat(out, rect(0.42, 1.62, 1.05, 2.36), -1.37, '#c4604a'), lit.flat(out, rect(0.47, 1.67, 1.0, 2.31), -1.366, '#fbe9c4');
+    lit.flat(out, disc(0.735, 2.0, 0.11, 14, 0.25), -1.362, '#ffc23e'), lit.flat(out, [[0.735, 1.7], [0.92, 1.88], [0.9, 2.12], [0.76, 1.9]], -1.358, '#5f9a4c'), lit.flat(out, [[0.735, 1.7], [0.71, 1.9], [0.57, 2.12], [0.55, 1.88]], -1.358, '#7fb45a');
     lit.box(out, [0.25, 1.28, -1.1], [1.5, 0.06, 0.3], '#7f8fae');
     for (let i = 0; i < 4; i++) lit.box(out, [-0.3 + i * 0.36, 1.34, -1.08], [0.27, 0.02, 0.26], '#f3cf86');
     counter(out, R[0] + 0.02, R[1] - 0.02, -0.48, -0.1, 0.95, HUE.cream, C.teal);
-    flat(out, rect(R[0] + 0.1, 0.12, R[1] - 0.1, 0.3), -0.095, C.teal);
+    out.in(0, 0, -0.1, 0, (o) => azulejos(o, R[0] + 0.12, R[1] - 0.12, 0.2));
     // stacks: one in its cloth, two in paper
     for (let k = 0; k < 9; k++) out.lathe([-0.95, 0.95 + k * 0.022, -0.26], [[0.15, 0], [0.15, 0.018], [0, 0.018]], W(k % 2 ? '#f3cf86' : '#e8bd70', { seg: 14 })); // prettier-ignore
-    for (const x of [-0.35, 0.02]) out.box([x, 1.04, -0.26], [0.27, 0.17, 0.27], W('#f2e6d2', { yaw: x }));
-    out.box([0.75, 1.05, -0.27], [0.42, 0.2, 0.3], W('#d9e2ea'));
-    out.box([0.75, 1.17, -0.27], [0.34, 0.03, 0.24], W('#a9b6c8'));
+    for (const [x, c] of [[-0.42, '#3f6fc0'], [0.0, HUE.red]]) {
+      // the ends of the cloth are knotted on top
+      out.lathe([x, 0.95, -0.26], [[0.13, 0], [0.165, 0.05], [0.15, 0.13], [0.04, 0.19], [0, 0.19]], W('#fff6e2', { seg: 12 }));
+      out.lathe([x, 0.985, -0.26], [[0.164, 0], [0.169, 0.018], [0.164, 0.036]], W(c, { seg: 12 }));
+      for (const s of [-1, 1]) out.poly([[x, 1.12, -0.2], [x + s * 0.12, 1.15, -0.16], [x + s * 0.07, 1.23, -0.2]], W(c, { two: 1 }));
+    }
+    // the scales
+    out.box([0.75, 1.0, -0.27], [0.3, 0.1, 0.24], W(C.coral));
+    out.rod([0.75, 1.05, -0.27], [0.75, 1.13, -0.27], 0.025, W('#b8c8d8', { seg: 8 }));
+    out.lathe([0.75, 1.12, -0.27], [[0.05, 0], [0.19, 0.03], [0.21, 0.06], [0.18, 0.05], [0, 0.03]], W('#d9e2ea', { seg: 18 }));
+    flat(out, disc(0.75, 1.0, 0.038, 12), -0.148, HUE.cream);
     surround(out, [R[0], 0, R[1], R[2]], 0.12, C.stone);
     awning(out, -2.25, 2.25, 2.74, 0.34, 1.05, [HUE.cream, C.terra], { w: 0.38, v: 0.15, bar: 1 });
     out.box([0, 3.05, 0.05], [3.0, 0.58, 0.1], W(HUE.cream));
@@ -469,6 +486,7 @@ export const HOUSES = {
     out.poly([[-0.95, 2.9, -d + 0.3], [0.95, 2.9, -d + 0.3], [0.95, 2.9, -0.3], [-0.95, 2.9, -0.3]], W(tone(C.rose, -0.1))); // prettier-ignore
     out.poly([[-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -d], [-w / 2, h, -d]], { m: 'ground', c: '#c98a72', s: null }); // prettier-ignore
     for (const z of [-0.08, -d + 0.08]) out.box([0, h + 0.225, z], [w, 0.45, 0.16], { m: 'wall', c: C.rose, s: 'house', d: 1, skip: 'y' }), out.box([0, h + 0.47, z], [w + 0.04, 0.07, 0.24], W(C.stone)); // prettier-ignore
+    for (const s of [-1, 1]) out.in(s * 0.951, 0, -d / 2, (-s * PI) / 2, (o) => azulejos(o, 0.3 - d / 2, d / 2 - 0.3, 0.1));
     out.box([0, 2.35, -d / 2], [0.02, 0.5, 0.02], W(C.iron));
     out.ball([0, 2.1, -d / 2], 0.13, { m: 'glow', c: '#ffe6ad', s: null, seg: 10, rings: 7 });
     pool(out, 0, L(4.4), -d / 2, 0.8, 0.9, { a: 0.35 });
@@ -605,16 +623,25 @@ export function deco(out) {
   const K = ['#d5e86a', '#ffb23e', '#f0785a', '#fff6e2', '#b0683e', '#f58fae', '#8fe3cf'];
   for (let i = 0; i < 15; i++) {
     const a = -1.12 + i * 0.16;
-    if (abs(a - 0.24) < 0.22) continue;
+    if (abs(a - 0.24) < 0.22 || abs(a) > 0.82) continue; // only where the pane is
     out.in(sin(a) * (R - 0.03), 0, zc + cos(a) * (R - 0.03), a, (o) => {
-      lit.ball(o, 0, 1.1, 0, 0.17, K[i % 7], 0.12);
-      lit.flat(o, rect(-0.2, 0.98, 0.2, 1.06), 0.006, C.teal);
+      // three scoops heaped in a tub of tin, a flag of its flavour in every other one
+      const c = K[i % 7];
+      for (const [x, y, r] of [[-0.09, 1.09, 0.1], [0.09, 1.09, 0.1], [0, 1.18, 0.11]]) lit.ball(o, x, y, 0.002 * (y > 1.1 ? 4 : 1), r, c, r * 0.9);
+      lit.flat(o, [[-0.17, 0.86], [0.17, 0.86], [0.2, 1.08], [-0.2, 1.08]], 0.018, '#b8c8d8'), lit.flat(o, rect(-0.205, 1.05, 0.205, 1.09), 0.022, '#e6eef4');
+      if (i % 2) return;
+      // a cone on the pane
+      const k = K[(i + 3) % 7];
+      lit.flat(o, [[0, 1.62], [0.13, 2.02], [-0.13, 2.02]], 0.006, '#e0a45a'), lit.flat(o, [[0, 1.62], [0.13, 2.02], [0.05, 2.02]], 0.01, '#c9853f');
+      lit.ball(o, -0.08, 2.08, 0.012, 0.11, k), lit.ball(o, 0.08, 2.08, 0.012, 0.11, K[(i + 5) % 7]), lit.ball(o, 0, 2.21, 0.02, 0.11, tone(k, 0.3));
     });
   }
-  for (let i = 0; i <= 14; i++) {
+  for (let i = 1; i < 14; i++) {
     const [a, b] = [p(-1.22 + (i / 14) * 2.44, R - 0.02), i];
     if (b % 2 === 0) out.rod([a[0], 0.75, a[1]], [a[0], 2.75, a[1]], 0.03, W(C.teal, { seg: 5 }));
   }
+  // both its sides, to the streets: lollies as high as a person, painted on the wall
+  for (const s of [-1, 1]) out.in(s * R, 0, zc - D / 2, (s * PI) / 2, (o) => paletas(o, D, 0.95, 2.95));
   // the door in the nose, a little to the right
   out.in(sin(0.24) * R, 0, zc + cos(0.24) * R, 0.24, (o) => {
     o.box([0, 1.35, 0.0], [1.15, 2.7, 0.12], W(C.teal));
