@@ -1,9 +1,10 @@
 // Somebody new: a photo or none, then whatever you like about them, their special and a name. A few pages of the first start (ui/start.js),
 // which lends its room, its camera and its pages.
 //
-//   maker({ app, show, view, glass, stand, tint, lit, back, done, from })
+//   maker({ app, show, view, glass, stand, tint, deep, back, done, from })
 //     show(name, node, focus, back)     as in start.js
 //     stand(person | null)              puts them on the floor, or changes what they look like. Not at once: whoever is quick skips a few
+//     deep(on)                          the wall behind them stands further back: there is a bowl in front of it
 //     from                              the id of somebody who was made before and is changed now, or ''
 //     done(id)                          kept already. '' when it was given up is back()
 //   -> { update(dt), leave() }
@@ -58,7 +59,7 @@ const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled'
   },
   PRESET_NAMES = ['Kai', 'Mina', 'Leo', 'Nora', 'Toby', 'Zara', 'Sam', 'Hana', 'Nico', 'Ava', 'Jude', 'Mei', 'Eli', 'Sora', 'Rina', 'Omar', 'Lina', 'Max', 'Koa', 'Tessa', 'Remy', 'Yuki', 'Ben', 'Iris'];
 
-export function maker({ app, show, view, glass, stand, tint, back, done, from = '' }) {
+export function maker({ app, show, view, glass, stand, tint, deep, back, done, from = '' }) {
   let me = from ? recipeOf(from) : clean(FIRST),
     photo = null, // { small, recipe }
     photoUsed = false,
@@ -71,6 +72,23 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     marks = [],
     late = 0;
   bodyReady.then((ok) => (ready = ok));
+  // ---- the bowl in which a special is played out. Built when somebody gets that far
+  let clip = null, // on its way
+    playing = null, // and there
+    want = ''; // the special to be seen, '' for none
+  const demo = (sig) => {
+    want = sig;
+    deep(!!sig);
+    if (!sig) return void clip?.then((c) => want || c?.stop());
+    clip ||= import('./clip.js')
+      .then((m) => m.Clip.make(app, save().active?.()))
+      .catch((e) => (console.warn(e), null));
+    clip.then((c) => {
+      if (gone || sig !== want) return;
+      c?.play(sig);
+      playing = c;
+    });
+  };
   const change = (v, quiet) => {
     me = clean({ ...me, ...v });
     if (!quiet) play('tick');
@@ -148,6 +166,8 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
 
   // ---- whatever you like about them
   function look() {
+    demo('');
+    import('./clip.js').catch(() => {}); // for the next page: there it is wanted at once
     view('make');
     const body = el('div.mk-body'),
       tabs = PAGES.map(([id, t]) => btn(t, () => (play('tick'), open(id)), '', { role: 'tab', data: { tab: id } })),
@@ -242,7 +262,8 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
 
   // ---- the special
   function special() {
-    view('whole');
+    view('clip');
+    stand(null);
     todo = [];
     const line = el('p.mk-line', { role: 'status' }),
       all = SPECIALS.map((id) => {
@@ -258,15 +279,17 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
       me = clean({ ...me, sig: id });
       play('tick');
       say();
-      stand.move(id);
+      demo(id);
     }
-    show('make maker special', el('div.fill', {}, glass(), el('div.panel', {}, el('h2', {}, 'Special'), el('div.mk-sigs', { role: 'radiogroup', 'aria-label': 'Special' }, all), line, el('div.go', {}, btn('Next', () => (play('pick'), name()), '.hot.big')))), all[SPECIALS.indexOf(me.sig)], look); // prettier-ignore
+    show('make maker special', el('div.fill', {}, el('div.panel', {}, el('h2', {}, 'Special'), el('div.mk-sigs', { role: 'radiogroup', 'aria-label': 'Special' }, all), line, el('div.go', {}, btn('Next', () => (play('pick'), name()), '.hot.big')))), all[SPECIALS.indexOf(me.sig)], look); // prettier-ignore
     say();
-    stand(preview(me));
+    if (want !== me.sig) demo(me.sig);
   }
 
   // ---- the name
   function name() {
+    demo('');
+    stand(preview(me));
     view('head');
     const box = el('input', { type: 'text', maxLength: NAME_MAX, value: me.name, placeholder: 'Name', 'aria-label': 'Name', autocomplete: 'off', spellcheck: false }),
       warn = el('p.trouble', { role: 'alert', hidden: true }, 'Pick another name.'),
@@ -359,6 +382,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
   }
   let was = '';
   function update(dt) {
+    if (want) playing?.update(dt);
     if ((late -= dt) > 0 || !ready || gone) return;
     // they changed: every picture is of somebody they no longer are
     const now = idOf({ ...me, name: '', sig: 'swap' });
@@ -380,6 +404,9 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     leave() {
       gone = true;
       busy++;
+      want = '';
+      clip?.then((c) => c?.dispose());
+      deep(false);
       model?.dispose();
       shot.clear();
       if (photoUsed) import('./see.js').then((m) => m.closeVision?.()).catch(() => {});
