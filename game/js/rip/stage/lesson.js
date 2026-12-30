@@ -8,6 +8,8 @@
 //                     'rest' nothing at all, a breath before the next one   'end' the round goes on from here
 //   l.done, l.need    how often it has worked, and how often it has to. The first time with much help, then with little
 //   l.now             this is the moment: time runs slowly until the hand did it
+//   l.start           the spin this round began with, 0..1, 0 before the launch
+//   l.low             spin: theirs is as good as gone
 //   l.miss            why it did not work the last time, '' for none
 //   l.pace(input, battle)     how fast time runs
 //   l.skip(battle)    no more of it: the round goes on from here
@@ -26,6 +28,9 @@ define('ripLesson', 'The first battle: the tutorial', {
   nice: [120, 30, 300, 'A moment to see that it worked', 'ticks'],
   breath: [55, 0, 200, 'And then nothing at all', 'ticks'],
   end: [130, 30, 300, 'Before the round goes on', 'ticks'],
+  grade: [170, 40, 300, 'How the first launch went, and what it did to the spin', 'ticks'],
+  empty: [170, 60, 400, 'Spin: theirs runs out in', 'ticks'],
+  reel: [170, 60, 400, 'And so long they reel, almost over', 'ticks'],
   slow: [2.6, 0, 6, 'The first time there is so long to do it', 's'],
   again: [2.2, 0, 6, 'After a miss', 's'],
   alone: [1.1, 0, 6, 'And the second time, with little help', 's'],
@@ -36,11 +41,12 @@ define('ripLesson', 'The first battle: the tutorial', {
   near: [0.24, 0.1, 0.6, 'Steer: so near the mark is there', 'm'],
   hot: [0.25, 0.1, 1, 'Scrapes so much: now it says let go'],
   least: [0.55, 0.2, 1, 'Nobody has less health than this while they learn'],
+  fit: [0.85, 0.2, 1, 'And before a block or a dash is tried'],
 }); // prettier-ignore
 /** what each round begins with. Three rounds are always played, so everybody gets to all of it */
-export const PLAN = [['rip', 'steer', 'hit', 'sparks', 'block', 'dash'], ['aim', 'lock'], ['own']];
+export const PLAN = [['rip', 'steer', 'hit', 'spin', 'sparks', 'block', 'dash'], ['aim', 'lock'], ['own']];
 const TIMES = { steer: 2, hit: 2, block: 2, dash: 2 },
-  LOOK = { hit: 1, sparks: 1, lock: 1 };
+  LOOK = { hit: 1, spin: 1, lock: 1 };
 /** the same in fewer rounds: what is left over goes into the last one. All of it in one: How to play */
 export const fit = (rounds) => {
   const out = PLAN.slice(0, rounds).map((q) => [...q]);
@@ -52,7 +58,7 @@ export class Lesson {
   constructor(me, bot = null, { plan = PLAN, from = 1 } = {}) {
     Object.assign(this, { me, bot, plan, from });
     this.input = { b: 0, x: 0, z: 0 };
-    this.seen = {}; // what has been explained stays on the screen: 'hit' the health, 'sparks' the spin
+    this.seen = {}; // what has been explained stays on the screen: 'hit' the health, 'spin' the spin
     this.freed = false; // the moves of one's own wait until they are explained
     this.spent = null;
     this.begin(from);
@@ -64,6 +70,7 @@ export class Lesson {
     this.live = this.steps.length > 0;
     this.heat = null;
     this.grade = '';
+    this.start = 0;
     this.clear();
     const s = this.steps[0];
     // the launch comes before the fight, everything else when both have landed
@@ -74,9 +81,10 @@ export class Lesson {
   }
   clear() {
     this.done = this.t = this.wait = this.tell = this.come = this.tries = this.held = this.used = 0;
-    this.now = this.hot = this.locked = this.answer = this.open = this.good = this.passed = false;
+    this.now = this.hot = this.locked = this.answer = this.open = this.good = this.passed = this.low = false;
     this.miss = '';
     this.spot = this.goal = null;
+    this.had = 0; // spin: what theirs was before it runs out
     this.rate = 1;
     this.long = 0; // and for how many you have been leaning at them without a break
     this.leant = this.dashed = 999; // ticks since you leaned at them, and since you dashed
@@ -119,6 +127,7 @@ export class Lesson {
       o = b.rippers[1 - this.me],
       g = b.bag,
       Q = T.ripLesson;
+    if (a.ripped) this.start ||= a.spin;
     this.keep(b);
     b.resting = this.live; // first how to play, then what the ground is up to
     if (!this.live) return theirs;
@@ -148,8 +157,11 @@ export class Lesson {
     if (g.fightT > 360) g.fightT = 120;
     this.heat ||= b.rippers.map((r) => r.heat);
     for (const r of b.rippers) {
-      if (r.whole < Q.least) r.whole = min(Q.least, r.whole + 0.015);
-      r.spin = max(r.spin, 0.7);
+      // before the next try they get more of it back: a good block and a wall behind it take more than half
+      const least = this.beat === 'do' && (this.step === 'block' || this.step === 'dash') ? Q.fit : Q.least;
+      if (r.whole < least) r.whole = min(least, r.whole + 0.015);
+      // who is shown running out is the only one who may. Afterwards it comes back, and one sees that too
+      r.spin = max(r.spin, this.had && r === o && this.beat !== 'rest' ? 0.03 : min(0.7, r.spin + 0.012));
       r.heat = this.heat[r.seat];
       // a net under it, only where it could go over the edge: two hearts go round whoever has it
       r.life = r.ground && hypot(r.x, r.z) < 0.95 ? 0 : 600;
@@ -187,7 +199,7 @@ export class Lesson {
       };
     // ---- what comes next
     if (!this.step || this.launch) {
-      if (a.flown && o.flown && g.fightT > (this.launch ? 80 : 40)) this.next(b);
+      if (a.flown && o.flown && g.fightT > (this.step === 'rip' ? Q.grade : this.launch ? 80 : 40)) this.next(b);
     } else if (this.beat !== 'do' && --this.t <= 0) {
       if (this.beat === 'look') (this.beat = 'do'), (this.wait = Q.ready);
       else if (this.beat === 'good' && this.done < this.need) (this.beat = 'do'), (this.wait = Q.rest);
@@ -236,6 +248,17 @@ export class Lesson {
         lead((x / d) * Q.run, (z / d) * Q.run);
         this.now = t < Q.push && c > 0.4 && this.leant > 0 && free;
         if (this.now) this.rate = slowly(t);
+        return i;
+      }
+      case 'spin': {
+        // nothing to do: the other one's spin runs out in front of you. It reels as it does in any round, and gets it back before it goes over
+        g.clash = max(g.clash, 3);
+        keep(0.8);
+        if (this.wait) return i;
+        this.had ||= o.spin;
+        o.spin = max(0.03, this.had * (1 - ++this.used / Q.empty));
+        this.low = o.spin < 0.2;
+        if (this.used > Q.empty + Q.reel) this.praise(1.6);
         return i;
       }
       case 'sparks':

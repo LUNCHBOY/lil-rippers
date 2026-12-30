@@ -92,9 +92,12 @@ export class Going {
     const cut = sv > 0.05 && Math.abs(ax * p.vz - az * p.vx) > 0.7 * Math.abs(ax * p.vx + az * p.vz);
     this.round = clamp((this.round || 0) + (cut ? dt : -dt) * 20);
     let on = p.vx * this.dx + p.vz * this.dz;
-    // at a walk it is over within a tick or two: then all there is to see is that it goes the other way now
-    const flip =
-      this.since > 0.3 && (an.feet.on || this.on) && !m.back && sv > 0.4 && p.vx * m.dx + p.vz * m.dz < -0.5 * sv;
+    // at a walk it is over within a tick or two: then the feet just walk on, the other way. Pulling up for a single tick, off again, and
+    // up again made the body sink into its knees
+    const turns = this.since > 0.3 && !m.back && sv > 0.4 && p.vx * m.dx + p.vz * m.dz < -0.5 * sv,
+      walks = !an.own && an.gv * size < 3,
+      flip = turns && !walks && (an.feet.on || this.on);
+    this.about = turns && walks ? 0.12 : Math.max(0, (this.about || 0) - dt);
     if (
       !this.on &&
       ground &&
@@ -127,7 +130,7 @@ export class Going {
     m.hurry = !this.on && this.since < 0.5;
     // ---- do the feet walk, and which way do the hips point?
     const pull = this.slowing && (an.brake || 0) > 0.25 && sv < 1.1;
-    m.go = !this.on && !pull && (an.feet.on ? sp > 0.16 : sp > 0.3);
+    m.go = !this.on && !pull && (an.feet.on ? sp > 0.16 || this.about > 0 : sp > 0.3);
     if (sp > 0.12) {
       m.dx = pv[0] / sp;
       m.dz = pv[2] / sp;
