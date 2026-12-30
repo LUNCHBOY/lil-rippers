@@ -30,7 +30,7 @@ function startOver(P) {
       'div.sheet.ask',
       { role: 'alertdialog', 'aria-label': 'Start over' },
       el('h2', {}, 'Erase save?'),
-      el('p', {}, 'Delete all Rippers, coins and progress?'),
+      el('p', {}, 'Delete all Rippers, coins and progress?' + (save().data.made?.length ? ' The characters you made will stay.' : '')),
       el(
         'div.go',
         {},

@@ -1,5 +1,5 @@
-// Ranked: the two leagues with their standings, looking for a battle, what it has done to your rating, what the end of a season brings, and what
-// you have done so far (the tabs: Standings, Rewards, Profile. The two leagues above them choose for all three). Whoever is in the standings or in a
+// Ranked: your league, the Riplords, looking for a battle, what it has done to your points, what the end of a season brings, and what you have done
+// so far (the tabs: League, Riplords, Rewards, Profile. Even or Full Power above them, `league` in here, counts for all four). Whoever is a Riplord or in a
 // list of battles can be opened: then the page is theirs, without tabs, and Back leads to where you were.
 //   home(app)            the game has just begun: has a season ended while we were away? Then a sign says so
 //   app.go('ranked')     app.go('ranked', { from: 'online' })  where Back leads (or 'title'). Without it: to walking about
@@ -14,11 +14,12 @@ import { reel, film, who } from '../cup/people.js';
 import { ground } from '../cup/versus.js';
 import { checkSeat, part } from '../parts/catalogue.js';
 import { itemPic } from '../ui/looks.js';
-import { FIGHTS, PRIZES } from '../words.js';
+import { FIGHTS, PRIZES, TIERS } from '../words.js';
 import { above, field } from './above.js';
 import { self, current } from './screen.js';
+import { leagueOf, shell as shellOf } from './leagues.js';
 import * as L from './ladder.js';
-/** what the leagues are called, and what they are, in a few words */
+/** the two ways to play, in a few words. Each has its own points */
 export const NAMES = {
   even: { name: 'Even Power', line: 'Every Ripper gets the same strength' },
   full: { name: 'Full Power', line: 'Your Ripper’s own strength' },
@@ -30,7 +31,7 @@ const btn = (cls, text, onclick, o = {}) => el('button' + cls, { type: 'button',
     late: 'You missed that one. Want to look again?',
     busy: 'All the tables are taken. Try again in a minute.',
     other: 'You’re already playing ranked in another tab.',
-    server: 'Ranked just closed. Your rating is safe.',
+    server: 'Ranked just closed. Your points are safe.',
     version: 'You’ve got different versions of the game. Load the page again.',
   },
   // why a battle does not count
@@ -48,6 +49,7 @@ const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd',
 const day = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
   dates = (x, y) => (day(x) === day(y) ? day(x) : `${day(x)}–${new Date(x).getMonth() === new Date(y).getMonth() ? new Date(y).getDate() : day(y)}`),
   and = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0] || ''),
+  points = (n) => `${n} point${n === 1 ? '' : 's'}`,
   many = (n) => ['no', 'one', 'two', 'three', 'four', 'five'][n] || n,
   /** 'topper.goldcup' -> the look itself. The server may know some that this page does not */
   look_ = (q) => part(...String(q).split('.'));
@@ -142,7 +144,7 @@ function sign() {
     shows = is;
     node = call
       ? el('div.rsign.call', { role: 'alertdialog', 'aria-label': 'Found a battle' },
-          el('p', {}, el('b', {}, 'Found one!'), el('span', {}, `${q.foe.name}, ${q.foe.r}`)),
+          el('p', {}, el('b', {}, 'Found one!'), el('span', {}, `${q.foe.name}, ${leagueOf(q.foe.p).name}`)),
           btn('.hot', [el('span', {}, 'Battle '), el('i')], accept), btn('.txt', 'Not now', () => (play('back'), L.answer(false))),
           legend([['Y', 'View', 'Battle'], ['N', '', 'Not now']])) // prettier-ignore
       : el('button.rsign.bare', { type: 'button', onclick: () => (play('pick'), app.go('ranked')), 'aria-label': over ? 'A ranked season is over' : 'Looking for a ranked battle' }, el('i.rspin'),
@@ -188,8 +190,8 @@ export default (a) => {
     old = false, // it is off, and that is from before
     asked = false,
     league = 'even',
-    tab = 'table', // table prizes me
-    week = 'now', // in the standings: now last
+    tab = 'table', // table lords prizes me
+    week = 'now', // among the Riplords: now last
     mine = null, // our own profile
     guests = [], // whose profile is open: { id, seat, p: null until it is there, no: it does not come, was: where we were }. The last one is shown
     jump = null, // where to go on after the next picture: { k, scroll }
@@ -242,7 +244,8 @@ export default (a) => {
   }
   /** the whole row can be pressed */
   const open_ = (id, seat, k) => (typeof id === 'string' && id ? btn('.ropen.bare', '', () => visit(id, seat, k), { 'aria-label': `${seat.name}, profile`, data: { k } }) : '');
-  const yours = (l) => data?.leagues[l].you || { r: data?.start || 1000, w: 0, l: 0 };
+  const yours = (l) => data?.leagues[l].you || { p: 0, w: 0, l: 0, place: 0 };
+  const sign_ = (i, px, cls) => Object.assign(shellOf(a.R, i, px), { className: cls, title: TIERS[i] });
   const portrait = (person, i, cls = 'nman') => film(reel(a.R, who(person), { n: 1, w: 560, h: 634, mid: 0.72, tall: 0.62, turn: i ? -0.42 : 0.42, start: 0.8 }), cls); // prettier-ignore
   const top = (ripper, n, cls) => Object.assign(thumb(a.R, ripper, n), { className: cls });
   const pick = (l) => {
@@ -260,18 +263,32 @@ export default (a) => {
   // ---- both leagues, side by side
   const door = (l) => {
     const g = guests.at(-1),
-      q = g?.p?.leagues[l].now,
-      y = g ? q || { r: g.p ? data?.start || 1000 : '' } : yours(l),
+      y = g ? g.p?.leagues[l].now : yours(l),
+      is = y && leagueOf(y.p),
       { name: n, line } = NAMES[l];
     return btn('.rleague.' + l, [
         el('span', {}, el('b', {}, n), el('small', {}, line)),
-        el('span.rnum', {}, el('b', {}, y.r), el('small', {}, y.place ? `${nth(y.place)} of ${q ? q.count : data.leagues[l].count}` : g && !g.p ? '' : 'Not placed yet')),
+        el('span.rin', {}, is && sign_(is.i, 192, 'rshell'), is && el('b', {}, is.name)),
       ], () => pick(l), { role: 'tab', 'aria-selected': String(l === league), data: { k: l } }); // prettier-ignore
   };
-  // ---- the standings
+  // ---- your league, and all of them
+  const about = (y, is) => (is.need ? `${points(is.at)}. ${is.need} more to ${is.next}.` : y.place ? `${nth(y.place)} of all Riplords, ${points(is.at)}` : points(is.at));
+  const bar = (is) => el('span.rbar', { 'aria-hidden': 'true' }, el('i', { style: { '--at': is.need ? is.at / 100 : 1 } }));
   function table() {
+    if (tab === 'lords') return lords();
     if (tab === 'prizes') return prizes();
     if (tab === 'me') return profile();
+    if (!data && !asked) return el('p.rnone', {}, 'One moment…');
+    const y = yours(league),
+      is = leagueOf(y.p);
+    return [
+      el('div.ryours', {}, sign_(is.i, 512, 'rshell'),
+        el('div', {}, el('small', {}, y.w + y.l ? 'You’re in' : 'You start in'), el('b', {}, is.name), bar(is), el('p', {}, y.w + y.l || is.at ? about(y, is) : 'Win battles, fill the bar and climb.'))),
+      el('ol.rpath', { 'aria-label': 'All leagues' }, TIERS.map((n, i) => el('li' + (i === is.i ? '.on' : i > is.i ? '.far' : ''), i === is.i ? { 'aria-current': 'true' } : {}, sign_(i, 192, 'rshell'), el('b', {}, n)))),
+    ]; // prettier-ignore
+  }
+  // ---- the Riplords: the only ones with a number
+  function lords() {
     const o = week === 'now' ? data : data?.last,
       b = o?.leagues[league],
       row = (r) => {
@@ -279,15 +296,15 @@ export default (a) => {
         const s = checkSeat(r);
         if (!s) return null;
         const mine = b.you?.id === r.id;
-        return el('li' + (mine ? '.me' : '') + (r.place < 4 ? '.p' + r.place : ''), {}, el('i', {}, r.place), top(s.ripper, 96, 'rtop'), el('span', {}, el('b', {}, s.name), el('small', {}, who(s.person).name === s.name ? s.ripper.name : `${who(s.person).name}, ${s.ripper.name}`)), el('u', {}, `${r.w}–${r.l}`), el('strong', {}, r.r), open_(r.id, s, 'r' + r.id)); // prettier-ignore
+        return el('li' + (mine ? '.me' : '') + (r.place < 4 ? '.p' + r.place : ''), {}, el('i', {}, r.place), top(s.ripper, 96, 'rtop'), el('span', {}, el('b', {}, s.name), el('small', {}, who(s.person).name === s.name ? s.ripper.name : `${who(s.person).name}, ${s.ripper.name}`)), el('u', {}, `${r.w}–${r.l}`), el('strong', {}, leagueOf(r.p).at), open_(r.id, s, 'r' + r.id)); // prettier-ignore
       };
     const said = !data
-      ? asked ? 'The standings show up here once ranked is open.' : 'One moment…'
+      ? asked ? 'The Riplords show up here once ranked is open.' : 'One moment…'
       : !b?.count
-        ? week === 'now' ? 'Nobody’s played this season yet. Go first!' : 'There’s no last season yet.'
+        ? week === 'now' ? 'Nobody’s a Riplord yet this season. Climb past Diamond and you’re the first.' : 'There were no Riplords last season.'
         : ''; // prettier-ignore
-    const list = el('ol.rboard', { 'aria-label': 'Standings' }, (b?.rows || []).map(row)),
-      out = b?.you && b.you.place > b.rows.length;
+    const list = el('ol.rboard', { 'aria-label': 'Riplords' }, (b?.rows || []).map(row)),
+      out = b?.you?.place > b?.rows.length;
     return [
       el('div.rweeks', { role: 'group', 'aria-label': 'Which season' },
         [['now', 'This season'], ['last', 'Last season']].map(([id, t]) => btn('.nchip', t, () => (play('tick'), (week = id), draw()), { 'aria-pressed': String(week === id), data: { k: 'w' + id } })),
@@ -296,7 +313,7 @@ export default (a) => {
       out ? el('ol.rboard.rown', {}, row(b.you)) : '',
     ]; // prettier-ignore
   }
-  const TABS = [['table', 'Standings'], ['prizes', 'Rewards'], ['me', 'Profile']], // prettier-ignore
+  const TABS = [['table', 'League'], ['lords', 'Riplords'], ['prizes', 'Rewards'], ['me', 'Profile']], // prettier-ignore
     show = (id) => {
       if (tab === id) return;
       tab = id;
@@ -310,17 +327,17 @@ export default (a) => {
     const y = data?.leagues[league].you,
       n = y ? y.w + y.l : 0,
       more = FIGHTS - n,
-      due = y ? PRIZES[league].filter(([most]) => !most || y.place <= most).map(([, slot, id]) => part(slot, id).name) : [],
+      due = y ? PRIZES[league].filter(([least]) => leagueOf(y.best).i >= least).map(([, slot, id]) => part(slot, id).name) : [],
       line = old || !y
         ? `Battle ${many(FIGHTS)} times in a season and you’re in.`
         : more > 0
-          ? `You’re ${nth(y.place)} right now. ${more === 1 ? 'One more battle' : many(more)[0].toUpperCase() + many(more).slice(1) + ' more battles'} and you’re in.`
-          : `You’re ${nth(y.place)} right now. That’d get you ${and(due)}.`; // prettier-ignore
+          ? `${more === 1 ? 'One more battle' : many(more)[0].toUpperCase() + many(more).slice(1) + ' more battles'} this season and you’re in.`
+          : `You’ve made it to ${leagueOf(y.best).name} this season. That gets you ${and(due)}.`; // prettier-ignore
     return [
-      el('ul.rprizes', {}, PRIZES[league].map(([most, slot, id]) => {
+      el('ul.rprizes', {}, PRIZES[league].map(([least, slot, id]) => {
         const p = part(slot, id);
         return el('li', {},
-          el('b.rfor', {}, most === 1 ? '1st place' : most ? 'Top ' + most : FIGHTS + ' battles'),
+          el('b.rfor', {}, least ? 'Reach ' + TIERS[least] : FIGHTS + ' battles'),
           picOf(p, 256),
           el('b', {}, p.name),
           S().owned(slot, id) ? el('span.rhave', {}, 'Yours') : el('small', {}, slot[0].toUpperCase() + slot.slice(1)));
@@ -335,7 +352,8 @@ export default (a) => {
       p = (g ? g.p : mine)?.leagues[league];
     if (!p && g) return el('p.rnone', {}, g.no ? 'Can’t open this one right now. Try again in a bit.' : 'One moment…');
     if (!p) return el('p.rnone', {}, asked ? 'Your battles show up here once ranked is open.' : 'One moment…');
-    const best = p.past.reduce((b, q) => (!b || q.place < b.place ? q : b), null),
+    const best = p.past.reduce((b, q) => (!b || q.best > b.best ? q : b), null),
+      is = leagueOf(p.now.p),
       stat = (what, v, more) => el('li', {}, el('small', {}, what), el('b', {}, v), el('small', {}, more || '')),
       left = (q) => (g ? (q.win ? q.foe.name : g.seat.name) : q.win ? 'They' : 'You') + ' left',
       fight = (q) => {
@@ -347,14 +365,14 @@ export default (a) => {
           el('span', {}, el('b', {}, q.foe.name), el('small', {}, q.how === 'none' ? 'Didn’t count, ' + day(q.at) : q.how === 'left' ? `${left(q)}, ${day(q.at)}` : q.how === 'lied' && q.win ? `They cheated, ${day(q.at)}` : when)),
           el('strong', {}, q.how === 'none' ? '' : (d < 0 ? '−' : '+') + Math.abs(d)), s ? open_(q.foe.id, s, 'f' + q.at) : '');
       },
-      season = (q) => el('li' + (q.place < 4 ? '.p' + q.place : ''), {}, el('i', {}, q.place), el('span', {}, el('b', {}, 'Season ' + q.n), el('small', {}, dates(q.start, q.end - 1))),
-        el('span.rgot', {}, q.prizes.map(look_).filter(Boolean).map((x) => Object.assign(picOf(x, 64), { title: x.name }))), el('strong', {}, q.r)),
+      season = (q) => el('li', {}, sign_(leagueOf(q.p).i, 192, 'rshell'), el('span', {}, el('b', {}, leagueOf(q.p).name + (q.place ? ', ' + nth(q.place) : '')), el('small', {}, `Season ${q.n}, ${dates(q.start, q.end - 1)}`)),
+        el('span.rgot', {}, q.prizes.map(look_).filter(Boolean).map((x) => Object.assign(picOf(x, 64), { title: x.name })))),
       list = (cls, name, l, f, none) => el('div', {}, el('h3', {}, name), l.length ? el('ol.rboard' + cls, { 'aria-label': name, ...(cls === '.rpast' && { tabIndex: 0, data: { k: 'rpast' } }) }, l.map(f)) : el('p.rnone', {}, none)); // prettier-ignore
     return [
       el('ul.rstats', {},
-        stat('Right now', p.now ? nth(p.now.place) : '–', p.now ? `of ${p.now.count}, rated ${p.now.r}` : 'Not placed yet'),
-        stat('Best finish', best ? nth(best.place) : '–', best ? 'Season ' + best.n : 'No season yet'),
-        stat('Highest rating', p.top || '–', ''),
+        stat('Right now', is.name, p.now.place ? `${nth(p.now.place)}, ${points(is.at)}` : points(is.at)),
+        stat('Best season', best ? leagueOf(best.best).name : '–', best ? 'Season ' + best.n : 'None yet'),
+        stat('Highest ever', leagueOf(p.top).name, points(leagueOf(p.top).at)),
         stat('Won and lost', `${p.w}–${p.l}`, p.w + p.l ? Math.round((100 * p.w) / (p.w + p.l)) + '% won' : '')),
       el('div.rme', {},
         list('.rfights', 'Battles', p.battles, fight, 'No battles yet.'),
@@ -375,11 +393,12 @@ export default (a) => {
       wear = on && btn('.hot.big', 'Equip', () => (play('pick'), close(), a.go('bench', { slot: on.slot, back: ['ranked', { from: leads }] })), { data: { k: 'wear' } }),
       ok = btn(on ? '.txt' : '.hot.big', on ? 'Later' : 'Go on', () => (play('back'), close()));
     card = el('div.rfound.rseason', { role: 'dialog', 'aria-label': `Season ${first.n} is over`, style: { '--c': 'var(--butter)' } },
-      el('div.rfoe', {}, got.length ? got.slice(0, 6).map((p) => picOf(p, 320)) : el('div.rword', { html: shout(nth(Math.min(...newest.map((q) => q.place))), 'good') })),
+      el('div.rfoe', {}, got.length ? got.slice(0, 6).map((p) => picOf(p, 320)) : sign_(leagueOf(Math.max(...newest.map((q) => q.best))).i, 512, 'rshell')),
       el('div.rabout', {},
         el('h3', {}, `Season ${first.n} is over!`),
-        newest.map((q) => el('p.rplace', {}, el('b', {}, nth(q.place)), ` in ${NAMES[q.league].name}, out of ${q.count}`)),
+        newest.map((q) => el('p.rplace', {}, el('b', {}, leagueOf(q.p).name), ` in ${NAMES[q.league].name}${q.place ? `, ${nth(q.place)} of all` : ''}`)),
         el('p', {}, got.length ? `You won ${and(got.map((p) => p.name))}.` : newest.some((q) => q.prizes.length) ? 'You’ve got all the prizes for that already.' : `Battle ${many(FIGHTS)} times in a season and you win something.`),
+        newest.some((q) => leagueOf(q.p).i) && el('p', {}, 'You start the new season one league lower.'),
         el('div.rgo', {}, wear, ok))); // prettier-ignore
     play(got.length ? 'open' : 'coin');
     P.open(el('div.nveil.rveil', {}, card), { focus: wear || ok, back: () => (play('back'), close()) });
@@ -394,14 +413,14 @@ export default (a) => {
       const n = q.others || 0;
       l.push(
         el('p.rlook', { role: 'status' }, el('i.rspin'), el('b', {}, 'Looking'), el('b.rclock', {}, clockOf(q.since || performance.now()))),
-        el('p.rsay', {}, q.older ? 'Somebody’s looking too, but with another version of the game. Loading the page again might fix that.' : n ? `${n} more looking. Finding somebody close to your rating…` : 'Nobody else is looking right now. Go walk around, we’ll call you when somebody shows up.'), // prettier-ignore
+        el('p.rsay', {}, q.older ? 'Somebody’s looking too, but with another version of the game. Loading the page again might fix that.' : n ? `${n} more looking. Finding somebody about as good as you…` : 'Nobody else is looking right now. Go walk around, we’ll call you when somebody shows up.'), // prettier-ignore
         btn('.hot', 'Walk around', () => (play('pick'), away(true)), { data: { k: 'walk' } }),
         btn('.txt', 'Stop looking', () => (play('back'), L.stop()), { data: { k: 'stop' } }),
       );
     } else if (q.state === 'play') l.push(el('p.rlook', { role: 'status' }, el('i.rspin'), el('b', {}, 'Checking the result…')));
     else {
       l.push(strength, el('p.rrec', {}, won(y)), btn('.hot.big', 'Find a battle', look, { disabled: old || !asked, data: { k: 'go' } }));
-      const why = old ? 'Ranked is closed right now. It opens again when the server is back on. Your rating is safe.' : WHY[q.why];
+      const why = old ? 'Ranked is closed right now. It opens again when the server is back on. Your points are safe.' : WHY[q.why];
       if (why) l.push(el('p.rsay', { role: 'status' }, why));
       else if (asked && data?.leagues[league].seeking) l.push(el('p.rsay.good', {}, 'Somebody’s looking right now!'));
     }
@@ -419,14 +438,14 @@ export default (a) => {
     sig = now;
     const seat = g?.seat || me(),
       { k, scroll } = jump || { k: document.activeElement?.dataset?.k, scroll: P.root.querySelector('.rboard')?.scrollTop || 0 },
-      wide = !!g || tab !== 'table',
+      wide = !!g || tab === 'prizes' || tab === 'me',
       box = el('div.nbox', {},
         el('div.nyou', {}, portrait(seat.person, 0), top(seat.ripper, 512, 'ntop')),
         el('i.nsheet'),
         el('p.nlab.rname', {}, el('b.slab', {}, seat.ripper.name), el('span.slab', {}, seat.name)),
         el('div.rdoor', {},
-          el('div.nhead', {}, el('h2', {}, g ? seat.name : 'Ranked'), el('p.rtime', {}, data && [el('small', {}, old ? 'Standings from' : 'New season in'), el('b.rleft')])),
-          el('div.rleagues', { role: 'tablist', 'aria-label': 'League' }, L.LEAGUES.map(door)),
+          el('div.nhead', {}, el('h2', {}, g ? seat.name : 'Ranked'), el('p.rtime', {}, data && [el('small', {}, old ? 'This is from' : 'New season in'), el('b.rleft')])),
+          el('div.rleagues', { role: 'tablist', 'aria-label': 'Even or Full Power' }, L.LEAGUES.map(door)),
           g ? '' : tabs(),
           el('div.rmain' + (wide ? '.wide' : ''), {}, el('div.rstand', {}, g ? profile() : table()), wide ? '' : el('div.rside', {}, side(q)))),
       ); // prettier-ignore
@@ -471,7 +490,8 @@ export default (a) => {
         el('div.rabout', {},
           el('h3', {}, 'Found one!'),
           el('b.rwho', {}, foe.name),
-          el('p', {}, `${foe.ripper.name}, rating ${q.foe.r}`),
+          el('p', {}, foe.ripper.name),
+          el('p.rfin', {}, sign_(leagueOf(q.foe.p).i, 192, 'rshell'), el('b', {}, leagueOf(q.foe.p).name)),
           el('p', {}, won(q.foe)),
           el('div.rgo', {}, q.yes ? el('p.rlook', { role: 'status' }, el('i.rspin'), el('b', {}, `Waiting for ${foe.name}… `), el('b.rcount')) : [yes, btn('.txt', 'Not now', no)]))); // prettier-ignore
     P.open(el('div.nveil.rveil', {}, box), { focus: q.yes ? undefined : yes, back: q.yes ? () => {} : no });
@@ -486,16 +506,24 @@ export default (a) => {
     const seat = me(),
       other = duel.seats[1 - duel.me],
       counts = r.how !== 'none',
-      n = el('b.rnow', {}, counts ? r.was : ''),
+      from = leagueOf(r.was),
+      to = leagueOf(r.now),
+      n = el('div.rnow'),
+      put = (p) => {
+        const is = leagueOf(p);
+        if (n.dataset.i !== String(is.i)) (n.dataset.i = is.i), n.replaceChildren(sign_(is.i, 320, 'rshell'), el('div', {}, el('b', {}, is.name), bar(is), el('small')));
+        n.querySelector('.rbar i').style.setProperty('--at', is.need ? is.at / 100 : 1);
+        n.querySelector('small').textContent = points(is.at);
+      },
       word = !counts ? 'No result' : r.win ? 'Won' : 'Lost',
       line = !counts
-        ? `${NONE[r.why] || 'Something went wrong.'} Nobody’s rating changed.`
+        ? `${NONE[r.why] || 'Something went wrong.'} Nobody won or lost any points.`
         : r.how === 'left'
           ? r.win ? `${other.name} left, so you win.` : 'You were gone, so this one’s a loss.'
           : r.how === 'lied'
             ? r.win ? `${other.name} got caught cheating, so you win.` : 'Your game got caught cheating, so this one’s a loss.'
           : `${NAMES[l].name}, against ${other.name}`,
-      moved = !r.from ? `You’re ${nth(r.to)} now` : r.to < r.from ? `Up from ${nth(r.from)} to ${nth(r.to)}` : r.to > r.from ? `Down from ${nth(r.from)} to ${nth(r.to)}` : `Still ${nth(r.to)}`,
+      moved = to.i > from.i ? `You made it to ${to.name}!` : to.i < from.i ? `Back to ${to.name}. You’ll get there again.` : !r.to ? `${to.need} more to ${to.next}` : r.to < r.from ? `Up from ${nth(r.from)} to ${nth(r.to)}` : r.to > r.from ? `Down from ${nth(r.from)} to ${nth(r.to)}` : `Still ${nth(r.to)} of all Riplords`,
       next = (f) => () => (play('pick'), L.done(), (sig = ''), f?.()); // prettier-ignore
     league = l;
     tab = 'table';
@@ -508,17 +536,18 @@ export default (a) => {
           el('div.rdoor', {},
             el('div.rword', { html: shout(word, counts && r.win ? 'good' : 'bad') }),
             el('p.rline', {}, line),
-            counts && el('div.rmove', {}, el('span.rnum', {}, n, el('small', {}, 'Your rating')), el('b.rdiff' + (r.d < 0 ? '.down' : ''), {}, (r.d < 0 ? '−' : '+') + Math.abs(r.d)), el('p', {}, moved)),
-            el('div.rgo', {}, btn('.hot.big', 'Find another', next(look), { data: { k: 'again' } }), btn('.txt', 'Standings', next(load), { data: { k: 'table' } }))))), // prettier-ignore
+            counts && el('div.rmove', {}, n, el('b.rdiff' + (r.d < 0 ? '.down' : ''), {}, (r.d < 0 ? '−' : '+') + Math.abs(r.d)), el('p', {}, moved)),
+            el('div.rgo', {}, btn('.hot.big', 'Find another', next(look), { data: { k: 'again' } }), btn('.txt', 'Your league', next(load), { data: { k: 'table' } }))))), // prettier-ignore
     );
     P.start(P.root.querySelector('[data-k=again]'));
     if (!counts) return;
+    put(r.was);
     play(r.win ? 'coin' : 'back');
     const t0 = performance.now() + 450;
     marks = () => {
       const k = Math.min(1, Math.max(0, (performance.now() - t0) / 900));
-      n.textContent = Math.round(r.was + (r.now - r.was) * (1 - (1 - k) ** 3));
-      if (k >= 1) marks = null;
+      put(Math.round(r.was + (r.now - r.was) * (1 - (1 - k) ** 3)));
+      if (k >= 1) (marks = null), to.i > from.i && play('open');
     };
   }
   const away = (walk) => a.go(!walk && (leads === 'title' || leads === 'online') ? leads : 'hub', { door: 'ranked' });
@@ -528,7 +557,7 @@ export default (a) => {
       if (!S().data.rippers.length) return a.go('start', { next: 'ranked' });
       P = shell(a, 'ranked', { back: () => home_() || (L.done(), away()), inner: '' });
       P.eye.to([0, 1.5, 3.4], [0, 0.8, 0], 40, true);
-      P.on = { page: (step) => (L.now().state !== 'over' && !guests.length && show(TABS[(TABS.findIndex(([id]) => id === tab) + step + 3) % 3][0]), true) };
+      P.on = { page: (step) => (L.now().state !== 'over' && !guests.length && show(TABS[(TABS.findIndex(([id]) => id === tab) + step + TABS.length) % TABS.length][0]), true) };
       // the page with the result has no tabs
       Object.defineProperty(P, 'tips', { get: () => (sig === 'result' || guests.length ? null : [['Q E', 'LB RB', 'Tabs']]) });
       if (o.from) leads = o.from;

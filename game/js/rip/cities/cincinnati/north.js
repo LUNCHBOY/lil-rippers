@@ -99,7 +99,7 @@ function backs(o) {
     bands(q, -11.5, 11.5, trims);
     for (let i = -3; i <= 3; i++) {
       const x = i * 3.05;
-      if (i) arch(q, x, 1.75, 1.05, 3.6, 0.87);
+      if (i) arch(q, x, 1.75, 1.06, 3.6, 0.87);
       if (i > -3) beam(q, [x - 1.68, 0.42, 0], [x - 1.37, 4.26, 0.16], '#fae0ac');
     }
     // the big gate the elephants come through, half open
@@ -202,7 +202,20 @@ function round(o) {
     counter(q, -0.6, 0.6, -0.3, 0.12, 0.98, amber, chalk);
     goods(q, -0.5, 0.5, 1.45, -0.7, 'tob', { k: 1.1 });
     awning(q, -0.85, 0.85, 2.32, 0.3, 0.6, [chalk, '#f25b42'], { w: 0.28 });
-    q.lathe([0, 2.3, -0.65], [[1.12, 0], [0.7, 0.5], [0.14, 0.95], [0, 1.2]], mat(jade, 4));
+    // striped like a tent on the three sides without a counter, with a ticket on each
+    for (const [x, z, a, w] of [[0, -1.3, PI, 1.5], [-0.75, -0.65, -PI / 2, 1.3], [0.75, -0.65, PI / 2, 1.3]])
+      q.in(x, 0, z, a, (p) => {
+        for (let i = -1; i <= 1; i++) flat(p, rect(i * 0.5 - 0.125, 0.3, i * 0.5 + 0.125, 2.24), 0.008, chalk, { m: 'wall' });
+        beam(p, [-w / 2 - 0.03, 0, 0], [w / 2 + 0.03, 0.3, 0.05], jade);
+        for (const s of [-1, 1]) beam(p, [s * (w / 2) - 0.05, 0.3, -0.04], [s * (w / 2) + 0.05, 2.24, 0.04], jade);
+        flat(p, rect(-0.36, 1.2, 0.36, 1.62), 0.016, amber, { m: 'wall' });
+        flat(p, rect(-0.3, 1.26, 0.3, 1.56), 0.022, '#fff0cb', { m: 'wall' });
+        flat(p, disc(0, 1.41, 0.1, 5), 0.028, clay, { m: 'wall' });
+      });
+    q.box([0, 2.31, -0.65], [1.86, 0.14, 1.66], mat(chalk));
+    const E = [[-0.93, 0.18], [0.93, 0.18], [0.93, -1.48], [-0.93, -1.48]];
+    E.forEach(([x, z], i) => q.poly([[x, 2.38, z], [E[(i + 1) % 4][0], 2.38, E[(i + 1) % 4][1]], [0, 3.35, -0.65]], { m: 'wall', c: i % 2 ? pine : jade, s: null })); // prettier-ignore
+    q.ball([0, 3.4, -0.65], 0.12, mat(amber, 9));
   });
   for (const s of [-1, 1]) {
     bed(o, s * 9.9, -39.6, 1.05, 1.9, 4 + s);
@@ -316,7 +329,7 @@ function hall(o) {
       q.box([0, 0.3, 0], [D, 0.6, 0.3], { m: 'wall', c: foot, s: 'stone' });
       beam(q, [-D / 2, 0.6, -0.2], [D / 2, 0.7, 0.2], chalk);
       q.hardBox([0, h / 2, 0], [D, h, 0.16], { s: 'metal' });
-      for (let i = 0; i <= 8; i++) q.box([-D / 2 + (D * i) / 8, h / 2 + 0.3, 0], [0.13, h - 0.6, 0.13], mat(iron));
+      for (let i = 0; i <= 8; i++) q.box([-D / 2 + (D * i) / 8, h / 2 + 0.325, 0], [0.13, h - 0.65, 0.13], mat(iron));
       for (let i = 0; i < 8; i++) {
         const a = -D / 2 + (D * i) / 8,
           b = a + D / 8;
@@ -336,17 +349,17 @@ function hall(o) {
         q.box([m, 0.3, 0], [b - a, 0.6, 0.3], { m: 'wall', c: foot, s: 'stone' });
         beam(q, [a, 0.6, -0.2], [b, 0.7, 0.2], chalk);
         q.hardBox([m, h / 2, 0], [b - a, h, 0.16], { s: 'metal' });
-        for (let i = 0; i <= 4; i++) q.box([a + ((b - a) * i) / 4, h / 2 + 0.3, 0], [0.13, h - 0.6, 0.13], mat(iron));
+        for (let i = 0; i <= 4; i++) q.box([a + ((b - a) * i) / 4, h / 2 + 0.325, 0], [0.13, h - 0.65, 0.13], mat(iron));
         pane(q, [[a, 0.7, 0], [b, 0.7, 0], [b, h, 0], [a, h, 0]]);
         beam(q, [a, 2.3, -0.04], [b, 2.38, 0.04], iron);
         // a door leaf that stands open
         q.in(k * 1.6, 0, 0.12, -k * 1.2, (p) => {
           const [c, d] = k > 0 ? [0, 1.3] : [-1.3, 0];
           p.hardBox([(c + d) / 2, 1.3, 0], [1.3, 2.6, 0.08], { s: 'metal', d: 1 });
-          beam(p, [c, 0.04, -0.03], [d, 0.7, 0.03], jade);
+          beam(p, [c, 0.04, -0.03], [d, 0.74, 0.03], jade);
           for (const x of [c, d]) beam(p, [x - 0.04, 0.04, -0.04], [x + 0.04, 2.6, 0.04], jade);
           beam(p, [c, 2.5, -0.04], [d, 2.6, 0.04], jade);
-          pane(p, [[c, 0.7, 0], [d, 0.7, 0], [d, 2.5, 0], [c, 2.5, 0]]);
+          pane(p, [[c, 0.74, 0], [d, 0.74, 0], [d, 2.5, 0], [c, 2.5, 0]]);
         });
       }
       beam(q, [-1.6, 2.72, -0.09], [1.6, 2.9, 0.09], jade);

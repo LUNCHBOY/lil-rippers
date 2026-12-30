@@ -134,7 +134,7 @@ export default async ({ page, shot, wait, log }) => {
       await page.eval(() => rip.name === 'roam' || rip.go('roam', { at: 'anatolia' }));
       await page.run(1);
     },
-    // Cem Usta from the word to the crest. Only how the battle ends is set here
+    // Yaman from the word to the crest. Only how the battle ends is set here
     async lord() {
       await page.eval(async () => {
         const { at, READY } = await import('/js/rip/secrets/index.js'), I = await import('/js/rip/tour/index.js'), d = rip.save.data, c = d.tour.cities.anatolia, q = await I.load('anatolia'); // prettier-ignore
@@ -183,7 +183,7 @@ export default async ({ page, shot, wait, log }) => {
       for (let k = 0; k < 6; k++) (await wait(350), await page.run(0.3));
       await shot('a-usta-crest');
       const T = await page.eval(() => import('/js/rip/tour/index.js').then((m) => JSON.stringify([m.tour(rip).page('anatolia').riplord, rip.save.data.tour.cities.anatolia.beat['anatolia-riplord']]))); // prettier-ignore
-      ok('Cem Usta', T.includes('beaten'), T);
+      ok('Yaman', T.includes('beaten'), T);
       await come();
       ok('afterwards', (await page.eval(() => rip.place.riplord?.state)) === 'beaten');
     },

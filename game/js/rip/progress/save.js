@@ -73,8 +73,8 @@ const COUNTS = ['battles', 'wins', 'losses', 'hits', 'perfectGuards', 'perfectRi
   copy = (v) => JSON.parse(JSON.stringify(v)),
   BAD = /^(__proto__|constructor|prototype)$/;
 
-/** so many people of your own */
-const MADE = 24;
+/** so many people of your own fit */
+export const MADE = 24;
 /** an empty save */
 export const fresh = () => ({
   who: '',
@@ -632,11 +632,14 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     save.touch('first');
     return save.active();
   };
-  /** somebody new in the drawer of those made here, or the same one changed (was: their id until now). The id, or '' */
+  /** somebody new in the drawer of those made here, or the same one changed (was: their id until now). The id, or '' when it is full: nobody is
+   *  ever thrown out to make room */
   save.keepMade = (id, was = '') => {
     if (!isMade(id)) return '';
     id = checkPerson(id);
-    data.made = [id, ...data.made.filter((q) => q !== id && q !== was)].slice(0, MADE);
+    const rest = data.made.filter((q) => q !== id && q !== was);
+    if (rest.length >= MADE) return '';
+    data.made = [id, ...rest];
     if (was && data.who === was) data.who = id;
     save.touch('made');
     return id;
@@ -645,12 +648,12 @@ export function open(store = browser(), { now = Date.now, random = Math.random }
     data.made = data.made.filter((q) => q !== id);
     save.touch('made');
   };
-  /** everything from the beginning, settings stay. The old game is put aside first */
+  /** everything from the beginning, settings and the people made here stay. The old game is put aside first */
   save.reset = () => {
     save.flush();
     const text = get(KEY);
     if (text !== null) aside(text); // with no room left for that it still starts over: it was asked to
-    pour(data, { ...fresh(), settings: copy(data.settings) });
+    pour(data, { ...fresh(), settings: copy(data.settings), made: copy(data.made) });
     save.catchup = 0;
     save.touch('reset');
     return { ok: true };

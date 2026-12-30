@@ -24,7 +24,7 @@ The Hall of Rippers (`sailport`) has to be in the copy you film on.
 
 `node tools/opening/film.mjs [shots]` films all of it, or only the shots named, into `n/plates` and `n/tracks`. Then `bake.py`, then `encode.sh`.
 
-Between the trips there are battles, each seen from somewhere else (`F.chase`). Zohra breaks your top in the storm (`l1` to `l9`), and in the Hall
+Between the trips there are battles, each seen from somewhere else (`F.chase`). Magali breaks your top in the storm (`l1` to `l9`), and in the Hall
 you meet again: `down` is filmed just as `l4` was. What lies on the ground or is carried is laid there live, from the body of your own Lil Ripper
 (`lie` and `carried` in `intro/poses.js`). The last shot ends where the camera of the first battle begins, with that opponent (`intro/first.js`), and
 its last picture stays until the battle is there. Move that camera and the cut no longer fits.

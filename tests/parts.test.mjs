@@ -156,7 +156,7 @@ for (const p of looks) {
   assert.equal(p.price === 0, !!(p.free || p.given), p.id);
   if (p.price) assert.ok(p.price >= 80 && p.price <= 900, p.id);
   assert.equal(!!p.given, p.id.startsWith('crest_') || p.lock === 'ranked', p.id);
-  if (p.lock === 'ranked') assert.ok(PRIZES[p.league].some(([most, slot, id]) => most === p.most && slot === p.slot && id === p.id) && wayTo(p, null).line.includes('Power'), p.id); // prettier-ignore
+  if (p.lock === 'ranked') assert.ok(PRIZES[p.league].some(([least, slot, id]) => least === p.least && slot === p.slot && id === p.id) && wayTo(p, null).line.includes('Power'), p.id); // prettier-ignore
   assert.ok(!p.lock || p.given || ACHIEVEMENTS.some((a) => a.id === p.lock && a.opens.includes(p)), p.id);
 }
 // every secret opens something that is there, for sale, and opened by nothing else

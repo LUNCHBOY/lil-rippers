@@ -1,9 +1,10 @@
 // Who lives at the old port. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the harbour: comes to the bowl when three of them are beaten
-//   RIPLORD  Zohra Benali, behind her fish          FOLK   how they spend the morning, with five more who only live here
+//   RIPLORD  Magali Roubaud, admiral of the fish market          FOLK   how they spend the morning, with five more who only live here
 import { withMore } from '../kit/soul.js';
 import { more } from './more.js';
+import { admiral } from '../../folk/lords.js';
 const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54', dark: '#96613f' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -168,25 +169,26 @@ export const HERO = {
     },
   },
 };
-/** twenty-three. The best stall of the morning, the loudest laugh of the port, and a gull that never pays */
+/** twenty-eight, the sixth Roubaud at this stall. The best fish of the morning, the loudest laugh of the port, an admiral's coat she won at cards,
+ *  and a gull that never pays */
 export const RIPLORD = {
   id: 'marseille-riplord',
-  name: 'Zohra Benali',
+  name: 'Magali Roubaud',
   hand: 'right',
   moves: 'loose',
-  spot: 'zohra',
+  spot: 'magali',
   at: [
-    ['zohra', 'keep', 120],
-    ['zohra', 'tidy', 40],
-    ['zohra', 'keep', 90],
-    ['zohra', 'wave', 6],
+    ['magali', 'keep', 120],
+    ['magali', 'tidy', 40],
+    ['magali', 'keep', 90],
+    ['magali', 'wave', 6],
   ],
   early: [
     'Ha! Beat the harbour first, then come hungry.',
     'Not yet, my dear. Mistral is still on ice.',
     'That gull? The Mayor. Never pays, always comes.',
   ],
-  ready: 'The fish is sold. Now you!',
+  ready: 'Fish is sold. All hands on deck!',
   beaten: 'Ha! You swept my stall clean!',
   card: { line: 'The loudest laugh of the port' },
   rival: {
@@ -198,24 +200,18 @@ export const RIPLORD = {
     says: { hi: ['Mistral blows. Hold on!', 'Come closer, she does not bite. Much.'], won: ['Ha! That was the wind.', 'Her spines tell you when.'], lost: ['Ha! Listen to that, my whole stall claps!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'round', cheeks: 0.9, chub: 0.5, jowl: 0.04, rest: 'grin', eyes: 'bean', eyeSize: 1.08, brows: 'arch', browSize: 1.1, browY: 0.2, nose: 'soft', noseSize: 0.55, mouth: 'wide', mouthW: 1.1, lashes: 1, blush: 0.65, freckles: 0.5, brow: '#3a2428' }, // prettier-ignore
-    hair: { style: 'cloud', color: '#4a2c30', color2: '#a44c30' },
-    body: { skin: SKIN.warm, height: 1.66, weight: 1.35, shoulders: 0.6, age: 23 },
+    face: { shape: 'soft', cheeks: 0.75, chub: 0.2, rest: 'grin', eyes: 'round', eyeSize: 1.08, brows: 'corner', browSize: 1.15, browY: 0.2, nose: 'straight', noseSize: 0.55, mouth: 'wide', mouthW: 1.15, lashes: 1, blush: 0.75, freckles: 0.8, brow: '#a3202a' }, // prettier-ignore
+    hair: { style: 'pixie', color: '#c71c2b', color2: '#ff7a35' },
+    body: { skin: '#f6c7a2', height: 1.76, weight: 0.85, shoulders: 1.0, age: 28 },
     wear: {
-      hat: { id: 'kerchief', colors: { main: '#e73527', dot: '#fff4dd' } },
-      top: { id: 'breton', fabric: 'port', colors: { main: '#f9e7c7', trim: '#14274e' } },
-      bottom: { id: 'turnup', colors: { main: '#faaf1a', cuff: '#17315a', pocket: '#ee8713', seam: '#d56a14' } },
-      shoes: { id: 'boot', colors: { main: '#ee3f2c', toe: '#a42124', sole: '#fff1d6' } },
+      hat: null,
+      top: { id: 'breton', fabric: 'port', colors: { main: '#fff3dc', trim: '#16265e' } },
+      bottom: { id: 'turnup', colors: { main: '#ffc31f', cuff: '#ffe08a', pocket: '#f0a512', seam: '#d98a10' } },
+      shoes: { id: 'boot', colors: { main: '#e3242b', toe: '#a3202a', sole: '#fff3dc', line: '#ffbf2b', tab: '#ffbf2b', lace: '#fff3dc' } },
       extra: [],
     },
   },
-  wears: ({ head, chest }) => {
-    hoops(head, '#f2b632', 0.026);
-    // Sailor's neckerchief knotted to one side.
-    chest.rope([[-0.103, 0.164, 0.018], [0, 0.127, 0.125], [0.101, 0.162, 0.021], [0, 0.194, -0.094]], 0.027, '#ec3325', { closed: true, n: 29 });
-    for (const s of [-1, 1]) chest.ball(0.025, '#ec3325', [-0.096 + s * 0.034, 0.094, 0.133], { s: [1, 2.8, 0.6], rot: [0, 0, s * 0.62], n: 9 });
-    chest.ball(0.03, '#c11923', [-0.087, 0.143, 0.104], { n: 9 });
-  },
+  wears: admiral,
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [

@@ -1,4 +1,5 @@
 import { BOSS_PAINT } from '../../model/boss-coats.js';
+import { ringmaster } from '../../folk/lords.js';
 const skin = ['#c9885a', '#f1c6a0', '#995d47', '#f8d6ba', '#d99969'];
 const make = (id, name, spot, height, age, hair, colour, shirt, trim, skinId, extra = []) => ({
   id: 'cincinnati-' + id,
@@ -133,7 +134,7 @@ export const HERO = rival(
   'That stamp is yours.',
 );
 export const RIPLORD = rival(
-  make('riplord', 'Calvin Brooks', 'garden', 1.42, 11, 'mop', '#211933', '#1a6658', '#f5af3c', 2),
+  make('riplord', 'Otto Baumgartner', 'garden', 1.42, 11, 'mop', '#ff7412', '#1a6658', '#f5af3c', 1),
   'Sundown',
   'tiger boss_cincinnati rail hoof',
   0.86,
@@ -145,33 +146,27 @@ export const RIPLORD = rival(
   'You saw him coming!',
 );
 RIPLORD.look.body.limbs = { leg: 0.98, arm: 0.97, hand: 0.95 };
+// eleven, and he has told every visitor since he could talk that this is his circus
+Object.assign(RIPLORD.look.face, { shape: 'round', cheeks: 0.8, rest: 'grin', eyes: 'round', eyeSize: 1.15, brows: 'bold', browSize: 1.05, browY: 0.3, nose: 'child', mouth: 'wide', freckles: 1, blush: 0.8, brow: '#b8430f' });
+RIPLORD.look.hair = { style: 'mop', color: '#e85f0c', color2: '#ffb52e' };
+Object.assign(RIPLORD.look.body, { skin: '#fbd2b4', shoulders: 0.3 });
 RIPLORD.look.wear = {
   hat: null,
-  top: { id: 'bomber', fabric: 'sundown', print: 'none', colors: { main: '#f47720', rib: '#152332', line: '#ffe795', zip: '#ffea89', tee: '#ffe6bc', collar: '#122935', lining: '#dc4918' } },
-  bottom: { id: 'cargo', colors: { main: '#184943', pocket: '#297365', flap: '#0e3835', seam: '#112a31', button: '#ffc73f' } },
-  shoes: { id: 'boot', colors: { main: '#172434', tab: '#ffbb37', lace: '#f07f1c' } },
+  top: { id: 'close', fabric: 'sundown', colors: { main: '#ff7412', trim: '#1d1524' } },
+  bottom: { id: 'narrow', colors: { main: '#fff1d2', seam: '#ffb52e', crease: '#e8cfa4' } },
+  shoes: { id: 'boot', colors: { main: '#1d1524', toe: '#33253c', sole: '#ffb52e', line: '#ffb52e', tab: '#d8203a', lace: '#ffb52e' } },
   extra: [],
 };
 Object.assign(RIPLORD, {
-  wears: ({ head, chest }) => {
-    // Young naturalist's field glasses, with a matching gold headband.
-    head.cyl(0.117, 0.115, 0.033, '#ffa91e', [0, 0.134, -0.008], { open: true, n: 24 });
-    for (const s of [-1, 1]) {
-      head.ball(0.023, '#157568', [0.088 + s * 0.025, 0.165, 0.083], { n: 9, s: [1, 1.8, 0.5], rot: [0, 0, -s * 0.75] });
-      chest.rope([[s * 0.07, 0.17, 0.037], [s * 0.066, 0.092, 0.128], [s * 0.043, 0, 0.164]], 0.009, '#163345', { n: 9 });
-      chest.cyl(0.039, 0.026, 0.118, '#182938', [s * 0.042, -0.018, 0.169], { n: 12 });
-      chest.cyl(0.04, 0.04, 0.02, '#ffc531', [s * 0.042, -0.061, 0.169], { n: 12 });
-    }
-    chest.box([0.099, 0.039, 0.062], '#25535a', [0, -0.013, 0.167]);
-  },
+  wears: ringmaster,
   at: [
     ['garden', 'watch', 50],
     ['garden', 'peer', 24],
   ],
-  early: ['I know every tiger stripe by heart!', 'Has the hippo gone under yet?', 'Look up on the giraffe deck.'],
-  ready: 'I bet you can hear Sundown purring from here!',
+  early: ['Step right up! Well, not yet. Soon!', 'Has the hippo gone under yet?', 'Look up on the giraffe deck.'],
+  ready: 'Ladies and gentlemen! The one! The only! ME!',
   beaten: 'You earned your stripes.',
-  card: { line: 'Two leaps out of the tall grass' },
+  card: { line: 'Eleven, and runs the whole show' },
 });
 RIPLORD.rival.ripper.paint = { ...BOSS_PAINT.tiger, finish: 'gloss', sticker: 'crest_cincinnati' };
 const visitors = [
