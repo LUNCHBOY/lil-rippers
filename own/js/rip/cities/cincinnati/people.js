@@ -134,7 +134,7 @@ export const HERO = rival(
   'That stamp is yours.',
 );
 export const RIPLORD = rival(
-  make('riplord', 'Otto Baumgartner', 'garden', 1.42, 11, 'mop', '#ff7412', '#1a6658', '#f5af3c', 1),
+  make('riplord', 'Calvin Brooks', 'garden', 1.42, 11, 'mop', '#211933', '#1a6658', '#f5af3c', 2),
   'Sundown',
   'tiger boss_cincinnati rail hoof',
   0.86,
@@ -147,9 +147,6 @@ export const RIPLORD = rival(
 );
 RIPLORD.look.body.limbs = { leg: 0.98, arm: 0.97, hand: 0.95 };
 // eleven, and he has told every visitor since he could talk that this is his circus
-Object.assign(RIPLORD.look.face, { shape: 'round', cheeks: 0.8, rest: 'grin', eyes: 'round', eyeSize: 1.15, brows: 'bold', browSize: 1.05, browY: 0.3, nose: 'child', mouth: 'wide', freckles: 1, blush: 0.8, brow: '#b8430f' });
-RIPLORD.look.hair = { style: 'mop', color: '#e85f0c', color2: '#ffb52e' };
-Object.assign(RIPLORD.look.body, { skin: '#fbd2b4', shoulders: 0.3 });
 RIPLORD.look.wear = {
   hat: null,
   top: { id: 'close', fabric: 'sundown', colors: { main: '#ff7412', trim: '#1d1524' } },
@@ -163,7 +160,7 @@ Object.assign(RIPLORD, {
     ['garden', 'watch', 50],
     ['garden', 'peer', 24],
   ],
-  early: ['Step right up! Well, not yet. Soon!', 'Has the hippo gone under yet?', 'Look up on the giraffe deck.'],
+  early: ['I know every tiger stripe by heart!', 'Has the hippo gone under yet?', 'Look up on the giraffe deck.'],
   ready: 'Ladies and gentlemen! The one! The only! ME!',
   beaten: 'You earned your stripes.',
   card: { line: 'Eleven, and runs the whole show' },
