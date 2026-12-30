@@ -6,6 +6,7 @@
 //   START=door    only the end: back from the journal, the word about the front door, and out of it
 //   START=back    left in the middle of the tutorial battle, and the page opened again: Play offline leads back into it
 //   FILM=full     the opening to its end instead of Skip, and the run stops when the tutorial battle is there
+//   In the edition without finished characters the character is made first, without a photo
 //   PRACTICE=skip Skip in the practice     JOURNAL=later   not now, on the last page of the welcome     LEAVE=1  Leave in the pause of the battle
 import assert from 'node:assert/strict';
 const E = process.env;
@@ -85,6 +86,29 @@ export default async ({ page, shot, wait, log }) => {
   await page.until('window.rip?.ready', 60000);
   // the profile is used again and again: this one is really new
   await page.eval(`localStorage.clear(), sessionStorage.clear(), rip.save.reset(), rip.save.data.settings = {}, rip.save.flush?.(), void 0`);
+  // whatever has a lit material but no normals, drawn or only prepared: it needs a program of its own, and falls back to flat shading
+  await page.eval(() => {
+    const r = rip.R.r,
+      lit = /Lambert|Phong|Standard|Toon|Physical/,
+      { renderBufferDirect: draw, compile } = r;
+    window.BARE = {};
+    const look = (o, geo, how) => {
+      for (const mat of [o.material].flat()) {
+        if (!mat || !geo || (geo.attributes.normal && !mat.flatShading) || !lit.test(mat.type)) continue;
+        let way = '';
+        for (let q = o; q; q = q.parent) way = `${q.name || q.type} > ${way}`;
+        BARE[`${way}${mat.type} ${mat.name} ${JSON.stringify(mat.userData).slice(0, 200)} #${mat.color?.getHexString()} [${Object.keys(geo.attributes)}] ${geo.type}`] ??= `${how} ${rip.name} ${rip.place?.name} ${geo.attributes.position?.count}`;
+      }
+    };
+    r.renderBufferDirect = function (cam, scene, geo, mat, o, group) {
+      look(o, geo, 'drawn');
+      return draw.call(this, cam, scene, geo, mat, o, group);
+    };
+    r.compile = function (scene, ...a) {
+      scene.traverse((o) => o.material && look(o, o.geometry, 'prepared'));
+      return compile.call(this, scene, ...a);
+    };
+  });
   if (E.START === 'over') {
     // everything was told and played once
     await page.eval(`(async () => { const { blank } = await import('./js/rip/words.js'); rip.save.first('p02', { ...blank(), name: 'Old one' }); rip.save.data.settings.learned = { opening: 1, lesson: 1, house: 1, journal: 1 }; rip.save.touch(); await rip.go('title'); })()`); // prettier-ignore
@@ -105,7 +129,23 @@ export default async ({ page, shot, wait, log }) => {
   await until(`rip.name === 'title'`);
   trace.length = 0;
   await click(named('Play offline', '.menu button'));
-  await click(named('Pick'));
+  await until(`document.querySelector('.pg.maker.ask') || (${named('Pick')})`);
+  if (await page.eval(`!!document.querySelector('.pg.maker.ask')`)) {
+    // the edition without finished characters: everybody makes their own
+    await click(named('Skip', '.mk-ask button'));
+    await click(named('Next', '.mk-look button'));
+    await click(`document.querySelector('.mk-sigs button:nth-child(5)')`);
+    await wait(500);
+    await shot('0-special');
+    await click(named('Next', '.pg.maker.special button'));
+    await click(`document.querySelector('.pg.maker.name input')`);
+    await page.send('Input.insertText', { text: 'Robin' });
+    await click(named('Done', '.pg.maker.name button'));
+    log('        made:', await page.eval(`JSON.stringify(rip.save.data.made)`));
+    await until(`document.querySelector('.three .one') || (${named('Pick')})`);
+    await shot('0-made');
+  }
+  if (await page.eval(`!document.querySelector('.three .one')`)) await click(named('Pick'));
   await click(`document.querySelector('.three .one')`);
   await click(named('Next'));
   await click(`document.querySelector('.chips button')`);
@@ -207,6 +247,7 @@ export default async ({ page, shot, wait, log }) => {
   await see();
   assert.equal(await page.eval(`!!document.querySelector('.sheet.hello')`), false, 'told only once');
   log('ok:', trace.join(' > '), JSON.stringify(await save('.settings.learned')));
+  log('without normals:', JSON.stringify(await page.eval('window.BARE || {}'), null, 1));
   const bad = page.errors.filter((e) => !/__release/.test(e)); // the host's own address, not there in a test
   assert.equal(bad.length, 0, bad.join('\n'));
   }
