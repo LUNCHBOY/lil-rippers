@@ -15,6 +15,9 @@ export const TOWN = {
     { ...item('openknit', { main: '#1e1b22', blouse: '#1e1b22', trim: '#1a181e' }, { more: ['breton-neck'] }), piece: 'cardigan' },
     item('breton', { main: '#fff1dc', stripe: '#1f9d8f', trim: '#1f9d8f' }, { more: ['breton-neck'] }),
     item('pushed', { main: '#fff1dc', stripe: '#e2413a', trim: '#fff6ea' }, { more: ['pushed-collar'] }),
+    // jackets without sleeves (store.js cuts them), in denim and quilted
+    { ...item('vest', { main: '#5b86c0', pocket: '#6892cb', cuff: '#4f78b0', lining: '#f7f3ea', tee: '#f7f3ea', collar: '#fffaf0', lapel: '#6892cb', button: '#e8c98a' }, { more: ['vest-in', 'chore-co'] }) },
+    { ...item('quilted', { main: '#22242e', lapel: '#2c2f3b', zip: '#8d93a6', tee: '#e6d9c2', rib: '#d3c4a9', string: '#22242e', lining: '#e6d9c2' }, { more: ['quilted-in', 'shell-co', 'shell-bits'] }) },
     item('rollneck', { main: '#24478a', trim: '#1d3a73' }, { more: ['rollneck-neck'] }),
     item(
       'checkshirt',

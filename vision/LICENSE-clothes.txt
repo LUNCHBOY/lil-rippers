@@ -1,10 +1,11 @@
 run.js, run-engine.js, run-engine.wasm: ONNX Runtime Web 1.31.1, https://github.com/microsoft/onnxruntime (its own notices are there)
 look.bin and game/js/cast/garment-words.js: TinyCLIP-ViT-8M-16-Text-3M-YFCC15M, https://github.com/microsoft/Cream/tree/main/TinyCLIP
 Changed here: of TinyCLIP only the half that looks at pictures is in look.bin, the other half was used once to make the words.
-look.bin also gives out what it saw in each part of a picture. Nothing in it was trained again.
+look.bin also gives out what it knows after six of its ten layers. Nothing in it was trained again.
+look-clothes.bin: its last four layers once more, trained further on the pictures and labels of Fashionpedia (below).
 And run-engine.js asks for at most 512 MB of memory, not 4 GB: phones refuse that.
 
-game/js/cast/garment-eye.js: numbers learned from the pictures and labels of Fashionpedia, https://fashionpedia.github.io (Jia, Shi, Sirotenko,
+game/js/cast/garment-eye.js and look-clothes.bin: numbers learned from the pictures and labels of Fashionpedia, https://fashionpedia.github.io (Jia, Shi, Sirotenko,
 Cui, Cardie, Hariharan, Adam, Belongie, 2020). Its labels are under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changed here: the names
 of its garments were put together into fewer groups. None of its photos are in the game.
 

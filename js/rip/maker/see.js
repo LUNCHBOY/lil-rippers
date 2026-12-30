@@ -5,7 +5,7 @@
 //   s.missed   when the clothes could not be read, why. The face still is
 //   throws Unseen: .why 'file' (not a picture we can open), 'face' (nobody in it), 'load' (the reader did not arrive), 'room' (it did, but this
 //   device cannot run it). .cause says more
-// The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 27 MB on the way here. What they wear is read by wear.js, 11 MB more.
+// The reader is MediaPipe by Google (game/vision, its licence is there), fetched only when somebody wants it: about 27 MB on the way here. What they wear is read by wear.js, 14 MB more.
 import { likeness } from '../../cast/likeness.js';
 import { wear } from './wear.js';
 const AT = new URL('../../../vision/', import.meta.url).href,
