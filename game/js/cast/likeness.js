@@ -538,6 +538,16 @@ export function measure(seen) {
       (leg.thigh = [leg.thigh[0] > part1.length ? leg.thigh[0] : 0, part1.length]),
       (cloth.partly = true));
   else if (!cloth.leg.length && part1.length) leg.thigh = [0, 0];
+  // how much of it has the colours of the shirt: then it is the end of the shirt, or a dress. 0..1, -1 nothing to see
+  const all1 = colours([...cloth.mid, ...cloth.side], 5).filter((c) => c[3] > 0.05),
+    other = cloth.leg.filter((v) => all1.every((c) => hyp(...v.map((q, i) => q - c[i])) > 45));
+  cloth.same = cloth.leg.length ? 1 - other.length / cloth.leg.length : -1;
+  cloth.other = other;
+  // how much of the legs is in the picture, in lengths of the body from shoulder to hip. Little, when nobody can tell where the knees are
+  cloth.below = Math.max(
+    0,
+    ...[[11, 23, 25], [12, 24, 26]].map(([a, b, c]) => (lp?.[a]?.[2] > 0.6 && lp[b]?.[2] > 0.6 && lp[c]?.[2] > 0.42 ? ((1 - lp[b][1]) * L.h) / hyp((lp[a][0] - lp[b][0]) * L.w, (lp[a][1] - lp[b][1]) * L.h) : 0)), // prettier-ignore
+  );
   // shorts so short that there is none of them on the thigh: their colour is just below the hips
   if (!cloth.leg.length && leg.thigh[0] > 12)
     for (const [a, b] of [[23, 25], [24, 26]]) // prettier-ignore

@@ -90,6 +90,11 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     // whether there are any at all, 0..1
     out.wears = asked.glasses?.glasses ?? null;
   }
+  // hardly anything below the hips is in the picture, and that looks like the shirt: then it is the shirt
+  if (m.leg?.length && m.below < 0.5 && !(asked.top?.dress > 0.25)) {
+    m.leg = m.same > 0.6 || m.other.length < 12 ? [] : m.other;
+    if (!m.leg.length) m.thigh = m.shin = -1;
+  }
   if (worn?.legs && (m.leg?.length !== 0 || m.thigh > 0.3)) {
     let s = fit('legs', [[worn.legs, 1]]);
     if (asked.legs) s = taught(s, LEGS, asked.legs, TRUST.legs, TRUST.legWords);
@@ -99,16 +104,18 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     // a bit of them above the knee, and it is covered: most likely trousers
     if (m.partly && m.thigh < 0.3) add(s, 'shorts skirt', -2.5);
     // how wide they are, the thighs do not tell
-    if (!(m.shin >= 0) && !(m.thigh > 0.3)) add(s, 'wide', m.partly ? -2.5 : -1.2), add(s, 'leggings', -1);
+    if (!(m.shin >= 0) && !(m.thigh > 0.3)) add(s, 'wide', m.partly ? -2.5 : -1.2), add(s, 'leggings', -1), add(s, 'skirt', m.partly || asked.top?.dress > 0.4 ? 0 : -1.2);
     if (m.shin > 0.55) add(s, 'shorts skirt', 3);
-    else if (m.shin >= 0 && m.shin < 0.25) add(s, 'shorts', -4), add(s, 'skirt', -2.4);
+    else if (m.shin >= 0 && m.shin < 0.25) add(s, 'shorts', -4), add(s, 'skirt', asked.length?.long > 0.2 ? -2 : -4);
     // hardly anybody with a beard wears one, and a long shirt looks like one
     if (asked.beard) add(s, 'skirt', -4);
     out.legs = best(s);
     if (asked.legpat) out.legCloth = best(asked.legpat);
+    // it was the pattern of the shirt, the trousers have other colours
+    if (out.legCloth !== 'plain' && m.same >= 0 && m.same < 0.7 && m.other.length > 60 && best(asked.pattern) === out.legCloth) (out.legCloth = 'plain'), (m.leg = m.other);
     if (asked.length) out.length = best(asked.length);
     // the same pattern from the shoulders down, and it may well be a dress: then it is one, not a top and trousers
-    if (asked.top?.dress > (asked.beard ? 0.8 : m.partly ? 0.6 : 0.25) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
+    if (asked.top?.dress > (asked.beard ? 0.8 : m.partly ? 0.6 : 0.25) && !(m.same >= 0 && m.same < 0.7) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
     // the picture ends at the belt: that is the end of a patterned shirt, not trousers
     else if (out.legs !== 'skirt' && !(m.shin >= 0) && !(m.thigh > 0.3) && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = null), (out.legCloth = 'plain'), (out.length = null);
   }
