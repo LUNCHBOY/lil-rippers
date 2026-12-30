@@ -787,9 +787,12 @@ export function likeness(seen) {
     j = (B.jawL.dark + B.jawR.dark) / 2;
   o.stache = 'none';
   if (head) {
-    let [k, p] = Object.entries(head.beard).sort((a, b) => b[1] - a[1])[0];
+    // in doubt the chin decides: darker and greyer than the cheeks is a beard
+    const seen = B.chin.grey > 0.1 && B.chin.dark > 0.1,
+      kinds = Object.entries(head.beard).sort((a, b) => b[1] - a[1]);
+    let [k, p] = kinds.find(([k]) => k !== 'none' || !seen || head.beard.none > 0.6);
     if (k === 'goatee' && head.beard.full > 0.3) k = 'full';
-    o.beard = kid < 0.6 || k === 'none' || head.beard.none > 0.4 || p < 0.35 ? 'none' : k;
+    o.beard = kid < 0.6 || k === 'none' || (!seen && (head.beard.none > 0.4 || p < 0.35)) ? 'none' : k;
     // what grows on the lip only is no goatee
     if (o.beard === 'goatee') (o.stache = 'down'), B.chin.dark < 0.08 && (o.beard = 'none');
   } else {

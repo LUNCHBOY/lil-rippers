@@ -60,7 +60,7 @@ function pattern(pic, busy, m, said) {
 /** what the trained eye calls it, and which of the words may be that. The words choose among them */
 const KINDS = {
   tshirt: 'tshirt layered tiedye jersey', longtop: 'sweatshirt', polo: 'polo', shirt: 'shirt openshirt', blouse: 'blouse', tank: 'tank', sweater: 'sweater turtleneck', hoodie: 'hoodie', ziphoodie: 'ziphoodie',
-  cardigan: 'cardigan', suit: 'suit', leather: 'leather', denim: 'denim', bomber: 'bomber', varsity: 'varsity', track: 'track', puffer: 'puffer', coat: 'trench rain', dress: 'dress romper',
+  cardigan: 'cardigan', suit: 'suit', leather: 'leather', denim: 'denim', bomber: 'bomber', varsity: 'varsity', track: 'track', puffer: 'puffer', coat: 'trench rain', dress: 'dress romper', vest: 'vest',
 }; // prettier-ignore
 const LEGS = { jeans: 'jeans', slim: 'skinny', straight: 'chinos suit', cargo: 'cargo', sweatpants: 'sweatpants', leggings: 'leggings', loose: 'wide', shorts: 'shorts', skirt: 'skirt' },
   CLOTH = { plain: 'plain', stripe: 'bands pins', check: 'check plaid', flowers: 'flowers', dots: 'dots', picture: 'picture' };
@@ -121,7 +121,14 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
   }
   if (worn?.cloth) {
     let s = fit('top', [[worn.cloth, 0.5], [worn.whole, 0.5]]); // prettier-ignore
-    if (asked.top) s = taught(s, KINDS, asked.top, TRUST.eye, TRUST.words);
+    s.vest = Math.max(s.denim, s.puffer) - 1;
+    if (asked.top) {
+      const said = { ...asked.top };
+      // a jacket without sleeves is a vest
+      if (m.upper > 0.5 && m.fore > 0.7) (said.vest += said.denim + said.puffer), (said.denim = said.puffer = 0);
+      s = taught(s, KINDS, said, TRUST.eye, TRUST.words);
+      out.padded = asked.top.puffer > asked.top.denim;
+    }
     // arms that could not be measured: what they look like
     const arms = asked.sleeve;
     if (arms && m.upper < 0 && m.fore < 0) {
@@ -140,6 +147,9 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
       long = m.fore >= 0 && m.fore < 0.3;
     // ---- the arms
     const n = asked.top ? TRUST.arms : 1;
+    // ours has nothing under it that covers an arm
+    if (!(m.upper > 0.5)) add(s, 'vest', -8);
+    else add(s, 'vest', 0.5 * n);
     if (bare) add(s, 'tank dress', 5 * n), add(s, 'hoodie sweatshirt sweater turtleneck shirt layered', -4 * n);
     else if (m.upper >= 0) add(s, 'tank', -4 * n), add(s, 'dress', -0.5 * n);
     if (short) add(s, 'tshirt polo', 2.2 * n), add(s, 'openshirt romper', 0.8 * n), add(s, 'hoodie sweatshirt sweater turtleneck cardigan', -3.5 * n), add(s, OVER, -3 * n);
@@ -214,21 +224,22 @@ export function pieceOf(word, m) {
   return {
     tshirt: long ? 'sweat' : 'short', layered: 'tee', tiedye: 'dye', hoodie: m.open ? 'hoodie' : 'pullover', ziphoodie: 'hoodie', sweatshirt: 'sweat', sweater: 'jumper',
     turtleneck: 'rollneck', cardigan: 'openknit', polo: long ? 'polo' : 'jersey', shirt: long || !short ? 'buttoned' : 'oxford', openshirt: short ? 'bowl' : 'chore', blouse: 'airy',
-    suit: 'chore', denim: 'denim', leather: 'leather', trench: 'chore', rain: 'shell', bomber: 'bomber', puffer: 'puffer', varsity: 'stadium', track: 'racer', tank: 'tank', jersey: 'jersey', dress: bare ? 'tank' : 'airy', romper: 'romper',
+    suit: 'chore', denim: 'denim', leather: 'leather', trench: 'chore', rain: 'shell', bomber: 'bomber', puffer: 'puffer', varsity: 'stadium', track: 'racer', tank: 'tank', jersey: 'jersey', dress: bare ? 'tank' : 'airy', romper: 'romper', vest: 'vest',
   }[word]; // prettier-ignore
 }
 /** an open one of these shows the pattern of the shirt in it */
-const SHOWN = ['chore', 'bomber', 'stadium', 'racer', 'bowl', 'leather', 'denim'];
+const SHOWN = ['chore', 'bomber', 'stadium', 'racer', 'bowl', 'leather', 'denim', 'vest'];
 export function ours(j, m, kid = 1) {
   const o = { cloth: 'plain', under: 'plain', print: 0 };
   if (j.top) {
     o.top = pieceOf(j.top, m);
+    if (o.top === 'vest' && j.padded) o.top = 'quilted';
     if (j.cloth !== 'plain') {
       // open over something: whichever of the two is the busy one
       const under = m.own?.open ? m.own.mixed[1] > m.own.mixed[0] : m.calmEdge || (m.open && SHOWN.includes(o.top) && (m.busyMid > m.busySide * 1.3 || (j.top !== 'openshirt' && m.busyMid > 0.12)));
       if (m.calmEdge && !SHOWN.includes(o.top)) o.top = 'chore';
       if (under) o.under = j.cloth;
-      else if (!['leather', 'denim', 'puffer', 'racer', 'bomber'].includes(o.top)) o.cloth = j.cloth;
+      else if (!['leather', 'denim', 'puffer', 'racer', 'bomber', 'vest', 'quilted'].includes(o.top)) o.cloth = j.cloth;
       if (j.cloth === 'bands' && j.top === 'polo') o.top = 'rugby';
     }
     if (j.top === 'jersey') o.print = 1;
