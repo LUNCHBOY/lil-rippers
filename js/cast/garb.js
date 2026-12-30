@@ -190,7 +190,7 @@ export function garb(seen, tone = (c) => c, coated = 0.5, moved = 0, tries = 0, 
       const [s, n] = edges[Math.min(a, b)][Math.max(a, b)];
       return n > 12 ? s / n : 0.5;
     },
-    same = (a, b) => a === b || shade(C[a].l, C[b].l, crisp(a, b));
+    same = (a, b) => a === b || (a >= 0 && b >= 0 && shade(C[a].l, C[b].l, crisp(a, b)));
 
   // ---- bare skin below the neck: it gets narrower on its way down. An arm across the chest does not
   let deep = 0,
@@ -384,7 +384,8 @@ export function garb(seen, tone = (c) => c, coated = 0.5, moved = 0, tries = 0, 
   // white, grey and black stay that, whatever the light does to a face
   const hexOf = (c) => {
     const pale = hyp(c.l[1], c.l[2]);
-    if (pale > (c.l[0] > 72 && c.l[2] > 0 ? 15 : 7)) return tone(c.rgb);
+    // lamps and evening sun make white yellowish, nothing makes it pink
+    if (pale > (c.l[0] > 72 && c.l[2] > Math.max(0, c.l[1]) ? 15 : 7)) return tone(c.rgb);
     const v = Math.min(248, (c.rgb[0] * 0.3 + c.rgb[1] * 0.59 + c.rgb[2] * 0.11) * 1.08 + 4);
     return '#' + [v, v * 0.985, v * 0.955].map((q) => Math.round(q).toString(16).padStart(2, '0')).join('');
   };

@@ -18,6 +18,11 @@ export const TOWN = {
     // jackets without sleeves (store.js cuts them), in denim and quilted
     { ...item('vest', { main: '#5b86c0', pocket: '#6892cb', cuff: '#4f78b0', lining: '#f7f3ea', tee: '#f7f3ea', collar: '#fffaf0', lapel: '#6892cb', button: '#e8c98a' }, { more: ['vest-in', 'chore-co'] }) },
     { ...item('quilted', { main: '#22242e', lapel: '#2c2f3b', zip: '#8d93a6', tee: '#e6d9c2', rib: '#d3c4a9', string: '#22242e', lining: '#e6d9c2' }, { more: ['quilted-in', 'shell-co', 'shell-bits'] }) },
+    // a suit jacket and a coat down to the knees: the chore jacket in cloth of their own (fabrics.js COATS)
+    { ...item('blazer', { main: '#2b3350', pocket: '#2b3350', cuff: '#262d47', lining: '#39436a', tee: '#fffaf2', collar: '#fffaf2', lapel: '#333c5e', button: '#1c2136' }, { more: ['chore-in', 'chore-co'] }), piece: 'chore' },
+    { ...item('overcoat', { main: '#b08a5e', pocket: '#b08a5e', cuff: '#a27e54', lining: '#c09a6c', tee: '#fffaf2', collar: '#fffaf2', lapel: '#bb9669', button: '#4a3524' }, { more: ['chore-in', 'chore-co'] }), piece: 'chore' },
+    // a shirt worn open, without the chore jacket's turned up cuffs and big buttons
+    { ...item('overshirt', { main: '#a8433a', pocket: '#a8433a', cuff: '#a8433a', lining: '#b8554a', tee: '#fffaf2', collar: '#fffaf2', lapel: '#a8433a', button: '#fff1d6' }, { more: ['chore-in', 'chore-co'] }), piece: 'chore' },
     item('rollneck', { main: '#24478a', trim: '#1d3a73' }, { more: ['rollneck-neck'] }),
     item(
       'checkshirt',
