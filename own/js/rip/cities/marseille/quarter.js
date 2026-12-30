@@ -27,6 +27,7 @@ import { UP, FORT, BED, STAIR, FSTAIR, TERRACE, BRIDGE, PLANES, PITCH, FOUNTAIN,
 import { maison, tiled, shutters, door, doorAt, shopWindow, fascia, sill } from './houses.js';
 import { nets, hull, tub } from './boats.js';
 import { sign } from './signs.js';
+import { coffee } from './shops.js';
 const { PI, cos, sin, round, abs, sqrt } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   Q = (c, o) => ({ m: 'prop', c, s: null, ...o }),
@@ -122,18 +123,18 @@ export const OLD = {
   n1: plain({ c: C.peach, sh: C.green2, floors: [3.4], tall: 1.6, bays: 2, seed: 4, door: door(1.3, C.blue2), win: [R(-1.0, 0.95, 0.95, 1.45)], flowers: 0.7 }),
   n2: M({ c: C.butter, sh: C.wine, floors: [3.7, 5.7], tall: 1.5, bays: 3, seed: 6, flowers: 0.5, holes: [R(-1.55, 0, 1.4, 2.5), R(0.9, 0.7, 2.6, 1.8)], low(out, w) {
     doorIn(out, R(-1.55, 0, 1.4, 2.5), { n: 2, c: C.green2, glazed: 0.6, glow: '#ffd38a', depth: 0.18 }), surround(out, R(-1.55, 0, 1.4, 2.5), 0.12, C.green2, { d: 0.08 });
-    shopWindow(out, R(0.9, 0.7, 2.6, 1.8), C.green2, { what: ['', 'vjkv', 'jvvj'], light: '#ffcf86' });
+    shopWindow(out, R(0.9, 0.7, 2.6, 1.8), C.green2, { show: coffee, light: '#ffcf86' });
     fascia(out, -w / 2 + 0.2, w / 2 - 0.2, 2.72, C.green2, 0.55), sign(out, 'platanes', 0, 3.0, 0.13, 2.7), awning(out, -w / 2 + 0.3, w / 2 - 0.3, 2.7, 0.35, 1.3, [C.green2, HUE.cream], { bar: 1, w: 0.42 });
   } }),
   n3: plain({ c: C.sky, sh: C.blue2, floors: [3.3], tall: 1.5, bays: 2, seed: 8, door: door(-1.2, C.wine), win: [R(1.1, 0.95, 0.95, 1.45)], flowers: 0.6 }),
   o1: plain({ c: C.rose, sh: C.blue, floors: [3.4, 5.2], tall: 1.3, bays: 2, seed: 3, door: door(0.95, C.green2), win: [R(-0.95, 0.95, 0.95, 1.4)], lamp: 1 }),
-  o2: plain({ c: C.cream, sh: C.green, floors: [3.4], tall: 1.5, bays: 2, seed: 5, door: door(-1.0, C.blue2), win: [R(0.95, 0.95, 0.95, 1.4)], lamp: 1, flowers: 0.4 }),
+  o2: plain({ c: C.cream, sh: C.green, floors: [3.4], tall: 1.5, bays: 2, cut: { r: 4.95 }, seed: 5, door: door(-1.0, C.blue2), win: [R(0.95, 0.95, 0.95, 1.4)], lamp: 1, flowers: 0.4 }),
   // the two in the west carry the painted wall: she looks over the square
   w1: M({ c: C.cream, sh: C.blue2, floors: [5.4], tall: 1.3, bays: 2, seed: 9, how: [1, 0] }),
-  w2: M({ c: C.cream, sh: C.blue2, floors: [], foot: 0.5 }),
+  w2: M({ c: C.cream, sh: C.blue2, floors: [], foot: 0.5, cut: { l: 5.4 } }),
   a1: plain({ c: C.ochre, sh: C.green2, floors: [3.2], tall: 1.4, bays: 3, seed: 2, door: door(1.7, C.wine), win: [R(-1.6, 0.95, 0.95, 1.4), R(0.05, 0.95, 0.95, 1.4)], flowers: 0.6 }),
-  a2: plain({ c: C.brick, sh: C.cream, floors: [3.5], tall: 1.6, bays: 2, seed: 7, door: door(-1.3, C.green2), win: [R(1.1, 0.95, 0.95, 1.4)], flowers: 0.5 }),
-  l1: plain({ c: C.ochre, sh: C.blue, floors: [3.2], tall: 1.2, bays: 2, seed: 11, door: door(1.2, C.blue2), win: [R(-1.0, 0.95, 0.95, 1.4)], flowers: 0.8 }),
+  a2: plain({ c: C.brick, cut: { r: 5.7 }, sh: C.cream, floors: [3.5], tall: 1.6, bays: 2, seed: 7, door: door(-1.3, C.green2), win: [R(1.1, 0.95, 0.95, 1.4)], flowers: 0.5 }),
+  l1: plain({ c: C.ochre, cut: { l: 9 }, sh: C.blue, floors: [3.2], tall: 1.2, bays: 2, seed: 11, door: door(1.2, C.blue2), win: [R(-1.0, 0.95, 0.95, 1.4)], flowers: 0.8 }),
   // the bakery: bread in the window, the boat-shaped biscuits on a table before it
   l2: M({ c: C.rose, sh: C.cream, floors: [3.7], tall: 1.7, bays: 3, seed: 12, flowers: 0.4, holes: [R(-0.9, 0.7, 2.5, 1.75), R(1.35, 0, 1.2, 2.45)], low(out, w) {
     shopWindow(out, R(-0.9, 0.7, 2.5, 1.75), C.wood, { what: ['', 'ooo', 'sbs'], light: '#ffcb7a', cols: ['#e2a052', '#d08a3c', '#f0b968', '#c9743a'] });
@@ -165,12 +166,15 @@ export function backs(out) {
   const z = -20.7;
   out.in(0, UP, z, PI, (o) => {
     // o.x runs to the west. The long blocks: windows, balconies with somebody's things, climbing plants
-    for (const [x0, x1, c] of [
-      [-13.2, -2, '#ead9cc'],
-      [13.2, 24.2, '#ead9cc'],
+    for (const [x0, x1, a, b] of [
+      [-13.2, -2, C.peach, C.sky],
+      [13.2, 24.2, C.rose, C.butter],
     ]) {
-      // prettier-ignore
-      flat(o, rect(x0, 0, x1, 0.55), 0.02, C.stone3, { m: 'wall' });
+      // two owners share each block, and each has painted a half. Between them the pipe from the roof
+      const m = (x0 + x1) / 2;
+      for (const [u, v, c] of [[x0, m, a], [m, x1, b]]) flat(o, rect(u, 0.55, v, 6.2), 0.008, c, { m: 'wall' }), flat(o, rect(u, 0, v, 0.55), 0.02, tone(c, -0.24), { m: 'wall' }); // prettier-ignore
+      o.rod([m, 0.12, 0.09], [m, 6.1, 0.09], 0.055, W(C.slate, { seg: 8 }));
+      for (const y of [0.5, 3.25, 5.6]) beam(o, [m - 0.1, y, 0.01], [m + 0.1, y + 0.07, 0.16], C.iron);
       const n = 4, p = (x1 - x0) / n; // prettier-ignore
       for (let i = 0; i < n; i++)
         for (const y of [1.0, 3.6]) {
@@ -191,6 +195,9 @@ export function backs(out) {
         }
       beam(o, [x0, 2.9, 0], [x1, 3.02, 0.07], C.stone, { skip: 'zxX' });
     }
+    // the town hall: a foot of stone, corners of big blocks
+    beam(o, [1.02, 0, 0], [12.98, 0.75, 0.05], C.stone3, { skip: 'z' }), beam(o, [1.02, 0.75, 0], [12.98, 0.86, 0.1], C.stone, { skip: 'z' });
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const k = i % 2 ? 0.62 : 0.42, x = 7 + s * 5.98; beam(o, [Math.min(x, x - s * k), 0.88 + i * 0.5, 0], [Math.max(x, x - s * k), 1.34 + i * 0.5, 0.045], C.stone, { skip: 'z' }); } // prettier-ignore
     // a bougainvillea has taken the corner beside the west stair
     for (let i = 0; i < 16; i++) { const t = i / 15; o.leaves([-2.35 - sin(t * 5) * 0.45, 0.5 + t * 4.4, 0.16], 0.42 - t * 0.1, { m: 'thin', c: i % 3 ? C.bougain : C.leaf, s: null, tufts: 6, seg: 7, rings: 5, seed: i }); } // prettier-ignore
   });
@@ -206,6 +213,8 @@ export function sides(out) {
   side(16.23, -17.85, -PI / 2, [[-1.5, 5.6], [1.5, 5.6]]);
   side(-24.2, -17.85, -PI / 2, [[-1.5, 5.4], [1.5, 5.4], [-1.5, 7.8], [1.5, 7.8]]);
   side(-12, 19.4, PI / 2, [[-1.2, 3.6], [1.2, 3.6]]);
+  // an advertisement older than the shop beside it, on the wall of the fish hall
+  out.in(-20, 0, 15, PI / 2, (o) => sign(o, 'savon', 0, 3.15, 0.03, 3.3));
   out.in(-5, 0, 19.3, -PI / 2, (o) => {
     const at = (u, v) => [u * 1.7, 3.6 + v * 1.7], ring = (k) => Array.from({ length: 22 }, (_, i) => { const t = (i / 22) * 2 * PI; return at(cos(t) * k - 0.12, sin(t) * 0.42 * k); }); // prettier-ignore
     flat(o, rect(-2.1, 2.3, 2.1, 4.9), 0.03, '#f3dfc0', { m: 'wall' }), flat(o, rect(-2.0, 2.4, 2.0, 4.8), 0.036, '#4d8fc0', { m: 'wall' });

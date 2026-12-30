@@ -68,12 +68,11 @@ export function banana(out, x, y, z, h, seed = 1) {
       y0 = y + h * (0.4 + 0.1 * r()),
       up = h * (0.35 + 0.3 * r()),
       at = (v, s) => [x + u[0] * L * v - u[1] * s, y0 + up * sin(min1(v * 1.25) * PI * 0.62) - v * v * h * 0.32, z + u[1] * L * v + u[0] * s];
-    for (let j = 0; j < 4; j++) {
-      const v0 = 0.12 + j * 0.22,
-        v1 = v0 + 0.2,
-        w0 = 0.2 * h * 0.36 * (j ? 1.1 : 0.7),
-        w1 = 0.2 * h * 0.36 * [1.1, 1.2, 0.95, 0.15][j];
-      for (const e of [-1, 1]) out.poly([at(v0, 0), at(v0 + 0.02, e * w0), at(v1, e * w1), at(v1, 0)], { m: 'thin', c: e > 0 ? C.leaf2 : C.fern, s: null, two: 1, lit: 1 }); // prettier-ignore
+    // two halves along one rib, each torn into broad pieces that still lie close together
+    const N = 6, W = (v) => h * 0.105 * sin(PI * v ** 0.75) ** 0.6; // prettier-ignore
+    for (let j = 0; j < N; j++) {
+      const [a, b] = [0.1 + (0.9 * j) / N, 0.1 + (0.9 * (j + 1)) / N], k = 0.62 + 0.3 * r(); // prettier-ignore
+      for (const e of [-1, 1]) { const c = e > 0 ? C.leaf2 : C.fern; out.poly([at(a, 0), at(a + 0.02, e * W(a) * k), at(b + 0.015, e * W(b)), at(b, 0)], { m: 'thin', c: tone(c, j % 2 ? 0.05 : -0.05), s: null, two: 1, lit: 1 }); } // prettier-ignore
     }
   }
 }

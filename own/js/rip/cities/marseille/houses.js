@@ -5,6 +5,7 @@ import { shell, bands, surround, glass, windowIn, doorIn, balcony, awning, board
 import { bush, pot, table, chair, crate, easel, planter, lampPost } from '../kit/things.js';
 import { C } from './look.js';
 import { sign } from './signs.js';
+import { sails, panisses, tea, dive, pizza, soap, fruit, pots, oil } from './shops.js';
 const { PI, cos, sin, round, abs, max, min } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   R = (x, y, w, h, r) => [x - w / 2, y, x + w / 2, y + h, ...(r ? [r] : [])];
@@ -56,6 +57,7 @@ export const sill = (out, x, y, z, w = 0.9, bloom = HUE.red, c = C.tile2) => {
 /**
  * An old house. o: c wall, sh shutters, trim, floors [y, ..] where the upper windows begin, tall, wide, bays, low(out, w, h): the ground floor, holes: its holes,
  * flowers, seed, lamp: 1 somebody is at home, flat: 1 a roof without tiles, foot: height of the darker foot, skip
+ * cut: { l: y, r: y } in a corner two houses stand in each other: below y that side is left out, or it would close the doors of the other
  */
 export function maison(out, [w, h, d], o = {}) {
   const r = dice(o.seed || 3),
@@ -66,7 +68,8 @@ export function maison(out, [w, h, d], o = {}) {
     B = o.wide || 0.92,
     side = (w - 0.5) / n,
     up = (o.floors || []).flatMap((y, j) => Array.from({ length: n }, (_, i) => ({ q: R(-w / 2 + 0.25 + side * (i + 0.5), y, B, H * (j && j === o.floors.length - 1 ? 0.8 : 1), o.arch), i, j }))); // prettier-ignore
-  shell(out, w, h, d, { c, side: o.side || tone(c, -0.08), holes: [...(o.holes || []), ...up.map((u) => u.q)], rooms: o.rooms, parapet: o.flat ? 0.5 : 0, cap: trim, depth: 0.18, l: o.l, r: o.r, skip: o.skip || '' }); // prettier-ignore
+  shell(out, w, h, d, { c, side: o.side || tone(c, -0.08), holes: [...(o.holes || []), ...up.map((u) => u.q)], rooms: o.rooms, parapet: o.flat ? 0.5 : 0, cap: trim, depth: 0.18, l: o.l, r: o.r, skip: (o.skip || '') + Object.keys(o.cut || {}).join('') }); // prettier-ignore
+  for (const [s, y] of Object.entries(o.cut || {})) if (y < h) { const x = s === 'l' ? -w / 2 : w / 2, P = [[x, y, -d], [x, y, 0], [x, h, 0], [x, h, -d]]; out.poly(s === 'l' ? P : P.reverse(), W(tone(c, -0.08))); } // prettier-ignore
   if (o.foot !== 0) {
     let x = -w / 2;
     for (const [a, , b] of [...(o.holes || []).filter((q) => q[1] < 0.1), ...(o.rooms || []).map(([a, b]) => [a, 0, b])].sort((a, b) => a[0] - b[0]).concat([[w / 2, 0, w / 2]])) (a - 0.12 > x && beam(out, [x, 0, 0], [a - 0.12, o.foot || 0.5, 0.04], tone(c, -0.2), { skip: 'zy' })), (x = b + 0.12); // prettier-ignore
@@ -94,12 +97,13 @@ const doorAt = (out, { q, c }, trim = C.stone) => {
   surround(out, q, 0.13, trim, { key: 1 });
   doorIn(out, q, { n: 1, c, glazed: 0, panels: 3, depth: 0.18 });
 };
-/** a shop window in lamplight with a wooden front round it. what: letters for goods() on three shelves */
+/** a shop window in lamplight with a wooden front round it. show(out, q, z): what stands in it, from shops.js. Without: letters for goods() on shelves */
 export const shopWindow = (out, q, c, o = {}) => {
   const z = -(o.depth || 0.18) + 0.01;
   lit.flat(out, rect(q[0], q[1], q[2], q[3]), z, o.light || '#ffd084');
   lit.flat(out, rect(q[0], q[1], q[2], q[1] + 0.32), z + 0.006, tone(o.light || '#ffd084', -0.22));
-  (o.what || ['bjbv', 'vjb', 'bsb']).forEach((w, i, L) => {
+  if (o.show) o.show(out, q, z);
+  else (o.what || ['bjbv', 'vjb', 'bsb']).forEach((w, i, L) => {
     const y = q[1] + 0.1 + (i * (q[3] - q[1] - 0.15)) / L.length;
     shelf(out, q[0], q[2], y, z + 0.01, 0.07, C.wood);
     w &&
@@ -460,7 +464,7 @@ export function bar(out, [w, h, d]) {
 // ---------- the rows: colours, shutters and a shop for each ----------
 const M = (o) => (out, size) => maison(out, size, o),
   shop = (o) => ({ ...o, holes: [...o.wins.map((w) => w[0]), ...(o.door ? [o.door.q] : [])], low(out, w, h) {
-    o.wins.forEach(([q, what, light], i) => shopWindow(out, q, o.front, { what, light, seed: (o.seed || 1) + i * 5 }));
+    o.wins.forEach(([q, what, light], i) => shopWindow(out, q, o.front, { ...(typeof what === 'function' ? { show: what } : { what }), light, seed: (o.seed || 1) + i * 5 }));
     if (o.door) doorAt(out, o.door, o.trim);
     fascia(out, o.board?.[0] ?? -w / 2 + 0.15, o.board?.[1] ?? w / 2 - 0.15, 2.92, o.front);
     o.name && sign(out, o.name, ((o.board?.[0] ?? -w / 2) + (o.board?.[1] ?? w / 2)) / 2, 3.23, 0.13, o.nameW || 2.4);
@@ -469,16 +473,16 @@ const M = (o) => (out, size) => maison(out, size, o),
   } }); // prettier-ignore
 export const ROW = {
   // the east side of the head quay: they lie in the shade in the morning and are light behind their windows
-  east1: M(shop({ c: C.rose, sh: C.grey, floors: [4.5, 6.9, 8.95], tall: 1.7, bays: 5, seed: 3, lamp: 1, front: C.blue2, trim: C.stone, quoins: 1, wins: [[[-4.9, 0.6, -2.4, 2.7], ['bsb', 'jvj', 'kk']], [[1.3, 0.6, 4.9, 2.7], ['ojo', 'jbj', 'vbv']]], door: door(-0.6, C.wine, 1.3), awn: [1.1, 5.1, [C.blue, HUE.cream]] })),
-  east2: M(shop({ c: C.peach, sh: C.green, floors: [4.4, 6.7], tall: 1.75, bays: 4, seed: 8, lamp: 1, front: C.green2, trim: C.stone, wins: [[[-4.6, 0.6, -1.7, 2.7], ['kk', 'kk', 'bk']], [[1.0, 0.6, 4.4, 2.7], ['bjb', 'sbs', 'bbb']]], door: door(-0.4, C.wood, 1.2) })),
+  east1: M(shop({ c: C.rose, sh: C.grey, floors: [4.5, 6.9, 8.95], tall: 1.7, bays: 5, seed: 3, lamp: 1, front: C.blue2, trim: C.stone, quoins: 1, wins: [[[-4.9, 0.6, -2.4, 2.7], soap], [[1.3, 0.6, 4.9, 2.7], fruit]], door: door(-0.6, C.wine, 1.3), awn: [1.1, 5.1, [C.blue, HUE.cream]] })),
+  east2: M(shop({ c: C.peach, sh: C.green, floors: [4.4, 6.7], tall: 1.75, bays: 4, seed: 8, lamp: 1, front: C.green2, trim: C.stone, wins: [[[-4.6, 0.6, -1.7, 2.7], ['kk', 'kk', 'bk']], [[1.0, 0.6, 4.4, 2.7], pots]], door: door(-0.4, C.wood, 1.2) })),
   // the south quay, in blue shade: the sail loft, chickpea cakes, mint tea, the divers
-  sud1: M(shop({ c: C.ochre, sh: C.blue2, floors: [4.3, 6.4], tall: 1.6, bays: 4, seed: 4, lamp: 1, front: '#1c4a94', wins: [[[-3.1, 0.53, -0.2, 2.7], ['', 'sbs', 'bsb'], '#ffd9a0']], door: door(1.4, C.blue2, 1.2), name: 'voilerie', nameW: 2.3 })),
-  sud2: M(shop({ c: C.rose, sh: C.green, floors: [4.3, 6.5, 8.2], tall: 1.6, bays: 3, seed: 6, lamp: 1, flowers: 0.3, front: C.wine, wins: [[[-3.1, 0.9, -0.1, 2.7], ['', 'jvj', 'vjv'], '#ffc070'], [[1.9, 0.9, 3.1, 2.7], ['jv', 'vj', 'jj']]], door: door(0.95, C.wine, 1.05), name: 'panisses', awn: [-3.3, 0.1, [C.wine, '#ffd060']] })),
-  sud3: M(shop({ c: C.sky, sh: C.blue2, floors: [4.2, 6.1], tall: 1.5, bays: 3, seed: 9, lamp: 1, front: C.green2, wins: [[[-2.8, 0.6, 0.4, 2.7], ['jj', 'vjv', 'bjb'], '#ffcf86']], door: door(1.7, C.green2, 1.1), name: 'menthe', nameW: 2.8, flowers: 0.4 })),
-  sud4: M(shop({ c: C.butter, sh: C.brick, floors: [4.4, 6.6], tall: 1.7, bays: 3, seed: 2, lamp: 1, front: '#2467c9', wins: [[[-0.6, 0.6, 2.8, 2.7], ['bob', 'vbv', 'ob'], '#bfe9ee']], door: door(-1.9, C.blue2, 1.2), name: 'plongee', nameW: 2.0, trim: C.cream })),
-  sud5: M(shop({ c: C.brick, sh: C.cream, floors: [4.3, 6.1], tall: 1.45, bays: 4, seed: 7, lamp: 1, front: C.wood, wins: [[[-3.4, 0.9, -0.4, 2.7], ['', 'jvj', 'vj'], '#ffb868'], [[1.6, 0.9, 3.4, 2.7], ['jv', 'jj', 'vj']]], door: door(0.55, C.wood, 1.1), name: 'pizza', nameW: 2.6, awn: [-3.6, -0.2, [C.red, HUE.cream]] })),
+  sud1: M(shop({ c: C.ochre, sh: C.blue2, floors: [4.3, 6.4], tall: 1.6, bays: 4, seed: 4, lamp: 1, front: '#1c4a94', wins: [[[-3.1, 0.53, -0.2, 2.7], sails, '#ffd9a0']], door: door(1.4, C.blue2, 1.2), name: 'voilerie', nameW: 2.3 })),
+  sud2: M(shop({ c: C.rose, sh: C.green, floors: [4.3, 6.5, 8.2], tall: 1.6, bays: 3, seed: 6, lamp: 1, flowers: 0.3, front: C.wine, wins: [[[-3.1, 0.9, -0.1, 2.7], panisses, '#ffc070'], [[1.9, 0.9, 3.1, 2.7], panisses]], door: door(0.95, C.wine, 1.05), name: 'panisses', awn: [-3.3, 0.1, [C.wine, '#ffd060']] })),
+  sud3: M(shop({ c: C.sky, sh: C.blue2, floors: [4.2, 6.1], tall: 1.5, bays: 3, seed: 9, lamp: 1, front: C.green2, wins: [[[-2.8, 0.6, 0.4, 2.7], tea, '#ffcf86']], door: door(1.7, C.green2, 1.1), name: 'menthe', nameW: 2.8, flowers: 0.4 })),
+  sud4: M(shop({ c: C.butter, sh: C.brick, floors: [4.4, 6.6], tall: 1.7, bays: 3, seed: 2, lamp: 1, front: '#2467c9', wins: [[[-0.6, 0.6, 2.8, 2.7], dive, '#bfe9ee']], door: door(-1.9, C.blue2, 1.2), name: 'plongee', nameW: 2.0, trim: C.cream })),
+  sud5: M(shop({ c: C.brick, sh: C.cream, floors: [4.3, 6.1], tall: 1.45, bays: 4, seed: 7, lamp: 1, front: C.wood, wins: [[[-3.4, 0.9, -0.4, 2.7], pizza, '#ffb868'], [[1.6, 0.9, 3.4, 2.7], pizza]], door: door(0.55, C.wood, 1.1), name: 'pizza', nameW: 2.6, awn: [-3.6, -0.2, [C.red, HUE.cream]] })),
   // the low house at the back of the little square in the south
-  huiles: M({ c: C.cream, sh: C.green, floors: [], foot: 0.4, holes: [R(-1.8, 0, 1.6, 2.5, 0.5), R(1.5, 0.9, 2.2, 1.5)], low(out) { doorIn(out, R(-1.8, 0, 1.6, 2.5, 0.5), { c: C.green2, glazed: 0.5, glow: '#ffd38a', depth: 0.18 }), surround(out, R(-1.8, 0, 1.6, 2.5, 0.5), 0.12, C.stone), shopWindow(out, R(1.5, 0.9, 2.2, 1.5), C.green2, { what: ['vjv', 'jvj'] }); } }),
+  huiles: M({ c: C.cream, sh: C.green, floors: [], foot: 0.4, holes: [R(-1.8, 0, 1.6, 2.5, 0.5), R(1.5, 0.9, 2.2, 1.5)], low(out) { doorIn(out, R(-1.8, 0, 1.6, 2.5, 0.5), { c: C.green2, glazed: 0.5, glow: '#ffd38a', depth: 0.18 }), surround(out, R(-1.8, 0, 1.6, 2.5, 0.5), 0.12, C.stone), shopWindow(out, R(1.5, 0.9, 2.2, 1.5), C.green2, { show: oil }); } }),
 }; // prettier-ignore
 /** the old fish hall: a wide gable of iron, glass and brick. Its wall goes straight down into the water */
 export function criee(out, [w, h, d]) {

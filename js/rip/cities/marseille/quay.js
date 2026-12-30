@@ -375,6 +375,21 @@ export function stall3(out) {
 const PAINT = [[C.red, HUE.butter, C.blue2], ['#35a0d6', HUE.cream, C.red], ['#ffc53a', C.blue2, HUE.cream], ['#1f9a92', HUE.cream, '#ffc53a'], [HUE.pink, HUE.butter, C.navy]]; // prettier-ignore
 export const top = (out, x, y, z, r, cs, o = {}) => out.lathe([x, y, z], [[0.02 * r, 0, '#c9cfe0'], [0.05 * r, 0.28 * r, '#c9cfe0'], [0.2 * r, 0.32 * r, cs[0]], [0.72 * r, 0.95 * r, cs[0]], [0.72 * r, 0.95 * r, cs[1]], [0.96 * r, 1.28 * r, cs[1]], [0.96 * r, 1.28 * r, cs[2]], [r, 1.5 * r, cs[2]], [0.8 * r, 1.72 * r, cs[0]], [0.3 * r, 1.8 * r, cs[1]], [0.13 * r, 1.84 * r, cs[1]], [0.12 * r, 2.1 * r, cs[1]], [0, 2.14 * r, cs[1]]], { m: 'prop', s: null, seg: 14, ...o }); // prettier-ignore
 export { PAINT };
+/** a fisherman's box one can step on: a lid of boards, corners of iron, a handle of rope, and one calm painted panel on every side */
+const chest = (out, x, z, w, h, d, c) =>
+  out.in(x, 0, z, 0, (o) => {
+    o.hardBox([0, h / 2, 0], [w, h, d], { s: 'wood' });
+    o.span([-w / 2 + 0.03, 0.04, -d / 2 + 0.03], [w / 2 - 0.03, h - 0.05, d / 2 - 0.03], W(tone(c, -0.28)));
+    for (let i = 0; i < 4; i++) o.span([-w / 2 - 0.02, h - 0.07, -d / 2 - 0.02 + (i * (d + 0.04)) / 4], [w / 2 + 0.02, h, -d / 2 - 0.035 + ((i + 1) * (d + 0.04)) / 4], W(tone(c, i % 2 ? 0.12 : 0.24), { d: 1 })); // prettier-ignore
+    for (const a of [-1, 1]) for (const b of [-1, 1]) o.box([a * (w / 2 - 0.05), h / 2 - 0.04, b * (d / 2 - 0.05)], [0.1, h - 0.08, 0.1], W(C.iron)); // prettier-ignore
+    for (let k = 0; k < 4; k++) {
+      const l = k % 2 ? d : w, u = l / 2 - 0.13, e = (k % 2 ? w : d) / 2 - 0.03; // prettier-ignore
+      o.in(0, 0, 0, (k * PI) / 2, (q) => {
+        flat(q, rect(-u, 0.1, u, h - 0.12), e + 0.008, c, { m: 'wall' }), flat(q, rect(-u, 0.1, u, 0.24), e + 0.014, tone(c, -0.14), { m: 'wall' }); // prettier-ignore
+        q.tube([[-0.15, h * 0.66, e + 0.02], [-0.1, h * 0.5, e + 0.05], [0.1, h * 0.5, e + 0.05], [0.15, h * 0.66, e + 0.02]], 0.022, Q('#f3dca8')); // prettier-ignore
+      });
+    }
+  });
 export function kiosk(out) {
   const [w, h, d] = G.kiosk.size,
     c = C.blue2;
@@ -416,7 +431,16 @@ export function kiosk(out) {
   for (const x of [-0.7, 0.7]) out.box([x, h + 0.3, 0.02], [0.07, 0.5, 0.05], W(C.blue2));
   out.hardBox([0, h + 0.48, 0.05], [2.0, 0.78, 0.06], { s: 'wood', d: 1 });
   sign(out, 'toupies', 0, h + 0.62, 0.06, 2.0, { board: C.blue2, t: 0.05, edge: 0.05 });
-  crate(out, w / 2 + 0.55, -0.1, 0.75, 0.7, 0.75, { c: C.wood2 });
+  // a top on each side, as large as the wall allows
+  for (const s of [-1, 1])
+    out.in(s * (w / 2), 0, -0.14, (s * PI) / 2, (o) => {
+      const K = (pts, z, k) => flat(o, pts, z, k, { m: 'wall' }), y = 1.36; // prettier-ignore
+      K(rect(-0.56, 0.2, 0.56, 2.32), 0.006, tone(c, 0.16)), K([[-0.1, y], [0, y - 0.22], [0.1, y]], 0.012, '#c9cfe0');
+      K([[-0.12, y - 0.02], [0.12, y - 0.02], [0.44, y + 0.38], [-0.44, y + 0.38]], 0.018, C.red), K([[0.05, y - 0.02], [0.12, y - 0.02], [0.44, y + 0.38], [0.2, y + 0.38]], 0.024, tone(C.red, -0.2)); // prettier-ignore
+      K(rect(-0.46, y + 0.38, 0.46, y + 0.54), 0.018, HUE.butter), K(rect(0.22, y + 0.38, 0.46, y + 0.54), 0.024, tone(HUE.butter, -0.2)); // prettier-ignore
+      K([[-0.42, y + 0.54], [0.42, y + 0.54], [0.14, y + 0.66], [-0.14, y + 0.66]], 0.018, HUE.cream), K(rect(-0.055, y + 0.66, 0.055, y + 0.86), 0.018, HUE.cream); // prettier-ignore
+    });
+  chest(out, w / 2 + 0.55, -0.1, 0.75, 0.7, 0.75, C.wood2);
   pool(out, 0, 0.03, 1.2, 1.4, 0.7, { a: 0.24, c: '#ffd08a' });
 }
 /** newspapers, postcards. Its roof is a step up to the ledge over the arcades */
@@ -439,8 +463,9 @@ export function papers(out) {
   out.hardBox([0, h + 0.24, 0.29], [1.7, 0.48, 0.06], { s: 'metal', d: 1 });
   sign(out, 'presse', 0, h + 0.27, 0.3, 1.7, { board: c, t: 0.05, edge: 0.05 });
   sign(out, 'journal', -w / 2 + 0.42, 0.42, d / 2 + 0.02, 0.5);
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) out.in(s * (w / 2 + 0.012), 0, 0, (s * PI) / 2, (o) => flat(o, rect(-0.6 + i * 0.26, 0.9 + j * 0.26, -0.39 + i * 0.26, 1.06 + j * 0.26), 0.01, r.of(['#8fd0ee', '#ffd9a0', '#f7a98a', '#9fe0d8', '#ffffff']))); // prettier-ignore
-  crate(out, w / 2 + 0.6, 0.1, 0.85, 0.72, 0.85, { c: '#4f9fd0' });
+  // a poster on each end
+  for (const s of [-1, 1]) out.in(s * (w / 2), 0, 0, (s * PI) / 2, (o) => sign(o, 'calanques', s * 0.14, 1.63, 0.0, 1.02, { board: C.wood2, t: 0.04, edge: 0.04 })); // prettier-ignore
+  chest(out, w / 2 + 0.6, 0.1, 0.85, 0.72, 0.85, '#4f9fd0');
 }
 // ---------- the bus across the mouth of the big street ----------
 export function bus(out) {
@@ -468,7 +493,15 @@ export function bus(out) {
     if (doors)
       for (const x of [-2.3, 1.95]) {
         // prettier-ignore
-        lit.flat(o, rect(x - 0.62, 0.32, x + 0.62, 2.42), 0.03, '#ffe2a8'), lit.flat(o, rect(x - 0.62, 0.32, x + 0.62, 0.62), 0.034, '#7a8fc4'), lit.flat(o, rect(x + 0.1, 0.9, x + 0.5, 1.5), 0.034, '#e2572e'), lit.flat(o, rect(x - 0.03, 0.6, x + 0.03, 2.42), 0.036, '#ffc53a'); // prettier-ignore
+        // two leaves of glass, and the lit inside behind them: a seat, the pole one holds on to
+        flat(o, rect(x - 0.62, 0.32, x + 0.62, 2.42), 0.026, '#24306b', { m: 'wall' });
+        for (const s of [-1, 1]) {
+          const [a, e] = s < 0 ? [x - 0.57, x - 0.04] : [x + 0.04, x + 0.57];
+          lit.flat(o, rect(a, 0.86, e, 2.3), 0.034, '#ffd998'), lit.flat(o, rect(a, 0.86, e, 1.2), 0.04, '#e0a878'), lit.flat(o, rect(a, 2.12, e, 2.3), 0.04, '#fff0cc'); // prettier-ignore
+          if (s > 0) lit.flat(o, [[a + 0.14, 0.86], [e, 0.86], [e, 1.62], [a + 0.24, 1.62], [a + 0.18, 1.2]], 0.046, '#c8503a'), lit.flat(o, [[a + 0.24, 1.62], [e, 1.62], [e, 1.74], [a + 0.3, 1.74]], 0.046, '#f0b07a'); // prettier-ignore
+          else lit.flat(o, rect(a + 0.17, 0.86, a + 0.22, 2.12), 0.046, '#ffb52e');
+          flat(o, rect(a, 0.4, e, 0.78), 0.034, '#3f74c0', { m: 'wall' }), flat(o, rect(s < 0 ? e - 0.06 : a + 0.02, 1.12, s < 0 ? e - 0.02 : a + 0.06, 1.72), 0.056, '#ffc53a', { m: 'wall' }); // prettier-ignore
+        }
         for (const s of [-1, 1]) beam(o, [x + s * 0.68 - 0.05, 0.3, 0.02], [x + s * 0.68 + 0.05, 2.46, 0.3], '#24306b', { s: 'metal', d: 1 });
         pool(o, x, 0.02, 0.8, 0.9, 0.6, { a: 0.22, c: '#ffd58c' });
       }
