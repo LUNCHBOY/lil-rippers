@@ -82,12 +82,16 @@ export function crowd(L, U, seats, HEAD, END) {
       many = F.length / 3;
     let last = -1;
     for (const s of seats) {
-      // never the same face twice in a row
-      let who = floor(s.r * 997) % many;
-      if (who === last) who = (who + 1 + floor(s.r * 31) % (many - 1)) % many;
-      last = who;
       const q = floor((((s.yaw / (2 * PI)) % 1) + 1) * QUARTERS) % QUARTERS,
-        key = [q, who, LOD[s.row]].join();
+        lod = LOD[s.row],
+        // everybody sits in the front rows. Further up each quarter has one half of them in the middle rows and the other half at the back: half the draws
+        step = lod ? 2 : 1,
+        n = floor(many / step);
+      // never the same face twice in a row
+      let who = floor(s.r * 997) % n;
+      if (who === last) who = (who + 1 + (floor(s.r * 31) % (n - 1))) % n;
+      last = who;
+      const key = [q, who * step + (lod ? (q + lod) % 2 : 0), lod].join();
       (by.get(key) || by.set(key, []).get(key)).push(s);
     }
     for (const [key, l] of by) {
