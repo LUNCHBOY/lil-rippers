@@ -126,7 +126,7 @@ export function pot(out, x, z, o = {}) {
     for (const [a, b, e, f] of [[-w / 2, -d / 2, w / 2, -d / 2 + 0.05], [-w / 2, d / 2 - 0.05, w / 2, d / 2], [-w / 2, -d / 2, -w / 2 + 0.05, d / 2], [w / 2 - 0.05, -d / 2, w / 2, d / 2]]) beam(out, [x + a, y + h, z + b], [x + e, y + h + 0.04, z + f], o.rim || tone(c, 0.15)); // prettier-ignore
   } else {
     const r = o.r || 0.2;
-    out.lathe([x, y, z], [[r * 0.68, 0], [r * 0.95, h * 0.82], [r * 1.08, h * 0.82, o.rim || tone(c, 0.12)], [r * 1.08, h], [r * 0.9, h, '#5a3040'], [0, h * 0.95]], { m: 'wall', c, s: null, seg: 12 }); // prettier-ignore
+    out.lathe([x, y, z], [[r * 0.68, 0], [r * 0.95, h * 0.82], [r * 1.08, h * 0.82, o.rim || tone(c, 0.12)], [r * 1.08, h], [r * 0.9, h, '#5a3040'], [0, h * 0.95]], { m: 'wall', c, s: null, seg: o.seg || 12 }); // prettier-ignore
     if (o.s !== null) out.hard({ t: 'cyl', c: out.P(x, y + h / 2, z), r, h: h / 2 }, { s: o.s || 'stone' });
   }
   return y + h;

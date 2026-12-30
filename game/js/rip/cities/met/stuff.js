@@ -44,7 +44,7 @@ export function bench(out, x, z, yaw, w = 2, c = '#b5463c', o = {}) {
 /** posts of brass with a red rope from one to the next. Drawn, and thin enough to jump over */
 export function rope(out, pts, c = '#c2374a', y = 0) {
   pts.forEach(([x, z], i) => {
-    out.lathe([x, y, z], [[0.13, 0], [0.13, 0.025], [0.025, 0.05], [0.022, 0.86], [0.045, 0.88], [0.03, 0.94], [0, 0.95]], { m: 'metal', c: '#e0a848', s: null, seg: 10 }); // prettier-ignore
+    out.lathe([x, y, z], [[0.13, 0], [0.13, 0.025], [0.025, 0.05], [0.022, 0.86], [0.045, 0.88], [0.03, 0.94], [0, 0.95]], { m: 'metal', c: '#e0a848', s: null, seg: 16 }); // prettier-ignore
     out.hard({ t: 'cyl', c: out.P(x, y + 0.45, z), r: 0.04, h: 0.45 }, { s: 'metal' });
     const n = pts[i + 1];
     if (!n) return;
@@ -86,8 +86,8 @@ export function niche(out, x, y, w, h, d, c, draw, o = {}) {
 /** a lamp on a long cable, for dim rooms */
 export function hanging(out, x, y0, y1, z, c = '#ffdf9a', k = 1, o = {}) {
   out.rod([x, y0, z], [x, y1, z], 0.01, { m: 'thin', c: C.iron, s: null, seg: 4 });
-  out.lathe([x, y0 - 0.26 * k, z], [[0.05 * k, 0], [0.13 * k, 0.05 * k], [0.15 * k, 0.16 * k], [0.09 * k, 0.24 * k]], { m: 'glow', c, s: null, seg: 12 }); // prettier-ignore
-  out.lathe([x, y0 - 0.03 * k, z], [[0.16 * k, 0], [0.1 * k, 0.05 * k], [0.02, 0.1 * k]], W(o.c || '#c98a3a', { seg: 12 })); // prettier-ignore
+  out.lathe([x, y0 - 0.26 * k, z], [[0.03 * k, 0], [0.09 * k, 0.018 * k], [0.135 * k, 0.065 * k], [0.15 * k, 0.13 * k], [0.13 * k, 0.2 * k], [0.09 * k, 0.24 * k]], { m: 'glow', c, s: null, seg: 18 }); // prettier-ignore
+  out.lathe([x, y0 - 0.03 * k, z], [[0.16 * k, 0], [0.1 * k, 0.05 * k], [0.02, 0.1 * k]], W(o.c || '#c98a3a', { seg: 18 })); // prettier-ignore
 }
 /** big stone slabs: every fourth a little lighter, thin joints. Lies on a floor at y */
 export function slabs(out, [x0, z0, x1, z1], n, c, o = {}) {
