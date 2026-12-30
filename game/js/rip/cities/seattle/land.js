@@ -116,9 +116,11 @@ const PAINT = /* glsl */ `
     float n1 = sNoise(p * .23 + 3.), n2 = sNoise(p * .9 + 17.), n3 = sNoise(p * 3.1 + 5.), up = sN.y, wob = (n2 - .5) * .7 + (n3 - .5) * .22, calm = 1. - smoothstep(.04, .16, px);
     float on = -(m.r + wob * .55); // above 0 on the trail
     // ---- the forest floor: needles, and moss in large soft-cornered sheets on them
-    float b = n1 * .62 + n2 * .38;
+    // on a slope the needles have slid into long drifts, dry and pale on top, and the moss comes down over them in tongues
+    float b = n1 * .62 + n2 * .38, side = smoothstep(.985, .955, up), slid = sin(sP.y * 4.4 + n2 * 4.2 + n1 * 5.), sw = max(fwidth(slid), 1e-4) * 1.4;
     c = mix(${v3(C.duff)}, ${v3(C.duff2)}, sCut(n2 - .56, max(fwidth(n2), 1e-4) * 1.4));
-    float ms = b - .43 + .1 * smoothstep(3., 0., m.b) - .16 * smoothstep(.8, 0., m.r) + .1 * smoothstep(5., 9., m.r) + .13 * smoothstep(.96, .84, up);
+    c = mix(c, c * vec3(.8, .74, .84), sCut(slid - .1, sw) * side); c = mix(c, ${v3('#a9714f')}, sCut(slid - .45, sw) * side);
+    float ms = b - .43 + .1 * side * smoothstep(.62, .3, abs(sNoise(vec2(p.x * .55 + 3., p.y * .16)) - .72) * 2.) + .1 * smoothstep(3., 0., m.b) - .16 * smoothstep(.8, 0., m.r) + .1 * smoothstep(5., 9., m.r) + .13 * smoothstep(.96, .84, up);
     float mw = max(fwidth(ms), 1e-4) * 1.4; // the edge is as sharp up close as further off
     c = mix(c, ${v3(C.moss3)}, sCut(ms + .035, mw));
     c = mix(c, ${v3(C.moss)}, sCut(ms, mw));

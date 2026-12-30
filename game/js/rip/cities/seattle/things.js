@@ -109,7 +109,7 @@ export function trailhead(out) {
   flat(out, [[-0.95, 0.72], [-0.83, 0.72], [-0.82, 0.86], [-0.84, 0.95], [-0.87, 0.88], [-0.9, 0.97], [-0.93, 0.87], [-0.97, 0.9]], 0.0, HUE.red, { two: 1 }); // prettier-ignore
   // sticks to borrow
   for (let i = 0; i < 6; i++) out.rod([-1.44 - i * 0.055, 0, 0.18 + (i % 2) * 0.1], [-1.24 - i * 0.03, 1.28 + r.in(-0.1, 0.18), -0.1], 0.02, W(r.of([C.drift, C.alder, C.madrona2, C.cedar3]), { seg: 6, r2: 0.015 })); // prettier-ignore
-  sign(out, 'lend', -1.36, 0.62, 0.32, 0.5, { board: C.board3, roll: -0.05, edge: 0.02, t: 0.03 });
+  sign(out, 'lend', -1.36, 0.62, 0.125, 0.5, { board: C.board3, roll: -0.05, edge: 0.02, t: 0.03 });
   lantern(out, 0.92, 2.28, 0.42, { c: HUE.butter, k: 0.55 });
   steam(out, -0.4, 2.7, 0.3, 0.2, 0.9);
 }
@@ -188,7 +188,7 @@ export function stand(out) {
     out.in(0, 0, -d / 2, 0, (q) => shingles(q, x0 - 0.22, x1 + 0.22, h + 0.62, 0.62, d / 2 + 0.24, 12)),
   );
   for (const s of [-1, 1]) { const x = s * (w / 2 - 0.01), P = [[x, h, 0], [x, h, -d], [x, h + 0.56, -d / 2]]; out.poly(s > 0 ? P : P.reverse(), W(C.cedar)); } // prettier-ignore
-  out.rod([-0.9, h + 0.2, -d + 0.3], [-0.9, h + 0.95, -d + 0.3], 0.07, { m: 'metal', c: '#a9a3b4', s: null, seg: 9 }), out.lathe([-0.9, h + 0.98, -d + 0.3], [[0.13, 0], [0.02, 0.09], [0, 0.1]], W('#7b7690', { seg: 9 })), steam(out, -0.9, h + 1.1, -d + 0.3, 0.35, 1.6); // prettier-ignore
+  out.rod([-0.9, h + 0.2, -d + 0.3], [-0.9, h + 0.95, -d + 0.3], 0.07, { m: 'metal', c: '#a9a3b4', s: null, seg: 9 }), out.lathe([-0.9, h + 0.93, -d + 0.3], [[0, 0], [0.13, 0], [0.02, 0.09], [0, 0.1]], W('#7b7690', { seg: 9 })), steam(out, -0.9, h + 1.1, -d + 0.3, 0.35, 1.6); // prettier-ignore
   awning(out, x0 - 0.05, x1 + 0.05, h - 0.02, 0.24, 1.05, ['#ffc83e', '#fff1d6'], { w: 0.3 });
   for (const s of [-1, 1])
     out.rod([s * (w / 2), h - 0.26, 1.02], [s * (w / 2), h - 0.62, 0.05], 0.018, S(C.iron, { seg: 5 }));
@@ -219,7 +219,7 @@ export function stand(out) {
   for (let i = 0; i < 6; i++)
     shut(out, [x1 + 0.34 + 0.1 * cos(i * 1.05), 0.36, 0.12 + 0.1 * sin(i * 1.05)], WET[i], 0.7);
   out.hard({ t: 'cyl', c: out.P(x1 + 0.34, 0.3, 0.12), r: 0.24, h: 0.3 }, { s: 'wood' });
-  out.in(x0 - 0.42, 0, 0.34, 0.35, (q) => { q.box([0, 0.52, 0], [0.66, 0.86, 0.04], { ...W(C.cedar), pitch: -0.14 }), q.box([0, 0.5, -0.2], [0.6, 0.86, 0.04], { ...W(C.cedar2), pitch: 0.16 }); sign(q, 'menu', 0, 0.53, 0.095, 0.58); q.hardBox([0, 0.45, -0.08], [0.66, 0.9, 0.34], { s: 'wood' }); }); // prettier-ignore
+  out.in(x0 - 0.42, 0, 0.34, 0.35, (q) => { q.box([0, 0.52, 0], [0.66, 0.86, 0.04], { ...W(C.cedar), pitch: -0.14 }), q.box([0, 0.5, -0.145], [0.6, 0.86, 0.04], { ...W(C.cedar2), pitch: 0.16 }); sign(q, 'menu', 0, 0.53, 0.095, 0.58); q.hardBox([0, 0.45, -0.08], [0.66, 0.9, 0.34], { s: 'wood' }); }); // prettier-ignore
   crate(out, x1 + 0.42, -0.62, 0.5, 0.34, 0.42, { fill: '#e8452c', r: 0.05, yaw: 0.1 });
 }
 /** the bench with the view, and what stands about at the lookout */
@@ -244,7 +244,7 @@ export function lookout(out) {
   );
   // a slanted board with a drawing of what one sees
   out.in(0.9, y(0.9, E + 0.18), E + 0.16, 0.04, (q) => {
-    for (const s of [-1, 1]) q.rod([s * 0.5, -0.1, 0], [s * 0.5, 0.86, 0], 0.05, W(C.cedar, { seg: 7 }));
+    for (const s of [-1, 1]) q.rod([s * 0.5, -0.1, 0], [s * 0.5, 0.92, 0], 0.05, W(C.cedar, { seg: 7 }));
     q.box([0, 0.94, 0.02], [1.36, 0.05, 0.52], { ...W(C.cedar2), pitch: 0.62, s: 'wood' });
     const P = [
       [-0.64, 0.23],
@@ -254,14 +254,14 @@ export function lookout(out) {
     ].map(([u, v]) => q.P(u, 0.94 + v * sin(0.62) + 0.034, 0.02 - v * cos(0.62) + 0.022));
     (q.soft ||= []).push({ P, sign: 'view', uv: [0, 1], amp: 0, ph: 0, n: [1, 1] });
   });
-  sign(out, 'out', 3.4, y(3.4, E) + 0.6, E + 0.14, 0.62, { board: '#2f7d6a', edge: 0.03, roll: -0.04 });
+  sign(out, 'out', 3.4, y(3.4, E) + 0.6, E + 0.078, 0.62, { board: '#2f7d6a', edge: 0.03, roll: -0.04 });
   // umbrellas that dry in the sun
   umbrella(out, [-4.15, y(-4.4, -5) + 0.3, -5.3], 2.6, 1.05, '#e8452c', '#ff8f5e', 1); // prettier-ignore
   for (const [x, c] of [
     [-2.2, 2],
     [-1.96, 4],
   ])
-    shut(out, [x, y(x, E) + 0.2, E + 0.06], WET[c], 0.68);
+    shut(out, [x, y(x, E) + 0.2, E - 0.06], WET[c], 0.68);
   // two stumps and a third with a game of stones on it
   const [a, b] = SEATS,
     m = [(a.x + b.x) / 2, (a.z + b.z) / 2];
@@ -271,9 +271,7 @@ export function lookout(out) {
   for (const [i, j, c] of [[0, 1, C.stone2], [1, 2, C.stone2], [3, 0, C.cream], [2, 1, C.cream], [3, 2, C.cream], [0, 3, C.stone2]]) out.ball([m[0] - 0.165 + i * 0.11, t + 0.014, m[1] - 0.165 + j * 0.11], 0.034, { ...W(c), seg: 8, rings: 4, sy: 0.5 }); // prettier-ignore
   // light bulbs from the stand to the firs, for the evenings
   const s1 = G.at('stand', 1.2, 0.2, 2.9);
-  bulbs(out, s1, [1.4, 5.0, 12.2], 0.5, 9),
-    bulbs(out, [1.0, 5.0, 12.2], [-4.6, 4.6, 9.8], 0.4, 6),
-    bulbs(out, [-5.0, 4.6, 9.4], [-9.0, 4.4, 8.6], 0.35, 4);
+  bulbs(out, s1, [1.3, 5.0, 12.4], 0.5, 9), bulbs(out, [0.2, 5.0, 12.4], [-9.1, 4.5, 8.95], 0.65, 10);
   mug(out, [4.0, H(4.35, -3.7) + 0.45, -3.62], '#2f9fa0', 1);
 }
 const mug = (out, [x, y, z], c, hot) => {
@@ -345,8 +343,8 @@ export function beach(out) {
   const y = H;
   kayak(out, -14.2, -22.2, 0.5, '#e8452c', '#ff8f5e'), kayak(out, -15.4, -21.6, 0.62, '#ffc83e', '#ffe08a');
   out.rod(
-    [-13.5, y(-13.5, -23.2) + 0.42, -23.1],
-    [-15.6, y(-15.6, -21.0) + 0.46, -20.6],
+    [-13.42, y(-13.42, -23.22) + 0.43, -23.2],
+    [-15.67, y(-15.68, -20.5) + 0.43, -20.52],
     0.016,
     S(HUE.navy, { seg: 5 }),
   );
