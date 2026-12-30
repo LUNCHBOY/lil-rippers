@@ -85,6 +85,8 @@ const BACK = 42,
   MORE = 11;
 /** how quickly the hips come round after the eyes, per second */
 const TURNS = 26;
+/** somebody reaches for an edge this steeply and this far out to the side, radians */
+const REACH = { up: 0.8, out: 0.3 };
 /** and how quickly their weight is thrown up onto something and caught again */
 const HEAVE = 45;
 /** how fast each part gets over the past, compared with the hips: arms trail, hands trail more, that is overlap */
@@ -1048,18 +1050,23 @@ export class Animator {
     q.vy = p.vy;
     this.cut(q.again ? 'air again' : 'air', q.t < 0.1 ? 4.6 : 4);
   }
+  /** right under something there is no edge to reach for, only a ceiling to push the hands into */
+  roofed() {
+    const q = !this.rig.baby && this.ctx_.near?.(this.x, this.y + this.rig.wp[BONE.head][1] + 0.35, this.z);
+    return !!q && q.d < 0.2;
+  }
   /** in the air in front of something that can be climbed: the hands go for its edge, the knees stay out of it */
   reachUp(o, p, q) {
     const S = this.fit.size,
       d = (0.45 + this.speed * S * 0.08) / S,
       // (felt for from 2.8 m up, and what comes back from there is the inside of something higher)
       top = this.m.ground(this.x + Math.sin(this.face) * d, this.y + 2.2 / S, this.z + Math.cos(this.face) * d) - this.y,
-      can = !this.act && !this.ctx_.hold && top * S > 0.7 && top * S < 2.75 && p.vy > -6;
+      can = !this.act && !this.ctx_.hold && top * S > 0.7 && top * S < 2.75 && p.vy > -6 && !this.roofed();
     q.grab = damp(q.t < 0.03 ? 0 : q.grab || 0, can ? 1 : 0, 11, this.dt_);
     if (can) q.top = top;
     if (q.grab < 0.01) return;
     A.set(L.MANTLE_REACH);
-    for (const h of ARMS_C) A[h.fwd] = clamp(64 + (q.top - 0.8) * 90, 50, 166);
+    for (const h of ARMS_C) A[h.fwd] = clamp(64 + (q.top - 0.8) * 90, 50, this.rig.baby ? 166 : 140);
     layer(o, A, q.grab);
     this.m.follow = Math.max(this.m.follow, 14 + 14 * q.grab);
   }
@@ -1716,13 +1723,15 @@ export class Animator {
       want = up ? clamp((((p.tall || 0) + 0.06 - room) / this.fit.size) * 100, 0, 34) * lean : 0,
       d = (this.lower = damp(this.lower || 0, want, want > (this.lower || 0) ? 20 : 5, dt));
     if (d < 0.05) return;
-    const q = d / 27;
+    // in the air the knees come up to the body instead of the head going down in front of it
+    const air = M === MOVE.AIR && !this.rig.baby,
+      q = (d / 27) * (air ? 0.45 : 1);
     // a little: the neck is enough. More: the back, the hips go behind the feet, the knees give. The eyes stay on the way ahead
     o[C.head.down] += 16 * clamp(d / 7) - 26 * q;
     o[B.bend] += 34 * q;
     o[H.tilt] += 24 * q;
     o[H.fwd] -= 7 * q;
-    if (M !== MOVE.AIR) o[H.up] -= 0.56 * d;
+    if (M !== MOVE.AIR || air) o[H.up] -= (air ? 0.72 : 0.56) * d;
   }
   lookAt(dt, ctx, o) {
     const sH = this.sHead;
@@ -2627,6 +2636,26 @@ export class Animator {
       if (bone === 'head') this.roomFor(g, lerp(0.62, 0.4, w), 0.65, 0); // out and up on the way there
     }
   }
+  /**
+   * Forwards, up and a little apart, in one long arc with the elbow hardly bent. A wall in the way sends the hands further apart and only
+   * a little steeper: straight up beside the ears arms are two posts with a head between them
+   */
+  reachFor(g, S) {
+    const L_ = 0.97 * (g.l1 + g.l2) + 0.075 * this.rig.body.hand,
+      s = Math.sin(this.face),
+      k = Math.cos(this.face),
+      near = this.ctx_.near;
+    let free = 0;
+    for (let i = 0; i <= 4; i++) {
+      const up = Math.min(REACH.up + 0.08 * i, Math.asin(clamp((this.air.top + 0.03 - S[1]) / L_, 0, 1))),
+        out = REACH.out + 0.16 * i,
+        flat = L_ * Math.cos(up);
+      set(g.goal, S[0] + g.s * flat * Math.sin(out), S[1] + L_ * Math.sin(up), S[2] + flat * Math.cos(out));
+      const [x, y, z] = g.goal;
+      free = near ? near(this.x + x * k + z * s, this.y + y, this.z - x * s + z * k).d : 1;
+      if (free > 0.03) break;
+    }
+  }
   parkourHands(l, r, p, ctx) {
     const n = this.now;
     const near = n === 'air' && this.air.grab > 0.02 ? this.air.grab : 0;
@@ -2641,9 +2670,12 @@ export class Animator {
           z = 0.24;
         const room = Math.sqrt(Math.max(L_ * L_ - (x - S[0]) ** 2 - (z - S[2]) ** 2, 0.001));
         set(g.goal, x, Math.min(this.air.top + 0.03, S[1] + room), z);
+        if (!this.rig.baby) this.reachFor(g, S);
         cpy(g.from ||= v3(), g.goal);
         g.how = 'palm';
         g.w = near * near * (3 - 2 * near);
+        // up and down again round the shoulder, long all the way. The elbow is that of the pose, which goes the same way
+        if (!this.rig.baby) (g.round = true), (g.calm = 0);
       }
     if (n === 'vault') {
       const w = this.gripW(p),
