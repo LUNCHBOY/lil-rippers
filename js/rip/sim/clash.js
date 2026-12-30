@@ -302,7 +302,8 @@ export function touch(B) {
   }
   g.touching = 1;
   for (const [x, y] of [[a, b], [b, a]]) // prettier-ignore
-    if (x.grab && !y.guardT && !y.hold && !y.float) return B.grip(x, y);
+    // a hand takes hold of a block as well: that is what beats it
+    if (x.grab && !y.hold && !y.float) return B.grip(x, y);
   const px = (a.x + b.x) / 2,
     pz = (a.z + b.z) / 2,
     py = (a.y + b.y) / 2 + 0.09,

@@ -6,22 +6,6 @@ export const DT = 1 / 60;
 const g2 = { gx: 0, gz: 0 },
   a2 = { ax: 0, az: 0 };
 let rise = 0; // how fast the ground under it was going up, m/s
-/** which way r has to go to meet o with a dash: at where o will be by then. Into `out`, one long */
-export function lead(r, o, out) {
-  const V = T.ripVerb;
-  let x = o.x - r.x,
-    z = o.z - r.z;
-  const d = sqrt(x * x + z * z),
-    v = clamp(d > 0.01 ? (r.vx * x + r.vz * z) / d : 0, 0, V.dash),
-    gap = max(0, d - 0.3),
-    up = (V.dash * V.dash - v * v) / (2 * V.dashPush), // what it takes to get up to speed, m
-    t = min(0.45, gap < up ? (sqrt(v * v + 2 * V.dashPush * gap) - v) / V.dashPush : (V.dash - v) / V.dashPush + (gap - up) / V.dash) * V.dashLead; // prettier-ignore
-  x += o.vx * t;
-  z += o.vz * t;
-  const l = sqrt(x * x + z * z);
-  out.x = l > 0.01 ? x / l : cos(r.angle);
-  out.z = l > 0.01 ? z / l : sin(r.angle);
-}
 /** traits that make it quicker here and now, ×: for leaning and for running */
 function pace(B, r, k, o, d) {
   if (k.trait === 'bee') return B.bag.chainT ? 1 + k.traitK * min(6, B.bag.chain) : 1;
@@ -84,13 +68,16 @@ export function stepBody(B, r, k, o, i, f) {
       az = 0;
     if (r.ground) {
       const lip = d > FOOT - 0.06,
-        // the slope pushes, wherever it leads. A tip that likes the middle feels it more. The wall holds a fresh one better, and a high wall everybody
+        // gravity: the ground pulls down its own slope, into the nearest low place, wherever that is. Nothing else pulls anybody anywhere, neither to
+        // the middle nor to the other one. In sudden death, when nobody dares, it grows. A tip that likes the middle feels it more. The wall holds a fresh one better, and a high wall everybody
         // a fresh one holds on to the wall better. A gap has no wall to hold on to
         gap = L.gaps.length && L.open(r.x, r.z) > 0.5,
         fresh = 1 + M.fresh * clamp((r.spin - 0.25) / 0.5) * (r.whole * 0.5 + 0.5) * (gap ? M.gap : 1),
         hold = d > FOOT ? M.lip * fresh * (gap ? M.gapLip : 1 + M.shut * (1 - L.open(r.x, r.z))) : 1,
+        since = B.bag.sudden ? (B.bag.sudden - T.ripSudden.breath) / 60 - T.ripSudden.calm : 0,
         slope =
           M.g *
+          (d > FOOT ? 1 : 1 + max(0, since) * T.ripSudden.more) *
           (max(0.2, 1 + (tip.climb - 1) * (L.lows.length > 1 ? M.steep : 1)) * hold +
             (d > FOOT ? 0 : tip.mid * M.mid * ctl * slick)) *
           (r.thrown && d <= FOOT ? M.skim : 1),
@@ -196,27 +183,18 @@ export function stepBody(B, r, k, o, i, f) {
       ax += lx * a;
       az += lz * a;
     }
-    // drawn to the other one, or shoved off by it
+    // in sudden death there is air between them at first, so that a dash has a run-up
     const gx = f.tx - r.x,
       gz = f.tz - r.z,
       g = sqrt(gx * gx + gz * gz) || 1;
     if (r.ground && !r.rush && !r.ghost && r.alive && i) {
-      // the bowl drags everything to its middle, and the two into each other, harder the nearer they are
-      // in sudden death there is air between them at first, so that a dash has a run-up. Drawn together only when nobody dares
       const Q = T.ripSudden,
-        since = B.bag.sudden ? (B.bag.sudden - Q.breath) / 60 : 0,
-        air = since && since < Q.calm && g < Q.air && !r.dashT && !r.dashW && !o.dashT && !o.dashW,
-        free = r.thrown || r.dashT || r.dashW ? 0 : ctl,
-        near = clamp(1.6 - g) + (since ? max(0, since - Q.calm) * Q.more : 0),
-        m = air ? -Q.apart * (1 - g / Q.air) : M.meet * near * free,
-        v = sqrt(r.vx * r.vx + r.vz * r.vz),
-        // going round each other they are drawn in: the more sideways it goes, the more its way bends. Straight in, or away, nothing bends
-        side = v > 0.05 ? (r.vx * gz - r.vz * gx) / (g * v) : 0,
-        h = air ? 0 : 1 - exp(-M.hunt * near * side * side * free * slick * DT);
-      r.vx += ((gx / g) * v - r.vx) * h;
-      r.vz += ((gz / g) * v - r.vz) * h;
-      ax += (gx / g) * m - ux * M.pull * free * min(1, d * 4);
-      az += (gz / g) * m - uz * M.pull * free * min(1, d * 4);
+        since = B.bag.sudden ? (B.bag.sudden - Q.breath) / 60 : 0;
+      if (since && since < Q.calm && g < Q.air && !r.dashT && !r.dashW && !o.dashT && !o.dashW) {
+        const m = -Q.apart * (1 - g / Q.air);
+        ax += (gx / g) * m;
+        az += (gz / g) * m;
+      }
     }
     if (r.wind) {
       ax -= (gx / g) * (r.windK / k.mass);
@@ -445,7 +423,9 @@ function balance(B, r, k, ctl, push) {
     if (r.feed) r.whole = min(1, r.whole + r.feedK * DT);
     if (r.ground && t > S.scrape * 0.7) cost += S.drag * (t / S.scrape);
     cost += (S.scrub * r.scrape) / k.life;
-    r.spin = B.bag.sudden ? T.ripSudden.spin : clamp(r.spin - cost * DT); // in sudden death nobody runs down
+    B.bag.sudden && B.bag.sudden < T.ripSudden.stay * 60
+      ? (r.spin = T.ripSudden.spin) // in sudden death nobody runs down, unless nobody does anything for a long time
+      : (r.spin = clamp(r.spin - cost * (B.bag.sudden ? T.ripSudden.tire : 1) * DT));
   }
   if (r.scrape > 0.05 && B.bag.scrape === 0 && B.bag.phase === 2) {
     B.emit(r, 'scrape', { x: r.x, y: r.y, z: r.z, force: 0.25 + 0.6 * r.scrape, floor: 1 });

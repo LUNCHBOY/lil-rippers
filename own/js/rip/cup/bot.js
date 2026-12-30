@@ -116,6 +116,8 @@ export const KEEP = 128;
 const R = BOWL.r,
   TOUCH = RIPPER.r * 2,
   PAST = 2.2; // a run that misses is aimed so far beside, for every metre between them: some 65 degrees
+/** whose special takes hold of the other one */
+const GRABS = ['crab', 'pelican', 'macaque', 'hippo'];
 /** what one look at an arena tells: how far out its groove runs (share of R, 0: none), and whether the middle is a hill. Worked out once */
 const known = new Map();
 function ground(S) {
@@ -454,10 +456,12 @@ export class Bot {
     if (clock >= rows[at + ASK]) {
       rows[at + ASK] = clock + 6;
       if (!away && !me.tell && !me.mv && !last && clock > 300 * (1 - 2 * skill))
-        this.moves(battle, me, { d, danger, open: soft > 0.7, ledge, bold, behind, health: rows[see + WHOLE] }, at, o); // prettier-ignore
+        this.moves(battle, me, { d, danger, open: soft > 0.7, ledge, bold, behind, health: rows[see + WHOLE], guards }, at, o); // prettier-ignore
     }
     // somebody new to it does not think of the edge: no run at one who stands high, that would only throw them out
     if (rows[at + DASHAT] && its > S.foot * 0.45 && !last && this.dice(beat, 46) > skill * 2) rows[at + DASHAT] = 0;
+    // a block is no use against somebody who comes to take hold
+    if (rows[at + GUARDAT] && battle.rippers[1 - this.seat].grab && this.dice(beat, 48) < skill) rows[at + GUARDAT] = 0;
     if (t - rows[at + PRESS] < 4);
     else if (rows[at + GUARDAT] && clock >= rows[at + GUARDAT]) {
       // a finger has to come up first
@@ -469,11 +473,16 @@ export class Bot {
       rows[at + PRESS] = t;
       if (!(guards && this.dice(t, 23) < skill)) {
         o.b |= BTN.DASH;
-        // a gentle one runs past more often than not, a weak one now and then. Clearly past: a dash that is only a little off finds its way
+        // a gentle one runs past more often than not, a weak one now and then. Clearly past
         const past = max((last ? 0.35 : 0.6) * this.gentle, last ? 0 : 0.4 * (1 - skill) * (1 - skill)),
           by = this.dice(t, 28) < past ? (this.dice(t, 26) < 0.5 ? -PAST : PAST) : 0;
-        x = nx - nz * by;
-        z = nz + nx * by;
+        // a dash goes where the stick points and nowhere else: whoever is good at it aims at where the other one will be
+        const run = min(0.3, max(0, d - TOUCH) / T.ripVerb.dash + 0.06) * skill,
+          ax = dx + rows[see + OVX] * run,
+          az = dz + rows[see + OVZ] * run,
+          al = sqrt(ax * ax + az * az) || 1;
+        x = ax / al - nz * by;
+        z = az / al + nx * by;
         much = 1;
       }
     }
@@ -511,7 +520,7 @@ export class Bot {
   /** the big things: when they count, not the moment they are ready. But never kept until it is too late */
   moves(battle, me, see, at, o) {
     const { seat, skill, rows } = this,
-      { d, danger, open, ledge, bold, behind, health } = see,
+      { d, danger, open, ledge, bold, behind, health, guards } = see,
       t = battle.tick,
       clock = rows[at + CLOCK],
       kit = battle.kits[seat],
@@ -534,7 +543,9 @@ export class Bot {
       const keeps =
         kit.bond >= 3 && this.dice(battle.round, 42) < this.want.save * lerp(0.6, 1, skill) && !(bold && me.heat < 0.8);
       const now = (d > a && d < (b * R) / 1.35) || (danger && SHELTER.includes(core));
-      if (!keeps && now && good && q < lerp(0.2, 0.6, skill)) o.b |= BTN.SPECIAL;
+      // it takes hold: best of one who blocks
+      if (guards && GRABS.includes(core) && d < R * 0.9 && this.dice(t, 53) < skill * 0.5) o.b |= BTN.SPECIAL;
+      else if (!keeps && now && good && q < lerp(0.2, 0.6, skill)) o.b |= BTN.SPECIAL;
       // a beginner sometimes just presses it
       else if (!keeps && this.dice(t, 45) < (1 - skill) * 0.012) o.b |= BTN.SPECIAL;
     }
