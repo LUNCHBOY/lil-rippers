@@ -450,7 +450,7 @@ function hall(o) {
       o.span([x0, 0, c - 1.9], [x1, 0.42, c + 1.9], { m: 'wall', c: foot, cap: '#5d3b34', s: 'stone' });
       for (const [p, q] of [[c - 1.9, c - 1.72], [c + 1.72, c + 1.9]]) beam(o, [x0, 0.42, p], [x1, 0.5, q], chalk);
       for (const x of [x0, x1 - 0.18]) beam(o, [x, 0.42, c - 1.9], [x + 0.18, 0.5, c + 1.9], chalk);
-      for (let i = 0; i < 9; i++) bush(o, x0 + 0.5 + r() * 4.5, 0.62, c - 1.4 + r() * 2.8, 0.34 + r() * 0.2, { c: leaves[i % 4], bloom: petals[(i + (s > 0 ? 2 : 0)) % 5] }); // prettier-ignore
+      for (let i = 0; i < 9; i++) bush(o, x0 + 0.5 + r() * 4.5, 0.62, c - 1.4 + r() * 2.8, 0.34 + r() * 0.2, { c: leaves[i % 4], foot: 0.41, bloom: petals[(i + (s > 0 ? 2 : 0)) % 5] }); // prettier-ignore
       for (let i = 0; i < 24; i++) {
         const x = x0 + 0.3 + r() * 4.9,
           z = c + (i % 2 ? 1 : -1) * (1.2 + r() * 0.4);
@@ -517,7 +517,7 @@ function lagoon(o) {
   }
   // an island, reeds and lilies
   for (const [k, y, c] of [[1.2, 0.13, '#c9a873'], [1, 0.16, '#7ea950']]) blob(o, -18.4, -62.6, 2 * k, 1.5 * k, c, y, 3);
-  for (let i = 0; i < 5; i++) bush(o, -19.4 + i * 0.5, 0.5, -62.9 + (i % 2) * 0.7, 0.55, { c: leaves[i % 4], bloom: i % 2 ? '#ff8092' : null }); // prettier-ignore
+  for (let i = 0; i < 5; i++) bush(o, -19.4 + i * 0.5, 0.5, -62.9 + (i % 2) * 0.7, 0.55, { c: leaves[i % 4], foot: 0.1, bloom: i % 2 ? '#ff8092' : null }); // prettier-ignore
   for (const [x, z] of [[-12.8, -54.6], [-14.6, -51.9], [-12.6, -67.4], [-14.4, -69.9], [-20.2, -69.8], [-22.4, -56.4], [-22.8, -64.4]]) {
     for (let i = 0; i < 16; i++) {
       const u = x + r() * 0.9 - 0.45,
@@ -535,7 +535,7 @@ function lagoon(o) {
   }
   for (let i = 0; i < 15; i++) {
     const a = 1.75 + i * 0.21;
-    bush(o, -17.6 + 7.4 * cos(a), 0.7, -61 + 11.4 * sin(a), 1.2 + r() * 0.5, { c: leaves[i % 4], bloom: i % 3 ? null : '#f68199' });
+    bush(o, -17.6 + 7.4 * cos(a), 0.7, -61 + 11.4 * sin(a), 1.2 + r() * 0.5, { c: leaves[i % 4], foot: 0, bloom: i % 3 ? null : '#f68199' });
   }
   const c = ['#4a3f63', '#d9728c', '#2f6a66', '#ffc6a4'];
   rail(o, [-12.7, -50.3], [-11.55, -56], c);
@@ -726,7 +726,7 @@ function borders(o) {
   const row = (a, b, n, k = 1.2) => {
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      bush(o, a[0] + (b[0] - a[0]) * t, 0.7 + r() * 0.2, a[1] + (b[1] - a[1]) * t, k + r() * 0.3, { c: leaves[i % 4], bloom: i % 4 === 2 ? petals[i % 5] : null }); // prettier-ignore
+      bush(o, a[0] + (b[0] - a[0]) * t, 0.7 + r() * 0.2, a[1] + (b[1] - a[1]) * t, k + r() * 0.3, { c: leaves[i % 4], foot: 0, bloom: i % 4 === 2 ? petals[i % 5] : null }); // prettier-ignore
     }
   };
   // a step further back than the others: with your back to it the camera has to fit in between
