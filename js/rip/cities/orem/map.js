@@ -2,7 +2,7 @@
 // Every piece belongs to a part of the mall, its cell: what one cannot see from where one stands is not drawn (zones.js).
 import { rail, start, dining } from './directions.js';
 import { piece } from '../kit/build.js';
-import { dice } from '../kit/draw.js';
+import { crown } from '../kit/palm.js';
 import { SKY, INDOOR } from './look.js';
 import * as P from './plan.js';
 import * as A from './hall.js';
@@ -84,7 +84,7 @@ export const CITY = {
     ...Object.entries(P.about(D, T)).map(([k, f]) => all('about ' + k, f, k)),
     // they end a little lower, where the wall begins
     ...Object.entries(FRONTS).map(([id, f]) => at(id, (out, [w]) => f(out, [w, H.low - 0.22]))),
-    ...P.STEELS.map((x) => piece('steel ' + x, [x, 0, (FOODS.z0 + FOODS.z1) / 2], 0, (out) => (A.steel(out), T.blades(out, 1.0, 16, 0.5, ['#4f9a62', '#8fb864', '#3f8262'], dice(x + 9), 0.2)), { cell: 'food' })), // prettier-ignore
+    ...P.STEELS.map((x) => piece('steel ' + x, [x, 0, (FOODS.z0 + FOODS.z1) / 2], 0, (out) => (A.steel(out), crown(out, [0, 1.0, 0], 1.0, { n: 14, cut: 4, dry: 0, seed: x, cols: ['#9cc468', '#74b062', '#549862', '#40805e'] })), { cell: 'food' })), // prettier-ignore
     piece('stream', [BROOK[0], 0, BROOK[1]], 0, N.stream, { cell: 'brook' }),
     at('bridge', N.bridge),
     all('presents', B.presents, 'west'),

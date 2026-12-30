@@ -5,6 +5,7 @@ import { C } from './look.js';
 import { sign } from './signs.js';
 import { stones, quilt, snowshoes } from './doorstep.js';
 import { murals } from './mural.js';
+import { pad, painted, pillow, LAKE } from './soft.js';
 import { H, STREAM, SHORE, BROOK, TREES, FORK, FOODS, PORCH, LODGE, STEP, WEST, POST, roofAt } from './plan.js';
 const { PI, cos, sin, abs, min, max, round, hypot, atan2 } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -500,8 +501,11 @@ export function gate(out, [w, h]) {
  * the shell of a room: whatever is above the shops, and what stands between them. R: { x0, z0, x1, z1, h }. sides n s w e: [[from, to, kind], ..]
  *   f a front stands there: only the wall over it      w a plain wall      a a hall or an opening: nothing
  * o: c, posts: colour of the timber, holes in the ceiling, top: its colour, signs: [[side, along, what], ..] quilts and snowshoes high on the walls
+ *   paint: [[side, middle, width, what, colours, flip], ..] pictures on the plain walls
  */
 const B0 = H.low - 0.12;
+/** a strip lying on something: [x0, z0, x1, z1] */
+const flat3 = (out, [x0, z0, x1, z1], y, c) => out.poly([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], W(c)); // prettier-ignore
 const shell = (out, R, sides, o = {}) => {
   const { x0, z0, x1, z1, h } = R,
     eye = [(x0 + x1) / 2, 2, (z0 + z1) / 2],
@@ -530,6 +534,10 @@ const shell = (out, R, sides, o = {}) => {
       yaw = { n: 0, s: PI, w: PI / 2, e: -PI / 2 }[side];
     out.in(x, 0, z, yaw, (g) => what === 'q' ? quilt(g, 0, (B0 + h) / 2 + 0.1, 1.35, i % 2, QUILTS[i % 4]) : what === 's' ? snowshoes(g, 0, (B0 + h) / 2 + 0.05, 0.9) : bells(g, 0, B0 + 0.75, 0.14, 2)); // prettier-ignore
   }
+  for (const [side, u, w, what, cols, flip] of o.paint || []) {
+    const [x, z] = at[side](u);
+    out.in(x, 0, z, { n: 0, s: PI, w: PI / 2, e: -PI / 2 }[side], (g) => painted(g, w, what, { cols, flip }));
+  }
   ceiling(out, [x0, z0, x1, z1], h, o.holes || [], o.top || '#cfc0e6');
 };
 /** all the rooms at the ends of the halls, by the part of the mall they are in: court brook step east trees food */
@@ -551,6 +559,7 @@ export function rooms(out, part) {
       out.span([c, 0, min(z, z - e * 0.05)], [x1, 1.0, max(z, z - e * 0.05)], W(C.timber2));
       for (let x = c + 0.18; x < x1 - 0.2; x += 0.44) face(out, [[x, 0.14, z - e * 0.056], [x + 0.36, 0.14, z - e * 0.056], [x + 0.36, 0.9, z - e * 0.056], [x, 0.9, z - e * 0.056]], eye, '#8d6f68'); // prettier-ignore
       out.span([c, 1.0, min(z, z - e * 0.09)], [x1, 1.06, max(z, z - e * 0.09)], W(C.frame));
+      out.in((c + x1) / 2, 0, z, e > 0 ? PI : 0, (q) => painted(q, x1 - c, 'bend', { dado: 0, flip: e < 0, cols: e < 0 ? LAKE : undefined })); // prettier-ignore
     }
   // beside the south doors, where the shops end
   if (part === 'court') for (const [x, z] of [[-w, 15.8], [w, 16.4]]) up(out, [x, z], [x, 18.4], 0, b, [0, 2, 16.4], '#f0a868'), beam(out, [min(x, x * 0.985), 1.1, z], [max(x, x * 0.985), 1.2, 18.4], C.timber, { skip: 'zZ' }); // prettier-ignore
@@ -563,6 +572,7 @@ export function rooms(out, part) {
       up(out, [x, T.z1], [x, FORK.z0], 0, b, eye, C.plaster);
       out.span([min(x, x - s * 0.05), 0, T.z1], [max(x, x - s * 0.05), 1.0, FORK.z0], W(C.timber2));
       out.span([min(x, x - s * 0.09), 1.0, T.z1], [max(x, x - s * 0.09), 1.06, FORK.z0], W(C.frame));
+      if (s > 0) out.in(x, 0, (T.z1 + FORK.z0) / 2, -PI / 2, (q) => painted(q, FORK.z0 - T.z1, 'sun', { dado: 0 }));
     }
   if (part === 'brook') shell(out, S, { n: [[S.x0, S.x1, 'w']], s: [[S.x0, S.x1, 'f']], w: [], e: [[S.z0, WEST - w, 'w'], [WEST - w, WEST + w, 'a'], [WEST + w, S.z1, 'w']] }, { holes: [[-63.4, S.z0 + 2.8, -59.4, S.z0 + 8.2], [-63.4, S.z0 + 9.2, -59.4, S.z0 + 12.6]] }); // prettier-ignore
   if (part === 'step') shell( // prettier-ignore
@@ -574,20 +584,20 @@ export function rooms(out, part) {
       w: [[-10.4, -0.4, 'a'], [-0.4, 1.2, 'w'], [1.2, 5, 'f']],
       e: [[-10.4, -6.7, 'f'], [-6.7, -5, 'w'], [-5, 5, 'a']],
     },
-    { top: '#d3b9d6', c: C.sun, holes: [[-34.8, -8.8, -28, -3.6, 0.7], [-34.8, -1.8, -28, 3.4, 0.7]], signs: [['n', -28.4, 'q', 0], ['e', -8.55, 'q', 3], ['s', -31.4, 'q', 2], ['w', 3.1, 'q', 1], ['s', -35, 'b'], ['s', -27.8, 'b'], ['n', -34.2, 's']] },
+    { top: '#d3b9d6', c: C.sun, holes: [[-34.8, -8.8, -28, -3.6, 0.7], [-34.8, -1.8, -28, 3.4, 0.7]], signs: [['n', -28.4, 'q', 0], ['e', -8.55, 'q', 3], ['s', -31.4, 'q', 2], ['w', 3.1, 'q', 1], ['s', -35, 'b'], ['s', -27.8, 'b'], ['n', -34.2, 's']], paint: [['s', -35, 2.8, 'bend', LAKE, 1], ['s', -27.8, 2.8, 'bend', LAKE], ['n', -31.65, 2.5, 'sun']] },
   ); // prettier-ignore
   if (part === 'east') shell( // prettier-ignore
     out,
     PORCH,
     { n: [[20.2, 26.9, 'f']], s: [[20.2, 26.9, 'f']], w: [[-7.2, -5, 'w'], [-5, 5, 'a'], [5, 7.2, 'w']], e: [] },
-    { top: '#e8c3b0', holes: [[21.2, -5.8, 23.4, -1], [24, -5.8, 26, -1], [21.2, 1, 23.4, 5.8], [24, 1, 26, 5.8]], signs: [['n', 21.8, 'q', 2], ['n', 25.3, 's'], ['s', 21.8, 's'], ['s', 25.3, 'q', 0]] },
+    { top: '#e8c3b0', holes: [[21.2, -5.8, 23.4, -1], [24, -5.8, 26, -1], [21.2, 1, 23.4, 5.8], [24, 1, 26, 5.8]], signs: [['n', 21.8, 'q', 2], ['n', 25.3, 's'], ['s', 21.8, 's'], ['s', 25.3, 'q', 0]], paint: [['w', -6.1, 2.2, 'ridge', LAKE], ['w', 6.1, 2.2, 'ridge']] },
   ); // prettier-ignore
   // the trees. The wall behind the tree house is painted: fronts.js
   if (part === 'trees') shell( // prettier-ignore
     out,
     T,
     { n: [], s: [[T.x0, -w, 'w'], [-w, w, 'a'], [w, T.x1, 'w']], w: [], e: [[T.z0, -44.4, 'w'], [-44.4, -36.6, 'f'], [-36.6, T.z1, 'w']] },
-    { top: '#db9bb0', holes: [[-6.8, -40.2, -0.8, -35.2], [2.8, -40.2, 7.8, -35.2], [-3, -45.2, 3, -41.6]], signs: [['e', -38.2, 'q', 0], ['e', -40.5, 's'], ['e', -42.8, 'q', 1], ['s', -7.1, 'q', 2], ['s', 7.1, 's']] },
+    { top: '#db9bb0', holes: [[-6.8, -40.2, -0.8, -35.2], [2.8, -40.2, 7.8, -35.2], [-3, -45.2, 3, -41.6]], signs: [['e', -38.2, 'q', 0], ['e', -40.5, 's'], ['e', -42.8, 'q', 1], ['s', -7.1, 'q', 2], ['s', 7.1, 's']], paint: [['e', -35.2, 2.8, 'ridge', LAKE]] },
   ); // prettier-ignore
   if (part === 'trees') {
     // Painted cloud banks on the unglazed portions of the sunset ceiling.
@@ -603,7 +613,7 @@ export function rooms(out, part) {
   }
   if (part !== 'food') return;
   // where the food court leaves the arm
-  shell(out, FORK, { n: [], s: [], e: [], w: [[FORK.z0, -27.5, 'w'], [-27.5, -19.1, 'f'], [-19.1, FORK.z1, 'w']] }, { top: '#dcd6ea', holes: [[-3.2, -29, 3.2, -24.4], [-3.2, -22.2, 3.2, -17.6]], signs: [['w', -25.5, 'q', 3], ['w', -23.3, 'b'], ['w', -21.1, 'q', 0]] }); // prettier-ignore
+  shell(out, FORK, { n: [], s: [], e: [], w: [[FORK.z0, -27.5, 'w'], [-27.5, -19.1, 'f'], [-19.1, FORK.z1, 'w']] }, { top: '#dcd6ea', holes: [[-3.2, -29, 3.2, -24.4], [-3.2, -22.2, 3.2, -17.6]], signs: [['w', -25.5, 'q', 3], ['w', -23.3, 'b'], ['w', -21.1, 'q', 0]], paint: [['w', -29.05, 3.1, 'sun', LAKE], ['w', -17.55, 3.1, 'ridge']] }); // prettier-ignore
   out.span([F.x0 - 0.16, FORK.h - 0.42, F.z0], [F.x0 + 0.16, FORK.h - 0.012, F.z1], W(C.timber));
   for (const z of [F.z0 + 0.16, F.z1 - 0.16]) out.span([F.x0 - 0.15, 0, z - 0.15], [F.x0 + 0.15, FORK.h - 0.42, z + 0.15], W(C.timber2)), out.hardBox([F.x0, 2.8, z], [0.3, 5.6, 0.3], { s: 'wood' }); // prettier-ignore
   // the food court: its roof rises towards the mountains
@@ -616,6 +626,7 @@ export function rooms(out, part) {
       face(out, [[F.x0, b, z], [F.x1, b, z], [F.x1, F.h1, z], [F.x0, F.h, z]], eye, C.plaster); // prettier-ignore
       out.hardBox([(F.x0 + F.x1) / 2, 5.8, z + s * 0.25], [F.x1 - F.x0, 5, 0.5], { s: 'house' });
       for (const [x0, x1] of WALLS[s]) up(out, [x0, z], [x1, z], 0, b, eye, C.plaster), out.span([x0, 0, min(z, z - s * 0.05)], [x1, 1.0, max(z, z - s * 0.05)], W(C.timber2)), out.span([x0, 1.0, min(z, z - s * 0.09)], [x1, 1.06, max(z, z - s * 0.09)], W(C.frame)); // prettier-ignore
+      if (s > 0) out.in((28.4 + F.x1) / 2, 0, z, PI, (q) => painted(q, F.x1 - 28.4, 'sun', { dado: 0 }));
       // rafters of wood stick out over the counters
       for (const [x0, x1] of ROWS[s]) {
         for (let x = x0 + 0.5; x < x1; x += 1.1) out.box([x, 3.75, z - s * 0.45], [0.16, 0.2, 0.9], W(C.timber, { pitch: s * 0.22 })); // prettier-ignore
@@ -649,7 +660,12 @@ export function rooms(out, part) {
       for (const [i, c] of C2.entries()) {
         const l = (q - p - 0.24) / 2,
           a = p + 0.08 + i * (l + 0.08);
-        out.span([X - 1.08, 0.42, a], [X - 0.36, 0.54, a + l], { m: 'cloth', c, s: null }), out.box([X - 0.5, 0.72, a + l * (i ? 0.72 : 0.28)], [0.16, 0.36, 0.62], { m: 'cloth', c: tone(c, 0.16), s: null, roll: 0.22 }); // prettier-ignore
+        // quilted in long fields. Two pillows lean where one would lie down: one in its colour, one in the other
+        pad(out, [X - 0.72, 0.5, a + l / 2], [0.76, 0.17, l], 0.055, c);
+        for (let k = 1; k < 4; k++) flat3(out, [X - 1.03, a + (l * k) / 4 - 0.012, X - 0.41, a + (l * k) / 4 + 0.012], 0.589, tone(c, -0.2)); // prettier-ignore
+        const e = i ? a + l - 0.2 : a + 0.2, g = i ? -1 : 1; // prettier-ignore
+        pillow(out, [X - 0.68, 0.81, e], 0.62, 0.47, 0.24, tone(c, 0.22), g * -0.3);
+        pillow(out, [X - 0.84, 0.76, e + g * 0.22], 0.46, 0.37, 0.2, C2[1 - i], g * -0.45);
       }
     }
     out.hardBox([X + 0.2, 4.2, m], [0.4, 8.4, F.z1 - F.z0], { s: 'house' });
