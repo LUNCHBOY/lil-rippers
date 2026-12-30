@@ -1,9 +1,10 @@
 // Who one meets in the museum. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first, one in nearly every wing      HERO   the best of the house: comes from the knights to the bowl
-//   RIPLORD  Odessa Finch, chief curator, visiting the conservation workshop
+//   RIPLORD  Cornelia Vandergriff, chief curator, visiting the conservation workshop
 //   FOLK     how they spend the day, with everybody who is only here to look, to draw, to sweep, to sell a cake
 import { BOSS_PAINT } from '../../model/boss-coats.js';
+import { griffin } from '../../folk/lords.js';
 const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   boot = (main) => ({ id: 'boot', colors: { main, sole: '#fff1d6' } }),
@@ -120,9 +121,10 @@ export const HERO = {
   },
 };
 export const RIPLORD = {
-  // Chief curator. She chose to exhibit Goldseam with every repair visible.
+  // Chief curator for forty years, of a family that was here when this was New Amsterdam. She had Goldseam mended in gold for everybody to see,
+  // and then her own coat to match.
   id: 'met-riplord',
-  name: 'Odessa Finch',
+  name: 'Cornelia Vandergriff',
   hand: 'right',
   moves: 'careful',
   spot: 'mend-bench',
@@ -131,10 +133,10 @@ export const RIPLORD = {
     ['mend-bench', 'keep', 60],
     ['mend-shelf', 'peer', 30],
   ],
-  early: ['I hung this show. Take your time with it.', 'We kept every repair in view.', 'The last gallery is my favorite. Go see.'],
+  early: ['I hung this show. Take your time with it.', 'Never hide a crack, darling. Gild it.', 'The last gallery is my favorite. Go see.'],
   ready: 'You looked at everything. Now look here.',
   beaten: 'You leave a mark on this house. A gold one.',
-  card: { line: 'Chief curator of the Met' },
+  card: { line: 'She wears the museum' },
   rival: {
     cord: 'chain',
     skill: 0.84,
@@ -144,35 +146,18 @@ export const RIPLORD = {
     says: { hi: ['She broke nine times. Ready?'], won: ['Do not hit the seam. Wait for her.', 'Good pieces. Put them together.'], lost: ['Twice she covers up. Then she runs.'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'oval', cheeks: 0.5, chub: 0.1, jowl: 0.2, rest: 'warm', eyes: 'crescent', eyeSize: 1, brows: 'arch', browSize: 0.9, nose: 'soft', noseSize: 0.45, mouth: 'full', lashes: 0.6, blush: 0.5, creases: 0.45, brow: '#523947', glasses: { shape: 'square', color: '#391835' } }, // prettier-ignore
-    hair: { style: 'bun', color: '#b0a1b0', color2: '#fff6fb' },
-    body: { skin: SKIN.brown, height: 1.66, weight: 0.1, shoulders: 0.1, age: 56 },
+    face: { shape: 'long', cheeks: 0.3, jowl: 0.15, rest: 'grin', eyes: 'round', eyeSize: 1.0, brows: 'thin', browSize: 1.1, browY: 0.5, nose: 'hook', noseSize: 0.5, mouth: 'full', lashes: 1, blush: 0.6, creases: 0.6, brow: '#6a5a72', shadow: '#3f4bd1' }, // prettier-ignore
+    hair: { style: 'shortcrop', color: '#fff5e2', color2: '#ffffff' },
+    body: { skin: '#fbdac4', height: 1.72, weight: -0.3, shoulders: 0.1, age: 71 },
     wear: {
       hat: null,
-      top: { id: 'rollneck', fabric: 'curator', colors: { main: '#fff1d7', trim: '#261830' } },
-      bottom: { id: 'longskirt', colors: { main: '#281830' } },
-      shoes: { id: 'ankleshoe', colors: { main: '#261732', sole: '#ab7647' } },
-      extra: [{ id: 'stocking', colors: { stocking: '#39253f' } }],
+      top: { id: 'close', fabric: 'curator', colors: { main: '#1b1524', trim: '#f7b52c' } },
+      bottom: { id: 'longskirt', colors: { main: '#1b1524' } },
+      shoes: { id: 'ankleshoe', colors: { main: '#f7b52c', sole: '#1b1524' } },
+      extra: [],
     },
   },
-  wears: ({ head, chest }) => {
-    for (const s of [-1, 1]) {
-      head.ball(0.014, '#e5ad46', [s * 0.104, 0.046, 0.015], { n: 10 });
-      head.ball(0.018, '#fff5d9', [s * 0.106, 0.024, 0.016], { n: 12 });
-    }
-    // Silk scarf knotted on one side with a gold slide.
-    chest.rope([[-0.07, 0.139, 0.105], [0.028, 0.14, 0.104], [0.084, 0.17, 0.017],
-      [0, 0.188, -0.075], [-0.086, 0.165, 0.018]], 0.033, '#008381', { closed: true, n: 28, m: 8 });
-    chest.cut([[-0.04, 0], [0.016, 0], [0.078, -0.128], [0.03, -0.179]], 0.015, '#16b6a7', [-0.06, 0.132, 0.15]);
-    chest.cut([[0, 0], [-0.04, 0], [-0.1, -0.113], [-0.042, -0.086]], 0.015, '#007173', [-0.055, 0.132, 0.145]);
-    chest.ball(0.031, '#fbc454', [-0.076, 0.13, 0.14], { n: 12 });
-    chest.ball(0.02, '#134650', [-0.076, 0.13, 0.162], { n: 12 });
-    // Enamel museum pin with a columned facade.
-    chest.box([0.094, 0.052, 0.013], '#aa7432', [0.101, 0.042, 0.131]);
-    chest.box([0.088, 0.045, 0.014], '#f6ca72', [0.101, 0.042, 0.133]);
-    chest.cut([[-0.025, 0], [0, 0.013], [0.025, 0]], 0.004, '#402538', [0.101, 0.046, 0.141]);
-    for (const x of [0.086, 0.101, 0.116]) chest.box([0.008, 0.016, 0.004], '#402538', [x, 0.035, 0.141]);
-  },
+  wears: griffin,
 };
 const G = (id, name, hand, moves, look, more) => ({ id: 'met-' + id, name, hand, moves, look, ...more });
 export const OTHERS = [

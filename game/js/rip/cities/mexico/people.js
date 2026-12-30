@@ -6,6 +6,7 @@
 import { BOSS_PAINT } from '../../model/boss-coats.js';
 import { withMore } from '../kit/soul.js';
 import { more } from './more.js';
+import { luchadora } from '../../folk/lords.js';
 const SKIN = { light: '#f3cba8', sand: '#ecbd94', warm: '#dea87c', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   /** a Lil Ripper: id, name, 'core crown weight tip', colours, pattern, sticker */
@@ -177,8 +178,8 @@ export const HERO = {
   },
 };
 /**
- * The Riplord of the region. Grows flowers on the water gardens in the south of the city, like her mother: up at three, by boat, then by bicycle, and
- * at seven the whole square smells of marigolds. Counts in dozens, laughs at her own jokes first, gives the broken ones to the children
+ * The Riplord of the region. Grows marigolds on the water gardens of Xochimilco, like her mother: up at three, by boat, then by bicycle. On Friday
+ * nights she is somebody else, in a mask with ears, and the whole arena shouts her name. In the square she has not taken it off since
  */
 export const RIPLORD = {
   id: 'mexico-riplord',
@@ -191,10 +192,10 @@ export const RIPLORD = {
     ['flower-boat', 'keep', 35],
     ['flower-boat', 'flowers', 90, { with: { bench: 0.6 } }],
   ],
-  early: ['Two dozen left. Race you to sunrise!', 'Ask around first. They all know me.', 'Up since three. I can wait for you.'],
-  ready: 'Sold out! Now I have time for you.',
-  beaten: 'These are for you. No, take them!',
-  card: { line: 'Brings the morning by boat' },
+  early: ['Flowers till noon. Then the mask comes down!', 'Ask around first. They all know me.', 'I threw a guy out of the ring last night. How was yours?'],
+  ready: 'Sold out! Mask on. Get in the ring!',
+  beaten: 'Two out of three falls and you took them all!',
+  card: { line: 'Flowers by day, lucha by night' },
   rival: {
     cord: 'string',
     skill: 0.64,
@@ -207,30 +208,18 @@ export const RIPLORD = {
     says: { hi: ['Tizne knows the way.'], won: ['He always comes straight back.', 'Hit him, then guard. A tip!'], lost: ['Ay, how you bloomed!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'round', cheeks: 0.7, chub: 0.1, long: 0.03, rest: 'grin', eyes: 'crescent', eyeSize: 1, brows: 'soft', browSize: 1, browY: 0.2, nose: 'broad', noseSize: 0.3, mouth: 'wide', lashes: 0.8, blush: 0.6, brow: '#241a20', freckles: 0.4 }, // prettier-ignore
-    hair: { style: 'bun', color: '#2a1c26', color2: '#6a5a6e', tie: '#ff9f2e' },
-    body: { skin: SKIN.deep, height: 1.57, weight: 0.5, shoulders: 0.7, neck: 0.1, age: 20 },
+    face: { shape: 'soft', cheeks: 0.6, jaw: 0.2, rest: 'grin', eyes: 'upswept', eyeSize: 1.08, brows: 'bold', browSize: 1, browY: 0.15, nose: 'soft', noseSize: 0.4, mouth: 'full', lashes: 1, blush: 0.55, brow: '#1f1520' }, // prettier-ignore
+    hair: { style: 'crew', color: '#231826', color2: '#4a3348' },
+    body: { skin: '#d49a6c', height: 1.66, weight: 0.35, shoulders: 1.05, age: 24 },
     wear: {
       hat: null,
-      top: { id: 'airy', fabric: 'marigold', colors: { main: '#fff4d8', collar: '#bb1752', cuff: '#ec3762' } },
-      bottom: { id: 'longskirt', colors: { main: '#782450' } },
-      shoes: { id: 'ankleshoe', colors: { main: '#f24c54', sole: '#582846' } },
+      top: { id: 'close', fabric: 'marigold', colors: { main: '#1c1426', trim: '#f0206c' } },
+      bottom: { id: 'panel', colors: { main: '#1c1426', side: '#ff7a12', seam: '#f0206c' } },
+      shoes: { id: 'boot', colors: { main: '#ff7a12', toe: '#1c1426', sole: '#ffc21f', line: '#ffc21f', tab: '#f0206c', lace: '#f0206c' } },
       extra: [],
     },
   },
-  wears: ({ head }) => {
-    marigold(head);
-    // A second harvest across the bun, with the colours of her boat.
-    for (let i = -2; i <= 2; i++) {
-      const x = i * 0.055, y = 0.211 - i * i * 0.016, z = 0.062 - i * i * 0.01;
-      head.ball(0.047, '#007660', [x, y - 0.018, z - 0.023], { n: 8 });
-      for (let j = 0; j < 7; j++) {
-        const a = j * Math.PI * 2 / 7;
-        head.ball(0.02, i % 2 ? '#eb2854' : '#ff8b16', [x + Math.sin(a) * 0.025, y + Math.cos(a) * 0.025, z], { n: 7 });
-      }
-      head.ball(0.023, '#ffcf29', [x, y, z + 0.013], { n: 8 });
-    }
-  },
+  wears: luchadora,
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [

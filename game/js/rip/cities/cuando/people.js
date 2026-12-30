@@ -6,6 +6,7 @@
 import { BOSS_PAINT } from '../../model/boss-coats.js';
 import { withMore } from '../kit/soul.js';
 import { more } from './more.js';
+import { riverqueen } from '../../folk/lords.js';
 const SKIN = { honey: '#a06c4e', brown: '#8a5842', deep: '#744738', dark: '#623c32' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   boot = (main) => ({ id: 'bootie', colors: { main, sole: '#4a3440', cuff: '#d9a860' } }),
@@ -145,7 +146,7 @@ export const HERO = {
   },
   wears: ({ head }) => sunhat(head, '#7f8a4c', '#e2492f'),
 };
-/** thirty-four. Builds boats, takes everybody over the river, and knows every hippo by its ears */
+/** thirty-four. Builds boats, knows every hippo by its ears, and no crocodile on this river comes near her. She says they are being polite */
 export const RIPLORD = {
   id: 'cuando-riplord',
   name: 'Inonge Mubita',
@@ -158,10 +159,10 @@ export const RIPLORD = {
     ['lord-boat', 'plane', 90, { with: { bench: 0.87 } }],
     ['lord-water', 'peer', 25],
   ],
-  early: ['Ears like leaves: that is Grandmother.', 'Take a boat. The river talks to you.', 'This plank first. Go over, come back.'],
-  ready: 'The river is quiet. So are we. Come.',
+  early: ['Ears like leaves: that is Grandmother.', 'Take a boat. The river talks to you.', 'The big croc? He moves over when I swim.'],
+  ready: 'The river went quiet. It wants to watch. Come!',
   beaten: 'You came like water. Take a boat, friend!',
-  card: { line: 'Knows every hippo by its ears' },
+  card: { line: 'The crocodiles make way for her' },
   rival: {
     cord: 'crank',
     skill: 0.76,
@@ -171,26 +172,18 @@ export const RIPLORD = {
     says: { hi: ['Quiet Water has all day.'], won: ['A log, you thought. Everybody does.', 'When it lies still, do not come close.'], lost: ['Ha! You looked twice. Very good!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'oval', cheeks: 0.5, jowl: 0.15, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'arch', browSize: 1, browY: 0.1, nose: 'broad', noseSize: 0.45, mouth: 'full', lashes: 0.8, blush: 0.4, creases: 0.1, brow: '#2a1f28' }, // prettier-ignore
-    hair: { style: 'crew', color: '#2a1f28', color2: '#593338' },
-    body: { skin: SKIN.dark, height: 1.78, weight: 0.5, shoulders: 1.0, neck: 0.2, age: 34 },
+    face: { shape: 'oval', cheeks: 0.5, jaw: 0.1, rest: 'smile', eyes: 'upswept', eyeSize: 1.08, brows: 'arch', browSize: 1.05, browY: 0.1, nose: 'broad', noseSize: 0.4, mouth: 'full', lashes: 1, blush: 0.4, brow: '#2a1f28', shadow: '#f2a03c' }, // prettier-ignore
+    hair: { style: 'crew', color: '#241a26', color2: '#593338' },
+    body: { skin: '#6b4234', height: 1.84, weight: 0.45, shoulders: 1.15, neck: 0.1, age: 34 },
     wear: {
       hat: null,
-      top: { id: 'blouse', fabric: 'river', colors: { main: '#00666c', trim: '#ffc249' } },
-      bottom: { id: 'longskirt', colors: { main: '#00666c' } },
+      top: { id: 'blouse', fabric: 'river', colors: { main: '#e8361f', trim: '#ffbe26' } },
+      bottom: { id: 'longskirt', colors: { main: '#e8361f' } },
       shoes: shoe('#4a3440'),
       extra: [],
     },
   },
-  wears: ({ head, chest }) => {
-    wrap(head, '#ffc93f', '#166a74', -0.6);
-    for (let i = 1; i < head.P.length; i += 3) head.P[i] += 0.04;
-    beads(chest, ['#f67e28', '#ffe2a0', '#7c9849'], 0.012);
-    for (const s of [-1, 1]) {
-      head.rope([[s * 0.08, 0.021, 0], [s * 0.099, 0, 0.014]], 0.005, '#ffbf27', { n: 4 });
-      head.ring(0.026, 0.006, '#ffbf27', [s * 0.099, -0.022, 0.014], { n: 14, rot: [0, s * 0.5, 0] });
-    }
-  },
+  wears: riverqueen,
 };
 /** who else is here: they talk, and cheer */
 export const OTHERS = [

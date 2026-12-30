@@ -179,7 +179,7 @@ export default async ({ page, shot, wait, log }) => {
       for (let k = 0; k < 6; k++) await wait(350), await page.run(0.3);
       await shot('s-duy-crest');
       const T = await page.eval(() => import('/js/rip/tour/index.js').then((m) => JSON.stringify([m.tour(rip).page('seattle').riplord, rip.save.data.tour.cities.seattle.beat['seattle-riplord']]))); // prettier-ignore
-      ok('Duy', T.includes('beaten'), T);
+      ok('Leif', T.includes('beaten'), T);
       await come();
       ok('afterwards', (await page.eval(() => rip.place.riplord?.state)) === 'beaten');
     },
