@@ -165,7 +165,8 @@ const waves = (arm, by, hz, more = {}) =>
     bit([[{ R: { shrug: 4, ...arm, palm: 22, ...OPEN }, chest: { lean: 5, bend: -2 }, head: { tilt: -7 }, ...more.pose }, more.held || 1.35, 0.3]], { face: 'grin', also: (o, u, k) => { const s = sin((u - 0.2) * hz * 2 * PI); o[C.R.elbow] += by * s * k; o[C.R.out] -= by * 0.25 * s * k; o[C.R.wrist] -= 9 * Math.cos((u - 0.2) * hz * 2 * PI) * k; o[C.chest.lean] += 1.5 * s * k; more.also?.(o, u, k); } }), // prettier-ignore
   wide = waves(raised(34, 72, 44, 4), 22, 2),
   high = waves(raised(50, 76, 28, 8), 24, 1.8, { also: (o, u, k) => toes(o, k * 0.8), pose: { chest: { lean: 8, bend: -6 }, head: { down: -4, tilt: -6 } } }), // prettier-ignore
-  small = waves({ fwd: 48, out: 34, twist: 5, elbow: 118 }, 15, 2.6, { held: 1.1, pose: { chest: { bend: 3 }, head: { tilt: -9 } } }),
+  // beside the cheek, never before the face
+  small = waves({ fwd: 28, out: 46, twist: -34, elbow: 112 }, 13, 2.6, { held: 1.1, pose: { chest: { bend: 3 }, head: { tilt: -9 } } }),
   arms2 = bit([[{ L: { shrug: 6, ...raised(50, 70, 20), palm: 15, ...OPEN }, R: { shrug: 6, ...raised(42, 76, 30), palm: 15, ...OPEN }, chest: { bend: -6 }, head: { down: -5 } }, 1.4, 0.3]], { arms: 'LR', face: 'grin', also: (o, u, k) => { const s = sin(u * 10.5) * k; for (const A of [C.L, C.R]) (o[A.out] += 14 * s), (o[A.elbow] -= 14 * s); toes(o, 0.6 * k * abs(sin(u * 5.2))); } }); // prettier-ignore
 /** nobody who cheers stands still in between: the hands stay up, and from one foot to the other it goes, up and down. k: how much of it */
 const READY = pose({ L: { fwd: 14, out: 17, twist: 6, elbow: 92, palm: -8, ...FIST }, R: { fwd: 22, out: 15, twist: 4, elbow: 84, palm: -8, ...FIST } }), // prettier-ignore

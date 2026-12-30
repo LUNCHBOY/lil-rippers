@@ -203,6 +203,13 @@ for (const { id } of PEOPLE) {
     if (n !== p.did) r.go(((p.did = n) >> 1) % 4, n & 1);
     r.long = 99; // no other one meanwhile
   }); // prettier-ignore
+  // before every battle: the launcher out over the edge, the wind-up, the cord pulled, and a while of the fight
+  clip(`launch ${id}`, 'rip/stage/people.js', 9, () => big(id), (p, t, dt) => {
+    spin(t);
+    p.pull(t > 1 && t < 2.2 ? (t - 1) / 1.1 : t < 1 ? 0 : 1);
+    if (t > 2.3 && !p.did) p.rip(), (p.did = 1);
+    p.update(dt, ME, THEM);
+  }, { own: 1 }); // prettier-ignore
   if (id !== 'p14')
     clip(`stands ${id}`, FOLK, 42, () => person(id), (p, t) => {
       const n = min(6, Math.floor(t / 6));
