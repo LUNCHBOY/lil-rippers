@@ -108,7 +108,15 @@ export class Hands {
     for (const t of ['mousedown', 'mouseup']) on(t, () => this.doubt());
     on('mouseup', () => ((this.mouse = false), this.gone()));
     on('blur', drop);
-    on('visibilitychange', drop, document);
+    on('visibilitychange', () => {
+      drop();
+      if (this.live && document.hidden && !this.app.hold) this.press('pause');
+    }, document);
+    const offOverlay = globalThis.window?.desktop?.onOverlayPause?.(() => {
+      drop();
+      if (this.live) this.press('pause');
+    });
+    if (offOverlay) this.off.push(offOverlay);
     on('mousemove', (e) => {
       // Chrome sometimes reports one wild jump just after the cursor is captured
       if (!this.live || !this.locked || Math.abs(e.movementX) + Math.abs(e.movementY) > 900) return;

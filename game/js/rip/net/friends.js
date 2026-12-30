@@ -54,7 +54,7 @@ export function friends() {
         m = matchOf(p.id),
         doing = m ? 'battle' : w?.do || 'menu',
         other = m?.seats.find((s) => s.who !== p.id),
-        out = { id: p.id, name: nameOf(p), person: p.person, ripper: p.ripper, here: p.here && !!w && w.at === us?.at && OUT.has(w.do) && OUT.has(us.do), away: !p.here, place: w?.at || null, doing, busy: !!m || !free(w), with: '', watch: false }; // prettier-ignore
+        out = { id: p.id, name: nameOf(p), person: p.person, ripper: p.ripper, here: p.here && !!w && w.at === us?.at && OUT.has(w.do) && OUT.has(us.do), away: !p.here, place: w?.at || null, doing, busy: !!m || !free(w), with: '', watch: false, ...(typeof p.steamId === 'string' && p.steamId ? { steamId: p.steamId } : {}) }; // prettier-ignore
       out.locked = locked(at.app, out.place);
       if (other) out.with = other.name || nameOf(other);
       else if (w?.foe) out.with = w.foe.name;

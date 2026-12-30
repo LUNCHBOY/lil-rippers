@@ -1,5 +1,6 @@
 // The game on a telephone, on its own page or in the frame of frame.js (?frame). shell.js loads it. On a computer only the last part does anything.
 import { open as speaker, parts } from '../fx/speaker.js';
+import { onPadActivity } from './pad.js';
 let frame = null;
 try {
   frame = window.frameElement?.id === 'game' ? window.parent : null;
@@ -76,11 +77,25 @@ export function homeScreen() {
 }
 
 // ---------- back from a call, or from another app ----------
+const watchedContexts = new WeakSet();
+const watchAudioState = (ctx) => {
+  if (!ctx || watchedContexts.has(ctx) || typeof ctx.addEventListener !== 'function') return;
+  watchedContexts.add(ctx);
+  ctx.addEventListener('statechange', () => {
+    if (document.visibilityState === 'hidden' || !woken) return;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx.resume?.().catch(() => {});
+    }
+  });
+};
 /** an iPhone calls it 'interrupted' after a call, and only 'suspended' is woken up elsewhere */
 const wake = () => {
   if (document.visibilityState === 'hidden' || !woken) return;
   const a = parts() || speaker();
-  if (a && a.A.state !== 'running') a.A.resume().catch(() => {});
+  if (a?.A) {
+    watchAudioState(a.A);
+    if (a.A.state !== 'running') a.A.resume?.().catch(() => {});
+  }
 };
 // held upright: ask for it to be turned, once. Whoever wants to go on like that touches it away
 if (phone && !frame) {
@@ -93,8 +108,12 @@ if (phone && !frame) {
 let woken = false; // nothing may sound before something was pressed
 for (const t of ['touchend', 'pointerup', 'keydown'])
   addEventListener(t, () => ((woken = true), wake()), { passive: true });
+onPadActivity(() => ((woken = true), wake()));
 for (const t of ['pageshow', 'focus']) addEventListener(t, wake);
 document.addEventListener('visibilitychange', wake);
+try {
+  globalThis.navigator?.mediaDevices?.addEventListener?.('devicechange', wake);
+} catch {}
 /** the graphics card has thrown the picture away. Most of it can only be painted anew from the beginning, so do that, and lead back to the room */
 document.querySelector('#c')?.addEventListener('webglcontextlost', () => {
   const load = document.querySelector('#load');

@@ -267,6 +267,8 @@ export function openDb(filePath) {
       VALUES (?, ?, ?, ?, ?, ?)
     `),
     getAudit: sql.prepare('SELECT * FROM security_audit ORDER BY id DESC LIMIT ?'),
+    pruneAuditAge: sql.prepare('DELETE FROM security_audit WHERE created_at < ?'),
+    pruneAuditCap: sql.prepare('DELETE FROM security_audit WHERE id NOT IN (SELECT id FROM security_audit ORDER BY id DESC LIMIT ?)'),
     countTable: (name) => sql.prepare(`SELECT COUNT(*) AS n FROM ${name}`).get().n,
   };
 
@@ -556,6 +558,44 @@ export function openDb(filePath) {
       });
       log(`db: migrated legacy state (${migrated.seasons} seasons, ${migrated.ratings} ratings, ${migrated.results} results, ${migrated.matches} matches)`);
       return true;
+    },
+    pruneAudit({ maxAgeMs = 30 * 24 * 3600 * 1000, maxRows = 50000, now = Date.now() } = {}) {
+      const cutoff = now - maxAgeMs;
+      const r1 = stmt.pruneAuditAge.run(cutoff);
+      const r2 = maxRows >= 0 ? stmt.pruneAuditCap.run(Math.floor(maxRows)) : { changes: 0 };
+      return {
+        deletedAge: Number(r1?.changes || 0),
+        deletedCap: Number(r2?.changes || 0),
+        remaining: stmt.countTable('security_audit'),
+      };
+    },
+    backupTo(dir, { keep = 7, now = Date.now() } = {}) {
+      if (closed) return null;
+      fs.mkdirSync(dir, { recursive: true });
+      const date = new Date(now).toISOString().slice(0, 10);
+      const finalPath = path.join(dir, `rip-${date}.db`);
+      const tmpPath = `${finalPath}.tmp`;
+      try {
+        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+      } catch {}
+      const escaped = tmpPath.replace(/'/g, "''");
+      sql.exec(`VACUUM INTO '${escaped}';`);
+      fs.renameSync(tmpPath, finalPath);
+      let pruned = 0;
+      const files = fs
+        .readdirSync(dir)
+        .filter((f) => /^rip-\d{4}-\d{2}-\d{2}\.db$/.test(f))
+        .sort();
+      const maxKeep = Math.max(1, Math.floor(keep));
+      while (files.length > maxKeep) {
+        const old = files.shift();
+        try {
+          fs.unlinkSync(path.join(dir, old));
+          pruned++;
+        } catch {}
+      }
+      db.checkpoint('PASSIVE');
+      return { file: finalPath, pruned };
     },
     checkpoint(mode = 'PASSIVE') {
       if (closed) return;

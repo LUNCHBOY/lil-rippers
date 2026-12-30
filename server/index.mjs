@@ -3,6 +3,7 @@
 import http from 'node:http';
 import path from 'node:path';
 import net from 'node:net';
+import { timingSafeEqual } from 'node:crypto';
 import { rooms } from '../rooms.mjs';
 import { relay } from '../relay.mjs';
 import { ladder } from '../ladder.mjs';
@@ -81,8 +82,8 @@ const table = rooms({
   from: fromIp,
   allowedOrigin: isAllowedOrigin,
   rules: () => process.env.RULES_VERSION || '',
-  lobbyHandler: (b) => authRooms.joinLobbyShard(b.v || b.version || ''),
-  hostHandler: (b) => authRooms.createPrivateRoom({ mode: b.mode || 'duel', version: b.v || b.version || '', key: b.key || '' }),
+  lobbyHandler: (b, who) => authRooms.joinLobbyShard(b.v || b.version || '', who?.name || ''),
+  hostHandler: (b, who) => authRooms.createPrivateRoom({ mode: b.mode || 'duel', version: b.v || b.version || '', key: b.key || '', by: who?.name || '' }),
   routeLimits: {
     progress: Number(process.env.PROGRESS_MAX_BYTES) || 512 * 1024,
     moves: Number(process.env.MOVES_MAX_BYTES) || 64 * 1024,
@@ -115,8 +116,32 @@ authRooms = authority({
   db,
   verify: rep.verify,
   table,
+  maxRooms: Number(process.env.MAX_ROOMS) || 2000,
+  maxVersionShards: Number(process.env.MAX_VERSION_SHARDS) || 8,
+  rulesVersion: () => process.env.RULES_VERSION || '',
   ...(process.env.AUTH_BACK_MS !== undefined && process.env.AUTH_BACK_MS !== '' && { backMs: Number(process.env.AUTH_BACK_MS) }),
 });
+
+const backupDir = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(dataDir, 'backups');
+const maintenanceTimer = setInterval(() => {
+  try {
+    const pruned = db.pruneAudit();
+    if (pruned.deletedAge || pruned.deletedCap) {
+      console.log(`db: pruned audit log (age=${pruned.deletedAge}, cap=${pruned.deletedCap}, remaining=${pruned.remaining})`);
+    }
+  } catch (e) {
+    console.error('db: audit prune failed:', e.message);
+  }
+  if (backupDir) {
+    try {
+      const bk = db.backupTo(backupDir, { keep: Number(process.env.BACKUP_KEEP) || 7 });
+      if (bk?.file) console.log(`db: backup written to ${bk.file} (pruned=${bk.pruned})`);
+    } catch (e) {
+      console.error('db: backup failed:', e.message);
+    }
+  }
+}, 6 * 3600 * 1000);
+maintenanceTimer.unref?.();
 
 const bridge = relayOn
   ? relay(table, {
@@ -128,6 +153,14 @@ const bridge = relayOn
     })
   : null;
 
+const statsToken = process.env.STATS_TOKEN || '';
+const safeTokenEqual = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return timingSafeEqual(ba, bb);
+};
 const startedAt = Date.now();
 const jsonReply = (res, status, data, req) => {
   const headers = {
@@ -137,7 +170,7 @@ const jsonReply = (res, status, data, req) => {
   };
   if (req?.headers?.origin && isAllowedOrigin(req.headers.origin, req)) {
     headers['access-control-allow-origin'] = req.headers.origin;
-    headers['access-control-allow-headers'] = 'content-type, x-rip-client';
+    headers['access-control-allow-headers'] = 'content-type, x-rip-client, authorization, x-stats-token';
     headers.vary = 'origin';
   }
   res.writeHead(status, headers);
@@ -150,6 +183,15 @@ const server = http.createServer((req, res) => {
     return jsonReply(res, 200, { ok: true, uptimeSec: Math.round((Date.now() - startedAt) / 1000) }, req);
   }
   if (urlPath === '/stats') {
+    if (statsToken) {
+      const authHdr = String(req.headers.authorization || '');
+      const bearer = authHdr.startsWith('Bearer ') ? authHdr.slice(7).trim() : '';
+      const hdr = String(req.headers['x-stats-token'] || '');
+      const got = bearer || hdr;
+      if (!got || !safeTokenEqual(got, statsToken)) {
+        return jsonReply(res, 401, { error: 'Unauthorized.' }, req);
+      }
+    }
     const dbStats = db.stats();
     const roomStats = authRooms.stats();
     return jsonReply(
@@ -195,6 +237,7 @@ async function shutdown(sig) {
   shuttingDown = true;
   console.log(`server: received ${sig}, shutting down cleanly...`);
   try {
+    clearInterval(maintenanceTimer);
     authRooms.stop();
     ranked.stop();
     bridge?.stop();
