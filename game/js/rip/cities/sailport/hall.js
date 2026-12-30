@@ -1,5 +1,5 @@
 // One wedge per bay. The three open bays face the ferry wharf.
-import { cloth, dice, floorOn, mix, rect, ring, signer } from '../kit/draw.js';
+import { cloth, dice, disc, flat, floorOn, rect, ring, signer } from '../kit/draw.js';
 import { fill, word } from '../kit/signs.js';
 import { piece } from '../kit/build.js';
 import { region, REGIONS } from '../../tour/cities.js';
@@ -7,6 +7,7 @@ import { NEON, BOARDS, glow } from './festival.js';
 import { HALL_BENCHES } from './family.js';
 import { SCREEN } from './plan.js';
 import { bench } from '../kit/things.js';
+import { PICTURES, SAIL, SAIL2, sea, strip } from './paint.js';
 
 export const ink = '#202555',
   blue = '#14648a',
@@ -26,6 +27,7 @@ const board = (text, w, h, c, bg) => ({
 });
 export const SIGNS = {
   ...BOARDS,
+  ...PICTURES,
   hall: board('HALL OF RIPPERS', 9, 1.35, white, ink),
   finals: board('WORLD CHAMPIONSHIP', 7, 0.64, ink, gold),
   ferry: board('SAILPORT   •   FERRIES', 4, 0.56, white, blue),
@@ -120,8 +122,46 @@ export function seats() {
   }
   return l;
 }
+/** the bays beside a way in, and which of their sides one walks along */
+const GATES = { 2: -1, 30: 1, 7: 1, 9: -1, 23: 1, 25: -1 };
+/** the wall along such a way: it follows the steps of the stands, and sails go up it with them. Solid, so that nobody walks into the terraces */
+function flank(o, s) {
+  const X = (z) => z * width * 1.05 + 0.075,
+    Z = [9.82, 11.1, 12.38, 13.66, 14.94, 16.2, 16.98],
+    Y = [1.42, 2.56, 3.7, 4.84, 5.98, 7.34],
+    put = (l) => (pts, c, k) => { const p = pts.map(([z, y]) => [s * (X(z) + l * 0.012), y, z]); o.poly(s > 0 ? p.reverse() : p, { m: l ? 'mark' : 'wall', c, s: null, ...k }); }, // prettier-ignore
+    wave = (a, b, ph) => (z) => a + b * Math.cos(z * 1.9 + ph);
+  Y.forEach((y, j) => {
+    const [a, b] = [Z[j], Z[j + 1]];
+    put(0)(rect(a, 0, b, y), '#24508f');
+    put(6)(rect(a, y - 0.11, b, y), white);
+    if (j) put(6)(rect(a, Y[j - 1], a + 0.09, y), white);
+    const p = [[s * X(a), y, a], [s * X(b), y, b], [s * (X(b) - 0.24), y, b], [s * (X(a) - 0.24), y, a]]; // prettier-ignore
+    o.poly(s > 0 ? p : p.reverse(), paint(white));
+  });
+  const e = [[s * 1.58, 0, 16.98], [s * X(16.98), 0, 16.98], [s * X(16.98), 7.34, 16.98], [s * 1.58, 7.34, 16.98]]; // prettier-ignore
+  o.poly(s > 0 ? e : e.reverse(), paint(ink));
+  for (const [z, w, y, h, l] of [[14.35, 1.95, 0.8, 4.9, 1], [12.75, 1.5, 0.7, 3.2, 2], [11.2, 1.2, 0.6, 1.75, 3]]) {
+    const at = (P) => P.map(([u, v]) => [z + u * w * 0.98, y + v * h * 0.92]);
+    put(l)(at(SAIL), white), put(l + 0.5)(at(SAIL2), '#a9cfe6');
+  }
+  strip(put(4.5), Z[0], Z[6], () => 0.02, wave(1.0, 0.14, 0), '#2f7fc0', 16);
+  strip(put(5.5), Z[0], Z[6], () => 0.02, wave(0.66, 0.12, 2), white, 16);
+  strip(put(6.5), Z[0], Z[6], () => 0.02, wave(0.56, 0.12, 2), '#16a3a8', 16);
+  o.in(s * X(13.4), 0, 13.4, s * Math.atan(width * 1.05), (q) => q.hardBox([-s * 0.06, 2.5, 0], [0.12, 5, 7.1], { s: 'stone' })); // prettier-ignore
+}
+/** somebody at a window of the hall, both arms up */
+function fan(o, x, y, z, k, up) {
+  flat(o, disc(x, y + 0.34 * k, 0.1 * k, 9, 0.12 * k), z, ink);
+  flat(o, [[x - 0.17 * k, y - 0.1], [x + 0.17 * k, y - 0.1], [x + 0.15 * k, y + 0.18 * k], [x, y + 0.24 * k], [x - 0.15 * k, y + 0.18 * k]], z, ink); // prettier-ignore
+  for (const s of up) {
+    const p = [[0.1, 0.1], [0.16, 0.12], [0.29, 0.5], [0.22, 0.52]].map(([u, v]) => [x + s * u * k, y + v * k]);
+    flat(o, s > 0 ? p : p.reverse(), z, ink);
+  }
+}
 function bay(o, i) {
-  const c = region(REGIONS[Math.floor((i * REGIONS.length) / n)]).colour,
+  const id = REGIONS[Math.floor((i * REGIONS.length) / n)],
+    c = region(id).colour,
     box = (z, y, w, h, d, col, s) => o.box([0, y, z], [w, h, d], paint(col, s));
   // Solid terraces, gold fascia and steel ribs. Open passages on both sides.
   if (i !== 8 && i !== 24) {
@@ -138,18 +178,15 @@ function bay(o, i) {
     o.box([0, 1.26, 9.68], [1.97, 0.07, 0.18], glow('#ffc65a'));
     for (const h of [0.45, 2.9, 4.6, 6.4, 7.35]) h === 4.6 || h === 2.9 ? o.box([0, h + (i % 2) * 0.008, 16.95], [3.39, 0.18, 0.42], glow(h === 4.6 ? '#ffc65a' : NEON[(i >> 1) % 6])) : box(16.95, h, 3.39, 0.18, 0.42, white); // prettier-ignore
     for (let j = 0; j < 3; j++) o.box([j - 1, 3.77, 16.87], [0.89, 1.33, 0.08], glow(j % 2 ? '#3a5fd0' : NEON[(i + j) % 6]));
+    // some of the crowd can be seen from outside
+    if (i % 4 !== 3) fan(o, (i % 3) - 1.14, 3.21, 16.918, 1.15, i % 2 ? [-1, 1] : [1]), fan(o, (i % 3) - 0.8, 3.19, 16.918, 0.95, i % 2 ? [-1] : []); // prettier-ignore
+    sea(o, i, 3.32, 0.54, 2.81, 16.836, c);
+    if (GATES[i]) flank(o, GATES[i]);
     o.rod([-1.54, 0, 16.86], [-0.78, 7.7, 17.37], 0.18, paint(white, 'metal'));
-    cloth(
-      o,
-      [
-        [-0.8, 6.76, 17.35],
-        [0.8, 6.76, 17.35],
-        [0.8, 2.3, 17.35],
-        [-0.8, 2.3, 17.35],
-      ],
-      c,
-      { amp: 0.14 },
-    );
+    // the banner of its region: the top, the name, the sails by turns
+    let k = 0;
+    while (REGIONS[Math.floor(((i - k - 1) * REGIONS.length) / n)] === id) k++;
+    cloth(o, [[-0.8, 6.76, 17.35], [0.8, 6.76, 17.35], [0.8, 2.3, 17.35], [-0.8, 2.3, 17.35]], c, { sign: 'banner ' + id + (k % 3), amp: 0.14, n: [3, 6] }); // prettier-ignore
   }
   box(15, 7.62, 3.43, 0.46, 4, ink);
   o.box([0, 7.6, 13], [2.62, 0.33, 0.18], glow('#ffc65a'));
