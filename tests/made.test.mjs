@@ -9,7 +9,7 @@ import { find } from '../game/js/net/cast.js';
 import { checkPerson, checkSeat, specOf, SHOUTS } from '../game/js/rip/parts/catalogue.js';
 import { shoutOf, wayOf, whole } from '../game/js/rip/stage/who.js';
 import { blank } from '../game/js/rip/words.js';
-import { tidy } from '../game/js/rip/progress/save.js';
+import { MADE, open, tidy } from '../game/js/rip/progress/save.js';
 
 test('there and back', () => {
   for (let i = 0; i < 400; i++) {
@@ -59,6 +59,23 @@ test('they play like everybody', () => {
 test('kept in the save', () => {
   const id = idOf({ name: 'Pip' });
   assert.deepEqual(tidy({ made: [id, id, 'nonsense', 3] }).made, [id]);
+  // a full drawer throws nobody out, but whoever is in it can still be changed. Starting over keeps them all
+  const m = new Map(),
+    s = open({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }),
+    named = (i) => idOf({ name: 'P' + i });
+  for (let i = 0; i < MADE; i++) assert.ok(s.keepMade(named(i)));
+  const all = [...s.data.made];
+  assert.equal(all.length, MADE);
+  assert.equal(s.keepMade(named(99)), '');
+  assert.deepEqual(s.data.made, all);
+  assert.ok(s.keepMade(named(50), named(0)));
+  assert.ok(!s.data.made.includes(named(0)) && s.data.made.length === MADE);
+  s.dropMade(named(1));
+  assert.ok(s.keepMade(named(99)));
+  const kept = [...s.data.made];
+  s.reset();
+  assert.deepEqual(s.data.made, kept);
+  assert.ok(!s.data.who && !s.data.rippers.length);
 });
 test('people from before are who they were', () => {
   // how much the ids had less: before the clothes were read, before each piece was found by itself, and before trousers and shoes were

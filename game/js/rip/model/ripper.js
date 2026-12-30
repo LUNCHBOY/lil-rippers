@@ -20,6 +20,7 @@
 //   m.empty(on)            the creature has left its seat
 //   m.puff(k)              0 as it is, 1 swollen to one and a half times. Follows softly
 //   m.mood(name)           '' by itself, or: calm fierce hurt spent sleepy dizzy happy.   m.look(x, y)   where it looks, -1..1
+//   m.idle(on)             standing still and looked at: it breathes, blinks, looks around (idle.js). off: back to you, softly
 //   m.facing               true: at speed the face turns to R.cam. A number: to that angle instead
 //   part(R, slot, id, paint)   thumb(R, ripper, px)   shellThumb(the same, empty)   partThumb(R, slot, id, px, { dark, paint })   creature(R, coreId)
 //                          slot: a part's, or 'topper' 'finish' 'pattern' 'sticker'
@@ -36,6 +37,7 @@ import { drawPattern } from './drawn.js';
 import { FLAG } from './geo.js';
 import { ART } from '../ui/stickers.js';
 import { shoot } from './booth.js';
+import { Idle } from './idle.js';
 export { creature } from './creature.js';
 const { PI, sin, cos, abs, min, max, hypot, exp, atan2 } = Math,
   TAU = PI * 2,
@@ -48,6 +50,7 @@ const { PI, sin, cos, abs, min, max, hypot, exp, atan2 } = Math,
   INV = new THREE.Matrix4(),
   COL = new THREE.Color(),
   Q = new THREE.Quaternion(),
+  TILT = new THREE.Euler(),
   UP = new THREE.Vector3(0, 1, 0),
   FACE = new THREE.Vector3();
 /** added to the face it has at rest: upper lid, how it leans, lower lid, pupil, how a shut eye bends, dizzy */
@@ -371,6 +374,12 @@ export class RipperMesh {
     this.gone = on;
     this.parts.core.geometry = on ? seatGeometry() : coreGeometry(this.is.core, this.is.topper);
   }
+  /** alive while it stands still. It goes on for a moment after it was switched off, until the head is back */
+  idle(on = true) {
+    if (on) this.life ||= new Idle();
+    else this.life?.rest();
+    this.alive = on;
+  }
   look(x = 0, y = 0) {
     this.gaze[2] = x;
     this.gaze[3] = y;
@@ -478,6 +487,8 @@ export class RipperMesh {
         at += round(to + sin(t * 2.3) * 0.16 - at) * free;
       }
       this.yaw = free > 0 ? this.yaw + round(at - this.yaw) * (1 - exp(-dt * (free > 0.9 ? 9 : 24))) : at;
+      this.life?.update(dt, this.gaze[2], this.gaze[3]);
+      if (this.life && !this.alive) this.life.rest();
       this.nod(dt, spin);
     } else this.fly(dt);
     // ---- squash and swell: a stiff spring
@@ -494,7 +505,7 @@ export class RipperMesh {
     }
     // ---- the face
     this.hurt = max(0, this.hurt - dt);
-    const mood = this.act ? this.act : this.hurt > 0 ? 'hurt' : this.own || (this.daze > 0.5 ? 'dizzy' : this.loose > 0.5 ? 'loose' : this.firm > 0.5 ? 'firm' : this.bits ? (this.bits[1].hops ? 'dizzy' : 'happy') : spin > 0.5 ? 'fierce' : spin > 0.22 || spin <= 0.001 ? 'calm' : 'spent'), // prettier-ignore
+    const mood = this.act ? this.act : this.hurt > 0 ? 'hurt' : this.own || (this.alive && this.life.glad ? 'happy' : this.daze > 0.5 ? 'dizzy' : this.loose > 0.5 ? 'loose' : this.firm > 0.5 ? 'firm' : this.bits ? (this.bits[1].hops ? 'dizzy' : 'happy') : spin > 0.5 ? 'fierce' : spin > 0.22 || spin <= 0.001 ? 'calm' : 'spent'), // prettier-ignore
       M = MOODS[mood] || MOODS.calm,
       e = this.eye,
       // open or shut and nothing between: half a blink looks like a dirty look
@@ -519,14 +530,15 @@ export class RipperMesh {
           ? w < 0.5
             ? sin(w * TAU)
             : 0
-          : w < 0.12 && (mood === 'calm' || mood === 'fierce' || mood === 'firm')
+          : (this.alive ? this.life.shut : w < 0.12) && (mood === 'calm' || mood === 'fierce' || mood === 'firm')
             ? 1
             : 0;
     u.uEye.value.set(e[0] + (1.02 - e[0]) * blink, e[1] * (1 - blink), e[2], e[3]);
     browOf(u, e, this.unit);
     const g = this.gaze;
-    g[0] += (g[2] * 0.3 + sin(t * 0.7) * 0.05 - g[0]) * q;
-    g[1] += (g[3] * 0.3 + sin(t * 0.53) * 0.04 - g[1]) * q;
+    const [gx, gy] = this.alive ? [this.life.gx, this.life.gy] : [g[2], g[3]];
+    g[0] += (gx * 0.3 + sin(t * 0.7) * 0.05 - g[0]) * q;
+    g[1] += (gy * 0.3 + sin(t * 0.53) * 0.04 - g[1]) * q;
     u.uEye2.value.set(g[0], g[1], blink > 0.5 ? -0.5 : e[4], e[5]);
   }
   /** the head: it answers to a blow, dealt or taken, with all of itself. Six springs */
@@ -566,13 +578,17 @@ export class RipperMesh {
       turn = 1 - exp(-dt * 40),
       x = (this.hx += (tx - this.hx) * turn),
       z = (this.hz += (tz - this.hz) * turn),
-      lean = h[2] + (what === 'spent' ? sin(t * 5) * 0.1 : 0);
-    m.scale.set((1 + h[3]) * (1 + h[4] * 0.5), (1 + h[3]) * (1 - h[4]), (1 + h[3]) * (1 + h[4] * 0.5));
+      lean = h[2] + (what === 'spent' ? sin(t * 5) * 0.1 : 0),
+      // wider than tall, and back: it breathes
+      wide = h[4] - (this.alive ? this.life.air * 0.022 : 0);
+    m.scale.set((1 + h[3]) * (1 + wide * 0.5), (1 + h[3]) * (1 - wide), (1 + h[3]) * (1 + wide * 0.5));
     // it bends at the neck
     m.quaternion.setFromAxisAngle(AXIS.set(z, 0, -x).normalize(), lean * min(1, hypot(x, z)));
+    const l = this.act ? null : this.life;
+    m.quaternion.multiply(Q.setFromAxisAngle(UP, this.yaw + (l ? l.yaw : 0) + (what === 'spent' ? sin(t * 3.1) * 0.2 : 0)));
+    if (l) m.quaternion.multiply(Q.setFromEuler(TILT.set(l.nod, 0, l.roll)));
     FACE.set(0, NECK * m.scale.y, 0).applyQuaternion(m.quaternion);
     m.position.set(x * h[0] + z * shake - FACE.x, h[1] + NECK - FACE.y, z * h[0] - x * shake - FACE.z);
-    m.quaternion.multiply(Q.setFromAxisAngle(UP, this.yaw + (what === 'spent' ? sin(t * 3.1) * 0.2 : 0)));
     this.open(h[5]);
   }
   /** its mouth, 0..1 */
