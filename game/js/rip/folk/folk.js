@@ -82,6 +82,7 @@ export default class Folk {
     this.of = this.of.bind(this);
     this.wanted = who;
     this.solid = [];
+    this.guests = null; // whoever a place brings along by itself and nobody may walk through: [{ x, y, z, r }]
     this.slip = new Slip(app);
     this.talking = null;
     this.waved = new Set();
@@ -226,6 +227,7 @@ export default class Folk {
     if (this.lord) this.riplord_(dt, you);
     const shake = max(duel ? this.stirred(dt) : 0, this.lord ? this.cheer(dt) : 0);
     this.solid.length = 0;
+    if (this.guests) this.solid.push(...this.guests);
     // where the bowl is ours nothing else stops you
     if (duel?.bowl) this.solid.push((this.round ||= { x: duel.at.x, y: duel.at.y || 0, z: duel.at.z, r: 1.2 }));
     for (const p of this.people) this.turn(p, dt, you, shake);
