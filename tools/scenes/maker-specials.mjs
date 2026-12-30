@@ -18,7 +18,7 @@ export default async ({ page, log, shot }) => {
       const c = document.querySelector('canvas#c'), W = Math.round(innerWidth * 0.6), H = innerHeight, k = 0.42, k2 = document.createElement('div');
       k2.id = 'strip'; k2.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#222;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;visibility:hidden';
       document.body.append(k2); let n = 0;
-      for (let i = 1; i < 260 && n < 10; i++) { rip.step(1/60); if (i % ${every}) continue; n++;
+      for (let i = 1; i < 260 && n < 15; i++) { rip.step(1/60); if (i % ${every}) continue; n++;
         const p = document.createElement('canvas'); p.width = W * k; p.height = H * k; p.getContext('2d').drawImage(c, 0, 0, W * c.width / innerWidth, c.height, 0, 0, p.width, p.height); p.style.width = 'calc(20% - 3px)'; k2.append(p); }
       k2.style.visibility = ''; return n; })()`);
     await shot(id);
