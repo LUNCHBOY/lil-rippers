@@ -897,6 +897,9 @@ export default (app) => {
       if (s.off > 0 && (s.off -= dt) <= 0) s.cam.shot('battle', {}, false, 1.5);
       const slow = s.slow > 0 && !(b.freeze > 0);
       if (slow) s.slow -= dt;
+      // what is being taught is all that works meanwhile
+      if (s.lesson) s.lesson.right = { x: -s.cam.heading.z, z: s.cam.heading.x };
+      if (s.lesson?.give && s.me >= 0) s.inputs[s.me] = s.lesson.give(s.inputs[s.me], b);
       const rate = slow ? 0.28 : s.lesson ? s.lesson.pace(s.inputs[s.me], b) : 1;
       if (!s.session.online) s.session.speed = rate;
       s.fx.graded = taught(s); // the strip says how the launch was

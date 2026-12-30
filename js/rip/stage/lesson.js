@@ -12,9 +12,12 @@
 //   l.low             spin: theirs is as good as gone
 //   l.miss            why it did not work the last time, '' for none
 //   l.pace(input, battle)     how fast time runs
+//   l.give(input, battle)     what of your hands gets through: only what the moment is about, as long as something is being taught
+//   l.staging         both are on their way to their places: read what comes, there is nothing to do yet
 //   l.skip(battle)    no more of it: the round goes on from here
-// The other one stands its ground: it has a place in the bowl and stays there, whoever comes at it. It never backs off, and every hit is a real
-// one with its number, at any moment. Only who is new to it is spared: nobody loses a round while something is being taught.
+// It is made of beats, no stream. Each one: both roll to their places and stand still, the strip says one thing, that one thing works and nothing else
+// does, it makes one hit at most, one sees what came of it, and both go back to their places. Nobody can bump into anybody in between (sim: `apart`):
+// a hit nobody asked for spoils what is being tried. Nobody loses a round while something is being taught.
 // What it says is in lines.js, how it looks in hud.js.
 import { BTN, PHASE, RIPPER } from '../words.js';
 import { T, define } from '../../tuning.js';
@@ -32,8 +35,8 @@ define('ripLesson', 'The first battle: the tutorial', {
   end: [130, 30, 300, 'Before the round goes on', 'ticks'],
   grade: [170, 40, 300, 'How the first launch went, and what it did to the spin', 'ticks'],
   theirs: [36, 10, 90, 'Clash: they press so long after the flash', 'ticks'],
-  empty: [170, 60, 400, 'Spin: theirs runs out in', 'ticks'],
-  reel: [170, 60, 400, 'And so long they reel, almost over', 'ticks'],
+  empty: [140, 60, 400, 'Spin: theirs runs out in', 'ticks'],
+  reel: [120, 60, 400, 'And so long they reel, almost over', 'ticks'],
   slow: [2.6, 0, 6, 'The first time there is so long to do it', 's'],
   again: [2.2, 0, 6, 'After a miss', 's'],
   alone: [1.1, 0, 6, 'And the second time, with little help', 's'],
@@ -42,9 +45,9 @@ define('ripLesson', 'The first battle: the tutorial', {
   run: [1.5, 0.5, 4, 'How fast they come for it', 'm/s'],
   most: [4, 2, 20, 'Nobody has to try more often than this'],
   near: [0.24, 0.1, 0.6, 'Steer: so near the mark is there', 'm'],
-  post: [0.66, 0.3, 0.9, 'The other one stands so far from the middle', 'm'],
-  meet: [0.9, 0, 3, 'So fast it comes to whoever goes for it', 'm/s'],
-  back: [1.1, 0.3, 4, 'And walks back there after a hit, at most so fast', 'm/s'],
+  back: [1.3, 0.3, 4, 'Both go back to their places, at most so fast', 'm/s'],
+  see: [38, 0, 120, 'After a hit nobody goes anywhere for so long: one sees it', 'ticks'],
+  windup: [26, 0, 90, 'Hit: it draws back first', 'ticks'],
   hot: [0.25, 0.1, 1, 'Scrapes so much: now it says let go'],
   least: [0.55, 0.2, 1, 'Nobody has less health than this while they learn'],
   fit: [0.85, 0.2, 1, 'And before a block or a dash is tried'],
@@ -52,7 +55,9 @@ define('ripLesson', 'The first battle: the tutorial', {
 /** what each round begins with. Three rounds are always played, so everybody gets to all of it */
 export const PLAN = [['rip', 'steer', 'hit', 'spin', 'sparks', 'block', 'dash'], ['aim', 'lock'], ['own']];
 const TIMES = { steer: 2, hit: 2, block: 2, dash: 2 },
-  LOOK = { hit: 1, spin: 1, lock: 1 };
+  LOOK = { hit: 1, spin: 1, lock: 1 },
+  // how far from the middle they stand, metres
+  FAR = { hit: 0.54, spin: 0.36, block: 0.43, dash: 0.43, lock: 0.45 };
 /** the same in fewer rounds: what is left over goes into the last one. All of it in one: How to play */
 export const fit = (rounds) => {
   const out = PLAN.slice(0, rounds).map((q) => [...q]);
@@ -64,6 +69,10 @@ export class Lesson {
   constructor(me, bot = null, { plan = PLAN, from = 1 } = {}) {
     Object.assign(this, { me, bot, plan, from });
     this.input = { b: 0, x: 0, z: 0 };
+    this.mine = { b: 0, x: 0, z: 0 };
+    this.right = null; // which way right is in the picture: { x, z }, one long. Whoever draws it says so
+    this.at = { x: 0, z: 0 }; // from you to them, one long
+    this.stale = 0; // buttons that went down when they were not asked for: they count again once they have been let go
     this.seen = {}; // what has been explained stays on the screen: 'hit' the health, 'spin' the spin
     this.freed = false; // the moves of one's own wait until they are explained
     this.spent = null;
@@ -86,16 +95,28 @@ export class Lesson {
     this.beat = 'do';
   }
   clear() {
-    this.done = this.t = this.wait = this.tell = this.come = this.tries = this.held = this.used = 0;
+    this.done = this.t = this.wait = this.tries = this.held = 0;
     this.now = this.hot = this.locked = this.answer = this.open = this.good = this.passed = this.low = false;
     this.miss = '';
-    this.spot = this.goal = this.post = null;
-    this.theirs = false; // block: it is their dash that is on its way, not yours
-    this.reach = 0.85; // so near it comes for a dash. One that fell short brings the two closer together
+    this.spot = this.goal = null;
+    this.reach = 1; // so far apart they stand for this. A dash that fell short brings the two closer together
     this.had = 0; // spin: what theirs was before it runs out
     this.rate = 1;
-    this.long = 0; // and for how many you have been leaning at them without a break
-    this.leant = this.dashed = 999; // ticks since you leaned at them, and since you dashed
+    this.leant = 999; // ticks since you leaned at them
+    this.stage(0);
+  }
+  /** back to their places, and `wait` ticks there before the next try. see: first one looks at what has just happened */
+  stage(wait, see = 0) {
+    this.wait = wait;
+    this.see = see;
+    this.marks = null;
+    this.staging = true;
+    this.meet = false; // may they touch each other
+    this.can = 0; // the buttons that get through
+    this.stick = false; // and the stick
+    this.gave = this.theirs = false; // hit: you have been given the stick. block: it is their dash that is on its way
+    this.come = this.tell = this.used = this.took = 0;
+    this.dashed = 999; // ticks since you dashed
   }
   get need() {
     return TIMES[this.step] || 1;
@@ -118,6 +139,19 @@ export class Lesson {
     if (this.step === 'dash' && (i.b & BTN.DASH || this.dashed < 45)) return 1;
     return this.rate;
   }
+  give(i, b) {
+    const q = this.live && b?.phase === PHASE.FIGHT,
+      can = !q ? -1 : b.bag.lock ? BTN.DASH : this.can,
+      m = this.mine;
+    this.stale = (this.stale | (i.b & ~can)) & i.b;
+    if (!q && !this.stale) return i;
+    m.b = i.b & can & ~this.stale;
+    // a dash is the one of any battle: it goes where you steer in that moment, and nobody aims it for you
+    if (m.b & BTN.DASH && q && !b.bag.lock) this.stick = true;
+    m.x = !q || this.stick ? i.x : 0;
+    m.z = !q || this.stick ? i.z : 0;
+    return m;
+  }
   /** one's own move waits until its round, for both. What was used before stays used */
   keep(b) {
     this.spent ||= b.rippers.map((r) => r.shouted);
@@ -137,7 +171,7 @@ export class Lesson {
       Q = T.ripLesson;
     if (a.ripped) this.start ||= a.spin;
     this.keep(b);
-    b.resting = this.live; // first how to play, then what the ground is up to
+    b.resting = b.apart = this.live; // first how to play, then what the ground is up to
     if (!this.live) return theirs;
     i.b = i.x = i.z = 0;
     this.now = false;
@@ -179,107 +213,133 @@ export class Lesson {
       r.lifeK = 1;
     }
     g.locks = T.ripLock.most; // no lock before it is explained
+    b.apart = !this.meet;
     const x = a.x - o.x,
       z = a.z - o.z,
       d = hypot(x, z) || 1,
       gap = d - RIPPER.r * (a.size + o.size),
       c = ((o.vx - a.vx) * x + (o.vz - a.vz) * z) / d; // how fast they meet
     this.leant = -(a.stickX * x + a.stickZ * z) / d > 0.35 ? 0 : this.leant + 1;
-    this.long = this.leant ? 0 : this.long + 1;
     this.dashed++;
     this.open = o.open > 0;
-    // led by the hand, not by its stick: the bowl pulls it down all the time, and here it has to wait for its turn
+    this.at.x = -x / d;
+    this.at.z = -z / d;
+    // led by the hand, not by their sticks: the bowl pulls them down all the time, and here they have to wait for their turn
     const stick = (x, z) => ((i.x = max(-127, min(127, x))), (i.z = max(-127, min(127, z)))),
-      slowly = (t) =>
-        (this.held ||= min(1, max(1, t) / 60 / (this.miss ? Q.again : this.done ? Q.alone : Q.slow))),
-      // the right distance. Whoever does not give it that gets it a little nearer or further off after a while
-      room = (from, till) => (this.wait ? 0 : ++this.used) && d > from - this.used / 300 && d < till + this.used / 300,
-      free = !o.stun && !o.thrown && !a.thrown && !a.stun && o.ground && a.ground,
-      lead = (vx, vz) => {
-        if (o.thrown || o.stun || !o.ground) return;
-        o.vx += max(-0.3, min(0.3, vx - o.vx));
-        o.vz += max(-0.3, min(0.3, vz - o.vz));
+      slowly = (t) => (this.held ||= min(1, max(1, t) / 60 / (this.miss ? Q.again : this.done ? Q.alone : Q.slow))),
+      loose = (r) => !r.thrown && !r.stun && r.ground,
+      free = loose(o) && loose(a),
+      lead = (r, vx, vz) => {
+        if (!loose(r) || r.dashW || r.dashT) return;
+        r.vx += max(-0.3, min(0.3, vx - r.vx));
+        r.vz += max(-0.3, min(0.3, vz - r.vz));
       },
-      to = (px, pz) => {
-        const vx = (px - o.x) * 5,
-          vz = (pz - o.z) * 5,
+      to = (r, p) => {
+        const vx = (p.x - r.x) * 5,
+          vz = (p.z - r.z) * 5,
           l = max(1, hypot(vx, vz) / Q.back);
-        lead(vx / l, vz / l);
+        lead(r, vx / l, vz / l);
       },
-      // where it stands: on its own side, wherever you are. It holds that place and lets you come. Whoever goes for it is met: leaning uphill all
-      // the time one scrapes and gets stuck just short of it, and that looks as if it kept away
-      stand = (meets = true) => {
-        if (!this.post) {
-          const l = hypot(o.x, o.z);
-          this.post = l > 0.2 ? { x: (o.x / l) * Q.post, z: (o.z / l) * Q.post } : { x: (-x / d) * Q.post, z: (-z / d) * Q.post };
-        }
-        if (meets && this.long > 12 && free) lead((x / d) * Q.meet, (z / d) * Q.meet);
-        else to(this.post.x, this.post.z);
-      },
-      // what it is about to do has to reach you: from too far off it comes nearer, but it never goes further away
-      near = () => {
-        if (d > this.reach * 1.12) {
-          const px = a.x - (x / d) * this.reach,
-            pz = a.z - (z / d) * this.reach,
-            l = max(1, hypot(px, pz) / 0.9);
-          this.post = { x: px / l, z: pz / l };
-        }
-        stand(false); // it is about to show something: that needs a run-up
-      };
+      hold = () => (to(a, this.marks[0]), to(o, this.marks[1])),
+      there = (r, p) => hypot(r.x - p.x, r.z - p.z) < 0.08 && hypot(r.vx, r.vz) < 0.3;
     // ---- what comes next
     if (!this.step || this.launch) {
       if (a.flown && o.flown && g.fightT > (this.step === 'rip' ? Q.grade : this.launch ? 80 : 40)) this.next(b);
     } else if (this.beat !== 'do' && --this.t <= 0) {
       if (this.beat === 'look') (this.beat = 'do'), (this.wait = Q.ready);
-      else if (this.beat === 'good' && this.done < this.need) (this.beat = 'do'), (this.wait = Q.rest);
+      else if (this.beat === 'good' && this.done < this.need) (this.beat = 'do'), (this.wait = this.step === 'steer' ? 0 : Q.rest);
       else if (this.beat === 'good') (this.beat = 'rest'), (this.t = Q.breath);
       else if (this.beat === 'rest') this.next(b);
       else this.finish(b);
       if (!this.live) return theirs;
     }
-    if (!this.step || this.launch || this.beat !== 'do') {
-      // room to breathe: it does not come. But who wants to hit it can. What the last step cost comes back, unless the round counts already
-      if (this.beat === 'rest' && this.r === 0 && this.n < this.steps.length - 1)
-        for (const r of b.rippers) (r.whole = min(1, r.whole + 0.012)), (r.spin = min(1, r.spin + 0.008));
-      stand();
-      return i;
+    // What the last step cost comes back, unless the round counts already
+    if (this.beat === 'rest' && this.r === 0 && this.n < this.steps.length - 1)
+      for (const r of b.rippers) (r.whole = min(1, r.whole + 0.012)), (r.spin = min(1, r.spin + 0.008));
+    // ---- both to their places. From one mark to the other one just goes on steering
+    if (this.staging) {
+      if (!a.flown || !o.flown) return i;
+      if (this.see > 0) return this.see--, i;
+      if (!this.marks) {
+        if (!free && ++this.took < 90) return i;
+        this.took = 0;
+        this.angle = null;
+        this.marks = [];
+        if (this.step === 'steer' || this.step === 'sparks') {
+          // a mark or two to go to, and a floor to scrape on: the other one waits out of the way, at the back of the picture
+          const u = this.right ? this.right.z : o.x < a.x ? -1 : 1,
+            v = this.right ? -this.right.x : 0;
+          this.marks = [{ x: -0.15 * u, z: -0.15 * v }, { x: 0.86 * u, z: 0.86 * v }]; // prettier-ignore
+        } else {
+          // each on the side it is on already, so they never get into each other's way
+          this.angle = Math.atan2(z, x);
+        }
+      }
+      let turned = true;
+      if (this.angle !== null) {
+        // .. and round to where they are side by side in the picture, or one hides the other
+        if (this.right) {
+          const { x: u, z: v } = this.right,
+            s = Math.cos(this.angle) * u + Math.sin(this.angle) * v < 0 ? -1 : 1,
+            by = Math.atan2(v * s, u * s) - this.angle,
+            off = Math.atan2(Math.sin(by), Math.cos(by));
+          this.angle += max(-0.04, min(0.04, off));
+          turned = Math.abs(off) < 0.05;
+        }
+        const f = (FAR[this.step] || 0.45) * this.reach,
+          u = Math.cos(this.angle) * f,
+          v = Math.sin(this.angle) * f;
+        this.marks = [{ x: u, z: v }, { x: -u, z: -v }]; // prettier-ignore
+      }
+      hold();
+      if (this.beat !== 'do' || !this.step || this.launch) return i;
+      if (this.wait > 0) this.wait--;
+      // some ground is hard to stand still on
+      const ok = ++this.took > 150 || (turned && there(a, this.marks[0]) && there(o, this.marks[1]));
+      if (this.wait || !ok || (!free && this.took < 200)) return i;
+      this.staging = false;
     }
-    if (this.wait > 0) this.wait--;
-    const steers = hypot(a.stickX, a.stickZ) > 0.3;
+    const [mine, its] = this.marks,
+      steers = hypot(a.stickX, a.stickZ) > 0.3;
+    if (this.beat !== 'do') return to(o, its), i;
     switch (this.step) {
       case 'steer': {
-        // two marks, left and right in the picture, the further one first. The other one waits at the back, out of the way
+        // two marks, left and right in the picture, the further one first
+        this.stick = true;
         this.spot ||= { x: 0, z: a.z > 0 ? -0.5 : 0.5 };
         const p = (this.goal ||= { x: 0, z: this.spot.z * (this.done ? -1 : 1) });
-        to(this.me ? -0.88 : 0.88, 0);
+        to(o, its);
         // whoever finds it hard gets a larger one. But somebody has to steer
         if (steers) this.used++;
-        if (steers && hypot(a.x - p.x, a.z - p.z) < Q.near + this.used * 0.0009) (this.goal = null), (this.used = 0), this.praise(this.done ? 1 : 0.35);
+        if (steers && hypot(a.x - p.x, a.z - p.z) < Q.near + this.used * 0.0009) {
+          this.goal = null;
+          this.praise(this.done ? 1 : 0.35);
+          // from the first mark straight on to the second one
+          if (this.done < this.need) (this.marks = [mine, its]), (this.staging = false), (this.stick = true);
+        }
         return i;
       }
       case 'hit': {
-        if (!this.come) {
-          // it waits where it is. Whoever goes and hits it has done what this is about (see on)
-          this.held = 0;
-          stand();
-          if (!this.wait) this.used++;
-          if (!this.wait && free && (d > 0.6 || this.used > 60)) (this.come = 200), (this.used = 0), this.tries++;
-          return i;
+        if (!this.come) (this.come = 200), (this.tell = Q.windup), (this.meet = true), this.tries++;
+        if (this.tell) {
+          // it draws back: here it comes
+          this.tell--;
+          to(a, mine);
+          return lead(o, (-x / d) * 0.3, (-z / d) * 0.3), i;
         }
-        this.come--;
-        // it cannot catch who goes round and round and never steers: after so many tries it goes on
-        if (!this.come && this.tries >= Q.most) return this.missed(this.miss), i;
         // at an even pace, upright: its side is open
         const t = (gap / max(0.4, c)) * 60;
-        lead((x / d) * Q.run, (z / d) * Q.run);
+        lead(o, (x / d) * Q.run, (z / d) * Q.run);
         this.now = t < Q.push && c > 0.4 && this.leant > 0 && free;
-        if (this.now) this.rate = slowly(t);
+        if (this.now) (this.rate = slowly(t)), (this.gave = this.stick = true);
+        if (!this.gave) to(a, mine);
+        // it may not reach them on some ground: after so many tries it goes on
+        if (--this.come === 0) this.missed(this.miss);
         return i;
       }
       case 'spin': {
         // nothing to do: the other one's spin runs out in front of you. It reels as it does in any round, and gets it back before it goes over
-        stand();
-        if (this.wait) return i;
+        hold();
         this.had ||= o.spin;
         o.spin = max(0.03, this.had * (1 - ++this.used / Q.empty));
         this.low = o.spin < 0.2;
@@ -287,22 +347,22 @@ export class Lesson {
         return i;
       }
       case 'sparks':
+        this.stick = true;
+        to(o, its);
         // the sparks can flicker on a slope: once it says let go, it says so until the stick is let go
-        if (steers && !this.wait && a.scrape > Q.hot) this.hot = true;
+        if (steers && a.scrape > Q.hot) this.hot = true;
         this.now = this.hot && steers;
         if (this.hot && !steers) this.praise();
+        else if (this.hot && ++this.used > 300) (this.passed = true), this.praise(); // nobody has to for ever
         else if (steers) this.rate = this.hot ? 0.45 : 0.8;
-        // it stays in one place: going round each other nobody ever leans long enough. And no hit in between, that would set yours upright again
-        this.spot ||= { x: (-x / d) * 0.95, z: (-z / d) * 0.95 };
-        g.clash = max(g.clash, 3);
-        return to(this.spot.x, this.spot.z), i;
+        return i;
       case 'block':
+        this.can = BTN.GUARD;
+        to(a, mine);
         if (o.dashW || o.dashT) {
-          this.theirs = true;
+          this.theirs = this.meet = true;
           const t = (gap / max(T.ripVerb.dash * 0.9, c)) * 60;
           stick((127 * x) / d, (127 * z) / d);
-          // over a hump too: here a dash always arrives
-          if (o.dashT) lead((x / d) * T.ripVerb.dash * 0.9, (z / d) * T.ripVerb.dash * 0.9);
           if (t < Q.soon && c > 0) {
             this.now = !a.guardT && !a.guardCd;
             // what is left of the way takes as long as somebody needs who does it for the first time
@@ -310,52 +370,50 @@ export class Lesson {
           }
           return i;
         }
-        // only their dash counts here: what you hit in between is a hit, and no answer
         this.held = 0;
-        if (this.theirs) (this.theirs = false), (this.reach = max(0.3, this.reach * 0.8));
+        if (this.theirs) return (this.reach = max(0.5, this.reach * 0.85)), this.missed(this.miss), i;
+        to(o, its);
         if (this.tell) {
           // it leans at you first: you see it coming. Not all the way: scraping would cut its dash short
           stick((85 * x) / d, (85 * z) / d);
-          if (--this.tell === 0) (i.b = BTN.DASH), this.tries++, (this.wait = Q.rest);
-          else near();
-          return i;
-        }
-        near();
-        if (room(0.62, 1.05) && free && !o.dashCd && !a.guardCd && !a.guardT && !a.open) (this.tell = 32), (this.used = 0);
+          if (--this.tell === 0) (i.b = BTN.DASH), this.tries++;
+        } else if (free && !o.dashCd && !a.guardCd && !a.guardT && !a.open) this.tell = 32;
         return i;
-      case 'dash':
-        if (this.dashed === 45) this.reach = max(0.3, this.reach * 0.8);
-        if (this.dashed >= 45) near();
-        // a mouse that points at the other one also leans, and scraping cuts a dash short: it comes to meet you
-        else if (a.dx * x + a.dz * z < -0.5 * d) lead((x / d) * 1.1, (z / d) * 1.1);
-        else lead(0, 0);
-        if (!this.done) return (this.now = !a.dashCd && !this.wait), i;
+      case 'dash': {
+        const goes = this.dashed < 45;
+        this.can = !this.done || o.guardT || o.open || goes ? BTN.DASH : 0; // the second time it is about their shield, and there is none yet
+        this.meet = goes;
+        if (this.dashed === 45) return this.missedThem(), i;
+        to(o, its);
+        if (!goes) to(a, mine);
+        if (!this.done) return (this.now = !goes && !a.dashCd), i;
         // the second time it blocks, too early, and is left open: that is when a dash is worth most
         if (o.guardT) this.rate = 0.35;
-        else if (o.open > 6) (this.now = this.dashed >= 45), (this.rate = 0.3);
-        else if (room(0.6, 1.05) && this.dashed >= 45 && free && !a.dashCd && !o.guardCd && !a.open && !a.guardT) (i.b = BTN.GUARD), (this.wait = 130), (this.used = 0), this.tries++;
+        else if (o.open > 6) (this.now = !goes), (this.rate = 0.3);
+        else if (!goes && free && !a.dashCd && !o.guardCd && ++this.used > 24) (i.b = BTN.GUARD), (this.used = -90), this.tries++;
         return i;
+      }
       case 'lock':
         g.locks = 0;
+        this.can = BTN.DASH;
         if (this.answer) {
-          // it dashes back at you. Both have to come with the edge: a tap without a direction leans in too
+          // it dashes back at you
+          this.meet = true;
           stick((127 * x) / d, (127 * z) / d);
           i.b = o.dashCd ? 0 : BTN.DASH;
-          for (const [r, s] of [[a, -1], [o, 1]]) // prettier-ignore
-            if ((r.leanX * x + r.leanZ * z) * s < 0.3 * d) (r.leanX = (0.3 * s * x) / d), (r.leanZ = (0.3 * s * z) / d);
-          if (this.dashed > 40) (this.answer = false), (this.wait = Q.rest), this.tries++;
+          if (this.dashed > 40) (this.answer = false), this.missedThem();
           return i;
         }
+        if (this.dashed === 45) return this.missedThem(), i; // it only answers a dash that comes at it
         if (this.tries > 3) return this.praise(), i;
-        near();
-        // whoever is at it all the time gets no run-up. After a second it is time all the same, and nobody has to try for ever
-        if (!this.wait) this.used++;
-        if (this.used > 1200 && this.long > 60) return (this.passed = true), this.praise(), i;
-        this.now = !this.wait && !a.dashCd && !o.dashCd && ((free && d > 0.6) || this.used > 60);
+        if (this.dashed < 45) return i;
+        hold();
+        this.now = !a.dashCd && !o.dashCd;
         return i;
       case 'own':
+        this.can = BTN.SHOUT;
         this.now = true;
-        stand();
+        hold();
         // who does not want to keeps it for later
         if (++this.used > 900) this.finish(b);
         return i;
@@ -386,7 +444,7 @@ export class Lesson {
   /** the hands go back to whose they are, and the round goes on: with all its clocks from the start, and you in one piece */
   finish(b) {
     const g = b.bag;
-    this.live = this.now = false;
+    this.live = this.now = b.apart = false;
     this.goal = null;
     this.rate = 1;
     if (this.r >= this.plan.length - 1) this.free(b);
@@ -404,16 +462,23 @@ export class Lesson {
   praise(k = 1) {
     this.now = this.hot = this.answer = false;
     this.miss = '';
-    this.held = this.come = 0;
+    this.held = 0;
     this.rate = 1;
+    this.stage(0, this.meet ? T.ripLesson.see : 0);
     this.done++;
     this.beat = 'good';
     this.t = max(1, Math.round(T.ripLesson.nice * k));
   }
+  /** the dash went past them, or fell short: only then the two stand closer together the next time */
+  missedThem() {
+    if (this.aimed) this.reach = max(0.5, this.reach * 0.85);
+    this.tries++;
+    this.missed(this.aimed ? 'short' : 'wide');
+  }
   /** they tried often enough: what it is about is said once more, and on it goes */
-  missed(why) {
+  missed(why, wait = T.ripLesson.rest) {
     this.miss = why;
-    if (this.tries < T.ripLesson.most) return;
+    if (this.tries < T.ripLesson.most) return this.stage(wait, T.ripLesson.see);
     this.praise();
     this.done = this.need;
     this.passed = true;
@@ -427,8 +492,9 @@ export class Lesson {
     if (e.type === 'rip' && e.seat === me) this.grade = e.grade;
     if (e.type === 'dash' && e.seat === me) {
       this.dashed = 0;
-      this.good = this.open || !this.done;
-      if (step === 'lock' && this.beat === 'do' && this.now) this.answer = true;
+      this.aimed = e.x * this.at.x + e.z * this.at.z > 0.9;
+      this.good = this.aimed && (this.open || !this.done); // one that went past and rolled back into them has not landed
+      if (step === 'lock' && this.beat === 'do' && this.now && this.aimed) this.answer = true;
     }
     // whoever is hit before it is explained sees at once what it cost
     if (e.type === 'hit') this.seen.hit = true;
@@ -436,21 +502,13 @@ export class Lesson {
     const met = e.type === 'hit' || e.type === 'lock';
     if (met) (this.held = 0), (this.now = false), (this.rate = 1);
     switch (step) {
-      case 'hit': {
+      case 'hit':
         if (!met) return;
-        const sharp = (e.to === me ? e.edge : e.edgeBy) > T.ripHit.isEdge;
-        if (!this.come) {
-          if (this.leant >= 20) return; // it only rolled into them
-          this.tries++; // you went to them
-        }
-        this.come = 0;
-        this.wait = T.ripLesson.rest;
-        // scraping does not count, then they come again. But nobody has to do it for ever
-        this.clean = sharp;
-        if (this.leant < 20 && (sharp || this.tries > (this.long > 60 ? 1 : 3))) this.praise();
-        else this.missed(this.long > 60 ? 'long' : 'side');
+        // too late does not count, then they come again. But nobody has to do it for ever
+        this.clean = (e.to === me ? e.edge : e.edgeBy) > T.ripHit.isEdge;
+        if (this.leant < 20 && (this.clean || this.tries > 3)) this.praise();
+        else this.missed('side');
         return;
-      }
       case 'block':
         if (e.type === 'guard' && e.seat === me) this.praise();
         else if (e.type === 'whiff' && e.seat === me) this.miss = 'early';
@@ -459,18 +517,25 @@ export class Lesson {
       case 'dash':
         // the next try begins clean
         if (e.type === 'raise' && e.seat !== me) this.miss = '';
-        else if (e.type === 'guard' && e.seat !== me) (this.wait = T.ripLesson.rest * 1.5), this.missed('shield');
+        else if (e.type === 'guard' && e.seat !== me) this.missed('shield', T.ripLesson.rest * 1.5);
         else if (!met || this.miss === 'shield' || this.dashed >= 45) return; // a bump is no dash
         else if (this.dashed < 45 && (this.good || this.tries > 3)) this.praise(this.done ? 1.2 : 1);
-        else (this.wait = T.ripLesson.rest), this.missed(this.done ? 'open' : '');
+        else if (!this.aimed) this.tries++, this.missed('wide');
+        else this.missed(this.done ? 'open' : '');
         return;
       case 'lock':
-        if (e.type === 'hit') this.miss = '';
-        else if (e.type === 'lock') (this.locked = true), (this.answer = this.flash = false), (this.pressed = null);
+        if (e.type === 'hit') {
+          // they met, but not head on
+          if (!this.answer) return;
+          this.answer = false;
+          this.miss = '';
+          this.tries++;
+          this.stage(T.ripLesson.rest, T.ripLesson.see);
+        } else if (e.type === 'lock') (this.locked = true), (this.answer = this.flash = false), (this.pressed = null);
         else if (e.type === 'push' && e.seat === me) this.pressed = e.off;
         else if (e.type === 'unlock') {
           this.locked = false;
-          this.wait = T.ripLesson.rest * 2.2; // what went wrong is there to be read
+          this.stage(T.ripLesson.rest * 2.2, T.ripLesson.see); // what went wrong is there to be read
           this.tries++;
           this.won = e.seat === me && this.pressed !== null;
           if (this.won || this.tries > 2) this.praise(1.8);

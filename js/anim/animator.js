@@ -736,6 +736,8 @@ export class Animator {
     }
     if (M !== was) {
       this.modeAt = 0;
+      this.climbs = null; // worked out in the first picture of a climb, whenever that comes
+      if (M === MOVE.VAULT) this.vault = null;
       if (was === MOVE.SLIDE && M === MOVE.GROUND && m.go && !this.own) {
         // up out of a slide over the foot that was tucked under
         this.feet.phase = (this.feet.R.off + 0.3) % 1;
@@ -860,7 +862,7 @@ export class Animator {
         const e = this.edge(p, ctx, 0),
           high = (e[1] - this.y) * 100 - 92,
           k = n === 'vault' ? bump(0.04, 0.3, 0.6, 0.95, u) : ease(0, 0.2, u) * (1 - ease(0.72, 1, u));
-        if (n === 'mantle' && this.modeAt < 0.02) this.climbs = (this.rig.wp[BONE.hips][1] - e[1] + this.y) * 100;
+        if (n === 'mantle') this.climbs ??= (this.rig.wp[BONE.hips][1] - e[1] + this.y) * 100;
         const was = o[H.up],
           want = n === 'vault' ? clamp(Math.max(was, high + 26), -62, 55) : clamp(high + CLIMB(u, this.climbs, p.dur || 0.5), -120, 150);
         o[H.up] = lerp(was, want, k);
@@ -1094,7 +1096,7 @@ export class Animator {
     o[H.up] += q.d;
   }
   vaulting(o, p, u) {
-    if (this.modeAt < 0.02 || !this.vault) {
+    if (!this.vault) {
       // fast and square on: both hands. Otherwise one hand and a sideways swing, over whichever side the run comes from
       const n = (this.vaults = (this.vaults || 0) + 1);
       // children are over it before their hands would be on it: they hop, knees up and arms out
@@ -1607,6 +1609,8 @@ export class Animator {
   blend(dt) {
     const { want: w, last, vel, off, offv, old } = this,
       W = TAU * this.hz * T.anim.settle;
+    // one number that is none would stay in here for ever, and nobody would see this body again: go on with the last good one
+    for (let i = 0; i < NC; i++) if (!Number.isFinite(w[i])) w[i] = this.starting ? 0 : old[i];
     if (this.starting) {
       this.starting = false;
       last.set(w);
