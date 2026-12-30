@@ -19,9 +19,9 @@ import {
   steam,
   cloth,
 } from '../kit/draw.js';
-import { table, stool, crate } from '../kit/things.js';
+import { table, stool } from '../kit/things.js';
 import { C } from './look.js';
-import { straw, post, sign, pan, basket, mat, sack, can, fish } from './camp.js';
+import { straw, post, sign, pan, basket, mat, fish } from './camp.js';
 import { dugout } from './yard.js';
 const { sin, cos, PI, max } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -58,6 +58,8 @@ function clay(out, w, h, d, holes, o = {}) {
     (put(s > 0 ? w / 2 - t : -w / 2, 0, -d, s > 0 ? w / 2 : -w / 2 + t, h, -t),
       out.hardBox([s * (w / 2 - t / 2), h / 2, -d / 2 - t / 2], [t, h, d - t], { s: 'house' }));
   (put(-w / 2, 0, -d - 0.001, w / 2, h, -d + t), out.hardBox([0, h / 2, -d + t / 2], [w, h, t], { s: 'house' }));
+  // sides and back are pictures: one big thing on each
+  for (const [x, z, a, L, f] of [[w / 2, -d / 2, PI / 2, d, o.side], [-w / 2, -d / 2, -PI / 2, d, o.side], [0, -d - 0.001, PI, w, o.back]]) out.in(x, 0, z, a, (q) => f?.(q, L, H)); // prettier-ignore
   // the painted border: a band of triangles over the dark part, and patches where the clay shows
   const n = Math.round(w / 0.3);
   for (let i = 0; i < n; i++) {
@@ -72,6 +74,41 @@ function clay(out, w, h, d, holes, o = {}) {
       flat(out, disc(x, y, 0.16, 8, 0.09), 0.007, C.clay);
   }
 }
+/** a row of points along the top of the dark part */
+const points = (q, L, H, c, h = 0.3) => {
+  const n = Math.round(L / 0.55);
+  for (let i = 0; i < n; i++) flat(q, [[-L / 2 + ((i + 0.06) * L) / n, H], [-L / 2 + ((i + 0.94) * L) / n, H], [-L / 2 + ((i + 0.5) * L) / n, H + h]], 0.005, c); // prettier-ignore
+};
+/** a bream as long as the wall allows, its nose to the right */
+const bream = (q, L, H) => {
+  const k = L * 0.4,
+    y = H + 0.76,
+    at = (P) => P.map(([a, b]) => [a * k, y + b * k]);
+  points(q, L, H, C.sun, 0.2);
+  flat(q, at([[-0.62, 0], [-0.98, -0.3], [-0.88, 0], [-0.98, 0.3]]), 0.008, C.coral);
+  flat(q, at([[-0.3, 0.24], [0.2, 0.3], [-0.05, 0.46], [-0.42, 0.42]]), 0.008, C.coral);
+  flat(q, at([[-0.7, 0], [-0.4, -0.2], [0, -0.3], [0.4, -0.24], [0.72, -0.03], [0.72, 0.03], [0.4, 0.24], [0, 0.32], [-0.4, 0.22]]), 0.014, C.teal);
+  for (const [a, h] of [[-0.42, 0.15], [-0.18, 0.22], [0.06, 0.24]]) flat(q, at([[a, -h], [a + 0.1, 0], [a, h], [a - 0.04, 0]]), 0.02, C.sun); // prettier-ignore
+  flat(q, disc(0.46 * k, y + 0.07 * k, 0.065 * k), 0.02, C.cream), flat(q, disc(0.48 * k, y + 0.07 * k, 0.034 * k), 0.026, C.navy);
+};
+/** the sun goes down behind the dark part, and it is a record */
+const sundown = (q, L, H) => {
+  const R = 1.18,
+    half = (r) => Array.from({ length: 17 }, (_, i) => [cos((i / 16) * PI) * r, H + sin((i / 16) * PI) * r]);
+  points(q, L, H, C.teal, 0.22);
+  for (let i = 0; i < 9; i++) {
+    const a = ((i + 0.5) / 9) * PI, p = (t, r) => [cos(a + t) * r, H + sin(a + t) * r]; // prettier-ignore
+    flat(q, [p(-0.1, R + 0.06), p(0, R + 0.32), p(0.1, R + 0.06)], 0.01, i % 2 ? C.sun : C.coral);
+  }
+  for (const [r, c] of [[1, C.red], [0.8, C.coral], [0.64, C.sun], [0.34, C.navy], [0.1, C.cream]]) flat(q, half(R * r), 0.014 + (1 - r) * 0.03, c); // prettier-ignore
+};
+/** three big diamonds, one inside the other */
+const diamonds = (q, L, H) => {
+  const m = Math.round(L / 1.2),
+    u = L / m,
+    y = H + 0.78;
+  for (let i = 0; i < m; i++) for (const [k, c] of [[1, C.clay2], [0.68, C.cream], [0.36, C.red]]) { const x = -L / 2 + (i + 0.5) * u; flat(q, [[x, y - 0.62 * k], [x + u * 0.46 * k, y], [x, y + 0.62 * k], [x - u * 0.46 * k, y]], 0.006 + (1 - k) * 0.02, c); } // prettier-ignore
+};
 /** Luzia's canteen: a wide opening with a counter, a veranda of straw before it, two tables, music from a radio */
 export function canteen(out) {
   const w = 5.0,
@@ -85,7 +122,7 @@ export function canteen(out) {
       [-1.9, 0.95, 0.75, 2.1],
       [1.25, 0, 2.15, 2.05],
     ],
-    { below: C.blue, band: C.sun },
+    { below: C.blue, band: C.sun, side: bream, back: sundown },
   );
   straw(out, -w / 2, w / 2, -d, 0.0, 2.4, 4.1, { seed: 15, rows: 6, over: 0.4, ridge: 0.34 });
   out.in(0, 0, -0.24, 0, (o) => {
@@ -103,9 +140,9 @@ export function canteen(out) {
   for (let i = 0; i < 8; i++) cloth(out, [[1.29 + i * 0.105, 2.03, -0.12], [1.35 + i * 0.105, 2.03, -0.12], [1.35 + i * 0.105, 0.25, -0.12], [1.29 + i * 0.105, 0.25, -0.12]], [C.red, C.sun, C.cream, C.teal][i % 4], { n: [1, 6], amp: 0.03, ph: i * 0.4 }); // prettier-ignore
   sign(out, 'cantina', -0.58, 2.27, 0.02, 2.0, { board: C.red, t: 0.035, edge: 0.03 });
   sign(out, 'hoje', -2.18, 1.38, 0.01, 0.46);
-  // the veranda: four poles, a flat roof of reed one can see the light through
+  // the veranda: two poles, a flat roof of reed one can see the light through
   const vz = 3.1;
-  for (const [x, z] of [[-2.5, vz], [-0.1, vz + 0.1], [2.45, vz]]) post(out, x, z, 2.28, { r: 0.06, c: C.pole }); // prettier-ignore
+  for (const x of [-2.5, 2.45]) post(out, x, vz, 2.28, { r: 0.075, c: C.pole });
   for (const z of [0.55, 1.4, 2.25, vz])
     out.rod([-2.75, 2.31 - z * 0.012, z], [2.75, 2.31 - z * 0.012, z], 0.04, W(C.pole2, { seg: 5 }));
   for (let i = 0; i < 23; i++)
@@ -120,9 +157,7 @@ export function canteen(out) {
   lantern(out, -1.3, 2.28, 1.9, { c: C.red, k: 0.8 });
   lantern(out, 1.2, 2.28, 1.9, { c: C.sun, k: 0.8 });
   pool(out, 0, 0.004, 1.7, 2.5, 1.4, { a: 0.36 });
-  // crates, a drum for water, a bicycle's place is the wall
-  crate(out, -2.18, 0.42, 0.42, 0.3, 0.32, { c: C.red, fill: [C.mint, C.coral], r: 0.045 });
-  crate(out, -2.16, 0.42, 0.42, 0.3, 0.32, { c: C.sun, y: 0.31 });
+  // a drum for water
   out.lathe([2.35, 0, 0.42], [[0.26, 0], [0.28, 0.05], [0.26, 0.28], [0.28, 0.33], [0.26, 0.56], [0.28, 0.8], [0.25, 0.8, '#7fb6bc'], [0, 0.74]], W(C.teal, { seg: 14, s: 'metal' })); // prettier-ignore
 }
 /** the table under the veranda, in the space of the place: two stools stand for whoever plays the board game on it */
@@ -142,7 +177,7 @@ export function gametable(out) {
 export function house(out) {
   const w = 4.4,
     d = 3.6;
-  clay(out, w, 2.35, d, [[-0.5, 0, 0.45, 1.95], [1.05, 0.95, 1.75, 1.65]], { c: '#f0b884', below: C.clay2, band: C.cream, dado: 0.7, seed: 8 }); // prettier-ignore
+  clay(out, w, 2.35, d, [[-0.5, 0, 0.45, 1.95], [1.05, 0.95, 1.75, 1.65]], { c: '#f0b884', below: C.clay2, band: C.cream, dado: 0.7, seed: 8, side: diamonds, back: diamonds }); // prettier-ignore
   straw(out, -w / 2, w / 2, -d, 0, 2.25, 3.9, {
     seed: 25,
     rows: 5,
@@ -170,17 +205,18 @@ export function house(out) {
 export function round(out) {
   const R = 1.35;
   out.lathe([0, 0, 0], [[R, 0], [R, 0.62], [R, 0.62, C.cream], [R, 0.74], [R, 0.74, '#e2a070'], [R, 1.75]], { m: 'wall', c: C.clay2, s: 'house', seg: 20 }); // prettier-ignore
-  out.poly(
-    [
-      [-0.4, 0, R + 0.012],
-      [0.4, 0, R + 0.012],
-      [0.4, 1.6, R + 0.012],
-      [-0.4, 1.6, R + 0.012],
-    ],
-    W('#3a2a48'),
-  );
-  for (const s of [-1, 1]) beam(out, [s * 0.44 - 0.05, 0, R - 0.2], [s * 0.44 + 0.05, 1.68, R + 0.05], C.pole2);
-  beam(out, [-0.52, 1.6, R - 0.2], [0.52, 1.72, R + 0.05], C.pole2);
+  // the wall is one row of big points between two lines; the door follows the round, a cloth hangs in half of it
+  const on = (a, y, d) => [sin(a) * (R + d), y, cos(a) * (R + d)],
+    strip = (a0, a1, y0, y1, d, c) => { const n = max(1, Math.round((a1 - a0) / 0.16)); for (let i = 0; i < n; i++) { const [a, b] = [a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1)) / n]; out.poly([on(a, y0, d), on(b, y0, d), on(b, y1, d), on(a, y1, d)], W(c)); } }; // prettier-ignore
+  for (let i = 0; i < 9; i++) {
+    const u = (2 * PI - 0.9) / 9, a = 0.45 + i * u; // prettier-ignore
+    for (const [k, c, d] of [[1, C.cream, 0.012], [0.6, i % 2 ? C.teal : C.red, 0.02]]) out.poly([on(a + u * (0.5 - 0.46 * k), 0.8, d - 0.03 * k), on(a + u * 0.5, 0.8, d + 0.03), on(a + u * 0.5, 0.8 + 0.72 * k, d + 0.03)], W(c)), out.poly([on(a + u * 0.5, 0.8, d + 0.03), on(a + u * (0.5 + 0.46 * k), 0.8, d - 0.03 * k), on(a + u * 0.5, 0.8 + 0.72 * k, d + 0.03)], W(c)); // prettier-ignore
+  }
+  strip(-0.31, 0.31, 0, 1.6, 0.012, '#3a2a48');
+  strip(-0.31, 0.02, 0.14, 1.6, 0.03, C.coral);
+  for (const y of [0.4, 0.85, 1.3]) strip(-0.31, 0.02, y, y + 0.12, 0.036, C.cream);
+  for (const s of [-1, 1]) out.rod(on(s * 0.34, 0, 0), on(s * 0.34, 1.68, 0), 0.055, W(C.pole2, { seg: 7 }));
+  strip(-0.42, 0.42, 1.58, 1.7, 0.05, C.pole2);
   const N = 5, H = 1.75, r = dice(5); // prettier-ignore
   for (let j = 0; j < N; j++)
     for (let i = 0; i < 20; i++) {
@@ -203,41 +239,29 @@ export function granary(out) {
     }
   out.hard({ t: 'cyl', c: out.P(0, 1.45, 0), r: 1.0, h: 0.65 }, { s: 'straw' });
 }
-/** fish that dries on racks of sticks */
+/** fish that dries on a rack of sticks */
 export function racks(out) {
-  for (const z of [0, -0.95]) {
-    for (const x of [-1.3, 0, 1.3])
-      for (const s of [-1, 1])
-        out.rod([x + s * 0.18, 0, z + s * 0.25], [x, 0.98, z], 0.028, W(x ? C.pole : C.pole2, { seg: 5 }));
-    for (let i = 0; i < 6; i++)
-      out.rod(
-        [-1.5, 0.96 + (i % 2) * 0.01, z - 0.3 + i * 0.12],
-        [1.5, 0.96 + (i % 2) * 0.01, z - 0.3 + i * 0.12],
-        0.014,
-        T(C.pole, { seg: 4 }),
-      );
-    for (let i = 0; i < 9; i++)
-      fish(
-        out,
-        -1.3 + i * 0.32,
-        0.985,
-        z - 0.02 + (i % 2) * 0.06,
-        0.4 + (i % 3) * 0.12,
-        0.34,
-        ['#c9a06a', '#b98a5a', '#d8b27a'][i % 3],
-      );
-    out.hardBox([0, 0.5, z], [3.0, 1.0, 0.62], { s: 'wood' });
-  }
+  for (const x of [-1.3, 0, 1.3])
+    for (const s of [-1, 1]) out.rod([x + s * 0.18, 0, s * 0.25], [x, 0.98, 0], 0.028, W(x ? C.pole : C.pole2, { seg: 5 }));
+  for (let i = 0; i < 6; i++) out.rod([-1.5, 0.96 + (i % 2) * 0.01, i * 0.12 - 0.3], [1.5, 0.96 + (i % 2) * 0.01, i * 0.12 - 0.3], 0.014, T(C.pole, { seg: 4 }));
+  for (let i = 0; i < 9; i++) fish(out, -1.3 + i * 0.32, 0.985, (i % 2) * 0.06 - 0.02, 0.4 + (i % 3) * 0.12, 0.34, ['#c9a06a', '#b98a5a', '#d8b27a'][i % 3]);
+  out.hardBox([0, 0.5, 0], [3.0, 1.0, 0.62], { s: 'wood' });
 }
-/** where Kapalu carves: a stump, a bench, small boats in a row */
+/** what Kapalu has carved: small boats in a row on a mat, animals of wood */
 export function carver(out) {
-  out.lathe([0, 0, 0.55], [[0.3, 0], [0.25, 0.1], [0.24, 0.5], [0.24, 0.5, C.plank3], [0, 0.505]], W(C.bark, { seg: 11, s: 'wood' })); // prettier-ignore
   mat2(out, 0.1, 0.02, -0.75, 1.9, 1.0);
   const cols = [C.red, C.sun, C.teal, C.coral, C.mint];
   for (let i = 0; i < 5; i++) toyBoat(out, -0.6 + i * 0.35, 0.035, -0.7, 0.25 + i * 0.06, cols[i]);
   // animals of wood beside them
   for (let i = 0; i < 3; i++) out.in(-0.35 + i * 0.42, 0.035, -1.08, 0.4, (o) => { o.lathe([0, 0.06, 0], [[0, -0.09], [0.045, -0.06], [0.05, 0.05], [0, 0.09]], W([C.plank3, C.pole, '#8a7a90'][i], { seg: 8, tilt: [0, PI / 2, 0] })); for (const a of [-1, 1]) for (const b of [-1, 1]) o.rod([a * 0.025, 0, b * 0.05], [a * 0.025, 0.05, b * 0.045], 0.012, T(C.pole2, { seg: 4 })); }); // prettier-ignore
-  for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 0.35 + (i % 5) * 0.09; out.poly([[cos(a) * q, 0.03, 0.5 + sin(a) * q], [cos(a) * q + 0.07, 0.05, 0.52 + sin(a) * q], [cos(a) * q + 0.03, 0.03, 0.57 + sin(a) * q]], T(i % 2 ? '#efc68c' : '#dcae7a', { two: 1 })); } // prettier-ignore
+}
+/** his bench: a board on two legs of trunk, on it the next boat, half out of the wood. He stands behind it, at -z */
+export function bench(out) {
+  for (const s of [-1, 1]) out.lathe([s * 0.5, 0, 0], [[0.17, 0], [0.13, 0.12], [0.12, 0.6], [0.16, 0.72]], W(C.bark, { seg: 9 }));
+  beam(out, [-0.8, 0.71, -0.2], [0.8, 0.79, 0.2], C.plank);
+  toyBoat(out, 0.42, 0.795, 0.02, 1.4, C.plank3, 1.9);
+  out.hardBox([0, 0.4, 0], [1.6, 0.8, 0.4], { s: 'wood' });
+  for (let i = 0; i < 12; i++) { const a = i * 2.4, q = 0.3 + (i % 4) * 0.12, x = cos(a) * q * 1.6, z = sin(a) * q; out.poly([[x, 0.03, z], [x + 0.07, 0.05, z + 0.02], [x + 0.03, 0.03, z + 0.07]], T(i % 2 ? '#efc68c' : '#dcae7a', { two: 1 })); } // prettier-ignore
 }
 const mat2 = (out, x, y, z, w, d) => {
   beam(out, [x - w / 2, 0.004, z - d / 2], [x + w / 2, y, z + d / 2], C.thatch3);
@@ -287,15 +311,13 @@ export function goal(out) {
 export function beached(out) {
   out.in(-59.3, -0.02, 5.4, 1.15, (o) => (dugout(o), o.hardBox([0, 0.15, 0], [0.8, 0.4, 3.4], { s: 'wood' })));
 }
-/** a mortar with its pestle, a heap of gourds, sacks: the yard between the houses. In the space of the place */
+/** a mortar with its pestle, a heap of gourds, a pot on its fire: the yard between the houses. In the space of the place */
 export function yardthings(out) {
   out.in(-65, 0, 3.0, 0, (o) => {
     o.lathe([0, 0, 0], [[0.2, 0], [0.14, 0.18], [0.23, 0.55], [0.19, 0.55, C.pole2], [0, 0.35]], W(C.pole, { seg: 12, s: 'wood' })); // prettier-ignore
     o.rod([0.03, 0.4, 0], [0.24, 1.5, 0.1], 0.04, W(C.plank3, { seg: 7 }));
     for (const [a, b, k, c] of [[0.6, 0.2, 0.14, '#d9a05a'], [0.8, 0.42, 0.11, '#e8b86a'], [0.55, 0.5, 0.1, '#c98a4a']]) o.lathe([a, 0, b], [[k * 0.8, 0], [k, k * 0.8], [k * 0.6, k * 1.6], [k * 0.25, k * 2.1], [k * 0.2, k * 2.6]], W(c, { seg: 9 })); // prettier-ignore
   });
-  (sack(out, -67.2, 0, -1.4, C.cream), sack(out, -66.75, 0, -1.2, '#f0dcb4', 0.9));
-  (can(out, -64, 0, 7.9, 0.6), can(out, -63.7, 0, 8.2, 1.1, C.blue));
   steam(out, -65.6, 0.9, 8.9, 0.24, 0.9);
   pan(out, -65.6, 0.28, 8.9, 0.24, 0.26, '#4a4258', C.red);
   for (let i = 0; i < 3; i++) out.lathe([-65.6 + cos(i * 2.1) * 0.24, 0, 8.9 + sin(i * 2.1) * 0.24], [[0.12, 0], [0.13, 0.12], [0.07, 0.27]], W('#8d8290', { seg: 7 })); // prettier-ignore

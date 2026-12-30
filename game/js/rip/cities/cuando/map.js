@@ -108,7 +108,7 @@ export const CITY = {
     piece('snag', [EAGLE.x, 0, EAGLE.z], 0, W.snag),
     all(
       'palms',
-      (out) => (W.palm(out, -70.4, -9.6, 7.4, 4), W.palm(out, -62.6, -15.2, 6.2, 9), W.palm(out, -69.4, 12.4, 6.8, 14)),
+      (out) => (W.palm(out, -70.4, -9.6, 7.4, 4), W.palm(out, -65.4, -17.6, 6.2, 9), W.palm(out, -69.4, 12.4, 6.8, 14)),
     ),
     // ---- the camp
     put('truck', 'truck', K.truck),
@@ -132,10 +132,10 @@ export const CITY = {
     piece('washing', [9.8, 0, -13.6], -20, K.lines),
     // ---- the water's edge
     put('boat yard', 'yard', Y.yard),
-    all('old boats', Y.old),
+    all('old boat', Y.old),
     all('jetty', Y.jetty),
-    piece('board', [1.7, 0, -3.3], 62, (out) => Y.board(out, 'namibia', C.pole2)),
-    piece('board there', [-60.6, 0, 3.4], 62, (out) => Y.board(out, 'angola', C.pole2)),
+    piece('board', [-0.1, -0.16, -2.7], 62, (out) => Y.board(out, 'namibia', C.pole2)),
+    piece('board there', [-60.0, 0, 3.6], 62, (out) => Y.board(out, 'angola', C.pole2)),
     // ---- the other bank
     put('canteen', 'canteen', V.canteen),
     put('house', 'house', V.house),
@@ -145,6 +145,7 @@ export const CITY = {
     piece('nets', [-60.2, 0, -9.6], 40, Y.nets),
     piece('goal', P.GOAL, 90, V.goal),
     piece('carver', [-62.3, 0, 3.2], 50, V.carver),
+    piece('carver bench', [-61.52, 0, 2.84], 68.8, V.bench),
     all('game table', V.gametable),
     all('beached boat', V.beached),
     all('between the houses', V.yardthings),
