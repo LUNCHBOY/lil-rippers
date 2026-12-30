@@ -1851,8 +1851,8 @@ export class Animator {
     }
     m.far = (L.BRAKE[C.footL.fwd] / 100) * leg * (1 - 0.35 * this.small) + r.body.ahead;
     this.bal.begin(dt, this);
-    // whoever has only just come is there as they are, kneeling too, and does not get into it first
-    if (F.fresh && !m.go && !m.free && !r.baby) F.reset(m, true);
+    // whoever has only just come and is at something is there as they are, kneeling too, and does not get into it first
+    if (F.fresh && this.act && !m.go && !m.free && !r.baby) F.reset(m, true);
     F.update(dt, m);
     const s = Math.sin(this.face),
       k = Math.cos(this.face);
