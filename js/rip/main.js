@@ -23,6 +23,7 @@ import { BOWL } from './words.js';
 import { mix, parts as speaker } from './fx/speaker.js';
 import { idle } from './lean.js';
 import { activePads } from './ui/pad.js';
+import { mend } from './mend.js';
 const $ = (s) => document.querySelector(s),
   q = new URLSearchParams(location.search),
   allowDev = q.has('dev') || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -187,6 +188,7 @@ app.go = async (name, opts = {}) => {
     await s.enter?.(opts);
     if (n === going) steam?.updatePresence?.(app);
   } catch (e) {
+    if (n === going && (await mend(e, [SCREENS[name] || `./${name}`, PLACES[PLACES[opts.at] ? opts.at : AT[name]]].filter(Boolean)))) return;
     if (n === going) speaker()?.music.expect(false), sheet(name, e);
   }
 };
