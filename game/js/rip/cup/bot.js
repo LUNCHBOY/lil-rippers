@@ -31,8 +31,8 @@ define(
     handFast: [4, 0, 30, 'Guard too early or late: a master', 'ticks'],
     aimSlow: [0.9, 0, 2, 'Aims past it: a beginner', 'rad'],
     aimFast: [0.1, 0, 2, 'Aims past it: a master', 'rad'],
-    lockSlow: [16, 0, 30, 'Off the beat in a lock: a beginner', 'ticks'],
-    lockFast: [3, 0, 30, 'Off the beat in a lock: a master', 'ticks'],
+    lockSlow: [34, 0, 90, 'In a lock they press so long after the flash: a beginner', 'ticks'],
+    lockFast: [19, 0, 90, 'In a lock they press so long after the flash: a master', 'ticks'],
     dream: [0.25, 0, 1, 'A beginner thinks of something else this often', '×'],
   },
   { sim: true },
@@ -532,18 +532,17 @@ export class Bot {
     o.x = Math.round(clamp(x * c - z * q, -1, 1) * 127 * much) + 0;
     o.z = Math.round(clamp(x * q + z * c, -1, 1) * 127 * much) + 0;
   }
-  /** crowns bitten together: lean in and press once, as near to the beat as its hands can. A beginner sometimes only leans */
+  /** crowns bitten together: lean in and press once, as soon after the flash as its hands can. A beginner sometimes only leans */
   lock(battle, me, it, o) {
     const B = T.ripBot,
-      L = T.ripLock,
       g = battle.bag,
       n = battle.round * 10 + g.locks,
       x = it.x - me.x,
       z = it.z - me.z,
       d = sqrt(x * x + z * z) || 1,
-      off = this.slip(n, 61) * lerp(B.lockSlow, B.lockFast, this.skill);
+      late = lerp(B.lockSlow, B.lockFast, this.skill) + this.slip(n, 61) * lerp(14, 9, this.skill);
     this.lean(x / d, z / d, battle.tick, lerp(0.7, 1, this.skill), o);
-    if (L.time - g.lock === Math.round(L.beat + off) && this.dice(n, 62) < lerp(0.6, 1, this.skill)) o.b = BTN.DASH;
+    if (g.lock - g.lockAt === Math.round(late) && this.dice(n, 62) < lerp(0.6, 1, this.skill)) o.b = BTN.DASH;
     return o;
   }
   /** the big things: when they count, not the moment they are ready. But never kept until it is too late */

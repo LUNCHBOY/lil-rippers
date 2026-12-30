@@ -23,7 +23,8 @@ export const BAG = {
   blow: 0, // size of the last clash: 1 a clink, 2 solid, 3 heavy
   quiet: 0, // the beat: ticks since the last clash. First they fly apart, then the bowl drags them together
   // the lock: crowns bitten into each other
-  lock: 0, // ticks left, 0 when there is none
+  lock: 0, // ticks since they bit, from 1. 0 when there is none
+  lockAt: 0, // and the one in which both flash
   lockX: 0, // where
   lockZ: 0,
   lockNX: 0, // from seat 0 to seat 1
@@ -101,7 +102,7 @@ export const RF = {
   dz: 0,
   guardT: 0, // for so many ticks the block has been up. 0: it is not
   guardCd: 0,
-  pushed: 0, // 1 once its one press in this lock is used
+  pushed: 0, // its one press in this lock: 0 not yet, else 1 + how many ticks it was from the flash
   open: 0, // blocked and nothing came: ticks left without hands
   stun: 0, // ticks without control
   thrown: 0, // ticks it still flies from a hit: its tip holds less

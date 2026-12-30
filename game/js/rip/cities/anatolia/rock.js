@@ -392,7 +392,7 @@ export function tower(out, o) {
   return { S, r, holes, top: spine(1), put: (a, v) => { const t = (v - Y0) / (Y1 - Y0), q = a * R; return [q - turn * t, v]; } }; // prettier-ignore
 }
 /**
- * What years leave on a face: dark tongues where rain runs down, cracks, patches where a skin has come off, layers that stand out like a shelf with
+ * What years leave on a face: dark tongues where rain runs down, patches where a skin has come off, layers that stand out like a shelf with
  * shade under them, holes of old beams, nests of swallows. T: { S, holes }, k: metres in one unit of u. o: u0 u1 v0 v1, seed, n: how many things
  */
 export function weather(out, T, k, o) {
@@ -422,11 +422,6 @@ export function weather(out, T, k, o) {
       if (v - h < v0 + 0.1 || !free(u, v - h / 2, w, h / 2)) continue;
       for (let j = 0; j < 5; j++) { const t = j / 4, b = (w * (1 - t) ** 0.7 + 0.012) / k, m = u + (0.05 * sin(i + t * 5)) / k; P.push([at(m - b, v - h * t), at(m + b, v - h * t)]); } // prettier-ignore
       strip(P, tone(C.stain, 0.12 + 0.2 * r()));
-    } else if (kind === 1) {
-      const h = 0.5 + r() * 1.0, P = []; // prettier-ignore
-      if (v - h < v0 + 0.1 || !free(u, v - h / 2, 0.25, h / 2)) continue;
-      for (let j = 0; j < 7; j++) { const t = j / 6, b = (0.02 * sin(PI * (0.1 + t * 0.88)) + 0.004) / k, m = u + (0.035 * sin(j * 2.6 + i) + (i % 2 ? 0.2 : -0.16) * t * t) / k; P.push([at(m - b, v - h * t), at(m + b, v - h * t)]); } // prettier-ignore
-      strip(P, tone(C.stain, -0.42));
     } else if (kind === 2) {
       const a = 0.28 + r() * 0.45, b = 0.2 + r() * 0.3; // prettier-ignore
       if (v - b < v0 + 0.1 || v + b > v1 - 0.1 || !free(u, v, a, b)) continue;
@@ -577,8 +572,18 @@ export function cliff(out, pts, o) {
       S: (u, v) => { const [x, z, nx, nz] = at(u), d = v === H ? amp * 0.5 - bat - k * 0.6 : v === y0 ? amp * 0.5 : amp * 0.5 - bat * 0.8; return [x + nx * d, v === H ? top(u) : v, z + nz * d]; }, // its upper edge is round there too
     },
   }); // prettier-ignore
-  if (o.hard !== 0 && o.weather !== 0 && H - y0 > 1.2) weather(out, { S, holes }, 1, { u0: 0, u1: L, v0: y0, v1: H - k * 0.5, seed, n: round((o.weather ?? 1) * L * (H - y0) * 0.5) }); // prettier-ignore
+  if (o.hard !== 0 && o.weather !== 0 && H - y0 > 1.2) weather(out, { S, holes }, 1, { u0: 0, u1: L, v0: o.see ?? y0, v1: H - k * 0.5, seed, n: round((o.weather ?? 1) * L * (H - y0) * 0.5) }); // prettier-ignore
   return { at, S, L, holes };
+}
+/** the lower part of a wall in red, as high as a hand reaches with a brush, and an edge of white teeth. at(u, y, d): a point of the wall, d in front of it */
+export function dado(out, at, u0, u1, y0, h, step = 0.36) {
+  const n = round((u1 - u0) / step),
+    p = (i, y, d) => at(u0 + ((u1 - u0) * i) / n, y, d);
+  for (let i = 0; i < n; i++) {
+    out.poly([p(i, y0, 0.03), p(i + 1, y0, 0.03), p(i + 1, y0 + h, 0.03), p(i, y0 + h, 0.03)], { m: 'mark', c: '#b04a48', s: null }); // prettier-ignore
+    const [a, b, c, d] = [p(i, y0 + h, 0.044), p(i + 1, y0 + h, 0.044), p(i, y0, 0.044), p(i + 1, y0, 0.044)], k = 0.17 / h; // prettier-ignore
+    out.poly([a, a.map((v, j) => ((v + b[j]) * (1 - k) + (c[j] + d[j]) * k) / 2), b], { m: 'mark', c: C.lime, s: null });
+  }
 }
 // ---------- what is in the holes ----------
 const lamp = '#ffcf7a';

@@ -1,6 +1,5 @@
 // Simple hands with late eyes, for tests/ways.mjs and tests/sim-worth.mjs. They stay as they are while the computer players of the cup change,
 // so that two measurements can be compared
-import { T } from '../game/js/rip/sim/rules.js';
 import { PHASE, BTN } from '../game/js/rip/words.js';
 import { hash } from '../game/js/sim/dmath.js';
 /**
@@ -89,7 +88,7 @@ export class Hand {
       x = out ? -me.x / m : (dx * a) / d + (c * turn * -me.z) / m + (w * me.x) / m,
       z = out ? -me.z / m : (dz * a) / d + (c * turn * me.x) / m + (w * me.z) / m,
       l = Math.max(1, Math.hypot(x, z));
-    let press = b.bag.lock ? (b.bag.lock < T.ripLock.time - T.ripLock.beat ? BTN.DASH : 0) : bt;
+    let press = b.bag.lock ? (b.bag.lock - b.bag.lockAt > 20 ? BTN.DASH : 0) : bt;
     if (this.moves && !b.bag.lock && d < 1.1 && b.tick % 8 < 2) {
       const save = b.kits[this.seat].bond >= 3 && hash(this.seed, b.round, 5) < 0.5;
       if (b.can(this.seat, 2) || (!save && b.can(this.seat, 1))) press |= BTN.SPECIAL;

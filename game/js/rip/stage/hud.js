@@ -281,7 +281,7 @@ export class Hud {
       });
     }
     // the button that is meant shines while it is time for it
-    const shine = doing && (l.now || l.step === 'steer' || (l.step === 'sparks' && !l.hot));
+    const shine = (w && l.locked && l.flash && l.pressed === null) || doing && (l.now || l.step === 'steer' || (l.step === 'sparks' && !l.hot));
     this.thumbs?.glow(shine ? verb : '', x / d, y / d);
     this.keys?.glow(shine ? verb : '');
     this.warning.hidden = !warn;
