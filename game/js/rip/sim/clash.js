@@ -296,6 +296,15 @@ export function touch(B) {
   const va = a.vx * nx + a.vz * nz,
     vb = b.vx * nx + b.vz * nz,
     c = va - vb;
+  // the tutorial only lets them hit each other when that is what is being tried (stage/lesson.js, never online). Otherwise they just roll along each other
+  if (B.apart) {
+    const j = max(0, c) / (ma + mb);
+    a.vx -= nx * j * mb;
+    a.vz -= nz * j * mb;
+    b.vx += nx * j * ma;
+    b.vz += nz * j * ma;
+    return;
+  }
   if (c <= 0) {
     g.touching = together;
     return;
