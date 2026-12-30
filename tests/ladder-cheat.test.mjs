@@ -110,9 +110,9 @@ async function battle(name, o = {}) {
     row = L.does.ranked({ key: H.key }).leagues.full.you,
     foe = L.does.ranked({ key: C.key }).leagues.full.you;
   console.log(`${name}: ${r ? `${r.how} ${r.why} ${r.how === 'none' ? '' : r.win ? 'H wins' : 'C wins'}` : 'NOTHING'}, ${((performance.now() - t0) / 1000).toFixed(0)} s, told ${ended ? Math.round(performance.now() - ended) + ' ms after the end' : 'before the end'}, H stood still ${honest.session.stats.stalled}`);
-  return { r, H: row?.r, C: foe?.r, duels, truth: honest.session.winner === honest.me, ended };
+  return { r, H: row, C: foe, duels, truth: honest.session.winner === honest.me, ended };
 }
-const E = ({ r, H, C }) => r?.win === true && H === 1016 && C === 984; // the cheat has lost, on the books too
+const E = ({ r, H, C }) => r?.win === true && H.w === 1 && H.l === 0 && H.p > 0 && C.l === 1 && C.w === 0 && C.p === 0; // the cheat has lost, on the books too
 const flip = (runs) => runs.map((q) => {
     const at = [];
     let from = -1;
@@ -215,7 +215,7 @@ const flip = (runs) => runs.map((q) => {
     },
     'cannot be played again': async (n) => {
       const q = await battle(n, { ladder: { verify: async () => null } });
-      ok(q.r?.how === 'none' && q.r.why === 'unchecked' && !q.H, n);
+      ok(q.r?.how === 'none' && q.r.why === 'unchecked' && q.H.w + q.H.l === 0, n);
     },
   };
 const [, part, of] = /^(\d)\/(\d)$/.exec(only) || [],

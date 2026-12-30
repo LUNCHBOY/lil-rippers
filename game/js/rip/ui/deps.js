@@ -5,7 +5,7 @@ import * as sound from '../fx/sound.js';
 import * as cup from '../cup/rivals.js';
 export { PARTS, WORN, part, statsOf, strengthAt, strengthOf } from '../parts/catalogue.js';
 export { ACHIEVEMENTS, wayTo } from '../progress/achievements.js';
-export { RipperMesh, part as partMesh, thumb, partThumb, creature } from '../model/ripper.js';
+export { RipperMesh, part as partMesh, thumb, shellThumb, partThumb, creature } from '../model/ripper.js';
 export const rivals = cup;
 /** a sound of the interface: tick pick back buy deny coin open equip name polish, as loud as Settings says.
  *  A sound that fails never stops a button. Returns what plays, or null when there is no such sound */
