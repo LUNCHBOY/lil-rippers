@@ -12,6 +12,7 @@ import { strip } from './strip.js';
 import { Marks, K } from './marks.js';
 import { Booth, cell } from './booth.js';
 import { stageOf, breath } from './night.js';
+import { temperOf } from '../folk/tempers.js';
 import { THREE } from '../../render.js';
 import { slam } from './clinch.js';
 const GAP = 2.5,
@@ -44,7 +45,7 @@ export class Faces {
     this.booth = new Booth(fx.R);
     // yours always comes from the left, like your name
     this.left = fx.me === 1 ? 1 : 0;
-    this.list = people.map((p, s) => p && [p.look, s === this.left ? 1 : -1, p.look?.wear?.top?.fabric && p.wears]).filter(Boolean);
+    this.list = people.map((p, s) => p && [p.look, s === this.left ? 1 : -1, p.look?.wear?.top?.fabric && p.wears, temperOf(p)]).filter(Boolean);
     this.m = [strip(fx.R, 'face'), strip(fx.R, 'face')];
     this.over = new Marks({ cap: 24, now: 12, flat: true, order: 0.7 });
     fx.screen.top.add(...this.m, this.over.mesh);
