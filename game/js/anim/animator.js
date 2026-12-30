@@ -1873,7 +1873,11 @@ export class Animator {
     m.far = (L.BRAKE[C.footL.fwd] / 100) * leg * (1 - 0.35 * this.small) + r.body.ahead;
     this.bal.begin(dt, this);
     // whoever has only just come and is at something is there as they are, kneeling too, and does not get into it first
-    if (F.fresh && this.act && !m.go && !m.free && !r.baby) F.reset(m, true);
+    // (who only stands there: a moment later, for somebody who sets off at once has no stance yet)
+    if (F.fresh) this.came = 0;
+    const still = !m.go && !m.free && !r.baby;
+    if (still && (F.fresh ? this.act : this.came === 1 && !this.act)) F.reset(m, true);
+    this.came = still ? this.came + 1 : 9;
     F.update(dt, m);
     const s = Math.sin(this.face),
       k = Math.cos(this.face);
