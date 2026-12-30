@@ -37,7 +37,7 @@ export const HELPERS = ['L', 'R'].flatMap((s) => [
     level: 1,
     pull: 0.6,
   },
-  { name: 'ua' + s, parent: 'clav' + s, child: 'uparm' + s, k: 1, arm: [s === 'L' ? S : -S, -S, 0], turn: 0.55 },
+  { name: 'ua' + s, parent: 'clav' + s, child: 'uparm' + s, k: 1, arm: [s === 'L' ? S : -S, -S, 0], turn: 0.55, pull: 0.3 },
   { name: 'el' + s, parent: 'uparm' + s, child: 'forearm' + s, k: 0.5 },
   { name: 'tw' + s, parent: 'forearm' + s, child: 'hand' + s, k: 0.45, twist: [s === 'L' ? S : -S, -S, 0] },
   { name: 'wr' + s, parent: 'forearm' + s, child: 'hand' + s, k: 0.6 },
