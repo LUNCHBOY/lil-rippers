@@ -55,7 +55,7 @@ const THREE_ = text(HOLLOW + [...names].map((n) => `export const ${n} = any();`)
       export const makeBody = (l) => {
         const look = fill(LOOKS[l.id] || l), bones = makeBones(THREE), root = new THREE.Group(), no = () => {};
         const face = { mood: 'neutral', set(n) { this.mood = n; }, look: no, blend: no, blink: no, talk: no, update: no, low: 0 };
-        return { look, bones, root, face, size: sizeOf(look), rest: build(look)?.rest, dispose: no };
+        return { look, bones, root, face, rig: {}, size: sizeOf(look), rest: build(look)?.rest, dispose: no };
       };`,
     [js('rip/folk/wears.js')]: 'export const sew = () => {};',
     [js('rip/folk/props.js')]: 'export class Held { take(n) { this.name = n; } swap() {} palm(s, o) { return o; } cast() {} update() {} dispose() {} } export const cat = () => {};', // prettier-ignore
