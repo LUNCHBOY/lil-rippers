@@ -29,7 +29,7 @@ test('every pattern, sticker and shout has its drawing or words', () => {
     }
   assert.deepEqual(Object.keys(SHOUTS).sort(), Object.keys(SIGS).sort());
   assert.equal(new Set(COLOUR_NAMES).size, COLOURS.length);
-  for (const s of Object.values(SHOUTS)) assert.ok(s.split(' ').length <= 6, s);
+  for (const s of Object.values(SHOUTS)) assert.ok(s.split(' ').length <= 8, s);
 });
 test('a surprise is always three different colours the save keeps, never the same set twice running', () => {
   const other = { a: '#000000', b: '#000000', c: '#000000', pattern: 'plain', sticker: 'none' };

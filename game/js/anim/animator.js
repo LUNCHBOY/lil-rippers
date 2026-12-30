@@ -272,6 +272,7 @@ export class Animator {
     if (left !== undefined && !!left !== this.fit.left) (this.fit.left = !!left), (this.fresh = true);
     if (head !== undefined) this.headK = head;
     this.rig.nod = this.headK > 1.2 ? 0.24 : 9;
+    this.rig.baby = !!this.own;
     // arms that do not get round their own head leave it alone
     const g = this.rig.arms[0];
     this.stubby = g.l1 + g.l2 < 0.22 * this.headK;
@@ -473,7 +474,9 @@ export class Animator {
     }
   }
   feeling(name) {
-    return this.own?.EMOTES[name] || L.EMOTES[name];
+    const E = this.own?.EMOTES[name] || L.EMOTES[name];
+    // arms that do not get past their own head do it another way
+    return (this.own && E.tiny) || (this.headK > 1.4 && E.little) || E;
   }
   /** knock the right (or left) arm about: a press that missed, a slap */
   knock(up, fwd, left) {
@@ -2408,6 +2411,7 @@ export class Animator {
     this.clear.wear = WEAR[this.who];
     this.clear.points = this.far > 7 ? 2 : 4;
     this.clear.off = this.far > 12;
+    this.clear.shy = !!this.own && q?.kind !== 'emote'; // how the baby toddles stays as it is
     const big = (this.skull = (this.rig.body.head * this.headK) / BODY.head),
       thrown = q?.kind === 'throw' ? ease(-0.017, -0.004, q.t) * (1 - ease(0, 0.02, q.t)) : 0, // the hand has to be where the ball leaves
       flat = this.habit ? 0.03 : 0.012, // a scratching hand moves, so it stays further off

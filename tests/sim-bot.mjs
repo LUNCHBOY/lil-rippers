@@ -43,14 +43,13 @@ export class TestBot {
     ]);
     if (this.past.length > this.slow) this.past.shift();
     if (b.bag.lock) {
-      // the lock: lean in, and press once, about on the beat
-      const L = T.ripLock,
-        s = this.seat ? -127 : 127,
-        off = Math.round((hash(this.seed, b.round * 9 + b.bag.locks, 12) - 0.5) * 24 * (1.1 - this.skill));
+      // the lock: lean in, and press once, a little after the flash
+      const s = this.seat ? -127 : 127,
+        late = Math.round(16 + hash(this.seed, b.round * 9 + b.bag.locks, 12) * 24 * (1.1 - this.skill));
       if (this.passive) return o;
       o.x = Math.round(b.bag.lockNX * s);
       o.z = Math.round(b.bag.lockNZ * s);
-      if (!me.pushed && L.time - b.bag.lock >= L.beat + off) o.b = BTN.DASH;
+      if (!me.pushed && b.bag.lock - b.bag.lockAt >= late) o.b = BTN.DASH;
       return o;
     }
     if (this.passive) return o;

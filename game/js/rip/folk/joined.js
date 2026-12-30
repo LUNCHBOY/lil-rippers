@@ -11,7 +11,20 @@ import { BONES, INDEX } from '../../anim/skeleton.js';
 const PARTS = ['skin', 'cloth', 'hair', 'beard', 'face'],
   mats = new Map(),
   ball = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.7);
-let ghost = null;
+let ghost = null,
+  shade = null;
+/** no nose in the shadow on their own face, as in body.js. Only in the shadow: pressed flat in the picture too, it folds up and looks like a stain */
+function noseless() {
+  if (shade) return shade;
+  shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  shade.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'attribute float nose;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nif (nose > .5) transformed.z = min(transformed.z, .058);');
+  };
+  shade.customProgramCacheKey = () => 'joined-noseless';
+  return shade;
+}
 /** the paint of clothes for all of it: from that far nobody can tell. One for everybody without a print on their shirt */
 function material(own, map) {
   const key = map || own;
@@ -61,6 +74,7 @@ function join(body, parts) {
     N = new Float32Array(n * 3),
     C = new Uint16Array(n * 3),
     A = new Uint8Array(n),
+    O = new Uint8Array(n),
     J = new Uint8Array(n * 4),
     K = new Uint8Array(n * 4),
     U = parts.cloth.material.map ? new Float32Array(n * 2) : null,
@@ -80,8 +94,7 @@ function join(body, parts) {
       let x = p.getX(i),
         y = p.getY(i),
         z = p.getZ(i);
-      // no nose in the shadow on their own face, as in body.js
-      if (k === 'skin' && y > 1.475 && Math.abs(x) < 0.05) z = Math.min(z, 0.058);
+      if (k === 'skin' && y > 1.475 && Math.abs(x) < 0.05) O[v + i] = 255; // noseless()
       if (at) (x += at[0]), (y += at[1]), (z += at[2]);
       if (k === 'face') {
         // it lies on the skin, and what is drawn later lies on top
@@ -128,6 +141,7 @@ function join(body, parts) {
   set('normal', N, 3);
   set('color', C, 3, true);
   set('ao', A, 1, true);
+  set('nose', O, 1, true);
   set('skinIndex', J, 4);
   set('skinWeight', K, 4, true);
   if (U) set('uv', U, 2);
@@ -197,6 +211,7 @@ export class Joined {
     const m = (this.mesh = new THREE.SkinnedMesh(g, this.paint));
     m.name = 'joined';
     m.bind(this.parts.skin.skeleton, new THREE.Matrix4());
+    m.customDepthMaterial = noseless();
     m.boundingSphere = ball;
     m.computeBoundingSphere = () => {};
     m.receiveShadow = true;

@@ -11,7 +11,7 @@ export const more = (SKIN) => {
       soul('lupe', 'Lupe', 'juice', { h: 1.6, age: 38, skin: 'sand', w: 0.5, hair: ['bun', '#4a2f28', '#80543f'], moves: 'eager', hat: ['kerchief', '#ff7a59', '#e8452c'], top: ['blouse', '#ffd56b', '#ff7a59'], bottom: ['apronskirt', '#2f9fa0', '#fff1d6'], shoes: '#ffce46' }), // prettier-ignore
       soul('nacho', 'Nacho', 'bookseller', { h: 1.72, age: 67, skin: 'light', w: 0.3, hair: ['crew', '#cfc6c8', '#ffffff'], moves: 'careful', face: { shape: 'oval', rest: 'kind', brow: '#cfc6c8', glasses: { shape: 'round', color: '#7a3f48' } }, top: ['cardigan', '#7a5a9a', '#ffd56b'], bottom: ['cords', '#5a4a44'], shoes: '#5a3f3a' }), // prettier-ignore
       soul('cata', 'Cata', 'street-west', { h: 1.67, age: 25, skin: 'warm', w: 0.3, hair: ['flow', '#3a2430', '#7a4a5e'], top: ['breton', '#fff1d6', '#e8447a'], bottom: ['crop', '#3f8f9f', '#2f7280'], shoes: '#ffd56b', extra: ['sling'] }), // prettier-ignore
-      soul('tito', 'Tito', 'blue-door', { h: 1.25, age: 8, skin: 'brown', w: 0.1, hair: ['mop', '#2a1c26', '#5a4250'], moves: 'eager', face: { rest: 'grin', cheeks: 0.9 }, top: ['breton', '#ffce46', '#3f7fc4'], bottom: ['crop', '#e8573c', '#b83a24'], shoes: '#3f7fc4' }), // prettier-ignore
+      soul('tito', 'Tito', 'blue-door', { h: 1.25, age: 8, skin: 'brown', w: 0.1, hair: ['gust', '#2a1c26', '#5a4250'], moves: 'eager', face: { rest: 'grin', cheeks: 0.9 }, top: ['breton', '#ffce46', '#3f7fc4'], bottom: ['crop', '#e8573c', '#b83a24'], shoes: '#3f7fc4' }), // prettier-ignore
     ],
     rounds: {
       'mexico-rosa': [['market-flowers', 'keep', 60], ['market-flowers', 'water', 40], ['market-flowers', 'wave', 10]], // prettier-ignore

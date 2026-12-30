@@ -74,7 +74,7 @@ export const FIELDS = {
   topA: colour('#f2552c'),
   topB: colour('#fff1d6'),
   print: pick([1, 0, 'arch', 'sun', 'crane', 'cat', 'beast', 'seer', 'truck', 'bike']), // 1: the one it comes with
-  bottom: pick(['jeans', 'stack', 'cargo', 'pleated', 'sail', 'taper', 'track', 'flare', 'plain', 'crop', 'barrel', 'slim', 'turnup', 'chute', 'belted', 'charms', 'quilt', 'canvas', 'worker', 'panel', 'narrow', 'shorts', 'kneeskirt', 'midshorts', 'hotpants', 'miniskirt', 'longskirt']), // prettier-ignore
+  bottom: pick(['jeans', 'stack', 'cargo', 'pleated', 'sail', 'taper', 'track', 'flare', 'plain', 'crop', 'barrel', 'slim', 'turnup', 'chute', 'belted', 'charms', 'quilt', 'canvas', 'worker', 'panel', 'narrow', 'shorts', 'kneeskirt', 'midshorts', 'hotpants', 'miniskirt', 'maxiskirt']), // prettier-ignore
   botA: colour('#3d4f9e'),
   botB: colour('#475bab'),
   shoes: pick(['fat', 'runner', 'boot', 'moc', 'sandal']),
@@ -201,7 +201,7 @@ export const OPEN = ['hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'bow
   BARE = ['hoodie', 'shell', 'wind', 'puffer'];
 /** drawn in their own cloth: no other pattern on them */
 export const COATS = ['leather', 'denim', 'puffer'],
-  SKIRTS = ['kneeskirt', 'miniskirt', 'longskirt'];
+  SKIRTS = ['kneeskirt', 'miniskirt', 'maxiskirt'];
 /** a top and a skirt of one colour are a dress, and its pattern goes all the way down */
 const dress = (o) => SKIRTS.includes(o.bottom) && o.botA === o.topA && !OPEN.includes(o.top);
 /** the colour a pattern has on its ground: the chosen one, or cream or ink */

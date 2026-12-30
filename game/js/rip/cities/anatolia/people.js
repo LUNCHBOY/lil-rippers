@@ -138,8 +138,8 @@ export const HERO = {
     },
   },
 };
-/** the Riplord. Twenty winters with the sheep, then his grandmother's wheel. He still wears the felt cloak of the shepherds, and round his neck
- *  the iron collar his Kangal wore against the wolves. The dog on his top is the one that lies at the balloon. Taşkıran: who breaks stones */
+/** the Riplord. Twenty winters with the sheep, then his grandmother's wheel. He still wears the sheepskin of the shepherds, and everywhere on
+ *  him is the nazar, the glass eye that keeps envy away: his grandmother hung the big one round his neck. The dog on his top is the one that lies at the balloon. Taşkıran: who breaks stones */
 export const RIPLORD = {
   id: 'anatolia-riplord',
   name: 'Yaman Taşkıran',
@@ -150,10 +150,10 @@ export const RIPLORD = {
     ['wheel', 'potter', 150, { with: { bench: 0.6 } }],
     ['potter', 'keep', 24],
   ],
-  early: ['The clay is wet, dear. See the valley first.', 'This collar? Karabaş scared off three wolves in it.', 'I lift that kiln on my own. Go on, look around.'],
-  ready: 'Clean hands, for once. Show me!',
+  early: ['The clay is wet, dear. See the valley first.', 'The glass eye? It watches you when I blink.', 'I lift that kiln on my own. Go on, look around.'],
+  ready: 'All three eyes on you. Show me!',
   beaten: 'Fired at the right heat, you are!',
-  card: { line: "Wears his dog's wolf collar" },
+  card: { line: 'The eye on his back never blinks' },
   rival: {
     cord: 'string',
     skill: 0.7,
@@ -161,20 +161,20 @@ export const RIPLORD = {
     shout: 'p10',
     ripper: rip('anatolia-riplord', 'Karabaş', 'kangal boss_anatolia washer cart', ['#e6c48f', '#4a3330', '#c4623e'], 'plain', 'crest_anatolia', 90),
     says: {
-      hi: ['Clean hands, for once. Show me!'],
+      hi: ['All three eyes on you. Show me!'],
       won: ['He lets you come, and then he leans. Once more?'],
       lost: ['Never from the front. You saw it!'],
     },
   },
   look: {
-    face: { shape: 'square', cheeks: 0.5, jaw: 0.6, chub: 0.3, jowl: 0.15, rest: 'smile', eyes: 'deep', eyeSize: 1.1, brows: 'bold', browSize: 1.35, browY: 0.1, nose: 'hook', noseSize: 0.75, mouth: 'wide', blush: 0.55, creases: 0.35, brow: '#2a1d24', stache: { up: true, color: '#2a1d24' } }, // prettier-ignore
+    face: { shape: 'square', cheeks: 0.5, jaw: 0.6, chub: 0.3, jowl: 0.15, rest: 'smile', eyes: 'deep', eyeSize: 1.1, brows: 'bold', browSize: 1.35, browY: 0.1, nose: 'hook', noseSize: 0.75, mouth: 'wide', blush: 0.55, creases: 0.35, brow: '#2a1d24', stache: { up: true, curl: 1, color: '#2a1d24' } }, // prettier-ignore
     hair: { style: 'comb', color: '#2a1d24', color2: '#5d4a52' },
     body: { skin: '#e3ac80', height: 1.92, weight: 1.35, shoulders: 1.9, neck: 0.6, age: 48 },
     wear: {
-      hat: { id: 'fisher', colors: { main: '#0f8f98', cuff: '#17a3a9', rib: '#0b6f78', tag: '#ffb92e' } },
-      top: { id: 'leather', fabric: 'glaze', colors: { main: '#a83426', rib: '#f6ead2', lining: '#f6ead2', zip: '#ffb92e', tee: '#f0e2c6', collar: '#f0e2c6' } },
-      bottom: { id: 'barrel', colors: { main: '#28375f', pocket: '#324473', seam: '#ffb92e' } },
-      shoes: { id: 'boot', colors: { main: '#8a5230', toe: '#a8683f', sole: '#f0e2c6', line: '#ffb92e', tab: '#ffb92e', lace: '#20304f' } },
+      hat: { id: 'fisher', colors: { main: '#1437c4', cuff: '#fff6e4', rib: '#e6dcc8', tag: '#4cc3f2' } },
+      top: { id: 'leather', fabric: 'nazar', colors: { main: '#1437c4', rib: '#f6ead2', lining: '#f6ead2', zip: '#ffb92e', tee: '#f0e2c6', collar: '#f0e2c6' } },
+      bottom: { id: 'barrel', colors: { main: '#b4472c', pocket: '#c4573a', seam: '#ffb92e' } },
+      shoes: { id: 'boot', colors: { main: '#8a5230', toe: '#a8683f', sole: '#f0e2c6', line: '#ffb92e', tab: '#1437c4', lace: '#1437c4' } },
       extra: [],
     },
   },

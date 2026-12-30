@@ -71,7 +71,7 @@ class Side {
     this.rest = el('i');
     this.heat = new Heat(lv);
     this.root = el(
-      'section.sd' + (right ? '.r' : '.l'),
+      'section.sd' + (right ? '.r' : '.l') + (mine ? '.mine' : ''),
       { style: { '--c': colour }, 'aria-label': `${r.name}, ${seat.name || who.name}` },
       el('div.who', {}, oneLine(el('b.nm', {}, r.name)), el('small', {}, seat.name || who.name), el('span.pips', {}, this.pips)),
       (this.bar = el('div.hp', {}, this.lost, this.fill, el('span', {}, el('s', { html: HEART }), this.num))),
@@ -244,7 +244,7 @@ export class Hud {
     const w = on ? linesOf(l, b, device, this.own) : null,
       first = l.r === 0 && l.live,
       // a bar is there from the moment it is explained, and jumps while it is
-      sees = [l.live && 'lesson', first && !l.seen.hit && 'no-hp', first && !l.seen.sparks && 'no-sp', first && l.beat !== 'end' && 'no-keys', !l.freed && 'no-own', l.beat === 'look' && l.step === 'hit' && 'new-hp', l.beat === 'look' && l.step === 'sparks' && 'new-sp'].filter(Boolean).join(' '); // prettier-ignore
+      sees = [l.live && 'lesson', first && !l.seen.hit && 'no-hp', first && !l.seen.spin && 'no-sp', first && l.launch && l.start && 'my-sp', first && l.beat !== 'end' && 'no-keys', !l.freed && 'no-own', l.beat === 'look' && l.step === 'hit' && 'new-hp', l.beat === 'look' && l.step === 'spin' && 'new-sp', l.beat === 'do' && l.step === 'spin' && 'foe-sp', l.live && l.hot && 'burn-sp'].filter(Boolean).join(' '); // prettier-ignore
     if (sees !== this.seen) {
       for (const c of (this.seen || '').split(' ')) c && this.root.classList.remove(c);
       for (const c of (this.seen = sees).split(' ')) c && this.root.classList.add(c);
@@ -270,7 +270,7 @@ export class Hud {
       x = (o.x - a.x) * innerWidth,
       y = (o.y - a.y) * innerHeight,
       d = Math.hypot(x, y) || 1,
-      doing = !!w && l.live && l.beat === 'do' && !l.launch && !b.freeze && !b.bag.lock,
+      doing = !!w && l.live && l.beat === 'do' && !l.launch && l.step !== 'spin' && !b.freeze && !b.bag.lock,
       warn = doing && l.step === 'block' && (l.tell || l.now || b.rippers[1 - this.me].dashW);
     if (this.directions && state === 'now') {
       // Match the nearest of eight keyboard directions, including diagonals.
@@ -281,7 +281,7 @@ export class Hud {
       });
     }
     // the button that is meant shines while it is time for it
-    const shine = doing && (l.now || l.step === 'steer' || (l.step === 'sparks' && !l.hot));
+    const shine = (w && l.locked && l.flash && l.pressed === null) || doing && (l.now || l.step === 'steer' || (l.step === 'sparks' && !l.hot));
     this.thumbs?.glow(shine ? verb : '', x / d, y / d);
     this.keys?.glow(shine ? verb : '');
     this.warning.hidden = !warn;
