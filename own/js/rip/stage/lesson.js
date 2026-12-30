@@ -267,6 +267,8 @@ export class Lesson {
           return i;
         }
         this.come--;
+        // it cannot catch who goes round and round and never steers: after so many tries it goes on
+        if (!this.come && this.tries >= Q.most) return this.missed(this.miss), i;
         // at an even pace, upright: its side is open
         const t = (gap / max(0.4, c)) * 60;
         lead((x / d) * Q.run, (z / d) * Q.run);
