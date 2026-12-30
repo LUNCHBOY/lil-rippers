@@ -94,7 +94,7 @@ export const SHOUTS = {
   wall: 'Bounce your rival off a springy wall.',
   portal: 'Warp across the bowl for a surprise attack.',
   anchor: 'Chain your rival down and close in.',
-  corner: 'Cut a sharp turn and ram their side.',
+  corner: 'Cut sharply and find an angle to attack.',
   echo: 'Bounce off thin air and crash down hard.',
 };
 /** what the hands do in a battle: [what, keys, controller]. A mouse aims while you rip */
