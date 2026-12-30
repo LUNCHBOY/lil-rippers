@@ -2,11 +2,12 @@
 // The room itself (walls, roof, the slanting window, the galleries) is in rooms.js. World coordinates. Pure, runs in node.
 import { tone, rect, flat, disc, floorOn, dice, lit, HUE, mix, pool } from '../kit/draw.js';
 import { pot, crate, easel } from '../kit/things.js';
+import { palm as trunk, potPalm } from '../kit/palm.js';
 import { C } from './look.js';
 import { U, SLAB, NILE, STEP, ROOMS } from './plan.js';
 import { onWall, hold } from './shell.js';
 import { chequer, under } from './light.js';
-import { W, loft, mot, round, MOT } from './clay.js';
+import { W, loft, mot, round, leafOn, MOT } from './clay.js';
 import { plinth, label, bench, rope, cased, niche, slabs, bag } from './stuff.js';
 const { PI, sin, cos, min, max, floor, sqrt, abs } = Math,
   SAND = '#ecbd84',
@@ -59,10 +60,11 @@ const crown = (out, x, z, w, d, y, c, k = 1) => {
 };
 /** a column like a bunch of reeds with an open flower on it */
 const reedColumn = (out, x, y, z, r, h, c) => {
-  out.lathe([x, y, z], [[r * 1.5, 0], [r * 1.5, 0.14], [r * 0.95, 0.15], [r * 1.05, 0.5], [r, h * 0.62], [r * 0.94, h - 1.12]], { m: 'wall', c, s: 'stone', seg: 14 }); // prettier-ignore
-  for (const [t, k] of [[1.12, PAINT[2]], [1.0, PAINT[1]], [0.88, PAINT[0]]]) out.lathe([x, y + h - t, z], [[r * 1.02, 0], [r * 1.02, 0.1]], W(mix(c, k, 0.6), { seg: 14 })); // prettier-ignore
-  out.lathe([x, y + h - 0.78, z], [[r * 0.96, 0], [r * 1.2, 0.2], [r * 1.75, 0.46], [r * 1.95, 0.56], [r * 1.8, 0.6], [r * 1.1, 0.6]], W(tone(c, 0.1), { seg: 16 })); // prettier-ignore
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, p = (t, k, q) => [x + sin(a + t) * k * r, y + h - 0.78 + q, z + cos(a + t) * k * r]; out.poly([p(0, 1.0, 0.02), p(0.17, 1.27, 0.22), p(0.12, 1.83, 0.46), p(0, 1.99, 0.55), p(-0.12, 1.83, 0.46), p(-0.17, 1.27, 0.22)], { m: 'mark', c: mix(c, i % 2 ? PAINT[2] : '#6f9f6a', 0.55), s: null }); } // prettier-ignore
+  out.lathe([x, y, z], [[r * 1.5, 0], [r * 1.5, 0.14], [r * 0.95, 0.15], [r * 1.05, 0.5], [r, h * 0.62], [r * 0.94, h - 1.12]], { m: 'wall', c, s: 'stone', seg: 20 }); // prettier-ignore
+  for (const [t, k] of [[1.12, PAINT[2]], [1.0, PAINT[1]], [0.88, PAINT[0]]]) out.lathe([x, y + h - t, z], [[r * 1.02, 0], [r * 1.02, 0.1]], W(mix(c, k, 0.6), { seg: 20 })); // prettier-ignore
+  const head = [[0.96, 0], [1.03, 0.1], [1.2, 0.24], [1.5, 0.4], [1.82, 0.5], [1.96, 0.56], [1.8, 0.6], [1.1, 0.6]].map(([u, v]) => [u * r, v]); // prettier-ignore
+  out.lathe([x, y + h - 0.78, z], head, W(tone(c, 0.1), { seg: 24 }));
+  for (let i = 0; i < 8; i++) leafOn(out, [x, y + h - 0.78, z], head, (i / 8) * 2 * PI, 0.03, i % 2 ? 0.5 : 0.555, i % 2 ? 0.2 : 0.28, mix(c, i % 2 ? PAINT[2] : '#6f9f6a', 0.55)); // prettier-ignore
   out.span([x - r * 1.2, y + h - 0.18, z - r * 1.2], [x + r * 1.2, y + h, z + r * 1.2], W(c, { skip: 'yY' }));
 };
 /** a friendly giant who sits. k: metres from the sole to the crown */
@@ -343,9 +345,10 @@ export function hallThings(out) {
   [0.72, 0.9, 0.62, 0.98, 0.7].forEach((h, i) => catStatue(out, 29.8 + i * 0.9, 0.9, cz, i === 2 ? 0.9 : 0, h, i % 2 ? '#3f4a78' : '#5f4c70')); // prettier-ignore
   label(out, 31.6, 0, cz + 0.72);
   // the head of a column, big enough to sit on
-  out.lathe([38.0, 0, 9.75], [[0.5, 0], [0.56, 0.2], [0.8, 0.6], [1.15, 0.95], [1.1, 1.08], [0.7, 1.08]], { m: 'wall', c: SAND, s: 'stone', seg: 16 }); // prettier-ignore
-  out.lathe([38.0, 1.08, 9.75], [[0.7, 0], [0, 0.001]], W(tone(SAND, 0.25), { seg: 16 }));
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, p = (t, R, y) => [38 + sin(a + t) * R, y, 9.75 + cos(a + t) * R]; out.poly([p(0, 0.54, 0.1), p(0.2, 0.7, 0.42), p(0.14, 1.03, 0.82), p(0, 1.16, 0.94), p(-0.14, 1.03, 0.82), p(-0.2, 0.7, 0.42)], { m: 'mark', c: mix(SAND, i % 2 ? '#2f6f88' : '#d8563f', 0.5), s: null }); } // prettier-ignore
+  const at = [38.0, 0, 9.75], head = [[0.5, 0], [0.52, 0.1], [0.57, 0.26], [0.68, 0.46], [0.86, 0.68], [1.05, 0.86], [1.15, 0.96], [1.14, 1.04], [1.08, 1.08], [0.7, 1.08]]; // prettier-ignore
+  out.lathe(at, head, { m: 'wall', c: SAND, s: 'stone', seg: 30 });
+  out.lathe([38.0, 1.08, 9.75], [[0.7, 0], [0, 0.001]], W(tone(SAND, 0.25), { seg: 30 }));
+  for (let i = 0; i < 16; i++) leafOn(out, at, head, (i / 16) * 2 * PI, 0.05, i % 2 ? 0.7 : 0.95, i % 2 ? 0.12 : 0.23, mix(SAND, i % 2 ? '#2f6f88' : '#d8563f', 0.5)); // prettier-ignore
   // close to the wall: whoever drops into a slot narrower than they are is pushed out of it with a jerk
   // two glass cases with little wooden models: a bakery, a garden, a boat, cows that come home
   cased(out, 26.6, 13.46, PI, [2.4, 1.0, 0.85, 1.75], (q, y) => {
@@ -368,17 +371,10 @@ export function hallThings(out) {
 /** a tiny carved man in a white skirt, and a cow */
 const man = (q, x, y, z, h, i) => { const c = ['#a85c3a', '#c07a4a', '#8f4f38'][i % 3]; loft(q, [[y, 0.1 * h, 0.12 * h, x, z], [y + 0.45 * h, 0.2 * h, 0.16 * h, x, z]], c, { top: 0 }), loft(q, [[y + 0.25 * h, 0.3 * h, 0.22 * h, x, z], [y + 0.5 * h, 0.2 * h, 0.16 * h, x, z]], '#fff6e6', { top: 0 }), loft(q, [[y + 0.5 * h, 0.2 * h, 0.14 * h, x, z], [y + 0.78 * h, 0.32 * h, 0.16 * h, x, z]], c), q.ball([x, y + 0.9 * h, z], 0.11 * h, W(c, { seg: 7, rings: 5 })), q.ball([x, y + 0.94 * h, z - 0.02 * h], 0.115 * h, W('#2f2440', { seg: 7, rings: 5 })), q.rod([x + 0.13 * h, y + 0.72 * h, z], [x + 0.12 * h, y + 0.5 * h, z + 0.22 * h], 0.03 * h, W(c, { seg: 4 })); }, // prettier-ignore
   cow = (q, x, y, z, l, c) => { loft(q, [[x - l * 0.4, l * 0.2, l * 0.26, 0, 0], [x + l * 0.3, l * 0.22, l * 0.3, 0, 0]].map(([a, w, d]) => [a, w, d, z, y + l * 0.42]).map((v) => v), c, { axis: 'z', foot: 1 }); }; // prettier-ignore
-/** a palm in a blue tub */
+/** a palm in a blue tub, as every museum has them */
 export function palm(out, x, z, y = 0, k = 1) {
-  const h = pot(out, x, z, { r: 0.3 * k, h: 0.46 * k, c: '#2f6f88', rim: GOLD, y }),
-    top = h + 1.35 * k;
-  out.hard({ t: 'cyl', c: out.P(x, h + 0.62 * k, z), r: 0.08 * k, h: 0.62 * k }, { s: 'wood' });
-  for (let i = 0; i < 5; i++) out.lathe([x + 0.02 * i * k, h + i * 0.27 * k, z], [[0.07 * k, 0], [0.085 * k, 0.25 * k], [0.06 * k, 0.28 * k]], W(i % 2 ? '#a8713f' : '#8f5a3a', { seg: 7 })); // prettier-ignore
-  for (let i = 0; i < 9; i++) {
-    const a = i * 0.7 + x, R = (0.85 + (i % 3) * 0.14) * k, up = (i % 3) * 0.2 * k, c = ['#4f9a62', '#3f8262', '#7fb45a'][i % 3], // prettier-ignore
-      P = (t, w) => [x + 0.08 * k + cos(a) * R * t - sin(a) * w * k, top + up * t + 0.55 * k * t * (1 - t) * 2 - 0.35 * k * t * t, z + sin(a) * R * t + cos(a) * w * k]; // prettier-ignore
-    for (let j = 0; j < 4; j++) { const [t, u] = [j / 4, (j + 1) / 4], w = [0.02, 0.13, 0.16, 0.11, 0.01]; out.poly([P(t, -w[j]), P(t, w[j]), P(u, w[j + 1]), P(u, -w[j + 1])], { m: 'wall', c: j % 2 ? tone(c, 0.1) : c, s: null, two: 1 }); } // prettier-ignore
-  }
+  const h = pot(out, x, z, { r: 0.3 * k, h: 0.46 * k, c: '#2f6f88', rim: GOLD, y, seg: 24 });
+  if (y) potPalm(out, x, h, z, 1.75 * k, { seed: x * 3 + z }); else trunk(out, x, h, z, 1.3 * k, { r: 0.08 * k, k: 1.05 * k, dry: 0, seed: x * 3 + z }); // prettier-ignore
 }
 /** the walls: dark teal below, where the small things shine out of it, a long painted wall in the south, cloths over it */
 function walls(out) {

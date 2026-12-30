@@ -9,7 +9,7 @@ export const FALL = { x: -0.55, z: -3.2, r: 1.4 };
 export function pillar(out, x, z, y0, y1, r, [dx, dz], K = ['#ffeccb', '#dcbfa2', '#8f6c80'], s = 'stone') {
   const h = y1 - y0,
     R = [[1.45, 0], [1.45, 0.16], [1.1, 0.24], [1, 0.4], [0.88, h - 0.34], [1.3, h - 0.18], [1.4, h - 0.14], [1.4, h]],
-    n = 12,
+    n = 20,
     d = hypot(dx, dz) || 1;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 2 * PI, b = ((i + 1) / n) * 2 * PI, m = (a + b) / 2, k = (cos(m) * dx + sin(m) * dz) / d,
@@ -44,6 +44,17 @@ export function panels(out, k, side, y, gaps, c, y0 = 0.2) {
         const n = max(1, Math.round((e - p) / 1.5)), w = (e - p) / n; // prettier-ignore
         for (let i = 0; i < n; i++) if (w > 0.6) q.poly([[p + i * w + 0.12, y0 + 0.14, 0.018], [p + (i + 1) * w - 0.12, y0 + 0.14, 0.018], [p + (i + 1) * w - 0.12, y - 0.16, 0.018], [p + i * w + 0.12, y - 0.16, 0.018]], W(tone(c, -0.13))); // prettier-ignore
       }
+      x = max(x, v);
+    }
+  });
+}
+/** the lower part of a wall in a darker stone, with a pale ledge on it, between the openings: a long wall gets a foot to stand on */
+export function dado(out, k, side, y, gaps, c, ledge, y0 = 0) {
+  onWall(out, k, side, (q, a, b, X) => {
+    const G = gaps.map(([u, v]) => [min(X(u), X(v)) - 0.2, max(X(u), X(v)) + 0.2]).sort((g, h) => g[0] - h[0]);
+    let x = a;
+    for (const [u, v] of [...G, [b, b]]) {
+      if (u - x > 0.25) q.poly([[x, y0 + 0.2, 0.012], [u, y0 + 0.2, 0.012], [u, y, 0.012], [x, y, 0.012]], W(c)), q.span([x, y, 0], [u, y + 0.09, 0.05], W(ledge, { cap: tone(ledge, 0.2) })); // prettier-ignore
       x = max(x, v);
     }
   });
