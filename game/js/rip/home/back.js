@@ -68,6 +68,7 @@ export function loft(put, r) {
   put((o) => framed(o, 'top3', 0, 2.5, 0.86, 0.58, { t: 0.06, mat: 0, part: [0, 0.22, 1, 0.76] }), [X0, 0, 15.45], x0); // prettier-ignore
   put((o) => framed(o, 'bridge', 0, 1.7, 0.5, 0.4, { mat: 0.06, part: [0, 0.2, 1, 0.75] }), [X0, 0, 17.98], x0);
   put((o) => sofa(o, { w: 2.0, n: 2, c: '#666b7a', pillows: [[-0.6, '#3f6f8f', 0.3], [0.2, '#efe0c0', -0.1], [0.6, 'check', -0.35]] }), [-2.5, 0, Z1], z1); // prettier-ignore
+  put((o) => framed(o, 'lake', 0, 1.72, 1.56, 1.0, { c: WOOD.honey, t: 0.05, mat: 0.055, d: 0.045 }), [-2.5, 0, Z1], z1); // prettier-ignore
   put((o) => rug(o, 'loops', 2.4, 1.75, { y: 0.008 }), [-1.95, 0, 16.0]);
   put((o) => plush(o, 0, 0, 0, 1.15, '#8a93a8', { ears: 0.8 }), [-0.3, 0, 17.95], -150);
   // the lamp with six bulbs

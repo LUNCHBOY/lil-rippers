@@ -1,7 +1,7 @@
 // The living room: the bowl stands in its middle, so everything keeps 3.2 m away from there.
 import { over, SPOTS } from './plan.js';
 import { TURN, carved } from './shell.js';
-import { B, Q, hard, WOOD, sofa, pew, table, roundTable, chest, glassCase, small, books, framed, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
+import { B, Q, hard, WOOD, sofa, pew, table, roundTable, chest, glassCase, small, books, framed, glass, wreath, garland, candle, potted, lantern, rug, spot, cushion, rbox, pic, tone, dice } from './kit.js'; // prettier-ignore
 const { PI, atan2, sin, cos } = Math;
 const GOLD = '#c99a4a',
   RED = '#c8402f',
@@ -9,9 +9,11 @@ const GOLD = '#c99a4a',
 /** a big dark screen on the wall. Nothing on it but the light of the windows */
 function screen(o, { w = 2.1, h = 1.2 } = {}) {
   B(o, [-w / 2, -h / 2, 0.02], [w / 2, h / 2, 0.07], '#2b2f3d');
-  const X = w / 2 - 0.025, Y = h / 2 - 0.025, z = 0.077; // prettier-ignore
-  o.poly([[-X, -Y, z], [X, -Y, z], [X, Y, z], [-X, Y, z]], { ...Q, m: 'thin', c: '#3a4152' }); // prettier-ignore
-  o.poly([[-X * 0.1, -Y, z + 0.006], [X * 0.35, -Y, z + 0.006], [X * 0.95, Y, z + 0.006], [X * 0.5, Y, z + 0.006]], { ...Q, m: 'thin', c: '#465069' }); // prettier-ignore
+  const X = w / 2 - 0.03, Y = h / 2 - 0.03; // prettier-ignore
+  glass(o, [-X, -Y + 0.012, X, Y], 0.07, { frame: '#20232f', rim: 0.03 });
+  // it stands off the wall on its bracket, and a small lamp says that it sleeps
+  B(o, [-0.3, -0.2, 0], [0.3, 0.2, 0.02], '#20232f', { skip: 'zZ' });
+  B(o, [-0.02, -Y - 0.012, 0.086], [0.02, -Y - 0.004, 0.09], '#ff8f6a', { skip: 'z' });
   hard(o, [-w / 2, -h / 2, 0], [w / 2, h / 2, 0.07]);
 }
 /** red-brown wood, green stone, a real fire. The hearth is a hollow */

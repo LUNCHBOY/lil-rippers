@@ -151,7 +151,12 @@ export function living(out) {
     q.lathe([-2.02, f, 0.34], [[0.045, 0], [0.045, 0.2], [0.035, 0.23], [0.04, 0.29], [0, 0.29]], W('#c9304a', { seg: 9 }));
   });
   // suits over the wall and a rail to dry: they look like somebody very tired
-  for (const [x, c, c2] of [[16.35, '#2f3558', C.teal], [17.15, '#3a2f4e', HUE.coral]]) out.in(x, TOP - 0.18, WALL + 0.32, 0, (q) => suit(q, c, c2, 0.62)); // prettier-ignore
+  for (const [x, c, c2] of [[16.35, '#2f3558', C.teal], [17.15, '#3a2f4e', HUE.coral]]) out.in(x, TOP - 0.18, WALL + 0.32, 0, (q) => {
+      suit(q, c, c2, 0.62);
+      // the peg in the wall and the wood they hang on
+      q.rod([0, 1.7, -0.36], [0, 1.66, 0.2], 0.03, W(C.deck3, { seg: 5 })), q.rod([-0.24, 1.61, 0.12], [0.24, 1.61, 0.12], 0.035, W(C.deck, { seg: 5 }));
+      q.hardBox([0, 1.05, -0.08], [0.6, 1.3, 0.48], { s: 'cloth' });
+    }); // prettier-ignore
   // ---- the shower: a post, a rose above, a tap below for feet, a grid of boards, a puddle that runs to the wall
   out.in(18.25, y, WALL + 0.36, 0, (q) => {
     q.rod([0, 0, 0], [0, 2.25, 0], 0.05, { ...W(C.blue3, { seg: 8 }), s: 'post' });

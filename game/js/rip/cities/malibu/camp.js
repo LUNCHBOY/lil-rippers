@@ -140,7 +140,7 @@ export function dory(out, o = {}) {
     for (const s of [1, -1]) {
       const q = (p, k, y) => [p[0], y, s * k],
         f = (L, k) => out.poly(s > 0 ? L : [...L].reverse(), W(k));
-      f([q(a, a[2], 0.1), q(b, b[2], 0.1), q(b, m(b), h(b)), q(a, m(a), h(a))], c);
+      f([q(a, a[2], -0.03), q(b, b[2], -0.03), q(b, m(b), h(b)), q(a, m(a), h(a))], c);
       f([q(a, m(a), h(a)), q(b, m(b), h(b)), q(b, b[1], b[3]), q(a, a[1], a[3])], C.white);
       f([q(b, max(0.01, b[1] - t), b[3]), q(a, a[1] - t, a[3]), q(a, a[2] - t, 0.14), q(b, max(0.005, b[2] - t), 0.14)], C.deck); // prettier-ignore
       f([q(a, a[1] + 0.03, a[3]), q(b, b[1] + 0.03, b[3]), q(b, max(0.01, b[1] - t - 0.02), b[3] + 0.01), q(a, a[1] - t - 0.02, a[3] + 0.01)], C.deck3); // prettier-ignore
@@ -150,7 +150,7 @@ export function dory(out, o = {}) {
   const e = S[0];
   // Cap the stern with wood across the top of the transom.
   out.box([e[0] + 0.03, e[3] - 0.01, 0], [0.145, 0.046, 0.88], W(C.deck3));
-  out.poly([[e[0], 0.1, -e[2]], [e[0], 0.1, e[2]], [e[0], e[3], e[1]], [e[0], e[3], -e[1]]], W(tone(c, 0.1), { two: 1 })); // prettier-ignore
+  out.poly([[e[0], -0.03, -e[2]], [e[0], -0.03, e[2]], [e[0], e[3], e[1]], [e[0], e[3], -e[1]]], W(tone(c, 0.1), { two: 1 })); // prettier-ignore
   for (const [x, w] of [[-1.15, 0.58], [-0.1, 0.68], [0.95, 0.55]]) beam(out, [x - 0.13, 0.42, -w], [x + 0.13, 0.47, w], C.deck3); // prettier-ignore
   for (const s of [1, -1]) out.rod([-1.5, 0.52, s * 0.2], [1.3, 0.56, s * 0.12], 0.025, W(C.butter, { seg: 5 }));
   // its floor, its sides, its benches: one stands in it, not over it

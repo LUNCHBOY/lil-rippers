@@ -39,6 +39,7 @@ export const PICS = {
   red: [512, 1308, 320, 400], // the red picture at the end of the hall
   sign: [832, 1308, 192, 48],
   mirror: [832, 1356, 192, 200],
+  lake: [1024, 1408, 832, 512], // the large one over the sofa in the loft room
 };
 const PAD = 1.5;
 /** where a point (0..1 from the left, 0..1 from the top) of a picture lies on the sheet */
