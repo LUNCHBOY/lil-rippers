@@ -509,7 +509,7 @@ export const SIGNATURES = {
       chest: { bend: -26, turn: 8, lean: -16 },
       head: { down: -2, tilt: -8 },
       R: { shrug: 14, push: 2, fwd: 176, out: -4, twist: -4, elbow: 58, palm: 0, wrist: -34, ...round },
-      L: { shrug: 24, push: 2, fwd: 178, out: 2, twist: -4, elbow: 40, palm: 0, wrist: -30, ...round },
+      L: { shrug: 24, push: 2, fwd: 178, out: 10, twist: -4, elbow: 40, palm: 0, wrist: -30, ...round },
       footL: { fwd: 50, out: 14, up: 26, turn: 6, knee: 10, heel: -26 },
       footR: { fwd: -7, out: 11, turn: 44, knee: 20 },
     }),
