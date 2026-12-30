@@ -118,14 +118,16 @@ const HIPS_CHEST = mask({ hips: 1, chest: 1 }),
   LOW = mask({ hips: 1, chest: 1, footL: 1, footR: 1, L: 0.3, R: 0.3 });
 /**
  * climbing: height of the hips over the edge, cm, by how far along. From: where they were when it began. From below they hang for a moment,
- * sag, and are pulled up. Whoever comes in high enough only goes on up
+ * sag, and are pulled up. Whoever comes in high enough only goes on up, and so does everybody when it has to be quick (long: seconds it takes)
  */
-const CLIMB = (u, from) =>
-  lerp(
+const CLIMB = (u, from, long) => {
+  const quick = 1 - ease(0.38, 0.5, long);
+  return lerp(
     u < 0.3 ? -90 - 5 * Math.sin((Math.PI * u) / 0.3) : u < 0.64 ? lerp(-90, 22, ease(0.3, 0.64, u)) : lerp(22, 52, ease(0.64, 0.84, u)),
-    lerp(clamp(from, -5, 40), 52, ease(0.1, 0.8, u)),
-    ease(-60, -10, from),
+    lerp(clamp(from, lerp(-5, -90, quick), 40), 52, ease(0.1, 0.8, u)),
+    Math.max(ease(-60, -10, from), quick),
   );
+};
 const flat = (x, y) => y,
   ASK = {}; // a player, for the simulation's own sum of where the ball leaves
 const angle = (a, b) => Math.acos(clamp(dot(a, b) / (len(a) * len(b) || 1), -1, 1)),
@@ -823,7 +825,7 @@ export class Animator {
           k = n === 'vault' ? bump(0.04, 0.3, 0.6, 0.95, u) : ease(0, 0.2, u) * (1 - ease(0.72, 1, u));
         if (n === 'mantle' && this.modeAt < 0.02) this.climbs = (this.rig.wp[BONE.hips][1] - e[1] + this.y) * 100;
         const was = o[H.up],
-          want = n === 'vault' ? clamp(Math.max(was, high + 26), -62, 55) : clamp(high + CLIMB(u, this.climbs), -120, 150);
+          want = n === 'vault' ? clamp(Math.max(was, high + 26), -62, 55) : clamp(high + CLIMB(u, this.climbs, p.dur || 0.5), -120, 150);
         o[H.up] = lerp(was, want, k);
         if (n === 'mantle') {
           // close to the wall: arms are short
@@ -2289,7 +2291,7 @@ export class Animator {
         far = Math.max(far, Math.hypot(x, z) / L_);
         edge = a[1];
       }
-      if (climbs) need *= ease(1.3, 0.8, far); // not down to an edge that is still ahead
+      if (climbs) need *= ease(1.6, 0.7, far); // not down to an edge that is still ahead
       if (climbs && pass === 0 && up > 0) {
         // hanging: the hands are on the edge, so the body is as high as the arms are long
         o[H.up] += up * 100 * w;
