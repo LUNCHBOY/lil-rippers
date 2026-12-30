@@ -76,6 +76,9 @@ export function linesOf(l, b, device, own = '') {
       : l.step === 'spin'
         ? say('', 'This bar is your spin', 'It runs down all round. Dashes and blocks cost extra.')
         : say('', 'Dash head on and you clash', 'Press Dash when you both flash. Closest press wins.');
+  // a dash goes where you steer, here as in any battle
+  const aim = mouse ? 'Point at them and click.' : touch ? 'Push the stick at them, then tap Dash.' : 'Steer at them and press Dash.',
+    past = l.miss === 'wide' ? ['You missed them', 'A dash goes where you ' + (mouse ? 'point.' : 'steer.')] : l.miss === 'short' ? ['Not quite there', 'Now you’re closer. Try again.'] : null;
   const again = l.done ? 'Once more, on your own' : '',
     // the key only appears when it works
     ask = (verb, ...q) => say(l.staging ? '' : verb, ...q);
@@ -98,20 +101,22 @@ export function linesOf(l, b, device, own = '') {
       return ask('guard', again || 'They’re going to dash', 'Block when the shield turns gold.');
     case 'dash': {
       const o = b.rippers[1 - l.me];
-      if (!l.done) return ask('dash', 'Dash into them', mouse ? 'Point at them and click.' : touch ? 'One tap takes you straight there.' : 'One press takes you straight there.', l.now ? 'now' : '');
-      if (l.now || (l.dashed < 45 && l.good && !l.miss)) return say('dash', 'Now! Dash!', 'They missed their block.', 'now');
+      if (!l.done) return past && l.staging ? say('', ...past) : ask('dash', 'Dash into them', aim, l.now ? 'now' : '');
+      if (l.now || (l.dashed < 45 && l.good && !l.miss)) return say('dash', 'Now! Dash!', 'They missed their block. Steer at them!', 'now');
+      if (past && l.staging) return say('', ...past);
       if (l.miss === 'shield') return say('', 'They blocked you', 'Wait until the shield is gone.');
       if (l.miss === 'open') return say('', 'Wait for it', 'Dash right after they block.');
       return say('', o.guardT || o.open ? 'Wait...' : 'Now watch their shield', 'Dash the moment it’s gone.');
     }
     case 'lock':
-      if (l.miss && l.staging)
+      if (past && l.staging) return say('', ...past);
+      if (l.miss && l.staging && !past)
         return l.miss === 'early'
           ? say('', 'Too early', `You pressed ${off(l)} before the flash.`)
           : l.miss === 'late'
             ? say('', 'They were closer', `You pressed ${off(l)} after the flash.`)
             : say('', 'You didn’t press', 'Press Dash the moment you both flash.');
-      return ask('dash', 'Dash right at them', 'Then wait for the flash.', l.now ? 'now' : '');
+      return ask('dash', 'Dash right at them', aim, l.now ? 'now' : '');
     case 'own':
       return say('shout', own ? `Try ${own}!` : 'Try your own move!', 'Your own move, once every battle.', 'now');
   }

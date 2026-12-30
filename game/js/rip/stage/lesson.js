@@ -71,7 +71,7 @@ export class Lesson {
     this.input = { b: 0, x: 0, z: 0 };
     this.mine = { b: 0, x: 0, z: 0 };
     this.right = null; // which way right is in the picture: { x, z }, one long. Whoever draws it says so
-    this.aims = 0; // pictures for which a dash is still being aimed
+    this.at = { x: 0, z: 0 }; // from you to them, one long
     this.stale = 0; // buttons that went down when they were not asked for: they count again once they have been let go
     this.seen = {}; // what has been explained stays on the screen: 'hit' the health, 'spin' the spin
     this.freed = false; // the moves of one's own wait until they are explained
@@ -115,7 +115,7 @@ export class Lesson {
     this.can = 0; // the buttons that get through
     this.stick = false; // and the stick
     this.gave = this.theirs = false; // hit: you have been given the stick. block: it is their dash that is on its way
-    this.come = this.tell = this.used = this.took = this.aims = 0;
+    this.come = this.tell = this.used = this.took = 0;
     this.dashed = 999; // ticks since you dashed
   }
   get need() {
@@ -146,18 +146,10 @@ export class Lesson {
     this.stale = (this.stale | (i.b & ~can)) & i.b;
     if (!q && !this.stale) return i;
     m.b = i.b & can & ~this.stale;
+    // a dash is the one of any battle: it goes where you steer in that moment, and nobody aims it for you
+    if (m.b & BTN.DASH && q && !b.bag.lock) this.stick = true;
     m.x = !q || this.stick ? i.x : 0;
     m.z = !q || this.stick ? i.z : 0;
-    // one press takes you straight there, whichever way it was rolling
-    if (m.b & BTN.DASH && q && !b.bag.lock) this.aims = 20;
-    if (this.aims > 0 && q) {
-      this.aims--;
-      const a = b.rippers[this.me],
-        o = b.rippers[1 - this.me],
-        k = 127 / (hypot(o.x - a.x, o.z - a.z) || 1);
-      m.x = Math.round((o.x - a.x) * k);
-      m.z = Math.round((o.z - a.z) * k);
-    }
     return m;
   }
   /** one's own move waits until its round, for both. What was used before stays used */
@@ -230,6 +222,8 @@ export class Lesson {
     this.leant = -(a.stickX * x + a.stickZ * z) / d > 0.35 ? 0 : this.leant + 1;
     this.dashed++;
     this.open = o.open > 0;
+    this.at.x = -x / d;
+    this.at.z = -z / d;
     // led by the hand, not by their sticks: the bowl pulls them down all the time, and here they have to wait for their turn
     const stick = (x, z) => ((i.x = max(-127, min(127, x))), (i.z = max(-127, min(127, z)))),
       slowly = (t) => (this.held ||= min(1, max(1, t) / 60 / (this.miss ? Q.again : this.done ? Q.alone : Q.slow))),
@@ -368,8 +362,6 @@ export class Lesson {
           this.theirs = this.meet = true;
           const t = (gap / max(T.ripVerb.dash * 0.9, c)) * 60;
           stick((127 * x) / d, (127 * z) / d);
-          // over a hump too: here a dash always arrives
-          if (o.dashT) (o.vx = (x / d) * T.ripVerb.dash * 0.9), (o.vz = (z / d) * T.ripVerb.dash * 0.9);
           if (t < Q.soon && c > 0) {
             this.now = !a.guardT && !a.guardCd;
             // what is left of the way takes as long as somebody needs who does it for the first time
@@ -390,9 +382,8 @@ export class Lesson {
         const goes = this.dashed < 45;
         this.can = !this.done || o.guardT || o.open || goes ? BTN.DASH : 0; // the second time it is about their shield, and there is none yet
         this.meet = goes;
-        if (this.dashed === 45) return (this.reach = max(0.5, this.reach * 0.85)), this.stage(Q.rest), i;
-        if (goes && !this.done) lead(o, (x / d) * 1.1, (z / d) * 1.1); // it comes to meet you
-        else to(o, its);
+        if (this.dashed === 45) return this.missedThem(), i;
+        to(o, its);
         if (!goes) to(a, mine);
         if (!this.done) return (this.now = !goes && !a.dashCd), i;
         // the second time it blocks, too early, and is left open: that is when a dash is worth most
@@ -405,16 +396,16 @@ export class Lesson {
         g.locks = 0;
         this.can = BTN.DASH;
         if (this.answer) {
-          // it dashes back at you. Both have to come with the edge: a tap without a direction leans in too
+          // it dashes back at you
           this.meet = true;
           stick((127 * x) / d, (127 * z) / d);
           i.b = o.dashCd ? 0 : BTN.DASH;
-          for (const [r, s] of [[a, -1], [o, 1]]) // prettier-ignore
-            if ((r.leanX * x + r.leanZ * z) * s < 0.3 * d) (r.leanX = (0.3 * s * x) / d), (r.leanZ = (0.3 * s * z) / d);
-          if (this.dashed > 40) (this.answer = false), this.tries++, this.stage(Q.rest);
+          if (this.dashed > 40) (this.answer = false), this.missedThem();
           return i;
         }
+        if (this.dashed === 45) return this.missedThem(), i; // it only answers a dash that comes at it
         if (this.tries > 3) return this.praise(), i;
+        if (this.dashed < 45) return i;
         hold();
         this.now = !a.dashCd && !o.dashCd;
         return i;
@@ -477,6 +468,12 @@ export class Lesson {
     this.beat = 'good';
     this.t = max(1, Math.round(T.ripLesson.nice * k));
   }
+  /** the dash went past them, or fell short: only then the two stand closer together the next time */
+  missedThem() {
+    if (this.aimed) this.reach = max(0.5, this.reach * 0.85);
+    this.tries++;
+    this.missed(this.aimed ? 'short' : 'wide');
+  }
   /** they tried often enough: what it is about is said once more, and on it goes */
   missed(why, wait = T.ripLesson.rest) {
     this.miss = why;
@@ -494,8 +491,9 @@ export class Lesson {
     if (e.type === 'rip' && e.seat === me) this.grade = e.grade;
     if (e.type === 'dash' && e.seat === me) {
       this.dashed = 0;
-      this.good = this.open || !this.done;
-      if (step === 'lock' && this.beat === 'do' && this.now) this.answer = true;
+      this.aimed = e.x * this.at.x + e.z * this.at.z > 0.9;
+      this.good = this.aimed && (this.open || !this.done); // one that went past and rolled back into them has not landed
+      if (step === 'lock' && this.beat === 'do' && this.now && this.aimed) this.answer = true;
     }
     // whoever is hit before it is explained sees at once what it cost
     if (e.type === 'hit') this.seen.hit = true;
@@ -521,6 +519,7 @@ export class Lesson {
         else if (e.type === 'guard' && e.seat !== me) this.missed('shield', T.ripLesson.rest * 1.5);
         else if (!met || this.miss === 'shield' || this.dashed >= 45) return; // a bump is no dash
         else if (this.dashed < 45 && (this.good || this.tries > 3)) this.praise(this.done ? 1.2 : 1);
+        else if (!this.aimed) this.tries++, this.missed('wide');
         else this.missed(this.done ? 'open' : '');
         return;
       case 'lock':

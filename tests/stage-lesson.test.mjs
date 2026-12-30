@@ -36,6 +36,7 @@ function play({ seed = 3, late = 0.4, me = 0, arena = 'round', mouse = false, cl
     rounds = 1,
     lean = 0,
     lastHit = -9,
+    aside = false,
     did = '';
   for (let t = 0; t < hz * 400 && b.phase !== PHASE.END; t++) {
     const r = b.rippers[me],
@@ -68,12 +69,15 @@ function play({ seed = 3, late = 0.4, me = 0, arena = 'round', mouse = false, cl
           if (wrong && l.tell === 1 && did !== 'early') (at.b = BTN.GUARD), (did = 'early');
           if (l.now && go && !stubborn) at.b = BTN.GUARD;
         }
-        if (l.step === 'dash' && ((l.now && go && !(stubborn && l.done)) || ((stubborn || (clumsy && l.tries < 2)) && l.done === 1 && o.guardT))) to(o.x, o.z), (at.b = t % 8 < 3 ? BTN.DASH : 0);
+        if (l.step === 'dash' && clumsy && !l.done && !aside && l.now && go) to(o.x, o.z), (at.b = t % 8 < 3 ? BTN.DASH : 0);
+        else if (l.step === 'dash' && ((l.now && go && !(stubborn && l.done)) || ((stubborn || (clumsy && l.tries < 2)) && l.done === 1 && o.guardT))) to(o.x, o.z), (at.b = t % 8 < 3 ? BTN.DASH : 0);
         if (l.step === 'lock' && l.now && go) to(o.x, o.z), (at.b = t % 8 < 3 ? BTN.DASH : 0);
         if (l.step === 'own' && real - asked > 1.5) at.b = BTN.SHOUT;
       }
     }
     if (masher && b.phase === PHASE.FIGHT) to(o.x, o.z), (at.b = t % 11 < 4 ? BTN.DASH : t % 11 > 6 && t % 11 < 9 ? BTN.GUARD : 0);
+    // the first dash of a clumsy one goes past them
+    if (wrong && !stubborn && l.live && l.beat === 'do' && /dash|lock/.test(l.step) && !b.bag.lock && at.b & BTN.DASH) (l.step === 'dash' && (aside = true)), ([at.x, at.z] = [-at.z, at.x]);
     if (skip && l.live && real > skip) l.skip(b);
     const live = l.live,
       mine = l.give(at, b),
@@ -100,9 +104,14 @@ function play({ seed = 3, late = 0.4, me = 0, arena = 'round', mouse = false, cl
       assert.ok(hits.length === 1 && !(real - lastHit < 1), `two hits in one try of ${step} (${arena})`);
       lastHit = real;
     }
+    // a dash is the one of any battle: it goes where the stick points, not where the other one is
+    for (const e of live ? b.events : [])
+      if (e.type === 'dash' && e.seat === me && at.x | at.z) assert.ok(e.x * at.x + e.z * at.z > 0.98 * Math.hypot(at.x, at.z), `a dash that was aimed for you in ${step} (${arena})`);
     for (const e of b.events) {
       if (live && l.live) assert.ok(e.type !== 'finish' && e.type !== 'sudden', `${e.type} in ${l.step} (${arena})`);
+      const had = l.done;
       l.on(e);
+      if (step === 'dash' && e.type === 'hit' && had < l.done && !l.passed) assert.ok(l.aimed || l.tries > 3, `a dash that went past counts (${arena})`);
       if (e.type === 'point') points.push([b.round, e.seat]);
       if (e.type === 'round') assert.equal(e.n, ++rounds);
       if (/^(hit|guard|whiff|raise|lock|unlock|push|shout|point|finish|fight)$/.test(e.type)) trace(real.toFixed(1).padStart(6), '     ', e.type, e.seat, e.at || e.how || '');
