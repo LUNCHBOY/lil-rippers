@@ -54,6 +54,7 @@ define('ripSpin', 'Lil Ripper: spin and balance', {
   scrub: [0.12, 0, 1, 'Spin lost while the crown drags', '/s'],
   lean: [0.006, 0, 0.05, 'Cost of leaning', '/s'],
   crit: [0.3, 0.05, 0.6, 'Below this it wobbles'],
+  low: [0.12, 0, 0.6, 'And below this one hears that it runs out'],
   right: [2.6, 0, 8, 'Stands up again', '1/s'],
   wobble: [3.2, 0, 12, 'Falls over when slow', '1/s'],
   scrape: [0.62, 0.3, 1.2, 'Crown touches the floor', 'rad'],
@@ -101,6 +102,7 @@ define('ripHit', 'Lil Ripper: hits and health', {
   exact: [2.2, 0, 4, 'A perfect one', '×'],
   up: [1.5, 0, 5, 'Whoever shows the underside is thrown up', 'm/s'],
   loose: [0.4, 0, 2, 'Without spin it is thrown further by', '×'],
+  worn: [0.31, 0, 1, 'Lost health loosens its hold on the wall and the floor like that much less spin. The spin itself stays', '×'],
   through: [0.5, 0, 1, 'Whoever pays nothing for it goes on, this much as fast as it came', '×'],
   behind: [0.55, 0, 1, 'But never faster than the other one flies', '×'],
   far: [0.26, 0, 1, 'The same for a blow in a move, for its strength'],
@@ -131,7 +133,6 @@ define('ripHit', 'Lil Ripper: hits and health', {
   along: [0.9, 0, 4, 'A light one throws them along the rim too', 'm/s'],
   apart: [1.6, 0, 6, 'Touching without a hit throws them apart', 'm/s'],
   tired: [0.5, 0, 1, 'Without spin it hits softer by', '×'],
-  dizzy: [0.35, 0, 1, 'Spin lost with health', '×'],
   kick: [0.1, 0, 0.5, 'Balance lost to a hit', '×'],
   kickPer: [0.75, 0, 3, 'And for every 100 points it costs', '×'],
   heat: [0.045, 0, 0.3, 'Heat from a hit'],
@@ -494,5 +495,7 @@ export function kitOf(spec) {
 export const SHOUTS = Object.keys(SIGS);
 /** how much of itself is left at this spin: grip, push, balance */
 export const alive = (spin) => smooth(0.02, 0.4, spin);
+/** how firmly it holds on when it is thrown: its spin, less what hits have done to it */
+export const firm = (r) => Math.max(0, r.spin - T.ripHit.worn * (1 - r.whole));
 /** a spec with nothing special about it, for tests. The real ones, and their keys, come from specOf in rip/parts/catalogue.js */
 export const plainSpec = (o = {}) => ({ power: 50, stamina: 50, speed: 50, weight: 50, crown: 0, core: 0, disc: 0, tip: 0, cord: 0, bond: 0, shout: 0, ...o }); // prettier-ignore

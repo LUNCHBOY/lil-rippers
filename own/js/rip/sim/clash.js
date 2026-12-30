@@ -1,7 +1,7 @@
 // Two Lil Rippers touch. One clash has one force, and the two share it out: whoever stands worse at that moment pays more of it and flies further.
 // `s` is how hard it is for that one: 1..2 light, 2..3 solid, 3..4 heavy. A fresh contact during recovery only chips health.
 //   contact(B, r, tx, tz)   1 the hard edge .. 0 the underside, for a touch on the side of t
-import { T } from './rules.js';
+import { T, firm } from './rules.js';
 import { RIPPER } from '../words.js';
 import { sqrt, max, min, clamp, lerp, round, floor, abs, cos, sin, hash, pow } from '../../sim/dmath.js';
 import { wobbleBy, jump } from './body.js';
@@ -109,7 +109,7 @@ const fling = (cost) => T.ripHit.fling + T.ripHit.flingPer * cost,
 function fly(B, r, nx, nz, v, ticks) {
   const k = B.kits[r.seat],
     slide = (-r.vx * nz + r.vz * nx) * 0.25;
-  v *= (1 + T.ripHit.loose * (1 - r.spin)) / massOf(r, k);
+  v *= (1 + T.ripHit.loose * (1 - firm(r))) / massOf(r, k);
   r.vx = nx * v - nz * slide;
   r.vz = nz * v + nx * slide;
   r.thrown = max(r.thrown, round(ticks * (k.trait === 'cat' ? k.traitK : 1)));
@@ -201,8 +201,6 @@ export function deal(B, x, y, s, share, nx, nz, px, py, pz, why, cut = 1, counte
   lx = max(0, min(lx, wx));
   y.whole = ly >= wy ? 0 : y.whole - ly / hy;
   x.whole = lx >= wx ? 0 : x.whole - lx / hx;
-  y.spin = max(0.05, y.spin - (H.dizzy * ly) / ky.life);
-  x.spin = max(0.05, x.spin - (H.dizzy * lx) / kx.life);
   // y flies. x bounces off too, by its part of the cost: all of it when both pay the same, and when it pays nothing it goes on through
   const came = x.vx * nx + x.vz * nz;
   fly(B, y, nx, nz, fling(costY) * py_, held(costY));

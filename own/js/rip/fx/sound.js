@@ -148,7 +148,7 @@ export class BattleSound {
     if (size === 3) this.under(0.16);
   }
   rattle(pan) {
-    this.cue('rattle', 0.29, pan, vary(), 0.26)?.sample('teeth', 0.75, 0.81, 0.014);
+    this.cue('rattle', 0.11, pan, vary(), 0.26);
   }
   /** they grind for as long as it takes, always the same: nothing in it tells when the flash comes */
   lock(pan) {
