@@ -35,11 +35,11 @@ for (const [id, bpm] of Object.entries({ clash: 126, relay: 168, magnet: 112, sp
   const { Music } = await import('../game/js/rip/fx/music.js');
   const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } }); // prettier-ignore
   const node = () => ({ gain: param(), connect: (n) => n, disconnect() {}, start() {}, stop() {} });
-  const A = { currentTime: 0, createBufferSource: node, createGain: node };
+  const A = { currentTime: 0, createBufferSource: node, createGain: node, decodeAudioData: async () => ({ duration: 160 }) };
   const make = () => {
     const m = new Music(A, node()),
       go = {};
-    m.load = (name) => new Promise((yes) => (go[name] = () => yes({ duration: 160 })));
+    m.bytes = (name) => new Promise((yes) => (go[name] = () => yes({})));
     return { m, go };
   };
   const rest = () => new Promise((r) => setImmediate(r)),
@@ -49,7 +49,8 @@ for (const [id, bpm] of Object.entries({ clash: 126, relay: 168, magnet: 112, sp
       battle = { intensity: 1 };
     m.mix('home', undefined, 1), await rest(), go.cruise(), await rest(), m.mix('home', undefined, 1);
     assert.equal(heard(m), 'place');
-    if (early) m.prepareBattle(), go[m.picked.name](), await rest();
+    assert.ok(m.picked, 'the next one is on its way');
+    if (early) go[m.picked.name](), await rest();
     m.mix('home', null, 0); // the film: silence
     m.expect(true, 1.4), m.mix('home', undefined, 1);
     assert.equal(heard(m), '', 'silent on the way there');
@@ -62,9 +63,10 @@ for (const [id, bpm] of Object.entries({ clash: 126, relay: 168, magnet: 112, sp
     for (let i = 0; i < 5; i++) m.mix('home', battle, 1), assert.equal(m.fight.src, src, 'one track, never begun again');
     m.mix('home', null, 1);
     assert.equal(heard(m), 'place', 'over: the place again');
-    // the next battle draws its own
+    // the next battle has its own. Nobody announced this one, and it is slow: silence all the same
     m.mix('home', { intensity: 1 }, 1);
     assert.notEqual(m.track, track);
+    assert.equal(heard(m), '');
   }
   // it does not come after all
   const { m, go } = make();
