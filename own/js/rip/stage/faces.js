@@ -7,7 +7,7 @@
 //                                 glares: the more we look down on it, the higher the brows go, their inner ends first
 //
 // The eyes are the flat dark ones of body/face.js, here as everywhere: no lights in them.
-import { MOODS } from '../../body/face.js';
+import { MOODS, RESTS } from '../../body/face.js';
 import { INDEX } from '../../anim/skeleton.js';
 import { kindly } from '../folk/faces.js';
 import '../fx/booth.js'; // brings MOODS.rip...
@@ -55,6 +55,7 @@ export class Face {
     const f = (this.f = body.face);
     this.body = body;
     this.much = look.face?.rest === 'deadpan' ? 0.75 : 1; // half of what the others show
+    this.own = RESTS[look.face?.rest]?.chosen ? 'bow-' + look.face.rest : ''; // the mouth they chose, whenever nothing happens
     this.now = 'neutral';
     this.k = 0;
     this.low = 0; // how far we look down on the face, radians
@@ -81,6 +82,7 @@ export class Face {
     const o = {},
       m = SHOW[this.shut ? 'hidden' : this.now],
       k = this.k;
+    if (this.own && !this.shut && this.now === 'neutral') return this.blend({ [this.own]: k });
     for (const n in m) {
       o['bowl' + n] = m[n] * this.much * (1 - k);
       o['bent' + n] = m[n] * this.much * k;

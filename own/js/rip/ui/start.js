@@ -293,6 +293,7 @@ export default (app) => {
         show,
         view: (id) => view(id),
         glass,
+        turned: () => turn,
         stand,
         tint: (c) => booth.tint(c),
         deep: (on) => (booth.g.position.z = app.square.z - (on ? 2.4 : 1.25)),

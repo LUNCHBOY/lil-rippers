@@ -16,7 +16,7 @@ const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
 // tilt: slant of the upper lid (+ worried, - fierce). by, ba, bc: brow height, slant (+ worried, - fierce), bend. one: the brow and
 // lid on their left lift, the other side drops. mw: half width of the mouth against normal. mc: corners up. mo: how far it opens.
 // mr: round instead of a wedge. teeth: 0 none, 1 a white block that fills the wedge, 2 clenched. tg: tongue.
-// skew: one-sided. mx: the mouth slides to one side. red: blush
+// skew: one-sided. mx: the mouth slides to one side. red: blush. w: two arcs, like a cat. lick: the tongue is out
 const REST = {
   open: 0.86,
   low: 0.04,
@@ -37,6 +37,8 @@ const REST = {
   my: 0,
   red: 0.8,
   puff: 0,
+  w: 0,
+  lick: 0,
 };
 export const MOODS = {
   neutral: {},
@@ -297,6 +299,28 @@ export const RESTS = {
     red: 0.7,
   },
 };
+/**
+ * The mouths to choose from for somebody made in the game (cast/made.js): each one to be told from all others at a glance, and none of them
+ * unkind. The eyes are the same in all: it is the mouth that is chosen. trait: what stays whatever they feel, a gap between the teeth.
+ * They are called folk-..., so nobody puts another face on them (rip/folk/faces.js)
+ */
+const AT_EASE = { open: 0.98, low: 0.06, tilt: 0.06, by: 0.6, ba: 0.25, bc: 0.35, one: 0, skew: 0, mx: 0, red: 0.75 };
+export const OWN_MOUTHS = {
+  calm: { mw: 1.35, mc: 0.25 },
+  little: { mw: 0.95, mc: 1.35 },
+  beam: { mw: 2.05, mc: 1.75, red: 1 },
+  cat: { mw: 1.3, mc: 0.35, w: 1 },
+  fang: { mw: 1.75, mc: 1.05, trait: { fang: 1 } },
+  bunny: { mw: 1.6, mc: 1.25, trait: { bunny: 1 } },
+  pout: { mw: 0.72, mc: 0.12, trait: { lips: 1.7 } },
+  ooh: { mw: 0.8, mc: 0.3, mo: 0.6, mr: 1, tg: 0.4 },
+  teeth: { mw: 1.9, mc: 0.95, mo: 0.62, teeth: 1, red: 0.95 },
+  gap: { mw: 1.9, mc: 1, mo: 0.85, teeth: 1, red: 0.95, trait: { gapt: 1 } },
+  cheese: { mw: 1.75, mc: 0.75, mo: 0.9, teeth: 2, red: 0.95 },
+  laugh: { mw: 1.8, mc: 1.15, mo: 1.4, teeth: 0.36, tg: 1, red: 1 },
+  lick: { mw: 1.75, mc: 1.3, lick: 1, red: 1 },
+};
+for (const n in OWN_MOUTHS) RESTS['folk-' + n] = { ...AT_EASE, ...OWN_MOUTHS[n], chosen: true };
 /** the ball at the end of each nose, seen from the front: [half width, half height, height on the face] */
 const TIPS = {
   button: [0.0128, 0.0094, 1.4335],
@@ -540,7 +564,7 @@ const _slant = (v) => (_e.slant - _o.tilt * 0.62 * (v > 0 ? 1 : 0.95)) * v * _rx
   _browFw = (u) =>
     0.0092 * _b.t * _browSize * mix(1, _b.taper * 0.4, smooth(0.3, 1, u)) * (0.62 + 0.38 * smooth(0, 0.16, u));
 
-const _corner = (v) => _o.mc * 0.0088 * Math.pow(Math.abs(v), 1.8) * (1 + _o.skew * 0.8 * v) - _o.mc * 0.0035,
+const _corner = (v) => _o.mc * 0.0088 * Math.pow(Math.abs(v), 1.8) * (1 + _o.skew * 0.8 * v) - _o.mc * 0.0035 - _o.w * 0.0085 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.abs(v))), 0.85),
   _mEase = (v) =>
     _o.teeth > 1.5
       ? Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 7)), 0.5)
@@ -573,6 +597,19 @@ const _corner = (v) => _o.mc * 0.0088 * Math.pow(Math.abs(v), 1.8) * (1 + _o.ske
   _teethFx = (u) => _mcx + V(u, 0.045) * _mw,
   _teethTop = (u) => _upper(V(u, 0.045)) - 0.0004 * _vis,
   _teethBot = (u) => mix(_upper(V(u, 0.045)), _lower(V(u, 0.045)), _th * _vis * 0.97),
+  // what only some have: a tooth that peeps out, a gap in the middle, the tongue in the corner of the mouth
+  _fangFx = (u) => _mcx + 0.46 * _mw + X(u) * 0.0036,
+  _fangTop = (u) => _upper(0.46 + (X(u) * 0.0036) / _mw),
+  _fangBot = (u) => _fangTop(u) - 0.0098 * (1 - Math.abs(X(u)) ** 1.4),
+  _bunnyFx = (u) => _mcx + X(u) * 0.0092,
+  _bunnyTop = (u) => _upper((X(u) * 0.0092) / _mw),
+  _bunnyBot = (u) => _bunnyTop(u) - 0.0108 * Math.pow(Math.max(0, 1 - Math.abs(Math.abs(X(u)) * 2 - 1) ** 5), 0.5) * (Math.abs(X(u)) < 0.02 ? 0.3 : 1),
+  _gaptFx = (u) => _mcx + X(u) * 0.0027,
+  _gaptTop = () => _upper(0) - 0.0004,
+  _gaptBot = (u) => mix(_upper(0), _lower(0), _th * _vis * (0.62 - 0.16 * Math.abs(X(u)))),
+  _lickFx = (u) => _mcx + 0.3 * _mw + X(u) * 0.0088,
+  _lickTop = (u) => _upper(0.3 + (X(u) * 0.0088) / _mw),
+  _lickBot = (u) => _lickTop(u) - 0.0172 * _o.lick * Math.pow(Math.max(0, 1 - Math.abs(X(u)) ** 2.6), 0.5),
   _gapFx = (u) => _mcx + V(u, 0.1) * _mw,
   _gapFy = (u) => mix(_upper(V(u, 0.1)), _lower(V(u, 0.1)), 0.52),
   _gapFw = () => (_o.teeth > 1.5 ? 0.0014 * _vis : 0),
@@ -634,6 +671,7 @@ export class Face {
   restyle(look = {}, skin = {}) {
     this.f = look;
     this.rest = { ...REST, ...RESTS[look.rest] };
+    this.trait = RESTS[look.rest]?.trait || {};
     this.skin = skin;
     this.e = EYES[look.eyes] || EYES.tall;
     this.b = BROWS[look.brows] || BROWS.soft;
@@ -729,7 +767,7 @@ export class Face {
       add('crease' + q, 10, 2, s.line, 0.0006);
       add('brow' + q, 14, 3, f.brow || ink, 0.0014);
     }
-    const soft = f.lipColor || blendHex(s.base || '#fbbf97', s.lip, 0.55);
+    const soft = f.lipColor || blendHex(s.base || '#fbbf97', s.lip, RESTS[f.rest]?.chosen ? 0.55 + 0.32 * clamp((f.lips || 0) - 0.4) : 0.55);
     if (f.lips) add('lipup', 22, 3, soft, 0.0005);
     add('lip', 20, 3, f.lips ? soft : s.lip, 0.0005);
     if (f.creases)
@@ -743,6 +781,10 @@ export class Face {
     add('teeth', 22, 3, '#fffaf0', 0.0008);
     add('gap', 12, 2, '#e2a9b6', 0.0009);
     add('line', 26, 2, s.edge || '#7a1f34', 0.001);
+    if (this.trait.fang) add('fang', 7, 2, '#fffaf0', 0.0012);
+    if (this.trait.bunny) add('bunny', 21, 2, '#fffaf0', 0.0012);
+    if (this.trait.gapt) add('gapt', 5, 2, s.mouth || '#6b1530', 0.0011);
+    if (this.rest.lick) add('lick', 13, 3, '#f2566a', 0.0012);
     add('dimple', 8, 2, s.edge || s.line, 0.001);
     add('under', 8, 2, s.line, 0.0006);
     (f.moles || []).forEach((_, i) => add('mole' + i, 6, 3, '#6a2f2a', 0.0008));
@@ -1070,7 +1112,7 @@ export class Face {
     _vis = smooth(0.02, 0.12, _open);
     _round = clamp(o.mr);
     _y0 = MY + (f.mouthY || 0) * 0.005 + o.my * 0.004 + 0.0045 * _vis;
-    _full = f.lips || 0;
+    _full = Math.max(f.lips || 0, o.mr < 0.5 ? this.trait.lips || 0 : 0);
     this.area('lipup', _lipupFx, _lipupTop, _lipupBot);
     // the red under edge of an open mouth, or a soft lower lip when shut
     this.area('lip', _lipFx, _lipTop, _lipBot);
@@ -1081,6 +1123,10 @@ export class Face {
     this.stroke('gap', _gapFx, _gapFy, _gapFw);
     // the line of the mouth, running a little past the corners
     this.stroke('line', _lineFx, _lineFy, _lineFw);
+    this.area('fang', _fangFx, _fangTop, _fangBot);
+    this.area('bunny', _bunnyFx, _bunnyTop, _bunnyBot);
+    this.area('gapt', _gaptFx, _gaptTop, _gaptBot);
+    this.area('lick', _lickFx, _lickTop, _lickBot);
     // smile lines from the nose past the corners of the mouth, and two short ones by each eye
     if (f.creases) {
       _ck = f.creases * mix(0.55, 1, smooth(0.3, 0.9, o.mc));

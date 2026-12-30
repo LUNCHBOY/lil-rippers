@@ -5,7 +5,7 @@
 //   faces(app, people, got)             pictures of faces, one after the other while nothing else happens: got(person, canvas)
 import { THREE } from '../../render.js';
 import { Figure, lookOf, portrait } from '../../ui/figure.js';
-import { MOODS } from '../../body/face.js';
+import { MOODS, RESTS } from '../../body/face.js';
 import { heightOf } from '../../net/cast.js';
 import { friendly } from '../stage/faces.js'; // brings MOODS.bowl...
 import { RipperMesh } from './deps.js';
@@ -39,7 +39,8 @@ function figure(R, p, pose) {
   const f = new Figure(R, { ...p, look }, pose),
     { face } = f.body,
     blend = face.blend.bind(face);
-  const own = p.portraitMood || (look.face.stache ? KIND.laugh : look.face.eyes === 'hooded' ? KIND.awake : KIND.rest);
+  // somebody made in the game wears the mouth that was chosen for them. It is a friendly one: they all are
+  const own = p.portraitMood || (RESTS[look.face.rest]?.chosen && {}) || (look.face.stache ? KIND.laugh : look.face.eyes === 'hooded' ? KIND.awake : KIND.rest);
   face.set = (name) => blend(KIND[name] || own);
   face.set('neutral');
   return f;

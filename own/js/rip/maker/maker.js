@@ -35,7 +35,7 @@ const CLOTH = ['Cream', 'Slate', 'Charcoal', 'Clay', 'Crimson', 'Tangerine', 'Mu
 const PAGES = [
   ['face', 'Face', [['dots', 'skin', 'Skin', SKINS], ['pegs', 'shape', 'Shape'], ['bar', 'long', 'Short', 'Long'], ['bar', 'jaw', 'Narrow jaw', 'Wide jaw'], ['bar', 'chin', 'Small chin', 'Big chin'], ['bar', 'cheeks', 'Slim cheeks', 'Full cheeks'], ['bar', 'creases', 'Smooth', 'Laugh lines']]],
   ['eyes', 'Eyes', [['dots', 'eyeCol', 'Colour', EYES], ['pegs', 'eyes', 'Shape'], ['bar', 'eyeSize', 'Small', 'Big'], ['bar', 'gap', 'Close', 'Apart'], ['bar', 'lash', 'Short lashes', 'Long lashes'], ['pegs', 'brows', 'Brows'], ['dots', 'browCol', 'Brow colour', BROWS], ['bar', 'browSize', 'Fine brows', 'Heavy brows'], ['bar', 'browY', 'Low', 'High']]],
-  ['mouth', 'Mouth', [['pegs', 'mouth', 'Mouth'], ['pegs', 'rest', 'Look'], ['bar', 'mouthW', 'Narrow', 'Wide'], ['bar', 'lips', 'Thin lips', 'Full lips'], ['dots', 'lipCol', 'Lip colour', LIPS], ['pegs', 'nose', 'Nose'], ['bar', 'noseSize', 'Small nose', 'Big nose'], ['bar', 'blush', 'Pale', 'Rosy'], ['pegs', 'freckles', 'Freckles']]],
+  ['mouth', 'Mouth', [['pegs', 'rest', 'Mouth'], ['bar', 'mouthW', 'Narrow', 'Wide'], ['bar', 'lips', 'Thin lips', 'Full lips'], ['dots', 'lipCol', 'Lip colour', LIPS], ['pegs', 'nose', 'Nose'], ['bar', 'noseSize', 'Small nose', 'Big nose'], ['bar', 'blush', 'Pale', 'Rosy'], ['pegs', 'freckles', 'Freckles']]],
   ['hair', 'Hair', [['dots', 'hairCol', 'Colour', HAIR_COLS], ['pegs', 'hair', 'Cut'], ['dots', 'tipCol', 'Ends', TIPS], ['pegs', 'beard', 'Beard'], ['pegs', 'stache', 'Moustache'], ['dots', 'beardCol', 'Beard colour', BROWS]]],
   ['extras', 'Extras', [['pegs', 'glasses', 'Glasses'], ['dots', 'glassCol', 'Frame colour', FRAMES], ['pegs', 'hat', 'Hat'], ['dots', 'hatCol', 'Hat colour', CLOTH], ['pegs', 'extra', 'On top'], ['dots', 'extraCol', 'Its colour', CLOTH]]],
   ['body', 'Body', [['bar', 'height', 'Little', 'Tall'], ['bar', 'weight', 'Slim', 'Round'], ['bar', 'shoulders', 'Narrow', 'Broad'], ['words', 'manner', 'Moves', { springy: 'Springy', dancer: 'Like a dancer', calm: 'Calm', showoff: 'Showing off', runner: 'Ready to run', sturdy: 'Sturdy', loose: 'Loose', steady: 'Steady', quiet: 'Quiet', lanky: 'Lanky' }], ['words', 'hand', 'Hand', { right: 'Right hand', left: 'Left hand' }]]],
@@ -43,12 +43,12 @@ const PAGES = [
   ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style'], ['words', 'botCloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['dots', 'botC', 'Pattern colour', CLOTH]]],
   ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['dots', 'sole', 'Sole', [['Goes with it', NONE], ...CLOTH]], ['pegs', 'shoes', 'Style']]],
 ]; // prettier-ignore
-const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Small bun', topknot: 'High bun', pony: 'Ponytail', lowbun: 'Tied back', braid: 'Braid', comb: 'Combed back', pixie: 'Pixie cut', chop: 'Chopped fringe', tot: 'Curling ends', shag: 'Shaggy', buzz: 'Buzz cut', ring: 'Bald on top', rough: 'Short, brushed forward', sidepart: 'Side parting', quiff: 'Quiff', curltop: 'Curls on top', afro: 'Afro', twists: 'Twists', midwave: 'Shoulder-length waves', midsleek: 'Shoulder-length, straight', ringlets: 'Long curls', curlbob: 'Curly bob', lowknot: 'Low bun', plaits: 'Two braids', stubble: 'Stubble', scruff: 'Heavy stubble', circle: 'Goatee and moustache', bush: 'Full beard', long: 'Long', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap', vest: 'Denim vest', quilted: 'Puffer vest', blazer: 'Suit jacket', overcoat: 'Long coat', overshirt: 'Open shirt' },
+const NAMES = { little: 'Small smile', beam: 'Big smile', bunny: 'Bunny teeth', cat: 'Cat mouth', fang: 'Little fang', ooh: 'Ooh', gap: 'Gap in the teeth', cheese: 'Cheese!', lick: 'Tongue out', none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Small bun', topknot: 'High bun', pony: 'Ponytail', lowbun: 'Tied back', braid: 'Braid', comb: 'Combed back', pixie: 'Pixie cut', chop: 'Chopped fringe', tot: 'Curling ends', shag: 'Shaggy', buzz: 'Buzz cut', ring: 'Bald on top', rough: 'Short, brushed forward', sidepart: 'Side parting', quiff: 'Quiff', curltop: 'Curls on top', afro: 'Afro', twists: 'Twists', midwave: 'Shoulder-length waves', midsleek: 'Shoulder-length, straight', ringlets: 'Long curls', curlbob: 'Curly bob', lowknot: 'Low bun', plaits: 'Two braids', stubble: 'Stubble', scruff: 'Heavy stubble', circle: 'Goatee and moustache', bush: 'Full beard', long: 'Long', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap', vest: 'Denim vest', quilted: 'Puffer vest', blazer: 'Suit jacket', overcoat: 'Long coat', overshirt: 'Open shirt' },
   SLOT = { hat: 'hat', top: 'top', bottom: 'bottom', shoes: 'shoes', glasses: 'glasses', extra: 'extra', hair: 'hair' },
   called = (k, v) => NAMES[v] || WARDROBE[SLOT[k]]?.find((q) => q.id === v)?.name || String(v)[0].toUpperCase() + String(v).slice(1),
   BODY = { guess: 'top', top: 'top', bottom: 'bottom', shoes: 'shoes', extra: 'top' }, // what a picture shows. Everything else is a head
   // seen straight from the front and close, or nobody could tell two noses apart
-  CLOSE = ['shape', 'eyes', 'brows', 'mouth', 'rest', 'nose', 'freckles', 'beard', 'stache', 'glasses'],
+  CLOSE = ['shape', 'eyes', 'brows', 'nose', 'freckles', 'beard', 'stache', 'glasses'],
   WORDS = {
     open: 'Opening it…',
     load: 'Processing the photo. This takes a minute...',
@@ -61,7 +61,7 @@ const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled'
   },
   PRESET_NAMES = ['Kai', 'Mina', 'Leo', 'Nora', 'Toby', 'Zara', 'Sam', 'Hana', 'Nico', 'Ava', 'Jude', 'Mei', 'Eli', 'Sora', 'Rina', 'Omar', 'Lina', 'Max', 'Koa', 'Tessa', 'Remy', 'Yuki', 'Ben', 'Iris'];
 
-export function maker({ app, show, view, glass, stand, tint, deep, back, done, from = '' }) {
+export function maker({ app, show, view, glass, turned, stand, tint, deep, back, done, from = '' }) {
   let me = from ? recipeOf(from) : clean(FIRST),
     photo = null, // { small, recipe }
     photoUsed = false,
@@ -112,8 +112,29 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       })
       .catch(none);
   };
+  // ---- a way to move, shown: they walk, run and stop while the others are pressed (moves.js). Anything else that is touched, and they stand again
+  let mover = null,
+    acting = false;
+  const act = () => {
+      acting = true;
+      import('./moves.js')
+        .then((m) => {
+          if (gone || !acting) return;
+          mover ||= new m.Moves(app);
+          mover.play(preview(me));
+          stand(null);
+        })
+        .catch((e) => console.warn('no moves:', e)); // they stand there as before
+    },
+    halt = () => {
+      if (!acting) return;
+      acting = false;
+      mover?.stop();
+      stand(preview(me));
+    };
   const change = (v, quiet) => {
     me = clean({ ...me, ...v });
+    if (!('manner' in v) || Object.keys(v).length > 1) halt();
     if (!quiet) play('tick');
     late = 0.35;
     const p = preview(me);
@@ -123,6 +144,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
 
   // ---- a photo, or none
   function ask(note = '') {
+    halt();
     busy++;
     view('whole');
     stand(null);
@@ -232,7 +254,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       words(k, name, list) {
         const all = el('div.mk-row', {}, el('h3', {}, name), el('div.chips', { role: 'radiogroup', 'aria-label': name }, Object.entries(list).map(([v, t]) => {
           const val = FIELDS[k].list.find((q) => String(q) === v),
-            b = btn(t, () => put({ [k]: val }), '', { role: 'radio' });
+            b = btn(t, () => (put({ [k]: val }), k === 'manner' && act()), '', { role: 'radio' });
           marks.push(() => b.setAttribute('aria-checked', String(me[k] === val)));
           // most tops have their own picture or none
           if (val === 'tie') marks.push(() => (b.hidden = !WOVEN.includes(me.top)));
@@ -259,6 +281,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       },
     };
     function open(id) {
+      halt();
       page = id;
       marks = [];
       todo = [];
@@ -287,6 +310,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
 
   // ---- the special
   function special() {
+    halt();
     view('clip');
     stand(null);
     todo = [];
@@ -392,7 +416,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
     alike = (k, v) => ({ ...me, name: '', sig: 'swap', manner: 'springy', ...(k !== 'hat' && k !== 'hair' && { hat: 'none' }), ...(k === 'shape' && me.hair !== 'none' && { hair: 'comb' }), ...(k === 'hair' && { hat: 'none' }), ...(k === 'beard' && { stache: 'none' }), ...(k === 'eyes' && { glasses: 'none' }), ...(k === 'shoes' && { bottom: 'crop' }), ...(BODY[k] && { height: 1.74, weight: 0, shoulders: 0.2 }), ...(k === 'top' && { garb: '' }), ...(k === 'guess' ? v : { [k]: v }) }); // prettier-ignore
   function draw({ k, v, b }) {
     const q = alike(k, v),
-      part = BODY[k] || (CLOSE.includes(k) ? 'shape' : 'head'),
+      part = BODY[k] || (k === 'rest' ? 'mouth' : CLOSE.includes(k) ? 'shape' : 'head'),
       key = part + idOf(q);
     let c = shot.get(key);
     if (!c) {
@@ -401,7 +425,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       if (model) model.dress({ ...p, look });
       else model = new Figure(app.R, { ...p, look }, 'cool');
       model.body.face.set('neutral');
-      c = piece(app.R, model, part, part === 'shape' ? BIG : PIC);
+      c = piece(app.R, model, part, part === 'shape' || part === 'mouth' ? BIG : PIC);
       if (shot.size > 160) shot.delete(shot.keys().next().value);
       shot.set(key, c);
     }
@@ -415,6 +439,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       } catch (e) {
         none(e);
       }
+    if (acting) mover?.update(dt, turned?.() || 0);
     if ((late -= dt) > 0 || !ready || gone) return;
     // they changed: every picture is of somebody they no longer are
     const now = idOf({ ...me, name: '', sig: 'swap' });
@@ -438,6 +463,7 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
       busy++;
       want = '';
       playing?.dispose();
+      mover?.dispose();
       deep(false);
       model?.dispose();
       shot.clear();

@@ -8,7 +8,7 @@
 //   roll(rnd)      anybody at all
 // Plain data: no three.js and no page, node can run it. FIELDS only ever grows at its end, or the ids people have already change their looks.
 import { find } from '../body/wardrobe.js';
-import { EYES, BROWS } from '../body/face.js';
+import { EYES, BROWS, RESTS } from '../body/face.js';
 import { dye, SKINS, HAIR_COLS, CLOTH } from './mine.js';
 import { cleanName } from './names.js';
 import { CLOTHS, UNDER } from '../body/cloth.js';
@@ -55,7 +55,7 @@ export const FIELDS = {
   mouthW: range(0.8, 1.2, 1.06),
   lips: range(0.2, 1.3, 0.6),
   lipCol: colour('#000000'), // black: their own, as the skin has it
-  rest: pick(['smile', 'kind', 'warm', 'grin', 'level', 'smirk', 'easy']),
+  rest: pick(['smile', 'kind', 'warm', 'grin', 'level', 'smirk', 'easy', 'calm', 'little', 'beam', 'cat', 'fang', 'bunny', 'pout', 'ooh', 'teeth', 'gap', 'cheese', 'laugh', 'lick'], 'teeth'), // prettier-ignore
   blush: range(0.2, 1.1, 0.7),
   freckles: pick([0, 1]),
   glasses: pick(['none', 'round', 'square', 'sunnies']),
@@ -101,8 +101,7 @@ export const SHOWN = {
   eyes: ['round', 'moon', 'upright', 'oblong', 'open', 'winged', 'almond', 'crescent', 'hooded', 'slim', 'drooping', 'natural', 'small', 'rainbow'],
   brows: ['thin', 'soft', 'arch', 'wing', 'straight', 'thick', 'bold', 'bar'],
   nose: ['child', 'button', 'soft', 'straight', 'long', 'broad', 'hook'],
-  mouth: ['small', 'plain', 'full', 'wide'],
-  rest: ['level', 'easy', 'kind', 'warm', 'smirk', 'smile', 'grin'],
+  rest: ['calm', 'little', 'beam', 'cat', 'fang', 'bunny', 'pout', 'ooh', 'teeth', 'gap', 'cheese', 'laugh', 'lick'], // shut, then open
   hair: [
     'none', 'ring', 'buzz', 'rough', 'sidepart', 'comb', 'quiff', 'gust', 'pixie', 'fringe', 'curltop', 'mop', 'twists', 'afro', 'cloud', // short, then curly
     'chop', 'bob', 'tot', 'curlbob', 'midsleek', 'midwave', 'shag', 'curtain', 'sleek', 'loose', 'ringlets', // longer
@@ -292,7 +291,7 @@ function build(o, id) {
         brows: o.brows, browSize: o.browSize, browY: o.browY, brow: o.browCol,
         nose: o.nose, noseSize: o.noseSize, mouth: o.mouth, mouthW: o.mouthW, lips: o.lips,
         ...(o.lipCol !== NONE && { lipColor: o.lipCol }),
-        rest: o.rest, blush: o.blush,
+        rest: RESTS['folk-' + o.rest]?.chosen ? 'folk-' + o.rest : o.rest, blush: o.blush,
         ...(o.freckles && { freckles: 1 }),
         ...(o.glasses !== 'none' && { glasses: o.glasses === 'sunnies' ? { shape: 'sunnies', colors: { main: o.glassCol, lens: '#2f2d42', glint: '#8d89ae' } } : { shape: o.glasses, color: o.glassCol } }),
         ...(o.beard !== 'none' && { beard: { style: o.beard, color: o.beardCol, ...(o.beard === 'shadow' && { amount: 0.13 }), ...(o.beard === 'stubble' && { amount: 0.26 }), ...(o.beard === 'scruff' && { amount: 0.52 }) } }),
@@ -300,7 +299,8 @@ function build(o, id) {
         ...((o.stache !== 'none' || o.beard === 'circle') && { stache: { color: o.beardCol, ...(o.stache === 'up' && { up: 1 }) } }),
       },
       hair: {
-        style: o.hair, color: o.hairCol, color2: strands(o.hairCol),
+        style: o.hair === 'twists' && o.hat !== 'none' ? 'curltop' : o.hair, // twists that stand up come through a hat in scraps
+        color: o.hairCol, color2: strands(o.hairCol),
         ...(o.tipCol !== NONE && (o.hair === 'shag' ? { ends: o.tipCol } : { tip: o.tipCol })),
         ...(['honey', 'pixie', 'shortcrop'].includes(o.hair) && { root: light ? blend(o.hairCol, '#5a3c22', 0.42) : blend(o.hairCol, '#b49a86', 0.25) }),
       },
@@ -355,6 +355,7 @@ export function roll(rnd = Math.random, keep = {}) {
       const f = FIELDS[k];
       o[k] = f.first + ((rnd() + rnd()) / 2 - 0.5) * (f.b - f.a) * 0.9;
     }
+  o.mouth = 'plain';
   o.height = 1.58 + rnd() * 0.32;
   o.skin = one(SKINS)[1];
   o.hairCol = one(rnd() < 0.75 ? HAIR_COLS.slice(0, 6) : HAIR_COLS)[1];
