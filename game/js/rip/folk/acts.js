@@ -12,10 +12,10 @@
 // first, then the hips, then the hands. While a pose is held only the breath moves, and that is the animator's.
 // Faces: neutral happy grin wow sleepy, and nothing else. Nobody here looks evil.
 import { C, STAND, pose, mixPose, mirror, Clip } from '../../anim/pose.js';
-import { clapGap } from '../../anim/ask.js';
 import * as K from './poses.js';
+import { clap, hop } from './gestures.js';
 import { DOINGS, DOING_BUSY, DOING_EYES, DOING_HOLDS, DOING_PACE, DOING_WORK } from './doings.js';
-const { sin, cos, abs, max, min, PI } = Math,
+const { sin, cos, abs, max, min, floor } = Math,
   FOOT_C = [C.footL, C.footR],
   ARMS_C = [C.L, C.R],
   SIGNS = [1, -1],
@@ -66,38 +66,16 @@ const // for whoever asks for a pose alone
   /** from the first pose to the last, and there it stays */
   once = (list, late = LATE) => new Clip(keys(list).k, { late }),
   on = (p, words) => pose(words, p),
-  /** everybody at a pace of their own */
-  own = (t, p) => t * (0.93 + 0.016 * p.n),
+  /** everybody at a pace of their own, and it is not the same all the time either */
+  own = (t, p) => t * (0.93 + 0.016 * p.n) + 0.8 * soft(6, 20, t) * sin(t * 0.29 + p.n * 1.9),
   /** is it this part of the loop just now */
   now = (t, clip, a, b) => ((t %= clip.end), t >= a && t < b),
   up = (t, a, b, e = 0.25) => soft(a, a + e, t) * (1 - soft(b - e, b, t)),
-  hop = (o, u, h) => {
-    if (u <= 0 || u >= 1) return;
-    const y = 4 * u * (1 - u) * h;
-    o[C.hips.up] += y;
-    for (let i = 0; i < 2; i++) (o[FOOT_C[i].up] += y), (o[FOOT_C[i].heel] += y * 2);
-  },
   tmp = new Float64Array(STAND.length);
 // ---- where hands rest
 const both = (at, x, y, z) => (ask) => (ask.hand('L', at + 'L', x, y, z), ask.hand('R', at + 'R', -x, y, z)),
   KNEES = both('thigh', 0, -0.34, 0.085),
   THIGHS = both('thigh', 0, -0.23, 0.09),
-  /** one hand in the other, behind them */
-  BACK = (ask) => {
-    ask.hand('L', 'hips', -0.01, 0.01, -0.135);
-    ask.hand('R', 'hips', 0.0, -0.01, -0.16);
-    ask.palm('L', 0, 0.1, -1, -0.8, -0.6, 0);
-    ask.palm('R', 0, 0.1, -1, 0.8, -0.6, 0);
-  },
-  /** on the edge of the seat, left and right of the knees: for legs that do not reach the ground */
-  EDGE = (ask) => {
-    for (let i = 0; i < 2; i++) {
-      const s = SIGNS[i];
-      ask.hand(s > 0 ? 'L' : 'R', 'hips', 0.2 * s, -0.045, 0.13);
-      ask.palm(s > 0 ? 'L' : 'R', 0, -1, 0, 0.25 * s, 0, 1);
-    }
-  },
-  HIP_R = (ask) => ask.hand('R', 'hips', -0.15, 0.045, 0.012),
   HIP_L = (ask) => ask.hand('L', 'hips', 0.15, 0.045, 0.012),
   CHIN = (ask) => ask.hand('R', 'head', -0.03, -0.085, 0.11),
   MOUTH = (ask) => ask.hand('R', 'head', -0.02, 0.0, 0.16),
@@ -107,12 +85,6 @@ const HAND = { twist: 10, elbow: 15, palm: 16, wrist: 5, curl: 0.36, point: 0.24
   ON_R = pose({ hips: { left: -4, lean: 2, turn: 3 }, chest: { lean: -2, turn: -3 }, footL: { out: 11, fwd: 4, turn: 16, knee: 9 }, footR: { out: 9, fwd: 0, turn: 11 }, L: { fwd: 5, out: 9, ...HAND, elbow: 19 }, R: { fwd: 1, out: 12, ...HAND } }), // prettier-ignore
   ON_L = mirror(ON_R),
   EVEN = pose({ feet: { out: 9.5, turn: 11 }, L: { fwd: 2, out: 10, ...HAND }, R: { fwd: 4, out: 10, ...HAND } }),
-  IDLE = film([[ON_R, 2.4, 0.5], [on(ON_R, { head: { turn: 26, down: 2 } }), 1.7, 0.8], [ON_L, 3.1, 0.5], [on(ON_L, { head: { turn: -22, tilt: 4 } }), 1.5, 0.9]]), // prettier-ignore
-  STRAIGHT = on(K.PEEK, { hips: { tilt: 0, fwd: 0 }, chest: { bend: -3 }, head: { down: 2 }, arms: { fwd: -38, out: 30 } }),
-  PEER = film([[K.PEEK, 2.4, 0.5, BACK], [on(K.PEEK, { hips: { left: 5 }, chest: { lean: 5 }, head: { turn: 16, tilt: 9 } }), 1.9, 0.7, BACK], [STRAIGHT, 1.3, 0.7, BACK]]), // prettier-ignore
-  // hands on the knees, and the face up: children would show only their hair
-  STOOP = on(K.KNEES, { hips: { tilt: 17, down: 11 }, chest: { bend: 7 }, head: { down: -13 } }),
-  PEER_SMALL = film([[STOOP, 2.2, 0.4, KNEES], [on(STOOP, { hips: { left: 4 }, head: { turn: 16, tilt: 9 } }), 1.6, 0.5, KNEES], [on(EVEN, { head: { down: 2 } }), 1.1, 0.6]]), // prettier-ignore
   line = (a, d) => on(K.CHIN, { head: { turn: a, down: d, tilt: 4 } }),
   READ = film([[line(-13, -5), 0.4, 1.3], [line(13, -5), 0.1, 0.35], [line(-13, -1), 0.1, 1.3], [line(13, -1), 0.1, 0.35], [line(-13, 3), 0.1, 1.2], [line(6, 3), 0.5, 0.4], [on(K.CHIN, { head: { turn: 0, down: 0, tilt: 9 } }), 1.6, 0.5]]); // prettier-ignore
 // ---- against a wall
@@ -125,18 +97,9 @@ function lean(o, t, p, ask) {
   const far = -((p.wall - 0.085) / ((p.tall || 1.68) / 1.68)) * 100 - K.LEAN[C.hips.fwd];
   for (let i = 0; i < 3; i++) o[LEAN_FWD[i]] += far;
 }
-// ---- round the bowl. Everybody has a way of their own to stand there, and one to be glad
-const SMALL_SINK = on(K.SINK, { hips: { down: 8 } }),
-  IN = { hips: { tilt: 5, fwd: -2 }, chest: { bend: 6 } },
-  WATCH = [
-    film([[on(K.FOLD, { head: { down: 9 } }), 3.6, 0.9], [on(K.FOLD2, { head: { down: 12 } }), 2.6, 0.7], [on(K.FOLD2, { ...IN, head: { down: 10, tilt: 5 } }), 2.2, 0.9]]), // prettier-ignore
-    film([[on(K.BEHIND, { head: { down: 9 } }), 3.4, 0.7, BACK], [on(K.BEHIND, { hips: { tilt: 9, fwd: -4 }, chest: { bend: 7 }, head: { down: 9 } }), 2.6, 0.8, BACK]]), // prettier-ignore
-    film([[on(K.AKIMBO, { head: { down: 9 } }), 3.2, 0.8, HIP_R], [on(K.AKIMBO, { ...IN, head: { down: 9, tilt: -5 } }), 2.4, 0.8, HIP_R]]), // prettier-ignore
-  ],
-  // down, up with a hop, down, up again, two fists, and then a short look with the hands on the knees
-  // the second hop with the arms still up
+// ---- round the bowl. Everybody has a way of their own to be glad
+const // the second hop with the arms still up
   UPSINK = on(K.ARMSUP, { hips: { down: 9 }, head: { down: -6 } }),
-  CHEER = film([[SMALL_SINK, 0.02, 0.24], [K.ARMSUP, 0.26, 0.24], [UPSINK, 0, 0.16], [K.ARMSUP, 0.95, 0.35], [on(K.FISTS, { head: { down: -4 } }), 1.3, 0.45], [STOOP, 1.2, 0.4, KNEES]]), // prettier-ignore
   HAILS = [
     once([
       [K.SINK, 0.02, 0.24],
@@ -148,19 +111,8 @@ const SMALL_SINK = on(K.SINK, { hips: { down: 8 } }),
     null, // claps
     once([[K.HEAD, 0.75, 0.45], [K.FISTS, 0.1, 0.2], [on(K.FISTS, { hips: { down: 5 }, chest: { bend: 9 } }), 0.05, 0.2], [K.FISTS, 1]]), // prettier-ignore
   ];
-/** two hands that meet (ask.clap), and the arms that go with it. k: how much of it */
-function clap(o, t, k, ask) {
-  if (k <= 0) return;
-  const open = clapGap(t * 3.6) * 10;
-  for (let i = 0; i < ARM_IDX.length; i++) {
-    const j = ARM_IDX[i];
-    o[j] += (K.CLAP1[j] + (K.CLAP0[j] - K.CLAP1[j]) * open - o[j]) * k;
-  }
-  if (k < 0.5) return;
-  ask.clap(t, 1, 0.09, 0.3, 3.6);
-}
 /** something happened in the bowl. arms: only those, for whoever sits */
-function hail(o, p, ask, arms) {
+export function hail(o, p, ask, arms) {
   if (!(p.stir > 0.01)) return;
   const u = max(0, p.stirAt || 0),
     k = min(1, p.stir * 1.3),
@@ -186,7 +138,11 @@ function hail(o, p, ask, arms) {
 // ---- with a Lil Ripper
 const FULL = [K.WIND1, 0, 0.17],
   HALF = [K.WIND2, 0, 0.17],
-  PRACTISE = film([FULL, HALF, FULL, HALF, [K.WIND1, 0.15, 0.45], [K.AIM, 0.35, 0.5], [K.DRAWN, 0.5, 0.1], [K.PULL, 0.5, 0.3], [K.FOLLOW, 1.1, 0.6]], { hips: 0, chest: 0.02, L: 0.02, R: 0.03, footL: 0, footR: 0 }), // prettier-ignore
+  GO = [FULL, HALF, FULL, HALF, [K.WIND1, 0.15, 0.45], [K.AIM, 0.35, 0.5], [K.DRAWN, 0.5, 0.1], [K.PULL, 0.5, 0.3]],
+  YES = (R, bend, down) => on(EVEN, { R: { twist: 2, curl: 1, point: 1, thumb: 0.8, ...R }, chest: { bend }, hips: { down } }),
+  // one that goes well, and one they look after for a while and scratch their head about
+  PRACTISE = film([...GO, [K.FOLLOW, 0.9, 0.35], [YES({ shrug: 4, fwd: 62, out: 20, elbow: 104 }, -4, 0), 0.05, 0.16], [YES({ fwd: 8, out: 14, elbow: 112 }, 11, 5), 0.5, 0.6], ...GO, [K.FOLLOW, 1.1, 0.6], [on(ON_L, { hips: { tilt: 6 }, chest: { bend: 9 }, head: { tilt: 11, down: 3 } }), 1.5, 0.7]], { hips: 0, chest: 0.02, L: 0.02, R: 0.03, footL: 0, footR: 0 }), // prettier-ignore
+  SECOND = keys([...GO, [0, 0.9, 0.35], [0, 0.05, 0.16], [0, 0.5, 0.6]]).t,
   READY = once([[K.AIM, 0.9, 0.6], [K.DRAWN, 9]]),
   RIP = once([[K.PULL, 0.45, 0.35], [K.FOLLOW, 9]]),
   /** when the one on the palm leaves it, how long it is up, and how long the loop is. props.js goes by it, too */
@@ -200,12 +156,8 @@ const OVER = pose({ hips: { up: 1 }, chest: { bend: -6 }, head: { down: -8 }, ar
   BEAT = 0.27,
   GROOVE_R = on(K.GROOVE1, { hips: { left: -6, lean: 4, down: 1 }, head: { tilt: -6, down: 0 }, footL: { out: 13, fwd: 1, heel: 18 }, footR: { out: 13, fwd: 1 } }), // prettier-ignore
   GROOVE = film([[GROOVE_R, 0, BEAT], [LOW, 0, BEAT], [mirror(GROOVE_R), 0, BEAT], [LOW, 0, BEAT]], { chest: 0.03, head: 0.05, L: 0.05, R: 0.05 }); // prettier-ignore
-// ---- telling something: a hand opens, stays open, comes back
-const LISTEN = [[ON_L, 1.4, 0.4], [on(ON_L, { head: { down: 9 } }), 0, 0.3], [ON_L, 1, 0.4], [on(ON_L, { head: { tilt: 7 }, chest: { bend: 3 } }), 1, 0.3]], // 4.8 seconds each // prettier-ignore
-  WAIT = [[ON_R, 0.8, 0.8], [on(K.CHIN, { head: { down: 2, tilt: 5 } }), 2.2, 0.8, CHIN], [ON_R, 0, 0.2]],
-  PART = 4.8,
-  CHAT = film([[ON_R, 0.2, 0.4], [K.TELL, 0.9, 0.35], [on(K.TELL, { head: { tilt: -6 }, R: { fwd: 24, elbow: 92, out: 9 } }), 1, 0.45], [K.WIDE, 0.8, 0.7], ...LISTEN, [ON_L, 0.2, 0.4], [K.WIDE, 0.7, 0.4], [on(K.WIDE, { arms: { out: 24 }, head: { tilt: 5 } }), 0.8, 0.5], [K.HEART, 1.1, 0.7], ...WAIT]), // prettier-ignore
-  COACH = film([[on(K.FOLD, { head: { down: 4 } }), 2.6, 0.45], [K.CLAP0, 1.5, 0.4], [on(K.TELL, { R: { curl: 0.9, point: 0.9, thumb: 0, palm: 0 } }), 1, 0.6]]); // prettier-ignore
+// ---- telling somebody how it is done
+const COACH = film([[on(K.FOLD, { head: { down: 4 } }), 2.6, 0.45], [K.CLAP0, 1.5, 0.4], [on(K.TELL, { R: { curl: 0.9, point: 0.9, thumb: 0, palm: 0 } }), 1, 0.6]]); // prettier-ignore
 // ---- food
 const CHEW = on(K.CAKE, { head: { down: 0 } }),
   meal = (cake, bite, chew, look) =>
@@ -240,12 +192,57 @@ const CHEW = on(K.CAKE, { head: { down: 0 } }),
 // ---- the fire
 const WARM = film([[K.WARM, 3.2, 0.45], [K.RUB, 1.5, 0.45], [on(K.WARM, { hips: { left: 4, lean: -2 }, chest: { lean: 2 }, head: { tilt: 5 } }), 2.6, 0.6]]); // prettier-ignore
 // ---- sitting
-const PERCH = film([[on(K.THIGHS, { chest: { bend: 3 }, head: { down: -2 } }), 3, 0.7], [on(K.THIGHS, { hips: { left: 1.5 }, chest: { lean: 5 }, head: { turn: 24, tilt: 5 } }), 2.1, 0.7], [on(K.THIGHS, { chest: { bend: 12 }, head: { down: 5, turn: -10 } }), 1.8, 0.8]]), // prettier-ignore
-  LAPS = [
-    film([[K.LAP, 3.6, 0.5], [on(K.LAP, { head: { turn: 26, down: 1 } }), 1.8, 0.8], [K.KNEEL2, 3.4, 0.9], [K.THIGHS, 2.8, 0.8, THIGHS]]),
-    film([[K.THIGHS, 3.2, 0.9, THIGHS], [K.LAP, 2.8, 0.5], [on(K.LAP, { head: { turn: -24, tilt: 4 } }), 1.7, 0.7]]),
-    film([[K.KNEEL2, 3.8, 0.5], [on(K.KNEEL2, { head: { turn: 24 } }), 1.8, 0.9], [K.LAP, 3, 0.9]]),
+// Everybody has a few ways of their own, stays in each for a while, and then sits another way. What a hand touches: [at, x, y, z]
+const LAID = { curl: 0.3, point: 0.25, thumb: 0.2 },
+  LEG = (y) => ({ L: ['thighL', 0, y, 0.09], R: ['thighR', 0, y, 0.09] }),
+  SITS = [
+    [K.LAP],
+    [K.THIGHS, LEG(-0.23)],
+    // elbows on the knees
+    [K.KNEEL2],
+    // leaned back on both hands, the legs out, one ankle over the other
+    [on(K.THIGHS, { hips: { tilt: -15 }, chest: { bend: 5 }, head: { down: -2 }, arms: { shrug: 5, push: -6, fwd: -24, out: 22, twist: 4, elbow: 20, palm: 60, wrist: -30, ...LAID }, footL: { fwd: 30, out: 2, heel: -20, turn: 4 }, footR: { fwd: 32, out: -2, heel: -22, up: 5, turn: 10 } }), { L: ['hips', 0.23, -0.03, -0.075], R: ['hips', -0.23, -0.03, -0.075] }, 'sway'], // prettier-ignore
+    // the chin on a fist, the other arm across
+    [on(K.KNEEL2, { hips: { tilt: 13, left: 2 }, chest: { bend: 19, lean: -5 }, head: { tilt: 8, down: 0 }, L: { fwd: 32, out: 16, twist: 62, elbow: 74, palm: 20, wrist: 4, ...LAID }, R: { fwd: 58, out: 8, twist: 26, elbow: 122, palm: -20, wrist: 16, curl: 0.75, point: 0.7, thumb: 0.4 } }), { L: ['thighR', 0.02, -0.25, 0.09], R: ['head', -0.02, -0.105, 0.095] }], // prettier-ignore
+    // arms folded, the heels ahead
+    [on(K.THIGHS, { hips: { tilt: -11 }, chest: { bend: 9 }, L: { fwd: 26, out: 7, twist: 73, elbow: 101, palm: -20, wrist: 16, ...LAID }, R: { fwd: 28, out: 24, twist: 65, elbow: 100, palm: -20, wrist: 23, ...LAID }, footL: { fwd: 20, out: 13, heel: -12, turn: 16 }, footR: { fwd: 16, out: 12, turn: 14 } }), null, 'tap'], // prettier-ignore
+    // ankles crossed under the seat, both hands between the knees
+    [on(K.THIGHS, { hips: { tilt: 5 }, chest: { bend: 7 }, head: { tilt: -5 }, arms: { shrug: 7, push: 6, fwd: 22, out: 2, twist: 22, elbow: 58, palm: -10, ...LAID }, footL: { fwd: -9, out: -1, heel: 26, turn: 2 }, footR: { fwd: -5, out: 1, heel: 20, turn: 2, knee: 4 } }), { L: ['thighL', -0.075, -0.3, 0.07], R: ['thighR', 0.075, -0.3, 0.07] }, 'sway'], // prettier-ignore
+    // one hand on the knee, the other on the seat, turned to whoever is there
+    [on(K.THIGHS, { hips: { tilt: -4, left: 3 }, chest: { bend: 6, turn: 16, lean: -6 }, head: { turn: 18, tilt: 5 }, R: { shrug: 5, fwd: -14, out: 26, twist: 6, elbow: 14, palm: 60, wrist: -26, ...LAID }, footL: { fwd: 12, turn: 16 }, footR: { fwd: -3, heel: 10 } }), { L: ['thighL', 0, -0.32, 0.085], R: ['hips', -0.23, -0.04, -0.01] }, 'tap'], // prettier-ignore
   ],
+  EDGES = { L: ['hips', 0.2, -0.045, 0.13], R: ['hips', -0.2, -0.045, 0.13] },
+  // children hold on to the edge, and the legs swing
+  PERCHES = [
+    [on(K.THIGHS, { chest: { bend: 3 }, head: { down: -2 } }), EDGES, 'legs'],
+    [on(K.THIGHS, { hips: { tilt: -12 }, chest: { bend: 2 }, head: { down: -9, tilt: 6 }, feet: { fwd: 16 } }), EDGES, 'both'],
+    [on(K.THIGHS, { hips: { tilt: 12 }, chest: { bend: 12 }, head: { down: -4, tilt: -6 } }), EDGES, 'legs'],
+    [K.KNEEL2],
+    [on(K.THIGHS, { hips: { left: 1.5 }, chest: { lean: 7, turn: 10 }, head: { turn: 24, tilt: 6 } }), EDGES, 'both'],
+  ],
+  /** and what goes on all the while. k: how much of it */
+  SITTING = {
+    /** a foot with a song in it */
+    tap(o, t, k) {
+      o[C.footR.heel] -= 12 * k * up(t % 5, 0.4, 2.6) * abs(sin(t * 6));
+    },
+    sway(o, t, k) {
+      o[C.chest.lean] += 3 * k * sin(t * 1.7);
+      o[C.head.tilt] -= 3 * k * sin(t * 1.7 - 0.6);
+      o[C.footR.heel] += 7 * k * sin(t * 3.4);
+    },
+    legs(o, t, k) {
+      k *= 12 * up(t % 7, 0.4, 5.4, 0.8);
+      o[C.footL.fwd] += k * sin(t * 4.6);
+      o[C.footR.fwd] -= k * sin(t * 4.6);
+    },
+    both(o, t, k) {
+      k *= sin(t * 3.8) * up(t % 8, 0.4, 6, 0.8);
+      o[C.footL.fwd] += 13 * k;
+      o[C.footR.fwd] += 13 * k;
+      o[C.chest.bend] -= 3 * k;
+    },
+  },
   nap = (down, tilt) => on(K.NAP, { head: { down, tilt } }),
   DOZE = film([[nap(7, 2), 0.6, 5.2], [nap(33, 12), 2.4, 0.16], [nap(-3, 0), 0.7, 1.1]], { chest: 0.05, L: 0.1, R: 0.1 }),
   NOD = film([[K.THIGHS, 4, 1, THIGHS], [on(K.THIGHS, { hips: { tilt: -6 }, chest: { bend: 5, lean: 4 } }), 4, 1, THIGHS]]),
@@ -277,15 +274,13 @@ const FLIP = [[K.TURNA, 0.55, 0.14], [K.TURNB, 0.04, 0.24]],
   POLE = film([...POLE_ON, ...POLE_ON, ...POLE_ON, [POLE_A, 0.1, 0.8], [POLE_UP, 1.2, 0.5], [POLE_UP, 1.6, 0.8]], {}), // prettier-ignore
   WATER = film([[K.CAN, 0.8, 0.7], [on(K.POUR, { chest: { turn: -10 } }), 1.6, 0.9], [on(K.POUR, { hips: { left: 4 }, chest: { turn: 12 } }), 1.5, 0.7], [on(K.CAN, { head: { down: -2, tilt: 6 } }), 1.3, 0.5]]), // prettier-ignore
   WIPE = [[K.WIPEA, 0.6, 0.6], [K.WIPEB, 0.6, 0.6]],
-  TIDY = film([...WIPE, ...WIPE, [on(K.APRON, { head: { turn: 18, tilt: 5 } }), 1.8, 0.8]]),
+  TIDY = film([...WIPE, ...WIPE, [on(K.APRON, { head: { turn: 18, tilt: 5 } }), 1.8, 0.8], [K.WIPEB, 0.9, 0.5], ...WIPE, [on(K.APRON, { hips: { fwd: 3 }, chest: { bend: -5, lean: 4 }, head: { down: 6, tilt: 11 } }), 1.3, 0.7]]), // prettier-ignore
   /** when a hand gives the wheel a push, and how long the loop is. props.js goes by it, too */
   PUSH = { at: [1.75, 3.45], all: 8 },
   AWAY = on(K.WHEEL, { hips: { tilt: 8 }, chest: { bend: 14 }, head: { down: 12, tilt: 11 } }),
-  MEND = film([[K.WHEEL, 1.4, 0.3], [K.SPIN, 0.05, 0.45], [K.WHEEL, 0.9, 0.3], [K.SPIN, 0.05, 0.5], [AWAY, 2.6, 1.45]], { chest: 0.03, L: 0.02, R: 0.04 }), // prettier-ignore
-  KEEP = film([[K.APRON, 3.2, 0.5], [on(K.APRON, { head: { turn: 26 } }), 2, 0.7], [on(mirror(K.APRON), { head: { turn: 0, down: 2 } }), 3, 0.7], [K.BOW, 0.5, 0.8]]); // prettier-ignore
+  MEND = film([[K.WHEEL, 1.4, 0.3], [K.SPIN, 0.05, 0.45], [K.WHEEL, 0.9, 0.3], [K.SPIN, 0.05, 0.5], [AWAY, 2.6, 1.45]], { chest: 0.03, L: 0.02, R: 0.04 }); // prettier-ignore
 // ---- not habits
-const WAVE = once([[EVEN, 0, 0.3], [K.WAVE2, 0, 0.2], [K.WAVE1, 0, 0.2], [K.WAVE2, 0, 0.2], [K.WAVE1, 0, 0.2], [K.WAVE2, 0, 0.2], [K.WAVE1, 0, 0.2], [K.WAVE2, 0.05, 0.45], [ON_L, 1]], { hips: 0, chest: 0.03, L: 0.04, R: 0.04 }), // prettier-ignore
-  JOY = once([[K.SINK, 0.02, 0.24], [K.ARMSUP, 0.21, 0.22], [UPSINK, 0, 0.17], [K.ARMSUP, 0.7, 0.4], [K.FISTS, 0.15, 0.16], [on(K.FISTS, { hips: { down: 6 }, chest: { bend: 11 } }), 0, 0.2], [K.FISTS, 0.9, 0.7], [ON_L, 9]], { chest: 0.02, L: 0.05, R: 0.04 }), // prettier-ignore
+const JOY = once([[K.SINK, 0.02, 0.24], [K.ARMSUP, 0.21, 0.22], [UPSINK, 0, 0.17], [K.ARMSUP, 0.7, 0.4], [K.FISTS, 0.15, 0.16], [on(K.FISTS, { hips: { down: 6 }, chest: { bend: 11 } }), 0, 0.2], [K.FISTS, 0.9, 0.7], [ON_L, 9]], { chest: 0.02, L: 0.05, R: 0.04 }), // prettier-ignore
   PRAISE = once([[K.CLAP0, 2.5, 0.4], [on(K.TELL, { head: { down: 7 } }), 0.4, 0.3], [K.TELL, 0.8, 0.7], [ON_R, 9]]),
   CAT = film([[K.SQUAT, 1.6, 0.4], [K.SQUATB, 1.3, 0.4], [on(K.SQUAT, { head: { tilt: 10 } }), 1.1, 0.5]]),
   // down on one knee
@@ -293,16 +288,17 @@ const WAVE = once([[EVEN, 0, 0.3], [K.WAVE2, 0, 0.2], [K.WAVE1, 0, 0.2], [K.WAVE
   // the two at the bowl
   LOSE = once([[K.HEAD, 0.9, 0.5], [on(K.HEAD, { chest: { bend: 6 }, head: { down: 8 } }), 0.2, 0.4], [K.CLAP0, 2, 0.6], [ON_R, 9]]),
   SPIN = film([[K.KNEES, 2.6, 0.7, KNEES], [on(K.KNEES, { hips: { left: 5, tilt: 30 }, chest: { lean: 6 }, head: { tilt: 6 } }), 1.9, 0.6, KNEES], [on(K.FISTS, { hips: { down: 6 }, chest: { bend: 12 }, head: { down: 9 } }), 1.6, 0.6]]); // prettier-ignore
+const stands = (o) => (o.set(ON_R), 'happy');
 export const ACTS = {
-  idle(o, t, p, ask = MUTE) {
-    IDLE.sample(o, own(t, p) + p.n, ask);
-    return 'neutral';
-  },
-  peer(o, t, p, ask = MUTE) {
-    const c = p.tall < 1.5 ? PEER_SMALL : PEER;
-    c.sample(o, own(t, p), ask);
-    return now(own(t, p), c, 2.6, 4.4) ? 'wow' : 'happy';
-  },
+  // how they stand comes from roam/rest.js, and what their hands do there from gestures.js: person.js puts both together. This is for
+  // whoever has neither
+  idle: stands,
+  peer: stands,
+  keep: stands,
+  watch: stands,
+  cheer: stands,
+  chat: stands,
+  wave: stands,
   read(o, t, p, ask = MUTE) {
     READ.sample(o, own(t, p));
     CHIN(ask);
@@ -331,15 +327,22 @@ export const ACTS = {
     }
     return now(t, HIDE, 2.2, 4) ? 'wow' : 'grin';
   },
+  // three ways of their own to sit, one after the other: now a little longer, now a little shorter
   sit(o, t, p, ask = MUTE) {
-    const u = own(t, p);
-    if (!(p.tall < 1.45)) return LAPS[p.n % 3].sample(o, u, ask), 'happy';
-    // children hold on to the edge, and the feet of the smallest swing, one and then the other, for a while
-    PERCH.sample(o, u, ask);
-    EDGE(ask);
-    const k = up(u % PERCH.end, 0.4, 5.6, 0.8) * (p.tall < 1.35 ? 12 : 0);
-    o[C.footL.fwd] += k * sin(u * 4.6);
-    o[C.footR.fwd] -= k * sin(u * 4.6);
+    const all = p.tall < 1.45 ? PERCHES : SITS,
+      n = p.n || 0,
+      u = (t + 2.4 * sin(t * 0.23 + n)) / (8 + (n % 4)) + n * 0.37,
+      j = floor(u),
+      way = (j) => all[(n * 3 + (j % 3) * 2 + (j % 3 === 2)) % all.length],
+      k = j ? soft(0, 0.17, u - j) : 1, // on the way there from the one before
+      a = way(max(0, j - 1)),
+      b = way(j),
+      lay = k < 0.2 ? a[1] : k > 0.6 ? b[1] : null;
+    mixPose(o, a[0], b[0], k);
+    if (k < 1) SITTING[a[2]]?.(o, t, 1 - k);
+    SITTING[b[2]]?.(o, t, k);
+    // (not a hand that is telling something just now)
+    for (const h in lay) if (!(p.uses?.[h] > 0.1)) ask.hand(h, ...lay[h]), all === PERCHES && ask.palm(h, 0, -1, 0, h === 'L' ? 0.25 : -0.25, 0, 1); // prettier-ignore
     return 'happy';
   },
   // the head sinks, and comes up with a start
@@ -410,30 +413,14 @@ export const ACTS = {
     (p.seat > 0 ? SLURP : SLURPUP).sample(o, own(t, p), ask);
     return now(own(t, p), SLURP, 1.5, 2.9) ? 'wow' : 'happy';
   },
-  // at the bowl: calm, and with everything they have when something happens
-  watch(o, t, p, ask = MUTE) {
-    WATCH[p.n % 3].sample(o, own(t, p), ask);
-    hail(o, p, ask);
-    return p.stir > 0.25 ? 'grin' : 'happy';
-  },
-  cheer(o, t, p, ask = MUTE) {
-    const u = own(t, p);
-    CHEER.sample(o, u, ask);
-    const v = u % CHEER.end;
-    // two hops, and the fists shake
-    hop(o, (v - 0.2) / 0.34, 13);
-    hop(o, (v - 0.77) / 0.34, 11);
-    o[C.hips.up] -= up(v, 2.6, 3.9) * abs(sin(v * 9)) * 3;
-    hail(o, p, ask);
-    return p.stir > 0.25 || now(u, CHEER, 0, 4) ? 'grin' : 'happy';
-  },
   // wind it on, breathe out, rip
   practise(o, t, p, ask = MUTE) {
+    t = own(t, p) % PRACTISE.end;
     PRACTISE.sample(o, t, ask);
     // drawn and pulled the weight is where the pose has it, and not over both feet
-    const u = t % PRACTISE.end;
+    const u = t % SECOND;
     if (u > 1.3 && u < 3.7) ask.balance = 0;
-    return now(t, PRACTISE, 2.75, 5) ? 'grin' : 'happy';
+    return u > 2.75 && u < 5 ? 'grin' : 'happy';
   },
   stretch(o, t, p, ask = MUTE) {
     STRETCH.sample(o, own(t, p), ask);
@@ -463,13 +450,6 @@ export const ACTS = {
     if (t % TRICK.end < 3.2) HIP_L(ask);
     return now(t, TRICK, 3.7, 4.5) ? 'wow' : 'happy';
   },
-  // two who talk: one tells something with their hands, the other listens. Then they swap
-  chat(o, t, p, ask = MUTE) {
-    const u = t + (p.first ? 0 : PART);
-    CHAT.sample(o, u, ask);
-    p.tells = now(u, CHAT, 0.4, PART - 0.4) || now(u, CHAT, 2 * PART + 0.4, 3 * PART - 0.4);
-    return now(u, CHAT, PART + 3.2, PART + 4.8) ? 'grin' : 'happy';
-  },
   // the two at the bowl. p.duel: 'wait' 'ready' 'rip' 'spin' 'won' 'lost'
   duel(o, t, p, ask = MUTE) {
     const s = p.duel || 'wait',
@@ -486,7 +466,7 @@ export const ACTS = {
       LOSE.sample(o, u, ask);
       clap(o, u, up(u, 1.9, 4.2, 0.3), ask);
       return u < 0.8 ? 'wow' : 'happy';
-    } else IDLE.sample(o, own(t, p) + p.n, ask);
+    } else return stands(o);
     return p.stir > 0.4 ? 'wow' : 'happy';
   },
   // ---- the neighbours at work
@@ -539,14 +519,9 @@ export const ACTS = {
     mendHand(ask, back, 'L', k, 0.015, (0.335 + 0.29 * cos(a)) / q, (z + 0.29 * sin(a)) / q);
     return now(t, MEND, 4.2, 6.8) ? 'wow' : 'happy';
   },
-  // hands folded before the apron, a bow now and then
-  keep(o, t, p, ask = MUTE) {
-    KEEP.sample(o, own(t, p), ask);
-    return 'happy';
-  },
   tidy(o, t, p, ask = MUTE) {
-    TIDY.sample(o, t, ask);
-    const k = up(t % TIDY.end, 0, 4.7, 0.3);
+    TIDY.sample(o, own(t, p), ask);
+    const k = soft(24, 38, o[C.R.fwd]); // as long as the arm is out over the counter
     o[C.R.fwd] += k * sin(t * 7) * 4;
     o[C.R.twist] += k * cos(t * 7) * 5;
     return 'happy';
@@ -609,11 +584,7 @@ export const ACTS = {
     o[C.head.tilt] = k * 7;
     return 'happy';
   },
-  // ---- not a habit: after a battle with you, or when you come by
-  wave(o, t, p, ask = MUTE) {
-    WAVE.sample(o, t, ask);
-    return 'grin';
-  },
+  // ---- not a habit: after a battle with you
   joy,
   bravo(o, t, p, ask = MUTE) {
     PRAISE.sample(o, t, ask);
@@ -641,7 +612,7 @@ function joy(o, t, p, ask) {
   return t < 4 ? 'grin' : 'happy';
 }
 export { TOSS, PUSH };
-export const PACE = { joy: 5, bravo: 5, wave: 5, lean: 2.4, nodlean: 2.4, hide: 5, stroke: 7, duel: 3.5, duelready: 5, duelrip: 11, duelspin: 3.5, duelwon: 7, duellost: 5, floor: 2.6, sweep: 2.8, water: 2.8, tidy: 2.8 }; // prettier-ignore
+export const PACE = { joy: 5, bravo: 5, wave: 5, lean: 2.4, nodlean: 2.4, sit: 2.6, hide: 5, stroke: 7, duel: 3.5, duelready: 5, duelrip: 11, duelspin: 3.5, duelwon: 7, duellost: 5, floor: 2.6, sweep: 2.8, water: 2.8, tidy: 2.8 }; // prettier-ignore
 /** how much the can is tipped just now, 0..1 */
 export const pouring = (o) => max(0, min(1, (o[C.R.fwd] - K.CAN[C.R.fwd]) / (K.POUR[C.R.fwd] - K.CAN[C.R.fwd])));
 /** what somebody does instead where there is nothing to sit on */
