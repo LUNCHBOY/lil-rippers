@@ -356,6 +356,8 @@ export default (app) => {
     // where the song was already started without the film, it begins again with it
     M.opening?.src?.stop();
     M.opening = null;
+    // whoever sees it for the first time comes into the tutorial battle from here
+    if (!replay && !played(save().data)) M.prepareBattle();
     M.mix = (place, battle) => Object.getPrototypeOf(M).mix.call(M, place, null, 0);
     const { file, loud } = SONG;
     const r = await fetch(new URL(`../../../audio/${file}.mp3`, import.meta.url));
@@ -424,7 +426,7 @@ export default (app) => {
     const off = () => c.remove(),
       late = setTimeout(off, 15000);
     try {
-      await tutorial(app, { next });
+      await tutorial(app, { next, ring: 1.4 });
       // the first picture of a place is the slow one
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
     } finally {

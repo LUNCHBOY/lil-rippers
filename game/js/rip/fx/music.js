@@ -36,6 +36,7 @@ export class Music {
     this.rotation = new Rotation();
     this.positions = new Map();
     this.cache = new Map();
+    this.match = null;
   }
   remember(name, buffer) {
     this.cache.delete(name);
@@ -96,7 +97,9 @@ export class Music {
       return;
     }
     const { signal } = deck.controller;
-    deck.ready = this.load(name, signal)
+    const early = this.picked?.name === name ? this.picked.buffer : Promise.resolve();
+    deck.ready = early
+      .then((buffer) => buffer || this.load(name, signal))
       .then((buffer) => {
         if (signal.aborted) return;
         this.remember(name, buffer);
@@ -110,6 +113,23 @@ export class Music {
         deck.failed = true;
         this.fade();
       });
+  }
+  /** a battle comes later: its track is drawn and loaded now, so that it can begin at once. Nothing is heard yet */
+  prepareBattle() {
+    if (this.picked || !this.volume) return;
+    const name = this.rotation.next();
+    this.picked = { name, buffer: this.load(name).catch((error) => console.warn('Music', name, error)) };
+  }
+  /** From now until the next battle is over there is only the music of that battle: the place stays silent, however long the battle or its
+   * track take to load. wait: so many seconds until it begins, unless the battle is there sooner. on false: it does not come after all */
+  expect(on = true, wait = 0) {
+    if (this.match) return;
+    this.sole = on;
+    this.track = on ? (this.picked?.name ?? this.rotation.next()) : null;
+    this.from = this.A.currentTime + wait;
+    if (on) return;
+    this.picked = null;
+    this.retire('fight');
   }
   async load(name, signal) {
     const r = await fetch(new URL('../../../audio/' + name + '.mp3', import.meta.url), { signal });
@@ -186,11 +206,13 @@ export class Music {
     if (value === 0 && deck === this.region) this.pauseRegion(deck);
   }
   fade() {
-    this.level(this.region, this.fight?.src || this.opening?.src ? 0 : 0.39 * this.volume);
+    const silent = this.fight?.src || this.opening?.src || (this.sole && !this.fight?.failed);
+    this.level(this.region, silent ? 0 : 0.39 * this.volume);
     this.level(this.opening, 0.64 * this.volume);
     this.level(this.fight, 0.64 * this.volume * this.intensity);
   }
   mix(place, battle, volume) {
+    battle ||= null; // before the first one it is undefined
     this.volume = volume;
     this.intensity = battle?.intensity ?? 1;
     if (volume) this.select('region', regionTrack(place));
@@ -201,10 +223,15 @@ export class Music {
         this.opening.src?.stop(this.A.currentTime + 0.35);
         this.opening = null;
       }
-      this.retire('fight');
-      this.track = battle ? this.rotation.next() : null;
+      // the one that was expected keeps the track that is already playing for it
+      if (!battle || !this.sole) {
+        this.retire('fight');
+        this.track = battle ? this.rotation.next() : null;
+        this.sole = false;
+        this.picked = null;
+      }
     }
-    if (volume && this.track) this.select('fight', this.track);
+    if (volume && this.track && (battle || this.A.currentTime >= this.from)) this.select('fight', this.track);
     this.fade();
   }
 }

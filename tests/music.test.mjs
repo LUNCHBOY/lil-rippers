@@ -29,3 +29,45 @@ for (const [id, bpm] of Object.entries({ clash: 126, relay: 168, magnet: 112, sp
   assert.equal(resumeAt(id, 1.1 * bar, 80 * bar), 2 * bar);
   assert.equal(resumeAt(id, 79.8 * bar, 80 * bar), 0);
 }
+
+// The tutorial battle is announced beforehand. From then on, until it is over, nothing of the place is heard, and it is one track all the way
+{
+  const { Music } = await import('../game/js/rip/fx/music.js');
+  const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } }); // prettier-ignore
+  const node = () => ({ gain: param(), connect: (n) => n, disconnect() {}, start() {}, stop() {} });
+  const A = { currentTime: 0, createBufferSource: node, createGain: node };
+  const make = () => {
+    const m = new Music(A, node()),
+      go = {};
+    m.load = (name) => new Promise((yes) => (go[name] = () => yes({ duration: 160 })));
+    return { m, go };
+  };
+  const rest = () => new Promise((r) => setImmediate(r)),
+    heard = (m) => [m.region?.src && m.region.level > 0 && 'place', m.fight?.src && m.fight.level > 0 && m.fight.name].filter(Boolean).join();
+  for (const early of [true, false]) {
+    const { m, go } = make(),
+      battle = { intensity: 1 };
+    m.mix('home', undefined, 1), await rest(), go.cruise(), await rest(), m.mix('home', undefined, 1);
+    assert.equal(heard(m), 'place');
+    if (early) m.prepareBattle(), go[m.picked.name](), await rest();
+    m.mix('home', null, 0); // the film: silence
+    m.expect(true, 1.4), m.mix('home', undefined, 1);
+    assert.equal(heard(m), '', 'silent on the way there');
+    const track = m.track;
+    m.mix('home', battle, 1), await rest(), m.mix('home', battle, 1);
+    // slow to load: silence, never the place
+    if (!early) assert.equal(heard(m), ''), await rest(), go[track](), await rest(), m.mix('home', battle, 1);
+    assert.equal(heard(m), track);
+    const { src } = m.fight;
+    for (let i = 0; i < 5; i++) m.mix('home', battle, 1), assert.equal(m.fight.src, src, 'one track, never begun again');
+    m.mix('home', null, 1);
+    assert.equal(heard(m), 'place', 'over: the place again');
+    // the next battle draws its own
+    m.mix('home', { intensity: 1 }, 1);
+    assert.notEqual(m.track, track);
+  }
+  // it does not come after all
+  const { m, go } = make();
+  m.mix('home', null, 1), await rest(), go.cruise(), await rest(), m.expect(), m.mix('home', null, 1), m.expect(false), m.mix('home', null, 1);
+  assert.equal(heard(m), 'place');
+}
