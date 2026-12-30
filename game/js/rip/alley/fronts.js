@@ -53,6 +53,8 @@ const upstairs = (out, w, y, o = {}) => {
       bar: 0.045,
       rails: [0.04, 0.96],
     });
+  // what carries the rail
+  if (o.rail !== 0) for (const q of [-1, 1]) beam(out, [q * (x + 0.05) - 0.025, y - 0.13, 0], [q * (x + 0.05) + 0.025, y - 0.08, 0.2], o.c || C.wood);
 };
 export const FRONTS = {
   // ---------- the home. Simple on purpose ----------
@@ -130,7 +132,7 @@ export const FRONTS = {
     }
     // prettier-ignore
     for (const [x, c, y] of [[-1.7, C.pink, 2.3], [-1.3, C.butter, 2.24], [-0.95, C.mint, 2.32], [1.2, C.lilac, 2.26], [1.55, C.red, 2.32], [1.85, C.butter, 2.25]]) {
-      out.rod([x, 2.6, 0.02], [x, y + 0.1, 0.02], 0.006, { m: 'thin', c: C.navy, s: null });
+      out.rod([x, 2.68, 0.02], [x, y + 0.1, 0.02], 0.006, { m: 'thin', c: C.navy, s: null });
       lit.ball(out, x, y, 0.02, 0.1, c), out.poly(disc(x, y, 0.1, 12).reverse().map(([a, b]) => [a, b, 0.018]), { m: 'glow', c, s: null });
     }
     // a bench with a red cloth, a crate of lemonade, a flag for shaved ice
@@ -138,7 +140,7 @@ export const FRONTS = {
     for (const x of [-1.95, -0.9])
       out.box([x, 0.175, 0.42], [0.06, 0.35, 0.3], { m: 'wall', c: tone(C.pale, -0.2), s: 'wood', d: 1 });
     bottles(out, 1.75, 0.34, 0.2);
-    noren(out, -0.36, 0.8, 2.42, 0.42, 0.1, { n: 3, c: C.red2, sign: 'dagashi2' });
+    noren(out, -0.36, 0.8, 2.42, 0.42, 0.1, { n: 3, c: C.red2, sign: 'dagashi2', peg: [2.7, 0.05] });
     lantern(out, -2.0, 2.5, 0.45, { c: '#ffe2a6', k: 0.72 });
     lantern(out, 2.0, 2.5, 0.45, { c: '#ffe2a6', k: 0.72 });
     pool(out, 0, 0.012, 0.75, 1.9, 0.85, { a: 0.4 });
@@ -199,7 +201,7 @@ export const FRONTS = {
     sign(out, 'omocha', 0, 3.86, 0.075, 4.3, { board: C.navy, t: 0.07, edge: 0.05 });
     sign(out, 'topshelf', 0, 4.93, 0.075, 1.9, { board: C.butter, t: 0.04, edge: 0.035 });
     // a row of bulbs along the lower edge of the sign
-    for (let i = 0; i < 13; i++) out.ball([-2.2 + i * 0.3667, 3.2, 0.2], 0.052, { m: 'glow', c: '#fff0b8', s: null, seg: 8, rings: 5 }); // prettier-ignore
+    for (let i = 0; i < 13; i++) out.ball([-2.2 + i * 0.3667, 3.325, 0.15], 0.052, { m: 'glow', c: '#fff0b8', s: null, seg: 8, rings: 5 }); // prettier-ignore
     // a painted wall for those who come from the yard
     out.in(w / 2 + 0.012, 0, -2.2, PI / 2, (o) => sign(o, 'mural', 0, 2.75, 0, 3.4));
     // the window
@@ -340,7 +342,7 @@ export const FRONTS = {
       out.lathe([x + 0.02, 0.96, -0.08], [[0.05, 0], [0.055, 0.02], [0.105, 0.075], [0.11, 0.09], [0.1, 0.09, '#f3c983'], [0, 0.075]], { m: 'wall', c: x === -0.3 ? C.red2 : C.indigo, s: null, seg: 14 }); // prettier-ignore
       out.lathe([x, 0, 0.62], [[0.15, 0], [0.12, 0.04], [0.045, 0.08], [0.045, 0.52], [0.165, 0.54], [0.175, 0.57], [0.17, 0.6], [0, 0.6, C.red]], { m: 'wall', c: C.beam, s: 'wood', seg: 14, as: 'cyl' }); // prettier-ignore
     }
-    noren(out, -w / 2 + 0.2, w / 2 - 0.2, 2.3, 0.58, 0.16, { n: 5, c: '#343a86', sign: 'udon' });
+    noren(out, -w / 2 + 0.2, w / 2 - 0.2, 2.3, 0.58, 0.16, { n: 5, c: '#343a86', sign: 'udon', peg: [2.5, 0.06] });
     lantern(out, -w / 2 - 0.05, 2.56, 0.42, { c: C.red, k: 0.92 });
     lantern(out, w / 2 - 0.05, 2.56, 0.42, { c: C.red, k: 0.92 });
     lamp(out, -0.3, 2.3, -0.5);
@@ -360,7 +362,7 @@ export const FRONTS = {
     beam(out, [2.32, 0, 0], [2.46, 1.0, 0.13], C.beam);
     out.rod([2.39, 0.84, 0.12], [2.39, 0.84, 0.27], 0.02, { m: 'wall', c: '#d99a3e', s: null });
     out.rod([2.39, 0.85, 0.25], [2.39, 0.75, 0.27], 0.018, { m: 'wall', c: '#d99a3e', s: null });
-    out.box([2.39, 0.9, 0.2], [0.13, 0.025, 0.025], { m: 'wall', c: C.red, s: null });
+    out.box([2.39, 0.87, 0.2], [0.13, 0.025, 0.025], { m: 'wall', c: C.red, s: null });
     for (const [x, k, q] of [[-2.5, 1.05, 'fern'], [-2.08, 0.85, 'geranium'], [0.0, 1.0, 'tin'], [0.42, 0.8, 'fern']]) planter(out, x, 0.28, k, q); // prettier-ignore
     sign(out, 'poster2', -0.02, 1.62, 0.066, 0.44, { board: C.cream, t: 0.012, edge: 0.025 });
   },
@@ -432,7 +434,7 @@ export const FRONTS = {
       cap: tone(C.pale, 0.1),
       skip: 'yz',
     });
-    sign(out, 'taikai', 0, 3.2, 0.12, 3.5, { board: C.navy, t: 0.05, edge: 0.05 });
+    sign(out, 'taikai', 0, 3.2, 0.08, 3.5, { board: C.navy, t: 0.05, edge: 0.05 });
     sign(out, 'kominkan', -w / 2 + 0.42, 1.78, 0.09, 0.3, { board: C.beam, t: 0.03, edge: 0.025 });
     // the gable: plaster between dark timbers, and the clock
     out.in(0, 0, 0.012, 0, (o) => {
@@ -533,7 +535,7 @@ export const FRONTS = {
       frame(out, q > 0 ? 2.4 : -3.85, 1.2, q > 0 ? 3.85 : -2.4, 2.4, 0, 0.08, c);
       lantern(out, q * 2.1, 2.72, 0.5, { c: '#ffe7b8', k: 1.35 });
     }
-    noren(out, -1.75, 1.75, 2.58, 1.0, 0.2, { n: 4, c: '#343a86', sign: 'yu', amp: 0.07 });
+    noren(out, -1.75, 1.75, 2.58, 1.0, 0.2, { n: 4, c: '#343a86', sign: 'yu', amp: 0.07, peg: [2.66, 0.06] });
     out.box([0, 1.2, 0.0], [3.9, 2.4, 0.05], { m: 'mark', s: 'door', d: 1, skip: 'XxYyZz' });
     out.span([-2.23, 0, 0.0], [2.23, 0.12, 0.6], { m: 'ground', c: C.stone, s: 'stone', skip: 'yz' });
     out.box([-2.95, 0.4, 0.4], [1.5, 0.055, 0.38], { m: 'wall', c: C.pale, s: 'wood' });
@@ -633,9 +635,9 @@ const bowl = (out, x, y, z, r, c, n) => {
   }
 };
 const lamp = (out, x, y, z) => {
-  out.rod([x, y + 0.5, z], [x, y + 0.1, z], 0.01, { m: 'thin', c: C.navy, s: null });
+  out.rod([x, y + 0.5, z], [x, y + 0.05, z], 0.01, { m: 'thin', c: C.navy, s: null });
   out.lathe([x, y, z], [[0.17, 0], [0.05, 0.1], [0.03, 0.14]], { m: 'wall', c: '#3f7f6c', s: null, seg: 12 }); // prettier-ignore
-  out.ball([x, y - 0.01, z], 0.065, { m: 'glow', c: '#fff3c4', s: null, seg: 10, rings: 6 });
+  out.ball([x, y + 0.01, z], 0.065, { m: 'glow', c: '#fff3c4', s: null, seg: 10, rings: 6 });
 };
 const meter = (out, x, y) => {
   out.box([x, y, 0.08], [0.24, 0.34, 0.12], { m: 'wall', c: '#d6c8c0', s: null });
