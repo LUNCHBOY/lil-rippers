@@ -39,7 +39,7 @@ while (Date.now() - T0 < 25000 && n < MOST) {
   n++;
   const pair = [0, 1].map(() => ({ ...Object.fromEntries(Object.keys(IDS).map((k) => [k, pick(IDS[k])])), bond: 75 }));
   const b = new Battle({
-    arena: arena === 'all' ? ARENAS[n % 6] : arena,
+    arena: arena === 'all' ? ARENAS[n % ARENAS.length] : arena,
     seed: 1 + Math.floor(rand() * 1e9),
     specs: pair.map((r) => specOf(r, { person: 'p03', cord: r.cord })),
     rules: { toWin: 3 },

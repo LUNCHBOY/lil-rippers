@@ -10,7 +10,7 @@ import { NORTH } from './north.js';
 import { EDGE, SEATS } from './north-plan.js';
 export const CITY = {
   id: 'cincinnati',
-  arena: 'hill',
+  arena: 'table',
   sky: { ...SKY, sun: [-33, 44], glow: '#fff0bb', lit: '#fff5df', hazeFar: '#b8dace', rich: 0.72 },
   bowl: P.BOWL,
   room: { min: [-4.4, 0, -4.4], max: [4.4, 5, 4.4] },

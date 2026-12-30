@@ -24,7 +24,7 @@ const all = (id, draw, o) => piece(id, [0, 0, 0], 0, draw, o),
 export const CITY = {
   id: 'seattle',
   sky: SKY,
-  arena: 'track',
+  arena: 'canoe',
   bowl: P.BOWL_AT,
   room: P.ROOM,
   box: P.BOX,

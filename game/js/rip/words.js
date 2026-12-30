@@ -162,7 +162,7 @@ export const FINISH = {
 };
 export const TO_WIN = 3;
 /** the six grounds to battle on, see docs/BATTLE.md 4c. Their shapes: rip/arena/shape.js */
-export const ARENAS = ['round', 'deep', 'hill', 'gaps', 'track', 'twin'];
+export const ARENAS = ['round', 'deep', 'hill', 'gaps', 'track', 'twin', 'pins', 'moguls', 'table', 'crater', 'four', 'canoe'];
 /** the bowl, in metres, its middle at 0,0,0 and y up. Lil Rippers are the size of a dinner plate: big enough to read from two metres */
 export const BOWL = { r: 1.15, lip: 0.14, deep: 0.22 };
 export const RIPPER = { r: 0.15, h: 0.17 };

@@ -38,7 +38,7 @@ let ticks = 0,
   longest = 0; // of all rounds, freezes counted
 const seen = new Set();
 for (let n = 0; n < 48; n++) {
-  const o = { arena: ARENAS[n % 6], seed: n, specs: [1, 2].map((s) => build({ ...anybody(n, s, 2 + (n % 3)), core: IDS.core[(n + s * 3) % IDS.core.length], shout: SHOUTS[(n + s * 5) % SHOUTS.length] })), rules: { toWin: 9 } }, // prettier-ignore
+  const o = { arena: ARENAS[n % ARENAS.length], seed: n, specs: [1, 2].map((s) => build({ ...anybody(n, s, 2 + (n % 3)), core: IDS.core[(n + s * 3) % IDS.core.length], shout: SHOUTS[(n + s * 5) % SHOUTS.length] })), rules: { toWin: 9 } }, // prettier-ignore
     a = new Battle(o),
     b = new Battle(o),
     from = 300 + Math.floor(hash(n, 9) * 1200),
@@ -85,7 +85,7 @@ for (let n = 0; n < 48; n++) {
   for (const way in ways)
     for (let n = 0; n < 60; n++) {
       const spec = build({ tip: IDS.tip[n % 7], weight: IDS.weight[n % 5] }),
-        o = { arena: ARENAS[n % 6], seed: 900 + n, specs: [spec, spec], rules: { toWin: 1 } },
+        o = { arena: ARENAS[n % ARENAS.length], seed: 900 + n, specs: [spec, spec], rules: { toWin: 1 } },
         b = new Battle(o);
       while (b.phase !== PHASE.FIGHT) b.step([N, N]);
       b.bag.allT = T.ripSudden.at * 60; // as if they had fought all that time
@@ -119,7 +119,7 @@ for (let n = 0; n < 48; n++) {
   let locks = 0;
   for (let n = 0; n < 18; n++) {
     const o = {
-        arena: ARENAS[n % 6],
+        arena: ARENAS[n % ARENAS.length],
         seed: 50 + n,
         specs: [build({ level: 4 }), build({ core: 'bulldog', level: 4 })],
       },
@@ -146,7 +146,7 @@ for (let n = 0; n < 48; n++) {
 }
 // whoever has not had a turn yet: everybody's moves are seen, and nobody's breaks a number
 for (let n = 0; n < IDS.core.length; n++) {
-  const b = new Battle({ arena: ARENAS[n % 6], seed: 300 + n, specs: [n, n + 1].map((c) => build({ level: 4, core: IDS.core[c % IDS.core.length] })), rules: { toWin: 9 } }); // prettier-ignore
+  const b = new Battle({ arena: ARENAS[n % ARENAS.length], seed: 300 + n, specs: [n, n + 1].map((c) => build({ level: 4, core: IDS.core[c % IDS.core.length] })), rules: { toWin: 9 } }); // prettier-ignore
   for (let t = 0; t < 1700; t++) {
     if (t > 200 && t % 70 === 0) for (const r of b.rippers) r.heat = t % 140 ? 1 : 0.6;
     b.step(

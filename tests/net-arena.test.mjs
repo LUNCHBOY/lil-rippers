@@ -1,5 +1,5 @@
-// Two computers on each of the six arenas, over bad connections: the same bits, nothing loud taken back, the same end.
-//   node tests/net-arena.test.mjs            all six side by side, each in a process of its own
+// Two computers on each arena, over bad connections: the same bits, nothing loud taken back, the same end.
+//   node tests/net-arena.test.mjs            all side by side, each in a process of its own
 //   node tests/net-arena.test.mjs twin       one of them
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +18,7 @@ const one = process.argv[2];
 if (!one) {
   // two versions of a shape, only a little different, must not pass for the same
   const all = ARENAS.map((id) => ground(shapeOf(id)));
-  ok(new Set(all).size === 6 && ARENAS.every((id, i) => ground(build(id, SHAPES[id])) === all[i]), 'six prints');
+  ok(new Set(all).size === ARENAS.length && ARENAS.every((id, i) => ground(build(id, SHAPES[id])) === all[i]), 'a print for each');
   let n = 0;
   const vary = (id, o, C, path) => {
     for (const [k, v] of Object.entries(o)) {

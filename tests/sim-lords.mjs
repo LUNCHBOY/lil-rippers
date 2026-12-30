@@ -97,7 +97,7 @@ if (!isMainThread) {
             own = specOf({ ...ripper, ...(gear && { weight: gear[0], tip: gear[1] }) }, { person: shout, cord, fair: true }),
             any = anybody(i + 500, 1, 3),
             foe = { seat: 1, seed: i * 13 + 5, skill, style: pick(STYLES, 4) },
-            b = new Battle({ arena: ARENAS[i % 6], seed: i * 11 + 3, specs: [own, specOf({ ...any, bond: BOND[any.level].at }, { person: any.shout, cord: any.cord, fair: true })] }),
+            b = new Battle({ arena: ARENAS[i % ARENAS.length], seed: i * 11 + 3, specs: [own, specOf({ ...any, bond: BOND[any.level].at }, { person: any.shout, cord: any.cord, fair: true })] }),
             p = [
               new Bot({ seat: 0, seed: i * 7 + 1, skill: hands, style: kind === 'plain' ? 'mirror' : style }),
               kind === 'knows' ? new Knows(foe, style) : new Bot(foe),

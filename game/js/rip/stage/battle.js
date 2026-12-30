@@ -258,6 +258,9 @@ export default (app) => {
     app.place?.heard?.(e); // a hall full of people answers
     const [P, Q] = e.seat >= 0 ? [s.people[e.seat], s.people[1 - e.seat]] : [];
     switch (e.type) {
+      case 'floor':
+        if (e.id === 'post') s.bowl.hit(e.x, e.z);
+        break;
       case 'rip':
         P.rip();
         if (e.seat === own(s)) s.off = 0.16; // one look at how it leaves the hand
@@ -852,6 +855,7 @@ export default (app) => {
     // while they fight, nobody looks at the folds in the shadow of the two who play
     const plain = b.phase === PHASE.FIGHT;
     if (plain !== s.plain) (s.plain = plain), s.people.forEach((p) => p.shade.on(plain));
+    s.bowl.see(b.phase === PHASE.READY || b.phase === PHASE.RIP ? 0 : b.floorT, stopped || b.freeze ? 0 : dt, !!b.resting);
     // people first: a Lil Ripper that has not been let go hangs in their hand
     const still = b.freeze > 0 && b.freezeBy > 0 ? 0.12 : 1,
       pd = held ? 0 : dt * still;

@@ -332,10 +332,10 @@ function height(B, r, k) {
       r.ground = 0;
       r.vy = min(3.2, 0.6 + out * 0.45);
       r.y += r.vy * DT;
-    } else if (rise > 0.3 && L.lows.length > 1 && d < 0.7 * R && r.y + (rise - T.ripMove.fall * DT) * DT > y + 0.002) {
+    } else if (rise > 0.3 && L.lows.length > 1 && !B.resting && d < 0.7 * R && r.y + (rise - T.ripMove.fall * DT) * DT > y + 0.002) {
       // over a crest at speed: it takes off
       r.ground = 0;
-      r.vy = rise * 0.7;
+      r.vy = rise * L.fly;
       r.y = max(y, r.y + r.vy * DT);
     } else {
       r.y = y;

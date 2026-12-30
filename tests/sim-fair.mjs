@@ -3,7 +3,7 @@
 //   node tests/sim-fair.mjs stats 600 ...                         the same build twice, one with 25 more of one stat
 //   node tests/sim-fair.mjs piece 1200 ...                        the starter set twice, one with a single other part: how often the starter wins
 //   node tests/sim-fair.mjs start 1200 ...                        starter sets against the dearest sets, as in parts-fair.mjs
-//   node tests/sim-fair.mjs lands 6000 ...                        everybody random: how each part does in each arena, next to the average of all six
+//   node tests/sim-fair.mjs lands 6000 ...                        everybody random: how each part does in each arena, next to the average of all
 //   node tests/sim-fair.mjs ends 700 ...                          how the rounds end in each arena, as the cup's players fight them. first=1: starter parts
 //        hill.open=0.4: also tries a number of an arena, as it stands in SHAPES (arena/shape.js), gaps.gaps.lip=0.07 one further in
 //   node tests/sim-fair.mjs moves 400 ...                         the same build twice, one may not use its shout, special or signature
@@ -29,7 +29,7 @@ if (!isMainThread) {
     tried = {},
     first = sets.some(([k]) => k === 'first'),
     from0 = sets.find(([k]) => k === 'seed')?.[1] || 0, // seed=5: other battles than last time
-    land = sets.find(([k]) => k === 'arena')?.[1] ?? 6, // arena=2: only that one of ARENAS. Otherwise all six in turn
+    land = sets.find(([k]) => k === 'arena')?.[1] ?? 99, // arena=2: only that one of ARENAS. Otherwise all of them in turn
     out = [];
   for (const [k, v] of sets) {
     const way = k.split('.'),
@@ -69,7 +69,7 @@ if (!isMainThread) {
       sb = spec(b);
     if (mode === 'stats') sa[key] += 25;
     const turn = Math.floor(i / 15) % 2, // half of them the other way round
-      arena = ARENAS[land < 6 ? land : Math.floor(i / 4) % 6],
+      arena = ARENAS[land < ARENAS.length ? land : Math.floor(i / 4) % ARENAS.length],
       battle = new Battle({ arena, seed: 1 + i + from0 * 7919, specs: turn ? [sb, sa] : [sa, sb] }),
       bots = [0, 1].map((seat) => new (test ? TestBot : Bot)({ seat, seed: 1 + Math.floor(r(50 + seat) * 1e9), skill: test ? 0.75 : 0.55, style: test ? r(52) : pick(STYLES, 52 + (mode === 'field' || mode === 'start' ? seat : 0)) })), // prettier-ignore
       how = [0, 0, 0];
