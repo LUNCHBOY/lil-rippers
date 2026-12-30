@@ -1,5 +1,5 @@
-// The frog, drawn again in the people's style. It squats at the corner as if the corner were its own, both cheeks still full of
-// the loudest word it knows. Big shape: a flat bun of a head with two domes on it, two balloons, and two knees as high as its elbows.
+// The frog, drawn again in the people's style. It squats at the corner as if the corner were its own, very
+// pleased with it. Big shape: a flat bun of a head with two domes on it, one long smile, and two knees as high as its elbows.
 import { T, melt, egg, twin, both, rod, curve } from '../geo.js';
 import { S } from '../colours.js';
 import { BOX, mark, stroke } from '../face.js';
@@ -11,8 +11,7 @@ const smile = (x) => -0.3 + 0.17 * x * x + 0.05 * x,
   skull = () => melt(0.16, egg(0, -0.12, 0, 1.2, 0.5, 0.82), twin(egg(0.55, 0.38, 0.16, 0.45, 0.54, 0.41))),
   SPOT = curve([[-0.95, 0.1], [-0.5, 0.86], [0.35, 0.92], [0.98, 0.3], [0.72, -0.62], [-0.1, -0.9], [-0.8, -0.66]], 3), // prettier-ignore
   /** a brow like a bean: short, soft, round at both ends */
-  BROW = curve([[-1, -0.1], [-0.75, 0.75], [0, 0.95], [0.75, 0.55], [1, -0.35], [0.6, -0.8], [0, -0.45], [-0.7, -0.7]], 3), // prettier-ignore
-  SHINE = curve([[-1, -0.2], [-0.3, 0.75], [0.6, 0.7], [1, 0.1], [0.4, 0.15], [-0.3, 0]], 3);
+  BROW = curve([[-1, -0.1], [-0.75, 0.75], [0, 0.95], [0.75, 0.55], [1, -0.35], [0.6, -0.8], [0, -0.45], [-0.7, -0.7]], 3); // prettier-ignore
 /** a finger or a toe with an orange pad on its end */
 const toe = (s, a, b, r, pad, fine) => {
   s.tube([a, b], (t) => r * (1 - 0.25 * t), S.fur, 6);
@@ -30,12 +29,6 @@ export const FROG = {
         few = bare ? {} : { rings: 2 };
       s.net(f, BOX(1.35, -0.75, 1.0, -0.95, 1.0), h * (bare ? 0.95 : 1.1), S.fur, [S.pale, (x, y, z) => min(3 * (z + 0.25), smile(x) - y)]);
       s.both((e) => {
-        // cheeks full of a very loud word. One plane of light on each, cut out with scissors
-        const c = egg(1.06, -0.5, 0.22, 0.44, 0.38, 0.42);
-        s.push(T().move(1.06, -0.5, 0.22));
-        s.ball(0.44, 0.38, 0.42, S.x1, bare ? 18 : 14, bare ? 12 : 9);
-        s.pop();
-        s.decal(c, { from: [1.06, -0.5, 0.22], way: [0.12, 0.62, 0.75], size: [0.24, 0.13], spin: -0.35, out: SHINE, slot: S.x3, lift: 0.014, rings: 2 }); // prettier-ignore
         mark(s, f, [0.13, 0.05, 0.8], [0.05, 0.03], 0.5, S.mark, { lift: 0.012, ...few });
         if (e > 0) mark(s, f, [0.75, 0.42, -0.1], [0.2, 0.15], 0.3, S.mark, { from: [0.55, 0.36, 0], lift: 0.014, out: SPOT, ...few });
         else mark(s, f, [0.86, 0.32, 0.1], [0.2, 0.15], -0.5, S.mark, { lift: 0.014, out: SPOT, ...few });

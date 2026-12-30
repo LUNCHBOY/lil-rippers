@@ -14,7 +14,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   shut = (...open) => CITIES.map((c) => open.find(([id]) => id === c)?.[1] || 'shut'),
   begin = (o = {}) => {
     const save = open(null);
-    save.first('p03', { core: 'schnauzer' });
+    save.first('p03', { core: 'cat' });
     return {
       save,
       T: rules(save, (id) => crew[id], { stands: new Set(CITIES), now: () => 5000, ready: () => true, ...o }),
@@ -334,7 +334,7 @@ const ripper = (id) => check({ id: 'x' + id, name: 'Test', core: 'cat', crown: '
   const talker = { id: 'n1', name: 'One' },
     alley = { locals: [talker, who('n7', 0.1)], hero: null, riplord: who('alley-riplord', 0.1) },
     save = open(null);
-  save.first('p03', { core: 'schnauzer' });
+  save.first('p03', { core: 'cat' });
   const T = rules(save, (id) => (id === 'alley' ? alley : crew[id]), { stands: new Set(CITIES), ready: () => true });
   assert.deepEqual([T.page('alley').left, T.page('alley').entries.length], [2 + 5, 2 + 5 + 1]);
   assert.equal(T.meet('alley', 'n1'), true);

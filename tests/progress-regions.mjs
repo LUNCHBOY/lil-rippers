@@ -72,7 +72,7 @@ async function career({ skill, how, seed, until, hand }) {
     T = rules(save, (id) => known[id] || null, { stands: new Set(ORDER), now: () => 1 }),
     shopping = [],
     out = [];
-  save.first('p02', { core: 'schnauzer' });
+  save.first('p02', { core: 'cat' });
   let k = seed * 1000;
   for (const id of ORDER) {
     await load(id);
@@ -108,7 +108,7 @@ async function career({ skill, how, seed, until, hand }) {
     const quick = how === 'quick';
     if (quick || how === 'mixed') {
       const basket = {
-        alley: ['pattern', 'stars'], mexico: ['cord', 'zip'], orem: ['core', 'crab'],
+        alley: ['pattern', 'stars'], mexico: ['cord', 'zip'], orem: ['core', 'gull'],
         malibu: ['finish', 'metal'], timp: ['topper', 'party'], leshan: ['trail', 'sparks'],
       };
       if (basket[id]) shopping.push(basket[id]);

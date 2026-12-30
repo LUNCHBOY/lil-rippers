@@ -1,6 +1,6 @@
 // How do the first evenings go for somebody new? Simple hands with late eyes go the way a player goes: a few battles at home, then the alley, then the
 // first city, against the people who really stand there, with the kindness the game really shows whoever loses (forFun, learnt). Prints, checks nothing.
-//   node tests/first-steps.mjs [players 24] [hands=letgo,mash,taught,mix] [late=24] [core=schnauzer] [group.key=value ...]
+//   node tests/first-steps.mjs [players 24] [hands=letgo,mash,taught,mix] [late=24] [core=cat] [group.key=value ...]
 // For each: battles won at home, then how many battles it takes to beat everybody of a region once (– : gave up after MOST), the longest run of losses.
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -97,7 +97,7 @@ if (!isMainThread) {
   for (const [k, v] of workerData.sets) set(k, v);
   parentPort.postMessage(workerData.list.map(player));
 } else {
-  const O = { hands: 'mash,letgo,taught,mix', late: '24', core: 'schnauzer' }, sets = []; // prettier-ignore
+  const O = { hands: 'mash,letgo,taught,mix', late: '24', core: 'cat' }, sets = []; // prettier-ignore
   let N = 24;
   for (const a of process.argv.slice(2)) {
     const [k, v] = a.split('=');

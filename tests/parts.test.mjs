@@ -52,7 +52,7 @@ for (const p of all) {
 for (const slot of ['crown', 'core', 'weight', 'tip'])
   for (const a of all)
     for (const b of all)
-      // the schnauzer stands where the cat stood, with the same numbers
+      // the schnauzer and the cat have the same numbers on purpose
       if (a !== b && a.slot === slot && b.slot === slot && ![a, b].every((p) => ['cat', 'schnauzer'].includes(p.id)))
         assert.ok(
           STATS.some(({ id }) => a.stats[id] < b.stats[id]),
@@ -72,7 +72,7 @@ for (const id of CITIES) {
   assert.deepEqual(of.filter((p) => p.slot === 'core').map((p) => p.id).sort(), [PLACE[id].find, PLACE[id].hero].sort()); // prettier-ignore
   assert.equal(of.filter((p) => p.slot !== 'core').length, ['met','cincinnati'].includes(id) ? 3 : 2, id);
 }
-assert.deepEqual(DEEDS.filter((q) => q.creature !== false).map((q) => q.id), all.filter((p) => p.slot === 'core' && p.lock === p.id).map((p) => p.id)); // prettier-ignore
+assert.deepEqual(DEEDS.filter((q) => q.creature !== false).map((q) => q.creature || q.id).sort(), all.filter((p) => p.slot === 'core' && DEEDS.some((q) => q.id === p.lock)).map((p) => p.id).sort()); // prettier-ignore
 for (const c of all.filter((p) => p.slot === 'core')) {
   for (const k of ['trait', 'special', 'signature']) assert.ok(c[k].id && c[k].name && c[k].line, `${c.id} ${k}`);
   assert.ok(DREAMS[c.dream.id] && c.dream.need > 0 && c.dream.line);
@@ -94,7 +94,7 @@ for (const [place, q] of Object.entries(RIPLORDS)) {
   const core = part('core', q.core),
     crown = part('crown', q.crown),
     s = open(null),
-    mine = s.first('p01', { core: 'schnauzer' });
+    mine = s.first('p01', { core: 'cat' });
   assert.equal(core.names[0], core.ripper);
   assert.deepEqual([core.place, crown.place, crown.id, q.crest], [place, place, 'boss_' + place, 'crest_' + place]);
   s.data.coins = 1e6;
@@ -133,7 +133,7 @@ for (const [place, q] of Object.entries(RIPLORDS)) {
   d.rippers[0].paint.sticker = q.crest;
   delete d.owned.crown[q.crown];
   const t = tidy(d);
-  assert.deepEqual([t.rippers.length, t.rippers[0].crown, t.rippers[0].paint.sticker], [1, 'trio', 'paw']);
+  assert.deepEqual([t.rippers.length, t.rippers[0].crown, t.rippers[0].paint.sticker], [1, 'trio', 'star']);
   assert.ok(!t.owned.crown[q.crown] && !t.owned.core[q.core]);
 }
 // ---- looks

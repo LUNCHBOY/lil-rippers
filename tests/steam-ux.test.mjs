@@ -11,7 +11,7 @@ const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'ut
 {
   assert.equal(TEST.all, false);
   const s = open(null);
-  s.first('p03', { core: 'schnauzer' });
+  s.first('p03', { core: 'cat' });
   const T = rules(s, () => null, { stands: new Set(CITIES), ready: () => true });
   assert.equal(T.status('mexico'), 'shut');
   assert.equal(T.status('marseille'), 'shut');
