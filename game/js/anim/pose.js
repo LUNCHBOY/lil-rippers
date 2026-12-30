@@ -82,6 +82,27 @@ const relaxed = {
 };
 /** upright, arms hanging. Everything else is built on this */
 export const STAND = pose({ L: relaxed, R: relaxed, feet: { out: 10, turn: 9, knee: 6 }, hips: { up: -1.2 } }, null);
+/**
+ * A raised arm, said the way one sees it. up: how far the upper arm is above level (below: less than 0). side: 0 ahead, 90 straight out to the
+ * side. elbow: how much it bends, and it bends upwards. turn: from there inwards, over the head or before the face (less than 0: backwards)
+ */
+const IN_DEG = 180 / Math.PI;
+export function raised(up, side, elbow, turn = 0) {
+  const e = (up * Math.PI) / 180,
+    a = (side * Math.PI) / 180,
+    x = Math.cos(e) * Math.sin(a),
+    y = Math.sin(e),
+    z = Math.cos(e) * Math.cos(a),
+    out = Math.asin(x),
+    fwd = Math.atan2(z, -y),
+    // what bends up, seen along the arm as fwd and out leave it
+    X = -y * x,
+    Y = 1 - y * y,
+    Z = -y * z,
+    ux = X * Math.cos(out) + (Y * Math.cos(fwd) - Z * Math.sin(fwd)) * Math.sin(out),
+    uz = Y * Math.sin(fwd) + Z * Math.cos(fwd);
+  return { fwd: (fwd < -0.6 ? fwd + 2 * Math.PI : fwd) * IN_DEG, out: out * IN_DEG, twist: Math.atan2(-ux, uz) * IN_DEG + turn, elbow };
+}
 export const mixPose = (o, a, b, t) => {
   for (let i = 0; i < NC; i++) o[i] = a[i] + (b[i] - a[i]) * t;
   return o;
