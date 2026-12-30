@@ -8,8 +8,8 @@ import { wave, facet, smooth, clamp, ground } from './beds.js';
 const { hypot, min, max, floor, sin, abs, atan2 } = Math;
 /** a mouth: x z y of its middle on the floor in the face of the cliff, out: which way one looks when one comes out, w: half its width, h */
 export const MOUTHS = [
-  { id: 'low', x: 9.2, z: -23.5, y: 10.4, out: [0.97, 0.243], w: 0.88, h: 2.2 },
-  { id: 'high', x: -3.0, z: -15.6, y: 14, out: [0, 1], w: 0.9, h: 2.25 },
+  { id: 'low', x: 9.2, z: -23.5, y: 10.4, out: [0.97, 0.243], w: 1.15, h: 2.45 },
+  { id: 'high', x: -3.0, z: -15.6, y: 14, out: [0, 1], w: 1.2, h: 2.5 },
 ];
 const [A, Z] = MOUTHS;
 /** the short steep way up to it off the trail, [x, z, y]: three legs over loose stones, and a level place before the mouth. beds.js presses it into the slope */
@@ -18,31 +18,31 @@ const [A, Z] = MOUTHS;
 export const WAY = [
   [A.x + A.out[0] * 1.7, A.z + A.out[1] * 1.7, A.y, A.w, A.h, 3],
   [A.x, A.z, A.y, A.w, A.h, 3],
-  [6.7, -24.9, 10.42, 0.95, 2.35, 3],
+  [6.7, -24.9, 10.42, 1.35, 2.6, 3],
   // the curtains: narrow and tall
-  [4.6, -26.6, 10.45, 1.2, 3.1, 2],
-  [2.6, -28.6, 10.6, 1.5, 5.0, 2],
-  [0.9, -31.0, 10.85, 1.3, 4.9, 2],
+  [4.5, -26.4, 10.45, 1.6, 3.0, 2],
+  [1.7, -28.3, 10.6, 2.6, 5.7, 2],
+  [0.5, -31.0, 10.85, 2.7, 5.8, 2],
   // blasted through
-  [0.1, -33.0, 11.3, 0.95, 2.25, 4],
-  [-0.4, -35.0, 12.0, 1.0, 2.25, 4],
+  [0.1, -33.0, 11.3, 1.7, 3.0, 3],
+  [-0.4, -35.0, 12.0, 1.7, 3.0, 3],
   // the twigs
-  [-0.6, -37.2, 12.4, 2.1, 3.1, 2],
-  [-2.2, -39.2, 12.25, 1.25, 2.9, 2],
+  [-0.6, -37.2, 12.4, 3.3, 4.2, 2],
+  [-2.2, -39.2, 12.25, 2.1, 3.6, 2],
   // down the smooth stone into the great hall
-  [-3.5, -41.7, 11.0, 2.5, 4.8, 2],
+  [-3.5, -41.7, 11.0, 3.0, 5.4, 2],
   [-5.3, -44.3, 11.0, 5.3, 8.4, 2],
 ];
 export const HIGH = [
   [-7.6, -43.4, 12.4, 2.2, 5.6, 2],
-  [-9.2, -40.4, 12.45, 1.1, 2.7, 3],
-  [-9.5, -36.6, 12.5, 1.0, 2.3, 4],
-  [-8.6, -32.8, 12.7, 1.05, 2.4, 4],
+  [-8.9, -40.4, 12.45, 1.75, 3.4, 3],
+  [-9.0, -36.6, 12.5, 1.8, 3.1, 3],
+  [-8.4, -32.8, 12.7, 1.9, 3.3, 3],
   // the cleft
-  [-7.7, -30.4, 12.9, 1.9, 4.6, 2],
-  [-6.9, -27.9, 13.0, 1.7, 3.8, 2],
-  [-5.9, -24.6, 13.3, 1.0, 2.3, 4],
-  [-4.4, -20.6, 13.7, 1.0, 2.3, 4],
+  [-7.7, -30.4, 12.9, 3.0, 5.6, 2],
+  [-6.9, -27.9, 13.0, 2.8, 4.8, 2],
+  [-5.9, -24.6, 13.3, 1.75, 3.1, 3],
+  [-4.4, -20.6, 13.7, 1.6, 2.9, 3],
   [Z.x, Z.z - 1.2, Z.y, Z.w, Z.h, 3],
   [Z.x + Z.out[0] * 1.7, Z.z + Z.out[1] * 1.7, Z.y, Z.w, Z.h, 3],
 ];
@@ -58,12 +58,12 @@ export const STONES = [[-3.3, -44.6, 0.42], [-4.25, -45.35, 0.4], [-5.3, -45.95,
 export const CLEFT = { x: -7.35, z: -29.2, d: [0.3, 0.954], r: 1.15, deep: 1.35, ledge: 0.62 };
 /** how one walks through without a jump, from the trail by the meadow to the lake: round the pool, and over the cleft on the ledge at its side */
 export const WALK = [
-  [12.8, -19.1], [10.4, -20.2], [12.9, -21.7], [11.4, -23.0], [10.1, -23.28], [8.6, -23.65], [6.7, -24.9], [4.6, -26.6], [2.6, -28.6], [0.9, -31.0], [0.1, -33.0], [-0.4, -35.0], [-0.6, -37.2], [-2.2, -39.2], [-2.5, -40.0],
-  [-2.75, -40.8], [-2.2, -42.5], [-2.1, -44.3], [-2.7, -46.3], [-4.7, -47.5], [-7.2, -47.5], [-9.0, -46.5], [-9.7, -44.6], [-9.7, -42.4], [-9.2, -40.4], [-9.5, -36.6], [-8.6, -32.8], [-6.73, -31.1], [-6.2, -29.5], [-5.8, -28.0],
+  [12.8, -19.1], [10.4, -20.2], [12.9, -21.7], [11.4, -23.0], [10.1, -23.28], [8.6, -23.65], [6.7, -24.9], [4.5, -26.4], [1.7, -28.3], [0.5, -31.0], [0.1, -33.0], [-0.4, -35.0], [-0.6, -37.2], [-2.2, -39.2], [-2.5, -40.0],
+  [-2.75, -40.8], [-2.2, -42.5], [-2.1, -44.3], [-2.7, -46.3], [-4.7, -47.5], [-7.2, -47.5], [-9.0, -46.5], [-9.7, -44.6], [-9.7, -42.4], [-8.9, -40.4], [-9.0, -36.6], [-8.4, -32.8], [-6.73, -31.1], [-6.2, -29.5], [-5.8, -28.0],
   [-5.9, -24.6], [-4.4, -20.6], [-3.0, -16.8], [-3.0, -14.0], [-3.2, -11.6],
 ]; // prettier-ignore
 /** pillars that have grown together from below and above: [x, z, how thick] */
-export const PILLARS = [[-7.9, -41.2, 0.75], [-1.9, -48.0, 0.5]]; // prettier-ignore
+export const PILLARS = [[-6.7, -41.0, 0.6], [-1.9, -48.0, 0.5]]; // prettier-ignore
 /** how far outside the water, about in metres. It reaches out to whoever comes down, so that the heart is in it */
 export const pool = (x, z) => { const a = atan2(z - POOL.z, x - POOL.x); return (hypot((x - POOL.x) / POOL.rx, (z - POOL.z) / POOL.rz) - 1 - 0.05 * sin(3 * a + 1) - 0.2 * max(0, Math.cos(a - 1.07)) ** 3) * 2.5; }; // prettier-ignore
 /** the way up along the west side of the hall, [x, z, y] */
@@ -107,7 +107,7 @@ const tube = (s, v, w, h, q) => {
 const lump = (m, x, y, z) => {
   const [u, w] = m.out, a = (x - m.x) * u + (z - m.z) * w, b = (x - m.x) * w - (z - m.z) * u, c = y - m.y - 0.9; // prettier-ignore
   const n = 0.42 * facet(x + y * 0.7, z - y * 0.5, 1.5, 5) + 0.2 * facet(x - y, z + y * 0.6, 0.8, 9);
-  return [(hypot(a / (a < 0 ? 3.4 : 1.35), b / 2.3, c / 2.6) - 1) * 1.7 + n + 0.24 * max(0, a - 0.5), a];
+  return [(hypot(a / (a < 0 ? 3.4 : 1.35), b / 2.6, c / 2.85) - 1) * 1.7 + n + 0.24 * max(0, a - 0.5), a];
 };
 /** one column of the field: what counts there, worked out once for all heights over x, z */
 function column(x, z) {
@@ -154,7 +154,7 @@ export const gap = (x, y, z) => {
   for (const m of MOUTHS) {
     if (abs(x - m.x) > 3 || abs(z - m.z) > 3) continue;
     const a = (x - m.x) * m.out[0] + (z - m.z) * m.out[1], b = (x - m.x) * m.out[1] - (z - m.z) * m.out[0], v = y - m.y; // prettier-ignore
-    if (a > -2.6 && a < 1.6 && v > 0.32 && v < m.h + 0.1 && tube(abs(b), v, m.w + 0.12, m.h + 0.12, 3) < 0) return true;
+    if (a > -2.6 && a < 1.6 && v > 0.14 && v < m.h + 0.1 && tube(abs(b), v, m.w + 0.12, m.h + 0.12, 3) < 0) return true;
   }
   return false;
 };

@@ -97,8 +97,8 @@ if (vColor.r > 1.5) {
     // ---- scree: where it is steep and in the gullies. Grey, in stones of all sizes
     float sc = max((steep - .2) * 2.6, vColor.g * smoothstep(.03, .12, steep) * 1.1 - .25) + (n1 - .5) * .9 + (n2 - .5) * .3 - .12;
     vec3 g0 = mix(${v3(C.scree.c[0])}, ${v3(C.scree.c[1])}, sCut(n2 - .5, .03 + px));
-    if (px < .16) { vec2 s = sStones(p * 1.9 + n3 * .3); vec3 st = s.y > .7 ? ${v3(C.scree.c[3])} : s.y > .35 ? ${v3(C.scree.c[1])} : ${v3(C.rock.low)};
-      g0 = mix(g0, st, sCut(s.x - .16, px * 3.) * (1. - smoothstep(.08, .16, px)) * step(.25, s.y)); }
+    if (px < .16) { vec2 s = sStones(p * 1.15 + n3 * .3); vec3 st = s.y > .85 ? ${v3(C.scree.c[3])} : s.y > .68 ? ${v3(C.scree.c[1])} : ${v3(C.rock.low)};
+      g0 = mix(g0, st, sCut(s.x - .16, px * 3.) * (1. - smoothstep(.08, .16, px)) * step(.55, s.y)); }
     c = mix(c, g0, sCut(sc, max(fwidth(sc), 1e-4) * 1.3));
     // and where nothing holds, the rock itself
     float ro = steep - .5 + (n2 - .5) * .16; c = mix(c, mix(${v3(C.rock.low)}, ${v3(C.rock.mid)}, sCut(n1 * .5 + n3 * .5 - .5, .03 + px)), sCut(ro, max(fwidth(ro), 1e-4) * 1.4));
@@ -111,7 +111,7 @@ if (vColor.r > 1.5) {
     vec3 e = mix(${v3(C.dirt[0])}, ${v3(C.dirt[1])}, sCut(n2 * .5 + n3 * .5 - .52, .03 + px));
     e = mix(e, ${v3(C.dust[0])}, sCut(on - .3 - (n2 - .5) * .7, .02 + px)); e = mix(e, ${v3(C.dust[1])}, sCut(n3 - .68, .04 + px) * .7);
     e = mix(e, ${v3(C.mud[0])}, sCut(.9 + (n2 - .5) * .9 - wt, .04 + px) * .85);
-    if (px < .07) { vec2 s = sStones(p * 4.3 + n2); e = mix(e, s.y > .91 ? ${v3(C.rock.top)} : s.y > .82 ? ${v3(C.rock.low)} : ${v3(C.dirt[1])}, sCut(s.x - .3, px * 5.) * step(.72, s.y) * (1. - smoothstep(.035, .07, px))); }
+    if (px < .07) { vec2 s = sStones(p * 2.3 + n2); e = mix(e, s.y > .965 ? ${v3(C.rock.top)} : s.y > .93 ? ${v3(C.rock.low)} : ${v3(C.dirt[1])}, sCut(s.x - .3, px * 3.) * step(.88, s.y) * .8 * (1. - smoothstep(.035, .07, px))); }
     e = mix(e, mix(${v3(C.slab[0])}, ${v3(C.slab[1])}, sCut(n2 - .5, .02 + px)), sCut(m.a - .62 + wob * 1.1, .05 + px));
     c = mix(c, a1 * .82, sCut(on + .05, tw) * .9); c = mix(c, e, sCut(on, tw));
     c = mix(c, a2, sCut(on, tw) * sCut(n3 + n2 * .5 - 1.06 - on * .4, .03 + px) * .9); // a tuft in the middle of it
