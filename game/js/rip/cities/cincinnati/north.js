@@ -8,7 +8,7 @@ import { bed, tulip, petals, leaves, lights, thicket } from './garden.js';
 import { crag, mat, oval } from './animals.js';
 import { sign } from './signs.js';
 import { DECK, HALL, HILL, ROUND, TABLES, YARD } from './north-plan.js';
-const { sin, cos, PI, max, min, hypot, atan2, sqrt } = Math;
+const { sin, cos, PI, abs, max, min, hypot, atan2, sqrt } = Math;
 const pine = '#205753',
   jade = '#368d79',
   amber = '#ffbf52',
@@ -144,10 +144,10 @@ function walks(o) {
       for (let i = 1; i < 12; i++) {
         q.rod(top(i / 12, -0.5), top(i / 12, 0.5), 0.035, mat(pine, 5));
         const [x, y] = top(i / 12, 0, 0.07);
-        bush(q, x, y, (r() - 0.5) * 0.5, 0.36 + r() * 0.1, { c: leaves[i % 4], bloom: petals[i % 5], n: 6 });
+        bush(q, x, y, (r() - 0.5) * 0.5, 0.36 + r() * 0.1, { c: leaves[i % 4], bloom: petals[i % 5] });
       }
       for (const x of [-2.3, 2.3])
-        for (let j = 0; j < 4; j++) bush(q, x, 0.4 + j * 0.78, 0.1 * (j % 2 ? 1 : -1), 0.36, { c: leaves[j % 4], bloom: petals[(j + 2) % 5], n: 6 }); // prettier-ignore
+        for (let j = 0; j < 4; j++) bush(q, x, 0.4 + j * 0.78, 0.1 * (j % 2 ? 1 : -1), 0.36, { c: leaves[j % 4], bloom: petals[(j + 2) % 5] }); // prettier-ignore
       sign(q, s < 0 ? 'west' : 'east', 0, 2.86, 0.56, 3.9, { board: ink, back: 1 });
     });
   }
@@ -279,6 +279,22 @@ function rockArch(o) {
     }
   }
 }
+/** a flat stone with broken edges, a paler bed on top. w, d: half its size */
+function slab(o, x, z, w, d, h, c, top) {
+  const out = [1.02, 0.94, 1.05, 0.98, 1.03, 0.92, 1.04, 0.97],
+    ring = (k, y) => out.map((q, i) => {
+      const a = -(i + 0.35) * (PI / 4), // around, seen from above
+        e = 1 / max(abs(cos(a)), abs(sin(a))) ** 0.6;
+      return [x + cos(a) * w * q * e * k, y, z + sin(a) * d * q * e * k];
+    }),
+    rows = [ring(1, 0), ring(0.95, h * 0.66), ring(1.01, h * 0.66), ring(0.97, h)];
+  for (const j of [0, 1, 2])
+    rows[j].forEach((p, i) => {
+      const n = (i + 1) % 8;
+      o.poly([p, rows[j][n], rows[j + 1][n], rows[j + 1][i]], mat(j === 2 ? tone(top, -0.06 * (i % 2)) : tone(c, [0, 0.07, -0.06][i % 3])));
+    });
+  o.poly(rows[3], mat(top));
+}
 function canyon(o) {
   const r = dice(23),
     { x0, x1, z0, z1, y } = DECK;
@@ -294,8 +310,8 @@ function canyon(o) {
   }
   for (const [x, z, k, h] of [[17, -35.3, 1.1, 1.7], [18.7, -35, 1.3, 2.4], [21, -35.2, 1.5, 2.9], [16.9, -48, 1.1, 1.6], [18.8, -48.5, 1.3, 2.3], [21.2, -48.4, 1.5, 3]]) crag(o, x, 0, z, k * 1.05, h, '#c4683f', z, '#e08a54'); // prettier-ignore
   // the slab where the old one sleeps, and an arch to walk under
-  o.span([20.2, 0, -41], [23, 0.95, -37.6], { ...mat('#b5573c'), cap: '#e08a54' });
-  o.span([19.6, 0, -40.4], [21, 0.5, -38], { ...mat('#c4683f'), cap: '#e59a62' });
+  slab(o, 21.6, -39.3, 1.5, 1.8, 0.95, '#b5573c', '#e08a54');
+  slab(o, 20.3, -39.15, 0.85, 1.35, 0.5, '#c4683f', '#e59a62');
   o.in(20.35, 0, -45.15, atan2(2.9, 3.1), (q) => rockArch(q));
   // water comes over the edge, breaks on a ledge and falls on into the pool
   for (const [x, z, k, h, i] of [[22.95, -41.75, 0.8, 3.1, 3], [22.95, -44.45, 0.85, 3.3, 5], [22.75, -43.1, 0.95, 1.15, 8]]) crag(o, x, 0, z, k, h, '#c4683f', i, '#e59a62'); // prettier-ignore
@@ -434,7 +450,7 @@ function hall(o) {
       o.span([x0, 0, c - 1.9], [x1, 0.42, c + 1.9], { m: 'wall', c: foot, cap: '#5d3b34', s: 'stone' });
       for (const [p, q] of [[c - 1.9, c - 1.72], [c + 1.72, c + 1.9]]) beam(o, [x0, 0.42, p], [x1, 0.5, q], chalk);
       for (const x of [x0, x1 - 0.18]) beam(o, [x, 0.42, c - 1.9], [x + 0.18, 0.5, c + 1.9], chalk);
-      for (let i = 0; i < 9; i++) bush(o, x0 + 0.5 + r() * 4.5, 0.62, c - 1.4 + r() * 2.8, 0.34 + r() * 0.2, { c: leaves[i % 4], bloom: petals[(i + (s > 0 ? 2 : 0)) % 5], n: 8 }); // prettier-ignore
+      for (let i = 0; i < 9; i++) bush(o, x0 + 0.5 + r() * 4.5, 0.62, c - 1.4 + r() * 2.8, 0.34 + r() * 0.2, { c: leaves[i % 4], bloom: petals[(i + (s > 0 ? 2 : 0)) % 5] }); // prettier-ignore
       for (let i = 0; i < 24; i++) {
         const x = x0 + 0.3 + r() * 4.9,
           z = c + (i % 2 ? 1 : -1) * (1.2 + r() * 0.4);
@@ -681,7 +697,7 @@ function topiary(o) {
   o.hardBox([ex + 2.2, 0.95, ez], [0.6, 1.9, 0.5], { s: 'plant' });
   // the giraffe
   const [gx, gz] = [-19.9, -31.6];
-  const tall = { flat: 1, bloom: '#ffce46', n: 12 };
+  const tall = { flat: 1, bloom: '#ffce46' };
   for (const [u, v] of [[-0.45, -0.28], [0.42, -0.28], [-0.45, 0.28], [0.42, 0.28]]) leg(gx + u, gz + v, 0.14, 1.35, '#5f9042');
   b(gx - 0.3, 1.62, gz, 0.52, '#7faf4a', tall), b(gx + 0.25, 1.72, gz, 0.52, '#7faf4a', tall);
   o.hose([[gx + 0.45, 1.8, gz], [gx + 0.75, 2.5, gz], [gx + 0.95, 3.2, gz], [gx + 1.1, 3.8, gz]], [0.36, 0.25, 0.2, 0.19], mat('#7faf4a', 9)); // prettier-ignore
@@ -710,7 +726,7 @@ function borders(o) {
   const row = (a, b, n, k = 1.2) => {
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      bush(o, a[0] + (b[0] - a[0]) * t, 0.7 + r() * 0.2, a[1] + (b[1] - a[1]) * t, k + r() * 0.3, { c: leaves[i % 4], bloom: i % 4 === 2 ? petals[i % 5] : null, n: 12 }); // prettier-ignore
+      bush(o, a[0] + (b[0] - a[0]) * t, 0.7 + r() * 0.2, a[1] + (b[1] - a[1]) * t, k + r() * 0.3, { c: leaves[i % 4], bloom: i % 4 === 2 ? petals[i % 5] : null }); // prettier-ignore
     }
   };
   // a step further back than the others: with your back to it the camera has to fit in between

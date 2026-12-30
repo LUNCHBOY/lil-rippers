@@ -131,20 +131,19 @@ export function pot(out, x, z, o = {}) {
   }
   return y + h;
 }
-/** a round bush of leaves, light: one lump. o: c, bloom: colour of its flowers, flat, tufts, dabs, hard: 1 solid */
+/** a round bush of leaves, light: one lump. o: c, bloom: colour of its flowers, painted between the leaves, k: round heads or fruits of that size instead, n of them, flat, tufts, dabs, hard: 1 solid */
 export function bush(out, x, y, z, r, o = {}) {
   const seed = round((x + z) * 7) + 3;
-  out.leaves([x, y, z], r, { m: r < 0.22 ? 'thin' : 'leaf', c: HUE.leaf, tufts: r < 0.22 ? 5 : 7, dabs: r < 0.22 ? 3 : 7, seg: r < 0.22 ? 6 : 8, rings: 4, d: 1, seed, ...o, s: o.hard ? 'plant' : null }); // prettier-ignore
-  if (!o.bloom) return;
-  // its flowers sit on the outside, a few together
+  out.leaves([x, y, z], r, { m: r < 0.22 ? 'thin' : 'leaf', c: HUE.leaf, tufts: r < 0.22 ? 5 : 7, dabs: r < 0.22 ? 3 : 7, seg: r < 0.22 ? 6 : 8, rings: 4, d: 1, seed, share: o.bloom && !o.k ? 0.85 : undefined, ...o, s: o.hard ? 'plant' : null }); // prettier-ignore
+  if (!o.bloom || !o.k) return;
+  // marigolds, tomatoes: they sit on the outside, a few together
   const q = dice(seed + 5),
-    n = o.n ?? max(6, min(21, round(r * 60))),
-    k = o.k || max(0.022, min(0.05, r * 0.13));
+    n = o.n ?? max(6, min(21, round(r * 60)));
   for (let i = 0; i < n; i++) {
     const e = 0.15 + 1.35 * sqrt((i + q()) / n),
       t = ((i / 3) | 0) * 2.4 + (i % 3) * 0.26 + q() * 0.2,
       l = r * 1.01;
-    out.ball([x + sin(e) * cos(t) * l, y + cos(e) * l * (o.flat || 1), z + sin(e) * sin(t) * l], k * (0.8 + q() * 0.4), { m: 'thin', c: i % 3 ? o.bloom : tone(o.bloom, 0.25), s: null, seg: 5, rings: 3 }); // prettier-ignore
+    out.ball([x + sin(e) * cos(t) * l, y + cos(e) * l * (o.flat || 1), z + sin(e) * sin(t) * l], o.k * (0.8 + q() * 0.4), { m: 'thin', c: i % 3 ? o.bloom : tone(o.bloom, 0.25), s: null, seg: 5, rings: 3 }); // prettier-ignore
   }
 }
 /** a clipped hedge along a line [[x, z], ..]. h, w. Solid */

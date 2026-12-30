@@ -233,6 +233,9 @@ function floor(o) {
     const a = (i * Math.PI) / 8,
       p = (t, r) => [Math.sin(t) * r, Math.cos(t) * r];
     floorOn(o, [p(a, 4.9), p(a - 0.11, 5.7), p(a, 6.7), p(a + 0.11, 5.7)], white, 0.029);
+    // rays from the bowl to every one of them, long and short in turn
+    const l = i % 2 ? 3.1 : 4.36;
+    floorOn(o, [p(a, 0.7), p(a - 0.098, l), p(a, l + 0.1), p(a + 0.098, l)], i % 2 ? '#4a86ee' : '#1c43b0', 0.03);
   }
 }
 // The trophy stands beside the players' walk. The top above it spins once the title is yours.
@@ -320,7 +323,7 @@ function prize(o) {
 export const stadium = [
   piece('world trophy', prizeSpot, -32, prize),
   piece('champions walk', [0, 0, 0], 0, floor),
-  piece('hall benches', [0, 0, 0], 0, (o) => HALL_BENCHES.forEach((b) => bench(o, b.x, b.z, b.yaw, { w: 1.8, c: teal, c2: ink }))), // prettier-ignore
+  piece('hall benches', [0, 0, 0], 0, (o) => HALL_BENCHES.forEach((b) => bench(o, b.x, b.z, b.yaw, { w: 1.8, c: gold, c2: white }))), // prettier-ignore
   piece('main gate', [0, 0, 0], 0, entry),
   ...Array.from({ length: n - 3 }, (_, j) => piece('bay ' + j, [0, 0, 0], (j + 2) * step, (o) => bay(o, j + 2))),
   piece('big screens', [0, 0, 0], 0, (o) => {
