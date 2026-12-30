@@ -152,6 +152,8 @@ export function camotes(out) {
   out.lathe([0.2, 1.1, -0.05], [[0.025, 0], [0.025, 0.42], [0.045, 0.43], [0.045, 0.6], [0, 0.62]], { m: 'metal', c: '#e2b04a', s: null, seg: 8 }); // prettier-ignore
   out.rod([0.2, 1.5, 0], [0.12, 1.12, 0.2], 0.008, { m: 'thin', c: HUE.red, s: null });
   // frame, wheels, handles
+  out.rod([0.25, 0.3, -0.36], [0.25, 0.3, 0.36], 0.018, W('#b5483f'));
+  for (const z of [-0.29, 0.29]) out.rod([0.25, 0.3, z], [0.25, 0.68, z], 0.018, W('#b5483f'));
   for (const z of [-0.36, 0.36]) {
     out.rod([-1.0, 0.86, z * 0.8], [0.62, 0.5, z * 0.8], 0.022, W('#b5483f'));
     out.rod([-0.42, 0.55, z * 0.8], [-0.46, 0, z * 0.8], 0.02, W('#b5483f'));
@@ -202,6 +204,11 @@ export function bus(out) {
       0.01,
       tone(c, -0.3),
     );
+    // a wave along the green, as the drivers have it painted: broad at the tail, thin behind the door
+    const top = [[L / 2 - 0.005, 1.07], [2.5, 1.07], [1.75, 1.06], [1.15, 1.0], [0.6, 0.83], [0, 0.68], [-0.72, 0.6]], // prettier-ignore
+      low = [[-0.72, 0.555], [0, 0.58], [0.6, 0.68], [1.2, 0.86], [1.75, 0.95], [2.6, 0.93], [L / 2 - 0.005, 0.8]]; // prettier-ignore
+    flat(o, M([...low, ...top]), 0.014, '#ffd56b');
+    flat(o, M([...low.slice(2), ...top.slice(0, 5).map(([x, y]) => [x, y - 0.06])]), 0.019, HUE.cream);
     // windows
     for (let i = 0; i < 4; i++) flat(o, M(rect(-0.6 + i * 0.92, 1.42, 0.2 + i * 0.92, 2.2)), 0.01, '#5a86a0'), flat(o, M([[-0.55 + i * 0.92, 1.72], [-0.1 + i * 0.92, 2.17], [-0.35 + i * 0.92, 2.17], [-0.55 + i * 0.92, 1.97]]), 0.014, '#b6dfe4'); // prettier-ignore
     flat(
@@ -235,13 +242,15 @@ export function bus(out) {
       [
         [-1.6, 0.95],
         [-1.1, 0.95],
-        [-1.1, 1.65],
-        [-1.6, 1.65],
+        [-1.1, 1.5],
+        ...arc(-1.2, 1.5, 0.1, 0, PI / 2, 4),
+        ...arc(-1.5, 1.5, 0.1, PI / 2, PI, 4),
       ],
       0.03,
       HUE.red,
     );
     lit.flat(o, rect(-1.62, 0.85, -1.08, 1.05), 0.037, tone(HUE.red, -0.25));
+    lit.flat(o, rect(-1.4, 0.75, -1.3, 0.85), 0.03, '#3a3560');
     for (const x of [-1.88, -0.84]) beam(o, [x - 0.04, 0.45, 0], [x + 0.04, 2.28, 0.05], '#3a3560');
     o.box([-1.36, 0.3, 0.12], [1.0, 0.08, 0.3], W('#7f8fae'));
   });
@@ -264,8 +273,8 @@ export function bus(out) {
     beam(o, [-0.95, 0.42, 0], [0.95, 0.6, 0.12], '#d5dbe8');
   });
   out.in(0, 0, z - 0.5, 0, (o) => {
-    o.box([-0.2, H + 0.24, 0.2], [1.7, 0.4, 0.1], W(HUE.navy));
-    sign(o, 'centro', -0.2, H + 0.25, 0.255, 1.55);
+    o.box([-0.2, H + 0.2, 0.2], [1.7, 0.4, 0.1], W(HUE.navy));
+    sign(o, 'centro', -0.2, H + 0.21, 0.255, 1.55);
   });
   // what travels on the roof, tied down along its far side. Behind it the place ends (EDGE in plan.js)
   let x = -2.3;
@@ -319,6 +328,7 @@ export function pavement(out) {
     const r = dice(5);
     for (const z of [-0.14, 0.14]) for (let x = -0.76; x < 0.74; ) { const w = 0.035 + r() * 0.04, h = 0.17 + r() * 0.08; o.box([x + w / 2, 0.72 + h / 2, z], [w - 0.005, h, 0.2], W(r.of([HUE.red, '#2f8583', HUE.butter, '#4a5ab0', HUE.cream, HUE.pink, '#8a5a9a', '#e8905a']))); x += w; } // prettier-ignore
     for (const x of [-0.6, 0.6]) for (const z of [-0.33, 0.33]) o.in(x, 0.24, z, z < 0 ? PI : 0, (q) => (flat(q, disc(0, 0, 0.23, 16), 0, HUE.navy), flat(q, disc(0, 0, 0.17, 14), 0.004, '#c97f4c'), flat(q, disc(0, 0, 0.05, 8), 0.008, HUE.butter))); // prettier-ignore
+    for (const x of [-0.6, 0.6]) o.rod([x, 0.24, -0.33], [x, 0.24, 0.33], 0.02, W('#8a3f40'));
     beam(o, [-0.7, 0.24, -0.25], [0.7, 0.56, 0.25], '#8a3f40');
     o.hardBox([0, 0.45, 0], [1.7, 0.9, 0.62], { s: 'wood' });
     sign(o, 'libros', 0, 0.42, 0.262, 0.85);

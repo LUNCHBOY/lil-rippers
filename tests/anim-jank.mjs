@@ -7,7 +7,7 @@
 // Each fault is a measure against a limit: 1.0 is just allowed, 3.0 three times too much. A clip counts as bad as its worst fault, and a
 // little for the others. It is a measurement and not a test: it never fails.
 import { step, anOf, C, INDEX as I, M, HOLDS } from './anim-puppet.mjs';
-import { clips } from './anim-clips.mjs';
+import { clips, more } from './anim-clips.mjs';
 const { v3, set, sub, add, qrot, qinv, qmul, q4, dist, len, dot } = M,
   { max, min, abs, hypot, acos, sin, cos, PI, atan2 } = Math,
   DEG = 180 / PI,
@@ -296,7 +296,8 @@ const args = process.argv.slice(2),
   want = args.filter((x, i) => x !== 'all' && x !== 'file' && args[i - 1] !== 'file'),
   T0 = performance.now(),
   out = [];
-for (const q of clips) {
+// (by name also the ones that are only there for anim-anatomy.mjs)
+for (const q of want.length ? [...clips, ...more] : clips) {
   if (want.length && !want.some((w) => q.name.includes(w))) continue;
   if (file && !q.file.includes(file)) continue;
   try {

@@ -121,7 +121,6 @@ export function arbour(out, w, d, h, o = {}) {
   for (const a of [-1, 1]) for (const b of [-1, 1]) {
     out.box([(a * w) / 2, h / 2, (b * d) / 2], [0.13, h, 0.13], W(c, { s: 'wood', skip: 'yY' }));
     out.box([(a * w) / 2, 0.09, (b * d) / 2], [0.26, 0.18, 0.26], W(C.blocks[1], { skip: 'y' }));
-    beam(out, [(a * w) / 2 - 0.04, h - 0.42, (b * d) / 2 - 0.03], [(a * w) / 2 + 0.04, h - 0.34, (b * d) / 2 + 0.03], c);
   } // prettier-ignore
   for (const b of [-1, 1]) out.box([0, h + 0.06, (b * d) / 2], [w + 0.6, 0.14, 0.12], W(c));
   const n = round(w / 0.55);

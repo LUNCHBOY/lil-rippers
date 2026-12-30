@@ -43,7 +43,7 @@ export const HAVE = {
 }; // prettier-ignore
 /** the second colour of a piece: which of its areas it is. The others go along with the first */
 const SECOND = {
-  tee: 'under', hoodie: 'tee', chore: 'tee', shell: 'tee', wind: 'band', block: 'low', bomber: 'tee', dye: 'heart', bowl: 'panel', stadium: 'yoke', jersey: 'cuff', racer: 'tee', jumper: 'stripe', rugby: 'stripe', oxford: 'stripe', sweat: 'band', close: 'band', openknit: 'blouse', buttoned: 'button', leather: 'tee', denim: 'tee', puffer: 'tee',
+  tee: 'under', hoodie: 'tee', chore: 'tee', shell: 'tee', wind: 'band', block: 'low', bomber: 'tee', dye: 'heart', bowl: 'panel', stadium: 'yoke', jersey: 'cuff', racer: 'tee', jumper: 'stripe', rugby: 'stripe', oxford: 'stripe', sweat: 'band', close: 'band', openknit: 'blouse', buttoned: 'button', leather: 'tee', denim: 'tee', puffer: 'tee', vest: 'tee', quilted: 'tee', puffer: 'tee',
   track: 'stripe', turnup: 'cuff', chute: 'cuff', quilt: 'left', charms: 'fade', canvas: 'fade', panel: 'side',
 }; // prettier-ignore
 const num = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),

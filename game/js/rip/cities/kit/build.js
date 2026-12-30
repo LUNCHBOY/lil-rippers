@@ -305,7 +305,7 @@ export function awning(out, x0, x1, y, drop, reach, cols, o = {}) {
     out.hardBox([(x0 + x1) / 2, y - drop - 0.07, reach - 0.06], [x1 - x0, 0.15, 0.14], { s: 'metal' });
     holdOn(out, x0 + 0.05, x1 - 0.05, y - drop, reach + 0.01);
   }
-  for (const x of [x0 + 0.05, x1 - 0.05]) out.rod([x, y - drop, reach - 0.02], [x, y - drop + 0.02, 0.05], 0.014, { m: 'thin', c: HUE.iron, s: null }); // prettier-ignore
+  for (const x of [x0 + 0.05, x1 - 0.05]) out.rod([x, y - drop, reach - 0.02], [x, y - drop + 0.02, 0], 0.014, { m: 'thin', c: HUE.iron, s: null }); // prettier-ignore
 }
 /** stairs that go up away from you (-z) from the ground at z 0. n steps, w wide, rise and go of one step. rail: letters l r */
 export function stairs(out, w, n, o = {}) {
@@ -319,6 +319,8 @@ export function stairs(out, w, n, o = {}) {
   }
   const L = hypot(g * n, r * n),
     a = atan2(r * n, g * n);
+  // steps without a front lie on two beams
+  if (o.thin) for (const s of [-1, 1]) out.box([s * (w / 2 - 0.09), (r * (n + 1)) / 2 - 0.13, (-g * n) / 2], [0.06, 0.16, L], { m: 'wall', c: tone(c, -0.2), s: null, pitch: a }); // prettier-ignore
   for (const q of o.rail || '') {
     const x = (q === 'l' ? -1 : 1) * (w / 2 - 0.03);
     out.rod([x, r + 0.9, -g / 2], [x, r * n + 0.9, -g * (n - 0.5)], 0.022, {

@@ -3,8 +3,11 @@
 //   await ready()                    fetches it
 //   await wear(canvas, lm, mask, low)     512 numbers each: { cloth, whole } of the clothes alone and of the person down to the hips, and
 //                                          { head, legs, feet } of what else is there. low: { c, pose } of the wider picture the legs are in.
-//                                          at: { cloth, whole, legs }: what it saw in each of 4 x 4 places of these pictures, 256 numbers a place, row by row
+//                                          at: { cloth, whole, legs }: the same three once more, by layers that learned about clothes: 256 numbers of the whole
+//                                          picture, then of each of 4 x 4 places in it, row by row (see() in cast/garment-ask.js).
+//                                          cloth0, whole0: the places as the reader saw them before that
 import * as ort from '../../../vision/run.js';
+import { see, saw } from '../../cast/garment-ask.js';
 const AT = new URL('../../../vision/', import.meta.url).href,
   N = 224,
   MEAN = [0.48145466, 0.4578275, 0.40821073],
@@ -14,9 +17,13 @@ let on = null;
 async function load() {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = { mjs: AT + 'run-engine.js', wasm: AT + 'run-engine.wasm' };
-  const r = await fetch(AT + 'look.bin');
-  if (!r.ok) throw Error('look.bin ' + r.status);
-  return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'] });
+  const open = async (name) => {
+    const r = await fetch(AT + name);
+    if (!r.ok) throw Error(name + ' ' + r.status);
+    return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'] });
+  };
+  const look = await open('look.bin');
+  return { look, clothes: await open('look-clothes.bin') };
 }
 export const ready = () =>
   (on ||= load().catch((e) => {
@@ -34,26 +41,20 @@ function square(c, x, y, s) {
   g.drawImage(c, x, y, s, s, 0, 0, N, N);
   return k;
 }
-/** the last thing it knows of each of the 14 x 14 pieces of a picture, before it makes one answer of all of them. look.bin gives it out, too */
+/** the last thing it knows of each piece of a picture, before it makes one answer of all of them. look.bin gives it out, too */
 const PIECES = '/vision_model/encoder/layers.9/Add_1_output_0';
-function places(t) {
-  const out = new Float32Array(4096),
-    n = new Float32Array(16);
-  for (let i = 0; i < 196; i++) {
-    const at = (((Math.floor(i / 14) * 4) / 14) | 0) * 4 + ((((i % 14) * 4) / 14) | 0);
-    n[at]++;
-    for (let c = 0; c < 256; c++) out[at * 256 + c] += t[(i + 1) * 256 + c];
-  }
-  return out.map((v, i) => v / n[i >> 8]);
-}
 async function numbers(k, at, name) {
   const px = k.getContext('2d').getImageData(0, 0, N, N).data,
     f = new Float32Array(3 * N * N);
   for (let i = 0; i < N * N; i++) for (let j = 0; j < 3; j++) f[j * N * N + i] = (px[4 * i + j] / 255 - MEAN[j]) / DEV[j];
-  const r = await (await ready()).run({ pixel_values: new ort.Tensor('float32', f, [1, 3, N, N]) }),
+  const { look, clothes } = await ready(),
+    r = await look.run({ pixel_values: new ort.Tensor('float32', f, [1, 3, N, N]) }),
     a = r.image_embeds.data,
-    n = Math.hypot(...a);
-  if (at && r[PIECES]) at[name] = places(r[PIECES].data);
+    n = Math.hypot(...a),
+    // what it knows half way is where the other last layers go on. look.bin gives it out, too
+    half = clothes.inputNames[0];
+  if (at && r[half]) at[name] = see((await clothes.run({ [half]: r[half] }))[clothes.outputNames[0]].data);
+  if (at && r[PIECES] && name !== 'legs') at[name + '0'] = saw(r[PIECES].data);
   return Array.from(a, (v) => v / n);
 }
 export async function wear(c, lm, mask, low) {

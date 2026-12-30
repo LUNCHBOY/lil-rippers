@@ -14,7 +14,11 @@ function follow(p) {
   if (p.J) return p;
   p.J = new Uint8Array(p.n * 4);
   p.K = new Float32Array(p.n * 4);
-  for (let i = 0; i < p.n; i++) weigh(p.P[i * 3], p.P[i * 3 + 1], p.P[i * 3 + 2], p.bind, p.J, p.K, i * 4);
+  // does it reach the wrist? Only then may its elbow be a wide bend: a sleeve that ends at the elbow has to keep to the arm that comes out of it
+  let far = 0;
+  if (p.bind.kind === 'cloth' && !p.bind.skirt && !p.bind.leg) for (let i = 0; i < p.n; i++) if (p.P[i * 3 + 1] < 1.2) far = Math.max(far, Math.abs(p.P[i * 3]));
+  const bind = far > 0.39 ? { ...p.bind, slack: 0.04 } : p.bind;
+  for (let i = 0; i < p.n; i++) weigh(p.P[i * 3], p.P[i * 3 + 1], p.P[i * 3 + 2], bind, p.J, p.K, i * 4);
   return p;
 }
 /** which corners lie under something, one byte each. Skin: a lone corner that slipped through among covered ones is covered too */
@@ -227,14 +231,19 @@ export function assemble(S, given) {
   });
   skin.add(get('nose-' + face.nose) || get('nose-button'), flesh, { fix: form });
   // a moccasin's sock is as narrow as the leg: with the foot bent the leg came through, so it ends where the sock begins
-  skin.add(part('body'), flesh, {
+  const trunk = part('body'),
+    moc = shoes.piece === 'moc',
+    dark = covered(trunk, over.map((n) => trunk.hidden[n]).filter(Boolean)),
+    // a top that covers shoulders and upper arms and is open in front at most: polo, blouse, shirt. Never a tank top
+    wide = (i) => Math.abs(trunk.P[i * 3]),
+    closed = dark && !dark.some((d, i) => !d && trunk.P[i * 3 + 1] > 1.1 && wide(i) > 0.15 && wide(i) < 0.24);
+  skin.add(trunk, flesh, {
     under: over,
-    ...(shoes.piece === 'moc' && {
-      drop: (p, i) => p.P[i * 3 + 1] < 0.186,
-      fix: (P, i, m) => {
-        if (P[i + 1] < 0.186) for (const q of [0, 2]) P[i + q] -= m.N[i + q] * 0.014;
-      },
-    }),
+    // under such a collar the skin ends beside the breastbone: further out a raised shoulder took it along and out over the cloth
+    drop: (p, i) => (moc && p.P[i * 3 + 1] < 0.186) || (closed && p.P[i * 3 + 1] > 1.15 && wide(i) > 0.085 && wide(i) < 0.2),
+    fix: (P, i, m) => {
+      if (moc && P[i + 1] < 0.186) for (const q of [0, 2]) P[i + q] -= m.N[i + q] * 0.014;
+    },
   });
   skin.add(part('hand'), flesh, { under: over });
   // ---- cloth: colours by area, drawings by panel
