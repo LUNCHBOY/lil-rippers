@@ -279,23 +279,13 @@ export function ringmaster({ head, chest, hips }) {
   head.ball(0.012, night, [0, 0.196, -0.01], { n: 8, s: [1, 0.5, 1] });
 }
 
-/** Lord Ripper: he still wears the cap from his first cup. The crown came later, and sits on top of it, a little crooked */
+/** Lord Ripper: nothing on his head, because he has nothing left to prove. One lock of his hair is as gold as his Lil Ripper */
 export function lordripper({ head, chest, hips }) {
-  const [gold, pale, red] = ['#ffb52e', '#ffe08a', '#e62039'];
-  head.turned([0.012, 0.178, -0.012], [-0.1, 0, -0.2], () => {
-    head.weave(2, 40, (i, j) => {
-      const a = (j / 40) * 2 * PI,
-        up = i === 2 ? 0.044 + 0.036 * (1 - abs((((j + 4) % 8) - 4) / 4)) : i * 0.026,
-        r = 0.098 + up * 0.12;
-      return [sin(a) * r, up, cos(a) * r];
-    }, gold, { round: true, back: '#c97b16' }); // prettier-ignore
-    head.ring(0.1, 0.0085, pale, [0, 0.004, 0], { rot: [PI / 2, 0, 0], n: 36 });
-    for (let i = 0; i < 5; i++) {
-      const a = (i * 2 * PI) / 5;
-      head.ball(0.0115, pale, [sin(a) * 0.108, 0.084, cos(a) * 0.108], { n: 9 });
-      head.ball(0.012, red, [sin(a + 0.63) * 0.103, 0.028, cos(a + 0.63) * 0.103], { n: 9, s: [1, 1.2, 1] });
-    }
-  });
+  const [gold, red] = ['#ffb52e', '#e62039'];
+  for (const [x, w, c, l, o] of [[0.052, 0.0115, '#e8951c', 0.7, 0], [0.041, 0.0125, gold, 0.9, 0.002], [0.029, 0.0125, '#ffc64d', 1.08, 0.004], [0.017, 0.0095, gold, 0.85, 0.003]]) // prettier-ignore
+    head.lock([[x - 0.004, 0.214, 0.02], [x + 0.002, 0.206, 0.07], [x - 0.004, 0.176, 0.107 + o], [x - 0.018 * l, 0.176 - 0.032 * l, 0.118 + o], [x - 0.044 * l, 0.176 - 0.062 * l, 0.113 + o]], [0.001, w * 0.75, w, w * 0.75, 0.0004], c, { flat: 0.45, n: 20 }); // prettier-ignore
+  // two rings, tight round his ear
+  for (const y of [0.04, 0.058]) head.ring(0.0085, 0.0026, gold, [0.0985, y, -0.002], { rot: [PI / 2, 0, 0], n: 14 });
   // the chain is his launch cord. He takes it off to play
   chain(chest, gold, { drop: 0.14, r: 0.0165, thick: 0.0066, n: 21, z: 0.156, wide: 0.074 });
   chest.cyl(0.03, 0.03, 0.016, gold, [0, -0.008, 0.156], { rot: [PI / 2, 0, 0], n: 6 });
