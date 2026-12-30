@@ -14,7 +14,11 @@ function follow(p) {
   if (p.J) return p;
   p.J = new Uint8Array(p.n * 4);
   p.K = new Float32Array(p.n * 4);
-  for (let i = 0; i < p.n; i++) weigh(p.P[i * 3], p.P[i * 3 + 1], p.P[i * 3 + 2], p.bind, p.J, p.K, i * 4);
+  // does it reach the wrist? Only then may its elbow be a wide bend: a sleeve that ends at the elbow has to keep to the arm that comes out of it
+  let far = 0;
+  if (p.bind.kind === 'cloth' && !p.bind.skirt && !p.bind.leg) for (let i = 0; i < p.n; i++) if (p.P[i * 3 + 1] < 1.2) far = Math.max(far, Math.abs(p.P[i * 3]));
+  const bind = far > 0.39 ? { ...p.bind, slack: 0.04 } : p.bind;
+  for (let i = 0; i < p.n; i++) weigh(p.P[i * 3], p.P[i * 3 + 1], p.P[i * 3 + 2], bind, p.J, p.K, i * 4);
   return p;
 }
 /** which corners lie under something, one byte each. Skin: a lone corner that slipped through among covered ones is covered too */
