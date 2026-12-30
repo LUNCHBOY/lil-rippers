@@ -410,6 +410,9 @@ export function griffin({ head, chest, forearmL, forearmR }) {
 export function ringmaster({ head, chest, clavL, clavR, forearmL, forearmR }) {
   const [tiger, sun, ink, cream, red] = ['#ff7412', '#ffb52e', '#1d1524', '#fff1d2', '#d8203a'];
   // short tight curls, cut close over the ears
+  // and on up under the hat, which sits so crooked that you can look in from one side
+  head.lathe([[0.1, 0.122], [0.103, 0.14], [0.094, 0.168], [0.06, 0.19], [0.0001, 0.197]], '#211933', [0, 0, -0.01], { n: 24 });
+  for (let i = 0; i < 26; i++) head.ball(0.0165 + dice(i) * 0.004, i % 3 ? '#211933' : '#33264a', [sin(i * 0.2417) * 0.097, 0.156, cos(i * 0.2417) * 0.1 - 0.012], { n: 7 }); // prettier-ignore
   for (let k = 0; k < 5; k++)
     for (let i = 0; i < 26; i++) {
       const from = [0, 1.0, 1.3, 1.85, 2.1][k],
