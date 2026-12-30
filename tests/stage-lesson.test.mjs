@@ -56,7 +56,7 @@ function play({ seed = 3, late = 0.4, me = 0, arena = 'round', mouse = false, cl
       if (!l.live) {
         to(o.x, o.z, t % 50 < 22 ? 127 : 0);
         if (t % 70 < 3) at.b = BTN.DASH;
-      } else if (b.bag.lock) at.b = b.bag.lock <= T.ripLock.time - T.ripLock.beat - (clumsy && l.tries < 1 ? -20 : 0) && t % 2 ? BTN.DASH : 0;
+      } else if (b.bag.lock) at.b = !stubborn && (clumsy && l.tries < 1 ? b.bag.lock > 20 : b.bag.lock - b.bag.lockAt > late * 30) && t % 2 ? BTN.DASH : 0;
       else if (l.beat === 'do') {
         if (l.step === 'steer' && l.goal && go) to(l.goal.x, l.goal.z);
         // a push is a third of a second long, whoever does it

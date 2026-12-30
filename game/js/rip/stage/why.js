@@ -18,7 +18,7 @@ export const LOST = {
   past: 'Your dash missed',
   thrown: 'They hit you in midair',
   small: 'Small hits added up',
-  lock: 'They won the lock',
+  lock: 'They won the clash',
   special: 'Their special hurt most',
   worn: 'Their special wore you down',
   wall: 'You hit the wall hard',
@@ -39,7 +39,7 @@ export const WON = {
   edge: 'You hit harder',
   small: 'Small hits added up',
   special: 'Your special hurt most',
-  lock: 'You won the lock',
+  lock: 'You won the clash',
   over: 'You knocked them over the edge',
 };
 const AWAY = -0.2, // leaned so far away from the other one (-1..1): that is why the underside showed

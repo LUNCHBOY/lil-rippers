@@ -29,7 +29,7 @@ import { NAMES } from '../arena/names.js';
 import { BattleCam } from './camera.js';
 import { T, define } from '../../tuning.js';
 import { clamp } from '../../util.js';
-import { slam } from '../fx/clinch.js';
+import { apart } from '../fx/clinch.js';
 import { BigRipper, Watcher } from './people.js';
 import { Cues, Edge, Push, Stars } from './cues.js';
 import { Grind } from './grind.js';
@@ -887,11 +887,11 @@ export default (app) => {
           m.root.position.set(v.x, v.y, v.z);
           if (i === s.me) ahead(s, m, v, stopped);
           if (b.bag.lock) {
-            // bitten together: apart and in again, three blows, and the third is the moment to dash
+            // bitten together: a tremble, and with the flash they spring apart. That is the moment to dash
             const q =
               0.05 *
               (i ? 1 : -1) *
-              slam(T.ripLock.time - b.bag.lock + (b.freeze ? 0 : s.session.alpha), T.ripLock.beat);
+              apart(b.bag.lock - b.bag.lockAt + (b.freeze ? 0 : s.session.alpha));
             m.root.position.x += b.bag.lockNX * q;
             m.root.position.z += b.bag.lockNZ * q;
           }
