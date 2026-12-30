@@ -2,10 +2,10 @@
 // house, the lagoon, places to eat and to climb. What moves there is in north-life.js.
 import { piece, shell, surround, awning, bands, stairs, railing } from '../kit/build.js';
 import { beam, dice, disc, floorOn, rect, ring, blob, lit, inside, shelf, goods, counter, flat, steam, holdOn } from '../kit/draw.js'; // prettier-ignore
-import { bench, bulbs, bush, chair, flower, hedge, lampPost, parasol, pot, table } from '../kit/things.js'; // prettier-ignore
+import { bench, bush, chair, flower, hedge, lampPost, parasol, pot, table } from '../kit/things.js'; // prettier-ignore
 import { paving } from '../kit/ground.js';
-import { bed, tulip, petals, leaves } from './garden.js';
-import { mat, oval } from './animals.js';
+import { bed, tulip, petals, leaves, lights, thicket } from './garden.js';
+import { crag, mat, oval } from './animals.js';
 import { sign } from './signs.js';
 import { DECK, HALL, HILL, ROUND, TABLES, YARD } from './north-plan.js';
 const { sin, cos, PI, max, min, hypot, atan2, sqrt } = Math;
@@ -127,10 +127,9 @@ function walks(o) {
   for (const s of [-1, 1]) {
     const z0 = s < 0 ? -10.4 : -9.2;
     hedge(o, [[s * 17.45, z0], [s * 17.45, -24.8]], 0.78, 0.6, '#3f7f4c'); // prettier-ignore
-    for (let i = 0; i < 14; i++)
-      bush(o, s * (18.5 + r() * 0.8), 0.7 + r() * 0.3, z0 - 0.6 - i * 1.06, 1 + r() * 0.35, { c: leaves[i % 4], bloom: i % 4 === 1 ? petals[i % 5] : null }); // prettier-ignore
-    for (let i = 0; i < 7; i++)
-      bush(o, s * (20.6 + r()), 1.2, z0 - 1.4 - i * 1.7, 1.75 + r() * 0.4, { c: leaves[(i + 1) % 4] });
+    for (let i = 0; i < 9; i++)
+      thicket(o, s * (18.7 + r() * 0.7), z0 - 0.9 - i * 1.62, 1.25, 1.7 + r() * 0.5, leaves[i % 4], i % 4 === 1 ? { bloom: petals[i % 5] } : null);
+    for (let i = 0; i < 5; i++) thicket(o, s * (20.9 + r()), z0 - 1.8 - i * 2.5, 1.9, 2.9 + r() * 0.5, leaves[(i + 1) % 4]);
     for (let i = 0; i < 26; i++)
       tulip(o, s * (17 - 0.14 * (i % 2)), 0, z0 - 0.6 - i * 0.54, 0.24 + r() * 0.14, petals[(i >> 2) % 5]);
     lampPost(o, s * 13.1, -15.6, { c: '#235550', h: 3.37 });
@@ -145,11 +144,11 @@ function walks(o) {
       for (let i = 1; i < 12; i++) {
         q.rod(top(i / 12, -0.5), top(i / 12, 0.5), 0.035, mat(pine, 5));
         const [x, y] = top(i / 12, 0, 0.07);
-        bush(q, x, y, (r() - 0.5) * 0.5, 0.36 + r() * 0.1, { c: leaves[i % 4], bloom: petals[i % 5], n: 9 });
+        bush(q, x, y, (r() - 0.5) * 0.5, 0.36 + r() * 0.1, { c: leaves[i % 4], bloom: petals[i % 5], n: 6 });
       }
       for (const x of [-2.3, 2.3])
         for (let j = 0; j < 4; j++) bush(q, x, 0.4 + j * 0.78, 0.1 * (j % 2 ? 1 : -1), 0.36, { c: leaves[j % 4], bloom: petals[(j + 2) % 5], n: 6 }); // prettier-ignore
-      sign(q, s < 0 ? 'west' : 'east', 0, 2.86, 0.56, 3.9, { board: ink });
+      sign(q, s < 0 ? 'west' : 'east', 0, 2.86, 0.56, 3.9, { board: ink, back: 1 });
     });
   }
 }
@@ -175,7 +174,7 @@ function elephantYard(o) {
   o.ball([-1.6, 0.42, -29.6], 0.42, { ...mat('#ef4540'), stripes: ['#ef4540', '#fff1ce', '#3f7fc4', '#fff1ce'], seg: 16 });
   rail(o, [-x, z0], [x, z0]);
   for (const s of [-1, 1]) rail(o, [s * x, z0], [s * x, z1 - 0.2]);
-  o.in(0, 0, z0 - 0.12, PI, (q) => sign(q, 'herd', 0, 0.62, 0.02, 3.2, { board: ink }));
+  o.in(0, 0, z0 - 0.12, PI, (q) => sign(q, 'herd', 0, 0.62, 0.02, 3.2, { board: ink, back: 1 }));
   for (const s of [-1, 1]) bench(o, s * 5.7, z0 - 0.75, PI);
 }
 /** the carousel's floor, steps and fence. Its turning part is in north-life.js */
@@ -263,14 +262,14 @@ function canyon(o) {
   floorOn(o, rect(15.05, -49, 26, -34), '#cf9a55', 0.03);
   blob(o, 19.6, -41.6, 4, 6, '#e0b06a', 0.036, 6);
   // red walls, layer on layer
-  for (let i = 0; i < 16; i++) {
-    const z = -49 + i * 1.02,
-      x = 24.4 + r() * 0.8,
-      h = 3.4 + r() * 2;
-    o.lathe([x, 0, z], [[2, 0], [1.86, h * 0.3], [1.95, h * 0.33, '#e08a54'], [1.6, h * 0.62], [1.7, h * 0.66, '#b5573c'], [1.25, h * 0.94], [0, h]], mat(i % 2 ? '#c4683f' : '#d0784a', 8)); // prettier-ignore
+  for (let i = 0; i < 12; i++) {
+    const z = -49 + i * 1.39,
+      x = 24.3 + r() * 0.8,
+      h = 3.2 + r() * 1.2 + (i % 3 === 1 ? 1.1 : 0);
+    crag(o, x, 0, z, 2.05, h, i % 2 ? '#c4683f' : '#cf744a', i, '#e59a62');
     if (i % 3 === 1) bush(o, x - 0.4, h * 0.98, z, 0.9, { c: leaves[i % 4] });
   }
-  for (const [x, z, k, h] of [[17, -35.3, 1.1, 1.7], [18.7, -35, 1.3, 2.4], [21, -35.2, 1.5, 2.9], [16.9, -48, 1.1, 1.6], [18.8, -48.5, 1.3, 2.3], [21.2, -48.4, 1.5, 3]]) rock(o, x, 0, z, k, h, '#c4683f', z); // prettier-ignore
+  for (const [x, z, k, h] of [[17, -35.3, 1.1, 1.7], [18.7, -35, 1.3, 2.4], [21, -35.2, 1.5, 2.9], [16.9, -48, 1.1, 1.6], [18.8, -48.5, 1.3, 2.3], [21.2, -48.4, 1.5, 3]]) crag(o, x, 0, z, k * 1.05, h, '#c4683f', z, '#e08a54'); // prettier-ignore
   // the slab where the old one sleeps, and an arch to walk under
   o.span([20.2, 0, -41], [23, 0.95, -37.6], { ...mat('#b5573c'), cap: '#e08a54' });
   o.span([19.6, 0, -40.4], [21, 0.5, -38], { ...mat('#c4683f'), cap: '#e59a62' });
@@ -291,7 +290,7 @@ function canyon(o) {
     }
   }
   // a boardwalk, so that one looks down at them
-  o.box([(x0 + x1) / 2, y / 2 - 0.05, (z0 + z1) / 2], [x1 - x0, y - 0.1, z1 - z0], { m: 'wall', c: '#8d4f3c', s: 'wood' });
+  o.box([(x0 + x1) / 2, y / 2 - 0.05, (z0 + z1) / 2], [x1 - x0, y - 0.1, z1 - z0], { m: 'wall', c: '#c9683c', s: 'wood' });
   o.box([(x0 + x1) / 2, y - 0.05, (z0 + z1) / 2], [x1 - x0 + 0.1, 0.1, z1 - z0], { m: 'wall', c: '#9f593e', s: 'deck' });
   for (let i = 0; i < 28; i++) {
     const p = (z1 - z0) / 28;
@@ -305,7 +304,16 @@ function canyon(o) {
   o.in(x1 + 0.06, y, 0, 0, (q) => rail(q, [0, z0], [0, z1]));
   o.in(x0 + 0.05, 0, (z0 + z1) / 2, -PI / 2, (q) => {
     railing(q, -(z1 - z0) / 2, (z1 - z0) / 2, y, 0, { c: pine, h: 0.95, pitch: 0.4 });
-    sign(q, 'cats', 0, 0.76, 0.08, 3.5, { board: ink });
+    sign(q, 'cats', 0, 0.76, 0.19, 3.5, { board: ink });
+    // a tiger's coat between the posts
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 4; j++) {
+        const u = -4 + i * 1.333 + 0.12 + (j + 0.5) * 0.275,
+          k = 0.085 + 0.02 * sin(i * 2.7 + j * 1.9),
+          l = 0.56 + 0.18 * sin(i * 1.3 + j * 2.4),
+          up = j % 2;
+        flat(q, up ? [[u - k, 1.4], [u + 0.05, 1.4 - l], [u + k, 1.4]] : [[u - k, 0.02], [u + k, 0.02], [u - 0.05, l]], 0.056, '#5b2b35', { m: 'wall' }); // prettier-ignore
+      }
   });
   for (const z of [z0 - 0.2, z1 + 0.2]) lampPost(o, x0 - 0.5, z, { c: '#235550', h: 3.4 });
 }
@@ -395,7 +403,7 @@ function hall(o) {
       o.span([x0, 0, c - 1.9], [x1, 0.42, c + 1.9], { m: 'wall', c: foot, cap: '#5d3b34', s: 'stone' });
       for (const [p, q] of [[c - 1.9, c - 1.72], [c + 1.72, c + 1.9]]) beam(o, [x0, 0.42, p], [x1, 0.5, q], chalk);
       for (const x of [x0, x1 - 0.18]) beam(o, [x, 0.42, c - 1.9], [x + 0.18, 0.5, c + 1.9], chalk);
-      for (let i = 0; i < 9; i++) bush(o, x0 + 0.5 + r() * 4.5, 0.62, c - 1.4 + r() * 2.8, 0.34 + r() * 0.2, { c: leaves[i % 4], bloom: petals[(i + (s > 0 ? 2 : 0)) % 5] }); // prettier-ignore
+      for (let i = 0; i < 9; i++) bush(o, x0 + 0.5 + r() * 4.5, 0.62, c - 1.4 + r() * 2.8, 0.34 + r() * 0.2, { c: leaves[i % 4], bloom: petals[(i + (s > 0 ? 2 : 0)) % 5], n: 8 }); // prettier-ignore
       for (let i = 0; i < 24; i++) {
         const x = x0 + 0.3 + r() * 4.9,
           z = c + (i % 2 ? 1 : -1) * (1.2 + r() * 0.4);
@@ -414,7 +422,7 @@ function hall(o) {
     o.tube([[0.5 * cos(a), 1.3, m + 0.5 * sin(a)], [0.72 * cos(a), 1.25, m + 0.72 * sin(a)], [0.86 * cos(a), 0.45, m + 0.86 * sin(a)]], 0.022, mat('#dff4f2', 4)); // prettier-ignore
   }
   for (const s of [-1, 1]) {
-    bulbs(o, [s * 4, 3.9, z0 - 0.2], [s * 4, 3.9, z1 + 0.2], 0.5, 13);
+    lights(o, [s * 4, 3.9, z0 - 0.2], [s * 4, 3.9, z1 + 0.2], 0.5, 13);
     bench(o, s * 5.4, m, (-s * PI) / 2, { c: jade });
   }
 }
@@ -486,7 +494,7 @@ function lagoon(o) {
   rail(o, [-12.7, -50.3], [-11.55, -56], c);
   rail(o, [-11.55, -56], [-11.55, -66], c);
   rail(o, [-11.55, -66], [-13.05, -70], c);
-  o.in(-11.62, 0, -60.5, PI / 2, (q) => sign(q, 'flamingos', 0, 0.62, 0.1, 3.4, { board: ink }));
+  o.in(-11.62, 0, -60.5, PI / 2, (q) => sign(q, 'flamingos', 0, 0.62, 0.2, 3.4, { board: ink, back: 1 }));
 }
 function meerkats(o) {
   const { x, z, r, h } = HILL;
@@ -494,7 +502,7 @@ function meerkats(o) {
   o.hard({ t: 'cyl', c: o.P(x, h / 2 + 0.06, z), r: r + 0.04, h: h / 2 + 0.06 }, { s: 'stone' });
   for (let i = 0; i < 7; i++) rock(o, x + 1.05 * cos(i * 0.9 + 0.2), h - 0.1, z + 1.05 * sin(i * 0.9 + 0.2), 0.17, 0.2, i % 2 ? '#b98f72' : '#a57c66', i); // prettier-ignore
   for (const s of [-1, 1]) beam(o, [x + s * 0.9 - 0.05, 0, z + r + 0.2], [x + s * 0.9 + 0.05, 0.95, z + r + 0.3], pine);
-  sign(o, 'meerkats', x, 1.02, z + r + 0.26, 2.1, { board: ink });
+  sign(o, 'meerkats', x, 1.02, z + r + 0.31, 2.1, { board: ink, back: 1 });
 }
 function food(o) {
   // the kitchen looks over the tables
@@ -505,7 +513,8 @@ function food(o) {
     counter(q, -3.2, 3.2, -0.6, 0.25, 1, wine, chalk);
     // two big pots, a heap of buns, cones on a stand
     for (const x of [-2.4, -1.5]) q.lathe([x, 1, -0.2], [[0.27, 0], [0.29, 0.34], [0.32, 0.36, amber], [0.27, 0.36, '#8f3a24'], [0, 0.35, '#8f3a24']], mat('#51607c', 16)), steam(q, x, 1.45, -0.2, 0.3, 1.1); // prettier-ignore
-    for (let i = 0; i < 11; i++) oval(q, 0.05 + (i % 5) * 0.2 - (i > 4 ? -0.1 : 0) - (i > 8 ? 0.7 : 0), 1.06 + (i > 4 ? 0.11 : 0) + (i > 8 ? 0.11 : 0), -0.2, 0.09, 0.07, 0.17, i % 2 ? '#e8ab58' : '#f0bd6c', 9); // prettier-ignore
+    // five, on them four, on them three
+    for (let i = 0; i < 12; i++) oval(q, 0.05 + (i < 5 ? i : i < 9 ? i - 4.5 : i - 8) * 0.2, i < 5 ? 1.06 : i < 9 ? 1.17 : 1.28, -0.2, 0.09, 0.07, 0.17, i % 2 ? '#e8ab58' : '#f0bd6c', 9); // prettier-ignore
     for (let x = -3; x <= 3; x += 0.46) flat(q, rect(x - 0.18, 0.12, x + 0.18, 0.86), 0.262, x > 2.6 ? amber : '#a84452');
     bands(q, -4.2, 4.2, [[2.95, 0.14, 0.1, chalk], [3.62, 0.2, 0.2, pine]]); // prettier-ignore
     awning(q, -3.6, 3.6, 2.98, 0.5, 1.3, [chalk, '#f2a63c']);
@@ -531,7 +540,7 @@ function food(o) {
     q.hardBox([0, 0.55, 0], [1.7, 1.1, 0.8], { s: 'wood' });
     beam(q, [-0.92, 1.03, -0.45], [0.92, 1.11, 0.45], chalk);
     for (const s of [-1, 1]) {
-      q.rod([s * 0.52, 0.42, 0.41], [s * 0.52, 0.42, 0.47], 0.42, mat('#5d3568', 18)), q.rod([s * 0.52, 0.42, 0.46], [s * 0.52, 0.42, 0.49], 0.3, mat('#ffd9e4', 14)); // prettier-ignore
+      q.rod([s * 0.52, 0.34, 0.41], [s * 0.52, 0.34, 0.47], 0.34, mat('#5d3568', 18)), q.rod([s * 0.52, 0.34, 0.46], [s * 0.52, 0.34, 0.49], 0.24, mat('#ffd9e4', 14)); // prettier-ignore
       q.rod([s * 0.86, 1.1, -0.36], [s * 0.86, 2.3, -0.36], 0.03, mat(chalk, 6));
       q.rod([s * 0.86, 1.1, 0.36], [s * 0.86, 2.18, 0.36], 0.03, mat(chalk, 6));
     }
@@ -540,16 +549,39 @@ function food(o) {
     ['#7a3f7f', '#fff1d6', '#e8779a', '#8a5a44'].forEach((c, i) => {
       q.lathe([-0.62 + i * 0.4, 1.1, 0.06], [[0.15, 0], [0.16, 0.09, chalk], [0.12, 0.11, c], [0.05, 0.2, c], [0, 0.22, c]], mat('#b9c3d6', 14));
     });
-    sign(q, 'ices', 0, 0.76, 0.42, 1.55, {});
+    sign(q, 'ices', 0, 0.87, 0.42, 1.55, {});
   });
-  for (const [a, b] of [[[8.6, -51.2], [20.8, -56]], [[20.8, -56], [8.6, -60.4]], [[8.6, -60.4], [20.8, -64.4]], [[20.8, -64.4], [8.6, -70.6]]]) bulbs(o, [a[0], 4.1, a[1]], [b[0], 4.1, b[1]], 0.65, 15, ['#fff0bf', '#ffd18a']); // prettier-ignore
+  for (const [a, b] of [[[8.6, -51.2], [20.8, -56]], [[20.8, -56], [8.6, -60.4]], [[8.6, -60.4], [20.8, -64.4]], [[20.8, -64.4], [8.6, -70.6]]]) lights(o, [a[0], 4.1, a[1]], [b[0], 4.1, b[1]], 0.65, 15, ['#fff0bf', '#ffd18a']); // prettier-ignore
   for (const [x, z] of [[8.6, -51.2], [8.6, -60.4], [8.6, -70.6], [20.8, -56], [20.8, -64.4]]) o.box([x, 2.1, z], [0.12, 4.2, 0.12], { m: 'wall', c: pine, s: 'wood' }); // prettier-ignore
+}
+/** the head of a tiger cub cut out of boards and painted, a metre and a half across */
+function cub(o) {
+  const fur = '#f28b3c',
+    egg = (x, y, a, b, n = 16) => disc(x, y, a, n, b),
+    on = (pts, z, c) => flat(o, pts, z, c, { m: 'wall' });
+  for (const s of [-1, 1]) {
+    o.prism(egg(s * 0.5, 0.42, 0.25, 0.25, 12), -0.06, 0, mat('#d9702f'));
+    on(egg(s * 0.5, 0.4, 0.14, 0.14, 10), 0.005, '#ffce9a');
+  }
+  o.prism(egg(0, 0, 0.74, 0.6, 20), -0.07, 0.05, mat(fur));
+  on(egg(0, -0.24, 0.4, 0.27), 0.056, '#fff1ce');
+  for (const s of [-1, 1]) {
+    on(egg(s * 0.29, 0.07, 0.13, 0.15, 12), 0.056, '#fff1ce');
+    on(egg(s * 0.27, 0.05, 0.075, 0.1, 10), 0.062, ink);
+    on(egg(s * 0.25, 0.09, 0.028, 0.034, 6), 0.068, chalk);
+    for (const y of [0.02, -0.2]) on(s > 0 ? [[0.52, y], [0.71, y - 0.06], [0.71, y + 0.07]] : [[-0.52, y], [-0.71, y + 0.07], [-0.71, y - 0.06]], 0.056, wine); // prettier-ignore
+    on(s > 0 ? [[0.02, -0.27], [0.16, -0.36], [0.27, -0.28], [0.17, -0.41]].reverse() : [[-0.02, -0.27], [-0.16, -0.36], [-0.27, -0.28], [-0.17, -0.41]], 0.062, wine);
+  }
+  for (const [x, l] of [[-0.17, 0.2], [0, 0.27], [0.17, 0.2]]) on([[x - 0.05, 0.56 - Math.abs(x) * 0.18], [x, 0.56 - l], [x + 0.05, 0.56 - Math.abs(x) * 0.18]], 0.056, wine); // prettier-ignore
+  on([[-0.1, -0.12], [0, -0.23], [0.1, -0.12]], 0.062, '#e77f7a');
 }
 /** logs and boxes, higher and higher: up to a den with a view over the elephants */
 function climb(o) {
   const at = [[14.6, -31.9, 0.55, 0.5], [15.9, -32.1, 0.55, 0.9], [17.2, -31.8, 0.6, 1.35], [18.4, -31.1, 0.6, 1.8]]; // prettier-ignore
   at.forEach(([x, z, r, h], i) => {
-    o.lathe([x, 0, z], [[r, 0], [r, h - 0.05], [r + 0.04, h - 0.04, chalk], [r + 0.04, h, chalk], [0, h, ['#ef8f5a', '#ffce46', '#44b5aa', '#f68199'][i]]], mat(['#b8623a', '#c97b3f', '#2f8a80', '#b04a6a'][i], 12)); // prettier-ignore
+    o.lathe([x, 0, z], [[r, 0], [r, h - 0.05], [r + 0.04, h - 0.04, chalk], [r + 0.04, h, chalk], [r - 0.09, h, ['#ef8f5a', '#ffce46', '#44b5aa', '#f68199'][i]], [0, h, ['#ef8f5a', '#ffce46', '#44b5aa', '#f68199'][i]]], mat(['#b8623a', '#c97b3f', '#2f8a80', '#b04a6a'][i], 14)); // prettier-ignore
+    // a paw print on top says where to put your foot
+    for (const [a, b, k] of [[0, 0.09, 0.15], [-0.17, -0.09, 0.055], [-0.06, -0.16, 0.06], [0.06, -0.16, 0.06], [0.17, -0.09, 0.055]]) floorOn(o, disc(x + a * r * 1.6, z + b * r * 1.6, k * r * 1.6, 10), chalk, h + 0.006); // prettier-ignore
     o.hard({ t: 'cyl', c: o.P(x, h / 2, z), r: r + 0.03, h: h / 2 }, { s: 'wood' });
   });
   o.in(18.6, 0, -28.7, 0, (q) => {
@@ -564,9 +596,20 @@ function climb(o) {
         holdOn(p, -1.2, 1.2, 2.32, d + 0.07);
       });
     for (const [x, z] of [[-1.3, -1.2], [1.3, -1.2], [-1.3, 1.2], [1.3, 1.2]]) q.box([x, 3.3, z], [0.12, 2, 0.12], { m: 'wall', c: wine, s: 'wood' }); // prettier-ignore
-    // its roof is a head with two round ears
-    q.lathe([0, 4.25, 0], [[2.05, 0], [1.9, 0.12], [1.1, 0.75], [0, 1.02]], mat('#f28b3c', 4));
-    for (const s of [-1, 1]) oval(q, s * 1.02, 4.85, 0.4, 0.42, 0.42, 0.16, '#f28b3c', 12), oval(q, s * 1.02, 4.85, 0.5, 0.26, 0.26, 0.12, '#ffce9a', 12); // prettier-ignore
+    // a striped roof like the ticket booth's, and on its front a cub looks out over the yard
+    for (const [x, z] of [[-1.35, 0], [1.35, 0]]) beam(q, [x - 0.07, 4.22, z - 1.3], [x + 0.07, 4.34, z + 1.3], wine);
+    for (const z of [-1.25, 1.25]) beam(q, [-1.35, 4.22, z - 0.07], [1.35, 4.34, z + 0.07], wine);
+    const E = [[-1.62, 1.52], [1.62, 1.52], [1.62, -1.52], [-1.62, -1.52]];
+    E.forEach((a, i) => {
+      const b = E[(i + 1) % 4],
+        e = (t) => [a[0] + (b[0] - a[0]) * t, 4.3, a[1] + (b[1] - a[1]) * t];
+      for (let j = 0; j < 4; j++) {
+        const [u, v, c] = [e(j / 4), e((j + 1) / 4), j % 2 ? chalk : '#f28b3c'];
+        q.poly([u, v, [0, 5.35, 0]], { ...mat(c), two: 1, back: '#b8623a' });
+        q.poly([[u[0], 4.16, u[2]], [v[0], 4.16, v[2]], v, u], { ...mat(c), two: 1 });
+      }
+    });
+    q.in(0, 4.92, 1.42, 0, (p) => cub(p));
     railing(q, -1.3, 1.3, 2.32, 1.24, { c: wine, h: 0.8, pitch: 0.32 });
     q.in(1.34, 0, 0, PI / 2, (p) => railing(p, -1.2, 1.2, 2.32, 0, { c: wine, h: 0.8, pitch: 0.32 }));
     sign(q, 'play', 0, 1.9, 1.29, 1.9, { board: ink });
@@ -587,21 +630,36 @@ function climb(o) {
 }
 /** animals cut out of green: a big elephant, a giraffe, a little hippo */
 function topiary(o) {
-  const g = '#4f9048',
+  const g = '#5ca24f',
     b = (x, y, z, r, c = g, more) => bush(o, x, y, z, r, { c, tufts: 5, ...more });
   // the elephant
   const [ex, ez] = [-17.2, -30.9];
-  for (const [u, v] of [[-0.55, -0.4], [0.55, -0.4], [-0.55, 0.4], [0.55, 0.4]]) for (const y of [0.3, 0.75]) b(ex + u * 1.2, y, ez + v, 0.36); // prettier-ignore
-  b(ex - 0.35, 1.55, ez, 0.85), b(ex + 0.4, 1.6, ez, 0.82), b(ex + 1.35, 2.05, ez, 0.62);
-  for (const s of [-1, 1]) b(ex + 1.05, 2.15, ez + s * 0.66, 0.42, '#6fae52', { flat: 1.2 });
-  [[1.95, 1.8, 0.27], [2.2, 1.4, 0.23], [2.3, 1.02, 0.2], [2.5, 0.72, 0.18]].forEach(([u, y, r]) => b(ex + u, y, ez, r));
+  const dark = '#43854a',
+    leg = (x, z, r, h, c) => o.lathe([x, 0, z], [[r * 1.12, 0], [r * 1.12, 0.1], [r, 0.16], [r * 0.92, h * 0.6], [r * 1.2, h]], mat(c, 9)),
+    ear = (x, y, z, w, h) => o.plant({ kind: 'bush', at: [x, y, z], size: [w, h, 0.42], color: '#6fae52', color2: '#8cc062', seed: 7, dab: 0.16 }); // prettier-ignore
+  for (const [u, v] of [[-0.75, -0.42], [0.62, -0.42], [-0.75, 0.42], [0.62, 0.42]]) leg(ex + u, ez + v, 0.3, 1.15, dark);
+  b(ex - 0.5, 1.6, ez, 0.86), b(ex + 0.35, 1.68, ez, 0.88), b(ex + 1.35, 2.1, ez, 0.62);
+  for (const s of [-1, 1]) {
+    ear(ex + 0.98, 1.42, ez + s * 0.68, 1.15, 1.2);
+    o.hose([[ex + 1.7, 1.75, ez + s * 0.3], [ex + 1.98, 1.5, ez + s * 0.38], [ex + 2.25, 1.46, ez + s * 0.4], [ex + 2.46, 1.58, ez + s * 0.38]], [0.08, 0.07, 0.05, 0.012], mat(chalk, 8)); // prettier-ignore
+    o.ball([ex + 1.78, 2.24, ez + s * 0.4], 0.055, mat(ink, 8));
+  }
+  o.hose([[ex + 1.75, 2, ez], [ex + 2.12, 1.72, ez], [ex + 2.27, 1.25, ez], [ex + 2.34, 0.82, ez], [ex + 2.58, 0.6, ez], [ex + 2.84, 0.74, ez]], [0.32, 0.25, 0.18, 0.14, 0.12, 0.09], mat(g, 12)); // prettier-ignore
+  o.hose([[ex - 1.25, 1.8, ez], [ex - 1.5, 1.45, ez], [ex - 1.52, 1, ez]], [0.07, 0.05, 0.04], mat(dark, 6));
   o.hardBox([ex + 0.2, 1.2, ez], [2.9, 2.4, 1.5], { s: 'plant' });
+  o.hardBox([ex + 2.2, 0.95, ez], [0.6, 1.9, 0.5], { s: 'plant' });
   // the giraffe
   const [gx, gz] = [-19.9, -31.6];
-  for (const [u, v] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) for (const y of [0.25, 0.65, 1.05]) b(gx + u * 1.5, y, gz + v, 0.22, '#7faf4a'); // prettier-ignore
-  b(gx, 1.6, gz, 0.62, '#7faf4a');
-  for (let i = 0; i < 5; i++) b(gx + 0.45 + i * 0.12, 2.1 + i * 0.36, gz, 0.29 - i * 0.02, '#7faf4a');
-  b(gx + 1.2, 3.8, gz, 0.33, '#7faf4a'), b(gx + 1.5, 3.7, gz, 0.22, '#7faf4a');
+  const tall = { flat: 1, bloom: '#ffce46', n: 12 };
+  for (const [u, v] of [[-0.45, -0.28], [0.42, -0.28], [-0.45, 0.28], [0.42, 0.28]]) leg(gx + u, gz + v, 0.14, 1.35, '#5f9042');
+  b(gx - 0.3, 1.62, gz, 0.52, '#7faf4a', tall), b(gx + 0.25, 1.72, gz, 0.52, '#7faf4a', tall);
+  o.hose([[gx + 0.45, 1.8, gz], [gx + 0.75, 2.5, gz], [gx + 0.95, 3.2, gz], [gx + 1.1, 3.8, gz]], [0.36, 0.25, 0.2, 0.19], mat('#7faf4a', 9)); // prettier-ignore
+  b(gx + 1.15, 3.88, gz, 0.31, '#7faf4a', { flat: 0.9 }), b(gx + 1.48, 3.76, gz, 0.2, '#94c05a');
+  for (const s of [-1, 1]) {
+    o.rod([gx + 1.05, 4.05, gz + s * 0.12], [gx + 1.02, 4.42, gz + s * 0.15], 0.035, mat('#5f9042', 5));
+    o.ball([gx + 1.02, 4.44, gz + s * 0.15], 0.07, mat('#ffce46', 7));
+    o.ball([gx + 1.36, 3.98, gz + s * 0.19], 0.045, mat(ink, 7));
+  }
   o.hardBox([gx, 1.1, gz], [1.2, 2.2, 1], { s: 'plant' });
   // and somebody small in front
   b(-15.4, 0.42, -31.9, 0.44, '#3f7f4c'), b(-14.85, 0.5, -31.9, 0.32, '#3f7f4c');
@@ -621,10 +679,11 @@ function borders(o) {
   const row = (a, b, n, k = 1.2) => {
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      bush(o, a[0] + (b[0] - a[0]) * t, 0.7 + r() * 0.2, a[1] + (b[1] - a[1]) * t, k + r() * 0.3, { c: leaves[i % 4], bloom: i % 4 === 2 ? petals[i % 5] : null }); // prettier-ignore
+      bush(o, a[0] + (b[0] - a[0]) * t, 0.7 + r() * 0.2, a[1] + (b[1] - a[1]) * t, k + r() * 0.3, { c: leaves[i % 4], bloom: i % 4 === 2 ? petals[i % 5] : null, n: 12 }); // prettier-ignore
     }
   };
-  row([-13.9, -78.5], [13.6, -78.5], 22), row([13.8, -78], [23.2, -73], 9);
+  // a step further back than the others: with your back to it the camera has to fit in between
+  row([-13.9, -79.7], [13.6, -79.7], 16), row([13.9, -79.1], [23.5, -74], 6);
   row([23.3, -72], [23.6, -65], 5), row([23.3, -55], [23.3, -50], 4);
   for (const s of [-1, 1]) row([s * 22.8, -26.4], [s * 22.8, -33.2], 6, 1.3), row([s * 19.4, -23.6], [s * 23, -24.4], 4, 1.1);
   row([-23.4, -34.5], [-20.6, -35], 3, 0.8), row([-15.6, -48.6], [-13.8, -50.4], 2, 0.8);

@@ -1,5 +1,5 @@
 import { word, fill, border, oval } from '../kit/signs.js';
-import { signer } from '../kit/draw.js';
+import { signer, flat, rect, beam } from '../kit/draw.js';
 const pine = '#174d49',
   butter = '#ffda74',
   ivory = '#fff3d2';
@@ -48,4 +48,16 @@ export const SIGNS = {
   play: plaque('CUB CLIMB', null, '#1c7a6c', 2.7),
   meerkats: plaque('MEERKATS', null, '#a0602c', 2.7),
 };
-export const sign = signer(SIGNS);
+const front = signer(SIGNS);
+/** a sign as the kit makes it. back: 1 for one that hangs free or stands on posts: three planks and two battens on its other side */
+export const sign = (o, name, x, y, z, w, more = {}) => {
+  const h = front(o, name, x, y, z, w, more);
+  if (more.back)
+    o.in(x, y, z, Math.PI, (q) => {
+      const a = w / 2 + 0.02,
+        b = h / 6;
+      for (let i = -1; i <= 1; i++) flat(q, rect(-a, i * 2 * b - b + 0.02, a, i * 2 * b + b - 0.02), 0.007, i ? '#a8623f' : '#b9724a', { m: 'wall' });
+      for (const s of [-1, 1]) beam(q, [s * w * 0.34 - 0.06, -h / 2, 0.007], [s * w * 0.34 + 0.06, h / 2, 0.045], '#7a4336');
+    });
+  return h;
+};

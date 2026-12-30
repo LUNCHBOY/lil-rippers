@@ -1,8 +1,8 @@
-import { dice, floorOn, rect, ring, disc, beam, cloth, cable } from '../kit/draw.js';
-import { treeAt, lampPost, bench, bush, bulbs, pot, crate } from '../kit/things.js';
+import { dice, floorOn, rect, ring, disc, beam, cloth, cable, tone } from '../kit/draw.js';
+import { treeAt, lampPost, bench, bush, pot, crate } from '../kit/things.js';
 import { ground, paving, hills } from '../kit/ground.js';
 import { sign } from './signs.js';
-const { sin, cos, PI } = Math;
+const { sin, cos, abs, PI } = Math;
 export const petals = ['#ff5240', '#ffe479', '#f54882', '#ff9548', '#fff3c7'];
 export const leaves = ['#337058', '#77a046', '#96b851', '#449962'];
 // x, z, and how much taller than the others: the first one hangs over two footpaths
@@ -28,6 +28,9 @@ export const shade = [
   [-18.6, -18.4],
   [18.8, -19.6],
 ];
+/** every third tree of the gardens is in blossom: rose and shell pink in turn, so its crown keeps its lumps in the shade as well */
+const crownOf = (i) => (i % 3 ? ['#5f9042', '#a3bd53'] : ['#f2a5a6', '#fff0ea']),
+  blossom = { tint: '#ffcabd', dab: 0.36, share: 0.45, bloom: '#fff3ec' };
 /** the back row moves out by as much as the zoo has grown */
 const north = (z) => (z < -10 ? z - 57 : z);
 export function trees() {
@@ -40,9 +43,8 @@ export function trees() {
       z,
       5.2 + r() * 2,
       6.3 + r() * 2.9 + up,
-      i % 3 ? '#5f9042' : '#ec84a0',
-      i % 3 ? '#a3bd53' : '#ffc7cd',
-      { seed: 24 + i, cell: 'trees', surf: 'wire' },
+      ...crownOf(i),
+      { seed: 24 + i, cell: 'trees', surf: 'wire', ...(i % 3 ? null : blossom) },
     ),
   );
   for (let i = 0; i < 33; i++) {
@@ -61,7 +63,7 @@ export function trees() {
         6 + r() * 7,
         leaves[i % 4],
         i % 6 ? '#99b44d' : '#fed28f',
-        { seed: 49 + i, surf: 'wire', cell: 'far' },
+        { seed: 49 + i, surf: 'wire', cell: 'far', far: 1 },
       ),
     );
   }
@@ -69,11 +71,11 @@ export function trees() {
   for (let i = 0; i < 24; i++) {
     const s = i % 2 ? 1 : -1;
     trees.push(
-      treeAt('side-' + i, s * (27 + r() * 7), -13 - (i >> 1) * 5.4 - r() * 3, 6 + r() * 5, 6 + r() * 7, leaves[i % 4], i % 5 ? '#99b44d' : '#fed28f', { seed: 91 + i, surf: 'wire', cell: 'far' }), // prettier-ignore
+      treeAt('side-' + i, s * (27 + r() * 7), -13 - (i >> 1) * 5.4 - r() * 3, 6 + r() * 5, 6 + r() * 7, leaves[i % 4], i % 5 ? '#99b44d' : '#fed28f', { seed: 91 + i, surf: 'wire', cell: 'far', far: 1 }), // prettier-ignore
     );
   }
   for (const [i, [x, z]] of shade.entries())
-    trees.push(treeAt('north-' + i, x, z, 5 + r() * 1.8, 6.2 + r() * 2.4, i % 3 ? '#5f9042' : '#ec84a0', i % 3 ? '#a3bd53' : '#ffc7cd', { seed: 131 + i, cell: 'trees', surf: 'wire' })); // prettier-ignore
+    trees.push(treeAt('north-' + i, x, z, 5 + r() * 1.8, 6.2 + r() * 2.4, ...crownOf(i), { seed: 131 + i, cell: 'trees', surf: 'wire', ...(i % 3 ? null : blossom) })); // prettier-ignore
   return trees;
 }
 export function hillsides(o) {
@@ -89,30 +91,21 @@ export function hillsides(o) {
   }
   for (let i = 0; i < 26; i++) bush(o, (i % 2 ? 1 : -1) * 28.4, 1.2, -13 - (i >> 1) * 4.4, 3.7, { c: leaves[(i * 3) % 4] });
 }
-export function tulip(o, x, y, z, h, c) {
-  const m = { m: 'wall', s: null, seg: 5 };
-  o.rod([x, y, z], [x, y + h, z], 0.014, { ...m, c: '#45834b', open: 1 });
-  o.lathe(
-    [x, y + h, z],
-    [
-      [0, -0.05],
-      [0.075, -0.01],
-      [0.093, 0.108],
-      [0.053, 0.087],
-      [0, 0.065],
-    ],
-    { ...m, c, seg: 7 },
-  );
-  for (const s of [-1, 1])
-    o.poly(
-      [
-        [x, y, z],
-        [x + s * 0.11, y + h * 0.48, z + 0.06],
-        [x + s * 0.15, y + h * 0.88, z - 0.03],
-        [x, y + 0.16, z - 0.025],
-      ],
-      { ...m, c: s > 0 ? '#93bc48' : '#509647', two: 1 },
-    );
+/** a tulip: three petals closed to a cup, the tips a little apart, and two broad leaves. k: how large */
+export function tulip(o, x, y, z, h, c, k = 1.3) {
+  const m = { m: 'thin', s: null },
+    turn = x * 7 + z * 5,
+    at = (a, r, v) => [x + sin(a) * r * k, y + h + v * k, z + cos(a) * r * k];
+  o.rod([x, y, z], [x, y + h, z], 0.016, { ...m, c: '#45834b', open: 1, seg: 3, far: 1 });
+  for (let i = 0; i < 3; i++) {
+    const a = turn + i * 2.094;
+    o.poly([at(a, 0.01, -0.05), at(a + 1.05, 0.088, 0.015), at(a + 0.8, 0.098, 0.1), at(a + 0.3, 0.092, 0.15), at(a - 0.25, 0.09, 0.155), at(a - 0.8, 0.098, 0.1), at(a - 1.05, 0.088, 0.015)], { ...m, c: tone(c, [0.12, 0.05, -0.03][i]), two: 1, back: tone(c, -0.3) }); // prettier-ignore
+  }
+  for (const s of [-1, 1]) {
+    const [u, v] = [sin(turn + s * 1.4), cos(turn + s * 1.4)],
+      leaf = (r, t, w) => [x + (u * r + v * w) * k, y + h * t, z + (v * r - u * w) * k];
+    o.poly([leaf(0, 0, -0.015), leaf(0.1, 0.45, -0.05), leaf(0.19, 0.95, 0), leaf(0.1, 0.45, 0.05), leaf(0, 0, 0.015)], { ...m, c: s > 0 ? '#93bc48' : '#509647', two: 1 }); // prettier-ignore
+  }
 }
 export function bed(o, x, z, a, b, seed) {
   const r = dice(seed);
@@ -133,20 +126,27 @@ export function bed(o, x, z, a, b, seed) {
     }
     for (let i = 0; i < 6; i++)
       bush(q, a * 0.48 * cos(i * 1.047), 0.21, b * 0.42 * sin(i * 1.047), 0.17 + r() * 0.046, { c: leaves[i % 4] });
-    for (let i = 0; i < 48; i++) {
-      const u = i * 2.4,
-        d = 0.52 + 0.42 * r();
-      tulip(
-        q,
-        d * (a - 0.12) * cos(u),
-        0.162,
-        d * (b - 0.12) * sin(u),
-        0.19 + 0.19 * r(),
-        petals[(seed + (i % 3 ? 1 : 0)) % 5],
-      );
+    // two rings of tulips, each in one colour
+    for (let i = 0; i < 30; i++) {
+      const out = i < 18,
+        u = out ? (i * PI) / 9 + 0.2 * r() : ((i - 18) * PI) / 6 + 0.3 * r(),
+        d = out ? 0.86 + 0.08 * r() : 0.56 + 0.1 * r();
+      tulip(q, d * (a - 0.12) * cos(u), 0.162, d * (b - 0.12) * sin(u), (out ? 0.2 : 0.29) + 0.08 * r(), petals[(seed + (out ? 1 : 0)) % 5]);
     }
   });
 }
+/** a string of small bulbs, as in the kit, but round only as far as one sees at five centimetres */
+export function lights(o, a, b, sag, n, cols = ['#fff0bf']) {
+  const at = cable(o, a, b, sag, { r: 0.009 });
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = at((i + 0.5) / n);
+    o.rod([x, y, z], [x, y - 0.06, z], 0.016, { m: 'thin', c: '#3b3340', s: null, seg: 4, open: 1, far: 1 });
+    o.ball([x, y - 0.1, z], 0.052, { m: 'glow', c: cols[i % cols.length], s: null, seg: 6, rings: 4, far: 1 });
+  }
+}
+/** a bush on the far side of a rail or a hedge, where nobody walks up to it: the same shape with fewer corners. top: how high it reaches */
+export const thicket = (o, x, z, r, top, c, more) =>
+  o.plant({ kind: 'bush', at: [x, 0, z], size: [r * 2.2, top, r * 2.2], color: c, color2: tone(c, 0.14), share: 0.3, seed: Math.round(abs(x * 7 + z * 13)) + 1, dab: 0.3, far: 1, ...more }); // prettier-ignore
 function pennants(o, from, to) {
   const at = cable(o, from, to, 0.86);
   for (let i = 1; i <= 18; i++) {
@@ -236,17 +236,16 @@ export function garden(o) {
     bed(o, x, z, a, b, k);
   for (const s of [-1, 1]) {
     for (let i = 0; i < (s > 0 ? 2 : 15); i++) bush(o, s * 14.38, 0.49, 5.32 + i * 0.845, 0.82, { c: leaves[i % 4] });
-    for (let i = 0; i < 4; i++) bush(o, s * (8.48 + i * 0.89), 0.65, -15.95, 1.05, { c: leaves[(i + 1) % 4] });
     for (let i = 0; i < 7; i++) bush(o, s * (8.35 + i * 0.89), 0.65, s > 0 ? 20.6 : 18.14, 1.13, { c: leaves[i % 4] });
   }
   for (const z of [5.7, -5.45]) pennants(o, [-5.78, 5.15, z], [5.78, 5.15, z]);
-  bulbs(o, [-10.9, 4.34, -11.65], [-5.75, 4.22, -5.5], 0.77, 10);
+  lights(o, [-10.9, 4.34, -11.65], [-5.75, 4.22, -5.5], 0.77, 10);
   bench(o, -9.66, -9.68, 0.7);
   bench(o, 4.3, 13.95, PI);
   bench(o, -9.61, 2.01, 1.82);
   for (const x of [-8.9, 8.9]) pot(o, x, -14.42);
   crate(o, 9.02, 12.92, 1.64, 0.84, 1.02);
   o.in(9.47, 0, 13.08, PI, (q) => sign(q, 'den', 0, 1.86, 0, 2.02, { board: '#54303e' }));
-  sign(o, 'garden', -6.46, 1.01, -12.81, 2.13, { board: '#663530' });
+  sign(o, 'garden', -6.46, 1.01, -12.76, 2.13, { board: '#663530', back: 1 });
   for (const x of [-7.17, -5.73]) beam(o, [x - 0.04, 0, -12.86], [x + 0.04, 1.09, -12.78], '#653840');
 }
