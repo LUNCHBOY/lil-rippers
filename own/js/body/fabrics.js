@@ -329,32 +329,32 @@ const fabrics = {
         flower(x, y, r, '#ff7770', cream, 5);
     },
   },
-  // Xochitl's Xochimilco flower boat, reflected in the hem.
+  // Xochitl in the ring. A marigold bursts open over her heart, and its flames run down both sides.
   marigold: {
-    sleeves: bell(0.45, 0.35),
-    skirt: spread(0.34, 0.077),
-    top({ base, band, path, flower, cuff }) {
-      base('#fff3d8');
-      cuff('#c91656', 347, 52);
-      cuff('#ff9d15', 298, 14);
-      path('#c91656', [-212, 1320, 212, 1320, 151, 1178, 0, 1087, -151, 1178]);
-      for (let i = -3; i <= 3; i++) flower(i * 49, 1146 + 26 * Math.abs(i), 26, i % 2 ? '#ffab10' : cream, '#f16619');
-      band('#007c75', 710, 249, -215, 430);
-      band('#ffbe2c', 913, 13, -215, 430);
+    back: true,
+    skirt: () => {},
+    top({ base, band, path, oval, cuff }) {
+      base('#1c1426');
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8,
+          r = i % 2 ? 205 : 150;
+        path(i % 2 ? '#ff7a12' : '#ffc21f', [Math.cos(a - 0.17) * 40, 1125 + Math.sin(a - 0.17) * 40, Math.cos(a) * r, 1125 + Math.sin(a) * r, Math.cos(a + 0.17) * 40, 1125 + Math.sin(a + 0.17) * 40]);
+      }
+      oval('#f0206c', 0, 1125, 54);
+      oval('#ffc21f', 0, 1125, 30);
+      for (const s of both) {
+        path('#f0206c', [s * 62, 1330, s * 104, 1240, s * 190, 1160, s * 300, 1100, s * 262, 1062, s * 160, 1128, s * 82, 1214, s * 44, 1330]);
+        path('#ff7a12', [s * 200, 700, s * 128, 850, s * 170, 860, s * 112, 990, s * 176, 965, s * 150, 1080, s * 260, 960, s * 260, 700]);
+      }
+      band('#ffc21f', 905, 100, -230, 460);
+      band('#f0206c', 925, 60, -230, 460);
+      cuff('#ff7a12', 310, 20);
     },
-    bottom({ base, path, band, oval, flower }) {
-      base('#7b174e');
-      band('#ea2462', 290, 145);
-      band('#ff9618', 354, 40);
-      band(cream, 410, 9);
-      for (let i = -3; i <= 3; i++) {
-        const x = i * 79,
-          y = 537 + 60 * (i & 1);
-        path(teal, [x - 28, 446, x + 6, y + 12], 13);
-        oval('#44c198', x + 16, 470, 32, 14, 0.58);
-        flower(x, y, 50, '#fa6714', cream, 10);
-        flower(x, y, 34, '#ffbb1c', '#f95727', 8);
-        flower(x, y + 115, 18, cream, '#ff9023');
+    bottom({ base, path }) {
+      base('#1c1426');
+      for (const s of both) {
+        path('#ff7a12', [s * 260, 1000, s * 128, 960, s * 158, 860, s * 112, 780, s * 150, 720, s * 104, 610, s * 140, 560, s * 98, 440, s * 260, 300]);
+        path('#ffc21f', [s * 260, 1000, s * 158, 930, s * 180, 850, s * 142, 770, s * 172, 700, s * 136, 600, s * 160, 540, s * 126, 450, s * 260, 360]);
       }
     },
   },
@@ -388,92 +388,69 @@ const fabrics = {
       oval('#63172e', 0, 1099, 6);
     },
   },
-  // Claude. A wetsuit under hibiscus board shorts, with a strap for his board.
+  // Claude. A wetsuit the colour of deep water, a wave of foam across it, and shorts as orange as the fish of the reef.
   breakers: {
     back: true,
-    top({ base, path, band, cuff }, back) {
-      base('#12273a');
+    top({ base, path, band, cuff }) {
+      base('#1257d6');
       for (const s of both) {
-        path('#028b9a', [s * 65, 1317, s * 220, 1324, s * 420, 1080, s * 267, 1060, s * 116, 1166]);
-        path('#25dec1', [s * 80, 1316, s * 156, 1196, s * 289, 1094], 23);
+        path('#0b2f86', [s * 60, 1330, s * 200, 1330, s * 470, 1040, s * 300, 900, s * 190, 1070, s * 110, 1190]);
+        path('#ff6a1a', [s * 84, 1318, s * 150, 1210, s * 300, 1070, s * 420, 960], 26);
+        path('#fff6dc', [s * 104, 1322, s * 172, 1222, s * 322, 1082, s * 440, 972], 9);
       }
-      cuff('#102038', 345, 132);
-      cuff('#ff6544', 305, 31);
-      cuff(cream, 336, 12);
-      band('#f04e32', 820, 140, -199, 398);
-      if (!back) {
-        const sling = [123, 1312, 69, 1205, -179, 950];
-        path('#071326', sling, 58);
-        path('#394664', sling, 33);
-        path('#ffbc34', [-15, 1120, -45, 1088], 39);
-        path(ink, [-21, 1114, -39, 1094], 24);
-      }
+      const wave = [-260, 1010, -170, 1090, -90, 1100, -30, 1040, 40, 1010, 110, 1060, 180, 1130, 260, 1120, 260, 700, -260, 700];
+      path('#fff6dc', wave.map((v, i) => (i % 2 && v > 700 ? v + 20 : v)));
+      path('#2fc3e8', wave);
+      path('#0b2f86', [-260, 940, -150, 1000, -60, 950, 40, 920, 140, 990, 260, 1010, 260, 700, -260, 700]);
+      cuff('#ff6a1a', 330, 60);
+      cuff('#fff6dc', 296, 10);
     },
     skirt(p, i) {
-      p[i] *= 1 + 0.12 * Math.min(1, Math.max(0, (p[i + 1] - 0.49) / 0.07));
+      p[i] *= 1 + 0.16 * Math.min(1, Math.max(0, (p[i + 1] - 0.49) / 0.07));
     },
     bottom({ base, path, band, flower }) {
-      base('#12273a');
-      band('#f04e32', 538, 460);
-      band('#ffab25', 541, 33);
-      band(cream, 577, 14);
+      base('#0b2f86');
+      band('#ff6a1a', 538, 470);
+      band('#ffd277', 541, 30);
+      band('#1257d6', 571, 26);
       for (const s of both) {
-        for (const [x, y, r] of [[123, 765, 62], [56, 635, 32], [167, 626, 24]]) {
-          flower(s * x, y + s * 22, r, s > 0 ? '#ffcc44' : '#ffe7a8', '#c42e31', 5);
-          path(teal, [s * x, y + s * 22 + 17, s * (x - 46), y + s * 22 + 61, s * (x - 22), y + s * 22 + 19]);
-        }
+        path('#ffd277', [0, 640, s * 60, 720, s * 120, 690, s * 220, 800, s * 260, 760, s * 260, 700, s * 130, 640, s * 60, 660]);
+        flower(s * 112, 850, 58, '#fff6dc', '#1257d6', 5);
       }
     },
   },
-  // Cem. A potter's terracotta wrap with bands of turquoise slip.
+  // Yaman. A shepherd's red wool, and round his middle a sash as wide as two hands.
   glaze: {
     back: true,
     top({ base, band, path, diamond, oval, cuff }, back) {
-      base('#bc4628');
-      cuff('#174459', 281, 118);
-      cuff('#26b5b3', 291, 48);
+      base('#c22b26');
+      cuff('#20304f', 281, 118);
+      cuff('#0f8f98', 291, 48);
       if (!back) {
-        path('#173651', [-87, 1304, 0, 1170, 88, 1304], 44);
-        path('#ffdc89', [-71, 1304, 0, 1194, 71, 1304], 15);
-        path('#173651', [0, 1170, 0, 1025], 34);
-        for (const y of [1113, 1063]) oval(gold, 0, y, 9);
+        path('#fff1cd', [-60, 1320, 60, 1320, 0, 1130]);
+        for (const s of both) path('#ffb92e', [s * 74, 1320, 0, 1118], 20);
+        for (const y of [1075, 1035]) oval('#ffb92e', 0, y, 11);
       }
-      band('#183752', 905, 128, -204, 408);
-      for (let i = -3; i <= 3; i++) {
-        diamond('#21b6ae', i * 79, 971, 40, 55);
-        diamond(cream, i * 79, 971, 20, 30);
-        oval('#bd4326', i * 79, 971, 10);
-      }
-      band(gold, 866, 12, -230, 460);
+      for (const s of both) for (let i = 0; i < 4; i++) diamond(i % 2 ? '#fff1cd' : '#ffb92e', s * (112 + i * 4), 1180 - i * 46, 20, 20);
+      band('#7c1a22', 838, 184, -260, 520);
+      for (const [y, h, c] of [[984, 22, '#ffb92e'], [930, 34, '#0f8f98'], [878, 34, '#fff1cd'], [842, 18, '#ffb92e']]) band(c, y, h, -260, 520);
+      for (let i = -4; i <= 4; i++) diamond('#20304f', i * 58, 947, 22, 15);
     },
   },
+  // Ruth. The ridge under snow, right across her, and the last light behind it.
   summit: {
+    back: true,
     top({ base, path, band, cuff }) {
-      base('#245547');
-      band('#449695', 1080, 270);
+      base('#2f7fc0');
+      band('#ff6a1f', 1085, 90);
+      band('#ffc46a', 1085, 34);
       for (const s of both) {
-        path(cream, [0, 1100, s * 112, 1252, s * 180, 1164, s * 223, 1204, s * 350, 1050, 0, 1010]);
-        path('#245547', [
-          0,
-          1112,
-          s * 70,
-          1159,
-          s * 86,
-          1125,
-          s * 124,
-          1176,
-          s * 201,
-          1116,
-          s * 232,
-          1156,
-          s * 345,
-          1037,
-          0,
-          920,
-        ]);
+        path('#f6fbff', [0, 1130, s * 60, 1050, s * 110, 1190, s * 180, 1080, s * 250, 1200, s * 330, 1090, s * 330, 700, 0, 700]);
+        path('#8fdcf5', [0, 1080, s * 60, 990, s * 108, 1120, s * 150, 1000, s * 190, 1050, s * 246, 1130, s * 270, 1000, s * 330, 1040, s * 330, 700, 0, 700]);
+        path('#1a2340', [0, 980, s * 70, 900, s * 130, 990, s * 200, 900, s * 330, 960, s * 330, 700, 0, 700]);
       }
-      cuff('#e57721', 342, 59);
-      cuff(cream, 294, 13);
+      cuff('#1a2340', 345, 70);
+      cuff('#ff6a1f', 303, 16);
     },
   },
   // Shen Wei. Wide ochre sleeves and a pieced mantle over his left shoulder.
@@ -509,106 +486,86 @@ const fabrics = {
       band('#cd5f18', 300, 30);
     },
   },
-  // Inonge. Broken reflections, then the rows of scutes on Quiet Water.
+  // Inonge. The red of the festival boats, and the rows of scutes on Quiet Water.
   river: {
-    skirt: spread(0.05, 0.11),
+    skirt: spread(0.22, 0.13),
     top({ base, path, band, diamond }) {
-      base('#025163');
-      for (const [c, y] of [
-        [gold, 1110],
-        ['#ff7132', 1150],
-        [cream, 1190],
-      ])
-        path(c, [-251, y + 107, -125, y + 74, 0, y, 125, y + 74, 251, y + 107], 30);
-      band('#ffc830', 882, 137);
-      for (let i = -2; i <= 2; i++) diamond('#e95121', i * 62, 980, 27);
+      base('#e8361f');
+      for (const [c, y] of [['#0c4a40', 1110], ['#ffbe26', 1150], ['#fff1cd', 1190]]) path(c, [-251, y + 107, -125, y + 74, 0, y, 125, y + 74, 251, y + 107], 30);
+      band('#ffbe26', 872, 150);
+      band('#0c4a40', 892, 110);
+      for (let i = -3; i <= 3; i++) diamond('#ffbe26', i * 58, 947, 24, 46);
     },
     bottom({ base, band, path, diamond }) {
-      base('#007b82');
+      base('#e8361f');
       for (let i = 0; i < 5; i++) {
-        const y = 357 + i * 108;
+        const y = 367 + i * 104;
         for (let j = -3; j <= 3; j++) {
           const x = j * 103 + (i % 2) * 51;
-          path('#183456', [x - 54, y + 10, x, y + 65, x + 54, y + 10, x, y - 23]);
-          diamond(i % 2 ? '#19b2aa' : '#ffb424', x, y + 12, 32, 23);
+          path('#0c4a40', [x - 50, y + 12, x, y + 62, x + 50, y + 12, x, y - 26]);
+          diamond(i % 2 ? '#1d8a5a' : '#ffbe26', x, y + 16, 27, 22);
         }
       }
-      band('#e75121', 292, 60);
-      band(gold, 347, 12);
-      band(gold, 876, 112);
+      band('#0c4a40', 262, 78);
+      for (let i = -5; i <= 5; i++) path('#fff1cd', [i * 56 - 28, 340, i * 56 + 28, 340, i * 56, 276]);
+      band('#ffbe26', 338, 13);
+      band('#ffbe26', 876, 112);
     },
   },
-  // Zohra. A mariniere under saffron oilskins. Mistral on the bib.
+  // Magali. The stripes of a sailor, and over them the flag of the ship she thinks the market is.
   port: {
     back: true,
-    top({ base, band, oval, path }, back) {
-      base(cream);
-      for (let i = 0; i < 9; i++) band('#142c5a', 796 + i * 59, 27);
-      if (back) {
-        for (const s of both) path('#ef9212', [s * 94, 1300, -s * 121, 907], 39);
-        band('#ffaf16', 700, 226, -183, 366);
-        return;
-      }
-      band('#ffaf16', 700, 415, -146, 292);
-      for (const s of both) {
-        path('#f29a12', [s * 96, 1070, s * 92, 1315], 39);
-        oval('#24344b', s * 96, 1087, 13);
-      }
-      path(
-        '#c41d2b',
-        [-45, 1020, -48, 1074, -12, 1052, 9, 1088, 24, 1053, 59, 1078, 46, 995, 98, 1049, 96, 941, 44, 981],
-      );
-      oval('#e93526', -13, 993, 78, 49);
-      oval(cream, -53, 1004, 16);
-      oval(ink, -57, 1004, 9);
-      path('#922433', [-107, 905, -107, 843, 107, 843, 107, 905], 7);
+    top({ base, band, path, oval }, back) {
+      base('#fff3dc');
+      for (let i = 0; i < 9; i++) band('#16265e', 800 + i * 59, 29);
+      band('#16265e', 846, 58, -260, 520);
+      band('#fff3dc', 904, 46, -260, 520);
+      band('#e3242b', 950, 58, -260, 520);
+      if (back) return;
+      oval('#ffbf2b', 0, 927, 62, 54);
+      oval('#16265e', 0, 927, 48, 41);
+      path('#ffbf2b', [0, 955, 0, 898], 8);
+      path('#ffbf2b', [-26, 916, -14, 899, 0, 895, 14, 899, 26, 916], 8);
     },
   },
-  // Duy. Sword ferns growing up the sleeves of a rain shell.
+  // Leif. Lumberjack's flannel, worn by three before him.
   cedar: {
-    top({ base, path, oval, cuff }) {
-      base('#0c544d');
-      for (const s of both) {
-        path('#139582', [0, 1250, s * 211, 1310, s * 179, 861, 0, 1002]);
-        path('#caf04f', [s * 370, 950, s * 130, 1264], 9);
-        for (let i = 0; i < 7; i++) {
-          const x = 184 + i * 27,
-            y = 1196 - 35 * i;
-          oval('#b4df41', s * (x - 23), y + 4, 40 - i * 2, 10, 0);
-          oval('#e5f584', s * (x + 2), y + 31, 11, 43 - i * 2);
-        }
-      }
-      cuff('#ffad21', 367, 77);
+    back: true,
+    top({ base, band, path, cuff }) {
+      base('#c4302b');
+      for (let y = 760; y < 1360; y += 92) band('#22304f', y, 40, -200, 400);
+      for (let x = -184; x <= 184; x += 92) path('#7a1f35', [x, 700, x, 1340], 38);
+      for (let y = 760; y < 1360; y += 92) for (let x = -184; x <= 184; x += 92) path('#141c33', [x - 19, y, x + 19, y, x + 19, y + 40, x - 19, y + 40]);
+      for (let y = 826; y < 1360; y += 92) band('#ffb04a', y, 5, -200, 400);
+      for (const s of both) path('#c4302b', [s * 176, 1010, s * 128, 1160, s * 150, 1290, s * 470, 1000, s * 440, 820]);
+      for (let s = 60; s < 470; s += 92) cuff('#22304f', s, 40), cuff('#ffb04a', s + 46, 5);
     },
   },
-  // Odessa. An ivory jacket, black satin lapels and a gallery frieze at the hem.
+  // Cornelia. A black dress that was torn once, and mended in gold like the griffin.
   curator: {
-    showCollar: true,
     back: true,
-    skirt: spread(-0.15, 0.035),
-    top({ base, path, band, cuff, oval }, back) {
-      base('#fff1d7');
-      cuff('#251932', 382, 64);
-      cuff('#d49a43', 333, 9);
-      if (back) {
-        path('#d3ad95', [0, 1305, 0, 810], 5);
-        return;
-      }
-      path('#291937', [-99, 1319, 96, 1319, -34, 948]);
-      for (const s of both) {
-        path('#43314e', [s * 76, 1316, s * 148, 1190, s * 94, 1185, s * 128, 1162, -34, 948]);
-        path('#d49544', [s * 128, 1162, -34, 948], 6);
-        for (const y of [893, 961]) oval('#be8231', s * 50, y, 11);
-        band('#caa482', 854, 10, s * 112 - 38, 76);
-      }
+    skirt: spread(-0.06, 0.13),
+    top({ base, path, band, cuff }) {
+      base('#1b1524');
+      path('#f7b52c', [-260, 1180, -150, 1120, -96, 1160, -20, 1060, 34, 1090, 90, 980, 150, 1010, 260, 900], 11);
+      path('#f7b52c', [-20, 1060, -60, 980, -30, 900, -70, 800], 8);
+      path('#f7b52c', [-96, 1160, -70, 1260, -90, 1330], 8);
+      path('#f7b52c', [90, 980, 60, 900, 96, 800], 7);
+      path('#f7b52c', [34, 1090, 80, 1190, 60, 1330], 6);
+      band('#f7b52c', 912, 40, -230, 460);
+      cuff('#fff5e2', 300, 14);
     },
     bottom({ base, band, path }) {
-      base('#281830');
-      for (const h of [349, 426]) band('#e5b969', h, 7);
-      for (let i = -3; i < 3; i++) {
-        const x = i * 66;
-        path('#dea455', [x, 366, x, 416, x + 46, 416, x + 46, 387, x + 24, 387, x + 24, 366, x + 66, 366], 9);
-      }
+      base('#1b1524');
+      path('#f7b52c', [-70, 1000, -40, 860, -92, 760, -30, 640, -76, 520, -20, 400, -50, 260], 11);
+      path('#f7b52c', [96, 1000, 120, 850, 70, 740, 128, 600, 84, 470, 130, 330], 9);
+      path('#f7b52c', [-92, 760, -190, 700, -260, 720], 7);
+      path('#f7b52c', [-30, 640, 40, 610, 128, 600], 7);
+      path('#f7b52c', [-76, 520, -150, 450, -260, 470], 7);
+      path('#f7b52c', [84, 470, 20, 440, -20, 400], 7);
+      band('#fff5e2', 270, 56);
+      for (let i = -6; i <= 6; i++) path('#2c5fd0', [i * 44 - 15, 298, i * 44, 316, i * 44 + 15, 298, i * 44, 280]);
+      band('#f7b52c', 326, 12);
     },
   },
   // Lucien. Cream raglan sleeves on a blue body, and two rows of felt letters.
@@ -638,35 +595,28 @@ const fabrics = {
       cuff('#1e1b22', 400, 70);
     },
   },
-  // Calvin. Black tiger bars cut into a Cincinnati satin jacket.
+  // Otto. A ringmaster's coat with the stripes of a tiger, and gold cord from button to button.
   sundown: {
-    top({ base, path, cuff, band }) {
-      base('#ff7716');
+    back: true,
+    top({ base, path, cuff, band, oval }, back) {
+      base('#ff7412');
       for (const s of both) {
-        path('#ffb22b', [0, 1146, s * 296, 1300, 0, 1360]);
-        for (let i = 0; i < 4; i++) {
-          const x = 145 + i * 68,
-            y = 1286 - i * 65;
-          path('#171e2f', [
-            s * x,
-            y + 30,
-            s * (x + 45),
-            y + 12,
-            s * (x + 11),
-            y - 71,
-            s * (x - 74),
-            y - 115,
-            s * (x - 23),
-            y - 49,
-          ]);
+        for (let i = 0; i < 7; i++) {
+          const y = 1290 - i * 74;
+          path('#1d1524', [s * 210, y + 22, s * 150, y - 4, s * (back ? 24 : 78), y - 34, s * 146, y - 30, s * 214, y - 14]);
         }
-        path('#172332', [s * 220, 1098, s * 204, 1037, s * 47, 997]);
-        path('#172332', [s * 211, 991, s * 216, 951, s * 99, 942]);
       }
-      cuff(ink, 400, 83);
-      cuff(cream, 371, 15);
-      band(ink, 804, 103, -210, 420);
-      band(cream, 875, 11, -210, 420);
+      for (let s = 40; s < 330; s += 66) cuff('#1d1524', s, 24);
+      if (!back) {
+        path('#fff1d2', [-52, 1340, 52, 1340, 62, 1100, 0, 800, -62, 1100]);
+        for (let i = 0; i < 4; i++) {
+          const y = 1190 - i * 62;
+          path('#ffb52e', [-74, y + 14, 0, y - 6, 74, y + 14], 14);
+          for (const s of both) oval('#ffb52e', s * 78, y + 14, 13);
+        }
+      }
+      band('#d8203a', 862, 66, -230, 460);
+      band('#ffb52e', 922, 12, -230, 460);
     },
   },
 };

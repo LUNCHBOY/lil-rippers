@@ -4,6 +4,7 @@
 //   RIPLORD  Ruth Haskell, the ranger               FOLK   how they spend the evening, with four more who only camp here
 import { withMore } from '../kit/soul.js';
 import { more } from './more.js';
+import { firstfrost } from '../../folk/lords.js';
 const SKIN = { light: '#f5d0b0', sand: '#ecbf98', olive: '#dfae82', warm: '#d49e72', tan: '#c08a60', brown: '#a56f4b', dark: '#80523c' },
   boot = (main, sole = '#f3dfb8') => ({ id: 'boot', colors: { main, sole } }),
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
@@ -138,7 +139,7 @@ export const HERO = {
     },
   },
 };
-/** the ranger. On the summit five hundred times, and signs the book every time */
+/** the ranger. On the summit five hundred times, most of them in the snow, and signs the book every time */
 export const RIPLORD = {
   id: 'timp-riplord',
   name: 'Ruth Haskell',
@@ -151,7 +152,7 @@ export const RIPLORD = {
     ['tent-door', 'keep', 70],
     ['tent-door', 'wave', 6],
   ],
-  early: ['Evening. The top first, then the top.', 'Sign the book up there. I will know.', 'No hurry. The mountain is not going.'],
+  early: ['Evening. The top first, then the top.', 'Sign the book up there. I will know.', 'Cold? This is my beach weather.'],
   ready: 'I saw your name in the book. Shall we?',
   beaten: 'Five hundred times up, and never saw that.',
   card: { line: 'Five hundred times on the summit' },
@@ -164,27 +165,18 @@ export const RIPLORD = {
     says: { hi: ['First Frost comes early up here.', 'Feet apart. Deep breath. Good.'], won: ['Same time tomorrow?', 'You read the ground well.'], lost: ['Well, look at that. Put it in the book!'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'soft', cheeks: 0.5, jowl: 0.08, rest: 'warm', eyes: 'crescent', eyeSize: 1, brows: 'arch', browSize: 0.95, nose: 'soft', noseSize: 0.5, mouth: 'wide', lashes: 0.6, blush: 0.6, creases: 0.2, freckles: 0.65, brow: '#722f25' }, // prettier-ignore
-    hair: { style: 'braid', color: '#a3321f', color2: '#e66826', tie: '#7fb6d8' },
-    body: { skin: SKIN.sand, height: 1.68, weight: 0.3, shoulders: 0.4, age: 39 },
+    face: { shape: 'oval', cheeks: 0.45, jaw: 0.25, rest: 'grin', eyes: 'almond', eyeSize: 1.06, brows: 'wing', browSize: 1.05, browY: 0.15, nose: 'straight', noseSize: 0.45, mouth: 'wide', lashes: 0.8, blush: 0.8, creases: 0.15, freckles: 0.9, brow: '#a8401f' }, // prettier-ignore
+    hair: { style: 'pixie', color: '#c23f1c', color2: '#ff8a3f' },
+    body: { skin: '#fbd3b8', height: 1.78, weight: 0.3, shoulders: 0.9, age: 39 },
     wear: {
       hat: null,
-      top: { id: 'wind', fabric: 'summit', colors: { main: '#2e5146', rib: '#1a3836', zip: '#f5ac39', tee: '#fa9732', collar: '#fff1c5', lapel: '#2f4a3a', lining: '#153338' } },
-      bottom: { id: 'cargo', colors: { main: '#685035', pocket: '#96633e', flap: '#553c30', button: '#f9b941', seam: '#3c3533' } },
-      shoes: boot('#7a4430'),
+      top: { id: 'shell', fabric: 'summit', colors: { main: '#2f7fc0', lapel: '#f6fbff', zip: '#ff6a1f', tee: '#ff6a1f', rib: '#1a2340', string: '#ffe2a8', lining: '#1a2340' } },
+      bottom: { id: 'panel', colors: { main: '#1a2340', side: '#2f7fc0', seam: '#8fdcf5' } },
+      shoes: { id: 'boot', colors: { main: '#ff6a1f', toe: '#1a2340', sole: '#c9d6e6', line: '#f6fbff', tab: '#f6fbff', lace: '#ffe2a8' } },
       extra: [],
     },
   },
-  wears: ({ head, chest }) => {
-    // Felt campaign hat. The gold badge repeats the summit on her jacket.
-    head.cyl(0.218, 0.218, 0.013, '#94552e', [0, 0.134, -0.012], { n: 36, s: [1, 1, 0.94] });
-    head.cyl(0.119, 0.084, 0.116, '#c28545', [0, 0.192, -0.012], { n: 22 });
-    head.cyl(0.122, 0.113, 0.033, '#3d3028', [0, 0.16, -0.012], { n: 24 });
-    head.cut([[-0.03, 0], [0, 0.044], [0.03, 0]], 0.013, '#ffce4b', [0, 0.15, 0.108]);
-    chest.rope([[-0.078, 0.166, 0.02], [0, 0.153, 0.107], [0.08, 0.167, 0.02], [0, 0.2, -0.081]], 0.026, '#f26121', { closed: true, n: 24 });
-    chest.cut([[-0.048, 0], [0.047, 0], [0, -0.102]], 0.027, '#f26121', [0, 0.145, 0.115]);
-    chest.ring(0.017, 0.007, '#ffe387', [0, 0.121, 0.136], { n: 12 });
-  },
+  wears: firstfrost,
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [

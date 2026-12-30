@@ -4,6 +4,7 @@
 //   RIPLORD  comes to the bowl when everything else here is done (docs/notes/folk.md)
 //   FOLK     how they spend the day, with six more who only like it here (place.folk)
 import { BOSS_PAINT } from '../../model/boss-coats.js';
+import { bigwave } from '../../folk/lords.js';
 const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   moc = (main, apron) => ({ id: 'moc', colors: { main, saddle: main, apron, sole: '#f6e6c8', sock: '#fff1d6' } }),
@@ -171,23 +172,7 @@ export const HERO = {
   },
   wears: ({ chest }) => towel(chest, '#fff6e4', '#e8543c'),
 };
-// A shortboard strapped across his back. The rail and stringer show from either side.
-function shortboard(b) {
-  const outline = [[0, 0.829], [0.083, 0.726], [0.155, 0.581], [0.198, 0.424], [0.22, 0.21],
-    [0.217, -0.16], [0.186, -0.44], [0.14, -0.65], [0.087, -0.78]];
-  const rail = [...outline, ...outline.slice(1).reverse().map(([x, y]) => [-x, y])];
-  const rot = [0, 0, -0.26], at = [0.054, -0.249, -0.233];
-  b.cut(rail, 0.044, '#fa5527', at, { rot, bevel: 0.009 });
-  b.cut(rail, 0.066, '#fff4ce', at, { rot, s: [0.89, 0.957, 1] });
-  b.cut(rail, 0.069, '#00b8b4', at, { rot, s: [0.31, 0.935, 1] });
-  b.cut(rail, 0.072, '#ffb92c', at, { rot, s: [0.061, 0.928, 1] });
-  for (const s of [-1, 1]) {
-    b.box([0.4, 0.068, 0.083], '#202e43', [at[0] + s * 0.104, at[1] + s * 0.39, at[2]], { rot });
-    b.cut([[0, 0], [0.116, -0.13], [0.1, -0.02], [0, 0.116]], 0.013, '#183a4c',
-      [-0.1 + s * 0.074, -0.829, -0.267], { rot: [0, Math.PI / 2, 0] });
-  }
-}
-/** Claude has surfed this break since he was fourteen. */
+/** Claude has surfed this break since he was fourteen. A shark took a bite out of his board once. He kept the board, and some of the teeth */
 export const RIPLORD = {
   id: 'malibu-riplord',
   name: 'Claude',
@@ -202,7 +187,7 @@ export const RIPLORD = {
   early: [
     'See the kelp? Poppy lives there.',
     'See that curl? Same as when I was fourteen.',
-    'My first board was twice this heavy.',
+    'The shark? Nice guy. Terrible table manners.',
   ],
   ready: 'Here comes our set. Paddle out!',
   beaten: 'All these years and you taught me a turn!',
@@ -216,18 +201,18 @@ export const RIPLORD = {
     says: { hi: ['Poppy keeps her reef. Come and visit.', 'Deep breath. And in!'], won: ['Nobody moves Poppy off her reef!', 'Grab your board. One more wave!'], lost: ['You let her dash past. That is the trick!', 'Ha! Even the reef has a new tide.'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'square', cheeks: 0.33, jaw: 0.55, jowl: 0.2, rest: 'grin', eyes: 'gentle', eyeSize: 0.97, brows: 'thick', browSize: 1.1, browY: 0.16, nose: 'broad', noseSize: 0.6, mouth: 'wide', blush: 0.42, freckles: 0.58, creases: 0.35, brow: '#503a35', beard: { style: 'short', color: '#867371', amount: 0.72 } }, // prettier-ignore
-    hair: { style: 'gust', color: '#624133', color2: '#c1b3a7', tip: '#dbccae' },
-    body: { skin: '#e6b48e', height: 1.8, weight: 0.46, shoulders: 1.32, neck: 0.22, age: 50 },
+    face: { shape: 'square', cheeks: 0.33, jaw: 0.55, jowl: 0.2, rest: 'grin', eyes: 'gentle', eyeSize: 1.02, brows: 'thick', browSize: 1.15, browY: 0.2, nose: 'broad', noseSize: 0.6, mouth: 'wide', blush: 0.5, freckles: 0.7, creases: 0.35, brow: '#8a5a34', beard: { style: 'short', color: '#c9a274', amount: 0.72 } }, // prettier-ignore
+    hair: { style: 'gust', color: '#d98a2e', color2: '#ffd277', tip: '#fff6dc' },
+    body: { skin: '#e8b088', height: 1.84, weight: 0.5, shoulders: 1.6, neck: 0.3, age: 50 },
     wear: {
       hat: null,
-      top: { id: 'close', fabric: 'breakers', colors: { main: '#12273a' } },
-      bottom: { id: 'panel', colors: { main: '#12273a' } },
-      shoes: { id: 'bootie', colors: { main: '#10233a', sole: '#017d87', cuff: '#12273a' } },
-      extra: [{ id: 'shades', colors: { main: '#ff6928', lens: '#133953', glint: '#65ffff' } }],
+      top: { id: 'close', fabric: 'breakers', colors: { main: '#1257d6' } },
+      bottom: { id: 'panel', colors: { main: '#1257d6' } },
+      shoes: { id: 'bootie', colors: { main: '#10233a', sole: '#ff6a1a', cuff: '#1257d6' } },
+      extra: [],
     },
   },
-  wears: ({ chest }) => shortboard(chest),
+  wears: bigwave,
 };
 /** who else is here: they talk, and cheer */
 export const OTHERS = [

@@ -112,8 +112,8 @@ export const SIGNS = {
   grandlarge: { w: 3.4, h: 0.62, k: 200, draw: (x, W, H) => word(x, 'Le Grand Large', W / 2, H * 0.52, H * 0.84, CREAM, { side: '#7a2f42', fat: 0.05, max: W * 0.95 }) },
   ardoise: { w: 0.6, h: 0.84, k: 240, draw: slate('Midi', [['Soupe de poisson', ''], ['Aïoli', ''], ['Panisses', ''], ['Tarte au citron', '']]) },
   // ---------- the market
-  zohra: { w: 2.6, h: 0.56, k: 230, draw(x, W, H) {
-    word(x, 'Chez Zohra', W * 0.5, H * 0.52, H * 0.86, CREAM, { side: '#a02c22', fat: 0.06, max: W * 0.94 });
+  magali: { w: 2.6, h: 0.56, k: 230, draw(x, W, H) {
+    word(x, 'Chez Magali', W * 0.5, H * 0.52, H * 0.86, CREAM, { side: '#a02c22', fat: 0.06, max: W * 0.94 });
   } },
   poissons: { w: 1.6, h: 0.42, k: 220, draw(x, W, H) {
     plate(x, W, H, CREAM, 0.16, BLUE);

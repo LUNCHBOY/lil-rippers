@@ -296,7 +296,7 @@ export function stall(out) {
   for (const s of [-1, 1]) out.drum([s * 2.15, 0, -1.9], 0.05, 3.1, { m: 'wall', c: C.wood2, s: 'mast', seg: 8 });
   out.rod([-2.3, 3.06, -1.9], [2.3, 3.06, -1.9], 0.045, W(C.wood2, { seg: 8 }));
   for (let i = 0; i < 9; i++) cloth(out, [[-2.1 + i * 0.467, 3.03, -1.88], [-2.1 + (i + 1) * 0.467, 3.03, -1.88], [-2.1 + (i + 1) * 0.467, 2.32, -1.86], [-2.1 + i * 0.467, 2.32, -1.86]], i % 2 ? '#fff4dd' : C.red, { amp: 0.04, n: [1, 3], ph: i * 0.5 }); // prettier-ignore
-  sign(out, 'zohra', 0, 3.42, -1.86, 2.5, { board: C.red, t: 0.05, edge: 0.05 });
+  sign(out, 'magali', 0, 3.42, -1.86, 2.5, { board: C.red, t: 0.05, edge: 0.05 });
   bulbs(out, [-2.2, 2.98, -1.8], [2.2, 2.98, -1.8], 0.16, 9, ['#fff0bf']);
   for (const [x, c] of [[-1.75, '#35a0d6'], [1.8, '#ffc53a']]) out.lathe([x, 0, -1.7], [[0.2, 0], [0.25, 0.4], [0.23, 0.4], [0.18, 0.3], [0, 0.3]], W(c, { seg: 12, d: 1, s: 'wood' })), floorOn(out, disc(x, -1.7, 0.19, 12), '#9fd8e6', 0.31); // prettier-ignore
   crate(out, -2.5, -1.2, 0.62, 0.4, 0.5, { c: '#4f9fd0' }),

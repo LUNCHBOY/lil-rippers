@@ -113,7 +113,7 @@ export const SEATS = [
 ]; // prettier-ignore
 export const STANDS = [
   // who has a post
-  st('zohra', 'keeper', 11.6, -4.55, 0),
+  st('magali', 'keeper', 11.6, -4.55, 0),
   st('fisher', 'mend', 12.4, 9.45, PI),
   st('chandler', 'keeper', 5.0, -13.6, 0),
   st('ferry', 'idle', -6.3, -10.6, 0.5),
