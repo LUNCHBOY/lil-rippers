@@ -1,5 +1,5 @@
 // How one Lil Ripper moves: the bowl under it, its tip, the stick, a dash, the air, the lip, and its balance.
-import { T, alive } from './rules.js';
+import { T, alive, firm } from './rules.js';
 import { wound } from './clash.js';
 import { sqrt, max, min, exp, sin, cos, clamp, lerp } from '../../sim/dmath.js';
 export const DT = 1 / 60;
@@ -72,7 +72,7 @@ export function stepBody(B, r, k, o, i, f) {
         // exact middle. In sudden death, when nobody dares, it grows. A tip that likes the middle feels it more. The wall holds a fresh one better, and a high wall everybody
         // a fresh one holds on to the wall better. A gap has no wall to hold on to
         gap = L.gaps.length && L.open(r.x, r.z) > 0.5,
-        fresh = 1 + M.fresh * clamp((r.spin - 0.25) / 0.5) * (r.whole * 0.5 + 0.5) * (gap ? M.gap : 1),
+        fresh = 1 + M.fresh * clamp((firm(r) - 0.25) / 0.5) * (r.whole * 0.5 + 0.5) * (gap ? M.gap : 1),
         hold = d > FOOT ? M.lip * fresh * (gap ? M.gapLip : 1 + M.shut * (1 - L.open(r.x, r.z))) : 1,
         since = B.bag.sudden ? (B.bag.sudden - T.ripSudden.breath) / 60 - T.ripSudden.calm : 0,
         slope =
@@ -458,9 +458,10 @@ function balance(B, r, k, ctl, push) {
     t *= q;
   }
   r.tilt = t;
-  const wob = t > 0.3 || r.spin < S.crit * 0.7 ? 1 : 0;
+  // heard only when the spin runs out, never because a hit tipped it
+  const wob = r.spin < S.low ? 1 : 0;
   if (wob && !r.wob) B.emit(r, 'wobble');
-  if (wob || t < 0.15) r.wob = wob;
+  r.wob = wob;
   // the edge
   const d = sqrt(r.x * r.x + r.z * r.z),
     FOOT = B.land.foot;
