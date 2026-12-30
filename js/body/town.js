@@ -3,7 +3,7 @@
 const item = (id, colors, o = {}) => ({ id, piece: id, colors, ...o }),
   hair = (id) => ({ id, piece: id });
 export const TOWN = {
-  hair: ['cloud', 'lowbun', 'bun', 'braid', 'crew', 'topknot', 'pony'].map(hair),
+  hair: ['cloud', 'lowbun', 'bun', 'braid', 'crew', 'topknot', 'pony', 'buzz', 'ring', 'sidepart', 'quiff', 'rough', 'curltop', 'afro', 'twists', 'midwave', 'midsleek', 'ringlets', 'curlbob', 'lowknot', 'plaits'].map(hair),
   top: [
     item(
       'blouse',

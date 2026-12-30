@@ -16,19 +16,21 @@ import { WARDROBE, find } from '../../body/wardrobe.js';
 import { CLOTHS, UNDER } from '../../body/cloth.js';
 import { Figure, piece } from '../../ui/figure.js';
 import { bodyReady } from '../../body/body.js';
-import { SKINS, HAIR_COLS, CLOTH, own, second } from '../../cast/mine.js';
-import { BARE, COATS, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, TINTED, WOVEN, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
+import { SKINS, HAIR_COLS, CLOTH as CLOTHS_OF, own, second } from '../../cast/mine.js';
+import { BARE, COATS, FIELDS, FIRST, NONE, OPEN, PICTURED, SHOWN, SPECIALS, TINTED, WOVEN, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
 import { NAME_MAX, cleanName, isOffensiveName } from '../../cast/names.js';
 import { friendly } from '../stage/faces.js';
 import { copy } from '../ui/people.js';
 import { capsule } from '../../ui/shapes.js';
 import { from as html } from '../../ui/el.js';
 
-const EYES = [['Dark', '#2a1912'], ['Brown', '#5a3018'], ['Blue', '#1f3a54'], ['Green', '#2c4636'], ['Grey', '#3a4450']], // prettier-ignore
+// no colour first, then round the rainbow
+const CLOTH = ['Cream', 'Slate', 'Charcoal', 'Clay', 'Crimson', 'Tangerine', 'Mustard', 'Butter', 'Olive', 'Emerald', 'Teal', 'Sky', 'Cobalt', 'Indigo', 'Violet', 'Sakura'].map((n) => CLOTHS_OF.find((c) => c[0] === n)), // prettier-ignore
+  EYES = [['Dark', '#2a1912'], ['Brown', '#5a3018'], ['Green', '#2c4636'], ['Blue', '#1f3a54'], ['Grey', '#3a4450']], // prettier-ignore
   BROWS = [['Ink', '#241c26'], ['Dark brown', '#3a2620'], ['Brown', '#6e4630'], ['Light brown', '#a5806c'], ['Red', '#93452a'], ['White', '#d8cfc4']], // prettier-ignore
-  LIPS = [['Their own', NONE], ['Rose', '#e0707c'], ['Red', '#c8323f'], ['Berry', '#9b3a5c'], ['Coral', '#f08068']],
+  LIPS = [['Their own', NONE], ['Coral', '#f08068'], ['Rose', '#e0707c'], ['Red', '#c8323f'], ['Berry', '#9b3a5c']],
   TIPS = [['Plain', NONE], ...HAIR_COLS],
-  FRAMES = [['Black', '#1f1a24'], ['Brown', '#5a3626'], ['Clear', '#ead9cc'], ['Gold', '#d8a64a'], ['Red', '#c22a48'], ['Blue', '#2b4fd8']]; // prettier-ignore
+  FRAMES = [['Clear', '#ead9cc'], ['Black', '#1f1a24'], ['Brown', '#5a3626'], ['Gold', '#d8a64a'], ['Red', '#c22a48'], ['Blue', '#2b4fd8']]; // prettier-ignore
 // What is on each page. A list of pictures: ['pegs', field]. ['bar', field, word at the left, word at the right]. ['dots', field, name, colours]
 const PAGES = [
   ['face', 'Face', [['dots', 'skin', 'Skin', SKINS], ['pegs', 'shape', 'Shape'], ['bar', 'long', 'Short', 'Long'], ['bar', 'jaw', 'Narrow jaw', 'Wide jaw'], ['bar', 'chin', 'Small chin', 'Big chin'], ['bar', 'cheeks', 'Slim cheeks', 'Full cheeks'], ['bar', 'creases', 'Smooth', 'Laugh lines']]],
@@ -41,7 +43,7 @@ const PAGES = [
   ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style'], ['words', 'botCloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['dots', 'botC', 'Pattern colour', CLOTH]]],
   ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['dots', 'sole', 'Sole', [['Goes with it', NONE], ...CLOTH]], ['pegs', 'shoes', 'Style']]],
 ]; // prettier-ignore
-const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Small bun', topknot: 'High bun', pony: 'Ponytail', lowbun: 'Tied back', braid: 'Braid', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap', vest: 'Denim vest', quilted: 'Puffer vest', blazer: 'Suit jacket', overcoat: 'Long coat', overshirt: 'Open shirt' },
+const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Small bun', topknot: 'High bun', pony: 'Ponytail', lowbun: 'Tied back', braid: 'Braid', comb: 'Combed back', pixie: 'Pixie cut', chop: 'Chopped fringe', tot: 'Curling ends', shag: 'Shaggy', buzz: 'Buzz cut', ring: 'Bald on top', rough: 'Short, brushed forward', sidepart: 'Side parting', quiff: 'Quiff', curltop: 'Curls on top', afro: 'Afro', twists: 'Twists', midwave: 'Shoulder-length waves', midsleek: 'Shoulder-length, straight', ringlets: 'Long curls', curlbob: 'Curly bob', lowknot: 'Low bun', plaits: 'Two braids', stubble: 'Stubble', scruff: 'Heavy stubble', circle: 'Goatee and moustache', bush: 'Full beard', long: 'Long', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap', vest: 'Denim vest', quilted: 'Puffer vest', blazer: 'Suit jacket', overcoat: 'Long coat', overshirt: 'Open shirt' },
   SLOT = { hat: 'hat', top: 'top', bottom: 'bottom', shoes: 'shoes', glasses: 'glasses', extra: 'extra', hair: 'hair' },
   called = (k, v) => NAMES[v] || WARDROBE[SLOT[k]]?.find((q) => q.id === v)?.name || String(v)[0].toUpperCase() + String(v).slice(1),
   BODY = { guess: 'top', top: 'top', bottom: 'bottom', shoes: 'shoes', extra: 'top' }, // what a picture shows. Everything else is a head
@@ -220,7 +222,9 @@ export function maker({ app, show, view, glass, stand, tint, deep, back, done, f
         return all;
       },
       pegs(k, name) {
-        const list = FIELDS[k].list,
+        // what they wear and what the photo said is always there, even when it is not one of those we show
+        const some = SHOWN[k] || FIELDS[k].list,
+          list = [...new Set([photo?.recipe[k], me[k]])].filter((v) => v !== undefined && !some.includes(v)).concat(some),
           // the very one they wear in the photo comes first
           own = k === 'top' && photo?.recipe.garb && Object.fromEntries(['top', 'topA', 'topB', 'topC', 'cloth', 'under', 'print', 'garb'].map((q) => [q, photo.recipe[q]])),
           first = own && el('button.peg.bare', { type: 'button', role: 'radio', title: 'From the photo', 'aria-label': 'From the photo', onclick: () => put(own) });

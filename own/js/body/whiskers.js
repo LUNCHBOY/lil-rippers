@@ -2,7 +2,7 @@
 // time the mouth is drawn (face.js, mouth): the moustache rides on the upper lip and spreads with a smile, the gap a beard leaves for the
 // lips is always as wide and as high as the mouth is right now, and what grows on the chin gives way when it opens.
 // No three.js here, like assemble.js.
-import { rgb } from './face.js';
+import { blendHex, rgb } from './face.js';
 import { shape } from './rig.js';
 import { settle } from '../anim/skeleton.js';
 
@@ -19,9 +19,14 @@ const GAPS = {
   OVER = 0.0026, // hair above the line of the mouth, and under the lower lip
   UNDER = 0.0024;
 
+const SHAVED = ['stubble', 'shadow', 'scruff'];
 /** the sculpted piece of a beard, or nothing for one that is only a shade on the skin */
 export const beardOf = (b) =>
-  b && !['stubble', 'shadow'].includes(b.style) ? (b.style === 'goatee' ? 'goatee' : 'beard-' + b.style) : null;
+  b && !SHAVED.includes(b.style) ? (b.style === 'goatee' ? 'goatee' : 'beard-' + b.style) : null;
+/** what is shaved is a shade on the skin */
+const shaded = (b) => b && SHAVED.includes(b.style);
+/** its colour: a step from the skin towards the hair */
+const shadeOf = (b, look, skin) => blendHex(skin, b.color || look.hair.color, b.amount ?? (b.style === 'shadow' ? 0.16 : 0.34));
 /** sideburns are nowhere near a mouth: they stay with the hair of the head */
 export const still = (name) => name === 'beard-sideburns';
 
@@ -105,10 +110,11 @@ function curls(relief, long) {
 }
 
 /** what grows around the mouth of this look, or null. relief: the front of that face. warp(p): the change of shape the head got */
-export function makeWhiskers(S, look, relief, warp) {
+export function makeWhiskers(S, look, relief, warp, skin) {
   const { beard, stache } = look.face,
     list = [],
     name = beardOf(beard);
+  if (shaded(beard)) list.push([pieceOf(S, 'beard-shade'), { color: shadeOf(beard, look, skin), flat: 1 }, GAPS.jaw]);
   if (name && !still(name)) list.push([pieceOf(S, name), beard, GAPS[name] || GAPS.jaw]);
   if (stache) {
     const n = stache.up ? 'stache-up' : 'stache';
@@ -128,6 +134,7 @@ class Whiskers {
       t = 0;
     for (const [p] of list) (n += p.n), (t += p.F.length);
     this.count = n;
+    this.shade = !!list[0][1].flat; // it is painted like skin then
     this.P = new Float32Array(n * 3);
     this.N = new Float32Array(n * 3);
     this.C = new Float32Array(n * 3);
@@ -142,11 +149,11 @@ class Whiskers {
       this.rest.set(p.P, v * 3);
       this.N.set(p.N, v * 3);
       for (let i = 0; i < p.n; i++) {
-        for (let k = 0; k < 3; k++) this.C[(v + i) * 3 + k] = c[k] * (1 - (p.T[i] / 255) * 0.3);
+        for (let k = 0; k < 3; k++) this.C[(v + i) * 3 + k] = c[k] * (o.flat ? 1 : 1 - (p.T[i] / 255) * 0.3);
         this.AO[v + i] = p.AO[i] / 255;
       }
       for (let i = 0; i < p.F.length; i++) this.F[f + i] = v + p.F[i];
-      this.parts.push({ from: v, to: v + p.n, gap, us: p.us });
+      this.parts.push({ from: v, to: v + p.n, gap, us: p.us, flat: o.flat });
       v += p.n;
       f += p.F.length;
     }
@@ -159,7 +166,7 @@ class Whiskers {
     const { rest, P, relief, look } = this,
       // a round mouth ends steeply, and from one corner of the hair to the next is a straight line: look a little towards the middle too
       inn = mix(0.76, 0.68, round);
-    for (const { from, to, gap, us } of this.parts) {
+    for (const { from, to, gap, us, flat } of this.parts) {
       const wide = Math.max(half + 0.0022, gap.w * 0.84),
         more = (wide - gap.w) * gap.spread;
       if (us) {
@@ -197,13 +204,20 @@ class Whiskers {
             const was = Math.min(gap.top || 9, gap.y - q),
               now = mix(gap.top ? was : mean, Math.min(was + (gap.top ? 0 : lift), low(v) - UNDER, low(v * inn) - UNDER * 0.4), open),
               d = now - was;
-            by = d * smooth(1.33, was, y) * (d < 0 ? 0.9 : 1) + (d < 0 ? d * 0.1 : 0);
+            // a shade stays on the chin: it does not hang down from it
+            by = flat ? d * smooth(1.345, was, y) : d * smooth(1.33, was, y) * (d < 0 ? 0.9 : 1) + (d < 0 ? d * 0.1 : 0);
           }
           b += by * far * near;
           // it stays as thick as it was, on the skin of the place it has come to
           // Not under the chin and not round on the cheeks: seen from the front the skin falls away there, and it pulled out spikes
           const lay = smooth(1.352, 1.37, Math.min(y, b)) * (1 - smooth(0.036, 0.056, Math.max(X, Math.abs(a)))) * near;
-          if (lay > 0) c += Math.max(-0.007, Math.min(0.007, relief.z(a, b) - relief.z(x, y))) * lay;
+          if (flat) {
+            // hardly thicker than the skin, so it has to lie on it wherever it goes: in the cheeks too
+            const k = near * (1 - smooth(0.066, 0.08, Math.max(X, Math.abs(a)))),
+              dz = Math.max(-0.014, Math.min(0.014, relief.z(a, b) - relief.z(x, y)));
+            // the edge of the chin falls away on the drawing board, not on everybody
+            c += dz * k * (dz < 0 ? smooth(1.34, 1.356, Math.min(y, b)) : 1);
+          } else if (lay > 0) c += Math.max(-0.007, Math.min(0.007, relief.z(a, b) - relief.z(x, y))) * lay;
         }
         P[i] = a;
         P[i + 1] = b;
@@ -211,6 +225,8 @@ class Whiskers {
         this.warp(P, i);
         shape(P, i, look);
         settle(P, i, 1);
+        // a long or a square chin is stretched, and its skin came through there
+        if (flat) for (let k = 0, more = 0.003 * (1 - smooth(1.366, 1.388, y)) + (0.004 * Math.max(0, look.face.chin || 0) + 0.012 * Math.max(0, look.face.long || 0)) * (1 - smooth(1.362, 1.38, y)); k < 3; k++) P[i + k] += this.N[i + k] * more;
       }
     }
   }

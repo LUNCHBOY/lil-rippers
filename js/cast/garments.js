@@ -105,6 +105,8 @@ export function judge(worn, m, kid = 1, asked = ask(worn)) {
     if (m.shin < 0 && m.thigh >= 0 && m.thigh < 0.1) add(s, 'shorts', -2.5), add(s, 'skirt', -1);
     // a bit of them above the knee, and it is covered: most likely trousers
     if (m.partly && m.thigh < 0.3) add(s, 'shorts skirt', -2.5);
+    // covered above the knee and below it: those are no shorts, however somebody sits
+    if (m.thigh >= 0 && m.thigh < 0.1 && m.shin >= 0 && m.shin < 0.3) add(s, 'shorts', -6);
     // how wide they are, the thighs do not tell
     if (!(m.shin >= 0) && !(m.thigh > 0.3)) add(s, 'wide', m.partly ? -2.5 : -1.2), add(s, 'leggings', -1), add(s, 'skirt', m.partly || asked.top?.dress > 0.4 ? 0 : -1.2);
     if (m.shin > 0.55) add(s, 'shorts skirt', 3);
