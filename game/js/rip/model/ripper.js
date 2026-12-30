@@ -380,6 +380,10 @@ export class RipperMesh {
     else this.life?.rest();
     this.alive = on;
   }
+  /** something new on it: it looks there at once. up: on its head, else below */
+  glance(up) {
+    this.life?.glance(up);
+  }
   look(x = 0, y = 0) {
     this.gaze[2] = x;
     this.gaze[3] = y;

@@ -174,10 +174,14 @@ export class BattleCam {
         break;
       case 'finish': {
         // low over the edge, close to the one that lost, and it goes along wherever that one ends up
-        const x = clamp(o.x ?? 0, -2.6, 2.6),
-          z = clamp(o.z ?? 0, -2.6, 2.6),
+        const most = o.away ? 3.6 : 2.6,
+          x = clamp(o.x ?? 0, -most, most),
+          z = clamp(o.z ?? 0, -most, most),
           to = clamp((z * own) / E, -1, 1) * 30,
-          up = o.away ? clamp((t - 0.3) / 0.4) : 0, // out of the bowl: it is gone, now the faces of those who saw it
+          // towards us it flies past below the picture. Then we stay with the bowl and with those who saw it
+          ours = this.now.az * RAD,
+          past = o.away ? clamp((((o.x ?? 0) * this.side * cos(ours) + (o.z ?? 0) * own * sin(ours)) / E - 0.2) / 0.4) : 0,
+          up = o.away ? max(past, clamp((t - 0.7) / 0.4)) : 0, // out of the bowl: along with it until it is down, then the faces
           k = 0.9 - 0.62 * up;
         this.gone = up;
         set(
@@ -185,9 +189,9 @@ export class BattleCam {
           E + 0.72 - min(0.2, t * 0.12) + up * 0.35,
           0.86 + up * 0.3,
           x * k + this.side * 0.4 * -up,
-          clamp((o.y ?? 0.2) * 0.8 + 0.08, 0.1, 1.1) * (1 - up) + 0.72 * up,
+          clamp((o.y ?? 0.2) * 0.8 + 0.08, o.away ? -0.5 : 0.1, 1.1) * (1 - up) + 0.72 * up,
           z * k,
-          30 + up * 16 - (o.big ? 9 * Math.exp(-t * 5) : 0),
+          (o.away ? 44 : 30) + up * 2 - (o.big ? 9 * Math.exp(-t * 5) : 0),
         );
         break;
       }
