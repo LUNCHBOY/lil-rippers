@@ -66,15 +66,8 @@ export function luchadora({ head, chest, hips }) {
 }
 
 /** Claude: straight out of the water. The wetsuit is only half off, its sleeves tied round his middle */
-export function bigwave({ head, chest, hips, forearmR }) {
-  const [gold, bleach, foam, fish, blue] = ['#d98a2e', '#ffd277', '#fff6dc', '#ff6a1a', '#1257d6'];
-  // hair to the collar, white at the ends from thirty-six summers of salt
-  for (let i = 0; i < 13; i++) {
-    const a = mix(1.2, 2 * PI - 1.2, i / 12),
-      [x, z] = [sin(a), cos(a)],
-      l = 0.35 + 0.4 * dice(i + 3);
-    head.lock([[x * 0.098, 0.12, z * 0.1 - 0.01], [x * 0.126, 0.04, z * 0.128 - 0.02], [x * 0.128, -0.04 * l, z * 0.138 - 0.022], [x * 0.15, -0.1 * l, z * 0.15 - 0.02]], [0.034, 0.042, 0.03, 0.001], i % 2 ? gold : '#e39a38', { flat: 0.6, tip: bleach, from: 0.7 }); // prettier-ignore
-  }
+export function bigwave({ chest, hips, forearmR }) {
+  const [foam, fish, blue] = ['#fff6dc', '#ff6a1a', '#1257d6'];
   // a tooth of the one that wanted his board
   chest.rope([[-0.09, 0.165, 0.02], [-0.066, 0.1, 0.108], [0, 0.055, 0.132], [0.066, 0.1, 0.108], [0.09, 0.165, 0.02]], 0.0055, '#2a1c22', { n: 26 }); // prettier-ignore
   chest.spike([0, 0.06, 0.138], [0, -1, 0.1], 0.062, 0.017, foam, 4);
