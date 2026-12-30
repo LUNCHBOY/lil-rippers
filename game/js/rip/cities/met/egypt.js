@@ -167,7 +167,7 @@ export function temple(out) {
     const [z0, z1] = s < 0 ? [-g.z - g.w, -g.z] : [g.z, g.z + g.w];
     masonry(out, [g.x0, y, z0], [g.x1, y + g.h - 0.68, z1], SAND);
     for (const [x, a] of [[g.x0, -PI / 2], [g.x1, PI / 2]]) out.in(x, y, (z0 + z1) / 2, a, (q) => [['spinner', 0.12], ['goose', 1.16], ['hippo', 1.95], ['cat', 2.75]].forEach(([n, h], i) => (flat(q, rect(-0.52, h - 0.06, 0.52, h - 0.03), 0.004, tone(D, -0.12)), mot(q, n, i === 2 ? -0.06 : 0, h, i === 0 ? 0.94 : 0.62, 0.005, [tone(SAND, -0.3), tone(SAND, -0.12), tone(SAND, -0.45)], { flip: s * (a > 0 ? 1 : -1) > 0 })))); // prettier-ignore
-    out.in((g.x0 + g.x1) / 2, y, s < 0 ? z0 : z1, s < 0 ? PI : 0, (q) => ['papyrus', 'lotus', 'papyrus'].forEach((n, i) => mot(q, n, (i - 1) * 0.46, 0.1, 1.5, 0.004, [tone(SAND, -0.24), tone(SAND, -0.24), tone(SAND, -0.4)]))); // prettier-ignore
+    out.in((g.x0 + g.x1) / 2, y, s < 0 ? z0 : z1, s < 0 ? PI : 0, (q) => ['papyrus', 'lotus', 'papyrus'].forEach((n, i) => mot(q, n, (i - 1) * 0.46, 0.1, 1.5, 0.0055, [tone(SAND, -0.24), tone(SAND, -0.24), tone(SAND, -0.4)]))); // prettier-ignore
   }
   const lx = (g.x0 + g.x1) / 2, ly = y + g.h - 1.25; // prettier-ignore
   masonry(out, [g.x0, ly, -g.z], [g.x1, y + g.h - 0.68, g.z], tone(SAND, 0.06), { skip: 'zZ', row: 0.57 });
@@ -184,15 +184,15 @@ export function temple(out) {
     masonry(out, [q0, y, s < 0 ? -t.z + 0.6 : 0.75], [q0 + 0.5, h, s < 0 ? -0.75 : t.z - 0.6], SAND, { skip: 'yzZ' });
     // the low walls between the columns in front, with a row of small tops along them
     out.span([t.x0 + 0.1, y, s < 0 ? -t.z + 0.6 : 1.35], [t.x0 + 0.42, y + 1.1, s < 0 ? -1.35 : t.z - 0.6], W(SAND, { cap: tone(SAND, 0.2), s: 'stone', skip: 'y' })); // prettier-ignore
-    out.in(t.x0 + 0.1, y, s * 2.03, -PI / 2, (q) => { for (let i = 0; i < 4; i++) mot(q, 'top', -0.48 + i * 0.32, 0.42, 0.34, 0.004, [tone(SAND, -0.3), tone(SAND, -0.12), tone(SAND, -0.4)]); flat(q, rect(-0.67, 0.86, 0.67, 0.9), 0.004, D), flat(q, rect(-0.67, 0.3, 0.67, 0.34), 0.004, D); }); // prettier-ignore
+    out.in(t.x0 + 0.1, y, s * 2.03, -PI / 2, (q) => { for (let i = 0; i < 4; i++) mot(q, 'top', -0.48 + i * 0.32, 0.42, 0.34, 0.0055, [tone(SAND, -0.3), tone(SAND, -0.12), tone(SAND, -0.4)]); flat(q, rect(-0.67, 0.86, 0.67, 0.9), 0.0055, D), flat(q, rect(-0.67, 0.3, 0.67, 0.34), 0.0055, D); }); // prettier-ignore
     reedColumn(out, t.x0 + 0.42, y, s * 1.12, 0.3, t.h - 0.26, SAND);
     // the long sides: reeds along the foot, and above them everybody goes to the party
     out.in((t.x0 + t.x1) / 2, y, s * t.z, s < 0 ? PI : 0, (q) => {
       const K = [tone(SAND, -0.26), tone(SAND, -0.1), tone(SAND, -0.42)], L = t.x1 - t.x0; // prettier-ignore
-      for (let i = 0; i < 14; i++) mot(q, i % 2 ? 'papyrus' : 'lotus', -L / 2 + 0.3 + (i * (L - 0.6)) / 13, 0.06, i % 2 ? 0.7 : 0.56, 0.004, K); // prettier-ignore
+      for (let i = 0; i < 14; i++) mot(q, i % 2 ? 'papyrus' : 'lotus', -L / 2 + 0.3 + (i * (L - 0.6)) / 13, 0.06, i % 2 ? 0.7 : 0.56, 0.0055, K); // prettier-ignore
       flat(q, rect(-L / 2 + 0.1, 0.86, L / 2 - 0.1, 0.9), 0.004, D), flat(q, rect(-L / 2 + 0.1, 2.36, L / 2 - 0.1, 2.4), 0.004, D); // prettier-ignore
-      ['spinner', 'top', 'hippo', 'spinner', 'goose', 'cat', 'spinner'].forEach((n, i) => mot(q, n, -L / 2 + 0.62 + i * 0.96, n === 'top' ? 0.98 : 0.92, { spinner: 1.36, top: 0.62, hippo: 0.6, goose: 0.86, cat: 0.98 }[n], 0.004, K, { flip: s < 0 })); // prettier-ignore
-      for (let i = 0; i < 17; i++) mot(q, 'star', -L / 2 + 0.35 + (i * (L - 0.7)) / 16, 2.52, 0.24, 0.004, [i % 2 ? K[0] : mix(SAND, GOLD, 0.6)]); // prettier-ignore
+      ['spinner', 'top', 'hippo', 'spinner', 'goose', 'cat', 'spinner'].forEach((n, i) => mot(q, n, -L / 2 + 0.62 + i * 0.96, n === 'top' ? 0.98 : 0.92, { spinner: 1.36, top: 0.62, hippo: 0.6, goose: 0.86, cat: 0.98 }[n], 0.0055, K, { flip: s < 0 })); // prettier-ignore
+      for (let i = 0; i < 17; i++) mot(q, 'star', -L / 2 + 0.35 + (i * (L - 0.7)) / 16, 2.52, 0.24, 0.0055, [i % 2 ? K[0] : mix(SAND, GOLD, 0.6)]); // prettier-ignore
     });
   }
   masonry(out, [q0, y + 2.5, -0.75], [q0 + 0.5, h, 0.75], SAND, { skip: 'zZ' });
