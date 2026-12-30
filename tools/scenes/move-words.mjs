@@ -2,7 +2,7 @@
 // box, at phone and desk size, with small and large text.   node tools/look.mjs tools/scenes/move-words.mjs --out previews/words
 export default async ({ page, shot, wait, log }) => {
   const size = (w, h, z) => page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }).then(() => page.eval((z) => (document.documentElement.style.setProperty('--z', z), document.documentElement.classList.toggle('bigtext', z > 1)), z)),
-    SIZES = [[814, 430, 1], [667, 331, 1.3], [1280, 720, 1], [1280, 720, 1.3]];
+    SIZES = [[814, 430, 1], [814, 430, 1.3], [667, 331, 1.3], [1280, 720, 1], [1280, 720, 1.3]].filter((s) => !process.env.SMALL || (s[1] < 500 && s[2] > 1)); // SMALL=1: the worst two alone
   await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await page.play('title');
   await page.eval(async () => {
