@@ -784,12 +784,13 @@ export class Animator {
         o[H.up] -= 2;
       }
       o[B.bend] += s.slouch * 0.6;
-      o[H.up] -= s.low || 0;
+      o[H.up] -= (s.low || 0) * (1 - 0.7 * ease(0.5, 1.3, this.g.k)); // low hips are for walking too, else it is a run in a crouch
       o[H.tilt] += (s.tilt || 0) * ease(0.2, 1.2, this.g.k);
       for (const P of ARMS_C) {
         o[P.out] += s.out || 0;
         o[P.elbow] = Math.max(6, o[P.elbow] + (s.elbow || 0) * (1 - 0.6 * ease(0.4, 1.4, this.g.k))); // runners all bend them
-        if (s.hang) o[P.elbow] = lerp(o[P.elbow], 16, s.hang); // nearly all
+        // arms that hang are for walking. At a run, bent over, they would hang down to the knees
+        if (s.hang) o[P.elbow] = lerp(o[P.elbow], 16, s.hang * (1 - ease(0.5, 1.2, this.g.k)));
       }
       if (!m.back) {
         const run = ease(0.5, 1.3, this.g.k);
