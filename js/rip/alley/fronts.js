@@ -355,9 +355,12 @@ export const FRONTS = {
       shoji(out, x - 0.65, 1.3, x + 0.65, 2.1, 0.012, { nx: 4, ny: 2, glow: '#e9b87e', c: C.wood });
       frame(out, x - 0.65, 1.3, x + 0.65, 2.1, 0, 0.07, C.wood);
     }
-    // a tap, a tin bucket, a hose rolled up
-    out.span([2.2, 0, 0.0], [2.55, 0.55, 0.22], { m: 'wall', c: C.stone, s: 'stone' });
-    out.rod([2.37, 0.62, 0.05], [2.37, 0.62, 0.2], 0.022, { m: 'wall', c: '#7b7fa8', s: null });
+    // a tap on a post over a trough of stone
+    out.lathe([2.39, 0, 0.29], [[0.19, 0], [0.26, 0.1], [0.28, 0.24], [0.26, 0.34], [0.2, 0.34], [0.18, 0.28], [0, 0.28, '#79b8cf']], { m: 'wall', c: C.stone, s: 'stone', seg: 18, as: 'cyl' }); // prettier-ignore
+    beam(out, [2.32, 0, 0], [2.46, 1.0, 0.13], C.beam);
+    out.rod([2.39, 0.84, 0.12], [2.39, 0.84, 0.27], 0.02, { m: 'wall', c: '#d99a3e', s: null });
+    out.rod([2.39, 0.85, 0.25], [2.39, 0.75, 0.27], 0.018, { m: 'wall', c: '#d99a3e', s: null });
+    out.box([2.39, 0.9, 0.2], [0.13, 0.025, 0.025], { m: 'wall', c: C.red, s: null });
     for (const [x, k, q] of [[-2.5, 1.05, 'fern'], [-2.08, 0.85, 'geranium'], [0.0, 1.0, 'tin'], [0.42, 0.8, 'fern']]) planter(out, x, 0.28, k, q); // prettier-ignore
     sign(out, 'poster2', -0.02, 1.62, 0.066, 0.44, { board: C.cream, t: 0.012, edge: 0.025 });
   },
@@ -524,7 +527,7 @@ export const FRONTS = {
     lit.flat(out, rect(-1.98, 0.1, 1.98, 2.62), 0.01, '#ffce82');
     lit.flat(out, [[-1.98, 0.1], [1.98, 0.1], [1.5, 0.75], [-1.5, 0.75]], 0.018, '#d6935c'); // prettier-ignore
     // the wall of little lockers for shoes
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) lit.box(out, [-1.36 + i * 0.34, 0.78 + j * 0.3, 0.02], [0.3, 0.26, 0.03], (i + j) % 4 ? '#c47c4c' : '#dba264', { flat: 1 }); // prettier-ignore
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) lit.box(out, [-1.36 + i * 0.34, 0.78 + j * 0.3, 0.02], [0.3, 0.26, 0.03], (i + j) % 4 ? '#c47c4c' : '#dba264', { flat: 1 }), lit.flat(out, rect(-1.27 + i * 0.34, 0.95 + j * 0.3, -1.21 + i * 0.34, 0.995 + j * 0.3), 0.042, (i * 5 + j) % 7 ? '#8a4a3c' : C.red); // prettier-ignore
     for (const q of [-1, 1]) {
       shoji(out, q > 0 ? 2.4 : -3.85, 1.2, q > 0 ? 3.85 : -2.4, 2.4, 0.012, { nx: 4, ny: 3, c, glow: '#ffd68c' });
       frame(out, q > 0 ? 2.4 : -3.85, 1.2, q > 0 ? 3.85 : -2.4, 2.4, 0, 0.08, c);

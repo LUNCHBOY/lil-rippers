@@ -34,16 +34,22 @@ export function planter(out, x, z, k = 1, kind = 'tin', y = 0) {
     return;
   }
   if (kind === 'fern') {
-    for (let i = 0; i < 11; i++) {
+    // blades that rise, bow over and end in a cut tip
+    for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + n,
-        l = (0.24 + (i % 3) * 0.06) * k,
-        t = (0.2 + (i % 4) * 0.07) * k,
-        w = 0.035 * k,
+        l = (0.27 + (i % 3) * 0.07) * k,
+        t = (0.24 + (i % 4) * 0.08) * k,
+        w = 0.034 * k,
         u = [cos(a), sin(a)],
-        p = (d, up, s) => [x + u[0] * d - u[1] * s, y + h + up, z + u[1] * d + u[0] * s],
-        o = { m: 'leaf', c: i % 2 ? '#6f8f45' : '#86a44e', s: null, two: 1 };
-      out.poly([p(0, 0, -w * 0.4), p(l * 0.55, t, -w), p(l * 0.55, t, w), p(0, 0, w * 0.4)], o);
-      out.poly([p(l * 0.55, t, -w), p(l, t * 0.86, 0), p(l * 0.55, t, w)], { ...o, c: tone(o.c, 0.12) });
+        p = (d, up, s) => [x + u[0] * d * l - u[1] * s * w, y + h + up * t, z + u[1] * d * l + u[0] * s * w],
+        c = ['#6f8f45', '#86a44e', '#5f8248'][i % 3],
+        o = (e) => ({ m: 'leaf', c: tone(c, e), s: null, two: 1 }),
+        S = [[0, -0.1, 0.45], [0.26, 0.72, 0.95], [0.68, 1, 0.95]]; // prettier-ignore
+      for (let j = 1; j < 3; j++) {
+        const [d, e, s] = S[j - 1], [D, E, q] = S[j]; // prettier-ignore
+        out.poly([p(d, e, -s), p(D, E, -q), p(D, E, q), p(d, e, s)], o([-0.14, 0.03][j - 1]));
+      }
+      out.poly([p(0.68, 1, -0.95), p(1.08, 0.56, -0.25), p(0.98, 0.7, 0.5), p(0.68, 1, 0.95)], o(0.18));
     }
     return;
   }

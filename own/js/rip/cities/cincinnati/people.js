@@ -147,10 +147,13 @@ export const RIPLORD = rival(
 );
 RIPLORD.look.body.limbs = { leg: 0.98, arm: 0.97, hand: 0.95 };
 // eleven, and he has told every visitor since he could talk that this is his circus
+Object.assign(RIPLORD.look.face, { shape: 'square', cheeks: 0.35, jaw: 0.35, ears: 1.25, rest: 'smirk', eyes: 'level', eyeSize: 1.25, lashes: 0.6, wing: 0, brows: 'bold', browSize: 1.2, browY: -0.1, blush: 0.15 }); // prettier-ignore
+RIPLORD.look.hair.style = 'fuzz';
+RIPLORD.look.body.shoulders = 0.6;
 RIPLORD.look.wear = {
   hat: null,
   top: { id: 'close', fabric: 'sundown', colors: { main: '#ff7412', trim: '#1d1524' } },
-  bottom: { id: 'narrow', colors: { main: '#fff1d2', seam: '#ffb52e', crease: '#e8cfa4' } },
+  bottom: { id: 'taper', colors: { main: '#2a2140', pocket: '#38305a', seam: '#ffb52e' } },
   shoes: { id: 'boot', colors: { main: '#1d1524', toe: '#33253c', sole: '#ffb52e', line: '#ffb52e', tab: '#d8203a', lace: '#ffb52e' } },
   extra: [],
 };
