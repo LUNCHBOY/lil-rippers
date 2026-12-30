@@ -40,6 +40,7 @@ define('camera', 'Camera', {
   over: [1.05, 0, 2, 'Rooted, with no room behind you: so much higher', 'm'],
   overFrom: [1.25, 0.5, 2.5, 'That begins when it is nearer than', 'm'],
   overAt: [0.6, 0, 1, 'And you are so far down in the picture', '×'],
+  overTilt: [54, 20, 80, 'But it never looks down more steeply than this: the place stays in sight', '°'],
   squeeze: [0.3, 0, 1, 'Past the shoulder when there is no room behind', 'm'],
   uphill: [0.4, 0, 1, 'Higher when going downhill, times the slope'],
   open: [1.7, 0, 2.6, 'A side with less room than this is a wall', 'm'],
@@ -735,7 +736,7 @@ export class Rig {
     if (above > 0.001) {
       // you stay in the picture, in its lower half
       const down = Math.atan2(o.y - Y, Math.max(0.05, (X - o.x) * sy + (Z - o.z) * cy)),
-        low = Math.max(-1.35, (this.fovS.x * Math.PI * C.overAt) / 360 - down);
+        low = Math.max((-C.overTilt * Math.PI) / 180, (this.fovS.x * Math.PI * C.overAt) / 360 - down);
       if (low < o.pitch) o.pitch = lerp(o.pitch, low, above);
     }
     o.roll = this.roll.x;
