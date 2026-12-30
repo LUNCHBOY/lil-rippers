@@ -431,29 +431,34 @@ const fabrics = {
       base('#ffffff');
     },
   }),
-  // Yaman. Suede and sheepskin, with the border of a kilim over his shoulders, and his dog on the back of it.
-  glaze: jacket({
+  // Yaman. Suede as blue as the glass of a nazar, and the eye itself: one over his whole back, and a row of them all the way round him.
+  nazar: jacket({
+    showCollar: 0.82, // what hangs round his neck belongs into the picture of him
     sleeves: larger({ long: 0.05, boxy: 0.1, puff: 0.3 }),
-    top({ base, band, path, diamond, oval, cuff }, back) {
-      base('#a83426');
-      for (const s of both) path('#c04a34', [s * 120, 1276, s * 190, 1236, s * 262, 1158, s * 236, 1146, s * 160, 1210]);
-      band('#20304f', 1066, 76, -180, 360);
-      band('#ffb92e', 1060, 7, -180, 360);
-      band('#ffb92e', 1141, 7, -180, 360);
-      for (let i = -3; i <= 3; i++) {
-        diamond('#fff1cd', i * 50, 1104, 25, 30);
-        diamond(i % 2 ? '#0f8f98' : '#c22b26', i * 50, 1104, 14, 17);
-      }
-      cuff('#f6ead2', 412, 44);
-      band('#f6ead2', 700, 192);
+    top({ base, band, path, oval, cuff }, back) {
+      const [glass, milk, sky, ink, gold] = ['#1437c4', '#fffaf0', '#4cc3f2', '#141230', '#ffb92e'],
+        eye = (x, y, r, tall = 1) => [[glass, 1], [milk, 0.7], [sky, 0.47], [ink, 0.24]].forEach(([c, k]) => oval(c, x, y, r * k, r * k * tall)); // prettier-ignore
+      base(glass);
+      // the row of eyes on a white border
+      band(gold, 902, 104, -200, 400);
+      band(milk, 910, 88, -200, 400);
+      for (let i = -3; i <= 3; i++) eye(i * 54, 954, 25);
+      band('#0e2690', 700, 202);
+      // the sleeves are drawn in rings, too
+      cuff(ink, 438, 30);
+      cuff(sky, 412, 26);
+      cuff(milk, 384, 28);
+      cuff(gold, 376, 8);
       if (!back) return;
-      band('#a83426', 900, 250, -200, 400);
-      // Karabaş, the black mask of his kind
-      path('#e6c48f', [-74, 1080, -40, 1112, 40, 1112, 74, 1080, 60, 1000, 30, 930, -30, 930, -60, 1000]);
-      for (const s of both) path('#33242a', [s * 44, 1108, s * 92, 1096, s * 88, 1030, s * 62, 1056]);
-      path('#33242a', [-40, 1034, 0, 1056, 40, 1034, 32, 950, 0, 934, -32, 950]);
-      for (const s of both) oval('#ffb92e', s * 31, 1062, 8);
-      oval('#6b4a4a', 0, 1012, 14, 9);
+      // and the one nobody gets past
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * 2 * Math.PI,
+          at = (r, w) => [Math.cos(a + w) * r, 1118 + Math.sin(a + w) * r * 1.14];
+        path(gold, [...at(102, -0.1), ...at(126, 0), ...at(102, 0.1)]);
+      }
+      oval(ink, 0, 1118, 103, 117);
+      eye(0, 1118, 97, 1.14);
+      oval(milk, -9, 1130, 7, 8);
     },
     shirt({ base, path }) {
       base('#f0e2c6');
