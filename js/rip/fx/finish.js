@@ -34,7 +34,7 @@ const RIP = ['RIP!', undefined, 0.17],
 export class Finish {
   constructor(fx) {
     this.fx = fx;
-    this.far = [0, 1].map(() => ({ t: -1, key: '', from: new THREE.Vector3(), d: new THREE.Vector3(), hit: false }));
+    this.far = [0, 1].map(() => ({ t: -1, key: '', d: new THREE.Vector3(), y: 0, fell: false, next: 0 }));
     this.spin = [0, 0];
     this.lost = ''; // the knockout of this round has been told
     this.ko = null; // a Lil Ripper that will burst when the hold is over
@@ -228,11 +228,13 @@ export class Finish {
       const o = this.far[s];
       o.t = 0;
       o.key = key;
-      o.hit = false;
-      o.from.copy(A);
+      o.y = fx.now[s].y;
+      o.fell = false;
+      o.next = 0;
       o.d.set(fx.now[s].vx, 0, fx.now[s].vz);
       if (o.d.lengthSq() < 0.05) o.d.set(A.x, 0, A.z);
       o.d.normalize();
+      fx.live.leaves(s);
       if (!done) {
         // no held picture: this one is about how far it flies
         fx.kick(o.d, 0.04, 0.5, 0.012);
@@ -280,7 +282,7 @@ export class Finish {
       key,
     });
   }
-  /** the way out of the bowl: a long arc drawn behind it, and a star where it lands */
+  /** the way out of the bowl: live.js draws the broad stroke behind it, here are the streaks that come off it, and the star where it lands */
   update(dt, bowl) {
     const fx = this.fx,
       w = this.word,
@@ -299,38 +301,43 @@ export class Finish {
     for (let s = 0; s < 2; s++) {
       const o = this.far[s];
       if (o.t < 0) continue;
+      if (!bowl) continue;
       o.t += bowl;
-      const k = Math.min(1, o.t / 0.62),
-        old = Math.max(0, (o.t - 0.24) / 0.62);
-      if (old < 1)
-        for (let i = 0; i < 9; i++) {
-          const a = lerp(old, k, i / 9),
-            b = lerp(old, k, (i + 1) / 9);
-          if (b - a < 0.002) break;
-          const m = fx.air.put(K.STROKE).col(P.white, fx.col[s].main);
-          m.span(this.arc(o, a, A), this.arc(o, b, B), lerp(0.012, 0.05, i / 9), fx.eye);
-          m.u.multiplyScalar(1.18);
-          m.k0 = 0.75;
-          m.k1 = 1;
-          m.sd = i * 0.11;
-        }
-      if (!o.hit && k >= 1) {
-        o.hit = true;
-        this.arc(o, 1, A);
-        fx.hits.star(A, 0.2, fx.col[s].main, P.white, P.white, 7, 0.45, 0.2, o.key, s);
-        fx.kick(UP, 0.02, 0, 0.012);
+      const n = fx.now[s],
+        c = fx.col[s];
+      if (n.y < o.y - 1e-4) o.fell = true;
+      else if (o.fell) {
+        // down on the floor, and it stays there
+        o.t = -1;
+        fx.live.landed(s);
+        fx.pos(s, A);
+        fx.hits.star(A, 0.42, c.main, P.white, P.white, 11, 0.5, 0.3, o.key, s);
+        fx.hits.sparks(A, o.d.x, o.d.z, 9, { a: c.main, v: 3, fan: 1.6, up: 1.6, long: 0.16, wide: 0.016, life: 0.36, key: o.key, seat: s }); // prettier-ignore
+        fx.kick(UP, 0.03, 0, 0.018);
+        continue;
       }
-      if (o.t > 1) o.t = -1;
+      o.y = n.y;
+      // streaks torn off its sides, along the way it came
+      for (o.next -= bowl; o.next <= 0; o.next += 0.022) {
+        const q = fx.rnd() * 6.283,
+          m = fx.air.spawn(K.NEEDLE, 0.2 + 0.12 * fx.rnd(), o.key, s).col(fx.rnd() < 0.5 ? P.white : c.main, c.main, P.white);
+        fx.pos(s, m.p);
+        m.p.x -= o.d.z * Math.cos(q) * 0.2;
+        m.p.z += o.d.x * Math.cos(q) * 0.2;
+        m.p.y += Math.sin(q) * 0.15;
+        m.vel.copy(o.d).multiplyScalar(n.v * 0.35);
+        m.x0 = 0.2 + 0.16 * fx.rnd();
+        m.x1 = 0.02;
+        m.x2 = 0;
+        m.bias = 0.1;
+        m.move = spark;
+        aim(m, m.x0, m.x1);
+      }
+      if (o.t > 1.4) (o.t = -1), fx.live.landed(s);
     }
   }
-  /** a flat throw, always well under the ceiling, landing within the room */
-  arc(o, k, v) {
-    v.copy(o.from).addScaledVector(o.d, k * 1.15);
-    v.y = o.from.y + 0.62 * 4 * k * (1 - k) - 0.25 * k;
-    return v;
-  }
   drop(key, r) {
-    for (const o of this.far) if (o.key === key) o.t = -1;
+    this.far.forEach((o, s) => o.key === key && o.t >= 0 && ((o.t = -1), this.fx.live.landed(s)));
     if (this.ko?.key === key) this.ko = null;
     if (this.lost === key) this.lost = '';
     if (r?.type === 'finish') this.fx.rippers[r.seat]?.whole?.();

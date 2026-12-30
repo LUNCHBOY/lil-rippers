@@ -110,6 +110,7 @@ export default (app) => {
     } else pop = null;
     m.set({ ...r, [s]: id });
     marks?.put(m.parts?.[s], s, S.step(s, id).level);
+    if (!calm()) m.glance(s === 'crown');
   }
   const worn = (s) => (s === 'cord' ? S.data.cord : r[s]);
   function parts() {
@@ -540,8 +541,8 @@ export default (app) => {
         hx = h.x * innerWidth,
         hy = h.y * innerHeight;
       m.look?.(clamp(((mouse.x - hx) / innerWidth) * 3, -1, 1), clamp(((hy - mouse.y) / innerHeight) * 3, -1, 1));
-      // left alone it lives its own life. While it is polished, poked, turned or gets a new part it is all yours
-      m.idle(!calm() && rub < 0 && !hop && !pop && !drag && !mood);
+      // left alone it lives its own life. While it is polished, poked or turned it is all yours. A new part it looks at (glance)
+      m.idle(!calm() && rub < 0 && !hop && !drag && !mood);
       m.update(dt);
       if (sayT > 0 && (sayT -= dt) <= 0) bubble.classList.remove('in');
       bubble.style.transform = `translate(${Math.min(hx + innerHeight * 0.14, innerWidth - wide - 8).toFixed(1)}px,${(hy + innerHeight * 0.03).toFixed(1)}px)`;

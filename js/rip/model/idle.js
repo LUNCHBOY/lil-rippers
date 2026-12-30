@@ -2,6 +2,7 @@
 // box, where it stands still and is looked at from close by. In a battle none of this runs.
 //
 //   const i = new Idle()    i.update(dt, x, y)     x, y: where it would look by itself, -1..1 (the mouse)
+//   i.glance(up)            it has something new on its head (up) or below, and looks at it
 //   i.yaw i.nod i.roll      the head, in radians. nod: down, roll: an ear towards the shoulder
 //   i.gx i.gy               the eyes, -1..1. They always go first, and the head comes after
 //   i.shut i.glad i.air     eyes shut now, a happy face now, how far it has breathed in (-1..1)
@@ -44,6 +45,13 @@ export class Idle {
     this.plan.length = 0;
     this.left = any(1, 2);
     this.glad = false;
+  }
+  /** what is that? Up on its head or down there, each time from the other side, and then it is pleased with it */
+  glance(up) {
+    this.way = -(this.way || side());
+    this.plan = [[0.42, this.way * 0.34, up ? -0.26 : 0.24, this.way * 0.2], [0.8, 0, -0.06, this.way * -0.12, 'glad']];
+    this.left = 0.42;
+    this.wink = max(this.wink, 0.3);
   }
   update(dt, x = 0, y = 0) {
     const t = (this.t += dt);

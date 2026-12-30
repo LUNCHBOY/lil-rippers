@@ -14,6 +14,10 @@ const buttons = {
   coin: (k) => k.sample('coin', 0.28, 1.04),
   buy: (k) => k.sample('equip', 0.32).sample('coin', 0.3, 1, 0.076).sample('sparkle', 0.15, 1.25, 0.1),
   deny: (k) => k.sample('deny', 0.36),
+  // the last result on the board of a cup: the breath before it, the clash, the trophy
+  hush: (k) => k.sample('charge', 0.26, 1.5).sample('knock', 0.3, 0.8, 0.02).sample('knock', 0.34, 0.9, 0.17).sample('knock', 0.4, 1, 0.32),
+  decide: (k) => k.sample('smashHit', 0.6, 0.95).sample('blast', 0.5, 1.1, 0.02).sample('rush', 0.35, 1.3, 0.14),
+  crown: (k) => k.sample('thud', 0.5, 0.8).sample('prize', 0.5, 1, 0.02).sample('sparkle', 0.4, 0.95, 0.06).sample('bell', 0.35, 1.1, 0.04).sample('fans', 0.55, 1.03, 0.08),
   open: (k) => k.sample('open', 0.31, 1.3),
   equip: (k) => k.sample('equip', 0.37, vary()),
   name: (k) => k.sample('pick', 0.25).sample('shine', 0.24, 1, 0.05),
