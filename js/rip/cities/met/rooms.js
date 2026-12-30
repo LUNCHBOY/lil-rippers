@@ -4,13 +4,19 @@ import { C } from './look.js';
 import { DOORS, ROOMS, U, T, SLAB, BALCONY, DOMES, STAIR, COURT, COLUMNS, NILE, IRON, LEDGE, LOGGIA, DECK } from './plan.js';
 import { pillar, under, panels, dado } from './light.js';
 import { place, walls, floor, ceiling, vault, domes, gallery, parapet, face, hold, onWall, W } from './shell.js';
-const { PI, hypot, atan2, max, min } = Math,
+const { PI, sin, cos, hypot, atan2, max, min } = Math,
   /** a round post with a foot and a head */
   post = (out, x, z, y0, y1, r, c, s = 'stone') =>
     out.lathe([x, y0, z], [[r * 1.45, 0], [r * 1.45, 0.16], [r * 1.1, 0.24], [r, 0.4], [r * 0.88, y1 - y0 - 0.34], [r * 1.3, y1 - y0 - 0.18], [r * 1.4, y1 - y0 - 0.14], [r * 1.4, y1 - y0]], { m: 'wall', c, s, seg: 18 }); // prettier-ignore
 /** where the openings of a wall are, those one walks through on the ground */
 export const DOORS_OF = (k, s) => DOORS.filter((d) => (d[0] === k || d[1] === k) && d[5] < 1 && place(d, k) === s).map((d) => [d[3], d[4]]); // prettier-ignore
 export { post };
+/** a star of eight points laid into the stone under the bowl, every point half light and half dark. r: how far it reaches */
+const star = (out, r) => {
+  const p = (i, q) => [sin((i * PI) / 8) * q, cos((i * PI) / 8) * q];
+  for (let i = 0; i < 16; i += 2)
+    for (const s of [-1, 1]) floorOn(out, [[0, 0], p(i + s, r * 0.5), p(i, i % 4 ? r * 0.8 : r)], s < 0 ? '#d9ac86' : '#ffeed0', 0.0112);
+};
 /** the upper side of the beams under the glass of the court: one pulls oneself up from the gallery */
 export const BEAM = U + 2.2;
 /** panes in an opening to the outside: bars one sees, and something solid */
@@ -52,7 +58,7 @@ export function hall(out) {
   for (const s of ['w', 'e']) panels(out, 'hall', s, y - 0.02, DOORS_OF('hall', s), D);
   for (const s of ['n', 's']) panels(out, 'hall', s, y - 0.02, [[-e, e], ...DOORS_OF('hall', s)], D);
   // round the bowl
-  ring(out, 0, 0, 0, 3.1, '#f4e2c4', 0.0075, { n: 40 }), ring(out, 0, 0, 3.1, 3.4, C.red, 0.0075, { n: 40 }), ring(out, 0, 0, 3.4, 3.9, C.knights, 0.0075, { n: 40 }); // prettier-ignore
+  ring(out, 0, 0, 0, 3.1, '#f4e2c4', 0.0075, { n: 40 }), star(out, 3.02), ring(out, 0, 0, 3.1, 3.4, C.red, 0.0075, { n: 40 }), ring(out, 0, 0, 3.4, 3.9, C.knights, 0.0075, { n: 40 }); // prettier-ignore
 }
 export function stairs(out) {
   const r = ROOMS.stairs,
