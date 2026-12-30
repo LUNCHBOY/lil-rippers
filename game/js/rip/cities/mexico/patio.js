@@ -1,9 +1,10 @@
 // Behind the arch: a courtyard one finds only by going in. Washing, pots, a lemon tree, an iron stair to the roofs, and a tiled basin with
 // lilies in which something smiles. Then the roofs themselves. In the measures of the whole place, not of a piece.
 import { HUE, beam, flat, floorOn, rect, disc, washing } from '../kit/draw.js';
-import { shell, doorIn, surround, stairs, wallWith } from '../kit/build.js';
+import { shell, doorIn, surround, stairs, wallWith, glass, boardsOn } from '../kit/build.js';
 import { bench, bush, pot, chair, table, planter, stool } from '../kit/things.js';
 import { C } from './look.js';
+import { worn } from './paint.js';
 import { G, PATIO as P, BASIN as B } from './plan.js';
 import { vine, crest } from './houses.js';
 import { sign } from './signs.js';
@@ -40,12 +41,14 @@ export function patio(out) {
     wallWith(o, -w / 2, 0, w / 2, 3.3, [], { c: '#f7e2bd' });
     o.box([0, 3.32, -0.1], [w, 0.08, 0.3], W(C.stone));
     beam(o, [-w / 2, 0, 0], [w / 2, 0.5, 0.03], '#d98a6a', { skip: 'zy' });
+    worn(o, 1.9, 1.9, 0.5), worn(o, -2.4, 0.95, 0.42, 1);
     o.hardBox([0, 1.65, -0.15], [w, 3.3, 0.3], { s: 'house' });
     crest(o, -w / 2, w / 2, 3.35, 1.45);
   });
   out.in(P.x1, 0, (P.z0 - 4.88) / 2, -PI / 2, (o) => {
     const w = -4.88 - P.z0;
     wallWith(o, -w / 2, 0, w / 2, 3.5, [], { c: '#f6dcc0' });
+    beam(o, [-w / 2, 0, 0], [w / 2, 0.62, 0.03], '#c4604a', { skip: 'zy' }), flat(o, rect(-w / 2, 0.62, w / 2, 0.68), 0.032, HUE.cream);
     o.hardBox([0, 1.75, -0.15], [w, 3.5, 0.3], { s: 'house' });
   });
   // the backs of the two shops: a kitchen window each
@@ -54,11 +57,13 @@ export function patio(out) {
     [-3.1, 1],
   ])
     out.in(P.x1 + 0.001, 0, z, -PI / 2, (o) => {
+      beam(o, [-1.8, 0, 0], [1.8, 0.62, 0.03], '#c4604a', { skip: 'zy' }), flat(o, rect(-1.8, 0.62, 1.8, 0.68), 0.032, HUE.cream);
       // prettier-ignore
       if (k) {
-      flat(o, rect(-0.5, 1.0, 0.5, 2.1), 0.004, HUE.cream);
-      flat(o, rect(-0.42, 1.08, 0.42, 2.02), 0.008, '#ffdf9f', { m: 'glow' });
-      flat(o, rect(-0.02, 1.08, 0.02, 2.02), 0.012, HUE.cream);
+      surround(o, [-0.5, 1.0, 0.5, 2.15], 0.1, C.stone, { d: 0.07 });
+      glass(o, [-0.5, 1.0, 0.5, 2.15], 0.012, { nx: 2, ny: 3, c: C.teal, dark: '#5a5480', curtain: HUE.cream });
+      for (const s of [-1, 1]) boardsOn(o, s < 0 ? -1.12 : 0.62, 0.98, s < 0 ? -0.62 : 1.12, 2.17, 0.05, C.teal);
+      worn(o, 1.2, 2.7, 0.42);
       beam(o, [-0.55, 0.92, 0], [0.55, 1.0, 0.2], C.stone);
       for (const x of [-0.3, 0.05, 0.35]) planter(o, x, 0.1, 0.55, 'geranium', 1.0);
     }
