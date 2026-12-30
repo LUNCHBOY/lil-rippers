@@ -1,7 +1,7 @@
 // The rocks people live in: grown together, leaning, one side washed out, doors and windows wherever somebody needed them. Pure, runs in node.
 // 0, 0, 0 of each is the middle of its foot, at the height 0 of the whole place.
 import { C } from './look.js';
-import { tower, hat, awake, asleep, empty, door, HUE, tone, flat, rect, beam } from './rock.js';
+import { tower, hat, awake, asleep, empty, door, HUE, tone, flat, rect, beam, dado } from './rock.js';
 import { inside, shelf, lit } from '../kit/draw.js';
 import { railing } from '../kit/build.js';
 import { Y, T2, UP } from './plan.js';
@@ -71,7 +71,7 @@ export const group = (parts) => (out) => parts.forEach(([x, z, ...a]) => out.in(
 export function tall(out) {
   const T = tower(out, {
     prof: [[1.4, 4.3], [2.4, 3.75], [4.6, 3.35], [Y.r, 2.95], [9.2, 2.5], [10.8, 1.9], [12.2, 1.55], [12.9, 1.4], [13.0, 1.32]],
-    folds: [-150, -105, -62, -20, 22, 58, 101, 146], fold: 0.15, twist: 16, lean: [1.1, -0.7], seed: 3, flat: [Y.b, Y.r, 13], hardSeg: 16, lump: 0.07, from: -62, to: 298,
+    folds: [-150, -105, -62, -20, 22, 58, 101, 146], cuts: [Y.b, Y.b + 0.62], fold: 0.15, twist: 16, lean: [1.1, -0.7], seed: 3, flat: [Y.b, Y.r, 13], hardSeg: 16, lump: 0.07, from: -62, to: 298,
     wash: [[30, 0.2, 10.6, 1.9], [130, 0.16, 5.6, 1.6]],
     holes: [
       { a: 74, y: Y.b, w: 1.1, h: 2.1, depth: 0.45, paint: C.lime, fill: door(C.blue) },
@@ -85,6 +85,9 @@ export function tall(out) {
   }); // prettier-ignore
   out.in(-1.9, 0, -3.7, 0, (q) => rock(q, 2.7, 0.6, 10.6, { from: -40, to: 225, kind: 'tooth', seed: 8, lean: [-0.4, -0.9], tilt: [0.5, 40], flat: [Y.b], folds: 6, wash: [[80, 0.25, 6.4, 1.6]], holes: [win(66, 3.4, { w: 0.5, h: 0.75 }), hollow(92, 5.4, 0.5, 0.6), hollow(58, 6.6), hollow(84, 7.8, 0.26, 0.32), ...loft(112, 4.2, 3, 2), niche(90, 3.05, C.madder)] })); // prettier-ignore
   out.in(-2.2, 0, 3.3, 0, (q) => rock(q, 2.3, 1.2, 9.2, { from: -62, to: 200, kind: 'tent', seed: 5, lean: [-0.8, 0.5], tilt: [0.4, 120], flat: [Y.b], folds: 6, holes: [win(70, 3.0, { w: 0.5, h: 0.75, paint: C.lime }), hollow(98, 5.1), hollow(60, 6.2, 0.3, 0.5), niche(104, 3.0)] })); // prettier-ignore
+  // the same red foot as the wall at the breakfast, left and right of the door
+  const red = (deg, y, d) => { const p = T.S(...T.put(deg, y), 1), l = hypot(p[0], p[2]) || 1; return [p[0] * (1 + d / l), y, p[2] * (1 + d / l)]; }; // prettier-ignore
+  for (const [a, b] of [[6, 62], [86, 170]]) dado(out, red, a, b, Y.b, 0.62, 5.6);
   ledge(out, 2.4, 3.95, -8, 128, Y.r + 0.075);
   // somebody cut steps, higher and higher: one sees them when one stands on the ledge and looks up
   const ring = (y) => Array.from({ length: 16 }, (_, i) => T.S((i * PI) / 8, y, 1)),
