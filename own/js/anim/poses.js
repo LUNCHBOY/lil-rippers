@@ -604,7 +604,7 @@ export const IDLES = {
  *   slouch, chin: degrees forward and down. poke: chin out, radians. light: how much they bounce while waiting for a ball
  *   low: cm the hips are lower. wide: metres the feet are further apart. out, elbow: degrees more on both arms. back: walks with the
  *   hands behind the back. face: their face when nothing is going on
- * and at a run: lift: how high the feet are carried. tilt: degrees the hips lean forward more. hang: how far the arms hang instead of bending
+ * and at a run: lift: how high the feet are carried. tilt: degrees the hips lean forward more. hang: how far the arms hang instead of bending, only while walking
  * The same name is a key of IDLES, TOUCH, SIMPLE and AWAIT, so a new way to move needs all five. WALKS and RUNS are extra
  */
 export const STYLES = {
@@ -635,7 +635,7 @@ export const STYLES = {
     light: 0.12,
     face: 'smug',
     low: 5,
-    lift: 0.5,
+    lift: 0.72,
     hang: 0.75,
     tilt: -3,
   },
@@ -879,6 +879,12 @@ export const RUNS = {
     hips: { tilt: -4 },
     arms: { shrug: 5, fwd: -4, out: 14, twist: 10, elbow: -14 },
   }),
+  // in no hurry even now: upright, the elbows close, the hands low before the belt
+  lazy: more({
+    hips: { tilt: -3 },
+    chest: { bend: -4 },
+    arms: { shrug: -1, fwd: 9, out: 7, twist: -12, elbow: 10, curl: -0.1, point: -0.1 },
+  }),
   // hands up before the chest, small steps
   careful: more({
     chest: { bend: 4 },
@@ -914,17 +920,17 @@ export const RUNS = {
   runner: more({ hips: { fwd: 3, tilt: 6 }, chest: { bend: 2 }, head: { down: -6 }, arms: { out: -4, elbow: 6 } }),
   // the arms come along later
   loose: more({
-    hips: { fwd: 3, tilt: -3 },
-    chest: { bend: 7 },
+    hips: { fwd: 3, tilt: -5 },
+    chest: { bend: 0 },
     head: { down: -4 },
     arms: {
-      shrug: -5,
-      push: -6,
-      fwd: -10,
-      out: 8,
-      twist: -6,
-      elbow: -26,
-      wrist: 10,
+      shrug: -3,
+      push: -2,
+      fwd: 5,
+      out: 9,
+      twist: -9,
+      elbow: 8,
+      wrist: 8,
       curl: -0.4,
       point: -0.35,
       thumb: -0.4,
