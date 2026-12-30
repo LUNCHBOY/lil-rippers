@@ -66,8 +66,14 @@ export function luchadora({ head, chest, hips }) {
 }
 
 /** Claude: straight out of the water. The wetsuit is only half off, its sleeves tied round his middle */
-export function bigwave({ chest, hips, forearmR }) {
+export function bigwave({ chest, hips, forearmR, toeL, toeR }) {
   const [foam, fish, blue] = ['#fff6dc', '#ff6a1a', '#1257d6'];
+  // no shoes since 1989: five toes on each foot, the big one inside
+  for (const [b, s] of [[toeL, 1], [toeR, -1]]) // prettier-ignore
+    [[-0.027, 0.062, 0.0165], [-0.006, 0.064, 0.0125], [0.01, 0.058, 0.0115], [0.024, 0.049, 0.0105], [0.036, 0.037, 0.0095]].forEach(([x, z, r]) => {
+      b.ball(r, '#ecb48c', [s * x, r - 0.024, z], { n: 10, s: [0.92, 0.9, 1.35] });
+      b.ball(r * 0.6, '#ffdcc4', [s * x, r * 1.55 - 0.024, z + r * 0.72], { n: 8, s: [1, 0.45, 0.8], rot: [0.5, 0, 0] });
+    });
   // a tooth of the one that wanted his board
   chest.rope([[-0.09, 0.165, 0.02], [-0.066, 0.1, 0.108], [0, 0.055, 0.132], [0.066, 0.1, 0.108], [0.09, 0.165, 0.02]], 0.0055, '#2a1c22', { n: 26 }); // prettier-ignore
   chest.spike([0, 0.06, 0.138], [0, -1, 0.1], 0.062, 0.017, foam, 4);
@@ -87,8 +93,6 @@ export function shepherd({ head, chest }) {
   chain(chest, '#b9b8cc', { drop: 0.1, r: 0.019, thick: 0.0076, n: 19, z: 0.185, wide: 0.1 });
   for (let i = -3; i <= 3; i++) chest.spike([i * 0.026, 0.062 + i * i * 0.0055, 0.184 - i * i * 0.0035], [i * 0.16, -1, 0.5], 0.056, 0.0125, '#e4e3f0', 8);
   head.ring(0.017, 0.005, '#ffb92e', [-0.106, 0.004, 0.008], { rot: [0, -0.5, 0], n: 16 });
-  // A moustache one can hang a kettle on. What lies over the mouth moves with it (body/whiskers.js), these are its two ends
-  for (const s of both) head.lock([[s * 0.034, 0.014, 0.111], [s * 0.054, 0.012, 0.107], [s * 0.072, 0.021, 0.1], [s * 0.082, 0.04, 0.096], [s * 0.075, 0.053, 0.099]], [0.011, 0.013, 0.01, 0.006, 0.001], '#2a1d24', { flat: 0.8, n: 22 }); // prettier-ignore
 }
 
 /** Ruth Haskell: dressed for four thousand metres, also when she fetches the post. Glacier goggles, and her rope always with her */

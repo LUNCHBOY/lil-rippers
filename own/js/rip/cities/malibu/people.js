@@ -208,7 +208,7 @@ export const RIPLORD = {
       hat: null,
       top: { id: 'bowl', fabric: 'breakers', colors: { main: '#fff1d6', panel: '#ff6a1a', cuff: '#ff6a1a', lapel: '#ff6a1a', tee: '#ffffff', collar: '#f3ece0' } },
       bottom: { id: 'panel', colors: { main: '#15233f', side: '#1257d6', seam: '#ff6a1a' } },
-      shoes: { id: 'sandal', colors: { main: '#7a4d34', strap: '#ff6a1a', sole: '#fff1d6' } },
+      shoes: { id: 'barefoot' },
       extra: [],
     },
   },

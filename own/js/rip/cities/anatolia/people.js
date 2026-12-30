@@ -167,7 +167,7 @@ export const RIPLORD = {
     },
   },
   look: {
-    face: { shape: 'square', cheeks: 0.5, jaw: 0.6, chub: 0.3, jowl: 0.15, rest: 'smile', eyes: 'deep', eyeSize: 1.1, brows: 'bold', browSize: 1.35, browY: 0.1, nose: 'hook', noseSize: 0.75, mouth: 'wide', blush: 0.55, creases: 0.35, brow: '#2a1d24', stache: { up: true, color: '#2a1d24' } }, // prettier-ignore
+    face: { shape: 'square', cheeks: 0.5, jaw: 0.6, chub: 0.3, jowl: 0.15, rest: 'smile', eyes: 'deep', eyeSize: 1.1, brows: 'bold', browSize: 1.35, browY: 0.1, nose: 'hook', noseSize: 0.75, mouth: 'wide', blush: 0.55, creases: 0.35, brow: '#2a1d24', stache: { up: true, curl: 1, color: '#2a1d24' } }, // prettier-ignore
     hair: { style: 'comb', color: '#2a1d24', color2: '#5d4a52' },
     body: { skin: '#e3ac80', height: 1.92, weight: 1.35, shoulders: 1.9, neck: 0.6, age: 48 },
     wear: {

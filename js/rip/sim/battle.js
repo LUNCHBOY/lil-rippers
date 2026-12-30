@@ -678,10 +678,13 @@ export class Battle {
       touch(this);
     }
   }
-  // the lock: two hard attacks met head on. Leaning in and one well timed press each decide it
+  // the lock: two hard attacks met head on. At a moment nobody knows both flash, and whoever presses closest to it wins. One press each, too early
+  // counts like too late. Nothing else decides it
   bite(nx, nz, x, z) {
     const g = this.bag;
-    g.lock = T.ripLock.time;
+    const L = T.ripLock;
+    g.lock = 1;
+    g.lockAt = round(L.from + hash(this.seed, g.round, g.fightT) * max(0, L.to - L.from));
     g.lockX = x;
     g.lockZ = z;
     g.lockNX = nx;
@@ -694,16 +697,15 @@ export class Battle {
       this.end(r, 'rush');
     }
     this.stop(5, 0, 0);
-    this.emit(null, 'lock', { x, z, nx, nz, beat: T.ripLock.beat, time: T.ripLock.time });
+    this.emit(null, 'lock', { x, z, nx, nz });
   }
   push(r) {
-    if (r.pushed) return;
     const g = this.bag,
       L = T.ripLock,
-      k = max(0, 1 - abs(L.time - g.lock - L.beat) / L.wide);
-    r.pushed = 1;
-    g.lockK += (r.seat ? -1 : 1) * k * L.press;
-    this.emit(r, 'push', { k });
+      off = g.lock - g.lockAt;
+    if (r.pushed || g.lock <= L.deaf) return;
+    r.pushed = 1 + abs(off);
+    this.emit(r, 'push', { k: max(0, 1 - abs(off) / L.wide), off });
   }
   grind(ia, ib) {
     const g = this.bag,
@@ -712,10 +714,13 @@ export class Battle {
       [ka, kb] = this.kits,
       nx = g.lockNX,
       nz = g.lockNZ,
-      la = (ia.x * nx + ia.z * nz) / 127,
-      lb = -(ib.x * nx + ib.z * nz) / 127,
-      body = (r, k) => (0.4 + 0.6 * r.spin) * k.power * sqrt(k.mass);
-    g.lockK += ((la - lb) * L.lean + (body(a, ka) - body(b, kb)) * L.body) * TICK;
+      off = (r) => (r.pushed ? r.pushed - 1 : 999),
+      best = min(off(a), off(b)),
+      since = ++g.lock - g.lockAt, // ticks after the flash
+      // nobody can come closer any more
+      done = since > min(best, L.wide),
+      won = off(a) === off(b) ? (hash(this.seed, g.round, g.lockAt) < 0.5 ? a : b) : off(a) < off(b) ? a : b;
+    if (done) g.lockK = clamp(g.lockK + (won === a ? 5 : -5) * TICK, -1, 1);
     const v = clamp(g.lockK, -1, 1) * L.move,
       far = 0.147 * (a.size + b.size),
       x = g.lockX + nx * v * TICK,
@@ -737,11 +742,11 @@ export class Battle {
       r.leanX += ((r.seat ? ib.x : ia.x) / 127 - r.leanX) * 0.22;
       r.leanZ += ((r.seat ? ib.z : ia.z) / 127 - r.leanZ) * 0.22;
     }
-    if (--g.lock > 0) return;
-    const won = g.lockK === 0 ? (hash(this.seed, g.round, g.fightT) < 0.5 ? a : b) : g.lockK > 0 ? a : b,
-      lost = won === a ? b : a,
+    if (since < min(best, L.wide) + L.after) return;
+    g.lock = 0;
+    const lost = won === a ? b : a,
       s = won === a ? 1 : -1,
-      f = clamp(0.7 + abs(g.lockK) * 0.3),
+      f = 0.7 + 0.3 * max(0, 1 - best / L.wide),
       blast = (L.blast * f) / sqrt(this.kits[lost.seat].mass);
     lost.vx = nx * s * blast;
     lost.vz = nz * s * blast;
