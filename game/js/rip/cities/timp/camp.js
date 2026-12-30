@@ -1,11 +1,11 @@
 // The camp in the aspens, where one arrives: the fire with its logs, the ranger's tent, two small ones, the stand, the locker for the food, the
 // board with the map. Pure, runs in node. Every draw of a thing stands in its own space and looks to +z.
 import { tone, dice } from '../../../map/shape.js';
-import { beam, flat, rect, disc, cloth, lit, inside, shelf, goods, counter, pool, steam, washing, HUE } from '../kit/draw.js';
-import { bulbs, crate } from '../kit/things.js';
+import { beam, flat, rect, disc, cloth, lit, inside, shelf, goods, counter, pool, steam, HUE } from '../kit/draw.js';
+import { bulbs } from '../kit/things.js';
 import { flags } from './lake.js';
 import { sign } from './signs.js';
-import { log, rock, pebbles, grass, aside } from './nature.js';
+import { log, rock, grass, aside } from './nature.js';
 import { AT } from './plan.js';
 const { sin, cos, PI, max, hypot } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -137,7 +137,6 @@ export function fireside(out) {
     q.box([0, 1.16, 0.015], [0.09, 0.12, 0.03], W('#4a2a3a'));
     q.box([0, 0.16, 0.06], [0.14, 0.03, 0.02], T('#4a2a3a'));
   });
-  pebbles(out, x + 1.6, z - 1.8, 0.9, 7);
 }
 /** the locker for the food, so that the bears stay slim */
 export function locker(out) {
@@ -208,9 +207,6 @@ export function shop(out) {
   steam(out, -1.02, 1.08, -0.24, 0.16, 0.6);
   out.in(1.2, 0.96, -0.26, -0.3, (q) => { q.rod([0, 0, 0], [0, 0.18, 0], 0.014, T('#5f3a30')); sign(q, 'cocoa', 0, 0.42, 0, 0.4, { board: '#5f3a30', t: 0.02, edge: 0.01 }); }); // prettier-ignore
   pool(out, 0, 0.02, 0.55, 1.5, 0.75, { a: 0.4 });
-  crate(out, -2.35, 0.2, 0.6, 0.42, 0.42, { yaw: 0.3, fill: ['#d9402f', '#e8a04a', '#c9b94a'] });
-  crate(out, 2.36, -0.1, 0.55, 0.5, 0.45, { yaw: -0.2 });
-  out.lathe([2.36, 0.5, -0.1], [[0.2, 0], [0.23, 0.06], [0.2, 0.12], [0.1, 0.12, '#a86f3c'], [0.1, 0.02]], W('#e0a45e', { seg: 12 })); // a coil of rope
 }
 /** a table with benches, supper still on it */
 export function table(out) {
@@ -250,23 +246,9 @@ export function around(out) {
   out.lathe([31.6, 0, 16.6], [[0.3, 0], [0.26, 0.1], [0.25, 0.46], [0.24, 0.48, '#e9bd85'], [0, 0.48, '#e9bd85']], { m: 'wall', c: '#8a5a42', s: 'log', seg: 10 }); // prettier-ignore
   out.rod([31.62, 0.52, 16.6], [31.98, 1.02, 16.72], 0.02, W('#c98a4c', { seg: 5 }));
   out.box([31.63, 0.55, 16.6], [0.2, 0.09, 0.03], { m: 'metal', c: '#b9b6cc', s: null, roll: 0.9 });
-  // somebody's washing: socks, mostly not in pairs
-  washing(out, [22.9, 2.0, 4.4], [24.6, 1.95, 9.9 - 3.4], 'kktkk', ['#e8447a', '#ffd56b', '#8fd0cc', '#d9402f', '#6a4fcf']);
   // lights from tree to tree: they were on all night
   bulbs(out, [27.6, 3.3, 14.6], [34.3, 3.0, 15.5], 0.7, 11, ['#fff0bf', '#ffd27a']);
   bulbs(out, [38.2, 3.0, 15.4], [43.6, 3.2, 12.4], 0.6, 9, ['#fff0bf', '#ffd27a']);
   flags(out, [28.1, 3.3, 1.75], [24.7, 3.2, 5.85], 0.5, 9); // the only flags on the mountain
-  // packs against a log
-  for (const [x, z, c, k] of [[33.4, 11.6, '#3f7a72', 0.3], [33.95, 11.85, '#f07a3a', -0.2]])
-    out.in(x, 0, z, 2.6 + k, (q) => {
-      q.box([0, 0.3, 0], [0.38, 0.56, 0.24], W(c, { pitch: -0.12 }));
-      q.box([0, 0.6, 0.0], [0.4, 0.1, 0.28], W(tone(c, -0.2), { pitch: -0.12 }));
-      q.box([0, 0.24, 0.16], [0.28, 0.26, 0.1], W(tone(c, 0.14)));
-      q.rod([-0.24, 0.7, 0], [0.24, 0.7, 0], 0.08, W('#ffd56b', { seg: 8 }));
-      q.hardBox([0, 0.36, 0.02], [0.4, 0.72, 0.34], { s: 'cloth', d: 1 });
-    });
-  log(out, [32.7, 12.35], [34.9, 12.75], 0.19, { y: 0 });
-  pebbles(out, 40, 7.4, 1.6, 9);
-  pebbles(out, 27.2, 5.4, 1.4, 8);
 }
 export { HUE };

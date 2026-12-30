@@ -1,13 +1,13 @@
 // The meadow over the camp: five kinds of flowers in fields of colour, the creek in the middle, big blocks at the foot of the cliffs for those who
 // would rather climb, and a place to jump from.
-import { rock, drift, grass, log, pebbles, cairn } from './nature.js';
+import { rock, drift, grass, log, pebbles } from './nature.js';
 import { post } from './camp.js';
 import { sign } from './signs.js';
 import { H, TONGUE, onLine, level, cutAt } from './beds.js';
 import { TRAIL } from './plan.js';
 const { PI } = Math;
 /** no flower on the trail, in the snow, in the water, over an edge */
-const keep = (bed) => (x, z) => onLine(TRAIL, x, z)[0] > 1.0 && cutAt(x, z)[0] > 0.12 && level(x, z) === bed;
+const keep = (bed) => (x, z) => onLine(TRAIL, x, z)[0] > 1.7 && cutAt(x, z)[0] > 0.12 && level(x, z) === bed;
 export function flowers(out) {
   const k = keep(2),
     F = (kind, x, z, a, b, n) => drift(out, kind, x, z, a, b, n, { keep: k, k: 1.35 });
@@ -22,7 +22,7 @@ export function flowers(out) {
   F('lupine', 7.2, 8.0, 1.0, 1.6, 34);
   F('bluebell', 13.0, -3.0, 1.5, 0.6, 26);
   F('columbine', 15.0, 11.4, 1.2, 1.2, 26);
-  for (const [x, z, w, d, n, c, c2] of [[14.4, 0.8, 4.0, 7, 60, '#7f9f45', '#a9b858'], [8.2, 3.2, 4, 7, 50, '#8fa94a', '#c8bd5e'], [14, 8.6, 4.4, 5, 44, '#98a94c', '#d8c462'], [8.8, -8.4, 4, 5, 34, '#7f9f45', '#b5b858'], [14.6, -9.2, 4, 4.5, 34, '#8fa94a', '#c8bd5e']]) grass(out, x, z, w, d, n, { y: H[2], h: 0.42, c, c2 }); // prettier-ignore
+  for (const [x, z, w, d, n, c, c2] of [[14.4, 0.8, 4.0, 7, 60, '#7f9f45', '#a9b858'], [8.2, 3.2, 4, 7, 50, '#8fa94a', '#c8bd5e'], [14, 8.6, 4.4, 5, 44, '#98a94c', '#d8c462'], [8.8, -8.4, 4, 5, 34, '#7f9f45', '#b5b858'], [14.6, -9.2, 4, 4.5, 34, '#8fa94a', '#c8bd5e']]) grass(out, x, z, w, d, n * 0.5, { y: H[2], h: 0.42, c, c2 }); // prettier-ignore
 }
 export function meadow(out) {
   // the board with the five kinds
@@ -37,9 +37,8 @@ export function meadow(out) {
   for (const [x, z, w, h, d] of [
     [21.6, 3.6, 1.9, 1.35, 1.6], [21.5, -11.0, 1.8, 1.3, 1.6], [5.9, 1.8, 2.0, 1.4, 1.8], [5.6, -9.4, 1.9, 1.35, 1.7],
   ]) rock(out, x, z, w, h, d, { flatTop: 1, seed: x * 2 + z, moss: 1 }); // prettier-ignore
-  for (const [x, z, w, h, d] of [[15.9, 3.0, 1.2, 0.6, 1.0], [16.2, 12.6, 1.6, 0.9, 1.3], [8.1, 13.0, 1.4, 0.8, 1.2], [9.4, -13.0, 1.4, 0.7, 1.1], [15.6, -13.0, 1.7, 1.0, 1.4], [6.7, -2.4, 1.1, 0.55, 0.9]]) rock(out, x, z, w, h, d, { seed: x - z, moss: h > 0.85 }); // prettier-ignore
+  for (const [x, z, w, h, d] of [[16.2, 12.6, 1.6, 0.9, 1.3], [8.1, 13.0, 1.4, 0.8, 1.2], [15.6, -13.0, 1.7, 1.0, 1.4]]) rock(out, x, z, w, h, d, { seed: x - z, moss: h > 0.85 }); // prettier-ignore
   log(out, [8.6, 6.4], [6.8, 5.0], 0.24, { seat: 1 });
-  cairn(out, 9.3, -11.4, 0.85);
   pebbles(out, 9.4, -4.9, 1.2, 10);
   pebbles(out, 13.4, -4.4, 1.2, 8);
   pebbles(out, TONGUE[6][0], TONGUE[6][1], 1.3, 9);

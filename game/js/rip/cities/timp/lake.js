@@ -3,9 +3,9 @@ import { tone, dice } from '../../../map/shape.js';
 import { beam, flat, rect, disc, cloth, lit, pool, steam, cable, floorOn, ring } from '../kit/draw.js';
 import { bulbs } from '../kit/things.js';
 import { sign } from './signs.js';
-import { log, rock, pebbles, cairn, drift, grass } from './nature.js';
+import { log, rock, cairn, drift, grass } from './nature.js';
 import { post } from './camp.js';
-import { AT, BOWL_AT } from './plan.js';
+import { BOWL_AT } from './plan.js';
 import { H, LAKE } from './beds.js';
 const { sin, cos, PI, sqrt, max, min } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
@@ -78,7 +78,7 @@ export function hut(out) {
   g([[x0, 0, -deep], [x1, 0, -deep], [x1, y1, -deep], [x0, y1, -deep]], '#a5664a');
   g([[x0 + 0.006, 0, -0.03], [x0 + 0.006, 0, -deep], [x0 + 0.006, y1, -deep], [x0 + 0.006, y1, -0.03]], '#8a5240');
   g([[x1 - 0.006, 0, -deep], [x1 - 0.006, 0, -0.03], [x1 - 0.006, y1, -0.03], [x1 - 0.006, y1, -deep]], '#7a4640');
-  g([[x0, y1, -deep], [x1, y1, -deep], [x1, y1, 0], [x0, y1, 0]], '#5f3640');
+  g([[x0, y1, -deep], [x1, y1, -deep], [x1, y1, -0.03], [x0, y1, -0.03]], '#5f3640');
   for (let i = 0; i < 5; i++) lit.box(out, [-0.4 + i * 0.2, 0.42, -deep + 0.28], [0.18, 0.05, 0.5], ['#d99a5c', '#c98448', '#e3aa6c', '#b9743f', '#d28f50'][i]); // prettier-ignore
   for (const x of [-0.42, 0.42]) lit.box(out, [x, 0, -deep + 0.28], [0.09, 0.42, 0.42], '#8f5236');
   lit.box(out, [0.1, 1.2, -deep + 0.12], [0.7, 0.04, 0.2], '#c98448');
@@ -109,7 +109,7 @@ export function bowlSide(out) {
   // four planks on each side where the two players stand
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = x + s * (1.62 + i * 0.29); floorOn(out, [[a - 0.13, z - 0.78 + q() * 0.1], [a + 0.13, z - 0.8 + q() * 0.1], [a + 0.13, z + 0.76 + q() * 0.1], [a - 0.13, z + 0.8 - q() * 0.1]], ['#d99a5c', '#c98448', '#e3aa6c', '#c07a42'][i], Y + 0.05); for (const v of [-0.62, 0.62]) floorOn(out, disc(a, z + v, 0.022, 6), '#6b3d34', Y + 0.036); } // prettier-ignore
   for (const [a, L, r] of [[2.1, 2.2, 3.75], [3.75, 1.9, 3.85], [5.2, 1.7, 3.9]]) { const X = x + cos(a) * r, Z = z + sin(a) * r; log(out, [X - sin(a) * L * 0.5, Z + cos(a) * L * 0.5], [X + sin(a) * L * 0.5, Z - cos(a) * L * 0.5], 0.23, { y: Y, seat: 1 }); } // prettier-ignore
-  for (const [a, r, s] of [[0.6, 4.2, 0.8], [1.35, 4.0, 0.55], [2.9, 4.4, 0.9], [4.5, 4.0, 0.6], [5.95, 4.3, 0.7]]) rock(out, x + cos(a) * r, z + sin(a) * r, s, s * 0.6, s * 0.8, { y: Y, seed: a * 7, moss: s > 0.75 }); // prettier-ignore
+  for (const [a, r, s] of [[0.6, 4.2, 0.8], [2.9, 4.4, 0.9]]) rock(out, x + cos(a) * r, z + sin(a) * r, s, s * 0.6, s * 0.8, { y: Y, seed: a * 7, moss: s > 0.75 }); // prettier-ignore
   // two poles, and small lights between them
   const P = [[x + 4.9, z - 4.1], [x - 3.4, z + 4.3]]; // prettier-ignore
   for (const [a, b] of P) out.rod([a, Y, b], [a + 0.05, Y + 3.9, b], 0.05, { m: 'wall', c: '#9a6a4c', s: 'log', seg: 6, r2: 0.035 });
@@ -143,13 +143,12 @@ export function shoreSide(out) {
     q.hardBox([0, 0.2, 0], [2.6, 0.4, 0.75], { s: 'wood' });
   });
   // rocks along the edge towards the meadow, lowest where one looks down best
-  for (const [x, z, w, h, d] of [[1.9, -9.6, 1.7, 0.95, 1.2], [2.0, -7.6, 1.3, 0.7, 1.0], [2.1, -2.6, 1.4, 0.8, 1.1], [0.7, 0.4, 1.0, 0.5, 0.9], [2.1, 3.2, 1.6, 0.9, 1.1], [2.1, 6.6, 1.2, 0.55, 1.0], [2.0, 9.4, 1.7, 1.0, 1.2], [-3.2, -13.9, 1.6, 0.9, 1.2], [-14.2, -11.4, 1.5, 1.4, 1.3], [-14.4, 3.4, 1.7, 1.2, 1.4], [-13.7, 5.2, 1.2, 0.8, 1.0], [-13.2, 13.0, 1.8, 1.3, 1.4]]) rock(out, x, z, w, h, d, { seed: x + z, moss: h > 0.95 }); // prettier-ignore
+  for (const [x, z, w, h, d] of [[1.9, -9.6, 1.7, 0.95, 1.2], [2.1, -2.6, 1.4, 0.8, 1.1], [2.1, 3.2, 1.6, 0.9, 1.1], [2.0, 9.4, 1.7, 1.0, 1.2], [-3.2, -13.9, 1.6, 0.9, 1.2], [-14.2, -11.4, 1.5, 1.4, 1.3], [-14.4, 3.4, 1.7, 1.2, 1.4], [-13.2, 13.0, 1.8, 1.3, 1.4]]) rock(out, x, z, w, h, d, { seed: x + z, moss: h > 0.95 }); // prettier-ignore
   rock(out, -13.8, 12.9, 1.7, 1.5, 1.3, { seed: 8, moss: 1 });
   cairn(out, -13.2, -13.2, 0.8);
-  for (const [x, z, r, n] of [[-2.6, -9.6, 1.6, 12], [-3.4, 0.6, 1.4, 14], [-9.6, 4.0, 2.4, 14]]) pebbles(out, x, z, r, n);
   drift(out, 'bluebell', -2.2, -7.6, 1.1, 0.8, 16);
   drift(out, 'paintbrush', -1.9, -3.2, 0.9, 1.0, 14);
   drift(out, 'columbine', -7.2, 13.6, 2.4, 0.8, 16);
   drift(out, 'paintbrush', -11.6, 13.2, 1.0, 1.0, 12);
-  for (const [x, z, w, d, n] of [[-2.0, -7.4, 2.6, 2.2, 12], [-3.2, 1.2, 2.2, 2.0, 10], [-7.6, 13.0, 5, 1.8, 16], [-12.0, 5.6, 2.2, 1.6, 8], [-1.6, 12.6, 2.4, 1.8, 10], [-10.8, -12.2, 2.6, 1.2, 8]]) grass(out, x, z, w, d, n, { y: Y, c: '#98a552', c2: '#d3bd62' }); // prettier-ignore
+  for (const [x, z, w, d, n] of [[-7.6, 13.0, 5, 1.8, 16], [-12.0, 5.6, 2.2, 1.6, 8], [-10.8, -12.2, 2.6, 1.2, 8]]) grass(out, x, z, w, d, n, { y: Y, c: '#98a552', c2: '#d3bd62' }); // prettier-ignore
 }
