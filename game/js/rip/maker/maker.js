@@ -89,7 +89,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
       pick = el('input', { type: 'file', accept: 'image/*', hidden: true, tabIndex: -1, onchange: () => pick.files[0] && take(pick.files[0]) }),
       up = btn('Choose a photo', () => (play('pick'), pick.click()), '.hot.big'),
       skip = btn('Skip', () => (play('pick'), change(roll(Math.random, { sig: me.sig, name: me.name }), true), look())),
-      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Make a character from a photo'), el('p', {}, 'Best is one person, facing the camera, in good light.'), el('p', {}, 'The photo stays on your device. Nobody else can see it.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
+      pane = el('div.panel.mk-ask', {}, el('h2', {}, 'Make Yourself From a Photo'), el('p', {}, 'For best results, use a photo of one person, full body, facing the camera, in good lighting.'), el('p', {}, 'The photo stays on your device. Nobody else can see it.'), line, el('div.go', {}, up, skip), pick); // prettier-ignore
     pane.ondragover = (e) => e.preventDefault();
     pane.ondrop = (e) => (e.preventDefault(), e.dataTransfer.files[0] && take(e.dataTransfer.files[0]));
     const take = async (file) => {
