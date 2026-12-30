@@ -1,9 +1,9 @@
-// The tutorial battle: straight after the opening, at home, against the gentlest of the family. The practice (stage/lesson.js) comes first, then the
-// battle that counts. After it one stands where the house begins, and the welcome there leads into the journal (ui/welcome.js).
+// The tutorial battle: straight after the opening, at home, against the gentlest of the family. Its first rounds teach
+// (stage/lesson.js), and they count like all the others. After it one stands where the house begins, and the welcome there leads into the journal (ui/welcome.js).
 //
 //   await tutorial(app, { next })     next: 'home' | 'online' | 'ranked' | 'server', where it goes on after the battle
 //   played(data)                      it was played, or left: Play on the title need not lead into it any more
-// It is asked for by name and waits for nothing else. The practice inside any other first battle (battle.js) is only for whoever left this one.
+// It is asked for by name and waits for nothing else. The lesson inside any other first battle (battle.js) is only for whoever left this one.
 import { personOf } from '../../cast/index.js';
 import { rivals, save } from '../ui/deps.js';
 import { wipe } from '../roam/wipe.js';
