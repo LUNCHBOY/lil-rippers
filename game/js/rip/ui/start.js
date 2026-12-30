@@ -6,7 +6,9 @@ import { shell, tall, calm } from './shell.js';
 import { Person, Top, Booth, faces, copy } from './people.js';
 import { painter } from './painter.js';
 import { SHOUTS } from './logic.js';
-import { part, play, save, creature, rivals, RipperMesh, STARTERS } from './deps.js';
+import { part, play, save, creature, rivals, RipperMesh } from './deps.js';
+// not through deps.js: right after a release a browser may still have the old one, without this name in it
+import { STARTERS } from '../parts/catalogue.js';
 import { LINE, FAMILIES, SIGS, personOf } from '../../cast/index.js';
 import { shout, deep, callout } from '../../ui/shout.js';
 import { capsule } from '../../ui/shapes.js';
