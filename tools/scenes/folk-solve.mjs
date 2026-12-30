@@ -107,7 +107,6 @@ const SPEC = {
     L: { at: [-0.13, 1.12, 0.16], palm: [0, 1, -0.4], ...soft },
   },
   FOLD: { base: up(WL, { chest: { lean: 2, turn: 3 } }), L: foldL, R: foldR },
-  FOLD2: { base: up(WR, { chest: { lean: -2, turn: -3 } }), L: foldL, R: foldR },
   LEAN: {
     base: {
       hips: { down: 6, fwd: -28, tilt: -3 },
@@ -118,26 +117,6 @@ const SPEC = {
     },
     L: { at: [-0.13, 1.11, -0.13], palm: [0.2, 0, -1], el: [0.21, 1.03, -0.16], ...soft },
     R: { at: [0.12, 1.07, -0.07], palm: [-0.2, 0, -1], el: [-0.21, 1.03, -0.15], ...soft },
-  },
-  BEHIND: {
-    base: up(WR, { chest: { bend: -2, lean: -2, turn: -3 } }),
-    both: { at: [0.03, 0.97, -0.15], palm: [0, 0, -1], el: [0.21, 1.08, -0.14], ...soft },
-  },
-  AKIMBO: {
-    base: up(WL, { chest: { lean: 2, turn: 3 } }),
-    R: {
-      shrug: 4,
-      push: 4,
-      fwd: -22,
-      out: 42,
-      twist: 56,
-      elbow: 96,
-      palm: -10,
-      wrist: 42,
-      curl: 0.5,
-      point: 0.4,
-      thumb: 0.2,
-    },
   },
   CLAP1: { base: up(EV, { chest: { bend: 3 } }), both: { at: [0.012, 1.2, 0.27], palm: [-1, 0, 0], ...open } },
   CLAP0: { base: up(EV, {}), both: { at: [0.13, 1.2, 0.27], palm: [-1, 0, 0.15], ...open } },
@@ -153,11 +132,6 @@ const SPEC = {
     base: up(WR, { chest: { lean: -2, turn: -3 } }),
     L: { at: [0.02, 1.0, 0.18], palm: [-0.3, -0.2, -1], el: [0.2, 1.1, 0.0], ...soft },
     R: { at: [-0.02, 0.98, 0.2], palm: [0.3, -0.2, -1], el: [-0.2, 1.1, 0.0], ...soft },
-  },
-  BOW: {
-    base: up(EV, { hips: { tilt: 26, fwd: -9 }, chest: { bend: 10 }, head: { down: 20 } }),
-    L: { at: [0.02, 0.86, 0.24], palm: [-0.3, -0.2, -1], ...soft },
-    R: { at: [-0.02, 0.84, 0.26], palm: [0.3, -0.2, -1], ...soft },
   },
   // eating
   CAKE: {
@@ -270,20 +244,6 @@ const SPEC = {
   TELL: {
     base: up(WR, { chest: { bend: 3, lean: -2, turn: -3 } }),
     R: { at: [-0.24, 1.13, 0.33], palm: [0.3, 1, 0.1], ...open },
-  },
-  WIDE: { base: up(EV, { chest: { bend: 4 } }), both: { at: [0.24, 1.15, 0.31], palm: [-1, 0.4, 0], ...open } },
-  HEART: {
-    base: up(WL, { chest: { bend: -2, lean: 2, turn: 3 } }),
-    R: { at: [-0.02, 1.24, 0.15], palm: [0.1, 0, -1], ...open },
-    L: { at: [0.26, 1.0, 0.24], palm: [-0.3, 1, 0.1], ...open },
-  },
-  WAVE1: {
-    base: up(WL, { chest: { lean: 4, turn: 3 } }),
-    R: { at: [-0.3, 1.66, 0.13], palm: [0, 0, 1], el: [-0.33, 1.36, 0.12], ...open },
-  },
-  WAVE2: {
-    base: up(WL, { chest: { lean: 4, turn: 3 } }),
-    R: { at: [-0.5, 1.6, 0.13], palm: [0.1, 0, 1], el: [-0.35, 1.35, 0.12], ...open },
   },
   ARMSUP: {
     base: up(EV, { hips: { up: 1 }, chest: { bend: -7 }, head: { down: -6 } }),

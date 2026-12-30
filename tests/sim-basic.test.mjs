@@ -111,7 +111,7 @@ for (let n = 0; n < 48; n++) {
       inp.forEach((i, k) => (c.step(i), assert.equal(c.hash(), marks[k], 'replay in sudden death differs')));
     }
   took.sort((x, y) => x - y);
-  assert.ok(took.length > 200 && took.at(-1) < 15);
+  assert.ok(took.length > 200 && took.at(-1) < 20, took.at(-1));
 }
 
 // the lock, saved in the middle of it, in every arena

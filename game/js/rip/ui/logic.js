@@ -91,7 +91,7 @@ export const SHOUTS = {
   zip: 'Fly straight at it',
   bubble: 'A bubble that takes the damage',
   wall: 'A springy wall',
-  portal: 'Two gates: in here, out there',
+  portal: 'Two gates, only for you',
   anchor: 'Tie it to the spot',
   corner: 'Turn sharp, hit from the side',
   echo: 'Bounce again, off thin air',

@@ -10,6 +10,7 @@ import { THREE } from '../../../render.js';
 import { fill, word } from '../kit/signs.js';
 import { NEON } from './festival.js';
 import { SCREEN } from './plan.js';
+import { crowd } from './stands.js';
 import { calm } from '../../ui/shell.js';
 const { sin, cos, PI, min, max } = Math,
   INK = '#1d2152',
@@ -175,86 +176,6 @@ function boards(U, bays) {
     },
     'boards',
     () => map.dispose(),
-  ];
-}
-
-/** everybody in the stands. They sway, wave their sticks of light, and jump up when something happens */
-function crowd(U, seats, R) {
-  const P = [],
-    N = [],
-    K = [],
-    add = (g, k, x, y, z) => {
-      const q = g.index ? g.toNonIndexed() : g;
-      q.translate(x, y, z);
-      P.push(...q.attributes.position.array);
-      N.push(...q.attributes.normal.array);
-      for (let i = 0; i < q.attributes.position.count; i++) K.push(k);
-      q.dispose();
-    };
-  // 0 body, 1 head and neck, 3 and 4 the arms (from the shoulder, straight up), 5 the stick, 6 and 7 the hands
-  // hair: 10 short, 11 down to the shoulders, 12 a bun, 13 a cap. Everybody has one of them
-  add(new THREE.LatheGeometry([[0.14, 0], [0.18, 0.36], [0.145, 0.45], [0.055, 0.49]].map((p) => new THREE.Vector2(...p)), 6).scale(1.08, 1, 0.72), 0, 0, 0, 0); // prettier-ignore
-  add(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 5, 1, true), 1, 0, 0.5, 0);
-  add(new THREE.SphereGeometry(0.15, 8, 6).scale(0.94, 1.08, 0.94), 1, 0, 0.66, 0);
-  const top = () => new THREE.SphereGeometry(0.182, 8, 3, 0, PI * 2, 0, PI * 0.62).rotateX(0.62);
-  for (const k of [10, 11, 12]) add(top(), k, 0, 0.685, 0.02);
-  add(new THREE.CylinderGeometry(0.175, 0.2, 0.32, 6, 1, true, -PI * 0.6, PI * 1.2), 11, 0, 0.56, 0.02);
-  add(new THREE.IcosahedronGeometry(0.085, 0), 12, 0, 0.88, 0.09);
-  add(new THREE.SphereGeometry(0.17, 8, 2, 0, PI * 2, 0, PI * 0.48), 13, 0, 0.69, 0);
-  add(new THREE.BoxGeometry(0.2, 0.022, 0.14), 13, 0, 0.705, -0.2);
-  for (const s of [3, 4]) add(new THREE.CylinderGeometry(0.034, 0.05, 0.32, 4, 1, true), s, 0, 0.16, 0);
-  for (const s of [6, 7]) add(new THREE.IcosahedronGeometry(0.05, 0), s, 0, 0.35, 0);
-  add(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 4), 5, 0, 0.58, 0);
-  const n = seats.length,
-    ink = (c) => R.ink(c).toArray();
-  return [
-    many(geo({ position: [P, 3], normal: [N, 3], kind: [K, 1] }), n, {
-      at: [seats.flatMap((s) => [...s.at, s.yaw]), 4],
-      cA: [seats.flatMap((s) => ink(s.body)), 3],
-      cB: [seats.flatMap((s) => ink(s.skin)), 3],
-      cD: [seats.flatMap((s) => ink(s.hair)), 3],
-      own: [seats.flatMap((s) => [s.r, s.size, s.stick]), 3],
-    }),
-    {
-      uniforms: U,
-      vertexShader: `${HEAD} attribute float kind; attribute vec4 at; attribute vec3 cA, cB, cD, own; varying vec3 vC, vL; varying float vG, vS;
-        void main() {
-          vS = own.x; float a = atan(at.x, at.z), id = own.x, beat = uT * (4.6 + id) + id * 40.;
-          // a wave goes round the hall now and then, and everybody is up while it is loud
-          float wave = smoothstep(.86, 1., cos(a - uT * 1.1)) * smoothstep(.1, .5, sin(uT * .21));
-          float up = clamp(max(wave, uUp * (.55 + .6 * h1(id * 7.))), 0., 1.), hop = abs(sin(beat)) * (.05 + .2 * up) * step(.25, up + id * .3) + .1 * up;
-          vec3 p = position, n = normal; float lift = smoothstep(.0, 1., up + own.z * .75 + .15);
-          vL = kind == 1. ? position : vec3(9.);
-          // one haircut each
-          if (kind > 9.5 && kind - 10. != floor(fract(id * 13.7) * 4.)) p *= 0.;
-          if (kind > 2.5 && kind < 9.5) {
-            float s = kind == 4. || kind == 7. ? -1. : 1., w = mix(2.75, .32 + .28 * sin(beat * .7 + id * 9.), s > 0. ? lift : up) * s, c = cos(w), q = sin(w);
-            if (kind == 5. && own.z < .5) p *= 0.;
-            mat2 m = mat2(c, q, -q, c); p.xy = m * p.xy; n.xy = m * n.xy; p += vec3(-.18 * s, .4, -.02);
-          }
-          p.x += .05 * sin(beat * .5) * p.y; p *= own.y; p.y += hop;
-          float c = cos(at.w), s = sin(at.w); mat2 y = mat2(c, -s, s, c); p.xz = y * p.xz; n.xz = y * n.xz; p += at.xyz;
-          vec3 to = normalize(vec3(-at.x, 7., -at.z)); float lit = step(.12, dot(n, to));
-          vec3 col = kind == 0. || kind == 3. || kind == 4. ? cA : kind > 9.5 ? cD : cB;
-          // light that wanders over the stands
-          float f = smoothstep(.55, .95, cos(a * 3. - uT * .5) * cos(a * 2. + uT * .31 + at.y * .3));
-          vec3 g = neon(floor(a * 1.9 + 9.) + 2.);
-          col *= mix(vec3(.5, .44, .78), vec3(1.06, 1., .96), lit); col = mix(col, col * .5 + g * .55, f * .7);
-          vG = kind == 5. ? 1. : 0.; vC = mix(col, neon(floor(id * 37.)) * 1.15 + .12, vG);
-          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
-        }`,
-      fragmentShader: `varying vec3 vC, vL; varying float vG, vS; void main() {
-          vec3 c = vC;
-          // two eyes, and a laugh or a closed smile
-          if (vL.z < -.06) {
-            vec2 e = (vec2(abs(vL.x), vL.y) - vec2(.052, .665)) / vec2(.017, .028), m = (vL.xy - vec2(0., .612)) / vec2(.05, .034);
-            if (dot(e, e) < 1.) c = vec3(.012, .008, .03);
-            bool laugh = fract(vS * 7.3) < .5; float r = dot(m, m);
-            if (m.y < .15 && r < 1. && (laugh || r > .45)) c = laugh ? vec3(.3, .02, .05) : c * vec3(.45, .28, .3);
-          }
-          gl_FragColor = vec4(c, 1.);${END}`,
-    },
-    'crowd',
   ];
 }
 
@@ -433,8 +354,9 @@ export function show(L, { seats, bays }) {
     Q = new THREE.Vector2(),
     screen = screens(U),
     lively = [flashes(U, seats), jets(U), paper(U, small)],
-    all = [boards(U, bays), crowd(U, seats, R), floor(U), pools(U), shafts(U, small), screen, ...lively],
+    all = [boards(U, bays), floor(U), pools(U), shafts(U, small), screen, ...lively],
     moving = [];
+  crowd(L, U, seats, HEAD, END);
   // whoever asked for less movement, on the device or in the settings: the same lights, and they stand still
   let still = calm(),
     asked = 0,

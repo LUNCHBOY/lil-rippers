@@ -65,9 +65,10 @@ export class Finish {
       grade = e.grade || (good ? 'perfect' : 'good'),
       tired = grade === 'early' || grade === 'late';
     fx.sound.rip(e.power ?? 0.7, good);
-    // how yours was, over the bowl, not in it, and beside the other one, who lets go in the same moment. The other one's gets no word. Whoever only watches hears one shout for both
+    // how yours was, over the bowl, not in it, and beside the other one, who lets go in the same moment. The other one's gets no word. Whoever only watches hears one shout for both.
+    // graded: the tutorial says it already
     const again = fx.t - (this.last ?? -9) < 0.7,
-      word = fx.me >= 0 ? (s === fx.me ? GRADE[grade] : null) : again ? null : RIP;
+      word = fx.graded ? null : fx.me >= 0 ? (s === fx.me ? GRADE[grade] : null) : again ? null : RIP;
     this.last = fx.t;
     if (word) fx.letters.say(word[0], { x: word === RIP ? 0.5 : 0.4, y: 0.13, size: word[2], colour: word[1], enter: 'stamp', life: 0.56, turn: -4, key }); // prettier-ignore
     fx.pos(s, A);

@@ -9,6 +9,8 @@ import { boards } from './boards.js';
 import { hammock } from './beach.js';
 import { secrets } from './secrets.js';
 import { surfers, carriers, carried } from './surfers.js';
+import { people } from './still.js';
+import { folkFar } from './far.js';
 import { SCOPE } from './corners.js';
 import { G, LEDGE, TOP } from './plan.js';
 import { BED } from './cars.js';
@@ -64,6 +66,7 @@ export function life(L, S) {
   surfers(L, S);
   boards(L, S);
   carriers(L, sandAt);
+  for (const side of folkFar()) people(L, side); // apart: one never sees both
   carried(L, { 'malibu-wren': 1, 'malibu-dev': 3 });
   (seal(L), hands(L), secrets(L, birds));
   surf(L, S);

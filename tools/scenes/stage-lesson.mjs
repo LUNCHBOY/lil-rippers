@@ -1,5 +1,6 @@
 // The lesson of the first battle, the arrow that is the stick, the mark of a dash, and a lost round with its reason.
 //   node tools/look.mjs tools/scenes/stage-lesson.mjs --out previews/stage --size 844x390 --url none      DEV=keys|pad with --size 1280x720    TEXT=1.3
+//   PIC=3,4 only these pictures   START=2 from that round   ROUNDS=2 until that one   PAUSE=1 How to play and Skip as well
 //   WHAT=lesson,arrow,why,bots      OFF=1: with `ripTeach` (lesson.js) as the game has it
 const E = process.env;
 export default async ({ page, log, shot, size: [W, H] }) => {
@@ -28,65 +29,57 @@ export default async ({ page, log, shot, size: [W, H] }) => {
       over:[...document.querySelectorAll('.thumbs.on [class^=t-],.thumbs.on u,.bt .sd,.bt .keys')].filter(q=>{const p=q.getBoundingClientRect(); return getComputedStyle(q).visibility!=='hidden'&&p.width&&p.left<r.right&&r.left<p.right&&p.top<r.bottom&&r.top<p.bottom}).map(q=>q.className||q.tagName),
       rippers:w.map(q=>q.x*innerWidth>r.left-10&&q.x*innerWidth<r.right+10&&(q.y+q.h/2)*innerHeight>r.top&&(q.y-q.h/2)*innerHeight<r.bottom) }) })()`); // prettier-ignore
   if (what.includes('lesson')) {
-    await page.eval(
-      `go({lesson:true}).then(()=>{ window.heard=[]; now().session.on((e)=>/hit|guard|whiff|raise|dash$/.test(e.type)&&heard.push(e.tick+e.type+e.seat)); })`,
-    );
-    const t = () => page.eval(`[now().lesson?.step,now().lesson?.said,B().phase,B().tick].join(' ')`);
-    await page.eval(`rest(),now().hands.device='${dev}',run(()=>false,180)`);
-    if (!(await page.eval('B().phase===1&&!B().rippers[0].ripped'))) throw Error('Practice launched without a pull');
-    await pic('0-start');
-    await page.eval('run(b=>b.phaseT>=b.beat-b.kits[0].cord.wide,400,cord)');
-    await pic('0-release');
-    await page.eval('run(b=>b.rippers[0].ripped,200,cord),rest(),run(()=>false,20)');
-    await pic('0-grade');
-    log('begins', await page.eval(`run((b,s)=>s.lesson.step==='push',900,cord)`), await t());
-    await page.eval(`rest(),now().hands.device='${dev}',run(()=>false,20)`);
-    await pic('1-push');
-    log('says', await lies('.les'));
-    log('they come after', await page.eval(`run((b,s)=>s.lesson.now,900)`), await t());
-    await page.eval(`run(()=>false,8)`);
-    await pic('1-push-now');
-    log('pushed after', await page.eval(`run((b,s)=>{ if(s.lesson.said) return true; window.shone=s.best; },900,()=>at(1))`), await t(), 'the arrow shone', await page.eval('shone.toFixed(1)')); // prettier-ignore
-    await page.eval(`rest(),run((b)=>!b.freeze,60),run(()=>false,8)`);
-    await pic('2-good');
-    log('hold', await page.eval(`rest(),run((b,s)=>s.lesson.step==='hold',200)`), await t());
-    await page.eval(`run(()=>false,12,()=>at(1))`);
-    await pic('3-hold');
-    log('says', await lies('.les'));
-    log('it scrapes after', await page.eval(`run((b,s)=>s.lesson.now,900,()=>at(1))`), await t());
-    await page.eval(`run(()=>false,6,()=>at(1))`);
-    await pic('3-scrapes');
-    log('says', await lies('.les'));
-    log('let go after', await page.eval(`rest(),run((b,s)=>s.lesson.said>0,300)`), await t());
-    await page.eval(`run(()=>false,10)`);
-    await pic('3-short');
-    log('says', await lies('.les'));
-    log('guard', await page.eval(`rest(),run((b,s)=>s.lesson.step==='guard'&&!s.lesson.said,300)`), await t());
-    log('they come after', await page.eval(`run((b,s)=>s.lesson.now,900)`), await t());
-    await page.eval(`run(()=>false,8)`);
-    await pic('4-guard');
-    log('says', await lies('.les'));
-    log('and it lasts for pictures', await page.eval(`run((b,s)=>!s.lesson.now,300)`), await page.eval(`'health '+B().rippers[0].whole.toFixed(2)`)); // prettier-ignore
-    log('they come again after', await page.eval(`run((b,s)=>s.lesson.now,900)`), await t());
-    log('blocked after', await page.eval(`run((b,s)=>s.lesson?.said>0,300,(b,s)=>{ s.hands.extra.b=s.lesson.now?4:0 })`), await t(), await page.eval(`heard.slice(-8).join(' ')`)); // prettier-ignore
-    await page.eval(`rest(),run((b)=>!b.freeze,60),run(()=>false,6)`);
-    await pic('4-blocked');
-    log('dash', await page.eval(`rest(),run((b,s)=>s.lesson.step==='dash',300)`), await t());
-    await page.eval(`run(()=>false,8)`);
-    await pic('5-dash');
-    log('says', await lies('.les'));
-    log('dashed after', await page.eval(`run((b,s)=>s.lesson?.said>0,300,(b)=>at(1,b.tick%20<3?2:0))`), await t());
-    await page.eval(`rest(),run((b)=>!b.freeze,60),run(()=>false,6)`);
-    await pic('5-done');
-    log('the real one after', await page.eval(`run((b,s)=>!s.lesson,400)`), await page.eval(`JSON.stringify([rip.save.data.settings.learned.lesson,B().points,B().phase,B().arena])`)); // prettier-ignore
-    await page.eval(`rest(),run((b)=>b.phase===1&&b.phaseT>10)`);
-    await pic('6-real');
-    // again from the pause, skipped, and back to the same battle
-    await page.eval(`B().bag.p1=1,run((b)=>b.phase===2&&b.phaseT>40,900,cord),now().hands.esc=true,rip.step(1/60),[...document.querySelectorAll('.halt button')].map(b=>b.textContent).join()`).then((q) => log('pause', q)); // prettier-ignore
-    await pic('7-pause');
-    log('again', await page.eval(`(window.old=now().session,document.querySelectorAll('.halt button')[1].click(),rip.step(1/60),run((b,s)=>s.lesson.step,900,cord),now().lesson.step)`)); // prettier-ignore
-    log('skipped', await page.eval(`(document.querySelector('.bt .skip').click(),rip.step(1/60),JSON.stringify([!!now().lesson,now().session===old,B().points,B().phase]))`)); // prettier-ignore
-    log('and it goes on', await page.eval(`run((b)=>b.phase===2&&b.phaseT>30,900,cord)`));
+    // hands that do what the strip says, a little late, and the first block too early: a picture of everything it says
+    await page.eval(`(async()=>{ await go({lesson:true,skill:0,gentle:1,rules:undefined,...${E.OPT || '{}'}}); window.same=now().session; const from=${+(E.START || 1)}; if(from>1){ const g=B().bag; g.round=from; g.p0=1; g.p1=from-2; now().lesson.begin(from); } let ask='',n=0,lean=0,early=0;
+      window.hand=()=>{ const s=now(),b=B(),l=s.lesson,[r,o]=b.rippers,h=s.cam.heading; s.hands.device='${dev}'; s.hands.extra={b:0,x:0,y:0};
+        const to=(x,z,b=0)=>{ const X=x-r.x,Z=z-r.z,d=Math.hypot(X,Z)||1; s.hands.extra={ b, x:(-h.z*X+h.x*Z)/d, y:(h.x*X+h.z*Z)/d }; };
+        const q=[l.live,l.r,l.step,l.beat,l.done,l.now].join(); if(q!==ask) (ask=q),(n=0); n++;
+        if(b.phase===1) s.hands.extra.b=n>70&&!r.ripped&&b.phaseT<b.beat?1:0;
+        else if(b.phase===2){
+          if(!l.live) { if(n%50<25) to(o.x,o.z,n%70<3?2:0); }
+          else if(b.bag.lock) s.hands.extra.b=b.bag.lock<16&&n%2?2:0;
+          else if(l.beat==='do'){
+            if(l.step==='steer'&&l.goal&&n>40) to(l.goal.x,l.goal.z);
+            if(l.step==='hit'&&(l.now&&n>30||lean>0)) (lean=lean>0?lean-1:20),to(o.x,o.z);
+            if(l.step==='sparks'&&(!l.hot||n<30)&&n>30) to(o.x,o.z); if(l.step==='sparks'&&l.hot&&n<30) to(o.x,o.z);
+            if(l.step==='block'){ if(l.tell===10&&!early) (early=1),(s.hands.extra.b=4); if(l.now&&n>30) s.hands.extra.b=4; }
+            if((l.step==='dash'||l.step==='lock')&&l.now&&n>40) to(o.x,o.z,n%8<3?2:0);
+            if(l.step==='own'&&n>90) s.hands.extra.b=16;
+          } } };
+      window.word=()=>{ const e=document.querySelector('.bt .les.on'); return e?[...e.children].map(q=>q.textContent.trim()).filter(Boolean).join(' | '):''; };
+    })()`);
+    let was = '',
+      k = 0,
+      time = 0;
+    const only = E.PIC?.split(',').map(Number);
+    for (;;) {
+      const q = JSON.parse(await page.eval(`(()=>{ const was=${JSON.stringify(was)}; let n=0; for(;n<600&&word()===was&&!now().ended&&!(B().round>=${+(E.ROUNDS || 9)});n++){ hand(); rip.step(1/60); }
+        const w=word(); for(let i=0;i<9&&!now().ended;i++){ hand(); rip.step(1/60); n++; } return JSON.stringify({w,n,end:now().ended,round:B().round,phase:B().phase,points:B().points,same:now().session===same,whole:B().rippers.map(r=>+r.whole.toFixed(2))}); })()`)); // prettier-ignore
+      time += q.n / 60;
+      log(time.toFixed(1), 'round', q.round, q.points.join(':'), q.whole.join(' '), '-', q.w);
+      if (!q.same) throw Error('another battle');
+      was = q.w;
+      if (q.w && (!only || only.includes(k))) {
+        await pic(String(k).padStart(2, '0'));
+        const at = JSON.parse(await lies('.les'));
+        if (at.outside || at.over.length || at.rippers.some(Boolean)) log('   !', JSON.stringify(at));
+      }
+      k++;
+      if (q.end || q.round >= +(E.ROUNDS || 9) || k > 90) break;
+    }
+    log('learned', await page.eval(`JSON.stringify(rip.save.data.settings.learned)`));
+    if (E.PAUSE) {
+      // all of it again from the pause, skipped, and it is still the same battle
+      await page.eval(`(async()=>{ await go({lesson:false,skill:0}); window.same=now().session; B().bag.p1=1; run((b)=>b.phase===2&&b.phaseT>40,900,cord); now().hands.esc=true; rip.step(1/60); })()`);
+      log('pause', await page.eval(`[...document.querySelectorAll('.halt button')].map(b=>b.textContent).join()`));
+      await page.eval(`[...document.querySelectorAll('.halt button')].find(b=>b.textContent==='How to play').click(),rip.step(1/60),run(()=>false,120)`);
+      await pic('p-again');
+      log('again', await page.eval(`JSON.stringify([word(),now().session===same,B().points,B().phase])`));
+      await page.eval(`run((b,s)=>s.lesson.step==='steer',900,cord),run(()=>false,20)`);
+      log('goes on', await page.eval(`word()`));
+      log('skipped', await page.eval(`(document.querySelector('.bt .skip').click(),run(()=>false,20),JSON.stringify([word(),now().lesson.live,now().session===same,B().points,B().phase,document.querySelector('.bt').className]))`)); // prettier-ignore
+      await pic('p-skipped');
+    }
   }
   if (what.includes('bots')) {
     // for fun they are as good as suits you: { skill, gentle } of the other one

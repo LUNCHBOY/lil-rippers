@@ -1,0 +1,103 @@
+// What the tutorial says: one thing to do, and under it why. Short enough to read with one eye on the bowl. Plain data, runs in node.
+//   linesOf(lesson, battle, device, own)    { name, verb, line, tip, state } or null when it has nothing to say
+//     name    what this part is called      verb   whose key stands before the line (keys.js), '' none
+//     state   '' | 'now' do it this moment | 'hot' stop it | 'good' it worked       own   what your own move is called
+import { PHASE } from '../words.js';
+export const NAME = { rip: 'Launch', steer: 'Steer', hit: 'Hit', sparks: 'Sparks', block: 'Block', dash: 'Dash', aim: 'Aim', lock: 'Lock', own: 'Your move', end: 'Round 1' };
+const COUNT = ['', 'One round', 'Two rounds', 'Three rounds', 'Four rounds', 'Five rounds'];
+const GOOD = {
+  hit: [
+    ['Clean hit!', 'Leaning in turns your hard edge on them.'],
+    ['You’ve got it!', 'Whoever leans in comes off better.'],
+  ],
+  sparks: [['Steady again!', 'Lean in, let go, lean in again.']],
+  block: [
+    ['Blocked!', 'Their own speed hits them back.'],
+    ['Blocked again!', 'The faster they come, the more it hurts them.'],
+  ],
+  dash: [
+    ['Dash landed!', 'More speed, more damage.'],
+    ['Perfect moment!', 'A missed block leaves them wide open.'],
+  ],
+  steer: [
+    ['Nice!', 'Now the other side.'],
+    ['Good steering!', 'You drift, so start turning early.'],
+  ],
+};
+/** who tried and tried: the one thing to take along */
+const PASSED = { hit: 'Lean at them right as you meet.', block: 'Block just before they touch you.', dash: 'A shield sends your dash back. Wait it out.' };
+export function linesOf(l, b, device, own = '') {
+  const say = (verb, line, tip, state = '') => ({ name: NAME[l.step] || '', verb, line, tip, state }),
+    mouse = device === 'mouse',
+    touch = device === 'touch',
+    pad = device === 'pad';
+  // after the first round: what a battle is
+  if (b.phase === PHASE.POINT && l.r === 0 && l.plan.length > 1) {
+    if (b.phaseT < 30) return null; // the hit itself first
+    const won = b.points[l.me] > 0;
+    return { name: 'Round 1', verb: '', line: won ? 'Round 1 is yours!' : 'They got round 1', tip: (COUNT[b.toWin] || b.toWin + ' rounds') + ' win the battle.', state: won ? 'good' : '' };
+  }
+  if (!l.live) return null;
+  if (l.launch) {
+    if (b.phase < PHASE.RIP) return null;
+    const r = b.rippers[l.me];
+    if (l.grade === 'early') return say('', 'A bit early', 'Next time, wait for the rings to meet.');
+    if (l.grade === 'late') return say('', 'A bit late', 'Let go as soon as the rings meet.');
+    if (l.grade) return say('', l.grade === 'perfect' ? 'Perfect launch!' : 'Good launch!', 'Better timing gives you more spin.', 'good');
+    if (b.phase === PHASE.RIP && r.pull && b.beat - b.phaseT <= b.kits[l.me].cord.wide) return say('', 'Let go!', 'Now!', 'now');
+    if (r.pull) return say('main', 'Keep holding', touch && l.step === 'aim' ? 'Drag to aim. Let go on gold.' : 'Let go when the ring turns gold.');
+    if (l.step === 'aim')
+      return touch
+        ? say('main', 'Hold and drag to aim', 'The arrow shows where you’ll go.')
+        : say('aim', 'Aim this one', mouse ? 'Point where you want to land, then hold.' : `Turn the arrow, then hold ${pad ? 'A' : 'Space'}.`);
+    return say('main', touch ? 'Hold anywhere' : 'Hold to pull the cord', 'Take your time.');
+  }
+  if (l.beat === 'end') return say('', 'Now finish the round!', 'Empty their health, or knock them out of the bowl.', 'good');
+  if (l.beat === 'rest' || !l.step || l.locked) return null;
+  if (l.beat === 'good') {
+    if (l.step === 'lock') return l.won ? say('', 'Right on time!', 'That’s how you win a lock.', 'good') : say('', 'So that’s a lock', 'Dash on the third slam next time.');
+    if (l.passed) return say('', 'Good to know', PASSED[l.step]);
+    // it was no good one, but nobody has to try for ever
+    if (l.step === 'hit' && !l.clean) return say('', 'That’s a hit', 'A short lean, right as you meet, hits harder.', 'good');
+    const q = GOOD[l.step]?.[l.done - 1];
+    return q ? say('', q[0], q[1], 'good') : null;
+  }
+  if (l.beat === 'look')
+    return l.step === 'hit'
+      ? say('', 'Hits take health', 'Empty their bar and you win the round.')
+      : l.step === 'sparks'
+        ? say('', 'This bar is your spin', 'If it runs out, you fall over.')
+        : say('', 'Dash head on and you lock', 'They slam three times. Press Dash on the third.');
+  const again = l.done ? 'Once more, on your own' : '';
+  switch (l.step) {
+    case 'steer':
+      return say('lean', 'Steer to the mark', 'The bowl pulls you in. Push against it.', 'now');
+    case 'hit':
+      if (l.now || l.held) return say('lean', 'Lean in now!', mouse ? 'Point at them.' : 'Steer right at them.', 'now');
+      if (l.miss === 'long') return say('lean', 'Ease off first', 'Give them room, then lean in just before you touch.');
+      if (l.miss) return say('lean', 'They caught your side', 'Lean at them just before you touch.');
+      return say('lean', again || 'Here they come', 'Lean at them when your arrow turns gold.');
+    case 'sparks':
+      if (l.hot) return say('', mouse ? 'Point at yourself!' : 'Sparks! Let go!', 'Scraping burns your spin and slows you down.', 'hot');
+      return say('lean', 'Now lean too long', 'Hold one direction and see what happens.');
+    case 'block':
+      if (l.now || l.held) return say('guard', 'Block!', touch ? 'Tap it.' : 'Press it now.', 'now');
+      if (l.miss === 'early') return say('guard', 'Too early', 'A missed block leaves you open. Wait for them.');
+      if (l.miss === 'late') return say('guard', 'Too late', 'Block just before they touch you.');
+      return say('guard', again || 'They’re going to dash', 'Block when the shield turns gold.');
+    case 'dash': {
+      const o = b.rippers[1 - l.me];
+      if (!l.done) return say('dash', 'Dash into them', mouse ? 'Point at them and click.' : touch ? 'One tap takes you straight there.' : 'One press takes you straight there.', l.now ? 'now' : '');
+      if (l.now || (l.dashed < 45 && l.good && !l.miss)) return say('dash', 'Now! Dash!', 'They missed their block.', 'now');
+      if (l.miss === 'shield') return say('', 'They blocked you', 'Wait until the shield is gone.');
+      if (l.miss === 'open') return say('', 'Wait for it', 'Dash right after they block.');
+      return say('', o.guardT || o.open ? 'Wait...' : 'Now watch their shield', 'Dash the moment it’s gone.');
+    }
+    case 'lock':
+      if (l.miss && l.wait) return say('', l.miss === 'none' ? 'No dash that time' : 'Not quite', 'Press Dash on the third slam.');
+      return say('dash', 'Dash right at them', 'Then press again on the third slam.', l.now ? 'now' : '');
+    case 'own':
+      return say('shout', own ? `Try ${own}!` : 'Try your own move!', 'Your own move. You get it once a battle.', 'now');
+  }
+  return null;
+}
