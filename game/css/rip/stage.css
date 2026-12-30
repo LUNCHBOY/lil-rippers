@@ -75,18 +75,17 @@
 .bt .why.on{opacity:1;transform:translate(-50%,0)}
 .bt .why.won{color:var(--butter)}
 .bt :is(.why,.les)::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.8em 0 .9em stretch}
-/* The same colour bridges the two camera positions. */
-.bt.lesson::after,.bt.after-practice::after{content:'';position:absolute;inset:0;background:var(--ink);opacity:var(--veil,0)}
-.bt.after-practice::after{animation:bt-return .32s ease-out}
-@keyframes bt-return{from{opacity:1}to{opacity:0}}
-/* Practice has one steady strip above the bowl. Only the current control is shown. */
-.bt.lesson :is(.sd,.t-shout,.t-special,.up .heat2){visibility:hidden}
-.bt .les{position:absolute;left:50%;top:calc(var(--st) + 2vh);transform:translateX(-50%);isolation:isolate;display:grid;justify-items:center;align-items:center;gap:.18em;padding:.55em 1.15em .7em;width:26em;font:700 clamp(14px,min(1.1rem,2.65vh,3vw),23px)/1.16 var(--text);text-align:center}
+/* The tutorial has one steady strip above the bowl. What it has not come to yet is not there: a bar shows up when it is explained, and jumps */
+.bt.no-hp .sd,.bt.no-sp .sp,.bt.no-keys :is(.keys,.t-shout,.t-special,.heat2),.bt.no-own :is(.k-shout,.t-shout,.m-shout){visibility:hidden}
+.bt.new-hp .hp,.bt.new-sp .sp{animation:bt-look .5s ease-in-out infinite alternate}
+@keyframes bt-look{from{transform:none;filter:none}to{transform:scale(1.07);filter:brightness(1.25)}}
+.bt.lesson .stop{z-index:1}
+.bt .les{visibility:hidden;opacity:0;transition:opacity .16s,visibility .16s;position:absolute;left:50%;top:calc(var(--st) + 2vh);transform:translateX(-50%);isolation:isolate;display:grid;justify-items:center;align-items:center;gap:.18em;padding:.55em 1.15em .7em;width:26em;font:700 clamp(14px,min(1.1rem,2.65vh,3vw),23px)/1.16 var(--text);text-align:center}
+.bt .les.on{visibility:visible;opacity:1}
 .bt .les .track,.bt .les .action{display:flex;justify-content:center;align-items:center}
 .bt .les .track{gap:.33em;font-size:.8em;letter-spacing:.08em;text-transform:uppercase}
-.bt .les .track span{margin-right:.4em}
-.bt .les .track i{width:1.9em;height:.36em;background:#686489;transform:skew(-18deg);transition:background .24s}
-.bt .les .track .current{background:var(--cream)}
+.bt .les .track u{display:flex;gap:.33em;text-decoration:none}
+.bt .les .track i{width:1.5em;height:.5em;background:#686489;transform:skew(-18deg);transition:background .24s}
 .bt .les .track .done{background:var(--butter)}
 .bt .les .action{min-height:2.2em;gap:.65em}
 .bt .les b{font:400 1.45em/1.08 var(--show)}
@@ -112,6 +111,7 @@
 .bt .you.hot,.bt .incoming{background:#ff805f}
 .bt .incoming{justify-content:center;font-size:clamp(19px,4vh,32px);border-radius:50%;width:1.5em;height:1.5em}
 .bt .you[hidden],.bt .incoming[hidden]{display:none}
+.bt:not(.lesson) .skip{display:none!important}
 .bt .skip{position:absolute;right:calc(var(--sr) + 1rem);top:calc(var(--st) + 2vh);pointer-events:auto;min-height:0;padding:.35rem 1rem .4rem;font:700 1.05rem/1.2 var(--text);color:var(--cream);background:none;isolation:isolate}
 .bt .skip::before,.bt .skip::after,.bt .skip:is(:hover,:focus,:focus-visible)::after{content:'';inset:0;border:0;border-radius:99px;background:#1e1b45c4;box-shadow:inset 0 0 0 2px var(--cream);animation:none;opacity:1;transform:none;z-index:-1}
 .bt .skip::after{background:none!important}
@@ -258,10 +258,11 @@
   .bt .les b{font-size:1.26em}
 }
 /* a thumb has to find it */
-.bt.touch .skip{right:calc(var(--sr) + 60px);top:calc(var(--st) + 6px);width:54px;height:48px;padding:0;display:grid;place-items:center;font-size:15px}
-.bt.touch.lesson .stop{left:auto;right:calc(var(--sr) + 6px)}
+.bt.touch .skip{right:auto;left:calc(var(--sl) + 8px);top:calc(var(--st) + 5.4rem);width:58px;height:48px;padding:0;display:grid;place-items:center;font-size:15px}
+/* under the health and the pause, whether they are there already or not: it never moves */
+.bt.touch .les{top:max(calc(var(--st) + 5.3rem),calc(var(--st) + 58px))}
+.bt.touch.lesson .heat2{visibility:hidden}
 @media(max-width:620px){
-  .bt.touch .skip{right:auto;left:calc(var(--sl) + 6px)}
   .bt .les{max-width:calc(100vw - 152px)}
 }
 .bt.touch.faced :is(.sd,.stop,.skip,.t-shout,.t-special,.heat2,.hint){visibility:hidden}
@@ -345,5 +346,5 @@
 .bt.touch .hint.drag svg{animation:bt-drag 1.5s ease-in-out infinite}
 @keyframes bt-drag{0%,15%{transform:none}50%,70%{transform:translate(.8rem,-.25rem) rotate(8deg)}100%{transform:none}}
 .calm .bt .hint.drag svg{animation:none}
-.calm .bt.lesson :is(.action,.glow,.glow u,.glow em,.glow s){animation:none!important}
-@media(prefers-reduced-motion:reduce){.bt.lesson :is(.action,.glow,.glow u,.glow em,.glow s){animation:none!important}}
+.calm .bt.lesson :is(.hp,.sp,.action,.glow,.glow u,.glow em,.glow s){animation:none!important}
+@media(prefers-reduced-motion:reduce){.bt.lesson :is(.hp,.sp,.action,.glow,.glow u,.glow em,.glow s){animation:none!important}}

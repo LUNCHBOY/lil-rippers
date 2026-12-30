@@ -8,7 +8,8 @@
 //   h.used(verb)                 you have done it: its hint goes after a few times
 //   h.show(on)                   out of the way during close-ups
 //   h.why(line, won)             after a round: the reason, one line. '' takes it away
-//   h.teach(lesson, battle, device, where)   the practice strip and the markers that follow the Rippers
+//   h.begin(lesson)              from now on it is a lesson (lesson.js). What it has not explained yet is not on the screen
+//   h.teach(lesson, battle, device, where, on)   the strip that says it, and the markers that follow the Rippers
 import { PHASE, TO_WIN, bondLevel } from '../words.js';
 import { whole, moveOf } from './who.js';
 import { part } from '../parts/catalogue.js';
@@ -18,7 +19,7 @@ import { SHOW } from './input.js';
 import { Keys, glyph } from './keys.js';
 import { Heat, SMALL, FULL } from './heat.js';
 import { Thumbs } from './thumbs.js';
-import { STEPS } from './lesson.js';
+import { linesOf } from './lines.js';
 import { left as points } from '../fx/health.js';
 import { T, define } from '../../tuning.js';
 define('ripHud', 'Health on the screen', {
@@ -32,46 +33,9 @@ const HEART =
 const SPIN =
   '<svg viewBox="0 0 24 22" aria-hidden="true"><g class="o"><path d="M19 7A8.5 8 0 1 0 20 14" fill="none"/><path d="M22.5 2.5 21 10 14.5 6.5Z"/></g><path d="M19 7A8.5 8 0 1 0 20 14" fill="none"/><path d="M22.5 2.5 21 10 14.5 6.5Z" stroke-width="1"/></svg>';
 const TELL = ['lean', 'dash'];
-// Each prompt gives one action and one reason. Keep the call to action in
-// place through hit stop, and let the simulation decide when it succeeded.
-const PRACTICE = ['rip', ...STEPS];
-const GOOD = {
-  push: ['Clean hit!', 'A short push puts your edge first.'],
-  hold: ['Back in balance!', 'Short pushes keep you spinning.'],
-  guard: ['Blocked!', 'A well-timed block turns their hit back.'],
-  dash: ['Dash landed!', 'Practice complete. The next round counts.'],
-};
 const ARROW = '<svg viewBox="0 0 32 32"><path d="M2 12h14V4l14 12-14 12v-8H2Z"/></svg>';
 const SHIELD = '<svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 1 29 6V15Q28 25 16 31 4 25 3 15V6ZM16 6 8 9V15Q9 22 16 26 23 22 24 15V9Z"/></svg>';
 const CHECK = '<svg viewBox="0 0 32 32"><path d="M1 17 6 12 13 19 26 5 31 10 13 28Z"/></svg>';
-function instruction(l, b, device) {
-  const r = b.rippers[l.me], mouse = device === 'mouse', touch = device === 'touch';
-  if (l.said) return ['', ...GOOD[l.step], 'good'];
-  switch (l.step) {
-    case 'push':
-      if (l.cue) return ['lean', 'Push now!', mouse ? 'Point at your rival for a quick hit.' : 'Steer toward your rival, then let go.', 'now'];
-      return ['lean', l.retry ? 'Try again' : 'Get ready', 'Push when your arrow turns gold.'];
-    case 'hold':
-      if (l.hot) return ['', mouse ? 'Point at your Ripper' : 'Let go!', 'Those sparks mean you’re losing spin.', 'hot'];
-      return ['lean', 'Hold a direction', 'Keep leaning until you see sparks.'];
-    case 'guard':
-      if (l.cue) return ['guard', 'Block now!', mouse ? 'Right-click to turn the dash back.' : 'Tap once to turn the dash back.', 'now'];
-      return ['guard', l.retry ? 'Try again' : 'Ready to block?', 'Wait for the shield to turn gold.'];
-    case 'dash':
-      if (r.dashCd && l.dashed >= 45) return ['', 'Dash recharging', mouse ? 'Point at your Ripper to steady it.' : 'Let go of the direction to steady up.'];
-      return ['dash', 'Dash into them', mouse ? 'Point at your rival and click.' : 'Tap once to dash straight at your rival.', 'now'];
-    default: {
-      if (l.grade === 'early') return ['', 'A little early', 'Next time, wait for the rings to meet.'];
-      if (l.grade === 'late') return ['', 'A little late', 'Let go as soon as the rings meet.'];
-      if (l.grade) return ['', l.grade === 'perfect' ? 'Perfect launch!' : 'Good launch!', 'Better timing gives you more spin.', 'good'];
-      if (!r.pull) return ['main', touch ? 'Hold anywhere' : 'Hold to launch', 'Knock your rival out or drain their health.'];
-      if (b.beat - b.phaseT <= b.kits[l.me].cord.wide)
-        return ['', 'Let go now!', 'Release the cord to launch.', 'now'];
-      const aim = touch ? 'Drag' : mouse ? 'Point' : device === 'pad' ? 'Use the stick' : 'Use WASD';
-      return ['main', 'Keep holding', aim + ' to aim. Release on gold.'];
-    }
-  }
-}
 const ENOUGH = { aim: 3, lean: 3, main: 3, dash: 4, guard: 4, special: 2, sig: 1, shout: 1 };
 const key = (verb, device, hold) => {
   const pad = device === 'pad',
@@ -191,7 +155,6 @@ export class Hud {
     keys = true,
     calm = false,
     pause,
-    lesson = null,
     skip,
     own = [], // what each one's own move is called
   }) {
@@ -214,22 +177,9 @@ export class Hud {
     this.stop = el('button.stop', { 'aria-label': 'Pause', onclick: () => pause?.() });
     this.hint = el('p.hint', { 'aria-live': 'polite' });
     this.told = el('p.why', { 'aria-live': 'polite' });
-    this.lesson = lesson;
-    if (lesson) {
-      this.les = el(
-        'div.les',
-        { 'aria-live': 'polite', 'aria-atomic': 'true' },
-        el('div.track', {}, (this.count = el('span')), (this.dots = PRACTICE.map(() => el('i')))),
-        el('div.action', {}, (this.lesK = el('span.k')), (this.lesT = el('b'))),
-        (this.tip = el('span.tip')),
-      );
-      this.you = el('div.you', { 'aria-hidden': 'true' }, (this.symbol = el('i')), 'You');
-      this.warning = el('div.incoming', { 'aria-hidden': 'true' }, '!');
-    }
-    // beside the pause, where a thumb does not come by itself
-    if (lesson) this.skip = el('button.skip', { onclick: () => skip?.() }, 'Skip');
+    this.skip = skip;
     this.root = el(
-      'div.bt' + (lesson ? '.lesson' : ''),
+      'div.bt',
       {},
       this.sides.map((s) => s.root),
       this.keys?.root,
@@ -237,10 +187,6 @@ export class Hud {
       this.stop,
       me >= 0 && this.hint,
       me >= 0 && this.told,
-      this.you,
-      this.warning,
-      this.les,
-      this.skip,
     );
     if (title) this.root.append((this.title = el('p.ttl', {}, title)));
     // where they battle, once, before the first rip: its name and what the ground does
@@ -277,28 +223,55 @@ export class Hud {
     if (line) (this.told.textContent = line), this.told.classList.toggle('won', !!won);
     this.told.classList.toggle('on', !!line);
   }
-  teach(l, b, device, where) {
-    const [verb, line, tip, state = ''] = instruction(l, b, device),
-      n = l.n + 1,
-      id = n + line + device + state,
-      steer = l.step === 'push' || l.step === 'hold';
-    if (id !== this.lesId) {
+  begin(l) {
+    this.lesson = l;
+    this.lesId = this.seen = this.gone = undefined;
+    if (this.les) return;
+    this.les = el(
+      'div.les',
+      { 'aria-live': 'polite', 'aria-atomic': 'true' },
+      el('div.track', {}, (this.count = el('span')), (this.dots = el('u'))),
+      el('div.action', {}, (this.lesK = el('span.k')), (this.lesT = el('b'))),
+      (this.tip = el('span.tip')),
+    );
+    this.you = el('div.you', { 'aria-hidden': 'true' }, (this.symbol = el('i')), 'You');
+    this.warning = el('div.incoming', { 'aria-hidden': 'true' }, '!');
+    // beside the pause, where a thumb does not come by itself
+    this.root.append(this.you, this.warning, this.les, el('button.skip', { onclick: () => this.skip?.() }, 'Skip'));
+  }
+  /** on: false while something else has the picture */
+  teach(l, b, device, where, on = true) {
+    const w = on ? linesOf(l, b, device, this.own) : null,
+      first = l.r === 0 && l.live,
+      // a bar is there from the moment it is explained, and jumps while it is
+      sees = [l.live && 'lesson', first && !l.seen.hit && 'no-hp', first && !l.seen.sparks && 'no-sp', first && l.beat !== 'end' && 'no-keys', !l.freed && 'no-own', l.beat === 'look' && l.step === 'hit' && 'new-hp', l.beat === 'look' && l.step === 'sparks' && 'new-sp'].filter(Boolean).join(' '); // prettier-ignore
+    if (sees !== this.seen) {
+      for (const c of (this.seen || '').split(' ')) c && this.root.classList.remove(c);
+      for (const c of (this.seen = sees).split(' ')) c && this.root.classList.add(c);
+    }
+    this.les.classList.toggle('on', !!w);
+    const { verb = '', state = '' } = w || {},
+      id = w && [w.name, w.line, w.tip, device, state, l.done].join();
+    if (w && id !== this.lesId) {
       this.lesId = id;
-      this.les.className = 'les ' + state;
-      this.count.textContent = 'Practice ' + (n + 1) + ' / ' + PRACTICE.length;
-      this.dots.forEach((d, i) => d.className = i < n || (i === n && state === 'good') ? 'done' : i === n ? 'current' : '');
+      this.les.className = 'les on ' + state;
+      this.count.textContent = w.name;
+      // how often it has to work, where that is more than once
+      this.dots.replaceChildren(...(l.live && l.need > 1 ? Array.from({ length: l.need }, (_, i) => el(i < l.done ? 'i.done' : 'i')) : []));
       this.lesK.innerHTML = state === 'good' ? CHECK : verb && device !== 'touch' ? glyph(verb, device) : '';
       this.directions = device === 'keys' && verb === 'lean' ? this.lesK.querySelectorAll('kbd.k') : null;
-      this.lesT.textContent = line;
-      this.tip.textContent = tip;
-      this.symbol.innerHTML = state === 'hot' ? '!' : l.step === 'guard' ? SHIELD : ARROW;
+      this.lesT.textContent = w.line;
+      this.tip.textContent = w.tip;
+      this.symbol.innerHTML = state === 'hot' ? '!' : l.step === 'block' ? SHIELD : ARROW;
       this.you.className = 'you ' + state;
     }
-    const a = where[this.me], o = where[1 - this.me],
-      x = (o.x - a.x) * innerWidth, y = (o.y - a.y) * innerHeight,
+    const a = where[this.me],
+      o = l.goal && where.goal ? where.goal : where[1 - this.me],
+      x = (o.x - a.x) * innerWidth,
+      y = (o.y - a.y) * innerHeight,
       d = Math.hypot(x, y) || 1,
-      active = !!l.step && !l.said && !b.freeze,
-      warn = active && l.step === 'guard' && (l.tell || l.cue || b.rippers[1 - this.me].dashW);
+      doing = !!w && l.live && l.beat === 'do' && !l.launch && !b.freeze && !b.bag.lock,
+      warn = doing && l.step === 'block' && (l.tell || l.now || b.rippers[1 - this.me].dashW);
     if (this.directions && state === 'now') {
       // Match the nearest of eight keyboard directions, including diagonals.
       const threshold = d * Math.sin(Math.PI / 8);
@@ -307,11 +280,14 @@ export class Hud {
         k.classList.toggle('toward', toward > threshold);
       });
     }
-    this.thumbs?.glow(active && (l.step === 'hold' || l.step === 'dash' || l.now) ? verb : '', x / d, y / d);
+    // the button that is meant shines while it is time for it
+    const shine = doing && (l.now || l.step === 'steer' || (l.step === 'sparks' && !l.hot));
+    this.thumbs?.glow(shine ? verb : '', x / d, y / d);
+    this.keys?.glow(shine ? verb : '');
     this.warning.hidden = !warn;
     if (warn) this.warning.style.transform = `translate(${o.x * innerWidth}px,${(o.y - o.h * 0.58) * innerHeight}px) translate(-50%,-100%)`;
-    this.you.hidden = !active;
-    if (!active) return;
+    // after the first round everybody knows which one is theirs
+    if ((this.you.hidden = !doing || !first)) return;
     // Stay on the outside of the pair. Don't flip sides when they line up.
     if (Math.abs(x) > innerHeight * 0.19 || !this.side) this.side = x < 0 ? 1 : -1;
     const gap = Math.max(32, a.h * innerHeight * 1.08),
@@ -319,9 +295,7 @@ export class Hud {
       cy = a.y * innerHeight;
     this.you.style.transform = `translate(${Math.max(54, Math.min(innerWidth - 54, cx))}px,${cy}px) translate(-50%,-50%)`;
     this.you.classList.toggle('right', this.side > 0);
-    if (state !== 'hot' && (steer || l.step === 'dash'))
-      this.symbol.style.transform = 'rotate(' + Math.atan2(y, x) + 'rad)';
-    else this.symbol.style.transform = '';
+    this.symbol.style.transform = state !== 'hot' && l.step !== 'block' ? 'rotate(' + Math.atan2(y, x) + 'rad)' : '';
   }
   /** discs: [.., { x, y, r, on }] in pixels, the first two are the Lil Rippers. After them the buttons nothing may lie on */
   keep(discs) {
@@ -417,7 +391,12 @@ export class Hud {
       if (busy || b.phase > PHASE.RIP) this.ground.remove(), (this.look = -1);
       else if (!on) this.ground.classList.remove('on');
     }
-    if (this.me < 0 || this.lesson) return;
+    if (this.me < 0) return;
+    if (this.lesson?.live) {
+      // the strip says it
+      if (this.said) this.hint.classList.remove('on'), (this.said = this.id = '');
+      return;
+    }
     // one at a time, and long enough to be read. Only the cord does not wait
     this.age = (this.age || 0) + 1;
     // nobody reads in sudden death, and never two lines at a time
