@@ -39,7 +39,7 @@ const PAGES = [
   ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style'], ['words', 'botCloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['dots', 'botC', 'Pattern colour', CLOTH]]],
   ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['dots', 'sole', 'Sole', [['Goes with it', NONE], ...CLOTH]], ['pegs', 'shoes', 'Style']]],
 ]; // prettier-ignore
-const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Bun on top', lowbun: 'Tied back', braid: 'Braid', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap' },
+const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Small bun', topknot: 'High bun', pony: 'Ponytail', lowbun: 'Tied back', braid: 'Braid', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap' },
   SLOT = { hat: 'hat', top: 'top', bottom: 'bottom', shoes: 'shoes', glasses: 'glasses', extra: 'extra', hair: 'hair' },
   called = (k, v) => NAMES[v] || WARDROBE[SLOT[k]]?.find((q) => q.id === v)?.name || String(v)[0].toUpperCase() + String(v).slice(1),
   BODY = { guess: 'top', top: 'top', bottom: 'bottom', shoes: 'shoes', extra: 'top' }, // what a picture shows. Everything else is a head
