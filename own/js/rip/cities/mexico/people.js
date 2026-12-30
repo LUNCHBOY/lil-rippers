@@ -213,9 +213,9 @@ export const RIPLORD = {
     body: { skin: '#d49a6c', height: 1.66, weight: 0.35, shoulders: 1.05, age: 24 },
     wear: {
       hat: null,
-      top: { id: 'close', fabric: 'marigold', colors: { main: '#1c1426', trim: '#f0206c' } },
-      bottom: { id: 'panel', colors: { main: '#1c1426', side: '#ff7a12', seam: '#f0206c' } },
-      shoes: { id: 'boot', colors: { main: '#ff7a12', toe: '#1c1426', sole: '#ffc21f', line: '#ffc21f', tab: '#f0206c', lace: '#f0206c' } },
+      top: { id: 'bomber', fabric: 'marigold', colors: { main: '#1e1628', rib: '#f0206c', lining: '#f0206c', zip: '#ffc21f', tee: '#fff6ea', collar: '#fff6ea' } },
+      bottom: { id: 'crop', colors: { main: '#4a2a5e', pocket: '#5a3570', seam: '#ff7a12' } },
+      shoes: { id: 'boot', colors: { main: '#ff7a12', toe: '#fff1d6', sole: '#fff1d6', line: '#ffc21f', tab: '#ffc21f', lace: '#f0206c' } },
       extra: [],
     },
   },

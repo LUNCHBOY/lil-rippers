@@ -151,10 +151,10 @@ Object.assign(RIPLORD.look.face, { shape: 'square', cheeks: 0.35, jaw: 0.35, ear
 RIPLORD.look.hair.style = 'fuzz';
 RIPLORD.look.body.shoulders = 0.6;
 RIPLORD.look.wear = {
-  hat: null,
-  top: { id: 'close', fabric: 'sundown', colors: { main: '#ff7412', trim: '#1d1524' } },
-  bottom: { id: 'taper', colors: { main: '#2a2140', pocket: '#38305a', seam: '#ffb52e' } },
-  shoes: { id: 'boot', colors: { main: '#1d1524', toe: '#33253c', sole: '#ffb52e', line: '#ffb52e', tab: '#d8203a', lace: '#ffb52e' } },
+  hat: { id: 'capback', colors: { main: '#1d1524', brim: '#ff7412', logo: '#ffb52e', button: '#ff7412', seam: '#3a2c48' } },
+  top: { id: 'bomber', fabric: 'sundown', colors: { main: '#ff7412', rib: '#1d1524', lining: '#1d1524', zip: '#ffb52e', tee: '#fff6e6', collar: '#fff6e6' } },
+  bottom: { id: 'crop', colors: { main: '#33406e', pocket: '#3e4d82', seam: '#ffb52e' } },
+  shoes: { id: 'fat', colors: { main: '#fff4e4', toe: '#fff4e4', side: '#ff7412', heel: '#1d1524', tongue: '#ffb52e', sole: '#fffaf0', line: '#1d1524', lace: '#ff7412', sock: '#fff4e4' } },
   extra: [],
 };
 Object.assign(RIPLORD, {
