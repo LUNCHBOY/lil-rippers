@@ -413,8 +413,8 @@ export class BattleFX {
     s.roll = k.r;
     s.zoom = k.z;
   }
-  /** builds what is left to build while the screen is still covered */
-  async warm() {
+  /** builds what is left to build while the screen is still covered. rest: false without what cuts in, where nothing does (maker/clip.js) */
+  async warm(rest = true) {
     const r = this.R.r,
       was = r.getRenderTarget();
     this.camera();
@@ -439,8 +439,10 @@ export class BattleFX {
     for (const m of all) m.show(false);
     this.live.ribbons.mesh.visible = false;
     this.night.sheet.visible = this.night.edge.visible = false;
-    await Promise.all([this.screen.warm(), this.cuts.warm(), this.letters.warm()]);
-    await this.faces.warm();
+    if (rest) {
+      await Promise.all([this.screen.warm(), this.cuts.warm(), this.letters.warm()]);
+      await this.faces.warm();
+    }
     // the pictures go over to the graphics card now, not at the first hit
     r.initTexture(this.air.mesh.material.uniforms.tG.value);
     r.initTexture(this.air.mesh.material.uniforms.tN.value);
