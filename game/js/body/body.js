@@ -342,6 +342,7 @@ export function makeBody(look = {}) {
     const w = F.whiskers;
     parts.beard.geometry = w ? onHead(w, w.AO) : empty;
     parts.beard.visible = !!w;
+    parts.beard.material = materials(l.light ? 1 : 0)[w?.shade ? 'skin' : 'hair'];
   }
   function recall() {
     Array.isArray(said.mood) ? F.set(...said.mood) : F.blend(said.mood);
@@ -385,7 +386,6 @@ export function makeBody(look = {}) {
       }
       const mat = materials(body.look.light ? 1 : 0);
       for (const k of ['skin', 'hair', 'face']) parts[k].material = mat[k];
-      parts.beard.material = mat.hair;
       parts.cloth.material = outfit.cloth;
       drawFace(body.look);
       parts.face.visible = true;

@@ -60,11 +60,11 @@ export const FIELDS = {
   freckles: pick([0, 1]),
   glasses: pick(['none', 'round', 'square', 'sunnies']),
   glassCol: colour('#1f1a24'),
-  beard: pick(['none', 'shadow', 'stubble', 'short', 'full', 'goatee', 'sideburns']),
+  beard: pick(['none', 'shadow', 'stubble', 'short', 'full', 'goatee', 'sideburns', 'scruff', 'circle', 'bush', 'long']),
   stache: pick(['none', 'down', 'up']),
   beardCol: colour('#5a3b30'),
   // ---- hair
-  hair: pick(['chop', 'waves', 'curtain', 'sleek', 'loose', 'drape', 'shag', 'bob', 'tot', 'gust', 'mop', 'comb', 'lob', 'flow', 'fuzz', 'ebb', 'fringe', 'honey', 'pixie', 'shortcrop', 'backflow', 'none', 'tousle', 'crew', 'cloud', 'bun', 'lowbun', 'braid', 'topknot', 'pony']), // prettier-ignore
+  hair: pick(['chop', 'waves', 'curtain', 'sleek', 'loose', 'drape', 'shag', 'bob', 'tot', 'gust', 'mop', 'comb', 'lob', 'flow', 'fuzz', 'ebb', 'fringe', 'honey', 'pixie', 'shortcrop', 'backflow', 'none', 'tousle', 'crew', 'cloud', 'bun', 'lowbun', 'braid', 'topknot', 'pony', 'buzz', 'ring', 'sidepart', 'quiff', 'rough', 'curltop', 'afro', 'twists', 'midwave', 'midsleek', 'ringlets', 'curlbob', 'lowknot', 'plaits']), // prettier-ignore
   hairCol: colour('#4a3028'),
   tipCol: colour('#000000'), // black: the ends are like the rest
   // ---- what they wear
@@ -92,6 +92,33 @@ export const FIELDS = {
   botC: colour('#000000'), // the colour of that pattern
   sole: colour('#000000'), // black: the one that goes with the shoe
 };
+/**
+ * What there is to choose from, in the order it is shown: from short to long, from thin to warm, from plain to grand. The lists above only ever grow, at the end,
+ * because ids count in them. Never more than 30 of anything, or nobody finds theirs. What is not here looks too much like something that is; whoever wears it keeps it
+ */
+export const SHOWN = {
+  shape: ['oval', 'soft', 'round', 'heart', 'square', 'long'],
+  eyes: ['round', 'moon', 'upright', 'oblong', 'open', 'winged', 'almond', 'crescent', 'hooded', 'slim', 'drooping', 'natural', 'small', 'rainbow'],
+  brows: ['thin', 'soft', 'arch', 'wing', 'straight', 'thick', 'bold', 'bar'],
+  nose: ['child', 'button', 'soft', 'straight', 'long', 'broad', 'hook'],
+  mouth: ['small', 'plain', 'full', 'wide'],
+  rest: ['level', 'easy', 'kind', 'warm', 'smirk', 'smile', 'grin'],
+  hair: [
+    'none', 'ring', 'buzz', 'rough', 'sidepart', 'comb', 'quiff', 'gust', 'pixie', 'fringe', 'curltop', 'mop', 'twists', 'afro', 'cloud', // short, then curly
+    'chop', 'bob', 'tot', 'curlbob', 'midsleek', 'midwave', 'shag', 'curtain', 'sleek', 'loose', 'ringlets', // longer
+    'pony', 'topknot', 'lowknot', 'plaits', // tied
+  ],
+  beard: ['none', 'stubble', 'scruff', 'goatee', 'circle', 'short', 'bush', 'long'],
+  hat: ['none', 'cap', 'capback', 'trucker', 'flatcap', 'fisher', 'woolly', 'kerchief'],
+  top: [
+    'tank', 'short', 'tee', 'dye', 'jersey', 'polo', 'oxford', 'buttoned', 'airy', // shirts
+    'close', 'rollneck', 'jumper', 'rugby', 'sweat', 'pullover', 'hoodie', 'openknit', // knits and sweats
+    'overshirt', 'denim', 'chore', 'leather', 'bomber', 'stadium', 'racer', 'wind', 'vest', 'quilted', 'puffer', 'blazer', 'overcoat', // jackets
+  ],
+  bottom: ['hotpants', 'midshorts', 'shorts', 'crop', 'narrow', 'slim', 'turnup', 'track', 'jeans', 'sail', 'flare', 'cargo', 'chute', 'charms', 'miniskirt', 'kneeskirt', 'maxiskirt'],
+  shoes: ['runner', 'fat', 'moc', 'boot', 'sandal'],
+  extra: ['none', 'pendant', 'locket', 'scarf', 'tie', 'shades', 'sling', 'hipbag'],
+}; // prettier-ignore
 const KEYS = Object.keys(FIELDS),
   LONG = KEYS.reduce((n, k) => n + FIELDS[k].n, 0),
   OLD = [LONG - 19, LONG - 13, LONG - 9], // how long ids were before something was added: those people are as they always were
@@ -267,9 +294,10 @@ function build(o, id) {
         ...(o.lipCol !== NONE && { lipColor: o.lipCol }),
         rest: o.rest, blush: o.blush,
         ...(o.freckles && { freckles: 1 }),
-        ...(o.glasses !== 'none' && { glasses: o.glasses === 'sunnies' ? { shape: 'sunnies', colors: { main: o.glassCol } } : { shape: o.glasses, color: o.glassCol } }),
-        ...(o.beard !== 'none' && { beard: { style: o.beard, color: o.beardCol, ...(o.beard === 'shadow' && { amount: 0.13 }), ...(o.beard === 'stubble' && { amount: 0.26 }) } }),
-        ...(o.stache !== 'none' && { stache: { color: o.beardCol, ...(o.stache === 'up' && { up: 1 }) } }),
+        ...(o.glasses !== 'none' && { glasses: o.glasses === 'sunnies' ? { shape: 'sunnies', colors: { main: o.glassCol, lens: '#2f2d42', glint: '#8d89ae' } } : { shape: o.glasses, color: o.glassCol } }),
+        ...(o.beard !== 'none' && { beard: { style: o.beard, color: o.beardCol, ...(o.beard === 'shadow' && { amount: 0.13 }), ...(o.beard === 'stubble' && { amount: 0.26 }), ...(o.beard === 'scruff' && { amount: 0.52 }) } }),
+        // a circle beard is one with the moustache
+        ...((o.stache !== 'none' || o.beard === 'circle') && { stache: { color: o.beardCol, ...(o.stache === 'up' && { up: 1 }) } }),
       },
       hair: {
         style: o.hair, color: o.hairCol, color2: strands(o.hairCol),
@@ -321,7 +349,7 @@ export const preview = (recipe) => build(clean(recipe), 'me');
 export function roll(rnd = Math.random, keep = {}) {
   const one = (l) => l[Math.floor(rnd() * l.length)],
     o = {};
-  for (const k of KEYS) if (FIELDS[k].kind === 'pick') o[k] = one(FIELDS[k].list);
+  for (const k of KEYS) if (FIELDS[k].kind === 'pick') o[k] = one(SHOWN[k] || FIELDS[k].list);
     else if (FIELDS[k].kind === 'range') {
       // near the middle more often than at the ends
       const f = FIELDS[k];
@@ -342,8 +370,7 @@ export function roll(rnd = Math.random, keep = {}) {
   if (rnd() < 0.5) o.under = 'plain';
   if (rnd() < 0.85) o.botCloth = 'plain';
   o.topC = o.botC = o.sole = NONE;
-  if (o.top === 'romper') o.top = 'short'; // for the very small
-  if (o.hair === 'none' || o.hair === 'fuzz') o.hair = one(['waves', 'mop', 'bob', 'gust']);
+  if (o.hair === 'none' || o.hair === 'ring') o.hair = one(['sidepart', 'mop', 'bob', 'gust']);
   o.creases = 0;
   const apart = (from, d) => one(CLOTH.filter(([, c]) => from.every((q) => far(c, q) > d)))[1];
   o.topA = one(CLOTH)[1];

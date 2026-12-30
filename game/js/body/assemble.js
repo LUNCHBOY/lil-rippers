@@ -186,16 +186,9 @@ export function assemble(S, given) {
     nail = rgb(tone.nail),
     warm = look.face.blush ?? 1,
     paintNail = look.nails && rgb(look.nails),
-    beard = look.face.beard,
-    // a shaved beard is one flat shape a step darker than the skin
-    shadow =
-      beard &&
-      beard.style !== 'sideburns' &&
-      rgb(
-        blendHex(tone.base, beard.color || look.hair.color, beard.amount ?? (beard.style === 'shadow' ? 0.16 : 0.34)),
-      );
+    beard = look.face.beard;
   const flesh = (a, t, p, i, c) => {
-    const b = a === 'nail' ? paintNail || nail : shadow && (a === 'jawshade' || a === 'lipshade') ? shadow : base,
+    const b = a === 'nail' ? paintNail || nail : base,
       k =
         a === 'nail' && paintNail
           ? 0
@@ -412,6 +405,6 @@ export function makeFace(S, look) {
     t,
     (p) => mould(p, 0, g),
   );
-  face.whiskers = makeWhiskers(S, look, relief, (P, i) => mould(P, i, g));
+  face.whiskers = makeWhiskers(S, look, relief, (P, i) => mould(P, i, g), skinOf(look.skin).base);
   return face;
 }

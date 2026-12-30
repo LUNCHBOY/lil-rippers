@@ -616,7 +616,7 @@ export const WARDROBE = {
     nose: ['button', 'baby', 'child', 'soft', 'long', 'straight', 'broad', 'hook'],
     mouth: Object.keys(MOUTHS),
     rest: Object.keys(RESTS),
-    beard: ['stubble', 'shadow', 'short', 'full', 'goatee', 'sideburns'],
+    beard: ['stubble', 'shadow', 'short', 'full', 'goatee', 'sideburns', 'scruff', 'circle', 'bush', 'long'],
     // numbers added to what the shape says, -1..1
     numbers: PARTS,
     toggles: ['freckles', 'plaster'],
@@ -686,6 +686,10 @@ export const HAIR = {
   shortcrop: { ear: 'out', texture: 'straight', length: 0.25 },
   backflow: { ear: 'out', texture: 'wavy', length: 0.55 },
   tousle: { ear: 'out', texture: 'wavy', length: 0.3 },
+  midwave: { ear: 'under', texture: 'wavy', length: 0.6 },
+  midsleek: { ear: 'under', texture: 'straight', length: 0.6 },
+  ringlets: { ear: 'under', texture: 'wavy', length: 0.7 },
+  curlbob: { ear: 'under', texture: 'wavy', length: 0.4 },
 };
 const has = (list, id) => list?.find((i) => i.id === id);
 export const find = (slot, id) => has(WARDROBE[slot], id) || has(TOWN[slot], id) || WARDROBE[slot][0] || {};
