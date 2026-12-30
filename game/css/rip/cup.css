@@ -66,6 +66,33 @@ button.cchip:is(:hover,:focus-visible,:focus):not(:disabled){--s:none;transform:
 .cbang{width:7em;height:7em;margin:-3.5em 0 0 -3.5em;z-index:3;animation:cbang .4s ease-out forwards;pointer-events:none}
 @keyframes cbang{0%{transform:scale(.2) rotate(-20deg)}55%{transform:scale(1.1);opacity:1}100%{transform:scale(1.25) rotate(8deg);opacity:0}}
 
+/* the final: they draw back, everything else goes quiet, they clash, and up at the trophy it goes off */
+.ccard,.cchip,.cwhere,.chole:not(.fin),.cupb .tree{transition:opacity .2s,transform .24s var(--in)}
+.cupb:is(.hush,.final) :is(.ccard,.cwhere,.chole:not(.fin)),.cupb:is(.hush,.final) .cchip{opacity:.3}
+.cupb.crowned .ccard,.cupb.crowned .chole:not(.fin){opacity:.45}.cupb.crowned.final .cchip,.cupb.crowned.final>.cbox>.cwhere{opacity:0;visibility:hidden}
+.chole.fin.draw{animation:cdraw .5s both}.chole.fin.drawb{animation:cdrawb .5s both}.chole.fin{z-index:3}
+@keyframes cdraw{0%{transform:none}40%{transform:translateX(-3.2em) rotate(-7deg)}50%{transform:translate(-3.5em,.2em) rotate(-9deg)}60%{transform:translate(-3.6em,-.25em) rotate(-7deg)}70%{transform:translate(-3.8em,.3em) rotate(-10deg)}80%{transform:translate(-3.9em,-.3em) rotate(-8deg)}100%{transform:translateX(2.1em) rotate(6deg)}}
+@keyframes cdrawb{0%{transform:none}40%{transform:translateX(3.2em) rotate(7deg)}50%{transform:translate(3.5em,-.2em) rotate(9deg)}60%{transform:translate(3.6em,.25em) rotate(7deg)}70%{transform:translate(3.8em,-.3em) rotate(10deg)}80%{transform:translate(3.9em,.3em) rotate(8deg)}100%{transform:translateX(-2.1em) rotate(-6deg)}}
+.cbang.big{width:26em;height:26em;margin:-15em 0 0 -13em;animation-duration:.55s}
+.chole.fin.flung{animation:cflung .7s cubic-bezier(.15,.7,.3,1) forwards}.chole.fin.flungb{animation:cflungb .7s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes cflung{0%{transform:translateX(2.1em)}35%{transform:translate(-9em,-2.4em) rotate(-200deg) scale(.86)}100%{transform:translate(-11.4em,1em) rotate(-360deg) scale(.72)}}
+@keyframes cflungb{0%{transform:translateX(-2.1em)}35%{transform:translate(9em,-2.4em) rotate(200deg) scale(.86)}100%{transform:translate(11.4em,1em) rotate(360deg) scale(.72)}}
+.cupb.final .tree .was path:last-child{stroke-width:1.15}.cupb.final .tree .edge path:last-child{display:inline;stroke-width:1.75}.cupb.final .tree path:last-child.go{animation-duration:.46s}
+.chole.fin.rises{animation:crises .5s var(--in) forwards}.chole.fin.risesb{animation:crisesb .5s var(--in) forwards}
+@keyframes crises{40%{transform:translate(6.1em,2.6em) scale(1.75) rotate(6deg)}70%{transform:translate(6.1em,.9em) scale(1.36)}100%{transform:translate(6.1em,1.1em) scale(1.45)}}
+@keyframes crisesb{40%{transform:translate(-6.1em,2.6em) scale(1.75) rotate(-6deg)}70%{transform:translate(-6.1em,.9em) scale(1.36)}100%{transform:translate(-6.1em,1.1em) scale(1.45)}}
+.cupb.final:not(.crowned) .ctrophy{animation:cnerve .5s linear}@keyframes cnerve{20%{transform:rotate(-1.5deg)}35%{transform:rotate(2deg)}50%{transform:rotate(-2.5deg)}65%{transform:rotate(3deg)}80%{transform:rotate(-3.5deg)}}
+.cupb.crowned .ctrophy{animation:ccrown .8s var(--in);z-index:2}@keyframes ccrown{18%{transform:translateY(1.6em) scale(1.3) rotate(-7deg)}40%{transform:translateY(.3em) scale(1.08) rotate(5deg)}65%{transform:scale(1.16) rotate(-2deg)}100%{transform:none}}
+.crays{left:40em;top:9em;width:120em;height:120em;margin:-60em 0 0 -60em;border-radius:50%;visibility:hidden;background:repeating-conic-gradient(#ffd56b 0 9deg,#ffe9b0 9deg 18deg);-webkit-mask:radial-gradient(closest-side,#000 30%,transparent 92%);mask:radial-gradient(closest-side,#000 30%,transparent 92%)}
+.cupb.crowned .crays{visibility:visible;animation:crays .4s cubic-bezier(.16,1,.3,1) backwards,cspin 26s linear infinite}
+@keyframes crays{from{scale:0}}@keyframes cspin{to{transform:rotate(360deg)}}
+.cwins{left:40em;top:33.6em;z-index:5;width:max-content;line-height:1;transform:translateX(-50%) rotate(-3deg)}.cwins .shout{font-size:1em}
+.cconf{left:40em;top:9em;z-index:4;width:var(--w);height:calc(var(--w)*.62);opacity:0;pointer-events:none;animation:cconf 1.8s linear forwards}
+@keyframes cconf{0%{opacity:1;transform:translate(0,0) scale(.3);animation-timing-function:cubic-bezier(.1,.8,.4,1)}30%{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}90%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x)*1.12),calc(var(--y) + 24em)) rotate(calc(var(--r)*-1.6))}}
+.cupb.quake>.pl,.cupb.quake>.pr,.cupb.quake>.pp,.cupb.quake .cbox{animation:cquake .34s linear}.cupb.quake.hard>.pl,.cupb.quake.hard>.pr,.cupb.quake.hard>.pp,.cupb.quake.hard .cbox{animation:cquakeh .46s linear}
+@keyframes cquake{12%{transform:translate(.4em,-.35em)}28%{transform:translate(-.35em,.3em)}46%{transform:translate(.25em,.2em)}64%{transform:translate(-.18em,-.12em)}82%{transform:translate(.08em,.06em)}}
+@keyframes cquakeh{8%{transform:translate(-1.1em,.6em) rotate(-.6deg)}20%{transform:translate(1em,-.7em) rotate(.55deg)}34%{transform:translate(-.75em,-.4em) rotate(-.4deg)}48%{transform:translate(.55em,.45em) rotate(.3deg)}64%{transform:translate(-.35em,.2em) rotate(-.15deg)}82%{transform:translate(.15em,-.1em)}}
+
 /* the middle */
 .ctrophy{left:40em;top:1em;width:14.4em;height:15em;margin-left:-7.2em}.trophy{display:block;width:100%;height:100%;overflow:visible}
 .cupb.won .ctrophy{animation:chop .7s var(--in)}@keyframes chop{30%{transform:translateY(-1.4em) rotate(-5deg)}60%{transform:none}80%{transform:translateY(-.4em) rotate(3deg)}}

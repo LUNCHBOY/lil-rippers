@@ -1007,7 +1007,7 @@ export default (app) => {
       const f = s.cam.name === 'finish' && s.cam.o;
       // the picture goes with whoever lost, wherever they end up
       if (f) (f.x = s.last[d.lost].x), (f.y = s.last[d.lost].y), (f.z = s.last[d.lost].z);
-      if (!d.near && d.t > (d.how === 'spent' ? 0.05 : 0.45) && d.step === 0 && d.joy === undefined) {
+      if (!d.near && d.t > (d.how === 'spent' ? 0.05 : d.how === 'out' ? 0.3 : 0.45) && d.step === 0 && d.joy === undefined) {
         d.near = true;
         const at = s.last[d.lost];
         s.cam.shot('finish', { seat: d.lost, x: at.x, y: at.y, z: at.z, away: d.how === 'out' }, false, 1.15);

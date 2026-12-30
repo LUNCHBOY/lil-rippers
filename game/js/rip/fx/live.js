@@ -24,6 +24,7 @@ export class Live {
       heat: 0,
       shot: 0, // seconds left of the stroke behind a perfect rip
       hit: 0, // and of the one behind somebody who was hit
+      out: -1, // seconds since it left the bowl, while it still flies. -1: it does not
       wide: 1,
       low: 0, // until the next sparks of one that is nearly gone
       full: false,
@@ -31,7 +32,7 @@ export class Live {
   }
   clear() {
     this.ribbons.clear();
-    for (const s of this.s) s.run = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = 0;
+    for (const s of this.s) (s.run = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = 0), (s.out = -1);
   }
   dash(seat, key) {
     const fx = this.fx,
@@ -54,6 +55,16 @@ export class Live {
     s.hit = size > 2 ? 0.5 : 0.3;
     s.wide = size > 2 ? 1.4 : 1;
     s.run = s.wide;
+  }
+  /** out of the bowl: the broadest stroke of all, on it from the lip until it lands */
+  leaves(seat) {
+    const s = this.s[seat];
+    if (!(s.run > 0)) this.ribbons.start(seat, this.fx.col[seat].main, P.white);
+    s.out = 0;
+    s.run = s.shot = s.hit = 0;
+  }
+  landed(seat) {
+    this.s[seat].out = -1;
   }
   /** the last spin begins: one ring runs in from the edge, and from now on what they leave behind is white */
   guard(seat, perfect, key) {
@@ -162,6 +173,11 @@ export class Live {
         c = fx.col[i];
       if (!n.alive) {
         s.heat = 0;
+        if (s.out >= 0 && bowl > 0) {
+          s.out += bowl;
+          // it swells as it leaves, nearly as wide as the Lil Ripper itself
+          this.ribbons.add(i, n.x, n.y + 0.1, n.z, 0.08 + 0.05 * smooth(0, 0.12, s.out));
+        }
         continue;
       }
       // the stroke behind a dash, or behind any rush

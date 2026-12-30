@@ -357,7 +357,8 @@ export class Mates {
       IDLE.t = w.t + dt;
       w.act('duel', IDLE);
       w.look = null;
-    } else if (m.far < 4) {
+    } else if (m.far < 4 && hypot(s.vx, s.vz) < 1.6) {
+      // whoever runs looks where they are going, not at you
       this.point.x = me.x;
       this.point.y = me.y + 1.35;
       this.point.z = me.z;
