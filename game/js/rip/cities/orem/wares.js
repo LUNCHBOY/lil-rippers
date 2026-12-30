@@ -144,7 +144,10 @@ export const rack = (out, x0, x1, z, rows, o = {}) => {
   const c = o.wood || '#8a4a38',
     d = o.d || 0.24;
   for (const [i, [y, names]] of rows.entries()) shelf(out, x0, x1, y, z, d, c), row(out, x0 + 0.03, x1 - 0.03, y, z + d - 0.07, names, { ...o, seed: (o.seed || 1) + i * 2 }); // prettier-ignore
-  const [a, b] = [rows[0][0] - 0.3, rows.at(-1)[0] + 0.42];
+  // sides that stand on the floor, or two thin posts. foot: where they begin
+  const a = o.foot ?? 0.014,
+    b = rows.at(-1)[0] + 0.42;
   if (o.sides !== 0) for (const x of [x0, x1]) lit.box(out, [x, a, z + d / 2], [0.045, b - a, d], tone(c, -0.12));
+  else for (const x of [x0 + 0.03, x1 - 0.03]) lit.box(out, [x, a, z + 0.03], [0.035, b - a - 0.14, 0.035], tone(c, -0.12), { flat: 1 });
 };
 export { bar, star, pen, at, box, flame };

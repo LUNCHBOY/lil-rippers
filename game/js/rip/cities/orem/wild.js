@@ -189,8 +189,8 @@ const winterless = (out, x0, x1, s) => { for (let i = 0; i < 6; i++) { const x =
 const steps = (c, L) => (out, x0, x1, s) => {
   const i = s > 0 ? 1 : 0,
     m = (x0 + x1) / 2;
-  lit.box(out, [m, 0.79, -0.85], [x1 - x0, 0.55, 0.3], tone(c, -0.12)),
-    lit.box(out, [m, 0.79, -0.5], [x1 - x0, 0.2, 0.34], c);
+  lit.box(out, [m, 0.014, -0.85], [x1 - x0, 1.326, 0.3], tone(c, -0.12)),
+    lit.box(out, [m, 0.014, -0.5], [x1 - x0, 0.976, 0.34], c);
   row(out, x0 + 0.05, x1 - 0.05, 1.34, -0.74, L[i], { seed: 3 + i, k: 1.3 }),
     row(out, x0 + 0.05, x1 - 0.05, 0.99, -0.38, L[2 + i], { seed: 6 + i, k: 1.25 });
   for (const x of [x0 + 0.3, m, x1 - 0.3]) lit.flat(out, rect(x - 0.006, 2.4, x + 0.006, 2.75), -0.45, HUE.plum), lit.flat(out, [[x - 0.16, 2.24], [x + 0.16, 2.24], [x + 0.05, 2.42], [x - 0.05, 2.42]], -0.446, x === m ? '#e8443f' : '#2f8f88'), lit.flat(out, disc(x, 2.24, 0.08, 9, 0.05), -0.442, '#fffbe0'); // prettier-ignore
@@ -285,7 +285,7 @@ export function store(out, [w, h], id = 'store') {
   out.hardBox([0, h / 2, -0.4], [w, h, 0.8], { s: 'house' });
   pool(out, 0, 0.02, 0.8, 2.3, 0.7, { c: '#ffb860', a: 0.4 });
 }
-const quiltOn = (out, x, y, z) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const [u, v, k] = [x - 0.5 + i * 0.25, y + j * 0.25, 0.25]; lit.flat(out, rect(u, v, u + k, v + k), z, (i + j) % 2 ? '#fff1d6' : ['#e8443f', '#2f5f9f', '#2f8f73'][(i * 2 + j) % 3]); if ((i + j) % 2) lit.flat(out, [[u, v], [u + k, v], [u + k, v + k]], z + 0.004, '#ffc24a'); } }; // prettier-ignore
+const quiltOn = (out, x, y, z) => { lit.box(out, [x, y + 0.99, z - 0.03], [1.2, 0.05, 0.05], '#7a4038'); for (const s of [-0.5, 0.5]) lit.box(out, [x + s, y + 1.04, z - 0.03], [0.02, 1.4, 0.02], HUE.plum, { flat: 1 }); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const [u, v, k] = [x - 0.5 + i * 0.25, y + j * 0.25, 0.25]; lit.flat(out, rect(u, v, u + k, v + k), z, (i + j) % 2 ? '#fff1d6' : ['#e8443f', '#2f5f9f', '#2f8f73'][(i * 2 + j) % 3]); if ((i + j) % 2) lit.flat(out, [[u, v], [u + k, v], [u + k, v + k]], z + 0.004, '#ffc24a'); } }; // prettier-ignore
 /** the tree with a house in it. 0, 0, 0 the middle of its trunk */
 export const DECK = { y: 2.52, r: 2.35, house: 1.3 };
 export function tree(out) {

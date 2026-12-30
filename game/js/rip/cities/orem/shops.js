@@ -15,6 +15,7 @@ const { PI, cos, sin, abs, max, min, round } = Math,
 /**
  * A front: colour, holes with glass, a door, a band with the name.
  *   c colour, c2 its pilasters · sign [name, metres] · win [[x0, x1, foot], ..] · door [x0, x1] · d how deep one sees in · light, floor
+ *   deck 0: no boards in the windows for the goods to stand on · back 0: nothing drawn behind the door, a shelf stands there
  *   open: no glass at all. room: one can walk in: its own solid sides
  */
 export function front(out, w, o) {
@@ -46,6 +47,8 @@ export function front(out, w, o) {
   // up under the ceiling and down by the floor it is darker
   L(out, rect(x0, 2.34, x1, 2.65), -d - 0.115, tone(lamp, -0.26)), L(out, rect(x0, 0, x1, 0.62), -d - 0.115, tone(lamp, -0.4)); // prettier-ignore
   for (const [p, f, q, t] of win) {
+    // what stands in a window stands on boards
+    if (f > 0.05 && o.deck !== 0) { const l = min(1.02, d - 0.1); lit.box(out, [(p + q) / 2, 0.012, -0.1 - l / 2], [q - p + 0.2, f - 0.024, l], mix(k, '#5a3040', 0.35)); } // prettier-ignore
     if (!o.shine) out.poly(rect(p + 0.08, 2.46, q - 0.08, 2.52).map(([u, v]) => [u, v, -0.3]), { m: 'glow', c: '#fff3cc', s: null }); // prettier-ignore
     if (f > 0.05) {
       beam(out, [p - 0.08, f - 0.08, 0], [q + 0.08, f, 0.13], tone(k, 0.14), { skip: 'z' });
@@ -59,7 +62,16 @@ export function front(out, w, o) {
     beam(out, [p, 2.16, -0.08], [q, 2.2, -0.02], k, { skip: 'z', m: 'mark' });
   }
   if (door) {
-    const [p, q] = door;
+    const [p, q] = door,
+      m = (p + q) / 2,
+      B = -d - 0.106;
+    // through its glass: the way to the room at the back, half a curtain before it
+    if (o.back !== 0) {
+      L(out, [[m - 0.44, 0.02], [m + 0.44, 0.02], ...arc(m, 1.72, 0.44, 0, PI, 10)], B, tone(lamp, -0.52)); // prettier-ignore
+      L(out, [[m - 0.37, 0.02], [m + 0.37, 0.02], ...arc(m, 1.72, 0.37, 0, PI, 10)], B + 0.006, '#5a3048'); // prettier-ignore
+      L(out, [[m - 0.37, 0.05], [m - 0.12, 0.05], [m - 0.2, 0.95], [m + 0.1, 1.72], [m + 0.06, 2.08], [m - 0.2, 2.03], [m - 0.37, 1.74]], B + 0.012, tone(c, 0.12)); // prettier-ignore
+      L(out, [[m - 0.37, 0.05], [m - 0.27, 0.05], [m - 0.3, 0.95], [m - 0.16, 1.98], [m - 0.3, 1.94], [m - 0.37, 1.72]], B + 0.018, tone(c, -0.2)); // prettier-ignore
+    }
     // a door of glass, shut: nobody can walk in, so it must not look open. A wide one has two leaves
     beam(out, [p, 2.25, -0.1], [q, 2.35, 0.03], tone(k, 0.14), { skip: 'z' });
     const two = q - p > 1.3,
@@ -69,6 +81,21 @@ export function front(out, w, o) {
         r.poly([[0, 0.1, 0], [l, 0.1, 0], [l, 2.24, 0], [0, 2.24, 0]], { m: 'pane', c: '#dff0ff', s: null, two: 0 }); // prettier-ignore
         for (const [u, v, e, g] of [[0, 0, 0.09, 2.26], [l - 0.09, 0, l, 2.26], [0, 0, l, 0.5], [0, 2.14, l, 2.26]]) r.box([(u + e) / 2, (v + g) / 2, 0], [e - u, g - v, 0.05], { m: 'thin', c: k, s: null }); // prettier-ignore
         r.box([two && i ? 0.14 : l - 0.14, 1.1, 0.04], [0.035, 0.42, 0.05], { m: 'metal', c: C.butter, s: null });
+        // a panel below, a card on two threads, and what hangs behind the glass: a striped blind, a half curtain on a rod, or a plain blind
+        flat(r, rect(0.13, 0.07, l - 0.13, 0.42), 0.029, tone(k, -0.3)), flat(r, rect(0.15, 0.07, l - 0.13, 0.4), 0.034, tone(k, 0.14)); // prettier-ignore
+        const look = (o.sign?.[0].length || 0) % 3,
+          n = l > 0.9 ? 5 : 4,
+          s = (l - 0.18) / n,
+          x = two && i ? l * 0.56 : l * 0.44,
+          y = [1.34, 1.62, 1.42][look];
+        if (look === 0)
+          for (let j = 0; j < n; j++) { const u = 0.09 + s * j; flat(r, [[u, 1.86], ...arc(u + s / 2, 1.86, s / 2, PI, 2 * PI, 6, 0.07).slice(1, -1), [u + s, 1.86], [u + s, 2.14], [u, 2.14]], 0.01, j % 2 ? C.cream : tone(c, 0.1)); } // prettier-ignore
+        else if (look === 1) {
+          flat(r, [[0.09, 0.52], [l * 0.36, 0.52], [l * 0.42, 1.2], [0.09, 1.2]], 0.01, tone(c, 0.16)), flat(r, [[l * 0.64, 0.52], [l - 0.09, 0.52], [l - 0.09, 1.2], [l * 0.58, 1.2]], 0.01, tone(c, 0.06)); // prettier-ignore
+          flat(r, rect(0.08, 1.19, l - 0.08, 1.225), 0.016, C.butter);
+        } else flat(r, rect(0.09, 1.78, l - 0.09, 2.14), 0.01, tone(c, 0.14)), flat(r, rect(0.09, 1.75, l - 0.09, 1.79), 0.016, C.cream); // prettier-ignore
+        for (const q of [-1, 1]) flat(r, q < 0 ? [[x - 0.11, y + 0.08], [x - 0.095, y + 0.08], [x + 0.006, y + 0.25], [x - 0.006, y + 0.25]] : [[x + 0.095, y + 0.08], [x + 0.11, y + 0.08], [x + 0.006, y + 0.25], [x - 0.006, y + 0.25]], 0.022, HUE.plum); // prettier-ignore
+        flat(r, rect(x - 0.15, y - 0.1, x + 0.15, y + 0.1), 0.022, C.cream), flat(r, rect(x - 0.1, y - 0.015, x + 0.1, y + 0.015), 0.028, tone(c, 0.05)); // prettier-ignore
       });
     // a mat, trodden on all day
     out.poly([[p + 0.04, 0.02, 0.62], [q - 0.04, 0.02, 0.62], [q - 0.04, 0.02, 0.03], [p + 0.04, 0.02, 0.03]], { m: 'ground', c: '#5a4060', s: null }); // prettier-ignore
@@ -80,8 +107,8 @@ export function front(out, w, o) {
 }
 /** a doll of cloth in a coat. c coat, c2 scarf */
 const doll = (out, x, z, c, c2, h = 1.62) => {
-  const k = h / 1.62,
-    p = (pts, dz, col) => L(out, pts.map(([u, v]) => [x + u * k, v * k]), z + dz * 3.2, col); // prettier-ignore
+  const k = (h * 0.86) / 1.62,
+    p = (pts, dz, col) => L(out, pts.map(([u, v]) => [x + u * k, 0.41 + v * k]), z + dz * 3.2, col); // prettier-ignore
   p(rect(-0.05, 0.05, 0.05, 0.6), 0, '#8a4f3e');
   p(disc(0, 0.05, 0.2, 10, 0.05), 0.002, '#8a4f3e');
   p([[-0.3, 0.5], [0.3, 0.5], [0.23, 1.0], [0.25, 1.32], [0.12, 1.42], [-0.12, 1.42], [-0.25, 1.32], [-0.23, 1.0]], 0.004, c); // prettier-ignore
@@ -142,7 +169,7 @@ export const SHOPS = {
     front(out, w, { c: '#1a5f78', c2: '#8a5338', sign: ['fish', 2.7], win: [[-1.45, 1.0, 0.55]], door: [1.35, 2.4], light: '#3f6fc0', floor: '#34508f', shine: '#8fd0ff', d: 1.5 }); // prettier-ignore
     // tanks full of light. The fish that swim are in life.js; these are their plants and stones
     const tank = (x0, x1, y, h, c) => {
-      L(out, rect(x0 - 0.04, y - 0.05, x1 + 0.04, y + h + 0.06), -1.0, '#2b2458');
+      lit.box(out, [(x0 + x1) / 2, y - 0.05, -1.12], [x1 - x0 + 0.08, h + 0.11, 0.24], '#2b2458');
       L(out, rect(x0, y, x1, y + h), -0.99, c);
       L(
         out,
@@ -166,13 +193,14 @@ export const SHOPS = {
     tank(-1.4, -0.3, 0.6, 0.8, '#4fb4e8');
     tank(-0.15, 0.95, 0.6, 0.8, '#3f8fe0');
 
-    tank(-1.4, -0.35, 1.6, 0.6, '#5f9ff0');
-    tank(-0.2, 0.95, 1.6, 0.6, '#4fc4d0');
-    tank(1.3, 2.3, 1.1, 0.9, '#4fb4e8');
+    tank(-1.4, -0.3, 1.52, 0.68, '#5f9ff0');
+    tank(-0.15, 0.95, 1.52, 0.68, '#4fc4d0');
+    tank(1.3, 2.3, 0.6, 1.4, '#4fb4e8');
   },
   quilts(out, [w]) {
     front(out, w, { c: '#8a4f9a', c2: C.cream, sign: ['quilts', 3.0], win: [[-w / 2 + 0.35, 0.95]], door: [1.4, 2.5], light: '#ffe0b0', d: 1.6 }); // prettier-ignore
-    // three quilts, each another old pattern
+    // three quilts, each another old pattern, over a pole
+    lit.box(out, [-1.0, 2.41, -1.46], [3.3, 0.05, 0.05], '#8a5338');
     const quilt = (x, y, n, k, pick, z) => {
       L(out, rect(x - 0.05, y - 0.05, x + n * k + 0.05, y + n * k + 0.05), z, pick(-1, -1)[0]);
       for (let i = 0; i < n; i++)
@@ -228,10 +256,10 @@ export const SHOPS = {
     shelf(out, 1.3, 2.6, 1.8, -1.6, 0.25), goods(out, 1.35, 2.6, 1.8, -1.45, 'so', { seed: 6 });
   },
   hair(out, [w]) {
-    front(out, w, { c: '#2a6a5c', sign: ['hair', 3.1], win: [[-1.5, 1.2]], door: [1.65, 2.75], light: '#f3c98c', floor: '#7a5a58', d: 1.7 }); // prettier-ignore
+    front(out, w, { c: '#2a6a5c', sign: ['hair', 3.1], win: [[-1.5, 1.2]], door: [1.65, 2.75], light: '#f3c98c', floor: '#7a5a58', d: 1.7, deck: 0 }); // prettier-ignore
     for (const [i, x] of [-1.05, 0.1, 1.1].entries()) {
-      L(out, disc(x, 1.62, 0.36, 18, 0.5), -1.62, C.butter);
-      L(out, disc(x, 1.62, 0.31, 18, 0.45), -1.615, '#a9dce8');
+      L(out, disc(x, 1.62, 0.36, 18, 0.5), -1.8, C.butter);
+      L(out, disc(x, 1.62, 0.31, 18, 0.45), -1.795, '#a9dce8');
       L(
         out,
         [
@@ -240,7 +268,7 @@ export const SHOPS = {
           [x + 0.22, 1.9],
           [x + 0.04, 1.98],
         ],
-        -1.61,
+        -1.79,
         '#dff4f4',
       );
       shelf(out, x - 0.4, x + 0.4, 0.95, -1.7, 0.25),
@@ -433,7 +461,8 @@ const FOOD = {
       ],
       { seed: 2, sides: 0 },
     );
-    // paper cut into flags, a pan as wide as the arms of whoever stirs in it, tacos in a rack
+    // paper cut into flags on a cord, a pan as wide as the arms of whoever stirs in it, tacos in a rack
+    lit.box(out, [(a + b) / 2, 2.43, -0.495], [b - a, 0.02, 0.02], HUE.plum, { flat: 1 });
     for (let i = 0; i < 8; i++) {
       const x = a + 0.2 + i * 0.42,
         c = ['#e8443f', '#ffc24a', '#e8447a', '#8fe3cf'][i % 4];

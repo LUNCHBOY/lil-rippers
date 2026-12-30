@@ -79,12 +79,16 @@ export function van(out, [l, h, w]) {
     q.lathe([-0.22, 0.74, 0.02], [[0.3, 0], [0.32, 0.04], [0.32, 0.13], [0.28, 0.17], [0, 0.18]].map(([r, y]) => [r, y]), W(C.teal2, { seg: 18, tilt: [0, PI / 2, 0] }));
     flat(q, disc(-0.22, 0.74, 0.15, 14), 0.206, HUE.butter); for (let i = 0; i < 9; i++) { const t = (i / 9) * 2 * PI; flat(q, [[-0.22 + cos(t - 0.14) * 0.17, 0.74 + sin(t - 0.14) * 0.17], [-0.22 + cos(t) * 0.26, 0.74 + sin(t) * 0.26], [-0.22 + cos(t + 0.14) * 0.17, 0.74 + sin(t + 0.14) * 0.17]].reverse(), 0.206, HUE.butter, { two: 1 }); } // prettier-ignore
     for (const x of [0.36, 0.62]) q.rod([x, 0.55, 0.07], [x, 2.02, 0.05], 0.016, W(POST3, { seg: 5 }));
+    for (const x of [0.36, 0.62]) for (const y of [0.72, 1.9]) beam(q, [x - 0.014, y, 0], [x + 0.014, y + 0.028, 0.07], POST3);
     for (let i = 0; i < 6; i++) q.rod([0.36, 0.66 + i * 0.25, 0.07], [0.62, 0.66 + i * 0.25, 0.07], 0.014, W(POST3, { seg: 5 }));
     [[-0.7, 1.0, HUE.butter, 0.07], [0.16, 0.6, '#fbeed6', 0.075], [0.22, 0.88, C.teal, 0.06]].forEach(([x, y, c, k], i) => (flat(q, disc(x, y, k, i ? 12 : 5), 0.014, C.white), flat(q, disc(x, y, k * 0.78, i ? 12 : 5), 0.018, c))); // prettier-ignore
     beam(q, [-b - 0.02, 0.36, -0.05], [b + 0.02, 0.5, 0.08], '#e8eef0');
   });
   // the rack and what it carries
-  for (const x of [-1.5, 0, 1.3]) out.rod([x, h + 0.1, -b + 0.1], [x, h + 0.1, b - 0.1], 0.025, W(POST2, { seg: 6 }));
+  for (const x of [-1.5, 0, 1.3]) {
+    out.rod([x, h + 0.115, -b + 0.1], [x, h + 0.115, b - 0.1], 0.028, W(POST2, { seg: 6 }));
+    for (const z of [-b + 0.14, b - 0.14]) beam(out, [x - 0.03, h - 0.06, z - 0.03], [x + 0.03, h + 0.12, z + 0.03], POST2);
+  }
   [[-0.5, 2.9, [C.butter, HUE.red, C.white]], [0.08, 2.6, [C.white, C.teal, C.teal]], [0.6, 2.3, ['#ffb9a0', C.white, HUE.coral]]].forEach(([z, L, k], i) => board(out, L, (u, v, e) => [u - 0.15 + i * 0.1, h + 0.17 + e + (i % 2) * 0.03, z - v], k)); // prettier-ignore
   camp(out, d0, d1, b, h);
 }

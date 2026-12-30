@@ -279,7 +279,7 @@ export function arm(out, { l, y, r, end, bands, windows, mouth = H.wall, tip = L
           z = -0.75 - i * u;
         face(out, [[s * (w - 0.01), 3.75, z - 0.36], [s * (w - 0.01), 3.75, z + 0.36], [s * (w - 0.01), y - 0.3, z + 0.36], [s * (w - 0.01), y - 0.3, z - 0.36]], eye, '#dbe8f2', { m: 'glow' }); // prettier-ignore
         out.box([s * (w - 0.02), (3.45 + y) / 2, z], [0.03, y - 4.05, 0.05], W(C.plaster2));
-        if (i < n && i % 2 === 0) bells(out, s * (w - 0.18), 4.3, z - u / 2, 1);
+        if (i < n && i % 2 === 0) bells(out, s * (w - 0.18), 4.3, z - u / 2, 1, [s * 0.18, 0]);
       }
   }
   // the walls at both ends, over the arch
@@ -291,10 +291,13 @@ export function arm(out, { l, y, r, end, bands, windows, mouth = H.wall, tip = L
   for (const [z, t] of [[-0.25, mouth], [-l + 0.25, end]]) if (t > y + r + 0.3) out.hardBox([0, (y + r + t + 1) / 2, z], [w * 2, t + 1 - y - r, 0.5], { s: 'house' }); // prettier-ignore
   out.hardBox([0, y + r + 0.9, -l / 2], [w * 2 + 1, 0.4, l], { s: 'house' });
 }
-/** glass bells with light in them, side by side. n of them */
-export const bells = (out, x, y, z, n = 1, c = '#ffe9b0') => {
+/** glass bells with light in them, side by side. n of them. arm: from the bells to what holds them, [x, z], or how far up it is */
+export const bells = (out, x, y, z, n = 1, arm = [0, -0.2], c = '#ffe9b0') => {
   for (let i = 0; i < n; i++) {
-    const u = x + (i - (n - 1) / 2) * 0.26;
+    const u = x + (i - (n - 1) / 2) * 0.26,
+      T = { m: 'metal', c: C.plate, s: null, seg: 4, open: 1 };
+    if (arm.length) out.rod([u, y + 0.07, z], [u, y + 0.15, z], 0.014, T), out.rod([u, y + 0.15, z], [u + arm[0], y + 0.15, z + arm[1]], 0.014, T); // prettier-ignore
+    else out.rod([u, y + 0.07, z], [u, y + arm, z], 0.014, T);
     out.lathe([u, y, z], [[0.03, -0.1], [0.075, -0.06], [0.11, 0.08], [0, 0.09]], { m: 'glow', c, s: null, seg: 9 }); // prettier-ignore
     out.lathe(
       [u, y - 0.1, z],
@@ -389,7 +392,7 @@ export function post(out) {
   out.box([0, (foot + top) / 2, 0], [0.2, top - foot, 0.2], W('#6b4a63', { skip: 'yY' }));
   out.hardBox([0, (foot + top) / 2, 0], [0.8, top - foot, 0.8], { s: 'wood' });
   for (const y of [foot + 0.12, 3.6, 5.3, 7.85]) out.box([0, y, 0], [0.9 - y * 0.03, 0.26, 0.9 - y * 0.03], W(C.plate, { skip: 'yY' })); // prettier-ignore
-  for (let e = 0; e < 4; e++) out.in(0, 0, 0, (e * PI) / 2, (q) => bells(q, 0, 2.35, 0.56, 2));
+  for (let e = 0; e < 4; e++) out.in(0, 0, 0, (e * PI) / 2, (q) => bells(q, 0, 2.35, 0.56, 2, [0, -0.36]));
 }
 /** boards across a pair of beams, for whoever changes the lamps. Some are missing, one lies crooked */
 const planks = (q, l, y, z) => {
@@ -704,7 +707,7 @@ export function way(out, [w, , d], o = {}) {
     '#e9d3c0',
   );
   out.hardBox([0, y + 0.2, -d / 2], [w + 0.6, 0.4, d], { s: 'house' });
-  for (let z = -1.1; z > -d + 0.5; z -= 1.25) out.span([-a, y - 0.17, z - 0.08], [a, y, z + 0.08], W(C.timber)), bells(out, 0, y - 0.32, z, 2); // prettier-ignore
+  for (let z = -1.1; z > -d + 0.5; z -= 1.25) out.span([-a, y - 0.17, z - 0.08], [a, y, z + 0.08], W(C.timber)), bells(out, 0, y - 0.32, z, 2, 0.16); // prettier-ignore
   // the doors, and glass beside and over them
   const n = max(2, round((w - 0.4) / 1.15) - (round((w - 0.4) / 1.15) % 2)),
     D = (n * 1.15) / 2,

@@ -330,6 +330,24 @@ export function framed(
   if (mat) o.poly(q(t, z + 0.008), { ...Q, c: inner });
   pic(o, name, q(t + mat, z + 0.015), { part });
 }
+/**
+ * A pane of dark glass, x0..x1 and y0..y1 at the front z, in a raised frame: a screen, the door of an oven. The room lies in it: its floor,
+ * and the light of a window, leaning, low down in one corner. rim: how broad the frame is, frame: its colour, c: the glass
+ */
+export function glass(o, [x0, y0, x1, y1], z, { c = '#353c50', frame = '#8d909c', rim = 0.03, floor = '#5a4a55', light = '#5b6b86', at = 0.62 } = {}) { // prettier-ignore
+  const q = (a, b, e, f, d) => o.poly([[a, b, d], [e, b, d], [e, f, d], [a, f, d]], { ...Q, m: 'thin', c }), // prettier-ignore
+    w = x1 - x0, h = y1 - y0, X = (t) => x0 + w * t, Y = (t) => y0 + h * t; // prettier-ignore
+  if (rim) {
+    B(o, [x0 - rim, y0 - rim, z], [x1 + rim, y0, z + 0.016], tone(frame, 0.1), { skip: 'z' });
+    B(o, [x0 - rim, y1, z], [x1 + rim, y1 + rim, z + 0.016], tone(frame, -0.1), { skip: 'z' });
+    for (const [a, b] of [[x0 - rim, x0], [x1, x1 + rim]]) B(o, [a, y0, z], [b, y1, z + 0.016], frame, { skip: 'zyY' }); // prettier-ignore
+  }
+  q(x0, y0, x1, y1, z + 0.003);
+  const p = (P, e, k) => o.poly(P.map(([a, b]) => [X(a), Y(b), z + e]), { ...Q, m: 'thin', c: k });
+  p([[0, 0], [1, 0], [1, 0.2], [0.55, 0.26], [0, 0.2]], 0.008, mix(c, floor, 0.6)); // prettier-ignore
+  for (const [a, b] of [[at, at + 0.13], [at + 0.15, at + 0.28]]) p([[a - 0.04, 0.36], [b - 0.04, 0.34], [b, 0.86], [a, 0.84]], 0.008, light); // prettier-ignore
+  p([[at - 0.12, 0.06], [at + 0.1, 0.04], [at + 0.2, 0.2], [at - 0.03, 0.225]], 0.013, mix(floor, light, 0.55)); // prettier-ignore
+}
 const blade = (o, x, y, z, a, l, w, c, lift = 0.02) => {
   // one pointed leaf, lying on the wall and lifting its tip
   const s = sin(a), k = cos(a); // prettier-ignore
