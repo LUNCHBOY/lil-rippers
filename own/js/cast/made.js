@@ -64,11 +64,11 @@ export const FIELDS = {
   stache: pick(['none', 'down', 'up']),
   beardCol: colour('#5a3b30'),
   // ---- hair
-  hair: pick(['chop', 'waves', 'curtain', 'sleek', 'loose', 'drape', 'shag', 'bob', 'tot', 'gust', 'mop', 'comb', 'lob', 'flow', 'fuzz', 'ebb', 'fringe', 'honey', 'pixie', 'shortcrop', 'backflow', 'none']), // prettier-ignore
+  hair: pick(['chop', 'waves', 'curtain', 'sleek', 'loose', 'drape', 'shag', 'bob', 'tot', 'gust', 'mop', 'comb', 'lob', 'flow', 'fuzz', 'ebb', 'fringe', 'honey', 'pixie', 'shortcrop', 'backflow', 'none', 'tousle', 'crew', 'cloud', 'bun', 'lowbun', 'braid']), // prettier-ignore
   hairCol: colour('#4a3028'),
   tipCol: colour('#000000'), // black: the ends are like the rest
   // ---- what they wear
-  hat: pick(['none', 'cap', 'capback', 'fisher']),
+  hat: pick(['none', 'cap', 'capback', 'fisher', 'woolly', 'kerchief', 'trucker', 'flatcap']),
   hatCol: colour('#2b4fd8'),
   top: pick(['short', 'tee', 'hoodie', 'chore', 'shell', 'wind', 'block', 'bomber', 'dye', 'bowl', 'stadium', 'jersey', 'racer', 'jumper', 'rugby', 'polo', 'close', 'sweat', 'oxford', 'pullover', 'knit', 'airy', 'tank', 'romper', 'rollneck', 'openknit', 'buttoned', 'leather', 'denim', 'puffer']), // prettier-ignore
   topA: colour('#f2552c'),
@@ -297,7 +297,10 @@ export const TINTED = { scarf: (c) => ({ main: c, trim: blend(c, '#1e1b45', 0.14
 function capped(id, c) {
   const dark = blend(c, '#1e1b45', 0.22),
     mark = lum(c) > 0.6 ? '#2a1a2c' : '#fff6e6';
-  return id === 'fisher' ? { main: c, cuff: blend(c, '#fff6ea', 0.16), rib: dark, tag: mark } : { main: c, brim: dark, logo: mark, wave: c, button: dark, seam: blend(c, '#1e1b45', 0.36) }; // prettier-ignore
+  if (id === 'kerchief') return { main: c, dot: lum(c) > 0.6 ? '#2b2f6b' : '#fff1d6' };
+  if (id === 'flatcap') return { main: c, stripe: blend(c, '#1e1b45', 0.12), brim: dark };
+  if (id === 'trucker') return { main: c, brim: lum(c) > 0.6 ? dark : '#fff1dc' };
+  return id === 'fisher' || id === 'woolly' ? { main: c, cuff: blend(c, '#fff6ea', 0.16), rib: dark, tag: mark } : { main: c, brim: dark, logo: mark, wave: c, button: dark, seam: blend(c, '#1e1b45', 0.36) }; // prettier-ignore
 }
 const known = new Map();
 export function entryOf(id) {
