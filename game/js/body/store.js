@@ -65,6 +65,12 @@ export function open(raw) {
     // not 'longskirt': that one was drawn for the townsfolk (town.js), and half of them would wear this instead
     pieces.maxiskirt = shorten(pieces.kneeskirt, 'maxiskirt', skin, 0.8, 1.9);
   }
+  // the vests are jackets without their sleeves
+  for (const [name, of] of [['vest', 'chore'], ['quilted', 'shell']]) {
+    if (!pieces[of]) continue;
+    pieces[name] = sleeveless(pieces[of], name, skin);
+    if (pieces[of + '-in']) pieces[name + '-in'] = sleeveless(pieces[of + '-in'], name + '-in', skin);
+  }
   return { pieces, relief: new Relief(table(head.relief)) };
 }
 /** knee shorts or a skirt, cut off higher up or let down: what is below `from` keeps this much of its length. bodies: where the skin under them must know it, too */
@@ -79,6 +85,82 @@ function shorten(p, name, bodies, from = 0.8, by = 0.36) {
     for (let i = 0; i < b.n; i++) if (b.P[i * 3 + 1] < hem + 0.035) on[i >> 3] &= ~(1 << (i & 7));
   }
   return { ...p, name, P, J: null, K: null };
+}
+
+// where an armhole is, seen from the front: down over the shoulder, round the armpit, away between arm and side
+const HOLE = [[0.152, 1.6], [0.152, 1.22], [0.16, 1.12], [0.19, 1.02], [0.34, 0.72]]; // prettier-ignore
+/** a jacket cut off round the shoulders. bodies: the arms come out of it, so their skin has to be there again */
+function sleeveless(p, name, bodies) {
+  const P = p.P.slice(),
+    edge = (y) => {
+      const k = HOLE.findIndex(([, h]) => h <= y),
+        [[ax, ay], [bx, by]] = k < 1 ? HOLE.slice(k ? -2 : 0) : HOLE.slice(k - 1, k + 1);
+      return ax + ((bx - ax) * (ay - y)) / (ay - by);
+    },
+    out = (P, i) => Math.abs(P[i * 3]) - edge(P[i * 3 + 1]),
+    F = [];
+  for (let i = 0; i < p.F.length; i += 3) if ([0, 1, 2].some((k) => out(p.P, p.F[i + k]) <= 0)) F.push(p.F[i], p.F[i + 1], p.F[i + 2]);
+  // the last row of it lies on the cut
+  for (let i = 0; i < p.n; i++) if (out(p.P, i) > 0) P[i * 3] = Math.sign(P[i * 3]) * edge(P[i * 3 + 1]);
+  for (const b of bodies) {
+    if (!b?.hidden[p.name]) continue;
+    const on = (b.hidden[name] = b.hidden[p.name].slice());
+    for (let i = 0; i < b.n; i++) if (out(b.P, i) > -0.035) on[i >> 3] &= ~(1 << (i & 7));
+  }
+  // what shows between the hole and the arm is the shirt (its colour is that of the lining, town.js): a lid from the rim to where the arm comes out
+  const tee = name.endsWith('-in') ? -1 : p.parts.indexOf('lining'),
+    rim = [[], []],
+    seen = new Map(),
+    at = (i) => [0, 1, 2].map((k) => Math.round(P[i * 3 + k] * 4e3)).join(),
+    lid = { P: [], N: [], F: [] };
+  if (tee >= 0) {
+    for (let i = 0; i < F.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const a = F[i + k],
+          b = F[i + ((k + 1) % 3)],
+          u = at(a),
+          w = at(b);
+        if (u === w) continue;
+        if (!seen.delete(w + ' ' + u)) seen.set(u + ' ' + w, [a, b]);
+      }
+    for (const [a, b] of seen.values()) if (out(P, a) > -1e-4 && out(P, b) > -1e-4) rim[P[a * 3] > 0 ? 1 : 0].push([a, b]);
+    for (const [side, l] of rim.entries()) {
+      if (!l.length) continue;
+      const s = side ? 1 : -1,
+        box = [1, 2].map((k) => l.map(([a]) => P[a * 3 + k])).map((v) => (Math.min(...v) + Math.max(...v)) / 2),
+        mid = [s * (edge(box[0]) - 0.006), ...box];
+      // seen from both sides, each with its outline behind it: the rim is not flat
+      for (const [a, b] of l)
+        for (const [i, j] of [[a, b], [b, a]]) {
+          const n = p.n + lid.P.length / 3,
+            [A, B] = [i, j].map((v) => [P[v * 3] - s * 0.003, P[v * 3 + 1], P[v * 3 + 2]]),
+            face = (A[1] - mid[1]) * (B[2] - mid[2]) - (A[2] - mid[2]) * (B[1] - mid[1]) > 0 ? 1 : -1;
+          lid.P.push(...A, ...B, ...mid);
+          lid.F.push(n, n + 1, n + 2);
+          for (let k = 0; k < 3; k++) lid.N.push(face * 0.94, face * s * -0.2, face * s * 0.28);
+        }
+    }
+  }
+  const more = lid.P.length / 3,
+    longer = (a, l) => {
+      const b = new a.constructor(a.length + l.length);
+      b.set(a);
+      b.set(l, a.length);
+      return b;
+    };
+  return {
+    ...p,
+    name,
+    n: p.n + more,
+    P: longer(P, lid.P),
+    N: longer(p.N, lid.N),
+    F: Uint16Array.from([...F, ...lid.F]),
+    AO: longer(p.AO, Array(more).fill(120)),
+    T: longer(p.T, Array(more).fill(0)),
+    A: longer(p.A, Array(more).fill(tee)),
+    J: null,
+    K: null,
+  };
 }
 
 /** a piece sculpted for one side: add its mirror image */

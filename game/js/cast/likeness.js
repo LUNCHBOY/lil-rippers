@@ -787,9 +787,12 @@ export function likeness(seen) {
     j = (B.jawL.dark + B.jawR.dark) / 2;
   o.stache = 'none';
   if (head) {
-    let [k, p] = Object.entries(head.beard).sort((a, b) => b[1] - a[1])[0];
+    // in doubt the chin decides: darker and greyer than the cheeks is a beard
+    const seen = B.chin.grey > 0.1 && B.chin.dark > 0.1,
+      kinds = Object.entries(head.beard).sort((a, b) => b[1] - a[1]);
+    let [k, p] = kinds.find(([k]) => k !== 'none' || !seen || head.beard.none > 0.6);
     if (k === 'goatee' && head.beard.full > 0.3) k = 'full';
-    o.beard = kid < 0.6 || k === 'none' || head.beard.none > 0.4 || p < 0.35 ? 'none' : k;
+    o.beard = kid < 0.6 || k === 'none' || (!seen && (head.beard.none > 0.4 || p < 0.35)) ? 'none' : k;
     // what grows on the lip only is no goatee
     if (o.beard === 'goatee') (o.stache = 'down'), B.chin.dark < 0.08 && (o.beard = 'none');
   } else {
@@ -858,11 +861,13 @@ export function likeness(seen) {
         t.print = 0;
       }
     }
+    // leather, denim, down: their own drawing, but the colour it has in the photo and not that of the shirt in it
+    if (sureOf && own.open && COATS.includes(t.top)) t.topA = own.ground;
     const under = t.under !== 'plain',
       open = OPEN.includes(t.top) || t.top === 'openknit';
     // one cloth is one colour, also at its collar and its hem. Under something open there is always another
     if (!open && !['tee', 'dye'].includes(t.top)) t.topB = t.topA;
-    if (open && !jacket) t.topB = sureOf ? blend(t.topA, '#1e1b45', 0.3) : far(t.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38';
+    if (open && !jacket) t.topB = (asked.open?.open > 0.5 && mids.filter((c) => c[3] > 0.15).map((c) => paint(c)).find((c) => far(c, t.topA) > 90)) || (sureOf ? blend(t.topA, '#1e1b45', 0.3) : far(t.topA, '#fff1d6') > 120 ? '#fff1d6' : '#2f2b38');
     if (open && own?.open && own.inner) t.topB = own.inner;
     if (open && m.cloth.arm.length > 12) {
       // somebody who stands sideways shows more of the shirt than of the jacket
