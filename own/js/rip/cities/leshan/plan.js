@@ -149,7 +149,7 @@ export const STANDS = [
   S('chicken', 'work', 40.3, -5.62, PI + 0.25),
   S('chicken-table', 'look', 38.6, -4.4, -PI / 2),
   S('stand-look', 'look', 38.4, 8.2, 2.0),
-  S('boat-work', 'work', 55.4, 18.4, PI, PIER.y),
+  S('boat-work', 'work', 52.5, 19.5, -PI / 2, PIER.y), // at the coil of rope, never before the eyes of those who arrive
   S('boat-look', 'look', 51.0, 19.4, 0.4, PIER.y),
   S('fish', 'work', 56.0, 8.24, PI),
   S('nets', 'work', 58.4, 2.0, PI),
