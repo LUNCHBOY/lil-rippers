@@ -1,7 +1,7 @@
 // What there is to achieve. test(data, result) is asked after every battle, polish, purchase and cup: data is the save with this one already
 // counted in, result is the battle or null. reward: coins. opens: the parts and looks in the shop that wait for it (their `lock` names it).
 // at(data) -> [so far, needed], for a small bar. Without it there is nothing to count.
-import { BOND, IDS } from '../words.js';
+import { BOND, IDS, TIERS } from '../words.js';
 import { LOOKS, PARTS } from '../parts/catalogue.js';
 import { secret } from '../secrets/index.js';
 import { CITIES, PLACE } from '../tour/cities.js';
@@ -114,7 +114,7 @@ export function wayTo(p, data) {
   if (p?.lock === 'riplord')
     return { line: 'Beat the Riplord there', at: null, name: '', place: p.place, placeName: nameOf(p.place) };
   if (p?.lock === 'ranked')
-    return { line: `${{ 1: 'Come first', 3: 'Come in the top 3' }[p.most] || 'Battle'} in ${p.league === 'even' ? 'Even' : 'Full'} Power`, at: null, name: '', place: '', placeName: '' }; // prettier-ignore
+    return { line: `${p.least ? 'Reach ' + TIERS[p.least] : 'Battle'} in ${p.league === 'even' ? 'Even' : 'Full'} Power`, at: null, name: '', place: '', placeName: '' }; // prettier-ignore
   const w = wayOf(p, data || {});
   if (w) return { line: w.line, at: w.need > 1 ? [w.have, w.need] : null, name: '', place: w.region, placeName: nameOf(w.region) }; // prettier-ignore
   const a = p?.lock && achievement(p.lock),

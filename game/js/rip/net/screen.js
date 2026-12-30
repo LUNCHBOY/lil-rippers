@@ -17,6 +17,7 @@ import { cleanName } from '../parts/catalogue.js';
 import { reel, film, who } from '../cup/people.js';
 import { ground } from '../cup/versus.js';
 import { board, copy } from '../cup/board.js';
+import { shell as leagueSign } from './leagues.js';
 import { CUPS, ROUNDS, cupOf } from '../cup/cups.js';
 import { seatOf, place } from '../cup/bracket.js';
 import { trophy } from '../cup/trophy.js';
@@ -352,8 +353,9 @@ export default (app) => {
     };
     const option = (mode, title, line, key, go = () => open(mode)) =>
       btn('.nchoice.' + mode, [
-        el('span.nsign', { 'aria-hidden': 'true', html:
-          mode === 'world' ? compassRose() : mode === 'cup' ? trophy('alley') : shout(mode === 'ranked' ? '1st' : 'VS', 'good', { still: true }) }),
+        mode === 'ranked'
+          ? el('span.nsign', { 'aria-hidden': 'true' }, leagueSign(app.R, 4, 192))
+          : el('span.nsign', { 'aria-hidden': 'true', html: mode === 'world' ? compassRose() : mode === 'cup' ? trophy('alley') : shout('VS', 'good', { still: true }) }),
         el('span', {}, el('b', {}, busy === mode ? 'Opening…' : title), el('small', {}, line)),
         el('i', { 'aria-hidden': 'true' }, '›'),
       ], go, { disabled: !!busy, data: { k: key }, 'aria-label': title });
@@ -371,7 +373,7 @@ export default (app) => {
           ? btn('.hot.big', 'Load again', again, { data: { k: 'again' } })
           : el('div.nchoices', { role: 'group', 'aria-label': 'What to play' },
               option('world', 'Open World', 'Free roam', 'world'),
-              option('ranked', 'Ranked', 'Two leagues, new season every week', 'ranked', () => (play('pick'), app.go('ranked', { from: 'online' }))),
+              option('ranked', 'Ranked', 'New season every week', 'ranked', () => (play('pick'), app.go('ranked', { from: 'online' }))),
               option('cup', 'Tournament', '8 players', 'tournament'),
               option('duel', 'Duel', '1 vs 1', 'open')),
         el('div.njoin', {},

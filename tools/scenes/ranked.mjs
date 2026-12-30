@@ -87,7 +87,7 @@ export default async ({ page: A, shot, wait, log, size }) => {
     A.eval(`(${mine})('${'a'.repeat(48)}', 'p02', 0, ${process.env.WORTH || 'null'})`),
     B.eval(`(${mine})('${'b'.repeat(48)}', 'p05', 1)`),
   ]);
-  const table = `(async () => { const o = await L.standings(); return o && JSON.stringify({ season: o.season.n, ...Object.fromEntries(L.LEAGUES.map((l) => [l, o.leagues[l].rows.map((r) => r.name + ' ' + r.r + ' ' + r.w + '-' + r.l).join(', ')])), last: o.last && Object.fromEntries(L.LEAGUES.map((l) => [l, o.last.leagues[l].rows.map((r) => r.name + ' ' + r.r).join(', ')])) }) })()`,
+  const table = `(async () => { const o = await L.standings(); return o && JSON.stringify({ season: o.season.n, ...Object.fromEntries(L.LEAGUES.map((l) => [l, JSON.stringify(o.leagues[l].you)])), last: o.last && Object.fromEntries(L.LEAGUES.map((l) => [l, o.last.leagues[l].rows.map((r) => r.name + ' ' + r.r).join(', ')])) }) })()`,
     is = `JSON.stringify({ at: rip.name, state: L.now().state, why: L.now().why, result: L.now().result })`,
     league = (p, l) => p.eval(`click('[data-k=${l}]')`),
     meet = async (l) => {

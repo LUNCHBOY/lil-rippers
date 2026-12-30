@@ -13,21 +13,21 @@ async function put(dir) {
     start = +new Date('2026-12-28T00:00:00'),
     others = ['Asher', 'Lou', 'Zoya', 'Tristan', 'Kiki', 'Wolfgang Amadeus', 'Freya'],
     seat = (i) => ({ name: others[i], person: 'p0' + (i + 1), ripper: SAMPLES[i % SAMPLES.length] }),
-    rows = (at, r) => {
-      const l = others.map((_, i) => ({ id: ('x' + i).padEnd(12, '0'), r: 1090 - i * 30, w: 7 - i, l: 2 + i, at: 1, ...seat(i) }));
-      l.splice(at, 0, { id: me, r, w: 5, l: 3, at: 1, name: 'Joice', person: 'p02', ripper: SAMPLES[0] });
-      return l;
+    rows = (p) => {
+      const l = others.map((_, i) => ({ id: ('x' + i).padEnd(12, '0'), r: 1390 - i * 30, p: 660 - i * 30, best: 670 - i * 30, w: 17 - i, l: 2 + i, at: 1, ...seat(i) }));
+      l.push({ id: me, r: 1000, p, best: p + 12, w: 5, l: 3, at: 1, name: 'Joice', person: 'p02', ripper: SAMPLES[0] });
+      return l.sort((a, b) => b.p - a.p);
     };
   fs.mkdirSync(path.join(dir, 'seasons'), { recursive: true });
   const file = (n, leagues) => fs.writeFileSync(path.join(dir, `seasons/${n}.json`), JSON.stringify({ n, start: start - (3 - n) * W, end: start - (2 - n) * W, leagues }));
-  file(1, { even: rows(4, 1011), full: [] });
-  file(2, { even: rows(0, 1120), full: rows(2, 1048) });
+  file(1, { even: rows(245), full: [] });
+  file(2, { even: rows(612), full: rows(312) });
   const now = (l) => Object.fromEntries(l.map(({ id, ...p }) => [id, p]));
-  fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ v: 1, season: { n: 3, start, end: start + W }, leagues: { even: now(rows(1, 1064).slice(0, 5)), full: {} }, last: null }));
+  fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ v: 1, season: { n: 3, start, end: start + W }, leagues: { even: now(rows(240)), full: {} }, last: { n: 2, start: start - W, end: start, leagues: { even: now(rows(612)), full: now(rows(312)) } } }));
   const line = (i, how, win, d) => {
     const f = i % others.length;
     return JSON.stringify({ at: new Date(start + i * 37e5).toISOString(), m: 'b' + i, season: 3, league: 'even', players: [me, ('x' + f).padEnd(12, '0')], names: ['Joice', others[f]], who: [{ person: 'p02', ripper: SAMPLES[0] }, { person: seat(f).person, ripper: seat(f).ripper }],
-      how, ...(how === 'none' ? { why: 'differs' } : { winner: win ? me : 'x', was: [1000, 1000], now: [1000 + d, 1000 - d] }) }); // prettier-ignore
+      how, ...(how === 'none' ? { why: 'differs' } : { winner: win ? me : ('x' + f).padEnd(12, '0'), was: [240, 540], now: [240 + d, 540 - d] }) }); // prettier-ignore
   };
   fs.writeFileSync(path.join(dir, 'matches.log'), [...Array(11)].map((_, i) => line(i, i === 7 ? 'none' : i % 5 === 4 ? 'left' : 'won', i % 3 !== 1, i % 3 !== 1 ? 16 - i : -14)).join('\n') + '\n'); // prettier-ignore
 }
