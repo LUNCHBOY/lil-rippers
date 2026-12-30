@@ -68,8 +68,8 @@ export function stepBody(B, r, k, o, i, f) {
       az = 0;
     if (r.ground) {
       const lip = d > FOOT - 0.06,
-        // gravity: the ground pulls down its own slope, into the nearest low place, wherever that is. Nothing else pulls anybody anywhere, neither to
-        // the middle nor to the other one. In sudden death, when nobody dares, it grows. A tip that likes the middle feels it more. The wall holds a fresh one better, and a high wall everybody
+        // gravity: the ground pulls down its own slope, into the nearest low place, wherever that is. Nothing pulls to the
+        // exact middle. In sudden death, when nobody dares, it grows. A tip that likes the middle feels it more. The wall holds a fresh one better, and a high wall everybody
         // a fresh one holds on to the wall better. A gap has no wall to hold on to
         gap = L.gaps.length && L.open(r.x, r.z) > 0.5,
         fresh = 1 + M.fresh * clamp((r.spin - 0.25) / 0.5) * (r.whole * 0.5 + 0.5) * (gap ? M.gap : 1),
@@ -183,8 +183,8 @@ export function stepBody(B, r, k, o, i, f) {
       ax += lx * a;
       az += lz * a;
     }
-    // the two draw each other a little, the nearer the more, but nobody who dashes or flies: a dash goes where it was aimed.
-    // in sudden death there is air between them at first, so that a dash has a run-up
+    // the two draw each other, the nearer the more, but nobody who dashes or flies: a dash goes where it was aimed.
+    // in sudden death there is air between them at first, so that a dash has a run-up. Drawn together harder only when nobody dares
     const gx = f.tx - r.x,
       gz = f.tz - r.z,
       g = sqrt(gx * gx + gz * gz) || 1;
@@ -196,7 +196,14 @@ export function stepBody(B, r, k, o, i, f) {
         ax += (gx / g) * m;
         az += (gz / g) * m;
       } else if (o.alive && !o.ghost && !r.thrown && !r.dashT && !r.dashW) {
-        const m = M.magnet * clamp(1.6 - g) * ctl;
+        const near = clamp(1.6 - g) + (since ? max(0, since - Q.calm) * Q.more : 0),
+          m = M.meet * near * ctl,
+          v = sqrt(r.vx * r.vx + r.vz * r.vz),
+          // going round each other they are drawn in: the more sideways it goes, the more its way bends. Straight in, or away, nothing bends
+          side = v > 0.05 ? (r.vx * gz - r.vz * gx) / (g * v) : 0,
+          h = 1 - exp(-M.hunt * near * side * side * ctl * slick * DT);
+        r.vx += ((gx / g) * v - r.vx) * h;
+        r.vz += ((gz / g) * v - r.vz) * h;
         ax += (gx / g) * m;
         az += (gz / g) * m;
       }
