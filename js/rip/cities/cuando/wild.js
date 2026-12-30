@@ -4,7 +4,7 @@ import { HUE, tone, dice, beam, holdOn, lantern } from '../kit/draw.js';
 import { C } from './look.js';
 import { PERCH } from './places.js';
 import { WATER, landAt, reedAt, reedBlocks, reedCore } from './ground.js';
-const { sin, cos, PI, min, max, hypot, atan2 } = Math,
+const { sin, cos, PI, min, max, abs, hypot, atan2 } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o });
 /** the dark middle of the papyrus: nobody gets through, nobody sees through. growth.js puts the plants before and over it */
@@ -39,10 +39,28 @@ export function thick(out) {
 }
 /** The crowns of all trees have `far`: lumps with fewer corners. The leaves that stand out round their rims hide it, and it is a quarter of the triangles */
 /** a bough through points, thick to thin, that one can walk on when it is `solid` */
-const bough = (out, pts, r0, r1, c, solid, step = 0.05) => {
+const bough = (out, pts, r0, r1, c, solid) => {
   const n = pts.length - 1;
-  for (let i = 0; i < n; i++) out.rod(pts[i], pts[i + 1], r0 + ((r1 - r0) * i) / n, { m: 'wall', c: i % 2 ? c : tone(c, step), s: solid ? 'tree' : null, r2: r0 + ((r1 - r0) * (i + 1)) / n, seg: 9 }); // prettier-ignore
+  for (let i = 0; i < n; i++) out.rod(pts[i], pts[i + 1], r0 + ((r1 - r0) * i) / n, { m: 'wall', c, s: solid ? 'tree' : null, r2: r0 + ((r1 - r0) * (i + 1)) / n, seg: 9 }); // prettier-ignore
 };
+/**
+ * A trunk as it grows: wide at its foot, with ribs that run out into roots, and wide again where the boughs begin. S from below: [x, y, z, how thick, how
+ * deep the ribs are], each rib in its own tone. Solid as wood, not as a 'tree': those fade before the camera, and the crown would hang in the air
+ */
+export function stem(out, S, cs, ribs = 5, turn = 0) {
+  const n = ribs * 4,
+    at = (i, [x, y, z, r, k]) => {
+      const a = (i / n) * 2 * PI,
+        q = r * (1 + k * cos(a * ribs) + k * 0.35 * cos(a * 2 + 1));
+      return [x + cos(a + turn + y * 0.16) * q, y, z + sin(a + turn + y * 0.16) * q];
+    };
+  S.slice(1).forEach((b, j) => {
+    const a = S[j],
+      h = (b[1] - a[1]) / 2;
+    for (let i = 0; i < n; i++) out.poly([at(i + 1, a), at(i, a), at(i, b), at(i + 1, b)], W(cs[[0, 1, 2, 1][i % 4]]));
+    out.hard({ t: 'cyl', c: out.P((a[0] + b[0]) / 2, a[1] + h, (a[2] + b[2]) / 2), r: max(0.28, (a[3] + b[3]) / 2), h }, { s: 'wood' });
+  });
+}
 /** a nest of a weaver: a drop of straw with a door below */
 export const nest = (out, x, y, z, k = 1, c = C.straw2) => {
   out.rod([x, y + 0.5 * k, z], [x, y + 0.2 * k, z], 0.008, T(C.bark2, { seg: 3 }));
@@ -81,8 +99,7 @@ export function oldTree(out) {
     0.62,
     c,
     1,
-    0,
-  ); // one colour: its parts are nearly in line
+  );
   // folds in the bark, darker, all the way up
   for (let i = 0; i < 9; i++) {
     const a = i * 0.7 + 0.1,
@@ -204,30 +221,19 @@ export function oldTree(out) {
 /** a sausage tree: heavy grey fruit on long strings, lanterns between them */
 export function sausageTree(out) {
   const c = '#8a6f68';
-  bough(
-    out,
-    [
-      [0, -0.1, 0],
-      [0.1, 1.5, 0.05],
-      [-0.05, 2.9, 0],
-    ],
-    0.36,
-    0.27,
-    c,
-    1,
-  );
+  stem(out, [[0, -0.1, 0, 0.72, 0.34], [0.02, 0.22, 0.01, 0.52, 0.26], [0.06, 0.75, 0.03, 0.39, 0.14], [0.1, 1.5, 0.05, 0.34, 0.08], [0.03, 2.3, 0.02, 0.33, 0.1], [-0.05, 2.95, 0, 0.4, 0.2]], ['#9a7e74', c, '#77605f'], 5, 0.4); // prettier-ignore
   const E = [[-2.6, 4.6, -1.4], [-1.9, 4.9, 1.9], [2.0, 4.9, 1.7], [2.5, 4.7, -1.2], [0.1, 5.6, -0.2]]; // prettier-ignore
   E.forEach((e, i) =>
     bough(
       out,
       [
-        [-0.05, 2.8, 0],
+        [-0.05 + e[0] * 0.05, 2.75, e[2] * 0.05],
         [e[0] * 0.45, 3.9, e[2] * 0.45],
         [e[0], e[1] + 0.4, e[2]],
       ],
-      0.17,
+      0.19,
       0.07,
-      i % 2 ? c : tone(c, -0.12),
+      c,
     ),
   );
   E.forEach(([x, y, z], i) => out.plant({ kind: 'bush', at: [x * 1.05, y, z * 1.05], size: [3.7, 2.1, 3.7], color: i % 2 ? C.leaf : C.leaf3, color2: C.leaf2, share: 0.3, seed: 31 + i, dab: 0.5, far: 1 })); // prettier-ignore
@@ -249,18 +255,7 @@ export function sausageTree(out) {
 }
 /** a mango: dark, round and dense, and its fruit hangs where everybody can reach it but the goat */
 export function mango(out) {
-  bough(
-    out,
-    [
-      [0, -0.1, 0],
-      [0.05, 1.2, 0],
-      [0, 2.2, 0.05],
-    ],
-    0.3,
-    0.24,
-    C.bark2,
-    1,
-  );
+  stem(out, [[0, -0.1, 0, 0.58, 0.32], [0, 0.2, 0, 0.44, 0.24], [0.03, 0.65, 0, 0.33, 0.13], [0.05, 1.2, 0, 0.29, 0.08], [0.02, 1.75, 0.03, 0.29, 0.12], [0, 2.3, 0.05, 0.36, 0.22]], ['#86626a', '#745460', C.bark2], 5, 1.0); // prettier-ignore
   [
     [-1.7, 3.4, -0.5],
     [0.2, 3.5, 1.7],
@@ -271,7 +266,7 @@ export function mango(out) {
     bough(
       out,
       [
-        [0, 2.1, 0],
+        [x * 0.06, 2.1, z * 0.06],
         [x * 0.5, 2.9, z * 0.5],
         [x, y + 0.4, z],
       ],
@@ -279,7 +274,7 @@ export function mango(out) {
       0.06,
       C.bark2,
     );
-    out.plant({ kind: 'bush', at: [x, y, z], size: [3.3, 2.0, 3.3], color: i % 2 ? '#4f6b3c' : '#5d7a40', color2: '#84904a', share: 0.18, seed: 51 + i, dab: 0.44, far: 1 }); // prettier-ignore
+    out.plant({ kind: 'bush', at: [x, y, z], size: [3.3, 2.0, 3.3], color: i % 2 ? '#7c9446' : '#8aa04c', color2: '#b4b658', share: 0.18, seed: 51 + i, dab: 0.44, far: 1 }); // prettier-ignore
   });
   const r = dice(4);
   for (let i = 0; i < 15; i++) {
@@ -298,14 +293,24 @@ export function palm(out, x, z, h, seed, o = {}) {
     a0 = r() * 6,
     lx = cos(a0) * h * 0.05,
     lz = sin(a0) * h * 0.05,
-    n = o.far ? 6 : 9,
     k = o.k || 1,
     c = o.c || '#9a8272',
-    R = [[0.2, 0], [0.15, 0.12], [0.13, 0.4], [0.2, 0.6], [0.12, 0.8], [0.1, 1]]; // prettier-ignore
-  for (let i = 0; i < R.length - 1; i++) {
-    const [a, s] = R[i],
-      [b, t] = R[i + 1];
-    out.rod([x + lx * s, s * h, z + lz * s], [x + lx * t, t * h, z + lz * t], a * k, { m: 'wall', c: i % 2 ? tone(c, -0.08) : c, s: o.far ? null : 'palm', r2: b * k, seg: n, d: 1 }); // prettier-ignore
+    R = [[0.2, 0], [0.15, 0.12], [0.13, 0.4], [0.2, 0.6], [0.12, 0.8], [0.1, 1]], // prettier-ignore
+    thick = (t) => {
+      const i = max(1, R.findIndex((q) => q[1] >= t));
+      return R[i - 1][0] + ((R[i][0] - R[i - 1][0]) * (t - R[i - 1][1])) / (R[i][1] - R[i - 1][1]);
+    },
+    on = (t, q) => [[x + lx * t, t * h, z + lz * t], q * k];
+  if (o.far) R.slice(1).forEach(([b, t], i) => out.rod(on(R[i][1], 0)[0], on(t, 0)[0], R[i][0] * k, W(i % 2 ? tone(c, -0.08) : c, { r2: b * k, seg: 6 })));
+  else {
+    // a ring for every leaf it has lost: each a cup that stands in the one below, and at its foot the old stumps
+    const m = Math.round(h / 0.36);
+    for (let i = 0; i < m; i++) {
+      const [p, q] = [i / m, (i + 1) / m],
+        foot = 1 + max(0, 0.75 - i * 0.22);
+      out.rod(on(p, 0)[0], on(q, 0)[0], thick(p) * k * 0.94 * foot, W([c, tone(c, -0.09), tone(c, 0.06)][i % 3], { r2: thick(q) * k * 1.16 * max(1, foot - 0.2), seg: 9 })); // prettier-ignore
+    }
+    out.hard({ t: 'rod', c: out.P(x + lx / 2, h / 2, z + lz / 2), h: [0.2 + abs(lx) / 2, h / 2, 0.2 + abs(lz) / 2], a: out.P(x, 0, z), b: out.P(x + lx, h, z + lz), r: 0.18 * k }, { s: 'palm', d: 1 }); // prettier-ignore
   }
   const X = x + lx,
     Z = z + lz,
@@ -465,7 +470,7 @@ export function hill(out, R = 1.75, H = 3.3) {
     out.poly(Array.from({ length: 8 }, (_, i) => [x + cos((-i / 8) * 6.283) * r * 0.25, h - 0.05, z + sin((-i / 8) * 6.283) * r * 0.25]), W('#c9966f')); // prettier-ignore
   }
 }
-/** a fence along points [[x, z], ..]. kind 'thorn': branches of thorn heaped between posts; 'pole': two rails */
+/** a fence along points [[x, z], ..]. kind 'thorn': a hedge of thorn bushes, higher than a goat jumps; 'pole': two rails */
 export function fence(out, pts, kind = 'thorn', seed = 5) {
   const r = dice(seed);
   for (let i = 0; i < pts.length - 1; i++) {
@@ -473,7 +478,7 @@ export function fence(out, pts, kind = 'thorn', seed = 5) {
       L = hypot(b[0] - a[0], b[1] - a[1]),
       yaw = atan2(-(b[1] - a[1]), b[0] - a[0]);
     out.in(a[0], 0, a[1], yaw, (o) => {
-      const n = max(1, Math.round(L / 2.1));
+      const n = max(1, Math.round(L / (kind === 'pole' ? 2.1 : 4.2)));
       for (let j = i ? 1 : 0; j <= n; j++) {
         const x = (L * j) / n,
           h = r.in(1.25, 1.6);
@@ -489,20 +494,19 @@ export function fence(out, pts, kind = 'thorn', seed = 5) {
         o.hardBox([L / 2, 0.55, 0.02], [L, 1.12, 0.16], { s: 'wood', d: 1 });
         return;
       }
-      // heaps: dark inside, pale twigs outside, long thorns
-      const m = Math.round(L / 1.15);
+      const m = Math.round(L / 1.6),
+        along = [abs(cos(yaw)), abs(sin(yaw))].map((k) => 1.15 + 1.35 * k);
       for (let j = 0; j < m; j++) {
         const x = (L * (j + 0.5)) / m,
-          h = r.in(0.85, 1.2),
-          c = r.of(['#7a5f56', '#6d5450', '#86695a']);
-        o.lathe([x, -0.05, r.in(-0.08, 0.08)], [[0.62, 0], [0.66, h * 0.3], [0.44, h * 0.75], [0.12, h]], W(c, { seg: 7 })); // prettier-ignore
-        for (let q = 0; q < 9; q++) {
-          const t = r() * 6.3,
-            y = r.in(0.15, h),
-            k = 0.66 * (1 - y / (h * 1.5)),
-            p = [x + cos(t) * k, y, sin(t) * k];
-          o.rod(p, [p[0] + cos(t + 0.6) * r.in(0.2, 0.45), y + r.in(0.05, 0.4), p[2] + sin(t + 0.6) * r.in(0.1, 0.25)], 0.016, T(q % 3 ? '#a98a72' : '#c9ab88', { seg: 3, r2: 0.004 })); // prettier-ignore
-        }
+          h = r.in(0.8, 1.15);
+        o.plant({ kind: 'bush', at: [x, -0.12, r.in(-0.08, 0.08)], size: [along[0], h, along[1]], color: ['#98945a', '#a89c5c', '#878a4c'][j % 3], color2: '#d0bd70', share: 0.4, seed: seed * 40 + i * 20 + j, dab: 0.3, far: 1 }); // prettier-ignore
+        // a long branch that would not lie down
+        const s = j % 2 ? 1 : -1,
+          p = [x + s * 0.3, h * 0.95, r.in(-0.1, 0.1)];
+        if (j % 3) continue;
+        o.rod([x - s * 0.5, 0.4, 0], p, 0.035, W(C.bark3, { r2: 0.024, seg: 5 }));
+        o.rod(p, [p[0] + s * 0.35, p[1] + 0.42, p[2]], 0.022, T(C.bark3, { r2: 0.005, seg: 4 }));
+        o.rod(p, [p[0] + s * 0.55, p[1] + 0.12, p[2] + 0.1], 0.018, T(C.bark3, { r2: 0.005, seg: 4 }));
       }
       o.hardBox([L / 2, 0.6, 0], [L, 1.24, 0.95], { s: 'thorn' });
     });

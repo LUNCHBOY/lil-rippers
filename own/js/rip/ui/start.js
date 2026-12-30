@@ -16,6 +16,7 @@ import { damp, clamp } from '../../util.js';
 import { blank } from '../words.js';
 import { fetchFilm } from '../intro/film.js';
 import { maker } from '../maker/maker.js';
+import { MADE } from '../progress/save.js';
 import { isMade } from '../../cast/made.js';
 import { CAST } from '../edition.js';
 
@@ -209,6 +210,29 @@ export default (app) => {
       say = callout(SIGS[p.sig], p.colour, { secs: 1.25, host: app.ui });
       self.after = () => (swap ? become(p.id) : core());
     }
+    /** no room for another one: which one goes is up to them */
+    function full() {
+      play('deny');
+      // the oldest one stands there next, with Remove beside them. Who you are now has none
+      const old = own.findLast((p) => !swap || p.id !== save().data.who),
+        ok = btn('Okay', () => {
+          P.close();
+          family(0, old);
+          rows[0].get(old)?.focus();
+          rows[0].get(old)?.scrollIntoView({ block: 'nearest' });
+          ends();
+        }, '.hot'); // prettier-ignore
+      P.open(
+        el(
+          'div.sheet.ask',
+          { role: 'alertdialog', 'aria-label': 'You’re full' },
+          el('h2', {}, 'You’re full'),
+          el('p', {}, `You’ve made ${own.length} characters, and that’s all that fit. Remove one to make another.`),
+          el('div.go', {}, ok),
+        ),
+        { focus: ok, word: '' },
+      );
+    }
     const edit = btn('Change', () => !going && (play('pick'), make(at.id)));
     let sure = false;
     const drop = btn('Remove', () => {
@@ -226,7 +250,7 @@ export default (app) => {
     family(tab);
     show(
       'who',
-      el('div.fill', {}, glass(), el('div.ftabs', { role: 'tablist', 'aria-label': 'Families', hidden: TABS.length < 2 }, tabs), list, up, down, el('div.tag', {}, big, what, el('div.own', {}, edit, drop)), el('div.go', {}, btn('Pick', pick, '.hot.big'), btn('New character', () => !going && (play('pick'), make()), '.new'))),
+      el('div.fill', {}, glass(), el('div.ftabs', { role: 'tablist', 'aria-label': 'Families', hidden: TABS.length < 2 }, tabs), list, up, down, el('div.tag', {}, big, what, el('div.own', {}, edit, drop)), el('div.go', {}, btn('Pick', pick, '.hot.big'), btn('New character', () => !going && (own.length < MADE ? (play('pick'), make()) : full()), '.new'))),
       rows[tab].get(me.who),
       home,
     );

@@ -212,6 +212,7 @@ export default (app) => {
         w.m.root.position.y += w.up * 0.13 + (on && !calm() ? Math.sin(t * 2.2) * 0.006 : 0);
         w.m.root.rotation.x = w.up * 0.42; // it leans back, so you see its face from above
         w.m.mood(on ? '' : 'sleepy');
+        w.m.idle(on && !calm());
         w.m.pose({ angle: w.a, spin: 0 });
         w.m.update(dt);
       });

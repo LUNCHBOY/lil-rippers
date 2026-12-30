@@ -3,7 +3,7 @@
 import { PIER as P, WHEEL as W, WALK as V, STAIRS, FISH, GANG, INLETS, CITY_Z } from './pier-plan.js';
 import { floorOn, rect, disc, cloth, cable, inside, shelf, goods } from '../kit/draw.js';
 import { awning } from '../kit/build.js';
-import { bench, crate, pot, bulbs } from '../kit/things.js';
+import { bench, crate, bulbs } from '../kit/things.js';
 import { sign } from './signs.js';
 const { PI, sin, cos } = Math;
 const navy = '#263954',
@@ -168,9 +168,8 @@ function overlook(o) {
       q.in(u, 0, -32.36, PI, (k) => market(k, key, c));
     q.in(7.44, 0, -31.8, PI, (k) => sign(k, 'market', 0, 4.57, 0, 9.8, { board: navy }));
     for (const u of [3.88, 11]) q.box([u, 3.55, -31.62], [0.12, 1.34, 0.12], paint(navy));
-    for (const u of [-4.4, -2, 17]) pot(q, u, -32);
-    for (const u of [-4.48, -1.31]) bench(q, u, -34.2, PI, { c: cedar, c2: navy });
-    for (const u of [-4.72, 0.8, 11.44]) {
+    for (const u of [-3]) bench(q, u, -34.2, PI, { c: cedar, c2: navy });
+    for (const u of [-4.72]) {
       q.box([u, 0.23, -39.31], [2.98, 0.46, 0.72], paint('#a76d52', { s: 'wood' }));
       for (let j = -4; j <= 4; j++)
         q.leaves([u + j * 0.31, 0.5, -39.31], 0.29 + 0.06 * sin(j * u), { c: j % 3 ? '#557a4e' : '#7f9f56', top: '#93b362', bloom: [red, gold, pearl][(j + 4) % 3], dabs: 5, s: null, seed: j + u }); // prettier-ignore
@@ -181,7 +180,6 @@ function overlook(o) {
       q.rod([scope + k * 0.126, 1.35, -38.92], [scope + k * 0.126, 1.35, -39.01], 0.091, paint(navy));
     }
     sign(q, 'scope', scope, 0.73, -39.08, 1.43, { board: teal });
-    crate(q, 3.72, -34, 0.9, 0.66, 0.73);
   });
 }
 // Pier 59 is a timber freight shed with a steep gable and a long ridge.
@@ -425,7 +423,6 @@ export function pier(out) {
     for (const x of [-24.6, -8.8, 2.4, 27]) {
       bench(o, x, -41.38, PI, { c: teal, c2: navy });
       o.box([x, 0.401, -41.11], [1.6, 0.055, 0.19], paint(teal));
-      pot(o, x - 1.32, -41.4);
     }
     for (const x of [-27.5, -7.7, 5.48, 21.7]) lights(o, x, -42.07, x, -48.16);
     for (const z of [-43.1, -46.1])
@@ -435,15 +432,8 @@ export function pier(out) {
         [4.6, 18.6],
       ])
         floorOn(o, rect(x, z - 0.04, X, z + 0.04), gold, 0.016, { m: 'mark' });
-    for (const [x, z] of [
-      [-29.5, -48.9],
-      [-22.8, -52.3],
-    ]) {
-      crate(o, x, z, 0.9, 0.66, 0.73);
-      crate(o, x + 0.83, z - 0.12, 0.69, 0.5, 0.58);
-    }
     o.in(P.x, 0, -44.68, 0, compass);
-    for (const x of [-22.8, -18.41, -0.5, 23.8]) {
+    for (const x of [-18.41, 23.8]) {
       const z = -41.4;
       const r = 0.31;
       // A mooring post capped with a life ring.

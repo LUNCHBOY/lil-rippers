@@ -13,13 +13,13 @@ export const GIANTS = [
   // round the place where you arrive, and along the first way
   [23.4, 27.4, 0.95, 30], [31.6, 28.4, 0.8, 27, 'hemlock'], [33.0, 19.4, 0.7, 24], [19.2, 26.2, 0.8, 28, 'hemlock'], [23.6, 19.4, 1.0, 31, 'fir', 0.6, 0],
   // past the bridge
-  [8.6, 24.0, 1.15, 33], [9.4, 15.8, 0.75, 26, 'hemlock'], [3.6, 24.4, 0.95, 29, 'cedar'], [-1.4, 22.6, 0.8, 28], [0.6, 13.2, 1.2, 34, 'fir', 0.5, -0.4],
-  [-6.4, 21.8, 0.95, 30, 'hemlock'], [-5.4, 13.0, 0.85, 28], [5.4, 11.6, 0.7, 25, 'hemlock'],
+  [8.6, 24.0, 1.15, 33], [3.6, 24.4, 0.95, 29, 'cedar'], [-1.4, 22.6, 0.8, 28], [0.6, 13.2, 1.2, 34, 'fir', 0.5, -0.4],
+  [-6.4, 21.8, 0.95, 30, 'hemlock'], [-5.4, 13.0, 0.85, 28],
   // round the big cedar and down to the lookout
-  [-10.6, 22.6, 0.8, 27], [-22.4, 13.2, 1.0, 30, 'cedar'], [-17.8, 10.2, 0.75, 27, 'hemlock'], [-9.6, 9.4, 1.05, 32], [-17.4, 4.2, 0.9, 29], [-22.4, 5.4, 0.8, 27, 'hemlock'],
-  [-21.6, -1.6, 0.95, 29], [-17.3, -1.4, 0.7, 24, 'hemlock'], [-4.8, 9.2, 0.65, 24, 'hemlock'],
+  [-10.6, 22.6, 0.8, 27], [-22.4, 13.2, 1.0, 30, 'cedar'], [-9.6, 9.4, 1.05, 32], [-17.4, 4.2, 0.9, 29], [-22.4, 5.4, 0.8, 27, 'hemlock'],
+  [-21.6, -1.6, 0.95, 29],
   // beside the creek and the climb
-  [18.0, -4.2, 0.7, 22, 'fir', 0, -0.8], [32.6, 5.8, 0.8, 25], [32.8, -5.2, 0.7, 22, 'hemlock'], [25.0, 12.0, 0.6, 21, 'hemlock'], [32.6, 13.8, 0.85, 26, 'cedar'],
+  [18.0, -4.2, 0.7, 22, 'fir', 0, -0.8], [32.6, 5.8, 0.8, 25], [32.8, -5.2, 0.7, 22, 'hemlock'], [32.6, 13.8, 0.85, 26, 'cedar'],
   // from the place where you arrive the city is only seen in pieces, between these
   [26.4, -5.8, 0.85, 30, 'hemlock'], [24.9, -9.6, 0.75, 29],
   // the west, behind the stairs
@@ -91,12 +91,9 @@ export function maples(out) {
   maple(out, 21.6, 9.4, 6.4, { seed: 7, w: 4.4, limbs: 4, tufts: 5 });
   maple(out, -23.6, 0.8, 7.4, { seed: 12, w: 4.6, turn: 1.4, tufts: 5 });
   for (const [x, z, r, h, s] of [
-    [15.6, 17.8, 0.13, 10, 1],
-    [11.4, 17.6, 0.11, 9, 2],
     [16.4, 25.0, 0.14, 11, 3],
     [11.4, 26.0, 0.12, 9.6, 4],
     [19.4, 9.2, 0.12, 9, 6],
-    [24.2, -8.2, 0.12, 8.4, 8],
     [18.8, -10.2, 0.13, 8, 9],
     [31.6, -12.6, 0.12, 8.6, 10],
   ]) {
@@ -113,27 +110,27 @@ function under(put) {
     },
     // ferns come in drifts: thick in some places, none in others
     drift = (x, z) => sin(x * 0.42 + 1) * cos(z * 0.37 - 0.6) + 0.5 * sin(x * 0.9 + z * 0.7);
-  strew(900, (x, z, i) => {
-    if (drift(x, z) < -0.12 || !free(x, z, 0.42, { off: -0.02 }) || normalAt(x, z)[1] < 0.55) return;
+  strew(640, (x, z, i) => {
+    if (drift(x, z) < 0.42 || !free(x, z, 0.5, { off: 0.75 }) || normalAt(x, z)[1] < 0.55) return;
     const d = near(WAY, x, z)[0];
     if (d > 6 && i % 2) return;
-    put(x, z, fern, x, H(x, z) - 0.03, z, r.in(0.62, 1.12), { fine: d < 2.4 ? 1 : 0, n: d < 2.4 ? 9 : 7, seed: i });
+    put(x, z, fern, x, H(x, z) - 0.03, z, r.in(0.85, 1.35), { fine: d < 2.8 ? 1 : 0, n: d < 2.8 ? 9 : 7, seed: i });
   });
   const shrubs=[];
-  strew(260, (x, z, i) => {
+  strew(110, (x, z, i) => {
     const b = beyond(x, z);
-    if (drift(x, z) > 0.1 || !free(x, z, 0.5) || normalAt(x, z)[1] < 0.6 || (b > 0 && b < 1.1)) return;
-    const size = r.in(0.4, 0.85);
+    if (drift(x, z) > 0 || !free(x, z, 0.6, { off: 1.0 }) || normalAt(x, z)[1] < 0.6 || (b > 0 && b < 1.1)) return;
+    const size = r.in(0.65, 1.1);
     // Keep single clumps distinct so the woodland floor stays visible between them.
     if (shrubs.some(([a, b, k]) => hypot(a - x, b - z) < (k + size) * 0.52)) return;
     shrubs.push([x, z, size]);
     put(x, z, salal, x, H(x, z) - 0.05, z, size, { seed: i, leaf: 0.14, ...(i % 4 === 0 && { cs: [C.huckle, '#93b84e', '#c5d468'], leaf: 0.12, n: 34, berry: C.red, tall: 1.4 }), ...(i % 4 === 1 && { cs: ['#d8a23c', C.maple, '#a9b04a'], n: 18, tall: 1.2 }) }); // prettier-ignore
   });
   const saplings=[];
-  strew(70, (x, z, i) => {
+  strew(30, (x, z, i) => {
     const b = beyond(x, z); // none where people come to the end of the world and stand in it
-    if (!free(x, z, 0.8, { off: 0.7 }) || normalAt(x, z)[1] < 0.7 || (b > 0 && b < 1.2)) return;
-    const h = r.in(1.3, 4.2);
+    if (!free(x, z, 0.8, { off: 1.4 }) || normalAt(x, z)[1] < 0.7 || (b > 0 && b < 1.2)) return;
+    const h = r.in(2.2, 4.8);
     // Leave the route from the practice bowl to the coffee stand open.
     if (x > 3 && x < 9 && Math.abs(z - (4.3 - 0.25 * x)) < 1.1) return;
     if (saplings.some(([u, v]) => hypot(x - u, z - v) < 1.16)) return;
@@ -141,9 +138,9 @@ function under(put) {
     put(x, z, sapling, x, H(x, z), z, h, i);
   });
   // stones with moss on them
-  strew(46, (x, z, i) => {
-    if (!free(x, z, 0.5, { off: 0.1 })) return;
-    const k = r.in(0.2, 0.62);
+  strew(20, (x, z, i) => {
+    if (!free(x, z, 0.8, { off: 0.9 })) return;
+    const k = r.in(0.5, 0.95);
     put(x, z, rock, x, H(x, z) - k * 0.1, z, [k * 1.2, k * 0.8, k], { seed: i });
   });
 }
@@ -163,13 +160,13 @@ export function stones(out) {
     if (i % 3 === 2 && near(WAY, X, Z)[0] > 0.8) rock(out, X, H(X, Z) - k * 0.05, Z, [k * 1.1, k * 0.85, k * 1.2], { seed: i, moss: i % 2 ? 0.55 : 0.9, solid: k > 0.35 ? 1 : 0 }); // prettier-ignore
   }
   // the climb beside the creek is a cut in the bank: roots hang out of it over the bare clay, and ferns sit where they hold on
-  for (let i = 0; i < 25; i++) {
-    const z0 = -17.4 + i * 0.86;
+  for (let i = 0; i < 9; i++) {
+    const z0 = -17.0 + i * 2.35;
     let foot = 28;
     while (foot < 33 && H(foot + 0.4, z0) - H(foot, z0) < 0.45) foot += 0.2; // where the wall begins
     const top = foot + r.in(2.2, 4.2),
       n = 6,
-      k = r.in(0.05, 0.12),
+      k = r.in(0.1, 0.17),
       a = r() * 6,
       low = foot + r.in(0.25, 1.0),
       P = (j) => { const x = top + (low - top) * (j / n), z = z0 + 0.28 * sin(a + j * 1.3) + j * 0.06; return [x, H(x, z) + k * 0.4, z]; }; // prettier-ignore
@@ -201,7 +198,7 @@ export function stones(out) {
 export function ranks(out) {
   const r = dice(23);
   let n = 0;
-  for (let i = 0; i < 900 && n < 62; i++) {
+  for (let i = 0; i < 900 && n < 40; i++) {
     const x = r.in(-46, 46),
       z = r.in(-20, 40),
       b = beyond(x, z);
@@ -210,7 +207,7 @@ export function ranks(out) {
     const a = Math.atan2(x, -z);
     if (a > 1.86 && a < 2.12 && x > 20) continue;
     n++;
-    const q = r.in(0.4, 0.85);
+    const q = r.in(0.55, 1.0);
     conifer(out, x, z, q, r.in(17, 27), {
       low: 1,
       solid: 0,
@@ -233,7 +230,7 @@ export function ranks(out) {
 /** ferns and brush that hold on to the bluff */
 function bluff(put) {
   const r = dice(29);
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 260; i++) {
     const x = r.in(-34, 33),
       z = r.in(-15.6, -5.6),
       y = H(x, z);
@@ -243,11 +240,11 @@ function bluff(put) {
       beyond(x, z) > 1.5 ||
       near(RAMPS, x, z)[0] < 0.7 ||
       near(STREAM, x, z)[0] < 0.6 ||
-      near(WAY, x, z)[0] < 0.5
+      near(WAY, x, z)[0] < 1.1
     )
       continue;
     const g = sin(x * 0.5 + 2) + 0.7 * sin(x * 1.3 + y * 0.4);
-    if (g < 0.1) continue;
+    if (g < 0.35) continue;
     if (i % 3 === 0) put(x, z, salal, x, y - 0.1, z, r.in(0.5, 1.1), { seed: i, n: 20 });
     else put(x, z, fern, x, y - 0.05, z, r.in(0.6, 1.0), { n: 7, seed: i });
   }

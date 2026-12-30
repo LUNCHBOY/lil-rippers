@@ -97,7 +97,7 @@ export function linesOf(l, b, device, own = '') {
       if (l.miss && l.wait) return say('', l.miss === 'none' ? 'No dash that time' : 'Not quite', 'Press Dash on the third slam.');
       return say('dash', 'Dash right at them', 'Then press again on the third slam.', l.now ? 'now' : '');
     case 'own':
-      return say('shout', own ? `Try ${own}!` : 'Try your own move!', 'Your own move. You get it once a battle.', 'now');
+      return say('shout', own ? `Try ${own}!` : 'Try your own move!', 'Your own move, once every battle.', 'now');
   }
   return null;
 }
