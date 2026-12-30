@@ -1,11 +1,11 @@
 // From a look (plain JSON) to four finished meshes: skin, cloth, hair, face. A fifth for whoever has a beard: whiskers.js. No three.js here: the picture tools share it.
 import { Face, blendHex, rgb } from './face.js';
 import { arm, weigh, shape, mould, calm, figure, boardOf, hangs, build } from './rig.js';
-import { settle } from '../anim/skeleton.js';
+import { ARM, settle } from '../anim/skeleton.js';
 import { HAIR, find, skinOf, fill } from './wardrobe.js';
 import { PRINTS, uvOf } from './prints.js';
 import { fabricOf, panels, cutFabric, fabricUV } from './fabrics.js';
-import { ease, mend } from './layers.js';
+import { ease, mend, slim } from './layers.js';
 import { beardOf, makeWhiskers, still } from './whiskers.js';
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v),
   DIVE = 0.005;
@@ -84,7 +84,7 @@ class Heap {
         m.AO[k] = p.AO[i] / 255;
         const long = p.bind.long ? hangs(m.P[k * 3 + 1]) : 0,
           at = long > 0 && boardOf(m.P.subarray(k * 3, k * 3 + 3));
-        fix?.(m.P, k * 3, m, k);
+        fix?.(m.P, k * 3, m, k, p, i);
         if (p.bind.kind !== 'head') shape(m.P, k * 3, look);
         settle(
           m.P,
@@ -149,6 +149,16 @@ const ends = ({ P, N }, k) => {
   P[k] += (P[k] / l) * 0.012 * w;
   P[k + 2] += (P[k + 2] / l) * 0.012 * w;
 };
+/**
+ * The inside of long hair ends in the middle of the neck, a few millimetres under its skin. As soon as the head tilts the neck leans and
+ * the hair does not: it came through in front and the neck was gone. What is in there stays behind the middle of the neck
+ */
+function clear(P, i) {
+  const z = P[i + 2];
+  if (z < -0.045 || z > 0.04) return;
+  const k = clamp((0.085 - Math.abs(P[i])) / 0.025) * clamp((P[i + 1] - 1.2) / 0.04) * clamp((1.47 - P[i + 1]) / 0.03) * clamp((0.04 - z) / 0.015);
+  P[i + 2] = z - (z + 0.045) * k * k * (3 - 2 * k);
+}
 /** S: what store.open() returned */
 export function assemble(S, given) {
   const look = fill(given),
@@ -216,7 +226,16 @@ export function assemble(S, given) {
         },
   });
   skin.add(get('nose-' + face.nose) || get('nose-button'), flesh, { fix: form });
-  skin.add(part('body'), flesh, { under: over });
+  // a moccasin's sock is as narrow as the leg: with the foot bent the leg came through, so it ends where the sock begins
+  skin.add(part('body'), flesh, {
+    under: over,
+    ...(shoes.piece === 'moc' && {
+      drop: (p, i) => p.P[i * 3 + 1] < 0.186,
+      fix: (P, i, m) => {
+        if (P[i + 1] < 0.186) for (const q of [0, 2]) P[i + q] -= m.N[i + q] * 0.014;
+      },
+    }),
+  });
   skin.add(part('hand'), flesh, { under: over });
   // ---- cloth: colours by area, drawings by panel
   const cloth = new Heap(true),
@@ -234,8 +253,11 @@ export function assemble(S, given) {
       const pr = p.print?.[a];
       let q = col[item.areas?.[a] || a] || first;
       m.UV[k * 2] = m.UV[k * 2 + 1] = 0.004;
-      const below = p.name === bottom.piece;
-      if (fabric && (below && fabric.legs ? fabric.legs(item.areas?.[a] || a) : (p.name === top.piece || (fabric.skirt && below)) && (!fabric.covers || fabric.covers(item.areas?.[a] || a)))) {
+      const below = p.name === bottom.piece,
+        // the inside of a skirt is plain and in the shade: a pattern would be smeared over it
+        inside = fabric && below && p.bind.skirt && (p.N[i * 3 + 1] < -0.4 || p.P[i * 3] * p.N[i * 3] + p.P[i * 3 + 2] * p.N[i * 3 + 2] < 0);
+      if (inside) q = first.map((v) => v * 0.72);
+      else if (fabric && (below && fabric.legs ? fabric.legs(item.areas?.[a] || a) : (p.name === top.piece || (fabric.skirt && below)) && (!fabric.covers || fabric.covers(item.areas?.[a] || a)))) {
         fabricUV(fabric, m.UV, k, p, i, below);
         q = WHITE;
       } else if ((fabric?.inner && p.name.endsWith('-in') && a === 'front') || (fabric?.shirt && (a === 'tee' || (a === 'front' && p.name.endsWith('-in'))))) {
@@ -268,10 +290,13 @@ export function assemble(S, given) {
     fix: cutFabric(fabric?.skirt, apart?.bottom),
     drop: apart?.under,
   });
-  cloth.add(get(shoes.piece), dress(shoes, look.shoes), { under: [bottom.piece] });
+  cloth.add(get(shoes.piece), dress(shoes, look.shoes), {
+    under: [bottom.piece],
+    fix: shoes.piece === 'moc' ? (P, i, m, k, p, j) => p.parts[p.A[j]] === 'sock' && ((P[i] += m.N[i] * 0.006), (P[i + 2] += m.N[i + 2] * 0.006)) : null,
+  });
   const shirt = get(top.piece);
   cloth.add(fabric?.back ? panels(shirt) : shirt, dress(top, look.top), {
-    fix: cutFabric(fabric?.sleeves, apart?.sink || off),
+    fix: cutFabric(fabric?.sleeves || slim(shirt, arm, ARM.elbow, ARM.wrist), apart?.sink || off),
     drop: apart?.gone && ((p, i) => Math.abs(p.P[i * 3]) < 0.27 && apart.gone(p, i)),
   });
   // a jacket: its collar, its buttons, the shirt in it
@@ -333,6 +358,7 @@ export function assemble(S, given) {
   if (hair.piece)
     tress.add(get(hair.piece), strand, {
       fix: (P, i, m, k) => {
+        clear(P, i);
         if (hair.piece === 'tot') ends(m, k);
         squash?.(P, i);
         form(P, i);

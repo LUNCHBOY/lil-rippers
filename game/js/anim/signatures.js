@@ -6,7 +6,7 @@
 //   rest   what the left hand touches while holding: a name from SPOTS, or 'floor'
 //   go     from letting go of the button to the end: whip, release at 0, follow-through, and a last pose that is held
 //   idea   what it should look like as a black shape, in a few words
-import { pose, Clip, mixPose, NC } from './pose.js';
+import { pose, raised, Clip, mixPose, NC } from './pose.js';
 import { LET_GO } from './poses.js';
 const T = 0.0667, // from letting go of the button to the ball leaving, as in poses.js
   round = { curl: 0.5, point: 0.42, thumb: 0.5 },
@@ -434,7 +434,7 @@ export const SIGNATURES = {
       chest: { bend: -8, turn: 4, lean: 6 },
       L: { shrug: 8, push: -12, fwd: -40, out: 70, twist: 0, elbow: 8, palm: 0, wrist: -20, ...flat },
       footL: { fwd: 3, out: 1, turn: 16, heel: 54, knee: 2 },
-      footR: { fwd: 60, out: 12, up: 58, turn: 20, heel: 50, knee: 2 },
+      footR: { fwd: 44, out: 10, up: 48, turn: 20, heel: 50, knee: 2 },
     },
     snap: { footR: { fwd: -46, out: 10, up: 44, turn: 26, heel: 104, knee: 14 } },
     then: [
@@ -747,7 +747,7 @@ export const SIGNATURES = {
       hips: { down: 33, fwd: 4, turn: 6, lean: -7, tilt: 34 },
       chest: { bend: 12, turn: -4, lean: -4 },
       head: { down: -22 },
-      R: { shrug: 4, push: -16, fwd: -82, out: 24, twist: 0, elbow: 3, palm: -30, wrist: 6, ...round },
+      R: { shrug: 4, push: -16, fwd: -60, out: 24, twist: 0, elbow: 6, palm: -30, wrist: 6, ...round },
       L: { shrug: 6, push: 4, fwd: 26, out: 82, twist: 0, elbow: 14, palm: 0, wrist: -24, ...flat },
       footL: { fwd: 26, out: 2, turn: 4, knee: 4 },
       footR: { fwd: -48, out: -26, turn: -10, heel: 58, knee: -12 },
@@ -934,13 +934,13 @@ export const SIGNATURES = {
     end: 1.25,
   }),
   wall: make({
-    idea: 'a wall: feet far apart, chest square, one flat hand out to the side says stop, the other arm a right angle. Afterwards both palms hold it up',
+    idea: 'a wall: feet far apart, chest square, one flat hand out to the side says stop, the other arm up. Afterwards both palms hold it up',
     hold: pose({
       hips: { down: 13, fwd: 0, turn: 0, tilt: 0 },
       chest: { bend: -4, turn: -4 },
       head: { down: 2 },
       L: { shrug: 4, push: 4, fwd: 8, out: 90, twist: 0, elbow: 3, palm: -90, wrist: -84, ...flat },
-      R: { shrug: 4, push: -10, fwd: 92, out: 92, twist: 0, elbow: 90, palm: 0, wrist: -10, ...round },
+      R: { shrug: 8, push: -10, ...raised(32, 84, 62), palm: 0, wrist: -10, ...round },
       footL: { fwd: 3, out: 45, turn: 24, knee: 4 },
       footR: { fwd: -3, out: 45, turn: 28, knee: 4 },
     }),
@@ -979,20 +979,20 @@ export const SIGNATURES = {
     end: 1.2,
   }),
   corner: make({
-    idea: 'all right angles: stood tall and side on, the ball arm square by the head, the other square out in front like a signpost. Afterwards both arms snap round to point the new way',
+    idea: 'a signpost: stood tall and side on, the ball arm up by the head, the other straight out in front. Afterwards both arms snap round to point the new way',
     hold: pose({
       hips: { down: 7, fwd: -3, turn: -40, lean: -2, tilt: -3 },
       chest: { bend: -3, turn: -12 },
       head: { down: 1 },
       L: { shrug: 2, push: 8, fwd: 90, out: 8, twist: 0, elbow: 4, palm: 0, wrist: 0, ...flat },
-      R: { shrug: 6, push: -8, fwd: 90, out: 90, twist: 0, elbow: 92, palm: 0, wrist: 0, ...round },
+      R: { shrug: 9, push: -8, ...raised(34, 80, 66), palm: 0, wrist: 0, ...round },
       footL: { fwd: 24, out: 10, turn: -4, knee: 6 },
       footR: { fwd: -24, out: 10, turn: 80, knee: 10 },
     }),
     let_: {
       hips: { down: 9, fwd: 14, turn: 10, lean: 2, tilt: 7 },
       chest: { bend: 0, turn: 8, lean: 6 },
-      L: { shrug: 2, push: -8, fwd: 0, out: 90, twist: 0, elbow: 90, palm: 0, wrist: 0, ...flat },
+      L: { shrug: 4, push: -8, fwd: 0, out: 82, twist: 0, elbow: 48, palm: 0, wrist: 0, ...flat },
       footL: { fwd: 28, out: 10, turn: -4, knee: 14 },
       footR: { fwd: -28, out: 9, turn: 30, knee: 4, heel: 46 },
     },

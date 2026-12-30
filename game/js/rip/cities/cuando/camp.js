@@ -4,14 +4,13 @@ import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, shelf, count
 import { stool, crate, easel, bulbs, pot } from '../kit/things.js';
 import { C } from './look.js';
 import { SIGNS } from './signs.js';
+import { tent, post, elephant, moon, tigerfish } from './tent.js';
+export { post };
 export const sign = signer(SIGNS);
-const { sin, cos, PI, max, min, hypot } = Math,
+const { sin, cos, PI, max, min, hypot, floor } = Math,
   W = (c, o) => ({ m: 'wall', c, s: null, ...o }),
   T = (c, o) => ({ m: 'thin', c, s: null, ...o }),
   DARK = '#3a2a48';
-export const post = (out, x, z, h, o = {}) => {
-  out.rod([x, o.y ?? -0.1, z], [x + (o.lx || 0), h, z + (o.lz || 0)], o.r || 0.06, { m: 'wall', c: o.c || C.pole, s: 'wood', d: 1, r2: (o.r || 0.06) * 0.86, seg: 7 }); // prettier-ignore
-};
 /** a roof of straw with four slopes over a rectangle. y0: its lower edge, y1: the ridge. o: over: how far it hangs over, ridge: length of the ridge as a share */
 export function straw(out, x0, x1, z0, z1, y0, y1, o = {}) {
   const v = o.over ?? 0.45,
@@ -62,104 +61,6 @@ export function straw(out, x0, x1, z0, z1, y0, y1, o = {}) {
   out.rod([top[0][0] - 0.1, y1 + 0.13, cz], [top[1][0] + 0.1, y1 + 0.13, cz], 0.13, W(C.thatch2, { seg: 8 }));
   for (let x = top[0][0] + 0.05; x < top[1][0]; x += 0.45)
     out.rod([x, y1 + 0.13, cz], [x + 0.07, y1 + 0.13, cz], 0.142, W(C.pole2, { seg: 8 }));
-}
-/** a wall tent: straight walls, a ridge, a fly over it that comes out in front on two poles. inner(o): what stands in it */
-export function tent(out, w, h, d, o = {}) {
-  const c = o.c || C.canvas,
-    c2 = o.c2 || C.canvas2,
-    c3 = C.canvas3,
-    e = 1.5,
-    x = w / 2 - 0.35,
-    q = (p, k, s = {}) => out.poly(p, W(k, { two: 1, back: tone(k, -0.38), ...s }));
-  // a groundsheet, dark
-  out.span([-x - 0.05, 0, -d + 0.03], [x + 0.05, 0.035, 0.15], W('#6b5a62', { cap: '#85707a', s: 'cloth' }));
-  // sides: a band of loose earth colour below, a rolled window
-  for (const s of [-1, 1]) {
-    const F = (a, b) => (s > 0 ? [a, b] : [b, a]);
-    const side = (y0, y1, z0, z1, k) => { const [m, n] = F(z0, z1); q([[s * x, y0, n], [s * x, y0, m], [s * x, y1, m], [s * x, y1, n]], k); }; // prettier-ignore
-    side(0, 0.3, 0, -d, c3);
-    side(0.3, e, 0, -d * 0.3, c2);
-    side(0.3, 0.72, -d * 0.3, -d * 0.72, c2);
-    side(0.72, 1.24, -d * 0.3, -d * 0.72, DARK);
-    side(1.24, e, -d * 0.3, -d * 0.72, c2);
-    side(0.3, e, -d * 0.72, -d, c2);
-    out.rod([s * (x + 0.066), 1.27, -d * 0.28], [s * (x + 0.066), 1.27, -d * 0.74], 0.055, W(c, { seg: 7 }));
-    out.hardBox([s * x, h * 0.36, -d / 2], [0.1, h * 0.72, d], { s: 'cloth' });
-  }
-  // the back
-  q(
-    [
-      [x, 0, -d],
-      [-x, 0, -d],
-      [-x, e, -d],
-      [0, h - 0.16, -d],
-      [x, e, -d],
-    ],
-    c2,
-  );
-  out.hardBox([0, e / 2, -d], [x * 2, e, 0.1], { s: 'cloth' });
-  // the front: two flaps, tied back, and the dark in between
-  const g = x * 0.5;
-  for (const s of [-1, 1]) {
-    const P = [[s * x, 0, 0], [s * g, 0, 0.02], [s * g * 0.86, 1.1, 0.05], [0, h - 0.18, 0], [s * x, e, 0]]; // prettier-ignore
-    q(s > 0 ? [P[1], P[0], P[4], P[3], P[2]] : P, c);
-    // the flap itself, gathered
-    out.rod([s * g, 0.08, 0.06], [s * g * 0.86, 1.15, 0.09], 0.085, W(tone(c, 0.12), { r2: 0.06, seg: 7 }));
-    out.rod([s * g * 0.86, 1.15, 0.09], [s * 0.05, h - 0.26, 0.05], 0.06, W(tone(c, 0.05), { r2: 0.03, seg: 7 }));
-    out.rod(
-      [s * (g - 0.02) - 0.09, 0.82, 0.075],
-      [s * (g - 0.02) + 0.09, 0.82, 0.075],
-      0.095,
-      W(o.loud || C.red, { seg: 7 }),
-    );
-    out.hardBox([(s * (x + g)) / 2, e / 2, 0], [x - g, e, 0.12], { s: 'cloth' });
-  }
-  // the fly: two planes with a stripe along the edge, from 1.1 m before the door to behind
-  const a = o.fly ?? 1.15,
-    E = w / 2 + 0.3,
-    y0 = e - 0.02,
-    y1 = h,
-    P = (s, t, z) => [s * E * t, y1 + (y0 - y1) * t - 0.07 * sin(t * PI), z];
-  for (const s of [-1, 1])
-    for (const [t0, t1, k] of [
-      [0, 0.45, c],
-      [0.45, 0.9, mix(c, c2, 0.35)],
-      [0.9, 1.02, o.loud || C.red],
-    ]) {
-      // prettier-ignore
-      const Q = [P(s, t0, a), P(s, t1, a), P(s, t1, -d - 0.25), P(s, t0, -d - 0.25)];
-      out.poly(s > 0 ? Q : [...Q].reverse(), W(s > 0 ? tone(k, -0.05) : k, { two: 1, back: tone(k, -0.42) }));
-    }
-  for (const s of [-1, 1]) out.skin([P(s, 0, a), P(s, 1, a), P(s, 1, -d - 0.25), P(s, 0, -d - 0.25)], s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], { s: 'cloth' }); // prettier-ignore
-  out.rod([0, y1 + 0.01, a + 0.12], [0, y1 + 0.01, -d - 0.35], 0.04, W(C.pole, { seg: 7 }));
-  for (const s of [-1, 1]) {
-    post(out, s * (E - 0.1), a - 0.02, y0 + 0.02, { r: 0.035 });
-    // lines to pegs
-    for (const [z, zz] of [
-      [a, a + 0.4],
-      [-d - 0.2, -d - 0.45],
-    ]) {
-      // prettier-ignore
-      const f = [s * (E + 0.42), 0.02, zz];
-      out.rod([s * E, y0 - 0.02, z], f, 0.009, T(C.canvas2, { seg: 3, open: 1 }));
-      out.rod([f[0] + s * 0.03, -0.05, f[2]], [f[0] - s * 0.05, 0.16, f[2]], 0.02, W(C.plank3, { seg: 5 }));
-    }
-  }
-  post(out, 0, a + 0.02, y1, { r: 0.035 });
-  // a woven border along both sides and the back, and a patch where a thorn went through
-  const weave = (q, x0, x1, z) => {
-    const n = Math.max(4, Math.round((x1 - x0) / 0.24)),
-      u = (x1 - x0) / n;
-    flat(q, rect(x0, 0.31, x1, 0.35), z, o.loud || C.red), flat(q, rect(x0, 0.6, x1, 0.64), z, o.loud || C.red);
-    for (let i = 0; i < n; i++) flat(q, [[x0 + i * u, 0.36], [x0 + (i + 1) * u, 0.36], [x0 + (i + 0.5) * u, 0.59]], z, [C.sun, C.teal, C.coral][i % 3]); // prettier-ignore
-  };
-  out.in(0, 0, -d - 0.012, PI, (q) => {
-    weave(q, -x + 0.05, x - 0.05, 0);
-    flat(q, rect(-x * 0.62, 0.86, -x * 0.62 + 0.4, 1.2), 0.004, C.coral), flat(q, rect(-x * 0.62 + 0.05, 0.91, -x * 0.62 + 0.35, 1.15), 0.009, C.sun); // prettier-ignore
-    for (const [a, b] of [[0.18, 1.2], [0.52, 1.02]]) q.rod([x * a, 1.42, 0.03], [x * a, b - 0.14, 0.05], 0.012, T(C.pole2)), q.lathe([x * a, b - 0.4, 0.1], [[0.09, 0], [0.11, 0.16], [0.06, 0.26], [0, 0.26]], W(a < 0.3 ? C.teal : C.sun, { seg: 9 })); // prettier-ignore
-  });
-  for (const s of [-1, 1]) out.in(s * (x + 0.012), 0, -d / 2, (s * PI) / 2, (q) => weave(q, -d / 2 + 0.06, d / 2 - 0.06, 0));
-  o.inner?.(out, x, d);
 }
 /** a camp bed with a blanket in stripes, a net gathered over it */
 export function bed(out, x, z, yaw, cols) {
@@ -219,6 +120,9 @@ export const basket = (out, x, y, z, r, h, c = C.thatch3, fill, c2 = C.pole) => 
 // ---------- the pieces ----------
 export function sleep(out) {
   tent(out, 3.8, 2.6, 4.2, {
+    c: '#f2dcae',
+    c2: '#d98a62',
+    art: moon,
     inner: (o) => {
       bed(o, -0.85, -2.6, 0, [C.teal, C.sun, C.teal, C.coral]);
       bed(o, 0.85, -2.6, 0, [C.red, C.cream, C.red, C.navy]);
@@ -238,9 +142,10 @@ export function sleep(out) {
 }
 export function third(out) {
   tent(out, 3.4, 2.4, 3.8, {
-    c: '#dfe0b8',
-    c2: '#bcbf92',
+    c: '#ebe6bc',
+    c2: '#94a86c',
     loud: C.teal,
+    art: tigerfish,
     inner: (o) => {
       bed(o, -0.7, -2.4, 0, [C.sun, C.pink, C.sun, C.teal]);
       crate(o, 0.75, -2.7, 0.6, 0.45, 0.45);
@@ -281,7 +186,8 @@ export function kitchen(out) {
   mat(out, [-w / 2 + 0.1, -d + 0.1], [w / 2 - 0.1, -d + 0.1], 1.85);
   mat(out, [-w / 2 + 0.1, -0.5], [-w / 2 + 0.1, -d + 0.1], 1.25);
   // the hearth: a long block of clay, two holes with embers
-  out.span([0.5, 0, -d + 0.35], [2.9, 0.72, -d + 1.15], { m: 'wall', c: C.clay, cap: tone(C.clay, 0.1), s: 'stone' });
+  out.prism([[0.44, 0], [2.96, 0], [2.92, 0.62], [2.86, 0.69], [2.76, 0.72], [0.64, 0.72], [0.54, 0.69], [0.48, 0.62]], -d + 0.35, -d + 1.15, { m: 'wall', c: C.clay, s: 'stone' }); // prettier-ignore
+  out.in(0, 0, -d + 1.151, 0, (o) => { for (let i = 0; i < 9; i++) flat(o, [[0.52 + i * 0.262, 0.52], [0.66 + i * 0.262, 0.52], [0.59 + i * 0.262, 0.64]], 0.004, i % 2 ? C.cream : C.red); }); // prettier-ignore
   for (const x of [1.05, 2.05]) {
     lit.flat(out, [[x - 0.2, 0.08], [x + 0.2, 0.08], [x + 0.2, 0.36], [x + 0.1, 0.46], [x - 0.1, 0.46], [x - 0.2, 0.36]], -d + 1.156, '#6d2a34'); // prettier-ignore
     lit.flat(
@@ -360,6 +266,8 @@ export function kitchen(out) {
   }
   // the counter: boards on two trestles, what there is to eat today
   counter(out, -2.6, 1.0, -0.75, -0.1, 0.9, C.plank2, C.plank3);
+  // the side of whoever cooks: a cloth hangs down over it
+  out.in(-0.8, 0, -0.752, PI, (o) => { flat(o, rect(-1.1, 0.3, 1.1, 0.8), 0.006, C.teal), flat(o, rect(-1.1, 0.34, 1.1, 0.39), 0.012, C.sun); for (let i = 0; i < 5; i++) flat(o, [[-0.88 + i * 0.44, 0.44], [-0.72 + i * 0.44, 0.59], [-0.88 + i * 0.44, 0.74], [-1.04 + i * 0.44, 0.59]], 0.012, i % 2 ? C.cream : C.coral); }); // prettier-ignore
   basket(out, -2.25, 0.9, -0.42, 0.2, 0.15, C.thatch3, [C.red, C.coral, '#d8452e']);
   basket(out, -1.72, 0.9, -0.5, 0.17, 0.13, C.straw, ['#7a9a4a', '#93b05a']);
   out.box([-1.1, 0.92, -0.42], [0.5, 0.03, 0.34], W(C.plank));
@@ -370,7 +278,7 @@ export function kitchen(out) {
     mug(out, 0.12 + (i % 2) * 0.12, 0.9, -0.5 + (i > 1 ? 0.14 : 0), [C.red, C.teal, C.sun, C.blue][i]);
   out.lathe([0.68, 0.9, -0.42], [[0.12, 0], [0.15, 0.1], [0.15, 0.32], [0.1, 0.38]], W(C.sun, { seg: 12 })); // prettier-ignore
   out.box([0.68, 0.98, -0.26], [0.04, 0.04, 0.05], W(C.red));
-  sign(out, 'today', -0.75, 0.46, -0.092, 1.25);
+  sign(out, 'today', 0, 0.46, -0.092, 1.25);
   // overhead: ladles, onions, gourds, a lamp
   for (let i = 0; i < 7; i++) {
     const x = -2.5 + i * 0.27,
@@ -449,17 +357,25 @@ export function mat(out, [x0, z0], [x1, z1], h, o = {}) {
     const n = max(1, Math.round(L / 0.75)),
       u = L / n,
       y0 = h > 1.2 ? h * 0.5 : h * 0.34,
-      m = max(3, Math.round(L / 0.3));
-    for (let i = 0; i < n; i++) q.span([i * u, 0, -0.022], [(i + 1) * u, h - 0.05, 0.022], W([C.thatch3, C.straw2, C.thatch3, C.thatch][i % 4], { skip: 'Y' }));
+      m = max(2, Math.round(L / 0.42));
+    // bundles of stalks: each comes a little forward in its middle
+    const N = n * 3,
+      U = L / N;
+    for (let i = 0; i < N; i++) {
+      const k = tone([C.thatch3, C.straw2, C.thatch3, C.thatch][floor(i / 3) % 4], [0, -0.07, 0.08][i % 3]),
+        [x0, xm, x1] = [i * U, (i + 0.5) * U, (i + 1) * U],
+        y = h - 0.05;
+      for (const z of [1, -1]) for (const [e, f, g, l] of [[x0, xm, 0.014, 0.04], [xm, x1, 0.04, 0.014]]) q.poly(z > 0 ? [[e, 0, g], [f, 0, l], [f, y, l], [e, y, g]] : [[f, 0, -l], [e, 0, -g], [e, y, -g], [f, y, -l]], W(tone(k, e === x0 ? 0.04 : -0.05))); // prettier-ignore
+    }
     for (let i = 0; i < n * 11; i++) {
       const a = (L * i) / (n * 11), w = L / (n * 11); // prettier-ignore
       q.poly([[a, h - 0.06, 0], [a + w, h - 0.06, 0], [a + w * r.in(0.2, 0.8), h + r.in(-0.02, 0.04), 0]], T(i % 3 ? C.thatch3 : C.straw2, { two: 1 })); // prettier-ignore
     }
     for (const s of [-1, 1])
       q.in(s < 0 ? L : 0, 0, 0, s < 0 ? PI : 0, (e) => {
-        flat(e, rect(0.02, y0, L - 0.02, y0 + 0.34), 0.027, C.thatch2);
-        for (let i = 0; i < m; i++) { const a = 0.03 + ((L - 0.06) * i) / m, w = (L - 0.06) / m; flat(e, [[a + w * 0.08, y0 + 0.04], [a + w * 0.92, y0 + 0.04], [a + w / 2, y0 + 0.3]], 0.032, i % 2 ? '#efcf8e' : C.clay2); } // prettier-ignore
-        for (const y of [0.16, h - 0.13]) e.rod([0, y, 0.034], [L, y, 0.034], 0.016, W(C.pole2, { seg: 4 }));
+        flat(e, rect(0.02, y0, L - 0.02, y0 + 0.34), 0.044, C.thatch2);
+        for (let i = 0; i < m; i++) { const a = 0.03 + ((L - 0.06) * i) / m, w = (L - 0.06) / m; flat(e, [[a + w * 0.08, y0 + 0.04], [a + w * 0.92, y0 + 0.04], [a + w / 2, y0 + 0.3]], 0.049, i % 2 ? '#efcf8e' : C.clay2); } // prettier-ignore
+        for (const y of [0.16, h - 0.13]) e.rod([0, y, 0.05], [L, y, 0.05], 0.02, W(C.pole2, { seg: 4 }));
       });
     q.hardBox([L / 2, h / 2, 0], [L, h, 0.09], { s: o.s || 'straw' });
   });
@@ -536,8 +452,10 @@ export function tripod(out, x, z, h, top) {
 /** the big tent of the maps: one side open, beds of the guides, books and a globe */
 export function maps(out) {
   tent(out, 4.2, 2.7, 4.6, {
-    c: '#f0dcb0',
-    loud: C.sun,
+    c: '#f3e2b8',
+    c2: '#d9b264',
+    loud: C.coral,
+    art: elephant,
     fly: 1.3,
     inner: (o, x, d) => {
       // a wall of maps and drawings in lamplight
@@ -688,6 +606,7 @@ export function hide(out) {
     o.box([0, 0.08, 0.2], [0.15, 0.03, 0.05], W(C.red));
   });
   sign(out, 'hush', -0.45, 1.35, -d + 0.02, 0.8, { board: C.pole2, t: 0.03, edge: 0.03 });
+  out.in(-0.45, 0.15, -d + 0.02 - 0.036, PI, (o) => tigerfish(o, 0.42));
 }
 /** an old truck, high on its wheels, everybody's: teal, a cream roof, a rack full of things */
 export function truck(out) {
@@ -699,28 +618,51 @@ export function truck(out) {
   const slab = (x0, y0, z0, x1, y1, z1, k, o) => out.span([x0, y0, z0], [x1, y1, z1], W(k, o));
   // the frame and what is under it
   slab(-w + 0.12, 0.42, -4.5, w - 0.12, 0.62, -0.1, '#3a2f48');
-  // bonnet, with a chamfer to the front
-  slab(-w + 0.16, 0.62, -1.3, w - 0.16, 1.12, -0.12, c, { cap: tone(c, 0.12) });
+  // seen from the side: x runs back from the bumper, z across
+  const side = (fn) => out.in(0, 0, 0, PI / 2, fn);
+  side((o) => {
+    // the bonnet, round at its front, with a cream line along it
+    o.prism([[0.1, 0.62], [1.32, 0.62], [1.32, 1.12], [0.3, 1.12], [0.17, 1.08], [0.1, 0.98]], -w + 0.16, w - 0.16, W(c));
+    for (const s of [-1, 1]) {
+      const z0 = s > 0 ? w - 0.17 : -w,
+        z1 = s > 0 ? w : -w + 0.17;
+      // wings: a bow over each wheel, one hand broad
+      for (const [x, r, a0, a1, k] of [[0.78, 0.5, -0.1, PI + 0.32, c], [3.72, 0.5, 0, PI, c2]])
+        for (let i = 0; i < 9; i++) {
+          const p = (j, q) => { const t = a0 + ((a1 - a0) * j) / 9; return [x - cos(t) * q, 0.4 + sin(t) * q]; }; // prettier-ignore
+          o.prism([p(i, r), p(i + 1, r), p(i + 1, r + 0.1), p(i, r + 0.1)], z0 - (s < 0 ? 0.03 : 0), z1 + (s > 0 ? 0.03 : 0), W(k));
+        }
+    }
+    // the roof, with soft edges
+    o.prism([[1.36, 1.88], [2.56, 1.88], [2.62, 1.92], [2.56, 1.97], [1.42, 1.97], [1.3, 1.92]], -w + 0.02, w - 0.02, W(cr, { s: 'metal' }));
+  });
   slab(-w + 0.24, 0.72, -0.13, w - 0.24, 1.04, -0.08, '#24304a');
   for (let i = 0; i < 7; i++) slab(-0.6 + i * 0.19, 0.74, -0.08, -0.54 + i * 0.19, 1.02, -0.06, cr);
+  out.rod([-w + 0.02, 0.52, 0.02], [w - 0.02, 0.52, 0.02], 0.075, W(cr, { seg: 10 }));
   for (const s of [-1, 1]) {
-    // wings over the front wheels
-    slab(s > 0 ? w - 0.17 : -w, 0.92, -1.35, s > 0 ? w : -w + 0.17, 1.06, -0.2, c2, { cap: tone(c, 0.05) });
-    slab(s > 0 ? w - 0.17 : -w, 0.6, -0.32, s > 0 ? w : -w + 0.17, 0.92, -0.16, c2);
-    out.lathe([s * (w - 0.24), 0.9, -0.1], [[0.1, 0], [0.11, 0.05], [0.09, 0.06, '#fff3cf'], [0, 0.075]], W(cr, { seg: 12, tilt: [0, PI / 2, 0] })); // prettier-ignore
-    slab(s * 0.62 - 0.05, 0.5, -0.1, s * 0.62 + 0.05, 0.62, 0.1, '#3a2f48');
+    out.lathe([s * (w - 0.24), 0.9, -0.1], [[0.12, 0], [0.13, 0.05], [0.1, 0.07, '#fff3cf'], [0, 0.09, '#fff3cf']], W(cr, { seg: 14, tilt: [0, PI / 2, 0] })); // prettier-ignore
     // doors and the side
     slab(s > 0 ? w - 0.05 : -w - 0.01, 0.6, -2.35, s > 0 ? w + 0.01 : -w + 0.05, 1.22, -1.35, c);
     slab(s > 0 ? w - 0.05 : -w, 0.92, -4.6, s > 0 ? w : -w + 0.05, 1.3, -2.35, c2);
-    slab(s * w - 0.02, 0.86, -2.3, s * w + 0.02, 0.92, -1.4, cr);
-    slab(s * w - 0.015, 1.05, -2.2, s * w + 0.02, 1.09, -2.02, C.sun);
+    slab(s * w - 0.015, 1.05, -2.2, s * w + 0.03, 1.09, -2.02, C.sun);
+    // everybody's truck: a sun on its door, a band of points along the bed
+    out.in(s * (w + 0.012), 0, -1.85, (s * PI) / 2, (o) => {
+      flat(o, rect(-0.49, 0.62, 0.49, 0.72), 0.004, cr);
+      flat(o, disc(0, 0.92, 0.17, 18), 0.006, cr), flat(o, disc(0, 0.92, 0.125, 16), 0.011, C.coral), flat(o, disc(0, 0.92, 0.055, 12), 0.016, C.sun); // prettier-ignore
+    });
+    out.in(s * (w + 0.002), 0, -3.47, (s * PI) / 2, (o) => {
+      flat(o, rect(-1.1, 1.22, 1.1, 1.27), 0.004, cr);
+      for (let i = 0; i < 5; i++) flat(o, [[-1.08 + i * 0.44, 1.2], [-0.86 + i * 0.44, 0.98], [-0.64 + i * 0.44, 1.2]], 0.004, i % 2 ? C.coral : C.sun); // prettier-ignore
+    });
     // posts of the cab
     for (const z of [-1.42, -2.33])
       slab(s * (w - 0.06) - 0.04, 1.2, z - 0.05, s * (w - 0.06) + 0.04, 1.93, z + 0.05, cr);
     out.box([s * (w + 0.12), 1.32, -1.42], [0.16, 0.2, 0.04], W('#3a2f48'));
+    slab(s * (w - 0.13) - 0.06, 1.1, -4.66, s * (w - 0.13) + 0.06, 1.24, -4.635, C.red);
     for (const z of [-0.78, -3.72]) {
-      out.lathe([s * (w - 0.16), 0.4, z], [[0.2, s * 0.17 - 0.0], [0.4, s * 0.15], [0.42, s * 0.08], [0.42, -s * 0.06], [0.4, -s * 0.1], [0.2, -s * 0.1]], W('#34304a', { seg: 16, tilt: [0, 0, -PI / 2], two: 1 })); // prettier-ignore
-      out.lathe([s * (w - 0.16), 0.4, z], [[0.21, s * 0.165], [0.07, s * 0.15], [0.07, s * 0.19], [0, s * 0.19]], W(cr, { seg: 12, tilt: [0, 0, -PI / 2], two: 1 })); // prettier-ignore
+      // a wheel: the tyre, a cream rim, its dark middle, five nuts
+      out.lathe([s * (w - 0.16), 0.4, z], [[0, -0.1], [0.37, -0.1], [0.42, -0.05], [0.42, 0.08], [0.37, 0.15], [0.26, 0.15], [0.25, 0.13, cr], [0.19, 0.1, cr], [0.1, 0.12, cr], [0.09, 0.15, '#4a4060'], [0, 0.16, '#4a4060']], W('#34304a', { seg: 20, tilt: [0, 0, (-s * PI) / 2] })); // prettier-ignore
+      for (let i = 0; i < 5; i++) out.box([s * (w - 0.045), 0.4 + cos(i * 1.257) * 0.145, z + sin(i * 1.257) * 0.145], [0.03, 0.04, 0.04], W('#4a4060')); // prettier-ignore
       out.hard({ t: 'box', c: out.P(s * (w - 0.16), 0.4, z), h: [0.12, 0.4, 0.4], a: out.f.a }, { s: 'metal' });
     }
   }
@@ -728,7 +670,6 @@ export function truck(out) {
   out.poly([[-w + 0.1, 1.2, -1.4], [w - 0.1, 1.2, -1.4], [w - 0.1, 1.86, -1.46], [-w + 0.1, 1.86, -1.46]], W('#7fb6bc', { two: 1, back: '#4b6a80' })); // prettier-ignore
   out.poly([[-0.6, 1.24, -1.39], [-0.25, 1.24, -1.39], [0.1, 1.82, -1.443], [-0.25, 1.82, -1.443]], { m: 'mark', c: '#d8eadc', s: null }); // prettier-ignore
   slab(-0.03, 1.2, -1.42, 0.03, 1.88, -1.38, cr);
-  slab(-w + 0.02, 1.88, -2.6, w - 0.02, 1.97, -1.3, cr, { s: 'metal' });
   slab(-w + 0.1, 0.62, -2.3, w - 0.1, 1.0, -1.6, C.coral, { cap: tone(C.coral, 0.1) });
   slab(-w + 0.1, 1.0, -2.32, w - 0.1, 1.5, -2.2, C.coral);
   out.tube([[-0.4, 1.12, -1.55], [-0.62, 1.22, -1.62], [-0.4, 1.32, -1.68], [-0.18, 1.22, -1.62], [-0.4, 1.12, -1.55]], 0.016, W('#2f2f46')); // prettier-ignore

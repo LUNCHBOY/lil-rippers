@@ -154,6 +154,17 @@ const onto = (o, p, q) => {
   for (let i = 0; i < 4; i++) o[i] /= l;
   return o;
 };
+/** an angle that gives way: free as far as the first number, and never quite the second, radians */
+const giving = (x, [free, end]) => {
+    const over = Math.abs(x) - free;
+    return over > 0 ? Math.sign(x) * (free + (end - free) * Math.tanh(over / (end - free))) : x;
+  },
+  ASIDE = [0.3, 0.52],
+  BEND = [0.85, 1.25],
+  INWARDS = [0.1, 0.32],
+  TOES_UP = [0.6, 0.85],
+  TOES_DOWN = [1.05, 1.35],
+  EDGE = [0.35, 0.6];
 const a = v3(),
   b = v3(),
   c = v3(),
@@ -373,12 +384,41 @@ export class Rig {
     add(h, h, b, 0.7);
     h[1] *= 0.5;
     norm(h);
-    qaxis(q2, 0, 1, 0, g.s * g.out);
+    // turned with the hips a knee would fall inwards over a foot that stands: so far it goes, then it stays with the foot
+    let out = g.s * g.out;
+    if (!this.baby) {
+      const is = Math.atan2(b[2], b[0]) - Math.atan2(h[2], h[0]) + out,
+        inwards = -g.s * Math.atan2(Math.sin(is), Math.cos(is));
+      if (inwards > INWARDS[0]) out += g.s * (inwards - giving(inwards, INWARDS)) * clamp((3 - inwards) / 2.1);
+    }
+    qaxis(q2, 0, 1, 0, out);
     qrot(hd, q2, h);
-    const q = this.reach(g, g.goal, hd, 0.9985, 0.2 * Math.min(1, this.body.step));
-    this.turnTo(g.b, q);
+    const least = 0.2 * Math.min(1, this.body.step);
+    let bend = g.bend;
+    this.turnTo(g.b, this.reach(g, g.goal, hd, 0.9985, least));
+    // no foot folds up against its shin: from some point on the heel comes up instead, or down again, and the ball stays where it is.
+    // Nor does it tip over sideways: it goes onto its edge
+    for (let i = 0; i < 2 && !this.baby; i++) {
+      this.place(g.c);
+      qrot(a, qinv(q2, g.turn), sub(a, this.wp[g.b], this.wp[g.c]));
+      const tip = Math.atan2(a[2], a[1]),
+        side = Math.atan2(-a[0], Math.hypot(a[1], a[2])),
+        over = (tip - giving(tip, tip > 0 ? TOES_UP : TOES_DOWN)) * clamp((2.7 - Math.abs(tip)) / 0.8),
+        edge = side - giving(side, EDGE);
+      if (Math.abs(over) + Math.abs(edge) < 0.01) break;
+      // (on its heel only: then it is the heel that stays. Or the edge)
+      const lifts = () =>
+        Math.min(0, qrot(c, g.turn, set(c, 0, 0, -this.body.heel))[1]) - 0.035 * Math.abs(qrot(c, g.turn, set(c, 1, 0, 0))[1]);
+      sub(p1, g.goal, qrot(b, g.turn, this.body.ankle));
+      p1[1] += lifts();
+      qmul(g.turn, qmul(g.turn, g.turn, qaxis(q2, 1, 0, 0, over)), qaxis(q2, 0, 0, 1, edge));
+      p1[1] -= lifts();
+      add(g.goal, p1, qrot(b, g.turn, this.body.ankle));
+      bend = clamp(bend + over, 0, 1);
+      this.turnTo(g.b, this.reach(g, g.goal, hd, 0.9985, least));
+    }
     this.turnTo(g.c, g.turn);
-    qaxis(this.lq[g.toe], 1, 0, 0, -g.bend);
+    qaxis(this.lq[g.toe], 1, 0, 0, -bend);
     this.place(g.toe);
     g.err = dist(this.wp[g.c], g.goal);
   }
@@ -396,10 +436,10 @@ export class Rig {
     if (!this.baby) qrot(h, qaxis(q2, d[0], d[1], d[2], ease_(d, h, s)), h);
     // an arm that goes up begins in the shoulder blade: the collar bone rises with it, a third of the way, and the higher it is the less is left to shrug
     const up = Math.acos(clamp(-d[1], -1, 1)) / RAD,
-      raise = this.baby ? clamp((Math.max(Math.abs(p[P.fwd]) * 0.8, p[P.out]) - 45) / 110) : clamp((up - 60) / 110),
+      raise = this.baby ? clamp((Math.max(Math.abs(p[P.fwd]) * 0.8, p[P.out]) - 45) / 110) : clamp((up - 50) / 110),
       sh = this.baby
         ? p[P.shrug] * RAD + raise * 0.42
-        : p[P.shrug] * RAD * (1 - 0.6 * raise) + raise * raise * (3 - 2 * raise) * 0.5,
+        : p[P.shrug] * RAD * (1 - 0.6 * raise) + raise * raise * (3 - 2 * raise) * 0.68,
       pu = p[P.push] * RAD + clamp(p[P.fwd] / 90, -0.6, 1) * 0.16 * (1 - raise * 0.5);
     qaxis(q1, 0, 0, 1, s * sh);
     qmul(this.lq[g.clav], q1, qaxis(q2, 0, 1, 0, -s * pu));
@@ -440,16 +480,37 @@ export class Rig {
       this.turnTo(g.b, q);
       cpq(q1, q4_);
       this.turnTo(g.c, q1);
-      // a wrist only bends so far
-      const l = this.lq[g.c],
-        an = 2 * Math.acos(Math.min(1, Math.abs(l[3])));
-      if (an > 0.85) {
-        // the last bit gives way softly
-        set(q2, 0, 0, 0)[3] = 1;
-        qslerp(l, q2, l, lerp(1, (0.85 + 0.45 * Math.tanh((an - 0.85) / 0.45)) / an, g.w2));
-        this.place(g.c);
-      }
+      if (this.baby) this.soft(g);
+      else this.wrist(g);
     }
+  }
+  /** a baby's wrist: so far and no further, whichever way. The last bit gives way softly */
+  soft(g) {
+    const l = this.lq[g.c],
+      an = 2 * Math.acos(Math.min(1, Math.abs(l[3])));
+    if (an < 0.85) return;
+    set(q2, 0, 0, 0)[3] = 1;
+    qslerp(l, q2, l, lerp(1, (0.85 + 0.45 * Math.tanh((an - 0.85) / 0.45)) / an, g.w2));
+    this.place(g.c);
+  }
+  /** a wrist bends a good deal up and down, but hardly to the sides. What is turned about the length of the arm stays */
+  wrist(g) {
+    const l = this.lq[g.c],
+      t = Math.atan2(dot(l, g.f), l[3]);
+    cross(c, g.f, g.palm);
+    qaxis(q1, g.f[0], g.f[1], g.f[2], -2 * t);
+    qrot(a, q1, qrot(a, l, g.f));
+    const aside = Math.asin(clamp(dot(a, c), -1, 1)),
+      bend = Math.atan2(dot(a, g.palm), dot(a, g.f)),
+      s = lerp(aside, giving(aside, ASIDE), g.w2),
+      f = lerp(bend, giving(bend, BEND), g.w2);
+    if (Math.abs(s - aside) + Math.abs(f - bend) < 1e-3) return;
+    set(b, 0, 0, 0);
+    add(b, b, g.f, Math.cos(s) * Math.cos(f));
+    add(b, b, g.palm, Math.cos(s) * Math.sin(f));
+    add(b, b, c, Math.sin(s));
+    qmul(l, qaxis(q1, g.f[0], g.f[1], g.f[2], 2 * t), onto(q2, g.f, b));
+    this.place(g.c);
   }
   /** the point of the hand that is meant to be at the goal, in the hand's own space */
   handle(o, g, how = g.how, r = this.ballR) {

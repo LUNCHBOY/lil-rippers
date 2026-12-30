@@ -1,7 +1,8 @@
 // A short reach of Swan Lake visible between the foreground gardens and the
 // far grove. Walkers stay on the brick path along the near bank.
 import { beam, dice, disc, floorOn } from '../kit/draw.js';
-import { bush } from '../kit/things.js';
+import { light } from './animals.js';
+import { thicket } from './garden.js';
 import { sign } from './signs.js';
 const { sin, cos, PI, atan2 } = Math;
 const mat = (c, seg = 8) => ({ m: 'wall', s: null, c, seg, rings: 5 });
@@ -45,13 +46,10 @@ export function lake(o) {
       z = 7.55 + Math.floor(i / 8) * 1.26 + 0.29 * rnd();
     floorOn(o, disc(x, z, 0.045, 6, 0.1 + 0.35 * rnd()), i % 4 ? '#78d0c5' : '#d8f0dc', water + 0.009);
   }
-  for (let i = 0; i < 14; i++) {
-    const x = 15.1 + 0.59 * i,
-      z = 18.25 - (x - 17.6) ** 2 * 0.095;
-    bush(o, x, 0.36, z, 0.72 + 0.51 * rnd(), {
-      c: i % 2 ? '#2d7952' : '#5d964d',
-      bloom: i % 3 === 0 ? '#ff8092' : null,
-    });
+  for (let i = 0; i < 9; i++) {
+    const x = 15.1 + 0.95 * i,
+      z = 18.35 - (x - 17.6) ** 2 * 0.095;
+    thicket(o, x, z, 0.85 + 0.4 * rnd(), 1.1 + 0.5 * rnd(), i % 2 ? '#2d7952' : '#5d964d', i % 3 ? null : { bloom: '#ff8092' });
   }
   // Clumps of flags and water lilies at the quieter edges.
   for (const [x, z] of [
@@ -173,7 +171,7 @@ function trumpeter(o) {
 }
 
 export function swans(L) {
-  const birds = [0, 1].map(() => L.put(trumpeter));
+  const birds = [0, 1].map(() => light(L.put(trumpeter)));
   let shot;
   L.touch('swanlake', 'Watch the swans', [13.27, 1, 13.47], 1.91, () => {
     if (shot?.alive) return;

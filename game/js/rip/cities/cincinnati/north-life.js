@@ -1,5 +1,5 @@
 // What moves behind the Elephant House: the herd, the carousel, penguins, the big cats, flamingos, meerkats, butterflies.
-import { mat, oval } from './animals.js';
+import { light, mat, oval } from './animals.js';
 import { DECK, HALL, HILL, ROUND, YARD } from './north-plan.js';
 const { sin, cos, PI, max, min, hypot, atan2, abs, exp, round } = Math;
 const dark = '#38223b',
@@ -49,12 +49,12 @@ function herd(L) {
       const g = L.put(elephant, [x, 0.03, z], a),
         h = L.put(elephantHead, [0, 1.95, 1.02]),
         t = L.put(trunk, [0, -0.12, 0.72]),
-        e = [-1, 1].map((s) => L.put((o) => ear(o, s), [s * 0.4, 0.22, 0.1]));
+        e = [-1, 1].map((s) => light(L.put((o) => ear(o, s), [s * 0.4, 0.22, 0.1])));
       g.add(h), h.add(t, ...e), g.scale.setScalar(k);
       return { g, h, t, e, x, z, a, k, ph, up: 0 };
     }),
     calf = all[2],
-    drops = Array.from({ length: 14 }, () => L.put((o) => o.ball([0, 0, 0], 0.07, mat('#a8e6ee', 6))));
+    drops = Array.from({ length: 14 }, () => light(L.put((o) => o.ball([0, 0, 0], 0.07, mat('#a8e6ee', 6)))));
   let spray = 9;
   L.touch('elephants', 'Wave to the little elephant', [-3.1, 1, YARD.z0 - 0.4], 1.9, () => {
     if (spray < 3.4) return;
@@ -261,10 +261,10 @@ function cove(L) {
       [-20.7, 1.24, -43.4, 1.5],
       [-19.7, 0.92, -45, 1.1],
     ].map(([x, y, z, a], i) => ({ x, y, z, a, i, hop: 0, g: L.put(penguin, [x, y, z], a) })),
-    in_ = [0, 1, 2].map(() => L.put(swimmer));
+    in_ = [0, 1, 2].map(() => light(L.put(swimmer)));
   on.forEach((q) => q.g.scale.setScalar(q.i % 3 === 1 ? 0.8 : 1.05));
   let fed = 9;
-  const fish = L.put((o) => (oval(o, 0, 0, 0, 0.04, 0.06, 0.15, '#c9dbe8', 8), o.poly([[0, 0, -0.12], [0, 0.08, -0.24], [0, -0.08, -0.24]], { ...mat('#8fa9c2'), two: 1 }))); // prettier-ignore
+  const fish = light(L.put((o) => (oval(o, 0, 0, 0, 0.04, 0.06, 0.15, '#c9dbe8', 8), o.poly([[0, 0, -0.12], [0, 0.08, -0.24], [0, -0.08, -0.24]], { ...mat('#8fa9c2'), two: 1 })))); // prettier-ignore
   L.touch('penguins', 'Throw a fish', [-15, 1, -41.2], 2.1, () => {
     if (fed < 3) return;
     fed = 0;
@@ -343,11 +343,11 @@ function tail(o) {
 function cats(L) {
   const one = L.put((o) => cat(o, 0)),
     head = L.put(catHead, [0, 1.12, 0.92]),
-    t1 = L.put(tail, [0, 0.98, -0.76]),
+    t1 = light(L.put(tail, [0, 0.98, -0.76])),
     legs = [[-0.18, 0.55], [0.18, 0.55], [-0.18, -0.52], [0.18, -0.52]].map(([x, z]) => L.put(paw, [x, 0.74, z])), // prettier-ignore
     old = L.put((o) => cat(o, 1), [21.5, 0.96, -39.3], -PI / 2 - 0.35),
     oldHead = L.put(catHead, [0, 0.5, 1]),
-    t2 = L.put(tail, [0.1, 0.26, -0.74]);
+    t2 = light(L.put(tail, [0.1, 0.26, -0.74]));
   one.add(head, t1, ...legs);
   old.add(oldHead, t2);
   // round the slab and through the grass
@@ -420,7 +420,7 @@ function pinks(L) {
     [-16, -66.6, 0.7, 0.9],
   ].map(([x, z, a, k], i) => {
     const g = L.put((o) => flamingo(o, i % 2), [x, 0.03, z], a),
-      n = L.put(longNeck, [0, 1.04, 0.26]);
+      n = light(L.put(longNeck, [0, 1.04, 0.26]));
     g.add(n), g.scale.setScalar(k);
     return { g, n, a, i, x, z };
   });
@@ -482,7 +482,7 @@ function wing(o, c, c2) {
 function butterflies(L) {
   const m = (HALL.z0 + HALL.z1) / 2,
     cols = [['#3f8fe8', '#1f4fa8'], ['#ffb02e', '#e2602c'], ['#f2689a', '#ffd16b'], ['#fff1ce', '#ffc646'], ['#7fd46a', '#2f8a5f'], ['#b98af0', '#6d4bc0']], // prettier-ignore
-    all = Array.from({ length: 14 }, (_, i) => ({ i, g: L.put((o) => wing(o, ...cols[i % 6])) }));
+    all = Array.from({ length: 14 }, (_, i) => ({ i, g: light(L.put((o) => wing(o, ...cols[i % 6]))) }));
   for (const { g, i } of all) g.scale.setScalar(1.25 + (i % 3) * 0.25);
   const at = (i, t, k) => {
     const s = 0.3 + (i % 5) * 0.045;

@@ -274,16 +274,20 @@ export function boulder(out, x, y, z, [rx, rz], h, seed = 1, o = {}) {
   top.forEach(([a, b], i) => bit(out, [a, b, mid], o.moss && at(i, seed, 3) < 0.6 ? C.moss : tone(c, 0.3 + 0.1 * at(i >> 1, seed)), { m: 'ground' })); // prettier-ignore
   solid([0, 0.6, 1]);
 }
-/** a block of layers with a level top one can walk on. loop: [[x, z], ..] turning so that its outside is on the right hand's front, as cliff() */
+/** a block of layers with a level top one can walk on. lean: how far its sides fall back towards the top. loop: [[x, z], ..] turning so that its outside is on the right hand's front, as cliff() */
 export function block(out, loop, h, o = {}) {
   const L = cut([...loop, loop[0]], o.step || 1.0).slice(0, -1),
     n = L.length,
     y = o.y || 0,
+    seed = o.seed || 4,
     m = [0, 1].map((k) => L.reduce((a, p) => a + p[k], 0) / n);
-  const { top, solid } = wallOf(out, L.map(([x, z]) => [x, z, y + h, y - 0.4]), true, { seed: o.seed || 4, tilt: o.tilt ?? 0.05, lip: 0.05, wet: o.wet, hollow: o.hollow ?? 0.12, back: (f) => 0.12 - 0.22 * max(0, 0.3 - f) }); // prettier-ignore
+  // its upper edge is worn off: the wall ends a hand below the top, and a narrow slope leads up to it
+  const worn = min(0.13, h * 0.2);
+  const { top, solid, P } = wallOf(out, L.map(([x, z]) => [x, z, y + h - worn, y - 0.4]), true, { seed, tilt: o.tilt ?? 0.05, lip: 0.05, wet: o.wet, hollow: o.hollow ?? 0.12, back: (f) => 0.12 - 0.22 * max(0, 0.3 - f) + (o.lean || 0) * max(0, f - 0.35) }); // prettier-ignore
   // its top: one plate, and flat on it a second tone further in, which keeps away from the edge
   const c = o.top || tone(C.rock4, 0.2),
-    rim = top.map(([a]) => [a[0], a[2]]);
+    rim = top.map(([a], i) => { const [u, v] = [m[0] - a[0], m[1] - a[2]], l = hypot(u, v), d = worn * (0.8 + 0.7 * at(i, 5, seed)); return [a[0] + (u / l) * d, a[2] + (v / l) * d]; }); // prettier-ignore
+  top.forEach(([a, b], i) => { const [p, q] = [rim[i], rim[(i + 1) % rim.length]]; quad(out, a, b, [q[0], y + h, q[1]], [p[0], y + h, p[1]], tone(c, (at(i >> 1, 6, seed) - 0.5) * 0.16 - 0.04)); }); // prettier-ignore
   plateOf(out, rim, y + h, c);
   if (!o.top) {
     const N = 22,
@@ -301,6 +305,7 @@ export function block(out, loop, h, o = {}) {
       R = Array.from({ length: N }, (_, i) => { const t = (i / N) * 2 * PI, l = far(t) * (0.6 + 0.2 * at(i, 2, h)); return [m[0] + cos(t) * l, m[1] + sin(t) * l]; }); // prettier-ignore
     R.forEach((p, i) => floorOn(out, [m, p, R[(i + 1) % N]], tone(C.rock, 0.1 + 0.1 * at(i >> 2, 7)), y + h + 0.008, { m: 'mark' }));
   }
+  for (const p of P) p.h = y + h;
   solid([0, 0.5, 1]);
   // fingers fit on its edge, wherever there is air under it
   for (let i = 0; i < loop.length; i++) {
@@ -543,8 +548,8 @@ export function ledge(out) {
   boulder(out, -13.7, 0, -3.6, [1.2, 1.15], 1.9, 22, { c: C.rock2 });
   // Two shelves leading up from the sand. The higher one catches a short
   // jump from the arch and gives another takeoff for Tower 11.
-  block(out, [[-12.9, -6.8], [-11.3, -6.9], [-10.9, -5.1], [-12.4, -4.6], [-13.2, -5.5]].reverse(), 1.2, { seed: 41 });
-  block(out, [[-12.8, -8.2], [-11.2, -8.6], [-10.9, -6.9], [-11.6, -6.2], [-13, -6.6]].reverse(), 2.78, { seed: 43 });
+  block(out, [[-12.9, -6.8], [-11.3, -6.9], [-10.9, -5.1], [-12.4, -4.6], [-13.2, -5.5]].reverse(), 1.2, { seed: 41, lean: 0.32 });
+  block(out, [[-12.8, -8.2], [-11.2, -8.6], [-10.9, -6.9], [-11.6, -6.2], [-13, -6.6]].reverse(), 2.78, { seed: 43, lean: 0.32 });
 }
 /** the arch, and the cove behind it */
 export function cove(out) {
