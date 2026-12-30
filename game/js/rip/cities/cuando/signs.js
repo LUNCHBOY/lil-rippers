@@ -69,11 +69,6 @@ const tally = (x, a, b, n, s, c) => {
 };
 const named = (t, c, c2 = NAVY) => ({ w: 0.74, h: 0.12, k: 260, draw: (x, W, H) => word(x, t, W / 2, H * 0.52, H * 0.92, c, { max: W * 0.94, edge: c2 === null ? 0 : undefined }) }); // prettier-ignore
 export const SIGNS = {
-  welcome: { w: 2.0, h: 0.62, k: 220, draw(x, W, H) {
-    plate(x, W, H, SUN, 0.14, RED, 0.06);
-    word(x, 'Namibia', W * 0.5, H * 0.37, H * 0.46, RED, { max: W * 0.8, side: '#a8323a', fat: 0.04 });
-    word(x, 'Kavango River', W * 0.5, H * 0.79, H * 0.17, NAVY, { max: W * 0.74 });
-  } },
   today: { w: 1.25, h: 0.6, k: 230, draw(x, W, H) {
     plate(x, W, H, NAVY, 0.08, '#8f6248', 0.05);
     word(x, 'Today', W * 0.27, H * 0.3, H * 0.26, SUN, { max: W * 0.4 });
