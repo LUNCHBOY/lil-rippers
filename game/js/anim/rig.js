@@ -160,7 +160,8 @@ const giving = (x, [free, end]) => {
     return over > 0 ? Math.sign(x) * (free + (end - free) * Math.tanh(over / (end - free))) : x;
   },
   ASIDE = [0.3, 0.52],
-  BEND = [0.85, 1.25];
+  BEND = [0.85, 1.25],
+  INWARDS = [0.1, 0.32];
 const a = v3(),
   b = v3(),
   c = v3(),
@@ -380,7 +381,14 @@ export class Rig {
     add(h, h, b, 0.7);
     h[1] *= 0.5;
     norm(h);
-    qaxis(q2, 0, 1, 0, g.s * g.out);
+    // turned with the hips a knee would fall inwards over a foot that stands: so far it goes, then it stays with the foot
+    let out = g.s * g.out;
+    if (!this.baby) {
+      const is = Math.atan2(b[2], b[0]) - Math.atan2(h[2], h[0]) + out,
+        inwards = -g.s * Math.atan2(Math.sin(is), Math.cos(is));
+      if (inwards > INWARDS[0]) out += g.s * (inwards - giving(inwards, INWARDS)) * clamp((3 - inwards) / 2.1);
+    }
+    qaxis(q2, 0, 1, 0, out);
     qrot(hd, q2, h);
     const q = this.reach(g, g.goal, hd, 0.9985, 0.2 * Math.min(1, this.body.step));
     this.turnTo(g.b, q);
