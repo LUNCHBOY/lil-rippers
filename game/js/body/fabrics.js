@@ -2,7 +2,7 @@
 // One sheet per outfit. Leave a white gutter for shoes, hair and the joined body.
 import { arm } from './rig.js';
 import { word } from './prints.js';
-import { CLOTHS, weave } from './cloth.js';
+import { CLOTHS, UNDER, weave } from './cloth.js';
 import { garb } from './garb.js';
 
 const W = 1120,
@@ -179,7 +179,7 @@ function coat(name) {
       },
       ...(Object.hasOwn(HANG, kind) && { sleeves: HANG[kind] }),
       ...(kind === 'overcoat' && { legsUnder: beneath }),
-      ...(Object.hasOwn(CLOTHS, under || '') && { [Object.hasOwn(HANG, kind) ? 'shirt' : 'inner']: weaver(under, ground, ink, [-0.2, 0.2, 0.74, 1.35]) }),
+      ...(Object.hasOwn(UNDER, under || '') && { [Object.hasOwn(HANG, kind) ? 'shirt' : 'inner']: weaver(under, ground, ink, [-0.2, 0.2, 0.74, 1.35]) }),
     });
   return drawn.get(name);
 }
