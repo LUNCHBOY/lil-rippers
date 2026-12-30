@@ -165,6 +165,8 @@ export function oil(out, q, z) {
 /** the café on the square: its machine, cups, a cake under glass */
 export function coffee(out, q, z) {
   const b = brush(out, q, z);
+  // boards as high as one sits, and a round mirror over the cake
+  b.f(0.5, rect(0, 0.5, 2.6, 0.92), '#2f7a68'), b.f(0.8, rect(0, 0.92, 2.6, 0.97), BRASS), b.f(1, disc(1.98, 1.36, 0.33, 20), BRASS), b.f(1.5, disc(1.98, 1.36, 0.28, 20), '#bfe0ea'), b.f(2, [[1.78, 1.27], [1.9, 1.2], [2.16, 1.5], [2.04, 1.57]], '#ffffff');
   b.f(1, rect(0, 0, 2.6, 0.42), '#8a4a3c'), b.f(1.5, rect(0, 0.42, 2.6, 0.5), '#fff1d6');
   b.f(2, rect(0.24, 0.5, 1.36, 1.22), HUE.red), b.f(2.5, rect(1.1, 0.5, 1.36, 1.22), tone(HUE.red, -0.2)), b.f(3, rect(0.34, 0.56, 1.26, 0.86), '#4a2a45'), b.f(3, rect(0.18, 1.22, 1.42, 1.3), BRASS), b.f(3, rect(0.3, 0.98, 1.3, 1.1), '#fff1d6'); // prettier-ignore
   for (const x of [0.56, 1.04]) b.f(3.5, rect(x - 0.09, 0.78, x + 0.09, 0.9), '#cfdbe8'), b.f(4, [[x - 0.06, 0.56], [x + 0.06, 0.56], [x + 0.085, 0.69], [x - 0.085, 0.69]], '#ffffff'); // prettier-ignore

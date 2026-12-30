@@ -56,7 +56,8 @@ export function hull(out, l, w, y, o = {}) {
       out.rod(a, c, o.rail || 0.035, { m: 'prop', c: o.wood || C.wood, s: null, seg: 5, open: 1 });
     }
   }
-  if (aft) out.poly([P(0, 4, 1), P(0, 4, -1), P(0, 2, -1), P(0, 0, -1), P(0, 0, 1), P(0, 2, 1)], W(o.c, { m: 'prop' }));
+  // the stern leans like the planks beside it
+  if (aft) for (let k = 0; k < 4; k++) out.poly([P(0, k + 1, 1), P(0, k + 1, -1), P(0, k, -1), P(0, k, 1)], W(k > 2 ? col[3] : o.c, { m: 'prop' }));
   return { P, b, lift, D };
 }
 /** the thing one feels of a boat: slices down to the bed, as wide as the hull H is drawn there. Their top is the deck and rises with it, or lies flat */
@@ -205,7 +206,7 @@ export function yacht(out, l, mast, stripe, o = {}) {
     out.rod([-w * 0.3, mast * h, m], [w * 0.3, mast * h, m], 0.02, W('#eef3f8', { m: 'prop', seg: 5 }));
   out.rod([0, 2.74, m], [0, 2.7, -l * 0.34], 0.04, W('#eef3f8', { m: 'prop', seg: 6 }));
   out.rod([0, 2.87, m - 0.05], [0, 2.81, -l * 0.32], 0.13, { m: 'prop', c: o.cover || '#2f5fb0', s: 'mast', d: 1, seg: 8 });
-  for (const [e, k] of [[[0, 0.55, l * 0.52], 1], [[0, 0.45, -l * 0.49], 1], [[w * 0.46, 0.4, m], 0.98], [[-w * 0.46, 0.4, m], 0.98]]) cable(out, [0, top + mast * k, m], e, 0, '#7f8fb8', 0.009); // prettier-ignore
+  for (const [e, k] of [[P(1, 0, 1), 1], [[0, P(0, 0, 1)[1], P(0, 0, 1)[2]], 1], [P(0.63, 0, 1), 0.98], [P(0.63, 0, -1), 0.98]]) cable(out, [0, top + mast * k, m], e, 0, '#7f8fb8', 0.009); // prettier-ignore
   // a rail at the bow, a buoy of cork behind
   for (const s of [-1, 1]) {
     const u = P(0.72, 0, s), v = P(0.9, 0, s); // prettier-ignore
@@ -319,11 +320,13 @@ export function ship(out) {
         );
       }
     }
-    // the name on both sides of the stern, a lantern, tyres
+    // the name on both sides of the stern, a lantern on its arm, tyres on ropes
+    const side = (z, k, s) => H.P(z / l + 0.5, k, s),
+      along = (z, s) => (s * PI) / 2 + Math.atan2(side(z + 1, 1, s)[0] - side(z - 1, 1, s)[0], 2);
     for (const s of [-1, 1])
-      o.in(s * w * 0.485, 0, -3.6, (s * PI) / 2 + s * 0.06, (e) => sign(e, 'tramontane', 0, 0.62, 0.05, 2.0));
-    lit.ball(o, 0, top + 0.55, -l * 0.485, 0.11, '#ffe0a0');
-    for (const z of [-2.6, 0.4, 2.6]) o.in(w * 0.49, 0.2, z, PI / 2, (e) => e.tube(Array.from({ length: 9 }, (_, k) => [cos((k / 8) * 2 * PI) * 0.2, sin((k / 8) * 2 * PI) * 0.2, 0]), 0.075, W('#3a3860', { m: 'prop' }))); // prettier-ignore
+      o.in(side(-3.6, 2, s)[0], 0, -3.6, along(-3.6, s), (e) => sign(e, 'tramontane', 0, 0.62, 0.05, 2.0));
+    lit.ball(o, 0, top + 0.55, -l * 0.485, 0.11, '#ffe0a0'), o.rod([0, top + 0.1, -l * 0.485], [0, top + 0.46, -l * 0.485], 0.025, W(C.iron, { m: 'prop', seg: 5 }));
+    for (const z of [-2.6, 0.4, 2.6]) o.in(side(z, 1, 1)[0], 0, z, along(z, 1), (e) => (e.rod([0, 0.4, 0.08], [0, side(z, 0, 1)[1], 0.05], 0.014, W('#f0dcae', { m: 'prop', seg: 4 })), e.tube(Array.from({ length: 9 }, (_, k) => [cos((k / 8) * 2 * PI) * 0.2, 0.2 + sin((k / 8) * 2 * PI) * 0.2, 0.05]), 0.075, W('#3a3860', { m: 'prop' })))); // prettier-ignore
   });
   // the plank to the quay, with ribs
   const x = SHIP.x + 0.4;
@@ -427,7 +430,7 @@ export function raft(out) {
       for (let i = 0; i < 6; i++)
         net.ball([-0.88 + i * 0.32, y + 0.36 + (i % 2) * 0.05, -0.5], 0.06, W('#ffc53a', { m: 'prop', seg: 7, rings: 5 }));
     });
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) o.lathe([a * (w / 2 - 0.4), SEA - 0.4, b * (d / 2 - 0.3)], [[0.24, 0], [0.26, 0.1], [0.26, 0.42], [0, 0.42]], W('#3f8fd0', { m: 'prop', seg: 10 })); // prettier-ignore
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) o.lathe([a * (w / 2 - 0.4), SEA - 0.4, b * (d / 2 - 0.3)], [[0.24, 0], [0.26, 0.1], [0.26, y + 0.26 - SEA]], W('#3f8fd0', { m: 'prop', seg: 10 })); // prettier-ignore
     o.hardBox([0, (y + BED) / 2, 0], [w - 1, y - BED, 0.6], { s: 'wood' });
     crate(o, -1.52, 0.35, 0.6, 0.45, 0.5, { y, c: '#4f9fd0' });
   });
