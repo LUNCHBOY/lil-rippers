@@ -67,22 +67,12 @@ export function cypress(out, x, y, z, k = 1, seed = 1, lean = [0.8, 0.5]) {
       W(i % 2 ? '#5f4148' : '#523742', { r2: (0.17 - i * 0.035) * k, seg: 6, open: 1 }),
     );
   for (const [i, a, l] of [[2, 2.4, 1.0], [3, 0.4, 0.9], [3, 4.0, 1.1]]) out.rod(P[i], [P[i][0] + cos(a) * l * k, P[i][1] + 0.55 * k, P[i][2] + sin(a) * l * k], 0.075 * k, W('#5f4148', { r2: 0.035 * k, seg: 5, open: 1 })); // prettier-ignore
-  const table = (cx, cy, cz, R, h, c) => {
-    const n = 13,
-      rim = Array.from({ length: n }, (_, i) => { const t = (i / n) * 2 * PI, q = R * (0.72 + 0.4 * r()) * (1 + 0.28 * cos(t - atan2(lean[1], lean[0]))); return [cx + cos(t) * q, cy + r.in(-0.16, 0.06) * k, cz + sin(t) * q * 0.82]; }), // prettier-ignore
-      mid = rim.map(([a, , b]) => [cx + (a - cx) * 0.55, cy + h * r.in(0.65, 0.95), cz + (b - cz) * 0.55]),
-      top = [cx + lean[0] * 0.2 * R, cy + h * 1.05, cz + lean[1] * 0.2 * R],
-      o = { m: 'leaf', s: null, two: 1 };
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, e = tone(c, r.in(-0.14, 0.1)); // prettier-ignore
-      out.poly([rim[j], rim[i], mid[i]], { ...o, c: e }), out.poly([rim[j], mid[i], mid[j]], { ...o, c: tone(e, 0.07) }), out.poly([mid[j], mid[i], top], { ...o, c: tone(c, 0.12) }); // prettier-ignore
-      out.poly([rim[i], rim[j], [cx, cy + h * 0.25, cz]], { ...o, c: '#24403e' });
-      // loose tips stand out of its edge
-      if (i % 2) { const a = rim[i], u = [a[0] - cx, a[2] - cz], l = hypot(...u); out.poly([[a[0] - (u[1] / l) * 0.12 * k, a[1] + 0.05, a[2] + (u[0] / l) * 0.12 * k], [a[0] + (u[1] / l) * 0.12 * k, a[1] + 0.05, a[2] - (u[0] / l) * 0.12 * k], [a[0] + (u[0] / l) * 0.34 * k, a[1] + 0.12 * k, a[2] + (u[1] / l) * 0.34 * k]], { ...o, c: tone(c, 0.05) }); } // prettier-ignore
-    }
-  };
   const at = (a, b, c) => [x + (a * lean[0] - c * lean[1]) * k, y + b * k, z + (a * lean[1] + c * lean[0]) * k];
-  table(...at(-0.3, 2.35, -0.9), 1.05 * k, 0.5 * k, '#2f5a4c'), table(...at(1.0, 2.75, 1.1), 1.35 * k, 0.55 * k, '#3a6850'), table(...at(0.5, 3.3, 0.1), 1.5 * k, 0.7 * k, '#46765a'), table(...at(1.9, 3.35, 0.7), 1.0 * k, 0.5 * k, '#3a6850'); // prettier-ignore
+  // flat clouds of needles, one over the other, each with a smaller one that the wind has pulled out of it
+  for (const [a, b, c, R, k2] of [[-0.3, 2.42, -0.9, 0.95, '#2c5446'], [1.0, 2.85, 1.1, 1.2, '#336049'], [0.5, 3.42, 0.1, 1.35, '#3f6e50'], [1.9, 3.4, 0.7, 0.9, '#36654b']]) { // prettier-ignore
+    out.leaves(at(a, b, c), R * k, { c: k2, flat: 0.36, tufts: 6, rag: 0.2, s: null, seed: seed * 9 + R * 7 });
+    out.leaves(at(a + 0.75 * R, b + 0.1, c + 0.35 * R), R * 0.62 * k, { c: tone(k2, 0.08), flat: 0.34, tufts: 5, rag: 0.2, s: null, seed: seed * 5 + R * 3 }); // prettier-ignore
+  }
 }
 /** three of them stand on the edge of the headland */
 export function cypresses(out) {
@@ -287,6 +277,14 @@ export function ground(out) {
   const H = TOP + 0.62;
   for (const [x, cs] of [[10.4, [HUE.butter, HUE.red]], [-6.4, [HUE.pink, C.white]]]) for (let i = 0; i < 6; i++) { const u = x - 0.36 + i * 0.12, c = cs[i % 2]; out.poly([[u, H + 0.012, WALL + 0.25], [u + 0.12, H + 0.012, WALL + 0.25], [u + 0.12, H + 0.012, WALL - 0.03], [u, H + 0.012, WALL - 0.03]], W(c)); for (const [z, l, s] of [[WALL + 0.255, 0.5, 1], [WALL - 0.035, 0.42, -1]]) cloth(out, s > 0 ? [[u, H + 0.012, z], [u + 0.12, H + 0.012, z], [u + 0.12, H - l, z + 0.03], [u, H - l, z + 0.03]] : [[u + 0.12, H + 0.012, z], [u, H + 0.012, z], [u, H - l, z - 0.03], [u + 0.12, H - l, z - 0.03]], c, { amp: 0.02, ph: i * 0.3, n: [1, 3] }); } // prettier-ignore
 }
+/** the back of a board that leans: a frame of battens and one across. y its middle, w and h its size */
+export function battens(out, y, w, h) {
+  for (const s of [-1, 1]) {
+    out.box([0, y + s * h * 0.36, -0.052 - s * h * 0.029], [w + 0.04, 0.09, 0.05], W(POST2, { pitch: -0.08 }));
+    out.box([s * (w / 2 - 0.05), y, -0.035], [0.08, h, 0.035], W(tone(POST, 0.12), { pitch: -0.08 }));
+  }
+  out.box([0, y, -0.03], [0.07, Math.hypot(w * 0.66, h * 0.5), 0.03], W(tone(POST, 0.2), { pitch: -0.08, roll: atan2(w * 0.66, h * 0.5) }));
+}
 /** where one leaves the boards: a post that shows the way with arms cut from old boards, and today's news from the tower */
 export function post(out) {
   out.in(16.9, 0, 9.4, 0.25, (q) => {
@@ -311,6 +309,7 @@ export function post(out) {
     for (const s of [-1, 1]) bar(q, [s * 0.52, -0.2, 0.1], [s * 0.47, 1.75, -0.06], 0.04, POST), bar(q, [s * 0.5, -0.2, -0.45], [s * 0.47, 1.5, -0.05], 0.03, POST2); // prettier-ignore
     q.box([0, 1.08, 0], [1.06, 1.2, 0.05], { m: 'wall', c: POST, s: 'wood', pitch: -0.08 });
     q.in(0, 0, 0.0, 0, (o) => sign(o, 'news', 0, 1.08, 0.075, 0.96));
+    battens(q, 1.08, 0.86, 1.14);
   });
 }
 const paintOn = flat;
@@ -337,7 +336,7 @@ export function mural(out) {
             // waves and a fish that smiles
             for (let j = 0; j < 9; j++)
               flat(q, arc(-l + ((j + 0.5) * w) / 9, 0.02, w / 18, 0, PI, 7, 0.16), z + 0.004, c2);
-            for (const [x, y, k, f] of kind ? [[-0.6, 0.62, 0.32, HUE.butter], [0.55, 0.72, 0.22, HUE.red]] : [[0.1, 0.62, 0.44, HUE.coral]]) flat(q, disc(x, y, k, 14, k * 0.6), z + 0.008, f), flat(q, [[x + k * 0.8, y], [x + k * 1.5, y - k * 0.5], [x + k * 1.35, y], [x + k * 1.5, y + k * 0.5]], z + 0.008, f), flat(q, disc(x - k * 0.5, y + k * 0.12, k * 0.14, 9), z + 0.012, C.white), flat(q, disc(x - k * 0.52, y + k * 0.12, k * 0.07, 8), z + 0.016, HUE.navy), flat(q, arc(x - k * 0.55, y - k * 0.1, k * 0.2, PI * 1.1, PI * 1.9, 5), z + 0.012, HUE.red2); // prettier-ignore
+            for (const [x, y, k, f] of kind ? [[-0.6, 0.62, 0.32, HUE.butter], [0.55, 0.72, 0.22, HUE.red]] : [[0.1, 0.62, 0.44, HUE.coral]]) flat(q, disc(x, y, k, 22, k * 0.6), z + 0.008, f), flat(q, [[x + k * 0.8, y], [x + k * 1.5, y - k * 0.5], [x + k * 1.35, y], [x + k * 1.5, y + k * 0.5]], z + 0.008, f), flat(q, disc(x - k * 0.5, y + k * 0.12, k * 0.14, 9), z + 0.012, C.white), flat(q, disc(x - k * 0.52, y + k * 0.12, k * 0.07, 8), z + 0.016, HUE.navy), flat(q, arc(x - k * 0.55, y - k * 0.1, k * 0.2, PI * 1.1, PI * 1.9, 5), z + 0.012, HUE.red2); // prettier-ignore
           } else if (kind === 1) {
             // the sun with many arms
             for (let j = 0; j < 9; j++) { const t = (j / 8) * PI; flat(q, [[cos(t + 0.09) * 0.5, 0.1 + sin(t + 0.09) * 0.42], [cos(t - 0.09) * 0.5, 0.1 + sin(t - 0.09) * 0.42], [cos(t) * 1.15, 0.1 + sin(t) * 0.95]].reverse(), z + 0.004, HUE.red); } // prettier-ignore
@@ -347,7 +346,7 @@ export function mural(out) {
           } else if (kind === 2) {
             // hands, all of a class
             const r = dice(i + 5);
-            for (let j = 0; j < 9; j++) { const x = -l + 0.2 + ((j % 5) * (w - 0.4)) / 4.4 + (j > 4 ? 0.2 : 0), y = j > 4 ? 0.3 : 0.76, f = r.of([C.white, HUE.butter, '#ffb0c0', C.mint]), t = r.in(-0.4, 0.4); flat(q, disc(x, y, 0.075, 9), z + 0.004, f); for (let e = 0; e < 5; e++) { const b = PI / 2 + t + (e - 2) * 0.42; flat(q, [[x + cos(b - 0.25) * 0.06, y + sin(b - 0.25) * 0.06], [x + cos(b) * 0.16 + sin(b) * 0.016, y + sin(b) * 0.16 - cos(b) * 0.016], [x + cos(b) * 0.16 - sin(b) * 0.016, y + sin(b) * 0.16 + cos(b) * 0.016], [x + cos(b + 0.25) * 0.06, y + sin(b + 0.25) * 0.06]], z + 0.004, f); } } // prettier-ignore
+            for (let j = 0; j < 9; j++) { const x = -l + 0.2 + ((j % 5) * (w - 0.4)) / 4.4 + (j > 4 ? 0.2 : 0), y = j > 4 ? 0.3 : 0.76, f = r.of([C.white, HUE.butter, '#ffb0c0', C.mint]), t = r.in(-0.4, 0.4); flat(q, disc(x, y, 0.075, 14), z + 0.0075, f); for (let e = 0; e < 5; e++) { const b = PI / 2 + t + (e ? (e - 2.5) * 0.36 : -1.25), l = [0.13, 0.16, 0.178, 0.17, 0.145][e], v = (m, s) => [x + cos(b) * m + sin(b) * s, y + sin(b) * m - cos(b) * s]; flat(q, [v(0.05, 0.02), v(l - 0.02, 0.021), v(l - 0.004, 0.012), v(l, 0), v(l - 0.004, -0.012), v(l - 0.02, -0.021), v(0.05, -0.02)], z + 0.004, f); } } // prettier-ignore
           } else if (kind === 4) {
             // a ship under sail
             flat(q, rect(-l, 0.02, l, 0.3), z + 0.004, '#2f7f9c'), flat(q, [[-0.5, 0.42], [-0.35, 0.22], [0.4, 0.22], [0.6, 0.42]], z + 0.008, HUE.red), flat(q, [[0.05, 0.46], [0.5, 0.5], [0.05, 1.06]], z + 0.008, C.white), flat(q, [[-0.03, 0.46], [-0.03, 0.96], [-0.42, 0.5]], z + 0.008, HUE.butter); // prettier-ignore

@@ -5,6 +5,7 @@ import { CREEK, tuft } from './far.js';
 import { arch, block, boulder, pool, clump } from './rocks.js';
 import { palm, shadeOf, towel } from './left.js';
 import { log, dory } from './camp.js';
+import { sleepers } from './paintings.js';
 
 export function shallows(x, z, y) {
   if (y > 0.08 || x < 21 || x > 31) return 1;
@@ -49,6 +50,16 @@ function boardwalk(out) {
         out.rod([x - 1.0725, 1.44, d], [x - 1.0725 + dy * 2.145, 1.65, d], 0.035, { m: 'wall', c: C.wood, s: null });
       }
     }
+    // the stairs up to the arch stand on driftwood, and the rope goes on beside them
+    const X = (i) => 31.68 + i * 1.82, Y = (x) => 1.02 + (x - 31.68) * 0.476; // prettier-ignore
+    out.in(0, 0, z + 1.25 * side, side > 0 ? 0 : Math.PI, (q) => sleepers(q, side > 0 ? 31.7 : -37.12, side > 0 ? 37.12 : -31.7, (x) => Y(Math.abs(x)), side + 1)); // prettier-ignore
+    for (let i = 1; i < 4; i++) {
+      const [x, y, e] = [X(i) - (i === 3 ? 0.12 : 0), Y(X(i)), z + 1.345 * side];
+      out.rod([x, 0, e], [x, y + 0.92, e], 0.075, { m: 'wall', c: C.teal, s: 'post', seg: 7 });
+      out.rod([x, y + 0.8, e], [x, y + 0.94, e], 0.082, { m: 'wall', c: C.white, s: null, seg: 7 });
+      const a = [X(i - 1), Y(X(i - 1)) + (i > 1 ? 0.72 : 0.64), i > 1 ? e : d], b = [x, y + 0.72, e]; // prettier-ignore
+      out.tube([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.2, e], b], 0.035, { m: 'wall', c: C.wood, s: null, seg: 5 });
+    }
   }
 }
 
@@ -58,7 +69,7 @@ export function pointWalk(out) {
   pennant(out, 46, 3.86, -5.95);
   // Three shelves double as a shorter climb from the inland side.
   for (const [x, z, h, seed] of [[46, -1.85, 2.55, 9], [45.5, 0.75, 1.5, 6], [46, 3.3, 0.62, 1]]) {
-    block(out, [[x - 1.6, z - 1.3], [x + 1.6, z - 1.4], [x + 1.3, z + 1.35], [x - 1.4, z + 1.24]].reverse(), h, { seed });
+    block(out, [[x - 1.6, z - 1.3], [x + 1.6, z - 1.4], [x + 1.3, z + 1.35], [x - 1.4, z + 1.24]].reverse(), h, { seed, lean: 0.3 });
     tuft(out, x + 1, h, z, 0.48, C.moss, seed);
   }
   for (const [x, z, seed] of [[35, -9.8, 3], [46, -10.25, 7]]) {
