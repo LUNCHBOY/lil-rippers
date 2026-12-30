@@ -181,7 +181,9 @@ export class Cuts {
     a.y = this.above();
     // the same pictures as the small strips
     f.tV.value = fx.faces.booth.sheet(p?.look, -a.side);
-    fx.letters.say(NAME(e.id), { x: 0.5 - a.side * 0.2, y: 1.01 - a.y, size: 0.18, most: 0.5, colour: c, enter: e.id, life: a.life - a.snap + 0.16, quick: Math.min(1, a.life / 0.9), wait: a.snap, turn: -3, key }); // prettier-ignore
+    // the word has the part that the face leaves, also on a narrow screen: it never lies over the face
+    const free = 1 - 0.88 / (innerWidth / innerHeight);
+    fx.letters.say(NAME(e.id), { x: 0.5 - a.side * (0.5 - Math.min(0.3, free / 2)), y: 1.01 - a.y, size: 0.18, most: Math.min(0.5, free - 0.04), colour: c, enter: e.id, life: a.life - a.snap + 0.16, quick: Math.min(1, a.life / 0.9), wait: a.snap, turn: -3, key }); // prettier-ignore
   }
   /** the middle of the stroke, 0..1 from the bottom: over the heads of the two in the bowl, wherever the camera is */
   above() {
