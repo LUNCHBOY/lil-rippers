@@ -48,8 +48,8 @@ const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled'
   CLOSE = ['shape', 'eyes', 'brows', 'mouth', 'rest', 'nose', 'freckles', 'beard', 'stache', 'glasses'],
   WORDS = {
     open: 'Opening it…',
-    load: 'Getting ready to look. The first time takes a moment…',
-    look: 'Looking at the photo…',
+    load: 'Processing the photo. This takes a minute...',
+    look: 'Almost there...',
     file: 'I can’t open that one. A JPG or PNG works best.',
     face: 'I can’t find a face in it. Try one where they look at the camera.',
     load_: 'Photo reading couldn’t start on this device. Try again, or skip and pick everything yourself.',
