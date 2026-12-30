@@ -1,11 +1,12 @@
-// Which of our clothes somebody in a photo wears. Two witnesses: the picture compared with words (rip/maker/wear.js gives the numbers,
+// Which of our clothes somebody in a photo wears. Three witnesses: an eye trained on clothes (garment-ask.js), the picture compared with words (rip/maker/wear.js gives the numbers,
 // garment-words.js has the words as numbers), and what was measured (likeness.js): how much of an arm or a leg is bare, whether something
 // is worn open over something else, and how often light and dark change along and down the cloth.
-//   judge(worn, m, kid)     { tops, top, cloth, picture, legs, shoes, hat, glasses }: a word each, or null when it is not in the picture.
+//   judge(worn, m, kid, asked)     asked: ask(worn), when it is there already.  { tops, top, cloth, picture, legs, shoes, hat, glasses }: a word each, or null when it is not in the picture.
 //                           tops: [[word, how well it fits]...], the best first
 //   ours(judged, m, kid)    the same as pieces of the wardrobe: { top, print, cloth, under, bottom, shoes, hat, glasses }
 // Plain data, node can run it. The adjustments were set with about a hundred pictures of people in clothes we know, and tried on others.
 import { WORDS } from './garment-words.js';
+import { ask } from './garment-ask.js';
 let sets = null;
 /** the words come as bytes: 512 for each */
 function open() {
@@ -33,20 +34,42 @@ const best = (s) => Object.keys(s).reduce((a, b) => (s[b] > s[a] ? b : a)),
 /** what is worn over something else */
 const OVER = 'suit leather denim trench rain bomber puffer varsity track ziphoodie cardigan openshirt';
 /** what a cloth looks like. busy: how often it changes */
-function pattern(pic, busy, m) {
-  const c = fit('cloth', [[pic, 1]]),
-    calm = Math.max(0, 0.2 - busy);
-  add(c, 'plain picture', 1.1 + calm * 9);
-  add(c, 'check pins bands', -0.7);
-  add(c, 'picture dots', busy < 0.02 ? -3.5 : -1.2);
+function pattern(pic, busy, m, said) {
+  let c = fit('cloth', [[pic, 1]]);
+  if (said) c = taught(c, CLOTH, said, TRUST.cloth, TRUST.clothWords);
+  const calm = Math.max(0, 0.2 - busy);
+  add(c, 'plain picture', said ? calm * 6 : 1.1 + calm * 9);
+  if (!said) add(c, 'check pins bands', -0.7);
+  add(c, 'picture dots', busy < 0.02 ? -3.5 : said ? 0 : -1.2);
   if (m.across > 1.5 * m.down && m.across > 7) add(c, 'pins', 2), add(c, 'bands', -1.5);
   if (m.down > 1.5 * m.across && m.down > 7) add(c, 'bands', 2), add(c, 'pins', -1.5);
   if (m.across > 18 && m.down > 14) add(c, 'check', 3);
   else if (busy < 0.2) add(c, 'check', -1.2);
   return c;
 }
-export function judge(worn, m, kid = 1) {
-  const out = { tops: [], top: null, cloth: 'plain', picture: null, legs: null, shoes: null, hat: null, glasses: null };
+/** what the trained eye calls it, and which of the words may be that. The words choose among them */
+const KINDS = {
+  tshirt: 'tshirt layered tiedye jersey', longtop: 'sweatshirt', polo: 'polo', shirt: 'shirt openshirt', blouse: 'blouse', tank: 'tank', sweater: 'sweater turtleneck', hoodie: 'hoodie', ziphoodie: 'ziphoodie',
+  cardigan: 'cardigan', suit: 'suit', leather: 'leather', denim: 'denim', bomber: 'bomber', varsity: 'varsity', track: 'track', puffer: 'puffer', coat: 'trench rain', dress: 'dress romper',
+}; // prettier-ignore
+const LEGS = { jeans: 'jeans', slim: 'skinny', straight: 'chinos suit', cargo: 'cargo', sweatpants: 'sweatpants', leggings: 'leggings', loose: 'wide', shorts: 'shorts', skirt: 'skirt' },
+  CLOTH = { plain: 'plain', stripe: 'bands pins', check: 'check plaid', flowers: 'flowers', dots: 'dots', picture: 'picture' };
+/** how much the eye counts against the words */
+export const TRUST = { eye: 1.8, words: 0.5, cloth: 1.2, clothWords: 0.5, rules: 0.5, arms: 1, hood: 0.3, neck: 1, legs: 1.3, legWords: 0.5 };
+function taught(s, kinds, said, eye, words) {
+  const all = Math.max(...Object.values(s)),
+    out = {};
+  for (const [k, l] of Object.entries(kinds)) {
+    const of = l.split(' '),
+      top = Math.max(...of.map((w) => s[w]));
+    for (const w of of) out[w] = eye * Math.log((said[k] || 0) + 0.004) + words * (top - all) * 0.5 + (s[w] - top) * 0.8;
+  }
+  for (const w in s) out[w] ??= -12;
+  return out;
+}
+export function judge(worn, m, kid = 1, asked = ask(worn)) {
+  const out = { tops: [], top: null, cloth: 'plain', picture: null, legs: null, legCloth: 'plain', length: null, shoes: null, hat: null, glasses: null, wears: null };
+  let one = 0;
   if (worn?.head) {
     const h = fit('hat', [[worn.head, 1]]),
       g = fit('glasses', [[worn.head, 1]]);
@@ -54,40 +77,62 @@ export function judge(worn, m, kid = 1) {
     add(g, 'sunglasses', -1);
     out.hat = best(h);
     out.glasses = best(g);
+    // whether there are any at all, 0..1
+    out.wears = asked.glasses?.glasses ?? null;
   }
   if (worn?.legs && (m.leg?.length !== 0 || m.thigh > 0.3)) {
-    const s = fit('legs', [[worn.legs, 1]]);
-    if (m.thigh > 0.3) add(s, 'shorts', 1);
+    let s = fit('legs', [[worn.legs, 1]]);
+    if (asked.legs) s = taught(s, LEGS, asked.legs, TRUST.legs, TRUST.legWords);
+    if (m.thigh > 0.3) add(s, 'shorts', asked.legs ? 0.3 : 1);
+    // only the thighs are in the picture, and they are covered
+    if (m.shin < 0 && m.thigh >= 0 && m.thigh < 0.1) add(s, 'shorts', -2.5), add(s, 'skirt', -1);
     if (m.shin > 0.55) add(s, 'shorts skirt', 3);
     else if (m.shin >= 0 && m.shin < 0.25) add(s, 'shorts', -4), add(s, 'skirt', -1.5);
     out.legs = best(s);
+    if (asked.legpat) out.legCloth = best(asked.legpat);
+    if (asked.length) out.length = best(asked.length);
+    // the same pattern from the shoulders down, and it may well be a dress: then it is one, not a top and trousers
+    if (asked.top?.dress > 0.25 && out.legCloth !== 'plain' && best(asked.pattern) === out.legCloth) (out.legs = 'skirt'), (one = 2);
   }
   if (worn?.cloth) {
-    const s = fit('top', [[worn.cloth, 0.5], [worn.whole, 0.5]]), // prettier-ignore
-      bare = m.upper > 0.7,
+    let s = fit('top', [[worn.cloth, 0.5], [worn.whole, 0.5]]); // prettier-ignore
+    if (asked.top) s = taught(s, KINDS, asked.top, TRUST.eye, TRUST.words);
+    // arms that could not be measured: what they look like
+    const arms = asked.sleeve;
+    if (arms && m.upper < 0 && m.fore < 0) {
+      if (arms.none > 0.7) m.upper = m.fore = 0.9;
+      else if (arms.short > 0.6) (m.upper = 0.3), (m.fore = 0.9);
+      else if (arms.long > 0.75) m.upper = m.fore = 0.02;
+    }
+    // long sleeves, pushed up
+    if (arms?.long > 0.5 && m.upper >= 0 && m.upper < 0.08 && m.fore > 0.3) m.fore = 0.2;
+    const bare = m.upper > 0.7,
       short = !bare && (m.upper > 0.13 || m.fore > 0.6),
       long = m.fore >= 0 && m.fore < 0.3;
     // ---- the arms
-    if (bare) add(s, 'tank dress', 5), add(s, 'hoodie sweatshirt sweater turtleneck shirt layered', -4);
-    else if (m.upper >= 0) add(s, 'tank', -4), add(s, 'dress', -0.5);
-    if (short) add(s, 'tshirt polo', 2.2), add(s, 'openshirt romper', 0.8), add(s, 'hoodie sweatshirt sweater turtleneck cardigan', -3.5), add(s, OVER, -3);
-    if (long) add(s, 'tshirt polo jersey', -1.8), add(s, 'sweatshirt sweater hoodie shirt', 0.4);
+    const n = asked.top ? TRUST.arms : 1;
+    if (bare) add(s, 'tank dress', 5 * n), add(s, 'hoodie sweatshirt sweater turtleneck shirt layered', -4 * n);
+    else if (m.upper >= 0) add(s, 'tank', -4 * n), add(s, 'dress', -0.5 * n);
+    if (short) add(s, 'tshirt polo', 2.2 * n), add(s, 'openshirt romper', 0.8 * n), add(s, 'hoodie sweatshirt sweater turtleneck cardigan', -3.5 * n), add(s, OVER, -3 * n);
+    if (long) add(s, 'tshirt polo jersey', -1.8 * n), add(s, 'sweatshirt sweater hoodie shirt', 0.4 * n);
     // the upper arm all covered: sleeves of a tee end half way down
     if (m.upper >= 0 && m.upper < 0.06) add(s, 'tshirt polo jersey', -1.2);
     // ---- what the words say too rarely or too often
-    add(s, 'tshirt', 0.6);
-    add(s, 'shirt', 1.6);
+    if (!asked.top) add(s, 'tshirt', 0.6), add(s, 'shirt', 1.6);
     // a dress has no trousers under it, and nobody can be sure of one without seeing where it ends
-    add(s, 'dress', out.legs === 'skirt' ? 1 : out.legs === 'shorts' || (out.legs && m.thigh >= 0 && m.thigh < 0.15) ? -9 : -2);
+    add(s, 'dress', out.legs === 'skirt' ? 1 + one : out.legs === 'shorts' || (out.legs && m.thigh >= 0 && m.thigh < 0.15) ? (asked.top ? -5 : -9) : asked.top ? -1 : -2);
     add(s, 'tiedye', -4.5);
-    add(s, 'turtleneck blouse rain puffer', -0.7);
-    add(s, 'hoodie', 0.5);
-    add(s, 'jersey varsity', -1.2);
+    // a second shirt with long sleeves under it would be seen
+    if (arms) add(s, 'layered', arms.long > 0.5 ? 0 : -2.5);
+    if (!asked.top) add(s, 'turtleneck blouse rain puffer', -0.7), add(s, 'hoodie', 0.5), add(s, 'jersey varsity', -1.2);
+    else add(s, 'jersey', -1.2);
     add(s, 'romper', 0.5 - 10 * Math.min(1, kid / 0.35));
     if (kid < 0.6) add(s, 'suit bomber dress blouse', -1.5);
-    if (!m.open) add(s, 'suit', -1);
-    if (m.open) add(s, 'ziphoodie openshirt suit denim rain bomber cardigan', 1.8), add(s, 'puffer varsity track', 0.8), add(s, 'turtleneck sweater sweatshirt hoodie polo tshirt', -1), add(s, 'shirt blouse dress tank', -2.5);
-    else add(s, 'openshirt ziphoodie denim cardigan', -0.8);
+    // the eye has seen for itself most of what these say
+    const k = asked.top ? TRUST.rules : 1;
+    if (!m.open) add(s, 'suit', -k);
+    if (m.open) add(s, 'ziphoodie openshirt suit denim rain bomber cardigan', 1.8 * k), add(s, 'puffer varsity track', 0.8 * k), add(s, 'turtleneck sweater sweatshirt hoodie polo tshirt', -k), add(s, 'shirt blouse dress tank', -2.5 * k);
+    else add(s, 'openshirt ziphoodie denim cardigan', -0.8 * k);
     // ---- what the garment itself says (garb.js)
     const g = m.own;
     if (g?.sure && g.open) add(s, OVER, 2), add(s, 'tshirt layered tiedye hoodie sweatshirt sweater turtleneck polo shirt blouse tank jersey dress romper', -2.5);
@@ -97,9 +142,12 @@ export function judge(worn, m, kid = 1) {
     }
     // a hood or a high collar would hide this much neck
     if (g?.deep > 8 && !g.open) add(s, 'hoodie turtleneck', -1.6), add(s, 'tshirt blouse', 0.8);
+    const odds = (p) => Math.max(-1.6, Math.min(1.6, Math.log((p + 0.02) / (1.02 - p))));
+    if (asked.hood) add(s, 'hoodie ziphoodie', TRUST.hood * odds(asked.hood.hood));
+    if (asked.neck && !(m.own?.deep > 8)) add(s, 'turtleneck', TRUST.neck * odds(asked.neck.high)), add(s, 'sweater', -TRUST.neck * odds(asked.neck.high) * 0.5);
     if (m.hood > 0.4) add(s, 'hoodie ziphoodie', 4), add(s, 'rain', 1.5);
     // ---- the pattern of it
-    const c = pattern(worn.cloth, m.busy, m);
+    const c = pattern(worn.cloth, m.busy, m, asked.pattern);
     out.cloth = best(c);
     // it changes a lot, and in one direction only: stripes, whatever the picture looks like
     if (g?.lost > 0.5 && g.mixed[0] > 0.2 && !g.open && m.busy > 0.2) {
@@ -153,9 +201,15 @@ export function ours(j, m, kid = 1) {
     if (j.picture && ['short', 'tee', 'sweat'].includes(o.top)) o.print = { rainbow: 'crane', words: 'arch', animal: 'cat', face: 'seer', monster: 'beast', sun: 'sun', car: 'truck', mountain: 'bike' }[j.picture] || 'arch'; // prettier-ignore
     if (o.top === 'romper') o.print = m.busy > 0.03 ? 1 : 0; // its anchors
   }
-  if (j.legs) o.bottom = { jeans: 'jeans', skinny: 'slim', suit: 'pleated', chinos: 'plain', cargo: 'cargo', sweatpants: 'taper', leggings: 'narrow', wide: 'sail', shorts: m.thigh > 0.5 ? 'hotpants' : m.thigh > 0.25 ? 'midshorts' : 'shorts', skirt: m.thigh > 0.3 ? 'miniskirt' : 'kneeskirt' }[j.legs]; // prettier-ignore
-  if (j.top === 'dress' && !['kneeskirt', 'miniskirt'].includes(o.bottom)) o.bottom = 'kneeskirt';
-  if (j.shoes) o.shoes = { sneakers: 'fat', runners: 'runner', boots: 'boot', loafers: 'moc', sandals: 'sandal' }[j.shoes];
+  // how much of a thigh is bare says more about its length than how it looks, when that could be measured
+  const far = m.thigh >= 0 ? (m.thigh > 0.5 ? 'mini' : m.thigh > 0.25 ? 'knee' : 'under') : j.length,
+    dress = j.top === 'dress' || j.legs === 'skirt',
+    skirt = j.length === 'long' && !(m.thigh > 0.15) && !(m.shin > 0.6) ? 'longskirt' : (m.thigh >= 0 ? m.thigh > 0.3 : j.length === 'mini') ? 'miniskirt' : 'kneeskirt';
+  if (j.legs) o.bottom = { jeans: 'jeans', skinny: 'slim', suit: 'pleated', chinos: 'plain', cargo: 'cargo', sweatpants: 'taper', leggings: 'narrow', wide: 'sail', shorts: far === 'mini' ? 'hotpants' : far === 'knee' ? 'midshorts' : 'shorts', skirt }[j.legs]; // prettier-ignore
+  if (j.legs && !dress) o.botCloth = { stripe: 'pins', check: 'check', flowers: 'flowers', dots: 'dots' }[j.legCloth];
+  else if (j.legs === 'skirt') o.botCloth = { stripe: 'bands', check: 'check', flowers: 'flowers', dots: 'dots' }[j.legCloth];
+  if (j.top === 'dress') o.bottom = j.legs ? skirt : 'kneeskirt';
+  if (j.shoes) o.shoes = m.toes > 0.45 ? 'sandal' : { sneakers: 'fat', runners: 'runner', boots: 'boot', loafers: 'moc', sandals: 'sandal' }[j.shoes];
   if (j.hat) o.hat = { cap: 'cap', backwards: 'capback', beanie: 'fisher', other: 'cap' }[j.hat];
   if (j.glasses) o.glasses = { sunglasses: 'sunnies', square: 'square', round: 'round' }[j.glasses];
   return o;

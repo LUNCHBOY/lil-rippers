@@ -2,7 +2,8 @@
 // looks at pictures, run by ONNX Runtime Web (both MIT, game/vision). Here on this device, like everything else in see.js.
 //   await ready()                    fetches it
 //   await wear(canvas, lm, mask, low)     512 numbers each: { cloth, whole } of the clothes alone and of the person down to the hips, and
-//                                          { head, legs, feet } of what else is there. low: { c, pose } of the wider picture the legs are in
+//                                          { head, legs, feet } of what else is there. low: { c, pose } of the wider picture the legs are in.
+//                                          at: { cloth, whole, legs }: what it saw in each of 4 x 4 places of these pictures, 256 numbers a place, row by row
 import * as ort from '../../../vision/run.js';
 const AT = new URL('../../../vision/', import.meta.url).href,
   N = 224,
@@ -33,12 +34,26 @@ function square(c, x, y, s) {
   g.drawImage(c, x, y, s, s, 0, 0, N, N);
   return k;
 }
-async function numbers(k) {
+/** the last thing it knows of each of the 14 x 14 pieces of a picture, before it makes one answer of all of them. look.bin gives it out, too */
+const PIECES = '/vision_model/encoder/layers.9/Add_1_output_0';
+function places(t) {
+  const out = new Float32Array(4096),
+    n = new Float32Array(16);
+  for (let i = 0; i < 196; i++) {
+    const at = (((Math.floor(i / 14) * 4) / 14) | 0) * 4 + ((((i % 14) * 4) / 14) | 0);
+    n[at]++;
+    for (let c = 0; c < 256; c++) out[at * 256 + c] += t[(i + 1) * 256 + c];
+  }
+  return out.map((v, i) => v / n[i >> 8]);
+}
+async function numbers(k, at, name) {
   const px = k.getContext('2d').getImageData(0, 0, N, N).data,
     f = new Float32Array(3 * N * N);
   for (let i = 0; i < N * N; i++) for (let j = 0; j < 3; j++) f[j * N * N + i] = (px[4 * i + j] / 255 - MEAN[j]) / DEV[j];
-  const a = (await (await ready()).run({ pixel_values: new ort.Tensor('float32', f, [1, 3, N, N]) })).image_embeds.data,
+  const r = await (await ready()).run({ pixel_values: new ort.Tensor('float32', f, [1, 3, N, N]) }),
+    a = r.image_embeds.data,
     n = Math.hypot(...a);
+  if (at && r[PIECES]) at[name] = places(r[PIECES].data);
   return Array.from(a, (v) => v / n);
 }
 export async function wear(c, lm, mask, low) {
@@ -71,13 +86,14 @@ export async function wear(c, lm, mask, low) {
     },
     legs = round([23, 24, 27, 28], 0.2) || round([23, 24, 25, 26], 0.2, 0.35, 1.06),
     feet = round([27, 28, 31, 32], 0.6),
-    out = { head: await numbers(square(c, into(X - 1.15 * S, 2.3 * S, w), into(chin - 2.1 * S, 2.3 * S, h), 2.3 * S)) };
+    at = {},
+    out = { at, head: await numbers(square(c, into(X - 1.15 * S, 2.3 * S, w), into(chin - 2.1 * S, 2.3 * S, h), 2.3 * S)) };
   // sometimes there is hardly anything to see of it
   if ((n * 9) / S / S > 0.25) {
-    out.cloth = await numbers(square(c, into(x - s / 2, s, w), into((b[1] + b[3]) / 2 - s / 2, s, h), s));
-    out.whole = await numbers(square(c, into(x - all / 2, all, w), into(top, all, h), all));
+    out.cloth = await numbers(square(c, into(x - s / 2, s, w), into((b[1] + b[3]) / 2 - s / 2, s, h), s), at, 'cloth');
+    out.whole = await numbers(square(c, into(x - all / 2, all, w), into(top, all, h), all), at, 'whole');
   }
-  if (legs) out.legs = await numbers(legs);
+  if (legs) out.legs = await numbers(legs, at, 'legs');
   if (feet) out.feet = await numbers(feet);
   return out;
 }

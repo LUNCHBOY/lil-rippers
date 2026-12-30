@@ -122,8 +122,9 @@ export function ladder(o) {
     table = (league, of = S.leagues) => Object.entries(of[league]).sort(order);
   // ---------- what somebody has done so far: from seasons/ and matches.log, read once at the start and carried on from there ----------
   const lives = new Map(), // id -> { even: { top, past: [season ..], list: [battle ..] }, full }
+    blankLife = () => Object.fromEntries(LEAGUES.map((l) => [l, { top: 0, past: [], list: [] }])),
     life = (id) => {
-      if (!lives.has(id)) lives.set(id, Object.fromEntries(LEAGUES.map((l) => [l, { top: 0, past: [], list: [] }])));
+      if (!lives.has(id)) lives.set(id, blankLife());
       return lives.get(id);
     };
   /** a season that is over, as its file has it. What it brought was written down at its end, so a new list of prizes takes nothing away */
@@ -430,15 +431,18 @@ export function ladder(o) {
         last: S.last && { n: S.last.n, start: S.last.start, end: S.last.end, leagues: one(S.last.leagues) },
       };
     },
-    /** what somebody has done, for themself: their battles, the seasons that are over, and every look those have brought. It is worked out anew each
-     *  time from what is kept, so nobody can miss a prize, however long they were away, and asking twice gives nothing twice: a look is had or not */
+    /** what somebody has done: their battles, the seasons that are over, and every look those have brought. It is worked out anew each time from what is
+     *  kept, so nobody can miss a prize, however long they were away, and asking twice gives nothing twice: a look is had or not.
+     *  key: our own. id: somebody else's, by what the standings call them. That is no secret, and nothing can be done with it but this. Of somebody
+     *  else there is only what the page shows, and not that they cheated or why a battle did not count */
     profile(b) {
       roll();
-      const id = self(b),
-        q = lives.get(id) || life(id),
+      const theirs = b.id !== undefined;
+      if (theirs && (typeof b.id !== 'string' || !lives.has(b.id))) throw err(404, 'Nobody by that name has played here.');
+      const id = theirs ? b.id : self(b),
+        q = lives.get(id) || blankLife(),
         looks = new Set(),
         leagues = {};
-      if (!q.even.list.length && !q.full.list.length && !q.even.past.length && !q.full.past.length) lives.delete(id); // only asked
       for (const l of LEAGUES) {
         const { past, list, top } = q[l],
           p = S.leagues[l][id],
@@ -450,10 +454,10 @@ export function ladder(o) {
           w: all.reduce((n, s) => n + s.w, 0),
           l: all.reduce((n, s) => n + s.l, 0),
           past: past.slice(-WEEKS).reverse(),
-          battles: [...list].reverse(),
+          battles: (theirs ? list.map(({ why, how, mine, ...e }) => ({ ...e, how: how === 'lied' ? 'won' : how })) : [...list]).reverse(),
         };
       }
-      return { id, season: { ...S.season }, leagues, looks: [...looks] };
+      return { id, season: { ...S.season }, leagues, ...(!theirs && { looks: [...looks] }) };
     },
     /** look for a battle, and hear what has become of it. n: a number for this search. v: what they know already */
     async seek(b, who, gone) {
