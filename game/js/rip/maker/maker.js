@@ -16,7 +16,7 @@ import { CLOTHS } from '../../body/cloth.js';
 import { Figure, piece } from '../../ui/figure.js';
 import { bodyReady } from '../../body/body.js';
 import { SKINS, HAIR_COLS, CLOTH, own, second } from '../../cast/mine.js';
-import { BARE, COATS, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, TINTED, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
+import { BARE, COATS, FIELDS, FIRST, NONE, OPEN, PICTURED, SPECIALS, TINTED, WOVEN, clean, idOf, preview, recipeOf, roll } from '../../cast/made.js';
 import { friendly } from '../stage/faces.js';
 import { copy } from '../ui/people.js';
 import { capsule } from '../../ui/shapes.js';
@@ -39,7 +39,7 @@ const PAGES = [
   ['bottom', 'Legs', [['dots', 'botA', 'Colour', CLOTH], ['dots', 'botB', 'Second colour', CLOTH], ['pegs', 'bottom', 'Style'], ['words', 'botCloth', 'Pattern', { plain: 'Plain', ...CLOTHS }], ['dots', 'botC', 'Pattern colour', CLOTH]]],
   ['shoes', 'Shoes', [['dots', 'shoeA', 'Colour', CLOTH], ['dots', 'shoeB', 'Second colour', CLOTH], ['dots', 'sole', 'Sole', [['Goes with it', NONE], ...CLOTH]], ['pegs', 'shoes', 'Style']]],
 ]; // prettier-ignore
-const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Small bun', topknot: 'High bun', pony: 'Ponytail', lowbun: 'Tied back', braid: 'Braid', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap', vest: 'Denim vest', quilted: 'Puffer vest' },
+const NAMES = { none: 'None', 0: 'No', 1: 'Yes', down: 'Moustache', up: 'Curled', crew: 'Crew cut', cloud: 'Big curls', bun: 'Small bun', topknot: 'High bun', pony: 'Ponytail', lowbun: 'Tied back', braid: 'Braid', woolly: 'Tall beanie', kerchief: 'Headscarf', trucker: 'Trucker cap', flatcap: 'Flat cap', vest: 'Denim vest', quilted: 'Puffer vest', blazer: 'Suit jacket', overcoat: 'Long coat', overshirt: 'Open shirt' },
   SLOT = { hat: 'hat', top: 'top', bottom: 'bottom', shoes: 'shoes', glasses: 'glasses', extra: 'extra', hair: 'hair' },
   called = (k, v) => NAMES[v] || WARDROBE[SLOT[k]]?.find((q) => q.id === v)?.name || String(v)[0].toUpperCase() + String(v).slice(1),
   BODY = { guess: 'top', top: 'top', bottom: 'bottom', shoes: 'shoes', extra: 'top' }, // what a picture shows. Everything else is a head
@@ -152,7 +152,7 @@ export function maker({ app, show, view, glass, stand, tint, back, done, from = 
     const put = (v) => (change(v), mark());
     // what can be seen on this top at all
     const SHOWS = {
-      cloth: () => !COATS.includes(me.top),
+      cloth: () => !COATS.includes(me.top) || WOVEN.includes(me.top),
       under: (any) => (me.cloth === 'plain' || COATS.includes(me.top)) && OPEN.includes(me.top) && !BARE.includes(me.top) && (any || me.under !== 'plain'),
       print: () => me.cloth === 'plain' && !COATS.includes(me.top) && !!find('top', me.top).print && me.top !== 'pullover' && !(OPEN.includes(me.top) && me.under !== 'plain'),
     };
