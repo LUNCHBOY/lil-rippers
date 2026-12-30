@@ -254,8 +254,16 @@ export function measure(seen) {
     ear = eye + 0.16,
     hairEar = [share(-0.75, -0.42, ear - 0.04, ear + 0.16, HAIR), share(0.42, 0.75, ear - 0.04, ear + 0.16, HAIR)],
     hat = share(-0.32, 0.32, top - 0.3, top - 0.04, OTHER) + share(-0.32, 0.32, top - 0.3, top - 0.04, CLOTH),
+    onTop = [],
     // cloth on both sides of the face, up to the eyes: a hood
     hood = Math.min(...[-0.7, 0.56].map((x) => share(x, x + 0.14, eye, lip, CLOTH) + share(x, x + 0.14, eye, lip, OTHER)));
+  // and what colour it is: white hair is easily taken for something else
+  if (hat > 0.4)
+    for (let y = top - 0.26; y < top - 0.04; y += 1 / 40)
+      for (let x = -0.3; x <= 0.3; x += 1 / 40) {
+        const i = [OTHER, CLOTH].includes(cell(x, y)) ? pix(...at(x, y)) : -1;
+        if (i >= 0) onTop.push(col(i));
+      }
   // how wide all of them is in cloth, just under the shoulders
   let across = 0;
   for (let y = chin + 0.6; y < chin + 1.1; y += 0.1) {
@@ -411,6 +419,36 @@ export function measure(seen) {
       const i = cell(x, y) === CLOTH ? pix(...at(x, y)) : -1;
       if (i >= 0) cloth.vee.push(col(i));
     }
+  // a tie: a light shirt, something else as wide as a tie, the shirt again, row under row
+  const tie = { rows: 0, of: 0, col: [], sides: [] };
+  for (let y = chin + 0.2; y < chin + 1.1; y += 1 / 40) {
+    const row = [];
+    for (let x = -0.4; x <= 0.4; x += 1 / 40) {
+      const i = cell(x, y) === CLOTH ? pix(...at(x, y)) : -1;
+      row.push(i < 0 ? null : col(i));
+    }
+    const top = row.reduce((a, c) => (c && lum(c) > lum(a) ? c : a), [0, 0, 0]);
+    if (lum(top) < 110) continue;
+    tie.of++;
+    const white = row.map((c) => !!c && hyp(...c.map((v, q) => v - top[q])) < 62);
+    let best = null;
+    for (let a = 1; a < row.length; a++)
+      if (white[a - 1] && !white[a]) {
+        let b = a;
+        while (b < row.length && row[b] && !white[b]) b++;
+        if (white[b] && b - a > 1 && b - a < 13 && (!best || Math.abs(a + b - 32) < Math.abs(best[0] + best[1] - 32))) best = [a, b];
+      }
+    if (!best || Math.abs((best[0] + best[1]) / 2 - 16) > 7) continue;
+    // beyond the shirt comes the jacket, on both sides
+    let [l, r] = [best[0] - 1, best[1]];
+    while (white[l]) l--;
+    while (white[r]) r++;
+    if (l < 0 || r >= row.length) continue;
+    tie.rows++;
+    tie.col.push(row[(best[0] + best[1]) >> 1]);
+    tie.sides.push(top);
+  }
+  cloth.tie = tie;
   for (let y = chin + 0.15; y < Math.min(Y1, chin + 1.9); y += 1 / 30)
     for (let x = -1.15; x <= 1.15; x += 1 / 30)
       if (cell(x, y) === CLOTH) {
@@ -634,6 +672,7 @@ export function measure(seen) {
       all: hairPx.all,
     },
     hat,
+    onTop,
     across,
     hatPx,
     glasses: { under, bridge: mid(bridge), calm: mid(calm) },
@@ -666,9 +705,11 @@ function cutOf(H, head, hatted) {
     [bald, buzz, short, middle, long, tied] =
       H.back > 0.26 ? [0, 0, 0.05, 0.16, 1, 0.12]
       : H.back > 0.1 ? [0.02, 0.02, 0.2, 1, 0.8, 0.2]
+      // a lot of it, down to the chin on both sides
+      : H.n > 1.3 && H.low > -0.2 && Math.min(...H.ear) > 0.6 && H.side > 0.6 && !hatted ? [0, 0, 0.05, 1, 0.4, 0.2]
       : ear > 0.35 ? [0.05, 0.05, 0.5, 1, 0.4, 0.5]
       : [0.8, 1, 1, 0.3, 0.12, 0.75], // prettier-ignore
-    few = H.n < 0.03 && !hatted ? [4, 1, 0.1, 0.1] : H.n < 0.2 && !hatted ? [2, 2, 0.5, 0.5] : H.n > 0.55 ? [0.2, 0.2, 1, 1] : [1, 1, 1, 1],
+    few = head && head.hair.bald + head.hair.buzz < 0.2 ? [0.2, 0.2, 1, 1] : H.n < 0.03 && !hatted ? [4, 1, 0.1, 0.1] : H.n < 0.2 && !hatted ? [2, 2, 0.5, 0.5] : H.n > 0.55 ? [0.2, 0.2, 1, 1] : [1, 1, 1, 1],
     says = head?.hair || { bald: 0.4, buzz: 0.5, short: 1, middle: 1, long: 1, tied: 0.4 },
     all = { bald: bald * few[0], buzz: buzz * few[1], short: short * few[2], middle, long, tied: tied * few[3] },
     [kind] = Object.keys(all).reduce((b, k) => (all[k] * says[k] > b[1] ? [k, all[k] * says[k]] : b), ['short', 0]),
@@ -719,7 +760,8 @@ export function likeness(seen) {
       return hex(rgbOf([q[0], clamp(q[1] * (q[1] > 0.1 ? sat : 0.8), 0, 0.85), q[2]]));
     };
   // ---- hair: neither its shine nor its shadows
-  const H = m.hair,
+  const crowned = m.onTop.length > 20 && m.hair.n < 0.05 && head?.hat.none > 0.7 && head.hair.short > 0.5,
+    H = crowned ? { ...m.hair, all: m.onTop, n: 0.3 } : m.hair,
     by = [...H.all].sort((a, b) => lum(a) - lum(b)),
     part = by.slice(Math.floor(by.length * 0.3), Math.floor(by.length * 0.78)),
     raw = part.length ? [0, 1, 2].map((i) => part.reduce((s, c) => s + c[i], 0) / part.length) : [74, 48, 40];
@@ -737,7 +779,7 @@ export function likeness(seen) {
   else if (grey) hair = hex(rgbOf([q[0], q[1] * 0.5, clamp(q[2] + 0.05, 0.42, 0.86)]));
   else if (H.n < 0.05 && about < 0.8 && head) hair = '#2a1e27';
   // black hair in the sun looks brown
-  else if (!dyed && head && about < 0.68 && lum(raw) < 105) hair = blend(hair, '#2a1e27', 0.8);
+  else if (!dyed && head && about < 0.68 && lum(raw) < (head.skin.dark + head.skin.brown > 0.7 && vivid(raw) < 0.3 ? 135 : 105)) hair = blend(hair, '#2a1e27', 0.8);
   else if (q[2] < 0.24 && q[1] < 0.22) hair = blend(hair, '#2a1e27', 0.8);
   else if (q[2] < 0.5 && q[1] < 0.24) hair = blend(hair, '#74492f', 0.6);
   else if (q[2] < 0.13) hair = blend(hair, '#2c2026', 0.75);
@@ -750,7 +792,7 @@ export function likeness(seen) {
     // cloth above the forehead is a hat, unless it goes on down both cheeks. What kind of hat, the eye says
     on = Object.entries(head?.hat || {}).filter(([k]) => k !== 'none' && k !== 'hood').sort((a, b) => b[1] - a[1])[0],
     hooded = m.cloth.hood > 0.4 || (head && head.hat.hood > 0.3 && head.hat.hood > on[1] * 0.8),
-    hatted = !hooded && (m.hat > 0.5 ? !(head?.hat.none > (H.n > 1.3 ? 0.5 : 0.85)) : on?.[1] > 0.7);
+    hatted = !hooded && (m.hat > 0.5 ? !(head?.hat.none > (H.n > 1.3 ? 0.5 : 0.7)) : on?.[1] > 0.7);
   o.hat = !hatted ? 'none' : { cap: 'cap', beanie: 'fisher', brim: 'flatcap', band: 'kerchief' }[on?.[0]] || 'cap';
   o.hair = cutOf(H, head, hatted);
   sure.hair = 0.7;
@@ -924,6 +966,17 @@ export function likeness(seen) {
         // these have their stripes sewn in
         if (kind === 'bands' && (t.top === 'jumper' || t.top === 'rugby')) (t.cloth = 'plain'), (t.topB = ink !== NONE ? ink : lum(num(ground)) > 150 ? '#2b2f6b' : '#fff1d6'), (t.topC = NONE);
       }
+    }
+    // on a suit stripes are thin and soft
+    if ((t.top === 'blazer' || t.top === 'overcoat') && ['bands', 'pins'].includes(t.cloth)) (t.cloth = 'pins'), (t.topC = blend(t.topA, t.topC === NONE ? '#fff1d6' : t.topC, 0.3));
+    // and so are the checks
+    else if (t.top === 'blazer' && ['check', 'plaid'].includes(t.cloth) && asked.top?.suit > 0.6 && t.topC !== NONE) t.topC = blend(t.topA, t.topC, 0.35);
+    // a tie: 20 of 40 were found, and none on 99 people without one
+    const T = m.cloth.tie;
+    if ((t.top === 'blazer' || t.top === 'overcoat') && T.rows > 2 && asked.top?.suit > 0.75 && asked.collar?.collar > 0.85) {
+      const shirt = paint(colours(T.sides, 2)[0]),
+        ink = paint(colours(T.col, 3)[0]);
+      if (hyp(...colours(T.col, 3)[0].slice(0, 3).map((v, i) => v - colours(T.sides, 2)[0][i])) > 105 && far(ink, shirt) > 80) (t.under = 'tie'), (t.topB = shirt), (t.garb = ''), t.cloth === 'pins' && (t.cloth = 'plain'), t.cloth === 'plain' && (t.topC = ink);
     }
     return t;
   };

@@ -11,7 +11,7 @@ import { find } from '../body/wardrobe.js';
 import { EYES, BROWS } from '../body/face.js';
 import { dye, SKINS, HAIR_COLS, CLOTH } from './mine.js';
 import { cleanName } from './names.js';
-import { CLOTHS } from '../body/cloth.js';
+import { CLOTHS, UNDER } from '../body/cloth.js';
 import { unpack as garbOf, MOST as GARB } from '../body/garb.js';
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -83,7 +83,7 @@ export const FIELDS = {
   extra: pick(['none', 'shades', 'pendant', 'locket', 'hipbag', 'sling', 'tie', 'scarf']),
   // ---- since the clothes are read from the photo, too. Ids from before end here
   cloth: pick(['plain', ...Object.keys(CLOTHS)]), // what the top is made of
-  under: pick(['plain', ...Object.keys(CLOTHS)]), // and the shirt under an open one
+  under: pick(['plain', ...Object.keys(UNDER)]), // and the shirt under an open one
   topC: colour('#000000'), // the colour of either pattern. Black: one that goes with it
   // ---- since each piece is found by itself
   extraCol: colour('#000000'), // of a scarf or a tie. Black: the one it comes with
@@ -229,14 +229,14 @@ function topOf(o) {
   }
   const coat = COATS.includes(o.top);
   if (coat) (t.fabric = `coat:${{ vest: 'denim', quilted: 'puffer' }[o.top] || o.top}${WOVEN.includes(o.top) && o.cloth !== 'plain' ? `~${o.cloth}~${patterned(o, o.topA)}` : ''}:${o.topA}`), (t.print = 'none');
-  if (coat && o.under !== 'plain' && !BARE.includes(o.top)) t.fabric += `:${o.under}:${o.topB}:${patterned(o, o.topB)}`;
+  if (coat && o.under !== 'plain' && !BARE.includes(o.top) && (o.under !== 'tie' || WOVEN.includes(o.top))) t.fabric += `:${o.under}:${o.topB}:${patterned(o, o.topB)}`;
   if (coat) return t;
   if (o.cloth !== 'plain') {
     t.fabric = `cloth:${o.cloth}:${o.topA}:${patterned(o, o.topA)}${dress(o) ? ':dress' : ''}`;
     t.print = 'none';
     // a sewn-in stripe would lie across the pattern
     if (['oxford', 'jumper', 'rugby', 'knit'].includes(o.top)) t.colors.stripe = o.topA;
-  } else if (o.under !== 'plain' && OPEN.includes(o.top) && !BARE.includes(o.top)) {
+  } else if (Object.hasOwn(CLOTHS, o.under) && OPEN.includes(o.top) && !BARE.includes(o.top)) {
     t.print = 'cloth-' + o.under;
     t.inks = [patterned(o, o.topB), o.topB];
   }
