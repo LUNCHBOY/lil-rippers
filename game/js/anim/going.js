@@ -59,8 +59,8 @@ export class Going {
       fwd = pv[0] * s + pv[2] * k,
       sv = Math.hypot(p.vx, p.vz),
       ground = p.mode === MOVE.GROUND && !(an.ctx_.crouch > 0.03);
-    // out of a roll and straight on: the first steps lose a little speed, nobody is pulling up
-    this.rolled = p.mode === MOVE.ROLL ? 0 : (this.rolled ?? 1) + dt;
+    // out of a roll or a slide and straight on: the first steps lose a little speed, nobody is pulling up
+    this.rolled = p.mode === MOVE.ROLL || (p.mode === MOVE.SLIDE && !an.own) ? 0 : (this.rolled ?? 1) + dt;
     const settled = this.rolled > 0.12;
     rv[0] = p.vx;
     rv[2] = p.vz;
@@ -148,7 +148,9 @@ export class Going {
       if (this.off < 0.15 && !m.back) this.burst = Math.max(this.burst, ease(1.5, 5, sv * size));
       if (this.wayT > 0.1) m.back = true;
       else if (Math.abs(way) < 1.6) m.back = false;
-      const to = m.back ? wrap(way - Math.PI) : Math.abs(way) > 1.95 ? 0 : way;
+      let to = m.back ? wrap(way - Math.PI) : Math.abs(way) > 1.95 ? 0 : way;
+      // on their way round already the hips do not hurry ahead of the rest
+      if (!an.rig.baby && to * m.spin > 0) to *= 1 - ease(2, 7, Math.abs(m.spin));
       an.hipTurn = damp(an.hipTurn, clamp(to, -1.25, 1.25) * 0.78, 11, dt);
     }
     m.hip = an.hipTurn;

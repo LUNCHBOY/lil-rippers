@@ -350,8 +350,8 @@ function cats(L) {
     t2 = light(L.put(tail, [0.1, 0.26, -0.74]));
   one.add(head, t1, ...legs);
   old.add(oldHead, t2);
-  // round the slab and through the grass
-  const way = (a) => [18.35 + 1.75 * cos(a) + 0.35 * cos(3 * a), -41.4 + 4.7 * sin(a)];
+  // through the grass, past the slab and the foot of the arch and never into them
+  const way = (a) => [17 + 0.9 * cos(a) + 0.3 * cos(3 * a), -41.4 + 4.4 * sin(a)];
   let a = 0,
     go = 1,
     step = 0,

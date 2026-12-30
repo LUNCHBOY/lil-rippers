@@ -172,19 +172,23 @@ const wall = (z0, z1, h, x = 6, y = 0) => ({ t: 'box', c: [0, y + (h - y) / 2, (
     const place = { name: 'yard', surf: { floor: { label: 'yard', mat: 'stone', floor: 'stone' } }, col: [wall(-60, 60, 0, 60, -1), ...col], more: [], dyn: [], holds: [], spawn: { x: 0, z: 0 }, low: -2 }; // prettier-ignore
     return { place, phys: new Physics(place, []), scene: { add() {}, remove() {} }, R: {} };
   },
-  side = { t: 'box', c: [1.05, 2, -8], h: [0.4, 2, 7], r: [0, 0, 0], s: 'floor' },
+  side = { t: 'box', c: [1.05, 2, 8], h: [0.4, 2, 7], r: [0, 0, 0], s: 'floor' },
   on = { mz: 1, b: BTN.SPRINT },
   J = (o, a, b, t) => (t >= a && t < b ? { ...o, b: (o.b || 0) | BTN.JUMP } : o),
   YARD = {
-    'low wall': [[wall(-5, -5.3, 0.9)], (t) => J(on, 0.62, 0.8, t)],
-    crate: [[wall(-5, -12, 1.2)], (t) => J(on, 0.55, 0.8, t)],
-    'high edge': [[wall(-5, -12, 2.3)], (t) => J(on, 0.5, 0.9, t)],
-    'hang and up': [[wall(-5, -12, 2.9)], (t) => J(t < 2 ? on : { mz: 1 }, t < 2 ? 0.5 : 2.4, t < 2 ? 0.95 : 2.8, t)],
-    'along the wall': [[side], (t) => J(t < 0.25 ? { mz: 1, b: BTN.SPRINT } : { mz: 1, mx: 0.35, b: BTN.SPRINT }, 0.55, 1.6, t)],
-    'jump on the spot': [[], (t) => J({}, t % 1.2, 0.2, 0.4 + t - (t % 1.2))],
+    'low wall': [[wall(5, 5.3, 0.9)], (t) => J(on, 0.62, 0.8, t)],
+    crate: [[wall(5, 12, 1.2)], (t) => J(on, 0.55, 0.8, t)],
+    'high edge': [[wall(5, 12, 2.3)], (t) => J(on, 0.5, 0.9, t)],
+    'hang and up': [[wall(5, 12, 2.9)], (t) => J(t < 2 ? on : { mz: 1 }, t < 2 ? 0.5 : 2.4, t < 2 ? 0.95 : 2.8, t)],
+    'along the wall': [[side], (t) => J(t < 0.25 ? { mz: 1, b: BTN.SPRINT } : { mz: 1, mx: -0.35, b: BTN.SPRINT }, 0.55, 1.6, t)],
+    'jump on the spot': [[], (t) => J({}, 0.2, 0.4, t % 1.2)],
     'running jump': [[], (t) => J(on, 0.7, 1, t)],
     slide: [[], (t) => (t > 0.8 && t < 1.5 ? { mz: 1, b: BTN.SPRINT | BTN.SLIDE } : on)],
     'off a roof': [[wall(3, -3, 3.4)], () => on, 3.4],
+    'run and back': [[], (t) => ({ mz: floor(t / 0.9) % 2 ? -1 : 1, b: BTN.SPRINT })],
+    'jog and back': [[], (t) => ({ mz: floor(t / 0.9) % 2 ? -1 : 1 })],
+    'walk and back': [[], (t) => ({ mz: floor(t / 0.9) % 2 ? -0.3 : 0.3 })],
+    'round corners': [[], (t) => [{ mz: 1 }, { mx: 1 }, { mz: -1 }, { mx: -1 }][floor(t / 0.6) % 4]],
   };
 for (const [n, [col, f, y = 0]] of Object.entries(YARD))
   for (const id of BODIES)
