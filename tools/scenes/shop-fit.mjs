@@ -16,8 +16,9 @@ export default async ({ page, shot, log }) => {
         q = (s) => document.querySelector(s);
       for (const b of document.querySelectorAll('.it')) {
         b.click();
-        const p = [...document.querySelectorAll('.ware > p:not(.on):not(.need)')][0],
-          lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)),
+        const p = document.querySelector('.ware > p:not(.on, .need)');
+        if (!p) continue; // what a part is for only shows when you point at it
+        const lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)),
           low = q('.ware').getBoundingClientRect().bottom + 6 - q('.shelves').getBoundingClientRect().top;
         if (lines > (p.matches('.how') ? 2 : 1)) out.push(`${b.dataset.id}: ${lines} lines: ${p.textContent}`);
         if (low > 0) out.push(`${b.dataset.id}: paper ${low.toFixed(0)}px under the shelves`);

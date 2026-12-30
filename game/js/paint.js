@@ -129,7 +129,8 @@ function dress(m, s) {
       '#include <normal_fragment_begin>',
       `float faceDirection = gl_FrontFacing ? 1. : -1.;
 #ifdef FLAT_SHADED
-  vec3 normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+  // no vViewPosition: Lambert, Phong and Toon declare it in the chunks we leave out below
+  vec3 normal = normalize(mat3(viewMatrix) * cross(dFdx(rbVw), dFdy(rbVw)));
 #else
   vec3 normal = normalize(vNormal + 1e-6);
   #ifdef DOUBLE_SIDED

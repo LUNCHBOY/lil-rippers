@@ -33,7 +33,7 @@ export { FAIR, TABLE, among, strengthAt } from './strength.js';
 const CROWNS = {
   trio: {
     name: 'Three Teeth',
-    line: 'Three honest hits a turn.',
+    line: 'Crack your rival with three chunky teeth.',
     rarity: 'common',
     price: 100,
     lock: null,
@@ -41,7 +41,7 @@ const CROWNS = {
   },
   petal: {
     name: 'Daisy',
-    line: 'Soft edges. Hits hardly move it.',
+    line: 'Soak up big hits with soft round petals.',
     rarity: 'common',
     price: 140,
     lock: null,
@@ -49,7 +49,7 @@ const CROWNS = {
   },
   ring: {
     name: 'Doughnut',
-    line: 'No teeth, so nothing to catch on.',
+    line: 'Let rivals glance off your smooth, round rim.',
     rarity: 'common',
     price: 160,
     lock: null,
@@ -57,38 +57,38 @@ const CROWNS = {
   },
   saw: {
     name: 'Pizza Cutter',
-    line: 'A rim with an edge all the way round.',
+    line: 'Carve into your rival with a razor-sharp rim.',
     stats: st(8, -8, 6, -6),
   },
   hook: {
     name: 'Can Opener',
-    line: 'Good hits steal health.',
+    line: 'Steal health with every good hit.',
     stats: st(0, -4, 10, -6),
   },
   hammer: {
     name: 'Mallet',
-    line: 'Hits hard. Flies far when hit.',
+    line: 'Land crushing hits, but fly far when you’re hit.',
     stats: st(22, -16, -14, 8),
   },
   wing: {
     name: 'Ceiling Fan',
-    line: 'Good hits lift the other one.',
+    line: 'Scoop your rival into the air with a good hit.',
     stats: st(6, -2, 10, -14),
   },
   bramble: {
     name: 'Bramble',
-    line: 'Thorns. Hitting it hurts.',
+    line: 'Make your rival pay for every hit.',
     stats: st(10, -4, 2, -8),
   },
   churro: {
     name: 'Churro',
-    line: 'Ridges all round. They rub.',
+    line: 'Scrape your rival with crunchy sugar ridges.',
     city: 'mexico',
     stats: st(6, -6, -2, 2),
   },
   fins: {
     name: 'Surf Fins',
-    line: 'Slips under and lifts.',
+    line: 'Slide in low and toss your rival upward.',
     city: 'malibu',
     stats: st(2, 2, 8, -12),
   },
@@ -96,7 +96,7 @@ const CROWNS = {
 const WEIGHTS = {
   washer: {
     name: 'Washer',
-    line: 'Plain metal. Does its job.',
+    line: 'Count on a steady spin and no surprises.',
     rarity: 'common',
     price: 100,
     lock: null,
@@ -104,12 +104,12 @@ const WEIGHTS = {
   },
   cog: {
     name: 'Cog',
-    line: 'More punch. Tires sooner.',
+    line: 'Trade a little stamina for a lot more punch.',
     stats: st(10, -8, -4, 2),
   },
   brick: {
     name: 'Brick',
-    line: 'More health. Hard to push, slow to turn.',
+    line: 'Plant yourself like a wall and refuse to budge.',
     rarity: 'common',
     price: 180,
     lock: null,
@@ -117,34 +117,34 @@ const WEIGHTS = {
   },
   feather: {
     name: 'Feather',
-    line: 'Light and nimble. Flies when it is hit.',
+    line: 'Dart around the bowl before hits can land.',
     stats: st(-4, 2, 14, -12),
   },
   halo: {
     name: 'Hula Hoop',
-    line: 'Spins the longest. Slow to turn.',
+    line: 'Keep spinning long after your rival gets tired.',
     stats: st(-8, 16, -12, 4),
   },
   gyro: {
     name: 'Gyro',
-    line: 'Stands itself up after a hit.',
+    line: 'Snap upright again after every heavy hit.',
     stats: st(-12, 8, -6, 10),
   },
   pretzel: {
     name: 'Pretzel',
-    line: 'Solid. Hits do not rock it much.',
+    line: 'Stay steady while hits crunch against you.',
     city: 'orem',
     stats: st(4, -6, -8, 10),
   },
   buoy: {
     name: 'Life Ring',
-    line: 'Bobs back up, every time.',
+    line: 'Bob right back up every time you get knocked.',
     city: 'malibu',
     stats: st(-6, 4, -2, 4),
   },
   balloon: {
     name: 'Balloon',
-    line: 'Hardly there. Floats on and on.',
+    line: 'Float around lightly and outlast your rival.',
     city: 'anatolia',
     stats: st(-10, 10, 12, -12),
   },
@@ -152,7 +152,7 @@ const WEIGHTS = {
 const TIPS = {
   marble: {
     name: 'Marble',
-    line: 'Rolls wide, lazy circles.',
+    line: 'Roll wide, lazy loops around the bowl.',
     rarity: 'common',
     price: 100,
     lock: null,
@@ -160,7 +160,7 @@ const TIPS = {
   },
   cone: {
     name: 'Cone',
-    line: 'Goes back to the middle.',
+    line: 'Claim the middle and drift back every time.',
     rarity: 'common',
     price: 150,
     lock: null,
@@ -168,7 +168,7 @@ const TIPS = {
   },
   flat: {
     name: 'Flat Foot',
-    line: 'Races about. Tires fast.',
+    line: 'Race around at top speed until you run dry.',
     rarity: 'common',
     price: 170,
     lock: null,
@@ -176,39 +176,39 @@ const TIPS = {
   },
   rubber: {
     name: 'Eraser',
-    line: 'Steers best. Loses spin sooner.',
+    line: 'Grip the bowl and turn exactly where you want.',
     stats: st(2, -10, 4, 4),
   },
   needle: {
     name: 'Needle',
-    line: 'Barely moves, hardly tires.',
+    line: 'Balance on a pinpoint and spin for ages.',
     stats: st(-4, 14, -6, -4),
   },
   spring: {
     name: 'Bedspring',
-    line: 'Hops. Hits do not throw it as far.',
+    line: 'Hop over trouble and land ready for more.',
     stats: st(4, -4, 10, -10),
   },
   wheel: {
     name: 'Trolley Wheel',
-    line: 'Fast and straight. Hates corners.',
+    line: 'Charge in a straight line at blazing speed.',
     stats: st(12, -10, 10, -12),
   },
   whisk: {
     name: 'Cocoa Whisk',
-    line: 'Whirls in curls. Grips well.',
+    line: 'Whirl in tight curls without losing your grip.',
     city: 'mexico',
     stats: st(-2, -6, 8, 0),
   },
   cart: {
     name: 'Cart Wheel',
-    line: 'Fast, and always pulls to one side.',
+    line: 'Swerve in fast from an unexpected side.',
     city: 'orem',
     stats: st(6, -4, 8, -10),
   },
   chimney: {
     name: 'Fairy Chimney',
-    line: 'Stone with a hat. Stays put.',
+    line: 'Stand firm in the middle like ancient stone.',
     city: 'anatolia',
     stats: st(-6, 8, -12, 10),
   },
@@ -216,10 +216,10 @@ const TIPS = {
 // a cord has no stats: it is only the first three seconds. For the shop it shows two numbers of the simulation, never copied by hand:
 // power, the spin of a perfect rip, and window, the ticks either side of the beat that are perfect
 const CORDS = {
-  string: { name: 'Shoelace', line: 'Easy to time.', rarity: 'common', price: 100, lock: null },
-  zip: { name: 'Zip', line: 'Very easy to time. Slightly weak.', rarity: 'uncommon', price: 250, lock: null },
-  chain: { name: 'Bike Chain', line: 'Strong. Bad when mistimed.', rarity: 'rare', price: 500, lock: 'ouch' },
-  crank: { name: 'Fishing Reel', line: 'A long, calm pull. Lands slowly.', rarity: 'rare', price: 500, lock: 'beat' },
+  string: { name: 'Shoelace', line: 'Rip with a relaxed, easy rhythm.', rarity: 'common', price: 100, lock: null },
+  zip: { name: 'Zip', line: 'Nail the timing easily for slightly less power.', rarity: 'uncommon', price: 250, lock: null },
+  chain: { name: 'Bike Chain', line: 'Rip at full power if you can hit the beat.', rarity: 'rare', price: 500, lock: 'ouch' },
+  crank: { name: 'Fishing Reel', line: 'Take a long, calm pull and land gently.', rarity: 'rare', price: 500, lock: 'beat' },
 }; // prettier-ignore
 const CORES = {
   schnauzer: {
