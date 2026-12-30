@@ -16,10 +16,7 @@ const cream = '#fff1d6',
 /** trees on the deck: x, z in the model, how wide the box is */
 export const BOXES = [
   [-17.9, -31.2, 1.4],
-  [21.1, -31.7, 1.5],
-  [30, -39.4, 1.4],
   [30, -31.8, 1.5],
-  [11.6, -53.6, 1.4],
   [30, -50.6, 1.4],
   [-30, -44.5, 1.4],
 ];
@@ -49,7 +46,7 @@ function truck(o, name, c, c2, seed) {
   for (const y of [1.45, 1.9]) shelf(o, -1.25, 1.65, y, -1.66, 0.24), goods(o, -1.2, 1.6, y, -1.5, y < 1.6 ? 'jvbo' : 'sbjj', { k: 1, seed: seed + y });
   counter(o, -1.4, 1.8, -0.4, 0.3, 1.02, c2, cream);
   for (const [x, k] of [[-0.8, '#e8a05c'], [0.1, '#8f3a24']]) o.lathe([x, 1.02, -0.05], [[0.2, 0], [0.22, 0.24], [0.24, 0.26, gold], [0.2, 0.26, k], [0, 0.25, k]], paint('#6a7690', { seg: 14 })), steam(o, x, 1.35, -0.05, 0.24, 1); // prettier-ignore
-  bands(o, -2.2, 2.2, [[0.38, 0.1, 0.03, c2], [0.52, 0.05, 0.03, cream]]);
+  bands(o, -2.215, 2.215, [[0.38, 0.1, 0.03, c2], [0.52, 0.05, 0.03, cream]]);
   awning(o, -1.55, 1.95, 2.55, 0.36, 1.15, [c2, cream], { w: 0.35 });
   sign(o, name, 0.1, 3.18, -0.2, 3.7, { board: navy, t: 0.12 });
   for (const x of [-1.5, 1.5])
@@ -129,7 +126,7 @@ function boxes(o) {
     for (let k = 0; k < 6; k++) bush(o, x + (w / 2 - 0.25) * cos(k * 1.05), 0.62, z + (w / 2 - 0.25) * sin(k * 1.05), 0.24, { c: ['#5f8f4a', '#7ea950'][k % 2], bloom: k % 2 ? ['#f2552c', '#ffd56b', '#e8447a'][i % 3] : null, n: 6 }); // prettier-ignore
   });
   // long troughs of beach grass and lupins, where the promenade would be bare
-  for (const [x, z, w] of [[12.8, -41.3, 2.4], [18.6, -41.3, 1.8], [7, -41.3, 1.8], [-4.4, -41.3, 1.8]]) { // prettier-ignore
+  for (const [x, z, w] of [[12.8, -41.3, 2.4], [-4.4, -41.3, 1.8]]) { // prettier-ignore
     o.box([x, 0.24, z], [w, 0.48, 0.66], paint(teal, { s: 'wood' }));
     beam(o, [x - w / 2 - 0.04, 0.46, z - 0.37], [x + w / 2 + 0.04, 0.53, z + 0.37], gold);
     beam(o, [x - w / 2 + 0.05, 0.5, z - 0.28], [x + w / 2 - 0.05, 0.54, z + 0.28], '#5a3040');
@@ -141,7 +138,7 @@ function boxes(o) {
     }
     for (let i = 0; i < w * 5; i++) flower(o, x - w / 2 + 0.2 + r() * (w - 0.4), 0.52, z - 0.2 + r() * 0.4, 0.42 + r() * 0.24, ['#7f6fd0', '#e8779a', '#fff1d6'][i % 3], 'spike', { k: 1.5 }); // prettier-ignore
   }
-  for (const [x, z] of [[-10.7, -42.05], [6.2, -47.9], [14.6, -41.6], [26, -45.9], [-29.9, -47]]) lampPost(o, x, z, { c: navy, h: 3.7, arms: 2, yaw: PI / 2 }); // prettier-ignore
+  for (const [x, z] of [[-10.7, -42.05], [14.6, -41.6], [-29.9, -47]]) lampPost(o, x, z, { c: navy, h: 3.7, arms: 2, yaw: PI / 2 }); // prettier-ignore
 }
 /** behind the glass of the aquarium and of the pavilion: water, weed, sand. The fish that move are in crowd-life.js */
 function tank(o, x0, x1, y0, y1, z, seed) {
@@ -161,15 +158,15 @@ function tank(o, x0, x1, y0, y1, z, seed) {
       h = 0.18 + r() * 0.3;
     for (let k = -1; k <= 1; k++) q(disc(x + k * 0.13, y0 + 0.2 + h * (k ? 0.6 : 1), 0.1 + r() * 0.05, 8), k ? tone(c, -0.14) : c, 0.03 + (i % 4) * 0.008 + (k ? 0 : 0.004));
   }
-  for (let i = 0; i < W * 1.3; i++) {
+  for (let i = 0; i < W * 0.8; i++) {
     const x = x0 + 0.2 + r() * (W - 0.4),
       h = H * (0.45 + r() * 0.45);
     for (let k = 0; k < 6; k++) {
       const y = y0 + 0.12 + (h * k) / 6,
         a = 0.09 * sin(k * 1.4 + i),
         b = 0.09 * sin((k + 1) * 1.4 + i);
-      q([[x + a - 0.035, y], [x + a + 0.035, y], [x + b + 0.035, y + h / 6], [x + b - 0.035, y + h / 6]], i % 2 ? '#2f7a4a' : '#56994c', 0.066 + (i % 3) * 0.008);
-      q([[x + a, y + 0.03], [x + a + (k % 2 ? 0.2 : -0.2), y + h / 8], [x + a, y + 0.1]].slice(0, 3), i % 2 ? '#3f9156' : '#6fb25a', 0.07 + (i % 3) * 0.008);
+      q([[x + a - 0.035, y], [x + a + 0.035, y], [x + b + 0.035, y + h / 6], [x + b - 0.035, y + h / 6]], i % 2 ? '#2f7a4a' : '#56994c', 0.064 + i * 0.006);
+      q([[x + a, y + 0.03], [x + a + (k % 2 ? 0.2 : -0.2), y + h / 8], [x + a, y + 0.1]].slice(0, 3), i % 2 ? '#3f9156' : '#6fb25a', 0.067 + i * 0.006);
     }
   }
 }
@@ -232,16 +229,16 @@ function octopus(o) {
 }
 /** in the shade under Overlook Walk: bicycles to borrow, tables for chess, a long mosaic */
 function under(o) {
-  for (let i = 0; i < 6; i++) {
-    const x = 8.9 + i * 0.72;
+  for (let i = 0; i < 4; i++) {
+    const x = 9.4 + i * 0.86;
     o.tube([[x - 0.2, 0, -31.35], [x - 0.2, 0.72, -31.35], [x + 0.2, 0.72, -31.35], [x + 0.2, 0, -31.35]], 0.03, paint(teal, { seg: 6 }));
-    if (i !== 3) bicycle(o, x, -31.55, { yaw: PI / 2, c: [red, '#3f7fc4', gold, teal, '#e8779a', '#8f6fc4'][i] });
+    if (i !== 2) bicycle(o, x, -31.55, { yaw: PI / 2, c: [red, '#3f7fc4', gold, teal, '#e8779a', '#8f6fc4'][i] });
   }
   o.in(10.7, 0, -30.4, PI, (q) => {
     for (const x of [-1.45, 1.45]) q.box([x, 1.35, 0], [0.1, 2.7, 0.1], paint(navy, { s: 'metal' }));
     sign(q, 'bikes', 0, 2.35, 0.06, 2.7, { board: navy });
   });
-  for (const [x, z] of [[16.4, -34], [16.6, -37.4]]) { // prettier-ignore
+  for (const [x, z] of [[16.4, -34]]) { // prettier-ignore
     o.box([x, 0.36, z], [0.26, 0.72, 0.26], paint('#c1bfae'));
     o.box([x, 0.74, z], [0.86, 0.08, 0.86], paint(cream, { s: 'stone' }));
     o.hardBox([x, 0.38, z], [0.8, 0.76, 0.8], { s: 'stone' });
@@ -280,13 +277,13 @@ function stalls(o) {
         floorOn(q, rect(x + 0.015, z + 0.015, Math.min(x + 1.265, WALK.right - 0.2), Math.min(z + 1.185, -30.2)), rim ? '#c9a184' : ['#ead9ba', '#e0cba8', '#f0e2c6', '#d9c2a0'][(i * 5 + j * 3 + ((i * j) % 3)) % 4], 0.008, { m: 'mark' });
       }
     // fish on ice in boxes before the fishmonger, buckets before the flowers, baskets before the fruit
-    for (const [x, c] of [[0.35, '#ff8a5c'], [1.5, '#c9dbe8']]) crate(q, x, -34.0, 0.95, 0.42, 0.62, { c: teal, fill: c, r: 0.085 }); // prettier-ignore
-    for (const [x, y, c, k] of [[5.55, 0, '#e8447a', 'big'], [9.35, 0, '#ffd56b', 'daisy'], [9.8, 0, '#8f6fc4', 'spike']]) // prettier-ignore
+    for (const [x, c] of [[0.35, '#ff8a5c']]) crate(q, x, -34.0, 0.95, 0.42, 0.62, { c: teal, fill: c, r: 0.085 }); // prettier-ignore
+    for (const [x, y, c, k] of [[5.55, 0, '#e8447a', 'big']]) // prettier-ignore
       for (let i = 0; i < 9; i++) {
         if (!i) q.lathe([x, y, -33.9], [[0.15, 0], [0.2, 0.36], [0, 0.34, '#3a4a5e']], paint(teal, { seg: 12 }));
         flower(q, x + 0.1 * cos(i * 2.4), 0.3, -33.9 + 0.1 * sin(i * 2.4), 0.42 + (i % 3) * 0.06, c, k, { k: 1.7, lean: 0.5, dir: i * 2.4 });
       }
-    for (const [x, c] of [[11.1, '#f2552c'], [14.8, '#9bbe54'], [15.7, '#ffb936']]) crate(q, x, -33.95, 0.74, 0.46, 0.6, { c: '#cf8456', fill: c, r: 0.09 });
+    for (const [x, c] of [[11.1, '#f2552c']]) crate(q, x, -33.95, 0.74, 0.46, 0.6, { c: '#cf8456', fill: c, r: 0.09 });
     q.in(17.3, 0, -34.6, -PI / 2, (k) => {
       k.box([0, 0.45, 0], [2.2, 0.9, 0.7], paint(cedar, { s: 'wood' })), k.box([0, 0.93, 0], [2.4, 0.07, 0.9], paint(cream, { s: 'wood' }));
       goods(k, -1, 1, 0.965, 0.1, 'jvjojv', { k: 1.1, seed: 4 });

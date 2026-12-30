@@ -128,7 +128,7 @@ export function bridge(out) {
     n = 6,
     L = Array.from({ length: n + 1 }, (_, i) => at(i / n));
   planks(out, L, BRIDGE.w, 5);
-  for (const k of [-0.62, 0.62])
+  for (const k of [0.3 - BRIDGE.w, BRIDGE.w - 0.3])
     for (let i = 0; i < n; i++) {
       const p = at(i / n, k), q = at((i + 1) / n, k); // prettier-ignore
       out.rod(
@@ -144,7 +144,7 @@ export function bridge(out) {
         W(i % 3 ? C.moss : C.moss3, { seg: 7, open: 1 }),
       );
     }
-  for (const k of [-0.98, 0.98]) {
+  for (const k of [-BRIDGE.w - 0.06, BRIDGE.w + 0.06]) {
     for (let i = 0; i <= n; i++) {
       const p = at(i / n, k);
       out.rod(
@@ -358,11 +358,9 @@ export function giants(out) {
 export const DRIFT = [
   [[-16.5, -15.9], [-7.6, -17.2], 0.44, 0.36],
   [[-3.4, -16.2], [3.6, -15.6], 0.46, 0.38],
-  [[5.2, -16.6], [12.6, -17.3], 0.42, 0.3],
   [[-10.6, -22.4], [-5.4, -23.4], 0.45, 0.35],
   [[1.2, -23.2], [6.4, -22.3], 0.44, 0.35],
   [[-28.4, -18.4], [-24.2, -23.6], 0.5, 0.4],
-  [[13.6, -21.8], [16.9, -23.2], 0.26, 0.2],
   // Drift piled against the long trunks. Go over the crosspieces for
   // the direct run, or loop inland on the clear trail past the fire.
   [[-11.4, -21.1], [-10.2, -22.7], 0.42, 0.32],
@@ -384,12 +382,12 @@ export function drift(out) {
   });
   // small stuff between them
   const r = dice(9);
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < 12; i++) {
     const x = r.in(-30, 17),
       z = r() < 0.6 ? r.in(-18.2, -15.6) : r.in(-24.4, -22.6),
       a = r() * 6.28,
-      l = r.in(0.3, 1.1),
-      q = r.in(0.025, 0.07);
+      l = r.in(0.8, 1.5),
+      q = r.in(0.05, 0.09);
     if ((x < -19 && z > -19.5) || (x > 8 && x < 13.5 && z < -22)) continue;
     const e = (k) => [x + sin(a) * l * k, H(x + sin(a) * l * k, z + cos(a) * l * k) + q, z + cos(a) * l * k];
     out.rod(e(-1), e(1), q, W(r.of(S), { r2: q * 0.6, seg: 5, open: 1 }));
@@ -453,7 +451,7 @@ export function climb(out) {
     out.skin([p(a, r - 0.4), p(a, q), p(b, q), p(b, r - 0.4), p(a, r - 0.4, D - 0.14), p(a, q, D - 0.14), p(b, q, D - 0.14), p(b, r - 0.4, D - 0.14)], [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 1, 5, 6, 1, 6, 2, 0, 4, 5, 0, 5, 1, 2, 6, 7, 2, 7, 3], { s: 'deck' }); // prettier-ignore
     if (i % 2 === 0) out.rod(p(a, q - 0.2, D - 0.14), p(a, r * 0.8, D - 1.7), 0.09, W(C.cedar2, { seg: 6, open: 1 }));
     // the rail: poles and rope, open where the steps come up
-    out.rod(p(a, q - 0.07), p(a, q - 0.07, D + 1.0), 0.05, W(boardOf(R), { seg: 6 }));
+    out.rod(p(a, q - 0.07, D + 0.01), p(a, q - 0.07, D + 1.0), 0.05, W(boardOf(R), { seg: 6 }));
     for (const h of [0.5, 0.95])
       out.rod(p(a, q - 0.07, D + h), p(b, q - 0.07, D + h), 0.026, W(C.rope, { seg: 5, open: 1 }));
     const m = p((a + b) / 2, q - 0.05, D + 0.5);

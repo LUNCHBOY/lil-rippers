@@ -61,7 +61,7 @@ function house(o, [, w, n, c, trim, k], seed) {
   }
   doorIn(o, [-0.58, 0, 0.58, 2.42], { n: 1, c: k.cols[0], glazed: 0.68, glow: '#ffd694', depth: 0.1 });
   for (const s of [-1, 1]) beam(o, [s * (w / 2 - 0.2) - 0.2, 0, 0], [s * (w / 2 - 0.2) + 0.2, 3.5, 0.13], trim);
-  bands(o, -w / 2, w / 2, [[3.12, 0.62, 0.12, k.sign ? navy : tone(k.cols[0], -0.1)], [3.74, 0.13, 0.26, trim], [4.62 + 3.15 * n - 0.42, 0.16, 0.12, trim]]); // prettier-ignore
+  bands(o, 0.06 - w / 2, w / 2 - 0.06, [[3.12, 0.62, 0.12, k.sign ? navy : tone(k.cols[0], -0.1)], [3.74, 0.13, 0.26, trim], [4.62 + 3.15 * n - 0.42, 0.16, 0.12, trim]]); // prettier-ignore
   if (k.sign) sign(o, k.sign, 0, 3.43, 0.15, Math.min(w - 1.4, 5.2));
   awning(o, -W, W, 3.08, 0.5, 1.15, k.cols, { w: 0.42 });
   holes.forEach((h, i) => {
