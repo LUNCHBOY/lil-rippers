@@ -85,7 +85,7 @@ function lookout(out, x0, x1, y, z) {
     x = (x0 + x1) / 2,
     w = x1 - x0,
     green = '#2f7a6c';
-  for (const a of [x0, x1]) out.box([a, y + 1.57, z], [0.1, 1.46, 0.12], { ...T, c: C.post }), out.box([a, y + 0.9, z], [0.16, 0.1, 0.17], { ...T, c: C.post2 }); // prettier-ignore
+  for (const a of [x0, x1]) out.box([a, y + 1.64, z], [0.1, 1.6, 0.12], { ...T, c: C.post }), out.box([a, y + 0.9, z], [0.16, 0.1, 0.17], { ...T, c: C.post2 }); // prettier-ignore
   for (const [h, t] of [[2.27, 0.1], [1.93, 0.05], [1.3, 0.07]]) out.box([x, y + h, z], [w + (h > 2 ? 0.3 : 0), t, 0.09], { ...T, c: h > 2 ? C.post2 : C.post });
   // the fret fills all of it, from beam to beam: gold panels, green between them
   const n = 7;
@@ -223,7 +223,7 @@ export function turns(out) {
     const lx = even ? xa - 0.25 : xb + 0.25;
     if (k) {
       red(out, lx + (even ? -0.3 : 0.3), y + 2.7, s0 + 0.42, 0.72);
-      out.rod([lx + (even ? -0.3 : 0.3), y + 2.76, s0], [lx + (even ? -0.3 : 0.3), y + 2.76, s0 + 0.5], 0.03, { m: 'thin', c: C.iron, s: null }); // prettier-ignore
+      out.rod([lx + (even ? -0.3 : 0.3), y + 2.76, s0 - 0.14], [lx + (even ? -0.3 : 0.3), y + 2.76, s0 + 0.5], 0.03, { m: 'thin', c: C.iron, s: null }); // prettier-ignore
     }
     for (let i = 0; i < 4; i++) {
       const x = xb + (xa - xb) * hash(i, k, 7),

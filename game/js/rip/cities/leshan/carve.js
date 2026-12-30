@@ -99,14 +99,29 @@ export const PICTURES = {
     oval(x, W * 0.46, H * 0.44, W * 0.29, W * 0.29, OCHRE);
     waves(x, W, H, H * 0.92, W * 0.09);
     cloud(x, W * 0.77, H * 0.72, W * 0.14), cloud(x, W * 0.2, H * 0.7, W * 0.11);
-    const g = (P, c) => poly(x, P.map(([a, b]) => [W * a, H * b]), c); // prettier-ignore
-    g([[0.12, 0.61], [0.16, 0.56], [0.38, 0.53], [0.4, 0.56]], '#40304f'); // legs
-    g([[0.46, 0.5], [0.3, 0.3], [0.2, 0.09], [0.36, 0.17], [0.52, 0.3], [0.6, 0.48]], CHALK), g([[0.3, 0.3], [0.2, 0.09], [0.27, 0.12], [0.36, 0.3]], '#40304f'); // prettier-ignore
-    g([[0.5, 0.5], [0.52, 0.26], [0.62, 0.1], [0.7, 0.27], [0.66, 0.48]], '#e8c9a8'), g([[0.55, 0.2], [0.62, 0.1], [0.66, 0.2], [0.6, 0.28]], '#40304f'); // prettier-ignore
-    g([[0.34, 0.55], [0.46, 0.46], [0.64, 0.46], [0.7, 0.5], [0.58, 0.58], [0.42, 0.6]], CHALK);
-    line(x, N(14, (t) => [W * (0.66 + 0.2 * t), H * (0.49 - 0.08 * sin(t * 3.2) - 0.05 * t)]), CHALK, W * 0.034);
-    oval(x, W * 0.862, H * 0.443, W * 0.03, W * 0.025, CHALK), oval(x, W * 0.866, H * 0.426, W * 0.018, W * 0.012, '#d8412f'); // prettier-ignore
-    g([[0.885, 0.438], [0.95, 0.455], [0.885, 0.455]], '#40304f'), oval(x, W * 0.87, H * 0.443, W * 0.0055, W * 0.0055, '#40304f'); // prettier-ignore
+    const at = ([a, b]) => [W * a, H * b],
+      g = (P, c) => poly(x, smooth(P.map(at)), c),
+      INK = '#2f6f8c',
+      neck = (t) => [0.62 + 0.245 * t, 0.487 - 0.075 * t + 0.022 * sin(t * 2 * PI)],
+      // a wing: its arm from the shoulder to the hand, and long feathers from it, each with a round end. tip, root: the ends of the row of feathers
+      wing = (arm, F, c) => {
+        for (const [a, b, u, v, w, k] of F) line(x, N(9, (t) => at([a + (u - a) * t + 0.03 * sin(t * PI), b + (v - b) * t])), k, W * w), oval(x, W * u, H * v, W * w * 0.5, W * w * 0.5, k); // prettier-ignore
+        g(arm, c);
+      };
+    // legs trail behind, and a tail like a brush full of ink
+    for (const d of [0, 0.028]) line(x, N(8, (t) => at([0.36 - 0.27 * t, 0.575 + d + 0.06 * t * t])), INK, W * 0.012);
+    // the wing on the far side, the bird, the wing on this side
+    wing([[0.52, 0.5], [0.56, 0.34], [0.68, 0.17], [0.76, 0.13], [0.74, 0.25], [0.68, 0.38], [0.64, 0.5]], [[0.72, 0.17, 0.82, 0.09, 0.05, INK], [0.72, 0.2, 0.85, 0.17, 0.05, INK], [0.71, 0.24, 0.84, 0.25, 0.05, INK], [0.69, 0.29, 0.81, 0.32, 0.052, '#dcb795'], [0.66, 0.34, 0.76, 0.38, 0.054, '#dcb795']], '#e8c9a8'); // prettier-ignore
+    g([[0.36, 0.53], [0.26, 0.52], [0.16, 0.56], [0.24, 0.575], [0.2, 0.61], [0.3, 0.6], [0.4, 0.59]], INK);
+    line(x, N(18, (t) => at(neck(t))), CHALK, W * 0.046);
+    g([[0.3, 0.55], [0.4, 0.46], [0.54, 0.43], [0.66, 0.44], [0.71, 0.49], [0.64, 0.56], [0.5, 0.61], [0.38, 0.6]], CHALK);
+    g([[0.36, 0.585], [0.5, 0.575], [0.66, 0.51], [0.64, 0.56], [0.5, 0.61], [0.38, 0.6]], '#e8c9a8');
+    wing([[0.4, 0.52], [0.36, 0.38], [0.27, 0.22], [0.22, 0.11], [0.34, 0.16], [0.48, 0.28], [0.6, 0.44], [0.56, 0.52]], [[0.25, 0.15, 0.13, 0.17, 0.056, INK], [0.26, 0.19, 0.12, 0.25, 0.056, INK], [0.28, 0.24, 0.14, 0.33, 0.058, INK], [0.31, 0.3, 0.18, 0.4, 0.06, CHALK], [0.35, 0.36, 0.23, 0.46, 0.06, CHALK], [0.39, 0.42, 0.3, 0.51, 0.06, CHALK]], CHALK); // prettier-ignore
+    line(x, N(12, (t) => at([0.29 + 0.22 * t, 0.2 + 0.26 * t - 0.03 * sin(t * PI)])), '#dcb795', W * 0.012);
+    // the head: a dark throat, the red cap, a long bill
+    line(x, N(8, (t) => { const [a, b] = neck(0.42 + 0.52 * t); return at([a, b + 0.014]); }), INK, W * 0.017); // prettier-ignore
+    oval(x, W * 0.866, H * 0.412, W * 0.034, W * 0.03, CHALK), oval(x, W * 0.866, H * 0.392, W * 0.025, W * 0.014, '#d8412f'); // prettier-ignore
+    poly(x, [[0.892, 0.4], [0.965, 0.428], [0.89, 0.426]].map(at), OCHRE), oval(x, W * 0.878, H * 0.412, W * 0.007, W * 0.007, '#33284c'); // prettier-ignore
   }),
   // 旋 to spin, to whirl: what the river does below the cliff, and what everybody here does with a top
   spin: {

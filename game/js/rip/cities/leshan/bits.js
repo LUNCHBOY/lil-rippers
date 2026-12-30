@@ -27,7 +27,7 @@ export function roof(out, y, w, d, h, ridge, o = {}) {
       grid(out, S, n, o.nv || 3, { m: o.m || 'wall', c: (u) => (floor(u * n) % 2 ? c1 : c2), hard: 0 });
       // the edge: the dark ends of the tiles, and the boards under them
       grid(out, (u, v) => { const p = S(u, 0); return [p[0], p[1] - 0.13 * (1 - v), p[2]]; }, n, 1, { m: 'thin', c: (u) => (floor(u * n) % 2 ? tone(c1, 0.12) : C.ridge) }); // prettier-ignore
-      grid(out, (u, v) => { const p = S(u, v * 0.7); return [p[0], p[1] - 0.13, p[2]]; }, max(4, round(l / 1.2)), 1, { m: 'wall', c: o.under || C.beam, flip: 1 }); // prettier-ignore
+      grid(out, (u, v) => { const p = S(u, v); return [p[0], p[1] - 0.13, p[2]]; }, max(4, round(l / 1.2)), 2, { m: 'wall', c: o.under || C.beam, flip: 1 }); // prettier-ignore
       const k = max(3, round(l / 0.62));
       if (o.rafters !== 0) for (let i = 1; i < k; i++) { const p = S(i / k, 0.02), q = S(i / k, 0.36); out.rod([p[0], p[1] - 0.16, p[2]], [q[0], q[1] - 0.16, q[2]], 0.035, { m: 'thin', c: C.post, s: null, seg: 4, open: 1 }); } // prettier-ignore
     },
