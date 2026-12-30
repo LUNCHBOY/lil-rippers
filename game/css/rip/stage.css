@@ -77,7 +77,9 @@
 .bt :is(.why,.les)::before{content:'';position:absolute;z-index:-1;inset:0 -.8em 0 -.2em;border:0 solid transparent;border-image:var(--slab-ink) 0 64 0 30 fill/0 1.8em 0 .9em stretch}
 /* The tutorial has one steady strip above the bowl. What it has not come to yet is not there: a bar shows up when it is explained, and jumps */
 .bt.no-hp .sd,.bt.no-sp .sp,.bt.no-keys :is(.keys,.t-shout,.t-special,.heat2),.bt.no-own :is(.k-shout,.t-shout,.m-shout){visibility:hidden}
-.bt.new-hp .hp,.bt.new-sp .sp{animation:bt-look .5s ease-in-out infinite alternate}
+.bt.my-sp .mine .sp{visibility:visible}
+.bt.burn-sp .mine .sp>i{animation:bt-tired .34s steps(2,jump-none) infinite}
+.bt.new-hp .hp,.bt.new-sp .mine .sp,.bt.my-sp .mine .sp,.bt.foe-sp .sd:not(.mine) .sp{animation:bt-look .5s ease-in-out infinite alternate}
 @keyframes bt-look{from{transform:none;filter:none}to{transform:scale(1.07);filter:brightness(1.25)}}
 .bt.lesson .stop{z-index:1}
 .bt .les{visibility:hidden;opacity:0;transition:opacity .16s,visibility .16s;position:absolute;left:50%;top:calc(var(--st) + 2vh);transform:translateX(-50%);isolation:isolate;display:grid;justify-items:center;align-items:center;gap:.18em;padding:.55em 1.15em .7em;width:26em;font:700 clamp(14px,min(1.1rem,2.65vh,3vw),23px)/1.16 var(--text);text-align:center}
