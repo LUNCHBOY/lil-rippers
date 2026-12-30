@@ -105,7 +105,7 @@ function straw(plain) {
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4 + r() * 0.8,
       k = r() * 0.4;
-    s.blade(cos(a) * 0.05, sin(a) * 0.05, 0.55 + r() * 0.45, a, 0.25 + k, plain ? 0.022 : 0.017, i % 3 ? C.straw2 : C.turf3, i % 4 ? C.straw : '#f2d48a', plain ? 1 : 2);
+    s.blade(cos(a) * 0.05, sin(a) * 0.05, 0.55 + r() * 0.45, a, 0.25 + k, plain ? 0.036 : 0.03, i % 3 ? C.straw2 : C.turf3, i % 4 ? C.straw : '#f2d48a', plain ? 1 : 2);
   }
   return s.geo();
 }
@@ -210,14 +210,14 @@ export function growth() {
       }),
     B = PLAN.BOWL_AT,
     F = PLAN.FIRE;
-  for (let i = 0, n = 0; i < 9000 && n < 900 * thin; i++) {
+  for (let i = 0, n = 0; i < 9000 && n < 520 * thin; i++) {
     const x = r.in(-73, 27),
       z = r.in(-21, 22);
     if (x > shoreW(z) - 1.3 && x < shoreE(z) + 1.1) continue;
     if (x > PLAN.GOAL[0] - 1.4 && x < PLAN.BALL[0] + 1 && Math.abs(z - PLAN.GOAL[2]) < 2.25) continue;
-    if (way(x, z) < 1.15 || house(x, z) || hypot(x - B.x, z - B.z) < 5.2 || hypot(x - F.x, z - F.z) < 3.4) continue;
+    if (way(x, z) < 1.7 || house(x, z) || hypot(x - B.x, z - B.z) < 5.2 || hypot(x - F.x, z - F.z) < 3.4) continue;
     const c = sin(x * 0.7 + 1) * cos(z * 0.6) + 0.4 * sin(x * 1.7 - z);
-    if (c < r.in(-0.4, 0.7)) continue;
+    if (c < r.in(0.25, 0.75)) continue;
     n++;
     str.push([x, landAt(x, z) - 0.02, z, 0.9 + r() * 0.6, 0.35 + r() * 0.4, r() * 6.3, 0.85 + r() * 0.25]);
   }
