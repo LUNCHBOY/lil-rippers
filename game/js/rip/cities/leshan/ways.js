@@ -85,7 +85,7 @@ function lookout(out, x0, x1, y, z) {
     x = (x0 + x1) / 2,
     w = x1 - x0,
     green = '#2f7a6c';
-  for (const a of [x0, x1]) out.box([a, y + 1.57, z], [0.1, 1.46, 0.12], { ...T, c: C.post }), out.box([a, y + 0.9, z], [0.16, 0.1, 0.17], { ...T, c: C.post2 }); // prettier-ignore
+  for (const a of [x0, x1]) out.box([a, y + 1.64, z], [0.1, 1.6, 0.12], { ...T, c: C.post }), out.box([a, y + 0.9, z], [0.16, 0.1, 0.17], { ...T, c: C.post2 }); // prettier-ignore
   for (const [h, t] of [[2.27, 0.1], [1.93, 0.05], [1.3, 0.07]]) out.box([x, y + h, z], [w + (h > 2 ? 0.3 : 0), t, 0.09], { ...T, c: h > 2 ? C.post2 : C.post });
   // the fret fills all of it, from beam to beam: gold panels, green between them
   const n = 7;
@@ -223,7 +223,7 @@ export function turns(out) {
     const lx = even ? xa - 0.25 : xb + 0.25;
     if (k) {
       red(out, lx + (even ? -0.3 : 0.3), y + 2.7, s0 + 0.42, 0.72);
-      out.rod([lx + (even ? -0.3 : 0.3), y + 2.76, s0], [lx + (even ? -0.3 : 0.3), y + 2.76, s0 + 0.5], 0.03, { m: 'thin', c: C.iron, s: null }); // prettier-ignore
+      out.rod([lx + (even ? -0.3 : 0.3), y + 2.76, s0 - 0.14], [lx + (even ? -0.3 : 0.3), y + 2.76, s0 + 0.5], 0.03, { m: 'thin', c: C.iron, s: null }); // prettier-ignore
     }
     for (let i = 0; i < 4; i++) {
       const x = xb + (xa - xb) * hash(i, k, 7),
@@ -338,6 +338,7 @@ export function gallery(out) {
   for (const x of [20, 22.2]) red(out, x, y + 2.36, z1 - 0.4, 0.86);
   sit(out, Y.g, 22.2, 6.15, 0, { back: 0, w: 1.6, c: C.wood2 });
   sign(out, 'cliff', 19.4, y + 1.55, 6.12, 0.62, { board: C.beam });
+  for (const x of [19.17, 19.63]) out.box([x, y + 0.8, 6.1], [0.05, 1.62, 0.05], { m: 'wall', c: C.post, s: null, skip: 'y' });
   out.in(22.3, y + 2.06, 6.2, 0, (q) => hewn(q, 'spin', 1.72)); // one word as tall as whoever reads it
   for (const [x, k] of [[18.2, 0.5], [20.3, 0.36], [23.6, 0.5]]) fern(out, x, y + 0.02, 6.0, k, { nx: 0, nz: 1, seed: x });
   vines(out, 22.8, y + 4.6, 5.9, 0, 1, 2.2, 1.6, 6, 8);

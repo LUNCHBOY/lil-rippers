@@ -130,7 +130,7 @@ function pagoda(out, x, y, z, w) {
         for (let i = 1; i < 11; i += 2) flat(t, rect(-0.17, 4.05 + i * 0.905, 0.17, 4.35 + i * 0.905), w * 0.49 * (1 - 0.0028 * i * i - 0.012 * i) + 0.03, C.deep); // prettier-ignore
       });
     for (const [a1, b1] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
-      for (const [k, v] of [[0.95, 3.98], [0.82, 9.4]]) q.lathe([a1 * (w * 0.5 * k + 0.42), v - 0.34, b1 * (w * 0.5 * k + 0.42)], [[0.1, 0], [0.09, 0.12], [0.03, 0.22], [0.01, 0.3]], { m: 'metal', c: C.brass, s: null, seg: 6 }); // prettier-ignore
+      for (const [e, v] of [[w * 0.475 + 0.42, 3.98], [w * 0.405 + 0.25, 9.49]]) q.lathe([a1 * e, v - 0.34, b1 * e], [[0.1, 0], [0.09, 0.12], [0.03, 0.22], [0.01, 0.3]], { m: 'metal', c: C.brass, s: null, seg: 6 }); // prettier-ignore
     for (const [a1, b1, r1] of [[-2.6, 2.6, 0.5], [2.7, 2.5, 0.4], [2.6, -2.6, 0.5]]) fern(q, a1, 0.02, b1, r1, { seed: a1 });
   });
 }
@@ -172,6 +172,7 @@ export function court(out) {
     column(out, s * 2.0, y, z1 - 0.62, 3.1, 0.15);
     red(out, s * 1.42, y + 2.55, z1 + 0.5, 1.1);
     out.box([s * 2.0, y + 1.6, z1 - 0.15], [0.12, 3.2, 0.8], { m: 'wall', c: C.post2, s: 'wood' });
+    out.box([s * 1.95, y + 3.56, z1 - 0.15], [0.16, 0.8, 0.16], { m: 'wall', c: C.post2, s: null });
     sign(out, s < 0 ? 'peace' : 'rain', s * 2.0, y + 1.72, z1 + 0.49, 0.26, { board: C.beam, t: 0.03, edge: 0.03 });
   }
   beam(out, [-2.5, y + 2.86, z1 + 0.22], [2.5, y + 3.12, z1 + 0.42], C.post2);
@@ -255,11 +256,12 @@ function bell(out, x, y, z) {
   out.in(x, y, z, -PI / 2, (q) => {
     for (const s of [-1, 1]) column(q, s * 1.0, 0, 0, 2.5, 0.1);
     beam(q, [-1.35, 2.42, -0.11], [1.35, 2.64, 0.11], C.post2);
-    q.lathe([0, 0.95, 0], [[0.5, 0], [0.47, 0.1], [0.42, 0.4], [0.4, 0.85], [0.28, 1.12], [0.05, 1.2], [0.05, 1.45]], { m: 'metal', c: C.bronze, s: null, seg: 14 }); // prettier-ignore
+    for (const s of [-0.8, 0.8]) q.box([s, 2.9, 0], [0.14, 0.52, 0.14], { m: 'wall', c: C.post2, s: null });
+    q.lathe([0, 0.95, 0], [[0.5, 0], [0.47, 0.1], [0.42, 0.4], [0.4, 0.85], [0.28, 1.12], [0.05, 1.2], [0.05, 1.48]], { m: 'metal', c: C.bronze, s: null, seg: 14 }); // prettier-ignore
     q.lathe([0, 0.95, 0], [[0.445, 0.42], [0.445, 0.46], [0.41, 0.5]], { m: 'thin', c: tone(C.bronze, 0.25), s: null, seg: 14 });
     q.lathe([0, 0.95, 0], [[0.45, 0.02], [0.1, 0.3]], { m: 'thin', c: C.deep, s: null, seg: 10, back: C.deep });
     q.rod([0, 1.35, 0.6], [0, 1.35, 1.9], 0.075, { m: 'wall', c: C.wood2, s: null, seg: 7 });
-    for (const e of [0.8, 1.7]) q.rod([0, 1.4, e], [0, 2.45, e * 0.3], 0.012, { m: 'thin', c: C.pale2, s: null, seg: 3, open: 1 });
+    for (const e of [0.8, 1.7]) q.rod([0, 1.4, e], [0, 2.45, e * 0.06], 0.012, { m: 'thin', c: C.pale2, s: null, seg: 3, open: 1 });
     q.hard({ t: 'cyl', c: q.P(0, 1.5, 0), r: 0.46, h: 0.62 }, { s: 'metal' });
     roof(q, 2.72, 3.2, 1.7, 0.7, 2.2, { lift: 0.24, row: 0.26 });
   });

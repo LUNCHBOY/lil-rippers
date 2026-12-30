@@ -67,7 +67,7 @@ export function porch(out, w, d, h, o = {}) {
 /** what hangs on a line: a few large lamps of glass, each its own. kinds: their colours, by turns */
 export function glassLine(out, a, b, sag, sizes, kinds) {
   const at = cable(out, a, b, sag, { r: 0.012, n: 8 });
-  sizes.forEach((r, i) => glassLamp(out, ...at((i + 0.5) / sizes.length), r, kinds[i % kinds.length], 0.12 + 0.12 * ((i * 0.618) % 1), { n: 8 })); // prettier-ignore
+  sizes.forEach((r, i) => r && glassLamp(out, ...at((i + 0.5) / sizes.length), r, kinds[i % kinds.length], 0.12 + 0.12 * ((i * 0.618) % 1), { n: 8 })); // prettier-ignore
 }
 /** peppers and aubergines, drying on a line */
 export function pepperLine(out, a, b, n, sag = 0.12) {

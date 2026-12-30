@@ -163,12 +163,13 @@ export function doors(out, x0, x1, h, z, o = {}) {
   beam(out, [x0 - 0.05, 0, z], [x1 + 0.05, 0.05, z + 0.14], C.stone2, { m: 'ground' });
   beam(out, [x0 - 0.05, h, z], [x1 + 0.05, h + 0.09, z + 0.1], tone(c, -0.12));
 }
-/** a hanging curtain in panels, with a rod. y: the rod. sign: a name in SIGNS, painted over all the panels */
+/** a hanging curtain in panels, with a rod. y: the rod. sign: a name in SIGNS, painted over all the panels. peg: y and z of the wood its rod hangs on */
 export function noren(out, x0, x1, y, h, z, o = {}) {
   const n = o.n || max(2, round((x1 - x0) / 0.45)),
     w = (x1 - x0) / n,
     c = o.c || C.indigo;
   out.rod([x0 - 0.08, y + 0.02, z], [x1 + 0.08, y + 0.02, z], 0.017, { m: 'wall', c: C.pale, s: null, seg: 6 });
+  if (o.peg) for (const x of [x0 - 0.05, x1 + 0.05]) out.rod([x, y + 0.02, z], [x, ...o.peg], 0.014, { m: 'thin', c: C.beam, s: null, seg: 5 }); // prettier-ignore
   for (let i = 0; i < n; i++) {
     const a = x0 + w * i + 0.006,
       b = x0 + w * (i + 1) - 0.006;

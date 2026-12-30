@@ -429,7 +429,7 @@ export function climb(out) {
     const c = i % 4 ? boardOf(R) : C.cut;
     out.box([s.x, s.y - 0.06, s.z], [0.95, 0.12, 1.45], { ...W(c), yaw: s.a, cap: tone(c, 0.16), s: 'deck' });
     // a brace down to the bark
-    out.rod([x + sin(s.a) * (r + 1.45), s.y - 0.12, z + cos(s.a) * (r + 1.45)], [x + sin(s.a) * (r - 0.1), s.y - 0.95, z + cos(s.a) * (r - 0.1)], 0.055, W(C.board4, { seg: 5, open: 1 })); // prettier-ignore
+    out.rod([x + sin(s.a) * (r + 1.45), s.y - 0.12, z + cos(s.a) * (r + 1.45)], [x + sin(s.a) * (r - 0.4), s.y - 1.05, z + cos(s.a) * (r - 0.4)], 0.055, W(C.board4, { seg: 5, open: 1 })); // prettier-ignore
   }
   // the platform: a half round that looks over the trail to the water
   const q = r + 2.5,
@@ -451,7 +451,7 @@ export function climb(out) {
     out.skin([p(a, r - 0.4), p(a, q), p(b, q), p(b, r - 0.4), p(a, r - 0.4, D - 0.14), p(a, q, D - 0.14), p(b, q, D - 0.14), p(b, r - 0.4, D - 0.14)], [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 1, 5, 6, 1, 6, 2, 0, 4, 5, 0, 5, 1, 2, 6, 7, 2, 7, 3], { s: 'deck' }); // prettier-ignore
     if (i % 2 === 0) out.rod(p(a, q - 0.2, D - 0.14), p(a, r * 0.8, D - 1.7), 0.09, W(C.cedar2, { seg: 6, open: 1 }));
     // the rail: poles and rope, open where the steps come up
-    out.rod(p(a, q - 0.07, D + 0.01), p(a, q - 0.07, D + 1.0), 0.05, W(boardOf(R), { seg: 6 }));
+    out.rod(p(a, q - 0.07, D - 0.1), p(a, q - 0.07, D + 1.0), 0.05, W(boardOf(R), { seg: 6 }));
     for (const h of [0.5, 0.95])
       out.rod(p(a, q - 0.07, D + h), p(b, q - 0.07, D + h), 0.026, W(C.rope, { seg: 5, open: 1 }));
     const m = p((a + b) / 2, q - 0.05, D + 0.5);

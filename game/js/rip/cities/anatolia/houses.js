@@ -50,8 +50,8 @@ export function corner(out) {
     ])
       cornice(q, a, b, Y.c); // the long stair ends between them
     q.hardBox([0, Y.c / 2, -0.06], [w, Y.c - 0.04, 0.12], { s: 'stone' });
-    dried(q, X(6.95), 3.35, 0.06, 13);
-    dried(q, X(6.72), 3.35, 0.06, 10, '#8a4a8c');
+    dried(q, X(6.95), 3.35, 0.01, 13);
+    dried(q, X(6.72), 3.35, 0.01, 10, '#8a4a8c');
     vine(q, [[X(8.85), 1.1, 0.12], [X(8.8), 2.4, 0.1], [X(8.7), 3.5, 0.14], [X(8.0), 3.8, 0.2], [X(6.9), 3.9, 0.2]], { seed: 6, from: 0.35, n: 17, yaw: 0, grapes: 4 }); // prettier-ignore
     vine(q, [[X(14.0), 1.1, 0.14], [X(13.9), 2.7, 0.1], [X(13.2), 3.75, 0.18], [X(11.2), 3.85, 0.2]], { seed: 9, from: 0.3, n: 17, yaw: 0, grapes: 4 }); // prettier-ignore
   });
@@ -64,7 +64,7 @@ function stall(q) {
   inside(q, -N.w / 2 - 0.15, N.w / 2 + 0.15, N.h + 0.1, N.d, '#f2a978', { floor: '#d98d66' });
   for (const [y, s] of [[1.25, 'tbtotb'], [1.72, 'otvbto']]) shelf(q, -N.w / 2, N.w / 2, y, -N.d + 0.02, 0.22), goods(q, -N.w / 2 + 0.08, N.w / 2 - 0.05, y, -N.d + 0.14, s, { seed: y * 9 }); // prettier-ignore
   counter(q, -N.w / 2 + 0.1, N.w / 2 - 0.1, -0.5, 0, 0.92, C.teal, C.lime);
-  glassLamp(q, 0.45, N.h - 0.2, -0.6, 0.13, ['#4fc0bc', '#ffb347', '#e8485a'], 0.05);
+  glassLamp(q, 0.45, N.h + 0.1, -0.6, 0.13, ['#4fc0bc', '#ffb347', '#e8485a'], 0.35);
 }
 /** the house on the upper terrace: two floors, a balcony of iron, the rock grows behind it */
 export const HOUSE = { x: -5.1, z: 14.2, w: 5.2, h: 5.7, d: 3 };
@@ -113,16 +113,16 @@ export function arcade(out) {
         if (i === 1) {
           doorIn(g, [-0.55, 0, 0.55, 2.05, 0.5], { n: 2, c: C.madder, glazed: 0.3, depth: d - 0.06, glow: LAMP });
           sign(g, 'acik', 0.27, 1.45, -d + 0.13, 0.32);
-          glassLamp(g, 0, 2.4, -0.4, 0.15, ['#ffb347', '#4fc0bc', '#e8485a'], 0.05);
+          glassLamp(g, 0, 2.6, -0.4, 0.15, ['#ffb347', '#4fc0bc', '#e8485a'], 0.25);
         } else if (i === 0) {
           for (const y of [0.55, 1.05, 1.55]) shelf(g, -0.85, 0.85, y, -d + 0.02, 0.3, '#a85c3e');
           for (let j = 0; j < 15; j++) lit.ball(g, -0.7 + (j % 5) * 0.35, 0.55 + ((j / 5) | 0) * 0.5 + 0.1, -d + 0.34, 0.11, [C.saffron, '#e8503c', C.vine2, '#ef8a35'][(j * 3) % 4]); // prettier-ignore
-          brassLamp(g, 0, 2.4, -0.4, 0.13, 0.05);
+          brassLamp(g, 0, 2.6, -0.4, 0.13, 0.25);
         } else {
           copper(g, -0.8, 0.8, 1.95, -d + 0.05);
           shelf(g, -0.85, 0.85, 1.0, -d + 0.02, 0.3, '#a85c3e');
           goods(g, -0.75, 0.75, 1.0, -d + 0.16, 'jsjvjs', { seed: 5 });
-          brassLamp(g, 0, 2.4, -0.4, 0.13, 0.05);
+          brassLamp(g, 0, 2.6, -0.4, 0.13, 0.25);
         }
       });
     }

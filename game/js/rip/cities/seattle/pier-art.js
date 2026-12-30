@@ -34,7 +34,7 @@ export function mast(o, x, z, h = 3.98) {
   o.lathe([x, 0, z], [[0.17, 0], [0.17, 0.12], [0.11, 0.2], [0.095, 1.02], [0.1, 1.02, teal], [0.097, 1.3, teal], [0.1, 1.3, cream], [0.097, 1.38, cream], [0.09, 1.38], [0.07, h - 0.1], [0.12, h - 0.04, gold], [0.17, h, gold], [0, h, gold]], paint(navy, { seg: 9, s: 'metal' })); // prettier-ignore
   o.lathe([x, h, z], [[0.1, 0], [0.125, 0.12], [0.1, 0.25]], { m: 'glow', c: '#ffe7a6', s: null, seg: 9 });
   for (let i = 0; i < 4; i++) o.rod([x + 0.125 * cos(i * 1.571), h, z + 0.125 * sin(i * 1.571)], [x + 0.115 * cos(i * 1.571), h + 0.26, z + 0.115 * sin(i * 1.571)], 0.014, paint(navy, { seg: 4, open: 1 })); // prettier-ignore
-  o.lathe([x, h + 0.25, z], [[0.19, 0], [0.17, 0.03], [0.06, 0.14], [0.03, 0.2], [0, 0.22]], paint(gold, { seg: 9 }));
+  o.lathe([x, h + 0.25, z], [[0, 0], [0.19, 0], [0.17, 0.03], [0.06, 0.14], [0.03, 0.2], [0, 0.22]], paint(gold, { seg: 9 }));
 }
 const donut = (o, x, y, r, z) => {
   wall(o, disc(x, y, r, 22), z, '#e2a05c');
@@ -191,6 +191,28 @@ export function footing(o, x, z) {
   o.hardBox([x, 0.3, z], [1.2, 0.6, 1.04], { s: 'metal' });
 }
 /** a panel with one large painted thing on the front of a market counter: a salmon, a tulip, an apple */
+/** the end of a stall, painted from edge to edge of a panel 1.26 wide: a salmon that jumps, a tulip, an apple cut in half. Middle at 0, 0 */
+export function board(o, key) {
+  const z = 0.018,
+    f = (p, k, c) => wall(o, p, z + k * 0.006, c);
+  wall(o, rect(-0.7, -0.98, 0.7, 1.08), 0.006, cream), wall(o, rect(-0.63, -0.91, 0.63, 1.01), 0.012, { fish: '#ffd69a', flower: '#ffd3cf', fruit: '#ffe3a8' }[key]);
+  if (key === 'fish') {
+    swell(o, wave(-0.63, 0.63, -0.42, 0.07, 1, 9), -0.91, z, '#2f8a8c'), swell(o, wave(-0.63, 0.63, -0.62, 0.05, 3, 9), -0.91, z + 0.006, '#7cc7cf');
+    const at = (t, w) => { const a = 2.75 - 2.1 * t, r = 0.62 + w; return [0.12 + cos(a) * r, -0.12 + sin(a) * r]; }, // prettier-ignore
+      half = [0.02, 0.1, 0.15, 0.16, 0.14, 0.1, 0.045];
+    for (let i = 0; i < 6; i++) f([at(i / 6, -half[i]), at((i + 1) / 6, -half[i + 1]), at((i + 1) / 6, half[i + 1]), at(i / 6, half[i])], 0, '#f0705c'), f([at(i / 6, half[i] * 0.15), at((i + 1) / 6, half[i + 1] * 0.15), at((i + 1) / 6, half[i + 1]), at(i / 6, half[i])], 1, '#206070'); // prettier-ignore
+    f([at(0.97, 0), at(1.16, -0.17), at(1.1, 0)], 0, '#206070'), f([at(0.97, 0), at(1.1, 0), at(1.16, 0.17)], 0, '#206070');
+    f(disc(...at(0.11, 0.035), 0.028, 8), 2, cream);
+  } else if (key === 'flower') {
+    f(rect(-0.035, -0.91, 0.035, 0.2), 0, '#4f8a4a');
+    f([[0, -0.75], [0.42, -0.15], [0.46, 0.12], [0.16, -0.2]], 1, '#7fb35a'), f([[0, -0.85], [-0.12, -0.35], [-0.5, -0.02], [-0.38, -0.42]], 1, '#7fb35a'); // prettier-ignore
+    f([[-0.2, 0.16], [0.2, 0.16], [0.36, 0.42], [0.36, 0.82], [0.12, 0.62], [0, 0.86], [-0.12, 0.62], [-0.36, 0.82], [-0.36, 0.42]], 1, red);
+    f([[0, 0.12], [0.2, 0.4], [0, 0.86], [-0.2, 0.4]], 2, tone(red, 0.3));
+  } else {
+    for (const s of [-1, 1]) f(disc(s * 0.19, -0.08, 0.35, 18, 0.46), s > 0 ? 0 : 0.3, red), f(disc(s * 0.17, -0.08, 0.27, 16, 0.37), s > 0 ? 1 : 1.3, cream), f(disc(s * 0.09, -0.06, 0.045, 8, 0.1), 2.3, '#6f4233'); // prettier-ignore
+    f([[-0.025, 0.24], [0.025, 0.24], [0.07, 0.66], [0, 0.66]], 1, '#6f4233'), f([[0.05, 0.48], [0.26, 0.46], [0.46, 0.7], [0.2, 0.72]], 1, '#4f8a4a');
+  }
+}
 export function motif(o, key, x, y, z) {
   if (key === 'fish') {
     wall(o, [[x - 0.8, y], [x - 0.3, y - 0.2], [x + 0.35, y - 0.17], [x + 0.72, y], [x + 0.35, y + 0.17], [x - 0.3, y + 0.2]], z, '#f0705c');

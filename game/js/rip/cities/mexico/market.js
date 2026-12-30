@@ -35,7 +35,7 @@ function houses(out, width, n, k) {
         if (!door) o.box([x, y - 0.84, 0.13], [1.65, 0.1, 0.28], trim(C.cream));
       }
     }
-    if (i % 2) railing(o, -w * 0.4, w * 0.4, 3.81, 0.4, { c: C.iron, pitch: 0.21 });
+    if (i % 2) o.box([0, 3.79, 0.22], [w * 0.8 + 0.12, 0.09, 0.44], trim(C.cream)), railing(o, -w * 0.4, w * 0.4, 3.81, 0.4, { c: C.iron, pitch: 0.21 });
   });
 }
 
@@ -68,7 +68,7 @@ function kiosco(o) {
   for (let i = 0; i < 8; i++) {
     // Widen the opening facing the throwing line so both outside pegs are visible.
     const post = (y) => p(i === 1 ? 0.58 : i === 2 ? 2.42 : i, y, 2);
-    o.rod(post(0.4), post(3.4), 0.075, { m: 'wall', c: C.green2, s: 'metal', seg: 8 });
+    o.rod(post(0.4), post(3.68), 0.075, { m: 'wall', c: C.green2, s: 'metal', seg: 8 });
     for (const y of [0.62, 3.1]) o.rod(post(y), post(y + 0.12), 0.1, trim(C.mustard));
     o.rod(p(i, 3.35, 2.65), p(i + 1, 3.35, 2.65), 0.095, trim(C.cream));
     o.poly([p(i, 3.35, 2.65), p(i + 1, 3.35, 2.65), [0, 4.75, 0]], { m: 'wall', c: i % 2 ? C.teal : C.green2, s: 'roof', two: 1 });

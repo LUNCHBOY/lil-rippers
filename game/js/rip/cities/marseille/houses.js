@@ -52,7 +52,7 @@ const chimney = (out, x, y, z, c = C.cream) => {
 export const sill = (out, x, y, z, w = 0.9, bloom = HUE.red, c = C.tile2) => {
   out.box([x, y + 0.09, z], [w, 0.18, 0.2], W(c));
   const n = round(w / 0.3);
-  for (let i = 0; i < n; i++) bush(out, x - w / 2 + ((i + 0.5) * w) / n, y + 0.26, z + 0.02, 0.16, { bloom, c: i % 2 ? C.leaf : C.leaf2, tufts: 5, dabs: 3, seg: 6, rings: 4, n: 7 }); // prettier-ignore
+  for (let i = 0; i < n; i++) bush(out, x - w / 2 + ((i + 0.5) * w) / n, y + 0.26, z + 0.02, 0.16, { bloom, c: i % 2 ? C.leaf : C.leaf2, tufts: 5, dabs: 3, seg: 6, rings: 4 }); // prettier-ignore
 };
 /**
  * An old house. o: c wall, sh shutters, trim, floors [y, ..] where the upper windows begin, tall, wide, bays, low(out, w, h): the ground floor, holes: its holes,
@@ -113,6 +113,17 @@ export const shopWindow = (out, q, c, o = {}) => {
 };
 /** a board of wood over a shop, the whole width, and a moulding on it */
 const fascia = (out, x0, x1, y, c, h = 0.62) => (beam(out, [x0, y, 0], [x1, y + h, 0.12], c, { skip: 'z' }), beam(out, [x0 - 0.05, y + h, 0], [x1 + 0.05, y + h + 0.08, 0.2], tone(c, 0.25), { skip: 'z' })); // prettier-ignore
+/** a book that shows its face, x its middle, y its foot: a boat, a sun behind hills, a fish, a moon */
+const cover = (out, x, y, w, h, i) => {
+  const [c, c2, c3] = [['#2f7fc0', '#ffffff', C.red], ['#ffc53a', '#e0563c', '#7a3a5c'], ['#1f9a92', '#ffd56b', '#fff4dd'], ['#33406f', '#ffe08a', '#8f7fd0']][i % 4],
+    f = (z, p, k) => lit.flat(out, p.map(([u, v]) => [x + u * w, y + v * h]), 0.12 + z * 0.005, k); // prettier-ignore
+  lit.box(out, [x, y, 0.06], [w, h, 0.12], c, { flat: 1 });
+  f(1, rect(-0.36, 0.84, 0.36, 0.91), c3);
+  if (i % 4 === 0) f(1, [[-0.34, 0.24], [-0.24, 0.12], [0.24, 0.12], [0.34, 0.24]], c3), f(1, [[0.03, 0.28], [0.3, 0.28], [0.03, 0.72]], c2), f(1, [[-0.03, 0.28], [-0.03, 0.62], [-0.24, 0.28]], c2); // prettier-ignore
+  if (i % 4 === 1) f(1, disc(0, 0.5, 0.24, 14), c2), f(2, [[-0.5, 0.02], [0.5, 0.02], [0.5, 0.3], [0.22, 0.46], [-0.08, 0.28], [-0.3, 0.38], [-0.5, 0.26]], c3); // prettier-ignore
+  if (i % 4 === 2) f(1, [[-0.4, 0.42], [-0.18, 0.3], [0.1, 0.32], [0.22, 0.42], [0.4, 0.28], [0.4, 0.6], [0.22, 0.46], [0.1, 0.56], [-0.18, 0.56]], c2), f(2, disc(-0.2, 0.46, 0.035, 8), C.navy); // prettier-ignore
+  if (i % 4 === 3) f(1, disc(0, 0.46, 0.27, 16), c2), f(2, disc(0.11, 0.52, 0.22, 14), c); // prettier-ignore
+};
 /** a ledge of stone over the ground floor, deep enough to run on. All along the sunny quay they are at one height */
 export const LEDGE = 3.85;
 const ledge = (out, x0, x1, d = 0.95, c = C.stone) => {
@@ -263,7 +274,11 @@ const ARCADE = {
     lit.flat(out, rect(x0, 0, x1, 3.35), 0.004, '#c08a78');
     const a = [x0 + 0.2, x0 + p * 2.3];
     lit.flat(out, rect(a[0], 0.5, a[1], 2.8), 0.012, '#ffd58c');
-    for (const [y, k] of [[0.62, 3], [1.18, 5], [1.74, 9], [2.3, 2]]) shelf(out, a[0], a[1], y, 0.02, 0.08, C.wood), lit.books(out, a[0] + 0.1, a[1] - 0.1, y, 0.06, 0.4, k); // prettier-ignore
+    for (const y of [0.62, 1.18, 1.86, 2.3]) shelf(out, a[0], a[1], y, 0.02, 0.08, C.wood);
+    // in the middle the ones everybody asks for, with their faces to the street. Rows of backs above and below, not all of them full
+    const wide = a[1] - a[0];
+    for (const [y, u, v, k] of [[0.62, 0.02, 0.98, 3], [1.86, 0.02, 0.44, 9], [1.86, 0.66, 0.98, 4], [2.3, 0.3, 0.98, 2]]) lit.books(out, a[0] + wide * u, a[0] + wide * v, y, 0.06, v - u > 0.9 ? 0.46 : 0.36, k); // prettier-ignore
+    for (let i = 0, n = round(wide / 0.56); i < n; i++) cover(out, a[0] + (wide * (i + 0.5)) / n, 1.18, 0.42, 0.56 + (i % 2) * 0.05, i);
     surround(out, [a[0], 0.5, a[1], 2.8], 0.12, C.green2, { d: 0.08, sill: 1 });
     doorIn(out, [a[1] + 0.3, 0, a[1] + 1.4, 2.7], { n: 1, c: C.green2, glazed: 0.6, glow: '#ffd38a', depth: -0.03 });
     const b = [a[1] + 1.8, x1 - 0.2];

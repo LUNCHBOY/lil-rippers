@@ -137,7 +137,7 @@ export function patio(out) {
   out.rod([-20.7, 0.9, 3.93], [-20.7, 1.3, 3.93], 0.018, { m: 'metal', c: '#e2b04a', s: null });
   out.rod([-20.7, 1.3, 3.93], [-20.7, 1.26, 3.72], 0.018, { m: 'metal', c: '#e2b04a', s: null });
   bench(out, -16.45, P.z0 + 0.36, 0, { w: 1.4, c: '#3f8f8a' });
-  washing(out, [-21.9, 3.0, 1.9], [-15.3, 3.05, -0.9], 'tshktsk', [
+  washing(out, [-22.2, 3.0, 1.9], [-15.2, 3.05, -0.9], 'tshktsk', [
     HUE.cream,
     '#5f86d0',
     HUE.butter,
@@ -200,6 +200,7 @@ export function fila(out, [w, h, d]) {
     for (const x of [-0.875, 0.875]) niche(o, x, 0.62, 1.0, 1.9, x * s > 0);
     for (const x of [-1.75, 0, 1.75]) o.box([x, 1.43, 0.04], [0.12, 2.86, 0.12], W(C.cream));
   });
+  out.box([0, 3.62, 0.062], [3.71, 0.69, 0.124], W(C.wood2));
   sign(out, 'mercado', 0, 3.62, 0.13, 3.75);
   sign(out, 'perro', -3.45, 1.55, 0.02, 0.42);
 }
