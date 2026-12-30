@@ -232,7 +232,7 @@ export function assemble(S, given) {
     dark = covered(trunk, over.map((n) => trunk.hidden[n]).filter(Boolean)),
     // a top that covers shoulders and upper arms and is open in front at most: polo, blouse, shirt. Never a tank top
     wide = (i) => Math.abs(trunk.P[i * 3]),
-    closed = dark && !dark.some((d, i) => !d && trunk.P[i * 3 + 1] > 1.1 && wide(i) > (trunk.P[i * 3 + 1] > 1.3 ? 0.08 : 0.13) && wide(i) < 0.27);
+    closed = dark && !dark.some((d, i) => !d && trunk.P[i * 3 + 1] > 1.1 && wide(i) > 0.15 && wide(i) < 0.24);
   skin.add(trunk, flesh, {
     under: over,
     // under such a collar the skin ends beside the breastbone: further out a raised shoulder took it along and out over the cloth
