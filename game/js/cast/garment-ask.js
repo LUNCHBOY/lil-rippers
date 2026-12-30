@@ -2,9 +2,19 @@
 //   ask(worn)    { question: { answer: how likely, 0..1 } }. Questions about something that is not in the picture are left out.
 //                about the top: top, sleeve, neck, pattern, inner (what is under it), open, fit, hood, zip, collar. legs, length, legpat. glasses, hat
 // Plain data, node can run it.
+//   askHead(worn)    the same about the head: skin, hair (how long), wave, beard, hat, fringe. null when nobody has looked at it
 import { EYE } from './garment-eye.js';
+import { HEAD } from './head-eye.js';
 const bytes = (t) => Int8Array.from(atob(t), (c) => c.charCodeAt(0));
-let eye = null;
+let eye = null,
+  rows = null;
+/** numbers into shares of one */
+function shares(words, s) {
+  const m = Math.max(...s),
+    e = s.map((v) => Math.exp(v - m)),
+    sum = e.reduce((a, b) => a + b, 0);
+  return Object.fromEntries(words.map((w, i) => [w, e[i] / sum]));
+}
 function open() {
   const n = EYE.steps.length,
     turn = bytes(EYE.turn);
@@ -32,11 +42,7 @@ function answers(part, x) {
   const out = {};
   let at = 0;
   for (const [name, words] of part.asks) {
-    const s = words.map((_, i) => part.then[at + i].reduce((q, w, k) => (h[k] > 0 ? q + w * h[k] : q), part.last[at + i])),
-      m = Math.max(...s),
-      e = s.map((v) => Math.exp(v - m)),
-      sum = e.reduce((a, b) => a + b, 0);
-    words.forEach((w, i) => ((out[name] ??= {})[w] = e[i] / sum));
+    out[name] = shares(words, words.map((_, i) => part.then[at + i].reduce((q, w, k) => (h[k] > 0 ? q + w * h[k] : q), part.last[at + i])));
     at += words.length;
   }
   return out;
@@ -49,5 +55,16 @@ export function ask(worn) {
   if (p.head && worn?.head) Object.assign(out, answers(p.head, worn.head));
   if (p.up && at.cloth && at.whole) Object.assign(out, answers(p.up, [...worn.cloth, ...worn.whole, ...eye.few(at.cloth), ...eye.few(at.whole)]));
   if (p.legs && at.legs) Object.assign(out, answers(p.legs, [...worn.legs, ...eye.few(at.legs)]));
+  return out;
+}
+export function askHead(worn) {
+  const x = worn?.head;
+  if (x?.length !== 512) return null;
+  rows ||= bytes(HEAD.by);
+  const n = HEAD.from.length,
+    s = HEAD.from.map((v, k) => x.reduce((q, w, i) => q + w * rows[i * n + k], 0) * HEAD.steps[k] + v),
+    out = {};
+  let at = 0;
+  for (const [name, words] of HEAD.asks) out[name] = shares(words, s.slice(at, (at += words.length)));
   return out;
 }
