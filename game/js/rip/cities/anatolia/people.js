@@ -3,6 +3,7 @@
 //   LOCALS   the five to battle, easiest first      HERO   the best of the valley: comes to the bowl when three of them are beaten
 //   FOLK     how they spend the first hour of the day, with three more who only live here, and three guests (place.folk)
 // skill and parts are plain on purpose: they are set at the end, when the rules of the battle stand.
+import { shepherd } from '../../folk/lords.js';
 const SKIN = { light: '#f5d0b0', sand: '#f0c6a0', olive: '#e8b98f', warm: '#e3b084', tan: '#d6a074' },
   shoe = (main) => ({ id: 'ankleshoe', colors: { main } }),
   rip = (id, name, parts, [a, b, c], pattern, sticker, bond = 0) => {
@@ -137,10 +138,11 @@ export const HERO = {
     },
   },
 };
-/** the Riplord. His grandmother taught him in this cave, and the dog on his top is the one that lies at the balloon */
+/** the Riplord. Twenty winters with the sheep, then his grandmother's wheel. He still wears the felt cloak of the shepherds, and round his neck
+ *  the iron collar his Kangal wore against the wolves. The dog on his top is the one that lies at the balloon. Taşkıran: who breaks stones */
 export const RIPLORD = {
   id: 'anatolia-riplord',
-  name: 'Cem Usta',
+  name: 'Yaman Taşkıran',
   hand: 'right',
   moves: 'steady',
   spot: 'wheel',
@@ -148,10 +150,10 @@ export const RIPLORD = {
     ['wheel', 'potter', 150, { with: { bench: 0.6 } }],
     ['potter', 'keep', 24],
   ],
-  early: ['The clay is wet, dear. See the valley first.', 'My hands are full. Come when you know us all.', 'Karabaş is asleep. You have time.'],
+  early: ['The clay is wet, dear. See the valley first.', 'This collar? Karabaş scared off three wolves in it.', 'I lift that kiln on my own. Go on, look around.'],
   ready: 'Clean hands, for once. Show me!',
   beaten: 'Fired at the right heat, you are!',
-  card: { line: 'Red clay up to his elbows' },
+  card: { line: "Wears his dog's wolf collar" },
   rival: {
     cord: 'string',
     skill: 0.7,
@@ -165,22 +167,18 @@ export const RIPLORD = {
     },
   },
   look: {
-    face: { shape: 'square', cheeks: 0.7, chub: 0.4, jowl: 0.15, rest: 'smile', eyes: 'gentle', brows: 'thick', browSize: 1.1, nose: 'long', noseSize: 0.55, mouth: 'wide', blush: 0.55, creases: 0.3, brow: '#442c26', stache: { up: true, color: '#4a3026' } },
-    hair: { style: 'comb', color: '#412926', color2: '#957064' },
-    body: { skin: SKIN.warm, height: 1.71, weight: 1.25, shoulders: 1.22, age: 48 },
+    face: { shape: 'square', cheeks: 0.5, jaw: 0.6, chub: 0.3, jowl: 0.15, rest: 'smile', eyes: 'deep', eyeSize: 1.1, brows: 'bold', browSize: 1.35, browY: 0.1, nose: 'hook', noseSize: 0.75, mouth: 'wide', blush: 0.55, creases: 0.35, brow: '#2a1d24', stache: { up: true, color: '#2a1d24' } }, // prettier-ignore
+    hair: { style: 'comb', color: '#2a1d24', color2: '#5d4a52' },
+    body: { skin: '#e3ac80', height: 1.92, weight: 1.35, shoulders: 1.9, neck: 0.6, age: 48 },
     wear: {
-      hat: { id: 'flatcap', colors: { main: '#007d82', stripe: '#1a4555', brim: '#19334a' } },
-      top: { id: 'pushed', fabric: 'glaze', colors: { main: '#c74b2e', trim: '#164056' } },
-      bottom: { id: 'chute', colors: { main: '#28375f', side: '#007676', cuff: '#c75134', zip: '#fdc752' } },
-      shoes: shoe('#c4623e'),
+      hat: null,
+      top: { id: 'pushed', fabric: 'glaze', colors: { main: '#c22b26', trim: '#164056' } },
+      bottom: { id: 'chute', colors: { main: '#20304f', side: '#0f8f98', cuff: '#c22b26', zip: '#ffb92e', seam: '#152238' } },
+      shoes: { id: 'boot', colors: { main: '#7c2a2c', toe: '#c22b26', sole: '#2a1d24', line: '#ffb92e', tab: '#ffb92e', lace: '#ffb92e' } },
       extra: [],
     },
   },
-  wears: ({ chest }) => {
-    // A medallion in his signature glaze.
-    for (const [r, z, c] of [[0.046, 0.126, '#ffab2a'], [0.036, 0.136, '#097681'], [0.024, 0.145, '#fff1cb'], [0.015, 0.152, '#153762']])
-      chest.ball(r, c, [0, 0.064, z], { n: 12, s: [1, 1, 0.36] });
-  },
+  wears: shepherd,
 }; // prettier-ignore
 /** who else is about: they talk, and cheer */
 export const OTHERS = [
@@ -324,7 +322,7 @@ export const FOLK = {
     ],
     'anatolia-4': [
       ['pots-look', 'tidy', 90], // turns the bowls round, so that the sun gets at both sides
-      ['potter', 'peer', 34], // and looks how the Usta does it
+      ['potter', 'peer', 34], // and looks how Yaman does it
     ],
     'anatolia-5': [
       ['doves', 'idle', 70],

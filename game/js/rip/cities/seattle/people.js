@@ -1,8 +1,9 @@
 // Who is on the trail this morning. Looks in the form of folk/neighbours.js, `rival` as folk/town.js reads it. Plain data, runs in node.
 //
 //   LOCALS   the five to battle, easiest first      HERO   the best of the trail: comes to the lookout when three of them are beaten
-//   RIPLORD  Duy Tran, at the foot of his cedar    FOLK   how they spend the morning, with four more who only like it here
+//   RIPLORD  Leif Halvorsen, at the foot of his cedar    FOLK   how they spend the morning, with four more who only like it here
 import { CROWD_FOLK, CROWD_DAY } from './crowd.js';
+import { treetop } from '../../folk/lords.js';
 const SKIN = { light: '#f6d0b0', sand: '#efc29b', warm: '#e2b088', brown: '#cd9468', deep: '#b87c54', dark: '#9a6446' },
   boot = (main, sole = '#fff1d6') => ({ id: 'boot', colors: { main, sole } }),
   runner = (main, side, toe, heel) => ({ id: 'runner', colors: { main, side, toe, heel } }),
@@ -34,26 +35,6 @@ const glasses = (b, c = '#2b2a4a') => {
     b.cyl(0.026, 0.021, 0.085, c, [s * 0.031, -0.065, 0.152], { n: 14 }),
       b.cyl(0.027, 0.027, 0.012, '#8fd0ee', [s * 0.031, -0.106, 0.152], { n: 14 });
   b.box([0.034, 0.03, 0.022], c, [0, -0.055, 0.152], { r: 0.005 });
-};
-/** a rope in a coil, worn over one shoulder, its ends tied with a hitch */
-const coil = (b, c, c2) => {
-  for (const [d, r, k] of [[0, 0.0125, c], [0.019, 0.0125, c2], [-0.018, 0.012, c]]) // prettier-ignore
-    b.rope([[0.1 + d * 0.4, 0.15, 0.02], [0.05 + d, 0.09, 0.118], [-0.04 + d, -0.03, 0.14], [-0.115 + d, -0.13, 0.09], [-0.135 + d, -0.16, -0.01], [-0.08 + d, -0.1, -0.125], [0.02 + d, 0.03, -0.14], [0.085 + d * 0.6, 0.13, -0.08], [0.1 + d * 0.4, 0.15, 0.02]], r, k, { n: 44, m: 7 }); // prettier-ignore
-  b.ring(0.02, 0.009, '#e8452c', [-0.035, -0.02, 0.15], { rot: [0.3, 0.2, 0.7], n: 14 });
-};
-/** a fern somebody has stuck behind an ear */
-const sprig = (b) => {
-  b.rope(
-    [
-      [0.108, 0.05, -0.05],
-      [0.118, 0.1, -0.03],
-      [0.128, 0.155, -0.045],
-    ],
-    0.004,
-    '#5f9444',
-    { n: 8, m: 5 },
-  );
-  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) b.ball(0.012, i % 2 ? '#7fb04c' : '#5f9444', [0.113 + i * 0.0035, 0.075 + i * 0.018, -0.04 + s * (0.02 - i * 0.003)], { n: 7, s: [0.35, 0.6, 1.3] }); // prettier-ignore
 };
 export const LOCALS = [
   {
@@ -185,10 +166,11 @@ export const HERO = {
     },
   },
 };
-/** climbs the giant trees to look after them: checks their tops after a storm, hangs up the bird houses. Up before the sun, on the ground by noon */
+/** climbs the giant trees to look after them, where his great-grandfather came from Bergen to cut them down. Sleeps up there when it storms, and by
+ *  now there are ferns growing on him */
 export const RIPLORD = {
   id: 'seattle-riplord',
-  name: 'Duy Tran',
+  name: 'Leif Halvorsen',
   hand: 'right',
   moves: 'flowing',
   spot: 'cedar-foot',
@@ -201,11 +183,11 @@ export const RIPLORD = {
   early: [
     'Four more trees before noon. You?',
     'This one is eight hundred. Hello, old one.',
-    'Tea? It is still hot from this morning.',
+    'The fern on my shoulder? Moved in last spring.',
   ],
   ready: 'On the ground, and wide awake.',
   beaten: 'You waited longer than a heron!',
-  card: { line: 'He knows every tree by its top' },
+  card: { line: 'Half man, half forest' },
   rival: {
     cord: 'crank',
     skill: 0.82,
@@ -223,24 +205,18 @@ export const RIPLORD = {
     says: { hi: ['We stand very still, he and I.', 'Take your time. We do.'], won: ['One slip is all he needs.'], lost: ['Lovely. You never once hurried.'] }, // prettier-ignore
   },
   look: {
-    face: { shape: 'long', cheeks: 0.23, jaw: 0.4, rest: 'warm', eyes: 'gentle', eyeSize: 1, brows: 'thick', browSize: 1.07, browY: 0.2, nose: 'broad', noseSize: 0.42, mouth: 'wide', blush: 0.4, brow: '#221b22', beard: { style: 'short', color: '#292231', amount: 0.84 } }, // prettier-ignore
-    hair: { style: 'chop', color: '#262030', color2: '#395469' },
-    body: { skin: SKIN.sand, height: 1.74, weight: -0.18, shoulders: 0.96, age: 25 },
+    face: { shape: 'long', cheeks: 0.2, jaw: 0.6, rest: 'grin', eyes: 'natural', eyeSize: 1.08, brows: 'bold', browSize: 1.1, browY: 0.15, nose: 'straight', noseSize: 0.65, mouth: 'wide', blush: 0.7, freckles: 0.4, brow: '#b9782c', beard: { style: 'full', color: '#e0a03c', amount: 1 } }, // prettier-ignore
+    hair: { style: 'backflow', color: '#e0a03c', color2: '#f7cf72' },
+    body: { skin: '#f6c9a6', height: 1.95, weight: 0.45, shoulders: 1.7, neck: 0.4, age: 31 },
     wear: {
-      hat: { id: 'fisher', colors: { main: '#ff9216', cuff: '#ffc538', rib: '#d55f18', tag: '#184239' } },
-      top: { id: 'shell', fabric: 'cedar', colors: { main: '#105445', lapel: '#113e3d', zip: '#fad230', tee: '#f8a622', rib: '#e45421', string: '#fff8ea', lining: '#214055' } },
-      bottom: { id: 'narrow', colors: { main: '#26324b', seam: '#42747a', crease: '#3e5171' } },
-      shoes: boot('#e9971e', '#ffcf4a'),
-      extra: ['hipbag'],
+      hat: null,
+      top: { id: 'close', fabric: 'cedar', colors: { main: '#c4302b', trim: '#22304f' } },
+      bottom: { id: 'narrow', colors: { main: '#22304f', seam: '#ff7f1f', crease: '#33527e' } },
+      shoes: { id: 'boot', colors: { main: '#5a3a2e', toe: '#74493a', sole: '#c6cfdf', line: '#ff7f1f', tab: '#a9d43c', lace: '#ff7f1f' } },
+      extra: [],
     },
   },
-  wears: ({ head, chest }) => {
-    coil(chest, '#ffb04a', '#fff1d6');
-    sprig(head);
-    // A climbing carabiner clipped to the rope.
-    chest.ring(0.031, 0.007, '#ed4b25', [-0.089, -0.087, 0.151], { n: 13, s: [0.77, 1.45, 1], rot: [0, 0, -0.38] });
-    chest.box([0.016, 0.035, 0.016], '#ffe480', [-0.11, -0.078, 0.152], { rot: [0, 0, -0.38] });
-  },
+  wears: treetop,
 };
 /** who else is about: they talk, and cheer */
 export const OTHERS = [
