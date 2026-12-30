@@ -333,7 +333,8 @@ export class Lesson {
         this.now = t < Q.push && c > 0.4 && this.leant > 0 && free;
         if (this.now) (this.rate = slowly(t)), (this.gave = this.stick = true);
         if (!this.gave) to(a, mine);
-        if (--this.come === 0) this.stage(Q.rest);
+        // it may not reach them on some ground: after so many tries it goes on
+        if (--this.come === 0) this.missed(this.miss);
         return i;
       }
       case 'spin': {
@@ -370,7 +371,7 @@ export class Lesson {
           return i;
         }
         this.held = 0;
-        if (this.theirs) return (this.reach = max(0.5, this.reach * 0.85)), this.stage(Q.rest), i;
+        if (this.theirs) return (this.reach = max(0.5, this.reach * 0.85)), this.missed(this.miss), i;
         to(o, its);
         if (this.tell) {
           // it leans at you first: you see it coming. Not all the way: scraping would cut its dash short
