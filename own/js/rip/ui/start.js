@@ -6,7 +6,7 @@ import { shell, tall, calm } from './shell.js';
 import { Person, Top, Booth, faces, copy } from './people.js';
 import { painter } from './painter.js';
 import { SHOUTS } from './logic.js';
-import { part, play, save, creature, rivals, RipperMesh } from './deps.js';
+import { part, play, save, creature, rivals, RipperMesh, STARTERS } from './deps.js';
 import { LINE, FAMILIES, SIGS, personOf } from '../../cast/index.js';
 import { shout, deep, callout } from '../../ui/shout.js';
 import { capsule } from '../../ui/shapes.js';
@@ -21,7 +21,7 @@ import { isMade } from '../../cast/made.js';
 import { isOffensiveName } from '../../cast/names.js';
 import { CAST } from '../edition.js';
 
-const CORES = ['schnauzer', 'crab', 'gull'],
+const CORES = STARTERS,
   X = [-0.8, 0, 0.8]; // where the three stand
 /** what they hold up: a Lil Ripper of their own, as in the cup */
 const theirs = (p) => rivals?.rivalOf?.(p.id)?.ripper || { ...blank(), paint: { ...blank().paint, a: p.colour } };
@@ -60,7 +60,7 @@ export default (app) => {
     seen = '', // which view it is
     M = null, // the maker while it is open (maker/maker.js)
     say = null;
-  const me = { who: null, core: 'schnauzer', ripper: null, named: false };
+  const me = { who: null, core: STARTERS[0], ripper: null, named: false };
   const view = (id, cut) => {
     let [p, l, f, side] = VIEWS[(tall() && VIEWS[id + 'Tall'] && id + 'Tall') || id];
     seen = id;
@@ -353,7 +353,7 @@ export default (app) => {
         'button.one.bare',
         { type: 'button', onclick: () => take(i) },
         el('b.nm.slab', {}, c.name),
-        el('span', {}, c.starter || ['Brave', 'Sturdy', 'Quick'][i]),
+        el('span', {}, c.starter),
       );
       b.onfocus = b.onpointerenter = () => look(i);
       return b;

@@ -1,7 +1,7 @@
 // The eight great deeds unlock seven creatures and one gold finish in the shop.
 // A deed that is done is remembered in data.deeds.done.
 //
-//   DEEDS                         [{ id: that of the creature, creature?: false, name, line, reward, test(data, result, cup), at?(data) -> [so far, needed] }]
+//   DEEDS                         [{ id: that of the creature, creature?: another one it opens, or false, name, line, reward, test(data, result, cup), at?(data) -> [so far, needed] }]
 //   note(data, result, mine)      after every battle: counts what the deeds need. result as save.js reads it, mine: the Lil Ripper
 //   noteCup(data, cup)            after every cup: cup { id, place 0..3, ripper }
 import { ARENAS } from '../words.js';
@@ -51,7 +51,8 @@ export const noteCup = (d) => void (d.deeds.cup = []);
 
 export const DEEDS = [
   {
-    id: 'frog',
+    id: 'frog', // it opened the frog until that was one of the first three. Saves know it by this
+    creature: 'crab',
     name: 'Close call',
     line: 'Win a cup final with 2 saves at the edge',
     reward: 100,

@@ -228,7 +228,6 @@ const CORES = {
     ...coreTier('common'),
     lock: null,
     creature: 'schnauzer',
-    starter: 'Brave',
     stats: st(8, -6, 0, -2),
     trait: say('square', 'Planted paws', 'Plant all four paws and recover fast from big hits.'),
     special: say('squirrel', 'Squirrel!', 'Spot a squirrel and leap straight onto your rival.'),
@@ -250,6 +249,7 @@ const CORES = {
     ...coreTier('common'),
     lock: null,
     creature: 'cat',
+    starter: 'Fierce',
     stats: st(8, -6, 0, -2),
     trait: say('feet', 'On its feet', 'Land paws first and recover fast from big hits.'),
     special: say('pounce', 'Pounce', 'Pounce on your rival and leave them dazed.'),
@@ -268,10 +268,8 @@ const CORES = {
   crab: {
     name: 'Crab',
     line: 'Sturdy. Never in a hurry.',
-    ...coreTier('common'),
-    lock: null,
+    ...deed('frog'), // once the frog's: its deed kept that id, for everybody who has done it
     creature: 'crab',
-    starter: 'Sturdy',
     stats: st(-6, 10, -6, 2),
     trait: say('shell', 'Hard shell', 'Soften the first solid hit of each round.'),
     special: say('pinch', 'Pinch', 'Grab your rival in one claw and fling them away.'),
@@ -580,9 +578,11 @@ const CORES = {
   frog: {
     name: 'Frog',
     line: 'Loud, damp, very pleased.',
-    ...deed('frog'),
+    ...coreTier('common'),
+    lock: null,
     creature: 'frog',
-    stats: st(-2, 0, 10, -8),
+    starter: 'Sturdy',
+    stats: st(-4, 8, -8, 4),
     trait: say('legs', 'Good legs', 'Bound over the rim without slowing down.'),
     special: say('hop', 'Big Hop', 'Leap over your rival and strike from behind.'),
     signature: say('choir', 'Frog Choir', 'Croak so loudly that your rival leaves the ground.'),
@@ -795,8 +795,8 @@ const EVERY = {
 export const PARTS = keep((p) => !p.boss);
 /** all that can be worn: the crowns of the Riplords, too. They come with a Lil Ripper and are never sold alone */
 export const WORN = EVERY;
-/** the three to choose from at the start, and the gear everybody begins with. A core from the shop brings a set of this gear along */
-export const STARTERS = ['schnauzer', 'crab', 'gull'];
+/** the three to choose from at the start, red, green and blue, and the gear everybody begins with. A core from the shop brings a set of this gear along */
+export const STARTERS = ['cat', 'frog', 'gull'];
 export const GEAR = Object.freeze({ crown: 'trio', weight: 'washer', tip: 'marble' });
 export const isId = (slot, id) =>
   typeof id === 'string' && typeof slot === 'string' && Object.hasOwn(IDS, slot) && IDS[slot].includes(id);

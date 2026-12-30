@@ -1,4 +1,4 @@
-// The schnauzer, one of the first three: grey as a pavement, with the beard, the moustache and the eyebrows of somebody's grandfather, and very
+// The schnauzer: grey as a pavement, with the beard, the moustache and the eyebrows of somebody's grandfather, and very
 // sure that there was somebody at the door. All of it in one place: head, seat, body, poses and dance (its coat is in colours.js). heads.js, bodies.js .. put it in.
 import { T, melt, egg, rod, twin, smooth, both } from './geo.js';
 import { S } from './colours.js';
