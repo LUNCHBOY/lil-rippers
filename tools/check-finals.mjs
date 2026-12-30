@@ -44,10 +44,10 @@ export default async ({ page, shot }) => {
     assert.equal(card.crests, size);
     assert.ok(card.image && card.fits && !card.extra, card.player);
     assert.match(card.style, /^.+ - \S+( \S+)?$/);
-    if (card.player === 'Otto Baumgartner') {
+    if (card.player === 'Calvin Brooks') {
       assert.equal(card.arena, 'Big Bump');
       assert.equal(card.style, 'Sundown - Heavy hits');
-      await shot('Otto');
+      await shot('Calvin');
     }
     if (i === size - 1) {
       assert.equal(card.player, 'Lord Ripper');
