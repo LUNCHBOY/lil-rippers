@@ -76,6 +76,13 @@ vec3 sMirror(vec3 v, float px) {
   float a = atan(v.x, -v.z), y = -v.y / max(length(v), .01), t = sNoise(vec2(a * 7., 3.)) * .7 + sNoise(vec2(a * 19., 9.)) * .3;
   vec3 c = mix(${v3('#e8f1ea')}, ${v3('#a9d2e4')}, smoothstep(.2, .8, y));
   return mix(c, ${v3('#4e6a5c')}, sCut(t - .56 - y * .22, .03));
+}
+// a puddle: the blue of the sky over you, a cloud in it, the firs along its far edge
+vec3 sPool(vec3 v) {
+  float a = atan(v.x, -v.z), y = -v.y / max(length(v), .01), t = sNoise(vec2(a * 9., 3.)) * .6 + sNoise(vec2(a * 31., 9.)) * .4, k = sNoise(vec2(a * 5. + 2., y * 11.)) * .7 + sNoise(vec2(a * 13., y * 24. + 5.)) * .3;
+  vec3 c = mix(${v3('#86bfd6')}, ${v3('#4d8fb6')}, smoothstep(.12, .6, y));
+  c = mix(c, ${v3('#dfeef0')}, sCut(k - .6, .02));
+  return mix(c, ${v3('#3f5d5a')}, sCut(t - .47 - y * .9, .02));
 }`;
 const PAINT = /* glsl */ `
 {
@@ -116,9 +123,11 @@ const PAINT = /* glsl */ `
     float n1 = sNoise(p * .23 + 3.), n2 = sNoise(p * .9 + 17.), n3 = sNoise(p * 3.1 + 5.), up = sN.y, wob = (n2 - .5) * .7 + (n3 - .5) * .22, calm = 1. - smoothstep(.04, .16, px);
     float on = -(m.r + wob * .55); // above 0 on the trail
     // ---- the forest floor: needles, and moss in large soft-cornered sheets on them
-    float b = n1 * .62 + n2 * .38;
+    // on a slope the needles have slid into long drifts, dry and pale on top, and the moss comes down over them in tongues
+    float b = n1 * .62 + n2 * .38, side = smoothstep(.985, .955, up), slid = sin(sP.y * 4.4 + n2 * 4.2 + n1 * 5.), sw = max(fwidth(slid), 1e-4) * 1.4;
     c = mix(${v3(C.duff)}, ${v3(C.duff2)}, sCut(n2 - .56, max(fwidth(n2), 1e-4) * 1.4));
-    float ms = b - .43 + .1 * smoothstep(3., 0., m.b) - .16 * smoothstep(.8, 0., m.r) + .1 * smoothstep(5., 9., m.r) + .13 * smoothstep(.96, .84, up);
+    c = mix(c, c * vec3(.8, .74, .84), sCut(slid - .1, sw) * side); c = mix(c, ${v3('#a9714f')}, sCut(slid - .45, sw) * side);
+    float ms = b - .43 + .1 * side * smoothstep(.62, .3, abs(sNoise(vec2(p.x * .55 + 3., p.y * .16)) - .72) * 2.) + .1 * smoothstep(3., 0., m.b) - .16 * smoothstep(.8, 0., m.r) + .1 * smoothstep(5., 9., m.r) + .13 * smoothstep(.96, .84, up);
     float mw = max(fwidth(ms), 1e-4) * 1.4; // the edge is as sharp up close as further off
     c = mix(c, ${v3(C.moss3)}, sCut(ms + .035, mw));
     c = mix(c, ${v3(C.moss)}, sCut(ms, mw));
@@ -173,7 +182,7 @@ ${BEDS.slice(1).map(([y, c], i) => `    { float q = ${y.toFixed(2)} - h, w = .1 
     float bk = -(m.b - .62) + (n3 - .5) * .5; c = mix(c, mix(${v3(C.stone2)}, ${v3(C.stone)}, sCut(n3 - .5, .05 + px)), sCut(bk, px) * (1. - low) * (1. - t));
     // ---- puddles, a dark rim round each
     float pu = m.g + (n3 - .5) * .1; c = mix(c, ${v3('#5a4450')}, sCut(pu + .12, .03 + px * 1.4) * (1. - low * .6));
-    if (pu > -.1) { vec3 w = sMirror(V, px); vec2 dr = p * 1.1; vec2 i = floor(dr), f = fract(dr) - .5; float h = sHash(i), q = fract(uT * .35 + h * 7.), r = length(f);
+    if (pu > -.1) { vec3 w = sPool(V); vec2 dr = p * 1.1; vec2 i = floor(dr), f = fract(dr) - .5; float h = sHash(i), q = fract(uT * .35 + h * 7.), r = length(f);
       w = mix(w, vec3(.95, .98, .97), step(.55, h) * sCut(.016 - abs(r - q * .42), px * .9) * (1. - q)); // a drop falls from the trees
       c = mix(c, w, sCut(pu, .02 + px * 1.2)); }
   }

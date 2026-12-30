@@ -21,7 +21,7 @@ export const UP = 3.6,
 export const N = -9,
   S = 13,
   E = 5;
-export const ROOF = { x: 11.6, z: 2, w: 8, l: 17, h: 5.0, posts: [-6.9, -2.35, 2.35, 6.9], px: 2.95 };
+export const ROOF = { x: 11.6, z: 2, w: 8, l: 17, h: 5.0, posts: [-6.9, -4.3, 4.3, 6.9], px: 3.3 };
 export const G = plan({
   bar: wall([16.23, -15], [23, -15], 9.6, 6),
   long: wall([2, -15], [13.2, -15], 9.8, 5.7),
