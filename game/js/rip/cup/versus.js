@@ -31,8 +31,10 @@ export function ground(p, not) {
 const WAITS = { rusher: ['comeon', 12, 12], gambler: ['comeon', 12, 12], dancer: ['groove', 6, 12], waiter: ['wave', 6, 15], mirror: ['wave', 6, 15] }; // prettier-ignore
 export function poses(app, seat, i) {
   const [act, n, fps] = WAITS[seat.style] || WAITS.rusher;
+  // who waves reaches high over their head: a step back, so that the hand is in the picture
+  const see = act === 'wave' ? { mid: 0.77, tall: 0.72 } : { mid: 0.72, tall: 0.62 };
   // the hand that waves or calls is the outer one, or it would cover the face
-  return reel(app.R, who(seat.person), { act: i || act === 'groove' ? act : act + 'L', n, fps, w: 840, h: 724, mid: 0.72, tall: 0.62, turn: i ? -0.42 : 0.42, start: 0.5 }); // prettier-ignore
+  return reel(app.R, who(seat.person), { act: i || act === 'groove' ? act : act + 'L', n, fps, w: 840, h: 896, over: 172, ...see, turn: i ? -0.42 : 0.42, start: 0.5 }); // prettier-ignore
 }
 export function versus(app, { seats, title = '', arena = '', secs = 2.2 }) {
   const P = seats.map((s) => who(s.person)),

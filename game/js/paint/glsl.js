@@ -411,18 +411,24 @@ vec3 rbPaint(inout vec4 dc, vec3 N, vec3 glow, float faceDir) {
   // lines along an edge are drawn only where they are wide enough to be lines
   if (uKind2.x > 0.) c = mix(c, uRimC * 1.06, rbAA(rbSlab(R, .34 * uBrush.w * uKind2.z, 0.)) * uKind2.x * lit * smoothstep(-.4, 1.2, bend * 2.) * calm);
 #endif
+#ifdef K_PEOPLE
+  // an outline is where the surface itself turns away, not only its smoothed normal: a shoulder pushed up by a raised arm points at the sky and still faces us
+  float away = smoothstep(.4, .65, 1. - abs(dot(normalize(cross(dFdx(P), dFdy(P)) + 1e-12), V)));
+#else
+  float away = 1.;
+#endif
   // sun from behind draws a thin warm line along the silhouette; out of the sun, a quiet cool one
-  if (uKind2.w > 0.) c = mix(c, mix(uRimC, base, .25), rbAA(ed - .70) * rbThin(.05 / turn) * lit * back * uKind2.w * .85);
+  if (uKind2.w > 0.) c = mix(c, mix(uRimC, base, .25), rbAA(ed - .70) * rbThin(.05 / turn) * away * lit * back * uKind2.w * .85);
 #if defined(K_PEOPLE) && !defined(K_SKIN) && !defined(K_HAIR) && !defined(K_OWN)
   #ifdef K_ALONE
   float brink = .86; // something small has flat places seen from low down: there the slab would be a streak across a snout
   #else
   float brink = .72;
   #endif
-  c = mix(c, mix(base * 1.25, uButter, .5), rbAA(ed - brink) * rbThin(.04 / turn) * smoothstep(3., 6., bend) * lit * rbAA(ndl - .3)); // the sunward outline is one thin slab of butter. Not on a flat fold seen edge on: there it is a broad stain
+  c = mix(c, mix(base * 1.25, uButter, .5), rbAA(ed - brink) * rbThin(.04 / turn) * smoothstep(3., 6., bend) * away * lit * rbAA(ndl - .3)); // the sunward outline is one thin slab of butter. Not on a flat fold seen edge on: there it is a broad stain
 #endif
 #if defined(K_PEOPLE) && (!defined(K_OWN) || defined(K_SKIN))
-  c = mix(c, mix(S * 1.35, uSkyMid * (.25 + S), .25), rbAA(ed - .80) * rbThin(.02 / turn) * (1. - lit) * .5);
+  c = mix(c, mix(S * 1.35, uSkyMid * (.25 + S), .25), rbAA(ed - .80) * rbThin(.02 / turn) * away * (1. - lit) * .5);
 #endif
 #ifdef K_CREASE
   // where two planes meet, the edge catches the sun: one thin warm line
