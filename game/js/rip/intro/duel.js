@@ -56,7 +56,6 @@ export class Duel {
       launcher: gun,
       cord: paint({ color: '#fff1d6', kind: 'cloth', brush: 0 }),
       eye: app.cam.position,
-      light: new THREE.MeshBasicMaterial({ color: R.ink('#fffdf6'), side: THREE.DoubleSide, fog: false }),
     });
     this.root.add(p.root);
     return p;

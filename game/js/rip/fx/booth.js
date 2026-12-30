@@ -108,10 +108,10 @@ const EYES = [0, 1.4685, 0.09];
 settle(EYES, 0, 1);
 EYES[1] -= BONES[INDEX.head].at[1];
 /**
- * What the engine's drawn face does not have: one eye shut, a light in each open eye, and the tip of a tongue. It works on the corners of
- * the face's own strips (the order they are made in: layout() in body/face.js), so the lights sit in the eyes whatever those do
+ * What the engine's drawn face does not have: one eye shut, and the tip of a tongue. It works on the corners of the face's own strips (the
+ * order they are made in: layout() in body/face.js). The eyes stay flat and dark as everywhere: no lights in them
  */
-class Lights {
+class Cheek {
   constructor(body) {
     const f = body.look.face,
       lid = f.shadow ? 48 : 0,
@@ -121,15 +121,11 @@ class Lights {
     this.mesh = body.root.getObjectByName('face');
     const g = (this.g = new THREE.BufferGeometry()),
       ix = [];
-    this.n = 5; // blobs: two in each eye, one tongue
-    for (let k = 0; k < this.n; k++) for (let i = 1; i < 15; i++) ix.push(k * 16, k * 16 + i, k * 16 + i + 1);
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.n * 48), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.n * 48), 3));
+    for (let i = 1; i < 15; i++) ix.push(0, i, i + 1);
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48), 3));
     g.setIndex(ix);
-    const c = g.attributes.color.array,
-      pink = new THREE.Color('#f2566a');
-    for (let i = 0; i < this.n * 16; i++) i < 64 ? c.fill(1.7, i * 3, i * 3 + 3) : c.set([pink.r * 1.5, pink.g * 1.5, pink.b * 1.5], i * 3); // prettier-ignore
-    this.own = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide })); // prettier-ignore
+    const pink = new THREE.Color('#f2566a').multiplyScalar(1.5);
+    this.own = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: pink, transparent: true, side: THREE.DoubleSide }));
     this.own.renderOrder = 2;
     this.own.frustumCulled = false;
     this.own.matrixAutoUpdate = false;
@@ -150,38 +146,13 @@ class Lights {
       for (let i = 0; i < P.length; i += 3) if (half[i] * side > 0) P.set(half.subarray(i, i + 3), i);
     }
     mesh.geometry.attributes.position.needsUpdate = true;
-    // the lights: a big one towards the sun and a small one across from it
     const Q = this.g.attributes.position.array;
     Q.fill(0);
-    for (let e = 0; e < 2; e++) {
-      const s = e ? -1 : 1;
-      if (shut === 1 || (one && s === side)) continue;
-      const u = 0.5 - 0.17 * s * flip;
-      this.blob(e * 2, P, this.eye[e], u, 0.3, 0.17, 0.15);
-      this.blob(e * 2 + 1, P, this.eye[e], 1 - u, 0.7, 0.08, 0.075);
-    }
     if (tongue) this.lick(P, Q, flip);
     this.g.attributes.position.needsUpdate = true;
     body.root.add(this.own);
     const h = INDEX.head;
     this.own.matrixWorld.multiplyMatrices(body.bones.list[h].matrixWorld, mesh.skeleton.boneInverses[h]).multiply(mesh.bindMatrix); // prettier-ignore
-  }
-  /** a round spot in an eye, in its own columns and rows */
-  blob(k, P, at, u, v, du, dv) {
-    const Q = this.g.attributes.position.array;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * 6.2832,
-        c = clamp((u + Math.cos(a) * du) * 29, 0, 28.99),
-        r = clamp((v + Math.sin(a) * dv) * 2, 0, 1.99),
-        c0 = c | 0,
-        r0 = r | 0;
-      for (let q = 0; q < 3; q++) {
-        const p = (x, y) => P[(at + x * 3 + y) * 3 + q],
-          top = p(c0, r0) + (p(c0 + 1, r0) - p(c0, r0)) * (c - c0),
-          low = p(c0, r0 + 1) + (p(c0 + 1, r0 + 1) - p(c0, r0 + 1)) * (c - c0);
-        Q[(k * 16 + i) * 3 + q] = top + (low - top) * (r - r0) + (q === 2 ? 0.0016 : 0);
-      }
-    }
   }
   /** the tip of the tongue, out at the corner of the mouth that is nearer to us */
   lick(P, Q, flip) {
@@ -194,9 +165,9 @@ class Lights {
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * 6.2832,
         s = Math.sin(a);
-      Q[(64 + i) * 3] = x + Math.cos(a) * 0.0105;
-      Q[(64 + i) * 3 + 1] = y + (s > 0 ? s * 0.0015 : s * 0.016);
-      Q[(64 + i) * 3 + 2] = z + 0.0022 - Math.abs(s) * 0.0004;
+      Q[i * 3] = x + Math.cos(a) * 0.0105;
+      Q[i * 3 + 1] = y + (s > 0 ? s * 0.0015 : s * 0.016);
+      Q[i * 3 + 2] = z + 0.0022 - Math.abs(s) * 0.0004;
     }
   }
   dispose() {
@@ -255,7 +226,7 @@ function* shoot(r, look, flip, wears, temper) {
     face = Math.atan2(G.sun.value.x, G.sun.value.z) - flip * SUN,
     far = 3.2 * size,
     own = OWN[body.look.face?.rest] || {},
-    lit = new Lights(body),
+    cheek = new Cheek(body),
     rest = [by.neck, by.head].map((b) => b.quaternion.clone());
   const sewn = sew(body, wears);
   let done = false;
@@ -287,7 +258,7 @@ function* shoot(r, look, flip, wears, temper) {
         cam.updateProjectionMatrix();
         body.face.blend(mood);
         body.face.look(flip * gaze[0], gaze[1]);
-        lit.show(shut, flip, !!tongue);
+        cheek.show(shut, flip, !!tongue);
         r.setClearColor(0, 0);
         r.shadowMap.needsUpdate = false;
         r.autoClear = false;
@@ -317,7 +288,7 @@ function* shoot(r, look, flip, wears, temper) {
     return sheet;
   } finally {
     for (const m of sewn) m.geometry.dispose();
-    lit.dispose();
+    cheek.dispose();
     body.dispose();
     colour.dispose();
     white.dispose();

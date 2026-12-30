@@ -413,6 +413,11 @@ export const EX = 0.0405, // the middle of an eye
   EY = 1.4685,
   RX = 0.0136, // the dark oval
   RY = 0.0232,
+  /** the dark leaves white on both sides: how wide it is, and how far towards the nose, in its half width */
+  DARK = 0.9,
+  ASIDE = 0.02,
+  /** half the width of the whole eye, with its white, in the same measure */
+  whole = (e) => 1.38 + 0.3 * e.white,
   MY = 1.3925;
 
 function read(t, x, y) {
@@ -513,15 +518,15 @@ const _slant = (v) => (_e.slant - _o.tilt * 0.62 * (v > 0 ? 1 : 0.95)) * v * _rx
   _whiteFx = (u) => _s * (_cx + _ox + X(u) * _wx),
   _whiteTop = (u) => _up(X(u)) - 0.0004,
   _whiteBot = (u) => mix(_shutY(X(u)), EY + (_base(X(u)) - EY) * 0.93, _z),
-  _eyeFx = (u) => _s * (_cx + clamp(_gx + X(u) * _rx, _ox - _wx, _ox + _wx)),
+  _eyeFx = (u) => _s * (_cx + clamp(_gx + X(u) * _rx * DARK, _ox - _wx, _ox + _wx)),
   _eyeTop = (u) => {
     const v = X(u),
-      w = clamp((_gx + v * _rx - _ox) / _wx, -1, 1);
+      w = clamp((_gx + v * _rx * DARK - _ox) / _wx, -1, 1);
     return Math.min(_up(w), Math.max(_lo(w), EY + _gy + _ry * 1.02 * oval(v, _e.sq)));
   },
   _eyeBot = (u) => {
     const v = X(u),
-      w = clamp((_gx + v * _rx - _ox) / _wx, -1, 1);
+      w = clamp((_gx + v * _rx * DARK - _ox) / _wx, -1, 1);
     return Math.min(
       _up(w),
       Math.max(_lo(w) - 0.0006, EY + _gy - _ry * mix(1.02, _e.up ? 0.6 : 0.1, _cheek) * oval(v, _e.sq)),
@@ -978,7 +983,7 @@ export class Face {
       _rx = RX * e.w * size;
       _ry = RY * e.h * size;
       _cx = EX * (f.gap ?? 1);
-      _wx = _rx * (1.12 + 0.3 * e.white);
+      _wx = _rx * whole(e);
       _ox = 0.06 * _rx;
       _tk = 0.0098 * e.lid * (f.lashes ?? 1);
       _out = 1.02 + 0.42 * e.wing * (f.wing ?? 1);
@@ -993,7 +998,7 @@ export class Face {
         _k = clamp(o.open * (f.lid ?? 1) * (1 + (s > 0 ? 0.13 : -0.16) * o.one) * (1 - this.shut), 0, 1.3);
         _z = smooth(0.02, 0.26, _k);
         _cheek = clamp(o.low * (1 + (s > 0 ? -0.3 : 0.4) * o.one), -0.2, 0.8);
-        _gx = this.gx * s * _rx * 0.34 - _rx * 0.1;
+        _gx = this.gx * s * _rx * 0.34 - _rx * ASIDE;
         if (fullEyes) {
           if (f.shadow) this.stroke('lid' + q, _lidFx, _lidFy, _lidFw);
           this.area('white' + q, _whiteFx, _whiteTop, _whiteBot);

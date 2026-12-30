@@ -1,7 +1,7 @@
 // Eyes and brows with a cut of their own: a bowed upper lid with a highest point, tipped lids, a lower lid that becomes a bow in a smile,
 // short lashes at the corner, a coloured eye with a dark middle, a brow with a highest point. What the numbers mean stands at EYES in
 // face.js. Face.area() and Face.stroke() ask here for the curves of those strips; everybody else keeps the curves face.js draws itself.
-import { EX, EY, RX, RY } from './face.js';
+import { EX, EY, RX, RY, DARK, ASIDE, whole } from './face.js';
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
   mix = (a, b, k) => a + (b - a) * k,
   smooth = (a, b, v) => {
@@ -50,15 +50,15 @@ const CURVES = {
     (u) => mix(shutY(X(u)), EY + (base(X(u)) - EY) * 0.93, z),
   ],
   eye: [
-    (u) => s * (cx + clamp(gx + X(u) * rx, ox - wx, ox + wx)),
+    (u) => s * (cx + clamp(gx + X(u) * rx * DARK, ox - wx, ox + wx)),
     (u) => {
       const v = X(u),
-        w = across(gx + v * rx);
+        w = across(gx + v * rx * DARK);
       return Math.min(up(w), Math.max(lo(w), EY + gy + ry * 1.02 * oval(v, e.sq)));
     },
     (u) => {
       const v = X(u),
-        w = across(gx + v * rx);
+        w = across(gx + v * rx * DARK);
       return Math.min(
         up(w),
         Math.max(lo(w) - 0.0006, EY + gy - ry * mix(1.02, e.up || e.arch ? 0.6 : 0.1, cheek) * oval(v, e.sq)),
@@ -127,7 +127,7 @@ function look(face, q) {
   z = smooth(0.02, 0.26, k);
   cheek = clamp(o.low * (1 + (s > 0 ? -0.3 : 0.4) * one), -0.2, 0.8);
   // the whole eye: a little wider than the dark, more on the outside and below
-  wx = rx * (1.12 + 0.3 * e.white);
+  wx = rx * whole(e);
   ox = 0.06 * rx;
   smile = smooth(0.15, 0.4, o.mc);
   // a bowed lid meets the lower one before the end of the oval: that is where its line starts, and where the flick leaves it
@@ -140,7 +140,7 @@ function look(face, q) {
     v1 = mix(0.9, v1, z);
   }
   // the dark slides inside the white when they look aside
-  gx = face.gx * s * rx * 0.34 - rx * 0.1;
+  gx = face.gx * s * rx * 0.34 - rx * ASIDE;
   gy = face.gy * ry * 0.12;
   tk = 0.0098 * e.lid * (f.lashes ?? 1);
   out = 1.02 + 0.42 * e.wing * (f.wing ?? 1);
