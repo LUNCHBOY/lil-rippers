@@ -2,6 +2,7 @@
 // and the bones of a dinosaur that somebody has half dug out of the floor. Pure, runs in node.
 import { HUE, tone, mix, dice, beam, flat, rect, disc, lit, inside, floorOn, ring, pool, holdOn } from '../kit/draw.js';
 import { C } from './look.js';
+import { fir } from './soft.js';
 import { face } from './hall.js';
 import { sign } from './signs.js';
 import { STREAM as S } from './plan.js';
@@ -249,17 +250,9 @@ export function store(out, [w, h], id = 'store') {
     });
     // a fir in a tub on each side of the way in, a lantern over it
     out.in(X(3.08), 0, 0.62, s, (q) => {
-      q.lathe([0, 0, 0], [[0.24, 0], [0.3, 0.42], [0.33, 0.42], [0.33, 0.5], [0.27, 0.5, '#4a2c3a'], [0, 0.48]], W('#3a2f5f', { seg: 10 })); // prettier-ignore
-      for (const [y, r, g, c] of [
-        [0.55, 0.42, 0.55, '#2a5f4e'],
-        [0.88, 0.34, 0.5, '#33705a'],
-        [1.18, 0.25, 0.48, '#3f8266'],
-      ]) {
-        // prettier-ignore
-        const n = 9, P = (i, k, v) => [cos((i / n) * 2 * PI) * k, v, sin((i / n) * 2 * PI) * k]; // prettier-ignore
-        for (let i = 0; i < n; i++) { const m = [P(i + 0.5, 9, 1)[0], y, P(i + 0.5, 9, 1)[2]]; face(q, [P(i, r, y + 0.05 * (i % 2)), P(i + 1, r, y + 0.05 * ((i + 1) % 2)), [0, y + g, 0]], m, tone(c, i % 2 ? 0.1 : -0.08)); } // prettier-ignore
-      }
-      for (let i = 0; i < 9; i++) q.ball([cos(i * 2.4) * (0.36 - i * 0.03), 0.66 + i * 0.105, sin(i * 2.4) * (0.36 - i * 0.03)], 0.035, { m: 'glow', c: ['#ffd56b', '#ff8a6a', '#fff6e0'][i % 3], s: null, seg: 6, rings: 4 }); // prettier-ignore
+      q.lathe([0, 0, 0], [[0.23, 0], [0.26, 0.17], [0.26, 0.17, wood], [0.285, 0.31, wood], [0.285, 0.31], [0.3, 0.4], [0.34, 0.41], [0.34, 0.5], [0.28, 0.5, '#4a2c3a'], [0, 0.48]], W('#3f3468', { seg: 18 })); // prettier-ignore
+      q.drum([0, 0.46, 0], 0.045, 0.16, W('#7a4a38', { seg: 8 }));
+      fir(q, 0.68, 1.12 * (s > 0 ? 1 : 0.93), s > 0 ? 0.47 : 0.44, { turn: s });
       q.hard({ t: 'cyl', c: q.P(0, 0.41, 0), r: 0.3, h: 0.41 }, { s: 'wood' });
       q.hard({ t: 'cyl', c: q.P(0, 0.98, 0), r: 0.2, h: 0.16 }, { s: 'wood' });
     });
