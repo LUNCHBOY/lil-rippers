@@ -282,6 +282,8 @@ export class BattleFX {
   tell(e, key) {
     const s = e.seat ?? 0;
     this.sound.key = key;
+    if (e.type === 'hit' || e.type === 'lock') for (const i of [0, 1]) this.live.touch(i);
+    else if (e.type === 'rim') this.live.touch(s);
     if (e.type === 'hit') {
       this.trails.hush();
       this.hits.hit(e, key);
