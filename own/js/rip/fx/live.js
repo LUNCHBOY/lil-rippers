@@ -27,6 +27,7 @@ export class Live {
       fast: false,
       ran: false,
       age: 0,
+      up: 0,
       px: 1,
       pz: 0,
       gone: 0,
@@ -270,10 +271,11 @@ export class Live {
   }
   shield(i, n, s, q, c, dt) {
     const on = q.guardT > 0 ? 1 : 0;
+    s.up = s.guard > 0 ? s.up + dt : 0;
     s.guard = on ? Math.min(1, s.guard + dt * 16) : Math.max(0, s.guard - dt * 11);
     const fx = this.fx;
     fx.pos(i, A);
-    this.walls.put(i, s.guard, q.guardT > 0 && q.guardT <= T.ripVerb.perfect ? 1 : 0, A, q.gx, q.gz, n.size || 1, c, fx.t);
+    this.walls.put(i, s.guard, q.guardT > 0 && q.guardT <= T.ripVerb.perfect ? 1 : 0, A, q.gx, q.gz, n.size || 1, c, fx.t, s.up);
     if (s.guard <= 0.02) return;
     N.set(q.gx, 0, q.gz);
     // and one clean band in front of it, so that its width reads from above too
