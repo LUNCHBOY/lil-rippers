@@ -18,7 +18,7 @@ void main(){ vec2 p=vec2(vP.x,abs(vP.y)); float x=p.x,y=p.y,side=step(0.,vP.y); 
  // see-through where the Lil Ripper is, closed behind it, with a ragged border between
  float back=edge(-x-.95-.5*fract(y*2.2+side*.5+uT*5.)*(1.-y)); vec3 c=mix(uA,mix(uA,uW,.36),hot*back); float a=mix(.2,.92,back);
  a=mix(a,.95,max(rim,bow)); c=mix(c,uA,rim); c=mix(c,mix(uA,uW,.5),bow);
- o=vec4(c,al*a*smoothstep(0.,.35,uK)); }`;
+ o=vec4(c,al*a*smoothstep(0.,.8,uK)); }`;
 export class Field {
   constructor() {
     const g = new THREE.PlaneGeometry(1, 2).translate(0.5, 0, 0);

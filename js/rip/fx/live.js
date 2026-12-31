@@ -13,6 +13,7 @@ const A = new THREE.Vector3(),
   B = new THREE.Vector3(),
   N = new THREE.Vector3(),
   UP = new THREE.Vector3(0, 1, 0);
+const POWER = 2.4; // metres a second: slower than that is no dash any more, plain rolling is 1 to 2.5
 export class Live {
   constructor(fx) {
     this.fx = fx;
@@ -22,6 +23,10 @@ export class Live {
     this.s = [0, 1].map(() => ({
       run: 0,
       push: 0,
+      on: false,
+      fast: false,
+      ran: false,
+      age: 0,
       px: 1,
       pz: 0,
       gone: 0,
@@ -46,12 +51,22 @@ export class Live {
     this.ribbons.clear();
     this.walls.clear();
     this.fields.clear();
-    for (const s of this.s) (s.run = s.push = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = s.rattle = 0), (s.out = -1);
+    for (const s of this.s) (s.on = s.ran = false), (s.run = s.push = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = s.rattle = 0), (s.out = -1);
   }
   dash(seat, key) {
     const fx = this.fx,
       n = fx.now[seat];
     fx.sound.dash(fx.pan(n));
+    this.power(seat);
+  }
+  /** the power field comes up. It goes out at the first contact, or when it is no longer fast */
+  power(seat) {
+    const s = this.s[seat];
+    (s.on = true), (s.fast = false), (s.age = s.gone = 0);
+  }
+  /** it ran into something */
+  touch(seat) {
+    this.s[seat].on = false;
   }
   /** a perfect rip: a broad stroke behind it, from the hand to the floor */
   shoot(seat) {
@@ -197,13 +212,13 @@ export class Live {
       const run = q.dashT > 0 || q.rush > 0,
         fast = smooth(1.5, 4.2, n.v),
         shot = s.shot > 0 || s.hit > 0,
-        want = s.hit > 0 ? s.wide : shot ? 1.25 : run ? 0 : fast * 0.32;
+        want = s.hit > 0 ? s.wide : shot ? 1.25 : run || s.push > 0 ? 0 : fast * 0.32;
       if (shot) (s.shot = Math.max(0, s.shot - bowl)), (s.hit = Math.max(0, s.hit - bowl));
       if (want > 0.04 && !s.run && !shot && !(q.dashT > 0)) this.ribbons.start(i, c.main, fx.battle?.bag?.late ? P.white : c.pale); // prettier-ignore
       s.run = want > s.run ? Math.min(want, s.run + bowl * 9) : Math.max(want < 0.04 ? 0 : want, s.run - bowl * 5);
       if (s.run > 0 && bowl > 0) this.ribbons.add(i, n.x, n.y + 0.1, n.z, 0.088 * s.run * (n.size || 1));
       this.wall(i, n, s, c, bowl);
-      this.field(i, n, s, run, c, bowl);
+      this.field(i, n, s, run, c, bowl, dt);
       this.shield(i, n, s, q, c, dt);
       this.fire(i, n, s, q, c, dt);
       this.dying(i, n, s, c, bowl);
@@ -211,9 +226,14 @@ export class Live {
     }
     this.ribbons.update(bowl);
   }
-  field(i, n, s, run, c, bowl) {
-    s.push = run ? Math.min(1, s.push + bowl * 14) : Math.max(0, s.push - bowl * 6);
-    if (!s.push) s.gone = 0;
+  field(i, n, s, run, c, bowl, dt) {
+    const rush = n.s.rush > 0;
+    if (rush && !s.ran) this.power(i);
+    s.ran = rush;
+    s.age += bowl;
+    if (n.v > POWER) s.fast = true;
+    else if (s.fast || (!run && s.age > 0.12)) s.on = false;
+    s.push = s.on ? Math.min(1, s.push + bowl * 14) : Math.max(0, s.push - dt * 6);
     this.fx.pos(i, A);
     // it points along the way really gone, and does not flip when it bounces off a hit
     const x = A.x - s.wx,
