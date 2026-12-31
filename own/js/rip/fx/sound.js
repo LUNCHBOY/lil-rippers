@@ -150,19 +150,27 @@ export class BattleSound {
   rattle(pan) {
     this.cue('rattle', 0.11, pan, vary(), 0.26);
   }
-  /** they grind for as long as it takes, always the same: nothing in it tells when the flash comes */
+  /** a clash begins: two dashes meet head on and bite, as heavy as the hardest hit */
+  bite(pan) {
+    this.cue('smashHit', 0.46, pan, 0.84)?.sample('bowl', 0.6, 0.72, 0.006).sample('teeth', 0.9, 0.82, 0.02).sample('ring', 0.3, 0.8, 0.008, 0.4);
+  }
+  /** they grind and hammer at each other, and the music steps back. All of it stays the same until the end: nothing in it tells when the flash comes */
   lock(pan) {
-    this.cue('lock', 0.34, pan, 0.9, 0.85);
+    this.cue('lock', 0.42, pan, 0.9, 0.85);
+    this.cue('teeth', 0.23, pan, 0.78 * vary(), 0.095, 0.13)?.sample('tap', 0.8, 0.7);
+    this.under(0.1);
   }
   /** both flash: a crack and a bell, and nothing else in the fight sounds like it */
   flash(pan) {
-    this.cue('contact', 0.6, pan, 1.45)?.sample('bell', 0.75, 1.75).sample('tap', 0.86, 1.4);
+    this.cue('contact', 0.7, pan, 1.45)?.sample('bell', 0.9, 1.75).sample('tap', 0.86, 1.4).sample('steel2', 0.5, 1.3);
   }
   shove(f, pan) {
     this.cue('guard', 0.28 + 0.43 * f, pan, 1 + f * 0.32)?.sample('tap', 0.89, 0.74 + f * 0.41);
   }
   unlock(f, pan) {
-    this.cue('hit', 0.35 + 0.32 * f, pan)?.sample('dash', 0.55);
+    // nearly as big as a knockout
+    this.cue('smashHit', 0.29 + 0.22 * f, pan, 0.92)?.sample('blast', 0.6, 1.1, 0.02).sample('bowl', 0.6, 0.8, 0.008).sample('dash', 0.55);
+    this.under(0.35);
   }
   sudden() {
     this.cue('rush', 0.42, 0, 0.72)?.sample('bell', 0.7, 0.8, 0.8);

@@ -35,7 +35,8 @@ export class Clinch {
     fx.moves.over();
     // it bites: one star, and the camera goes in. Neither of them flashes: that is kept for the moment itself
     fx.hits.star(A, 0.4, P.butter, P.butter, P.cream, 9, 0.46, 0.16, key, 0);
-    fx.kick(N, 0.02, 0.3, 0.02);
+    fx.sound.bite(fx.pan(A));
+    fx.kick(N, 0.05, 0.6, 0.03);
     fx.zoom(0.06);
     fx.crowd(0.5);
     fx.faces.lock(e, key);
@@ -125,7 +126,7 @@ export class Clinch {
     m.bias = 0.26;
     if (!bowl) return;
     // the fountain: both ways out of the bite and up, as much all the time. Bent towards whoever is losing
-    this.go += bowl * 55;
+    this.go += bowl * 95;
     const lean = clamp(b.lockK || 0, -1, 1);
     for (; this.go >= 1; this.go--) {
       const s = fx.rnd() < 0.5 ? -1 : 1,
@@ -144,6 +145,6 @@ export class Clinch {
       aim(q, q.x0, q.x1);
     }
     if (now > 0) for (const r of fx.rippers) r?.flash?.(now * (fx.calm ? 0.6 : 0.95), P.white);
-    fx.k.buzz = Math.max(fx.k.buzz, fx.rough * (fx.calm ? 0.001 : 0.004));
+    fx.k.buzz = Math.max(fx.k.buzz, fx.rough * (fx.calm ? 0.001 : 0.008));
   }
 }
