@@ -14,6 +14,7 @@ import { judge, ours, pieceOf, young } from './garments.js';
 import { ask, askHead } from './garment-ask.js';
 import { garb } from './garb.js';
 import { askHair } from './hair-ask.js';
+import { askColour } from './colour-ask.js';
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
   mix = (a, b, k) => a + (b - a) * k,
   ramp = (a, b, v) => clamp((v - a) / (b - a)),
@@ -665,7 +666,7 @@ export function measure(seen) {
     mouth: { wide: wide(61, 291), up: gap(0, 13), low: gap(14, 17), open: gap(13, 14) },
     smile: ((seen.bs?.mouthSmileLeft || 0) + (seen.bs?.mouthSmileRight || 0)) / 2,
     skin,
-    white: { teeth, whites, scene, skin: mean(skinAt, 0.5, 0.9) },
+    white: { teeth, whites, scene, around: [0.1, 0.5, 0.9].map((k) => mean(any, k - 0.05, k + 0.05)), skin: mean(skinAt, 0.5, 0.9) },
     iris: mean(irisPx, 0.3, 0.75),
     // where the eyes sit between hairline and chin, and how wide the shoulders are in faces: both say how grown up somebody is
     low: (eye - top) / (chin - top),
@@ -698,21 +699,8 @@ export function measure(seen) {
 }
 
 // ---------- and in our words ----------
-const lin = (pairs, v) => {
-    // between the two nearest of a list [[value, thing]], the values going down
-    if (v >= pairs[0][0]) return pairs[0][1];
-    for (let i = 1; i < pairs.length; i++)
-      if (v >= pairs[i][0]) {
-        const k = (v - pairs[i][0]) / (pairs[i - 1][0] - pairs[i][0]);
-        return hex(num(pairs[i][1]).map((c, j) => mix(c, num(pairs[i - 1][1])[j], k)));
-      }
-    return pairs[pairs.length - 1][1];
-  },
-  far = (a, b) => hyp(...num(a).map((v, i) => v - num(b)[i])),
+const far = (a, b) => hyp(...num(a).map((v, i) => v - num(b)[i])),
   blend = (a, b, k) => hex(num(a).map((v, i) => mix(v, num(b)[i], k)));
-/** skin by how bright it is beside something white in the same light. The two ends are the lightest and the deepest we have */
-const TONES = [[1.12, '#fbceb2'], [0.96, '#f9c6a6'], [0.92, '#f3bb96'], [0.88, '#d3a37f'], [0.79, '#bd8a66'], [0.67, '#98664a'], [0.54, '#74472f'], [0.42, '#553024']]; // prettier-ignore
-const HUES = { light: 1.02, tan: 0.87, brown: 0.74, dark: 0.53 };
 /** the haircut of ours that is most like theirs. Without the trained eye: by how much hair there is, and where */
 function cutOf(H, head, hatted, look, young) {
   const { outline, ...hair } = H;
@@ -731,22 +719,13 @@ export function likeness(seen) {
   const m = measure(seen),
     o = {},
     sure = {};
-  // ---- colours, in ordinary daylight
-  const W = m.white,
-    sk = lum(W.skin),
-    smiled = m.smile > 0.3 && m.mouth.open > 0.05 && lum(W.teeth) > sk * 0.7 && W.teeth[2] / W.teeth[0] > (W.skin[2] / W.skin[0]) * 0.98,
-    beside = (sk / lum(W.scene)) * 1.3, // the brightest of the picture is white, more or less
-    // the whites of small or shaded eyes are darker than they should be: they never count for much more than the picture around them
-    lit = smiled ? sk / lum(W.teeth) : Math.max(beside, Math.min(beside + 0.25, (sk / lum(W.whites)) * 0.65)),
-    // how dark somebody is and how dark it is around them look the same in numbers. The trained eye can tell: it says about where, the light only how much within that
-    head = askHead(seen.worn),
-    about = head && Object.entries(head.skin).reduce((v, [k, p]) => v + p * HUES[k], 0),
-    bright = head ? clamp(lit, about - 0.06, about + 0.06) : lit;
-  o.skin = lin(TONES, bright);
-  sure.skin = smiled ? 0.9 : 0.6;
-  sure.bright = bright;
-  const to = num(o.skin),
-    gain = m.skin.map((v, i) => clamp(to[i] / Math.max(20, v), 0.8, 2)),
+  // ---- colours, in ordinary daylight: colour-ask.js knows what a photo does to them
+  const head = askHead(seen.worn),
+    is = askColour(m, head, seen.worn?.head),
+    vivid = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(1, ...c);
+  o.skin = is.skin;
+  // what the light of the photo did to the skin, it did to everything else
+  const gain = m.skin.map((v, i) => clamp(num(o.skin)[i] / Math.max(20, v), 0.8, 2)),
     // light is warm or cool, never green or pink: what says so is a rosy cheek
     tint = [gain[0], Math.sqrt(gain[0] * gain[2]), gain[2]],
     day = (c, k = 0.6, sat = 1.2, by = gain) => {
@@ -755,33 +734,24 @@ export function likeness(seen) {
         q = hsl(lit.map((v) => clamp(v / over, 0, 255)));
       return hex(rgbOf([q[0], clamp(q[1] * (q[1] > 0.1 ? sat : 0.8), 0, 0.85), q[2]]));
     };
-  // ---- hair: neither its shine nor its shadows
   const crowned = m.onTop.length > 20 && m.hair.n < 0.05 && head?.hat.none > 0.7 && head.hair.short > 0.5,
     H = crowned ? { ...m.hair, all: m.onTop, n: 0.3 } : m.hair,
-    by = [...H.all].sort((a, b) => lum(a) - lum(b)),
-    part = by.slice(Math.floor(by.length * 0.3), Math.floor(by.length * 0.78)),
-    raw = part.length ? [0, 1, 2].map((i) => part.reduce((s, c) => s + c[i], 0) / part.length) : [74, 48, 40];
-  let hair = day(raw, 0.55, 1.25);
-  const vivid = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(1, ...c),
-    grey = H.n > 0.05 && vivid(raw) < 0.17 && vivid(m.skin) > 0.05 && lum(raw) > 85 && lum(raw) > sk * 0.5,
-    green = hsl(num(hair));
-  // under trees blond hair looks green
-  if (!grey && lum(raw) > 90 && green[0] > 0.16 && green[0] < 0.45 && vivid(raw) < 0.35) hair = hex(rgbOf([0.115, Math.max(0.34, green[1]), green[2]]));
-  const q = hsl(num(hair)),
-    // what is as dark as that, or hardly there, has no colour anybody could be sure of
-    dyed = !grey && H.n > 0.1 && lum(raw) > sk * 0.25 && q[1] > 0.38 && (q[0] > 0.88 || (q[0] > 0.2 && q[0] < 0.88) || (q[0] < 0.02 && q[1] > 0.5));
-  // lamplight turns pink into red
-  if (dyed) hair = hex(rgbOf([q[0] > 0.93 || q[0] < 0.02 ? (q[0] + 0.952) % 1 : q[0], Math.max(0.68, q[1]), clamp(q[2] + 0.08, 0.38, 0.62)]));
-  else if (grey) hair = hex(rgbOf([q[0], q[1] * 0.5, clamp(q[2] + 0.05, 0.42, 0.86)]));
-  else if (H.n < 0.05 && about < 0.8 && head) hair = '#2a1e27';
-  // black hair in the sun looks brown
-  else if (!dyed && head && about < 0.68 && lum(raw) < (head.skin.dark + head.skin.brown > 0.7 && vivid(raw) < 0.3 ? 135 : 105)) hair = blend(hair, '#2a1e27', 0.8);
-  else if (q[2] < 0.24 && q[1] < 0.22) hair = blend(hair, '#2a1e27', 0.8);
-  else if (q[2] < 0.5 && q[1] < 0.24) hair = blend(hair, '#74492f', 0.6);
-  else if (q[2] < 0.13) hair = blend(hair, '#2c2026', 0.75);
-  // paint is a little deeper than a photo in the sun
-  if (!dyed && !grey && q[2] > 0.24 && q[2] < 0.6) hair = blend(hair, '#2a1512', 0.14);
-  if (H.side < 0.12 && lum(num(hair)) > 140) hair = blend(hair, '#e2dbd0', 0.65); // thin and light is white
+    // black hair shines blue, too: only when the eye half believes it is it a dye
+    cool = H.all.filter((c) => lum(c) > 25 && vivid(c) > 0.3 && c[2] > c[0] * 1.15).length / Math.max(1, H.all.length),
+    dyed = H.all.length > 20 && (is.dyed || (is.likely.x > 0.2 && cool > 0.3)),
+    grey = is.likely.g + is.likely.w > 0.5;
+  let hair = is.hair;
+  if (dyed) {
+    // which colour it is, the part of it that has most of it says: not the roots, not the shadows
+    const by = H.all.filter((c) => lum(c) > 30).map((c) => [vivid(c), c]).sort((a, b) => b[0] - a[0]), // prettier-ignore
+      most = by.slice(0, Math.max(1, by.length * 0.35)).map(([, c]) => c),
+      q = hsl(num(day(most.length ? [0, 1, 2].map((i) => most.reduce((s, c) => s + c[i], 0) / most.length) : [190, 60, 90], 0.55, 1)));
+    const warm = q[0] > 0.93 || q[0] < 0.06,
+      red = warm && (q[1] > 0.75 || (q[1] > 0.56 && (q[0] > 0.985 || q[0] < 0.06)));
+    // lamplight turns pink into red. Red itself is much deeper
+    if (warm && !red) hair = hex(rgbOf([(q[0] + 0.952) % 1, clamp(q[1] + 0.2, 0.5, 0.85), clamp(q[2] + 0.2, 0.45, 0.7)]));
+    else hair = hex(rgbOf([q[0], clamp(q[1] * 1.25, 0.68, 0.85), clamp(q[2] + 0.08, 0.36, red ? 0.48 : 0.62)]));
+  }
   o.hairCol = hair;
   o.browCol = dyed ? '#4f2c33' : lum(num(hair)) > 115 ? blend(hair, '#5a3c22', 0.5) : blend(hair, '#3a2620', 0.25);
   const kid = grown(m, young(seen.worn)),
