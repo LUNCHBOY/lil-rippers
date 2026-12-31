@@ -100,6 +100,7 @@ export class BattleFX {
       this.trails.mesh,
       this.live.ribbons.mesh,
       this.live.walls.mesh,
+      this.live.fields.mesh,
       this.air.mesh,
       this.over.mesh,
     );
@@ -426,6 +427,7 @@ export class BattleFX {
     for (const m of all) (m.mesh.visible = true), (m.mesh.geometry.instanceCount = 0);
     this.live.ribbons.mesh.visible = true;
     this.live.walls.show(true);
+    this.live.fields.show(true);
     r.setRenderTarget(this.R.rt);
     const a = r.compileAsync(this.group, this.cam, this.R.scene);
     r.setRenderTarget(was);
@@ -441,6 +443,7 @@ export class BattleFX {
     for (const m of all) m.show(false);
     this.live.ribbons.mesh.visible = false;
     this.live.walls.show(false);
+    this.live.fields.show(false);
     this.night.sheet.visible = this.night.edge.visible = false;
     if (rest) {
       await Promise.all([this.screen.warm(), this.cuts.warm(), this.letters.warm()]);
