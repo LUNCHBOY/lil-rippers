@@ -340,7 +340,9 @@ export function touch(B) {
     // A block gives back what came in, by the speed of that one alone and by how squarely it came
     const ga = give(B, a),
       gb = give(B, b),
-      block = a.guardT && !b.guardT ? a : b.guardT && !a.guardT ? b : null,
+      ca = covers(a, nx, nz),
+      cb = covers(b, -nx, -nz),
+      block = ca && !cb ? a : cb && !ca ? b : null,
       edge = (e) => H.under + (1 - H.under) * e, // what one with this side does to the other one
       soft = (e) => 1 + H.firm - e, // and what it takes itself
       // whoever brings more of the speed into it comes out of it better: the player's own doing, next to the lean. v: only what goes at the other one
@@ -371,6 +373,8 @@ export function touch(B) {
     for (const r of [a, b])
       if (r.guardT) {
         r.guardT = 0;
+        // hit from outside its block: as if there had been none
+        if (!(r === a ? ca : cb)) continue;
         B.emit(r, 'guard', { perfect: r === block && perfect, back: r === block });
         if (r === block && perfect) B.warm(r, T.ripHeat.perfect);
       }
@@ -404,6 +408,8 @@ export function touch(B) {
   wound(B, b, a.seat, H.glancing, 'graze');
   B.emit(a, 'scrape', { x: px, y: py, z: pz, force: clamp(0.15 + c / 3) });
 }
+/** does the block of r stand between it and something that comes from x z, seen from r? */
+export const covers = (r, x, z) => r.guardT > 0 && r.gx * x + r.gz * z >= cos((T.ripVerb.guardArc * 3.141592653589793) / 360);
 /** a blow from a distance: a wave, a claw, something falling. n is from x to y */
 export function strike(B, x, y, atk) {
   let nx = y.x - x.x,
@@ -424,6 +430,7 @@ export function blow(B, x, y, s, nx, nz, px, py, pz) {
   if (y.float) B.end(y, 'float');
   if (y.blub || y.tuck) return bounceOff(B, x, y, -nx, -nz, false), 0;
   s *= 1.2 - 0.4 * contact(B, y, -nx, -nz);
+  if (y.guardT && !covers(y, -nx, -nz)) y.guardT = 0;
   if (y.guardT) {
     const p = y.guardT <= T.ripVerb.perfect;
     B.emit(y, 'guard', { perfect: p, back: false, broken: false });

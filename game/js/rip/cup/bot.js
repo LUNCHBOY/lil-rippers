@@ -515,6 +515,8 @@ export class Bot {
         much = 1;
       }
     }
+    // a block covers only the side the stick points to: it has to look at who is coming
+    if (o.b & BTN.GUARD || me.guardT) (x = nx), (z = nz), (much = 1);
     this.lean(x, z, t, much, o, open || leaner ? 0.2 : plan === HOLD ? 0.4 : 0.7);
     return o;
   }

@@ -26,7 +26,7 @@ const GOOD = {
 };
 /** who tried and tried: the one thing to take along */
 const off = (l) => (Math.abs(l.pressed) / 60).toFixed(2) + ' s';
-const PASSED = { hit: 'Lean at them right as you meet.', sparks: 'Let go for a moment when you see sparks.', block: 'Block just before they touch you.', dash: 'A shield sends your dash back. Wait it out.' };
+const PASSED = { hit: 'Lean at them right as you meet.', sparks: 'Let go for a moment when you see sparks.', block: 'Steer at them and block just before they touch you.', dash: 'A shield sends your dash back. Wait it out.' };
 export function linesOf(l, b, device, own = '') {
   const say = (verb, line, tip, state = '') => ({ name: NAME[l.step] || '', verb, line, tip, state }),
     mouse = device === 'mouse',
@@ -97,8 +97,8 @@ export function linesOf(l, b, device, own = '') {
     case 'block':
       if (l.now || l.held) return say('guard', 'Block!', touch ? 'Tap it.' : 'Press it now.', 'now');
       if (l.miss === 'early') return ask('guard', 'Too early', 'A missed block leaves you open. Wait for them.');
-      if (l.miss === 'late') return ask('guard', 'Too late', 'Block just before they touch you.');
-      return ask('guard', again || 'They’re going to dash', 'Block when the shield turns gold.');
+      if (l.miss === 'late') return ask('guard', 'Too late', 'Steer at them and block just before they touch you.');
+      return ask('guard', again || 'They’re going to dash', 'Steer at them. Block when the shield turns gold.');
     case 'dash': {
       const o = b.rippers[1 - l.me];
       if (!l.done) return past && l.staging ? say('', ...past) : ask('dash', 'Dash into them', aim, l.now ? 'now' : '');
