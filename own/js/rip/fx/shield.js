@@ -4,15 +4,15 @@ import { ink, P } from '../../throwfx/ink.js';
 import { LAYER } from '../../throwfx/marks.js';
 import { T } from '../sim/rules.js';
 const N = 28,
-  R = 0.33;
+  R = 0.245;
 const vert = /* glsl */ `uniform float uHalf,uUp; out vec2 vP;
-void main(){ float a=position.x*uHalf,b=mix(-.12,.72,position.y)*uUp,l=cos(b); vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(cos(a)*l,sin(b)*.8,sin(a)*l,1.); }`;
+void main(){ float a=position.x*uHalf,b=mix(-.1,.85,position.y)*uUp,l=cos(b); vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(cos(a)*l,sin(b)*.44,sin(a)*l,1.); }`;
 // panels like a honeycomb in the player's colour and no other, a solid rim, round corners, a little lighter while it is perfect, and a band of light that runs up it
 const frag = /* glsl */ `precision highp float; in vec2 vP; out vec4 o; uniform vec3 uA,uW; uniform float uHalf,uK,uHot,uT;
 float hex(vec2 p){ p=abs(p); return max(p.x*.5+p.y*.866,p.x); }
 void main(){ vec2 q=vec2(vP.x*uHalf*3.4,vP.y*1.9),s=vec2(1.,1.732),a=mod(q,s)-s*.5,b=mod(q-s*.5,s)-s*.5; float h=hex(dot(a,a)<dot(b,b)?a:b);
  float side=(1.-abs(vP.x))*uHalf*3.2,top=(1.-vP.y)*.62,rim=side<.4&&top<.4?.4-length(vec2(.4-side,.4-top)):min(side,top),line=smoothstep(.4,.45,h),run=step(abs(vP.y-fract(uT*2.6)*1.3),.09);
- float edge=1.-smoothstep(.07,.1,rim); if(rim<0.) discard; vec3 lit=mix(uA,uW,.3+.25*uHot),c=mix(uA,lit,max(line,run*.6)); c=mix(c,mix(uA,uW,.12+.3*uHot),edge); float al=mix(.5+.4*line+.1*uHot,1.,edge)*uK; if(al<.02) discard; o=vec4(c,min(al,1.)); }`;
+ float edge=1.-smoothstep(.1,.13,rim); if(rim<0.) discard; vec3 lit=mix(uA,uW,.38+.1*uHot),c=mix(uA,lit,max(line,run*.6)); c=mix(c,mix(uA,uW,.3+.15*uHot),edge); float al=mix(.72+.2*line+.08*uHot,1.,edge)*uK; if(al<.02) discard; o=vec4(c,min(al,1.)); }`;
 export class Shield {
   constructor() {
     const g = new THREE.PlaneGeometry(2, 1, N, 8).translate(0, 0.5, 0);
