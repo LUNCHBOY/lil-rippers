@@ -1610,7 +1610,15 @@ export class Animator {
     const { want: w, last, vel, off, offv, old } = this,
       W = TAU * this.hz * T.anim.settle;
     // one number that is none would stay in here for ever, and nobody would see this body again: go on with the last good one
-    for (let i = 0; i < NC; i++) if (!Number.isFinite(w[i])) w[i] = this.starting ? 0 : old[i];
+    for (let i = 0; i < NC; i++) if (!Number.isFinite(w[i])) w[i] = this.starting || !Number.isFinite(old[i]) ? 0 : old[i];
+    // and the same for what is kept from one picture to the next: begin anew from the pose asked for
+    for (let i = 0; i < NC; i++)
+      if (!Number.isFinite(last[i] + vel[i] + off[i] + offv[i] + old[i] + this.pace[i] + this.slow[i])) {
+        for (const l of [vel, off, offv]) l.fill(0);
+        this.slow.fill(99);
+        this.starting = true;
+        break;
+      }
     if (this.starting) {
       this.starting = false;
       last.set(w);
