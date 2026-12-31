@@ -12,7 +12,7 @@ const frag = /* glsl */ `precision highp float; in vec4 vD; in vec3 vA,vE; out v
 void main(){ float y=vD.x,a=vD.y;
  if(vD.w<0.){ float q=abs(y/vD.w),al=edge(1.-q)*(1.-smoothstep(.72,1.,a)); if(al<.01) discard;
   // broad V-shaped bands inside it, all pointing the way it goes, and brightest right behind the one that dashes
-  float v=abs(fract((vD.z+q*-.13)/.19)-.5)*2.; vec3 c=mix(vA,mix(vA,vE,.85-a*.7),edge(v-.5)*step(q,.8)); o=vec4(mix(c,vE,edge(.2-q-a*.5)),al); return; }
+  float v=abs(fract((vD.z+q*.13)/.19)-.5)*2.; vec3 c=mix(vA,mix(vA,vE,.85-a*.7),edge(v-.5)*step(q,.8)); o=vec4(mix(c,vE,edge(.2-q-a*.5)),al); return; }
  float st=texture(tN,vec2(vD.z*.35+vD.w,y*.21+vD.w*3.)).g;
  float d=1.-abs(y)-a*(st*1.5+.05)-smoothstep(.75,1.,a); float al=edge(d); if(al<.01) discard; o=vec4(mix(vA,vE,edge(.42-abs(y-.12)-a*.7-st*.18)),al); }`;
 const D = new THREE.Vector3(),
