@@ -18,7 +18,7 @@ async function loadSamples(A, name, cuts) {
   const samples = {};
   for (const [name, [start, duration]] of Object.entries(cuts)) {
     // A cached action bank may predate the last cues. Leave those to the fallbacks below.
-    if (actionFallback[name] && start + duration > bank.duration) continue;
+    if (cuts === action && start + duration > bank.duration) continue;
     const buf = A.createBuffer(1, Math.round(duration * bank.sampleRate), bank.sampleRate);
     bank.copyFromChannel(buf.getChannelData(0), 0, Math.round(start * bank.sampleRate));
     samples[name] = buf;
@@ -127,6 +127,7 @@ globalThis.document?.addEventListener('visibilitychange', () => {
 // Variations are local to the speaker. Keep the same random choices out of the simulation.
 const pools = {
   tap: ['shellTap0', 'shellTap1', 'shellTap2'],
+  glance: ['glance0', 'glance1', 'glance2'],
   contact: ['clack', 'clack2', 'clack3'],
   punch: ['crack', 'crack2', 'crack3'],
   smashHit: ['smash', 'smash2', 'smash3'],

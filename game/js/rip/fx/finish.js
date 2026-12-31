@@ -50,7 +50,7 @@ export class Finish {
       fx.clear();
       for (const r of fx.rippers) r?.whole?.();
       for (const f of this.far) f.t = -1;
-      this.ko = null;
+      this.ko = this.debris = null;
       this.lost = '';
     } else if (e.type === 'end') fx.sound.won(!(fx.me >= 0) || fx.me === e.winner);
   }
@@ -264,7 +264,9 @@ export class Finish {
     fx.sound.key = key;
     fx.sound.finish('broke');
     fx.sound.key = '';
-    fx.rippers[s]?.explode?.(n);
+    const ripper = fx.rippers[s];
+    ripper?.explode?.(n);
+    if (ripper?.bits) this.debris = { ripper, bits: ripper.bits, key, heard: {} };
     fx.wipe();
     fx.hits.star(A, 0.5, c.main, P.butter, P.white, 13, 0.52, 0.24, key, s);
     fx.hits.sparks(A, n.x, n.z, 10, { a: P.butter, v: 4.4, fan: 3.1, up: 2, long: 0.18, wide: 0.017, life: 0.33, key, seat: s }); // prettier-ignore
@@ -282,6 +284,21 @@ export class Finish {
       key,
     });
   }
+  // The mesh owns the bounce timing, including pauses and slow motion.
+  bounces() {
+    const { ripper, bits, key, heard } = this.debris;
+    if (ripper.bits !== bits) {
+      this.debris = null;
+      return;
+    }
+    const fx = this.fx;
+    for (const { slot, hops, m } of bits) {
+      if (!hops || heard[slot] === hops) continue;
+      heard[slot] = hops;
+      fx.bowl.worldToLocal(m.getWorldPosition(A));
+      fx.sound.bounce?.(slot, hops, fx.pan(A), key);
+    }
+  }
   /** the way out of the bowl: live.js draws the broad stroke behind it, here are the streaks that come off it, and the star where it lands */
   update(dt, bowl) {
     const fx = this.fx,
@@ -292,6 +309,7 @@ export class Finish {
       this.ko = null;
       this.burst(ko);
     }
+    if (this.debris) this.bounces();
     // the word has been read by now: whoever comes near it gets the place
     if (w && !w.on) this.word = null;
     else if (w && w.wide === WIDE && w.t > 0.36 && fx.now.some((n) => this.over(n, w.x, w.y) > 0)) {
@@ -339,6 +357,7 @@ export class Finish {
   drop(key, r) {
     this.far.forEach((o, s) => o.key === key && o.t >= 0 && ((o.t = -1), this.fx.live.landed(s)));
     if (this.ko?.key === key) this.ko = null;
+    if (this.debris?.key === key) this.debris = null;
     if (this.lost === key) this.lost = '';
     if (r?.type === 'finish') this.fx.rippers[r.seat]?.whole?.();
   }

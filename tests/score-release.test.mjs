@@ -37,6 +37,88 @@ for (const [perfect, cue] of [[false, 'shield'], [true, 'perfectShield']]) {
   assert(cue in action);
 }
 
+// A landing is one cue and so is a glancing blow. A heavy blow keeps its shell tap and low bowl layer.
+{
+  const b = new BattleSound(() => ({ A: { currentTime: 1 } }));
+  const heard = [];
+  b.take = (volume, pan) => {
+    const k = {
+      sample(name, gain = 1, rate = 1) {
+        heard.push({ name, volume, pan, rate });
+        return this;
+      },
+      stop() { this.stopped = true; },
+    };
+    b.takes.push(k);
+    return k;
+  };
+  b.land(0, 0.2);
+  b.land(0, 1);
+  b.hit(1, { metal: 0 });
+  b.hit(3, { metal: 0 });
+  b.decided(0);
+  b.finish('broke');
+  assert.deepEqual(heard.map(q => q.name), ['touchdown', 'touchdown', 'glance', 'smashHit', 'tap', 'bowl', 'knockout', 'breakApart', 'crowd']);
+  assert(heard[0].volume < heard[1].volume);
+  assert(heard[2].volume < heard[3].volume && heard[3].volume < heard[6].volume);
+  for (const slot of ['core', 'weight', 'tip', 'crown']) {
+    const id = slot + 'Drop';
+    assert(id in action);
+    for (let i = 1; i <= 3; i++) b.bounce(slot, i, -0.3, 'broken');
+    const [first, second, third] = heard.filter(q => q.name === id);
+    assert.equal(first.pan, -0.3);
+    assert(first.volume > second.volume && second.volume > third.volume);
+  }
+  b.drop('broken');
+  assert.equal(b.takes.filter(k => k.stopped).length, 12);
+  heard.length = 0;
+  b.floor('post', 0, 1);
+  b.shout('pinball');
+  const bells = heard.filter(q => q.name === 'bell');
+  assert.equal(bells.length, 2);
+  assert(bells.every(q => q.rate > 0.75 && q.rate < 0.95));
+}
+
+// Crown contact holds a single sound until release, rollback or an interrupted round.
+{
+  const clock = { currentTime: 0 };
+  const b = new BattleSound(() => ({ A: clock, samples: { crownGrind: {} } }));
+  b.take = () => {
+    const take = {
+      sample(id) { calls.push(id); return this; },
+      stop() { this.stopped = true; },
+    };
+    b.takes.push(take);
+    return take;
+  };
+  calls.length = 0;
+  b.bite(0);
+  for (let tick = 0; tick < 54; ++tick) {
+    clock.currentTime = tick / 60;
+    b.lock(0, 'duel');
+  }
+  assert.deepEqual(calls, ['crownBite', 'crownGrind']);
+  const held = b.grind;
+  b.flash(0);
+  assert(calls.includes('bell'));
+  b.unlock(1, 0);
+  assert(held.stopped && calls.includes('crownSplit'));
+  b.lock(0, 'predicted');
+  const predicted = b.grind;
+  b.drop('predicted');
+  assert(predicted.stopped);
+  b.lock(0, 'corrected');
+  const corrected = b.grind;
+  assert.notEqual(corrected, predicted);
+  b.update(1 / 60, { battle: { bag: { lock: 0 } } });
+  assert(corrected.stopped);
+  b.lock(0, 'last');
+  const last = b.grind;
+  b.stop();
+  assert(last.stopped);
+  for (const name of ['shellTap0', 'shellTap1', 'shellTap2', 'crownBite', 'crownGrind', 'crownSplit']) assert(name in action);
+}
+
 const node = () => ({
   frequency: {},
   gain: {
