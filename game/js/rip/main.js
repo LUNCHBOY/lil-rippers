@@ -163,6 +163,7 @@ app.visit = async (id, spot = 'main', unseen = false) => {
   return p;
 };
 app.go = async (name, opts = {}) => {
+  if (name === 'title' && app.renew?.()) return; // there is a newer version of the game: it opens there (fresh.js)
   const n = ++going;
   try {
     app.screen?.leave?.();
@@ -313,6 +314,7 @@ if (R)
     R.r.setRenderTarget(null);
     await Promise.all([Promise.race([paints, new Promise((r) => setTimeout(r, 8000))]), ahead]);
     app.ready = true;
+    import('./fresh.js').then((m) => m.watch(app)).catch((e) => console.warn('not fresh:', e.message));
     const joinFromSteam = (roomCode) => {
       const clean = String(roomCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
       if (!/^[A-Z0-9]{4,5}$/.test(clean)) return;
