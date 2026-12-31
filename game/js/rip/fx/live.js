@@ -5,6 +5,8 @@ import { P } from '../../throwfx/ink.js';
 import { BOWL, RIPPER } from '../words.js';
 import { K, floorAt } from './marks.js';
 import { Ribbons } from './ribbon.js';
+import { Shield } from './shield.js';
+import { T } from '../sim/rules.js';
 import { wave, shut, spark, aim, pop } from './motion.js';
 const A = new THREE.Vector3(),
   B = new THREE.Vector3(),
@@ -14,6 +16,7 @@ export class Live {
   constructor(fx) {
     this.fx = fx;
     this.ribbons = new Ribbons(2);
+    this.walls = new Shield();
     this.s = [0, 1].map(() => ({
       run: 0,
       wall: 0,
@@ -33,6 +36,7 @@ export class Live {
   }
   clear() {
     this.ribbons.clear();
+    this.walls.clear();
     for (const s of this.s) (s.run = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = s.rattle = 0), (s.out = -1);
   }
   dash(seat, key) {
@@ -40,7 +44,43 @@ export class Live {
       c = fx.col[seat],
       n = fx.now[seat];
     fx.sound.dash(fx.pan(n));
-    this.ribbons.start(seat, c.main, c.pale);
+    this.ribbons.start(seat, c.main, P.white);
+    this.s[seat].puff = 0;
+    // it kicks off: a ring stays where it started
+    const m = fx.air.spawn(K.DISC, 0.26, key, seat).col(c.main, c.main, P.white);
+    fx.pos(seat, m.p);
+    m.k0 = 0.16;
+    m.move = wave;
+    m.x0 = 0.16;
+    m.x1 = 0.46;
+  }
+  /** behind a dash and nothing else: arrowheads left in the air one after the other, and streaks beside it. A run has only a thin line */
+  rush(i, n, s, q, c, bowl) {
+    if (!(q.dashT > 0) || !bowl) return;
+    s.puff = (s.puff || 0) - bowl;
+    if (s.puff > 0) return;
+    s.puff = 0.05;
+    const fx = this.fx,
+      v = Math.hypot(n.vx, n.vz) || 1,
+      x = n.vx / v,
+      z = n.vz / v;
+    for (const e of [-1, 1]) {
+      const m = fx.air.spawn(K.STROKE, 0.3, '', i).col((s.beat = (s.beat || 0) + 1) % 4 < 2 ? P.white : c.main, c.main, P.white);
+      m.p.set(n.x - x * 0.2 - z * e * 0.11, n.y + 0.07, n.z - z * 0.2 + x * e * 0.11);
+      // one half of an arrowhead: from its tip in the middle back and outwards
+      m.u.set(-x * 0.1 - z * e * 0.12, 0, -z * 0.1 + x * e * 0.12);
+      // flat, so that the arrow reads from above
+      m.v.crossVectors(UP, m.u).setLength(0.05);
+      m.k0 = 0.9;
+      m.k1 = 0.55;
+      const w = fx.air.spawn(K.NEEDLE, 0.2, '', i).col(P.white, c.main, P.white);
+      w.p.set(n.x - z * e * 0.24, n.y + 0.08 + 0.12 * fx.rnd(), n.z + x * e * 0.24);
+      w.vel.set(-x * 2.4, 0, -z * 2.4);
+      w.x0 = 0.2;
+      w.x1 = 0.011;
+      w.move = spark;
+      aim(w, w.x0, w.x1);
+    }
   }
   /** a perfect rip: a broad stroke behind it, from the hand to the floor */
   shoot(seat) {
@@ -186,12 +226,13 @@ export class Live {
       const run = q.dashT > 0 || q.rush > 0,
         fast = smooth(1.5, 4.2, n.v),
         shot = s.shot > 0 || s.hit > 0,
-        want = s.hit > 0 ? s.wide : shot ? 1.25 : run ? 1 : fast * 0.75;
+        want = s.hit > 0 ? s.wide : shot ? 1.25 : run ? 1.4 : fast * 0.32;
       if (shot) (s.shot = Math.max(0, s.shot - bowl)), (s.hit = Math.max(0, s.hit - bowl));
       if (want > 0.04 && !s.run && !shot && !(q.dashT > 0)) this.ribbons.start(i, c.main, fx.battle?.bag?.late ? P.white : c.pale); // prettier-ignore
       s.run = want > s.run ? Math.min(want, s.run + bowl * 9) : Math.max(want < 0.04 ? 0 : want, s.run - bowl * 5);
       if (s.run > 0 && bowl > 0) this.ribbons.add(i, n.x, n.y + 0.1, n.z, 0.088 * s.run * (n.size || 1));
       this.wall(i, n, s, c, bowl);
+      this.rush(i, n, s, q, c, bowl);
       this.shield(i, n, s, q, c, dt);
       this.fire(i, n, s, q, c, dt);
       this.dying(i, n, s, c, bowl);
@@ -223,19 +264,21 @@ export class Live {
   shield(i, n, s, q, c, dt) {
     const on = q.guardT > 0 ? 1 : 0;
     s.guard = on ? Math.min(1, s.guard + dt * 16) : Math.max(0, s.guard - dt * 11);
-    if (s.guard <= 0.02) return;
     const fx = this.fx;
-    fx.between(N, i);
-    // one arc, standing between it and the other one: a clean band at the height of the crown
-    const m = fx.air.put(K.ARC).col(c.main, c.main, P.white),
-      z = 0.32 * (n.size || 1) * (0.8 + 0.2 * s.guard);
+    fx.pos(i, A);
+    this.walls.put(i, s.guard, q.guardT > 0 && q.guardT <= T.ripVerb.perfect ? 1 : 0, A, q.gx, q.gz, n.size || 1, c, fx.t);
+    if (s.guard <= 0.02) return;
+    N.set(q.gx, 0, q.gz);
+    // and one clean band in front of it, so that its width reads from above too
+    const m = fx.air.put(K.ARC).col(c.main, c.main, c.pale),
+      z = 0.42 * (n.size || 1) * (0.8 + 0.2 * s.guard);
     fx.pos(i, m.p);
     B.set(N.x, 0.3, N.z).normalize();
     A.crossVectors(UP, B).normalize();
     m.u.copy(A).multiplyScalar(z);
     m.v.copy(B).multiplyScalar(z);
-    m.k0 = 0.28 * s.guard;
-    m.k1 = 1.15 * s.guard;
+    m.k0 = 0.16 * s.guard;
+    m.k1 = ((T.ripVerb.guardArc * Math.PI) / 360) * s.guard;
     m.bias = 0.1;
   }
   /** heat, from half full: a rim of hot paint round the crown, low and close, painted twelve times a second. Never over the face */
@@ -305,6 +348,7 @@ export class Live {
     }
   }
   dispose() {
+    this.walls.dispose();
     this.ribbons.dispose();
   }
 }
