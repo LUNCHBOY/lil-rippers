@@ -400,7 +400,7 @@ export function garb(seen, tone = (c) => c, coated = 0.5, moved = 0, tries = 0, 
 
   // ---- a zip, or the edge a shirt is buttoned at: a straight line
   let line = null;
-  const base = open ? under : ground;
+  const base = open && under >= 0 ? under : ground; // sometimes there is nothing to see under an open coat
   for (const c of C.keys()) {
     if (same(c, base < 0 ? ground : base)) continue;
     const on = [...Array(H).keys()].filter((j) => {
