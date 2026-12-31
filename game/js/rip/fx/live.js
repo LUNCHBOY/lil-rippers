@@ -271,13 +271,13 @@ export class Live {
     N.set(q.gx, 0, q.gz);
     // and one clean band in front of it, so that its width reads from above too
     const m = fx.air.put(K.ARC).col(c.main, c.main, c.pale),
-      z = 0.42 * (n.size || 1) * (0.8 + 0.2 * s.guard);
+      z = 0.27 * (n.size || 1) * (0.8 + 0.2 * s.guard);
     fx.pos(i, m.p);
     B.set(N.x, 0.3, N.z).normalize();
     A.crossVectors(UP, B).normalize();
     m.u.copy(A).multiplyScalar(z);
     m.v.copy(B).multiplyScalar(z);
-    m.k0 = 0.16 * s.guard;
+    m.k0 = 0.24 * s.guard;
     m.k1 = ((T.ripVerb.guardArc * Math.PI) / 360) * s.guard;
     m.bias = 0.1;
   }

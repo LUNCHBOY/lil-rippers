@@ -78,7 +78,7 @@ define('ripVerb', 'Lil Ripper: dash and guard', {
   dashCost: [0.015, 0, 0.3, 'Spin for a dash, less with Stamina'],
   guard: [18, 4, 60, 'A block is up for', 'ticks'],
   perfect: [8, 2, 20, 'And perfect in the first', 'ticks'],
-  guardArc: [130, 30, 360, 'It covers so much, round where the stick points', '°'],
+  guardArc: [90, 30, 360, 'It covers so much, round where the stick points', '°'],
   open: [42, 0, 90, 'When nothing came: without hands for', 'ticks'],
   brake: [8, 0, 30, 'It takes the speed', '1/s'],
   guardCost: [0.015, 0, 0.3, 'Spin for a block, less with Stamina'],
