@@ -37,8 +37,10 @@ define('camera', 'Camera', {
   easeIn: [0.075, 0.005, 0.5, 'Coming closer: half way in', 's'],
   easeOut: [0.2, 0.01, 1, 'Going back out: half way in', 's'],
   corner: [0.06, 0.005, 0.3, 'Sliding in round a corner', 's'],
-  over: [0.68, 0, 2, 'Rooted, with no room behind you: so much higher', 'm'],
-  overFrom: [1.25, 0.5, 2.5, 'That begins when it is nearer than', 'm'],
+  overFrom: [1.25, 0.5, 2.5, 'Rooted, with less room behind you than this: it goes up in an arc, over what is in the way', 'm'],
+  overTo: [1.6, 0.5, 2.5, 'Only as far up as it takes to be so far from you', 'm'],
+  overMost: [64, 20, 80, 'And never further round than this, seen from your head', '°'],
+  overSide: [32, 0, 45, 'Under a roof: so far to one side instead', '°'],
   overAt: [0.6, 0, 1, 'And you are so far down in the picture', '×'],
   overTilt: [38, 20, 80, 'But it never looks down more steeply than this: the place stays in sight', '°'],
   squeeze: [0.3, 0, 1, 'Past the shoulder when there is no room behind', 'm'],
@@ -85,6 +87,8 @@ class Spring {
     return x;
   }
 }
+/** where to stand when there is no way over: how high, radians, and to which side */
+const SIDES = [[0.15, 0.6], [0.15, -0.6], [0.15, 1], [0.15, -1], [0.6, 1], [0.6, -1], [0.95, 0.8], [0.95, -0.8], [0.15, 1.4], [0.15, -1.4], [0.6, 1.4], [0.6, -1.4]]; // prettier-ignore
 const at = (p, t) => {
   const q = typeof p === 'function' ? p(t) : p;
   return !q ? null : Array.isArray(q) ? { x: q[0], y: q[1], z: q[2] } : q;
@@ -345,7 +349,14 @@ export class Rig {
     this.roll = new Spring();
     this.tip = new Spring(); // the picture tilts up after something that would leave it at the top
     this.lift = new Spring(); // higher, to see over something
-    this.above = new Spring(); // 1: no room behind you, it looks down at you from over your head
+    this.arc = new Spring(); // no room behind you: so far up it has gone round your head, radians
+    this.aside = new Spring(); // .. and so far to one side
+    this.flat = 9; // how far from you it is on the ground, over a moment
+    this.upT = { up: 0, side: 0, t: 0 }; // where it is going, and since when that could be less
+    this.sink = new Spring(); // 1: down at the waist, under something low
+    this.sank = 0;
+    this.pull = 1; // so much of its lag behind you is left, with something in between
+    this.arcLen = 0; // and so far from it it is there
     this.turn = new Spring(); // hands are read unevenly, so how fast the view turns is an average
     this.tipT = null;
     this.fresh = true;
@@ -511,9 +522,33 @@ export class Rig {
       lx *= q;
       lz *= q;
     }
-    const X = this.px.x + lx,
-      Z = this.pz.x + lz,
-      Y0 = Y,
+    let X = this.px.x + lx,
+      Z = this.pz.x + lz;
+    if (this.rooted) {
+      // it follows a little late. Whoever climbs is on the roof already while it still hangs under the edge, in the wall, and from in there no
+      // way back is free: the camera ended up in the head. So nothing is ever between it and the head
+      // and under an eave it hangs lower than the head, not in the eave
+      const air = 0.06, // touching something, no way is free
+        waist = s.y + C.high * 0.44,
+        head = Math.max(0.01, s.y + C.high - (s.low || 0) * duck - waist),
+        up = this.sweep(s.x, waist, s.z, 0, 1, 0, head, R),
+        hy = waist + (up < head ? Math.max(0, up - air) : head) * (1 - clamp(this.sink.x)),
+        // the nearer it is, the less it may hang behind: from close by one falls out of the picture at once
+        late = lerp(0.25, 1.4, smooth(0.5, 1.8, this.flat)),
+        ax = X - s.x,
+        ay = clamp(Y - hy, -late, late * (1 - clamp(this.sink.x))),
+        az = Z - s.z,
+        l = Math.hypot(ax, ay, az);
+      if (l > 0.03) {
+        const q = this.sweep(s.x, hy, s.z, ax / l, ay / l, az / l, l, R),
+          free = q < l ? Math.max(0, q - air) / l : 1,
+          // in at once, and back out gently
+          k = this.fresh || !(dt > 0) || free <= this.pull ? free : lerp(free, this.pull, 0.5 ** (dt / 0.1));
+        this.pull = k;
+        (X = s.x + ax * k), (Y = hy + ay * k), (Z = s.z + az * k);
+      }
+    }
+    const Y0 = Y,
       raise = (u) => (u > 0.01 ? clamp(this.sweep(X, Y0, Z, 0, 1, 0, u + 0.1, R) - 0.1, 0, u) : 0);
     if (this.lift.x > 0.01) Y += raise(this.lift.x);
     const want = lerp(C.dist + C.flight * this.back.x, C.aimDist, a),
@@ -697,12 +732,88 @@ export class Rig {
       dy *= k;
       dz *= k;
     }
-    // rooted, with no room behind you: up over your head, as far as the ceiling lets it, and it looks down at you (below). Never into your head
-    const none = this.rooted ? smooth(C.overFrom, 0.45, Math.min(L, Math.hypot(dx, dy, dz))) : 0;
-    if (this.fresh) this.above.set(none);
-    else if (dt > 0) this.above.to(none, none > this.above.x ? 0.05 : 0.12, dt);
-    const above = clamp(this.above.x);
-    if (above > 0.001) dy += this.sweep(X + dx, Y + dy, Z + dz, 0, 1, 0, C.over * z0.up * above, R);
+    // rooted, with no room behind you: a wall you have just come over, or your back against one. It never goes into your head. It keeps its
+    // distance and goes up in an arc, over the thing, only as far as it takes, and looks down at you (below). Under a roof, where there is no
+    // way up, it stands a little to one side. The view itself is not turned
+    let above = 0;
+    if (this.rooted) {
+      const ahead = d > 0.05,
+        now = Math.hypot(dx, dy, dz),
+        rest = -s.pitch, // straight behind you, as you look
+        most = (C.overMost * Math.PI) / 180,
+        aside = (C.overSide * Math.PI) / 180,
+        go = (e, q, x = X, y = Y, z = Z) =>
+          this.sweep(x, y, z, -Math.sin(s.yaw + q) * Math.cos(e), Math.sin(e), -Math.cos(s.yaw + q) * Math.cos(e), want, R),
+        enough = Math.min(C.overTo, want),
+        // from here, and from where the body will be in a moment: so it is up before the fence is there, and down before the top of a door
+        room = (e, q) => {
+          const l = Math.min(go(e, q), enough);
+          return ahead && l > 0.3 ? Math.min(l, Math.max(0.3, Math.min(go(e, q, nx, ny, nz), go(e, q, (X + nx) / 2, (Y + ny) / 2, (Z + nz) / 2)))) : l;
+        };
+      let up = 0,
+        side = 0,
+        best = now;
+      if (now < C.overFrom && rest < most) {
+        for (let k = 1; k <= 7 && best < enough; k++) {
+          const e = ((most - rest) * k) / 7,
+            l = room(rest + e, 0);
+          if (l > best + 0.12) (best = l), (up = e);
+        }
+        const first = this.aside.x < 0 ? -1 : 1; // the side it is on already
+        for (let k = 0; k < SIDES.length && best < enough * (k < 8 ? 0.75 : 0.45); k++) {
+          const [h, q] = SIDES[k],
+            e = Math.max(0, h - rest),
+            l = room(rest + e, q * first * aside);
+          if (l > best + 0.3) (best = l), (up = e), (side = q * first * aside);
+        }
+      }
+      // not even that: under a low roof it goes down to the waist, and looks from there
+      let sink = 0;
+      if (best < 0.9) {
+        const y = s.y + C.high * 0.44,
+          l = this.sweep(s.x, y, s.z, -sy * cp, -sp, -cy * cp, enough, R);
+        if (l > best + 0.3) sink = 1;
+      }
+      if (this.fresh) this.sink.set(sink);
+      else if (dt > 0) this.sink.to(sink || ((this.sank -= dt) > 0 ? 1 : 0), sink ? 0.02 : 0.15, dt);
+      if (sink) this.sank = 0.2;
+      // a steady hand: where it stands is good enough while there is still room, and it only goes back down when that has been so for a moment
+      const old = this.upT;
+      if (!this.fresh && dt > 0 && (old.up || old.side)) {
+        const l = room(rest + old.up, old.side),
+          less = !side && up < old.up;
+        if (up || side ? l > best - 0.25 && (!less || (old.t += dt) < 0.4) : (old.t += dt) < 0.12 && l > 0.7) (up = old.up), (side = old.side);
+        else old.t = 0;
+        if (!less && (up || side)) old.t = 0;
+      }
+      (old.up = up), (old.side = side);
+      const was = Math.hypot(this.arc.x, this.aside.x);
+      if (this.fresh) this.arc.set(up), this.aside.set(side);
+      else if (dt > 0) {
+        // down in time as well, when something comes in between there
+        const hurry = up > this.arc.x || (this.arc.x - up > 0.02 && room(rest + this.arc.x, this.aside.x) < 0.9);
+        this.arc.to(up, hurry ? 0.07 : 0.16, dt);
+        this.aside.to(side, side ? 0.045 : 0.2, dt);
+      }
+      let e = clamp(this.arc.x, 0, Math.max(0, most - rest)),
+        q = clamp(this.aside.x, -aside * 1.4, aside * 1.4);
+      if (Math.hypot(e, q) > 0.004) {
+        let free = go(rest + e, q);
+        // on its way there it does not go through your head either
+        if (free < 0.45 && best > free + 0.3) (e = this.arc.set(up)), (q = this.aside.set(side)), (free = go(rest + e, q));
+        const goal = up || side ? Math.min(free, Math.max(now, 1.8)) : Math.min(free, lerp(now, Math.max(now, enough), smooth(0, 0.4, Math.hypot(e, q))));
+        if (was <= 0.004) this.arcLen = this.fresh ? goal : Math.max(now, Math.min(goal, this.lastLen));
+        this.arcLen = Math.min(free, dt > 0 ? lerp(goal, this.arcLen, 0.5 ** (dt / 0.12)) : this.arcLen);
+        const h = this.arcLen * Math.cos(rest + e);
+        dx = -Math.sin(s.yaw + q) * h;
+        dy = this.arcLen * Math.sin(rest + e);
+        dz = -Math.cos(s.yaw + q) * h;
+        above = smooth(0, 0.35, e);
+      }
+      this.lastLen = Math.hypot(dx, dy, dz);
+      const flat = Math.hypot(dx, dz);
+      this.flat = this.fresh || !(dt > 0) ? flat : lerp(flat, this.flat, 0.5 ** (dt / 0.06));
+    }
     o.x = X + dx;
     o.y = Y + dy;
     o.z = Z + dz;
@@ -735,7 +846,7 @@ export class Rig {
     o.pitch = s.pitch + this.tip.x;
     if (above > 0.001) {
       // you stay in the picture, in its lower half
-      const down = Math.atan2(o.y - Y, Math.max(0.05, (X - o.x) * sy + (Z - o.z) * cy)),
+      const down = Math.atan2(o.y - Math.min(Y, s.y + C.high), Math.max(0.05, (s.x - o.x) * sy + (s.z - o.z) * cy)),
         low = Math.max((-C.overTilt * Math.PI) / 180, (this.fovS.x * Math.PI * C.overAt) / 360 - down);
       if (low < o.pitch) o.pitch = lerp(o.pitch, low, above);
     }
