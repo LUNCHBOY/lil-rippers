@@ -843,9 +843,16 @@ export default (app) => {
       was = b.old?.[s.me],
       free = b.phase === PHASE.FIGHT && !b.freeze && !stopped && !v.cut && r.alive;
     s.lead += ((free ? clamp((hypot(r.x - o.x, r.z - o.z) - RIPPER.r * (r.size + o.size)) / 0.12) : 0) - s.lead) * 0.5;
-    m.root.position.x += (r.vx / 60) * s.lead;
-    m.root.position.z += (r.vz / 60) * s.lead;
-    m.root.position.y += s.land.y(m.root.position.x, m.root.position.z) - s.land.y(v.x, v.z);
+    const p = m.root.position,
+      R = s.land.R * 0.999;
+    p.x += (r.vx / 60) * s.lead;
+    p.z += (r.vz / 60) * s.lead;
+    if (hypot(v.x, v.z) <= R) {
+      // still in the bowl, so it is drawn in the bowl: past the lip the ground lies a metre lower, and the camera would rush after it
+      const d = hypot(p.x, p.z);
+      if (d > R) (p.x *= R / d), (p.z *= R / d);
+      p.y += s.land.y(p.x, p.z) - s.land.y(v.x, v.z);
+    }
     if (!free || !was) return;
     const a = s.session.alpha,
       i = s.inputs[s.me],
