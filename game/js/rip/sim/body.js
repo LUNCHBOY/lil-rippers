@@ -338,10 +338,18 @@ function height(B, r, k) {
     r.vz *= 0.985;
     return;
   }
-  const y = L.y(r.x, r.z);
+  const y = L.y(r.x, r.z),
+    out = d > R ? (r.vx * r.x + r.vz * r.z) / d : 0;
+  // a fast one is past the wall in a single tick: it ran up it all the same and leaves over the lip, never through it
+  if (out > 0 && d - out * DT <= R + 0.001) {
+    const lip = L.y((r.x / d) * R * 0.999, (r.z / d) * R * 0.999);
+    if (r.y < lip) {
+      r.y = lip;
+      r.ground = 1;
+    }
+  }
   if (r.ground) {
     if (d > R) {
-      const out = (r.vx * r.x + r.vz * r.z) / d;
       r.ground = 0;
       r.vy = min(3.2, 0.6 + out * 0.45);
       r.y += r.vy * DT;
