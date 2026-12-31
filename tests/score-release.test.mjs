@@ -74,9 +74,10 @@ for (const [perfect, cue] of [[false, 'shield'], [true, 'perfectShield']]) {
   heard.length = 0;
   b.floor('post', 0, 1);
   b.shout('pinball');
-  const bells = heard.filter(q => q.name === 'bell');
-  assert.equal(bells.length, 2);
-  assert(bells.every(q => q.rate > 0.75 && q.rate < 0.95));
+  // a bumper is a low bop and never rings; touched again at once it is quieter
+  const bops = heard.filter(q => q.name === 'pop');
+  assert.equal(bops.length, 2);
+  assert(bops.every(q => q.rate > 0.45 && q.rate < 0.6) && heard.every(q => q.name !== 'bell'));
 }
 
 // Crown contact holds a single sound until release, rollback or an interrupted round.
