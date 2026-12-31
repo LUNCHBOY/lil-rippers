@@ -42,7 +42,9 @@ export const action = {
   airBed: [24.142, 2.56],
   scuffBed: [26.787, 2.56],
   ringOut: [29.432, 1.48],
+  shield: [31.012, 0.44],
+  perfectShield: [31.537, 0.795],
 };
 
 // One-off cues without a same-name cut in the base banks.
-export const actionFallback = { ringOut: 'smash' };
+export const actionFallback = { ringOut: 'smash', shield: 'thud', perfectShield: 'bell' };

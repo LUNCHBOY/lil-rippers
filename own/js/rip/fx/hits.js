@@ -156,6 +156,7 @@ export class Hits {
       metal: fx.metal(by) + fx.metal(to),
       chain,
       firm,
+      counter: e.why === 'back',
       mine: even || !(fx.me >= 0) ? 0 : fx.me === by ? 1 : -1,
     });
     // while something bigger has the picture a hit is only a spark

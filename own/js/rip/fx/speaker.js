@@ -17,6 +17,8 @@ async function loadSamples(A, name, cuts) {
   const bank = await A.decodeAudioData(await response.arrayBuffer());
   const samples = {};
   for (const [name, [start, duration]] of Object.entries(cuts)) {
+    // A cached action bank may predate the last cues. Leave those to the fallbacks below.
+    if (actionFallback[name] && start + duration > bank.duration) continue;
     const buf = A.createBuffer(1, Math.round(duration * bank.sampleRate), bank.sampleRate);
     bank.copyFromChannel(buf.getChannelData(0), 0, Math.round(start * bank.sampleRate));
     samples[name] = buf;
