@@ -55,7 +55,8 @@ export function play(name, o = {}, a = parts() || open()) {
       .catch(() => {});
   return k;
 }
-const bumperRate = 2 ** (-4 / 12);
+// A bumper is a soft low bop. It is hit dozens of times in a round, so nothing in it may ring.
+const bumperRate = 0.52;
 const tricks = {
   swap: 'snap',
   freeze: 'glass',
@@ -65,7 +66,7 @@ const tricks = {
   volley: 'rattle',
   ghost: 'rush',
   roller: 'rub',
-  pinball: 'bell',
+  pinball: 'pop',
   zip: 'rip',
   bubble: 'puffer',
   wall: 'guard',
@@ -212,7 +213,12 @@ export class BattleSound {
   /** what the ground does: a post rings, the volcano rumbles and throws */
   floor(id, pan, f = 0.5) {
     if (id === 'post') {
-      this.cue('bell', 0.26 + 0.26 * clamp(f), pan, 1.1 * bumperRate * vary(), 0.07, 0.4)?.sample('tap', 0.7, 1.2 * bumperRate);
+      // Touched again within a moment it is quieter.
+      const now = this.from()?.A.currentTime ?? 0,
+        again = now - (this.bumped ?? -9) < 0.4 ? 0.6 : 1,
+        speed = vary();
+      this.bumped = now;
+      this.cue('pop', (0.315 + 0.357 * clamp(f)) * again, pan, bumperRate * speed, 0.07, 0.34)?.sample('bowl', 0.75, 1.05 * speed);
     } else if (id === 'pop') this.cue('blast', 0.4, pan, 1.2, 0.2)?.sample('fire', 0.5, 1.2, 0, 0.6).sample('whoosh', 0.4, 1.2);
     else this.cue('rattle', 0.3, pan, 0.6, 0.2, 1.2);
   }
