@@ -35,7 +35,6 @@ export const action = {
   rattle: [18.087, 0.46],
   thud: [18.632, 0.45],
   slide: [19.167, 0.41],
-  land: [19.662, 0.48],
   knock: [20.227, 0.29],
   sparkle: [20.602, 0.81],
   bearing: [21.497, 2.56],
@@ -44,7 +43,29 @@ export const action = {
   ringOut: [29.432, 1.48],
   shield: [31.012, 0.44],
   perfectShield: [31.537, 0.795],
+  shellTap0: [32.417, 0.19],
+  shellTap1: [32.692, 0.19],
+  shellTap2: [32.967, 0.19],
+  crownBite: [33.242, 0.42],
+  crownGrind: [33.747, 2.25],
+  crownSplit: [36.082, 0.59],
+  touchdown: [36.757, 0.48],
+  glance0: [37.322, 0.214],
+  glance1: [37.621, 0.214],
+  glance2: [37.92, 0.214],
+  knockout: [40.334, 0.69],
+  breakApart: [41.109, 0.89],
+  weightDrop: [42.084, 0.26],
+  coreDrop: [42.429, 0.22],
+  tipDrop: [42.734, 0.21],
+  crownDrop: [43.029, 0.33],
 };
 
 // One-off cues without a same-name cut in the base banks.
-export const actionFallback = { ringOut: 'smash', shield: 'thud', perfectShield: 'bell' };
+export const actionFallback = {
+  ringOut: 'smash', shield: 'thud', perfectShield: 'bell',
+  touchdown: 'thud', glance0: 'clack', glance1: 'clack2', glance2: 'clack3',
+  knockout: 'smash', breakApart: 'burst',
+  weightDrop: 'steel', coreDrop: 'thud', tipDrop: 'clack', crownDrop: 'steel2',
+  crownBite: 'smash', crownGrind: 'lock', crownSplit: 'blast',
+};

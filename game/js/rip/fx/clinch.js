@@ -111,7 +111,7 @@ export class Clinch {
     N.set(b.lockNX, 0, b.lockNZ);
     S.set(-N.z, 0, N.x);
     A.set(x, floorAt(x, z) + RIPPER.h * 0.6, z);
-    fx.sound.lock(fx.pan(A));
+    fx.sound.lock(fx.pan(A), this.key);
     const n = Math.floor(fx.t * 30);
     if (since >= 0 && !this.told) (this.told = true), this.flash();
     // where they touch, painted anew thirty times a second

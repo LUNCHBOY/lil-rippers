@@ -150,7 +150,7 @@ export class Hits {
     if (e.why === 'thorn') fx.numbers.say(by, 'Thorns', key, 0.045);
     // it is over already. Its number is still shown: online the end can be guessed too early, and then this is the hit that really did it
     if (last && fx.ended) return;
-    if (last) return this.decide(A, N, by, key, chain);
+    if (last) return this.decide(A, N, by, key);
     fx.sound.hit(size, {
       pan: fx.pan(A),
       metal: fx.metal(by) + fx.metal(to),
@@ -222,7 +222,7 @@ export class Hits {
       this.sparks(at, S.x * s - n.x * 0.35, S.z * s - n.z * 0.35, 1 + size, { v: 1.5 + size * 0.7, fan: 0.16, up: 0.25, long: 0.05 + size * 0.03, wide: 0.007, a: P.butter, life: 0.2, key, seat: by }); // prettier-ignore
   }
   /** the hit that ends the round: the largest picture there is, one star, and one ring that runs out to the edge and takes the dark along */
-  decide(at, n, by, key, chain = 1) {
+  decide(at, n, by, key) {
     const fx = this.fx,
       to = 1 - by,
       c = fx.col[to],
@@ -231,7 +231,6 @@ export class Hits {
     fx.wipe();
     fx.faces.leave();
     fx.moves.over();
-    fx.sound.hit(3, { pan: fx.pan(at), metal: fx.metal(by) + fx.metal(to), chain });
     fx.sound.decided(fx.pan(at));
     if (!fx.flash(at, c.main, to, 'last')) fx.rippers[to]?.flash?.(1, P.white);
     fx.live.thrown(to, 3);
