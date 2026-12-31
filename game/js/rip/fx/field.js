@@ -2,10 +2,10 @@
 import { THREE } from '../../render.js';
 import { ink, P } from '../../throwfx/ink.js';
 import { LAYER } from '../../throwfx/marks.js';
-const R = 0.19;
+const R = 0.142;
 // a sheet along the way it goes that always shows its full side, as in a cartoon, pulled a little nearer so that the floor does not cut it
 const vert = /* glsl */ `uniform vec3 uD; uniform float uR; out vec2 vP;
-void main(){ vP=vec2(mix(-4.4,1.6,position.x),position.y*1.7); vec3 c=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz,d=normalize(mat3(modelViewMatrix)*uD),e=normalize(-c),u=d-e*dot(d,e);
+void main(){ vP=vec2(mix(-4.6,1.6,position.x),position.y*1.7); vec3 c=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz,d=normalize(mat3(modelViewMatrix)*uD),e=normalize(-c),u=d-e*dot(d,e);
  float l=max(length(u),1e-3); vec3 m=c+uR*(u/l*max(l,.85)*vP.x+cross(e,u/l)*vP.y); gl_Position=projectionMatrix*vec4(m*(1.-.3/length(m)),1.); }`;
 const frag = /* glsl */ `precision highp float; in vec2 vP; out vec4 o; uniform vec3 uA,uW; uniform float uK,uT,uFar;
 float edge(float d){ float w=fwidth(d)*.75+1e-5; return smoothstep(-w,w,d); }
@@ -49,12 +49,12 @@ export class Field {
     const m = this.shells[i],
       u = m.material.uniforms;
     if (!(m.visible = k > 0.02)) return;
-    m.position.copy(at);
+    m.position.copy(at).y -= 0.025 * size;
     u.uD.value.set(x, 0, z);
     u.uR.value = R * size;
     u.uA.value.copy(ink(col.main));
     u.uK.value = k;
-    u.uFar.value = (1.3 + Math.min(2.7, gone / R / size)) * (0.45 + 0.55 * k);
+    u.uFar.value = (1.3 + Math.min(3, gone / R / size)) * (0.45 + 0.55 * k);
     u.uT.value = t;
   }
   show(on) {
