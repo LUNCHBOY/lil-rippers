@@ -26,6 +26,17 @@ battle.finish('out');
 assert.deepEqual(calls, ['ringOut']);
 assert('ringOut' in action);
 
+// The guard and its counter hit arrive together. No steel, shine or extra guard layers.
+for (const [perfect, cue] of [[false, 'shield'], [true, 'perfectShield']]) {
+  const b = new BattleSound(() => ({ A: { currentTime: 1 } }));
+  calls.length = 0;
+  b.take = battle.take;
+  b.guard(perfect, 0);
+  b.hit(2, { counter: true, firm: true, metal: 2 });
+  assert.deepEqual(calls, [cue, 'thud']);
+  assert(cue in action);
+}
+
 const node = () => ({
   frequency: {},
   gain: {

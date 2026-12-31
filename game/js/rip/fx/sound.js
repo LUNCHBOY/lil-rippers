@@ -128,7 +128,13 @@ export class BattleSound {
     this.t.scrape = now;
     this.take(0.1 + 0.14 * clamp(f), pan)?.sample('scrape', 1, vary(), 0, 0.155, 0.14 + 0.48 * Math.random());
   }
-  hit(size, { pan = 0, metal = 1, chain = 1, mine = 0, firm = false } = {}) {
+  hit(size, { pan = 0, metal = 1, chain = 1, mine = 0, firm = false, counter = false } = {}) {
+    // The guard event already sounded the shield. Only add the weight of the rebound.
+    if (counter) {
+      this.cue('thud', [0, 0.19, 0.33, 0.46][size], pan, 0.94, 0.05);
+      if (size === 3) this.under(0.16);
+      return;
+    }
     const speed = vary() * (1 + 0.105 * mine + 0.015 * Math.min(6, chain - 1));
     const k = this.cue(
       ['', 'contact', 'punch', 'smashHit'][size],
@@ -207,10 +213,9 @@ export class BattleSound {
   }
   guard(perfect, pan) {
     if (perfect) {
-      this.cue('block', 0.61, pan, 1, 0.09)
-        ?.sample('steel2', 0.47, 0.91).sample('shine', 0.57, 1.2, 0.045);
+      this.cue('perfectShield', 0.78, pan, 1, 0.09);
       this.under(0.23);
-    } else this.cue('guard', 0.55, pan, vary(), 0.055)?.sample('tap', 0.75, 0.75, 0.008);
+    } else this.cue('shield', 0.72, pan, vary(), 0.055);
   }
   raise(pan) {
     this.cue('equip', 0.26, pan, 1.45);
