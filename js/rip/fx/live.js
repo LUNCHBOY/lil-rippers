@@ -44,43 +44,8 @@ export class Live {
       c = fx.col[seat],
       n = fx.now[seat];
     fx.sound.dash(fx.pan(n));
-    this.ribbons.start(seat, c.main, P.white);
-    this.s[seat].puff = 0;
-    // it kicks off: a ring stays where it started
-    const m = fx.air.spawn(K.DISC, 0.26, key, seat).col(c.main, c.main, P.white);
-    fx.pos(seat, m.p);
-    m.k0 = 0.16;
-    m.move = wave;
-    m.x0 = 0.16;
-    m.x1 = 0.46;
-  }
-  /** behind a dash and nothing else: arrowheads left in the air one after the other, and streaks beside it. A run has only a thin line */
-  rush(i, n, s, q, c, bowl) {
-    if (!(q.dashT > 0) || !bowl) return;
-    s.puff = (s.puff || 0) - bowl;
-    if (s.puff > 0) return;
-    s.puff = 0.05;
-    const fx = this.fx,
-      v = Math.hypot(n.vx, n.vz) || 1,
-      x = n.vx / v,
-      z = n.vz / v;
-    for (const e of [-1, 1]) {
-      const m = fx.air.spawn(K.STROKE, 0.3, '', i).col((s.beat = (s.beat || 0) + 1) % 4 < 2 ? P.white : c.main, c.main, P.white);
-      m.p.set(n.x - x * 0.2 - z * e * 0.11, n.y + 0.07, n.z - z * 0.2 + x * e * 0.11);
-      // one half of an arrowhead: from its tip in the middle back and outwards
-      m.u.set(-x * 0.1 - z * e * 0.12, 0, -z * 0.1 + x * e * 0.12);
-      // flat, so that the arrow reads from above
-      m.v.crossVectors(UP, m.u).setLength(0.05);
-      m.k0 = 0.9;
-      m.k1 = 0.55;
-      const w = fx.air.spawn(K.NEEDLE, 0.2, '', i).col(P.white, c.main, P.white);
-      w.p.set(n.x - z * e * 0.24, n.y + 0.08 + 0.12 * fx.rnd(), n.z + x * e * 0.24);
-      w.vel.set(-x * 2.4, 0, -z * 2.4);
-      w.x0 = 0.2;
-      w.x1 = 0.011;
-      w.move = spark;
-      aim(w, w.x0, w.x1);
-    }
+    // one clean comet tail as broad as itself, unlike the thin line of plain speed and the rough strokes of a hit
+    this.ribbons.start(seat, c.main, P.white, true);
   }
   /** a perfect rip: a broad stroke behind it, from the hand to the floor */
   shoot(seat) {
@@ -226,13 +191,12 @@ export class Live {
       const run = q.dashT > 0 || q.rush > 0,
         fast = smooth(1.5, 4.2, n.v),
         shot = s.shot > 0 || s.hit > 0,
-        want = s.hit > 0 ? s.wide : shot ? 1.25 : run ? 1.4 : fast * 0.32;
+        want = s.hit > 0 ? s.wide : shot ? 1.25 : run ? 1.5 : fast * 0.32;
       if (shot) (s.shot = Math.max(0, s.shot - bowl)), (s.hit = Math.max(0, s.hit - bowl));
       if (want > 0.04 && !s.run && !shot && !(q.dashT > 0)) this.ribbons.start(i, c.main, fx.battle?.bag?.late ? P.white : c.pale); // prettier-ignore
       s.run = want > s.run ? Math.min(want, s.run + bowl * 9) : Math.max(want < 0.04 ? 0 : want, s.run - bowl * 5);
-      if (s.run > 0 && bowl > 0) this.ribbons.add(i, n.x, n.y + 0.1, n.z, 0.088 * s.run * (n.size || 1));
+      if (s.run > 0 && bowl > 0) this.ribbons.add(i, n.x, n.y + (run ? 0.07 : 0.1), n.z, 0.088 * s.run * (n.size || 1));
       this.wall(i, n, s, c, bowl);
-      this.rush(i, n, s, q, c, bowl);
       this.shield(i, n, s, q, c, dt);
       this.fire(i, n, s, q, c, dt);
       this.dying(i, n, s, c, bowl);
