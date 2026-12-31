@@ -55,6 +55,7 @@ export function play(name, o = {}, a = parts() || open()) {
       .catch(() => {});
   return k;
 }
+const bumperRate = 2 ** (-4 / 12);
 const tricks = {
   swap: 'snap',
   freeze: 'glass',
@@ -75,7 +76,7 @@ const tricks = {
 };
 export function trick(id, k) {
   // The movement leads, but the identifying layer should be the loudest part.
-  k?.sample('whoosh', 0.52, 1.47, 0, 0.19).sample(tricks[id] || 'prize', 1, 1, 0.042);
+  k?.sample('whoosh', 0.52, 1.47, 0, 0.19).sample(tricks[id] || 'prize', 1, id === 'pinball' ? bumperRate : 1, 0.042);
   if (id === 'swap') k?.sample('tap', 0.81, 0.95, 0.09).sample('tap', 0.64, 1.48, 0.17);
   if (id === 'volley') k?.sample('tap', 0.73, 1.22, 0.07).sample('tap', 0.67, 1, 0.2);
   if (id === 'freeze') k?.sample('shine', 0.58, 1.3, 0.09);
@@ -137,8 +138,8 @@ export class BattleSound {
     }
     const speed = vary() * (1 + 0.105 * mine + 0.015 * Math.min(6, chain - 1));
     const k = this.cue(
-      ['', 'contact', 'punch', 'smashHit'][size],
-      [0, 0.43, 0.62, 0.63][size],
+      ['', 'glance', 'punch', 'smashHit'][size],
+      [0, 0.5, 0.62, 0.63][size],
       pan,
       speed,
       size === 1 ? 0.064 : size === 3 ? 0.095 : 0.052,
@@ -146,43 +147,50 @@ export class BattleSound {
     if (!k) return;
     // The leading edge identifies material. A short lower layer gives incoming hits more weight.
     const steel = clamp(metal / 2);
-    k.sample('tap', (size === 1 ? 0.79 : 0.54) - 0.3 * steel, speed, 0.003);
-    if (firm) k.sample('guard', 0.7, speed * 0.89, 0.006, 0.24);
+    if (size > 1) k.sample('tap', 0.54 - 0.3 * steel, speed, 0.003);
+    if (firm) k.sample('guard', size === 1 ? 0.4 : 0.7, speed * 0.89, 0.006, 0.24);
     if (size > 1) k.sample('bowl', mine < 0 ? 0.58 : 0.39, speed * (size === 3 ? 0.83 : 1.22), 0.009);
     if (steel) k.sample('ring', 0.25 * steel, speed * 0.94, 0.008, size === 3 ? 0.37 : 0.14);
-    if (chain >= 3 && mine >= 0) k.sample('snap', 0.36, step(chain - 2), 0.022, 0.12);
+    if (chain >= 3 && mine >= 0) k.sample('snap', size === 1 ? 0.18 : 0.36, step(chain - 2), 0.022, 0.12);
     if (size === 3) this.under(0.16);
   }
   rattle(pan) {
     this.cue('rattle', 0.11, pan, vary(), 0.26);
   }
-  /** a clash begins: two dashes meet head on and bite, as heavy as the hardest hit */
   bite(pan) {
-    this.cue('smashHit', 0.46, pan, 0.84)?.sample('bowl', 0.6, 0.72, 0.006).sample('teeth', 0.9, 0.82, 0.02).sample('ring', 0.3, 0.8, 0.008, 0.4);
+    this.stopGrind();
+    this.cue('crownBite', 0.67, pan);
   }
-  /** they grind and hammer at each other, and the music steps back. All of it stays the same until the end: nothing in it tells when the flash comes */
-  lock(pan) {
-    this.cue('lock', 0.42, pan, 0.9, 0.85);
-    this.cue('teeth', 0.23, pan, 0.78 * vary(), 0.095, 0.13)?.sample('tap', 0.8, 0.7);
+  // Called every frame. Keep one continuous mesh, with no timing hint before the flash.
+  lock(pan, key = this.key) {
+    if (!this.grind || this.grind.done || this.grind.stopped) {
+      if (!this.from()?.samples.crownGrind) return;
+      this.grind = this.take(0.59, pan)?.sample('crownGrind');
+      if (this.grind) this.grind.key = key;
+    }
     this.under(0.1);
   }
-  /** both flash: a crack and a bell, and nothing else in the fight sounds like it */
+  stopGrind() {
+    if (this.grind && !this.grind.stopped) this.grind.stop();
+    this.grind = null;
+  }
+  /** Both flash. The bell marks the first instant to push. */
   flash(pan) {
-    this.cue('contact', 0.7, pan, 1.45)?.sample('bell', 0.9, 1.75).sample('tap', 0.86, 1.4).sample('steel2', 0.5, 1.3);
+    this.cue('contact', 0.72, pan, 1.32)?.sample('bell', 0.94, 1.75).sample('steel2', 0.48, 1.3);
   }
   shove(f, pan) {
-    this.cue('guard', 0.28 + 0.43 * f, pan, 1 + f * 0.32)?.sample('tap', 0.89, 0.74 + f * 0.41);
+    this.cue('hit', 0.29 + 0.37 * f, pan, 1 + f * 0.18)?.sample('tap', 0.8, 0.78 + f * 0.35);
   }
   unlock(f, pan) {
-    // nearly as big as a knockout
-    this.cue('smashHit', 0.29 + 0.22 * f, pan, 0.92)?.sample('blast', 0.6, 1.1, 0.02).sample('bowl', 0.6, 0.8, 0.008).sample('dash', 0.55);
+    this.stopGrind();
+    this.cue('crownSplit', 0.41 + 0.31 * f, pan)?.sample('blast', 0.64, 1.1, 0.02).sample('dash', 0.45);
     this.under(0.35);
   }
   sudden() {
     this.cue('rush', 0.42, 0, 0.72)?.sample('bell', 0.7, 0.8, 0.8);
   }
   decided(pan) {
-    this.cue('blast', 0.26, pan, 0.84)?.sample('beads', 0.78, 1.3, 0.105);
+    this.cue('knockout', 0.93, pan * 0.6);
     this.under(0.54);
   }
   face(feel, pan) {
@@ -193,7 +201,7 @@ export class BattleSound {
       edge: 'slide',
       saved: 'shine',
       spent: 'back',
-      lock: 'teeth',
+      lock: 'snap',
       sudden: 'rush',
     };
     this.cue(accent[feel] || 'tick', 0.18, pan, 1.25, 0, 0.3);
@@ -203,8 +211,9 @@ export class BattleSound {
   }
   /** what the ground does: a post rings, the volcano rumbles and throws */
   floor(id, pan, f = 0.5) {
-    if (id === 'post') this.cue('bell', 0.3 + 0.3 * clamp(f), pan, 1.1 * vary(), 0.07, 0.4)?.sample('tap', 0.6, 1.2);
-    else if (id === 'pop') this.cue('blast', 0.4, pan, 1.2, 0.2)?.sample('fire', 0.5, 1.2, 0, 0.6).sample('whoosh', 0.4, 1.2);
+    if (id === 'post') {
+      this.cue('bell', 0.26 + 0.26 * clamp(f), pan, 1.1 * bumperRate * vary(), 0.07, 0.4)?.sample('tap', 0.7, 1.2 * bumperRate);
+    } else if (id === 'pop') this.cue('blast', 0.4, pan, 1.2, 0.2)?.sample('fire', 0.5, 1.2, 0, 0.6).sample('whoosh', 0.4, 1.2);
     else this.cue('rattle', 0.3, pan, 0.6, 0.2, 1.2);
   }
   dash(pan) {
@@ -272,17 +281,23 @@ export class BattleSound {
     if (perfect) k?.sample('block', 0.75, 0.8, 0.17).sample('shine', 0.49, 1, 0.205);
   }
   land(pan, f = 1) {
-    this.cue('thud', 0.32 + 0.25 * clamp(f), pan, vary())
-      ?.sample('land', 0.67, 1.38 * vary())
-      .sample('contact', 0.5, 0.87, 0.018);
+    // A short hop after a hit should settle quietly under the impact.
+    const force = clamp(f);
+    this.cue('touchdown', 0.09 + 0.48 * force, pan, (1.12 - 0.16 * force) * vary());
+  }
+  bounce(slot, hop, pan, key) {
+    const k = this.take([0, 0.5, 0.255, 0.11][hop], pan);
+    if (!k) return;
+    k.key = key;
+    k.sample(slot + 'Drop', 1, vary() * (1 + 0.045 * (hop - 1)));
   }
   finish(how) {
     const k = this.take(0.64);
     if (how === 'spent') k?.sample('drop', 0.79, 1.65);
-    else if (how === 'out') k?.sample('ringOut', 0.68); // to the ear a little over the knockout, not twice as loud
-    else k?.sample('burst', 1.12, 0.95).sample('blast', 0.54, 1.26, 0.045).sample('steel', 0.5, 1.34, 0.26);
-    this.under(0.58);
-    this.crowd(0.85, how === 'spent' ? 'aww' : 'ooh');
+    else if (how === 'out') k?.sample('ringOut', 0.68);
+    else k?.sample('breakApart', 1.16);
+    this.under(how === 'broke' ? 1.18 : 0.58);
+    this.crowd(how === 'broke' ? 0.49 : 0.85, how === 'spent' ? 'aww' : 'ooh');
   }
   won(yes) {
     if (yes) {
@@ -320,6 +335,8 @@ export class BattleSound {
     });
   }
   update(dt, fx) {
+    // Also releases a clash interrupted by a knockout or a corrected online frame.
+    if (this.grind && !fx.battle?.bag?.lock) this.stopGrind();
     if (!this.want || !this.from()) return;
     this.warm();
     const phase = fx.battle?.phase ?? PHASE.FIGHT;
@@ -366,6 +383,7 @@ export class BattleSound {
     }
   }
   stop() {
+    this.stopGrind();
     this.want = false;
     this.lastMixInt = -1;
     this.lastMixBattle = undefined;
