@@ -443,9 +443,11 @@ export class Battle {
       r.open = round(V.open);
       this.emit(r, 'whiff');
     }
+    if (r.guardT && input.x * input.x + input.z * input.z > (127 * T.ripMove.dead) ** 2) this.face(i, input);
     if (r.guardB) {
       if (free && !r.guardT && !r.guardCd && !r.open && !r.dashW) {
         r.guardT = 1;
+        this.face(i, input);
         r.guardB = r.dashT = 0;
         r.guardCd = round(V.guardCd);
         this.spend(i, V.guardCost);
@@ -465,6 +467,18 @@ export class Battle {
         this.emit(r, 'dash', { x: r.dx, z: r.dz });
       } else r.dashB--;
     }
+  }
+  /** a block faces where the stick points. No stick: the way it is going, and one that hardly moves looks at the other one */
+  face(i, input) {
+    const r = this.rippers[i],
+      o = this.rippers[1 - i],
+      w = this.way(i, input),
+      x = o.x - r.x,
+      z = o.z - r.z,
+      d = sqrt(x * x + z * z),
+      still = input.x * input.x + input.z * input.z <= (127 * T.ripMove.dead) ** 2 && r.vx * r.vx + r.vz * r.vz < 0.09;
+    r.gx = still && d > 1e-4 ? x / d : w.x;
+    r.gz = still && d > 1e-4 ? z / d : w.z;
   }
   /** where a dash goes that is pressed right now, one long: where the stick points. No stick: on, the way it is already going */
   way(i, input) {

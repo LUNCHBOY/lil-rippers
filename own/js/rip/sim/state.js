@@ -102,6 +102,8 @@ export const RF = {
   dz: 0,
   guardT: 0, // for so many ticks the block has been up. 0: it is not
   guardCd: 0,
+  gx: 0, // the way the block faces
+  gz: 0,
   pushed: 0, // its one press in this lock: 0 not yet, else 1 + how many ticks it was from the flash
   open: 0, // blocked and nothing came: ticks left without hands
   stun: 0, // ticks without control
