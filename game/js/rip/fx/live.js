@@ -6,6 +6,7 @@ import { BOWL, RIPPER } from '../words.js';
 import { K, floorAt } from './marks.js';
 import { Ribbons } from './ribbon.js';
 import { Shield } from './shield.js';
+import { Field } from './field.js';
 import { T } from '../sim/rules.js';
 import { wave, shut, spark, aim, pop } from './motion.js';
 const A = new THREE.Vector3(),
@@ -17,8 +18,15 @@ export class Live {
     this.fx = fx;
     this.ribbons = new Ribbons(2);
     this.walls = new Shield();
+    this.fields = new Field();
     this.s = [0, 1].map(() => ({
       run: 0,
+      push: 0,
+      px: 1,
+      pz: 0,
+      gone: 0,
+      wx: 0,
+      wz: 0,
       wall: 0,
       guard: 0,
       gT: 0,
@@ -37,15 +45,13 @@ export class Live {
   clear() {
     this.ribbons.clear();
     this.walls.clear();
-    for (const s of this.s) (s.run = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = s.rattle = 0), (s.out = -1);
+    this.fields.clear();
+    for (const s of this.s) (s.run = s.push = s.guard = s.wob = s.heat = s.shot = s.hit = s.low = s.rattle = 0), (s.out = -1);
   }
   dash(seat, key) {
     const fx = this.fx,
-      c = fx.col[seat],
       n = fx.now[seat];
     fx.sound.dash(fx.pan(n));
-    // one clean comet tail as broad as itself, unlike the thin line of plain speed and the rough strokes of a hit
-    this.ribbons.start(seat, c.main, P.white, true);
   }
   /** a perfect rip: a broad stroke behind it, from the hand to the floor */
   shoot(seat) {
@@ -186,23 +192,40 @@ export class Live {
         }
         continue;
       }
-      // the stroke behind a dash, or behind any rush
+      // a dash or a rush pushes forward inside a power field, that is its trail too
       // speed itself is drawn: a thin line at a run, a broad one at full tilt. Slow ones leave nothing
       const run = q.dashT > 0 || q.rush > 0,
         fast = smooth(1.5, 4.2, n.v),
         shot = s.shot > 0 || s.hit > 0,
-        want = s.hit > 0 ? s.wide : shot ? 1.25 : run ? 1.5 : fast * 0.32;
+        want = s.hit > 0 ? s.wide : shot ? 1.25 : run ? 0 : fast * 0.32;
       if (shot) (s.shot = Math.max(0, s.shot - bowl)), (s.hit = Math.max(0, s.hit - bowl));
       if (want > 0.04 && !s.run && !shot && !(q.dashT > 0)) this.ribbons.start(i, c.main, fx.battle?.bag?.late ? P.white : c.pale); // prettier-ignore
       s.run = want > s.run ? Math.min(want, s.run + bowl * 9) : Math.max(want < 0.04 ? 0 : want, s.run - bowl * 5);
-      if (s.run > 0 && bowl > 0) this.ribbons.add(i, n.x, n.y + (run ? 0.07 : 0.1), n.z, 0.088 * s.run * (n.size || 1));
+      if (s.run > 0 && bowl > 0) this.ribbons.add(i, n.x, n.y + 0.1, n.z, 0.088 * s.run * (n.size || 1));
       this.wall(i, n, s, c, bowl);
+      this.field(i, n, s, run, c, bowl);
       this.shield(i, n, s, q, c, dt);
       this.fire(i, n, s, q, c, dt);
       this.dying(i, n, s, c, bowl);
       this.low(i, n, s, bowl);
     }
     this.ribbons.update(bowl);
+  }
+  field(i, n, s, run, c, bowl) {
+    s.push = run ? Math.min(1, s.push + bowl * 14) : Math.max(0, s.push - bowl * 6);
+    if (!s.push) s.gone = 0;
+    this.fx.pos(i, A);
+    // it points along the way really gone, and does not flip when it bounces off a hit
+    const x = A.x - s.wx,
+      z = A.z - s.wz,
+      l = Math.hypot(x, z),
+      same = x * s.px + z * s.pz > 0;
+    if (l > 0.004 && l < 0.6 && (same || s.push < 0.12)) {
+      const k = s.push < 0.12 ? 1 : 0.35;
+      (s.px += (x / l - s.px) * k), (s.pz += (z / l - s.pz) * k);
+    }
+    if (bowl > 0) (s.wx = A.x), (s.wz = A.z), (s.gone += l < 0.6 ? l : 0);
+    this.fields.put(i, s.push, A, s.px, s.pz, s.gone, n.size || 1, c, this.fx.t);
   }
   /** at full tilt along the lip the crown grinds on it: sparks up the wall */
   wall(i, n, s, c, bowl) {
@@ -313,6 +336,7 @@ export class Live {
   }
   dispose() {
     this.walls.dispose();
+    this.fields.dispose();
     this.ribbons.dispose();
   }
 }
