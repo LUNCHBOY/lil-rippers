@@ -1031,16 +1031,33 @@ export class Animator {
     q.down = p.vy < 0 ? (q.down || 0) + this.dt_ : 0;
     const F = this.own?.AIR || L.AIR,
       rise = q.wall ? L.KICK_R : q.leap ? F.leap : F.hop,
-      top = q.leap ? F.float : F.tuck,
+      // a leap out of a run stays one big stride until it is time to reach for the ground (the baby has its own ways)
+      open = q.leap && !q.wall && !!F.soar,
+      top = open ? F.soar : q.leap ? F.float : F.tuck,
       a1 = ease(0.92, 0.2, up),
-      a2 = Math.max(ease(0.0, -0.8, up), p.vy < 0 ? ease(0.55, 0.12, high) : 0);
+      a2 = open ? (p.vy < 0 ? ease(0.2, 0.01, left) : 0) : Math.max(ease(0.0, -0.8, up), p.vy < 0 ? ease(0.55, 0.12, high) : 0);
     mixPose(o, rise, top, 1 - ease(0.2, 0.92, up));
     void a1;
+    if (open) {
+      // held, not frozen: over the top the trunk tips, the front leg opens, the back one comes up behind, and the wings lift and settle
+      const s = clamp(up, -1, 1),
+        high_ = 1 - s * s;
+      o[H.tilt] -= 5 * s;
+      o[B.bend] -= 3 * s;
+      o[C.footL.fwd] -= 7 * s;
+      o[C.footL.up] += 5 * s;
+      o[C.footR.up] -= 7 * s;
+      for (const P of ARMS_C) o[P.out] += 14 * high_ - 4;
+      o[C.L.fwd] += 9 * s;
+      o[C.R.fwd] -= 9 * s;
+    }
     if (q.wall ? q.wallSide > 0 : q.flip) {
       mirrorTo(A, o);
       o.set(A);
     }
-    A.set(F.drop);
+    // from high up both legs are wanted
+    if (open) mixPose(A, F.reach, F.drop, ease(0.34, 0.6, q.down));
+    else A.set(F.drop);
     if (q.flip) {
       mirrorTo(A2, A);
       A.set(A2);
