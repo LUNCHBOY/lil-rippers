@@ -42,7 +42,10 @@ export function want(A, place) {
   const stop = new AbortController(),
     h = { stop };
   held.set(place, h);
-  return (h.ready = fetch(new URL('../../../audio/at-' + place + '.mp3', import.meta.url), { signal: stop.signal })
+  const url = new URL('../../../audio/at-' + place + '.mp3', import.meta.url);
+  // The surface bank was repacked. Old offsets point at unrelated footsteps.
+  if (place === 'steps') url.searchParams.set('v', '2');
+  return (h.ready = fetch(url, { signal: stop.signal })
     .then((r) => {
       if (!r.ok) throw Error(r.status);
       return r.arrayBuffer();

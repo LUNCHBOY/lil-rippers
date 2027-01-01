@@ -56,7 +56,7 @@ export const CITY = {
   folk: FOLK,
   wade: P.wade,
   // stones on the trail, grass round the camp
-  tread: (x, z, y, s) => (P.wade(x, z, y) < 1 ? 'shallow-water' : s === 'earth' ? (y < 1.5 ? 'grass' : 'gravel') : s === 'snow' ? 'sand-dry' : null),
+  tread: (x, z, y, s) => (P.wade(x, z, y) < 1 ? 'shallow-water' : s === 'earth' ? (y < 1.5 ? 'grass' : 'gravel') : s === 'snow' ? 'snow' : null),
   flow: P.flow,
   hide: P.HIDE,
   heroAt: P.HERO_AT,
