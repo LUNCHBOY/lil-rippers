@@ -8,12 +8,22 @@
 //   ease(r)    (render.js) from here on nothing beside the scene gets more than two samples, and drawings larger than a million points are halved
 import { SAVE } from '../rip/edition.js';
 import * as THREE from 'three';
-const chosen = () => {
+export const chosen = () => {
   try {
-    return JSON.parse(localStorage.getItem(SAVE))?.data?.settings?.picture;
+    return JSON.parse((globalThis.window?.desktop?.saveStore || localStorage).getItem(SAVE))?.data?.settings?.picture;
   } catch {
     return null;
   }
+};
+/** clamp MSAA sample count against GPU capabilities.maxSamples */
+export const clampSamples = (want, maxSamples) =>
+  Math.max(0, Math.min(want | 0, Number.isFinite(maxSamples) ? maxSamples | 0 : want | 0));
+/** clamp shadow map resolution against GPU capabilities.maxTextureSize */
+export const clampShadow = (want, maxTex) => {
+  const w = Math.max(1, want | 0);
+  if (!Number.isFinite(maxTex) || maxTex <= 0) return w;
+  const m = maxTex | 0;
+  return m >= 512 ? Math.max(512, Math.min(w, m)) : Math.min(w, m);
 };
 /** want: what was chosen, coarse: a finger, side: the shorter side of the screen in points, desktop: never treat touch PCs as mobile */
 export const decide = (want, coarse, side, desktop = false) =>

@@ -13,7 +13,8 @@ import { slim } from './paint/slim.js';
 import { OWN, drawn } from './paint/drawn.js';
 import { clearTracks } from './paint/snow.js';
 import { fsv, blurF, finalF, smoothF } from './paint/post.js';
-import { EASY, SIZE, Pace, ease } from './paint/ease.js';
+import { EASY, SIZE, Pace, ease, clampSamples } from './paint/ease.js';
+import { SAVE } from './rip/edition.js';
 export { THREE };
 const V3 = new THREE.Vector3(),
   srgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -159,12 +160,21 @@ define(
     touch: [0.85, 0, 1, 'Dark line where forms overlap'],
     bloom: [0.5, 0, 2, 'Glow on highlights'],
     vignette: [0.22, 0, 1, 'Darker corners'],
-    sharp: [1.0, 0.6, 1.6, 'Picture size (1 = screen)'],
+    sharp: [1.0, 0.5, 1.6, 'Picture size (1 = screen)'],
   },
   { note: 'After everything is drawn.' },
 );
 /** points of the screen for one of the page. The picture always has every one of them: a slow computer never gets a coarser one */
-const density = () => (EASY ? Math.min(devicePixelRatio || 1, 2) : devicePixelRatio || 1);
+const SHARP_SET = new Set([0.5, 0.75, 1, 1.25]);
+const savedSharp = () => {
+  try {
+    const v = JSON.parse((globalThis.window?.desktop?.saveStore || localStorage).getItem(SAVE))?.data?.settings?.sharp;
+    return SHARP_SET.has(v) ? v : 1;
+  } catch {
+    return 1;
+  }
+};
+const density = () => Math.min(devicePixelRatio || 1, 2);
 const gradeN = { sat: 1, contrast: 0, lift: 0, exposure: 1, bloom: 0.5, vignette: 0, streaks: 0, impact: 0 };
 export class Renderer {
   constructor(canvas) {
@@ -192,9 +202,17 @@ export class Renderer {
     this.pace = EASY ? new Pace() : null; // on a phone: how many pictures a second
     this.lens = { fov: 62, fish: 0.35 };
     this.skipPost = false;
-    const hf = THREE.HalfFloatType,
-      opt = { type: hf, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: SIZE.samples(density()), depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
+    this.lost = false;
+    const gl = r.getContext?.(),
+      hasHalfFloatRT =
+        typeof gl?.getExtension !== 'function'
+          ? true
+          : !!(r.capabilities?.isWebGL2
+              ? gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')
+              : gl.getExtension('EXT_color_buffer_half_float')),
+      rtType = hasHalfFloatRT ? THREE.HalfFloatType : THREE.UnsignedByteType,
+      opt = { type: rtType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: clampSamples(SIZE.samples(density()), r.capabilities?.maxSamples), depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); // prettier-ignore
     this.b1 = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false });
     this.b2 = this.b1.clone();
     this.last = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // prettier-ignore
@@ -251,7 +269,7 @@ export class Renderer {
     });
     this.u = this.fin.uniforms;
     this.smooth = m(smoothF, { tA: f(this.last.texture), uPx: f(new THREE.Vector2()) });
-    this.shadows = new Shadows(this.scene);
+    this.shadows = new Shadows(this.scene, r.capabilities?.maxTextureSize);
     this.sun = this.shadows.sun;
     this.scene.add(this.sun, this.sun.target);
     this.dome = new Sky();
@@ -260,10 +278,23 @@ export class Renderer {
     this.inks = new Map();
     this.grades = [];
     this.at = new THREE.Vector3();
+    canvas.addEventListener?.('webglcontextlost', (e) => {
+      e?.preventDefault?.();
+      this.lost = true;
+      globalThis.window?.desktop?.logError?.('webgl: context lost');
+    });
+    canvas.addEventListener?.('webglcontextrestored', () => {
+      this.lost = false;
+      this.stale = true;
+      this.size();
+      if (this.r?.shadowMap) this.r.shadowMap.needsUpdate = true;
+      globalThis.window?.desktop?.logError?.('webgl: context restored');
+    });
     const again = () => (this.stale = true);
     addEventListener('resize', again);
     // the picture has the shape of its canvas, whether or not anybody says that the window has changed
     if (globalThis.ResizeObserver) new ResizeObserver(again).observe(canvas);
+    T.grade.sharp = savedSharp();
     this.size();
   }
   /** somebody stands close, to be looked at: painted larger than it is shown on a coarse screen, until sharpen(false) */
@@ -275,16 +306,24 @@ export class Renderer {
   size() {
     const w = this.canvas.clientWidth || innerWidth || 1280,
       h = this.canvas.clientHeight || innerHeight || 720,
-      d = density(),
-      k = d > 1.4 ? 1 : Math.max(1, this.full ? 1.5 : T.grade.sharp);
+      maxDim = Math.min(
+        3840,
+        this.r.capabilities?.maxTextureSize || 4096,
+        this.r.capabilities?.maxRenderbufferSize || 4096,
+      ),
+      maxH = Math.min(2160, maxDim),
+      d = Math.min(density(), maxDim / Math.max(1, w), maxH / Math.max(1, h)),
+      s = this.full ? Math.max(T.grade.sharp, 1.5) : T.grade.sharp,
+      k = d > 1.4 ? Math.min(1, s) : Math.max(0.5, s);
     this.r.setPixelRatio(1);
-    this.W = Math.max(2, Math.round(w * d));
-    this.H = Math.max(2, Math.round(h * d));
+    this.W = Math.max(2, Math.min(maxDim, Math.round(w * d)));
+    this.H = Math.max(2, Math.min(maxH, Math.round(h * d)));
     this.r.setSize(this.W, this.H, false);
     this.sharp = T.grade.sharp;
     this.stale = false;
-    this.rt.samples = SIZE.samples(d);
-    this.rt.setSize(Math.round(this.W * k), Math.round(this.H * k));
+    this.rt.samples = clampSamples(SIZE.samples(d), this.r.capabilities?.maxSamples);
+    const rk = Math.min(k, maxDim / Math.max(1, this.W), maxDim / Math.max(1, this.H));
+    this.rt.setSize(Math.max(2, Math.round(this.W * rk)), Math.max(2, Math.round(this.H * rk)));
     this.u.uScale.value = this.rt.width / this.W;
     this.last.setSize(this.W, this.H);
     this.smooth.uniforms.uPx.value.set(1 / this.W, 1 / this.H);
@@ -450,6 +489,7 @@ export class Renderer {
     this.lens.fish = fish;
   }
   render(dt, ball) {
+    if (this.lost) return;
     const { r, u, cam } = this,
       f = Math.max(this.lens.fish, 0.0101);
     // a new size wipes the canvas, so it only ever happens here, just before drawing: done after, it shows one black frame

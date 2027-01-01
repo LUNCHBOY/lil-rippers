@@ -1,6 +1,6 @@
 // Settings, on top of the title, the menu while you walk, or a battle that waits. Kept in save.data.settings:
 //   text (1, 1.15, 1.3)   master, sound, music (0..1, 1 when missing)   muteBlur (bool, true)   picture ('auto'|'full'|'light')
-//   windowMode ('fullscreen'|'borderless'|'windowed')   shake (false)   calm (true)   flashes (true, 'soft')
+//   sharp (0.5|0.75|1|1.25)   windowMode ('fullscreen'|'borderless'|'windowed')   shake (false)   calm (true)   flashes (true, 'soft')
 import { el, btn } from './parts.js';
 import { tabs } from '../../ui/nav.js';
 import { draw } from '../../ui/glyphs.js';
@@ -9,7 +9,7 @@ import { openPast } from './past.js';
 import { CONTROLS, ROAM_CONTROLS, trouble } from './logic.js';
 import { play, save } from './deps.js';
 import { volume } from '../fx/speaker.js';
-import { T } from '../../tuning.js';
+import { T, set } from '../../tuning.js';
 import { onPadKind, rumblePad, setRumbleEnabled } from './pad.js';
 const SIZES = [
     [1, 'Normal'],
@@ -24,6 +24,12 @@ const SIZES = [
     ['auto', 'Auto'],
     ['full', 'Full'],
     ['light', 'Light'],
+  ],
+  SHARP = [
+    [1, '100%'],
+    [0.75, '75%'],
+    [0.5, '50%'],
+    [1.25, '125%'],
   ],
   WINDOWS = [
     ['fullscreen', 'Fullscreen'],
@@ -129,6 +135,7 @@ export function openSettings(P, { you = true } = {}) {
       el('thead', {}, el('tr', {}, el('th'), el('th', {}, 'Keyboard'), el('th', {}, 'Controller'))),
       el('tbody', {}, ...list.map(([t, k, p]) => el('tr', {}, el('td', {}, t), cell(k, 'keys'), cell(p, 'pad')))),
     );
+  const picNote = el('p.trouble', { role: 'status', hidden: true }, 'Restart to apply Picture quality.');
   const node = el(
     'div.sheet.sets.wide',
     {},
@@ -153,7 +160,12 @@ export function openSettings(P, { you = true } = {}) {
         loud('Music', 'music'),
         flip('Mute in background', 'muteBlur', true),
         desktop ? choice('Window', 'windowMode', WINDOWS, 'fullscreen', (v) => window.desktop?.setWindowMode?.(v)) : '',
-        choice('Picture', 'picture', PICTURES, 'auto'),
+        choice('Picture', 'picture', PICTURES, 'auto', () => (picNote.hidden = false)),
+        picNote,
+        choice('Resolution', 'sharp', SHARP, 1, (v) => {
+          if (T.grade) set('grade.sharp', v);
+          dispatchEvent(new Event('resize'));
+        }),
         choice('Text size', 'text', SIZES),
         choice('Flashes', 'flashes', FLASHES, true),
         flip('Camera shake', 'shake', true),

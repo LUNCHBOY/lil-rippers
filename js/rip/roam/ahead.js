@@ -68,6 +68,22 @@ function steady(app) {
     if (t) step(t);
   };
 }
+/** step Turning frames incrementally across RAFs instead of blocking startup */
+export function turnAhead(turning) {
+  if (!turning || turning.done) return;
+  if (typeof requestAnimationFrame !== 'function') {
+    for (let guard = 0; guard < 64 && !turning.done && turning.more(); guard++);
+    return;
+  }
+  const step = () => {
+    if (turning.done) return;
+    if (!globalThis.document?.hidden) {
+      for (let k = 0; k < 2 && turning.more(); k++);
+    }
+    if (!turning.done) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 let begun = null;
 export const begin = (app) =>
   (begun ||= (async () => {
@@ -81,7 +97,7 @@ export const begin = (app) =>
       const place = await app.prepare('alley'),
         mine = save().active?.(),
         turning = mine && Turning.of(app, mine);
-      while (turning?.more());
+      turnAhead(turning);
       rooms(app.place);
       little(app, place);
     } catch (e) {

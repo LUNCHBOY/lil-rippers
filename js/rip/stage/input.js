@@ -62,6 +62,9 @@ export class Hands {
     this.extra = { b: 0, x: 0, y: 0 };
     this.was = [];
     this.plugged = this.app.pads().length > 0;
+    this._live = true;
+    this._padTimer = 0;
+    this._disposed = false;
     this.off = [];
     const on = (t, f, el = window, o) => (
       el.addEventListener(t, f, o), this.off.push(() => el.removeEventListener(t, f, o))
@@ -80,11 +83,13 @@ export class Hands {
       if (y) this.last.y = y;
     });
     // a controller has no events: looked at between the pictures too, so that the quickest tap is not missed
-    const look = setInterval(() => this.plugged && this.pad(), 6);
-    this.off.push(() => clearInterval(look));
-    on('gamepadconnected', () => (this.plugged = this.app.pads().length > 0));
+    on('gamepadconnected', () => {
+      this.plugged = this.app.pads().length > 0;
+      this.syncPadTimer();
+    });
     on('gamepaddisconnected', () => {
       this.plugged = this.app.pads().length > 0;
+      this.syncPadTimer();
       if (this.live && this.device === 'pad' && !this.plugged) this.esc = true;
     });
     on('pointermove', (e) => {
@@ -122,6 +127,7 @@ export class Hands {
     });
     on('visibilitychange', () => {
       none();
+      this.syncPadTimer();
       if (this.live && document.hidden && !this.app.hold) this.esc = true;
     }, document);
     const offOverlay = globalThis.window?.desktop?.onOverlayPause?.(() => {
@@ -138,6 +144,22 @@ export class Hands {
       if (!e.touches.length) for (const id of this.fingers.keys()) if (id !== 'lost') this.fingers.delete(id);
     });
     this.live = true; // false while a card or a sheet is open
+    this.syncPadTimer();
+  }
+  get live() {
+    return this._live;
+  }
+  set live(v) {
+    this._live = !!v;
+    this.syncPadTimer();
+  }
+  syncPadTimer() {
+    const want = !this._disposed && this.plugged && this._live && !globalThis.document?.hidden;
+    if (want && !this._padTimer) this._padTimer = setInterval(() => this.plugged && this.pad(), 6);
+    else if (!want && this._padTimer) {
+      clearInterval(this._padTimer);
+      this._padTimer = 0;
+    }
   }
   finger(e) {
     this.device = 'touch';
@@ -228,7 +250,9 @@ export class Hands {
   /** what a controller holds down now. Whatever was not down at the last look is a tap */
   pad() {
     const g = this.app.pads()[0];
+    const was = this.plugged;
     this.plugged = !!g;
+    if (was !== this.plugged) this.syncPadTimer();
     if (!g) return void this.pads.clear();
     for (const i in PAD) {
       const down = padPressed(g, +i);
@@ -299,6 +323,8 @@ export class Hands {
     return packInput({ b, x: -w.hz * x + w.hx * y, z: w.hx * x + w.hz * y });
   }
   dispose() {
+    this._disposed = true;
+    this.syncPadTimer();
     for (const f of this.off) f();
   }
 }
