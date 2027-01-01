@@ -243,6 +243,20 @@ export default (app) => {
     s.word = null;
     for (const p of s.people) p.ready();
     for (const m of s.rippers) m.whole();
+    for (let i = 0; i < 2; i++) {
+      const m = s.rippers[i],
+        yaw = s.people[i].a.yaw,
+        me = s.last?.[i] || { x: 0, y: 0, z: i ? 1 : -1 },
+        them = s.last?.[1 - i] || { x: 0, y: 0, z: i ? -1 : 1 };
+      s.people[i].update(1e-4, me, them);
+      s.people[i].hand(H[i]).y -= s.bowl.lift;
+      m.root.position.copy(H[i]);
+      m.ground(0, 0, 0, 0);
+      m.stand();
+      m.pose({ angle: yaw, spin: 0, tilt: 0, tiltX: 0, tiltZ: 0 });
+      m.parts.crown.rotation.x = m.sweep.rotation.x = 0;
+      m.update(1e-4);
+    }
     s.ring = null;
     s.aimed = 0;
     s.hud.did.clear();
@@ -939,7 +953,10 @@ export default (app) => {
         s.hung[i] = true;
         s.people[i].hand(H[i]).y -= s.bowl.lift;
         m.root.position.copy(H[i]);
-        m.pose({ angle: 0, spin: 0, tilt: 0, tiltX: 0, tiltZ: 0 });
+        m.ground(0, 0, 0, 0);
+        m.stand();
+        m.pose({ angle: s.people[i].a.yaw, spin: 0, tilt: 0, tiltX: 0, tiltZ: 0 });
+        m.parts.crown.rotation.x = m.sweep.rotation.x = 0;
         s.cues.under(i, v, 9, 0);
       } else {
         // out of the hand and into the simulation's path within a few frames. Somebody far away let go a moment before we hear of it, so theirs
