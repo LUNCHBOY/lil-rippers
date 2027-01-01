@@ -432,11 +432,32 @@ export class RipperMesh {
       m.rotation.set(0, 0, 0);
       m.scale.setScalar(1);
     }
+    this.gx = this.gz = 0;
+    this.room = ROOM.most;
+    this.stand();
+    this.sx = this.sz = this.hx = this.hz = 0;
+    this.firm = this.loose = this.daze = this.out = this.outv = this.near = this.close = this.bear = 0;
+    this.lx = this.lz = this.ll = this.wx = this.wz = 0;
+    this.fallen = false;
     this.act = '';
+    this.since = 0;
+    this.dx = this.dz = 0;
     this.head.fill(0);
     this.headv.fill(0);
     this.wear(1);
-    this.sqv = -4;
+    this.crook = this.crookv = 0;
+    this.long = 0;
+    this.fast = false;
+    this.sweep.visible = false;
+    this.parts.crown.rotation.x = this.sweep.rotation.x = 0;
+    this.parts.crown.position.y = this.sweep.position.y = 0;
+    this.arms.forEach((m) => (m.visible = false));
+    this.tilted.quaternion.identity();
+    this.tilted.position.set(0, 0, 0);
+    this.sq = this.sqv = this.big = this.toBig = 0;
+    this.body.scale.set(1, 1, 1);
+    this.spin = 0;
+    this.moved = false;
   }
   update(dt) {
     dt = min(dt, 0.05);

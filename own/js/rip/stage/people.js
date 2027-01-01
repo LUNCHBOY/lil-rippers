@@ -318,6 +318,7 @@ class Somebody {
       a.an.emote(this.name, 1e9);
     }
     a.mood = this.mood || 'glad'; // ours, also while one of the engine's own feelings has the body
+    this.root.updateWorldMatrix(true, false);
     a.update(dt, this.step);
     if (!this.act && this.free <= 0) a.body.face.look(a.an.eyeX || 0, this.gaze || 0);
     this.face.see(this.eye);
@@ -381,6 +382,7 @@ export class BigRipper extends Somebody {
     this.stool(true, true);
     this.locked = false;
     this.go('set');
+    this.pulled = 0;
     this.k.pull = this.k.brace = this.wary = 0;
     this.rush.t = 9;
     this.flow.cold = true; // a new round, a new picture: there they stand
