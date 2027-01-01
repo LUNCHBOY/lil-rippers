@@ -5,7 +5,7 @@
 // On a phone (ease.js) they are smaller, with half the depth, and take turns: near every second frame, over every fourth
 import * as THREE from 'three';
 import { L, NEAR_N, FAR_N, OVER_N, OVER_FAR } from './light.js';
-import { EASY } from './ease.js';
+import { EASY, clampShadow } from './ease.js';
 
 // Seen from above a person is a head 1.7 m up, and that is no longer "close on top of" the floor: nobody would have anything dark at their feet. So in
 // the picture from above everybody is pressed flat, a little over the ground they stand on. It looks straight down, that is how the shader knows
@@ -111,13 +111,16 @@ function casterSig(o, h) {
   return h;
 }
 export class Shadows {
-  constructor(scene) {
+  constructor(scene, maxTex) {
     const D = THREE.ShaderLib.depth; // done once: after that there is nothing left to replace
     if (!D.vertexShader.includes('vec4 fw')) D.vertexShader = D.vertexShader.replace('#include <project_vertex>', flat('modelMatrix'));
     this.scene = scene;
-    this.sun = lamp(NEAR_N, NEAR, 120);
-    this.farSun = lamp(FAR_N, FAR, 420);
-    this.over = lamp(OVER_N, OVER, OVER_FAR + 0.1);
+    this.nearN = clampShadow(NEAR_N, maxTex);
+    this.farN = clampShadow(FAR_N, maxTex);
+    this.overN = clampShadow(OVER_N, maxTex);
+    this.sun = lamp(this.nearN, NEAR, 120);
+    this.farSun = lamp(this.farN, FAR, 420);
+    this.over = lamp(this.overN, OVER, OVER_FAR + 0.1);
     // near and over shadow cameras also draw layer-1 shadow-only proxies; main camera & farSun stay on layer 0
     this.sun.shadow.camera.layers.enable(SHADOW_LAYER);
     this.over.shadow.camera.layers.enable(SHADOW_LAYER);
@@ -128,7 +131,7 @@ export class Shadows {
     L.uNearM.value = this.sun.shadow.matrix;
     L.uFarM.value = this.farSun.shadow.matrix;
     L.uOverM.value = this.over.shadow.matrix;
-    L.uShBox.value.set((NEAR * 2) / NEAR_N, (FAR * 2) / FAR_N, 0, OVER * 2);
+    L.uShBox.value.set((NEAR * 2) / this.nearN, (FAR * 2) / this.farN, 0, OVER * 2);
     this.n = 0;
     this.farAt = new THREE.Vector3(1e9, 0, 0);
     this.farDir = new THREE.Vector3();
@@ -185,7 +188,7 @@ export class Shadows {
     this.far = half;
     Object.assign(this.farSun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
     this.farSun.shadow.camera.updateProjectionMatrix();
-    L.uShBox.value.y = (half * 2) / FAR_N;
+    L.uShBox.value.y = (half * 2) / this.farN;
     this.again();
   }
   /** put the middle of a picture on a whole texel of itself */
@@ -239,7 +242,7 @@ export class Shadows {
         this.nearAt.copy(this.mid);
         this.nearDir.copy(d);
         this.nearCam.set(ce);
-        this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / NEAR_N);
+        this.aim(this.sun, this.mid, d, 60, (NEAR * 2) / this.nearN);
         dirty.push(this.sun);
       }
     }
@@ -252,14 +255,14 @@ export class Shadows {
       above = !this.taken || (!far && (EASY ? turn === 1 : overTick % (overMoved ? 2 : 4) === 0));
     if (above) {
       this.overAt.copy(this.mid);
-      this.aim(this.over, this.mid, UP, 40, (OVER * 2) / OVER_N);
+      this.aim(this.over, this.mid, UP, 40, (OVER * 2) / this.overN);
       dirty.push(this.over);
     }
     this.taken = true;
     if (far) {
       this.farAt.copy(at);
       this.farDir.copy(d);
-      this.aim(this.farSun, at, d, 200, (this.far * 2) / FAR_N);
+      this.aim(this.farSun, at, d, 200, (this.far * 2) / this.farN);
       dirty.push(this.farSun);
     }
     return dirty;

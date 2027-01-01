@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { Readable } = require('node:stream');
@@ -414,6 +415,90 @@ function createLogger(userDataDir) {
   };
 }
 
+function clampWindowBounds(bounds, displays) {
+  const rawW = Number.isFinite(bounds?.width) ? Math.round(bounds.width) : 1280;
+  const rawH = Number.isFinite(bounds?.height) ? Math.round(bounds.height) : 720;
+  const hasPos = Number.isFinite(bounds?.x) && Number.isFinite(bounds?.y);
+  const areas = (Array.isArray(displays) ? displays : [])
+    .map((d) => d?.workArea || d?.bounds || d)
+    .filter((a) => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.width > 0 && a.height > 0);
+  if (!areas.length) {
+    return {
+      width: Math.max(640, rawW),
+      height: Math.max(400, rawH),
+      ...(hasPos ? { x: Math.round(bounds.x), y: Math.round(bounds.y) } : {}),
+    };
+  }
+  const fitSize = (wa) => ({
+    width: Math.max(1, Math.min(Math.round(wa.width), Math.max(640, rawW))),
+    height: Math.max(1, Math.min(Math.round(wa.height), Math.max(400, rawH))),
+  });
+  if (hasPos) {
+    const bx = Math.round(bounds.x);
+    const by = Math.round(bounds.y);
+    let best = null;
+    let bestArea = 0;
+    for (const wa of areas) {
+      const sz = fitSize(wa);
+      const ow = Math.min(bx + sz.width, wa.x + wa.width) - Math.max(bx, wa.x);
+      const oh = Math.min(by + sz.height, wa.y + wa.height) - Math.max(by, wa.y);
+      const minW = Math.min(120, sz.width);
+      const minH = Math.min(80, sz.height);
+      if (ow >= minW && oh >= minH && ow * oh > bestArea) {
+        bestArea = ow * oh;
+        best = { x: bx, y: by, width: sz.width, height: sz.height };
+      }
+    }
+    if (best) return best;
+  }
+  const primary = areas[0];
+  const sz = fitSize(primary);
+  return {
+    x: Math.round(primary.x + (primary.width - sz.width) / 2),
+    y: Math.round(primary.y + (primary.height - sz.height) / 2),
+    width: sz.width,
+    height: sz.height,
+  };
+}
+
+function getDisplayList() {
+  try {
+    const all = screen?.getAllDisplays?.();
+    if (Array.isArray(all) && all.length) {
+      const primary = screen?.getPrimaryDisplay?.();
+      if (primary && all[0]?.id !== primary.id) {
+        return [primary, ...all.filter((d) => d.id !== primary.id)];
+      }
+      return all;
+    }
+    const primary = screen?.getPrimaryDisplay?.();
+    return primary ? [primary] : [];
+  } catch {
+    return [];
+  }
+}
+
+function formatHardwareSummary({ osRef = os, screenRef = screen, appRef = app } = {}) {
+  const platform = osRef?.platform?.() || 'unknown';
+  const arch = osRef?.arch?.() || 'unknown';
+  const cpus = Array.isArray(osRef?.cpus?.()) ? osRef.cpus().length : 0;
+  const ramGb = Number.isFinite(osRef?.totalmem?.()) ? Math.round(osRef.totalmem() / 1073741824) : 0;
+  let displays = 'none';
+  try {
+    const list = screenRef?.getAllDisplays?.();
+    if (Array.isArray(list) && list.length) {
+      displays = list
+        .map((d) => `${d?.size?.width || 0}x${d?.size?.height || 0}@${d?.scaleFactor || 1}x`)
+        .join(',');
+    }
+  } catch {}
+  let webgl2 = 'unknown';
+  try {
+    webgl2 = String(appRef?.getGPUFeatureStatus?.()?.webgl2 || 'unknown');
+  } catch {}
+  return `os=${platform}/${arch} cpus=${cpus} ram=${ramGb}GB displays=[${displays}] webgl2=${webgl2}`;
+}
+
 function loadMachinePrefs(userDataDir) {
   const file = path.join(userDataDir, 'machine.json');
   const defaults = { windowMode: detectSteamDeck() ? 'fullscreen' : 'windowed', width: 1280, height: 720 };
@@ -602,12 +687,19 @@ function applyWindowMode(mode, win = mainWindow) {
       win.setBounds(disp.bounds);
     } else {
       win.setFullScreen(false);
-      const width = machinePrefs.width || 1280;
-      const height = machinePrefs.height || 720;
-      if (Number.isFinite(machinePrefs.x) && Number.isFinite(machinePrefs.y)) {
-        win.setBounds({ x: machinePrefs.x, y: machinePrefs.y, width, height });
+      const restored = clampWindowBounds(
+        {
+          x: machinePrefs.x,
+          y: machinePrefs.y,
+          width: machinePrefs.width || 1280,
+          height: machinePrefs.height || 720,
+        },
+        getDisplayList(),
+      );
+      if (Number.isFinite(restored.x) && Number.isFinite(restored.y)) {
+        win.setBounds(restored);
       } else {
-        win.setSize(width, height);
+        win.setSize(restored.width, restored.height);
         win.center();
       }
     }
@@ -1087,12 +1179,21 @@ function setupPermissionHandler() {
 
 function createWindow() {
   const icon = resolveWindowIcon();
+  const restored = clampWindowBounds(
+    {
+      x: machinePrefs.x,
+      y: machinePrefs.y,
+      width: machinePrefs.width || 1280,
+      height: machinePrefs.height || 720,
+    },
+    getDisplayList(),
+  );
   const win = new BrowserWindow({
     title: config.title,
-    width: machinePrefs.width || 1280,
-    height: machinePrefs.height || 720,
-    ...(Number.isFinite(machinePrefs.x) && Number.isFinite(machinePrefs.y)
-      ? { x: machinePrefs.x, y: machinePrefs.y }
+    width: restored.width,
+    height: restored.height,
+    ...(Number.isFinite(restored.x) && Number.isFinite(restored.y)
+      ? { x: restored.x, y: restored.y }
       : {}),
     fullscreen: machinePrefs.windowMode === 'fullscreen',
     autoHideMenuBar: true,
@@ -1264,10 +1365,18 @@ if (isElectronRuntime) {
     steamCallbackHandles = [];
   });
 
+  app.on('child-process-gone', (_e, details) => {
+    logError(
+      'child-process-gone',
+      `type=${details?.type || 'unknown'} reason=${details?.reason || 'unknown'} exitCode=${details?.exitCode ?? 'unknown'}`,
+    );
+  });
+
   app.whenReady().then(async () => {
     const userDataDir = app.getPath('userData');
     logDir = path.join(userDataDir, 'logs');
     logError = createLogger(userDataDir);
+    logError('startup', formatHardwareSummary());
     const loadedMachine = loadMachinePrefs(userDataDir);
     machineFile = loadedMachine.file;
     machinePrefs = loadedMachine.prefs;
@@ -1355,4 +1464,6 @@ module.exports = {
   getSteamIdentity,
   registerSteamCallbacks,
   attachWindowLockdown,
+  clampWindowBounds,
+  formatHardwareSummary,
 };
