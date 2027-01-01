@@ -860,13 +860,15 @@ export const RUNS = {
       out: 12,
       twist: -10,
       elbow: -14,
-      palm: -10,
-      wrist: -22,
-      curl: -0.45,
-      point: -0.4,
-      thumb: -0.4,
+      palm: -6,
+      wrist: -10,
+      curl: -0.18,
+      point: -0.16,
+      thumb: -0.16,
     },
   }),
+  // like everybody, with the elbows out of the way of the knees
+  springy: more({ arms: { out: 4 } }),
   // chin up, fists high: every run is a race
   eager: more({
     hips: { tilt: 4 },
@@ -883,20 +885,20 @@ export const RUNS = {
   lazy: more({
     hips: { tilt: -3 },
     chest: { bend: -4 },
-    arms: { shrug: -1, fwd: 9, out: 7, twist: -12, elbow: 10, curl: -0.1, point: -0.1 },
+    arms: { shrug: -1, fwd: 9, out: 7, twist: -12, elbow: 10, curl: -0.04, point: -0.04 },
   }),
   // hands up before the chest, small steps
   careful: more({
     chest: { bend: 4 },
     head: { down: 2 },
-    arms: { shrug: 5, push: 4, fwd: 12, out: -2, twist: 8, elbow: 16, wrist: 8 },
+    arms: { shrug: 5, push: 4, fwd: 12, out: -2, twist: 8, elbow: 16, wrist: 4 },
   }),
   // chest first, chin up, knees and fists high
   showoff: more({
     hips: { fwd: 2, tilt: -1 },
     chest: { bend: -6 },
     head: { down: -4 },
-    arms: { out: 6, elbow: 6 },
+    arms: { out: 10, elbow: 6 },
   }),
   // long leaps with the arms open
   dancer: more({
@@ -909,15 +911,15 @@ export const RUNS = {
       out: 20,
       twist: -10,
       elbow: -24,
-      palm: -14,
-      wrist: -18,
-      curl: -0.6,
-      point: -0.55,
-      thumb: -0.6,
+      palm: -8,
+      wrist: -8,
+      curl: -0.24,
+      point: -0.22,
+      thumb: -0.24,
     },
   }),
   // falling forwards and never landing
-  runner: more({ hips: { fwd: 3, tilt: 6 }, chest: { bend: 2 }, head: { down: -6 }, arms: { out: -4, elbow: 6 } }),
+  runner: more({ hips: { fwd: 3, tilt: 6 }, chest: { bend: 2 }, head: { down: -6 }, arms: { out: 10, elbow: 6 } }),
   // the arms come along later
   loose: more({
     hips: { fwd: 3, tilt: -5 },
@@ -930,10 +932,10 @@ export const RUNS = {
       out: 9,
       twist: -9,
       elbow: 8,
-      wrist: 8,
-      curl: -0.4,
-      point: -0.35,
-      thumb: -0.4,
+      wrist: 4,
+      curl: -0.16,
+      point: -0.14,
+      thumb: -0.16,
     },
   }),
   // a little bent, hands ready
@@ -945,13 +947,13 @@ export const RUNS = {
       shrug: 6,
       push: 5,
       fwd: 10,
-      out: 2,
+      out: 10,
       twist: 8,
       elbow: 14,
-      wrist: 14,
-      curl: -0.3,
-      point: -0.3,
-      thumb: -0.3,
+      wrist: 6,
+      curl: -0.12,
+      point: -0.12,
+      thumb: -0.12,
     },
   }),
   // knees up, elbows out, all of it a bit too much leg
@@ -966,13 +968,13 @@ export const RUNS = {
     hips: { tilt: -5 },
     chest: { bend: -5 },
     head: { down: -5 },
-    arms: { out: 16, twist: -12, elbow: -14, wrist: -20 },
+    arms: { out: 16, twist: -12, elbow: -14, wrist: -9 },
   }),
 };
 /** and what each adds to the ordinary walk */
 export const WALKS = {
   // hands low and open, turned a little outwards
-  flowing: more({ hips: { fwd: 1.5 }, chest: { bend: -3 }, arms: { shrug: -3, out: 7, twist: -14, elbow: -6, wrist: -20, curl: -0.2, point: -0.25 } }), // prettier-ignore
+  flowing: more({ hips: { fwd: 1.5 }, chest: { bend: -3 }, arms: { shrug: -3, out: 7, twist: -14, elbow: -6, wrist: -9, curl: -0.08, point: -0.1 } }), // prettier-ignore
   // hips first, the hands somewhere near the pockets
   lazy: more({ hips: { fwd: 4, tilt: -7 }, chest: { bend: 3 }, head: { down: -3 }, arms: { shrug: 3, fwd: -8, out: 6, twist: 14, elbow: 26 } }), // prettier-ignore
   // fists at the belt, ready to go
@@ -984,20 +986,20 @@ export const WALKS = {
   // chest out, elbows out, here I am
   showoff: more({ hips: { fwd: 2.5, tilt: -3 }, chest: { bend: -5 }, head: { down: -4 }, arms: { shrug: 2, push: -5, out: 13, twist: 8, elbow: 6, curl: 0.1 } }), // prettier-ignore
   // hands turned up at the wrist
-  dancer: more({ chest: { bend: -4 }, head: { down: -3 }, arms: { out: 13, twist: -8, elbow: 8, palm: -14, wrist: -34, curl: -0.25, point: -0.3, thumb: -0.2 } }), // prettier-ignore
+  dancer: more({ chest: { bend: -4 }, head: { down: -3 }, arms: { out: 13, twist: -8, elbow: 8, palm: -8, wrist: -15, curl: -0.1, point: -0.12, thumb: -0.08 } }), // prettier-ignore
   // leans into it already
   runner: more({ hips: { fwd: 2, tilt: 5 }, chest: { bend: 1 }, head: { down: -5 }, arms: { elbow: -10, curl: 0.2 } }),
   // everything hangs, and comes along later
   loose: more({ hips: { fwd: 4, tilt: -7 }, chest: { bend: 7 }, head: { down: -4 }, arms: { shrug: -5, push: 4, fwd: 3, out: 3, elbow: -8 } }), // prettier-ignore
   steady: more({ hips: { fwd: 1, tilt: -2 }, chest: { bend: -2 }, arms: { shrug: 1, out: 3, elbow: 4, curl: 0.1 } }),
   // on tiptoe past somebody who sleeps
-  sneaky: more({ hips: { tilt: 7 }, chest: { bend: 5 }, head: { down: -8 }, arms: { shrug: 6, push: 5, fwd: 6, elbow: 14, wrist: 26 } }), // prettier-ignore
+  sneaky: more({ hips: { tilt: 7 }, chest: { bend: 5 }, head: { down: -8 }, arms: { shrug: 6, push: 5, fwd: 6, elbow: 14, wrist: 12 } }), // prettier-ignore
   lanky: more({ hips: { fwd: 2, tilt: -4 }, chest: { bend: 4 }, head: { down: -4 }, arms: { shrug: -3, out: 6, elbow: -8 } }), // prettier-ignore
   // hands out a little to the sides, as if there was music
-  breezy: more({ chest: { bend: -3 }, head: { down: -4 }, arms: { out: 14, twist: -10, elbow: 10, wrist: -24, curl: -0.15, point: -0.2 } }), // prettier-ignore
+  breezy: more({ chest: { bend: -3 }, head: { down: -4 }, arms: { out: 14, twist: -10, elbow: 10, wrist: -11, curl: -0.06, point: -0.08 } }), // prettier-ignore
 };
-/** and to the run of a child: a bird that is about to take off */
-export const CHILD = more({ hips: { tilt: -20 }, chest: { bend: -6 }, head: { down: -2 }, arms: { shrug: 5, fwd: 3, out: 24, twist: -4, elbow: 16, curl: 0.3, point: 0.35, thumb: 0.2 } }); // prettier-ignore
+/** and to the run of a child: a bird that is about to take off, its hands before the chest and not before the face */
+export const CHILD = more({ hips: { tilt: -20 }, chest: { bend: -6 }, head: { down: -2 }, arms: { shrug: 2, fwd: -14, out: 18, twist: 4, elbow: 2, palm: -12, curl: 0.06, point: 0.04, thumb: 0.05 } }); // prettier-ignore
 /** `moves` of the first three people, from before anybody could choose, and of the twelve while their files do not say */
 export const WAYS = {
   you: 'springy',

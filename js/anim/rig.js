@@ -21,6 +21,7 @@ import {
   cross,
   square,
   clamp,
+  ease,
   lerp,
   qmul,
   qinv,
@@ -74,6 +75,7 @@ export function measure(at) {
     skin: [lerp(0.008, 0.0175, small) * hand, lerp(0.0075, 0.015, small) * hand, lerp(0.0075, 0.0165, small) * hand],
   };
 }
+const EASY = 12;
 let SHARED = null;
 /** the body everybody shares */
 export const BODY = measure(BONES.map((b) => b.at));
@@ -236,6 +238,7 @@ export class Rig {
     this.grip = v3(...body.grip);
     this.ballR = 0.033;
     this.poke = 0; // chin forward, radians
+    this.flat = 0; // how flat a hand may be that holds nothing: at a run, 0..1
     this.flow = 0; // how much the pelvis helps the back to bend and turn, 0..1
     this.headTurn = q4();
   }
@@ -355,6 +358,7 @@ export class Rig {
     if (l > full - soft) l = full - soft * Math.exp(-(l - (full - soft)) / soft);
     l = Math.max(l, least);
     square(h, h0, d, Z);
+    if (g.swing) qrot(h, qaxis(q4_, d[0], d[1], d[2], g.swing), h); // the knee makes room for something (clear.js)
     const k = clamp((g.l1 * g.l1 + l * l - g.l2 * g.l2) / (2 * g.l1 * l), -1, 1),
       s = Math.sqrt(1 - k * k);
     cross(c, d, h); // the way the knee or elbow points
@@ -458,6 +462,20 @@ export class Rig {
     add(b, b, c, Math.sin(e));
     this.fore(g, qmul(q1, qframe(q1, b, h), g.i2), p);
   }
+  /** how free a hand is, 0..1: it holds nothing and leans on nothing. (A baby's hands are its own affair) */
+  freeOf(g) {
+    return this.baby ? 0 : (1 - clamp(g.w / 0.3)) * (1 - clamp(g.wrap));
+  }
+  /**
+   * A wrist that nothing bends but its own hand never goes near its end: past EASY degrees it gives less and less. Where the arm just hangs,
+   * so does the hand: it does not stick out to the side. fore: where the forearm points
+   */
+  wristOf(g, p, fore) {
+    const w = p[g.P.wrist],
+      far = Math.abs(w) - EASY,
+      to = far > 0 ? Math.sign(w) * (EASY + 14 * Math.tanh(far / 22)) : w;
+    return (g.bent = lerp(w, w < 0 ? to * (1 - 0.8 * ease(0.65, 0.95, -fore[1])) : to, this.freeOf(g)));
+  }
   /** forearm (untwisted turn q) and hand, sharing the twist of the palm */
   fore(g, q, p) {
     const P = g.P,
@@ -466,7 +484,7 @@ export class Rig {
     this.turnTo(g.b, q);
     qaxis(q1, g.f[0], g.f[1], g.f[2], t * 0.55);
     qmul(q1, q1, qaxis(q2, g.side[0], g.side[1], g.side[2], p[P.side] * RAD));
-    qmul(q1, q1, qaxis(q2, g.flex[0], g.flex[1], g.flex[2], p[P.wrist] * RAD));
+    qmul(q1, q1, qaxis(q2, g.flex[0], g.flex[1], g.flex[2], this.wristOf(g, p, qrot(a, q, g.d2)) * RAD));
     cpq(this.lq[g.c], q1);
     this.place(g.c);
     if (g.w2 > 0) {
@@ -666,15 +684,25 @@ export class Rig {
     // fingers
     const P = g.P,
       F = g.flex,
-      cu = p[P.curl],
-      pt = p[P.point],
       th = p[P.thumb],
       [i1, i2, f1, f2, t1, t2] = g.fingers,
       A = g.thumbAx;
-    qaxis(this.lq[f1], F[0], F[1], F[2], cu * 1.45);
-    qaxis(this.lq[f2], F[0], F[1], F[2], cu * 1.7);
-    qaxis(this.lq[i1], F[0], F[1], F[2], pt * 1.45);
-    qaxis(this.lq[i2], F[0], F[1], F[2], pt * 1.7);
+    // A hand that holds nothing and leans on nothing: a wrist bent back pulls its fingers in, one that drops lets them open. None of them is ever
+    // quite straight, and they bend from the knuckles on, in one curve, not like a hook. A fist stays a fist
+    const free = this.freeOf(g),
+      with_ = (c, least) => {
+        const k = free * (1 - ease(0.5, 0.75, c)),
+          to = c - 0.0045 * g.bent;
+        return lerp(c, least + 0.06 * Math.log1p(Math.exp((to - least) / 0.06)), k);
+      },
+      cu = with_(p[P.curl], lerp(0.21, 0.1, this.flat)),
+      pt = with_(p[P.point], lerp(0.13, 0.07, this.flat)),
+      near = (c) => lerp(1.45, 1.62 - 0.17 * clamp(c), free),
+      far = (c) => lerp(1.7, 1.15 + 0.55 * clamp(c), free);
+    qaxis(this.lq[f1], F[0], F[1], F[2], cu * near(cu));
+    qaxis(this.lq[f2], F[0], F[1], F[2], cu * far(cu));
+    qaxis(this.lq[i1], F[0], F[1], F[2], pt * near(pt));
+    qaxis(this.lq[i2], F[0], F[1], F[2], pt * far(pt));
     qaxis(this.lq[t1], A[0], A[1], A[2], th * 0.9);
     qaxis(this.lq[t2], F[0], F[1], F[2], th * 0.7);
     if (g.wrap > 0) {

@@ -207,6 +207,7 @@ export class Feet {
     f.ay = f.yaw;
     f.late = 0;
     f.fresh = 1; // the difference to the path is measured on the first frame
+    f.fresh_ = true;
   }
   /** the base of the path: under the hips, on this foot's side */
   under(f, m, o, ahead, wide) {
@@ -336,6 +337,11 @@ export class Feet {
       // the leg has run out, by its length or because the hips could not come down any further (f.short, from the animator)
       const over =
         f.leave ||
+        // the body has turned away over it, and it stands across the other leg
+        (!this.tot &&
+          other.st === PLANT &&
+          f.since > 0.03 &&
+          ((m.x - f.p[0]) * Math.cos(m.face) - (m.z - f.p[2]) * Math.sin(m.face)) * f.s > 0.24 * k) ||
         (far > 0.6 * k && (behind > 0 || far > 0.75 * k)) ||
         (f.short > 0.004 && behind > 0.3 * k && f.since > 0.02 * k) ||
         (m.drop > 0.075 * k && behind > 0.3 * k && (other.st === PLANT || g.k > 0.8));
@@ -467,6 +473,18 @@ export class Feet {
       ),
       high = up > top ? top + 0.1 * size * (1 - Math.exp((top - up) / (0.1 * size))) : up;
     set(p, set2[0] + f.c[0], high, set2[2] + f.c[2]);
+    if (!this.tot) {
+      // while the body turns round over it, a foot in the air does not stay behind across the other leg: it is taken along round it
+      const lx = Math.cos(m.face) * f.s,
+        lz = -Math.sin(m.face) * f.s,
+        over = -((p[0] - m.x) * lx + (p[2] - m.z) * lz) - 0.1 * size;
+      f.round = damp(f.fresh_ ? 0 : f.round, Math.max(0, over), 30, dt);
+      f.fresh_ = false;
+      if (f.round > 1e-3) {
+        p[0] += lx * f.round;
+        p[2] += lz * f.round;
+      }
+    }
     if (dt > 0) {
       // a heel gets up its speed and loses it, and never comes up faster than an ankle can
       const e = clamp(pitch + f.cp, -35, 115) - f.pitch,

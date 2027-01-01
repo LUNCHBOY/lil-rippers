@@ -28,7 +28,7 @@ export class Actor {
     this.hips = this.B.hips;
     for (const k in OLD) this.B[k] ||= this.B[OLD[k]];
     this.an = new Animator(this.bones, this.body.face, o.moves || id);
-    this.an.suit({ left: o.hand === 'left', size: this.body.size, head: this.body.look?.head, rest: this.body.rest });
+    this.an.suit({ left: o.hand === 'left', size: this.body.size, head: this.body.look?.head, rest: this.body.rest, look: this.body.look });
     this.at = {};
     this.an.onstep = (f, v) => this.onstep?.(f, v);
     this.phys = null;
