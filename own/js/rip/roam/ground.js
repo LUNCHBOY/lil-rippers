@@ -10,6 +10,10 @@ import { FLOORS, floorAt, treadAt } from './floors.js';
 import { want, has } from '../fx/bank.js';
 /** so loud is a step at a run. At a walk it is about half of it */
 const STEP = 10 ** (-33 / 20);
+const levelBySurface = {
+  carpet: 0.61, wood: 0.83, 'hollow-wood': 0.82, tin: 0.86,
+  grass: 0.55, gravel: 0.62, snow: 0.65, 'sand-dry': 0.58, 'sand-wet': 0.64, 'shallow-water': 0.81,
+};
 const N = 14;
 export class Ground {
   constructor(app, body, hands) {
@@ -17,22 +21,38 @@ export class Ground {
     this.body = body;
     this.hands = hands;
     this.rub = this.wind = null;
-    this.last = 0;
-    this.side = 0;
+    this.last = -1;
+    this.turn = -1;
     this.t = 0;
-    body.a.onstep = (foot, v) => this.step(foot, v);
+    body.a.onstep = (foot) => this.step(foot);
     this.off = body.on((e) => {
-      if (e.type === 'jump' || e.type === 'walljump') this.dust(3, 0.6), this.sound(0.8, 1.15);
-      else if (e.type === 'land' && e.v > 3) {
+      if (e.type === 'jump' || e.type === 'walljump') {
+        this.dust(3, 0.6);
+        this.sound(e.type, 0.93);
+        if (e.type === 'walljump') this.shake(0.15, 0.35, 50);
+      } else if (e.type === 'land' && e.v > 3) {
         this.dust(Math.min(6, 2 + e.v * 0.5), Math.min(1.1, e.v / 8));
-        this.sound(Math.min(1.3, e.v / 6), 0.8);
+        // A roll supplies the impact on this same frame.
+        if (e.how !== 'roll') this.sound('land', Math.min(1.42, e.v / 6));
         if (e.v > 5) this.shake(clamp((e.v - 4) / 9), 0.3, 70);
-      } else if (e.type === 'slide' || e.type === 'roll')
-        this.dust(4, 0.8), this.sound(1, 0.9), this.shake(0.1, 0.35, 90);
-      else if (e.type === 'vault' || e.type === 'mantle') this.sound(0.8, 1), this.shake(0, 0.3, 40);
-      else if (e.type === 'hang') this.sound(0.6, 1.3), this.shake(0.2, 0.35, 60);
-      else if (e.type === 'wallrun') this.sound(0.7, 1.25), this.shake(0, 0.35, 50);
-      if (e.type === 'walljump') this.shake(0.15, 0.35, 50);
+      } else if (e.type === 'slide' || e.type === 'roll') {
+        this.dust(4, 0.8);
+        this.sound(e.type, e.type === 'roll' ? 1.28 : 1.06);
+        this.shake(0.1, 0.35, 90);
+      } else if (e.type === 'vault' || e.type === 'mantle') {
+        this.sound(e.type, 0.92);
+        this.shake(0, 0.3, 40);
+      } else if (e.type === 'hang') {
+        this.sound(e.type, 0.82);
+        this.shake(0.2, 0.35, 60);
+      } else if (e.type === 'wallrun') {
+        this.sound(e.type, 0.93);
+        this.shake(0, 0.35, 50);
+      } else if (e.type === 'turn' && this.t - this.turn > 0.22) {
+        this.turn = this.t;
+        this.sound('turn', 0.56 * clamp(e.v / 5));
+      } else return;
+      this.last = this.t;
     });
     const s = new THREE.Shape();
     for (let i = 0; i <= 14; i++) {
@@ -66,12 +86,15 @@ export class Ground {
   /** a sound that goes on: noise through one filter, whose loudness follows what you do. null before the first click */
   hum(name, type, q) {
     const a = parts();
-    if (!a?.samples[name]) return null;
+    // A low pass on the broadband texture stays unpitched at sprint speed.
+    const sample = a?.samples.scuffBed;
+    if (!sample) return null;
     const n = a.A.createBufferSource(),
       f = a.A.createBiquadFilter(),
       g = a.A.createGain();
-    n.buffer = a.samples[name === 'wind' ? 'airBed' : 'scuffBed'];
+    n.buffer = sample;
     n.loop = true;
+    n.playbackRate.value = name === 'wind' ? 0.76 : 0.86;
     f.type = type;
     f.Q.value = q;
     g.gain.value = 0;
@@ -99,9 +122,9 @@ export class Ground {
       slide = p.mode === MOVE.SLIDE,
       wall = p.mode === MOVE.WALLRUN,
       [hz] = (slide ? this.floor() : FLOORS.stone).scuff;
-    this.set('rub', 1.8 * (slide ? 0.05 * clamp(s / 7) : wall ? 0.022 * clamp(s / 6) : 0), hz * (0.6 + 0.06 * s), 'bandpass', 0.8); // prettier-ignore
+    this.set('rub', slide ? 0.015 * clamp(s / 7) : wall ? 0.008 * clamp(s / 6) : 0, hz * (0.42 + 0.043 * s), 'bandpass', 0.62); // prettier-ignore
     const v = Math.hypot(s, p.mode === MOVE.AIR ? Math.min(0, p.vy) : 0);
-    this.set('wind', 0.12 * clamp((v - 5.6) / 7) ** 1.5, 260 + 55 * v, 'lowpass', 0.4);
+    this.set('wind', 0.044 * clamp((v - 6.4) / 8) ** 1.5, 210 + 45 * v, 'lowpass', 0.25);
   }
   /** nobody hears you move: a menu lies over the picture */
   hush() {
@@ -112,41 +135,63 @@ export class Ground {
     const { x, y, z } = this.body.p;
     return FLOORS[floorAt(this.app.phys, x, y, z)];
   }
-  sound(k, high = 1) {
+  sound(move, k, pan = 0) {
     const a = parts();
     if (!a) return;
-    const f = this.floor();
-    const [name, rate, gain] =
-      f === FLOORS.wood
-        ? ['wood', 0.97, 0.27]
-        : f === FLOORS.carpet
-          ? ['soft', 0.84, 0.14]
-          : f === FLOORS.tin
-            ? ['light', 0.77, 0.29]
-            : f === FLOORS.tile
-              ? ['foot', 1.31, 0.22]
-              : f === FLOORS.slate
-                ? ['snap', 1.1, 0.24]
-                : ['foot', 1, 0.23];
-    const { x, y, z } = this.body.p,
-      fresh = has('steps/stone') && treadAt(this.app.phys, this.app.place, x, y, z);
-    const n = new Take(a, gain * k * this.body.a.tall ** 0.6, high === 1 ? this.side : 0);
-    if (fresh) n.sample('steps/' + fresh, STEP / gain, (0.6 + 0.4 * high) * (0.95 + Math.random() * 0.1));
-    else {
-      if (name !== 'foot') n.sample('foot', 0.36, high * 0.94, 0, 0.19);
-      n.sample(name, 1, rate * high * (0.93 + Math.random() * 0.14), 0, 0.25);
+    const { x, y, z } = this.body.p;
+    const surface = treadAt(this.app.phys, this.app.place, x, y, z);
+    const close = this.t - this.last < 0.15;
+    const take = new Take(a, STEP * k * this.body.a.tall ** 0.6, pan);
+    const rate = 0.95 + Math.random() * 0.1;
+    if (!has('steps/' + surface)) {
+      take.sample('foot', 4, rate * 0.91, 0, 0.16);
+      return;
     }
-    if (high < 0.9) n.sample('thud', 0.88, 0.92).sample('bowl', 0.43 * k, 1.12, 0.012);
-    if (high > 1.1) n.sample('pass', 0.27, 1.35, 0, 0.17).sample('wind', 0.37, 1.47);
-    if (high === 0.9) n.sample('slide', 0.88).sample('whoosh', 0.46, 1.25, 0, 0.23);
+    const floor = levelBySurface[surface] ?? 1;
+    const shoe = (gain, pitch = 1) => take.sample('steps/' + surface, floor * gain, rate * pitch);
+    switch (move) {
+      case 'step':
+        // Keep the soft shoe in the house. Outside, concrete has a shorter running stride.
+        if (surface === 'stone' && this.app.place?.name !== 'home' && k > 0.82 && this.floor() === FLOORS.stone)
+          take.sample('steps/jog', 0.91, rate);
+        else shoe(1);
+        break;
+      case 'jump':
+      case 'walljump':
+        // A buffered jump can fire one tick after landing. Keep only the jacket rustle then.
+        if (!close) shoe(0.68, 1.04);
+        take.sample('steps/push', close ? 0.22 : 0.34, rate * 1.08, 0.015);
+        break;
+      case 'land':
+      case 'roll':
+        shoe(1.07, 0.94);
+        // The second foot settles later and softer, preserving the floor texture.
+        take.sample('steps/plant', floor * k * 0.42, rate, 0.032);
+        if (move === 'roll') take.sample('steps/tumble', 0.52, rate, 0.065);
+        break;
+      case 'slide':
+      case 'turn':
+        if (!close) shoe(0.66);
+        take.sample('steps/skid', floor * (close ? 0.29 : 0.48), rate * (move === 'turn' ? 1.16 : 0.88), 0.01);
+        break;
+      case 'wallrun':
+        take.sample('steps/jog', close ? 0.43 : 0.86, rate).sample('steps/skid', 0.26, rate * 1.15);
+        break;
+      case 'hang':
+      case 'vault':
+      case 'mantle':
+        take.sample('steps/grip', close ? 0.5 : 0.88, rate);
+        if (!close) take.sample('steps/push', 0.28, move === 'vault' ? 1.1 : 0.94, 0.034);
+        break;
+    }
   }
-  step(foot, v = 0) {
-    // two feet that come down together are one sound
-    if (this.t - this.last < 0.07) return;
+  step(foot) {
+    // A two-foot landing and its animation callbacks make one contact.
+    const p = this.body.p;
+    if (p.mode !== MOVE.GROUND || this.t - this.last < 0.085) return;
     this.last = this.t;
-    this.side = this.side > 0 ? -0.095 : 0.095;
-    const s = Math.hypot(this.body.p.vx, this.body.p.vz);
-    this.sound(Math.min(1, 0.32 + s * 0.09));
+    const s = Math.hypot(p.vx, p.vz);
+    this.sound('step', Math.min(1, 0.32 + s * 0.09), -0.075 * foot.s);
     if (s > 4) this.dust(1, s > 7 ? 0.45 : 0.28);
   }
   dust(n, k) {
@@ -172,8 +217,10 @@ export class Ground {
   }
   update(dt) {
     this.t += dt;
-    // the steps of all places come a while after everything else
-    if (this.t > 4 && !this.asked) (this.asked = parts()) && want(this.asked.A, 'steps');
+    if (!this.asked) {
+      const audio = parts();
+      if (audio) this.asked = want(audio.A, 'steps');
+    }
     this.air();
     const { O, mesh } = this;
     let n = 0;

@@ -1,6 +1,7 @@
 import { PHASE } from '../words.js';
 import { clamp } from '../../util.js';
 import { open, parts, Take, mix } from './speaker.js';
+import { has } from './bank.js';
 import { voices } from './voices.js';
 export { open, parts, volume, mute } from './speaker.js';
 
@@ -32,7 +33,7 @@ const buttons = {
   finish: (k) => k.sample('dash', 0.22).sample('equip', 0.29, 1.3, 0.09).sample('sparkle', 0.29, 1, 0.19),
   late: (k) => k.sample('deny', 0.25, 0.76).sample('soft', 0.15, 0.85, 0.12),
   won: (k) => k.sample('coin', 0.29).sample('prize', 0.24, 1.1, 0.1).sample('fans', 0.1, 1.05, 0.14, 1.4),
-  step: (k) => k.sample('wood', 0.16, 1.2 * vary(), 0, 0.3).sample('soft', 0.2, vary()),
+  step: (k) => has('steps/plant') ? k.sample('steps/plant', 0.016, vary()) : k.sample('foot', 0.13, vary()),
 };
 export const UI = Object.keys(buttons);
 const ticks = new WeakMap();
