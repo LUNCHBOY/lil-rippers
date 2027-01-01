@@ -30,6 +30,8 @@ export class Vector3 {
   addScaledVector(v, k) { return this.set(this.x + v.x * k, this.y + v.y * k, this.z + v.z * k); }
   divideScalar(k) { return this.set(this.x / k, this.y / k, this.z / k); }
   length() { return Math.hypot(this.x, this.y, this.z); }
+  multiplyScalar(k) { return this.set(this.x * k, this.y * k, this.z * k); }
+  normalize() { return this.divideScalar(this.length() || 1); }
   lerp(v, k) { return this.set(this.x + (v.x - this.x) * k, this.y + (v.y - this.y) * k, this.z + (v.z - this.z) * k); }
   setFromMatrixPosition() { return this; }
 }
@@ -60,6 +62,7 @@ const THREE_ = text(HOLLOW + [...names].map((n) => `export const ${n} = any();`)
     [js('rip/folk/wears.js')]: 'export const sew = () => {};',
     [js('rip/folk/props.js')]: 'export class Held { take(n) { this.name = n; } swap() {} palm(s, o) { return o; } cast() {} update() {} dispose() {} } export const cat = () => {};', // prettier-ignore
     [js('rip/folk/joined.js')]: 'export const ready = () => false; export class Joined {}',
+    [js('rip/folk/shade.js')]: 'const no = () => {}; export class Shade { constructor() { return new Proxy(this, { get: (o, k) => (k in o ? o[k] : no) }); } }',
     [js('rip/stage/shade.js')]: 'export class Shade { on() {} dispose() {} }',
     [js('rip/stage/faces.js')]:
       'export const friendly = (l) => l; export class Face { constructor() { this.low = 0; } see() {} dispose() {} }',

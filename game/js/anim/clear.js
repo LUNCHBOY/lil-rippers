@@ -1,485 +1,69 @@
-// Keeps arms, hands and the ball out of the head (with hair and hat) and the chest. Whatever put the arm where it is, a pose, a blend or
-// a hand that follows a ball, the whole arm is then turned about the shoulder until nothing of it is inside. Lengths and bends stay.
+// Nothing of a body goes through the rest of it. Whatever put an arm or a leg where it is, a pose, a blend, a hand that follows a ball:
+// it is moved until it only touches. Everybody is as thick as they really are, clothes and hair and all (girth.js).
 //
-// First about the line from the shoulder to the hand: the elbow swings out, the hand stays exactly where it has to be. Whatever is left
-// moves the hand as well, around the outside. What was needed is remembered and forgotten slowly, so the arm does not flutter.
-import { v3, q4, set, cpy, sub, add, dot, len, norm, cross, qmul, qrot, qaxis, cpq, clamp } from './math.js';
+// Arms: about the shoulder and in the elbow, together by as little as it takes. A hand that has to be somewhere stays there for as long as
+// swinging the elbow is enough; then it goes as well, round the outside. Legs: the knee swings out, and a foot in the air steps aside. One that
+// stands on the floor stays where it is.
+//
+// What was needed is remembered from picture to picture and given back slowly. So a limb comes out on the side it is on already, and it goes on
+// round that side for as long as something is in the way. What is shown runs after it like a joint does: it gets up its speed and loses it.
+import { v3, q4, set, cpy, sub, add, dot, len, norm, cross, qrot, qmul, qaxis, clamp, ease, lerp } from './math.js';
 import { BONE } from './rig.js';
-const c = v3(),
-  u = v3(),
+import { girthOf, SLICES, RINGS, RING, BELOW } from './girth.js';
+const OK = 0.0015, // this deep is as good as outside, metres
+  BACK = 9, // how quickly what is no longer needed is given back, per second
+  SOFT = 130, // and that gently when it lets go again
+  QUICK = [210, 260], // radians per second it gets faster or slower by in a second: 200 degrees in a sixtieth, and at a run
+  ASIDE = { knee: 150, foot: 140 }, // the same for a knee that swings out, and for a foot, metres
+  PARTS = 10, // of an arm: upper arm, forearm, seven of the hand (HAND), and the ball in it
+  BALL = 9,
+  HEAD_MID = 0.1, // the middle of a head, above its joint
+  HEAD_TOP = 0.15,
+  LEAD = [0.02, 0.035], // that far ahead an arm sees things coming, seconds, and at a run: knees come up fast
+  MOST = [0.08, 0.1], // and no further off than this, metres
+  SHY = 0.3, // the baby: how readily the hand goes along, against swinging the elbow
+  EGG = { y: 0.095, z: -0.012, side: 0.132, up: 0.15, down: 0.137, front: 0.126, back: 0.13, arm: [0.074, 0.036, 0.019] },
+  ROUND = 6; // so often at most in one picture
+// ---- plain numbers, so that nothing is made anew for each picture
+const a = v3(),
+  b = v3(),
+  c = v3(),
   n = v3(),
   r = v3(),
-  l = v3(),
-  axis = v3(),
-  sd = v3(),
-  el = v3(),
-  at = v3(),
-  qi = q4(),
-  qt = q4(),
+  q = q4(),
   qs = q4(),
-  qk = q4(),
-  q0 = q4(),
-  was = q4();
-/** the head: a middle above the head bone, and how far it goes to the side, up, down, ahead and back. Metres, for a head of ordinary size */
-const HEAD = { mid: [0, 0.095, -0.012], side: 0.132, up: 0.15, down: 0.137, front: 0.126, back: 0.13 },
-  // the chest: an upright oval
-  CHEST = { z: -0.005, side: 0.14, deep: 0.115, low: -0.12, high: 0.13 },
-  // below it, from the joint of the spine: belly and hips. And the thighs, round. These are soft, and hands lie on them
-  BELLY = { side: 0.148, deep: 0.112, low: -0.17, high: 0.09 },
-  THIGH = 0.078,
-  TURNED = 3, // what a radian too far in the shoulder costs an elbow, beside being in the head: a centimetre is 0.3
-  PICK = 0.075, // the elbow turns by so much more in a tick than in the one before, radians
-  OK = 0.002, // this deep is as good as outside
-  THICK = { uparm: 0.066, forearm: 0.036, hand: 0.019 },
-  THIN = 0.02; // the upper arm beside a child's big head: better a little of the sleeve in the hair than arms that never get above the shoulder
-/** who wears wide sleeves or hair that stands out further than HEAD, by their way to move, measured on their bodies by
- * tools/anim/clear.mjs: how thick the upper arm and the forearm are, how far the hair stands out beside the jaw, and all round, metres */
-export const WEAR = {
-  lazy: [0.066, 0.05, 0.004, 0],
-  showoff: [0.066, 0.036, 0.008, 0.006],
-  runner: [0.066, 0.057, 0, 0.013],
-  loose: [0.078, 0.069, 0.02, 0.002],
-  sneaky: [0.068, 0.036, 0.02, 0.005],
-  careful: [0.076, 0.08, 0.014, 0.012],
-  square: [0.066, 0.063, 0.024, 0.008],
-  flowing: [0.066, 0.058, 0.012, 0.01],
-  lanky: [0.068, 0.058, 0.01, 0.008],
-  breezy: [0.07, 0.064, 0.02, 0.012],
-};
-export class Clear {
-  constructor() {
-    this.old = [0, 0].map(() => ({ swing: 0, q: set4(q4()), stuck: 0, home: 0, tried: false, d: v3(), h: v3(), vs: 0, vq: 0, fresh: true }));
-    this.wear = null; // one of WEAR
-    this.points = 4; // of each length of an arm, so many and one more are looked at
-    this.off = false; // nobody can see it from there
-    this.shy = false; // the arms keep well away from the head
-    this.b = v3();
-    this.h = v3();
-  }
-  forget() {
-    for (const o of this.old) (o.swing = o.stuck = o.home = o.vs = o.vq = 0), (o.fresh = true), (o.tried = false), set4(o.q);
-  }
-  /** how deep a point (thickness t) is in the head. n: the way out. big: the size of the head */
-  head(rig, p, t, big) {
-    const H = BONE.head,
-      hair = this.wear ? Math.max(this.wear[3], this.wear[2]) : 0;
-    // most points are nowhere near it
-    if (far(p, rig.wp[H], (HEAD.up + 0.096) * big + t + hair)) return 0;
-    inv(qi, rig.wq[H]);
-    qrot(l, qi, sub(l, p, rig.wp[H]));
-    const x = l[0] - HEAD.mid[0] * big,
-      y = l[1] - HEAD.mid[1] * big,
-      z = l[2] - HEAD.mid[2] * big;
-    if (this.wear) t += Math.max(this.wear[3], this.wear[2] * clamp(-y / 0.05));
-    const A = HEAD.side * big + t,
-      B = (y > 0 ? HEAD.up : HEAD.down) * big + t,
-      C = (z > 0 ? HEAD.front : HEAD.back) * big + t,
-      d = Math.hypot(x / A, y / B, z / C);
-    if (d >= 1) return 0;
-    set(n, x / A / A, y / B / B, z / C / C);
-    if (len(n) < 1e-3) set(n, 1, 0, 0);
-    norm(n);
-    const out = d < 0.05 ? A : (1 / d - 1) * Math.abs(x * n[0] + y * n[1] + z * n[2]);
-    qrot(n, rig.wq[H], n);
-    return out;
-  }
-  chest(rig, p, t, wide, s) {
-    const K = BONE.chest;
-    if (far(p, rig.wp[K], CHEST.side + wide + t + 0.135)) return 0;
-    inv(qi, rig.wq[K]);
-    qrot(l, qi, sub(l, p, rig.wp[K]));
-    if (l[1] < CHEST.low || l[1] > CHEST.high) return 0;
-    const x = l[0],
-      z = l[2] - CHEST.z,
-      A = CHEST.side + wide + t,
-      C = CHEST.deep + wide + t,
-      d = Math.hypot(x / A, z / C);
-    if (d >= 1) return 0;
-    set(n, x / A / A, 0, z / C / C);
-    if (len(n) < 1e-3) set(n, 0, 0, 1);
-    norm(n);
-    const out = d < 0.05 ? C : (1 / d - 1) * Math.abs(x * n[0] + z * n[2]);
-    // from behind to in front an arm goes past its own side, never through
-    n[0] += s * 0.7;
-    norm(n);
-    qrot(n, rig.wq[K], n);
-    return out;
-  }
-  /** a place a hand is asked to go to, moved outside the head if it is in it. s: the side the arm is on */
-  outside(rig, p, t, big, s) {
-    const d = this.head(rig, p, t, big);
-    if (d > 0) {
-      // in the very middle there is no nearest way out: then it is the arm's own side
-      const k = Math.min(1, d / (0.12 * big));
-      qrot(r, rig.wq[BONE.head], set(r, s, 0, 0));
-      for (let i = 0; i < 3; i++) p[i] += (n[i] * (1 - k * 0.6) + r[i] * k * 0.6) * d;
-      const more = this.head(rig, p, t, big);
-      for (let i = 0; i < 3; i++) p[i] += n[i] * more;
-    }
-  }
-  /** a ball on its way to the hand, moved out of the chest. s: the side it goes past, coming from behind */
-  round(rig, p, t, s) {
-    const d = this.chest(rig, p, t, rig.body.broad || 0, s);
-    for (let i = 0; i < 3; i++) p[i] += n[i] * (d > 0 ? d : 0);
-  }
-  /** once for each arm and tick: where head, chest, belly and thighs are, so that worst() is plain sums */
-  frame(rig, g, big) {
-    const W = rig.wp,
-      wide = rig.body.broad || 0,
-      sleeve = wide * (big > 1.2 ? 0.4 : 1.5), // broad people wear wide sleeves, a baby does not
-      low = THICK.forearm + sleeve * 0.8,
-      more = Math.max(0, (this.wear?.[1] || 0) - low);
-    this.wide = wide;
-    this.big = big;
-    this.s = g.s;
-    // each length of the arm: how thick, and how much of the clothes over it does not count, metres
-    THICKS[0] = Math.max((big > 1.2 && !this.shy ? THIN : THICK.uparm) + sleeve, this.wear?.[0] || 0);
-    THICKS[1] = low + more;
-    THICKS[2] = THICK.hand;
-    THICKS[3] = 0.011;
-    THICKS[4] = rig.ballR;
-    OVER[1] = 0.035 + sleeve * 0.8 + more;
-    axes(HEADS, rig.wq[BONE.head], W[BONE.head]);
-    axes(CHESTS, rig.wq[BONE.chest], W[BONE.chest]);
-    if (!this.low) return;
-    axes(BELLYS, rig.wq[BONE.spine], W[BONE.spine]);
-    for (let i = 0; i < 2; i++) {
-      const k = rig.legs[i],
-        A = W[k.a],
-        B = W[k.b],
-        o = i * 7;
-      for (let j = 0; j < 3; j++) (LEG[o + j] = A[j]), (LEG[o + 3 + j] = B[j] - A[j]);
-      LEG[o + 6] = k.l1 * k.l1;
-    }
-  }
-  /**
-   * the deepest point of this arm, turned by q about the shoulder. Leaves the point in `at` (from the shoulder) and the way out in `n`.
-   * Its joints are turned, not its points, and each length of it is held against the box round a part of the body first: most arms hang free.
-   * frame() comes before it
-   */
-  worst(rig, g, q, big, ball, trunk) {
-    const W = rig.wp,
-      S = W[g.a],
-      F = g.fingers;
-    joint(0, S, S, q);
-    joint(1, W[g.b], S, q);
-    joint(2, W[g.c], S, q);
-    joint(3, W[F[2]], S, q);
-    joint(4, W[F[3]], S, q);
-    if (ball) joint(5, ball, S, q);
-    best.most = 0;
-    for (let i = 0; i < (ball ? 5 : 4); i++) {
-      this.inHead(i);
-      if (!trunk || i === 0) continue;
-      this.inChest(i);
-      if (this.low) this.inLap(i);
-    }
-    if (best.most > 0) {
-      set(at, best.x - S[0], best.y - S[1], best.z - S[2]);
-      set(n, best.nx, best.ny, best.nz);
-      if (best.of) qrot(n, rig.wq[best.of], n);
-    }
-    return best.most;
-  }
-  inHead(i) {
-    const big = this.big,
-      w = this.wear,
-      T = THICKS[i],
-      r = T + (w ? Math.max(w[3], w[2]) : 0);
-    local(HEADS, i);
-    const X0 = E[0],
-      Y0 = E[1],
-      Z0 = E[2],
-      X1 = E[3],
-      Y1 = E[4],
-      Z1 = E[5];
-    if (
-      apart(X0, X1, -HEAD.side * big - r, HEAD.side * big + r) ||
-      apart(Y0, Y1, (HEAD.mid[1] - HEAD.down) * big - r, (HEAD.mid[1] + HEAD.up) * big + r) ||
-      apart(Z0, Z1, (HEAD.mid[2] - HEAD.back) * big - r, (HEAD.mid[2] + HEAD.front) * big + r)
-    )
-      return;
-    const N = i > 3 ? 0 : this.points;
-    for (let k = 0; k <= N; k++) {
-      const u = N ? FROM[i] + ((TO[i] - FROM[i]) * k) / N : 0,
-        x = X0 + (X1 - X0) * u - HEAD.mid[0] * big,
-        y = Y0 + (Y1 - Y0) * u - HEAD.mid[1] * big,
-        z = Z0 + (Z1 - Z0) * u - HEAD.mid[2] * big,
-        t = w ? T + Math.max(w[3], w[2] * clamp(-y / 0.05)) : T,
-        A = HEAD.side * big + t,
-        B = (y > 0 ? HEAD.up : HEAD.down) * big + t,
-        C = (z > 0 ? HEAD.front : HEAD.back) * big + t,
-        a = x / A,
-        b = y / B,
-        c = z / C,
-        d = Math.sqrt(a * a + b * b + c * c);
-      if (d >= 1) continue;
-      let nx = a / A,
-        ny = b / B,
-        nz = c / C;
-      const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (l < 1e-3) (nx = 1), (ny = nz = 0);
-      else (nx /= l), (ny /= l), (nz /= l);
-      keep(d < 0.05 ? A : (1 / d - 1) * Math.abs(x * nx + y * ny + z * nz), i, u, nx, ny, nz, BONE.head);
-    }
-  }
-  inChest(i) {
-    const t = THICKS[i],
-      wide = this.wide - OVER[i],
-      A = CHEST.side + wide + t,
-      C = CHEST.deep + wide + t;
-    local(CHESTS, i);
-    const X0 = E[0],
-      Y0 = E[1],
-      Z0 = E[2],
-      X1 = E[3],
-      Y1 = E[4],
-      Z1 = E[5];
-    if (apart(Y0, Y1, CHEST.low, CHEST.high) || apart(X0, X1, -A, A) || apart(Z0, Z1, CHEST.z - C, CHEST.z + C)) return;
-    const N = i > 3 ? 0 : this.points;
-    for (let k = 0; k <= N; k++) {
-      const u = N ? FROM[i] + ((TO[i] - FROM[i]) * k) / N : 0,
-        y = Y0 + (Y1 - Y0) * u;
-      if (y < CHEST.low || y > CHEST.high) continue;
-      this.oval(X0 + (X1 - X0) * u, Z0 + (Z1 - Z0) * u - CHEST.z, A, C, 0.7, i, u, BONE.chest); // from behind to in front an arm goes past its own side, never through
-    }
-  }
-  /** an upright oval: x and z from its middle, A and C its half axes. aside: how much the way out goes to the arm's own side */
-  oval(x, z, A, C, aside, i, u, bone) {
-    const a = x / A,
-      c = z / C,
-      d = Math.sqrt(a * a + c * c);
-    if (d >= 1) return;
-    let nx = a / A,
-      nz = c / C,
-      l = Math.sqrt(nx * nx + nz * nz);
-    if (l < 1e-3) (nx = 0), (nz = 1);
-    else (nx /= l), (nz /= l);
-    const out = d < 0.05 ? C : (1 / d - 1) * Math.abs(x * nx + z * nz);
-    nx += this.s * aside;
-    l = Math.sqrt(nx * nx + nz * nz) || 1;
-    keep(out, i, u, nx / l, 0, nz / l, bone);
-  }
-  /** belly and thighs. They are soft: an arm may lie on them */
-  inLap(i) {
-    const T = THICKS[i],
-      t = T - (T < THICK.forearm ? 0.03 : 0.02 + OVER[i] - 0.035),
-      A = BELLY.side + this.wide + t,
-      C = BELLY.deep + this.wide + t,
-      N = i > 3 ? 0 : this.points;
-    local(BELLYS, i);
-    const X0 = E[0],
-      Y0 = E[1],
-      Z0 = E[2],
-      X1 = E[3],
-      Y1 = E[4],
-      Z1 = E[5];
-    if (!(apart(Y0, Y1, BELLY.low, BELLY.high) || apart(X0, X1, -A, A) || apart(Z0, Z1, -C, C)))
-      for (let k = 0; k <= N; k++) {
-        const u = N ? FROM[i] + ((TO[i] - FROM[i]) * k) / N : 0,
-          y = Y0 + (Y1 - Y0) * u;
-        if (y > BELLY.low && y < BELLY.high)
-          this.oval(X0 + (X1 - X0) * u, Z0 + (Z1 - Z0) * u, A, C, 0.5, i, u, BONE.spine);
-      }
-    const r = THIGH + this.wide * 0.5 + t,
-      a = i > 3 ? 15 : i * 3,
-      b = i > 3 ? 15 : a + 3;
-    for (let o = 0; o < 14; o += 7) {
-      const x0 = J[a] - LEG[o],
-        y0 = J[a + 1] - LEG[o + 1],
-        z0 = J[a + 2] - LEG[o + 2],
-        x1 = J[b] - LEG[o],
-        y1 = J[b + 1] - LEG[o + 1],
-        z1 = J[b + 2] - LEG[o + 2],
-        ux = LEG[o + 3],
-        uy = LEG[o + 4],
-        uz = LEG[o + 5];
-      if (
-        apart(x0, x1, Math.min(0, ux) - r, Math.max(0, ux) + r) ||
-        apart(y0, y1, Math.min(0, uy) - r, Math.max(0, uy) + r) ||
-        apart(z0, z1, Math.min(0, uz) - r, Math.max(0, uz) + r)
-      )
-        continue;
-      for (let k = 0; k <= N; k++) {
-        const u = N ? FROM[i] + ((TO[i] - FROM[i]) * k) / N : 0;
-        let x = x0 + (x1 - x0) * u,
-          y = y0 + (y1 - y0) * u,
-          z = z0 + (z1 - z0) * u;
-        const h = clamp((x * ux + y * uy + z * uz) / LEG[o + 6]);
-        x -= ux * h;
-        y -= uy * h;
-        z -= uz * h;
-        const out = r - Math.sqrt(x * x + y * y + z * z);
-        if (out <= best.most) continue;
-        // up and out of a lap, past the side of a leg that stands
-        x += this.s * 0.03;
-        y += 0.02;
-        z += 0.01;
-        const l = Math.sqrt(x * x + y * y + z * z) || 1;
-        keep(out, i, u, x / l, y / l, z / l, 0);
-      }
-    }
-  }
-  /** pin, 0..1: how much the hand must stay exactly where it is. At 1 only the elbow may swing */
-  arm(rig, g, big, holds, pin, dt) {
-    if (this.off) {
-      const o = this.old[g.s > 0 ? 0 : 1];
-      o.swing = o.stuck = o.vs = o.vq = 0;
-      return set4(o.q);
-    }
-    const o = this.old[g.s > 0 ? 0 : 1],
-      ball = holds ? rig.handAt(this.b, g, 'grip', rig.ballR) : null,
-      hand = rig.handAt(this.h, g, 'grip', rig.ballR);
-    // is there anything of a lap near this hand?
-    this.low = !(g.laps && g.w > 0.3) && hand[1] < rig.wp[BONE.spine][1] + 0.16;
-    sub(axis, hand, rig.wp[g.a]);
-    norm(axis);
-    this.frame(rig, g, big);
-    // an arm that was free and still is: nearly always so, and then one look is enough
-    if (o.swing === 0 && Math.abs(o.q[0]) + Math.abs(o.q[1]) + Math.abs(o.q[2]) < 1e-4) {
-      set4(o.q);
-      if (this.worst(rig, g, o.q, big, ball, true) <= OK) return void ((o.stuck = o.vs = o.vq = 0), (o.fresh = false));
-    }
-    cpq(was, o.q);
-    const ax = axis[0],
-      ay = axis[1],
-      az = axis[2],
-      ease = Math.exp(-9 * dt),
-      deep = (w, k, trunk) => {
-        cpq(qk, o.q);
-        slack(qk, k);
-        return this.worst(rig, g, qmul(qt, qk, qaxis(qs, ax, ay, az, w)), big, ball, trunk);
-      },
-      // back towards nothing, as far as it stays as clear as it is
-      back = (ok, f) => {
-        if (f(ease) <= ok) return ease;
-        let yes = 1,
-          no = ease;
-        for (let i = 0; i < 4; i++) {
-          const m = (yes + no) / 2;
-          if (f(m) > ok) no = m;
-          else yes = m;
-        }
-        return yes;
-      };
-    // The head first. From where it was last time: not clear, then the elbow swings to the nearest place that is, to either side
-    let w = o.swing,
-      d = deep(w, 1, false);
-    if (d > OK) {
-      // elbows go outwards: inside the line of the shoulder is a bad place for one
-      qrot(sd, rig.wq[BONE.chest], set(sd, g.s, 0, 0));
-      sub(el, rig.wp[g.b], rig.wp[g.a]);
-      const inside = (W) => {
-        qrot(c, qmul(qt, o.q, qaxis(qs, ax, ay, az, W)), el);
-        return Math.max(0, 0.03 - dot(c, sd)) * 6 + (rig.baby ? 0 : Math.abs(rig.wrung(g, qt)) * TURNED);
-      };
-      let cost = d * 30 + inside(w),
-        best = w;
-      for (let i = 1; i <= 5; i++)
-        for (const s of [1, -1]) {
-          const W = w + s * i * 0.12;
-          if (Math.abs(W) > 1.7) continue;
-          const D = deep(W, 1, false),
-            C = Math.max(0, D - OK) * 30 + i * 0.06 + Math.abs(W) * 0.1 + inside(W);
-          if (C < cost) (cost = C), (best = W);
-        }
-      if (best !== w) {
-        // no further than it takes
-        let no = best - Math.sign(best - w) * 0.12,
-          yes = best;
-        const ok = Math.max(OK, deep(yes, 1, false));
-        for (let i = 0; i < 5; i++) {
-          const m = (yes + no) / 2;
-          if (deep(m, 1, false) > ok) no = m;
-          else yes = m;
-        }
-        w = yes;
-        d = deep(w, 1, false);
-      }
-    }
-    const kw = back(Math.max(OK, d) + 1e-4, (k) => deep(w * k, 1, false));
-    w *= kw;
-    // what is left of it, and the trunk, takes the hand along, for as long as that helps
-    d = deep(w, 1, true);
-    let step = 1;
-    for (let k = 0; k < 14 && d > OK && pin < 1 && step > 0.1; k++) {
-      cross(r, at, n);
-      const L = len(r);
-      if (L < 0.02) set(r, 0, 0, g.s);
-      else norm(r);
-      cpq(q0, o.q);
-      qmul(o.q, qaxis(qs, r[0], r[1], r[2], Math.min(0.16, d / Math.max(L, 0.08)) * step), q0);
-      const D = deep(w, 1, true);
-      if (D < d - 1e-4) d = D;
-      else {
-        cpq(o.q, q0);
-        step *= 0.5;
-        deep(w, 1, true); // the deepest point again
-      }
-    }
-    const kq = back(Math.max(OK, d) + 1e-4, (k) => deep(w, k, true));
-    slack(o.q, kq);
-    // the arm would be clear without all this, but on the other side of something: then it goes there, quickly
-    const off = Math.abs(w) + 2 * Math.hypot(o.q[0], o.q[1], o.q[2]),
-      far = off > 0.05,
-      // or it is a long way from where it belongs, and there it would only have to lie on the body: then it tries once to come round to it
-      still = dot(o.d, g.d) > 0.9995 && dot(o.h, g.h) > 0.9995,
-      astray = !rig.baby && !o.tried && off > 0.6 && still;
-    cpy(o.d, g.d);
-    cpy(o.h, g.h);
-    if (!far) o.tried = false;
-    o.stuck = far && Math.max(kq, kw) > ease + 0.01 && deep(0, 0, true) <= (astray ? 0.06 : OK) ? o.stuck + dt : 0;
-    if (o.stuck > 0.1 && astray) (o.tried = true), (o.home = 0.12);
-    o.home = Math.max(0, o.home - dt);
-    if (o.stuck > 0.1 || o.home > 0) {
-      const k = Math.exp(-22 * dt);
-      slack(o.q, k);
-      w *= k;
-    }
-    // out of the way in a few ticks and not in one: an elbow gets up its speed. Better a sleeve in the hair for a moment than an arm that jumps
-    if (!o.fresh && pin < 0.5) {
-      const by = w - o.swing,
-        most = o.vs + PICK * dt * 60;
-      o.vs = Math.min(Math.abs(by), most);
-      w = o.swing + Math.sign(by) * o.vs;
-      const x = o.q[0] - was[0],
-        y = o.q[1] - was[1],
-        z = o.q[2] - was[2],
-        l = Math.hypot(x, y, z),
-        far = o.vq + PICK * 0.5 * dt * 60;
-      o.vq = Math.min(l, far);
-      if (l > far) {
-        const k = far / l;
-        set(o.q, was[0] + x * k, was[1] + y * k, was[2] + z * k);
-        o.q[3] = Math.sqrt(Math.max(0, 1 - o.q[0] ** 2 - o.q[1] ** 2 - o.q[2] ** 2));
-      }
-    } else o.vs = o.vq = 0;
-    o.fresh = false;
-    o.swing = Math.abs(w) < 0.003 ? 0 : w;
-    cpq(qk, o.q);
-    slack(qk, 1 - pin);
-    qmul(qt, qk, qaxis(qs, ax, ay, az, o.swing));
-    if (Math.abs(qt[3]) > 0.999999) return;
-    rig.turnTo(g.a, qmul(qs, qt, rig.wq[g.a]));
-    rig.place(g.b);
-    rig.place(g.c);
-    for (const i of g.fingers) rig.place(i);
-  }
-}
-// the joints of the arm in question: shoulder, elbow, wrist, knuckles, fingertip, and the ball in the hand. In the world, after the turn
-const J = new Float64Array(18),
-  // how much of each length counts, the last one is half of the finger again as long
-  FROM = [0.35, 0.1, 0.2, 0.2],
-  TO = [1, 1, 1, 2],
-  THICKS = new Float64Array(5),
-  OVER = Float64Array.of(0, 0, 0.01, 0.01, 0),
-  // parts of the body: the turn into their own space as nine numbers, and where they are
-  HEADS = new Float64Array(12),
-  CHESTS = new Float64Array(12),
-  BELLYS = new Float64Array(12),
-  E = new Float64Array(6), // both ends of a length of the arm in the space of a part: an array, for plain numbers out here would each be made anew
-  LEG = new Float64Array(14), // of both thighs: the hip joint, from there to the knee, and that length squared
-  best = { most: 0.1, x: 0.1, y: 0.1, z: 0.1, nx: 0.1, ny: 0.1, nz: 0.1, of: 0 };
+  /** the ends of each part of the arm: as the pose has them, and moved. From the shoulder */
+  BASE = new Float64Array(PARTS * 6),
+  NOW = new Float64Array(PARTS * 6),
+  THICK = new Float64Array(PARTS * 2),
+  USED = new Uint8Array(PARTS),
+  /** where things are: the turn of a bone as nine numbers, and its place */
+  SPACE = { head: new Float64Array(12), hips: new Float64Array(12), spine: new Float64Array(12), chest: new Float64Array(12) },
+  /** limbs an arm may meet: both ends, how thick there, which group it belongs to */
+  RODS = Array.from({ length: 15 }, () => ({ p: v3(), e: v3(), r0: 0, r1: 0, l: null, from: 0, of: 0, on: false, far: 0 })),
+  /** the deepest place of each group: how deep, where, which way out, and behind the elbow or not */
+  HITS = Array.from({ length: 7 }, () => ({ d: 0, p: v3(), n: v3(), part: 0 })),
+  /** the pieces of a hand: from which finger bone (-1 the wrist) to which, how thick, how far beside both ends, and how far on past the last */
+  HAND = [
+    [-1, 0, 0.014, 0.012, 0, 0],
+    [-1, 2, 0.014, -0.014, -0.012, 0],
+    [0, 1, 0.0085, 0, 0, 0],
+    [2, 3, 0.0085, -0.01, -0.01, 0],
+    [1, 1, 0.008, 0, 0, 0.032],
+    [3, 3, 0.008, -0.008, 0, 0.032],
+    [4, 5, 0.009, 0, 0, 0.018],
+  ],
+  OVAL = new Float64Array(3),
+  TILT = new Float64Array(3),
+  E0 = v3(),
+  HINGE = v3(),
+  hinge = v3(),
+  reach = v3(),
+  X = new Float64Array(4),
+  J = new Float64Array(4),
+  W = new Float64Array(4),
+  ownSide = v3(),
+  ahead = v3();
 const axes = (o, [x, y, z, w], p) => {
     o[0] = 1 - 2 * (y * y + z * z);
     o[1] = 2 * (x * y + w * z);
@@ -494,68 +78,756 @@ const axes = (o, [x, y, z, w], p) => {
     o[10] = p[1];
     o[11] = p[2];
   },
-  local = (m, i) => {
-    const a = i > 3 ? 15 : i * 3,
-      b = i > 3 ? 15 : a + 3;
-    let x = J[a] - m[9],
-      y = J[a + 1] - m[10],
-      z = J[a + 2] - m[11];
-    E[0] = m[0] * x + m[1] * y + m[2] * z;
-    E[1] = m[3] * x + m[4] * y + m[5] * z;
-    E[2] = m[6] * x + m[7] * y + m[8] * z;
-    x = J[b] - m[9];
-    y = J[b + 1] - m[10];
-    z = J[b + 2] - m[11];
-    E[3] = m[0] * x + m[1] * y + m[2] * z;
-    E[4] = m[3] * x + m[4] * y + m[5] * z;
-    E[5] = m[6] * x + m[7] * y + m[8] * z;
+  into = (o, m, x, y, z) => {
+    x -= m[9];
+    y -= m[10];
+    z -= m[11];
+    o[0] = m[0] * x + m[1] * y + m[2] * z;
+    o[1] = m[3] * x + m[4] * y + m[5] * z;
+    o[2] = m[6] * x + m[7] * y + m[8] * z;
   },
-  /** nothing between a and b, nor half of it beyond b twice over, is between low and high */
-  apart = (a, b, low, high) => {
-    const c = 2 * b - a; // a finger counts for twice its length
-    return (a < low && b < low && c < low) || (a > high && b > high && c > high);
-  },
-  joint = (i, p, S, q) => {
-    set(c, p[0] - S[0], p[1] - S[1], p[2] - S[2]);
-    if (q[0] !== 0 || q[1] !== 0 || q[2] !== 0) qrot(c, q, c);
-    J[i * 3] = c[0] + S[0];
-    J[i * 3 + 1] = c[1] + S[1];
-    J[i * 3 + 2] = c[2] + S[2];
-  },
-  /** the deepest so far? d: how deep. The way out is in the space of a bone, or of the world (0) */
-  keep = (d, i, u, nx, ny, nz, of) => {
-    if (d <= best.most) return;
-    const a = i > 3 ? 15 : i * 3,
-      b = i > 3 ? 15 : a + 3;
-    best.most = d;
-    best.x = J[a] + (J[b] - J[a]) * u;
-    best.y = J[a + 1] + (J[b + 1] - J[a + 1]) * u;
-    best.z = J[a + 2] + (J[b + 2] - J[a + 2]) * u;
-    best.nx = nx;
-    best.ny = ny;
-    best.nz = nz;
-    best.of = of;
-  },
-  /** p is further than r from q */
-  far = (p, q, r) => {
-    const x = p[0] - q[0],
-      y = p[1] - q[1],
-      z = p[2] - q[2];
-    return x * x + y * y + z * z > r * r;
-  },
-  inv = (o, q) => {
-    set(o, -q[0], -q[1], -q[2]);
-    o[3] = q[3];
-    return o;
+  outOf = (o, m, x, y, z) => set(o, m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z),
+  at = (l, u) => {
+    const x = clamp(u * l.length - 0.5, 0, l.length - 1),
+      i = Math.min(l.length - 2, Math.floor(x));
+    return l[i] + (l[i + 1] - l[i]) * (x - i);
   };
-function set4(q) {
-  q[0] = q[1] = q[2] = 0;
-  q[3] = 1;
-  return q;
+/** how wide, how far back and how far ahead the slices l are at height y (in slices), and how that changes upwards: smoothly from slice to slice */
+function slice(l, count, y) {
+  const i = Math.round(y),
+    t = y - i,
+    w0 = 0.5 * (0.5 - t) ** 2,
+    w1 = 0.75 - t * t,
+    w2 = 0.5 * (0.5 + t) ** 2,
+    at = (j) => 3 * Math.max(0, Math.min(count - 1, j)),
+    p = at(i - 1),
+    o = at(i),
+    u = at(i + 1);
+  for (let k = 0; k < 3; k++) {
+    OVAL[k] = w0 * l[p + k] + w1 * l[o + k] + w2 * l[u + k];
+    TILT[k] = -(0.5 - t) * l[p + k] - 2 * t * l[o + k] + (0.5 + t) * l[u + k];
+  }
 }
-/** this turn, but only k of it */
-function slack(q, k) {
-  const s = q[3] < 0 ? -1 : 1;
-  for (let i = 0; i < 3; i++) q[i] *= s * k;
-  q[3] = Math.sqrt(Math.max(0, 1 - q[0] * q[0] - q[1] * q[1] - q[2] * q[2]));
+/** how deep (x, z) is in that slice, t thicker all round. Leaves the way out in n. step: how high a slice is */
+function inSlice(x, z, t, step) {
+  if (OVAL[0] < 0.012) return 0;
+  const A = OVAL[0] + t,
+    k = z > 0 ? 2 : 1,
+    s = z > 0 ? 1 : -1,
+    C = Math.max(0.03, s * OVAL[k]) + t,
+    u = x / A,
+    v = z / C,
+    f = Math.sqrt(u * u + v * v);
+  if (f >= 1) return 0;
+  if (f < 1e-3) return set(n, 1, 0, 0), A;
+  const gx = u / A / f,
+    gz = v / C / f,
+    gy = -((u * u * TILT[0]) / A + (v * v * s * TILT[k]) / C) / (f * step),
+    l = Math.sqrt(gx * gx + gy * gy + gz * gz);
+  set(n, gx / l, gy / l, gz / l);
+  return (1 - f) / l;
 }
+/** the nearest two places of two lengths, each with a thickness that changes: how deep the first is in the second. u, v: where */
+let U = 0,
+  V = 0;
+function inRod(P, i, t0, t1, R, T) {
+  const px = P[i] - R.p[0],
+    py = P[i + 1] - R.p[1],
+    pz = P[i + 2] - R.p[2],
+    dx = P[i + 3] - P[i],
+    dy = P[i + 4] - P[i + 1],
+    dz = P[i + 5] - P[i + 2],
+    ex = R.e[0] - R.p[0],
+    ey = R.e[1] - R.p[1],
+    ez = R.e[2] - R.p[2],
+    aa = dx * dx + dy * dy + dz * dz || 1e-9,
+    bb = dx * ex + dy * ey + dz * ez,
+    cc = ex * ex + ey * ey + ez * ez || 1e-9,
+    D = dx * px + dy * py + dz * pz,
+    E = ex * px + ey * py + ez * pz,
+    m = aa * cc - bb * bb;
+  U = m > 1e-9 ? clamp((bb * E - cc * D) / m) : 0.5;
+  V = clamp((bb * U + E) / cc);
+  U = clamp((bb * V - D) / aa);
+  set(n, px + dx * U - ex * V, py + dy * U - ey * V, pz + dz * U - ez * V);
+  const l = len(n),
+    deep = (T ? at(T, U) : t0 + (t1 - t0) * U) + (R.l ? at(R.l, R.from + (1 - R.from) * V) : R.r0 + (R.r1 - R.r0) * V) - l;
+  return deep;
+}
+const arm = () => ({ x: new Float64Array(4), y: new Float64Array(4), v: new Float64Array(4), fresh: true, lost: 0, was: new Float64Array(54), own: new Float64Array(PARTS * 6), seen: [] }),
+  leg = () => ({ x: new Float64Array(3), y: new Float64Array(3), v: new Float64Array(3) });
+/** y runs after x: as fast as it can get up its speed and lose it again, and then it is there. from, to: which of the numbers */
+function follow(y, v, x, from, to, most, dt) {
+  let l = 0;
+  for (let i = from; i < to; i++) l += (x[i] - y[i]) ** 2;
+  l = Math.sqrt(l);
+  const fast = l > 1e-9 ? Math.min(1 / dt, Math.sqrt((1.6 * most) / l)) : 0;
+  let dv = 0;
+  for (let i = from; i < to; i++) dv += (J[i] = (x[i] - y[i]) * fast - v[i]) ** 2;
+  const k = Math.min(1, (most * dt) / (Math.sqrt(dv) || 1));
+  for (let i = from; i < to; i++) y[i] += (v[i] += J[i] * k) * dt;
+}
+export class Clear {
+  static HITS = HITS;
+  constructor() {
+    this.old = [arm(), arm()]; // for each arm: a turn about the shoulder (3) and how much more the elbow bends, radians. x: needed, y: shown
+    this.side = [leg(), leg()]; // for each leg: how far the knee swings out, radians, and the foot goes aside, metres in the world
+    this.girth = girthOf(null);
+    this.points = 4; // of each length of an arm, so many and one more are looked at
+    this.off = false; // nobody can see it from there
+    this.run = 0; // 1: at a run
+    this.floor = false; // y = 0 is a floor, for hands too
+    this.shy = false; // the arms keep well away from the head
+    this.b = v3();
+    this.caught = 0;
+    this.came = true;
+    this.aside = [0, 0];
+  }
+  /** look: what they wear and how they are built */
+  suit(look) {
+    this.girth = girthOf(look);
+  }
+  forget() {
+    for (const o of this.old) this.rest(o), (o.fresh = true);
+    for (const o of this.side) this.rest(o);
+    this.came = true;
+  }
+  rest(o) {
+    o.x.fill(0);
+    o.y.fill(0);
+    o.v.fill(0);
+    o.lost = 0;
+  }
+  /** half the width of the head above the jaw with what is on it, metres */
+  broad() {
+    let w = 0.1;
+    for (let i = 8; i < RINGS; i++) w = Math.max(w, this.girth.head[i * 3]);
+    return w;
+  }
+  // ---- single places: where hands and balls are sent -------------------------------------------------------------------------------
+  /** how deep a point (thickness t) is in the head. n: the way out. big: the size of the head */
+  head(rig, p, t, big) {
+    const i = BONE.head;
+    if (Math.abs(p[0] - rig.wp[i][0]) + Math.abs(p[1] - rig.wp[i][1]) > 0.7 * big) return 0;
+    axes(SPACE.head, rig.wq[i], rig.wp[i]);
+    return this.inHead(p[0], p[1], p[2], t, big);
+  }
+  inHead(x, y, z, t, big) {
+    into(c, SPACE.head, x, y, z);
+    t /= big;
+    let h = c[1] / big;
+    if (h > HEAD_MID) h = HEAD_MID + ((h - HEAD_MID) * HEAD_TOP) / (HEAD_TOP + t);
+    if (h < -0.03 || h > RINGS * RING - BELOW) return 0;
+    slice(this.girth.head, RINGS, (h + BELOW) / RING - 0.5);
+    const d = inSlice(c[0] / big, c[2] / big, t, RING) * big;
+    if (d > 0) outOf(n, SPACE.head, n[0], n[1], n[2]);
+    return d;
+  }
+  /** the same for the baby on its feet: its arms stay out at the height of its shoulders because its head counts as a good deal rounder than it is */
+  inEgg(x, y, z, t, big) {
+    into(c, SPACE.head, x, y, z);
+    const A = EGG.side * big + t,
+      py = c[1] - EGG.y * big,
+      pz = c[2] - EGG.z * big,
+      B = (py > 0 ? EGG.up : EGG.down) * big + t,
+      C = (pz > 0 ? EGG.front : EGG.back) * big + t,
+      f = Math.sqrt((c[0] / A) ** 2 + (py / B) ** 2 + (pz / C) ** 2);
+    if (f >= 1) return 0;
+    if (f < 1e-3) set(n, 1, 0, 0);
+    else set(n, c[0] / A / A / f, py / B / B / f, pz / C / C / f);
+    const l = len(n) || 1;
+    outOf(n, SPACE.head, n[0] / l, n[1] / l, n[2] / l);
+    return Math.min(0.08, (1 - f) / l);
+  }
+  /** a place a hand is asked to go to, moved outside the head if it is in it. s: the side the arm is on */
+  outside(rig, p, t, big, s) {
+    const d = this.head(rig, p, t, big);
+    if (d > 0) {
+      // in the very middle there is no nearest way out: then it is the arm's own side
+      const k = Math.min(1, d / (0.12 * big));
+      qrot(r, rig.wq[BONE.head], set(r, s, 0, 0));
+      for (let i = 0; i < 3; i++) p[i] += (n[i] * (1 - k * 0.6) + r[i] * k * 0.6) * d;
+      const more = this.head(rig, p, t, big);
+      for (let i = 0; i < 3; i++) p[i] += n[i] * more;
+    }
+  }
+  /** a ball on its way to the hand, moved out of the trunk. s: the side it goes past, coming from behind */
+  round(rig, p, t, s) {
+    this.where(rig);
+    set(ownSide, SPACE.chest[0] * s, SPACE.chest[1] * s, SPACE.chest[2] * s);
+    const d = this.inTrunk(p[0], p[1], p[2], t);
+    for (let i = 0; i < 3; i++) p[i] += n[i] * (d > 0 ? d : 0);
+  }
+  where(rig) {
+    for (const k of ['hips', 'spine', 'chest']) axes(SPACE[k], rig.wq[BONE[k]], rig.wp[BONE[k]]);
+    const R = rig.body.rest;
+    this.low = R[BONE.hips][1] - 0.1;
+    this.step = (R[BONE.neck][1] - this.low) / SLICES;
+    this.y0 = R[BONE.hips][1];
+    this.y1 = R[BONE.spine][1];
+    this.y2 = R[BONE.chest][1];
+    this.z1 = R[BONE.spine][2];
+    this.top = R[BONE.neck][1] - 0.02;
+    // long hair hangs on the shoulders, not on the head
+    this.hair = this.y2 - R[BONE.head][1];
+  }
+  /** the trunk in slices: each belongs to hips, belly or chest. The deepest counts */
+  inTrunk(x, y, z, t) {
+    let most = 0;
+    for (let i = 0; i < 3; i++) {
+      const m = i === 0 ? SPACE.hips : i === 1 ? SPACE.spine : SPACE.chest,
+        h0 = i === 0 ? this.y0 : i === 1 ? this.y1 : this.y2;
+      into(c, m, x, y, z);
+      const h = c[1] + h0;
+      // (a little over the joints: where the back bends they part in front)
+      if (h < (i === 0 ? this.low : h0 - 0.015) || h > (i === 0 ? this.y1 : i === 1 ? this.y2 : this.top)) continue;
+      slice(this.girth.trunk, SLICES, (h - this.low) / this.step - 0.5);
+      const d = inSlice(c[0], c[2] + (i === 1 ? this.z1 : 0), t, this.step);
+      if (d <= most) continue;
+      most = d;
+      outOf(r, m, n[0], n[1] * 0.5, n[2]);
+    }
+    if (most > 0) {
+      // from behind to in front an arm goes past its own side, never through. The deeper it is, the more so
+      // (what lies on the front of it comes off it forward: sideways it would only slide along)
+      const K = SPACE.chest,
+        k = (0.25 + 1.6 * clamp((most - t - 0.02) / 0.06)) * clamp(1 - 1.3 * (r[0] * K[6] + r[1] * K[7] + r[2] * K[8]));
+      norm(set(n, r[0] + ownSide[0] * k, r[1] + ownSide[1] * k, r[2] + ownSide[2] * k));
+    }
+    return most;
+  }
+  /** hair from the jaw down, on the shoulders */
+  inHair(x, y, z, t) {
+    into(c, SPACE.chest, x, y, z);
+    const h = c[1] + this.hair;
+    if (h > -0.03 || h < -BELOW) return 0;
+    slice(this.girth.head, RINGS, (h + BELOW) / RING - 0.5);
+    // it hangs down on both sides, not before the throat
+    if (c[2] > 0) OVAL[2] *= ease(0.25, 0.6, Math.abs(c[0]) / (OVAL[0] || 1));
+    const d = inSlice(c[0], c[2], t, RING);
+    if (d > 0) outOf(n, SPACE.chest, n[0], n[1] * 0.3, n[2]), norm(n);
+    return d;
+  }
+  // ---- legs ----------------------------------------------------------------------------------------------------------------------
+  /** the three parts of leg i as they are now, into RODS: thigh (without its upper end), shin, shoe */
+  put(rig, i) {
+    const l = rig.legs[i],
+      T = this.girth,
+      R = RODS[i * 3];
+    this.limb(rig, i * 3, 2 + i, l, l.a, l.b, T.thigh, l.s);
+    for (let k = 0; k < 3; k++) R.p[k] += (R.e[k] - R.p[k]) * 0.4;
+    R.from = 0.4;
+    this.limb(rig, i * 3 + 1, 2 + i, l, l.b, l.c, T.shin, l.s);
+    this.shoe(rig, l, i * 3 + 2, 2 + i);
+  }
+  /** how much x of leg i moves its place p, part 0 thigh 1 shin 2 shoe (u: how far down it), along n. Leaves it in L[i]. Gives back what a push of 1 does */
+  lever(rig, i, part, u, p, way, down) {
+    const l = rig.legs[i],
+      o = L[i],
+      H = rig.wp[l.a],
+      f = part === 0 ? 0.5 * (0.4 + 0.6 * u) : part === 1 ? 0.5 + 0.5 * u : 1;
+    sub(a, rig.wp[l.c], H);
+    norm(a);
+    sub(b, p, H);
+    o[0] = way * dot(cross(c, a, b), n);
+    o[1] = way * f * n[0];
+    o[2] = way * f * n[2];
+    return o[0] * o[0] * EASY.knee + (o[1] * o[1] + o[2] * o[2]) * (down[i] ? EASY.planted : 1);
+  }
+  /** leg i as it was asked for, and moved by x */
+  redo(rig, i, x, s, k, down) {
+    const l = rig.legs[i],
+      B = ASKED[i];
+    cpy(l.goal, B.goal);
+    l.turn.set(B.turn);
+    l.bend = B.bend;
+    const dx = x[1] * k - x[2] * s,
+      dz = x[1] * s + x[2] * k,
+      far = Math.hypot(dx, dz);
+    if (far > 1e-5) {
+      // a foot in the air: no further than where the leg reaches easily, for that is where it will stand
+      rig.place(l.a);
+      const H = rig.wp[l.a],
+        gx = l.goal[0] - H[0],
+        gy = l.goal[1] - H[1],
+        gz = l.goal[2] - H[2],
+        most = Math.max((this.long * (l.l1 + l.l2)) ** 2 - gy * gy, gx * gx + gz * gz),
+        on = (gx * dx + gz * dz) / far,
+        w = down ? 1 : Math.min(1, Math.max(0, -on + Math.sqrt(Math.max(0, on * on + most - gx * gx - gz * gz))) / far);
+      l.goal[0] += dx * w;
+      l.goal[2] += dz * w;
+      x[1] *= w; // where it lands is where it stays
+      x[2] *= w;
+    }
+    l.swing = x[0];
+    if (!down && Math.abs(x[0]) > 1e-3) {
+      // the foot swings with the knee, for as long as it is not about to stand
+      sub(a, l.goal, rig.wp[l.a]);
+      norm(a);
+      qmul(l.turn, qaxis(q, a[0], a[1], a[2], x[0] * (1 - (l.near || 0))), B.turn);
+    }
+    rig.leg(l);
+    l.swing = 0;
+  }
+  /** before the legs are bent: what each is asked to do */
+  asked(l, i) {
+    const B = ASKED[i];
+    cpy(B.goal, l.goal);
+    B.turn.set(l.turn);
+    B.bend = l.bend;
+  }
+  /** down: which feet stand on the floor. face: where the body looks in the world, a foot that stands does not turn along with it */
+  legs(rig, down, face, dt, arms, folded, stands) {
+    const [A, B] = this.side;
+    if (this.off || rig.baby) return this.rest(A), this.rest(B); // the baby toddles, kneels and slides as it always did
+    this.long = stands ? 1.006 : 0.985;
+    const s = Math.sin(face),
+      k = Math.cos(face),
+      least = stands ? OK : 0.02;
+    this.where(rig);
+    let busy = false;
+    for (let i = 0; i < 2; i++) {
+      const o = this.side[i];
+      if (o.y.some((v) => Math.abs(v) > 1e-4) || o.x.some((v) => Math.abs(v) > 1e-4)) busy = true;
+    }
+    for (let i = 0; i < 2; i++) this.put(rig, i);
+    if (arms)
+      for (let i = 0; i < 2; i++) {
+        // (as they were a moment ago)
+        const g = rig.arms[i],
+          t = 0.016 * this.girth.hand;
+        this.limb(rig, 6 + i * 2, 4, g, g.b, g.c, this.girth.forearm, g.s);
+        this.rod(7 + i * 2, 4, rig.wp[g.c], rig.wp[g.fingers[2]], t, t);
+      }
+    if (!busy && !this.cross(rig, down, s, k, least, arms, false)) return void (this.came = false);
+    for (let i = 0; i < 2; i++) {
+      const { x } = this.side[i];
+      // how far a foot may step aside: a good deal while it is high, less where it is about to stand, and little with the legs folded in the air
+      this.aside[i] = down[i] ? Math.max(0.1, Math.hypot(x[1], x[2])) : folded ? 0.1 : lerp(0.42, stands ? 0.25 : 0.1, rig.legs[i].near || 0);
+      x[0] *= Math.exp(-BACK * dt);
+      if (!down[i]) for (let j = 1; j < 3; j++) x[j] *= Math.exp(-BACK * dt);
+      FROM[i * 2] = x[1];
+      FROM[i * 2 + 1] = x[2];
+    }
+    for (let t = 0; t < 4; t++) {
+      for (let i = 0; i < 2; i++) this.redo(rig, i, this.side[i].x, s, k, down[i]), this.put(rig, i);
+      if (!this.cross(rig, down, s, k, least, arms, true)) break;
+    }
+    for (let i = 0; i < 2; i++) {
+      const o = this.side[i];
+      if (this.came) o.y.set(o.x), o.v.fill(0);
+      else {
+        follow(o.y, o.v, o.x, 0, 1, ASIDE.knee, dt);
+        if (down[i]) {
+          // a foot that stands hardly moves: two centimetres in a second, which nobody sees
+          const dx = o.x[1] - FROM[i * 2],
+            dz = o.x[2] - FROM[i * 2 + 1],
+            w = Math.min(1, (CREEP * dt) / (Math.hypot(dx, dz) || 1));
+          o.x[1] = FROM[i * 2] + dx * w;
+          o.x[2] = FROM[i * 2 + 1] + dz * w;
+          const ex = o.x[1] - o.y[1],
+            ez = o.x[2] - o.y[2],
+            e = Math.min(1, (CREEP * dt) / (Math.hypot(ex, ez) || 1));
+          o.y[1] += ex * e;
+          o.y[2] += ez * e;
+          o.v[1] = o.v[2] = 0;
+        } else follow(o.y, o.v, o.x, 1, 3, ASIDE.foot, dt);
+      }
+      this.redo(rig, i, o.y, s, k, down[i]);
+    }
+    this.came = false;
+  }
+  /** is a leg in the other, in the trunk, or in an arm that cannot give way? And if so, and push is true, one step out of it */
+  cross(rig, down, s, k, least, arms, push) {
+    let most = 0;
+    const out = (i, pi, ui, j, pj, uj, d) => {
+      most = Math.max(most, d);
+      if (!push) return;
+      norm(n);
+      const P = spot(a1, RODS[i * 3 + pi], ui);
+      let all = this.lever(rig, i, pi, ui, P, 1, down);
+      if (j >= 0) all += this.lever(rig, j, pj, uj, spot(a1, RODS[j * 3 + pj], uj), -1, down);
+      const by = (d - least / 2) / (all + 0.02);
+      for (const m of j >= 0 ? [i, j] : [i]) {
+        const x = this.side[m].x,
+          w = by * (down[m] ? EASY.planted : 1);
+        x[0] = clamp(x[0] + clamp(L[m][0] * EASY.knee * by, -0.3, 0.3), -SWING[+down[m]], SWING[+down[m]]);
+        const fx = clamp(L[m][1] * w, -0.06, 0.06),
+          fz = clamp(L[m][2] * w, -0.25, 0.25);
+        x[1] += fx * k + fz * s;
+        x[2] += fz * k - fx * s;
+        const far = Math.hypot(x[1], x[2]) / this.aside[m];
+        if (far > 1) (x[1] /= far), (x[2] /= far);
+      }
+    };
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++) {
+        const R = RODS[i],
+          Q = RODS[3 + j],
+          far = R.far + Q.far;
+        if ((R.p[0] + R.e[0] - Q.p[0] - Q.e[0]) ** 2 + (R.p[1] + R.e[1] - Q.p[1] - Q.e[1]) ** 2 + (R.p[2] + R.e[2] - Q.p[2] - Q.e[2]) ** 2 > 4 * far * far) continue; // prettier-ignore
+        for (let m = 0; m < 3; m++) (P6[m] = R.p[m]), (P6[m + 3] = R.e[m]);
+        const d = inRod(P6, 0, R.r0, R.r1, Q, R.l);
+        if (d <= least) continue;
+        // each keeps to its own side when they lie right in one another
+        n[0] += 0.01;
+        out(0, i, U, 1, j, V, d);
+      }
+    for (let i = 0; i < 2; i++) {
+      const l = rig.legs[i],
+        up = rig.wp[BONE.hips][1];
+      // a knee, a shin or a heel in the belly: only where the leg is folded that far
+      if (Math.max(rig.wp[l.b][1], rig.wp[l.c][1]) < up - 0.16 && SPACE.hips[4] > 0.8) continue;
+      set(ownSide, SPACE.hips[0] * l.s * 0.4 + SPACE.hips[6], SPACE.hips[1] * l.s * 0.4 + SPACE.hips[7], SPACE.hips[2] * l.s * 0.4 + SPACE.hips[8]); // prettier-ignore
+      for (let j = 0; j < 7; j++) {
+        const part = j ? (j < 5 ? 1 : 2) : 0,
+          u = j ? (j < 5 ? (j - 1) / 3 : j - 5) : 1,
+          R = RODS[i * 3 + part];
+        spot(a2, R, u);
+        const d = this.inTrunk(a2[0], a2[1], a2[2], part ? (R.l ? at(R.l, u) : R.r0) : 0.045);
+        if (d > least) out(i, part, u, -1, 0, 0, d);
+      }
+      // hands that hold on to an edge cannot make room: the knee does
+      if (arms)
+        for (let j = 6; j < 10; j++)
+          for (let m = 0; m < 2; m++) {
+            const R = RODS[i * 3 + m],
+              Q = RODS[j];
+            if (!Q.on) continue;
+            for (let t = 0; t < 3; t++) (P6[t] = R.p[t]), (P6[t + 3] = R.e[t]);
+            const d = inRod(P6, 0, R.r0, R.r1, Q, R.l);
+            if (d > least) out(i, m, U, -1, 0, 0, d);
+          }
+    }
+    return most > least;
+  }
+  // ---- arms ------------------------------------------------------------------------------------------------------------------------
+  rod(i, of, p, e, r0, r1, l = null) {
+    const o = RODS[i];
+    o.l = l; // five thicknesses down its length, where it is not the same all the way
+    o.from = 0;
+    cpy(o.p, p);
+    cpy(o.e, e);
+    o.r0 = r0;
+    o.r1 = r1;
+    o.of = of;
+    o.on = true;
+    o.far = Math.hypot(e[0] - p[0], e[1] - p[1], e[2] - p[2]) / 2 + (l ? Math.max(l[0], l[1], l[2], l[3], l[4]) : Math.max(r0, r1));
+  }
+  /** a limb: not along its bone but along the middle of what is round it. T: from girth.js */
+  limb(rig, i, of, g, from, to, T, s) {
+    const Q = rig.wq[from],
+      P = rig.wp[from],
+      N = rig.wp[to];
+    qrot(a, Q, set(a, s * T.off[0], 0, T.off[1]));
+    qrot(b, Q, set(b, s * T.off[2], 0, T.off[3]));
+    for (let k = 0; k < 3; k++) (a[k] += P[k]), (b[k] += N[k]);
+    this.rod(i, of, a, b, 0, 0, T.r);
+  }
+  /** everything this arm may meet but head and trunk. other: the other arm, when it is where it will stay */
+  around(rig, g, other) {
+    const T = this.girth,
+      size = T.hand;
+    for (const o of RODS) o.on = false;
+    for (let i = 0; i < 2; i++) {
+      const l = rig.legs[i];
+      this.limb(rig, i * 3, 2 + i, l, l.a, l.b, T.thigh, l.s);
+      this.limb(rig, i * 3 + 1, 2 + i, l, l.b, l.c, T.shin, l.s);
+      this.shoe(rig, l, i * 3 + 2, 2 + i);
+    }
+    // the upper arm of the one that comes second, as it was a moment ago: a hand keeps off it. The rest of that arm will keep off this one
+    const o = other || rig.arms[g.s > 0 ? 1 : 0];
+    this.limb(rig, 6, 4, o, o.a, o.b, T.uparm, o.s);
+    // (unless it was caught between this one and the body, and could not: then this one makes room as well, little by little)
+    const room = other ? 0 : (1 - this.caught) * 0.06;
+    if (room > 0.055) return;
+    other = o;
+    this.limb(rig, 7, 4, other, other.b, other.c, T.forearm, other.s);
+    for (let i = 0; i < HAND.length; i++) this.finger(rig, other, i), this.rod(8 + i, 4, a, b, HAND[i][2] * size, HAND[i][2] * size);
+    if (room) for (let i = 7; i < RODS.length; i++) (RODS[i].r0 -= room), (RODS[i].r1 -= room);
+    if (room) this.rod(7, 4, RODS[7].p, RODS[7].e, T.forearm.r[1] - room, T.forearm.r[4] - room);
+  }
+  shoe(rig, l, i, of) {
+    const F = this.girth.foot,
+      wide = Math.min(0.052, (F[1] - F[0]) * 0.42),
+      ank = rig.body.ankle;
+    qrot(a, rig.wq[l.c], set(a, l.s * 0.3 * (F[0] + F[1]), 0.045 - ank[1], F[2] + wide));
+    add(a, a, rig.wp[l.c]);
+    qrot(b, rig.wq[l.toe], set(b, 0, 0.01, F[3] + ank[2] - wide));
+    add(b, b, rig.wp[l.toe]);
+    this.rod(i, of, a, b, wide, wide);
+  }
+  /** piece i of a hand, from a to b */
+  finger(rig, g, i) {
+    const [from, to, , z0, z1, on] = HAND[i],
+      size = this.girth.hand,
+      B = from < 0 ? g.c : g.fingers[from],
+      E = g.fingers[to];
+    qrot(a, rig.wq[B], set(a, 0, 0, from < 0 ? z0 : z0 * size));
+    add(a, a, rig.wp[B]);
+    qrot(b, rig.wq[E], set(b, g.f[0] * on * size, g.f[1] * on * size, g.f[2] * on * size + z1 * size));
+    add(b, b, rig.wp[E]);
+  }
+  /** the arm as the pose has it, seen from its shoulder */
+  take(rig, g, ball) {
+    const S = rig.wp[g.a],
+      T = this.girth,
+      size = T.hand,
+      put = (i, p, e, t0, t1) => {
+        for (let k = 0; k < 3; k++) (BASE[i * 6 + k] = p[k] - S[k]), (BASE[i * 6 + 3 + k] = e[k] - S[k]);
+        THICK[i * 2] = t0;
+        THICK[i * 2 + 1] = t1;
+        USED[i] = 1;
+      },
+      Wr = rig.wp[g.c];
+    qrot(a, rig.wq[g.a], set(a, g.s * T.uparm.off[0], 0, 0));
+    for (let k = 0; k < 3; k++) (b[k] = rig.wp[g.b][k] + a[k]), (a[k] += S[k]);
+    put(0, a, b, T.uparm.r[0], T.uparm.r[4]);
+    put(1, b, Wr, T.forearm.r[0], T.forearm.r[4]);
+    for (let i = 0; i < HAND.length; i++) this.finger(rig, g, i), put(2 + i, a, b, HAND[i][2] * size, HAND[i][2] * size);
+    if (ball) put(BALL, ball, ball, rig.ballR, rig.ballR);
+    else USED[BALL] = 0;
+    sub(E0, rig.wp[g.b], S);
+    // the axis the elbow bends about, and how far from straight it is
+    cross(HINGE, a_(rig, g, b), c_(rig, g, c));
+    if (len(HINGE) < 0.01) cpy(HINGE, g.h);
+    norm(HINGE);
+    this.bent = Math.acos(clamp(dot(b, c) / (len(b) * len(c) || 1), -1, 1));
+  }
+  /** things are looked at where they will be in a moment: an arm needs that long to get out of the way of a knee that comes up, or of a hand */
+  ahead(o, S, dt) {
+    const w = o.fresh || !(dt > 0) ? 0 : Math.min(lerp(LEAD[0], LEAD[1], this.run) / dt, 3),
+      most = lerp(MOST[0], MOST[1], this.run);
+    for (let i = 0; i < 9; i++) {
+      const R = RODS[i];
+      for (let k = 0; k < 3; k++) {
+        const p = R.p[k] - S[k],
+          e = R.e[k] - S[k],
+          at = i * 6 + k,
+          on = R.on && o.seen[i];
+        if (on) (R.p[k] += clamp((p - o.was[at]) * w, -most, most)), (R.e[k] += clamp((e - o.was[at + 3]) * w, -most, most));
+        o.was[at] = p;
+        o.was[at + 3] = e;
+      }
+      o.seen[i] = R.on;
+    }
+    for (let i = 0; i < PARTS * 6; i++) {
+      const v = BASE[i];
+      if (USED[(i / 6) | 0] && o.seen[9]) BASE[i] += clamp((v - o.own[i]) * w, -most, most);
+      o.own[i] = v;
+    }
+    o.seen[9] = true;
+  }
+  /** and moved by x: the elbow first, then all of it about the shoulder */
+  move(x) {
+    const l = Math.hypot(x[0], x[1], x[2]);
+    if (l > 1e-9) qaxis(q, x[0] / l, x[1] / l, x[2] / l, l);
+    else set(q, 0, 0, 0)[3] = 1;
+    qaxis(qs, HINGE[0], HINGE[1], HINGE[2], x[3]);
+    for (let i = 0; i < PARTS * 2; i++) {
+      if (!USED[i >> 1]) continue;
+      const o = i * 3;
+      set(a, BASE[o], BASE[o + 1], BASE[o + 2]);
+      if (i > 2 && x[3]) {
+        sub(a, a, E0);
+        qrot(a, qs, a);
+        add(a, a, E0);
+      }
+      if (l > 1e-9) qrot(a, q, a);
+      NOW[o] = a[0];
+      NOW[o + 1] = a[1];
+      NOW[o + 2] = a[2];
+    }
+    qrot(hinge, q, HINGE);
+    qrot(reach, q, E0);
+  }
+  hit(of, d, x, y, z, part) {
+    const h = HITS[of];
+    if (d <= h.d) return;
+    h.d = d;
+    set(h.p, x, y, z);
+    cpy(h.n, n);
+    h.part = part;
+  }
+  /** the deepest place of it in each: 0 head, 1 trunk, 2 and 3 the legs, 4 the other arm, 5 hair on the shoulders, 6 the floor. Gives back the deepest of all */
+  look(S, big) {
+    for (const h of HITS) h.d = 0;
+    const H = SPACE.head,
+      K = SPACE.chest,
+      B = SPACE.hips,
+      // (an arm is not as thick in the hair of a child's big head: better a little sleeve in there than arms that never get above the shoulder)
+      thin = big > 1.2 ? 0.4 : 0.8;
+    const low = this.shy ? 0.35 : 0.45;
+    for (let i = 0; i < PARTS; i++) {
+      if (!USED[i]) continue;
+      const o = i * 6,
+        t0 = THICK[i * 2],
+        t1 = THICK[i * 2 + 1],
+        mx = (NOW[o] + NOW[o + 3]) / 2 + S[0],
+        my = (NOW[o + 1] + NOW[o + 4]) / 2 + S[1],
+        mz = (NOW[o + 2] + NOW[o + 5]) / 2 + S[2],
+        half = Math.hypot(NOW[o + 3] - NOW[o], NOW[o + 4] - NOW[o + 1], NOW[o + 5] - NOW[o + 2]) / 2 + Math.max(t0, t1),
+        near = (x, y, z, far) => (mx - x) ** 2 + (my - y) ** 2 + (mz - z) ** 2 < (half + far) ** 2,
+        head = near(H[9] + H[3] * 0.1 * big, H[10] + H[4] * 0.1 * big, H[11] + H[5] * 0.1 * big, 0.2 * big),
+        hair = this.girth.long && near(K[9] + K[3] * 0.25, K[10] + K[4] * 0.25, K[11] + K[5] * 0.25, 0.24),
+        trunk = near(K[9], K[10], K[11], 0.32) || near(B[9], B[10], B[11], 0.32),
+        L_ = i === 0 ? this.girth.uparm.r : i === 1 ? this.girth.forearm.r : null,
+        N = i === BALL ? 0 : i > 3 ? 1 : i > 1 ? 2 : this.points;
+      if (head || hair || trunk)
+        for (let k = 0; k <= N; k++) {
+          // of the upper arm the lower half
+          const u = N ? (i ? k / N : low + ((1 - low) * k) / N) : 0,
+            x = NOW[o] + (NOW[o + 3] - NOW[o]) * u,
+            y = NOW[o + 1] + (NOW[o + 4] - NOW[o + 1]) * u,
+            z = NOW[o + 2] + (NOW[o + 5] - NOW[o + 2]) * u,
+            t = L_ ? at(L_, u) : t0 + (t1 - t0) * u;
+          if (head) {
+            const d = this.shy ? this.inEgg(x + S[0], y + S[1], z + S[2], EGG.arm[Math.min(i, 2)], big) : this.inHead(x + S[0], y + S[1], z + S[2], t * (i ? 0.85 : thin), big);
+            if (d > 0) this.hit(0, d, x, y, z, i);
+          }
+          if (hair) {
+            const d = this.inHair(x + S[0], y + S[1], z + S[2], t * (i ? 0.85 : 0.6));
+            if (d > 0) this.hit(5, d, x, y, z, i);
+          }
+          // above the elbow it lies on the ribs, and both give way
+          if (trunk && (i || u > 0.8)) {
+            const d = this.inTrunk(x + S[0], y + S[1], z + S[2], i ? t : 0.6 * t);
+            if (d > 0) this.hit(1, d, x, y, z, i);
+          }
+        }
+      if (!i) continue;
+      if (this.floor) {
+        const e = NOW[o + 4] < NOW[o + 1] ? 3 : 0,
+          d = (e ? t1 : t0) + 0.008 - S[1] - NOW[o + e + 1];
+        if (d > 0) set(n, 0, 1, 0), this.hit(6, d, NOW[o + e], NOW[o + e + 1], NOW[o + e + 2], i);
+      }
+      for (const R of RODS) {
+        if (!R.on || !near((R.p[0] + R.e[0]) / 2, (R.p[1] + R.e[1]) / 2, (R.p[2] + R.e[2]) / 2, R.far)) continue;
+        for (let k = 0; k < 6; k++) P6[k] = NOW[o + k] + S[k % 3];
+        const d = inRod(P6, 0, t0, t1, R, L_);
+        if (d <= 0) continue;
+        if (R.of === 4) for (let k = 0; k < 3; k++) n[k] += ahead[k] * 0.012;
+        else {
+          // up and out of a lap, past the side of a leg that stands
+          for (let k = 0; k < 3; k++) n[k] += ownSide[k] * 0.03;
+          n[1] += 0.02;
+          n[2] += 0.01;
+        }
+        norm(n);
+        this.hit(R.of, d, NOW[o] + (NOW[o + 3] - NOW[o]) * U, NOW[o + 1] + (NOW[o + 4] - NOW[o + 1]) * U, NOW[o + 2] + (NOW[o + 5] - NOW[o + 2]) * U, i);
+      }
+    }
+    let most = 0;
+    for (const h of HITS) most = Math.max(most, h.d);
+    return most;
+  }
+  /** one step out of everything it is in */
+  push(x) {
+    for (const h of HITS) {
+      if (h.d <= OK) continue;
+      // how far that place goes outwards for each of the four
+      cross(a, h.p, h.n);
+      J[0] = a[0];
+      J[1] = a[1];
+      J[2] = a[2];
+      sub(b, h.p, reach);
+      J[3] = h.part ? dot(hinge, cross(c, b, h.n)) : 0;
+      // the turns cost what they move the hand that has to stay: about the line to it nothing, the rest the more it is held
+      const on = a[0] * this.ax[0] + a[1] * this.ax[1] + a[2] * this.ax[2],
+        // (but where the hand itself is in something, swinging the elbow only turns it on the spot)
+        free = h.part > 1 && this.free > 0.01 ? 1 : this.free;
+      for (let k = 0; k < 3; k++) W[k] = J[k] * free + this.ax[k] * on * (1 - free);
+      // an elbow is no further from straight than straight, and folds only so far
+      W[3] = J[3] * 0.6 * free * (this.bent + x[3] < 0.06 && J[3] < 0 ? 0 : this.bent + x[3] > 2.5 && J[3] > 0 ? 0 : 1);
+      const all = J[0] * W[0] + J[1] * W[1] + J[2] * W[2] + J[3] * W[3],
+        by = Math.min((h.d - OK / 2) / (all + 0.0006 * (free + 0.05)), 0.22 / (Math.hypot(W[0], W[1], W[2], W[3]) || 1));
+      for (let k = 0; k < 4; k++) x[k] += W[k] * by;
+    }
+    x[3] = clamp(x[3], 0.03 - this.bent, 2.55 - this.bent);
+  }
+  /** a hand that has hold of something goes no further from it than about as deep as it was in the way, most metres */
+  keep(x, most) {
+    this.move(x);
+    const by = Math.hypot(NOW[9] - BASE[9], NOW[10] - BASE[10], NOW[11] - BASE[11]);
+    if (by > most) for (let i = 0; i < 4; i++) x[i] *= most / by;
+  }
+  /** pin, 0..1: how much the hand must stay exactly where it is. At 1 only the elbow may swing. other: the other arm, if it is done already */
+  arm(rig, g, big, ball, pin, dt, other) {
+    const o = this.old[g.s > 0 ? 0 : 1];
+    if (this.off) return void this.rest(o);
+    const S = rig.wp[g.a],
+      x = o.x;
+    this.where(rig);
+    axes(SPACE.head, rig.wq[BONE.head], rig.wp[BONE.head]);
+    const K = SPACE.chest;
+    set(ownSide, K[0] * g.s, K[1] * g.s, K[2] * g.s);
+    set(ahead, K[6], K[7], K[8]);
+    this.around(rig, g, other);
+    this.take(rig, g, ball);
+    this.ahead(o, S, dt);
+    sub((this.ax ||= v3()), rig.wp[g.c], S);
+    norm(this.ax);
+    // a hand that holds on to something, or lies somewhere, stays there for as long as the elbow can make room
+    this.free = (1 - pin) * (1 - 0.8 * clamp(g.w)) * (this.shy ? SHY : 1);
+    // as the pose has it
+    X.fill(0);
+    this.move(X);
+    const deep = this.look(S, big),
+      clear = deep <= OK,
+      near4 = HITS[4].d > OK, // the other arm is in the way at all
+      busy = Math.abs(x[0]) + Math.abs(x[1]) + Math.abs(x[2]) + Math.abs(x[3]) > 1e-4;
+    if (clear && !busy) x.fill(0);
+    else if (clear) {
+      // nothing is in the way any more: back, and quickly if it has been so for a while
+      o.lost += dt;
+      const k = Math.exp(-(o.lost > 0.05 ? 13 : BACK) * dt);
+      for (let i = 0; i < 4; i++) x[i] *= k;
+    } else {
+      o.lost = 0;
+      // it went a long way round something that is hardly in the way any more: then it comes back more quickly, on the near side
+      const far = 0.55 * (Math.hypot(x[0], x[1], x[2]) + 0.5 * Math.abs(x[3])),
+        k = Math.exp(-(BACK + 25 * clamp((far - 0.015 - 3 * deep) / 0.05)) * dt);
+      for (let i = 0; i < 4; i++) x[i] *= k;
+      for (let i = 0; i < ROUND; i++) {
+        this.move(x);
+        if (this.look(S, big) <= OK) break;
+        this.push(x);
+      }
+      const l = Math.hypot(x[0], x[1], x[2]);
+      if (l > 1.5) for (let i = 0; i < 3; i++) x[i] *= 1.5 / l;
+      if (g.w > 0.5) this.keep(x, 0.03 + 3 * deep + 0.3 * (1 - clamp(g.w * 2 - 1)));
+    }
+    if (other) this.caught = clamp(this.caught + (!clear && HITS[4].d + HITS[1].d > 0.004 && near4 ? 5 : -1.5) * dt);
+    if (o.fresh) o.y.set(x), o.v.fill(0), (o.fresh = false);
+    else follow(o.y, o.v, x, 0, 4, clear ? SOFT : lerp(QUICK[0], QUICK[1], this.run), dt); // letting go is softer
+    const y = o.y,
+      l = Math.hypot(y[0], y[1], y[2]);
+    if (l + Math.abs(y[3]) < 1e-4) return;
+    if (Math.abs(y[3]) > 1e-4) {
+      qaxis(qs, HINGE[0], HINGE[1], HINGE[2], y[3]);
+      rig.turnTo(g.b, qmul(q, qs, rig.wq[g.b]));
+    }
+    if (l > 1e-5) {
+      qaxis(qs, y[0] / l, y[1] / l, y[2] / l, l);
+      rig.turnTo(g.a, qmul(q, qs, rig.wq[g.a]));
+      rig.place(g.b);
+    }
+    rig.place(g.c);
+    for (const i of g.fingers) rig.place(i);
+  }
+}
+const P6 = new Float64Array(6),
+  /** what each leg was asked for, before anything was in the way; and what a push does to it */
+  ASKED = [0, 1].map(() => ({ goal: v3(), turn: q4(), bend: 0 })),
+  L = [v3(), v3()],
+  FROM = new Float64Array(4),
+  a1 = v3(),
+  a2 = v3(),
+  CREEP = 0.02,
+  SWING = [0.7, 0.4], // as far as a knee swings at most, its foot in the air and on the floor, radians
+  /** how readily a knee swings, and a foot that stands moves, against a foot in the air */
+  EASY = { knee: 12, planted: 0.03 },
+  spot = (o, R, u) => set(o, R.p[0] + (R.e[0] - R.p[0]) * u, R.p[1] + (R.e[1] - R.p[1]) * u, R.p[2] + (R.e[2] - R.p[2]) * u),
+  /** from the shoulder to the elbow, and on to the wrist */
+  a_ = (rig, g, o) => sub(o, rig.wp[g.b], rig.wp[g.a]),
+  c_ = (rig, g, o) => sub(o, rig.wp[g.c], rig.wp[g.b]);

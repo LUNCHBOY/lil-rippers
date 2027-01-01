@@ -32,7 +32,8 @@ import { Rig, BONE, BODY, measure } from './rig.js';
 import { Loose } from './loose.js';
 import { Ask, Reach, palmTo, flatten, clapGap, MEET, FACING } from './ask.js';
 import { Balance } from './balance.js';
-import { Clear, WEAR } from './clear.js';
+import { Clear } from './clear.js';
+import { Clear as ClearTot, WEAR } from './clear-tot.js';
 import {
   RAD,
   TAU,
@@ -201,7 +202,7 @@ export class Animator {
     this.ball = v3();
     this.dt_ = 0;
     this.headK = 1; // size of the head, against the body
-    this.clear = new Clear();
+    this.clear = this.own ? new ClearTot() : new Clear();
     this.far = 0; // metres to the camera, from whoever knows: far away arms, hair and cloth get less care
     this.lag = 0;
     this.ask = new Ask(); // what the pose wants of the body besides its angles (ask.js)
@@ -264,7 +265,7 @@ export class Animator {
     return y - 1.36 + this.rig.body.shoulder;
   }
   /** rest: where their bones are at rest, [x, y, z] in the order of BONES, for somebody who does not have the shared lengths */
-  suit({ moves, size, left, head, rest }) {
+  suit({ moves, size, left, head, rest, look }) {
     if (rest) {
       this.rig = new Rig(measure(rest));
       this.m.body = this.rig.body;
@@ -276,12 +277,16 @@ export class Animator {
       this.who = L.STYLES[moves] ? moves : 'springy';
       this.style = { ...L.STYLES[this.who] };
       this.own = OWN[this.who]; // whatever they do entirely their own way
+      if (this.clear instanceof ClearTot !== !!this.own) this.clear = this.own ? new ClearTot() : new Clear();
     }
+    if (look) this.look_ = look;
+    if (this.look_ && !this.own) this.clear.suit(this.look_);
     if (size !== undefined && size !== this.fit.size) (this.fit.size = size), (this.fresh = true);
     if (left !== undefined && !!left !== this.fit.left) (this.fit.left = !!left), (this.fresh = true);
     if (head !== undefined) this.headK = head;
     this.rig.nod = this.headK > 1.2 ? 0.24 : 9;
     this.rig.baby = !!this.own;
+    this.feet.tot = !!this.own;
     // arms that do not get round their own head leave it alone
     const g = this.rig.arms[0];
     this.stubby = g.l1 + g.l2 < 0.22 * this.headK;
@@ -535,6 +540,7 @@ export class Animator {
     this.settle();
     this.blend(dt);
     this.weight(dt, p, ctx);
+    if (!this.own) this.rig.flat = this.now === 'go' ? ease(0.8, 1.8, this.g.k) : damp(this.rig.flat, 0, 6, dt);
     this.stand(dt, p, ctx);
     this.hands(dt, view, ctx);
     // (far away hair and cloth just go along with the body every other time)
@@ -770,6 +776,7 @@ export class Animator {
       act = this.act;
     // walking everybody has all of their own ways. Flat out the arms and the back have less room for them
     const fast = 0.55 * ease(0.8, 2, this.g.k);
+    S.tot = !!this.own;
     S.bounce = s.bounce * X.bounce * (1 + 0.25 * this.young);
     S.sway = s.sway * X.sway;
     S.twist = lerp(s.twist, 1, fast);
@@ -797,6 +804,8 @@ export class Animator {
       if (!m.back) {
         const run = ease(0.5, 1.3, this.g.k);
         this.more(o, L.RUNS[this.who], run);
+        // knees come up faster than an arm can get out of their way: elbows a little out, and they never meet
+        if (!this.own) for (const P of ARMS_C) o[P.out] += 8 * run;
         this.more(o, L.WALKS[this.who], (1 - run) * this.g.slow);
         this.more(o, L.CHILD, this.young * ease(1, 2, this.g.k));
       }
@@ -2055,10 +2064,14 @@ export class Animator {
       }
     for (let i = 0; i < 2; i++) {
       this.softKnee(r.legs[i], m.follow > 40 ? 1 : F.both[i].st === PLANT ? clamp((F.both[i].since + dt) / 0.07) : 0);
+      if (!this.own) this.clear.asked(r.legs[i], i);
       r.leg(r.legs[i]);
       if (this.now === 'mantle') this.kneeOut(r.legs[i], p, ctx);
-      F.both[i].short = r.legs[i].err;
     }
+    // no leg goes through the other, or through the belly
+    const near = this.now === 'mantle' || this.now === 'vault' || this.now === 'hang';
+    if (!this.own) this.clear.legs(r, [F.L.st === PLANT, F.R.st === PLANT], this.face, dt, near, m.free, !m.go);
+    for (let i = 0; i < 2; i++) F.both[i].short = r.legs[i].err;
     void ctx;
   }
   /**
@@ -2348,8 +2361,9 @@ export class Animator {
   }
   /** how far beside the middle of the head a hand with a ball is clear of it, metres: half a head, half a ball, a finger */
   beside() {
-    const hair = WEAR[this.who] || [0, 0, 0, 0];
-    return 0.132 * (this.skull || 1) + Math.max(hair[3], hair[2] * 0.7) + Math.max(this.rig.ballR, 0.045) + 0.015;
+    const hair = WEAR[this.who] || [0, 0, 0, 0],
+      half = this.own ? 0.132 * (this.skull || 1) + Math.max(hair[3], hair[2] * 0.7) : Math.max(0.132, this.clear.broad()) * (this.skull || 1);
+    return half + Math.max(this.rig.ballR, 0.045) + 0.015;
   }
   /** how firmly the hands are on the edge during a vault or a mantle, 0..1 */
   gripW(p) {
@@ -2497,9 +2511,11 @@ export class Animator {
     this.touches(dt, l, r);
     this.parkourHands(l, r, p, ctx);
     // nothing goes through the head: neither the places the hands go to, nor the arms on their way there
-    this.clear.wear = WEAR[this.who];
+    if (this.own) this.clear.wear = WEAR[this.who];
+    this.clear.run = this.now === 'go' ? ease(0.5, 1.3, this.g.k) : 0;
     this.clear.points = this.far > 7 ? 2 : 4;
     this.clear.off = this.far > 12;
+    this.clear.floor = this.now === 'roll' || this.now === 'stand' || this.now === 'duck'; // hands meet the floor, they do not go through it
     this.clear.shy = !!this.own && q?.kind !== 'emote'; // how the baby toddles stays as it is
     const big = (this.skull = (this.rig.body.head * this.headK) / BODY.head),
       thrown = q?.kind === 'throw' ? ease(-0.017, -0.004, q.t) * (1 - ease(0, 0.02, q.t)) : 0, // the hand has to be where the ball leaves
@@ -2511,7 +2527,7 @@ export class Animator {
       this.clear.outside(this.rig, r.goal, r.how === 'grip' ? this.rig.ballR : flat, big, -1);
     }
     this.rig.arm(r, o);
-    this.clear.arm(this.rig, r, big, holds, fixed ? r.w : thrown, dt);
+    this.clear.arm(this.rig, r, big, holds ? this.rig.handAt(a, r, 'grip', this.rig.ballR) : null, fixed ? r.w : thrown, dt, null);
     sub(this.held, this.rig.handAt(this.held, r), this.rig.wp[BONE.head]);
     this.holdSig(l);
     if (l.w > 0 && this.now !== 'hang') {
@@ -2519,10 +2535,10 @@ export class Animator {
       this.clear.outside(this.rig, l.goal, l.how === 'grip' ? this.rig.ballR : flat, big, 1);
     }
     this.rig.arm(l, o);
-    this.clear.arm(this.rig, l, big, false, fixed ? l.w : 0, dt);
+    this.clear.arm(this.rig, l, big, null, fixed ? l.w : 0, dt, r);
     this.hangBy(l, r, ctx, big, dt);
-    // hands meet the floor, they do not go through it
-    if (this.now === 'roll' || this.now === 'stand' || this.now === 'duck')
+    // the baby's hands meet the floor, they do not go through it. (everybody else's: clear.js)
+    if (this.own && (this.now === 'roll' || this.now === 'stand' || this.now === 'duck'))
       for (const g of arms) {
         this.rig.handAt(a, g, 'palm', 0);
         if (a[1] > 0.035 || g.w > 0.5) continue;
