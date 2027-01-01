@@ -314,6 +314,8 @@ const BODY = [
     curl: 0.4,
   },
 ];
+/** fingers of everybody but the baby, per gait: the faster, the flatter, like a sprinter's */
+const FINGERS = [0.36, 0.4, 0.26, 0.15, 0.1];
 let I = 0,
   U = 0;
 const at = (n, j) => lerp(BODY[I][n][j], BODY[I + 1][n][j], U);
@@ -356,6 +358,15 @@ export function bodyAt(o, g, ph, s, size = 1) {
     o[P.curl] = c;
     o[P.point] = c * 0.8;
     o[P.thumb] = c * 0.9;
+    if (s.tot) continue;
+    // the palm looks at the body all the way, thumb first: turned down, a hand hangs from its arm like a claw. The wrist only gives a little, and the fingers close a little as the arm comes up
+    const b = Math.min(1.2, a),
+      c_ = lerp(FINGERS[I], FINGERS[I + 1], U) + 0.06 * once(f, at('arm', 2) + 0.15) * b;
+    o[P.palm] = -12 - lerp(14, 0, Math.min(1, k)) * sw * b;
+    o[P.wrist] = at('hand', 0) - 0.55 * at('hand', 1) * once(f, at('hand', 2)) * Math.min(1, a);
+    o[P.curl] = c_;
+    o[P.point] = c_ * 0.8;
+    o[P.thumb] = c_ * 0.9;
   }
   return o;
 }
