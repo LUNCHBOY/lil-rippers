@@ -72,7 +72,7 @@ export class Going {
       const slows = af * fwd < 0,
         // whoever turns round leans into the new way at once. Whoever stops has feet that stand and a trunk that does not know it yet
         over = slows && !(p.skid > 0) && !m.back;
-      an.sLean.kick(0, af * (over ? -34 : slows ? 56 : 100) * X.lean * (an.own ? 0.5 : 1));
+      an.sLean.kick(0, af * (over ? -34 : slows ? (an.own ? 56 : 40) : an.own ? 100 : 36) * X.lean * (an.own ? 0.5 : 1));
       an.sLean.kick(1, al * 26 * X.lean);
       if (slows) {
         if (over) {
@@ -171,8 +171,22 @@ export class Going {
     o[B.bend] += f * 0.05;
     if (f > 0 && an.now === 'go') (o[C.L.fwd] += f * 0.45), (o[C.R.fwd] += f * 0.45);
     // pushing off: down onto the leg that pushes, head first, and up into the stride. It begins with the very first step
-    const w = this.burst * (1 - 0.7 * an.young) * ease(-0.03, 0.05, this.off) * (1 - ease(0.1, 0.42, this.off));
-    if (w > 0) {
+    // (a back is not thrown down in three frames, and the hands stay below the chin: that looked like a dive. The baby keeps its own)
+    const tot = !!an.own,
+      w =
+        this.burst *
+        (1 - 0.7 * an.young) *
+        (tot ? ease(-0.03, 0.05, this.off) * (1 - ease(0.1, 0.42, this.off)) : ease(0, 0.16, this.off) * (1 - ease(0.16, 0.5, this.off)));
+    if (w > 0 && !tot) {
+      o[H.up] -= 5 * w;
+      o[H.tilt] += 5 * w;
+      o[B.bend] += 3 * w;
+      o[K.down] -= 3 * w;
+      for (const P of [C.L, C.R]) {
+        o[P.fwd] += 4 * w;
+        o[P.out] += 8 * w;
+      }
+    } else if (w > 0) {
       o[H.up] -= 7 * w;
       o[H.tilt] += 15 * w;
       o[B.bend] += 5 * w;

@@ -45,6 +45,7 @@ const foot = (s, off) => ({
   pp: 0,
   late: 0,
   leave: false, // the animator asks it to let go now
+  hop: 0, // metres it is lifted more than the stride has it
   short: 0, // metres the leg fell short of it in the last frame
   slid: 0, // how far it moved while planted: for the tests, always 0
   since: 9, // seconds in this state
@@ -204,6 +205,7 @@ export class Feet {
     f.st = SWING;
     f.since = 0;
     f.u0 = f.u = u0;
+    f.hop = 0;
     f.ay = f.yaw;
     f.late = 0;
     f.fresh = 1; // the difference to the path is measured on the first frame
@@ -284,12 +286,27 @@ export class Feet {
       along = (f) => (f.p[0] - m.x) * m.dx + (f.p[2] - m.z) * m.dz,
       [a, b] = this.both;
     let f;
+    // a foot that is as good as down stands, and is pushed off from, rather than being dragged round along the ground. But not when the
+    // body turns towards its side: the other leg would have to go through it
+    if (!this.tot)
+      for (const q of this.both)
+        if (
+          q.st === STEP &&
+          q.t > 0.6 * q.T &&
+          q.s * m.spin <= 0 &&
+          along(q) > -0.15 &&
+          q.p[1] - this.groundAt(q, m, q.p[0], m.y, q.p[2]) < 0.05
+        )
+          this.plant(q, m);
     // a foot already in the air goes first; else the one that is further behind
     if (a.st !== PLANT || b.st !== PLANT) {
       f = a.st !== PLANT ? a : b;
       const u = clamp(f.st === STEP ? f.t / f.T : 0.3, 0.05, 0.7);
       this.phase = (g.duty + (1 - g.duty) * u + f.off) % 1;
+      // one that was nearly down takes a little step round, it does not wipe over the ground
+      const hop = !this.tot && g.k > 0.6 && f.st === STEP && f.p[1] - this.groundAt(f, m, f.p[0], m.y, f.p[2]) < 0.05 ? 0.05 : 0;
       this.swing(f, m, u);
+      f.hop = hop;
     } else {
       f = along(a) < along(b) - 0.02 ? a : along(b) < along(a) - 0.02 ? b : m.lead > 0 ? a : b;
       this.phase = (g.duty + 0.02 + f.off) % 1;
@@ -472,7 +489,8 @@ export class Feet {
         Math.min(m.ground(set2[0] + f.c[0], m.y, set2[2] + f.c[2]), m.y),
       ),
       high = up > top ? top + 0.1 * size * (1 - Math.exp((top - up) / (0.1 * size))) : up;
-    set(p, set2[0] + f.c[0], high, set2[2] + f.c[2]);
+    const hop = f.hop ? f.hop * size * Math.sin(Math.PI * clamp((u - f.u0) / (1 - f.u0 || 1))) : 0;
+    set(p, set2[0] + f.c[0], high + hop, set2[2] + f.c[2]);
     if (!this.tot) {
       // while the body turns round over it, a foot in the air does not stay behind across the other leg: it is taken along round it
       const lx = Math.cos(m.face) * f.s,
@@ -533,7 +551,8 @@ export class Feet {
     const w = m.want[f.s > 0 ? 0 : 1],
       was = w.fwd;
     // the foot that brakes goes all the way out at once: the pose is still on its way there
-    if (m.halt && f.s === m.brace && Math.abs(m.spin) < 2) w.fwd = Math.max(was, m.far);
+    // and once it is on its way there it gets there, though the body begins to turn: called back halfway it jumped a hand's breadth
+    if (m.halt && f.s === m.brace && (Math.abs(m.spin) < 2 || (!this.tot && f.st === STEP))) w.fwd = Math.max(was, m.far);
     this.home(f, m, o);
     w.fwd = was;
     // still pulling up: where that will be once the body has come to rest
