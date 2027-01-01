@@ -330,6 +330,9 @@ if (R)
     window.desktop?.onJoinRoom?.(joinFromSteam);
     requestAnimationFrame(frame);
     load(1);
+    if (window.desktop?.isDesktop ? !!window.desktop?.serverUrl : /^https?:/.test(location.protocol)) {
+      setTimeout(() => import('./net/connect.js').then((m) => m.server?.()).catch(() => {}), 800);
+    }
     // has a ranked season ended while we were away? Only asked by whoever has been to Ranked in this browser: that has left a key there
     let ranked = false;
     try {

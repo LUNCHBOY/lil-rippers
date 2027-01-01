@@ -9,7 +9,7 @@
 // With our own server nothing outside is asked. Friends in other houses need the owner of the server to allow it there (serve.mjs --friends, --relay, --stun):
 // see docs/notes/net.md. With a relay the straight way gets a few seconds to itself, then both are tried, and the first that opens is taken. The
 // straight way is tried again now and then, and once it opens everything goes there, without a break. When it breaks, back again (way.js).
-import { RtcLink, Mail, hasRooms, canConnect, worsen } from '../../net/transport.js';
+import { RtcLink, Mail, hasRooms, canConnect, worsen, getDiscoveryEpoch } from '../../net/transport.js';
 import { Relay } from '../../net/relay.js';
 import { PHASE } from '../words.js';
 import { Room, MOST } from './room.js';
@@ -18,19 +18,79 @@ import { written, print } from './print.js';
 const WAIT = 12000,
   HEAD = 2500, // ms the straight way has for itself
   LATE = 540, // ticks into a round, nine seconds: from there on it may be decided any moment
-  err = (why, more) => Object.assign(new Error(more || why), { why });
-let known = null;
+  KNOWN_TTL = 5000,
+  err = (why, more) => Object.assign(new Error(more || why), { why }),
+  checkAbort = (signal) => {
+    if (signal?.aborted) throw err('cancelled');
+  },
+  raceCancel = (promise, signal) => {
+    if (!signal) return promise;
+    if (signal.aborted) return Promise.reject(err('cancelled'));
+    return new Promise((ok, no) => {
+      const onAbort = () => no(err('cancelled'));
+      signal.addEventListener('abort', onAbort, { once: true });
+      promise.then(
+        (v) => {
+          signal.removeEventListener('abort', onAbort);
+          ok(v);
+        },
+        (e) => {
+          signal.removeEventListener('abort', onAbort);
+          no(signal.aborted ? err('cancelled') : e);
+        },
+      );
+    });
+  };
+let known = null,
+  knownAt = 0,
+  knownEpoch = -1;
+const isKnownFresh = () => !!known && knownEpoch === getDiscoveryEpoch() && performance.now() - knownAt < KNOWN_TTL;
 // A room can also work over the server relay without a direct peer connection.
-export const server = () =>
-  (known ||= hasRooms().then((s) => {
-    if (s && (canConnect() || (s.relay && typeof WebSocket === 'function'))) return s;
-    known = null;
-    return false;
-  }));
+export const server = (opts = {}) => {
+  const { signal, force = false } = opts || {};
+  if (signal?.aborted) return Promise.reject(err('cancelled'));
+  if (!force && isKnownFresh()) return raceCancel(known, signal);
+  const p = hasRooms({ signal, force }).then(
+    (s) => {
+      if (s && (canConnect() || (s.relay && typeof WebSocket === 'function'))) {
+        known = Promise.resolve(s);
+        knownAt = performance.now();
+        knownEpoch = getDiscoveryEpoch();
+        return s;
+      }
+      known = null;
+      knownAt = 0;
+      return false;
+    },
+    (e) => {
+      if (signal?.aborted || e?.name === 'AbortError') throw err('cancelled');
+      throw e;
+    },
+  );
+  return raceCancel(p, signal);
+};
 /** the server hands out other rules by now than this page has: it has to be loaded again before it can play with anybody */
-const stale = async () => {
-  const s = await hasRooms();
-  if (s) known = Promise.resolve(s); // from GitHub Pages our server may have come or gone since we last asked
+const stale = async (opts = {}) => {
+  const { signal } = opts || {};
+  checkAbort(signal);
+  let s;
+  if (isKnownFresh()) {
+    s = await raceCancel(known, signal);
+  } else {
+    try {
+      s = await hasRooms({ ...opts, force: true });
+    } catch (e) {
+      if (signal?.aborted || e?.name === 'AbortError') throw err('cancelled');
+      throw e;
+    }
+    checkAbort(signal);
+    if (s) {
+      known = Promise.resolve(s); // from GitHub Pages our server may have come or gone since we last asked
+      knownAt = performance.now();
+      knownEpoch = getDiscoveryEpoch();
+    }
+  }
+  checkAbort(signal);
   return !!written() && !!s?.rules && s.rules !== written();
 };
 /** a connection. Which addresses it may use is up to our server: none but our own unless its owner set one */
@@ -95,50 +155,93 @@ function door(room, mail) {
 }
 /** a guest's way to the host of this code: { way, relay, end() }. Straight, or through the server if it offers that. Whichever opens first is
  *  taken, the other one stays there or is tried again (way.js). The line to the server also leads to the other guests */
-async function reach(at, seat) {
+async function reach(at, seat, opts = {}) {
+  const { signal } = opts || {};
+  checkAbort(signal);
   let mail;
   try {
-    mail = seat || await Mail.join(at.code);
+    mail = seat || (await Mail.join(at.code, { signal }));
   } catch (e) {
+    if (signal?.aborted || e?.name === 'AbortError') throw err('cancelled');
     throw said(e);
   }
-  const s = await server(),
-    way = new Way({ first: true, make: link, signal: (q) => mail.send('host', q.m), calm: () => calm(at.room) }),
-    line = { way, relay: null, over: false, miss: 0 },
-    dial = () => {
-      if (line.over || line.relay || !s?.relay) return;
-      const R = (line.relay = new Relay(mail));
-      R.onlink = (l) => ((line.miss = 0), way.over ? l.close() : way.add(l, true));
-      R.onend = (code) => {
-        if (line.relay === R) line.relay = null;
-        if (code === 4009) {
-          line.over = true;
-          if (!way.open) lost();
-          return;
-        }
-        // the seat is ours as long as the table is there
-        if (!line.over && ++line.miss < 8) setTimeout(dial, Math.min(20000, 500 * 2 ** line.miss));
+  if (signal?.aborted) {
+    mail.stop.abort();
+    throw err('cancelled');
+  }
+  const isAuth = !!mail?.serverAuth;
+  if (isAuth) mail.stop.abort();
+  let s;
+  try {
+    s = await server({ signal });
+  } catch (e) {
+    mail.stop.abort();
+    throw e;
+  }
+  if (signal?.aborted) {
+    mail.stop.abort();
+    throw err('cancelled');
+  }
+  const way = isAuth
+      ? new Way({ first: false, make: () => Promise.reject(err('far')), signal: () => {}, calm: () => calm(at.room) })
+      : new Way({ first: true, make: link, signal: (q) => mail.send('host', q.m), calm: () => calm(at.room) }),
+    line = { way, relay: null, over: false, miss: 0, serverAuth: isAuth, mail };
+  let retryTimer = 0,
+    stopMailTimer = 0,
+    soon = 0,
+    lost = () => {},
+    tried = isAuth;
+  const dial = () => {
+    if (line.over || line.relay || !s?.relay) return;
+    const R = (line.relay = new Relay(mail));
+    R.onlink = (l) => ((line.miss = 0), way.over ? l.close() : way.add(l, true));
+    R.onend = (code) => {
+      if (line.relay === R) line.relay = null;
+      if (code === 4009) {
+        line.over = true;
         if (!way.open) lost();
-      };
+        return;
+      }
+      // the seat is ours as long as the table is there
+      if (!line.over && ++line.miss < 8) retryTimer = setTimeout(dial, Math.min(20000, 500 * 2 ** line.miss));
+      if (!way.open) lost();
     };
-  let lost = () => {},
-    tried = false;
+  };
   line.end = () => {
     line.over = true;
+    clearTimeout(soon);
+    clearTimeout(retryTimer);
+    clearTimeout(stopMailTimer);
     mail.stop.abort();
     line.relay?.end();
   };
-  mail.on = (_, m) => way.hear({ a: 1, m });
-  const beat = setInterval(() => way.tick(), 50),
-    soon = setTimeout(dial, canConnect() ? HEAD : 0);
+  if (!isAuth) mail.on = (_, m) => way.hear({ a: 1, m });
+  const beat = setInterval(() => way.tick(), 50);
   try {
     await new Promise((ok, no) => {
-      const t = setTimeout(() => no(err('far')), WAIT);
+      let settled = false;
+      const onAbort = () => finish(no, err('cancelled'));
+      const finish = (fn, arg) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        signal?.removeEventListener('abort', onAbort);
+        fn(arg);
+      };
+      const t = setTimeout(() => finish(no, err('far')), WAIT);
+      if (signal?.aborted) return finish(no, err('cancelled'));
+      signal?.addEventListener('abort', onAbort, { once: true });
       // no straight way: then only the other one is left. Neither: nothing
-      lost = () => tried && !line.relay && (clearTimeout(t), no(err('far')));
+      lost = () => tried && !line.relay && finish(no, err('far'));
       way.onfail = () => ((tried = true), dial(), lost());
-      way.onopen = () => (clearTimeout(t), ok());
-      mail.onend = () => way.open || no(err('code'));
+      way.onopen = () => finish(ok);
+      if (!isAuth) mail.onend = () => way.open || finish(no, err('code'));
+      if (isAuth) {
+        if (!s?.relay) return finish(no, err('far'));
+        dial();
+      } else {
+        soon = setTimeout(dial, canConnect() ? HEAD : 0);
+      }
     });
   } catch (e) {
     clearTimeout(soon);
@@ -149,7 +252,7 @@ async function reach(at, seat) {
     clearInterval(beat);
   }
   // what is still on its way by letter belongs to the first try
-  setTimeout(() => mail.stop.abort(), WAIT + 3000);
+  if (!isAuth) stopMailTimer = setTimeout(() => mail.stop.abort(), WAIT + 3000);
   return line;
 }
 function make(o, at) {
@@ -193,19 +296,60 @@ function make(o, at) {
   });
   return room;
 }
-export async function openRoom(me) {
-  if (!(await server())) throw err('server');
-  if (await stale()) throw err('version');
-  const seat = await Mail.host({ v: print() }).catch((e) => Promise.reject(said(e)));
-  if (seat.serverAuth) return guestSeat(seat.code, me, '', seat);
-  return hostSeat(me, seat);
+export async function openRoom(me, opts = {}) {
+  const { signal, onPhase } = opts || {};
+  checkAbort(signal);
+  onPhase?.('server');
+  if (!(await server({ signal }))) throw err('server');
+  if (await stale({ signal })) throw err('version');
+  checkAbort(signal);
+  onPhase?.('host');
+  const seat = await Mail.host({ v: print(), signal }).catch((e) =>
+    Promise.reject(signal?.aborted || e?.name === 'AbortError' ? err('cancelled') : said(e)),
+  );
+  if (signal?.aborted) {
+    seat.close();
+    throw err('cancelled');
+  }
+  if (seat.serverAuth) {
+    onPhase?.('peer');
+    return guestSeat(seat.code, me, '', seat, { signal });
+  }
+  const room = hostSeat(me, seat);
+  if (signal?.aborted) {
+    room.leave();
+    throw err('cancelled');
+  }
+  return room;
 }
-export async function joinServer(me, previous) {
-  if (!(await server())) throw err('server');
-  if (await stale()) throw err('version');
-  const seat = await Mail.lobby(print()).catch((e) => Promise.reject(said(e)));
+export async function joinServer(me, previous, opts = {}) {
+  const { signal, onPhase } = opts || {};
+  checkAbort(signal);
+  onPhase?.('server');
+  if (!(await server({ signal }))) throw err('server');
+  if (await stale({ signal })) throw err('version');
+  checkAbort(signal);
+  onPhase?.('world');
+  const seat = await Mail.lobby(print(), { signal }).catch((e) =>
+    Promise.reject(signal?.aborted || e?.name === 'AbortError' ? err('cancelled') : said(e)),
+  );
+  if (signal?.aborted) {
+    seat.close();
+    throw err('cancelled');
+  }
   const token = previous?.code === seat.code ? previous.token : '';
-  const room = seat.serverAuth || seat.id !== 'host' ? await guestSeat(seat.code, me, token, seat) : hostSeat(me, seat);
+  let room;
+  if (seat.serverAuth || seat.id !== 'host') {
+    onPhase?.('peer');
+    room = await guestSeat(seat.code, me, token, seat, { signal });
+  } else {
+    onPhase?.('host');
+    room = hostSeat(me, seat);
+  }
+  if (signal?.aborted) {
+    room.leave();
+    throw err('cancelled');
+  }
   room.shared = true;
   if (room.hosting && !seat.serverAuth) room.choose({ mode: 'world' });
   return room;
@@ -216,10 +360,15 @@ function hostSeat(me, seat) {
   door(room, mail);
   return room;
 }
-export async function joinRoom(code, me, token = '') {
-  if (!(await server())) throw err('server');
-  if (await stale()) throw err('version');
-  return guestSeat(String(code).toUpperCase(), me, token);
+export async function joinRoom(code, me, token = '', opts = {}) {
+  const { signal, onPhase } = opts || {};
+  checkAbort(signal);
+  onPhase?.('server');
+  if (!(await server({ signal }))) throw err('server');
+  if (await stale({ signal })) throw err('version');
+  checkAbort(signal);
+  onPhase?.('peer');
+  return guestSeat(String(code).toUpperCase(), me, token, undefined, { signal });
 }
 /**
  * Two at a table of the server, and nothing else: seat is what it gave us, calm() as in way.js. One of them calls (g1), the other one (host) answers.
@@ -293,12 +442,19 @@ export function between(seat, calm) {
   Object.defineProperty(line, 'far', { get: () => way.far });
   return line;
 }
-async function guestSeat(code, me, token, seat) {
+async function guestSeat(code, me, token, seat, opts = {}) {
+  const { signal } = opts || {};
+  checkAbort(signal);
   const at = { code },
-    line = (at.line = await reach(at, seat)),
-    room = make({ me, token }, at);
+    line = (at.line = await reach(at, seat, { signal }));
+  if (signal?.aborted) {
+    line.end();
+    line.way.close();
+    throw err('cancelled');
+  }
+  const room = make({ me, token }, at);
   room.code = code;
-  if (seat?.serverAuth) room.doc.serverAuth = true;
+  if (seat?.serverAuth || line.serverAuth) room.doc.serverAuth = true;
   room.link(line.way);
   if (typeof globalThis.addEventListener === 'function') {
     const bye = () => room.leave();
@@ -312,13 +468,31 @@ async function guestSeat(code, me, token, seat) {
     });
   }
   return new Promise((ok, no) => {
+    let done = false;
+    const cleanup = () => {
+      clearTimeout(t);
+      stop();
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onAbort = () => {
+      if (done) return;
+      done = true;
+      cleanup();
+      room.leave();
+      line.end();
+      line.way.close();
+      no(err('cancelled'));
+    };
     const t = setTimeout(() => room.finish('far'), 8000),
       stop = room.on((what, d) => {
         if (what !== 'welcome' && what !== 'end') return;
-        clearTimeout(t);
-        stop();
+        if (done) return;
+        done = true;
+        cleanup();
         // we have just asked: ours are the newest rules, so it is the others who have to load the page again
         what === 'end' ? no(err(d.why === 'version' && written() ? 'older' : d.why || 'lost')) : ok(room);
       });
+    if (signal?.aborted) return onAbort();
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 }
