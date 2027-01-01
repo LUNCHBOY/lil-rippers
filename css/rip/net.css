@@ -152,13 +152,16 @@ button.npress:is(:hover,:focus-visible) .nn,:is(.pad,.keys) button.npress:focus 
 .ntype.seek i.on{animation:nseek 1s calc(var(--k,0)*.1s) infinite}.ntype.seek i:nth-child(2){--k:1}.ntype.seek i:nth-child(3){--k:2}.ntype.seek i:nth-child(4){--k:3}.ntype.seek i:nth-child(5){--k:4}
 @keyframes nseek{0%,50%,100%{transform:none}25%{transform:translateY(-.22em)}}
 /* connecting & offline fallback */
-.nwait{gap:2em;align-items:flex-start}
+.nwait{gap:1.5em;align-items:flex-start}
 .nwait .nhead{width:100%}
-.nwait-row{display:flex;align-items:center;gap:1.1em}
-.nspin{display:inline-block;flex:none;width:2.1em;height:2.1em;border-radius:50%;background:conic-gradient(var(--hot) 0 17%,var(--butter) 0 33%,var(--hot) 0 50%,var(--butter) 0 67%,var(--hot) 0 83%,var(--butter) 0);box-shadow:0 0 0 .14em var(--ink);animation:nspin .7s linear infinite}
-@keyframes nspin{to{transform:rotate(1turn)}}
-.nroom:where(.calm *) .nspin{animation:none}
-@media(prefers-reduced-motion:reduce){.nspin{animation:none}}
+.nturn{width:10.5em;height:10.5em;margin:-.4em 0 -.6em -.8em;overflow:hidden;flex:none}
+.nturn canvas{display:block;width:100%;height:100%;will-change:transform}
+.nturn .nturn-strip{width:1600%;height:100%;animation:nturn .8s steps(16) infinite}
+.nturn .nturn-rock{transform-origin:50% 92%;animation:nturn-rock .7s ease-in-out infinite alternate}
+@keyframes nturn{to{transform:translateX(-100%)}}
+@keyframes nturn-rock{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.nroom:where(.calm *) .nturn canvas{animation:none}
+@media(prefers-reduced-motion:reduce){.nturn canvas{animation:none}}
 .nwait-say{margin:0;font:400 2em/1.2 var(--show);color:var(--ink)}
 .nwait-sub{margin:0;max-width:24em;font:700 1.48em/1.35 var(--text);color:var(--ink)}
 .nwait-code .code i{font-size:2.1em}
