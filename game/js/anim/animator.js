@@ -176,6 +176,7 @@ export class Animator {
     this.key = '';
     this.g = gaitAt({}, 1);
     this.gv = 0;
+    this.jogs = 0; // 1: a run, 0: a sprint
     // springs. lean: forward, left. body: hips left up fwd (cm), chest bend turn lean. head: turn, down. hands: where they reach (m)
     this.sLean = new Springs(2, 2.1, 0.62);
     this.sBody = new Springs(6, 2.6, 0.5);
@@ -643,12 +644,16 @@ export class Animator {
     const pace = Math.max(Math.min(this.gv, sp * 1.15), sp, 0.12);
     m.ux = this.pv[0] / pace;
     m.uz = this.pv[2] / pace;
-    gaitAt(this.g, Math.max(this.own ? Math.min(this.gv, this.own.pace) : this.gv, 0.45));
+    // a run or a sprint? That goes by how fast they really are, not by their size
+    const easy = this.own || p.mode === MOVE.WALLRUN ? 0 : 1 - ease(6.75, 7.5, sp * this.fit.size);
+    this.jogs = this.feet.on ? damp(this.jogs, easy, 9, dt) : easy;
+    gaitAt(this.g, Math.max(this.own ? Math.min(this.gv, this.own.pace) : this.gv, 0.45), this.jogs);
     // short steps are for walking and running. Flat out nobody can afford them
     const own = lerp(this.style.stride, 1, 0.5 * ease(2, 3, this.g.k)),
       st = T.anim.step * own * this.rig.body.leg * (m.back ? 0.72 : 1) * (1 - 0.25 * side);
     if (st !== 1) this.rescale(st);
     if (this.style.lift) this.g.raise(lerp(1, this.style.lift, 0.6 + 0.4 * ease(0.3, 1.3, this.g.k)));
+    if (this.young > 0) this.g.raise(1 - 0.28 * this.young * this.g.easy); // short legs are bent more as it is
     this.g.wide = Math.max(0.012, this.g.wide + (this.style.wide || 0));
     // short legs at this speed: longer leaps, not legs in a blur
     const leap = this.own ? this.gv / this.g.stride / this.own.strides : 1 + 0.42 * ease(9.5, 17, this.gv);
@@ -777,6 +782,7 @@ export class Animator {
     // walking everybody has all of their own ways. Flat out the arms and the back have less room for them
     const fast = 0.55 * ease(0.8, 2, this.g.k);
     S.tot = !!this.own;
+    S.young = this.young;
     S.bounce = s.bounce * X.bounce * (1 + 0.25 * this.young);
     S.sway = s.sway * X.sway;
     S.twist = lerp(s.twist, 1, fast);
@@ -822,6 +828,12 @@ export class Animator {
         o[P.out] += 3 * aside;
         o[P.twist] -= 9 * aside;
         o[P.wrist] -= 10 * aside;
+        // and in front the hand of a runner comes up to the chest, never before the face, whoever carries the arms high
+        if (this.g.easy > 0) {
+          const up = this.g.easy * 7 * Math.log1p(Math.exp((o[P.fwd] - lean + o[P.elbow] - 139) / 7));
+          o[P.fwd] -= 0.45 * up;
+          o[P.elbow] -= 0.55 * up;
+        }
       }
       if (s.back) layer(o, L.IDLES.guard[0], 0.9 * (1 - ease(0.2, 0.5, this.g.k)), L.ARMS);
       if (ctx.hold) {

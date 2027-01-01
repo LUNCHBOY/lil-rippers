@@ -3,7 +3,7 @@
 // One stride is phase 0..1. The left foot lands at 0, the right at 0.5. Phase is driven by the distance covered, never by the clock,
 // so feet cannot skate. What each foot does on the ground follows from that; only its way through the air is drawn here.
 import { C, NC, STAND } from './pose.js';
-import { TAU, clamp, lerp } from './math.js';
+import { TAU, clamp, ease, lerp } from './math.js';
 /*
   stride   metres in a full stride (two steps)
   duty     part of the stride a foot spends on the ground
@@ -103,8 +103,14 @@ const GAITS = [
   },
 ];
 const NUM = ['stride', 'duty', 'lead', 'wide', 'land', 'off', 'peel'];
-/** the gait for a speed, blended into o. Allocates once */
-export function gaitAt(o, v) {
+/*
+  A run that is not a sprint. By leg length a small body runs at the speed a tall one sprints at, so speed alone made every run look flat out:
+  knees up at the hips and next to nothing left for the sprint. `easy` says it is only a run (animator.js). Then the knees stay well below the
+  hips, because the foot comes through lower, and the arms swing wider instead. The steps, their length and their time stay what they are
+*/
+const LOW = [0.28, 0.29, 0.21, 0.1]; // the foot comes no higher than this, metres, at each of the four points of its way through the air
+/** the gait for a speed, blended into o. easy 0..1: a run, not a sprint. Allocates once */
+export function gaitAt(o, v, easy = 0) {
   o.leap ||= leap;
   o.raise ||= raise;
   o.short ||= short;
@@ -128,6 +134,7 @@ export function gaitAt(o, v) {
   o.i = i;
   o.t = k;
   o.slow = slow;
+  o.easy = easy * ease(0.55, 1.5, o.k);
   shape(o, a, b, k, q);
   return o;
 }
@@ -166,6 +173,7 @@ function shape(o, a, b, k, q) {
   S[0][3] = o.peel;
   for (let n = 0; n < 4; n++)
     for (let c = 0; c < 4; c++) S[n + 1][c] = lerp(a.swing[n][c], b.swing[n][c], k) * (c === 1 || c === 2 ? q : 1);
+  if (o.easy > 0) for (let n = 0; n < 4; n++) S[n + 1][2] = lerp(S[n + 1][2], Math.min(S[n + 1][2], LOW[n]), o.easy);
   S[5][0] = 1;
   S[5][1] = o.lead;
   S[5][2] = 0;
@@ -345,11 +353,12 @@ export function bodyAt(o, g, ph, s, size = 1) {
     const P = n ? C.R : C.L,
       f = ph + n * 0.5,
       sw = once(f, at('arm', 2)), // 1: this arm is furthest forward
-      a = s.arms * z;
-    o[P.fwd] = at('arm', 0) * z + at('arm', 1) * sw * a;
+      a = s.arms * z,
+      w = g.easy * (1 - 0.6 * (s.young || 0)); // small ones have their hands in their face soon enough
+    o[P.fwd] = at('arm', 0) * z + at('arm', 1) * sw * a + w * (3 + 9 * sw) * z;
     o[P.out] = at('out', 0) - at('out', 1) * sw * a;
-    o[P.twist] = at('twist', 0) + at('twist', 1) * sw * a;
-    o[P.elbow] = at('elbow', 0) + at('elbow', 1) * once(f, at('elbow', 2)) * a;
+    o[P.twist] = at('twist', 0) + at('twist', 1) * sw * a - w * (4 + 10 * sw) * z; // the hand in front stays on its own side
+    o[P.elbow] = at('elbow', 0) + (at('elbow', 1) * a + 9 * w * z) * once(f, at('elbow', 2));
     o[P.wrist] = at('hand', 0) - at('hand', 1) * once(f, at('hand', 2)) * a;
     o[P.shrug] = at('shrug', 0) - at('shrug', 1) * sw * a;
     o[P.push] = 7 * sw * a * Math.min(1, k * 0.6 + 0.3);
