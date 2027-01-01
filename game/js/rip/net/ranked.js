@@ -74,7 +74,17 @@ const clockOf = (t) => {
 };
 // ---------- on every screen ----------
 let app = null,
-  page = null; // the page, while it is there
+  page = null, // the page, while it is there
+  signTimer = 0;
+function syncSignTimer() {
+  const q = L.now(),
+    need = q.state === 'seek' || q.state === 'found' || !!(late && performance.now() < late.until);
+  if (need && !signTimer) signTimer = setInterval(sign, 250);
+  else if (!need && signTimer) {
+    clearInterval(signTimer);
+    signTimer = 0;
+  }
+}
 /** once, the first time somebody opens the page */
 function begin(a) {
   if (app) return;
@@ -87,8 +97,9 @@ function begin(a) {
     title(q);
     page?.draw();
     sign();
+    syncSignTimer();
   });
-  setInterval(sign, 250);
+  syncSignTimer();
   addEventListener('keydown', keys, true);
 }
 /** the game has begun. Whoever has played ranked gets what they have won in the meantime, and hears of it once */
@@ -103,6 +114,7 @@ export async function home(a) {
   begin(a);
   late = { until: performance.now() + 20000, n: all[0].n, won: looks.length > 0 };
   sign();
+  syncSignTimer();
 }
 let was = '',
   name = '';
@@ -130,6 +142,7 @@ let node = null,
   pads = [];
 /** while somebody does something else: that we are still looking, and that somebody was found */
 function sign() {
+  syncSignTimer();
   const q = L.now(),
     call = q.state === 'found',
     // in a battle nothing lies over it, unless it matters
@@ -394,6 +407,7 @@ export default (a) => {
     const { all, looks } = L.news(S(), mine);
     if (!all.length) return;
     late = null;
+    syncSignTimer();
     const got = looks.map(look_).filter(Boolean),
       newest = all.filter((q) => q.n === all[0].n),
       [first] = newest,
