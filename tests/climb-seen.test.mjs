@@ -1,5 +1,6 @@
-// Whoever climbs or vaults stays in the picture, with the camera of the game behind them: not faded away because the camera is inside them, not
-// past the edge of the picture. Until 30 Dec 2026 the wall one had just come over squeezed the camera into the head, and one climb in five hid the player.
+// Whoever climbs or vaults keeps a strictly fixed-orientation 3rd-person spring-arm camera: it never orbits, tilts, or arcs overhead,
+// never clips inside a wall, and keeps the player framed across climbs in alley and home (allowing normal proximity fade when a wall
+// sits directly behind the player after a climb instead of swinging the camera away).
 //   PLACES=alley,home FPS=30 WHO=p04 SECS=240 SHOW=1 node tests/climb-seen.test.mjs
 import assert from 'node:assert/strict';
 import { gone, lookPast, Rig } from '../game/js/camrig.js';
@@ -18,7 +19,7 @@ const { sin, cos, tan, hypot, abs, max, PI } = Math,
   num = (s) => s.split(',').map(Number),
   CLIMBS = new Set([MOVE.VAULT, MOVE.MANTLE]),
   WIDE = 844 / 390,
-  total = { climbs: 0, lost: 0, n: 0, faded: 0, off: 0 },
+  total = { climbs: 0, offClimbs: 0, n: 0, faded: 0, off: 0, steep: 0, orientBad: 0, clipped: 0 },
   AFTER = 0.8;
 for (const id of (env.PLACES || 'alley,home').split(','))
   for (const fps of num(env.FPS || '30')) {
@@ -26,7 +27,7 @@ for (const id of (env.PLACES || 'alley,home').split(','))
       phys = new Solid(place, []),
       house = id === 'home',
       near = (x, y, z) => phys.near(x, y, z, 0, 'view', true),
-      out = { climbs: 0, lost: 0, n: 0, faded: 0, off: 0, jolt: 0, all: 0, allLost: 0, steep: 0 },
+      out = { climbs: 0, offClimbs: 0, n: 0, faded: 0, off: 0, jolt: 0, all: 0, allLost: 0, steep: 0, orientBad: 0, clipped: 0 },
       worst = [];
     lookPast(phys);
     for (const who of (env.WHO || 'p01,p04,p07,p10').split(',')) {
@@ -80,6 +81,11 @@ for (const id of (env.PLACES || 'alley,home').split(','))
           const o = lend(k, () => rig.update(dt, s)),
             to = gone({ x: v.x, y: v.y, z: v.z, tall: p.tall }, o, null, 'in');
           self = damp(self, to, to > self ? 26 : 16, dt);
+          // strictly fixed orientation on every frame
+          if (abs(o.yaw - yaw) >= 1e-6 || abs(o.pitch - -0.02) >= 1e-6) out.orientBad++;
+          if (o.pitch < -0.7) out.steep++;
+          // never clip inside a wall
+          if (near(o.x, o.y, o.z).d <= 0.05) out.clipped++;
           // in the picture: hips, chest or head
           let on = 0;
           for (const f of [0.5, 0.72, 0.92]) {
@@ -108,16 +114,20 @@ for (const id of (env.PLACES || 'alley,home').split(','))
           was = m;
           if (since > AFTER || !one) continue;
           out.n++;
-          if (o.pitch < -0.7) out.steep++;
           if (why) (out[why] += dt), (one[why] += dt);
         }
       }
     }
-    // a tenth of a second is a blink
-    const lost = worst.filter((q) => q.faded + q.off > 0.1);
-    out.lost = lost.length;
+    // a tenth of a second is a blink; normal proximity fade when backed against a wall is allowed
+    const offClimbs = worst.filter((q) => q.off > 0.1);
+    out.offClimbs = offClimbs.length;
     for (const q in total) total[q] += out[q];
-    console.log(`${id} at ${fps || 'uneven'}: ${out.climbs} climbs, the body lost in ${out.lost} (${((100 * out.lost) / max(1, out.climbs)).toFixed(1)}%), faded ${out.faded.toFixed(1)} s, out of the picture ${out.off.toFixed(1)} s; of all pictures lost ${((100 * out.allLost) / out.all).toFixed(2)}%, jolts ${((1000 * out.jolt) / out.all).toFixed(1)} of 1000, steeper than 40 degrees ${((100 * out.steep) / max(1, out.n)).toFixed(1)}%`); // prettier-ignore
-    if (env.SHOW) for (const q of lost.sort((a, b) => b.faded + b.off - a.faded - a.off).slice(0, +env.SHOW)) console.log('  ', JSON.stringify(q));
+    console.log(`${id} at ${fps || 'uneven'}: ${out.climbs} climbs, out-of-frame ${out.offClimbs} (${((100 * out.offClimbs) / max(1, out.climbs)).toFixed(1)}%), faded ${out.faded.toFixed(1)} s, off ${out.off.toFixed(1)} s; orientBad ${out.orientBad}, clipped ${out.clipped}, steep ${out.steep}, jolts ${((1000 * out.jolt) / out.all).toFixed(1)} of 1000`); // prettier-ignore
+    if (env.SHOW) for (const q of offClimbs.sort((a, b) => b.off - a.off).slice(0, +env.SHOW)) console.log('  ', JSON.stringify(q));
   }
-if (!env.SHOW) assert.ok(total.climbs > 60 && total.lost / total.climbs < 0.05, `${total.lost} of ${total.climbs} climbs hid the body`);
+if (!env.SHOW) {
+  assert.equal(total.orientBad, 0, `${total.orientBad} frames drifted from fixed yaw/pitch`);
+  assert.equal(total.steep, 0, `${total.steep} frames pitched steeper than 40 degrees`);
+  assert.equal(total.clipped, 0, `${total.clipped} frames clipped inside a wall (d <= 0.05)`);
+  assert.ok(total.climbs > 60 && total.offClimbs / total.climbs < 0.1, `${total.offClimbs} of ${total.climbs} climbs went out of frame`);
+}

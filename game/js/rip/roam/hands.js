@@ -46,6 +46,7 @@ export class Hands {
       live: true,
       device: matchMedia('(pointer:coarse) and (hover:none)').matches ? 'touch' : 'keys',
       locked: false,
+      lockIgnore: 0,
       arT: 0,
       padWas: [],
       leaving: false,
@@ -118,8 +119,14 @@ export class Hands {
     });
     if (offOverlay) this.off.push(offOverlay);
     on('mousemove', (e) => {
-      // Chrome sometimes reports one wild jump just after the cursor is captured
-      if (!this.live || !this.locked || Math.abs(e.movementX) + Math.abs(e.movementY) > 900) return;
+      if (!this.live || !this.locked) return;
+      // Ignore the first 2 mousemove events right after acquiring pointer lock (Chrome post-lock warp jump)
+      if (this.lockIgnore > 0) {
+        this.lockIgnore--;
+        return;
+      }
+      // Drop abnormal single-event pointer-lock jump spikes
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 300) return;
       this.device = 'mouse';
       this.view.turn(e.movementX, e.movementY);
     });
@@ -138,6 +145,7 @@ export class Hands {
     on('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === this.cv;
+      if (!was && this.locked) this.lockIgnore = 2;
       // Keep WASD held through capture. The mouse handlers already check for missed releases.
       if (!this.locked) drop();
       if (this.locked && !this.live) document.exitPointerLock();
