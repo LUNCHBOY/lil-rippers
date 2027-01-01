@@ -300,7 +300,8 @@ export class Feet {
           this.plant(q, m);
     // a foot already in the air goes first; else the one that is further behind
     if (a.st !== PLANT || b.st !== PLANT) {
-      f = a.st !== PLANT ? a : b;
+      // (down from a jump it is the one behind: the one in front lands)
+      f = !this.tot && a.st === POSE && b.st === POSE ? (along(a) < along(b) ? a : b) : a.st !== PLANT ? a : b;
       const u = clamp(f.st === STEP ? f.t / f.T : 0.3, 0.05, 0.7);
       this.phase = (g.duty + (1 - g.duty) * u + f.off) % 1;
       // one that was nearly down takes a little step round, it does not wipe over the ground

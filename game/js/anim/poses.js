@@ -2331,6 +2331,26 @@ export const AIR = {
     footL: { out: 11, up: 37, fwd: 33, heel: 2 },
     footR: { out: 10, up: 34, fwd: -34, heel: 92 },
   }),
+  /** the top of a leap out of a run: one big open stride, held. The leg behind stays behind, the arms are wings */
+  soar: pose({
+    hips: { up: 3, fwd: 2, tilt: 12, turn: -4 },
+    chest: { bend: 2, turn: 8 },
+    head: { down: -4 },
+    L: { shrug: 8, fwd: -26, out: 52, twist: 2, elbow: 46, wrist: -10, curl: 0.3, point: 0.15 },
+    R: { shrug: 9, fwd: 52, out: 44, twist: 6, elbow: 54, curl: 0.3, point: 0.15 },
+    footL: { out: 10, up: 34, fwd: 44, heel: 2 },
+    footR: { out: 9, up: 24, fwd: -56, heel: 88 },
+  }),
+  /** and down out of it: the front leg stretches for the ground, the other one is still on its way */
+  reach: pose({
+    hips: { up: 1, fwd: -2, tilt: 9, turn: -3 },
+    chest: { bend: 7, turn: 5 },
+    head: { down: 8 },
+    L: { shrug: 9, fwd: -14, out: 60, twist: 2, elbow: 36, palm: 10, wrist: -14, curl: 0.2, point: 0.1, thumb: 0.1 },
+    R: { shrug: 9, fwd: 30, out: 54, twist: 4, elbow: 40, palm: 10, wrist: -12, curl: 0.2, point: 0.1, thumb: 0.1 },
+    footL: { out: 9, up: 5, fwd: 38, heel: -8, knee: 4 },
+    footR: { out: 9, up: 26, fwd: -48, heel: 80 },
+  }),
   /** the top of a hop: knees up */
   tuck: pose({
     hips: { up: 3, fwd: -2, tilt: 12 },
