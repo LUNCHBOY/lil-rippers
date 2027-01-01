@@ -557,8 +557,8 @@ export default (app) => {
     else if (kind === 'mate') act === 'wait' || (play('pick'), S.mates.dare(id));
     else if (act === 'battle') battle(id);
     else {
-      // that may have been the word that starts a battle: no camera then
-      if (!S.folk.talk(id)?.off) beside(id);
+      // Keep the fixed 3rd-person camera steady when talking to folk (no side orbit)
+      S.folk.talk(id);
     }
   }
   async function menu(friends) {
