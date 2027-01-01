@@ -34,6 +34,8 @@ import { scan, scanButton } from '../ui/scan.js';
 import { enter as befriend, goTo, wants } from './friends.js';
 import { townOf } from '../folk/town.js';
 import { wipe } from '../roam/wipe.js';
+import { seen } from '../intro/film.js';
+import { played, tutorial } from '../intro/first.js';
 export { friends, onFriends, goTo, ask, asked, wants, watch } from './friends.js';
 /** in a cup everybody is equally strong, so that is what the numbers say */
 const FAIR = { fair: true };
@@ -68,6 +70,12 @@ const KEEP = 'rip-room', // in this tab only: which room, and what proves that w
     full: 'The room is full.',
     kicked: 'The host took you out.',
     lost: 'Connection lost.',
+  },
+  PHASE_TEXT = {
+    server: 'Looking for a server…',
+    world: 'Looking for an open world…',
+    host: 'Starting your own world…',
+    peer: 'Connecting to host…',
   },
   SAY = {
     joined: (n) => `${n} is here`,
@@ -379,17 +387,120 @@ export default (app) => {
   const paper = () => from(`<svg class="npaper" viewBox="0 0 1600 340" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 34L420 22L980 36L1610 8V340H-10Z" fill="#f2552c"/><path d="M-10 52L520 38L1010 52L1610 26V340H-10Z" fill="#fff1d6"/><path d="M900 340L1060 120L1610 84V340Z" fill="#fbe3cc"/></svg>`); // prettier-ignore
   const portrait = (person, i) => film(reel(app.R, who(person), { n: 1, w: 560, h: 634, mid: 0.72, tall: 0.62, turn: i ? -0.42 : 0.42, start: 0.8 }), 'nman'); // prettier-ignore
   const top = (ripper, n, cls) => Object.assign(thumb(app.R, ripper, n), { className: cls });
+  let selfArt = null; // { key, reel, man, top, drawn }
+  const myArt = (me) => {
+    const key = `${me.person}\0${JSON.stringify(me.ripper)}`;
+    if (selfArt?.key === key) {
+      if (selfArt.reel.done && !selfArt.drawn) {
+        const x = selfArt.man.getContext('2d');
+        x.clearRect(0, 0, selfArt.reel.w, selfArt.reel.h);
+        x.drawImage(selfArt.reel.canvas, 0, 0, selfArt.reel.w, selfArt.reel.h, 0, 0, selfArt.reel.w, selfArt.reel.h);
+        selfArt.drawn = true;
+      }
+      return selfArt;
+    }
+    selfArt?.man?.stop?.();
+    const r = reel(app.R, who(me.person), { n: 1, w: 560, h: 634, mid: 0.72, tall: 0.62, turn: 0.42, start: 0.8 });
+    const man = film(r, 'nman');
+    const art = { key, reel: r, man, top: top(me.ripper, 512, 'ntop'), drawn: false };
+    r.ready.then(() => {
+      if (selfArt === art && r.done && !art.drawn) {
+        const x = man.getContext('2d');
+        x.clearRect(0, 0, r.w, r.h);
+        x.drawImage(r.canvas, 0, 0, r.w, r.h, 0, 0, r.w, r.h);
+        art.drawn = true;
+      }
+    });
+    return (selfArt = art);
+  };
   // ---- the door
   let busy = '',
+    phase = '',
+    connectAbort = null,
+    offlineFallback = false,
+    enteredShared = false,
     came = false, // straight here by a friend's link, without typing anything
     why = '',
     typed = '',
     letters = location.protocol === 'https:' ? 5 : 4; // in a code of this server: more where strangers can reach it. It says so itself in a moment
+  function playOffline() {
+    play('pick');
+    offlineFallback = false;
+    enteredShared = false;
+    const S = save(app);
+    if (!S.data.rippers.length) return app.go('start');
+    if (!seen(S.data)) return app.go('opening');
+    if (played(S.data)) return app.go('hub');
+    wipe.cover('#fff6e0');
+    return tutorial(app);
+  }
+  function cancelConnect() {
+    const ac = connectAbort;
+    connectAbort = null;
+    busy = '';
+    phase = '';
+    offlineFallback = false;
+    why = '';
+    ac?.abort();
+    play('back');
+    if (enteredShared) {
+      enteredShared = false;
+      return app.go(!leads || leads === 'title' ? 'title' : 'hub', { door: 'online' });
+    }
+    door();
+  }
+  function connecting() {
+    tidy();
+    sig = '';
+    const me = self(app),
+      art = myArt(me);
+    let inner;
+    if (busy) {
+      const heading = busy === 'server' ? 'Joining world' : busy === 'join' ? 'Joining room' : 'Opening room';
+      const extra =
+        busy === 'server'
+          ? el('p.nwait-sub', {}, 'If none is open, you will start your own.')
+          : busy === 'join' && typed
+            ? el(
+                'div.ntype.seek.nwait-code',
+                {},
+                el('span.code', { role: 'img', 'aria-label': 'Room code ' + typed }, [...typed].map((c) => el('i.on', {}, c))),
+              )
+            : null;
+      inner = [
+        el('div.nhead', {}, el('h2', {}, heading)),
+        el(
+          'div.nwait-row',
+          {},
+          el('i.nspin', { 'aria-hidden': 'true' }),
+          el('p.nwait-say', { role: 'status', 'aria-live': 'polite' }, PHASE_TEXT[phase] || 'Connecting…'),
+        ),
+        extra,
+        el('div.nwait-go', {}, btn('.txt', 'Cancel', cancelConnect, { data: { k: 'cancel' } })),
+      ];
+    } else {
+      inner = [
+        el('div.nhead', {}, el('h2', {}, 'No server found')),
+        el('p.nwait-sub', {}, 'Play offline on this device, or try again.'),
+        el(
+          'div.nwait-go',
+          {},
+          btn('.hot.big', 'Play offline', playOffline, { data: { k: 'offline' } }),
+          btn('.txt', 'Try again', () => ((offlineFallback = false), shared()), { data: { k: 'retry' } }),
+          btn('.txt', 'Rooms', () => ((offlineFallback = false), (enteredShared = false), (why = ''), door()), { data: { k: 'rooms' } }),
+          btn('.txt', 'Back', () => app.go(leads === 'title' ? 'title' : 'hub', { door: 'online' }), { data: { k: 'back' } }),
+        ),
+      ];
+    }
+    const box = el('div.nbox', {}, el('div.nyou', {}, art.man, art.top), el('i.nsheet'), el('div.ndoor.nwait', {}, inner));
+    fill(el('section.nroom.at-door.at-wait', {}, back(ground(who(me.person)), ''), box), busy ? 'cancel' : 'offline', 'retry');
+  }
   function door() {
     tidy();
     sig = '';
     let ready = false; // putting back what was typed must not send it off again
     const me = self(app),
+      art = myArt(me),
       S = save(app),
       nameAlert = el('p.trouble', { role: 'alert', hidden: true }),
       code = codeEntry({
@@ -438,7 +549,7 @@ export default (app) => {
     const box = el(
       'div.nbox',
       {},
-      el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')),
+      el('div.nyou', {}, art.man, art.top),
       el('i.nsheet'),
       el('label.nname', {}, 'Your name', name),
       nameAlert,
@@ -471,13 +582,26 @@ export default (app) => {
   };
   async function enter(kind, f) {
     if (busy) return;
+    const ac = new AbortController();
+    connectAbort = ac;
     busy = kind;
+    phase = 'server';
     why = '';
-    door();
+    offlineFallback = false;
+    connecting();
+    const onPhase = (nextPhase) => {
+      if (dead || connectAbort !== ac || ac.signal.aborted) return;
+      phase = nextPhase || '';
+      const sayEl = P.root.querySelector('.nwait-say');
+      if (sayEl) sayEl.textContent = PHASE_TEXT[phase] || 'Connecting…';
+      else connecting();
+    };
     try {
-      const room = await f();
-      busy = typed = '';
-      if (dead) return room.leave(); // they went away meanwhile
+      const room = await f({ signal: ac.signal, onPhase });
+      if (connectAbort === ac) connectAbort = null;
+      if (dead || ac.signal.aborted) return room.leave(); // they went away or cancelled meanwhile
+      busy = phase = typed = '';
+      enteredShared = false;
       if (kind !== 'join' && !room.shared) room.choose({ mode: kind });
       live(app, room);
       on.page = page;
@@ -486,11 +610,18 @@ export default (app) => {
       if (room.shared && room.hosting) walk();
       else if (!room.hosting) meet(room);
     } catch (e) {
+      if (connectAbort === ac) connectAbort = null;
+      if (dead || ac.signal.aborted || e?.why === 'cancelled') return;
       busy = '';
-      if (!e.why) console.warn('net:', e);
-      why = e.why || 'lost';
+      phase = '';
+      if (!e?.why) console.warn('net:', e);
+      why = e?.why || 'lost';
       keep(null);
-      if (dead) return;
+      if (kind === 'server' && why === 'server') {
+        offlineFallback = true;
+        play('deny');
+        return connecting();
+      }
       if (came && why === 'code') {
         // by a link or a QR code, and that room is over: they never saw this page, so it is no place to leave them
         address('');
@@ -524,9 +655,9 @@ export default (app) => {
     look();
   }
   const walk = (o) => (play('pick'), on.room.set({ ready: false }), app.go('roam', o));
-  const shared = () => (play('pick'), enter('server', () => joinServer(self(app), kept())));
-  const open = (mode) => (play('pick'), enter(mode, () => openRoom(self(app)))),
-    join = (code, token) => (play('pick'), (typed = code), enter('join', () => joinRoom(code, self(app), token)));
+  const shared = () => (play('pick'), enter('server', (o) => joinServer(self(app), kept(), o)));
+  const open = (mode) => (play('pick'), enter(mode, (o) => openRoom(self(app), o))),
+    join = (code, token) => (play('pick'), (typed = code), enter('join', (o) => joinRoom(code, self(app), token, o)));
   // ---- the room
   const page = {
       draw: (what) => (what === 'pings' ? pings() : draw()),
@@ -599,6 +730,7 @@ export default (app) => {
     if (sig === now) return;
     sig = now;
     tidy();
+    const art = myArt(me);
     const here = d.people.filter(p => p.here);
     const people = d.people.map(p => {
       const asks = wants(p.id), self = p.id === room.id;
@@ -636,7 +768,7 @@ export default (app) => {
     if (picture) panel.querySelector('.ninvite').append(picture);
     fill(el('section.nroom.at-door.at-world', {}, back(ground(who(me.person)), ''),
       el('div.nbox', {},
-        el('div.nyou', {}, portrait(me.person, 0), top(me.ripper, 512, 'ntop')), el('i.nsheet'),
+        el('div.nyou', {}, art.man, art.top), el('i.nsheet'),
         el('div.nparty', {}, el('h3', {}, 'Players  ' + here.length + ' / ' + MOST), el('ul' + (people.length > 8 ? '.many' : ''), {}, people)), panel)),
       'walk', 'link');
     paint(picture);
@@ -652,7 +784,7 @@ export default (app) => {
   }
   function draw() {
     if (dead) return;
-    if (!on) return door();
+    if (!on) return busy || offlineFallback ? connecting() : door();
     const { room } = on,
       d = room.doc,
       said = performance.now() - on.saidAt < 4000 ? on.said : '';
@@ -1002,6 +1134,12 @@ export default (app) => {
     ask(nameOf(p), l);
   }
   function away() {
+    if (busy) return cancelConnect();
+    if (offlineFallback) {
+      offlineFallback = false;
+      enteredShared = false;
+      return app.go(leads === 'title' ? 'title' : 'hub', { door: 'online' });
+    }
     if (!on) return app.go(leads === 'title' ? 'title' : 'hub', { door: 'online' });
       const bye = () => {
         const room = on?.room;
@@ -1040,15 +1178,25 @@ export default (app) => {
       server().then((s) => {
         if (dead || !(s?.letters > 0) || s.letters === letters) return;
         letters = Math.min(5, s.letters);
-        if (!on && !busy) door();
+        if (!on && !busy && !offlineFallback) door();
       });
-      if (o.shared || (!code && !why && was?.shared)) return void shared();
+      if (o.shared || (!code && !why && was?.shared)) {
+        enteredShared = true;
+        return void shared();
+      }
       if (code) return void join(code, was?.code === code ? was.token : undefined);
       if (was?.code && was.token && !why) return void join(was.code, was.token);
       door();
     },
     leave() {
       dead = true;
+      connectAbort?.abort();
+      connectAbort = null;
+      busy = '';
+      phase = '';
+      offlineFallback = false;
+      selfArt?.man?.stop?.();
+      selfArt = null;
       bench = null;
       stopTime?.();
       stopJoin?.();

@@ -34,11 +34,24 @@ export function relay(table, o = {}) {
     seats = new Map(); // 'CODE id' -> connection
   const frame = (op, a) => {
     const n = a.length,
-      h = Buffer.alloc(n < 126 ? 2 : 4);
-    h[0] = 0x80 | op;
-    if (n < 126) h[1] = n;
-    else (h[1] = 126), h.writeUInt16BE(n, 2);
-    return Buffer.concat([h, a]);
+      hLen = n < 126 ? 2 : n < 65536 ? 4 : 10,
+      out = Buffer.allocUnsafe(hLen + n);
+    out[0] = 0x80 | op;
+    if (n < 126) {
+      out[1] = n;
+    } else if (n < 65536) {
+      out[1] = 126;
+      out[2] = (n >>> 8) & 255;
+      out[3] = n & 255;
+    } else {
+      out[1] = 127;
+      out.writeBigUInt64BE(BigInt(n), 2);
+    }
+    if (n) {
+      if (Buffer.isBuffer(a)) a.copy(out, hLen);
+      else out.set(a, hLen);
+    }
+    return out;
   };
   const put = (c, op, a) => {
     if (!c || c.s.destroyed || !c.s.writable) return;
@@ -47,17 +60,48 @@ export function relay(table, o = {}) {
     air.n += a.length;
     c.s.write(frame(op, a));
   };
+  const putRelay = (c, kind, n, payload = null, byteLen = 0) => {
+    if (!c || c.s.destroyed || !c.s.writable) return;
+    const isStr = typeof payload === 'string',
+      pLen = payload ? (isStr ? byteLen || Buffer.byteLength(payload, 'utf8') : payload.length) : 0,
+      len = 3 + pLen,
+      hLen = len < 126 ? 2 : len < 65536 ? 4 : 10,
+      out = Buffer.allocUnsafe(hLen + len);
+    out[0] = 0x82;
+    if (len < 126) {
+      out[1] = len;
+    } else if (len < 65536) {
+      out[1] = 126;
+      out[2] = (len >>> 8) & 255;
+      out[3] = len & 255;
+    } else {
+      out[1] = 127;
+      out.writeBigUInt64BE(BigInt(len), 2);
+    }
+    out[hLen] = kind;
+    out[hLen + 1] = (n >>> 8) & 255;
+    out[hLen + 2] = n & 255;
+    if (pLen) {
+      if (isStr) out.write(payload, hLen + 3, pLen, 'utf8');
+      else if (Buffer.isBuffer(payload)) payload.copy(out, hLen + 3);
+      else out.set(payload, hLen + 3);
+    }
+    const t = Math.floor(performance.now() / 1000);
+    if (air.t !== t) (air.t = t), (air.n = 0);
+    air.n += len;
+    c.s.write(out);
+  };
   const end = (c, code = 1000) => {
     if (c.over) return;
     c.over = true;
-    const b = Buffer.alloc(2);
+    const b = Buffer.allocUnsafe(2);
     b.writeUInt16BE(code);
     put(c, 8, b);
     c.s.end();
     setTimeout(() => c.s.destroy(), 500).unref();
   };
   const seat = (code, id) => seats.get(code + ' ' + id);
-  const news = (to, kind, n) => put(to, 2, Buffer.from([kind, n >> 8, n & 255]));
+  const news = (to, kind, n) => putRelay(to, kind, n);
   const guestsOf = (code) => [...open].filter((c) => c.code === code && c.id !== 'host' && seat(code, c.id) === c);
   /** whoever has written with this guest hears that they are gone */
   const bye = (c) => {
@@ -86,24 +130,17 @@ export function relay(table, o = {}) {
     if (was) bye(was), end(was, 1001);
     const authRoom = r.serverAuth && L.getAuthRoom?.(r.code);
     if (authRoom && c.id !== 'host') {
+      c.authOut = 0;
+      c.authGot = 0;
       const adapter = {
         ip: c.who,
         sendJson(obj) {
-          const payload = Buffer.from(JSON.stringify(obj), 'utf8');
-          const out = Buffer.alloc(3 + payload.length);
-          out[0] = 2;
-          out[1] = c.n >> 8;
-          out[2] = c.n & 255;
-          payload.copy(out, 3);
-          put(c, 2, out);
+          c.authOut++;
+          const str = JSON.stringify(obj);
+          putRelay(c, 2, c.n, str, Buffer.byteLength(str, 'utf8'));
         },
         sendFast(bytes) {
-          const out = Buffer.alloc(3 + bytes.length);
-          out[0] = 0;
-          out[1] = c.n >> 8;
-          out[2] = c.n & 255;
-          Buffer.from(bytes).copy(out, 3);
-          put(c, 2, out);
+          putRelay(c, 0, c.n, bytes);
         },
         close(code = 1000) {
           end(c, code);
@@ -147,9 +184,30 @@ export function relay(table, o = {}) {
       if (a[0] === 2) {
         try {
           const parsed = JSON.parse(payload.toString('utf8'));
+          if (parsed?.t === 'way') {
+            if (parsed.bye) return end(c, 1000);
+            if (Number.isInteger(parsed.n)) {
+              const w = JSON.stringify({ t: 'way', n: c.authOut || 0 });
+              putRelay(c, 2, c.n, w, Buffer.byteLength(w, 'utf8'));
+            }
+            return;
+          }
+          c.authGot = (c.authGot || 0) + 1;
           c.authRoom.onJson(c.n, c.authAdapter, parsed);
         } catch {}
       } else {
+        if (a[0] === 0 && payload.length === 8 && payload[0] === 0x50) {
+          if (payload[1] === 0) {
+            const pong = Buffer.allocUnsafe(8);
+            pong[0] = 0x50;
+            pong[1] = 1;
+            pong[2] = payload[2];
+            pong[3] = payload[3];
+            pong.writeUInt32BE((c.authGot || 0) >>> 0, 4);
+            putRelay(c, 0, c.n, pong);
+          }
+          return;
+        }
         c.authRoom.onBinary(c.n, c.authAdapter, payload);
       }
       return;

@@ -307,7 +307,7 @@ const clientHeaders = () => {
   } catch {}
   return h;
 };
-export const home = () => base || desktopOrigin() || location.origin;
+export const home = () => base || desktopOrigin() || (globalThis.location || globalThis.window?.location)?.origin || '';
 export const post = async (path, body, stop) => {
   const target = base || desktopOrigin();
   const r = await fetch(target + '/net/' + path, {
@@ -320,9 +320,62 @@ export const post = async (path, body, stop) => {
   if (!r.ok) throw Object.assign(new Error(j.error || 'The server did not answer.'), { status: r.status });
   return j;
 };
+const abortError = (signal) =>
+  signal?.reason instanceof Error ? signal.reason : Object.assign(new Error('Aborted'), { name: 'AbortError' });
+/** combine an optional caller AbortSignal with a timeout AbortSignal */
+export function combineSignals(signal, ms) {
+  const timeout = AbortSignal.timeout(ms);
+  if (!signal) return timeout;
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeout]);
+  const ac = new AbortController();
+  const trip = (s) => {
+    if (!ac.signal.aborted) ac.abort(s.reason);
+  };
+  if (signal.aborted) return ac.abort(signal.reason), ac.signal;
+  if (timeout.aborted) return ac.abort(timeout.reason), ac.signal;
+  signal.addEventListener('abort', () => trip(signal), { once: true });
+  timeout.addEventListener('abort', () => trip(timeout), { once: true });
+  return ac.signal;
+}
+function raceSignal(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortError(signal));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortError(signal));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (v) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(v);
+      },
+      (e) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(e);
+      },
+    );
+  });
+}
+const HELLO_TTL = 5000;
 let meet = null, // there is no server of ours, only files: then people find each other without one (meet.js)
   files = false, // the page comes from a host that only has files (GitHub Pages)
+  awayAt = -1e9,
+  helloCache = { at: 0, data: null },
+  pendingRooms = null,
+  discoveryEpoch = 0;
+export const getDiscoveryEpoch = () => discoveryEpoch;
+export function resetDiscoveryCache() {
+  discoveryEpoch++;
+  helloCache = { at: 0, data: null };
+  if (pendingRooms) {
+    const job = pendingRooms;
+    pendingRooms = null;
+    if (!job.ac.signal.aborted) job.ac.abort();
+  }
+  base = '';
+  files = false;
   awayAt = -1e9;
+  meet = null;
+}
 // Online play may still have a server then, on a computer of ours that is not always on. Its address changes, and is written down here.
 // The second place is asked when the first one still has an old one
 const WHERE = [
@@ -330,11 +383,20 @@ const WHERE = [
   'https://api.github.com/repos/LUNCHBOY/lil-rippers/contents/online.json?ref=online',
 ];
 /** what our server says when it is there, else null */
-async function away() {
+async function away(opts = {}) {
+  const { signal } = opts || {};
   const greet = async (at) => {
+    if (signal?.aborted) throw abortError(signal);
     base = at;
-    const j = await post('hello', {}, AbortSignal.timeout(5000)).catch(() => null);
-    if (j?.rooms === true) return j;
+    try {
+      const j = await post('hello', {}, combineSignals(signal, 2500));
+      if (j?.rooms === true) return j;
+    } catch {
+      if (signal?.aborted) {
+        base = '';
+        throw abortError(signal);
+      }
+    }
     base = '';
     return null;
   };
@@ -349,47 +411,112 @@ async function away() {
   } else if (performance.now() - awayAt < 20000) return null; // just asked
   const tried = new Set();
   for (const u of WHERE) {
-    const at = await fetch(u, { cache: 'no-cache', headers: { accept: 'application/vnd.github.raw+json' }, signal: AbortSignal.timeout(4000) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then(
-        (j) => j?.at,
-        () => null,
-      );
+    if (signal?.aborted) throw abortError(signal);
+    let at = null;
+    try {
+      const r = await fetch(u, {
+        cache: 'no-cache',
+        headers: { accept: 'application/vnd.github.raw+json' },
+        signal: combineSignals(signal, 2500),
+      });
+      if (r.ok) at = (await r.json())?.at;
+    } catch {
+      if (signal?.aborted) throw abortError(signal);
+    }
+    if (signal?.aborted) throw abortError(signal);
     if (!isValidServerOrigin(at) || tried.has(at)) continue;
     tried.add(at);
     const j = await greet(at.replace(/\/$/, ''));
     if (j) return j;
   }
+  if (signal?.aborted) throw abortError(signal);
   awayAt = performance.now();
   return null;
 }
-/** is there a server here that knows about rooms? */
-export const hasRooms = async () => {
+async function discoverRooms(signal) {
+  if (signal?.aborted) throw abortError(signal);
   const preferred = desktopOrigin();
   if (preferred && !base) {
     base = preferred;
     try {
-      const j = await post('hello', {}, AbortSignal.timeout(5000));
+      const j = await post('hello', {}, combineSignals(signal, 2500));
       if (j?.rooms === true) return (meet = null), j;
-    } catch {}
+    } catch {
+      if (signal?.aborted) {
+        base = '';
+        throw abortError(signal);
+      }
+    }
     base = '';
+  }
+  const loc = globalThis.location || globalThis.window?.location;
+  if (!files && (/(^|\.)github\.io$/i.test(loc?.hostname || '') || (!!loc?.protocol && !/^https?:/.test(loc.protocol)))) {
+    files = true;
   }
   if (!files)
     try {
-      const j = await post('hello', {});
+      const j = await post('hello', {}, combineSignals(signal, 2500));
       return j.rooms === true && j;
     } catch (e) {
+      if (signal?.aborted) throw abortError(signal);
       // Non-HTTP origins (app://, file://) throw TypeError on relative fetch: fall through to remote discovery
-      const isNonHttp = e instanceof TypeError && !/^https?:/.test(globalThis.location?.protocol || '');
+      const isNonHttp = e instanceof TypeError && !/^https?:/.test(loc?.protocol || '');
       if (e.status !== 404 && e.status !== 405 && !isNonHttp) return false;
       files = true;
     }
-  const j = await away();
+  const j = await away({ signal });
   if (j) return (meet = null), j;
   // the Steam program only talks to our server. In a browser two people can still find each other without it
   if (globalThis.window?.desktop?.isDesktop || !canConnect()) return false;
-  meet ||= await import('./meet.js').catch((x) => (console.warn('net:', x.message), null));
+  if (signal?.aborted) throw abortError(signal);
+  const loaded = meet || (await import('./meet.js').catch((x) => (console.warn('net:', x.message), null)));
+  if (signal?.aborted) throw abortError(signal);
+  meet = loaded;
   return !!meet && meet.hello();
+}
+/** is there a server here that knows about rooms? */
+export const hasRooms = async (opts = {}) => {
+  const { signal, force = false } = opts || {};
+  if (signal?.aborted) throw abortError(signal);
+  if (!force && helloCache.data && performance.now() - helloCache.at < HELLO_TTL) return helloCache.data;
+  let job = pendingRooms && !pendingRooms.ac.signal.aborted ? pendingRooms : null;
+  if (!job) {
+    const ac = new AbortController();
+    job = { ac, waiters: 0, promise: null };
+    job.promise = discoverRooms(ac.signal)
+      .then((res) => {
+        if (res && typeof res === 'object') helloCache = { at: performance.now(), data: res };
+        else if (force) helloCache = { at: 0, data: null };
+        return res;
+      })
+      .finally(() => {
+        if (pendingRooms === job) pendingRooms = null;
+      });
+    job.promise.catch(() => {});
+    pendingRooms = job;
+  }
+  job.waiters++;
+  let detached = false;
+  const detach = () => {
+    if (detached) return;
+    detached = true;
+    job.waiters--;
+    if (job.waiters <= 0 && !job.ac.signal.aborted) {
+      if (pendingRooms === job) pendingRooms = null;
+      job.ac.abort(signal?.reason);
+    }
+  };
+  const onAbort = () => detach();
+  signal?.addEventListener('abort', onAbort, { once: true });
+  try {
+    return await raceSignal(job.promise, signal);
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+    if (!detached) {
+      detached = true;
+      job.waiters--;
+    }
+  }
 };
 const rulesMeta = () => {
   try {
@@ -403,24 +530,25 @@ export class Mail {
   constructor(code, id, key, serverAuth = false) {
     if (meet) return new meet.Post(code, id, key);
     Object.assign(this, { code, id, key, serverAuth: !!serverAuth, stop: new AbortController(), on() {}, onend() {} });
-    this.loop();
+    if (!this.serverAuth) this.loop();
   }
-  static async lobby(v = rulesMeta()) {
+  static async lobby(v = rulesMeta(), opts = {}) {
     const body = typeof v === 'string' && v ? { v } : {};
-    const j = await post('lobby', body);
+    const j = await post('lobby', body, opts?.signal);
     return new Mail(j.code, j.id, j.key, j.serverAuth);
   }
   static async host(opts = {}) {
-    const body = opts && typeof opts === 'object' ? { ...opts } : {};
+    const { signal, ...rest } = opts && typeof opts === 'object' ? opts : {};
+    const body = { ...rest };
     if (!body.v) {
       const m = rulesMeta();
       if (m) body.v = m;
     }
-    const j = await post('host', body);
+    const j = await post('host', body, signal);
     return new Mail(j.code, j.id || 'host', j.key, j.serverAuth);
   }
-  static async join(code) {
-    const j = await post('join', { code });
+  static async join(code, opts = {}) {
+    const j = await post('join', { code }, opts?.signal);
     return new Mail(j.code, j.id, j.key, j.serverAuth);
   }
   send(to, m) {
@@ -449,13 +577,13 @@ export class Mail {
 // without a server of ours the same three questions go to meet.js
 for (const what of ['lobby', 'host', 'join']) {
   const ask = Mail[what];
-  Mail[what] = (arg) => (meet ? meet[what](arg) : ask(arg));
+  Mail[what] = (...args) => (meet ? meet[what](...args) : ask(...args));
 }
 // our server away from the page: one shared world for each version of the game
 const shared = Mail.lobby;
-Mail.lobby = async (v) => {
-  if (!base || meet) return shared(v);
+Mail.lobby = async (v, opts = {}) => {
+  if (!base || meet) return shared(v, opts);
   const ver = typeof v === 'string' && v ? v : rulesMeta();
-  const j = await post('lobby', ver ? { v: ver } : {});
+  const j = await post('lobby', ver ? { v: ver } : {}, opts?.signal);
   return new Mail(j.code, j.id, j.key, j.serverAuth);
 };
