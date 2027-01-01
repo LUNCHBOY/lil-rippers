@@ -34,6 +34,7 @@ import { scan, scanButton } from '../ui/scan.js';
 import { enter as befriend, goTo, wants } from './friends.js';
 import { townOf } from '../folk/town.js';
 import { wipe } from '../roam/wipe.js';
+import { Turning } from '../roam/mine.js';
 import { seen } from '../intro/film.js';
 import { played, tutorial } from '../intro/first.js';
 export { friends, onFriends, goTo, ask, asked, wants, watch } from './friends.js';
@@ -449,6 +450,40 @@ export default (app) => {
     }
     door();
   }
+  function spinningTop(ripper) {
+    const box = el('div.nturn', { 'aria-hidden': 'true' });
+    const turn = Turning.of(app, ripper);
+    const mountStrip = () => {
+      const c = document.createElement('canvas');
+      c.width = turn.strip.width;
+      c.height = turn.strip.height;
+      c.getContext('2d').drawImage(turn.strip, 0, 0);
+      c.className = 'nturn-strip';
+      box.replaceChildren(c);
+    };
+    if (turn.done) {
+      mountStrip();
+    } else {
+      const rock = thumb(app.R, ripper, 224);
+      rock.className = 'nturn-rock';
+      box.append(rock);
+      let off = null;
+      const stop = () => {
+        off?.();
+        off = null;
+      };
+      off = app.each(() => {
+        if (dead) return stop();
+        for (let i = 0; i < 2 && !turn.done; i++) turn.more();
+        if (turn.done) {
+          mountStrip();
+          stop();
+        }
+      });
+      stops.push(stop);
+    }
+    return box;
+  }
   function connecting() {
     tidy();
     sig = '';
@@ -468,13 +503,9 @@ export default (app) => {
               )
             : null;
       inner = [
+        spinningTop(me.ripper),
         el('div.nhead', {}, el('h2', {}, heading)),
-        el(
-          'div.nwait-row',
-          {},
-          el('i.nspin', { 'aria-hidden': 'true' }),
-          el('p.nwait-say', { role: 'status', 'aria-live': 'polite' }, PHASE_TEXT[phase] || 'Connecting…'),
-        ),
+        el('p.nwait-say', { role: 'status', 'aria-live': 'polite' }, PHASE_TEXT[phase] || 'Connecting…'),
         extra,
         el('div.nwait-go', {}, btn('.txt', 'Cancel', cancelConnect, { data: { k: 'cancel' } })),
       ];
@@ -492,7 +523,7 @@ export default (app) => {
         ),
       ];
     }
-    const box = el('div.nbox', {}, el('div.nyou', {}, art.man, art.top), el('i.nsheet'), el('div.ndoor.nwait', {}, inner));
+    const box = el('div.nbox', {}, el('div.nyou', {}, art.man), el('i.nsheet'), el('div.ndoor.nwait', {}, inner));
     fill(el('section.nroom.at-door.at-wait', {}, back(ground(who(me.person)), ''), box), busy ? 'cancel' : 'offline', 'retry');
   }
   function door() {
