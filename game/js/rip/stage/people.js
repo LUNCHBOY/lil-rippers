@@ -17,7 +17,7 @@
 // happen. deal() hands them out: whoever is next to somebody never does the same as they do, and the same person not the same thing twice.
 import { THREE } from '../../render.js';
 import { Actor } from '../../anim/actor.js';
-import { EMOTES, IDLES, WAYS } from '../../anim/poses.js';
+import { EMOTES, IDLES, SPOTS, TOUCH, WAYS } from '../../anim/poses.js';
 import { mixPose, C, NC, GROUP, STAND as UPRIGHT } from '../../anim/pose.js';
 import { sew } from '../folk/wears.js';
 import { whole, wayOf } from './who.js';
@@ -149,8 +149,18 @@ class Somebody {
     if (this.clap !== null) ask.clap(this.clap, 1, 0.1, 0.3, 4.5);
     if (this.act || this.clap !== null) return;
     for (const g of ['L', 'R']) {
-      const at = SPOT[this.held[g]];
-      if (at && this.laid[g] > 0) ask.hand(g, at[0], g === 'L' ? at[1] : -at[1], at[2], at[3], this.laid[g]);
+      const own = SPOTS[this.held[g]],
+        at = SPOT[this.held[g]] || own;
+      if (at && this.laid[g] > 0) {
+        // on the cloth, however wide, and beside the hair, not in it
+        const an = this.a.an,
+          cheek = at === SPOT.cheek,
+          lap = !cheek && at !== own,
+          r = an.own ? null : an.clear.girth.thigh.r,
+          x = r && cheek ? max(at[1], an.clear.broad() + 0.004) : at === own ? at[1] + an.rig.body.width - 0.085 : at[1],
+          z = r && lap ? max(at[3], (r[3] + r[4]) / 2 + 0.015) : at[3];
+        ask.hand(g, at[0], g === 'L' ? x : -x, at[2], z, this.laid[g]);
+      }
       // the fingers go up beside the face, not across it
       if (this.held[g] === 'cheek') ask.palm(g, g === 'L' ? -0.9 : 0.9, 0, -0.35, g === 'L' ? -0.12 : 0.12, 1, -0.1, clamp(this.laid[g] * 1.5, 0, 1));
     }
@@ -590,6 +600,8 @@ export class Watcher extends Somebody {
     const n = this.n;
     this.low = o.crouch ? deal(this, SITS) : null;
     this.base = this.low ? null : deal(this, [IDLES[this.a.an.who]?.[0] || UPRIGHT, ...STANDERS], 0);
+    // their own way to stand comes with hands that lie somewhere: on the hips, in a pocket
+    this.rests = this.base && this.base === IDLES[this.a.an.who]?.[0] ? TOUCH[this.a.an.who]?.[0] : null;
     if (this.low) this.a.pos.y = 0;
     this.pace = 4 + (n % 5); // how fast they turn to it
     this.much = 0.8 + (n % 4) * 0.17; // and how much of themselves goes with it
@@ -698,8 +710,9 @@ export class Watcher extends Somebody {
     let hz = 3,
       legs = 0; // how quickly these go, if not like the rest
     o.set(sits ? this.low.at : this.mad ? STANDS : this.base);
-    on.L = (sits && this.low.on.L) || null;
-    on.R = (sits && this.low.on.R) || null;
+    const lies = sits ? this.low.on : this.mad ? null : this.rests;
+    on.L = lies?.L || null;
+    on.R = lies?.R || null;
     if (this.mad) {
       // each to a beat of their own
       const w = this.wildly,
