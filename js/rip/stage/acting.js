@@ -6,6 +6,7 @@
 //   back   the hips go back by so much (watchers, whose legs stay as they sit)
 // There are several for everything that can happen. Nobody does what somebody beside them is doing: people.js deals them out.
 import { pose, mirror, C } from '../../anim/pose.js';
+import { FOLDED } from '../../anim/poses.js';
 const UPPER = [C.chest, C.head, C.L, C.R].flatMap((g) => Object.values(g)),
   /** what only the upper half does: the legs stay as they are */
   half = (words) => Object.assign(pose(words), { half: true }),
@@ -23,6 +24,7 @@ const loose = { curl: 0.62, point: 0.5, thumb: 0.35 }, // half closed, as if rou
 const up = { shrug: 20, push: 0, fwd: 154, out: 28, twist: 0, elbow: 10, palm: -30, wrist: 0 },
   hip = { shrug: 3, push: -2, fwd: -16, out: 48, twist: 14, elbow: 94, palm: -40, wrist: -30, ...loose },
   chin = { shrug: 12, push: 10, fwd: 56, out: 15, twist: 34, elbow: 134, palm: -10, wrist: 6 }, // the hand under the chin
+  chins = { ...chin, out: 18, twist: 25 }, // both of them: side by side, not in one another
   ribs = { shrug: 4, push: 6, fwd: 26, out: 20, twist: 28, elbow: 118, palm: -20, wrist: 0 },
   crown = { shrug: 15, push: 2, fwd: 122, out: 48, twist: 0, elbow: 118, palm: 6, wrist: 10, ...open }, // on top of the head, elbows wide
   across = { shrug: 3, push: 12, fwd: 28, out: 11, twist: 60, elbow: 98, palm: 0, wrist: 0, ...loose }, // round one's own tummy
@@ -308,7 +310,7 @@ export const NEAR = [
     keys: [
       [0, pose({ hips: { down: 4, fwd: -9, left: 8, tilt: -4, lean: -12 }, chest: { bend: -8, lean: 22 }, head: { down: -4, tilt: 14 }, L: { ...aside, out: 78, elbow: 30 }, R: { ...aside, out: 118, elbow: 10 }, footL: { out: 8, turn: 10, knee: 8 }, footR: { out: 28, up: 20, turn: 26, knee: 12 } })],
       [0.24, pose({ hips: { down: 9, fwd: -6, left: 9, tilt: 4, lean: -12 }, chest: { bend: 4, lean: 25 }, head: { down: -4, tilt: 14 }, L: { ...aside, out: 112, elbow: 12 }, R: { ...aside, out: 84, elbow: 26 }, footL: { out: 8, turn: 10, knee: 12 }, footR: { out: 29, up: 12, turn: 26, knee: 14 } })],
-      [0.5, pose({ hips: { down: 15, tilt: 16 }, chest: { bend: 12 }, arms: { ...chin, ...loose }, ...ready })],
+      [0.5, pose({ hips: { down: 15, tilt: 16 }, chest: { bend: 12 }, arms: { ...chins, ...loose }, ...ready })],
     ],
   },
 ];
@@ -338,14 +340,14 @@ export const SITS = [
   // on both knees, one hand on the hip
   { at: pose({ ...KNEES, hips: { down: 45, fwd: 1, left: 5, tilt: 10, lean: -5 }, chest: { bend: 7, lean: 10 }, head: { tilt: 6 }, L: { ...lap, fwd: 22 }, R: hip }), on: { L: 'thighL' } },
   // on the heels, both arms round the tummy
-  { at: pose({ ...HEELS, chest: { bend: 16 }, L: across, R: { ...across, fwd: 34, elbow: 90 } }), on: {} },
+  { at: pose({ ...HEELS, chest: { bend: 16 }, ...FOLDED }), on: {} },
 ];
 /** and to stand there, when somebody near them already stands as they would */
 export const STANDERS = [
   pose({ hips: { left: 6, lean: -6, down: 1 }, chest: { bend: 3, lean: 8 }, head: { tilt: 5 }, L: { ...across, fwd: 32 }, R: { ...chin, ...claw }, footL: { out: 9 }, footR: { out: 18, fwd: 6, turn: 24, knee: 10 } }),
-  pose({ hips: { down: 1, tilt: -2 }, chest: { bend: -2 }, L: { shrug: 1, push: 14, fwd: 34, out: 12, twist: 62, elbow: 102, ...loose }, R: { shrug: 1, push: 12, fwd: 28, out: 14, twist: 64, elbow: 108, ...loose }, feet: { out: 17, turn: 16 } }),
+  pose({ hips: { down: 1, tilt: -2 }, chest: { bend: -2 }, ...FOLDED, feet: { out: 17, turn: 16 } }),
   pose({ hips: { left: -5, lean: 5, down: 1 }, chest: { bend: 2, lean: -7 }, arms: hip, footL: { out: 18, fwd: 5, turn: 24, knee: 10 }, footR: { out: 9 } }),
-  pose({ hips: { down: 3, fwd: 4, tilt: 6 }, chest: { bend: 8 }, arms: { shrug: 9, push: 14, fwd: 46, out: 14, twist: 34, elbow: 112, ...claw }, feet: { out: 10, turn: 4, heel: 14 } }),
+  pose({ hips: { down: 3, fwd: 4, tilt: 6 }, chest: { bend: 8 }, arms: { shrug: 9, push: 14, fwd: 46, out: 17, twist: 22, elbow: 112, ...claw }, feet: { out: 10, turn: 4, heel: 14 } }),
   pose({ hips: { left: 5, lean: -5, down: 1 }, chest: { bend: 1, lean: 8 }, L: hip, R: { shrug: 0, fwd: 6, out: 12, elbow: 20, ...open }, footL: { out: 9 }, footR: { out: 20, fwd: 7, turn: 28, knee: 10, heel: 8 } }),
 ];
 /** a list, and behind it everything in it that has another side */
@@ -355,7 +357,7 @@ const sides = (list) => [...list, ...list.filter((r) => !r.even).map((r) => ({ .
 export const FLINCH = sides([
   { end: 0.6, back: 11, face: 'ouch', keys: [[0, half({ chest: { bend: -12, turn: 18, lean: -7 }, head: { down: -4, turn: 14, tilt: 13 }, L: { shrug: 20, push: 12, fwd: 66, out: 34, elbow: 96, palm: 50, wrist: -28, ...flat }, R: { ...ribs, ...claw } })]] },
   { end: 0.85, back: 6, even: true, face: 'wow', keys: [[0, half({ chest: { bend: -12 }, head: { down: -8 }, arms: { ...crown, shrug: 20 } })], [0.3, half({ chest: { bend: 8 }, head: { down: -4, tilt: 7 }, arms: crown })]] },
-  { end: 0.75, back: -8, even: true, face: 'laugh', keys: [[0, half({ chest: { bend: 20 }, head: { down: -10 }, arms: { ...chin, shrug: 20, ...fist } })], [0.3, half({ chest: { bend: 13 }, head: { down: -12 }, arms: { ...chin, shrug: 15, elbow: 122, ...fist } })]] },
+  { end: 0.75, back: -8, even: true, face: 'laugh', keys: [[0, half({ chest: { bend: 20 }, head: { down: -10 }, arms: { ...chins, shrug: 20, ...fist } })], [0.3, half({ chest: { bend: 13 }, head: { down: -12 }, arms: { ...chins, shrug: 15, elbow: 122, ...fist } })]] },
   { end: 0.8, back: -4, face: 'laugh', keys: [[0, half({ chest: { bend: 2, turn: -16 }, head: { down: -4 }, R: { ...ribs, fwd: 30, out: 60, ...one }, L: { ...lap, elbow: 60 } })], [0.12, half({ chest: { bend: 12, turn: 14, lean: 5 }, head: { down: -10, tilt: 7 }, R: { shrug: 8, push: 18, fwd: 70, out: 8, elbow: 8, palm: 20, ...one }, L: { ...lap, elbow: 46 } })]] },
   { end: 0.7, back: 9, even: true, face: 'wow', keys: [[0, half({ chest: { bend: -15 }, head: { down: -8 }, arms: { ...aside, fwd: 30, out: 96, elbow: 22 } })], [0.26, half({ chest: { bend: -4 }, head: { down: -6 }, arms: { ...aside, fwd: 34, out: 74, elbow: 62 } })]] },
   { end: 0.8, back: 3, face: 'ouch', keys: [[0, half({ chest: { bend: 4, turn: 38, lean: 15 }, head: { down: -2, tilt: 12 }, R: { shrug: 20, push: 14, fwd: 74, out: 6, twist: 20, elbow: 104, palm: 40, wrist: -10, ...flat }, L: across })]] },
@@ -372,7 +374,7 @@ export const GASP = sides([
   { end: 1.05, hz: 4.2, back: 6, even: true, face: 'wow', keys: [[0, half({ chest: { bend: 25 }, head: { down: 6 }, arms: { shrug: 23, push: 14, fwd: 74, out: 15, twist: 20, elbow: 130, palm: 24, wrist: -8, ...flat } })], [0.5, half({ chest: { bend: 17 }, head: { down: -9 }, arms: { shrug: 17, push: 14, fwd: 56, out: 14, twist: 24, elbow: 128, palm: 24, wrist: 0, ...flat } })]] },
   { end: 0.95, back: 2, even: true, face: 'aw', keys: [[0, half({ chest: { bend: -8 }, head: { down: -8 }, arms: { ...crown, shrug: 21 } })], [0.34, half({ chest: { bend: 15, lean: 8 }, head: { down: -2, tilt: 10 }, arms: crown })]] },
   // the nails, all of them
-  { end: 1, hz: 5, back: -7, even: true, face: 'wow', keys: [[0, half({ chest: { bend: 14 }, head: { down: -4 }, arms: { ...chin, shrug: 18, fwd: 64, elbow: 138, ...claw } })], [0.24, half({ chest: { bend: 18, turn: 5 }, head: { down: -5, tilt: 5 }, arms: { ...chin, shrug: 21, fwd: 66, elbow: 138, ...claw } })], [0.48, half({ chest: { bend: 16, turn: -5 }, head: { down: -5, tilt: -5 }, arms: { ...chin, shrug: 18, fwd: 64, elbow: 138, ...claw } })]] },
+  { end: 1, hz: 5, back: -7, even: true, face: 'wow', keys: [[0, half({ chest: { bend: 14 }, head: { down: -4 }, arms: { ...chins, shrug: 18, fwd: 64, elbow: 138, ...claw } })], [0.24, half({ chest: { bend: 18, turn: 5 }, head: { down: -5, tilt: 5 }, arms: { ...chins, shrug: 21, fwd: 66, elbow: 138, ...claw } })], [0.48, half({ chest: { bend: 16, turn: -5 }, head: { down: -5, tilt: -5 }, arms: { ...chins, shrug: 18, fwd: 64, elbow: 138, ...claw } })]] },
   // leans the way it ought to go, one arm shows it
   { end: 0.95, back: 0, face: 'effort', keys: [[0, half({ chest: { bend: 6, lean: 24, turn: 10 }, head: { tilt: 14, down: -4 }, L: { ...aside, fwd: 34, out: 78, elbow: 18 }, R: { shrug: 14, push: 10, fwd: 56, out: 8, twist: 40, elbow: 90, ...open } })]] },
   { end: 0.95, back: 4, face: 'wow', keys: [[0, half({ chest: { bend: -4, turn: -8 }, head: { down: -6, tilt: -6 }, R: { ...crown, shrug: 20 }, L: { ...across, shrug: 10 } })], [0.3, half({ chest: { bend: 12, turn: -8 }, head: { down: -4, tilt: -9 }, R: crown, L: across })]] },
@@ -392,14 +394,14 @@ export const CLAIM = sides([
   // that is the one
   { end: 0.9, back: -3, face: 'glad', keys: [[0, half({ chest: { bend: 5, turn: -10 }, head: { down: -4 }, R: { ...ribs, ...one }, L: hip })], [0.12, half({ chest: { bend: -5, turn: 6, lean: 10 }, head: { down: -9, tilt: 10 }, R: { ...up, fwd: 134, out: 40, elbow: 34, ...one }, L: hip })], [0.5, half({ chest: { bend: 4, turn: 12, lean: 5 }, head: { down: -8, tilt: 5 }, R: { shrug: 8, push: 16, fwd: 72, out: 10, elbow: 14, palm: 20, ...one }, L: hip })]] },
   // all of it stays inside, and nearly bursts
-  { end: 0.95, hz: 5, back: -2, even: true, face: 'joy', keys: [[0, half({ chest: { bend: 16 }, head: { down: -12 }, arms: { ...chin, shrug: 22, out: 20, ...fist } })], [0.2, half({ chest: { bend: 11, lean: 5 }, head: { down: -14, tilt: 8 }, arms: { ...chin, shrug: 16, out: 22, ...fist } })], [0.4, half({ chest: { bend: 15, lean: -5 }, head: { down: -13, tilt: -8 }, arms: { ...chin, shrug: 22, out: 20, ...fist } })]] },
+  { end: 0.95, hz: 5, back: -2, even: true, face: 'joy', keys: [[0, half({ chest: { bend: 16 }, head: { down: -12 }, arms: { ...chins, shrug: 22, out: 20, ...fist } })], [0.2, half({ chest: { bend: 11, lean: 5 }, head: { down: -14, tilt: 8 }, arms: { ...chins, shrug: 16, out: 22, ...fist } })], [0.4, half({ chest: { bend: 15, lean: -5 }, head: { down: -13, tilt: -8 }, arms: { ...chins, shrug: 22, out: 20, ...fist } })]] },
   // boom: the arm comes down with it
   { end: 0.8, back: 0, face: 'laugh', keys: [[0, half({ chest: { bend: -9, turn: -14, lean: 6 }, head: { down: -8 }, R: { ...up, fwd: 128, elbow: 60, ...flat }, L: lap })], [0.17, half({ chest: { bend: 19, turn: 12, lean: -5 }, head: { down: -14, tilt: 6 }, R: { shrug: 0, push: 14, fwd: 48, out: 12, elbow: 34, palm: 40, ...flat }, L: lap })]] },
   { end: 0.9, back: 3, face: 'joy', keys: [[0, half({ chest: { bend: -5, turn: 10, lean: 9 }, head: { down: -8, tilt: 9, turn: -8 }, R: { shrug: 12, push: -4, fwd: 8, out: 92, twist: -84, elbow: 100, palm: -20, wrist: 20, ...fist }, L: { ...lap, elbow: 60 } })]] },
 ].map(long));
 /** crown to crown: nobody breathes. They stay like that until it is over */
 export const HOLD = sides([
-  { even: true, keys: [[0, half({ chest: { bend: 22 }, head: { down: -6 }, arms: { ...chin, shrug: 18, elbow: 130, ...fist } })]] },
+  { even: true, keys: [[0, half({ chest: { bend: 22 }, head: { down: -6 }, arms: { ...chins, shrug: 18, elbow: 130, ...fist } })]] },
   { keys: [[0, half({ chest: { bend: 15, turn: 6 }, head: { down: -5, tilt: 6 }, R: { ...chin, shrug: 16, ...claw }, L: across })]] },
   { even: true, keys: [[0, half({ chest: { bend: 11 }, head: { down: -5 }, arms: crown })]] },
   { on: 'lap', even: true, keys: [[0, half({ chest: { bend: 31 }, head: { down: -13 }, arms: { ...lap, shrug: 16, elbow: 30 } })]] },
@@ -415,7 +417,7 @@ export const WILD = sides([
   wild(1.5, { chest: { bend: -10 }, arms: { ...up, out: 42, ...open } }, { chest: { bend: 9 }, arms: { ...ribs, ...open } }, { even: true }),
   wild(1.9, { chest: { bend: 7 }, head: { down: -10 }, arms: { shrug: 9, push: 12, fwd: 62, out: 36, twist: 18, elbow: 124, wrist: 4, ...open } }, { chest: { bend: -6 }, head: { down: -8 }, arms: { ...up, fwd: 112, out: 56, elbow: 52, ...open } }, { even: true }),
   wild(1.35, { chest: { bend: -6, turn: 10, lean: 9 }, R: { ...up, fwd: 142, out: 34, elbow: 20, ...one }, L: hip }, { chest: { bend: 9, turn: 14 }, R: { shrug: 8, push: 16, fwd: 70, out: 10, elbow: 18, ...one }, L: hip }),
-  wild(2.1, { chest: { bend: 15, lean: 7 }, head: { down: -12, tilt: 8 }, arms: { ...chin, shrug: 21, ...fist } }, { chest: { bend: 9, lean: -7 }, head: { down: -12, tilt: -8 }, arms: { ...chin, shrug: 13, ...fist } }, { even: true }),
+  wild(2.1, { chest: { bend: 15, lean: 7 }, head: { down: -12, tilt: 8 }, arms: { ...chins, shrug: 21, ...fist } }, { chest: { bend: 9, lean: -7 }, head: { down: -12, tilt: -8 }, arms: { ...chins, shrug: 13, ...fist } }, { even: true }),
   wild(1.25, { chest: { bend: 11 }, arms: crown }, { chest: { bend: -8 }, arms: { ...up, fwd: 126, out: 52, elbow: 34, ...open } }, { even: true }),
   wild(1.6, { chest: { bend: -7, lean: 15 }, head: { tilt: 9 }, L: { ...up, out: 44, ...open }, R: { ...aside, out: 78 } }, { chest: { bend: 0, lean: -13 }, head: { tilt: -8 }, L: { ...up, fwd: 110, out: 62, elbow: 34, ...open }, R: { ...aside, out: 58, elbow: 60 } }),
 ]);

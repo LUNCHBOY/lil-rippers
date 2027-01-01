@@ -3,7 +3,7 @@
 // and how long it lasts comes from the person, and now and then it is the other leg's turn.
 // It takes the place of one step of one body's animator (wait). The engine's own ways to stand, made for a throwing game, stay as they are.
 import { pose, mirrorTo, C, NC } from '../../anim/pose.js';
-import { ARMS } from '../../anim/poses.js';
+import { ARMS, FOLDED } from '../../anim/poses.js';
 import { clamp, lerp, damp } from '../../util.js';
 const { sin, PI, random } = Math,
   { hips: H, chest: B, head: K } = C,
@@ -23,8 +23,6 @@ const down = { shrug: 0, push: -2, fwd: -6, out: 9, twist: 14, elbow: 15, palm: 
   behind = { shrug: 2, push: -6, fwd: -24, out: 26, twist: 85, elbow: 66, palm: 40, wrist: 0, curl: 0.45, point: 0.4, thumb: 0.3 },
   /** one arm behind the back, the hand on the other arm */
   holds = { ...behind, elbow: 62 },
-  /** crossed before the chest */
-  folded = { shrug: 2, push: 8, fwd: 8, out: 13, twist: 72, elbow: 114, palm: 16, wrist: 8, curl: 0.45, point: 0.4, thumb: 0.25 },
   /** and that other arm */
   held = { ...down, push: -5, fwd: -7, out: 13, twist: 24, elbow: 12 };
 /** where such a hand lies (SPOTS in anim/poses.js) */
@@ -115,7 +113,7 @@ const REST = {
     st('cocked', down, down, back(9)),
     st('crossed', pocket, pocket, back(8)),
     st('cocked', pocket, down, back(10, { hips: { left: 9.5, down: 3, fwd: 6, tilt: -9, turn: -13, lean: -11 } })),
-    st('cocked', folded, folded, back(8)),
+    st('cocked', FOLDED.L, FOLDED.R, back(8)),
   ],
   eager: [
     st('wide', hung, hung, { footL: { out: 17, turn: 10 }, footR: { out: 18, turn: 10 } }, 'bounce'),
@@ -127,7 +125,7 @@ const REST = {
   heavy: [
     st('wide', hung, hung, back(5)),
     st('wide', hook, hook, { hips: { down: 4, fwd: 7, tilt: -11 }, chest: { bend: 3 } }),
-    st('wide', folded, folded, { chest: { bend: 6 }, head: { down: 3 } }),
+    st('wide', FOLDED.L, FOLDED.R, { chest: { bend: 6 }, head: { down: 3 } }),
     st('easy', pocket, hung, { footR: { out: 24 }, chest: { bend: 7 } }),
   ],
   careful: [
@@ -140,7 +138,7 @@ const REST = {
   showoff: [
     st('aside', open, open),
     st('aside', hip, open, { chest: { bend: -4 }, L: { out: 48 } }),
-    st('aside', folded, folded, back(-4)),
+    st('aside', FOLDED.L, FOLDED.R, back(-4)),
     st('cocked', hook, hook, back(-3)),
   ],
   runner: [
@@ -159,19 +157,19 @@ const REST = {
     st('easy', down, down, back(1)),
     st('close', behind, behind, { hips: { fwd: 4, tilt: -6 }, chest: { bend: 1 } }, 'rock'),
     st('easy', pocket, down, back(1)),
-    st('close', folded, folded, { hips: { fwd: 3, tilt: -5 }, footL: { out: 10 }, footR: { out: 12 } }),
+    st('close', FOLDED.L, FOLDED.R, { hips: { fwd: 3, tilt: -5 }, footL: { out: 10 }, footR: { out: 12 } }),
   ],
   // drawn in, the shoulders up
   sneaky: [
     st('shy', down, down, { arms: { shrug: 7, push: 5 }, chest: { bend: 11 }, head: { down: 0 } }),
-    st('crossed', folded, folded, { arms: { shrug: 7 }, chest: { bend: 10 } }),
+    st('crossed', FOLDED.L, FOLDED.R, { arms: { shrug: 7 }, chest: { bend: 10 } }),
     st('close', pocket, pocket, { arms: { shrug: 9 }, chest: { bend: 13 } }),
     st('easy', holds, held, { arms: { shrug: 6 }, chest: { bend: 11 } }, 'tap'),
   ],
   // like a cupboard
   square: [
     st('wide', hung, hung, { footL: { turn: 4, out: 17 }, footR: { turn: 4, out: 17 }, chest: { bend: 0 } }),
-    st('wide', folded, folded, { footL: { turn: 8 }, footR: { turn: 8 }, chest: { bend: 0 } }),
+    st('wide', FOLDED.L, FOLDED.R, { footL: { turn: 8 }, footR: { turn: 8 }, chest: { bend: 0 } }),
     st('wide', behind, behind, { footL: { turn: 10, out: 19 }, footR: { turn: 10, out: 19 }, chest: { bend: -3 } }, 'rock'),
     st('easy', hook, hung, back(0)),
   ],
@@ -198,7 +196,7 @@ const REST = {
     st('close', behind, behind, back(-3)),
     st('close', behind, behind, { hips: { fwd: 4, tilt: -6 }, chest: { bend: -2 } }, 'rock'),
     st('easy', pocket, down, back(-3)),
-    st('close', folded, folded, back(-3)),
+    st('close', FOLDED.L, FOLDED.R, back(-3)),
   ],
 };
 /** and the small ones: arms that swing along, and up on the toes to see more */

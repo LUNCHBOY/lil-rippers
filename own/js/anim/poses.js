@@ -87,19 +87,10 @@ const onHip = {
   point: 0.4,
   thumb: 0.2,
 };
-/** arms crossed over the chest */
-const folded = {
-  shrug: 3,
-  push: 12,
-  fwd: 26,
-  out: 16,
-  twist: 62,
-  elbow: 98,
-  palm: 20,
-  wrist: 6,
-  curl: 0.4,
-  point: 0.35,
-  thumb: 0.2,
+/** arms folded: level across the ribs, one over the other, and each hand lies on the other arm. Nobody has to have them pushed apart */
+export const FOLDED = {
+  L: { shrug: 1, push: 29, fwd: 27, out: 13, twist: 81, elbow: 92, palm: -27, wrist: -16, curl: 0.5, point: 0.42, thumb: 0.25 },
+  R: { shrug: 1, push: 33, fwd: 19, out: 12, twist: 70, elbow: 115, palm: -21, wrist: -15, curl: 0.5, point: 0.42, thumb: 0.25 },
 };
 /** places a hand can rest: bone, then sideways, up and forward from it, for the drawn body */
 export const SPOTS = {
@@ -238,7 +229,7 @@ export const IDLES = {
       chest: { bend: 7, turn: 6, lean: 8 },
       arms: pocket,
     }),
-    pose({ ...PLANTED, arms: folded }),
+    pose({ ...PLANTED, ...FOLDED }),
   ],
   // small: feet close and a little inwards, elbows in, one hand holding the other arm
   careful: [
@@ -509,7 +500,7 @@ export const IDLES = {
         thumb: 0.6,
       },
     }),
-    pose({ hips: { down: 3, fwd: 3, tilt: -4 }, chest: { bend: 0 }, feet: { out: 24, turn: 14 }, arms: folded }),
+    pose({ hips: { down: 3, fwd: 3, tilt: -4 }, chest: { bend: 0 }, feet: { out: 24, turn: 14 }, ...FOLDED }),
   ],
   guard: (() => {
     // at ease: hands behind the back

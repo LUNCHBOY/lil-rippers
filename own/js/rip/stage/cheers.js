@@ -6,6 +6,7 @@
 //   lossOf(id)                    how they take it: hard, comically, for `sorry` seconds, then a breath, one gesture, and still
 //   FRIENDS                       what those round the bowl do
 import { pose, Clip, C, STAND, raised } from '../../anim/pose.js';
+import { FOLDED } from '../../anim/poses.js';
 const { min, max, sin, cos, PI } = Math,
   clamp = (v, a = 0, b = 1) => min(b, max(a, v)),
   soft = (t) => ((t = clamp(t)), t * t * (3 - 2 * t)),
@@ -227,7 +228,7 @@ const boo = (k) =>
     footL: { out: 13, knee: 12, heel: k < 0 ? 26 : 0 },
     footR: { out: 13, knee: 12, heel: k > 0 ? 26 : 0 },
   });
-const folded = pose({ hips: { down: 1, tilt: -3 }, chest: { bend: -3 }, head: { down: 4 }, L: { shrug: 1, push: 14, fwd: 34, out: 12, twist: 62, elbow: 102, ...fist }, R: { shrug: 1, push: 12, fwd: 28, out: 14, twist: 64, elbow: 108, ...fist }, feet: { out: 16, turn: 16 } }); // prettier-ignore
+const folded = pose({ hips: { down: 1, tilt: -3 }, chest: { bend: -3 }, head: { down: 4 }, ...FOLDED, feet: { out: 16, turn: 16 } }); // prettier-ignore
 const twirl = (k) =>
   pose({
     hips: { up: 2, tilt: -3 },
